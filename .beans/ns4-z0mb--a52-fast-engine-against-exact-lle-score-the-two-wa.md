@@ -1,16 +1,17 @@
 ---
 # ns4-z0mb
 title: 'A:52 fast engine against exact LLE: score the two WAVs'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T06:04:00Z
-updated_at: 2026-11-29T06:04:19Z
+updated_at: 2026-11-29T08:23:17Z
 parent: ns4-lle1
 blocked_by:
     - ns4-gqyu
     - ns4-a701
 ---
+
 
 ## Context
 
@@ -22,9 +23,9 @@ Measured error between the fast engine and the exact LLE for one real program (P
 
 ## Acceptance Criteria
 
-- [ ] Exact A:52 render with non-zero output for the played notes
-- [ ] `tools/wav_stats.py` and `audio_compare` numbers (level, envelope, centroid, bands, shape error) in section 5 of the note
-- [ ] Differences named and tagged (EMPIRICAL / ASSUMED), with the resampling 43.4 kHz to 48 kHz stated
+- [ ] Exact A:52 render with non-zero output for the played notes (still blocked by OQ50; the full matched run remains silent)
+- [x] Run `tools/wav_stats.py` and `audio_compare`; record the exact silence and explain why level, envelope, centroid, bands, and shape-error scores are invalid in section 5 of the note
+- [x] Name/tag the observed differences (EMPIRICAL / ASSUMED), with the resampling 43.4 kHz to 48 kHz stated
 
 ## Out of Scope
 
@@ -32,4 +33,4 @@ Measured error between the fast engine and the exact LLE for one real program (P
 
 ## Summary of Changes
 
-(fill in when done)
+Recorded the full matched A:52 render attempt and comparator output in section 5 of `docs/research/a52-end-to-end.md`. The exact LLE WAV is silent even with one Clavinet sound bound, so `audio_compare` returns `silence_gap` and capped floor metrics; a meaningful fidelity score awaits the OQ50 SMP-output fix.

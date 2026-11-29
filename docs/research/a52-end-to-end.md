@@ -121,6 +121,14 @@ The `B3 Old Forest` row reproduces [lle4-live-audio](lle4-live-audio.md) s3 to t
 | L/R correlation | -0.03 (the stereo wah decorrelates the channels) |
 | Exactly-zero frames | 4.45 % (the lead-in before the first note) |
 
+### Matched full-run fast versus exact attempt
+
+The current branch's full 4.5 s fast render was scored with `tools/wav_stats.py`. The exact harness received the same note and pedal event sequence in section 2 and ran all 108,000 ticks. This is EMPIRICAL for these two renders. Fast metrics reproduce the table above: 216,000 frames at 48 kHz, peak -13.092/-14.762 dBFS, RMS -31.176/-31.165 dBFS, centroid 635.6–1,389.5 Hz, and L/R correlation -0.0285.
+
+The exact WAV contains 195,312 stereo frames at a 43,402 Hz header rate (4.500069 s); every sample is zero. Peak and RMS are at the tool's -180 dBFS floor, centroid and correlation are undefined, and all bands are at the -300 dB floor. This full run used the `--library`/`--npno` Clavinet D6 file; one library entry was bound, but SMP output and host audio remained zero. The fast program also references Piano B White Grand XL, while this exact run bound only Piano A Clavinet D6, so the source setup is not layer-complete.
+
+For `audio_compare`, the exact WAV was resampled with `tools.hw_compare_core.resample_to` (32-tap Kaiser-windowed sinc, beta 8) to 48 kHz, using the assumed exact frame rate 43,402.34375 Hz (ratio 12,288/11,111). The resampled file has 216,001 frames; the comparator trims the extra frame. The comparison exits with `pass: false`, verdict `silence_gap`, correlation 0, lag 0, and a capped best gain of -120 dB. The reported peak and RMS differences (102.092 dB and 85.694 dB) are floor/cap artifacts because the exact reference is silent; they are not valid timbre or shape-error scores. Before resampling, `wav_stats` reports a rate mismatch. OQ50 remains open, so the requested fidelity score cannot be produced yet.
+
 ## 6. What this does not show
 
 - The boot stream comes from the Python harness (`Studio Grand` EEPROM), not from `Arm0`; it is assumed program independent ([lle4-live-audio](lle4-live-audio.md) s4). The A:52 run with it is silent for the other reason (unbound sound), so this does not touch the result.
