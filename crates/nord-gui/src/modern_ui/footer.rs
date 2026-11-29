@@ -18,6 +18,7 @@ pub fn render_footer(
     modern: &mut ModernUiState,
     audio: &AudioHandle,
 ) {
+    handle_pc_keyboard(ui.ctx(), state, modern, audio);
     // Status / Collapse bar
     ui.horizontal(|ui| {
         let note_txt = match state.mouse_held_note {
@@ -210,6 +211,65 @@ pub fn render_footer(
             ui.add_space(3.0);
             render_keybed(ui, state, audio, w, 84.0);
         });
+    });
+}
+
+fn handle_pc_keyboard(
+    ctx: &egui::Context,
+    state: &mut Stage4PanelState,
+    modern: &ModernUiState,
+    audio: &AudioHandle,
+) {
+    if ctx.wants_keyboard_input()
+        || modern.browser_open
+        || modern.save_modal_open
+        || modern.settings_open
+        || modern.setup_wizard_open
+    {
+        return;
+    }
+    // Standard DAW piano layout: A W S E D F T G Y H U J K O L P (C4..E5)
+    const KEY_MAP: [(egui::Key, u8); 16] = [
+        (egui::Key::A, 60),
+        (egui::Key::W, 61),
+        (egui::Key::S, 62),
+        (egui::Key::E, 63),
+        (egui::Key::D, 64),
+        (egui::Key::F, 65),
+        (egui::Key::T, 66),
+        (egui::Key::G, 67),
+        (egui::Key::Y, 68),
+        (egui::Key::H, 69),
+        (egui::Key::U, 70),
+        (egui::Key::J, 71),
+        (egui::Key::K, 72),
+        (egui::Key::O, 73),
+        (egui::Key::L, 74),
+        (egui::Key::P, 75),
+    ];
+    ctx.input(|i| {
+        if i.modifiers.command || i.modifiers.ctrl || i.modifiers.alt {
+            return;
+        }
+        for (key, base_note) in KEY_MAP {
+            let note = (base_note as i16 + i16::from(modern.transpose)).clamp(0, 127) as u8;
+            if i.key_pressed(key) && !state.midi_active_keys[note as usize] {
+                state.midi_active_keys[note as usize] = true;
+                audio.send_keyboard_midi(MidiEvent::NoteOn {
+                    channel: 0,
+                    note,
+                    velocity: 105,
+                });
+            }
+            if i.key_released(key) && state.midi_active_keys[note as usize] {
+                state.midi_active_keys[note as usize] = false;
+                audio.send_keyboard_midi(MidiEvent::NoteOff {
+                    channel: 0,
+                    note,
+                    velocity: 0,
+                });
+            }
+        }
     });
 }
 

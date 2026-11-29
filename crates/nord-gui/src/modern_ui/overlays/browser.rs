@@ -176,12 +176,12 @@ pub fn render_preset_browser(
             let mut toggle_fav_key: Option<String> = None;
             let mut select_key: Option<String> = None;
 
-            let body_h = 382.0;
+            let body_h = 344.0;
             let total_w = ui.available_width();
-            let col1_w = 148.0;
-            let col2_w = 148.0;
+            let col1_w = 142.0;
+            let col2_w = 142.0;
             let col4_w = 216.0;
-            let col3_w = (total_w - col1_w - col2_w - col4_w - 30.0).max(260.0);
+            let col3_w = (total_w - col1_w - col2_w - col4_w - 52.0).max(240.0);
 
             let total_count = modern.user_presets.len() + library.programs.len();
 

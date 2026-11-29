@@ -775,22 +775,23 @@ pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32
         Stroke::new(1.0_f32, BORDER_SUBTLE),
         egui::StrokeKind::Inside,
     );
-    // Vertical subtle gradient fill inside the track (darker base -> brighter near cap)
+    // Smooth GPU vertex-colored vertical gradient (darker base -> bright accent near cap, zero banding)
     let fill_h = (*value * (rect.height() - 4.0)).max(0.0);
     if fill_h > 1.0 {
-        let steps = 8usize;
-        let seg_h = fill_h / steps as f32;
-        for s in 0..steps {
-            let t = s as f32 / (steps - 1) as f32;
-            let alpha = (95.0 + t * 135.0).round() as u8;
-            let y1 = rect.bottom() - 2.0 - (s as f32) * seg_h;
-            let y0 = (y1 - seg_h - 0.5).max(rect.bottom() - 2.0 - fill_h);
-            let seg = Rect::from_min_max(
-                Pos2::new(rect.left() + 2.5, y0),
-                Pos2::new(rect.right() - 2.5, y1),
-            );
-            p.rect_filled(seg, CornerRadius::same(1), dim_accent(accent, alpha));
-        }
+        let fill_rect = Rect::from_min_max(
+            Pos2::new(rect.left() + 2.5, rect.bottom() - 2.0 - fill_h),
+            Pos2::new(rect.right() - 2.5, rect.bottom() - 2.0),
+        );
+        let top_c = dim_accent(accent, 235);
+        let bot_c = dim_accent(accent, 95);
+        let mut mesh = egui::Mesh::default();
+        mesh.colored_vertex(fill_rect.left_top(), top_c);
+        mesh.colored_vertex(fill_rect.right_top(), top_c);
+        mesh.colored_vertex(fill_rect.right_bottom(), bot_c);
+        mesh.colored_vertex(fill_rect.left_bottom(), bot_c);
+        mesh.add_triangle(0, 1, 2);
+        mesh.add_triangle(0, 2, 3);
+        p.add(egui::Shape::mesh(mesh));
     }
     let cap_y = (rect.bottom() - 4.0 - *value * (rect.height() - 8.0))
         .clamp(rect.top() + 4.0, rect.bottom() - 4.0);
