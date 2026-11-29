@@ -424,13 +424,25 @@ fn render_top_bar(
         {
             modern.browser_open = true;
         }
-        if ui.button("+ New").clicked() {
+        if ui
+            .add(
+                egui::Button::new(egui::RichText::new("+ New").size(10.5))
+                    .min_size(Vec2::new(48.0, 24.0)),
+            )
+            .clicked()
+        {
             state.prog_id = "NEW".to_string();
             state.prog_title = "Init Program".to_string();
             modern.dirty = true;
             modern.show_toast("Initialized blank preset", now);
         }
-        if ui.button("Save").clicked() {
+        if ui
+            .add(
+                egui::Button::new(egui::RichText::new("Save").size(10.5))
+                    .min_size(Vec2::new(42.0, 24.0)),
+            )
+            .clicked()
+        {
             modern.save_modal_open = true;
             modern.save_name = state.prog_title.clone();
         }
@@ -442,14 +454,15 @@ fn render_top_bar(
             modern.show_toast("Undo", now);
         }
 
-        // Grouped Master Clock Pill (CLK 120.0 | TAP | SYNC | PED — matches HTML)
+        // Grouped Master Clock Pill (uniform 24px height, centered items — matches HTML)
         egui::Frame::NONE
             .fill(BG_INSET)
             .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
             .corner_radius(CornerRadius::same(6))
             .inner_margin(egui::Margin::symmetric(6, 2))
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
+                ui.set_height(20.0);
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
                     ui.label(
                         egui::RichText::new("CLK")
@@ -471,26 +484,48 @@ fn render_top_bar(
                             modern.bpm,
                         )));
                     }
-                    if chip_button(ui, "TAP", false, ACCENT_PIANO)
-                        .on_hover_text("Tap Tempo")
-                        .clicked()
-                    {
-                        modern.show_toast(format!("Clock {:.1} BPM", modern.bpm), now);
-                    }
-                    if chip_button(ui, "SYNC", modern.daw_sync, ACCENT_PIANO)
-                        .on_hover_text("Sync Master Clock to DAW / Host")
-                        .clicked()
-                    {
-                        modern.daw_sync = !modern.daw_sync;
-                    }
-                    if chip_button(ui, "PED", modern.pedal_tap, ACCENT_PIANO)
-                        .on_hover_text("Use Pedal for Tap Tempo")
-                        .clicked()
-                    {
-                        modern.pedal_tap = !modern.pedal_tap;
-                        audio.send_command(AudioCommand::Program(ProgramEdit::PedalTap(
-                            modern.pedal_tap,
-                        )));
+                    for (lbl, active, tip, kind) in [
+                        ("TAP", false, "Tap Tempo", 0u8),
+                        (
+                            "SYNC",
+                            modern.daw_sync,
+                            "Sync Master Clock to DAW / Host",
+                            1u8,
+                        ),
+                        ("PED", modern.pedal_tap, "Use Pedal for Tap Tempo", 2u8),
+                    ] {
+                        let fill = if active {
+                            theme::dim_accent(ACCENT_PIANO, 44)
+                        } else {
+                            theme::BG_SURFACE_2
+                        };
+                        let stroke = if active { ACCENT_PIANO } else { BORDER_SUBTLE };
+                        let txt = if active { TEXT_PRIMARY } else { TEXT_SECONDARY };
+                        if ui
+                            .add_sized(
+                                [0.0, 18.0],
+                                egui::Button::new(
+                                    egui::RichText::new(lbl).size(9.5).strong().color(txt),
+                                )
+                                .fill(fill)
+                                .stroke(Stroke::new(1.0_f32, stroke))
+                                .corner_radius(CornerRadius::same(4)),
+                            )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                            .on_hover_text(tip)
+                            .clicked()
+                        {
+                            match kind {
+                                0 => modern.show_toast(format!("Clock {:.1} BPM", modern.bpm), now),
+                                1 => modern.daw_sync = !modern.daw_sync,
+                                _ => {
+                                    modern.pedal_tap = !modern.pedal_tap;
+                                    audio.send_command(AudioCommand::Program(
+                                        ProgramEdit::PedalTap(modern.pedal_tap),
+                                    ));
+                                }
+                            }
+                        }
                     }
                 });
             });
@@ -552,27 +587,65 @@ fn render_top_bar(
                     }
                 });
             });
-        // Font / UI Scale controls (A- / % / A+)
-        if ui
-            .small_button("A-")
-            .on_hover_text("Decrease UI & font size")
-            .clicked()
-        {
-            modern.ui_scale = (modern.ui_scale - 0.08).clamp(0.85, 1.40);
-        }
-        ui.label(
-            egui::RichText::new(format!("{}%", (modern.ui_scale * 100.0).round() as u32))
-                .size(10.0)
-                .monospace()
-                .color(TEXT_SECONDARY),
-        );
-        if ui
-            .small_button("A+")
-            .on_hover_text("Increase UI & font size")
-            .clicked()
-        {
-            modern.ui_scale = (modern.ui_scale + 0.08).clamp(0.85, 1.40);
-        }
+        // Grouped Font / UI Scale capsule [ A-  100%  A+ ] (uniform 24px height)
+        egui::Frame::NONE
+            .fill(BG_INSET)
+            .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+            .corner_radius(CornerRadius::same(6))
+            .inner_margin(egui::Margin::symmetric(4, 2))
+            .show(ui, |ui| {
+                ui.set_height(20.0);
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    ui.spacing_mut().item_spacing.x = 3.0;
+                    if ui
+                        .add_sized(
+                            [22.0, 18.0],
+                            egui::Button::new(
+                                egui::RichText::new("A-")
+                                    .size(9.5)
+                                    .strong()
+                                    .color(TEXT_SECONDARY),
+                            )
+                            .fill(Color32::TRANSPARENT)
+                            .stroke(Stroke::NONE)
+                            .corner_radius(CornerRadius::same(4)),
+                        )
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text("Decrease UI & font size")
+                        .clicked()
+                    {
+                        modern.ui_scale = (modern.ui_scale - 0.08).clamp(0.85, 1.40);
+                    }
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "{}%",
+                            (modern.ui_scale * 100.0).round() as u32
+                        ))
+                        .size(9.5)
+                        .monospace()
+                        .color(TEXT_PRIMARY),
+                    );
+                    if ui
+                        .add_sized(
+                            [22.0, 18.0],
+                            egui::Button::new(
+                                egui::RichText::new("A+")
+                                    .size(9.5)
+                                    .strong()
+                                    .color(TEXT_SECONDARY),
+                            )
+                            .fill(Color32::TRANSPARENT)
+                            .stroke(Stroke::NONE)
+                            .corner_radius(CornerRadius::same(4)),
+                        )
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text("Increase UI & font size")
+                        .clicked()
+                    {
+                        modern.ui_scale = (modern.ui_scale + 0.08).clamp(0.85, 1.40);
+                    }
+                });
+            });
 
         // Right-aligned Master Level, Stereo Meter, Setup, Settings Gear, Panic
         // Only right-align when there is comfortable room (> 240px remaining); otherwise wrap cleanly with zero overlap.
