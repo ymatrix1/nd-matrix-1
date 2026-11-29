@@ -22,7 +22,7 @@ One Rust object, `LleEngine`, that boots ARM0 from the user's OS update, lets th
 | `tiers`, `arm_tier`, `node`, `tier_chips`, `engine_tiers`, `telemetry` | the fast execution tiers behind `EngineTiers` and their timing (section Tiers) |
 | `golden` | the golden render harness: per-chip digests, pin file, tier and bus equivalence matrix (section Golden render) |
 
-Reused unchanged: `AudioBus` / `BusNode` / `CoreNode` / `SyNode` / presets (`crates/nord-sharc/src/runner/`), `Machine` (`crates/nord-arm`), `lle_io` rings and traits (`crates/nord-core`). Added to `nord-sharc`: `BusNode::post` (queue one ARM message for the node's next pass), `AudioBus::{post, every, node_ns, node_levels}` (per-node wall time and input/output `Level` = peak, RMS, first non-zero tick).
+Reused: `AudioBus` / `BusNode` / `CoreNode` / `SyNode` / presets (`crates/nord-sharc/src/runner/`), `Machine` (`crates/nord-arm`), `lle_io` rings and traits (`crates/nord-core`). Added to `nord-sharc`: `BusNode::post` (queue one ARM message for the node's next pass), `BusNode::run_pass_with_ports` and `Dest::NodePort` (separate audio routes into one node), `AudioBus::{post, every, node_ns, node_levels}` (per-node wall time and input/output `Level` = peak, RMS, first non-zero tick).
 
 ## Who owns time
 
@@ -159,7 +159,7 @@ Contract: the exact render (ARM0 + SHARC emulation, baseline tiers, single-threa
 
 ## Stubs and limits
 
-Not real time; allocates while running (`Vec` in the bus and message queues); panel key map, OLED/LED, live-chip return layers, Fast precision, 48 kHz resampling, SY `epchain`, program-store wiring: not done. Default audio wiring (all tone chips into FX1, FX1 into FX2, FX1 and FX2 to host) is ASSUMED; FX2 stays silent in every run (output pointer is the DMA view `0x0A0B00C8`, stage chain is the null stub). FX1 outputs exact zero until a volume event writes `DM(0xB6518)` (`load::master_volume_message`).
+Not real time; allocates while running (`Vec` in the bus and message queues); panel key map, OLED/LED, live-chip return layers, Fast precision, 48 kHz resampling, SY `epchain`, program-store wiring: not done. Default board topology (tone chips into FX1, FX1 into FX2, FX1 and FX2 to host) is ASSUMED. The LLE maps SMP frames to FX1's separate SPORT3B receive port (`DM(0xC0234)` / `DM(0xC023E)`) and PNO/ORG frames to the 2D input blocks (`DM(0xC01BC)`); the addresses/layout follow the FX input listing ([piano-receiver-scale](../research/piano-receiver-scale.md) s1). FX2 stays silent in every run (output pointer is the DMA view `0x0A0B00C8`, stage chain is the null stub). FX1 outputs exact zero until a volume event writes `DM(0xB6518)` (`load::master_volume_message`).
 
 ## Threaded audio bus (`runner/threaded_bus/`)
 

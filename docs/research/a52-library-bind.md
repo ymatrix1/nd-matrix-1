@@ -68,6 +68,28 @@ Exact A:52/Clavinet D6 run, one note at tick 4,800, with `lle_engine_run --trace
 
 The OQ50 cause remains open: the chip reads descriptors and sample data but does not yield the note in host output. Next investigate the SMP stream decoding/output path and determine the firmware-valid way to populate a second layer.
 
+## 6. Controlled late-open of the SMP output gates
+
+The interrupt-driven SMP path is present, and a synthetic voice is audible when its post-stage controls are initialized (`crates/nord-lle/tests/isr_chips.rs::smp_plays_a_synthetic_piano_page_through_the_post_stage`). A new A:52 run tested the post-stage gates against that control; a later exact-engine recheck found that its MIDI note did not create a piano voice.
+
+Without intervention, the ARM writes zero to the three post-stage gate words: `0x9403E` at +417 ticks, `0x94042` at +425, and `0x94046` at +433 after an early note-on. `0x9404A` is also zeroed at +441. All four writes are emitted through the generic DSP store instruction at PC `0xC0062E44`. The recorded boot stream initially writes `1.0` to `0x9403E`, `0x94042`, `0x94046`, and `0x9404A`; the running `Arm0` later overwrites them with zero. These timings and values are EMPIRICAL.
+
+The generic helper's callers are now captured. The four clears come from state-dispatch sites `0xC00ABBF8` (`0x9403E`), `0xC00ABC08` (`0x94042`), `0xC00ABC18` (`0x94046`), and `0xC00ABBE8` (`0x9404A`) inside the dispatcher at `0xC00ABA1C`; that dispatcher is called from `0xC00A03F4`. The probe captured four dispatch objects in states `0x12`, `0x0F`, `0x0C`, and `0x09`. This identifies the gate clears as state-transition work, but does not show they cause the silence.
+
+The first intervention showed nonzero frames in FX1's generic input FIFO but zero FX1 output. The listing explains that FX1 reads SMP from SPORT3B TDM blocks at `DM(0xC0234)` and `DM(0xC023E)`, not from the generic PNO 2D block at `DM(0xC01BC)` (`piano-receiver-scale.md` s1). `AudioBus` now has a distinct `NodePort` for those receive frames. Unit tests verify that auxiliary frames stay separate and that the FX node writes the documented frame layout. The frame-to-slot ordering remains ASSUMED because there is no hardware DMA capture.
+
+A recheck with the current A:52 EEPROM, bound Clavinet, a note at tick 1,000, volume 127, and no recorded boot log remained digital silence: SMP peak 0, FX1 input/output peak 0, and 5,424 of 5,424 host frames zero. Forcing the six post-stage words `0x9403E..0x94048` to 1.0 both before the note and at tick 1,700 still left SMP and host output zero. This shows that opening those words alone is not sufficient in this reproduction.
+
+Adding the recorded boot log changed the result, but the nonzero signal was on PNO1 before the test note (PNO1 peak 0.097543 at tick 905); FX1 received that PNO1 signal and output peak 0.014569. SMP stayed at zero. Therefore the earlier nonzero `oq50_route_fixed.wav` result cannot be attributed to the A:52 Clavinet or used to validate its SMP route. The separate run that writes synthetic frames directly into the SPORT receive cells is also not evidence of an SMP voice reaching FX1. OQ50 remains open: determine why firmware program recall does not create the expected voice in this exact-engine run, then trace a real SMP waveform into FX1.
+
+## 7. Exact-engine note-path recheck
+
+Checked 2026-11-29 with the current `lle_engine_run`, A:52 image, bound Clavinet D6 library, and `--note-on 1000:60:100`. The 12,000-tick run without a boot log had zero SMP input/output and zero host samples. A 4,000-tick run with the recorded boot log had nonzero PNO1/FX1 output from tick 905, before the test note, while SMP remained zero.
+
+The exact-engine run did not create a piano voice: the four initial records (`0x92848 + 0x36*k`) had zero step fields `-32/-31` and zero counter/phase fields; only list/ring pointers and fixed slew constants were nonzero. The captured SMP message stream contained no voice-record writes in `0x92800..0x92FFF`; its writes to the four gate words were the boot `1.0` values followed by the ARM clears at passes 377, 385, 392, and 399. The separate `arm_sound_probe` run saw the raw MIDI note handler once, but zero key-object, key-path, or voice-start calls. Therefore this run never reached the piano voice-start path. Binding the `.npno` directly is not equivalent to firmware program recall and piano-layer application.
+
+This explains why the current exact reproduction stays silent before any SMP waveform can be tested. It does not explain the older, separately instrumented voice-start trace in section 4, and those harness results must not be conflated. The firmware-valid program-layer application remains the next dependency (OQ49); the firmware filesystem image needed to exercise it is still absent from this workspace. OQ50 remains open for an A:52 run that actually writes the voice step and sample fields, then carries SMP output to FX1.
+
 ## Implications
 
 - The "library empty" blocker of the A:52 note is closed in the sense that matters for the exact path: a served library binds; the remaining silence is further down.

@@ -13,7 +13,7 @@
 //!                [--library FILE.npno [--library-entry N]]
 //!                [--library-second FILE.npno [--library-entry-second N]]
 //!                [--no-dsp-ready]
-//!                [--trace-smp-voice]
+//!                [--trace-smp-voice] [--dsp-message TICK:PATH:COMM:WORD:VALUE]...
 //!   DIR      image directory, layout in `nord_lle::load` (arm/, PNO/, ORG/, SY/, SMP/, FX/)
 //!   --ticks  ARM timer ticks to run after the boot (24,000 = 1 s of virtual time), default 2400
 //!   --runs   how many times to run the whole thing for the determinism check (default 2)
@@ -46,6 +46,7 @@ use nord_lle::tiers::{EngineTiers, SharcTier};
 use nord_sharc::audio_clock::FRAME_RATE_HZ;
 use nord_sharc::runner::audio::wav_bytes;
 use report::{level, ms, stage, write_msgs};
+use scheduled::ScheduledMessagesArm;
 use std::fmt::Write as _;
 use std::time::Instant;
 
@@ -57,6 +58,8 @@ mod boot;
 mod digests;
 #[path = "lle_engine_run/report.rs"]
 mod report;
+#[path = "lle_engine_run/scheduled.rs"]
+mod scheduled;
 #[path = "lle_engine_run/tiers.rs"]
 mod tiers;
 
@@ -128,6 +131,11 @@ fn run_once(a: &Args, tiers: EngineTiers, first: bool) -> Result<Outcome, String
                 .into(),
         ),
         (_, true) => Box::new(FakeArm::default()),
+    };
+    let arm: Box<dyn ArmHost> = if a.dsp_messages.is_empty() {
+        arm
+    } else {
+        Box::new(ScheduledMessagesArm::new(arm, a.dsp_messages.clone()))
     };
     let mut e = LleEngine::new(arm, chips, routes, Precision::Exact)?;
     if let Some(h) = handles {
@@ -282,19 +290,20 @@ fn run_once(a: &Args, tiers: EngineTiers, first: bool) -> Result<Outcome, String
         );
         let records: Vec<String> = (0..4)
             .map(|i| {
-                let base = 0x92856 + i * 0x36;
-                let words: Vec<String> = (0..8)
-                    .map(|k| {
+                let base = 0x92848 + i * 0x36;
+                let words: Vec<String> = (0..54)
+                    .filter_map(|k| {
                         core.dm_peek(base + k)
-                            .map_or_else(|| "-".to_string(), |v| format!("{v:08x}"))
+                            .filter(|v| *v != 0)
+                            .map(|v| format!("{}={v:08x}", k as i32 - 32))
                     })
                     .collect();
-                format!("{base:#x} [{}]", words.join(" "))
+                format!("{base:#x} nonzero fields [{}]", words.join(" "))
             })
             .collect();
         let _ = writeln!(
             out,
-            "SMP voice-record snapshots (8 DM words): [{}]",
+            "SMP voice-record snapshots (nonzero fields from full 54-word records): [{}]",
             records.join("; ")
         );
         if let Some(chain) = core.epchain() {

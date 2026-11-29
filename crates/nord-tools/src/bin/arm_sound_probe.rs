@@ -21,7 +21,10 @@ use nord_lle::sound_bind::{
     bind_library, bind_library_with_arg, CORE_FROM_MANAGER, HEAP, MANAGER_VTABLE,
 };
 use std::path::PathBuf;
-use watch::{message_line, object_info, WATCH};
+use watch::{
+    install_smp_store_capture, message_line, object_info, smp_gate_store_calls,
+    SMP_STATE_DISPATCH_PC, SMP_STORE_HELPER_PC, WATCH,
+};
 
 /// Sound manager objects (volume 0 and 1) and their vtable word.
 const MANAGERS: [u32; 2] = [0x90BF_53D0, 0x90BF_53E0];
@@ -303,6 +306,7 @@ fn run(args: &[String]) -> Result<(), String> {
             &read_state(&mut |a| arm.machine.read32(a), mgrs, &objs),
         );
     }
+    install_smp_store_capture(&mut arm.machine);
     let msg_cap: usize = arg(args, "--msgs-after-note").map_or(Ok(0), |v| {
         v.parse().map_err(|e| format!("--msgs-after-note: {e}"))
     })?;
@@ -326,6 +330,37 @@ fn run(args: &[String]) -> Result<(), String> {
     );
     print_scan(&mut |a| arm.machine.read32(a));
     print_hits(&arm.machine);
+    for ((address, value, caller), count) in smp_gate_store_calls(&arm.machine) {
+        println!(
+            "  SMP gate store DM({address:#x}) = {value:#010x}: {count} calls from {caller:#010x}"
+        );
+    }
+    for [address, value, _, lr] in arm
+        .machine
+        .call_captures
+        .get(&SMP_STORE_HELPER_PC)
+        .into_iter()
+        .flatten()
+    {
+        if [0x9403E, 0x94042, 0x94046, 0x9404A].contains(address) {
+            println!(
+                "  SMP store helper DM({address:#x}) value {value:#010x}, caller {:#010x}",
+                lr.wrapping_sub(4)
+            );
+        }
+    }
+    for [object, event, state, lr] in arm
+        .machine
+        .call_captures
+        .get(&SMP_STATE_DISPATCH_PC)
+        .into_iter()
+        .flatten()
+    {
+        println!(
+            "  SMP state dispatcher object {object:#010x}, event {event:#010x}, state {state:#010x}, caller {:#010x}",
+            lr.wrapping_sub(4)
+        );
+    }
     print_library(&arm.machine);
     let bound = arm
         .machine

@@ -3,6 +3,42 @@
 //! lines printed after a note-on (OQ50, `docs/research/a52-library-bind.md`).
 
 use nord_arm::machine::grouper::Message;
+use nord_arm::machine::{Hook, Machine};
+use std::collections::BTreeMap;
+
+/// Generic path-1 DSP writer and the four SMP post-stage gate words (OQ50).
+pub const SMP_STORE_PC: u32 = 0xC006_2E10;
+/// Generic float-to-DSP store helper, whose callsites select DSP words.
+pub const SMP_STORE_HELPER_PC: u32 = 0xC001_FFE4;
+/// SMP state-transition dispatcher that contains the gate-clear handlers.
+pub const SMP_STATE_DISPATCH_PC: u32 = 0xC00A_BA1C;
+const SMP_GATE_WORDS: [u32; 4] = [0x9403E, 0x94042, 0x94046, 0x9404A];
+
+/// Hooks the generic writer after boot so caller traces stay below the bounded capture cap.
+pub fn install_smp_store_capture(machine: &mut Machine) {
+    machine.add_hook(SMP_STORE_PC, Hook::CaptureCall);
+    machine.add_hook(SMP_STORE_HELPER_PC, Hook::CaptureCall);
+    machine.add_hook(SMP_STATE_DISPATCH_PC, Hook::CaptureCall);
+}
+
+/// Counts `(address, value, caller)` tuples for writes to the SMP post-stage gates.
+pub fn smp_gate_store_calls(machine: &Machine) -> BTreeMap<(u32, u32, u32), usize> {
+    let mut calls = BTreeMap::new();
+    for row in machine
+        .call_captures
+        .get(&SMP_STORE_PC)
+        .into_iter()
+        .flatten()
+    {
+        let [comm, address, value, lr] = *row;
+        if comm == 4 && SMP_GATE_WORDS.contains(&address) {
+            *calls
+                .entry((address, value, lr.wrapping_sub(4)))
+                .or_default() += 1;
+        }
+    }
+    calls
+}
 
 /// Functions of the sound chain counted by `Hook::Count` (entry addresses, OS v1.66,
 /// `piano-sound-load.md` s1 to s4, `tools/arm_keydown.py` and `keydown-paths.md`; names are this
@@ -134,5 +170,26 @@ mod tests {
         let l = message_line(3, &m);
         assert!(l.contains("comm 4 path 1 0x90000000 0x03992772"), "{l}");
         assert!(l.contains("+   3 ticks"), "{l}");
+    }
+
+    #[test]
+    fn gate_store_calls_filter_comm_address_value_and_report_the_callsite() {
+        let mut machine = Machine::new();
+        machine.call_captures.insert(
+            SMP_STORE_PC,
+            vec![
+                [4, 0x9403e, 0, 0xC001_0008],
+                [4, 0x9403e, 0, 0xC001_0008],
+                [4, 0x94042, 0x3f800000, 0xC002_0008],
+                [1, 0x9403e, 0, 0xC003_0008],
+            ],
+        );
+        assert_eq!(
+            smp_gate_store_calls(&machine),
+            BTreeMap::from([
+                ((0x9403e, 0, 0xC001_0004), 2),
+                ((0x94042, 0x3f800000, 0xC002_0004), 1),
+            ])
+        );
     }
 }
