@@ -146,6 +146,13 @@ def _copy_allowlisted(platform: Platform, root: Path, target_dir: Path | None, d
         shutil.copy2(src, out)
 
 
+def _copy_license_files(source_dir: Path, dest_dir: Path) -> None:
+    """Copy root license files, ignoring case-folded directory matches on Windows."""
+    for license_path in source_dir.glob("LICENSE*"):
+        if license_path.is_file():
+            shutil.copy2(license_path, dest_dir / license_path.name)
+
+
 def _strip_v(label: str) -> str:
     return label[1:] if label.startswith("v") else label
 
@@ -424,8 +431,7 @@ def stage_linux_deb(
 
     for doc in DOC_FILES:
         shutil.copy2(raw_stage / doc, doc_dir / doc)
-    for lic in raw_stage.glob("LICENSE*"):
-        shutil.copy2(lic, doc_dir / lic.name)
+    _copy_license_files(raw_stage, doc_dir)
 
     control = pkg_root / "DEBIAN" / "control"
     control.write_text(render_deb_control(label), encoding="utf-8", newline="\n")
@@ -495,8 +501,7 @@ def stage_linux_appdir(
 
     for doc in DOC_FILES:
         shutil.copy2(raw_stage / doc, doc_dir / doc)
-    for lic in raw_stage.glob("LICENSE*"):
-        shutil.copy2(lic, doc_dir / lic.name)
+    _copy_license_files(raw_stage, doc_dir)
     # Notices of the runtime that appimagetool prepends (musl, LGPL libfuse, ...; D242).
     shutil.copytree(raw_stage / APPIMAGE_RUNTIME_DIR, doc_dir / "appimage-runtime")
 
@@ -620,8 +625,7 @@ def stage_macos_dmg(
         dst.chmod(0o755)
     for doc in DOC_FILES:
         shutil.copy2(raw_stage / doc, dmg_stage / doc)
-    for lic in raw_stage.glob("LICENSE*"):
-        shutil.copy2(lic, dmg_stage / lic.name)
+    _copy_license_files(raw_stage, dmg_stage)
 
     if create_symlinks:
         (dmg_stage / "Applications").symlink_to("/Applications")
@@ -698,8 +702,7 @@ def stage_macos_pkg_roots(
         dst.chmod(0o755)
     for doc in DOC_FILES:
         shutil.copy2(raw_stage / doc, doc_dir / doc)
-    for lic in raw_stage.glob("LICENSE*"):
-        shutil.copy2(lic, doc_dir / lic.name)
+    _copy_license_files(raw_stage, doc_dir)
 
     vst3_root = pkg_work / "root-vst3"
     (vst3_root / "Library" / "Audio" / "Plug-Ins" / "VST3").mkdir(parents=True)

@@ -25,7 +25,17 @@ So **serving the library alone is not enough, but it is the right first step**: 
 
 ## 3. What triggers select on a recall (OQ49)
 
-Not found. In the Rust boot with the recalled program `A:52` and the library served at boot-time scan, `0xC00AAA58` was not called either (counter, [a52-end-to-end](a52-end-to-end.md) s3); it is called only because `bind_library` calls it. The firmware's own callers of `0xC00AAA58` are not decoded (`piano-sound-load.md` s2). Two candidates, untested: the program recall posts a request that a task (not run in the harness) services, or the select belongs to the front-panel/sound-menu path (`tools/arm_program_touch.py:124` also calls it by hand).
+The select is not triggered in the current boot path. Static ARM cross-reference finds three direct callers of `0xC00AAA58`:
+
+| Call site | Static role | Boot count |
+|---|---|---:|
+| `0xC00BB4D4` | Object-update callback traversal; selects after matching a callback object's id/state | 0 |
+| `0xC00BB610` | Second object-update callback traversal with a related matching check | 0 |
+| `0xC011FDF8` | Per-layer program application loop; passes the layer selection arguments and consumes select's return in `r7` | 0 |
+
+The disassembly exposes a program-layer path to select, but the boot does not execute it. The two callback paths are also not entered. `arm_sound_probe` installed `Hook::Count` at all three call sites and at the select entry before boot; on the A:52 EEPROM run all four counts were zero. Thus the EEPROM program bytes alone do not supply the event/state that reaches those callers in this harness. The precise missing harness input is a firmware-readable image of the instrument's mainboard Flash sound-library filesystem, including its directory/index data and `.npno` entries. The local factory `.ns4b` is a backup container, not a raw image of Flash or the runtime storage structures. Boot-time storage at `0x901CD960` therefore scans no usable sound entries, leaving all 120 pool ids at the unloaded sentinel and nothing for select to bind. The Nord Stage service manual v1.1 identifies the physical medium as mainboard Flash circuits U27-U34; it says OS and piano samples are stored there and uploaded via USB (printed pp. 7, 16; local-only source `.reference/785351857-Nord-Stage-Service-Manual-v1-1.pdf`). Firmware disassembly shows a FAT-like cluster-chain reader, but the Flash image and exact on-disk directory/filesystem layout are not available in this workspace.
+
+The firmware's own lookup/read return registers are now captured at the real epilogues, without replacing either function. The run is against the boot's empty runtime storage, not an installed factory Flash image. Reproduction: `arm_sound_probe --dir target/a52/run-img --ticks 6000 --note-on 4800:60:100` (A:52 EEPROM, no served library). The two volume scans make 16 calls to `0xC0096264` and 18 calls to `0xC0094EA0`; the observed `r0` set is `{0}` across all 16 lookup returns and all 18 read returns. Entry arguments show storage `0x901CD960`, entry 1 for the final calls. These are the firmware functions' actual return-register values; the capture does not assign success/failure semantics to zero. The loader dispatch `0xC00C0444`, select and binder remain at zero calls, `[core+4]` and `[core+8]` remain zero, and the pool has 120 unloaded ids. This replaces the earlier assumption that own storage merely "returns nothing"; it shows the exact `r0` values while leaving the internal Flash filesystem layout open.
 
 ## 4. The next break (OQ50): the note-on path against the Python flow
 

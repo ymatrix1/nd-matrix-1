@@ -9,7 +9,7 @@ use nord_arm::machine::grouper::Message;
 /// note's labels). EMPIRICAL: the addresses come from those disassemblies and runs; the probe's
 /// controls (note-on handler, key object) and the positive run with a served library show the hooks
 /// fire. The last seven are the note-on path the Python flow reports in s3/s4.
-pub const WATCH: [(u32, &str); 21] = [
+pub const WATCH: [(u32, &str); 26] = [
     (0xC00B_64D8, "piano voice allocation"),
     (0xC006_CCBC, "serial send to the DSP (polls a GPIO bit)"),
     (
@@ -43,6 +43,14 @@ pub const WATCH: [(u32, &str); 21] = [
         "copy of the information block (flag [P+0x5F0E])",
     ),
     (0xC00B_8998, "write of the class kind byte"),
+    (0xC00B_B4D4, "select caller: object update callback"),
+    (
+        0xC00B_B610,
+        "select caller: object update callback (variant)",
+    ),
+    (0xC011_FDF8, "select caller: program-layer application"),
+    (0xC009_642C, "firmware directory lookup return (r0=result)"),
+    (0xC009_5004, "firmware file read return (r0=result)"),
 ];
 
 /// Offsets in a pool sound object `P` (`piano-sound-load.md` s3/s4, EMPIRICAL): the kind word the

@@ -1,3 +1,4 @@
+import os
 import plistlib
 from pathlib import Path
 
@@ -13,6 +14,20 @@ def _make_tree_with_licenses(tmp_path, platform):
     (root / "LICENSE").write_text("PolyForm Noncommercial 1.0.0", encoding="utf-8")
     (root / "LICENSE-PLUGIN").write_text("GNU GPL v3", encoding="utf-8")
     return root
+
+
+def test_copy_license_files_ignores_casefolded_directories(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "licenses").mkdir()
+    (source / "LICENSE").write_text("license", encoding="utf-8")
+    dest = tmp_path / "dest"
+    dest.mkdir()
+
+    ri._copy_license_files(source, dest)
+
+    assert [p.name for p in dest.iterdir()] == ["LICENSE"]
+    assert (dest / "LICENSE").read_text(encoding="utf-8") == "license"
 
 
 def test_debian_and_numeric_versions():
@@ -267,6 +282,7 @@ def test_appimage_install_plugins_removes_legacy_and_installs_new_names(tmp_path
     assert script.index("nord-plugin.clap") < script.index('cp -f "$HERE/usr/lib/clap')
 
 
+@pytest.mark.skipif(os.name == "nt", reason="AppRun is a POSIX shell script")
 def test_apprun_install_plugins_replaces_legacy_files_on_disk(tmp_path):
     """Run the real `--install-plugins` branch with a fake HOME holding legacy bundles."""
     import subprocess
@@ -304,8 +320,9 @@ def test_macos_pkg_component_preinstall_scripts_remove_legacy_bundles(tmp_path):
     assert vst3.startswith("#!/bin/sh\n")
     assert 'rm -rf "/Library/Audio/Plug-Ins/VST3/nord-plugin.vst3"' in vst3
     assert 'rm -rf "/Library/Audio/Plug-Ins/CLAP/nord-plugin.clap"' in clap
-    assert (paths["scripts_vst3"] / "preinstall").stat().st_mode & 0o111
-    assert (paths["scripts_clap"] / "preinstall").stat().st_mode & 0o111
+    if os.name != "nt":
+        assert (paths["scripts_vst3"] / "preinstall").stat().st_mode & 0o111
+        assert (paths["scripts_clap"] / "preinstall").stat().st_mode & 0o111
     xml = paths["dist_xml"].read_text(encoding="utf-8")
     assert "nd-matrix-1.vst3" in xml and "nd-matrix-1.clap" in xml
     assert "nord-plugin" not in xml

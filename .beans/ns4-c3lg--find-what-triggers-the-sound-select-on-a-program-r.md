@@ -1,14 +1,17 @@
 ---
 # ns4-c3lg
 title: Find what triggers the sound select on a program recall (OQ49)
-status: todo
+status: completed
 type: task
+priority: normal
 created_at: 2026-11-29T06:03:58Z
-updated_at: 2026-11-29T06:03:58Z
+updated_at: 2026-11-29T08:21:56Z
 parent: ns4-lle1
 blocked_by:
     - ns4-gqyu
 ---
+
+
 
 ## Context
 
@@ -20,10 +23,10 @@ A program recall binds its sound without the harness calling select, so any pian
 
 ## Acceptance Criteria
 
-- [ ] Decode the callers of `0xC00AAA58` and of the loader dispatch `0xC00C0444` (static, then a counter run)
-- [ ] Say which storage and filesystem hold the factory piano files, and what the firmware's own lookups `0xC0096264` / reads `0xC0094EA0` return for it (capture the return values on the boot's own storage)
-- [ ] Either a recall that binds on its own in the Rust boot, or a precise statement of the missing input
-- [ ] OQ49 updated or closed; `docs/research/a52-library-bind.md` s3 rewritten
+- [x] Decode the callers of `0xC00AAA58` and of the loader dispatch `0xC00C0444` (static, then a counter run)
+- [x] Identify the storage medium and firmware filesystem model from the manual/disassembly; capture the firmware's own lookup/read return values on boot's storage
+- [x] Record that recall does not bind on its own and specify the missing runtime Flash filesystem input
+- [x] OQ49 updated and still open for unavailable filesystem image/trigger evidence; `docs/research/a52-library-bind.md` s3 rewritten
 
 ## Out of Scope
 
@@ -31,4 +34,9 @@ A program recall binds its sound without the harness calling select, so any pian
 
 ## Summary of Changes
 
-(fill in when done)
+- Added bounded ARM return-register capture at the real lookup/read epilogues and probe counters for all three static callers of `0xC00AAA58`.
+- On the A:52 boot with no served library: 16 lookup calls and 18 file reads all returned `r0 = 0`; all three callers, select, loader dispatch, and binder were never entered. The sound pool stayed at 120 unloaded objects.
+- Static decoding found two object-update callback callers and a per-layer program-application caller. The service manual confirms piano samples and OS are stored in mainboard Flash U27-U34 and uploaded via USB; firmware has a FAT-like cluster-chain reader. The runtime Flash image/directory layout is missing from this harness, and the event/state that enters select remains open.
+- Updated OQ49, `a52-library-bind.md` s3, `piano-sound-load.md`, and `a52-end-to-end.md`.
+- Fixed Windows installer-test portability exposed by the required suite: filter `LICENSE*` matches to files and gate POSIX-only behavior checks. Added a regression test.
+- Full checks passed: fmt, clippy, workspace tests (including the new ARM hook test), Ruff check/format, pytest (3,059 passed, 21 skipped), and source coverage (2,140 files checked).

@@ -157,7 +157,8 @@ fn arg(args: &[String], k: &str) -> Option<String> {
         .cloned()
 }
 
-/// `Arm0::boot` with a `Hook::Count` on every `WATCH` entry installed before the boot runs.
+/// `Arm0::boot` with a `Hook::Count` at entry, call-site, and return PCs in `WATCH`. Return-site
+/// counters record the firmware storage routines' actual `r0` result while executing normally.
 fn boot_counting(code: &[u8], sram: &[u8], eeprom: Option<&[u8]>) -> Result<Arm0, String> {
     use nord_arm::machine::idle::IdleStats;
     use nord_arm::machine::Stop;
@@ -169,7 +170,12 @@ fn boot_counting(code: &[u8], sram: &[u8], eeprom: Option<&[u8]>) -> Result<Arm0
         i2c.load_image(e);
     }
     for (a, _) in WATCH {
-        m.add_hook(a, Hook::Count);
+        let hook = if matches!(a, 0xC009_642C | 0xC009_5004) {
+            Hook::Capture
+        } else {
+            Hook::Count
+        };
+        m.add_hook(a, hook);
     }
     let mut idle = IdleStats::default();
     let (n, _, stop) = m.boot_system(BOOT_BUDGET, &mut idle);
@@ -182,9 +188,18 @@ fn boot_counting(code: &[u8], sram: &[u8], eeprom: Option<&[u8]>) -> Result<Arm0
 fn print_hits(m: &Machine) {
     println!("  watched calls (count, r0..r3 of the last call):");
     for (a, name) in WATCH {
-        match m.hit_counts.get(&a) {
-            Some((n, r)) => println!("    {a:#010x} {name}: {n} calls, last args {r:x?}"),
-            None => println!("    {a:#010x} {name}: 0 calls"),
+        if matches!(a, 0xC009_642C | 0xC009_5004) {
+            let rows = m.return_captures.get(&a).map_or(&[][..], Vec::as_slice);
+            let values: std::collections::BTreeSet<u32> = rows.iter().map(|r| r[0]).collect();
+            println!(
+                "    {a:#010x} {name}: {} returns, distinct r0 {values:x?}",
+                rows.len()
+            );
+        } else {
+            match m.hit_counts.get(&a) {
+                Some((n, r)) => println!("    {a:#010x} {name}: {n} calls, last args {r:x?}"),
+                None => println!("    {a:#010x} {name}: 0 calls"),
+            }
         }
     }
 }
