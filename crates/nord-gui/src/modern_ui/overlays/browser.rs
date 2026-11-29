@@ -55,16 +55,21 @@ pub fn render_preset_browser(
     let mut bank_idx: usize = ctx.data(|d| d.get_temp(bank_sel_id).unwrap_or(0));
     let mut cat_idx: usize = ctx.data(|d| d.get_temp(cat_sel_id).unwrap_or(0));
 
+    let screen = ctx.screen_rect().size();
+    let win_w = (screen.x - 40.0).clamp(540.0, 960.0);
+    let win_h = (screen.y - 52.0).clamp(340.0, 520.0);
+
     egui::Window::new("ND Matrix 1 — Preset Browser")
         .id(egui::Id::new("modern_preset_browser"))
         .title_bar(false)
         .collapsible(false)
-        .resizable(true)
-        .default_size(Vec2::new(980.0, 520.0))
+        .resizable(false)
+        .fixed_size(Vec2::new(win_w, win_h))
         .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
-            ui.set_min_size(Vec2::new(920.0, 480.0));
+            ui.set_width(win_w - 16.0);
+            ui.set_height(win_h - 16.0);
 
             // 1. Top Header: Segmented Scope capsule + wide Search + Favorites + New + Close
             ui.horizontal(|ui| {
@@ -176,12 +181,12 @@ pub fn render_preset_browser(
             let mut toggle_fav_key: Option<String> = None;
             let mut select_key: Option<String> = None;
 
-            let body_h = 344.0;
+            let body_h = (win_h - 110.0).max(200.0);
             let total_w = ui.available_width();
-            let col1_w = 142.0;
-            let col2_w = 142.0;
-            let col4_w = 216.0;
-            let col3_w = (total_w - col1_w - col2_w - col4_w - 52.0).max(240.0);
+            let col1_w = (total_w * 0.16).clamp(108.0, 142.0);
+            let col2_w = (total_w * 0.16).clamp(108.0, 142.0);
+            let col4_w = (total_w * 0.24).clamp(172.0, 218.0);
+            let col3_w = (total_w - col1_w - col2_w - col4_w - 48.0).max(160.0);
 
             let total_count = modern.user_presets.len() + library.programs.len();
 
