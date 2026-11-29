@@ -20,14 +20,31 @@ pub fn render_effects_bay(
     let morph = modern.morph_assign_source.is_some();
     bay_card(ui, ACCENT_FX, |ui| {
         ui.horizontal(|ui| {
-            let mut fx_on = true;
-            let _ = power_button(ui, &mut fx_on, ACCENT_FX);
-            ui.label(
-                egui::RichText::new("EFFECTS")
-                    .size(10.5)
-                    .strong()
-                    .color(ACCENT_FX),
-            );
+            if power_button(ui, &mut modern.fx_enabled, ACCENT_FX)
+                .on_hover_text("Toggle Effects Rack on/off (bypass)")
+                .clicked()
+            {
+                audio.send_command(AudioCommand::SetFxDelay {
+                    enabled: modern.fx_enabled && state.delay_on,
+                    feedback: state.delay_feedback,
+                    mix: state.delay_mix,
+                });
+                audio.send_command(AudioCommand::SetFxReverb {
+                    model: state.reverb_model,
+                    mix: if modern.fx_enabled {
+                        state.reverb_mix
+                    } else {
+                        0.0
+                    },
+                });
+            }
+            ui.label(egui::RichText::new("EFFECTS").size(10.5).strong().color(
+                if modern.fx_enabled {
+                    ACCENT_FX
+                } else {
+                    crate::modern_ui::theme::TEXT_MUTED
+                },
+            ));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 for (idx, lbl) in [(3, "Glb"), (2, "Syn"), (1, "Pno"), (0, "Org")] {
                     if chip_button(ui, lbl, state.fx_focus == idx, ACCENT_FX).clicked() {
@@ -399,7 +416,8 @@ pub fn render_effects_bay(
                         }
                     });
                 });
-                ui.horizontal(|ui| {
+                ui.add_space(3.0);
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     if arc_knob(
                         ui,
                         "Mix",
@@ -418,7 +436,7 @@ pub fn render_effects_bay(
                         });
                         modern.dirty = true;
                     }
-                    let cell_w = ((ui.available_width() - 12.0) / 3.0).clamp(52.0, 82.0);
+                    let cell_w = ((ui.available_width() - 10.0) / 3.0).clamp(52.0, 96.0);
                     egui::Grid::new("modern_rev_rooms")
                         .num_columns(3)
                         .spacing(Vec2::new(4.0, 4.0))

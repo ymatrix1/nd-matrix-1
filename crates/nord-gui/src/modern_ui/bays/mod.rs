@@ -35,18 +35,12 @@ pub(super) fn bay_card(ui: &mut Ui, accent: Color32, add_contents: impl FnOnce(&
     ui.painter().rect_filled(bar, CornerRadius::same(2), accent);
 }
 
-pub(super) fn module_card_frame(accent: Color32) -> egui::Frame {
+pub(super) fn module_card_frame(_accent: Color32) -> egui::Frame {
     egui::Frame::NONE
         .fill(BG_SURFACE)
         .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
         .corner_radius(CornerRadius::same(9))
         .inner_margin(egui::Margin::symmetric(8, 6))
-        .shadow(egui::epaint::Shadow {
-            offset: [0, 2],
-            blur: 8,
-            spread: 0,
-            color: dim_accent(accent, 18),
-        })
 }
 
 pub(super) fn sub_panel(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
@@ -178,41 +172,45 @@ pub(super) fn zone_and_flags_strip(
             }
         }
     });
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 3.0;
-        if ui
-            .add_sized(
-                [16.0, 15.0],
-                egui::Button::new(egui::RichText::new("-").size(9.5).strong())
-                    .fill(BG_SURFACE_2)
-                    .corner_radius(CornerRadius::same(3)),
-            )
-            .on_hover_cursor(egui::CursorIcon::PointingHand)
-            .clicked()
-        {
-            *octave = (*octave - 1).clamp(-2, 2);
-            oct_changed = true;
-        }
-        ui.label(
-            egui::RichText::new(format!("{:+}", *octave))
-                .size(9.0)
-                .monospace()
-                .color(TEXT_PRIMARY),
-        );
-        if ui
-            .add_sized(
-                [16.0, 15.0],
-                egui::Button::new(egui::RichText::new("+").size(9.5).strong())
-                    .fill(BG_SURFACE_2)
-                    .corner_radius(CornerRadius::same(3)),
-            )
-            .on_hover_cursor(egui::CursorIcon::PointingHand)
-            .clicked()
-        {
-            *octave = (*octave + 1).clamp(-2, 2);
-            oct_changed = true;
-        }
-    });
+    ui.allocate_ui_with_layout(
+        egui::vec2(64.0, 18.0),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            if ui
+                .add_sized(
+                    [16.0, 16.0],
+                    egui::Button::new(egui::RichText::new("-").size(9.5).strong())
+                        .fill(BG_SURFACE_2)
+                        .corner_radius(CornerRadius::same(3)),
+                )
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .clicked()
+            {
+                *octave = (*octave - 1).clamp(-2, 2);
+                oct_changed = true;
+            }
+            ui.label(
+                egui::RichText::new(format!("{:+}", *octave))
+                    .size(9.5)
+                    .monospace()
+                    .color(TEXT_PRIMARY),
+            );
+            if ui
+                .add_sized(
+                    [16.0, 16.0],
+                    egui::Button::new(egui::RichText::new("+").size(9.5).strong())
+                        .fill(BG_SURFACE_2)
+                        .corner_radius(CornerRadius::same(3)),
+                )
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .clicked()
+            {
+                *octave = (*octave + 1).clamp(-2, 2);
+                oct_changed = true;
+            }
+        },
+    );
     (oct_changed, flags_changed)
 }
 

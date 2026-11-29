@@ -264,32 +264,44 @@ pub fn render_synth_bay(
                             ui.horizontal_wrapped(|ui| {
                                 ui.label(
                                     egui::RichText::new("FILTER")
-                                        .size(8.5)
+                                        .size(9.0)
                                         .strong()
                                         .color(TEXT_MUTED),
                                 );
-                                for (lbl, fm) in [
-                                    ("LP12", FilterModel::Lp12),
-                                    ("LP24", FilterModel::Lp24),
-                                    ("Ladder", FilterModel::Ladder24),
-                                    ("BP", FilterModel::BandPass),
-                                    ("HP", FilterModel::HighPass),
-                                ] {
-                                    if chip_button(
-                                        ui,
-                                        lbl,
-                                        state.synth_filter_model == fm,
-                                        ACCENT_SYNTH,
-                                    )
-                                    .clicked()
-                                    {
-                                        state.synth_filter_model = fm;
-                                        audio.send_command(AudioCommand::SetSynthFilterModel(fm));
-                                        modern.dirty = true;
-                                    }
-                                }
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        for (lbl, fm) in [
+                                            ("HP", FilterModel::HighPass),
+                                            ("BP", FilterModel::BandPass),
+                                            ("Ladder", FilterModel::Ladder24),
+                                            ("LP24", FilterModel::Lp24),
+                                            ("LP12", FilterModel::Lp12),
+                                        ] {
+                                            if chip_button(
+                                                ui,
+                                                lbl,
+                                                state.synth_filter_model == fm,
+                                                ACCENT_SYNTH,
+                                            )
+                                            .clicked()
+                                            {
+                                                state.synth_filter_model = fm;
+                                                audio.send_command(
+                                                    AudioCommand::SetSynthFilterModel(fm),
+                                                );
+                                                modern.dirty = true;
+                                            }
+                                        }
+                                    },
+                                );
                             });
+                            ui.add_space(4.0);
                             ui.horizontal(|ui| {
+                                let gap =
+                                    ((ui.available_width() - 3.0 * 50.0) / 4.0).clamp(8.0, 64.0);
+                                ui.add_space(gap * 0.5);
+                                ui.spacing_mut().item_spacing.x = gap;
                                 if arc_knob(
                                     ui,
                                     "Cutoff",

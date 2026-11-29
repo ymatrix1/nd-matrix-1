@@ -260,77 +260,96 @@ pub fn render_organ_bay(
                     });
                 });
 
-                // Vib/Chorus & Percussion
+                // Vib/Chorus & Percussion (HTML-matched: left label, right-aligned toggle + modes)
                 sub_panel(ui, |ui| {
-                    ui.horizontal_wrapped(|ui| {
+                    ui.horizontal(|ui| {
                         ui.label(
                             egui::RichText::new("VIB/CHOR")
-                                .size(8.5)
+                                .size(9.0)
                                 .strong()
                                 .color(TEXT_MUTED),
                         );
-                        if chip_button(ui, "On", state.scanner_on, ACCENT_ORGAN).clicked() {
-                            state.scanner_on = !state.scanner_on;
-                            audio.send_command(AudioCommand::SetScannerOn(state.scanner_on));
-                            modern.dirty = true;
-                        }
-                        for (lbl, mode) in [
-                            ("V1", ScannerMode::V1),
-                            ("V2", ScannerMode::V2),
-                            ("V3", ScannerMode::V3),
-                            ("C1", ScannerMode::C1),
-                            ("C2", ScannerMode::C2),
-                            ("C3", ScannerMode::C3),
-                        ] {
-                            if chip_button(ui, lbl, state.scanner_mode == mode, ACCENT_ORGAN)
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            for (lbl, mode) in [
+                                ("C3", ScannerMode::C3),
+                                ("C2", ScannerMode::C2),
+                                ("C1", ScannerMode::C1),
+                                ("V3", ScannerMode::V3),
+                                ("V2", ScannerMode::V2),
+                                ("V1", ScannerMode::V1),
+                            ] {
+                                if chip_button(
+                                    ui,
+                                    lbl,
+                                    state.scanner_on && state.scanner_mode == mode,
+                                    ACCENT_ORGAN,
+                                )
+                                .clicked()
+                                {
+                                    state.scanner_mode = mode;
+                                    state.scanner_on = true;
+                                    audio.send_command(AudioCommand::SetScannerOn(true));
+                                    audio.send_command(AudioCommand::SetScannerMode(mode));
+                                    modern.dirty = true;
+                                }
+                            }
+                            ui.add_space(4.0);
+                            if power_button(ui, &mut state.scanner_on, ACCENT_ORGAN)
+                                .on_hover_text("Toggle Vibrato / Chorus Scanner on/off")
                                 .clicked()
                             {
-                                state.scanner_mode = mode;
-                                audio.send_command(AudioCommand::SetScannerMode(mode));
+                                audio.send_command(AudioCommand::SetScannerOn(state.scanner_on));
                                 modern.dirty = true;
                             }
-                        }
+                        });
                     });
-                    ui.horizontal_wrapped(|ui| {
+                    ui.add_space(3.0);
+                    ui.horizontal(|ui| {
                         ui.label(
-                            egui::RichText::new("PERC")
-                                .size(8.5)
+                            egui::RichText::new("PERCUSSION")
+                                .size(9.0)
                                 .strong()
                                 .color(TEXT_MUTED),
                         );
-                        let mut p_chg = false;
-                        if chip_button(ui, "On", state.perc_on, ACCENT_ORGAN).clicked() {
-                            state.perc_on = !state.perc_on;
-                            p_chg = true;
-                        }
-                        if chip_button(ui, "3rd", state.perc_third, ACCENT_ORGAN).clicked() {
-                            state.perc_third = !state.perc_third;
-                            p_chg = true;
-                        }
-                        if chip_button(ui, "Fast", state.perc_fast, ACCENT_ORGAN).clicked() {
-                            state.perc_fast = !state.perc_fast;
-                            p_chg = true;
-                        }
-                        if chip_button(ui, "Soft", state.perc_soft, ACCENT_ORGAN).clicked() {
-                            state.perc_soft = !state.perc_soft;
-                            p_chg = true;
-                        }
-                        if p_chg {
-                            audio.send_command(AudioCommand::SetPercussion {
-                                enabled: state.perc_on,
-                                soft: state.perc_soft,
-                                fast: state.perc_fast,
-                                third: state.perc_third,
-                            });
-                            modern.dirty = true;
-                        }
-                        if chip_button(ui, "Poly", state.organ_ui.perc_poly, ACCENT_ORGAN).clicked()
-                        {
-                            state.organ_ui.perc_poly = !state.organ_ui.perc_poly;
-                            audio.send_command(AudioCommand::Organ(OrganEdit::PercPoly(
-                                state.organ_ui.perc_poly,
-                            )));
-                        }
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if chip_button(ui, "Poly", state.organ_ui.perc_poly, ACCENT_ORGAN)
+                                .clicked()
+                            {
+                                state.organ_ui.perc_poly = !state.organ_ui.perc_poly;
+                                audio.send_command(AudioCommand::Organ(OrganEdit::PercPoly(
+                                    state.organ_ui.perc_poly,
+                                )));
+                            }
+                            let mut p_chg = false;
+                            if chip_button(ui, "Soft", state.perc_soft, ACCENT_ORGAN).clicked() {
+                                state.perc_soft = !state.perc_soft;
+                                p_chg = true;
+                            }
+                            if chip_button(ui, "Fast", state.perc_fast, ACCENT_ORGAN).clicked() {
+                                state.perc_fast = !state.perc_fast;
+                                p_chg = true;
+                            }
+                            if chip_button(ui, "3rd", state.perc_third, ACCENT_ORGAN).clicked() {
+                                state.perc_third = !state.perc_third;
+                                p_chg = true;
+                            }
+                            ui.add_space(4.0);
+                            if power_button(ui, &mut state.perc_on, ACCENT_ORGAN)
+                                .on_hover_text("Toggle Organ Percussion on/off")
+                                .clicked()
+                            {
+                                p_chg = true;
+                            }
+                            if p_chg {
+                                audio.send_command(AudioCommand::SetPercussion {
+                                    enabled: state.perc_on,
+                                    soft: state.perc_soft,
+                                    fast: state.perc_fast,
+                                    third: state.perc_third,
+                                });
+                                modern.dirty = true;
+                            }
+                        });
                     });
                 });
             });
