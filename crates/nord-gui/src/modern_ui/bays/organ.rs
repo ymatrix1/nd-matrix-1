@@ -1,0 +1,356 @@
+//! Organ engine bay (Amber): 9 harmonic drawbars, model selector, percussion, vibrato, rotary.
+
+use super::{module_card_frame, sound_pill_button, sub_panel, zone_and_flags_strip};
+use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
+use crate::modern_ui::state::{BrowserScope, ModernUiState};
+use crate::modern_ui::theme::{ACCENT_FX, ACCENT_ORGAN, TEXT_MUTED};
+use crate::modern_ui::widgets::{
+    arc_knob, chip_button, drawbar_slider, power_button, vertical_fader,
+};
+use crate::panel::Stage4PanelState;
+use egui::Ui;
+use nord_core::organ::{OrganModel, RotarySpeed, ScannerMode};
+
+const DRAWBAR_META: [(&str, bool); 9] = [
+    ("16'", false),
+    ("5 1/3'", false),
+    ("8'", true),
+    ("4'", true),
+    ("2 2/3'", false),
+    ("2'", true),
+    ("1 3/5'", false),
+    ("1 1/3'", false),
+    ("1'", true),
+];
+
+pub fn render_organ_bay(
+    ui: &mut Ui,
+    state: &mut Stage4PanelState,
+    modern: &mut ModernUiState,
+    audio: &AudioHandle,
+) {
+    let morph = modern.morph_assign_source.is_some();
+    module_card_frame(ACCENT_ORGAN).show(ui, |ui| {
+        let mut section_on = state.organ_a_active || state.organ_b_active;
+        ui.horizontal(|ui| {
+            if power_button(ui, &mut section_on, ACCENT_ORGAN).clicked() {
+                state.organ_a_active = section_on;
+                if !section_on {
+                    state.organ_b_active = false;
+                }
+                audio.send_command(AudioCommand::SetLayerActive(0, state.organ_a_active));
+                audio.send_command(AudioCommand::SetLayerActive(1, state.organ_b_active));
+            }
+            ui.label(
+                egui::RichText::new("ORGAN")
+                    .size(10.5)
+                    .strong()
+                    .color(ACCENT_ORGAN),
+            );
+            let preset_lbl = format!("{:?} Classic", state.organ_model);
+            if sound_pill_button(ui, &preset_lbl, ACCENT_ORGAN) {
+                modern.browser_open = true;
+                modern.browser_scope = BrowserScope::Organ;
+            }
+            if chip_button(ui, "FX", state.fx_focus == 0, ACCENT_FX).clicked() {
+                state.fx_focus = 0;
+            }
+        });
+        ui.separator();
+
+        ui.horizontal_top(|ui| {
+            // Left Layer Strip
+            ui.vertical(|ui| {
+                ui.set_width(58.0);
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        if chip_button(ui, "A", state.organ_a_active, ACCENT_ORGAN).clicked() {
+                            state.organ_a_active = !state.organ_a_active;
+                            audio.send_command(AudioCommand::SetLayerActive(
+                                0,
+                                state.organ_a_active,
+                            ));
+                        }
+                        if vertical_fader(ui, &mut state.organ_a_level, ACCENT_ORGAN, 88.0) {
+                            audio.send_command(AudioCommand::SetOrganLevel(state.organ_a_level));
+                            modern.dirty = true;
+                        }
+                    });
+                    ui.vertical(|ui| {
+                        if chip_button(ui, "B", state.organ_b_active, ACCENT_ORGAN).clicked() {
+                            state.organ_b_active = !state.organ_b_active;
+                            audio.send_command(AudioCommand::SetLayerActive(
+                                1,
+                                state.organ_b_active,
+                            ));
+                        }
+                        if vertical_fader(ui, &mut state.organ_b_level, ACCENT_ORGAN, 88.0) {
+                            audio.send_command(AudioCommand::SetOrganBLevel(state.organ_b_level));
+                            modern.dirty = true;
+                        }
+                    });
+                });
+                let (oct_chg, flags_chg) = zone_and_flags_strip(
+                    ui,
+                    ACCENT_ORGAN,
+                    &mut state.organ_octave,
+                    &mut modern.organ_sus,
+                    &mut modern.organ_pb,
+                    &mut modern.organ_aux,
+                    &mut modern.organ_zones,
+                );
+                if oct_chg {
+                    audio.send_command(AudioCommand::Organ(OrganEdit::Octave {
+                        layer: 0,
+                        shift: state.organ_octave,
+                    }));
+                    modern.dirty = true;
+                }
+                if flags_chg {
+                    audio.send_command(AudioCommand::Organ(OrganEdit::Zone {
+                        layer: 0,
+                        leds: modern.organ_zones,
+                    }));
+                    audio.send_command(AudioCommand::Organ(OrganEdit::Sustped {
+                        layer: 0,
+                        on: modern.organ_sus,
+                    }));
+                    audio.send_command(AudioCommand::Organ(OrganEdit::Pstick {
+                        layer: 0,
+                        on: modern.organ_pb,
+                    }));
+                    audio.send_command(AudioCommand::Organ(OrganEdit::AuxKb {
+                        layer: 0,
+                        on: modern.organ_aux,
+                    }));
+                    modern.dirty = true;
+                }
+            });
+
+            // Main Organ Controls
+            ui.vertical(|ui| {
+                // Model & Rotary
+                sub_panel(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(
+                            egui::RichText::new("MODEL")
+                                .size(8.5)
+                                .strong()
+                                .color(TEXT_MUTED),
+                        );
+                        let models = [
+                            ("B3", OrganModel::B3, false),
+                            ("B3 Bass", OrganModel::B3, true),
+                            ("Vox", OrganModel::Vox, false),
+                            ("Farf", OrganModel::Farfisa, false),
+                            ("Pipe 1", OrganModel::Pipe1, false),
+                            ("Pipe 2", OrganModel::Pipe2, false),
+                        ];
+                        for (name, m, bass) in models {
+                            let act = state.organ_model == m && state.organ_ui.b3_bass == bass;
+                            if chip_button(ui, name, act, ACCENT_ORGAN).clicked() {
+                                state.organ_model = m;
+                                state.organ_ui.b3_bass = bass;
+                                audio.send_command(AudioCommand::Organ(OrganEdit::Model {
+                                    model: m,
+                                    b3_bass: bass,
+                                }));
+                                modern.dirty = true;
+                            }
+                        }
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            egui::RichText::new("ROTARY")
+                                .size(8.5)
+                                .strong()
+                                .color(TEXT_MUTED),
+                        );
+                        for (lbl, spd, stop) in [
+                            ("Slow", RotarySpeed::Slow, false),
+                            ("Fast", RotarySpeed::Fast, false),
+                            ("Stop", RotarySpeed::Slow, true),
+                        ] {
+                            let act =
+                                state.rotary_stop == stop && (stop || state.rotary_speed == spd);
+                            if chip_button(ui, lbl, act, ACCENT_ORGAN).clicked() {
+                                state.rotary_speed = spd;
+                                state.rotary_stop = stop;
+                                audio.send_command(AudioCommand::Organ(OrganEdit::Rotary {
+                                    fast: spd == RotarySpeed::Fast,
+                                    stop_mode: stop,
+                                }));
+                                modern.dirty = true;
+                            }
+                        }
+                        if chip_button(ui, "Close", state.organ_ui.close_mic, ACCENT_ORGAN)
+                            .clicked()
+                        {
+                            state.organ_ui.close_mic = !state.organ_ui.close_mic;
+                            audio.send_command(AudioCommand::Organ(OrganEdit::CloseMic(
+                                state.organ_ui.close_mic,
+                            )));
+                        }
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if arc_knob(
+                                ui,
+                                "Drive",
+                                &mut state.rotary_drive,
+                                0.0,
+                                1.0,
+                                0.25,
+                                "%",
+                                ACCENT_ORGAN,
+                                24.0,
+                                morph,
+                            ) {
+                                audio
+                                    .send_command(AudioCommand::SetRotaryDrive(state.rotary_drive));
+                                modern.dirty = true;
+                            }
+                        });
+                    });
+                });
+
+                // 9 Harmonic Drawbars
+                sub_panel(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            egui::RichText::new("HARMONIC DRAWBARS")
+                                .size(8.5)
+                                .strong()
+                                .color(TEXT_MUTED),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if chip_button(ui, "Sync", false, ACCENT_ORGAN).clicked() {
+                                audio.send_command(AudioCommand::Organ(OrganEdit::SyncPreset));
+                            }
+                            if chip_button(
+                                ui,
+                                if state.organ_ui.drawbar_live {
+                                    "Live"
+                                } else {
+                                    "Preset"
+                                },
+                                state.organ_ui.drawbar_live,
+                                ACCENT_ORGAN,
+                            )
+                            .clicked()
+                            {
+                                state.organ_ui.drawbar_live = !state.organ_ui.drawbar_live;
+                                audio.send_command(AudioCommand::Organ(OrganEdit::DrawbarLive(
+                                    state.organ_ui.drawbar_live,
+                                )));
+                            }
+                        });
+                    });
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 4.0;
+                        let mut changed = false;
+                        for (i, (foot, is_w)) in DRAWBAR_META.iter().enumerate() {
+                            if drawbar_slider(ui, &mut state.organ_drawbars[i], foot, *is_w, 72.0) {
+                                changed = true;
+                            }
+                        }
+                        if changed {
+                            audio.send_command(AudioCommand::SetDrawbars(state.organ_drawbars));
+                            modern.dirty = true;
+                        }
+                    });
+                });
+
+                // Vib/Chorus & Percussion
+                sub_panel(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(
+                            egui::RichText::new("VIB/CHOR")
+                                .size(8.5)
+                                .strong()
+                                .color(TEXT_MUTED),
+                        );
+                        if chip_button(ui, "On", state.scanner_on, ACCENT_ORGAN).clicked() {
+                            state.scanner_on = !state.scanner_on;
+                            audio.send_command(AudioCommand::SetScannerOn(state.scanner_on));
+                            modern.dirty = true;
+                        }
+                        for (lbl, mode) in [
+                            ("V1", ScannerMode::V1),
+                            ("V2", ScannerMode::V2),
+                            ("V3", ScannerMode::V3),
+                            ("C1", ScannerMode::C1),
+                            ("C2", ScannerMode::C2),
+                            ("C3", ScannerMode::C3),
+                        ] {
+                            if chip_button(ui, lbl, state.scanner_mode == mode, ACCENT_ORGAN)
+                                .clicked()
+                            {
+                                state.scanner_mode = mode;
+                                audio.send_command(AudioCommand::SetScannerMode(mode));
+                                modern.dirty = true;
+                            }
+                        }
+                    });
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(
+                            egui::RichText::new("PERC")
+                                .size(8.5)
+                                .strong()
+                                .color(TEXT_MUTED),
+                        );
+                        let mut p_chg = false;
+                        if chip_button(ui, "On", state.perc_on, ACCENT_ORGAN).clicked() {
+                            state.perc_on = !state.perc_on;
+                            p_chg = true;
+                        }
+                        if chip_button(ui, "3rd", state.perc_third, ACCENT_ORGAN).clicked() {
+                            state.perc_third = !state.perc_third;
+                            p_chg = true;
+                        }
+                        if chip_button(ui, "Fast", state.perc_fast, ACCENT_ORGAN).clicked() {
+                            state.perc_fast = !state.perc_fast;
+                            p_chg = true;
+                        }
+                        if chip_button(ui, "Soft", state.perc_soft, ACCENT_ORGAN).clicked() {
+                            state.perc_soft = !state.perc_soft;
+                            p_chg = true;
+                        }
+                        if p_chg {
+                            audio.send_command(AudioCommand::SetPercussion {
+                                enabled: state.perc_on,
+                                soft: state.perc_soft,
+                                fast: state.perc_fast,
+                                third: state.perc_third,
+                            });
+                            modern.dirty = true;
+                        }
+                        if chip_button(ui, "Poly", state.organ_ui.perc_poly, ACCENT_ORGAN).clicked()
+                        {
+                            state.organ_ui.perc_poly = !state.organ_ui.perc_poly;
+                            audio.send_command(AudioCommand::Organ(OrganEdit::PercPoly(
+                                state.organ_ui.perc_poly,
+                            )));
+                        }
+                    });
+                });
+            });
+        });
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn organ_bay_renders_cleanly() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                render_organ_bay(ui, &mut state, &mut modern, &audio);
+            });
+        });
+    }
+}

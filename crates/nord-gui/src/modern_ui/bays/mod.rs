@@ -1,0 +1,162 @@
+//! The 4 color-coded engine bays of the ND Matrix 1 Modern VST UI:
+//! Organ (Amber), Piano (Sky), Synth (Violet with 3 sub-tabs), and Effects (Emerald).
+
+mod effects;
+mod organ;
+mod piano;
+mod synth;
+
+pub use effects::render_effects_bay;
+pub use organ::render_organ_bay;
+pub use piano::render_piano_bay;
+pub use synth::render_synth_bay;
+
+use super::theme::{
+    dim_accent, BG_INSET, BG_SURFACE, BG_SURFACE_2, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY,
+};
+use super::widgets::chip_button;
+use egui::{Color32, CornerRadius, Stroke, Ui};
+
+pub(super) fn module_card_frame(accent: Color32) -> egui::Frame {
+    egui::Frame::NONE
+        .fill(BG_SURFACE)
+        .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+        .corner_radius(CornerRadius::same(9))
+        .inner_margin(egui::Margin::same(8))
+        .shadow(egui::epaint::Shadow {
+            offset: [0, 2],
+            blur: 8,
+            spread: 0,
+            color: dim_accent(accent, 18),
+        })
+}
+
+pub(super) fn sub_panel(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
+    egui::Frame::NONE
+        .fill(Color32::from_rgba_unmultiplied(11, 14, 20, 175))
+        .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+        .corner_radius(CornerRadius::same(6))
+        .inner_margin(egui::Margin::symmetric(7, 5))
+        .show(ui, add_contents);
+}
+
+pub(super) fn sound_pill_button(ui: &mut Ui, label: &str, accent: Color32) -> bool {
+    let w = (ui.available_width() - 56.0).max(80.0);
+    ui.add_sized(
+        [w, 21.0],
+        egui::Button::new(
+            egui::RichText::new(format!("{label}  v"))
+                .size(10.0)
+                .color(TEXT_PRIMARY),
+        )
+        .fill(BG_INSET)
+        .stroke(Stroke::new(1.0_f32, dim_accent(accent, 90)))
+        .corner_radius(CornerRadius::same(4)),
+    )
+    .clicked()
+}
+
+pub(super) fn zone_and_flags_strip(
+    ui: &mut Ui,
+    accent: Color32,
+    octave: &mut i8,
+    sustped: &mut bool,
+    pstick: &mut bool,
+    aux: &mut bool,
+    zones: &mut u8,
+) -> (bool, bool) {
+    let mut oct_changed = false;
+    let mut flags_changed = false;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        for z in 0..4u8 {
+            let on = (*zones & (1 << z)) != 0;
+            let fill = if on { accent } else { BG_INSET };
+            let txt = if on {
+                Color32::from_rgb(9, 11, 16)
+            } else {
+                TEXT_MUTED
+            };
+            if ui
+                .add_sized(
+                    [13.0, 14.0],
+                    egui::Button::new(
+                        egui::RichText::new(format!("{}", z + 1))
+                            .size(8.0)
+                            .strong()
+                            .color(txt),
+                    )
+                    .fill(fill)
+                    .stroke(Stroke::new(
+                        1.0_f32,
+                        if on { accent } else { BORDER_SUBTLE },
+                    ))
+                    .corner_radius(CornerRadius::same(2)),
+                )
+                .clicked()
+            {
+                *zones ^= 1 << z;
+                flags_changed = true;
+            }
+        }
+    });
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        for (lbl, flag) in [("Sus", sustped), ("PB", pstick), ("Aux", aux)] {
+            if chip_button(ui, lbl, *flag, accent).clicked() {
+                *flag = !*flag;
+                flags_changed = true;
+            }
+        }
+    });
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        if ui
+            .add_sized([16.0, 16.0], egui::Button::new("-").fill(BG_SURFACE_2))
+            .clicked()
+        {
+            *octave = (*octave - 1).clamp(-2, 2);
+            oct_changed = true;
+        }
+        ui.label(
+            egui::RichText::new(format!("{:+}", *octave))
+                .size(9.0)
+                .monospace()
+                .color(TEXT_PRIMARY),
+        );
+        if ui
+            .add_sized([16.0, 16.0], egui::Button::new("+").fill(BG_SURFACE_2))
+            .clicked()
+        {
+            *octave = (*octave + 1).clamp(-2, 2);
+            oct_changed = true;
+        }
+    });
+    (oct_changed, flags_changed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::audio::AudioHandle;
+    use crate::library::BackupLibraryState;
+    use crate::modern_ui::state::ModernUiState;
+    use crate::panel::Stage4PanelState;
+
+    #[test]
+    fn all_four_bays_render_without_panicking() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let library = BackupLibraryState::new();
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                render_organ_bay(ui, &mut state, &mut modern, &audio);
+                render_piano_bay(ui, &mut state, &mut modern, &audio, &library);
+                render_synth_bay(ui, &mut state, &mut modern, &audio);
+                render_effects_bay(ui, &mut state, &mut modern, &audio);
+            });
+        });
+    }
+}
