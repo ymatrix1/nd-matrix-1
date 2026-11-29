@@ -224,11 +224,12 @@ pub fn render_modern_ui(
                             });
                     }
                     EffectiveLayout::Stacked => {
+                        ui.spacing_mut().item_spacing.x = 10.0;
                         ui.columns(2, |cols| {
                             bays::render_organ_bay(&mut cols[0], state, modern, audio);
                             bays::render_piano_bay(&mut cols[1], state, modern, audio, library);
                         });
-                        ui.add_space(7.0);
+                        ui.add_space(10.0);
                         ui.columns(2, |cols| {
                             bays::render_synth_bay(&mut cols[0], state, modern, audio);
                             bays::render_effects_bay(&mut cols[1], state, modern, audio);
@@ -657,34 +658,55 @@ fn render_morph_ribbon(
         }
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            // Transpose
-            if ui.small_button("+").clicked() {
-                modern.transpose = (modern.transpose + 1).clamp(-6, 6);
-                audio.send_command(AudioCommand::Program(ProgramEdit::Transpose(
-                    modern.transpose,
-                )));
-            }
-            ui.label(
-                egui::RichText::new(format!("{:+} st", modern.transpose))
-                    .size(9.5)
-                    .monospace()
-                    .color(TEXT_PRIMARY),
-            );
-            if ui.small_button("-").clicked() {
-                modern.transpose = (modern.transpose - 1).clamp(-6, 6);
-                audio.send_command(AudioCommand::Program(ProgramEdit::Transpose(
-                    modern.transpose,
-                )));
-            }
+            // Grouped Transpose pill [ -  0 st  + ] (matches HTML)
+            egui::Frame::NONE
+                .fill(BG_INSET)
+                .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                .corner_radius(CornerRadius::same(6))
+                .inner_margin(egui::Margin::symmetric(4, 2))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 4.0;
+                        if ui
+                            .add_sized([16.0, 16.0], egui::Button::new("-").frame(false))
+                            .on_hover_text("Transpose down 1 semitone")
+                            .clicked()
+                        {
+                            modern.transpose = (modern.transpose - 1).clamp(-6, 6);
+                            audio.send_command(AudioCommand::Program(ProgramEdit::Transpose(
+                                modern.transpose,
+                            )));
+                        }
+                        ui.label(
+                            egui::RichText::new(format!("{:+} st", modern.transpose))
+                                .size(10.0)
+                                .monospace()
+                                .color(TEXT_PRIMARY),
+                        );
+                        if ui
+                            .add_sized([16.0, 16.0], egui::Button::new("+").frame(false))
+                            .on_hover_text("Transpose up 1 semitone")
+                            .clicked()
+                        {
+                            modern.transpose = (modern.transpose + 1).clamp(-6, 6);
+                            audio.send_command(AudioCommand::Program(ProgramEdit::Transpose(
+                                modern.transpose,
+                            )));
+                        }
+                    });
+                });
             ui.label(
                 egui::RichText::new("TRANSP")
-                    .size(8.5)
+                    .size(9.0)
                     .strong()
                     .color(TEXT_MUTED),
             );
 
             // Split
-            if chip_button(ui, "C3 · C4 · C5", state.split_active, ACCENT_PIANO).clicked() {
+            if chip_button(ui, "C3 · C4 · C5", state.split_active, ACCENT_PIANO)
+                .on_hover_text("Toggle keyboard split points (C3 / C4 / C5)")
+                .clicked()
+            {
                 state.split_active = !state.split_active;
                 audio.send_command(AudioCommand::Program(ProgramEdit::Split(SplitCfg {
                     on: state.split_active,
@@ -695,23 +717,52 @@ fn render_morph_ribbon(
             }
             ui.label(
                 egui::RichText::new("SPLIT")
-                    .size(8.5)
+                    .size(9.0)
                     .strong()
                     .color(TEXT_MUTED),
             );
 
-            // Scene I / II
-            if chip_button(ui, "II", modern.scene_ii, ACCENT_PIANO).clicked() {
-                modern.scene_ii = true;
-                audio.send_command(AudioCommand::Program(ProgramEdit::LayerScene2(true)));
-            }
-            if chip_button(ui, "I", !modern.scene_ii, ACCENT_PIANO).clicked() {
-                modern.scene_ii = false;
-                audio.send_command(AudioCommand::Program(ProgramEdit::LayerScene2(false)));
-            }
+            // Segmented Scene [ I | II ] capsule matching HTML
+            egui::Frame::NONE
+                .fill(BG_INSET)
+                .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                .corner_radius(CornerRadius::same(6))
+                .inner_margin(egui::Margin::same(2))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 2.0;
+                        for (lbl, is_ii) in [("I", false), ("II", true)] {
+                            let active = modern.scene_ii == is_ii;
+                            let fill = if active {
+                                theme::BG_SURFACE_3
+                            } else {
+                                Color32::TRANSPARENT
+                            };
+                            let txt = if active { TEXT_PRIMARY } else { TEXT_MUTED };
+                            if ui
+                                .add_sized(
+                                    [20.0, 18.0],
+                                    egui::Button::new(
+                                        egui::RichText::new(lbl).size(10.0).strong().color(txt),
+                                    )
+                                    .fill(fill)
+                                    .stroke(Stroke::NONE)
+                                    .corner_radius(CornerRadius::same(4)),
+                                )
+                                .on_hover_text(format!("Layer Scene {lbl}"))
+                                .clicked()
+                            {
+                                modern.scene_ii = is_ii;
+                                audio.send_command(AudioCommand::Program(
+                                    ProgramEdit::LayerScene2(is_ii),
+                                ));
+                            }
+                        }
+                    });
+                });
             ui.label(
                 egui::RichText::new("SCENE")
-                    .size(8.5)
+                    .size(9.0)
                     .strong()
                     .color(TEXT_MUTED),
             );

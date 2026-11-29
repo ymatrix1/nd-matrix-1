@@ -22,8 +22,9 @@ pub(super) fn bay_card(ui: &mut Ui, accent: Color32, add_contents: impl FnOnce(&
         .ctx()
         .data(|d| d.get_temp::<f32>(egui::Id::new("ndm1_bay_row_height")))
         .unwrap_or(280.0);
+    let target_w = (ui.available_width() - 18.0).max(200.0);
     let resp = module_card_frame(accent).show(ui, |ui| {
-        ui.set_min_width(ui.available_width());
+        ui.set_width(target_w);
         ui.set_min_height(target_h);
         add_contents(ui);
     });
