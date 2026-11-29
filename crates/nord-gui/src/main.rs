@@ -1,3 +1,5 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 //! Nord Stage 4 Standalone Application Entry Point.
 //!
 //! Launches the interactive 1:1 hardware control surface and spawns the

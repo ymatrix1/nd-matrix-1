@@ -180,18 +180,28 @@ fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }
 
-/// Crisp geometric "M1" strokes in normalized 64x64 coordinates.
+/// Crisp bold geometric "M1" strokes in normalized 64x64 coordinates,
+/// matching the HTML mockup's heavy 800-weight tight-tracked `.brand-mark`.
 fn is_m1_glyph_pixel_f(xf: f32, yf: f32) -> bool {
-    if !(19.0..=45.5).contains(&yf) {
+    if !(17.5..=46.5).contains(&yf) {
         return false;
     }
-    let m_left = (14.0..=18.8).contains(&xf);
-    let m_right = (34.0..=38.8).contains(&xf);
-    let diag_l = (17.5..=27.2).contains(&xf) && (yf - (19.0 + (xf - 16.0) * 1.45)).abs() <= 2.35;
-    let diag_r = (25.8..=35.5).contains(&xf) && (yf - (19.0 + (36.5 - xf) * 1.45)).abs() <= 2.35;
-    let one_stem = (45.0..=49.8).contains(&xf);
-    let one_serif = (40.8..=45.5).contains(&xf) && (21.0..=25.5).contains(&yf);
-    m_left || m_right || diag_l || diag_r || one_stem || one_serif
+    // Bold "M" (x: 10.5..39.5, stroke width ~6.0)
+    let m_left = (10.5..=16.5).contains(&xf);
+    let m_right = (33.5..=39.5).contains(&xf);
+    // V-diagonals meeting cleanly at (x=25.0, y=40.5)
+    let diag_l = (14.5..=26.2).contains(&xf)
+        && yf <= 43.0
+        && (yf - (17.5 + (xf - 13.5) * 1.85)).abs() <= 3.1;
+    let diag_r = (23.8..=35.5).contains(&xf)
+        && yf <= 43.0
+        && (yf - (17.5 + (36.5 - xf) * 1.85)).abs() <= 3.1;
+    // Bold "1" (x: 44.5..52.5) with angled top flag
+    let one_stem = (46.5..=52.5).contains(&xf);
+    let one_flag = (41.5..=47.5).contains(&xf)
+        && (17.5..=25.5).contains(&yf)
+        && (yf - (23.5 - (xf - 41.5) * 0.72)).abs() <= 2.6;
+    m_left || m_right || diag_l || diag_r || one_stem || one_flag
 }
 
 #[cfg(test)]
@@ -206,8 +216,8 @@ mod tests {
         assert_eq!(icon.rgba.len(), 64 * 64 * 4);
         // Corner (0, 0) is transparent outside rounded rect.
         assert_eq!(icon.rgba[3], 0);
-        // A pixel on the "M" left stem (x=16, y=32) is obsidian black (9, 11, 16, 255).
-        let idx = (32 * 64 + 16) * 4;
+        // A pixel on the "M" left stem (x=13, y=32) is obsidian black (9, 11, 16, 255).
+        let idx = (32 * 64 + 13) * 4;
         assert_eq!(&icon.rgba[idx..idx + 4], &[9, 11, 16, 255]);
     }
 

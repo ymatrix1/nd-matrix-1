@@ -1,6 +1,6 @@
 //! Piano engine bay (Sky): category, timbre, KBD touch, string/pedal resonance, soft release.
 
-use super::{bay_card, sound_pill_button, sub_panel, zone_and_flags_strip};
+use super::{bay_card, layer_button, sound_pill_button, sub_panel, zone_and_flags_strip};
 use crate::audio::{AudioCommand, AudioHandle, PianoEdit};
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{BrowserScope, ModernUiState, SettingsTab};
@@ -117,30 +117,32 @@ pub fn render_piano_bay(
         ui.horizontal_top(|ui| {
             // Layer Strip
             ui.vertical(|ui| {
-                ui.set_width(58.0);
+                ui.set_width(68.0);
                 ui.horizontal(|ui| {
+                    ui.add_space(7.0);
+                    ui.spacing_mut().item_spacing.x = 12.0;
                     ui.vertical(|ui| {
-                        if chip_button(ui, "A", state.piano_a_active, ACCENT_PIANO).clicked() {
+                        if layer_button(ui, "A", state.piano_a_active, ACCENT_PIANO).clicked() {
                             state.piano_a_active = !state.piano_a_active;
                             audio.send_command(AudioCommand::SetLayerActive(
                                 2,
                                 state.piano_a_active,
                             ));
                         }
-                        if vertical_fader(ui, &mut state.piano_a_level, ACCENT_PIANO, 88.0) {
+                        if vertical_fader(ui, &mut state.piano_a_level, ACCENT_PIANO, 164.0) {
                             audio.send_command(AudioCommand::SetPianoLevel(state.piano_a_level));
                             modern.dirty = true;
                         }
                     });
                     ui.vertical(|ui| {
-                        if chip_button(ui, "B", state.piano_b_active, ACCENT_PIANO).clicked() {
+                        if layer_button(ui, "B", state.piano_b_active, ACCENT_PIANO).clicked() {
                             state.piano_b_active = !state.piano_b_active;
                             audio.send_command(AudioCommand::SetLayerActive(
                                 3,
                                 state.piano_b_active,
                             ));
                         }
-                        if vertical_fader(ui, &mut state.piano_b_level, ACCENT_PIANO, 88.0) {
+                        if vertical_fader(ui, &mut state.piano_b_level, ACCENT_PIANO, 164.0) {
                             audio.send_command(AudioCommand::SetPianoBLevel(state.piano_b_level));
                             modern.dirty = true;
                         }

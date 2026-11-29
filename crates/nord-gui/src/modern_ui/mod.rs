@@ -94,59 +94,68 @@ pub fn render_modern_ui(
                     .inner_margin(egui::Margin::symmetric(12, 5)),
             )
             .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    // Rounded amber-bordered "Setup Needed" capsule pill matching HTML
-                    egui::Frame::NONE
-                        .fill(theme::dim_accent(ACCENT_ORGAN, 34))
-                        .stroke(Stroke::new(1.0_f32, ACCENT_ORGAN))
-                        .corner_radius(CornerRadius::same(10))
-                        .inner_margin(egui::Margin::symmetric(8, 2))
-                        .show(ui, |ui| {
-                            ui.label(
-                                egui::RichText::new("Setup Needed")
-                                    .size(10.0)
-                                    .strong()
-                                    .color(ACCENT_ORGAN),
-                            );
-                        });
-                    ui.label(
-                        egui::RichText::new("Organ & Analog Synth")
-                            .size(11.0)
-                            .strong()
-                            .color(TEXT_PRIMARY),
-                    );
-                    let msg = if !fw_ok {
-                        "are ready now. Load your Firmware updater & .ns4b Sound Bank to unlock full DSP & Piano samples."
-                    } else {
-                        "are ready now. Load a .ns4b Sound Bank to unlock Piano samples & Factory Programs."
-                    };
-                    ui.label(egui::RichText::new(msg).size(11.0).color(TEXT_SECONDARY));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if close_icon_button(ui)
-                            .on_hover_text("Dismiss setup reminder")
-                            .clicked()
-                        {
-                            modern.setup_banner_dismissed = true;
-                        }
-                        if ui
-                            .add_sized(
-                                [118.0, 23.0],
-                                egui::Button::new(
-                                    egui::RichText::new("Open Quick Setup")
-                                        .size(10.5)
-                                        .strong()
-                                        .color(Color32::from_rgb(9, 11, 16)),
+                ui.allocate_ui_with_layout(
+                    Vec2::new(ui.available_width(), 24.0),
+                    egui::Layout::left_to_right(egui::Align::Center),
+                    |ui| {
+                        // Rounded amber-bordered "Setup Needed" capsule pill, optically centered
+                        let (pill_rect, _) =
+                            ui.allocate_exact_size(Vec2::new(86.0, 20.0), egui::Sense::hover());
+                        let p = ui.painter();
+                        p.rect(
+                            pill_rect,
+                            CornerRadius::same(10),
+                            theme::dim_accent(ACCENT_ORGAN, 34),
+                            Stroke::new(1.0_f32, ACCENT_ORGAN),
+                            egui::StrokeKind::Inside,
+                        );
+                        p.text(
+                            pill_rect.center(),
+                            egui::Align2::CENTER_CENTER,
+                            "Setup Needed",
+                            egui::FontId::proportional(10.0),
+                            ACCENT_ORGAN,
+                        );
+                        ui.label(
+                            egui::RichText::new("Organ & Analog Synth")
+                                .size(11.0)
+                                .strong()
+                                .color(TEXT_PRIMARY),
+                        );
+                        let msg = if !fw_ok {
+                            "are ready now. Load your Firmware updater & .ns4b Sound Bank to unlock full DSP & Piano samples."
+                        } else {
+                            "are ready now. Load a .ns4b Sound Bank to unlock Piano samples & Factory Programs."
+                        };
+                        ui.label(egui::RichText::new(msg).size(11.0).color(TEXT_SECONDARY));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if close_icon_button(ui)
+                                .on_hover_text("Dismiss setup reminder")
+                                .clicked()
+                            {
+                                modern.setup_banner_dismissed = true;
+                            }
+                            if ui
+                                .add_sized(
+                                    [118.0, 22.0],
+                                    egui::Button::new(
+                                        egui::RichText::new("Open Quick Setup")
+                                            .size(10.5)
+                                            .strong()
+                                            .color(Color32::from_rgb(9, 11, 16)),
+                                    )
+                                    .fill(ACCENT_PIANO)
+                                    .stroke(Stroke::NONE)
+                                    .corner_radius(CornerRadius::same(6)),
                                 )
-                                .fill(ACCENT_PIANO)
-                                .stroke(Stroke::NONE)
-                                .corner_radius(CornerRadius::same(6)),
-                            )
-                            .clicked()
-                        {
-                            modern.setup_wizard_open = true;
-                        }
-                    });
-                });
+                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                .clicked()
+                            {
+                                modern.setup_wizard_open = true;
+                            }
+                        });
+                    },
+                );
             });
     }
 
@@ -293,17 +302,27 @@ fn render_top_bar(
 ) {
     let now = ui.ctx().input(|i| i.time);
     ui.horizontal_wrapped(|ui| {
-        // Brand: Black M1 + ND MATRIX 1
-        m1_badge(ui, 28.0);
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = 0.0;
-            ui.label(egui::RichText::new("ND MATRIX 1").size(12.0).strong());
-            ui.label(
-                egui::RichText::new("STUDIO ENGINE")
-                    .size(8.5)
-                    .color(TEXT_MUTED),
+        // Brand: Black M1 + ND MATRIX 1 (optically centered to 26px bar height)
+        m1_badge(ui, 26.0);
+        let (brand_rect, _) = ui.allocate_exact_size(Vec2::new(84.0, 26.0), egui::Sense::hover());
+        {
+            let p = ui.painter();
+            let cy = brand_rect.center().y;
+            p.text(
+                egui::Pos2::new(brand_rect.left() + 1.0, cy - 5.2),
+                egui::Align2::LEFT_CENTER,
+                "ND MATRIX 1",
+                egui::FontId::proportional(11.5),
+                TEXT_PRIMARY,
             );
-        });
+            p.text(
+                egui::Pos2::new(brand_rect.left() + 1.0, cy + 6.2),
+                egui::Align2::LEFT_CENTER,
+                "STUDIO ENGINE",
+                egui::FontId::proportional(8.2),
+                TEXT_MUTED,
+            );
+        }
         ui.separator();
 
         // Prev preset stepper + Preset Pill + Star + Next preset stepper + New + Save + Undo icon

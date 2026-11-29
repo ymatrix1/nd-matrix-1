@@ -71,7 +71,7 @@ pub fn render_synth_bay(
             ui.horizontal_top(|ui| {
                 // Left Layer Strip (A/B/C)
                 ui.vertical(|ui| {
-                    ui.set_width(74.0);
+                    ui.set_width(72.0);
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 3.0;
                         for (idx, (lbl, act, lvl)) in [
@@ -87,7 +87,7 @@ pub fn render_synth_bay(
                                     *act = !*act;
                                     audio.send_command(AudioCommand::SetLayerActive(4 + idx, *act));
                                 }
-                                if vertical_fader(ui, lvl, ACCENT_SYNTH, 88.0) {
+                                if vertical_fader(ui, lvl, ACCENT_SYNTH, 164.0) {
                                     let cmd = match idx {
                                         0 => AudioCommand::SetSynthLevel(*lvl),
                                         1 => AudioCommand::SetSynthBLevel(*lvl),

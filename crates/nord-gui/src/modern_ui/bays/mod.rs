@@ -226,13 +226,13 @@ pub(super) fn zone_and_flags_strip(
         }
     });
     ui.allocate_ui_with_layout(
-        egui::vec2(64.0, 18.0),
+        egui::vec2(66.0, 18.0),
         egui::Layout::left_to_right(egui::Align::Center),
         |ui| {
-            ui.spacing_mut().item_spacing.x = 4.0;
+            ui.spacing_mut().item_spacing.x = 0.0;
             if ui
                 .add_sized(
-                    [16.0, 16.0],
+                    [18.0, 16.0],
                     egui::Button::new(egui::RichText::new("-").size(9.5).strong())
                         .fill(BG_SURFACE_2)
                         .corner_radius(CornerRadius::same(3)),
@@ -243,15 +243,18 @@ pub(super) fn zone_and_flags_strip(
                 *octave = (*octave - 1).clamp(-2, 2);
                 oct_changed = true;
             }
-            ui.label(
-                egui::RichText::new(format!("{:+}", *octave))
-                    .size(9.5)
-                    .monospace()
-                    .color(TEXT_PRIMARY),
+            let (oct_rect, _) =
+                ui.allocate_exact_size(egui::vec2(30.0, 16.0), egui::Sense::hover());
+            ui.painter().text(
+                oct_rect.center(),
+                egui::Align2::CENTER_CENTER,
+                format!("{:+}", *octave),
+                egui::FontId::monospace(9.5),
+                TEXT_PRIMARY,
             );
             if ui
                 .add_sized(
-                    [16.0, 16.0],
+                    [18.0, 16.0],
                     egui::Button::new(egui::RichText::new("+").size(9.5).strong())
                         .fill(BG_SURFACE_2)
                         .corner_radius(CornerRadius::same(3)),

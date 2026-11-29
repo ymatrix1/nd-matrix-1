@@ -13,7 +13,7 @@ use std::f32::consts::PI;
 /// (cached 128x128 RGBA texture matching the OS window/taskbar/installer icon).
 pub fn m1_badge(ui: &mut Ui, size: f32) {
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
-    let tex_id = egui::Id::new("nd_m1_badge_texture_v2");
+    let tex_id = egui::Id::new("nd_m1_badge_texture_v3");
     let tex: egui::TextureHandle = ui
         .ctx()
         .data(|d| d.get_temp::<egui::TextureHandle>(tex_id))
@@ -22,7 +22,7 @@ pub fn m1_badge(ui: &mut Ui, size: f32) {
             let img = egui::ColorImage::from_rgba_unmultiplied([128, 128], &pixels);
             let handle = ui
                 .ctx()
-                .load_texture("nd_m1_badge_v2", img, egui::TextureOptions::LINEAR);
+                .load_texture("nd_m1_badge_v3", img, egui::TextureOptions::LINEAR);
             ui.ctx().data_mut(|d| d.insert_temp(tex_id, handle.clone()));
             handle
         });

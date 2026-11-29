@@ -65,8 +65,10 @@ pub fn render_organ_bay(
             ui.horizontal_top(|ui| {
                 // Left Layer Strip
                 ui.vertical(|ui| {
-                    ui.set_width(58.0);
+                    ui.set_width(68.0);
                     ui.horizontal(|ui| {
+                        ui.add_space(7.0);
+                        ui.spacing_mut().item_spacing.x = 12.0;
                         ui.vertical(|ui| {
                             if layer_button(ui, "A", state.organ_a_active, ACCENT_ORGAN).clicked() {
                                 state.organ_a_active = !state.organ_a_active;
@@ -75,7 +77,7 @@ pub fn render_organ_bay(
                                     state.organ_a_active,
                                 ));
                             }
-                            if vertical_fader(ui, &mut state.organ_a_level, ACCENT_ORGAN, 88.0) {
+                            if vertical_fader(ui, &mut state.organ_a_level, ACCENT_ORGAN, 164.0) {
                                 audio
                                     .send_command(AudioCommand::SetOrganLevel(state.organ_a_level));
                                 modern.dirty = true;
@@ -89,7 +91,7 @@ pub fn render_organ_bay(
                                     state.organ_b_active,
                                 ));
                             }
-                            if vertical_fader(ui, &mut state.organ_b_level, ACCENT_ORGAN, 88.0) {
+                            if vertical_fader(ui, &mut state.organ_b_level, ACCENT_ORGAN, 164.0) {
                                 audio.send_command(AudioCommand::SetOrganBLevel(
                                     state.organ_b_level,
                                 ));
