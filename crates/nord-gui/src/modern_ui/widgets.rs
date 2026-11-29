@@ -2,8 +2,8 @@
 //! M1 badge, live synth scope, and compressor gain-reduction meter).
 
 use super::theme::{
-    dim_accent, m1_badge_rgba, ACCENT_FX, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_SYNTH, BG_INSET,
-    BG_SURFACE_2, BG_SURFACE_3, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY,
+    dim_accent, m1_badge_rgba, ACCENT_FX, ACCENT_GOLD, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_SYNTH,
+    BG_INSET, BG_SURFACE_2, BG_SURFACE_3, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY,
     TEXT_SECONDARY,
 };
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
@@ -37,7 +37,9 @@ pub fn m1_badge(ui: &mut Ui, size: f32) {
 /// Crisp vector-painted circular power button (no Unicode font alignment issues).
 pub fn power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::click());
-    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let resp = resp
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text("Toggle section power on/off");
     if resp.clicked() {
         *on = !*on;
     }
@@ -65,6 +67,127 @@ pub fn power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
         Stroke::new(1.7_f32, icon_c),
     );
     resp
+}
+
+/// Crisp 6px circular LED status dot (matches HTML FX/Morph card header dots).
+pub fn led_dot(ui: &mut Ui, on: bool, accent: Color32) {
+    let (rect, _) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
+    let c = rect.center();
+    let fill = if on {
+        accent
+    } else {
+        Color32::from_rgb(51, 65, 85)
+    };
+    if on {
+        ui.painter().circle_filled(c, 4.0, dim_accent(accent, 55));
+    }
+    ui.painter().circle_filled(c, 2.7, fill);
+}
+
+/// Vector-painted 5-point Star favorite toggle button (no ASCII '*' / 'o').
+pub fn star_button(ui: &mut Ui, active: bool) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    let bg = if active {
+        dim_accent(ACCENT_GOLD, 30)
+    } else if resp.hovered() {
+        BG_SURFACE_3
+    } else {
+        BG_SURFACE_2
+    };
+    let border = if active { ACCENT_GOLD } else { BORDER_SUBTLE };
+    p.rect(
+        rect,
+        CornerRadius::same(5),
+        bg,
+        Stroke::new(1.0_f32, border),
+        egui::StrokeKind::Inside,
+    );
+    let c = rect.center();
+    let mut pts = Vec::with_capacity(10);
+    for i in 0..10 {
+        let a = -PI * 0.5 + (i as f32) * (PI / 5.0);
+        let r = if i % 2 == 0 { 6.2 } else { 2.7 };
+        pts.push(Pos2::new(c.x + r * a.cos(), c.y + r * a.sin()));
+    }
+    if active {
+        p.add(egui::Shape::convex_polygon(
+            pts.clone(),
+            ACCENT_GOLD,
+            Stroke::NONE,
+        ));
+    }
+    pts.push(pts[0]);
+    p.add(egui::Shape::line(
+        pts,
+        Stroke::new(1.2_f32, if active { ACCENT_GOLD } else { TEXT_MUTED }),
+    ));
+    resp
+}
+
+/// Vector-painted 8-tooth Gear button for Settings (matches HTML top-bar gear icon).
+pub fn gear_button(ui: &mut Ui, active: bool) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    let bg = if active || resp.hovered() {
+        BG_SURFACE_3
+    } else {
+        BG_SURFACE_2
+    };
+    p.rect(
+        rect,
+        CornerRadius::same(5),
+        bg,
+        Stroke::new(1.0_f32, if active { TEXT_PRIMARY } else { BORDER_SUBTLE }),
+        egui::StrokeKind::Inside,
+    );
+    let c = rect.center();
+    let fg = if active || resp.hovered() {
+        TEXT_PRIMARY
+    } else {
+        TEXT_SECONDARY
+    };
+    for i in 0..8 {
+        let a = (i as f32) * (PI / 4.0);
+        let p0 = Pos2::new(c.x + 4.3 * a.cos(), c.y + 4.3 * a.sin());
+        let p1 = Pos2::new(c.x + 6.4 * a.cos(), c.y + 6.4 * a.sin());
+        p.line_segment([p0, p1], Stroke::new(1.7_f32, fg));
+    }
+    p.circle_stroke(c, 4.2, Stroke::new(1.5_f32, fg));
+    p.circle_stroke(c, 1.8, Stroke::new(1.1_f32, fg));
+    resp
+}
+
+/// Vector-painted rounded icon badge with a music-note glyph (Piano empty state).
+pub fn music_note_badge(ui: &mut Ui, accent: Color32) {
+    let (rect, _) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::hover());
+    let p = ui.painter();
+    p.rect(
+        rect,
+        CornerRadius::same(8),
+        dim_accent(accent, 24),
+        Stroke::new(1.0_f32, dim_accent(accent, 90)),
+        egui::StrokeKind::Inside,
+    );
+    let c = rect.center();
+    // Stem + flag + notehead
+    p.line_segment(
+        [
+            Pos2::new(c.x + 2.0, c.y - 7.0),
+            Pos2::new(c.x + 2.0, c.y + 5.5),
+        ],
+        Stroke::new(1.8_f32, accent),
+    );
+    p.line_segment(
+        [
+            Pos2::new(c.x + 2.0, c.y - 7.0),
+            Pos2::new(c.x + 7.5, c.y - 4.0),
+        ],
+        Stroke::new(1.8_f32, accent),
+    );
+    p.circle_filled(Pos2::new(c.x - 1.5, c.y + 6.0), 3.4, accent);
 }
 
 /// Unified modern toggle/radio chip pill.
@@ -124,7 +247,20 @@ pub fn arc_knob(
             ui.spacing_mut().item_spacing.y = 1.5;
             let (rect, resp) =
                 ui.allocate_exact_size(Vec2::splat(diameter), Sense::click_and_drag());
-            let resp = resp.on_hover_cursor(egui::CursorIcon::ResizeVertical);
+            let tip = if label.is_empty() {
+                format!(
+                    "Master Level: {}\nDrag vertically · Double-click to reset",
+                    format_knob_value(*value, min, max, unit)
+                )
+            } else {
+                format!(
+                    "{label}: {}\nDrag vertically · Double-click to reset",
+                    format_knob_value(*value, min, max, unit)
+                )
+            };
+            let resp = resp
+                .on_hover_cursor(egui::CursorIcon::ResizeVertical)
+                .on_hover_text(tip);
             if resp.dragged() {
                 let delta = -resp.drag_delta().y / 120.0;
                 let next = (*value + delta * (max - min)).clamp(min, max);
@@ -245,7 +381,12 @@ fn paint_arc(
 pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32) -> bool {
     let mut changed = false;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(18.0, height), Sense::click_and_drag());
-    let resp = resp.on_hover_cursor(egui::CursorIcon::ResizeVertical);
+    let resp = resp
+        .on_hover_cursor(egui::CursorIcon::ResizeVertical)
+        .on_hover_text(format!(
+            "Layer Level: {}%\nDrag vertically to adjust",
+            (*value * 100.0).round() as u32
+        ));
     if resp.clicked() || resp.dragged() {
         if let Some(pos) = resp.interact_pointer_pos() {
             let next = (1.0 - (pos.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
@@ -302,7 +443,12 @@ pub fn drawbar_slider(
             );
             let (rect, resp) =
                 ui.allocate_exact_size(Vec2::new(20.0, height), Sense::click_and_drag());
-            let resp = resp.on_hover_cursor(egui::CursorIcon::ResizeVertical);
+            let resp = resp
+                .on_hover_cursor(egui::CursorIcon::ResizeVertical)
+                .on_hover_text(format!(
+                    "Harmonic Drawbar {footage}: {}/8\nDrag vertically to adjust",
+                    *value
+                ));
             if resp.clicked() || resp.dragged() {
                 if let Some(pos) = resp.interact_pointer_pos() {
                     let norm = ((pos.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
@@ -469,16 +615,27 @@ pub fn gain_reduction_meter(ui: &mut Ui, amount: f32) {
                 let fw = rect.width() * gr;
                 let fill = Rect::from_min_max(Pos2::new(rect.right() - fw, rect.top()), rect.max);
                 p.rect_filled(fill, CornerRadius::same(2), ACCENT_FX);
-                ui.horizontal(|ui| {
-                    for s in ["-12", "-6", "-3", "0 dB"] {
-                        ui.label(
-                            egui::RichText::new(s)
-                                .size(7.5)
-                                .monospace()
-                                .color(TEXT_MUTED),
-                        );
-                    }
-                });
+                // Evenly spaced dB scale labels matching HTML (-12 | -6 | -3 | 0 dB)
+                let (lbl_rect, _) =
+                    ui.allocate_exact_size(Vec2::new(meter_w, 11.0), Sense::hover());
+                let p = ui.painter();
+                for (frac, align, txt) in [
+                    (0.0_f32, Align2::LEFT_CENTER, "-12"),
+                    (0.35_f32, Align2::CENTER_CENTER, "-6"),
+                    (0.68_f32, Align2::CENTER_CENTER, "-3"),
+                    (1.0_f32, Align2::RIGHT_CENTER, "0 dB"),
+                ] {
+                    p.text(
+                        Pos2::new(
+                            lbl_rect.left() + lbl_rect.width() * frac,
+                            lbl_rect.center().y,
+                        ),
+                        align,
+                        txt,
+                        FontId::monospace(8.0),
+                        TEXT_MUTED,
+                    );
+                }
             });
         });
 }

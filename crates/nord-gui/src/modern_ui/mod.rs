@@ -27,11 +27,10 @@ use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
 use nord_core::midi::MidiEvent;
 use nord_core::morph::{CrossfadeWidth, MorphSource};
 use theme::{
-    ACCENT_FX, ACCENT_GOLD, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, ACCENT_WARN,
-    BG_CHASSIS, BG_INSET, BG_SURFACE, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY,
-    TEXT_SECONDARY,
+    ACCENT_FX, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, ACCENT_WARN, BG_CHASSIS,
+    BG_INSET, BG_SURFACE, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
 };
-use widgets::{arc_knob, chip_button, m1_badge};
+use widgets::{arc_knob, chip_button, gear_button, m1_badge, star_button};
 
 /// Renders the complete ND Matrix 1 Modern Responsive VST UI.
 pub fn render_modern_ui(
@@ -180,12 +179,24 @@ pub fn render_modern_ui(
                 .auto_shrink([false, false])
                 .show(ui, |ui| match eff {
                     EffectiveLayout::Inline => {
-                        ui.columns(4, |cols| {
-                            bays::render_organ_bay(&mut cols[0], state, modern, audio);
-                            bays::render_piano_bay(&mut cols[1], state, modern, audio, library);
-                            bays::render_synth_bay(&mut cols[2], state, modern, audio);
-                            bays::render_effects_bay(&mut cols[3], state, modern, audio);
-                        });
+                        egui::ScrollArea::horizontal()
+                            .id_salt("ndm1_inline_hscroll")
+                            .auto_shrink([false, false])
+                            .show(ui, |ui| {
+                                ui.set_min_width(ui.available_width().max(1760.0));
+                                ui.columns(4, |cols| {
+                                    bays::render_organ_bay(&mut cols[0], state, modern, audio);
+                                    bays::render_piano_bay(
+                                        &mut cols[1],
+                                        state,
+                                        modern,
+                                        audio,
+                                        library,
+                                    );
+                                    bays::render_synth_bay(&mut cols[2], state, modern, audio);
+                                    bays::render_effects_bay(&mut cols[3], state, modern, audio);
+                                });
+                            });
                     }
                     EffectiveLayout::Stacked => {
                         ui.columns(2, |cols| {
@@ -263,37 +274,66 @@ fn render_top_bar(
         });
         ui.separator();
 
-        // Preset Pill + Favorite + New + Save
+        // Preset Pill (HTML-matched: cyan A:11 badge + left-aligned title + vector chevron)
         let dirty_prefix = if modern.dirty { "* " } else { "" };
-        let preset_txt = format!("{}  {}{}", state.prog_id, dirty_prefix, state.prog_title);
-        if ui
-            .add_sized(
-                [210.0, 24.0],
-                egui::Button::new(
-                    egui::RichText::new(preset_txt)
-                        .size(10.5)
-                        .color(TEXT_PRIMARY),
-                )
-                .fill(BG_INSET)
-                .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
-                .corner_radius(CornerRadius::same(5)),
-            )
-            .on_hover_text("Open In-Window Preset Browser (Ctrl+K)")
-            .clicked()
+        let (pill_rect, pill_resp) =
+            ui.allocate_exact_size(Vec2::new(220.0, 24.0), egui::Sense::click());
+        let pill_resp = pill_resp
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text("Open In-Window Preset Browser (Ctrl+K)");
         {
+            let p = ui.painter();
+            let border = if pill_resp.hovered() {
+                ACCENT_PIANO
+            } else {
+                BORDER_STRONG
+            };
+            p.rect(
+                pill_rect,
+                CornerRadius::same(5),
+                BG_INSET,
+                Stroke::new(1.0_f32, border),
+                egui::StrokeKind::Inside,
+            );
+            let id_rect = egui::Rect::from_min_size(
+                pill_rect.min + Vec2::new(4.0, 3.0),
+                Vec2::new(36.0, 18.0),
+            );
+            p.rect_filled(
+                id_rect,
+                CornerRadius::same(3),
+                theme::dim_accent(ACCENT_PIANO, 32),
+            );
+            p.text(
+                id_rect.center(),
+                egui::Align2::CENTER_CENTER,
+                &state.prog_id,
+                egui::FontId::monospace(10.0),
+                ACCENT_PIANO,
+            );
+            p.text(
+                egui::Pos2::new(id_rect.right() + 7.0, pill_rect.center().y),
+                egui::Align2::LEFT_CENTER,
+                format!("{dirty_prefix}{}", state.prog_title),
+                egui::FontId::proportional(11.0),
+                TEXT_PRIMARY,
+            );
+            let cx = pill_rect.right() - 10.0;
+            let cy = pill_rect.center().y;
+            p.add(egui::Shape::line(
+                vec![
+                    egui::Pos2::new(cx - 3.0, cy - 1.3),
+                    egui::Pos2::new(cx, cy + 1.7),
+                    egui::Pos2::new(cx + 3.0, cy - 1.3),
+                ],
+                Stroke::new(1.3_f32, TEXT_MUTED),
+            ));
+        }
+        if pill_resp.clicked() {
             modern.browser_open = !modern.browser_open;
         }
         let is_fav = modern.is_favorite(&state.prog_id);
-        if ui
-            .add(
-                egui::Button::new(
-                    egui::RichText::new(if is_fav { "*" } else { "o" })
-                        .size(11.0)
-                        .strong()
-                        .color(if is_fav { ACCENT_GOLD } else { TEXT_MUTED }),
-                )
-                .min_size(Vec2::new(24.0, 24.0)),
-            )
+        if star_button(ui, is_fav)
             .on_hover_text("Toggle Favorite")
             .clicked()
         {
@@ -352,13 +392,32 @@ fn render_top_bar(
         ui.separator();
 
         // Responsive Layout Switcher
-        for (lbl, mode) in [
-            ("Auto", LayoutMode::Auto),
-            ("Inline", LayoutMode::Inline),
-            ("2x2", LayoutMode::Stacked),
-            ("Tabs", LayoutMode::Compact),
+        for (lbl, mode, tip) in [
+            (
+                "Auto",
+                LayoutMode::Auto,
+                "Automatic responsive layout (2x2 / Inline / Tabs)",
+            ),
+            (
+                "Inline",
+                LayoutMode::Inline,
+                "All 4 engine bays side-by-side (horizontal scroll if narrow)",
+            ),
+            (
+                "2x2",
+                LayoutMode::Stacked,
+                "2x2 studio console grid (Organ/Piano + Synth/Effects)",
+            ),
+            (
+                "Tabs",
+                LayoutMode::Compact,
+                "Single focused bay with section tabs",
+            ),
         ] {
-            if chip_button(ui, lbl, modern.layout == mode, ACCENT_PIANO).clicked() {
+            if chip_button(ui, lbl, modern.layout == mode, ACCENT_PIANO)
+                .on_hover_text(tip)
+                .clicked()
+            {
                 modern.layout = mode;
             }
         }
@@ -384,14 +443,15 @@ fn render_top_bar(
             modern.ui_scale = (modern.ui_scale + 0.08).clamp(0.85, 1.40);
         }
 
-        // Right-aligned Master Level, Setup, Settings, Panic
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        // Right-aligned Master Level, Stereo Meter, Setup, Settings Gear, Panic
+        // Only right-align when there is comfortable room (> 240px remaining); otherwise wrap cleanly with zero overlap.
+        let mut right_block = |ui: &mut Ui| {
             if ui
                 .add(
                     egui::Button::new(egui::RichText::new("!").strong().color(ACCENT_WARN))
                         .min_size(Vec2::new(24.0, 24.0)),
                 )
-                .on_hover_text("All Notes Off (Panic)")
+                .on_hover_text("All Notes Off (MIDI Panic)")
                 .clicked()
             {
                 audio.send_keyboard_midi(MidiEvent::ControlChange {
@@ -401,8 +461,8 @@ fn render_top_bar(
                 });
                 modern.show_toast("All Notes Off (Panic)", now);
             }
-            if ui
-                .add(egui::Button::new("Settings").min_size(Vec2::new(54.0, 24.0)))
+            if gear_button(ui, modern.settings_open)
+                .on_hover_text("Settings & Engine Menus")
                 .clicked()
             {
                 modern.settings_open = !modern.settings_open;
@@ -412,8 +472,28 @@ fn render_top_bar(
             } else {
                 ("Setup", ACCENT_ORGAN)
             };
-            if chip_button(ui, setup_lbl, true, setup_col).clicked() {
+            if chip_button(ui, setup_lbl, true, setup_col)
+                .on_hover_text("Open Guided Quick Setup (Firmware, Sound Bank & Audio)")
+                .clicked()
+            {
                 modern.setup_wizard_open = true;
+            }
+            let (m_rect, _) = ui.allocate_exact_size(Vec2::new(44.0, 14.0), egui::Sense::hover());
+            {
+                let p = ui.painter();
+                let lvl = (state.master_volume * 0.45).clamp(0.05, 1.0);
+                for (row, factor) in [(0.0_f32, 1.0_f32), (8.0_f32, 0.88_f32)] {
+                    let bar = egui::Rect::from_min_size(
+                        m_rect.min + Vec2::new(0.0, row),
+                        Vec2::new(m_rect.width(), 5.0),
+                    );
+                    p.rect_filled(bar, CornerRadius::same(2), BG_INSET);
+                    let fill = egui::Rect::from_min_size(
+                        bar.min,
+                        Vec2::new(bar.width() * lvl * factor, 5.0),
+                    );
+                    p.rect_filled(fill, CornerRadius::same(2), ACCENT_FX);
+                }
             }
             if arc_knob(
                 ui,
@@ -429,7 +509,16 @@ fn render_top_bar(
             ) {
                 audio.send_command(AudioCommand::SetMasterVolume(state.master_volume));
             }
-        });
+        };
+        if ui.available_width() >= 210.0 {
+            ui.with_layout(
+                egui::Layout::right_to_left(egui::Align::Center),
+                right_block,
+            );
+        } else {
+            ui.separator();
+            right_block(ui);
+        }
     });
 }
 

@@ -112,6 +112,7 @@ pub fn render_setup_wizard(
                     ui.add(
                         egui::TextEdit::singleline(&mut modern.firmware_path_input)
                             .hint_text("Paste path or drop OS updater file...")
+                            .margin(egui::Margin::symmetric(10, 6))
                             .desired_width(290.0),
                     );
                     #[cfg(feature = "picker")]
@@ -163,6 +164,7 @@ pub fn render_setup_wizard(
                     ui.add(
                         egui::TextEdit::singleline(&mut modern.bank_path_input)
                             .hint_text("Paste path or drop .ns4b Sound Bank...")
+                            .margin(egui::Margin::symmetric(10, 6))
                             .desired_width(290.0),
                     );
                     #[cfg(feature = "picker")]

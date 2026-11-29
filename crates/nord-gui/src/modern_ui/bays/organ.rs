@@ -13,13 +13,13 @@ use nord_core::organ::{OrganModel, RotarySpeed, ScannerMode};
 
 const DRAWBAR_META: [(&str, bool); 9] = [
     ("16'", false),
-    ("5 1/3'", false),
+    ("5⅓'", false),
     ("8'", true),
     ("4'", true),
-    ("2 2/3'", false),
+    ("2⅔'", false),
     ("2'", true),
-    ("1 3/5'", false),
-    ("1 1/3'", false),
+    ("1⅗'", false),
+    ("1⅓'", false),
     ("1'", true),
 ];
 

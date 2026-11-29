@@ -113,6 +113,7 @@ pub(super) fn zone_and_flags_strip(
 ) -> (bool, bool) {
     let mut oct_changed = false;
     let mut flags_changed = false;
+    ui.spacing_mut().button_padding = egui::vec2(3.0, 1.0);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         for z in 0..4u8 {
@@ -125,10 +126,10 @@ pub(super) fn zone_and_flags_strip(
             };
             if ui
                 .add_sized(
-                    [13.0, 14.0],
+                    [15.0, 15.0],
                     egui::Button::new(
                         egui::RichText::new(format!("{}", z + 1))
-                            .size(8.0)
+                            .size(9.0)
                             .strong()
                             .color(txt),
                     )
@@ -137,7 +138,7 @@ pub(super) fn zone_and_flags_strip(
                         1.0_f32,
                         if on { accent } else { BORDER_SUBTLE },
                     ))
-                    .corner_radius(CornerRadius::same(2)),
+                    .corner_radius(CornerRadius::same(3)),
                 )
                 .clicked()
             {

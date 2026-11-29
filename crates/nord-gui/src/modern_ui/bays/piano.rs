@@ -5,7 +5,7 @@ use crate::audio::{AudioCommand, AudioHandle, PianoEdit};
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{BrowserScope, ModernUiState, SettingsTab};
 use crate::modern_ui::theme::{ACCENT_FX, ACCENT_PIANO, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY};
-use crate::modern_ui::widgets::{chip_button, power_button, vertical_fader};
+use crate::modern_ui::widgets::{chip_button, music_note_badge, power_button, vertical_fader};
 use crate::panel::Stage4PanelState;
 use egui::{Color32, CornerRadius, Ui};
 use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
@@ -50,9 +50,11 @@ pub fn render_piano_bay(
         ui.separator();
 
         if !bank_loaded {
-            // Clear inline empty state matching the HTML mockup's centered card
+            // Clear inline empty state matching the HTML mockup's centered card + music note badge
             ui.vertical_centered(|ui| {
-                ui.add_space(68.0);
+                ui.add_space(44.0);
+                music_note_badge(ui, ACCENT_PIANO);
+                ui.add_space(8.0);
                 ui.label(
                     egui::RichText::new("Piano Library Not Loaded")
                         .size(14.5)

@@ -4,7 +4,9 @@ use super::{bay_card, sub_panel};
 use crate::audio::{AudioCommand, AudioHandle, FxEdit, FxFlag, FxFloat};
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::ACCENT_FX;
-use crate::modern_ui::widgets::{arc_knob, chip_button, gain_reduction_meter, power_button};
+use crate::modern_ui::widgets::{
+    arc_knob, chip_button, gain_reduction_meter, led_dot, power_button,
+};
 use crate::panel::Stage4PanelState;
 use egui::{Ui, Vec2};
 use nord_core::fx::{Mod1Type, Mod2Type, ReverbColor, ReverbModel};
@@ -41,6 +43,7 @@ pub fn render_effects_bay(
             sub_panel(&mut cols[0], |ui| {
                 ui.set_min_height(66.0);
                 ui.horizontal(|ui| {
+                    led_dot(ui, state.mod1_amount > 0.01, ACCENT_FX);
                     ui.label(
                         egui::RichText::new("MOD 1")
                             .size(9.5)
@@ -113,6 +116,7 @@ pub fn render_effects_bay(
             sub_panel(&mut cols[1], |ui| {
                 ui.set_min_height(66.0);
                 ui.horizontal(|ui| {
+                    led_dot(ui, state.mod2_amount > 0.01, ACCENT_FX);
                     ui.label(
                         egui::RichText::new("MOD 2")
                             .size(9.5)
@@ -188,6 +192,7 @@ pub fn render_effects_bay(
         ui.columns(2, |cols| {
             sub_panel(&mut cols[0], |ui| {
                 ui.horizontal(|ui| {
+                    led_dot(ui, state.delay_on, ACCENT_FX);
                     if chip_button(ui, "DELAY", state.delay_on, ACCENT_FX).clicked() {
                         state.delay_on = !state.delay_on;
                         audio.send_command(AudioCommand::SetFxDelay {
@@ -250,12 +255,15 @@ pub fn render_effects_bay(
             });
 
             sub_panel(&mut cols[1], |ui| {
-                ui.label(
-                    egui::RichText::new("AMP / EQ")
-                        .size(9.0)
-                        .strong()
-                        .color(ACCENT_FX),
-                );
+                ui.horizontal(|ui| {
+                    led_dot(ui, true, ACCENT_FX);
+                    ui.label(
+                        egui::RichText::new("AMP / EQ")
+                            .size(9.5)
+                            .strong()
+                            .color(ACCENT_FX),
+                    );
+                });
                 ui.horizontal(|ui| {
                     let l = arc_knob(
                         ui,
@@ -365,32 +373,35 @@ pub fn render_effects_bay(
 
             sub_panel(&mut cols[1], |ui| {
                 ui.horizontal(|ui| {
+                    led_dot(ui, state.reverb_mix > 0.01, ACCENT_FX);
                     ui.label(
                         egui::RichText::new("REVERB")
-                            .size(9.0)
+                            .size(9.5)
                             .strong()
                             .color(ACCENT_FX),
                     );
-                    if chip_button(ui, "Chor", modern.fx_rev_var, ACCENT_FX).clicked() {
-                        modern.fx_rev_var = !modern.fx_rev_var;
-                        audio.send_command(AudioCommand::Fx(FxEdit::Flag {
-                            slot: fx_slot,
-                            param: FxFlag::ReverbVariation,
-                            on: modern.fx_rev_var,
-                        }));
-                    }
-                    if chip_button(ui, "Bright", modern.fx_rev_bright, ACCENT_FX).clicked() {
-                        modern.fx_rev_bright = !modern.fx_rev_bright;
-                        let color = if modern.fx_rev_bright {
-                            ReverbColor::Bright
-                        } else {
-                            ReverbColor::Normal
-                        };
-                        audio.send_command(AudioCommand::Fx(FxEdit::ReverbColor {
-                            slot: fx_slot,
-                            color,
-                        }));
-                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if chip_button(ui, "Bright", modern.fx_rev_bright, ACCENT_FX).clicked() {
+                            modern.fx_rev_bright = !modern.fx_rev_bright;
+                            let color = if modern.fx_rev_bright {
+                                ReverbColor::Bright
+                            } else {
+                                ReverbColor::Normal
+                            };
+                            audio.send_command(AudioCommand::Fx(FxEdit::ReverbColor {
+                                slot: fx_slot,
+                                color,
+                            }));
+                        }
+                        if chip_button(ui, "Chor", modern.fx_rev_var, ACCENT_FX).clicked() {
+                            modern.fx_rev_var = !modern.fx_rev_var;
+                            audio.send_command(AudioCommand::Fx(FxEdit::Flag {
+                                slot: fx_slot,
+                                param: FxFlag::ReverbVariation,
+                                on: modern.fx_rev_var,
+                            }));
+                        }
+                    });
                 });
                 ui.horizontal(|ui| {
                     if arc_knob(
@@ -411,9 +422,10 @@ pub fn render_effects_bay(
                         });
                         modern.dirty = true;
                     }
+                    let cell_w = ((ui.available_width() - 12.0) / 3.0).clamp(52.0, 82.0);
                     egui::Grid::new("modern_rev_rooms")
                         .num_columns(3)
-                        .spacing(Vec2::new(3.0, 3.0))
+                        .spacing(Vec2::new(4.0, 4.0))
                         .show(ui, |ui| {
                             for (i, (lbl, m)) in [
                                 ("Spring", ReverbModel::Spring),
@@ -426,7 +438,32 @@ pub fn render_effects_bay(
                             .into_iter()
                             .enumerate()
                             {
-                                if chip_button(ui, lbl, state.reverb_model == m, ACCENT_FX)
+                                let active = state.reverb_model == m;
+                                let fill = if active {
+                                    crate::modern_ui::theme::dim_accent(ACCENT_FX, 48)
+                                } else {
+                                    crate::modern_ui::theme::BG_SURFACE_2
+                                };
+                                let stroke = if active {
+                                    ACCENT_FX
+                                } else {
+                                    crate::modern_ui::theme::BORDER_SUBTLE
+                                };
+                                let txt = if active {
+                                    crate::modern_ui::theme::TEXT_PRIMARY
+                                } else {
+                                    crate::modern_ui::theme::TEXT_SECONDARY
+                                };
+                                if ui
+                                    .add_sized(
+                                        [cell_w, 22.0],
+                                        egui::Button::new(
+                                            egui::RichText::new(lbl).size(10.0).strong().color(txt),
+                                        )
+                                        .fill(fill)
+                                        .stroke(egui::Stroke::new(1.0_f32, stroke))
+                                        .corner_radius(egui::CornerRadius::same(5)),
+                                    )
                                     .clicked()
                                 {
                                     state.reverb_model = m;

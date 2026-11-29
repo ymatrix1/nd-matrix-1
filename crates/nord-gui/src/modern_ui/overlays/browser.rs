@@ -54,7 +54,8 @@ pub fn render_preset_browser(
                 ui.add(
                     egui::TextEdit::singleline(&mut modern.browser_query)
                         .hint_text("Search presets, pianos, or samples...")
-                        .desired_width(220.0),
+                        .margin(egui::Margin::symmetric(10, 6))
+                        .desired_width(240.0),
                 );
                 if chip_button(ui, "* Favorites", modern.browser_fav_only, ACCENT_GOLD).clicked() {
                     modern.browser_fav_only = !modern.browser_fav_only;
