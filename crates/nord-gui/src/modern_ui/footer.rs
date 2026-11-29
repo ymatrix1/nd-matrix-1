@@ -38,9 +38,9 @@ pub fn render_footer(
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let lbl = if modern.keybed_collapsed {
-                "Show Keys ^"
+                "SHOW KEYS"
             } else {
-                "Hide Keys v"
+                "HIDE KEYS"
             };
             if chip_button(ui, lbl, !modern.keybed_collapsed, ACCENT_PIANO).clicked() {
                 modern.keybed_collapsed = !modern.keybed_collapsed;
@@ -59,59 +59,64 @@ pub fn render_footer(
             .fill(BG_SURFACE)
             .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
             .corner_radius(CornerRadius::same(6))
-            .inner_margin(egui::Margin::symmetric(7, 5))
+            .inner_margin(egui::Margin::symmetric(8, 6))
             .show(ui, |ui| {
-                ui.set_width(206.0);
-                ui.set_height(98.0);
-                ui.horizontal(|ui| {
-                    if chip_button(
-                        ui,
-                        "Wheels",
-                        modern.expr_mode == ExprMode::Wheels,
-                        ACCENT_PIANO,
-                    )
-                    .clicked()
-                    {
-                        modern.expr_mode = ExprMode::Wheels;
-                    }
-                    if chip_button(
-                        ui,
-                        "XY Pad",
-                        modern.expr_mode == ExprMode::XyPad,
-                        ACCENT_MORPH,
-                    )
-                    .clicked()
-                    {
-                        modern.expr_mode = ExprMode::XyPad;
-                    }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        for st in [12u8, 7, 2] {
-                            if chip_button(
-                                ui,
-                                &format!("+-{st}"),
-                                modern.bend_range_st == st,
-                                ACCENT_PIANO,
-                            )
-                            .clicked()
-                            {
-                                modern.bend_range_st = st;
-                            }
+                ui.vertical(|ui| {
+                    ui.set_width(214.0);
+                    ui.set_height(98.0);
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 3.0;
+                        if chip_button(
+                            ui,
+                            "Wheels",
+                            modern.expr_mode == ExprMode::Wheels,
+                            ACCENT_PIANO,
+                        )
+                        .clicked()
+                        {
+                            modern.expr_mode = ExprMode::Wheels;
                         }
-                    });
-                });
-
-                match modern.expr_mode {
-                    ExprMode::Wheels => {
-                        ui.horizontal(|ui| {
-                            render_pitch_wheel(ui, state, modern, audio);
-                            render_mod_wheel(ui, state, audio);
-                            render_at_wheel(ui, modern, audio);
+                        if chip_button(
+                            ui,
+                            "XY Pad",
+                            modern.expr_mode == ExprMode::XyPad,
+                            ACCENT_MORPH,
+                        )
+                        .clicked()
+                        {
+                            modern.expr_mode = ExprMode::XyPad;
+                        }
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.spacing_mut().item_spacing.x = 2.0;
+                            for st in [12u8, 7, 2] {
+                                if chip_button(
+                                    ui,
+                                    &format!("±{st}"),
+                                    modern.bend_range_st == st,
+                                    ACCENT_PIANO,
+                                )
+                                .clicked()
+                                {
+                                    modern.bend_range_st = st;
+                                }
+                            }
                         });
+                    });
+                    ui.add_space(4.0);
+                    match modern.expr_mode {
+                        ExprMode::Wheels => {
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = 8.0;
+                                render_pitch_wheel(ui, state, modern, audio);
+                                render_mod_wheel(ui, state, audio);
+                                render_at_wheel(ui, modern, audio);
+                            });
+                        }
+                        ExprMode::XyPad => {
+                            render_xy_pad(ui, state, modern, audio);
+                        }
                     }
-                    ExprMode::XyPad => {
-                        render_xy_pad(ui, state, modern, audio);
-                    }
-                }
+                });
             });
 
         // Right: 4-Zone Split Rail + Interactive Keybed (C2..C6)
@@ -119,7 +124,7 @@ pub fn render_footer(
             let w = ui.available_width().max(200.0);
             render_zone_rail(ui, w);
             ui.add_space(3.0);
-            render_keybed(ui, state, audio, w, 86.0);
+            render_keybed(ui, state, audio, w, 84.0);
         });
     });
 }
@@ -147,144 +152,163 @@ fn render_pitch_wheel(
     modern: &ModernUiState,
     audio: &AudioHandle,
 ) {
-    ui.vertical_centered(|ui| {
-        let (rect, resp) = ui.allocate_exact_size(Vec2::new(60.0, 62.0), Sense::click_and_drag());
-        if resp.dragged() {
-            if let Some(pos) = resp.interact_pointer_pos() {
-                let norm = (1.0 - (pos.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
-                state.pitch_stick = (norm - 0.5) * 2.0;
-                send_pitch_bend(audio, state.pitch_stick);
+    ui.allocate_ui_with_layout(
+        Vec2::new(62.0, 72.0),
+        egui::Layout::top_down(egui::Align::Center),
+        |ui| {
+            let (rect, resp) =
+                ui.allocate_exact_size(Vec2::new(56.0, 52.0), Sense::click_and_drag());
+            let resp = resp.on_hover_cursor(egui::CursorIcon::ResizeVertical);
+            if resp.dragged() {
+                if let Some(pos) = resp.interact_pointer_pos() {
+                    let norm =
+                        (1.0 - (pos.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
+                    state.pitch_stick = (norm - 0.5) * 2.0;
+                    send_pitch_bend(audio, state.pitch_stick);
+                }
+            } else if resp.drag_stopped() {
+                state.pitch_stick = 0.0;
+                send_pitch_bend(audio, 0.0);
             }
-        } else if resp.drag_stopped() {
-            state.pitch_stick = 0.0;
-            send_pitch_bend(audio, 0.0);
-        }
-        let p = ui.painter();
-        p.rect(
-            rect,
-            CornerRadius::same(5),
-            BG_INSET,
-            Stroke::new(1.0_f32, BORDER_STRONG),
-            egui::StrokeKind::Inside,
-        );
-        p.line_segment(
-            [
-                Pos2::new(rect.left(), rect.center().y),
-                Pos2::new(rect.right(), rect.center().y),
-            ],
-            Stroke::new(1.0_f32, BORDER_STRONG),
-        );
-        let y = rect.center().y - state.pitch_stick * (rect.height() * 0.40);
-        let fill = Rect::from_min_max(
-            Pos2::new(rect.left() + 3.0, y.min(rect.center().y)),
-            Pos2::new(rect.right() - 3.0, y.max(rect.center().y)),
-        );
-        p.rect_filled(fill, CornerRadius::same(2), dim_accent(ACCENT_PIANO, 120));
-        let thumb = Rect::from_center_size(
-            Pos2::new(rect.center().x, y),
-            Vec2::new(rect.width() - 6.0, 10.0),
-        );
-        p.rect_filled(thumb, CornerRadius::same(3), TEXT_PRIMARY);
-        ui.label(
-            egui::RichText::new(format!(
-                "P {:+.1}",
-                state.pitch_stick * f32::from(modern.bend_range_st)
-            ))
-            .size(8.5)
-            .monospace()
-            .color(TEXT_SECONDARY),
-        );
-    });
-}
-
-fn render_mod_wheel(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHandle) {
-    ui.vertical_centered(|ui| {
-        let (rect, resp) = ui.allocate_exact_size(Vec2::new(60.0, 62.0), Sense::click_and_drag());
-        if resp.clicked() || resp.dragged() {
-            if let Some(pos) = resp.interact_pointer_pos() {
-                state.mod_wheel =
-                    (1.0 - (pos.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
-                send_mod_wheel(audio, state.mod_wheel);
-            }
-        }
-        let p = ui.painter();
-        p.rect(
-            rect,
-            CornerRadius::same(5),
-            BG_INSET,
-            Stroke::new(1.0_f32, BORDER_STRONG),
-            egui::StrokeKind::Inside,
-        );
-        let fill_h = state.mod_wheel * (rect.height() - 4.0);
-        let fill = Rect::from_min_max(
-            Pos2::new(rect.left() + 3.0, rect.bottom() - 2.0 - fill_h),
-            Pos2::new(rect.right() - 3.0, rect.bottom() - 2.0),
-        );
-        p.rect_filled(fill, CornerRadius::same(2), dim_accent(ACCENT_MORPH, 125));
-        let y = rect.bottom() - 6.0 - state.mod_wheel * (rect.height() - 12.0);
-        let thumb = Rect::from_center_size(
-            Pos2::new(rect.center().x, y),
-            Vec2::new(rect.width() - 6.0, 10.0),
-        );
-        p.rect_filled(thumb, CornerRadius::same(3), TEXT_PRIMARY);
-        ui.label(
-            egui::RichText::new(format!("M {}%", (state.mod_wheel * 100.0).round() as u32))
+            let p = ui.painter();
+            p.rect(
+                rect,
+                CornerRadius::same(5),
+                BG_INSET,
+                Stroke::new(1.0_f32, BORDER_STRONG),
+                egui::StrokeKind::Inside,
+            );
+            p.line_segment(
+                [
+                    Pos2::new(rect.left(), rect.center().y),
+                    Pos2::new(rect.right(), rect.center().y),
+                ],
+                Stroke::new(1.0_f32, BORDER_STRONG),
+            );
+            let y = rect.center().y - state.pitch_stick * (rect.height() * 0.40);
+            let fill = Rect::from_min_max(
+                Pos2::new(rect.left() + 3.0, y.min(rect.center().y)),
+                Pos2::new(rect.right() - 3.0, y.max(rect.center().y)),
+            );
+            p.rect_filled(fill, CornerRadius::same(2), dim_accent(ACCENT_PIANO, 120));
+            let thumb = Rect::from_center_size(
+                Pos2::new(rect.center().x, y),
+                Vec2::new(rect.width() - 6.0, 10.0),
+            );
+            p.rect_filled(thumb, CornerRadius::same(3), TEXT_PRIMARY);
+            ui.label(
+                egui::RichText::new(format!(
+                    "P {:+.1}",
+                    state.pitch_stick * f32::from(modern.bend_range_st)
+                ))
                 .size(8.5)
                 .monospace()
                 .color(TEXT_SECONDARY),
-        );
-    });
+            );
+        },
+    );
+}
+
+fn render_mod_wheel(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHandle) {
+    ui.allocate_ui_with_layout(
+        Vec2::new(62.0, 72.0),
+        egui::Layout::top_down(egui::Align::Center),
+        |ui| {
+            let (rect, resp) =
+                ui.allocate_exact_size(Vec2::new(56.0, 52.0), Sense::click_and_drag());
+            let resp = resp.on_hover_cursor(egui::CursorIcon::ResizeVertical);
+            if resp.clicked() || resp.dragged() {
+                if let Some(pos) = resp.interact_pointer_pos() {
+                    state.mod_wheel =
+                        (1.0 - (pos.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
+                    send_mod_wheel(audio, state.mod_wheel);
+                }
+            }
+            let p = ui.painter();
+            p.rect(
+                rect,
+                CornerRadius::same(5),
+                BG_INSET,
+                Stroke::new(1.0_f32, BORDER_STRONG),
+                egui::StrokeKind::Inside,
+            );
+            let fill_h = state.mod_wheel * (rect.height() - 4.0);
+            let fill = Rect::from_min_max(
+                Pos2::new(rect.left() + 3.0, rect.bottom() - 2.0 - fill_h),
+                Pos2::new(rect.right() - 3.0, rect.bottom() - 2.0),
+            );
+            p.rect_filled(fill, CornerRadius::same(2), dim_accent(ACCENT_MORPH, 125));
+            let y = rect.bottom() - 6.0 - state.mod_wheel * (rect.height() - 12.0);
+            let thumb = Rect::from_center_size(
+                Pos2::new(rect.center().x, y),
+                Vec2::new(rect.width() - 6.0, 10.0),
+            );
+            p.rect_filled(thumb, CornerRadius::same(3), TEXT_PRIMARY);
+            ui.label(
+                egui::RichText::new(format!("M {}%", (state.mod_wheel * 100.0).round() as u32))
+                    .size(8.5)
+                    .monospace()
+                    .color(TEXT_SECONDARY),
+            );
+        },
+    );
 }
 
 fn render_at_wheel(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle) {
-    ui.vertical_centered(|ui| {
-        let (rect, resp) = ui.allocate_exact_size(Vec2::new(60.0, 62.0), Sense::click_and_drag());
-        if resp.dragged() {
-            if let Some(pos) = resp.interact_pointer_pos() {
-                modern.aftertouch =
-                    (1.0 - (pos.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
+    ui.allocate_ui_with_layout(
+        Vec2::new(62.0, 72.0),
+        egui::Layout::top_down(egui::Align::Center),
+        |ui| {
+            let (rect, resp) =
+                ui.allocate_exact_size(Vec2::new(56.0, 52.0), Sense::click_and_drag());
+            let resp = resp.on_hover_cursor(egui::CursorIcon::ResizeVertical);
+            if resp.dragged() {
+                if let Some(pos) = resp.interact_pointer_pos() {
+                    modern.aftertouch =
+                        (1.0 - (pos.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
+                    audio.send_keyboard_midi(MidiEvent::ChannelAftertouch {
+                        channel: 0,
+                        pressure: (modern.aftertouch * 127.0).round() as u8,
+                    });
+                }
+            } else if resp.drag_stopped() {
+                modern.aftertouch = 0.0;
                 audio.send_keyboard_midi(MidiEvent::ChannelAftertouch {
                     channel: 0,
-                    pressure: (modern.aftertouch * 127.0).round() as u8,
+                    pressure: 0,
                 });
             }
-        } else if resp.drag_stopped() {
-            modern.aftertouch = 0.0;
-            audio.send_keyboard_midi(MidiEvent::ChannelAftertouch {
-                channel: 0,
-                pressure: 0,
-            });
-        }
-        let p = ui.painter();
-        p.rect(
-            rect,
-            CornerRadius::same(5),
-            BG_INSET,
-            Stroke::new(1.0_f32, BORDER_STRONG),
-            egui::StrokeKind::Inside,
-        );
-        let fill_h = modern.aftertouch * (rect.height() - 4.0);
-        let fill = Rect::from_min_max(
-            Pos2::new(rect.left() + 3.0, rect.bottom() - 2.0 - fill_h),
-            Pos2::new(rect.right() - 3.0, rect.bottom() - 2.0),
-        );
-        p.rect_filled(fill, CornerRadius::same(2), dim_accent(ACCENT_SYNTH, 125));
-        let y = rect.bottom() - 6.0 - modern.aftertouch * (rect.height() - 12.0);
-        let thumb = Rect::from_center_size(
-            Pos2::new(rect.center().x, y),
-            Vec2::new(rect.width() - 6.0, 10.0),
-        );
-        p.rect_filled(thumb, CornerRadius::same(3), TEXT_PRIMARY);
-        ui.label(
-            egui::RichText::new(format!(
-                "AT {}%",
-                (modern.aftertouch * 100.0).round() as u32
-            ))
-            .size(8.5)
-            .monospace()
-            .color(TEXT_SECONDARY),
-        );
-    });
+            let p = ui.painter();
+            p.rect(
+                rect,
+                CornerRadius::same(5),
+                BG_INSET,
+                Stroke::new(1.0_f32, BORDER_STRONG),
+                egui::StrokeKind::Inside,
+            );
+            let fill_h = modern.aftertouch * (rect.height() - 4.0);
+            let fill = Rect::from_min_max(
+                Pos2::new(rect.left() + 3.0, rect.bottom() - 2.0 - fill_h),
+                Pos2::new(rect.right() - 3.0, rect.bottom() - 2.0),
+            );
+            p.rect_filled(fill, CornerRadius::same(2), dim_accent(ACCENT_SYNTH, 125));
+            let y = rect.bottom() - 6.0 - modern.aftertouch * (rect.height() - 12.0);
+            let thumb = Rect::from_center_size(
+                Pos2::new(rect.center().x, y),
+                Vec2::new(rect.width() - 6.0, 10.0),
+            );
+            p.rect_filled(thumb, CornerRadius::same(3), TEXT_PRIMARY);
+            ui.label(
+                egui::RichText::new(format!(
+                    "AT {}%",
+                    (modern.aftertouch * 100.0).round() as u32
+                ))
+                .size(8.5)
+                .monospace()
+                .color(TEXT_SECONDARY),
+            );
+        },
+    );
 }
 
 fn render_xy_pad(

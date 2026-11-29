@@ -39,37 +39,40 @@ pub fn render_effects_bay(
         ui.columns(2, |cols| {
             // Row 1: Mod 1 & Mod 2
             sub_panel(&mut cols[0], |ui| {
+                ui.set_min_height(66.0);
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new("MOD 1")
-                            .size(9.0)
+                            .size(9.5)
                             .strong()
                             .color(ACCENT_FX),
                     );
-                    egui::ComboBox::from_id_salt("modern_mod1")
-                        .width(78.0)
-                        .selected_text(format!("{:?}", state.mod1_type))
-                        .show_ui(ui, |ui| {
-                            for m in [
-                                Mod1Type::Tremolo,
-                                Mod1Type::AutoPan,
-                                Mod1Type::RingMod,
-                                Mod1Type::Wah,
-                                Mod1Type::AutoWah,
-                                Mod1Type::Pump,
-                            ] {
-                                if ui
-                                    .selectable_value(&mut state.mod1_type, m, format!("{m:?}"))
-                                    .changed()
-                                {
-                                    audio.send_command(AudioCommand::SetFxMod1 {
-                                        kind: state.mod1_type,
-                                        rate: state.mod1_rate,
-                                        amount: state.mod1_amount,
-                                    });
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        egui::ComboBox::from_id_salt("modern_mod1")
+                            .width(86.0)
+                            .selected_text(format!("{:?}", state.mod1_type))
+                            .show_ui(ui, |ui| {
+                                for m in [
+                                    Mod1Type::Tremolo,
+                                    Mod1Type::AutoPan,
+                                    Mod1Type::RingMod,
+                                    Mod1Type::Wah,
+                                    Mod1Type::AutoWah,
+                                    Mod1Type::Pump,
+                                ] {
+                                    if ui
+                                        .selectable_value(&mut state.mod1_type, m, format!("{m:?}"))
+                                        .changed()
+                                    {
+                                        audio.send_command(AudioCommand::SetFxMod1 {
+                                            kind: state.mod1_type,
+                                            rate: state.mod1_rate,
+                                            amount: state.mod1_amount,
+                                        });
+                                    }
                                 }
-                            }
-                        });
+                            });
+                    });
                 });
                 ui.horizontal(|ui| {
                     let r = arc_knob(
@@ -108,37 +111,40 @@ pub fn render_effects_bay(
             });
 
             sub_panel(&mut cols[1], |ui| {
+                ui.set_min_height(66.0);
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new("MOD 2")
-                            .size(9.0)
+                            .size(9.5)
                             .strong()
                             .color(ACCENT_FX),
                     );
-                    egui::ComboBox::from_id_salt("modern_mod2")
-                        .width(78.0)
-                        .selected_text(format!("{:?}", state.mod2_type))
-                        .show_ui(ui, |ui| {
-                            for m in [
-                                Mod2Type::Chorus,
-                                Mod2Type::Flanger,
-                                Mod2Type::Phaser,
-                                Mod2Type::Vibe,
-                                Mod2Type::Ensemble,
-                                Mod2Type::Spin,
-                            ] {
-                                if ui
-                                    .selectable_value(&mut state.mod2_type, m, format!("{m:?}"))
-                                    .changed()
-                                {
-                                    audio.send_command(AudioCommand::SetFxMod2 {
-                                        kind: state.mod2_type,
-                                        rate: state.mod2_rate,
-                                        amount: state.mod2_amount,
-                                    });
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        egui::ComboBox::from_id_salt("modern_mod2")
+                            .width(86.0)
+                            .selected_text(format!("{:?}", state.mod2_type))
+                            .show_ui(ui, |ui| {
+                                for m in [
+                                    Mod2Type::Chorus,
+                                    Mod2Type::Flanger,
+                                    Mod2Type::Phaser,
+                                    Mod2Type::Vibe,
+                                    Mod2Type::Ensemble,
+                                    Mod2Type::Spin,
+                                ] {
+                                    if ui
+                                        .selectable_value(&mut state.mod2_type, m, format!("{m:?}"))
+                                        .changed()
+                                    {
+                                        audio.send_command(AudioCommand::SetFxMod2 {
+                                            kind: state.mod2_type,
+                                            rate: state.mod2_rate,
+                                            amount: state.mod2_amount,
+                                        });
+                                    }
                                 }
-                            }
-                        });
+                            });
+                    });
                 });
                 ui.horizontal(|ui| {
                     let r = arc_knob(

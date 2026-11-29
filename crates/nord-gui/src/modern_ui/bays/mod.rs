@@ -19,13 +19,14 @@ use egui::{Color32, CornerRadius, Stroke, Ui};
 
 pub(super) fn bay_card(ui: &mut Ui, accent: Color32, add_contents: impl FnOnce(&mut Ui)) {
     let resp = module_card_frame(accent).show(ui, |ui| {
-        ui.set_min_height(312.0);
+        ui.set_min_width(ui.available_width());
+        ui.set_min_height(266.0);
         add_contents(ui);
     });
     let r = resp.response.rect;
     let bar = egui::Rect::from_min_max(
         egui::Pos2::new(r.left() + 8.0, r.top() + 0.5),
-        egui::Pos2::new(r.right() - 8.0, r.top() + 2.8),
+        egui::Pos2::new(r.right() - 8.0, r.top() + 2.5),
     );
     ui.painter().rect_filled(bar, CornerRadius::same(2), accent);
 }
@@ -35,7 +36,7 @@ pub(super) fn module_card_frame(accent: Color32) -> egui::Frame {
         .fill(BG_SURFACE)
         .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
         .corner_radius(CornerRadius::same(9))
-        .inner_margin(egui::Margin::same(8))
+        .inner_margin(egui::Margin::symmetric(8, 6))
         .shadow(egui::epaint::Shadow {
             offset: [0, 2],
             blur: 8,
@@ -46,31 +47,59 @@ pub(super) fn module_card_frame(accent: Color32) -> egui::Frame {
 
 pub(super) fn sub_panel(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
     egui::Frame::NONE
-        .fill(Color32::from_rgba_unmultiplied(11, 14, 20, 175))
+        .fill(Color32::from_rgba_unmultiplied(11, 14, 20, 185))
         .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
         .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(8, 6))
+        .inner_margin(egui::Margin::symmetric(8, 5))
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             add_contents(ui);
         });
 }
 
+/// HTML-matched sound selector pill: left-aligned sound name + right-aligned crisp vector chevron.
 pub(super) fn sound_pill_button(ui: &mut Ui, label: &str, accent: Color32) -> bool {
     let w = (ui.available_width() - 56.0).max(80.0);
-    ui.add_sized(
-        [w, 21.0],
-        egui::Button::new(
-            egui::RichText::new(format!("{label}  v"))
-                .size(10.0)
-                .color(TEXT_PRIMARY),
-        )
-        .fill(BG_INSET)
-        .stroke(Stroke::new(1.0_f32, dim_accent(accent, 90)))
-        .corner_radius(CornerRadius::same(4)),
-    )
-    .on_hover_cursor(egui::CursorIcon::PointingHand)
-    .clicked()
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 22.0), egui::Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    let fill = if resp.hovered() {
+        BG_SURFACE_2
+    } else {
+        BG_INSET
+    };
+    let border = if resp.hovered() {
+        accent
+    } else {
+        dim_accent(accent, 95)
+    };
+    p.rect(
+        rect,
+        CornerRadius::same(5),
+        fill,
+        Stroke::new(1.0_f32, border),
+        egui::StrokeKind::Inside,
+    );
+    p.text(
+        egui::Pos2::new(rect.left() + 9.0, rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        label,
+        egui::FontId::proportional(11.0),
+        TEXT_PRIMARY,
+    );
+    // Crisp right-aligned vector down-chevron (never a literal letter 'v')
+    let cx = rect.right() - 10.0;
+    let cy = rect.center().y;
+    let chev = [
+        egui::Pos2::new(cx - 3.2, cy - 1.4),
+        egui::Pos2::new(cx, cy + 1.8),
+        egui::Pos2::new(cx + 3.2, cy - 1.4),
+    ];
+    p.add(egui::Shape::line(
+        chev.to_vec(),
+        Stroke::new(1.3_f32, TEXT_MUTED),
+    ));
+    resp.clicked()
 }
 
 pub(super) fn zone_and_flags_strip(

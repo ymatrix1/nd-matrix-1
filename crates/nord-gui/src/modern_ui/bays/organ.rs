@@ -249,7 +249,7 @@ pub fn render_organ_bay(
                         ui.spacing_mut().item_spacing.x = gap;
                         let mut changed = false;
                         for (i, (foot, is_w)) in DRAWBAR_META.iter().enumerate() {
-                            if drawbar_slider(ui, &mut state.organ_drawbars[i], foot, *is_w, 72.0) {
+                            if drawbar_slider(ui, &mut state.organ_drawbars[i], foot, *is_w, 58.0) {
                                 changed = true;
                             }
                         }

@@ -358,7 +358,7 @@ pub fn drawbar_slider(
 /// Serum-style live Synth oscillator + LP filter response scope.
 pub fn synth_scope(ui: &mut Ui, cutoff: f32, resonance: f32, shape: f32, title: &str) {
     let w = ui.available_width().max(120.0);
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 50.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 40.0), Sense::hover());
     let p = ui.painter();
     p.rect(
         rect,
@@ -438,44 +438,47 @@ pub fn synth_scope(ui: &mut Ui, cutoff: f32, resonance: f32, shape: f32, title: 
 /// FabFilter-style horizontal Gain Reduction meter for the Comp FX card.
 pub fn gain_reduction_meter(ui: &mut Ui, amount: f32) {
     let gr = amount.clamp(0.0, 1.0);
+    let meter_w = (ui.available_width() - 14.0).clamp(90.0, 260.0);
     egui::Frame::NONE
         .fill(BG_INSET)
         .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
         .corner_radius(CornerRadius::same(4))
         .inner_margin(egui::Margin::symmetric(6, 4))
         .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new("GAIN RED")
-                        .size(8.0)
-                        .strong()
-                        .color(TEXT_MUTED),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.vertical(|ui| {
+                ui.set_width(meter_w);
+                ui.horizontal(|ui| {
                     ui.label(
-                        egui::RichText::new(format!("-{:.1} dB", gr * 12.0))
-                            .size(8.5)
-                            .monospace()
-                            .color(ACCENT_FX),
-                    );
-                });
-            });
-            let w = ui.available_width().max(40.0);
-            let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 7.0), Sense::hover());
-            let p = ui.painter();
-            p.rect_filled(rect, CornerRadius::same(3), Color32::from_rgb(20, 25, 37));
-            let fw = rect.width() * gr;
-            let fill = Rect::from_min_max(Pos2::new(rect.right() - fw, rect.top()), rect.max);
-            p.rect_filled(fill, CornerRadius::same(2), ACCENT_FX);
-            ui.horizontal(|ui| {
-                for s in ["-12", "-6", "-3", "0 dB"] {
-                    ui.label(
-                        egui::RichText::new(s)
-                            .size(7.5)
-                            .monospace()
+                        egui::RichText::new("GAIN RED")
+                            .size(8.0)
+                            .strong()
                             .color(TEXT_MUTED),
                     );
-                }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            egui::RichText::new(format!("-{:.1} dB", gr * 12.0))
+                                .size(8.5)
+                                .monospace()
+                                .color(ACCENT_FX),
+                        );
+                    });
+                });
+                let (rect, _) = ui.allocate_exact_size(Vec2::new(meter_w, 7.0), Sense::hover());
+                let p = ui.painter();
+                p.rect_filled(rect, CornerRadius::same(3), Color32::from_rgb(20, 25, 37));
+                let fw = rect.width() * gr;
+                let fill = Rect::from_min_max(Pos2::new(rect.right() - fw, rect.top()), rect.max);
+                p.rect_filled(fill, CornerRadius::same(2), ACCENT_FX);
+                ui.horizontal(|ui| {
+                    for s in ["-12", "-6", "-3", "0 dB"] {
+                        ui.label(
+                            egui::RichText::new(s)
+                                .size(7.5)
+                                .monospace()
+                                .color(TEXT_MUTED),
+                        );
+                    }
+                });
             });
         });
 }

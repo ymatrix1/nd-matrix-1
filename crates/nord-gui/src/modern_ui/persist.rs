@@ -19,7 +19,7 @@ pub struct StoredPreset {
 }
 
 fn default_ui_scale() -> f32 {
-    1.08
+    1.0
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]

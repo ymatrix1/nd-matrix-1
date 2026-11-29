@@ -37,20 +37,20 @@ pub fn apply_modern_visuals(ctx: &egui::Context) {
     visuals.dark_mode = true;
     visuals.override_text_color = Some(TEXT_PRIMARY);
     visuals.panel_fill = BG_CHASSIS;
-    visuals.window_fill = Color32::from_rgb(18, 22, 33);
+    visuals.window_fill = Color32::from_rgb(15, 19, 29);
     visuals.extreme_bg_color = BG_INSET;
     visuals.faint_bg_color = BG_SURFACE;
     visuals.window_corner_radius = CornerRadius::same(10);
     visuals.window_stroke = Stroke::new(1.0_f32, BORDER_STRONG);
-    visuals.menu_corner_radius = CornerRadius::same(7);
+    visuals.menu_corner_radius = CornerRadius::same(8);
     visuals.popup_shadow = egui::epaint::Shadow {
-        offset: [0, 8],
-        blur: 24,
+        offset: [0, 10],
+        blur: 28,
         spread: 0,
-        color: Color32::from_black_alpha(180),
+        color: Color32::from_black_alpha(200),
     };
 
-    visuals.selection.bg_fill = dim_accent(ACCENT_PIANO, 46);
+    visuals.selection.bg_fill = dim_accent(ACCENT_PIANO, 58);
     visuals.selection.stroke = Stroke::new(1.0_f32, ACCENT_PIANO);
 
     visuals.widgets.noninteractive.bg_fill = BG_SURFACE;

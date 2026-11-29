@@ -252,7 +252,7 @@ impl ModernUiState {
     pub fn new(has_firmware_config: bool) -> Self {
         Self {
             use_classic_panel: false,
-            ui_scale: 1.08,
+            ui_scale: 1.0,
             layout: LayoutMode::Auto,
             active_section_tab: SectionTab::Organ,
             synth_sub_tab: SynthSubTab::OscFilter,
