@@ -27,9 +27,9 @@ use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
 use nord_core::midi::MidiEvent;
 use nord_core::morph::{CrossfadeWidth, MorphSource};
 use theme::{
-    dim_accent, ACCENT_FX, ACCENT_GOLD, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH,
-    ACCENT_WARN, BG_CHASSIS, BG_INSET, BG_SURFACE, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED,
-    TEXT_PRIMARY,
+    ACCENT_FX, ACCENT_GOLD, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, ACCENT_WARN,
+    BG_CHASSIS, BG_INSET, BG_SURFACE, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY,
+    TEXT_SECONDARY,
 };
 use widgets::{arc_knob, chip_button, m1_badge};
 
@@ -42,6 +42,8 @@ pub fn render_modern_ui(
     library: &mut BackupLibraryState,
     os_update: &mut OsUpdatePanel,
 ) {
+    ctx.set_zoom_factor(modern.ui_scale.clamp(0.85, 1.40));
+
     // Global keyboard shortcuts: Ctrl+K Preset Browser, Ctrl+S Save Preset, Escape closes overlays.
     ctx.input(|i| {
         if i.modifiers.command && i.key_pressed(egui::Key::K) {
@@ -85,15 +87,15 @@ pub fn render_modern_ui(
         egui::TopBottomPanel::top("ndm1_setup_banner")
             .frame(
                 egui::Frame::NONE
-                    .fill(dim_accent(ACCENT_ORGAN, 28))
-                    .stroke(Stroke::new(1.0_f32, dim_accent(ACCENT_ORGAN, 85)))
-                    .inner_margin(egui::Margin::symmetric(12, 4)),
+                    .fill(Color32::from_rgb(38, 28, 16))
+                    .stroke(Stroke::new(1.0_f32, Color32::from_rgb(165, 108, 22)))
+                    .inner_margin(egui::Margin::symmetric(12, 5)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new("Setup Needed")
-                            .size(9.5)
+                            .size(11.0)
                             .strong()
                             .color(ACCENT_ORGAN),
                     );
@@ -102,7 +104,7 @@ pub fn render_modern_ui(
                     } else {
                         "Firmware loaded! Load a .ns4b Sound Bank to unlock Piano samples & Factory Programs."
                     };
-                    ui.label(egui::RichText::new(msg).size(10.0).color(TEXT_PRIMARY));
+                    ui.label(egui::RichText::new(msg).size(11.0).color(TEXT_PRIMARY));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.small_button("X").clicked() {
                             modern.setup_banner_dismissed = true;
@@ -111,7 +113,7 @@ pub fn render_modern_ui(
                             .add(
                                 egui::Button::new(
                                     egui::RichText::new("Open Quick Setup")
-                                        .size(9.5)
+                                        .size(10.5)
                                         .strong()
                                         .color(Color32::from_rgb(9, 11, 16)),
                                 )
@@ -242,20 +244,20 @@ fn render_top_bar(
     state: &mut Stage4PanelState,
     modern: &mut ModernUiState,
     audio: &AudioHandle,
-    avail_w: f32,
-    eff: EffectiveLayout,
+    _avail_w: f32,
+    _eff: EffectiveLayout,
     all_ready: bool,
 ) {
     let now = ui.ctx().input(|i| i.time);
     ui.horizontal_wrapped(|ui| {
         // Brand: Black M1 + ND MATRIX 1
-        m1_badge(ui, 24.0);
+        m1_badge(ui, 28.0);
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
-            ui.label(egui::RichText::new("ND MATRIX 1").size(11.0).strong());
+            ui.label(egui::RichText::new("ND MATRIX 1").size(12.0).strong());
             ui.label(
                 egui::RichText::new("STUDIO ENGINE")
-                    .size(7.5)
+                    .size(8.5)
                     .color(TEXT_MUTED),
             );
         });
@@ -360,12 +362,27 @@ fn render_top_bar(
                 modern.layout = mode;
             }
         }
+        // Font / UI Scale controls (A- / % / A+)
+        if ui
+            .small_button("A-")
+            .on_hover_text("Decrease UI & font size")
+            .clicked()
+        {
+            modern.ui_scale = (modern.ui_scale - 0.08).clamp(0.85, 1.40);
+        }
         ui.label(
-            egui::RichText::new(format!("{}px · {}", avail_w.round() as u32, eff.label()))
-                .size(8.5)
+            egui::RichText::new(format!("{}%", (modern.ui_scale * 100.0).round() as u32))
+                .size(10.0)
                 .monospace()
-                .color(TEXT_MUTED),
+                .color(TEXT_SECONDARY),
         );
+        if ui
+            .small_button("A+")
+            .on_hover_text("Increase UI & font size")
+            .clicked()
+        {
+            modern.ui_scale = (modern.ui_scale + 0.08).clamp(0.85, 1.40);
+        }
 
         // Right-aligned Master Level, Setup, Settings, Panic
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

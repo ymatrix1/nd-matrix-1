@@ -83,35 +83,54 @@ pub fn apply_modern_visuals(ctx: &egui::Context) {
     visuals.widgets.open.fg_stroke = Stroke::new(1.0_f32, TEXT_PRIMARY);
     visuals.widgets.open.corner_radius = CornerRadius::same(5);
 
+    visuals.interact_cursor = Some(egui::CursorIcon::PointingHand);
+
     style.visuals = visuals;
+    style.interaction.selectable_labels = false;
+    style
+        .text_styles
+        .insert(egui::TextStyle::Small, egui::FontId::proportional(11.0));
+    style
+        .text_styles
+        .insert(egui::TextStyle::Body, egui::FontId::proportional(13.0));
+    style
+        .text_styles
+        .insert(egui::TextStyle::Button, egui::FontId::proportional(12.0));
+    style
+        .text_styles
+        .insert(egui::TextStyle::Monospace, egui::FontId::monospace(12.0));
+    style
+        .text_styles
+        .insert(egui::TextStyle::Heading, egui::FontId::proportional(16.5));
     style.spacing.item_spacing = egui::vec2(6.0, 5.0);
-    style.spacing.button_padding = egui::vec2(7.0, 3.0);
-    style.spacing.combo_width = 140.0;
+    style.spacing.button_padding = egui::vec2(8.0, 4.0);
+    style.spacing.combo_width = 132.0;
     ctx.set_style(style);
 }
 
-/// Generates a crisp 64x64 RGBA ND Matrix 1 window icon (sky -> violet -> amber rounded square
-/// with obsidian black "M1" emblem).
-pub fn m1_window_icon() -> egui::IconData {
-    const SIZE: usize = 64;
-    let mut rgba = vec![0u8; SIZE * SIZE * 4];
-    let radius = 15.0_f32;
-    let margin = 3.0_f32;
-    let inner = SIZE as f32 - 2.0 * margin;
+/// Generates a crisp `size x size` RGBA ND Matrix 1 emblem (sky -> violet -> amber diagonal
+/// gradient rounded square with obsidian black "M1" strokes), shared by both the OS window
+/// icon and the in-app header/wizard badge so they match pixel-for-pixel.
+pub fn m1_badge_rgba(size: usize) -> Vec<u8> {
+    let mut rgba = vec![0u8; size * size * 4];
+    let s = size as f32;
+    let scale = s / 64.0;
+    let radius = 15.0_f32 * scale;
+    let margin = 2.0_f32 * scale;
+    let inner = s - 2.0 * margin;
 
-    for y in 0..SIZE {
-        for x in 0..SIZE {
+    for y in 0..size {
+        for x in 0..size {
             let fx = x as f32 + 0.5;
             let fy = y as f32 + 0.5;
-            // Signed distance to rounded rect
-            let cx = (fx - SIZE as f32 * 0.5).abs() - (inner * 0.5 - radius);
-            let cy = (fy - SIZE as f32 * 0.5).abs() - (inner * 0.5 - radius);
+            let cx = (fx - s * 0.5).abs() - (inner * 0.5 - radius);
+            let cy = (fy - s * 0.5).abs() - (inner * 0.5 - radius);
             let dist = (cx.max(0.0).hypot(cy.max(0.0))) + cx.max(cy).min(0.0) - radius;
             let alpha = (0.5 - dist).clamp(0.0, 1.0);
             if alpha <= 0.0 {
                 continue;
             }
-            let t = ((fx + fy) / (2.0 * SIZE as f32)).clamp(0.0, 1.0);
+            let t = ((fx + fy) / (2.0 * s)).clamp(0.0, 1.0);
             let (r, g, b) = if t < 0.55 {
                 let u = t / 0.55;
                 (
@@ -128,22 +147,30 @@ pub fn m1_window_icon() -> egui::IconData {
                 )
             };
 
-            let is_glyph = is_m1_glyph_pixel(x, y);
+            let gx = fx / scale;
+            let gy = fy / scale;
+            let is_glyph = is_m1_glyph_pixel_f(gx, gy);
             let (pr, pg, pb) = if is_glyph {
                 (9u8, 11u8, 16u8)
             } else {
                 (r as u8, g as u8, b as u8)
             };
-            let idx = (y * SIZE + x) * 4;
+            let idx = (y * size + x) * 4;
             rgba[idx] = pr;
             rgba[idx + 1] = pg;
             rgba[idx + 2] = pb;
             rgba[idx + 3] = (alpha * 255.0).round() as u8;
         }
     }
+    rgba
+}
 
+/// Generates a crisp 64x64 RGBA ND Matrix 1 window icon (sky -> violet -> amber rounded square
+/// with obsidian black "M1" emblem).
+pub fn m1_window_icon() -> egui::IconData {
+    const SIZE: usize = 64;
     egui::IconData {
-        rgba,
+        rgba: m1_badge_rgba(SIZE),
         width: SIZE as u32,
         height: SIZE as u32,
     }
@@ -153,21 +180,17 @@ fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }
 
-/// Crisp geometric "M1" strokes inside the 64x64 icon.
-fn is_m1_glyph_pixel(x: usize, y: usize) -> bool {
-    if !(19..=45).contains(&y) {
+/// Crisp geometric "M1" strokes in normalized 64x64 coordinates.
+fn is_m1_glyph_pixel_f(xf: f32, yf: f32) -> bool {
+    if !(19.0..=45.5).contains(&yf) {
         return false;
     }
-    let yf = y as f32;
-    let xf = x as f32;
-    // "M": left stem (14..19), right stem (34..39), two diagonals meeting at (26.5, 34)
-    let m_left = (14..=18).contains(&x);
-    let m_right = (34..=38).contains(&x);
-    let diag_l = (18..=27).contains(&x) && (yf - (19.0 + (xf - 16.0) * 1.45)).abs() <= 2.3;
-    let diag_r = (26..=35).contains(&x) && (yf - (19.0 + (36.5 - xf) * 1.45)).abs() <= 2.3;
-    // "1": stem (45..50), top serif (41..46, y 21..25)
-    let one_stem = (45..=49).contains(&x);
-    let one_serif = (41..=45).contains(&x) && (21..=25).contains(&y);
+    let m_left = (14.0..=18.8).contains(&xf);
+    let m_right = (34.0..=38.8).contains(&xf);
+    let diag_l = (17.5..=27.2).contains(&xf) && (yf - (19.0 + (xf - 16.0) * 1.45)).abs() <= 2.35;
+    let diag_r = (25.8..=35.5).contains(&xf) && (yf - (19.0 + (36.5 - xf) * 1.45)).abs() <= 2.35;
+    let one_stem = (45.0..=49.8).contains(&xf);
+    let one_serif = (40.8..=45.5).contains(&xf) && (21.0..=25.5).contains(&yf);
     m_left || m_right || diag_l || diag_r || one_stem || one_serif
 }
 

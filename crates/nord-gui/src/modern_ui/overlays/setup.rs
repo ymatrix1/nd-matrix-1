@@ -243,22 +243,47 @@ pub fn render_setup_wizard(
     modern.setup_wizard_open = open;
 }
 
-fn step_card(ui: &mut Ui, _num: &str, done: bool, body: impl FnOnce(&mut Ui)) {
+fn step_card(ui: &mut Ui, num: &str, done: bool, body: impl FnOnce(&mut Ui)) {
     let border = if done {
-        dim_accent(ACCENT_FX, 120)
+        dim_accent(ACCENT_FX, 140)
     } else {
         BORDER_SUBTLE
     };
     egui::Frame::NONE
         .fill(BG_INSET)
         .stroke(Stroke::new(1.0_f32, border))
-        .corner_radius(CornerRadius::same(7))
-        .inner_margin(egui::Margin::symmetric(10, 7))
+        .corner_radius(CornerRadius::same(8))
+        .inner_margin(egui::Margin::symmetric(10, 9))
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
-            body(ui);
+            ui.horizontal_top(|ui| {
+                let (rect, _) = ui.allocate_exact_size(Vec2::splat(24.0), egui::Sense::hover());
+                let c = rect.center();
+                let (bg, fg, txt) = if done {
+                    (dim_accent(ACCENT_FX, 45), ACCENT_FX, "OK")
+                } else {
+                    (Color32::from_rgb(30, 36, 52), TEXT_SECONDARY, num)
+                };
+                ui.painter().circle(
+                    c,
+                    11.5,
+                    bg,
+                    Stroke::new(1.2_f32, if done { ACCENT_FX } else { BORDER_SUBTLE }),
+                );
+                ui.painter().text(
+                    c,
+                    egui::Align2::CENTER_CENTER,
+                    txt,
+                    egui::FontId::proportional(if done { 8.5 } else { 11.0 }),
+                    fg,
+                );
+                ui.add_space(4.0);
+                ui.vertical(|ui| {
+                    body(ui);
+                });
+            });
         });
-    ui.add_space(4.0);
+    ui.add_space(5.0);
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 //! Synth engine bay (Violet): 3 layers, live scope, Osc & Filter / Env & LFO / Arp & Gate tabs.
 
-use super::{module_card_frame, sound_pill_button, sub_panel, zone_and_flags_strip};
+use super::{bay_card, sound_pill_button, sub_panel, zone_and_flags_strip};
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget};
 use crate::modern_ui::state::{BrowserScope, ModernUiState, SynthSubTab};
 use crate::modern_ui::theme::{
@@ -19,7 +19,7 @@ pub fn render_synth_bay(
     audio: &AudioHandle,
 ) {
     let morph = modern.morph_assign_source.is_some();
-    module_card_frame(ACCENT_SYNTH).show(ui, |ui| {
+    bay_card(ui, ACCENT_SYNTH, |ui| {
         let mut section_on = state.synth_a_active || state.synth_b_active || state.synth_c_active;
         ui.horizontal(|ui| {
             if power_button(ui, &mut section_on, ACCENT_SYNTH).clicked() {
@@ -300,10 +300,10 @@ pub fn render_synth_bay(
                                     ui,
                                     "Cutoff",
                                     &mut state.synth_cutoff,
-                                    0.0,
-                                    1.0,
-                                    0.62,
-                                    "%",
+                                    20.0,
+                                    20000.0,
+                                    8000.0,
+                                    "Hz",
                                     ACCENT_SYNTH,
                                     30.0,
                                     morph,

@@ -17,6 +17,19 @@ use super::theme::{
 use super::widgets::chip_button;
 use egui::{Color32, CornerRadius, Stroke, Ui};
 
+pub(super) fn bay_card(ui: &mut Ui, accent: Color32, add_contents: impl FnOnce(&mut Ui)) {
+    let resp = module_card_frame(accent).show(ui, |ui| {
+        ui.set_min_height(312.0);
+        add_contents(ui);
+    });
+    let r = resp.response.rect;
+    let bar = egui::Rect::from_min_max(
+        egui::Pos2::new(r.left() + 8.0, r.top() + 0.5),
+        egui::Pos2::new(r.right() - 8.0, r.top() + 2.8),
+    );
+    ui.painter().rect_filled(bar, CornerRadius::same(2), accent);
+}
+
 pub(super) fn module_card_frame(accent: Color32) -> egui::Frame {
     egui::Frame::NONE
         .fill(BG_SURFACE)
@@ -36,8 +49,11 @@ pub(super) fn sub_panel(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
         .fill(Color32::from_rgba_unmultiplied(11, 14, 20, 175))
         .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
         .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(7, 5))
-        .show(ui, add_contents);
+        .inner_margin(egui::Margin::symmetric(8, 6))
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            add_contents(ui);
+        });
 }
 
 pub(super) fn sound_pill_button(ui: &mut Ui, label: &str, accent: Color32) -> bool {
@@ -53,6 +69,7 @@ pub(super) fn sound_pill_button(ui: &mut Ui, label: &str, accent: Color32) -> bo
         .stroke(Stroke::new(1.0_f32, dim_accent(accent, 90)))
         .corner_radius(CornerRadius::same(4)),
     )
+    .on_hover_cursor(egui::CursorIcon::PointingHand)
     .clicked()
 }
 

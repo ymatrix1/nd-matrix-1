@@ -1,6 +1,6 @@
 //! Organ engine bay (Amber): 9 harmonic drawbars, model selector, percussion, vibrato, rotary.
 
-use super::{module_card_frame, sound_pill_button, sub_panel, zone_and_flags_strip};
+use super::{bay_card, sound_pill_button, sub_panel, zone_and_flags_strip};
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::modern_ui::state::{BrowserScope, ModernUiState};
 use crate::modern_ui::theme::{ACCENT_FX, ACCENT_ORGAN, TEXT_MUTED};
@@ -30,7 +30,7 @@ pub fn render_organ_bay(
     audio: &AudioHandle,
 ) {
     let morph = modern.morph_assign_source.is_some();
-    module_card_frame(ACCENT_ORGAN).show(ui, |ui| {
+    bay_card(ui, ACCENT_ORGAN, |ui| {
         let mut section_on = state.organ_a_active || state.organ_b_active;
         ui.horizontal(|ui| {
             if power_button(ui, &mut section_on, ACCENT_ORGAN).clicked() {
@@ -245,7 +245,8 @@ pub fn render_organ_bay(
                         });
                     });
                     ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 4.0;
+                        let gap = ((ui.available_width() - 9.0 * 30.0) / 8.0).clamp(3.0, 26.0);
+                        ui.spacing_mut().item_spacing.x = gap;
                         let mut changed = false;
                         for (i, (foot, is_w)) in DRAWBAR_META.iter().enumerate() {
                             if drawbar_slider(ui, &mut state.organ_drawbars[i], foot, *is_w, 72.0) {

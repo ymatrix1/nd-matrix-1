@@ -210,8 +210,27 @@ pub fn render_settings_drawer(
                         }
                         SettingsTab::System => {
                             ui.label(
+                                egui::RichText::new("UI SCALE & FONT SIZE")
+                                    .size(10.0)
+                                    .strong()
+                                    .color(ACCENT_PIANO),
+                            );
+                            ui.horizontal(|ui| {
+                                ui.add(
+                                    egui::Slider::new(&mut modern.ui_scale, 0.85..=1.40)
+                                        .step_by(0.05)
+                                        .custom_formatter(|v, _| {
+                                            format!("{}%", (v * 100.0).round() as u32)
+                                        }),
+                                );
+                                if ui.small_button("Reset").clicked() {
+                                    modern.ui_scale = 1.08;
+                                }
+                            });
+                            ui.add_space(6.0);
+                            ui.label(
                                 egui::RichText::new("UI MODE")
-                                    .size(9.0)
+                                    .size(10.0)
                                     .strong()
                                     .color(TEXT_MUTED),
                             );

@@ -18,6 +18,9 @@ struct CliArgs {
     screenshot_target: Option<PathBuf>,
     screenshot_scale: Option<f32>,
     screenshot_section: Option<nord_panel::Section>,
+    screenshot_modern: Option<PathBuf>,
+    screenshot_modern_size: Option<[f32; 2]>,
+    screenshot_modern_overlay: Option<String>,
     initial_program: Option<PathBuf>,
     /// `--program A:14`: panel location to load from `--backup` (no file path).
     initial_slot: Option<String>,
@@ -43,6 +46,20 @@ fn parse_cli_args<I: IntoIterator<Item = String>>(args: I) -> CliArgs {
             parsed.screenshot_scale = iter.next().and_then(|v| v.parse().ok());
         } else if arg == "--screenshot-section" {
             parsed.screenshot_section = iter.next().and_then(|v| screenshot::parse_section(&v));
+        } else if arg == "--screenshot-modern" {
+            if let Some(path) = iter.next() {
+                parsed.screenshot_modern = Some(PathBuf::from(path));
+            }
+        } else if arg == "--screenshot-modern-size" {
+            if let Some(raw) = iter.next() {
+                if let Some((w, h)) = raw.split_once('x') {
+                    if let (Ok(wf), Ok(hf)) = (w.parse::<f32>(), h.parse::<f32>()) {
+                        parsed.screenshot_modern_size = Some([wf, hf]);
+                    }
+                }
+            }
+        } else if arg == "--screenshot-modern-overlay" {
+            parsed.screenshot_modern_overlay = iter.next();
         } else if arg == "--program" || arg == "-p" {
             if let Some(path) = iter.next() {
                 if nord_gui::headless_load::parse_slot(&path).is_some() {
@@ -88,6 +105,7 @@ struct Stage4App {
     audio_handle: nord_gui::audio::AudioHandle,
     active_keys: Arc<[AtomicBool; 128]>,
     screenshot_target: Option<PathBuf>,
+    modern_shot_target: Option<PathBuf>,
     shot: Option<ShotPlan>,
     shot_requested: bool,
     frame_count: u32,
@@ -213,12 +231,23 @@ impl Stage4App {
             ..Default::default()
         };
 
+        if let Some(overlay) = cli.screenshot_modern_overlay.as_deref() {
+            modern.use_classic_panel = false;
+            modern.setup_wizard_open = overlay == "setup";
+            modern.browser_open = overlay == "browser";
+            modern.settings_open = overlay == "settings";
+            modern.save_modal_open = overlay == "save";
+            if overlay == "none" {
+                modern.setup_wizard_open = false;
+            }
+        }
         let mut app = Self {
             state,
             library: BackupLibraryState::new(),
             audio_handle,
             active_keys,
             screenshot_target: None,
+            modern_shot_target: cli.screenshot_modern,
             shot: cli
                 .screenshot_target
                 .map(|t| ShotPlan::new(t, cli.screenshot_section, cli.screenshot_scale)),
@@ -730,7 +759,11 @@ impl eframe::App for Stage4App {
                 );
             }
         }
-        // Screenshot capture: F12 (whole window) or the CLI plan (section crop at a fixed zoom).
+        // Screenshot capture: F12 (whole window), --screenshot-modern, or the CLI plan.
+        if self.modern_shot_target.is_some() && !self.shot_requested && self.frame_count >= 6 {
+            self.shot_requested = true;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
+        }
         if let Some(plan) = &self.shot {
             // InnerSize is in points at egui's current scale (native x zoom).
             let ppp = ctx.pixels_per_point();
@@ -766,6 +799,26 @@ impl eframe::App for Stage4App {
                         }
                         Err(e) => {
                             eprintln!("Failed to save screenshot: {e}");
+                            std::process::exit(1);
+                        }
+                    }
+                } else if let Some(target) = self.modern_shot_target.take() {
+                    let [w, h] = image.size;
+                    let pixels: Vec<u8> = image
+                        .pixels
+                        .iter()
+                        .flat_map(|c| [c.r(), c.g(), c.b(), c.a()])
+                        .collect();
+                    let ok = image::RgbaImage::from_raw(w as u32, h as u32, pixels)
+                        .ok_or_else(|| "invalid image dimensions".to_string())
+                        .and_then(|rgba| rgba.save(&target).map_err(|e| e.to_string()));
+                    match ok {
+                        Ok(()) => {
+                            println!("Modern screenshot saved to {}", target.display());
+                            std::process::exit(0);
+                        }
+                        Err(e) => {
+                            eprintln!("Failed to save modern screenshot: {e}");
                             std::process::exit(1);
                         }
                     }
@@ -846,12 +899,13 @@ wrote {}",
     let _engine = nord_core::precision::apply_startup("nd-matrix-1", &argv, engine);
     let cli = parse_cli_args(argv);
 
+    let init_size = cli.screenshot_modern_size.unwrap_or([1360.0, 900.0]);
     let mut viewport = egui::ViewportBuilder::default()
-        .with_inner_size([1360.0, 900.0])
+        .with_inner_size(init_size)
         .with_min_inner_size([720.0, 520.0])
         .with_icon(build_app_icon())
         .with_title(firmware_panel::window_title(&cli.firmware));
-    if cli.screenshot_target.is_some() {
+    if cli.screenshot_target.is_some() || cli.screenshot_modern.is_some() {
         // Non-intrusive: off-screen, no focus, no taskbar entry, and a hard timeout.
         viewport = viewport
             .with_position([-32000.0, -32000.0])

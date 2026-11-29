@@ -20,7 +20,7 @@ impl LayoutMode {
             LayoutMode::Stacked => EffectiveLayout::Stacked,
             LayoutMode::Compact => EffectiveLayout::Compact,
             LayoutMode::Auto => {
-                if width >= 1440.0 {
+                if width >= 1680.0 {
                     EffectiveLayout::Inline
                 } else if width >= 820.0 {
                     EffectiveLayout::Stacked
@@ -143,6 +143,8 @@ pub struct UserPresetEntry {
 pub struct ModernUiState {
     /// When true, falls back to the legacy 1:1 hardware front panel.
     pub use_classic_panel: bool,
+    /// UI & font scale multiplier (default 1.08, range 0.85..=1.40).
+    pub ui_scale: f32,
     pub layout: LayoutMode,
     pub active_section_tab: SectionTab,
     pub synth_sub_tab: SynthSubTab,
@@ -250,6 +252,7 @@ impl ModernUiState {
     pub fn new(has_firmware_config: bool) -> Self {
         Self {
             use_classic_panel: false,
+            ui_scale: 1.08,
             layout: LayoutMode::Auto,
             active_section_tab: SectionTab::Organ,
             synth_sub_tab: SynthSubTab::OscFilter,
@@ -398,7 +401,7 @@ mod tests {
 
     #[test]
     fn layout_mode_auto_switches_inline_stacked_and_compact() {
-        assert_eq!(LayoutMode::Auto.effective(1600.0), EffectiveLayout::Inline);
+        assert_eq!(LayoutMode::Auto.effective(1720.0), EffectiveLayout::Inline);
         assert_eq!(LayoutMode::Auto.effective(1280.0), EffectiveLayout::Stacked);
         assert_eq!(LayoutMode::Auto.effective(760.0), EffectiveLayout::Compact);
         assert_eq!(LayoutMode::Inline.effective(760.0), EffectiveLayout::Inline);

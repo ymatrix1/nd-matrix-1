@@ -2,42 +2,42 @@
 //! M1 badge, live synth scope, and compressor gain-reduction meter).
 
 use super::theme::{
-    dim_accent, ACCENT_FX, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, BG_INSET,
+    dim_accent, m1_badge_rgba, ACCENT_FX, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_SYNTH, BG_INSET,
     BG_SURFACE_2, BG_SURFACE_3, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY,
     TEXT_SECONDARY,
 };
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use std::f32::consts::PI;
 
-/// Draws the obsidian-on-gradient rounded-square "M1" emblem.
+/// Draws the pixel-identical obsidian-on-gradient rounded-square "M1" emblem
+/// (cached 128x128 RGBA texture matching the OS window/taskbar/installer icon).
 pub fn m1_badge(ui: &mut Ui, size: f32) {
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
-    let p = ui.painter();
-    let r = CornerRadius::same((size * 0.25).round() as u8);
-    // Approximate 3-stop diagonal gradient with layered rounded fills.
-    p.rect_filled(rect, r, ACCENT_SYNTH);
-    let top_left = Rect::from_min_max(rect.min, rect.center() + Vec2::splat(size * 0.16));
-    p.rect_filled(top_left, r, dim_accent(ACCENT_PIANO, 190));
-    let bot_right = Rect::from_min_max(rect.center() - Vec2::splat(size * 0.10), rect.max);
-    p.rect_filled(bot_right, r, dim_accent(ACCENT_ORGAN, 175));
-    p.rect_stroke(
+    let tex_id = egui::Id::new("nd_m1_badge_texture_v2");
+    let tex: egui::TextureHandle = ui
+        .ctx()
+        .data(|d| d.get_temp::<egui::TextureHandle>(tex_id))
+        .unwrap_or_else(|| {
+            let pixels = m1_badge_rgba(128);
+            let img = egui::ColorImage::from_rgba_unmultiplied([128, 128], &pixels);
+            let handle = ui
+                .ctx()
+                .load_texture("nd_m1_badge_v2", img, egui::TextureOptions::LINEAR);
+            ui.ctx().data_mut(|d| d.insert_temp(tex_id, handle.clone()));
+            handle
+        });
+    ui.painter().image(
+        tex.id(),
         rect,
-        r,
-        Stroke::new(1.0_f32, Color32::from_white_alpha(40)),
-        egui::StrokeKind::Inside,
-    );
-    p.text(
-        rect.center(),
-        Align2::CENTER_CENTER,
-        "M1",
-        FontId::proportional(size * 0.44),
-        Color32::from_rgb(9, 11, 16),
+        Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+        Color32::WHITE,
     );
 }
 
 /// Crisp vector-painted circular power button (no Unicode font alignment issues).
 pub fn power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     if resp.clicked() {
         *on = !*on;
     }
@@ -50,9 +50,9 @@ pub fn power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
     };
     let stroke_c = if *on { accent } else { BORDER_STRONG };
     let icon_c = if *on { accent } else { TEXT_MUTED };
-    p.circle(c, 9.5, bg, Stroke::new(1.1_f32, stroke_c));
+    p.circle(c, 10.0, bg, Stroke::new(1.2_f32, stroke_c));
     // Open arc (bottom ~270 deg) + top vertical stem.
-    let r = 4.6;
+    let r = 4.8;
     let pts: Vec<Pos2> = (0..=18)
         .map(|i| {
             let a = -PI * 0.25 + (i as f32 / 18.0) * (PI * 1.5);
@@ -61,7 +61,7 @@ pub fn power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
         .collect();
     p.add(egui::Shape::line(pts, Stroke::new(1.6_f32, icon_c)));
     p.line_segment(
-        [Pos2::new(c.x, c.y - 5.4), Pos2::new(c.x, c.y - 0.8)],
+        [Pos2::new(c.x, c.y - 5.6), Pos2::new(c.x, c.y - 0.8)],
         Stroke::new(1.7_f32, icon_c),
     );
     resp
@@ -70,7 +70,7 @@ pub fn power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
 /// Unified modern toggle/radio chip pill.
 pub fn chip_button(ui: &mut Ui, label: &str, active: bool, accent: Color32) -> Response {
     let fill = if active {
-        dim_accent(accent, 44)
+        dim_accent(accent, 48)
     } else {
         BG_SURFACE_2
     };
@@ -79,15 +79,16 @@ pub fn chip_button(ui: &mut Ui, label: &str, active: bool, accent: Color32) -> R
     ui.add(
         egui::Button::new(
             egui::RichText::new(label)
-                .size(9.5)
+                .size(10.5)
                 .strong()
                 .color(text_color),
         )
         .fill(fill)
         .stroke(Stroke::new(1.0_f32, stroke))
-        .corner_radius(CornerRadius::same(4))
-        .min_size(Vec2::new(0.0, 19.0)),
+        .corner_radius(CornerRadius::same(5))
+        .min_size(Vec2::new(0.0, 22.0)),
     )
+    .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 /// Serum-style rotary arc knob with vertical drag, double-click reset, baseline-aligned label,
@@ -106,12 +107,24 @@ pub fn arc_knob(
     morph_highlight: bool,
 ) -> bool {
     let mut changed = false;
-    ui.vertical(|ui| {
-        ui.set_min_width(diameter.max(38.0));
-        ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {
+    let box_w = if label.is_empty() {
+        diameter + 4.0
+    } else {
+        (diameter + 16.0).max(50.0)
+    };
+    let box_h = if label.is_empty() {
+        diameter + 4.0
+    } else {
+        diameter + 30.0
+    };
+    ui.allocate_ui_with_layout(
+        Vec2::new(box_w, box_h),
+        egui::Layout::top_down(egui::Align::Center),
+        |ui| {
             ui.spacing_mut().item_spacing.y = 1.5;
             let (rect, resp) =
                 ui.allocate_exact_size(Vec2::splat(diameter), Sense::click_and_drag());
+            let resp = resp.on_hover_cursor(egui::CursorIcon::ResizeVertical);
             if resp.dragged() {
                 let delta = -resp.drag_delta().y / 120.0;
                 let next = (*value + delta * (max - min)).clamp(min, max);
@@ -134,9 +147,9 @@ pub fn arc_knob(
             let cur_a = start_a + norm * sweep;
             let p = ui.painter();
 
-            paint_arc(p, c, r_track, start_a, start_a + sweep, 2.5, BORDER_SUBTLE);
+            paint_arc(p, c, r_track, start_a, start_a + sweep, 2.6, BORDER_SUBTLE);
             if norm > 0.005 {
-                paint_arc(p, c, r_track, start_a, cur_a, 2.5, accent);
+                paint_arc(p, c, r_track, start_a, cur_a, 2.6, accent);
             }
             if morph_highlight {
                 paint_arc(
@@ -160,31 +173,53 @@ pub fn arc_knob(
             let dir = Vec2::new(cur_a.sin(), -cur_a.cos());
             p.line_segment(
                 [c + dir * (r_body * 0.25), c + dir * (r_body * 0.90)],
-                Stroke::new(1.7_f32, TEXT_PRIMARY),
+                Stroke::new(1.8_f32, TEXT_PRIMARY),
             );
 
             if !label.is_empty() {
                 ui.label(
                     egui::RichText::new(label)
-                        .size(8.5)
+                        .size(9.5)
                         .strong()
                         .color(TEXT_SECONDARY),
                 );
-                let val_str = if max <= 1.01 && unit == "%" {
-                    format!("{}%", (*value * 100.0).round() as i32)
-                } else {
-                    format!("{}{unit}", value.round() as i32)
-                };
+                let val_str = format_knob_value(*value, min, max, unit);
                 ui.label(
                     egui::RichText::new(val_str)
-                        .size(8.0)
+                        .size(9.0)
                         .monospace()
                         .color(TEXT_MUTED),
                 );
             }
-        });
-    });
+        },
+    );
     changed
+}
+
+fn format_knob_value(value: f32, _min: f32, max: f32, unit: &str) -> String {
+    if unit == "Hz" {
+        if value >= 1000.0 {
+            format!("{:.1}k", value / 1000.0)
+        } else {
+            format!("{}Hz", value.round() as i32)
+        }
+    } else if unit == "ms" {
+        if value >= 1000.0 {
+            format!("{:.1}s", value / 1000.0)
+        } else {
+            format!("{}ms", value.round() as i32)
+        }
+    } else if unit == "dB" {
+        format!("{:+.0}dB", value.round())
+    } else if unit == "%" {
+        if max <= 1.05 {
+            format!("{}%", (value * 100.0).round() as i32)
+        } else {
+            format!("{}%", (value / max.max(1e-6) * 100.0).round() as i32)
+        }
+    } else {
+        format!("{}{unit}", value.round() as i32)
+    }
 }
 
 fn paint_arc(
@@ -210,6 +245,7 @@ fn paint_arc(
 pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32) -> bool {
     let mut changed = false;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(18.0, height), Sense::click_and_drag());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::ResizeVertical);
     if resp.clicked() || resp.dragged() {
         if let Some(pos) = resp.interact_pointer_pos() {
             let next = (1.0 - (pos.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
@@ -252,64 +288,70 @@ pub fn drawbar_slider(
     height: f32,
 ) -> bool {
     let mut changed = false;
-    ui.vertical_centered(|ui| {
-        ui.spacing_mut().item_spacing.y = 2.0;
-        ui.label(
-            egui::RichText::new(format!("{}", *value))
-                .size(9.0)
-                .monospace()
-                .strong()
-                .color(ACCENT_ORGAN),
-        );
-        let (rect, resp) = ui.allocate_exact_size(Vec2::new(19.0, height), Sense::click_and_drag());
-        if resp.clicked() || resp.dragged() {
-            if let Some(pos) = resp.interact_pointer_pos() {
-                let norm = ((pos.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
-                let next = (norm * 8.0).round() as u8;
-                if next != *value {
-                    *value = next;
-                    changed = true;
+    ui.allocate_ui_with_layout(
+        Vec2::new(30.0, height + 36.0),
+        egui::Layout::top_down(egui::Align::Center),
+        |ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.label(
+                egui::RichText::new(format!("{}", *value))
+                    .size(10.0)
+                    .monospace()
+                    .strong()
+                    .color(ACCENT_ORGAN),
+            );
+            let (rect, resp) =
+                ui.allocate_exact_size(Vec2::new(20.0, height), Sense::click_and_drag());
+            let resp = resp.on_hover_cursor(egui::CursorIcon::ResizeVertical);
+            if resp.clicked() || resp.dragged() {
+                if let Some(pos) = resp.interact_pointer_pos() {
+                    let norm = ((pos.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
+                    let next = (norm * 8.0).round() as u8;
+                    if next != *value {
+                        *value = next;
+                        changed = true;
+                    }
                 }
             }
-        }
-        let p = ui.painter();
-        p.rect(
-            rect,
-            CornerRadius::same(4),
-            BG_INSET,
-            Stroke::new(1.0_f32, BORDER_SUBTLE),
-            egui::StrokeKind::Inside,
-        );
-        let norm = (*value as f32) / 8.0;
-        let fill_h = (norm * (rect.height() - 4.0)).max(2.0);
-        let fill_rect = Rect::from_min_max(
-            Pos2::new(rect.left() + 3.0, rect.top() + 2.0),
-            Pos2::new(rect.right() - 3.0, rect.top() + 2.0 + fill_h),
-        );
-        p.rect_filled(
-            fill_rect,
-            CornerRadius::same(2),
-            dim_accent(ACCENT_ORGAN, 200),
-        );
-        let cap_y = (rect.top() + 5.0 + norm * (rect.height() - 10.0))
-            .clamp(rect.top() + 5.0, rect.bottom() - 5.0);
-        let cap = Rect::from_center_size(
-            Pos2::new(rect.center().x, cap_y),
-            Vec2::new(rect.width() - 4.0, 8.0),
-        );
-        let cap_col = if is_white {
-            TEXT_PRIMARY
-        } else {
-            Color32::from_rgb(71, 85, 105)
-        };
-        p.rect_filled(cap, CornerRadius::same(2), cap_col);
-        ui.label(
-            egui::RichText::new(footage)
-                .size(8.0)
-                .monospace()
-                .color(TEXT_MUTED),
-        );
-    });
+            let p = ui.painter();
+            p.rect(
+                rect,
+                CornerRadius::same(4),
+                BG_INSET,
+                Stroke::new(1.0_f32, BORDER_SUBTLE),
+                egui::StrokeKind::Inside,
+            );
+            let norm = (*value as f32) / 8.0;
+            let fill_h = (norm * (rect.height() - 4.0)).max(2.0);
+            let fill_rect = Rect::from_min_max(
+                Pos2::new(rect.left() + 3.0, rect.top() + 2.0),
+                Pos2::new(rect.right() - 3.0, rect.top() + 2.0 + fill_h),
+            );
+            p.rect_filled(
+                fill_rect,
+                CornerRadius::same(2),
+                dim_accent(ACCENT_ORGAN, 200),
+            );
+            let cap_y = (rect.top() + 5.0 + norm * (rect.height() - 10.0))
+                .clamp(rect.top() + 5.0, rect.bottom() - 5.0);
+            let cap = Rect::from_center_size(
+                Pos2::new(rect.center().x, cap_y),
+                Vec2::new(rect.width() - 4.0, 8.0),
+            );
+            let cap_col = if is_white {
+                TEXT_PRIMARY
+            } else {
+                Color32::from_rgb(71, 85, 105)
+            };
+            p.rect_filled(cap, CornerRadius::same(2), cap_col);
+            ui.label(
+                egui::RichText::new(footage)
+                    .size(9.0)
+                    .monospace()
+                    .color(TEXT_MUTED),
+            );
+        },
+    );
     changed
 }
 
@@ -441,6 +483,7 @@ pub fn gain_reduction_meter(ui: &mut Ui, amount: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modern_ui::theme::ACCENT_PIANO;
 
     #[test]
     fn widgets_render_cleanly_in_headless_egui() {

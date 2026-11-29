@@ -38,6 +38,7 @@ pub fn render_preset_browser(
         .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
+            ui.set_min_size(Vec2::new(820.0, 420.0));
             // Top bar: Scope tabs, Search, Favorites, +New, Close
             ui.horizontal(|ui| {
                 for (lbl, sc) in [
@@ -81,7 +82,9 @@ pub fn render_preset_browser(
             let mut select_key: Option<String> = None;
 
             egui::ScrollArea::vertical()
-                .max_height(380.0)
+                .auto_shrink([false, false])
+                .min_scrolled_height(330.0)
+                .max_height(360.0)
                 .show(ui, |ui| {
                     // User Presets
                     if !modern.user_presets.is_empty() {

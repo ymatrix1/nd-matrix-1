@@ -18,10 +18,16 @@ pub struct StoredPreset {
     synth_res: f32,
 }
 
+fn default_ui_scale() -> f32 {
+    1.08
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct ModernUiPrefs {
     pub layout: String,
     pub use_classic_panel: bool,
+    #[serde(default = "default_ui_scale")]
+    pub ui_scale: f32,
     pub audio_output_device: Option<String>,
     pub favorites: Vec<String>,
     pub user_presets: Vec<StoredPreset>,
@@ -73,6 +79,7 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
     ModernUiPrefs {
         layout: layout_to_str(modern.layout).to_string(),
         use_classic_panel: modern.use_classic_panel,
+        ui_scale: modern.ui_scale.clamp(0.85, 1.40),
         audio_output_device: audio_device,
         favorites,
         user_presets,
@@ -84,6 +91,9 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
 pub fn apply(prefs: &ModernUiPrefs, modern: &mut ModernUiState) -> AudioDeviceChoice {
     modern.layout = layout_from_str(&prefs.layout);
     modern.use_classic_panel = prefs.use_classic_panel;
+    if prefs.ui_scale >= 0.85 && prefs.ui_scale <= 1.40 {
+        modern.ui_scale = prefs.ui_scale;
+    }
     modern.favorites = prefs.favorites.iter().cloned().collect();
     modern.user_presets = prefs
         .user_presets
