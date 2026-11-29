@@ -5,7 +5,7 @@ use crate::audio::{AudioCommand, AudioHandle, FxEdit, FxFlag, FxFloat};
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::ACCENT_FX;
 use crate::modern_ui::widgets::{
-    arc_knob, chip_button, gain_reduction_meter, led_dot, power_button,
+    arc_knob, chip_button, gain_reduction_meter, led_dot, modern_select, power_button,
 };
 use crate::panel::Stage4PanelState;
 use egui::{Ui, Vec2};
@@ -51,30 +51,28 @@ pub fn render_effects_bay(
                             .color(ACCENT_FX),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        egui::ComboBox::from_id_salt("modern_mod1")
-                            .width(86.0)
-                            .selected_text(format!("{:?}", state.mod1_type))
-                            .show_ui(ui, |ui| {
-                                for m in [
-                                    Mod1Type::Tremolo,
-                                    Mod1Type::AutoPan,
-                                    Mod1Type::RingMod,
-                                    Mod1Type::Wah,
-                                    Mod1Type::AutoWah,
-                                    Mod1Type::Pump,
-                                ] {
-                                    if ui
-                                        .selectable_value(&mut state.mod1_type, m, format!("{m:?}"))
-                                        .changed()
-                                    {
-                                        audio.send_command(AudioCommand::SetFxMod1 {
-                                            kind: state.mod1_type,
-                                            rate: state.mod1_rate,
-                                            amount: state.mod1_amount,
-                                        });
-                                    }
-                                }
+                        const MOD1_OPTS: [(&str, Mod1Type); 6] = [
+                            ("Tremolo", Mod1Type::Tremolo),
+                            ("AutoPan", Mod1Type::AutoPan),
+                            ("RingMod", Mod1Type::RingMod),
+                            ("Wah", Mod1Type::Wah),
+                            ("AutoWah", Mod1Type::AutoWah),
+                            ("Pump", Mod1Type::Pump),
+                        ];
+                        if modern_select(
+                            ui,
+                            "modern_mod1",
+                            &mut state.mod1_type,
+                            &MOD1_OPTS,
+                            96.0,
+                            ACCENT_FX,
+                        ) {
+                            audio.send_command(AudioCommand::SetFxMod1 {
+                                kind: state.mod1_type,
+                                rate: state.mod1_rate,
+                                amount: state.mod1_amount,
                             });
+                        }
                     });
                 });
                 ui.horizontal(|ui| {
@@ -124,30 +122,28 @@ pub fn render_effects_bay(
                             .color(ACCENT_FX),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        egui::ComboBox::from_id_salt("modern_mod2")
-                            .width(86.0)
-                            .selected_text(format!("{:?}", state.mod2_type))
-                            .show_ui(ui, |ui| {
-                                for m in [
-                                    Mod2Type::Chorus,
-                                    Mod2Type::Flanger,
-                                    Mod2Type::Phaser,
-                                    Mod2Type::Vibe,
-                                    Mod2Type::Ensemble,
-                                    Mod2Type::Spin,
-                                ] {
-                                    if ui
-                                        .selectable_value(&mut state.mod2_type, m, format!("{m:?}"))
-                                        .changed()
-                                    {
-                                        audio.send_command(AudioCommand::SetFxMod2 {
-                                            kind: state.mod2_type,
-                                            rate: state.mod2_rate,
-                                            amount: state.mod2_amount,
-                                        });
-                                    }
-                                }
+                        const MOD2_OPTS: [(&str, Mod2Type); 6] = [
+                            ("Chorus", Mod2Type::Chorus),
+                            ("Flanger", Mod2Type::Flanger),
+                            ("Phaser", Mod2Type::Phaser),
+                            ("Vibe", Mod2Type::Vibe),
+                            ("Ensemble", Mod2Type::Ensemble),
+                            ("Spin", Mod2Type::Spin),
+                        ];
+                        if modern_select(
+                            ui,
+                            "modern_mod2",
+                            &mut state.mod2_type,
+                            &MOD2_OPTS,
+                            96.0,
+                            ACCENT_FX,
+                        ) {
+                            audio.send_command(AudioCommand::SetFxMod2 {
+                                kind: state.mod2_type,
+                                rate: state.mod2_rate,
+                                amount: state.mod2_amount,
                             });
+                        }
                     });
                 });
                 ui.horizontal(|ui| {

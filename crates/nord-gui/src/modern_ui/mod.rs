@@ -175,6 +175,14 @@ pub fn render_modern_ui(
                 ui.add_space(6.0);
             }
 
+            let avail_h = ui.available_height();
+            let row_h = match eff {
+                EffectiveLayout::Stacked => ((avail_h - 14.0) * 0.5 - 14.0).max(274.0),
+                EffectiveLayout::Inline => (avail_h - 18.0).max(320.0),
+                EffectiveLayout::Compact => (avail_h - 46.0).max(300.0),
+            };
+            ctx.data_mut(|d| d.insert_temp(egui::Id::new("ndm1_bay_row_height"), row_h));
+
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
                 .show(ui, |ui| match eff {

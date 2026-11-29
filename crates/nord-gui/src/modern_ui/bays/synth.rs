@@ -6,7 +6,9 @@ use crate::modern_ui::state::{BrowserScope, ModernUiState, SynthSubTab};
 use crate::modern_ui::theme::{
     dim_accent, ACCENT_FX, ACCENT_SYNTH, BG_INSET, BORDER_SUBTLE, TEXT_MUTED,
 };
-use crate::modern_ui::widgets::{arc_knob, chip_button, power_button, synth_scope, vertical_fader};
+use crate::modern_ui::widgets::{
+    arc_knob, chip_button, modern_select, power_button, synth_scope, vertical_fader,
+};
 use crate::panel::Stage4PanelState;
 use egui::{CornerRadius, Stroke, Ui};
 use nord_core::synth::{FilterModel, SynthOscMode};
@@ -203,65 +205,57 @@ pub fn render_synth_bay(
                                 ui.vertical(|ui| {
                                     ui.label(
                                         egui::RichText::new("VIB / PRIO")
-                                            .size(8.0)
+                                            .size(8.5)
                                             .strong()
                                             .color(TEXT_MUTED),
                                     );
-                                    let vibs = [
-                                        ("Vib: Off", VibratoMode::Off),
-                                        ("Vib: Wheel", VibratoMode::Wheel),
-                                        ("Vib: AT", VibratoMode::Aftertouch),
-                                        ("Vib: Delay", VibratoMode::Delay),
+                                    const VIB_OPTS: [(&str, usize); 4] = [
+                                        ("Vib: Off", 0),
+                                        ("Vib: Wheel", 1),
+                                        ("Vib: AT", 2),
+                                        ("Vib: Delay", 3),
                                     ];
-                                    egui::ComboBox::from_id_salt("modern_synth_vib")
-                                        .width(82.0)
-                                        .selected_text(vibs[modern.synth_vibrato_idx].0)
-                                        .show_ui(ui, |ui| {
-                                            for (i, (lbl, mode)) in vibs.iter().enumerate() {
-                                                if ui
-                                                    .selectable_value(
-                                                        &mut modern.synth_vibrato_idx,
-                                                        i,
-                                                        *lbl,
-                                                    )
-                                                    .changed()
-                                                {
-                                                    audio.send_command(AudioCommand::Synth(
-                                                        SynthEdit::Param(
-                                                            SynthTarget::Layer(0),
-                                                            SynthParam::VibratoMode(*mode),
-                                                        ),
-                                                    ));
-                                                }
-                                            }
-                                        });
-                                    let prios = [
-                                        ("Prio: Last", NotePriority::Off),
-                                        ("Prio: Low", NotePriority::Lo),
-                                        ("Prio: High", NotePriority::Hi),
+                                    const VIB_MODES: [VibratoMode; 4] = [
+                                        VibratoMode::Off,
+                                        VibratoMode::Wheel,
+                                        VibratoMode::Aftertouch,
+                                        VibratoMode::Delay,
                                     ];
-                                    egui::ComboBox::from_id_salt("modern_synth_prio")
-                                        .width(82.0)
-                                        .selected_text(prios[modern.synth_priority_idx].0)
-                                        .show_ui(ui, |ui| {
-                                            for (i, (lbl, pr)) in prios.iter().enumerate() {
-                                                if ui
-                                                    .selectable_value(
-                                                        &mut modern.synth_priority_idx,
-                                                        i,
-                                                        *lbl,
-                                                    )
-                                                    .changed()
-                                                {
-                                                    audio.send_command(AudioCommand::Synth(
-                                                        SynthEdit::Param(
-                                                            SynthTarget::Layer(0),
-                                                            SynthParam::Priority(*pr),
-                                                        ),
-                                                    ));
-                                                }
-                                            }
-                                        });
+                                    if modern_select(
+                                        ui,
+                                        "modern_synth_vib",
+                                        &mut modern.synth_vibrato_idx,
+                                        &VIB_OPTS,
+                                        102.0,
+                                        ACCENT_SYNTH,
+                                    ) {
+                                        audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                                            SynthTarget::Layer(0),
+                                            SynthParam::VibratoMode(
+                                                VIB_MODES[modern.synth_vibrato_idx],
+                                            ),
+                                        )));
+                                    }
+                                    ui.add_space(2.0);
+                                    const PRIO_OPTS: [(&str, usize); 3] =
+                                        [("Prio: Last", 0), ("Prio: Low", 1), ("Prio: High", 2)];
+                                    const PRIO_MODES: [NotePriority; 3] =
+                                        [NotePriority::Off, NotePriority::Lo, NotePriority::Hi];
+                                    if modern_select(
+                                        ui,
+                                        "modern_synth_prio",
+                                        &mut modern.synth_priority_idx,
+                                        &PRIO_OPTS,
+                                        102.0,
+                                        ACCENT_SYNTH,
+                                    ) {
+                                        audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                                            SynthTarget::Layer(0),
+                                            SynthParam::Priority(
+                                                PRIO_MODES[modern.synth_priority_idx],
+                                            ),
+                                        )));
+                                    }
                                 });
                             });
                         });

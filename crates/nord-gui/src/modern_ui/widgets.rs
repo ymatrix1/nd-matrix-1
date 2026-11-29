@@ -190,6 +190,102 @@ pub fn music_note_badge(ui: &mut Ui, accent: Color32) {
     p.circle_filled(Pos2::new(c.x - 1.5, c.y + 6.0), 3.4, accent);
 }
 
+/// Sleek HTML-matched dropdown selector (dark BG_INSET pill, left-aligned text, thin right
+/// vector chevron — replaces egui's chunky default white-triangle ComboBox).
+pub fn modern_select<T: PartialEq + Copy>(
+    ui: &mut Ui,
+    id: &str,
+    current: &mut T,
+    options: &[(&str, T)],
+    width: f32,
+    accent: Color32,
+) -> bool {
+    let mut changed = false;
+    let popup_id = ui.make_persistent_id(id);
+    let current_label = options
+        .iter()
+        .find(|(_, v)| v == current)
+        .map(|(l, _)| *l)
+        .unwrap_or("—");
+
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 22.0), Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    if resp.clicked() {
+        ui.memory_mut(|m| m.toggle_popup(popup_id));
+    }
+    let is_open = ui.memory(|m| m.is_popup_open(popup_id));
+    let p = ui.painter();
+    let border = if is_open || resp.hovered() {
+        accent
+    } else {
+        BORDER_STRONG
+    };
+    p.rect(
+        rect,
+        CornerRadius::same(5),
+        BG_INSET,
+        Stroke::new(1.0_f32, border),
+        egui::StrokeKind::Inside,
+    );
+    p.text(
+        Pos2::new(rect.left() + 8.0, rect.center().y),
+        Align2::LEFT_CENTER,
+        current_label,
+        FontId::proportional(10.5),
+        TEXT_PRIMARY,
+    );
+    // Thin crisp right-aligned vector down-chevron
+    let cx = rect.right() - 9.0;
+    let cy = rect.center().y;
+    p.add(egui::Shape::line(
+        vec![
+            Pos2::new(cx - 3.0, cy - 1.3),
+            Pos2::new(cx, cy + 1.7),
+            Pos2::new(cx + 3.0, cy - 1.3),
+        ],
+        Stroke::new(1.25_f32, TEXT_MUTED),
+    ));
+
+    egui::popup_below_widget(
+        ui,
+        popup_id,
+        &resp,
+        egui::PopupCloseBehavior::CloseOnClick,
+        |ui| {
+            ui.set_min_width(width.max(108.0));
+            ui.spacing_mut().item_spacing.y = 2.0;
+            for (lbl, val) in options {
+                let selected = *val == *current;
+                let fill = if selected {
+                    dim_accent(accent, 42)
+                } else {
+                    Color32::TRANSPARENT
+                };
+                let txt_col = if selected { accent } else { TEXT_PRIMARY };
+                let btn = ui
+                    .add_sized(
+                        [ui.available_width(), 22.0],
+                        egui::Button::new(
+                            egui::RichText::new(*lbl).size(10.5).strong().color(txt_col),
+                        )
+                        .fill(fill)
+                        .stroke(Stroke::NONE)
+                        .corner_radius(CornerRadius::same(4)),
+                    )
+                    .on_hover_cursor(egui::CursorIcon::PointingHand);
+                if btn.clicked() {
+                    if !selected {
+                        *current = *val;
+                        changed = true;
+                    }
+                    ui.memory_mut(|m| m.close_popup());
+                }
+            }
+        },
+    );
+    changed
+}
+
 /// Unified modern toggle/radio chip pill.
 pub fn chip_button(ui: &mut Ui, label: &str, active: bool, accent: Color32) -> Response {
     let fill = if active {
@@ -283,8 +379,10 @@ pub fn arc_knob(
             let cur_a = start_a + norm * sweep;
             let p = ui.painter();
 
-            paint_arc(p, c, r_track, start_a, start_a + sweep, 2.6, BORDER_SUBTLE);
+            // Outer recessed track + soft glowing active arc (matches HTML Serum-style knobs)
+            paint_arc(p, c, r_track, start_a, start_a + sweep, 2.8, BORDER_SUBTLE);
             if norm > 0.005 {
+                paint_arc(p, c, r_track, start_a, cur_a, 5.2, dim_accent(accent, 42));
                 paint_arc(p, c, r_track, start_a, cur_a, 2.6, accent);
             }
             if morph_highlight {
@@ -299,17 +397,28 @@ pub fn arc_knob(
                 );
             }
 
+            // 3D metallic knob body: subtle drop shadow + dark bevel + top rim highlight
+            p.circle_filled(
+                c + Vec2::new(0.0, 1.5),
+                r_body + 0.5,
+                Color32::from_black_alpha(120),
+            );
             let body_fill = if resp.hovered() || resp.dragged() {
                 BG_SURFACE_3
             } else {
-                Color32::from_rgb(31, 38, 54)
+                Color32::from_rgb(28, 35, 50)
             };
             p.circle(c, r_body, body_fill, Stroke::new(1.0_f32, BORDER_STRONG));
+            p.circle_stroke(
+                c,
+                (r_body - 1.2).max(2.0),
+                Stroke::new(0.8_f32, Color32::from_white_alpha(18)),
+            );
 
             let dir = Vec2::new(cur_a.sin(), -cur_a.cos());
             p.line_segment(
-                [c + dir * (r_body * 0.25), c + dir * (r_body * 0.90)],
-                Stroke::new(1.8_f32, TEXT_PRIMARY),
+                [c + dir * (r_body * 0.22), c + dir * (r_body * 0.88)],
+                Stroke::new(2.0_f32, TEXT_PRIMARY),
             );
 
             if !label.is_empty() {
@@ -409,14 +518,26 @@ pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32
         Pos2::new(rect.left() + 2.0, rect.bottom() - 2.0 - fill_h),
         Pos2::new(rect.right() - 2.0, rect.bottom() - 2.0),
     );
-    p.rect_filled(fill_rect, CornerRadius::same(2), dim_accent(accent, 215));
+    p.rect_filled(fill_rect, CornerRadius::same(2), dim_accent(accent, 225));
     let cap_y = (rect.bottom() - 4.0 - *value * (rect.height() - 8.0))
         .clamp(rect.top() + 4.0, rect.bottom() - 4.0);
     let cap = Rect::from_center_size(
         Pos2::new(rect.center().x, cap_y),
-        Vec2::new(rect.width() - 4.0, 6.0),
+        Vec2::new(rect.width() - 3.0, 6.5),
+    );
+    p.rect_filled(
+        cap.translate(Vec2::new(0.0, 1.2)),
+        CornerRadius::same(2),
+        Color32::from_black_alpha(110),
     );
     p.rect_filled(cap, CornerRadius::same(2), TEXT_PRIMARY);
+    p.line_segment(
+        [
+            Pos2::new(cap.left() + 1.0, cap.top() + 1.0),
+            Pos2::new(cap.right() - 1.0, cap.top() + 1.0),
+        ],
+        Stroke::new(1.0_f32, Color32::WHITE),
+    );
     changed
 }
 

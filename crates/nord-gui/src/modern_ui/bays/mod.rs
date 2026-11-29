@@ -13,14 +13,18 @@ pub use synth::render_synth_bay;
 
 use super::theme::{
     dim_accent, BG_INSET, BG_SURFACE, BG_SURFACE_2, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY,
+    TEXT_SECONDARY,
 };
-use super::widgets::chip_button;
 use egui::{Color32, CornerRadius, Stroke, Ui};
 
 pub(super) fn bay_card(ui: &mut Ui, accent: Color32, add_contents: impl FnOnce(&mut Ui)) {
+    let target_h = ui
+        .ctx()
+        .data(|d| d.get_temp::<f32>(egui::Id::new("ndm1_bay_row_height")))
+        .unwrap_or(280.0);
     let resp = module_card_frame(accent).show(ui, |ui| {
         ui.set_min_width(ui.available_width());
-        ui.set_min_height(266.0);
+        ui.set_min_height(target_h);
         add_contents(ui);
     });
     let r = resp.response.rect;
@@ -150,16 +154,40 @@ pub(super) fn zone_and_flags_strip(
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         for (lbl, flag) in [("Sus", sustped), ("PB", pstick), ("Aux", aux)] {
-            if chip_button(ui, lbl, *flag, accent).clicked() {
+            let active = *flag;
+            let fill = if active {
+                dim_accent(accent, 48)
+            } else {
+                BG_SURFACE_2
+            };
+            let stroke = if active { accent } else { BORDER_SUBTLE };
+            let txt = if active { TEXT_PRIMARY } else { TEXT_SECONDARY };
+            if ui
+                .add_sized(
+                    [20.0, 16.0],
+                    egui::Button::new(egui::RichText::new(lbl).size(8.5).strong().color(txt))
+                        .fill(fill)
+                        .stroke(Stroke::new(1.0_f32, stroke))
+                        .corner_radius(CornerRadius::same(3)),
+                )
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .clicked()
+            {
                 *flag = !*flag;
                 flags_changed = true;
             }
         }
     });
     ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 2.0;
+        ui.spacing_mut().item_spacing.x = 3.0;
         if ui
-            .add_sized([16.0, 16.0], egui::Button::new("-").fill(BG_SURFACE_2))
+            .add_sized(
+                [16.0, 15.0],
+                egui::Button::new(egui::RichText::new("-").size(9.5).strong())
+                    .fill(BG_SURFACE_2)
+                    .corner_radius(CornerRadius::same(3)),
+            )
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
             .clicked()
         {
             *octave = (*octave - 1).clamp(-2, 2);
@@ -172,7 +200,13 @@ pub(super) fn zone_and_flags_strip(
                 .color(TEXT_PRIMARY),
         );
         if ui
-            .add_sized([16.0, 16.0], egui::Button::new("+").fill(BG_SURFACE_2))
+            .add_sized(
+                [16.0, 15.0],
+                egui::Button::new(egui::RichText::new("+").size(9.5).strong())
+                    .fill(BG_SURFACE_2)
+                    .corner_radius(CornerRadius::same(3)),
+            )
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
             .clicked()
         {
             *octave = (*octave + 1).clamp(-2, 2);
