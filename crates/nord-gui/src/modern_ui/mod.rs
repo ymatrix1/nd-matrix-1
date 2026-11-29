@@ -518,14 +518,15 @@ fn render_top_bar(
                 });
             });
 
-        // Segmented Responsive Layout Switcher [ Auto | Inline | 2x2 | Tabs ] (matches HTML)
+        // Segmented Responsive Layout Switcher [ Auto | Inline | 2x2 | Tabs ] (exact 24px height)
         egui::Frame::NONE
             .fill(BG_INSET)
             .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
             .corner_radius(CornerRadius::same(6))
             .inner_margin(egui::Margin::same(2))
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
+                ui.set_height(20.0);
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
                     for (lbl, mode, tip) in [
                         (
