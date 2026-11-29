@@ -31,8 +31,8 @@ use theme::{
     BG_SURFACE, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
 };
 use widgets::{
-    arc_knob, chip_button, gear_button, m1_badge, morph_capsule_pill, star_button,
-    step_arrow_button, undo_icon_button,
+    arc_knob, chip_button, close_icon_button, gear_button, m1_badge, morph_capsule_pill,
+    star_button, step_arrow_button, undo_icon_button,
 };
 
 /// Renders the complete ND Matrix 1 Modern Responsive VST UI.
@@ -122,19 +122,7 @@ pub fn render_modern_ui(
                     };
                     ui.label(egui::RichText::new(msg).size(11.0).color(TEXT_SECONDARY));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui
-                            .add_sized(
-                                [22.0, 22.0],
-                                egui::Button::new(
-                                    egui::RichText::new("×")
-                                        .size(13.0)
-                                        .strong()
-                                        .color(TEXT_SECONDARY),
-                                )
-                                .fill(theme::BG_SURFACE_2)
-                                .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
-                                .corner_radius(CornerRadius::same(5)),
-                            )
+                        if close_icon_button(ui)
                             .on_hover_text("Dismiss setup reminder")
                             .clicked()
                         {

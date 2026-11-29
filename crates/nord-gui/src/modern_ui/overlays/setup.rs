@@ -9,7 +9,7 @@ use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::{
     dim_accent, ACCENT_FX, ACCENT_PIANO, BG_INSET, BORDER_SUBTLE, TEXT_MUTED, TEXT_SECONDARY,
 };
-use crate::modern_ui::widgets::m1_badge;
+use crate::modern_ui::widgets::{close_icon_button, m1_badge};
 use crate::os_update_panel::OsUpdatePanel;
 use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
 use std::path::Path;
@@ -55,7 +55,7 @@ pub fn render_setup_wizard(
                     );
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if fw_ok && ui.button("X").clicked() {
+                    if fw_ok && close_icon_button(ui).clicked() {
                         open = false;
                     }
                 });

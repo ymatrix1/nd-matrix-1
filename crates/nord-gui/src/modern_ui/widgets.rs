@@ -158,6 +158,41 @@ pub fn star_button(ui: &mut Ui, active: bool) -> Response {
     resp
 }
 
+/// Vector-painted crisp Close (×) button (no ASCII 'X' anywhere in the UI).
+pub fn close_icon_button(ui: &mut Ui) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    let bg = if resp.hovered() {
+        BG_SURFACE_3
+    } else {
+        BG_SURFACE_2
+    };
+    p.rect(
+        rect,
+        CornerRadius::same(5),
+        bg,
+        Stroke::new(1.0_f32, BORDER_SUBTLE),
+        egui::StrokeKind::Inside,
+    );
+    let c = rect.center();
+    let fg = if resp.hovered() {
+        TEXT_PRIMARY
+    } else {
+        TEXT_SECONDARY
+    };
+    let d = 4.2;
+    p.line_segment(
+        [Pos2::new(c.x - d, c.y - d), Pos2::new(c.x + d, c.y + d)],
+        Stroke::new(1.6_f32, fg),
+    );
+    p.line_segment(
+        [Pos2::new(c.x + d, c.y - d), Pos2::new(c.x - d, c.y + d)],
+        Stroke::new(1.6_f32, fg),
+    );
+    resp
+}
+
 /// Vector-painted 8-tooth Gear button for Settings (matches HTML top-bar gear icon).
 pub fn gear_button(ui: &mut Ui, active: bool) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());

@@ -1,7 +1,8 @@
 //! Synth engine bay (Violet): 3 layers, live scope, Osc & Filter / Env & LFO / Arp & Gate tabs.
 
 use super::{
-    bay_card, layer_button, sound_pill_button, spaced_knob_row, sub_panel, zone_and_flags_strip,
+    bay_card, layer_button, sound_pill_button_reserved, spaced_knob_row, sub_panel,
+    zone_and_flags_strip,
 };
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget};
 use crate::modern_ui::state::{BrowserScope, ModernUiState, SynthSubTab};
@@ -46,7 +47,7 @@ pub fn render_synth_bay(
                 .loaded_sample_name
                 .as_deref()
                 .unwrap_or("Analog Warm Saw");
-            if sound_pill_button(ui, sname, ACCENT_SYNTH) {
+            if sound_pill_button_reserved(ui, sname, ACCENT_SYNTH, 98.0) {
                 modern.browser_open = true;
                 modern.browser_scope = BrowserScope::Synth;
             }

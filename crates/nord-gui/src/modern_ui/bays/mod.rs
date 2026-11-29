@@ -21,7 +21,8 @@ pub(super) fn bay_card(ui: &mut Ui, accent: Color32, add_contents: impl FnOnce(&
     let target_h = ui
         .ctx()
         .data(|d| d.get_temp::<f32>(egui::Id::new("ndm1_bay_row_height")))
-        .unwrap_or(280.0);
+        .unwrap_or(306.0)
+        .max(306.0);
     let target_w = (ui.available_width() - 18.0).max(200.0);
     let resp = module_card_frame(accent).show(ui, |ui| {
         ui.set_width(target_w);
@@ -99,7 +100,17 @@ pub(super) fn spaced_knob_row(
 
 /// HTML-matched sound selector pill: left-aligned sound name + right-aligned crisp vector chevron.
 pub(super) fn sound_pill_button(ui: &mut Ui, label: &str, accent: Color32) -> bool {
-    let w = (ui.available_width() - 56.0).max(80.0);
+    sound_pill_button_reserved(ui, label, accent, 56.0)
+}
+
+/// Same as `sound_pill_button` with explicit right-side reservation (e.g. Synth `[Hold] [FX]`).
+pub(super) fn sound_pill_button_reserved(
+    ui: &mut Ui,
+    label: &str,
+    accent: Color32,
+    reserve_right: f32,
+) -> bool {
+    let w = (ui.available_width() - reserve_right).max(80.0);
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 22.0), egui::Sense::click());
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();

@@ -9,7 +9,7 @@ use crate::audio::{
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{ModernUiState, SettingsTab};
 use crate::modern_ui::theme::{dim_accent, ACCENT_ORGAN, ACCENT_PIANO, TEXT_MUTED, TEXT_SECONDARY};
-use crate::modern_ui::widgets::chip_button;
+use crate::modern_ui::widgets::{chip_button, close_icon_button};
 use crate::os_update_panel::OsUpdatePanel;
 use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
 use nord_panel::menus::{self as panel_menus, ItemKind, Menu as PanelMenu, Value as MenuValue};
@@ -47,7 +47,7 @@ pub fn render_settings_drawer(
                         .strong(),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("X").clicked() {
+                    if close_icon_button(ui).clicked() {
                         open = false;
                     }
                     if chip_button(ui, "Guided Setup...", false, ACCENT_ORGAN).clicked() {
