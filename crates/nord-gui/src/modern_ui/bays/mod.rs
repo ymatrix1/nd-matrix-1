@@ -56,6 +56,47 @@ pub(super) fn sub_panel(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
         });
 }
 
+/// Crisp HTML-matched square-ish Layer toggle button (`A`, `B`, `C`) above each vertical fader.
+pub(super) fn layer_button(
+    ui: &mut Ui,
+    label: &str,
+    active: bool,
+    accent: Color32,
+) -> egui::Response {
+    let fill = if active {
+        dim_accent(accent, 32)
+    } else {
+        BG_INSET
+    };
+    let border = if active { accent } else { BORDER_SUBTLE };
+    let txt = if active { TEXT_PRIMARY } else { TEXT_MUTED };
+    ui.add_sized(
+        [20.0, 18.0],
+        egui::Button::new(egui::RichText::new(label).size(9.5).strong().color(txt))
+            .fill(fill)
+            .stroke(Stroke::new(1.0_f32, border))
+            .corner_radius(CornerRadius::same(4)),
+    )
+    .on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// Distributes `count` knobs evenly across the full card width (`justify-content: space-around`),
+/// matching the HTML mockup's centered knob rows in Filter, Mod 1/2, Delay, and Amp/EQ.
+pub(super) fn spaced_knob_row(
+    ui: &mut Ui,
+    count: usize,
+    knob_box_w: f32,
+    body: impl FnOnce(&mut Ui),
+) {
+    let avail = ui.available_width();
+    let gap = ((avail - count as f32 * knob_box_w) / (count as f32 + 1.0)).max(6.0);
+    ui.horizontal(|ui| {
+        ui.add_space(gap);
+        ui.spacing_mut().item_spacing.x = gap;
+        body(ui);
+    });
+}
+
 /// HTML-matched sound selector pill: left-aligned sound name + right-aligned crisp vector chevron.
 pub(super) fn sound_pill_button(ui: &mut Ui, label: &str, accent: Color32) -> bool {
     let w = (ui.available_width() - 56.0).max(80.0);

@@ -1,6 +1,6 @@
 //! Effects & Master rack bay (Emerald): Mod 1/2, Amp/EQ, Delay, Comp GR meter, Reverb room grid.
 
-use super::{bay_card, sub_panel};
+use super::{bay_card, spaced_knob_row, sub_panel};
 use crate::audio::{AudioCommand, AudioHandle, FxEdit, FxFlag, FxFloat};
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::ACCENT_FX;
@@ -92,7 +92,8 @@ pub fn render_effects_bay(
                         }
                     });
                 });
-                ui.horizontal(|ui| {
+                ui.add_space(4.0);
+                spaced_knob_row(ui, 2, 50.0, |ui| {
                     let r = arc_knob(
                         ui,
                         "Rate",
@@ -163,7 +164,8 @@ pub fn render_effects_bay(
                         }
                     });
                 });
-                ui.horizontal(|ui| {
+                ui.add_space(4.0);
+                spaced_knob_row(ui, 2, 50.0, |ui| {
                     let r = arc_knob(
                         ui,
                         "Rate",
@@ -231,7 +233,8 @@ pub fn render_effects_bay(
                         }));
                     }
                 });
-                ui.horizontal(|ui| {
+                ui.add_space(4.0);
+                spaced_knob_row(ui, 2, 50.0, |ui| {
                     let f = arc_knob(
                         ui,
                         "Fdbk",
@@ -277,7 +280,8 @@ pub fn render_effects_bay(
                             .color(ACCENT_FX),
                     );
                 });
-                ui.horizontal(|ui| {
+                ui.add_space(4.0);
+                spaced_knob_row(ui, 4, 50.0, |ui| {
                     let l = arc_knob(
                         ui,
                         "Low",

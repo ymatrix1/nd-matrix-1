@@ -6,7 +6,6 @@ use super::theme::{
     dim_accent, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, BG_INSET, BG_SURFACE,
     BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
 };
-use super::widgets::chip_button;
 use crate::audio::AudioHandle;
 use crate::panel::Stage4PanelState;
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
@@ -42,7 +41,47 @@ pub fn render_footer(
             } else {
                 "HIDE KEYS"
             };
-            if chip_button(ui, lbl, !modern.keybed_collapsed, ACCENT_PIANO).clicked() {
+            let (hk_rect, hk_resp) = ui.allocate_exact_size(Vec2::new(82.0, 22.0), Sense::click());
+            let hk_resp = hk_resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+            {
+                let p = ui.painter();
+                let bg = if hk_resp.hovered() {
+                    crate::modern_ui::theme::BG_SURFACE_3
+                } else {
+                    crate::modern_ui::theme::BG_SURFACE_2
+                };
+                p.rect(
+                    hk_rect,
+                    CornerRadius::same(5),
+                    bg,
+                    Stroke::new(1.0_f32, BORDER_SUBTLE),
+                    egui::StrokeKind::Inside,
+                );
+                p.text(
+                    Pos2::new(hk_rect.left() + 9.0, hk_rect.center().y),
+                    Align2::LEFT_CENTER,
+                    lbl,
+                    FontId::proportional(9.5),
+                    TEXT_SECONDARY,
+                );
+                let cx = hk_rect.right() - 10.0;
+                let cy = hk_rect.center().y;
+                let tri = if modern.keybed_collapsed {
+                    vec![
+                        Pos2::new(cx - 3.0, cy + 1.5),
+                        Pos2::new(cx, cy - 2.0),
+                        Pos2::new(cx + 3.0, cy + 1.5),
+                    ]
+                } else {
+                    vec![
+                        Pos2::new(cx - 3.0, cy - 1.5),
+                        Pos2::new(cx, cy + 2.0),
+                        Pos2::new(cx + 3.0, cy - 1.5),
+                    ]
+                };
+                p.add(egui::Shape::convex_polygon(tri, TEXT_MUTED, Stroke::NONE));
+            }
+            if hk_resp.clicked() {
                 modern.keybed_collapsed = !modern.keybed_collapsed;
             }
         });
@@ -54,7 +93,7 @@ pub fn render_footer(
 
     ui.add_space(4.0);
     ui.horizontal(|ui| {
-        // Left: Ergonomic Expression Module (Wheels <-> 2D XY Pad)
+        // Left: Ergonomic Expression Module (HTML-matched segmented [Wheels|XY Pad] & [±2|±7|±12])
         egui::Frame::NONE
             .fill(BG_SURFACE)
             .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
@@ -65,41 +104,86 @@ pub fn render_footer(
                     ui.set_width(214.0);
                     ui.set_height(98.0);
                     ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 3.0;
-                        if chip_button(
-                            ui,
-                            "Wheels",
-                            modern.expr_mode == ExprMode::Wheels,
-                            ACCENT_PIANO,
-                        )
-                        .clicked()
-                        {
-                            modern.expr_mode = ExprMode::Wheels;
-                        }
-                        if chip_button(
-                            ui,
-                            "XY Pad",
-                            modern.expr_mode == ExprMode::XyPad,
-                            ACCENT_MORPH,
-                        )
-                        .clicked()
-                        {
-                            modern.expr_mode = ExprMode::XyPad;
-                        }
+                        // Segmented [ Wheels | XY Pad ] capsule
+                        egui::Frame::NONE
+                            .fill(BG_INSET)
+                            .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                            .corner_radius(CornerRadius::same(6))
+                            .inner_margin(egui::Margin::same(2))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = 2.0;
+                                    for (lbl, mode) in
+                                        [("Wheels", ExprMode::Wheels), ("XY Pad", ExprMode::XyPad)]
+                                    {
+                                        let active = modern.expr_mode == mode;
+                                        let fill = if active {
+                                            crate::modern_ui::theme::BG_SURFACE_3
+                                        } else {
+                                            Color32::TRANSPARENT
+                                        };
+                                        let txt = if active { TEXT_PRIMARY } else { TEXT_MUTED };
+                                        if ui
+                                            .add_sized(
+                                                [46.0, 18.0],
+                                                egui::Button::new(
+                                                    egui::RichText::new(lbl)
+                                                        .size(9.5)
+                                                        .strong()
+                                                        .color(txt),
+                                                )
+                                                .fill(fill)
+                                                .stroke(Stroke::NONE)
+                                                .corner_radius(CornerRadius::same(4)),
+                                            )
+                                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                            .clicked()
+                                        {
+                                            modern.expr_mode = mode;
+                                        }
+                                    }
+                                });
+                            });
+                        // Segmented [ ±2 | ±7 | ±12 ] capsule
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.spacing_mut().item_spacing.x = 2.0;
-                            for st in [12u8, 7, 2] {
-                                if chip_button(
-                                    ui,
-                                    &format!("±{st}"),
-                                    modern.bend_range_st == st,
-                                    ACCENT_PIANO,
-                                )
-                                .clicked()
-                                {
-                                    modern.bend_range_st = st;
-                                }
-                            }
+                            egui::Frame::NONE
+                                .fill(BG_INSET)
+                                .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                                .corner_radius(CornerRadius::same(6))
+                                .inner_margin(egui::Margin::same(2))
+                                .show(ui, |ui| {
+                                    ui.horizontal(|ui| {
+                                        ui.spacing_mut().item_spacing.x = 2.0;
+                                        for st in [2u8, 7, 12] {
+                                            let active = modern.bend_range_st == st;
+                                            let fill = if active {
+                                                crate::modern_ui::theme::BG_SURFACE_3
+                                            } else {
+                                                Color32::TRANSPARENT
+                                            };
+                                            let txt =
+                                                if active { TEXT_PRIMARY } else { TEXT_MUTED };
+                                            if ui
+                                                .add_sized(
+                                                    [26.0, 18.0],
+                                                    egui::Button::new(
+                                                        egui::RichText::new(format!("±{st}"))
+                                                            .size(9.0)
+                                                            .strong()
+                                                            .color(txt),
+                                                    )
+                                                    .fill(fill)
+                                                    .stroke(Stroke::NONE)
+                                                    .corner_radius(CornerRadius::same(4)),
+                                                )
+                                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                                .clicked()
+                                            {
+                                                modern.bend_range_st = st;
+                                            }
+                                        }
+                                    });
+                                });
                         });
                     });
                     ui.add_space(4.0);

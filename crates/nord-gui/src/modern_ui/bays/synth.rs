@@ -1,6 +1,8 @@
 //! Synth engine bay (Violet): 3 layers, live scope, Osc & Filter / Env & LFO / Arp & Gate tabs.
 
-use super::{bay_card, sound_pill_button, sub_panel, zone_and_flags_strip};
+use super::{
+    bay_card, layer_button, sound_pill_button, spaced_knob_row, sub_panel, zone_and_flags_strip,
+};
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget};
 use crate::modern_ui::state::{BrowserScope, ModernUiState, SynthSubTab};
 use crate::modern_ui::theme::{
@@ -76,7 +78,7 @@ pub fn render_synth_bay(
                     .enumerate()
                     {
                         ui.vertical(|ui| {
-                            if chip_button(ui, lbl, *act, ACCENT_SYNTH).clicked() {
+                            if layer_button(ui, lbl, *act, ACCENT_SYNTH).clicked() {
                                 *act = !*act;
                                 audio.send_command(AudioCommand::SetLayerActive(4 + idx, *act));
                             }
@@ -296,12 +298,8 @@ pub fn render_synth_bay(
                                     },
                                 );
                             });
-                            ui.add_space(4.0);
-                            ui.horizontal(|ui| {
-                                let gap =
-                                    ((ui.available_width() - 3.0 * 50.0) / 4.0).clamp(8.0, 64.0);
-                                ui.add_space(gap * 0.5);
-                                ui.spacing_mut().item_spacing.x = gap;
+                            ui.add_space(6.0);
+                            spaced_knob_row(ui, 3, 50.0, |ui| {
                                 if arc_knob(
                                     ui,
                                     "Cutoff",

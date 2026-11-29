@@ -389,16 +389,32 @@ pub fn modern_select<T: PartialEq + Copy>(
         FontId::proportional(10.5),
         TEXT_PRIMARY,
     );
-    // Thin crisp right-aligned vector down-chevron
+    // Thin crisp right-aligned vector chevron (flips UP when popup is open, matching HTML)
     let cx = rect.right() - 9.0;
     let cy = rect.center().y;
-    p.add(egui::Shape::line(
+    let chev = if is_open {
+        vec![
+            Pos2::new(cx - 3.0, cy + 1.5),
+            Pos2::new(cx, cy - 1.5),
+            Pos2::new(cx + 3.0, cy + 1.5),
+        ]
+    } else {
         vec![
             Pos2::new(cx - 3.0, cy - 1.3),
             Pos2::new(cx, cy + 1.7),
             Pos2::new(cx + 3.0, cy - 1.3),
-        ],
-        Stroke::new(1.25_f32, TEXT_MUTED),
+        ]
+    };
+    p.add(egui::Shape::line(
+        chev,
+        Stroke::new(
+            1.3_f32,
+            if is_open {
+                crate::modern_ui::theme::ACCENT_PIANO
+            } else {
+                TEXT_MUTED
+            },
+        ),
     ));
 
     egui::popup_below_widget(
@@ -407,28 +423,52 @@ pub fn modern_select<T: PartialEq + Copy>(
         &resp,
         egui::PopupCloseBehavior::CloseOnClick,
         |ui| {
-            ui.set_min_width(width.max(108.0));
+            let pop_w = width.max(122.0);
+            ui.set_min_width(pop_w);
             ui.spacing_mut().item_spacing.y = 2.0;
+            let sel_accent = crate::modern_ui::theme::ACCENT_PIANO;
             for (lbl, val) in options {
                 let selected = *val == *current;
+                let (row_rect, row_resp) =
+                    ui.allocate_exact_size(Vec2::new(pop_w, 24.0), Sense::click());
+                let row_resp = row_resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+                let rp = ui.painter();
                 let fill = if selected {
-                    dim_accent(accent, 42)
+                    dim_accent(sel_accent, 36)
+                } else if row_resp.hovered() {
+                    BG_SURFACE_2
                 } else {
                     Color32::TRANSPARENT
                 };
-                let txt_col = if selected { accent } else { TEXT_PRIMARY };
-                let btn = ui
-                    .add_sized(
-                        [ui.available_width(), 22.0],
-                        egui::Button::new(
-                            egui::RichText::new(*lbl).size(10.5).strong().color(txt_col),
-                        )
-                        .fill(fill)
-                        .stroke(Stroke::NONE)
-                        .corner_radius(CornerRadius::same(4)),
-                    )
-                    .on_hover_cursor(egui::CursorIcon::PointingHand);
-                if btn.clicked() {
+                if fill != Color32::TRANSPARENT {
+                    rp.rect_filled(row_rect, CornerRadius::same(5), fill);
+                }
+                rp.text(
+                    Pos2::new(row_rect.left() + 9.0, row_rect.center().y),
+                    Align2::LEFT_CENTER,
+                    *lbl,
+                    FontId::proportional(11.0),
+                    if selected {
+                        sel_accent
+                    } else if row_resp.hovered() {
+                        TEXT_PRIMARY
+                    } else {
+                        TEXT_SECONDARY
+                    },
+                );
+                if selected {
+                    let rx = row_rect.right() - 12.0;
+                    let ry = row_rect.center().y;
+                    rp.add(egui::Shape::line(
+                        vec![
+                            Pos2::new(rx - 3.5, ry),
+                            Pos2::new(rx - 1.0, ry + 2.8),
+                            Pos2::new(rx + 4.0, ry - 3.0),
+                        ],
+                        Stroke::new(1.5_f32, sel_accent),
+                    ));
+                }
+                if row_resp.clicked() {
                     if !selected {
                         *current = *val;
                         changed = true;
@@ -668,12 +708,23 @@ pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32
         Stroke::new(1.0_f32, BORDER_SUBTLE),
         egui::StrokeKind::Inside,
     );
+    // Vertical subtle gradient fill inside the track (darker base -> brighter near cap)
     let fill_h = (*value * (rect.height() - 4.0)).max(0.0);
-    let fill_rect = Rect::from_min_max(
-        Pos2::new(rect.left() + 2.0, rect.bottom() - 2.0 - fill_h),
-        Pos2::new(rect.right() - 2.0, rect.bottom() - 2.0),
-    );
-    p.rect_filled(fill_rect, CornerRadius::same(2), dim_accent(accent, 225));
+    if fill_h > 1.0 {
+        let steps = 8usize;
+        let seg_h = fill_h / steps as f32;
+        for s in 0..steps {
+            let t = s as f32 / (steps - 1) as f32;
+            let alpha = (95.0 + t * 135.0).round() as u8;
+            let y1 = rect.bottom() - 2.0 - (s as f32) * seg_h;
+            let y0 = (y1 - seg_h - 0.5).max(rect.bottom() - 2.0 - fill_h);
+            let seg = Rect::from_min_max(
+                Pos2::new(rect.left() + 2.5, y0),
+                Pos2::new(rect.right() - 2.5, y1),
+            );
+            p.rect_filled(seg, CornerRadius::same(1), dim_accent(accent, alpha));
+        }
+    }
     let cap_y = (rect.bottom() - 4.0 - *value * (rect.height() - 8.0))
         .clamp(rect.top() + 4.0, rect.bottom() - 4.0);
     let cap = Rect::from_center_size(

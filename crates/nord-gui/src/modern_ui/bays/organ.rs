@@ -1,6 +1,6 @@
 //! Organ engine bay (Amber): 9 harmonic drawbars, model selector, percussion, vibrato, rotary.
 
-use super::{bay_card, sound_pill_button, sub_panel, zone_and_flags_strip};
+use super::{bay_card, layer_button, sound_pill_button, sub_panel, zone_and_flags_strip};
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::modern_ui::state::{BrowserScope, ModernUiState};
 use crate::modern_ui::theme::{ACCENT_FX, ACCENT_ORGAN, TEXT_MUTED};
@@ -64,7 +64,7 @@ pub fn render_organ_bay(
                 ui.set_width(58.0);
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        if chip_button(ui, "A", state.organ_a_active, ACCENT_ORGAN).clicked() {
+                        if layer_button(ui, "A", state.organ_a_active, ACCENT_ORGAN).clicked() {
                             state.organ_a_active = !state.organ_a_active;
                             audio.send_command(AudioCommand::SetLayerActive(
                                 0,
@@ -77,7 +77,7 @@ pub fn render_organ_bay(
                         }
                     });
                     ui.vertical(|ui| {
-                        if chip_button(ui, "B", state.organ_b_active, ACCENT_ORGAN).clicked() {
+                        if layer_button(ui, "B", state.organ_b_active, ACCENT_ORGAN).clicked() {
                             state.organ_b_active = !state.organ_b_active;
                             audio.send_command(AudioCommand::SetLayerActive(
                                 1,

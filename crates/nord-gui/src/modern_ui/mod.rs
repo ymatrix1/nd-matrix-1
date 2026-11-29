@@ -122,18 +122,36 @@ pub fn render_modern_ui(
                     };
                     ui.label(egui::RichText::new(msg).size(11.0).color(TEXT_SECONDARY));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.small_button("X").clicked() {
+                        if ui
+                            .add_sized(
+                                [22.0, 22.0],
+                                egui::Button::new(
+                                    egui::RichText::new("×")
+                                        .size(13.0)
+                                        .strong()
+                                        .color(TEXT_SECONDARY),
+                                )
+                                .fill(theme::BG_SURFACE_2)
+                                .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                                .corner_radius(CornerRadius::same(5)),
+                            )
+                            .on_hover_text("Dismiss setup reminder")
+                            .clicked()
+                        {
                             modern.setup_banner_dismissed = true;
                         }
                         if ui
-                            .add(
+                            .add_sized(
+                                [118.0, 23.0],
                                 egui::Button::new(
                                     egui::RichText::new("Open Quick Setup")
                                         .size(10.5)
                                         .strong()
                                         .color(Color32::from_rgb(9, 11, 16)),
                                 )
-                                .fill(ACCENT_PIANO),
+                                .fill(ACCENT_PIANO)
+                                .stroke(Stroke::NONE)
+                                .corner_radius(CornerRadius::same(6)),
                             )
                             .clicked()
                         {
@@ -477,36 +495,63 @@ fn render_top_bar(
                 });
             });
 
-        // Responsive Layout Switcher
-        for (lbl, mode, tip) in [
-            (
-                "Auto",
-                LayoutMode::Auto,
-                "Automatic responsive layout (2x2 / Inline / Tabs)",
-            ),
-            (
-                "Inline",
-                LayoutMode::Inline,
-                "All 4 engine bays side-by-side (horizontal scroll if narrow)",
-            ),
-            (
-                "2x2",
-                LayoutMode::Stacked,
-                "2x2 studio console grid (Organ/Piano + Synth/Effects)",
-            ),
-            (
-                "Tabs",
-                LayoutMode::Compact,
-                "Single focused bay with section tabs",
-            ),
-        ] {
-            if chip_button(ui, lbl, modern.layout == mode, ACCENT_PIANO)
-                .on_hover_text(tip)
-                .clicked()
-            {
-                modern.layout = mode;
-            }
-        }
+        // Segmented Responsive Layout Switcher [ Auto | Inline | 2x2 | Tabs ] (matches HTML)
+        egui::Frame::NONE
+            .fill(BG_INSET)
+            .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+            .corner_radius(CornerRadius::same(6))
+            .inner_margin(egui::Margin::same(2))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 2.0;
+                    for (lbl, mode, tip) in [
+                        (
+                            "Auto",
+                            LayoutMode::Auto,
+                            "Automatic responsive layout (2x2 / Inline / Tabs)",
+                        ),
+                        (
+                            "Inline",
+                            LayoutMode::Inline,
+                            "All 4 engine bays side-by-side (horizontal scroll if narrow)",
+                        ),
+                        (
+                            "2x2",
+                            LayoutMode::Stacked,
+                            "2x2 studio console grid (Organ/Piano + Synth/Effects)",
+                        ),
+                        (
+                            "Tabs",
+                            LayoutMode::Compact,
+                            "Single focused bay with section tabs",
+                        ),
+                    ] {
+                        let active = modern.layout == mode;
+                        let fill = if active {
+                            theme::BG_SURFACE_3
+                        } else {
+                            Color32::TRANSPARENT
+                        };
+                        let txt = if active { TEXT_PRIMARY } else { TEXT_MUTED };
+                        if ui
+                            .add_sized(
+                                [0.0, 18.0],
+                                egui::Button::new(
+                                    egui::RichText::new(lbl).size(9.5).strong().color(txt),
+                                )
+                                .fill(fill)
+                                .stroke(Stroke::NONE)
+                                .corner_radius(CornerRadius::same(4)),
+                            )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                            .on_hover_text(tip)
+                            .clicked()
+                        {
+                            modern.layout = mode;
+                        }
+                    }
+                });
+            });
         // Font / UI Scale controls (A- / % / A+)
         if ui
             .small_button("A-")
@@ -558,7 +603,19 @@ fn render_top_bar(
             } else {
                 ("Setup", ACCENT_ORGAN)
             };
-            if chip_button(ui, setup_lbl, true, setup_col)
+            if ui
+                .add_sized(
+                    [56.0, 24.0],
+                    egui::Button::new(
+                        egui::RichText::new(setup_lbl)
+                            .size(10.5)
+                            .strong()
+                            .color(setup_col),
+                    )
+                    .fill(theme::BG_SURFACE_2)
+                    .stroke(Stroke::new(1.0_f32, setup_col))
+                    .corner_radius(CornerRadius::same(6)),
+                )
                 .on_hover_text("Open Guided Quick Setup (Firmware, Sound Bank & Audio)")
                 .clicked()
             {
