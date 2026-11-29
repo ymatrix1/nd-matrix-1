@@ -516,9 +516,9 @@ fn render_top_bar(
                             "All 4 engine bays side-by-side (horizontal scroll if narrow)",
                         ),
                         (
-                            "2x2",
+                            "2×2",
                             LayoutMode::Stacked,
-                            "2x2 studio console grid (Organ/Piano + Synth/Effects)",
+                            "2×2 studio console grid (Organ/Piano + Synth/Effects)",
                         ),
                         (
                             "Tabs",

@@ -69,6 +69,38 @@ pub fn power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
     resp
 }
 
+/// Compact 18x18 power toggle sized to match row button height (VIB/CHOR, PERCUSSION).
+pub fn mini_power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    if resp.clicked() {
+        *on = !*on;
+    }
+    let p = ui.painter();
+    let c = rect.center();
+    let bg = if *on {
+        dim_accent(accent, 42)
+    } else {
+        BG_INSET
+    };
+    let stroke_c = if *on { accent } else { BORDER_STRONG };
+    let icon_c = if *on { accent } else { TEXT_MUTED };
+    p.circle(c, 8.2, bg, Stroke::new(1.1_f32, stroke_c));
+    let r = 3.8;
+    let pts: Vec<Pos2> = (0..=14)
+        .map(|i| {
+            let a = -PI * 0.25 + (i as f32 / 14.0) * (PI * 1.5);
+            Pos2::new(c.x + r * a.cos(), c.y + r * a.sin())
+        })
+        .collect();
+    p.add(egui::Shape::line(pts, Stroke::new(1.4_f32, icon_c)));
+    p.line_segment(
+        [Pos2::new(c.x, c.y - 4.5), Pos2::new(c.x, c.y - 0.6)],
+        Stroke::new(1.5_f32, icon_c),
+    );
+    resp
+}
+
 /// Crisp 6px circular LED status dot (matches HTML FX/Morph card header dots).
 pub fn led_dot(ui: &mut Ui, on: bool, accent: Color32) {
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());

@@ -49,6 +49,10 @@ pub fn render_piano_bay(
         });
         ui.separator();
 
+        if !(state.piano_a_active || state.piano_b_active) && bank_loaded {
+            ui.multiply_opacity(0.42);
+        }
+
         if !bank_loaded {
             // Clear inline empty state matching the HTML mockup's centered card + music note badge
             ui.vertical_centered(|ui| {

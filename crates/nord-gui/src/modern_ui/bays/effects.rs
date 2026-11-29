@@ -46,456 +46,502 @@ pub fn render_effects_bay(
                 },
             ));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                for (idx, lbl) in [(3, "Glb"), (2, "Syn"), (1, "Pno"), (0, "Org")] {
-                    if chip_button(ui, lbl, state.fx_focus == idx, ACCENT_FX).clicked() {
-                        state.fx_focus = idx;
-                    }
-                }
+                // Segmented [ Pno | Org | Syn | Glb ] capsule matching HTML
+                egui::Frame::NONE
+                    .fill(crate::modern_ui::theme::BG_INSET)
+                    .stroke(egui::Stroke::new(
+                        1.0_f32,
+                        crate::modern_ui::theme::BORDER_SUBTLE,
+                    ))
+                    .corner_radius(egui::CornerRadius::same(6))
+                    .inner_margin(egui::Margin::same(2))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 2.0;
+                            for (idx, lbl) in [(1, "Pno"), (0, "Org"), (2, "Syn"), (3, "Glb")] {
+                                let active = state.fx_focus == idx;
+                                let fill = if active {
+                                    crate::modern_ui::theme::BG_SURFACE_3
+                                } else {
+                                    egui::Color32::TRANSPARENT
+                                };
+                                let txt = if active {
+                                    crate::modern_ui::theme::TEXT_PRIMARY
+                                } else {
+                                    crate::modern_ui::theme::TEXT_MUTED
+                                };
+                                if ui
+                                    .add_sized(
+                                        [28.0, 18.0],
+                                        egui::Button::new(
+                                            egui::RichText::new(lbl).size(9.5).strong().color(txt),
+                                        )
+                                        .fill(fill)
+                                        .stroke(egui::Stroke::NONE)
+                                        .corner_radius(egui::CornerRadius::same(4)),
+                                    )
+                                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                    .clicked()
+                                {
+                                    state.fx_focus = idx;
+                                }
+                            }
+                        });
+                    });
             });
         });
         ui.separator();
 
-        ui.columns(2, |cols| {
-            // Row 1: Mod 1 & Mod 2
-            sub_panel(&mut cols[0], |ui| {
-                ui.set_min_height(66.0);
-                ui.horizontal(|ui| {
-                    led_dot(ui, state.mod1_amount > 0.01, ACCENT_FX);
-                    ui.label(
-                        egui::RichText::new("MOD 1")
-                            .size(9.5)
-                            .strong()
-                            .color(ACCENT_FX),
-                    );
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        const MOD1_OPTS: [(&str, Mod1Type); 6] = [
-                            ("Tremolo", Mod1Type::Tremolo),
-                            ("AutoPan", Mod1Type::AutoPan),
-                            ("RingMod", Mod1Type::RingMod),
-                            ("Wah", Mod1Type::Wah),
-                            ("AutoWah", Mod1Type::AutoWah),
-                            ("Pump", Mod1Type::Pump),
-                        ];
-                        if modern_select(
+        ui.scope(|ui| {
+            if !modern.fx_enabled {
+                ui.multiply_opacity(0.42);
+            }
+            ui.columns(2, |cols| {
+                // Row 1: Mod 1 & Mod 2
+                sub_panel(&mut cols[0], |ui| {
+                    ui.set_min_height(66.0);
+                    ui.horizontal(|ui| {
+                        led_dot(ui, state.mod1_amount > 0.01, ACCENT_FX);
+                        ui.label(
+                            egui::RichText::new("MOD 1")
+                                .size(9.5)
+                                .strong()
+                                .color(ACCENT_FX),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            const MOD1_OPTS: [(&str, Mod1Type); 6] = [
+                                ("Tremolo", Mod1Type::Tremolo),
+                                ("AutoPan", Mod1Type::AutoPan),
+                                ("RingMod", Mod1Type::RingMod),
+                                ("Wah", Mod1Type::Wah),
+                                ("AutoWah", Mod1Type::AutoWah),
+                                ("Pump", Mod1Type::Pump),
+                            ];
+                            if modern_select(
+                                ui,
+                                "modern_mod1",
+                                &mut state.mod1_type,
+                                &MOD1_OPTS,
+                                96.0,
+                                ACCENT_FX,
+                            ) {
+                                audio.send_command(AudioCommand::SetFxMod1 {
+                                    kind: state.mod1_type,
+                                    rate: state.mod1_rate,
+                                    amount: state.mod1_amount,
+                                });
+                            }
+                        });
+                    });
+                    ui.add_space(4.0);
+                    spaced_knob_row(ui, 2, 50.0, |ui| {
+                        let r = arc_knob(
                             ui,
-                            "modern_mod1",
-                            &mut state.mod1_type,
-                            &MOD1_OPTS,
-                            96.0,
+                            "Rate",
+                            &mut state.mod1_rate,
+                            0.1,
+                            10.0,
+                            2.0,
+                            "Hz",
                             ACCENT_FX,
-                        ) {
+                            24.0,
+                            morph,
+                        );
+                        let a = arc_knob(
+                            ui,
+                            "Amt",
+                            &mut state.mod1_amount,
+                            0.0,
+                            1.0,
+                            0.0,
+                            "%",
+                            ACCENT_FX,
+                            24.0,
+                            morph,
+                        );
+                        if r || a {
                             audio.send_command(AudioCommand::SetFxMod1 {
                                 kind: state.mod1_type,
                                 rate: state.mod1_rate,
                                 amount: state.mod1_amount,
                             });
+                            modern.dirty = true;
                         }
                     });
                 });
-                ui.add_space(4.0);
-                spaced_knob_row(ui, 2, 50.0, |ui| {
-                    let r = arc_knob(
-                        ui,
-                        "Rate",
-                        &mut state.mod1_rate,
-                        0.1,
-                        10.0,
-                        2.0,
-                        "Hz",
-                        ACCENT_FX,
-                        24.0,
-                        morph,
-                    );
-                    let a = arc_knob(
-                        ui,
-                        "Amt",
-                        &mut state.mod1_amount,
-                        0.0,
-                        1.0,
-                        0.0,
-                        "%",
-                        ACCENT_FX,
-                        24.0,
-                        morph,
-                    );
-                    if r || a {
-                        audio.send_command(AudioCommand::SetFxMod1 {
-                            kind: state.mod1_type,
-                            rate: state.mod1_rate,
-                            amount: state.mod1_amount,
-                        });
-                        modern.dirty = true;
-                    }
-                });
-            });
 
-            sub_panel(&mut cols[1], |ui| {
-                ui.set_min_height(66.0);
-                ui.horizontal(|ui| {
-                    led_dot(ui, state.mod2_amount > 0.01, ACCENT_FX);
-                    ui.label(
-                        egui::RichText::new("MOD 2")
-                            .size(9.5)
-                            .strong()
-                            .color(ACCENT_FX),
-                    );
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        const MOD2_OPTS: [(&str, Mod2Type); 6] = [
-                            ("Chorus", Mod2Type::Chorus),
-                            ("Flanger", Mod2Type::Flanger),
-                            ("Phaser", Mod2Type::Phaser),
-                            ("Vibe", Mod2Type::Vibe),
-                            ("Ensemble", Mod2Type::Ensemble),
-                            ("Spin", Mod2Type::Spin),
-                        ];
-                        if modern_select(
+                sub_panel(&mut cols[1], |ui| {
+                    ui.set_min_height(66.0);
+                    ui.horizontal(|ui| {
+                        led_dot(ui, state.mod2_amount > 0.01, ACCENT_FX);
+                        ui.label(
+                            egui::RichText::new("MOD 2")
+                                .size(9.5)
+                                .strong()
+                                .color(ACCENT_FX),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            const MOD2_OPTS: [(&str, Mod2Type); 6] = [
+                                ("Chorus", Mod2Type::Chorus),
+                                ("Flanger", Mod2Type::Flanger),
+                                ("Phaser", Mod2Type::Phaser),
+                                ("Vibe", Mod2Type::Vibe),
+                                ("Ensemble", Mod2Type::Ensemble),
+                                ("Spin", Mod2Type::Spin),
+                            ];
+                            if modern_select(
+                                ui,
+                                "modern_mod2",
+                                &mut state.mod2_type,
+                                &MOD2_OPTS,
+                                96.0,
+                                ACCENT_FX,
+                            ) {
+                                audio.send_command(AudioCommand::SetFxMod2 {
+                                    kind: state.mod2_type,
+                                    rate: state.mod2_rate,
+                                    amount: state.mod2_amount,
+                                });
+                            }
+                        });
+                    });
+                    ui.add_space(4.0);
+                    spaced_knob_row(ui, 2, 50.0, |ui| {
+                        let r = arc_knob(
                             ui,
-                            "modern_mod2",
-                            &mut state.mod2_type,
-                            &MOD2_OPTS,
-                            96.0,
+                            "Rate",
+                            &mut state.mod2_rate,
+                            0.1,
+                            10.0,
+                            2.0,
+                            "Hz",
                             ACCENT_FX,
-                        ) {
+                            24.0,
+                            false,
+                        );
+                        let a = arc_knob(
+                            ui,
+                            "Amt",
+                            &mut state.mod2_amount,
+                            0.0,
+                            1.0,
+                            0.35,
+                            "%",
+                            ACCENT_FX,
+                            24.0,
+                            morph,
+                        );
+                        if r || a {
                             audio.send_command(AudioCommand::SetFxMod2 {
                                 kind: state.mod2_type,
                                 rate: state.mod2_rate,
                                 amount: state.mod2_amount,
                             });
+                            modern.dirty = true;
                         }
                     });
                 });
-                ui.add_space(4.0);
-                spaced_knob_row(ui, 2, 50.0, |ui| {
-                    let r = arc_knob(
-                        ui,
-                        "Rate",
-                        &mut state.mod2_rate,
-                        0.1,
-                        10.0,
-                        2.0,
-                        "Hz",
-                        ACCENT_FX,
-                        24.0,
-                        false,
-                    );
-                    let a = arc_knob(
-                        ui,
-                        "Amt",
-                        &mut state.mod2_amount,
-                        0.0,
-                        1.0,
-                        0.35,
-                        "%",
-                        ACCENT_FX,
-                        24.0,
-                        morph,
-                    );
-                    if r || a {
-                        audio.send_command(AudioCommand::SetFxMod2 {
-                            kind: state.mod2_type,
-                            rate: state.mod2_rate,
-                            amount: state.mod2_amount,
-                        });
-                        modern.dirty = true;
-                    }
-                });
             });
-        });
-        ui.add_space(5.0);
-        // Row 2: Delay & Amp/EQ
-        let fx_slot = (state.fx_focus as u8).min(5);
-        ui.columns(2, |cols| {
-            sub_panel(&mut cols[0], |ui| {
-                ui.horizontal(|ui| {
-                    led_dot(ui, state.delay_on, ACCENT_FX);
-                    if chip_button(ui, "DELAY", state.delay_on, ACCENT_FX).clicked() {
-                        state.delay_on = !state.delay_on;
-                        audio.send_command(AudioCommand::SetFxDelay {
-                            enabled: state.delay_on,
-                            feedback: state.delay_feedback,
-                            mix: state.delay_mix,
-                        });
-                    }
-                    if chip_button(ui, "PP", modern.fx_dly_pp, ACCENT_FX).clicked() {
-                        modern.fx_dly_pp = !modern.fx_dly_pp;
-                        audio.send_command(AudioCommand::Fx(FxEdit::Flag {
-                            slot: fx_slot,
-                            param: FxFlag::DelayPingPong,
-                            on: modern.fx_dly_pp,
-                        }));
-                    }
-                    if chip_button(ui, "Ana", modern.fx_dly_ana, ACCENT_FX).clicked() {
-                        modern.fx_dly_ana = !modern.fx_dly_ana;
-                        audio.send_command(AudioCommand::Fx(FxEdit::Flag {
-                            slot: fx_slot,
-                            param: FxFlag::DelayAnalog,
-                            on: modern.fx_dly_ana,
-                        }));
-                    }
-                });
-                ui.add_space(4.0);
-                spaced_knob_row(ui, 2, 50.0, |ui| {
-                    let f = arc_knob(
-                        ui,
-                        "Fdbk",
-                        &mut state.delay_feedback,
-                        0.0,
-                        1.0,
-                        0.35,
-                        "%",
-                        ACCENT_FX,
-                        24.0,
-                        false,
-                    );
-                    let m = arc_knob(
-                        ui,
-                        "Mix",
-                        &mut state.delay_mix,
-                        0.0,
-                        1.0,
-                        0.25,
-                        "%",
-                        ACCENT_FX,
-                        24.0,
-                        morph,
-                    );
-                    if f || m {
-                        audio.send_command(AudioCommand::SetFxDelay {
-                            enabled: state.delay_on,
-                            feedback: state.delay_feedback,
-                            mix: state.delay_mix,
-                        });
-                        modern.dirty = true;
-                    }
-                });
-            });
-
-            sub_panel(&mut cols[1], |ui| {
-                ui.horizontal(|ui| {
-                    led_dot(ui, true, ACCENT_FX);
-                    ui.label(
-                        egui::RichText::new("AMP / EQ")
-                            .size(9.5)
-                            .strong()
-                            .color(ACCENT_FX),
-                    );
-                });
-                ui.add_space(4.0);
-                spaced_knob_row(ui, 4, 50.0, |ui| {
-                    let l = arc_knob(
-                        ui,
-                        "Low",
-                        &mut state.eq_bass,
-                        -12.0,
-                        12.0,
-                        0.0,
-                        "dB",
-                        ACCENT_FX,
-                        22.0,
-                        false,
-                    );
-                    let m = arc_knob(
-                        ui,
-                        "Mid",
-                        &mut state.eq_mid,
-                        -12.0,
-                        12.0,
-                        0.0,
-                        "dB",
-                        ACCENT_FX,
-                        22.0,
-                        false,
-                    );
-                    let h = arc_knob(
-                        ui,
-                        "High",
-                        &mut state.eq_treble,
-                        -12.0,
-                        12.0,
-                        0.0,
-                        "dB",
-                        ACCENT_FX,
-                        22.0,
-                        false,
-                    );
-                    let d = arc_knob(
-                        ui,
-                        "Drv",
-                        &mut state.eq_drive,
-                        0.0,
-                        1.0,
-                        0.0,
-                        "%",
-                        ACCENT_FX,
-                        22.0,
-                        morph,
-                    );
-                    if l || m || h || d {
-                        audio.send_command(AudioCommand::SetFxEq {
-                            drive: state.eq_drive,
-                            bass: state.eq_bass,
-                            mid: state.eq_mid,
-                            mid_freq: state.eq_mid_freq,
-                            treble: state.eq_treble,
-                        });
-                        modern.dirty = true;
-                    }
-                });
-            });
-        });
-        ui.add_space(5.0);
-        // Row 3: Comp (with GR Meter) & Reverb (with 3x2 Room Grid)
-        ui.columns(2, |cols| {
-            sub_panel(&mut cols[0], |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(
-                        egui::RichText::new("COMP")
-                            .size(9.0)
-                            .strong()
-                            .color(ACCENT_FX),
-                    );
-                    if chip_button(ui, "Fast", modern.fx_comp_fast, ACCENT_FX).clicked() {
-                        modern.fx_comp_fast = !modern.fx_comp_fast;
-                        audio.send_command(AudioCommand::Fx(FxEdit::Flag {
-                            slot: fx_slot,
-                            param: FxFlag::CompFast,
-                            on: modern.fx_comp_fast,
-                        }));
-                    }
-                });
-                ui.horizontal(|ui| {
-                    if arc_knob(
-                        ui,
-                        "Amt",
-                        &mut state.master_comp,
-                        0.0,
-                        1.0,
-                        0.25,
-                        "%",
-                        ACCENT_FX,
-                        26.0,
-                        false,
-                    ) {
-                        audio.send_command(AudioCommand::SetMasterComp(state.master_comp));
-                        audio.send_command(AudioCommand::Fx(FxEdit::Float {
-                            slot: fx_slot,
-                            param: FxFloat::CompAmount,
-                            value: state.master_comp,
-                        }));
-                        modern.dirty = true;
-                    }
-                    gain_reduction_meter(ui, state.master_comp);
-                });
-            });
-
-            sub_panel(&mut cols[1], |ui| {
-                ui.horizontal(|ui| {
-                    led_dot(ui, state.reverb_mix > 0.01, ACCENT_FX);
-                    ui.label(
-                        egui::RichText::new("REVERB")
-                            .size(9.5)
-                            .strong()
-                            .color(ACCENT_FX),
-                    );
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if chip_button(ui, "Bright", modern.fx_rev_bright, ACCENT_FX).clicked() {
-                            modern.fx_rev_bright = !modern.fx_rev_bright;
-                            let color = if modern.fx_rev_bright {
-                                ReverbColor::Bright
-                            } else {
-                                ReverbColor::Normal
-                            };
-                            audio.send_command(AudioCommand::Fx(FxEdit::ReverbColor {
-                                slot: fx_slot,
-                                color,
-                            }));
+            ui.add_space(5.0);
+            // Row 2: Delay & Amp/EQ
+            let fx_slot = (state.fx_focus as u8).min(5);
+            ui.columns(2, |cols| {
+                sub_panel(&mut cols[0], |ui| {
+                    ui.horizontal(|ui| {
+                        led_dot(ui, state.delay_on, ACCENT_FX);
+                        if chip_button(ui, "DELAY", state.delay_on, ACCENT_FX).clicked() {
+                            state.delay_on = !state.delay_on;
+                            audio.send_command(AudioCommand::SetFxDelay {
+                                enabled: state.delay_on,
+                                feedback: state.delay_feedback,
+                                mix: state.delay_mix,
+                            });
                         }
-                        if chip_button(ui, "Chor", modern.fx_rev_var, ACCENT_FX).clicked() {
-                            modern.fx_rev_var = !modern.fx_rev_var;
+                        if chip_button(ui, "PP", modern.fx_dly_pp, ACCENT_FX).clicked() {
+                            modern.fx_dly_pp = !modern.fx_dly_pp;
                             audio.send_command(AudioCommand::Fx(FxEdit::Flag {
                                 slot: fx_slot,
-                                param: FxFlag::ReverbVariation,
-                                on: modern.fx_rev_var,
+                                param: FxFlag::DelayPingPong,
+                                on: modern.fx_dly_pp,
+                            }));
+                        }
+                        if chip_button(ui, "Ana", modern.fx_dly_ana, ACCENT_FX).clicked() {
+                            modern.fx_dly_ana = !modern.fx_dly_ana;
+                            audio.send_command(AudioCommand::Fx(FxEdit::Flag {
+                                slot: fx_slot,
+                                param: FxFlag::DelayAnalog,
+                                on: modern.fx_dly_ana,
                             }));
                         }
                     });
+                    ui.add_space(4.0);
+                    spaced_knob_row(ui, 2, 50.0, |ui| {
+                        let f = arc_knob(
+                            ui,
+                            "Fdbk",
+                            &mut state.delay_feedback,
+                            0.0,
+                            1.0,
+                            0.35,
+                            "%",
+                            ACCENT_FX,
+                            24.0,
+                            false,
+                        );
+                        let m = arc_knob(
+                            ui,
+                            "Mix",
+                            &mut state.delay_mix,
+                            0.0,
+                            1.0,
+                            0.25,
+                            "%",
+                            ACCENT_FX,
+                            24.0,
+                            morph,
+                        );
+                        if f || m {
+                            audio.send_command(AudioCommand::SetFxDelay {
+                                enabled: state.delay_on,
+                                feedback: state.delay_feedback,
+                                mix: state.delay_mix,
+                            });
+                            modern.dirty = true;
+                        }
+                    });
                 });
-                ui.add_space(3.0);
-                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    if arc_knob(
-                        ui,
-                        "Mix",
-                        &mut state.reverb_mix,
-                        0.0,
-                        1.0,
-                        0.35,
-                        "%",
-                        ACCENT_FX,
-                        26.0,
-                        morph,
-                    ) {
-                        audio.send_command(AudioCommand::SetFxReverb {
-                            model: state.reverb_model,
-                            mix: state.reverb_mix,
-                        });
-                        modern.dirty = true;
-                    }
-                    let cell_w = ((ui.available_width() - 10.0) / 3.0).clamp(52.0, 96.0);
-                    egui::Grid::new("modern_rev_rooms")
-                        .num_columns(3)
-                        .spacing(Vec2::new(4.0, 4.0))
-                        .show(ui, |ui| {
-                            for (i, (lbl, m)) in [
-                                ("Spring", ReverbModel::Spring),
-                                ("Booth", ReverbModel::Booth),
-                                ("Room", ReverbModel::Room),
-                                ("Stage", ReverbModel::Stage),
-                                ("Hall", ReverbModel::Hall),
-                                ("Cath", ReverbModel::Cathedral),
-                            ]
-                            .into_iter()
-                            .enumerate()
+
+                sub_panel(&mut cols[1], |ui| {
+                    ui.horizontal(|ui| {
+                        led_dot(ui, true, ACCENT_FX);
+                        ui.label(
+                            egui::RichText::new("AMP / EQ")
+                                .size(9.5)
+                                .strong()
+                                .color(ACCENT_FX),
+                        );
+                    });
+                    ui.add_space(4.0);
+                    spaced_knob_row(ui, 4, 50.0, |ui| {
+                        let l = arc_knob(
+                            ui,
+                            "Low",
+                            &mut state.eq_bass,
+                            -12.0,
+                            12.0,
+                            0.0,
+                            "dB",
+                            ACCENT_FX,
+                            22.0,
+                            false,
+                        );
+                        let m = arc_knob(
+                            ui,
+                            "Mid",
+                            &mut state.eq_mid,
+                            -12.0,
+                            12.0,
+                            0.0,
+                            "dB",
+                            ACCENT_FX,
+                            22.0,
+                            false,
+                        );
+                        let h = arc_knob(
+                            ui,
+                            "High",
+                            &mut state.eq_treble,
+                            -12.0,
+                            12.0,
+                            0.0,
+                            "dB",
+                            ACCENT_FX,
+                            22.0,
+                            false,
+                        );
+                        let d = arc_knob(
+                            ui,
+                            "Drv",
+                            &mut state.eq_drive,
+                            0.0,
+                            1.0,
+                            0.0,
+                            "%",
+                            ACCENT_FX,
+                            22.0,
+                            morph,
+                        );
+                        if l || m || h || d {
+                            audio.send_command(AudioCommand::SetFxEq {
+                                drive: state.eq_drive,
+                                bass: state.eq_bass,
+                                mid: state.eq_mid,
+                                mid_freq: state.eq_mid_freq,
+                                treble: state.eq_treble,
+                            });
+                            modern.dirty = true;
+                        }
+                    });
+                });
+            });
+            ui.add_space(5.0);
+            // Row 3: Comp (with GR Meter) & Reverb (with 3x2 Room Grid)
+            ui.columns(2, |cols| {
+                sub_panel(&mut cols[0], |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            egui::RichText::new("COMP")
+                                .size(9.0)
+                                .strong()
+                                .color(ACCENT_FX),
+                        );
+                        if chip_button(ui, "Fast", modern.fx_comp_fast, ACCENT_FX).clicked() {
+                            modern.fx_comp_fast = !modern.fx_comp_fast;
+                            audio.send_command(AudioCommand::Fx(FxEdit::Flag {
+                                slot: fx_slot,
+                                param: FxFlag::CompFast,
+                                on: modern.fx_comp_fast,
+                            }));
+                        }
+                    });
+                    ui.horizontal(|ui| {
+                        if arc_knob(
+                            ui,
+                            "Amt",
+                            &mut state.master_comp,
+                            0.0,
+                            1.0,
+                            0.25,
+                            "%",
+                            ACCENT_FX,
+                            26.0,
+                            false,
+                        ) {
+                            audio.send_command(AudioCommand::SetMasterComp(state.master_comp));
+                            audio.send_command(AudioCommand::Fx(FxEdit::Float {
+                                slot: fx_slot,
+                                param: FxFloat::CompAmount,
+                                value: state.master_comp,
+                            }));
+                            modern.dirty = true;
+                        }
+                        gain_reduction_meter(ui, state.master_comp);
+                    });
+                });
+
+                sub_panel(&mut cols[1], |ui| {
+                    ui.horizontal(|ui| {
+                        led_dot(ui, state.reverb_mix > 0.01, ACCENT_FX);
+                        ui.label(
+                            egui::RichText::new("REVERB")
+                                .size(9.5)
+                                .strong()
+                                .color(ACCENT_FX),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if chip_button(ui, "Bright", modern.fx_rev_bright, ACCENT_FX).clicked()
                             {
-                                let active = state.reverb_model == m;
-                                let fill = if active {
-                                    crate::modern_ui::theme::dim_accent(ACCENT_FX, 48)
+                                modern.fx_rev_bright = !modern.fx_rev_bright;
+                                let color = if modern.fx_rev_bright {
+                                    ReverbColor::Bright
                                 } else {
-                                    crate::modern_ui::theme::BG_SURFACE_2
+                                    ReverbColor::Normal
                                 };
-                                let stroke = if active {
-                                    ACCENT_FX
-                                } else {
-                                    crate::modern_ui::theme::BORDER_SUBTLE
-                                };
-                                let txt = if active {
-                                    crate::modern_ui::theme::TEXT_PRIMARY
-                                } else {
-                                    crate::modern_ui::theme::TEXT_SECONDARY
-                                };
-                                if ui
-                                    .add_sized(
-                                        [cell_w, 22.0],
-                                        egui::Button::new(
-                                            egui::RichText::new(lbl).size(10.0).strong().color(txt),
-                                        )
-                                        .fill(fill)
-                                        .stroke(egui::Stroke::new(1.0_f32, stroke))
-                                        .corner_radius(egui::CornerRadius::same(5)),
-                                    )
-                                    .clicked()
-                                {
-                                    state.reverb_model = m;
-                                    audio.send_command(AudioCommand::SetFxReverb {
-                                        model: state.reverb_model,
-                                        mix: state.reverb_mix,
-                                    });
-                                    modern.dirty = true;
-                                }
-                                if i % 3 == 2 {
-                                    ui.end_row();
-                                }
+                                audio.send_command(AudioCommand::Fx(FxEdit::ReverbColor {
+                                    slot: fx_slot,
+                                    color,
+                                }));
+                            }
+                            if chip_button(ui, "Chor", modern.fx_rev_var, ACCENT_FX).clicked() {
+                                modern.fx_rev_var = !modern.fx_rev_var;
+                                audio.send_command(AudioCommand::Fx(FxEdit::Flag {
+                                    slot: fx_slot,
+                                    param: FxFlag::ReverbVariation,
+                                    on: modern.fx_rev_var,
+                                }));
                             }
                         });
+                    });
+                    ui.add_space(3.0);
+                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        if arc_knob(
+                            ui,
+                            "Mix",
+                            &mut state.reverb_mix,
+                            0.0,
+                            1.0,
+                            0.35,
+                            "%",
+                            ACCENT_FX,
+                            26.0,
+                            morph,
+                        ) {
+                            audio.send_command(AudioCommand::SetFxReverb {
+                                model: state.reverb_model,
+                                mix: state.reverb_mix,
+                            });
+                            modern.dirty = true;
+                        }
+                        let cell_w = ((ui.available_width() - 10.0) / 3.0).clamp(52.0, 96.0);
+                        egui::Grid::new("modern_rev_rooms")
+                            .num_columns(3)
+                            .spacing(Vec2::new(4.0, 4.0))
+                            .show(ui, |ui| {
+                                for (i, (lbl, m)) in [
+                                    ("Spring", ReverbModel::Spring),
+                                    ("Booth", ReverbModel::Booth),
+                                    ("Room", ReverbModel::Room),
+                                    ("Stage", ReverbModel::Stage),
+                                    ("Hall", ReverbModel::Hall),
+                                    ("Cath", ReverbModel::Cathedral),
+                                ]
+                                .into_iter()
+                                .enumerate()
+                                {
+                                    let active = state.reverb_model == m;
+                                    let fill = if active {
+                                        crate::modern_ui::theme::dim_accent(ACCENT_FX, 48)
+                                    } else {
+                                        crate::modern_ui::theme::BG_SURFACE_2
+                                    };
+                                    let stroke = if active {
+                                        ACCENT_FX
+                                    } else {
+                                        crate::modern_ui::theme::BORDER_SUBTLE
+                                    };
+                                    let txt = if active {
+                                        crate::modern_ui::theme::TEXT_PRIMARY
+                                    } else {
+                                        crate::modern_ui::theme::TEXT_SECONDARY
+                                    };
+                                    if ui
+                                        .add_sized(
+                                            [cell_w, 22.0],
+                                            egui::Button::new(
+                                                egui::RichText::new(lbl)
+                                                    .size(10.0)
+                                                    .strong()
+                                                    .color(txt),
+                                            )
+                                            .fill(fill)
+                                            .stroke(egui::Stroke::new(1.0_f32, stroke))
+                                            .corner_radius(egui::CornerRadius::same(5)),
+                                        )
+                                        .clicked()
+                                    {
+                                        state.reverb_model = m;
+                                        audio.send_command(AudioCommand::SetFxReverb {
+                                            model: state.reverb_model,
+                                            mix: state.reverb_mix,
+                                        });
+                                        modern.dirty = true;
+                                    }
+                                    if i % 3 == 2 {
+                                        ui.end_row();
+                                    }
+                                }
+                            });
+                    });
                 });
             });
         });
