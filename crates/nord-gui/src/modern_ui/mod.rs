@@ -27,8 +27,8 @@ use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
 use nord_core::midi::MidiEvent;
 use nord_core::morph::{CrossfadeWidth, MorphSource};
 use theme::{
-    ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, ACCENT_WARN, BG_CHASSIS, BG_INSET,
-    BG_SURFACE, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+    ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, ACCENT_WARN, BG_INSET, BG_SURFACE,
+    BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
 };
 use widgets::{
     arc_knob, chip_button, close_icon_button, gear_button, m1_badge, morph_capsule_pill,
@@ -45,6 +45,9 @@ pub fn render_modern_ui(
     os_update: &mut OsUpdatePanel,
 ) {
     ctx.set_zoom_factor(modern.ui_scale.clamp(0.85, 1.40));
+    if theme::is_light_mode() != modern.light_mode {
+        theme::apply_modern_visuals_mode(ctx, modern.light_mode);
+    }
 
     // Global keyboard shortcuts: Ctrl+K Preset Browser, Ctrl+S Save Preset, Escape closes overlays.
     ctx.input(|i| {
@@ -71,11 +74,16 @@ pub fn render_modern_ui(
     let bank_ok = library.archive.is_some();
 
     // 1. Top Command Bar
+    let topbar_fill = if modern.light_mode {
+        Color32::from_rgb(248, 250, 252)
+    } else {
+        Color32::from_rgb(19, 23, 34)
+    };
     egui::TopBottomPanel::top("ndm1_top_bar")
         .frame(
             egui::Frame::NONE
-                .fill(Color32::from_rgb(19, 23, 34))
-                .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                .fill(topbar_fill)
+                .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
                 .inner_margin(egui::Margin::symmetric(10, 5)),
         )
         .show(ctx, |ui| {
@@ -160,11 +168,16 @@ pub fn render_modern_ui(
     }
 
     // 2. Morph, Scene, Live, Split & Transpose Ribbon
+    let ribbon_fill = if modern.light_mode {
+        Color32::from_rgb(241, 245, 249)
+    } else {
+        Color32::from_rgb(17, 21, 32)
+    };
     egui::TopBottomPanel::top("ndm1_morph_ribbon")
         .frame(
             egui::Frame::NONE
-                .fill(Color32::from_rgb(17, 21, 32))
-                .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                .fill(ribbon_fill)
+                .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
                 .inner_margin(egui::Margin::symmetric(10, 4)),
         )
         .show(ctx, |ui| {
@@ -172,11 +185,16 @@ pub fn render_modern_ui(
         });
 
     // 4. Collapsible Performance Footer (Wheels / XY Pad + 4-Zone Keybed)
+    let footer_fill = if modern.light_mode {
+        Color32::from_rgb(241, 245, 249)
+    } else {
+        Color32::from_rgb(15, 19, 28)
+    };
     egui::TopBottomPanel::bottom("ndm1_perf_footer")
         .frame(
             egui::Frame::NONE
-                .fill(Color32::from_rgb(15, 19, 28))
-                .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                .fill(footer_fill)
+                .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
                 .inner_margin(egui::Margin::symmetric(10, 5)),
         )
         .show(ctx, |ui| {
@@ -187,44 +205,88 @@ pub fn render_modern_ui(
     egui::CentralPanel::default()
         .frame(
             egui::Frame::NONE
-                .fill(BG_CHASSIS)
-                .inner_margin(egui::Margin::symmetric(10, 8)),
+                .fill(theme::bg_chassis())
+                .inner_margin(egui::Margin::same(0)),
         )
         .show(ctx, |ui| {
             if eff == EffectiveLayout::Compact {
-                ui.horizontal(|ui| {
-                    for (lbl, tab, col) in [
-                        ("Organ", SectionTab::Organ, ACCENT_ORGAN),
-                        ("Piano", SectionTab::Piano, ACCENT_PIANO),
-                        ("Synth", SectionTab::Synth, ACCENT_SYNTH),
-                        ("Effects", SectionTab::Effects, ACCENT_FX),
-                    ] {
-                        if chip_button(ui, lbl, modern.active_section_tab == tab, col).clicked() {
-                            modern.active_section_tab = tab;
-                        }
-                    }
-                });
-                ui.add_space(6.0);
+                egui::Frame::NONE
+                    .inner_margin(egui::Margin {
+                        left: 10,
+                        right: 10,
+                        top: 8,
+                        bottom: 2,
+                    })
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            for (lbl, tab, col) in [
+                                ("Organ", SectionTab::Organ, ACCENT_ORGAN),
+                                ("Piano", SectionTab::Piano, ACCENT_PIANO),
+                                ("Synth", SectionTab::Synth, ACCENT_SYNTH),
+                                ("Effects", SectionTab::Effects, ACCENT_FX),
+                            ] {
+                                if chip_button(ui, lbl, modern.active_section_tab == tab, col)
+                                    .clicked()
+                                {
+                                    modern.active_section_tab = tab;
+                                }
+                            }
+                        });
+                    });
             }
 
             let avail_h = ui.available_height();
             let row_h = match eff {
-                EffectiveLayout::Stacked => ((avail_h - 14.0) * 0.5 - 14.0).max(274.0),
-                EffectiveLayout::Inline => (avail_h - 18.0).max(320.0),
-                EffectiveLayout::Compact => (avail_h - 46.0).max(300.0),
+                EffectiveLayout::Stacked => ((avail_h - 30.0) * 0.5 - 14.0).max(274.0),
+                EffectiveLayout::Inline => (avail_h - 34.0).max(320.0),
+                EffectiveLayout::Compact => (avail_h - 56.0).max(300.0),
             };
             ctx.data_mut(|d| d.insert_temp(egui::Id::new("ndm1_bay_row_height"), row_h));
 
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
-                .show(ui, |ui| match eff {
-                    EffectiveLayout::Inline => {
-                        egui::ScrollArea::horizontal()
-                            .id_salt("ndm1_inline_hscroll")
-                            .auto_shrink([false, false])
-                            .show(ui, |ui| {
-                                ui.set_min_width(ui.available_width().max(1760.0));
-                                ui.columns(4, |cols| {
+                .show(ui, |ui| {
+                    egui::Frame::NONE
+                        .inner_margin(egui::Margin::symmetric(10, 8))
+                        .show(ui, |ui| match eff {
+                            EffectiveLayout::Inline => {
+                                egui::ScrollArea::horizontal()
+                                    .id_salt("ndm1_inline_hscroll")
+                                    .auto_shrink([false, false])
+                                    .show(ui, |ui| {
+                                        ui.set_min_width(ui.available_width().max(1760.0));
+                                        ui.columns(4, |cols| {
+                                            bays::render_organ_bay(
+                                                &mut cols[0],
+                                                state,
+                                                modern,
+                                                audio,
+                                            );
+                                            bays::render_piano_bay(
+                                                &mut cols[1],
+                                                state,
+                                                modern,
+                                                audio,
+                                                library,
+                                            );
+                                            bays::render_synth_bay(
+                                                &mut cols[2],
+                                                state,
+                                                modern,
+                                                audio,
+                                            );
+                                            bays::render_effects_bay(
+                                                &mut cols[3],
+                                                state,
+                                                modern,
+                                                audio,
+                                            );
+                                        });
+                                    });
+                            }
+                            EffectiveLayout::Stacked => {
+                                ui.spacing_mut().item_spacing.x = 10.0;
+                                ui.columns(2, |cols| {
                                     bays::render_organ_bay(&mut cols[0], state, modern, audio);
                                     bays::render_piano_bay(
                                         &mut cols[1],
@@ -233,31 +295,28 @@ pub fn render_modern_ui(
                                         audio,
                                         library,
                                     );
-                                    bays::render_synth_bay(&mut cols[2], state, modern, audio);
-                                    bays::render_effects_bay(&mut cols[3], state, modern, audio);
                                 });
-                            });
-                    }
-                    EffectiveLayout::Stacked => {
-                        ui.spacing_mut().item_spacing.x = 10.0;
-                        ui.columns(2, |cols| {
-                            bays::render_organ_bay(&mut cols[0], state, modern, audio);
-                            bays::render_piano_bay(&mut cols[1], state, modern, audio, library);
+                                ui.add_space(10.0);
+                                ui.columns(2, |cols| {
+                                    bays::render_synth_bay(&mut cols[0], state, modern, audio);
+                                    bays::render_effects_bay(&mut cols[1], state, modern, audio);
+                                });
+                            }
+                            EffectiveLayout::Compact => match modern.active_section_tab {
+                                SectionTab::Organ => {
+                                    bays::render_organ_bay(ui, state, modern, audio)
+                                }
+                                SectionTab::Piano => {
+                                    bays::render_piano_bay(ui, state, modern, audio, library)
+                                }
+                                SectionTab::Synth => {
+                                    bays::render_synth_bay(ui, state, modern, audio)
+                                }
+                                SectionTab::Effects => {
+                                    bays::render_effects_bay(ui, state, modern, audio)
+                                }
+                            },
                         });
-                        ui.add_space(10.0);
-                        ui.columns(2, |cols| {
-                            bays::render_synth_bay(&mut cols[0], state, modern, audio);
-                            bays::render_effects_bay(&mut cols[1], state, modern, audio);
-                        });
-                    }
-                    EffectiveLayout::Compact => match modern.active_section_tab {
-                        SectionTab::Organ => bays::render_organ_bay(ui, state, modern, audio),
-                        SectionTab::Piano => {
-                            bays::render_piano_bay(ui, state, modern, audio, library)
-                        }
-                        SectionTab::Synth => bays::render_synth_bay(ui, state, modern, audio),
-                        SectionTab::Effects => bays::render_effects_bay(ui, state, modern, audio),
-                    },
                 });
         });
 
@@ -654,6 +713,27 @@ fn render_top_bar(
                     }
                 });
             });
+        // Dark / Light Theme Toggle Button (24px height, persists in modern_ui.json)
+        if ui
+            .add_sized(
+                [46.0, 24.0],
+                egui::Button::new(
+                    egui::RichText::new(if modern.light_mode { "Light" } else { "Dark" })
+                        .size(9.5)
+                        .strong()
+                        .color(theme::text_primary()),
+                )
+                .fill(theme::bg_inset())
+                .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
+                .corner_radius(CornerRadius::same(6)),
+            )
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text("Switch between Dark Obsidian and Studio Light theme")
+            .clicked()
+        {
+            modern.light_mode = !modern.light_mode;
+            theme::apply_modern_visuals_mode(ui.ctx(), modern.light_mode);
+        }
 
         // Right-aligned Master Level, Stereo Meter, Setup, Settings Gear, Panic
         // Only right-align when there is comfortable room (> 240px remaining); otherwise wrap cleanly with zero overlap.
@@ -702,21 +782,59 @@ fn render_top_bar(
             {
                 modern.setup_wizard_open = true;
             }
-            let (m_rect, _) = ui.allocate_exact_size(Vec2::new(44.0, 14.0), egui::Sense::hover());
+            let (m_rect, _) = ui.allocate_exact_size(Vec2::new(56.0, 14.0), egui::Sense::hover());
             {
                 let p = ui.painter();
-                let lvl = (state.master_volume * 0.45).clamp(0.05, 1.0);
-                for (row, factor) in [(0.0_f32, 1.0_f32), (8.0_f32, 0.88_f32)] {
+                let base_lvl = (state.master_volume * 0.24).clamp(0.10, 0.32);
+                let lvls = [base_lvl, (base_lvl * 0.92).clamp(0.08, 0.30)];
+                for (row, lvl) in [(1.0_f32, lvls[0]), (8.5_f32, lvls[1])] {
                     let bar = egui::Rect::from_min_size(
                         m_rect.min + Vec2::new(0.0, row),
-                        Vec2::new(m_rect.width(), 5.0),
+                        Vec2::new(m_rect.width(), 4.5),
                     );
-                    p.rect_filled(bar, CornerRadius::same(2), BG_INSET);
-                    let fill = egui::Rect::from_min_size(
-                        bar.min,
-                        Vec2::new(bar.width() * lvl * factor, 5.0),
+                    p.rect(
+                        bar,
+                        CornerRadius::same(2),
+                        BG_INSET,
+                        Stroke::new(1.0_f32, BORDER_SUBTLE),
+                        egui::StrokeKind::Inside,
                     );
-                    p.rect_filled(fill, CornerRadius::same(2), ACCENT_FX);
+                    let inner = bar.shrink(1.0);
+                    let fill_w = (inner.width() * lvl).max(6.0);
+                    let seg1 = (fill_w * 0.68).max(2.0);
+                    let seg2 = (fill_w * 0.20).max(1.5);
+                    let seg3 = (fill_w - seg1 - seg2).max(1.0);
+                    p.rect_filled(
+                        egui::Rect::from_min_size(inner.min, Vec2::new(seg1 + 1.0, inner.height())),
+                        CornerRadius {
+                            nw: 2,
+                            sw: 2,
+                            ne: 0,
+                            se: 0,
+                        },
+                        Color32::from_rgb(16, 185, 129),
+                    );
+                    p.rect_filled(
+                        egui::Rect::from_min_size(
+                            inner.min + Vec2::new(seg1, 0.0),
+                            Vec2::new(seg2 + 0.5, inner.height()),
+                        ),
+                        CornerRadius::ZERO,
+                        Color32::from_rgb(245, 158, 11),
+                    );
+                    p.rect_filled(
+                        egui::Rect::from_min_size(
+                            inner.min + Vec2::new(seg1 + seg2, 0.0),
+                            Vec2::new(seg3, inner.height()),
+                        ),
+                        CornerRadius {
+                            nw: 0,
+                            sw: 0,
+                            ne: 2,
+                            se: 2,
+                        },
+                        Color32::from_rgb(251, 113, 133),
+                    );
                 }
             }
             if arc_knob(
@@ -803,35 +921,68 @@ fn render_morph_ribbon(
                 .corner_radius(CornerRadius::same(6))
                 .inner_margin(egui::Margin::symmetric(4, 2))
                 .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 4.0;
-                        if ui
-                            .add_sized([16.0, 16.0], egui::Button::new("-").frame(false))
-                            .on_hover_text("Transpose down 1 semitone")
-                            .clicked()
-                        {
-                            modern.transpose = (modern.transpose - 1).clamp(-6, 6);
-                            audio.send_command(AudioCommand::Program(ProgramEdit::Transpose(
-                                modern.transpose,
-                            )));
-                        }
-                        ui.label(
-                            egui::RichText::new(format!("{:+} st", modern.transpose))
-                                .size(10.0)
-                                .monospace()
-                                .color(TEXT_PRIMARY),
-                        );
-                        if ui
-                            .add_sized([16.0, 16.0], egui::Button::new("+").frame(false))
-                            .on_hover_text("Transpose up 1 semitone")
-                            .clicked()
-                        {
-                            modern.transpose = (modern.transpose + 1).clamp(-6, 6);
-                            audio.send_command(AudioCommand::Program(ProgramEdit::Transpose(
-                                modern.transpose,
-                            )));
-                        }
-                    });
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(72.0, 18.0),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            ui.spacing_mut().item_spacing.x = 2.0;
+                            let (m_rect, m_resp) =
+                                ui.allocate_exact_size(Vec2::new(16.0, 18.0), egui::Sense::click());
+                            ui.painter().text(
+                                m_rect.center(),
+                                egui::Align2::CENTER_CENTER,
+                                "-",
+                                egui::FontId::proportional(11.0),
+                                if m_resp.hovered() {
+                                    TEXT_PRIMARY
+                                } else {
+                                    TEXT_SECONDARY
+                                },
+                            );
+                            if m_resp
+                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                .on_hover_text("Transpose down 1 semitone")
+                                .clicked()
+                            {
+                                modern.transpose = (modern.transpose - 1).clamp(-6, 6);
+                                audio.send_command(AudioCommand::Program(ProgramEdit::Transpose(
+                                    modern.transpose,
+                                )));
+                            }
+                            let (lbl_rect, _) =
+                                ui.allocate_exact_size(Vec2::new(36.0, 18.0), egui::Sense::hover());
+                            ui.painter().text(
+                                lbl_rect.center(),
+                                egui::Align2::CENTER_CENTER,
+                                format!("{:+} st", modern.transpose),
+                                egui::FontId::monospace(10.0),
+                                TEXT_PRIMARY,
+                            );
+                            let (p_rect, p_resp) =
+                                ui.allocate_exact_size(Vec2::new(16.0, 18.0), egui::Sense::click());
+                            ui.painter().text(
+                                p_rect.center(),
+                                egui::Align2::CENTER_CENTER,
+                                "+",
+                                egui::FontId::proportional(11.0),
+                                if p_resp.hovered() {
+                                    TEXT_PRIMARY
+                                } else {
+                                    TEXT_SECONDARY
+                                },
+                            );
+                            if p_resp
+                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                .on_hover_text("Transpose up 1 semitone")
+                                .clicked()
+                            {
+                                modern.transpose = (modern.transpose + 1).clamp(-6, 6);
+                                audio.send_command(AudioCommand::Program(ProgramEdit::Transpose(
+                                    modern.transpose,
+                                )));
+                            }
+                        },
+                    );
                 });
             ui.label(
                 egui::RichText::new("TRANSP")
@@ -860,43 +1011,47 @@ fn render_morph_ribbon(
                     .color(TEXT_MUTED),
             );
 
-            // Segmented Scene [ I | II ] capsule matching HTML
+            // Segmented Scene [ I | II ] capsule matching HTML (left-to-right order)
             egui::Frame::NONE
                 .fill(BG_INSET)
                 .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
                 .corner_radius(CornerRadius::same(6))
                 .inner_margin(egui::Margin::same(2))
                 .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 2.0;
-                        for (lbl, is_ii) in [("I", false), ("II", true)] {
-                            let active = modern.scene_ii == is_ii;
-                            let fill = if active {
-                                theme::BG_SURFACE_3
-                            } else {
-                                Color32::TRANSPARENT
-                            };
-                            let txt = if active { TEXT_PRIMARY } else { TEXT_MUTED };
-                            if ui
-                                .add_sized(
-                                    [20.0, 18.0],
-                                    egui::Button::new(
-                                        egui::RichText::new(lbl).size(10.0).strong().color(txt),
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(42.0, 18.0),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            ui.spacing_mut().item_spacing.x = 2.0;
+                            for (lbl, is_ii) in [("I", false), ("II", true)] {
+                                let active = modern.scene_ii == is_ii;
+                                let fill = if active {
+                                    theme::BG_SURFACE_3
+                                } else {
+                                    Color32::TRANSPARENT
+                                };
+                                let txt = if active { TEXT_PRIMARY } else { TEXT_MUTED };
+                                if ui
+                                    .add_sized(
+                                        [20.0, 18.0],
+                                        egui::Button::new(
+                                            egui::RichText::new(lbl).size(10.0).strong().color(txt),
+                                        )
+                                        .fill(fill)
+                                        .stroke(Stroke::NONE)
+                                        .corner_radius(CornerRadius::same(4)),
                                     )
-                                    .fill(fill)
-                                    .stroke(Stroke::NONE)
-                                    .corner_radius(CornerRadius::same(4)),
-                                )
-                                .on_hover_text(format!("Layer Scene {lbl}"))
-                                .clicked()
-                            {
-                                modern.scene_ii = is_ii;
-                                audio.send_command(AudioCommand::Program(
-                                    ProgramEdit::LayerScene2(is_ii),
-                                ));
+                                    .on_hover_text(format!("Layer Scene {lbl}"))
+                                    .clicked()
+                                {
+                                    modern.scene_ii = is_ii;
+                                    audio.send_command(AudioCommand::Program(
+                                        ProgramEdit::LayerScene2(is_ii),
+                                    ));
+                                }
                             }
-                        }
-                    });
+                        },
+                    );
                 });
             ui.label(
                 egui::RichText::new("SCENE")

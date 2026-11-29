@@ -245,6 +245,9 @@ pub struct ModernUiState {
 
     // Transient status toast
     pub toast: Option<(String, f64)>,
+
+    // Theme mode: false = Dark Obsidian (default), true = Studio Light
+    pub light_mode: bool,
 }
 
 impl ModernUiState {
@@ -254,6 +257,7 @@ impl ModernUiState {
         Self {
             use_classic_panel: false,
             ui_scale: 1.0,
+            light_mode: false,
             layout: LayoutMode::Auto,
             active_section_tab: SectionTab::Organ,
             synth_sub_tab: SynthSubTab::OscFilter,

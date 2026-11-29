@@ -7,9 +7,10 @@ use crate::audio::{audio_devices, AudioHandle};
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::{
-    dim_accent, ACCENT_FX, ACCENT_PIANO, BG_INSET, BORDER_SUBTLE, TEXT_MUTED, TEXT_SECONDARY,
+    dim_accent, ACCENT_FX, ACCENT_PIANO, BG_INSET, BG_SURFACE_2, BORDER_STRONG, BORDER_SUBTLE,
+    TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
 };
-use crate::modern_ui::widgets::{close_icon_button, m1_badge};
+use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, m1_badge};
 use crate::os_update_panel::OsUpdatePanel;
 use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
 use std::path::Path;
@@ -109,24 +110,15 @@ pub fn render_setup_wizard(
                     .color(TEXT_SECONDARY),
                 );
                 ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
                     ui.add(
                         egui::TextEdit::singleline(&mut modern.firmware_path_input)
                             .hint_text("Paste path or drop OS updater file...")
                             .margin(egui::Margin::symmetric(10, 6))
-                            .desired_width(290.0),
+                            .desired_width(285.0),
                     );
                     #[cfg(feature = "picker")]
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Select File...")
-                                    .strong()
-                                    .color(Color32::from_rgb(9, 11, 16)),
-                            )
-                            .fill(ACCENT_PIANO),
-                        )
-                        .clicked()
-                    {
+                    if gradient_primary_button(ui, "Select File...", 104.0, 26.0).clicked() {
                         if let Some(p) = pick_firmware_file() {
                             let s = p.display().to_string();
                             modern.firmware_path_input = s.clone();
@@ -134,7 +126,19 @@ pub fn render_setup_wizard(
                             modern.show_toast("Firmware file checked", now);
                         }
                     }
-                    if ui.button("Load").clicked() {
+                    if ui
+                        .add_sized(
+                            [60.0, 26.0],
+                            egui::Button::new(
+                                egui::RichText::new("Load").size(10.5).color(TEXT_PRIMARY),
+                            )
+                            .fill(BG_SURFACE_2)
+                            .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                            .corner_radius(CornerRadius::same(5)),
+                        )
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .clicked()
+                    {
                         let p = modern.firmware_path_input.clone();
                         os_update.use_file(&p);
                         modern.show_toast("Firmware path checked", now);
@@ -161,14 +165,29 @@ pub fn render_setup_wizard(
                     .color(TEXT_SECONDARY),
                 );
                 ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
                     ui.add(
                         egui::TextEdit::singleline(&mut modern.bank_path_input)
                             .hint_text("Paste path or drop .ns4b Sound Bank...")
                             .margin(egui::Margin::symmetric(10, 6))
-                            .desired_width(290.0),
+                            .desired_width(285.0),
                     );
                     #[cfg(feature = "picker")]
-                    if ui.button("Select .ns4b...").clicked() {
+                    if ui
+                        .add_sized(
+                            [104.0, 26.0],
+                            egui::Button::new(
+                                egui::RichText::new("Select .ns4b...")
+                                    .size(10.5)
+                                    .color(TEXT_PRIMARY),
+                            )
+                            .fill(BG_SURFACE_2)
+                            .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                            .corner_radius(CornerRadius::same(5)),
+                        )
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .clicked()
+                    {
                         if let Some(p) = pick_bank_file() {
                             modern.bank_path_input = p.display().to_string();
                             match library.open_backup_path(&p) {
@@ -177,7 +196,19 @@ pub fn render_setup_wizard(
                             }
                         }
                     }
-                    if ui.button("Load").clicked() {
+                    if ui
+                        .add_sized(
+                            [60.0, 26.0],
+                            egui::Button::new(
+                                egui::RichText::new("Load").size(10.5).color(TEXT_PRIMARY),
+                            )
+                            .fill(BG_SURFACE_2)
+                            .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                            .corner_radius(CornerRadius::same(5)),
+                        )
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .clicked()
+                    {
                         let p = modern.bank_path_input.trim().trim_matches('"');
                         match library.open_backup_path(Path::new(p)) {
                             Ok(()) => modern.show_toast("Sound Bank (.ns4b) loaded!", now),
@@ -215,30 +246,22 @@ pub fn render_setup_wizard(
                     .add(
                         egui::Button::new(
                             egui::RichText::new("Explore UI without Audio")
-                                .size(10.0)
+                                .size(10.5)
                                 .color(TEXT_MUTED),
                         )
                         .frame(false),
                     )
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .clicked()
                 {
                     open = false;
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .add_enabled(
-                            fw_ok,
-                            egui::Button::new(
-                                egui::RichText::new("Start Playing")
-                                    .strong()
-                                    .color(Color32::from_rgb(9, 11, 16)),
-                            )
-                            .fill(ACCENT_PIANO),
-                        )
-                        .clicked()
-                    {
-                        open = false;
-                    }
+                    ui.add_enabled_ui(fw_ok, |ui| {
+                        if gradient_primary_button(ui, "Start Playing", 120.0, 28.0).clicked() {
+                            open = false;
+                        }
+                    });
                 });
             });
         });

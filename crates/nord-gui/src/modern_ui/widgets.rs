@@ -2,35 +2,48 @@
 //! M1 badge, live synth scope, and compressor gain-reduction meter).
 
 use super::theme::{
-    dim_accent, m1_badge_rgba, ACCENT_FX, ACCENT_GOLD, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_SYNTH,
+    dim_accent, m1_gradient_rgba, ACCENT_FX, ACCENT_GOLD, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_SYNTH,
     BG_INSET, BG_SURFACE_2, BG_SURFACE_3, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY,
     TEXT_SECONDARY,
 };
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use std::f32::consts::PI;
 
-/// Draws the pixel-identical obsidian-on-gradient rounded-square "M1" emblem
-/// (cached 128x128 RGBA texture matching the OS window/taskbar/installer icon).
+/// Draws the HTML-matched `.brand-mark` emblem: smooth diagonal sky->violet->amber
+/// rounded-square texture + crisp anti-aliased bold obsidian `"M1"` typography.
 pub fn m1_badge(ui: &mut Ui, size: f32) {
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
-    let tex_id = egui::Id::new("nd_m1_badge_texture_v3");
+    let tex_id = egui::Id::new("nd_m1_grad_texture_v4");
     let tex: egui::TextureHandle = ui
         .ctx()
         .data(|d| d.get_temp::<egui::TextureHandle>(tex_id))
         .unwrap_or_else(|| {
-            let pixels = m1_badge_rgba(128);
+            let pixels = m1_gradient_rgba(128);
             let img = egui::ColorImage::from_rgba_unmultiplied([128, 128], &pixels);
             let handle = ui
                 .ctx()
-                .load_texture("nd_m1_badge_v3", img, egui::TextureOptions::LINEAR);
+                .load_texture("nd_m1_grad_v4", img, egui::TextureOptions::LINEAR);
             ui.ctx().data_mut(|d| d.insert_temp(tex_id, handle.clone()));
             handle
         });
-    ui.painter().image(
+    let p = ui.painter();
+    p.image(
         tex.id(),
         rect,
         Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
         Color32::WHITE,
+    );
+    // Crisp anti-aliased bold "M1" matching CSS `.brand-mark` (font-weight: 800, 10px/24px)
+    let font = FontId::proportional(size * 0.44);
+    let ink = Color32::from_rgb(9, 11, 16);
+    let c = rect.center();
+    p.text(c, Align2::CENTER_CENTER, "M1", font.clone(), ink);
+    p.text(
+        Pos2::new(c.x + 0.55, c.y),
+        Align2::CENTER_CENTER,
+        "M1",
+        font,
+        ink,
     );
 }
 
@@ -548,26 +561,54 @@ pub fn modern_select<T: PartialEq + Copy>(
     changed
 }
 
-/// Unified modern toggle/radio chip pill.
+/// Unified modern toggle/radio chip pill matching HTML `.chip` (dark tinted active fill + crisp border).
 pub fn chip_button(ui: &mut Ui, label: &str, active: bool, accent: Color32) -> Response {
     let fill = if active {
-        dim_accent(accent, 48)
+        let blend =
+            |base: u8, ac: u8| -> u8 { ((base as f32) * 0.82 + (ac as f32) * 0.18).round() as u8 };
+        Color32::from_rgb(
+            blend(21, accent.r()),
+            blend(25, accent.g()),
+            blend(36, accent.b()),
+        )
     } else {
         BG_SURFACE_2
     };
     let stroke = if active { accent } else { BORDER_SUBTLE };
-    let text_color = if active { TEXT_PRIMARY } else { TEXT_SECONDARY };
+    let text_color = if active {
+        let lift = |c: u8| -> u8 { ((c as f32) * 0.58 + 255.0 * 0.42).round() as u8 };
+        Color32::from_rgb(lift(accent.r()), lift(accent.g()), lift(accent.b()))
+    } else {
+        TEXT_SECONDARY
+    };
     ui.add(
         egui::Button::new(
             egui::RichText::new(label)
-                .size(10.5)
+                .size(10.0)
                 .strong()
                 .color(text_color),
         )
         .fill(fill)
         .stroke(Stroke::new(1.0_f32, stroke))
         .corner_radius(CornerRadius::same(5))
-        .min_size(Vec2::new(0.0, 22.0)),
+        .min_size(Vec2::new(22.0, 21.0)),
+    )
+    .on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// Primary CTA button matching `Open Quick Setup` (crisp rounded Sky-Blue fill + bold obsidian text).
+pub fn gradient_primary_button(ui: &mut Ui, label: &str, width: f32, height: f32) -> Response {
+    ui.add_sized(
+        [width, height],
+        egui::Button::new(
+            egui::RichText::new(label)
+                .size(11.0)
+                .strong()
+                .color(Color32::from_rgb(9, 11, 16)),
+        )
+        .fill(crate::modern_ui::theme::ACCENT_PIANO)
+        .stroke(Stroke::NONE)
+        .corner_radius(CornerRadius::same(6)),
     )
     .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
@@ -748,10 +789,10 @@ fn paint_arc(
     p.add(egui::Shape::line(pts, Stroke::new(width, color)));
 }
 
-/// Vertical glowing layer volume fader (`0.0..=1.0`).
+/// Vertical glowing layer volume fader (`0.0..=1.0`), 20px wide to match `layer_button`.
 pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32) -> bool {
     let mut changed = false;
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(18.0, height), Sense::click_and_drag());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(20.0, height), Sense::click_and_drag());
     let resp = resp
         .on_hover_cursor(egui::CursorIcon::ResizeVertical)
         .on_hover_text(format!(
@@ -775,12 +816,13 @@ pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32
         Stroke::new(1.0_f32, BORDER_SUBTLE),
         egui::StrokeKind::Inside,
     );
-    // Smooth GPU vertex-colored vertical gradient (darker base -> bright accent near cap, zero banding)
-    let fill_h = (*value * (rect.height() - 4.0)).max(0.0);
+    // Smooth GPU vertex-colored vertical gradient symmetrically inset inside the track
+    let inner = rect.shrink(2.0);
+    let fill_h = (*value * inner.height()).max(0.0);
     if fill_h > 1.0 {
         let fill_rect = Rect::from_min_max(
-            Pos2::new(rect.left() + 2.5, rect.bottom() - 2.0 - fill_h),
-            Pos2::new(rect.right() - 2.5, rect.bottom() - 2.0),
+            Pos2::new(inner.left(), inner.bottom() - fill_h),
+            Pos2::new(inner.right(), inner.bottom()),
         );
         let top_c = dim_accent(accent, 235);
         let bot_c = dim_accent(accent, 95);
@@ -793,11 +835,11 @@ pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32
         mesh.add_triangle(0, 2, 3);
         p.add(egui::Shape::mesh(mesh));
     }
-    let cap_y = (rect.bottom() - 4.0 - *value * (rect.height() - 8.0))
-        .clamp(rect.top() + 4.0, rect.bottom() - 4.0);
+    let cap_y = (inner.bottom() - 2.5 - *value * (inner.height() - 5.0))
+        .clamp(inner.top() + 2.5, inner.bottom() - 2.5);
     let cap = Rect::from_center_size(
-        Pos2::new(rect.center().x, cap_y),
-        Vec2::new(rect.width() - 3.0, 6.5),
+        Pos2::new(inner.center().x, cap_y),
+        Vec2::new(inner.width() + 1.0, 6.0),
     );
     p.rect_filled(
         cap.translate(Vec2::new(0.0, 1.2)),

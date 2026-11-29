@@ -12,8 +12,7 @@ pub use piano::render_piano_bay;
 pub use synth::render_synth_bay;
 
 use super::theme::{
-    dim_accent, BG_INSET, BG_SURFACE, BG_SURFACE_2, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY,
-    TEXT_SECONDARY,
+    dim_accent, BG_INSET, BG_SURFACE_2, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
 };
 use egui::{Color32, CornerRadius, Stroke, Ui};
 
@@ -39,16 +38,21 @@ pub(super) fn bay_card(ui: &mut Ui, accent: Color32, add_contents: impl FnOnce(&
 
 pub(super) fn module_card_frame(_accent: Color32) -> egui::Frame {
     egui::Frame::NONE
-        .fill(BG_SURFACE)
-        .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+        .fill(super::theme::bg_surface())
+        .stroke(Stroke::new(1.0_f32, super::theme::border_subtle()))
         .corner_radius(CornerRadius::same(9))
         .inner_margin(egui::Margin::symmetric(8, 6))
 }
 
 pub(super) fn sub_panel(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
+    let fill = if super::theme::is_light_mode() {
+        Color32::from_rgb(241, 245, 249)
+    } else {
+        Color32::from_rgba_unmultiplied(11, 14, 20, 185)
+    };
     egui::Frame::NONE
-        .fill(Color32::from_rgba_unmultiplied(11, 14, 20, 185))
-        .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+        .fill(fill)
+        .stroke(Stroke::new(1.0_f32, super::theme::border_subtle()))
         .corner_radius(CornerRadius::same(6))
         .inner_margin(egui::Margin::symmetric(8, 5))
         .show(ui, |ui| {
@@ -98,12 +102,7 @@ pub(super) fn spaced_knob_row(
     });
 }
 
-/// HTML-matched sound selector pill: left-aligned sound name + right-aligned crisp vector chevron.
-pub(super) fn sound_pill_button(ui: &mut Ui, label: &str, accent: Color32) -> bool {
-    sound_pill_button_reserved(ui, label, accent, 56.0)
-}
-
-/// Same as `sound_pill_button` with explicit right-side reservation (e.g. Synth `[Hold] [FX]`).
+/// HTML-matched sound selector pill with explicit right-side reservation (e.g. `[S] [FX]` or `[Hold] [S] [FX]`).
 pub(super) fn sound_pill_button_reserved(
     ui: &mut Ui,
     label: &str,

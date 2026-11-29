@@ -1,11 +1,11 @@
 //! Organ engine bay (Amber): 9 harmonic drawbars, model selector, percussion, vibrato, rotary.
 
-use super::{bay_card, layer_button, sound_pill_button, sub_panel, zone_and_flags_strip};
+use super::{bay_card, layer_button, sound_pill_button_reserved, sub_panel, zone_and_flags_strip};
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::modern_ui::state::{BrowserScope, ModernUiState};
 use crate::modern_ui::theme::{ACCENT_FX, ACCENT_ORGAN, TEXT_MUTED};
 use crate::modern_ui::widgets::{
-    arc_knob, chip_button, drawbar_slider, mini_power_button, power_button, vertical_fader,
+    arc_knob, chip_button, drawbar_slider, power_button, vertical_fader,
 };
 use crate::panel::Stage4PanelState;
 use egui::Ui;
@@ -48,13 +48,33 @@ pub fn render_organ_bay(
                     .color(ACCENT_ORGAN),
             );
             let preset_lbl = format!("{:?} Classic", state.organ_model);
-            if sound_pill_button(ui, &preset_lbl, ACCENT_ORGAN) {
+            if sound_pill_button_reserved(ui, &preset_lbl, ACCENT_ORGAN, 60.0) {
                 modern.browser_open = true;
                 modern.browser_scope = BrowserScope::Organ;
             }
-            if chip_button(ui, "FX", state.fx_focus == 0, ACCENT_FX).clicked() {
-                state.fx_focus = 0;
-            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if chip_button(ui, "FX", state.fx_focus == 0, ACCENT_FX).clicked() {
+                    state.fx_focus = 0;
+                }
+                let organ_solo = (state.organ_a_active || state.organ_b_active)
+                    && !state.piano_a_active
+                    && !state.piano_b_active
+                    && !state.synth_a_active
+                    && !state.synth_b_active
+                    && !state.synth_c_active;
+                if chip_button(ui, "S", organ_solo, ACCENT_ORGAN)
+                    .on_hover_text("Solo Organ section")
+                    .clicked()
+                {
+                    let solo_on = !organ_solo;
+                    state.organ_a_active = true;
+                    state.piano_a_active = !solo_on;
+                    state.synth_a_active = !solo_on;
+                    audio.send_command(AudioCommand::SetLayerActive(0, state.organ_a_active));
+                    audio.send_command(AudioCommand::SetLayerActive(2, state.piano_a_active));
+                    audio.send_command(AudioCommand::SetLayerActive(4, state.synth_a_active));
+                }
+            });
         });
         ui.separator();
 
@@ -244,19 +264,28 @@ pub fn render_organ_bay(
                                     }
                                     if chip_button(
                                         ui,
-                                        if state.organ_ui.drawbar_live {
-                                            "Live"
-                                        } else {
-                                            "Preset"
-                                        },
+                                        "Live",
                                         state.organ_ui.drawbar_live,
                                         ACCENT_ORGAN,
                                     )
                                     .clicked()
                                     {
-                                        state.organ_ui.drawbar_live = !state.organ_ui.drawbar_live;
+                                        state.organ_ui.drawbar_live = true;
                                         audio.send_command(AudioCommand::Organ(
-                                            OrganEdit::DrawbarLive(state.organ_ui.drawbar_live),
+                                            OrganEdit::DrawbarLive(true),
+                                        ));
+                                    }
+                                    if chip_button(
+                                        ui,
+                                        "Preset",
+                                        !state.organ_ui.drawbar_live,
+                                        ACCENT_ORGAN,
+                                    )
+                                    .clicked()
+                                    {
+                                        state.organ_ui.drawbar_live = false;
+                                        audio.send_command(AudioCommand::Organ(
+                                            OrganEdit::DrawbarLive(false),
                                         ));
                                     }
                                 },
@@ -284,16 +313,9 @@ pub fn render_organ_bay(
                         });
                     });
 
-                    // Vib/Chorus & Percussion: compact 18px power toggle BEFORE label on left, modes right
+                    // Vib/Chorus & Percussion matching HTML: [A B V1 V2 V3 C1 C2 C3] and [On 3rd Fast Soft Poly]
                     sub_panel(ui, |ui| {
                         ui.horizontal(|ui| {
-                            if mini_power_button(ui, &mut state.scanner_on, ACCENT_ORGAN)
-                                .on_hover_text("Toggle Vibrato / Chorus Scanner on/off")
-                                .clicked()
-                            {
-                                audio.send_command(AudioCommand::SetScannerOn(state.scanner_on));
-                                modern.dirty = true;
-                            }
                             ui.label(
                                 egui::RichText::new("VIB/CHOR")
                                     .size(9.0)
@@ -326,18 +348,34 @@ pub fn render_organ_bay(
                                             modern.dirty = true;
                                         }
                                     }
+                                    if chip_button(
+                                        ui,
+                                        "B",
+                                        state.organ_b_active && state.scanner_on,
+                                        ACCENT_ORGAN,
+                                    )
+                                    .clicked()
+                                    {
+                                        state.scanner_on = !state.scanner_on;
+                                        audio.send_command(AudioCommand::SetScannerOn(
+                                            state.scanner_on,
+                                        ));
+                                    }
+                                    if chip_button(ui, "A", state.scanner_on, ACCENT_ORGAN)
+                                        .clicked()
+                                    {
+                                        state.scanner_on = !state.scanner_on;
+                                        audio.send_command(AudioCommand::SetScannerOn(
+                                            state.scanner_on,
+                                        ));
+                                        modern.dirty = true;
+                                    }
                                 },
                             );
                         });
                         ui.add_space(3.0);
                         ui.horizontal(|ui| {
                             let mut p_chg = false;
-                            if mini_power_button(ui, &mut state.perc_on, ACCENT_ORGAN)
-                                .on_hover_text("Toggle Organ Percussion on/off")
-                                .clicked()
-                            {
-                                p_chg = true;
-                            }
                             ui.label(
                                 egui::RichText::new("PERCUSSION")
                                     .size(9.0)
@@ -376,6 +414,11 @@ pub fn render_organ_bay(
                                         .clicked()
                                     {
                                         state.perc_third = !state.perc_third;
+                                        p_chg = true;
+                                    }
+                                    if chip_button(ui, "On", state.perc_on, ACCENT_ORGAN).clicked()
+                                    {
+                                        state.perc_on = !state.perc_on;
                                         p_chg = true;
                                     }
                                 },

@@ -47,6 +47,12 @@ pub fn render_effects_bay(
             ));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 // Segmented [ Pno | Org | Syn | Glb ] capsule matching HTML
+                if chip_button(ui, "Grp S", state.fx_focus == 5, ACCENT_FX).clicked() {
+                    state.fx_focus = 5;
+                }
+                if chip_button(ui, "Grp P", state.fx_focus == 4, ACCENT_FX).clicked() {
+                    state.fx_focus = 4;
+                }
                 egui::Frame::NONE
                     .fill(crate::modern_ui::theme::BG_INSET)
                     .stroke(egui::Stroke::new(
@@ -56,37 +62,44 @@ pub fn render_effects_bay(
                     .corner_radius(egui::CornerRadius::same(6))
                     .inner_margin(egui::Margin::same(2))
                     .show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 2.0;
-                            for (idx, lbl) in [(1, "Pno"), (0, "Org"), (2, "Syn"), (3, "Glb")] {
-                                let active = state.fx_focus == idx;
-                                let fill = if active {
-                                    crate::modern_ui::theme::BG_SURFACE_3
-                                } else {
-                                    egui::Color32::TRANSPARENT
-                                };
-                                let txt = if active {
-                                    crate::modern_ui::theme::TEXT_PRIMARY
-                                } else {
-                                    crate::modern_ui::theme::TEXT_MUTED
-                                };
-                                if ui
-                                    .add_sized(
-                                        [28.0, 18.0],
-                                        egui::Button::new(
-                                            egui::RichText::new(lbl).size(9.5).strong().color(txt),
+                        ui.allocate_ui_with_layout(
+                            egui::Vec2::new(118.0, 18.0),
+                            egui::Layout::left_to_right(egui::Align::Center),
+                            |ui| {
+                                ui.spacing_mut().item_spacing.x = 2.0;
+                                for (idx, lbl) in [(1, "Pno"), (0, "Org"), (2, "Syn"), (3, "Glb")] {
+                                    let active = state.fx_focus == idx;
+                                    let fill = if active {
+                                        crate::modern_ui::theme::BG_SURFACE_3
+                                    } else {
+                                        egui::Color32::TRANSPARENT
+                                    };
+                                    let txt = if active {
+                                        crate::modern_ui::theme::TEXT_PRIMARY
+                                    } else {
+                                        crate::modern_ui::theme::TEXT_MUTED
+                                    };
+                                    if ui
+                                        .add_sized(
+                                            [28.0, 18.0],
+                                            egui::Button::new(
+                                                egui::RichText::new(lbl)
+                                                    .size(9.5)
+                                                    .strong()
+                                                    .color(txt),
+                                            )
+                                            .fill(fill)
+                                            .stroke(egui::Stroke::NONE)
+                                            .corner_radius(egui::CornerRadius::same(4)),
                                         )
-                                        .fill(fill)
-                                        .stroke(egui::Stroke::NONE)
-                                        .corner_radius(egui::CornerRadius::same(4)),
-                                    )
-                                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                                    .clicked()
-                                {
-                                    state.fx_focus = idx;
+                                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                        .clicked()
+                                    {
+                                        state.fx_focus = idx;
+                                    }
                                 }
-                            }
-                        });
+                            },
+                        );
                     });
             });
         });
@@ -247,6 +260,7 @@ pub fn render_effects_bay(
             let fx_slot = (state.fx_focus as u8).min(5);
             ui.columns(2, |cols| {
                 sub_panel(&mut cols[0], |ui| {
+                    ui.set_min_height(78.0);
                     ui.horizontal(|ui| {
                         led_dot(ui, state.delay_on, ACCENT_FX);
                         if chip_button(ui, "DELAY", state.delay_on, ACCENT_FX).clicked() {
@@ -312,7 +326,9 @@ pub fn render_effects_bay(
                 });
 
                 sub_panel(&mut cols[1], |ui| {
+                    ui.set_min_height(78.0);
                     ui.horizontal(|ui| {
+                        ui.set_height(20.0);
                         led_dot(ui, true, ACCENT_FX);
                         ui.label(
                             egui::RichText::new("AMP / EQ")
@@ -388,6 +404,7 @@ pub fn render_effects_bay(
             // Row 3: Comp (with GR Meter) & Reverb (with 3x2 Room Grid)
             ui.columns(2, |cols| {
                 sub_panel(&mut cols[0], |ui| {
+                    ui.set_min_height(84.0);
                     ui.horizontal(|ui| {
                         ui.label(
                             egui::RichText::new("COMP")
@@ -430,6 +447,7 @@ pub fn render_effects_bay(
                 });
 
                 sub_panel(&mut cols[1], |ui| {
+                    ui.set_min_height(84.0);
                     ui.horizontal(|ui| {
                         led_dot(ui, state.reverb_mix > 0.01, ACCENT_FX);
                         ui.label(

@@ -2,9 +2,12 @@
 
 use super::paint_backdrop;
 use crate::modern_ui::state::ModernUiState;
-use crate::modern_ui::theme::{ACCENT_PIANO, TEXT_MUTED};
+use crate::modern_ui::theme::{
+    ACCENT_PIANO, BG_SURFACE_2, BORDER_STRONG, TEXT_MUTED, TEXT_PRIMARY,
+};
+use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, modern_select};
 use crate::panel::Stage4PanelState;
-use egui::{Color32, Vec2};
+use egui::{CornerRadius, Stroke, Vec2};
 
 pub fn render_save_modal(
     ctx: &egui::Context,
@@ -25,7 +28,7 @@ pub fn render_save_modal(
         .title_bar(false)
         .collapsible(false)
         .resizable(false)
-        .default_size(Vec2::new(430.0, 260.0))
+        .default_size(Vec2::new(430.0, 270.0))
         .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
@@ -36,7 +39,7 @@ pub fn render_save_modal(
                         .strong(),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("X").clicked() {
+                    if close_icon_button(ui).clicked() {
                         open = false;
                     }
                 });
@@ -51,8 +54,10 @@ pub fn render_save_modal(
             ui.add(
                 egui::TextEdit::singleline(&mut modern.save_name)
                     .hint_text("e.g. Velvet Grand & Analog Pad")
+                    .margin(egui::Margin::symmetric(10, 6))
                     .desired_width(f32::INFINITY),
             );
+            ui.add_space(4.0);
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
                     ui.label(
@@ -61,19 +66,28 @@ pub fn render_save_modal(
                             .strong()
                             .color(TEXT_MUTED),
                     );
-                    egui::ComboBox::from_id_salt("modern_save_bank")
-                        .width(180.0)
-                        .selected_text(&modern.save_bank)
-                        .show_ui(ui, |ui| {
-                            for b in [
-                                "User Library",
-                                "Bank A · Stage",
-                                "Bank B · Electric",
-                                "Bank C · Synth",
-                            ] {
-                                ui.selectable_value(&mut modern.save_bank, b.to_string(), b);
-                            }
-                        });
+                    const BANKS: [&str; 4] = [
+                        "User Library",
+                        "Bank A · Stage",
+                        "Bank B · Electric",
+                        "Bank C · Synth",
+                    ];
+                    let mut bank_idx = BANKS
+                        .iter()
+                        .position(|b| *b == modern.save_bank)
+                        .unwrap_or(0);
+                    let opts: Vec<(&str, usize)> =
+                        BANKS.iter().enumerate().map(|(i, s)| (*s, i)).collect();
+                    if modern_select(
+                        ui,
+                        "modern_save_bank_sel",
+                        &mut bank_idx,
+                        &opts,
+                        192.0,
+                        ACCENT_PIANO,
+                    ) {
+                        modern.save_bank = BANKS[bank_idx].to_string();
+                    }
                 });
                 ui.vertical(|ui| {
                     ui.label(
@@ -82,23 +96,33 @@ pub fn render_save_modal(
                             .strong()
                             .color(TEXT_MUTED),
                     );
-                    egui::ComboBox::from_id_salt("modern_save_cat")
-                        .width(180.0)
-                        .selected_text(&modern.save_category)
-                        .show_ui(ui, |ui| {
-                            for c in [
-                                "Split / Layer",
-                                "Acoustic Piano",
-                                "Electric Piano",
-                                "B3 Organ",
-                                "Synth Pad",
-                                "Bass",
-                            ] {
-                                ui.selectable_value(&mut modern.save_category, c.to_string(), c);
-                            }
-                        });
+                    const CATS: [&str; 6] = [
+                        "Split / Layer",
+                        "Acoustic Piano",
+                        "Electric Piano",
+                        "B3 Organ",
+                        "Synth Pad",
+                        "Bass",
+                    ];
+                    let mut cat_idx = CATS
+                        .iter()
+                        .position(|c| *c == modern.save_category)
+                        .unwrap_or(0);
+                    let opts: Vec<(&str, usize)> =
+                        CATS.iter().enumerate().map(|(i, s)| (*s, i)).collect();
+                    if modern_select(
+                        ui,
+                        "modern_save_cat_sel",
+                        &mut cat_idx,
+                        &opts,
+                        192.0,
+                        ACCENT_PIANO,
+                    ) {
+                        modern.save_category = CATS[cat_idx].to_string();
+                    }
                 });
             });
+            ui.add_space(4.0);
             ui.label(
                 egui::RichText::new("NOTES")
                     .size(8.5)
@@ -112,21 +136,23 @@ pub fn render_save_modal(
             );
             ui.separator();
             ui.horizontal(|ui| {
-                if ui.button("Cancel").clicked() {
+                if ui
+                    .add_sized(
+                        [76.0, 26.0],
+                        egui::Button::new(
+                            egui::RichText::new("Cancel").size(10.5).color(TEXT_PRIMARY),
+                        )
+                        .fill(BG_SURFACE_2)
+                        .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                        .corner_radius(CornerRadius::same(5)),
+                    )
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .clicked()
+                {
                     open = false;
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Save as New Preset")
-                                    .strong()
-                                    .color(Color32::from_rgb(9, 11, 16)),
-                            )
-                            .fill(ACCENT_PIANO),
-                        )
-                        .clicked()
-                    {
+                    if gradient_primary_button(ui, "Save as New Preset", 136.0, 26.0).clicked() {
                         let id = modern.save_new_user_preset(
                             state.organ_drawbars,
                             state.synth_cutoff,

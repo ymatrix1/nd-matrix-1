@@ -1,13 +1,17 @@
 //! Piano engine bay (Sky): category, timbre, KBD touch, string/pedal resonance, soft release.
 
-use super::{bay_card, layer_button, sound_pill_button, sub_panel, zone_and_flags_strip};
+use super::{bay_card, layer_button, sound_pill_button_reserved, sub_panel, zone_and_flags_strip};
 use crate::audio::{AudioCommand, AudioHandle, PianoEdit};
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{BrowserScope, ModernUiState, SettingsTab};
-use crate::modern_ui::theme::{ACCENT_FX, ACCENT_PIANO, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY};
-use crate::modern_ui::widgets::{chip_button, music_note_badge, power_button, vertical_fader};
+use crate::modern_ui::theme::{
+    ACCENT_FX, ACCENT_PIANO, BG_SURFACE_2, BORDER_STRONG, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+};
+use crate::modern_ui::widgets::{
+    chip_button, gradient_primary_button, music_note_badge, power_button, vertical_fader,
+};
 use crate::panel::Stage4PanelState;
-use egui::{Color32, CornerRadius, Ui};
+use egui::{CornerRadius, Stroke, Ui};
 use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
 
 pub fn render_piano_bay(
@@ -39,13 +43,33 @@ pub fn render_piano_bay(
                 .loaded_piano_name
                 .as_deref()
                 .unwrap_or("No Piano Sample Loaded");
-            if sound_pill_button(ui, pname, ACCENT_PIANO) {
+            if sound_pill_button_reserved(ui, pname, ACCENT_PIANO, 60.0) {
                 modern.browser_open = true;
                 modern.browser_scope = BrowserScope::Piano;
             }
-            if chip_button(ui, "FX", state.fx_focus == 1, ACCENT_FX).clicked() {
-                state.fx_focus = 1;
-            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if chip_button(ui, "FX", state.fx_focus == 1, ACCENT_FX).clicked() {
+                    state.fx_focus = 1;
+                }
+                let piano_solo = (state.piano_a_active || state.piano_b_active)
+                    && !state.organ_a_active
+                    && !state.organ_b_active
+                    && !state.synth_a_active
+                    && !state.synth_b_active
+                    && !state.synth_c_active;
+                if chip_button(ui, "S", piano_solo, ACCENT_PIANO)
+                    .on_hover_text("Solo Piano section")
+                    .clicked()
+                {
+                    let solo_on = !piano_solo;
+                    state.piano_a_active = true;
+                    state.organ_a_active = !solo_on;
+                    state.synth_a_active = !solo_on;
+                    audio.send_command(AudioCommand::SetLayerActive(0, state.organ_a_active));
+                    audio.send_command(AudioCommand::SetLayerActive(2, state.piano_a_active));
+                    audio.send_command(AudioCommand::SetLayerActive(4, state.synth_a_active));
+                }
+            });
         });
         ui.separator();
 
@@ -54,9 +78,9 @@ pub fn render_piano_bay(
         }
 
         if !bank_loaded {
-            // Clear inline empty state matching the HTML mockup's centered card + music note badge
+            // Clear inline empty state matching the HTML mockup's centered card + gradient CTA
             ui.vertical_centered(|ui| {
-                ui.add_space(44.0);
+                ui.add_space(48.0);
                 music_note_badge(ui, ACCENT_PIANO);
                 ui.add_space(8.0);
                 ui.label(
@@ -68,45 +92,37 @@ pub fn render_piano_bay(
                 ui.add_space(6.0);
                 ui.label(
                     egui::RichText::new(
-                        "Load a .ns4b Sound Bank to unlock Grand, Upright & Electric Piano samples.\nOrgan & Analog Synth work right away.",
+                        "Load a .ns4b Sound Bank to unlock Grand, Upright\n& Electric Pianos. Organ & Synth work right away.",
                     )
                     .size(11.0)
                     .color(TEXT_SECONDARY),
                 );
                 ui.add_space(14.0);
                 ui.allocate_ui_with_layout(
-                    egui::Vec2::new(280.0, 30.0),
+                    egui::Vec2::new(236.0, 30.0),
                     egui::Layout::left_to_right(egui::Align::Center),
                     |ui| {
-                        ui.add_space(16.0);
+                        ui.spacing_mut().item_spacing.x = 8.0;
+                        if gradient_primary_button(ui, "Load .ns4b Bank...", 136.0, 28.0).clicked() {
+                            modern.settings_open = true;
+                            modern.settings_tab = SettingsTab::Library;
+                        }
                         if ui
-                            .add(
+                            .add_sized(
+                                [92.0, 28.0],
                                 egui::Button::new(
-                                    egui::RichText::new("Open Quick Setup")
-                                        .size(11.5)
-                                        .strong()
-                                        .color(Color32::from_rgb(9, 11, 16)),
+                                    egui::RichText::new("Quick Setup")
+                                        .size(11.0)
+                                        .color(TEXT_PRIMARY),
                                 )
-                                .fill(ACCENT_PIANO)
-                                .corner_radius(CornerRadius::same(6))
-                                .min_size(egui::Vec2::new(124.0, 28.0)),
+                                .fill(BG_SURFACE_2)
+                                .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                                .corner_radius(CornerRadius::same(6)),
                             )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
                             .clicked()
                         {
                             modern.setup_wizard_open = true;
-                        }
-                        if ui
-                            .add(
-                                egui::Button::new(
-                                    egui::RichText::new("Settings -> Library").size(11.5),
-                                )
-                                .corner_radius(CornerRadius::same(6))
-                                .min_size(egui::Vec2::new(120.0, 28.0)),
-                            )
-                            .clicked()
-                        {
-                            modern.settings_open = true;
-                            modern.settings_tab = SettingsTab::Library;
                         }
                     },
                 );

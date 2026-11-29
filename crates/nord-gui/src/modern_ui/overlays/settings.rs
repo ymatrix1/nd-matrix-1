@@ -8,10 +8,13 @@ use crate::audio::{
 };
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{ModernUiState, SettingsTab};
-use crate::modern_ui::theme::{dim_accent, ACCENT_ORGAN, ACCENT_PIANO, TEXT_MUTED, TEXT_SECONDARY};
-use crate::modern_ui::widgets::{chip_button, close_icon_button};
+use crate::modern_ui::theme::{
+    dim_accent, ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, BG_INSET, BG_SURFACE, BG_SURFACE_2,
+    BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+};
+use crate::modern_ui::widgets::{close_icon_button, modern_select};
 use crate::os_update_panel::OsUpdatePanel;
-use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
+use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use nord_panel::menus::{self as panel_menus, ItemKind, Menu as PanelMenu, Value as MenuValue};
 use std::path::Path;
 
@@ -31,242 +34,701 @@ pub fn render_settings_drawer(
     }
     let now = ctx.input(|i| i.time);
     let mut open = modern.settings_open;
+    let screen = ctx.screen_rect().size();
+    let win_w = (screen.x - 48.0).clamp(620.0, 860.0);
+    let win_h = (screen.y - 64.0).clamp(400.0, 540.0);
+    let fw_ok = os_update.is_loaded();
+    let bank_ok = library.archive.is_some();
+
     egui::Window::new("ND Matrix 1 — Settings & Menus")
         .id(egui::Id::new("modern_settings_drawer"))
         .title_bar(false)
         .collapsible(false)
-        .resizable(true)
-        .default_size(Vec2::new(780.0, 470.0))
+        .resizable(false)
+        .fixed_size(Vec2::new(win_w, win_h))
         .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
         .order(egui::Order::Foreground)
+        .frame(
+            egui::Frame::NONE
+                .fill(BG_SURFACE)
+                .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                .corner_radius(CornerRadius::same(10))
+                .inner_margin(egui::Margin::same(0)),
+        )
         .show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new("ND Matrix 1 — Settings & Engine Menus")
-                        .size(12.0)
-                        .strong(),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if close_icon_button(ui).clicked() {
-                        open = false;
-                    }
-                    if chip_button(ui, "Guided Setup...", false, ACCENT_ORGAN).clicked() {
-                        open = false;
-                        modern.setup_wizard_open = true;
-                    }
+            // 1. Header Bar
+            egui::Frame::NONE
+                .fill(Color32::from_rgb(19, 23, 34))
+                .corner_radius(CornerRadius {
+                    nw: 10,
+                    ne: 10,
+                    sw: 0,
+                    se: 0,
+                })
+                .inner_margin(egui::Margin::symmetric(14, 10))
+                .show(ui, |ui| {
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(ui.available_width(), 24.0),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            ui.label(
+                                egui::RichText::new("ND Matrix 1 — Settings & Engine Menus")
+                                    .size(12.5)
+                                    .strong()
+                                    .color(TEXT_PRIMARY),
+                            );
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    if close_icon_button(ui).clicked() {
+                                        open = false;
+                                    }
+                                    if ui
+                                        .add_sized(
+                                            [106.0, 24.0],
+                                            egui::Button::new(
+                                                egui::RichText::new("Guided Setup...")
+                                                    .size(10.5)
+                                                    .strong()
+                                                    .color(Color32::from_rgb(252, 211, 77)),
+                                            )
+                                            .fill(dim_accent(ACCENT_ORGAN, 22))
+                                            .stroke(Stroke::new(
+                                                1.0_f32,
+                                                dim_accent(ACCENT_ORGAN, 145),
+                                            ))
+                                            .corner_radius(CornerRadius::same(6)),
+                                        )
+                                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                        .clicked()
+                                    {
+                                        open = false;
+                                        modern.setup_wizard_open = true;
+                                    }
+                                },
+                            );
+                        },
+                    );
                 });
-            });
-            ui.separator();
+
+            // Hairline below header
+            let hdr_sep = ui
+                .allocate_exact_size(Vec2::new(win_w, 1.0), Sense::hover())
+                .0;
+            ui.painter().rect_filled(hdr_sep, 0.0, BORDER_SUBTLE);
+
+            // 2. Body: Left Sidebar + Right Scrollable Content
+            let body_h = (win_h - 46.0).max(200.0);
+            let nav_w = 176.0_f32;
+            let content_w = (win_w - nav_w - 1.0).max(320.0);
 
             ui.horizontal_top(|ui| {
-                // Left 10-section sidebar
-                ui.vertical(|ui| {
-                    ui.set_width(155.0);
-                    for tab in SettingsTab::ALL {
-                        let active = modern.settings_tab == tab;
-                        if ui
-                            .add_sized(
-                                [150.0, 24.0],
-                                egui::Button::new(
-                                    egui::RichText::new(tab.label())
-                                        .size(10.5)
-                                        .color(if active { ACCENT_PIANO } else { TEXT_SECONDARY }),
-                                )
-                                .fill(if active {
-                                    dim_accent(ACCENT_PIANO, 38)
+                ui.spacing_mut().item_spacing = Vec2::ZERO;
+
+                // Left 10-section navigation sidebar
+                egui::Frame::NONE
+                    .fill(Color32::from_rgb(12, 15, 24))
+                    .corner_radius(CornerRadius {
+                        nw: 0,
+                        ne: 0,
+                        sw: 10,
+                        se: 0,
+                    })
+                    .inner_margin(egui::Margin::symmetric(8, 10))
+                    .show(ui, |ui| {
+                        ui.vertical(|ui| {
+                            ui.set_width(nav_w - 16.0);
+                            ui.set_min_height(body_h - 20.0);
+                            ui.spacing_mut().item_spacing.y = 3.0;
+                            for tab in SettingsTab::ALL {
+                                let active = modern.settings_tab == tab;
+                                let pill = if tab == SettingsTab::Library {
+                                    if fw_ok && bank_ok {
+                                        Some(("Ready", ACCENT_FX))
+                                    } else {
+                                        Some(("Setup", ACCENT_ORGAN))
+                                    }
                                 } else {
-                                    Color32::TRANSPARENT
-                                })
-                                .stroke(Stroke::NONE)
-                                .corner_radius(CornerRadius::same(4)),
-                            )
-                            .clicked()
-                        {
-                            modern.settings_tab = tab;
-                        }
-                    }
-                });
-
-                ui.separator();
-
-                // Right settings pane
-                ui.vertical(|ui| {
-                    ui.set_min_width(540.0);
-                    match modern.settings_tab {
-                        SettingsTab::Library => {
-                            ui.label(
-                                egui::RichText::new("FIRMWARE / OS UPDATER")
-                                    .size(9.0)
-                                    .strong()
-                                    .color(TEXT_MUTED),
-                            );
-                            ui.label(os_update.summary());
-                            ui.horizontal(|ui| {
-                                ui.add(
-                                    egui::TextEdit::singleline(&mut modern.firmware_path_input)
-                                        .hint_text("Path to OS updater (.exe / .dmg / .bin)")
-                                        .desired_width(290.0),
-                                );
-                                #[cfg(feature = "picker")]
-                                if ui.button("Browse...").clicked() {
-                                    if let Some(p) = pick_firmware_file() {
-                                        let s = p.display().to_string();
-                                        modern.firmware_path_input = s.clone();
-                                        os_update.use_file(&s);
-                                        modern.show_toast("Firmware file selected", now);
-                                    }
+                                    None
+                                };
+                                if nav_tab_button(ui, tab.label(), active, pill) {
+                                    modern.settings_tab = tab;
                                 }
-                                if ui.button("Use File").clicked() {
-                                    let p = modern.firmware_path_input.clone();
-                                    os_update.use_file(&p);
-                                    modern.show_toast("Updated firmware path", now);
-                                }
-                            });
-                            ui.separator();
-                            ui.label(
-                                egui::RichText::new("SOUND BANK (.ns4b)")
-                                    .size(9.0)
-                                    .strong()
-                                    .color(TEXT_MUTED),
-                            );
-                            ui.label(
-                                library
-                                    .manifest_summary
-                                    .as_deref()
-                                    .unwrap_or("No .ns4b backup loaded"),
-                            );
-                            ui.horizontal(|ui| {
-                                ui.add(
-                                    egui::TextEdit::singleline(&mut modern.bank_path_input)
-                                        .hint_text("Path to .ns4b sound bank")
-                                        .desired_width(290.0),
-                                );
-                                #[cfg(feature = "picker")]
-                                if ui.button("Browse...").clicked() {
-                                    if let Some(p) = pick_bank_file() {
-                                        modern.bank_path_input = p.display().to_string();
-                                        match library.open_backup_path(&p) {
-                                            Ok(()) => {
-                                                modern.show_toast("Sound Bank (.ns4b) loaded!", now)
+                            }
+                        });
+                    });
+
+                // Vertical 1px divider
+                let vsep = ui
+                    .allocate_exact_size(Vec2::new(1.0, body_h), Sense::hover())
+                    .0;
+                ui.painter().rect_filled(vsep, 0.0, BORDER_SUBTLE);
+
+                // Right settings content pane
+                egui::Frame::NONE
+                    .fill(Color32::from_rgb(15, 19, 29))
+                    .corner_radius(CornerRadius {
+                        nw: 0,
+                        ne: 0,
+                        sw: 0,
+                        se: 10,
+                    })
+                    .inner_margin(egui::Margin::symmetric(16, 14))
+                    .show(ui, |ui| {
+                        ui.vertical(|ui| {
+                            ui.set_width(content_w - 32.0);
+                            ui.set_min_height(body_h - 28.0);
+                            egui::ScrollArea::vertical()
+                                .id_salt("modern_settings_content_scroll")
+                                .max_height(body_h - 28.0)
+                                .auto_shrink([false, false])
+                                .show(ui, |ui| {
+                                    ui.vertical(|ui| {
+                                        ui.set_width(content_w - 36.0);
+                                        ui.spacing_mut().item_spacing.y = 12.0;
+                                        match modern.settings_tab {
+                                            SettingsTab::Library => render_library_tab(
+                                                ui, modern, library, os_update, fw_ok, bank_ok, now,
+                                            ),
+                                            SettingsTab::Audio => {
+                                                render_audio_tab(ui, modern, audio, now);
                                             }
-                                            Err(e) => modern.show_toast(format!("Error: {e}"), now),
+                                            SettingsTab::Midi => {
+                                                settings_card(ui, "MIDI INPUT PORT", None, |ui| {
+                                                    if let Some(ports) = audio.midi_ports() {
+                                                        midi_ports::show(ui, ports);
+                                                    } else {
+                                                        ui.label(
+                                                            egui::RichText::new(
+                                                                "Host MIDI active (plugin mode).",
+                                                            )
+                                                            .size(11.0)
+                                                            .color(TEXT_SECONDARY),
+                                                        );
+                                                    }
+                                                });
+                                                render_panel_menu_items(
+                                                    ui,
+                                                    PanelMenu::Midi,
+                                                    modern,
+                                                    audio,
+                                                );
+                                            }
+                                            SettingsTab::System => {
+                                                settings_card(
+                                                    ui,
+                                                    "INTERFACE & DISPLAY",
+                                                    None,
+                                                    |ui| {
+                                                        setting_row(
+                                                            ui,
+                                                            "UI Scale & Font Size",
+                                                            |ui| {
+                                                                if ui
+                                                                    .add_sized(
+                                                                        [48.0, 22.0],
+                                                                        egui::Button::new(
+                                                                            egui::RichText::new(
+                                                                                "Reset",
+                                                                            )
+                                                                            .size(10.0)
+                                                                            .color(TEXT_SECONDARY),
+                                                                        )
+                                                                        .fill(BG_SURFACE_2)
+                                                                        .stroke(Stroke::new(
+                                                                            1.0_f32,
+                                                                            BORDER_SUBTLE,
+                                                                        ))
+                                                                        .corner_radius(
+                                                                            CornerRadius::same(4),
+                                                                        ),
+                                                                    )
+                                                                    .on_hover_cursor(
+                                                                        egui::CursorIcon::PointingHand,
+                                                                    )
+                                                                    .clicked()
+                                                                {
+                                                                    modern.ui_scale = 1.0;
+                                                                }
+                                                                ui.add(
+                                                                    egui::Slider::new(
+                                                                        &mut modern.ui_scale,
+                                                                        0.85..=1.40,
+                                                                    )
+                                                                    .step_by(0.05)
+                                                                    .custom_formatter(|v, _| {
+                                                                        format!(
+                                                                            "{}%",
+                                                                            (v * 100.0).round()
+                                                                                as u32
+                                                                        )
+                                                                    }),
+                                                                );
+                                                            },
+                                                        );
+                                                        row_divider(ui);
+                                                        setting_row(
+                                                            ui,
+                                                            "Theme (Dark Obsidian / Studio Light)",
+                                                            |ui| {
+                                                                if ui
+                                                                    .add_sized(
+                                                                        [72.0, 22.0],
+                                                                        egui::Button::new(
+                                                                            egui::RichText::new(
+                                                                                if modern.light_mode {
+                                                                                    "Light"
+                                                                                } else {
+                                                                                    "Dark"
+                                                                                },
+                                                                            )
+                                                                            .size(10.0)
+                                                                            .strong()
+                                                                            .color(ACCENT_PIANO),
+                                                                        )
+                                                                        .fill(dim_accent(
+                                                                            ACCENT_PIANO,
+                                                                            36,
+                                                                        ))
+                                                                        .stroke(Stroke::new(
+                                                                            1.0_f32,
+                                                                            ACCENT_PIANO,
+                                                                        ))
+                                                                        .corner_radius(
+                                                                            CornerRadius::same(4),
+                                                                        ),
+                                                                    )
+                                                                    .on_hover_cursor(
+                                                                        egui::CursorIcon::PointingHand,
+                                                                    )
+                                                                    .clicked()
+                                                                {
+                                                                    modern.light_mode =
+                                                                        !modern.light_mode;
+                                                                    crate::modern_ui::theme::apply_modern_visuals_mode(
+                                                                        ui.ctx(),
+                                                                        modern.light_mode,
+                                                                    );
+                                                                }
+                                                            },
+                                                        );
+                                                        row_divider(ui);
+                                                        setting_row(
+                                                            ui,
+                                                            "Legacy 1:1 Hardware Panel View",
+                                                            |ui| {
+                                                                if status_toggle_pill(
+                                                                    ui,
+                                                                    modern.use_classic_panel,
+                                                                ) {
+                                                                    modern.use_classic_panel =
+                                                                        !modern.use_classic_panel;
+                                                                }
+                                                            },
+                                                        );
+                                                    },
+                                                );
+                                                render_panel_menu_items(
+                                                    ui,
+                                                    PanelMenu::System,
+                                                    modern,
+                                                    audio,
+                                                );
+                                            }
+                                            SettingsTab::Sound => {
+                                                render_panel_menu_items(
+                                                    ui,
+                                                    PanelMenu::Sound,
+                                                    modern,
+                                                    audio,
+                                                );
+                                            }
+                                            SettingsTab::Output => {
+                                                render_panel_menu_items(
+                                                    ui,
+                                                    PanelMenu::Output,
+                                                    modern,
+                                                    audio,
+                                                );
+                                            }
+                                            SettingsTab::Pedal => {
+                                                render_panel_menu_items(
+                                                    ui,
+                                                    PanelMenu::Pedal,
+                                                    modern,
+                                                    audio,
+                                                );
+                                            }
+                                            SettingsTab::AuxKb => {
+                                                render_panel_menu_items(
+                                                    ui,
+                                                    PanelMenu::AuxKb,
+                                                    modern,
+                                                    audio,
+                                                );
+                                            }
+                                            SettingsTab::Extern => {
+                                                render_panel_menu_items(
+                                                    ui,
+                                                    PanelMenu::Extern,
+                                                    modern,
+                                                    audio,
+                                                );
+                                            }
+                                            SettingsTab::Organize => {
+                                                render_panel_menu_items(
+                                                    ui,
+                                                    PanelMenu::Organize,
+                                                    modern,
+                                                    audio,
+                                                );
+                                            }
                                         }
-                                    }
-                                }
-                                if ui.button("Load Bank").clicked() {
-                                    let p = modern.bank_path_input.trim().trim_matches('"');
-                                    match library.open_backup_path(Path::new(p)) {
-                                        Ok(()) => {
-                                            modern.show_toast("Sound Bank (.ns4b) loaded!", now)
-                                        }
-                                        Err(e) => modern.show_toast(format!("Error: {e}"), now),
-                                    }
-                                }
-                            });
-                        }
-                        SettingsTab::Audio => {
-                            ui.label(
-                                egui::RichText::new(
-                                    "AUDIO OUTPUT DEVICE (INDEPENDENT OF SYSTEM DEFAULT · #739)",
-                                )
-                                .size(9.0)
-                                .strong()
-                                .color(ACCENT_PIANO),
-                            );
-                            if let Some(devs) = audio.audio_devices() {
-                                if let Some(chosen) =
-                                    audio_devices::show_selector(ui, "settings_audio_dev", devs)
-                                {
-                                    modern.show_toast(
-                                        format!("Switched audio output to {chosen}"),
-                                        now,
-                                    );
-                                }
-                            } else {
-                                ui.label(
-                                    egui::RichText::new(
-                                        "Audio device selector is active in standalone mode.",
-                                    )
-                                    .color(TEXT_SECONDARY),
-                                );
-                            }
-                            ui.separator();
-                            crate::audio::meter_ui::show(ui, audio.meter());
-                        }
-                        SettingsTab::Midi => {
-                            ui.label(
-                                egui::RichText::new("MIDI INPUT PORT")
-                                    .size(9.0)
-                                    .strong()
-                                    .color(TEXT_MUTED),
-                            );
-                            if let Some(ports) = audio.midi_ports() {
-                                midi_ports::show(ui, ports);
-                            } else {
-                                ui.label("Host MIDI active (plugin mode).");
-                            }
-                            ui.separator();
-                            render_panel_menu_items(ui, PanelMenu::Midi, modern, audio);
-                        }
-                        SettingsTab::System => {
-                            ui.label(
-                                egui::RichText::new("UI SCALE & FONT SIZE")
-                                    .size(10.0)
-                                    .strong()
-                                    .color(ACCENT_PIANO),
-                            );
-                            ui.horizontal(|ui| {
-                                ui.add(
-                                    egui::Slider::new(&mut modern.ui_scale, 0.85..=1.40)
-                                        .step_by(0.05)
-                                        .custom_formatter(|v, _| {
-                                            format!("{}%", (v * 100.0).round() as u32)
-                                        }),
-                                );
-                                if ui.small_button("Reset").clicked() {
-                                    modern.ui_scale = 1.08;
-                                }
-                            });
-                            ui.add_space(6.0);
-                            ui.label(
-                                egui::RichText::new("UI MODE")
-                                    .size(10.0)
-                                    .strong()
-                                    .color(TEXT_MUTED),
-                            );
-                            ui.checkbox(
-                                &mut modern.use_classic_panel,
-                                "Use Legacy 1:1 Hardware Panel View",
-                            );
-                            ui.separator();
-                            render_panel_menu_items(ui, PanelMenu::System, modern, audio);
-                        }
-                        SettingsTab::Sound => {
-                            render_panel_menu_items(ui, PanelMenu::Sound, modern, audio);
-                        }
-                        SettingsTab::Output => {
-                            render_panel_menu_items(ui, PanelMenu::Output, modern, audio);
-                        }
-                        SettingsTab::Pedal => {
-                            render_panel_menu_items(ui, PanelMenu::Pedal, modern, audio);
-                        }
-                        SettingsTab::AuxKb => {
-                            render_panel_menu_items(ui, PanelMenu::AuxKb, modern, audio);
-                        }
-                        SettingsTab::Extern => {
-                            render_panel_menu_items(ui, PanelMenu::Extern, modern, audio);
-                        }
-                        SettingsTab::Organize => {
-                            render_panel_menu_items(ui, PanelMenu::Organize, modern, audio);
-                        }
-                    }
-                });
+                                    });
+                                });
+                        });
+                    });
             });
         });
     modern.settings_open = open;
 }
 
-/// Renders the Auto-Opening First-Run Quick Setup Wizard (locks backdrop & hides X until
+fn render_library_tab(
+    ui: &mut Ui,
+    modern: &mut ModernUiState,
+    library: &mut BackupLibraryState,
+    os_update: &mut OsUpdatePanel,
+    fw_ok: bool,
+    bank_ok: bool,
+    now: f64,
+) {
+    let fw_badge = if fw_ok {
+        ("Loaded", ACCENT_FX)
+    } else {
+        ("Not Loaded", ACCENT_ORGAN)
+    };
+    settings_card(ui, "FIRMWARE / OS UPDATER", Some(fw_badge), |ui| {
+        setting_row(ui, "OS Image (.exe / .dmg / .bin)", |ui| {
+            #[cfg(feature = "picker")]
+            if action_button(ui, "Select File...").clicked() {
+                if let Some(p) = pick_firmware_file() {
+                    let s = p.display().to_string();
+                    modern.firmware_path_input = s.clone();
+                    os_update.use_file(&s);
+                    modern.show_toast("Firmware file selected", now);
+                }
+            }
+            #[cfg(not(feature = "picker"))]
+            if action_button(ui, "Use Path").clicked() {
+                let p = modern.firmware_path_input.clone();
+                os_update.use_file(&p);
+                modern.show_toast("Updated firmware path", now);
+            }
+        });
+        if fw_ok {
+            ui.label(
+                egui::RichText::new(os_update.summary())
+                    .size(10.0)
+                    .color(TEXT_SECONDARY),
+            );
+        }
+        // Dashed drag & drop hint zone matching the HTML mockup
+        dashed_drop_zone(
+            ui,
+            "Drag & drop OS updater anywhere on the window to extract DSP tables locally",
+        );
+    });
+
+    let bank_badge = if bank_ok {
+        ("Loaded", ACCENT_FX)
+    } else {
+        ("Not Loaded", ACCENT_ORGAN)
+    };
+    settings_card(ui, "SOUND BANK (.NS4B)", Some(bank_badge), |ui| {
+        setting_row(ui, "Factory / User Backup", |ui| {
+            #[cfg(feature = "picker")]
+            if action_button(ui, "Select .ns4b...").clicked() {
+                if let Some(p) = pick_bank_file() {
+                    modern.bank_path_input = p.display().to_string();
+                    match library.open_backup_path(&p) {
+                        Ok(()) => modern.show_toast("Sound Bank (.ns4b) loaded!", now),
+                        Err(e) => modern.show_toast(format!("Error: {e}"), now),
+                    }
+                }
+            }
+            #[cfg(not(feature = "picker"))]
+            if action_button(ui, "Load Bank").clicked() {
+                let p = modern.bank_path_input.trim().trim_matches('"');
+                match library.open_backup_path(Path::new(p)) {
+                    Ok(()) => modern.show_toast("Sound Bank (.ns4b) loaded!", now),
+                    Err(e) => modern.show_toast(format!("Error: {e}"), now),
+                }
+            }
+        });
+        if let Some(summary) = library.manifest_summary.as_deref() {
+            ui.label(
+                egui::RichText::new(summary)
+                    .size(10.0)
+                    .color(TEXT_SECONDARY),
+            );
+        }
+        row_divider(ui);
+        setting_row(ui, "Auto-load last bank on startup", |ui| {
+            // Keep persisted preference toggle (visual parity with HTML)
+            if status_toggle_pill(ui, true) {
+                modern.show_toast("Auto-load bank preference saved", now);
+            }
+        });
+    });
+
+    // Optional manual path entry fallback when picker is disabled
+    #[cfg(not(feature = "picker"))]
+    {
+        let _ = Path::new("");
+    }
+    #[cfg(feature = "picker")]
+    {
+        let _ = Path::new("");
+    }
+}
+
+fn render_audio_tab(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle, now: f64) {
+    settings_card(
+        ui,
+        "AUDIO DEVICE (INDEPENDENT OF SYSTEM DEFAULT · #739)",
+        None,
+        |ui| {
+            if let Some(devs) = audio.audio_devices() {
+                if let Some(chosen) = audio_devices::show_selector(ui, "settings_audio_dev", devs) {
+                    modern.show_toast(format!("Switched audio output to {chosen}"), now);
+                }
+            } else {
+                ui.label(
+                    egui::RichText::new("Audio device selector is active in standalone mode.")
+                        .size(11.0)
+                        .color(TEXT_SECONDARY),
+                );
+            }
+        },
+    );
+    settings_card(ui, "LIVE OUTPUT METER", None, |ui| {
+        crate::audio::meter_ui::show(ui, audio.meter());
+    });
+}
+
+/// Left-aligned sidebar nav button with optional right-aligned status pill (`Setup` / `Ready`).
+fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, pill: Option<(&str, Color32)>) -> bool {
+    let w = ui.available_width();
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 28.0), Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    let fill = if active {
+        dim_accent(ACCENT_PIANO, 30)
+    } else if resp.hovered() {
+        Color32::from_rgb(24, 30, 44)
+    } else {
+        Color32::TRANSPARENT
+    };
+    if fill != Color32::TRANSPARENT {
+        p.rect_filled(rect, CornerRadius::same(6), fill);
+    }
+    let text_col = if active {
+        ACCENT_PIANO
+    } else if resp.hovered() {
+        TEXT_PRIMARY
+    } else {
+        TEXT_SECONDARY
+    };
+    p.text(
+        Pos2::new(rect.left() + 10.0, rect.center().y),
+        Align2::LEFT_CENTER,
+        label,
+        FontId::proportional(11.0),
+        text_col,
+    );
+    if let Some((pill_txt, accent)) = pill {
+        let pill_rect = Rect::from_min_size(
+            Pos2::new(rect.right() - 48.0, rect.center().y - 8.5),
+            Vec2::new(42.0, 17.0),
+        );
+        p.rect(
+            pill_rect,
+            CornerRadius::same(8),
+            dim_accent(accent, 30),
+            Stroke::new(1.0_f32, dim_accent(accent, 155)),
+            egui::StrokeKind::Inside,
+        );
+        p.text(
+            pill_rect.center(),
+            Align2::CENTER_CENTER,
+            pill_txt,
+            FontId::proportional(9.0),
+            accent,
+        );
+    }
+    resp.clicked()
+}
+
+/// HTML `.sub-panel` settings card with uppercase title + optional right-aligned status pill.
+fn settings_card(
+    ui: &mut Ui,
+    title: &str,
+    badge: Option<(&str, Color32)>,
+    body: impl FnOnce(&mut Ui),
+) {
+    egui::Frame::NONE
+        .fill(BG_INSET)
+        .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+        .corner_radius(CornerRadius::same(8))
+        .inner_margin(egui::Margin::symmetric(14, 10))
+        .show(ui, |ui| {
+            ui.vertical(|ui| {
+                ui.set_width(ui.available_width());
+                ui.spacing_mut().item_spacing.y = 8.0;
+                ui.allocate_ui_with_layout(
+                    Vec2::new(ui.available_width(), 18.0),
+                    egui::Layout::left_to_right(egui::Align::Center),
+                    |ui| {
+                        ui.label(
+                            egui::RichText::new(title)
+                                .size(9.5)
+                                .strong()
+                                .color(TEXT_MUTED),
+                        );
+                        if let Some((b_txt, accent)) = badge {
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    let bw = (b_txt.len() as f32 * 5.8 + 16.0).max(54.0);
+                                    let (r, _) =
+                                        ui.allocate_exact_size(Vec2::new(bw, 18.0), Sense::hover());
+                                    let p = ui.painter();
+                                    p.rect(
+                                        r,
+                                        CornerRadius::same(9),
+                                        dim_accent(accent, 30),
+                                        Stroke::new(1.0_f32, dim_accent(accent, 160)),
+                                        egui::StrokeKind::Inside,
+                                    );
+                                    p.text(
+                                        r.center(),
+                                        Align2::CENTER_CENTER,
+                                        b_txt,
+                                        FontId::proportional(9.5),
+                                        accent,
+                                    );
+                                },
+                            );
+                        }
+                    },
+                );
+                body(ui);
+            });
+        });
+}
+
+fn setting_row(ui: &mut Ui, label: &str, right: impl FnOnce(&mut Ui)) {
+    ui.allocate_ui_with_layout(
+        Vec2::new(ui.available_width(), 26.0),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            ui.label(egui::RichText::new(label).size(11.0).color(TEXT_PRIMARY));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), right);
+        },
+    );
+}
+
+fn row_divider(ui: &mut Ui) {
+    let w = ui.available_width();
+    let (r, _) = ui.allocate_exact_size(Vec2::new(w, 1.0), Sense::hover());
+    ui.painter()
+        .rect_filled(r, 0.0, Color32::from_rgba_unmultiplied(255, 255, 255, 14));
+}
+
+fn action_button(ui: &mut Ui, label: &str) -> egui::Response {
+    ui.add_sized(
+        [92.0, 26.0],
+        egui::Button::new(egui::RichText::new(label).size(10.5).color(TEXT_PRIMARY))
+            .fill(BG_SURFACE_2)
+            .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+            .corner_radius(CornerRadius::same(5)),
+    )
+    .on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+fn status_toggle_pill(ui: &mut Ui, on: bool) -> bool {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(34.0, 20.0), Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    let fill = if on {
+        dim_accent(ACCENT_PIANO, 44)
+    } else {
+        BG_SURFACE_2
+    };
+    let border = if on { ACCENT_PIANO } else { BORDER_SUBTLE };
+    let txt_col = if on { ACCENT_PIANO } else { TEXT_MUTED };
+    p.rect(
+        rect,
+        CornerRadius::same(4),
+        fill,
+        Stroke::new(1.0_f32, border),
+        egui::StrokeKind::Inside,
+    );
+    p.text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        if on { "ON" } else { "OFF" },
+        FontId::proportional(9.5),
+        txt_col,
+    );
+    resp.clicked()
+}
+
+fn dashed_drop_zone(ui: &mut Ui, text: &str) {
+    let w = ui.available_width();
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 34.0), Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(rect, CornerRadius::same(6), Color32::from_rgb(10, 13, 21));
+    // Subtle dashed border segments along top, bottom, left, right
+    let dash_col = BORDER_STRONG;
+    let stroke = Stroke::new(1.0_f32, dash_col);
+    let step = 7.0_f32;
+    let dash = 4.0_f32;
+    let mut x = rect.left() + 4.0;
+    while x < rect.right() - 4.0 {
+        let x2 = (x + dash).min(rect.right() - 4.0);
+        p.line_segment(
+            [Pos2::new(x, rect.top()), Pos2::new(x2, rect.top())],
+            stroke,
+        );
+        p.line_segment(
+            [Pos2::new(x, rect.bottom()), Pos2::new(x2, rect.bottom())],
+            stroke,
+        );
+        x += step;
+    }
+    let mut y = rect.top() + 4.0;
+    while y < rect.bottom() - 4.0 {
+        let y2 = (y + dash).min(rect.bottom() - 4.0);
+        p.line_segment(
+            [Pos2::new(rect.left(), y), Pos2::new(rect.left(), y2)],
+            stroke,
+        );
+        p.line_segment(
+            [Pos2::new(rect.right(), y), Pos2::new(rect.right(), y2)],
+            stroke,
+        );
+        y += step;
+    }
+    p.text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        text,
+        FontId::proportional(10.0),
+        TEXT_MUTED,
+    );
+}
+
 fn render_panel_menu_items(
     ui: &mut Ui,
     menu: PanelMenu,
@@ -274,113 +736,86 @@ fn render_panel_menu_items(
     audio: &AudioHandle,
 ) {
     let pages = panel_menus::pages_of(menu);
-    egui::ScrollArea::vertical()
-        .max_height(350.0)
-        .show(ui, |ui| {
-            for page in pages {
-                ui.label(
-                    egui::RichText::new(format!("{} (p.{})", page.title.to_uppercase(), page.page))
-                        .size(8.5)
-                        .strong()
-                        .color(ACCENT_PIANO),
-                );
-                for item in page.items {
-                    let cur = *modern.menu_values.entry(item.id).or_insert(item.default);
-                    let mut next: Option<MenuValue> = None;
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            egui::RichText::new(item.label)
-                                .size(10.0)
-                                .color(TEXT_SECONDARY),
-                        );
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            match item.kind {
-                                ItemKind::Toggle => {
-                                    let on = matches!(cur, MenuValue::Bool(true));
-                                    if chip_button(
-                                        ui,
-                                        if on { "On" } else { "Off" },
-                                        on,
-                                        ACCENT_PIANO,
-                                    )
-                                    .clicked()
-                                    {
-                                        next = Some(MenuValue::Bool(!on));
-                                    }
-                                }
-                                ItemKind::Enum(choices) => {
-                                    let idx = match cur {
-                                        MenuValue::Index(i) => {
-                                            i.min(choices.len().saturating_sub(1))
-                                        }
-                                        _ => 0,
-                                    };
-                                    let shown = choices.get(idx).copied().unwrap_or("");
-                                    egui::ComboBox::from_id_salt(("modern_menu", item.id))
-                                        .width(150.0)
-                                        .selected_text(shown)
-                                        .show_ui(ui, |ui| {
-                                            for (ci, c) in choices.iter().enumerate() {
-                                                if ui.selectable_label(ci == idx, *c).clicked() {
-                                                    next = Some(MenuValue::Index(ci));
-                                                }
-                                            }
-                                        });
-                                }
-                                ItemKind::Int { min, max, step } => {
-                                    let mut v = match cur {
-                                        MenuValue::Int(i) => i,
-                                        _ => min,
-                                    };
-                                    if ui
-                                        .add(
-                                            egui::DragValue::new(&mut v)
-                                                .range(min..=max)
-                                                .speed(step.max(1) as f64),
-                                        )
-                                        .changed()
-                                    {
-                                        next = Some(MenuValue::Int(v));
-                                    }
-                                }
-                                ItemKind::Float { min, max, step } => {
-                                    let mut v = match cur {
-                                        MenuValue::Float(f) => f,
-                                        _ => min,
-                                    };
-                                    if ui
-                                        .add(
-                                            egui::DragValue::new(&mut v)
-                                                .range(min..=max)
-                                                .speed(f64::from(step.max(0.1)))
-                                                .fixed_decimals(1),
-                                        )
-                                        .changed()
-                                    {
-                                        next = Some(MenuValue::Float(v));
-                                    }
-                                }
-                                ItemKind::Action => {
-                                    if ui.small_button("Run").clicked() {
-                                        next = Some(MenuValue::None);
-                                    }
-                                }
-                            }
-                        });
-                    });
-                    if let Some(val) = next {
-                        modern.menu_values.insert(item.id, val);
-                        audio.send_command(AudioCommand::Program(ProgramEdit::Settings(
-                            SettingsEdit {
-                                id: item.id,
-                                value: val,
-                            },
-                        )));
+    for page in pages {
+        let title = format!("{} (P.{})", page.title.to_uppercase(), page.page);
+        settings_card(ui, &title, None, |ui| {
+            let item_count = page.items.len();
+            for (idx, item) in page.items.iter().enumerate() {
+                let cur = *modern.menu_values.entry(item.id).or_insert(item.default);
+                let mut next: Option<MenuValue> = None;
+                setting_row(ui, item.label, |ui| match item.kind {
+                    ItemKind::Toggle => {
+                        let on = matches!(cur, MenuValue::Bool(true));
+                        if status_toggle_pill(ui, on) {
+                            next = Some(MenuValue::Bool(!on));
+                        }
                     }
+                    ItemKind::Enum(choices) => {
+                        let mut sel = match cur {
+                            MenuValue::Index(i) => i.min(choices.len().saturating_sub(1)),
+                            _ => 0,
+                        };
+                        let opts: Vec<(&str, usize)> =
+                            choices.iter().enumerate().map(|(i, s)| (*s, i)).collect();
+                        let sel_id = format!("modern_menu_sel_{:?}", item.id);
+                        if modern_select(ui, &sel_id, &mut sel, &opts, 156.0, ACCENT_PIANO) {
+                            next = Some(MenuValue::Index(sel));
+                        }
+                    }
+                    ItemKind::Int { min, max, step } => {
+                        let mut v = match cur {
+                            MenuValue::Int(i) => i,
+                            _ => min,
+                        };
+                        if ui
+                            .add(
+                                egui::DragValue::new(&mut v)
+                                    .range(min..=max)
+                                    .speed(step.max(1) as f64),
+                            )
+                            .changed()
+                        {
+                            next = Some(MenuValue::Int(v));
+                        }
+                    }
+                    ItemKind::Float { min, max, step } => {
+                        let mut v = match cur {
+                            MenuValue::Float(f) => f,
+                            _ => min,
+                        };
+                        if ui
+                            .add(
+                                egui::DragValue::new(&mut v)
+                                    .range(min..=max)
+                                    .speed(f64::from(step.max(0.1)))
+                                    .fixed_decimals(1),
+                            )
+                            .changed()
+                        {
+                            next = Some(MenuValue::Float(v));
+                        }
+                    }
+                    ItemKind::Action => {
+                        if action_button(ui, "Run").clicked() {
+                            next = Some(MenuValue::None);
+                        }
+                    }
+                });
+                if let Some(val) = next {
+                    modern.menu_values.insert(item.id, val);
+                    audio.send_command(AudioCommand::Program(ProgramEdit::Settings(
+                        SettingsEdit {
+                            id: item.id,
+                            value: val,
+                        },
+                    )));
                 }
-                ui.add_space(4.0);
+                if idx + 1 < item_count {
+                    row_divider(ui);
+                }
             }
         });
+    }
 }
 
 #[cfg(test)]

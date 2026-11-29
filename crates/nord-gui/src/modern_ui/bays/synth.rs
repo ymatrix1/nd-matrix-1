@@ -47,20 +47,40 @@ pub fn render_synth_bay(
                 .loaded_sample_name
                 .as_deref()
                 .unwrap_or("Analog Warm Saw");
-            if sound_pill_button_reserved(ui, sname, ACCENT_SYNTH, 98.0) {
+            if sound_pill_button_reserved(ui, sname, ACCENT_SYNTH, 102.0) {
                 modern.browser_open = true;
                 modern.browser_scope = BrowserScope::Synth;
             }
-            if chip_button(ui, "Hold", modern.synth_kb_hold, ACCENT_SYNTH).clicked() {
-                modern.synth_kb_hold = !modern.synth_kb_hold;
-                audio.send_command(AudioCommand::Synth(SynthEdit::Param(
-                    SynthTarget::All,
-                    SynthParam::KbHold(modern.synth_kb_hold),
-                )));
-            }
-            if chip_button(ui, "FX", state.fx_focus == 2, ACCENT_FX).clicked() {
-                state.fx_focus = 2;
-            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if chip_button(ui, "FX", state.fx_focus == 2, ACCENT_FX).clicked() {
+                    state.fx_focus = 2;
+                }
+                let synth_solo =
+                    (state.synth_a_active || state.synth_b_active || state.synth_c_active)
+                        && !state.organ_a_active
+                        && !state.organ_b_active
+                        && !state.piano_a_active
+                        && !state.piano_b_active;
+                if chip_button(ui, "S", synth_solo, ACCENT_SYNTH)
+                    .on_hover_text("Solo Synth section")
+                    .clicked()
+                {
+                    let solo_on = !synth_solo;
+                    state.synth_a_active = true;
+                    state.organ_a_active = !solo_on;
+                    state.piano_a_active = !solo_on;
+                    audio.send_command(AudioCommand::SetLayerActive(0, state.organ_a_active));
+                    audio.send_command(AudioCommand::SetLayerActive(2, state.piano_a_active));
+                    audio.send_command(AudioCommand::SetLayerActive(4, state.synth_a_active));
+                }
+                if chip_button(ui, "Hold", modern.synth_kb_hold, ACCENT_SYNTH).clicked() {
+                    modern.synth_kb_hold = !modern.synth_kb_hold;
+                    audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                        SynthTarget::All,
+                        SynthParam::KbHold(modern.synth_kb_hold),
+                    )));
+                }
+            });
         });
         ui.separator();
 
