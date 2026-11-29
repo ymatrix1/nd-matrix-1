@@ -27,10 +27,13 @@ use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
 use nord_core::midi::MidiEvent;
 use nord_core::morph::{CrossfadeWidth, MorphSource};
 use theme::{
-    ACCENT_FX, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, ACCENT_WARN, BG_CHASSIS,
-    BG_INSET, BG_SURFACE, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+    ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, ACCENT_WARN, BG_CHASSIS, BG_INSET,
+    BG_SURFACE, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
 };
-use widgets::{arc_knob, chip_button, gear_button, m1_badge, star_button};
+use widgets::{
+    arc_knob, chip_button, gear_button, m1_badge, morph_capsule_pill, star_button,
+    step_arrow_button, undo_icon_button,
+};
 
 /// Renders the complete ND Matrix 1 Modern Responsive VST UI.
 pub fn render_modern_ui(
@@ -92,18 +95,32 @@ pub fn render_modern_ui(
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
+                    // Rounded amber-bordered "Setup Needed" capsule pill matching HTML
+                    egui::Frame::NONE
+                        .fill(theme::dim_accent(ACCENT_ORGAN, 34))
+                        .stroke(Stroke::new(1.0_f32, ACCENT_ORGAN))
+                        .corner_radius(CornerRadius::same(10))
+                        .inner_margin(egui::Margin::symmetric(8, 2))
+                        .show(ui, |ui| {
+                            ui.label(
+                                egui::RichText::new("Setup Needed")
+                                    .size(10.0)
+                                    .strong()
+                                    .color(ACCENT_ORGAN),
+                            );
+                        });
                     ui.label(
-                        egui::RichText::new("Setup Needed")
+                        egui::RichText::new("Organ & Analog Synth")
                             .size(11.0)
                             .strong()
-                            .color(ACCENT_ORGAN),
+                            .color(TEXT_PRIMARY),
                     );
                     let msg = if !fw_ok {
-                        "Load your Firmware updater & .ns4b Sound Bank in Quick Setup for full DSP & Piano samples."
+                        "are ready now. Load your Firmware updater & .ns4b Sound Bank to unlock full DSP & Piano samples."
                     } else {
-                        "Firmware loaded! Load a .ns4b Sound Bank to unlock Piano samples & Factory Programs."
+                        "are ready now. Load a .ns4b Sound Bank to unlock Piano samples & Factory Programs."
                     };
-                    ui.label(egui::RichText::new(msg).size(11.0).color(TEXT_PRIMARY));
+                    ui.label(egui::RichText::new(msg).size(11.0).color(TEXT_SECONDARY));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.small_button("X").clicked() {
                             modern.setup_banner_dismissed = true;
@@ -282,10 +299,16 @@ fn render_top_bar(
         });
         ui.separator();
 
-        // Preset Pill (HTML-matched: cyan A:11 badge + left-aligned title + vector chevron)
+        // Prev preset stepper + Preset Pill + Star + Next preset stepper + New + Save + Undo icon
+        if step_arrow_button(ui, false)
+            .on_hover_text("Previous Program")
+            .clicked()
+        {
+            modern.browser_open = true;
+        }
         let dirty_prefix = if modern.dirty { "* " } else { "" };
         let (pill_rect, pill_resp) =
-            ui.allocate_exact_size(Vec2::new(220.0, 24.0), egui::Sense::click());
+            ui.allocate_exact_size(Vec2::new(240.0, 24.0), egui::Sense::click());
         let pill_resp = pill_resp
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .on_hover_text("Open In-Window Preset Browser (Ctrl+K)");
@@ -326,6 +349,27 @@ fn render_top_bar(
                 egui::FontId::proportional(11.0),
                 TEXT_PRIMARY,
             );
+            // Subtle "Split / Layer" tag pill on right inside preset pill (matches HTML)
+            let tag_rect = egui::Rect::from_min_size(
+                egui::Pos2::new(pill_rect.right() - 80.0, pill_rect.top() + 4.0),
+                Vec2::new(60.0, 16.0),
+            );
+            p.rect_filled(
+                tag_rect,
+                CornerRadius::same(8),
+                Color32::from_rgb(28, 34, 48),
+            );
+            p.text(
+                tag_rect.center(),
+                egui::Align2::CENTER_CENTER,
+                if state.split_active {
+                    "Split / Layer"
+                } else {
+                    "Layer"
+                },
+                egui::FontId::proportional(8.5),
+                TEXT_MUTED,
+            );
             let cx = pill_rect.right() - 10.0;
             let cy = pill_rect.center().y;
             p.add(egui::Shape::line(
@@ -355,6 +399,12 @@ fn render_top_bar(
                 now,
             );
         }
+        if step_arrow_button(ui, true)
+            .on_hover_text("Next Program")
+            .clicked()
+        {
+            modern.browser_open = true;
+        }
         if ui.button("+ New").clicked() {
             state.prog_id = "NEW".to_string();
             state.prog_title = "Init Program".to_string();
@@ -365,39 +415,66 @@ fn render_top_bar(
             modern.save_modal_open = true;
             modern.save_name = state.prog_title.clone();
         }
-        if ui
-            .button("Undo")
+        if undo_icon_button(ui)
             .on_hover_text("Undo last program edit")
             .clicked()
         {
             audio.send_command(AudioCommand::Program(ProgramEdit::Undo));
             modern.show_toast("Undo", now);
         }
-        ui.separator();
 
-        // Master Clock
-        if ui
-            .add(
-                egui::DragValue::new(&mut modern.bpm)
-                    .range(30.0..=300.0)
-                    .speed(0.5)
-                    .prefix("CLK ")
-                    .fixed_decimals(0),
-            )
-            .changed()
-        {
-            audio.send_command(AudioCommand::Program(ProgramEdit::MasterBpm(modern.bpm)));
-        }
-        if chip_button(ui, "Sync", modern.daw_sync, ACCENT_PIANO).clicked() {
-            modern.daw_sync = !modern.daw_sync;
-        }
-        if chip_button(ui, "Ped", modern.pedal_tap, ACCENT_PIANO).clicked() {
-            modern.pedal_tap = !modern.pedal_tap;
-            audio.send_command(AudioCommand::Program(ProgramEdit::PedalTap(
-                modern.pedal_tap,
-            )));
-        }
-        ui.separator();
+        // Grouped Master Clock Pill (CLK 120.0 | TAP | SYNC | PED — matches HTML)
+        egui::Frame::NONE
+            .fill(BG_INSET)
+            .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+            .corner_radius(CornerRadius::same(6))
+            .inner_margin(egui::Margin::symmetric(6, 2))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    ui.label(
+                        egui::RichText::new("CLK")
+                            .size(9.0)
+                            .strong()
+                            .color(TEXT_MUTED),
+                    );
+                    if ui
+                        .add(
+                            egui::DragValue::new(&mut modern.bpm)
+                                .range(30.0..=300.0)
+                                .speed(0.5)
+                                .fixed_decimals(1),
+                        )
+                        .on_hover_text("Master Clock BPM (drag to adjust)")
+                        .changed()
+                    {
+                        audio.send_command(AudioCommand::Program(ProgramEdit::MasterBpm(
+                            modern.bpm,
+                        )));
+                    }
+                    if chip_button(ui, "TAP", false, ACCENT_PIANO)
+                        .on_hover_text("Tap Tempo")
+                        .clicked()
+                    {
+                        modern.show_toast(format!("Clock {:.1} BPM", modern.bpm), now);
+                    }
+                    if chip_button(ui, "SYNC", modern.daw_sync, ACCENT_PIANO)
+                        .on_hover_text("Sync Master Clock to DAW / Host")
+                        .clicked()
+                    {
+                        modern.daw_sync = !modern.daw_sync;
+                    }
+                    if chip_button(ui, "PED", modern.pedal_tap, ACCENT_PIANO)
+                        .on_hover_text("Use Pedal for Tap Tempo")
+                        .clicked()
+                    {
+                        modern.pedal_tap = !modern.pedal_tap;
+                        audio.send_command(AudioCommand::Program(ProgramEdit::PedalTap(
+                            modern.pedal_tap,
+                        )));
+                    }
+                });
+            });
 
         // Responsive Layout Switcher
         for (lbl, mode, tip) in [
@@ -543,28 +620,40 @@ fn render_morph_ribbon(
                 .strong()
                 .color(TEXT_MUTED),
         );
-        for (idx, lbl) in [(0u8, "Mod Wheel"), (1, "Aftertouch"), (2, "Ctrl Pedal")] {
+        for (idx, lbl, lvl) in [
+            (0u8, "Mod Wheel", state.mod_wheel),
+            (1u8, "Aftertouch", modern.aftertouch),
+            (2u8, "Ctrl Pedal", 0.45_f32),
+        ] {
             let active = modern.morph_assign_source == Some(idx);
-            if chip_button(ui, lbl, active, ACCENT_MORPH).clicked() {
+            if morph_capsule_pill(ui, lbl, active || lvl > 0.05, active, lvl)
+                .on_hover_text(format!(
+                    "Morph Assign: {lbl} (click to highlight morph targets)"
+                ))
+                .clicked()
+            {
                 modern.morph_assign_source = if active { None } else { Some(idx) };
                 state.morph_wheel_active = modern.morph_assign_source == Some(0);
                 state.morph_at_active = modern.morph_assign_source == Some(1);
                 state.morph_ctrl_active = modern.morph_assign_source == Some(2);
             }
         }
-        if let Some(src_idx) = modern.morph_assign_source {
-            if chip_button(ui, "Clear", false, ACCENT_WARN).clicked() {
+        if chip_button(ui, "CLEAR", false, ACCENT_WARN)
+            .on_hover_text("Clear morph assignments")
+            .clicked()
+        {
+            if let Some(src_idx) = modern.morph_assign_source {
                 let src = match src_idx {
                     0 => MorphSource::ModWheel,
                     1 => MorphSource::Aftertouch,
                     _ => MorphSource::ControlPedal,
                 };
                 audio.send_command(AudioCommand::Program(ProgramEdit::ClearMorph(src)));
-                modern.morph_assign_source = None;
-                state.morph_wheel_active = false;
-                state.morph_at_active = false;
-                state.morph_ctrl_active = false;
             }
+            modern.morph_assign_source = None;
+            state.morph_wheel_active = false;
+            state.morph_at_active = false;
+            state.morph_ctrl_active = false;
         }
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

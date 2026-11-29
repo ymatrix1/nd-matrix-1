@@ -160,6 +160,161 @@ pub fn gear_button(ui: &mut Ui, active: bool) -> Response {
     resp
 }
 
+/// Crisp vector-painted left/right triangle stepper button (prev/next preset).
+pub fn step_arrow_button(ui: &mut Ui, right: bool) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    let bg = if resp.hovered() {
+        BG_SURFACE_3
+    } else {
+        BG_SURFACE_2
+    };
+    p.rect(
+        rect,
+        CornerRadius::same(5),
+        bg,
+        Stroke::new(1.0_f32, BORDER_SUBTLE),
+        egui::StrokeKind::Inside,
+    );
+    let c = rect.center();
+    let fg = if resp.hovered() {
+        TEXT_PRIMARY
+    } else {
+        TEXT_SECONDARY
+    };
+    let pts = if right {
+        vec![
+            Pos2::new(c.x - 2.5, c.y - 4.0),
+            Pos2::new(c.x + 3.5, c.y),
+            Pos2::new(c.x - 2.5, c.y + 4.0),
+        ]
+    } else {
+        vec![
+            Pos2::new(c.x + 2.5, c.y - 4.0),
+            Pos2::new(c.x - 3.5, c.y),
+            Pos2::new(c.x + 2.5, c.y + 4.0),
+        ]
+    };
+    p.add(egui::Shape::convex_polygon(pts, fg, Stroke::NONE));
+    resp
+}
+
+/// Crisp vector-painted Undo curved arrow button (matches HTML top-bar undo icon).
+pub fn undo_icon_button(ui: &mut Ui) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    let bg = if resp.hovered() {
+        BG_SURFACE_3
+    } else {
+        BG_SURFACE_2
+    };
+    p.rect(
+        rect,
+        CornerRadius::same(5),
+        bg,
+        Stroke::new(1.0_f32, BORDER_SUBTLE),
+        egui::StrokeKind::Inside,
+    );
+    let c = rect.center();
+    let fg = if resp.hovered() {
+        TEXT_PRIMARY
+    } else {
+        TEXT_SECONDARY
+    };
+    let arc: Vec<Pos2> = (0..=10)
+        .map(|i| {
+            let a = -PI * 0.85 + (i as f32 / 10.0) * (PI * 0.95);
+            Pos2::new(c.x + 1.0 + 4.2 * a.cos(), c.y + 1.2 + 4.2 * a.sin())
+        })
+        .collect();
+    p.add(egui::Shape::line(arc, Stroke::new(1.6_f32, fg)));
+    p.line_segment(
+        [
+            Pos2::new(c.x - 4.2, c.y - 2.0),
+            Pos2::new(c.x - 1.5, c.y - 4.2),
+        ],
+        Stroke::new(1.5_f32, fg),
+    );
+    p.line_segment(
+        [
+            Pos2::new(c.x - 4.2, c.y - 2.0),
+            Pos2::new(c.x - 1.2, c.y - 0.5),
+        ],
+        Stroke::new(1.5_f32, fg),
+    );
+    resp
+}
+
+/// HTML-matched stadium capsule Morph pill with cyan LED dot, label, and live mini level bar.
+pub fn morph_capsule_pill(
+    ui: &mut Ui,
+    label: &str,
+    active: bool,
+    assigning: bool,
+    level: f32,
+) -> Response {
+    let w = 104.0;
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 22.0), Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    let fill = if assigning {
+        dim_accent(ACCENT_MORPH, 48)
+    } else if active {
+        dim_accent(ACCENT_MORPH, 22)
+    } else {
+        BG_INSET
+    };
+    let border = if assigning {
+        ACCENT_MORPH
+    } else if active || resp.hovered() {
+        dim_accent(ACCENT_MORPH, 150)
+    } else {
+        BORDER_SUBTLE
+    };
+    p.rect(
+        rect,
+        CornerRadius::same(11),
+        fill,
+        Stroke::new(1.0_f32, border),
+        egui::StrokeKind::Inside,
+    );
+    // Cyan LED dot
+    p.circle_filled(
+        Pos2::new(rect.left() + 10.0, rect.center().y),
+        2.7,
+        ACCENT_MORPH,
+    );
+    // Label
+    p.text(
+        Pos2::new(rect.left() + 18.0, rect.center().y),
+        Align2::LEFT_CENTER,
+        label,
+        FontId::proportional(10.0),
+        if assigning || active {
+            TEXT_PRIMARY
+        } else {
+            TEXT_SECONDARY
+        },
+    );
+    // Mini horizontal level track + cyan bar on right
+    let bar = Rect::from_min_size(
+        Pos2::new(rect.right() - 25.0, rect.center().y - 1.5),
+        Vec2::new(17.0, 3.0),
+    );
+    p.rect_filled(bar, CornerRadius::same(1), Color32::from_rgb(35, 44, 62));
+    let fill_w = (level.clamp(0.0, 1.0) * bar.width()).max(if active { 4.0 } else { 0.0 });
+    if fill_w > 0.5 {
+        p.rect_filled(
+            Rect::from_min_size(bar.min, Vec2::new(fill_w, 3.0)),
+            CornerRadius::same(1),
+            ACCENT_MORPH,
+        );
+    }
+    resp
+}
+
 /// Vector-painted rounded icon badge with a music-note glyph (Piano empty state).
 pub fn music_note_badge(ui: &mut Ui, accent: Color32) {
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::hover());
