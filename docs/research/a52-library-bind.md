@@ -45,7 +45,18 @@ Findings:
 
 1. **There is no PNO key word to find on this path.** The piano note in both flows is sent to the SMP chip only. The "key-flag and weight words of PNO core 1" of [pno-full-pass](pno-full-pass.md) are the organ voice engine's weight sender `0xC0224468`; it is not part of the sample piano path. My earlier expectation (PNO core 1 must receive key words) was wrong for a Clavinet program, and the PNO chips staying at exactly 0.0 is expected here. Whether `White Grand XL` (piano B, not bound here) uses PNO is open.
 2. **The note-on path matches the Python flow in kind and branch** (same kind test, same flag, same message shapes). It differs in three measured ways: the key event, voice frame, voice start and level method run once instead of twice; the voice records sit at `0x92856` instead of `0x93936` (`0x10E0` lower); 67 instead of 58 messages (the Python table is from a differently settled state and the default program). Neither the counts nor the address depend on the EEPROM program (factory and A:52 give the same). Not decided: whether the second run in Python is the second layer (`[core+8]` is 0 here, only layer 0 is bound), or a second note event of the harness.
-3. **The silence is therefore further down: the SMP chip.** It gets the voice descriptor and the 67 messages and its output first differs from 0 at tick 4,345, before the first note (section 1), so the SMP output is not the note. The two things to check next are the SMP voice start words (does the chip consume the `0x92856` record, which stroke stream it reads) and layer 1 (bind a second entry with `select(core, id, 1)`).
+3. **The silence is therefore further down: the SMP chip.** It gets the voice descriptor and messages, but its output first differs from 0 at tick 4,345, before the first note (section 1). A follow-up trace is recorded below.
+
+## 5. OQ50 follow-up: SMP voice record, second select, timing and ready hooks
+
+Exact A:52/Clavinet D6 run, one note at tick 4,800, with `lle_engine_run --trace-smp-voice` (trace capped at 4,096 accesses), EMPIRICAL:
+
+- SMP reads DM `0x92856` 27 times at PC `0x1c06b6`, then walks descriptor records at stride `0x36` (`0x9288c`, `0x928c2`, `0x928f8`, ...). The first descriptor words are `3f800000 3e93088c 3f800000 3f800000 3f800000 70000000 70000000 00000000`; subsequent records include `0ccccccc 73333333`. The same run reads 14 words from flash bank 1 and 14,592 from bank 3, with 14,592 sample words in and 1,009 out through the EP chain. The chip consumes descriptors and sample data, but stream processing still produces silence at host output.
+- A second `select(core,id,1)` is the method's third argument, not a layer number. Selecting entry 2 replaces `[core+4]` with `0x90915fe0`; `[core+8]` remains zero. Key event, voice frame, voice start, and allocation counters remain 1 each; no second layer voice appears. The argument's actual layer semantics remain unresolved.
+- Replacing timer constants with PR #752 values (START 1, STOP 2) leaves the node digest, SMP digest, and first output difference at tick 4,345 unchanged.
+- Omitting assumed `GpioReady` and `StatusReady` hooks prevents descriptor refill (zero descriptors placed) and leaves SMP output zero. With hooks, voice start and sample reads occur, but output remains silent. The hooks enable the path; they do not explain the missing note.
+
+The OQ50 cause remains open: the chip reads descriptors and sample data but does not yield the note in host output. Next investigate the SMP stream decoding/output path and determine the firmware-valid way to populate a second layer.
 
 ## Implications
 
@@ -56,6 +67,6 @@ Findings:
 
 Beans: ns4-a701 (SMP, item 1), ns4-c3lg (OQ49, item 2), ns4-z0mb (A:52 scoring, item 3), ns4-o9kr (B3 Old Forest null test).
 
-1. Follow the SMP chip after the note: does it consume the `0x92856` voice record and which stream does it read; bind a second entry on layer 1 (`select(core, id, 1)`) and check whether the second key event, voice frame and voice start appear (OQ50).
+1. Continue OQ50 by tracing why consumed descriptors/sample data do not produce host audio, and identify the firmware-valid second-layer binding path.
 2. Decode the callers of `0xC00AAA58` (OQ49) so that a program recall binds without the harness.
 3. Re-render A:52 once SMP carries the note, and score with `tools/wav_stats.py` and `audio_compare`.

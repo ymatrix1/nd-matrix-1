@@ -17,7 +17,9 @@ use nord_arm::machine::Hook;
 use nord_arm::machine::Machine;
 use nord_lle::arm::{Arm0, ArmHost};
 use nord_lle::load::read_dir;
-use nord_lle::sound_bind::{bind_library, CORE_FROM_MANAGER, HEAP, MANAGER_VTABLE};
+use nord_lle::sound_bind::{
+    bind_library, bind_library_with_arg, CORE_FROM_MANAGER, HEAP, MANAGER_VTABLE,
+};
 use std::path::PathBuf;
 use watch::{message_line, object_info, WATCH};
 
@@ -200,6 +202,20 @@ fn library(args: &[String]) -> Result<Option<(Vec<u8>, u32, u32)>, String> {
     Ok(Some((raw, num("--entry", 1)?, num("--kind", 0)?)))
 }
 
+fn second_library(args: &[String]) -> Result<Option<(PathBuf, u32, u32)>, String> {
+    let Some(p) = arg(args, "--second-npno") else {
+        return Ok(None);
+    };
+    let num = |k: &str, d: u32| -> Result<u32, String> {
+        arg(args, k).map_or(Ok(d), |v| v.parse().map_err(|e| format!("{k}: {e}")))
+    };
+    Ok(Some((
+        PathBuf::from(p),
+        num("--second-entry", 2)?,
+        num("--second-select-arg", 1)?,
+    )))
+}
+
 fn print_library(m: &Machine) {
     let Some(l) = &m.library else { return };
     println!(
@@ -255,6 +271,20 @@ fn run(args: &[String]) -> Result<(), String> {
         let objs = find_objects(&mut |a| arm.machine.read32(a));
         print_state(
             "after load and select",
+            &read_state(&mut |a| arm.machine.read32(a), mgrs, &objs),
+        );
+    }
+    if let Some((path, entry, select_arg)) = second_library(args)? {
+        let raw = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let r = bind_library_with_arg(&mut arm.machine, &raw, entry, 0, select_arg)?;
+        println!(
+            "second select entry {entry}, arg {select_arg}: {r:x?}; [core+4] {:#010x}, [core+8] {:#010x}",
+            arm.machine.read32(r.core + 4),
+            arm.machine.read32(r.core + 8)
+        );
+        let objs = find_objects(&mut |a| arm.machine.read32(a));
+        print_state(
+            "after second select",
             &read_state(&mut |a| arm.machine.read32(a), mgrs, &objs),
         );
     }
@@ -322,6 +352,27 @@ mod tests {
 
     fn mem(words: &[(u32, u32)]) -> HashMap<u32, u32> {
         words.iter().copied().collect()
+    }
+
+    #[test]
+    fn second_library_defaults_to_entry_two_and_select_argument_one() {
+        let args = vec!["--second-npno".into(), "second.npno".into()];
+        assert_eq!(
+            second_library(&args).unwrap(),
+            Some((PathBuf::from("second.npno"), 2, 1))
+        );
+        let args = vec![
+            "--second-npno".into(),
+            "second.npno".into(),
+            "--second-entry".into(),
+            "3".into(),
+            "--second-select-arg".into(),
+            "0".into(),
+        ];
+        assert_eq!(
+            second_library(&args).unwrap(),
+            Some((PathBuf::from("second.npno"), 3, 0))
+        );
     }
 
     #[test]

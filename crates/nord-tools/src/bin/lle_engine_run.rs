@@ -11,6 +11,9 @@
 //!                [--tick-budget legacy|hardware|N] [--delivery] [--input-mode instant|paced]
 //!                [--cc TICK:CONTROLLER:VALUE]... [--boot-log FILE] [--volume 0..127]
 //!                [--library FILE.npno [--library-entry N]]
+//!                [--library-second FILE.npno [--library-entry-second N]]
+//!                [--no-dsp-ready]
+//!                [--trace-smp-voice]
 //!   DIR      image directory, layout in `nord_lle::load` (arm/, PNO/, ORG/, SY/, SMP/, FX/)
 //!   --ticks  ARM timer ticks to run after the boot (24,000 = 1 s of virtual time), default 2400
 //!   --runs   how many times to run the whole thing for the determinism check (default 2)
@@ -143,6 +146,25 @@ fn run_once(a: &Args, tiers: EngineTiers, first: bool) -> Result<Outcome, String
         }
         e.bind_smp(std::fs::read(p).map_err(|x| format!("{}: {x}", p.display()))?)?;
     }
+    let smp_trace_node = if a.trace_smp_voice {
+        let i = e
+            .node_names()
+            .iter()
+            .position(|n| n == "smp")
+            .ok_or("--trace-smp-voice requires an SMP image")?;
+        let core = e.bus.nodes_mut()[i]
+            .core_mut()
+            .ok_or("--trace-smp-voice: SMP node has no core")?;
+        core.rwatch = 0x92856;
+        core.rwatch_len = 0x200;
+        core.rwatch_on = true;
+        core.watch = 0x92856;
+        core.watch_len = 0x200;
+        core.watch_limit = 4096;
+        Some(i)
+    } else {
+        None
+    };
     if a.dump_msgs.is_some() || a.delivery {
         e.record_messages();
     }
@@ -214,6 +236,81 @@ fn run_once(a: &Args, tiers: EngineTiers, first: bool) -> Result<Outcome, String
             "SMP refill: descriptors {}, law ok {}, placed {}, rec11 {:?}",
             sr.descriptors, sr.law_ok, sr.placed, sr.rec11
         );
+    }
+    if let Some(i) = smp_trace_node {
+        let core = e.bus.nodes_mut()[i].core_mut().expect("checked before run");
+        let mut pairs = std::collections::BTreeMap::<(u32, u32), usize>::new();
+        for &(pc, addr) in &core.rwatch_hits {
+            *pairs.entry((pc, addr)).or_default() += 1;
+        }
+        let summary: Vec<String> = pairs
+            .iter()
+            .take(32)
+            .map(|((pc, addr), count)| format!("{pc:#x}->{addr:#x} x{count}"))
+            .collect();
+        let mut writes = std::collections::BTreeMap::<(u32, u32), usize>::new();
+        for &(_, pc, value) in &core.watch_hits {
+            *writes.entry((pc, value)).or_default() += 1;
+        }
+        let write_summary: Vec<String> = writes
+            .iter()
+            .take(16)
+            .map(|((pc, value), count)| format!("{pc:#x}={value:#x} x{count}"))
+            .collect();
+        let _ = writeln!(
+            out,
+            "SMP voice-record reads: {} captured, {} distinct (PC->DM): [{}]{}",
+            core.rwatch_hits.len(),
+            pairs.len(),
+            summary.join(", "),
+            if core.rwatch_hits.len() == core.watch_limit {
+                " (limit reached)"
+            } else {
+                ""
+            }
+        );
+        let _ = writeln!(
+            out,
+            "SMP voice-record writes: {} captured; first PC=value pairs [{}]{}",
+            core.watch_hits.len(),
+            write_summary.join(", "),
+            if core.watch_hits.len() == core.watch_limit {
+                " (limit reached)"
+            } else {
+                ""
+            }
+        );
+        let records: Vec<String> = (0..4)
+            .map(|i| {
+                let base = 0x92856 + i * 0x36;
+                let words: Vec<String> = (0..8)
+                    .map(|k| {
+                        core.dm_peek(base + k)
+                            .map_or_else(|| "-".to_string(), |v| format!("{v:08x}"))
+                    })
+                    .collect();
+                format!("{base:#x} [{}]", words.join(" "))
+            })
+            .collect();
+        let _ = writeln!(
+            out,
+            "SMP voice-record snapshots (8 DM words): [{}]",
+            records.join("; ")
+        );
+        if let Some(chain) = core.epchain() {
+            if let Some(flash) = &chain.flash {
+                let _ = writeln!(
+                    out,
+                    "SMP sample flash: base word {:#x}, latch {:#x}, bank reads {:?}, outside {}, EP words in/out {}/{}",
+                    flash.base(),
+                    flash.latch(),
+                    flash.reads,
+                    flash.outside,
+                    chain.words_in,
+                    chain.words_out
+                );
+            }
+        }
     }
     let (peak, rms, nz) = level(&e.host().left, &e.host().right);
     let _ = writeln!(out, "host: {} frames, nonzero {nz}, peak {peak:.6}, rms {rms:.6} (DSP frame rate {FRAME_RATE_HZ} Hz, not resampled)", e.host().left.len());
