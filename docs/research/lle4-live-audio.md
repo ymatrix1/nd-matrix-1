@@ -90,6 +90,26 @@ NS4_LLE_DIR=$PWD/.reference/img cargo test --release -p nord-lle --test live_aud
 
 Without `NS4_LLE_DIR` (or with an incomplete directory) the test prints `SKIPPED` and passes.
 
+## 6. B3 Old Forest fast versus exact comparison
+
+One note was rendered through both engines: MIDI 60, velocity 100, on at 2,000 LLE ticks (0.083333 s) and off at 5,000 ticks (0.208333 s). The fast renderer ran the same event in `target/b3-events.json`; its output duration was 1.208333 s. The exact engine ran 28,800 ticks (1.200 s) using the B3 Old Forest EEPROM, the recorded boot stream, and injected master volume 127. Both WAVs are local under `target/` and are not committed.
+
+`wav_stats` (EMPIRICAL, one render per engine):
+
+| Metric | Fast, 48 kHz | Exact, 43,402 Hz header |
+|---|---:|---:|
+| Frames / duration | 58,000 / 1.208333 s | 52,084 / 1.200037 s |
+| Peak | -6.998 / -5.982 dBFS L/R | -36.499 dBFS both |
+| RMS | -27.942 / -26.827 dBFS L/R | -51.155 dBFS both |
+| Centroid range | 381–1,386 Hz | 498 Hz |
+| Band means (50–200 / 200–800 / 800–3,200 / 3,200–8,000 / 8,000–16,000 Hz) | +15.467 / +2.353 / +2.633 / -15.479 / -45.469 dB | -7.641 / -20.864 / -45.357 / -57.187 / -69.669 dB |
+| L/R correlation | 0.9253 | 1.0000 |
+| Zero-frame share | 6.92% | 24.62% |
+
+The exact WAV was resampled with `tools.hw_compare_core.resample_to` to 48 kHz (32-tap Kaiser-windowed sinc, beta 8; ASSUMED filter choice, with the verified 43,402.34375 Hz frame clock). It becomes 57,601 frames. `audio_compare` compares 57,601 frames, trims 399 frames from the fast tail, and reports 8.3 ms duration difference. It finds lag -66 frames (-1.375 ms), correlation 0.6763, RMS difference -23.654 dB (exact quieter), peak difference -29.901 dB, best gain +20.257 dB, null depth -2.655 dB, mean absolute band difference 31.293 dB and worst band difference 58.497 dB at 2,519.84 Hz. Attack estimates are 1.771 ms fast and 9.229 ms exact; only the fast side has a measurable T60 (0.615 s), while the exact tail is absent from the measured window. Comparator verdict: fail, worst check `t60_diff_pct_only_in_reference`.
+
+This is a valid non-silent comparison but not a close null. Differences are EMPIRICAL: exact output is mono and 23.7 dB lower in RMS, has a 1.4 ms alignment offset, has no measured decay tail, and has a substantially different spectrum. The test does not identify causes. The exact trace shows the organ lane on `pno1` and FX1, with FX2 silent; expected host path wiring and injected volume remain ASSUMED as in section 4. The resampler and inferred onset alignment are also ASSUMED. One run per engine; determinism and hardware parity are not claimed.
+
 ## Implications
 
 * The engine can now play an organ key through the real ARM boot, the real PNO core 1 and the real FX Core1 to a host buffer, deterministically. It is the first non-silent LLE render; null tests against the HLE organ become possible for this path.
