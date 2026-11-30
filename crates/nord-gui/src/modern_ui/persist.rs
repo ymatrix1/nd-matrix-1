@@ -30,6 +30,14 @@ pub struct ModernUiPrefs {
     pub ui_scale: f32,
     #[serde(default)]
     pub light_mode: bool,
+    #[serde(default)]
+    pub window_size: Option<[f32; 2]>,
+    #[serde(default)]
+    pub window_pos: Option<[f32; 2]>,
+    #[serde(default)]
+    pub firmware_path: Option<String>,
+    #[serde(default)]
+    pub library_path: Option<String>,
     pub audio_output_device: Option<String>,
     pub favorites: Vec<String>,
     pub user_presets: Vec<StoredPreset>,
@@ -60,6 +68,36 @@ fn layout_from_str(s: &str) -> LayoutMode {
     }
 }
 
+/// Sanitizes a saved window size so corrupted or tiny/minimized dimensions never break launch.
+pub fn sanitize_window_size(size: Option<[f32; 2]>) -> Option<[f32; 2]> {
+    let [w, h] = size?;
+    if !w.is_finite() || !h.is_finite() || w < 720.0 || h < 520.0 || w > 7680.0 || h > 4320.0 {
+        return None;
+    }
+    Some([w, h])
+}
+
+/// Sanitizes a saved window position so off-screen screenshot/minimized coordinates are ignored.
+pub fn sanitize_window_pos(pos: Option<[f32; 2]>) -> Option<[f32; 2]> {
+    let [x, y] = pos?;
+    if !x.is_finite()
+        || !y.is_finite()
+        || !(-4000.0..=8000.0).contains(&x)
+        || !(-2000.0..=4000.0).contains(&y)
+    {
+        return None;
+    }
+    Some([x, y])
+}
+
+/// Saves a `.ns4b` Sound Bank path to the shared `nord_core::library_setting` config
+/// (shared between standalone and VST3/CLAP plugin instances — Issue #767).
+pub fn persist_library_path(path: &Path) {
+    if let Some(cfg) = nord_core::user_config::default_config_path() {
+        let _ = nord_core::library_setting::set(path, &cfg);
+    }
+}
+
 /// Captures persistable preferences from live `ModernUiState` and optional audio device name.
 pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernUiPrefs {
     let mut favorites: Vec<String> = modern.favorites.iter().cloned().collect();
@@ -78,11 +116,19 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
             synth_res: p.synth_res,
         })
         .collect();
+    let non_empty = |s: &str| {
+        let t = s.trim().trim_matches('"');
+        (!t.is_empty()).then(|| t.to_string())
+    };
     ModernUiPrefs {
         layout: layout_to_str(modern.layout).to_string(),
         use_classic_panel: modern.use_classic_panel,
         ui_scale: modern.ui_scale.clamp(0.85, 1.40),
         light_mode: modern.light_mode,
+        window_size: sanitize_window_size(modern.window_size),
+        window_pos: sanitize_window_pos(modern.window_pos),
+        firmware_path: non_empty(&modern.firmware_path_input),
+        library_path: non_empty(&modern.bank_path_input),
         audio_output_device: audio_device,
         favorites,
         user_presets,
@@ -98,6 +144,18 @@ pub fn apply(prefs: &ModernUiPrefs, modern: &mut ModernUiState) -> AudioDeviceCh
         modern.ui_scale = prefs.ui_scale;
     }
     modern.light_mode = prefs.light_mode;
+    modern.window_size = sanitize_window_size(prefs.window_size);
+    modern.window_pos = sanitize_window_pos(prefs.window_pos);
+    if let Some(fw) = &prefs.firmware_path {
+        if modern.firmware_path_input.is_empty() {
+            modern.firmware_path_input = fw.clone();
+        }
+    }
+    if let Some(lib) = &prefs.library_path {
+        if modern.bank_path_input.is_empty() {
+            modern.bank_path_input = lib.clone();
+        }
+    }
     modern.favorites = prefs.favorites.iter().cloned().collect();
     modern.user_presets = prefs
         .user_presets
@@ -143,6 +201,11 @@ mod tests {
     fn prefs_round_trip_favorites_presets_layout_and_audio_device() {
         let mut s = ModernUiState::new(true);
         s.layout = LayoutMode::Stacked;
+        s.light_mode = true;
+        s.window_size = Some([1440.0, 920.0]);
+        s.window_pos = Some([120.0, 80.0]);
+        s.firmware_path_input = "/tmp/NordOS.exe".into();
+        s.bank_path_input = "/tmp/Factory.ns4b".into();
         s.toggle_favorite("A:14");
         s.save_name = "Studio Grand".into();
         s.save_new_user_preset([8, 8, 8, 0, 0, 0, 0, 0, 0], 0.55, 0.3);
@@ -158,10 +221,17 @@ mod tests {
         let mut restored = ModernUiState::new(true);
         let choice = apply(&loaded, &mut restored);
         assert_eq!(restored.layout, LayoutMode::Stacked);
+        assert!(restored.light_mode);
+        assert_eq!(restored.window_size, Some([1440.0, 920.0]));
+        assert_eq!(restored.window_pos, Some([120.0, 80.0]));
+        assert_eq!(restored.firmware_path_input, "/tmp/NordOS.exe");
+        assert_eq!(restored.bank_path_input, "/tmp/Factory.ns4b");
         assert!(restored.is_favorite("A:14"));
         assert_eq!(restored.user_presets.len(), 1);
         assert_eq!(restored.user_presets[0].name, "Studio Grand");
         assert_eq!(choice, AudioDeviceChoice::Named("BlackHole 2ch".into()));
+        assert_eq!(sanitize_window_pos(Some([-32000.0, -32000.0])), None);
+        assert_eq!(sanitize_window_size(Some([100.0, 100.0])), None);
 
         let _ = std::fs::remove_file(&path);
     }

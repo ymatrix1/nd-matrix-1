@@ -191,7 +191,10 @@ pub fn render_setup_wizard(
                         if let Some(p) = pick_bank_file() {
                             modern.bank_path_input = p.display().to_string();
                             match library.open_backup_path(&p) {
-                                Ok(()) => modern.show_toast("Sound Bank (.ns4b) loaded!", now),
+                                Ok(()) => {
+                                    crate::modern_ui::persist::persist_library_path(&p);
+                                    modern.show_toast("Sound Bank (.ns4b) loaded & saved!", now);
+                                }
                                 Err(e) => modern.show_toast(format!("Error: {e}"), now),
                             }
                         }
@@ -211,7 +214,10 @@ pub fn render_setup_wizard(
                     {
                         let p = modern.bank_path_input.trim().trim_matches('"');
                         match library.open_backup_path(Path::new(p)) {
-                            Ok(()) => modern.show_toast("Sound Bank (.ns4b) loaded!", now),
+                            Ok(()) => {
+                                crate::modern_ui::persist::persist_library_path(Path::new(p));
+                                modern.show_toast("Sound Bank (.ns4b) loaded & saved!", now);
+                            }
                             Err(e) => modern.show_toast(format!("Error: {e}"), now),
                         }
                     }

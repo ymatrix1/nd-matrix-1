@@ -248,6 +248,10 @@ pub struct ModernUiState {
 
     // Theme mode: false = Dark Obsidian (default), true = Studio Light
     pub light_mode: bool,
+
+    // Persisted window geometry (Issue #767)
+    pub window_size: Option<[f32; 2]>,
+    pub window_pos: Option<[f32; 2]>,
 }
 
 impl ModernUiState {
@@ -258,6 +262,8 @@ impl ModernUiState {
             use_classic_panel: false,
             ui_scale: 1.0,
             light_mode: false,
+            window_size: None,
+            window_pos: None,
             layout: LayoutMode::Auto,
             active_section_tab: SectionTab::Organ,
             synth_sub_tab: SynthSubTab::OscFilter,
