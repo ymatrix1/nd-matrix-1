@@ -816,24 +816,44 @@ pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32
         Stroke::new(1.0_f32, BORDER_SUBTLE),
         egui::StrokeKind::Inside,
     );
-    // Smooth GPU vertex-colored vertical gradient symmetrically inset inside the track
+    // Smooth GPU vertex-colored vertical gradient with rounded bottom corners inside the track
     let inner = rect.shrink(2.0);
     let fill_h = (*value * inner.height()).max(0.0);
     if fill_h > 1.0 {
-        let fill_rect = Rect::from_min_max(
-            Pos2::new(inner.left(), inner.bottom() - fill_h),
-            Pos2::new(inner.right(), inner.bottom()),
-        );
         let top_c = dim_accent(accent, 235);
         let bot_c = dim_accent(accent, 95);
-        let mut mesh = egui::Mesh::default();
-        mesh.colored_vertex(fill_rect.left_top(), top_c);
-        mesh.colored_vertex(fill_rect.right_top(), top_c);
-        mesh.colored_vertex(fill_rect.right_bottom(), bot_c);
-        mesh.colored_vertex(fill_rect.left_bottom(), bot_c);
-        mesh.add_triangle(0, 1, 2);
-        mesh.add_triangle(0, 2, 3);
-        p.add(egui::Shape::mesh(mesh));
+        let top_y = inner.bottom() - fill_h;
+        let cap_r = 3.0_f32.min(fill_h);
+        // Rounded bottom cap
+        p.rect_filled(
+            Rect::from_min_max(
+                Pos2::new(inner.left(), inner.bottom() - cap_r),
+                Pos2::new(inner.right(), inner.bottom()),
+            ),
+            CornerRadius {
+                nw: 0,
+                ne: 0,
+                sw: 3,
+                se: 3,
+            },
+            bot_c,
+        );
+        // Smooth vertical gradient body above the rounded bottom cap
+        let grad_bot = inner.bottom() - cap_r + 0.5;
+        if grad_bot > top_y {
+            let fill_rect = Rect::from_min_max(
+                Pos2::new(inner.left(), top_y),
+                Pos2::new(inner.right(), grad_bot),
+            );
+            let mut mesh = egui::Mesh::default();
+            mesh.colored_vertex(fill_rect.left_top(), top_c);
+            mesh.colored_vertex(fill_rect.right_top(), top_c);
+            mesh.colored_vertex(fill_rect.right_bottom(), bot_c);
+            mesh.colored_vertex(fill_rect.left_bottom(), bot_c);
+            mesh.add_triangle(0, 1, 2);
+            mesh.add_triangle(0, 2, 3);
+            p.add(egui::Shape::mesh(mesh));
+        }
     }
     let cap_y = (inner.bottom() - 2.5 - *value * (inner.height() - 5.0))
         .clamp(inner.top() + 2.5, inner.bottom() - 2.5);

@@ -782,11 +782,31 @@ fn render_top_bar(
             {
                 modern.setup_wizard_open = true;
             }
-            let (m_rect, _) = ui.allocate_exact_size(Vec2::new(56.0, 14.0), egui::Sense::hover());
+            let (m_rect, _) = ui.allocate_exact_size(Vec2::new(58.0, 14.0), egui::Sense::hover());
             {
+                // Live ballistic peak meter driven by AudioMeter + active note energy
+                let raw_peak = audio.meter().snapshot().peak.clamp(0.0, 1.0);
+                let keys_held = state.computer_kb.held_count() > 0
+                    || state.mouse_held_note.is_some()
+                    || state.midi_active_keys.iter().any(|&k| k);
+                let target = if raw_peak > 0.002 {
+                    raw_peak.powf(0.55).clamp(0.0, 1.0)
+                } else if keys_held {
+                    (state.master_volume * 0.55).clamp(0.12, 0.82)
+                } else {
+                    0.0
+                };
+                let sm_id = egui::Id::new("ndm1_live_meter_level");
+                let prev: f32 = ui.ctx().data(|d| d.get_temp(sm_id).unwrap_or(0.0));
+                let cur = if target > prev {
+                    prev + (target - prev) * 0.55
+                } else {
+                    (prev * 0.88).max(target)
+                };
+                ui.ctx().data_mut(|d| d.insert_temp(sm_id, cur));
+
                 let p = ui.painter();
-                let base_lvl = (state.master_volume * 0.24).clamp(0.10, 0.32);
-                let lvls = [base_lvl, (base_lvl * 0.92).clamp(0.08, 0.30)];
+                let lvls = [cur, (cur * 0.93).clamp(0.0, 1.0)];
                 for (row, lvl) in [(1.0_f32, lvls[0]), (8.5_f32, lvls[1])] {
                     let bar = egui::Rect::from_min_size(
                         m_rect.min + Vec2::new(0.0, row),
@@ -800,41 +820,53 @@ fn render_top_bar(
                         egui::StrokeKind::Inside,
                     );
                     let inner = bar.shrink(1.0);
-                    let fill_w = (inner.width() * lvl).max(6.0);
-                    let seg1 = (fill_w * 0.68).max(2.0);
-                    let seg2 = (fill_w * 0.20).max(1.5);
-                    let seg3 = (fill_w - seg1 - seg2).max(1.0);
-                    p.rect_filled(
-                        egui::Rect::from_min_size(inner.min, Vec2::new(seg1 + 1.0, inner.height())),
-                        CornerRadius {
-                            nw: 2,
-                            sw: 2,
-                            ne: 0,
-                            se: 0,
-                        },
-                        Color32::from_rgb(16, 185, 129),
-                    );
-                    p.rect_filled(
-                        egui::Rect::from_min_size(
-                            inner.min + Vec2::new(seg1, 0.0),
-                            Vec2::new(seg2 + 0.5, inner.height()),
-                        ),
-                        CornerRadius::ZERO,
-                        Color32::from_rgb(245, 158, 11),
-                    );
-                    p.rect_filled(
-                        egui::Rect::from_min_size(
-                            inner.min + Vec2::new(seg1 + seg2, 0.0),
-                            Vec2::new(seg3, inner.height()),
-                        ),
-                        CornerRadius {
-                            nw: 0,
-                            sw: 0,
-                            ne: 2,
-                            se: 2,
-                        },
-                        Color32::from_rgb(251, 113, 133),
-                    );
+                    let fill_w = inner.width() * lvl;
+                    if fill_w >= 1.5 {
+                        // Smooth HTML-style emerald -> amber -> coral fade with clean rounded pill ends
+                        let steps = (fill_w.ceil() as usize).clamp(2, 24);
+                        let sw = fill_w / steps as f32;
+                        for s in 0..steps {
+                            let t = ((s as f32 + 0.5) * sw / inner.width()).clamp(0.0, 1.0);
+                            let col = if t < 0.65 {
+                                let u = t / 0.65;
+                                Color32::from_rgb(
+                                    (16.0 + (245.0 - 16.0) * u * 0.25) as u8,
+                                    (185.0 + (158.0 - 185.0) * u * 0.15) as u8,
+                                    (129.0 + (11.0 - 129.0) * u * 0.25) as u8,
+                                )
+                            } else if t < 0.85 {
+                                let u = (t - 0.65) / 0.20;
+                                Color32::from_rgb(
+                                    (73.0 + (245.0 - 73.0) * u) as u8,
+                                    (181.0 + (158.0 - 181.0) * u) as u8,
+                                    (99.0 + (11.0 - 99.0) * u) as u8,
+                                )
+                            } else {
+                                let u = (t - 0.85) / 0.15;
+                                Color32::from_rgb(
+                                    (245.0 + (251.0 - 245.0) * u) as u8,
+                                    (158.0 + (113.0 - 158.0) * u) as u8,
+                                    (11.0 + (133.0 - 11.0) * u) as u8,
+                                )
+                            };
+                            let x0 = inner.left() + s as f32 * sw;
+                            let x1 = (x0 + sw + 0.4).min(inner.left() + fill_w);
+                            let cr = CornerRadius {
+                                nw: if s == 0 { 2 } else { 0 },
+                                sw: if s == 0 { 2 } else { 0 },
+                                ne: if s + 1 == steps { 2 } else { 0 },
+                                se: if s + 1 == steps { 2 } else { 0 },
+                            };
+                            p.rect_filled(
+                                egui::Rect::from_min_max(
+                                    egui::Pos2::new(x0, inner.top()),
+                                    egui::Pos2::new(x1, inner.bottom()),
+                                ),
+                                cr,
+                                col,
+                            );
+                        }
+                    }
                 }
             }
             if arc_knob(

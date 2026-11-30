@@ -163,67 +163,86 @@ pub(super) fn zone_and_flags_strip(
 ) -> (bool, bool) {
     let mut oct_changed = false;
     let mut flags_changed = false;
-    ui.spacing_mut().button_padding = egui::vec2(3.0, 1.0);
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 2.0;
-        for z in 0..4u8 {
-            let on = (*zones & (1 << z)) != 0;
-            let fill = if on { accent } else { BG_INSET };
-            let txt = if on {
-                Color32::from_rgb(9, 11, 16)
-            } else {
-                TEXT_MUTED
-            };
-            if ui
-                .add_sized(
-                    [15.0, 15.0],
-                    egui::Button::new(
-                        egui::RichText::new(format!("{}", z + 1))
-                            .size(9.0)
-                            .strong()
-                            .color(txt),
-                    )
-                    .fill(fill)
-                    .stroke(Stroke::new(
-                        1.0_f32,
-                        if on { accent } else { BORDER_SUBTLE },
-                    ))
-                    .corner_radius(CornerRadius::same(3)),
-                )
-                .clicked()
-            {
-                *zones ^= 1 << z;
-                flags_changed = true;
+    // Row 1: 4 pixel-aligned Zone buttons (1 2 3 4)
+    ui.allocate_ui_with_layout(
+        egui::vec2(66.0, 16.0),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
+            for z in 0..4u8 {
+                let on = (*zones & (1 << z)) != 0;
+                let (rect, resp) =
+                    ui.allocate_exact_size(egui::vec2(15.0, 16.0), egui::Sense::click());
+                let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+                let fill = if on { accent } else { BG_INSET };
+                let border = if on { accent } else { BORDER_SUBTLE };
+                let txt = if on {
+                    Color32::from_rgb(9, 11, 16)
+                } else {
+                    TEXT_MUTED
+                };
+                let p = ui.painter();
+                p.rect(
+                    rect,
+                    CornerRadius::same(3),
+                    fill,
+                    Stroke::new(1.0_f32, border),
+                    egui::StrokeKind::Inside,
+                );
+                p.text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    format!("{}", z + 1),
+                    egui::FontId::proportional(9.0),
+                    txt,
+                );
+                if resp.clicked() {
+                    *zones ^= 1 << z;
+                    flags_changed = true;
+                }
             }
-        }
-    });
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 2.0;
-        for (lbl, flag) in [("Sus", sustped), ("PB", pstick), ("Aux", aux)] {
-            let active = *flag;
-            let fill = if active {
-                dim_accent(accent, 48)
-            } else {
-                BG_SURFACE_2
-            };
-            let stroke = if active { accent } else { BORDER_SUBTLE };
-            let txt = if active { TEXT_PRIMARY } else { TEXT_SECONDARY };
-            if ui
-                .add_sized(
-                    [20.0, 16.0],
-                    egui::Button::new(egui::RichText::new(lbl).size(8.5).strong().color(txt))
-                        .fill(fill)
-                        .stroke(Stroke::new(1.0_f32, stroke))
-                        .corner_radius(CornerRadius::same(3)),
-                )
-                .on_hover_cursor(egui::CursorIcon::PointingHand)
-                .clicked()
-            {
-                *flag = !*flag;
-                flags_changed = true;
+        },
+    );
+    // Row 2: 3 pixel-aligned Pedal / Routing buttons (Sus PB Aux)
+    ui.allocate_ui_with_layout(
+        egui::vec2(66.0, 16.0),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
+            for (lbl, flag) in [("Sus", sustped), ("PB", pstick), ("Aux", aux)] {
+                let active = *flag;
+                let (rect, resp) =
+                    ui.allocate_exact_size(egui::vec2(20.6, 16.0), egui::Sense::click());
+                let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+                let fill = if active {
+                    dim_accent(accent, 48)
+                } else {
+                    BG_SURFACE_2
+                };
+                let border = if active { accent } else { BORDER_SUBTLE };
+                let txt = if active { TEXT_PRIMARY } else { TEXT_SECONDARY };
+                let p = ui.painter();
+                p.rect(
+                    rect,
+                    CornerRadius::same(3),
+                    fill,
+                    Stroke::new(1.0_f32, border),
+                    egui::StrokeKind::Inside,
+                );
+                p.text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    lbl,
+                    egui::FontId::proportional(8.5),
+                    txt,
+                );
+                if resp.clicked() {
+                    *flag = !*flag;
+                    flags_changed = true;
+                }
             }
-        }
-    });
+        },
+    );
     ui.allocate_ui_with_layout(
         egui::vec2(66.0, 18.0),
         egui::Layout::left_to_right(egui::Align::Center),
