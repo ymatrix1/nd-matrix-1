@@ -298,16 +298,30 @@ impl Stage4App {
             nord_core::library_setting::LIBRARY_ENV,
             std::env::var(nord_core::library_setting::LIBRARY_ENV).ok(),
         ));
-        for path in startup_backups(cli.initial_backups, saved) {
+        let extra_saved: Vec<PathBuf> = app
+            .modern
+            .extra_bank_paths
+            .iter()
+            .map(|s| PathBuf::from(s.trim().trim_matches('"')))
+            .filter(|p| p.is_file())
+            .collect();
+        for path in startup_backups(cli.initial_backups, saved)
+            .into_iter()
+            .chain(extra_saved)
+        {
             match app.library.add_backup_path(&path) {
-                Ok(_) if explicit => {
-                    app.modern.bank_path_input = path.display().to_string();
+                Ok(report) if explicit => {
+                    if report.primary {
+                        app.modern.bank_path_input = path.display().to_string();
+                    }
                     app.debug_dialog
                         .open_tab(nord_gui::debug_dialog::DebugTab::Library);
                 }
-                Ok(_) => {
-                    app.modern.bank_path_input = path.display().to_string();
-                    println!("[GUI] Opened the saved library: {}", path.display());
+                Ok(report) => {
+                    if report.primary {
+                        app.modern.bank_path_input = path.display().to_string();
+                    }
+                    println!("[GUI] Opened/merged library: {}", path.display());
                     app_log(&format!(
                         "opened library {} ({} programs)",
                         path.display(),
@@ -402,6 +416,16 @@ impl eframe::App for Stage4App {
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         if self.shot.is_none() && self.modern_shot_target.is_none() {
+            let open_banks: Vec<String> = self
+                .library
+                .bank_paths()
+                .into_iter()
+                .map(|b| b.display().to_string())
+                .collect();
+            if let Some(first) = open_banks.first() {
+                self.modern.bank_path_input = first.clone();
+                self.modern.extra_bank_paths = open_banks.into_iter().skip(1).collect();
+            }
             let bank_trimmed = self.modern.bank_path_input.trim().trim_matches('"');
             if !bank_trimmed.is_empty() {
                 nord_gui::modern_ui::persist::persist_library_path(Path::new(bank_trimmed));
@@ -469,10 +493,34 @@ impl eframe::App for Stage4App {
                     .map(|s| s.to_ascii_lowercase());
                 match ext.as_deref() {
                     Some("ns4b") => {
-                        self.modern.bank_path_input = path.display().to_string();
-                        nord_gui::modern_ui::persist::persist_library_path(path);
-                        self.library
-                            .open_backup_in_settings(path, &mut self.debug_dialog);
+                        let label = path
+                            .file_stem()
+                            .and_then(|s| s.to_str())
+                            .unwrap_or("bank")
+                            .to_string();
+                        match self.library.add_backup_path(path) {
+                            Ok(report) => {
+                                let all: Vec<String> = self
+                                    .library
+                                    .bank_paths()
+                                    .into_iter()
+                                    .map(|b| b.display().to_string())
+                                    .collect();
+                                if let Some(first) = all.first() {
+                                    self.modern.bank_path_input = first.clone();
+                                    nord_gui::modern_ui::persist::persist_library_path(Path::new(
+                                        first,
+                                    ));
+                                }
+                                self.modern.extra_bank_paths = all.into_iter().skip(1).collect();
+                                let now = ctx.input(|i| i.time);
+                                self.modern.show_toast(report.summary(&label), now);
+                            }
+                            Err(e) => {
+                                let now = ctx.input(|i| i.time);
+                                self.modern.show_toast(format!("Error: {e}"), now);
+                            }
+                        }
                     }
                     Some("npno") => {
                         self.library

@@ -38,6 +38,8 @@ pub struct ModernUiPrefs {
     pub firmware_path: Option<String>,
     #[serde(default)]
     pub library_path: Option<String>,
+    #[serde(default)]
+    pub extra_library_paths: Vec<String>,
     pub audio_output_device: Option<String>,
     pub favorites: Vec<String>,
     pub user_presets: Vec<StoredPreset>,
@@ -129,6 +131,11 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
         window_pos: sanitize_window_pos(modern.window_pos),
         firmware_path: non_empty(&modern.firmware_path_input),
         library_path: non_empty(&modern.bank_path_input),
+        extra_library_paths: modern
+            .extra_bank_paths
+            .iter()
+            .filter_map(|p| non_empty(p))
+            .collect(),
         audio_output_device: audio_device,
         favorites,
         user_presets,
@@ -156,6 +163,7 @@ pub fn apply(prefs: &ModernUiPrefs, modern: &mut ModernUiState) -> AudioDeviceCh
             modern.bank_path_input = lib.clone();
         }
     }
+    modern.extra_bank_paths = prefs.extra_library_paths.clone();
     modern.favorites = prefs.favorites.iter().cloned().collect();
     modern.user_presets = prefs
         .user_presets
@@ -206,6 +214,7 @@ mod tests {
         s.window_pos = Some([120.0, 80.0]);
         s.firmware_path_input = "/tmp/NordOS.exe".into();
         s.bank_path_input = "/tmp/Factory.ns4b".into();
+        s.extra_bank_paths = vec!["/tmp/WorshipPack.ns4b".into(), "/tmp/Synths.ns4b".into()];
         s.toggle_favorite("A:14");
         s.save_name = "Studio Grand".into();
         s.save_new_user_preset([8, 8, 8, 0, 0, 0, 0, 0, 0], 0.55, 0.3);
@@ -226,6 +235,10 @@ mod tests {
         assert_eq!(restored.window_pos, Some([120.0, 80.0]));
         assert_eq!(restored.firmware_path_input, "/tmp/NordOS.exe");
         assert_eq!(restored.bank_path_input, "/tmp/Factory.ns4b");
+        assert_eq!(
+            restored.extra_bank_paths,
+            vec!["/tmp/WorshipPack.ns4b", "/tmp/Synths.ns4b"]
+        );
         assert!(restored.is_favorite("A:14"));
         assert_eq!(restored.user_presets.len(), 1);
         assert_eq!(restored.user_presets[0].name, "Studio Grand");

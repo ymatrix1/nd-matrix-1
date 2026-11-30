@@ -439,53 +439,185 @@ fn render_library_tab(
         );
     });
 
-    let bank_badge = if bank_ok {
-        ("Loaded", ACCENT_FX)
+    let open_banks: Vec<std::path::PathBuf> = library
+        .bank_paths()
+        .into_iter()
+        .map(Path::to_path_buf)
+        .collect();
+    let bank_badge_lbl = if open_banks.len() > 1 {
+        format!("{} Merged", open_banks.len())
+    } else if bank_ok {
+        "Loaded".to_string()
     } else {
-        ("Not Loaded", ACCENT_ORGAN)
+        "Not Loaded".to_string()
     };
-    settings_card(ui, "SOUND BANK (.NS4B)", Some(bank_badge), |ui| {
-        setting_row(ui, "Factory / User Backup", |ui| {
-            #[cfg(feature = "picker")]
-            if action_button(ui, "Select .ns4b...").clicked() {
-                if let Some(p) = pick_bank_file() {
-                    modern.bank_path_input = p.display().to_string();
-                    match library.open_backup_path(&p) {
+    let bank_badge = (
+        bank_badge_lbl.as_str(),
+        if bank_ok { ACCENT_FX } else { ACCENT_ORGAN },
+    );
+    settings_card(
+        ui,
+        "SOUND BANK (.NS4B) & SAMPLE PACKS",
+        Some(bank_badge),
+        |ui| {
+            setting_row(ui, "Primary Sound Bank", |ui| {
+                #[cfg(feature = "picker")]
+                if action_button(ui, "Select .ns4b...").clicked() {
+                    if let Some(p) = pick_bank_file() {
+                        modern.bank_path_input = p.display().to_string();
+                        match library.open_backup_path(&p) {
+                            Ok(()) => {
+                                modern.extra_bank_paths.clear();
+                                crate::modern_ui::persist::persist_library_path(&p);
+                                modern.show_toast("Sound Bank (.ns4b) loaded & saved!", now);
+                            }
+                            Err(e) => modern.show_toast(format!("Error: {e}"), now),
+                        }
+                    }
+                }
+                #[cfg(not(feature = "picker"))]
+                if action_button(ui, "Load Bank").clicked() {
+                    let p = modern.bank_path_input.trim().trim_matches('"');
+                    match library.open_backup_path(Path::new(p)) {
                         Ok(()) => {
-                            crate::modern_ui::persist::persist_library_path(&p);
+                            modern.extra_bank_paths.clear();
+                            crate::modern_ui::persist::persist_library_path(Path::new(p));
                             modern.show_toast("Sound Bank (.ns4b) loaded & saved!", now);
                         }
                         Err(e) => modern.show_toast(format!("Error: {e}"), now),
                     }
                 }
-            }
-            #[cfg(not(feature = "picker"))]
-            if action_button(ui, "Load Bank").clicked() {
-                let p = modern.bank_path_input.trim().trim_matches('"');
-                match library.open_backup_path(Path::new(p)) {
-                    Ok(()) => {
-                        crate::modern_ui::persist::persist_library_path(Path::new(p));
-                        modern.show_toast("Sound Bank (.ns4b) loaded & saved!", now);
+            });
+            row_divider(ui);
+            setting_row(ui, "Merge Additional Bank / Sample Pack", |ui| {
+                #[cfg(feature = "picker")]
+                if ui
+                    .add_sized(
+                        [142.0, 26.0],
+                        egui::Button::new(
+                            egui::RichText::new("+ Add / Merge .ns4b...")
+                                .size(10.5)
+                                .color(ACCENT_PIANO),
+                        )
+                        .fill(dim_accent(ACCENT_PIANO, 26))
+                        .stroke(Stroke::new(1.0_f32, dim_accent(ACCENT_PIANO, 150)))
+                        .corner_radius(CornerRadius::same(5)),
+                    )
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text(
+                        "Merge another .ns4b bank or sample pack (deduplicates & renames conflicts)",
+                    )
+                    .clicked()
+                {
+                    if let Some(p) = pick_bank_file() {
+                        let label = p
+                            .file_stem()
+                            .and_then(|s| s.to_str())
+                            .unwrap_or("bank")
+                            .to_string();
+                        match library.add_backup_path(&p) {
+                            Ok(report) => {
+                                let all: Vec<String> = library
+                                    .bank_paths()
+                                    .into_iter()
+                                    .map(|b| b.display().to_string())
+                                    .collect();
+                                if let Some(first) = all.first() {
+                                    modern.bank_path_input = first.clone();
+                                    crate::modern_ui::persist::persist_library_path(Path::new(
+                                        first,
+                                    ));
+                                }
+                                modern.extra_bank_paths = all.into_iter().skip(1).collect();
+                                modern.show_toast(report.summary(&label), now);
+                            }
+                            Err(e) => modern.show_toast(format!("Error: {e}"), now),
+                        }
                     }
-                    Err(e) => modern.show_toast(format!("Error: {e}"), now),
+                }
+                #[cfg(not(feature = "picker"))]
+                ui.label(
+                    egui::RichText::new("Drop .ns4b files onto window to merge")
+                        .size(10.0)
+                        .color(TEXT_MUTED),
+                );
+            });
+            if !open_banks.is_empty() {
+                row_divider(ui);
+                let mut remove_idx: Option<usize> = None;
+                for (idx, path) in open_banks.iter().enumerate() {
+                    let fname = path
+                        .file_name()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("bank.ns4b");
+                    let role = if idx == 0 { "Primary" } else { "Merged" };
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(ui.available_width(), 22.0),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            ui.label(
+                                egui::RichText::new(format!("[{role}]"))
+                                    .size(9.5)
+                                    .strong()
+                                    .color(if idx == 0 { ACCENT_FX } else { ACCENT_PIANO }),
+                            );
+                            ui.label(egui::RichText::new(fname).size(10.5).color(TEXT_SECONDARY));
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    if ui
+                                        .add_sized(
+                                            [54.0, 20.0],
+                                            egui::Button::new(
+                                                egui::RichText::new("Remove")
+                                                    .size(9.5)
+                                                    .color(TEXT_MUTED),
+                                            )
+                                            .fill(BG_SURFACE_2)
+                                            .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                                            .corner_radius(CornerRadius::same(4)),
+                                        )
+                                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                        .clicked()
+                                    {
+                                        remove_idx = Some(idx);
+                                    }
+                                },
+                            );
+                        },
+                    );
+                }
+                if let Some(idx) = remove_idx {
+                    if let Err(e) = library.remove_bank_at(idx) {
+                        modern.show_toast(format!("Error: {e}"), now);
+                    } else {
+                        let all: Vec<String> = library
+                            .bank_paths()
+                            .into_iter()
+                            .map(|b| b.display().to_string())
+                            .collect();
+                        modern.bank_path_input = all.first().cloned().unwrap_or_default();
+                        modern.extra_bank_paths = all.into_iter().skip(1).collect();
+                        modern.show_toast("Updated merged banks", now);
+                    }
                 }
             }
-        });
-        if let Some(summary) = library.manifest_summary.as_deref() {
-            ui.label(
-                egui::RichText::new(summary)
-                    .size(10.0)
-                    .color(TEXT_SECONDARY),
-            );
-        }
-        row_divider(ui);
-        setting_row(ui, "Auto-load last bank on startup", |ui| {
-            // Keep persisted preference toggle (visual parity with HTML)
-            if status_toggle_pill(ui, true) {
-                modern.show_toast("Auto-load bank preference saved", now);
+            if let Some(summary) = library.manifest_summary.as_deref() {
+                ui.label(
+                    egui::RichText::new(summary)
+                        .size(10.0)
+                        .color(TEXT_SECONDARY),
+                );
             }
-        });
-    });
+            row_divider(ui);
+            setting_row(ui, "Auto-load saved banks on startup", |ui| {
+                // Keep persisted preference toggle (visual parity with HTML)
+                if status_toggle_pill(ui, true) {
+                    modern.show_toast("Auto-load banks preference saved", now);
+                }
+            });
+        },
+    );
 
     // Optional manual path entry fallback when picker is disabled
     #[cfg(not(feature = "picker"))]

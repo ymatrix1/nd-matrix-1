@@ -116,7 +116,7 @@ pub fn render_preset_browser(
                         });
                     });
 
-                let search_w = (ui.available_width() - 210.0).max(180.0);
+                let search_w = (ui.available_width() - 274.0).max(160.0);
                 ui.add(
                     egui::TextEdit::singleline(&mut modern.browser_query)
                         .hint_text("Search presets, engines, or tags...")
@@ -127,6 +127,42 @@ pub fn render_preset_browser(
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if close_icon_button(ui).clicked() {
                         keep_open = false;
+                    }
+                    #[cfg(feature = "picker")]
+                    if ui
+                        .add(
+                            egui::Button::new(egui::RichText::new("Import").size(10.5))
+                                .min_size(Vec2::new(54.0, 24.0)),
+                        )
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text("Merge another .ns4b bank or sample pack into the catalog")
+                        .clicked()
+                    {
+                        if let Some(p) = super::pick_bank_file() {
+                            let label = p
+                                .file_stem()
+                                .and_then(|s| s.to_str())
+                                .unwrap_or("bank")
+                                .to_string();
+                            match library.add_backup_path(&p) {
+                                Ok(report) => {
+                                    let all: Vec<String> = library
+                                        .bank_paths()
+                                        .into_iter()
+                                        .map(|b| b.display().to_string())
+                                        .collect();
+                                    if let Some(first) = all.first() {
+                                        modern.bank_path_input = first.clone();
+                                        crate::modern_ui::persist::persist_library_path(
+                                            std::path::Path::new(first),
+                                        );
+                                    }
+                                    modern.extra_bank_paths = all.into_iter().skip(1).collect();
+                                    modern.show_toast(report.summary(&label), now);
+                                }
+                                Err(e) => modern.show_toast(format!("Error: {e}"), now),
+                            }
+                        }
                     }
                     if ui
                         .add(

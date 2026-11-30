@@ -242,6 +242,8 @@ pub struct ModernUiState {
     pub setup_banner_dismissed: bool,
     pub firmware_path_input: String,
     pub bank_path_input: String,
+    /// Additional `.ns4b` banks / sample packs merged into the catalog (persisted on close).
+    pub extra_bank_paths: Vec<String>,
 
     // Transient status toast
     pub toast: Option<(String, f64)>,
@@ -348,6 +350,7 @@ impl ModernUiState {
             setup_banner_dismissed: false,
             firmware_path_input: String::new(),
             bank_path_input: String::new(),
+            extra_bank_paths: Vec::new(),
             toast: None,
         }
     }
