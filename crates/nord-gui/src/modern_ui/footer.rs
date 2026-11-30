@@ -214,63 +214,28 @@ pub fn render_footer(
     });
 }
 
+/// Drives computer-keyboard playing via the shared `panel::computer_kb::drive` engine
+/// (handles physical keys, ignores OS key-repeat, Spacebar sustain pedal, Z/X octave shift,
+/// and releases held notes on focus loss or overlay open).
 fn handle_pc_keyboard(
     ctx: &egui::Context,
     state: &mut Stage4PanelState,
     modern: &ModernUiState,
     audio: &AudioHandle,
 ) {
-    if ctx.wants_keyboard_input()
-        || modern.browser_open
+    if modern.browser_open
         || modern.save_modal_open
         || modern.settings_open
         || modern.setup_wizard_open
     {
+        let mut out = Vec::new();
+        state.computer_kb.release_all(&mut out);
+        for ev in out {
+            audio.send_keyboard_midi(ev);
+        }
         return;
     }
-    // Standard DAW piano layout: A W S E D F T G Y H U J K O L P (C4..E5)
-    const KEY_MAP: [(egui::Key, u8); 16] = [
-        (egui::Key::A, 60),
-        (egui::Key::W, 61),
-        (egui::Key::S, 62),
-        (egui::Key::E, 63),
-        (egui::Key::D, 64),
-        (egui::Key::F, 65),
-        (egui::Key::T, 66),
-        (egui::Key::G, 67),
-        (egui::Key::Y, 68),
-        (egui::Key::H, 69),
-        (egui::Key::U, 70),
-        (egui::Key::J, 71),
-        (egui::Key::K, 72),
-        (egui::Key::O, 73),
-        (egui::Key::L, 74),
-        (egui::Key::P, 75),
-    ];
-    ctx.input(|i| {
-        if i.modifiers.command || i.modifiers.ctrl || i.modifiers.alt {
-            return;
-        }
-        for (key, base_note) in KEY_MAP {
-            let note = (base_note as i16 + i16::from(modern.transpose)).clamp(0, 127) as u8;
-            if i.key_pressed(key) && !state.midi_active_keys[note as usize] {
-                state.midi_active_keys[note as usize] = true;
-                audio.send_keyboard_midi(MidiEvent::NoteOn {
-                    channel: 0,
-                    note,
-                    velocity: 105,
-                });
-            }
-            if i.key_released(key) && state.midi_active_keys[note as usize] {
-                state.midi_active_keys[note as usize] = false;
-                audio.send_keyboard_midi(MidiEvent::NoteOff {
-                    channel: 0,
-                    note,
-                    velocity: 0,
-                });
-            }
-        }
-    });
+    crate::panel::computer_kb::drive(ctx, state, audio);
 }
 
 fn send_pitch_bend(audio: &AudioHandle, norm_bipolar: f32) {
@@ -632,7 +597,9 @@ fn render_keybed(
                     rect.bottom() - 1.0,
                 ),
             );
-            let active = state.mouse_held_note == Some(m) || state.midi_active_keys[usize::from(m)];
+            let active = state.mouse_held_note == Some(m)
+                || state.midi_active_keys[usize::from(m)]
+                || state.computer_kb.is_sounding(m);
             let col = if active {
                 ACCENT_PIANO
             } else {
@@ -661,7 +628,9 @@ fn render_keybed(
                 Pos2::new(kx, rect.top() + 1.0),
                 Pos2::new(kx + black_w, rect.top() + black_h),
             );
-            let active = state.mouse_held_note == Some(m) || state.midi_active_keys[usize::from(m)];
+            let active = state.mouse_held_note == Some(m)
+                || state.midi_active_keys[usize::from(m)]
+                || state.computer_kb.is_sounding(m);
             let col = if active {
                 ACCENT_SYNTH
             } else {
