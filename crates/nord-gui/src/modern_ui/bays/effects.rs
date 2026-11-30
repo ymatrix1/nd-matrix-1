@@ -404,7 +404,7 @@ pub fn render_effects_bay(
             // Row 3: Comp (with GR Meter) & Reverb (with 3x2 Room Grid)
             ui.columns(2, |cols| {
                 sub_panel(&mut cols[0], |ui| {
-                    ui.set_min_height(84.0);
+                    ui.set_min_height(90.0);
                     ui.horizontal(|ui| {
                         ui.label(
                             egui::RichText::new("COMP")
@@ -447,7 +447,7 @@ pub fn render_effects_bay(
                 });
 
                 sub_panel(&mut cols[1], |ui| {
-                    ui.set_min_height(84.0);
+                    ui.set_min_height(90.0);
                     ui.horizontal(|ui| {
                         led_dot(ui, state.reverb_mix > 0.01, ACCENT_FX);
                         ui.label(

@@ -1021,7 +1021,7 @@ pub fn synth_scope(ui: &mut Ui, cutoff: f32, resonance: f32, shape: f32, title: 
 /// FabFilter-style horizontal Gain Reduction meter for the Comp FX card.
 pub fn gain_reduction_meter(ui: &mut Ui, amount: f32) {
     let gr = amount.clamp(0.0, 1.0);
-    let meter_w = (ui.available_width() - 14.0).clamp(90.0, 260.0);
+    let meter_w = (ui.available_width() - 16.0).max(72.0);
     egui::Frame::NONE
         .fill(BG_INSET)
         .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
