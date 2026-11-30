@@ -627,6 +627,9 @@ impl eframe::App for Stage4App {
                                             )
                                             .on_hover_cursor(egui::CursorIcon::PointingHand)
                                         };
+                                        if hw_pill(ui, "MODERN UI").clicked() {
+                                            self.modern.use_classic_panel = false;
+                                        }
                                         if hw_pill(ui, "OPEN .NS4B").clicked() {
                                             self.debug_dialog.open_tab(
                                                 nord_gui::debug_dialog::DebugTab::Library,
