@@ -28,6 +28,17 @@ impl ScheduledMessagesArm {
 }
 
 impl ArmHost for ScheduledMessagesArm {
+    fn bind_piano(
+        &mut self,
+        npno: &[u8],
+        entry: u32,
+        layer: nord_lle::sound_bind::PianoLayer,
+        select_arg: u32,
+        dsp_ready: bool,
+    ) -> Result<String, String> {
+        self.inner
+            .bind_piano(npno, entry, layer, select_arg, dsp_ready)
+    }
     fn tick(&mut self) -> Result<(), String> {
         self.inner.tick()?;
         self.completed_ticks = self.completed_ticks.saturating_add(1);

@@ -1,6 +1,6 @@
 # A:52 Stereo Wah Clav end to end: fast engine against the exact LLE
 
-- **Checked:** 2026-11-28 (`origin/main` `84a2332`, OS v1.66)
+- **Checked:** 2026-11-29 (follow-up on `research/a52-smp-actual-vs-fixture`, OS v1.66)
 - **Sources (local, never committed):** factory restore `.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b` (`Program/Bank A/Stereo Wah Clav.ns4p`, `Piano/Clavinet/Clavinet D6  6.1.npno`); `target/fw_unpacked/bank0_CODE.bin`, `bank0_SRAM.bin`; `target/DSP/dsp_image_{0..4}_*.bin`; `target/oled/eeprom.bin` (factory restore EEPROM); `target/bulk/boot_log.jsonl` (Python boot capture). Code: `ns4 render-patch`, `lle_engine_run` (new `--cc`, `--boot-log`, `--volume`), `arm_sound_probe` (new, counters only), `tools/wav_stats.py` (new). Background: [lle-engine-run](lle-engine-run.md), [lle4-live-audio](lle4-live-audio.md), [piano-sound-load](piano-sound-load.md), [lle-assumptions-audit](lle-assumptions-audit.md), PR #736 (hw-compare), PR #738 (keybed link, not merged when this was written).
 - **Question:** Rendering the same MIDI through the fast engine and the exact LLE on one real factory program, how far apart are the WAVs, and if the exact engine is silent, where does the chain break first?
 
@@ -9,12 +9,13 @@
 | Item | Result | Tag |
 |---|---|---|
 | Fast engine | audible: peak -13.1 / -14.8 dBFS (L/R), RMS -31.2 dBFS, 4.5 s, 216,000 frames at 48 kHz | EMPIRICAL (run) |
-| Exact LLE, same MIDI | **digital silence**: 195,312 of 195,312 host frames are exactly 0.0, every node input and output 0.0, no non-finite sample; same with the recorded boot stream and a volume event (section 4) | EMPIRICAL (run) |
-| Fast against exact | **no comparison exists**: one side is zero, so level, shape, envelope and stereo error are undefined (`audio_compare` needs equal rates and a non-silent reference; `tools/wav_stats.py` returns `shape_error_db: null`) | EMPIRICAL |
-| First break | **no sound library is served and nothing binds.** 0 of the 120 pool sound objects hold a file (id word `0xFFFFFFFF` in all 120), `core select` `0xC00AAA58` and the binder `0xC00A3988` are never called, `[core+4]` = 0, and a note-on reaches the key object (`0xC00BC7AC`, 1 call) but never the key path DSP post `0xC00B6948` | EMPIRICAL (counters, section 3). Cause chain "library empty, therefore select is never called": ASSUMED (section 3, reading 3) |
+| Exact LLE, old setup | **digital silence**: the tested EEPROM did not contain the A:52 program, and the piano sound was bound before firmware setup | EMPIRICAL (section 4; superseded by section 8) |
+| Exact LLE, corrected setup | One piano note reaches SMP, a sample page is placed, and nonzero audio reaches FX1 and the host after diagnostic gate writes; later notes still do not create additional descriptors | EMPIRICAL (section 8) |
+| Fast against exact | Compared after resampling, but the exact run plays only the first note and binds Clavinet A only; A:52 also enables White Grand B, so the failed score is a partial-path measurement, not full-patch fidelity | EMPIRICAL (section 8) |
+| First break | The old test used a mismatched program EEPROM and bound before firmware setup completed. With the A:52 program stored and binding deferred until tick 900, the voice descriptor and sample-page refill appear | EMPIRICAL (section 8) |
 | A second, separate break | `lle_engine_run` without `--boot-log` and `--volume` is silent on **every** program, organ included (D265); with them the organ control `B3 Old Forest` is audible (host peak 0.014963, 7,230 of 10,852 frames non-zero) | EMPIRICAL (run) |
 
-So the order of the blockers is: (1) boot stream and master volume (fixable by flags now), then (2) the unbound piano sound (needs the library, OQ49), then (3) whatever sends the key-flag and weight words after a bound note-on (OQ50, not reachable yet).
+The A:52 layer-A note now renders through SMP and FX1 when the EEPROM actually recalls A:52, the sound binds after setup, and master volume is set. Full two-layer matching and fidelity scoring remain follow-ups.
 
 ## 2. Setup
 
@@ -146,15 +147,22 @@ Adding the recorded boot log produced nonzero PNO1 audio before the A:52 test no
 The LLE now keeps SMP audio on a separate `NodePort` and writes the firmware-listed SPORT3B receive blocks at `DM(0xC0234)` / `DM(0xC023E)`. Unit tests cover separate-port delivery and frame placement. The chronological slot order remains inferred without a hardware DMA capture, and the actual A:52 signal has not been shown to reach FX1. The ARM's zero writes to SMP post-stage words are measured, but forcing those words open alone did not restore output in the isolated reproduction. OQ50 remains open: trace the gate caller and determine why the sample chip's real waveform stays zero after the note.
 The state-dispatch caller is now identified: the four gate clears are in handlers at `0xC00ABBF8`, `0xC00ABC08`, `0xC00ABC18`, and `0xC00ABBE8`, under dispatcher `0xC00ABA1C` called from `0xC00A03F4`. In a fresh exact-engine recheck with direct library binding and a MIDI note, the piano key/voice-start path was not entered and no SMP voice-record step writes were sent. The four initial SMP records still had zero `-32/-31` step and zero counter/phase fields. With the recorded boot stream, PNO1 and FX1 produce audio before the test note; SMP remains silent. Direct `.npno` binding does not exercise firmware program recall/layer application, so the current exact run stops before a real SMP voice exists. That missing recall path is OQ49, and OQ50 remains open until an actual voice-start and SMP-to-FX signal are measured.
 
+## 8. Corrected A:52 exact run (2026-11-29)
+
+The earlier `run-img` EEPROM was not built with `Stereo Wah Clav.ns4p`; its ARM run therefore did not recall the target program. Rebuilding the EEPROM with `arm_program_load.build_image(factory_eeprom, stereo_wah_clav.ns4p, "Stereo Wah Clav")` changes the result. The piano library bind must also happen after the initial firmware setup: `lle_engine_run` now defaults `--library-bind-after` to 900 ARM ticks and accepts `--library-layer A|B`. With the correct EEPROM, bind at tick 0 still leaves SMP output at zero; bind at tick 900 produces a voice descriptor and places one page (`rec11=28271`). The firmware later clears six SMP post-stage gate words during startup, so ordinary notes after that transition remain effectively silent. Scheduling those six words to 1.0 at tick 4,000, before the first note at tick 4,800, yields nonzero SMP and FX1 output.
+
+At 7,000 ticks with note 60 at 4,800 and off at 6,500, the six gate words reopened at tick 4,000 produced 3,886 nonzero host frames (peak 0.033197, RMS 0.005476), SMP peak 0.094947, FX1 input peak 0.094947 and output peak 0.033197; one sample page was placed. The 108,000-tick run with the same gate reopen wrote one descriptor and one sample page; it produced 18,168 nonzero host frames (9.3%), with peak -29.58/-31.31 dBFS and RMS -49.60/-54.36 dBFS. Only the first note produced audio. After resampling 43,402.34375 Hz to 48 kHz (32-tap Kaiser sinc, beta 8), `audio_compare` measured correlation 0.1652, lag -722 frames (-15.042 ms), RMS difference -18.049 dB, peak difference -13.894 dB, and mean absolute band difference 19.889 dB; verdict FAIL. These numbers describe a partial-path render: only one descriptor was produced, only the first note sounded, and the render binds piano A (Clavinet D6) without piano B (White Grand XL). They are not a full-patch fidelity score. The report is saved as `target/a52/audio_compare_partial.json`.
+
 ## Implications
 
-- No valid A:52 fidelity score exists yet: the bound Clavinet path remains silent in the isolated rerun even after diagnostic gate writes; the ordinary ARM run also closes the SMP post-stage gates. The exact LLE currently needs the recorded boot stream and volume (`--boot-log` / `--volume`), plus the library binding hook (PR #746). The firmware-valid program-recall and gate-open path remains open.
-- The native library-serving hooks for `0xC0094EA0` and `0xC0096264` landed in PR #746; they bind the sound and reach SMP voice start. The current isolated recheck remains silent even with diagnostic gate writes; the SMP sample/output path still needs a root-cause trace ([a52-library-bind](a52-library-bind.md) s4-s6).
-- The organ path already works end to end with these flags, so an organ program is the first candidate for a real fast-versus-exact null test (`B3 Old Forest`: 7,230 non-zero frames), independent of the piano library.
+- A:52 layer A now produces a real SMP voice, places sample pages, and reaches FX1/host when the program EEPROM is correct and the library binds after setup.
+- The 2026-11-28 silence and `silence_gap` score describe the stale-EEPROM / early-bind attempt only. The corrected but partial run is scored in section 8; it is not a full-patch fidelity result.
+- The current comparison binds only Clavinet A. A:52 also enables White Grand B, so layer B must be resolved before treating this as a full-patch fidelity result.
+- `B3 Old Forest` fast-versus-exact remains an independent available comparison (bean `ns4-o9kr`).
 
 ## Follow-ups
 
-1. Native library stub for `Arm0` (OQ49): done in #746 ([a52-library-bind](a52-library-bind.md)); `[core+4]` != 0 and the key path is entered, the render is still silent (OQ50).
-2. Re-run and score A:52 after the firmware-valid gate-reset / program-recall path is understood; a diagnostic-only gate-open is not a valid fidelity comparison.
-3. `B3 Old Forest` fast-versus-exact comparison now (audible exact render exists), with the 43.4 kHz to 48 kHz resampling.
-4. Merge `--boot-log` into the default `lle_engine_run` path once `nord-arm` captures the real EMIFA ports (D265 follow-up), so no flag is needed.
+1. Fix why only the first key creates an SMP descriptor after the initial gate reopen.
+2. Reproduce the SMP gate setup through normal firmware messages, rather than diagnostic writes.
+3. Bind and validate the A:52 White Grand B layer in core 2, then repeat the full-patch comparison.
+4. Resolve OQ49: identify the firmware's own select trigger and library lookup values.

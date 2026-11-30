@@ -2,6 +2,7 @@
 //! machine ([`Arm0`]) or a scripted fake (unit tests, no firmware).
 
 use crate::arm_tier;
+use crate::sound_bind::PianoLayer;
 use crate::tick_budget::TickBudget;
 use crate::tiers::ArmTier;
 use nord_arm::machine::idle::IdleStats;
@@ -51,6 +52,17 @@ pub trait ArmHost {
     fn take_messages(&mut self, out: &mut Vec<Message>);
     /// Queues raw MIDI bytes on the ARM UART.
     fn midi(&mut self, bytes: &[u8]);
+    /// Serves and selects a piano sound after firmware setup has completed.
+    fn bind_piano(
+        &mut self,
+        _npno: &[u8],
+        _entry: u32,
+        _layer: PianoLayer,
+        _select_arg: u32,
+        _dsp_ready: bool,
+    ) -> Result<String, String> {
+        Err("this ARM host cannot bind piano sounds".into())
+    }
     /// Applies a panel edit; `false` when it is not modelled.
     fn panel(&mut self, _e: PanelEvent) -> bool {
         false
@@ -91,6 +103,16 @@ impl<T: ArmHost + ?Sized> ArmHost for Box<T> {
     }
     fn midi(&mut self, bytes: &[u8]) {
         (**self).midi(bytes);
+    }
+    fn bind_piano(
+        &mut self,
+        npno: &[u8],
+        entry: u32,
+        layer: PianoLayer,
+        select_arg: u32,
+        dsp_ready: bool,
+    ) -> Result<String, String> {
+        (**self).bind_piano(npno, entry, layer, select_arg, dsp_ready)
     }
     fn panel(&mut self, e: PanelEvent) -> bool {
         (**self).panel(e)
@@ -173,6 +195,31 @@ impl Arm0 {
 }
 
 impl ArmHost for Arm0 {
+    fn bind_piano(
+        &mut self,
+        npno: &[u8],
+        entry: u32,
+        layer: PianoLayer,
+        select_arg: u32,
+        dsp_ready: bool,
+    ) -> Result<String, String> {
+        let r = crate::sound_bind::bind_library_for_layer(
+            &mut self.machine,
+            npno,
+            entry,
+            0,
+            layer,
+            select_arg,
+            dsp_ready,
+        )?;
+        Ok(format!(
+            "load status {}, select returns {:#x}, [core+4] = {:#010x}{}",
+            r.load_status,
+            r.select_result,
+            r.bound,
+            if r.bound == 0 { " (NOT bound)" } else { "" }
+        ))
+    }
     fn tick(&mut self) -> Result<(), String> {
         let stop = match self.tier {
             ArmTier::Baseline => self.machine.run_tick_idle(self.tick_insns, &mut self.idle),

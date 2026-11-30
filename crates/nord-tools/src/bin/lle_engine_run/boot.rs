@@ -5,10 +5,18 @@
 //! tick instead. The FX master level is 0 until a volume event, so one is injected on request.
 //! Without either option the run is the old one (all zero on every program).
 
-use nord_lle::arm::{Arm0, ArmHost};
+use nord_lle::arm::ArmHost;
 use nord_lle::load::{master_volume_message, parse_boot_log, BootLogArm};
-use nord_lle::sound_bind::bind_library_with_options;
+use nord_lle::sound_bind::PianoLayer;
 use std::path::PathBuf;
+
+#[derive(Debug)]
+pub struct PianoBinding {
+    pub bytes: Vec<u8>,
+    pub entry: u32,
+    pub layer: PianoLayer,
+    pub select_arg: u32,
+}
 
 #[derive(Default)]
 pub struct BootOpts {
@@ -21,6 +29,8 @@ pub struct BootOpts {
     /// Optional second sound entry selected with method argument 1, for OQ50 measurement.
     pub library_second: Option<PathBuf>,
     pub library_entry_second: Option<u32>,
+    pub library_bind_after: Option<u64>,
+    pub library_layer: PianoLayer,
     /// Do not install the harness's ASSUMED immediate DSP-ready responses.
     pub no_dsp_ready: bool,
 }
@@ -43,6 +53,20 @@ impl BootOpts {
                 );
             }
             "--library-second" => self.library_second = Some(value()?.into()),
+            "--library-bind-after" => {
+                self.library_bind_after = Some(
+                    value()?
+                        .parse()
+                        .map_err(|e| format!("--library-bind-after: {e}"))?,
+                );
+            }
+            "--library-layer" => {
+                self.library_layer = match value()?.to_ascii_uppercase().as_str() {
+                    "A" => PianoLayer::A,
+                    "B" => PianoLayer::B,
+                    v => return Err(format!("--library-layer {v:?}: expected A or B")),
+                }
+            }
             "--library-entry-second" => {
                 self.library_entry_second = Some(
                     value()?
@@ -86,42 +110,37 @@ impl BootOpts {
         Ok(m)
     }
 
-    /// Serves and binds library files on the booted `arm` (no-op without one); returns the report
-    /// line to print.
-    pub fn prepare(&self, arm: &mut Arm0) -> Result<Option<String>, String> {
+    /// Loads bind requests from disk. The actual firmware calls run after setup ticks.
+    pub fn prepare(&self) -> Result<Vec<PianoBinding>, String> {
         if self.library.is_none() && self.library_second.is_some() {
             return Err("--library-second requires --library".into());
         }
         let Some(p) = &self.library else {
-            return Ok(None);
+            return Ok(Vec::new());
         };
         let raw = std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))?;
         let entry = self.library_entry.unwrap_or(1);
-        let r = bind_library_with_options(&mut arm.machine, &raw, entry, 0, 0, !self.no_dsp_ready)?;
-        let mut report = format!(
-            "library entry {entry}: load status {}, select returns {:#x}, [core+4] = {:#010x}{}",
-            r.load_status,
-            r.select_result,
-            r.bound,
-            if r.bound == 0 { " (NOT bound)" } else { "" }
-        );
+        let mut requests = vec![PianoBinding {
+            bytes: raw,
+            entry,
+            layer: self.library_layer,
+            select_arg: 0,
+        }];
         if let Some(path) = &self.library_second {
             let raw = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
             let entry = self.library_entry_second.unwrap_or(2);
-            let r =
-                bind_library_with_options(&mut arm.machine, &raw, entry, 0, 1, !self.no_dsp_ready)?;
-            use std::fmt::Write as _;
-            let _ = write!(
-                report,
-                "; second select entry {entry}, arg 1: load status {}, select returns {:#x}, [core+4] = {:#010x}, [core+8] = {:#010x}{}",
-                r.load_status,
-                r.select_result,
-                r.bound,
-                arm.machine.read32(r.core + 8),
-                if r.bound == 0 { " (NOT bound)" } else { "" }
-            );
+            requests.push(PianoBinding {
+                bytes: raw,
+                entry,
+                layer: self.library_layer,
+                select_arg: 1,
+            });
         }
-        Ok(Some(report))
+        Ok(requests)
+    }
+
+    pub fn bind_after(&self) -> u64 {
+        self.library_bind_after.unwrap_or(900)
     }
 
     /// `arm` wrapped so the messages of [`Self::messages`] arrive on the first tick (unchanged
@@ -204,11 +223,15 @@ mod tests {
         let mut o = BootOpts::default();
         assert_eq!(take(&mut o, "--library", "c.npno"), Ok(true));
         assert_eq!(take(&mut o, "--library-entry", "3"), Ok(true));
+        assert_eq!(take(&mut o, "--library-bind-after", "900"), Ok(true));
+        assert_eq!(take(&mut o, "--library-layer", "b"), Ok(true));
         assert!(o.is_set());
         assert_eq!(
             (o.library_entry, o.library.as_deref()),
             (Some(3), Some("c.npno".as_ref()))
         );
+        assert_eq!(o.library_bind_after, Some(900));
+        assert_eq!(o.library_layer, PianoLayer::B);
         assert!(take(&mut o, "--library-entry", "x").is_err());
         assert_eq!(take(&mut o, "--library-second", "b.npno"), Ok(true));
         assert_eq!(take(&mut o, "--library-entry-second", "4"), Ok(true));
@@ -226,19 +249,13 @@ mod tests {
         assert!(o.messages().is_err());
     }
 
-    fn fixture_arm() -> Arm0 {
-        Arm0::from_booted(nord_lle::sound_bind::synthetic_machine(), 0)
-    }
-
     #[test]
     fn prepare_without_a_library_does_nothing() {
-        let mut arm = fixture_arm();
-        assert_eq!(BootOpts::default().prepare(&mut arm), Ok(None));
-        assert!(arm.machine.library.is_none());
+        assert!(BootOpts::default().prepare().unwrap().is_empty());
     }
 
     #[test]
-    fn prepare_reads_the_file_serves_it_and_reports_the_bind() {
+    fn prepare_reads_the_file_for_deferred_binding() {
         let dir = std::env::temp_dir().join(format!("a52_lib_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("synthetic.npno");
@@ -250,13 +267,10 @@ mod tests {
             library_entry: Some(3),
             ..BootOpts::default()
         };
-        let mut arm = fixture_arm();
-        let line = o.prepare(&mut arm).unwrap().expect("a report line");
-        assert!(line.contains("entry 3"), "{line}");
-        assert!(line.contains("[core+4] = 0x00000003"), "{line}");
-        assert!(!line.contains("NOT bound"), "{line}");
-        let lib = arm.machine.library.as_ref().unwrap();
-        assert_eq!((lib.lookups, lib.reads, lib.served), (1, 1, 2));
+        let requests = o.prepare().unwrap();
+        assert_eq!(requests.len(), 1);
+        assert_eq!(requests[0].entry, 3);
+        assert_eq!(requests[0].layer, PianoLayer::A);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -266,7 +280,7 @@ mod tests {
             library: Some("no/such/file.npno".into()),
             ..BootOpts::default()
         };
-        let e = o.prepare(&mut fixture_arm()).unwrap_err();
+        let e = o.prepare().unwrap_err();
         assert!(e.contains("no/such/file.npno"), "{e}");
     }
 
@@ -276,9 +290,6 @@ mod tests {
             library_second: Some("second.npno".into()),
             ..BootOpts::default()
         };
-        assert!(opts
-            .prepare(&mut fixture_arm())
-            .unwrap_err()
-            .contains("requires --library"));
+        assert!(opts.prepare().unwrap_err().contains("requires --library"));
     }
 }

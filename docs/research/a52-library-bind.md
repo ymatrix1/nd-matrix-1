@@ -82,7 +82,7 @@ A recheck with the current A:52 EEPROM, bound Clavinet, a note at tick 1,000, vo
 
 Adding the recorded boot log changed the result, but the nonzero signal was on PNO1 before the test note (PNO1 peak 0.097543 at tick 905); FX1 received that PNO1 signal and output peak 0.014569. SMP stayed at zero. Therefore the earlier nonzero `oq50_route_fixed.wav` result cannot be attributed to the A:52 Clavinet or used to validate its SMP route. The separate run that writes synthetic frames directly into the SPORT receive cells is also not evidence of an SMP voice reaching FX1. OQ50 remains open: determine why firmware program recall does not create the expected voice in this exact-engine run, then trace a real SMP waveform into FX1.
 
-## 7. Exact-engine note-path recheck
+## 7. Exact-engine note-path recheck (superseded by section 8)
 
 Checked 2026-11-29 with the current `lle_engine_run`, A:52 image, bound Clavinet D6 library, and `--note-on 1000:60:100`. The 12,000-tick run without a boot log had zero SMP input/output and zero host samples. A 4,000-tick run with the recorded boot log had nonzero PNO1/FX1 output from tick 905, before the test note, while SMP remained zero.
 
@@ -102,3 +102,11 @@ Beans: ns4-a701 (SMP, item 1), ns4-c3lg (OQ49, item 2), ns4-z0mb (A:52 scoring, 
 1. Continue OQ50 by tracing why consumed descriptors/sample data do not produce host audio, and identify the firmware-valid second-layer binding path.
 2. Decode the callers of `0xC00AAA58` (OQ49) so that a program recall binds without the harness.
 3. Re-render A:52 once SMP carries the note, and score with `tools/wav_stats.py` and `audio_compare`.
+
+## 8. Correct program EEPROM, delayed bind, and SMP gates (2026-11-29)
+
+The earlier exact run used `target/a52/run-img/arm/eeprom.bin`, which did not contain the A:52 `.ns4p`. Rebuilding an EEPROM from the factory EEPROM with `arm_program_load.build_image(..., stereo_wah_clav.ns4p, "Stereo Wah Clav")`, and binding Clavinet D6 after 900 ARM ticks, creates the firmware voice descriptor. At tick 0 bind, the later note still produces no SMP output; at tick 900, the note places one sample page (`rec11=28271`).
+
+The firmware clears the six SMP post-stage words during its startup state transitions. Reopening `0x9403E`, `0x94040`, `0x94042`, `0x94044`, `0x94046`, and `0x94048` to `1.0` at tick 4,000, before a note at tick 4,800, produces nonzero SMP and FX1 output. In a 108,000-tick run, only the first of the scheduled notes created a descriptor; later note voices and the White Grand B layer did not play. The gate reopen was diagnostic, not firmware-native. `lle_engine_run` now supports `--library-bind-after` (default 900) and `--library-layer A|B`; the layer-B core offset has a unit test.
+
+This supersedes the no-voice conclusion in section 7. OQ50 remains open for normal firmware gate setup and subsequent voice/layer application; OQ49 remains open for the firmware select trigger. The full partial-render comparison is in [a52-end-to-end](a52-end-to-end.md) section 8.

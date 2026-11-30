@@ -10,7 +10,7 @@
 //!                [--warmup N] [--telemetry FILE] [--check-baseline]
 //!                [--tick-budget legacy|hardware|N] [--delivery] [--input-mode instant|paced]
 //!                [--cc TICK:CONTROLLER:VALUE]... [--boot-log FILE] [--volume 0..127]
-//!                [--library FILE.npno [--library-entry N]]
+//!                [--library FILE.npno [--library-entry N]] [--library-bind-after TICK] [--library-layer A|B]
 //!                [--library-second FILE.npno [--library-entry-second N]]
 //!                [--no-dsp-ready]
 //!                [--trace-smp-voice] [--dsp-message TICK:PATH:COMM:WORD:VALUE]...
@@ -117,9 +117,6 @@ fn run_once(a: &Args, tiers: EngineTiers, first: bool) -> Result<Outcome, String
                 arm.boot_insns,
                 arm.tick_insns
             );
-            if let Some(line) = a.boot.prepare(&mut arm)? {
-                let _ = writeln!(out, "{line}");
-            }
             let host: Box<dyn ArmHost> = match a.input {
                 InputMode::Instant => Box::new(arm),
                 mode => Box::new(PacedHost::new(arm, mode)),
@@ -138,6 +135,7 @@ fn run_once(a: &Args, tiers: EngineTiers, first: bool) -> Result<Outcome, String
         Box::new(ScheduledMessagesArm::new(arm, a.dsp_messages.clone()))
     };
     let mut e = LleEngine::new(arm, chips, routes, Precision::Exact)?;
+    let library_bindings = a.boot.prepare()?;
     if let Some(h) = handles {
         e.attach_handles(h)?;
     }
@@ -180,7 +178,25 @@ fn run_once(a: &Args, tiers: EngineTiers, first: bool) -> Result<Outcome, String
     let mut next = 0;
     let t = Instant::now();
     let mut fault = None;
+    let mut libraries_bound = false;
     for tick in 0..a.ticks {
+        if !libraries_bound && !library_bindings.is_empty() && tick >= a.boot.bind_after() {
+            for binding in &library_bindings {
+                let report = e.arm.bind_piano(
+                    &binding.bytes,
+                    binding.entry,
+                    binding.layer,
+                    binding.select_arg,
+                    !a.boot.no_dsp_ready,
+                )?;
+                let _ = writeln!(
+                    out,
+                    "library entry {} layer {:?} bound at ARM tick {tick}: {report}",
+                    binding.entry, binding.layer
+                );
+            }
+            libraries_bound = true;
+        }
         while next < a.events.len() && a.events[next].0 <= tick {
             if !host.events.push(a.events[next].1) {
                 return Err(format!(
