@@ -246,16 +246,17 @@ pub fn render_preset_browser(
 
             let body_h = (win_h - 106.0).max(200.0);
             let total_w = win_w - 24.0;
-            let col1_w = (total_w * 0.16).clamp(108.0, 142.0);
-            let col2_w = (total_w * 0.16).clamp(108.0, 142.0);
-            let col4_w = (total_w * 0.24).clamp(172.0, 218.0);
-            let col3_w = (total_w - col1_w - col2_w - col4_w - 48.0).max(160.0);
+            let col1_w = (total_w * 0.155).clamp(108.0, 140.0);
+            let col2_w = (total_w * 0.155).clamp(108.0, 140.0);
+            let col4_w = (total_w * 0.235).clamp(172.0, 216.0);
+            let col3_w = (total_w - col1_w - col2_w - col4_w - 64.0).max(160.0);
 
             let total_count = modern.user_presets.len() + library.programs.len();
 
             egui::Frame::NONE
                 .inner_margin(egui::Margin::symmetric(12, 8))
                 .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 4.0;
                     ui.horizontal_top(|ui| {
                 // Col 1: BANKS
                 ui.allocate_ui_with_layout(
