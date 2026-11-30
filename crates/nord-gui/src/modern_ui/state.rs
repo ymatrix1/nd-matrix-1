@@ -246,6 +246,8 @@ pub struct ModernUiState {
     pub extra_bank_paths: Vec<String>,
     /// Whether saved `.ns4b` banks auto-load on startup (toggled in Settings -> Library).
     pub auto_load_banks: bool,
+    /// Last loaded archive program entry path (restored on next launch instead of default A:11).
+    pub last_program_entry: Option<String>,
 
     // Transient status toast
     pub toast: Option<(String, f64)>,
@@ -354,6 +356,7 @@ impl ModernUiState {
             bank_path_input: String::new(),
             extra_bank_paths: Vec::new(),
             auto_load_banks: true,
+            last_program_entry: None,
             toast: None,
         }
     }

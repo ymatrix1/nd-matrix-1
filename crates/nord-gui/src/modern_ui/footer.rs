@@ -207,7 +207,7 @@ pub fn render_footer(
         // Right: 4-Zone Split Rail + Interactive Keybed (C2..C6)
         ui.vertical(|ui| {
             let w = ui.available_width().max(200.0);
-            render_zone_rail(ui, w);
+            render_zone_rail(ui, state, modern, w);
             ui.add_space(3.0);
             render_keybed(ui, state, audio, w, 84.0);
         });
@@ -486,26 +486,88 @@ fn render_xy_pad(
     );
 }
 
-fn render_zone_rail(ui: &mut Ui, width: f32) {
+fn render_zone_rail(ui: &mut Ui, state: &Stage4PanelState, modern: &ModernUiState, width: f32) {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, 13.0), Sense::hover());
     let p = ui.painter();
-    let segs = [
-        ("Z1 · SYNTH", ACCENT_SYNTH),
-        ("Z2 · PIANO+SYN", ACCENT_PIANO),
-        ("Z3 · PIANO+ORG", ACCENT_MORPH),
-        ("Z4 · ORGAN", ACCENT_ORGAN),
-    ];
-    let sw = rect.width() / 4.0;
-    for (i, (lbl, col)) in segs.iter().enumerate() {
-        let r = Rect::from_min_max(
-            Pos2::new(rect.left() + i as f32 * sw, rect.top()),
-            Pos2::new(rect.left() + (i + 1) as f32 * sw, rect.bottom()),
+    let org_on = state.organ_a_active || state.organ_b_active;
+    let pno_on = state.piano_a_active || state.piano_b_active;
+    let syn_on = state.synth_a_active || state.synth_b_active || state.synth_c_active;
+
+    if !state.split_active {
+        let mut parts: Vec<&str> = Vec::new();
+        if org_on {
+            parts.push("ORGAN");
+        }
+        if pno_on {
+            parts.push("PIANO");
+        }
+        if syn_on {
+            parts.push("SYNTH");
+        }
+        let lbl = if parts.is_empty() {
+            "FULL KEYBED · NO ACTIVE LAYERS".to_string()
+        } else {
+            format!("FULL KEYBED · {}", parts.join(" + "))
+        };
+        let col = if pno_on {
+            ACCENT_PIANO
+        } else if org_on {
+            ACCENT_ORGAN
+        } else if syn_on {
+            ACCENT_SYNTH
+        } else {
+            BORDER_STRONG
+        };
+        p.rect_filled(rect, CornerRadius::same(2), col);
+        p.text(
+            rect.center(),
+            Align2::CENTER_CENTER,
+            lbl,
+            FontId::proportional(8.0),
+            Color32::from_rgb(9, 11, 16),
         );
-        p.rect_filled(r, CornerRadius::same(2), *col);
+        return;
+    }
+
+    let sw = rect.width() / 4.0;
+    for z in 0..4u8 {
+        let bit = 1u8 << z;
+        let has_org = org_on && (modern.organ_zones & bit) != 0;
+        let has_pno = pno_on && (modern.piano_zones & bit) != 0;
+        let has_syn = syn_on && (modern.synth_zones & bit) != 0;
+        let mut parts: Vec<&str> = Vec::new();
+        if has_pno {
+            parts.push("PNO");
+        }
+        if has_syn {
+            parts.push("SYN");
+        }
+        if has_org {
+            parts.push("ORG");
+        }
+        let (lbl, col) = if parts.is_empty() {
+            (format!("Z{} · OFF", z + 1), BORDER_STRONG)
+        } else {
+            let col = match (has_pno, has_syn, has_org) {
+                (true, true, _) => ACCENT_PIANO,
+                (true, false, true) => ACCENT_MORPH,
+                (true, false, false) => ACCENT_PIANO,
+                (false, true, false) => ACCENT_SYNTH,
+                (false, false, true) => ACCENT_ORGAN,
+                (false, true, true) => ACCENT_MORPH,
+                (false, false, false) => BORDER_STRONG,
+            };
+            (format!("Z{} · {}", z + 1, parts.join("+")), col)
+        };
+        let r = Rect::from_min_max(
+            Pos2::new(rect.left() + z as f32 * sw, rect.top()),
+            Pos2::new(rect.left() + (z + 1) as f32 * sw, rect.bottom()),
+        );
+        p.rect_filled(r, CornerRadius::same(2), col);
         p.text(
             r.center(),
             Align2::CENTER_CENTER,
-            *lbl,
+            lbl,
             FontId::proportional(8.0),
             Color32::from_rgb(9, 11, 16),
         );

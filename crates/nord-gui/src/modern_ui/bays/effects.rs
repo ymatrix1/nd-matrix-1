@@ -481,85 +481,89 @@ pub fn render_effects_bay(
                         });
                     });
                     ui.add_space(3.0);
-                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                        if arc_knob(
-                            ui,
-                            "Mix",
-                            &mut state.reverb_mix,
-                            0.0,
-                            1.0,
-                            0.35,
-                            "%",
-                            ACCENT_FX,
-                            26.0,
-                            morph,
-                        ) {
-                            audio.send_command(AudioCommand::SetFxReverb {
-                                model: state.reverb_model,
-                                mix: state.reverb_mix,
-                            });
-                            modern.dirty = true;
-                        }
-                        let cell_w = ((ui.available_width() - 10.0) / 3.0).clamp(52.0, 96.0);
-                        egui::Grid::new("modern_rev_rooms")
-                            .num_columns(3)
-                            .spacing(Vec2::new(4.0, 4.0))
-                            .show(ui, |ui| {
-                                for (i, (lbl, m)) in [
-                                    ("Spring", ReverbModel::Spring),
-                                    ("Booth", ReverbModel::Booth),
-                                    ("Room", ReverbModel::Room),
-                                    ("Stage", ReverbModel::Stage),
-                                    ("Hall", ReverbModel::Hall),
-                                    ("Cath", ReverbModel::Cathedral),
-                                ]
-                                .into_iter()
-                                .enumerate()
-                                {
-                                    let active = state.reverb_model == m;
-                                    let fill = if active {
-                                        crate::modern_ui::theme::dim_accent(ACCENT_FX, 48)
-                                    } else {
-                                        crate::modern_ui::theme::BG_SURFACE_2
-                                    };
-                                    let stroke = if active {
-                                        ACCENT_FX
-                                    } else {
-                                        crate::modern_ui::theme::BORDER_SUBTLE
-                                    };
-                                    let txt = if active {
-                                        crate::modern_ui::theme::TEXT_PRIMARY
-                                    } else {
-                                        crate::modern_ui::theme::TEXT_SECONDARY
-                                    };
-                                    if ui
-                                        .add_sized(
-                                            [cell_w, 22.0],
-                                            egui::Button::new(
-                                                egui::RichText::new(lbl)
-                                                    .size(10.0)
-                                                    .strong()
-                                                    .color(txt),
-                                            )
-                                            .fill(fill)
-                                            .stroke(egui::Stroke::new(1.0_f32, stroke))
-                                            .corner_radius(egui::CornerRadius::same(5)),
-                                        )
-                                        .clicked()
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(ui.available_width(), 58.0),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            if arc_knob(
+                                ui,
+                                "Mix",
+                                &mut state.reverb_mix,
+                                0.0,
+                                1.0,
+                                0.35,
+                                "%",
+                                ACCENT_FX,
+                                26.0,
+                                morph,
+                            ) {
+                                audio.send_command(AudioCommand::SetFxReverb {
+                                    model: state.reverb_model,
+                                    mix: state.reverb_mix,
+                                });
+                                modern.dirty = true;
+                            }
+                            let cell_w = ((ui.available_width() - 10.0) / 3.0).clamp(52.0, 96.0);
+                            egui::Grid::new("modern_rev_rooms")
+                                .num_columns(3)
+                                .spacing(Vec2::new(4.0, 4.0))
+                                .show(ui, |ui| {
+                                    for (i, (lbl, m)) in [
+                                        ("Spring", ReverbModel::Spring),
+                                        ("Booth", ReverbModel::Booth),
+                                        ("Room", ReverbModel::Room),
+                                        ("Stage", ReverbModel::Stage),
+                                        ("Hall", ReverbModel::Hall),
+                                        ("Cath", ReverbModel::Cathedral),
+                                    ]
+                                    .into_iter()
+                                    .enumerate()
                                     {
-                                        state.reverb_model = m;
-                                        audio.send_command(AudioCommand::SetFxReverb {
-                                            model: state.reverb_model,
-                                            mix: state.reverb_mix,
-                                        });
-                                        modern.dirty = true;
+                                        let active = state.reverb_model == m;
+                                        let fill = if active {
+                                            crate::modern_ui::theme::dim_accent(ACCENT_FX, 48)
+                                        } else {
+                                            crate::modern_ui::theme::BG_SURFACE_2
+                                        };
+                                        let stroke = if active {
+                                            ACCENT_FX
+                                        } else {
+                                            crate::modern_ui::theme::BORDER_SUBTLE
+                                        };
+                                        let txt = if active {
+                                            crate::modern_ui::theme::TEXT_PRIMARY
+                                        } else {
+                                            crate::modern_ui::theme::TEXT_SECONDARY
+                                        };
+                                        if ui
+                                            .add_sized(
+                                                [cell_w, 22.0],
+                                                egui::Button::new(
+                                                    egui::RichText::new(lbl)
+                                                        .size(10.0)
+                                                        .strong()
+                                                        .color(txt),
+                                                )
+                                                .fill(fill)
+                                                .stroke(egui::Stroke::new(1.0_f32, stroke))
+                                                .corner_radius(egui::CornerRadius::same(5)),
+                                            )
+                                            .clicked()
+                                        {
+                                            state.reverb_model = m;
+                                            audio.send_command(AudioCommand::SetFxReverb {
+                                                model: state.reverb_model,
+                                                mix: state.reverb_mix,
+                                            });
+                                            modern.dirty = true;
+                                        }
+                                        if i % 3 == 2 {
+                                            ui.end_row();
+                                        }
                                     }
-                                    if i % 3 == 2 {
-                                        ui.end_row();
-                                    }
-                                }
-                            });
-                    });
+                                });
+                        },
+                    );
                 });
             });
         });

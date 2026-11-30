@@ -330,9 +330,29 @@ impl Stage4App {
                 }
             }
         }
-        if let Some(slot) = startup_slot(cli.initial_slot, program_file, app.library.is_open()) {
-            app_log(&format!("startup program {slot}"));
-            app.headless_load = nord_gui::headless_load::HeadlessLoad::new(Some(&slot));
+        let restored_last = if !program_file && cli.initial_slot.is_none() && app.library.is_open()
+        {
+            if let Some(entry) = app.modern.last_program_entry.clone() {
+                if app.library.programs.iter().any(|p| p == &entry) {
+                    app_log(&format!("restored last program {entry}"));
+                    app.library
+                        .load_program_entry(&entry, &mut app.state, &app.audio_handle);
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        if !restored_last {
+            if let Some(slot) = startup_slot(cli.initial_slot, program_file, app.library.is_open())
+            {
+                app_log(&format!("startup program {slot}"));
+                app.headless_load = nord_gui::headless_load::HeadlessLoad::new(Some(&slot));
+            }
         }
         if let Some(path) = cli.initial_piano {
             app.library.request_piano_file(path, false);

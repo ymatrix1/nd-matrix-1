@@ -553,7 +553,8 @@ pub fn render_preset_browser(
             }
             if let Some(entry) = load_program {
                 library.load_program_entry(&entry, state, audio);
-                modern.show_toast(format!("Loaded {entry}"), now);
+                modern.last_program_entry = Some(entry.clone());
+                modern.show_toast(format!("Loaded {}", parse_program_entry(&entry).1), now);
             }
             if let Some(entry) = load_piano {
                 library.request_piano_entry(&entry);

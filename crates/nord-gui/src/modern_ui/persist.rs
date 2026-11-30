@@ -46,6 +46,8 @@ pub struct ModernUiPrefs {
     pub extra_library_paths: Vec<String>,
     #[serde(default = "default_true")]
     pub auto_load_banks: bool,
+    #[serde(default)]
+    pub last_program_entry: Option<String>,
     pub audio_output_device: Option<String>,
     pub favorites: Vec<String>,
     pub user_presets: Vec<StoredPreset>,
@@ -143,6 +145,7 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
             .filter_map(|p| non_empty(p))
             .collect(),
         auto_load_banks: modern.auto_load_banks,
+        last_program_entry: modern.last_program_entry.clone(),
         audio_output_device: audio_device,
         favorites,
         user_presets,
@@ -172,6 +175,7 @@ pub fn apply(prefs: &ModernUiPrefs, modern: &mut ModernUiState) -> AudioDeviceCh
     }
     modern.extra_bank_paths = prefs.extra_library_paths.clone();
     modern.auto_load_banks = prefs.auto_load_banks;
+    modern.last_program_entry = prefs.last_program_entry.clone();
     modern.favorites = prefs.favorites.iter().cloned().collect();
     modern.user_presets = prefs
         .user_presets
