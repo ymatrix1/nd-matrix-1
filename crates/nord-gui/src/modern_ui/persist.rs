@@ -22,6 +22,10 @@ fn default_ui_scale() -> f32 {
     1.0
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct ModernUiPrefs {
     pub layout: String,
@@ -40,6 +44,8 @@ pub struct ModernUiPrefs {
     pub library_path: Option<String>,
     #[serde(default)]
     pub extra_library_paths: Vec<String>,
+    #[serde(default = "default_true")]
+    pub auto_load_banks: bool,
     pub audio_output_device: Option<String>,
     pub favorites: Vec<String>,
     pub user_presets: Vec<StoredPreset>,
@@ -136,6 +142,7 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
             .iter()
             .filter_map(|p| non_empty(p))
             .collect(),
+        auto_load_banks: modern.auto_load_banks,
         audio_output_device: audio_device,
         favorites,
         user_presets,
@@ -164,6 +171,7 @@ pub fn apply(prefs: &ModernUiPrefs, modern: &mut ModernUiState) -> AudioDeviceCh
         }
     }
     modern.extra_bank_paths = prefs.extra_library_paths.clone();
+    modern.auto_load_banks = prefs.auto_load_banks;
     modern.favorites = prefs.favorites.iter().cloned().collect();
     modern.user_presets = prefs
         .user_presets

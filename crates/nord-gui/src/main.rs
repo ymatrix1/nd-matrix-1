@@ -282,29 +282,24 @@ impl Stage4App {
             }
         }
         let explicit = !cli.initial_backups.is_empty();
-        let saved = saved_library().or_else(|| {
-            let p = PathBuf::from(app.modern.bank_path_input.trim().trim_matches('"'));
-            p.is_file().then_some(p)
-        });
-        app_log(&format!(
-            "start: saved library {} ({}; {} = {:?})",
-            saved
-                .as_deref()
-                .map_or("none".to_string(), |p| p.display().to_string()),
-            nord_core::user_config::default_config_path().map_or(
-                "no settings file path".to_string(),
-                |c| format!("settings {} exists={}", c.display(), c.is_file())
-            ),
-            nord_core::library_setting::LIBRARY_ENV,
-            std::env::var(nord_core::library_setting::LIBRARY_ENV).ok(),
-        ));
-        let extra_saved: Vec<PathBuf> = app
-            .modern
-            .extra_bank_paths
-            .iter()
-            .map(|s| PathBuf::from(s.trim().trim_matches('"')))
-            .filter(|p| p.is_file())
-            .collect();
+        let saved = if app.modern.auto_load_banks || explicit {
+            saved_library().or_else(|| {
+                let p = PathBuf::from(app.modern.bank_path_input.trim().trim_matches('"'));
+                p.is_file().then_some(p)
+            })
+        } else {
+            None
+        };
+        let extra_saved: Vec<PathBuf> = if app.modern.auto_load_banks {
+            app.modern
+                .extra_bank_paths
+                .iter()
+                .map(|s| PathBuf::from(s.trim().trim_matches('"')))
+                .filter(|p| p.is_file())
+                .collect()
+        } else {
+            Vec::new()
+        };
         for path in startup_backups(cli.initial_backups, saved)
             .into_iter()
             .chain(extra_saved)

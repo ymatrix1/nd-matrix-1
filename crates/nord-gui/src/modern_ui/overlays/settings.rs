@@ -550,36 +550,74 @@ fn render_library_tab(
                         .file_name()
                         .and_then(|s| s.to_str())
                         .unwrap_or("bank.ns4b");
-                    let role = if idx == 0 { "Primary" } else { "Merged" };
+                    let (role, accent) = if idx == 0 {
+                        ("Primary", ACCENT_FX)
+                    } else {
+                        ("Merged", ACCENT_PIANO)
+                    };
                     ui.allocate_ui_with_layout(
-                        Vec2::new(ui.available_width(), 22.0),
+                        Vec2::new(ui.available_width(), 24.0),
                         egui::Layout::left_to_right(egui::Align::Center),
                         |ui| {
-                            ui.label(
-                                egui::RichText::new(format!("[{role}]"))
-                                    .size(9.5)
-                                    .strong()
-                                    .color(if idx == 0 { ACCENT_FX } else { ACCENT_PIANO }),
+                            ui.spacing_mut().item_spacing.x = 8.0;
+                            let (badge_rect, _) =
+                                ui.allocate_exact_size(Vec2::new(50.0, 18.0), Sense::hover());
+                            let bp = ui.painter();
+                            bp.rect(
+                                badge_rect,
+                                CornerRadius::same(5),
+                                dim_accent(accent, 28),
+                                Stroke::new(1.0_f32, dim_accent(accent, 145)),
+                                egui::StrokeKind::Inside,
                             );
-                            ui.label(egui::RichText::new(fname).size(10.5).color(TEXT_SECONDARY));
+                            bp.text(
+                                badge_rect.center(),
+                                Align2::CENTER_CENTER,
+                                role,
+                                FontId::proportional(9.5),
+                                accent,
+                            );
+                            ui.label(egui::RichText::new(fname).size(10.5).color(TEXT_PRIMARY));
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
-                                    if ui
-                                        .add_sized(
-                                            [54.0, 20.0],
-                                            egui::Button::new(
-                                                egui::RichText::new("Remove")
-                                                    .size(9.5)
-                                                    .color(TEXT_MUTED),
-                                            )
-                                            .fill(BG_SURFACE_2)
-                                            .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
-                                            .corner_radius(CornerRadius::same(4)),
-                                        )
+                                    let (rm_rect, rm_resp) = ui
+                                        .allocate_exact_size(Vec2::new(22.0, 22.0), Sense::click());
+                                    let rm_resp = rm_resp
                                         .on_hover_cursor(egui::CursorIcon::PointingHand)
-                                        .clicked()
-                                    {
+                                        .on_hover_text(format!("Remove {fname}"));
+                                    let rp = ui.painter();
+                                    let warn = crate::modern_ui::theme::ACCENT_WARN;
+                                    let fill = if rm_resp.hovered() {
+                                        dim_accent(warn, 38)
+                                    } else {
+                                        BG_SURFACE_2
+                                    };
+                                    let border = if rm_resp.hovered() {
+                                        warn
+                                    } else {
+                                        BORDER_SUBTLE
+                                    };
+                                    let ink = if rm_resp.hovered() { warn } else { TEXT_MUTED };
+                                    rp.rect(
+                                        rm_rect,
+                                        CornerRadius::same(5),
+                                        fill,
+                                        Stroke::new(1.0_f32, border),
+                                        egui::StrokeKind::Inside,
+                                    );
+                                    let c = rm_rect.center();
+                                    let d = 3.8;
+                                    let st = Stroke::new(1.5_f32, ink);
+                                    rp.line_segment(
+                                        [Pos2::new(c.x - d, c.y - d), Pos2::new(c.x + d, c.y + d)],
+                                        st,
+                                    );
+                                    rp.line_segment(
+                                        [Pos2::new(c.x + d, c.y - d), Pos2::new(c.x - d, c.y + d)],
+                                        st,
+                                    );
+                                    if rm_resp.clicked() {
                                         remove_idx = Some(idx);
                                     }
                                 },
@@ -598,7 +636,15 @@ fn render_library_tab(
                             .collect();
                         modern.bank_path_input = all.first().cloned().unwrap_or_default();
                         modern.extra_bank_paths = all.into_iter().skip(1).collect();
-                        modern.show_toast("Updated merged banks", now);
+                        let first = modern.bank_path_input.trim();
+                        if first.is_empty() {
+                            if let Some(cfg) = nord_core::user_config::default_config_path() {
+                                let _ = nord_core::library_setting::clear(&cfg);
+                            }
+                        } else {
+                            crate::modern_ui::persist::persist_library_path(Path::new(first));
+                        }
+                        modern.show_toast("Removed bank from catalog", now);
                     }
                 }
             }
@@ -611,9 +657,16 @@ fn render_library_tab(
             }
             row_divider(ui);
             setting_row(ui, "Auto-load saved banks on startup", |ui| {
-                // Keep persisted preference toggle (visual parity with HTML)
-                if status_toggle_pill(ui, true) {
-                    modern.show_toast("Auto-load banks preference saved", now);
+                if status_toggle_pill(ui, modern.auto_load_banks) {
+                    modern.auto_load_banks = !modern.auto_load_banks;
+                    modern.show_toast(
+                        if modern.auto_load_banks {
+                            "Auto-load saved banks: ON"
+                        } else {
+                            "Auto-load saved banks: OFF"
+                        },
+                        now,
+                    );
                 }
             });
         },
@@ -686,12 +739,12 @@ fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, pill: Option<(&str, Co
     );
     if let Some((pill_txt, accent)) = pill {
         let pill_rect = Rect::from_min_size(
-            Pos2::new(rect.right() - 48.0, rect.center().y - 8.5),
-            Vec2::new(42.0, 17.0),
+            Pos2::new(rect.right() - 48.0, rect.center().y - 9.0),
+            Vec2::new(42.0, 18.0),
         );
         p.rect(
             pill_rect,
-            CornerRadius::same(8),
+            CornerRadius::same(6),
             dim_accent(accent, 30),
             Stroke::new(1.0_f32, dim_accent(accent, 155)),
             egui::StrokeKind::Inside,

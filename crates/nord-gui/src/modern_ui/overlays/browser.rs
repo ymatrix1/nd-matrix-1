@@ -7,7 +7,8 @@ use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{BrowserScope, ModernUiState};
 use crate::modern_ui::theme::{
     dim_accent, ACCENT_FX, ACCENT_GOLD, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, BG_INSET,
-    BG_SURFACE_2, BG_SURFACE_3, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+    BG_SURFACE, BG_SURFACE_2, BG_SURFACE_3, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY,
+    TEXT_SECONDARY,
 };
 use crate::modern_ui::widgets::{close_icon_button, star_button};
 use crate::panel::Stage4PanelState;
@@ -67,12 +68,31 @@ pub fn render_preset_browser(
         .fixed_size(Vec2::new(win_w, win_h))
         .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
         .order(egui::Order::Foreground)
+        .frame(
+            egui::Frame::NONE
+                .fill(BG_SURFACE)
+                .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                .corner_radius(CornerRadius::same(10))
+                .inner_margin(egui::Margin::same(0)),
+        )
         .show(ctx, |ui| {
-            ui.set_width(win_w - 16.0);
-            ui.set_height(win_h - 16.0);
+            ui.spacing_mut().item_spacing.y = 0.0;
 
-            // 1. Top Header: Segmented Scope capsule + wide Search + Favorites + New + Close
-            ui.horizontal(|ui| {
+            // 1. Top Header Bar (edge-to-edge, optically centered 26px row)
+            egui::Frame::NONE
+                .fill(Color32::from_rgb(19, 23, 34))
+                .corner_radius(CornerRadius {
+                    nw: 10,
+                    ne: 10,
+                    sw: 0,
+                    se: 0,
+                })
+                .inner_margin(egui::Margin::symmetric(12, 9))
+                .show(ui, |ui| {
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(win_w - 24.0, 26.0),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
                 egui::Frame::NONE
                     .fill(BG_INSET)
                     .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
@@ -205,8 +225,15 @@ pub fn render_preset_browser(
                         modern.browser_fav_only = !modern.browser_fav_only;
                     }
                 });
-            });
-            ui.separator();
+                    },
+                    );
+                });
+
+            // Edge-to-edge hairline below header
+            let top_sep = ui
+                .allocate_exact_size(Vec2::new(win_w, 1.0), egui::Sense::hover())
+                .0;
+            ui.painter().rect_filled(top_sep, 0.0, BORDER_SUBTLE);
 
             // 2. 4-Column Body: BANKS | CATEGORIES | PRESETS | INSPECTOR
             let query = modern.browser_query.trim().to_ascii_lowercase();
@@ -217,8 +244,8 @@ pub fn render_preset_browser(
             let mut toggle_fav_key: Option<String> = None;
             let mut select_key: Option<String> = None;
 
-            let body_h = (win_h - 110.0).max(200.0);
-            let total_w = ui.available_width();
+            let body_h = (win_h - 106.0).max(200.0);
+            let total_w = win_w - 24.0;
             let col1_w = (total_w * 0.16).clamp(108.0, 142.0);
             let col2_w = (total_w * 0.16).clamp(108.0, 142.0);
             let col4_w = (total_w * 0.24).clamp(172.0, 218.0);
@@ -226,7 +253,10 @@ pub fn render_preset_browser(
 
             let total_count = modern.user_presets.len() + library.programs.len();
 
-            ui.horizontal_top(|ui| {
+            egui::Frame::NONE
+                .inner_margin(egui::Margin::symmetric(12, 8))
+                .show(ui, |ui| {
+                    ui.horizontal_top(|ui| {
                 // Col 1: BANKS
                 ui.allocate_ui_with_layout(
                     Vec2::new(col1_w, body_h),
@@ -238,11 +268,10 @@ pub fn render_preset_browser(
                                 0 => total_count,
                                 1 => modern.user_presets.len(),
                                 _ => {
-                                    let prefix = b.strip_prefix("Bank ").unwrap_or("");
                                     library
                                         .programs
                                         .iter()
-                                        .filter(|p| p.starts_with(prefix))
+                                        .filter(|p| matches_bank_filter(p, b))
                                         .count()
                                 }
                             };
@@ -322,13 +351,10 @@ pub fn render_preset_browser(
                                     )
                                 {
                                     for entry in &library.programs {
-                                        if bank_idx >= 2 {
-                                            let prefix = BANK_FILTERS[bank_idx]
-                                                .strip_prefix("Bank ")
-                                                .unwrap_or("");
-                                            if !entry.starts_with(prefix) {
-                                                continue;
-                                            }
+                                        if bank_idx >= 2
+                                            && !matches_bank_filter(entry, BANK_FILTERS[bank_idx])
+                                        {
+                                            continue;
                                         }
                                         if !query.is_empty()
                                             && !entry.to_ascii_lowercase().contains(&query)
@@ -342,12 +368,9 @@ pub fn render_preset_browser(
                                         shown += 1;
                                         let sel =
                                             modern.browser_selected.as_deref() == Some(entry.as_str());
-                                        let badge = entry
-                                            .split_whitespace()
-                                            .next()
-                                            .unwrap_or("PGM");
+                                        let (badge, clean_title) = parse_program_entry(entry);
                                         let (fav_hit, clicked, dbl) =
-                                            preset_row(ui, badge, entry, is_fav, sel);
+                                            preset_row(ui, badge, clean_title, is_fav, sel);
                                         if fav_hit {
                                             toggle_fav_key = Some(entry.clone());
                                         }
@@ -504,6 +527,7 @@ pub fn render_preset_browser(
                     },
                 );
             });
+                });
 
             // Apply interactions
             if let Some(k) = toggle_fav_key {
@@ -539,35 +563,60 @@ pub fn render_preset_browser(
                 modern.show_toast(format!("Loading {entry}..."), now);
             }
 
-            // 3. Footer Bar (left hint + right Keep open + Load & Close CTA)
-            ui.separator();
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(
-                        "Click to audition · Double-click to load & close · Esc to close",
-                    )
-                    .size(9.5)
-                    .color(TEXT_MUTED),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                egui::RichText::new("Load & Close")
-                                    .size(11.0)
-                                    .strong()
-                                    .color(Color32::from_rgb(9, 11, 16)),
-                            )
-                            .fill(ACCENT_PIANO)
-                            .min_size(Vec2::new(98.0, 26.0)),
-                        )
-                        .clicked()
-                    {
-                        keep_open = false;
-                    }
-                    ui.checkbox(&mut modern.browser_keep_open, "Keep open");
+            // 3. Footer Bar (edge-to-edge hairline + optically centered 26px row)
+            let bot_sep = ui
+                .allocate_exact_size(Vec2::new(win_w, 1.0), egui::Sense::hover())
+                .0;
+            ui.painter().rect_filled(bot_sep, 0.0, BORDER_SUBTLE);
+            egui::Frame::NONE
+                .fill(Color32::from_rgb(19, 23, 34))
+                .corner_radius(CornerRadius {
+                    nw: 0,
+                    ne: 0,
+                    sw: 10,
+                    se: 10,
+                })
+                .inner_margin(egui::Margin::symmetric(14, 9))
+                .show(ui, |ui| {
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(win_w - 28.0, 26.0),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            ui.label(
+                                egui::RichText::new(
+                                    "Click to audition · Double-click to load & close · Esc to close",
+                                )
+                                .size(10.0)
+                                .color(TEXT_MUTED),
+                            );
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    if ui
+                                        .add_sized(
+                                            [102.0, 26.0],
+                                            egui::Button::new(
+                                                egui::RichText::new("Load & Close")
+                                                    .size(11.0)
+                                                    .strong()
+                                                    .color(Color32::from_rgb(9, 11, 16)),
+                                            )
+                                            .fill(ACCENT_PIANO)
+                                            .stroke(Stroke::NONE)
+                                            .corner_radius(CornerRadius::same(6)),
+                                        )
+                                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                        .clicked()
+                                    {
+                                        keep_open = false;
+                                    }
+                                    ui.add_space(6.0);
+                                    ui.checkbox(&mut modern.browser_keep_open, "Keep open");
+                                },
+                            );
+                        },
+                    );
                 });
-            });
         });
 
     ctx.data_mut(|d| {
@@ -575,6 +624,22 @@ pub fn render_preset_browser(
         d.insert_temp(cat_sel_id, cat_idx);
     });
     modern.browser_open = keep_open;
+}
+
+fn matches_bank_filter(entry: &str, bank_label: &str) -> bool {
+    let letter = bank_label.strip_prefix("Bank ").unwrap_or(bank_label);
+    entry.contains(&format!("Bank {letter}/")) || entry.starts_with(&format!("{letter}:"))
+}
+
+fn parse_program_entry(entry: &str) -> (&str, &str) {
+    let file = entry.rsplit('/').next().unwrap_or(entry);
+    let title = file.strip_suffix(".ns4p").unwrap_or(file);
+    let badge = entry
+        .split('/')
+        .find(|seg| seg.starts_with("Bank "))
+        .and_then(|seg| seg.strip_prefix("Bank "))
+        .unwrap_or("PGM");
+    (badge, title)
 }
 
 fn col_heading(ui: &mut Ui, title: &str, count: Option<usize>) {

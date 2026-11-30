@@ -443,7 +443,7 @@ pub fn modern_select<T: PartialEq + Copy>(
         .map(|(l, _)| *l)
         .unwrap_or("—");
 
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 22.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 24.0), Sense::click());
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     if resp.clicked() {
         ui.memory_mut(|m| m.toggle_popup(popup_id));

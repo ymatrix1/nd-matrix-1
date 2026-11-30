@@ -244,6 +244,8 @@ pub struct ModernUiState {
     pub bank_path_input: String,
     /// Additional `.ns4b` banks / sample packs merged into the catalog (persisted on close).
     pub extra_bank_paths: Vec<String>,
+    /// Whether saved `.ns4b` banks auto-load on startup (toggled in Settings -> Library).
+    pub auto_load_banks: bool,
 
     // Transient status toast
     pub toast: Option<(String, f64)>,
@@ -351,6 +353,7 @@ impl ModernUiState {
             firmware_path_input: String::new(),
             bank_path_input: String::new(),
             extra_bank_paths: Vec::new(),
+            auto_load_banks: true,
             toast: None,
         }
     }
