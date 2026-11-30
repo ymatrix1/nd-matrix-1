@@ -54,10 +54,10 @@ pub fn render_effects_bay(
                     state.fx_focus = 4;
                 }
                 egui::Frame::NONE
-                    .fill(crate::modern_ui::theme::BG_INSET)
+                    .fill(crate::modern_ui::theme::bg_inset())
                     .stroke(egui::Stroke::new(
                         1.0_f32,
-                        crate::modern_ui::theme::BORDER_SUBTLE,
+                        crate::modern_ui::theme::border_subtle(),
                     ))
                     .corner_radius(egui::CornerRadius::same(6))
                     .inner_margin(egui::Margin::same(2))
@@ -70,12 +70,12 @@ pub fn render_effects_bay(
                                 for (idx, lbl) in [(1, "Pno"), (0, "Org"), (2, "Syn"), (3, "Glb")] {
                                     let active = state.fx_focus == idx;
                                     let fill = if active {
-                                        crate::modern_ui::theme::BG_SURFACE_3
+                                        crate::modern_ui::theme::bg_surface_3()
                                     } else {
                                         egui::Color32::TRANSPARENT
                                     };
                                     let txt = if active {
-                                        crate::modern_ui::theme::TEXT_PRIMARY
+                                        crate::modern_ui::theme::text_primary()
                                     } else {
                                         crate::modern_ui::theme::TEXT_MUTED
                                     };

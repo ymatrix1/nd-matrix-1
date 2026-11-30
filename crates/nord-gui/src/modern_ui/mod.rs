@@ -26,10 +26,7 @@ use crate::panel::Stage4PanelState;
 use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
 use nord_core::midi::MidiEvent;
 use nord_core::morph::{CrossfadeWidth, MorphSource};
-use theme::{
-    ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, ACCENT_WARN, BG_INSET, BG_SURFACE,
-    BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
-};
+use theme::{ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, ACCENT_WARN, TEXT_MUTED};
 use widgets::{
     arc_knob, chip_button, close_icon_button, gear_button, m1_badge, morph_capsule_pill,
     star_button, step_arrow_button, undo_icon_button,
@@ -94,10 +91,15 @@ pub fn render_modern_ui(
     let show_banner =
         !(modern.setup_wizard_open || modern.setup_banner_dismissed || (fw_ok && bank_ok));
     if show_banner {
+        let banner_fill = if modern.light_mode {
+            Color32::from_rgb(254, 243, 199)
+        } else {
+            Color32::from_rgb(38, 28, 16)
+        };
         egui::TopBottomPanel::top("ndm1_setup_banner")
             .frame(
                 egui::Frame::NONE
-                    .fill(Color32::from_rgb(38, 28, 16))
+                    .fill(banner_fill)
                     .stroke(Stroke::new(1.0_f32, Color32::from_rgb(165, 108, 22)))
                     .inner_margin(egui::Margin::symmetric(12, 5)),
             )
@@ -128,14 +130,18 @@ pub fn render_modern_ui(
                             egui::RichText::new("Organ & Analog Synth")
                                 .size(11.0)
                                 .strong()
-                                .color(TEXT_PRIMARY),
+                                .color(theme::text_primary()),
                         );
                         let msg = if !fw_ok {
                             "are ready now. Load your Firmware updater & .ns4b Sound Bank to unlock full DSP & Piano samples."
                         } else {
                             "are ready now. Load a .ns4b Sound Bank to unlock Piano samples & Factory Programs."
                         };
-                        ui.label(egui::RichText::new(msg).size(11.0).color(TEXT_SECONDARY));
+                        ui.label(
+                            egui::RichText::new(msg)
+                                .size(11.0)
+                                .color(theme::text_secondary()),
+                        );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if close_icon_button(ui)
                                 .on_hover_text("Dismiss setup reminder")
@@ -334,7 +340,7 @@ pub fn render_modern_ui(
             .order(egui::Order::Tooltip)
             .show(ctx, |ui| {
                 egui::Frame::NONE
-                    .fill(BG_SURFACE)
+                    .fill(theme::bg_surface())
                     .stroke(Stroke::new(1.0_f32, ACCENT_FX))
                     .corner_radius(CornerRadius::same(6))
                     .inner_margin(egui::Margin::symmetric(12, 6))
@@ -343,7 +349,7 @@ pub fn render_modern_ui(
                             egui::RichText::new(msg)
                                 .size(10.5)
                                 .strong()
-                                .color(TEXT_PRIMARY),
+                                .color(theme::text_primary()),
                         );
                     });
             });
@@ -361,6 +367,7 @@ fn render_top_bar(
 ) {
     let now = ui.ctx().input(|i| i.time);
     ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 5.0;
         // Brand: Black M1 + ND MATRIX 1 (optically centered to 26px bar height)
         m1_badge(ui, 26.0);
         let (brand_rect, _) = ui.allocate_exact_size(Vec2::new(84.0, 26.0), egui::Sense::hover());
@@ -372,7 +379,7 @@ fn render_top_bar(
                 egui::Align2::LEFT_CENTER,
                 "ND MATRIX 1",
                 egui::FontId::proportional(11.5),
-                TEXT_PRIMARY,
+                theme::text_primary(),
             );
             p.text(
                 egui::Pos2::new(brand_rect.left() + 1.0, cy + 6.2),
@@ -393,7 +400,7 @@ fn render_top_bar(
         }
         let dirty_prefix = if modern.dirty { "* " } else { "" };
         let (pill_rect, pill_resp) =
-            ui.allocate_exact_size(Vec2::new(240.0, 24.0), egui::Sense::click());
+            ui.allocate_exact_size(Vec2::new(204.0, 24.0), egui::Sense::click());
         let pill_resp = pill_resp
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .on_hover_text("Open In-Window Preset Browser (Ctrl+K)");
@@ -402,12 +409,12 @@ fn render_top_bar(
             let border = if pill_resp.hovered() {
                 ACCENT_PIANO
             } else {
-                BORDER_STRONG
+                theme::border_strong()
             };
             p.rect(
                 pill_rect,
                 CornerRadius::same(5),
-                BG_INSET,
+                theme::bg_inset(),
                 Stroke::new(1.0_f32, border),
                 egui::StrokeKind::Inside,
             );
@@ -425,25 +432,25 @@ fn render_top_bar(
                 egui::Align2::CENTER_CENTER,
                 &state.prog_id,
                 egui::FontId::monospace(10.0),
-                ACCENT_PIANO,
+                if modern.light_mode {
+                    Color32::from_rgb(2, 132, 199)
+                } else {
+                    ACCENT_PIANO
+                },
             );
             p.text(
                 egui::Pos2::new(id_rect.right() + 7.0, pill_rect.center().y),
                 egui::Align2::LEFT_CENTER,
                 format!("{dirty_prefix}{}", state.prog_title),
                 egui::FontId::proportional(11.0),
-                TEXT_PRIMARY,
+                theme::text_primary(),
             );
             // Subtle "Split / Layer" tag pill on right inside preset pill (matches HTML)
             let tag_rect = egui::Rect::from_min_size(
                 egui::Pos2::new(pill_rect.right() - 80.0, pill_rect.top() + 4.0),
                 Vec2::new(60.0, 16.0),
             );
-            p.rect_filled(
-                tag_rect,
-                CornerRadius::same(8),
-                Color32::from_rgb(28, 34, 48),
-            );
+            p.rect_filled(tag_rect, CornerRadius::same(8), theme::bg_surface_2());
             p.text(
                 tag_rect.center(),
                 egui::Align2::CENTER_CENTER,
@@ -522,8 +529,8 @@ fn render_top_bar(
 
         // Grouped Master Clock Pill (uniform 24px height, centered items — matches HTML)
         egui::Frame::NONE
-            .fill(BG_INSET)
-            .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+            .fill(theme::bg_inset())
+            .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
             .corner_radius(CornerRadius::same(6))
             .inner_margin(egui::Margin::symmetric(6, 2))
             .show(ui, |ui| {
@@ -563,10 +570,18 @@ fn render_top_bar(
                         let fill = if active {
                             theme::dim_accent(ACCENT_PIANO, 44)
                         } else {
-                            theme::BG_SURFACE_2
+                            theme::bg_surface_2()
                         };
-                        let stroke = if active { ACCENT_PIANO } else { BORDER_SUBTLE };
-                        let txt = if active { TEXT_PRIMARY } else { TEXT_SECONDARY };
+                        let stroke = if active {
+                            ACCENT_PIANO
+                        } else {
+                            theme::border_subtle()
+                        };
+                        let txt = if active {
+                            theme::text_primary()
+                        } else {
+                            theme::text_secondary()
+                        };
                         if ui
                             .add_sized(
                                 [0.0, 18.0],
@@ -598,8 +613,8 @@ fn render_top_bar(
 
         // Segmented Responsive Layout Switcher [ Auto | Inline | 2x2 | Tabs ] (exact 24px height)
         egui::Frame::NONE
-            .fill(BG_INSET)
-            .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+            .fill(theme::bg_inset())
+            .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
             .corner_radius(CornerRadius::same(6))
             .inner_margin(egui::Margin::same(2))
             .show(ui, |ui| {
@@ -630,11 +645,15 @@ fn render_top_bar(
                     ] {
                         let active = modern.layout == mode;
                         let fill = if active {
-                            theme::BG_SURFACE_3
+                            theme::bg_surface_3()
                         } else {
                             Color32::TRANSPARENT
                         };
-                        let txt = if active { TEXT_PRIMARY } else { TEXT_MUTED };
+                        let txt = if active {
+                            theme::text_primary()
+                        } else {
+                            TEXT_MUTED
+                        };
                         if ui
                             .add_sized(
                                 [0.0, 18.0],
@@ -656,8 +675,8 @@ fn render_top_bar(
             });
         // Grouped Font / UI Scale capsule [ A-  100%  A+ ] (uniform 24px height)
         egui::Frame::NONE
-            .fill(BG_INSET)
-            .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+            .fill(theme::bg_inset())
+            .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
             .corner_radius(CornerRadius::same(6))
             .inner_margin(egui::Margin::symmetric(4, 2))
             .show(ui, |ui| {
@@ -671,7 +690,7 @@ fn render_top_bar(
                                 egui::RichText::new("A-")
                                     .size(9.5)
                                     .strong()
-                                    .color(TEXT_SECONDARY),
+                                    .color(theme::text_secondary()),
                             )
                             .fill(Color32::TRANSPARENT)
                             .stroke(Stroke::NONE)
@@ -690,7 +709,7 @@ fn render_top_bar(
                         ))
                         .size(9.5)
                         .monospace()
-                        .color(TEXT_PRIMARY),
+                        .color(theme::text_primary()),
                     );
                     if ui
                         .add_sized(
@@ -699,7 +718,7 @@ fn render_top_bar(
                                 egui::RichText::new("A+")
                                     .size(9.5)
                                     .strong()
-                                    .color(TEXT_SECONDARY),
+                                    .color(theme::text_secondary()),
                             )
                             .fill(Color32::TRANSPARENT)
                             .stroke(Stroke::NONE)
@@ -713,30 +732,8 @@ fn render_top_bar(
                     }
                 });
             });
-        // Dark / Light Theme Toggle Button (24px height, persists in modern_ui.json)
-        if ui
-            .add_sized(
-                [46.0, 24.0],
-                egui::Button::new(
-                    egui::RichText::new(if modern.light_mode { "Light" } else { "Dark" })
-                        .size(9.5)
-                        .strong()
-                        .color(theme::text_primary()),
-                )
-                .fill(theme::bg_inset())
-                .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-                .corner_radius(CornerRadius::same(6)),
-            )
-            .on_hover_cursor(egui::CursorIcon::PointingHand)
-            .on_hover_text("Switch between Dark Obsidian and Studio Light theme")
-            .clicked()
-        {
-            modern.light_mode = !modern.light_mode;
-            theme::apply_modern_visuals_mode(ui.ctx(), modern.light_mode);
-        }
-
-        // Right-aligned Master Level, Stereo Meter, Setup, Settings Gear, Panic
-        // Only right-align when there is comfortable room (> 240px remaining); otherwise wrap cleanly with zero overlap.
+        // Right-aligned Master Level, Stereo Meter, Setup, Theme Toggle, Settings Gear, Panic
+        // Only right-align when there is comfortable room (> 256px remaining); otherwise wrap cleanly with zero overlap.
         let mut right_block = |ui: &mut Ui| {
             if ui
                 .add(
@@ -759,6 +756,11 @@ fn render_top_bar(
             {
                 modern.settings_open = !modern.settings_open;
             }
+            // Sun / Moon Dark <-> Light Theme Icon Toggle (24x24, right next to Settings gear)
+            if widgets::theme_toggle_button(ui, modern.light_mode).clicked() {
+                modern.light_mode = !modern.light_mode;
+                theme::apply_modern_visuals_mode(ui.ctx(), modern.light_mode);
+            }
             let (setup_lbl, setup_col) = if all_ready {
                 ("Ready", ACCENT_FX)
             } else {
@@ -773,7 +775,7 @@ fn render_top_bar(
                             .strong()
                             .color(setup_col),
                     )
-                    .fill(theme::BG_SURFACE_2)
+                    .fill(theme::bg_surface_2())
                     .stroke(Stroke::new(1.0_f32, setup_col))
                     .corner_radius(CornerRadius::same(6)),
                 )
@@ -782,7 +784,7 @@ fn render_top_bar(
             {
                 modern.setup_wizard_open = true;
             }
-            let (m_rect, _) = ui.allocate_exact_size(Vec2::new(58.0, 14.0), egui::Sense::hover());
+            let (m_rect, _) = ui.allocate_exact_size(Vec2::new(48.0, 14.0), egui::Sense::hover());
             {
                 // Live ballistic peak meter driven by AudioMeter + active note energy
                 let raw_peak = audio.meter().snapshot().peak.clamp(0.0, 1.0);
@@ -815,8 +817,8 @@ fn render_top_bar(
                     p.rect(
                         bar,
                         CornerRadius::same(2),
-                        BG_INSET,
-                        Stroke::new(1.0_f32, BORDER_SUBTLE),
+                        theme::bg_inset(),
+                        Stroke::new(1.0_f32, theme::border_subtle()),
                         egui::StrokeKind::Inside,
                     );
                     let inner = bar.shrink(1.0);
@@ -877,14 +879,14 @@ fn render_top_bar(
                 1.0,
                 0.85,
                 "%",
-                TEXT_PRIMARY,
+                theme::text_primary(),
                 22.0,
                 false,
             ) {
                 audio.send_command(AudioCommand::SetMasterVolume(state.master_volume));
             }
         };
-        if ui.available_width() >= 210.0 {
+        if ui.available_width() >= 265.0 {
             ui.with_layout(
                 egui::Layout::right_to_left(egui::Align::Center),
                 right_block,
@@ -948,8 +950,8 @@ fn render_morph_ribbon(
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             // Grouped Transpose pill [ -  0 st  + ] (matches HTML)
             egui::Frame::NONE
-                .fill(BG_INSET)
-                .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                .fill(theme::bg_inset())
+                .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
                 .corner_radius(CornerRadius::same(6))
                 .inner_margin(egui::Margin::symmetric(4, 2))
                 .show(ui, |ui| {
@@ -966,9 +968,9 @@ fn render_morph_ribbon(
                                 "-",
                                 egui::FontId::proportional(11.0),
                                 if m_resp.hovered() {
-                                    TEXT_PRIMARY
+                                    theme::text_primary()
                                 } else {
-                                    TEXT_SECONDARY
+                                    theme::text_secondary()
                                 },
                             );
                             if m_resp
@@ -988,7 +990,7 @@ fn render_morph_ribbon(
                                 egui::Align2::CENTER_CENTER,
                                 format!("{:+} st", modern.transpose),
                                 egui::FontId::monospace(10.0),
-                                TEXT_PRIMARY,
+                                theme::text_primary(),
                             );
                             let (p_rect, p_resp) =
                                 ui.allocate_exact_size(Vec2::new(16.0, 18.0), egui::Sense::click());
@@ -998,9 +1000,9 @@ fn render_morph_ribbon(
                                 "+",
                                 egui::FontId::proportional(11.0),
                                 if p_resp.hovered() {
-                                    TEXT_PRIMARY
+                                    theme::text_primary()
                                 } else {
-                                    TEXT_SECONDARY
+                                    theme::text_secondary()
                                 },
                             );
                             if p_resp
@@ -1045,8 +1047,8 @@ fn render_morph_ribbon(
 
             // Segmented Scene [ I | II ] capsule matching HTML (left-to-right order)
             egui::Frame::NONE
-                .fill(BG_INSET)
-                .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                .fill(theme::bg_inset())
+                .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
                 .corner_radius(CornerRadius::same(6))
                 .inner_margin(egui::Margin::same(2))
                 .show(ui, |ui| {
@@ -1058,11 +1060,15 @@ fn render_morph_ribbon(
                             for (lbl, is_ii) in [("I", false), ("II", true)] {
                                 let active = modern.scene_ii == is_ii;
                                 let fill = if active {
-                                    theme::BG_SURFACE_3
+                                    theme::bg_surface_3()
                                 } else {
                                     Color32::TRANSPARENT
                                 };
-                                let txt = if active { TEXT_PRIMARY } else { TEXT_MUTED };
+                                let txt = if active {
+                                    theme::text_primary()
+                                } else {
+                                    TEXT_MUTED
+                                };
                                 if ui
                                     .add_sized(
                                         [20.0, 18.0],

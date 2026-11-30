@@ -57,11 +57,27 @@ pub fn border_strong() -> Color32 {
     }
 }
 
+pub fn bg_surface_3() -> Color32 {
+    if is_light_mode() {
+        Color32::from_rgb(226, 232, 240)
+    } else {
+        BG_SURFACE_3
+    }
+}
+
 pub fn text_primary() -> Color32 {
     if is_light_mode() {
         Color32::from_rgb(15, 23, 42)
     } else {
         TEXT_PRIMARY
+    }
+}
+
+pub fn text_secondary() -> Color32 {
+    if is_light_mode() {
+        Color32::from_rgb(71, 85, 105)
+    } else {
+        TEXT_SECONDARY
     }
 }
 

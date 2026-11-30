@@ -3,8 +3,7 @@
 
 use super::state::{ExprMode, ModernUiState};
 use super::theme::{
-    dim_accent, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, BG_INSET, BG_SURFACE,
-    BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+    self, dim_accent, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, TEXT_MUTED,
 };
 use crate::audio::AudioHandle;
 use crate::panel::Stage4PanelState;
@@ -47,15 +46,15 @@ pub fn render_footer(
             {
                 let p = ui.painter();
                 let bg = if hk_resp.hovered() {
-                    crate::modern_ui::theme::BG_SURFACE_3
+                    theme::bg_surface_3()
                 } else {
-                    crate::modern_ui::theme::BG_SURFACE_2
+                    theme::bg_surface_2()
                 };
                 p.rect(
                     hk_rect,
                     CornerRadius::same(5),
                     bg,
-                    Stroke::new(1.0_f32, BORDER_SUBTLE),
+                    Stroke::new(1.0_f32, theme::border_subtle()),
                     egui::StrokeKind::Inside,
                 );
                 p.text(
@@ -63,7 +62,7 @@ pub fn render_footer(
                     Align2::LEFT_CENTER,
                     lbl,
                     FontId::proportional(9.5),
-                    TEXT_SECONDARY,
+                    theme::text_secondary(),
                 );
                 let cx = hk_rect.right() - 10.0;
                 let cy = hk_rect.center().y;
@@ -96,8 +95,8 @@ pub fn render_footer(
     ui.horizontal(|ui| {
         // Left: Ergonomic Expression Module (HTML-matched segmented [Wheels|XY Pad] & [±2|±7|±12])
         egui::Frame::NONE
-            .fill(BG_SURFACE)
-            .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+            .fill(theme::bg_surface())
+            .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
             .corner_radius(CornerRadius::same(6))
             .inner_margin(egui::Margin::symmetric(8, 6))
             .show(ui, |ui| {
@@ -107,8 +106,8 @@ pub fn render_footer(
                     ui.horizontal(|ui| {
                         // Segmented [ Wheels | XY Pad ] capsule
                         egui::Frame::NONE
-                            .fill(BG_INSET)
-                            .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                            .fill(theme::bg_inset())
+                            .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
                             .corner_radius(CornerRadius::same(6))
                             .inner_margin(egui::Margin::same(2))
                             .show(ui, |ui| {
@@ -119,11 +118,15 @@ pub fn render_footer(
                                     {
                                         let active = modern.expr_mode == mode;
                                         let fill = if active {
-                                            crate::modern_ui::theme::BG_SURFACE_3
+                                            theme::bg_surface_3()
                                         } else {
                                             Color32::TRANSPARENT
                                         };
-                                        let txt = if active { TEXT_PRIMARY } else { TEXT_MUTED };
+                                        let txt = if active {
+                                            theme::text_primary()
+                                        } else {
+                                            TEXT_MUTED
+                                        };
                                         if ui
                                             .add_sized(
                                                 [46.0, 18.0],
@@ -148,8 +151,8 @@ pub fn render_footer(
                         // Segmented [ ±2 | ±7 | ±12 ] capsule
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             egui::Frame::NONE
-                                .fill(BG_INSET)
-                                .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                                .fill(theme::bg_inset())
+                                .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
                                 .corner_radius(CornerRadius::same(6))
                                 .inner_margin(egui::Margin::same(2))
                                 .show(ui, |ui| {
@@ -158,12 +161,15 @@ pub fn render_footer(
                                         for st in [2u8, 7, 12] {
                                             let active = modern.bend_range_st == st;
                                             let fill = if active {
-                                                crate::modern_ui::theme::BG_SURFACE_3
+                                                theme::bg_surface_3()
                                             } else {
                                                 Color32::TRANSPARENT
                                             };
-                                            let txt =
-                                                if active { TEXT_PRIMARY } else { TEXT_MUTED };
+                                            let txt = if active {
+                                                theme::text_primary()
+                                            } else {
+                                                TEXT_MUTED
+                                            };
                                             if ui
                                                 .add_sized(
                                                     [26.0, 18.0],
@@ -283,8 +289,8 @@ fn render_pitch_wheel(
             p.rect(
                 rect,
                 CornerRadius::same(5),
-                BG_INSET,
-                Stroke::new(1.0_f32, BORDER_STRONG),
+                theme::bg_inset(),
+                Stroke::new(1.0_f32, theme::border_strong()),
                 egui::StrokeKind::Inside,
             );
             p.line_segment(
@@ -292,7 +298,7 @@ fn render_pitch_wheel(
                     Pos2::new(rect.left(), rect.center().y),
                     Pos2::new(rect.right(), rect.center().y),
                 ],
-                Stroke::new(1.0_f32, BORDER_STRONG),
+                Stroke::new(1.0_f32, theme::border_strong()),
             );
             let y = rect.center().y - state.pitch_stick * (rect.height() * 0.40);
             let fill = Rect::from_min_max(
@@ -304,7 +310,7 @@ fn render_pitch_wheel(
                 Pos2::new(rect.center().x, y),
                 Vec2::new(rect.width() - 6.0, 10.0),
             );
-            p.rect_filled(thumb, CornerRadius::same(3), TEXT_PRIMARY);
+            p.rect_filled(thumb, CornerRadius::same(3), theme::text_primary());
             ui.label(
                 egui::RichText::new(format!(
                     "P {:+.1}",
@@ -312,7 +318,7 @@ fn render_pitch_wheel(
                 ))
                 .size(8.5)
                 .monospace()
-                .color(TEXT_SECONDARY),
+                .color(theme::text_secondary()),
             );
         },
     );
@@ -337,8 +343,8 @@ fn render_mod_wheel(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHand
             p.rect(
                 rect,
                 CornerRadius::same(5),
-                BG_INSET,
-                Stroke::new(1.0_f32, BORDER_STRONG),
+                theme::bg_inset(),
+                Stroke::new(1.0_f32, theme::border_strong()),
                 egui::StrokeKind::Inside,
             );
             let fill_h = state.mod_wheel * (rect.height() - 4.0);
@@ -352,12 +358,12 @@ fn render_mod_wheel(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHand
                 Pos2::new(rect.center().x, y),
                 Vec2::new(rect.width() - 6.0, 10.0),
             );
-            p.rect_filled(thumb, CornerRadius::same(3), TEXT_PRIMARY);
+            p.rect_filled(thumb, CornerRadius::same(3), theme::text_primary());
             ui.label(
                 egui::RichText::new(format!("M {}%", (state.mod_wheel * 100.0).round() as u32))
                     .size(8.5)
                     .monospace()
-                    .color(TEXT_SECONDARY),
+                    .color(theme::text_secondary()),
             );
         },
     );
@@ -391,8 +397,8 @@ fn render_at_wheel(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle)
             p.rect(
                 rect,
                 CornerRadius::same(5),
-                BG_INSET,
-                Stroke::new(1.0_f32, BORDER_STRONG),
+                theme::bg_inset(),
+                Stroke::new(1.0_f32, theme::border_strong()),
                 egui::StrokeKind::Inside,
             );
             let fill_h = modern.aftertouch * (rect.height() - 4.0);
@@ -406,7 +412,7 @@ fn render_at_wheel(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle)
                 Pos2::new(rect.center().x, y),
                 Vec2::new(rect.width() - 6.0, 10.0),
             );
-            p.rect_filled(thumb, CornerRadius::same(3), TEXT_PRIMARY);
+            p.rect_filled(thumb, CornerRadius::same(3), theme::text_primary());
             ui.label(
                 egui::RichText::new(format!(
                     "AT {}%",
@@ -414,7 +420,7 @@ fn render_at_wheel(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle)
                 ))
                 .size(8.5)
                 .monospace()
-                .color(TEXT_SECONDARY),
+                .color(theme::text_secondary()),
             );
         },
     );
@@ -444,8 +450,8 @@ fn render_xy_pad(
     p.rect(
         rect,
         CornerRadius::same(5),
-        BG_INSET,
-        Stroke::new(1.0_f32, BORDER_STRONG),
+        theme::bg_inset(),
+        Stroke::new(1.0_f32, theme::border_strong()),
         egui::StrokeKind::Inside,
     );
     p.line_segment(
@@ -453,14 +459,14 @@ fn render_xy_pad(
             Pos2::new(rect.center().x, rect.top()),
             Pos2::new(rect.center().x, rect.bottom()),
         ],
-        Stroke::new(1.0_f32, BORDER_SUBTLE),
+        Stroke::new(1.0_f32, theme::border_subtle()),
     );
     p.line_segment(
         [
             Pos2::new(rect.left(), rect.center().y),
             Pos2::new(rect.right(), rect.center().y),
         ],
-        Stroke::new(1.0_f32, BORDER_SUBTLE),
+        Stroke::new(1.0_f32, theme::border_subtle()),
     );
     let px = rect.center().x + state.pitch_stick * (rect.width() * 0.44);
     let py = rect.bottom() - 6.0 - state.mod_wheel * (rect.height() - 12.0);
@@ -468,7 +474,7 @@ fn render_xy_pad(
         Pos2::new(px, py),
         6.5,
         ACCENT_MORPH,
-        Stroke::new(1.5_f32, TEXT_PRIMARY),
+        Stroke::new(1.5_f32, theme::text_primary()),
     );
     p.text(
         rect.left_top() + Vec2::new(5.0, 3.0),
@@ -516,7 +522,7 @@ fn render_zone_rail(ui: &mut Ui, state: &Stage4PanelState, modern: &ModernUiStat
         } else if syn_on {
             ACCENT_SYNTH
         } else {
-            BORDER_STRONG
+            theme::border_strong()
         };
         p.rect_filled(rect, CornerRadius::same(2), col);
         p.text(
@@ -546,7 +552,7 @@ fn render_zone_rail(ui: &mut Ui, state: &Stage4PanelState, modern: &ModernUiStat
             parts.push("ORG");
         }
         let (lbl, col) = if parts.is_empty() {
-            (format!("Z{} · OFF", z + 1), BORDER_STRONG)
+            (format!("Z{} · OFF", z + 1), theme::border_strong())
         } else {
             let col = match (has_pno, has_syn, has_org) {
                 (true, true, _) => ACCENT_PIANO,
@@ -555,7 +561,7 @@ fn render_zone_rail(ui: &mut Ui, state: &Stage4PanelState, modern: &ModernUiStat
                 (false, true, false) => ACCENT_SYNTH,
                 (false, false, true) => ACCENT_ORGAN,
                 (false, true, true) => ACCENT_MORPH,
-                (false, false, false) => BORDER_STRONG,
+                (false, false, false) => theme::border_strong(),
             };
             (format!("Z{} · {}", z + 1, parts.join("+")), col)
         };

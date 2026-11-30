@@ -2,9 +2,8 @@
 //! M1 badge, live synth scope, and compressor gain-reduction meter).
 
 use super::theme::{
-    dim_accent, m1_gradient_rgba, ACCENT_FX, ACCENT_GOLD, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_SYNTH,
-    BG_INSET, BG_SURFACE_2, BG_SURFACE_3, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY,
-    TEXT_SECONDARY,
+    self, dim_accent, m1_gradient_rgba, ACCENT_FX, ACCENT_GOLD, ACCENT_MORPH, ACCENT_ORGAN,
+    ACCENT_SYNTH, TEXT_MUTED,
 };
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use std::f32::consts::PI;
@@ -61,9 +60,9 @@ pub fn power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Response {
     let bg = if *on {
         dim_accent(accent, 42)
     } else {
-        BG_INSET
+        theme::bg_inset()
     };
-    let stroke_c = if *on { accent } else { BORDER_STRONG };
+    let stroke_c = if *on { accent } else { theme::border_strong() };
     let icon_c = if *on { accent } else { TEXT_MUTED };
     p.circle(c, 10.0, bg, Stroke::new(1.2_f32, stroke_c));
     // Open arc (bottom ~270 deg) + top vertical stem.
@@ -94,9 +93,9 @@ pub fn mini_power_button(ui: &mut Ui, on: &mut bool, accent: Color32) -> Respons
     let bg = if *on {
         dim_accent(accent, 42)
     } else {
-        BG_INSET
+        theme::bg_inset()
     };
-    let stroke_c = if *on { accent } else { BORDER_STRONG };
+    let stroke_c = if *on { accent } else { theme::border_strong() };
     let icon_c = if *on { accent } else { TEXT_MUTED };
     p.circle(c, 8.2, bg, Stroke::new(1.1_f32, stroke_c));
     let r = 3.8;
@@ -137,11 +136,15 @@ pub fn star_button(ui: &mut Ui, active: bool) -> Response {
     let bg = if active {
         dim_accent(ACCENT_GOLD, 30)
     } else if resp.hovered() {
-        BG_SURFACE_3
+        theme::bg_surface_3()
     } else {
-        BG_SURFACE_2
+        theme::bg_surface_2()
     };
-    let border = if active { ACCENT_GOLD } else { BORDER_SUBTLE };
+    let border = if active {
+        ACCENT_GOLD
+    } else {
+        theme::border_subtle()
+    };
     p.rect(
         rect,
         CornerRadius::same(5),
@@ -177,22 +180,22 @@ pub fn close_icon_button(ui: &mut Ui) -> Response {
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if resp.hovered() {
-        BG_SURFACE_3
+        theme::bg_surface_3()
     } else {
-        BG_SURFACE_2
+        theme::bg_surface_2()
     };
     p.rect(
         rect,
         CornerRadius::same(5),
         bg,
-        Stroke::new(1.0_f32, BORDER_SUBTLE),
+        Stroke::new(1.0_f32, theme::border_subtle()),
         egui::StrokeKind::Inside,
     );
     let c = rect.center();
     let fg = if resp.hovered() {
-        TEXT_PRIMARY
+        theme::text_primary()
     } else {
-        TEXT_SECONDARY
+        theme::text_secondary()
     };
     let d = 4.2;
     p.line_segment(
@@ -212,22 +215,29 @@ pub fn gear_button(ui: &mut Ui, active: bool) -> Response {
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if active || resp.hovered() {
-        BG_SURFACE_3
+        theme::bg_surface_3()
     } else {
-        BG_SURFACE_2
+        theme::bg_surface_2()
     };
     p.rect(
         rect,
         CornerRadius::same(5),
         bg,
-        Stroke::new(1.0_f32, if active { TEXT_PRIMARY } else { BORDER_SUBTLE }),
+        Stroke::new(
+            1.0_f32,
+            if active {
+                theme::text_primary()
+            } else {
+                theme::border_subtle()
+            },
+        ),
         egui::StrokeKind::Inside,
     );
     let c = rect.center();
     let fg = if active || resp.hovered() {
-        TEXT_PRIMARY
+        theme::text_primary()
     } else {
-        TEXT_SECONDARY
+        theme::text_secondary()
     };
     for i in 0..8 {
         let a = (i as f32) * (PI / 4.0);
@@ -246,22 +256,22 @@ pub fn step_arrow_button(ui: &mut Ui, right: bool) -> Response {
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if resp.hovered() {
-        BG_SURFACE_3
+        theme::bg_surface_3()
     } else {
-        BG_SURFACE_2
+        theme::bg_surface_2()
     };
     p.rect(
         rect,
         CornerRadius::same(5),
         bg,
-        Stroke::new(1.0_f32, BORDER_SUBTLE),
+        Stroke::new(1.0_f32, theme::border_subtle()),
         egui::StrokeKind::Inside,
     );
     let c = rect.center();
     let fg = if resp.hovered() {
-        TEXT_PRIMARY
+        theme::text_primary()
     } else {
-        TEXT_SECONDARY
+        theme::text_secondary()
     };
     let pts = if right {
         vec![
@@ -286,22 +296,22 @@ pub fn undo_icon_button(ui: &mut Ui) -> Response {
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let bg = if resp.hovered() {
-        BG_SURFACE_3
+        theme::bg_surface_3()
     } else {
-        BG_SURFACE_2
+        theme::bg_surface_2()
     };
     p.rect(
         rect,
         CornerRadius::same(5),
         bg,
-        Stroke::new(1.0_f32, BORDER_SUBTLE),
+        Stroke::new(1.0_f32, theme::border_subtle()),
         egui::StrokeKind::Inside,
     );
     let c = rect.center();
     let fg = if resp.hovered() {
-        TEXT_PRIMARY
+        theme::text_primary()
     } else {
-        TEXT_SECONDARY
+        theme::text_secondary()
     };
     let arc: Vec<Pos2> = (0..=10)
         .map(|i| {
@@ -344,14 +354,14 @@ pub fn morph_capsule_pill(
     } else if active {
         dim_accent(ACCENT_MORPH, 22)
     } else {
-        BG_INSET
+        theme::bg_inset()
     };
     let border = if assigning {
         ACCENT_MORPH
     } else if active || resp.hovered() {
         dim_accent(ACCENT_MORPH, 150)
     } else {
-        BORDER_SUBTLE
+        theme::border_subtle()
     };
     p.rect(
         rect,
@@ -373,9 +383,9 @@ pub fn morph_capsule_pill(
         label,
         FontId::proportional(10.0),
         if assigning || active {
-            TEXT_PRIMARY
+            theme::text_primary()
         } else {
-            TEXT_SECONDARY
+            theme::text_secondary()
         },
     );
     // Mini horizontal level track + cyan bar on right
@@ -383,7 +393,12 @@ pub fn morph_capsule_pill(
         Pos2::new(rect.right() - 25.0, rect.center().y - 1.5),
         Vec2::new(17.0, 3.0),
     );
-    p.rect_filled(bar, CornerRadius::same(1), Color32::from_rgb(35, 44, 62));
+    let track_bg = if theme::is_light_mode() {
+        Color32::from_rgb(203, 213, 225)
+    } else {
+        Color32::from_rgb(35, 44, 62)
+    };
+    p.rect_filled(bar, CornerRadius::same(1), track_bg);
     let fill_w = (level.clamp(0.0, 1.0) * bar.width()).max(if active { 4.0 } else { 0.0 });
     if fill_w > 0.5 {
         p.rect_filled(
@@ -453,12 +468,12 @@ pub fn modern_select<T: PartialEq + Copy>(
     let border = if is_open || resp.hovered() {
         accent
     } else {
-        BORDER_STRONG
+        theme::border_strong()
     };
     p.rect(
         rect,
         CornerRadius::same(5),
-        BG_INSET,
+        theme::bg_inset(),
         Stroke::new(1.0_f32, border),
         egui::StrokeKind::Inside,
     );
@@ -467,7 +482,7 @@ pub fn modern_select<T: PartialEq + Copy>(
         Align2::LEFT_CENTER,
         current_label,
         FontId::proportional(10.5),
-        TEXT_PRIMARY,
+        theme::text_primary(),
     );
     // Thin crisp right-aligned vector chevron (flips UP when popup is open, matching HTML)
     let cx = rect.right() - 9.0;
@@ -516,7 +531,7 @@ pub fn modern_select<T: PartialEq + Copy>(
                 let fill = if selected {
                     dim_accent(sel_accent, 36)
                 } else if row_resp.hovered() {
-                    BG_SURFACE_2
+                    theme::bg_surface_2()
                 } else {
                     Color32::TRANSPARENT
                 };
@@ -531,9 +546,9 @@ pub fn modern_select<T: PartialEq + Copy>(
                     if selected {
                         sel_accent
                     } else if row_resp.hovered() {
-                        TEXT_PRIMARY
+                        theme::text_primary()
                     } else {
-                        TEXT_SECONDARY
+                        theme::text_secondary()
                     },
                 );
                 if selected {
@@ -561,25 +576,84 @@ pub fn modern_select<T: PartialEq + Copy>(
     changed
 }
 
-/// Unified modern toggle/radio chip pill matching HTML `.chip` (dark tinted active fill + crisp border).
+/// Vector-painted Sun / Moon Dark<->Light theme toggle button (24x24, matches top-bar icons).
+pub fn theme_toggle_button(ui: &mut Ui, light_mode: bool) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+    let resp = resp
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(if light_mode {
+            "Switch to Dark Obsidian theme"
+        } else {
+            "Switch to Studio Light theme"
+        });
+    let p = ui.painter();
+    let bg = if resp.hovered() {
+        crate::modern_ui::theme::bg_surface_3()
+    } else {
+        crate::modern_ui::theme::bg_surface_2()
+    };
+    let border = if resp.hovered() {
+        crate::modern_ui::theme::border_strong()
+    } else {
+        crate::modern_ui::theme::border_subtle()
+    };
+    p.rect(
+        rect,
+        CornerRadius::same(5),
+        bg,
+        Stroke::new(1.0_f32, border),
+        egui::StrokeKind::Inside,
+    );
+    let c = rect.center();
+    if light_mode {
+        // Crescent Moon icon (click to switch to Dark mode)
+        let ink = Color32::from_rgb(51, 65, 85);
+        p.circle_filled(c, 5.2, ink);
+        p.circle_filled(Pos2::new(c.x + 2.6, c.y - 1.8), 4.4, bg);
+    } else {
+        // Sun icon with 8 crisp rays (click to switch to Light mode)
+        let sun_c = Color32::from_rgb(251, 191, 36);
+        p.circle_stroke(c, 3.3, Stroke::new(1.3_f32, sun_c));
+        for i in 0..8 {
+            let a = (i as f32) * (PI / 4.0);
+            let p1 = Pos2::new(c.x + 5.2 * a.cos(), c.y + 5.2 * a.sin());
+            let p2 = Pos2::new(c.x + 7.2 * a.cos(), c.y + 7.2 * a.sin());
+            p.line_segment([p1, p2], Stroke::new(1.25_f32, sun_c));
+        }
+    }
+    resp
+}
+
+/// Unified modern toggle/radio chip pill matching HTML `.chip` (adapts to Dark & Light themes).
 pub fn chip_button(ui: &mut Ui, label: &str, active: bool, accent: Color32) -> Response {
+    let light = crate::modern_ui::theme::is_light_mode();
     let fill = if active {
+        let base = if light { (255, 255, 255) } else { (21, 25, 36) };
         let blend =
-            |base: u8, ac: u8| -> u8 { ((base as f32) * 0.82 + (ac as f32) * 0.18).round() as u8 };
+            |b: u8, ac: u8| -> u8 { ((b as f32) * 0.82 + (ac as f32) * 0.18).round() as u8 };
         Color32::from_rgb(
-            blend(21, accent.r()),
-            blend(25, accent.g()),
-            blend(36, accent.b()),
+            blend(base.0, accent.r()),
+            blend(base.1, accent.g()),
+            blend(base.2, accent.b()),
         )
     } else {
-        BG_SURFACE_2
+        crate::modern_ui::theme::bg_surface_2()
     };
-    let stroke = if active { accent } else { BORDER_SUBTLE };
-    let text_color = if active {
-        let lift = |c: u8| -> u8 { ((c as f32) * 0.58 + 255.0 * 0.42).round() as u8 };
-        Color32::from_rgb(lift(accent.r()), lift(accent.g()), lift(accent.b()))
+    let stroke = if active {
+        accent
     } else {
-        TEXT_SECONDARY
+        crate::modern_ui::theme::border_subtle()
+    };
+    let text_color = if active {
+        if light {
+            let deepen = |c: u8| -> u8 { ((c as f32) * 0.62).round() as u8 };
+            Color32::from_rgb(deepen(accent.r()), deepen(accent.g()), deepen(accent.b()))
+        } else {
+            let lift = |c: u8| -> u8 { ((c as f32) * 0.58 + 255.0 * 0.42).round() as u8 };
+            Color32::from_rgb(lift(accent.r()), lift(accent.g()), lift(accent.b()))
+        }
+    } else {
+        crate::modern_ui::theme::text_secondary()
     };
     ui.add(
         egui::Button::new(
@@ -683,7 +757,15 @@ pub fn arc_knob(
             let p = ui.painter();
 
             // Outer recessed track + soft glowing active arc (matches HTML Serum-style knobs)
-            paint_arc(p, c, r_track, start_a, start_a + sweep, 2.8, BORDER_SUBTLE);
+            paint_arc(
+                p,
+                c,
+                r_track,
+                start_a,
+                start_a + sweep,
+                2.8,
+                theme::border_subtle(),
+            );
             if norm > 0.005 {
                 paint_arc(p, c, r_track, start_a, cur_a, 5.2, dim_accent(accent, 42));
                 paint_arc(p, c, r_track, start_a, cur_a, 2.6, accent);
@@ -700,28 +782,47 @@ pub fn arc_knob(
                 );
             }
 
-            // 3D metallic knob body: subtle drop shadow + dark bevel + top rim highlight
+            // 3D metallic knob body: subtle drop shadow + bevel + top rim highlight
+            let light = theme::is_light_mode();
             p.circle_filled(
                 c + Vec2::new(0.0, 1.5),
                 r_body + 0.5,
-                Color32::from_black_alpha(120),
+                Color32::from_black_alpha(if light { 28 } else { 120 }),
             );
-            let body_fill = if resp.hovered() || resp.dragged() {
-                BG_SURFACE_3
+            let body_fill = if light {
+                if resp.hovered() || resp.dragged() {
+                    Color32::from_rgb(241, 245, 249)
+                } else {
+                    Color32::from_rgb(255, 255, 255)
+                }
+            } else if resp.hovered() || resp.dragged() {
+                theme::BG_SURFACE_3
             } else {
                 Color32::from_rgb(28, 35, 50)
             };
-            p.circle(c, r_body, body_fill, Stroke::new(1.0_f32, BORDER_STRONG));
+            p.circle(
+                c,
+                r_body,
+                body_fill,
+                Stroke::new(1.0_f32, theme::border_strong()),
+            );
             p.circle_stroke(
                 c,
                 (r_body - 1.2).max(2.0),
-                Stroke::new(0.8_f32, Color32::from_white_alpha(18)),
+                Stroke::new(
+                    0.8_f32,
+                    if light {
+                        Color32::from_black_alpha(12)
+                    } else {
+                        Color32::from_white_alpha(18)
+                    },
+                ),
             );
 
             let dir = Vec2::new(cur_a.sin(), -cur_a.cos());
             p.line_segment(
                 [c + dir * (r_body * 0.22), c + dir * (r_body * 0.88)],
-                Stroke::new(2.0_f32, TEXT_PRIMARY),
+                Stroke::new(2.0_f32, theme::text_primary()),
             );
 
             if !label.is_empty() {
@@ -729,7 +830,7 @@ pub fn arc_knob(
                     egui::RichText::new(label)
                         .size(9.5)
                         .strong()
-                        .color(TEXT_SECONDARY),
+                        .color(theme::text_secondary()),
                 );
                 let val_str = format_knob_value(*value, min, max, unit);
                 ui.label(
@@ -812,8 +913,8 @@ pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32
     p.rect(
         rect,
         CornerRadius::same(4),
-        BG_INSET,
-        Stroke::new(1.0_f32, BORDER_SUBTLE),
+        theme::bg_inset(),
+        Stroke::new(1.0_f32, theme::border_subtle()),
         egui::StrokeKind::Inside,
     );
     // Smooth GPU vertex-colored vertical gradient with rounded bottom corners inside the track
@@ -864,16 +965,26 @@ pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32
     p.rect_filled(
         cap.translate(Vec2::new(0.0, 1.2)),
         CornerRadius::same(2),
-        Color32::from_black_alpha(110),
+        Color32::from_black_alpha(if theme::is_light_mode() { 45 } else { 110 }),
     );
-    p.rect_filled(cap, CornerRadius::same(2), TEXT_PRIMARY);
-    p.line_segment(
-        [
-            Pos2::new(cap.left() + 1.0, cap.top() + 1.0),
-            Pos2::new(cap.right() - 1.0, cap.top() + 1.0),
-        ],
-        Stroke::new(1.0_f32, Color32::WHITE),
-    );
+    if theme::is_light_mode() {
+        p.rect(
+            cap,
+            CornerRadius::same(2),
+            Color32::WHITE,
+            Stroke::new(1.0_f32, theme::border_strong()),
+            egui::StrokeKind::Inside,
+        );
+    } else {
+        p.rect_filled(cap, CornerRadius::same(2), theme::TEXT_PRIMARY);
+        p.line_segment(
+            [
+                Pos2::new(cap.left() + 1.0, cap.top() + 1.0),
+                Pos2::new(cap.right() - 1.0, cap.top() + 1.0),
+            ],
+            Stroke::new(1.0_f32, Color32::WHITE),
+        );
+    }
     changed
 }
 
@@ -920,8 +1031,8 @@ pub fn drawbar_slider(
             p.rect(
                 rect,
                 CornerRadius::same(4),
-                BG_INSET,
-                Stroke::new(1.0_f32, BORDER_SUBTLE),
+                theme::bg_inset(),
+                Stroke::new(1.0_f32, theme::border_subtle()),
                 egui::StrokeKind::Inside,
             );
             let norm = (*value as f32) / 8.0;
@@ -942,11 +1053,24 @@ pub fn drawbar_slider(
                 Vec2::new(rect.width() - 4.0, 8.0),
             );
             let cap_col = if is_white {
-                TEXT_PRIMARY
+                Color32::WHITE
             } else {
                 Color32::from_rgb(71, 85, 105)
             };
-            p.rect_filled(cap, CornerRadius::same(2), cap_col);
+            p.rect(
+                cap,
+                CornerRadius::same(2),
+                cap_col,
+                Stroke::new(
+                    0.8_f32,
+                    if theme::is_light_mode() && is_white {
+                        theme::border_strong()
+                    } else {
+                        Color32::TRANSPARENT
+                    },
+                ),
+                egui::StrokeKind::Inside,
+            );
             ui.label(
                 egui::RichText::new(footage)
                     .size(9.0)
@@ -966,8 +1090,8 @@ pub fn synth_scope(ui: &mut Ui, cutoff: f32, resonance: f32, shape: f32, title: 
     p.rect(
         rect,
         CornerRadius::same(5),
-        BG_INSET,
-        Stroke::new(1.0_f32, BORDER_SUBTLE),
+        theme::BG_INSET,
+        Stroke::new(1.0_f32, theme::border_subtle()),
         egui::StrokeKind::Inside,
     );
 
@@ -1021,7 +1145,7 @@ pub fn synth_scope(ui: &mut Ui, cutoff: f32, resonance: f32, shape: f32, title: 
         Align2::LEFT_TOP,
         title,
         FontId::monospace(8.5),
-        dim_accent(TEXT_PRIMARY, 180),
+        dim_accent(theme::TEXT_PRIMARY, 180),
     );
     let hz = (80.0 * 200.0_f32.powf(cut)).round() as u32;
     let hz_txt = if hz >= 1000 {
@@ -1034,7 +1158,7 @@ pub fn synth_scope(ui: &mut Ui, cutoff: f32, resonance: f32, shape: f32, title: 
         Align2::RIGHT_TOP,
         format!("LP24 · {hz_txt} · RES {}%", (res * 100.0).round() as u32),
         FontId::monospace(8.5),
-        dim_accent(TEXT_PRIMARY, 180),
+        dim_accent(theme::TEXT_PRIMARY, 180),
     );
 }
 
@@ -1043,8 +1167,8 @@ pub fn gain_reduction_meter(ui: &mut Ui, amount: f32) {
     let gr = amount.clamp(0.0, 1.0);
     let meter_w = (ui.available_width() - 16.0).max(72.0);
     egui::Frame::NONE
-        .fill(BG_INSET)
-        .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+        .fill(theme::bg_inset())
+        .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
         .corner_radius(CornerRadius::same(4))
         .inner_margin(egui::Margin::symmetric(6, 4))
         .show(ui, |ui| {
@@ -1068,7 +1192,12 @@ pub fn gain_reduction_meter(ui: &mut Ui, amount: f32) {
                 });
                 let (rect, _) = ui.allocate_exact_size(Vec2::new(meter_w, 7.0), Sense::hover());
                 let p = ui.painter();
-                p.rect_filled(rect, CornerRadius::same(3), Color32::from_rgb(20, 25, 37));
+                let track_c = if theme::is_light_mode() {
+                    Color32::from_rgb(226, 232, 240)
+                } else {
+                    Color32::from_rgb(20, 25, 37)
+                };
+                p.rect_filled(rect, CornerRadius::same(3), track_c);
                 let fw = rect.width() * gr;
                 let fill = Rect::from_min_max(Pos2::new(rect.right() - fw, rect.top()), rect.max);
                 p.rect_filled(fill, CornerRadius::same(2), ACCENT_FX);

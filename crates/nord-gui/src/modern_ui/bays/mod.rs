@@ -11,9 +11,7 @@ pub use organ::render_organ_bay;
 pub use piano::render_piano_bay;
 pub use synth::render_synth_bay;
 
-use super::theme::{
-    dim_accent, BG_INSET, BG_SURFACE_2, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
-};
+use super::theme::{dim_accent, TEXT_MUTED};
 use egui::{Color32, CornerRadius, Stroke, Ui};
 
 pub(super) fn bay_card(ui: &mut Ui, accent: Color32, add_contents: impl FnOnce(&mut Ui)) {
@@ -71,10 +69,18 @@ pub(super) fn layer_button(
     let fill = if active {
         dim_accent(accent, 32)
     } else {
-        BG_INSET
+        super::theme::bg_inset()
     };
-    let border = if active { accent } else { BORDER_SUBTLE };
-    let txt = if active { TEXT_PRIMARY } else { TEXT_MUTED };
+    let border = if active {
+        accent
+    } else {
+        super::theme::border_subtle()
+    };
+    let txt = if active {
+        super::theme::text_primary()
+    } else {
+        TEXT_MUTED
+    };
     ui.add_sized(
         [20.0, 18.0],
         egui::Button::new(egui::RichText::new(label).size(9.5).strong().color(txt))
@@ -114,14 +120,14 @@ pub(super) fn sound_pill_button_reserved(
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if resp.hovered() {
-        BG_SURFACE_2
+        super::theme::bg_surface_2()
     } else {
-        BG_INSET
+        super::theme::bg_inset()
     };
     let border = if resp.hovered() {
         accent
     } else {
-        dim_accent(accent, 95)
+        dim_accent(accent, 115)
     };
     p.rect(
         rect,
@@ -135,7 +141,7 @@ pub(super) fn sound_pill_button_reserved(
         egui::Align2::LEFT_CENTER,
         label,
         egui::FontId::proportional(11.0),
-        TEXT_PRIMARY,
+        super::theme::text_primary(),
     );
     // Crisp right-aligned vector down-chevron (never a literal letter 'v')
     let cx = rect.right() - 10.0;
@@ -174,8 +180,12 @@ pub(super) fn zone_and_flags_strip(
                 let (rect, resp) =
                     ui.allocate_exact_size(egui::vec2(15.0, 16.0), egui::Sense::click());
                 let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-                let fill = if on { accent } else { BG_INSET };
-                let border = if on { accent } else { BORDER_SUBTLE };
+                let fill = if on { accent } else { super::theme::bg_inset() };
+                let border = if on {
+                    accent
+                } else {
+                    super::theme::border_subtle()
+                };
                 let txt = if on {
                     Color32::from_rgb(9, 11, 16)
                 } else {
@@ -217,10 +227,18 @@ pub(super) fn zone_and_flags_strip(
                 let fill = if active {
                     dim_accent(accent, 48)
                 } else {
-                    BG_SURFACE_2
+                    super::theme::bg_surface_2()
                 };
-                let border = if active { accent } else { BORDER_SUBTLE };
-                let txt = if active { TEXT_PRIMARY } else { TEXT_SECONDARY };
+                let border = if active {
+                    accent
+                } else {
+                    super::theme::border_subtle()
+                };
+                let txt = if active {
+                    super::theme::text_primary()
+                } else {
+                    super::theme::text_secondary()
+                };
                 let p = ui.painter();
                 p.rect(
                     rect,
@@ -252,7 +270,7 @@ pub(super) fn zone_and_flags_strip(
                 .add_sized(
                     [18.0, 16.0],
                     egui::Button::new(egui::RichText::new("-").size(9.5).strong())
-                        .fill(BG_SURFACE_2)
+                        .fill(super::theme::bg_surface_2())
                         .corner_radius(CornerRadius::same(3)),
                 )
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -268,13 +286,13 @@ pub(super) fn zone_and_flags_strip(
                 egui::Align2::CENTER_CENTER,
                 format!("{:+}", *octave),
                 egui::FontId::monospace(9.5),
-                TEXT_PRIMARY,
+                super::theme::text_primary(),
             );
             if ui
                 .add_sized(
                     [18.0, 16.0],
                     egui::Button::new(egui::RichText::new("+").size(9.5).strong())
-                        .fill(BG_SURFACE_2)
+                        .fill(super::theme::bg_surface_2())
                         .corner_radius(CornerRadius::same(3)),
                 )
                 .on_hover_cursor(egui::CursorIcon::PointingHand)

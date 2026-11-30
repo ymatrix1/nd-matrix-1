@@ -14,13 +14,17 @@ use crate::modern_ui::widgets::{close_icon_button, star_button};
 use crate::panel::Stage4PanelState;
 use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
 
-const BANK_FILTERS: [&str; 6] = [
+const BANK_FILTERS: [&str; 10] = [
     "All Banks",
     "User Library",
     "Bank A",
     "Bank B",
     "Bank C",
     "Bank D",
+    "Bank E",
+    "Bank F",
+    "Bank G",
+    "Bank H",
 ];
 
 const CAT_FILTERS: [&str; 7] = [
@@ -357,8 +361,20 @@ pub fn render_preset_browser(
                                         {
                                             continue;
                                         }
+                                        let slot_info = library.program_slot_label(entry);
+                                        let (fallback_badge, clean_title) =
+                                            parse_program_entry(entry);
+                                        let badge = slot_info
+                                            .as_ref()
+                                            .map(|(hw, _)| hw.as_str())
+                                            .unwrap_or(fallback_badge);
                                         if !query.is_empty()
-                                            && !entry.to_ascii_lowercase().contains(&query)
+                                            && !matches_program_query(
+                                                entry,
+                                                clean_title,
+                                                slot_info.as_ref(),
+                                                &query,
+                                            )
                                         {
                                             continue;
                                         }
@@ -369,7 +385,6 @@ pub fn render_preset_browser(
                                         shown += 1;
                                         let sel =
                                             modern.browser_selected.as_deref() == Some(entry.as_str());
-                                        let (badge, clean_title) = parse_program_entry(entry);
                                         let (fav_hit, clicked, dbl) =
                                             preset_row(ui, badge, clean_title, is_fav, sel);
                                         if fav_hit {
@@ -628,6 +643,30 @@ pub fn render_preset_browser(
     modern.browser_open = keep_open;
 }
 
+fn matches_program_query(
+    entry: &str,
+    clean_title: &str,
+    slot_info: Option<&(String, String)>,
+    query_lower: &str,
+) -> bool {
+    if entry.to_ascii_lowercase().contains(query_lower)
+        || clean_title.to_ascii_lowercase().contains(query_lower)
+    {
+        return true;
+    }
+    if let Some((hw, num)) = slot_info {
+        let hw_low = hw.to_ascii_lowercase();
+        let hw_nocolon = hw_low.replace(':', "");
+        if hw_low.contains(query_lower)
+            || hw_nocolon.contains(query_lower)
+            || num.contains(query_lower)
+        {
+            return true;
+        }
+    }
+    false
+}
+
 fn matches_bank_filter(entry: &str, bank_label: &str) -> bool {
     let letter = bank_label.strip_prefix("Bank ").unwrap_or(bank_label);
     entry.contains(&format!("Bank {letter}/")) || entry.starts_with(&format!("{letter}:"))
@@ -783,6 +822,37 @@ fn inspector_kv(ui: &mut Ui, key: &str, val: String, val_color: Color32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn slot_search_matches_hardware_and_numeric_codes() {
+        // Bank A (0), Page 3 (2*8=16), Slot 7 (+6) => flat 22 => ("A:37", "137")
+        let slot = BackupLibraryState::format_program_slot(22);
+        assert_eq!(slot, ("A:37".to_string(), "137".to_string()));
+        assert!(matches_program_query(
+            "Program/Bank A/Fast Strings.ns4p",
+            "Fast Strings",
+            Some(&slot),
+            "a:37"
+        ));
+        assert!(matches_program_query(
+            "Program/Bank A/Fast Strings.ns4p",
+            "Fast Strings",
+            Some(&slot),
+            "137"
+        ));
+        assert!(matches_program_query(
+            "Program/Bank A/Fast Strings.ns4p",
+            "Fast Strings",
+            Some(&slot),
+            "a37"
+        ));
+        assert!(!matches_program_query(
+            "Program/Bank A/Fast Strings.ns4p",
+            "Fast Strings",
+            Some(&slot),
+            "b:12"
+        ));
+    }
 
     #[test]
     fn preset_browser_renders_cleanly() {
