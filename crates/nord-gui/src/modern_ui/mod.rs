@@ -745,7 +745,7 @@ fn render_top_bar(
             });
         // Right-aligned Master Level, Stereo Meter, Setup, Theme Toggle, Settings Gear, Panic
         // Only right-align when there is comfortable room (> 256px remaining); otherwise wrap cleanly with zero overlap.
-        let mut right_block = |ui: &mut Ui| {
+        let right_block = |ui: &mut Ui| {
             if ui
                 .add(
                     egui::Button::new(egui::RichText::new("!").strong().color(ACCENT_WARN))
@@ -897,14 +897,18 @@ fn render_top_bar(
                 audio.send_command(AudioCommand::SetMasterVolume(state.master_volume));
             }
         };
-        if ui.available_width() >= 265.0 {
+        let rem_w = ui.max_rect().right() - ui.cursor().left();
+        if rem_w >= 260.0 {
             ui.with_layout(
                 egui::Layout::right_to_left(egui::Align::Center),
                 right_block,
             );
         } else {
-            ui.separator();
-            right_block(ui);
+            ui.end_row();
+            ui.with_layout(
+                egui::Layout::right_to_left(egui::Align::Center),
+                right_block,
+            );
         }
     });
 }
