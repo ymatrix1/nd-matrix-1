@@ -6,9 +6,7 @@ use crate::audio::{AudioCommand, AudioHandle};
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{BrowserScope, ModernUiState};
 use crate::modern_ui::theme::{
-    dim_accent, ACCENT_FX, ACCENT_GOLD, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, BG_INSET,
-    BG_SURFACE, BG_SURFACE_2, BG_SURFACE_3, BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY,
-    TEXT_SECONDARY,
+    self, dim_accent, ACCENT_FX, ACCENT_GOLD, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, TEXT_MUTED,
 };
 use crate::modern_ui::widgets::{close_icon_button, star_button};
 use crate::panel::Stage4PanelState;
@@ -74,8 +72,8 @@ pub fn render_preset_browser(
         .order(egui::Order::Foreground)
         .frame(
             egui::Frame::NONE
-                .fill(BG_SURFACE)
-                .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                .fill(theme::bg_surface())
+                .stroke(Stroke::new(1.0_f32, theme::border_strong()))
                 .corner_radius(CornerRadius::same(10))
                 .inner_margin(egui::Margin::same(0)),
         )
@@ -84,7 +82,7 @@ pub fn render_preset_browser(
 
             // 1. Top Header Bar (edge-to-edge, optically centered 26px row)
             egui::Frame::NONE
-                .fill(Color32::from_rgb(19, 23, 34))
+                .fill(theme::bg_header())
                 .corner_radius(CornerRadius {
                     nw: 10,
                     ne: 10,
@@ -98,8 +96,8 @@ pub fn render_preset_browser(
                         egui::Layout::left_to_right(egui::Align::Center),
                         |ui| {
                 egui::Frame::NONE
-                    .fill(BG_INSET)
-                    .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+                    .fill(theme::bg_inset())
+                    .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
                     .corner_radius(CornerRadius::same(6))
                     .inner_margin(egui::Margin::same(2))
                     .show(ui, |ui| {
@@ -113,11 +111,11 @@ pub fn render_preset_browser(
                             ] {
                                 let active = modern.browser_scope == sc;
                                 let fill = if active {
-                                    BG_SURFACE_3
+                                    theme::bg_surface_3()
                                 } else {
                                     Color32::TRANSPARENT
                                 };
-                                let txt = if active { TEXT_PRIMARY } else { TEXT_MUTED };
+                                let txt = if active { theme::text_primary() } else { TEXT_MUTED };
                                 if ui
                                     .add_sized(
                                         [0.0, 20.0],
@@ -202,12 +200,12 @@ pub fn render_preset_browser(
                     let fav_fill = if modern.browser_fav_only {
                         dim_accent(ACCENT_GOLD, 36)
                     } else {
-                        BG_SURFACE_2
+                        theme::bg_surface_2()
                     };
                     let fav_border = if modern.browser_fav_only {
                         ACCENT_GOLD
                     } else {
-                        BORDER_SUBTLE
+                        theme::border_subtle()
                     };
                     if ui
                         .add(
@@ -217,7 +215,7 @@ pub fn render_preset_browser(
                                     .color(if modern.browser_fav_only {
                                         ACCENT_GOLD
                                     } else {
-                                        TEXT_SECONDARY
+                                        theme::text_secondary()
                                     }),
                             )
                             .fill(fav_fill)
@@ -237,7 +235,7 @@ pub fn render_preset_browser(
             let top_sep = ui
                 .allocate_exact_size(Vec2::new(win_w, 1.0), egui::Sense::hover())
                 .0;
-            ui.painter().rect_filled(top_sep, 0.0, BORDER_SUBTLE);
+            ui.painter().rect_filled(top_sep, 0.0, theme::border_subtle());
 
             // 2. 4-Column Body: BANKS | CATEGORIES | PRESETS | INSPECTOR
             let query = modern.browser_query.trim().to_ascii_lowercase();
@@ -450,7 +448,7 @@ pub fn render_preset_browser(
                                             egui::RichText::new("No .ns4b Sound Bank Loaded")
                                                 .size(13.0)
                                                 .strong()
-                                                .color(TEXT_PRIMARY),
+                                                .color(theme::text_primary()),
                                         );
                                         ui.add_space(4.0);
                                         ui.label(
@@ -458,7 +456,7 @@ pub fn render_preset_browser(
                                                 "Load a .ns4b backup in Quick Setup to browse Factory Programs & Samples,\nor click + New to save your own User Presets.",
                                             )
                                             .size(10.5)
-                                            .color(TEXT_SECONDARY),
+                                            .color(theme::text_secondary()),
                                         );
                                         ui.add_space(10.0);
                                         if ui
@@ -505,13 +503,13 @@ pub fn render_preset_browser(
                             egui::RichText::new(&state.prog_title)
                                 .size(13.5)
                                 .strong()
-                                .color(TEXT_PRIMARY),
+                                .color(theme::text_primary()),
                         );
                         ui.add_space(4.0);
                         ui.label(
                             egui::RichText::new("Active program voice routing and live parameters.")
                                 .size(10.0)
-                                .color(TEXT_SECONDARY),
+                                .color(theme::text_secondary()),
                         );
                         ui.add_space(8.0);
                         ui.separator();
@@ -527,7 +525,7 @@ pub fn render_preset_browser(
                         inspector_kv(ui, "Organ", format!("{:?}", state.organ_model), ACCENT_ORGAN);
                         inspector_kv(ui, "Piano", pno_name.to_string(), ACCENT_PIANO);
                         inspector_kv(ui, "Synth", syn_name.to_string(), ACCENT_SYNTH);
-                        inspector_kv(ui, "Tempo", format!("{:.0} BPM", modern.bpm), TEXT_PRIMARY);
+                        inspector_kv(ui, "Tempo", format!("{:.0} BPM", modern.bpm), theme::text_primary());
                         ui.add_space(12.0);
                         if ui
                             .add_sized(
@@ -584,9 +582,9 @@ pub fn render_preset_browser(
             let bot_sep = ui
                 .allocate_exact_size(Vec2::new(win_w, 1.0), egui::Sense::hover())
                 .0;
-            ui.painter().rect_filled(bot_sep, 0.0, BORDER_SUBTLE);
+            ui.painter().rect_filled(bot_sep, 0.0, theme::border_subtle());
             egui::Frame::NONE
-                .fill(Color32::from_rgb(19, 23, 34))
+                .fill(theme::bg_header())
                 .corner_radius(CornerRadius {
                     nw: 0,
                     ne: 0,
@@ -713,7 +711,7 @@ fn filter_row(ui: &mut Ui, label: &str, count: Option<usize>, active: bool) -> b
     let fill = if active {
         dim_accent(ACCENT_PIANO, 38)
     } else if resp.hovered() {
-        BG_SURFACE_2
+        theme::bg_surface_2()
     } else {
         Color32::TRANSPARENT
     };
@@ -725,7 +723,11 @@ fn filter_row(ui: &mut Ui, label: &str, count: Option<usize>, active: bool) -> b
         egui::Align2::LEFT_CENTER,
         label,
         egui::FontId::proportional(10.5),
-        if active { ACCENT_PIANO } else { TEXT_SECONDARY },
+        if active {
+            ACCENT_PIANO
+        } else {
+            theme::text_secondary()
+        },
     );
     if let Some(c) = count {
         p.text(
@@ -760,7 +762,7 @@ fn preset_row(
         let fill = if selected {
             dim_accent(ACCENT_PIANO, 34)
         } else if resp.hovered() {
-            BG_SURFACE_2
+            theme::bg_surface_2()
         } else {
             Color32::TRANSPARENT
         };
@@ -790,7 +792,7 @@ fn preset_row(
             egui::Align2::LEFT_CENTER,
             title,
             egui::FontId::proportional(11.0),
-            TEXT_PRIMARY,
+            theme::text_primary(),
         );
         // 4 colored engine indicator dots on right (Amber / Sky / Violet / Emerald)
         let cols = [ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, ACCENT_FX];

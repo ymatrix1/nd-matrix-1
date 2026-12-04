@@ -6,13 +6,10 @@ use super::{pick_bank_file, pick_firmware_file};
 use crate::audio::{audio_devices, AudioHandle};
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::ModernUiState;
-use crate::modern_ui::theme::{
-    dim_accent, ACCENT_FX, ACCENT_PIANO, BG_INSET, BG_SURFACE_2, BORDER_STRONG, BORDER_SUBTLE,
-    TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
-};
+use crate::modern_ui::theme::{self, dim_accent, ACCENT_FX, ACCENT_PIANO, TEXT_MUTED};
 use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, m1_badge};
 use crate::os_update_panel::OsUpdatePanel;
-use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
+use egui::{CornerRadius, Stroke, Ui, Vec2};
 use std::path::Path;
 
 pub fn render_setup_wizard(
@@ -84,7 +81,7 @@ pub fn render_setup_wizard(
                                 "ND Matrix 1 auto-detects each file and remembers it on future launches.",
                             )
                             .size(9.5)
-                            .color(TEXT_SECONDARY),
+                            .color(theme::text_secondary()),
                         );
                     });
                 });
@@ -107,7 +104,7 @@ pub fn render_setup_wizard(
                         "Required for Organ, Piano, Synth & Effects DSP tables. Extracted locally.",
                     )
                     .size(9.5)
-                    .color(TEXT_SECONDARY),
+                    .color(theme::text_secondary()),
                 );
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
@@ -130,10 +127,10 @@ pub fn render_setup_wizard(
                         .add_sized(
                             [60.0, 26.0],
                             egui::Button::new(
-                                egui::RichText::new("Load").size(10.5).color(TEXT_PRIMARY),
+                                egui::RichText::new("Load").size(10.5).color(theme::text_primary()),
                             )
-                            .fill(BG_SURFACE_2)
-                            .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                            .fill(theme::bg_surface_2())
+                            .stroke(Stroke::new(1.0_f32, theme::border_strong()))
                             .corner_radius(CornerRadius::same(5)),
                         )
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -162,7 +159,7 @@ pub fn render_setup_wizard(
                         "Unlocks Piano samples, Sample Synth & Factory Programs.",
                     )
                     .size(9.5)
-                    .color(TEXT_SECONDARY),
+                    .color(theme::text_secondary()),
                 );
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
@@ -179,10 +176,10 @@ pub fn render_setup_wizard(
                             egui::Button::new(
                                 egui::RichText::new("Select .ns4b...")
                                     .size(10.5)
-                                    .color(TEXT_PRIMARY),
+                                    .color(theme::text_primary()),
                             )
-                            .fill(BG_SURFACE_2)
-                            .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                            .fill(theme::bg_surface_2())
+                            .stroke(Stroke::new(1.0_f32, theme::border_strong()))
                             .corner_radius(CornerRadius::same(5)),
                         )
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -203,10 +200,10 @@ pub fn render_setup_wizard(
                         .add_sized(
                             [60.0, 26.0],
                             egui::Button::new(
-                                egui::RichText::new("Load").size(10.5).color(TEXT_PRIMARY),
+                                egui::RichText::new("Load").size(10.5).color(theme::text_primary()),
                             )
-                            .fill(BG_SURFACE_2)
-                            .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                            .fill(theme::bg_surface_2())
+                            .stroke(Stroke::new(1.0_f32, theme::border_strong()))
                             .corner_radius(CornerRadius::same(5)),
                         )
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -241,7 +238,7 @@ pub fn render_setup_wizard(
                     ui.label(
                         egui::RichText::new("Managed by DAW host (plugin mode).")
                             .size(9.5)
-                            .color(TEXT_SECONDARY),
+                            .color(theme::text_secondary()),
                     );
                 }
             });
@@ -278,10 +275,10 @@ fn step_card(ui: &mut Ui, num: &str, done: bool, body: impl FnOnce(&mut Ui)) {
     let border = if done {
         dim_accent(ACCENT_FX, 140)
     } else {
-        BORDER_SUBTLE
+        theme::border_subtle()
     };
     egui::Frame::NONE
-        .fill(BG_INSET)
+        .fill(theme::bg_inset())
         .stroke(Stroke::new(1.0_f32, border))
         .corner_radius(CornerRadius::same(8))
         .inner_margin(egui::Margin::symmetric(10, 9))
@@ -293,13 +290,20 @@ fn step_card(ui: &mut Ui, num: &str, done: bool, body: impl FnOnce(&mut Ui)) {
                 let (bg, fg, txt) = if done {
                     (dim_accent(ACCENT_FX, 45), ACCENT_FX, "OK")
                 } else {
-                    (Color32::from_rgb(30, 36, 52), TEXT_SECONDARY, num)
+                    (theme::bg_surface_2(), theme::text_secondary(), num)
                 };
                 ui.painter().circle(
                     c,
                     11.5,
                     bg,
-                    Stroke::new(1.2_f32, if done { ACCENT_FX } else { BORDER_SUBTLE }),
+                    Stroke::new(
+                        1.2_f32,
+                        if done {
+                            ACCENT_FX
+                        } else {
+                            theme::border_subtle()
+                        },
+                    ),
                 );
                 ui.painter().text(
                     c,

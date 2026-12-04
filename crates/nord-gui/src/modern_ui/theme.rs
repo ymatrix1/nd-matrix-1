@@ -73,6 +73,22 @@ pub fn text_primary() -> Color32 {
     }
 }
 
+pub fn bg_header() -> Color32 {
+    if is_light_mode() {
+        Color32::from_rgb(248, 250, 252)
+    } else {
+        Color32::from_rgb(19, 23, 34)
+    }
+}
+
+pub fn bg_sidebar() -> Color32 {
+    if is_light_mode() {
+        Color32::from_rgb(241, 245, 249)
+    } else {
+        Color32::from_rgb(12, 15, 24)
+    }
+}
+
 pub fn text_secondary() -> Color32 {
     if is_light_mode() {
         Color32::from_rgb(71, 85, 105)

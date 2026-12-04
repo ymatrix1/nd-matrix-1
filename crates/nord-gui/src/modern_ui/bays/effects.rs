@@ -110,8 +110,8 @@ pub fn render_effects_bay(
                 ui.multiply_opacity(0.42);
             }
             let gap = 8.0_f32;
-            let card_w = ((ui.available_width() - gap) * 0.5).max(180.0);
-            let inner_w = (card_w - 16.0).max(160.0);
+            let card_w = ((ui.available_width() - gap) * 0.5).max(228.0);
+            let inner_w = (card_w - 16.0).max(212.0);
             let fx_card = |ui: &mut Ui, min_h: f32, body: Box<dyn FnOnce(&mut Ui) + '_>| {
                 let fill = if crate::modern_ui::theme::is_light_mode() {
                     egui::Color32::from_rgb(241, 245, 249)
@@ -578,20 +578,31 @@ pub fn render_effects_bay(
                                         .enumerate()
                                         {
                                             let active = state.reverb_model == m;
+                                            let light = crate::modern_ui::theme::is_light_mode();
                                             let fill = if active {
-                                                crate::modern_ui::theme::dim_accent(ACCENT_FX, 48)
+                                                if light {
+                                                    egui::Color32::from_rgb(209, 250, 229)
+                                                } else {
+                                                    crate::modern_ui::theme::dim_accent(
+                                                        ACCENT_FX, 48,
+                                                    )
+                                                }
                                             } else {
-                                                crate::modern_ui::theme::BG_SURFACE_2
+                                                crate::modern_ui::theme::bg_surface_2()
                                             };
                                             let stroke = if active {
                                                 ACCENT_FX
                                             } else {
-                                                crate::modern_ui::theme::BORDER_SUBTLE
+                                                crate::modern_ui::theme::border_subtle()
                                             };
                                             let txt = if active {
-                                                crate::modern_ui::theme::TEXT_PRIMARY
+                                                if light {
+                                                    egui::Color32::from_rgb(6, 95, 70)
+                                                } else {
+                                                    crate::modern_ui::theme::TEXT_PRIMARY
+                                                }
                                             } else {
-                                                crate::modern_ui::theme::TEXT_SECONDARY
+                                                crate::modern_ui::theme::text_secondary()
                                             };
                                             if ui
                                                 .add_sized(

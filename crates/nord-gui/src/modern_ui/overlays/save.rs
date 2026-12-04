@@ -2,9 +2,7 @@
 
 use super::paint_backdrop;
 use crate::modern_ui::state::ModernUiState;
-use crate::modern_ui::theme::{
-    ACCENT_PIANO, BG_SURFACE_2, BORDER_STRONG, TEXT_MUTED, TEXT_PRIMARY,
-};
+use crate::modern_ui::theme::{self, ACCENT_PIANO, TEXT_MUTED};
 use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, modern_select};
 use crate::panel::Stage4PanelState;
 use egui::{CornerRadius, Stroke, Vec2};
@@ -140,10 +138,12 @@ pub fn render_save_modal(
                     .add_sized(
                         [76.0, 26.0],
                         egui::Button::new(
-                            egui::RichText::new("Cancel").size(10.5).color(TEXT_PRIMARY),
+                            egui::RichText::new("Cancel")
+                                .size(10.5)
+                                .color(theme::text_primary()),
                         )
-                        .fill(BG_SURFACE_2)
-                        .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                        .fill(theme::bg_surface_2())
+                        .stroke(Stroke::new(1.0_f32, theme::border_strong()))
                         .corner_radius(CornerRadius::same(5)),
                     )
                     .on_hover_cursor(egui::CursorIcon::PointingHand)

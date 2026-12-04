@@ -1087,10 +1087,11 @@ pub fn synth_scope(ui: &mut Ui, cutoff: f32, resonance: f32, shape: f32, title: 
     let w = ui.available_width().max(120.0);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 40.0), Sense::hover());
     let p = ui.painter();
+    let light = theme::is_light_mode();
     p.rect(
         rect,
         CornerRadius::same(5),
-        theme::BG_INSET,
+        theme::bg_inset(),
         Stroke::new(1.0_f32, theme::border_subtle()),
         egui::StrokeKind::Inside,
     );
@@ -1135,9 +1136,19 @@ pub fn synth_scope(ui: &mut Ui, cutoff: f32, resonance: f32, shape: f32, title: 
             Pos2::new(rect.left() + 4.0 + u * (rect.width() - 8.0), y)
         })
         .collect();
+    let scope_txt = if light {
+        theme::text_secondary()
+    } else {
+        dim_accent(theme::TEXT_PRIMARY, 180)
+    };
+    let flt_stroke_col = if light {
+        Color32::from_rgb(124, 58, 237)
+    } else {
+        Color32::from_rgb(192, 132, 252)
+    };
     p.add(egui::Shape::line(
         flt_pts,
-        Stroke::new(1.8_f32, Color32::from_rgb(192, 132, 252)),
+        Stroke::new(1.8_f32, flt_stroke_col),
     ));
 
     p.text(
@@ -1145,7 +1156,7 @@ pub fn synth_scope(ui: &mut Ui, cutoff: f32, resonance: f32, shape: f32, title: 
         Align2::LEFT_TOP,
         title,
         FontId::monospace(8.5),
-        dim_accent(theme::TEXT_PRIMARY, 180),
+        scope_txt,
     );
     let hz = (80.0 * 200.0_f32.powf(cut)).round() as u32;
     let hz_txt = if hz >= 1000 {
@@ -1158,7 +1169,7 @@ pub fn synth_scope(ui: &mut Ui, cutoff: f32, resonance: f32, shape: f32, title: 
         Align2::RIGHT_TOP,
         format!("LP24 · {hz_txt} · RES {}%", (res * 100.0).round() as u32),
         FontId::monospace(8.5),
-        dim_accent(theme::TEXT_PRIMARY, 180),
+        scope_txt,
     );
 }
 

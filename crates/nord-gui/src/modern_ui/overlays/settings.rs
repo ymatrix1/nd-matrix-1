@@ -9,8 +9,7 @@ use crate::audio::{
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{ModernUiState, SettingsTab};
 use crate::modern_ui::theme::{
-    dim_accent, ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, BG_INSET, BG_SURFACE, BG_SURFACE_2,
-    BORDER_STRONG, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+    self, dim_accent, ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, TEXT_MUTED,
 };
 use crate::modern_ui::widgets::{close_icon_button, modern_select};
 use crate::os_update_panel::OsUpdatePanel;
@@ -50,15 +49,15 @@ pub fn render_settings_drawer(
         .order(egui::Order::Foreground)
         .frame(
             egui::Frame::NONE
-                .fill(BG_SURFACE)
-                .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                .fill(theme::bg_surface())
+                .stroke(Stroke::new(1.0_f32, theme::border_strong()))
                 .corner_radius(CornerRadius::same(10))
                 .inner_margin(egui::Margin::same(0)),
         )
         .show(ctx, |ui| {
             // 1. Header Bar
             egui::Frame::NONE
-                .fill(Color32::from_rgb(19, 23, 34))
+                .fill(theme::bg_header())
                 .corner_radius(CornerRadius {
                     nw: 10,
                     ne: 10,
@@ -75,7 +74,7 @@ pub fn render_settings_drawer(
                                 egui::RichText::new("ND Matrix 1 — Settings & Engine Menus")
                                     .size(12.5)
                                     .strong()
-                                    .color(TEXT_PRIMARY),
+                                    .color(theme::text_primary()),
                             );
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
@@ -90,7 +89,11 @@ pub fn render_settings_drawer(
                                                 egui::RichText::new("Guided Setup...")
                                                     .size(10.5)
                                                     .strong()
-                                                    .color(Color32::from_rgb(252, 211, 77)),
+                                                    .color(if theme::is_light_mode() {
+                                                        Color32::from_rgb(180, 83, 9)
+                                                    } else {
+                                                        Color32::from_rgb(252, 211, 77)
+                                                    }),
                                             )
                                             .fill(dim_accent(ACCENT_ORGAN, 22))
                                             .stroke(Stroke::new(
@@ -115,7 +118,7 @@ pub fn render_settings_drawer(
             let hdr_sep = ui
                 .allocate_exact_size(Vec2::new(win_w, 1.0), Sense::hover())
                 .0;
-            ui.painter().rect_filled(hdr_sep, 0.0, BORDER_SUBTLE);
+            ui.painter().rect_filled(hdr_sep, 0.0, theme::border_subtle());
 
             // 2. Body: Left Sidebar + Right Scrollable Content
             let body_h = (win_h - 46.0).max(200.0);
@@ -127,7 +130,7 @@ pub fn render_settings_drawer(
 
                 // Left 10-section navigation sidebar
                 egui::Frame::NONE
-                    .fill(Color32::from_rgb(12, 15, 24))
+                    .fill(theme::bg_sidebar())
                     .corner_radius(CornerRadius {
                         nw: 0,
                         ne: 0,
@@ -162,11 +165,11 @@ pub fn render_settings_drawer(
                 let vsep = ui
                     .allocate_exact_size(Vec2::new(1.0, body_h), Sense::hover())
                     .0;
-                ui.painter().rect_filled(vsep, 0.0, BORDER_SUBTLE);
+                ui.painter().rect_filled(vsep, 0.0, theme::border_subtle());
 
                 // Right settings content pane
                 egui::Frame::NONE
-                    .fill(Color32::from_rgb(15, 19, 29))
+                    .fill(theme::bg_chassis())
                     .corner_radius(CornerRadius {
                         nw: 0,
                         ne: 0,
@@ -203,7 +206,7 @@ pub fn render_settings_drawer(
                                                                 "Host MIDI active (plugin mode).",
                                                             )
                                                             .size(11.0)
-                                                            .color(TEXT_SECONDARY),
+                                                            .color(theme::text_secondary()),
                                                         );
                                                     }
                                                 });
@@ -232,12 +235,12 @@ pub fn render_settings_drawer(
                                                                                 "Reset",
                                                                             )
                                                                             .size(10.0)
-                                                                            .color(TEXT_SECONDARY),
+                                                                            .color(theme::text_secondary()),
                                                                         )
-                                                                        .fill(BG_SURFACE_2)
+                                                                        .fill(theme::bg_surface_2())
                                                                         .stroke(Stroke::new(
                                                                             1.0_f32,
-                                                                            BORDER_SUBTLE,
+                                                                            theme::border_subtle(),
                                                                         ))
                                                                         .corner_radius(
                                                                             CornerRadius::same(4),
@@ -429,7 +432,7 @@ fn render_library_tab(
             ui.label(
                 egui::RichText::new(os_update.summary())
                     .size(10.0)
-                    .color(TEXT_SECONDARY),
+                    .color(theme::text_secondary()),
             );
         }
         // Dashed drag & drop hint zone matching the HTML mockup
@@ -577,7 +580,11 @@ fn render_library_tab(
                                 FontId::proportional(9.5),
                                 accent,
                             );
-                            ui.label(egui::RichText::new(fname).size(10.5).color(TEXT_PRIMARY));
+                            ui.label(
+                                egui::RichText::new(fname)
+                                    .size(10.5)
+                                    .color(theme::text_primary()),
+                            );
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
@@ -591,12 +598,12 @@ fn render_library_tab(
                                     let fill = if rm_resp.hovered() {
                                         dim_accent(warn, 38)
                                     } else {
-                                        BG_SURFACE_2
+                                        theme::bg_surface_2()
                                     };
                                     let border = if rm_resp.hovered() {
                                         warn
                                     } else {
-                                        BORDER_SUBTLE
+                                        theme::border_subtle()
                                     };
                                     let ink = if rm_resp.hovered() { warn } else { TEXT_MUTED };
                                     rp.rect(
@@ -652,7 +659,7 @@ fn render_library_tab(
                 ui.label(
                     egui::RichText::new(summary)
                         .size(10.0)
-                        .color(TEXT_SECONDARY),
+                        .color(theme::text_secondary()),
                 );
             }
             row_divider(ui);
@@ -697,7 +704,7 @@ fn render_audio_tab(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle
                 ui.label(
                     egui::RichText::new("Audio device selector is active in standalone mode.")
                         .size(11.0)
-                        .color(TEXT_SECONDARY),
+                        .color(theme::text_secondary()),
                 );
             }
         },
@@ -716,7 +723,7 @@ fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, pill: Option<(&str, Co
     let fill = if active {
         dim_accent(ACCENT_PIANO, 30)
     } else if resp.hovered() {
-        Color32::from_rgb(24, 30, 44)
+        theme::bg_surface_2()
     } else {
         Color32::TRANSPARENT
     };
@@ -726,9 +733,9 @@ fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, pill: Option<(&str, Co
     let text_col = if active {
         ACCENT_PIANO
     } else if resp.hovered() {
-        TEXT_PRIMARY
+        theme::text_primary()
     } else {
-        TEXT_SECONDARY
+        theme::text_secondary()
     };
     p.text(
         Pos2::new(rect.left() + 10.0, rect.center().y),
@@ -768,8 +775,8 @@ fn settings_card(
     body: impl FnOnce(&mut Ui),
 ) {
     egui::Frame::NONE
-        .fill(BG_INSET)
-        .stroke(Stroke::new(1.0_f32, BORDER_SUBTLE))
+        .fill(theme::bg_inset())
+        .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
         .corner_radius(CornerRadius::same(8))
         .inner_margin(egui::Margin::symmetric(14, 10))
         .show(ui, |ui| {
@@ -823,7 +830,11 @@ fn setting_row(ui: &mut Ui, label: &str, right: impl FnOnce(&mut Ui)) {
         Vec2::new(ui.available_width(), 26.0),
         egui::Layout::left_to_right(egui::Align::Center),
         |ui| {
-            ui.label(egui::RichText::new(label).size(11.0).color(TEXT_PRIMARY));
+            ui.label(
+                egui::RichText::new(label)
+                    .size(11.0)
+                    .color(theme::text_primary()),
+            );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), right);
         },
     );
@@ -839,10 +850,14 @@ fn row_divider(ui: &mut Ui) {
 fn action_button(ui: &mut Ui, label: &str) -> egui::Response {
     ui.add_sized(
         [92.0, 26.0],
-        egui::Button::new(egui::RichText::new(label).size(10.5).color(TEXT_PRIMARY))
-            .fill(BG_SURFACE_2)
-            .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
-            .corner_radius(CornerRadius::same(5)),
+        egui::Button::new(
+            egui::RichText::new(label)
+                .size(10.5)
+                .color(theme::text_primary()),
+        )
+        .fill(theme::bg_surface_2())
+        .stroke(Stroke::new(1.0_f32, theme::border_strong()))
+        .corner_radius(CornerRadius::same(5)),
     )
     .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
@@ -854,9 +869,13 @@ fn status_toggle_pill(ui: &mut Ui, on: bool) -> bool {
     let fill = if on {
         dim_accent(ACCENT_PIANO, 44)
     } else {
-        BG_SURFACE_2
+        theme::bg_surface_2()
     };
-    let border = if on { ACCENT_PIANO } else { BORDER_SUBTLE };
+    let border = if on {
+        ACCENT_PIANO
+    } else {
+        theme::border_subtle()
+    };
     let txt_col = if on { ACCENT_PIANO } else { TEXT_MUTED };
     p.rect(
         rect,
@@ -879,9 +898,9 @@ fn dashed_drop_zone(ui: &mut Ui, text: &str) {
     let w = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 34.0), Sense::hover());
     let p = ui.painter();
-    p.rect_filled(rect, CornerRadius::same(6), Color32::from_rgb(10, 13, 21));
+    p.rect_filled(rect, CornerRadius::same(6), theme::bg_inset());
     // Subtle dashed border segments along top, bottom, left, right
-    let dash_col = BORDER_STRONG;
+    let dash_col = theme::border_strong();
     let stroke = Stroke::new(1.0_f32, dash_col);
     let step = 7.0_f32;
     let dash = 4.0_f32;

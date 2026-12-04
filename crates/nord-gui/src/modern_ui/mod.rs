@@ -84,7 +84,16 @@ pub fn render_modern_ui(
                 .inner_margin(egui::Margin::symmetric(10, 5)),
         )
         .show(ctx, |ui| {
-            render_top_bar(ui, state, modern, audio, avail_w, eff, fw_ok && bank_ok);
+            render_top_bar(
+                ui,
+                state,
+                modern,
+                audio,
+                library,
+                avail_w,
+                eff,
+                fw_ok && bank_ok,
+            );
         });
 
     // 1b. Optional Setup Needed Banner (when wizard was dismissed before loading both)
@@ -260,7 +269,7 @@ pub fn render_modern_ui(
                                     .id_salt("ndm1_inline_hscroll")
                                     .auto_shrink([false, false])
                                     .show(ui, |ui| {
-                                        ui.set_min_width(ui.available_width().max(1760.0));
+                                        ui.set_min_width(ui.available_width().max(2120.0));
                                         ui.columns(4, |cols| {
                                             bays::render_organ_bay(
                                                 &mut cols[0],
@@ -356,11 +365,13 @@ pub fn render_modern_ui(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn render_top_bar(
     ui: &mut Ui,
     state: &mut Stage4PanelState,
     modern: &mut ModernUiState,
     audio: &AudioHandle,
+    library: &mut BackupLibraryState,
     _avail_w: f32,
     _eff: EffectiveLayout,
     all_ready: bool,
@@ -396,7 +407,7 @@ fn render_top_bar(
             .on_hover_text("Previous Program")
             .clicked()
         {
-            modern.browser_open = true;
+            step_program(-1, state, modern, audio, library, now);
         }
         let dirty_prefix = if modern.dirty { "* " } else { "" };
         let (pill_rect, pill_resp) =
@@ -495,7 +506,7 @@ fn render_top_bar(
             .on_hover_text("Next Program")
             .clicked()
         {
-            modern.browser_open = true;
+            step_program(1, state, modern, audio, library, now);
         }
         if ui
             .add(
@@ -1120,9 +1131,74 @@ fn render_morph_ribbon(
     });
 }
 
+fn next_program_index(current: Option<usize>, len: usize, delta: isize) -> Option<usize> {
+    if len == 0 {
+        return None;
+    }
+    let idx = match current {
+        Some(cur) => (cur as isize + delta).rem_euclid(len as isize) as usize,
+        None if delta >= 0 => 0,
+        None => len - 1,
+    };
+    Some(idx)
+}
+
+fn step_program(
+    delta: isize,
+    state: &mut Stage4PanelState,
+    modern: &mut ModernUiState,
+    audio: &AudioHandle,
+    library: &mut BackupLibraryState,
+    now: f64,
+) {
+    let ordered = library.ordered_program_entries();
+
+    if ordered.is_empty() {
+        modern.browser_open = true;
+        modern.show_toast("Load an .ns4b Sound Bank to step presets", now);
+        return;
+    }
+
+    let cur_idx = modern
+        .last_program_entry
+        .as_deref()
+        .and_then(|last| ordered.iter().position(|e| e == last))
+        .or_else(|| {
+            ordered.iter().position(|e| {
+                library
+                    .program_slot_label(e)
+                    .is_some_and(|(hw, _)| hw.eq_ignore_ascii_case(&state.prog_id))
+            })
+        });
+
+    if let Some(next_idx) = next_program_index(cur_idx, ordered.len(), delta) {
+        let entry = ordered[next_idx].clone();
+        library.load_program_entry(&entry, state, audio);
+        if let Some((hw, _)) = library.program_slot_label(&entry) {
+            state.prog_id = hw;
+        }
+        modern.last_program_entry = Some(entry);
+        modern.dirty = false;
+        modern.show_toast(
+            format!("Loaded {} · {}", state.prog_id, state.prog_title),
+            now,
+        );
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn program_stepper_wraps_forward_and_backward() {
+        assert_eq!(next_program_index(None, 0, 1), None);
+        assert_eq!(next_program_index(None, 5, 1), Some(0));
+        assert_eq!(next_program_index(None, 5, -1), Some(4));
+        assert_eq!(next_program_index(Some(0), 5, -1), Some(4));
+        assert_eq!(next_program_index(Some(4), 5, 1), Some(0));
+        assert_eq!(next_program_index(Some(2), 5, 1), Some(3));
+    }
 
     #[test]
     fn full_modern_ui_renders_across_all_responsive_widths() {
