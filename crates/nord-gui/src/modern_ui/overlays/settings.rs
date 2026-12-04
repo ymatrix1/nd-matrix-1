@@ -253,19 +253,9 @@ pub fn render_settings_drawer(
                                                                 {
                                                                     modern.ui_scale = 1.0;
                                                                 }
-                                                                ui.add(
-                                                                    egui::Slider::new(
-                                                                        &mut modern.ui_scale,
-                                                                        0.85..=1.40,
-                                                                    )
-                                                                    .step_by(0.05)
-                                                                    .custom_formatter(|v, _| {
-                                                                        format!(
-                                                                            "{}%",
-                                                                            (v * 100.0).round()
-                                                                                as u32
-                                                                        )
-                                                                    }),
+                                                                modern_scale_slider(
+                                                                    ui,
+                                                                    &mut modern.ui_scale,
                                                                 );
                                                             },
                                                         );
@@ -892,6 +882,110 @@ fn status_toggle_pill(ui: &mut Ui, on: bool) -> bool {
         txt_col,
     );
     resp.clicked()
+}
+
+/// Sleek custom horizontal UI Scale slider (`0.85..=1.40`, 5% steps).
+/// Stages the drag value while dragging and commits on release/click so rescaling the window
+/// never shifts the slider underneath the cursor mid-drag.
+fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
+    let min_v = 0.85_f32;
+    let max_v = 1.40_f32;
+    let drag_id = egui::Id::new("ndm1_ui_scale_drag_preview");
+    let staged: Option<f32> = ui.ctx().data(|d| d.get_temp(drag_id));
+    let display_v = staged.unwrap_or(*scale).clamp(min_v, max_v);
+
+    // Track (144px wide, 22px hit target)
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(144.0, 22.0), Sense::click_and_drag());
+    let resp = resp
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text("Drag to choose UI scale (applies on release to avoid cursor jump)");
+
+    let compute_val = |pos_x: f32| -> f32 {
+        let pad = 7.0;
+        let t =
+            ((pos_x - (rect.left() + pad)) / (rect.width() - pad * 2.0).max(1.0)).clamp(0.0, 1.0);
+        let raw = min_v + t * (max_v - min_v);
+        ((raw / 0.05).round() * 0.05).clamp(min_v, max_v)
+    };
+
+    let mut shown = display_v;
+    if resp.dragged() {
+        if let Some(pos) = resp.interact_pointer_pos() {
+            let v = compute_val(pos.x);
+            ui.ctx().data_mut(|d| d.insert_temp(drag_id, Some(v)));
+            shown = v;
+        }
+    } else if resp.drag_stopped() {
+        if let Some(v) = staged {
+            *scale = v;
+            shown = v;
+        }
+        ui.ctx().data_mut(|d| d.insert_temp(drag_id, None::<f32>));
+    } else if resp.clicked() {
+        if let Some(pos) = resp.interact_pointer_pos() {
+            let v = compute_val(pos.x);
+            *scale = v;
+            shown = v;
+        }
+        ui.ctx().data_mut(|d| d.insert_temp(drag_id, None::<f32>));
+    }
+
+    let p = ui.painter();
+    let pad = 7.0;
+    let track_rect = Rect::from_min_max(
+        Pos2::new(rect.left() + pad, rect.center().y - 2.5),
+        Pos2::new(rect.right() - pad, rect.center().y + 2.5),
+    );
+    p.rect(
+        track_rect,
+        CornerRadius::same(3),
+        theme::bg_inset(),
+        Stroke::new(1.0_f32, theme::border_subtle()),
+        egui::StrokeKind::Inside,
+    );
+    let frac = ((shown - min_v) / (max_v - min_v)).clamp(0.0, 1.0);
+    let thumb_x = track_rect.left() + frac * track_rect.width();
+    if thumb_x > track_rect.left() + 1.0 {
+        let fill_rect = Rect::from_min_max(track_rect.min, Pos2::new(thumb_x, track_rect.bottom()));
+        p.rect_filled(fill_rect, CornerRadius::same(3), ACCENT_PIANO);
+    }
+    let thumb_c = Pos2::new(thumb_x, rect.center().y);
+    let r = if resp.hovered() || resp.dragged() {
+        6.5
+    } else {
+        5.8
+    };
+    p.circle_filled(thumb_c, r, Color32::WHITE);
+    p.circle_stroke(thumb_c, r, Stroke::new(1.6_f32, ACCENT_PIANO));
+
+    // Crisp monospace % pill readout (to the left of the track in right_to_left layout)
+    let (val_rect, _) = ui.allocate_exact_size(Vec2::new(42.0, 22.0), Sense::hover());
+    let vp = ui.painter();
+    vp.rect(
+        val_rect,
+        CornerRadius::same(5),
+        theme::bg_inset(),
+        Stroke::new(
+            1.0_f32,
+            if staged.is_some() {
+                ACCENT_PIANO
+            } else {
+                theme::border_subtle()
+            },
+        ),
+        egui::StrokeKind::Inside,
+    );
+    vp.text(
+        val_rect.center(),
+        Align2::CENTER_CENTER,
+        format!("{}%", (shown * 100.0).round() as u32),
+        FontId::monospace(10.0),
+        if staged.is_some() {
+            ACCENT_PIANO
+        } else {
+            theme::text_primary()
+        },
+    );
 }
 
 fn dashed_drop_zone(ui: &mut Ui, text: &str) {
