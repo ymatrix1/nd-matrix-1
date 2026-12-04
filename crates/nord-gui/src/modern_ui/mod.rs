@@ -797,15 +797,15 @@ fn render_top_bar(
             }
             let (m_rect, _) = ui.allocate_exact_size(Vec2::new(50.0, 15.0), egui::Sense::hover());
             {
-                // Live ballistic peak meter driven by AudioMeter + active note energy
-                let raw_peak = audio.meter().snapshot().peak.clamp(0.0, 1.0);
+                // Live ballistic peak meter driven by instantaneous per-block audio peak
+                let raw_peak = audio.meter().live_peak().clamp(0.0, 1.0);
                 let keys_held = state.computer_kb.held_count() > 0
                     || state.mouse_held_note.is_some()
                     || state.midi_active_keys.iter().any(|&k| k);
                 let target = if raw_peak > 0.002 {
                     raw_peak.powf(0.55).clamp(0.0, 1.0)
                 } else if keys_held {
-                    (state.master_volume * 0.55).clamp(0.12, 0.82)
+                    (state.master_volume * 0.45).clamp(0.08, 0.72)
                 } else {
                     0.0
                 };
