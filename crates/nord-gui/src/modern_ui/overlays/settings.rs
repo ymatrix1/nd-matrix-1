@@ -891,14 +891,14 @@ fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
     let min_v = 0.85_f32;
     let max_v = 1.40_f32;
     let drag_id = egui::Id::new("ndm1_ui_scale_drag_preview");
-    let staged: Option<f32> = ui.ctx().data(|d| d.get_temp(drag_id));
+    let staged: Option<f32> = ui.ctx().data(|d| d.get_temp::<f32>(drag_id));
     let display_v = staged.unwrap_or(*scale).clamp(min_v, max_v);
 
     // Track (144px wide, 22px hit target)
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(144.0, 22.0), Sense::click_and_drag());
     let resp = resp
         .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text("Drag to choose UI scale (applies on release to avoid cursor jump)");
+        .on_hover_text("Drag or click to set UI scale (applies on release)");
 
     let compute_val = |pos_x: f32| -> f32 {
         let pad = 7.0;
@@ -912,22 +912,23 @@ fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
     if resp.dragged() {
         if let Some(pos) = resp.interact_pointer_pos() {
             let v = compute_val(pos.x);
-            ui.ctx().data_mut(|d| d.insert_temp(drag_id, Some(v)));
+            ui.ctx().data_mut(|d| d.insert_temp::<f32>(drag_id, v));
             shown = v;
         }
     } else if resp.drag_stopped() {
-        if let Some(v) = staged {
+        let commit = staged.or_else(|| resp.interact_pointer_pos().map(|p| compute_val(p.x)));
+        if let Some(v) = commit {
             *scale = v;
             shown = v;
         }
-        ui.ctx().data_mut(|d| d.insert_temp(drag_id, None::<f32>));
+        ui.ctx().data_mut(|d| d.remove_temp::<f32>(drag_id));
     } else if resp.clicked() {
         if let Some(pos) = resp.interact_pointer_pos() {
             let v = compute_val(pos.x);
             *scale = v;
             shown = v;
         }
-        ui.ctx().data_mut(|d| d.insert_temp(drag_id, None::<f32>));
+        ui.ctx().data_mut(|d| d.remove_temp::<f32>(drag_id));
     }
 
     let p = ui.painter();
