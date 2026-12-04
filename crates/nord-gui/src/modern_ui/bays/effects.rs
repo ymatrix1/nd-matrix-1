@@ -46,61 +46,67 @@ pub fn render_effects_bay(
                 },
             ));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                // Segmented [ Pno | Org | Syn | Glb ] capsule matching HTML
                 if chip_button(ui, "Grp S", state.fx_focus == 5, ACCENT_FX).clicked() {
                     state.fx_focus = 5;
                 }
                 if chip_button(ui, "Grp P", state.fx_focus == 4, ACCENT_FX).clicked() {
                     state.fx_focus = 4;
                 }
-                egui::Frame::NONE
-                    .fill(crate::modern_ui::theme::bg_inset())
-                    .stroke(egui::Stroke::new(
-                        1.0_f32,
-                        crate::modern_ui::theme::border_subtle(),
-                    ))
-                    .corner_radius(egui::CornerRadius::same(6))
-                    .inner_margin(egui::Margin::same(2))
-                    .show(ui, |ui| {
-                        ui.allocate_ui_with_layout(
-                            egui::Vec2::new(118.0, 17.0),
-                            egui::Layout::left_to_right(egui::Align::Center),
-                            |ui| {
-                                ui.spacing_mut().item_spacing.x = 2.0;
-                                for (idx, lbl) in [(1, "Pno"), (0, "Org"), (2, "Syn"), (3, "Glb")] {
-                                    let active = state.fx_focus == idx;
-                                    let fill = if active {
-                                        crate::modern_ui::theme::bg_surface_3()
-                                    } else {
-                                        egui::Color32::TRANSPARENT
-                                    };
-                                    let txt = if active {
-                                        crate::modern_ui::theme::text_primary()
-                                    } else {
-                                        crate::modern_ui::theme::TEXT_MUTED
-                                    };
-                                    if ui
-                                        .add_sized(
-                                            [28.0, 17.0],
-                                            egui::Button::new(
-                                                egui::RichText::new(lbl)
-                                                    .size(9.5)
-                                                    .strong()
-                                                    .color(txt),
-                                            )
-                                            .fill(fill)
-                                            .stroke(egui::Stroke::NONE)
-                                            .corner_radius(egui::CornerRadius::same(4)),
-                                        )
-                                        .on_hover_cursor(egui::CursorIcon::PointingHand)
-                                        .clicked()
-                                    {
-                                        state.fx_focus = idx;
-                                    }
-                                }
-                            },
+                ui.add_space(4.0);
+                // Exact 132x21 segmented [ Pno | Org | Syn | Glb ] capsule (pixel-matched to Grp P / Grp S height)
+                let (cap_rect, _) =
+                    ui.allocate_exact_size(Vec2::new(132.0, 21.0), egui::Sense::hover());
+                ui.painter().rect(
+                    cap_rect,
+                    egui::CornerRadius::same(5),
+                    crate::modern_ui::theme::bg_inset(),
+                    egui::Stroke::new(1.0_f32, crate::modern_ui::theme::border_subtle()),
+                    egui::StrokeKind::Inside,
+                );
+                let inner = cap_rect.shrink(2.0);
+                let seg_w = inner.width() / 4.0;
+                for (i, (idx, lbl)) in [(1, "Pno"), (0, "Org"), (2, "Syn"), (3, "Glb")]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let seg = egui::Rect::from_min_max(
+                        egui::Pos2::new(inner.left() + i as f32 * seg_w, inner.top()),
+                        egui::Pos2::new(inner.left() + (i + 1) as f32 * seg_w, inner.bottom()),
+                    );
+                    let id = ui.make_persistent_id(("fx_focus_seg", idx));
+                    let resp = ui
+                        .interact(seg, id, egui::Sense::click())
+                        .on_hover_cursor(egui::CursorIcon::PointingHand);
+                    let active = state.fx_focus == idx;
+                    if active {
+                        ui.painter().rect_filled(
+                            seg,
+                            egui::CornerRadius::same(4),
+                            crate::modern_ui::theme::bg_surface_3(),
                         );
-                    });
+                    } else if resp.hovered() {
+                        ui.painter().rect_filled(
+                            seg,
+                            egui::CornerRadius::same(4),
+                            crate::modern_ui::theme::bg_surface_2(),
+                        );
+                    }
+                    let txt = if active {
+                        crate::modern_ui::theme::text_primary()
+                    } else {
+                        crate::modern_ui::theme::TEXT_MUTED
+                    };
+                    ui.painter().text(
+                        seg.center(),
+                        egui::Align2::CENTER_CENTER,
+                        lbl,
+                        egui::FontId::proportional(9.5),
+                        txt,
+                    );
+                    if resp.clicked() {
+                        state.fx_focus = idx;
+                    }
+                }
             });
         });
         ui.separator();
