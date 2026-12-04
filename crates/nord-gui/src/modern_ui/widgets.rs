@@ -917,7 +917,7 @@ pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32
         Stroke::new(1.0_f32, theme::border_subtle()),
         egui::StrokeKind::Inside,
     );
-    // Smooth opaque vertical gradient with seamless rounded bottom corners inside the track
+    // Single-mesh smooth vertical gradient with rounded bottom corners (zero seam at any opacity/zoom)
     let inner = rect.shrink(2.0);
     let fill_h = (*value * inner.height()).max(0.0);
     if fill_h > 1.0 {
@@ -933,38 +933,46 @@ pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32
         };
         let top_c = blend_opaque(0.92);
         let bot_c = blend_opaque(0.38);
+        let lerp_c = |t: f32| -> Color32 {
+            let t = t.clamp(0.0, 1.0);
+            let ch =
+                |a: u8, b: u8| -> u8 { ((a as f32) + ((b as f32) - (a as f32)) * t).round() as u8 };
+            Color32::from_rgb(
+                ch(top_c.r(), bot_c.r()),
+                ch(top_c.g(), bot_c.g()),
+                ch(top_c.b(), bot_c.b()),
+            )
+        };
         let top_y = inner.bottom() - fill_h;
-        let cap_h = 6.0_f32.min(fill_h);
-        // Opaque rounded bottom cap (full 3px corner radius, zero alpha overdraw)
-        p.rect_filled(
-            Rect::from_min_max(
-                Pos2::new(inner.left(), inner.bottom() - cap_h),
-                Pos2::new(inner.right(), inner.bottom()),
-            ),
-            CornerRadius {
-                nw: 0,
-                ne: 0,
-                sw: 3,
-                se: 3,
-            },
-            bot_c,
-        );
-        // Contiguous opaque vertical gradient above the rounded bottom corners
-        let grad_bot = inner.bottom() - (cap_h - 1.0).max(0.0);
-        if grad_bot > top_y {
-            let fill_rect = Rect::from_min_max(
-                Pos2::new(inner.left(), top_y),
-                Pos2::new(inner.right(), grad_bot),
-            );
-            let mut mesh = egui::Mesh::default();
-            mesh.colored_vertex(fill_rect.left_top(), top_c);
-            mesh.colored_vertex(fill_rect.right_top(), top_c);
-            mesh.colored_vertex(fill_rect.right_bottom(), bot_c);
-            mesh.colored_vertex(fill_rect.left_bottom(), bot_c);
-            mesh.add_triangle(0, 1, 2);
-            mesh.add_triangle(0, 2, 3);
-            p.add(egui::Shape::mesh(mesh));
+        let r = 3.0_f32.min(fill_h).min(inner.width() * 0.5);
+        let y_curve = (inner.bottom() - r).max(top_y);
+
+        let mut rows: Vec<(f32, f32)> = Vec::with_capacity(7);
+        rows.push((top_y, 0.0));
+        if y_curve > top_y + 0.01 {
+            rows.push((y_curve, 0.0));
         }
+        const ARC_STEPS: usize = 5;
+        for k in 1..=ARC_STEPS {
+            let a = (k as f32 / ARC_STEPS as f32) * (PI * 0.5);
+            let y = (y_curve + r * a.sin()).min(inner.bottom());
+            let inset = r * (1.0 - a.cos());
+            rows.push((y, inset));
+        }
+
+        let mut mesh = egui::Mesh::default();
+        for &(y, inset) in &rows {
+            let t = (y - top_y) / fill_h.max(1e-4);
+            let col = lerp_c(t);
+            mesh.colored_vertex(Pos2::new(inner.left() + inset, y), col);
+            mesh.colored_vertex(Pos2::new(inner.right() - inset, y), col);
+        }
+        for i in 0..(rows.len() - 1) {
+            let base = (i * 2) as u32;
+            mesh.add_triangle(base, base + 1, base + 3);
+            mesh.add_triangle(base, base + 3, base + 2);
+        }
+        p.add(egui::Shape::mesh(mesh));
     }
     let cap_y = (inner.bottom() - 2.5 - *value * (inner.height() - 5.0))
         .clamp(inner.top() + 2.5, inner.bottom() - 2.5);
