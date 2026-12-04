@@ -795,7 +795,7 @@ fn render_top_bar(
             {
                 modern.setup_wizard_open = true;
             }
-            let (m_rect, _) = ui.allocate_exact_size(Vec2::new(48.0, 14.0), egui::Sense::hover());
+            let (m_rect, _) = ui.allocate_exact_size(Vec2::new(50.0, 15.0), egui::Sense::hover());
             {
                 // Live ballistic peak meter driven by AudioMeter + active note energy
                 let raw_peak = audio.meter().snapshot().peak.clamp(0.0, 1.0);
@@ -814,20 +814,49 @@ fn render_top_bar(
                 let cur = if target > prev {
                     prev + (target - prev) * 0.55
                 } else {
-                    (prev * 0.88).max(target)
+                    let decayed = prev * 0.88;
+                    if decayed < 0.004 && target <= 0.002 {
+                        0.0
+                    } else {
+                        decayed.max(target)
+                    }
                 };
                 ui.ctx().data_mut(|d| d.insert_temp(sm_id, cur));
+                if cur > 0.004 || target > 0.004 {
+                    ui.ctx().request_repaint();
+                }
+
+                let meter_color = |t: f32| -> Color32 {
+                    let t = t.clamp(0.0, 1.0);
+                    let lerp = |a: (f32, f32, f32), b: (f32, f32, f32), u: f32| -> Color32 {
+                        Color32::from_rgb(
+                            (a.0 + (b.0 - a.0) * u).round() as u8,
+                            (a.1 + (b.1 - a.1) * u).round() as u8,
+                            (a.2 + (b.2 - a.2) * u).round() as u8,
+                        )
+                    };
+                    let green = (16.0, 185.0, 129.0);
+                    let amber = (245.0, 158.0, 11.0);
+                    let coral = (251.0, 113.0, 133.0);
+                    if t < 0.65 {
+                        lerp(green, (110.0, 210.0, 110.0), t / 0.65)
+                    } else if t < 0.85 {
+                        lerp((110.0, 210.0, 110.0), amber, (t - 0.65) / 0.20)
+                    } else {
+                        lerp(amber, coral, (t - 0.85) / 0.15)
+                    }
+                };
 
                 let p = ui.painter();
                 let lvls = [cur, (cur * 0.93).clamp(0.0, 1.0)];
                 for (row, lvl) in [(1.0_f32, lvls[0]), (8.5_f32, lvls[1])] {
                     let bar = egui::Rect::from_min_size(
                         m_rect.min + Vec2::new(0.0, row),
-                        Vec2::new(m_rect.width(), 4.5),
+                        Vec2::new(m_rect.width(), 5.5),
                     );
                     p.rect(
                         bar,
-                        CornerRadius::same(2),
+                        CornerRadius::same(3),
                         theme::bg_inset(),
                         Stroke::new(1.0_f32, theme::border_subtle()),
                         egui::StrokeKind::Inside,
@@ -835,50 +864,46 @@ fn render_top_bar(
                     let inner = bar.shrink(1.0);
                     let fill_w = inner.width() * lvl;
                     if fill_w >= 1.5 {
-                        // Smooth HTML-style emerald -> amber -> coral fade with clean rounded pill ends
-                        let steps = (fill_w.ceil() as usize).clamp(2, 24);
-                        let sw = fill_w / steps as f32;
-                        for s in 0..steps {
-                            let t = ((s as f32 + 0.5) * sw / inner.width()).clamp(0.0, 1.0);
-                            let col = if t < 0.65 {
-                                let u = t / 0.65;
-                                Color32::from_rgb(
-                                    (16.0 + (245.0 - 16.0) * u * 0.25) as u8,
-                                    (185.0 + (158.0 - 185.0) * u * 0.15) as u8,
-                                    (129.0 + (11.0 - 129.0) * u * 0.25) as u8,
-                                )
-                            } else if t < 0.85 {
-                                let u = (t - 0.65) / 0.20;
-                                Color32::from_rgb(
-                                    (73.0 + (245.0 - 73.0) * u) as u8,
-                                    (181.0 + (158.0 - 181.0) * u) as u8,
-                                    (99.0 + (11.0 - 99.0) * u) as u8,
-                                )
-                            } else {
-                                let u = (t - 0.85) / 0.15;
-                                Color32::from_rgb(
-                                    (245.0 + (251.0 - 245.0) * u) as u8,
-                                    (158.0 + (113.0 - 158.0) * u) as u8,
-                                    (11.0 + (133.0 - 11.0) * u) as u8,
-                                )
-                            };
-                            let x0 = inner.left() + s as f32 * sw;
-                            let x1 = (x0 + sw + 0.4).min(inner.left() + fill_w);
-                            let cr = CornerRadius {
-                                nw: if s == 0 { 2 } else { 0 },
-                                sw: if s == 0 { 2 } else { 0 },
-                                ne: if s + 1 == steps { 2 } else { 0 },
-                                se: if s + 1 == steps { 2 } else { 0 },
-                            };
-                            p.rect_filled(
-                                egui::Rect::from_min_max(
-                                    egui::Pos2::new(x0, inner.top()),
-                                    egui::Pos2::new(x1, inner.bottom()),
-                                ),
-                                cr,
-                                col,
-                            );
+                        // Single unified GPU vertex-colored capsule mesh (smooth gradient, zero banding, rounded ends)
+                        let r = (inner.height() * 0.5).min(fill_w * 0.5);
+                        let x_left = inner.left();
+                        let x_right = inner.left() + fill_w;
+                        let cy = inner.center().y;
+                        let mut cols: Vec<(f32, f32)> = Vec::with_capacity(14);
+                        const CAP_STEPS: usize = 4;
+                        for k in 0..=CAP_STEPS {
+                            let a = std::f32::consts::PI * 0.5 * (k as f32 / CAP_STEPS as f32);
+                            let x = x_left + r * (1.0 - a.cos());
+                            let half_h = r * a.sin();
+                            cols.push((x, half_h));
                         }
+                        // Mid gradient stop pins at 65% and 85% of full track width so colors interpolate smoothly
+                        for stop in [0.65_f32, 0.85_f32] {
+                            let sx = inner.left() + inner.width() * stop;
+                            if sx > x_left + r + 0.2 && sx < x_right - r - 0.2 {
+                                cols.push((sx, r));
+                            }
+                        }
+                        for k in 0..=CAP_STEPS {
+                            let a =
+                                std::f32::consts::PI * 0.5 * (1.0 - (k as f32 / CAP_STEPS as f32));
+                            let x = x_right - r * (1.0 - a.cos());
+                            let half_h = r * a.sin();
+                            cols.push((x, half_h));
+                        }
+                        let mut mesh = egui::Mesh::default();
+                        for &(x, half_h) in &cols {
+                            let t = ((x - inner.left()) / inner.width().max(1e-4)).clamp(0.0, 1.0);
+                            let col = meter_color(t);
+                            mesh.colored_vertex(egui::Pos2::new(x, cy - half_h), col);
+                            mesh.colored_vertex(egui::Pos2::new(x, cy + half_h), col);
+                        }
+                        for i in 0..(cols.len() - 1) {
+                            let base = (i * 2) as u32;
+                            mesh.add_triangle(base, base + 2, base + 3);
+                            mesh.add_triangle(base, base + 3, base + 1);
+                        }
+                        p.add(egui::Shape::mesh(mesh));
                     }
                 }
             }
