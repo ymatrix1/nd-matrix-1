@@ -378,7 +378,7 @@ fn render_top_bar(
 ) {
     let now = ui.ctx().input(|i| i.time);
     ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing.x = 5.0;
+        ui.spacing_mut().item_spacing = Vec2::new(5.0, 6.0);
         // Brand: Black M1 + ND MATRIX 1 (optically centered to 26px bar height)
         m1_badge(ui, 26.0);
         let (brand_rect, _) = ui.allocate_exact_size(Vec2::new(84.0, 26.0), egui::Sense::hover());

@@ -917,18 +917,28 @@ pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32
         Stroke::new(1.0_f32, theme::border_subtle()),
         egui::StrokeKind::Inside,
     );
-    // Smooth GPU vertex-colored vertical gradient with rounded bottom corners inside the track
+    // Smooth opaque vertical gradient with seamless rounded bottom corners inside the track
     let inner = rect.shrink(2.0);
     let fill_h = (*value * inner.height()).max(0.0);
     if fill_h > 1.0 {
-        let top_c = dim_accent(accent, 235);
-        let bot_c = dim_accent(accent, 95);
+        let bg = theme::bg_inset();
+        let blend_opaque = |a: f32| -> Color32 {
+            let mix =
+                |b: u8, c: u8| -> u8 { ((b as f32) * (1.0 - a) + (c as f32) * a).round() as u8 };
+            Color32::from_rgb(
+                mix(bg.r(), accent.r()),
+                mix(bg.g(), accent.g()),
+                mix(bg.b(), accent.b()),
+            )
+        };
+        let top_c = blend_opaque(0.92);
+        let bot_c = blend_opaque(0.38);
         let top_y = inner.bottom() - fill_h;
-        let cap_r = 3.0_f32.min(fill_h);
-        // Rounded bottom cap
+        let cap_h = 6.0_f32.min(fill_h);
+        // Opaque rounded bottom cap (full 3px corner radius, zero alpha overdraw)
         p.rect_filled(
             Rect::from_min_max(
-                Pos2::new(inner.left(), inner.bottom() - cap_r),
+                Pos2::new(inner.left(), inner.bottom() - cap_h),
                 Pos2::new(inner.right(), inner.bottom()),
             ),
             CornerRadius {
@@ -939,8 +949,8 @@ pub fn vertical_fader(ui: &mut Ui, value: &mut f32, accent: Color32, height: f32
             },
             bot_c,
         );
-        // Smooth vertical gradient body above the rounded bottom cap
-        let grad_bot = inner.bottom() - cap_r + 0.5;
+        // Contiguous opaque vertical gradient above the rounded bottom corners
+        let grad_bot = inner.bottom() - (cap_h - 1.0).max(0.0);
         if grad_bot > top_y {
             let fill_rect = Rect::from_min_max(
                 Pos2::new(inner.left(), top_y),
@@ -1036,22 +1046,31 @@ pub fn drawbar_slider(
                 egui::StrokeKind::Inside,
             );
             let norm = (*value as f32) / 8.0;
-            let fill_h = (norm * (rect.height() - 4.0)).max(2.0);
-            let fill_rect = Rect::from_min_max(
-                Pos2::new(rect.left() + 3.0, rect.top() + 2.0),
-                Pos2::new(rect.right() - 3.0, rect.top() + 2.0 + fill_h),
-            );
-            p.rect_filled(
-                fill_rect,
-                CornerRadius::same(2),
-                dim_accent(ACCENT_ORGAN, 200),
-            );
-            let cap_y = (rect.top() + 5.0 + norm * (rect.height() - 10.0))
-                .clamp(rect.top() + 5.0, rect.bottom() - 5.0);
+            let cap_y = (rect.top() + 6.0 + norm * (rect.height() - 12.0))
+                .clamp(rect.top() + 6.0, rect.bottom() - 6.0);
             let cap = Rect::from_center_size(
                 Pos2::new(rect.center().x, cap_y),
                 Vec2::new(rect.width() - 4.0, 8.0),
             );
+            // Stop the amber bar cleanly at cap.top() so it never bleeds through the cap
+            // when an inactive section uses `multiply_opacity`.
+            let fill_bottom = (cap.top() + 0.5).max(rect.top() + 2.0);
+            if fill_bottom > rect.top() + 2.5 {
+                let fill_rect = Rect::from_min_max(
+                    Pos2::new(rect.left() + 3.0, rect.top() + 2.0),
+                    Pos2::new(rect.right() - 3.0, fill_bottom),
+                );
+                p.rect_filled(
+                    fill_rect,
+                    CornerRadius {
+                        nw: 2,
+                        ne: 2,
+                        sw: 0,
+                        se: 0,
+                    },
+                    dim_accent(ACCENT_ORGAN, 200),
+                );
+            }
             let cap_col = if is_white {
                 Color32::WHITE
             } else {

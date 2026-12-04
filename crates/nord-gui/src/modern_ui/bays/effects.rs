@@ -63,7 +63,7 @@ pub fn render_effects_bay(
                     .inner_margin(egui::Margin::same(2))
                     .show(ui, |ui| {
                         ui.allocate_ui_with_layout(
-                            egui::Vec2::new(118.0, 18.0),
+                            egui::Vec2::new(118.0, 17.0),
                             egui::Layout::left_to_right(egui::Align::Center),
                             |ui| {
                                 ui.spacing_mut().item_spacing.x = 2.0;
@@ -81,7 +81,7 @@ pub fn render_effects_bay(
                                     };
                                     if ui
                                         .add_sized(
-                                            [28.0, 18.0],
+                                            [28.0, 17.0],
                                             egui::Button::new(
                                                 egui::RichText::new(lbl)
                                                     .size(9.5)

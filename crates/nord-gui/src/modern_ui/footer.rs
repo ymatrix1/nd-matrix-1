@@ -261,6 +261,26 @@ fn send_mod_wheel(audio: &AudioHandle, norm: f32) {
     });
 }
 
+/// Draws subtle horizontal ribbed wheel lines inside Pitch / Mod / Aftertouch wells.
+fn paint_wheel_ribs(p: &egui::Painter, rect: Rect) {
+    let rib_col = if theme::is_light_mode() {
+        Color32::from_black_alpha(20)
+    } else {
+        Color32::from_white_alpha(20)
+    };
+    let lines = 7;
+    for i in 1..=lines {
+        let y = rect.top() + (rect.height() * (i as f32) / ((lines + 1) as f32));
+        p.line_segment(
+            [
+                Pos2::new(rect.left() + 6.0, y),
+                Pos2::new(rect.right() - 6.0, y),
+            ],
+            Stroke::new(1.0_f32, rib_col),
+        );
+    }
+}
+
 fn render_pitch_wheel(
     ui: &mut Ui,
     state: &mut Stage4PanelState,
@@ -293,6 +313,7 @@ fn render_pitch_wheel(
                 Stroke::new(1.0_f32, theme::border_strong()),
                 egui::StrokeKind::Inside,
             );
+            paint_wheel_ribs(p, rect);
             p.line_segment(
                 [
                     Pos2::new(rect.left(), rect.center().y),
@@ -347,6 +368,7 @@ fn render_mod_wheel(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHand
                 Stroke::new(1.0_f32, theme::border_strong()),
                 egui::StrokeKind::Inside,
             );
+            paint_wheel_ribs(p, rect);
             let fill_h = state.mod_wheel * (rect.height() - 4.0);
             let fill = Rect::from_min_max(
                 Pos2::new(rect.left() + 3.0, rect.bottom() - 2.0 - fill_h),
@@ -401,6 +423,7 @@ fn render_at_wheel(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle)
                 Stroke::new(1.0_f32, theme::border_strong()),
                 egui::StrokeKind::Inside,
             );
+            paint_wheel_ribs(p, rect);
             let fill_h = modern.aftertouch * (rect.height() - 4.0);
             let fill = Rect::from_min_max(
                 Pos2::new(rect.left() + 3.0, rect.bottom() - 2.0 - fill_h),
