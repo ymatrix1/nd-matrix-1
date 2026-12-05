@@ -618,9 +618,10 @@ fn render_keybed(
     const LAST: u8 = 84; // C6
     const WHITES: usize = 29;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click_and_drag());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let white_w = rect.width() / WHITES as f32;
-    let black_w = white_w * 0.64;
-    let black_h = rect.height() * 0.58;
+    let black_w = white_w * 0.60;
+    let black_h = rect.height() * 0.60;
 
     let hit_note = |pos: Pos2| -> Option<(u8, u8)> {
         let rx = pos.x - rect.left();
@@ -675,69 +676,221 @@ fn render_keybed(
     }
 
     let p = ui.painter();
-    p.rect_filled(rect, CornerRadius::same(5), Color32::from_rgb(6, 8, 12));
+    let tray_bg = if theme::is_light_mode() {
+        Color32::from_rgb(148, 163, 184)
+    } else {
+        Color32::from_rgb(7, 9, 14)
+    };
+    p.rect_filled(rect, CornerRadius::same(5), tray_bg);
 
-    // White keys
+    // Helper for smooth vertical gradient quad inside a rect
+    let paint_vgrad = |r: Rect, top_c: Color32, bot_c: Color32| {
+        let mut mesh = egui::Mesh::default();
+        mesh.colored_vertex(r.left_top(), top_c);
+        mesh.colored_vertex(r.right_top(), top_c);
+        mesh.colored_vertex(r.right_bottom(), bot_c);
+        mesh.colored_vertex(r.left_bottom(), bot_c);
+        mesh.add_triangle(0, 1, 2);
+        mesh.add_triangle(0, 2, 3);
+        p.add(egui::Shape::mesh(mesh));
+    };
+
+    // White keys (3D ivory bevel, soft top shadow, tactile front lip, luminous pressed state)
+    let key_top = rect.top() + 3.0;
     let mut wi = 0usize;
     for m in FIRST..=LAST {
         if !is_black_note(m) {
             let kr = Rect::from_min_max(
-                Pos2::new(rect.left() + wi as f32 * white_w + 0.5, rect.top() + 1.0),
+                Pos2::new(rect.left() + wi as f32 * white_w + 0.6, key_top),
                 Pos2::new(
-                    rect.left() + (wi + 1) as f32 * white_w - 0.5,
-                    rect.bottom() - 1.0,
+                    rect.left() + (wi + 1) as f32 * white_w - 0.6,
+                    rect.bottom() - 1.5,
                 ),
             );
             let active = state.mouse_held_note == Some(m)
                 || state.midi_active_keys[usize::from(m)]
                 || state.computer_kb.is_sounding(m);
-            let col = if active {
-                ACCENT_PIANO
-            } else {
-                Color32::from_rgb(232, 238, 246)
+            let cr = CornerRadius {
+                nw: 0,
+                ne: 0,
+                sw: 4,
+                se: 4,
             };
-            p.rect_filled(kr, CornerRadius::same(2), col);
+            if active {
+                // Pressed key: recessed luminous sky-blue gradient + inner shadow
+                p.rect_filled(kr, cr, Color32::from_rgb(14, 165, 233));
+                paint_vgrad(
+                    Rect::from_min_max(kr.min, Pos2::new(kr.right(), kr.bottom() - 3.0)),
+                    Color32::from_rgb(56, 189, 248),
+                    Color32::from_rgb(2, 132, 199),
+                );
+                paint_vgrad(
+                    Rect::from_min_max(kr.min, Pos2::new(kr.right(), kr.top() + 8.0)),
+                    Color32::from_black_alpha(55),
+                    Color32::from_black_alpha(0),
+                );
+            } else {
+                // Unpressed ivory key: bottom 3D thickness lip + smooth ivory face + top bevel shadow
+                p.rect_filled(kr, cr, Color32::from_rgb(196, 205, 218));
+                let face = Rect::from_min_max(kr.min, Pos2::new(kr.right(), kr.bottom() - 3.5));
+                p.rect_filled(
+                    face,
+                    CornerRadius {
+                        nw: 0,
+                        ne: 0,
+                        sw: 3,
+                        se: 3,
+                    },
+                    Color32::from_rgb(246, 249, 253),
+                );
+                paint_vgrad(
+                    Rect::from_min_max(face.min, Pos2::new(face.right(), face.bottom() - 2.0)),
+                    Color32::from_rgb(236, 241, 248),
+                    Color32::from_rgb(252, 253, 255),
+                );
+                // Crisp subtle white specular line above the front lip
+                p.line_segment(
+                    [
+                        Pos2::new(kr.left() + 1.5, face.bottom() - 0.5),
+                        Pos2::new(kr.right() - 1.5, face.bottom() - 0.5),
+                    ],
+                    Stroke::new(1.0_f32, Color32::from_white_alpha(200)),
+                );
+                // Soft ambient shadow cast from top rail
+                paint_vgrad(
+                    Rect::from_min_max(kr.min, Pos2::new(kr.right(), kr.top() + 7.0)),
+                    Color32::from_black_alpha(38),
+                    Color32::from_black_alpha(0),
+                );
+            }
             if m % 12 == 0 {
                 let oct = (m / 12) as i32 - 1;
                 p.text(
-                    Pos2::new(kr.center().x, kr.bottom() - 6.0),
+                    Pos2::new(kr.center().x, kr.bottom() - 10.0),
                     Align2::CENTER_CENTER,
                     format!("C{oct}"),
                     FontId::monospace(8.0),
-                    TEXT_MUTED,
+                    if active {
+                        Color32::from_rgb(240, 249, 255)
+                    } else {
+                        Color32::from_rgb(100, 116, 139)
+                    },
                 );
             }
             wi += 1;
         }
     }
-    // Black keys on top
+
+    // Classic Nord Stage crimson velvet felt strip along the top edge behind the keys
+    p.rect_filled(
+        Rect::from_min_max(
+            Pos2::new(rect.left() + 1.0, rect.top() + 1.0),
+            Pos2::new(rect.right() - 1.0, key_top + 0.5),
+        ),
+        CornerRadius {
+            nw: 4,
+            ne: 4,
+            sw: 0,
+            se: 0,
+        },
+        Color32::from_rgb(159, 18, 57),
+    );
+
+    // Black keys on top (realistic ebony casing, drop shadow, raised glossy top face & sloped front bevel)
     wi = 0;
     for m in FIRST..=LAST {
         if is_black_note(m) {
             let kx = rect.left() + wi as f32 * white_w - black_w * 0.5;
             let kr = Rect::from_min_max(
-                Pos2::new(kx, rect.top() + 1.0),
+                Pos2::new(kx, key_top),
                 Pos2::new(kx + black_w, rect.top() + black_h),
             );
             let active = state.mouse_held_note == Some(m)
                 || state.midi_active_keys[usize::from(m)]
                 || state.computer_kb.is_sounding(m);
-            let col = if active {
-                ACCENT_SYNTH
-            } else {
-                Color32::from_rgb(22, 28, 40)
+            let cr = CornerRadius {
+                nw: 0,
+                ne: 0,
+                sw: 3,
+                se: 3,
             };
-            p.rect(
-                kr,
-                CornerRadius::same(2),
-                col,
-                Stroke::new(1.0_f32, Color32::from_rgb(9, 11, 16)),
-                egui::StrokeKind::Inside,
-            );
+            // Soft realistic drop shadow cast onto white keys
+            let sh_off = if active {
+                Vec2::new(1.0, 1.5)
+            } else {
+                Vec2::new(2.0, 3.2)
+            };
+            p.rect_filled(kr.translate(sh_off), cr, Color32::from_black_alpha(68));
+
+            if active {
+                // Pressed ebony key: luminous violet/sky bevel
+                p.rect(
+                    kr,
+                    cr,
+                    Color32::from_rgb(88, 28, 135),
+                    Stroke::new(1.0_f32, Color32::from_rgb(59, 7, 100)),
+                    egui::StrokeKind::Inside,
+                );
+                let top_face = Rect::from_min_max(
+                    Pos2::new(kr.left() + 2.0, kr.top() + 1.0),
+                    Pos2::new(kr.right() - 2.0, kr.bottom() - 4.5),
+                );
+                paint_vgrad(
+                    top_face,
+                    Color32::from_rgb(192, 132, 252),
+                    Color32::from_rgb(126, 34, 206),
+                );
+                p.line_segment(
+                    [
+                        Pos2::new(top_face.left(), top_face.bottom()),
+                        Pos2::new(top_face.right(), top_face.bottom()),
+                    ],
+                    Stroke::new(1.0_f32, Color32::from_rgb(233, 213, 255)),
+                );
+            } else {
+                // Unpressed ebony key: dark obsidian casing + raised satin top face + specular front bevel
+                p.rect(
+                    kr,
+                    cr,
+                    Color32::from_rgb(10, 13, 20),
+                    Stroke::new(1.0_f32, Color32::from_rgb(4, 6, 10)),
+                    egui::StrokeKind::Inside,
+                );
+                let top_face = Rect::from_min_max(
+                    Pos2::new(kr.left() + 2.2, kr.top() + 1.0),
+                    Pos2::new(kr.right() - 2.2, kr.bottom() - 6.5),
+                );
+                paint_vgrad(
+                    top_face,
+                    Color32::from_rgb(48, 56, 74),
+                    Color32::from_rgb(18, 23, 34),
+                );
+                // Crisp specular front bevel highlight
+                p.line_segment(
+                    [
+                        Pos2::new(top_face.left() + 0.5, top_face.bottom()),
+                        Pos2::new(top_face.right() - 0.5, top_face.bottom()),
+                    ],
+                    Stroke::new(1.1_f32, Color32::from_rgb(82, 95, 122)),
+                );
+                // Subtle side highlights on the raised ebony cap
+                p.line_segment(
+                    [top_face.left_top(), top_face.left_bottom()],
+                    Stroke::new(0.8_f32, Color32::from_white_alpha(24)),
+                );
+            }
         } else {
             wi += 1;
         }
     }
+
+    // Crisp outer tray frame
+    p.rect_stroke(
+        rect,
+        CornerRadius::same(5),
+        Stroke::new(1.0_f32, theme::border_subtle()),
+        egui::StrokeKind::Inside,
+    );
 }
 
 #[cfg(test)]
