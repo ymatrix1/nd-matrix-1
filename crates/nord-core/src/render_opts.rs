@@ -483,7 +483,7 @@ pub struct FirmwareOptions {
     pub synth_wave_bank: bool,
     /// `--synth-fw-fm`: `SynthLayer::fw_fm_voice` (`Fm` layers play `fw_fm::FmVoice`, the firmware
     /// stages `0x124269` / `0x12453F`, instead of the ASSUMED phase-modulation placeholder; opt-in,
-    /// D294: level and `x` (`DM(I2-5)`, re-examined but still `X_DEFAULT = 0.2`, see
+    /// D295: level and `x` (`DM(I2-5)`, re-examined but still `X_DEFAULT = 0.2`, see
     /// `fw_fm/voice.rs`) are not validated against a hardware or LLE clip).
     pub synth_fw_fm: bool,
     /// `--sample-kernel key|ratio`: the `SAMPLES` oscillator picks its 12-tap kernel with the

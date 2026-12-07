@@ -100,9 +100,9 @@ Everything s6 left open for the voice is now decoded from the ARM and SHARC list
 
 - A hardware clip of a pure FM program (one layer, known notes) to compare level and timbre; the FM layers of the six demo programs need layer isolation first.
 - The DSP note term equation (`R10`, `DM(-30, I5)`, `DM(5, I4)`, `DM(25, I4)`: transposition and tune) and the controller word writer on the ARM side.
-- ~~The wiring to `SynthLayer` and the default decision.~~ Done in s10 (D294): opt-in, default off.
+- ~~The wiring to `SynthLayer` and the default decision.~~ Done in s10 (D295): opt-in, default off.
 
-## 10. The depth source `x`, re-examined, and the `SynthLayer` hookup (added 2026-12-06, D294)
+## 10. The depth source `x`, re-examined, and the `SynthLayer` hookup (added 2026-12-06, D295)
 
 **`x` (`DM(I2-5)`).** s6 called this an "image constant 0.2". Re-examined with two cheap, reproducible checks that need no new ARM capture:
 
