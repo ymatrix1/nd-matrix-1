@@ -104,11 +104,18 @@ impl FmProgram {
         })
     }
 
-    /// This program's static inputs with the position word and pitch term of `midi` (fractional).
-    pub fn inputs_at(&self, midi: f32) -> FmInputs {
+    /// This program's static inputs with the position word and pitch term of `midi` (fractional)
+    /// and `depth` in place of the table's `x` (`DM(I2-5)`, see [`X_DEFAULT`]). ASSUMED (D294): no
+    /// firmware word ties the Osc Ctrl knob (plus its LFO and oscillator-envelope modulation, the
+    /// same `fm_amt` the legacy placeholder reads) to `x`, but `x` is a modulation *depth* and Osc
+    /// Ctrl is this layer's FM depth control, so leaving it unwired would make the panel's main FM
+    /// knob (and LFO / envelope to it) functionless on this path; passing it through is a
+    /// plausible, explicitly unverified stand-in, not a measured mapping.
+    pub fn inputs_at(&self, midi: f32, depth: f32) -> FmInputs {
         let mut inp = self.inp;
         inp.pos = [position_word(midi - 60.0); 2];
         inp.p0 = [pitch_term(midi); 2];
+        inp.x = [depth; 2];
         inp
     }
 }

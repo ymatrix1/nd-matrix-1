@@ -20,9 +20,14 @@ use super::{fm_stage1, fm_stage2, FmInputs, FmState, FmTable};
 /// 192 kHz) without ever overflowing (checked by `a_wide_span_of_host_rates_never_overflows_the_ring`).
 const RING_CAP: usize = 16;
 
+/// Below this, `F_SY / host_rate` would not fit a bounded `f32` cursor step (at the limit,
+/// `f32::MIN_POSITIVE` makes it infinite and the drain loop in `next_sample` would never
+/// terminate); well under any real host rate, so it only guards the fallback path.
+const MIN_HOST_RATE: f32 = 1.0;
+
 /// Per-voice phase state and resampler of an [`FmProgram`]. `Copy`, fixed size (no table), so it
 /// fits a polyphonic voice slot without allocating or blowing the voice's stack-footprint budget.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FmVoiceStream {
     ty: u8,
     state: FmState,
@@ -48,6 +53,22 @@ impl FmVoiceStream {
         }
     }
 
+    /// The strip type this stream is currently running (`fm_stage1` for 49 / 53, `fm_stage2`
+    /// otherwise). Compare against the live `FmProgram::ty` to detect a changed selection.
+    pub fn ty(&self) -> u8 {
+        self.ty
+    }
+
+    /// Resets to a fresh phase state for `ty` when it differs from the current one (an edit
+    /// changed the layer's FM selection on an already-sounding voice): a mismatched `ty` would
+    /// otherwise run the wrong stage function on the new table. A no-op, and never a phase
+    /// discontinuity, when `ty` is unchanged.
+    pub fn sync_type(&mut self, ty: u8) {
+        if self.ty != ty {
+            *self = Self::new(ty);
+        }
+    }
+
     fn push_block(&mut self, inp: &FmInputs, table: &FmTable) {
         debug_assert!(self.len + 4 <= RING_CAP, "ring overflow");
         let out = match self.ty {
@@ -70,10 +91,11 @@ impl FmVoiceStream {
 
     /// One sample pair (L, R) at `host_rate` Hz, linearly interpolated from the native `F_SY`
     /// stream of `program`'s stage (`inp` carries this voice's note, see
-    /// [`FmProgram::inputs_at`]). `host_rate` must be positive and finite; a non-finite or
-    /// non-positive rate reads as `F_SY` (no resampling) rather than looping or panicking.
+    /// [`FmProgram::inputs_at`]). A `host_rate` that is not finite or under [`MIN_HOST_RATE`]
+    /// (far below any real host rate) reads as `F_SY` (no resampling) rather than looping or
+    /// panicking: below that floor `F_SY / host_rate` would not fit a bounded `f32` step.
     pub fn next_sample(&mut self, inp: &FmInputs, table: &FmTable, host_rate: f32) -> (f32, f32) {
-        let rate = if host_rate.is_finite() && host_rate > 0.0 {
+        let rate = if host_rate.is_finite() && host_rate >= MIN_HOST_RATE {
             host_rate
         } else {
             F_SY as f32
@@ -101,6 +123,7 @@ impl FmVoiceStream {
 
 #[cfg(test)]
 mod tests {
+    use super::super::voice::X_DEFAULT;
     use super::super::FmProgram;
     use super::*;
 
@@ -111,7 +134,7 @@ mod tests {
     #[test]
     fn at_the_native_rate_the_stream_reproduces_the_stage_exactly() {
         let p = program();
-        let inp = p.inputs_at(60.0);
+        let inp = p.inputs_at(60.0, X_DEFAULT);
         let mut direct_state = FmState::default();
         let mut stream = FmVoiceStream::new(p.ty);
         for _ in 0..20 {
@@ -125,7 +148,7 @@ mod tests {
     #[test]
     fn output_is_finite_at_common_host_rates() {
         let p = program();
-        let inp = p.inputs_at(60.0);
+        let inp = p.inputs_at(60.0, X_DEFAULT);
         for rate in [44_100.0f32, 48_000.0, 88_200.0, 96_000.0, 192_000.0] {
             let mut s = FmVoiceStream::new(p.ty);
             for _ in 0..2000 {
@@ -140,7 +163,7 @@ mod tests {
         // 8 kHz is the engine's own floor (`SynthLayer::new` clamps the sample rate there); well
         // above F_SY is a safety margin, not a real host rate.
         let p = program();
-        let inp = p.inputs_at(60.0);
+        let inp = p.inputs_at(60.0, X_DEFAULT);
         for rate in [8_000.0f32, 11_025.0, 22_050.0, 384_000.0] {
             let mut s = FmVoiceStream::new(p.ty);
             for _ in 0..500 {
@@ -153,7 +176,7 @@ mod tests {
     #[test]
     fn a_non_finite_or_non_positive_rate_falls_back_to_f_sy_instead_of_panicking() {
         let p = program();
-        let inp = p.inputs_at(60.0);
+        let inp = p.inputs_at(60.0, X_DEFAULT);
         let mut s = FmVoiceStream::new(p.ty);
         for bad in [0.0f32, -48_000.0, f32::NAN, f32::INFINITY] {
             let (l, r) = s.next_sample(&inp, &p.table, bad);
@@ -164,16 +187,48 @@ mod tests {
     #[test]
     fn changing_the_note_between_calls_changes_the_audio_without_resetting_the_queue() {
         let p = program();
+        let inp60 = p.inputs_at(60.0, X_DEFAULT);
+        let inp72 = p.inputs_at(72.0, X_DEFAULT);
         let mut s = FmVoiceStream::new(p.ty);
-        let inp60 = p.inputs_at(60.0);
-        let before: Vec<(f32, f32)> = (0..8)
-            .map(|_| s.next_sample(&inp60, &p.table, 48_000.0))
+        for _ in 0..8 {
+            s.next_sample(&inp60, &p.table, 48_000.0);
+        }
+        // Two copies of the same (warmed-up) queue and cursor: one keeps the note, the other
+        // bends it, so the difference below is only the pitch change, not continued warm-up.
+        let mut same_note = s;
+        let mut new_note = s;
+        let held: Vec<(f32, f32)> = (0..8)
+            .map(|_| same_note.next_sample(&inp60, &p.table, 48_000.0))
             .collect();
-        let inp72 = p.inputs_at(72.0);
-        let after: Vec<(f32, f32)> = (0..8)
-            .map(|_| s.next_sample(&inp72, &p.table, 48_000.0))
+        let bent: Vec<(f32, f32)> = (0..8)
+            .map(|_| new_note.next_sample(&inp72, &p.table, 48_000.0))
             .collect();
-        assert_ne!(before, after);
-        assert!(after.iter().all(|(l, r)| l.is_finite() && r.is_finite()));
+        assert_ne!(held, bent);
+        assert!(bent.iter().all(|(l, r)| l.is_finite() && r.is_finite()));
+    }
+
+    #[test]
+    fn sync_type_resets_only_on_a_changed_type() {
+        let mut s = FmVoiceStream::new(49);
+        let p = program();
+        let inp = p.inputs_at(60.0, X_DEFAULT);
+        s.next_sample(&inp, &p.table, 48_000.0);
+        let before = s;
+        s.sync_type(49);
+        assert_eq!(s, before, "same type: no reset");
+        s.sync_type(50);
+        assert_eq!(s.ty(), 50);
+        assert_eq!(s, FmVoiceStream::new(50), "changed type: fresh state");
+    }
+
+    #[test]
+    fn a_pathologically_tiny_positive_rate_falls_back_to_f_sy_instead_of_hanging() {
+        // `F_SY / f32::MIN_POSITIVE` overflows to infinity; without the floor, `self.frac` would
+        // never cross back under 1.0 and the drain loop in `next_sample` would never terminate.
+        let p = program();
+        let inp = p.inputs_at(60.0, X_DEFAULT);
+        let mut s = FmVoiceStream::new(p.ty);
+        let (l, r) = s.next_sample(&inp, &p.table, f32::MIN_POSITIVE);
+        assert!(l.is_finite() && r.is_finite());
     }
 }

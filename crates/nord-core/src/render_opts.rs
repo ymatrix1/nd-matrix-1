@@ -483,8 +483,8 @@ pub struct FirmwareOptions {
     pub synth_wave_bank: bool,
     /// `--synth-fw-fm`: `SynthLayer::fw_fm_voice` (`Fm` layers play `fw_fm::FmVoice`, the firmware
     /// stages `0x124269` / `0x12453F`, instead of the ASSUMED phase-modulation placeholder; opt-in,
-    /// D294: level and `x` (`DM(I2-5)`, corrected from 0.2 to the unwritten `P[-5]` = 0.0) are not
-    /// validated against a hardware or LLE clip).
+    /// D294: level and `x` (`DM(I2-5)`, re-examined but still `X_DEFAULT = 0.2`, see
+    /// `fw_fm/voice.rs`) are not validated against a hardware or LLE clip).
     pub synth_fw_fm: bool,
     /// `--sample-kernel key|ratio`: the `SAMPLES` oscillator picks its 12-tap kernel with the
     /// firmware key rule (`sinc::key_rule`; VERIFIED run and key field, D40) instead of the
@@ -1323,6 +1323,9 @@ impl FirmwareOptions {
         if self.synth_wave_bank {
             crate::synth::prepare_wave_bank(); // parse the tables outside the audio thread
         }
+        // Toggling this, like the other opt-in render-path flags above, takes effect on the very
+        // next sample of every voice, sounding or not: `render.rs` builds a voice's firmware
+        // stream lazily and resets it if the program's strip type changed since.
         engine.synth_a.fw_fm_voice = self.synth_fw_fm;
         engine.synth_b.fw_fm_voice = self.synth_fw_fm;
         engine.synth_c.fw_fm_voice = self.synth_fw_fm;

@@ -85,7 +85,10 @@ fn apply_oscillator(synth: &mut SynthLayer, dec: &SynthLayerDecoded) {
     // `fw_fm_voice` (opt-in, D294): `osc_type` is `FmProgram::select`'s `bank` (1 = FM-H, 2 =
     // FM-I), `osc_category` its `category`; `wave_id` already carries the raw `osc_wave` for `Fm`
     // layers (`map_osc_mode_and_wave`). Built once here (not the audio thread, not per voice,
-    // TD-05): `None` outside `Fm` mode or when the selection has no captured table.
+    // TD-05): `None` outside `Fm` mode or when the selection has no captured table. An edit that
+    // replaces this on an already-sounding voice is safe: `render.rs` re-reads `fw_fm_program`
+    // every sample and resets a voice's stream (`FmVoiceStream::sync_type`) if its strip type no
+    // longer matches, instead of running the old stage function against the new table.
     synth.fw_fm_program = (dec.osc_mode == SynthOscMode::Fm)
         .then(|| crate::synth::FmProgram::select(dec.osc_type, dec.osc_category, dec.wave_id))
         .flatten();
