@@ -20,14 +20,16 @@ pub mod generator;
 mod golden;
 mod stage1;
 mod stage2;
+pub mod stream;
 pub mod table;
 pub mod voice;
 
 pub use generator::{fm_table_for, partial_words};
 pub use stage1::fm_stage1;
 pub use stage2::fm_stage2;
+pub use stream::FmVoiceStream;
 pub use table::{fm_table, FmTable, TABLE_WORDS};
-pub use voice::FmVoice;
+pub use voice::{FmProgram, FmVoice};
 
 use super::fw_sine_warps::sine_poly;
 

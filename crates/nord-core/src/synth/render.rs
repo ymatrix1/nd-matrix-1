@@ -450,6 +450,17 @@ impl SynthLayer {
                         )
                     }
                 }
+                SynthOscMode::Fm if self.fw_fm_voice && v.fw_fm.is_some() => {
+                    // Opt-in (D294): the firmware voice tracks the full pitch chain (octave,
+                    // cents, glide, vibrato, bend) every sample, same as the legacy placeholder.
+                    // The table and P / ARM words are the layer-constant program (TD-05); only the
+                    // position word and pitch term are rebuilt per voice per sample.
+                    let program = self.fw_fm_program.as_ref().expect("checked by the guard");
+                    let inp = program.inputs_at(fm_midi_of_freq(eff_freq));
+                    let stream = v.fw_fm.as_mut().expect("checked by the guard");
+                    let (l, r) = stream.next_sample(&inp, &program.table, self.sample_rate);
+                    (l, Some(r))
+                }
                 SynthOscMode::Fm => {
                     let op3 = (TAU * v.op3_phase).sin();
                     let fb = fm_fb_amt * 1.8 * v.mod_feedback_state;
