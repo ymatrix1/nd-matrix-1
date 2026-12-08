@@ -47,11 +47,11 @@ fn unit(name: &str, default: f32) -> FloatParam {
 impl Default for LayerFxExtraParams {
     fn default() -> Self {
         Self {
-            mod1_amount: unit("Mod 1 Amount", 0.4),
+            mod1_amount: unit("Mod 1 Amount", 0.503937),
             mod2_amount: unit("Mod 2 Amount", MOD2_AMOUNT_DEFAULT),
             eq_mid_freq: FloatParam::new(
                 "EQ Mid Freq",
-                1000.0,
+                999.0,
                 FloatRange::Skewed {
                     min: MID_FREQ_MIN,
                     max: MID_FREQ_MAX,
@@ -146,7 +146,7 @@ mod tests {
         assert_eq!(e.fx_chains[5].mod1_amount, 0.9);
         assert!(e.fx_chains[5].amp_variation && e.fx_chains[5].delay_analog);
         assert_eq!(e.fx_chains[5].eq_mid_freq_hz, 4000.0);
-        assert_eq!(e.fx_chains[4].mod1_amount, 0.4);
+        assert_eq!(e.fx_chains[4].mod1_amount, 0.503937);
         assert!(!e.fx_chains[4].amp_variation);
     }
 
