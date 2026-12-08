@@ -71,13 +71,13 @@ Reading, with the limit stated:
 
 ## Implications
 
-- Flip proposal: D203, updated by D302 (re-run on `origin/main` `bd4d65a55` on 2026-12-08: [fx-defaults-flip.csv](data/fx-defaults-flip.csv) is bit-identical, 0 diffs). **Recommendation for the owner's flip decision:** flip 7 of the 8 words (`comp_amount` 0 -> 0.748, `mod1_amount` 0.40 -> 0.504, `mod2_amount` 0.35 -> 0.504, `delay_time_ms` 375 -> 250, `delay_mix` 0.25 -> 0.504, `delay_feedback` 0.35 -> 0.504, and `eq_mid_freq_hz` 1000 -> 999 which is a 0.1 % no-op). All 7 now have VERIFIED start state in the ARM+SHARC LLE and boot log, and all ported blocks match the firmware model closer than the engine defaults (0.3 to 34.2 dB band error). Keep `reverb_mix` at `0.15` until a reverb port or level correction is the default (its larger firmware amount 0.299 widens the known reverb level gap, and [treble-excess-by-engine](treble-excess-by-engine.md) also observed worse clip scores with `--fx-defaults-firmware` while `reverb_mix` is included).
-- OQ34 narrowed: all 8 chain default words (including the 3 delay words) are now VERIFIED in the LLE and boot log; only the Mod 1 / Mod 2 rate defaults in Hz per type and the owner's flip decision remain open.
+- **Flip status (D302, accepted 2026-12-08):** owner approved the 7-word flip (`LayerFxChain::new` now defaults to `comp_amount = 0.748031`, `mod1_amount = 0.503937`, `mod2_amount = 0.503937`, `delay_time_ms = 250.0`, `delay_mix = 0.503937`, `delay_feedback = 0.503937`, `eq_mid_freq_hz = 999.0`). `reverb_mix` stays at `0.15` behind `--fx-defaults-firmware` until a reverb port or level correction is the default (its larger firmware amount `0.299` widens the known reverb level gap, and [treble-excess-by-engine](treble-excess-by-engine.md) also observed worse clip scores with `--fx-defaults-firmware` while `reverb_mix` is included). `render_hash` is unchanged (`apply_fx_chain` overwrites every field on program load).
+- OQ34 narrowed: all 8 chain default words (including the 3 delay words) are now VERIFIED in the LLE and boot log; only the Mod 1 / Mod 2 rate defaults in Hz per type remain open.
 - `kFx2Type` default 0 (PHAS) is a candidate ninth word, not applied.
 
 ## Follow-ups
 
-1. Owner decides the 7-word flip (D203 / D302); `reverb_mix` stays at 0.15; `render_hash` needs a re-baseline only if a bare-engine hash exists.
+1. Flip `reverb_mix` to `0.299` together with a reverb port or level correction.
 2. Trace what writes `kRvbAmt` 127 in the boot.
 3. Port the Mod 1 / Mod 2 rate defaults in Hz once the per-type rate laws are tabulated (OQ34).
 
