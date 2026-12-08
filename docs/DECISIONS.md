@@ -6,6 +6,7 @@ Each decision records **Context, Decision, Why, Alternatives, Impact**, plus **S
 
 | # | Date | Decision | Status |
 |---|---|---|---|
+| [D303](#d303-verify-ens-spin-and-mod-1-laws-across-all-128-values-and-the-lle-fx-stage-add-opt-in---mod-fx-laws) | 2026-12-08 | Verify ENS, SPIN, and Mod 1 across 0..=127 and `sharc-fxlive`; opt-in `--mod-fx-laws` | proposed |
 | [D302](#d302-the-firmware-leslie-runs-as-a-typed-port-generated-from-the-same-model-with-a-direct-address-table-bit-identical-to-the-tagged-port-about-19-times-cheaper-per-call) | 2026-12-07 | The firmware Leslie runs as a typed port generated from the same model, with a direct address table; bit identical to the tagged port, about 1.9 times cheaper per call | proposed |
 | [D301](#d301-the-sy-output-frame-carries-one-stereo-pair-per-synth-layer-words-0-2-4-the-chain-tap-reads-layer-a-only-by-default-and---sy-slots-opts-into-the-sum) | 2026-12-07 | SY frame slots per layer, `--sy-slots` tap | accepted |
 | [D300](#d300-the-bass-fast-mode-does-not-carry-over-to-the-firmware-leslie-f64-registers-are-slower-than-the-single-precision-path-nothing-changes-the-budget-stays-unmet) | 2026-12-07 | The Bass fast mode does not carry over to the Leslie: f64 registers are not faster, nothing changes | accepted |
@@ -2171,6 +2172,16 @@ The rate matches in all three; the score of the clock word is better than flag o
 - **Alternatives:** Hand written fused hot loops (rejected: the whole instruction stream is the hot path, a generator covers all of it and cannot drift from the listing); a `build.rs` generator (rejected: the checked in source is reviewable and needs no build step, a test guards freshness); keeping the 400 line file rule for the generated files (rejected: 350 to 630 line generated tables, like `prog_proc.rs`).
 - **Open:** Bass stage alone is about 1.0 to 1.4 ms per block against the 0.8 ms budget of the whole engine (1.3 to 1.7x over); Farfisa with its ring is at the budget. Next: unroll the generator loops, SIMD over the two PEs, exact skipping of unheld voices, a second core (TD-15, s19).
 - **Impact:** `crates/nord-core/src/organ/b3_bass_fw/` (`plan.rs`, `compile.rs`, `fastexec.rs`, `native_gen.rs`, `tables.rs`, `mod.rs`, generated `native_*.rs`), `b3_bass_stage.rs`, `farfisa_fw/mod.rs` (test); TD-15, ROADMAP 7b.3, [organ-engine](specs/organ-engine.md), [organ-farfisa-bass](research/organ-farfisa-bass.md) s19.
+
+### D303. Verify ENS, SPIN, and Mod 1 laws across all 128 values and the LLE FX stage; add opt-in `--mod-fx-laws`
+
+- **Status:** proposed 2026-12-08 (bean `ns4-7tpv`)
+- **Decided by:** Gemini (agent), on the `05-mod-fx-ens-spin` task; defaults unchanged pending owner OK.
+- **Context:** `audio-remaining` row 6 noted that ENS/SPIN amount/rate laws and Mod 1 knots still rested on 44-knot / 11-sample evidence without full 0..=127 ARM or dense LLE FX stage verification.
+- **Decision:** Captured all 128 values (`0..=127`) on the piano unit for ENS (8, 9), SPIN (10, 11), and Mod 1 RM/A-WAH (4..=6), compared organ/piano/synth unit kinds for ENS/SPIN, and ran `sharc-fxlive` vs `fx_live_native` over a 13-point dense grid (including non-knots) with both port words and ARM-captured words. Fixed `fx_live_native` (`pump: true` for `mod1`) so `M1-PUMP0` matches `sharc-fxlive` (`-545.7..-139.9 dB`). Added opt-in `FirmwareFx::mod_fx_laws` (`--mod-fx-laws`, off in `DEFAULT`/`ALL`/`PARITY`/`OFF`) for: (1) SPIN `c[-17] = 0x21d2b` floor + `c[-17], c[-16], c[-15], c[-12]` phase/ramp scaling by `F / fs`; (2) ENS `c[6], c[7], c[10]` delay scaling by `fs / F`; (3) RM `c[-32]` 128-entry ARM table; (4) A-WAH `c[-20] = (v / 256)^2`.
+- **Why:** Over 0..=127: ENS laws are exact linear (`3.2e-7` error; synth unit writes 2x depth on `c[2..4]`); SPIN `WORDS_10/11` had a stale `c[-17] = 0xaa2e6` snapshot clamping `rate < 64` to 64 (`-21.1 dB` null vs ARM->LLE at `(36, 64)`) and omitted phase scaling; RM 44-knot linear interpolation had 1.34 % error at `v = 116` (`-17.2 dB` null vs ARM->LLE); A-WAH `c[-20]` is exact `(v / 256)^2` (`9.92e-4` error on 44 knots at `v = 20`, `-28.2 dB` null).
+- **Alternatives:** Flip `DEFAULT` immediately (rejected: `_common.md` requires owner OK for default flips).
+- **Impact:** `crates/nord-core/src/fx/` (`firmware_fx.rs`, `firmware_fx_ports.rs`, `fw_mod2_law_stage.rs`, `fw_mod1_rest.rs`, `modulation.rs`), `render_opts.rs`, `crates/nord-tools/src/bin/fx_live_native.rs`, `docs/specs/effects-and-routing.md`, `docs/research/fx-mod1-validation.md`, `docs/research/fx-mod2-validation.md`, `docs/research/audio-remaining.md`.
 
 ### D302. The firmware Leslie runs as a typed port generated from the same model, with a direct address table; bit identical to the tagged port, about 1.9 times cheaper per call
 

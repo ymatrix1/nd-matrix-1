@@ -957,6 +957,7 @@ impl FirmwareOptions {
         }
         o.fx.mod1_unit_calls |= has("--mod1-unit-calls");
         o.fx.compressor_first |= has("--fx-compressor-first");
+        o.fx.mod_fx_laws |= has("--mod-fx-laws");
         if let Some(v) = value("--amp-path") {
             o.amp_path = Some(parse_amp_path(v)?);
         }
@@ -1557,6 +1558,9 @@ impl FirmwareOptions {
         }
         if self.fx.compressor_first {
             parts.push("fx-compressor-first".into());
+        }
+        if self.fx.mod_fx_laws {
+            parts.push("mod-fx-laws".into());
         }
         if let Some(a) = self.amp_path {
             parts.push(format!("amp={}", if a { "firmware" } else { "engine" }));
