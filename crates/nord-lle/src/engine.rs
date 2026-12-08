@@ -129,9 +129,16 @@ impl<A: ArmHost> LleEngine<A> {
             names.push(c.name);
             nodes.push(c.node);
         }
+        let mut bus = AudioBus::new(nodes, routes)?;
+        if nord_sharc::runner::lle_system::sy_layers_enabled()
+            && names.iter().any(|n| n == "sy")
+            && names.iter().any(|n| n == "fx1")
+        {
+            nord_sharc::runner::lle_system::enable_sy_layer_routes(&mut bus, &names, "sy", "fx1")?;
+        }
         Ok(Self {
             arm,
-            bus: AudioBus::new(nodes, routes)?,
+            bus,
             router,
             clock: Clock::default(),
             stats: Stats::default(),

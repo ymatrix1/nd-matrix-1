@@ -18,7 +18,9 @@
 use nord_sharc::audio_clock::FRAME_RATE_HZ;
 use nord_sharc::runner::audio::wav_bytes;
 use nord_sharc::runner::fx_run::read_wav;
-use nord_sharc::runner::lle_system::{build_bus, build_node, NodeSpec};
+use nord_sharc::runner::lle_system::{
+    build_bus, build_node, enable_sy_layer_routes, sy_layers_enabled, NodeSpec,
+};
 use nord_sharc::runner::pass_sched::Engine;
 use std::fmt::Write as _;
 
@@ -86,6 +88,9 @@ fn run(args: &[String]) -> Result<String, String> {
     }
     let names: Vec<String> = a.nodes.iter().map(|s| s.name.clone()).collect();
     let mut bus = build_bus(&names, nodes, &a.routes)?;
+    if sy_layers_enabled() && names.iter().any(|n| n == "sy") && names.iter().any(|n| n == "fx1") {
+        enable_sy_layer_routes(&mut bus, &names, "sy", "fx1")?;
+    }
     for (n, f) in &a.in_wavs {
         let i = names
             .iter()
