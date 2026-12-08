@@ -1325,7 +1325,12 @@ impl FirmwareOptions {
         }
         // Toggling this, like the other opt-in render-path flags above, takes effect on the very
         // next sample of every voice, sounding or not: `render.rs` builds a voice's firmware
-        // stream lazily and resets it if the program's strip type changed since.
+        // stream lazily and resets it if the program's strip type changed since. The FM and
+        // P-word caches `FmProgram::select` needs are warmed unconditionally by
+        // `Stage4Engine::new`, not here: `apply_decoded_layer` builds `fw_fm_program` for every
+        // `Fm`-mode layer regardless of this flag (so a flag flip mid-note has the program ready,
+        // D295), so gating the warm-up on `synth_fw_fm` would miss the flag-off case that still
+        // reaches `FmProgram::select` on the very first `Fm` program load (CodeRabbit, PR #866).
         engine.synth_a.fw_fm_voice = self.synth_fw_fm;
         engine.synth_b.fw_fm_voice = self.synth_fw_fm;
         engine.synth_c.fw_fm_voice = self.synth_fw_fm;

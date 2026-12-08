@@ -402,7 +402,7 @@ mod tests {
     }
 
     #[test]
-    fn fm_h_or_fm_i_builds_the_layer_constant_fw_fm_program_opt_in_d294() {
+    fn fm_h_or_fm_i_builds_the_layer_constant_fw_fm_program_opt_in_d295() {
         let h = apply(&SynthLayerDecoded {
             osc_mode: SynthOscMode::Fm,
             osc_type: 1,

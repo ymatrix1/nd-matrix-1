@@ -95,7 +95,7 @@ pub use fw_filter::{
     FW_CUTOFF_MAX_FRACTION, FW_CUTOFF_MIN_HZ,
 };
 pub use fw_fm::{
-    fm_stage1, fm_stage2, fm_table, fm_table_for, partial_words as fm_partial_words,
+    fm_stage1, fm_stage2, fm_table, fm_table_for, partial_words as fm_partial_words, prepare_fm,
     voice::midi_of_freq as fm_midi_of_freq, FmInputs, FmProgram, FmState, FmTable, FmVoice,
     FmVoiceStream, TABLE_WORDS as FM_TABLE_WORDS,
 };

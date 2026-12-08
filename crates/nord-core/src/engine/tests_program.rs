@@ -171,11 +171,16 @@ fn apply_program_routes_synth_layer_params_through_synth_params() {
 #[test]
 fn fm_program_renders_through_the_opt_in_firmware_voice_and_differs_from_the_placeholder() {
     let mut prog = crate::cbin::ProgramDecoded::default();
-    // Section enable and the scene mask, not only the per-layer flags below: belt and braces so
-    // the "non-silent" and "differs from the placeholder" checks cannot read organ or piano bleed
-    // (the default `ProgramDecoded` scene enables all three sections, D22-era `test_7_layer`).
+    // Section enable and both scene masks explicitly, not only the per-layer flags below: belt
+    // and braces so the "non-silent" and "differs from the placeholder" checks cannot read organ
+    // or piano bleed. `global.scene_2_mask` defaults to all seven layer bits (`ProgramDecoded`,
+    // D22-era `test_7_layer`) and only falls back to `scene_1_mask` when it is zero; leaving it
+    // untouched here would keep organ A and piano A in scene II regardless of the `enabled`
+    // fields below, which `apply_organ_section` / `apply_piano_section` do not read for muting
+    // (CodeRabbit, PR #866).
     prog.global.section_enable_i = 0b001; // synth only
-    prog.global.scene_1_mask = 0;
+    prog.global.scene_1_mask = 1 << 4; // Synth A only
+    prog.global.scene_2_mask = 1 << 4; // Synth A only
     prog.organ.layer_a_enabled = false;
     prog.organ.layer_b_enabled = false;
     prog.piano.layer_a.enabled = false;

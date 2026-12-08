@@ -9,8 +9,10 @@ updated_at: 2026-12-07T02:20:39Z
 
 ## Context
 
-audio-remaining row 10 (FM banks 1 and 2). D92/D96/D107 decoded and bit-exact ported the FM
-stages (`synth/fw_fm/`) and wired `FmVoice`'s pitch, P and ARM words, but left three things open:
+audio-remaining row 10 (FM banks 1 and 2). D92/D96/D107 decoded the FM stages (`synth/fw_fm/`; the
+Python models are bit exact against the ARM/SHARC oracle, the Rust port matches them within
+tolerance, measured 6e-7, not bit for bit) and wired `FmVoice`'s pitch, P and ARM words, but left
+three things open:
 the output level (no FM clip exists), the depth source `x` (`DM(I2-5)`, tagged ASSUMED "image
 constant 0.2"), and the hookup into `SynthLayer` (nothing on the default or opt-in render path
 ever called `FmVoice`).
