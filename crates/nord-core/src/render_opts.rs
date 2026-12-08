@@ -2654,6 +2654,28 @@ mod tests {
         d.apply_to(&mut e);
         assert!(!e.organ_a.legacy_vox && !e.organ_b.legacy_vox);
     }
+
+    #[test]
+    fn mod_fx_laws_parses_summarizes_and_applies_to_fx_chains() {
+        let d = FirmwareOptions::default();
+        assert!(!d.fx.mod_fx_laws && !FirmwareOptions::firmware_all().fx.mod_fx_laws);
+        assert!(!d.summary().contains("mod-fx-laws"));
+
+        let o = FirmwareOptions::from_args(&args(&["--mod-fx-laws"])).unwrap();
+        assert!(o.fx.mod_fx_laws && o.summary().contains("mod-fx-laws"));
+
+        let combined =
+            FirmwareOptions::from_args(&args(&["--firmware-fx-ports", "parity", "--mod-fx-laws"]))
+                .unwrap();
+        assert!(combined.fx.mod_fx_laws && combined.fx.mod2 && !combined.fx.reverb);
+
+        let mut e = Stage4Engine::new(48_000.0);
+        d.apply_to(&mut e);
+        assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.mod_fx_laws));
+
+        o.apply_to(&mut e);
+        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod_fx_laws));
+    }
 }
 
 #[cfg(test)]

@@ -122,6 +122,12 @@ fn rm_and_awah_exact_laws_match_arm_between_knots() {
     rm.set_exact_laws(true);
     rm.set_params(116, 64);
     assert_eq!(rm.st.ctx[index(-32)], 0x889_8d00, "exact ARM word at v=116");
+    // All 44 dense knots in RM_RATE_128 match fw_mod1_dense::RATES[0] (verified at every knot).
+    let knots_dense = dense::dense(4, -32).unwrap();
+    for (k, &v) in super::super::fw_mod2_dense::KNOTS.iter().enumerate() {
+        rm.set_params(v, 64);
+        assert_eq!(rm.st.ctx[index(-32)], knots_dense[k], "RM knot v={v}");
+    }
 
     let mut awah = FwMod1Rest::new(6, 20, 64, f_dsp).unwrap();
     awah.set_exact_laws(true);

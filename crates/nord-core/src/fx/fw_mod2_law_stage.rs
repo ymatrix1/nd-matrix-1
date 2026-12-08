@@ -45,11 +45,7 @@ struct Spec {
 
 fn spec(ty: u8, exact_laws: bool) -> Option<Spec> {
     let ens_delay: &[i32] = if exact_laws { &[6, 7, 10] } else { &[] };
-    let spin_phase: &[i32] = if exact_laws {
-        &[-17, -16, -15, -12]
-    } else {
-        &[]
-    };
+    let spin_phase: &[i32] = if exact_laws { &[-17, -16, -12] } else { &[] };
     let (routine, base, row, words, amt, rate, phase, delay): (_, _, _, _, _, _, &[i32], &[i32]) =
         match ty {
             0 => (
@@ -179,6 +175,9 @@ pub(super) struct FwLawStage {
     /// `F / fs` for phase increments, `fs / F` for delays.
     phase_scale: f64,
     delay_scale: f64,
+    /// SPIN `c[-15]` acceleration scaled by `(F / fs)^2` and its fractional accumulator.
+    spin_accel_target: f64,
+    spin_accel_accum: f64,
     input: [[f32; 2]; 4],
     output: [[f32; 2]; 4],
     pos: usize,
@@ -245,6 +244,8 @@ impl FwLawStage {
             st,
             phase_scale: ratio,
             delay_scale: 1.0 / ratio,
+            spin_accel_target: 0.0,
+            spin_accel_accum: 0.0,
             input: [[0.0; 2]; 4],
             output: [[0.0; 2]; 4],
             pos: 0,
@@ -349,6 +350,13 @@ impl FwLawStage {
             self.st.ctx[index(-15)] = (-100.0 - swing).to_bits();
         }
         self.scale_words(&sp, true);
+        if self.exact_laws && sp.routine == Routine::Spin {
+            // `c[-15]` is acceleration per 4-frame call, so it scales by `(F / fs)^2` to keep
+            // the physical ramp duration constant across sample rates.
+            let raw_accel = self.st.ctx[index(-15)] as i32;
+            self.spin_accel_target = f64::from(raw_accel) * self.phase_scale * self.phase_scale;
+            self.spin_accel_accum = 0.0;
+        }
     }
 
     /// Pushes one frame and returns the frame of the previous block at the same position.
@@ -360,6 +368,12 @@ impl FwLawStage {
         if self.pos == 4 {
             self.pos = 0;
             let routine = spec(self.ty, self.exact_laws).map_or(Routine::Ens, |s| s.routine);
+            if self.exact_laws && routine == Routine::Spin {
+                self.spin_accel_accum += self.spin_accel_target;
+                let step = self.spin_accel_accum.trunc() as i32;
+                self.spin_accel_accum -= f64::from(step);
+                self.st.ctx[index(-15)] = step as u32;
+            }
             let mut block: [f32; 8] = std::array::from_fn(|i| self.input[i / 2][i % 2]);
             process(routine, &mut self.st, &mut block);
             for (i, o) in self.output.iter_mut().enumerate() {
@@ -647,17 +661,34 @@ mod tests {
             assert!(exact.exact_laws());
             assert_eq!(word(&exact, -17), 0x21d2b, "ARM rate floor");
 
-            // At double sample rate, phase increments and ramp step halve.
-            let doubled = FwLawStage::new_with_laws(ty, 36, 64, f_dsp * 2.0, true).unwrap();
+            // At double sample rate, speed bounds halve (F/fs) while acceleration scales by (F/fs)^2
+            // so the elapsed ramp time in seconds stays consistent across sample rates.
+            let mut exact_r32 = FwLawStage::new_with_laws(ty, 32, 64, f_dsp, true).unwrap();
+            let mut doubled = FwLawStage::new_with_laws(ty, 32, 64, f_dsp * 2.0, true).unwrap();
             assert!(
-                (word(&doubled, -16) as f64 / word(&exact, -16) as f64 - 0.5).abs() < 1e-4,
+                (word(&doubled, -16) as f64 / word(&exact_r32, -16) as f64 - 0.5).abs() < 1e-4,
                 "c[-16] scales by F/fs"
             );
             assert!(
-                (word(&doubled, -17) as f64 / word(&exact, -17) as f64 - 0.5).abs() < 1e-4,
+                (word(&doubled, -17) as f64 / word(&exact_r32, -17) as f64 - 0.5).abs() < 1e-4,
                 "c[-17] scales by F/fs"
             );
-            assert_eq!(word(&doubled, -15), 21, "c[-15] ramp step halves from 42");
+            let ramp_time_s = |st: &mut FwLawStage, fs: f64| -> f64 {
+                let target = word(st, -16);
+                let mut frames = 0usize;
+                while word(st, -12) < target && frames < 200_000 {
+                    st.process_frame([0.1, 0.1]);
+                    frames += 1;
+                }
+                assert_eq!(word(st, -12), target, "type {ty} reached target");
+                frames as f64 / fs
+            };
+            let t1 = ramp_time_s(&mut exact_r32, f64::from(f_dsp));
+            let t2 = ramp_time_s(&mut doubled, f64::from(f_dsp) * 2.0);
+            assert!(
+                (t1 - t2).abs() < 2.0e-3,
+                "type {ty} ramp time mismatch: {t1:.4}s vs {t2:.4}s"
+            );
         }
     }
 

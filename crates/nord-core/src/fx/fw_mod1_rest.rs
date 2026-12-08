@@ -153,8 +153,14 @@ pub(super) fn to_word(law: &Law, x: f32) -> u32 {
     }
 }
 
-/// Exact `kFx1RateClkDiv` phase increment `c[-32]` of RM (`kFx1Type` 4, 5) at every 0..=127
-/// value (`fx-mod1-validation`, `v = 0, 1` from `SAMPLES` as in `fw_mod1_dense.rs`).
+/// Exact `kFx1RateClkDiv` phase increment `c[-32]` of RM (`kFx1Type` 4, 5) at every `0..=127`
+/// value.
+///
+/// Provenance: `VERIFIED` at all 44 `fw_mod2_dense::KNOTS` against `fw_mod1_dense::RATES[0]`
+/// (test `rm_and_awah_exact_laws_match_arm_between_knots`) and `VERIFIED` across `v = 2..=127`
+/// by ARM harness capture (`tools/fx_mod2_dense.py --slot Fx1` on `bank0_CODE.bin` /
+/// `bank0_SRAM.bin` with `settled.snap`, `0` differing words; `v = 0, 1` from
+/// `fw_mod1_data::RATE_4`, `docs/research/fx-mod1-validation.md` s4).
 #[rustfmt::skip]
 const RM_RATE_128: [u32; 128] = [
     0x38400, 0x3b700, 0x3ed00, 0x42600, 0x46300, 0x4a300, 0x4e700, 0x52e00, 0x57a00, 0x5ca00, 0x61e00, 0x67800, 0x6d600, 0x73a00, 0x7a400, 0x81300,
