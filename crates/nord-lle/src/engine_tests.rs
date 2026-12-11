@@ -388,6 +388,7 @@ fn a_bad_smp_descriptor_is_counted_and_skipped_and_the_engine_keeps_running() {
 
 #[test]
 fn wrapped_sy_and_fx1_nodes_construct_and_deliver_layer_ports_when_enabled() {
+    use crate::engine::{FX_COMM, SY_COMM};
     use crate::golden::tap::Tap;
     use crate::node::TierNode;
     use nord_sharc::runner::audio_bus_node::{LAYER_B_FX_PORT, LAYER_C_FX_PORT};
@@ -456,46 +457,52 @@ fn wrapped_sy_and_fx1_nodes_construct_and_deliver_layer_ports_when_enabled() {
         Box::new(tapped)
     };
 
-    let saw = Rc::new(RefCell::new(Vec::new()));
-    let sy = ChipNode {
-        comm: 1,
-        core: 1,
-        name: "sy".into(),
-        node: wrap(Box::new(SyStub {
-            enabled: false,
-            b: vec![[0.25, -0.25]; 2],
-            c: vec![[0.5, -0.5]; 2],
-        })),
+    let build = |sy_layers: bool| {
+        let saw = Rc::new(RefCell::new(Vec::new()));
+        let sy = ChipNode {
+            comm: SY_COMM,
+            core: 0,
+            name: "synth".into(),
+            node: wrap(Box::new(SyStub {
+                enabled: false,
+                b: vec![[0.25, -0.25]; 2],
+                c: vec![[0.5, -0.5]; 2],
+            })),
+        };
+        let fx1 = ChipNode {
+            comm: FX_COMM,
+            core: 1,
+            name: "effects".into(),
+            node: wrap(Box::new(FxStub { saw: saw.clone() })),
+        };
+        let routes = vec![
+            Route {
+                from: 0,
+                to: Dest::Node(1),
+                gain: 1.0,
+            },
+            Route {
+                from: 1,
+                to: Dest::Host,
+                gain: 1.0,
+            },
+        ];
+        let mut engine = LleEngine::new_with_sy_layers(
+            FakeArm::default(),
+            vec![sy, fx1],
+            routes,
+            Precision::Exact,
+            sy_layers,
+        )
+        .unwrap();
+        engine.render(8).unwrap();
+        saw
     };
-    let fx1 = ChipNode {
-        comm: 3,
-        core: 1,
-        name: "fx1".into(),
-        node: wrap(Box::new(FxStub { saw: saw.clone() })),
-    };
-    let routes = vec![
-        Route {
-            from: 0,
-            to: Dest::Node(1),
-            gain: 1.0,
-        },
-        Route {
-            from: 1,
-            to: Dest::Host,
-            gain: 1.0,
-        },
-    ];
-    let mut engine = LleEngine::new_with_sy_layers(
-        FakeArm::default(),
-        vec![sy, fx1],
-        routes,
-        Precision::Exact,
-        true,
-    )
-    .unwrap();
-    engine.render(8).unwrap();
 
-    let recorded = saw.borrow();
+    assert!(build(false).borrow().is_empty(), "opt-out leaves ports off");
+
+    let off_or_on = build(true);
+    let recorded = off_or_on.borrow();
     let b_frames: Vec<Frame> = recorded
         .iter()
         .filter(|(p, _)| *p == LAYER_B_FX_PORT)
