@@ -2,7 +2,7 @@
 
 - **Checked:** 2026-12-16
 - **Sources:** [D113](../DECISIONS.md), [organ-k-controls](organ-k-controls.md), [audio-remaining](audio-remaining.md) rows 3 and 9, D292, D304, D306, #887, #889.
-- **Question:** does the single `K = 2.8` still hold per organ engine (B3, Vox, Pipe, Farfisa, Bass) against LLE `pno1`/`org` and the hardware clips, and does FIR0 (D304/D306) or the live chain explain it?
+- **Question:** does the single `K = 2.8` still hold per organ engine (B3, Vox, Pipe, Farfisa, Bass) against LLE `pno1`/`org` (firmware is the only oracle), and does FIR0 (D304/D306) or the live chain explain it?
 
 ## Result: negative, no measurement was taken
 
@@ -25,8 +25,8 @@ The session had about 12 minutes before its hard deadline (22:40 local, 2026-12-
 
 `K = 2.8` is unrefuted but unrevalidated on the post-D292/#889 chain.
 
-## Follow-ups
+## Follow-ups (rescoped by the owner: firmware is the only oracle, no hardware clips)
 
-1. With `.reference/` present, run `tools/organ_k_controls.py` and `tools/compare_core_lle.py` per engine on the 26 `pno1` organ programs, default and `B3Wheels`, and fill the table.
-2. Run `tools/dsp_lane_vs_hw.py` on the B3 and Vox hardware clips for the same chain.
-3. Only if a per-engine gap above about 2 dB survives, add an opt-in per-engine `K` with a test (default unchanged; the B3Wheels flip D225 stays with b3-presence-d225).
+1. The main checkout has `.reference/`; a session with time should run `tools/compare_core_lle.py` per organ engine (B3, Vox, Pipe, Farfisa, Bass) on the 26 `pno1` organ programs, default and `B3Wheels`, and fill the table.
+2. Search the ORG core 2 / lane mixer / send-gain code for the words that set each engine's level (gains, lane mixer, send gains, `K`). If a word is found, implement it opt-in with a test; if not, record a negative result.
+3. Default unchanged; the B3Wheels flip D225 stays with b3-presence-d225.
