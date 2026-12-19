@@ -108,6 +108,8 @@ Reading the table by program: the D173 firmware FX ports (delay laws and time, c
 
 A first run of this audit reported 26 flagged and 5 over programs at 44.1 kHz; that was a measurement defect (the periodogram cut the 44.1 kHz window to 65,536 frames, 1.49 s, dropping the release), fixed by zero padding the full window (`power_spectrum_padded`) and re-measured. 48 and 96 kHz were unaffected (their windows are exact powers of two).
 
+**Update 2026-12-18 (D329, PR 953):** resolved by running the FX chain at a canonical 48 kHz behind a converter; the stages are not the answer per flag, the whole chain follows the rate. Census before and after, attribution and the remaining programs: [host-rate-census](host-rate-census.md).
+
 ## 6. Output health
 
 | Test | Programs | NaN / Inf | Panics | Silent | Samples above 1.0 | Programs with samples at 1.0 |

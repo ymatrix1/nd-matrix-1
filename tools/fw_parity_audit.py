@@ -181,10 +181,12 @@ def velocity_rows(programs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for fam in sorted({family(p) for p in programs}):
         members = [p for p in programs if family(p) == fam and audible(p)]
         for v in sorted({v for p in members for v in p.get("velocities", {})}, key=int):
+            # A silenced render has no spectral delta but keeps its level change.
             ds = [
-                p["velocities"][v]["d_rms_db"]
+                rec.get("d_rms_db", rec.get("d_rms_level_only_db"))
                 for p in members
-                if "d_rms_db" in p.get("velocities", {}).get(v, {})
+                if (rec := p.get("velocities", {}).get(v, {}))
+                and ("d_rms_db" in rec or "d_rms_level_only_db" in rec)
             ]
             renders = [p.get("velocities", {}).get(v, {}) for p in members]
             if ds or any("panic" in r for r in renders):

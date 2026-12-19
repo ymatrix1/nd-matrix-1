@@ -320,3 +320,10 @@ def test_table_keeps_the_full_primary_health_and_quotes_csv_fields(tmp_path):
 
     rows = list(_csv.reader(csv_path.read_text().splitlines()))
     assert len(rows[1]) == 6 and rows[1][0] == p["entry"]
+
+
+def test_velocity_rows_keep_a_silenced_render_level_loss():
+    p = prog("p", 0.0, 0)
+    p["velocities"] = {"40": {"d_rms_level_only_db": -120.0}}
+    rows = fa.velocity_rows([p])
+    assert rows and rows[0]["min_d_rms_db"] == -120.0
