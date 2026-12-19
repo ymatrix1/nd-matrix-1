@@ -187,11 +187,15 @@ The Synth page selectors, VELOCITY and GROUP shifts, ARP RUN, OSC CTRL and the o
 |---|---|---|
 | `Edit { edits, host }` | the dial emits that `SynthParam` / `SynthEdit` variant (`|` separates alternatives, such as the waveform pick sending `Waveform(`, `FmRatio(` or `WavetableIndex(`); `host` is the host parameter of the same setting when one exists | 33 |
 | `Ui(reason)` | navigation or browsing that the dial does itself (ARP page number, pattern step cursor, sample list browse); no layer edit | 10 |
-| `Gap(reason)` | engine cannot honour it | 1 (`pitch_smp.sample` right dial, SAMPLE OPT: Natural / No Dyn / Fast Atk need the sample preset data) |
+| `Gap(reason)` | engine cannot honour it | 0 (SAMPLE OPT, `pitch_smp.sample` right dial, reaches the engine as `SampleDynamics`, ASSUMED rules) |
 
 Tests: `synth_dials.rs` checks every named edit exists in the audio edit enums (`audio/edits/synth/{param,pattern,mod}.rs`) and the inventory test checks every `host` id in `nord-plugin`; the GUI test `ui_state/synth/dials_table_tests.rs` turns every dial of every page (`SynthPage::dial_key(mode)`), compares the edit it emits with the cell (`Edit` cells emit one of the listed variants, `Ui` and `Gap` cells emit no audio edit) and checks the labels and the gap flag against `dial_defs`. Provenance: page and dial names `VERIFIED` against the manual (p.28-37, p.46-47); the table is the behaviour (the test proves it).
 
 What stays unsupported on the dials: only the SAMPLE OPT dial (one `Gap` cell, same as the dimmed dial on the display). The right dial's `Bound` tag therefore covers 15 of its 16 page cells; the entry is not marked `Unsupported` because the dimming of that single dial is already drawn per page by `dial_defs`.
+
+### 9b.2 Modern UI zone strip (`modern_ui/zones.rs`)
+
+The Modern UI strips of Organ, Piano and Synth edit the **focused layer**, like the hardware (manual p.27-28, p.39): a layer button click focuses an off or unfocused layer, a click on the focused layer turns it off (the hardware uses a long press), and a bar under the button marks the focus. Zone set and Aux KB flag are kept per layer (`LayerKb`, 7 layers) and `SynthEdit::Zone` / `AuxKb` (and the Organ / Piano twins) carry the focused layer instead of layer 0. A zone click keeps the set one the firmware can store (`zone_code` finds a `kKbZone` code: single zones, 1-2, 2-3, 3-4, 1-3, 2-4, all); any other result selects that single zone, and the last zone of a layer cannot be switched off. The four LEDs are dark while no split is on (`kb_zone::shown`, `VERIFIED` against the demo video). Defaults are all four zones (the engine default). Sustain and pitch-stick flags stay per section as before. Tests: `modern_ui::zones::tests`.
 
 ## 10. Classification of the former `Unsupported` controls (`ns4-lu50`)
 
