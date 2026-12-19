@@ -7,6 +7,7 @@
 //! defaults until a control is moved.
 
 use super::state::ModernUiState;
+use crate::audio::OrganEdit;
 use crate::panel::Stage4PanelState;
 use nord_core::organ::ScannerMode;
 
@@ -110,9 +111,47 @@ impl Default for PianoView {
     }
 }
 
+/// SUSTPED and PSTICK edits of one organ layer (host `ped_sustped_{n}` / `ped_pstick_{n}`).
+pub fn pedal_flag_edits(layer: u8, sustped: bool, pstick: bool) -> [OrganEdit; 2] {
+    [
+        OrganEdit::Sustped { layer, on: sustped },
+        OrganEdit::Pstick { layer, on: pstick },
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn organ_pedal_flags_address_the_focused_layer() {
+        assert_eq!(
+            pedal_flag_edits(1, true, false),
+            [
+                OrganEdit::Sustped { layer: 1, on: true },
+                OrganEdit::Pstick {
+                    layer: 1,
+                    on: false
+                },
+            ]
+        );
+        let m = ModernUiState::new(true);
+        assert_eq!(m.organ_sus, [true; 2]);
+        assert_eq!(m.organ_pb, [false; 2]);
+    }
+
+    #[test]
+    fn pedal_flags_reach_only_the_named_organ_layer_in_the_engine() {
+        let mut e = nord_core::engine::Stage4Engine::new(48_000.0);
+        let before = e.pedals.sustped;
+        for edit in pedal_flag_edits(1, !before[1], true) {
+            edit.apply(&mut e);
+        }
+        assert_eq!(e.pedals.sustped[0], before[0]);
+        assert_eq!(e.pedals.sustped[1], !before[1]);
+        assert!(e.pedals.pstick[1]);
+        assert!(!e.pedals.pstick[0]);
+    }
 
     #[test]
     fn organ_view_round_trips_through_the_panel_state() {

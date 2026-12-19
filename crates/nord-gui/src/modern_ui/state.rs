@@ -170,8 +170,9 @@ pub struct ModernUiState {
     pub pedal_tap: bool,
 
     // Per-section strip state (zones, sustain, pitch stick, aux kb) + Piano/FX/Synth extras
-    pub organ_sus: bool,
-    pub organ_pb: bool,
+    /// SUSTPED / PSTICK of Organ A and B (index = layer); the strip shows the focused layer's.
+    pub organ_sus: [bool; 2],
+    pub organ_pb: [bool; 2],
     pub piano_sus: bool,
     pub piano_pb: bool,
     pub piano_soft_rel: bool,
@@ -301,8 +302,8 @@ impl ModernUiState {
             bpm: 120.0,
             daw_sync: true,
             pedal_tap: false,
-            organ_sus: true,
-            organ_pb: false,
+            organ_sus: [true; 2],
+            organ_pb: [false; 2],
             piano_sus: true,
             piano_pb: false,
             piano_soft_rel: true,

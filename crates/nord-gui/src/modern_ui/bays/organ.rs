@@ -4,7 +4,7 @@ use super::{
     bay_card, focus_layer_button, sound_pill_button_reserved, sub_panel, zone_and_flags_strip,
 };
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
-use crate::modern_ui::layer_views::OrganView;
+use crate::modern_ui::layer_views::{self, OrganView};
 use crate::modern_ui::state::{BrowserScope, ModernUiState};
 use crate::modern_ui::theme::{ACCENT_FX, ACCENT_ORGAN, TEXT_MUTED};
 use crate::modern_ui::widgets::{
@@ -150,12 +150,13 @@ pub fn render_organ_bay(
                     let focus = modern.kb.focus(Section::Organ) as u8;
                     let mut zones = modern.kb.zones(Section::Organ);
                     let mut aux = modern.kb.aux(Section::Organ);
+                    let (mut sus, mut pb) = (modern.organ_sus[of], modern.organ_pb[of]);
                     let (oct_chg, flags_chg) = zone_and_flags_strip(
                         ui,
                         ACCENT_ORGAN,
                         &mut ovs[of].octave,
-                        &mut modern.organ_sus,
-                        &mut modern.organ_pb,
+                        &mut sus,
+                        &mut pb,
                         &mut aux,
                         &mut zones,
                         state.split_active,
@@ -174,14 +175,11 @@ pub fn render_organ_bay(
                             layer: focus,
                             leds: zones,
                         }));
-                        audio.send_command(AudioCommand::Organ(OrganEdit::Sustped {
-                            layer: 0,
-                            on: modern.organ_sus,
-                        }));
-                        audio.send_command(AudioCommand::Organ(OrganEdit::Pstick {
-                            layer: 0,
-                            on: modern.organ_pb,
-                        }));
+                        modern.organ_sus[of] = sus;
+                        modern.organ_pb[of] = pb;
+                        for edit in layer_views::pedal_flag_edits(of as u8, sus, pb) {
+                            audio.send_command(AudioCommand::Organ(edit));
+                        }
                         audio.send_command(AudioCommand::Organ(OrganEdit::AuxKb {
                             layer: focus,
                             on: aux,
