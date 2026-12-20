@@ -136,7 +136,7 @@ impl BackupLibraryState {
                     }
                     let sound_name = sound.name.clone();
                     let zones = sound.zones.len();
-                    if apply_preset {
+                    if apply_preset && self.apply_sample_presets {
                         // Normal load (manual p.29): the sample's own preset goes into the layer.
                         panel
                             .synth_ui
@@ -561,6 +561,31 @@ mod tests {
         assert!(
             !lib.sample_cache.contains_key("old"),
             "a superseded decode is not cached either"
+        );
+    }
+
+    #[test]
+    fn with_sample_presets_switched_off_a_normal_load_installs_the_audio_only() {
+        let mut lib = BackupLibraryState::new();
+        lib.apply_sample_presets = false;
+        lib.sample_cache
+            .insert("Samp Lib/S.nsmp4".into(), styled_sound());
+        let (audio, rx) = AudioHandle::new();
+        let mut panel = Stage4PanelState::default();
+        panel.program_ui.requests.push(LoadRequest::Sample {
+            entry: "Samp Lib/S.nsmp4".into(),
+            layer: 1,
+            keep_edits: false,
+        });
+        lib.sync_program_panel(&mut panel, &audio);
+        lib.poll_results(&mut panel, &audio);
+        let cmds: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(c, AudioCommand::LoadSynthSample { layer_idx: 1, .. })));
+        assert!(
+            !cmds.iter().any(|c| matches!(c, AudioCommand::Synth(_))),
+            "the plugin owns the layer's values: {cmds:?}"
         );
     }
 

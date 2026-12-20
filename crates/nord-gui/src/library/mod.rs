@@ -75,6 +75,11 @@ enum LibraryLoadOutcome {
 pub struct BackupLibraryState {
     pub drawer_open: bool,
     pub auto_close_on_load: bool,
+    /// A normal sample load writes the sample's own preset into the layer (manual p.29). The DAW
+    /// plugin turns it off: there the host parameters own the envelopes (one global set for the
+    /// three Synth layers), velocity and the filter, so a per-sample preset cannot be held and
+    /// the sample loads audio only (OQ67).
+    pub apply_sample_presets: bool,
     pub path_input: String,
     pub backup_path: Option<PathBuf>,
     pub archive: Option<Arc<Ns4BackupArchive>>,
@@ -143,6 +148,7 @@ impl BackupLibraryState {
         Self {
             drawer_open: false,
             auto_close_on_load: true,
+            apply_sample_presets: true,
             path_input: default_path,
             backup_path: None,
             archive: None,
