@@ -92,6 +92,7 @@ pub fn probe_commands() -> Vec<C> {
         }),
         C::Organ(OrganEdit::Octave { layer: 0, shift: 1 }),
         C::Organ(OrganEdit::Model {
+            layer: 1,
             model: OrganModel::Farfisa,
             b3_bass: true,
         }),

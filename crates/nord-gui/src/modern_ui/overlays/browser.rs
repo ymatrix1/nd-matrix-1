@@ -10,6 +10,7 @@ use crate::modern_ui::theme::{
     ACCENT_WARN, TEXT_MUTED,
 };
 use crate::modern_ui::widgets::{close_icon_button, star_button};
+use crate::modern_ui::zones::Section;
 use crate::panel::Stage4PanelState;
 use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
 use nord_core::cbin::PresetSection;
@@ -688,9 +689,13 @@ pub fn render_preset_browser(
                 modern.show_toast(format!("Loading {}...", clean_sample_title(&entry, ".nsmp4")), now);
             }
             if let Some((model, b3_bass, title)) = load_organ_model {
-                state.organ_model = model;
-                state.organ_ui.b3_bass = b3_bass;
-                audio.send_command(AudioCommand::Organ(OrganEdit::Model { model, b3_bass }));
+                let layer = modern.kb.focus(Section::Organ);
+                state.set_organ_model_of(layer, model, b3_bass);
+                audio.send_command(AudioCommand::Organ(OrganEdit::Model {
+                    layer: layer as u8,
+                    model,
+                    b3_bass,
+                }));
                 modern.dirty = true;
                 modern.show_toast(format!("Selected {title}"), now);
             }
@@ -1983,6 +1988,7 @@ mod tests {
     fn user_organ_preset_classifies_by_enabled_layer() {
         let mut engine = nord_core::engine::Stage4Engine::new(48_000.0);
         OrganEdit::Model {
+            layer: 0,
             model: OrganModel::B3,
             b3_bass: false,
         }

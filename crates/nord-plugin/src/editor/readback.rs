@@ -127,6 +127,14 @@ pub fn sync_panel_from_params(idx: &ParamIndex, s: &mut Stage4PanelState) {
     // Organ.
     if let Some(v) = i("organ_model") {
         s.organ_model = organ_model(v);
+        s.organ_ui.model_b = organ_model(v);
+    }
+    // Per-layer models (`organx_model_{n}`, -1 = follow `organ_model`).
+    if let Some(v) = i("organx_model_1").filter(|v| *v >= 0) {
+        s.organ_model = organ_model(v);
+    }
+    if let Some(v) = i("organx_model_2").filter(|v| *v >= 0) {
+        s.organ_ui.model_b = organ_model(v);
     }
     for (slot, id) in s.organ_drawbars.iter_mut().zip(DRAWBARS_A) {
         if let Some(v) = i(id) {

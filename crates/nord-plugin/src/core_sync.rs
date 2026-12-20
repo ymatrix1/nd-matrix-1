@@ -5,7 +5,7 @@
 use crate::params::Stage4Params;
 use nord_core::engine::Stage4Engine;
 use nord_core::morph::LayerId;
-use nord_core::organ::{OrganModel, RotarySpeed};
+use nord_core::organ::RotarySpeed;
 use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
 use nord_core::synth::SynthOscMode;
 
@@ -115,15 +115,10 @@ impl Stage4Params {
 
     /// Organ model, drawbars, percussion and rotary.
     pub(crate) fn sync_organ(&self, engine: &mut Stage4Engine) {
-        let organ_model = match self.organ_model.value() {
-            1 => OrganModel::Vox,
-            2 => OrganModel::Farfisa,
-            3 => OrganModel::Pipe1,
-            4 => OrganModel::Pipe2,
-            _ => OrganModel::B3,
-        };
+        let organ_model = crate::organ_params::model_from_index(self.organ_model.value());
         engine.organ_a.model = organ_model;
         engine.organ_b.model = organ_model;
+        self.organ_layers.apply_model_overrides(engine);
 
         let drawbars = [
             self.drawbar_1_16.value() as u8,

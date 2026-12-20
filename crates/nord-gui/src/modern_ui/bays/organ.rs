@@ -208,11 +208,11 @@ pub fn render_organ_bay(
                                 ("Pipe 2", OrganModel::Pipe2, false),
                             ];
                             for (name, m, bass) in models {
-                                let act = state.organ_model == m && state.organ_ui.b3_bass == bass;
+                                let act = state.organ_model_of(of) == (m, bass);
                                 if chip_button(ui, name, act, ACCENT_ORGAN).clicked() {
-                                    state.organ_model = m;
-                                    state.organ_ui.b3_bass = bass;
+                                    state.set_organ_model_of(of, m, bass);
                                     audio.send_command(AudioCommand::Organ(OrganEdit::Model {
+                                        layer: of as u8,
                                         model: m,
                                         b3_bass: bass,
                                     }));

@@ -60,11 +60,21 @@ impl Stage4PanelState {
     }
 
     /// `(model, B3 Bass)` of an organ layer (the ORGAN MODEL LED).
-    pub(super) fn organ_model_of(&self, layer: usize) -> (OrganModel, bool) {
+    pub fn organ_model_of(&self, layer: usize) -> (OrganModel, bool) {
         if layer == 0 {
             (self.organ_model, self.organ_ui.b3_bass)
         } else {
             (self.organ_ui.model_b, self.organ_ui.b3_bass_b)
+        }
+    }
+
+    /// Sets the `(model, B3 Bass)` of an organ layer (the ORGAN MODEL selector of the focused
+    /// layer, manual p.19).
+    pub fn set_organ_model_of(&mut self, layer: usize, model: OrganModel, b3_bass: bool) {
+        if layer == 0 {
+            (self.organ_model, self.organ_ui.b3_bass) = (model, b3_bass);
+        } else {
+            (self.organ_ui.model_b, self.organ_ui.b3_bass_b) = (model, b3_bass);
         }
     }
 

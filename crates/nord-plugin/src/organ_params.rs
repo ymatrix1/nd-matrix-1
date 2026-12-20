@@ -7,7 +7,7 @@
 
 use nih_plug::prelude::*;
 use nord_core::engine::Stage4Engine;
-use nord_core::organ::ScannerMode;
+use nord_core::organ::{OrganModel, ScannerMode};
 
 /// Number of organ layers (A and B).
 pub const ORGAN_LAYERS: usize = 2;
@@ -15,6 +15,11 @@ pub const ORGAN_LAYERS: usize = 2;
 /// Parameters of one organ layer.
 #[derive(Params)]
 pub struct OrganLayerParams {
+    /// Organ model of this layer (manual p.19: "different models can be used for Layers A and
+    /// B"): `-1` follows the global `organ_model`, `0..=4` = B3, Vox, Farfisa, Pipe 1, Pipe 2.
+    /// Additive host id `organx_model_{n}`; the default keeps projects saved before it unchanged.
+    #[id = "model"]
+    pub model: IntParam,
     /// B3 Bass pickup calibration (manual p.22); only audible on the B3 model.
     #[id = "b3_bass"]
     pub b3_bass: BoolParam,
@@ -29,6 +34,7 @@ pub struct OrganLayerParams {
 impl Default for OrganLayerParams {
     fn default() -> Self {
         Self {
+            model: IntParam::new("Organ Model", -1, IntRange::Linear { min: -1, max: 4 }),
             b3_bass: BoolParam::new("B3 Bass", false),
             octave: IntParam::new("Octave Shift", 0, IntRange::Linear { min: -2, max: 2 }),
             scanner: IntParam::new("Vibrato/Chorus", 0, IntRange::Linear { min: 0, max: 6 }),
@@ -55,6 +61,31 @@ impl Default for OrganLayerBank {
             layers: std::array::from_fn(|_| OrganLayerParams::default()),
             close_mic: BoolParam::new("Rotary Close Mic", false),
             stop_mode: BoolParam::new("Rotary Stop Mode", false),
+        }
+    }
+}
+
+/// Map the host model index (`0..=4`) to the engine model; anything else is B3.
+pub fn model_from_index(i: i32) -> OrganModel {
+    match i {
+        1 => OrganModel::Vox,
+        2 => OrganModel::Farfisa,
+        3 => OrganModel::Pipe1,
+        4 => OrganModel::Pipe2,
+        _ => OrganModel::B3,
+    }
+}
+
+impl OrganLayerBank {
+    /// Write the layers that pick their own model (`organx_model_{n}` >= 0); the others keep the
+    /// global `organ_model` the caller set.
+    pub fn apply_model_overrides(&self, engine: &mut Stage4Engine) {
+        let targets = [&mut engine.organ_a, &mut engine.organ_b];
+        for (p, t) in self.layers.iter().zip(targets) {
+            let i = p.model.value();
+            if i >= 0 {
+                t.model = model_from_index(i);
+            }
         }
     }
 }
@@ -89,6 +120,27 @@ impl OrganLayerBank {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn layer_model_overrides_only_the_layers_that_pick_one() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.organ_a.model = OrganModel::Vox;
+        e.organ_b.model = OrganModel::Vox;
+        let mut bank = OrganLayerBank::default();
+        bank.apply_model_overrides(&mut e);
+        assert_eq!(
+            (e.organ_a.model, e.organ_b.model),
+            (OrganModel::Vox, OrganModel::Vox)
+        );
+        bank.layers[1].model = IntParam::new("m", 3, IntRange::Linear { min: -1, max: 4 });
+        bank.apply_model_overrides(&mut e);
+        assert_eq!(
+            (e.organ_a.model, e.organ_b.model),
+            (OrganModel::Vox, OrganModel::Pipe1)
+        );
+        assert_eq!(model_from_index(2), OrganModel::Farfisa);
+        assert_eq!(model_from_index(9), OrganModel::B3);
+    }
 
     #[test]
     fn scanner_index_maps_all_seven_modes() {
@@ -163,7 +215,8 @@ mod tests {
             .into_iter()
             .map(|(id, _, _)| id)
             .collect();
-        assert_eq!(ids.len(), 3 * ORGAN_LAYERS + 2);
+        assert_eq!(ids.len(), 4 * ORGAN_LAYERS + 2);
+        assert!(ids.contains(&"model_2".to_string()));
         assert!(ids.contains(&"b3_bass_1".to_string()));
         assert!(ids.contains(&"close_mic".to_string()));
     }

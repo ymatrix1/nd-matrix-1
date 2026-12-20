@@ -23,8 +23,13 @@ pub enum OrganEdit {
     },
     /// Octave shift of one layer (`-2..=2`, manual p.18); host `organx_octave_{n}`.
     Octave { layer: u8, shift: i8 },
-    /// ORGAN MODEL selector (six LEDs): model plus the B3 Bass flavour, both layers.
-    Model { model: OrganModel, b3_bass: bool },
+    /// ORGAN MODEL selector (six LEDs): model plus the B3 Bass flavour of one layer (manual p.19:
+    /// different models can be used for Layers A and B); host `organx_model_{n}`.
+    Model {
+        layer: u8,
+        model: OrganModel,
+        b3_bass: bool,
+    },
     /// Vibrato/Chorus type of one layer; `Off` when the layer's VIB/CHORUS ON is off.
     Scanner { layer: u8, mode: ScannerMode },
     /// Rotary speed button. With STOP MODE the slow position is the brake (manual p.53), so the
@@ -104,11 +109,14 @@ impl OrganEdit {
                 l.percussion_fast_decay = fast;
                 l.percussion_third_harmonic = third;
             }
-            OrganEdit::Model { model, b3_bass } => {
-                for l in [&mut engine.organ_a, &mut engine.organ_b] {
-                    l.model = model;
-                    l.b3_bass_mode = b3_bass;
-                }
+            OrganEdit::Model {
+                layer,
+                model,
+                b3_bass,
+            } => {
+                let l = layer_mut(engine, layer);
+                l.model = model;
+                l.b3_bass_mode = b3_bass;
             }
             OrganEdit::Scanner { layer, mode } => {
                 layer_mut(engine, layer).scanner_mode = mode;
@@ -220,15 +228,27 @@ mod tests {
     }
 
     #[test]
-    fn model_sets_both_layers_and_b3_bass() {
+    fn model_targets_one_layer_with_its_b3_bass() {
         let mut e = engine();
         OrganEdit::Model {
+            layer: 0,
             model: OrganModel::Vox,
             b3_bass: true,
         }
         .apply(&mut e);
         assert_eq!(e.organ_a.model, OrganModel::Vox);
-        assert!(e.organ_b.b3_bass_mode);
+        assert!(e.organ_a.b3_bass_mode);
+        // Layer B keeps its own model (manual p.19).
+        assert_ne!(e.organ_b.model, OrganModel::Vox);
+        assert!(!e.organ_b.b3_bass_mode);
+        OrganEdit::Model {
+            layer: 1,
+            model: OrganModel::Pipe2,
+            b3_bass: false,
+        }
+        .apply(&mut e);
+        assert_eq!(e.organ_b.model, OrganModel::Pipe2);
+        assert_eq!(e.organ_a.model, OrganModel::Vox);
     }
 
     #[test]

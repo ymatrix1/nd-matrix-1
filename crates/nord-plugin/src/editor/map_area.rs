@@ -56,11 +56,15 @@ pub(super) fn map_organ(e: &OrganEdit, out: &mut Vec<W>) {
             ORGAN_FIRST + layer.min(1),
             f32::from(shift),
         )),
-        OrganEdit::Model { model, b3_bass } => {
-            out.push(W::global("organ_model", organ_model_index(model)));
-            for n in [ORGAN_FIRST, ORGAN_FIRST + 1] {
-                out.push(W::layer("organx_b3_bass", n, flag(b3_bass)));
-            }
+        OrganEdit::Model {
+            layer,
+            model,
+            b3_bass,
+        } => {
+            // Per-layer model (manual p.19): `organx_model_{n}` overrides the global `organ_model`.
+            let n = ORGAN_FIRST + layer.min(1);
+            out.push(W::layer("organx_model", n, organ_model_index(model)));
+            out.push(W::layer("organx_b3_bass", n, flag(b3_bass)));
         }
         OrganEdit::Scanner { layer, mode } => out.push(W::layer(
             "organx_scanner",
@@ -212,11 +216,14 @@ mod tests {
         );
         assert_eq!(
             organ(OrganEdit::Model {
+                layer: 1,
                 model: nord_core::organ::OrganModel::Vox,
                 b3_bass: true
-            })
-            .len(),
-            3
+            }),
+            vec![
+                W::layer("organx_model", 2, 1.0),
+                W::layer("organx_b3_bass", 2, 1.0)
+            ]
         );
         assert_eq!(
             organ(OrganEdit::Rotary {
