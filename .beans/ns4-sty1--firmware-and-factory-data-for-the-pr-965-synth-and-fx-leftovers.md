@@ -17,16 +17,16 @@ Every constant the manual leaves open carries real evidence, or an honest `ASSUM
 
 ## Acceptance Criteria
 - [x] 1. Per-sample preset: decode the `\0sty` chunk (amp velocity, release, vibrato rate), apply it per sample on every normal load (drawer, Program list, files), KEEP EDITS and program loads keep the stored values
-- [x] 2. A program load keeps the stored `kSmpDynamic` (4 values, value 3 = both options, ASSUMED); the constants `NO_DYN_VELOCITY` and `FAST_ATK_SKIP_SEC` stay unsourced (OQ68)
-- [ ] 3. Unison on FM and neighbouring-sample unison (blocked, OQ70)
+- [x] 2. A program load keeps the stored `kSmpDynamic` (4 values, value 3 = both options, ASSUMED); the constants `NO_DYN_VELOCITY` and `FAST_ATK_SKIP_SEC` stay unsourced (OQ72)
+- [ ] 3. Unison on FM and neighbouring-sample unison (blocked, OQ74)
 - [x] 4. PSTICK range is a signed entry of the firmware list (`-12`, `-24` invert the bend, ASSUMED); GUI list and engine; the plugin range parameter keeps `1..12`
-- [ ] 5. Octave per-zone limit (blocked, OQ69: the factory bank stores only -2..2, the ARM clamp is not traced)
-- [x] 6. Ring Mod carrier scale measured on the oracle-exact port (`word x F / 2^32`, 2.33 Hz to 2.66 kHz, VERIFIED within 2 %); additive plugin parameter `mod1_carrier` (the shipped `mod1_rate` cannot change, `param-ids.snapshot`); residual and RATE 0 open (OQ72)
-- [ ] 7. OSC CTRL on WAVE and PURE pulses in the load path (not changed, OQ63 updated with the factory counts)
-- [ ] 8. Vibrato Amount range per sample (blocked, OQ71)
+- [ ] 5. Octave per-zone limit (blocked, OQ73: the factory bank stores only -2..2, the ARM clamp is not traced)
+- [x] 6. Ring Mod carrier scale measured on the oracle-exact port (`word x F / 2^32`, 2.33 Hz to 2.66 kHz, VERIFIED within 2 %); additive plugin parameter `mod1_carrier` (the shipped `mod1_rate` cannot change, `param-ids.snapshot`); residual and RATE 0 open (OQ76)
+- [ ] 7. OSC CTRL on WAVE and PURE pulses in the load path (not changed, OQ67 updated with the factory counts)
+- [ ] 8. Vibrato Amount range per sample (blocked, OQ75)
 
 ## Out of Scope
 ARM tracing of the sample loader, the per-sample vibrato depth and the Octave clamp; hardware clips of the Ring Mod knob end stops; the plugin editor mapping of the Mod 1 RATE knob onto `mod1_carrier`.
 
 ## Summary of Changes
-See the pull request and D340. New research notes `sample-style-chunk.md` and `fx-ring-mod-carrier.md`, tool `sample_style_probe` and `tools/sample_style_decode.py`, open questions OQ67 to OQ72.
+See the pull request and D352. New research notes `sample-style-chunk.md` and `fx-ring-mod-carrier.md`, tool `sample_style_probe` and `tools/sample_style_decode.py`, open questions OQ71 to OQ76.

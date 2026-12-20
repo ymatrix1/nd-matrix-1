@@ -49,7 +49,7 @@ Bytes `+14..+16`, `+18..+20`, `+22..+24` (three values each, 0..112), the three 
 
 The raw 4-bit two's complement octave word of all 635 enabled Synth layers (`sample_style_probe --all`, read from the stored Synth block of the `.ns4p` (`embedded_synth_slice`), not from the repacked one: the decoder and the packer clamp the octave to +-2, so a repacked read could not show a larger value; `0x32` Layer `+62`) holds only `-2..=2` (3 / 42 / 510 / 75 / 5 for -2 / -1 / 0 / 1 / 2). The firmware edit range is `-6..6` (`Edt_Syn_kOctaveShift`, `arm-edit-params.csv` row 304), the field is 4 bits (`-8..7`). The factory data cannot show the per-zone limit; the clamp lives in the ARM edit handler, not traced (OQ65).
 
-## 7. Osc Ctrl on WAVE and PURE pulses (OQ63)
+## 7. Osc Ctrl on WAVE and PURE pulses (OQ67)
 
 `sample_style_probe --all` also prints the stored Osc Ctrl (`0..10`) and the wave of every layer. The 15 WAVE (wavetable) layers store `0` on 9 and 1.7, 2.3, 2.5, 4.0, 4.3, 5.7 on 6. The 29 pulse layers include 2 PURE Pulse 33 / 10 layers, both with Osc Ctrl 0. The manual says OSC CTRL does not affect WAVE (p.31) or the fixed pulses (p.30); the load path still maps the stored word, which is audible only on those 6 WAVE layers.
 

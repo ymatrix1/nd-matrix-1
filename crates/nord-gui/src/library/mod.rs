@@ -78,7 +78,7 @@ pub struct BackupLibraryState {
     /// A normal sample load writes the sample's own preset into the layer (manual p.29). The DAW
     /// plugin turns it off: there the host parameters own the envelopes (one global set for the
     /// three Synth layers), velocity and the filter, so a per-sample preset cannot be held and
-    /// the sample loads audio only (OQ67).
+    /// the sample loads audio only (OQ71).
     pub apply_sample_presets: bool,
     pub path_input: String,
     pub backup_path: Option<PathBuf>,
@@ -105,6 +105,9 @@ pub struct BackupLibraryState {
     notices: Vec<FwMessage>,
     pub status_message: String,
     pub error_message: Option<String>,
+    /// Load errors not yet shown by the UI. `error_message` is cleared by the next successful
+    /// load of the same poll, so the UI drains this queue to toast every error once.
+    pub load_errors: Vec<String>,
     /// Where Export backup writes (empty: `<name>-edited.ns4b` next to the opened backup).
     pub export_path: String,
     /// `(flat location, entry path)` of every program of the opened backup, from the entry headers.
@@ -167,6 +170,7 @@ impl BackupLibraryState {
             notices: Vec::new(),
             status_message: "No .ns4b backup loaded".to_string(),
             error_message: None,
+            load_errors: Vec::new(),
             export_path: String::new(),
             program_slots: Vec::new(),
             loaded_slot: None,
