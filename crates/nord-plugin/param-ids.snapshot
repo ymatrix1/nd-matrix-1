@@ -503,6 +503,13 @@ ped_range_4|11|0.090909
 ped_range_5|11|0.090909
 ped_range_6|11|0.090909
 ped_range_7|11|0.090909
+ped_range_inv_1|2|0.000000
+ped_range_inv_2|2|0.000000
+ped_range_inv_3|2|0.000000
+ped_range_inv_4|2|0.000000
+ped_range_inv_5|2|0.000000
+ped_range_inv_6|2|0.000000
+ped_range_inv_7|2|0.000000
 ped_right|2|0.000000
 ped_rotor|1|0.000000
 ped_rotor_func|1|0.000000
