@@ -33,12 +33,13 @@ pub enum SampleDynamics {
 }
 
 impl SampleDynamics {
-    /// Panel index `0..=2` (Natural, No Dyn, Fast Atk).
+    /// Panel index `0..=3` (Natural, No Dyn, Fast Atk, both: the stored word of a program load);
+    /// anything above is Natural.
     pub fn from_index(i: u8) -> Self {
-        match i {
-            1 => Self::NoDyn,
-            2 => Self::FastAtk,
-            _ => Self::Natural,
+        if i <= 3 {
+            Self::from_stored(i)
+        } else {
+            Self::Natural
         }
     }
 
@@ -131,6 +132,7 @@ mod tests {
         assert_eq!(SampleDynamics::from_index(0), SampleDynamics::Natural);
         assert_eq!(SampleDynamics::from_index(1), SampleDynamics::NoDyn);
         assert_eq!(SampleDynamics::from_index(2), SampleDynamics::FastAtk);
+        assert_eq!(SampleDynamics::from_index(3), SampleDynamics::NoDynFastAtk);
         assert_eq!(SampleDynamics::from_index(9), SampleDynamics::Natural);
     }
 
