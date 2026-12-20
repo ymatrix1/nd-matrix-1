@@ -120,14 +120,24 @@ impl BackupLibraryState {
                     layer_idx,
                     sound,
                     from_program,
+                    ticket,
                     apply_preset,
                 } => {
+                    if ticket != self.sample_ticket[layer_idx.min(2)] {
+                        // A newer load of this layer, a program or a Synth preset superseded this
+                        // request while it decoded: keep the decoded sound for later, install
+                        // nothing (the audio and its preset belong together, newest request wins).
+                        if let Some(prev) = self.sample_cache.insert(key, sound) {
+                            self.retired_samples.push(prev);
+                        }
+                        continue;
+                    }
                     if from_program {
                         panel.program_ui.mark_clean(); // follows a program load
                     }
                     let sound_name = sound.name.clone();
                     let zones = sound.zones.len();
-                    if apply_preset.is_some_and(|t| t == self.sample_ticket[layer_idx.min(2)]) {
+                    if apply_preset {
                         // Normal load (manual p.29): the sample's own preset goes into the layer.
                         panel
                             .synth_ui
@@ -400,9 +410,12 @@ mod tests {
         lib.invalidate_sample_presets();
         lib.poll_results(&mut panel, &audio);
         let cmds: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
-        assert!(cmds
-            .iter()
-            .any(|c| matches!(c, AudioCommand::LoadSynthSample { .. })));
+        assert!(
+            !cmds
+                .iter()
+                .any(|c| matches!(c, AudioCommand::LoadSynthSample { .. })),
+            "the superseded request installs nothing: {cmds:?}"
+        );
         assert!(
             !cmds.iter().any(|c| matches!(
                 c,
@@ -494,7 +507,8 @@ mod tests {
             cmds.iter()
                 .filter(|c| matches!(c, AudioCommand::LoadSynthSample { .. }))
                 .count(),
-            2
+            1,
+            "only the newest request (KEEP EDITS) installs its audio"
         );
         assert!(
             !cmds.iter().any(|c| matches!(
@@ -505,6 +519,45 @@ mod tests {
                 ))
             )),
             "KEEP EDITS superseded the normal load: {cmds:?}"
+        );
+    }
+
+    #[test]
+    fn two_requests_of_a_layer_finishing_out_of_order_install_only_the_newest() {
+        let mut lib = BackupLibraryState::new();
+        let (audio, rx) = AudioHandle::new();
+        let mut panel = Stage4PanelState::default();
+        let newest = styled_sound();
+        let mut older = nord_core::synth::SynthSampleSound::new_synthetic(
+            "Old", 60, &[0.0; 8], 48_000.0, None, 0,
+        );
+        older.style = None;
+        // two uncached decodes of layer 0: the later request finishes first, the earlier one after
+        let t_old = lib.next_sample_ticket(0);
+        let t_new = lib.next_sample_ticket(0);
+        let outcome = |name: &str, sound, ticket| LibraryLoadOutcome::SynthSample {
+            key: name.into(),
+            layer_idx: 0,
+            sound,
+            from_program: false,
+            ticket,
+            apply_preset: true,
+        };
+        let _ = lib
+            .result_tx
+            .send(outcome("new", Arc::clone(&newest), t_new));
+        let _ = lib.result_tx.send(outcome("old", Arc::new(older), t_old));
+        lib.poll_results(&mut panel, &audio);
+        let loads: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok())
+            .filter_map(|c| match c {
+                AudioCommand::LoadSynthSample { sound: Some(s), .. } => Some(s.name.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            loads,
+            ["S"],
+            "the stale older decode installs nothing: {loads:?}"
         );
     }
 

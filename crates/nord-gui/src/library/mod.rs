@@ -60,11 +60,13 @@ enum LibraryLoadOutcome {
         layer_idx: usize,
         sound: Arc<SynthSampleSound>,
         from_program: bool,
-        /// `Some(ticket)` for a normal load: the sample's own preset (`\0sty`) goes into the layer
-        /// (manual p.29) unless a newer load of that layer superseded the ticket
-        /// (`BackupLibraryState::sample_ticket`). Program and preset loads and KEEP EDITS carry
-        /// `None`.
-        apply_preset: Option<u64>,
+        /// Request ticket of this load of the layer (`BackupLibraryState::sample_ticket`): a newer
+        /// load, a program or a Synth preset of the layer supersedes it and the whole outcome is
+        /// dropped (newest request wins, the audio and the preset stay together).
+        ticket: u64,
+        /// A normal load: the sample's own preset (`\0sty`) goes into the layer (manual p.29).
+        /// Program and preset loads and KEEP EDITS leave it `false`.
+        apply_preset: bool,
     },
     Error(String),
 }
