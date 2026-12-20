@@ -60,6 +60,9 @@ impl BackupLibraryState {
         panel: &mut Stage4PanelState,
         audio: &AudioHandle,
     ) {
+        if section == PresetSection::Synth {
+            self.invalidate_sample_presets();
+        }
         let user = panel.program_ui.library.presets.user(entry).cloned();
         let preset = match self.read_preset(section, entry, user.as_ref()) {
             Ok(p) => p,

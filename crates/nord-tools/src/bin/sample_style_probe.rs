@@ -27,7 +27,7 @@ fn raw_sample_fields(packed: &[u8], i: usize) -> (Option<u32>, Option<u32>) {
 }
 
 /// `Edt_Syn_kOctaveShift` of layer `i`: the raw 4-bit two's complement word at `0x32` Layer
-/// `+62` (`248 + 408 i`), unclamped (the decoder clamps to +-2).
+/// `+62` (`248 + 408 i`), read from the stored block (the decoder clamps to +-2).
 fn raw_octave(packed: &[u8], i: usize) -> Option<i32> {
     let mut r = BitReader::new(packed);
     r.set_bit_pos(248 + 408 * i + 62).ok()?;
@@ -72,11 +72,16 @@ fn main() -> Result<(), String> {
         let bytes = archive
             .read_entry(&mut file, &e.name)
             .map_err(|x| x.to_string())?;
-        let Ok(prog) = CbinFile::parse(&bytes).and_then(|c| c.decode_program()) else {
+        let Ok(cbin) = CbinFile::parse(&bytes) else {
+            continue;
+        };
+        let Ok(prog) = cbin.decode_program() else {
             continue;
         };
         let refs = archive.resolve_program_sounds(&prog);
-        let packed = prog.synth.pack().unwrap_or_default();
+        // The stored Synth block, not `prog.synth.pack()`: the decoder clamps the octave to +-2
+        // and the packer writes the clamped value back, so only the original bits are a census.
+        let packed = cbin.embedded_synth_slice().unwrap_or_default().to_vec();
         let layers = [
             (&prog.synth.layer_a, &refs.synth_a),
             (&prog.synth.layer_b, &refs.synth_b),

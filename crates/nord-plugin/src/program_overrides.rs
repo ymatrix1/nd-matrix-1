@@ -77,7 +77,13 @@ fn mod1_values(params: &Stage4Params, layer: usize) -> Mod1Values {
         sel.mod1_rate_hz.value().to_bits(),
         u32::from(sharing.mod1_variation.value()),
         u32::from(sharing.mod1_ped.value()),
-        sel.mod1_carrier_hz.value().to_bits(),
+        // A carrier move only counts while the type uses it, so carrier-only automation cannot
+        // take over a loaded Tremolo or Wah.
+        if sel.mod1_type.value() == crate::fx_selectors::Mod1Sel::RingMod {
+            sel.mod1_carrier_hz.value().to_bits()
+        } else {
+            MOD1_CARRIER_DEFAULT_HZ.to_bits()
+        },
     ]
 }
 
@@ -253,7 +259,7 @@ impl ProgramOverrides {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fx_selectors::Mod2Sel;
+    use crate::fx_selectors::{Mod1Sel, Mod2Sel};
     use nih_plug::prelude::{BoolParam, EnumParam, IntParam, IntRange};
 
     #[test]
@@ -262,6 +268,27 @@ mod tests {
         p.program_overrides.observe(&p);
         assert!(!p.program_overrides.touch_overrides());
         assert!((0..FX_LAYERS).all(|l| !p.program_overrides.mod2_overrides(l)));
+    }
+
+    #[test]
+    fn a_carrier_move_takes_over_mod1_only_on_a_ring_mod_layer() {
+        use crate::fx_selectors::carrier;
+        let mut p = Stage4Params::default();
+        p.layer_fx_selectors.layers[2].mod1_carrier_hz = carrier("c", 900.0);
+        p.layer_fx_selectors.layers[3].mod1_carrier_hz = carrier("c", 900.0);
+        p.layer_fx_selectors.layers[3].mod1_type = EnumParam::new("t", Mod1Sel::RingMod);
+        // the type of layer 3 differs from the baseline too, so baseline it first
+        let o = ProgramOverrides::default();
+        o.observe(&p);
+        o.rebaseline(&p);
+        p.layer_fx_selectors.layers[2].mod1_carrier_hz = carrier("c", 1500.0);
+        p.layer_fx_selectors.layers[3].mod1_carrier_hz = carrier("c", 1500.0);
+        o.observe(&p);
+        assert!(
+            !o.mod1_overrides(2),
+            "carrier-only change on a non Ring Mod layer"
+        );
+        assert!(o.mod1_overrides(3), "the carrier is the Ring Mod pitch");
     }
 
     #[test]

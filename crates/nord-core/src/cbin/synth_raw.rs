@@ -37,6 +37,7 @@ pub struct SynthLayerRaw {
     /// both (ASSUMED). Read only: the packer keeps the stored bits. VERIFIED range `0..=3` =
     /// `docs/research/arm-edit-params.csv` row 361; the factory bank stores 0 on 193, 1 on 11,
     /// 2 on 4 and 3 on 5 of 213 SAMPLES layers (`sample_style_probe`).
+    #[serde(default)]
     pub smp_dynamic: u8,
 }
 

@@ -107,7 +107,7 @@ pub const MOD1_CARRIER_DEFAULT_HZ: f32 = 440.0;
 
 /// The Ring Mod pitch is a separate parameter: widening `mod1_rate` (`0.1..20 Hz`) would move the
 /// normalised default of the shipped ids and remap saved automation (`param-ids.snapshot`).
-fn carrier(name: &str, default: f32) -> FloatParam {
+pub(crate) fn carrier(name: &str, default: f32) -> FloatParam {
     FloatParam::new(
         name,
         default,

@@ -60,9 +60,11 @@ enum LibraryLoadOutcome {
         layer_idx: usize,
         sound: Arc<SynthSampleSound>,
         from_program: bool,
-        /// A normal load: the sample's own preset (`\0sty`) goes into the layer (manual p.29).
-        /// Program and preset loads and KEEP EDITS leave it `false`.
-        apply_preset: bool,
+        /// `Some(ticket)` for a normal load: the sample's own preset (`\0sty`) goes into the layer
+        /// (manual p.29) unless a newer load of that layer superseded the ticket
+        /// (`BackupLibraryState::sample_ticket`). Program and preset loads and KEEP EDITS carry
+        /// `None`.
+        apply_preset: Option<u64>,
     },
     Error(String),
 }
@@ -115,6 +117,9 @@ pub struct BackupLibraryState {
     synced_layout_rev: u32,
     piano_cache: HashMap<String, Arc<NpnoSound>>,
     sample_cache: HashMap<String, Arc<SynthSampleSound>>,
+    /// Newest preset ticket per Synth layer: a normal sample load takes the next one, a program
+    /// or Preset Library load invalidates them all, so a slow decode never overwrites newer values.
+    sample_ticket: [u64; 3],
     retired_pianos: Vec<Arc<NpnoSound>>,
     retired_samples: Vec<Arc<SynthSampleSound>>,
     result_tx: Sender<LibraryLoadOutcome>,
@@ -165,6 +170,7 @@ impl BackupLibraryState {
             synced_layout_rev: 0,
             piano_cache: HashMap::new(),
             sample_cache: HashMap::new(),
+            sample_ticket: [0; 3],
             retired_pianos: Vec::new(),
             retired_samples: Vec::new(),
             result_tx,

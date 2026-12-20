@@ -31,4 +31,4 @@ The carrier equals `word x F / 2^32` Hz (32 bit phase, one phase step per frame:
 
 ## Implications
 
-`RING_MOD_CARRIER_RANGE_HZ` is `2.33 Hz .. 2.66 kHz`, built from the table word and `F`; the plugin host parameter `mod1_rate` reaches 2.7 kHz and is clamped per type (`fx_selectors.rs`).
+`RING_MOD_CARRIER_RANGE_HZ` is `2.33 Hz .. 2.66 kHz`, built from the table word and `F`; the plugin host parameter `mod1_rate` keeps `0.1..20 Hz` (`param-ids.snapshot`) and the additive `mod1_carrier` (`2 Hz..2.7 kHz`) carries the Ring Mod pitch, see [effects-and-routing](../specs/effects-and-routing.md).

@@ -102,6 +102,11 @@ pub(super) fn map_fx(e: &FxEdit, out: &mut Vec<W>) {
     match *e {
         FxEdit::Float { slot, param, value } => {
             push(slot, fx_float_family(param), Some(value));
+            // The Ring Mod pitch lives in its own host parameter: the RATE knob writes both, the
+            // engine reads the one that belongs to the layer's type (`fx_selectors.rs`).
+            if param == FxFloat::Mod1Rate {
+                push(slot, "fxsel_mod1_carrier", Some(value));
+            }
         }
         FxEdit::Flag { slot, param, on } => push(slot, fx_flag_family(param), Some(flag(on))),
         FxEdit::Mod1Type { slot, kind } => {
@@ -142,6 +147,26 @@ pub(super) fn map_fx(e: &FxEdit, out: &mut Vec<W>) {
 mod tests {
     use super::*;
     use nord_core::fx::Mod1Type;
+
+    #[test]
+    fn the_mod1_rate_knob_writes_the_rate_and_the_ring_mod_carrier_parameter() {
+        let mut v = Vec::new();
+        map_fx(
+            &FxEdit::Float {
+                slot: 5,
+                param: FxFloat::Mod1Rate,
+                value: 880.0,
+            },
+            &mut v,
+        );
+        assert_eq!(
+            v,
+            vec![
+                W::layer("fxsel_mod1_rate", 7, 880.0),
+                W::layer("fxsel_mod1_carrier", 7, 880.0)
+            ]
+        );
+    }
 
     #[test]
     fn fx_slot_zero_writes_both_organ_chains_and_slots_follow_chain_of_slot() {

@@ -47,7 +47,7 @@ Bytes `+14..+16`, `+18..+20`, `+22..+24` (three values each, 0..112), the three 
 
 ## 6. Octave (item 5 of the follow-up)
 
-The raw 4-bit two's complement octave word of all 635 enabled Synth layers (`sample_style_probe --all`, unclamped read of `0x32` Layer `+62`) holds only `-2..=2` (3 / 42 / 510 / 75 / 5 for -2 / -1 / 0 / 1 / 2). The firmware edit range is `-6..6` (`Edt_Syn_kOctaveShift`, `arm-edit-params.csv` row 304), the field is 4 bits (`-8..7`). The factory data cannot show the per-zone limit; the clamp lives in the ARM edit handler, not traced (OQ65).
+The raw 4-bit two's complement octave word of all 635 enabled Synth layers (`sample_style_probe --all`, read from the stored Synth block of the `.ns4p` (`embedded_synth_slice`), not from the repacked one: the decoder and the packer clamp the octave to +-2, so a repacked read could not show a larger value; `0x32` Layer `+62`) holds only `-2..=2` (3 / 42 / 510 / 75 / 5 for -2 / -1 / 0 / 1 / 2). The firmware edit range is `-6..6` (`Edt_Syn_kOctaveShift`, `arm-edit-params.csv` row 304), the field is 4 bits (`-8..7`). The factory data cannot show the per-zone limit; the clamp lives in the ARM edit handler, not traced (OQ65).
 
 ## 7. Osc Ctrl on WAVE and PURE pulses (OQ63)
 

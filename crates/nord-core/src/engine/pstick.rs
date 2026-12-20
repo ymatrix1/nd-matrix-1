@@ -44,7 +44,15 @@ impl Stage4Engine {
     pub fn pstick_range_semitones(&self, layer: LayerId) -> i8 {
         match layer {
             LayerId::SynthA | LayerId::SynthB | LayerId::SynthC => {
-                nearest_range(self.pedals.pstick_range[layer as usize])
+                let r = self.pedals.pstick_range[layer as usize];
+                // The plugin writes any `1..=12` host value straight into the field (6, 8, 9 and
+                // 11 included), so a positive value keeps its own pitch; only the setter snaps to
+                // the firmware list.
+                if r > 0 {
+                    r.clamp(PSTICK_MIN_RANGE as i8, PSTICK_MAX_RANGE as i8)
+                } else {
+                    nearest_range(r)
+                }
             }
             _ => PSTICK_DEFAULT_RANGE as i8,
         }
@@ -106,6 +114,12 @@ mod tests {
             e.pstick_range_semitones(LayerId::SynthA),
             5,
             "the hardware has no 6; the nearer entry wins, a tie takes the smaller"
+        );
+        e.pedals.pstick_range[4] = 6;
+        assert_eq!(
+            e.pstick_range_semitones(LayerId::SynthA),
+            6,
+            "a host value written to the field keeps its pitch"
         );
         for &r in &PSTICK_RANGE_LIST {
             e.set_pstick_range(LayerId::SynthB, r);
