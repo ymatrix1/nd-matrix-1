@@ -87,6 +87,14 @@ pub fn hinted_idx(table: &[f32; 128], val: f32, hint: Option<u8>) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn older_json_without_smp_dynamic_still_deserialises_as_natural() {
+        let old = r#"{"filter_type":1,"cutoff_idx":2,"lfo_rate_idx":3,"osc_env_idx":[4,5,6]}"#;
+        let raw: SynthLayerRaw = serde_json::from_str(old).unwrap();
+        assert_eq!(raw.smp_dynamic, 0);
+        assert_eq!(raw.osc_env_idx, [4, 5, 6]);
+    }
     use crate::cbin::bitstream::BitWriter;
     use crate::cbin::presets::{ENV_DECAY_MS_TABLE, FILTER_CUTOFF_HZ_TABLE};
     use crate::cbin::synth_preset::SynthPresetDecoded;

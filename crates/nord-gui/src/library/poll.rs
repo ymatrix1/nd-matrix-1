@@ -64,6 +64,10 @@ impl BackupLibraryState {
             self.pending_jobs = self.pending_jobs.saturating_sub(1);
             match outcome {
                 LibraryLoadOutcome::Program { title, mut program } => {
+                    // Whatever started it (archive entry, dropped file), the program sets every
+                    // layer's values: a normal sample decode still running must not overwrite
+                    // them with its preset when it finishes.
+                    self.invalidate_sample_presets();
                     program.name = title.clone();
                     panel.apply_program(&program);
                     audio.send_command(AudioCommand::LoadProgram(program));
@@ -412,6 +416,41 @@ mod tests {
                 ))
             )),
             "the superseded preset must not overwrite the program: {cmds:?}"
+        );
+    }
+
+    #[test]
+    fn a_program_that_arrives_before_a_slower_sample_decode_wins_whatever_started_it() {
+        use crate::audio::{SynthEdit, SynthParam, SynthTarget};
+        let mut lib = BackupLibraryState::new();
+        lib.sample_cache
+            .insert("Samp Lib/S.nsmp4".into(), styled_sound());
+        let (audio, rx) = AudioHandle::new();
+        let mut panel = Stage4PanelState::default();
+        // a program outcome as a dropped `.ns4p` file sends it (not through the archive path) is
+        // polled ahead of the outcome of a normal sample request
+        let _ = lib.result_tx.send(LibraryLoadOutcome::Program {
+            title: "Dropped".into(),
+            program: Box::new(nord_core::cbin::ProgramDecoded::default()),
+        });
+        lib.request_sample_entry("Samp Lib/S.nsmp4");
+        lib.poll_results(&mut panel, &audio);
+        let cmds: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(c, AudioCommand::LoadProgram(_))));
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(c, AudioCommand::LoadSynthSample { .. })));
+        assert!(
+            !cmds.iter().any(|c| matches!(
+                c,
+                AudioCommand::Synth(SynthEdit::Param(
+                    SynthTarget::Layer(0),
+                    SynthParam::AmpRelease(_)
+                ))
+            )),
+            "the program's values stay: {cmds:?}"
         );
     }
 
