@@ -455,6 +455,36 @@ mod tests {
     }
 
     #[test]
+    fn a_keep_edits_load_after_a_normal_request_stops_the_older_preset() {
+        use crate::audio::{SynthEdit, SynthParam, SynthTarget};
+        let mut lib = BackupLibraryState::new();
+        lib.sample_cache
+            .insert("Samp Lib/S.nsmp4".into(), styled_sound());
+        let (audio, rx) = AudioHandle::new();
+        let mut panel = Stage4PanelState::default();
+        lib.request_sample_entry("Samp Lib/S.nsmp4");
+        lib.request_sample_entry_keep_edits("Samp Lib/S.nsmp4");
+        lib.poll_results(&mut panel, &audio);
+        let cmds: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+        assert_eq!(
+            cmds.iter()
+                .filter(|c| matches!(c, AudioCommand::LoadSynthSample { .. }))
+                .count(),
+            2
+        );
+        assert!(
+            !cmds.iter().any(|c| matches!(
+                c,
+                AudioCommand::Synth(SynthEdit::Param(
+                    SynthTarget::Layer(0),
+                    SynthParam::AmpRelease(_)
+                ))
+            )),
+            "KEEP EDITS superseded the normal load: {cmds:?}"
+        );
+    }
+
+    #[test]
     fn keep_edits_loads_the_audio_and_nothing_else() {
         let cmds = sample_commands(true);
         assert!(cmds

@@ -114,7 +114,10 @@ impl BackupLibraryState {
         apply_preset: bool,
     ) {
         let layer_idx = layer_idx.min(2);
-        let apply_preset = apply_preset.then(|| self.next_sample_ticket(layer_idx));
+        // Every load of the layer takes a ticket, KEEP EDITS and program loads included, so an
+        // older normal decode that finishes later no longer applies its preset over them.
+        let ticket = self.next_sample_ticket(layer_idx);
+        let apply_preset = apply_preset.then_some(ticket);
         if let Some(cached) = self.sample_cache.get(entry_name) {
             let _ = self.result_tx.send(LibraryLoadOutcome::SynthSample {
                 key: entry_name.to_string(),
