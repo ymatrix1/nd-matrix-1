@@ -90,6 +90,9 @@ pub struct ProgramUi {
     /// Flat location a received Program Change selected: when that program finishes loading the
     /// Program Change is not sent back out (no echo loop, manual p.57).
     pub quiet_pc: Option<u16>,
+    /// Counts full-state recalls (a stored or Live program through `ProgramEdit::Recall`). The
+    /// library compares it each poll: a recall supersedes a sample decode still in flight.
+    pub recall_epoch: u64,
     /// Engine telemetry: nothing to undo (UNDO soft button disabled) / an undone edit to redo.
     pub undo_blocked: bool,
     pub redo_available: bool,
@@ -168,6 +171,7 @@ impl Default for ProgramUi {
             midi_led_until: 0,
             extern_led_until: 0,
             quiet_pc: None,
+            recall_epoch: 0,
             undo_blocked: false,
             redo_available: false,
             undo_op: None,
