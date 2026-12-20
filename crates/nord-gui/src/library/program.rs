@@ -137,7 +137,7 @@ impl BackupLibraryState {
                     if needed {
                         if let Some(entry) = entry_opt {
                             resolved_count += 1;
-                            self.schedule_sample_entry(&entry, layer_idx, true);
+                            self.schedule_sample_entry(&entry, layer_idx, true, false);
                         }
                     }
                 }

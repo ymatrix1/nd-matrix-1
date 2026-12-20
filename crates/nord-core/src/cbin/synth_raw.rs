@@ -33,6 +33,11 @@ pub struct SynthLayerRaw {
     pub lfo_rate_idx: u8,
     /// `Edt_Syn_kOscEnvAtk` / `Dcy` / `Rls` (sound `+71`, `+78`, `+85`, 7 bits each).
     pub osc_env_idx: [u8; 3],
+    /// `Edt_Syn_kSmpDynamic` (sound `+125`, 2 bits): `0` Natural, `1` No Dyn, `2` Fast Atk, `3`
+    /// both (ASSUMED). Read only: the packer keeps the stored bits. VERIFIED range `0..=3` =
+    /// `docs/research/arm-edit-params.csv` row 361; the factory bank stores 0 on 193, 1 on 11,
+    /// 2 on 4 and 3 on 5 of 213 SAMPLES layers (`sample_style_probe`).
+    pub smp_dynamic: u8,
 }
 
 /// Filter model the engine uses for a raw `Edt_Syn_kFltType`.

@@ -26,6 +26,10 @@ pub enum SampleDynamics {
     NoDyn,
     /// Skip the natural attack of the recording.
     FastAtk,
+    /// Stored value 3 (`kSmpDynamic` is a 2 bit field, `arm-edit-params.csv` row 361, range
+    /// `0..=3`): both options. ASSUMED: the panel has three entries and the factory bank stores 3
+    /// on 5 layers, all with a non-zero Amp attack, as the Fast Atk layers have.
+    NoDynFastAtk,
 }
 
 impl SampleDynamics {
@@ -36,6 +40,26 @@ impl SampleDynamics {
             2 => Self::FastAtk,
             _ => Self::Natural,
         }
+    }
+
+    /// The stored `kSmpDynamic` word `0..=3` of a program (bit 0 No Dyn, bit 1 Fast Atk).
+    pub fn from_stored(v: u8) -> Self {
+        match v & 3 {
+            1 => Self::NoDyn,
+            2 => Self::FastAtk,
+            3 => Self::NoDynFastAtk,
+            _ => Self::Natural,
+        }
+    }
+
+    /// No velocity-controlled dynamics.
+    pub fn no_dyn(self) -> bool {
+        matches!(self, Self::NoDyn | Self::NoDynFastAtk)
+    }
+
+    /// The recorded attack is skipped.
+    pub fn fast_atk(self) -> bool {
+        matches!(self, Self::FastAtk | Self::NoDynFastAtk)
     }
 }
 
@@ -49,7 +73,7 @@ pub const FAST_ATK_SKIP_SEC: f64 = 0.040;
 impl SynthLayer {
     /// Velocity a sample note-on uses after the dynamics option.
     pub(super) fn sample_dyn_velocity(&self, velocity: u8) -> u8 {
-        if self.sample_dynamics == SampleDynamics::NoDyn {
+        if self.sample_dynamics.no_dyn() {
             NO_DYN_VELOCITY
         } else {
             velocity
@@ -58,7 +82,7 @@ impl SynthLayer {
 
     /// Start position (zone samples) of a new sample voice after the dynamics option.
     pub(super) fn sample_dyn_start(&self, zone: &LoadedSynthSample) -> f64 {
-        if self.sample_dynamics != SampleDynamics::FastAtk {
+        if !self.sample_dynamics.fast_atk() {
             return 0.0;
         }
         let skip = (FAST_ATK_SKIP_SEC * f64::from(zone.sample_rate)).floor();
@@ -108,6 +132,31 @@ mod tests {
         assert_eq!(SampleDynamics::from_index(1), SampleDynamics::NoDyn);
         assert_eq!(SampleDynamics::from_index(2), SampleDynamics::FastAtk);
         assert_eq!(SampleDynamics::from_index(9), SampleDynamics::Natural);
+    }
+
+    #[test]
+    fn the_stored_two_bit_word_maps_to_the_options_and_value_three_is_both() {
+        let all: Vec<_> = (0..=3).map(SampleDynamics::from_stored).collect();
+        assert_eq!(
+            all,
+            vec![
+                SampleDynamics::Natural,
+                SampleDynamics::NoDyn,
+                SampleDynamics::FastAtk,
+                SampleDynamics::NoDynFastAtk
+            ]
+        );
+        assert_eq!(SampleDynamics::from_stored(4), SampleDynamics::Natural);
+        assert!(all[3].no_dyn() && all[3].fast_atk());
+        assert!(all[1].no_dyn() && !all[1].fast_atk());
+    }
+
+    #[test]
+    fn both_options_together_ignore_velocity_and_skip_the_attack() {
+        let mut s = layer(SampleDynamics::NoDynFastAtk);
+        s.note_on(60, 20);
+        assert_eq!(s.voices[0].sample_zone_idx, Some(1), "velocity 100 layer");
+        assert_eq!(s.voices[0].sample_pos, 1920.0);
     }
 
     #[test]

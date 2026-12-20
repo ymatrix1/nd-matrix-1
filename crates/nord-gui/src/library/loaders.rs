@@ -75,8 +75,17 @@ impl BackupLibraryState {
     }
 
     /// Schedules decoding of a `.nsmp4` entry from the opened `.ns4b` archive (or serves from cache).
+    /// A normal load: the sample's preset is applied to the layer (manual p.29).
     pub fn request_sample_entry(&mut self, entry_name: &str) {
-        self.schedule_sample_entry(entry_name, self.synth_layer_idx.min(2), false);
+        self.schedule_sample_entry(entry_name, self.synth_layer_idx.min(2), false, true);
+        if self.auto_close_on_load {
+            self.drawer_open = false;
+        }
+    }
+
+    /// KEEP EDITS load (Waveform held while turning CAT / SAMPLE): audio swap only.
+    pub fn request_sample_entry_keep_edits(&mut self, entry_name: &str) {
+        self.schedule_sample_entry(entry_name, self.synth_layer_idx.min(2), false, false);
         if self.auto_close_on_load {
             self.drawer_open = false;
         }
@@ -87,6 +96,7 @@ impl BackupLibraryState {
         entry_name: &str,
         layer_idx: usize,
         from_program: bool,
+        apply_preset: bool,
     ) {
         let layer_idx = layer_idx.min(2);
         if let Some(cached) = self.sample_cache.get(entry_name) {
@@ -95,6 +105,7 @@ impl BackupLibraryState {
                 layer_idx,
                 sound: Arc::clone(cached),
                 from_program,
+                apply_preset,
             });
             return;
         }
@@ -132,6 +143,7 @@ impl BackupLibraryState {
                         layer_idx,
                         sound: Arc::new(sound),
                         from_program,
+                        apply_preset,
                     }
                 }
                 Err(e) => LibraryLoadOutcome::Error(format!("NSMP4 decode error: {e}")),
@@ -193,6 +205,7 @@ impl BackupLibraryState {
                             layer_idx,
                             sound: Arc::new(sound),
                             from_program: false,
+                            apply_preset: true,
                         }
                     }
                     Err(e) => LibraryLoadOutcome::Error(format!("NSMP4 decode error: {e}")),
@@ -230,6 +243,7 @@ impl BackupLibraryState {
                         layer_idx,
                         sound: Arc::new(sound),
                         from_program: false,
+                        apply_preset: true,
                     });
                 }
                 Err(e) => {

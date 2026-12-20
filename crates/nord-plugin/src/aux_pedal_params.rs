@@ -190,7 +190,7 @@ impl PedalBank {
         for (i, l) in self.layers.iter().enumerate() {
             p.sustped[i] = l.sustped.value();
             p.pstick[i] = l.pstick.value();
-            p.pstick_range[i] = l.range.value() as u8;
+            p.pstick_range[i] = l.range.value() as i8;
         }
         let swell = self.swell.value();
         if self.last_swell.swap(swell.to_bits(), Ordering::Relaxed) != swell.to_bits() {

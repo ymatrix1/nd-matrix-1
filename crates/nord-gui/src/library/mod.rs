@@ -60,6 +60,9 @@ enum LibraryLoadOutcome {
         layer_idx: usize,
         sound: Arc<SynthSampleSound>,
         from_program: bool,
+        /// A normal load: the sample's own preset (`\0sty`) goes into the layer (manual p.29).
+        /// Program and preset loads and KEEP EDITS leave it `false`.
+        apply_preset: bool,
     },
     Error(String),
 }

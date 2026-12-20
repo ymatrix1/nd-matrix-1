@@ -28,6 +28,7 @@ use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use nih_plug::prelude::Enum;
 
 use crate::fx_params::FX_LAYERS;
+use crate::fx_selectors::MOD1_CARRIER_DEFAULT_HZ;
 use crate::params::Stage4Params;
 
 /// Default of `fxsel_mod2_rate_n` in Hz.
@@ -65,8 +66,8 @@ fn mod2_bit(layer: usize) -> u32 {
     1 << (1 + layer)
 }
 
-/// Tracked per-layer Mod 1 values: type index, rate bits, variation flag, PED flag.
-type Mod1Values = [u32; 4];
+/// Tracked per-layer Mod 1 values: type index, rate bits, variation flag, PED flag, carrier bits.
+type Mod1Values = [u32; 5];
 
 fn mod1_values(params: &Stage4Params, layer: usize) -> Mod1Values {
     let sel = &params.layer_fx_selectors.layers[layer];
@@ -76,6 +77,7 @@ fn mod1_values(params: &Stage4Params, layer: usize) -> Mod1Values {
         sel.mod1_rate_hz.value().to_bits(),
         u32::from(sharing.mod1_variation.value()),
         u32::from(sharing.mod1_ped.value()),
+        sel.mod1_carrier_hz.value().to_bits(),
     ]
 }
 
@@ -100,8 +102,8 @@ pub struct ProgramOverrides {
     armed: std::sync::Arc<AtomicU32>,
     touch_last: AtomicU32,
     mod2_last: [[AtomicU32; 4]; FX_LAYERS],
-    /// Last host Mod 1 (type, rate, variation, PED) per layer, and the last PED POS.
-    mod1_last: [[AtomicU32; 4]; FX_LAYERS],
+    /// Last host Mod 1 (type, rate, variation, PED, carrier) per layer, and the last PED POS.
+    mod1_last: [[AtomicU32; 5]; FX_LAYERS],
     pos_last: [AtomicU32; FX_LAYERS],
     /// The PED POS the host last moved per layer (bits), `NO_POS` until it moved: reapplied when
     /// the engine is rebuilt, because the value no longer changes then.
@@ -120,6 +122,7 @@ impl Default for ProgramOverrides {
                     AtomicU32::new(MOD1_RATE_DEFAULT_HZ.to_bits()),
                     AtomicU32::new(0),
                     AtomicU32::new(0),
+                    AtomicU32::new(MOD1_CARRIER_DEFAULT_HZ.to_bits()),
                 ]
             }),
             pos_last: std::array::from_fn(|_| AtomicU32::new(MOD1_PED_POS_DEFAULT.to_bits())),

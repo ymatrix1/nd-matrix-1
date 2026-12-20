@@ -36,6 +36,9 @@ pub struct LoadedSynthSample {
 pub struct SynthSampleSound {
     pub name: String,
     pub zones: Vec<LoadedSynthSample>,
+    /// Per-sample preset of the `.nsmp4` `\0sty` chunk (`None`: synthetic or chunk missing, the
+    /// layer then uses the `ASSUMED` constants of `synth::sample_preset`).
+    pub style: Option<crate::cbin::SampleStyle>,
 }
 
 impl SynthSampleSound {
@@ -67,6 +70,7 @@ impl SynthSampleSound {
                 loop_end,
                 loop_crossfade,
             }],
+            style: None,
         }
     }
 
@@ -75,6 +79,7 @@ impl SynthSampleSound {
         Self {
             name: name.to_string(),
             zones,
+            style: None,
         }
     }
 
@@ -150,6 +155,7 @@ impl SynthSampleSound {
         Ok(Self {
             name: inst.name,
             zones,
+            style: inst.style,
         })
     }
 

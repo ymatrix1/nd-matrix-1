@@ -126,7 +126,7 @@ impl BackupLibraryState {
                 };
                 for (layer, entry) in jobs {
                     if let Some(e) = entry {
-                        self.schedule_sample_entry(e, layer, false);
+                        self.schedule_sample_entry(e, layer, false, false);
                     }
                 }
             }

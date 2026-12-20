@@ -36,9 +36,17 @@ impl BackupLibraryState {
                     self.piano_slot_b = slot_b;
                     self.request_piano_entry(&entry);
                 }
-                LoadRequest::Sample { entry, layer } => {
+                LoadRequest::Sample {
+                    entry,
+                    layer,
+                    keep_edits,
+                } => {
                     self.synth_layer_idx = layer.min(2);
-                    self.request_sample_entry(&entry);
+                    if keep_edits {
+                        self.request_sample_entry_keep_edits(&entry);
+                    } else {
+                        self.request_sample_entry(&entry);
+                    }
                 }
                 LoadRequest::Preset {
                     section,
@@ -112,12 +120,22 @@ impl BackupLibraryState {
                     layer_idx,
                     sound,
                     from_program,
+                    apply_preset,
                 } => {
                     if from_program {
                         panel.program_ui.mark_clean(); // follows a program load
                     }
                     let sound_name = sound.name.clone();
                     let zones = sound.zones.len();
+                    if apply_preset {
+                        // Normal load (manual p.29): the sample's own preset goes into the layer.
+                        panel
+                            .synth_ui
+                            .apply_sample_preset(layer_idx, sound.style.as_ref());
+                        for e in panel.synth_ui.take_edits() {
+                            audio.send_command(AudioCommand::Synth(e));
+                        }
+                    }
                     if let Some(prev) = self.sample_cache.insert(key, Arc::clone(&sound)) {
                         self.retired_samples.push(prev);
                     }
@@ -287,5 +305,62 @@ mod tests {
         ));
         lib.poll_results(&mut panel, &audio);
         assert_eq!(panel.piano_cat, PianoCategory::Clav);
+    }
+
+    fn styled_sound() -> Arc<nord_core::synth::SynthSampleSound> {
+        let mut sound = nord_core::synth::SynthSampleSound::new_synthetic(
+            "S", 60, &[0.0; 8], 48_000.0, None, 0,
+        );
+        sound.style = Some(nord_core::cbin::SampleStyle {
+            amp_velocity: 1,
+            release_knob: 23,
+            vibrato_rate_raw: 43,
+        });
+        Arc::new(sound)
+    }
+
+    fn sample_commands(keep_edits: bool) -> Vec<AudioCommand> {
+        let mut lib = BackupLibraryState::new();
+        lib.sample_cache
+            .insert("Samp Lib/S.nsmp4".into(), styled_sound());
+        let (audio, rx) = AudioHandle::new();
+        let mut panel = Stage4PanelState::default();
+        panel.program_ui.requests.push(LoadRequest::Sample {
+            entry: "Samp Lib/S.nsmp4".into(),
+            layer: 1,
+            keep_edits,
+        });
+        lib.sync_program_panel(&mut panel, &audio);
+        lib.poll_results(&mut panel, &audio);
+        std::iter::from_fn(|| rx.try_recv().ok()).collect()
+    }
+
+    #[test]
+    fn a_normal_sample_load_writes_the_samples_own_preset_into_its_layer() {
+        use crate::audio::{SynthEdit, SynthParam, SynthTarget};
+        let cmds = sample_commands(false);
+        let has = |p: SynthParam| {
+            cmds.iter().any(|c| {
+                matches!(c, AudioCommand::Synth(SynthEdit::Param(SynthTarget::Layer(1), q)) if *q == p)
+            })
+        };
+        assert!(has(SynthParam::AmpRelease(0.05)), "release knob 23 = 50 ms");
+        assert!(has(SynthParam::AmpVelocity(1.0 / 3.0)));
+        assert!(has(SynthParam::LfoAmount(0.0)));
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(c, AudioCommand::LoadSynthSample { layer_idx: 1, .. })));
+    }
+
+    #[test]
+    fn keep_edits_loads_the_audio_and_nothing_else() {
+        let cmds = sample_commands(true);
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(c, AudioCommand::LoadSynthSample { layer_idx: 1, .. })));
+        assert!(
+            !cmds.iter().any(|c| matches!(c, AudioCommand::Synth(_))),
+            "no preset edits: {cmds:?}"
+        );
     }
 }

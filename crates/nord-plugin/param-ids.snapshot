@@ -154,6 +154,13 @@ fxsel_delay_sync_4|1|0.000000
 fxsel_delay_sync_5|1|0.000000
 fxsel_delay_sync_6|1|0.000000
 fxsel_delay_sync_7|1|0.000000
+fxsel_mod1_carrier_1|cont|0.634758
+fxsel_mod1_carrier_2|cont|0.634758
+fxsel_mod1_carrier_3|cont|0.634758
+fxsel_mod1_carrier_4|cont|0.634758
+fxsel_mod1_carrier_5|cont|0.634758
+fxsel_mod1_carrier_6|cont|0.634758
+fxsel_mod1_carrier_7|cont|0.634758
 fxsel_mod1_rate_1|cont|0.442696
 fxsel_mod1_rate_2|cont|0.442696
 fxsel_mod1_rate_3|cont|0.442696
