@@ -64,10 +64,6 @@ impl BackupLibraryState {
             self.pending_jobs = self.pending_jobs.saturating_sub(1);
             match outcome {
                 LibraryLoadOutcome::Program { title, mut program } => {
-                    // Whatever started it (archive entry, dropped file), the program sets every
-                    // layer's values: a normal sample decode still running must not overwrite
-                    // them with its preset when it finishes.
-                    self.invalidate_sample_presets();
                     program.name = title.clone();
                     panel.apply_program(&program);
                     audio.send_command(AudioCommand::LoadProgram(program));
@@ -419,38 +415,66 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_program_that_arrives_before_a_slower_sample_decode_wins_whatever_started_it() {
-        use crate::audio::{SynthEdit, SynthParam, SynthTarget};
+    fn dropped_program_bytes() -> Vec<u8> {
+        nord_core::cbin::ProgramDecoded::default()
+            .to_cbin_file(0, 0)
+            .unwrap()
+            .to_bytes()
+    }
+
+    /// Commands after polling the two outcomes of a dropped `.ns4p` file and a cached normal
+    /// sample load, requested in the given order.
+    fn dropped_program_and_sample(sample_first: bool) -> Vec<AudioCommand> {
         let mut lib = BackupLibraryState::new();
         lib.sample_cache
             .insert("Samp Lib/S.nsmp4".into(), styled_sound());
         let (audio, rx) = AudioHandle::new();
         let mut panel = Stage4PanelState::default();
-        // a program outcome as a dropped `.ns4p` file sends it (not through the archive path) is
-        // polled ahead of the outcome of a normal sample request
-        let _ = lib.result_tx.send(LibraryLoadOutcome::Program {
-            title: "Dropped".into(),
-            program: Box::new(nord_core::cbin::ProgramDecoded::default()),
-        });
-        lib.request_sample_entry("Samp Lib/S.nsmp4");
+        if sample_first {
+            lib.request_sample_entry("Samp Lib/S.nsmp4");
+            lib.load_dropped_bytes("Dropped.ns4p", &dropped_program_bytes());
+        } else {
+            lib.load_dropped_bytes("Dropped.ns4p", &dropped_program_bytes());
+            lib.request_sample_entry("Samp Lib/S.nsmp4");
+        }
         lib.poll_results(&mut panel, &audio);
-        let cmds: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
-        assert!(cmds
-            .iter()
-            .any(|c| matches!(c, AudioCommand::LoadProgram(_))));
-        assert!(cmds
-            .iter()
-            .any(|c| matches!(c, AudioCommand::LoadSynthSample { .. })));
-        assert!(
-            !cmds.iter().any(|c| matches!(
+        std::iter::from_fn(|| rx.try_recv().ok()).collect()
+    }
+
+    fn has_preset_edit(cmds: &[AudioCommand]) -> bool {
+        use crate::audio::{SynthEdit, SynthParam, SynthTarget};
+        cmds.iter().any(|c| {
+            matches!(
                 c,
                 AudioCommand::Synth(SynthEdit::Param(
                     SynthTarget::Layer(0),
                     SynthParam::AmpRelease(_)
                 ))
-            )),
-            "the program's values stay: {cmds:?}"
+            )
+        })
+    }
+
+    #[test]
+    fn a_dropped_program_queued_after_a_normal_sample_request_wins() {
+        let cmds = dropped_program_and_sample(true);
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(c, AudioCommand::LoadProgram(_))));
+        assert!(
+            !has_preset_edit(&cmds),
+            "the older sample preset must not overwrite the program: {cmds:?}"
+        );
+    }
+
+    #[test]
+    fn a_normal_sample_request_after_a_dropped_program_still_brings_its_preset() {
+        let cmds = dropped_program_and_sample(false);
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(c, AudioCommand::LoadProgram(_))));
+        assert!(
+            has_preset_edit(&cmds),
+            "the later request keeps its preset (request order): {cmds:?}"
         );
     }
 

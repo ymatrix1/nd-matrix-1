@@ -274,6 +274,10 @@ impl BackupLibraryState {
         } else {
             match CbinFile::parse(bytes).and_then(|c| c.decode_program()) {
                 Ok(prog) => {
+                    // The program is queued now: a normal sample decode requested before this
+                    // point must not overwrite it, one requested after it still brings its
+                    // preset (request order, not poll order).
+                    self.invalidate_sample_presets();
                     let title = if prog.name.is_empty() {
                         short_name(filename_hint).to_string()
                     } else {
