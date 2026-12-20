@@ -80,9 +80,6 @@ pub struct BackupLibraryState {
     /// three Synth layers), velocity and the filter, so a per-sample preset cannot be held and
     /// the sample loads audio only (OQ71).
     pub apply_sample_presets: bool,
-    /// `ProgramUi::recall_epoch` as of the last poll: a change means a stored or Live program was
-    /// recalled, which supersedes the sample decodes in flight.
-    seen_recall_epoch: u64,
     pub path_input: String,
     pub backup_path: Option<PathBuf>,
     pub archive: Option<Arc<Ns4BackupArchive>>,
@@ -155,7 +152,6 @@ impl BackupLibraryState {
             drawer_open: false,
             auto_close_on_load: true,
             apply_sample_presets: true,
-            seen_recall_epoch: 0,
             path_input: default_path,
             backup_path: None,
             archive: None,

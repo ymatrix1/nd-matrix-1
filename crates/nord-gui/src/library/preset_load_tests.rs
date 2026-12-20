@@ -189,6 +189,7 @@ fn a_single_layer_synth_preset_load_supersedes_only_that_layers_sample() {
     let (audio, _rx) = AudioHandle::new();
     let mut panel = Stage4PanelState::default();
     let mut lib = BackupLibraryState::new();
+    let t0 = lib.sample_ticket;
     // the entry does not exist: the load fails, after it has superseded the pending samples
     lib.load_preset_entry(
         PresetSection::Synth,
@@ -197,7 +198,13 @@ fn a_single_layer_synth_preset_load_supersedes_only_that_layers_sample() {
         &mut panel,
         &audio,
     );
-    assert_eq!(lib.sample_ticket, [0, 1, 0], "only layer B");
+    let t1 = lib.sample_ticket;
+    assert_eq!(
+        (t1[0], t1[2]),
+        (t0[0], t0[2]),
+        "layers A and C keep their ticket"
+    );
+    assert!(t1[1] > t0[1], "layer B is superseded");
     lib.load_preset_entry(
         PresetSection::Synth,
         "Synth/Missing.ns4y",
@@ -205,9 +212,8 @@ fn a_single_layer_synth_preset_load_supersedes_only_that_layers_sample() {
         &mut panel,
         &audio,
     );
-    assert_eq!(
-        lib.sample_ticket,
-        [1, 2, 1],
+    assert!(
+        (0..3).all(|i| lib.sample_ticket[i] > t1[i]),
         "a whole-section load supersedes all"
     );
 }

@@ -79,10 +79,6 @@ impl BackupLibraryState {
     pub fn poll_results(&mut self, panel: &mut Stage4PanelState, audio: &AudioHandle) {
         self.poll_host_requests(panel, audio);
         self.sync_program_panel(panel, audio);
-        if panel.program_ui.recall_epoch != self.seen_recall_epoch {
-            self.seen_recall_epoch = panel.program_ui.recall_epoch;
-            self.invalidate_sample_presets();
-        }
         while let Ok(outcome) = self.result_rx.try_recv() {
             self.pending_jobs = self.pending_jobs.saturating_sub(1);
             match outcome {
@@ -146,7 +142,9 @@ impl BackupLibraryState {
                     ticket,
                     apply_preset,
                 } => {
-                    if ticket != self.sample_ticket[layer_idx.min(2)] {
+                    if ticket != self.sample_ticket[layer_idx.min(2)]
+                        || ticket < panel.program_ui.recall_seq
+                    {
                         // A newer load of this layer, a program or a Synth preset superseded this
                         // request while it decoded: install nothing (the audio and its preset
                         // belong together, newest request wins). The sound is not cached either:
@@ -457,6 +455,27 @@ mod tests {
         assert_eq!(panel.synth_cutoff, 15_000.0, "filter wide open");
         assert_eq!(panel.synth_release, 0.05, "release knob 23");
         assert_eq!(panel.synth_attack, 0.0005);
+    }
+
+    #[test]
+    fn a_sample_request_after_a_stored_recall_keeps_its_preset() {
+        let mut lib = BackupLibraryState::new();
+        lib.sample_cache
+            .insert("Samp Lib/S.nsmp4".into(), styled_sound());
+        let (audio, rx) = AudioHandle::new();
+        let mut panel = Stage4PanelState::default();
+        panel
+            .program_ui
+            .select_loc(crate::panel::bay_program::store::ProgLoc::from_index(5));
+        // the sample request follows the recall and is queued before the next poll
+        lib.request_sample_entry("Samp Lib/S.nsmp4");
+        lib.poll_results(&mut panel, &audio);
+        let cmds: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+        assert!(
+            cmds.iter()
+                .any(|c| matches!(c, AudioCommand::LoadSynthSample { .. })),
+            "the newer sample installs: {cmds:?}"
+        );
     }
 
     #[test]

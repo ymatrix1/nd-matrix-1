@@ -91,22 +91,21 @@ impl BackupLibraryState {
     /// Schedules decoding of a `.nsmp4` entry from the opened `.ns4b` archive (or serves from cache).
     /// The next preset ticket of `layer`: older normal loads of it no longer apply their preset.
     pub(super) fn next_sample_ticket(&mut self, layer: usize) -> u64 {
-        let t = &mut self.sample_ticket[layer.min(2)];
-        *t += 1;
-        *t
+        let t = crate::panel::ui_state::next_order();
+        self.sample_ticket[layer.min(2)] = t;
+        t
     }
 
     /// A program or Preset Library load sets every layer's values itself: a normal sample load
     /// still decoding must not overwrite them with its preset when it finishes.
     /// Supersedes only the sample load of one Synth layer (a single-layer Preset Library load).
     pub(super) fn invalidate_sample_layer(&mut self, layer: usize) {
-        self.sample_ticket[layer.min(2)] += 1;
+        self.sample_ticket[layer.min(2)] = crate::panel::ui_state::next_order();
     }
 
     pub(super) fn invalidate_sample_presets(&mut self) {
-        for t in &mut self.sample_ticket {
-            *t += 1;
-        }
+        let stamp = crate::panel::ui_state::next_order();
+        self.sample_ticket = [stamp; 3];
     }
 
     /// A normal load: the sample's preset is applied to the layer (manual p.29).
