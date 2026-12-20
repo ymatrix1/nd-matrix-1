@@ -52,6 +52,8 @@ impl SynthUi {
             SynthParam::FilterEnvVelocity(0.0),
             SynthParam::LfoAmount(l.lfo_amt),
             SynthParam::VibratoRate(l.vib_rate),
+            // last: a cutoff or type edit turns the filter on, the preset leaves it Off (p.29)
+            SynthParam::FilterOn(false),
         ] {
             self.out.push(SynthEdit::Param(target, param));
         }
@@ -91,6 +93,11 @@ mod tests {
         assert!(sent.contains(&SynthEdit::Param(t, SynthParam::AmpRelease(0.05))));
         assert!(sent.contains(&SynthEdit::Param(t, SynthParam::AmpVelocity(1.0 / 3.0))));
         assert!(sent.contains(&SynthEdit::Param(t, SynthParam::LfoAmount(0.0))));
+        assert_eq!(
+            sent.last(),
+            Some(&SynthEdit::Param(t, SynthParam::FilterOn(false))),
+            "the filter is bypassed after its knobs are written"
+        );
     }
 
     #[test]

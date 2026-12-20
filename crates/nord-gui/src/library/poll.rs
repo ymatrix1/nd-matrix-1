@@ -125,11 +125,10 @@ impl BackupLibraryState {
                 } => {
                     if ticket != self.sample_ticket[layer_idx.min(2)] {
                         // A newer load of this layer, a program or a Synth preset superseded this
-                        // request while it decoded: keep the decoded sound for later, install
-                        // nothing (the audio and its preset belong together, newest request wins).
-                        if let Some(prev) = self.sample_cache.insert(key, sound) {
-                            self.retired_samples.push(prev);
-                        }
+                        // request while it decoded: install nothing (the audio and its preset
+                        // belong together, newest request wins). The sound is not cached either:
+                        // the cache key has no source, so a decode of a backup that was closed in
+                        // the meantime must not answer a later request.
                         continue;
                     }
                     if from_program {
@@ -558,6 +557,10 @@ mod tests {
             loads,
             ["S"],
             "the stale older decode installs nothing: {loads:?}"
+        );
+        assert!(
+            !lib.sample_cache.contains_key("old"),
+            "a superseded decode is not cached either"
         );
     }
 
