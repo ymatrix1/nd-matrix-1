@@ -26,19 +26,48 @@
 use super::presets::{ENV_ATTACK_MS_TABLE, ENV_DECAY_MS_TABLE, ENV_RELEASE_MS_TABLE};
 use serde::{Deserialize, Serialize};
 
-/// Shortest chunk that holds every decoded byte.
+/// Shortest chunk that holds every decoded byte (`RELEASE + 3`).
+///
+/// ASSUMED: a bound, not a measurement. All 195 factory `.nsmp4` files have a `\0sty` chunk of 92 or
+/// 108 bytes (`docs/research/sample-style-chunk.md` s1); anything shorter lacks byte `+79`.
 pub const STY_MIN_LEN: usize = 82;
+/// Amp velocity setting, byte `+3`.
+///
+/// EMPIRICAL: matches the stored Amp velocity of 178 of 213 factory SAMPLES layers (83.6 %),
+/// checked by `tools/sample_style_decode.py` (`tools/tests/test_sample_style_decode.py`); the
+/// misses are programmer edits. Source: Factory Restore RevK v1.66.
 const AMP_VELOCITY: usize = 3;
+/// Vibrato rate, byte `+7` (`0` = default, else raw + 1).
+///
+/// EMPIRICAL: 202 of 213 layers (94.8 %) store the rate this byte gives, same check as above.
 const VIBRATO_RATE: usize = 7;
+/// Amp release knob of the 92-byte record, byte `+79` (first of three values).
+///
+/// EMPIRICAL: 149 of 213 layers (70.0 %) store this release knob, same check as above. The
+/// lower rate is the most edited envelope stage; the ARM reader is not traced (OQ71).
 const RELEASE: usize = 79;
-/// Extension flag and release byte of the 108-byte (library 4.2) record.
+/// Extension flag of the 108-byte (library 4.2) record, byte `+95`.
+///
+/// ASSUMED: `1` selects the release at `+98`. Fitted on one family: the 13 layers that use the
+/// Spitfire / Supreme libraries (`+95 == 1`) store the release at `+98` (53), not `+79` (49)
+/// (`tools/sample_style_decode.py`); no firmware reader confirms it (OQ71).
 const EXT_FLAG: usize = 95;
+/// Release byte of the 108-byte record, byte `+98`.
+///
+/// ASSUMED: same evidence and status as [`EXT_FLAG`].
 const EXT_RELEASE: usize = 98;
 /// Stored vibrato raw of the menu default 5.5 Hz (`2 + 6 * 74 / 127`).
+///
+/// EMPIRICAL: raw 74 is the stored rate of the layers whose byte `+7` is `0`
+/// (`tools/sample_style_decode.py`).
 pub const VIBRATO_RAW_DEFAULT: u8 = 74;
-/// Amp envelope knobs every sample preset uses (attack 0.5 ms, decay Hold).
+/// Amp attack knob every sample preset uses (0.5 ms).
+///
+/// EMPIRICAL: 186 of 213 layers (87.3 %) store attack knob 0; the chunk has no byte for it.
 pub const PRESET_ATTACK_KNOB: usize = 0;
-/// Decay knob 127 is Hold (`ENV_DECAY_MS_TABLE[127]` = 45 s).
+/// Amp decay knob every sample preset uses: 127 is Hold (`ENV_DECAY_MS_TABLE[127]` = 45 s).
+///
+/// EMPIRICAL: 203 of 213 layers (95.3 %) store decay Hold; the chunk has no byte for it.
 pub const PRESET_DECAY_KNOB: usize = 127;
 
 /// Per-sample preset decoded from the `\0sty` chunk.
