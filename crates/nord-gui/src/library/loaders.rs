@@ -98,6 +98,11 @@ impl BackupLibraryState {
 
     /// A program or Preset Library load sets every layer's values itself: a normal sample load
     /// still decoding must not overwrite them with its preset when it finishes.
+    /// Supersedes only the sample load of one Synth layer (a single-layer Preset Library load).
+    pub(super) fn invalidate_sample_layer(&mut self, layer: usize) {
+        self.sample_ticket[layer.min(2)] += 1;
+    }
+
     pub(super) fn invalidate_sample_presets(&mut self) {
         for t in &mut self.sample_ticket {
             *t += 1;

@@ -269,6 +269,8 @@ impl BackupLibraryState {
         for (_, arc) in self.sample_cache.drain() {
             self.retired_samples.push(arc);
         }
+        // A decode of the old archive still in flight must not land in the new one.
+        self.invalidate_sample_presets();
 
         let file_label = path
             .file_name()

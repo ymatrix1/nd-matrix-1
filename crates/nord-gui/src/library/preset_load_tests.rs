@@ -182,3 +182,32 @@ fn the_panel_request_queue_reaches_the_loader() {
     assert_eq!(panel.organ_model, OrganModel::Vox);
     assert!(!sent(&rx).is_empty());
 }
+
+#[test]
+fn a_single_layer_synth_preset_load_supersedes_only_that_layers_sample() {
+    use crate::audio::AudioHandle;
+    let (audio, _rx) = AudioHandle::new();
+    let mut panel = Stage4PanelState::default();
+    let mut lib = BackupLibraryState::new();
+    // the entry does not exist: the load fails, after it has superseded the pending samples
+    lib.load_preset_entry(
+        PresetSection::Synth,
+        "Synth/Missing.ns4y",
+        Some(LayerId::SynthB),
+        &mut panel,
+        &audio,
+    );
+    assert_eq!(lib.sample_ticket, [0, 1, 0], "only layer B");
+    lib.load_preset_entry(
+        PresetSection::Synth,
+        "Synth/Missing.ns4y",
+        None,
+        &mut panel,
+        &audio,
+    );
+    assert_eq!(
+        lib.sample_ticket,
+        [1, 2, 1],
+        "a whole-section load supersedes all"
+    );
+}
