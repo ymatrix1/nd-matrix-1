@@ -356,7 +356,8 @@ mod tests {
                 }),
                 &mut out,
             );
-            // The Mod 1 RATE knob also writes the Ring Mod carrier parameter (value 0.1 is in LFO range).
+            // The Mod 1 RATE knob also writes the Ring Mod carrier parameter (0.1 Hz is in LFO range, so
+            // the sink-less mapping writes both).
             let writes = if p == FxFloat::Mod1Rate { 2 } else { 1 };
             assert_eq!(out.len(), writes, "{p:?}");
             assert!(out.iter().all(|w| fams.contains(w.family)), "{p:?}");

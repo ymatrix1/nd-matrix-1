@@ -92,6 +92,10 @@ fn map_sharing(sh: &FxSharing, out: &mut Vec<W>) {
 }
 
 /// Upper end of the `mod1_rate` host parameter (`fx_selectors.rs`, `rate("Mod 1 Rate", 4.0, 20.0)`).
+///
+/// VERIFIED: the range of the shipped parameter, `mod1_rate_hz: rate("Mod 1 Rate", 4.0, 20.0)`,
+/// pinned by `param-ids.snapshot` and the test `an_audio_rate_mod1_value_leaves_the_lfo_rate_parameter_alone`;
+/// it is a routing bound (above it a value cannot be an LFO rate), not a measured law.
 const MOD1_RATE_LFO_MAX_HZ: f32 = 20.0;
 
 pub(super) fn map_fx(e: &FxEdit, out: &mut Vec<W>) {
