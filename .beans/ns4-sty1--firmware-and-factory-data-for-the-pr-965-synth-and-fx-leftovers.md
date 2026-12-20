@@ -29,4 +29,4 @@ Every constant the manual leaves open carries real evidence, or an honest `ASSUM
 ARM tracing of the sample loader, the per-sample vibrato depth and the Octave clamp; hardware clips of the Ring Mod knob end stops; the modern RATE knob range in `modern_ui/bays/effects.rs` (0.1..10 Hz clamp; the plugin editor mapping onto `mod1_carrier` is done, `editor/sink.rs`).
 
 ## Summary of Changes
-See the pull request and D352. New research notes `sample-style-chunk.md` and `fx-ring-mod-carrier.md`, tool `sample_style_probe` and `tools/sample_style_decode.py`, open questions OQ71 to OQ76.
+See the pull request and D348. New research notes `sample-style-chunk.md` and `fx-ring-mod-carrier.md`, tool `sample_style_probe` and `tools/sample_style_decode.py`, open questions OQ71 to OQ76.

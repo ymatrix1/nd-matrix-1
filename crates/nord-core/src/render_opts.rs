@@ -336,6 +336,9 @@ pub struct FirmwareOptions {
     pub synth_chain: Option<SynthChain>,
     /// `--b3-tail on|off` (`None` = the `B3Wheels` default, tail on).
     pub b3_tail: Option<bool>,
+    /// `--organ-key-click on|off` (`None` = the engine default, click on): the ASSUMED contact
+    /// bounce burst of `organ/keyclick.rs`, see `render_opts_organ_click`.
+    pub organ_key_click: Option<bool>,
     /// `--farfisa-processor on|off` (`None` = off): the Farfisa key-down weights and measured line
     /// gain of the processor `0x122B85` on `--tone-source farfisa`-style `FarfisaWheels` layers.
     pub farfisa_processor: Option<bool>,
@@ -411,6 +414,12 @@ pub struct FirmwareOptions {
     /// `--fx-defaults firmware`: every FX chain starts from the ARM `Edt_*` default words
     /// (`LayerFxChain::apply_firmware_defaults`, D101; opt-in, no hardware init-patch clip).
     pub fx_defaults: bool,
+    /// `--fx-defaults-reset-firmware`: ablation of the audit (bean ns4-3o4j). Writes all eight
+    /// table words over the FX settings of a LOADED program (a preset reset, not a default).
+    pub fx_defaults_reset: bool,
+    /// `--fx-defaults-reset7-firmware`: as above without `reverb_mix` (the seven words that are
+    /// already the constructor default since D308), to separate the reset from the reverb word.
+    pub fx_defaults_reset7: bool,
     /// The firmware Amp drive and cabinet run at the DSP frame rate 43,402 Hz
     /// (`LayerFxChain::set_fx_rate_match`, D137; default on since D176, `--legacy-fx-rate` turns
     /// it off; `--fx-rate-match` still switches it on).
@@ -578,6 +587,7 @@ impl Default for FirmwareOptions {
             filter_engine: None,
             synth_chain: Some(SynthChain::FirmwareStrip),
             b3_tail: None,
+            organ_key_click: None,
             farfisa_processor: None,
             b3_bass_processor: None,
             b3_bass_exact: None,
@@ -599,6 +609,8 @@ impl Default for FirmwareOptions {
             piano_chain_scale: false,
             piano_layer_law: true,
             fx_defaults: false,
+            fx_defaults_reset: false,
+            fx_defaults_reset7: false,
             fx_rate_match: true,
             fx_idle_skip: false,
             synth_layer_law: true,
@@ -706,6 +718,7 @@ impl FirmwareOptions {
             filter_engine: Some(FilterEngine::Firmware),
             synth_chain: Some(SynthChain::FirmwareStrip),
             b3_tail: None,
+            organ_key_click: None,
             farfisa_processor: None,
             b3_bass_processor: None,
             b3_bass_exact: None,
@@ -727,6 +740,8 @@ impl FirmwareOptions {
             piano_chain_scale: false,
             piano_layer_law: true,
             fx_defaults: false,
+            fx_defaults_reset: false,
+            fx_defaults_reset7: false,
             fx_rate_match: true,
             fx_idle_skip: false,
             synth_layer_law: true,
@@ -801,6 +816,9 @@ impl FirmwareOptions {
         }
         if let Some(v) = value("--synth-chain") {
             o.synth_chain = Some(parse_synth_chain(v)?);
+        }
+        if let Some(v) = value("--organ-key-click") {
+            o.organ_key_click = Some(parse_on_off("--organ-key-click", v)?);
         }
         if let Some(v) = value("--b3-tail") {
             o.b3_tail = Some(parse_on_off("--b3-tail", v)?);
@@ -888,6 +906,8 @@ impl FirmwareOptions {
             o.piano_layer_law = false;
         }
         o.fx_defaults |= has("--fx-defaults-firmware");
+        o.fx_defaults_reset |= has("--fx-defaults-reset-firmware");
+        o.fx_defaults_reset7 |= has("--fx-defaults-reset7-firmware");
         o.fx_rate_match |= has("--fx-rate-match");
         if has("--legacy-fx-rate") {
             o.fx_rate_match = false;
@@ -1159,14 +1179,16 @@ impl FirmwareOptions {
             self.arp_firmware,
             self.arp_firmware_gate,
         );
-        if self.fx_defaults {
-            for c in engine.fx_chains.iter_mut() {
-                c.apply_firmware_defaults();
-            }
-        }
+        crate::render_opts_fx_defaults::apply_fx_defaults(
+            engine,
+            self.fx_defaults,
+            self.fx_defaults_reset,
+            self.fx_defaults_reset7,
+        );
         crate::render_opts_fx_rate::apply_fx_rate_match(engine, self.fx_rate_match);
         crate::render_opts_fx_rate::apply_fx_idle_skip(engine, self.fx_idle_skip);
         apply_b3_tail(engine, self.b3_tail);
+        crate::render_opts_organ_click::apply_organ_key_click(engine, self.organ_key_click);
         apply_farfisa_processor(engine, self.farfisa_processor);
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_bass_processor(engine, self.b3_bass_processor);
@@ -1260,11 +1282,12 @@ impl FirmwareOptions {
             self.arp_firmware,
             self.arp_firmware_gate,
         );
-        if self.fx_defaults {
-            for c in engine.fx_chains.iter_mut() {
-                c.apply_firmware_defaults();
-            }
-        }
+        crate::render_opts_fx_defaults::apply_fx_defaults(
+            engine,
+            self.fx_defaults,
+            self.fx_defaults_reset,
+            self.fx_defaults_reset7,
+        );
         crate::render_opts_fx_rate::apply_fx_rate_match(engine, self.fx_rate_match);
         crate::render_opts_fx_rate::apply_fx_idle_skip(engine, self.fx_idle_skip);
         self.set_rotary(engine);
@@ -1274,6 +1297,10 @@ impl FirmwareOptions {
         // the status reads the update file: ask only when a stage is switched on (audio thread)
         let stage = (bass || b3) && matches!(crate::organ::b3_bass_firmware_status(), Ok(true));
         apply_b3_tail(engine, Some(!stage && self.b3_tail.unwrap_or(true)));
+        crate::render_opts_organ_click::apply_organ_key_click(
+            engine,
+            Some(self.organ_key_click.unwrap_or(true)),
+        );
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         for organ in [&mut engine.organ_a, &mut engine.organ_b] {
             if organ.b3_bass_processor_on() != bass {
@@ -1466,6 +1493,9 @@ impl FirmwareOptions {
         if self.synth_chain != Self::default().synth_chain {
             parts.push(format!("chain={:?}", self.synth_chain));
         }
+        if let Some(b) = self.organ_key_click {
+            parts.push(format!("organ-key-click={}", if b { "on" } else { "off" }));
+        }
         if let Some(b) = self.b3_tail {
             parts.push(format!("b3-tail={}", if b { "on" } else { "off" }));
         }
@@ -1593,6 +1623,12 @@ impl FirmwareOptions {
         }
         if self.fx_defaults {
             parts.push("fx-defaults".into());
+        }
+        if self.fx_defaults_reset {
+            parts.push("fx-defaults-reset".into());
+        }
+        if self.fx_defaults_reset7 {
+            parts.push("fx-defaults-reset7".into());
         }
         if !self.fx_rate_match {
             parts.push("legacy-fx-rate".into());
