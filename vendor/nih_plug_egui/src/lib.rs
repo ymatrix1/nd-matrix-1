@@ -21,6 +21,7 @@ compile_error!("There's currently no software rendering support for egui");
 pub use egui_baseview::egui;
 
 mod close_plan;
+pub mod dpi;
 mod editor;
 #[cfg(windows)]
 mod module_pin;
@@ -61,6 +62,7 @@ where
         scaling_factor: AtomicCell::new(None),
         #[cfg(not(target_os = "macos"))]
         scaling_factor: AtomicCell::new(Some(1.0)),
+        host_scaled: AtomicBool::new(false),
     }))
 }
 
@@ -78,6 +80,11 @@ pub struct EguiState {
     /// Whether the editor's window is currently open.
     #[serde(skip)]
     open: AtomicBool,
+
+    /// The DPI scale applied on top of `size` when the host passed none (Windows, `dpi.rs`);
+    /// 0.0 until first queried, and on other systems.
+    #[serde(skip)]
+    auto_scale: AtomicCell<f32>,
 }
 
 impl<'a> PersistentField<'a, EguiState> for Arc<EguiState> {
@@ -101,6 +108,7 @@ impl EguiState {
             size: AtomicCell::new((width, height)),
             requested_size: Default::default(),
             open: AtomicBool::new(false),
+            auto_scale: AtomicCell::new(0.0),
         })
     }
 

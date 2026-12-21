@@ -6,6 +6,7 @@ Each decision records **Context, Decision, Why, Alternatives, Impact**, plus **S
 
 | # | Date | Decision | Status |
 |---|---|---|---|
+| [D433](#d433-the-plugin-editor-follows-the-windows-dpi-when-the-host-passes-no-scale-factor) | 2026-12-21 | The plugin editor follows the Windows DPI when the host passes no scale factor | accepted |
 | [D390](#d390-lle_golden-gets-an-opt-in-ns4_lle_synth_tap-181-of-the-187-tap-missing-programs-compare-the-unity-gain-tap-gives-shape-not-levels) | 2026-12-21 | `lle_golden` gets an opt-in `NS4_LLE_SYNTH_TAP`: 181 of the 187 tap-missing programs compare; the unity-gain tap gives shape, not levels | proposed (renumber on merge) |
 | [D380](#d380-the-mod-1--mod-2-firmware-laws---mod-fx-laws-are-the-default-legacy-mod-fx-laws-opts-out) | 2026-12-21 | The Mod 1 `RM` / `A-WAH` and Mod 2 `ENS` / `SPIN` firmware laws (D314) are the default; `--legacy-mod-fx-laws` opts out; owner approval; 17-clip 5-band mean 3.4800 to 3.4806 (+0.0006, one clip +0.01, 6-band -0.003), 384 programs clean, 17 move (max 0.6 dB) | accepted (renumber on merge) |
 | [D378](#d378-the-video-note-check-is-measured-per-video-geometry-comes-from-the-image-and-the-brightness-press-cue-stays-out) | 2026-12-21 | The video note check is measured; per-video geometry comes from the image; the brightness press cue stays out | proposed |
@@ -4027,3 +4028,13 @@ The rate matches in all three; the score of the clock word is better than flag o
 - **Why:** No library byte is copied or stored (D20, D128); a positional read behind a 64 KiB chunk is enough; the zeros path stays bit-identical when unset.
 - **Alternatives:** Load the library into the sparse `HashMap` (gigabytes of entries); a raw flash dump (not available, not committed); a hook-level `Library` for the file read only (already exists, skips the block layer and the sample manager scan).
 - **Impact:** `flash_backing.rs`, `flash_dev.rs`, `library_flash.rs`, `golden/fw.rs`, `lle_engine_run.rs`, tests, docs. The library boot needs 15x the ARM instructions of the zeros boot. Placement and ids are ASSUMED. The measured numbers are a single-run measurement on 2026-12-21, tree `04ec4c2`; repeating it needs the factory bank and OS v1.66 files that CI and reviewers do not have.
+
+### D433. The plugin editor follows the Windows DPI when the host passes no scale factor
+
+- **Status:** accepted (renumber on merge). Not yet tried in a Windows host.
+- **Decided by:** bug fix for issue #994.
+- **Context:** `nih_plug_egui` used scale 1.0 on Windows unless the host called `setContentScaleFactor`. In a per-monitor DPI aware host the editor drew at 100 % on a 150 % screen (Sandyne screenshot), while the standalone app follows the system DPI. A second screenshot (Ableton) shows content far larger than its window; its cause is not reproduced.
+- **Decision:** Without a host factor, scale by the DPI of the parent window's monitor (system DPI before the window exists) and report sizes to the host in physical pixels. Shrink a logical size that does not fit the monitor's work area less 64 px (ASSUMED title bar room), and keep the shrunk size.
+- **Why:** A DPI-unaware host is told 96 DPI, so it stays at 1.0 and Windows stretches it as before. Sizes reported and drawn use one factor.
+- **Alternatives:** baseview `SystemScaleFactor` (rejected: NIH-plug would keep reporting unscaled sizes, so the host window crops the UI); a user zoom setting only (rejected: the default stays wrong).
+- **Impact:** `vendor/nih_plug_egui` (`dpi.rs`, `editor.rs`, `lib.rs`), tests in `nord-plugin/src/editor/mod.rs`, [daw-plugin](specs/daw-plugin.md). macOS and Linux unchanged.

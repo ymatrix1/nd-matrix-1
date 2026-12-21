@@ -148,6 +148,30 @@ mod tests {
     }
 
     #[test]
+    fn a_hidpi_windows_screen_scales_the_editor() {
+        use nih_plug_egui::dpi::{scale_for_dpi, scaled};
+        assert_eq!(scale_for_dpi(144), 1.5);
+        assert_eq!(scaled(draw::DEFAULT_SIZE, scale_for_dpi(144)), (1920, 1230));
+        // A DPI-unaware host is told 96; a failed query returns 0.
+        assert_eq!(scale_for_dpi(96), 1.0);
+        assert_eq!(scale_for_dpi(0), 1.0);
+    }
+
+    #[test]
+    fn an_oversized_editor_shrinks_to_the_monitor() {
+        use nih_plug_egui::dpi::{fit_to_work_area, HOST_CHROME};
+        // 1080p at 150 % with a task bar: 1280 x 688 logical, less the host's title bar.
+        let fitted = fit_to_work_area(draw::DEFAULT_SIZE, 1.5, (1920, 1032));
+        assert_eq!(fitted, (1280, 688 - HOST_CHROME));
+        // A saved size far past a 4K screen comes back on screen.
+        let fitted = fit_to_work_area((5000, 3000), 1.5, (3840, 2088));
+        assert_eq!(fitted, (2560, 1392 - HOST_CHROME));
+        // A size that fits, and an unknown work area, are left alone.
+        assert_eq!(fit_to_work_area((900, 600), 1.5, (3840, 2088)), (900, 600));
+        assert_eq!(fit_to_work_area((900, 600), 1.5, (0, 0)), (900, 600));
+    }
+
+    #[test]
     fn create_returns_an_editor_for_default_params() {
         let params = Arc::new(Stage4Params::default());
         let (tx, _rx) = notes::note_queue(8);

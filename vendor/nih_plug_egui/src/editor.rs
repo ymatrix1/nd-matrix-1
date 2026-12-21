@@ -12,7 +12,7 @@ use egui_baseview::EguiWindow;
 use nih_plug::prelude::{Editor, GuiContext, ParamSetter, ParentWindowHandle};
 use parking_lot::RwLock;
 use raw_window_handle::{HasRawWindowHandle, RawWindowHandle};
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 /// An [`Editor`] implementation that calls an egui draw loop.
@@ -29,6 +29,52 @@ pub(crate) struct EguiEditor<T> {
     /// The scaling factor reported by the host, if any. On macOS this will never be set and we
     /// should use the system scaling factor instead.
     pub(crate) scaling_factor: AtomicCell<Option<f32>>,
+
+    /// Whether the host passed a scale factor. NIH-plug then scales the sizes itself; otherwise
+    /// this editor does on Windows (`dpi.rs`).
+    pub(crate) host_scaled: AtomicBool,
+}
+
+impl<T> EguiEditor<T> {
+    /// The DPI scale this editor applies itself: 1.0 when the host scales, and off Windows.
+    fn auto_scale(&self) -> f32 {
+        if self.host_scaled.load(Ordering::Acquire) {
+            return 1.0;
+        }
+        match self.egui_state.auto_scale.load() {
+            scale if scale > 0.0 => scale,
+            _ => 1.0,
+        }
+    }
+
+    /// Windows: take the DPI scale of the parent's monitor and shrink an editor too large for it,
+    /// asking the host to resize when either differs from what it was told.
+    #[cfg(windows)]
+    fn fit_to_parent(&self, parent: ParentWindowHandle) {
+        use crate::dpi::{self, win32};
+
+        let ParentWindowHandle::Win32Hwnd(hwnd) = parent else {
+            return;
+        };
+        let reported = self.auto_scale();
+        if !self.host_scaled.load(Ordering::Acquire) {
+            self.egui_state
+                .auto_scale
+                .store(dpi::scale_for_dpi(win32::window_dpi(hwnd)));
+        }
+        let scale = self.auto_scale();
+        let host = if self.host_scaled.load(Ordering::Acquire) {
+            self.scaling_factor.load().unwrap_or(1.0)
+        } else {
+            1.0
+        };
+        let size = self.egui_state.size();
+        let fitted = dpi::fit_to_work_area(size, scale * host, win32::work_area(hwnd));
+        if fitted != size || scale != reported {
+            self.egui_state.size.store(fitted);
+            self.egui_state.requested_size.store(Some(fitted));
+        }
+    }
 }
 
 /// This version of `baseview` uses a different version of `raw_window_handle than NIH-plug, so we
@@ -71,8 +117,15 @@ where
         let state = self.user_state.clone();
         let egui_state = self.egui_state.clone();
 
+        #[cfg(windows)]
+        self.fit_to_parent(parent);
+
         let (unscaled_width, unscaled_height) = self.egui_state.size();
-        let scaling_factor = self.scaling_factor.load();
+        let scaling_factor = if self.host_scaled.load(Ordering::Acquire) {
+            self.scaling_factor.load()
+        } else {
+            self.scaling_factor.load().map(|_| self.auto_scale())
+        };
         let window = EguiWindow::open_parented(
             &ParentWindowHandleAdapter(parent),
             WindowOpenOptions {
@@ -157,14 +210,19 @@ where
 
     /// Size of the editor window
     fn size(&self) -> (u32, u32) {
+        // Hosts ask before the window exists: go by the system DPI until `spawn` knows the monitor.
+        #[cfg(windows)]
+        if !self.egui_state.is_open() {
+            self.egui_state
+                .auto_scale
+                .store(crate::dpi::scale_for_dpi(crate::dpi::win32::system_dpi()));
+        }
+
         let new_size = self.egui_state.requested_size.load();
         // This method will be used to ask the host for new size.
         // If the editor is currently being resized and new size hasn't been consumed and set yet, return new requested size.
-        if let Some(new_size) = new_size {
-            new_size
-        } else {
-            self.egui_state.size()
-        }
+        let size = new_size.unwrap_or_else(|| self.egui_state.size());
+        crate::dpi::scaled(size, self.auto_scale())
     }
 
     fn set_scale_factor(&self, factor: f32) -> bool {
@@ -175,6 +233,7 @@ where
         }
 
         self.scaling_factor.store(Some(factor));
+        self.host_scaled.store(true, Ordering::Release);
         true
     }
 
