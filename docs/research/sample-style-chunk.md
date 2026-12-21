@@ -43,7 +43,7 @@ The firmware edit table gives `Edt_Syn_kSmpDynamic` range `0..=3`, default 0 (`a
 
 ## 5. Not decoded
 
-Bytes `+14..+16`, `+18..+20`, `+22..+24` (three values each, 0..112), the three 12-byte groups at `+45`, `+57`, `+69` (a u16 such as `1000` or `3000`, three `0 / 255` flags, two more bytes), `+82..+87`, and the 4.2 extension are not matched by any stored layer field (purity under 70 % against every field tried: envelopes, filter, LFO, key tracking, vibrato amount and delay, resonance, drive). Vibrato **amount** is `5.0` on 210 of 213 sample layers, so the per-sample amount range of manual p.37 cannot be checked against stored programs (OQ75).
+Bytes `+14..+16`, `+18..+20`, `+22..+24` (three values each, 0..112), the three 12-byte groups at `+45`, `+57`, `+69` (a u16 such as `1000` or `3000`, three `0 / 255` flags, two more bytes), `+82..+87`, and the 4.2 extension are not matched by any stored layer field (purity under 70 % against every field tried: envelopes, filter, LFO, key tracking, vibrato amount and delay, resonance, drive). Vibrato **amount** is `5.0` on 210 of 213 sample layers, so the per-sample amount range of manual p.37 cannot be checked against stored programs (OQ81).
 
 ## 6. Octave (item 5 of the follow-up)
 

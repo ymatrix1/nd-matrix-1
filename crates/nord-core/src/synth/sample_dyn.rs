@@ -11,7 +11,7 @@
 //! controlled filter), which this engine only approximates by a fixed velocity. The stored
 //! `kSmpDynamic` word (`0..=3`) is decoded and kept on a program load ([`SampleDynamics::from_stored`]);
 //! what each value does is still `ASSUMED` from the manual wording, and the numbers below have no
-//! source (OQ72). Confirm by tracing the ARM sample start offset and zone choice for the values on
+//! source (OQ78). Confirm by tracing the ARM sample start offset and zone choice for the values on
 //! the same `.nsmp4`.
 
 use super::{LoadedSynthSample, SynthLayer};

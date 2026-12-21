@@ -44,13 +44,13 @@ const VIBRATO_RATE: usize = 7;
 /// Amp release knob of the 92-byte record, byte `+79` (first of three values).
 ///
 /// EMPIRICAL: 149 of 213 layers (70.0 %) store this release knob, same check as above. The
-/// lower rate is the most edited envelope stage; the ARM reader is not traced (OQ71).
+/// lower rate is the most edited envelope stage; the ARM reader is not traced (OQ77).
 const RELEASE: usize = 79;
 /// Extension flag of the 108-byte (library 4.2) record, byte `+95`.
 ///
 /// ASSUMED: `1` selects the release at `+98`. Fitted on one family: the 13 layers that use the
 /// Spitfire / Supreme libraries (`+95 == 1`) store the release at `+98` (53), not `+79` (49)
-/// (`tools/sample_style_decode.py`); no firmware reader confirms it (OQ71).
+/// (`tools/sample_style_decode.py`); no firmware reader confirms it (OQ77).
 const EXT_FLAG: usize = 95;
 /// Release byte of the 108-byte record, byte `+98`.
 ///

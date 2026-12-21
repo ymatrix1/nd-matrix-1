@@ -6,7 +6,7 @@
 //! of the Ring Mod law is the firmware table `RM_RATE_128` (128 values, about 1144x from the first
 //! to the last). The absolute Hz scale is measured for table values 1..=127 (carrier = word x F /
 //! 2^32, [`RING_MOD_CARRIER_RANGE_HZ`], VERIFIED within 2 %, `RM_HZ_PER_WORD`); value 0 is still
-//! open because the port's carrier stays stuck there (OQ76).
+//! open because the port's carrier stays stuck there (OQ82).
 
 use super::fw_mod1_rest::rm_rate_word;
 use super::Mod1Type;
