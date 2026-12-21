@@ -26,7 +26,7 @@ The carrier equals `word x F / 2^32` Hz (32 bit phase, one phase step per frame:
 ## 3. Open
 
 - The -1.8 % step at `v = 73` is not explained (the port is bit exact, so it is a property of the routine, for example a phase quantisation; the 11 knot laws are not involved with `exact_laws`).
-- `v = 0`: the port's carrier stays at a constant phase (output = input). The table word is `0x38400` like its neighbours; the cause is open (OQ66).
+- `v = 0`: the port's carrier stays at a constant phase (output = input). The table word is `0x38400` like its neighbours; the cause is open (OQ82).
 - The test is a deterministic port measurement, not a hardware clip: no recording of the knob end stops exists.
 
 ## Implications
