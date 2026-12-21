@@ -8,11 +8,11 @@
 //! | Fast Atk | the recorded attack is skipped: playback starts [`FAST_ATK_SKIP_SEC`] into the zone |
 //!
 //! The manual says No Dyn "deactivates" the sample's built-in dynamics (for example a velocity
-//! controlled filter), which this engine only approximates by a fixed velocity. The firmware's
-//! `kSmpDynamic` word is stored in programs and is not decoded, so the exact rules are `ASSUMED`
-//! from the manual wording; the numbers below have no source. Check the stored word against the
-//! factory bank (`.reference/`, not available in a cloud session), then confirm by tracing the ARM sample start offset and zone choice for the three
-//! values on the same `.nsmp4`.
+//! controlled filter), which this engine only approximates by a fixed velocity. The stored
+//! `kSmpDynamic` word (`0..=3`) is decoded and kept on a program load ([`SampleDynamics::from_stored`]);
+//! what each value does is still `ASSUMED` from the manual wording, and the numbers below have no
+//! source (OQ72). Confirm by tracing the ARM sample start offset and zone choice for the values on
+//! the same `.nsmp4`.
 
 use super::{LoadedSynthSample, SynthLayer};
 

@@ -4,7 +4,9 @@
 //! "Rate sets the pitch of the sine" (manual p.49): the RM carrier is audio rate and gives the
 //! bell-like tones, so it cannot share the `0.1..20 Hz` LFO range of Tremolo / A-Pan. The shape
 //! of the Ring Mod law is the firmware table `RM_RATE_128` (128 values, about 1144x from the first
-//! to the last); only its absolute Hz scale is open.
+//! to the last). The absolute Hz scale is measured for table values 1..=127 (carrier = word x F /
+//! 2^32, [`RING_MOD_CARRIER_RANGE_HZ`], VERIFIED within 2 %, `RM_HZ_PER_WORD`); value 0 is still
+//! open because the port's carrier stays stuck there (OQ76).
 
 use super::fw_mod1_rest::rm_rate_word;
 use super::Mod1Type;
@@ -31,7 +33,7 @@ const RM_HZ_PER_WORD: f64 = crate::organ::FIRMWARE_FRAME_RATE_HZ / 4_294_967_296
 /// Entries of the Ring Mod table.
 const RM_STEPS: usize = 127;
 /// Ring Mod carrier range in Hz: table entry 0 (`0x38400`, 2.33 Hz) to entry 127 (`0x0fb63b00`,
-/// 2.66 kHz), 1144x. VERIFIED from entry 1 up (see [`RM_HZ_PER_WORD`]); entry 0 follows the same
+/// 2.66 kHz), 1144x. VERIFIED from entry 1 up (see `RM_HZ_PER_WORD`); entry 0 follows the same
 /// word law.
 pub const RING_MOD_CARRIER_RANGE_HZ: (f32, f32) = (
     (0x0003_8400_u32 as f64 * RM_HZ_PER_WORD) as f32,
