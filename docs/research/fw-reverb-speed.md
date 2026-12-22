@@ -77,27 +77,23 @@ Building with `lto = "fat"` and `codegen-units = 1` (`CARGO_PROFILE_RELEASE_LTO=
 - Sharing one reverb between racks with identical settings and the opt-in idle skip ([gui-audio-glitches](gui-audio-glitches.md), D161) cut more than any tuning here.
 - `samply record` hung on this host (UAC / xperf stage) on its second and later runs; a 60 line Python sampler (suspend thread, read `RIP`, `dbghelp` symbols) works without admin rights for a process of the same user.
 
-## 2026-12-21: inlined register arithmetic and a whole-page lookup (issue #691)
+## 2026-12-22: inlined register arithmetic (issue #691)
 
-- **Checked:** 2026-12-21, `main` @ `cac8472` (the firmware reverb is the default since D410), 4 vCPU Intel Xeon x86_64 container, release build.
-- **Sources:** `valgrind --tool=callgrind` on `ns4 bench --scenario idle|typical|worst --blocks 400`; 15 interleaved runs pinned to one core for wall time.
-- **Question:** With the reverb on by default it is about 64 % of the instructions of `typical`. Which part is overhead of the register machine rather than arithmetic?
+- **Checked:** 2026-12-22, `main` @ `8db9bf4d` (the firmware reverb is the default since D410), 4 vCPU Intel Xeon x86_64 container, release build.
+- **Sources:** `valgrind --tool=callgrind` on `ns4 bench --scenario idle|typical|worst --blocks 400`; `fx_reverb_speed -- --blocks 400 --repeat 9`.
+- **Question:** With the reverb on by default, which part of its cost is overhead of the register machine rather than arithmetic?
 
-The generated steps called `fadd` / `fsub` / `fmul` / `lanes` out of line, and every load and store walked the page table's candidate list (the reverb's windows are too far apart for the direct address table).
+The generated steps called `fadd` / `fsub` / `fmul` / `lanes` out of line. `#[inline(always)]` on the arithmetic lanes and register accessors (`fw_leslie_ops.rs`, `fw_leslie_core.rs`) removes the calls; output is bit for bit the same.
 
-Changes, both bit-identical:
+| `--blocks 400` | instructions before | after |
+|---|---|---|
+| idle | 11.26 G | 10.27 G (-8.8 %) |
+| typical | 10.65 G | 9.68 G (-9.1 %) |
+| worst | 21.05 G | 20.11 G (-4.5 %) |
 
-1. `#[inline(always)]` on the arithmetic lanes and register accessors (`fw_leslie_ops.rs`, `fw_leslie_core.rs`).
-2. `PageMap::whole_page`: a page that lies wholly inside its first window resolves with two compares instead of the candidate scan.
-
-| `--blocks 400` | instructions before | after | wall time, median of 15, ms/block |
-|---|---|---|---|
-| idle | 13.02 G | 11.79 G (-9.5 %) | 1.88 to 1.66 |
-| typical | 12.04 G | 10.83 G (-10.0 %) | 1.73 to 1.66 |
-| worst | 24.06 G | 22.88 G (-4.9 %) | 3.47 to 3.36 |
-
-Hashes of `worst`, `typical`, `idle`, `organ-bass` and `organ-farfisa` equal a build of `main`. Wall times on this VM vary by more than the typical and worst gains, so the instruction counts are the evidence.
+`fx_reverb_speed`, sum over the covered types, ms per 480 frames, 5 interleaved runs: 6.46 to 6.63 before, 5.64 to 5.79 after. Its output hashes and the five `ns4 bench` hashes equal `main`.
 
 ### Tried and not adopted
 
-`#[inline(always)]` on the pair loads and stores, the flags, the conditions and the bit-field operations as well. It removed up to 16 % of the instructions (`typical` 12.04 G to 10.07 G) but grew `.text` from 4.4 MB to 6.0 MB and the wall time did not improve (`typical` median 1.71 ms to 1.72 ms). An instruction count alone overstates a gain on this code.
+- `#[inline(always)]` on the pair loads and stores, flags, conditions and bit-field operations as well: up to 16 % fewer instructions in the engine, but `.text` grew from 4.4 MB to 6.0 MB and `fx_reverb_speed` was not faster than `main` (6.6 to 7.2 ms).
+- A per-page `(offset, end)` table for pages inside one window: 1 to 2 % fewer instructions, no wall-time gain, and about 16 MB per reverb instance, because the reverb's windows span about 2 million pages (the page table is already about 6 MB and shared, D480).

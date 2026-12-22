@@ -20,6 +20,8 @@ pub mod cli;
 pub mod digest;
 pub mod dm_dump;
 pub mod fw;
+pub mod keys_inject;
+pub mod master_clock;
 pub mod matrix;
 pub mod pc_trace;
 pub mod pin;

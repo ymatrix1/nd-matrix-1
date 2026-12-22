@@ -199,7 +199,16 @@ impl<F: Fp> Core<F> {
 
     /// A machine with zeroed memory windows `(base, words)` and no boot state: the multi-tap
     /// reverb (`fw_rvbm.rs`) lays out its own instance. Allocates once, here.
+    #[cfg(test)]
     pub(super) fn blank(windows: &[(u32, u32)]) -> Self {
+        Self::blank_with(windows, PageMap::new)
+    }
+
+    /// [`Core::blank`] with the page table from `pages`, for instances that share one table.
+    pub(super) fn blank_with(
+        windows: &[(u32, u32)],
+        pages: impl FnOnce(&[(u32, u32, u32)]) -> PageMap,
+    ) -> Self {
         assert!(windows.len() <= MAX_WINDOWS, "too many memory windows");
         let mut win = [(0, 0, 0); MAX_WINDOWS];
         let mut total = 0u32;
@@ -219,7 +228,7 @@ impl<F: Fp> Core<F> {
             an: [false; 2],
             az: [false; 2],
             tf: [false; 2],
-            pages: PageMap::new(&win[..windows.len()]),
+            pages: pages(&win[..windows.len()]),
             win,
             mem: vec![0u32; total as usize].into_boxed_slice(),
             native: false,
@@ -321,9 +330,6 @@ impl<F: Fp> Core<F> {
     /// the page table only narrows the scan to the windows that overlap the page of `a`.
     #[inline(always)]
     pub(super) fn slot(&self, a: u32) -> Option<(usize, u32)> {
-        if let Some(hit) = self.pages.whole_page(a) {
-            return Some(hit);
-        }
         let cand = self.pages.candidates(a)?;
         for &k in cand {
             if k == PageMap::NONE {

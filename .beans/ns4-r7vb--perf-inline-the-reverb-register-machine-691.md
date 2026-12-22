@@ -17,10 +17,10 @@ Cheaper blocks with bit-identical output.
 ## Acceptance Criteria
 - [x] Hashes of `ns4 bench --scenario worst|typical|idle|organ-bass|organ-farfisa` equal a build of `main`
 - [x] Fewer instructions per block, measured with callgrind
-- [x] Unit test for the new lookup
+- [x] Existing register machine and golden tests pass unchanged (no new behaviour)
 
 ## Out of Scope
 - SIMD lanes, a different executor for the generated steps
 
 ## Summary of Changes
-Inlined the register machine arithmetic and added `PageMap::whole_page`. Numbers in `docs/research/fw-reverb-speed.md`.
+Inlined the register machine arithmetic. Numbers in `docs/research/fw-reverb-speed.md`.

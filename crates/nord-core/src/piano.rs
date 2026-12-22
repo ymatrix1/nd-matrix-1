@@ -26,6 +26,7 @@ type SfzStrokeKey = (
 const MAX_SAMPLE_FILE_BYTES: u64 = 1 << 30;
 
 pub mod category;
+mod default_grand;
 pub mod downstream;
 pub mod ext40;
 pub mod label;
@@ -793,6 +794,12 @@ pub struct PianoLayer {
     /// and the first (extra) voice, which the SMP mutes, is not started. Only `.npno` sounds with a
     /// level model; needs `firmware_velocity_level`. Default `false` (D22, OQ20).
     pub firmware_slew: bool,
+    /// `DYN COMP` does nothing, as on the LLE: neither the native velocity power law nor the output
+    /// compressor runs. EMPIRICAL (oracle, not hardware): LLE lane and host velocity slopes and
+    /// levels do not change with the program's Dyn Comp value, while `touch` does
+    /// (`docs/research/lle-layer-gain-slopes.md` s5, `tools/lle_layer_intervene.py`, D450).
+    /// Default `false`.
+    pub firmware_dyn_comp: bool,
     /// Key-up sample (note-off stroke) with the firmware level ratio and decay on the engine
     /// envelope path (`piano/slew_voice.rs::key_up_decay_tau_s`, `docs/research/piano-release-voice.md`):
     /// amplitude `F15` (1.0, 0.922 at velocity 127) in the units of the note amplitude `level`,
@@ -885,25 +892,7 @@ impl PianoLayer {
             let t60 = (5.0 - 0.15 * i as f32).clamp(1.5, 5.0);
             res.configure(f, t60, fs);
         }
-        let pcm_len = (fs * 1.5) as usize;
-        let mut pcm = Vec::with_capacity(pcm_len);
-        for n in 0..pcm_len {
-            let t = n as f32 / fs;
-            let decay = (-3.0 * t).exp();
-            let sample = ((2.0 * std::f32::consts::PI * 261.63 * t).sin()
-                + 0.5 * (2.0 * std::f32::consts::PI * 523.25 * t).sin()
-                + 0.25 * (2.0 * std::f32::consts::PI * 784.88 * t).sin()
-                + 0.125 * (2.0 * std::f32::consts::PI * 1046.50 * t).sin())
-                * decay
-                * 0.4;
-            pcm.push(sample);
-        }
-        let sound = Some(Arc::new(NpnoSound::new_synthetic(
-            "Default Synthetic Grand",
-            60,
-            &pcm,
-            fs,
-        )));
+        let sound = Some(default_grand::shared(fs));
 
         Self {
             sample_rate: fs,
@@ -929,6 +918,7 @@ impl PianoLayer {
             firmware_velocity_level: true,
             firmware_touch: true,
             firmware_slew: false,
+            firmware_dyn_comp: false,
             firmware_key_up: false,
             firmware_pedal_voices: true,
             firmware_soft_pedal: true,
@@ -1079,7 +1069,7 @@ impl PianoLayer {
             None
         };
         let base_amp = firmware_gain.unwrap_or_else(|| self.touch_fallback_amp(velocity));
-        let compressed_amp = match self.dyn_comp {
+        let compressed_amp = match self.effective_dyn_comp() {
             1 => base_amp.powf(0.82),
             2 => base_amp.powf(0.68),
             3 => base_amp.powf(0.55),
@@ -1632,7 +1622,7 @@ impl PianoLayer {
         }
 
         // Dynamic Range Compression (`DYN COMP` 1, 2, 3)
-        if self.dyn_comp > 0 {
+        if self.effective_dyn_comp() > 0 {
             let peak = shaped_l.abs().max(shaped_r.abs());
             let atk_tau = 0.004;
             let rel_tau = 0.090;
@@ -1925,6 +1915,22 @@ mod tests {
         raw.note_on(60, 32);
         let raw_amp = raw.voice_excitation_for_test(60).unwrap().0;
         assert!(comp_amp > raw_amp * 1.4);
+    }
+
+    #[test]
+    fn firmware_dyn_comp_leaves_amplitude_and_output_as_dyn_comp_off() {
+        let render = |dyn_comp: u8, firmware: bool| {
+            let mut p = PianoLayer::new(48_000.0);
+            p.string_resonance_enabled = false;
+            p.dyn_comp = dyn_comp;
+            p.firmware_dyn_comp = firmware;
+            p.note_on(60, 32);
+            let amp = p.voice_excitation_for_test(60).unwrap().0;
+            let out: Vec<[f32; 2]> = (0..2048).map(|_| p.render_frame()).collect();
+            (amp, out)
+        };
+        assert_ne!(render(3, false), render(0, false));
+        assert_eq!(render(3, true), render(0, false));
     }
 
     #[test]

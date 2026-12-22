@@ -6,12 +6,45 @@ Each decision records **Context, Decision, Why, Alternatives, Impact**, plus **S
 
 | # | Date | Decision | Status |
 |---|---|---|---|
+| [D463](#d463-the-plugin-editor-skips-the-egui-pass-while-nothing-changed) | 2026-12-22 | The plugin editor runs the egui pass only on input, a due repaint, a change its probe sees or a 250 ms heartbeat; passes go from about 64/s to 4/s when idle | proposed (renumber on merge) |
+| [D502](#d502-plugin-editor-on-windows-follows-the-monitor-dpi-and-fits-the-work-area) | 2026-12-22 | Windows editor renders at the monitor DPI while the host sets no content scale, and shrinks to fit the work area (issue #994) | proposed (renumber on merge) |
+| [D443](#d443-the-plugin-editor-paints-only-when-the-picture-changes) | 2026-12-21 | The plugin editor paints only when the picture changes, with a 250 ms heartbeat; idle CPU in a software GL test falls from 249 to 52 percent of one core | proposed |
+| [D442](#d442-the-plugin-reset-swaps-in-a-spare-engine-instead-of-building-one) | 2026-12-21 | The plugin `reset()` swaps in a spare engine built off the audio thread; 18 to 29 ms and 194 allocations become 0.08 ms and none | proposed |
+| [D441](#d441-real-time-callers-of-the-engine-run-with-flush-to-zero) | 2026-12-21 | Real-time callers of the engine run with flush-to-zero; the standalone release tail drops from 16.9 to 0.83 ms per 128-frame block | proposed |
+| [D476](#d476-the-wavetable-bank-is-built-from-shared-sine-rows) | 2026-12-22 | Build the wavetable bank from shared sine rows: same bits, first engine 88 ms to 20 ms | proposed (renumber on merge) |
+| [D477](#d477-organ-lookup-tables-are-built-once-per-process-and-shared) | 2026-12-22 | B3 wheel, tonewheel x and Vox blep tables are shared: warm construction 15 ms to 11 ms | proposed (renumber on merge) |
+| [D478](#d478-sample-rate-dependent-constructor-tables-are-built-once-per-rate) | 2026-12-22 | FX converter kernels and the default piano sound are shared per sample rate | proposed (renumber on merge) |
+| [D486](#d486-the-firmware-ping-pong-matrix-is-opt-in) | 2026-12-22 | `--fx-delay-ping-pong`: left to right at unity; flip proposed | proposed (renumber on merge) |
+| [D485](#d485-the-firmware-delay-feedback-filter-is-opt-in) | 2026-12-22 | `--fx-delay-fb-filter`: firmware all-pass pair on the delay line input; flip proposed | proposed (renumber on merge) |
+| [D495](#d495-firmware-swell-midi-volume-and-pitch-bend-laws-opt-in) | 2026-12-22 | Firmware swell, MIDI volume and pitch bend laws, opt-in | proposed (renumber on merge) |
+| [D482](#d482-the-lle-engine-can-route-the-tone-chips-into-the-fx-cores-as-the-dma-descriptors-say-opt-in) | 2026-12-22 | `lle_engine_run --fx-routing firmware` wires PNO core 2 and the ORG cores into both FX cores from the images' DMA descriptors; default unchanged | proposed (renumber on merge) |
+| [D462](#d462-the-standalone-app-repaints-on-change-not-on-a-16-ms-timer) | 2026-12-22 | The standalone app repaints on input, on changes a watcher thread sees (MIDI keys, level meter edges, MIDI input) and on a 1 s heartbeat; idle CPU under Xvfb/llvmpipe 265-281 % to 11-15 % of one core | proposed (renumber on merge) |
+| [D450](#d450-dyn-comp-as-on-the-lle-is-an-opt-in-the-layer-level-law-needs-no-change) | 2026-12-21 | Dyn Comp as on the LLE (no effect) is the opt-in `--firmware-piano-dyn-comp`; layer level and piano velocity laws match the LLE by slope; no default change | accepted (renumber on merge) |
+| [D445](#d445-lle_golden-gets-an-opt-in-ns4_lle_master_clock-the-six-silent-arpeggiator-programs-sound-the-boot-log-replay-steps-them-at-120-bpm) | 2026-12-21 | Opt-in Master Clock return in the golden path: 6 of 6 silent arp programs sound; with the replayed boot log they step at 120 BPM, with the real recall at the native step | proposed (renumber on merge) |
+| [D461](#d461-the-remaining-arm-side-assumptions-are-ranked-by-a-one-value-sensitivity-run-no-default-changes) | 2026-12-21 | Remaining ARM-side `ASSUMED` values ranked by a one-value sensitivity run; `tick_step`, `PAD`, `SPIBUF` and a forced `r5 = 1` at `spi_count_check` move the lane (removing that stub does not); no default changes | accepted (renumber on merge) |
+| [D460](#d460-the-am17x-addresses-and-the-timer-clock-are-retagged-verified-from-the-public-manuals-and-the-firmware) | 2026-12-21 | AM17x addresses and bit numbers checked against the public data sheet and TRM; the 24 MHz timer input is what the firmware declares; `CPU_HZ` stays `ASSUMED` | accepted (renumber on merge) |
+| [D455](#d455-lle_engine_run---fx-reverb-runs-a-firmware-installed-reverb-in-fx-core1-as-an-opt-in-with-a-dry-reference) | 2026-12-21 | `lle_engine_run --fx-reverb off\|0..=11` runs the firmware's reverb in FX Core1 of the unified engine; organ tail +10.6 dB (type 3) over the dry reference; default unchanged | proposed (renumber on merge) |
+| [D429](#d429-library-flash-reads-report-io-errors-checked_add-for-the-word-end) | 2026-12-21 | #1007 hygiene follow-ups | proposed |
+| [D428](#d428-the-writer-of-the-sample-pitch-entry-e-stays-open-the-sy-isr-hangs-in-the-flash-service-loop-in-the-engine) | 2026-12-21 | The SY side of a played note is not observable yet; D176 / D196 candidate unconfirmed; `with_pitch_entry` stays a model | proposed |
+| [D427](#d427-a-completed-sample-note-on-sends-no-arm-store-to-e-or-the-step-word) | 2026-12-21 | With `irq_tick_step = 1` the note adds exactly 23 ARM to SY stores, none in the `e` window or at `DM(0x9242D)` | proposed |
+| [D426](#d426-opt-in-probes-hookcaptureregs-arm0boot_with_budget-lle_engine_run-options) | 2026-12-21 | Default-off tooling for the hunt | proposed |
+| [D425](#d425-the-library-note-on-fault-is-the-frozen-tick-word-in-injected-irqs-plus-an-abandoned-handler) | 2026-12-21 | Cause of the tick 557 fault; `irq_tick_step = 1` makes the note-on complete; new `Machine::irq_unfinished` counter | proposed |
+
+| [D362](#d362-kcmpresponse-writes-the-compressor-attack-and-release-pairs-opt-in---fx-compressor-response) | 2026-12-21 | `kCmpResponse` (Q16.16 cell) writes the compressor attack / release words; wired opt-in, default unchanged | proposed |
+| [D480](#d480-the-firmware-reverbs-and-fx-stages-are-built-with-the-engine-not-on-the-first-block) | 2026-12-22 | The plugin built no FX stage ahead of time and the reserve call did not cover the reverbs, so the first `process()` block built seven multi-tap reverbs (21 allocator calls); now built with the engine, re-initialised in place, page table shared | accepted (renumber on merge) |
+| [D481](#d481-switching-the-fx-rate-match-parks-the-converters-instead-of-rebuilding-them) | 2026-12-22 | The firmware preset buttons toggled the rate match on the audio thread, building 14 converters and their sinc tables; they are now parked and reset | accepted (renumber on merge) |
+| [D432](#d432-per-boundary-gap-lines-are-opt-in-until-measured-on-real-frames) | 2026-12-21 | One Theil-Sen line per white-key boundary; synthetic test only | proposed (renumber on merge) |
+| [D431](#d431-no-audio-x-video-combination-variant-is-adopted) | 2026-12-21 | None beats the shipped rule held out (3 folds, n = 58) | proposed (renumber on merge) |
+| [D430](#d430-key-detector-changes-are-judged-leave-one-window-out) | 2026-12-21 | Choose on the other windows, score on the held-out one | proposed (renumber on merge) |
 | [D410](#d410-the-firmware-reverb-is-the-core-default-it-runs-at-the-dsp-frame-rate-and-matches-the-oracle-within-1----legacy-reverb-opts-out) | 2026-12-21 | The firmware reverb is the core default (`FirmwareFx::DEFAULT = ALL`, bare-layer `reverb_mix` = `kRvbAmt` 38 / 127, rate matched at `F = 43,402 Hz`; T60 1.1 %, echo 1.0 %, wet 0.5 dB, width 0.003 of `FwReverbMulti` on all ten types); `--legacy-reverb` opts out; owner approval 2026-12-21 with the D22 mean +0.033 and `sine_pluck` +0.59 | accepted (renumber on merge) |
+| [D420](#d420-the-decision-log-and-bean-front-matter-are-checked-in-ci-legacy-violations-sit-in-a-shrink-only-baseline) | 2026-12-21 | `tools/check_decisions.py` and `tools/check_beans.py` run in the existing Python ratchet job; 93 legacy decision violations are baselined | accepted (renumber on merge) |
 | [D395](#d395-the-opt-in-smp-census-config-routes-piano-and-sample-a-programs-by-their-layers-121-of-351-silent-programs-compare-the-analog-layer-of-two-programs-gets-no-key-word) | 2026-12-21 | 93 piano and 28 sample-A programs compare in the opt-in `smp` census config (`smp-key` with the program's own `.npno`, `sy-key`), scenario chosen by a tested rule; piano gap median +7.3 dB native minus LLE with the SMP tap stand-in; Ghost Melody and Memory Glitch: the analog layer gets no key word (cause inside `0xC01EC690` open) | proposed |
 | [D390](#d390-lle_golden-gets-an-opt-in-ns4_lle_synth_tap-181-of-the-187-tap-missing-programs-compare-the-unity-gain-tap-gives-shape-not-levels) | 2026-12-21 | `lle_golden` gets an opt-in `NS4_LLE_SYNTH_TAP`: 181 of the 187 tap-missing programs compare; the unity-gain tap gives shape, not levels | proposed (renumber on merge) |
 | [D380](#d380-the-mod-1--mod-2-firmware-laws---mod-fx-laws-are-the-default-legacy-mod-fx-laws-opts-out) | 2026-12-21 | The Mod 1 `RM` / `A-WAH` and Mod 2 `ENS` / `SPIN` firmware laws (D314) are the default; `--legacy-mod-fx-laws` opts out; owner approval; 17-clip 5-band mean 3.4800 to 3.4806 (+0.0006, one clip +0.01, 6-band -0.003), 384 programs clean, 17 move (max 0.6 dB) | accepted (renumber on merge) |
+| [D396](#d396-farfisa-register-15-tab-drawbar-and-filter-words-carry-most-of-the-lane-level-the-0xc2c2c-block-alone-does-not-organ-only-pipe-is-50-db-under-the-lane-store-program---organ-only) | 2026-12-21 | Farfisa register: 15 tab, drawbar and filter words carry most of the lane level, the 0xC2C2C block alone does not; organ-only Pipe is 5.0 dB under the lane; store-program --organ-only | accepted (renumber on merge) |
 | [D378](#d378-the-video-note-check-is-measured-per-video-geometry-comes-from-the-image-and-the-brightness-press-cue-stays-out) | 2026-12-21 | The video note check is measured; per-video geometry comes from the image; the brightness press cue stays out | proposed |
 | [D377](#d377-template-transcription-of-synth-clips-does-not-beat-transkun-on-the-video-confirmed-notes-no-note-source-option-is-added) | 2026-12-21 | Template notes (emulator voice as dictionary) on four synth clips: onset F1 at 100 ms with pitch 0.158 against 0.204 for Transkun (paired bootstrap -0.047, -0.092 to -0.001); union 0.181, intersection 0.150. No `--events-from` option added. |
+| [D376](#d376-organ-level-grid-vox-holds-to-011-db-farfisa-does-not-pipe-parity-stays-open-velocities-64-and-100-leave-vox-and-the-sounding-farfisa-lane-unchanged-opt-in---velocity-and---farfisa-processor-column) | 2026-12-21 | Vox native minus LLE lane is -0.05 to +0.11 dB on 7 programs x 3 notes x 2 velocities; Farfisa is register dependent (+0.3 to +33 dB); census `--note`/`--velocity`; no default change | accepted (renumber on merge) |
 | [D363](#d363-the-exact-ladder24-pole-and-the-025-oscillator-constant-ahead-of-the-filter-are-the-default-legacy-synth-ladder-rate-and-legacy-synth-osc-pre-filter-opt-out) | 2026-12-21 | The exact Ladder24 pole (D336) and the 0.25 oscillator constant ahead of the filter (D340) are the default; `--legacy-synth-ladder-rate` / `--legacy-synth-osc-pre-filter` opt out; owner approval after the Boxxx A/B/C listening test; the 5-band D22 mean is 0.233 worse (owner confirmed the exception), 384 programs clean | accepted (renumber on merge) |
 | [D379](#d379-b3-brightness-flip-check---legacy-b3-as-default-fails-the-d22-bar-on-old-forest-no-flip) | 2026-12-21 | `--legacy-b3` as default wins Chords n Solo (4.04 against 7.57) and the 3-clip mean (3.55 against 4.37) but loses Old Forest by 1.29 (bar 0.3); no flip | accepted (renumber on merge) |
 | [D351](#d351-b3-brightness-against-the-hardware-the-d225-default-is-further-on-chords-n-solo-and-closer-on-old-forest-no-change-the-owner-decides) | 2026-12-20 | Over the three B3 hardware clips the D225 default scores 4.37 against 3.55 for `--legacy-b3` (Chords n Solo +3.5, Old Forest -1.3, Palette +0.2); D225's hardware criterion was not met on Chords; no change | accepted (renumber on merge) |
@@ -24,12 +57,22 @@ Each decision records **Context, Decision, Why, Alternatives, Impact**, plus **S
 | [D343](#d343-lle-synth-layer-gain-is-the-firmwares-fx1-the-missing-piece-is-the-programs-numeric-synth-words-unrouted-writes-are-dumped) | 2026-12-20 | LLE synth layer gain is already applied by FX1; no layer pan exists; the program cutoff and envelope words are never sent, proved by a message diff; `--dump-msgs` also writes unrouted core writes | accepted (renumber on merge) |
 | [D345](#d345-b3-above-2-khz-the-native-key-click-is-the-assumed-part-of-the-gap-to-the-lle-lane-add-the-opt-in---organ-key-click-change-no-default) | 2026-12-20 | The B3 lane of the LLE has 40.6 dB less in 2 to 8 kHz than the native render because of native-only stages (key click, FX rack, percussion, crosstalk); opt-in `--organ-key-click on\|off`, no default change | accepted (renumber on merge) |
 | [D346](#d346-oq20-the-13-db-is-not-a-firmware-stage-that-the-lle-runs-the-piano-level-stays-at-the-d331-calibration-until-a-calibrated-recording-exists) | 2026-12-20 | OQ20: the LLE run of the real chain shows no 13 dB stage (the default is 10.8 dB over it at velocity 100, `--piano-slew-fw` 8.3 dB under it); the default stays at the D331 calibration; M1 to M3 name the missing measurements | accepted (renumber on merge) |
+| [D370](#d370-the-uart2-key-model-is-midi-and-needs-no-keybed-frame-ns4_lle_keys-selects-note-velocity-and-ticks-opt-in) | 2026-12-21 | UART2 is read as standard MIDI by the parser found in the image (no other consumer of the ring found; absence elsewhere is ASSUMED); the firmware generates key-down DSP messages from those bytes in the golden harness; opt-in `NS4_LLE_KEYS` selects note, velocity and ticks; default digests unchanged | proposed (renumber on merge) |
 | [D369](#d369-the-synth-layer-gap-between-the-lle-lane-and-the-native-render-is-consistent-with-the-lle-only-fx1-stage-no-native-gain-and-no-flag-is-added) | 2026-12-21 | The ~16.4 dB lane gap of the 159-program census is consistent with the LLE-only FX1 stage (0.1513) that the native render does not have: residuals +0.3 (no law), +1.2 (x level) and -2.2 dB (x level^2, the like-for-like row, about 2 SE of 1.0 dB), not proven; no native gain or flag; `level_chain.rs` pins the stage constants in tests | accepted (renumber on merge) |
+| [D475](#d475-the-fx1-gains-are-two-per-bus-words-the-arm-writes-the-0811-factor-is-retagged-verified-fx1-does-not-explain-the-organ-and-piano-spread) | 2026-12-21 | FX1 multiplies synth buses by 0.25 x 3.25 (-1.80 dB, the former 0.811 factor) and SMP buses by 1.14 x 2.5 (+9.10 dB, both SMP pairs alike); the fader is applied once; the organ-piano spread is not explained (FX1 widens it); no native default or flag | accepted (renumber on merge) |
 | [D374](#d374-native-vox-chain-agrees-with-the-lle-lane-on-two-programs-at-a-settled-swell-the-census-runs-12000-ticks) | 2026-12-21 | Native Vox `chain` minus LLE lane is -0.02 / +0.04 dB on two programs at 12,000 ticks; the 9,000 tick census was 1.1 to 1.8 dB low | accepted (renumber on merge) |
+| [D504](#d504-the-vibrato-bank-tags-follow-the-arm-pitch-anchor-gain-conversion-and-enable-link-are-verified) | 2026-12-22 | Vibrato bank: wheel 0, A4 (0.35 cent), gain conversion and enable link VERIFIED; B3 scanner stays ASSUMED | accepted (renumber on merge) |
+| [D503](#d503-click-level-high-is-a-weight-curve-in-the-firmware-the-default-6-db-burst-stays-assumed) | 2026-12-22 | Click Level High is a per-wheel weight curve, not +6 dB; default render keeps the burst | accepted (renumber on merge) |
+| [D500](#d500-opt-in-firmware-wheel-law-for-the-b3-tonewheel-leakage-and-click-level) | 2026-12-22 | Opt-in `--b3-wheel-law`: firmware tonewheel leakage matrix and High curve, read from the user's OS file | accepted (renumber on merge) |
+| [D435](#d435-key-detector-a-frozen-held-out-truth-set-labelled-from-frames-only) | 2026-12-21 | Key detector: held-out truth set labelled from frames only, never tuned on; video-filter precision does not carry over | proposed (renumber on merge) |
 | [D385](#d385-spi2-peek-port-chained-descriptors-and-p6b-not-a-stall-on-the-measured-org-core1-path-unreachable-in-nord-lle-the-org-ring-is-pinned-with-its-real-cfg-words) | 2026-12-21 | SPI2 peek port, chained descriptors and P6b: no stall on the measured ORG Core1 path, unreachable in nord-lle; ORG RX ring pinned (only descriptor 1 has TRIG), no model change | accepted (renumber on merge) |
+| [D465](#d465-the-b3-percussion-law-is-read-by-0x121e2b-opt-in---b3-percussion-envelope) | 2026-12-21 | The B3 processor consumes the percussion block; opt-in `--b3-percussion-envelope` (firmware decay, recharge and level ratios) | proposed |
+| [D400](#d400-the-41-sample_bc-census-programs-get-an-opt-in-sy-key-config-with-the-sy-layer-routes-and-a-per-program-boot-log-levels-are-presence-only) | 2026-12-21 | `tools/lle_sy_layers_census.py` plays the 41 `sample_bc` programs (flag off and `NS4_LLE_SY_LAYERS=1`, boot log per program): 41 of 41 compare, 39 move with the flag, 2 do not; stand-in sample, no parity claim; no default change | accepted (renumber on merge) |
+| [D470](#d470-fx-enable-gating-is-recorded-from-the-arm-stage-pump-and-the-native-gate-stays-as-it-is) | 2026-12-21 | FX enable = unit enable AND `kFxEnable`, consumed by the ARM stage pump; type sweep and three new oracle comparisons; no native change | accepted (renumber on merge) |
 | [D375](#d375-the-351-lle-silent-census-programs-are-mostly-a-missing-harness-tap-not-an-lle-hole-lle_golden-gets-no-default-tap-here) | 2026-12-21 | 187 of 351 silent programs sound with the existing `--synth-tap` (181, plus 6 with `--master-clock`); the other groups are piano 93, sample B/C 41, wrong scenario 28, `synth` (silent even with the tap) 2 | proposed (renumber on merge) |
 | [D360](#d360-b3-presence-gaps-both-modelled-the-ring-dma-is-fir0-and-the-processor-is-bit-exact-the-clip-re-measure-is-pending-a-local-run) | 2026-12-21 | The two gaps of audio-remaining row 9 are closed as models (processor bit exact, re-run on OS v1.68: 76 tests pass; ring = FIR0, D126 `RingDma` superseded); clip residual not re-measured (no local clip) | accepted (renumber on merge) |
 | [D358](#d358-piano-slew-fw-sits-112-db-under-the-lle-smp-lane-because-of-the-bus-unit-opt-in-piano-smp-ring) | 2026-12-20 | The 11.7 dB between native `--piano-slew-fw` and the LLE SMP lane is the unit of the ring (`2.0` per `y / 8192` against 0.55) plus a 0.4 to 0.5 dB residual; opt-in `--piano-smp-ring`, no default change | accepted |
+| [D440](#d440-fm-and-wavetable-lle-parity-sweep-fix-opt-in-fmvoicestream-stage-rate-to-2--f_sy-and-record-dm0xc1f91--arm0-gaps) | 2026-12-20 | FM and Wavetable LLE parity sweep: fix opt-in `FmVoiceStream` stage rate to `2 * F_SY` (was 1 octave low); record `DM(0xC1599)`, `DM(0xC1F91)` and WT `0x08030000` gaps | proposed (renumber on merge) |
 | [D342](#d342-the-compressor-parity-null-aligns-the-model-input-to-the-chains-4-frame-block-phase-the-48-db-of-the-census-was-a-harness-artefact) | 2026-12-20 | Compressor parity null aligns the model input to the 4-frame block phase; the census -48 dB was a harness artefact | accepted (renumber on merge) |
 | [D365](#d365-chor-variation-null-the--90-db-was-f32-registers-against-the-firmwares-40-bit-registers-opt-in---chorus-ext40-nulls-to--157-db) | 2026-12-21 | Null of the CHOR variation against the live oracle: -89.5 dB (f32 port) to -156.7 dB (opt-in 40-bit port); no default change | proposed (renumber on merge) |
 | [D366](#d366-pump-duck-rate-at-several-tempos-verified-in-the-oracle-against---pump-clock-law-sharc-fxlive---script) | 2026-12-21 | PUMP rate under the PNO word law: oracle and native agree to 0.02 % at 60 to 200 BPM (2.1000 Hz at 126 BPM); `sharc-fxlive --script` | proposed (renumber on merge) |
@@ -342,6 +385,16 @@ Each decision records **Context, Decision, Why, Alternatives, Impact**, plus **S
 ---
 
 ## Accepted Decisions
+
+### D420. The decision log and bean front matter are checked in CI; legacy violations sit in a shrink-only baseline
+
+- **Status:** accepted 2026-12-21 (renumber on merge; D420 to D424 were reserved for this PR)
+- **Decided by:** owner, 2026-12-21 (task brief: two repo-hygiene tools, numbers D420 to D424)
+- **Context:** parallel PRs reserve decision numbers and collide (D368 is claimed by PRs 1012 and 1027 today); `docs/DECISIONS.md` has 93 legacy violations (36 index anchors that do not match the heading slug, 26 headings without an index row, 20 decisions without `Decided by`, 2 duplicate headings, 1 duplicate index row, 1 index row without heading, 7 other missing fields); the `beans` CLI failed on `ns4-b3pg` because an unquoted title contained `: `.
+- **Decision:** (1) `tools/check_decisions.py` parses the log and fails on a duplicate heading, an index row without heading or the reverse, a wrong anchor, a missing required field (`Decided by` only when not `proposed`). Existing violations are keyed `D<n> <kind>` in `tools/decisions-baseline.txt`; a new violation or a stale baseline line fails (same ratchet as `tools/test-baseline.txt`). (2) `--against-open-prs` (local, needs `gh`, uses the REST API because `gh pr list` needs GraphQL) reports numbers claimed by two open PRs or by a PR and `origin/main`; skipped when `gh` is absent; not run in CI. (3) `tools/check_beans.py` checks the front matter of every `.beans/**/*.md` without a YAML library. (4) Both run as one step of the existing `python` job: no job or runner added. The job already runs for Markdown-only PRs (`tools/ci_changes.py` only gates `rust` and `bundle`), so no change to `ci_changes.py` is needed.
+- **Why:** collisions and broken anchors are found at review time by hand today; the check is 0.1 s for both scripts, offline and deterministic.
+- **Alternatives:** fixing the 93 legacy entries now (large unrelated docs diff that would collide with every open PR touching the log); PyYAML for beans (new dependency and lockfile change); a new CI job (cost).
+- **Impact:** CI adds one step to the `python` job (about 0.1 s of script time plus about 1 s of step overhead); `tools/decisions-baseline.txt` may only shrink; authors of new decisions must keep headings, anchors and fields valid.
 
 ### D1. Rust core for DSP engines and CBIN parsers
 
@@ -3785,6 +3838,16 @@ The rate matches in all three; the score of the clock word is better than flag o
 - **Impact:** one module with tests, one research note, OQ24 and ROADMAP lines; `render_hash` unchanged. Open: the 0.811 factor of FX1 (ASSUMED) and hardware clips (follow-ups of the note).
 
 
+### D445. `lle_golden` gets an opt-in `NS4_LLE_MASTER_CLOCK`: the six silent arpeggiator programs sound; the boot-log replay steps them at 120 BPM
+
+- **Status:** proposed (renumber on merge).
+- **Decided by:** Claude, per D22; no default change.
+- **Context:** D390 left 6 arpeggiator programs silent. `lle_engine_run --master-clock` sounds them; `lle_golden` had no Master Clock return.
+- **Decision:** `NS4_LLE_MASTER_CLOCK=1|true|yes` (default off) makes `run_engine` turn on `return_feed::Feed::master_clock` through `World::master_clock()`. The firmware fingerprint gets a `master_clock` part only when set. `tools/lle_arp_census.py` writes [lle-arp-census.csv](research/data/lle-arp-census.csv). Result ([lle-arp-census](research/lle-arp-census.md)): 6 of 6 sound, six more rows than D390. The golden arp steps at 120 BPM (boot-log replay); with `--keep-boot-ports` it matches the native step (OQ87).
+- **Why:** it is the stand-in `lle_engine_run` already uses, ported with no new firmware knowledge.
+- **Alternatives:** make the feed the default (rejected: ASSUMED stand-in, would change the pins); switch the golden path to the real recall for the tempo (not done: changes every golden world, separate work).
+- **Impact:** `golden/master_clock.rs`, a `World` method, one fingerprint part, one tool, tests, a research note, one data file, spec, OQ87 and ROADMAP lines. No audio, golden digest or native default changes.
+
 ### D390. `lle_golden` gets an opt-in `NS4_LLE_SYNTH_TAP`: 181 of the 187 tap-missing programs compare; the unity-gain tap gives shape, not levels
 - **Status:** proposed (renumber on merge; D385 is the highest in open PRs on 2026-12-21, D378 on `main`).
 - **Decided by:** Claude, per D22; no default change.
@@ -3803,6 +3866,15 @@ The rate matches in all three; the score of the clock word is better than flag o
 - **Why:** The template notes tie Transkun without the pitch and lose with it; the union and intersection trade recall for precision at an equal or lower F1. The in-domain control (same voice 0.44 to 0.81, a different emulator chain 0.02 to 0.84) shows the method works when the voice matches and that a voice mismatch costs 0.2 to 0.4, which is consistent with the gap to hardware (a cause not shown: Transkun was not run on the control audio).
 - **Alternatives:** Add the source anyway for its longer notes (rejected: the coverage gain is a length effect, the onset scores do not move); union with Transkun (rejected: F1 0.181 against 0.204).
 - **Impact:** `tools/template_transcribe.py`, `template_synth.py`, `note_onset_eval.py`, `synth_template_eval.py`, `synth_template_control.py`, tests, [synth-template-transcription](research/synth-template-transcription.md), data files `synth_template_*.json` and five `events_zksT69_*_video_confirmed.json`. Open: the replay of sounding pitch as keys is probably an octave low for octave-shifted programs (`sci_fi_80s`); not measured.
+### D376. Organ level grid: Vox holds to 0.11 dB, Farfisa does not, Pipe parity stays open; velocities 64 and 100 leave Vox and the sounding Farfisa lane unchanged; opt-in `--velocity` and `--farfisa-processor` column
+- **Status:** accepted (renumber on merge; on 2026-12-21 D362 to D374 are taken or proposed in open PRs).
+- **Decided by:** Claude, per D22; no default change.
+- **Context:** D374 verified the Vox lane on two programs at note 60, velocity 100. The Farfisa gap (+8.7 / +10.1 dB, n = 2), the Pipe +14.4 dB and the percussion block consumer were open.
+- **Decision:** [organ-level-lle-grid](research/organ-level-lle-grid.md). `lle_golden --velocity V` (already on `main`, used as is), `organ_level_census.py --note --velocity --farfisa-processor`, `organ_level_collect.py`. Vox: 42 rows, -0.05 to +0.11 dB. Farfisa: 10 sounding programs, +0.3 to +33 dB, the spread co-varies with the ARM words `DM 0xC2CC8..0xC2CD3 / 0xC2D5A..5E / 0xC2D76..79` and the undecoded `0xC2C2C..0xC2C3C` block (cause untested); the key weight `1/48` is constant across variants. Pipe +14.4 dB is arithmetic. Percussion block readers: pc `0x12216B..0x122189`, `0x12221E`; the enable does not reach the block on program recall.
+- **Why:** each claim is scoped to the rows measured; the host of the Vox rows is derived from the lane.
+- **Alternatives:** a Farfisa gain on the default bus (rejected: fits full-stop programs, misses single-tab ones by up to 30 dB); changing the `0.7` percussion gain (rejected: n = 1 program, enable path unresolved).
+- **Impact:** tools, docs and data (no Rust change); `render_hash` and default audio unchanged.
+
 
 ### D375. The 351 LLE-silent census programs are mostly a missing harness tap, not an LLE hole; `lle_golden` gets no default tap here
 - **Status:** proposed (renumber on merge; D375 was free on 2026-12-21).
@@ -3922,6 +3994,25 @@ The rate matches in all three; the score of the clock word is better than flag o
 - **Alternatives:** Leave the link open pending runtime DMA sniffing (unnecessary: the static L2 descriptors and live PNO pointer toggle match exactly); add a new speculative LLE flag (deferred: `NS4_LLE_CORE_ALIAS=pno1:pno2` + `NS4_LLE_STRIP_TX` already model one ping-pong half).
 - **Impact:** Docs and `tools/oq36_pno_fx_transfer.py` (+ unit tests) only. No Rust changes; `render_hash` unchanged.
 
+### D362. `kCmpResponse` writes the compressor attack and release pairs; opt-in `--fx-compressor-response`
+
+- **Status:** proposed (renumber on merge; on 2026-12-21 `origin/main` holds up to D367 and open PRs hold D363 to D375; D362 is unique across both, D361 is unused here).
+- **Context:** The roadmap item "wire `kCmpResponse` and the delay feedback filter words" was open. Earlier notes said `kCmpResponse` writes no value dependent word; that came from a capture with a plain integer cell. D55 re-captured it with the Q16.16 cell ([fx-small-id-laws.csv](research/data/fx-small-id-laws.csv)).
+- **Decision:** Wire the two verified word pairs (`DM(0xB0148)` 0.102071 / 0.022777, `DM(0xB014A)` 4.607e-4 / 2.3014e-3) into the firmware compressor behind `FirmwareFx::compressor_response`, default off; value 1 is taken as `comp_fast` (ASSUMED polarity).
+- **Why:** Words are VERIFIED, the engine used one constant for both values. Opt-in because no oracle chain run or clip checks the audible result and D22 forbids unverified default flips.
+- **Alternatives:** Keep ignoring the id (contradicts the data); flip the default (no clip, no owner approval).
+- **Impact:** `fx/fw_map.rs`, `fw_params.rs`, `amp_eq.rs`, flag in `render_opts.rs`; default render unchanged. The delay feedback words stay open (no port to receive them). Table: [fx-m5-m6-table](research/fx-m5-m6-table.md), re-run 2026-12-21 with OS v1.66 (port nulls identical to the committed CSVs, 262 of 262 `match`; four engine cells differ, none caused by this PR: the branch and `origin/main` give byte-identical `fx_engine_vs_fw` output and the same `render_hash` output). The Q16.16 words are checked against the committed CSV by `fx::fw_params` test `the_response_constants_equal_the_committed_csv_rows`; the stage drop and rebuild by `opt_in_response_follows_a_live_flag_change_and_a_rebuilt_stage`.
+- **Decided by:** pending owner review.
+### D370. The UART2 key model is MIDI and needs no keybed frame; `NS4_LLE_KEYS` selects note, velocity and ticks (opt-in)
+
+- **Status:** proposed 2026-12-21 (renumber on merge). No default change.
+- **Decided by:** pending (proposed by the research task; owner review).
+- **Context:** The roadmap listed "the keybed link (UART2 ring consumer) is not emulated, so no key event reaches the DSP messages". [keybed-link](research/keybed-link.md) (D271) had shown UART2 is a MIDI parser. Golden scenarios fixed velocity 100 and the note ticks.
+- **Decision:** Keep MIDI bytes on UART2 as the key model (no keybed frame is invented). Add `NS4_LLE_KEYS=NOTE:VEL:ON_TICK:OFF_TICK[:REL]` (`golden/keys_inject.rs`), default off, replacing the scenario's note script. Record the four-velocity piano result and the organ result in [lle-keybed-uart2](research/lle-keybed-uart2.md).
+- **Why:** In the golden harness the firmware generates 185 (piano) and 285 (organ) key-down posts from these bytes; two SMP gain words co-vary with velocity (19.17 dB over 32..127, re-measured 2026-12-21); the organ posts did not change with velocity for note 60 over 3,000 ticks (one note, one sound). No frame other than MIDI is read from UART2 in the image (ASSUMED absent elsewhere; OQ52); inventing a scanner frame would be a guess.
+- **Alternatives:** A keybed frame model (rejected: nothing in the image reads one); a per-key velocity API on `lle_io` (not needed, events already carry velocity).
+- **Impact:** `crates/nord-lle/src/golden/{keys_inject,run,mod}.rs`; docs only otherwise; default digests unchanged (unset equals `60:100:375:1875`, test `keys_inject::tests::the_default_script_is_velocity_100_on_at_an_eighth_off_at_five_eighths`). With main's `--velocity` flag both given, the keys win and a warning is printed (`keys_inject::velocity_warning`).
+
 ### D365. CHOR variation null: the -90 dB was f32 registers against the firmware's 40-bit registers; opt-in --chorus-ext40 nulls to -157 dB
 
 - **Status:** proposed 2026-12-21 (renumber on merge; the main session assigned D365 to D367 because D359 to D362 are taken by other PRs and main). No default changes.
@@ -3992,6 +4083,32 @@ The rate matches in all three; the score of the clock word is better than flag o
 - **Alternatives:** Tag the chain behaviour from the manual (rejected: no reproducible check).
 - **Impact:** Probe generator, committed dump, tests, doc tags only; `render_hash` unchanged.
 
+### D430. Key-detector changes are judged leave-one-window-out
+
+- **Status:** proposed (renumber on merge).
+- **Context:** The D378 numbers are in-sample (58 notes, 3 windows, 2 videos).
+- **Decision:** Any threshold, preset or combination rule is chosen on the other windows and scored on the held-out one (`tools/key_lowo.py`), with Wilson 95% intervals and n per fold. Added truth files are scored with `--extra-truth`.
+- **Why:** In-sample selection gains one note that disappears held out ([video-key-detector](research/video-key-detector.md) s7).
+- **Alternatives:** in-sample tables only (optimistic); leave-one-video-out (one training video, not informative yet).
+- **Impact:** `tools/key_lowo.py`, `data/key_lowo_results.json`. Geometry presets and the fingertip source are still not held out.
+
+### D431. No audio x video combination variant is adopted
+
+- **Status:** proposed (renumber on merge).
+- **Context:** Confidence weighting (neighbour weight, time taper, audio strength rank) might separate true from false events better than the flat rule.
+- **Decision:** Keep the shipped rule and `video_ref.py` unchanged. The variants stay opt-in in `tools/key_rules.py`.
+- **Why:** Held out at +-1: shipped 27/31, video-weighted 26/30, audio mix 27/34, all combined 26/32 (s7). Three windows cannot show a small gain either way.
+- **Alternatives:** adopt threshold 0.15 (in-sample 28/32 only).
+- **Impact:** evaluation only.
+
+### D432. Per-boundary gap lines are opt-in until measured on real frames
+
+- **Status:** proposed (renumber on merge).
+- **Context:** The two-band gap affine has 5 to 8 px rms on the real clips.
+- **Decision:** Add `tools/key_gaplines.py` (one Theil-Sen line per boundary) as `key_eval.py hands30_lines`; `calibrate` is unchanged.
+- **Why:** It is testable on synthetic images; its effect on real frames needs clips that are not in the repository.
+- **Alternatives:** wait for frames (no code to measure then); replace the affine now (unmeasured).
+- **Impact:** new module, one opt-in variant.
 ### D395. The opt-in `smp` census config routes piano and sample-A programs by their layers; 121 of 351 silent programs compare, the analog layer of two programs gets no key word
 - **Status:** proposed (renumber on merge; D395 was free on 2026-12-21).
 - **Decided by:** Claude, per D22; no default change, no native change.
@@ -4000,6 +4117,14 @@ The rate matches in all three; the score of the clock word is better than flag o
 - **Why:** the 121 rows were a census routing gap; one rule, tested, replaces a hand list. The earlier probe did not bind a sample, which hid that the two programs sound through SY.
 - **Alternatives:** wire the routing into `lle_program_census.py` as a default (rejected: changes the committed census and conflicts with the open tap config); report piano levels as parity (rejected: the SMP tap and the sample are stand-ins, ASSUMED).
 - **Impact:** two tools, tests, one data file, two columns in `lle-silent-causes.csv`; 230 of 351 silent programs remain (187 audible only with the opt-in synth tap, of which 181 compare with `NS4_LLE_SYNTH_TAP` after D390, 41 SY words 2 to 5, 2 the key-word gate); no golden digest, audio or default changes.
+### D396. Farfisa register: 15 tab, drawbar and filter words carry most of the lane level, the 0xC2C2C block alone does not; organ-only Pipe is 5.0 dB under the lane; store-program --organ-only
+- **Status:** accepted (renumber on merge; D396 taken because #1026 holds D395).
+- **Decided by:** Claude, per D22; no default change.
+- **Context:** [organ-level-lle-grid](research/organ-level-lle-grid.md) (D376) left the Farfisa spread (+0.3 to +33 dB over 30 settings) with candidate ARM words, and the Pipe +14.4 dB without an organ-only native operand.
+- **Decision:** [organ-farfisa-register-words](research/organ-farfisa-register-words.md). (1) Lane-side pokes of the all-stops Farfisa II values show the 15 words of `DM 0xC2CC8..0xC2CD3`, `0xC2D5A..0xC2D5E`, `0xC2D76..0xC2D79` carry 0.87 of the lane's register move (all 21 words: 0.00 dB on 24 of 24 variant cells) and the four ARM words of `0xC2C2C..0xC2C3C` alone do not (-0.11) but contribute in combination (the last 2 dB); the native-minus-lane spread stays (sd 7.47 to 6.77 dB) because the native sums drawbars where the lane gates tabs. (2) `ns4 store-program --organ-only` (opt-in) keeps the Organ section; organ-only native Pipe is -5.0 dB (-0.9 dB without the swell term) against the lane, so `LEGACY_BUS_OVER_UNIT` is not a gap to correct. (3) `tools/organ_farfisa_poke.py` runs and scores the grid.
+- **Why:** each claim is scoped to the cells measured (10 Farfisa programs, 3 notes, velocity 100; 4 Pipe programs, 3 notes); the poke changes only the named words, with the all-stops variant as a 0.000 dB control.
+- **Alternatives:** a Farfisa bus gain (rejected: the lane differs by drawbar by up to 24 dB); correcting Pipe by 14.4 dB (rejected: organ-only gap is -5.0 dB).
+- **Impact:** tools, tests, docs and data; one opt-in `store-program` flag; `render_hash`, default audio and the lane unchanged.
 
 ### D378. The video note check is measured; per-video geometry comes from the image; the brightness press cue stays out
 
@@ -4039,6 +4164,56 @@ The rate matches in all three; the score of the clock word is better than flag o
 - **Alternatives:** Flip `--firmware-reverb` or `reverb_mix = 0.299` by default. Rejected: violates D22/D136 without a hardware tail clip.
 - **Impact:** `crates/nord-core/src/fx/{mod,reverb_variation}.rs`, `crates/nord-tools/src/{reverb_lle_metrics.rs,bin/reverb_lle_compare.rs}`, [lle-reverb-compare](research/lle-reverb-compare.md), [effects-and-routing](specs/effects-and-routing.md), [lle-engine](specs/lle-engine.md), [OPEN-QUESTIONS](OPEN-QUESTIONS.md), [ROADMAP](ROADMAP.md), `.beans/ns4-vb5h`.
 
+### D429. Library flash reads report I/O errors, `checked_add` for the word end
+
+- **Status:** proposed (renumber on merge; numbers D425 to D429 assigned by the main session (2026-12-21)).
+- **Decided by:** research/implementation task (`claude/inspiring-keller-1siia6`); no default changes, so no owner approval needed.
+- **Context:** `ByteSource::read_at` swallowed an I/O error as 0 bytes and `flash_backing.rs` computed `at + 2` unchecked; the tests of `library_flash.rs` (569 lines) broke the 400 line rule.
+- **Decision:** `read_at` returns `io::Result<usize>`; `DiskSource` returns the raw result; `LibraryFlash::archive_byte` counts a failed read (`io_errors()`), logs the first with `eprintln!`, serves erased bytes, and does not cache the failed read; `at.checked_add(2)`; tests moved to `library_flash/tests.rs`.
+- **Why:** A silent 0 looks like end of file and hides a bad disk; the cache must stay clean so a retry works.
+- **Alternatives:** Panic on I/O error (kills a long boot); keep the silent 0 (hides faults).
+- **Impact:** `library_flash.rs` (387 lines), `library_flash/tests.rs`, `flash_backing.rs`. Tests: failed read counted and not cached, end of file not counted, top-of-address-space word read (cannot fail on 64 bit, so it is a guard, not failing-first).
+
+### D428. The writer of the Sample pitch entry `e` stays open: the SY ISR hangs in the flash service loop in the engine
+
+- **Status:** proposed (renumber on merge; numbers D425 to D429 assigned by the main session (2026-12-21)).
+- **Decided by:** research/implementation task (`claude/inspiring-keller-1siia6`); no default changes, so no owner approval needed.
+- **Context:** D371 served the library; the next step was to trace SY-side stores to `DM(0x9354A..0x935EA)` and `DM(0x9242D)` during a completed note-on.
+- **Decision:** Add the opt-in `lle_engine_run --trace-sy-store ADDR:LEN` (core store watch on the SY node), `--boot-gpio-ready`, `--boot-budget N`. Record the result: with the library boot stream the SY chip faults at tick 0 (`interrupt 17 not finished in 2000000 steps`, pc `0x1c0874`) in the ARM-claimed flash service loop, so no note reaches the SY. Writer open. No native default changes.
+- **Why:** A trace that shows 0 writes with a hung ISR proves nothing about the DSP side; recording the blocker is the honest result.
+- **Alternatives:** Force-release `DM(0x93DF6)` in the engine (would change the model without evidence); claim the writer is the SY DMA (not shown).
+- **Impact:** [lle-flash-reads](research/lle-flash-reads.md) 3d; follow-up: deliver the release message to an ISR waiting in the service loop, then rerun the trace. A native `with_pitch_entry` needs that service to finish and the voice update to run on real tables.
+
+### D427. A completed Sample note-on sends no ARM store to `e` or the step word
+
+- **Status:** proposed (renumber on merge; numbers D425 to D429 assigned by the main session (2026-12-21)).
+- **Decided by:** research/implementation task (`claude/inspiring-keller-1siia6`); no default changes, so no owner approval needed.
+- **Context:** D371 found 0 stores but the note-on faulted, so a played note was unshown.
+- **Decision:** Record the f2 minus f3 difference (28,662 against 28,639 chip 3 messages) and the 23 store addresses.
+- **Why:** Consistent with a DSP-side writer (D176, D196), not proof: one note, one program, ASSUMED placement and ids.
+- **Alternatives:** Claim D196 closed (not shown).
+- **Impact:** [lle-flash-reads](research/lle-flash-reads.md) 3c. Evidence only.
+
+### D426. Opt-in probes: `Hook::CaptureRegs`, `Arm0::boot_with_budget`, `lle_engine_run` options
+
+- **Status:** proposed (renumber on merge; numbers D425 to D429 assigned by the main session (2026-12-21)).
+- **Decided by:** research/implementation task (`claude/inspiring-keller-1siia6`); no default changes, so no owner approval needed.
+- **Context:** Seeing the fault and the SY stores needed register capture at a pc, a boot budget above 1.5 G and an IRQ tick option in the engine.
+- **Decision:** `Hook::CaptureRegs([u8; 4])` records registers and runs on; `Arm0::boot_with_budget` (`boot_with_options` delegates with `BOOT_BUDGET`); `lle_engine_run --irq-tick-step N --trace-sy-store --boot-gpio-ready --boot-budget`; test-only env probes in `library_flash_boot`.
+- **Why:** Smallest options that answer the question; every default is unchanged.
+- **Alternatives:** A separate binary (duplicates the boot code).
+- **Impact:** `nord-arm/machine/hooks.rs`, `nord-lle/arm.rs`, `nord-tools/src/bin/lle_engine_run/` ([lle-engine](specs/lle-engine.md) options table). Tests for each.
+
+### D425. The library note-on fault is the frozen tick word in injected IRQs plus an abandoned handler
+
+- **Status:** proposed (renumber on merge; numbers D425 to D429 assigned by the main session (2026-12-21)).
+- **Decided by:** research/implementation task (`claude/inspiring-keller-1siia6`); no default changes, so no owner approval needed.
+- **Context:** D371 left a fault at tick 557 with `NS4_FLASH_NOTE=60` unexplained.
+- **Decision:** Cause: the sample voice update waits on the tick word, frozen inside injected IRQs (`irq_tick_step` 0), so the handler hits its 2,000,000 instruction cap; `call_preserving` leaves level 2 and the DSR flag set, every later ISR early-exits, and the main loop dispatches at level 2 with null rings until it jumps through a ROM word. Add `Machine::irq_unfinished` (handlers abandoned at their cap). The model default stays 0; `irq_tick_step = 1` is opt-in.
+- **Why:** Evidence is a stack dump, a per-tick kernel state log and a run with the fix (3b); the fault is an LLE modelling gap, not a library object.
+- **Alternatives:** Flip `irq_tick_step` by default (changes every golden hash, owner approval needed); restore memory after an abandoned handler (hides the symptom).
+- **Impact:** `nord-arm/machine/boot.rs`, `mod.rs`, snapshot testkit; [lle-flash-reads](research/lle-flash-reads.md) 3b. Test: `a_timer_handler_that_does_not_return_in_its_budget_is_counted` (failed to compile first).
+
 ### D371. Serve the `.ns4b` library as read-only sample flash behind an opt-in backing (`NS4_LLE_FLASH_IMAGE`)
 
 - **Status:** accepted (renumber on merge; number assigned by the main session (2026-12-21)). Default off, default digests unchanged.
@@ -4047,4 +4222,277 @@ The rate matches in all three; the score of the clock word is better than flag o
 - **Decision:** `FlashDevice` gets an optional read-only `FlashBacking` consulted for words the sparse array does not hold. `nord_lle::library_flash` implements it lazily over the `ZIP_STORED` `.ns4b` (pianos on the SMP chip, samples on the SY chip, FFS blocks of [ffs-mount](research/ffs-mount.md)); `NS4_LLE_FLASH_IMAGE=<.ns4b>` installs it in the golden world and `lle_engine_run`. Results: [lle-flash-reads](research/lle-flash-reads.md).
 - **Why:** No library byte is copied or stored (D20, D128); a positional read behind a 64 KiB chunk is enough; the zeros path stays bit-identical when unset.
 - **Alternatives:** Load the library into the sparse `HashMap` (gigabytes of entries); a raw flash dump (not available, not committed); a hook-level `Library` for the file read only (already exists, skips the block layer and the sample manager scan).
-- **Impact:** `flash_backing.rs`, `flash_dev.rs`, `library_flash.rs`, `golden/fw.rs`, `lle_engine_run.rs`, tests, docs. The library boot needs 15x the ARM instructions of the zeros boot. Placement and ids are ASSUMED. The measured numbers are a single-run measurement on 2026-12-21, tree `04ec4c2`; repeating it needs the factory bank and OS v1.66 files that CI and reviewers do not have.
+- **Impact:** `flash_backing.rs`, `flash_dev.rs`, `library_flash.rs`, `golden/fw/mod.rs`, `fw/fingerprint.rs`, `lle_engine_run.rs`, tests, docs. The library boot needs 15x the ARM instructions of the zeros boot. Placement and ids are ASSUMED. The measured numbers are a single-run measurement on 2026-12-21, tree `04ec4c2`; repeating it needs the factory bank and OS v1.66 files that CI and reviewers do not have.
+
+### D400. The 41 `sample_bc` census programs get an opt-in `sy-key` config with the SY layer routes and a per-program boot log; levels are presence only
+
+- **Status:** accepted 2026-12-21 (renumber on merge; D400 unique among `origin/main` (highest D395; D390 from #1024 and D395 from #1026 are merged) at 2026-12-21). No default, native-core or `nord-lle` changes.
+- **Decided by:** research task (sample layers B and C, follow-up of #1005), within D22 (no default change) and D350 (`NS4_LLE_SY_LAYERS` in the golden harness).
+- **Context:** The 351 plain-census silent programs include 41 with a Sample on layer B or C (or none on A) whose SY voice writes frame words 2 to 5, which the default SY node does not read ([lle-silent-programs](research/lle-silent-programs.md), [sample-sy-slots](research/sample-sy-slots.md)). The plain census plays them in `pno-key` (silent) and, with a layer A sample, in `sy-key` (layer A only). #1005 had no local measurement of the B/C path.
+- **Decision:** Add `tools/lle_sy_layers_census.py`, an opt-in census config separate from `lle_program_census.py` (default OFF, `plan`, `TICKS`, `GROUP_ORDER` unchanged and pinned by a test). It runs each of the 41 programs in `sy-key` twice (flag off, `NS4_LLE_SY_LAYERS=1`) with the boot log captured with the program in the EEPROM (`--program-boot-log`), compares the host with the native render at note 60 and writes names, statuses and dB numbers to [lle-sy-layers-census.csv](research/data/lle-sy-layers-census.csv) (control with the generic boot log: [lle-sy-layers-census-generic.csv](research/data/lle-sy-layers-census-generic.csv)). Result ([lle-sy-layers-census](research/lle-sy-layers-census.md)): 41 of 41 compare, the flag moves the host for 39, two piano programs (Americana II, J3 Split Special) do not move and stay open. Levels are presence and relative numbers, never parity: one stand-in sample on every Sample layer, no piano, harness FX chain.
+- **Why:** The plumbing exists (D310, D350); the missing piece was a way to run the programs and a record of what they need. The per-program boot log is needed because the replayed log carries the program's DSP words: with the generic one ten programs share one flag-off output and three B-only programs sound with the flag off (VERIFIED by the `host_hash_on` and `host_hash_off` columns of the two data files).
+- **Alternatives:** Edit `plan()` of the plain census to add a layer config (rejected: changes plain output, collides with #1024 and #1026 which touch the same file); make the flag a default in `lle_golden` (rejected: D22, the pins would move); bind each program's own sample through the library flash (rejected for now: the ARM never sends the pitch entry for it, [lle-flash-reads](research/lle-flash-reads.md)); report the generic-log run only (rejected: the program-independent output makes its levels meaningless).
+- **Impact:** New `tools/lle_sy_layers_census.py` and `tools/tests/test_lle_sy_layers_census.py`, two data files, the research note, [lle-engine](specs/lle-engine.md) spec paragraph, `lle-silent-programs.md` section 6, OQ75 text, ROADMAP lines (the #1005 line is unticked until a native-minus-own-sample measurement exists), beans `ns4-syl1`, `ns4-sbc1`, `ns4-jejc`. `sample-layers-bc-lle-vs-core.md` rows without a reproducible check are retagged ASSUMED. `render_hash` unchanged.
+
+### D475. The FX1 gains are two per-bus words the ARM writes; the 0.811 factor is retagged VERIFIED; FX1 does not explain the organ and piano spread
+
+- **Status:** accepted (renumber on merge; D475 to D479 are reserved for this task).
+- **Decided by:** Claude, per the task and D22; no default change.
+- **Context:** [D369](#d369-the-synth-layer-gap-between-the-lle-lane-and-the-native-render-is-consistent-with-the-lle-only-fx1-stage-no-native-gain-and-no-flag-is-added) left the factor 0.811 between the measured FX1 gain (0.1513, one run) and the master word 0.1866 ASSUMED (fade-in or start-up volume) and assumed the piano takes the synth gain.
+- **Decision:** record that FX core 1 multiplies each input bus by two ARM-written words: synth `0.25 x 3.25`, SMP `1.14 x 2.5`, with both SMP pairs reaching the master output at that bus gain ([fx1-stage-gains](research/fx1-stage-gains.md)). Retag the 0.811 factor in `level_chain.rs` to VERIFIED and replace the piano helper and its "within 1 dB" test. Add `tools/fx1_bus_gains.py` and `tools/lle_fx1_census.py`. No native default, opt-in flag or render change.
+- **Why:** the words are in the boot log, the product is reproduced by injection on `sharc-org`, by pokes in the engine and on 27 of 27 sounding census programs. The piano path reads past the DAC clip and the organ bus is unknown, so no level default can rest on it.
+- **Alternatives:** a native FX1 gain (rejected: LLE stage, D369); treating 2.85 as the piano level default (rejected: clips decide, and the reading clips).
+- **Impact:** `level_chain.rs` (tests only use it), two tools, one note, one data CSV, OQ24, OQ86, spec `lle-engine.md`. `render_hash` unchanged.
+
+### D440. FM and Wavetable LLE parity sweep: fix opt-in `FmVoiceStream` stage rate to `2 * F_SY` and record `DM(0xC1F91)` / `arm[0]` gaps
+
+- **Status:** proposed 2026-12-20 (renumber on merge). No default audio changes.
+- **Context:** Measuring 10 representative factory programs (5 FM, 5 Wavetable) through `lle_engine_run --master-clock --synth-tap` (`NS4_LLE_SY_LAYERS=1`) against `nord-core` ([lle-synth-fm-wavetable-gaps](research/lle-synth-fm-wavetable-gaps.md)) showed `--synth-fw-fm` playing both `Synth Clarinet` and `Dyn FM Keys` an exact octave low (`130.0 Hz` vs LLE `261.6 Hz`), `FmVoice::select` leaving `arm[0]` (`DM(0xC1599)`) at `8.0` instead of `2.0` on `Synth Clarinet`, `DM(-5, I2)` resolving to `DM(0xC1F91)` (`0.1401`) rather than `DM(0xC1695)` (`0.0`), and Wavetable `core_fw` matching `pno2`'s Unison-0 P-block words while diverging in DC and `h5..h8` (>60 dB below LLE on `Dreamy Syn Tines`) possibly because of the uploaded SDRAM table (`0x08030000`, 44,166 L2 words; ASSUMED hypothesis, table not diffed).
+- **Decision:** Fix only the small, unambiguous, opt-in bug: define `STAGE_RATE = 2.0 * F_SY` (`86,804.6875 Hz`) in `crates/nord-core/src/synth/fw_fm/stream.rs` and step/fallback at `STAGE_RATE`, backed by failing-first test `stream_at_48khz_tracks_midi_60_fundamental_at_261_hz` (failed at `130.0 Hz`, passes near `261.6 Hz`). Correct the `X_DEFAULT` doc comment in `fw_fm/voice.rs` (`DM(0xC1F91)`, not `DM(0xC1695)`). Defer `arm[0]`, `DM(0xC1F91)` writer, and Wavetable SDRAM table mapping to follow-ups.
+- **Why:** `fm_stage1`/`fm_stage2` emit 4 samples per pass (2 bus frames at `F_SY`) with `inc_k = FIX(e_k * p0 * r, 31)` wrapping mod `2^32`, so `p0 = f / F_SY` yields `f` Hz only at `2 * F_SY`. Keeping it opt-in leaves default audio unchanged (`render_hash` identical to `main`, 8,040 lines, 2026-12-21). Re-measured 2026-12-21: `Synth Clarinet` fundamental LLE 261.8 Hz, native 261.6 Hz, 130.8 Hz before (research note s6).
+- **Alternatives:** Modify `FmVoice::select` to write `arm[0]` immediately (deferred: unverified across all `FM-H`/`FM-I` categories 49..53); flip `--synth-fw-fm` or D127 (rejected: fails D22, no hardware FM/WT clip).
+- **Impact:** `crates/nord-core/src/synth/fw_fm/{stream,voice}.rs`, [lle-synth-fm-wavetable-gaps](research/lle-synth-fm-wavetable-gaps.md), [OPEN-QUESTIONS](OPEN-QUESTIONS.md), [ROADMAP](ROADMAP.md). Default audio bit-identical.
+
+### D462. The standalone app repaints on change, not on a 16 ms timer
+
+- **Status:** proposed 2026-12-22 (renumber on merge; D460 and D461 are used by #1036, D465 by #1037).
+- **Context:** `Stage4App::update` asked for the next frame 16 ms later whatever happened (issue #691). Under Xvfb with Mesa llvmpipe the idle app used 265 to 281 % of one core (UI thread 32 to 36 %, the rest llvmpipe).
+- **Decision:** Window input repaints as egui already does. A watcher thread (`nord-gui/src/idle_repaint.rs`, not the audio thread) samples every 16 ms what other threads write and the UI shows: MIDI-held keys, whether the output level is above the meter's 0.002 floor, and the engine's MIDI input count. It requests a frame on a change. Time-driven items schedule their own frame: toast expiry, file dialog poll, background decode (50 ms), settings drawer meter read-out (200 ms), screenshot runs (16 ms). A 1 s heartbeat covers the rest. The level meter still repaints every frame while audible.
+- **Why:** eframe has no way to run the logic without also tessellating and painting, so idle cost can only fall if frames are not requested. Sampling atomics on a separate thread costs 0.2 % of a core and keeps MIDI-to-screen latency at the old timer's 16 ms.
+- **Alternatives:** A slower fixed timer (rejected: adds latency to MIDI keys and still paints when nothing moved). `request_repaint` from the MIDI and audio threads (rejected: `request_repaint` locks, which the audio thread must not do, and the MIDI path alone would still need the watcher for the meter). Skipping the paint of unchanged frames inside eframe (rejected: needs a vendored eframe).
+- **Impact:** `crates/nord-gui/src/{idle_repaint.rs,main.rs,modern_ui}`, [gui-audio](specs/gui-audio.md#repaint). Not measured: Windows, macOS, a real GPU, a real audio device or MIDI port.
+
+### D485. The firmware delay feedback filter is opt-in
+
+- **Status:** proposed 2026-12-22 (renumber on merge). No default change.
+- **Context:** The engine filters only the repeats with 280 Hz / 2.2 kHz one-poles (no recorded source). The firmware filters the input and the repeats with a feedback-dependent all-pass pair, also with the filter off (s3).
+- **Decision:** `FirmwareFx::delay_fb_filter` (`--fx-delay-fb-filter`) runs that pair on what enters the line, in place of the engine filter. Corners are evaluated at the engine rate.
+- **Why:** Closed form within 2 ulp of the ARM words, kernel null 3.8e-7 against the oracle.
+- **Alternatives:** A 1,024-word table per unit kind (rejected: firmware-derived data, D128, and the closed form is exact enough); wait for the whole routine (rejected: its waveshaper and damping words are not captured).
+- **Impact:** `fx/fw_delay_fb.rs`, shared with `FwDelay`. Flip proposed here.
+
+### D486. The firmware ping-pong matrix is opt-in
+
+- **Status:** proposed 2026-12-22 (renumber on merge). No default change.
+- **Context:** The engine scales both crossings by the feedback; the ARM writes `lr = 1` and `rl = fb` (s2).
+- **Decision:** `FirmwareFx::delay_ping_pong` (`--fx-delay-ping-pong`) uses the ARM's matrix on ping-pong programs. On an Analog delay the engine's `tanh(1.15 x)` drive then applies only to the pass scaled by the feedback (the unity crossing uses `tanh(x)`), so the repeats fade up to the same feedback as without ping-pong (ASSUMED).
+- **Why:** Words VERIFIED on the ARM, null 7.7e-8 against the oracle sends.
+- **Alternatives:** Flip directly (rejected: D22, no default change here).
+- **Impact:** `fx/delay.rs`. Flip proposed here.
+
+### D435. Key detector: a frozen held-out truth set, labelled from frames only
+
+- **Status:** proposed (renumber on merge).
+- **Decided by:** research task (bean `ns4-vkdh`).
+- **Context:** The D378 numbers are in-sample and their pitches come from an audio transcriber.
+- **Decision:** Keep `key_truth_heldout.json` separate. Its windows are labelled from frames before any detector runs on them, are not edited to fit detector output, and are not used to choose thresholds, geometry or rules. A window used for tuning stops counting as held-out. No default changes.
+- **Why:** A detector judged on the windows it was chosen on looks better than it is: at +-1, `hands30_geo` precision is 27/31 in-sample and 35/95 on these windows ([video-key-detector](research/video-key-detector.md) s9).
+- **Alternatives:** Append to `key_truth.json` (rejected: mixes the two); a second labeller or an external judge first (not available without owner approval).
+- **Impact:** `docs/research/data/key_truth_heldout.json`, `key_audio/`, `key_hands/`, `key_eval_heldout_results.json`, `tools/tests/test_key_heldout.py`, research s9. No tool logic changes.
+
+### D500. Opt-in firmware wheel law for the B3 tonewheel leakage and Click Level
+
+- **Status:** accepted (renumber on merge).
+- **Decided by:** research task (organ ASSUMED constants).
+- **Context:** The native bleed (0.008, partners one and two octaves up, Vintage 2 = 1.5x) is ASSUMED and mixes into the B3 wheel buses, the default path included. The ARM builds the B3 weights itself ([organ-bleed-click](research/organ-bleed-click.md)).
+- **Decision:** `--b3-wheel-law on` applies the ARM's 79 x 79 leakage matrix (shift 14 / 12) and High curve to the `B3Wheels` drawbar targets, in place of the native bleed. Layer Init keeps the option. Both tables are read at setup from `NS4_WAVE_TABLES`. Default off.
+- **Why:** The law equals the ARM routine (0 differing words). No hardware recording exists to justify a default flip (D22).
+- **Alternatives:** Make it the default (rejected: D22, and the default would depend on a user file); fit one scale per mode (rejected: the law is not one scale); commit the tables (rejected: D128).
+- **Impact:** `organ/b3_wheel_law.rs`, `b3_weights.rs`, `OrganGlobals`, `tools/arm_b3_wheel_law.py`, organ-engine 3.4.1. Default render unchanged.
+
+### D503. Click Level High is a weight curve in the firmware; the default +6 dB burst stays ASSUMED
+
+- **Status:** accepted (renumber on merge).
+- **Decided by:** research task.
+- **Context:** `engine/settings.rs` doubles the native noise burst for High. The ARM's High resends every B3 weight through a curve of 0 to -5.81 dB and changes nothing else in a key-down.
+- **Decision:** With `--b3-wheel-law on`, High uses the curve and the burst stays at Normal level. Without it the default is unchanged and its comment says the +6 dB is not firmware behaviour.
+- **Why:** Changing the default render needs hardware evidence (D22); the burst itself has no firmware counterpart to replace it.
+- **Alternatives:** Set `click_scale` to 1.0 by default (rejected: changes the default); remove the burst (rejected: D345 keeps it pending audio).
+- **Impact:** `keyclick.rs`, `engine/settings.rs`, research s3 and s4.
+
+### D504. The vibrato bank tags follow the ARM: pitch anchor, gain conversion and enable link are VERIFIED
+
+- **Status:** accepted (renumber on merge).
+- **Decided by:** research task.
+- **Context:** `vibrato_bank.rs` and `vibrato_link.rs` carried ASSUMED tags that later work (weights, frame rate, bulk tables) had answered.
+- **Decision:** Upgrade wheel 0 = MIDI 24, A4 = 440 (firmware -0.35 cent), `raw / 2^23`, the detune as the vibrato/chorus switch and level = enable byte. Fine Tune value mapping and the B3 scanner stay ASSUMED. No constant changes.
+- **Why:** Each upgrade has a cited word or instruction; the two left have none.
+- **Alternatives:** Move A4 to the firmware's -0.35 cent (rejected: below the tune-table step and changes the default).
+- **Impact:** Doc comments and two tests. Default render unchanged.
+
+### D481. Switching the FX rate match parks the converters instead of rebuilding them
+
+- **Status:** accepted 2026-12-22 (renumber on merge; D480 to D489 were given for this task, D480 is in the sibling PR). Output unchanged.
+- **Decided by:** task from the repository owner (remove worst-block spikes on the audio thread, issues #654 and #691).
+- **Context:** The firmware panel's preset buttons send `SetFirmwareOptions` / `LoadJob::Firmware`, applied on the audio thread. A change of `fx_rate_match` dropped or built two `RateMatch` converters per chain, sinc kernel tables included (56 allocator calls per switch, counted over the seven chains).
+- **Decision:** `set_fx_rate_match(false)` moves the converters aside; `true` moves them back with the stream state cleared, and builds them only if none exists for the chain's host rate.
+- **Why:** A button press must not allocate or compute tables in the callback.
+- **Alternatives:** apply the options on a helper thread (rejected: the rest of the options are plain stores and belong between blocks); never drop them and keep a flag (rejected: every render site reads the `Option`).
+- **Impact:** `fx/mod.rs`, `fx/fw_rate_match.rs`, `render_opts_fx_rate.rs`, `tests/no_alloc_rate_match_toggle.rs`. A chain that switched the match off keeps the converter memory.
+
+### D480. The firmware reverbs and FX stages are built with the engine, not on the first block
+
+- **Status:** accepted 2026-12-22 (renumber on merge; the number is from the D480 to D489 range given for this task). Output bit identical.
+- **Decided by:** task from the repository owner (remove worst-block spikes on the audio thread, issues #654 and #691).
+- **Context:** Since D410 the firmware reverb is the default on all seven chains. `LayerFxChain` built `FwReverbMulti` / `FwReverb` lazily in `process_frame`, and the plugin did not call `Stage4Engine::reserve_audio_stages` at all (TD-18), so its first block, and every block that first used a Mod 1 / Mod 2 stage, allocated. The first idle block of a fresh plugin made 21 allocator calls, seven of them about 6 MB each (the sparse page table of the multi-tap reverb's address windows). The Spring reverb was also dropped and rebuilt on every Spring 1 / Spring 2 change.
+- **Decision:** (1) `reserve_firmware_stages` also builds both reverbs; `reserve_audio_stages` also covers the shared (GLOBAL) reverb chain; the plugin calls it in `new_plugin_engine`. (2) `FwReverb::set_type` and the existing `FwReverbMulti::set_type` re-initialise in place; an instance with no amount set yet is settled, as a newly built one is. (3) The multi-tap page table is built once per process and shared.
+- **Why:** Allocation and first-touch page faults in the callback are unbounded and happen exactly when the host starts, resets or changes a program.
+- **Alternatives:** build the needed reverb on a helper thread and swap it in (rejected: the block that needs it would have no reverb, so output would differ); reserve only the type of the loaded program (rejected: a type change would allocate again).
+- **Impact:** `fx/{reverb,modulation,fw_reverb,fw_rvb_core,fw_rvbm,fw_leslie_core,fw_leslie_pages}.rs`, `engine/program_fx.rs`, `nord-plugin/src/lib.rs`, `AudioCallback` exported for tests. Measured on a Linux cloud host (release, 48 kHz, 1024 frames, four notes, 3 runs): first block 27.5 to 31.9 ms before, 10.3 to 11.9 ms after (steady p50 10.5 to 11.2 ms in both); a program load block and the steady state are unchanged within noise; `initialize` 107 to 109 ms before, 111 to 138 ms after. `ns4 bench` hashes of `worst`, `typical`, `idle`, `worst-fw-chorus` and `worst-fw-spin` are unchanged. A `--legacy-reverb` user now holds the unused reverb memory too (about 100 KB per chain plus the one table).
+
+### D470. FX enable gating is recorded from the ARM stage pump, and the native gate stays as it is
+
+- **Status:** accepted (renumber on merge; D470 to D474 reserved for this task). No native or default change.
+- **Decided by:** research task (ROADMAP 7b.4 enable gating, FX comparison inventory).
+- **Context:** Enable edits sent no DSP message and the consumer of the queued command was unknown ([fx-contexts](research/fx-contexts.md) s7). Some effects and types had no oracle comparison.
+- **Decision:** Record the mechanism ([fx-enable-gating](research/fx-enable-gating.md)): `Enable AND kFxEnable` flags a task on the unit's pump; the ARM pump `0xC021EEA0` installs and removes the stage. The sweep fabricates the free write slots the pump needs, as `fx_install_at` does (ASSUMED layout). `fx_vs_oracle.py` gains `RVBM-6`, `REVERB1` and `COMPROW`; `fx_live_native reverb0` takes `--ty 1`. The native engine keeps its per-layer enables.
+- **Why:** The firmware adds only a global AND, a removal fade and a load balancer; none is needed for offline fidelity of one layer, and a default change needs the owner (D22).
+- **Alternatives:** Add a native global FX switch and removal fade now (deferred, no oracle comparison would cover it); find the slot producer first (not needed for the sweep).
+- **Impact:** `tools/fx_enable.py`, `tools/fx_vs_oracle.py`, `tools/fx_oracle_live.py`, `fx_live_native`, two research notes, two derived CSVs.
+
+### D455. `lle_engine_run --fx-reverb` runs a firmware-installed reverb in FX Core1 as an opt-in, with a dry reference
+
+- **Status:** proposed (renumber on merge; D455 to D459 reserved for the Gate 2a task; the owner has not decided). Default off, default digests unchanged.
+- **Decided by:** Gate 2a task (`ns4-lle4`).
+- **Context:** The unified engine could not enable any effect: the served pool sizes, the pump host and the unit edit were wired into the golden harness only.
+- **Decision:** `nord_lle::fx_effect::FxEffect` and `lle_engine_run --fx-reverb off|0..=11`. `off` serves the pool sizes and runs the pumps; a type also sends `kRvbType` to the FX Core1 units (L0, 1, 2, 4, 5) only. Numbers: [lle-engine-fx-effect](research/lle-engine-fx-effect.md).
+- **Why:** The `off` run makes dry against wet differ by the edit alone. Leaving the organ units (PNO core 1) and FX Core2 units out keeps the tone chip bit-equal to dry.
+- **Alternatives:** Make it the engine default (rejected: the pump schedule is ASSUMED and the routing is not the hardware's); read the golden harness variables in `LleEngine` (rejected: several variables and no dry reference); edit all 12 units (rejected: also changes the tone chip).
+- **Impact:** `crates/nord-lle/src/{fx_effect.rs,fx_unit_edit.rs,fx_install_at.rs}`, `crates/nord-lle/tests/fx_effect.rs`, `lle_engine_run`, [lle-engine](specs/lle-engine.md), [ROADMAP](ROADMAP.md), `.beans/ns4-lle4`.
+
+### D460. The AM17x addresses and the timer clock are retagged VERIFIED from the public manuals and the firmware
+
+- **Status:** accepted (renumber on merge). Tags and comments only; no behaviour or default changes.
+- **Decided by:** research task (audit rows A01, A03, A18, A19).
+- **Context:** The harness named peripherals from an AM1808 map recalled from memory, and the 24 MHz timer input behind `TIMER_HZ` had no source.
+- **Decision:** Retag `VERIFIED` only what a command reproduces: addresses and bit numbers by `tools/check_am17x.py` (AM1705 data sheet SPRS657F, AM17x TRM SPRUH94D), load addresses by the OS container's segment table, `TIMER_HZ` by the boot's own `PRD34`, `TCR` and `CFGCHIP2` stores. `CPU_HZ` stays `ASSUMED`: PLL0 was not observed.
+- **Why:** Both manuals are public and pinned by sha256, so anyone can rerun the check without committing them.
+- **Alternatives:** Upgrade `CPU_HZ` from the UART divisor chain (rejected: it rests on the `ASSUMED` identity of UART2 as the DIN port and on default divider settings).
+- **Impact:** `regs.rs`, `i2c.rs`, `sysbus.rs`, `boot.rs`, `tick_budget.rs`, `tools/check_am17x.py`, [lle-assumption-audit](research/lle-assumption-audit.md) s5.
+
+### D461. The remaining ARM-side assumptions are ranked by a one-value sensitivity run; no default changes
+
+- **Status:** accepted (renumber on merge). No default changes.
+- **Decided by:** research task (audit rows A01, A03).
+- **Context:** Many harness values have no source. Their tags do not say which of them can change what the lane computes.
+- **Decision:** Keep them `ASSUMED`. Rank them with `tools/lle_sensitivity.py` (one change, rebuild, compare digests) and count stub hits (`Machine::stub_report`, printed by `arm-poll-census`). The values that move the lane get an open question (OQ84, OQ85, OQ47, OQ51).
+- **Why:** A measured delta says where evidence is worth getting; a value picked to look plausible would not.
+- **Alternatives:** Environment flags for each value (rejected: more default-path code for a one-off measurement).
+- **Impact:** `tools/lle_sensitivity.py`, `machine/stubs.rs`, `arm_poll_census.rs`, [data](research/data/lle-sensitivity-v168.tsv).
+
+### D465. The B3 percussion law is read by `0x121E2B`; opt-in `--b3-percussion-envelope`
+
+- **Status:** proposed 2026-12-21 (renumber on merge). No default changes.
+- **Decided by:** task brief (ROADMAP percussion item); a default flip needs the repo owner.
+- **Context:** D289 found the B3 processor ignoring the percussion block, so its roles stayed `ASSUMED`. Its oracle never held the gate `DM 0xB44C2` positive, so the envelope `DM 0xB44B4` was 0. With a charged envelope the processor reads the block and the partial follows it ([organ-percussion-consumer](research/organ-percussion-consumer.md)).
+- **Decision:** `--b3-percussion-envelope on` (`OrganLayer::set_percussion_fw_env`, `organ/percussion_fw_env.rs`) replaces, on B3 layers with single-trigger percussion, the exponential decay by the firmware affine law with recharge, the soft / fast gains by the firmware ratios, and the envelope-following drawbar dip by the constant 0.7 of D289. Default off.
+- **Why:** the law reproduces the firmware state (max error 6e-4 over 50,000 frames) and the legacy shape, soft level and fast level differ from it.
+- **Alternatives:** flip the default (rejected: no hardware clip, D22); a fitted exponential (rejected: the curve reaches silence, an exponential does not); apply it to Poly percussion (rejected: not measured).
+- **Impact:** `organ/{percussion_fw_env,drawbar_sum,b3_weights,mod}.rs`, `render_opts.rs`, `parity_variants.rs`, `b3_bass_fw/perc_env_oracle.rs`, [organ-engine](specs/organ-engine.md) 3.1.10, OQ19, ROADMAP.
+
+### D450. Dyn Comp as on the LLE is an opt-in; the layer level law needs no change
+
+- **Status:** accepted (renumber on merge; D450 was free on `origin/main` and every open PR on 2026-12-21).
+- **Context:** the `smp` census (D395) reads native minus LLE +7.3 dB (piano) and -13.0 dB (sample) at unity-gain lane taps. [lle-layer-gain-slopes](research/lle-layer-gain-slopes.md) isolated one layer per program and compared level and velocity slopes.
+- **Decision:** (1) `PianoLayer::firmware_dyn_comp`, `ns4 render-patch --firmware-piano-dyn-comp`: Dyn Comp changes neither the strike amplitude nor the output. Default off, not part of `--firmware-all`. (2) No level or velocity law changes otherwise, and no absolute gain change.
+- **Why:** layer level slopes are 1.000 native and LLE host; piano velocity slopes agree in the median at Dyn Comp 0 (0.001 dB per step, with unexplained per-program outliers) and diverge with Dyn Comp 1 and 2; changing only that field (two programs) moves native and not the LLE, while KB Touch moves both. The LLE is the oracle, but no ARM edit word for Dyn Comp is known (OQ73) and the manual lists the function, so absence on the LLE is not proof about the hardware: opt-in only.
+- **Alternatives:** make it the default (rejected, D22 and the gap above); remove the native compressor (rejected); correct the +8 to +10 dB offset (rejected: slopes cannot see it and the LLE receiver scales are ASSUMED).
+- **Impact:** default renders unchanged (`render_hash` identical to `main`). One CLI flag.
+- **Decided by:** agent, within the task's opt-in rule.
+
+### D482. The LLE engine can route the tone chips into the FX cores as the DMA descriptors say (opt-in)
+
+- **Status:** proposed (renumber on merge; D480 to D484 reserved for this task; the owner has not decided). Default off, default digests unchanged.
+- **Decided by:** Gate 2a task (`ns4-lle4`).
+- **Context:** `load::default_routes` is ASSUMED (all sources into one FX core 1 block, `fx1 -> fx2` into a transmit buffer), so the LLE could not serve as an oracle for the FX input. The images hold the descriptors.
+- **Decision:** `nord_lle::fw_route` and `lle_engine_run --fx-routing firmware` (default `assumed`). Buffers, word order and the split over the two FX cores come from the descriptors; the pairing of transmitter and block and the timing are stated as ASSUMED. SMP keeps its serial port route; SY is not routed. Numbers: [lle-fx-routing](research/lle-fx-routing.md).
+- **Why:** Descriptor wiring puts the PNO core 2 audio and clock words exactly on the ungated input and clock pair that the FX listing reads. Organ and synth programs that were silent now reach the host.
+- **Alternatives:** Make it the default (rejected: digests and pins would move, samples would go silent); keep `sy -> fx1` next to the descriptor wiring (rejected: it writes into a block that belongs to another transmitter and no evidence gives SY a receiver); copy through the frame bus (rejected: it carries stereo frames, not 80-word blocks).
+- **Impact:** `crates/nord-lle/src/fw_route/`, `BusNode::{detach_input, port_frames}` in `crates/nord-sharc/src/runner/audio_bus*.rs`, `lle_engine_run`, [lle-engine](specs/lle-engine.md), [ROADMAP](ROADMAP.md), OQ89, `.beans/ns4-lle4`.
+
+### D495. Firmware swell, MIDI volume and pitch bend laws, opt-in
+
+- **Status:** proposed 2026-12-22 (renumber on merge). No default changes.
+- **Context:** Several pedal and stick laws of the native core were `ASSUMED`. The ARM computes some of them ([arm-control-laws](research/arm-control-laws.md)).
+- **Decision:** Add `ControlLaws` (all off) with `--firmware-swell-law` (word `520 v^2 / 2^23`, B3 bleed), `--firmware-volume-law` (dB-linear between 9 knots) and `--firmware-bend-law` (whole cents, floor). Not part of `--firmware-all`. Half pedal band, output trim, Program Levels range and the Aux KB exponents stay `ASSUMED`.
+- **Why:** Swell and `CC7` are bit exact or within 2e-6 dB on the firmware run; defaults move only with owner approval (D22).
+- **Alternatives:** Flip the defaults now (rejected: owner decision, up to 20 dB of change); commit the 128-entry volume table (rejected: D128, the knot law is enough); a scalar B3 floor (rejected: 1.3 dB error).
+- **Impact:** `engine/control_laws.rs`, `render_opts.rs`, `tools/arm_control_laws.py`, [midi-and-control](specs/midi-and-control.md), [organ-engine](specs/organ-engine.md), [OPEN-QUESTIONS](OPEN-QUESTIONS.md), [ROADMAP](ROADMAP.md). `render_hash` unchanged.
+
+### D478. Sample-rate dependent constructor tables are built once per rate
+
+- **Status:** proposed 2026-12-22 (renumber on merge). Output bit-identical.
+- **Decided by:** performance task (#691, #654).
+- **Context:** Each FX chain built its own windowed-sinc tables (`RateMatch` twice per chain, `CanonRate` twice per chain at host rates other than 48 kHz, eight chains), and each piano layer synthesised its own 1.5 s placeholder instrument. At 48 kHz the sinc tables were about half of the instructions of a warm `Stage4Engine::new` and the two pianos about a quarter.
+- **Decision:** `per_rate::PerRate` keeps one table per rate in a fixed set of 8 `OnceLock` slots, filled by the first constructor. It is used for both converter directions and for the default piano sound. Later rates are built uncached.
+- **Why:** The tables are read-only and depend only on the rate. Warm construction at 48 kHz: about 15 ms to 4.8 ms, 186 to 126 allocations, 13.86 to 10.98 MB; at 96 kHz about 36 ms to 4.9 ms, 226 to 134 allocations, 16.45 to 11.01 MB. No lock is taken once a rate is stored, so a constructor that asks for the engine's own rate never waits, and nothing is added to the audio path.
+- **Alternatives:** A `Mutex` map of `Weak` (rejected: a lock in code that constructors of chains reach, and the tables are rebuilt after every drop); passing shared tables into each constructor (rejected: changes public constructors). Sizing the delay lines down was also looked at (rejected here: they are zeroed pages that cost little until written, and every chain runs at 48 kHz).
+- **Impact:** `per_rate.rs`, `fx/{fw_rate_match,canon_rate}.rs`, `piano.rs`, `piano/default_grand.rs`, [effects-and-routing](specs/effects-and-routing.md), [piano-engine](specs/piano-engine.md). The cache keeps a reference to each table for the life of the process (under 1 MB per rate).
+
+### D477. Organ lookup tables are built once per process and shared
+
+- **Status:** proposed 2026-12-22 (renumber on merge). Output bit-identical.
+- **Decided by:** performance task (#691, #654).
+- **Context:** Every `OrganLayer::new` (three per engine: two layers and the rotary bus) built the same tables again: 91 B3 wheel tables of 129 points from 12 harmonics each, the 4096-point tonewheel x table and the Vox band-limited step table. They depend on no sample rate and no setting. The wheel tables alone were about a quarter of the instructions of a warm `Stage4Engine::new`.
+- **Decision:** Keep one copy of each per process in a `OnceLock<Arc<..>>` (`shared_wheel_tables`, `shared_x_table`, `shared_blep_table`), filled by the first constructor. The banks hold an `Arc`.
+- **Why:** Read-only data. The audio path reads through the same single pointer as with `Box`; it neither builds nor locks. Warm construction: about 15 ms to 11 ms, 186 to 177 allocations, 13.86 to 13.66 MB at 48 kHz.
+- **Alternatives:** `const` tables (rejected: they need `cos`, `sin`, `powf`); generated source files (rejected: `libm` differs between platforms, and derived dumps are not committed, D128).
+- **Impact:** `organ/{b3_wheels,firmware_bank,vox_shaper,vox_bank}.rs`, [organ-engine](specs/organ-engine.md).
+
+### D476. The wavetable bank is built from shared sine rows
+
+- **Status:** proposed 2026-12-22 (renumber on merge). Output bit-identical.
+- **Decided by:** performance task (#691, #654).
+- **Context:** The first `Stage4Engine::new` of a process took about 88 ms in a release build on a 4-core Xeon, and about 77% of its instructions were the `synth_wavetable.rs` bank (64 tables, 8 mip levels, 256 samples): `wavetable_harmonic_amp` (`powf`, `sin`) and one `sin` per harmonic were evaluated again for every sample of every mip level.
+- **Decision:** Evaluate each harmonic's amplitude once per table, the Lanczos factor once per harmonic of a mip level, and each sine row `sin(TAU k s / 256 + skew)` once per `(skew, k)` across the whole bank. Harmonics are still added in ascending order to every sample. The temporary rows (under 1.2 MiB) are freed after the build.
+- **Why:** The same floating-point operations in the same order, so the bank is bit-identical (`bank_is_bit_identical_to_the_per_sample_formula`). First construction: 87.5 ms to 20 ms; callgrind 1,025 M to 259 M instructions.
+- **Alternatives:** Generate the bank at build time or commit it (rejected: `libm` differs between platforms, so the output would no longer match the runtime build); a sine recurrence or indexing `k * s mod 256` (rejected: changes bits); build tables lazily on first use (rejected: initialisation on the audio path).
+- **Impact:** `synth_wavetable.rs`, [synth-engine](specs/synth-engine.md). Allocation count of the first construction rises by about 800 (the rows); later constructions are unaffected.
+
+### D441. Real-time callers of the engine run with flush-to-zero
+- **Status:** proposed (renumber on merge; D441 was free across `origin/main` and open PRs on 2026-12-21).
+- **Decided by:** performance task for issue #691; owner approval by merging.
+- **Context:** After a release the worst case costs 16 to 18 ms per 128-frame block (deadline 2.667 ms) because recursive states decay through the subnormal range. The plugin runs under flush-to-zero (nih-plug); the standalone callback and the benches did not. Earlier checks used held keys only and saw no difference ([release-tail-denormals](research/release-tail-denormals.md)).
+- **Decision:** `nord_core::flush_denormals::FlushDenormals` (MXCSR FTZ on x86_64, FPCR.FZ on aarch64, restored on drop) is held by the standalone audio callback, `ns4 bench` and `ns4 bench --gui`. Offline renders and golden tests keep the default mode. New scenario `ns4 bench --scenario release` times the tail.
+- **Why:** 20 times cheaper in the tail; the standalone and the plugin now render under the same float mode; only values below 1.2e-38 change.
+- **Alternatives:** Snap every filter and delay state to zero below a threshold (bit-identical across callers is not gained, and every recursive state needs its own code); add DAZ too (no measurable gain here and the plugin does not set it); leave it (the standalone drops out after every release).
+- **Impact:** `flush_denormals.rs`, `bench_release.rs`, `bench.rs`, `bench_gui.rs`, `nord-gui/src/audio/callback.rs`, [gui-audio](specs/gui-audio.md). Changing the MXCSR around Rust code is outside what Rust documents as defined; the same practice is in nih-plug for the plugin.
+
+### D442. The plugin reset swaps in a spare engine instead of building one
+- **Status:** proposed (renumber on merge; D441 is used by the flush-to-zero pull request).
+- **Decided by:** performance task for issue #691; owner approval by merging.
+- **Context:** `reset()` built a new `Stage4Engine`: 18 to 29 ms, 194 allocations and 13.8 MB per call in a release build (4 vCPU Linux x86_64), against a 2.667 ms block deadline at 128 frames. nih-plug calls `reset()` on activation and may call it from the audio thread.
+- **Decision:** `initialize` builds one spare engine and starts a builder thread. `reset()` does nothing but sync parameters when nothing was processed; otherwise it swaps the spare in (0.08 ms median) and the builder drops the used one and builds the next. With no spare ready, or no builder thread, it releases all notes and keeps the tails. The no-allocation property covers the default firmware options only: the spare does not carry the optional stages of non-default options, so restoring them after the swap can still allocate (follow-up).
+- **Why:** Same resulting state as before (bit-identical output against a full rebuild), with no allocator call on the audio thread.
+- **Alternatives:** Reset every voice, delay line and filter in place (touches every DSP module, and a missed state is silent); keep the rebuild (dropouts on every host reset).
+- **Impact:** `spare_engine.rs`, `nord-plugin/src/lib.rs`, about 14 MB more per activated instance, [daw-plugin](specs/daw-plugin.md).
+
+### D443. The plugin editor paints only when the picture changes
+- **Status:** proposed (renumber on merge; D441 and D442 are used by sibling pull requests).
+- **Decided by:** performance task for issue #691; owner approval by merging.
+- **Context:** `nih_plug_egui` requests a repaint on every frame tick (15 ms on Windows), so an idle editor tessellated 890 shapes (36k vertices), drew and swapped with vsync on the host's UI thread about 64 times a second. A #691 report says the DAW bogs down with the plugin idle.
+- **Decision:** `egui-baseview` (vendored) keeps the last painted shapes and surface and skips tessellation, paint and swap while they are equal and no texture changed, painting anyway every 250 ms (ASSUMED).
+- **Why:** Same pixels, about 4 paints a second when idle. The egui pass still runs every tick, so input and meters react as before.
+- **Measured:** standalone plugin build under Xvfb with llvmpipe (sRGB off for the test, 4 vCPU Linux x86_64), 20 s with no input: 249 percent of one core before, 52 percent after. Screenshots after a click and after unmap and map are identical between builds and to the first paint. Not measured on Windows, macOS, a GPU or inside a DAW.
+- **Alternatives:** `request_repaint_after` in `nih_plug_egui` (the fork reschedules the deadline on every tick, so it would never paint); a lower frame timer (slows input).
+- **Impact:** `vendor/egui-baseview/{src/repaint_filter.rs,src/window.rs}`, `nord-plugin` dev-dependency and `editor/idle_repaint_tests.rs`, [daw-plugin](specs/daw-plugin.md). The standalone `nord-gui` app (eframe) is unchanged.
+
+### D502. Plugin editor on Windows follows the monitor DPI and fits the work area
+
+- **Status:** proposed 2026-12-22 (renumber on merge). Not verified on Windows or in a host.
+- **Decided by:** bug fix for issue #994.
+- **Context:** On a 300 % 4K display the editor was tiny in one host (scale fixed at 1.0 when the host sets no content scale, or sets it after the editor opened) and clipped in Ableton Live with "Auto-Scale Plug-in Window" off (1280 x 820 at 3.0 is 3840 x 2460). The standalone app, which follows the system scale, looked right.
+- **Decision:** In `vendor/nih_plug_egui`, on Windows only: a host factor, when accepted, wins. Without one the editor renders at the monitor DPI and `Editor::size()` includes it. In both cases the logical size is shrunk per axis to 90 % of the monitor work area (`ASSUMED`) when the editor opens; dragging an open window is not limited.
+- **Why:** A DPI-unaware host gets 96 from the DPI queries, so its stretched window is unchanged. The Modern UI is responsive, so a smaller logical window stays usable.
+- **Alternatives:** Patch the `nih_plug` wrappers to detect the DPI (rejected: vendors a second crate); lower the default size (rejected: does not fix the small UI and still clips at high scales); egui zoom (rejected: does not size the host window).
+- **Impact:** `vendor/nih_plug_egui` (`dpi.rs`, `editor.rs`, `lib.rs`), [daw-plugin](specs/daw-plugin.md). macOS and Linux unchanged. A shrunk size is the one saved with the project.
+
+### D463. The plugin editor skips the egui pass while nothing changed
+
+- **Status:** proposed 2026-12-22 (renumber on merge; D462 is used by #1045).
+- **Context:** After D443 the egui pass still ran on every 15 ms tick on the host's UI thread: 1.0 ms mean wall time per pass for the Modern UI at 1280x820 on a 4 vCPU Linux container, about 64 times a second.
+- **Decision:** An application may store a `ChangeProbe` in the egui context. With one, `egui-baseview` (vendored) starts a pass only for input, a drop or resize, the delay the previous pass asked for, a change the probe reports or a 250 ms heartbeat, and `nih_plug_egui` no longer requests a repaint every tick. The plugin's probe hashes every host parameter, the telemetry snapshot without its clock step and whether the level meter shows anything.
+- **Why:** The probe costs 33 us per tick (about 0.2 % of a core) against 1.0 ms for a pass. Input and telemetry are still looked at every tick, so neither waits longer than before.
+- **Measured:** standalone plugin build under Xvfb with llvmpipe (sRGB off for the test), dummy audio backend, 20 s idle, two runs each: passes about 64/s to 4/s; editor window thread 16.1 and 16.3 % of one core before, 10.4 and 9.8 % after. The rest of that thread is the 4 heartbeat paints (about 15 ms CPU each with llvmpipe) and baseview's frame loop. A click redraws within 100 ms, a held keybed key lights, and the picture after unmap and map is identical. Not measured: Windows, macOS, a GPU, a DAW.
+- **Alternatives:** A slower frame tick (slows input). Telling the editor about parameter changes through `Editor::param_value_changed` instead of hashing (rejected: depends on each wrapper calling it for every path; the hash costs microseconds).
+- **Impact:** `vendor/egui-baseview/{src/pass_gate.rs,src/window.rs}`, `vendor/nih_plug_egui/src/editor.rs`, `nord-plugin/src/editor/{idle_probe.rs,idle_repaint_tests.rs,index.rs,draw.rs}`, `egui-baseview` moves from a dev-dependency to a dependency, [daw-plugin](specs/daw-plugin.md). Data other than parameters, telemetry and level (a load status, a device list) can show up to 250 ms late.
