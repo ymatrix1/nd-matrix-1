@@ -6,16 +6,14 @@
 use super::tests_fw_rvbm_tail::chain;
 use super::*;
 
-const INV_FS: f32 = 1.0 / 48_000.0;
-
 /// Power above about 3 kHz (second difference) over total power of a 220 Hz tone of amplitude
 /// `amp` through the firmware Cathedral at mix 1, left channel, after the first 0.34 s.
 fn out_of_band_ratio(amp: f32) -> f64 {
-    let mut fx = chain(true, ReverbModel::Cathedral, false);
+    let mut fx = chain(ReverbModel::Cathedral, false);
     let y: Vec<f32> = (0..65_536)
         .map(|i| {
             let x = amp * (std::f32::consts::TAU * 220.0 * i as f32 / 48_000.0).sin();
-            fx.process_reverb(x, x, INV_FS)[0]
+            fx.process_reverb(x, x)[0]
         })
         .collect();
     let tail = &y[16_384..];

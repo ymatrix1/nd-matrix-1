@@ -10,26 +10,13 @@ fn args(v: &[&str]) -> Vec<String> {
 
 #[test]
 fn fx_ports_flag_selects_exactly_the_listed_ports() {
-    let o = FirmwareOptions::from_args(&args(&["--firmware-fx-ports", "reverb"])).unwrap();
+    let o = FirmwareOptions::from_args(&args(&["--firmware-fx-ports", "mod1"])).unwrap();
     assert_eq!(
         o.fx.ports_on().len(),
-        8,
+        6,
         "the default has every port (D410)"
     );
-    let s = o.summary();
-    assert_eq!(s, "defaults", "the reverb ports are defaults since D410");
-    // `--legacy-reverb` wins over a port list (D410), the PARITY ports are not options (D173).
-    let o =
-        FirmwareOptions::from_args(&args(&["--legacy-reverb", "--firmware-fx-ports", "reverb"]))
-            .unwrap();
-    assert_eq!(o.fx.ports_on().len(), 6, "PARITY, the opt-out wins");
-    let s = o.summary();
-    assert!(s.contains("legacy-reverb"), "{s}");
-    assert!(!s.contains("fx "), "not every port: {s}");
-    assert!(
-        !s.contains("mod1") && !s.contains("eq") && !s.contains("mod2"),
-        "the PARITY ports are defaults, not options (D173): {s}"
-    );
+    assert_eq!(o.summary(), "defaults", "every port is a default");
     // `--legacy-fx-ports` wins over a port list, like `--legacy-mod2`.
     let l = FirmwareOptions::from_args(&args(&[
         "--firmware-fx-ports",
@@ -39,13 +26,10 @@ fn fx_ports_flag_selects_exactly_the_listed_ports() {
     .unwrap();
     assert_eq!(l.fx.ports_on(), ["mod2"]);
     assert!(FirmwareOptions::from_args(&args(&["--firmware-fx-ports", "x"])).is_err());
+    assert!(FirmwareOptions::from_args(&args(&["--firmware-fx-ports", "reverb"])).is_err());
     let all = FirmwareOptions::from_args(&args(&["--firmware-fx"])).unwrap();
     assert_eq!(all.fx, FirmwareFx::ALL);
-    assert_eq!(
-        all.summary(),
-        "defaults",
-        "every port is the default since D410"
-    );
+    assert_eq!(all.summary(), "defaults");
 }
 
 #[test]
@@ -55,20 +39,20 @@ fn apply_exact_sets_and_clears_individual_fx_ports() {
         fx: FirmwareFx::PRE_PARITY,
         ..FirmwareOptions::default()
     };
-    o.fx.reverb = true;
+    o.fx.compressor = true;
     o.apply_exact(&mut e);
     assert!(e
         .fx_chains
         .iter()
-        .all(|c| c.firmware_fx.mod2 && c.firmware_fx.reverb && !c.firmware_fx.eq));
+        .all(|c| c.firmware_fx.mod2 && c.firmware_fx.compressor && !c.firmware_fx.eq));
     o.fx.mod2 = false;
     o.apply_exact(&mut e);
     assert!(e
         .fx_chains
         .iter()
-        .all(|c| !c.firmware_fx.mod2 && c.firmware_fx.reverb));
+        .all(|c| !c.firmware_fx.mod2 && c.firmware_fx.compressor));
     o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.reverb));
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.compressor));
 }
 
 #[test]
@@ -285,8 +269,7 @@ fn mod2_is_the_default_and_legacy_mod2_turns_it_off() {
 
 #[test]
 fn the_parity_ports_are_the_default_and_legacy_fx_ports_opts_out() {
-    // D173: every firmware FX port but the two reverb ports is on in a new engine; D410 adds the
-    // reverb ports (the PARITY set is what `--legacy-reverb` restores).
+    // D173: the firmware FX ports are on in a new engine.
     let e = Stage4Engine::new(48_000.0);
     assert!(e
         .fx_chains
@@ -294,11 +277,7 @@ fn the_parity_ports_are_the_default_and_legacy_fx_ports_opts_out() {
         .all(|c| c.firmware_fx == FirmwareFx::DEFAULT));
     let d = FirmwareOptions::default();
     assert_eq!(d.fx, FirmwareFx::ALL);
-    assert_eq!(d.fx.ports_on().len(), 8);
-    assert!(
-        d.fx.reverb && d.fx.reverb_mix,
-        "the reverb ports are on (D410)"
-    );
+    assert_eq!(d.fx.ports_on().len(), 6);
     // The opt-out restores the amp and Mod 2 default of D163 to D170, in the options and the engine.
     let l = FirmwareOptions::from_args(&args(&["--legacy-fx-ports"])).unwrap();
     assert_eq!(l.fx, FirmwareFx::PRE_PARITY);
@@ -382,4 +361,14 @@ fn wired_word_flags_parse_summarize_and_apply() {
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.compressor_response
         && c.firmware_fx.delay_fb_filter
         && c.firmware_fx.delay_ping_pong));
+}
+
+#[test]
+fn the_removed_engine_reverb_flags_are_refused() {
+    // D506: the engine reverb is gone, so a flag that asked for it must not render the firmware
+    // reverb in silence.
+    for flag in ["--legacy-reverb", "--engine-reverb"] {
+        let err = FirmwareOptions::from_args(&args(&[flag])).unwrap_err();
+        assert!(err.contains(flag) && err.contains("D506"), "{err}");
+    }
 }

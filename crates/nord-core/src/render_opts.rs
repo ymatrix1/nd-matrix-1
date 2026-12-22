@@ -383,8 +383,7 @@ pub struct FirmwareOptions {
     /// on a B3 layer. It replaces the B3 tail like `--b3-bass-processor` does for Bass.
     pub b3_processor: Option<bool>,
     /// The `FirmwareFx` ports of every FX chain (engine default: only `amp`). `--firmware-fx` sets
-    /// every port, `--firmware-reverb` the `reverb` port (Spring and, types 2..11, the multi-tap
-    /// routines), `--firmware-fx-ports a,b` the listed ones; `amp` is overridden by `amp_path`.
+    /// every port, `--firmware-fx-ports a,b` the listed ones; `amp` is overridden by `amp_path`.
     pub fx: FirmwareFx,
     /// `--firmware-piano-level`: `PianoLayer::firmware_velocity_level`.
     pub piano_firmware_level: bool,
@@ -856,6 +855,13 @@ impl FirmwareOptions {
                 .and_then(|i| args.get(i + 1))
                 .map(String::as_str)
         };
+        for flag in ["--legacy-reverb", "--engine-reverb"] {
+            if args.iter().any(|a| a == flag) {
+                return Err(format!(
+                    "{flag} was removed with the engine reverb (D506): the firmware reverb always runs"
+                ));
+            }
+        }
         let mut o = Self::default();
         if has("--firmware-all") {
             o = Self::firmware_all();
@@ -918,20 +924,11 @@ impl FirmwareOptions {
         if has("--firmware-fx") {
             o.fx = FirmwareFx::ALL;
         }
-        if has("--firmware-reverb") {
-            o.fx.reverb = true;
-        }
         if let Some(v) = value("--firmware-fx-ports") {
             o.fx.enable_ports(v)?;
         }
         if has("--legacy-fx-ports") {
             o.fx = FirmwareFx::PRE_PARITY;
-        }
-        if has("--legacy-reverb") || has("--engine-reverb") {
-            // D410: the engine FDN reverb of D22 and D173; every other port of the default stays
-            // on, and it wins over `--firmware-reverb` / `--firmware-fx` given before it.
-            o.fx.reverb = false;
-            o.fx.reverb_mix = false;
         }
         if has("--legacy-mod2") {
             o.fx.mod2 = false;
@@ -1234,8 +1231,6 @@ impl FirmwareOptions {
             if self.legacy_pump {
                 c.firmware_fx.pump = false;
             }
-            // The reverb ports are on in the engine default since D410, so `--legacy-reverb`
-            // (and `--legacy-all`, `--legacy-fx-ports`) have to switch them off too.
             for name in crate::fx::FX_PORT_NAMES {
                 if let Some(dst) = c.firmware_fx.port_mut(name) {
                     *dst = self.fx.port(name);
@@ -1700,15 +1695,12 @@ impl FirmwareOptions {
                 .filter(|p| FirmwareFx::DEFAULT.port(p) && !self.fx.port(p))
                 .collect();
             if !off.is_empty() {
-                // `legacy-reverb` when only the D410 reverb ports are off, `legacy-fx-ports` when
-                // only the D173 ports (and maybe those) are off, else `legacy-mod2` as before.
+                // `legacy-fx-ports` when only the D173 ports (and maybe those) are off, else
+                // `legacy-mod2`.
                 let pre = FirmwareFx::PRE_PARITY;
-                let only_reverb = off.iter().all(|p| p.starts_with("reverb"));
                 let only_d171 = off.iter().all(|p| !pre.port(p));
                 parts.push(
-                    if only_reverb {
-                        "legacy-reverb"
-                    } else if only_d171 {
+                    if only_d171 {
                         "legacy-fx-ports"
                     } else {
                         "legacy-mod2"
@@ -2888,65 +2880,6 @@ mod tests {
     }
 
     #[test]
-    fn legacy_reverb_restores_the_engine_fdn_and_the_firmware_reverb_is_the_default() {
-        // D410: the reverb ports are in the default; `--legacy-reverb` (alias `--engine-reverb`)
-        // restores the D173 set and wins over `--firmware-reverb` in either order.
-        let mut e = Stage4Engine::new(48_000.0);
-        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.reverb));
-        let o = FirmwareOptions::from_args(&args(&["--legacy-reverb"])).unwrap();
-        assert!(!o.fx.reverb && !o.fx.reverb_mix && o.fx.ports_on().len() == 6);
-        assert_eq!(o.fx, FirmwareFx::PARITY);
-        assert!(o.summary().contains("legacy-reverb"), "{}", o.summary());
-        o.apply_to(&mut e);
-        assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.reverb
-            && !c.firmware_fx.reverb_mix
-            && c.firmware_fx.delay_laws));
-        FirmwareOptions::default().apply_to(&mut e);
-        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.reverb));
-        for a in [
-            ["--engine-reverb", "--firmware-reverb"],
-            ["--firmware-reverb", "--legacy-reverb"],
-        ] {
-            let o = FirmwareOptions::from_args(&args(&a)).unwrap();
-            assert_eq!(o.fx, FirmwareFx::PARITY, "{a:?}");
-        }
-        assert_eq!(
-            FirmwareOptions::legacy_all().fx,
-            FirmwareFx::LEGACY,
-            "--legacy-all keeps the engine reverb too"
-        );
-    }
-
-    #[test]
-    fn firmware_reverb_flag_switches_only_the_reverb() {
-        let o = FirmwareOptions::from_args(&args(&["--firmware-reverb"])).unwrap();
-        assert!(o.fx.reverb && o.fx.ports_on().len() == 8 && o.fx.reverb_mix);
-        let mut e = Stage4Engine::new(48_000.0);
-        o.apply_to(&mut e);
-        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.reverb));
-        assert!(
-            e.fx_chains.iter().all(|c| c.firmware_fx.delay_laws),
-            "PARITY ports stay on (D173)"
-        );
-        assert_eq!(
-            o.summary(),
-            "defaults",
-            "the reverb is a default since D410"
-        );
-        o.apply_exact(&mut e);
-        assert!(e
-            .fx_chains
-            .iter()
-            .all(|c| c.firmware_fx.reverb && c.firmware_fx.compressor));
-        FirmwareOptions::from_args(&args(&["--legacy-reverb"]))
-            .unwrap()
-            .apply_exact(&mut e);
-        assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.reverb));
-        FirmwareOptions::default().apply_exact(&mut e);
-        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.reverb));
-    }
-
-    #[test]
     fn organ_level_flag_selects_the_output_level_law() {
         let o = FirmwareOptions::from_args(&args(&["--organ-level", "firmware"])).unwrap();
         assert_eq!(o.organ_level, OutputLevel::Firmware);
@@ -3385,7 +3318,7 @@ mod tests {
 
         let combined =
             FirmwareOptions::from_args(&args(&["--firmware-fx-ports", "parity"])).unwrap();
-        assert!(combined.fx.mod_fx_laws && combined.fx.mod2 && combined.fx.reverb);
+        assert!(combined.fx.mod_fx_laws && combined.fx.mod2);
 
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);

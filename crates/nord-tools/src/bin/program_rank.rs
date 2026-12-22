@@ -5,11 +5,11 @@
 //! program: engines in scene I and II, layer counts, and level / centroid / band numbers per mode.
 //! `--ablate` adds one more render per option group (the firmware options with that group put back
 //! to the engine default), which says which group carries the distance. `--ablate-fx` renders every
-//! non-empty combination of the six FX groups put back to the default (63 renders, `--jobs N`
+//! non-empty combination of the five FX groups put back to the default (31 renders, `--jobs N`
 //! threads), for the pairs and the best set that `tools/program_rank_combo.py` derives. Numbers only; no audio,
 //! firmware or sample content. `--legacy-mod2` ranks against the engine default before D163 (firmware
 //! Mod 2 off), which reproduces the committed ranking data. `--flip SETS` (`fx_mod1+fx_mod2,fx_eq`, `all-fx`, or `every-fx` for
-//! all 63 combinations) renders the engine default with those groups switched to the firmware value:
+//! all 31 combinations) renders the engine default with those groups switched to the firmware value:
 //! what a default flip of the group would sound like, to compare against the firmware render.
 //!
 //! Usage: `cargo run --release -p nord-tools --bin program_rank -- <backup.ns4b> [--note 60]

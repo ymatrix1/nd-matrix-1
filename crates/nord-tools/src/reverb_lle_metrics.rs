@@ -1,4 +1,4 @@
-//! Audio metrics for comparing reverb renders (LLE, firmware oracle, native FDN, hardware):
+//! Audio metrics for comparing reverb renders (LLE, firmware oracle, engine, hardware):
 //! per-band RT60, early reflection times, spectral flatness, wet-vs-dry level, and stereo width.
 //! Nothing here reads firmware or audio files.
 

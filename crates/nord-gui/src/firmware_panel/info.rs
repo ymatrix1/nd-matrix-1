@@ -331,22 +331,6 @@ pub const FX_DELAY_TIME: SwitchInfo = sw(
     Verified,
     "Free-running delay time follows kDlyRateClkDiv (ARM harness and oracle).",
 );
-/// Firmware FX port: reverb mix.
-pub const FX_REVERB_MIX: SwitchInfo = sw(
-    "FX",
-    "--firmware-fx-ports reverb-mix",
-    "Reverb mix",
-    Mixed,
-    "Reverb send and dry gains follow kRvbAmt (words VERIFIED, role EMPIRICAL); the network stays the engine's.",
-);
-/// Firmware FX port: reverb (on by default since D410; `--legacy-reverb` turns it off).
-pub const REVERB: SwitchInfo = sw(
-    "FX",
-    "--firmware-reverb",
-    "Reverb",
-    Mixed,
-    "Firmware reverb routines: Spring (types 0, 1) and multi-tap (types 2..11), run at the DSP frame rate, 4 frames latency; does its own dry/wet mix. On by default since D410; --legacy-reverb restores the engine FDN.",
-);
 /// Firmware FX port: compressor.
 pub const FX_COMPRESSOR: SwitchInfo = sw(
     "FX",
@@ -424,7 +408,7 @@ pub const IDLE_SKIP: SwitchInfo = sw(
 );
 
 /// All switches in bar order.
-pub const ALL: [SwitchInfo; 44] = [
+pub const ALL: [SwitchInfo; 42] = [
     TONE,
     B3_TAIL,
     ORGAN_KEY_CLICK,
@@ -459,8 +443,6 @@ pub const ALL: [SwitchInfo; 44] = [
     FX_ALL,
     FX_DELAY_LAWS,
     FX_DELAY_TIME,
-    FX_REVERB_MIX,
-    REVERB,
     FX_COMPRESSOR,
     FX_MOD1,
     FX_MOD2,

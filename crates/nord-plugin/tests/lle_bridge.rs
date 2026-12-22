@@ -253,7 +253,7 @@ fn render_hash(
 /// D410 (2026-12-21): the firmware reverb is the default and the plugin `Reverb Mix` defaults to
 /// `kRvbAmt` 38 / 127, so the Linux CI value moved from `0xcec7_3ea6_866d_4bfc` to the one below
 /// (printed by the `ubuntu-24.04` job of PR 1027, head 64f972a59; the cause is the reverb default:
-/// `--legacy-reverb` plus `Reverb Mix` 0.15 renders the old path).
+/// at the time `--legacy-reverb` plus `Reverb Mix` 0.15 rendered the old path; D506 removed it).
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 const GOLDEN_HASH: u64 = 0xa71f_a63a_283d_717c;
 

@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import program_rank as pr  # noqa: E402
 
-FX_GROUPS = ("fx_delay", "fx_compressor", "fx_reverb", "fx_eq", "fx_mod1", "fx_mod2")
+FX_GROUPS = ("fx_delay", "fx_compressor", "fx_eq", "fx_mod1", "fx_mod2")
 # ASSUMED: a set explains the gap when it leaves at most this score (ranking median 3.9, 60 of
 # the 384 programs are below 1)
 EXPLAINED_SCORE = 2.0

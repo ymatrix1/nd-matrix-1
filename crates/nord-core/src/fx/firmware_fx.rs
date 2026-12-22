@@ -16,16 +16,8 @@
 ///   `LayerFxChain::delay_rate_raw` (the preset's 14 bit value, set by `apply_fx_chain`); without
 ///   it, or in tempo sync, the engine time law is used. The firmware cross-fades two taps for
 ///   45 ms when the value changes; the engine keeps its own slew.
-/// * `reverb_mix`: the reverb send and dry gains follow `kRvbAmt` (`fw_map::reverb_send` / `reverb_dry`,
-///   equal power; words VERIFIED on all 128 values, role EMPIRICAL). Only the mix: the engine's
-///   reverb network keeps its own taps, decay and damping (the multi-tap routines are not ported).
-/// * `reverb`: the Spring reverbs (`kRvbType` 0 and 1, `ReverbModel::Spring` and its variation)
-///   run the firmware routine `0x12417E` with the ported core `0x123F61` ([`super::FwReverb`],
-///   bit exact against the `sharc-fx` oracle, `tests_fw_rvb_golden.rs`) instead of the engine FDN.
-///   The routine does the dry/wet mix itself (`kRvbAmt` words), so `reverb_mix` is not applied on
-///   top. **Latency 4 frames** while it runs; the other reverb types keep the engine FDN (their
-///   routines are not ported). Default off: see `docs/research/fx-reverb-leslie.md` s10 for the
-///   comparison with the video.
+/// * The reverb is not a switch: every type runs its ported firmware routine (D506), which mixes
+///   dry and wet itself from the `kRvbAmt` words and adds 4 frames of latency.
 /// * `compressor`: the layer compressor is the firmware gain computer ([`super::FwCompressor`])
 ///   with the `kCmpAmt` words. Algorithm VERIFIED, `kCmpAmt` words VERIFIED, slope and log gain
 ///   ASSUMED. **Latency 4 frames (83 us at 48 kHz)** on that layer; the stage runs even when
@@ -70,10 +62,6 @@ pub struct FirmwareFx {
     pub compressor: bool,
     /// Firmware delay time law of `kDlyRateClkDiv` (free-running delay only).
     pub delay_time: bool,
-    /// Reverb mix law of `kRvbAmt`.
-    pub reverb_mix: bool,
-    /// Firmware reverb routine for the Spring types (`kRvbType` 0, 1); other types use the FDN.
-    pub reverb: bool,
     /// Firmware Amp drive stage with the `kAmpTypeNew` words (Twin, JC, Small families).
     pub amp: bool,
     /// Firmware A-PAN (Fx1 types 0, 1) and TREM (types 2, 3) with the `kFx1Amt` /
@@ -91,7 +79,7 @@ pub struct FirmwareFx {
     /// `kFx2Amt` / `kFx2Rate` words. `ENS` runs with ASSUMED circular tap registers (D95).
     pub mod2: bool,
     /// Firmware Amp `LP24` / `HP24` (state variable pair `0x124EFA`, `kAmpMidFreq` / `kAmpMid`
-    /// words) in place of the engine's two biquad pairs. On in [`Self::ALL`] and [`Self::PARITY`]
+    /// words) in place of the engine's two biquad pairs. On in [`Self::ALL`]
     /// since D325 (owner approval, 2026-12-18; `--legacy-lp24` and `--legacy-fx-ports` turn it
     /// off). Not in [`FX_PORT_NAMES`](super::FX_PORT_NAMES): it has its own opt-out. No hardware
     /// clip confirms it (`docs/research/amp-types-789.md`); routine, words and mappings VERIFIED.
@@ -101,7 +89,7 @@ pub struct FirmwareFx {
     /// / 1.0, REDUCTION_SCALE 1/96, TABLE1 2^-16, LOG_GAIN 6.0, read from the FX image row and not
     /// written by the ARM or the routine) instead of the ASSUMED ones (`fw_params::CMP_SLOPE`).
     /// Only read with `compressor`. Not in `FX_PORT_NAMES`: it is a refinement of the `compressor`
-    /// port, on in `ALL` and `PARITY`; `--legacy-compressor-row` and `--legacy-fx-ports` turn it off.
+    /// port, on in `ALL`; `--legacy-compressor-row` and `--legacy-fx-ports` turn it off.
     pub compressor_row: bool,
     /// Opt-in (D186): the firmware RM / A-WAH / WAH / PUMP stage runs the frames per call of the
     /// layer's unit (`LayerFxChain::mod1_unit_frames`: 2 for the organ and piano units, 4 for the
@@ -117,7 +105,7 @@ pub struct FirmwareFx {
     /// Verified Mod 1/2 law refinements across all 128 values and engine sample rates:
     /// SPIN `c[-17] = 0x21d2b` floor + phase/ramp scaling, ENS `c[6], c[7], c[10]` delay scaling,
     /// RM `c[-32]` 128-entry rate table, and A-WAH `c[-20] = (v / 256)^2` closed form.
-    /// On in [`Self::ALL`] and [`Self::PARITY`] since D380 (owner approval 2026-12-21; opt-in D314,
+    /// On in [`Self::ALL`] since D380 (owner approval 2026-12-21; opt-in D314,
     /// guard D367); `--legacy-mod-fx-laws`, `--legacy-fx-ports` and `--legacy-all` turn it off.
     /// Not in `FX_PORT_NAMES`: it has its own opt-out.
     pub mod_fx_laws: bool,
@@ -155,12 +143,10 @@ impl Default for FirmwareFx {
 }
 
 impl FirmwareFx {
-    /// The engine default: [`Self::ALL`], every firmware FX port including the two reverb ports
-    /// since D410 (owner decision 2026-12-21: the native reverb follows the firmware;
-    /// `--legacy-reverb` restores the D173 default [`Self::PARITY`], `--legacy-fx-ports` restores
-    /// [`Self::PRE_PARITY`], `--legacy-mod2` also turns Mod 2 off). Mod 2 has been on since D163
-    /// and the amp earlier; D173 added the delay laws and time, the compressor, Mod 1 and the EQ
-    /// after the owner's approval of 2026-11-20 (`docs/research/program-ranking-fx.md` s7).
+    /// The engine default: [`Self::ALL`] (D410). D173 added the delay laws and time, the
+    /// compressor, Mod 1 and the EQ after the owner's approval of 2026-11-20
+    /// (`docs/research/program-ranking-fx.md` s7); `--legacy-fx-ports` restores
+    /// [`Self::PRE_PARITY`], `--legacy-mod2` also turns Mod 2 off.
     pub const DEFAULT: Self = Self::ALL;
 
     /// The default of D163 to D170: the amp and Mod 2. What `--legacy-fx-ports` restores.
@@ -183,8 +169,6 @@ impl FirmwareFx {
         delay_laws: false,
         compressor: false,
         delay_time: false,
-        reverb_mix: false,
-        reverb: false,
         amp: false,
         mod1: false,
         pump: false,
@@ -202,27 +186,11 @@ impl FirmwareFx {
         delay_ping_pong: false,
     };
 
-    /// Every firmware port except the two reverb ports: delay laws and time, compressor, Mod 1,
-    /// EQ, Mod 2 and the amp. The default from D173 to D356 (reverb flipped by D410); what
-    /// `--legacy-reverb` restores (`--firmware-fx-ports parity` names it).
-    ///
-    /// EMPIRICAL: the set `docs/research/program-ranking-fx.md` found to explain the ranked
-    /// distance of the worst 20 programs (mean score 18.14 to 2.19 with this set switched on,
-    /// against 0 for `ALL`); the reverb ports are left out because the owner hears the firmware
-    /// reverb worse than the engine reverb on A:21 (`docs/research/firmware-flag-audit.md`).
-    pub const PARITY: Self = Self {
-        reverb_mix: false,
-        reverb: false,
-        ..Self::ALL
-    };
-
     /// Every switch on.
     pub const ALL: Self = Self {
         delay_laws: true,
         compressor: true,
         delay_time: true,
-        reverb_mix: true,
-        reverb: true,
         amp: true,
         mod1: true,
         pump: true,
@@ -271,17 +239,10 @@ mod tests {
             all.delay_laws
                 && all.compressor
                 && all.delay_time
-                && all.reverb_mix
-                && all.reverb
                 && all.amp
                 && all.mod1
                 && all.eq
                 && all.mod2
-        );
-        assert!(d.reverb && d.reverb_mix, "the firmware reverb is on (D410)");
-        assert!(
-            !std::hint::black_box(FirmwareFx::PARITY).reverb,
-            "PARITY is the D173 default"
         );
         assert!(
             d.mod1 && all.mod1,
@@ -293,16 +254,5 @@ mod tests {
             "the firmware EQ is on by default since D173"
         );
         assert_ne!(all, FirmwareFx::OFF);
-    }
-
-    #[test]
-    fn parity_is_all_without_the_reverb_ports_and_all_is_the_default() {
-        let p = std::hint::black_box(FirmwareFx::PARITY);
-        assert!(p.delay_laws && p.delay_time && p.compressor && p.mod1 && p.eq && p.mod2 && p.amp);
-        assert!(!p.reverb && !p.reverb_mix);
-        assert_eq!(FirmwareFx::ALL, FirmwareFx::DEFAULT, "D410");
-        assert_ne!(p, FirmwareFx::DEFAULT);
-        assert_ne!(p, FirmwareFx::ALL);
-        assert_ne!(p, FirmwareFx::PRE_PARITY);
     }
 }

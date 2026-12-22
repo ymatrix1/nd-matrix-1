@@ -70,7 +70,6 @@ fn render(
             let ty = opt(args, "--ty", 8u8)?;
             let mut fx = LayerFxChain::new_native(FRAME_RATE);
             fx.firmware_fx = FirmwareFx::OFF;
-            fx.firmware_fx.reverb = true;
             fx.reverb_model = match ty {
                 2 | 3 => ReverbModel::Booth,
                 4 | 5 => ReverbModel::Room,

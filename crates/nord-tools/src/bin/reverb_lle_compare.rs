@@ -1,6 +1,5 @@
-//! `reverb_lle_compare`: compare the firmware multi-tap reverb (`FirmwareFx::reverb`, bit-exact
-//! against `sharc-fx` oracle) against the native FDN on identical dry inputs (impulse, held chord,
-//! noise burst), reporting RT60 per band, early reflection times, spectral flatness, wet vs dry
+//! `reverb_lle_compare`: measure the firmware multi-tap reverb of the layer chain (bit-exact
+//! against the `sharc-fx` oracle) on fixed dry inputs (impulse, held chord, noise burst), reporting RT60 per band, early reflection times, spectral flatness, wet vs dry
 //! level, and stereo width. Optionally writes listening WAVs (`--listen-dir DIR`) and measures an
 //! external WAV (`--wav PATH [--dry-wav PATH]`, e.g. `lle_golden --wav` host + `pno1` dry WAV
 //! pair or a local hardware clip; without `--dry-wav`, `wet/dry` is omitted as `n/a`).
@@ -19,13 +18,9 @@ const CHORD_HOLD: usize = 48_000 / 2;
 const BURST_LEN: usize = 48_000 * 4;
 const BURST_GATE: usize = 48_000 / 20; // 50 ms
 
-fn make_chain(fw: bool, model: ReverbModel, var: bool, mix: f32, fw_mix: bool) -> LayerFxChain {
+fn make_chain(model: ReverbModel, var: bool, mix: f32) -> LayerFxChain {
     let mut fx = LayerFxChain::new_native(FS as f32);
-    fx.firmware_fx = FirmwareFx {
-        reverb: fw,
-        reverb_mix: fw_mix,
-        ..FirmwareFx::OFF
-    };
+    fx.firmware_fx = FirmwareFx::OFF;
     fx.reverb_model = model;
     fx.reverb_variation = var;
     fx.reverb_color = ReverbColor::Normal;
@@ -172,17 +167,16 @@ fn main() {
     ] {
         println!("\n## stimulus: {stim_name} (tail skip={skip})");
         for (model, var, name) in types {
-            for (tag, fw, fw_mix) in [("fw_oracle", true, false), ("native_fdn", false, false)] {
-                let mut fx = make_chain(fw, model, var, mix, fw_mix);
-                let (l, r) = render_stereo(&mut fx, dry);
-                let m = measure_reverb(&l, &r, Some(dry), FS, skip);
-                print_row(&format!("{name}:{tag}"), &m);
-                if let Some(dir) = &listen_dir {
-                    if stim_name == "chord" || stim_name == "impulse" {
-                        let fname = format!("{name}_{stim_name}_{tag}_mix{mix:.3}.wav");
-                        let bytes = write_wav(&[l, r], FS as u32);
-                        std::fs::write(dir.join(fname), bytes).expect("write listen wav");
-                    }
+            let tag = "fw_oracle";
+            let mut fx = make_chain(model, var, mix);
+            let (l, r) = render_stereo(&mut fx, dry);
+            let m = measure_reverb(&l, &r, Some(dry), FS, skip);
+            print_row(&format!("{name}:{tag}"), &m);
+            if let Some(dir) = &listen_dir {
+                if stim_name == "chord" || stim_name == "impulse" {
+                    let fname = format!("{name}_{stim_name}_{tag}_mix{mix:.3}.wav");
+                    let bytes = write_wav(&[l, r], FS as u32);
+                    std::fs::write(dir.join(fname), bytes).expect("write listen wav");
                 }
             }
         }
@@ -198,19 +192,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn make_chain_separates_fw_and_native_on_impulse() {
-        let mut dry = vec![0.0f32; 4096];
+    fn make_chain_renders_a_finite_tail() {
+        let mut dry = vec![0.0f32; 24_000];
         dry[0] = 1.0;
-        let (fl, _) = render_stereo(
-            &mut make_chain(true, ReverbModel::Hall, false, 1.0, false),
-            &dry,
-        );
-        let (nl, _) = render_stereo(
-            &mut make_chain(false, ReverbModel::Hall, false, 1.0, false),
-            &dry,
-        );
-        assert_ne!(fl, nl);
-        assert!(fl.iter().all(|v| v.is_finite()) && nl.iter().all(|v| v.is_finite()));
+        let (l, _) = render_stereo(&mut make_chain(ReverbModel::Hall, false, 1.0), &dry);
+        assert!(l.iter().all(|v| v.is_finite()) && l.iter().any(|v| *v != 0.0));
     }
 
     #[test]

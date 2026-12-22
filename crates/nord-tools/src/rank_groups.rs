@@ -2,8 +2,8 @@
 //! the fields by which `--firmware-all --firmware-routing` differs from the engine default, split in
 //! eight groups that can be put back to the default one at a time or in combinations.
 //!
-//! The six FX groups are the ones that explain the ranked distance of the worst programs, so
-//! [`fx_subsets`] lists every non-empty combination of them (63) for the combined ablation.
+//! The five FX groups are the ones that explain the ranked distance of the worst programs, so
+//! [`fx_subsets`] lists every non-empty combination of them (31) for the combined ablation.
 
 use nord_core::render_opts::FirmwareOptions;
 
@@ -11,13 +11,13 @@ use nord_core::render_opts::FirmwareOptions;
 pub type Revert = fn(&mut FirmwareOptions, &FirmwareOptions);
 
 /// Number of groups.
-pub const GROUP_COUNT: usize = 8;
+pub const GROUP_COUNT: usize = 7;
 
-/// Index of the first FX group in [`GROUPS`] (`fx_delay`); the six FX groups follow it.
+/// Index of the first FX group in [`GROUPS`] (`fx_delay`); the five FX groups follow it.
 pub const FIRST_FX: usize = 2;
 
 /// Number of FX groups.
-pub const FX_COUNT: usize = 6;
+pub const FX_COUNT: usize = 5;
 
 /// Name and revert function of every group. Organ tone wheels and the synth filter engine come
 /// first, then the FX groups.
@@ -29,10 +29,6 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         o.fx.delay_time = d.fx.delay_time;
     }),
     ("fx_compressor", |o, d| o.fx.compressor = d.fx.compressor),
-    ("fx_reverb", |o, d| {
-        o.fx.reverb_mix = d.fx.reverb_mix;
-        o.fx.reverb = d.fx.reverb;
-    }),
     ("fx_eq", |o, d| o.fx.eq = d.fx.eq),
     ("fx_mod1", |o, d| o.fx.mod1 = d.fx.mod1),
     ("fx_mod2", |o, d| o.fx.mod2 = d.fx.mod2),
@@ -40,7 +36,7 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
 
 /// Flip-only sub-groups of `fx_delay` (indices `GROUP_COUNT` and `GROUP_COUNT + 1`): they split the
 /// delay group into its two ports so a default flip of one port can be measured alone
-/// (`program_rank --flip fx_delay_time`). They are not part of the ablation or the 63 subsets.
+/// (`program_rank --flip fx_delay_time`). They are not part of the ablation or the 31 subsets.
 pub const SUBGROUPS: [(&str, Revert); 6] = [
     ("fx_delay_time", |o, d| o.fx.delay_time = d.fx.delay_time),
     ("fx_delay_laws", |o, d| o.fx.delay_laws = d.fx.delay_laws),
@@ -71,9 +67,8 @@ fn group(g: usize) -> (&'static str, Revert) {
     }
 }
 
-/// The groups of `FirmwareFx::PARITY` (every FX group but `fx_reverb`): delay, compressor, EQ,
-/// Mod 1, Mod 2.
-pub const PARITY_GROUPS: [usize; 5] = [2, 3, 5, 6, 7];
+/// The FX groups: delay, compressor, EQ, Mod 1, Mod 2.
+pub const PARITY_GROUPS: [usize; 5] = [2, 3, 4, 5, 6];
 
 /// The firmware-derived options the ranking compares against the default (the oracle-verified
 /// model): `--firmware-all` plus `--firmware-routing`.
@@ -90,8 +85,8 @@ pub fn firmware_options() -> FirmwareOptions {
     o
 }
 
-/// The engine default the ranking compares against: `FirmwareOptions::default()` (the PARITY FX
-/// ports since D173, rate match since D176), with `legacy_fx_rate` the default of D173 to D175
+/// The engine default the ranking compares against: `FirmwareOptions::default()` (the FX ports
+/// since D173, rate match since D176), with `legacy_fx_rate` the default of D173 to D175
 /// (rate match off), with `legacy_fx_ports` the default of D163 to D170 (amp and Mod 2), with
 /// `legacy_mod2` the default before D163 (firmware Mod 2 off). The two port flags leave the rate
 /// match on (it is no port); add `legacy_fx_rate` to reproduce the data of those eras. The committed ranking data
@@ -139,7 +134,7 @@ pub fn flipped_set(
 }
 
 /// Parses `fx_mod1+fx_mod2,fx_eq` (sets separated by `,`, groups by `+`) into group indices;
-/// `all-fx` is the six FX groups.
+/// `all-fx` is the five FX groups.
 pub fn parse_sets(list: &str) -> Result<Vec<Vec<usize>>, String> {
     list.split(',')
         .filter(|s| !s.trim().is_empty())
@@ -228,20 +223,20 @@ mod tests {
     #[test]
     fn mod2_group_is_a_no_op_against_the_current_default() {
         let (firmware, now) = (firmware_options(), baseline(false, true, false));
-        assert_eq!(GROUPS[7].0, "fx_mod2");
+        assert_eq!(GROUPS[6].0, "fx_mod2");
         assert_eq!(
-            reverted(&firmware, &now, 7),
+            reverted(&firmware, &now, 6),
             firmware,
             "Mod 2 is the default (D163)"
         );
-        for g in (0..GROUP_COUNT).filter(|g| *g != 7) {
+        for g in (0..GROUP_COUNT).filter(|g| *g != 6) {
             assert_ne!(reverted(&firmware, &now, g), firmware, "group {g}");
         }
         assert!(baseline(false, true, false).fx.mod2 && !baseline(true, false, false).fx.mod2);
     }
 
     #[test]
-    fn fx_groups_are_the_six_after_the_engine_groups() {
+    fn fx_groups_are_the_five_after_the_engine_groups() {
         assert!(GROUPS[..FIRST_FX]
             .iter()
             .all(|(n, _)| !n.starts_with("fx_")));
@@ -250,14 +245,14 @@ mod tests {
     }
 
     #[test]
-    fn fx_subsets_are_all_63_distinct_combinations() {
+    fn fx_subsets_are_all_31_distinct_combinations() {
         let s = fx_subsets();
-        assert_eq!(s.len(), 63);
+        assert_eq!(s.len(), 31);
         let keys: std::collections::HashSet<String> = s.iter().map(|x| subset_key(x)).collect();
-        assert_eq!(keys.len(), 63);
-        assert_eq!(s.iter().filter(|x| x.len() == 1).count(), 6);
-        assert_eq!(s.iter().filter(|x| x.len() == 2).count(), 15);
-        assert_eq!(s.last().map(Vec::len), Some(6));
+        assert_eq!(keys.len(), 31);
+        assert_eq!(s.iter().filter(|x| x.len() == 1).count(), 5);
+        assert_eq!(s.iter().filter(|x| x.len() == 2).count(), 10);
+        assert_eq!(s.last().map(Vec::len), Some(5));
     }
 
     #[test]
@@ -300,17 +295,15 @@ mod tests {
                 compressor_row: false,
                 lp24: false, // a subgroup too (D188, D325): the flip from `pre()` leaves it off
                 mod_fx_laws: false, // a subgroup too (D380): the flip from `pre()` leaves it off
-                ..FirmwareFx::PARITY
+                ..FirmwareFx::ALL
             }
         );
-        assert_eq!(GROUPS[4].0, "fx_reverb", "the one FX group left out");
-        assert!(!PARITY_GROUPS.contains(&4));
     }
 
     #[test]
     fn flipping_one_group_changes_only_that_group() {
         let (firmware, def) = (firmware_options(), pre());
-        let o = flipped_set(&firmware, &def, &[7]);
+        let o = flipped_set(&firmware, &def, &[6]);
         assert_eq!(o.fx.mod2, firmware.fx.mod2);
         assert_ne!(o.fx.mod2, def.fx.mod2);
         assert_eq!(o.fx.eq, def.fx.eq);
@@ -321,9 +314,9 @@ mod tests {
     fn parse_sets_reads_names_and_all_fx() {
         assert_eq!(
             parse_sets("fx_mod2+fx_eq,fx_delay").unwrap(),
-            [vec![7, 5], vec![2]]
+            [vec![6, 4], vec![2]]
         );
-        assert_eq!(parse_sets("all-fx").unwrap()[0].len(), 6);
+        assert_eq!(parse_sets("all-fx").unwrap()[0].len(), 5);
         assert!(parse_sets("fx_bogus").is_err());
         assert!(parse_sets("").unwrap().is_empty());
     }
@@ -339,7 +332,7 @@ mod tests {
             parse_sets("fx_delay_time+fx_delay_laws").unwrap(),
             [vec![GROUP_COUNT, GROUP_COUNT + 1]]
         );
-        assert_eq!(subset_key(&[GROUP_COUNT + 1, 7]), "fx_mod2+fx_delay_laws");
+        assert_eq!(subset_key(&[GROUP_COUNT + 1, 6]), "fx_mod2+fx_delay_laws");
         let both = flipped_set(&firmware, &base, &[2]);
         assert!(both.fx.delay_time && both.fx.delay_laws);
     }
@@ -400,8 +393,8 @@ mod tests {
 
     #[test]
     fn subset_key_sorts_and_joins_names() {
-        assert_eq!(subset_key(&[7, 2]), "fx_delay+fx_mod2");
-        assert_eq!(subset_key(&[4]), "fx_reverb");
+        assert_eq!(subset_key(&[6, 2]), "fx_delay+fx_mod2");
+        assert_eq!(subset_key(&[4]), "fx_eq");
     }
 
     #[test]

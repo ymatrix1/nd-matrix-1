@@ -174,13 +174,6 @@ pub const VARIANTS: &[Variant] = &[
         &["--sample-pitch", "fw"],
         "ASSUMED",
     ),
-    v(
-        "fx_reverb_mix",
-        "fx",
-        &["--firmware-fx-ports", "reverb-mix"],
-        "MIXED",
-    ),
-    v("fx_reverb", "fx", &["--firmware-reverb"], "VERIFIED"),
     v("fx_mod1_unit_calls", "fx", &["--mod1-unit-calls"], "MIXED"),
     v(
         "fx_compressor_first",
@@ -256,16 +249,6 @@ mod tests {
         for var in VARIANTS {
             // `--b3-bass-processor` style flags need the user's OS image and are not in the table.
             let o = var.options().unwrap_or_else(|e| panic!("{}: {e}", var.id));
-            // D410: the firmware reverb is the default, so these two switch nothing on any more
-            if matches!(var.id, "fx_reverb" | "fx_reverb_mix") {
-                assert_eq!(
-                    format!("{o:?}"),
-                    base,
-                    "{} is the default since D410",
-                    var.id
-                );
-                continue;
-            }
             assert_ne!(
                 format!("{o:?}"),
                 base,

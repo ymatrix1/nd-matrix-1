@@ -1,27 +1,9 @@
 //! Level, linearity and tail facts of the firmware multi-tap reverb in the layer chain
-//! (`docs/research/reverb-fw-vs-hw.md`): why the firmware path sounds quieter, shorter and darker
-//! than the engine FDN on the same type and knob, and that the routine adds no gain of its own.
+//! (`docs/research/reverb-fw-vs-hw.md`): the tails of the types and that the routine adds no gain of its own.
 //! MEASURED on the E40 port (equal to the oracle over 30,000 calls, `tests_fw_rvbm_long.rs`).
 
 use super::tests_fw_rvbm_tail::{chain, chain_t60};
 use super::*;
-
-const INV_FS: f32 = 1.0 / 48_000.0;
-
-/// Energy of the left output of an impulse after the first `skip` frames (the dry impulse).
-fn wet_energy(fx: &mut LayerFxChain, frames: usize, skip: usize) -> f64 {
-    (0..frames)
-        .map(|k| {
-            let x = f32::from(k == 0);
-            let y = fx.process_reverb(x, x, INV_FS)[0];
-            if k < skip {
-                0.0
-            } else {
-                f64::from(y).powi(2)
-            }
-        })
-        .sum()
-}
 
 /// Output power of `fx` for deterministic noise of amplitude `amp`.
 fn noise_out_power(fx: &mut LayerFxChain, amp: f32) -> f64 {
@@ -32,7 +14,7 @@ fn noise_out_power(fx: &mut LayerFxChain, amp: f32) -> f64 {
         s ^= s >> 17;
         s ^= s << 5;
         let x = amp * (((s >> 8) as f32 - 8_388_608.0) / 8_388_608.0);
-        let y = fx.process_reverb(x, x, INV_FS)[0];
+        let y = fx.process_reverb(x, x)[0];
         if k >= 4_000 {
             acc += f64::from(y).powi(2);
         }
@@ -46,34 +28,19 @@ fn noise_out_power(fx: &mut LayerFxChain, amp: f32) -> f64 {
 #[test]
 fn the_firmware_reverb_gain_does_not_depend_on_the_input_level() {
     let (mut a, mut b) = (
-        chain(true, ReverbModel::Cathedral, false),
-        chain(true, ReverbModel::Cathedral, false),
+        chain(ReverbModel::Cathedral, false),
+        chain(ReverbModel::Cathedral, false),
     );
     let (ga, gb) = (noise_out_power(&mut a, 0.01), noise_out_power(&mut b, 1.0));
     assert!((10.0 * (ga / gb).log10()).abs() < 0.1, "{ga} {gb}");
     assert!(ga < 0.35, "wet-only power gain stays below unity: {ga}");
 }
 
-/// At the same knob the firmware wet energy is far below the engine FDN wet energy (Hall,
-/// mix 0.3): the firmware wet send is `x^2 (2 - x)` of the unit mix, the FDN's is not.
-#[test]
-fn at_a_low_knob_the_firmware_wet_is_over_ten_db_below_the_engine_wet() {
-    let wet = |fw: bool| {
-        let mut fx = chain(fw, ReverbModel::Hall, false);
-        fx.reverb_mix = 0.3;
-        wet_energy(&mut fx, 96_000, 64)
-    };
-    let (e_fw, e_fdn) = (wet(true), wet(false));
-    let d = 10.0 * (e_fdn / e_fw).log10();
-    assert!(d > 12.0 && d < 18.0, "engine over firmware: {d} dB");
-}
-
-/// Hall and Cathedral have the same firmware tail (1.2 s), unlike the engine FDN (3.4 s and
-/// 7.9 s): the type words differ in length and voicing words, not in the decay.
+/// Hall and Cathedral have the same firmware tail (1.2 s): the type words differ in length and voicing words, not in the decay.
 #[test]
 fn firmware_hall_and_cathedral_tails_are_equal() {
-    let hall = chain_t60(&mut chain(true, ReverbModel::Hall, false), 96_000, 64);
-    let cath = chain_t60(&mut chain(true, ReverbModel::Cathedral, false), 96_000, 64);
+    let hall = chain_t60(&mut chain(ReverbModel::Hall, false), 96_000, 64);
+    let cath = chain_t60(&mut chain(ReverbModel::Cathedral, false), 96_000, 64);
     assert!((hall - cath).abs() < 0.05, "{hall} {cath}");
     assert!((cath - 1.19).abs() < 0.05, "{cath}");
 }
@@ -82,11 +49,11 @@ fn firmware_hall_and_cathedral_tails_are_equal() {
 /// loose bounds on the measured -51 / -61 / -70 dB (sub, brilliance, air) re the tone.
 #[test]
 fn a_pure_tone_leaves_a_low_floor_outside_its_band() {
-    let mut fx = chain(true, ReverbModel::Cathedral, false);
+    let mut fx = chain(ReverbModel::Cathedral, false);
     let mut y = Vec::new();
     for i in 0..65_536 {
         let x = 0.3 * (std::f32::consts::TAU * 220.0 * i as f32 / 48_000.0).sin();
-        y.push(fx.process_reverb(x, x, INV_FS)[0]);
+        y.push(fx.process_reverb(x, x)[0]);
     }
     // power above 3 kHz via a first difference twice (crude high-pass) against total power
     let tail = &y[16_384..];

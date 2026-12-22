@@ -39,7 +39,7 @@ fn on_by_default_in_all_and_parity_and_off_in_the_legacy_sets() {
         std::hint::black_box(FirmwareFx::ALL),
     );
     let bb = std::hint::black_box;
-    assert!(d.lp24 && all.lp24 && bb(FirmwareFx::PARITY).lp24);
+    assert!(d.lp24 && all.lp24);
     assert!(!bb(FirmwareFx::PRE_PARITY).lp24 && !bb(FirmwareFx::LEGACY).lp24);
     assert!(!bb(FirmwareFx::OFF).lp24);
     let mut f = FirmwareFx::OFF;

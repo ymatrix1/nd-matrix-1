@@ -39,8 +39,6 @@ impl LayerFxChain {
         self.reverb_color = src.reverb_color;
         self.reverb_variation = src.reverb_variation;
         self.reverb_mix = src.reverb_mix;
-        self.firmware_fx.reverb_mix = src.firmware_fx.reverb_mix;
-        self.firmware_fx.reverb = src.firmware_fx.reverb;
         self.morph.reverb_amount = src.morph.reverb_amount;
     }
 
@@ -116,7 +114,7 @@ impl LayerFxChain {
     }
 
     fn process_reverb_native(&mut self, frame: [f32; 2]) -> [f32; 2] {
-        self.process_reverb(frame[0], frame[1], 1.0 / self.sample_rate)
+        self.process_reverb(frame[0], frame[1])
     }
 }
 

@@ -3,7 +3,7 @@
 
 def fx_null_summary(csv_text: str) -> dict[str, dict]:
     """Per FX family from `fx_parity_null` CSV: case count, [min, max] of the engine-chain null and
-    of the default (`FirmwareFx::PARITY`) null against the firmware model, dB, and the worst case.
+    of the default (`FirmwareFx::ALL`) null against the firmware model, dB, and the worst case.
     The engine column is the chain with no ports (a bare engine), the parity column the default."""
     fam: dict[str, list[tuple[str, float, float]]] = {}
     for line in csv_text.splitlines()[1:]:

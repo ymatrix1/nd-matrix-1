@@ -113,7 +113,6 @@ mod mod1_rate;
 mod mod2_spin;
 mod modulation;
 mod reverb;
-mod reverb_variation;
 mod sharing;
 #[cfg(test)]
 mod support;
@@ -196,8 +195,6 @@ mod tests_fw_pump_sync;
 mod tests_fw_rate_match_chain;
 #[cfg(test)]
 mod tests_fw_reverb_chain;
-#[cfg(test)]
-mod tests_fw_reverb_mix;
 #[cfg(test)]
 mod tests_fw_reverb_pinned;
 #[cfg(test)]
@@ -291,18 +288,6 @@ const DELAY_LINE_LEN: usize = 131_072;
 /// Fixed stereo modulation buffer capacity for Chorus / Vibe / Flanger (2048 samples ≈ 42 ms at 48 kHz).
 const MOD2_LINE_LEN: usize = 2048;
 
-/// Number of delay lines in the stereo Feedback Delay Network (FDN) Reverb.
-const FDN_SIZE: usize = 4;
-
-/// Fixed FDN circular buffer capacity (8192 samples ≈ 170 ms at 48 kHz; zero runtime allocs).
-const FDN_BUF_LEN: usize = 8192;
-
-/// Base prime sample delay lengths for the 4 FDN delay lines (calibrated for Room @ 48 kHz).
-const FDN_DELAYS: [usize; FDN_SIZE] = [1399, 1747, 2113, 2551];
-
-/// Prime stereo input-diffuser allpass lengths (`[L0, L1, R0, R1]`) to eliminate metallic slapback.
-const REV_AP_DELAYS: [usize; FDN_SIZE] = [149, 331, 179, 389];
-
 /// Reads a linearly interpolated delayed sample from a circular buffer.
 #[inline]
 fn read_ring_interpolated(buf: &[f32], write_idx: usize, delay_samples: f32) -> f32 {
@@ -384,16 +369,9 @@ pub struct LayerFxChain {
     /// True once `apply_fx_chain` wrote a program's FX block into this chain; the firmware
     /// defaults (`apply_firmware_defaults`) then leave it alone (bean ns4-3o4j).
     pub program_loaded: bool,
-    /// Reverb VARIATION of Spring (longer tail; also picks firmware reverb type 1) and Booth / Room
-    /// (longer pre-delay), manual p.52-53;
-    /// the right-hand types use `ReverbColor::Chorale`. Default off (bit-identical to before).
+    /// Reverb VARIATION (Spring2, Booth / Room Predelay, Stage / Hall / Cathedral Chorale, manual
+    /// p.52-53): picks the odd firmware `kRvbType` of the model. Default off.
     pub reverb_variation: bool,
-    /// Opt-in firmware pre-delay durations for Booth / Room VARIATION (default `false`, D22/D136,
-    /// D355). When `true`, replaces the `ASSUMED` 35 ms `PREDELAY_VARIATION_SEC` with the
-    /// `VERIFIED` `0x9438d` delta words (`fw_rvbm_words.rs`, measured on `FwReverbMulti` oracle:
-    /// Booth +88.6 ms / Room +124.7 ms at 48 kHz = +97.99 / +137.91 ms at 43,402.34 Hz).
-    /// Note: `PREDELAY_LEN` (8192) clamps Room's 137.9 ms above ~59.4 kHz (96 kHz needs 13,236).
-    pub fw_reverb_predelay: bool,
     /// Skips this chain's reverb (the engine sets it while Reverb GLOBAL mode is active, manual p.52).
     pub bypass_reverb: bool,
     /// Rack bypass (`FX on` off): the dry input passes after a 5 ms fade and the effect state is
@@ -452,9 +430,9 @@ pub struct LayerFxChain {
     fw_eq: Option<fw_eq::FwEqStage>,
     /// Firmware Amp LP24 / HP24 (`FirmwareFx::lp24`), built on first use.
     fw_lp24: Option<fw_lp24::FwLp24>,
-    /// The firmware Spring reverb (`firmware_fx.reverb`), built when first needed.
+    /// The firmware Spring reverb, built when first needed.
     fw_reverb: Option<Box<FwReverb>>,
-    /// The firmware multi-tap reverb (`firmware_fx.reverb`, `kRvbType` 2..11), built when first
+    /// The firmware multi-tap reverb (`kRvbType` 2..11), built when first
     /// needed and retyped in place afterwards.
     fw_reverb_multi: Option<Box<FwReverbMulti>>,
     fw_comp_amount: f32,
@@ -509,13 +487,6 @@ pub struct LayerFxChain {
     /// Firmware feedback filter of `FirmwareFx::delay_fb_filter`.
     fw_delay_filter: fw_delay_fb::FeedbackFilter,
     delay_hp_state: [f32; 2],
-    fdn_bufs: Box<[[f32; FDN_BUF_LEN]; FDN_SIZE]>,
-    fdn_write_indices: [usize; FDN_SIZE],
-    fdn_lp_states: [f32; FDN_SIZE],
-    rev_ap_bufs: Box<[[f32; 512]; FDN_SIZE]>,
-    rev_ap_indices: [usize; FDN_SIZE],
-    reverb_chorale_phase: f32,
-    rev_predelay: reverb_variation::RevPredelay,
 }
 
 impl LayerFxChain {
@@ -584,7 +555,6 @@ impl LayerFxChain {
             reverb_model: ReverbModel::Stage,
             reverb_color: ReverbColor::Normal,
             reverb_variation: false,
-            fw_reverb_predelay: false,
             // VERIFIED: ARM boot word `kRvbAmt` 38 (D308); was 0.15 (ASSUMED) before D410.
             reverb_mix: 38.0 / 127.0,
             program_loaded: false,
@@ -659,13 +629,6 @@ impl LayerFxChain {
             delay_lp_state: [0.0; 2],
             fw_delay_filter: fw_delay_fb::FeedbackFilter::default(),
             delay_hp_state: [0.0; 2],
-            fdn_bufs: crate::heap_array::zeroed_rows::<FDN_SIZE, FDN_BUF_LEN>(),
-            fdn_write_indices: [0; FDN_SIZE],
-            fdn_lp_states: [0.0; FDN_SIZE],
-            rev_ap_bufs: crate::heap_array::zeroed_rows::<FDN_SIZE, 512>(),
-            rev_ap_indices: [0; FDN_SIZE],
-            reverb_chorale_phase: 0.0,
-            rev_predelay: reverb_variation::RevPredelay::new(),
         }
     }
 
@@ -805,7 +768,7 @@ impl LayerFxChain {
         if self.bypass_reverb {
             return [l4, r4];
         }
-        self.process_reverb(l4, r4, inv_fs)
+        self.process_reverb(l4, r4)
     }
 
     /// Processes a single stereo frame `[left, right]` through all 5 layer FX stages (120 BPM default).

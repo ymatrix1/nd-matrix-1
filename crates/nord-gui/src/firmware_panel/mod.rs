@@ -206,7 +206,7 @@ mod tests {
         use nord_core::fx::RingAdvance;
         let (handle, rx) = AudioHandle::new();
         let mut fx = nord_core::fx::FirmwareFx::PRE_PARITY;
-        fx.enable_ports("reverb,mod1,mod2,eq,compressor").unwrap();
+        fx.enable_ports("mod1,mod2,eq,compressor").unwrap();
         let mut panel = FirmwarePanelState::new(FirmwareOptions {
             fx,
             leslie_firmware: true,
@@ -223,7 +223,7 @@ mod tests {
         let mut vol = 1.0;
         apply_audio_command(rx.try_recv().unwrap(), &mut engine, &mut vol);
         let f = engine.fx_chains[0].firmware_fx;
-        assert!(f.reverb && f.mod1 && f.mod2 && f.eq && f.compressor && !f.delay_laws);
+        assert!(f.mod1 && f.mod2 && f.eq && f.compressor && !f.delay_laws);
         assert!(engine.organ_a.leslie_fw.is_some() && engine.organ_b.farfisa_processor);
         assert!(!engine.piano_a.firmware_layer_law && !engine.synth_b.sample_kernel_by_key);
         assert!(!engine.piano_a.firmware_touch && !engine.piano_b.firmware_touch);

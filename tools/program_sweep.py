@@ -198,7 +198,7 @@ STATUS: dict[str, tuple[str, str, str]] = {
     "fx.reverb": (
         A,
         A,
-        "effects-and-routing: reverb network is the engine FDN; wrap routine not wired; mix law verified under firmware-all",
+        "effects-and-routing: ported firmware reverb routines (D410, D506); model-to-type map ASSUMED",
     ),
     "routing.split": (
         A,

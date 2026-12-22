@@ -72,7 +72,7 @@ pub fn cases() -> Vec<Case> {
             }));
         }
         for (a, name) in [(0.25, "amt32"), (1.0, "amt127")] {
-            v.push(mk("reverb", format!("type{ty}-{name}"), "reverb", &|d| {
+            v.push(mk("reverb", format!("type{ty}-{name}"), "", &|d| {
                 d.reverb_enabled = true;
                 d.reverb_type_raw = ty >> 1;
                 d.amp_type_new = u16::from(ty & 1) << 8;
@@ -305,7 +305,7 @@ mod tests {
         let (x, _) = stimulus("noise", 8192);
         let mut off = LayerFxChain::new_native(FS);
         off.firmware_fx = FirmwareFx::OFF;
-        // the engine reverb at the default send would colour the identity check
+        // the reverb at the default send would colour the identity check
         off.reverb_mix = 0.0;
         let y = render(&mut off, &x);
         assert!((rms_db(&y) - rms_db(&x)).abs() < 0.5);

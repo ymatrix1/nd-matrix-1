@@ -1,4 +1,4 @@
-//! Null of the engine FX path and of the `FirmwareFx::PARITY` preset against the firmware model
+//! Null of the engine FX path and of the `FirmwareFx::ALL` preset against the firmware model
 //! (`docs/research/program-ranking-fx.md`). The firmware model of a case is its single port on, the
 //! stage that is checked word for word against the SHARC oracle (golden vectors, and the live chain
 //! in `tools/fx_vs_oracle.py`, `docs/research/fx-vs-oracle.md`); the PARITY chain has every port
@@ -85,7 +85,7 @@ fn model_null_db(case: &Case, x: &[f32], parity: &[f32], search_phase: bool) -> 
 pub fn nulls(case: &Case, stim: &str, n: usize) -> (f64, f64) {
     let (x, _) = stimulus(stim, n);
     let engine = render(&mut chain(case, false), &x);
-    let parity = render(&mut chain_with(case, FirmwareFx::PARITY), &x);
+    let parity = render(&mut chain_with(case, FirmwareFx::ALL), &x);
     // The engine path has no extra upstream latency, so it is compared on the original input phase:
     // a phase search there could hide a real engine mismatch. Only PARITY searches.
     (
@@ -131,7 +131,7 @@ mod tests {
         for c in cases()
             .iter()
             .filter(|c| ["mod2", "mod1", "eq", "comp"].contains(&c.family))
-            .filter(|c| FirmwareFx::PARITY.port(c.port))
+            .filter(|c| FirmwareFx::ALL.port(c.port))
         {
             let (engine, parity) = nulls(c, "noise", 4096);
             // Mod 1, Mod 2 and EQ are the same stage with a fixed extra latency; the compressor
@@ -190,13 +190,5 @@ mod tests {
             n += 1;
         }
         assert_eq!(n, 36);
-    }
-
-    #[test]
-    fn the_reverb_ports_are_not_in_the_preset() {
-        let reverb = cases().into_iter().find(|c| c.family == "reverb").unwrap();
-        assert!(!FirmwareFx::PARITY.port(reverb.port));
-        let fx = chain_with(&reverb, FirmwareFx::PARITY).firmware_fx;
-        assert!(!fx.reverb && !fx.reverb_mix && fx.mod2 && fx.eq);
     }
 }

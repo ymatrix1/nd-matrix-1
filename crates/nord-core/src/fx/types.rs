@@ -118,7 +118,7 @@ pub enum ReverbModel {
     Cathedral,
 }
 
-/// Reverb tonal voicing & Chorale modulation modes.
+/// Reverb colour. `Chorale` is the engine's name of the type variation and plays as colour 0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ReverbColor {
     #[default]

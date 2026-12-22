@@ -123,12 +123,6 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     o.fx.delay_fb_filter |= has("--fx-delay-fb-filter");
     o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
     o.fx.chorus_ext40 |= has("--chorus-ext40");
-    // D410: the firmware reverb routines and the `kRvbAmt` laws are the default in both modes; the
-    // opt-out restores the engine FDN reverb in both.
-    if has("--legacy-reverb") || has("--engine-reverb") {
-        o.fx.reverb = false;
-        o.fx.reverb_mix = false;
-    }
 }
 
 #[cfg(test)]
@@ -148,15 +142,6 @@ mod tests {
         assert!(!o.arp_firmware && o.firmware_morph);
         apply_legacy_flags(&mut o, &args(&["--legacy-morph"]));
         assert!(!o.firmware_morph);
-    }
-
-    #[test]
-    fn legacy_reverb_turns_the_two_reverb_ports_off_in_both_modes() {
-        let mut o = FirmwareOptions::default();
-        apply_legacy_flags(&mut o, &args(&[]));
-        assert!(o.fx.reverb && o.fx.reverb_mix, "on by default since D410");
-        apply_legacy_flags(&mut o, &args(&["--legacy-reverb"]));
-        assert!(!o.fx.reverb && !o.fx.reverb_mix && o.fx.delay_laws);
     }
 
     #[test]

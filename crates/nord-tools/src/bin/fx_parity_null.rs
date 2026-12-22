@@ -1,4 +1,4 @@
-//! `fx_parity_null`: null depth of the engine FX path and of the `FirmwareFx::PARITY` preset
+//! `fx_parity_null`: null depth of the engine FX path and of the `FirmwareFx::ALL` preset
 //! against the firmware model (the single port, oracle-checked word for word) for every FX case of
 //! `fx_cases` that has a port, on one stimulus (`--stim noise|sweep|impulse|notes`, default noise).
 //! One CSV line per case: `family,case,port,engine_null_db,parity_null_db`, then a summary per

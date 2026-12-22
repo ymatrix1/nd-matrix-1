@@ -5,11 +5,9 @@ use super::FirmwareFx;
 
 /// Names of the optional ports in summary / CLI order. `amp` is not listed: it has its own
 /// `--amp-path` switch.
-pub const PORT_NAMES: [&str; 8] = [
+pub const PORT_NAMES: [&str; 6] = [
     "delay-laws",
     "delay-time",
-    "reverb-mix",
-    "reverb",
     "compressor",
     "mod1",
     "mod2",
@@ -22,8 +20,6 @@ impl FirmwareFx {
         Some(match name {
             "delay-laws" => &mut self.delay_laws,
             "delay-time" => &mut self.delay_time,
-            "reverb-mix" => &mut self.reverb_mix,
-            "reverb" => &mut self.reverb,
             "compressor" => &mut self.compressor,
             "mod1" => &mut self.mod1,
             "mod2" => &mut self.mod2,
@@ -67,15 +63,12 @@ impl FirmwareFx {
         }
     }
 
-    /// Parses a `--firmware-fx-ports` list (`reverb,mod1,eq`; `all` = every port, `parity` = every
-    /// port but the reverb ones, [`FirmwareFx::PARITY`]) and switches
-    /// those ports on.
+    /// Parses a `--firmware-fx-ports` list (`mod1,eq`; `all` = every port, `parity` is its old
+    /// name since the reverb stopped being a port, D506) and switches those ports on.
     pub fn enable_ports(&mut self, list: &str) -> Result<(), String> {
         for item in list.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-            if item == "all" {
+            if item == "all" || item == "parity" {
                 self.merge_on(&FirmwareFx::ALL);
-            } else if item == "parity" {
-                self.merge_on(&FirmwareFx::PARITY);
             } else if let Some(p) = self.port_mut(item) {
                 *p = true;
             } else {
@@ -109,22 +102,22 @@ mod tests {
     #[test]
     fn list_parsing_merges_and_rejects_unknown() {
         let mut f = FirmwareFx::LEGACY;
-        f.enable_ports("reverb, mod2").unwrap();
-        assert_eq!(f.ports_on(), ["reverb", "mod2"]);
+        f.enable_ports("eq, mod2").unwrap();
+        assert_eq!(f.ports_on(), ["mod2", "eq"]);
         assert!(f.amp, "amp untouched");
         f.enable_ports("all").unwrap();
         assert_eq!(f, FirmwareFx::ALL);
         let mut p = FirmwareFx::OFF;
         p.enable_ports("parity").unwrap();
         assert_eq!(p.ports_on().len(), 6);
-        assert!(p.amp && !p.reverb && !p.reverb_mix && p.mod2 && p.eq);
+        assert!(p.amp && p.mod2 && p.eq);
         let mut off = FirmwareFx::OFF;
         assert!(off.enable_ports("nope").is_err());
         let mut g = FirmwareFx::OFF;
         g.merge_on(&FirmwareFx::DEFAULT);
         assert!(
-            g.amp && g.pump && g.ports_on().len() == 8 && g.reverb,
-            "the default is ALL since D410 (PARITY from D173, PUMP D134)"
+            g.amp && g.pump && g.ports_on().len() == 6,
+            "the default is ALL (D173, PUMP D134)"
         );
         let mut pre = FirmwareFx::OFF;
         pre.merge_on(&FirmwareFx::PRE_PARITY);

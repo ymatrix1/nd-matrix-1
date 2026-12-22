@@ -1,4 +1,4 @@
-//! `FirmwareFx::reverb` in the layer chain: Spring types use the firmware routine, others the FDN.
+//! The reverb in the layer chain: every model runs a ported firmware routine (D506).
 
 use super::*;
 
@@ -15,17 +15,14 @@ fn chain(fw: FirmwareFx, model: ReverbModel, variation: bool, mix: f32) -> Layer
 }
 
 fn on() -> FirmwareFx {
-    FirmwareFx {
-        reverb: true,
-        ..FirmwareFx::OFF
-    }
+    FirmwareFx::OFF
 }
 
 fn impulse_tail(fx: &mut LayerFxChain, n: usize) -> Vec<[f32; 2]> {
     (0..n)
         .map(|k| {
             let x = f32::from(k == 0);
-            fx.process_reverb(x, x, 1.0 / 48_000.0)
+            fx.process_reverb(x, x)
         })
         .collect()
 }
@@ -52,32 +49,16 @@ fn the_variation_flag_selects_firmware_type_1() {
 }
 
 #[test]
-fn other_models_and_the_default_keep_the_engine_fdn() {
-    // Off keeps the engine; Booth with the opt-in runs the port (type 2), the opt-out does not
-    let mut fdn = chain(on(), ReverbModel::Off, false, 0.5);
-    let mut base = chain(FirmwareFx::OFF, ReverbModel::Off, false, 0.5);
-    assert_eq!(impulse_tail(&mut fdn, 64), impulse_tail(&mut base, 64));
-    assert!(fdn.fw_reverb.is_none() && fdn.fw_reverb_multi.is_none());
-    let mut hall_off = chain(FirmwareFx::OFF, ReverbModel::Hall, false, 0.5);
-    impulse_tail(&mut hall_off, 8);
-    assert!(hall_off.fw_reverb_multi.is_none(), "opt-in");
-    let mut spring_off = chain(FirmwareFx::OFF, ReverbModel::Spring, false, 0.5);
-    impulse_tail(&mut spring_off, 8);
-    assert!(
-        spring_off.fw_reverb.is_none(),
-        "the firmware reverb is opt-in"
-    );
-    assert!(
-        std::hint::black_box(FirmwareFx::DEFAULT).reverb,
-        "the firmware reverb is the default since D410; PARITY is the legacy default"
-    );
-    assert!(!std::hint::black_box(FirmwareFx::PARITY).reverb);
+fn an_off_model_passes_the_input_and_builds_no_routine() {
+    let mut fx = chain(on(), ReverbModel::Off, false, 0.5);
+    assert_eq!(fx.process_reverb(1.0, -1.0), [1.0, -1.0]);
+    assert!(fx.fw_reverb.is_none() && fx.fw_reverb_multi.is_none());
 }
 
 #[test]
 fn zero_amount_bypasses_and_the_tail_is_finite() {
     let mut fx = chain(on(), ReverbModel::Spring, false, 0.0);
-    assert_eq!(fx.process_reverb(1.0, -1.0, 1.0 / 48_000.0), [1.0, -1.0]);
+    assert_eq!(fx.process_reverb(1.0, -1.0), [1.0, -1.0]);
     let mut fx = chain(on(), ReverbModel::Spring, false, 1.0);
     let tail = impulse_tail(&mut fx, 20_000);
     assert!(tail

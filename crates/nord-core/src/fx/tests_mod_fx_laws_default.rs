@@ -26,7 +26,7 @@ fn run(fx: &mut LayerFxChain, n: usize) -> Vec<[f32; 2]> {
 #[test]
 fn the_laws_are_on_in_parity_all_and_a_new_engine_and_off_in_the_older_sets() {
     let bb = std::hint::black_box;
-    assert!(bb(FirmwareFx::DEFAULT).mod_fx_laws && bb(FirmwareFx::PARITY).mod_fx_laws);
+    assert!(bb(FirmwareFx::DEFAULT).mod_fx_laws);
     assert!(bb(FirmwareFx::ALL).mod_fx_laws);
     assert!(!bb(FirmwareFx::OFF).mod_fx_laws && !bb(FirmwareFx::LEGACY).mod_fx_laws);
     assert!(!bb(FirmwareFx::PRE_PARITY).mod_fx_laws);
