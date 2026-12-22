@@ -127,8 +127,12 @@ pub fn firmware_status() -> Result<bool, String> {
 impl OrganLayer {
     /// Switches the firmware percussion key weights on the B3 weight path
     /// (`--b3-percussion-weights`, default off). Without an OS update file the layer keeps the 4'
-    /// column (D22). Setup-time call (reads the file).
+    /// column (D22). Setup-time call (reads the file). A layer that already holds the table keeps
+    /// it without a lookup, so applying the same options again does not allocate or lock.
     pub fn set_b3_percussion_weights(&mut self, on: bool) {
+        if on && self.b3_percussion_weights_loaded() {
+            return;
+        }
         let table = if on { from_env().ok().flatten() } else { None };
         self.b3_weights.set_perc_weights(table);
     }
@@ -229,6 +233,16 @@ mod tests {
         assert!(o.b3_percussion_weights_loaded());
         o.set_b3_percussion_weights(false);
         assert!(!o.b3_percussion_weights_loaded());
+    }
+
+    #[test]
+    fn on_again_keeps_the_installed_table() {
+        let table = Arc::new(flat(1, 1));
+        let mut o = OrganLayer::new(48_000.0);
+        o.b3_weights.set_perc_weights(Some(table.clone()));
+        o.set_b3_percussion_weights(true);
+        let kept = o.b3_weights.perc_weights().expect("still installed");
+        assert!(Arc::ptr_eq(kept, &table));
     }
 
     /// Runs only where an OS update file or the unpacked image is present (local, never
