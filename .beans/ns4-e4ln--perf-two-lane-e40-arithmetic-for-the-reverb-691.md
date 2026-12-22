@@ -24,4 +24,4 @@ Cheaper blocks with bit-identical output.
 - The reverb's public interface, block processing, build settings
 
 ## Summary of Changes
-`E40` rounding uses one carry instead of a compare chain. SIMD lanes not adopted. Numbers in `docs/research/fw-reverb-e40-lanes-691.md`, D507.
+`E40` rounding uses one carry instead of a compare chain. SIMD lanes not adopted. Numbers in `docs/research/fw-reverb-e40-lanes-691.md`, D1100.
