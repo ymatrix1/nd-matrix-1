@@ -14,9 +14,9 @@ Issue #994: in DAWs on Windows the editor is tiny (Sandyne) or far larger than i
 The plugin editor has the same size on screen as the standalone app.
 
 ## Acceptance Criteria
-- [x] Without a host scale factor, the editor uses the monitor DPI on Windows (D433).
-- [x] The editor is not larger than the monitor's work area when it opens.
-- [x] Unit tests for the scale and fit math.
+- [ ] Without a host scale factor, the editor uses the monitor DPI on Windows (D433). Coded; not run on Windows.
+- [ ] The editor is not larger than the monitor's work area when it opens. Coded; not run on Windows.
+- [x] Unit tests for the scale, the screen limit and the reported size.
 - [ ] Checked by hand on Windows in Ableton Live (auto-scale on and off) and Sandyne.
 
 ## Out of Scope

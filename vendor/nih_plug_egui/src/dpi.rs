@@ -4,8 +4,8 @@
 //! Live with "Auto-Scale Plug-In Window" off) showed the UI at 100 % on a 150 % screen. The math is
 //! portable so it is unit-tested on every OS; the Win32 queries are in [`win32`].
 
-/// VERIFIED: 96 DPI is scale 1.0 = `USER_DEFAULT_SCREEN_DPI` (`winuser.h`), also used by baseview
-/// (`src/win/window.rs`).
+/// VERIFIED: 96 DPI is scale 1.0 = baseview 9a0b42c `src/win/window.rs`, checked by
+/// `grep -n "/ 96.0"` on that file (the value of `USER_DEFAULT_SCREEN_DPI`), max err 0.
 const BASE_DPI: f32 = 96.0;
 
 /// ASSUMED: room kept for the host's plugin title bar and frame, in logical pixels. A Windows
@@ -27,27 +27,35 @@ pub fn scaled(size: (u32, u32), scale: f32) -> (u32, u32) {
     )
 }
 
-/// Shrink the logical `size` so that, at `scale`, it fits `work_area` (physical pixels) together
-/// with the host's title bar. Each axis is limited on its own; an unknown (zero) area is ignored.
-pub fn fit_to_work_area(size: (u32, u32), scale: f32, work_area: (u32, u32)) -> (u32, u32) {
-    let fit = |want: u32, area: u32, reserve: u32| {
-        let room = ((area as f32 / scale) as u32).saturating_sub(reserve);
-        if room == 0 {
-            want
-        } else {
-            want.min(room)
-        }
-    };
-    (
-        fit(size.0, work_area.0, 0),
-        fit(size.1, work_area.1, HOST_CHROME),
-    )
+/// The largest logical size that, at `scale`, fits `work_area` (physical pixels) together with
+/// the host's title bar. A zero axis means no limit (unknown work area).
+pub fn work_area_limit(scale: f32, work_area: (u32, u32)) -> (u32, u32) {
+    let room = |area: u32, reserve: u32| ((area as f32 / scale) as u32).saturating_sub(reserve);
+    (room(work_area.0, 0), room(work_area.1, HOST_CHROME))
+}
+
+/// `size` shrunk to `limit`, each axis on its own; a zero limit leaves the axis alone.
+pub fn limit_size(size: (u32, u32), limit: (u32, u32)) -> (u32, u32) {
+    let fit = |want: u32, room: u32| if room == 0 { want } else { want.min(room) };
+    (fit(size.0, limit.0), fit(size.1, limit.1))
+}
+
+/// The scale the editor applies itself: 1.0 when the host scales (NIH-plug then multiplies the
+/// sizes) or before a DPI was read (`stored` is 0.0).
+pub fn own_scale(host_scaled: bool, stored: f32) -> f32 {
+    if host_scaled || stored <= 0.0 {
+        1.0
+    } else {
+        stored
+    }
 }
 
 #[cfg(windows)]
 pub(crate) mod win32 {
     use std::ffi::c_void;
 
+    /// VERIFIED: `MONITOR_DEFAULTTONEAREST` = winapi 0.3 `src/um/winuser.rs`, checked by
+    /// `grep -n MONITOR_DEFAULTTONEAREST` on that file, max err 0.
     const MONITOR_DEFAULTTONEAREST: u32 = 2;
 
     #[repr(C)]
@@ -104,5 +112,39 @@ pub(crate) mod win32 {
             (info.work.right - info.work.left).max(0) as u32,
             (info.work.bottom - info.work.top).max(0) as u32,
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dpi_maps_to_a_scale_of_at_least_one() {
+        assert_eq!(scale_for_dpi(192), 2.0);
+        assert_eq!(scale_for_dpi(96), 1.0);
+        assert_eq!(scale_for_dpi(0), 1.0);
+    }
+
+    #[test]
+    fn the_limit_leaves_room_for_the_host_title_bar() {
+        assert_eq!(
+            work_area_limit(1.5, (1920, 1032)),
+            (1280, 688 - HOST_CHROME)
+        );
+        assert_eq!(work_area_limit(1.5, (0, 0)), (0, 0));
+    }
+
+    #[test]
+    fn a_zero_limit_leaves_an_axis_alone() {
+        assert_eq!(limit_size((900, 600), (0, 500)), (900, 500));
+        assert_eq!(limit_size((900, 600), (800, 0)), (800, 600));
+    }
+
+    #[test]
+    fn the_editor_does_not_scale_twice() {
+        assert_eq!(own_scale(false, 1.5), 1.5);
+        assert_eq!(own_scale(true, 1.5), 1.0);
+        assert_eq!(own_scale(false, 0.0), 1.0);
     }
 }

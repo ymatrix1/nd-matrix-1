@@ -38,17 +38,23 @@ pub(crate) struct EguiEditor<T> {
 impl<T> EguiEditor<T> {
     /// The DPI scale this editor applies itself: 1.0 when the host scales, and off Windows.
     fn auto_scale(&self) -> f32 {
-        if self.host_scaled.load(Ordering::Acquire) {
-            return 1.0;
-        }
-        match self.egui_state.auto_scale.load() {
-            scale if scale > 0.0 => scale,
-            _ => 1.0,
-        }
+        crate::dpi::own_scale(
+            self.host_scaled.load(Ordering::Acquire),
+            self.egui_state.auto_scale.load(),
+        )
     }
 
-    /// Windows: take the DPI scale of the parent's monitor and shrink an editor too large for it,
-    /// asking the host to resize when either differs from what it was told.
+    /// The logical size to show: the pending or saved one, limited to the screen.
+    fn shown_size(&self) -> (u32, u32) {
+        let size = self.egui_state.requested_size.load();
+        crate::dpi::limit_size(
+            size.unwrap_or_else(|| self.egui_state.size()),
+            self.egui_state.limit.load(),
+        )
+    }
+
+    /// Windows: read the DPI scale and work area of the parent's monitor, and ask the host to
+    /// resize when the editor's size differs from what it was told. The saved size is kept.
     #[cfg(windows)]
     fn fit_to_parent(&self, parent: ParentWindowHandle) {
         use crate::dpi::{self, win32};
@@ -56,23 +62,24 @@ impl<T> EguiEditor<T> {
         let ParentWindowHandle::Win32Hwnd(hwnd) = parent else {
             return;
         };
-        let reported = self.auto_scale();
-        if !self.host_scaled.load(Ordering::Acquire) {
+        let reported = dpi::scaled(self.shown_size(), self.auto_scale());
+        let host_scaled = self.host_scaled.load(Ordering::Acquire);
+        let host = if host_scaled {
+            self.scaling_factor.load().unwrap_or(1.0)
+        } else {
             self.egui_state
                 .auto_scale
                 .store(dpi::scale_for_dpi(win32::window_dpi(hwnd)));
-        }
-        let scale = self.auto_scale();
-        let host = if self.host_scaled.load(Ordering::Acquire) {
-            self.scaling_factor.load().unwrap_or(1.0)
-        } else {
             1.0
         };
-        let size = self.egui_state.size();
-        let fitted = dpi::fit_to_work_area(size, scale * host, win32::work_area(hwnd));
-        if fitted != size || scale != reported {
-            self.egui_state.size.store(fitted);
-            self.egui_state.requested_size.store(Some(fitted));
+        self.egui_state.limit.store(dpi::work_area_limit(
+            self.auto_scale() * host,
+            win32::work_area(hwnd),
+        ));
+        if dpi::scaled(self.shown_size(), self.auto_scale()) != reported {
+            let size = self.egui_state.requested_size.load();
+            let size = size.unwrap_or_else(|| self.egui_state.size());
+            self.egui_state.requested_size.store(Some(size));
         }
     }
 }
@@ -120,7 +127,7 @@ where
         #[cfg(windows)]
         self.fit_to_parent(parent);
 
-        let (unscaled_width, unscaled_height) = self.egui_state.size();
+        let (unscaled_width, unscaled_height) = self.shown_size();
         let scaling_factor = if self.host_scaled.load(Ordering::Acquire) {
             self.scaling_factor.load()
         } else {
@@ -169,15 +176,16 @@ where
                     let ok = context.request_resize();
                     egui_state.requested_size.store(None);
                     if ok {
-                        // Resize the content of egui window
+                        // Resize the content of egui window, no larger than the screen
+                        let shown = crate::dpi::limit_size(new_size, egui_state.limit.load());
                         let ppp = egui_ctx.native_pixels_per_point().unwrap_or(1.0);
                         queue.resize(PhySize::new(
-                            (new_size.0 as f32 * ppp).round() as u32,
-                            (new_size.1 as f32 * ppp).round() as u32,
+                            (shown.0 as f32 * ppp).round() as u32,
+                            (shown.1 as f32 * ppp).round() as u32,
                         ));
                         egui_ctx.send_viewport_cmd(ViewportCommand::InnerSize(Vec2::new(
-                            new_size.0 as f32,
-                            new_size.1 as f32,
+                            shown.0 as f32,
+                            shown.1 as f32,
                         )));
 
                         // Update the state
@@ -218,11 +226,8 @@ where
                 .store(crate::dpi::scale_for_dpi(crate::dpi::win32::system_dpi()));
         }
 
-        let new_size = self.egui_state.requested_size.load();
-        // This method will be used to ask the host for new size.
-        // If the editor is currently being resized and new size hasn't been consumed and set yet, return new requested size.
-        let size = new_size.unwrap_or_else(|| self.egui_state.size());
-        crate::dpi::scaled(size, self.auto_scale())
+        // This method is used to ask the host for a new size: a pending resize wins.
+        crate::dpi::scaled(self.shown_size(), self.auto_scale())
     }
 
     fn set_scale_factor(&self, factor: f32) -> bool {

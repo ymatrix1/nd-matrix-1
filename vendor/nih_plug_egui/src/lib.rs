@@ -55,9 +55,9 @@ where
         build: Arc::new(build),
         update: Arc::new(update),
 
-        // TODO: We can't get the size of the window when baseview does its own scaling, so if the
-        //       host does not set a scale factor on Windows or Linux we should just use a factor of
-        //       1. That may make the GUI tiny but it also prevents it from getting cut off.
+        // NOTE (nd matrix 1): NIH-plug cannot see baseview's own scaling, so on Windows and Linux
+        // baseview gets an explicit factor. It is 1 until the host passes one; on Windows the
+        // editor then takes the monitor's DPI and reports scaled sizes itself (`dpi.rs`).
         #[cfg(target_os = "macos")]
         scaling_factor: AtomicCell::new(None),
         #[cfg(not(target_os = "macos"))]
@@ -85,6 +85,11 @@ pub struct EguiState {
     /// 0.0 until first queried, and on other systems.
     #[serde(skip)]
     auto_scale: AtomicCell<f32>,
+
+    /// The largest logical size the screen takes, `(0, 0)` if unknown. It only limits what is
+    /// shown: `size` keeps what the user chose, for a larger screen.
+    #[serde(skip)]
+    limit: AtomicCell<(u32, u32)>,
 }
 
 impl<'a> PersistentField<'a, EguiState> for Arc<EguiState> {
@@ -109,12 +114,20 @@ impl EguiState {
             requested_size: Default::default(),
             open: AtomicBool::new(false),
             auto_scale: AtomicCell::new(0.0),
+            limit: AtomicCell::new((0, 0)),
         })
     }
 
     /// Returns a `(width, height)` pair for the current size of the GUI in logical pixels.
     pub fn size(&self) -> (u32, u32) {
         self.size.load()
+    }
+
+    /// Set the DPI scale and the screen limit the Windows editor reads from the monitor (for tests
+    /// on other systems).
+    pub fn set_screen(&self, scale: f32, limit: (u32, u32)) {
+        self.auto_scale.store(scale);
+        self.limit.store(limit);
     }
 
     /// Whether the GUI is currently visible.

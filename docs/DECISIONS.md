@@ -4342,7 +4342,7 @@ The rate matches in all three; the score of the clock word is better than flag o
 - **Status:** accepted (renumber on merge). Not yet tried in a Windows host.
 - **Decided by:** bug fix for issue #994.
 - **Context:** `nih_plug_egui` used scale 1.0 on Windows unless the host called `setContentScaleFactor`. In a per-monitor DPI aware host the editor drew at 100 % on a 150 % screen (Sandyne screenshot), while the standalone app follows the system DPI. A second screenshot (Ableton) shows content far larger than its window; its cause is not reproduced.
-- **Decision:** Without a host factor, scale by the DPI of the parent window's monitor (system DPI before the window exists) and report sizes to the host in physical pixels. Shrink a logical size that does not fit the monitor's work area less 64 px (ASSUMED title bar room), and keep the shrunk size.
+- **Decision:** Without a host factor, scale by the DPI of the parent window's monitor (system DPI before the window exists) and report sizes to the host in physical pixels. Limit the window to the monitor's work area less 64 px (ASSUMED title bar room); the saved size is unchanged.
 - **Why:** A DPI-unaware host is told 96 DPI, so it stays at 1.0 and Windows stretches it as before. Sizes reported and drawn use one factor.
 - **Alternatives:** baseview `SystemScaleFactor` (rejected: NIH-plug would keep reporting unscaled sizes, so the host window crops the UI); a user zoom setting only (rejected: the default stays wrong).
-- **Impact:** `vendor/nih_plug_egui` (`dpi.rs`, `editor.rs`, `lib.rs`), tests in `nord-plugin/src/editor/mod.rs`, [daw-plugin](specs/daw-plugin.md). macOS and Linux unchanged.
+- **Impact:** `vendor/nih_plug_egui` (`dpi.rs`, `editor.rs`, `lib.rs`), tests in `nord-plugin/src/editor/mod.rs`, [daw-plugin](specs/daw-plugin.md). macOS and Linux unchanged. Scale and limit are read when the window opens, so a move to another monitor takes effect on reopen.

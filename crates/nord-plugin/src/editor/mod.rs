@@ -149,28 +149,40 @@ mod tests {
         assert!(src.contains("(update)(egui_ctx, &setter, &mut state.write());"));
     }
 
-    #[test]
-    fn a_hidpi_windows_screen_scales_the_editor() {
-        use nih_plug_egui::dpi::{scale_for_dpi, scaled};
-        assert_eq!(scale_for_dpi(144), 1.5);
-        assert_eq!(scaled(draw::DEFAULT_SIZE, scale_for_dpi(144)), (1920, 1230));
-        // A DPI-unaware host is told 96; a failed query returns 0.
-        assert_eq!(scale_for_dpi(96), 1.0);
-        assert_eq!(scale_for_dpi(0), 1.0);
+    /// The editor the host talks to, over its persisted state. Not on Windows: there `size()`
+    /// reads the real screen before the window exists.
+    #[cfg(not(windows))]
+    fn editor_and_state() -> (Box<dyn Editor>, Arc<EguiState>) {
+        let params = Arc::new(Stage4Params::default());
+        let state = params.editor_state.clone();
+        let (tx, _rx) = notes::note_queue(8);
+        let (load_tx, _load_rx) = crate::loader::load_queue(4);
+        (
+            create(params, tx, load_tx, Default::default()).unwrap(),
+            state,
+        )
     }
 
+    #[cfg(not(windows))]
     #[test]
-    fn an_oversized_editor_shrinks_to_the_monitor() {
-        use nih_plug_egui::dpi::{fit_to_work_area, HOST_CHROME};
-        // 1080p at 150 % with a task bar: 1280 x 688 logical, less the host's title bar.
-        let fitted = fit_to_work_area(draw::DEFAULT_SIZE, 1.5, (1920, 1032));
-        assert_eq!(fitted, (1280, 688 - HOST_CHROME));
-        // A saved size far past a 4K screen comes back on screen.
-        let fitted = fit_to_work_area((5000, 3000), 1.5, (3840, 2088));
-        assert_eq!(fitted, (2560, 1392 - HOST_CHROME));
-        // A size that fits, and an unknown work area, are left alone.
-        assert_eq!(fit_to_work_area((900, 600), 1.5, (3840, 2088)), (900, 600));
-        assert_eq!(fit_to_work_area((900, 600), 1.5, (0, 0)), (900, 600));
+    fn a_hidpi_screen_scales_the_reported_size_unless_the_host_scales() {
+        let (editor, state) = editor_and_state();
+        state.set_screen(1.5, (0, 0));
+        assert_eq!(editor.size(), (1920, 1230));
+        // NIH-plug multiplies by the host's factor itself.
+        assert!(editor.set_scale_factor(1.5));
+        assert_eq!(editor.size(), draw::DEFAULT_SIZE);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn a_small_screen_limits_the_window_but_not_the_saved_size() {
+        use nih_plug_egui::dpi::work_area_limit;
+        let (editor, state) = editor_and_state();
+        // 1080p at 150 % with a task bar.
+        state.set_screen(1.5, work_area_limit(1.5, (1920, 1032)));
+        assert_eq!(editor.size(), (1920, 936));
+        assert_eq!(state.size(), draw::DEFAULT_SIZE);
     }
 
     #[test]
