@@ -57,7 +57,7 @@ Rule (no cherry picking): the first six single-layer Analog programs by name, pl
 | Dreamy Syn Tines | Wavetable | +3.7 | -0.5 | -12.0 | -20.6 | +20.0 | +15.7 | +3.6 |
 | Synth Clarinet | FM | -12.0 | -15.0 | -11.7 | -16.4 | +1.4 | -0.3 | -15.0 |
 
-**Caveat, read before using any number here.** The tap has unity gain and sits before the layer gain, the FX1 `(v/127)^2` stage and the master ([lle-synth-layer-gain-path](lle-synth-layer-gain-path.md)); its 2:1 decimation is a plain pair average (ASSUMED, `audio_bus_voice.rs`). The gap spans 0.0 to +20.0 dB on these eight and +5 to +20 dB for most of the 181, so the LLE lane is usually the louder one and the spread says the missing gain is program dependent. The host columns include FX1 and are 3 to 29 dB under the native level for the same reason. Only shape (onset, envelope, band shape, decay) can be read against the native render until the synth gain path is modelled. The peak and RMS gaps of one program differ by up to 9 dB (Andromeda +13.5 peak, +17.5 RMS), which also shows that the tap's crest factor is not the native one.
+**Caveat, read before using any number here.** The tap has unity gain and sits before the layer gain, the FX1 `(v/127)^2` stage and the master ([lle-synth-layer-gain-path](lle-synth-layer-gain-path.md)); its 2:1 decimation is a plain pair average (ASSUMED, `audio_bus_voice.rs`). The gap spans 0.0 to +20.0 dB on these eight and +5 to +20 dB for most of the 181, so the LLE lane is usually the louder one and the spread says the missing gain is program dependent. The host columns include FX1 and sit from 29 dB under to 4 dB over the native level on these eight (mostly under), for the same reason. Only shape (onset, envelope, band shape, decay) can be read against the native render until the synth gain path is modelled. The peak and RMS gaps of one program differ by up to 9 dB (Andromeda +13.5 peak, +17.5 RMS), which also shows that the tap's crest factor is not the native one.
 
 ## 5. Cause table update (351 silent programs)
 
@@ -99,5 +99,5 @@ NS4_LLE_SYNTH_TAP=1 $N/lle_golden --dir W/Bank_A_12dB_Sweep --scenario pno-key -
 ## Follow-ups
 
 1. ns4-y6wg: model the synth gain path (what multiplies the voice record before FX1), then re-run this census and read the gap per program.
-2. Port the `--master-clock` feed (`return_feed::Feed::master_clock`) to `lle_golden` as an opt-in so the six arp programs compare.
+2. Port the `--master-clock` feed (`return_feed::Feed::master_clock`) to `lle_golden` as an opt-in so the six arp programs compare. Done in D445: [lle-arp-census](lle-arp-census.md).
 3. Ghost Melody and Memory Glitch: probe `DM(0xC1F89..)` (unchanged from lle-silent-programs).

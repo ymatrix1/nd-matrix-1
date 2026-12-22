@@ -54,6 +54,7 @@ impl FirmwareFx {
         self.compressor_first |= other.compressor_first;
         self.mod_fx_laws |= other.mod_fx_laws;
         self.pump_clock_law |= other.pump_clock_law;
+        self.compressor_response |= other.compressor_response;
         self.chorus_ext40 |= other.chorus_ext40;
         for n in PORT_NAMES {
             if other.port(n) {
@@ -120,8 +121,8 @@ mod tests {
         let mut g = FirmwareFx::OFF;
         g.merge_on(&FirmwareFx::DEFAULT);
         assert!(
-            g.amp && g.pump && g.ports_on().len() == 6 && !g.reverb,
-            "the default is PARITY (D173, PUMP D134)"
+            g.amp && g.pump && g.ports_on().len() == 8 && g.reverb,
+            "the default is ALL since D410 (PARITY from D173, PUMP D134)"
         );
         let mut pre = FirmwareFx::OFF;
         pre.merge_on(&FirmwareFx::PRE_PARITY);

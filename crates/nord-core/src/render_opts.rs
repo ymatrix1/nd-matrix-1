@@ -129,6 +129,14 @@ pub fn apply_b3_percussion_gain(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// Switches the firmware percussion envelope of both organ layers (`None` leaves the engine alone).
+pub fn apply_b3_percussion_envelope(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.set_percussion_fw_env(on);
+        engine.organ_b.set_percussion_fw_env(on);
+    }
+}
+
 /// Switches the B3 Bass processor stage of both organ layers (`None` leaves the engine untouched).
 pub fn apply_b3_bass_processor(engine: &mut Stage4Engine, on: Option<bool>) {
     if let Some(on) = on {
@@ -352,6 +360,9 @@ pub struct FirmwareOptions {
     /// `--b3-percussion-gain on|off` (`None` = off): the firmware percussion dry gain 0.7 (`DM
     /// 0xB44C0`, D289) instead of the legacy Normal-only 0.708 dip.
     pub b3_percussion_gain: Option<bool>,
+    /// `--b3-percussion-envelope on|off` (`None` = off): the firmware percussion envelope and
+    /// level ratios (D465) instead of the legacy exponential decay.
+    pub b3_percussion_envelope: Option<bool>,
     /// `--b3-processor on|off` (`None` = off): the B3 key stage on the firmware processor
     /// `0x121E2B` (generator `0x121BBE`, key tables per footage); needs `--tone-source b3wheels`
     /// on a B3 layer. It replaces the B3 tail like `--b3-bass-processor` does for Bass.
@@ -371,6 +382,9 @@ pub struct FirmwareOptions {
     pub piano_touch: bool,
     /// `--piano-slew-fw`: `PianoLayer::firmware_slew` (SMP voice-gain slew, opt-in; D22).
     pub piano_slew: bool,
+    /// `--firmware-piano-dyn-comp`: `PianoLayer::firmware_dyn_comp` (opt-in, D450; not part of
+    /// `--firmware-all`, the evidence is the LLE only).
+    pub piano_dyn_comp: bool,
     /// `--piano-keyup-fw`: `PianoLayer::firmware_key_up` (firmware key-up ratio and decay on the
     /// engine envelope path, opt-in; D226).
     pub piano_key_up: bool,
@@ -599,12 +613,14 @@ impl Default for FirmwareOptions {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_percussion_gain: None,
+            b3_percussion_envelope: None,
             b3_processor: None,
             fx: FirmwareFx::DEFAULT,
             piano_firmware_level: true,
             piano_bus_scale: false,
             piano_touch: true,
             piano_slew: false,
+            piano_dyn_comp: false,
             piano_key_up: false,
             piano_pedal_voices: true,
             pedal_cc64: true,
@@ -731,12 +747,14 @@ impl FirmwareOptions {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_percussion_gain: None,
+            b3_percussion_envelope: None,
             b3_processor: None,
             fx: FirmwareFx::ALL,
             piano_firmware_level: true,
             piano_bus_scale: false,
             piano_touch: true,
             piano_slew: false,
+            piano_dyn_comp: false,
             piano_key_up: false,
             piano_pedal_voices: true,
             pedal_cc64: true,
@@ -843,6 +861,9 @@ impl FirmwareOptions {
         if let Some(v) = value("--b3-percussion-gain") {
             o.b3_percussion_gain = Some(parse_on_off("--b3-percussion-gain", v)?);
         }
+        if let Some(v) = value("--b3-percussion-envelope") {
+            o.b3_percussion_envelope = Some(parse_on_off("--b3-percussion-envelope", v)?);
+        }
         if let Some(v) = value("--b3-bass-processor") {
             o.b3_bass_processor = Some(parse_on_off("--b3-bass-processor", v)?);
             if o.b3_bass_processor == Some(true) {
@@ -872,6 +893,12 @@ impl FirmwareOptions {
         if has("--legacy-fx-ports") {
             o.fx = FirmwareFx::PRE_PARITY;
         }
+        if has("--legacy-reverb") || has("--engine-reverb") {
+            // D410: the engine FDN reverb of D22 and D173; every other port of the default stays
+            // on, and it wins over `--firmware-reverb` / `--firmware-fx` given before it.
+            o.fx.reverb = false;
+            o.fx.reverb_mix = false;
+        }
         if has("--legacy-mod2") {
             o.fx.mod2 = false;
         }
@@ -889,6 +916,7 @@ impl FirmwareOptions {
             o.synth_velocity_fw = false;
         }
         o.piano_slew |= has("--piano-slew-fw");
+        o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
         o.piano_key_up |= has("--piano-keyup-fw");
         o.piano_pedal_voices |= has("--firmware-piano-pedal-voices");
         if has("--legacy-piano-pedal-voices") {
@@ -1099,6 +1127,7 @@ impl FirmwareOptions {
             o.fx.mod_fx_laws = false;
         }
         o.fx.pump_clock_law |= has("--pump-clock-law");
+        o.fx.compressor_response |= has("--fx-compressor-response");
         o.fx.chorus_ext40 |= has("--chorus-ext40");
         if let Some(v) = value("--amp-path") {
             o.amp_path = Some(parse_amp_path(v)?);
@@ -1165,10 +1194,10 @@ impl FirmwareOptions {
             if self.legacy_pump {
                 c.firmware_fx.pump = false;
             }
+            // The reverb ports are on in the engine default since D410, so `--legacy-reverb`
+            // (and `--legacy-all`, `--legacy-fx-ports`) have to switch them off too.
             for name in crate::fx::FX_PORT_NAMES {
-                if let (false, Some(dst)) =
-                    (name.starts_with("reverb"), c.firmware_fx.port_mut(name))
-                {
+                if let Some(dst) = c.firmware_fx.port_mut(name) {
                     *dst = self.fx.port(name);
                 }
             }
@@ -1180,6 +1209,8 @@ impl FirmwareOptions {
         engine.piano_b.firmware_touch = self.piano_touch;
         engine.piano_a.firmware_slew = self.piano_slew;
         engine.piano_b.firmware_slew = self.piano_slew;
+        engine.piano_a.firmware_dyn_comp = self.piano_dyn_comp;
+        engine.piano_b.firmware_dyn_comp = self.piano_dyn_comp;
         engine.piano_a.firmware_key_up = self.piano_key_up;
         engine.piano_b.firmware_key_up = self.piano_key_up;
         engine.piano_a.firmware_pedal_voices = self.piano_pedal_voices;
@@ -1223,6 +1254,7 @@ impl FirmwareOptions {
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_bass_processor(engine, self.b3_bass_processor);
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
+        apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
         apply_b3_processor(engine, self.b3_processor);
         apply_leslie_firmware_ring(
             engine,
@@ -1284,6 +1316,8 @@ impl FirmwareOptions {
         engine.piano_b.firmware_touch = self.piano_touch;
         engine.piano_a.firmware_slew = self.piano_slew;
         engine.piano_b.firmware_slew = self.piano_slew;
+        engine.piano_a.firmware_dyn_comp = self.piano_dyn_comp;
+        engine.piano_b.firmware_dyn_comp = self.piano_dyn_comp;
         engine.piano_a.firmware_key_up = self.piano_key_up;
         engine.piano_b.firmware_key_up = self.piano_key_up;
         engine.piano_a.firmware_pedal_voices = self.piano_pedal_voices;
@@ -1356,6 +1390,8 @@ impl FirmwareOptions {
         for organ in [&mut engine.organ_a, &mut engine.organ_b] {
             organ.set_farfisa_processor(self.farfisa_processor == Some(true));
         }
+        apply_b3_percussion_gain(engine, Some(self.b3_percussion_gain == Some(true)));
+        apply_b3_percussion_envelope(engine, Some(self.b3_percussion_envelope == Some(true)));
     }
 
     /// Firmware Leslie on both organ layers, or back to the engine rotary. The processor is only
@@ -1548,6 +1584,12 @@ impl FirmwareOptions {
                 if b { "on" } else { "off" }
             ));
         }
+        if let Some(b) = self.b3_percussion_envelope {
+            parts.push(format!(
+                "b3-percussion-envelope={}",
+                if b { "on" } else { "off" }
+            ));
+        }
         if let Some(b) = self.b3_bass_processor {
             let fallback = b && !matches!(crate::organ::b3_bass_firmware_status(), Ok(true));
             parts.push(format!(
@@ -1573,8 +1615,12 @@ impl FirmwareOptions {
             ));
         }
         let ports = self.fx.ports_on();
-        if ports.len() == crate::fx::FX_PORT_NAMES.len() {
-            parts.push("fx".into());
+        let all_ports = crate::fx::FX_PORT_NAMES.len();
+        if ports.len() == all_ports {
+            // every port is the default since D410, so "fx" names an option only when it is not
+            if FirmwareFx::DEFAULT.ports_on().len() != all_ports {
+                parts.push("fx".into());
+            }
         } else {
             // Ports that are on by default (`mod2`, D163) are not an option; their absence is.
             parts.extend(
@@ -1588,11 +1634,15 @@ impl FirmwareOptions {
                 .filter(|p| FirmwareFx::DEFAULT.port(p) && !self.fx.port(p))
                 .collect();
             if !off.is_empty() {
-                // `legacy-fx-ports` when only the D173 ports are off, else `legacy-mod2` as before.
+                // `legacy-reverb` when only the D410 reverb ports are off, `legacy-fx-ports` when
+                // only the D173 ports (and maybe those) are off, else `legacy-mod2` as before.
                 let pre = FirmwareFx::PRE_PARITY;
+                let only_reverb = off.iter().all(|p| p.starts_with("reverb"));
                 let only_d171 = off.iter().all(|p| !pre.port(p));
                 parts.push(
-                    if only_d171 {
+                    if only_reverb {
+                        "legacy-reverb"
+                    } else if only_d171 {
                         "legacy-fx-ports"
                     } else {
                         "legacy-mod2"
@@ -1603,6 +1653,9 @@ impl FirmwareOptions {
         }
         if !self.piano_firmware_level {
             parts.push("legacy-piano".into());
+        }
+        if self.piano_dyn_comp {
+            parts.push("piano-dyn-comp".into());
         }
         if self.measured_laws {
             parts.push("measured".into());
@@ -1804,6 +1857,9 @@ impl FirmwareOptions {
         }
         if self.fx.pump_clock_law {
             parts.push("pump-clock-law".into());
+        }
+        if self.fx.compressor_response {
+            parts.push("fx-compressor-response".into());
         }
         if self.fx.chorus_ext40 {
             parts.push("chorus-ext40".into());
@@ -2064,6 +2120,25 @@ mod tests {
         let legacy = FirmwareOptions::from_args(&args(&["--firmware-all", "--legacy-all"]));
         assert_eq!(legacy, Ok(FirmwareOptions::legacy_all()));
         assert!(FirmwareOptions::from_args(&args(&["--tone-source", "bogus"])).is_err());
+    }
+
+    #[test]
+    fn firmware_piano_dyn_comp_is_opt_in_only() {
+        let on = FirmwareOptions::from_args(&args(&["--firmware-piano-dyn-comp"])).unwrap();
+        assert!(on.piano_dyn_comp);
+        for o in [
+            FirmwareOptions::default(),
+            FirmwareOptions::firmware_all(),
+            FirmwareOptions::legacy_all(),
+        ] {
+            assert!(!o.piano_dyn_comp);
+        }
+        let mut e = Stage4Engine::new(48_000.0);
+        on.apply_to(&mut e);
+        assert!(e.piano_a.firmware_dyn_comp && e.piano_b.firmware_dyn_comp);
+        let mut x = Stage4Engine::new(48_000.0);
+        on.apply_exact(&mut x);
+        assert!(x.piano_a.firmware_dyn_comp && x.piano_b.firmware_dyn_comp);
     }
 
     #[test]
@@ -2699,6 +2774,7 @@ mod tests {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_percussion_gain: None,
+            b3_percussion_envelope: None,
             b3_processor: None,
             ..FirmwareOptions::firmware_all()
         };
@@ -2719,9 +2795,39 @@ mod tests {
     }
 
     #[test]
+    fn legacy_reverb_restores_the_engine_fdn_and_the_firmware_reverb_is_the_default() {
+        // D410: the reverb ports are in the default; `--legacy-reverb` (alias `--engine-reverb`)
+        // restores the D173 set and wins over `--firmware-reverb` in either order.
+        let mut e = Stage4Engine::new(48_000.0);
+        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.reverb));
+        let o = FirmwareOptions::from_args(&args(&["--legacy-reverb"])).unwrap();
+        assert!(!o.fx.reverb && !o.fx.reverb_mix && o.fx.ports_on().len() == 6);
+        assert_eq!(o.fx, FirmwareFx::PARITY);
+        assert!(o.summary().contains("legacy-reverb"), "{}", o.summary());
+        o.apply_to(&mut e);
+        assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.reverb
+            && !c.firmware_fx.reverb_mix
+            && c.firmware_fx.delay_laws));
+        FirmwareOptions::default().apply_to(&mut e);
+        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.reverb));
+        for a in [
+            ["--engine-reverb", "--firmware-reverb"],
+            ["--firmware-reverb", "--legacy-reverb"],
+        ] {
+            let o = FirmwareOptions::from_args(&args(&a)).unwrap();
+            assert_eq!(o.fx, FirmwareFx::PARITY, "{a:?}");
+        }
+        assert_eq!(
+            FirmwareOptions::legacy_all().fx,
+            FirmwareFx::LEGACY,
+            "--legacy-all keeps the engine reverb too"
+        );
+    }
+
+    #[test]
     fn firmware_reverb_flag_switches_only_the_reverb() {
         let o = FirmwareOptions::from_args(&args(&["--firmware-reverb"])).unwrap();
-        assert!(o.fx.reverb && o.fx.ports_on().len() == 7 && !o.fx.reverb_mix);
+        assert!(o.fx.reverb && o.fx.ports_on().len() == 8 && o.fx.reverb_mix);
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
         assert!(e.fx_chains.iter().all(|c| c.firmware_fx.reverb));
@@ -2729,14 +2835,22 @@ mod tests {
             e.fx_chains.iter().all(|c| c.firmware_fx.delay_laws),
             "PARITY ports stay on (D173)"
         );
-        assert!(o.summary().contains("reverb"));
+        assert_eq!(
+            o.summary(),
+            "defaults",
+            "the reverb is a default since D410"
+        );
         o.apply_exact(&mut e);
         assert!(e
             .fx_chains
             .iter()
             .all(|c| c.firmware_fx.reverb && c.firmware_fx.compressor));
-        FirmwareOptions::default().apply_exact(&mut e);
+        FirmwareOptions::from_args(&args(&["--legacy-reverb"]))
+            .unwrap()
+            .apply_exact(&mut e);
         assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.reverb));
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.reverb));
     }
 
     #[test]
@@ -2834,6 +2948,7 @@ mod tests {
             b3_bass_processor: None,
             b3_bass_exact: None,
             b3_percussion_gain: None,
+            b3_percussion_envelope: None,
             b3_processor: None,
             ..Default::default()
         };
@@ -2859,7 +2974,7 @@ mod tests {
     fn summary_lists_active_paths() {
         assert_eq!(FirmwareOptions::default().summary(), "defaults");
         let s = FirmwareOptions::firmware_all().summary();
-        assert!(s.contains("tone=Firmware") && s.contains("fx") && !s.contains("legacy-piano"));
+        assert!(s.contains("tone=Firmware") && !s.contains("legacy-piano"));
         let shaped = FirmwareOptions {
             synth_shape_milli: Some(250),
             ..Default::default()
@@ -2868,6 +2983,39 @@ mod tests {
         assert!(FirmwareOptions::legacy_all()
             .summary()
             .contains("legacy-piano"));
+    }
+
+    #[test]
+    fn apply_exact_sets_and_clears_the_b3_percussion_switches() {
+        // the standalone applies options through `apply_exact` (`SetFirmwareOptions`)
+        let mut e = Stage4Engine::new(48_000.0);
+        let on = FirmwareOptions {
+            b3_percussion_gain: Some(true),
+            b3_percussion_envelope: Some(true),
+            ..FirmwareOptions::default()
+        };
+        on.apply_exact(&mut e);
+        for organ in [&e.organ_a, &e.organ_b] {
+            assert!(organ.percussion_fw_gain_on() && organ.percussion_fw_env_on());
+        }
+        FirmwareOptions::default().apply_exact(&mut e);
+        for organ in [&e.organ_a, &e.organ_b] {
+            assert!(!organ.percussion_fw_gain_on() && !organ.percussion_fw_env_on());
+        }
+    }
+
+    #[test]
+    fn b3_percussion_envelope_switch_parses_applies_and_describes() {
+        let o = FirmwareOptions::from_args(&args(&["--b3-percussion-envelope", "on"])).unwrap();
+        assert_eq!(o.b3_percussion_envelope, Some(true));
+        assert!(o.summary().contains("b3-percussion-envelope=on"));
+        let mut e = Stage4Engine::new(48_000.0);
+        assert!(!e.organ_a.percussion_fw_env_on());
+        apply_b3_percussion_envelope(&mut e, o.b3_percussion_envelope);
+        assert!(e.organ_a.percussion_fw_env_on() && e.organ_b.percussion_fw_env_on());
+        apply_b3_percussion_envelope(&mut e, Some(false));
+        assert!(!e.organ_a.percussion_fw_env_on() && !e.organ_b.percussion_fw_env_on());
+        assert!(FirmwareOptions::from_args(&args(&["--b3-percussion-envelope", "maybe"])).is_err());
     }
 
     #[test]
@@ -3076,6 +3224,16 @@ mod tests {
     }
 
     #[test]
+    fn compressor_response_is_opt_in_and_parses() {
+        let d = FirmwareOptions::default();
+        assert!(
+            !d.fx.compressor_response && !FirmwareOptions::firmware_all().fx.compressor_response
+        );
+        let o = FirmwareOptions::from_args(&args(&["--fx-compressor-response"])).unwrap();
+        assert!(o.fx.compressor_response && o.summary().contains("fx-compressor-response"));
+    }
+
+    #[test]
     fn pump_clock_law_parses_summarizes_and_applies_to_fx_chains() {
         let d = FirmwareOptions::default();
         assert!(!d.fx.pump_clock_law && !FirmwareOptions::firmware_all().fx.pump_clock_law);
@@ -3134,7 +3292,7 @@ mod tests {
 
         let combined =
             FirmwareOptions::from_args(&args(&["--firmware-fx-ports", "parity"])).unwrap();
-        assert!(combined.fx.mod_fx_laws && combined.fx.mod2 && !combined.fx.reverb);
+        assert!(combined.fx.mod_fx_laws && combined.fx.mod2 && combined.fx.reverb);
 
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
