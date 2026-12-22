@@ -62,3 +62,68 @@ fn the_product_fast_path_resolves_ties_like_the_integer_path() {
         "tie, even"
     );
 }
+
+/// The compare chain that `round_exact` replaced: the reference of the differential test below.
+fn round_exact_by_compare(x: f64) -> E40 {
+    const LOW: u64 = (1 << 21) - 1;
+    let bits = x.to_bits();
+    let (low, base) = (bits & LOW, bits & !LOW);
+    let up = low > (1 << 20) || (low == (1 << 20) && base & (1 << 21) != 0);
+    let r = base + if up { 1 << 21 } else { 0 };
+    if ((r >> 52) & 0x7FF) < (1023 - 126) {
+        return E40(0.0);
+    }
+    E40(f64::from_bits(r))
+}
+
+/// Old against new rounding on exact bits: any pattern, then the tails around a tie (which is
+/// where the carry differs), a mantissa that carries into the exponent, zeros, the flush limit,
+/// saturated exponents and non-finite values.
+#[test]
+fn the_carry_rounding_equals_the_compare_rounding() {
+    let check = |raw: u64| {
+        let x = f64::from_bits(raw);
+        assert_eq!(
+            round_exact(x).0.to_bits(),
+            round_exact_by_compare(x).0.to_bits(),
+            "{raw:#018x}"
+        );
+    };
+    let tails = [0, 1, TIE - 1, TIE, TIE + 1, TIE_MASK];
+    let around = |raw: u64| {
+        for tail in tails {
+            for odd in [0, 1 << 21] {
+                check((raw & !(TIE_MASK | (1 << 21))) | odd | tail);
+            }
+        }
+    };
+    let flush = 2f64.powi(-126).to_bits();
+    for x in [
+        0,
+        flush,
+        flush - 1,
+        flush - (1 << 20),
+        2f64.powi(-127).to_bits(),
+        f64::from(f32::MAX).to_bits(),
+        f64::MAX.to_bits() - (1 << 22),
+        f64::INFINITY.to_bits(),
+        f64::NAN.to_bits(),
+        1.0_f64.to_bits() | 0x000F_FFFF_FFE0_0000,
+    ] {
+        for raw in [x, x | (1 << 63)] {
+            check(raw);
+            around(raw);
+        }
+    }
+    let mut s = 0x2545_f491_4f6c_dd1d_u64;
+    for _ in 0..200_000 {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        // finite patterns only here: the sum in the carry cannot overflow a finite f64
+        if f64::from_bits(s).is_finite() {
+            check(s);
+            around(s);
+        }
+    }
+}

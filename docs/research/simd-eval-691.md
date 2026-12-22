@@ -33,5 +33,5 @@ The cabinet rows are about 6 % of `idle` instructions and do not appear in the d
 ## Follow-ups
 
 - Block processing across racks, one SIMD lane per rack, for the rate matcher and the biquads: keeps each order, unlike vectorising inside one sum. Needs the engine to hand every rack a block first.
-- Two-lane `E40` arithmetic for the reverb (`PEx` / `PEy` run the same operation). The zero, tie and exponent-distance branches need a mask form; not prototyped.
+- Two-lane `E40` arithmetic for the reverb: tried, no gain ([fw-reverb-e40-lanes-691](fw-reverb-e40-lanes-691.md)).
 - Revisit the cabinet if the reverb stops dominating.

@@ -9,6 +9,7 @@ Each decision records **Context, Decision, Why, Alternatives, Impact**, plus **S
 | [D490](#d490-synth-cutoff-follows-the-firmware-knob-word-opt-in---synth-knob-words-the-stage-selection-is-verified) | 2026-12-22 | Stored knob to common word 1 to corner, opt-in; `kFltType` and `osc_wave` stage selection verified on 225 recalled layers | proposed (renumber on merge) |
 | [D487](#d487-modern-ui-layer-select-and-layer-onoff-are-separate-buttons) | 2026-12-21 | Modern UI: layer select and layer on/off are separate buttons | proposed |
 | [D463](#d463-the-plugin-editor-skips-the-egui-pass-while-nothing-changed) | 2026-12-22 | The plugin editor runs the egui pass only on input, a due repaint, a change its probe sees or a 250 ms heartbeat; passes go from about 64/s to 4/s when idle | proposed (renumber on merge) |
+| [D507](#d507-no-two-lane-simd-for-the-reverb-arithmetic-the-e40-rounding-uses-one-carry) | 2026-12-22 | Two SSE2 lanes for `E40` give no gain and are not adopted; the scalar rounding loses its compare chain (bit identical) | proposed (renumber on merge) |
 | [D502](#d502-plugin-editor-on-windows-follows-the-monitor-dpi-and-fits-the-work-area) | 2026-12-22 | Windows editor renders at the monitor DPI while the host sets no content scale, and shrinks to fit the work area (issue #994) | proposed (renumber on merge) |
 | [D466](#d466-the-b3-bass-stage-follows-drawbars-and-percussion-harmonic-g-stops-halving-after-three-steps) | 2026-12-22 | Opt-in Bass stage reads per footage and per harmonic key tables; `phi` capped | proposed (renumber on merge) |
 | [D443](#d443-the-plugin-editor-paints-only-when-the-picture-changes) | 2026-12-21 | The plugin editor paints only when the picture changes, with a 250 ms heartbeat; idle CPU in a software GL test falls from 249 to 52 percent of one core | proposed |
@@ -4551,3 +4552,13 @@ The rate matches in all three; the score of the clock word is better than flag o
 - **Why:** A mouse has no long press convention, and each action should take one click whatever has the focus.
 - **Alternatives:** Keep the hardware-like single button (rejected: the reported problem); double click to toggle (rejected: not discoverable).
 - **Impact:** `modern_ui/bays/`, `modern_ui/zones.rs`, [control-inventory](specs/control-inventory.md) 9b.2. Faders are 22 px shorter. The classic panel is unchanged.
+
+### D507. No two-lane SIMD for the reverb arithmetic; the E40 rounding uses one carry
+
+- **Status:** proposed (renumber on merge; D505, D506 and D510 are used by open pull requests).
+- **Decided by:** pending (owner).
+- **Context:** Issues #691 and #654: the firmware reverb is the main cost of heavy presets. About 40 to 50 % of one reverb call is the 40-bit arithmetic. `PEx` and `PEy` run the same operation, so two SIMD lanes looked promising.
+- **Decision:** Keep the scalar arithmetic. Replace the compare chain of `round_exact` with `half - 1 + odd` and a mask.
+- **Why:** Three SSE2 variants, all bit identical after testing, measured from no gain to 9 % slower ([fw-reverb-e40-lanes-691](research/fw-reverb-e40-lanes-691.md)). The carry form is exact by construction and saves a few percent of instructions.
+- **Alternatives:** Keep the SSE2 lanes (rejected: slower once correct with zeros, and more code); AVX2 (not tried: needs runtime detection and does not remove the packing); lanes across racks (not prototyped, needs block processing).
+- **Impact:** `fx/fw_ext40.rs`, `fx/fw_ext40/fast_tests.rs`. Output unchanged.

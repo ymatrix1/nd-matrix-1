@@ -158,9 +158,10 @@ fn pack_product(neg: bool, r: u64, lsb: i32) -> E40 {
 fn round_exact(x: f64) -> E40 {
     const LOW: u64 = (1 << 21) - 1;
     let bits = x.to_bits();
-    let (low, base) = (bits & LOW, bits & !LOW);
-    let up = low > (1 << 20) || (low == (1 << 20) && base & (1 << 21) != 0);
-    let r = base + if up { 1 << 21 } else { 0 };
+    // just under half a unit, plus one when the kept part is odd, carries exactly when the
+    // tail is above half, or equal to half with an odd kept part
+    let odd = (bits >> 21) & 1;
+    let r = (bits + (LOW >> 1) + odd) & !LOW;
     if ((r >> 52) & 0x7FF) < (1023 - 126) {
         return E40(0.0);
     }
