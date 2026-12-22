@@ -29,7 +29,7 @@ A first version looked 10 to 18 % faster. It never detected product ties (`movem
 
 `round_exact` added a compare chain (`low > half or (low == half and odd)`). It now adds `half - 1 + odd` and masks, which carries in exactly the same cases. Every `E40` add and most products pass through it, in the reverbs and in the Leslie. `fw_ext40::fast_tests::the_carry_rounding_equals_the_compare_rounding` compares old and new on tails around the tie, carries into the exponent, zeros, the flush limit, saturated and non-finite patterns.
 
-Instructions, `ns4 bench --blocks 200 --warmup 100`, output hashes and `render_hash` equal to `main`:
+The hashes of `worst`, `typical`, `idle`, `release`, `worst-fw-chorus` and `worst-fw-spin` and the `render_hash` output equal `main`. Instructions, `ns4 bench --blocks 200 --warmup 100` (the other three scenarios were not counted):
 
 | Scenario | before | after |
 |---|---|---|
@@ -37,7 +37,18 @@ Instructions, `ns4 bench --blocks 200 --warmup 100`, output hashes and `render_h
 | typical | 4.341 G | 4.261 G (-1.8 %) |
 | idle | 4.670 G | 4.665 G (-0.1 %) |
 
-Mean and p99 time per block: measurement still running, not yet recorded.
+Time per block, `--blocks 600`, 20 alternating pairs pinned to one core. The median columns are each binary's median; the ratio is the median of the per pair ratios (after / before) with its quartiles:
+
+| Scenario | | before, ms | after, ms | ratio (quartiles) |
+|---|---|---|---|---|
+| worst | mean | 4.072 | 3.970 | 0.982 (0.942 to 1.018) |
+| worst | p99 | 5.015 | 4.867 | 1.021 (0.966 to 1.076) |
+| typical | mean | 1.722 | 1.801 | 0.973 (0.903 to 1.017) |
+| typical | p99 | 2.362 | 2.288 | 0.965 (0.897 to 1.009) |
+| idle | mean | 1.787 | 1.811 | 1.013 (0.976 to 1.063) |
+| idle | p99 | 2.264 | 2.401 | 1.026 (0.979 to 1.091) |
+
+**No gain in block time is measurable.** On the reverb call alone (30 pairs, best of 200 windows each) the paired ratio was 0.986 and 0.969 for types 4 and 9, against 0.999 and 1.004 for the unchanged `f32` path.
 
 ## Implications
 
