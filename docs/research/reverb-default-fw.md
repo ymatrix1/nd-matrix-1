@@ -1,5 +1,7 @@
 # Native firmware reverb against the oracle, and the default flip (D410, flipped)
 
+> 2026-12-22: the engine FDN reverb measured here was deleted ([D1094](../decisions/D1094-the-engine-fdn-reverb-is-deleted.md)). FDN figures and commands that select it are historical.
+
 - **Checked:** 2026-12-21.
 - **Sources:** PR #1000 note `lle-reverb-compare.md` (firmware oracle vs native FDN, impulse / chord / burst at 48 kHz), `fx/fw_rvbm.rs` (`FwReverbMulti`, word for word equal to the sharc-fx oracle, `tests_fw_rvbm_golden.rs`, `tests_fw_rvbm_long.rs`), `crates/nord-tools/src/reverb_default_check.rs` and `bin/reverb_default_ab.rs` (this change), `tools/synth_validate.py` (17 clips), `bin/program_sweep.rs` (384 programs), [fx-defaults-flip](fx-defaults-flip.md) (boot word `kRvbAmt` 38, D308), [lle-program-reverb](lle-program-reverb.md) s6 (D349). No hardware reverb tail clip exists locally.
 - **Question:** The owner decided on 2026-12-21 that the native reverb follows the firmware. What is the smallest change that makes the render do that, and does it pass the D22 / D136 guard?

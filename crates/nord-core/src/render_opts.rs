@@ -858,7 +858,7 @@ impl FirmwareOptions {
         for flag in ["--legacy-reverb", "--engine-reverb"] {
             if args.iter().any(|a| a == flag) {
                 return Err(format!(
-                    "{flag} was removed with the engine reverb (D506): the firmware reverb always runs"
+                    "{flag} was removed with the engine reverb (D1094): the firmware reverb always runs"
                 ));
             }
         }

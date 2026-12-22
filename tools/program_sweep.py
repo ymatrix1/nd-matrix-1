@@ -198,7 +198,7 @@ STATUS: dict[str, tuple[str, str, str]] = {
     "fx.reverb": (
         A,
         A,
-        "effects-and-routing: ported firmware reverb routines (D410, D506); model-to-type map ASSUMED",
+        "effects-and-routing: ported firmware reverb routines (D410, D1094); model-to-type map ASSUMED",
     ),
     "routing.split": (
         A,

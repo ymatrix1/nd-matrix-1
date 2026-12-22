@@ -1,4 +1,4 @@
-//! The reverb in the layer chain: every model runs a ported firmware routine (D506).
+//! The reverb in the layer chain: every model runs a ported firmware routine (D1094).
 
 use super::*;
 

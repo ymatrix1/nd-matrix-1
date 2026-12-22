@@ -1,4 +1,4 @@
-//! Reverb stage of the per-layer FX chain: the ported firmware routines (D506).
+//! Reverb stage of the per-layer FX chain: the ported firmware routines (D1094).
 
 use super::*;
 

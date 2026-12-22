@@ -64,7 +64,7 @@ impl FirmwareFx {
     }
 
     /// Parses a `--firmware-fx-ports` list (`mod1,eq`; `all` = every port, `parity` is its old
-    /// name since the reverb stopped being a port, D506) and switches those ports on.
+    /// name since the reverb stopped being a port, D1094) and switches those ports on.
     pub fn enable_ports(&mut self, list: &str) -> Result<(), String> {
         for item in list.split(',').map(str::trim).filter(|s| !s.is_empty()) {
             if item == "all" || item == "parity" {

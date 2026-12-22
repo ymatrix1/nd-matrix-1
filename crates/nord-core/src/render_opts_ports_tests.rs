@@ -365,10 +365,10 @@ fn wired_word_flags_parse_summarize_and_apply() {
 
 #[test]
 fn the_removed_engine_reverb_flags_are_refused() {
-    // D506: the engine reverb is gone, so a flag that asked for it must not render the firmware
+    // D1094: the engine reverb is gone, so a flag that asked for it must not render the firmware
     // reverb in silence.
     for flag in ["--legacy-reverb", "--engine-reverb"] {
         let err = FirmwareOptions::from_args(&args(&[flag])).unwrap_err();
-        assert!(err.contains(flag) && err.contains("D506"), "{err}");
+        assert!(err.contains(flag) && err.contains("D1094"), "{err}");
     }
 }

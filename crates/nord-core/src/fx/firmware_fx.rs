@@ -16,7 +16,7 @@
 ///   `LayerFxChain::delay_rate_raw` (the preset's 14 bit value, set by `apply_fx_chain`); without
 ///   it, or in tempo sync, the engine time law is used. The firmware cross-fades two taps for
 ///   45 ms when the value changes; the engine keeps its own slew.
-/// * The reverb is not a switch: every type runs its ported firmware routine (D506), which mixes
+/// * The reverb is not a switch: every type runs its ported firmware routine (D1094), which mixes
 ///   dry and wet itself from the `kRvbAmt` words and adds 4 frames of latency.
 /// * `compressor`: the layer compressor is the firmware gain computer ([`super::FwCompressor`])
 ///   with the `kCmpAmt` words. Algorithm VERIFIED, `kCmpAmt` words VERIFIED, slope and log gain
