@@ -126,7 +126,7 @@ The oracle side is `lle_full_census.run_oracle` (variant `dry`) over the rows of
 ## Implications
 
 - The organ defaults and `render_hash` are unchanged; every gain in the engine needs an option.
-- With its options the organ is within 1 dB of the firmware for Pipe, for Vox below 9 kHz and for the B3 with the rotary off. The Leslie is the largest B3 gap left.
+- With its options the median gap is under 1 dB for Pipe, for Vox below 9 kHz and for the B3 without a Bass layer with the rotary off (1.9 dB with one). The Leslie is the largest B3 gap left.
 - Organ scores made against the LLE before D1316a are not comparable, the organ-involving rows of earlier censuses included.
 
 ## Follow-ups
