@@ -3,6 +3,7 @@
 use super::epchain::EpChain;
 use super::epdma::EpDma;
 use super::fir_accel::FirAccel;
+use super::iir_accel::IirAccel;
 use super::ringdma::RingDma;
 use super::sc57x::Sc57x;
 use super::smpflash::SmpFlash;
@@ -156,6 +157,16 @@ impl Core {
         self.periph.as_mut()?.fir_accel.as_mut()
     }
 
+    /// Switches on the ADSP-214xx IIR accelerator (`DM(0x5200..=0x521C)`).
+    pub fn enable_iir_accel(&mut self) {
+        self.periph.get_or_insert_with(Default::default).iir_accel = Some(IirAccel::default());
+    }
+
+    /// The IIR accelerator model, if enabled.
+    pub fn iir_accel(&mut self) -> Option<&mut IirAccel> {
+        self.periph.as_mut()?.iir_accel.as_mut()
+    }
+
     /// Switches on the census of every data access outside SRAM (IOP window and system range).
     pub fn enable_access_log(&mut self) {
         self.periph.get_or_insert_with(Default::default).log = Some(AccessLog::default());
@@ -205,10 +216,12 @@ impl Core {
         Self::periph_range(addr)
             || self.flash_claims(addr)
             || (addr < 0x4_0000
-                && self
-                    .periph
-                    .as_ref()
-                    .is_some_and(|p| p.epdma.is_some() || p.log.is_some() || p.epchain.is_some()))
+                && self.periph.as_ref().is_some_and(|p| {
+                    p.epdma.is_some()
+                        || p.log.is_some()
+                        || p.epchain.is_some()
+                        || p.iir_accel.is_some()
+                }))
     }
 
     /// Register read through the models (`None` = not modelled or scripted by `--dev`).
@@ -245,6 +258,9 @@ impl Core {
         }
         if let Some(f) = p.fir_accel.as_ref().filter(|_| FirAccel::contains(addr)) {
             v = Some(f.read(addr));
+        }
+        if let Some(i) = p.iir_accel.as_mut().filter(|_| IirAccel::contains(addr)) {
+            v = Some(i.read(addr));
         }
         if v.is_some() {
             self.device_reads += 1;
@@ -286,6 +302,9 @@ impl Core {
             f.write(addr, v)
         } else if let Some(f) = p.fir_accel.as_mut().filter(|_| FirAccel::contains(addr)) {
             f.write(addr, v, &mut CoreBus(self));
+            true
+        } else if let Some(i) = p.iir_accel.as_mut().filter(|_| IirAccel::contains(addr)) {
+            i.write(addr, v, &mut CoreBus(self));
             true
         } else if let Some(r) = p.ringdma.as_mut().filter(|_| RingDma::contains(addr)) {
             r.write(v, &mut CoreBus(self));
@@ -546,5 +565,23 @@ mod tests {
         c.dm_write(CHNPTR, DMA_BASE | 0xE_31F2).unwrap();
         assert_eq!(c.dm_read(CHNPTR), Ok(DMA_BASE | 0xE_31F2));
         assert_eq!(c.dm_read(DMASTAT), Ok(0x40));
+    }
+
+    #[test]
+    fn iir_accel_is_off_by_default_and_claims_its_registers_when_enabled() {
+        use crate::core::periph::iir_accel::{CTL1, DMASTAT};
+        let mut c = Core::new(&[]);
+        assert!(c.iir_accel().is_none());
+        c.dm_write(DMASTAT, 0x40).unwrap();
+        assert_eq!(
+            c.dm_read(DMASTAT),
+            Ok(0x40),
+            "plain memory without the model"
+        );
+        c.enable_iir_accel();
+        assert_eq!(c.dm_read(DMASTAT), Ok(0), "no run yet");
+        c.dm_write(CTL1, 0x10F).unwrap();
+        assert_eq!(c.iir_accel().unwrap().runs, 1);
+        assert_eq!(c.dm_read(DMASTAT), Ok(0x60));
     }
 }

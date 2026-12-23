@@ -86,13 +86,13 @@ use nord_lle::engine::{LleEngine, Precision};
 use nord_lle::keybed::{InputMode, PacedHost};
 use nord_lle::load::{build_chips, default_routes, read_dir};
 use nord_lle::sample_bind_at::BindAtArm;
+use nord_lle::scheduled::ScheduledMessagesArm;
 use nord_lle::telemetry::LleTierTelemetry;
 use nord_lle::tier_chips::build_tiered_chips;
 use nord_lle::tiers::{EngineTiers, SharcTier};
 use nord_sharc::audio_clock::FRAME_RATE_HZ;
 use nord_sharc::runner::audio::wav_bytes;
 use report::{level, ms, stage, write_msgs};
-use scheduled::ScheduledMessagesArm;
 use std::fmt::Write as _;
 use std::time::Instant;
 
@@ -112,8 +112,6 @@ mod report;
 mod rwatch;
 #[path = "lle_engine_run/sample.rs"]
 mod sample;
-#[path = "lle_engine_run/scheduled.rs"]
-mod scheduled;
 #[path = "lle_engine_run/smp_trace.rs"]
 mod smp_trace;
 #[path = "lle_engine_run/sy_trace.rs"]

@@ -118,12 +118,12 @@ Corrections found on the way: `ICPDIN` bit 0 is SCL and bit 1 SDA (the comment h
 | `CPU_HZ` 456 MHz, `CYCLES_PER_TICK`, `HARDWARE_TICK_INSNS` | used only by `--tick-budget hardware`; 375 MHz is the 15,625 row | none at the default budget | OQ47. Corroboration: part suffix `4` = 456 MHz grade; `SYSCLK2` = ARM / 2 is fixed; UART divisor 456 gives 31250 baud only at 228 MHz (UART2 = DIN port is itself `ASSUMED`) |
 | `CHUNK` 200,000 | 100,000, 400,000 | boot only | boot-loop granularity; no hardware counterpart |
 | `BOOT_BUDGET` 1.5 G | 300 M | none | a bound only |
-| **`tick_step` 5,000 (boot time per tick read)** | 1,000 | **moved: content, order, cores pno1, pno2, org1, org2, fx1, fx2** | OQ84 |
+| **`tick_step` 5,000 (boot time per tick read)** | 1,000 | **moved: content, order, cores pno1, pno2, org1, org2, fx1, fx2** | OQ84, s5.7 |
 | same | 20,000 | none (ARM hash) | OQ84 |
-| **`PAD` `[1,1,1,0,0]`** | all 0 | moved: order | OQ85 |
-| same | all 1 | none (ARM hash) | OQ85 |
+| `PAD` `[1,1,1,0,0]` (now `VERIFIED`, s5.7) | all 0 | moved: order | settled |
+| same | all 1 | none (ARM hash) | settled |
 | `SPIBUF` reads 0 | reads 1 | moved: content, order, cores pno1, fx1, fx2 | DSP replies on SPI1 (OQ51) |
-| `ZeroR5` (`spi_count_check`) | `r5 = 1` | moved: message count, content, order, core pno1 | OQ85 |
+| `ZeroR5` (`spi_count_check`) | `r5 = 1` | moved: message count, content, order, core pno1 | s5.7: `r5` is already 0 |
 | same | stub removed | none | |
 | `POLL_LIMIT` 40 | 20, 80 | boot only | breaker heuristic; replaced by device models (OQ51) |
 | `POLL_VALUES` | first two swapped | boot only | OQ51 |
@@ -133,7 +133,7 @@ Corrections found on the way: `ICPDIN` bit 0 is SCL and bit 1 SDA (the comment h
 | `CP15_CACHE_TYPE`, `CP15_ID` | 32 KB encoding, r0p0 | none | ARM926EJ-S TRM or a read on the unit. The data sheet agrees on 16 KB + 16 KB |
 | EEPROM `PAGE` 128 | 64, 256 | none (no store in this run) | the firmware's write split (OQ51) |
 | `mem.rs` all pages RWX | not a value | not measured | MMU tables; the harness skips the MMU enable |
-| `DEVICE_WINDOWS`, `TICK_ADDRESS`, `MD_END` | not tried | not measured | `DEVICE_WINDOWS` covers the data sheet ranges; `TICK_ADDRESS` is a firmware literal |
+| `DEVICE_WINDOWS`, `MD_END` | not tried | not measured | `DEVICE_WINDOWS` covers the data sheet ranges |
 | PRU bytes, McASP1 `PDIN` / `XSTAT`, GPIO pin (`poll.rs` `ALLOW`) | leave-one-out, [arm-poll-census](arm-poll-census.md) s3 | boot hangs or slows without them | PRU program, schematic (OQ51) |
 
 Not in the default lane run, so not measured: `flash_dev.rs` and `library.rs` (no flash is attached), `uart.rs` `IIR` / `LSR` bits (row A02, `ns4-lla2`), `dsp_return.rs` (rows A12 / A13, `ns4-llab`), `GpioReady` / `StatusReady` (sound bind only), `tools/arm_flash_model.py`.
@@ -177,6 +177,25 @@ NS4_ARM_CODE_168="$PWD/target/fw168/bank0_CODE.bin" NS4_ARM_SRAM_168="$PWD/targe
 ```bash
 git worktree add ../sens HEAD
 python tools/lle_sensitivity.py --tree ../sens --images target/lle168 --out sens.tsv
+```
+
+### 5.7 Tick word, pad flags and `r5` checked on the images
+
+- **Checked:** 2026-12-23. **Sources (local, never committed):** OS v1.66 and v1.68 updates (`tools/nord_os_urls.py`), bank 0 images.
+
+| Item | Result | Tag |
+|---|---|---|
+| `TICK_ADDRESS` | the handler of system interrupt 22 (`0x800007D8`) adds 1 per call | `VERIFIED` |
+| `PAD` | the port object the firmware builds holds `1,1,1,0,0` at `+0x90..+0x94` | `VERIFIED` (values) |
+| `ZeroR5` | `r5` is already 0 at all 24 boot hits, so the stub changes nothing there | `ASSUMED` on hardware (what `r5` counts: OQ85) |
+| `tick_step` 5,000 | a boot moved only by the timer interrupt (19,000 instructions per tick) equals a step of 1,000; 5,000 sends those messages plus 56 (path 2: FX 40, PNO 16) | `ASSUMED`, default unchanged (OQ84) |
+
+The timer driven boot injects the interrupt only while IRQs are enabled and models no other interrupt. It reaches the main loop after about 265,000 ticks (11 s at 24 kHz). No value or digest changed.
+
+```bash
+NS4_ARM_CODE_166="$PWD/target/fw_unpacked/bank0_CODE.bin" NS4_ARM_SRAM_166="$PWD/target/fw_unpacked/bank0_SRAM.bin" \
+  NS4_ARM_CODE_168="$PWD/target/fw168/bank0_CODE.bin" NS4_ARM_SRAM_168="$PWD/target/fw168/bank0_SRAM.bin" \
+  cargo test --release -p nord-arm --lib firmware_evidence
 ```
 
 ## 6. SY voice return constants (A12, A13)

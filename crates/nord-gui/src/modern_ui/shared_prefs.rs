@@ -140,6 +140,7 @@ pub fn save_app_prefs(path: &Path, old: &ModernUiPrefs, new: ModernUiPrefs) -> R
         file.library_path = new.library_path.clone();
         file.last_program_entry = new.last_program_entry.clone();
         file.audio_output_device = new.audio_output_device.clone();
+        file.audio_buffer_frames = new.audio_buffer_frames;
     });
     match merged {
         Ok(_) => Ok(()),
@@ -194,6 +195,21 @@ mod tests {
         assert_eq!(stored_plugin_window(&path), Some((1500, 940)));
         store_plugin_window(&path, (10, 10)).unwrap();
         assert_eq!(stored_plugin_window(&path), None, "unusable size ignored");
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn the_app_saves_its_buffer_size_and_the_plugin_keeps_it() {
+        let path = temp("buffer");
+        let start = snapshot(&ModernUiState::new(true), None);
+        store_plugin_window(&path, (1500, 940)).unwrap();
+        let mut picked = start.clone();
+        picked.audio_buffer_frames = Some(256);
+        save_app_prefs(&path, &start, picked).unwrap();
+        let mut plugin = start.clone();
+        plugin.light_mode = true;
+        store_changes(&path, &start, &plugin).unwrap();
+        assert_eq!(load_from(&path).unwrap().audio_buffer_frames, Some(256));
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 

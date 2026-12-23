@@ -10,6 +10,7 @@
 use crate::arm::{ArmHost, ArmTierStats};
 use crate::tiers::ArmTier;
 use nord_arm::machine::system::Message;
+use nord_core::lle_io::telemetry::OLED_BYTES;
 use nord_core::lle_io::PanelEvent;
 use std::collections::VecDeque;
 
@@ -146,6 +147,9 @@ impl<A: ArmHost> ArmHost for PacedHost<A> {
 
     fn panel(&mut self, e: PanelEvent) -> bool {
         self.inner.panel(e)
+    }
+    fn oled(&self, out: &mut [[u8; OLED_BYTES]; 2]) -> bool {
+        self.inner.oled(out)
     }
 
     /// The inner hash, with the bytes still on the line and the line credit mixed in so two runs

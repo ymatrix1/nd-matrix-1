@@ -1,27 +1,25 @@
 //! CPAL audio output stream and MIDIR MIDI input listener.
 
-use super::audio_devices::{
-    audio_devices, pick_device_index, AudioDeviceChoice, AudioDeviceCtl, AudioDevicesWorker,
-};
-use super::buffer::{buffer_frames_from_args, clamp_buffer, stream_config, with_buffer_fallback};
-use super::callback::AudioCallback;
-use super::control::ControlLink;
-use super::frame::{render_frame_to_f32, render_frame_to_i16};
-use super::meter::AudioMeter;
+use super::audio_devices::audio_devices;
+use super::buffer::buffer_frames_from_args;
 use super::midi_ports::{midi_ports, pick_port, MidiChoice, MidiCtl, MidiPortsWorker};
+use super::output::Output;
 use super::priority::boost_current_thread;
-use super::{standalone_engine, AudioCommand, AudioHandle};
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use crossbeam_channel::{Receiver, Sender};
+#[cfg(test)]
+use super::AudioCommand;
+use super::AudioHandle;
 use midir::{Ignore, MidiInput, MidiInputConnection};
-use nord_core::engine::TelemetryCell;
 use nord_core::fx_pool::FxPool;
 use nord_core::midi::MidiEvent;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 /// Spawns the audio output stream (CPAL) and MIDI input listener (MIDIR).
-pub fn start_audio_and_midi(active_keys: Arc<[AtomicBool; 128]>) -> AudioHandle {
+/// `saved_buffer` is the buffer size chosen in the UI; `--audio-buffer` wins over it.
+pub fn start_audio_and_midi(
+    active_keys: Arc<[AtomicBool; 128]>,
+    saved_buffer: Option<u32>,
+) -> AudioHandle {
     let (mut handle, rx) = AudioHandle::standalone();
     let (ports, ports_worker) = midi_ports();
     handle.set_midi_ports(ports);
@@ -35,10 +33,10 @@ pub fn start_audio_and_midi(active_keys: Arc<[AtomicBool; 128]>) -> AudioHandle 
     let telemetry = handle.telemetry().cell();
     let meter = Arc::clone(handle.meter());
     let argv: Vec<String> = std::env::args().collect();
-    let buffer = buffer_frames_from_args(&argv);
+    let buffer = buffer_frames_from_args(&argv).or(saved_buffer);
     let boost = !argv.iter().any(|a| a == "--no-thread-boost");
     std::thread::spawn(move || {
-        run_cpal_audio(
+        Output::new(
             audio_rx,
             control,
             to_audio,
@@ -47,7 +45,8 @@ pub fn start_audio_and_midi(active_keys: Arc<[AtomicBool; 128]>) -> AudioHandle 
             buffer,
             boost,
             devices_worker,
-        );
+        )
+        .run();
     });
 
     // 2. Spawn MIDI In Listener
@@ -58,188 +57,6 @@ pub fn start_audio_and_midi(active_keys: Arc<[AtomicBool; 128]>) -> AudioHandle 
     });
 
     handle
-}
-
-#[allow(clippy::too_many_arguments)]
-fn run_cpal_audio(
-    rx: Receiver<AudioCommand>,
-    control: Option<Arc<ControlLink>>,
-    to_audio: Sender<AudioCommand>,
-    telemetry: Arc<TelemetryCell>,
-    meter: Arc<AudioMeter>,
-    buffer_frames: Option<u32>,
-    boost: bool,
-    worker: AudioDevicesWorker,
-) {
-    let mut choice = AudioDeviceChoice::SystemDefault;
-    let mut active_stream: Option<(String, cpal::Stream)> = None;
-    refresh_audio_output(
-        &rx,
-        &control,
-        &to_audio,
-        &telemetry,
-        &meter,
-        buffer_frames,
-        boost,
-        &worker,
-        &choice,
-        &mut active_stream,
-    );
-    while let Ok(ctl) = worker.rx.recv() {
-        if let AudioDeviceCtl::Select(c) = ctl {
-            choice = c;
-        }
-        refresh_audio_output(
-            &rx,
-            &control,
-            &to_audio,
-            &telemetry,
-            &meter,
-            buffer_frames,
-            boost,
-            &worker,
-            &choice,
-            &mut active_stream,
-        );
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn refresh_audio_output(
-    rx: &Receiver<AudioCommand>,
-    control: &Option<Arc<ControlLink>>,
-    to_audio: &Sender<AudioCommand>,
-    telemetry: &Arc<TelemetryCell>,
-    meter: &Arc<AudioMeter>,
-    buffer_frames: Option<u32>,
-    boost: bool,
-    worker: &AudioDevicesWorker,
-    choice: &AudioDeviceChoice,
-    active_stream: &mut Option<(String, cpal::Stream)>,
-) {
-    let bin = super::garbage::spawn_reaper();
-    let host = cpal::default_host();
-    let devices_vec: Vec<cpal::Device> = host
-        .output_devices()
-        .map(|it| it.collect())
-        .unwrap_or_default();
-    let names: Vec<String> = devices_vec
-        .iter()
-        .map(|d| d.name().unwrap_or_else(|_| "Unnamed Output".to_string()))
-        .collect();
-
-    let picked: Option<(String, cpal::Device)> = match choice {
-        AudioDeviceChoice::SystemDefault => host.default_output_device().map(|d| {
-            let n = d.name().unwrap_or_else(|_| "Default Output".to_string());
-            (n, d)
-        }),
-        AudioDeviceChoice::Named(_) => pick_device_index(&names, choice).and_then(|i| {
-            devices_vec
-                .into_iter()
-                .nth(i)
-                .map(|d| (names[i].clone(), d))
-        }),
-    };
-
-    let Some((target_name, device)) = picked else {
-        *active_stream = None;
-        let msg = "No matching audio output device found.".to_string();
-        eprintln!("[Audio] {msg}");
-        worker.publish(names, choice.clone(), None, msg);
-        return;
-    };
-
-    if active_stream
-        .as_ref()
-        .is_some_and(|(cur, _)| cur == &target_name)
-    {
-        worker.publish(names, choice.clone(), Some(target_name), String::new());
-        return;
-    }
-
-    // Drop the old stream before opening the newly selected device.
-    *active_stream = None;
-
-    let config = match device.default_output_config() {
-        Ok(c) => c,
-        Err(e) => {
-            let msg = format!("Failed to get output config for '{target_name}': {e}");
-            eprintln!("[Audio] {msg}");
-            worker.publish(names, choice.clone(), None, msg);
-            return;
-        }
-    };
-
-    let sample_rate = config.sample_rate().0 as f32;
-    let channels = config.channels() as usize;
-    meter.set_sample_rate(sample_rate as u32);
-    eprintln!(
-        "[Audio] '{target_name}': {} Hz, {channels} ch, {:?}, device buffer {}",
-        sample_rate as u32,
-        config.sample_format(),
-        match buffer_frames {
-            Some(n) => format!("{n} frames (--audio-buffer)"),
-            None => format!("driver default (supported {:?})", config.buffer_size()),
-        }
-    );
-
-    let supported = *config.buffer_size();
-    let requested = buffer_frames.map(|n| clamp_buffer(n, &supported));
-    let sample_format = config.sample_format();
-    let base_config: cpal::StreamConfig = config.into();
-    let build = |frames: Option<u32>| -> Result<cpal::Stream, String> {
-        let mut engine = standalone_engine(sample_rate);
-        engine.attach_telemetry(Arc::clone(telemetry));
-        // Raised like the callback thread.
-        engine.set_fx_pool(fx_pool(boost));
-        if let Some(link) = control {
-            link.attach(sample_rate, to_audio.clone());
-        }
-        let mut cb = AudioCallback::new(engine, rx.clone(), channels, Arc::clone(meter))
-            .with_thread_boost(boost)
-            .with_garbage(bin.clone());
-        let err_fn = |err| eprintln!("[Audio] Stream error: {}", err);
-        let cfg = stream_config(base_config.clone(), frames);
-        match sample_format {
-            cpal::SampleFormat::F32 => device.build_output_stream(
-                &cfg,
-                move |data: &mut [f32], _: &cpal::OutputCallbackInfo| {
-                    cb.run(data, render_frame_to_f32);
-                },
-                err_fn,
-                None,
-            ),
-            cpal::SampleFormat::I16 => device.build_output_stream(
-                &cfg,
-                move |data: &mut [i16], _: &cpal::OutputCallbackInfo| {
-                    cb.run(data, render_frame_to_i16);
-                },
-                err_fn,
-                None,
-            ),
-            other => return Err(format!("unsupported sample format {other:?}")),
-        }
-        .map_err(|e| e.to_string())
-    };
-
-    match with_buffer_fallback(requested, build) {
-        Ok(s) => match s.play() {
-            Ok(()) => {
-                *active_stream = Some((target_name.clone(), s));
-                worker.publish(names, choice.clone(), Some(target_name), String::new());
-            }
-            Err(e) => {
-                let msg = format!("Playback failed on '{target_name}': {e}");
-                eprintln!("[Audio] {msg}");
-                worker.publish(names, choice.clone(), None, msg);
-            }
-        },
-        Err(e) => {
-            let msg = format!("Could not open '{target_name}': {e}");
-            eprintln!("[Audio] {msg}");
-            worker.publish(names, choice.clone(), None, msg);
-        }
-    }
 }
 
 /// MIDI-in thread: owns the `midir` connection, follows the GUI's port choice and rescans on

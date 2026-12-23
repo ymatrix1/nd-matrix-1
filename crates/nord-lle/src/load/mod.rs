@@ -100,8 +100,12 @@ pub fn read_dir(dir: &Path) -> Result<Images, String> {
 /// Opt-in env var enabling the SHARC+ FIR0 accelerator on PNO core 1 (`core::periph::fir_accel`).
 pub const FIR_ACCEL_ENV: &str = "NS4_LLE_FIR_ACCEL";
 
+/// Opt-in env var enabling the ADSP-214xx IIR accelerator on the sample DSP
+/// (`core::periph::iir_accel`).
+pub const IIR_ACCEL_ENV: &str = "NS4_LLE_IIR_ACCEL";
+
 /// Whether an env var string enables an opt-in LLE feature (default off).
-pub fn fir_accel_enabled_value(val: Option<&str>) -> bool {
+pub fn opt_in_value(val: Option<&str>) -> bool {
     matches!(
         val.map(str::trim),
         Some("1" | "true" | "TRUE" | "yes" | "YES" | "on" | "ON")
@@ -116,8 +120,8 @@ pub fn periph_for(preset: &str) -> PeriphOpts {
     PeriphOpts {
         epdma: matches!(preset, "pno" | "org" | "org1"),
         epchain: preset == "smp",
-        fir_accel: preset == "pno"
-            && fir_accel_enabled_value(std::env::var(FIR_ACCEL_ENV).ok().as_deref()),
+        iir_accel: preset == "smp" && opt_in_value(std::env::var(IIR_ACCEL_ENV).ok().as_deref()),
+        fir_accel: preset == "pno" && opt_in_value(std::env::var(FIR_ACCEL_ENV).ok().as_deref()),
         // FX, PNO and ORG run on an ADSP-2157x (SHARC+); SY1SY2 and SMP on an ADSP-21489
         sharc_plus: !matches!(preset, "sy" | "smp"),
         ..PeriphOpts::default()
@@ -246,8 +250,9 @@ mod tests {
     fn tone_chips_get_the_epdma_model_and_smp_the_chain() {
         assert!(periph_for("org").epdma && periph_for("pno").epdma && periph_for("org1").epdma);
         assert!(periph_for("smp").epchain && !periph_for("smp").epdma);
-        assert!(!fir_accel_enabled_value(None) && !fir_accel_enabled_value(Some("0")));
-        assert!(fir_accel_enabled_value(Some("1")) && fir_accel_enabled_value(Some(" true ")));
+        assert_eq!(IIR_ACCEL_ENV, "NS4_LLE_IIR_ACCEL");
+        assert!(!opt_in_value(None) && !opt_in_value(Some("0")));
+        assert!(opt_in_value(Some("1")) && opt_in_value(Some(" true ")));
         assert_eq!(
             periph_for("fx1"),
             PeriphOpts {

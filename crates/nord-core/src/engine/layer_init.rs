@@ -111,6 +111,7 @@ impl Stage4Engine {
         let mut fresh = PianoLayer::new(fs);
         fresh.keep_run_switches(piano);
         fresh.set_sound(piano.sound.clone());
+        fresh.swap_engine_owned(piano);
         *piano = fresh;
     }
 }

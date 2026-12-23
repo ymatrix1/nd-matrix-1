@@ -34,3 +34,5 @@ Result on local images: boots, no fault in 4,000 ticks, two runs equal in ARM st
 
 ## 2026-12-23
 The summary above is stale on two points: the outputs are no longer all silent, and ORG core 1 is loaded (slot `org1`; see `ns4-lle4`). Still open per [lle-engine](../docs/specs/lle-engine.md): the return path has only part of its layers, the SMP page refill is synthetic only, `process_block` is not allocation free and has no zero-allocation test. Open PR #1239 removes the allocations of the SY pitch link only.
+
+2026-12-23 (realtime pass): a warmed-up `LleEngine::step` over a scripted ARM makes no allocator call (`crates/nord-lle/tests/engine_no_alloc.rs`: bus, mailbox pass nodes on the interpreter and uop tier 1, SY and SMP nodes). Criterion 2 stays unticked: no `process_block()`, ARM0 and the opt-in routes are not covered.

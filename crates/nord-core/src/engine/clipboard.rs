@@ -87,6 +87,7 @@ impl Stage4Engine {
         let piano = |src: &PianoLayer, dst: &mut Box<PianoLayer>| {
             let mut new = Box::new(src.clone());
             new.keep_run_switches(dst);
+            new.swap_engine_owned(dst);
             *dst = new;
         };
         let synth = |src: &SynthLayer, dst: &mut Box<SynthLayer>| {

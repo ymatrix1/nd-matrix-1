@@ -278,11 +278,22 @@ impl BusNode for TierNode {
         input: &[Frame],
         ports: &[(u32, &[Frame])],
     ) -> Result<Vec<Frame>, String> {
+        let mut out = Vec::new();
+        self.run_pass_into(input, ports, &mut out)?;
+        Ok(out)
+    }
+
+    fn run_pass_into(
+        &mut self,
+        input: &[Frame],
+        ports: &[(u32, &[Frame])],
+        out: &mut Vec<Frame>,
+    ) -> Result<(), String> {
         self.sync()?;
         let t = Instant::now();
-        let out = match &mut self.body {
-            Body::Pass(n) => n.run_pass_with_ports(input, ports),
-            Body::Other(n) => n.run_pass_with_ports(input, ports),
+        let done = match &mut self.body {
+            Body::Pass(n) => n.run_pass_into(input, ports, out),
+            Body::Other(n) => n.run_pass_into(input, ports, out),
         };
         let ns = t.elapsed().as_nanos() as u64;
         let split = self.banked.plus(&self.live_split());
@@ -292,7 +303,7 @@ impl BusNode for TierNode {
         for (cell, v) in s.split.iter().zip(split.to_array()) {
             cell.store(v, Ordering::Relaxed);
         }
-        out
+        done
     }
 
     fn post(&mut self, word1: u32, word2: u32) -> bool {

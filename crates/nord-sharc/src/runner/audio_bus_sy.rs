@@ -116,7 +116,18 @@ impl BusNode for SyNode {
         true
     }
 
-    fn run_pass(&mut self, _: &[Frame]) -> Result<Vec<Frame>, String> {
+    fn run_pass(&mut self, input: &[Frame]) -> Result<Vec<Frame>, String> {
+        let mut out = Vec::new();
+        self.run_pass_into(input, &[], &mut out)?;
+        Ok(out)
+    }
+
+    fn run_pass_into(
+        &mut self,
+        _: &[Frame],
+        _: &[(u32, &[Frame])],
+        out: &mut Vec<Frame>,
+    ) -> Result<(), String> {
         while self.next_msg < self.msgs.len() && self.msgs[self.next_msg].pass <= self.pass {
             let m = self.msgs[self.next_msg];
             self.model.send(m.word1, m.word2);
@@ -148,12 +159,14 @@ impl BusNode for SyNode {
                 .iter()
                 .map(|f| [f32::from_bits(f[0]), f32::from_bits(f[1])]),
         );
-        Ok(self
-            .model
-            .frames()
-            .iter()
-            .map(|f| [f32::from_bits(f[0]), f32::from_bits(f[1])])
-            .collect())
+        out.clear();
+        out.extend(
+            self.model
+                .frames()
+                .iter()
+                .map(|f| [f32::from_bits(f[0]), f32::from_bits(f[1])]),
+        );
+        Ok(())
     }
 
     fn post(&mut self, word1: u32, word2: u32) -> bool {

@@ -18,6 +18,9 @@ pub struct PatternStepParams {
     /// Gate length in eighths of a step (`0` = rest, `8` = full step).
     #[id = "step_gate"]
     pub gate: IntParam,
+    /// Tie into the next step (gate code `Q`); a rest has no tie.
+    #[id = "step_tie"]
+    pub tie: BoolParam,
     /// Accent (velocity boost).
     #[id = "step_accent"]
     pub accent: BoolParam,
@@ -30,6 +33,7 @@ impl Default for PatternStepParams {
     fn default() -> Self {
         Self {
             gate: IntParam::new("Step Gate", 4, IntRange::Linear { min: 0, max: 8 }),
+            tie: BoolParam::new("Step Tie", false),
             accent: BoolParam::new("Step Accent", false),
             pan: IntParam::new("Step Pan", 1, IntRange::Linear { min: 0, max: 2 }),
         }
@@ -108,7 +112,19 @@ impl SynthPatternBank {
             g.with(&p.pat_custom, |v| t.perf.pattern_custom = v);
             g.with(&p.pat_len, |v| t.set_pattern_length(v as u8));
             for (i, step) in p.steps.iter().enumerate() {
-                g.with(&step.gate, |v| t.set_step_gate(i, v as u8));
+                // Stored directly: `set_step_gate` is an edit event that copies the selected
+                // preset into the custom pattern, and this runs every block.
+                g.with(&step.gate, |v| {
+                    let v = v.clamp(0, 8) as u8;
+                    t.perf.custom.gate[i] = v;
+                    if v == 0 {
+                        t.perf.custom.tie[i] = false;
+                    }
+                });
+                // After the gate, so a rest keeps no tie.
+                g.with(&step.tie, |v| {
+                    t.set_step_tie(i, v && t.perf.custom.gate[i] > 0);
+                });
                 g.with(&step.accent, |v| t.set_step_accent(i, v));
                 g.with(&step.pan, |v| t.set_step_pan(i, PatternPan::from_index(v)));
             }
@@ -158,13 +174,34 @@ mod tests {
     }
 
     #[test]
+    fn untouched_steps_leave_a_selected_preset_playing() {
+        let mut e = Stage4Engine::new(44100.0);
+        e.synth_a.perf.pattern_preset = 5;
+        SynthPatternBank::default().sync_to_engine(&mut e);
+        assert_eq!(e.synth_a.pattern_dial_value(), 5);
+        assert!(!e.synth_a.perf.plays_custom());
+    }
+
+    #[test]
+    fn ties_reach_their_step_and_a_rest_drops_them() {
+        let mut bank = SynthPatternBank::default();
+        bank.layers[0].steps[1].tie = BoolParam::new("t", true);
+        bank.layers[0].steps[2].tie = BoolParam::new("t", true);
+        bank.layers[0].steps[2].gate = IntParam::new("g", 0, IntRange::Linear { min: 0, max: 8 });
+        let mut e = Stage4Engine::new(44100.0);
+        bank.sync_to_engine(&mut e);
+        assert!(e.synth_a.perf.custom.tie[1]);
+        assert!(!e.synth_a.perf.custom.tie[2]);
+    }
+
+    #[test]
     fn ids_unique_and_complete() {
         let ids: Vec<String> = SynthPatternBank::default()
             .param_map()
             .into_iter()
             .map(|(id, _, _)| id)
             .collect();
-        assert_eq!(ids.len(), (4 + 3 * PATTERN_MAX_STEPS) * SYNTH_LAYERS);
+        assert_eq!(ids.len(), (4 + 4 * PATTERN_MAX_STEPS) * SYNTH_LAYERS);
         let mut s = ids.clone();
         s.sort();
         s.dedup();

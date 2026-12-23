@@ -1,10 +1,10 @@
 # GUI audio callback and underrun meter
 
-Checked: 2026-11-19. Code: `crates/nord-gui/src/audio/{callback,meter,meter_ui,io,priority,garbage,probe}.rs`, bench `crates/nord-core/src/bench_gui*.rs`.
+Checked: 2026-12-23. Code: `crates/nord-gui/src/audio/{callback,meter,meter_ui,io,output,handoff,buffer,buffer_ui,priority,garbage,probe}.rs`, bench `crates/nord-core/src/bench_gui*.rs`.
 
 ## Callback
 
-`io.rs` opens the default CPAL output with the driver's default buffer (`--audio-buffer <frames>` forces a fixed size). `AudioCallback::run` (`callback.rs`) does, per device buffer:
+`output.rs` opens the chosen CPAL output with the driver's default buffer unless a size was picked in Settings or given as `--audio-buffer <frames>` ([Buffer size](#buffer-size)). `AudioCallback::run` (`callback.rs`) does, per device buffer:
 
 | Step | Work |
 |---|---|
@@ -16,6 +16,24 @@ Checked: 2026-11-19. Code: `crates/nord-gui/src/audio/{callback,meter,meter_ui,i
 The GUI path does not call `begin_block` (extern volume sync, FX / organ sharing), which `process_block` and `process_block_multi` run once per block. Known difference, not changed here (it would change the sound).
 
 The callback renders through `Stage4Engine::render_frames`, the same bits as frame by frame. The FX racks run on worker threads (`NS4_FX_WORKERS`; on by default on Windows and Linux) ([fx-worker-pool](fx-worker-pool.md)).
+
+## Buffer size
+
+Standalone only: the plugin's buffer is the DAW's. Decision: [D1351](../decisions/D1351-keep-the-engine-across-an-audio-stream-rebuild.md).
+
+| Item | Behaviour |
+|---|---|
+| Control | Settings & Diagnostics > Audio, card "Audio buffer size": driver default plus 64, 128, 256, 512, 1024, 2048 inside the range the device reports, plus any other size in use (`--audio-buffer`) |
+| Start-up choice, first match wins | `--audio-buffer <frames>`, `audio_buffer_frames` in `modern_ui.json`, driver default |
+| Saved | Only a size picked in the control (written on exit, like the output device). The flag is never written back |
+| Live change | The stream is closed and opened again with the new size. The `AudioCallback` (engine, loaded program, edits, command queue) moves to the new stream (`handoff.rs`); audio is silent in between |
+| Not live | When the device's default sample rate differs from the engine's, or its configuration cannot be read, the running stream is kept and the card says the size applies at the next start |
+| Rejected size | The driver default is used (`with_buffer_fallback`) and the card says so |
+| Shown | The size the open stream accepted, and the frame count of the last callback. They can differ (ALSA calls back in periods of the buffer; WASAPI shared mode treats the size as a request) |
+
+Hand-back: the control thread raises an atomic flag, the next callback moves its boxed state into a preallocated one-slot channel and writes silence; a stream that no longer calls back hands it over when its closure is dropped. The audio thread does one atomic load per block and one pointer move per rebuild: no allocation, lock or I/O. The flag is needed because cpal 0.15.3 on CoreAudio never drops the closure of a non-default device (the disconnect listener holds the stream).
+
+The same path serves an output device change at an unchanged sample rate, so the engine is now kept there too. A device with another rate still gets a new engine (only the firmware switches are replayed).
 
 ## Repaint
 

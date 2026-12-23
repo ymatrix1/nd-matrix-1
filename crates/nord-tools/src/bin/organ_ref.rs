@@ -192,7 +192,7 @@ fn render_layer(o: &Opts) -> Vec<[f32; 2]> {
         .collect()
 }
 
-/// Whether the Vox note bank can be built (it reads the OS update file, D128).
+/// Whether the Vox bank has the image start state the oracle comparison needs (D128).
 fn has_vox_bank() -> bool {
     matches!(nord_core::organ::vox_firmware_status(), Ok(true))
 }

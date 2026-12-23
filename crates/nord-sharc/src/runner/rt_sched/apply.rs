@@ -321,8 +321,8 @@ mod tests {
 
     /// Scheduling changes timing, never output: the real threaded scheduler, run on a thread
     /// that holds a policy guard (the coordinator of `run_ticks_with` is the calling thread),
-    /// ends every core in the same state as a run without one. The workers are not wrapped yet
-    /// (integration is a follow-up); the structural point is that nothing here can reach a core.
+    /// ends every core in the same state as a run without one. The structural point is that
+    /// nothing here can reach a core; the per-thread call sites are tested in `pass_sched`.
     #[test]
     fn policy_never_changes_results() {
         let run = |with_policy: bool| {

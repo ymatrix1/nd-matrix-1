@@ -4,6 +4,8 @@
 
 mod env;
 mod fingerprint;
+mod smp_tap;
+pub use smp_tap::{smp_tap_from_env, SMP_FILTER_TAP, SMP_TAP_ENV};
 
 pub use env::{
     fx_amp_from_env, fx_install_from_env, panel_from_env, parse_panel, parse_smp_no_bus_tap,
@@ -281,10 +283,10 @@ impl FirmwareWorld {
             }
         }
         if self.piano_for(sc).is_some() {
-            let use_tap = !smp_no_bus_tap_from_env();
+            let tap = smp_tap::smp_tap_from_env();
             for c in chips.chips.iter_mut().filter(|c| c.name == "smp") {
-                if use_tap {
-                    c.node.set_bus_tap(SMP_BUS_TAP);
+                if let Some(tap) = tap {
+                    c.node.set_bus_tap(tap);
                 }
                 if let Some((at, n)) = smp_pace_from_env() {
                     c.node.set_pace_after(at, n);
@@ -327,6 +329,7 @@ impl FirmwareWorld {
                 },
             },
         };
+        let arm = env::with_dsp_messages(arm)?;
         Ok(Built { arm, chips, routes })
     }
 }
@@ -386,9 +389,7 @@ impl World for FirmwareWorld {
                     }
                     .live();
                     if p.smp && self.piano_for(sc).is_some() {
-                        if !smp_no_bus_tap_from_env() {
-                            model.bus_tap = Some(SMP_BUS_TAP);
-                        }
+                        model.bus_tap = smp_tap::smp_tap_from_env();
                         if let Some((at, n)) = smp_pace_from_env() {
                             model = model.with_pace_after(at, n);
                         }

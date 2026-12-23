@@ -31,8 +31,8 @@ LEVEL_BIT = {
 FX_BLOCK = {"piano_a": 37, "piano_b": 92, "synth_a": 328, "synth_b": 383, "synth_c": 438}
 #: Enable bits inside one 55-byte FX block: mod1, mod2, amp/EQ, compressor, delay, reverb.
 FX_ENABLE_BITS = (8, 76, 143, 231, 240, 371)
-#: Bit of the 32-bit sample id of synth layer A inside the synth block (layer base 248 + 32).
-SAMPLE_ID_BIT = 280
+#: Bit of the 32-bit sample id of synth layer A inside the synth block (layer base 248 + 26).
+SAMPLE_ID_BIT = 274
 
 
 def set_bits(data: bytes, bit: int, width: int, value: int) -> bytes:

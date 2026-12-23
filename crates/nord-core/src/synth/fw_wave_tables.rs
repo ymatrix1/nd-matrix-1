@@ -6,7 +6,7 @@
 //! passes a `bank0_CODE` image or the OS update file (`--synth-wave-tables PATH`).
 //!
 //! Registry: 28-byte records at `0xC02FD4B0` (`name, rows_end, 8, rows, 512, data, count`); record
-//! `k` is the WAVE table id `k`. The DSP layout (VERIFIED run: the rebuilt record 0 equals the ARM
+//! `k` is the WAVE table id `k` ([`table_id`] converts the panel position). The DSP layout (VERIFIED run: the rebuilt record 0 equals the ARM
 //! boot copy, 1970 of 1970 samples and 512 of 512 row words) re-lays the unique bands in ascending
 //! source order with a stride of `count + 12` and appends the first 12 samples of each band
 //! cyclically, so the FIR never reads past a cycle end.
@@ -28,6 +28,26 @@ const GUARD: usize = 12;
 const TAIL_TRIM: usize = 2;
 /// Number of WAVE tables (table ids `0..46`, `docs/research/data/synth-wave-categories.csv`).
 pub const WAVE_TABLES: usize = 46;
+
+/// Firmware table id of each WAVE entry, in panel order (`BELLS/TINES`, `ACOUSTIC`, `DIGITAL`,
+/// `ORGAN`, `KEYS`; the engine's `wavetable_index`).
+///
+/// VERIFIED: the ids of the ARM list builder (`docs/research/data/synth-wave-categories.csv`,
+/// `tools/ns4_wave_cats.py`), checked by `the_table_ids_are_the_firmware_wave_ids`; five of them
+/// (0, 16, 18, 39, 43) equal the tables the LLE uploads for factory programs, word for word
+/// (`docs/research/wave-lle-p-words.md` section 4).
+const PANEL_TABLE_IDS: [u8; WAVE_TABLES] = [
+    40, 41, 42, 43, 44, 45, // bells / tines
+    10, 11, 12, 13, 14, 15, // acoustic
+    16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 25, 34, 35, 39, // digital
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, // organ
+    27, 28, 29, 30, 31, 32, 33, 36, 37, 38, // keys
+];
+
+/// The firmware table id of the panel wave `panel` (out of range clamps to the last entry).
+pub fn table_id(panel: u8) -> usize {
+    usize::from(PANEL_TABLE_IDS[usize::from(panel).min(WAVE_TABLES - 1)])
+}
 
 fn word(code: &[u8], addr: u32) -> Result<u32, String> {
     let off = addr
@@ -211,6 +231,20 @@ pub(crate) mod tests {
             }
         }
         img
+    }
+
+    #[test]
+    fn the_table_ids_are_the_firmware_wave_ids() {
+        const TREE: &str = include_str!("../../../../docs/research/data/synth-wave-categories.csv");
+        let want: Vec<usize> = TREE
+            .lines()
+            .filter(|l| l.starts_with("Wave,"))
+            .map(|l| l.rsplit(',').next().unwrap().trim().parse().unwrap())
+            .collect();
+        assert_eq!(want.len(), WAVE_TABLES);
+        let got: Vec<usize> = (0..WAVE_TABLES as u8).map(table_id).collect();
+        assert_eq!(got, want);
+        assert_eq!(table_id(200), table_id(45));
     }
 
     #[test]

@@ -39,6 +39,7 @@ pub mod smp_slew;
 pub mod smp_unpack;
 pub mod smp_voice;
 pub mod step_q32;
+pub mod timbre_filter;
 pub mod timbre_gain;
 pub mod touch_curve;
 pub mod velocity_curve;
@@ -887,9 +888,15 @@ pub struct PianoLayer {
     pub firmware_pedal_restrike: bool,
     /// Play the Soft / Mid / Bright timbre as the firmware does: a gain per note from the ROM tables of
     /// `kEq` (`piano/timbre_gain.rs`, VERIFIED by the ARM run, `docs/research/piano-timbre-gain.md`)
-    /// instead of the engine's IIR contour. Default `false` (D22): the gain at note start is the whole
-    /// model; the firmware's retarget of sounding voices is not played.
+    /// instead of the engine's IIR contour, plus the firmware filter of the mode when an OS update
+    /// file is configured (`piano/timbre_filter/`). Default `false` (D22). The firmware's retarget
+    /// of the gain of sounding voices is not played.
     pub firmware_timbre_gain: bool,
+    /// `Edt_Pno_kEq` as the program stores it (`0..=7`): the Clav rocker values 6 and 7 have no
+    /// [`PianoTimbre`] of their own. Used while it still decodes to `timbre`.
+    pub timbre_rocker: Option<u8>,
+    /// The firmware timbre filter of `firmware_timbre_gain` (`piano/timbre_filter/`).
+    timbre_filter: timbre_filter::TimbreFilter,
     /// String Res as the firmware plays it (opt-in, `--firmware-piano-string-res`): off, the
     /// extra voice of grands and uprights takes a normal stroke instead of the damper-down one,
     /// and the 12 modal resonators are silent. VERIFIED for the stroke choice (ARM run,
@@ -996,6 +1003,8 @@ impl PianoLayer {
             soft_struck_velocity: 0,
             firmware_pedal_restrike: true,
             firmware_timbre_gain: false,
+            timbre_rocker: None,
+            timbre_filter: timbre_filter::TimbreFilter::default(),
             firmware_string_res: false,
             firmware_bus_scale: false,
             receiver_chain_scale: false,
@@ -1541,6 +1550,12 @@ impl PianoLayer {
     }
 
     fn process_timbre(&mut self, sum_l: f32, sum_r: f32, inv_fs: f32) -> [f32; 2] {
+        if let Some(mode) = self.timbre_filter_mode() {
+            return self
+                .timbre_filter
+                .process(mode, self.sample_rate, [sum_l, sum_r]);
+        }
+        self.timbre_filter.idle();
         if self.firmware_timbre_mode().is_some() {
             return [sum_l, sum_r];
         }

@@ -223,7 +223,7 @@ def test_decode_hardware_bitfields_and_fx():
     glb_buf = bytearray(45)
     glb_buf[0] = 0x2C
     _write_bits(glb_buf, 8, 1, 1)
-    _write_bits(glb_buf, 12, 4, 3)  # MIDI 60 (C4)
+    _write_bits(glb_buf, 12, 4, 4)  # MIDI 60 (C4)
     _write_bits(glb_buf, 35, 8, 90)  # 120 BPM
     _write_bits(glb_buf, 284, 3, 0b101)
     glb = decode_global_payload(bytes(glb_buf))
@@ -250,7 +250,7 @@ def test_decode_hardware_bitfields_and_fx():
     _write_bits(pno_buf, 9, 2, 0b01)
     _write_bits(pno_buf, 104 + 18, 3, 2)  # Electric
     _write_bits(pno_buf, 104 + 21, 5, 3)
-    _write_bits(pno_buf, 104 + 62, 2, 2)  # acoustic=2
+    _write_bits(pno_buf, 104 + 60, 2, 2)  # acoustic=2
     pno = decode_piano_payload(bytes(pno_buf))
     assert pno["layer_a"]["enabled"] is True
     assert pno["layer_a"]["category"] == "Electric"

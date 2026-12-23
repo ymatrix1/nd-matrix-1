@@ -137,7 +137,7 @@ pub use fw_pure::PureWave;
 pub use fw_shape::{fw_shape_wave, fw_shape_width};
 pub use fw_stages::{noise_sample, noise_step, saw_diff, spread_u, FwStage, FwStageState};
 pub use fw_strip_cutoff::{fw_cutoff_cycles_per_sample, fw_strip_cutoff_r, FW_CUTOFF_CLIP};
-pub use fw_super2::tables as boot_tables;
+pub use fw_super2::{tables as boot_tables, Super24Tables};
 pub use fw_velocity::{
     amp_gain as fw_amp_velocity_gain, filter_factor as fw_filter_velocity_factor,
 };
@@ -200,6 +200,8 @@ mod tests_fw_adr_law;
 #[cfg(test)]
 mod tests_fw_cutoff;
 #[cfg(test)]
+mod tests_fw_fm_level;
+#[cfg(test)]
 mod tests_fw_ladder_golden;
 #[cfg(test)]
 mod tests_fw_ladder_law;
@@ -241,6 +243,8 @@ mod tests_fw_stage_golden7;
 mod tests_fw_stage_golden8;
 #[cfg(test)]
 mod tests_fw_stage_golden9;
+#[cfg(test)]
+mod tests_fw_wave_level;
 #[cfg(test)]
 mod tests_hw_saw_golden;
 #[cfg(test)]

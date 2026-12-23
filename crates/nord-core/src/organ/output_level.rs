@@ -226,7 +226,6 @@ mod tests {
             (OrganModel::B3, ToneWheelSource::B3Wheels),
         ] {
             let mut o = OrganLayer::new(48_000.0);
-            o.ensure_vox_bank();
             o.model = model;
             o.tonewheel_source = src;
             assert_eq!(o.level_law(), OutputLevel::Firmware, "{model:?}");
@@ -424,7 +423,6 @@ mod tests {
     fn vox_default_takes_the_firmware_law_with_its_own_k_and_legacy_vox_opts_out() {
         use crate::organ::{OrganModel, ToneWheelSource};
         let mut o = crate::organ::OrganLayer::new(48_000.0);
-        o.ensure_vox_bank();
         o.model = OrganModel::Vox;
         assert_eq!(o.effective_tone_source(), ToneWheelSource::Vox);
         assert_eq!(o.level_law(), OutputLevel::Firmware);

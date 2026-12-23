@@ -71,16 +71,14 @@ pub fn other_half(half: u32) -> u32 {
 }
 
 /// The stereo frames `[left, right]` (float bits) an interrupt wrote into ring half `base`.
-pub fn ring_frames(core: &mut Core, base: u32) -> Vec<[u32; 2]> {
-    (0..FRAMES_PER_ISR)
-        .map(|f| {
-            let at = base + f * TDM_WORDS;
-            [
-                core.dm_read(at).unwrap_or(0),
-                core.dm_read(at + 1).unwrap_or(0),
-            ]
-        })
-        .collect()
+pub fn ring_frames(core: &mut Core, base: u32) -> impl Iterator<Item = [u32; 2]> + '_ {
+    (0..FRAMES_PER_ISR).map(move |f| {
+        let at = base + f * TDM_WORDS;
+        [
+            core.dm_read(at).unwrap_or(0),
+            core.dm_read(at + 1).unwrap_or(0),
+        ]
+    })
 }
 
 /// All [`UNIT_WORDS`] words of ring half `base` as word pairs, in wire order.
@@ -118,8 +116,14 @@ mod tests {
         c.dm_write(0xB_200A, 3).unwrap();
         c.dm_write(0xB_200B, 4).unwrap();
         // one frame per interrupt: the second TDM slot (`+10`) is not tapped (D200)
-        assert_eq!(ring_frames(&mut c, RING_HALVES[0]), vec![[1, 2]]);
-        assert_eq!(ring_frames(&mut c, RING_HALVES[1]), vec![[0, 0]]);
+        assert_eq!(
+            ring_frames(&mut c, RING_HALVES[0]).collect::<Vec<_>>(),
+            vec![[1, 2]]
+        );
+        assert_eq!(
+            ring_frames(&mut c, RING_HALVES[1]).collect::<Vec<_>>(),
+            vec![[0, 0]]
+        );
     }
 
     #[test]

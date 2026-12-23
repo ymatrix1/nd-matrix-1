@@ -2,6 +2,8 @@
 //! machine ([`Arm0`]) or a scripted fake (unit tests, no firmware).
 
 use crate::arm_tier;
+use crate::display::DisplayMirror;
+use crate::panel_keys::PanelKeys;
 use crate::panel_seq::PanelSeq;
 use crate::sound_bind::PianoLayer;
 use crate::tick_budget::TickBudget;
@@ -10,6 +12,7 @@ use nord_arm::machine::idle::IdleStats;
 use nord_arm::machine::sb::SbState;
 use nord_arm::machine::system::Message;
 use nord_arm::machine::{Machine, Stop};
+use nord_core::lle_io::telemetry::OLED_BYTES;
 use nord_core::lle_io::PanelEvent;
 
 /// The budget [`Arm0`] starts with: [`TickBudget::Legacy`] until D268 is accepted. Switching the
@@ -66,6 +69,11 @@ pub trait ArmHost {
     }
     /// Applies a panel edit; `false` when it is not modelled.
     fn panel(&mut self, _e: PanelEvent) -> bool {
+        false
+    }
+    /// Copies the two OLED frame buffers into `out`; `false` (and `out` untouched) for a host
+    /// without displays or one booted without [`crate::display::install`].
+    fn oled(&self, _out: &mut [[u8; OLED_BYTES]; 2]) -> bool {
         false
     }
     /// Hash of the architectural state (determinism checks); 0 for a double.
@@ -139,6 +147,9 @@ impl<T: ArmHost + ?Sized> ArmHost for Box<T> {
     fn panel(&mut self, e: PanelEvent) -> bool {
         (**self).panel(e)
     }
+    fn oled(&self, out: &mut [[u8; OLED_BYTES]; 2]) -> bool {
+        (**self).oled(out)
+    }
     fn state_hash(&self) -> u64 {
         (**self).state_hash()
     }
@@ -181,6 +192,10 @@ pub struct Arm0 {
     native_active: bool,
     /// Encoder turns waiting to be played into the key matrix (`ArmHost::panel`).
     panel: PanelSeq,
+    /// Buttons waiting to be played into the key matrix.
+    keys: PanelKeys,
+    /// OLED mirror, when [`crate::display::install`] ran before the boot.
+    display: Option<Box<DisplayMirror>>,
     /// Counters of the tier periods that ended (a new `SbState` starts at zero).
     banked: ArmTierStats,
 }
@@ -278,6 +293,10 @@ impl Arm0 {
             m.install_dsp_return();
         }
         m.enable_real_timer();
+        let mut display = DisplayMirror::attach(&m);
+        if let Some(d) = &mut display {
+            d.refresh(&mut m);
+        }
         Self {
             machine: m,
             idle: IdleStats::default(),
@@ -287,6 +306,8 @@ impl Arm0 {
             tier: ArmTier::Baseline,
             native_active: false,
             panel: PanelSeq::default(),
+            keys: PanelKeys::default(),
+            display,
             banked: ArmTierStats::default(),
         }
     }
@@ -321,6 +342,10 @@ impl ArmHost for Arm0 {
     fn tick(&mut self) -> Result<(), String> {
         if let Some(keys) = self.machine.bus.panel.as_mut() {
             self.panel.advance(keys);
+            self.keys.advance(keys);
+        }
+        if let Some(d) = &mut self.display {
+            d.tick(&mut self.machine);
         }
         let stop = match self.tier {
             ArmTier::Baseline => self.machine.run_tick_idle(self.tick_insns, &mut self.idle),
@@ -340,12 +365,24 @@ impl ArmHost for Arm0 {
         }
     }
 
-    /// Encoder turns only (PIANO SELECT 7, Program 6, synth dials): played as the Gray sequence
-    /// of the key matrix, one state per `DWELL_TICKS`. Keys and analog controls are not modelled.
+    /// Encoder turns (PIANO SELECT 7, Program 6, synth dials), played as the Gray sequence of
+    /// the key matrix, one state per `DWELL_TICKS`, and the buttons of [`crate::panel_keys`].
+    /// Analog controls are not modelled.
     fn panel(&mut self, e: PanelEvent) -> bool {
         match e {
             PanelEvent::Encoder { index, delta } => self.panel.push(index, delta),
-            _ => false,
+            PanelEvent::Key { id, pressed } => self.keys.set(id, pressed),
+            PanelEvent::Analog { .. } => false,
+        }
+    }
+
+    fn oled(&self, out: &mut [[u8; OLED_BYTES]; 2]) -> bool {
+        match &self.display {
+            Some(d) => {
+                *out = *d.frames();
+                true
+            }
+            None => false,
         }
     }
 

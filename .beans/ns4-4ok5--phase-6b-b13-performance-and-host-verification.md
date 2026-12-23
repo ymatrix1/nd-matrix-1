@@ -41,3 +41,5 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 - Added `crates/nord-gui/src/panel/frame_cost_tests.rs`: CPU frame (run + tessellate) at 1x and 2x, full panel and panorama: 2.6 to 3.2 ms and 2.3 to 3.0 ms at 2x; no regression from PR #306 (baseline measured on the pre-#306 commit).
 - Validated the CLAP with `clap-validator` 0.4.1 (built from source, nothing committed): found and fixed an audio-thread panic on CLAP wildcard note events (note 255 indexed the 128-entry hold table) in `engine/midi_dispatch.rs` and `nord-plugin/src/midi.rs`, with regression tests; 4 remaining failures are upstream nih-plug behaviour.
 - `docs/HOST_COMPATIBILITY.md` section 7 records what was and was not verified with command lines, and the manual Reaper/Bitwig smoke checklist; ROADMAP B13 stays open.
+
+2026-12-23: Modern UI CPU frame cost (`editor/frame_cost_tests.rs`) and repaint audit recorded in `docs/HOST_COMPATIBILITY.md` 7.12; meter repaints capped at 60 Hz. Criteria stay open: GPU time and reference machine not measured, input-driven frames follow the display rate, no DAW.

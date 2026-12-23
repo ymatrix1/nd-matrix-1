@@ -10,13 +10,13 @@
 //! | Stage input | Source | Status |
 //! |---|---|---|
 //! | `ratio`, `weights`, `gain` | P words `P[-32..-29]`, `P[-16..-9]`, `P[16..17]` of the type (`p_words.rs`) | VERIFIED (run) |
-//! | `arm[12]` | ARM words `DM(0xC1599 ..)` = `P[-257 ..= -246]` of the type's default captured wave (`synth-p-words.csv`) | VERIFIED (default wave); **open:** `FmVoice::select` does not yet update `arm[0]` for non-default `wave` (e.g. `Synth Clarinet` wave 2 reads `DM(0xC1599) = 2.0`, not `8.0`, D440) |
+//! | `arm[12]` | ARM words `DM(0xC1599 ..)` = `P[-257 ..= -246]` of the type (`synth-p-words.csv`); `arm[0]` is the wave's ratio (`generator::scale`, set by [`FmVoice::select`]) | VERIFIED (run, `fm-banks-1-2.md` s11) |
 //! | `p0` | `f / F_SY`, `f = 440 2^((midi - 69) / 12)` (0.0060277 at MIDI 60) | VERIFIED (note term `DM(0xC2716) = 0` gives 0.006028, run) |
 //! | `pos` (W) | `semi 2^24` clipped to `+-0x58000000` (`DM(0xC1478)`), `semi = midi - 60` (zero at MIDI 60; the DSP writes `DM(0xC2716) = (midi - 60) 2^24` from the controller word, run) | VERIFIED |
 //! | `x` | `P[-5]` (`DM(I2-5)`, same P-block indexing as `ratio`/`weights`/`gain`); the FM apply never writes it (`data/synth-p-words.csv`) and a fresh LLE boot reads `0`, not `0.2` | ASSUMED, re-examined (D305, see [`X_DEFAULT`]): kept at `0.2` (no reproducible alternative, see the constant's doc) |
 //! | band table | `fm_table_for(type, a4, a8)` of the wave (`generator.rs`, bit exact); `FmVoice::select(bank, category, wave)` | VERIFIED (run, 30 of 30 variants) |
 
-use super::generator::{fm_table_for, partial_words};
+use super::generator::{fm_table_for, partial_words, scale};
 use super::{fm_stage1, fm_stage2, fm_table, FmInputs, FmState, FmTable};
 use crate::synth::p_words::{words_of_type, PWords};
 
@@ -143,6 +143,10 @@ impl FmVoice {
         let (a4, a8) = partial_words(bank, wave)?;
         let mut v = Self::new(ty)?;
         v.table = fm_table_for(ty, a4, a8)?;
+        // VERIFIED: the strip apply `0xC01CE7D8` writes the wave ratio `Sc` of the table
+        // generator to `DM(0xC1599)` = `arm[0]` and changes no other stage word (ARM harness, all
+        // 5 x 86 waves, 2 ulp; LLE on four programs; `docs/research/fm-banks-1-2.md` s11).
+        v.inp.arm[0] = scale(a4, a8);
         Some(v)
     }
 
@@ -233,6 +237,23 @@ mod tests {
         assert!(FmVoice::select(1, 5, 0).is_none());
         assert!(FmVoice::select(1, 0, 25).is_none());
         assert!(FmVoice::select(3, 0, 0).is_none());
+    }
+
+    /// ARM strip apply `0xC01CE7D8`: `DM(0xC1599)` is the wave's ratio (`Sc`); the LLE reads 2.0
+    /// on `Synth Clarinet` (`FM-H` wave 2) where the type default is 8.0.
+    #[test]
+    fn select_writes_the_wave_ratio_into_the_first_arm_word() {
+        let arm0 = |bank, cat, wave| FmVoice::select(bank, cat, wave).unwrap().inp.arm[0];
+        assert_eq!(arm0(1, 0, 0), 0.5);
+        assert_eq!(arm0(1, 0, 2), 2.0);
+        assert_eq!(arm0(1, 3, 16), 16.0);
+        assert_eq!(arm0(1, 4, 24), 24.0);
+        assert!((arm0(2, 0, 0) - 0.5).abs() < 1e-6);
+        assert!((arm0(2, 1, 12) - 1.0).abs() < 1e-6);
+        assert!((arm0(2, 2, 19) - 2f32.powf(7.0 / 12.0)).abs() < 1e-6);
+        // The other ARM words stay those of the type.
+        let v = FmVoice::select(1, 2, 12).unwrap();
+        assert_eq!(v.inp.arm[1..], inputs_for(51).unwrap().arm[1..]);
     }
 
     #[test]

@@ -356,6 +356,11 @@ impl<A: ArmHost> LleEngine<A> {
         Ok(self.bus.host.left.len() - start)
     }
 
+    /// Makes room for `frames` more host frames ([`AudioBus::reserve_host`]).
+    pub fn reserve_host(&mut self, frames: usize) {
+        self.bus.reserve_host(frames);
+    }
+
     /// The host stereo output so far (DSP frame rate, `FRAME_RATE`, not resampled).
     pub fn host(&self) -> &Stereo {
         &self.bus.host
@@ -424,11 +429,12 @@ impl<A: ArmHost> LleInput for LleEngine<A> {
 }
 
 impl<A: ArmHost> LleTelemetry for LleEngine<A> {
-    /// Frame counter and ARM time only: the OLED framebuffers and LEDs are NOT filled (stub,
-    /// `ns4-lle6`), they stay zero.
+    /// Frame counter, ARM time and, on a host with the OLED mirror ([`crate::display`]), both
+    /// framebuffers. LEDs are NOT filled (their driver is not decoded, `ns4-lle6`).
     fn fill_telemetry(&self, out: &mut TelemetrySnapshot) {
         out.frame = self.bus.host.left.len() as u32;
         out.arm_ms = (self.clock.ticks * 1000 / 24_000) as u32;
+        self.arm.oled(&mut out.oled);
     }
 }
 

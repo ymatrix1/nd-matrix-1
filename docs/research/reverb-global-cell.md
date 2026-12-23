@@ -2,6 +2,7 @@
 
 - **Checked:** 2026-12-16
 - **Sources (committed docs and code only; no new firmware run):** [piano-layer-law-chain](piano-layer-law-chain.md) s1 and s3, [piano-receiver-scale](piano-receiver-scale.md) s5.2 and s6.2, [synth-layer-level-law](synth-layer-level-law.md) s3, [lle-fx-stage-install](lle-fx-stage-install.md) rounds 38 to 41, `crates/nord-core/src/engine/{mix,sharing}.rs`.
+- **Status:** resolved in s7 (2026-12-23); s1 to s6 are the history.
 - **Question:** how does Reverb GLOBAL on (edit id `0x1B9`, byte `[mixer + layer + 0x5B8]`) enter the layer level chain, does the native core reproduce it, and is there a simple wiring or law to port opt-in?
 
 ## 1. What is known (all VERIFIED earlier, restated)
@@ -50,32 +51,48 @@ Reading: the second row set is table-resident and linear; whether the dry path i
 
 4. (2026-12-17) Follow-up 1 is partly done: the firmware installs the stage records by itself once the type edit is delivered ([lle-program-reverb](lle-program-reverb.md), D313); the run needs the reverb line lengths first.
 
-## 7. LLE attempt with the program flag and the edit (2026-12-23, still negative)
+## 7. Resolved: the GLOBAL cells are not extra gain (2026-12-23)
 
-- **Checked:** 2026-12-23. **Sources (local, never committed):** OS v1.66 images built in a cloud container (`ns4 inspect --unpack`, `tools/ns4_dsp_ldr.py --sram` for FX / PNO / ORG, `tools/ns4_dsp_raw.py --sram` for SY, no SMP), factory EEPROM from `tools/arm_store.py store`, programs of the factory backup with payload bit 49 (file byte `0x32`, mask `0x40`) cleared or set.
-- **Question:** does an LLE run show what Reverb GLOBAL does to the level, so that it can be ported opt-in?
+- **Checked:** 2026-12-23. **Sources (local, never committed):** OS v1.66 images, `boot_log.jsonl` (`tools/arm_bulk_tables.py capture`), factory programs "B3 Old Forest" and "Smooth Lead", `lle_golden --scenario pno-key`, `lle_engine_run --boot-log`.
+- **Question:** what does the firmware write to the chips under Reverb GLOBAL, and what does it do to the sound?
 
-**Factory use.** 40 of 384 factory programs store Reverb GLOBAL (decoded bit 49). Sounding sections among them: synth 37, piano 34, organ 9 (a program can count in several).
+**Correction.** Two earlier versions of this section (PR 1339 and PR 1350) said the stored flag has no effect in the LLE. That was wrong: they patched file byte `0x32`. The program payload starts after the 48-byte `CBIN` header, so payload bit 49 is file byte **`0x36`**, mask `0x40`. No run in them changed the flag. They also lacked `boot_log.jsonl` at first, which leaves the B3 programs silent.
 
-| Run | Flag off against on | Tag |
-|---|---|---|
-| `lle_golden --scenario pno-key`, "B3 Old Forest" (stored with the flag set), 6,000 ticks, bit flipped in the EEPROM record | ARM to DSP messages of all four chips, the FX core 1 words at `DM 0xC2780..0xC290F` and the host WAV identical. The host is silent in this scenario here | VERIFIED (run) |
-| `lle_engine_run`, "Smooth Lead" (one analog synth layer), 14,000 ticks, bit flipped | host WAV bit identical (peak -28.7 to -31 dBFS), with and without `--fx-reverb 3`; the ARM state digest differs | VERIFIED (run) |
-| `lle_golden`, "B3 Old Forest", `NS4_LLE_FX_EDIT=1BA=3,1B9=0` against `1B9=1` (`NS4_LLE_BOOT_POOLS=1`, 14,000 ticks) | the FX messages differ. With `1B9=0` the ARM writes 3.25 to `0xC27EA..` and 0.2867 to `0xC28D1..`; with `1B9=1` it does not, and those words stay at 1.0. The host is silent | VERIFIED (run), meaning not explained |
-| `lle_engine_run`, "Smooth Lead", `1B9` 0 / 1 and reverb amount `1BC` 0 / 64 (`NS4_LLE_FX_EDIT_UNITS=fx1`) | four WAVs bit identical: not even the reverb amount reaches the output, so the run cannot measure the level | VERIFIED (run) |
+### What the ARM writes (flag off against on, "B3 Old Forest", Hall installed)
 
-Reading:
+| Item | Off | On | Tag |
+|---|---|---|---|
+| Synth A level word, FX core 1 `DM(0xC28D1..D4)` | `0.28669` = `(v / 127)^2` of the program's stored synth A level (0.53543) | `1.0` | VERIFIED (run) |
+| Synth A cell row, `DM(0xC27EA..)` | 3.25 at boot | 3.25 at boot | VERIFIED (run) |
+| Reverb stage rows of the five buses | from `DM(0xB63EE)` | from `DM(0xB6418)`, `0x2A` words later: after the level stage | VERIFIED (run, post logs); "after the level stage" is read from the audio below |
 
-- The program flag alone, recalled at boot, changes no DSP message in these runs. The edit path does, but in the opposite direction from the table of s1 (3.25 appears with the edit at 0), which these runs do not explain.
-- No run here is both audible through the reverb and sensitive to the flag. The open quantity of s3 (what the dry and the reverb input gain downstream of the second row set) is not measured.
-- **No opt-in is ported.** Applying the 2.5 / 3.25 cells to the engine's dry mix would move 40 factory programs by +8 / +10 dB on an unverified reading. No code and no default changes.
+The sender's law under GLOBAL is `cell x (v / 127)^2` into the cell row (s1, [piano-layer-law-chain](piano-layer-law-chain.md) s1). So the level **moves** from the level slot to the cell row. The harness boot sends the cell row without the fader (3.25 x 1), so an unpatched GLOBAL-on render is `1 / (v / 127)^2` too loud: +10.85 dB for the B3 program, +5.04 dB for "Smooth Lead" (level 0.748).
 
-### Follow-ups
+### The audio
 
-- Find why the FX1 output of `lle_engine_run` does not follow `1BC` for an analog synth layer (`sy -> org1 / org2 / pno2 voices` report 0 in the same runs).
-- Then repeat the last table row. A difference between `1B9` 0 and 1 at `1BC = 0` is the dry gain to port.
-- A recording of one note with GLOBAL on and off at a known fader would decide it without the simulator.
+`NS4_LLE_DM_POKE` writes the word the ARM's law gives, `3.25 x 0.28669`, to `DM(0xC27EA..ED)` of the GLOBAL-on run:
 
-## 8. Correction to s7: why those runs were silent (2026-12-23)
+| Compared with the GLOBAL-off render | Difference signal |
+|---|---:|
+| GLOBAL on, unpatched | -6.6 dB |
+| GLOBAL on, cell row patched, reverb amount 0 | **-106.8 dB** |
+| GLOBAL on, cell row patched, amount 127, note / early tail / late tail | -96 / -87 / -76 dB |
 
-The `lle_golden` runs of s7 had no `boot_log.jsonl` in the image directory, so the B3 program was silent on every chip. With it, "B3 Old Forest" sounds. Repeated at 40,000 ticks with Hall installed (`1BA=8`), amount 0 and 127, payload bit 49 cleared and set: host WAV and the FX core 1 words `0xC2780..0xC290F` are still **bit identical** between flag off and on, while amount 0 and 127 differ. VERIFIED (run). The stored flag has no effect in this harness; the conclusions of s7 stand. The `1B9` edit rows of s7 were not repeated.
+Zeroing rows 7..9 removes the same signal from the off and the on render (they agree to -120 dB), so the cell row is in the path in **both** modes: 3.25 is not a gain that GLOBAL adds. VERIFIED (run, one program, synth bus 0).
+
+### Conclusion
+
+- With the faders still, Reverb GLOBAL changes **neither the dry level nor the sound**. It moves the reverb behind the layer level, and a linear reverb cannot hear that.
+- The native core already does this (one shared reverb after the faders). Test `global_reverb_sounds_like_the_layer_reverb_at_a_fixed_fader`. **Nothing is ported.** OQ94 is answered.
+- A moving fader differs (the old tail is not scaled under GLOBAL). The native topology gives that too.
+- Not run: the piano rows (cell 2.5) end to end, since the harness does not feed their buses. The ARM words follow the same law (s1), so the same reading is ASSUMED for them.
+
+### Reproduce
+
+```bash
+export NS4_LLE_FIR_ACCEL=1 NS4_LLE_CORE_ALIAS=pno1:pno2 NS4_LLE_STRIP_TX=pno2:c0000:fx1:2 NS4_LLE_BOOT_POOLS=1 NS4_LLE_FX_INSTALL=2600,50 NS4_LLE_FX_EDIT_UNITS=fx1 NS4_LLE_FX_EDIT=1BA=8,1BC=0
+# <lle dir>: images, boot_log.jsonl, arm/eeprom-organ.bin = "B3 Old Forest" with file byte 0x36 bit 0x40 cleared or set
+NS4_LLE_DM_DUMP=fx1:c2780:400 lle_golden --dir <lle dir> --scenario pno-key --ticks 30000 --wav <out> --write --pins <pins>
+# cell row patch for the GLOBAL-on run (3.25 x 0.28669 = 0x3F6E865F)
+export NS4_LLE_DM_POKE=fx1:C27EA:3F6E865F:3000,fx1:C27EB:3F6E865F:3000,fx1:C27EC:3F6E865F:3000,fx1:C27ED:3F6E865F:3000
+```

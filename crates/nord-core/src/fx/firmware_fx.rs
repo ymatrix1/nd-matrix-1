@@ -286,7 +286,7 @@ pub struct FirmwareFx {
     /// much louder and longer than the captured set. On by default (owner approval);
     /// `--legacy-reverb-ring-words`, `--legacy-fx-ports` and `--legacy-all` restore the captured
     /// words. VERIFIED words against an emulated full boot (`lle_golden`); no hardware recording,
-    /// and the ARM's T60 table is not explained by them. Not in `FX_PORT_NAMES`.
+    /// and the ARM table `0xC02BB530` is a tap size multiplier, not T60. Not in `FX_PORT_NAMES`.
     pub reverb_ring_words: bool,
 }
 

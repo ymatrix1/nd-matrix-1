@@ -70,8 +70,8 @@ pub fn apply_audio_command(cmd: AudioCommand, engine: &mut Stage4Engine, master_
             engine.piano_b.category = cat;
         }
         AudioCommand::SetPianoTimbre(t) => {
-            engine.piano_a.timbre = t;
-            engine.piano_b.timbre = t;
+            engine.piano_a.set_timbre(t);
+            engine.piano_b.set_timbre(t);
         }
         AudioCommand::SetPianoTouch(tc) => {
             engine.piano_a.touch = tc;

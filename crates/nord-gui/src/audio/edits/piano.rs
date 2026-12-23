@@ -103,15 +103,15 @@ impl PianoEdit {
                 engine.piano_b.category = c;
             }
             Self::Timbre(t) => {
-                engine.piano_a.timbre = t;
-                engine.piano_b.timbre = t;
+                engine.piano_a.set_timbre(t);
+                engine.piano_b.set_timbre(t);
             }
             Self::Touch(t) => {
                 engine.piano_a.touch = t;
                 engine.piano_b.touch = t;
             }
             Self::LayerCategory { layer, category } => layer_mut(engine, layer).category = category,
-            Self::LayerTimbre { layer, timbre } => layer_mut(engine, layer).timbre = timbre,
+            Self::LayerTimbre { layer, timbre } => layer_mut(engine, layer).set_timbre(timbre),
             Self::LayerTouch { layer, touch } => layer_mut(engine, layer).touch = touch,
             Self::StringRes(on) => {
                 engine.piano_a.string_resonance_enabled = on;

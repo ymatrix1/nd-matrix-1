@@ -20,7 +20,10 @@ pub const SRAM_BASE: u32 = 0x8000_0000;
 const RAM_SIZE: u32 = 0x0100_0000;
 /// ASSUMED: size of the fake DSP object/port region (`tools/arm_emu.py`).
 const FAKE_SIZE: u32 = 0x2_0000;
-/// ASSUMED: the comm objects pad path 2 messages with a zero word for chips 0..=2 (FX, PNO, ORG).
+/// VERIFIED (the values): the pad flags of chips 0..=4 (FX, PNO, ORG, SY, SMP), equal to the bytes
+/// at `+0x90..+0x94` of the port object the firmware of OS v1.66 and v1.68 builds during the boot
+/// (`the_firmware_port_object_holds_the_pad_flags`, error 0). That a set flag adds a zero word to
+/// a path 2 message is read from the sender code (`tools/arm_emu.py`), not from this check.
 pub const PAD: [u8; 5] = [1, 1, 1, 0, 0];
 // The OS-version dependent addresses (flow control, comm table, `operator new`, the stubbed
 // functions, init array, application thunk, main loop, AINTC table) are in `layout.rs`.
@@ -109,7 +112,8 @@ impl Machine {
         self.add_hook(self.layout.event_insert, Hook::Return(0));
         // ASSUMED: DSP reply 0, 30,021 hits; a boot answer of 1 makes the run fail (OQ51).
         self.add_hook(self.layout.spi_transfer, Hook::SpiTransfer);
-        // ASSUMED: `r5 = 0`, 24 hits; `r5 = 1` moves messages and core pno1 (OQ85).
+        // ASSUMED on hardware; a no-op on the boot, where `r5` is already 0 at all 24 hits
+        // (v1.66 and v1.68, `firmware_evidence_tests`). `r5 = 1` moves messages and core pno1.
         self.add_hook(self.layout.spi_count_check, Hook::ZeroR5);
         // ASSUMED: removed by `prepare_system`, so 0 hits in the lane; not measured.
         self.add_hook(self.layout.text_measure, Hook::Return(0));

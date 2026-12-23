@@ -1,8 +1,46 @@
-//! Scheduled DSP writes for controlled offline probes in `lle_engine_run`.
+//! Scheduled DSP writes for controlled offline probes (`lle_engine_run --dsp-message`, and the
+//! golden harness through `NS4_LLE_DSP_MESSAGES`).
+use crate::arm::{ArmHost, ArmTierStats};
+use crate::tiers::ArmTier;
 use nord_arm::machine::system::Message;
 use nord_core::lle_io::PanelEvent;
-use nord_lle::arm::{ArmHost, ArmTierStats};
-use nord_lle::tiers::ArmTier;
+
+/// Env var naming a file of `TICK:PATH:COMM:WORD:VALUE` lines (`#` starts a comment) that the
+/// golden harness sends to the DSPs at those ARM ticks. Unset: nothing is injected.
+pub const DSP_MESSAGES_ENV: &str = "NS4_LLE_DSP_MESSAGES";
+
+/// Parses one `TICK:PATH:COMM:WORD:VALUE` (numbers decimal or `0x` hex).
+pub fn parse_line(v: &str) -> Result<(u64, Message), String> {
+    let f: Vec<&str> = v.split(':').collect();
+    let bad = || format!("bad --dsp-message {v:?} (want TICK:PATH:COMM:WORD:VALUE)");
+    let [tick, path, comm, word1, word2] = f.as_slice() else {
+        return Err(bad());
+    };
+    let number = |s: &str| -> Result<u32, String> {
+        match s.strip_prefix("0x").or_else(|| s.strip_prefix("0X")) {
+            Some(hex) => u32::from_str_radix(hex, 16).map_err(|_| bad()),
+            None => s.parse().map_err(|_| bad()),
+        }
+    };
+    let message = Message {
+        path: u8::try_from(number(path)?).map_err(|_| bad())?,
+        comm: u8::try_from(number(comm)?).map_err(|_| bad())?,
+        word1: number(word1)?,
+        word2: number(word2)?,
+        pc: 0,
+        age: 0,
+    };
+    Ok((tick.parse().map_err(|_| bad())?, message))
+}
+
+/// Parses a whole message file; blank lines and `#` comments are skipped.
+pub fn parse_file(text: &str) -> Result<Vec<(u64, Message)>, String> {
+    text.lines()
+        .map(|l| l.split('#').next().unwrap_or("").trim())
+        .filter(|l| !l.is_empty())
+        .map(parse_line)
+        .collect()
+}
 
 /// Injects explicitly requested messages after the given number of ARM ticks.
 ///
@@ -32,7 +70,7 @@ impl ArmHost for ScheduledMessagesArm {
         &mut self,
         npno: &[u8],
         entry: u32,
-        layer: nord_lle::sound_bind::PianoLayer,
+        layer: crate::sound_bind::PianoLayer,
         select_arg: u32,
         dsp_ready: bool,
     ) -> Result<String, String> {
@@ -92,7 +130,7 @@ impl ArmHost for ScheduledMessagesArm {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nord_lle::arm::FakeArm;
+    use crate::arm::FakeArm;
 
     fn msg(value: u32) -> (u64, Message) {
         (
@@ -131,5 +169,14 @@ mod tests {
         arm.tick().unwrap();
         arm.take_messages(&mut out);
         assert_eq!(out.iter().map(|m| m.word2).collect::<Vec<_>>(), [2]);
+    }
+
+    #[test]
+    fn a_message_file_parses_and_names_the_bad_line() {
+        let got = parse_file("# c\n5:1:4:0xB2031:1 # flag\n\n").unwrap();
+        assert_eq!((got[0].0, got[0].1.word1, got[0].1.word2), (5, 0xB2031, 1));
+        assert!(parse_file("5:1:4:0xB2031")
+            .unwrap_err()
+            .contains("want TICK"));
     }
 }

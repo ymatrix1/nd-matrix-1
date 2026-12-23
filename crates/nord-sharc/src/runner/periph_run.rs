@@ -23,6 +23,8 @@ pub struct PeriphOpts {
     pub ring_dma: bool,
     /// `--fir-accel`: SHARC+ FIR0 accelerator (`core::periph::fir_accel`).
     pub fir_accel: bool,
+    /// `--iir-accel`: ADSP-214xx IIR accelerator (`core::periph::iir_accel`, SMP image).
+    pub iir_accel: bool,
     /// `--epchain`: external-port DMA channel 0 with chain loading (SY1SY2 image, D141).
     pub epchain: bool,
     /// Runs the core as a SHARC+ (ADSP-2157x: FX, PNO and ORG images): `Core::sharc_plus`, so the
@@ -39,6 +41,7 @@ impl PeriphOpts {
             "--census" => self.census = true,
             "--ring-dma" => self.ring_dma = true,
             "--fir-accel" => self.fir_accel = true,
+            "--iir-accel" => self.iir_accel = true,
             "--epchain" => self.epchain = true,
             _ => return false,
         }
@@ -57,6 +60,7 @@ impl PeriphOpts {
             || self.census
             || self.ring_dma
             || self.fir_accel
+            || self.iir_accel
             || self.epchain
             || self.sharc_plus
             || self.sec_id.is_some()
@@ -86,6 +90,9 @@ impl PeriphOpts {
         }
         if self.fir_accel {
             core.enable_fir_accel();
+        }
+        if self.iir_accel {
+            core.enable_iir_accel();
         }
         if self.epchain {
             core.enable_epchain();

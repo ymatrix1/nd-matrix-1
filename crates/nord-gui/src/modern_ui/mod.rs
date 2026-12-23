@@ -8,6 +8,7 @@
 //! - Collapsible Performance Footer (Wheels / 2D XY Pad + 4-Zone Keybed)
 //! - In-Window Preset Browser, Save Modal, 10-Section Settings Sidebar, and First-Run Setup Wizard
 
+pub mod arp_pattern;
 pub mod bays;
 pub mod drop;
 pub mod footer;
@@ -15,6 +16,7 @@ pub mod fx_focus;
 pub mod fx_modes;
 pub mod layer_ops;
 pub mod layer_views;
+mod meter;
 pub mod overlays;
 pub mod persist;
 pub mod preset_undo;
@@ -813,29 +815,7 @@ fn render_top_bar(
             {
                 // Live ballistic peak meter driven by instantaneous per-block audio peak
                 let raw_peak = audio.meter().live_peak().clamp(0.0, 1.0);
-                // The level of the sound itself: a held note that has decayed shows a low level
-                // (issue #968), no stand-in value while keys are down.
-                let target = if raw_peak > 0.002 {
-                    raw_peak.powf(0.55).clamp(0.0, 1.0)
-                } else {
-                    0.0
-                };
-                let sm_id = egui::Id::new("ndm1_live_meter_level");
-                let prev: f32 = ui.ctx().data(|d| d.get_temp(sm_id).unwrap_or(0.0));
-                let cur = if target > prev {
-                    prev + (target - prev) * 0.55
-                } else {
-                    let decayed = prev * 0.88;
-                    if decayed < 0.004 && target <= 0.002 {
-                        0.0
-                    } else {
-                        decayed.max(target)
-                    }
-                };
-                ui.ctx().data_mut(|d| d.insert_temp(sm_id, cur));
-                if cur > 0.004 || target > 0.004 {
-                    ui.ctx().request_repaint();
-                }
+                let cur = meter::level(ui.ctx(), raw_peak);
 
                 let meter_color = |t: f32| -> Color32 {
                     let t = t.clamp(0.0, 1.0);

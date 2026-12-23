@@ -8,6 +8,8 @@ pub mod boot;
 pub mod consumer;
 pub mod dsp_return;
 mod fastrun;
+#[cfg(test)]
+mod firmware_evidence_tests;
 pub mod flash_backing;
 pub mod flash_dev;
 pub mod flash_service;

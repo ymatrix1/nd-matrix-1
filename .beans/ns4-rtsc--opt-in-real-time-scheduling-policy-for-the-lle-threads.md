@@ -21,7 +21,7 @@ Real-time exact emulation on Windows without scheduling jitter eating the pass b
 - [x] Off by default (`NS4_RT_SCHED=1`); results never depend on it
 - [x] Wake-up latency helper with deadlines and percentiles
 - [x] Research note and spec rows
-- [ ] Wire `apply_if_enabled` into `pass_sched::run_ticks_with` (worker closure and coordinator loop)
+- [x] Wire `apply_if_enabled` into `pass_sched::run_ticks_with` (worker closure and coordinator loop)
 - [ ] Measure wake-up latency on Windows with and without the policy and record it as EMPIRICAL
 
 ## Out of Scope
@@ -29,3 +29,5 @@ Linux backend, processor groups above 64 logical processors, SMT detection.
 
 ## Summary of Changes
 `crates/nord-sharc/src/runner/rt_sched/`, `docs/research/windows-rt-scheduling.md`, `docs/specs/sharc-core.md`.
+
+2026-12-23: wired into `pass_sched::run_ticks_with` (opt-in, `NS4_RT_SCHED=1`). Open: the Windows latency measurement (owner's machine).

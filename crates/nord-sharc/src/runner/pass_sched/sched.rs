@@ -10,8 +10,14 @@
 //! spin loops and leave, the threads are joined, and the run returns an error naming the core and
 //! the pass (the benchmark exits non-zero with that message). The default panic hook still prints
 //! the panic location on stderr.
+//!
+//! With `NS4_RT_SCHED=1` every worker and the coordinator (the caller's thread) take the real-time
+//! scheduling policy of [`rt_sched`](super::super::rt_sched) for the length of the run; off by
+//! default. The policy changes timing, never a result.
+use super::policy::thread_policy;
 use super::{CoreSeries, PassJob, SchedReport};
 use crate::cpu_clock::ThreadClock;
+use crate::runner::rt_sched::ThreadRole;
 use std::any::Any;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
@@ -140,6 +146,23 @@ pub fn run_ticks_with(
     ticks: u32,
     run: PassFn,
 ) -> Result<SchedReport, String> {
+    let cores = jobs.len();
+    run_ticks_hooked(jobs, warmup, ticks, run, thread_policy(cores))
+}
+
+/// [`run_ticks_with`] where `on_thread` runs once at the start of each thread of the run (every
+/// worker, then the coordinator); what it returns lives until that thread is done with the run.
+pub(super) fn run_ticks_hooked<G, H>(
+    jobs: Vec<PassJob>,
+    warmup: u32,
+    ticks: u32,
+    run: PassFn,
+    on_thread: H,
+) -> Result<SchedReport, String>
+where
+    H: Fn(ThreadRole) -> G + Send + Sync + 'static,
+{
+    let on_thread = Arc::new(on_thread);
     let total = u64::from(warmup) + u64::from(ticks);
     let n = jobs.len() as u32;
     // calibrate the thread CPU clock now (200 ms on the first call), not inside the first tick
@@ -151,9 +174,11 @@ pub fn run_ticks_with(
         abort: AtomicBool::new(false),
     });
     let mut handles = Vec::new();
-    for mut job in jobs {
+    for (core, mut job) in jobs.into_iter().enumerate() {
         let shared = shared.clone();
+        let on_thread = on_thread.clone();
         handles.push(std::thread::spawn(move || {
+            let _policy = on_thread(ThreadRole::Core(core));
             let mut series = CoreSeries {
                 name: job.name.clone(),
                 all_idle: true,
@@ -178,6 +203,7 @@ pub fn run_ticks_with(
             }
         }));
     }
+    let _policy = on_thread(ThreadRole::Coordinator);
     let mut tick_ns = Vec::with_capacity(total as usize);
     for tick in 0..total {
         shared.done.store(0, Ordering::Release);

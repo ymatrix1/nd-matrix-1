@@ -20,6 +20,7 @@ pub mod dma;
 pub mod epchain;
 pub mod epdma;
 pub mod fir_accel;
+pub mod iir_accel;
 pub mod l2;
 mod l2bus;
 pub mod ringdma;
@@ -42,6 +43,7 @@ pub use access_log::AccessLog;
 pub use epchain::EpChain;
 pub use epdma::EpDma;
 pub use fir_accel::FirAccel;
+pub use iir_accel::IirAccel;
 pub use ringdma::RingDma;
 pub use sc57x::Sc57x;
 pub use spi_boot::SpiBoot;
@@ -68,6 +70,8 @@ pub struct Periph {
     pub ringdma: Option<RingDma>,
     /// SHARC+ FIR0 accelerator (opt-in, `Core::enable_fir_accel`).
     pub fir_accel: Option<FirAccel>,
+    /// ADSP-214xx IIR accelerator of the sample DSP (opt-in, `Core::enable_iir_accel`).
+    pub iir_accel: Option<IirAccel>,
 }
 
 #[cfg(test)]
@@ -80,5 +84,6 @@ mod tests {
         assert!(p.sc57x.is_none() && p.boot.is_none());
         assert!(p.epdma.is_none() && p.log.is_none() && p.ringdma.is_none());
         assert!(p.epchain.is_none() && p.fir_accel.is_none());
+        assert!(p.iir_accel.is_none());
     }
 }

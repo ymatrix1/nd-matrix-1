@@ -32,7 +32,8 @@ pub(super) const OUTPUT_LEVEL: f32 = 0.619_89;
 #[derive(Debug, Clone)]
 pub struct VoxSource {
     bank: VoxBank,
-    sines: VoxSines,
+    /// `None` without an OS update file: rows 84..95 (the top keys) are silent.
+    sines: Option<VoxSines>,
     output: VoxOutput,
     block: [f32; NOTES],
     buckets: [f32; BUCKETS],
@@ -42,13 +43,18 @@ pub struct VoxSource {
 }
 
 impl VoxSource {
-    /// Source for engine rate `fs`, oscillators at the image start phases.
-    pub(super) fn new(fs: f32, data: &VoxData) -> Self {
+    /// Source for engine rate `fs`. With the words of the user's OS update file the oscillators
+    /// start at the image phases and the 36-sine bank exists; without them the same chain runs
+    /// from [`VoxBank::load_free_phases`] and the sine bank is silent.
+    pub(super) fn new(fs: f32, data: Option<&VoxData>) -> Self {
         let mut bank = VoxBank::new(fs);
-        bank.load_start_state(data);
+        match data {
+            Some(d) => bank.load_start_state(d),
+            None => bank.load_free_phases(),
+        }
         Self {
             bank,
-            sines: VoxSines::new(fs, data),
+            sines: data.map(|d| VoxSines::new(fs, d)),
             output: VoxOutput::new(fs),
             block: [0.0; NOTES],
             buckets: [0.0; BUCKETS],
@@ -66,7 +72,9 @@ impl VoxSource {
     /// Re-derives the rate dependent parts (states kept).
     pub fn set_sample_rate(&mut self, fs: f32) {
         self.bank.set_sample_rate(fs);
-        self.sines.set_sample_rate(fs);
+        if let Some(s) = &mut self.sines {
+            s.set_sample_rate(fs);
+        }
         self.output.set_sample_rate(fs);
     }
 
@@ -88,7 +96,9 @@ impl VoxSource {
     /// vibrato depth (pitch fraction, `DM(0xE20E3)`).
     pub fn render(&mut self, weights: &[f32; ROWS], depth: f32) -> f32 {
         let two_m = self.bank.step(depth, self.pitch, &mut self.block);
-        self.sines.step(two_m, &mut self.buckets);
+        if let Some(s) = &mut self.sines {
+            s.step(two_m, &mut self.buckets);
+        }
         let (notes, buckets) = weights.split_at(NOTES);
         let dot = |w: &[f32], y: &[f32]| w.iter().zip(y).map(|(a, b)| a * b).sum::<f32>();
         self.active = weights.iter().any(|&w| w != 0.0);
@@ -115,11 +125,25 @@ mod tests {
     use super::*;
 
     fn source(fs: f32) -> VoxSource {
-        VoxSource::new(fs, &VoxData::synthetic())
+        VoxSource::new(fs, Some(&VoxData::synthetic()))
     }
 
     fn run(src: &mut VoxSource, w: &[f32; ROWS], n: usize) -> Vec<f32> {
         (0..n).map(|_| src.render(w, 0.0)).collect()
+    }
+
+    #[test]
+    fn without_the_file_the_bank_runs_and_only_the_top_rows_are_silent() {
+        let mut s = VoxSource::new(48_000.0, None);
+        let mut w = [0.0f32; ROWS];
+        w[NOTES] = 1.0; // bucket 0: the sine bank
+        assert!(run(&mut s, &w, 2000).iter().all(|&v| v == 0.0));
+        w[NOTES] = 0.0;
+        w[36] = 1.0; // a note oscillator
+        let peak = run(&mut s, &w, 4000)
+            .iter()
+            .fold(0.0f32, |m, v| m.max(v.abs()));
+        assert!(peak > 0.01, "{peak}");
     }
 
     #[test]

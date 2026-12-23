@@ -54,7 +54,7 @@ Off unless `NS4_RT_SCHED=1`. `apply_to_current_thread` returns an `RtGuard`: dro
 
 ## Follow-ups
 
-- Wire `rt_sched::apply_if_enabled` into `pass_sched::run_ticks_with`, at the start of each worker closure (`pass_sched/sched.rs`, inside the `std::thread::spawn` body before `work(..)`, role `ThreadRole::Core(index)`) and at the start of the coordinator loop (role `ThreadRole::Coordinator`).
+- Wired (2026-12-23): `pass_sched::run_ticks_with` applies the policy at the start of every worker and of the coordinator (`PinMode::Hard`, `smt_pairs = false`), with `NS4_RT_SCHED=1` only; a refused or failed step is printed to stderr and the run goes on (`pass_sched::sched::tests::every_thread_takes_the_hook_once_...`). On an SMT machine two threads can land on sibling processors until SMT is detected.
 - Run `measure_wakeup` on Windows with and without the policy; record p50/p99/p99.9 here and tag them EMPIRICAL.
 - Detect SMT and processor groups; use `GetLogicalProcessorInformationEx`.
 - Decide whether a Linux backend (`sched_setaffinity`, `SCHED_FIFO` needs rtkit/limits) is wanted.

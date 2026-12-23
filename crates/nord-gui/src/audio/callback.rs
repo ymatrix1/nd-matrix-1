@@ -51,6 +51,20 @@ impl AudioCallback {
         }
     }
 
+    /// Readies a callback for a new stream: another thread (boost it again, no gap to the old
+    /// stream's last block) and possibly another channel count. Engine and queue are kept.
+    #[cfg(feature = "app")]
+    pub fn restart(&mut self, channels: usize) {
+        self.channels = channels.max(1);
+        self.boosted = false;
+        self.last_start = None;
+    }
+
+    #[cfg(all(test, feature = "app"))]
+    pub(super) fn engine_mut(&mut self) -> &mut Stage4Engine {
+        &mut self.engine
+    }
+
     /// Routes values the callback would free to `bin` (a reaper thread), see `garbage.rs`.
     pub fn with_garbage(mut self, bin: Bin) -> Self {
         self.bin = bin;
@@ -315,6 +329,18 @@ mod tests {
         assert!(boosted.is_raised() && boosted.mmcss, "{boosted:?}");
         #[cfg(not(windows))]
         assert_eq!(boosted, Default::default());
+    }
+
+    #[test]
+    #[cfg(feature = "app")]
+    fn a_restarted_callback_takes_the_new_channel_count_and_has_no_gap() {
+        let (cb, _tx) = callback(2);
+        let mut cb = cb.with_thread_boost(false);
+        cb.run(&mut [0.0f32; 256], render_frame_to_f32);
+        cb.restart(4);
+        cb.run(&mut [0.0f32; 256], render_frame_to_f32);
+        let s = cb.meter.snapshot();
+        assert_eq!((s.frames, s.worst_gap_ms), (64, 0.0));
     }
 
     #[test]

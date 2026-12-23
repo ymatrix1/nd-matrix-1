@@ -4,6 +4,7 @@
 //! a snapshot of available output device names and requests a rescan or device switch through a
 //! channel; no lock is ever taken on the real-time audio callback thread.
 
+use super::buffer_ui::BufferView;
 use crossbeam_channel::{unbounded, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
@@ -24,6 +25,8 @@ pub enum AudioDeviceCtl {
     Rescan,
     /// Switch to the requested audio output device.
     Select(AudioDeviceChoice),
+    /// Rebuild the stream with this buffer size (`None`: driver default).
+    SetBuffer(Option<u32>),
 }
 
 /// Snapshot published for the GUI.
@@ -35,6 +38,7 @@ pub struct AudioDevicesView {
     pub active: Option<String>,
     /// Error or status note (empty when running cleanly).
     pub status: String,
+    pub buffer: BufferView,
 }
 
 /// Picks the index in `names` matching `choice`, if any.
@@ -86,6 +90,13 @@ impl AudioDevices {
         }
         let _ = self.tx.send(AudioDeviceCtl::Select(choice));
     }
+
+    pub fn set_buffer(&self, frames: Option<u32>) {
+        if let Ok(mut v) = self.view.lock() {
+            v.buffer.requested = frames;
+        }
+        let _ = self.tx.send(AudioDeviceCtl::SetBuffer(frames));
+    }
 }
 
 impl AudioDevicesWorker {
@@ -97,12 +108,20 @@ impl AudioDevicesWorker {
         status: String,
     ) {
         if let Ok(mut v) = self.view.lock() {
+            let buffer = std::mem::take(&mut v.buffer);
             *v = AudioDevicesView {
                 names,
                 choice,
                 active,
                 status,
+                buffer,
             };
+        }
+    }
+
+    pub fn publish_buffer(&self, buffer: BufferView) {
+        if let Ok(mut v) = self.view.lock() {
+            v.buffer = buffer;
         }
     }
 }
@@ -224,5 +243,20 @@ mod tests {
         );
         gui.rescan();
         assert_eq!(worker.rx.try_recv().unwrap(), AudioDeviceCtl::Rescan);
+
+        gui.set_buffer(Some(512));
+        assert_eq!(gui.snapshot().buffer.requested, Some(512));
+        assert_eq!(
+            worker.rx.try_recv().unwrap(),
+            AudioDeviceCtl::SetBuffer(Some(512))
+        );
+        // A device list refresh keeps the buffer state.
+        worker.publish(
+            vec![],
+            AudioDeviceChoice::SystemDefault,
+            None,
+            String::new(),
+        );
+        assert_eq!(gui.snapshot().buffer.requested, Some(512));
     }
 }

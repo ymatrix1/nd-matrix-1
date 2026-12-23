@@ -62,6 +62,13 @@ impl OutTap {
 
     /// Reads the frames from `core` (a word that cannot be read is silence).
     pub fn read(&self, core: &mut Core) -> Vec<Frame> {
+        let mut out = Vec::new();
+        self.read_into(core, &mut out);
+        out
+    }
+
+    /// [`OutTap::read`] into a buffer the caller keeps: `out` is replaced.
+    pub fn read_into(&self, core: &mut Core, out: &mut Vec<Frame>) {
         let (base, frames, sign) = match *self {
             Self::Block { base, frames, sign } => (base, frames, sign),
             Self::Pointer { cell, frames, sign } => (core.dm_read(cell).unwrap_or(0), frames, sign),
@@ -73,14 +80,13 @@ impl OutTap {
                 1.0,
             ),
         };
-        (0..frames)
-            .map(|k| {
-                let mut w = |o: u32| {
-                    sign * f32::from_bits(core.dm_read(base.wrapping_add(2 * k + o)).unwrap_or(0))
-                };
-                [w(0), w(1)]
-            })
-            .collect()
+        out.clear();
+        out.extend((0..frames).map(|k| {
+            let mut w = |o: u32| {
+                sign * f32::from_bits(core.dm_read(base.wrapping_add(2 * k + o)).unwrap_or(0))
+            };
+            [w(0), w(1)]
+        }));
     }
 }
 
@@ -204,6 +210,17 @@ impl BusNode for CoreNode {
         input: &[Frame],
         ports: &[(u32, &[Frame])],
     ) -> Result<Vec<Frame>, String> {
+        let mut out = Vec::new();
+        self.run_pass_into(input, ports, &mut out)?;
+        Ok(out)
+    }
+
+    fn run_pass_into(
+        &mut self,
+        input: &[Frame],
+        ports: &[(u32, &[Frame])],
+        out: &mut Vec<Frame>,
+    ) -> Result<(), String> {
         let p = self.pass;
         self.job
             .before_pass(p, &mut self.next_msg)
@@ -242,14 +259,14 @@ impl BusNode for CoreNode {
             ));
         }
         self.pass += 1;
-        let mut frames = self.out.read(&mut self.job.core);
+        self.out.read_into(&mut self.job.core, out);
         if let Some(t) = &mut self.voice {
-            for (f, v) in frames.iter_mut().zip(t.read(&mut self.job.core)) {
+            for (f, v) in out.iter_mut().zip(t.read(&mut self.job.core)) {
                 f[0] += v[0];
                 f[1] += v[1];
             }
         }
-        Ok(frames)
+        Ok(())
     }
 
     fn post(&mut self, word1: u32, word2: u32) -> bool {

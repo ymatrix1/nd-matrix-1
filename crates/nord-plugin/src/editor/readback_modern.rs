@@ -4,6 +4,7 @@
 
 use super::index::ParamIndex;
 use super::readback::osc_mode;
+use nord_core::synth::PATTERN_MAX_STEPS;
 use nord_gui::panel::Stage4PanelState;
 
 /// Host values of the controls only the modern GUI keeps (TRANSP, LAYER SCENE, SPLIT): without
@@ -34,6 +35,39 @@ pub fn sync_modern_from_params(
     }
     sync_synth_layer_modes(idx, modern, s);
     sync_synth_layer_knobs(idx, modern);
+    sync_arp_patterns(idx, modern);
+}
+
+/// The PRESET dial and the step grid of every Synth layer follow the host, so automation and a
+/// restored project show what plays.
+fn sync_arp_patterns(idx: &ParamIndex, modern: &mut nord_gui::modern_ui::ModernUiState) {
+    let [b, c] = &mut modern.synth_view;
+    let views = [
+        &mut modern.arp_pattern,
+        &mut b.tabs.arp_pattern,
+        &mut c.tabs.arp_pattern,
+    ];
+    for (n, view) in (1u8..).zip(views) {
+        let shown = |name: &str| idx.shown(&format!("{name}_{n}"));
+        if let Some(v) = shown("synthg_pat_preset") {
+            view.preset = v.round() as u8;
+        }
+        if let Some(v) = shown("synthp_pat_custom") {
+            view.edited = v >= 0.5 && view.preset > 0;
+        }
+        if let Some(v) = shown("synthp_pat_len") {
+            view.custom.len = v.round() as u8;
+        }
+        for k in 0..PATTERN_MAX_STEPS {
+            let step = k + 1;
+            if let Some(v) = shown(&format!("synthp_step_gate_{step}")) {
+                view.custom.gate[k] = v.round() as u8;
+            }
+            if let Some(v) = shown(&format!("synthp_step_tie_{step}")) {
+                view.custom.tie[k] = v >= 0.5 && view.custom.gate[k] > 0;
+            }
+        }
+    }
 }
 
 /// The host has one filter and envelope for all three Synth layers (`sync_synth`), so the B and C
@@ -111,6 +145,27 @@ mod modern_sync_tests {
         idx.arm("synth_b_osc_mode");
         sync_modern_from_params(&idx, &mut modern, &mut s);
         assert_eq!(views(&modern)[0], SynthOscMode::Sample);
+    }
+
+    #[test]
+    fn arp_patterns_follow_the_host_on_every_layer() {
+        let mut p = Stage4Params::default();
+        p.synth_gate.layers[1].pattern_preset =
+            IntParam::new("p", 7, IntRange::Linear { min: 0, max: 28 });
+        p.synth_pattern.layers[2].steps[3].gate =
+            IntParam::new("g", 8, IntRange::Linear { min: 0, max: 8 });
+        p.synth_pattern.layers[2].steps[3].tie = nih_plug::prelude::BoolParam::new("t", true);
+        let p = std::sync::Arc::new(p);
+        let idx = ParamIndex::new(&*p);
+        let mut modern = nord_gui::modern_ui::ModernUiState::new(true);
+        let mut s = Stage4PanelState::default();
+
+        sync_modern_from_params(&idx, &mut modern, &mut s);
+        let [b, c] = modern.synth_view.map(|v| v.tabs.arp_pattern);
+        assert_eq!(modern.arp_pattern.dial_value(), 0);
+        assert_eq!(b.dial_value(), 7);
+        assert_eq!(c.step_code(3), "Q");
+        assert_eq!(c.step_code(2), "E");
     }
 
     fn knobs(v: &nord_gui::modern_ui::synth_view::SynthView) -> [f32; 6] {

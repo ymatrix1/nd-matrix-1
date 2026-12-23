@@ -275,8 +275,7 @@ pub struct OrganLayer {
     tonewheel_freqs_hz: [f64; NUM_TONEWHEELS],
     synced_fine_cents: f32,
     tone_bank: ToneBank,
-    /// `None` without an OS update file (`vox_data`): the Vox model then plays its float path.
-    vox: Option<vox_source::VoxSource>,
+    vox: vox_source::VoxSource,
     vox_timeline: vox_timeline::VoxTimeline,
     b3_wheels: B3Wheels,
     b3_weights: b3_weights::B3Weights,
@@ -412,10 +411,10 @@ impl OrganLayer {
             tonewheel_freqs_hz: freqs_hz,
             synced_fine_cents: 0.0,
             tone_bank,
-            vox: vox_data::current()
-                .ok()
-                .flatten()
-                .map(|d| vox_source::VoxSource::new(sample_rate, &d)),
+            vox: vox_source::VoxSource::new(
+                sample_rate,
+                vox_data::current().ok().flatten().as_deref(),
+            ),
             vox_timeline: vox_timeline::VoxTimeline::default(),
             b3_wheels: B3Wheels::new(),
             b3_weights: b3_weights::B3Weights::new(sample_rate),

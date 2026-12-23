@@ -1,12 +1,13 @@
 //! Real-Time Audio Engine Host Thread & CPAL Output Callback & MIDIR Input.
 //!
 //! Submodules: `command` (message enum), `handle` (UI-side sender), `frame` (sample-format
-//! helpers), `callback` (the metered output callback body), `meter` (lock-free underrun meter), `apply` (command dispatch on the DSP thread), `io` (CPAL output + MIDIR input).
+//! helpers), `callback` (the metered output callback body), `meter` (lock-free underrun meter), `apply` (command dispatch on the DSP thread), `io` (start-up + MIDIR input), `output` (CPAL stream), `handoff` (keeps the engine across a stream rebuild), `buffer_ui` (buffer size control).
 
 mod apply;
 pub mod audio_devices;
 #[cfg(feature = "app")]
 mod buffer;
+pub mod buffer_ui;
 mod callback;
 mod command;
 pub mod control;
@@ -15,10 +16,14 @@ mod frame;
 pub mod garbage;
 mod handle;
 #[cfg(feature = "app")]
+mod handoff;
+#[cfg(feature = "app")]
 mod io;
 pub mod meter;
 pub mod meter_ui;
 pub mod midi_ports;
+#[cfg(feature = "app")]
+mod output;
 pub mod priority;
 #[cfg(feature = "app")]
 pub mod probe;

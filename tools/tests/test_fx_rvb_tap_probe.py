@@ -2,6 +2,7 @@
 
 import collections
 import csv
+import struct
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -22,6 +23,13 @@ def test_last_message_to_an_address_wins():
         SimpleNamespace(core=2, dm_word=5, word2=2),
     ]
     assert tp.last_words(msgs) == {(2, 5): 2}
+
+
+def test_scaled_entry_scales_the_table_value_of_one_size_index():
+    offset = tp.SIZE_TABLE - tp.CODE_BASE
+    code = bytes(offset) + struct.pack("<2f", 0.5, 1.5)
+    assert tp.scaled_entry(code, 1, 2.0) == struct.unpack("<I", struct.pack("<f", 3.0))[0]
+    assert tp.scaled_entry(code, 0, 1.0) == struct.unpack("<I", struct.pack("<f", 0.5))[0]
 
 
 def test_diff_words_reports_changed_and_missing_addresses():

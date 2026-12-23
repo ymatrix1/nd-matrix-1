@@ -38,5 +38,5 @@ The Leaky Stabs II excess of D83 (about 8 dB of noise-layer level in the 1.5 to 
 
 ## Follow-ups
 
-- Reverb GLOBAL on (scale cell 3.25): traced to a second FX row set, downstream scale open, see [reverb-global-cell](reverb-global-cell.md).
+- ~~Reverb GLOBAL on (scale cell 3.25)~~: the level moves to that row and the net gain does not change, see [reverb-global-cell](reverb-global-cell.md) s7.
 - A hardware sweep at fixed fader positions would calibrate the fader taper of the DSoundman clip.

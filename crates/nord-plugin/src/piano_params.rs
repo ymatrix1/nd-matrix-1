@@ -131,11 +131,11 @@ impl PianoLayerBank {
             }
             if g.open(&p.timbre) || shared.1 {
                 if let Some(m) = timbre_from_index(p.timbre.value()) {
-                    t.timbre = m;
+                    t.set_timbre(m);
                 }
             }
             if (g.open(&p.neutral) || shared.1) && p.neutral.value() {
-                t.timbre = PianoTimbre::Off;
+                t.set_timbre(PianoTimbre::Off);
             }
             g.with(&p.touch, |v| {
                 if let Some(k) = touch_from_index(v) {

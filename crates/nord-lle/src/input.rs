@@ -9,8 +9,8 @@
 //! s2); the firmware acts on CC 64 only for the exact values 0, 64 and 127 (s3), so a continuous
 //! pedal depth must be reduced to those before it is sent. The pedal jack path is not observable
 //! (s7). Panel events go to
-//! [`ArmHost::panel`], which models nothing yet for the real ARM0: the firmware control id to key
-//! matrix position table is not ported (stub, counted as `Unmodelled`).
+//! [`ArmHost::panel`]: the real ARM0 takes encoder turns and the buttons of
+//! [`crate::panel_keys`]; other ids and analog controls are counted as `Unmodelled`.
 
 use crate::arm::ArmHost;
 use nord_core::lle_io::{LleEvent, Pedal};

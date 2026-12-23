@@ -3,7 +3,7 @@
 use super::setup::paste_into_input;
 use super::{apply_firmware_path, apply_primary_bank_path, paint_backdrop};
 use crate::audio::{
-    audio_devices, midi_ports, AudioCommand, AudioHandle, ProgramEdit, SettingsEdit,
+    audio_devices, buffer_ui, midi_ports, AudioCommand, AudioHandle, ProgramEdit, SettingsEdit,
 };
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{ModernUiState, PickTarget, SettingsTab};
@@ -737,6 +737,15 @@ fn render_audio_tab(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle
             }
         },
     );
+    if let Some(devs) = audio.audio_devices() {
+        settings_card(ui, "AUDIO BUFFER SIZE", None, |ui| {
+            let meter = audio.meter().snapshot();
+            let picked = buffer_ui::show(ui, devs, meter.frames, meter.sample_rate);
+            if let Some(frames) = picked {
+                modern.audio_buffer_frames = frames;
+            }
+        });
+    }
     settings_card(ui, "LIVE OUTPUT METER", None, |ui| {
         crate::audio::meter_ui::show(ui, audio.meter());
     });

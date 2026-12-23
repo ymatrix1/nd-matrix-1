@@ -23,10 +23,14 @@
 //!
 //! Spec: `docs/specs/daw-plugin.md`, guide: `docs/plugin-editor.md`.
 
+#[cfg(test)]
+mod arp_tab_tests;
 pub mod coverage;
 #[cfg(test)]
 mod dialog_tests;
 pub mod draw;
+#[cfg(test)]
+mod frame_cost_tests;
 mod idle_probe;
 #[cfg(test)]
 mod idle_repaint_tests;

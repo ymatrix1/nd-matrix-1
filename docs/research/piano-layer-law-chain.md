@@ -40,7 +40,7 @@ Engine path (`Stage4Engine` at the defaults, held note, RMS of level 64 / 127 ag
 
 ## 3. Not covered
 
-- **Reverb GLOBAL on:** the firmware multiplies the piano word by 2.5 (+8.0 dB, cell 5, the layer joins the reverb-after-fader path). The engine applies no such cell; with a global reverb the native piano is 8 dB under the firmware's FX gain word. What the 2.5 compensates downstream (a reverb input scale in the same FX unit) is not traced, so it is not modelled and not claimed.
+- **Reverb GLOBAL on:** the firmware sends the piano word times 2.5 (cell 5, the layer joins the reverb-after-fader path). The engine applies no cell. A later synth run shows the cell row replaces the level slot and adds no net gain ([reverb-global-cell](reverb-global-cell.md) s7); for the piano rows the same is ASSUMED, not run.
 - **Level words at the table level other than the two piano rows:** layer words of `slot >= 2` rows (ext layers) are not run here.
 - No hardware clip has a piano fader below 127 ([piano-receiver-scale](piano-receiver-scale.md) s7), so no recording can show the effect either way; the evidence is the firmware run.
 
@@ -51,5 +51,5 @@ Engine path (`Stage4Engine` at the defaults, held note, RMS of level 64 / 127 ag
 
 ## Follow-ups
 
-1. The 2.5 scale cell with Reverb GLOBAL on (OQ20): find the FX reverb input scale that pairs with it before modelling a cell.
+1. ~~The 2.5 scale cell with Reverb GLOBAL on~~: the level moves to the cell row, no extra gain (synth run, [reverb-global-cell](reverb-global-cell.md) s7; piano rows ASSUMED alike).
 2. A clip with a piano fader below 127 would confirm the audible effect (none in the set).

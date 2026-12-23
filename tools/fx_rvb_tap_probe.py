@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import struct
 import sys
 from pathlib import Path
 
@@ -34,9 +35,22 @@ FIELD_A, FIELD_B = 0x34, 0x38
 RING_A, RING_B = 0xC44, 0xA000
 #: The synth unit whose reverb row is core 2 row 0 (`fx_rvb_color_capture.UNIT`).
 UNIT = 6
+#: VERIFIED (disassembly, `0xC020FED0` / `0xC020FEE8`): f32 size multiplier of the tap positions,
+#: indexed by the size index `[obj + 0x04]` (`docs/research/reverb-lle-vs-port.md` s3).
+SIZE_TABLE, SIZE_INDEX_FIELD = 0xC02BB530, 0x04
+CODE_BASE = 0xC0000000
 FIELDS = ["type", "color", "core", "dm_word", "word"]
 #: Words of the type block that are taps or lengths; the rest of it are list pointer words.
 TAP_RANGE = (0x94384, 0x9438D)
+
+
+def scaled_entry(code: bytes, index: int, scale: float) -> int:
+    """The size table entry `index` of the CODE image times `scale`, as f32 bits.
+
+    Read from the image, not from memory, so that two calls in one run do not scale twice.
+    """
+    (value,) = struct.unpack_from("<f", code, SIZE_TABLE - CODE_BASE + 4 * index)
+    return struct.unpack("<I", struct.pack("<f", value * scale))[0]
 
 
 def pre_type(rvb_type: int) -> int:
@@ -80,9 +94,11 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     ap.add_argument("--no-poke", action="store_true", help="leave both fields at 0 (the harness)")
     ap.add_argument("--ring-a", type=lambda v: int(v, 0), default=RING_A, help="[obj+0x34]")
     ap.add_argument("--ring-b", type=lambda v: int(v, 0), default=RING_B, help="[obj+0x38]")
+    ap.add_argument("--table-scale", type=float, default=1.0, help="scale the size table entry")
     ap.add_argument("--out", type=Path, required=True)
     ns = ap.parse_args(argv)
     emu, blob = fc.fx_snapshot(ns.image, ns.sram, ns.cache)
+    code = ns.image.read_bytes()
     allp = cap.load_params(ns.params, ".")
     markers = {p.name: p.edit_id for p in allp if p.name in fc.KIND_MARKERS}
     unit = next(u for u in fc.find_units(emu, markers) if u.index == UNIT)
@@ -93,6 +109,9 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         obj = emu.reg(0)
         emu.write32(obj + FIELD_A, ns.ring_a)
         emu.write32(obj + FIELD_B, ns.ring_b)
+        if ns.table_scale != 1.0:
+            index = emu.read32(obj + SIZE_INDEX_FIELD)
+            emu.write32(SIZE_TABLE + 4 * index, scaled_entry(code, index, ns.table_scale))
 
     if not ns.no_poke:
         emu.uc.hook_add(4, poke, begin=GENERATOR_PC, end=GENERATOR_PC)  # 4 = UC_HOOK_CODE

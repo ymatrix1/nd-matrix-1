@@ -43,7 +43,7 @@ The firmware edit-parameter table has **no master compressor id**. The program's
 
 The 45 flagged programs, default options with and without the switch, four notes, 3 s, samples loaded from the backup: overall level changes by less than 0.005 dB and the difference signal is **-78 dB or lower** relative to the render (6 programs bit-identical). The engine's global reverb runs one linear reverb in place of identical per-layer ones.
 
-This does not port one firmware effect: under Reverb GLOBAL the layer sender uses scale cells 2.5 (piano) and 3.25 (synth) in place of 1.0 ([piano-receiver-scale](piano-receiver-scale.md) s6.2, VERIFIED on the sender). What the reverb-after-fader path does with the scaled signal is not traced, so no gain is added (OQ94).
+This does not port one firmware effect: under Reverb GLOBAL the layer sender uses scale cells 2.5 (piano) and 3.25 (synth) in place of 1.0 ([piano-receiver-scale](piano-receiver-scale.md) s6.2, VERIFIED on the sender). The scaled word goes to the row that replaces the level slot, so the net level does not change and no gain is added ([reverb-global-cell](reverb-global-cell.md) s7).
 
 ## Implications
 
@@ -52,4 +52,4 @@ This does not port one firmware effect: under Reverb GLOBAL the layer sender use
 
 ## Follow-ups
 
-- OQ94 (scale cells under Reverb GLOBAL).
+- None for the scale cells: [reverb-global-cell](reverb-global-cell.md) s7.

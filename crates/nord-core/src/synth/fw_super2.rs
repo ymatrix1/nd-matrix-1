@@ -160,8 +160,9 @@ pub(super) fn voice_value(t: &Super24Tables, phase: u32, offset: usize, count: u
     for (n, w) in words.iter_mut().enumerate() {
         *w = t.wave.get(first + n).copied().unwrap_or(0);
     }
-    // ASSUMED: the hardware sign-extends the int16 samples; the oracle (`sharc-org`) loads the
-    // short-word window zero-extended, which would add a step of 4.0 at every zero crossing.
+    // VERIFIED: the int16 samples are sign-extended. The firmware sets `MODE1.SSE` at boot
+    // (PNO core 2 `0x24B720`), and the LLE, which follows the bit, then gives a WAVE voice record
+    // with no DC offset at the level of this port (`docs/research/wave-lle-p-words.md` section 4).
     let sum = fir_lane(&words, idx % 2, 8 * fir_phase, &t.fir, true);
     sum as f32 * (1.0 / 16_384.0)
 }

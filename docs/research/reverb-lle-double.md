@@ -50,7 +50,7 @@ Hall at 38: LLE -54.6 dB, port with ring words -54.7 dB, default words -64.6 dB.
 ## What this does and does not show
 
 - It shows that the port with the ring words reproduces the firmware in the simulator: routine, words and level law.
-- It does **not** show that the hardware uses these words. The simulator and the port get the line lengths from the same ARM code run in emulation, so a missing input there would be wrong in both. The T60 table question of [reverb-lle-vs-port](reverb-lle-vs-port.md) s2 stays. A hardware recording decides it.
+- It does **not** show that the hardware uses these words. The simulator and the port get the line lengths from the same ARM code run in emulation, so a missing input there would be wrong in both. The ARM table once read as T60 is a size multiplier ([reverb-lle-vs-port](reverb-lle-vs-port.md) s3). A hardware recording decides it.
 - Whether the instrument also sends the reverb edit to the two PNO core 1 units is not known.
 - The demo video comparison of the two word sets ([fx-rvbmulti-bounds](fx-rvbmulti-bounds.md), "The two word sets against the demo video") neither contradicts nor proves the ring words.
 - No default changes here. The D22 clip guard was not run: the reference clips are not in this environment.

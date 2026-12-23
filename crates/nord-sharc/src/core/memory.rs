@@ -13,8 +13,17 @@ use super::{Core, IOP_WORDS, SRAM_BYTES};
 /// between the 21571 blocks (96K of the 448K words are populated) is stored instead of faulting.
 pub(super) const SRAM_WORDS: std::ops::Range<u32> = 0x9_0000..0x10_0000;
 
+/// `MODE1.SSE`: sign-extend short-word loads.
+///
+/// ASSUMED bit position (the SHARC `MODE1` layout: between `ALUSAT`, bit 13, and `TRUNC`, bit 15,
+/// which this core already uses). The behaviour is checked against the firmware: every image that
+/// runs a short-word table stage sets the bit at boot, and only with it does the WAVE voice record
+/// lose a DC offset of +0.8 (`docs/research/wave-lle-p-words.md` section 4).
+pub(super) const MODE1_SSE: u32 = 1 << 14;
+
 /// Short-word (16-bit) data addresses backed by the flat SRAM image: a data access in this range
-/// moves one 16-bit word (zero-extended on reads, low half on writes) at byte `2 * addr`.
+/// moves one 16-bit word (extended by [`MODE1_SSE`] on reads, low half on writes) at byte
+/// `2 * addr`.
 /// VERIFIED: the SY1SY2/SMP boot kernel reads the received word `DM(0x92003)` as the shorts
 /// `DM(0x124006)` and `DM(0x124007)` (`tools/adi_dis.py --isa`, ISA words `0x8C0ED`, `0x8C0F0`).
 pub(super) const SHORT_WORDS: std::ops::Range<u32> = 0x10_0000..0x20_0000;
@@ -78,10 +87,12 @@ impl Core {
         }
         if SHORT_WORDS.contains(&addr) && !self.preset.contains_key(&addr) {
             let o = addr as usize * 2;
-            return Ok(u32::from(u16::from_le_bytes([
-                self.sram[o],
-                self.sram[o + 1],
-            ])));
+            let s = u16::from_le_bytes([self.sram[o], self.sram[o + 1]]);
+            return Ok(if self.mode1 & MODE1_SSE != 0 {
+                i32::from(s as i16) as u32
+            } else {
+                u32::from(s)
+            });
         }
         if Sdram::contains(addr) && !self.preset.contains_key(&addr) {
             self.sdram_reads += 1;
@@ -237,6 +248,34 @@ mod tests {
             "only the low 16 bits are stored"
         );
         assert_eq!((c.device_reads, c.device_writes), (0, 0));
+    }
+
+    #[test]
+    fn short_word_reads_follow_the_mode1_sign_extension_bit() {
+        let mut c = Core::new(&[]);
+        c.dm_write(0x9_2003, 0x8000_ABCD).unwrap();
+        assert_eq!(
+            (c.dm_read(0x12_4006), c.dm_read(0x12_4007)),
+            (Ok(0xABCD), Ok(0x8000)),
+            "SSE clear: zero extended"
+        );
+        c.mode1 |= MODE1_SSE;
+        assert_eq!(
+            (c.dm_read(0x12_4006), c.dm_read(0x12_4007)),
+            (Ok(0xFFFF_ABCD), Ok(0xFFFF_8000)),
+            "SSE set: sign extended"
+        );
+        c.dm_write(0x12_4006, 0x1234).unwrap();
+        assert_eq!(
+            c.dm_read(0x12_4006),
+            Ok(0x1234),
+            "positive values do not change"
+        );
+        assert_eq!(
+            c.dm_read(0x9_2003),
+            Ok(0x8000_1234),
+            "normal words are untouched"
+        );
     }
 
     #[test]

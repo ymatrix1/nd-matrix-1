@@ -65,6 +65,22 @@ NS4_LLE_DM_COPY=pno1:a2c00c8:pno2:c00c8:64 NS4_LLE_SYNTH_TAP=1 NS4_LLE_KEYS=69:1
 
 `$WORLD` is a copy of the LLE image directory with `arm/eeprom.bin` from `tools/make_program_eeprom.py` and `boot_log.jsonl` from `tools/arm_bulk_tables.py capture` for that EEPROM. The depth and delay words travel in that bulk transfer, not as DSP messages.
 
+## 5. Rate
+
+`kVibRate` `0..=127` sends one word to PNO core 1 `DM(0xB00E6)` ([synth-knob-laws](synth-knob-laws.md) s3). Over all 128 harness rows
+
+```text
+word = 256 (1546 + 76 n + (n + 4) // 23),   n = round(60 raw / 127)
+```
+
+VERIFIED (`fw_vibrato.rs` test `rate_words_match_the_arm`). PNO core 1 reads the rate words at pc `0x1211F0` and adds them to 32 bit phase words at `DM(0xB00EC..)`, once per pass of two SY frames (21,701.17 Hz). In the LLE (`Smooth Lead`, 14,000 ticks, 12,659 passes by the load watch) the phases read `0x506CC100` and `0x2AA07E00`, exactly `word x 12,659 mod 2^32` for the words `0xBFB00` and `0x60A00` (`lle_engine_run --probe pno1:0xB00E6:2 --probe pno1:0xB00EC:2`). So
+
+```text
+f = word x 21,701.17 / 2^32 Hz      1.9997 .. 7.9006 Hz
+```
+
+The engine's `2 + 6 raw / 127` is off by 0.9 % on the mean of the factory vibrato layers, 2.1 % at most (0.13 Hz).
+
 ## Against the video measurements
 
 | | Video ([synth-0x2f-ns4decode-crosscheck](synth-0x2f-ns4decode-crosscheck.md)) | Firmware |
@@ -76,11 +92,10 @@ The video reads 5 to 7 % less depth and a longer fade. The cause is not known.
 
 ## Implications
 
-`--synth-vibrato-law` (`synth/fw_vibrato.rs`) ports sections 1 to 3.
+`--synth-vibrato-law` (`synth/fw_vibrato.rs`) ports sections 1 to 3 and 5. With the switch, the vibrato rate of 125 factory layers (vibrato mode not Off, 88 programs, layer enable not checked) moves by the amounts of section 5.
 
 ## Follow-ups
 
 - A clean hardware recording at two amounts and two delays would settle the difference above.
 - Find the writer of the PED flag, and capture A.T. with a non-default aftertouch setting.
-- The rate word is already known ([synth-knob-laws](synth-knob-laws.md)); the engine's `2 + 6 raw / 127` is within 1.2 %.
 - Sample voices: the manual says the range differs per sample. Only an analog oscillator was rendered.

@@ -5,6 +5,7 @@
 //! C in `ModernUiState::synth_view[..].tabs`; [`SynthTabs::from_modern`] / [`SynthTabs::store`]
 //! move layer A in and out, [`SynthTabs::from_decoded`] fills any layer from a loaded program.
 
+use super::arp_pattern::ArpPattern;
 use super::state::ModernUiState;
 use nord_core::cbin::SynthLayerDecoded;
 use nord_core::synth_types::{LfoDestination, LfoShape};
@@ -65,6 +66,7 @@ pub struct SynthTabs {
     pub arp_kb_sync: bool,
     pub arp_mst_clk: bool,
     pub arp_range_oct: u8,
+    pub arp_pattern: ArpPattern,
     pub vibrato_idx: usize,
     pub priority_idx: usize,
 }
@@ -86,6 +88,7 @@ impl Default for SynthTabs {
             arp_kb_sync: true,
             arp_mst_clk: true,
             arp_range_oct: 2,
+            arp_pattern: ArpPattern::default(),
             vibrato_idx: 1,
             priority_idx: 0,
         }
@@ -109,6 +112,7 @@ impl SynthTabs {
             arp_kb_sync: m.arp_kb_sync,
             arp_mst_clk: m.arp_mst_clk,
             arp_range_oct: m.arp_range_oct,
+            arp_pattern: m.arp_pattern,
             vibrato_idx: m.synth_vibrato_idx,
             priority_idx: m.synth_priority_idx,
         }
@@ -129,6 +133,7 @@ impl SynthTabs {
         m.arp_kb_sync = self.arp_kb_sync;
         m.arp_mst_clk = self.arp_mst_clk;
         m.arp_range_oct = self.arp_range_oct;
+        m.arp_pattern = self.arp_pattern;
         m.synth_vibrato_idx = self.vibrato_idx;
         m.synth_priority_idx = self.priority_idx;
     }
@@ -149,6 +154,7 @@ impl SynthTabs {
             arp_kb_sync: l.arp.kb_sync,
             arp_mst_clk: l.arp.mst_clk,
             arp_range_oct: (1 + l.arp.range_thirds() / 3).clamp(1, 4),
+            arp_pattern: ArpPattern::from_decoded(l),
             vibrato_idx: vibrato_idx(l.vibrato_mode),
             priority_idx: usize::from(l.voice_priority.min(2)),
         }

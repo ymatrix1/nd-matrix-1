@@ -81,10 +81,7 @@ def _piano_payload(program: bytes) -> bytes:
 
 def program_piano_hash(program: bytes, layer: str = "layer_a") -> int:
     """VERIFIED (Astoria Grand: bit 1956 of the file = `0x444EBB81`, `ns4 inspect --json`
-    agrees): `name_hash` of piano layer `layer` of a `.ns4p` file (0: no sound stored).
-
-    Read directly: `ns4_inspect._decode_piano_layer` seeks to bit 28 before the `variation` field
-    and so reads the hash 2 bits late (stale decoder, not used here)."""
+    agrees): `name_hash` of piano layer `layer` of a `.ns4p` file (0: no sound stored)."""
     reader = ni.BitReader(_piano_payload(program))
     reader.set_bit_pos(LAYER_BASE[layer] + NAME_HASH_BIT)
     return reader.read_bits(32)

@@ -75,6 +75,27 @@ pub fn panel_from_env() -> Vec<(u64, LleEvent)> {
     std::env::var("NS4_LLE_PANEL").map_or_else(|_| Vec::new(), |v| parse_panel(&v))
 }
 
+/// The text of the `NS4_LLE_DSP_MESSAGES` file, if one is named; an unreadable file is an error.
+pub(super) fn dsp_messages_text() -> Result<Option<String>, String> {
+    let Some(path) = std::env::var_os(crate::scheduled::DSP_MESSAGES_ENV) else {
+        return Ok(None);
+    };
+    std::fs::read_to_string(&path)
+        .map(Some)
+        .map_err(|e| format!("{}: {e}", path.to_string_lossy()))
+}
+
+/// Wraps `arm` so the messages of `NS4_LLE_DSP_MESSAGES` are sent at their ticks.
+pub(super) fn with_dsp_messages(arm: Box<dyn ArmHost>) -> Result<Box<dyn ArmHost>, String> {
+    Ok(match dsp_messages_text()? {
+        Some(text) => Box::new(crate::scheduled::ScheduledMessagesArm::new(
+            arm,
+            crate::scheduled::parse_file(&text)?,
+        )),
+        None => arm,
+    })
+}
+
 /// Applies the `NS4_LLE_FX_AMP` types to an install host, when set.
 pub(super) fn fx_install<H: ArmHost + HasMachine>(fx: FxInstallAt<H>) -> FxInstallAt<H> {
     let mut fx = fx.with_edits(crate::fx_unit_edit::from_env());

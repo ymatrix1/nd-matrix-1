@@ -17,9 +17,14 @@
 //! - several routes into one destination add sample by sample, each times its `gain`;
 //! - [`Dest::Host`] appends to the host stereo buffer, which is the system output.
 //!
-//! Nothing here allocates on a real-time path: the LLE system is an offline oracle (no real time,
-//! `docs/research/sharc-lle-realtime.md`), so plain `Vec`s are used.
+//! A warmed-up tick does not allocate: the per-tick buffers live in [`scratch`] and are reused, the
+//! nodes write their frames with [`BusNode::run_pass_into`], and [`AudioBus::reserve_host`] sizes
+//! the host buffer (test `crates/nord-lle/tests/engine_no_alloc.rs`). The system is still slower
+//! than real time (`docs/research/sharc-lle-realtime.md`).
 use std::collections::VecDeque;
+
+mod scratch;
+use scratch::Scratch;
 
 /// One stereo frame `[left, right]`.
 pub type Frame = [f32; 2];
@@ -98,6 +103,17 @@ pub trait BusNode {
         _ports: &[(u32, &[Frame])],
     ) -> Result<Vec<Frame>, String> {
         self.run_pass(input)
+    }
+    /// [`BusNode::run_pass_with_ports`] into a buffer the caller keeps: `out` is replaced by the
+    /// frames of the pass. A node on a path that must not allocate overrides this.
+    fn run_pass_into(
+        &mut self,
+        input: &[Frame],
+        ports: &[(u32, &[Frame])],
+        out: &mut Vec<Frame>,
+    ) -> Result<(), String> {
+        *out = self.run_pass_with_ports(input, ports)?;
+        Ok(())
     }
     /// Queues one ARM message (`word1` = DM word or FIFO address, `word2` = value) for delivery
     /// before the node's next pass (the live path of `ns4-lle5`). `false` when the node takes none.
@@ -198,6 +214,7 @@ pub struct AudioBus {
     pub node_ns: Vec<u64>,
     /// What each node took in and put out so far (input side, output side).
     pub node_levels: Vec<NodeLevels>,
+    scratch: Scratch,
 }
 
 /// Level statistics of one signal point: peak, RMS and first non-zero tick over the finite samples;
@@ -279,6 +296,7 @@ impl AudioBus {
             port_routes: Vec::new(),
             host: Stereo::default(),
             tick: 0,
+            scratch: Scratch::new(n),
         })
     }
 
@@ -299,6 +317,12 @@ impl AudioBus {
         }
         self.port_routes.push(route);
         Ok(())
+    }
+
+    /// Makes room for `frames` more host frames, so that ticks up to there do not grow the buffer.
+    pub fn reserve_host(&mut self, frames: usize) {
+        self.host.left.reserve(frames);
+        self.host.right.reserve(frames);
     }
 
     /// Frames waiting in the input FIFO of node `n`.
@@ -323,8 +347,16 @@ impl AudioBus {
 
     /// One tick: the due nodes run their passes, then the produced frames are routed.
     pub fn run_tick(&mut self) -> Result<(), String> {
-        let mut produced: Vec<Option<Vec<Frame>>> = vec![None; self.nodes.len()];
-        for (i, slot) in produced.iter_mut().enumerate() {
+        // taken out so that the nodes and FIFOs can be borrowed beside it
+        let mut scratch = std::mem::take(&mut self.scratch);
+        let r = self.tick_with(&mut scratch);
+        self.scratch = scratch;
+        r
+    }
+
+    fn tick_with(&mut self, s: &mut Scratch) -> Result<(), String> {
+        s.begin_tick();
+        for i in 0..self.nodes.len() {
             if !self
                 .tick
                 .is_multiple_of(u64::from(self.nodes[i].every().max(1)))
@@ -338,81 +370,68 @@ impl AudioBus {
                 h.before(i, &mut self.nodes);
             }
             let node = &mut self.nodes[i];
-            let need = node.in_frames();
+            self.underruns[i] += scratch::take(&mut self.fifos[i], node.in_frames(), &mut s.input);
             let ported = node.port_frames();
-            let mut input = Vec::with_capacity(need);
-            while input.len() < need {
-                match self.fifos[i].pop_front() {
-                    Some(f) => input.push(f),
-                    None => {
-                        input.push([0.0; 2]);
-                        self.underruns[i] += 1;
-                    }
-                }
+            let used = self.port_fifos[i].len();
+            let ports = &mut s.ports[i];
+            ports.resize_with(used, Default::default);
+            for ((&port, fifo), slot) in self.port_fifos[i].iter_mut().zip(ports.iter_mut()) {
+                slot.0 = port;
+                self.underruns[i] += scratch::take(fifo, ported, &mut slot.1);
             }
-            let mut port_frames = Vec::with_capacity(self.port_fifos[i].len());
-            let mut port_underruns = 0;
-            for (&port, fifo) in &mut self.port_fifos[i] {
-                let mut frames = Vec::with_capacity(ported);
-                while frames.len() < ported {
-                    if let Some(frame) = fifo.pop_front() {
-                        frames.push(frame);
-                    } else {
-                        frames.push([0.0; 2]);
-                        port_underruns += 1;
-                    }
-                }
-                port_frames.push((port, frames));
-            }
-            self.underruns[i] += port_underruns;
-            let port_slices: Vec<_> = port_frames
-                .iter()
-                .map(|(port, frames)| (*port, frames.as_slice()))
-                .collect();
             let t0 = std::time::Instant::now();
-            let out = node
-                .run_pass_with_ports(&input, &port_slices)
-                .map_err(|e| format!("tick {} node {i}: {e}", self.tick))?;
+            scratch::with_slices(ports, |slices| {
+                node.run_pass_into(&s.input, slices, &mut s.out[i])
+            })
+            .map_err(|e| format!("tick {} node {i}: {e}", self.tick))?;
             self.node_ns[i] += t0.elapsed().as_nanos() as u64;
             if let Some(h) = self.hook.as_mut() {
                 h.after(i, &mut self.nodes);
             }
-            self.node_levels[i].input.add(&input, self.tick);
-            for (_, frames) in &port_frames {
+            self.node_levels[i].input.add(&s.input, self.tick);
+            for (_, frames) in ports.iter() {
                 self.node_levels[i].input.add(frames, self.tick);
             }
-            self.node_levels[i].output.add(&out, self.tick);
-            *slot = Some(out);
+            self.node_levels[i].output.add(&s.out[i], self.tick);
+            s.ran[i] = true;
         }
-        let mut to_node: Vec<Vec<Frame>> = vec![Vec::new(); self.nodes.len()];
-        let mut to_ports: Vec<std::collections::BTreeMap<u32, Vec<Frame>>> = (0..self.nodes.len())
-            .map(|_| std::collections::BTreeMap::new())
-            .collect();
-        let mut to_host: Vec<Frame> = Vec::new();
         for r in &self.routes {
-            let Some(out) = &produced[r.from] else {
-                continue;
-            };
-            accumulate_route(out, r.to, r.gain, &mut to_node, &mut to_ports, &mut to_host);
+            if s.ran[r.from] {
+                accumulate_route(
+                    &s.out[r.from],
+                    r.to,
+                    r.gain,
+                    &mut s.to_node,
+                    &mut s.to_ports,
+                    &mut s.to_host,
+                );
+            }
         }
         for r in &self.port_routes {
-            if produced[r.from].is_none() {
+            if !s.ran[r.from] {
                 continue;
             }
             let out = self.nodes[r.from].port_output(r.from_port);
             if !out.is_empty() {
-                accumulate_route(out, r.to, r.gain, &mut to_node, &mut to_ports, &mut to_host);
+                accumulate_route(
+                    out,
+                    r.to,
+                    r.gain,
+                    &mut s.to_node,
+                    &mut s.to_ports,
+                    &mut s.to_host,
+                );
             }
         }
-        for (fifo, frames) in self.fifos.iter_mut().zip(to_node) {
+        for (fifo, frames) in self.fifos.iter_mut().zip(&s.to_node) {
             fifo.extend(frames);
         }
-        for (ports, arrived) in self.port_fifos.iter_mut().zip(to_ports) {
-            for (port, frames) in arrived {
+        for (ports, arrived) in self.port_fifos.iter_mut().zip(&s.to_ports) {
+            for (&port, frames) in arrived {
                 ports.entry(port).or_default().extend(frames);
             }
         }
-        for f in to_host {
+        for f in &s.to_host {
             self.host.left.push(f[0]);
             self.host.right.push(f[1]);
         }

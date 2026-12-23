@@ -188,7 +188,8 @@ pub struct ModernUiState {
     pub piano_view_b: super::layer_views::PianoView,
 
     // Synth Env / LFO / Arp extras
-    pub arp_steps: [bool; 16],
+    /// Layer A's pattern; B and C keep theirs in `synth_view`.
+    pub arp_pattern: super::arp_pattern::ArpPattern,
     pub arp_run: bool,
     pub arp_kb_sync: bool,
     pub arp_mst_clk: bool,
@@ -252,6 +253,8 @@ pub struct ModernUiState {
     pub updater: Option<crate::update::Updater>,
     /// Last loaded archive program entry path (restored on next launch instead of default A:11).
     pub last_program_entry: Option<String>,
+    /// Buffer size picked in Settings > Audio (standalone); saved in `modern_ui.json`.
+    pub audio_buffer_frames: Option<u32>,
 
     // Transient status toast
     pub toast: Option<(String, f64)>,
@@ -308,10 +311,7 @@ impl ModernUiState {
             organ_view_b: super::layer_views::OrganView::default(),
             views_before_preset: None,
             piano_view_b: super::layer_views::PianoView::default(),
-            arp_steps: [
-                true, false, true, false, true, true, false, true, true, false, true, false, true,
-                true, true, false,
-            ],
+            arp_pattern: Default::default(),
             arp_run: false,
             arp_kb_sync: true,
             arp_mst_clk: true,
@@ -361,6 +361,7 @@ impl ModernUiState {
             auto_load_banks: true,
             updater: None,
             last_program_entry: None,
+            audio_buffer_frames: None,
             toast: None,
             pending_pick: None,
             persist_paths: true,

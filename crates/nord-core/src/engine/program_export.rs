@@ -9,6 +9,7 @@
 
 use super::program_fx_export::invert_fx_chain;
 use super::*;
+use crate::cbin::piano_preset::timbre_bits;
 use crate::cbin::{CbinError, CbinFile, CbinKind, MorphDeltas, ProgramDecoded};
 
 /// Overwrites `field` with the engine value unless `project(field)` (what applying `field`
@@ -120,6 +121,11 @@ impl ProgramState {
         for (dec, piano, idx) in layers {
             dec.category = piano.category;
             dec.timbre = piano.timbre;
+            // the template's rocker value stays only if it packs to what plays
+            let played = timbre_bits(piano.timbre, piano.timbre_rocker);
+            if timbre_bits(dec.timbre, dec.timbre_raw) != played {
+                dec.timbre_raw = Some(played as u8);
+            }
             dec.touch = piano.touch;
             dec.string_res = piano.string_resonance_enabled;
             dec.pedal_noise = piano.pedal_noise_enabled;

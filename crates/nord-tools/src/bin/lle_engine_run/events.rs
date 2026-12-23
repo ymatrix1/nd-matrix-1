@@ -61,36 +61,8 @@ pub(super) fn parse_bend(v: &str) -> Result<(u64, LleEvent), String> {
     }
 }
 
-/// `TICK:PATH:COMM:WORD:VALUE` of `--dsp-message`.
 pub(super) fn parse_dsp_message(v: &str) -> Result<(u64, Message), String> {
-    let f: Vec<&str> = v.split(':').collect();
-    let bad = || format!("bad --dsp-message {v:?} (want TICK:PATH:COMM:WORD:VALUE)");
-    if f.len() != 5 {
-        return Err(bad());
-    }
-    let number = |s: &str| -> Result<u32, String> {
-        if let Some(hex) = s.strip_prefix("0x").or_else(|| s.strip_prefix("0X")) {
-            u32::from_str_radix(hex, 16).map_err(|_| bad())
-        } else {
-            s.parse().map_err(|_| bad())
-        }
-    };
-    let tick = f[0].parse::<u64>().map_err(|_| bad())?;
-    let path = u8::try_from(number(f[1])?).map_err(|_| bad())?;
-    let comm = u8::try_from(number(f[2])?).map_err(|_| bad())?;
-    let word1 = number(f[3])?;
-    let word2 = number(f[4])?;
-    Ok((
-        tick,
-        Message {
-            path,
-            comm,
-            word1,
-            word2,
-            pc: 0,
-            age: 0,
-        },
-    ))
+    nord_lle::scheduled::parse_line(v)
 }
 
 #[cfg(test)]

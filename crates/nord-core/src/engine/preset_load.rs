@@ -91,6 +91,7 @@ impl Stage4Engine {
         };
         piano.category = dec.category;
         piano.timbre = dec.timbre;
+        piano.timbre_rocker = dec.timbre_raw;
         piano.touch = dec.touch;
         piano.string_resonance_enabled = dec.string_res;
         piano.pedal_noise_enabled = dec.pedal_noise;
@@ -268,6 +269,30 @@ mod tests {
             "section load sets A"
         );
         assert_eq!(e.scene.scene_2_mask & PIANO_BITS, 0);
+    }
+
+    #[test]
+    fn piano_rocker_value_is_kept_through_load_and_export() {
+        let mut p = PianoPresetDecoded::default();
+        p.layer_a.timbre = crate::piano::PianoTimbre::Bright;
+        p.layer_a.timbre_raw = Some(6);
+        let mut e = Stage4Engine::new(48_000.0);
+        e.apply_piano_section(&p);
+        assert_eq!(e.piano_a.timbre_rocker, Some(6));
+        let out = e.export_program(&crate::cbin::ProgramDecoded::default());
+        assert_eq!(out.piano.layer_a.timbre_raw, Some(6));
+    }
+
+    #[test]
+    fn export_writes_the_rocker_value_that_plays_over_any_template() {
+        let mut template = crate::cbin::ProgramDecoded::default();
+        template.piano.layer_a.timbre = crate::piano::PianoTimbre::Bright;
+        template.piano.layer_a.timbre_raw = Some(6);
+        // no rocker value on the layer: it plays the canonical one
+        let mut e = Stage4Engine::new(48_000.0);
+        e.piano_a.timbre = crate::piano::PianoTimbre::Bright;
+        let out = e.export_program(&template);
+        assert_eq!(out.piano.layer_a.timbre_raw, Some(3));
     }
 
     #[test]

@@ -53,7 +53,19 @@ Tail of the routine, impulse at amount 127, Schroeder T20 extrapolated (the meth
 | Committed words (s) | 0.62 | 0.62 | 0.83 | 0.76 | 0.99 | 1.00 | 1.33 | 1.32 | 1.31 | 1.34 |
 | Computed words (s) | 0.78 | 0.79 | 1.33 | 1.35 | 3.72 | 3.62 | 8.04 | 7.92 | 19.04 | 18.73 |
 
-**Against the computed words.** The ARM's generator also reads a T60 table (`0xC02BB530`: 0.58, 0.69, 0.78, 0.98, 1.19, 1.29, 1.42 s by size index). The committed words give tails in that range; the computed words do not. Another input of the generator may be missing from both emulators' state. What the table means is not traced. So the computed words are **not proven**, and the committed words are not shown to be wrong.
+**The table `0xC02BB530` is not a T60 table.** An earlier reading took its values (0.58, 0.69, 0.78, 0.98, 1.19, 1.29, 1.42 by size index) for decay times and counted them against the computed words. It is the size multiplier of the tap positions (s3).
+
+## 3. What the table `0xC02BB530` scales
+
+Checked 2026-12-23, OS 1.66.
+
+| Check | Result | Tag |
+|---|---|---|
+| `0xC020FECC` loads `table[[obj + 0x04]]` into `r4` (`0xC020FEE8`); each of its 70 soft-float multiplies (`bl 0xC0270C80`) takes `r4` times a constant (82, 109, 252, 529, 673, 918, 3425, ... samples at 43,402 Hz), then converts to an integer tap position | the entry is a length factor | VERIFIED (disassembly) |
+| The routine calls no `exp`, `log` or `pow` (only float convert, add, multiply, divide and three message sends) | it does not derive a gain from a decay time | VERIFIED (disassembly) |
+| `tools/fx_rvb_tap_probe.py --types 4,8 --colors 0 --table-scale 0.5` (and `2`) against `--table-scale 1` (booted ARM in unicorn, lengths `0xC44` / `0xA000`) | all 41 tap words of both types change. At 0.5 the first words halve; at 2 they double for type 4, but type 8 gives the same first words as at 0.5 (probably the fit-to-line clamps; not traced) | VERIFIED (run) |
+
+So the table gives no expected T60, and its mismatch with the computed words is no evidence for the captured ones.
 
 ## Update
 
@@ -66,6 +78,6 @@ The computed words are now in the port and are the default ([D1330](../decisions
 
 ## Follow-ups
 
-- Trace the use of `0xC02BB530` and every record field `0xC020FECC` reads, then rerun the probe.
+- Trace the other record fields `0xC020FECC` reads (the table is traced, s3).
 - A hardware recording of one Hall or Cathedral note decides between the two tails (needs the keyboard, or a public clip that isolates the reverb).
 - The pre-stage `0x124CE8` in front of the reverb ([lle-program-reverb](lle-program-reverb.md) s1) is not in the port; its share of the gap is not measured.

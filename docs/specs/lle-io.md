@@ -1,6 +1,6 @@
 # LLE live I/O (engine-neutral half of `ns4-lle6`)
 
-Status: v1.2, 2026-11-28 (adds the plugin bridge; review follow-ups). Code: `crates/nord-core/src/lle_io/`, `crates/nord-plugin/src/lle_bridge/`. Epic `ns4-lle1`, bean `ns4-lle6`.
+Status: v1.3, 2026-12-23 (adds the ARM0 side: panel buttons, OLED mirror, program store). Before that: v1.2 (plugin bridge). Code: `crates/nord-core/src/lle_io/`, `crates/nord-plugin/src/lle_bridge/`. Epic `ns4-lle1`, bean `ns4-lle6`.
 
 Everything the future `LleEngine` (`ns4-lle5`) needs to be played and watched, with no dependency on ARM0 (`ns4-lle2`) or SHARC (`ns4-lle3`). Wiring into ARM0 input queues stays in `ns4-lle6` after `ns4-lle5`.
 
@@ -12,6 +12,44 @@ GUI <--TelemetryReader::read-- seqlock <--TelemetryWriter::publish-- LleTelemetr
 ```
 
 `lle_io::link(capacity)` builds both ends once (the only allocation); all hot calls are allocation- and lock-free.
+
+## ARM0 side (`crates/nord-lle`)
+
+All of it is offline-engine code. A live plugin backend needs `ns4-lle5`.
+
+| Path | Behaviour | Limits |
+|---|---|---|
+| `panel_seq.rs` | `Encoder{index, delta}` for ids 7, 6, 15, 14, 13 as Gray states on the key matrix, 30 ticks each | other ids `Unmodelled` |
+| `panel_keys.rs` | `Key{id, pressed}` for the 7 ids below; every level is held at least 100 ticks, so a short tap or double tap is stretched, not lost; fixed state, no allocation | hold and repeat gestures do not fire (`tools/arm_keys.py` polarity correction); other keys have no recorded id |
+| `panel` `Analog` | not modelled (no ADC path) | counted `Unmodelled` |
+| `display.rs` | opt-in: `display::install(machine)` in `Arm0::boot_with`'s `setup`; a `CaptureCall` probe on the flush entry records the two display objects, their frame buffers are copied every 800 ticks and `fill_telemetry` returns them | OS v1.66 and v1.68 only; a copy can catch a half drawn frame; LEDs stay zero (driver not decoded) |
+| `program_store.rs` | `from_backup(template, ns4b, bank, location)` returns the 256 KB EEPROM image for `Arm0::boot`: the template's record gets the `.ns4p` bytes `0x2C..` (same CRC-32), name and category | one program per boot, always at the template's location; the directory format is not decoded |
+
+| Key id | Button | Matrix `(strobe, port, bit)` |
+|---:|---|---|
+| 16 | Master Clock | `(0x01, 0, 0)` |
+| 17 | Transpose | `(0x01, 0, 1)` |
+| 36 | Shift | `(0x02, 1, 4)` |
+| 118 | Page | `(0x08, 0, 6)` |
+| 145 | Store | `(0x10, 0, 1)` |
+| 146 / 147 | Program 1 / 2 | `(0x10, 0, 2)` / `(0x10, 0, 3)` |
+
+Template (local only, firmware-derived, never committed):
+
+```
+uv run --with unicorn python tools/arm_store.py store target/fw_unpacked/bank0_CODE.bin \
+    target/fw_unpacked/bank0_SRAM.bin --state target/oled/state.bin --out target/oled/eeprom.bin
+```
+
+Firmware check (returns early without images): `NS4_STORE_TEMPLATE=$PWD/target/oled/eeprom.bin cargo test --release -p nord-lle --test panel_display_fw`; `NS4_OLED_OUT=<dir under target/>` writes the frames as PBM.
+
+| Item | Tag | Evidence |
+|---|---|---|
+| Key ids and positions | `VERIFIED` (harness) | `tools/arm_events.py::KEY_IDS`, [arm-oled-render](../research/arm-oled-render.md) s7, s12.1; Transpose checked on v1.66 (`tests/panel_display_fw.rs`); the other six not pressed on firmware |
+| Flush entry, display object offsets | `VERIFIED` (harness) | same note s2.2, s2.3, `arm-addr-v166-v168.csv`; Rust path run on v1.66: home screen and Transpose popup drawn (`tests/panel_display_fw.rs`); v1.68 not run |
+| Store record layout, CRC = `.ns4p` checksum | `VERIFIED` | same note s13, `cbin/checksum.rs`; v1.66 boot of rewritten images shows the names of factory programs A:11, A:12 and A:19 (same test); only the name was seen, the section parameters were not checked |
+| Category word at record `+40` | `ASSUMED` | equals `0x11` in the default program; a Store with another category would confirm |
+| 100 tick key hold, 800 tick mirror period | `EMPIRICAL` / `ASSUMED` | harness holds (`tools/arm_screens.py`); period is a choice |
 
 ## Modules
 

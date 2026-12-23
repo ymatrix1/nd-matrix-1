@@ -15,6 +15,8 @@ Tags follow `.agents/rules/provenance-in-code.md`: **VERIFIED** = reproduced by 
 | Why is the ring tap silent after a few thousand frames? | **The ring gate closes while the voice goes on.** Same run, same frames: Astoria Grand ring alive frames 106..2,316, then 0.0003 and 0; the bus `0x9404E` carries the held note to the end of the run (0.1568 down to 0.049). Gradient Whl: ring alive 106..2,384, bus signal in all 5,968 frames. The voice does not stop, the post stage output does | EMPIRICAL (two programs, side file beside the ring tap) |
 | Release voice in the tap | **Measured in the bus** (Astoria Grand, key 3,000 ticks, 4,000 ticks after the key-up): key-up at about frame 5,600, release peak 0.1798 (-14.91 dBFS) at frame 7,297, window RMS 0.1146 against 0.051 to 0.053 before the key-up: **+6.9 dB**; D226 predicts +6.5 dB from the record words. The release is as loud as the note onset (-16.09 dBFS) | EMPIRICAL (one run; levels of different sample passages, so the dB agreement is loose) |
 
+**2026-12-23:** the bus `0x9404E` is before the sample DSP's filter (the IIR accelerator, [smp-iir-accelerator](smp-iir-accelerator.md) s3).
+
 ## 2. The tap
 
 `sharc-live` command `B ADDR [i|f [PATH]]` (`runner/live_bus.rs`, `SyModel::bus_tap`):

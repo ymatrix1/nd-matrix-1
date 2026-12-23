@@ -54,4 +54,4 @@ Reading: the emulated tail ends where the piano pedal and the 399 ms synth relea
 
 1. ARM harness: find the synth SUSTPED default and the program bit (Synth section toggle) and the DSP side release hold; flip `--synth-sustain-pedal` only with that and a second clip.
 2. After the reverb per type result lands, re-run `pianopad_grand` and read T60 and width again.
-3. Decode the synth unit stereo path (amp pan words `0xC02BB10C`, `0xC02BB2C4`, the SuperSaw unison spread) with the SHARC oracle if the width stays below 0.5.
+3. ~~Decode the synth unit stereo path.~~ Done 2026-12-23 ([synth-stereo-path](synth-stereo-path.md)): the stage unison lanes; the two addresses are FX modules.
