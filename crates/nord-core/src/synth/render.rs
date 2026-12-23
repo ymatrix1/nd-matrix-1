@@ -701,6 +701,7 @@ impl SynthLayer {
                                         step * f64::from(voice.ratio),
                                         &mut alive,
                                         kernel_key,
+                                        self.sample_deemphasis,
                                     );
                                     any_alive |= alive;
                                     let (gl, gr) = unison_pan(voice.strong_left, weak, pan_norm);
@@ -720,6 +721,7 @@ impl SynthLayer {
                                     step,
                                     &mut v.active,
                                     kernel_key,
+                                    self.sample_deemphasis,
                                 );
                                 // A live Unison switch starts its copies at the current position.
                                 v.uni_sample_pos = [v.sample_pos; 4];

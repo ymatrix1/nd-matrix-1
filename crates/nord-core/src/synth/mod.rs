@@ -521,6 +521,10 @@ pub struct SynthLayer {
     /// `SAMPLES` oscillator only, opt-in (default off): the note-to-step ratio follows the firmware
     /// exponent tables (`sinc::pitch_law::key_ratio`) instead of exact `2^(n/12)`.
     pub sample_pitch_fw: bool,
+    /// Opt-in `--sample-deemphasis`: play each stroke through the SY unpacker's tail filter
+    /// (`cbin::sample_tail`, VERIFIED selector and filter; D1317). Off by default until the D22
+    /// clip guard runs.
+    pub sample_deemphasis: bool,
     strip_cache: Option<(StripKey, StripParams)>,
     ctrl_counter: u32,
     pub pulse_width: f32,
@@ -810,6 +814,7 @@ impl SynthLayer {
             strip_knobs: None,
             sample_kernel_by_key: true,
             sample_pitch_fw: false,
+            sample_deemphasis: false,
             osc_shape_category: false,
             strip_cache: None,
             ctrl_counter: 0,

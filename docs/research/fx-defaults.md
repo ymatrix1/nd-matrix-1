@@ -25,9 +25,9 @@ Emulator defaults are read from the Rust source by the generator, so the table c
 | Status | Meaning |
 |---|---|
 | match (21 rows) | amp type, EQ gains and mid frequency (999 against 1000 Hz), drive, comp / delay enables, ping-pong, delay mode and filter, reverb colour and type, Mod 1 type, Leslie enable |
-| differs (17 rows) | listed below |
+| differs (19 rows) | listed below and in section 4 |
 | representation (4 rows) | the firmware has an enable flag (`kFx1Enable`, `kFx2Enable`, `kAmpEnable`, `kRvbEnable`, all 0); the engine encodes Off in the type or has no enable (reverb); not a parameter difference |
-| not-compared (2 rows) | the Mod 1 / Mod 2 rate in Hz: the law depends on the type |
+| differs (2 more rows, section 4) | the Mod 1 / Mod 2 rate in Hz on the boot types |
 
 Fields that differ (firmware against emulator, knob fraction unless noted):
 
@@ -50,6 +50,20 @@ The 8 chain fields (`mod1_amount`, `mod2_amount`, `eq_mid_freq_hz`, `comp_amount
 - The compressor and delay stay disabled in both (`comp_enabled` 0, `delay_enabled` 0), so their amounts and times are inaudible until switched on.
 - No hardware clip of an init patch exists. D22 needs end-to-end evidence, so `render_hash` is unchanged and the flag is opt-in.
 
+## 4. Mod rates, EQ and compressor words (2026-12-23)
+
+Boot state of the emulated firmware, the same on all 12 FX units: `kFx1Type` 0 (A-PAN), `kFx2Type` 0 (PHAS), both rates 64, `kCmpAmt` 95, `kCmpResponse` 0, `kAmpMidFreq` 64. That a hardware init program equals this state is ASSUMED.
+
+| Item | Result | Tag |
+|---|---|---|
+| Mod 1 rate | A-PAN at raw 64 writes `0x103200`; one stage call every two DSP frames, so 5.363 Hz | VERIFIED (words and call rate: [fx-mod-call-rate](fx-mod-call-rate.md)) |
+| Mod 2 rate | PHAS at raw 64 writes `0x28E62`, 0.846 Hz | VERIFIED (same) |
+| "EQ FREQ2 law" | Not a Nord parameter. It is band 2 of the Kontakt script of the sample library; the Nord Amp EQ has one frequency, `kAmpMidFreq` (default 64, 999 Hz), whose DSP words the port already holds | VERIFIED (edit table), EMPIRICAL (origin of FREQ2) |
+| Compressor words at amount 95 | makeup 4.2006, threshold -26.929, attack (0.102071, 1.0), release (4.607e-4, 0.04), all equal to the port's formulas | VERIFIED |
+| Compressor `c[-0x18]` | the port writes a word the firmware leaves at `0.0` | see [fx-compressor-limiter](fx-compressor-limiter.md) |
+
+`--fx-defaults-firmware` now also sets the two rates on a chain with no program (engine models, 4.0 and 0.8 Hz before, ASSUMED). The `--fx-defaults-reset*` ablations do not touch them. A loaded program in the default port still runs A-PAN and PHAS at half these rates unless `--fx-mod-call-rate` is set (already tracked in [fx-mod-call-rate](fx-mod-call-rate.md)).
+
 ## Implications
 
 - The emulator's FX default values were chosen by ear (ASSUMED); the firmware starts every knob near the middle (0.504 = 64/127) and the reverb at 0.299.
@@ -58,5 +72,5 @@ The 8 chain fields (`mod1_amount`, `mod2_amount`, `eq_mid_freq_hz`, `comp_amount
 ## Follow-ups
 
 - Record an init patch on hardware (all FX enabled) to confirm the start values (OQ34). Partly answered by the boot log and a per-word render: [fx-defaults-flip](fx-defaults-flip.md), D203.
-- Port the Mod 1 / Mod 2 rate defaults once the per-type rate laws are tabulated.
+- The rate laws of the non-default Mod types on a bare chain (one Hz field serves all types).
 - The preset decoder defaults (`FxDecoded::default`) are file-format defaults and stay as they are.

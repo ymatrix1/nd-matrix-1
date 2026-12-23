@@ -4,14 +4,14 @@ mod1,Edt_Effects_kFx1Type,0,enum,0,preset,mod1_type_raw,0,match,
 mod1,Edt_Effects_kFx1Amt,64,frac,0.503937,chain,mod1_amount,0.503937,match,
 mod1,Edt_Effects_kFx1Amt,64,frac,0.503937,preset,mod1_amount,0.5,match,
 mod1,Edt_Effects_kFx1RateClkDiv,64,frac,0.503937,preset,mod1_rate,0.4,differs,
-mod1,Edt_Effects_kFx1RateClkDiv,64,skip,64,chain,mod1_rate_hz,4,not-compared,rate law per type
+mod1,Edt_Effects_kFx1RateClkDiv,64,rate_hz,5.36281,chain,mod1_rate_hz,4,differs,boot type; written by apply_firmware_defaults on a bare chain
 mod1,Edt_Effects_kFx1ClkEnable,0,bool,0,preset,mod1_clock_sync,0,match,
 mod2,Edt_Effects_kFx2Enable,0,bool,0,chain,mod2_type,Mod2Type::Off,representation,Off is the disabled state
 mod2,Edt_Effects_kFx2Type,0,enum,0,preset,mod2_type_raw,4,differs,
 mod2,Edt_Effects_kFx2Amt,64,frac,0.503937,chain,mod2_amount,0.503937,match,
 mod2,Edt_Effects_kFx2Amt,64,frac,0.503937,preset,mod2_amount,0.4,differs,
 mod2,Edt_Effects_kFx2Rate,64,frac,0.503937,preset,mod2_rate,0.3,differs,
-mod2,Edt_Effects_kFx2Rate,64,skip,64,chain,mod2_rate_hz,0.8,not-compared,rate law per type
+mod2,Edt_Effects_kFx2Rate,64,rate_hz,0.846438,chain,mod2_rate_hz,0.8,differs,boot type; written by apply_firmware_defaults on a bare chain
 amp,Edt_Effects_kAmpEnable,0,bool,0,chain,amp_cabinet,AmpCabinet::Off,representation,Off is the disabled state
 amp,Edt_Effects_kAmpTypeNew,0,enum,0,preset,amp_type_new,0,match,
 eq,Edt_Effects_kAmpTreble,0,db,0,chain,eq_treble_db,0,match,

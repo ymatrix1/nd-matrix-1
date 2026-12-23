@@ -76,6 +76,8 @@ pub struct Nsmp4DecodedStroke {
     pub loop_start: Option<usize>,
     /// Seamless sustain loop end frame index (`total_frames`), if looped.
     pub loop_end: Option<usize>,
+    /// Tail filter selector (`+0x37`, [`super::sample_tail`]); the PCM here is before the tail.
+    pub tail_mode: u8,
 }
 
 impl Nsmp4DecodedStroke {
@@ -478,6 +480,7 @@ pub fn decode_nsmp_stk_payload(payload: &[u8]) -> Result<Nsmp4DecodedStroke, Cbi
         right,
         loop_start,
         loop_end,
+        tail_mode: payload[super::sample_tail::STK_TAIL_OFFSET],
     })
 }
 

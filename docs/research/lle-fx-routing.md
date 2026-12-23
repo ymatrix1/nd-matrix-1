@@ -50,7 +50,7 @@ The plan is refused when the images differ: transmitter count per core, X = 2 / 
 | Step | Behaviour | Tag |
 |---|---|---|
 | Plan | Parsed from the images' L2 descriptor tables at start-up; a missing ring is an error | VERIFIED |
-| Before each FX core 1 pass | Each source's last changed transmit half is copied into the receive half FX core 1 reads (`DM(0xC02C5)`), split over both cores | ASSUMED timing |
+| Before each FX core 1 pass | Each source's last changed transmit half is copied into the receive half FX core 1 reads (`DM(0xC02C5)`), split over both cores. The voice buses (words 0..23 of each core half) take every second sample of the last two passes (D1317, [sample-deemphasis](sample-deemphasis.md) s1). PNO core 2's organ words (24..27) take both passes too (D1316a, section 9) | ASSUMED timing, ASSUMED decimator |
 | After the PNO core 1 pass | Its window writes are delivered to PNO core 2 | VERIFIED path, ASSUMED timing |
 | After the FX core 2 pass | 8 words at its output pointer go to the same strip offset of FX core 1 | ASSUMED timing |
 | Before each synth core pass | The SY frame goes into the core's receive ring (section 5) | VERIFIED rings, ASSUMED timing |

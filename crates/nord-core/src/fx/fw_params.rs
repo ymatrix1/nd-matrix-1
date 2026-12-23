@@ -60,6 +60,22 @@ pub fn set_compressor_amount(stage: &mut FwCompressor, amount: f32, settle: bool
     }
 }
 
+/// VERIFIED (`docs/research/fx-compressor-limiter.md`): the threshold of the compressor's second
+/// detector, `c[-0x18]`, as the FX image holds it in every compressor row. Neither the ARM nor the
+/// routine writes it. In `log2` units times 6 it is 0 dBFS.
+pub const CMP_LIMITER_THRESHOLD: f32 = 0.0;
+
+/// Leaves the second detector's threshold at the image value (`firmware`), or writes the port's
+/// choice there, the `kCmpAmt` threshold of `amount`.
+pub fn set_compressor_limiter(stage: &mut FwCompressor, firmware: bool, amount: f32) {
+    let threshold = if firmware {
+        CMP_LIMITER_THRESHOLD
+    } else {
+        map::cmp_threshold(amount)
+    };
+    stage.set_value(cmp::THRESHOLD + 1, threshold);
+}
+
 /// Sets `kCmpResponse` (`fast` = value 1) on a compressor context: the left words of the attack and
 /// release pairs (`c[-0x20]`, `c[-0x1E]`); the right words are unchanged.
 pub fn set_compressor_response(stage: &mut FwCompressor, fast: bool) {

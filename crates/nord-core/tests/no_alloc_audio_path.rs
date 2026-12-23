@@ -305,6 +305,7 @@ fn the_wired_delay_and_response_words_never_touch_the_heap() {
     let mut fx = LayerFxChain::new(48_000.0);
     fx.firmware_fx = FirmwareFx {
         compressor_response: true,
+        compressor_limiter: true,
         delay_fb_filter: true,
         delay_ping_pong: true,
         ..FirmwareFx::DEFAULT

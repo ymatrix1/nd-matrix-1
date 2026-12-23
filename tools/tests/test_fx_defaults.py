@@ -26,3 +26,12 @@ def test_rust_table_lists_only_applied_chain_rows():
 def test_emulator_delay_default_is_the_numeric_local_not_its_name():
     """Locals of the constructor preamble resolve however far before the `Self {` literal."""
     assert fd.emulator_defaults()["chain"]["delay_time_ms"] == 250.0
+
+
+def test_mod_rate_rows_are_the_boot_words_in_hz():
+    rows = {(r["emu_field"], r["source"]): r for r in fd.build()}
+    for field, hz in (("mod1_rate_hz", 5.3628), ("mod2_rate_hz", 0.8464)):
+        row = rows[(field, "chain")]
+        assert row["status"] == "differs"
+        assert abs(float(row["fw_value"]) - hz) < 1e-3
+    assert "mod1_rate_hz" not in fd.rust_text(fd.build())

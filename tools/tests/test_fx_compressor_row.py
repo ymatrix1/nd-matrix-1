@@ -52,6 +52,19 @@ def test_scan_reports_no_write_at_the_gain_law_offsets(tmp_path, capsys):
     assert cr.cmd_scan(Namespace(log=str(p))) == 1
 
 
+def test_oracle_words_leave_the_second_threshold_to_the_image(tmp_path, monkeypatch):
+    i1 = cr.ROWS[0]
+    boot = tmp_path / "boot.script"
+    boot.write_text(f"0 {i1 - 0x20:x} 3dd10ac8\n")
+    monkeypatch.setattr(cr, "amount_words", lambda _amount: {o: 1 for o in range(-0x1C, -0x17)})
+    monkeypatch.setattr(cr.live, "install", lambda _pc, _i1: [])
+    port = dict(cr.oracle_words(boot, 95))
+    image = dict(cr.oracle_words(boot, 95, "image"))
+    assert port[i1 - 0x18] == 1
+    assert i1 - 0x18 not in image
+    assert image[i1 - 0x19] == 1 and image[i1 - 0x20] == 0x3DD10AC8
+
+
 def test_native_command_adds_the_fast_switch_only_when_asked() -> None:
     rel, work = Path("rel"), Path("work")
     slow = cr.native_cmd(rel, work, "firmware", 64, False)
@@ -59,3 +72,13 @@ def test_native_command_adds_the_fast_switch_only_when_asked() -> None:
     assert slow[1:4] == ["comp", str(work / "in.wav"), str(work / "firmware.wav")]
     assert slow[4:] == ["--amount", "64", "--comp-row", "firmware"]
     assert fast == [*slow, "--comp-fast"]
+
+
+def test_native_command_passes_a_non_default_limiter() -> None:
+    cmd = cr.native_cmd(Path("rel"), Path("work"), "firmware", 64, False, "image")
+    assert cmd[-2:] == ["--comp-limiter", "image"]
+
+
+def test_the_assumed_row_is_only_compared_on_the_port_limiter():
+    assert cr.native_rows("port") == ("assumed", "firmware")
+    assert cr.native_rows("image") == ("firmware",)

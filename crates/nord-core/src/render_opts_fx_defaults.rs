@@ -9,6 +9,7 @@ use crate::engine::Stage4Engine;
 /// Applies the FX default switches to all seven FX chains. `defaults` skips chains that loaded a
 /// program; `reset` (all eight words) and `reset7` (without `reverb_mix`) overwrite them too.
 pub fn apply_fx_defaults(engine: &mut Stage4Engine, defaults: bool, reset: bool, reset7: bool) {
+    engine.fx_defaults_firmware = defaults;
     for c in engine.fx_chains.iter_mut() {
         if defaults {
             c.apply_firmware_defaults();
@@ -63,5 +64,22 @@ mod tests {
         assert_eq!(e.fx_chains[0].reverb_mix, 0.8);
         apply_fx_defaults(&mut e, false, true, false);
         assert!((e.fx_chains[0].reverb_mix - 0.299213).abs() < 1e-5);
+    }
+
+    #[test]
+    fn layer_init_keeps_the_firmware_mod_rates_only_while_the_switch_is_on() {
+        let rates = |e: &Stage4Engine| (e.fx_chains[0].mod1_rate_hz, e.fx_chains[0].mod2_rate_hz);
+        for on in [true, false] {
+            let mut e = Stage4Engine::new(48_000.0);
+            apply_fx_defaults(&mut e, on, false, false);
+            let before = rates(&e);
+            e.layer_init(crate::engine::LayerInitTarget::All);
+            assert_eq!(rates(&e), before, "switch {on}");
+        }
+        let mut e = Stage4Engine::new(48_000.0);
+        apply_fx_defaults(&mut e, true, false, false);
+        apply_fx_defaults(&mut e, false, false, false);
+        e.layer_init(crate::engine::LayerInitTarget::All);
+        assert_eq!(rates(&e), (4.0, 0.8), "switched off again");
     }
 }

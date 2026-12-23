@@ -65,18 +65,24 @@ impl SynthLayer {
         step: f64,
         active: &mut bool,
         kernel_index: Option<usize>,
+        deemphasis: bool,
     ) -> (f32, Option<f32>) {
         // `Some(k)`: the firmware key rule (`sinc::key_rule`); `None`: the ASSUMED ratio rule.
         let kernel = match kernel_index {
             Some(k) => kernels.get(k),
             None => kernels.for_ratio(step as f32),
         };
-        let len = zone.pcm.len();
+        // `--sample-deemphasis`: the SY tail filter's output, same length as the raw frames.
+        let (pcm, right) = match &zone.deemphasis {
+            Some((l, r)) if deemphasis => (&**l, r.as_deref()),
+            _ => (&*zone.pcm, zone.pcm_right.as_deref()),
+        };
+        let len = pcm.len();
         if len < 2 {
             *active = false;
             return (0.0, None);
         }
-        let pcm_r = zone.pcm_right.as_deref().filter(|r| r.len() >= 2);
+        let pcm_r = right.filter(|r| r.len() >= 2);
         let pos = *sample_pos;
         if let (Some(ls), Some(le)) = (zone.loop_start, zone.loop_end) {
             let le_c = le.min(len);
@@ -87,14 +93,8 @@ impl SynthLayer {
                 } else {
                     pos
                 };
-                let out_l = Self::sample_with_loop(
-                    kernel,
-                    &zone.pcm,
-                    wrapped,
-                    ls,
-                    le_c,
-                    zone.loop_crossfade,
-                );
+                let out_l =
+                    Self::sample_with_loop(kernel, pcm, wrapped, ls, le_c, zone.loop_crossfade);
                 let out_r = pcm_r.map(|r| {
                     let le_r = le_c.min(r.len());
                     if le_r > ls {
@@ -117,7 +117,7 @@ impl SynthLayer {
             *active = false;
             return (0.0, None);
         }
-        let out_l = Self::interp_pcm(kernel, &zone.pcm, pos);
+        let out_l = Self::interp_pcm(kernel, pcm, pos);
         let out_r = pcm_r.map(|r| Self::interp_pcm(kernel, r, pos));
         *sample_pos = pos + step;
         (out_l, out_r)
@@ -215,6 +215,7 @@ mod tests {
             2.0,
             &mut active,
             None,
+            false,
         );
         assert!(active && r.is_none() && l.is_finite());
         assert!((pos - 5.25).abs() < 1e-12);
@@ -235,6 +236,7 @@ mod tests {
                 1.0,
                 &mut active,
                 idx,
+                false,
             )
             .0
         };
@@ -344,6 +346,7 @@ mod tests {
         stk[0x12..0x16].copy_from_slice(&w1.to_be_bytes());
         stk[0x24..0x28].copy_from_slice(&w3.to_be_bytes());
         stk[0x39..0x3D].copy_from_slice(&0.0f32.to_be_bytes());
+        stk[0x37] = 2; // tail filter selector (`cbin::sample_tail`)
 
         // Frame 1: spc=4 (ns=8), order=0, nbits=16 => wpc=2 -> 2 L words + 2 R words interleaved
         let ctrl1: u32 = 8 | (15 << 19);
@@ -387,5 +390,23 @@ mod tests {
         let [l, r] = layer.render_frame();
         assert!(l.is_finite() && r.is_finite());
         assert!(l > 0.0 && r < 0.0, "stereo polarity L={l} R={r}");
+
+        // `--sample-deemphasis` plays the frames after the stroke's tail filter.
+        let sound = Arc::new(SynthSampleSound::from_nsmp4_bytes(&data).expect("load nsmp4"));
+        let zone = &sound.zones[0];
+        let tailed = zone.deemphasis.as_ref().expect("selector 2");
+        assert!((tailed.0[0] - 0.4275 * zone.pcm[0]).abs() < 1e-6);
+        assert!(tailed.1.is_some());
+        let mut on = SynthLayer::legacy(48_000.0);
+        on.osc_mode = SynthOscMode::Sample;
+        on.cutoff_hz = 18_000.0;
+        on.sample_deemphasis = true;
+        on.load_sample(Some(sound));
+        on.note_on(60, 127);
+        let [on_l, on_r] = on.render_frame();
+        assert!(
+            on_l > 0.0 && on_l < l && on_r < 0.0 && on_r > r,
+            "{on_l} {l}"
+        );
     }
 }

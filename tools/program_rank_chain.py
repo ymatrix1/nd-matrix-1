@@ -4,7 +4,8 @@ r"""Chain census of every factory program: one held key through the live ARM + S
 For each `.ns4p` the ARM firmware harness boots with the program recalled, key 60 (velocity 100) is
 held 1,500 ticks and released (`tools/arm_dsp_live.py`, D138, D144, D153). Four chips run on the one
 ARM stream: PNO core 1 (lane `2:0`, the organ / B3 lane), PNO core 2 and ORG core 2 (voice window
-`0xC1F89`, the synth voice), SY (D153, path 1: sample voices). A second run with `--return-path`
+`0xC1F89`, the synth voice), SY (D153, path 1: sample voices; the tap sums the three layer pairs,
+`sample-sy-slots.md`). A second run with `--return-path`
 (SAMPLE programs only) adds the SY audio peak (D150 / D154). Output: one JSON line per program in
 `--out/chain.jsonl` (numbers only: levels, message and voice counts; no audio, firmware or sample
 content). Finished programs are skipped on a rerun.
@@ -81,7 +82,9 @@ def chip_args(ns: argparse.Namespace, chips: list[str]) -> list[str]:
     spec = {
         "PNO1": f"PNO:1=pno={ns.pno1}",
         "PNO2": f"PNO:2=org={ns.pno2}={WINDOW}",
-        "SY0": f"SY:0=sy={ns.sy}",
+        # `slots`: the tap sums all three voice slot pairs of the SY frame; the plain tap reads
+        # words 0 and 1 only and reports a voice in another slot as silent (sample-sy-slots.md)
+        "SY0": f"SY:0=sy={ns.sy}=slots",
         "SMP0": f"SMP:0=smp={getattr(ns, 'smp', None)}",
     }
     return [a for c in chips for a in ("--chip", spec[c])]

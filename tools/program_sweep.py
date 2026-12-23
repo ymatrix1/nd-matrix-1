@@ -56,19 +56,20 @@ JUMP_DB = 6.0
 V, A, N = "verified", "assumed", "unmodelled"
 STATUS: dict[str, tuple[str, str, str]] = {
     "organ.model=B3": (
+        V,
         A,
-        A,
-        "organ-model-paths: B3 tone source not located; Legacy wheels; firmware-all forces the Pipe bank (attribution disproved)",
+        "organ-engine: B3Wheels default (D225), level and upper ratios fitted; firmware-all forces"
+        " the Pipe bank (attribution disproved)",
     ),
     "organ.model=Vox": (
+        V,
         A,
-        A,
-        "organ-model-paths: Vox bank is VERIFIED but opt-in (`--tone-source vox`), not in firmware-all",
+        "organ-model-paths: Vox bank default (D292); firmware-all resolves to the legacy path",
     ),
     "organ.model=Farfisa": (
         A,
         A,
-        "organ-model-paths: Farfisa tone source not located; Legacy wheels",
+        "organ-engine: legacy wheels and formants; native processor opt-in (D296)",
     ),
     "organ.model=Pipe1": (
         V,
@@ -80,19 +81,11 @@ STATUS: dict[str, tuple[str, str, str]] = {
         V,
         "organ-model-paths: 92-wheel bank VERIFIED, role for the pipes ASSUMED",
     ),
-    "organ.model=B3 Bass": (
-        A,
-        A,
-        "organ-model-paths: raw model 5 decodes to B3 plus the bass flag (was folded into Pipe2); bass processor 0x122296 not bit-exact (OQ18)",
-    ),
-    "organ.rotary": (
-        A,
-        A,
-        "organ-engine: Rotary 122 model ASSUMED; Leslie routine not wired into the program path",
-    ),
-    "organ.vibrato": (A, A, "organ-engine: scanner vibrato/chorus ASSUMED (B3 tail opt-in)"),
-    "organ.percussion": (A, A, "organ-engine: percussion ASSUMED"),
-    "organ.drawbars": (A, A, "organ-engine: drawbar scaling per model, Legacy for non-Pipe"),
+    "organ.model=B3 Bass": (A, A, "organ-engine: legacy float path; firmware stage opt-in"),
+    "organ.rotary": (A, A, "organ-engine: engine rotary ASSUMED; firmware Leslie opt-in"),
+    "organ.vibrato": (A, A, "organ-engine: scanner vibrato/chorus ASSUMED"),
+    "organ.percussion": (A, A, "organ-engine: legacy percussion; firmware laws opt-in"),
+    "organ.drawbars": (V, A, "organ-engine: Farfisa curve ASSUMED (counted by its model row)"),
     "piano.sample=loaded": (
         V,
         V,
@@ -109,14 +102,10 @@ STATUS: dict[str, tuple[str, str, str]] = {
         A,
         "piano-sound-load: level law checked on classes 1-7, 14-16 only",
     ),
-    "synth.osc=Analog": (A, A, "synth-engine: VA waveforms approximate the strip stages"),
-    "synth.osc=Wavetable": (N, N, "synth-engine: WAVE bank is a synthetic 64-table placeholder"),
-    "synth.osc=Fm": (A, A, "synth-engine: FM ratio index decoded, wave audio ASSUMED"),
-    "synth.osc=Sample": (
-        V,
-        V,
-        "synth-engine: .nsmp4 PCM played through the verified 12-tap sinc kernels (kernel choice ASSUMED)",
-    ),
+    "synth.osc=Analog": (A, A, "synth-engine: per wave, see the synth.analog rows"),
+    "synth.osc=Wavetable": (N, N, "synth-engine: synthetic table bank; firmware stage opt-in"),
+    "synth.osc=Fm": (N, N, "synth-engine: placeholder voice; firmware port opt-in"),
+    "synth.osc=Sample": (A, A, "synth-engine: kernels VERIFIED, 12-TET step and zones ASSUMED"),
     "synth.sample=missing": (N, N, "no .nsmp4 resolved or loadable"),
     **{
         f"synth.sample.kernel={k}": (
@@ -127,84 +116,51 @@ STATUS: dict[str, tuple[str, str, str]] = {
         )
         for k in range(6)
     },
-    "synth.analog=PURE": (
+    "synth.analog=PURE": (A, A, "synth-wave-models: sine/triangle stand-ins, pulses ASSUMED"),
+    "synth.analog=SHAPE": (A, A, "synth-wave-models: saw is a plain saw, triangle word fitted"),
+    "synth.analog=SUB OSC": (V, V, "synth-wave-models: wave 0 stage; 1, 2 fall back"),
+    "synth.analog=SYNC": (V, V, "synth-wave-models: stages; 4, 5 run the 50% stage, 0 falls back"),
+    "synth.analog=SHAPE SINE": (V, V, "synth-wave-models: stages for waves 0-5, rows fitted"),
+    "synth.analog=MULTI": (V, V, "synth-wave-models: stage, words VERIFIED (D81), rows fitted"),
+    "synth.analog=SUPER": (V, V, "synth-wave-models: stages, words VERIFIED, rows fitted"),
+    "synth.analog=MISC": (V, V, "synth-wave-models: stages for waves 0-2"),
+    **{
+        f"synth.filter={m}": (
+            V,
+            V,
+            "synth-engine: firmware stage by default, cutoff mapping ASSUMED (LP+HP plays as LP12)",
+        )
+        for m in ("Lp12", "Lp24", "Ladder24", "BandPass", "HighPass")
+    },
+    "synth.envelopes": (A, A, "synth-engine: firmware stepping on stale rate tables"),
+    "synth.unison": (
         A,
-        V,
-        "synth-wave-models: PURE saw/sine/triangle/pulse stages verified on the oracle; only the saw is wired (strip chain, firmware-all)",
+        A,
+        "synth-engine: level/count fitted; off on stage waves and FM by default",
     ),
-    "synth.analog=SHAPE": (
-        A,
-        A,
-        "synth-wave-models: Shape Saw/Triangle stages verified, shape word unknown; opt-in `--synth-shape`",
-    ),
-    "synth.analog=SUB OSC": (N, N, "synth-wave-models: not modelled"),
-    "synth.analog=SYNC": (N, N, "synth-wave-models: not modelled"),
-    "synth.analog=SHAPE SINE": (N, N, "synth-wave-models: not modelled"),
-    "synth.analog=MULTI": (N, N, "synth-wave-models: not modelled"),
-    "synth.analog=SUPER": (
-        A,
-        A,
-        "synth-engine: Super Saw EMPIRICAL voice spread, stage not modelled",
-    ),
-    "synth.analog=MISC": (N, N, "synth-wave-models: not modelled"),
-    "synth.filter=Lp12": (
-        A,
-        V,
-        "synth-engine: ZDF filter by default; firmware LP4 stage VERIFIED, type map ASSUMED",
-    ),
-    "synth.filter=Lp24": (
-        A,
-        V,
-        "synth-engine: ZDF filter by default; firmware LP4 stage VERIFIED, type map ASSUMED",
-    ),
-    "synth.filter=Ladder24": (
-        A,
-        V,
-        "synth-engine: ZDF filter by default; firmware LP4 stage VERIFIED, type map ASSUMED",
-    ),
-    "synth.filter=BandPass": (A, V, "synth-engine: firmware BP4 stage VERIFIED, type map ASSUMED"),
-    "synth.filter=HighPass": (A, V, "synth-engine: firmware HP4 stage VERIFIED, type map ASSUMED"),
-    "synth.envelopes": (
-        A,
-        V,
-        "synth-engine: strip chain records VERIFIED bit exact, panel mapping ASSUMED",
-    ),
-    "synth.unison": (A, A, "synth-engine: ratios VERIFIED, voice count/level EMPIRICAL/ASSUMED"),
-    "synth.arp": (A, A, "synth-engine: arpeggiator ASSUMED (pattern table not located)"),
-    "fx.mod1": (A, A, "effects-and-routing: Mod 1 types are engine models, constants ASSUMED"),
-    "fx.mod2": (A, A, "effects-and-routing: Mod 2 types are engine models, constants ASSUMED"),
-    "fx.mod2=ENS": (A, A, "effects-and-routing: Ensemble approximated (DSP not in ARM image)"),
-    "fx.mod2=SPIN": (A, A, "effects-and-routing: Spin approximated (DSP not in ARM image)"),
+    "synth.arp": (A, A, "synth-engine: Up/Down walk firmware; Random, ZigZag, Poly, Gate engine"),
+    "fx.mod1": (A, A, "effects-and-routing: firmware stages; A-Pan/Tremolo at half rate (D1215)"),
+    "fx.mod2": (A, A, "effects-and-routing: firmware stages at half LFO rate (D1215)"),
+    "fx.mod2=ENS": (A, A, "effects-and-routing: firmware stage at half LFO rate (D1215)"),
+    "fx.mod2=SPIN": (A, A, "effects-and-routing: firmware stage at half LFO rate (D1215)"),
     "fx.amp": (
         V,
         V,
         "effects-and-routing: firmware drive stage and cabinet are the default amp path (words VERIFIED, voicing ASSUMED)",
     ),
-    "fx.amp=TO ROTARY": (N, N, "effects-and-routing: To Rotary is a pass-through"),
-    "fx.amp=LP24": (A, A, "effects-and-routing: topology ASSUMED"),
-    "fx.amp=HP24": (A, A, "effects-and-routing: topology ASSUMED"),
-    "fx.eq": (A, A, "effects-and-routing: RBJ biquads; gain step and Q ASSUMED"),
-    "fx.comp": (
-        A,
-        V,
-        "effects-and-routing: firmware compressor routine VERIFIED, parameters and bus position ASSUMED",
-    ),
-    "fx.delay": (
-        A,
-        V,
-        "effects-and-routing: firmware time/mix words VERIFIED (firmware_fx.delay_laws), loop is the engine's",
-    ),
-    "fx.delay_fb": (A, A, "effects-and-routing: feedback effects approximated"),
+    "fx.amp=TO ROTARY": (A, A, "effects-and-routing: piano/synth use the engine rotary (D356)"),
+    "fx.amp=LP24": (V, V, "effects-and-routing: firmware pair by default (D325)"),
+    "fx.amp=HP24": (V, V, "effects-and-routing: firmware pair by default (D325)"),
+    "fx.eq": (A, A, "effects-and-routing: firmware tone stack at host rate; mid words (D1179a)"),
+    "fx.comp": (A, A, "effects-and-routing: firmware routine, host rate, position ASSUMED"),
+    "fx.delay": (A, A, "effects-and-routing: firmware time/mix words, engine delay line (D1219)"),
+    "fx.delay_fb": (A, A, "effects-and-routing: engine feedback effects"),
     "fx.reverb": (
-        A,
-        A,
-        "effects-and-routing: reverb network is the engine FDN; wrap routine not wired; mix law verified under firmware-all",
-    ),
-    "routing.split": (
-        A,
         V,
-        "morph-and-zones: splits/zones follow the program only with --firmware-routing (zone codes partly verified)",
+        V,
+        "effects-and-routing: firmware reverbs by default (D410), type map VERIFIED",
     ),
+    "routing.split": (V, V, "morph-and-zones: splits/zones follow the program by default (D73)"),
 }
 
 
@@ -239,7 +195,9 @@ def fx_paths(fx: dict) -> list[str]:
     if fx.get("amp_enabled"):
         mode = int(fx["amp_type_new"]) & 0xF
         out += ["fx.amp", f"fx.amp={_name(AMP, mode)}"]
-    if any(abs(fx.get(k, 0.0)) > 0.0 for k in ("eq_treble_db", "eq_mid_db", "eq_bass_db")):
+    # The engine zeroes the EQ gains while the Amp/EQ section is off (`engine/program_fx.rs`).
+    eq_keys = ("eq_treble_db", "eq_mid_db", "eq_bass_db")
+    if fx.get("amp_enabled") and any(abs(fx.get(k, 0.0)) > 0.0 for k in eq_keys):
         out.append("fx.eq")
     if fx.get("comp_enabled"):
         out.append("fx.comp")
@@ -248,8 +206,11 @@ def fx_paths(fx: dict) -> list[str]:
         if fx["delay_fb_fx_type"] >= 2:
             out += ["fx.delay_fb", f"fx.delay_fb={_name(DELAY_FB, fx['delay_fb_fx_type'] // 2)}"]
     if fx.get("reverb_enabled"):
-        out += ["fx.reverb", f"fx.reverb={_name(REVERB, fx['reverb_type_raw'] // 2)}"]
-        out.append(f"fx.reverb.type={fx['reverb_type_raw']}")
+        # `reverb_type_raw` is the model 0..=5; its variation is bit 8 of `amp_type_new`
+        # (`cbin/fx_preset.rs` `reverb_type4`).
+        model = fx["reverb_type_raw"]
+        type4 = (model << 1) | ((int(fx.get("amp_type_new", 0)) >> 8) & 1)
+        out += ["fx.reverb", f"fx.reverb={_name(REVERB, model)}", f"fx.reverb.type={type4}"]
     return out
 
 
@@ -307,7 +268,7 @@ def _organ_paths(prog: dict, layer: str) -> list[str]:
     vib_on = o["vibrato_on"] if layer == "a" else o["vibrato_on_b"]
     if vib_on:
         out += ["organ.vibrato", f"organ.vibrato_type={o['vibrato_type']}"]
-    if o["percussion_on"]:
+    if o["percussion_on" if layer == "a" else "percussion_on_b"]:
         out.append("organ.percussion")
     out.append("organ.drawbars")
     return out

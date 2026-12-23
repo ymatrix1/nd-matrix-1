@@ -57,7 +57,7 @@ Unclocked Pad has two layers with an arpeggiator on: layer A (analog, 162 bpm, m
 | Chip spec token `slots` (`SY:0=sy=IMAGE=slots`, also with `epchain`) passes `--sy-slots 3` | `tools/arm_dsp_route.py` |
 | `tools/sy_slot_census.py` lists the affected programs | with `tools/tests/test_sy_slot_census.py` |
 
-`tools/program_rank_chain.py` keeps the default tap, so the committed census numbers do not move; add `=slots` to the SY chip spec to rank with the layer pairs. The sum of three slots is not level calibrated: it is a presence tap, as the 64 saturated rows of the census already were.
+`tools/program_rank_chain.py` passes `=slots` since 2026-12-23 ([chain-tap-census](chain-tap-census.md) s4); the default of `sharc-live` is still one pair. The sum of three slots is not level calibrated: it is a presence tap, as the 64 saturated rows of the census already were.
 
 ## Implications and follow-ups
 

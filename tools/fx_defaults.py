@@ -42,12 +42,18 @@ class Row:
 
     block: str
     edt: str
-    unit: str  # frac | bool | enum | db | eq_hz | delay_ms | skip
+    unit: str  # frac | bool | enum | db | eq_hz | delay_ms | rate_hz | skip
     source: str  # chain | preset | organ
     field: str
     note: str = ""
     apply: bool = False  # written by `LayerFxChain::apply_firmware_defaults`
 
+
+#: Phase increment words the ARM writes at raw rate 64 on the boot types (A-PAN, PHAS),
+#: `docs/research/fx-mod-call-rate.md`. One stage call every two DSP frames.
+RATE_WORDS = {"mod1_rate_hz": 0x103200, "mod2_rate_hz": 0x28E62}
+CALLS_HZ = 43_402.34375 / 2.0
+RATE_NOTE = "boot type; written by apply_firmware_defaults on a bare chain"
 
 ROWS = (
     Row(
@@ -57,7 +63,7 @@ ROWS = (
     Row("mod1", "Edt_Effects_kFx1Amt", "frac", "chain", "mod1_amount", apply=True),
     Row("mod1", "Edt_Effects_kFx1Amt", "frac", "preset", "mod1_amount"),
     Row("mod1", "Edt_Effects_kFx1RateClkDiv", "frac", "preset", "mod1_rate"),
-    Row("mod1", "Edt_Effects_kFx1RateClkDiv", "skip", "chain", "mod1_rate_hz", "rate law per type"),
+    Row("mod1", "Edt_Effects_kFx1RateClkDiv", "rate_hz", "chain", "mod1_rate_hz", RATE_NOTE),
     Row("mod1", "Edt_Effects_kFx1ClkEnable", "bool", "preset", "mod1_clock_sync"),
     Row(
         "mod2", "Edt_Effects_kFx2Enable", "bool", "chain", "mod2_type", "Off is the disabled state"
@@ -66,7 +72,7 @@ ROWS = (
     Row("mod2", "Edt_Effects_kFx2Amt", "frac", "chain", "mod2_amount", apply=True),
     Row("mod2", "Edt_Effects_kFx2Amt", "frac", "preset", "mod2_amount"),
     Row("mod2", "Edt_Effects_kFx2Rate", "frac", "preset", "mod2_rate"),
-    Row("mod2", "Edt_Effects_kFx2Rate", "skip", "chain", "mod2_rate_hz", "rate law per type"),
+    Row("mod2", "Edt_Effects_kFx2Rate", "rate_hz", "chain", "mod2_rate_hz", RATE_NOTE),
     Row(
         "amp", "Edt_Effects_kAmpEnable", "bool", "chain", "amp_cabinet", "Off is the disabled state"
     ),
@@ -173,6 +179,10 @@ def convert(row: Row, p: dict[str, str], eq_hz: list[float], table: list[int]) -
     d, lo, hi = float(p["default"]), float(p["min"]), float(p["max"])
     if row.unit == "frac":
         return d / 127.0
+    if row.unit == "rate_hz":
+        if int(d) != 64:
+            raise ValueError(f"{row.field}: the rate word is known for raw 64, the default is {d}")
+        return RATE_WORDS[row.field] * CALLS_HZ / 2.0**32
     if row.unit == "frac14":
         return d / 16383.0
     if row.unit == "db":
@@ -195,7 +205,7 @@ def status(row: Row, fw: float, emu: float | str | None) -> tuple[str, str]:
         return "representation", row.note or f"emulator value `{emu}`"
     if row.unit in ("frac", "frac14"):
         ok = abs(fw - emu) <= COUNT
-    elif row.unit in ("eq_hz", "delay_ms"):
+    elif row.unit in ("eq_hz", "delay_ms", "rate_hz"):
         ok = abs(fw - emu) <= REL * max(abs(fw), abs(emu))
     else:
         ok = abs(fw - emu) < 1e-9

@@ -5,6 +5,8 @@ SHARC oracle (D187, `docs/research/fx-compressor-row.md`).
     python tools/fx_compressor_row.py row   FX/core1_sram.bin
     python tools/fx_compressor_row.py scan  target/bulk/boot_log.jsonl
     python tools/fx_compressor_row.py chain FX/core1_sram.bin target/bulk/fx_core1.script
+    python tools/fx_compressor_row.py chain FX/core1_sram.bin target/bulk/fx_core1.script \
+        --limiter image
 
 `row`   prints the gain-law words of the five compressor rows of the FX image (core 1).
 `scan`  lists every ARM write (all phases, both FX cores) into the compressor instances and says
@@ -94,7 +96,16 @@ def args_install() -> Path:
     return REPO / "target" / "release" / "fx_live_install"
 
 
-def oracle_words(boot: Path, amount: int) -> list[tuple[int, int]]:
+def amount_offsets(limiter: str) -> tuple[int, ...]:
+    """Offsets from I1 the oracle takes from the port's `kCmpAmt` words. The ARM writes
+    -0x1C .. -0x1B; -0x1A / -0x19 are the settled smoother states. -0x18 is the second detector's
+    threshold, which the firmware never writes: `image` leaves the image word (0.0), `port`
+    repeats the port's choice (`docs/research/fx-compressor-limiter.md`)."""
+    base = (-0x1C, -0x1B, -0x1A, -0x19)
+    return base if limiter == "image" else (*base, -0x18)
+
+
+def oracle_words(boot: Path, amount: int, limiter: str = "port") -> list[tuple[int, int]]:
     i1 = ROWS[0]
     words: dict[int, int] = {}
     for ln in boot.read_text().splitlines():  # `pass addr value` (last value per word)
@@ -104,16 +115,27 @@ def oracle_words(boot: Path, amount: int) -> list[tuple[int, int]]:
             words[a - i1] = int(p[2], 16)
     am = amount_words(amount)
     # the kCmpAmt words the ARM writes on a knob move: targets -0x1C, -0x1B and the settled state
-    for off in (-0x1C, -0x1B, -0x1A, -0x19, -0x18):
+    for off in amount_offsets(limiter):
         words[off] = am[off]
     return [(i1 + o, w) for o, w in sorted(words.items())] + live.install(PC, i1)
 
 
-def native_cmd(rel: Path, work: Path, row: str, amount: int, fast: bool) -> list[str]:
-    """`fx_live_native comp` command line for one row (`fast`: the program's Fast bit, D362)."""
+def native_cmd(
+    rel: Path, work: Path, row: str, amount: int, fast: bool, limiter: str = "port"
+) -> list[str]:
+    """`fx_live_native comp` command line for one row (`fast`: the program's Fast bit, D362;
+    `limiter`: the second detector's threshold, D1266)."""
     cmd = [str(rel / "fx_live_native"), "comp", str(work / "in.wav"), str(work / f"{row}.wav"),
            "--amount", str(amount), "--comp-row", row]  # fmt: skip
+    if limiter != "port":
+        cmd += ["--comp-limiter", limiter]
     return [*cmd, "--comp-fast"] if fast else cmd
+
+
+def native_rows(limiter: str) -> tuple[str, ...]:
+    """The native rows comparable with the oracle. The engine applies `--comp-limiter` with the
+    firmware row only, so under `image` the assumed row would mix in the threshold difference."""
+    return ("assumed", "firmware") if limiter == "port" else ("firmware",)
 
 
 def cmd_chain(args: argparse.Namespace) -> int:
@@ -128,14 +150,15 @@ def cmd_chain(args: argparse.Namespace) -> int:
     live.write_wav(work / "in.wav", sig)
     print(f"{'amount':>6} {'native row':>10} {'lag':>4} {'level dB':>9} {'null dB':>8}")
     for amount in args.amounts:
-        (work / "w.script").write_text(live.script_text(oracle_words(Path(args.boot), amount)))
+        words = oracle_words(Path(args.boot), amount, args.limiter)
+        (work / "w.script").write_text(live.script_text(words))
         vs.run([str(rel / "sharc-fxlive"), args.image, "--core", "1", "--passes",
                 str((lead + frames) // 4), "--in-wav", str(work / "in.wav"),
                 "--script-flat", str(work / "w.script"),
                 "--wav", str(work / "oracle.wav")])  # fmt: skip
         ora = live.read_wav(work / "oracle.wav")[lead:]
-        for row in ("assumed", "firmware"):
-            vs.run(native_cmd(rel, work, row, amount, args.fast))
+        for row in native_rows(args.limiter):
+            vs.run(native_cmd(rel, work, row, amount, args.fast, args.limiter))
             nat = live.read_wav(work / f"{row}.wav")[lead:]
             m = vs.metrics(ora, nat, frames, vs.CHAIN_GAIN)
             print(
@@ -164,6 +187,7 @@ def main(argv: list[str]) -> int:
         help="native side with Fast on; BOOT must be a recall of a Fast program",
     )
     c.add_argument("--amounts", type=int, nargs="*", default=[32, 64, 127])
+    c.add_argument("--limiter", choices=("port", "image"), default="port")
     c.set_defaults(fn=cmd_chain)
     args = ap.parse_args(argv)
     return args.fn(args)

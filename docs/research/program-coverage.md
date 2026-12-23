@@ -1,6 +1,6 @@
 # Research: factory program coverage and render health
 
-- **Checked:** 2026-11-21
+- **Checked:** 2026-12-23
 - **Sources (local, never committed):** the factory restore backup `Nord Stage 4 Factory Restore RevK v1.66.ns4b` (384 `.ns4p` programs, its `.npno` and `.nsmp4` entries), `tools/program_sweep.py` driving `crates/nord-tools/src/bin/program_sweep.rs` (release build), the classification of paths from `docs/specs/*.md` and `docs/research/*.md` cited per row.
 - **Question:** how much of the factory program space does the emulator cover, which engine paths do the 384 programs rely on, and which of them are firmware-verified, assumed or not modelled; does any program panic, go non-finite, fall silent or clip.
 
@@ -68,7 +68,7 @@ Scene II used by 213 programs, split enabled in 48, non-default key zone code on
 | `organ.vibrato_type=2` | 2 | 2 |
 | `organ.vibrato_type=4` | 3 | 3 |
 | `organ.vibrato_type=5` | 12 | 15 |
-| `organ.percussion` (enabled) | 6 | 8 |
+| `organ.percussion` (enabled) | 9 | 9 |
 | `organ.rotary` (enabled) | 24 | 35 |
 | `organ.vibrato` (enabled) | 21 | 25 |
 
@@ -174,19 +174,28 @@ SAMPLE layer kernels (384 programs, `96000` frames): 215 of 215 SAMPLES layers (
 | `fx.delay_fb=FLAM` | 11 | 14 |
 | `fx.delay_fb=SPACE` | 22 | 28 |
 | `fx.delay_fb=VIBE` | 11 | 17 |
-| `fx.reverb=BOOTH` | 195 | 360 |
-| `fx.reverb=ROOM` | 150 | 325 |
-| `fx.reverb=SPRING` | 57 | 71 |
-| `fx.reverb.type=0` | 40 | 47 |
-| `fx.reverb.type=1` | 17 | 24 |
-| `fx.reverb.type=2` | 39 | 57 |
-| `fx.reverb.type=3` | 160 | 303 |
-| `fx.reverb.type=4` | 136 | 269 |
-| `fx.reverb.type=5` | 28 | 56 |
+| `fx.reverb=BOOTH` | 17 | 24 |
+| `fx.reverb=CATHEDRAL` | 28 | 56 |
+| `fx.reverb=HALL` | 136 | 269 |
+| `fx.reverb=ROOM` | 39 | 57 |
+| `fx.reverb=SPRING` | 40 | 47 |
+| `fx.reverb=STAGE` | 160 | 303 |
+| `fx.reverb.type=0` | 37 | 43 |
+| `fx.reverb.type=1` | 3 | 4 |
+| `fx.reverb.type=10` | 11 | 19 |
+| `fx.reverb.type=11` | 19 | 37 |
+| `fx.reverb.type=2` | 13 | 19 |
+| `fx.reverb.type=3` | 4 | 5 |
+| `fx.reverb.type=4` | 32 | 42 |
+| `fx.reverb.type=5` | 8 | 15 |
+| `fx.reverb.type=6` | 143 | 266 |
+| `fx.reverb.type=7` | 20 | 37 |
+| `fx.reverb.type=8` | 91 | 168 |
+| `fx.reverb.type=9` | 56 | 101 |
 | `fx.amp` (enabled) | 261 | 480 |
 | `fx.comp` (enabled) | 117 | 204 |
 | `fx.delay` (enabled) | 155 | 252 |
-| `fx.eq` (enabled) | 265 | 503 |
+| `fx.eq` (enabled) | 246 | 444 |
 | `fx.mod1` (enabled) | 90 | 124 |
 | `fx.mod2` (enabled) | 158 | 260 |
 | `fx.reverb` (enabled) | 358 | 756 |
@@ -198,50 +207,50 @@ Uses count a path once per layer or enabled FX unit that needs it; one layer or 
 | Path | Programs | Uses | Default | Firmware-all | Basis |
 |---|---|---|---|---|---|
 | `fx.amp` | 261 | 480 | verified | verified | effects-and-routing: firmware drive stage and cabinet are the default amp path (words VERIFIED, voicing ASSUMED) |
-| `fx.amp=HP24` | 8 | 13 | assumed | assumed | effects-and-routing: topology ASSUMED |
-| `fx.amp=LP24` | 19 | 26 | assumed | assumed | effects-and-routing: topology ASSUMED |
-| `fx.amp=TO ROTARY` | 2 | 2 | unmodelled | unmodelled | effects-and-routing: To Rotary is a pass-through |
-| `fx.comp` | 117 | 204 | assumed | verified | effects-and-routing: firmware compressor routine VERIFIED, parameters and bus position ASSUMED |
-| `fx.delay` | 155 | 252 | assumed | verified | effects-and-routing: firmware time/mix words VERIFIED (firmware_fx.delay_laws), loop is the engine's |
-| `fx.delay_fb` | 68 | 97 | assumed | assumed | effects-and-routing: feedback effects approximated |
-| `fx.eq` | 265 | 503 | assumed | assumed | effects-and-routing: RBJ biquads; gain step and Q ASSUMED |
-| `fx.mod1` | 90 | 124 | assumed | assumed | effects-and-routing: Mod 1 types are engine models, constants ASSUMED |
-| `fx.mod2` | 158 | 260 | assumed | assumed | effects-and-routing: Mod 2 types are engine models, constants ASSUMED |
-| `fx.mod2=ENS` | 3 | 5 | assumed | assumed | effects-and-routing: Ensemble approximated (DSP not in ARM image) |
-| `fx.mod2=SPIN` | 11 | 14 | assumed | assumed | effects-and-routing: Spin approximated (DSP not in ARM image) |
-| `fx.reverb` | 358 | 756 | assumed | assumed | effects-and-routing: reverb network is the engine FDN; wrap routine not wired; mix law verified under firmware-all |
-| `organ.drawbars` | 44 | 60 | assumed | assumed | organ-engine: drawbar scaling per model, Legacy for non-Pipe |
-| `organ.model=B3` | 27 | 36 | assumed | assumed | organ-model-paths: B3 tone source not located; Legacy wheels; firmware-all forces the Pipe bank (attribution disproved) |
-| `organ.model=B3 Bass` | 4 | 4 | assumed | assumed | organ-model-paths: raw model 5 decodes to B3 plus the bass flag (was folded into Pipe2); bass processor 0x122296 not bit-exact (OQ18) |
-| `organ.model=Farfisa` | 2 | 3 | assumed | assumed | organ-model-paths: Farfisa tone source not located; Legacy wheels |
+| `fx.amp=HP24` | 8 | 13 | verified | verified | effects-and-routing: firmware pair by default (D325) |
+| `fx.amp=LP24` | 19 | 26 | verified | verified | effects-and-routing: firmware pair by default (D325) |
+| `fx.amp=TO ROTARY` | 2 | 2 | assumed | assumed | effects-and-routing: piano/synth use the engine rotary (D356) |
+| `fx.comp` | 117 | 204 | assumed | assumed | effects-and-routing: firmware routine, host rate, position ASSUMED |
+| `fx.delay` | 155 | 252 | assumed | assumed | effects-and-routing: firmware time/mix words, engine delay line (D1219) |
+| `fx.delay_fb` | 68 | 97 | assumed | assumed | effects-and-routing: engine feedback effects |
+| `fx.eq` | 246 | 444 | assumed | assumed | effects-and-routing: firmware tone stack at host rate; mid words (D1179a) |
+| `fx.mod1` | 90 | 124 | assumed | assumed | effects-and-routing: firmware stages; A-Pan/Tremolo at half rate (D1215) |
+| `fx.mod2` | 158 | 260 | assumed | assumed | effects-and-routing: firmware stages at half LFO rate (D1215) |
+| `fx.mod2=ENS` | 3 | 5 | assumed | assumed | effects-and-routing: firmware stage at half LFO rate (D1215) |
+| `fx.mod2=SPIN` | 11 | 14 | assumed | assumed | effects-and-routing: firmware stage at half LFO rate (D1215) |
+| `fx.reverb` | 358 | 756 | verified | verified | effects-and-routing: firmware reverbs by default (D410), type map VERIFIED |
+| `organ.drawbars` | 44 | 60 | verified | assumed | organ-engine: Farfisa curve ASSUMED (counted by its model row) |
+| `organ.model=B3` | 27 | 36 | verified | assumed | organ-engine: B3Wheels default (D225), level and upper ratios fitted; firmware-all forces the Pipe bank (attribution disproved) |
+| `organ.model=B3 Bass` | 4 | 4 | assumed | assumed | organ-engine: legacy float path; firmware stage opt-in |
+| `organ.model=Farfisa` | 2 | 3 | assumed | assumed | organ-engine: legacy wheels and formants; native processor opt-in (D296) |
 | `organ.model=Pipe1` | 3 | 4 | verified | verified | organ-model-paths: 92-wheel bank VERIFIED, role for the pipes ASSUMED |
 | `organ.model=Pipe2` | 4 | 5 | verified | verified | organ-model-paths: 92-wheel bank VERIFIED, role for the pipes ASSUMED |
-| `organ.model=Vox` | 7 | 8 | assumed | assumed | organ-model-paths: Vox bank is VERIFIED but opt-in (`--tone-source vox`), not in firmware-all |
-| `organ.percussion` | 6 | 8 | assumed | assumed | organ-engine: percussion ASSUMED |
-| `organ.rotary` | 24 | 35 | assumed | assumed | organ-engine: Rotary 122 model ASSUMED; Leslie routine not wired into the program path |
-| `organ.vibrato` | 21 | 25 | assumed | assumed | organ-engine: scanner vibrato/chorus ASSUMED (B3 tail opt-in) |
+| `organ.model=Vox` | 7 | 8 | verified | assumed | organ-model-paths: Vox bank default (D292); firmware-all resolves to the legacy path |
+| `organ.percussion` | 9 | 9 | assumed | assumed | organ-engine: legacy percussion; firmware laws opt-in |
+| `organ.rotary` | 24 | 35 | assumed | assumed | organ-engine: engine rotary ASSUMED; firmware Leslie opt-in |
+| `organ.vibrato` | 21 | 25 | assumed | assumed | organ-engine: scanner vibrato/chorus ASSUMED |
 | `piano.extra_voice=played` | 250 | 276 | verified | verified | piano-extra-voices: classes 1,2,3,5,6 extra voice rule and gain VERIFIED, played by default since D23 (muted only under --piano-slew-fw, where the SMP mutes it) |
 | `piano.sample=loaded` | 272 | 311 | verified | verified | piano-engine: .npno stream decode and firmware level law (D23 default) |
-| `routing.split` | 48 | 48 | assumed | verified | morph-and-zones: splits/zones follow the program only with --firmware-routing (zone codes partly verified) |
-| `synth.analog=MISC` | 8 | 8 | unmodelled | unmodelled | synth-wave-models: not modelled |
-| `synth.analog=MULTI` | 43 | 44 | unmodelled | unmodelled | synth-wave-models: not modelled |
-| `synth.analog=PURE` | 61 | 90 | assumed | verified | synth-wave-models: PURE saw/sine/triangle/pulse stages verified on the oracle; only the saw is wired (strip chain, firmware-all) |
-| `synth.analog=SHAPE` | 50 | 64 | assumed | assumed | synth-wave-models: Shape Saw/Triangle stages verified, shape word unknown; opt-in `--synth-shape` |
-| `synth.analog=SHAPE SINE` | 30 | 32 | unmodelled | unmodelled | synth-wave-models: not modelled |
-| `synth.analog=SUB OSC` | 1 | 1 | unmodelled | unmodelled | synth-wave-models: not modelled |
-| `synth.analog=SUPER` | 47 | 57 | assumed | assumed | synth-engine: Super Saw EMPIRICAL voice spread, stage not modelled |
-| `synth.analog=SYNC` | 16 | 18 | unmodelled | unmodelled | synth-wave-models: not modelled |
-| `synth.arp` | 32 | 49 | assumed | assumed | synth-engine: arpeggiator ASSUMED (pattern table not located) |
-| `synth.envelopes` | 289 | 581 | assumed | verified | synth-engine: strip chain records VERIFIED bit exact, panel mapping ASSUMED |
-| `synth.filter=BandPass` | 18 | 24 | assumed | verified | synth-engine: firmware BP4 stage VERIFIED, type map ASSUMED |
-| `synth.filter=HighPass` | 11 | 14 | assumed | verified | synth-engine: firmware HP4 stage VERIFIED, type map ASSUMED |
-| `synth.filter=Ladder24` | 52 | 69 | assumed | verified | synth-engine: ZDF filter by default; firmware LP4 stage VERIFIED, type map ASSUMED |
-| `synth.filter=Lp12` | 132 | 218 | assumed | verified | synth-engine: ZDF filter by default; firmware LP4 stage VERIFIED, type map ASSUMED |
-| `synth.filter=Lp24` | 88 | 119 | assumed | verified | synth-engine: ZDF filter by default; firmware LP4 stage VERIFIED, type map ASSUMED |
-| `synth.osc=Analog` | 193 | 314 | assumed | assumed | synth-engine: VA waveforms approximate the strip stages |
-| `synth.osc=Fm` | 25 | 38 | assumed | assumed | synth-engine: FM ratio index decoded, wave audio ASSUMED |
-| `synth.osc=Sample` | 119 | 215 | verified | verified | synth-engine: .nsmp4 PCM played through the verified 12-tap sinc kernels (kernel choice ASSUMED) |
-| `synth.osc=Wavetable` | 12 | 14 | unmodelled | unmodelled | synth-engine: WAVE bank is a synthetic 64-table placeholder |
+| `routing.split` | 48 | 48 | verified | verified | morph-and-zones: splits/zones follow the program by default (D73) |
+| `synth.analog=MISC` | 8 | 8 | verified | verified | synth-wave-models: stages for waves 0-2 |
+| `synth.analog=MULTI` | 43 | 44 | verified | verified | synth-wave-models: stage, words VERIFIED (D81), rows fitted |
+| `synth.analog=PURE` | 61 | 90 | assumed | assumed | synth-wave-models: sine/triangle stand-ins, pulses ASSUMED |
+| `synth.analog=SHAPE` | 50 | 64 | assumed | assumed | synth-wave-models: saw is a plain saw, triangle word fitted |
+| `synth.analog=SHAPE SINE` | 30 | 32 | verified | verified | synth-wave-models: stages for waves 0-5, rows fitted |
+| `synth.analog=SUB OSC` | 1 | 1 | verified | verified | synth-wave-models: wave 0 stage; 1, 2 fall back |
+| `synth.analog=SUPER` | 47 | 57 | verified | verified | synth-wave-models: stages, words VERIFIED, rows fitted |
+| `synth.analog=SYNC` | 16 | 18 | verified | verified | synth-wave-models: stages; 4, 5 run the 50% stage, 0 falls back |
+| `synth.arp` | 32 | 49 | assumed | assumed | synth-engine: Up/Down walk firmware; Random, ZigZag, Poly, Gate engine |
+| `synth.envelopes` | 289 | 581 | assumed | assumed | synth-engine: firmware stepping on stale rate tables |
+| `synth.filter=BandPass` | 18 | 24 | verified | verified | synth-engine: firmware stage by default, cutoff mapping ASSUMED (LP+HP plays as LP12) |
+| `synth.filter=HighPass` | 11 | 14 | verified | verified | synth-engine: firmware stage by default, cutoff mapping ASSUMED (LP+HP plays as LP12) |
+| `synth.filter=Ladder24` | 52 | 69 | verified | verified | synth-engine: firmware stage by default, cutoff mapping ASSUMED (LP+HP plays as LP12) |
+| `synth.filter=Lp12` | 132 | 218 | verified | verified | synth-engine: firmware stage by default, cutoff mapping ASSUMED (LP+HP plays as LP12) |
+| `synth.filter=Lp24` | 88 | 119 | verified | verified | synth-engine: firmware stage by default, cutoff mapping ASSUMED (LP+HP plays as LP12) |
+| `synth.osc=Analog` | 193 | 314 | assumed | assumed | synth-engine: per wave, see the synth.analog rows |
+| `synth.osc=Fm` | 25 | 38 | unmodelled | unmodelled | synth-engine: placeholder voice; firmware port opt-in |
+| `synth.osc=Sample` | 119 | 215 | assumed | assumed | synth-engine: kernels VERIFIED, 12-TET step and zones ASSUMED |
+| `synth.osc=Wavetable` | 12 | 14 | unmodelled | unmodelled | synth-engine: synthetic table bank; firmware stage opt-in |
 | `synth.sample.kernel=0` | 115 | 208 | assumed | assumed | synth-sample-kernel-rule: kernel chosen by key, VERIFIED run of the ARM chain and key field (D46, default); zone pitch key and tune of the sample map ASSUMED |
 | `synth.sample.kernel=1` | 119 | 215 | assumed | assumed | synth-sample-kernel-rule: kernel chosen by key, VERIFIED run of the ARM chain and key field (D46, default); zone pitch key and tune of the sample map ASSUMED |
 | `synth.sample.kernel=2` | 119 | 215 | assumed | assumed | synth-sample-kernel-rule: kernel chosen by key, VERIFIED run of the ARM chain and key field (D46, default); zone pitch key and tune of the sample map ASSUMED |
@@ -251,40 +260,71 @@ Uses count a path once per layer or enabled FX unit that needs it; one layer or 
 
 | Configuration | verified | assumed | unmodelled |
 |---|---|---|---|
-| default | 1291 (19%) | 5401 (79%) | 119 (2%) |
-| firmware-all | 2910 (43%) | 3782 (56%) | 119 (2%) |
+| default | 2627 (39%) | 4074 (60%) | 52 (1%) |
+| firmware-all | 2523 (37%) | 4178 (62%) | 52 (1%) |
 
 Use-weighted: a path used by two layers counts twice. A `verified` row means the algorithm is firmware-verified, not that its parameters or the panel mapping are.
 
 ## 8. Render health
 
-- `default`: 384 of 384 rendered without panic; non-finite 0, silent 0, any clipped sample 28, clipping >= 0.1%: 6.
-- `firmware`: 384 of 384 rendered without panic; non-finite 0, silent 0, any clipped sample 27, clipping >= 0.1%: 6.
+- `default`: 384 of 384 rendered without panic; non-finite 0, silent 0, any clipped sample 9, clipping >= 0.1%: 0.
+- `firmware`: 384 of 384 rendered without panic; non-finite 0, silent 0, any clipped sample 12, clipping >= 0.1%: 1.
 
-Level difference firmware minus default (RMS, dB) over 384 programs: min -4.5, p10 -0.17, median 0.34, p90 0.56, max 1.33, mean 0.19.
+Level difference firmware minus default (RMS, dB) over 384 programs: min 0.0, p10 0.0, median 0.0, p90 0.0, max 21.0, mean 0.46.
 
 ### Outliers
 
-Counts: panic 0, non-finite 0, silent 0, clipping 12, level jump 0.
+Counts: panic 0, non-finite 0, silent 0, clipping 1, level jump 10.
 
 **Clipping (top 30)**
 
 | entry | mode | peak | clip_fraction |
 |---|---|---|---|
-| Program/Bank D/Windhoek B3 II.ns4p | firmware | 1.0 | 0.113964 |
-| Program/Bank D/Windhoek B3 II.ns4p | default | 1.0 | 0.091016 |
-| Program/Bank A/B3 Shade.ns4p | firmware | 1.0 | 0.027682 |
-| Program/Bank D/Vox Inna-Gadda.ns4p | firmware | 1.0 | 0.020167 |
-| Program/Bank D/Vox Inna-Gadda.ns4p | default | 1.0 | 0.016495 |
-| Program/Bank A/B3 Shade.ns4p | default | 1.0 | 0.014484 |
-| Program/Bank B/Q and A.ns4p | default | 1.0 | 0.003786 |
-| Program/Bank B/Q and A.ns4p | firmware | 1.0 | 0.003786 |
-| Program/Bank C/Vox Like Me.ns4p | firmware | 1.0 | 0.00213 |
-| Program/Bank E/Wah EP Ondre J.ns4p | firmware | 1.0 | 0.001516 |
-| Program/Bank C/Vox Like Me.ns4p | default | 1.0 | 0.001474 |
-| Program/Bank E/Wah EP Ondre J.ns4p | default | 1.0 | 0.001255 |
+| Program/Bank A/B3 Shade.ns4p | firmware | 1.0 | 0.026448 |
+
+**Level jumps (top 30)**
+
+| entry | rms_delta_db |
+|---|---|
+| Program/Bank D/Vox Inna-Gadda.ns4p | 21.0 |
+| Program/Bank E/Vox Im Down.ns4p | 18.26 |
+| Program/Bank C/Vox Rising Sun.ns4p | 16.29 |
+| Program/Bank F/Vox DC5.ns4p | 14.56 |
+| Program/Bank D/Door Knob.ns4p | 13.31 |
+| Program/Bank C/Vox Like Me.ns4p | 12.96 |
+| Program/Bank A/Vintage Vox J3.ns4p | 10.06 |
+| Program/Bank E/Vibra-Spin Whl.ns4p | 8.7 |
+| Program/Bank E/B3 Squabble.ns4p | 7.55 |
+| Program/Bank E/B3 Synth Layer.ns4p | 6.01 |
 
 ## 9. Implications
+
+2026-12-23: regenerated on current main. The status table was brought up to date (it predated D225, D292, D325 and D410), and three generator bugs are fixed: the reverb model was read as `reverb_type_raw // 2`, layer B percussion used layer A's flag, and the EQ was counted while the Amp/EQ section was off. The per-feature ranking of what is still assumed or unmodelled is in [feature-gap-census](feature-gap-census.md). The text below the totals describes the 2026-11-14 run.
+
+**Path-use totals** (the way [emulation-coverage](emulation-coverage.md) section 1 states them):
+
+| Run | Config | Verified | Assumed | Unmodelled | Path uses |
+|---|---|---|---|---|---|
+| 2026-11-15 | default | 1,015 (15 %) | 5,677 (83 %) | 119 (2 %) | 6,811 |
+| 2026-12-23 | default | 2,627 (39 %) | 4,074 (60 %) | 52 (1 %) | 6,753 |
+| 2026-11-15 | `--firmware-all` | 2,634 (39 %) | 4,058 (60 %) | 119 (2 %) | 6,811 |
+| 2026-12-23 | `--firmware-all` | 2,523 (37 %) | 4,178 (62 %) | 52 (1 %) | 6,753 |
+
+**The two runs are not like for like.** The unit (path uses) and the summing are the same; these differ:
+
+- **Uses counted:** 58 fewer. EQ with the Amp/EQ section off is no longer counted (59 uses), and one layer B percussion is added.
+- **Code changes since November:** B3 and Vox banks (D225, D292), LP24 / HP24 (D325), firmware reverbs (D410), split routing (D73) and the SYNC, MULTI, MISC, SHAPE SINE, SUB OSC and SUPER stages moved to verified by default. `FirmwareFx::DEFAULT` is now `ALL`.
+- **Rated differently by judgement:** Sample playback verified to assumed (215 uses: 12-TET step and zones), FM assumed to unmodelled (38), To Rotary unmodelled to assumed (2), and under `--firmware-all` compressor, delay, envelopes and PURE verified to assumed.
+- **`--firmware-all` is now below the default** because it differs from it only in the tone source and filter engine, and it forces the Pipe bank on B3 and Vox (104 uses with their drawbars).
+- **Verified** means a firmware-verified algorithm runs for that path, not that every value in it is checked. [feature-gap-census](feature-gap-census.md) finds at least one assumed or unmodelled feature in all 384 programs.
+
+**Two judgement calls move the share a lot** (default / `--firmware-all` verified uses):
+
+| Alternative | Default | `--firmware-all` |
+|---|---|---|
+| Table as above | 2,627 (39 %) | 2,523 (37 %) |
+| Compressor and delay counted verified (November's `--firmware-all` rule; today: assumed position and host rate, engine delay line) | 3,083 (46 %) | 2,979 (44 %) |
+| Booth to Cathedral reverb counted assumed (its port matches the oracle only with unsigned delay-line bounds, D1243; 709 uses) | 1,918 (28 %) | 1,814 (27 %) |
 
 Regenerated 2026-11-14 for the D59 synth defaults (per-wave P rows, Ladder24 cutoff factor 0.8, knob laws default since D57, SUPER and SHAPE stages), `96000` frames, both modes in one run (`default` and `--firmware-all --firmware-routing`), against the numbers committed before (same 384 programs, same notes). Derived numbers only.
 

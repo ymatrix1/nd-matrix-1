@@ -99,7 +99,11 @@ impl Stage4Engine {
             self.synth_cutoff_morph[i] = MorphParameter::new(DEFAULT_CUTOFF_NORM);
             self.synth_morph[i] = Default::default();
         }
-        fx.apply(&mut self.fx_chains[layer as usize]);
+        let chain = &mut self.fx_chains[layer as usize];
+        fx.apply(chain);
+        if self.fx_defaults_firmware {
+            chain.apply_firmware_defaults();
+        }
         self.layer_levels[layer as usize] = MorphParameter::new(DEFAULT_LEVEL);
     }
 

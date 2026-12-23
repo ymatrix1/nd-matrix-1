@@ -76,6 +76,7 @@ def record(masks=(0b0110000, 0), fx=None, delta=0.5, default=None, firmware=None
                 "vibrato_on_b": False,
                 "vibrato_type": 5,
                 "percussion_on": True,
+                "percussion_on_b": False,
                 "fx": dict(FX_OFF),
             },
             "piano": {
@@ -172,7 +173,7 @@ def test_fx_paths_decode_names_and_ignore_disabled_units():
         amp_enabled=True,
         amp_type_new=424,
         reverb_enabled=True,
-        reverb_type_raw=11,
+        reverb_type_raw=5,
         delay_enabled=True,
         delay_fb_fx_type=7,
         eq_mid_db=3.0,
@@ -183,6 +184,26 @@ def test_fx_paths_decode_names_and_ignore_disabled_units():
     assert "fx.reverb=CATHEDRAL" in paths and "fx.reverb.type=11" in paths
     assert "fx.delay_fb=CHOR" in paths and "fx.eq" in paths
     assert ps.fx_paths(dict(FX_OFF)) == []
+
+
+def test_reverb_model_is_the_stored_type_and_its_variation_bit():
+    """`reverb_type_raw` is the model 0..=5; the variation is bit 8 of `amp_type_new`."""
+    fx = dict(FX_OFF, reverb_enabled=True, reverb_type_raw=1, amp_type_new=0x100)
+    assert ps.fx_paths(fx) == ["fx.reverb", "fx.reverb=BOOTH", "fx.reverb.type=3"]
+
+
+def test_eq_needs_the_amp_section_on():
+    """The engine zeroes the EQ gains while the Amp/EQ section is off (`program_fx.rs`)."""
+    assert ps.fx_paths(dict(FX_OFF, eq_mid_db=3.0)) == []
+    assert ps.fx_paths(dict(FX_OFF, eq_mid_db=3.0, amp_enabled=True))[-1] == "fx.eq"
+
+
+def test_layer_b_percussion_is_its_own_flag():
+    rec = record(masks=(0b10, 0))
+    rec["program"]["organ"].update(percussion_on=False, percussion_on_b=True)
+    assert "organ.percussion" in ps.program_paths(rec)["organ_b"]
+    rec["program"]["organ"].update(percussion_on=True, percussion_on_b=False)
+    assert "organ.percussion" not in ps.program_paths(rec)["organ_b"]
 
 
 def test_fx_only_counted_for_used_layers():
@@ -199,7 +220,7 @@ def test_aggregate_counts_programs_and_uses():
 
 def test_classification_covers_every_status_key_reference():
     assert ps.status("organ.model=Pipe1")[0] == ps.V
-    assert ps.status("synth.analog=SYNC")[0] == ps.N
+    assert ps.status("synth.osc=Fm")[0] == ps.N
     assert ps.status("unknown.path")[2] == "no classification recorded"
     for default, firmware, basis in ps.STATUS.values():
         assert {default, firmware} <= {ps.V, ps.A, ps.N} and basis

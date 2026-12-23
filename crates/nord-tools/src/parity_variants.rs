@@ -214,6 +214,12 @@ pub const VARIANTS: &[Variant] = &[
         "ASSUMED",
     ),
     v("fx_pump_clock_law", "fx", &["--pump-clock-law"], "VERIFIED"),
+    v(
+        "fx_compressor_limiter",
+        "fx",
+        &["--fx-compressor-limiter"],
+        "VERIFIED",
+    ),
     v("fx_defaults", "fx", &["--fx-defaults-firmware"], "VERIFIED"),
     v(
         "fx_defaults_reset",

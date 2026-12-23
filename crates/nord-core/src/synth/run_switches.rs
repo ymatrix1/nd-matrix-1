@@ -70,6 +70,7 @@ impl SynthLayer {
         // samples and velocity
         self.sample_kernel_by_key = old.sample_kernel_by_key;
         self.sample_pitch_fw = old.sample_pitch_fw;
+        self.sample_deemphasis = old.sample_deemphasis;
         self.firmware_velocity = old.firmware_velocity;
     }
 }
@@ -83,11 +84,12 @@ mod tests {
         let mut old = SynthLayer::new(48_000.0);
         old.fw_ladder_rate = true;
         old.sample_pitch_fw = true;
+        old.sample_deemphasis = true;
         old.cutoff_hz = 777.0;
         let mut fresh = SynthLayer::new(48_000.0);
         let cutoff = fresh.cutoff_hz;
         fresh.keep_run_switches(&old);
-        assert!(fresh.fw_ladder_rate && fresh.sample_pitch_fw);
+        assert!(fresh.fw_ladder_rate && fresh.sample_pitch_fw && fresh.sample_deemphasis);
         assert_eq!(fresh.cutoff_hz, cutoff);
     }
 }

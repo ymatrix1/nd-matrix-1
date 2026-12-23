@@ -31,7 +31,7 @@ Data: [fx-compressor-row.csv](data/fx-compressor-row.csv).
 
 ## 3. What the row is (and is not)
 
-The row words are the DSP's initial data. The oracle run uses them with the ARM's own writes and the `kCmpAmt` words, which is the state the instrument is in after a recall settles (the smoothed makeup and threshold words are set to their targets, as the port does with `settle = true`). Not covered: the glide of a live knob move (the port keeps its smoother), a hardware clip with an audible compressor (none exists), `kCmpResponse` with a value-dependent effect (ignored by the firmware, [fx-reverb-leslie](fx-reverb-leslie.md) s4). The right-channel threshold word `c[-0x18]` is `0.0` in the image and is settled to the `kCmpAmt` threshold by the port; the null of s2 includes that choice.
+The row words are the DSP's initial data. The oracle run uses them with the ARM's own writes and the `kCmpAmt` words, which is the state the instrument is in after a recall settles (the smoothed makeup and threshold words are set to their targets, as the port does with `settle = true`). Not covered: the glide of a live knob move (the port keeps its smoother), a hardware clip with an audible compressor (none exists), `kCmpResponse` with a value-dependent effect (ignored by the firmware, [fx-reverb-leslie](fx-reverb-leslie.md) s4). The word `c[-0x18]` is `0.0` in the image and is settled to the `kCmpAmt` threshold by the port; the null of s2 includes that choice. **Corrected 2026-12-23:** it is not a right-channel copy but the threshold of a second detector on the same linked peak, and the firmware never writes it: [fx-compressor-limiter](fx-compressor-limiter.md) (opt-in `--fx-compressor-limiter`).
 
 ## Implications
 

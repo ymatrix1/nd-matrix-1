@@ -29,7 +29,13 @@ pub struct LoadedSynthSample {
     pub loop_start: Option<usize>,
     pub loop_end: Option<usize>,
     pub loop_crossfade: usize,
+    /// `(left, right)` PCM after the stroke's tail filter ([`crate::cbin::sample_tail`]), for the
+    /// opt-in `--sample-deemphasis`; `None` when the stroke's selector passes through.
+    pub deemphasis: Option<DeemphasizedPcm>,
 }
+
+/// Left and optional right PCM of a zone after the SY tail filter.
+pub type DeemphasizedPcm = (Arc<[f32]>, Option<Arc<[f32]>>);
 
 /// Pre-decoded playable multisample instrument for `SynthOscMode::Sample`.
 #[derive(Debug, Clone, PartialEq)]
@@ -69,6 +75,7 @@ impl SynthSampleSound {
                 loop_start,
                 loop_end,
                 loop_crossfade,
+                deemphasis: None,
             }],
             style: None,
         }
@@ -89,6 +96,7 @@ impl SynthSampleSound {
             id: u32,
             left: Arc<[f32]>,
             right: Option<Arc<[f32]>>,
+            deemphasis: Option<DeemphasizedPcm>,
             meta: &'a crate::cbin::Nsmp4DecodedStroke,
         }
 
@@ -102,7 +110,12 @@ impl SynthSampleSound {
                 .right
                 .as_ref()
                 .map(|r| r.iter().map(|&s| s * g).collect::<Vec<f32>>().into());
+            let deemphasis = crate::cbin::tail_coefficients(stroke.tail_mode).map(|k| {
+                let tail = |x: &[f32]| Arc::<[f32]>::from(crate::cbin::apply_tail(x, k));
+                (tail(&left), right.as_deref().map(tail))
+            });
             by_id.push(DecodedStrokeCache {
+                deemphasis,
                 id: stroke.stroke_id,
                 left: left.into(),
                 right,
@@ -130,6 +143,7 @@ impl SynthSampleSound {
                     loop_start: entry.meta.loop_start,
                     loop_end: entry.meta.loop_end,
                     loop_crossfade: 0,
+                    deemphasis: entry.deemphasis.clone(),
                 });
             }
         }
@@ -148,6 +162,7 @@ impl SynthSampleSound {
                     loop_start: entry.meta.loop_start,
                     loop_end: entry.meta.loop_end,
                     loop_crossfade: 0,
+                    deemphasis: entry.deemphasis.clone(),
                 });
             }
         }
@@ -226,6 +241,7 @@ mod tests {
             loop_start: None,
             loop_end: None,
             loop_crossfade: 0,
+            deemphasis: None,
         };
         let sound = SynthSampleSound::from_zones("two", vec![zone(48, 0, 59), zone(72, 60, 127)]);
         assert_eq!(sound.zone_for(40, 100), Some(0));
@@ -249,6 +265,7 @@ mod tests {
             loop_start: None,
             loop_end: None,
             loop_crossfade: 0,
+            deemphasis: None,
         }
     }
 

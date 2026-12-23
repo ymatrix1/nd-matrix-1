@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import arm_dsp_route as dr  # noqa: E402
 import program_rank_chain as pc  # noqa: E402
 
 
@@ -39,6 +40,14 @@ def test_chips_follow_the_engines_of_scene_one() -> None:
     assert pc.chips_for(["organ", "piano", "sample"]) == ["PNO1", "PNO2", "SY0"]
     cmd = pc.live_command(ns(), Path("P"), Path("o"), audio=False, chips=["PNO2"])
     assert "--sy-timeline" not in cmd and cmd.count("--chip") == 1
+
+
+def test_the_sy_tap_sums_every_voice_slot_pair() -> None:
+    # a sample voice in another slot writes SY frame word 2 or 4 (sample-sy-slots.md): the plain
+    # tap read 6 of the 384 factory programs as silent although their voice plays
+    cmd = pc.live_command(ns(), Path("P"), Path("o"), audio=False, chips=["SY0"])
+    assert cmd[cmd.index("--chip") + 1] == "SY:0=sy=x/sy=slots"
+    assert "--sy-slots" in dr.parse_chip_spec("SY:0=sy=img=slots").flags()
 
 
 def test_piano_programs_run_the_smp_chip_only_when_its_image_is_given() -> None:

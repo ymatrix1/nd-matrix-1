@@ -704,6 +704,9 @@ pub struct FirmwareOptions {
     /// cores' `FPACK` pitch entry and the ARM zone word, `sinc::step_join`; VERIFIED entry and
     /// law, root and sample-rate fields ASSUMED). Off by default.
     pub sample_pitch_fw: bool,
+    /// `--sample-deemphasis`: the `SAMPLES` oscillator plays each stroke through the SY unpacker's
+    /// 1-pole tail filter (`cbin::sample_tail`, VERIFIED; D1317). Off by default.
+    pub sample_deemphasis: bool,
     /// `--firmware-synth-velocity` / `--legacy-synth-velocity`: `SynthLayer::firmware_velocity` (amp
     /// and filter-envelope velocity laws of the ORG core 2 pass, VERIFIED against `sharc-org`; file
     /// bits VERIFIED by the program recall, the multiply inside the voice ASSUMED). On by default
@@ -855,6 +858,7 @@ impl Default for FirmwareOptions {
             synth_fw_fm: false,
             sample_kernel_key: true,
             sample_pitch_fw: false,
+            sample_deemphasis: false,
             synth_velocity_fw: true,
             firmware_routing: true,
             amp_path: None,
@@ -1053,6 +1057,7 @@ impl FirmwareOptions {
             synth_fw_fm: false,
             sample_kernel_key: true,
             sample_pitch_fw: false,
+            sample_deemphasis: false,
             synth_velocity_fw: true,
             firmware_routing: true,
             amp_path: None,
@@ -1471,6 +1476,7 @@ impl FirmwareOptions {
         if let Some(v) = value("--sample-pitch") {
             o.sample_pitch_fw = parse_sample_pitch(v)?;
         }
+        o.sample_deemphasis |= has("--sample-deemphasis");
         o.firmware_routing |= has("--firmware-routing");
         if has("--legacy-routing") {
             o.firmware_routing = false;
@@ -1500,6 +1506,7 @@ impl FirmwareOptions {
         }
         o.fx.pump_clock_law |= has("--pump-clock-law");
         o.fx.compressor_response |= has("--fx-compressor-response");
+        o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
         o.fx.delay_fb_space |= has("--fx-delay-fb-space");
         o.fx.delay_fb_vibe |= has("--fx-delay-fb-vibe");
@@ -2001,6 +2008,9 @@ impl FirmwareOptions {
         engine.synth_a.sample_pitch_fw = self.sample_pitch_fw;
         engine.synth_b.sample_pitch_fw = self.sample_pitch_fw;
         engine.synth_c.sample_pitch_fw = self.sample_pitch_fw;
+        engine.synth_a.sample_deemphasis = self.sample_deemphasis;
+        engine.synth_b.sample_deemphasis = self.sample_deemphasis;
+        engine.synth_c.sample_deemphasis = self.sample_deemphasis;
         engine.synth_a.firmware_velocity = self.synth_velocity_fw;
         engine.synth_b.firmware_velocity = self.synth_velocity_fw;
         engine.synth_c.firmware_velocity = self.synth_velocity_fw;
@@ -2568,6 +2578,9 @@ impl FirmwareOptions {
         if self.sample_pitch_fw {
             parts.push("sample-pitch=fw".into());
         }
+        if self.sample_deemphasis {
+            parts.push("sample-deemphasis".into());
+        }
         if self.legacy_pump {
             parts.push("legacy-pump".into());
         }
@@ -2609,6 +2622,9 @@ impl FirmwareOptions {
         }
         if self.fx.compressor_response {
             parts.push("fx-compressor-response".into());
+        }
+        if self.fx.compressor_limiter {
+            parts.push("fx-compressor-limiter".into());
         }
         for (on, name) in [
             (self.fx.delay_line, "fx-delay-line"),
@@ -3118,6 +3134,17 @@ mod tests {
                 && !e.synth_b.firmware_velocity
                 && !e.synth_c.firmware_velocity
         );
+    }
+
+    #[test]
+    fn sample_deemphasis_flag_reaches_every_layer_and_is_off_by_default() {
+        assert!(!FirmwareOptions::default().sample_deemphasis);
+        let o = FirmwareOptions::from_args(&["--sample-deemphasis".into()]).unwrap();
+        assert!(o.sample_deemphasis && o.summary().contains("sample-deemphasis"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.sample_deemphasis && e.synth_b.sample_deemphasis);
+        assert!(e.synth_c.sample_deemphasis);
     }
 
     #[test]

@@ -111,6 +111,13 @@ pub struct FirmwareFx {
     /// Only read with `compressor`. Not in `FX_PORT_NAMES`: it is a refinement of the `compressor`
     /// port, on in `ALL` and `PARITY`; `--legacy-compressor-row` and `--legacy-fx-ports` turn it off.
     pub compressor_row: bool,
+    /// Opt-in: the compressor's second detector keeps the threshold the FX image holds (`c[-0x18]` =
+    /// 0.0, a peak limiter at 0 dBFS), as the hardware does, instead of the `kCmpAmt` threshold the
+    /// port writes there. VERIFIED: the ARM writes only `c[-0x20..=-0x1B]`, the image word is 0.0,
+    /// and the port with 0.0 nulls the oracle (`docs/research/fx-compressor-limiter.md`). The
+    /// default waits for owner approval (D22). Only read with `compressor` and `compressor_row`.
+    /// Not in `FX_PORT_NAMES`, not in `ALL`.
+    pub compressor_limiter: bool,
     /// Opt-in (D186): the firmware RM / A-WAH / WAH / PUMP stage runs the frames per call of the
     /// layer's unit (`LayerFxChain::mod1_unit_frames`: 2 for the organ and piano units, 4 for the
     /// synth units, the ARM's block count words times two frames) instead of
@@ -319,6 +326,7 @@ impl FirmwareFx {
         mod2: false,
         lp24: false,
         compressor_row: false,
+        compressor_limiter: false,
         mod1_unit_calls: false,
         eq_unit_calls: false,
         eq_word_laws: false,
@@ -381,6 +389,7 @@ impl FirmwareFx {
         mod2: true,
         lp24: true,
         compressor_row: true,
+        compressor_limiter: false,
         mod1_unit_calls: false,
         eq_unit_calls: false,
         eq_word_laws: false,

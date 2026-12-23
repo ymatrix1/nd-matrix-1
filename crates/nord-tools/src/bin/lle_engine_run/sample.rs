@@ -7,8 +7,8 @@
 //! stand-in as `BindAtArm` (ASSUMED id 1 for every layer, one stroke for key 60 velocity 100).
 //! The file is read at run time and never committed (D20).
 
-use nord_lle::golden::fw::{NOTE, RING_C0, RING_C1, SAMPLE_BIND_TICK};
-use nord_lle::sample_pcm::ring_pcm;
+use nord_lle::golden::fw::{NOTE, SAMPLE_BIND_TICK};
+use nord_lle::sample_pcm::{ring_pcm, stroke_tail};
 use nord_sharc::runner::pcm_feed::PcmFeed;
 use std::path::PathBuf;
 
@@ -74,7 +74,9 @@ impl SampleOpts {
 /// Gives the `sy` chip the decoded stroke of `sample` as its voice ring (the golden `sy-key`
 /// feed). `Err` when the sample does not decode or no chip is named `sy`.
 pub fn feed_sy(chips: &mut [nord_lle::engine::ChipNode], sample: &[u8]) -> Result<(), String> {
-    let pcm = ring_pcm(sample, NOTE, 100, RING_C0, RING_C1)?;
+    // the tail the ARM would send for this stroke (not one sample's words for every sample)
+    let (c0, c1) = stroke_tail(sample, NOTE, 100)?;
+    let pcm = ring_pcm(sample, NOTE, 100, c0, c1)?;
     let mut fed = false;
     for c in chips.iter_mut().filter(|c| c.name == "sy") {
         fed |= c.node.set_pcm_feeds(vec![PcmFeed::new(0, pcm.clone())]);

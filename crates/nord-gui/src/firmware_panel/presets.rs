@@ -86,6 +86,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_shape_milli = src.synth_shape_milli;
             dst.sample_kernel_key = src.sample_kernel_key;
             dst.sample_pitch_fw = src.sample_pitch_fw;
+            dst.sample_deemphasis = src.sample_deemphasis;
             dst.synth_layer_law = src.synth_layer_law;
             dst.measured_tick = src.measured_tick;
             dst.synth_sustain_pedal = src.synth_sustain_pedal;
@@ -122,6 +123,16 @@ mod tests {
         copy_engine(&mut dst, &src, Engine::Organ);
         assert_eq!(dst.b3_percussion_gain, Some(true));
         assert_eq!(dst.b3_percussion_envelope, Some(true));
+    }
+
+    #[test]
+    fn a_synth_preset_resets_the_sample_tail_filter() {
+        let mut o = classic();
+        o.sample_deemphasis = true;
+        apply_engine(&mut o, Engine::Piano, false);
+        assert!(o.sample_deemphasis);
+        apply_engine(&mut o, Engine::Synth, false);
+        assert!(!o.sample_deemphasis);
     }
 
     #[test]
