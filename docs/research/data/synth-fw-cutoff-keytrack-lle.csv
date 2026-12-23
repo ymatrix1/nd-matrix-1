@@ -1,0 +1,7 @@
+program,layer_octave,note,core,r_word
+Silk Pad,0,48,pno2,0x3ba45c2a
+Silk Pad,0,60,pno2,0x3c245d37
+Silk Pad,0,72,pno2,0x3ca46179
+Mega Line Whl,1,48,org2,0x3c245d37
+Mega Line Whl,1,60,org2,0x3ca46179
+Mega Line Whl,1,72,org2,0x3d24726b

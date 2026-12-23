@@ -68,12 +68,13 @@ impl Kernel {
     }
 }
 
-/// Both directions of host rate `fs`, shared by every converter of that rate (D478).
-fn shared_kernels(fs: f32) -> [Arc<Kernel>; 2] {
+/// Both directions between an `outer` and an `inner` rate, shared by every converter of that
+/// pair (D478).
+fn shared_kernels(outer: f32, inner: f32) -> [Arc<Kernel>; 2] {
     static DOWN: PerRate<Kernel> = PerRate::new();
     static UP: PerRate<Kernel> = PerRate::new();
-    let (h, c) = (f64::from(fs), f64::from(CANON_RATE_HZ));
-    let key = h.to_bits();
+    let (h, c) = (f64::from(outer), f64::from(inner));
+    let key = (u64::from(outer.to_bits()) << 32) | u64::from(inner.to_bits());
     [
         DOWN.get(key, || Kernel::new(h, c)),
         UP.get(key, || Kernel::new(c, h)),
@@ -141,22 +142,32 @@ pub struct CanonRate {
 impl CanonRate {
     /// Whether host rate `fs` can be converted (both kernels fit the ring: about 8 kHz to 384 kHz).
     pub fn supports(fs: f32) -> bool {
-        let fits =
-            |i: f64, o: f64| 2 * ((ZC as f64 / (o / i).min(1.0)).ceil() as usize + 1) <= RING;
-        let (h, c) = (f64::from(fs), f64::from(CANON_RATE_HZ));
-        (8_000.0..=384_000.0).contains(&fs) && fits(h, c) && fits(c, h)
+        (8_000.0..=384_000.0).contains(&fs) && Self::fits(fs, CANON_RATE_HZ)
+    }
+
+    /// Whether the kernels of both directions between `outer` and `inner` fit the ring.
+    pub(super) fn fits(outer: f32, inner: f32) -> bool {
+        let one = |i: f64, o: f64| 2 * ((ZC as f64 / (o / i).min(1.0)).ceil() as usize + 1) <= RING;
+        let (h, c) = (f64::from(outer), f64::from(inner));
+        one(h, c) && one(c, h)
     }
 
     /// A converter for host rate `fs` (may build tables; call outside the audio thread).
     pub fn new(fs: f32) -> Self {
-        let [down, up] = shared_kernels(fs);
+        Self::between(fs, CANON_RATE_HZ)
+    }
+
+    /// A converter that runs its stage at `inner` inside a stream of `outer` (may build tables;
+    /// call outside the audio thread). The pair has to pass [`Self::fits`].
+    pub(super) fn between(outer: f32, inner: f32) -> Self {
+        let [down, up] = shared_kernels(outer, inner);
         Self {
             down: Stream::new(down),
             up: Stream::new(up),
         }
     }
 
-    /// One host frame in, one out; `stage` runs once per canonical frame (zero, one or several
+    /// One host frame in, one out; `stage` runs once per inner frame (zero, one or several
     /// times per host frame). The first outputs are silence (the kernel latency).
     #[inline]
     pub fn process_frame(

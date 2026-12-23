@@ -6,7 +6,7 @@
 //! then alternates the programs `--program` and `--program2` (or re-applies one) and times the
 //! `apply_program` call and the blocks that follow it against the block deadline.
 
-use crate::bench::SAMPLE_RATE;
+use crate::bench::{block_period, pace, SAMPLE_RATE};
 use crate::bench_gui::{callback_block, engine, GuiBenchConfig};
 use crate::bench_gui_prog::ProgramSource;
 use crate::cbin::ProgramDecoded;
@@ -15,7 +15,7 @@ use crate::flush_denormals::FlushDenormals;
 use crate::fx_pool::FxPool;
 use crate::midi::MidiEvent;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Blocks timed after every load (the first one carries the lazy builds).
 pub const AFTER_BLOCKS: usize = 3;
@@ -116,6 +116,17 @@ pub fn run(
     programs: &[ProgramDecoded],
     loads: usize,
 ) -> Result<ReloadReport, String> {
+    run_with_pacer(cfg, source, programs, loads, pace)
+}
+
+/// [`run`] with the sleep of `--paced` injected, so a test can count the callbacks it paces.
+fn run_with_pacer(
+    cfg: &GuiBenchConfig,
+    source: &ProgramSource,
+    programs: &[ProgramDecoded],
+    loads: usize,
+    mut pacer: impl FnMut(&mut Instant, Duration),
+) -> Result<ReloadReport, String> {
     let _flush = FlushDenormals::enable();
     let mut e = engine(cfg);
     source.apply(cfg, &mut e)?;
@@ -133,18 +144,31 @@ pub fn run(
     }
     let mut steady = Vec::new();
     let mut events = Vec::with_capacity(loads);
+    // `--paced`: one callback per block period; the load shares its callback with the first block.
+    let period = block_period(cfg.frames);
+    let mut deadline = Instant::now();
+    let mut wait = || {
+        if cfg.paced {
+            pacer(&mut deadline, period);
+        }
+    };
     for i in 0..loads {
+        wait();
         let prog = &programs[i % programs.len()];
         let t0 = Instant::now();
         e.apply_program(prog);
         cfg.options.apply_exact(&mut e);
         let apply_ms = t0.elapsed().as_secs_f64() * 1000.0;
         let mut after_ms = [0.0; AFTER_BLOCKS];
-        for a in after_ms.iter_mut() {
+        for (k, a) in after_ms.iter_mut().enumerate() {
+            if k > 0 {
+                wait();
+            }
             *a = render_block(&mut e, &mut buf);
         }
         events.push(ReloadEvent { apply_ms, after_ms });
         for _ in 0..4 {
+            wait();
             steady.push(render_block(&mut e, &mut buf));
         }
     }
@@ -211,6 +235,28 @@ mod tests {
             text.contains("5 loads") && text.contains("apply_program worst"),
             "{text}"
         );
+    }
+
+    #[test]
+    fn a_paced_reload_waits_once_per_callback_and_an_unpaced_one_never() {
+        let waits = |paced| {
+            let cfg = GuiBenchConfig {
+                layers: 3,
+                keys: 1,
+                frames: 480,
+                paced,
+                ..GuiBenchConfig::default()
+            };
+            let programs = [ProgramDecoded::default()];
+            let mut periods = Vec::new();
+            let pacer = |_: &mut Instant, period| periods.push(period);
+            run_with_pacer(&cfg, &ProgramSource::default(), &programs, 2, pacer).unwrap();
+            periods
+        };
+        // Per load: the callback that applies and renders, two more after it and four steady
+        // ones; the load shares its callback with the first block.
+        assert_eq!(waits(true), vec![Duration::from_millis(10); 2 * 7]);
+        assert!(waits(false).is_empty());
     }
 
     #[test]

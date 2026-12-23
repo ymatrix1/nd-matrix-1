@@ -37,8 +37,9 @@ impl SynthLayer {
 
         // 1. Advance LFO
         let lfo_hz = self.lfo_hz();
-        self.lfo_phase = wrap_pos(self.lfo_phase + TAU * lfo_hz * inv_fs, TAU);
+        self.advance_lfo_phase(lfo_hz, inv_fs);
         let lfo_val = match self.lfo_shape {
+            _ if self.fw_lfo_gen => self.fw_lfo_value(inv_fs),
             LfoShape::Triangle => 1.0 - 4.0 * ((self.lfo_phase / TAU) - 0.5).abs(),
             LfoShape::Saw => 2.0 * (self.lfo_phase / TAU) - 1.0,
             LfoShape::SawDown => 1.0 - 2.0 * (self.lfo_phase / TAU),
@@ -65,6 +66,16 @@ impl SynthLayer {
         let mut mix_r = 0.0f32;
 
         let eff_cutoff = match self.lfo_dest {
+            // `fw_cutoff` limits the corner only after key tracking and the envelope joined, so
+            // the LFO factor is not clipped here.
+            LfoDestination::FilterCutoff if strip.is_some() && self.fw_cutoff => {
+                let semitones = if self.fw_lfo_unipolar {
+                    super::fw_lfo_output::unipolar_semitones(self.lfo_amount, lfo_val)
+                } else {
+                    super::fw_cutoff_env::fw_lfo_semitones(self.lfo_amount, lfo_val)
+                };
+                self.cutoff_hz * (semitones / 12.0).exp2()
+            }
             // Opt-in `fw_env_law` (D207): the LFO adds `128 amount lfo` semitones to the index sum.
             LfoDestination::FilterCutoff
                 if strip.is_some() && (self.fw_env_law || self.fw_lfo_law) =>
@@ -217,6 +228,7 @@ impl SynthLayer {
         // waveform; the shape word of Shape Square is the strip shape (idle 0.5), SUPER spread = Osc Ctrl.
         let stage_osc = if strip.is_some() && self.strip_stages {
             self.strip_stage
+                .filter(|&s| s != FwStage::ShapeSaw || self.fw_shape_waves)
         } else {
             None
         };
@@ -454,7 +466,11 @@ impl SynthLayer {
                     let unison = self
                         .stage_unison_words
                         .as_ref()
-                        .filter(|_| self.stage_unison && uni_level > 0);
+                        // Shape saw keeps the Unison it had as a plain saw, without `stage_unison`.
+                        .filter(|_| {
+                            (self.stage_unison || stage_osc == Some(FwStage::ShapeSaw))
+                                && uni_level > 0
+                        });
                     // MULTI and SUPER read the Unison rows as `StageWords`, never as lane weights:
                     // without the P words (`--synth-p off` / `fitted`) they ignore the knob.
                     let lanes = |s: &FwStage| {
@@ -735,11 +751,19 @@ impl SynthLayer {
 
             let kb_track_scale = if self.kb_track > 0 {
                 let frac = f32::from(self.kb_track.min(3)) / 3.0;
-                2.0f32.powf(((f32::from(v.note) - 60.0) / 12.0) * frac)
+                // `fw_cutoff`: the firmware voice word carries the layer octave (VERIFIED, LLE,
+                // `synth-fw-cutoff-keytrack-lle.csv`), so tracking follows the sounding note.
+                let note = if self.fw_cutoff && strip.is_some() {
+                    f32::from(v.note) + 12.0 * f32::from(v.octave)
+                } else {
+                    f32::from(v.note)
+                };
+                2.0f32.powf(((note - 60.0) / 12.0) * frac)
             } else {
                 1.0
             };
-            let fw_env = strip.is_some() && self.fw_env_law;
+            let fw_cutoff = self.fw_cutoff && strip.is_some();
+            let fw_env = strip.is_some() && (self.fw_env_law || self.fw_cutoff);
             let env_scale = if fw_env || self.filter_env_amount.abs() <= 1e-4 {
                 1.0
             } else {
@@ -748,8 +772,11 @@ impl SynthLayer {
             };
             // Opt-in `--synth-knob-words`: the static cutoff is the corner of the firmware word;
             // envelope and key tracking multiply it (semitones in the same index).
-            let knob_words = self.knob_words && strip.is_some();
-            let word_ratio = if knob_words {
+            let knob_words = (self.knob_words || self.fw_cutoff) && strip.is_some();
+            let word_ratio = if fw_cutoff {
+                // of the unmodulated value: the LFO stays a semitone factor on top
+                super::fw_knob_words::fw_cutoff_ratio(self.cutoff_hz, self.cutoff_knob)
+            } else if knob_words {
                 super::fw_knob_words::cutoff_word_ratio(eff_cutoff, self.cutoff_knob)
             } else {
                 1.0
@@ -791,7 +818,9 @@ impl SynthLayer {
                 (strip.is_some() || self.filter_engine == FilterEngine::Firmware).then(|| {
                     let fc = if strip.is_some() {
                         let scaled = voice_cutoff
-                            * if let Some(u) = self.fw_filter_law {
+                            * if fw_cutoff {
+                                1.0
+                            } else if let Some(u) = self.fw_filter_law {
                                 u
                             } else if self.p_table.is_some() {
                                 row_type_cutoff_scale_with(

@@ -227,13 +227,26 @@ impl SynthLayer {
         }
     }
 
-    /// Effective LFO rate: free `lfo_rate_hz`, or one cycle per `lfo_division` of the Master Clock.
+    /// Effective LFO rate: free `lfo_rate_hz`, or one cycle per `lfo_division` of the Master Clock
+    /// (the host control). With `fw_lfo_gen` a synced program runs its own division.
     pub(super) fn lfo_hz(&self) -> f32 {
+        let bpm = self.perf.master_bpm.clamp(30.0, 300.0);
         if self.perf.lfo_clock_sync {
-            self.perf.master_bpm.clamp(30.0, 300.0) / (60.0 * self.perf.lfo_division.beats())
+            bpm / (60.0 * self.perf.lfo_division.beats())
+        } else if let Some(bin) = self.program_lfo_division() {
+            super::fw_lfo::clock_hz(bin, bpm)
         } else {
             self.lfo_rate_hz
         }
+    }
+
+    /// The loaded program's synced LFO division, when the firmware LFO is on.
+    pub(super) fn program_lfo_division(&self) -> Option<u8> {
+        self.lfo_clock_bin.filter(|_| self.fw_lfo_gen)
+    }
+
+    pub(super) fn lfo_is_synced(&self) -> bool {
+        self.perf.lfo_clock_sync || self.program_lfo_division().is_some()
     }
 
     /// Takes the next pattern step (gate length in eighths) and advances the pattern.
@@ -394,10 +407,10 @@ impl SynthLayer {
         self.perf.tie_out = false;
         self.perf.tied_in = false;
         self.perf.cur_len = self.step_len();
-        if self.perf.lfo_clock_sync {
-            self.lfo_phase = 0.0;
+        if self.lfo_is_synced() {
+            self.reset_lfo_clock();
         }
-        self.perf.clock_reset_pending = self.perf.arp_clock_sync || self.perf.lfo_clock_sync;
+        self.perf.clock_reset_pending = self.perf.arp_clock_sync || self.lfo_is_synced();
     }
 
     /// Takes the pending Master Clock reset request (called by the engine).

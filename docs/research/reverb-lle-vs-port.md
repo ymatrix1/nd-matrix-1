@@ -4,6 +4,8 @@
 - Sources: OS 1.66 images of the owner's own update file (git-ignored), factory program "B3 Old Forest", `lle_golden`, `tools/fx_rvb_tap_probe.py`, `tools/fx_rvbmulti.py`, `nord-tools` bin `reverb_lle_ab`
 - Question: bean `ns4-69p5`. Does the firmware port `FirmwareFx::reverb` (types 2..11) have the tail and level of the same routine run in the LLE with its real line lengths (D349)?
 
+> **Correction, 2026-12-23** ([reverb-lle-double](reverb-lle-double.md)): the LLE column of section 1 and the non-linearity come from two reverbs in series (the edit also reached the PNO core 1 units). With one reverb the port with the computed words is within 0.5 dB of the LLE on all ten types. The words are still not confirmed against hardware.
+
 ## Answer
 
 No. The LLE tail is much longer than the port's, and Booth, Room and Hall are louder by 6.6 to 16 dB. The likely place is the port's tap block: 18 of its 41 words differ from what the ARM computes for the line lengths. **Which word set is right is open.** The port is unchanged.

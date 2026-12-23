@@ -8,6 +8,8 @@ pub struct SynthVoice {
     pub active: bool,
     pub gate: bool,
     pub note: u8,
+    /// Sounding octave latched at note on; `fw_cutoff` key tracking reads it.
+    pub octave: i8,
     pub velocity: f32,
     /// Pattern pan `-1..=1` (`0` = unpanned, bit-identical mix).
     pub pan: f32,
@@ -70,6 +72,7 @@ impl Default for SynthVoice {
             active: false,
             gate: false,
             note: 0,
+            octave: 0,
             velocity: 0.8,
             pan: 0.0,
             gain: 1.0,

@@ -50,6 +50,8 @@ impl Stage4Engine {
             let share = self.block.wet_share[i][f];
             let skip = 1.0 - share;
             // TO ROTARY (Piano / Synth layers): the mono sum after the fader feeds the shared rotary.
+            // ASSUMED: mono sum at engine level, the firmware feed of a piano / synth layer is not
+            // traced (`docs/research/leslie-bus.md`, also for the opt-in firmware Leslie there).
             if i >= 2 && self.fx_chains[i].amp_cabinet == AmpCabinet::ToRotary {
                 rot_in += 0.5 * (fx_l + fx_r) * gain * share;
                 rot_used = true;

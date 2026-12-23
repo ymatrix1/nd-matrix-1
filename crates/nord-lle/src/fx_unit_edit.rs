@@ -62,6 +62,29 @@ pub fn from_env() -> Vec<Edit> {
         .unwrap_or_default()
 }
 
+/// `NS4_LLE_FX_EDIT_UNITS`: the unit indices `L` the edits go to, as `0,1,2,4,5`, or `fx1` for
+/// [`crate::fx_effect::FX1_UNITS`].
+pub fn parse_units(spec: &str) -> Result<Vec<u32>, String> {
+    if spec.trim() == "fx1" {
+        return Ok(crate::fx_effect::FX1_UNITS.to_vec());
+    }
+    spec.split(',')
+        .map(|s| {
+            s.trim()
+                .parse()
+                .map_err(|e| format!("NS4_LLE_FX_EDIT_UNITS item {s:?}: {e}"))
+        })
+        .collect()
+}
+
+/// The units of `NS4_LLE_FX_EDIT_UNITS`; unset is every unit. A malformed text panics: falling
+/// back to every unit would silently put the reverb on the tone chips again
+/// (`docs/research/reverb-lle-double.md`).
+pub fn units_from_env() -> Option<Vec<u32>> {
+    let spec = std::env::var("NS4_LLE_FX_EDIT_UNITS").ok()?;
+    Some(parse_units(&spec).unwrap_or_else(|e| panic!("{e}")))
+}
+
 /// Addresses of the FX unit objects in the heap.
 pub fn find_units(m: &mut Machine) -> Vec<u32> {
     let mut out = Vec::new();
@@ -126,6 +149,13 @@ pub fn apply_to(m: &mut Machine, edits: &[Edit], only: Option<&[u32]>) -> usize 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_unit_list_parses_indices_and_the_fx1_name() {
+        assert_eq!(parse_units("0, 1,5"), Ok(vec![0, 1, 5]));
+        assert_eq!(parse_units("fx1"), Ok(vec![0, 1, 2, 4, 5]));
+        assert!(parse_units("0,fx2").unwrap_err().contains("fx2"));
+    }
 
     #[test]
     fn the_edit_text_parses_hex_ids_and_decimal_values() {

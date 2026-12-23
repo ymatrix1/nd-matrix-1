@@ -74,6 +74,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] **Pipe 1** (liturgical flute/principal with wind chiff) and **Pipe 2** (tracker organ swell/great registration) voicing models
 - [x] Rotary Speaker `Close Mic` / `Angle` / `Stop Mode` acoustic cabinet reflection modeling
 - [x] Head-to-head comparison of oracle-exact `FwLeslieE40` + 402-tap `FIR0` vs native rotary and `LayerFxChain` (`ToRotary`, `Twin`, `JC`, `Small`) on identical input (`leslie_amp_compare`, [lle-leslie-amp-compare](research/lle-leslie-amp-compare.md), D356; defaults unchanged)
+- [x] Opt-in firmware Leslie on the `TO ROTARY` bus of the Piano / Synth layers (`--leslie-bus firmware`, default unchanged: feed ASSUMED; 2 of 384 factory programs, [leslie-bus](research/leslie-bus.md))
 
 ---
 
@@ -364,6 +365,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] FX delay feedback effect `CHOR` (21 factory programs): the Mod 2 chorus on the delay output, opt-in `--fx-delay-fb-chorus` ([fx-delay-chorus](research/fx-delay-chorus.md)); hardware check open
 - [x] FX delay feedback effect `SPACE` (22 factory programs): the firmware all-passes on the delay output, opt-in `--fx-delay-fb-space` ([fx-delay-space](research/fx-delay-space.md)); hardware check open
 - [x] FX Mod 2 `FLANG` and `VIBE` variations (`kFx2Type` 3, 7): the firmware's own words (mono Flanger; flat all-pass Vibe with no delayed copy), opt-in `--fx-mod2-variation-words` ([fx-mod2-variations](research/fx-mod2-variations.md)); hardware check open
+- [x] FX Mod 2 on synth layers: the synth unit's own words at its own rate, opt-in `--fx-mod2-unit-words`; organ words verified equal to the piano's except one `SPIN` gain ([fx-mod2-unit-port](research/fx-mod2-unit-port.md)); hardware check open
 - [x] FX delay feedback effect `VIBE` (11 factory programs): the firmware all-pass sweep on the delay output, opt-in `--fx-delay-fb-vibe` ([fx-delay-vibe](research/fx-delay-vibe.md)); hardware check open
 - [x] FX delay feedback effect `FLAM` (11 factory programs): the firmware tap on the delay output, opt-in `--fx-delay-fb-flam` ([fx-delay-flam](research/fx-delay-flam.md)); hardware check open (OQ92: the words give twice the named 20 / 40 ms)
 - [x] FX delay feedback effect `ENS` (6 factory programs): the Mod 2 ensemble on the delay output, opt-in `--fx-delay-fb-ens` ([fx-delay-ens](research/fx-delay-ens.md)); hardware check open

@@ -31,6 +31,7 @@ use super::fw_mod2_dense as dn;
 use super::fw_mod2_dense::DenseLaw;
 use super::fw_mod2_run::{process, Mod2State, Routine, RING2_BASE};
 use super::fw_mod2_tables::PHAS_TABLE;
+use super::fw_mod2_unit;
 
 /// Offset of the `PHAS 0` table inside the ring array (`c[0x1A]` points there).
 const PHAS_TABLE_AT: usize = 0x100;
@@ -187,6 +188,8 @@ pub(super) struct FwLawStage {
     /// SPIN `c[-15]` acceleration scaled by `(F / fs)^2` and its fractional accumulator.
     spin_accel_target: f64,
     spin_accel_accum: f64,
+    /// The synth unit's words ([`FwLawStage::new_synth`]).
+    synth: bool,
     calls: CallFrames,
 }
 
@@ -208,6 +211,27 @@ impl FwLawStage {
         exact_laws: bool,
     ) -> Option<Self> {
         Self::build(ty, rate, amount, fs, exact_laws)
+    }
+
+    /// The stage of a synth layer (`FirmwareFx::mod2_unit_words`): the port at the firmware
+    /// frame rate with the synth unit's words, to be run at [`fw_mod2_unit::UNIT_RATE_HZ`].
+    pub(super) fn new_synth(ty: u8, rate: u32, amount: u32, exact_laws: bool) -> Option<Self> {
+        let fs = fw_mod2_unit::UNIT_RATE_HZ / 2.0;
+        let mut me = Self::build(ty, rate, amount, fs, exact_laws)?;
+        me.synth = true;
+        for &(o, w) in fw_mod2_unit::law_words(ty) {
+            me.st.ctx[index(o)] = w;
+        }
+        if ty == 0 {
+            me.st.ctx[index(0x1A)] += fw_mod2_unit::PHAS_TABLE_START;
+        }
+        me.set_params(rate, amount);
+        Some(me)
+    }
+
+    /// Whether the stage holds the synth unit's words.
+    pub(super) fn synth(&self) -> bool {
+        self.synth
     }
 
     /// [`Self::new`] with the boot register state (the experiment of the validation note).
@@ -254,6 +278,7 @@ impl FwLawStage {
             delay_scale: 1.0 / ratio,
             spin_accel_target: 0.0,
             spin_accel_accum: 0.0,
+            synth: false,
             calls: CallFrames::default(),
         };
         me.fix_pointers(sp.routine);
@@ -366,6 +391,13 @@ impl FwLawStage {
             self.st.ctx[index(-15)] = (-100.0 - swing).to_bits();
         }
         self.scale_words(&sp, true);
+        if self.synth {
+            // Written afresh by the laws above, so doubled once per call.
+            for &o in fw_mod2_unit::doubled_laws(self.ty) {
+                let x = f32::from_bits(self.st.ctx[index(o)]) * fw_mod2_unit::DELAY_FACTOR;
+                self.st.ctx[index(o)] = x.to_bits();
+            }
+        }
         if self.exact_laws && sp.routine == Routine::Spin {
             // `c[-15]` is acceleration per 4-frame call, so it scales by `(F / fs)^2` to keep
             // the physical ramp duration constant across sample rates.

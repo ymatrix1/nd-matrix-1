@@ -104,6 +104,9 @@ fn configure(kv: &HashMap<String, String>) -> SynthLayer {
     // D326: `fw_lfo=0` plays the legacy cutoff LFO law (default 1); D207 opt-in `fw_env=1` the whole law
     s.fw_lfo_law = num(kv, "fw_lfo", 1.0) > 0.5;
     s.fw_env_law = num(kv, "fw_env", 0.0) > 0.5;
+    // `fw_cutoff=1` is `--synth-fw-cutoff`, `settled=1` is `--synth-settled-rates`
+    s.fw_cutoff = num(kv, "fw_cutoff", 0.0) > 0.5;
+    s.settled_rates = num(kv, "settled", 0.0) > 0.5;
     // the lesson scenarios start from unit P (the engine default is the per-wave table)
     s.p_table = None;
     s.p_block = None;

@@ -94,11 +94,8 @@ impl FirmwareWorld {
             parts.push(b);
         }
         let edit_env = std::env::var("NS4_LLE_FX_EDIT").ok();
-        if let Some(e) = &edit_env {
-            // a run with effect edits is another run than one without
-            parts.push(b"fx edit");
-            parts.push(e.as_bytes());
-        }
+        let units_env = std::env::var("NS4_LLE_FX_EDIT_UNITS").ok();
+        parts.extend(edit_parts(edit_env.as_deref(), units_env.as_deref()));
         if sy_layers {
             // a pin made with SY layer B/C routing is not comparable with one made without it
             parts.push(b"sy layers");
@@ -129,6 +126,20 @@ impl FirmwareWorld {
     }
 }
 
+/// Fingerprint parts of `NS4_LLE_FX_EDIT` and `NS4_LLE_FX_EDIT_UNITS`: a run with effect edits is
+/// another run than one without, and edits limited to some units install other stages than edits
+/// to every unit.
+fn edit_parts<'a>(edit: Option<&'a str>, units: Option<&'a str>) -> Vec<&'a [u8]> {
+    let mut parts: Vec<&[u8]> = vec![];
+    if let Some(e) = edit {
+        parts.extend([&b"fx edit"[..], e.as_bytes()]);
+    }
+    if let Some(u) = units {
+        parts.extend([&b"fx edit units"[..], u.as_bytes()]);
+    }
+    parts
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::{BOOT_LOG_FILE, MASTER_VOLUME};
@@ -136,6 +147,17 @@ mod tests {
     use crate::golden::world::World;
     use crate::load::master_volume_message;
     use std::path::PathBuf;
+
+    #[test]
+    fn edit_and_unit_texts_enter_the_fingerprint_parts() {
+        assert!(edit_parts(None, None).is_empty());
+        // without the unit limit the parts are what a run with edits always pushed, so old pins hold
+        assert_eq!(edit_parts(Some("1BA=8"), None), [&b"fx edit"[..], b"1BA=8"]);
+        assert_eq!(
+            edit_parts(Some("1BA=8"), Some("fx1")),
+            [&b"fx edit"[..], b"1BA=8", b"fx edit units", b"fx1"]
+        );
+    }
 
     /// A directory with placeholder files: `open` reads bytes and parses nothing.
     fn fake_dir(tag: &str) -> PathBuf {

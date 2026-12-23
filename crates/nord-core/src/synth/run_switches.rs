@@ -16,6 +16,7 @@ impl SynthLayer {
         self.measured_laws = old.measured_laws;
         // oscillator stages and their parameter words
         self.strip_stages = old.strip_stages;
+        self.fw_shape_waves = old.fw_shape_waves;
         self.strip_shape = old.strip_shape;
         self.p_block = old.p_block;
         self.p_table = old.p_table;
@@ -46,8 +47,10 @@ impl SynthLayer {
         self.settled_rates = old.settled_rates;
         self.fw_lfo_law = old.fw_lfo_law;
         self.fw_lfo_unipolar = old.fw_lfo_unipolar;
+        self.fw_lfo_gen = old.fw_lfo_gen;
         self.knob_laws = old.knob_laws;
         self.knob_words = old.knob_words;
+        self.fw_cutoff = old.fw_cutoff;
         self.glide_law = old.glide_law;
         self.arp_firmware_walk = old.arp_firmware_walk;
         self.arp_firmware_gate = old.arp_firmware_gate;

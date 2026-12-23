@@ -50,7 +50,8 @@ impl SynthLayer {
             velocity
         };
         let vel_norm = f32::from(velocity.clamp(1, 127)) / 127.0;
-        let oct = f32::from(self.sounding_octave());
+        let octave = self.sounding_octave();
+        let oct = f32::from(octave);
         let freq =
             440.0 * 2.0f32.powf((f32::from(note) - 69.0) / 12.0 + oct + self.pitch_cents / 1200.0);
 
@@ -92,6 +93,7 @@ impl SynthLayer {
             if let Some(i) = mono_idx {
                 let v = &mut self.voices[i];
                 v.note = note;
+                v.octave = octave;
                 v.glide_rate = fw_rate.map_or(0.0, |r| r.for_move(v.freq_hz, freq));
                 v.target_freq_hz = freq;
                 if self.glide_sec <= 0.0 {
@@ -164,6 +166,7 @@ impl SynthLayer {
             active: true,
             gate: true,
             note,
+            octave,
             velocity: vel_norm,
             pan: self.perf.voice_pan,
             gain: gain.clamp(0.0, 1.0),

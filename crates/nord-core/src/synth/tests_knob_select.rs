@@ -61,6 +61,7 @@ fn wave_pc(stage: FwStage) -> u32 {
     use FwStage::*;
     match stage {
         Noise => 0x12_1fd8,
+        ShapeSaw => 0x12_169d,
         ShapeSquare => 0x12_1ab5,
         Super => 0x12_1d6d,
         Super1 => 0x12_1e9d,

@@ -14,6 +14,7 @@ impl Stage4Engine {
         self.organ_trigger
             .tick(&mut self.organ_a, &mut self.organ_b);
         let bpm = self.master_clock.bpm;
+        self.share_clock_reset();
         let mut reset = false;
         for synth in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c] {
             synth.perf.master_bpm = bpm;

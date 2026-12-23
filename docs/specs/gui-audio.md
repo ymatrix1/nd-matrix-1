@@ -48,6 +48,8 @@ The GUI shows it in the bottom bar (`late n/blocks  worst x/deadline ms  load  p
 
 ## Findings (bench `ns4 bench --gui`, GUI default options, 128 frames, 48 kHz, one noisy Windows host)
 
+The figures in this section are from the earlier frame by frame path on one core; `--gui` now renders in blocks with the app's workers (see Callback path bench below), so they do not compare with new runs.
+
 | Workload | mean | p99 | max | late of 4000 |
 |---|---|---|---|---|
 | 7 layers, 88 keys | 1.2 to 1.4 ms | 2.0 to 2.5 | 3 to 5 | 7 to 21 |

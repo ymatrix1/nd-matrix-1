@@ -103,6 +103,21 @@
    "label": "fw-env",
    "flags": ["--synth-chain", "strip", "--synth-p", "table", "--synth-fw-env-law"],
    "ag": {"chain": "strip", "stages": "1", "p": "table", "fw_env": "1"}
+  },
+  {
+   "label": "fw-cutoff",
+   "flags": ["--synth-chain", "strip", "--synth-p", "table", "--synth-fw-cutoff"],
+   "ag": {"chain": "strip", "stages": "1", "p": "table", "fw_cutoff": "1"}
+  },
+  {
+   "label": "settled",
+   "flags": ["--synth-chain", "strip", "--synth-p", "table", "--synth-settled-rates"],
+   "ag": {"chain": "strip", "stages": "1", "p": "table", "settled": "1"}
+  },
+  {
+   "label": "fw-cutoff+settled",
+   "flags": ["--synth-chain", "strip", "--synth-p", "table", "--synth-fw-cutoff", "--synth-settled-rates"],
+   "ag": {"chain": "strip", "stages": "1", "p": "table", "fw_cutoff": "1", "settled": "1"}
   }
  ],
  "clips": [

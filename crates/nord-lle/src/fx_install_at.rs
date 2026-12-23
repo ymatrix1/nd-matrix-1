@@ -214,7 +214,7 @@ pub struct FxInstallAt<H: ArmHost + HasMachine = Arm0> {
     /// Effect edits dispatched to the FX units at the first install tick ([`crate::fx_unit_edit`]).
     edits: Vec<crate::fx_unit_edit::Edit>,
     /// Unit indices the edits go to; `None` is every unit.
-    edit_units: Option<&'static [u32]>,
+    edit_units: Option<Vec<u32>>,
     pub watch: crate::arm_wwatch::WatchReport,
     /// Units committed (telemetry).
     pub units_applied: usize,
@@ -241,8 +241,8 @@ impl<H: ArmHost + HasMachine> FxInstallAt<H> {
     }
 
     /// Limits [`Self::with_edits`] to the units with these indices.
-    pub fn with_edit_units(mut self, units: &'static [u32]) -> Self {
-        self.edit_units = Some(units);
+    pub fn with_edit_units(mut self, units: &[u32]) -> Self {
+        self.edit_units = Some(units.to_vec());
         self
     }
 
@@ -283,7 +283,7 @@ impl<H: ArmHost + HasMachine> ArmHost for FxInstallAt<H> {
                 });
             }
             if self.ticks == self.at {
-                crate::fx_unit_edit::apply_to(m, &self.edits, self.edit_units);
+                crate::fx_unit_edit::apply_to(m, &self.edits, self.edit_units.as_deref());
             }
             if self.lists.is_empty() {
                 self.lists = find_pump_lists(m);

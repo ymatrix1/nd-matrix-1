@@ -264,6 +264,11 @@ pub(crate) fn pace(deadline: &mut Instant, period: Duration) {
     std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
 }
 
+/// Blocks that took longer than their audio duration.
+pub(crate) fn late_blocks(times_ms: &[f64], deadline_ms: f64) -> usize {
+    times_ms.iter().filter(|&&t| t > deadline_ms).count()
+}
+
 /// Audio duration of `frames` frames at [`SAMPLE_RATE`].
 pub(crate) fn block_period(frames: usize) -> Duration {
     Duration::from_secs_f64(frames as f64 / f64::from(SAMPLE_RATE))
@@ -329,7 +334,7 @@ pub fn run_engine(cfg: BenchConfig, mut e: Stage4Engine) -> BenchReport {
     }
     let total_ms: f64 = times.iter().sum();
     let deadline_ms = period.as_secs_f64() * 1000.0;
-    let late = times.iter().filter(|&&t| t > deadline_ms).count();
+    let late = late_blocks(&times, deadline_ms);
     times.sort_by(|a, b| a.total_cmp(b));
     let at = |q: f64| {
         times
@@ -480,6 +485,12 @@ mod tests {
             });
             assert_eq!(one.hash, run(cfg(frames)).hash, "{frames}");
         }
+    }
+
+    #[test]
+    fn a_block_is_late_only_past_its_audio_duration() {
+        assert_eq!(late_blocks(&[0.5, 1.0, 1.001, 7.0], 1.0), 2);
+        assert_eq!(late_blocks(&[], 1.0), 0);
     }
 
     #[test]

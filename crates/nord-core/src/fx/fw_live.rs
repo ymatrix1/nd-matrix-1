@@ -61,6 +61,49 @@ fn from_state(routine: Routine, st: &Mod2State) -> Vec<(u32, u32)> {
     w
 }
 
+/// The install of a chorus stage (`kFx2Type` 4 and 5), with the block count set to 2.
+fn chorus_install(st: &FwMod2Stage) -> LiveInstall {
+    let core = st.core();
+    let kind = core.kind();
+    let mut ctx = *core.words();
+    ctx[(kind.blocks_offset() + 0x20) as usize] = 2;
+    let mut words: Vec<(u32, u32)> = ctx.iter().zip(CTX_LO..).map(|(&v, a)| (a, v)).collect();
+    words.extend(core.ring().iter().zip(RING_BASE..).map(|(&v, a)| (a, v)));
+    LiveInstall {
+        pc: if st.variation() { 0x1238EB } else { 0x123798 },
+        i1: CTX_I1,
+        words,
+    }
+}
+
+/// The install of a synth layer's Mod 2 port (`FirmwareFx::mod2_unit_words`): the words the stage
+/// of `kFx2Type` `ty` runs at the synth unit's rate. `None` for types 12 and up.
+pub fn live_install_synth_mod2(ty: u8, rate: u32, amount: u32) -> Option<LiveInstall> {
+    let (routine, words) = match ty {
+        4 | 5 => {
+            return Some(chorus_install(&FwMod2Stage::new_synth(
+                ty == 5,
+                rate,
+                amount,
+            )))
+        }
+        6 | 7 => {
+            let st = FwVibeStage::new_synth(rate, amount);
+            (Routine::Vibe, from_state(Routine::Vibe, st.state()))
+        }
+        _ => {
+            let st = FwLawStage::new_synth(ty, rate, amount, false)?;
+            let (r, s) = st.state();
+            (r, from_state(r, s))
+        }
+    };
+    Some(LiveInstall {
+        pc: core1_pc(routine),
+        i1: CTX_I1,
+        words,
+    })
+}
+
 /// The install words of the port for FX slot `slot` (1 = Mod 1, 2 = Mod 2, 3 = compressor with
 /// `amount` = `kCmpAmt`, type 0) type `ty`, rate and
 /// amount in `0..=127`, at the firmware frame rate (no rate scaling). `None` for a type without
@@ -68,21 +111,7 @@ fn from_state(routine: Routine, st: &Mod2State) -> Vec<(u32, u32)> {
 pub fn live_install(slot: u8, ty: u8, rate: u32, amount: u32) -> Option<LiveInstall> {
     let fs = FIRMWARE_FRAME_RATE_HZ as f32;
     let (routine, words) = match (slot, ty) {
-        (2, 4 | 5) => {
-            let st = FwMod2Stage::new(ty == 5, rate, amount, fs);
-            let core = st.core();
-            let kind = core.kind();
-            let mut ctx = *core.words();
-            ctx[(kind.blocks_offset() + 0x20) as usize] = 2;
-            let mut w: Vec<(u32, u32)> = ctx.iter().zip(CTX_LO..).map(|(&v, a)| (a, v)).collect();
-            w.extend(core.ring().iter().zip(RING_BASE..).map(|(&v, a)| (a, v)));
-            let pc = if ty == 5 { 0x1238EB } else { 0x123798 };
-            return Some(LiveInstall {
-                pc,
-                i1: CTX_I1,
-                words: w,
-            });
-        }
+        (2, 4 | 5) => return Some(chorus_install(&FwMod2Stage::new(ty == 5, rate, amount, fs))),
         (2, 6 | 7) => {
             let st = FwVibeStage::new(rate, amount, fs);
             (Routine::Vibe, from_state(Routine::Vibe, st.state()))
@@ -268,6 +297,23 @@ mod tests {
             .unwrap()
             .1;
         assert_eq!(rate, 12800 + 4096 * 64);
+    }
+
+    #[test]
+    fn the_synth_export_has_the_same_routines_and_its_own_words() {
+        for ty in 0..12u8 {
+            let piano = live_install(2, ty, 64, 64).unwrap();
+            let synth = live_install_synth_mod2(ty, 64, 64).unwrap();
+            assert_eq!(
+                (piano.pc, piano.words.len()),
+                (synth.pc, synth.words.len()),
+                "{ty}"
+            );
+            // Type 7 has the constants of the variation switch on both units; without the
+            // switch it plays the filters of type 6, which differ too.
+            assert_ne!(piano.words, synth.words, "{ty}");
+        }
+        assert!(live_install_synth_mod2(12, 0, 0).is_none());
     }
 
     #[test]

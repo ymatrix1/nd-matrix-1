@@ -3,7 +3,7 @@
 
 use crate::engine::{ControlLaws, FirmwareRouting, Stage4Engine};
 use crate::fx::FirmwareFx;
-use crate::organ::{OutputLevel, ToneWheelSource};
+use crate::organ::{OrganLayer, OutputLevel, ToneWheelSource};
 use crate::synth::{FilterEngine, PBlock, PSpec, PTableSpec, PWave, SynthChain};
 
 /// EMPIRICAL: the old probe value of the `2 F` stage unit `2 / 1.971` (`synth::fw_filter_law::UNIT_2F`) in thousandths, the value
@@ -231,12 +231,11 @@ fn new_leslie(ring: crate::fx::RingAdvance) -> crate::fx::FwLeslie {
     l
 }
 
-/// Builds the parked firmware Leslie of both organ layers (about 1.3 MB each), so that switching
-/// it on, or restoring the option into a fresh engine at a host reset, allocates nothing on the
-/// audio thread (D483).
+/// Builds the parked firmware Leslie of both organ layers and of the `TO ROTARY` bus (about 1.3 MB
+/// each), so that switching it on, or restoring the option into a fresh engine at a host reset,
+/// allocates nothing on the audio thread (D483).
 pub(crate) fn reserve_leslie(engine: &mut Stage4Engine) {
-    let organs = [&engine.organ_a, &engine.organ_b];
-    for (parked, organ) in engine.leslie_parked.iter_mut().zip(organs) {
+    for (organ, parked) in engine.leslie_units() {
         if organ.leslie_fw.is_none() && parked.is_none() {
             *parked = Some(Box::new(new_leslie(crate::fx::RingAdvance::ADVANCE)));
         }
@@ -609,6 +608,9 @@ pub struct FirmwareOptions {
     pub synth_mono_return_law: bool,
     /// `--synth-stage-unison`: `SynthLayer::stage_unison`.
     pub synth_stage_unison: bool,
+    /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
+    /// depend on it).
+    pub synth_fw_shape: bool,
     /// `--synth-unison-gain <factor>`: `SynthLayer::unison_gain` (opt-in, default 1.0).
     pub synth_unison_gain_milli: Option<u16>,
     /// `--synth-unison-weights`: `SynthLayer::unison_fw_weights` (unison as loud as one voice,
@@ -617,6 +619,8 @@ pub struct FirmwareOptions {
     /// `--synth-filter-gain`: `SynthLayer::filter_type_gain` (oracle filter gain by type, D195);
     /// also selects `--synth-p oracle-rows` unless a later `--synth-p` says otherwise.
     pub synth_filter_gain: bool,
+    /// `--synth-fw-cutoff`: `SynthLayer::fw_cutoff` (the firmware cutoff path); default off (D22).
+    pub synth_fw_cutoff: bool,
     /// `--synth-fw-env-law`: `SynthLayer::fw_env_law` (filter envelope and cutoff LFO in semitones
     /// of the stage coefficient, `127 / 12` octaves at full amount; oracle composition, D200 / D207).
     pub synth_fw_env_law: bool,
@@ -625,6 +629,9 @@ pub struct FirmwareOptions {
     pub synth_fw_lfo_law: bool,
     /// `--synth-lfo-unipolar`: `SynthLayer::fw_lfo_unipolar` (the DSP's LFO range).
     pub synth_lfo_unipolar: bool,
+    /// `--synth-fw-lfo-gen`: `SynthLayer::fw_lfo_gen` (the firmware's LFO waves, S&H, smoother and
+    /// clock sync).
+    pub synth_fw_lfo_gen: bool,
     /// `--synth-filter-drive`: `SynthLayer::fw_filter_drive` (the DSP's Drive stage).
     pub synth_filter_drive: bool,
     /// `--synth-ladder-law`: `SynthLayer::fw_ladder_law` (Ladder24 stage at the firmware cutoff
@@ -712,6 +719,10 @@ pub struct FirmwareOptions {
     /// `--leslie-drive boot|program`: `program` writes the program's Leslie drive into the drive
     /// words of the firmware Leslie as the ARM does (VERIFIED words; default `boot` = 0).
     pub leslie_drive: bool,
+    /// `--leslie-bus firmware|engine`: the firmware Leslie on the `TO ROTARY` bus of the Piano and
+    /// Synth layers, with the ring, gain and drive options above. Independent of `--leslie`
+    /// (the organ layers). Default `engine`: the feed is not verified (D22, `leslie-bus.md`).
+    pub leslie_bus: bool,
     /// `--rotary-cabinet on|off`: opt-in cabinet colour on the native rotary (default off,
     /// `docs/research/organ-rotary-cabinet.md`).
     pub rotary_cabinet: bool,
@@ -797,12 +808,15 @@ impl Default for FirmwareOptions {
             synth_glide_law: false,
             synth_mono_return_law: false,
             synth_stage_unison: false,
+            synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
+            synth_fw_cutoff: false,
             synth_fw_env_law: false,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: false,
+            synth_fw_lfo_gen: false,
             synth_filter_drive: false,
             synth_ladder_law: true,
             synth_ladder_rate: true,
@@ -827,6 +841,7 @@ impl Default for FirmwareOptions {
             leslie_gain_mdb: 0,
             leslie_ring: crate::fx::RingAdvance::ADVANCE,
             leslie_drive: false,
+            leslie_bus: false,
             rotary_cabinet: false,
         }
     }
@@ -855,12 +870,15 @@ impl FirmwareOptions {
             synth_glide_law: false,
             synth_mono_return_law: false,
             synth_stage_unison: false,
+            synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
+            synth_fw_cutoff: false,
             synth_fw_env_law: false,
             synth_fw_lfo_law: false,
             synth_lfo_unipolar: false,
+            synth_fw_lfo_gen: false,
             synth_filter_drive: false,
             synth_ladder_law: false,
             synth_ladder_rate: false,
@@ -976,12 +994,15 @@ impl FirmwareOptions {
             synth_glide_law: false,
             synth_mono_return_law: false,
             synth_stage_unison: false,
+            synth_fw_shape: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
             synth_filter_gain: false,
+            synth_fw_cutoff: false,
             synth_fw_env_law: false,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: false,
+            synth_fw_lfo_gen: false,
             synth_filter_drive: false,
             synth_ladder_law: true,
             synth_ladder_rate: true,
@@ -1006,6 +1027,7 @@ impl FirmwareOptions {
             leslie_gain_mdb: 0,
             leslie_ring: crate::fx::RingAdvance::ADVANCE,
             leslie_drive: false,
+            leslie_bus: false,
             rotary_cabinet: false,
         }
     }
@@ -1278,6 +1300,7 @@ impl FirmwareOptions {
         }
         o.synth_stage3 |= has("--synth-stage3");
         o.synth_knob_words |= has("--synth-knob-words");
+        o.synth_fw_cutoff |= has("--synth-fw-cutoff");
         o.synth_fm_unison |= has("--synth-fm-unison");
         o.synth_fixed_osc_ctrl |= has("--synth-fixed-osc-ctrl");
         o.synth_fw_osc_ctrl |= has("--synth-fw-osc-ctrl");
@@ -1288,10 +1311,12 @@ impl FirmwareOptions {
         o.synth_glide_law |= has("--synth-glide-law");
         o.synth_mono_return_law |= has("--synth-mono-return-law");
         o.synth_stage_unison |= has("--synth-stage-unison");
+        o.synth_fw_shape |= has("--synth-fw-shape");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_fw_env_law |= has("--synth-fw-env-law");
         o.synth_fw_lfo_law |= has("--synth-fw-lfo-law");
         o.synth_lfo_unipolar |= has("--synth-lfo-unipolar");
+        o.synth_fw_lfo_gen |= has("--synth-fw-lfo-gen");
         o.synth_filter_drive |= has("--synth-filter-drive");
         if has("--legacy-synth-lfo-law") || has("--no-synth-fw-lfo-law") {
             o.synth_fw_lfo_law = false;
@@ -1452,7 +1477,9 @@ impl FirmwareOptions {
         o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
         o.fx.mod1_clock |= has("--fx-mod1-clock");
         o.fx.mod_call_rate |= has("--fx-mod-call-rate");
+        o.fx.mod2_fw_rate |= has("--fx-mod2-fw-rate");
         o.fx.mod2_variation_words |= has("--fx-mod2-variation-words");
+        o.fx.mod2_unit_words |= has("--fx-mod2-unit-words");
         o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
         o.fx.reverb_ring_words |= has("--fx-reverb-ring-words");
@@ -1472,6 +1499,13 @@ impl FirmwareOptions {
                 "firmware" => true,
                 "engine" => false,
                 _ => return Err(format!("invalid --leslie '{v}' (firmware|engine)")),
+            };
+        }
+        if let Some(v) = value("--leslie-bus") {
+            o.leslie_bus = match v {
+                "firmware" => true,
+                "engine" => false,
+                _ => return Err(format!("invalid --leslie-bus '{v}' (firmware|engine)")),
             };
         }
         if let Some(v) = value("--leslie-ring") {
@@ -1637,6 +1671,9 @@ impl FirmwareOptions {
         );
         for organ in [&mut engine.organ_a, &mut engine.organ_b] {
             organ.leslie_fw_drive = self.leslie_drive;
+        }
+        if self.leslie_bus {
+            self.set_leslie_bus(engine);
         }
         self.set_rotary_cabinet(engine);
         apply_synth_chain(engine, self.synth_chain);
@@ -1824,33 +1861,47 @@ impl FirmwareOptions {
         apply_b3_percussion_envelope(engine, Some(self.b3_percussion_envelope == Some(true)));
     }
 
-    /// Firmware Leslie on both organ layers, or back to the engine rotary. The processor starts
-    /// from the boot state when it is switched on or its ring behaviour changes, so repeated
-    /// identical commands keep the rotor state. A reserved engine re-initialises its parked
-    /// processor; otherwise one is built here (D483).
+    /// Firmware Leslie on both organ layers and on the `TO ROTARY` bus, each by its own switch, or
+    /// back to the engine rotary. A processor starts from the boot state when it is switched on or
+    /// its ring behaviour changes, so repeated identical commands keep the rotor state. A reserved
+    /// engine re-initialises its parked processor; otherwise one is built here (D483).
     fn set_leslie(&self, engine: &mut Stage4Engine) {
-        let organs = [&mut engine.organ_a, &mut engine.organ_b];
-        for (organ, parked) in organs.into_iter().zip(&mut engine.leslie_parked) {
-            if !self.leslie_firmware {
-                if let Some(leslie) = organ.leslie_fw.take() {
-                    *parked = Some(leslie);
-                }
-                organ.leslie_gain = 1.0;
-                continue;
+        let [a, b, bus] = engine.leslie_units();
+        self.set_leslie_unit(a, self.leslie_firmware);
+        self.set_leslie_unit(b, self.leslie_firmware);
+        self.set_leslie_unit(bus, self.leslie_bus);
+    }
+
+    /// The `TO ROTARY` bus alone (`apply_to`, which only switches paths on).
+    fn set_leslie_bus(&self, engine: &mut Stage4Engine) {
+        let [_, _, bus] = engine.leslie_units();
+        self.set_leslie_unit(bus, self.leslie_bus);
+    }
+
+    fn set_leslie_unit(
+        &self,
+        (organ, parked): (&mut OrganLayer, &mut Option<Box<crate::fx::FwLeslie>>),
+        on: bool,
+    ) {
+        if !on {
+            if let Some(leslie) = organ.leslie_fw.take() {
+                *parked = Some(leslie);
             }
-            if organ.leslie_fw.as_ref().map(|l| l.ring()) != Some(self.leslie_ring) {
-                let built = organ.leslie_fw.take().or_else(|| parked.take());
-                organ.leslie_fw = Some(match built {
-                    Some(mut leslie) => {
-                        leslie.reset(self.leslie_ring);
-                        leslie
-                    }
-                    None => Box::new(new_leslie(self.leslie_ring)),
-                });
-            }
-            organ.leslie_gain = 10f32.powf(self.leslie_gain_mdb as f32 / 20_000.0);
-            organ.leslie_fw_drive = self.leslie_drive;
+            organ.leslie_gain = 1.0;
+            return;
         }
+        if organ.leslie_fw.as_ref().map(|l| l.ring()) != Some(self.leslie_ring) {
+            let built = organ.leslie_fw.take().or_else(|| parked.take());
+            organ.leslie_fw = Some(match built {
+                Some(mut leslie) => {
+                    leslie.reset(self.leslie_ring);
+                    leslie
+                }
+                None => Box::new(new_leslie(self.leslie_ring)),
+            });
+        }
+        organ.leslie_gain = 10f32.powf(self.leslie_gain_mdb as f32 / 20_000.0);
+        organ.leslie_fw_drive = self.leslie_drive;
     }
 
     fn set_organ_level(&self, engine: &mut Stage4Engine) {
@@ -1942,6 +1993,9 @@ impl FirmwareOptions {
         engine.synth_b.fw_lfo_unipolar = self.synth_lfo_unipolar;
         engine.synth_b.fw_filter_drive = self.synth_filter_drive;
         engine.synth_c.fw_lfo_unipolar = self.synth_lfo_unipolar;
+        engine.synth_a.fw_lfo_gen = self.synth_fw_lfo_gen;
+        engine.synth_b.fw_lfo_gen = self.synth_fw_lfo_gen;
+        engine.synth_c.fw_lfo_gen = self.synth_fw_lfo_gen;
         engine.synth_c.fw_filter_drive = self.synth_filter_drive;
         engine.synth_a.fw_ladder_law = self.synth_ladder_law;
         engine.synth_b.fw_ladder_law = self.synth_ladder_law;
@@ -1970,6 +2024,9 @@ impl FirmwareOptions {
         engine.synth_a.knob_words = self.synth_knob_words;
         engine.synth_b.knob_words = self.synth_knob_words;
         engine.synth_c.knob_words = self.synth_knob_words;
+        engine.synth_a.fw_cutoff = self.synth_fw_cutoff;
+        engine.synth_b.fw_cutoff = self.synth_fw_cutoff;
+        engine.synth_c.fw_cutoff = self.synth_fw_cutoff;
         engine.synth_a.fm_unison = self.synth_fm_unison;
         engine.synth_b.fm_unison = self.synth_fm_unison;
         engine.synth_c.fm_unison = self.synth_fm_unison;
@@ -2000,6 +2057,9 @@ impl FirmwareOptions {
         engine.synth_a.stage_unison = self.synth_stage_unison;
         engine.synth_b.stage_unison = self.synth_stage_unison;
         engine.synth_c.stage_unison = self.synth_stage_unison;
+        engine.synth_a.fw_shape_waves = self.synth_fw_shape;
+        engine.synth_b.fw_shape_waves = self.synth_fw_shape;
+        engine.synth_c.fw_shape_waves = self.synth_fw_shape;
         engine.synth_a.knob_laws = self.synth_knob_laws;
         engine.synth_b.knob_laws = self.synth_knob_laws;
         engine.synth_c.knob_laws = self.synth_knob_laws;
@@ -2317,6 +2377,9 @@ impl FirmwareOptions {
         if self.synth_knob_words {
             parts.push("knob-words".into());
         }
+        if self.synth_fw_cutoff {
+            parts.push("fw-cutoff".into());
+        }
         if self.synth_arp_range_law {
             parts.push("arp-range-law".into());
         }
@@ -2325,6 +2388,9 @@ impl FirmwareOptions {
         }
         if self.synth_stage_unison {
             parts.push("stage-unison".into());
+        }
+        if self.synth_fw_shape {
+            parts.push("fw-shape".into());
         }
         if self.synth_glide_law {
             parts.push("glide-law".into());
@@ -2343,6 +2409,9 @@ impl FirmwareOptions {
         }
         if self.synth_lfo_unipolar {
             parts.push("lfo-unipolar".into());
+        }
+        if self.synth_fw_lfo_gen {
+            parts.push("fw-lfo-gen".into());
         }
         if self.synth_filter_drive {
             parts.push("filter-drive".into());
@@ -2398,6 +2467,14 @@ impl FirmwareOptions {
         if self.leslie_firmware {
             parts.push(format!(
                 "leslie=firmware ring={} gain={:+.1}dB drive={}",
+                leslie_ring_name(self.leslie_ring),
+                self.leslie_gain_mdb as f32 / 1000.0,
+                if self.leslie_drive { "program" } else { "boot" }
+            ));
+        }
+        if self.leslie_bus {
+            parts.push(format!(
+                "leslie-bus=firmware ring={} gain={:+.1}dB drive={}",
                 leslie_ring_name(self.leslie_ring),
                 self.leslie_gain_mdb as f32 / 1000.0,
                 if self.leslie_drive { "program" } else { "boot" }
@@ -2469,7 +2546,9 @@ impl FirmwareOptions {
             (self.fx.eq_word_laws, "eq-word-laws"),
             (self.fx.mod1_clock, "fx-mod1-clock"),
             (self.fx.mod_call_rate, "fx-mod-call-rate"),
+            (self.fx.mod2_fw_rate, "fx-mod2-fw-rate"),
             (self.fx.mod2_variation_words, "fx-mod2-variation-words"),
+            (self.fx.mod2_unit_words, "fx-mod2-unit-words"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
             (self.fx.reverb_ring_words, "fx-reverb-ring-words"),
@@ -3020,6 +3099,30 @@ mod tests {
     }
 
     #[test]
+    fn synth_fw_shape_is_opt_in_and_reaches_every_synth_layer() {
+        assert!(!FirmwareOptions::default().synth_fw_shape);
+        assert!(!FirmwareOptions::firmware_all().synth_fw_shape);
+        assert!(!FirmwareOptions::legacy_all().synth_fw_shape);
+        let o = FirmwareOptions::from_args(&["--synth-fw-shape".into()]).unwrap();
+        assert!(o.synth_fw_shape && o.summary().contains("fw-shape"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.fw_shape_waves && e.synth_b.fw_shape_waves && e.synth_c.fw_shape_waves);
+    }
+
+    #[test]
+    fn synth_fw_lfo_gen_is_opt_in_and_reaches_every_synth_layer() {
+        assert!(!FirmwareOptions::default().synth_fw_lfo_gen);
+        assert!(!FirmwareOptions::firmware_all().synth_fw_lfo_gen);
+        assert!(!FirmwareOptions::legacy_all().synth_fw_lfo_gen);
+        let o = FirmwareOptions::from_args(&["--synth-fw-lfo-gen".into()]).unwrap();
+        assert!(o.synth_fw_lfo_gen && o.summary().contains("fw-lfo-gen"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.fw_lfo_gen && e.synth_b.fw_lfo_gen && e.synth_c.fw_lfo_gen);
+    }
+
+    #[test]
     fn synth_fw_fm_is_opt_in_and_reaches_every_synth_layer() {
         assert!(!FirmwareOptions::default().synth_fw_fm);
         assert!(!FirmwareOptions::firmware_all().synth_fw_fm);
@@ -3301,6 +3404,17 @@ mod tests {
                 .synth_p,
             Some(PSpec::Coupled)
         );
+    }
+
+    #[test]
+    fn synth_fw_cutoff_is_opt_in_and_reaches_the_layers() {
+        assert!(!FirmwareOptions::default().synth_fw_cutoff);
+        let o = FirmwareOptions::from_args(&["--synth-fw-cutoff".into()]).unwrap();
+        assert!(o.synth_fw_cutoff);
+        assert!(o.summary().contains("fw-cutoff"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.fw_cutoff && e.synth_b.fw_cutoff && e.synth_c.fw_cutoff);
     }
 
     #[test]

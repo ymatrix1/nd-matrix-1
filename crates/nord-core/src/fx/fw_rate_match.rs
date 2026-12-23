@@ -197,7 +197,7 @@ impl RateMatch {
     }
 
     /// Clears the stream state: the converter is as [`RateMatch::new`] built it.
-    fn reset(&mut self) {
+    pub(super) fn reset(&mut self) {
         self.xin = [[0.0; 2]; RING];
         self.yout = [[0.0; 2]; RING];
         self.n_in = 0;

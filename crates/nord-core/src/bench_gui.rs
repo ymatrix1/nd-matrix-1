@@ -9,7 +9,8 @@
 //! (`nd-matrix-1 --audio-probe` has those).
 
 use crate::bench::{
-    block_period, fnv1a_f32, pace, BLOCK_FRAMES, FNV_BASIS, SAMPLE_RATE, STANDALONE_MASTER_VOL,
+    block_period, fnv1a_f32, late_blocks, pace, BLOCK_FRAMES, FNV_BASIS, SAMPLE_RATE,
+    STANDALONE_MASTER_VOL,
 };
 use crate::bench_gui_chord::Chord;
 use crate::engine::Stage4Engine;
@@ -113,6 +114,9 @@ pub fn engine(cfg: &GuiBenchConfig) -> Stage4Engine {
             .ok()
             .as_deref(),
     );
+    // The app attaches a cell; without one `publish_telemetry` and `forward_host_requests`
+    // return at once and would not be timed.
+    e.attach_telemetry(Arc::default());
     e
 }
 
@@ -253,7 +257,7 @@ pub fn report(cfg: GuiBenchConfig, t: Timed) -> GuiBenchReport {
         p99_ms: quantile(&sorted, 0.99),
         max_ms,
         worst_index,
-        late: times.iter().filter(|&&t| t > deadline_ms).count(),
+        late: late_blocks(&times, deadline_ms),
         deadline_ms,
         first_ms: times.first().copied().unwrap_or(0.0),
         press_mean_ms: mean(&press),
@@ -352,6 +356,18 @@ mod tests {
             assert_eq!(buf[f][0], l * STANDALONE_MASTER_VOL);
         });
         assert!(buf.iter().any(|s| s[0] != 0.0));
+    }
+
+    #[test]
+    fn the_bench_engine_has_a_telemetry_cell_so_the_callback_block_times_it() {
+        let mut e = engine(&GuiBenchConfig::default());
+        e.handle_midi(MidiEvent::ProgramChange {
+            channel: 0,
+            program: 5,
+        });
+        callback_block(&mut e, &mut [[0.0f32; 2]; 16]);
+        // `forward_host_requests` moves the request into the cell; without one it stays queued.
+        assert_eq!(e.take_program_change(), None);
     }
 
     #[test]

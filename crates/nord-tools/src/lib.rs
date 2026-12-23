@@ -36,6 +36,7 @@ pub mod synth_census;
 pub mod synth_filter_gain;
 pub mod synth_usage;
 pub mod tick_census;
+pub mod to_rotary_census;
 pub mod touch_census;
 pub mod velocity_census;
 pub mod wav_io;

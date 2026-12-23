@@ -18,6 +18,8 @@ impl Stage4Engine {
             1 => self.synth_b.sound_init(),
             _ => self.synth_c.sound_init(),
         }
+        // the Global menu values the fresh layer holds, as after Layer Init
+        self.set_global_settings(self.settings);
         self.synth_cutoff_morph[synth] = MorphParameter::new(0.5);
         self.synth_morph[synth] = Default::default();
     }

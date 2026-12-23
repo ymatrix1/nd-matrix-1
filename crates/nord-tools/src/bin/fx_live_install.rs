@@ -1,10 +1,11 @@
-//! `fx_live_install SLOT TYPE [RATE AMOUNT]`: prints the oracle install of a Mod 1 / Mod 2 port
+//! `fx_live_install SLOT TYPE [RATE AMOUNT [synth]]`: prints the oracle install of a Mod 1 / Mod 2 port
 //! (`nord_core::fx::live_install`) as `pc 0x.. i1 0x..` followed by `0xADDR 0xWORD` lines, the
 //! input of `tools/fx_vs_oracle.py`. Words only (derived from the port tables), no firmware data.
 //! `fx_live_install eq FRAMES BASS MID TREBLE FREQ` prints the Amp EQ tone stack of 2 or 4 frames
 //! per call (knob counts -60..60, `kAmpMidFreq` index 0..127); a trailing `laws` takes the words
 //! from the ARM's laws (`firmware_fx.eq_word_laws`).
-use nord_core::fx::{live_install, live_install_eq, LiveInstall};
+//! `synth` (slot 2 only) prints the synth unit's words (`firmware_fx.mod2_unit_words`).
+use nord_core::fx::{live_install, live_install_eq, live_install_synth_mod2, LiveInstall};
 
 /// The tone stack install of `args = [frames, bass, mid, treble, freq, "laws"?]`.
 fn eq_install(args: &[String]) -> Result<LiveInstall, String> {
@@ -22,7 +23,7 @@ fn eq_install(args: &[String]) -> Result<LiveInstall, String> {
         .ok_or_else(|| format!("no tone stack of {frames} frames"))
 }
 
-/// Renders the install of `args = [slot, type, rate?, amount?]` or `["eq", ..]` as text.
+/// Renders the install of `args = [slot, type, rate?, amount?, "synth"?]` or `["eq", ..]` as text.
 fn render(args: &[String]) -> Result<String, String> {
     let num = |i: usize, d: u32| -> Result<u32, String> {
         args.get(i).map_or(Ok(d), |s| {
@@ -33,8 +34,13 @@ fn render(args: &[String]) -> Result<String, String> {
         eq_install(&args[1..])?
     } else {
         let (slot, ty) = (num(0, u32::MAX)?, num(1, u32::MAX)?);
-        live_install(slot as u8, ty as u8, num(2, 64)?, num(3, 64)?)
-            .ok_or_else(|| format!("no port export for slot {slot} type {ty}"))?
+        let (rate, amount) = (num(2, 64)?, num(3, 64)?);
+        match args.get(4).map(String::as_str) {
+            None => live_install(slot as u8, ty as u8, rate, amount),
+            Some("synth") if slot == 2 => live_install_synth_mod2(ty as u8, rate, amount),
+            Some(other) => return Err(format!("unknown argument {other:?} for slot {slot}")),
+        }
+        .ok_or_else(|| format!("no port export for slot {slot} type {ty}"))?
     };
     let mut out = format!("pc {:#x} i1 {:#x}\n", li.pc, li.i1);
     for (a, w) in li.words {
@@ -71,6 +77,16 @@ mod tests {
         assert!(s.starts_with("pc 0x123798 i1 0xb2040\n"));
         assert!(s.lines().count() > 0x400);
         assert!(s.lines().skip(1).all(|l| l.split(' ').count() == 2));
+    }
+
+    #[test]
+    fn prints_the_synth_unit_words_of_mod_2_only() {
+        let piano = render(&a(&["2", "5", "64", "64"])).unwrap();
+        let synth = render(&a(&["2", "5", "64", "64", "synth"])).unwrap();
+        assert_eq!(piano.lines().count(), synth.lines().count());
+        assert_ne!(piano, synth);
+        assert!(render(&a(&["1", "4", "64", "64", "synth"])).is_err());
+        assert!(render(&a(&["2", "5", "64", "64", "organ"])).is_err());
     }
 
     #[test]

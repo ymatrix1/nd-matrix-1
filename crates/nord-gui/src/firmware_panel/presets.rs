@@ -50,6 +50,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.leslie_firmware = src.leslie_firmware;
             dst.leslie_gain_mdb = src.leslie_gain_mdb;
             dst.leslie_ring = src.leslie_ring;
+            dst.leslie_bus = src.leslie_bus;
             dst.measured_tick = src.measured_tick;
         }
         Engine::Piano => {

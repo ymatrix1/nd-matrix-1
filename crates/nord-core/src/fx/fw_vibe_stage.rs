@@ -14,8 +14,9 @@
 //!
 //! Provenance (`docs/research/fx-mod2-types.md` s6): the routine is VERIFIED against the oracle;
 //! the static words are the image row of the piano / synth unit (`0xC17A0`, `0xC16FE`, dump of
-//! OS v1.66) and the words of the type switch (`fx-type-words.csv`, piano kind, used for every
-//! layer kind: ASSUMED); the laws are the closed forms of `fx-param-fits.csv` (11 samples each:
+//! OS v1.66) and the words of the type switch (`fx-type-words.csv`, piano kind, the organ unit's
+//! are the same; synth layers have their own behind `FirmwareFx::mod2_unit_words`,
+//! `docs/research/fx-mod2-unit-port.md`); the laws are the closed forms of `fx-param-fits.csv` (11 samples each:
 //! VERIFIED at the samples).
 //!
 //! Type 7 (variation): the firmware replaces both filters of the output loop by constants
@@ -25,6 +26,7 @@
 use super::fw_call::CallFrames;
 use super::fw_chorus::{CTX_I1, RING_BASE};
 use super::fw_mod2_run::{process, Mod2State, Routine, CTX_N};
+use super::fw_mod2_unit;
 
 /// Image row words (VERIFIED by dump, synth and piano unit rows agree): offset, word.
 const IMAGE: [(i32, u32); 4] = [
@@ -73,6 +75,8 @@ const DELAY_WORD: u32 = (-600i32) as u32;
 pub(super) struct FwVibeStage {
     st: Mod2State,
     scale: f64,
+    /// The synth unit's words ([`FwVibeStage::new_synth`]).
+    synth: bool,
     calls: CallFrames,
     /// Which words are in: [`VARIATION_WORDS`] or those of type 6.
     variation: bool,
@@ -83,6 +87,11 @@ fn index(offset: i32) -> usize {
 }
 
 impl FwVibeStage {
+    /// Whether the stage holds the synth unit's words.
+    pub(super) fn synth(&self) -> bool {
+        self.synth
+    }
+
     /// The context and rings (live install export).
     pub(super) fn state(&self) -> &Mod2State {
         &self.st
@@ -123,10 +132,23 @@ impl FwVibeStage {
         let mut st = Self {
             st: state,
             scale,
+            synth: false,
             calls: CallFrames::default(),
             variation: false,
         };
         st.set_params(rate, amount);
+        st
+    }
+
+    /// The stage of a synth layer (`FirmwareFx::mod2_unit_words`): the port at the firmware
+    /// frame rate with the synth unit's words, to be run at [`fw_mod2_unit::UNIT_RATE_HZ`].
+    pub(super) fn new_synth(rate: u32, amount: u32) -> Self {
+        let mut st = Self::new(rate, amount, fw_mod2_unit::UNIT_RATE_HZ / 2.0);
+        st.synth = true;
+        st.set_variation(false);
+        for &(o, w) in &fw_mod2_unit::VIBE_BOOT {
+            st.st.ctx[index(o)] = w;
+        }
         st
     }
 
@@ -151,6 +173,11 @@ impl FwVibeStage {
         let words: &[(i32, u32)] = if on { &VARIATION_WORDS } else { &TYPE_WORDS };
         for &(o, w) in words {
             self.st.ctx[index(o)] = w;
+        }
+        if self.synth && !on {
+            for &(o, w) in &fw_mod2_unit::VIBE_FILTERS {
+                self.st.ctx[index(o)] = w;
+            }
         }
     }
 

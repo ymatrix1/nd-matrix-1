@@ -4,6 +4,8 @@
 - Sources: `lle_golden` with the owner's own OS 1.66 images (git-ignored), factory program "B3 Old Forest", `crates/nord-core/src/fx/fw_map.rs`
 - Question: bean `ns4-ubmo`. Do the LLE's dry and wet levels follow the `kRvbAmt` words, and what is left of the wet level calibration?
 
+> **Correction, 2026-12-23** ([reverb-lle-double](reverb-lle-double.md)): the two "not" rows below (wet level not the send ratio, stage not linear) come from the harness running two reverbs in series. With one reverb the LLE is linear and 38 is 16.5 dB under 127.
+
 ## Method
 
 Note `pno-key` with the program reverb installed as Hall (type 8), at `kRvbAmt` 0, 38 and 127, 112,000 ticks, note held 0.58 to 2.9 s.

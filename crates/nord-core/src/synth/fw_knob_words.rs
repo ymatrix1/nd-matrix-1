@@ -66,6 +66,24 @@ pub fn cutoff_word_ratio(hz: f32, stored: Option<u8>) -> f32 {
     corner_hz_of_index(a + (b - a) * frac) / hz
 }
 
+/// Static corner of a displayed cutoff as a factor on that display value, **unclipped**
+/// (`--synth-fw-cutoff`): the firmware clips `R` after the envelope, key and LFO terms joined the
+/// index, so the clip belongs after the whole product, not on the static term.
+///
+/// VERIFIED: the corner of the word in the full LLE machine (ORG and PNO core 2, note 60) is
+/// `13.75 Hz * 2^(knob / 12)` within 0.2 cent (`synth-fw-cutoff-lle.csv`, test
+/// `the_fw_cutoff_base_equals_the_lle_corner`).
+pub fn fw_cutoff_ratio(hz: f32, stored: Option<u8>) -> f32 {
+    if !(hz.is_finite() && hz > 0.0) {
+        return 1.0;
+    }
+    let knob = panel_knob_of_hz(hz, stored);
+    let (lo, frac) = (knob.floor() as u8, knob.fract());
+    let a = cutoff_index_of_knob(lo);
+    let b = cutoff_index_of_knob(lo.saturating_add(1).min(127));
+    fw_cutoff_hz_of_knob(a + (b - a) * frac) / hz
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,6 +93,23 @@ mod tests {
 
     fn hex(s: &str) -> u32 {
         u32::from_str_radix(s.trim_start_matches("0x"), 16).unwrap()
+    }
+
+    #[test]
+    fn the_fw_cutoff_base_equals_the_lle_corner() {
+        const LLE: &str = include_str!("../../../../docs/research/data/synth-fw-cutoff-lle.csv");
+        let mut n = 0;
+        for line in LLE.lines().skip(1) {
+            let f: Vec<&str> = line.split(',').collect();
+            let knob: u8 = f[0].parse().unwrap();
+            let lle = fw_hz_of_r(f32::from_bits(hex(f[3])));
+            let hz = FILTER_CUTOFF_HZ_TABLE[usize::from(knob)];
+            let got = hz * fw_cutoff_ratio(hz, Some(knob));
+            let cent = 1200.0 * (got / lle).log2();
+            assert!(cent.abs() < 0.2, "knob {knob} {}: {cent} cent", f[2]);
+            n += 1;
+        }
+        assert_eq!(n, 10);
     }
 
     #[test]

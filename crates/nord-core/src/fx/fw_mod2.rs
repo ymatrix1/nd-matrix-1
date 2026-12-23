@@ -7,8 +7,8 @@
 //! increment word is scaled by `FIRMWARE_FRAME_RATE_HZ / sample_rate`; the delay words (soft
 //! `c[-0x1F]`, `c[-0x19]`, `c[-0x1E]`, `c[-0x1D]`, variation `c[-0x1C]`, `c[-0x1B]`) are in DSP
 //! frames and are scaled by the inverse so a delay keeps its duration in seconds, limited to the
-//! 256 frame ring (ASSUMED: those six words are the delays and swings, the ring size is not
-//! scaled; the biquads and smoothing poles of 43.4 kHz stay).
+//! 256 frame ring, 512 frames on the synth unit's words (ASSUMED: those six words are the delays
+//! and swings, the ring size is not scaled; the biquads and smoothing poles of 43.4 kHz stay).
 //!
 //! The firmware makes one call per pass on 2 frames of 43,402.34 Hz, so the 4 frame default runs
 //! the LFO and the per call smoothers at half speed; `FirmwareFx::mod_call_rate` makes one call
@@ -17,15 +17,27 @@
 //! Provenance (`docs/research/fx-mod2-types.md`): the routines are VERIFIED against the oracle;
 //! the static words are the image row of the synth unit L0 (dump of OS v1.66); the laws are the
 //! closed forms of `docs/research/data/fx-param-fits.csv` (11 samples each, VERIFIED at the
-//! samples, EMPIRICAL between them). The words the ARM writes per layer kind (`piano` values)
-//! are used for every layer: ASSUMED, the organ and synth rows differ in a few constants.
+//! samples, EMPIRICAL between them). The words are those of the organ and piano units (VERIFIED
+//! equal, `tools/fx_mod2_unit_port.py`); synth layers have their own behind
+//! `FirmwareFx::mod2_unit_words` (default off, `docs/research/fx-mod2-unit-port.md`).
 
 use super::fw_call::CallFrames;
 use super::fw_chorus::{ChorusKind, FwChorus, CTX_I1, CTX_N, RING_BASE, RING_N};
+use super::fw_mod2_unit;
 
-/// A delay or swing of `frames` DSP frames in engine frames (`ds = fs / F`), within the ring.
-fn delay(frames: f32, ds: f64) -> f32 {
-    (f64::from(frames) * ds).min(MAX_DELAY_FRAMES) as f32
+/// Engine frames of a DSP frame count and the longest delay the ring takes.
+#[derive(Debug, Clone, Copy)]
+struct Delays {
+    /// `fs / F`, or [`fw_mod2_unit::DELAY_FACTOR`] on the synth unit.
+    ds: f64,
+    max: f64,
+}
+
+impl Delays {
+    /// A delay or swing of `frames` DSP frames of the piano unit, within the ring.
+    fn of(self, frames: f32) -> f32 {
+        (f64::from(frames) * self.ds).min(self.max) as f32
+    }
 }
 
 /// Smoothing pole `k = 0.99078` of the image (`0x3F7DA3C2`).
@@ -42,37 +54,78 @@ const MIX_MAX: f32 = f32::from_bits(0x3F34_FDF4);
 
 /// Longest delay the 256 frame ring holds (a pair of taps and the interpolation need a margin).
 const MAX_DELAY_FRAMES: f64 = 250.0;
+/// The same for the synth unit, whose delays reach 480 frames: the routine's `L6 = 0x200` words
+/// hold 512 frames per channel (VERIFIED: the routine; the margin of 12 frames is ASSUMED).
+const MAX_SYNTH_DELAY_FRAMES: f64 = 500.0;
 
 /// Mod 2 chorus firmware stage plus the 4-frame buffers.
 #[derive(Debug, Clone)]
 pub(super) struct FwMod2Stage {
     core: FwChorus,
     scale: f64,
-    /// `fs / F`: DSP frames to engine frames.
-    delay_scale: f64,
+    delays: Delays,
+    /// The synth unit's words ([`FwMod2Stage::new_synth`]).
+    synth: bool,
     calls: CallFrames,
 }
 
 impl FwMod2Stage {
     /// Stage for `variation` (type 5), `kFx2Rate` and `kFx2Amt` in `0..=127`, at `sample_rate`.
     pub(super) fn new(variation: bool, rate: u32, amount: u32, fs: f32) -> Self {
+        let scale = crate::organ::FIRMWARE_FRAME_RATE_HZ / f64::from(fs);
+        let delays = Delays {
+            ds: 1.0 / scale,
+            max: MAX_DELAY_FRAMES,
+        };
+        Self::build(variation, rate, amount, scale, delays, false)
+    }
+
+    /// The stage of a synth layer (`FirmwareFx::mod2_unit_words`), to be run at
+    /// [`fw_mod2_unit::UNIT_RATE_HZ`]: the same phase words, doubled delays and, for the
+    /// variation, the synth unit's biquads.
+    pub(super) fn new_synth(variation: bool, rate: u32, amount: u32) -> Self {
+        let delays = Delays {
+            ds: f64::from(fw_mod2_unit::DELAY_FACTOR),
+            max: MAX_SYNTH_DELAY_FRAMES,
+        };
+        Self::build(variation, rate, amount, 1.0, delays, true)
+    }
+
+    fn build(
+        variation: bool,
+        rate: u32,
+        amount: u32,
+        scale: f64,
+        delays: Delays,
+        synth: bool,
+    ) -> Self {
         let kind = if variation {
             ChorusKind::Variation
         } else {
             ChorusKind::Soft
         };
         let mut core = FwChorus::new(kind, [0; CTX_N], [0; RING_N]);
-        let scale = crate::organ::FIRMWARE_FRAME_RATE_HZ / f64::from(fs);
-        Self::base_words(&mut core, 1.0 / scale);
+        Self::base_words(&mut core, delays);
+        if synth && variation {
+            for &(o, w) in &fw_mod2_unit::CHOR5_FILTERS {
+                core.set_word(o, w);
+            }
+        }
         let mut st = Self {
             core,
             scale,
-            delay_scale: 1.0 / scale,
+            delays,
+            synth,
             calls: CallFrames::default(),
         };
         st.set_params(rate, amount);
         st.settle();
         st
+    }
+
+    /// Whether the stage holds the synth unit's words.
+    pub(super) fn synth(&self) -> bool {
+        self.synth
     }
 
     /// The delay ring words (tests).
@@ -102,15 +155,15 @@ impl FwMod2Stage {
     }
 
     /// The image row and the words the type switch writes (`piano` kind).
-    fn base_words(c: &mut FwChorus, ds: f64) {
+    fn base_words(c: &mut FwChorus, delays: Delays) {
         let self_ptr = CTX_I1 - 0x18;
         c.set_word(-0x16, self_ptr);
         match c.kind() {
             ChorusKind::Soft => {
                 c.set_word(-9, RING_BASE);
                 c.set_word(-7, RING_BASE);
-                c.set_value(-0x1F, delay(35.0, ds));
-                c.set_value(-0x19, delay(62.0, ds));
+                c.set_value(-0x1F, delays.of(35.0));
+                c.set_value(-0x19, delays.of(62.0));
                 for (o, w) in [0xC, 0xD, 0xE].into_iter().zip(POLY) {
                     c.set_word(o, w);
                 }
@@ -151,7 +204,7 @@ impl FwMod2Stage {
         let (rate, amount) = (rate.min(127), amount.min(127));
         let vf = amount as f32;
         let scaled = |word: f64| (word * self.scale).round() as u32;
-        let ds = self.delay_scale;
+        let delays = self.delays;
         match self.core.kind() {
             ChorusKind::Soft => {
                 // VERIFIED series words: rate `12800 + 4096 v`; mix ramps and delay ramps are
@@ -159,8 +212,8 @@ impl FwMod2Stage {
                 self.core
                     .set_word(-0x20, scaled(f64::from(12_800 + 4096 * rate)));
                 let ramp = ((vf - 63.5) / 63.5).clamp(0.0, 1.0);
-                self.core.set_value(-0x1E, delay(117.0 + 39.0 * ramp, ds));
-                self.core.set_value(-0x1D, delay(171.0 + 9.0 * ramp, ds));
+                self.core.set_value(-0x1E, delays.of(117.0 + 39.0 * ramp));
+                self.core.set_value(-0x1D, delays.of(171.0 + 9.0 * ramp));
                 self.core.set_value(-3, (vf * MIX_SLOPE).min(MIX_MAX));
                 self.core.set_value(
                     -2,
@@ -184,17 +237,14 @@ impl FwMod2Stage {
                 let rf = rate as f32;
                 self.core.set_value(
                     -0x1C,
-                    delay(
-                        113.0 - 0.850_393_7 * vf + 0.047_244_09 * rf + 0.003_348_007 * vf * rf,
-                        ds,
-                    ),
+                    delays
+                        .of(113.0 - 0.850_393_7 * vf + 0.047_244_09 * rf + 0.003_348_007 * vf * rf),
                 );
                 self.core.set_value(
                     -0x1B,
-                    delay(
-                        24.0 + 1.700_787_4 * vf - 0.094_488_19 * rf - 0.006_696_013_5 * vf * rf,
-                        ds,
-                    ),
+                    delays.of(24.0 + 1.700_787_4 * vf
+                        - 0.094_488_19 * rf
+                        - 0.006_696_013_5 * vf * rf),
                 );
             }
         }

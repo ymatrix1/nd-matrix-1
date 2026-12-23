@@ -17,6 +17,8 @@
 //!                    (`FirmwareFx::mod_call_rate`, `tools/fx_mod_call_rate.py`)
 //!                    mod2 `--variation-words` gives `--ty 3` and `--ty 7` their own words
 //!                    (`FirmwareFx::mod2_variation_words`, `tools/fx_mod2_variation.py`)
+//!          mod2 `--synth-unit` runs a synth layer's own words at twice the frame rate
+//!                    (`FirmwareFx::mod2_unit_words`, `tools/fx_mod2_unit_port.py`)
 //!          comp      firmware compressor (`kCmpAmt` `--amount` 0..127), `0x120630`; `--comp-fast` the
 //!                    Fast words; `--comp-row firmware`
 //!                    uses the firmware's own gain-law words (D187) instead of the ASSUMED ones
@@ -190,8 +192,15 @@ fn render(
             }
         }
         "mod2" => {
-            let mut fx = LayerFxChain::new_native(FRAME_RATE);
+            // `--synth-unit`: a synth layer with its own words, fed at the synth unit's rate.
+            let synth = args.iter().any(|a| a == "--synth-unit");
+            let mut fx =
+                LayerFxChain::new_native(if synth { 2.0 * FRAME_RATE } else { FRAME_RATE });
             fx.firmware_fx = FirmwareFx::OFF;
+            fx.firmware_fx.mod2_unit_words = synth;
+            if synth {
+                fx.mod1_unit_frames = 4;
+            }
             fx.firmware_fx.mod_call_rate = args.iter().any(|a| a == "--mod-call-rate");
             fx.firmware_fx.mod2_variation_words = args.iter().any(|a| a == "--variation-words");
             fx.bypass_reverb = true;
@@ -296,6 +305,26 @@ mod tests {
                 l[6_000..].iter().any(|v| v.abs() > 1e-3),
                 "{fam} {ty} silent"
             );
+        }
+    }
+
+    #[test]
+    fn the_synth_unit_option_runs_every_mod_2_type_with_its_own_words() {
+        let x = sine(12_000);
+        for ty in 0..12 {
+            let ty = ty.to_string();
+            let out = |extra: &[&str]| {
+                let a: Vec<String> = ["--ty", &ty]
+                    .iter()
+                    .chain(extra)
+                    .map(|s| s.to_string())
+                    .collect();
+                render("mod2", &x, &a).unwrap().0
+            };
+            let synth = out(&["--synth-unit"]);
+            assert!(synth.iter().all(|v| v.is_finite() && v.abs() < 2.0), "{ty}");
+            assert!(synth[6_000..].iter().any(|v| v.abs() > 1e-3), "{ty} silent");
+            assert_ne!(synth, out(&[]), "{ty}");
         }
     }
 

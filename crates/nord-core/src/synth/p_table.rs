@@ -237,7 +237,10 @@ const SAW: PBlock = row(0.4, 0.5, 0.85);
 /// differ by 3.4 dB, so the pulse sits 3.4 dB under the saw; one pair, velocity unknown); the
 /// cutoff factor is the saw's (ASSUMED, no filtered pulse clip).
 const PULSE: PBlock = row(0.27, 0.5, 0.85);
-/// SHAPE wave 0 row. EMPIRICAL: gain 0.6 and cutoff factor 1.75 from the Smooth Lead clip (A:87,
+/// SHAPE wave 0 row. VERIFIED: `shape` 1.0 makes the stage word the Osc Ctrl knob, which is the
+/// firmware's `s17 = knob / 127` (`docs/research/synth-shape-saw.md` s3, `tools/synth_shape_knob.py`:
+/// 128 knobs, worst 5.7e-6; knob edit path, a program load was not traced).
+/// EMPIRICAL: gain 0.6 and cutoff factor 1.75 from the Smooth Lead clip (A:87,
 /// fit; 1.0 gives presence -10.1 dB, 1.35 -3.7, 1.75 -2.0), no second oscillator, the shape word
 /// equal to the Osc Ctrl knob (`shape` 1.0 scales it); hold-out Crunch Synth (A:66, score 8.3
 /// legacy to 1.2).

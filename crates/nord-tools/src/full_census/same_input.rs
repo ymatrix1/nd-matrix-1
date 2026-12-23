@@ -15,7 +15,7 @@ const SETTLE_FRAMES: usize = 48_000;
 /// The changes to the default `FirmwareFx` this harness can apply: the off-by-default switches of
 /// `docs/research/fx-same-input.md` s4 by field name, and `no_clean_drive` (the `tanh` drive of
 /// before D1208) and `no_delay_fb_filter` (before D1152) to take a default away.
-pub const FX_SWITCHES: [&str; 20] = [
+pub const FX_SWITCHES: [&str; 21] = [
     "mod1_unit_calls",
     "compressor_first",
     "pump_clock_law",
@@ -35,6 +35,7 @@ pub const FX_SWITCHES: [&str; 20] = [
     "spring_color",
     "mod1_clock",
     "mod_call_rate",
+    "mod2_fw_rate",
     "delay_fb_unit_rate",
 ];
 
@@ -68,6 +69,7 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             "spring_color" => &mut fx.spring_color,
             "mod1_clock" => &mut fx.mod1_clock,
             "mod_call_rate" => &mut fx.mod_call_rate,
+            "mod2_fw_rate" => &mut fx.mod2_fw_rate,
             "delay_fb_unit_rate" => &mut fx.delay_fb_unit_rate,
             _ => return Err(format!("unknown FX switch {name:?}")),
         };

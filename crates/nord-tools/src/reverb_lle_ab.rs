@@ -14,8 +14,10 @@ pub type Stereo = [Vec<f32>; 2];
 
 /// The port's output for `dry` at `kRvbType` `rvb_type` and UI amount `ui` (0..=127), one call
 /// per frame at the rate of `dry` (no rate conversion: the LLE renders at the DSP frame rate).
-pub fn port_render(dry: &Stereo, rvb_type: usize, ui: f32) -> Option<Stereo> {
+/// `ring_words` selects the firmware's list pointer words (`--fx-reverb-ring-words`).
+pub fn port_render(dry: &Stereo, rvb_type: usize, ui: f32, ring_words: bool) -> Option<Stereo> {
     let mut rv = FwReverbMulti::new(rvb_type)?;
+    rv.set_ring_words(ring_words);
     rv.set_amount(ui, true);
     let n = dry[0].len().min(dry[1].len());
     let mut out: Stereo = [Vec::with_capacity(n), Vec::with_capacity(n)];
@@ -43,6 +45,31 @@ pub fn wet_part(full: &Stereo, dry: &Stereo, ui: f32, lag: usize) -> Stereo {
             .collect()
     };
     [ch(0), ch(1)]
+}
+
+/// How far `port` is from `lle` sample by sample: the energy of `lle - port` over the energy of
+/// `lle` in dB, at the delay of `port` in `-max_lag..=max_lag` that makes it smallest, and that
+/// delay. No gain is fitted. `None` when `lle` is silent.
+pub fn residual_db(lle: &Stereo, port: &Stereo, max_lag: isize) -> Option<(f64, isize)> {
+    let n = lle[0].len().min(port[0].len()) as isize;
+    let energy: f64 = lle
+        .iter()
+        .flat_map(|c| &c[..n as usize])
+        .map(|&v| f64::from(v) * f64::from(v))
+        .sum();
+    (-max_lag..=max_lag)
+        .map(|lag| {
+            let diff: f64 = (0..2)
+                .flat_map(|c| (0..n).map(move |i| (c, i)))
+                .map(|(c, i)| {
+                    let p = usize::try_from(i - lag).ok().and_then(|k| port[c].get(k));
+                    f64::from(lle[c][i as usize] - p.copied().unwrap_or(0.0)).powi(2)
+                })
+                .sum();
+            (10.0 * (diff / energy).log10(), lag)
+        })
+        .filter(|_| energy > 0.0)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
 }
 
 /// RMS of both channels over `from_s..to_s`, in dB re full scale; `None` for an empty or silent
@@ -122,9 +149,9 @@ mod tests {
     #[test]
     fn amount_zero_returns_the_dry_signal_late_by_the_block() {
         let dry = late_burst(2048);
-        let out = port_render(&dry, 8, 0.0).unwrap();
+        let out = port_render(&dry, 8, 0.0, false).unwrap();
         assert!(dry_error(&out, &dry, 1.0) < 1e-4);
-        assert!(port_render(&dry, 1, 0.0).is_none());
+        assert!(port_render(&dry, 1, 0.0, false).is_none());
     }
 
     #[test]
@@ -139,7 +166,7 @@ mod tests {
         assert_eq!(level_db(&wet, 48_000.0, 0.0, 1.0), None);
         // The port returns the dry word `PORT_LATENCY` frames late; the reverb itself is still
         // silent this soon after the onset.
-        let out = port_render(&dry, 8, 38.0).unwrap();
+        let out = port_render(&dry, 8, 38.0, false).unwrap();
         let onset = |w: &Stereo| {
             let from = LEAD as f64 / 48_000.0;
             level_db(w, 48_000.0, from, from + 100.0 / 48_000.0)
@@ -149,6 +176,27 @@ mod tests {
         assert!(aligned.unwrap_or(-200.0) < -90.0, "{aligned:?}");
         assert!(unaligned.unwrap() > -60.0, "{unaligned:?}");
         assert!(send_word(38.0) > 0.0 && send_word(0.0) == 0.0);
+    }
+
+    #[test]
+    fn residual_finds_the_delay_and_sees_a_level_error() {
+        let x = burst(4096);
+        let late: Stereo = x.clone().map(|c| [vec![0.0; 3], c].concat());
+        let (db, lag) = residual_db(&late, &x, 8).unwrap();
+        assert!(db < -200.0 && lag == 3, "{db} {lag}");
+        let half: Stereo = x.clone().map(|c| c.iter().map(|v| 0.5 * v).collect());
+        let (db, lag) = residual_db(&x, &half, 8).unwrap();
+        assert!((db + 6.02).abs() < 0.01 && lag == 0, "{db} {lag}");
+        let silent: Stereo = [vec![0.0; 64], vec![0.0; 64]];
+        assert_eq!(residual_db(&silent, &x, 2), None);
+    }
+
+    #[test]
+    fn ring_words_change_the_render() {
+        let dry = late_burst(20_000);
+        let plain = port_render(&dry, 8, 127.0, false).unwrap();
+        let ring = port_render(&dry, 8, 127.0, true).unwrap();
+        assert!(residual_db(&plain, &ring, 0).unwrap().0 > -20.0);
     }
 
     #[test]

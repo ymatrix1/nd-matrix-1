@@ -268,44 +268,62 @@ impl LayerFxChain {
         }
     }
 
-    /// The firmware Mod 2 stages (`FirmwareFx::mod2`): `None` unless the program is `kFx2Type` 0
-    /// to 11 with its raw values (engine path otherwise). Types 0 to 3 and 8 to 11 run through
-    /// the law stage (`PHAS`, `FLANG`, `ENS`, `SPIN`), 4 and 5 through the chorus, 6 and 7 through
-    /// `VIBE`; only one stage is kept alive.
-    pub(super) fn process_fw_mod2(&mut self, l: f32, r: f32) -> Option<[f32; 2]> {
+    /// One frame of the firmware Mod 2 stage built for rate `fs` (see `fw_mod2_rate.rs`). Types
+    /// 0 to 3 and 8 to 11 run through the law stage (`PHAS`, `FLANG`, `ENS`, `SPIN`), 4 and 5
+    /// through the chorus, 6 and 7 through `VIBE`; only one stage is kept alive.
+    pub(super) fn process_fw_mod2_at(&mut self, l: f32, r: f32, fs: f32) -> Option<[f32; 2]> {
         let (ty, rate) = (self.mod2_type_raw?, self.mod2_rate_raw?);
         let amount = (self.mod2_amount.clamp(0.0, 1.0) * 127.0).round() as u32;
         let rate = u32::from(rate);
-        let fs = self.sample_rate;
-        let short = self.firmware_fx.mod_call_rate;
+        // The synth units' Mod 2 always runs on 4 frames of the synth rate, as the firmware does.
+        let synth = self.mod2_synth_unit();
+        let short = self.firmware_fx.mod_call_rate && !synth;
         // A box that is not the live one is re-initialised in place: the stage constructors build
         // on the stack, so a type change makes no heap allocation and frees nothing (TD-18).
         if (6..=7).contains(&ty) {
             let live = self.fw_mod2_live == Mod2Live::Vibe;
+            let make = || {
+                if synth {
+                    fw_vibe_stage::FwVibeStage::new_synth(rate, amount)
+                } else {
+                    fw_vibe_stage::FwVibeStage::new(rate, amount, fs)
+                }
+            };
             match &mut self.fw_vibe {
-                Some(st) if live => st.set_params(rate, amount),
-                Some(st) => **st = fw_vibe_stage::FwVibeStage::new(rate, amount, fs),
-                slot => *slot = Some(Box::new(fw_vibe_stage::FwVibeStage::new(rate, amount, fs))),
+                Some(st) if live && st.synth() == synth => st.set_params(rate, amount),
+                Some(st) => **st = make(),
+                slot => *slot = Some(Box::new(make())),
             }
             self.fw_mod2_live = Mod2Live::Vibe;
             let variation = ty == 7 && self.firmware_fx.mod2_variation_words;
             return self.fw_vibe.as_mut().map(|st| {
                 st.set_variation(variation);
                 st.set_short_calls(short);
-                st.process_frame([l, r])
+                fw_mod2_unit::through(&mut self.fw_mod2_rate, synth, fs, [l, r], |f| {
+                    st.process_frame(f)
+                })
             });
         }
         if !(4..=5).contains(&ty) {
             let live = self.fw_mod2_live == Mod2Live::Law;
             let exact_laws = self.firmware_fx.mod_fx_laws;
+            let make = || {
+                if synth {
+                    fw_mod2_law_stage::FwLawStage::new_synth(ty, rate, amount, exact_laws)
+                } else {
+                    fw_mod2_law_stage::FwLawStage::new_with_laws(ty, rate, amount, fs, exact_laws)
+                }
+            };
             match &mut self.fw_law {
-                Some(st) if live && st.ty() == ty && st.exact_laws() == exact_laws => {
+                Some(st)
+                    if live
+                        && st.ty() == ty
+                        && st.exact_laws() == exact_laws
+                        && st.synth() == synth =>
+                {
                     st.set_params(rate, amount)
                 }
-                slot => match (
-                    slot.as_deref_mut(),
-                    fw_mod2_law_stage::FwLawStage::new_with_laws(ty, rate, amount, fs, exact_laws),
-                ) {
+                slot => match (slot.as_deref_mut(), make()) {
                     (Some(old), Some(new)) => *old = new,
                     (None, Some(new)) => *slot = Some(Box::new(new)),
                     (_, None) => {
@@ -319,19 +337,26 @@ impl LayerFxChain {
             return self.fw_law.as_mut().map(|st| {
                 st.set_variation_words(variation_words);
                 st.set_short_calls(short);
-                st.process_frame([l, r])
+                fw_mod2_unit::through(&mut self.fw_mod2_rate, synth, fs, [l, r], |f| {
+                    st.process_frame(f)
+                })
             });
         }
         let variation = ty == 5;
         let live = self.fw_mod2_live == Mod2Live::Chorus;
-        match &mut self.fw_mod2 {
-            Some(st) if live && st.variation() == variation => st.set_params(rate, amount),
-            Some(st) => **st = fw_mod2::FwMod2Stage::new(variation, rate, amount, fs),
-            slot => {
-                *slot = Some(Box::new(fw_mod2::FwMod2Stage::new(
-                    variation, rate, amount, fs,
-                )));
+        let make = || {
+            if synth {
+                fw_mod2::FwMod2Stage::new_synth(variation, rate, amount)
+            } else {
+                fw_mod2::FwMod2Stage::new(variation, rate, amount, fs)
             }
+        };
+        match &mut self.fw_mod2 {
+            Some(st) if live && st.variation() == variation && st.synth() == synth => {
+                st.set_params(rate, amount)
+            }
+            Some(st) => **st = make(),
+            slot => *slot = Some(Box::new(make())),
         }
         self.fw_mod2_live = Mod2Live::Chorus;
         let ext40 = self.firmware_fx.chorus_ext40;
@@ -340,7 +365,9 @@ impl LayerFxChain {
                 st.set_ext40(ext40); // only when the option changed, not every frame
             }
             st.set_short_calls(short);
-            st.process_frame([l, r])
+            fw_mod2_unit::through(&mut self.fw_mod2_rate, synth, fs, [l, r], |f| {
+                st.process_frame(f)
+            })
         })
     }
 
@@ -353,6 +380,9 @@ impl LayerFxChain {
     /// with the constructor before use (`reserved_stages_render_like_lazy_ones`).
     pub fn reserve_firmware_stages(&mut self) {
         let fs = self.sample_rate;
+        if self.mod1_unit_frames == 4 && fw_mod2_unit::supports(fs) && self.fw_mod2_rate.is_none() {
+            self.fw_mod2_rate = Some(Box::new(fw_mod2_unit::converter(fs)));
+        }
         if self.fw_mod2.is_none() {
             self.fw_mod2 = Some(Box::new(fw_mod2::FwMod2Stage::new(false, 0, 0, fs)));
         }

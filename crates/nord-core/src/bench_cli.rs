@@ -4,6 +4,7 @@ use crate::bench::{
     block_period, breakdown, run, BenchConfig, BenchReport, Scenario, BLOCK_FRAMES, KEY_RANGE,
     PRD_BLOCK_BUDGET_MS, SAMPLE_RATE,
 };
+use crate::fx_pool::workers_for;
 
 /// Parses the flags of `ns4 bench`.
 pub fn parse(args: &[String]) -> Result<BenchConfig, String> {
@@ -19,7 +20,16 @@ pub fn parse(args: &[String]) -> Result<BenchConfig, String> {
     cfg.blocks = num("--blocks", cfg.blocks);
     cfg.warmup_blocks = num("--warmup", cfg.warmup_blocks);
     cfg.multi_out = !args.iter().any(|a| a == "--stereo");
-    cfg.fx_workers = num("--fx-workers", cfg.fx_workers);
+    if args.iter().any(|a| a == "--fx-workers") {
+        cfg.fx_workers = match value("--fx-workers").map(String::as_str) {
+            Some("auto") => {
+                workers_for(std::thread::available_parallelism().map_or(1, |n| n.get()))
+            }
+            v => v
+                .and_then(|v| v.parse().ok())
+                .ok_or("--fx-workers needs a number or auto")?,
+        };
+    }
     cfg.paced = args.iter().any(|a| a == "--paced");
     if args.iter().any(|a| a == "--frames") {
         cfg.frames = value("--frames")
@@ -152,6 +162,10 @@ mod tests {
             assert!(parse(&a(&bad)).is_err());
         }
         assert!(parse(&a(&["bench", "--scenario", "nope"])).is_err());
+        let auto = parse(&a(&["bench", "--fx-workers", "auto"])).unwrap();
+        let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+        assert_eq!(auto.fx_workers, workers_for(cores));
+        assert!(parse(&a(&["bench", "--fx-workers", "many"])).is_err());
     }
 
     #[test]

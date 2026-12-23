@@ -34,11 +34,11 @@ Ordered by programs. "Opt-in" is a switch that already replaces the item; none o
 
 | Unit and type | Programs | ASSUMED part | Opt-in |
 |---|---:|---|---|
-| Mod 2 CHOR, CHOR var | 48, 55 | Every layer gets the piano unit's words (synth writes doubled delay words, [fx-mod2-types](fx-mod2-types.md)); words are rescaled to 48 kHz | `chorus_ext40` (var: precision only) |
-| Mod 2 VIBE, VIBE var | 14, 32 | same | none |
-| Mod 2 SPIN, PHAS, PHAS var | 11, 10, 1 | same | none |
-| Mod 2 FLANG, FLANG var | 5, 4 | same | none |
-| Mod 2 ENS, ENS var | 2, 1 | same, plus circular tap registers (D95) | none |
+| Mod 2 CHOR, CHOR var | 48, 55 | Every layer gets the piano unit's words (synth writes doubled delay words, [fx-mod2-types](fx-mod2-types.md)); words are rescaled to 48 kHz | `chorus_ext40` (var: precision only), `mod2_fw_rate` (rate) |
+| Mod 2 VIBE, VIBE var | 14, 32 | same | `mod2_fw_rate` (rate) |
+| Mod 2 SPIN, PHAS, PHAS var | 11, 10, 1 | same | `mod2_fw_rate` (rate) |
+| Mod 2 FLANG, FLANG var | 5, 4 | same | `mod2_fw_rate` (rate) |
+| Mod 2 ENS, ENS var | 2, 1 | same, plus circular tap registers (D95) | `mod2_fw_rate` (rate) |
 | Mod 1 A-PAN, A-PAN var | 37, 17 | piano instance words | none |
 | Mod 1 TREM, TREM var | 19, 1 | same, the TREM role is EMPIRICAL | none |
 | Mod 1 PUMP (all with Master Clock) | 9 | clock word | `pump_clock_law` |

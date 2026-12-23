@@ -1,11 +1,12 @@
-//! `reverb_lle_ab --dry A0.wav --wet AMT.wav --type T --amount UI --release-s S`: the program reverb
-//! of the LLE (`lle_golden --wav`, `kRvbAmt` 0 and `UI`) against `FwReverbMulti` fed the amount 0
+//! `reverb_lle_ab --dry A0.wav --wet AMT.wav --type T --amount UI --release-s S [--ring-words]
+//! [--out PORT_WET.wav]`:
+//! the program reverb of the LLE (`lle_golden --wav`, `kRvbAmt` 0 and `UI`) against `FwReverbMulti` fed the amount 0
 //! render (`docs/research/reverb-lle-vs-port.md`). Prints wet levels per window and the decay.
 
 use nord_tools::reverb_lle_ab::{
-    decay_t60, level_db, port_render, send_word, wet_part, Stereo, PORT_LATENCY,
+    decay_t60, level_db, port_render, residual_db, send_word, wet_part, Stereo, PORT_LATENCY,
 };
-use nord_tools::wav_io::read_wav;
+use nord_tools::wav_io::{read_wav, write_wav};
 
 fn load(path: &str) -> Result<(Stereo, f64), String> {
     let (mut ch, rate) = read_wav(&std::fs::read(path).map_err(|e| format!("{path}: {e}"))?)?;
@@ -33,9 +34,15 @@ fn run(args: &[String]) -> Result<(), String> {
     let rvb_type = num("--type")? as usize;
     let release = num("--release-s")?;
     let end = dry[0].len().min(full[0].len()) as f64 / rate;
-    let port = port_render(&dry, rvb_type, ui).ok_or("no multi-tap port for this type")?;
+    let ring_words = args.iter().any(|a| a == "--ring-words");
+    let port =
+        port_render(&dry, rvb_type, ui, ring_words).ok_or("no multi-tap port for this type")?;
     let lle_wet = wet_part(&full, &dry, ui, 0);
     let port_wet = wet_part(&port, &dry, ui, PORT_LATENCY);
+    if let Ok(path) = opt("--out") {
+        std::fs::write(path, write_wav(&port_wet, rate as u32))
+            .map_err(|e| format!("{path}: {e}"))?;
+    }
     println!(
         "# type {rvb_type} amount {ui} send {:.4} rate {rate} Hz release {release} s",
         send_word(ui)
@@ -55,6 +62,10 @@ fn run(args: &[String]) -> Result<(), String> {
             show(d)
         );
         t += 0.25;
+    }
+    match residual_db(&lle_wet, &port_wet, 64) {
+        Some((db, lag)) => println!("sample residual {db:.1} dB re the lle wet, port delay {lag}"),
+        None => println!("sample residual: the lle wet is silent"),
     }
     for (name, x) in [("lle", &lle_wet), ("port", &port_wet)] {
         let held = level_db(x, rate, release - 1.0, release);

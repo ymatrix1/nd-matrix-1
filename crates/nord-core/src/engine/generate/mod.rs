@@ -145,6 +145,7 @@ fn run_slot(job: &mut Option<GenJob<'_>>) {
 impl Stage4Engine {
     /// The generate stage of `frames` frames (at most [`BLOCK_MAX`]) into the layer columns.
     pub(super) fn run_generate_stage(&mut self, frames: usize) {
+        self.share_clock_reset();
         let mut resets = [0u64; 3];
         // A second handle so the jobs can borrow the engine (a count, no allocation); the engine
         // keeps its own, so a panicking job never leaves the workers to be joined here.
@@ -163,6 +164,15 @@ impl Stage4Engine {
                 .for_each(GenJob::run),
         }
         self.advance_clocks(frames, resets.iter().fold(0, |all, r| all | r));
+    }
+
+    /// The Master Clock is one: a reset any Synth layer asks for restarts the LFO clock count of
+    /// all three. Requests come from key events, so they are pending before the range starts.
+    pub(super) fn share_clock_reset(&mut self) {
+        let layers = [&mut *self.synth_a, &mut *self.synth_b, &mut *self.synth_c];
+        if layers.iter().any(|s| s.perf.clock_reset_pending) {
+            layers.into_iter().for_each(SynthLayer::follow_clock_reset);
+        }
     }
 
     /// The jobs of a range, the longest first (a pool claims them in order).
@@ -242,6 +252,28 @@ mod tests;
 #[cfg(test)]
 mod tests_clocks {
     use super::*;
+
+    #[test]
+    fn a_reset_one_layer_asks_for_restarts_every_lfo_clock() {
+        let run = |switch_on: bool| {
+            let mut e = Stage4Engine::new(48_000.0);
+            for s in [&mut e.synth_a, &mut e.synth_b] {
+                s.fw_lfo_gen = switch_on;
+                s.perf.lfo_clock_sync = true;
+            }
+            e.run_generate_stage(BLOCK_MAX);
+            let ran = e.synth_a.lfo_radians();
+            assert!(ran > 0.0);
+            e.synth_b.perf.clock_reset_pending = true;
+            e.run_generate_stage(1);
+            (e.synth_a.lfo_radians(), ran)
+        };
+        let (after, ran) = run(true);
+        assert!(after < ran, "layer A restarted: {after} {ran}");
+        // without the switch another layer's reset leaves the LFO alone
+        let (after, ran) = run(false);
+        assert!(after > ran);
+    }
 
     #[test]
     fn a_recorded_reset_restarts_the_beat_phase_at_its_frame() {
