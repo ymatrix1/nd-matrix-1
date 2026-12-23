@@ -69,6 +69,7 @@ impl FirmwareFx {
         self.to_rotary_no_drive |= other.to_rotary_no_drive;
         self.clean_drive |= other.clean_drive;
         self.spring_color |= other.spring_color;
+        self.reverb_line_words |= other.reverb_line_words;
         self.eq_comp_rate |= other.eq_comp_rate;
         self.mod1_clock |= other.mod1_clock;
         self.mod_call_rate |= other.mod_call_rate;

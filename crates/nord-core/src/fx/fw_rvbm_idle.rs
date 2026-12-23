@@ -164,9 +164,14 @@ mod tests {
 
     /// `skip` through the public call, `full` through the routine every time.
     fn silent_then_impulse<F: Fp>(t: usize, color: usize, calls: u64) {
+        silent_then_impulse_with::<F>(t, color, calls, false);
+    }
+
+    fn silent_then_impulse_with<F: Fp>(t: usize, color: usize, calls: u64, lines: bool) {
         let new = || {
             let mut r = ReverbMulti::<F>::new(t).unwrap();
             r.set_color(color);
+            r.set_line_words(lines);
             r.set_amount(38.0, true);
             r
         };
@@ -209,6 +214,14 @@ mod tests {
                 silent_then_impulse::<E40>(t, color, 3001 + t as u64);
             }
         }
+    }
+
+    #[test]
+    fn the_skip_stays_exact_with_the_line_length_tap_block() {
+        for t in FwReverbMultiF32::TYPES {
+            silent_then_impulse_with::<f32>(t, 0, 3001 + t as u64, true);
+        }
+        silent_then_impulse_with::<E40>(8, 2, 2001, true);
     }
 
     #[test]

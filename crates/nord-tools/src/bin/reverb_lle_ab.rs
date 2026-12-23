@@ -1,4 +1,5 @@
-//! `reverb_lle_ab --dry A0.wav --wet AMT.wav --type T --amount UI --release-s S`: the program reverb
+//! `reverb_lle_ab --dry A0.wav --wet AMT.wav --type T --amount UI --release-s S
+//! [--line-words]`: the program reverb
 //! of the LLE (`lle_golden --wav`, `kRvbAmt` 0 and `UI`) against `FwReverbMulti` fed the amount 0
 //! render (`docs/research/reverb-lle-vs-port.md`). Prints wet levels per window and the decay.
 
@@ -33,7 +34,8 @@ fn run(args: &[String]) -> Result<(), String> {
     let rvb_type = num("--type")? as usize;
     let release = num("--release-s")?;
     let end = dry[0].len().min(full[0].len()) as f64 / rate;
-    let port = port_render(&dry, rvb_type, ui).ok_or("no multi-tap port for this type")?;
+    let lines = args.iter().any(|a| a == "--line-words");
+    let port = port_render(&dry, rvb_type, ui, lines).ok_or("no multi-tap port for this type")?;
     let lle_wet = wet_part(&full, &dry, ui, 0);
     let port_wet = wet_part(&port, &dry, ui, PORT_LATENCY);
     println!(

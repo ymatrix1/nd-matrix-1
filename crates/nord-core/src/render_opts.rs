@@ -1376,6 +1376,7 @@ impl FirmwareOptions {
             o.fx.clean_drive = false;
         }
         o.fx.spring_color |= has("--fx-spring-color");
+        o.fx.reverb_line_words |= has("--fx-reverb-line-words");
         o.fx.eq_comp_rate |= has("--fx-eq-comp-rate");
         o.apply_delay_args(args);
         o.fx.delay_ping_pong |= has("--fx-delay-ping-pong");
@@ -2331,6 +2332,7 @@ impl FirmwareOptions {
             (self.fx.delay_swing, "fx-delay-swing"),
             (self.fx.to_rotary_no_drive, "fx-to-rotary-bypass"),
             (self.fx.spring_color, "fx-spring-color"),
+            (self.fx.reverb_line_words, "fx-reverb-line-words"),
             (self.fx.eq_comp_rate, "fx-eq-comp-rate"),
             (self.fx.eq_unit_calls, "eq-unit-calls"),
             (self.fx.eq_word_laws, "eq-word-laws"),

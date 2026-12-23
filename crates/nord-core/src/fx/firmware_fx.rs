@@ -219,6 +219,12 @@ pub struct FirmwareFx {
     /// of `kRvbColor` Dark / Bright (`fw_rvb_words.rs`) instead of Normal for every colour. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub spring_color: bool,
+    /// Opt-in: the multi-tap firmware reverb (`reverb`, `kRvbType` 2..11) loads the tap block the
+    /// ARM computes for the line lengths the firmware reads from DSP SRAM (`fw_rvbm_line_words.rs`,
+    /// D349) instead of the committed capture, whose 18 list pointer words differ. Longer, louder
+    /// tail. Not in `FX_PORT_NAMES`, not in `ALL`, off by default
+    /// (`docs/research/reverb-lle-vs-port.md`).
+    pub reverb_line_words: bool,
     /// Opt-in: an A-PAN or TREM program with MST CLK follows the Master Clock in its firmware
     /// routine (`fx/mod1_clock.rs`) instead of running free at the stored rate. Without `mod1` the
     /// engine's auto-pan and tremolo take the tempo too.
@@ -303,6 +309,7 @@ impl FirmwareFx {
         to_rotary_no_drive: false,
         clean_drive: false,
         spring_color: false,
+        reverb_line_words: false,
         eq_comp_rate: false,
         mod1_rate_morph: false,
         mod1_clock: false,
@@ -358,6 +365,7 @@ impl FirmwareFx {
         to_rotary_no_drive: false,
         clean_drive: true,
         spring_color: false,
+        reverb_line_words: false,
         eq_comp_rate: false,
         mod1_rate_morph: false,
         mod1_clock: false,

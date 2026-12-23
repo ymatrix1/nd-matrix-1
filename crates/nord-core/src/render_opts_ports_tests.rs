@@ -540,6 +540,17 @@ fn spring_color_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
+fn reverb_line_words_is_off_by_default_and_reaches_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.reverb_line_words);
+    assert!(!FirmwareOptions::firmware_all().fx.reverb_line_words);
+    let o = FirmwareOptions::from_args(&args(&["--fx-reverb-line-words"])).unwrap();
+    assert!(o.fx.reverb_line_words && o.summary().contains("fx-reverb-line-words"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.reverb_line_words));
+}
+
+#[test]
 fn delay_fb_rate_is_off_by_default_and_reaches_every_fx_chain() {
     assert!(!FirmwareOptions::default().fx.delay_fb_unit_rate);
     assert!(!FirmwareOptions::firmware_all().fx.delay_fb_unit_rate);

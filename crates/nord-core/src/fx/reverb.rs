@@ -108,6 +108,8 @@ impl LayerFxChain {
                 if rv.color() != color {
                     rv.set_color(color);
                 }
+                // No-op unless the switch changed (opt-in `reverb_line_words`).
+                rv.set_line_words(self.firmware_fx.reverb_line_words);
                 let settle = rv.is_fresh();
                 rv.set_amount(ui, settle);
                 match &mut self.fw_rate_match_rvb {

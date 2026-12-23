@@ -55,9 +55,20 @@ pub(super) fn run<F: Fp>(g: &Golden, calls: usize) -> Vec<[u32; 8]> {
 
 /// [`run`] with `set_signed_bounds`.
 pub(super) fn run_with<F: Fp>(g: &Golden, calls: usize, signed: bool) -> Vec<[u32; 8]> {
+    run_switched::<F>(g, calls, signed, false)
+}
+
+/// [`run`] with `set_signed_bounds` and `set_line_words`.
+pub(super) fn run_switched<F: Fp>(
+    g: &Golden,
+    calls: usize,
+    signed: bool,
+    lines: bool,
+) -> Vec<[u32; 8]> {
     let mut r = ReverbMulti::<F>::new(g.rvb_type).expect("a captured type");
     let (send, dry) = if g.amount == 127 { AMT_127 } else { AMT_63 };
     r.set_signed_bounds(signed);
+    r.set_line_words(lines);
     r.set_amount_words(f32::from_bits(send), f32::from_bits(dry), true);
     let mut input = Input {
         noise: g.noise,

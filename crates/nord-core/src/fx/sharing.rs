@@ -42,6 +42,7 @@ impl LayerFxChain {
         self.reverb_mix = src.reverb_mix;
         self.firmware_fx.reverb_mix = src.firmware_fx.reverb_mix;
         self.firmware_fx.reverb = src.firmware_fx.reverb;
+        self.firmware_fx.reverb_line_words = src.firmware_fx.reverb_line_words;
         self.firmware_fx.reverb_sharc_bounds = src.firmware_fx.reverb_sharc_bounds;
         self.morph.reverb_amount = src.morph.reverb_amount;
     }

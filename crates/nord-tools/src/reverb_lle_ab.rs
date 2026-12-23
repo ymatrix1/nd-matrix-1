@@ -14,8 +14,10 @@ pub type Stereo = [Vec<f32>; 2];
 
 /// The port's output for `dry` at `kRvbType` `rvb_type` and UI amount `ui` (0..=127), one call
 /// per frame at the rate of `dry` (no rate conversion: the LLE renders at the DSP frame rate).
-pub fn port_render(dry: &Stereo, rvb_type: usize, ui: f32) -> Option<Stereo> {
+/// `lines` is `FirmwareFx::reverb_line_words` (computed tap words, unproven).
+pub fn port_render(dry: &Stereo, rvb_type: usize, ui: f32, lines: bool) -> Option<Stereo> {
     let mut rv = FwReverbMulti::new(rvb_type)?;
+    rv.set_line_words(lines);
     rv.set_amount(ui, true);
     let n = dry[0].len().min(dry[1].len());
     let mut out: Stereo = [Vec::with_capacity(n), Vec::with_capacity(n)];
@@ -122,9 +124,9 @@ mod tests {
     #[test]
     fn amount_zero_returns_the_dry_signal_late_by_the_block() {
         let dry = late_burst(2048);
-        let out = port_render(&dry, 8, 0.0).unwrap();
+        let out = port_render(&dry, 8, 0.0, false).unwrap();
         assert!(dry_error(&out, &dry, 1.0) < 1e-4);
-        assert!(port_render(&dry, 1, 0.0).is_none());
+        assert!(port_render(&dry, 1, 0.0, false).is_none());
     }
 
     #[test]
@@ -139,7 +141,7 @@ mod tests {
         assert_eq!(level_db(&wet, 48_000.0, 0.0, 1.0), None);
         // The port returns the dry word `PORT_LATENCY` frames late; the reverb itself is still
         // silent this soon after the onset.
-        let out = port_render(&dry, 8, 38.0).unwrap();
+        let out = port_render(&dry, 8, 38.0, false).unwrap();
         let onset = |w: &Stereo| {
             let from = LEAD as f64 / 48_000.0;
             level_db(w, 48_000.0, from, from + 100.0 / 48_000.0)

@@ -20,6 +20,7 @@ use super::fw_leslie_core::Core;
 use super::fw_leslie_pages::PageMap;
 use super::fw_map;
 use super::fw_rvbm_colors::COLOR_WORDS;
+use super::fw_rvbm_line_words::LINE_WORDS;
 use super::fw_rvbm_words as words;
 use std::sync::OnceLock;
 
@@ -52,6 +53,8 @@ pub struct ReverbMulti<F: Fp> {
     rvb_type: usize,
     /// `kRvbColor`: 0 Normal, 1 Dark, 2 Bright (0 is the type's own block).
     color: usize,
+    /// The tap block is [`LINE_WORDS`] (`FirmwareFx::reverb_line_words`).
+    line_words: bool,
     last_ui: f32,
     inp: [Frame; 4],
     out: [Frame; 4],
@@ -91,6 +94,7 @@ impl<F: Fp> ReverbMulti<F> {
             core,
             rvb_type,
             color: 0,
+            line_words: false,
             last_ui: f32::NAN,
             inp: [[0.0; 2]; 4],
             out: [[0.0; 2]; 4],
@@ -178,8 +182,30 @@ impl<F: Fp> ReverbMulti<F> {
         true
     }
 
+    /// `true`: the tap block is the one the ARM sends for the line lengths the firmware reads
+    /// (`fw_rvbm_line_words.rs`), not the committed capture. Buffers and filter state are kept,
+    /// as at a colour switch.
+    pub fn set_line_words(&mut self, on: bool) {
+        if on == self.line_words {
+            return;
+        }
+        self.line_words = on;
+        if let Some(k) = words::TYPES.iter().position(|&t| t == self.rvb_type) {
+            self.catch_up();
+            self.idle.unsettle();
+            if !on {
+                for &(a, _) in &LINE_WORDS[k][0] {
+                    if let Some(&(_, w)) = words::TYPE_WORDS[k].iter().find(|(b, _)| *b == a) {
+                        self.core.wr(a, w);
+                    }
+                }
+            }
+            self.write_color(k, self.color);
+        }
+    }
+
     /// Restores the type's own words at every address any colour touches, then writes the delta
-    /// of `color` (none for 0).
+    /// of `color` (none for 0) and, with [`Self::set_line_words`], the tap block over it.
     fn write_color(&mut self, k: usize, color: usize) {
         for delta in COLOR_WORDS[k] {
             for &(a, _) in delta {
@@ -190,6 +216,11 @@ impl<F: Fp> ReverbMulti<F> {
         }
         if color > 0 {
             for &(a, w) in COLOR_WORDS[k][color - 1] {
+                self.core.wr(a, w);
+            }
+        }
+        if self.line_words {
+            for &(a, w) in &LINE_WORDS[k][color] {
                 self.core.wr(a, w);
             }
         }

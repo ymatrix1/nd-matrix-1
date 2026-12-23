@@ -109,6 +109,7 @@ mod fw_rvb_wrap;
 mod fw_rvbm;
 mod fw_rvbm_colors;
 mod fw_rvbm_flat;
+mod fw_rvbm_line_words;
 mod fw_rvbm_ops;
 mod fw_rvbm_steps_core;
 #[cfg(test)]
@@ -236,6 +237,10 @@ mod tests_fw_rvbm_golden;
 mod tests_fw_rvbm_golden_data;
 #[cfg(test)]
 mod tests_fw_rvbm_levels;
+#[cfg(test)]
+mod tests_fw_rvbm_lines;
+#[cfg(test)]
+mod tests_fw_rvbm_lines_data;
 #[cfg(test)]
 mod tests_fw_rvbm_long;
 #[cfg(test)]
