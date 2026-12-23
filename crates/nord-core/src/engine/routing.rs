@@ -47,6 +47,10 @@ pub struct ProgramRouting {
     pub kb_zone: [u8; 7],
     /// Synth layer A, B, C SUSTPED bits of the program (`cbin::synth_sustain`).
     pub synth_sustain: [bool; 3],
+    /// GLOBAL effect flags of the program (`cbin::program_flags`).
+    pub global_fx: crate::cbin::program_flags::GlobalFxFlags,
+    /// KB Hold and pitch stick switches of the program (`cbin::program_perf`).
+    pub performance: crate::cbin::program_perf::PerformanceFlags,
     /// `split_enabled` and the Low / Mid / High point flag.
     pub split_active: [bool; 3],
 }
@@ -85,6 +89,8 @@ impl Default for ProgramRouting {
             legacy_masks: [0; 2],
             kb_zone: kb_zone::default_codes(),
             synth_sustain: crate::cbin::synth_sustain::default_flags(),
+            global_fx: Default::default(),
+            performance: Default::default(),
             split_active: [false; 3],
         }
     }
@@ -177,6 +183,8 @@ impl Stage4Engine {
             legacy_masks: [self.scene.scene_1_mask, self.scene.scene_2_mask],
             kb_zone: prog.global.kb_zone,
             synth_sustain: prog.global.synth_sustain,
+            global_fx: prog.global.global_fx,
+            performance: prog.global.performance,
             split_active: std::array::from_fn(|i| {
                 prog.global.split_enabled && prog.global.split_zone_enabled[i]
             }),
@@ -184,6 +192,8 @@ impl Stage4Engine {
         if self.synth_sustain_program {
             self.pedals.sustped[4..7].copy_from_slice(&prog.global.synth_sustain);
         }
+        self.apply_program_globals();
+        self.apply_program_performance();
         self.install_scene_masks();
     }
 

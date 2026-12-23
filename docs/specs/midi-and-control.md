@@ -49,6 +49,8 @@ Source: manual OS v1.6x p.21-22, p.26-28, p.43-47, p.55-56, p.59-64. Code: `engi
 
 Not modelled: the Pump FX itself (the pedal value is exposed), TP-2 jack detection, the plugin MIDI output port for Extern (the queue is drained by `pop_midi_out`). The Extern menu filters and the MIDI menu are in section 2b.
 
+**Program performance state** (opt-in `--program-performance`, `Stage4Engine::set_program_performance`, `engine/program_perf.rs`): a loaded program sets the PSTICK switches (organ layers share one), the Synth bend ranges, and `kb_hold` / `kb_hold_exclude` of each Synth layer (KB Hold on the program, excluded when the layer switch is off). PANIC and stored snapshots release KB Hold's latched notes. Setting the switch again keeps panel edits (only off to on applies the loaded program). Under the switch, Undo / Redo and Live recall restore the PSTICK switches and ranges with the program. Off by default. Bits VERIFIED by firmware recall; the engine's KB Hold latching is not compared with the firmware ([program-performance](../research/program-performance.md)).
+
 ## 2b. MIDI menu, Extern menu, Output routing, trigger point, SW B (`ns4-zb9o`)
 
 Source: manual OS v1.6x p.46-47, p.55-56, p.58-64. Code: `engine/midi_menu.rs`, `engine/extern_menu.rs`, `engine/output_routing.rs` + `engine/mix.rs`, `engine/organ_trigger.rs`, `engine/foot_switch.rs`. Every default keeps the engine render bit-identical (tests `defaults_are_inert`, `default_routing_is_bit_identical_to_the_stereo_mix`, the existing render-hash tests).

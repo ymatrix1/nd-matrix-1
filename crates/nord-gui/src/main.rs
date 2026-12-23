@@ -200,7 +200,11 @@ impl Stage4App {
         if cli.screenshot_modern.is_none() {
             modern.updater = Some(nord_gui::update::Updater::start(cc.egui_ctx.clone()));
         }
-        let state = Stage4PanelState::default();
+        let state = Stage4PanelState {
+            program_fx_global: cli.firmware.program_fx_global,
+            program_performance: cli.firmware.program_performance,
+            ..Default::default()
+        };
         let prefs_at_start = nord_gui::modern_ui::persist::snapshot(&modern, None);
         let watcher = nord_gui::idle_repaint::watch(
             nord_gui::idle_repaint::Sources {

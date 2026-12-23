@@ -20,12 +20,31 @@ impl SynthLayer {
         self.waveform = old.waveform;
         self.wavetable_index = old.wavetable_index;
         self.sample_sound = sample;
+        // the selected wave's firmware identity, with its fixed pulse width
+        self.pure_wave = old.pure_wave;
+        self.pure_pulse_width = old.pure_pulse_width;
+        if let Some(width) = old.pure_pulse_width {
+            self.pulse_width = width;
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_the_run_switches_and_the_selected_firmware_wave() {
+        let mut s = SynthLayer::new(48_000.0);
+        s.fw_pure_waves = true;
+        s.waveform = VaWaveform::Pulse;
+        s.pure_wave = PureWave::from_category_wave(0, 4);
+        s.pure_pulse_width = Some(0.33);
+        s.sound_init();
+        assert!(s.fw_pure_waves);
+        assert_eq!(s.pure_wave, PureWave::from_category_wave(0, 4));
+        assert_eq!((s.pure_pulse_width, s.pulse_width), (Some(0.33), 0.33));
+    }
 
     #[test]
     fn keeps_mode_and_waveform_resets_the_rest() {

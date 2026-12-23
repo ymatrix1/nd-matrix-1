@@ -84,6 +84,10 @@ impl ModernUiState {
             state.piano_timbre = a.timbre;
             state.piano_touch = a.touch;
             self.mirror_program(&prog, state.fx_focus, state.sync_knobs_on_program_load);
+            if state.program_performance {
+                // the Hold chip keeps its own flag
+                self.synth_kb_hold = prog.global.performance.kb_hold;
+            }
         }
     }
 
@@ -132,6 +136,21 @@ impl ModernUiState {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn under_the_switch_the_hold_chip_follows_the_program() {
+        let mut prog = nord_core::cbin::ProgramDecoded::default();
+        prog.global.performance.kb_hold = true;
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        state.apply_program(&prog);
+        modern.sync_program(&mut state);
+        assert!(!modern.synth_kb_hold);
+        state.program_performance = true;
+        state.apply_program(&prog);
+        modern.sync_program(&mut state);
+        assert!(modern.synth_kb_hold);
+    }
+
     #[test]
     fn piano_and_whole_synth_presets_reach_the_right_layers() {
         use nord_core::cbin::{PianoPresetDecoded, SynthPresetDecoded};

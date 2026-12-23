@@ -4,7 +4,7 @@
 use super::layer::SynthLayerUi;
 use super::tables::{self, FILTER_TYPES, VIBRATO_DELAYS};
 use crate::audio::SynthParam;
-use nord_core::synth::{SampleDynamics, SampleTimbre, SynthOscMode};
+use nord_core::synth::{PureWave, SampleDynamics, SampleTimbre, SynthOscMode};
 
 impl SynthLayerUi {
     /// Emit the oscillator writes of the current selection (mode, waveform, OSC CTRL, ...).
@@ -17,6 +17,10 @@ impl SynthLayerUi {
                     if let Some(pw) = e.pulse {
                         f(SynthParam::PulseWidth(pw));
                     }
+                    f(SynthParam::PureWave(PureWave::from_category_wave(
+                        self.wave_cat,
+                        self.wave_idx,
+                    )));
                 }
             }
             SynthOscMode::Fm => {
@@ -178,6 +182,22 @@ mod tests {
             (l.vibrato_depth_cents - 46.0).abs() < 1e-4,
             "Amount 5 = 46 cents"
         );
+    }
+
+    #[test]
+    fn a_selected_pure_wave_carries_its_firmware_identity() {
+        use nord_core::synth::PureWave;
+        let mut ui = SynthLayerUi {
+            wave_idx: 4,
+            ..SynthLayerUi::default()
+        };
+        let l = engine_after(&ui);
+        assert_eq!(l.pure_wave, PureWave::from_category_wave(0, 4));
+        assert_eq!(l.pure_pulse_width, Some(0.33));
+        ui.wave_idx = 0;
+        assert_eq!(engine_after(&ui).pure_wave, Some(PureWave::Sine));
+        ui.wave_idx = 2;
+        assert_eq!(engine_after(&ui).pure_wave, None);
     }
 
     #[test]

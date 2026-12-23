@@ -36,7 +36,8 @@ fn is_hold(decay_ms: f32) -> bool {
     decay_ms >= HOLD_DECAY_MS || !decay_ms.is_finite()
 }
 
-/// ASSUMED: PURE Pulse 33 / Pulse 10 fix the duty cycle; Osc Ctrl narrows other pulses.
+/// ASSUMED: the engine's own duty of PURE Pulse 33 / 10 with Osc Ctrl narrowing it;
+/// `--synth-pure-waves` plays the firmware words instead (`synth/fw_pure.rs`, D1304).
 pub(crate) fn pulse_base_width(dec: &SynthLayerDecoded) -> f32 {
     match (dec.osc_mode, dec.waveform, dec.osc_category, dec.osc_wave) {
         (SynthOscMode::Analog, VaWaveform::Pulse, 0, 4) => 0.33,
@@ -109,6 +110,9 @@ fn apply_oscillator(synth: &mut SynthLayer, dec: &SynthLayerDecoded) {
         && dec.osc_category == 0
         && (3..=5).contains(&dec.osc_wave);
     synth.pure_pulse_width = pure_pulse.then(|| pulse_base_width(dec));
+    synth.pure_wave = (dec.osc_mode == SynthOscMode::Analog)
+        .then(|| crate::synth::PureWave::from_category_wave(dec.osc_category, dec.osc_wave))
+        .flatten();
     synth.wavetable_index = dec.wave_id % (NUM_WAVETABLES as u8);
     // VERIFIED: tune word = `(coarse + fine / 100)` semitones in Q8.24 = the OS v1.66 ARM sender
     // `0xC01CEB84` at program recall, common word 0 (`DM 0xE02E8` / `0xE0308` / `0xE0328` for layers

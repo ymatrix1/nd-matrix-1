@@ -87,8 +87,8 @@ Programs: the 21 factory `B3` programs with rotary on (18 sound in the oracle), 
 |---|---|---|
 | Rotary / Leslie | B3 median 5.4 dB with the rotary off, 9.3 to 9.5 dB as programmed, with either Leslie model | open: the rotor phase of the two runs is not aligned, so phase and model are not separated |
 | Vibrato / chorus | rotary off, B3 options on: 6 programs without vibrato 4.2 dB, 12 with vibrato 6.0 dB | open |
-| Organ octave shift | the firmware limits it (below) | open, OQ93 |
-| `B3 Dual Samba` | 21 dB in every mode; both layers store +2 and play +1 in the LLE at note 60 | the octave limit, OQ93 |
+| Organ octave shift | the firmware limits it (below) | open, OQ95 |
+| `B3 Dual Samba` | 21 dB in every mode; both layers store +2 and play +1 in the LLE at note 60 | the octave limit, OQ95 |
 
 ### The firmware limits the organ octave shift
 
@@ -119,6 +119,6 @@ The oracle side is `tools/lle_full_census.py` (`run_oracle`, variant `dry`) over
 
 ## Follow-ups
 
-1. OQ93: the ARM routine that limits the organ octave shift per zone.
+1. OQ95: the ARM routine that limits the organ octave shift per zone.
 2. Align the rotor phase (or compare over several rotor turns) before attributing the B3 rotary gap.
 3. B3 vibrato / chorus depth against the oracle.

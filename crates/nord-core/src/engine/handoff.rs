@@ -95,6 +95,15 @@ impl ProgramState {
                 self.synth_c.note_off(n);
             }
         }
+        for (id, synth) in [
+            (LayerId::SynthA, &mut self.synth_a),
+            (LayerId::SynthB, &mut self.synth_b),
+            (LayerId::SynthC, &mut self.synth_c),
+        ] {
+            if on(id) {
+                synth.release_latched();
+            }
+        }
     }
 }
 
@@ -155,6 +164,12 @@ impl Stage4Engine {
                 &mut s.compressor_amount,
             );
             swap(&mut self.fx_sharing, &mut s.fx_sharing);
+            if self.program_performance {
+                swap(&mut self.pedals.pstick, &mut s.pstick);
+                swap(&mut self.pedals.pstick_range, &mut s.pstick_range);
+                // the swapped-in layers carry the bend of their own capture
+                self.refresh_pedal_routing();
+            }
         }
         let bpm = self.master_clock.bpm;
         for (i, fx) in self.fx_chains.iter_mut().enumerate() {

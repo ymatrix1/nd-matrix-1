@@ -169,6 +169,8 @@ Structure VERIFIED by the manual (pp. 48-53); every waveform shape constant belo
 
 `Stage4Engine::apply_fx_sharing` runs at the start of `process_block` (field copies only). Callers that drive `render_frame` directly call it after changing settings. All modes default off, so default rendering is bit-identical (existing golden tests unchanged). Limitation: the TO ROTARY bus keeps its own rotor phase, independent of the organ's rotor.
 
+**Program GLOBAL flags** (opt-in `--program-fx-global`, `Stage4Engine::set_program_fx_global`, `engine/program_globals.rs`): a loaded program replaces `FxSharing` with its stored Compressor / Delay / Reverb GLOBAL flags (45 of 384 factory programs; GROUP is not stored and is cleared). Only off to on re-applies the loaded program, so later panel edits stay. The source layer is the first sounding layer of scene I (ASSUMED; no effect on factory programs, whose flagged effects are identical in every layer). Off by default: against the per-layer render the engine differs by -78 dB or less, and the firmware also changes the layer sender's scale cells under Reverb GLOBAL, which is not ported (OQ94, [program-globals](../research/program-globals.md)).
+
 ### 2.9 Layer Effects panel model (`ns4-hcuh`, B8f)
 
 The classic panel renderer for this section was removed (6556cf61). The Modern UI (`crates/nord-gui/src/modern_ui/bays/effects.rs`) draws Layer Effects and sends `AudioCommand::Fx(FxEdit)` (`audio/edits/fx.rs`; allocation-free `apply`, every value clamped). The table describes the `FxUi` model (`panel/ui_state/fx/`); its button gestures (focus, Shift / hold, GROUP / GLOBAL toggles, tap tempo) have no caller in the Modern UI (TD-37).

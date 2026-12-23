@@ -19,7 +19,7 @@ use super::fw_super1::super1_sample;
 use super::fw_super2::{prepare, super24_sample, Super24State};
 use super::fw_sync::sync2_core;
 use super::fw_sync1::sync1_core;
-use super::fw_sync3::sync3_core;
+use super::fw_sync3::{sync3_core, sync3_pulse};
 use super::fw_sync6::{sync6_core, sync7_core, sync8_core};
 use super::fw_wave::WaveBankState;
 use super::gain_dezip::SY_FRAME_RATE_HZ;
@@ -68,6 +68,8 @@ pub enum FwStage {
     Sync2,
     /// SYNC waves 3..5 (stage `0x122C5C`, square edges on a table-driven sync phase, high pass).
     Sync3,
+    /// `Sync3` with the pulse word of SYNC waves 4 and 5 (`fw_pure.rs`).
+    Sync3Pulse(u32),
     /// SYNC wave 6 (stage `0x1239BE`, `Sync3` family without pulse word and high pass).
     Sync6,
     /// SYNC wave 7 (stage `0x123C7C`, three stacked edges and the SYNC 6 ramp).
@@ -199,6 +201,7 @@ impl FwStageState {
             FwStage::ShapeSineRes => shape_sine_res(t, i_sy, ctrl),
             FwStage::Sync2 => sync2_core(t, i_sy, ctrl),
             FwStage::Sync3 => self.hp.process(sync3_core(t, i_sy, ctrl)),
+            FwStage::Sync3Pulse(word) => self.hp.process(sync3_pulse(t, i_sy, ctrl, word)),
             FwStage::Sync1 => self.hp.process(sync1_core(t, i_sy, ctrl)),
             FwStage::Sync6 => sync6_core(t, i_sy, ctrl),
             FwStage::Sync7 => sync7_core(t, i_sy, ctrl),

@@ -135,8 +135,11 @@ pub fn apply_realtime(
         // The spent box / replaced bank is freed by the reaper, not here.
         AudioCommand::LoadProgram(prog) => {
             engine.apply_program(&prog);
-            // A program starts without GROUP / GLOBAL (the panel clears its flags too).
-            engine.fx_sharing = nord_core::engine::FxSharing::default();
+            // A program starts without GROUP / GLOBAL (the panel clears its flags too), unless
+            // `--program-fx-global` has just set its stored GLOBAL flags.
+            if !engine.program_fx_global {
+                engine.fx_sharing = nord_core::engine::FxSharing::default();
+            }
             bin.put(Garbage::Program(prog));
         }
         AudioCommand::LoadPianoSound { slot_b, sound } => {
@@ -175,6 +178,18 @@ mod tests {
             AudioCallback::new(standalone_engine(48_000.0), rx, channels, meter),
             tx,
         )
+    }
+
+    #[test]
+    fn a_realtime_program_load_keeps_its_global_flags_under_the_switch() {
+        let (mut cb, tx) = callback(2);
+        cb.engine.set_program_fx_global(true);
+        let mut prog = nord_core::cbin::ProgramDecoded::default();
+        prog.global.global_fx.reverb = true;
+        tx.send(AudioCommand::LoadProgram(Box::new(prog))).unwrap();
+        let mut data = [0.0f32; 256];
+        cb.run(&mut data, render_frame_to_f32);
+        assert!(cb.engine.fx_sharing.reverb_global.is_some());
     }
 
     #[test]

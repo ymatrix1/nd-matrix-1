@@ -154,6 +154,12 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
         o.synth_fw_lfo_law = false;
     }
     // D327: the resonance pass smoother is the default in both modes; the opt-out turns it off in both.
+    if has("--synth-pure-waves") {
+        o.synth_pure_waves = true;
+    }
+    if has("--legacy-synth-pure-waves") {
+        o.synth_pure_waves = false;
+    }
     if has("--legacy-synth-res-smooth") {
         o.synth_res_smooth = false;
     }

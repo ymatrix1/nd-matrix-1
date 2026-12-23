@@ -310,6 +310,13 @@ pub struct GlobalProgramDecoded {
     /// [`super::synth_sustain`]). Filled by [`ProgramDecoded::from_cbin_file`]; read-only.
     #[serde(default = "super::synth_sustain::default_flags")]
     pub synth_sustain: [bool; 3],
+    /// GLOBAL effect modes (`Edt_Com_kEffects{Cmp,Dly,Rvb}Global`, see [`super::program_flags`]).
+    #[serde(default)]
+    pub global_fx: super::program_flags::GlobalFxFlags,
+    /// KB Hold and pitch stick switches (see [`super::program_perf`]). Filled by
+    /// [`ProgramDecoded::from_cbin_file`]; read-only.
+    #[serde(default)]
+    pub performance: super::program_perf::PerformanceFlags,
     #[serde(skip)]
     raw_payload: Vec<u8>,
 }
@@ -335,6 +342,8 @@ impl Default for GlobalProgramDecoded {
             scene_2_mask: 0b0111_1111,
             kb_zone: super::kb_zone::default_codes(),
             synth_sustain: super::synth_sustain::default_flags(),
+            global_fx: Default::default(),
+            performance: Default::default(),
             raw_payload: Vec::new(),
         }
     }
@@ -355,6 +364,8 @@ impl PartialEq for GlobalProgramDecoded {
             && self.scene_1_mask == other.scene_1_mask
             && self.scene_2_mask == other.scene_2_mask
             && self.kb_zone == other.kb_zone
+            && self.global_fx == other.global_fx
+            && self.performance == other.performance
     }
 }
 
@@ -419,6 +430,8 @@ impl GlobalProgramDecoded {
             scene_2_mask,
             kb_zone: super::kb_zone::default_codes(),
             synth_sustain: super::synth_sustain::default_flags(),
+            global_fx: super::program_flags::GlobalFxFlags::read(slice)?,
+            performance: Default::default(),
             raw_payload: slice[..Self::PAYLOAD_LEN].to_vec(),
         })
     }
@@ -449,6 +462,8 @@ impl GlobalProgramDecoded {
         w.set_bit_pos(35)?;
         let rate = (self.tempo_bpm - 30.0).round().clamp(0.0, 255.0) as u32;
         w.write_bits(rate, 8)?;
+
+        self.global_fx.write(&mut w)?;
 
         w.set_bit_pos(284)?;
         w.write_bits(u32::from(self.section_enable_i & 0x07), 3)?;
@@ -538,6 +553,7 @@ impl ProgramDecoded {
 
         global.kb_zone = super::kb_zone::read_codes(&cbin.payload)?;
         global.synth_sustain = super::synth_sustain::read_flags(&cbin.payload)?;
+        global.performance = super::program_perf::PerformanceFlags::read(&cbin.payload)?;
 
         let bank_letter = (b'A' + (cbin.header.bank_index as u8).min(7)) as char;
         let prog_num = (cbin.header.location_index % 48) + 1;

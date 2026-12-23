@@ -1,5 +1,6 @@
 //! Analog oscillator waveforms of `SynthLayer` (`Saw`, `SuperSaw`, `Pulse`, `Triangle`, `Sine`).
 
+use super::fw_pure::{pure_pulse, pure_sine, pure_triangle, PureWave};
 use super::fw_shape::fw_shape_wave;
 use super::hw_saw::saw_wave;
 use super::p_block::PBlock;
@@ -25,7 +26,18 @@ impl SynthLayer {
         eff_freq: f32,
         inv_fs: f32,
         supersaw_phases: &mut [f32; SUPERSAW_VOICES],
+        pure: Option<PureWave>,
     ) -> f32 {
+        // The firmware stage of the program's wave, while the waveform still is that wave's.
+        let i_sy = eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ;
+        match (pure, waveform) {
+            (Some(PureWave::Sine), VaWaveform::Sine) => return pure_sine(t, i_sy),
+            (Some(PureWave::Triangle), VaWaveform::Triangle) => return pure_triangle(t, i_sy),
+            (Some(PureWave::Pulse(word)), VaWaveform::Pulse) => {
+                return pure_pulse(t, dt, i_sy, word)
+            }
+            _ => {}
+        }
         match waveform {
             VaWaveform::Saw => {
                 let first = saw_wave(saw_model, t, dt, inv_fs);
@@ -110,6 +122,7 @@ mod tests {
             100.0,
             1.0 / 48_000.0,
             &mut ph,
+            None,
         )
     }
 

@@ -77,7 +77,7 @@ fn wave_pc(stage: FwStage) -> u32 {
         ShapeSineRes => 0x12_2f1f,
         Sync1 => 0x12_26dd,
         Sync2 => 0x12_2a32,
-        Sync3 => 0x12_2c5c,
+        Sync3 | Sync3Pulse(_) => 0x12_2c5c,
         Sync6 => 0x12_39be,
         Sync7 => 0x12_3c7c,
         Sync8 => 0x12_3fe9,

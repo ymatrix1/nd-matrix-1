@@ -20,7 +20,7 @@ The native core matches the firmware, with the LLE as oracle.
 - [x] What is left is recorded with its evidence.
 
 ## Out of Scope
-Changing a default; the Leslie and vibrato gaps; the octave limit per keyboard zone (OQ93).
+Changing a default; the Leslie and vibrato gaps; the octave limit per keyboard zone (OQ95).
 
 ## Summary of Changes
 `--pipe2-wave on`; the B3 stage windows widened to 80 words and `b3-fw-keys.csv` rebuilt; `lle_census_native --organ-only`; `docs/research/organ-dry-gap-by-model.md`.

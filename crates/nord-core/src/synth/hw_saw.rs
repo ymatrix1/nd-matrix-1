@@ -60,7 +60,7 @@ pub fn firmware_blep_step(t: f32) -> f32 {
 
 /// The wave without the high-pitch fade: `1 - 2 p + d(t)`.
 #[inline]
-fn firmware_saw_core(phase: f32, inc: f32) -> f32 {
+pub(super) fn firmware_saw_core(phase: f32, inc: f32) -> f32 {
     let t = if phase < 0.5 {
         phase / inc
     } else {

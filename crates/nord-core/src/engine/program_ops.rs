@@ -72,6 +72,10 @@ impl Stage4Engine {
                 self.held_transpose[channel][note as usize] = 0;
             }
         }
+        // KB Hold: a latched note has no hold count left and its Note Off returns early.
+        for synth in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c] {
+            synth.release_latched();
+        }
         // Extern layers: their notes sound on the MIDI out, so release those too and forget the
         // transmitted pitches (`sent_note`), or a later Note Off would pair with a stale entry.
         for i in 0..3 {

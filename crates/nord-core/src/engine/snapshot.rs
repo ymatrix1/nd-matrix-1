@@ -33,6 +33,10 @@ pub struct ProgramState {
     pub(super) tempo_bpm: f32,
     pub(super) compressor_amount: f32,
     pub(super) fx_sharing: FxSharing,
+    /// PSTICK switches and Synth bend ranges. Restored only under `program_performance`, where
+    /// they belong to the program; otherwise they stay panel settings.
+    pub(super) pstick: [bool; 7],
+    pub(super) pstick_range: [i8; 7],
 }
 
 impl ProgramState {
@@ -90,6 +94,13 @@ pub(super) fn released_organ(layer: &OrganLayer) -> Box<OrganLayer> {
     copy
 }
 
+/// [`released`] for a synth layer, KB Hold's latched notes included.
+pub(super) fn released_synth(layer: &SynthLayer) -> Box<SynthLayer> {
+    let mut copy = released(layer, |l, n| l.note_off(n));
+    copy.release_latched();
+    copy
+}
+
 /// Clones `layer` onto the heap with every note released (all 128 note-offs on the copy).
 pub(super) fn released<L: Clone>(layer: &L, off: impl Fn(&mut L, u8)) -> Box<L> {
     let mut copy = Box::new(layer.clone());
@@ -107,9 +118,9 @@ impl Stage4Engine {
             organ_b: released_organ(&self.organ_b),
             piano_a: released(&self.piano_a, |l, n| l.note_off(n)),
             piano_b: released(&self.piano_b, |l, n| l.note_off(n)),
-            synth_a: released(&self.synth_a, |l, n| l.note_off(n)),
-            synth_b: released(&self.synth_b, |l, n| l.note_off(n)),
-            synth_c: released(&self.synth_c, |l, n| l.note_off(n)),
+            synth_a: released_synth(&self.synth_a),
+            synth_b: released_synth(&self.synth_b),
+            synth_c: released_synth(&self.synth_c),
             fx: std::array::from_fn(|i| FxParams::capture(&self.fx_chains[i])),
             layer_levels: self.layer_levels,
             synth_cutoff_morph: self.synth_cutoff_morph,
@@ -124,6 +135,8 @@ impl Stage4Engine {
             tempo_bpm: self.master_clock.bpm,
             compressor_amount: self.master_bus.compressor_amount,
             fx_sharing: self.fx_sharing,
+            pstick: self.pedals.pstick,
+            pstick_range: self.pedals.pstick_range,
         })
     }
 
@@ -166,6 +179,11 @@ impl Stage4Engine {
         self.stored_transpose = s.stored_transpose;
         self.set_program_level_db(s.program_level_db);
         self.fx_sharing = s.fx_sharing;
+        if self.program_performance {
+            self.pedals.pstick = s.pstick;
+            self.pedals.pstick_range = s.pstick_range;
+            self.refresh_pedal_routing();
+        }
         self.master_clock.bpm = s.tempo_bpm;
         self.master_bus.compressor_amount = s.compressor_amount;
         for fx in self.fx_chains.iter_mut() {

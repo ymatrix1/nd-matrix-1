@@ -180,6 +180,18 @@ pub const VARIANTS: &[Variant] = &[
         &["--synth-sustain-pedal"],
         "ASSUMED",
     ),
+    v(
+        "program_fx_global",
+        "fx",
+        &["--program-fx-global"],
+        "ASSUMED",
+    ),
+    v(
+        "program_performance",
+        "synth",
+        &["--program-performance"],
+        "ASSUMED",
+    ),
     v("measured_laws", "synth", &["--measured-laws"], "EMPIRICAL"),
     v(
         "sample_pitch_fw",

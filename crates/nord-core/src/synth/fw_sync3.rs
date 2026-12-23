@@ -16,7 +16,8 @@ use super::fw_sync::sync_ratio;
 use super::hw_saw::{SAW_A, SAW_B, SAW_C};
 
 /// VERIFIED (dump of `DM(0xC15AE)` after a pass of the oracle, `tools/synth_wave_oracle.py`): the
-/// idle pulse word `DM(-8, I1)`. ASSUMED: it stays at this value in the Synth (its writer is open).
+/// idle pulse word `DM(-8, I1)`, also what the ARM writes for SYNC square (wave 3). Waves 4 and 5
+/// have their own words (`fw_pure.rs`).
 pub const PULSE_WORD: u32 = 0x4000_0000;
 
 /// `C (B + clip(A - x, B))`, the saw fade of a pitch-like quantity.
@@ -38,12 +39,18 @@ fn edge(abs_x: f32, c: f32, q: f32) -> f32 {
 /// One sample of the stage before the output high pass (own oscillator, level 1).
 #[inline]
 pub fn sync3_core(t: f32, i_sy: f32, shape: f32) -> f32 {
+    sync3_pulse(t, i_sy, shape, PULSE_WORD)
+}
+
+/// [`sync3_core`] with the pulse word `DM(-8, I1)` of the wave (`fw_pure.rs`).
+#[inline]
+pub fn sync3_pulse(t: f32, i_sy: f32, shape: f32, pulse_word: u32) -> f32 {
     let a = (2.0 * i_sy).max(1e-9);
     let h = sync_ratio(shape);
     let ah = a * h;
     let e = 1.0 - (4.0 * ah).min(1.0);
     // the pulse word as a signed fraction `p` (a phase offset of `p / 2` cycles)
-    let p = PULSE_WORD as i32 as f32 / 2_147_483_648.0;
+    let p = pulse_word as i32 as f32 / 2_147_483_648.0;
     let r = 2.0 * (p - 0.5);
     let w1 = r.max(-e).min(e);
     let c1 = 0.5 + 0.5 * w1;

@@ -375,8 +375,14 @@ impl SynthLayer {
         self.perf.phys_keys[note_idx] = true;
     }
 
-    /// Releases every note that only KB Hold keeps alive.
-    pub(super) fn release_latched(&mut self) {
+    /// Voices with the gate open.
+    #[cfg(test)]
+    pub(crate) fn gated_voices(&self) -> usize {
+        self.voices.iter().filter(|v| v.active && v.gate).count()
+    }
+
+    /// Releases every note that only KB Hold keeps alive (the switch itself is left alone).
+    pub(crate) fn release_latched(&mut self) {
         for n in 0..128usize {
             if self.held_keys[n] && !self.perf.phys_keys[n] {
                 self.held_keys[n] = false;

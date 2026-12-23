@@ -66,6 +66,11 @@ fn set_mode(state: &mut Stage4PanelState, tab: usize, on: bool) -> Vec<FxEdit> {
     match tab {
         TAB_GLB => {
             for unit in [Unit::Delay, Unit::Comp, Unit::Reverb] {
+                // a GLOBAL already on from a loaded program may have another source: the tab's
+                // edits go to the Organ, so it becomes the source
+                if on && ui.global_of(unit).is_some_and(|slot| slot != 0) {
+                    out.extend(ui.toggle_global(unit, 0));
+                }
                 if ui.global_of(unit).is_some() != on {
                     out.extend(ui.toggle_global(unit, 0));
                 }
@@ -168,6 +173,16 @@ mod tests {
             (sh.delay_global, sh.comp_global, sh.reverb_global),
             (None, None, None)
         );
+    }
+
+    /// A program loaded with GLOBAL on has its source on the Piano layer; `Glb` edits the Organ.
+    #[test]
+    fn glb_tab_moves_the_source_of_a_loaded_global_to_the_organ() {
+        let mut s = Stage4PanelState::default();
+        s.fx_ui.global_reverb = Some(1);
+        let e = select_tab(&mut s, TAB_GLB);
+        assert_eq!(sharing(&s).reverb_global, Some(0));
+        assert!(matches!(e.last(), Some(FxEdit::Sharing(sh)) if sh.reverb_global == Some(0)));
     }
 
     #[test]

@@ -137,6 +137,9 @@ Morphable parameters of bit width `W` occupy `4W + 3` bits:
 - `12..24`: 3×4b split position settings `0..10` -> keys `[36, 41, 48, 53, 60, 65, 72, 77, 84, 89, 96]` (VERIFIED: firmware data `0xC02D8370`; the decode used a 10-entry table without 36 until 2026-11-14, [zone-key-ranges](../research/zone-key-ranges.md)).
 - `24..30`: 3×2b crossfade width (`0=Off, 1=Small, 2=Large`).
 - `35..43`: `MasterClockRate` (8b; BPM = `30 + val`).
+- `43..45`: `MasterClockKbdSync`; `45..47`: `FxSectionFocus` (not decoded).
+- `47`, `48`, `49`: Compressor, Delay, Reverb GLOBAL (`Edt_Com_kEffects{Cmp,Dly,Rvb}Global`, 1b each; `cbin/program_flags.rs`, read and written). Bit 49 VERIFIED by firmware recall, 47 and 48 by the field order ([program-globals](../research/program-globals.md)). GROUP modes are not stored. There is **no master compressor field**: the firmware parameter table has none, and `GlobalProgramDecoded::master_compressor` always reads 0.
+- Performance switches (read-only, `cbin/program_perf.rs`, VERIFIED by firmware recall, [program-performance](../research/program-performance.md)): organ PSTICK at organ section bit `76`; piano PSTICK at piano section bits `120`, `216`; Synth `KbdHoldEnableCommon` at synth section bit `207`; per Synth layer block `+66` PSTICK, `+67..71` pitch stick range index, `+134` KB Hold layer switch.
 - `284..287`: `SectionEnable_I` (`bit2=Org, bit1=Pno, bit0=Syn`); `287..290`: `SectionEnable_II`.
 
 #### Organ Block (`0x11`, `135` Bytes = 2×`0x03` + `0x36`)

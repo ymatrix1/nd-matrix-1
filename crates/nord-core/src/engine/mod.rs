@@ -65,7 +65,9 @@ mod program;
 mod program_export;
 mod program_fx;
 mod program_fx_export;
+mod program_globals;
 mod program_ops;
+mod program_perf;
 mod pstick;
 mod routing;
 mod section_edit;
@@ -249,6 +251,12 @@ pub struct Stage4Engine {
     /// Opt-in (`--synth-sustain-pedal`): the Synth layers follow the SUSTPED bit of the loaded
     /// program (`cbin::synth_sustain`), and the firmware default (on) when no program is loaded.
     pub synth_sustain_program: bool,
+    /// Opt-in (`--program-fx-global`): a loaded program sets [`Stage4Engine::fx_sharing`] from its
+    /// GLOBAL effect flags (`cbin::program_flags`). Set with `set_program_fx_global`.
+    pub program_fx_global: bool,
+    /// Opt-in (`--program-performance`): a loaded program sets the pitch stick routing and Synth
+    /// ranges and the Synth KB Hold (`cbin::program_perf`). Set with `set_program_performance`.
+    pub program_performance: bool,
     /// Copy/Paste buffer; survives program changes. Control thread only.
     pub clipboard: Option<Clip>,
     /// Single-level Undo snapshot. Control thread only.
@@ -357,6 +365,8 @@ impl Stage4Engine {
             synth_layer_law: true,
             leslie_parked: [None, None, None],
             synth_sustain_program: false,
+            program_fx_global: false,
+            program_performance: false,
             clipboard: None,
             undo: undo::UndoSlot::default(),
             undo_hint: UndoHint::default(),
