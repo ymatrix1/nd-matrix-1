@@ -66,6 +66,7 @@ impl SynthLayer {
         self.arp_firmware_gate = old.arp_firmware_gate;
         self.arp_accent_law = old.arp_accent_law;
         self.set_arp_range_law(old.arp_range_law);
+        self.set_arp_step_law(old.arp_step_law);
         // samples and velocity
         self.sample_kernel_by_key = old.sample_kernel_by_key;
         self.sample_pitch_fw = old.sample_pitch_fw;

@@ -9,7 +9,7 @@ impl SynthMorphSet {
     /// result goes to `arp_range_morphed`, so neither a live edit nor a saved program sees it.
     pub(super) fn apply_arp_range(&mut self, ctrl: &MorphControllers, synth: &mut SynthLayer) {
         synth.arp_range_morphed = None;
-        let on = synth.arp_range_law && synth.arp_mode != ArpMode::Gate;
+        let on = synth.arm_range_scale() && synth.arp_mode != ArpMode::Gate;
         if on && active(&self.arp_range) {
             self.arp_range.base = field(synth, ARP_RANGE_SLOT);
             let norm = self.arp_range.evaluate(ctrl);

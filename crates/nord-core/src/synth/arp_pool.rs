@@ -135,10 +135,16 @@ fn thirds_of_range_raw(raw: u8) -> u32 {
 }
 
 impl SynthLayer {
+    /// Whether the RANGE panel steps are the ARM's detents. Both ARM laws read the stored value
+    /// as positions, so playback, the panel and STORE must use the same scale.
+    pub(crate) fn arm_range_scale(&self) -> bool {
+        self.arp_range_law || self.arp_step_law
+    }
+
     /// The panel range (thirds of an octave above one, `0..=9`) a stored RANGE value shows:
-    /// the ARM's positions under `arp_range_law`, else the old linear scale.
+    /// the ARM's positions under `arm_range_scale`, else the old linear scale.
     pub(crate) fn range_thirds_of(&self, raw: u8) -> u32 {
-        if self.arp_range_law {
+        if self.arm_range_scale() {
             thirds_of_range_raw(raw)
         } else {
             (f32::from(raw.min(127)) / 127.0 * 9.0).round() as u32
@@ -147,20 +153,30 @@ impl SynthLayer {
 
     /// The stored RANGE value written for a panel range of `thirds`.
     pub(crate) fn range_raw_for(&self, thirds: u32) -> f32 {
-        if self.arp_range_law {
+        if self.arm_range_scale() {
             range_raw_of_thirds(thirds)
         } else {
             thirds.min(9) as f32 * 127.0 / 9.0
         }
     }
 
-    /// Switches `arp_range_law`. A panel range that still is the loaded program's is read again
-    /// from the stored value, so the order of loading and switching does not matter.
+    /// Switches `arp_range_law`.
     pub fn set_arp_range_law(&mut self, on: bool) {
+        self.switch_range_scale(|synth| synth.arp_range_law = on);
+    }
+
+    /// Switches `arp_step_law`.
+    pub fn set_arp_step_law(&mut self, on: bool) {
+        self.switch_range_scale(|synth| synth.arp_step_law = on);
+    }
+
+    /// Runs `switch`. A panel range that still is the loaded program's is read again from the
+    /// stored value, so the order of loading and switching does not matter.
+    fn switch_range_scale(&mut self, switch: impl FnOnce(&mut Self)) {
         let panel = u32::from(self.arp_octave_range.clamp(1, 4) - 1) * 3
             + u32::from(self.perf.range_extra_thirds);
         let unedited = self.range_thirds_of(self.arp_range_raw) == panel;
-        self.arp_range_law = on;
+        switch(self);
         if unedited {
             let thirds = self.range_thirds_of(self.arp_range_raw) as u8;
             self.arp_octave_range = 1 + thirds / 3;

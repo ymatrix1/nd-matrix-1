@@ -24,6 +24,7 @@ mod arp_gate;
 mod arp_order;
 mod arp_pool;
 pub mod arp_rate;
+mod arp_step_law;
 mod dsp;
 pub mod filter_gain;
 mod fm_unison;
@@ -667,6 +668,13 @@ pub struct SynthLayer {
     /// The firmware walk builds its pool with the ARM's RANGE law (`arp_pool::counted_pool`)
     /// instead of the interpolated span. Off by default.
     pub arp_range_law: bool,
+    /// Opt-in `--synth-arp-step-law`: the ARM's step selector for Arp and Poly, and its step count
+    /// with KB Sync off (`arp_step_law.rs`, `docs/research/arp-step-law.md`).
+    pub arp_step_law: bool,
+    /// Program direction (`0` Up, `1` Down, `2` Up/Down, `3` Random), which Poly also walks
+    /// under `arp_step_law`.
+    pub arp_direction: u8,
+    arp_law_rng: arp_step_law::ArpRng,
     /// Stored RANGE value `0..=127` of the program (`apply_arp_modes`); the firmware walk reads its
     /// span while it still projects onto `arp_octave_range` and `perf.range_extra_thirds`.
     pub arp_range_raw: u8,
@@ -884,6 +892,9 @@ impl SynthLayer {
             arp_octave_range: 1,
             arp_firmware_walk: true,
             arp_range_law: false,
+            arp_step_law: false,
+            arp_direction: 0,
+            arp_law_rng: Default::default(),
             arp_accent_law: false,
             arp_range_raw: 0,
             arp_range_morphed: None,

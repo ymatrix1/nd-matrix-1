@@ -44,6 +44,9 @@ impl SynthGroup {
             }
             Self::Arp => {
                 dst.arp_mode = src.arp_mode;
+                // Poly walks the direction; the ARM laws read the stored RANGE value.
+                dst.arp_direction = src.arp_direction;
+                dst.arp_range_raw = src.arp_range_raw;
                 dst.arp_octave_range = src.arp_octave_range;
                 dst.arp_rate_bpm = src.arp_rate_bpm;
                 dst.perf.gate_env = src.perf.gate_env;
@@ -117,11 +120,14 @@ mod tests {
         let mut b = SynthLayer::new(48_000.0);
         a.perf.zigzag = true;
         a.perf.range_extra_thirds = 2;
+        a.arp_direction = 1;
+        a.arp_range_raw = 47;
         a.customize_preset(2);
         a.set_step_gate(1, 7);
         SynthGroup::Arp.copy(&a, &mut b);
         assert!(b.perf.zigzag && b.perf.pattern_custom);
         assert_eq!(b.perf.range_extra_thirds, 2);
+        assert_eq!((b.arp_direction, b.arp_range_raw), (1, 47));
         assert_eq!(b.perf.custom, a.perf.custom);
     }
 }

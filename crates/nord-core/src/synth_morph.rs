@@ -28,7 +28,7 @@ pub struct SynthMorphSet {
     /// Played only with `synth_osc_env_morph` (D206).
     pub osc_env_amount: MorphParameter,
     /// Arpeggiator Range (`kArpRange`, `0..127`): played only under `SynthLayer::arp_range_law`
-    /// outside Gate mode.
+    /// or `arp_step_law`, outside Gate mode.
     pub arp_range: MorphParameter,
     /// Base pulse width of the loaded wave (`pulse_base_width`), needed to redo Osc Ctrl.
     pub pulse_base: f32,

@@ -67,6 +67,15 @@ fn the_wheel_moves_the_range_only_under_the_range_law() {
 }
 
 #[test]
+fn the_step_law_alone_plays_the_range_morph() {
+    let (mut set, mut synth) = loaded(7, 22);
+    synth.arp_range_law = false;
+    synth.set_arp_step_law(true);
+    set.apply(&wheel(1.0), &mut synth);
+    assert_eq!(synth.arp_range_morphed, Some(29));
+}
+
+#[test]
 fn a_fraction_rounds_to_the_nearest_step_half_up() {
     for (w, raw) in [(0.25, 7), (0.5, 8), (0.75, 8)] {
         let (mut set, mut synth) = loaded(7, 1);

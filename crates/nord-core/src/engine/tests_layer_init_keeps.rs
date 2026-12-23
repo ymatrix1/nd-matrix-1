@@ -60,6 +60,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_fw_osc_ctrl: true,
         synth_octave_limit: true,
         synth_arp_range_law: true,
+        synth_arp_step_law: true,
         synth_arp_accent_law: true,
         synth_glide_law: true,
         synth_mono_return_law: true,

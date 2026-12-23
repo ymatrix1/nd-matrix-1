@@ -78,6 +78,9 @@ pub enum SynthParam {
     VibratoDepth(f32),
     VibratoDelay(f32),
     ArpMode(ArpMode),
+    /// Arpeggiator direction (`0..=3`: Up, Down, Up/Down, Random). The Arp modes carry it
+    /// themselves; Poly walks it and STORE keeps it in every mode.
+    ArpDirection(u8),
     ArpRange(u8),
     ArpRate(f32),
     GateEnv(f32),
@@ -172,6 +175,7 @@ impl SynthParam {
             P::VibratoDepth(c) => l.vibrato_depth_cents = c.clamp(0.0, 100.0),
             P::VibratoDelay(s) => l.vibrato_delay_sec = s.clamp(0.0, 2.0),
             P::ArpMode(m) => l.arp_mode = m,
+            P::ArpDirection(d) => l.arp_direction = d.min(3),
             P::ArpRange(o) => l.arp_octave_range = o.clamp(1, 4),
             P::ArpRate(bpm) => l.arp_rate_bpm = bpm.clamp(ARP_MIN_BPM, ARP_MAX_BPM),
             P::GateEnv(g) => l.perf.gate_env = g.clamp(0.0, 1.0),
@@ -406,6 +410,8 @@ mod tests {
         assert_eq!(l.vibrato_depth_cents, 30.0);
         assert_eq!(l.vibrato_delay_sec, 0.7);
         SynthParam::ArpMode(ArpMode::Gate).apply(&mut l);
+        SynthParam::ArpDirection(9).apply(&mut l);
+        assert_eq!(l.arp_direction, 3);
         SynthParam::ArpRange(0).apply(&mut l);
         SynthParam::ArpRate(600.0).apply(&mut l);
         assert_eq!(

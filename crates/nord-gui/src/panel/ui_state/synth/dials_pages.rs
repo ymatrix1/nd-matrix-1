@@ -29,6 +29,7 @@ impl SynthUi {
                 self.edit(Scope::Arp, SynthParam::ArpMode(t.arp_engine_mode()), |l| {
                     l.arp_dir = dir
                 });
+                self.edit(Scope::Arp, SynthParam::ArpDirection(dir), |_| {});
             }
             (1, _) => self.set_zigzag(steps > 0),
             (2, 1) => {
@@ -134,6 +135,12 @@ mod tests {
         assert!(
             params(&mut s).contains(&SynthParam::ArpMode(nord_core::synth_types::ArpMode::Down))
         );
+        s.take_edits();
+        // In Poly the mode does not change with the dial, so the direction is sent on its own.
+        s.layer_mut().arp_kind = 1;
+        s.turn_dial(1, 1, false);
+        assert!(params(&mut s).contains(&SynthParam::ArpDirection(2)));
+        s.layer_mut().arp_kind = 0;
         s.take_edits();
         s.turn_dial(2, 1, false);
         assert!(s.layer().zigzag);

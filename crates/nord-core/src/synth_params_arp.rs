@@ -43,6 +43,7 @@ fn rate_raw(dec: &SynthLayerDecoded) -> usize {
 /// Applies mode, direction, zig zag, Master Clock sync, KB sync and range to `synth`.
 pub fn apply_arp_modes(synth: &mut SynthLayer, dec: &SynthLayerDecoded) {
     synth.arp_mode = engine_arp_mode(dec);
+    synth.arp_direction = dec.arp.direction;
     let perf = &mut synth.perf;
     perf.zigzag = dec.arp.zigzag;
     perf.kb_sync = dec.arp.kb_sync;
@@ -68,24 +69,28 @@ fn rate_raw_for_division(idx: usize) -> usize {
 }
 
 /// Inverse of [`apply_arp_modes`] (and of `arp_rate_bpm`): writes the engine's arpeggiator state
-/// into `dec`. A stored value that still projects onto the engine value stays (the RANGE raw
-/// spreads over 10 detents, the Rate raw over 9 divisions), so only an edit changes bits.
+/// into `dec`. RANGE is the raw value that plays (`SynthLayer::panel_range_raw`). A stored Rate
+/// that still projects onto the engine's division stays (the raw spreads over 9 divisions). Only
+/// an edit changes bits.
 pub fn invert_arp_modes(synth: &SynthLayer, dec: &mut SynthLayerDecoded) {
     let perf = &synth.perf;
     dec.arp_enabled = synth.arp_mode != ArpMode::Off;
     if engine_arp_mode(dec) != synth.arp_mode {
-        let (mode, direction) = match synth.arp_mode {
-            ArpMode::Poly => (1, dec.arp.direction),
-            ArpMode::Gate => (2, dec.arp.direction),
-            ArpMode::Down => (0, 1),
-            ArpMode::UpDown => (0, 2),
-            ArpMode::Random => (0, 3),
-            ArpMode::Up => (0, 0),
-            ArpMode::Off => (dec.arp.mode, dec.arp.direction),
+        dec.arp.mode = match synth.arp_mode {
+            ArpMode::Poly => 1,
+            ArpMode::Gate => 2,
+            ArpMode::Up | ArpMode::Down | ArpMode::UpDown | ArpMode::Random => 0,
+            ArpMode::Off => dec.arp.mode,
         };
-        dec.arp.mode = mode;
-        dec.arp.direction = direction;
     }
+    // An Arp mode carries its direction; Poly, Gate and a stopped arpeggiator keep the panel's.
+    dec.arp.direction = match synth.arp_mode {
+        ArpMode::Up => 0,
+        ArpMode::Down => 1,
+        ArpMode::UpDown => 2,
+        ArpMode::Random => 3,
+        ArpMode::Poly | ArpMode::Gate | ArpMode::Off => synth.arp_direction,
+    };
     dec.arp.zigzag = perf.zigzag;
     dec.arp.kb_sync = perf.kb_sync;
     dec.arp.mst_clk = perf.arp_clock_sync;
@@ -94,10 +99,9 @@ pub fn invert_arp_modes(synth: &SynthLayer, dec: &mut SynthLayerDecoded) {
             dec.arp.range = (perf.gate_env.clamp(0.0, 1.0) * 127.0).round() as u8;
         }
     } else {
-        let thirds = synth.arp_octave_range.saturating_sub(1) * 3 + perf.range_extra_thirds;
-        if synth.range_thirds_of(dec.arp.range) != u32::from(thirds) {
-            dec.arp.range = synth.range_raw_for(u32::from(thirds)).round() as u8;
-        }
+        // The walk and the ARM laws play the raw value itself, so two values of one panel step
+        // differ: store the one that plays.
+        dec.arp.range = synth.panel_range_raw().round() as u8;
     }
     let division = usize::from(perf.arp_division.index()).min(CLOCK_DIVISIONS - 1);
     if dec.arp.mst_clk && CLOCK_DIVISIONS * rate_raw(dec) / 128 != division {
@@ -120,9 +124,10 @@ pub fn sync_arp_modes(
     use crate::synth_params_export::sync;
     sync!(dec, inv, rf, s;
         arp_enabled => arp_mode, arp.mode => arp_mode, arp.direction => arp_mode,
+        arp.direction => arp_direction,
         arp.zigzag => perf.zigzag, arp.kb_sync => perf.kb_sync, arp.mst_clk => perf.arp_clock_sync,
         arp.range => perf.gate_env, arp.range => arp_octave_range,
-        arp.range => perf.range_extra_thirds,
+        arp.range => perf.range_extra_thirds, arp.range => arp_range_raw,
         arp_bpm => arp_rate_bpm, arp_bpm => perf.arp_division,
         arp_rate_raw => arp_rate_bpm, arp_rate_raw => perf.arp_division,
     );
@@ -202,6 +207,7 @@ mod tests {
         );
         let mut s = applied(&dec);
         assert_eq!(s.arp_mode, ArpMode::Poly);
+        assert_eq!(s.arp_direction, dec.arp.direction, "Poly walks it");
         s.arp_rate_bpm = 480.0;
         for note in [60, 64, 67] {
             s.note_on(note, 100);
@@ -319,6 +325,74 @@ mod tests {
             n += 1;
         }
         assert_eq!(n, 2 * CLOCK_DIVISIONS);
+    }
+
+    #[test]
+    fn under_the_step_law_alone_a_panel_range_reloads_with_the_same_notes() {
+        let law = || {
+            let mut s = SynthLayer::new(48_000.0);
+            s.set_arp_step_law(true);
+            s.arp_mode = ArpMode::Up;
+            s
+        };
+        for thirds in 0..=9u8 {
+            let mut s = law();
+            s.arp_octave_range = 1 + thirds / 3;
+            s.perf.range_extra_thirds = thirds % 3;
+            let mut dec = layer(SynthArpDecoded::default(), true);
+            invert_arp_modes(&s, &mut dec);
+            let mut back = law();
+            apply_arp_modes(&mut back, &dec);
+            assert_eq!(back.panel_range_raw(), s.panel_range_raw(), "{thirds}");
+        }
+    }
+
+    #[test]
+    fn store_keeps_the_raw_range_that_plays_and_an_unedited_one_bit_for_bit() {
+        let cutoff = crate::morph::MorphParameter::new(0.0);
+        // Both pairs show one panel step and play a different number of notes.
+        for (step_law, stored, played) in [(false, 16, 8), (true, 24, 16)] {
+            let store = |raw: u8, edit: Option<u8>| {
+                let base = layer(
+                    SynthArpDecoded {
+                        range: raw,
+                        ..Default::default()
+                    },
+                    true,
+                );
+                let mut s = SynthLayer::new(48_000.0);
+                s.set_arp_step_law(step_law);
+                crate::synth_params::apply_decoded_layer(&mut s, &mut cutoff.clone(), &base);
+                if let Some(raw) = edit {
+                    s.arp_range_raw = raw; // as GROUP copies it from another layer
+                }
+                let mut dec = base.clone();
+                crate::synth_params_export::export_decoded_layer(&s, &cutoff, &mut dec);
+                let mut inverted = base;
+                invert_arp_modes(&s, &mut inverted);
+                (dec.arp.range, inverted.arp.range)
+            };
+            assert_eq!(store(stored, Some(played)), (played, played));
+            for raw in 0..=127 {
+                assert_eq!(store(raw, None), (raw, raw), "step law {step_law}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_direction_edited_in_poly_is_stored() {
+        let poly = SynthArpDecoded {
+            mode: 1,
+            ..Default::default()
+        };
+        let base = layer(poly, true);
+        let mut s = SynthLayer::new(48_000.0);
+        let cutoff = crate::morph::MorphParameter::new(0.0);
+        crate::synth_params::apply_decoded_layer(&mut s, &mut cutoff.clone(), &base);
+        s.arp_direction = 1;
+        let mut dec = base.clone();
+        crate::synth_params_export::export_decoded_layer(&s, &cutoff, &mut dec);
+        assert_eq!(dec.arp.direction, 1);
     }
 
     #[test]

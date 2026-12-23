@@ -110,6 +110,7 @@ impl SynthLayerUi {
             VIBRATO_DELAYS[usize::from(self.vib_delay) % 4],
         ));
         f(SynthParam::ArpMode(self.arp_engine_mode()));
+        f(SynthParam::ArpDirection(self.arp_dir));
         f(SynthParam::ArpRange(self.arp_octaves()));
         f(SynthParam::ArpRate(self.arp_rate));
         f(SynthParam::GateEnv(self.gate_env));

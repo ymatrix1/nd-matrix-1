@@ -109,10 +109,39 @@ Setup: core 2 stream from `tools/arm_dsp_capture.py`, plus `synth_env_trace.prog
 | Native `--synth-fw-cutoff`, velocity 100 | 328 Hz | -34.7 dB | 9.6 dB |
 
 - The port's cutoff and filter response follow the LLE. **No port change follows from this.**
-- The remaining gap is small next to the default's. Part of it is the SUPER oscillator: without the filter the centroid (whole steady window) is 577 Hz on the LLE with program Osc Ctrl, 452 Hz native and 720 Hz with `--synth-fw-osc-ctrl`. Not isolated.
+- The remaining gap is small next to the default's. The oscillator part is looked at in s3d.
 - The hardware clip is darker than this LLE render and was not compared with it. The velocity and settings behind the clip were not established here, so the clip result stays unexplained.
 
+The native rows of the whole-voice table also summed the program's three unison voices, while the LLE tap is one voice (s3d).
+
 **Mega Line: no conclusion.** It has three layers and only layer A got the words; after the key the measured channel reads 52 + 12 semitones, not layer A's 77, so the measurement is of a voice without them.
+
+## 3d. SUPER oscillator of Silk Pad against the LLE: nothing to port
+
+Stage `0x121D6D` (strip word 0), filter replaced by the null stage, one voice on both sides, LFO off (common word 8 = 0; native `--unison 0 --no-lfo`), Osc Ctrl set on both (`--osc-ctrl`), note 60, **4 s hold**. A 0.3 s window depends on the start phases of the eight saws and gave non-monotonic differences.
+
+Harmonics 2 to 8 relative to harmonic 1 (dB, energy around each harmonic):
+
+| Osc Ctrl knob | LLE | Native |
+|---|---|---|
+| 0 | -7 -10 -15 -16 -17 -18 -20 | -9 -12 -18 -18 -18 -22 -21 |
+| 44 (Silk Pad) | -6 -10 -12 -14 -16 -17 -18 | -6 -10 -13 -14 -16 -18 -19 |
+| 96 | -6 -10 -12 -14 -16 -17 -18 | -6 -10 -12 -14 -16 -17 -18 |
+| 127 | -6 -10 -12 -14 -16 -17 -19 | -6 -10 -12 -14 -16 -17 -19 |
+
+Band energy at knob 44, relative to the 200 to 330 Hz band:
+
+| Band | LLE | Native |
+|---|---|---|
+| 0.2 to 2 kHz | 1.8 | 1.6 |
+| 2 to 5 kHz | -11.1 | -11.8 |
+| 5 to 10 kHz | -16.7 | -18.8 |
+| 10 to 20 kHz | -21.9 | -28.6 |
+
+- The default native render and `--synth-fw-osc-ctrl` are identical here, so the knob law is the same; the 720 Hz of an earlier run came from the LFO law of the switch, which was not compared.
+- Above 10 kHz native has 7 dB less. The LLE tap is the voice record at 86.8 kHz, before any rate conversion, so this is not evidence of a port error. Not isolated.
+- At knob 0 harmonics differ by up to 4 dB (all eight saws at one frequency, so start phases decide).
+- Levels were not compared (one channel record against the layer output).
 
 ## 4. Hardware clips (17-clip D22 guard)
 
@@ -162,5 +191,5 @@ python tools/synth_validate.py summary fw_cutoff_guard.json
 
 - Compare the `pad_silk` hardware clip with the LLE render of s3c, to see whether the firmware itself is brighter than the clip.
 - Mega Line: inject the words of all three layers before comparing (s3c).
-- SUPER oscillator: native against LLE without the filter, with program Osc Ctrl (s3c).
+- LFO to Osc Ctrl on SUPER: the default and `--synth-fw-osc-ctrl` laws against the LLE, with the LFO rate word injected.
 - LLE check of envelope, LFO and key terms on the full machine.

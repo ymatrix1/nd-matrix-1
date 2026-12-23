@@ -59,6 +59,22 @@ fn fw_pitch_of(opts: &FirmwareOptions) -> bool {
     opts.synth_osc_env_morph && opts.firmware_morph
 }
 
+/// Isolation flags for oracle comparisons: `--no-filter` bypasses the filter, `--no-lfo` zeroes
+/// the LFO amount so the oscillator control is static, `--osc-ctrl KNOB` sets Osc Ctrl `0..127`.
+fn isolate(layer: &mut SynthLayer, args: &[String]) -> Result<(), String> {
+    if args.iter().any(|a| a == "--no-filter") {
+        layer.filter_on = false;
+    }
+    if args.iter().any(|a| a == "--no-lfo") {
+        layer.lfo_amount = 0.0;
+    }
+    if let Some(k) = flag(args, "--osc-ctrl") {
+        let knob: u8 = k.parse().map_err(|_| "bad --osc-ctrl")?;
+        layer.supersaw_detune = f32::from(knob.min(127)) / 127.0;
+    }
+    Ok(())
+}
+
 fn run(args: &[String]) -> Result<(), String> {
     let path = args
         .get(1)
@@ -97,9 +113,7 @@ fn run(args: &[String]) -> Result<(), String> {
         let steps: f32 = a.parse().map_err(|_| "bad --osc-env-amount")?;
         layer.osc_env_amount = (steps / 60.0).clamp(-1.0, 1.0);
     }
-    if args.iter().any(|a| a == "--no-filter") {
-        layer.filter_on = false;
-    }
+    isolate(layer, args)?;
     if let Some(u) = flag(args, "--unison") {
         layer.unison = u.parse().map_err(|_| "bad --unison")?;
     }
@@ -163,6 +177,19 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn isolate_changes_only_what_was_asked() {
+        let mut l = SynthLayer::new(FS);
+        l.filter_on = true;
+        l.lfo_amount = 0.5;
+        isolate(&mut l, &["--no-lfo".to_string()]).unwrap();
+        assert!(l.filter_on && l.lfo_amount == 0.0);
+        isolate(&mut l, &["--no-filter".to_string()]).unwrap();
+        assert!(!l.filter_on);
+        isolate(&mut l, &["--osc-ctrl".to_string(), "127".to_string()]).unwrap();
+        assert_eq!(l.supersaw_detune, 1.0);
+    }
 
     #[test]
     fn render_layer_gives_one_frame_per_step_and_a_held_note_is_audible() {

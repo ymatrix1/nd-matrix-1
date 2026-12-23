@@ -408,7 +408,7 @@ Beans (parent `ns4-lle1`): G19 `ns4-zyx9`, G07 `ns4-dowg`, G01 `ns4-5m4r`, G08 `
 | G33 | Layer pan field decoded but unused | 35 / 67 | 2 | 514 of 581 layers read 0, so the field may not be a pan; find the ARM consumer first. |
 | G20 | Master Clock sync: LFO ignores it, arpeggiator tempo coupling open (OQ39) | 22 / 38 | 3 | LFO clock sync is decoded and dropped; arpeggiator coupling is OQ39. |
 | G15 | WAVE oscillators play a synthetic 64-table bank | 12 / 14 | 5 | Wrong kind of sound on 12 programs; needs the firmware wave tables (runtime loading only, D128) and the id mapping of `--synth-wave-bank`. |
-| G22 | Arpeggiator RANDOM, ZIGZAG, Poly and KB sync are native assumptions | 18 / 23 | 3 | RANDOM, ZIGZAG, Poly, KB sync: no ARM capture. |
+| G22 | Arpeggiator RANDOM, ZIGZAG, Poly and KB sync are native assumptions | 18 / 23 | 3 | RANDOM, ZIGZAG, Poly, KB sync: no ARM capture. 2026-12-23: captured and ported as opt-in `--synth-arp-step-law` ([arp-step-law](arp-step-law.md)). |
 | G32 | Pitch Stick enable and range of the program are not decoded | 21 / 36 | 2 | Pitch Stick enable and range are program fields that no decoder reads. |
 | G29 | Osc envelope to pitch depth: 12 semitone default against the 48 semitone firmware law | 9 / 12 | 4 | 12 semitone default against 48 st (VERIFIED, opt-in `osc_env_fw_pitch`). |
 | G25 | SAMPLES Natural / No Dyn / Fast Atk option (kSmpDynamic) not decoded | 10 / 18 | 3 | `kSmpDynamic` (sound `+125`) is non-zero on 18 sample layers; decode it and find its effect on zone choice and attack. |
