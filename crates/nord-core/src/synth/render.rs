@@ -351,13 +351,17 @@ impl SynthLayer {
             let ctrl = fw_ctrl.then(|| {
                 let env = if self.osc_env_to_pitch {
                     0.0
-                } else if self.osc_env_velocity {
-                    // VERIFIED: the control word takes amount times level times `G / 128`
-                    // (`tools/synth_velocity_apply.py depth`, 7 of 7 key bytes).
-                    let key = super::fw_velocity::key_byte(v.velocity);
-                    self.osc_env_amount * v.oenv * super::fw_velocity::filter_factor(key)
                 } else {
-                    self.osc_env_amount * v.oenv
+                    let term = fw_osc_ctrl::env_term(self.osc_env_amount, v.oenv);
+                    if self.osc_env_velocity {
+                        // VERIFIED: the control word takes the term times `G / 128`, at both
+                        // signs (`tools/synth_osc_ctrl_law.py`; 7 key bytes of a positive amount,
+                        // `tools/synth_velocity_apply.py depth`).
+                        let key = super::fw_velocity::key_byte(v.velocity);
+                        term * super::fw_velocity::filter_factor(key)
+                    } else {
+                        term
+                    }
                 };
                 // the live Osc Ctrl dial of an FM layer writes `fm_amount` only
                 let knob = if self.osc_mode == SynthOscMode::Fm {

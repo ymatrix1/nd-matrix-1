@@ -315,7 +315,7 @@ s5  = clip(knob + (A/254) (wave + 1) + env, 0, 1)       stages that read the spr
 s19 = clip((A/127) wave + env, -1, 1)                   Shape triangle and square
 ```
 
-`knob = kOscCtrl / 127`, `A` the stored LFO amount (0 unless the LFO points at Osc Ctrl), `wave` the LFO value `-1..1`, `env` the oscillator envelope level times `Env Amt / 60` (0 when the envelope points at pitch).
+`knob = kOscCtrl / 127`, `A` the stored LFO amount (0 unless the LFO points at Osc Ctrl), `wave` the LFO value `-1..1`, `env` the oscillator envelope term (0 when the envelope points at pitch). With `a = Env Amt / 60` and the envelope level `L` it is `a L` for `a >= 0` and `|a| (1 - L)` for `a < 0`, so a negative amount starts open and closes ([synth-osc-ctrl-law](../research/synth-osc-ctrl-law.md) s1.1).
 
 | Oscillator | With the switch on |
 |---|---|

@@ -11,8 +11,8 @@
 //! ```
 //!
 //! `knob` is `kOscCtrl / 127`, `A / 127` the LFO amount (only when the LFO points at Osc Ctrl),
-//! `wave` the LFO value `-1..=1` and `env` the oscillator envelope level times `Env Amt / 60` (only
-//! when the envelope points at Osc Ctrl).
+//! `wave` the LFO value `-1..=1` and `env` the oscillator envelope term ([`env_term`], only when the
+//! envelope points at Osc Ctrl).
 //!
 //! The sample player, the WAVE bank, the PURE waves, noise and MISC 0 / 1 never read either word,
 //! so they keep ignoring Osc Ctrl.
@@ -31,6 +31,19 @@ const LFO_OFFSET: f32 = 1.0;
 /// (`docs/research/synth-osc-ctrl-law.md` s2).
 const SPREAD_DEPTH_SCALE: f32 = 0.5;
 
+/// Envelope term of both control words for the Osc Env Amount `a` (`Env Amt / 60`, `-1..=1`) and the
+/// envelope level `L` (`0..=1`): `a L` for a positive amount and `|a| (1 - L)` for a negative one, so
+/// a negative amount starts at `|a|` and closes as the envelope rises. Osc Env velocity scales the
+/// whole term by `G / 128`.
+///
+/// VERIFIED: the ARM writes `-1.0` to strip word 24 (`DM 0xE0018`) at program recall, and with it the
+/// ORG core 2 envelope chain `DM(0xC1192)` gives these values at both signs
+/// (`tools/synth_osc_ctrl_law.py`, `docs/research/synth-osc-ctrl-law.md` s1.1).
+#[inline]
+pub(super) fn env_term(amount: f32, level: f32) -> f32 {
+    amount * level + (-amount).max(0.0)
+}
+
 /// The two control words of one voice and sample.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct CtrlWords {
@@ -41,8 +54,8 @@ pub(super) struct CtrlWords {
 }
 
 /// The control words for the knob `0..=1`, the LFO amount `0..=1` (zero unless the LFO points at
-/// Osc Ctrl), the LFO value `-1..=1` and the envelope term (`level * Env Amt / 60`, zero unless the
-/// envelope points at Osc Ctrl).
+/// Osc Ctrl), the LFO value `-1..=1` and the envelope term ([`env_term`], zero unless the envelope
+/// points at Osc Ctrl).
 #[inline]
 pub(super) fn ctrl_words(knob: f32, lfo_amount: f32, lfo_val: f32, env: f32) -> CtrlWords {
     let spread_lfo = SPREAD_DEPTH_SCALE * lfo_amount * (lfo_val + LFO_OFFSET);
@@ -97,7 +110,7 @@ mod tests {
         // (knob 127ths, envelope level, s5)
         for (knob, env, s5) in [
             (0.0, 0.496_43, 0.496_44),
-            (32.0, -0.496_42, 0.0),
+            (32.0, 0.003_57, 0.255_54),
             (32.0, 0.248_21, 0.500_19),
             (100.0, 0.496_43, 1.0),
         ] {
@@ -110,6 +123,16 @@ mod tests {
         // the same depth word 0.25 as the A/127 form of the Shape stages, at `lfo = wave + 1`
         let w = ctrl_words(64.0 / 127.0, 0.25, 0.999_99, 0.0);
         assert!(close(w.shape_mod, 0.25), "{}", w.shape_mod);
+    }
+
+    /// Oracle readings of the envelope chain at one pass: `+0.5` gives the level, `-0.5` the rest.
+    #[test]
+    fn a_negative_amount_reads_the_rest_of_the_envelope() {
+        let level = 0.009_47 / 0.5;
+        assert!(close(env_term(0.5, level), 0.009_47));
+        assert!(close(env_term(-0.5, level), 0.490_52));
+        assert_eq!((env_term(-0.5, 0.0), env_term(-0.5, 1.0)), (0.5, 0.0));
+        assert_eq!((env_term(0.0, 0.3), env_term(1.0, 0.0)), (0.0, 0.0));
     }
 
     #[test]

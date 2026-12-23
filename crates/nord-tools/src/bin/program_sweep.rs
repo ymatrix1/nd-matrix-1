@@ -13,7 +13,8 @@
 //! `--legacy-piano-touch` force the firmware Touch curves on / off in both modes; `--wheel`,
 //! `--aftertouch` and `--pedal` send that controller value (0..127) before the notes, so the
 //! morph law is exercised);
-//! `tools/program_sweep.py` drives it. Output
+//! `tools/program_sweep.py` drives it. An argument that nothing reads is an error. Each render
+//! also reports `clamped_frames`, the frames the master bus clamped. Output
 //! holds derived numbers only (no audio, no firmware or sample content). Release build only: a
 //! debug build overflows the stack in the FX chains.
 
@@ -22,8 +23,9 @@ use nord_core::engine::Stage4Engine;
 use nord_core::render::render_timeline;
 use nord_core::render_opts::FirmwareOptions;
 use nord_core::sinc::key_rule::kernel_for_key;
-use nord_core::sweep::{analyze, rms_delta_db};
+use nord_core::sweep::{analyze, rms_delta_db, RenderStats};
 use nord_core::synth::SynthSampleSound;
+use nord_tools::sweep_args::check_args;
 use nord_tools::sweep_flags::{apply_legacy_flags, controller_events};
 use nord_tools::sweep_load::{
     build_engine, events, flag, load_sounds, panic_message, piano_of, synth_of, PianoCache,
@@ -49,6 +51,13 @@ fn sample_kernels(s: &SynthSampleSound) -> Vec<usize> {
     (0..6).filter(|&k| seen[k]).collect()
 }
 
+/// One render of the output line: the health statistics plus the master bus clamp count.
+fn render_json(stats: &RenderStats, clamped_frames: u64) -> Result<Value, String> {
+    let mut v = serde_json::to_value(stats).map_err(|e| e.to_string())?;
+    v["clamped_frames"] = json!(clamped_frames);
+    Ok(v)
+}
+
 /// `--synth-velocity` forces the firmware law on (the default since D142), `--legacy-synth-velocity`
 /// forces the linear blend; the legacy flag wins.
 fn apply_synth_velocity_flags(o: &mut FirmwareOptions, args: &[String]) {
@@ -72,11 +81,19 @@ fn apply_piano_touch_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
 }
 
+/// Every switch that changes the options of both modes.
+fn apply_switches(o: &mut FirmwareOptions, args: &[String]) {
+    apply_synth_velocity_flags(o, args);
+    apply_piano_touch_flags(o, args);
+    apply_legacy_flags(o, args);
+}
+
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
     let path = args
         .get(1)
         .ok_or("usage: program_sweep <backup.ns4b> [--frames N] [--limit N] [--only S] [--every K] [--notes a,b] [--velocity V]")?;
+    check_args(&args[2..], apply_switches, &["--legacy-1khz-tick"])?;
     let frames: usize = flag(&args, "--frames")
         .and_then(|v| v.parse().ok())
         .unwrap_or(96_000);
@@ -126,9 +143,7 @@ fn main() -> Result<(), String> {
         ),
     ];
     for (_, o) in &mut modes {
-        apply_synth_velocity_flags(o, &args);
-        apply_piano_touch_flags(o, &args);
-        apply_legacy_flags(o, &args);
+        apply_switches(o, &args);
     }
     let byte = |name: &str| flag(&args, name).and_then(|v| v.parse::<u8>().ok());
     let controls = controller_events(byte("--wheel"), byte("--aftertouch"), byte("--pedal"));
@@ -154,10 +169,10 @@ fn main() -> Result<(), String> {
                 let mut timeline = controls.clone();
                 timeline.extend(events(&notes, velocity, hold));
                 let (l, r) = render_timeline(&mut engine, &timeline, frames);
-                analyze(&l, &r)
+                (analyze(&l, &r), engine.master_bus.clamped_frames)
             }));
             let value = match result {
-                Ok(s) => serde_json::to_value(s).map_err(|e| e.to_string())?,
+                Ok((s, clamped)) => render_json(&s, clamped)?,
                 Err(p) => json!({ "panic": panic_message(p) }),
             };
             runs.insert((*label).to_string(), value);
@@ -238,6 +253,25 @@ mod tests {
         assert!(o.piano_touch);
         apply_piano_touch_flags(&mut o, &args(&["--piano-touch", "--legacy-piano-touch"]));
         assert!(!o.piano_touch);
+    }
+
+    #[test]
+    fn a_render_line_carries_the_clamp_count() {
+        let v = render_json(&analyze(&[1.0], &[0.0]), 7).unwrap();
+        assert_eq!(v["clamped_frames"], 7);
+        assert_eq!(v["clipped"], 1);
+    }
+
+    #[test]
+    fn the_switches_of_this_binary_pass_the_argument_check() {
+        let a = args(&[
+            "--synth-velocity",
+            "--legacy-synth-velocity",
+            "--piano-touch",
+            "--legacy-piano-touch",
+        ]);
+        check_args(&a, apply_switches, &[]).unwrap();
+        assert!(check_args(&args(&["--nope"]), apply_switches, &[]).is_err());
     }
 
     #[test]

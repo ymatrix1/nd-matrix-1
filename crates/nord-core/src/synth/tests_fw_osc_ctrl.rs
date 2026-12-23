@@ -170,3 +170,25 @@ fn the_live_fm_dial_still_turns_with_the_switch() {
     };
     assert_ne!(at(0.1), at(0.9));
 }
+
+/// `|a| (1 - L)`: with the knob at 0, a negative amount opens the word at note-on and closes it as
+/// the envelope rises. `a L` would stay clipped at 0 for the whole note.
+#[test]
+fn a_negative_envelope_amount_opens_at_note_on_and_closes_when_held() {
+    let play = |amount: f32| {
+        let mut s = layer(FwStage::ShapeSine, true);
+        s.supersaw_detune = 0.0;
+        s.fm_amount = 0.0;
+        s.osc_env_amount = amount;
+        s.osc_env_attack_sec = 0.02;
+        s.osc_env_decay_sec = 45.0;
+        render(s)
+    };
+    let (none, negative) = (play(0.0), play(-1.0));
+    let apart = |r: std::ops::Range<usize>| {
+        r.map(|i| (none[i] - negative[i]).abs())
+            .fold(0.0_f32, f32::max)
+    };
+    assert!(apart(0..480) > 0.05, "{}", apart(0..480));
+    assert!(apart(4_000..4_800) < apart(0..480) / 4.0);
+}

@@ -13,7 +13,11 @@ The ORG core 2 pass builds, per channel, the words the oscillator stages read:
 offsets (0 here), `w20` the Env To Osc Ctrl flag, `lfo` the smoothed `wave + offset` of the LFO
 (`DM(0xC1E34)`; the ARM writes offset 1 for the stages that read `s5` and 0 for Shape triangle and
 square) and `env` the oscillator envelope chain (`DM(0xC1192)`), which already includes the
-Env Amt of common word 12. The probe pokes the words the ARM writes, presses a key, and compares the
+Env Amt of common word 12: with the `-1.0` the ARM writes to strip word 24, `a L` for an amount
+`a >= 0` and `|a| (1 - L)` for `a < 0` (:func:`envelope_term`), times `G / 128` with Osc Env
+velocity, where the ARM sends the amount to `0x182` instead.
+
+The probe pokes the words the ARM writes, presses a key, and compares the
 oracle words with :func:`control_words` fed the oracle's own `lfo` and `env`.
 
 `docs/research/synth-osc-ctrl-law.md`. Only derived numbers appear; the image stays local.
@@ -39,6 +43,11 @@ LFO_OFFSET = 0xC13A9
 # strip 0 word 20.
 MSG_KNOB, MSG_DEPTH, MSG_ENV_AMT, MSG_ENV_FLAG = 0x2EE, 0x2F0, 0x2F4, 20
 MSG_OSC_ADR = (32, 33, 34)
+# VERIFIED (ARM recall capture, `docs/research/synth-osc-ctrl-law.md` s1.1): strip word 24 is -1.0
+# at every program recall, and the amount of an envelope with velocity goes to word 0x182.
+MSG_ENV_REST, MSG_ENV_AMT_VEL = 24, 0x182
+# Slow attack, held decay: the level is still rising at the last pass, so both signs are visible.
+SLOW_ADR = (0x1A000000, 0x3F000000, 0x00000000)
 # Fastest attack, held decay, fastest release of the oscillator envelope chain (ADR words).
 FAST_ADR = (0xC0000000, 0x3F000000, 0x00000000)
 KEY_PASS, PASSES, TOLERANCE = 1500, 3000, 1e-4
@@ -77,6 +86,13 @@ def value(word: int) -> float:
     return struct.unpack("<f", struct.pack("<I", word & 0xFFFFFFFF))[0]
 
 
+def envelope_term(amount: float, level: float, key_byte: int | None = None) -> float:
+    """The envelope chain for the amount `-1..1` and the level `0..1`; `key_byte` `0..127` when Osc
+    Env velocity is on (`G = key_byte`, 128 at 127)."""
+    g = 1.0 if key_byte is None else (128 if key_byte >= 127 else key_byte) / 128
+    return g * (amount * level + max(-amount, 0.0))
+
+
 def messages(knob: int, depth: float, env_amt: float) -> list[tuple[int, int, int]]:
     """The `(pass, address, word)` messages of one case."""
     words = {
@@ -84,6 +100,7 @@ def messages(knob: int, depth: float, env_amt: float) -> list[tuple[int, int, in
         MSG_DEPTH: bits(depth),
         MSG_ENV_AMT: bits(env_amt),
         MSG_ENV_FLAG: bits(1.0),
+        MSG_ENV_REST: bits(-1.0),
     }
     words.update(zip(MSG_OSC_ADR, FAST_ADR, strict=True))
     return [(0, a, w) for a, w in words.items()]
@@ -113,6 +130,52 @@ def run_case(
     }
 
 
+def key_word(key_byte: int | None) -> int:
+    """The ARM's note-on word of middle C: byte 1 is `0x80 + g` (`keydown-zones.md` s7), here
+    `g = key_byte`, or 127 for a run without velocity."""
+    return probe.voice_word(60, 0x80 + (127 if key_byte is None else key_byte))
+
+
+def envelope_messages(amount: float, velocity: bool) -> list[tuple[int, int, int]]:
+    """Messages of one envelope-chain run with the slow attack."""
+    msgs = [m for m in messages(64, 0.0, 0.0 if velocity else amount) if m[1] not in MSG_OSC_ADR]
+    msgs += [(0, a, w) for a, w in zip(MSG_OSC_ADR, SLOW_ADR, strict=True)]
+    if velocity:
+        msgs.append((0, MSG_ENV_AMT_VEL, bits(amount)))
+    return msgs
+
+
+def run_envelope(
+    sharc_org: str, image: str, amount: float, key_byte: int | None
+) -> float:  # pragma: no cover - needs the local firmware image
+    """The envelope chain at the last pass, key held since `KEY_PASS`."""
+    rows = adr.run_script(
+        sharc_org,
+        image,
+        PASSES,
+        msgs=envelope_messages(amount, key_byte is not None),
+        pokes=[(KEY_PASS, adr.CONTROLLER, key_word(key_byte))],
+        bufs=[f"{ENV:#x}:1:f32"],
+    )
+    return value(rows[(PASSES - 1, 0)][0])
+
+
+def envelope_errors(
+    sharc_org: str, image: str
+) -> list[float]:  # pragma: no cover - needs the local firmware image
+    """Errors of both signs against the law, with the level read from the `+amount` run."""
+    out = []
+    for amount in (0.5, 0.15):
+        level = run_envelope(sharc_org, image, amount, None) / amount
+        for signed, key_byte in ((-amount, None), (amount, 64), (-amount, 64), (-amount, 127)):
+            got = run_envelope(sharc_org, image, signed, key_byte)
+            want = envelope_term(signed, level, key_byte)
+            out.append(abs(got - want))
+            case = f"amount {signed:+.2f} key byte {key_byte} level {level:.5f}"
+            print(f"{case}: {got:.5f} err={out[-1]:.2e}")
+    return out
+
+
 def errors(case: tuple[int, float, float, float], got: dict[str, float]) -> list[float]:
     """Absolute errors of `s5`, `s17`, `s19` against the law."""
     knob, depth, _, _ = case
@@ -131,6 +194,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
         err = max(errors(case, got))
         worst = max(worst, err)
         print(case, " ".join(f"{k}={v:.5f}" for k, v in got.items()), f"err={err:.2e}")
+    worst = max([worst, *envelope_errors(ns.sharc_org, ns.image)])
     print(f"worst error {worst:.2e}")
     return 0 if worst <= TOLERANCE else 1
 

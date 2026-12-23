@@ -19,15 +19,37 @@ s19 = clip((w10 + p) lfo + w20 env, +-1)                        DM(19, I2),  0xC
 | `w8` | strip copy of common word 6, `-0.5 + knob / 127` (`kOscCtrl`) | probe cases; the ARM law is in [synth-osc-ctrl-fixed](synth-osc-ctrl-fixed.md) | VERIFIED |
 | `w10` | strip copy of common word 8, the LFO depth | probe cases, ARM recall (s2) | VERIFIED |
 | `lfo` | smoothed `wave + DM(0xC13A9)`, read at `DM(0xC1E34)`; the offset word is per stage (s2) | probe cases, [synth-lfo-output](synth-lfo-output.md) | VERIFIED |
-| `env` | oscillator envelope chain `DM(0xC1192)`, already scaled by common word 12 (`Env Amt / 60`) | probe cases | VERIFIED |
+| `env` | oscillator envelope chain `DM(0xC1192)`, already scaled by common word 12 (`Env Amt / 60`); both signs in s1.1 | probe cases | VERIFIED |
 | `w20` | strip word 20: 1 when the envelope points at Osc Ctrl, 0 when it points at pitch | ARM recall | VERIFIED |
 | `o`, `p` | second offsets (`DM(0xC271A)`, `DM(0xC271C)`) | zero in the runs; other writers not searched | ASSUMED zero |
 
-Command (7 cases of knob, depth, envelope amount and LFO offset; worst error 7.8e-6 against the law fed the oracle's own `lfo` and `env`):
+Command (7 cases of knob, depth, envelope amount and LFO offset against the law fed the oracle's own `lfo` and `env`, then 6 runs of the envelope chain of s1.1; worst error 7.8e-6):
 
 ```bash
 python tools/synth_osc_ctrl_law.py --image DIR/core2_sram.bin
 ```
+
+### 1.1 The envelope term at both signs
+
+For the amount `a = Env Amt / 60` and the envelope level `L`:
+
+```text
+env = G/128 (a L)            a >= 0
+env = G/128 (|a| (1 - L))    a < 0
+```
+
+A negative amount starts at `|a|` and closes as the envelope rises. With Osc Env velocity `G` is the `g` of the key word, whose byte 1 is `0x80 + g` ([keydown-zones](keydown-zones.md) s7), and reads 128 at 127; without it the factor is 1. VERIFIED, `tools/synth_osc_ctrl_law.py`.
+
+| Evidence | Detail |
+|---|---|
+| The word that does it | strip word 24 (`DM 0xE0018`) `= -1.0`, sent at every program recall (7 captures with `tools/arm_dsp_capture.py`, ORG core 2). Without it the chain reads `a L` at both signs |
+| Sign | flipping the sign of `Chrome Layer` C (`-21` to `+21`) changes one ARM word, common word 12 |
+| Velocity | with the flag on, the ARM sends the amount to `0x182` and 0 to common word 12; at key byte 64 the whole term is halved |
+| Whole program | the full recall of `Helium Whl` (A, `-9`) in the oracle: the `-9` and `+9` terms add to `0.15` at every pass, before the key, held and released |
+
+The probe of 2026-12-23 before this section did not send word 24 and so read `a L` for negative amounts (D1273). The FM port of the open pull request ymatrix1/nd-matrix-1#1313 reads `a L + |a|` from the LLE, which agrees; with velocity it scales `L` alone, which these runs do not support.
+
+The chain also carries the term with `w20 = 0` (envelope aimed at pitch). Whether the pitch stage reads this chain, and so what Env To Pitch does with a negative amount, is not checked.
 
 `w8` closes the link marked ASSUMED in `synth/p_stage_words.rs`: the word the ARM writes to `DM(0xE02EE)` is the one that reaches `s5`.
 
