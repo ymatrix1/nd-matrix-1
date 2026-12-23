@@ -418,6 +418,9 @@ pub struct FirmwareOptions {
     /// `--b3-processor-fast on|off` (`None` = off): the native f64 routines in the B3 stage
     /// instead of the bit identical ones (not bit identical, about six times less CPU).
     pub b3_processor_fast: Option<bool>,
+    /// `--pipe2-wave on|off` (`None` = off): the `Pipe2` model reads the firmware's y wave of
+    /// the bank (`organ/pipe2_wave.rs`, needs `NS4_WAVE_TABLES`).
+    pub pipe2_wave: Option<bool>,
     /// `--b3-scanner on|off` (`None` = off): the B3 stage runs the firmware vibrato / chorus
     /// scanner for the program's type instead of the native model (needs `--b3-processor on`).
     pub b3_scanner: Option<bool>,
@@ -736,6 +739,7 @@ impl Default for FirmwareOptions {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            pipe2_wave: None,
             b3_scanner: None,
             fx: FirmwareFx::DEFAULT,
             piano_firmware_level: true,
@@ -914,6 +918,7 @@ impl FirmwareOptions {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            pipe2_wave: None,
             b3_scanner: None,
             fx: FirmwareFx::ALL,
             piano_firmware_level: true,
@@ -1127,6 +1132,12 @@ impl FirmwareOptions {
         }
         if let Some(v) = value("--b3-bass-exact") {
             o.b3_bass_exact = Some(parse_on_off("--b3-bass-exact", v)?);
+        }
+        if let Some(v) = value("--pipe2-wave") {
+            o.pipe2_wave = Some(parse_on_off("--pipe2-wave", v)?);
+            if o.pipe2_wave == Some(true) && !crate::organ::pipe2_wave_status()? {
+                return Err("--pipe2-wave on needs NS4_WAVE_TABLES (the OS update file)".into());
+            }
         }
         if let Some(v) = value("--b3-scanner") {
             o.b3_scanner = Some(parse_on_off("--b3-scanner", v)?);
@@ -1616,6 +1627,7 @@ impl FirmwareOptions {
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_scanner(engine, self.b3_scanner);
+        crate::render_opts_organ_click::apply_pipe2_wave(engine, self.pipe2_wave);
         apply_b3_processor(engine, self.b3_processor);
         apply_leslie_firmware_ring(
             engine,
@@ -1780,6 +1792,10 @@ impl FirmwareOptions {
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
+        crate::render_opts_organ_click::apply_pipe2_wave(
+            engine,
+            Some(self.pipe2_wave.unwrap_or(false)),
+        );
         for organ in [&mut engine.organ_a, &mut engine.organ_b] {
             if organ.b3_bass_processor_on() != bass {
                 organ.set_b3_bass_processor(bass);
@@ -2086,6 +2102,9 @@ impl FirmwareOptions {
                     ""
                 }
             ));
+        }
+        if let Some(b) = self.pipe2_wave {
+            parts.push(format!("pipe2-wave={}", if b { "on" } else { "off" }));
         }
         if let Some(b) = self.b3_scanner {
             parts.push(format!("b3-scanner={}", if b { "on" } else { "off" }));
@@ -3466,6 +3485,7 @@ mod tests {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            pipe2_wave: None,
             b3_scanner: None,
             ..FirmwareOptions::firmware_all()
         };
@@ -3642,6 +3662,7 @@ mod tests {
             b3_percussion_envelope: None,
             b3_processor: None,
             b3_processor_fast: None,
+            pipe2_wave: None,
             b3_scanner: None,
             ..Default::default()
         };

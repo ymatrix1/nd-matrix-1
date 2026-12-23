@@ -3,7 +3,7 @@
 //! `organ/b3_key_taper.rs`), `--b3-percussion-weights on|off` (`organ/b3_perc_weights.rs`),
 //! `--b3-wheel-law on|off` (the firmware leakage and Click Level curve, `organ/b3_wheel_law.rs`)
 //! `--vox-vibrato-program on|off` (`engine/vox_vibrato.rs`) and `--vox-key-queue on|off`
-//! (`organ/vox_queue.rs`).
+//! (`organ/vox_queue.rs`), and `--pipe2-wave on|off` (`organ/pipe2_wave.rs`).
 //!
 //! The native organ adds a bandpass noise burst on note-on / note-off (`organ/keyclick.rs`,
 //! ASSUMED, TD-04) that the firmware organ lane does not produce (the LLE lane has no energy
@@ -23,6 +23,17 @@ impl Stage4Engine {
         }
         if matches!(crate::organ::b3_key_weights_status(), Ok(true)) {
             apply_b3_key_weights(self, Some(true));
+        }
+    }
+}
+
+/// Applies `--pipe2-wave` to both organ layers (`None` leaves the engine untouched).
+pub fn apply_pipe2_wave(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        for organ in [&mut engine.organ_a, &mut engine.organ_b] {
+            if on != organ.pipe2_wave_loaded() {
+                organ.set_pipe2_wave(on);
+            }
         }
     }
 }
@@ -110,6 +121,21 @@ pub fn apply_vox_key_queue(engine: &mut Stage4Engine, on: Option<bool>) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_pipe2_wave_option_parses_and_is_off_by_default() {
+        use super::*;
+        use crate::render_opts::FirmwareOptions;
+        assert_eq!(FirmwareOptions::default().pipe2_wave, None);
+        let args = |v: &str| vec!["--pipe2-wave".to_string(), v.to_string()];
+        let off = FirmwareOptions::from_args(&args("off")).unwrap();
+        assert!(off.pipe2_wave == Some(false) && off.summary().contains("pipe2-wave=off"));
+        assert!(FirmwareOptions::from_args(&args("maybe")).is_err());
+        let mut e = Stage4Engine::new(48_000.0);
+        apply_pipe2_wave(&mut e, off.pipe2_wave);
+        apply_pipe2_wave(&mut e, None);
+        assert!(!e.organ_a.pipe2_wave_loaded() && !e.organ_b.pipe2_wave_loaded());
+    }
+
     use super::*;
     use crate::render_opts::FirmwareOptions;
 

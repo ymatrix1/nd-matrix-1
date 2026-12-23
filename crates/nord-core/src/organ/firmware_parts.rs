@@ -1,7 +1,7 @@
 //! Firmware derived organ parts, built where the engine is built, so that switching their option on
 //! between audio blocks neither reads the OS update file nor allocates (D1200).
 //!
-//! Parts: the B3 wheel law, key taper and percussion weight tables, and the Farfisa, B3 Bass and B3
+//! Parts: the B3 wheel law, key taper and percussion weight tables, the Pipe2 wave, and the Farfisa, B3 Bass and B3
 //! processor stages. `Stage4Engine::reserve_audio_stages` fills them. A layer that was never
 //! reserved (offline tools, tests) reads the file when the option is switched on, as before.
 
@@ -15,6 +15,7 @@ use super::b3_wheel_law::{self, B3WheelLaw};
 use super::b3_wheels::B3Wheels;
 use super::farfisa_fw::{self, FarfisaImage};
 use super::farfisa_keys::FarfisaKeys;
+use super::pipe2_wave;
 use super::OrganLayer;
 
 /// The parts of one layer that wait for their option. A built stage is either here or installed
@@ -26,6 +27,7 @@ pub(super) struct FirmwareParts {
     law: Option<Arc<B3WheelLaw>>,
     taper: Option<Arc<B3KeyTaper>>,
     perc: Option<Arc<B3PercWeights>>,
+    pipe2: Option<Arc<[f32]>>,
     pub(super) farfisa: Option<Box<FarfisaKeys>>,
     pub(super) b3_bass: Option<Box<B3BassStage>>,
     pub(super) b3_fw: Option<Box<B3BassStage>>,
@@ -67,6 +69,14 @@ impl FirmwareParts {
 
     pub(super) fn perc(&self) -> Option<Arc<B3PercWeights>> {
         self.table(&self.perc, b3_perc_weights::from_env)
+    }
+
+    pub(super) fn pipe2(&self) -> Option<Arc<[f32]>> {
+        if self.reserved {
+            self.pipe2.clone()
+        } else {
+            pipe2_wave::from_env().ok().flatten()
+        }
     }
 
     /// Builds the stages of the images that exist (allocates).
@@ -117,6 +127,7 @@ impl OrganLayer {
         self.parts.law = b3_wheel_law::from_env().ok().flatten();
         self.parts.taper = b3_key_taper::from_env().ok().flatten();
         self.parts.perc = b3_perc_weights::from_env().ok().flatten();
+        self.parts.pipe2 = pipe2_wave::from_env().ok().flatten();
         let bass = b3_bass_fw::from_env().ok().flatten();
         let farfisa = farfisa_fw::from_env().ok().flatten();
         self.parts.build_stages(bass.as_deref(), farfisa.as_deref());

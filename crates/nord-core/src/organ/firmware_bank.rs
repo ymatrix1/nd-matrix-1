@@ -126,6 +126,9 @@ pub fn implied_frame_rate(wheel0_hz: f64) -> f64 {
 #[derive(Debug, Clone)]
 pub struct ToneBank {
     table: Arc<[f32]>,
+    /// The second wave of the bank (`Pipe2`, `pipe2_wave.rs`), and whether it is read now.
+    alt: Option<Arc<[f32]>>,
+    use_alt: bool,
     steps: [[u32; BANK_WHEELS]; 2],
     phases: [[u32; BANK_WHEELS]; 2],
     copies: bool,
@@ -138,12 +141,34 @@ impl ToneBank {
     pub fn new() -> Self {
         Self {
             table: shared_x_table(),
+            alt: None,
+            use_alt: false,
             steps: [[0; BANK_WHEELS]; 2],
             phases: [[0; BANK_WHEELS]; 2],
             copies: false,
             weights: copy_weights(false),
             fs: 0.0,
         }
+    }
+
+    /// Installs or removes the second wave (no allocation).
+    pub(super) fn set_alt_table(&mut self, alt: Option<Arc<[f32]>>) {
+        self.alt = alt;
+    }
+
+    /// The installed second wave.
+    pub(super) fn alt_table(&self) -> Option<&Arc<[f32]>> {
+        self.alt.as_ref()
+    }
+
+    /// Exchanges the second wave with another bank's (layer replacement).
+    pub(super) fn swap_alt_table(&mut self, other: &mut ToneBank) {
+        std::mem::swap(&mut self.alt, &mut other.alt);
+    }
+
+    /// Reads the second wave from now on, when one is installed.
+    pub(super) fn select_alt(&mut self, on: bool) {
+        self.use_alt = on;
     }
 
     /// Sample rate the steps were computed for (`0.0` before the first `retune`).
@@ -193,7 +218,10 @@ impl ToneBank {
     /// copy is not running). The first output is already advanced by one step (VERIFIED:
     /// accumulate before the read).
     fn step_all(&mut self, a: &mut [f32; BANK_WHEELS], b: &mut [f32; BANK_WHEELS]) {
-        let table = &self.table;
+        let table = match &self.alt {
+            Some(alt) if self.use_alt => alt,
+            _ => &self.table,
+        };
         let read = |p: u32| table[(p >> INDEX_SHIFT) as usize];
         for (w, (oa, ob)) in a.iter_mut().zip(b.iter_mut()).enumerate() {
             self.phases[0][w] = self.phases[0][w].wrapping_add(self.steps[0][w]);

@@ -50,6 +50,7 @@ pub(crate) mod output_level;
 mod percussion_fw_env;
 mod percussion_fw_gain;
 mod percussion_poly;
+mod pipe2_wave;
 mod preset_live;
 mod rotary;
 pub mod rotary_cabinet;
@@ -131,6 +132,7 @@ pub use lane_mix::{gains_for, keep_for_rate, LaneMixer, FIRMWARE_FRAME_RATE_HZ};
 pub use output_level::{
     layer_level_gain, swell_word, OutputLevel, LEGACY_BUS_OVER_UNIT, ORGAN_BUS_GAIN, SWELL_DEFAULT,
 };
+pub use pipe2_wave::firmware_status as pipe2_wave_status;
 pub use rotor_arm::speed_words as leslie_speed_words;
 pub use rotor_stop::{
     clamp_stop_angle, stop_angle_label, STOP_ANGLE_COUNT, STOP_ANGLE_LABELS, STOP_ANGLE_RAD,
@@ -330,6 +332,7 @@ impl OrganLayer {
         std::mem::swap(&mut self.leslie_fw_drive, &mut other.leslie_fw_drive);
         std::mem::swap(&mut self.b3_fw_fast, &mut other.b3_fw_fast);
         std::mem::swap(&mut self.b3_scanner, &mut other.b3_scanner);
+        self.tone_bank.swap_alt_table(&mut other.tone_bank);
         // a stage handed over from the parts has not seen the choice yet
         self.set_b3_processor_fast(self.b3_fw_fast);
     }

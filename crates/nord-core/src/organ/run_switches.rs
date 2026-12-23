@@ -25,6 +25,7 @@ impl OrganLayer {
         self.keep_b3_wheel_law(old);
         self.keep_b3_key_weights(old);
         self.keep_b3_percussion_weights(old);
+        self.keep_pipe2_wave(old);
         // fields, not the setters: a setter would load the stage that `swap_engine_owned` hands over
         self.farfisa_processor = old.farfisa_processor;
         self.b3_bass_processor = old.b3_bass_processor;

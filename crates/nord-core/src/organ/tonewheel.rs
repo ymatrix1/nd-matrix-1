@@ -66,6 +66,7 @@ impl OrganLayer {
 
     /// Re-derives the `u32` phase steps if the sample rate, the vibrato table or Fine Tune changed.
     fn sync_bank(&mut self, copies: bool) {
+        self.tone_bank.select_alt(self.model == OrganModel::Pipe2);
         let fine = clamp_fine_tune(self.effective_fine_cents());
         if self.tone_bank.sample_rate() != self.sample_rate
             || self.tone_bank.copies() != copies
