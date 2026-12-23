@@ -128,7 +128,7 @@ mod tests {
     #[test]
     fn ladder_is_the_closed_form_of_the_image_words() {
         let Some(data) = real_data() else { return };
-        for j in 0..SINES {
+        for (j, &word) in data.sine_ladder.iter().enumerate() {
             let fold = match j {
                 0..=23 => 1.0,
                 24..=31 => 0.75,
@@ -136,7 +136,7 @@ mod tests {
             };
             let want =
                 (f64::from(0x1AE8_9F99u32) * (j as f64 / 12.0).exp2() * fold).min(WORD - 1.0);
-            let got = f64::from(data.sine_ladder[j]);
+            let got = f64::from(word);
             assert!((got / want - 1.0).abs() < 1e-3, "{j}: {got} {want}"); // 0.75 and 0.63 are rounded
         }
     }
