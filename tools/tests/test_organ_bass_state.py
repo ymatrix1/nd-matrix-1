@@ -57,3 +57,11 @@ def test_committed_csv_replays_the_oracle_g_words() -> None:
         "1,1,2,0x3f000000",
         "1,0,0,0x3e800000",
     ]
+
+
+def test_the_window_sizes_follow_the_processor_of_the_model():
+    top = bs.W1_BASE + 60
+    assert bs.window_index(top, 0) == (1, 60)
+    assert bs.window_index(top, 5) is None
+    assert bs.window_index(bs.W2_BASE + 79, 0) == (2, 79)
+    assert bs.window_index(bs.W2_BASE + 68, 5) is None

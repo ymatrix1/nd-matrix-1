@@ -23,8 +23,11 @@ import struct
 import sys
 from pathlib import Path
 
-W1_BASE, W1_WORDS = 0x951F1, 56
-W2_BASE, W2_WORDS = 0x95241, 68
+W1_BASE, W2_BASE = 0x951F1, 0x95241
+# VERIFIED: words each processor reads per window. Model 0 (B3, `0x121E2B`) takes two 40 pair dot
+# products (`organ/b3_bass_fw/native/b3_head.rs`, `PAIRS`), model 5 (B3 Bass, `0x122296`) 28 and 34
+# pairs (`proc_dot.rs`). A narrower capture drops the high partials of the upper keys.
+WINDOW_WORDS = {0: (80, 80), 5: (56, 68)}
 G_WORD = 0xB44C9
 # VERIFIED: `(S, G, slope)` at the start of each segment of `phi` (ARM ascending run of keys
 # 24..108, `docs/research/organ-keydown-gain.md`); `G` stops at 511/512.
@@ -62,23 +65,28 @@ def phi_inv(g: float) -> float:
     return s0 + (g - g0) / slope
 
 
-def window_index(addr: int) -> tuple[int, int] | None:
-    """`(window, index)` of a weight word the processor reads, `None` otherwise."""
-    if W1_BASE <= addr < W1_BASE + W1_WORDS:
+def window_index(addr: int, model: int = 5) -> tuple[int, int] | None:
+    """`(window, index)` of a weight word the processor of `model` reads, `None` otherwise."""
+    w1_words, w2_words = WINDOW_WORDS[model]
+    if W1_BASE <= addr < W1_BASE + w1_words:
         return 1, addr - W1_BASE
-    if W2_BASE <= addr < W2_BASE + W2_WORDS:
+    if W2_BASE <= addr < W2_BASE + w2_words:
         return 2, addr - W2_BASE
     return None
 
 
 def key_rows(
-    key: int, words: list[tuple[int, int]], state: dict[tuple[int, int], float], g_prev: float
+    key: int,
+    words: list[tuple[int, int]],
+    state: dict[tuple[int, int], float],
+    g_prev: float,
+    model: int = 5,
 ) -> tuple[list[tuple[int, int, int, float]], float, float]:
     """`(rows, step of S, new G)` of one key-down; `state` holds the word values before the key."""
     new: dict[tuple[int, int], float] = {}
     g = g_prev
     for addr, bits in words:
-        pos = window_index(addr)
+        pos = window_index(addr, model)
         if pos is not None:
             new[pos] = f32(bits)
         if addr == G_WORD:
@@ -141,7 +149,7 @@ def cmd_capture(a: argparse.Namespace) -> int:  # pragma: no cover - needs the A
                 for m in emu.messages
                 if m.to_dict()["chip"] == "PNO"
             ]
-        r, steps[key], g = key_rows(key, words, state, g)
+        r, steps[key], g = key_rows(key, words, state, g, a.model)
         rows += r
     a.csv.write_text("\n".join(csv_lines(rows, steps)) + "\n", encoding="utf-8")
     print(f"{len(rows)} word increments, final G {g:.6f}")
@@ -167,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("sram", type=Path)
     c.add_argument("csv", type=Path)
     c.add_argument("--drawbars", default="888888888")
-    c.add_argument("--model", type=int, default=5)
+    c.add_argument("--model", type=int, choices=sorted(WINDOW_WORDS), default=5)
     c.add_argument("--harmonic", type=int, choices=(0, 1), default=0, help="1: percussion 3rd")
     c.add_argument("--first", type=int, default=24)
     c.add_argument("--last", type=int, default=108)

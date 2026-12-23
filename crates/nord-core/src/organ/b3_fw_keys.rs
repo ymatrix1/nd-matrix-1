@@ -25,8 +25,13 @@ const BASS_CSV: &str = include_str!("../../../../docs/research/data/bass-fw-keys
 pub(super) const FIRST_KEY: usize = 24;
 const KEYS: usize = 85;
 /// Words of window 1 and window 2.
-pub(super) const W1_WORDS: usize = 56;
-pub(super) const W2_WORDS: usize = 68;
+///
+/// VERIFIED: the B3 processor `0x121E2B` reads 40 pairs from each
+/// (`b3_bass_fw/native/b3_head.rs`, `PAIRS`; `b3_mid.rs` starts at `+2 * PAIRS`), and the ARM
+/// key-down writes up to word 78 of both (`tools/organ_bass_state.py capture --model 0`), checked by
+/// `the_top_footage_reaches_the_window`. The Bass processor reads 56 and 68.
+pub(super) const W1_WORDS: usize = 80;
+pub(super) const W2_WORDS: usize = 80;
 const FOOTAGES: usize = 9;
 /// Footage column of the percussion rows: 2nd harmonic, 3rd harmonic.
 const PERC_SECOND: usize = 9;
@@ -263,6 +268,15 @@ mod tests {
 
     /// VERIFIED: window words of the captured chord (key-down 60 64 67, drawbars `888000000`,
     /// `b3-fw-chord-delta.csv`): words `0x951FD + ..` and `0x95265 + ..` within f32 rounding.
+    #[test]
+    fn the_top_footage_reaches_the_window() {
+        // drawbar 9 (1') of key 60 writes word 60, past the Bass processor's 56
+        let b = chord(&[60], [0, 0, 0, 0, 0, 0, 0, 0, 8]);
+        let (w1, _) = b.windows();
+        assert!(w1[60] > 0.0, "{}", w1[60]);
+        assert_eq!(w1.iter().filter(|w| **w != 0.0).count(), 1);
+    }
+
     #[test]
     fn the_chord_windows_equal_the_captured_words() {
         let b = chord(&[60, 64, 67], [8, 8, 8, 0, 0, 0, 0, 0, 0]);

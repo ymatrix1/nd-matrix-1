@@ -10,6 +10,7 @@
 
 use super::{real_image, BassImage};
 use crate::organ::b3_bass_stage::B3BassStage;
+use crate::organ::b3_fw_keys::{W1_WORDS, W2_WORDS};
 use crate::organ::b3_perc_fw::perc_block;
 
 const FS: f64 = 43_402.343_75;
@@ -44,10 +45,10 @@ fn run(image: &BassImage, k: u32, window: u32, weight: f32) -> f64 {
     stage.set_registration(&[8; 9], false);
     stage.note_on(key, key as i32);
     let m = stage.machine_mut();
-    for i in 0..56 {
+    for i in 0..W1_WORDS as u32 {
         m.wr(WINDOW_1 + i, 0);
     }
-    for i in 0..68 {
+    for i in 0..W2_WORDS as u32 {
         m.wr(WINDOW_2 + i, 0);
     }
     for (addr, value) in perc_block(true, false, false) {
