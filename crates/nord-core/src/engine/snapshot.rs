@@ -156,6 +156,8 @@ impl Stage4Engine {
         s.organ_b.swap_engine_owned(&mut self.organ_b);
         self.organ_a = s.organ_a;
         self.organ_b = s.organ_b;
+        s.piano_a.swap_engine_owned(&mut self.piano_a);
+        s.piano_b.swap_engine_owned(&mut self.piano_b);
         self.piano_a = s.piano_a;
         self.piano_b = s.piano_b;
         self.synth_a = s.synth_a;

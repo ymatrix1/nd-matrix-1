@@ -24,6 +24,7 @@ Run a routine of the FX, PNO, ORG, SY1SY2 or SMP image on test vectors and compa
   - `FPACK` rounds ties up and `RECIPS` of a finite input above `2^126` sets STKY `AUS` (VERIFIED on the ADSP-21489 and 21571 simulators, [sharc-assumed-forms](../research/sharc-assumed-forms.md)).
 - SHARC+ register writes (VERIFIED on the ADSP-21571 simulator, [research](../research/sharc-mode-pcstk.md)): MODE1 keeps `0xF9E7FCFF`, MODE2 keeps `0x003801F9`; a `PCSTK` call entry keeps all 32 bits and `RTS`/`RTI` return to bits 23:0; a `DO` loop entry reads with bit 31 set; `CALL` and interrupt entries do not set `ISCALL` or `ISINT` (bits 27 and 29 of an interrupt entry are open).
 - Memory: four internal SRAM blocks as one byte array with short-word, normal-word (32-bit) and instruction-word (48-bit) views; the external delay-line window (`0x20xxxxxx` loader addresses, `0x0800_0000` data addresses) as a dense word array (`core/sdram.rs`).
+- Short-word data loads (short-word address space) sign-extend when `MODE1.SSE` is set and zero-extend when it is clear (`core/memory.rs`, D1259a). ASSUMED: the bit position `1 << 14`; VERIFIED (behaviour): the firmware sets it at boot and the WAVE voice record then carries no DC offset ([wave-lle-p-words](../research/wave-lle-p-words.md) section 4).
 
 ## 4. Instruction scope (from the census)
 

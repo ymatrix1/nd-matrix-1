@@ -30,3 +30,5 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 ## Summary of Changes
 
 2026-12-23: no synth control is `Unsupported` any more ([control-inventory](../docs/specs/control-inventory.md) s10). Remaining: host parameters for `Octave`, `OscEnvAttack`, `OscEnvDecay`, `Detune` and `FilterModel` (`crates/nord-plugin/src/editor/modern_coverage_tests.rs` `SYNTH_PARAM_UI_ONLY`) and for Synth KB ZONE and Aux KB (`UI_ONLY`).
+
+2026-12-23: Arp / Gate preset dial readout, step codes and `synthp_step_tie_*` done (`ns4-xo2v`). The host parameters listed above are still missing.

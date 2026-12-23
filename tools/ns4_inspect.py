@@ -16,6 +16,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import ns4_synth_fields as synth_fields
+from ns4_rust_tables import table
 
 CBIN_MAGIC = b"CBIN"
 CBIN_HEADER_SIZE = 48
@@ -100,13 +101,14 @@ class BitReader:
         return base, deltas
 
 
-SPLIT_NOTE_TABLE = [41, 48, 53, 60, 65, 72, 77, 84, 89, 96]
+#: Split key per position setting, `cbin/presets.rs::SPLIT_NOTE_TABLE`.
+SPLIT_NOTE_TABLE = [36, 41, 48, 53, 60, 65, 72, 77, 84, 89, 96]
 ORGAN_MODELS = ["B3", "Vox", "Farfisa", "Pipe1", "Pipe2"]
 VIBRATO_TYPES = ["V1", "C1", "V2", "C2", "V3", "C3"]
 VOX_VIBRATO_TYPES = ["V1", "V2", "V3"]
 PIANO_CATEGORIES = ["Grand", "Upright", "Electric", "Clav", "Digital", "Misc"]
-PIANO_TOUCHES = ["Light", "Medium", "Heavy"]
-PIANO_TIMBRES = ["Off", "Soft", "Mid", "Bright", "Dyno1", "Dyno2"]
+PIANO_TOUCHES = ["Heavy", "Medium", "Light", "Medium"]
+PIANO_TIMBRES = ["Off", "Soft", "Mid", "Bright", "Dyno1", "Dyno2", "Bright", "Bright"]
 MOD1_TYPES = [
     "AutoPanSoft",
     "AutoPanHard",
@@ -357,7 +359,6 @@ def _decode_piano_layer(r: BitReader, base: int, enabled: bool, level: float) ->
     r.set_bit_pos(base + 18)
     cat_idx = r.read_bits(3)
     model_id = r.read_bits(5)
-    r.set_bit_pos(base + 28)
     variation = r.read_bits(2)
     name_hash = r.read_bits(32)
     acoustic = r.read_bits(2)
@@ -365,6 +366,7 @@ def _decode_piano_layer(r: BitReader, base: int, enabled: bool, level: float) ->
     touch_idx = r.read_bits(2)
     unison = r.read_bits(2)
     dyn_comp = r.read_bits(2)
+    r.read_bits(1)  # reserved pad
     timbre_idx = r.read_bits(3)
     return {
         "enabled": enabled,
@@ -378,10 +380,10 @@ def _decode_piano_layer(r: BitReader, base: int, enabled: bool, level: float) ->
         "name_hash": f"0x{name_hash:08x}",
         "acoustic_level": acoustic,
         "pedal_noise": pedal_noise,
-        "touch": PIANO_TOUCHES[min(touch_idx, 2)],
+        "touch": PIANO_TOUCHES[touch_idx],
         "unison": unison,
         "dyn_comp": dyn_comp,
-        "timbre": PIANO_TIMBRES[min(timbre_idx, 5)],
+        "timbre": PIANO_TIMBRES[timbre_idx],
     }
 
 
@@ -414,16 +416,18 @@ def _decode_synth_layer(
 ) -> dict:
     r.set_bit_pos(layer_base + 8)
     is_osc = r.read_bool()
-    r.set_bit_pos(layer_base + 32)
+    r.set_bit_pos(layer_base + 26)
     sample_id = r.read_bits(32)
     r.set_bit_pos(layer_base + 135)
     arp_run = r.read_bool()
     arp_rate, _ = r.read_morph(layer_base + 175, 7, 127)
 
-    r.set_bit_pos(sound_base + 8)
-    osc_bank = r.read_bits(3)
-    osc_cat = r.read_bits(4)
-    osc_wave = r.read_bits(10)
+    r.set_bit_pos(sound_base + 10)
+    osc_type = r.read_bits(2)
+    r.set_bit_pos(sound_base + 15)
+    osc_category = r.read_bits(3)
+    r.set_bit_pos(sound_base + 19)
+    osc_wave = r.read_bits(6)
     osc_ctrl, _ = r.read_morph(sound_base + 25, 7, 127)
     lfo_rate, _ = r.read_morph(sound_base + 133, 7, 127)
     lfo_amt, _ = r.read_morph(sound_base + 164, 7, 127)
@@ -432,7 +436,7 @@ def _decode_synth_layer(
     flt_type = r.read_bits(3)
     flt_freq, flt_freq_m = r.read_morph(sound_base + 221, 7, 127)
     flt_res, _ = r.read_morph(sound_base + 252, 7, 127)
-    cutoff_hz = round(80.0 * (200.0 ** (flt_freq / 127.0)), 1)
+    cutoff_hz = table("cbin/presets.rs", "FILTER_CUTOFF_HZ_TABLE")[flt_freq]
     bits = synth_fields.to_bits(r.data)
     raw_fields = {
         f.name: synth_fields.read_field(bits, layer_base if f.block == "layer" else sound_base, f)
@@ -447,11 +451,11 @@ def _decode_synth_layer(
         "pan": round(pan, 3),
         "is_osc_mode": is_osc,
         "sample_id": f"0x{sample_id:08x}",
-        "osc_bank": osc_bank,
-        "osc_cat": osc_cat,
+        "osc_type": osc_type,
+        "osc_category": osc_category,
         "osc_wave": osc_wave,
         "osc_ctrl": round(osc_ctrl / 127.0, 3),
-        "lfo_rate": round(0.1 + (lfo_rate / 127.0) * 19.9, 2),
+        "lfo_rate": table("cbin/presets.rs", "LFO_RATE_HZ_TABLE")[lfo_rate],
         "lfo_amount": round(lfo_amt / 127.0, 3),
         "filter_type": flt_type,
         "filter_cutoff_hz": cutoff_hz,
@@ -460,7 +464,7 @@ def _decode_synth_layer(
         "filter_env_adr_idx": fenv_adr,
         "raw_fields": raw_fields,
         "arp_enabled": arp_run,
-        "arp_bpm": round(30.0 + (arp_rate / 127.0) * 270.0, 1),
+        "arp_bpm": table("synth/arp_rate.rs", "ARP_RATE_TABLE")[arp_rate] / 2.0,
     }
 
 

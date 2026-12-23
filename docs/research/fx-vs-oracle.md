@@ -38,6 +38,10 @@ The `RVBM` families run the oracle with `--cb-unsigned32`, the circular bounds t
 | Delay feedback FX (types 2 to 11) | not runnable (no port) | engine only |
 | Rotary / Leslie | not runnable: gate `0x1256AD` not installable (D135, D148, D155) | not runnable |
 
+### 2.1 Re-run of the modulation types on 2026-12-23
+
+`tools/fx_vs_oracle.py --only` TREM 0 / 1, RM 0 / 1, A-WAH 0 / 1, WAH 0 / 1, PUMP 0 / 1, ENS 0 / 1 and SPIN 0 / 1, on `main` at `1224ee09`: **112 of 112 `match`** (level 0.00 dB, null -78 dB or better; Mod 1 at the 4-frame call of s6.2). These types therefore need no hardware recording to reach the firmware: what is left is which defaults the engine takes (call rate, call length, unit words), each an existing opt-in. A recording would only test the instrument's analog path or the firmware model itself.
+
 ## 3. Port against oracle (live FX chain)
 
 Each row: cases are rate 0 / 64 / 127 and amount 0 / 64 / 127 on impulse, sweep, noise and notes (subset, see `fx-vs-oracle.csv`). Null depth is the residual after the best fit gain.

@@ -1,8 +1,9 @@
-//! Piano timbre (`Edt_Pno_kEq`) as the firmware plays it: a per-note gain, opt-in.
+//! Piano timbre (`Edt_Pno_kEq`) as the firmware plays it: the per-note gain, opt-in. The same
+//! modes also have a filter on the sample DSP (`piano/timbre_filter/`).
 //!
 //! Evidence: `docs/research/piano-timbre-gain.md`. The `kEq` handler `0xC011EC2C` maps the edit value to a
 //! timbre **mode** (by sound family) and the voice-frame builder `0xC00AA520` turns the modes `0x10..=0x1A`
-//! into one gain per note, no filter involved. With `r2 = mode - 0x10`, the played `key` and
+//! into one gain per note (the filter of the mode is a separate request, `0xC00B29E8`). With `r2 = mode - 0x10`, the played `key` and
 //! `sl = r8 >> 3` (`r8` = internal velocity, [`R8`]):
 //!
 //! ```text

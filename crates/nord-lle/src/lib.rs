@@ -8,6 +8,9 @@
 //! * [`route`]: ARM message to chip/core routing.
 //! * [`smp_refill`]: SMP `.npno` page refill (descriptor detection, flash placement).
 //! * [`input`]: neutral live events to ARM0 input traffic (`nord_core::lle_io`).
+//! * [`panel_seq`], [`panel_keys`]: encoder turns and buttons on the panel key matrix.
+//! * [`display`]: opt-in mirror of the two OLED frame buffers.
+//! * [`program_store`]: a program of the user's `.ns4b` in the ARM0 program store.
 //! * [`keybed`]: opt-in serial pacing of the MIDI bytes (`InputMode`, audit row A02).
 //! * [`engine`]: [`engine::LleEngine`] composing all of it with the audio bus.
 //! * [`golden`]: the golden render harness (per-chip digests, tier and bus equivalence).
@@ -25,6 +28,7 @@ pub mod boot_ports;
 pub mod clock;
 pub mod core_alias;
 pub mod digest_parts;
+pub mod display;
 pub mod engine;
 mod engine_tiers;
 pub mod fake_arm;
@@ -40,8 +44,10 @@ pub mod keybed;
 pub mod library_flash;
 pub mod load;
 pub mod node;
+pub mod panel_keys;
 pub mod panel_seq;
 pub mod piano_bind_at;
+pub mod program_store;
 pub mod return_feed;
 pub mod route;
 pub mod sample_bind;

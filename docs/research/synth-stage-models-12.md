@@ -55,7 +55,7 @@ Every product and sum rounds to the 40-bit register (`m.mul`, `m.add`), memory w
 
 Limits: the model reads the 6 buffer words only (a position pair further apart than 12 samples would read stale memory: not reached with ratios `0.8..1.25`, the oracle draw `2^U(-0.3, 0.3)`); the pitch word and `s5` come through the pass as in the other stages.
 
-**Short-word loads (open, ASSUMED):** `sharc-org` loads the short-word window (`I6 = 0x16DF01`) zero-extended (`core/memory.rs`), the model reproduces that (`signed=False`). A negative sample then adds `65536 c` to the sum, a step of 4.0 in the output at every zero crossing of the table, which no shipped sound can have. The Rust port therefore sign-extends (tagged ASSUMED); whether `sharc-org` or the hardware reading is right needs one CCES probe of `R0 = DM(short address)` with a negative value (follow-up 1).
+**Short-word loads (settled 2026-12-23, [wave-lle-p-words](wave-lle-p-words.md) section 4: the firmware sets `MODE1.SSE`, the hardware sign-extends, and `nord-sharc` now does too; this oracle harness still runs with `MODE1 = 0`):** `sharc-org` loads the short-word window (`I6 = 0x16DF01`) zero-extended (`core/memory.rs`), the model reproduces that (`signed=False`). A negative sample then adds `65536 c` to the sum, a step of 4.0 in the output at every zero crossing of the table, which no shipped sound can have. The Rust port therefore sign-extends (tagged ASSUMED); whether `sharc-org` or the hardware reading is right needs one CCES probe of `R0 = DM(short address)` with a negative value (follow-up 1).
 
 ## 5. Rust (opt-in, `--synth-stages`)
 

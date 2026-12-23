@@ -1,6 +1,7 @@
 # Synth hardware sweep plan (OQ7: confirm the remaining scales)
 
 **Checked:** 2026-11-11
+**Superseded (2026-12-23):** the firmware gives these scales without a keyboard, see [synth-oq7-firmware-derivation](synth-oq7-firmware-derivation.md). The sweeps below remain useful only to confirm the port against the instrument.
 **Sources:** `docs/research/synth-0x2f-ns4decode-crosscheck.md` (firmware cannot give these scales), `crates/nord-core/src/synth_params.rs`, `crates/nord-core/src/synth.rs`, NS4 User Manual v1.6X pp. 33-36.
 **Question:** What are the real glide, vibrato, unison, oscillator-envelope pitch and amp-velocity scales of the Synth section, so that the `ASSUMED` constants can be replaced by `EMPIRICAL` ones?
 

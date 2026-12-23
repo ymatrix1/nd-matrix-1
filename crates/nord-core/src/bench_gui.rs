@@ -107,13 +107,10 @@ pub fn engine(cfg: &GuiBenchConfig) -> Stage4Engine {
     e.scene.scene_2_active = cfg.layers > 3;
     cfg.options.apply_exact(&mut e);
     // `apply_exact` reads no file: the synth cabinets (D1248) are read here, at setup
-    crate::render_opts_synth_cab::apply(
-        &mut e,
-        cfg.options.fx.synth_cab,
-        std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV)
-            .ok()
-            .as_deref(),
-    );
+    let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
+    crate::render_opts_synth_cab::apply(&mut e, cfg.options.fx.synth_cab, env.as_deref());
+    // likewise the piano timbre filter table (D1259b), as `reserve_audio_stages` does in the app
+    crate::piano::timbre_filter::attach(&mut e, env.as_deref());
     // The app attaches a cell; without one `publish_telemetry` and `forward_host_requests`
     // return at once and would not be timed.
     e.attach_telemetry(Arc::default());
@@ -293,6 +290,18 @@ mod tests {
             blocks: 40,
             ..GuiBenchConfig::default()
         }
+    }
+
+    /// Needs the user's OS update file, like the app it stands for.
+    #[test]
+    fn the_bench_engine_gets_the_piano_filter_table_of_a_named_file() {
+        let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV);
+        if env.map_or(true, |path| path.trim().is_empty()) {
+            return;
+        }
+        let e = engine(&quick());
+        assert!(e.piano_a.timbre_filter_table().is_some());
+        assert!(e.piano_b.timbre_filter_table().is_some());
     }
 
     #[test]

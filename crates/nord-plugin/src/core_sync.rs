@@ -223,7 +223,7 @@ impl Stage4Params {
                 piano.category = cat;
             }
             if g.open(&self.piano_timbre) {
-                piano.timbre = timbre;
+                piano.set_timbre(timbre);
             }
             if self.program_overrides.touch_overrides() {
                 piano.touch = touch;

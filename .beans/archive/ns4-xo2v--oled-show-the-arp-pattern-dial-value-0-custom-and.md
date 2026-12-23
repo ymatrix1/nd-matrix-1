@@ -1,10 +1,10 @@
 ---
 # ns4-xo2v
 title: 'OLED: show the arp pattern dial value (0 = custom) and step ties'
-status: todo
+status: completed
 type: task
 created_at: 2026-11-14T17:16:09Z
-updated_at: 2026-11-14T17:16:09Z
+updated_at: 2026-12-23T00:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -18,8 +18,8 @@ The OLED mirrors the hardware arpeggiator pages.
 
 ## Acceptance Criteria
 
-- [ ] Arp pattern page shows `0` (edited / custom) after a gate edit, as the hardware does (research note section 7.1).
-- [ ] The gate readout and the step grid mark a tied step (`Q`).
+- [x] Arp pattern page shows `0` (edited / custom) after a gate edit, as the hardware does (research note section 7.1).
+- [x] The gate readout and the step grid mark a tied step (`Q`).
 
 ## Out of Scope
 
@@ -27,4 +27,4 @@ Engine or edit-path changes (done in ns4-5mix).
 
 ## Summary of Changes
 
-(open)
+2026-12-23: the classic OLED was removed (D1207), so this landed in the Modern UI Arp / Gate tab (`modern_ui/arp_pattern.rs`): `PRESET 0 (CUSTOM)` after an edit and `Q` on tied steps. The grid also edits the engine now (before, a click only switched Pattern on). Added `synthp_step_tie_*` and fixed the plugin block sync, which copied a selected preset over itself with the default steps.

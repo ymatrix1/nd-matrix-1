@@ -1,4 +1,4 @@
-//! The firmware's synth vibrato depth and delay laws (`SynthLayer::fw_vibrato_law`, opt-in
+//! The firmware's synth vibrato depth, delay and rate laws (`SynthLayer::fw_vibrato_law`, opt-in
 //! `--synth-vibrato-law`, `docs/research/synth-vibrato-law.md`).
 //!
 //! The ARM sends one depth parameter `0..=127` (strip parameter `0x35`) and, in `DLY`, the delay
@@ -6,6 +6,7 @@
 //! `DLY` each new note fades it in linearly after `0.1 D` seconds.
 
 use super::VibratoMode;
+use crate::synth::gain_dezip::SY_FRAME_RATE_HZ;
 
 /// VERIFIED (LLE pitch of the PNO core 2 synth tap, four amounts and zero, error below 0.03
 /// cent): one step of the depth parameter is `1/128` semitone.
@@ -19,6 +20,24 @@ const ENGINE_FULL_CENTS: f32 = 92.0;
 /// VERIFIED: a fit of the ARM's 30 fade-in step words (`tools/arm_vibrato.py law`, max error
 /// 0.1 ms); the LLE measured the same fade times at five settings. Cubic in `D`, seconds.
 const FADE: [f32; 4] = [0.149_994, 0.023_531_3, 0.000_788_671, -0.000_026_507_8];
+
+/// VERIFIED (ARM harness words, `docs/research/data/synth-knob-laws.csv`, `kVibRate`): the rate
+/// word of the stored knob `0..=127` is `256 (1546 + 76 n + (n + 4) / 23)` with
+/// `n = round(60 knob / 127)`; checked against all 128 rows by `rate_words_match_the_arm`.
+fn rate_word(knob: u32) -> u32 {
+    let n = (knob.min(127) * 120 + 127) / 254;
+    256 * (1546 + 76 * n + (n + 4) / 23)
+}
+
+/// The vibrato rate in Hz for the engine rate `stored_hz` (`2 + 6 knob / 127`, the decoder's
+/// reading of the stored knob): PNO core 1 adds the rate word to a 32 bit phase once per pass of
+/// two SY frames. VERIFIED (listing and LLE: the phase after 12,659 passes equals
+/// `word * passes mod 2^32` for both rate words of `Smooth Lead`, `synth-vibrato-law.md` s5).
+pub(super) fn rate_hz(stored_hz: f32) -> f32 {
+    let knob = ((stored_hz - 2.0) / 6.0 * 127.0).round().clamp(0.0, 127.0) as u32;
+    let pass_hz = f64::from(SY_FRAME_RATE_HZ) / 2.0;
+    (f64::from(rate_word(knob)) * pass_hz / 4_294_967_296.0) as f32
+}
 
 /// Peak depth in cents. `engine_cents` is `SynthLayer::vibrato_depth_cents` (the Amount knob),
 /// `ctrl` the controller `0..=1` of `WHL`, `A.T.` and `PED`.
@@ -115,6 +134,52 @@ mod tests {
         };
         assert_eq!(age_after_overlap(true), Some(0.0));
         assert!(age_after_overlap(false).is_some_and(|age| age > 0.09));
+    }
+
+    #[test]
+    fn rate_words_match_the_arm() {
+        let csv = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../docs/research/data/synth-knob-laws.csv"
+        ));
+        let row = csv
+            .lines()
+            .find(|l| l.contains("kVibRate,4,0xb00e6,"))
+            .expect("the kVibRate rate word row");
+        let words: Vec<u32> = row
+            .rsplit(',')
+            .next()
+            .unwrap()
+            .split_whitespace()
+            .map(|w| u32::from_str_radix(w.trim_start_matches("0x"), 16).unwrap())
+            .collect();
+        assert_eq!(words.len(), 128);
+        for (knob, word) in words.iter().enumerate() {
+            assert_eq!(rate_word(knob as u32), *word, "knob {knob}");
+        }
+    }
+
+    #[test]
+    fn rate_runs_from_the_knob_ends_of_the_firmware() {
+        assert!((rate_hz(2.0) - 1.9997).abs() < 1e-3);
+        assert!((rate_hz(8.0) - 7.9006).abs() < 1e-3);
+    }
+
+    #[test]
+    fn the_rate_law_moves_the_phase_only_when_on() {
+        let phase = |law: bool| {
+            let mut synth = SynthLayer::new(48_000.0);
+            synth.vibrato_rate_hz = 8.0;
+            synth.fw_vibrato_law = law;
+            synth.note_on(60, 100);
+            for _ in 0..4_800 {
+                synth.render_frame();
+            }
+            synth.vib_phase / std::f32::consts::TAU
+        };
+        // 0.1 s: 0.8 turns at 8 Hz, 0.79 turns at 7.9006 Hz.
+        assert!((phase(false) - 0.8).abs() < 2e-3);
+        assert!((phase(true) - 0.790).abs() < 2e-3);
     }
 
     #[test]

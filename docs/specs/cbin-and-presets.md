@@ -112,7 +112,7 @@ Every `.ns4p`, `.ns4l`, `.ns4y`, `.ns4n`, `.ns4o`, and `.ns4t` file begins with 
 Empirical comparison between `Organ Preset/Bank 1/B3 Basic.ns4o` and `Live/Bank 1/Live 1.ns4l` (and factory `.ns4p` programs) shows that a full `.ns4p` program embeds the exact Organ, Piano, and Synth preset bitstreams:
 
 1. **Global Program Header (`0x30..0x5C`, 45 bytes, tag `0x2C`):**
-   - Split Zone enables, split note indices (`0..9 -> [41, 48, 53, 60, 65, 72, 77, 84, 89, 96]`), crossfade widths (`Off`, `Small`, `Large`), and `MasterClockRate` (`30 + u8` BPM).
+   - Split Zone enables, split note indices (`0..10 -> [36, 41, 48, 53, 60, 65, 72, 77, 84, 89, 96]`), crossfade widths (`Off`, `Small`, `Large`), and `MasterClockRate` (`30 + u8` BPM).
    - `SectionEnable_I` (`284..287`, 3b `[Org, Pno, Syn]`) and `SectionEnable_II` (`287..290`, 3b `[Org, Pno, Syn]`) combined with each section's per-layer enables to derive the 7-bit `scene_1_mask` and `scene_2_mask`.
 2. **Organ Section (`0x5D..0xE3`, 135 bytes, tag `0x11`):**
    - Matches the 135-byte payload of `.ns4o` (`0x30..0xB7` of an `.ns4o` file):

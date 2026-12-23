@@ -34,3 +34,8 @@ Committing EEPROM images or firmware data.
 - Finding: Store is `(0x10, 0, 1)`, gated by Memory Protect; a Store writes a RAM cache that the storage task flushes; the record is 128-byte clusters, `size`, CRC-32 of the 824-byte body, a 24-byte name outside the CRC.
 - `docs/research/arm-oled-render.md` s11 to s14, `docs/specs/arm-oled-render.md` v1.2.
 - Left: Undo key, encoder consumer, several programs (directory entry), Store As name.
+
+## 2026-12-23
+
+`crates/nord-lle/src/program_store.rs`: the record body is the `.ns4p` bytes `0x2C..` under the same CRC-32, so one backup program can replace the record of a local template image. The directory entry (more than one program, other locations) is still not decoded.
+

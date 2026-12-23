@@ -16,6 +16,7 @@ use crate::sound_bind::PianoLayer;
 use crate::tiers::ArmTier;
 use nord_arm::machine::system::Message;
 use nord_arm::machine::Machine;
+use nord_core::lle_io::telemetry::OLED_BYTES;
 use nord_core::lle_io::PanelEvent;
 
 /// VERIFIED (run, v1.66 boot, `lle-fx-stage-install.md`): the three pump list objects, each
@@ -325,6 +326,9 @@ impl<H: ArmHost + HasMachine> ArmHost for FxInstallAt<H> {
     }
     fn panel(&mut self, e: PanelEvent) -> bool {
         self.inner.panel(e)
+    }
+    fn oled(&self, out: &mut [[u8; OLED_BYTES]; 2]) -> bool {
+        self.inner.oled(out)
     }
     fn state_hash(&self) -> u64 {
         self.inner.state_hash()

@@ -62,3 +62,22 @@ Reading (ASSUMED): the companion is the `.npdl` file and holds the recorded peda
 1. Get a `.npdl` file (Nord Sound Manager or a flash dump of an owned instrument) and run s1 row 4 with it.
 2. Find the caller of `0xC00BAAB4` in the pedal input task (analog pedal, not MIDI).
 3. Log the voices of a pedal-down note-on with `[core + 0x2C6]` toggled.
+
+## 6. Looking for the companion file (checked 2026-12-23)
+
+| Where | Result | Tag |
+|---|---|---|
+| Nord Sound Manager v9.26 (Windows), static strings | Has a `Piano Pedal` partition name, classes `SPartitionPedal` and `CCheckOldPedalSounds`, and `npdl` in its file extension list | EMPIRICAL (strings of the program) |
+| The same program, PE resources | Icons (3.9 MB), 30 small `RCDATA` entries (48 KB) and a manifest; no room there for a recording, and no `CNSP` file found elsewhere in it | EMPIRICAL (7-Zip listing, byte scan) |
+| `Nord Stage 4 Piano Banks Rev H.zip` (official download, central directory read with range requests, 71 KB) | 38 `.npno` files in folders and nothing else; no `.npdl` | VERIFIED (zip listing) |
+| `Astoria_Grand_Sml_6.1.npno` (catalog download, 78,456,748 bytes) | Category 5; 671 stroke records, all on mapped roots; kinds 0 (normal) and 2 (release) only, like the factory `Sml` files. No record for a pedal sound | EMPIRICAL (header and record scan; audio bytes outside the records not checked) |
+| Factory restore files of Stage 3, Stage 2 EX, Stage EX, Piano, Piano 2, Piano 3, Piano 4, Piano 5, Grand, Electro 4 SWHP and Electro 5, and Stage 4 RevJ v1.46 (official downloads; zip listings by range requests, Piano 2 downloaded whole) | No `.npdl` and no file named after a pedal in any of them | VERIFIED (zip listings) |
+| Category byte of every `.npno` in those files except Stage 4 RevJ | Only 1..7 and 14..16; no 10, 11 or 12 | EMPIRICAL (header bytes; byte `0x30` in the older 24-byte header, `0x44` in the 44-byte one) |
+| Its online catalog `https://nord-sound-manager.s3.eu-west-3.amazonaws.com/nord_content.xml` (dated 2026-12-16) | Neither `npdl` nor `pedal` occurs; the sound links end in `npno`, `nsmp`, `nsmp3`, `nsmp4` | EMPIRICAL (case-insensitive search) |
+| [Nord User Forum, topic 26511](https://www.norduserforum.com/viewtopic.php?t=26511) "Pedal Noise is Gone!" (April 2025, read from a copy the owner pasted) | A Stage 3 on OS 2.64 with Sound Manager 9.14 shows a `Piano Pedal` partition: the posted screenshot lists one bank, locations 1 to 9, 26.9 MB free when empty. A poster says the file is `.npdl` (hedged). A Stage 2 owner got the file from Nord support; another owner loaded it into a Stage 3 with Sound Manager and pedal noise came back. A third says all pianos use the same pedal sounds, two of them | EMPIRICAL (user reports, one screenshot) |
+| v1.66 OS firmware containers | All six segments unpack; no pedal file seen | EMPIRICAL |
+
+So no public download was found. Routes left, both needing a person:
+
+1. **From an instrument.** Connect it to Nord Sound Manager, open the `Piano Pedal` partition, note each file's name, size and version, and use Sound Down to save the `.npdl`. That the program allows downloading from this partition is ASSUMED. Keep the file in `.reference/`; never commit it.
+2. **Ask Nord support** for the pedal noise file of an owned model. One owner got it that way (forum topic 26511, EMPIRICAL). The file is the vendor's: keep it in `.reference/`, never commit it.

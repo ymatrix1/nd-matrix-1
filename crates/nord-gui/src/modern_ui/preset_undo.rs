@@ -1,6 +1,7 @@
 //! UNDO right after a Preset Library load: the engine swaps the old layers back, so the layer B / C
-//! views and the sound names go back with it.
+//! views, Synth A's arp pattern and the sound names go back with it.
 
+use super::arp_pattern::ArpPattern;
 use super::layer_views::{OrganView, PianoView};
 use super::state::ModernUiState;
 use super::synth_view::SynthView;
@@ -12,6 +13,7 @@ pub struct ViewsBefore {
     organ: OrganView,
     piano: PianoView,
     synth: [SynthView; 2],
+    arp_pattern: ArpPattern,
 }
 
 impl ModernUiState {
@@ -20,6 +22,7 @@ impl ModernUiState {
             organ: self.organ_view_b,
             piano: self.piano_view_b,
             synth: self.synth_view,
+            arp_pattern: self.arp_pattern,
         });
     }
 
@@ -33,6 +36,7 @@ impl ModernUiState {
             self.organ_view_b = before.organ;
             self.piano_view_b = before.piano;
             self.synth_view = before.synth;
+            self.arp_pattern = before.arp_pattern;
         }
     }
 }

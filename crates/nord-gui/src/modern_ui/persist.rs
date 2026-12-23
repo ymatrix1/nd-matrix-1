@@ -51,6 +51,9 @@ pub struct ModernUiPrefs {
     #[serde(default)]
     pub last_program_entry: Option<String>,
     pub audio_output_device: Option<String>,
+    /// Audio buffer size picked in the standalone's settings; `None` is the driver default.
+    #[serde(default)]
+    pub audio_buffer_frames: Option<u32>,
     pub favorites: Vec<String>,
     pub user_presets: Vec<StoredPreset>,
     pub next_user_seq: u32,
@@ -159,6 +162,7 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
         auto_load_banks: modern.auto_load_banks,
         last_program_entry: modern.last_program_entry.clone(),
         audio_output_device: audio_device,
+        audio_buffer_frames: modern.audio_buffer_frames,
         favorites,
         user_presets,
         next_user_seq: modern.next_user_seq.max(1),
@@ -205,6 +209,7 @@ pub fn apply(prefs: &ModernUiPrefs, modern: &mut ModernUiState) -> AudioDeviceCh
         }
     }
     modern.extra_bank_paths = prefs.extra_library_paths.clone();
+    modern.audio_buffer_frames = prefs.audio_buffer_frames;
     modern.auto_load_banks = prefs.auto_load_banks;
     modern.last_program_entry = prefs.last_program_entry.clone();
     apply_lists(prefs, modern);
@@ -247,6 +252,7 @@ mod tests {
         s.bank_path_input = "/tmp/Factory.ns4b".into();
         s.extra_bank_paths = vec!["/tmp/WorshipPack.ns4b".into(), "/tmp/Synths.ns4b".into()];
         s.toggle_favorite("A:14");
+        s.audio_buffer_frames = Some(512);
         s.save_name = "Studio Grand".into();
         s.save_new_user_preset([8, 8, 8, 0, 0, 0, 0, 0, 0], 0.55, 0.3);
 
@@ -262,6 +268,7 @@ mod tests {
         let choice = apply(&loaded, &mut restored);
         assert_eq!(restored.layout, LayoutMode::Stacked);
         assert!(restored.light_mode);
+        assert_eq!(restored.audio_buffer_frames, Some(512));
         assert_eq!(restored.window_size, Some([1440.0, 920.0]));
         assert_eq!(restored.window_pos, Some([120.0, 80.0]));
         assert_eq!(restored.firmware_path_input, "/tmp/NordOS.exe");

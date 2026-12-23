@@ -34,6 +34,7 @@ macro_rules! step_ids {
 const STEP_GATE: [&str; 16] = step_ids!("synthp_step_gate");
 const STEP_ACCENT: [&str; 16] = step_ids!("synthp_step_accent");
 const STEP_PAN: [&str; 16] = step_ids!("synthp_step_pan");
+const STEP_TIE: [&str; 16] = step_ids!("synthp_step_tie");
 
 fn pan_index(p: PatternPan) -> f32 {
     match p {
@@ -68,8 +69,12 @@ pub(super) fn map_pattern(p: PatternParam, n: u8, out: &mut Vec<W>) {
                 out.push(W::layer(id, n, pan_index(pan)));
             }
         }
-        // No host parameter carries the step ties yet (additive id left for a later change).
-        PatternParam::Tie { .. } | PatternParam::Customize(_) => {}
+        PatternParam::Tie { step, on } => {
+            if let Some(id) = STEP_TIE.get(usize::from(step)) {
+                out.push(W::layer(id, n, flag(on)));
+            }
+        }
+        PatternParam::Customize(_) => {}
     }
 }
 
@@ -102,6 +107,10 @@ mod tests {
         assert_eq!(
             run(PatternParam::Accent { step: 15, on: true }),
             vec![W::layer("synthp_step_accent_16", 2, 1.0)]
+        );
+        assert_eq!(
+            run(PatternParam::Tie { step: 2, on: true }),
+            vec![W::layer("synthp_step_tie_3", 2, 1.0)]
         );
         assert!(run(PatternParam::Gate {
             step: 16,

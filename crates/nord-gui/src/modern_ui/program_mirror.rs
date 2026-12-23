@@ -48,8 +48,9 @@ impl ModernUiState {
     }
 
     /// Copies the layer B / C controls of a loaded section preset (a single-layer load takes layer
-    /// A of the file into the chosen layer). Layer A is not mirrored here: its controls follow only as far
-    /// as `apply_section_preset` sets the panel fields.
+    /// A of the file into the chosen layer). Of Synth A only the arp pattern is mirrored here (the
+    /// step grid writes it back); its other controls follow only as far as `apply_section_preset`
+    /// sets the panel fields.
     fn mirror_preset(&mut self, preset: &SectionPreset, single: Option<LayerId>) {
         match preset {
             SectionPreset::Organ(o) => self.organ_view_b = OrganView::from_decoded_b(o),
@@ -59,6 +60,9 @@ impl ModernUiState {
                 None => self.piano_view_b = PianoView::from_decoded(&p.layer_b),
             },
             SectionPreset::Synth(s) => {
+                if matches!(single, None | Some(LayerId::SynthA)) {
+                    self.arp_pattern.load(&s.layer_a);
+                }
                 let layers = match single {
                     Some(LayerId::SynthB) => vec![(0, &s.layer_a)],
                     Some(LayerId::SynthC) => vec![(1, &s.layer_a)],
@@ -67,7 +71,10 @@ impl ModernUiState {
                 };
                 for (i, l) in layers {
                     let detune = self.synth_view[i].detune;
+                    let mut pattern = self.synth_view[i].tabs.arp_pattern;
+                    pattern.load(l);
                     self.synth_view[i] = SynthView::from_decoded(l, detune);
+                    self.synth_view[i].tabs.arp_pattern = pattern;
                 }
             }
         }
@@ -149,6 +156,33 @@ mod tests {
         state.apply_program(&prog);
         modern.sync_program(&mut state);
         assert!(modern.synth_kb_hold);
+    }
+
+    #[test]
+    fn a_synth_preset_reaches_the_step_grid_and_undo_takes_it_back() {
+        use nord_core::cbin::SynthPresetDecoded;
+        let mut modern = ModernUiState::new(true);
+        let mut state = Stage4PanelState::default();
+        modern.arp_pattern.turn_preset(5);
+        modern.synth_view[0].tabs.arp_pattern.turn_preset(7);
+        let before = modern.arp_pattern;
+
+        let mut d = SynthPresetDecoded::default();
+        d.layer_a.pattern.steps = 4;
+        d.layer_a.pattern.gate = 0b11_00_10_01;
+        state.apply_section_preset(&SectionPreset::Synth(Box::new(d)), None);
+        state.seal_preset_undo(5);
+        modern.sync_program(&mut state);
+        assert_eq!(modern.arp_pattern.dial_value(), 0);
+        assert_eq!(modern.arp_pattern.step_code(1), "Q");
+        assert_eq!(
+            modern.synth_view[0].tabs.arp_pattern.dial_value(),
+            7,
+            "a layer without a stored pattern keeps its own"
+        );
+
+        modern.undo_preset_views(&mut state, 5);
+        assert_eq!(modern.arp_pattern, before);
     }
 
     #[test]

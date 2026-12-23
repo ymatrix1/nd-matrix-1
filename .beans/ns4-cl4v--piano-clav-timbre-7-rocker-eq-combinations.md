@@ -1,7 +1,7 @@
 ---
 # ns4-cl4v
 title: 'Piano: Clav TIMBRE (7 pickup EQ combinations) in the engine'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-21T00:00:00Z
@@ -15,12 +15,15 @@ Manual p.26: Clav TIMBRE is the 7 combinations of the Soft, Treble and Brilliant
 Clav and Harpsichord programs with a stored Timbre sound like the instrument.
 
 ## Acceptance Criteria
-- [ ] Decide the source of the curves (firmware Clav class modes below `0x10`, or measured) and record it in OQ74
-- [ ] Engine type for the 7 combinations, mapped to the stored `kEq` value, default (no Timbre) bit-identical
+- [x] Decide the source of the curves (firmware Clav class modes below `0x10`, or measured) and record it in OQ74
+- [x] Engine type for the 7 combinations, mapped to the stored `kEq` value, default (no Timbre) bit-identical
 - [ ] Tests: each combination changes the spectrum as named, default render unchanged
-- [ ] Constants tagged VERIFIED / EMPIRICAL / ASSUMED; `docs/specs/piano-engine.md` s4 updated
+- [x] Constants tagged VERIFIED / EMPIRICAL / ASSUMED; `docs/specs/piano-engine.md` s4 updated
 
 ## Out of Scope
 Acoustic and Electric Timbre curves.
 
-2026-12-23: #1119 traced the eight Clav modes ([piano-timbre-gain](../docs/research/piano-timbre-gain.md) s2.1): they change no note-on word and can only act through request `0xC00B29E8` or the sound chips. That consumer is open (OQ74).
+2026-12-23: #1119 traced the eight Clav modes ([piano-timbre-gain](../docs/research/piano-timbre-gain.md) s2.1): they change no note-on word and can only act through request `0xC00B29E8` or the sound chips. The consumer was found the same day (see the summary below).
+
+## Summary of Changes
+2026-12-23 (D1259b): the curves are the firmware filter rows of modes below `0x10`, ported opt-in (`piano/timbre_filter/`, `PianoLayer::timbre_rocker`, `--firmware-piano-timbre` with `NS4_WAVE_TABLES`). Open (OQ74): which rocker combination is which `kEq` value, so "as named" is not checked and the GUI rocker switches are not wired.

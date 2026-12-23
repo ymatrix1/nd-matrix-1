@@ -2,6 +2,7 @@
 
 use super::{bay_card, header, layer_controls, spaced_knob_row, sub_panel, zone_and_flags_strip};
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget};
+use crate::modern_ui::arp_pattern::ArpPattern;
 use crate::modern_ui::state::{BrowserScope, ModernUiState, SynthSubTab};
 use crate::modern_ui::synth_view::SynthView;
 use crate::modern_ui::theme::{
@@ -13,8 +14,68 @@ use crate::modern_ui::widgets::{
 use crate::modern_ui::zones::Section;
 use crate::panel::Stage4PanelState;
 use egui::{CornerRadius, Stroke, Ui};
-use nord_core::synth::{FilterModel, SynthOscMode};
+use nord_core::synth::{FilterModel, SynthOscMode, PATTERN_MAX_STEPS};
 use nord_core::synth_types::{ArpMode, LfoDestination, LfoShape, NotePriority, VibratoMode};
+
+/// PRESET dial (`0` = the custom or edited pattern) and the step grid of the Arp / Gate tab.
+fn pattern_rows(ui: &mut Ui, pattern: &mut ArpPattern, layer: usize, audio: &AudioHandle) {
+    let mut edits = Vec::new();
+    ui.horizontal(|ui| {
+        ui.label(
+            egui::RichText::new("16-STEP PATTERN / GATE")
+                .size(8.5)
+                .strong()
+                .color(TEXT_MUTED),
+        );
+        if chip_button(ui, "-", false, ACCENT_SYNTH).clicked() {
+            edits = pattern.turn_preset(-1);
+        }
+        let dial = pattern.dial_value();
+        let text = if dial == 0 {
+            "PRESET 0 (CUSTOM)".to_owned()
+        } else {
+            format!("PRESET {dial}")
+        };
+        ui.label(egui::RichText::new(text).size(9.5).color(ACCENT_SYNTH));
+        if chip_button(ui, "+", false, ACCENT_SYNTH).clicked() {
+            edits = pattern.turn_preset(1);
+        }
+    });
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        ui.spacing_mut().button_padding.x = 0.0;
+        for i in 0..PATTERN_MAX_STEPS {
+            let shown = pattern.shown();
+            let in_len = i < usize::from(shown.len);
+            let on = in_len && shown.gate[i] > 0;
+            let fill = if on {
+                dim_accent(ACCENT_SYNTH, 120)
+            } else {
+                BG_INSET
+            };
+            let stroke = if on { ACCENT_SYNTH } else { BORDER_SUBTLE };
+            let code = if in_len {
+                pattern.step_code(i)
+            } else {
+                String::new()
+            };
+            let cell = egui::Button::new(egui::RichText::new(code).size(9.0))
+                .fill(fill)
+                .stroke(Stroke::new(1.0_f32, stroke))
+                .corner_radius(CornerRadius::same(3))
+                .min_size(egui::vec2(14.0, 22.0));
+            if ui.add_enabled(in_len, cell).clicked() {
+                edits = pattern.cycle_step(i);
+            }
+        }
+    });
+    for p in edits {
+        audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+            SynthTarget::Layer(layer as u8),
+            p,
+        )));
+    }
+}
 
 pub fn render_synth_bay(
     ui: &mut Ui,
@@ -685,42 +746,7 @@ pub fn render_synth_bay(
                                         }
                                     }
                                 });
-                                ui.label(
-                                    egui::RichText::new("16-STEP PATTERN / GATE")
-                                        .size(8.5)
-                                        .strong()
-                                        .color(TEXT_MUTED),
-                                );
-                                ui.horizontal(|ui| {
-                                    ui.spacing_mut().item_spacing.x = 2.0;
-                                    for step in &mut modern.arp_steps {
-                                        let fill = if *step {
-                                            dim_accent(ACCENT_SYNTH, 120)
-                                        } else {
-                                            BG_INSET
-                                        };
-                                        let stroke =
-                                            if *step { ACCENT_SYNTH } else { BORDER_SUBTLE };
-                                        if ui
-                                            .add_sized(
-                                                [14.0, 22.0],
-                                                egui::Button::new("")
-                                                    .fill(fill)
-                                                    .stroke(Stroke::new(1.0_f32, stroke))
-                                                    .corner_radius(CornerRadius::same(3)),
-                                            )
-                                            .clicked()
-                                        {
-                                            *step = !*step;
-                                            audio.send_command(AudioCommand::Synth(
-                                                SynthEdit::Param(
-                                                    SynthTarget::Layer(sf as u8),
-                                                    SynthParam::PatternOn(true),
-                                                ),
-                                            ));
-                                        }
-                                    }
-                                });
+                                pattern_rows(ui, &mut v.tabs.arp_pattern, sf, audio);
                             });
                         }
                     }

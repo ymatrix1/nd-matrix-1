@@ -10,6 +10,7 @@ use crate::arm::{ArmHost, ArmTierStats};
 use crate::sound_bind::PianoLayer;
 use crate::tiers::ArmTier;
 use nord_arm::machine::system::Message;
+use nord_core::lle_io::telemetry::OLED_BYTES;
 use nord_core::lle_io::PanelEvent;
 
 /// Library entry the `.npno` is served as (the Python harness serves entry 1 on volume 0, so the
@@ -79,6 +80,9 @@ impl ArmHost for PianoBindAtArm {
     }
     fn panel(&mut self, e: PanelEvent) -> bool {
         self.inner.panel(e)
+    }
+    fn oled(&self, out: &mut [[u8; OLED_BYTES]; 2]) -> bool {
+        self.inner.oled(out)
     }
     fn state_hash(&self) -> u64 {
         self.inner.state_hash()

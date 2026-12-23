@@ -9,6 +9,7 @@ use crate::sample_sty::send_sty;
 use crate::sound_bind::PianoLayer;
 use crate::tiers::ArmTier;
 use nord_arm::machine::system::Message;
+use nord_core::lle_io::telemetry::OLED_BYTES;
 use nord_core::lle_io::PanelEvent;
 use nord_core::sinc::step_join::{entry_for_key, standin_entry_for_key};
 use nord_sharc::runner::sy_rate::legacy_sy_two_isrs;
@@ -189,6 +190,9 @@ impl ArmHost for BindAtArm {
     }
     fn panel(&mut self, e: PanelEvent) -> bool {
         self.inner.panel(e)
+    }
+    fn oled(&self, out: &mut [[u8; OLED_BYTES]; 2]) -> bool {
+        self.inner.oled(out)
     }
     fn state_hash(&self) -> u64 {
         self.inner.state_hash()

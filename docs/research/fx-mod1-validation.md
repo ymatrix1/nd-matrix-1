@@ -50,7 +50,7 @@ D95 said the ARM writes no ENS amount or rate word: wrong, the generator did not
 
 ## Follow-ups
 
-1. ~~The hardware reset value of `L4` / `B4`~~ not needed (D114); an ENS hardware clip remains open.
+1. ~~The hardware reset value of `L4` / `B4`~~ not needed (D114); ENS equals the FX chip in the oracle ([fx-vs-oracle](fx-vs-oracle.md) s2.1), so no hardware clip is needed for parity.
 2. Per-layer-kind words (D90; ENS synth unit writes 2x depth on `c[2..4]`, D314).
 3. The ENS delay words `c[6]`, `c[7]`, `c[10]` (-167.0 frames) are rescaled to the engine rate behind opt-in `--mod-fx-laws` (D314).
 

@@ -49,6 +49,7 @@ This document tracks deliberate trade-offs, structural compromises, temporary wo
 - **Context:** `audio.rs` auto-selects the system default CPAL output device and the first available MIDIR input port.
 - **Debt:** Users with multiple MIDI controllers (e.g. secondary keyboard or pedalboard) or dedicated ASIO/CoreAudio interfaces cannot switch devices from a GUI settings menu.
 - **Remediation Plan:** Introduce a modal settings dialogue or menu bar to list available CPAL audio devices, buffer sizes, and MIDIR input ports.
+- **Update:** the standalone settings now list output devices, MIDI input ports and buffer sizes ([gui-audio](specs/gui-audio.md)).
 
 ### TD-03: Piano Engine SFZ Multi-Sample Loader
 - **Context:** The Piano engine (`crates/nord-core/src/piano.rs`) provides 120-voice polyphonic velocity tracking, touch curves, and undamped sympathetic resonance, but uses deterministic in-memory wavetable synthesis.

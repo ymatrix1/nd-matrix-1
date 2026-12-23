@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import arm_layout  # noqa: E402
 import arm_piano_timbre as cap  # noqa: E402
 import piano_timbre_gain as pt  # noqa: E402
 
@@ -125,3 +126,35 @@ def test_capture_helpers() -> None:
         "word": 5,
     }
     assert cap.MODES == tuple(range(0x10, 0x1B))
+
+
+def test_filter_check_compares_both_copies_with_the_rom_row() -> None:
+    at = cap.FILTER_ROM - cap.ARM_BASE + 1 * 220
+    code = bytearray(at + 220)
+    code[at : at + 220] = struct.pack("<55I", *range(100, 155))
+    row = cap.rom_row(bytes(code), 1)
+    assert row == list(range(100, 155))
+    words = [
+        (0xB2073 + 0xA8 + copy * 0x54 + 7 * (section + 1) + k, row[5 * section + k])
+        for copy in (0, 1)
+        for section in range(11)
+        for k in range(5)
+    ]
+    assert cap.mismatches(bytes(code), 1, 1, words) == 0
+    assert cap.mismatches(bytes(code), 1, 0, words) == 110, "another layer got nothing"
+    words.append((words[3][0], 0))
+    assert cap.mismatches(bytes(code), 1, 1, words) == 1, "the last write of a word counts"
+
+
+def test_filter_modes_cover_every_row_once_and_section_0_is_read() -> None:
+    assert cap.FILTER_MODES == (*cap.CLAV_MODES, *range(0x10, 0x1B))
+    assert len(set(cap.FILTER_MODES)) == 19
+    words = [(0xB2073 + 0xA8 * 2 + k, k) for k in range(7)]
+    assert cap.head_words(words, 2) == [0, 1, 2, 3, 4]
+    assert cap.head_words(words, 0) == [None] * 5
+
+
+def test_the_filter_check_addresses_have_v168_translations() -> None:
+    table = arm_layout.load_legacy_map()
+    assert table[cap.FILTER_REQUEST] == 0xC00B2A3C
+    assert table[cap.FILTER_ROM] == 0xC02AEBB8

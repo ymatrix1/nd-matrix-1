@@ -176,23 +176,26 @@ impl Stage4App {
         nord_gui::modern_ui::apply_modern_visuals(&cc.egui_ctx);
 
         let active_keys = Arc::new(std::array::from_fn(|_| AtomicBool::new(false)));
-        let audio_handle = start_audio_and_midi(Arc::clone(&active_keys));
+        let prefs = nord_gui::modern_ui::persist::default_prefs_path()
+            .and_then(|p| nord_gui::modern_ui::persist::load_from(&p));
+        let audio_handle = start_audio_and_midi(
+            Arc::clone(&active_keys),
+            prefs.as_ref().and_then(|p| p.audio_buffer_frames),
+        );
         let os_update = nord_gui::os_update_panel::OsUpdatePanel::with_args(
             nord_core::user_config::default_config_path(),
             std::env::var("NS4_WAVE_TABLES").ok().as_deref(),
             &std::env::args().collect::<Vec<_>>(),
         );
         let mut modern = nord_gui::modern_ui::ModernUiState::new(os_update.is_loaded());
-        if let Some(prefs_path) = nord_gui::modern_ui::persist::default_prefs_path() {
-            if let Some(prefs) = nord_gui::modern_ui::persist::load_from(&prefs_path) {
-                let saved_audio = nord_gui::modern_ui::persist::apply(&prefs, &mut modern);
-                if let Some(devs) = audio_handle.audio_devices() {
-                    if !matches!(
-                        saved_audio,
-                        nord_gui::audio::audio_devices::AudioDeviceChoice::SystemDefault
-                    ) {
-                        devs.select(saved_audio);
-                    }
+        if let Some(prefs) = prefs {
+            let saved_audio = nord_gui::modern_ui::persist::apply(&prefs, &mut modern);
+            if let Some(devs) = audio_handle.audio_devices() {
+                if !matches!(
+                    saved_audio,
+                    nord_gui::audio::audio_devices::AudioDeviceChoice::SystemDefault
+                ) {
+                    devs.select(saved_audio);
                 }
             }
         }
