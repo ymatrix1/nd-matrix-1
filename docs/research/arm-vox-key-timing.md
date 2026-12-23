@@ -17,7 +17,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. Counts only; no firmware byte
 | Group 3 minus group 2 | 30 ticks in every phase | VERIFIED (same) |
 | Key-down against key-up | the same distribution; the engine's 1 / 7 / 37 is another phase sample (first gap 6 against a mean of 14) | VERIFIED (same) |
 
-The engine values (D131) are the mean-phase case: the two key-down gaps equal the mean and the common offset is within a tick of the mean parser wait. No default changes.
+The engine key-down values (D131) are the mean-phase case: the two key-down gaps equal the mean and the common offset is within a tick of the mean parser wait. The key-up values 1 / 7 / 37 are not: their first gap is 6 ticks against a mean of 14. No default changes.
 
 ## 2. Mechanism
 

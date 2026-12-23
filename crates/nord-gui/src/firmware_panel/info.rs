@@ -402,7 +402,7 @@ pub const TICK: SwitchInfo = sw(
     "--legacy-1khz-tick",
     "24 kHz ARM tick",
     Mixed,
-    "Vox key timeline and synth gain de-zipper on the measured 24 kHz ARM timer (on by default since D131; --legacy-1khz-tick turns it off and restores 1 ms). Timer rate VERIFIED, the delays are the mean case of the ARM's polls.",
+    "Vox key timeline and synth gain de-zipper on the measured 24 kHz ARM timer (on by default since D131; --legacy-1khz-tick turns it off and restores 1 ms). Timer rate VERIFIED; the Vox delays are the mean case of the ARM's polls for key-down only.",
 );
 
 /// The firmware Amp stage at the DSP frame rate (D137), on by default since D176.
