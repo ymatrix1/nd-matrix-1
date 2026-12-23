@@ -141,6 +141,17 @@ mod tests {
         assert!(from_setting(Some("/nonexistent/os.bin")).is_err());
     }
 
+    #[test]
+    fn the_users_os_file_holds_a_second_wave() {
+        let Some(path) = std::env::var_os(WAVE_TABLES_ENV) else {
+            return;
+        };
+        let y = from_file(Path::new(&path)).unwrap();
+        let x = shared_x_table();
+        assert_eq!(y.len(), x.len());
+        assert!(y.iter().zip(x.iter()).any(|(a, b)| (a - b).abs() > 0.1));
+    }
+
     fn render(model: OrganModel, table: Option<Arc<[f32]>>) -> Vec<f32> {
         let mut o = OrganLayer::new(48_000.0);
         o.model = model;

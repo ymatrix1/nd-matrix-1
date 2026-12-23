@@ -21,7 +21,7 @@ All by the commands in [b3-stage-fw](b3-stage-fw.md) and [b3-processor-fw](b3-pr
 
 | File | Change |
 |---|---|
-| [b3-fw-keys.csv](data/b3-fw-keys.csv) | 1,301 rows, the same keys and words, values x 2.56 |
+| [b3-fw-keys.csv](data/b3-fw-keys.csv) | the same keys and words, values x 2.56 (1,301 rows then; 1,615 since the windows are 80 words, [organ-dry-gap-by-model](organ-dry-gap-by-model.md)) |
 | [b3-voice-slots.csv](data/b3-voice-slots.csv) | 85 keys; words 4, 5, 14, 15 (amplitudes) and word 23 change |
 | [b3-fw-chord-delta.csv](data/b3-fw-chord-delta.csv) | the same 131 addresses; windows, `G` and voice amplitudes change |
 | [b3-fw-chord-golden.csv](data/b3-fw-chord-golden.csv) | 48 oracle calls of the new chord |
