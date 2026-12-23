@@ -74,12 +74,12 @@ pub fn install_saved_engine_tables() {
     }
 }
 
-/// [`install_saved_vox`] on a worker thread, for a file chosen in the settings dialog:
+/// [`install_saved_engine_tables`] on a worker thread, for a file chosen in the settings dialog:
 /// layers built afterwards use it. The first installed file stays.
 pub fn install_saved_vox_in_background() {
     let spawned = std::thread::Builder::new()
         .name("ns4-vox-words".into())
-        .spawn(install_saved_vox);
+        .spawn(install_saved_engine_tables);
     if let Err(e) = spawned {
         eprintln!("nd matrix 1: Vox words not read ({e})");
     }
