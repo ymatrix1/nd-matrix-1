@@ -77,24 +77,34 @@ impl Stage4Engine {
         if clip.section() != Section::of(id) {
             return Err(ClipboardError::Mismatch);
         }
+        // Run options are not program state: the pasted layer takes over the destination's.
+        let organ = |src: &OrganLayer, dst: &mut Box<OrganLayer>| {
+            let mut new = Box::new(src.clone());
+            new.exchange_run_switches(dst);
+            new.swap_engine_owned(dst);
+            *dst = new;
+        };
+        let piano = |src: &PianoLayer, dst: &mut Box<PianoLayer>| {
+            let mut new = Box::new(src.clone());
+            new.keep_run_switches(dst);
+            *dst = new;
+        };
+        let synth = |src: &SynthLayer, dst: &mut Box<SynthLayer>| {
+            let mut new = Box::new(src.clone());
+            new.keep_run_switches(dst);
+            *dst = new;
+        };
         match (&clip.panel, id) {
-            (LayerPanel::Organ(l), LayerId::OrganA) => {
-                let mut new = l.clone();
-                new.swap_engine_owned(&mut self.organ_a);
-                self.organ_a = new;
-            }
-            (LayerPanel::Organ(l), LayerId::OrganB) => {
-                let mut new = l.clone();
-                new.swap_engine_owned(&mut self.organ_b);
-                self.organ_b = new;
-            }
-            (LayerPanel::Piano(l), LayerId::PianoA) => self.piano_a = l.clone(),
-            (LayerPanel::Piano(l), LayerId::PianoB) => self.piano_b = l.clone(),
-            (LayerPanel::Synth(l), LayerId::SynthA) => self.synth_a = l.clone(),
-            (LayerPanel::Synth(l), LayerId::SynthB) => self.synth_b = l.clone(),
-            (LayerPanel::Synth(l), LayerId::SynthC) => self.synth_c = l.clone(),
+            (LayerPanel::Organ(l), LayerId::OrganA) => organ(l, &mut self.organ_a),
+            (LayerPanel::Organ(l), LayerId::OrganB) => organ(l, &mut self.organ_b),
+            (LayerPanel::Piano(l), LayerId::PianoA) => piano(l, &mut self.piano_a),
+            (LayerPanel::Piano(l), LayerId::PianoB) => piano(l, &mut self.piano_b),
+            (LayerPanel::Synth(l), LayerId::SynthA) => synth(l, &mut self.synth_a),
+            (LayerPanel::Synth(l), LayerId::SynthB) => synth(l, &mut self.synth_b),
+            (LayerPanel::Synth(l), LayerId::SynthC) => synth(l, &mut self.synth_c),
             _ => return Err(ClipboardError::Mismatch),
         }
+        self.set_global_settings(self.settings);
         clip.fx.apply(&mut self.fx_chains[id as usize]);
         self.layer_levels[id as usize] = clip.level;
         if let (Some(i), Some(c)) = (

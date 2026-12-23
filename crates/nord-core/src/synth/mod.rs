@@ -67,6 +67,7 @@ mod fw_sync3;
 mod fw_sync6;
 mod fw_sync_table;
 mod fw_velocity;
+mod fw_vibrato;
 mod fw_voice_drive;
 mod fw_wave;
 pub(crate) mod fw_wave_tables;
@@ -175,6 +176,8 @@ pub use voice::SynthVoice;
 mod tests_arp_walk;
 #[cfg(test)]
 mod tests_envelope;
+#[cfg(test)]
+mod tests_fw_env_ladder;
 #[cfg(test)]
 mod tests_fw_filter_golden;
 #[cfg(test)]
@@ -415,6 +418,12 @@ pub struct SynthLayer {
     /// 127 / 12 * level)` instead of `2^(amount * 8 * level)`, and `2^(128 lfo_amount lfo / 12)`
     /// instead of `1 + 0.8 lfo_amount lfo` on the Hz cutoff. Strip chain only.
     pub fw_env_law: bool,
+    /// Off in `SynthLayer::new`, on from `FirmwareOptions` (`--legacy-synth-fw-env-law-ladder`
+    /// turns it off): the envelope law of `fw_env_law` on
+    /// Ladder24 layers that run the ladder law, every other filter model unchanged. With the
+    /// default 96 semitone sweep the kick of A:18 Shoreline Whl (noise layer, ladder ringing
+    /// at resonance 1.0) is 20 dB too quiet (`docs/research/shoreline-kick-env-law.md`).
+    pub fw_env_law_ladder: bool,
     /// Default on since D326 (`--legacy-synth-lfo-law` and `SynthLayer::legacy` turn it off): the LFO
     /// moves the cutoff by `128 lfo_amount lfo` semitones (oracle law, D207) instead of
     /// `1 + 0.8 lfo_amount lfo` on the Hz cutoff; the filter envelope keeps its own law. Strip chain only.
@@ -604,6 +613,9 @@ pub struct SynthLayer {
     pub vibrato_delay_sec: f32,
     /// Controller value `0..1` for `Wheel`/`Aftertouch`/`Pedal` vibrato modes.
     pub vibrato_ctrl: f32,
+    /// Opt-in `--synth-vibrato-law`: the firmware's depth and delay laws (`fw_vibrato.rs`,
+    /// `docs/research/synth-vibrato-law.md`).
+    pub fw_vibrato_law: bool,
     /// Live pitch-stick offset in cents, set by the engine pedal router (`0.0` = no bend).
     pub bend_cents: f32,
     /// System menu Fine Tune in cents (`0.0` = concert pitch, the default).
@@ -695,6 +707,7 @@ impl SynthLayer {
             fm_unison: false,
             filter_type_gain: false,
             fw_env_law: false,
+            fw_env_law_ladder: false,
             fw_lfo_law: false,
             fw_lfo_unipolar: false,
             fw_lfo_gen: false,
@@ -751,6 +764,7 @@ impl SynthLayer {
             fm_unison: false,
             filter_type_gain: false,
             fw_env_law: false,
+            fw_env_law_ladder: false,
             fw_lfo_law: true,
             fw_lfo_unipolar: false,
             fw_lfo_gen: false,
@@ -833,6 +847,7 @@ impl SynthLayer {
             vibrato_depth_cents: 0.0,
             vibrato_delay_sec: 0.0,
             vibrato_ctrl: 0.0,
+            fw_vibrato_law: false,
             bend_cents: 0.0,
             master_tune_cents: 0.0,
             vib_phase: 0.0,

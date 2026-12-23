@@ -1,4 +1,5 @@
-//! Firmware composition of the filter envelope into the cutoff (opt-in `SynthLayer::fw_env_law`).
+//! Firmware composition of the filter envelope into the cutoff (opt-in `SynthLayer::fw_env_law`;
+//! the default on Ladder24 layers through `SynthLayer::fw_env_law_ladder`).
 //!
 //! The ORG core 2 pass adds the filter envelope to the cutoff in **semitones**: with the stored
 //! knobs written the way the ARM edit path writes them (`fw_knob_laws.rs`), the oracle tap of the

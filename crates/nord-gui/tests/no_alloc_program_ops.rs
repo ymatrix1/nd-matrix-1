@@ -165,3 +165,34 @@ fn recall_and_snapshot_are_allocation_free_on_the_audio_thread() {
         "undo is available through the hint"
     );
 }
+
+/// Undo after the run options changed: the swap keeps the current ones, still without an allocator
+/// call, the organ wheel tables of the B3 tail choice included.
+#[test]
+fn undo_keeps_run_options_changed_after_the_snapshot_without_allocating() {
+    let (handle, rx, mut engine) = rig();
+    assert!(
+        handle.send_command(AudioCommand::Program(ProgramEdit::LayerInit(
+            LayerInitTarget::All
+        )))
+    );
+    audio_callback(&rx, &mut engine);
+    let options = FirmwareOptions {
+        b3_tail: Some(false),
+        sample_pitch_fw: true,
+        piano_slew: true,
+        synth_mono_return_law: true,
+        ..FirmwareOptions::default()
+    };
+    handle.send_command(AudioCommand::SetFirmwareOptions(options));
+    audio_callback(&rx, &mut engine);
+    for op in [ProgramEdit::Undo, ProgramEdit::Redo] {
+        assert!(handle.send_command(AudioCommand::Program(op.clone())));
+        assert!(!rx.is_empty(), "{op:?}: nothing reached the audio queue");
+        let calls = audio_callback(&rx, &mut engine);
+        assert_eq!(calls, 0, "{op:?}: {calls} allocator calls");
+        assert!(engine.synth_a.sample_pitch_fw, "{op:?}");
+        assert!(engine.synth_c.mono_return_law, "{op:?}");
+        assert!(engine.piano_b.firmware_slew, "{op:?}");
+    }
+}

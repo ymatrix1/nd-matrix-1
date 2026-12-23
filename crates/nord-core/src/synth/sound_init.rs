@@ -47,4 +47,12 @@ mod tests {
         assert_eq!(s.perf.custom, fresh.perf.custom);
         assert_eq!(s.render_frame(), [0.0, 0.0]);
     }
+
+    #[test]
+    fn keeps_the_ladder_envelope_law_switch() {
+        let mut s = SynthLayer::new(48_000.0);
+        s.fw_env_law_ladder = true;
+        s.sound_init();
+        assert!(s.fw_env_law_ladder);
+    }
 }

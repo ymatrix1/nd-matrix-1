@@ -75,6 +75,20 @@ impl B3Weights {
         }
     }
 
+    /// Exchanges the firmware tables of the two states (moves only) and retargets both.
+    pub(super) fn exchange_tables(&mut self, other: &mut Self) {
+        let changed = self.wheel_law.is_some()
+            || other.wheel_law.is_some()
+            || self.key_taper.is_some()
+            || other.key_taper.is_some();
+        std::mem::swap(&mut self.wheel_law, &mut other.wheel_law);
+        std::mem::swap(&mut self.key_taper, &mut other.key_taper);
+        std::mem::swap(&mut self.perc_weights, &mut other.perc_weights);
+        // Exchanging tables that were never installed must not wake an idle bank.
+        self.dirty |= changed;
+        other.dirty |= changed;
+    }
+
     pub(super) fn set_taper(&mut self, taper: Option<Arc<B3KeyTaper>>) {
         // Removing a table that was never installed must not wake an idle bank.
         self.dirty |= self.key_taper.is_some() || taper.is_some();
@@ -100,6 +114,7 @@ impl B3Weights {
         self.wheel_law = law;
     }
 
+    #[cfg(test)]
     pub(super) fn law(&self) -> Option<Arc<B3WheelLaw>> {
         self.wheel_law.clone()
     }

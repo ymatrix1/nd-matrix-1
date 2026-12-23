@@ -1,0 +1,124 @@
+//! The firmware's synth vibrato depth and delay laws (`SynthLayer::fw_vibrato_law`, opt-in
+//! `--synth-vibrato-law`, `docs/research/synth-vibrato-law.md`).
+//!
+//! The ARM sends one depth parameter `0..=127` (strip parameter `0x35`) and, in `DLY`, the delay
+//! setting `D` in `1..=30`. The DSP's free-running sine swings `parameter / 128` semitones, and in
+//! `DLY` each new note fades it in linearly after `0.1 D` seconds.
+
+use super::VibratoMode;
+
+/// VERIFIED (LLE pitch of the PNO core 2 synth tap, four amounts and zero, error below 0.03
+/// cent): one step of the depth parameter is `1/128` semitone.
+const CENTS_PER_STEP: f32 = 100.0 / 128.0;
+/// VERIFIED (ARM listing and harness): the parameter is `floor(source * amount_raw / 50)`, the
+/// source `0..=127`, `amount_raw` the stored `0..=50`.
+const FULL_SOURCE: f32 = 127.0;
+/// Panel cents the engine stores for `amount_raw = 50` (`synth_params::VIBRATO_MAX_CENTS`); this
+/// only recovers the amount from the stored depth.
+const ENGINE_FULL_CENTS: f32 = 92.0;
+/// VERIFIED: a fit of the ARM's 30 fade-in step words (`tools/arm_vibrato.py law`, max error
+/// 0.1 ms); the LLE measured the same fade times at five settings. Cubic in `D`, seconds.
+const FADE: [f32; 4] = [0.149_994, 0.023_531_3, 0.000_788_671, -0.000_026_507_8];
+
+/// Peak depth in cents. `engine_cents` is `SynthLayer::vibrato_depth_cents` (the Amount knob),
+/// `ctrl` the controller `0..=1` of `WHL`, `A.T.` and `PED`.
+///
+/// `WHL` ignores the Amount knob: the parameter is the wheel value itself (VERIFIED, ARM harness).
+/// `A.T.` at the default aftertouch setting scales the pressure by the amount (VERIFIED). ASSUMED:
+/// `PED` scales the engine's pedal value the same way (the ARM path reads an on / off flag whose
+/// writer was not found).
+pub(super) fn depth_cents(mode: VibratoMode, engine_cents: f32, ctrl: f32) -> f32 {
+    let amount = (engine_cents / ENGINE_FULL_CENTS).clamp(0.0, 1.0);
+    let controller = (ctrl.clamp(0.0, 1.0) * FULL_SOURCE).round();
+    let parameter = match mode {
+        VibratoMode::Off => 0.0,
+        VibratoMode::On | VibratoMode::Delay => (FULL_SOURCE * amount + 1e-3).floor(),
+        VibratoMode::Wheel => controller,
+        VibratoMode::Aftertouch | VibratoMode::Pedal => (controller * amount + 1e-3).floor(),
+    };
+    parameter * CENTS_PER_STEP
+}
+
+/// Fade-in gain `0..=1` of a note `age_sec` old in `DLY` with the delay `delay_sec`
+/// (`0.1 ..= 3.0`, VERIFIED equal to `0.1 D`).
+pub(super) fn delay_gain(age_sec: f32, delay_sec: f32) -> f32 {
+    ((age_sec - delay_sec) / fade_seconds(delay_sec)).clamp(0.0, 1.0)
+}
+
+/// Seconds from silence to full depth for the delay `delay_sec`.
+fn fade_seconds(delay_sec: f32) -> f32 {
+    let d = (delay_sec * 10.0).round().clamp(1.0, 30.0);
+    FADE[0] + d * (FADE[1] + d * (FADE[2] + d * FADE[3]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::synth::SynthLayer;
+
+    /// The engine's stored depth for a stored amount `0..=50`.
+    fn stored(amount_raw: u8) -> f32 {
+        f32::from(amount_raw) / 50.0 * ENGINE_FULL_CENTS
+    }
+
+    #[test]
+    fn depth_follows_the_arm_parameter() {
+        // LLE peaks: 9.39, 19.55, 49.23 and 99.24 cents.
+        for (raw, parameter) in [(0, 0.0), (5, 12.0), (10, 25.0), (25, 63.0), (50, 127.0)] {
+            let got = depth_cents(VibratoMode::On, stored(raw), 0.0);
+            assert_eq!(got, parameter * CENTS_PER_STEP, "amount {raw}");
+            assert_eq!(got, depth_cents(VibratoMode::Delay, stored(raw), 0.0));
+        }
+        assert_eq!(depth_cents(VibratoMode::Off, stored(50), 1.0), 0.0);
+    }
+
+    #[test]
+    fn controllers_follow_the_harness() {
+        let at = |v: u8| f32::from(v) / 127.0;
+        for v in [0, 1, 32, 64, 127] {
+            assert_eq!(
+                depth_cents(VibratoMode::Wheel, stored(25), at(v)),
+                f32::from(v) * CENTS_PER_STEP,
+                "the wheel ignores the amount"
+            );
+        }
+        for (v, parameter) in [(1, 0.0), (32, 16.0), (64, 32.0), (127, 63.0)] {
+            let got = depth_cents(VibratoMode::Aftertouch, stored(25), at(v));
+            assert_eq!(got, parameter * CENTS_PER_STEP, "pressure {v}");
+        }
+    }
+
+    #[test]
+    fn the_fade_matches_the_measured_times() {
+        // LLE: D = 1, 8, 16 and 30 fade over 0.174, 0.375, 0.620 and 0.850 s.
+        for (d, seconds) in [(1.0, 0.174), (8.0, 0.375), (16.0, 0.620), (30.0, 0.850)] {
+            assert!((fade_seconds(d * 0.1) - seconds).abs() < 1e-3, "D {d}");
+        }
+        assert_eq!(delay_gain(0.79, 0.8), 0.0);
+        assert!((delay_gain(0.8 + 0.1876, 0.8) - 0.5).abs() < 1e-3);
+        assert_eq!(delay_gain(1.2, 0.8), 1.0);
+    }
+
+    #[test]
+    fn a_legato_note_change_restarts_the_fade_only_under_the_law() {
+        let age_after_overlap = |law: bool| {
+            let mut synth = SynthLayer::new(48_000.0);
+            synth.mono = true;
+            synth.legato = true;
+            synth.fw_vibrato_law = law;
+            synth.note_on(60, 100);
+            for _ in 0..4_800 {
+                synth.render_frame();
+            }
+            synth.note_on(67, 100);
+            synth.voices.iter().find(|v| v.gate).map(|v| v.age_sec)
+        };
+        assert_eq!(age_after_overlap(true), Some(0.0));
+        assert!(age_after_overlap(false).is_some_and(|age| age > 0.09));
+    }
+
+    #[test]
+    fn the_law_is_off_by_default() {
+        assert!(!SynthLayer::new(48_000.0).fw_vibrato_law);
+    }
+}

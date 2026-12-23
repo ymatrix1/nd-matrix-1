@@ -1,45 +1,72 @@
-//! The organ run options a fresh layer takes over from the layer it replaces (Layer Init).
+//! The organ run options a layer takes over from the layer it replaces (Layer Init, Undo / Redo,
+//! paste and recall).
 //!
 //! Run options come from the command line or the firmware panel (`FirmwareOptions`), not from the
 //! program, and the standalone sends them only once. A new run option on `OrganLayer` belongs in
-//! [`OrganLayer::keep_run_switches`].
+//! [`OrganLayer::exchange_run_switches`].
+
+use std::mem::swap;
 
 use super::rotary_cabinet::RotaryCabinet;
 use super::OrganLayer;
 
 impl OrganLayer {
-    /// Takes over the run options of `old`, the layer this fresh one replaces. Call it before
-    /// `swap_engine_owned`, which moves over the firmware Leslie, the B3 processor's fast choice
-    /// and the stages of the options that are on. Control thread only (`set_b3_tail` selects wheel
-    /// tables); it reads no file.
-    pub(crate) fn keep_run_switches(&mut self, old: &OrganLayer) {
-        self.tonewheel_source = old.tonewheel_source;
-        self.output_level = old.output_level;
-        self.key_click_enabled = old.key_click_enabled;
+    /// Exchanges the run options of the two layers. Call it on the incoming layer with the layer it
+    /// replaces, before `swap_engine_owned`, which moves over the firmware Leslie, the B3
+    /// processor's fast choice and the stages of the options that are on. Only swaps and plain
+    /// writes, so it neither allocates nor frees: it is safe in `Stage4Engine::swap_state`.
+    pub(crate) fn exchange_run_switches(&mut self, other: &mut OrganLayer) {
+        swap(&mut self.tonewheel_source, &mut other.tonewheel_source);
+        swap(&mut self.output_level, &mut other.output_level);
+        swap(&mut self.key_click_enabled, &mut other.key_click_enabled);
         // the Classic opt-outs of the D292 and D225 firmware defaults
-        self.legacy_vox = old.legacy_vox;
-        self.legacy_b3 = old.legacy_b3;
-        self.set_measured_tick(old.measured_tick());
-        self.set_vox_key_queue(old.vox_key_queue());
-        self.set_b3_tail(old.b3_tail);
-        self.keep_b3_wheel_law(old);
-        self.keep_b3_key_weights(old);
-        self.keep_b3_percussion_weights(old);
-        self.keep_pipe2_wave(old);
-        // fields, not the setters: a setter would load the stage that `swap_engine_owned` hands over
-        self.farfisa_processor = old.farfisa_processor;
-        self.b3_bass_processor = old.b3_bass_processor;
-        self.b3_bass_exact = old.b3_bass_exact;
-        self.b3_fw_processor = old.b3_fw_processor;
-        self.set_percussion_fw_gain(old.percussion_fw_gain_on());
-        self.set_percussion_fw_env(old.percussion_fw_env_on());
-        self.rotary_drive_unity = old.rotary_drive_unity;
-        self.rotary_drive_scaled = old.rotary_drive_scaled;
-        // a new filter: the cabinet starts with no history, like the rest of the fresh layer
-        self.rotary_cabinet = old
-            .rotary_cabinet
-            .is_some()
-            .then(|| RotaryCabinet::new(self.sample_rate));
+        swap(&mut self.legacy_vox, &mut other.legacy_vox);
+        swap(&mut self.legacy_b3, &mut other.legacy_b3);
+        let (mine, theirs) = (self.measured_tick(), other.measured_tick());
+        self.set_measured_tick(theirs);
+        other.set_measured_tick(mine);
+        let (mine, theirs) = (self.vox_key_queue(), other.vox_key_queue());
+        self.set_vox_key_queue(theirs);
+        other.set_vox_key_queue(mine);
+        // the wheel tables go with the choice; `set_b3_tail` would build them
+        if self.b3_tail != other.b3_tail {
+            swap(&mut self.b3_tail, &mut other.b3_tail);
+            swap(&mut self.b3_wheels, &mut other.b3_wheels);
+            swap(&mut self.b3_synced, &mut other.b3_synced);
+        }
+        self.b3_weights.exchange_tables(&mut other.b3_weights);
+        self.tone_bank.swap_alt_table(&mut other.tone_bank); // the Pipe 2 wave
+                                                             // fields, not the setters: a setter would load the stage that `swap_engine_owned` hands over
+        swap(&mut self.farfisa_processor, &mut other.farfisa_processor);
+        swap(&mut self.b3_bass_processor, &mut other.b3_bass_processor);
+        swap(&mut self.b3_bass_exact, &mut other.b3_bass_exact);
+        swap(&mut self.b3_fw_processor, &mut other.b3_fw_processor);
+        let (mine, theirs) = (self.percussion_fw_gain_on(), other.percussion_fw_gain_on());
+        self.set_percussion_fw_gain(theirs);
+        other.set_percussion_fw_gain(mine);
+        let (mine, theirs) = (self.percussion_fw_env_on(), other.percussion_fw_env_on());
+        self.set_percussion_fw_env(theirs);
+        other.set_percussion_fw_env(mine);
+        // options only the tools set; the panel and plugin sound edits stay with the stored layer
+        swap(&mut self.drawbar_law, &mut other.drawbar_law);
+        swap(&mut self.weight_mode, &mut other.weight_mode);
+        swap(&mut self.weight_level, &mut other.weight_level);
+        swap(&mut self.vibrato_link, &mut other.vibrato_link);
+        swap(&mut self.rotary_drive_unity, &mut other.rotary_drive_unity);
+        swap(
+            &mut self.rotary_drive_scaled,
+            &mut other.rotary_drive_scaled,
+        );
+        swap(&mut self.rotary_cabinet, &mut other.rotary_cabinet);
+    }
+
+    /// [`Self::exchange_run_switches`] for Layer Init: the cabinet starts with no history, like the
+    /// rest of the fresh layer. `old` is dropped or overwritten afterwards.
+    pub(crate) fn keep_run_switches(&mut self, old: &mut OrganLayer) {
+        self.exchange_run_switches(old);
+        if self.rotary_cabinet.is_some() {
+            self.rotary_cabinet = Some(RotaryCabinet::new(self.sample_rate));
+        }
     }
 }
 

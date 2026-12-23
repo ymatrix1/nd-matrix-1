@@ -98,6 +98,13 @@ impl ProgramState {
     }
 }
 
+/// Puts the `stored` organ layer in place of `live` and leaves the old one in `stored`.
+fn swap_organ(live: &mut OrganLayer, stored: &mut OrganLayer) {
+    swap(live, stored);
+    live.exchange_run_switches(stored);
+    live.swap_engine_owned(stored);
+}
+
 impl Stage4Engine {
     /// Exchanges the parts of the engine that `mask` selects with `state`, using only moves:
     /// **no allocation and no deallocation**, safe inside the audio callback. Afterwards `state`
@@ -109,6 +116,8 @@ impl Stage4Engine {
                 self.swap_panel(id, s);
             }
         }
+        // The Global menu values the layers hold are not program state either.
+        self.set_global_settings(self.settings);
         let morph = mask.contains(StateMask::MORPH);
         for id in LayerId::ALL {
             let i = id as usize;
@@ -156,21 +165,32 @@ impl Stage4Engine {
         }
     }
 
+    /// Swaps one panel layer. Run options are not program state: the incoming layer takes over the
+    /// ones the engine has now, not the ones it was captured with.
     fn swap_panel(&mut self, id: LayerId, s: &mut ProgramState) {
         match id {
-            LayerId::OrganA => {
-                swap(&mut self.organ_a, &mut s.organ_a);
-                self.organ_a.swap_engine_owned(&mut s.organ_a);
+            LayerId::OrganA => swap_organ(&mut self.organ_a, &mut s.organ_a),
+            LayerId::OrganB => swap_organ(&mut self.organ_b, &mut s.organ_b),
+            LayerId::PianoA => {
+                swap(&mut self.piano_a, &mut s.piano_a);
+                self.piano_a.keep_run_switches(&s.piano_a);
             }
-            LayerId::OrganB => {
-                swap(&mut self.organ_b, &mut s.organ_b);
-                self.organ_b.swap_engine_owned(&mut s.organ_b);
+            LayerId::PianoB => {
+                swap(&mut self.piano_b, &mut s.piano_b);
+                self.piano_b.keep_run_switches(&s.piano_b);
             }
-            LayerId::PianoA => swap(&mut self.piano_a, &mut s.piano_a),
-            LayerId::PianoB => swap(&mut self.piano_b, &mut s.piano_b),
-            LayerId::SynthA => swap(&mut self.synth_a, &mut s.synth_a),
-            LayerId::SynthB => swap(&mut self.synth_b, &mut s.synth_b),
-            LayerId::SynthC => swap(&mut self.synth_c, &mut s.synth_c),
+            LayerId::SynthA => {
+                swap(&mut self.synth_a, &mut s.synth_a);
+                self.synth_a.keep_run_switches(&s.synth_a);
+            }
+            LayerId::SynthB => {
+                swap(&mut self.synth_b, &mut s.synth_b);
+                self.synth_b.keep_run_switches(&s.synth_b);
+            }
+            LayerId::SynthC => {
+                swap(&mut self.synth_c, &mut s.synth_c);
+                self.synth_c.keep_run_switches(&s.synth_c);
+            }
         }
     }
 

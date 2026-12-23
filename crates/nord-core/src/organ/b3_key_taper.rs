@@ -122,11 +122,6 @@ impl OrganLayer {
         self.b3_weights.set_taper(taper);
     }
 
-    /// Takes over the table of `old`: it is a run option, so Layer Init keeps it.
-    pub(crate) fn keep_b3_key_weights(&mut self, old: &OrganLayer) {
-        self.b3_weights.set_taper(old.b3_weights.taper());
-    }
-
     /// `true` when the table is installed on this layer, whatever its model.
     pub fn b3_key_weights_loaded(&self) -> bool {
         self.b3_weights.taper().is_some()

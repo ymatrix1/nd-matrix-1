@@ -1,0 +1,35 @@
+bank,program,status,cutoff_knob,env_amount_knob,oracle_env_peak,peak_oracle,peak_law96,peak_fw_law,hold_oracle,hold_law96,hold_fw_law
+Bank A,4 Osc Funk Bass,inconclusive,82,25,0.489,83.51,113.25,119.35,53.51,94.36,94.37
+Bank A,80s Sci-Fi,conclusive,81,41,1.0,110.0,100.22,110.23,89.5,75.84,77.97
+Bank A,Boxxx,not_run (no key 60 voice words),,,,,,,,,
+Bank A,Leaky Stabs II,conclusive,90,94,1.0,134.0,161.13,133.4,134.0,98.34,101.0
+Bank A,Shoreline Whl,conclusive,0,75,1.0,75.0,57.0,75.31,37.5,0.31,0.31
+Bank B,Gradient Whl,inconclusive,40,45,0.0,40.0,74.07,85.05,40.0,40.3,40.38
+Bank C,Andromeda,conclusive,59,61,1.0,122.02,105.1,119.99,102.05,90.01,100.02
+Bank C,Gravity Pattern,not_run (no key 60 voice words),,,,,,,,,
+Bank C,Horn Room,conclusive,90,127,1.0,134.0,198.08,133.4,134.0,113.05,116.6
+Bank C,Melody Pearls,conclusive,67,79,1.0,134.0,126.71,133.4,134.0,115.94,131.74
+Bank C,Night Gaunts Whl,inconclusive,27,51,0.489,52.0,65.44,77.89,52.0,28.59,29.14
+Bank D,Dramatic Opening,not_run (no key 60 voice words),,,,,,,,,
+Bank D,Melody Pad,conclusive,67,79,1.0,134.0,126.71,133.4,134.0,115.94,131.74
+Bank D,Sundae Lead,inconclusive,82,32,0.489,82.0,106.54,114.35,52.0,82.54,82.6
+Bank D,Trumpet Synth,conclusive,49,102,1.0,134.0,126.1,133.4,128.89,106.66,125.28
+Bank E,Big White Scape,conclusive,50,27,1.0,65.0,58.41,65.0,59.31,53.62,58.66
+Bank E,Classic Syn Bass,conclusive,80,23,1.0,91.0,85.42,91.04,79.5,68.04,68.04
+Bank E,Helium Whl,inconclusive,57,42,0.0,57.0,88.75,99.0,57.0,60.6,61.76
+Bank E,J3 Soul Lead,inconclusive,45,21,0.204,49.29,48.48,49.6,49.29,48.48,49.6
+Bank E,PineScape Synth,conclusive,51,41,1.0,92.0,82.02,92.02,71.5,51.02,51.02
+Bank E,Simple Tune,conclusive,45,97,1.0,134.0,118.32,133.4,102.68,87.13,100.73
+Bank E,Statement Syn Bs,conclusive,57,59,1.0,116.0,101.6,116.0,102.08,90.03,100.7
+Bank E,Swell Saws,inconclusive,47,57,0.528,77.08,78.24,88.32,77.08,78.24,88.32
+Bank E,Topliner,conclusive,50,21,1.0,83.0,77.88,83.0,82.11,77.88,83.0
+Bank E,Wet Funk Syn Bs,inconclusive,56,40,0.489,56.0,86.22,95.99,40.0,57.31,57.74
+Bank F,Analog Creature,conclusive,81,41,1.0,110.0,100.22,110.23,89.5,75.84,77.97
+Bank F,Analog PWM,inconclusive,77,19,0.178,80.39,80.51,81.53,80.39,80.51,81.53
+Bank F,Atmos Lead Whl,inconclusive,76,25,0.489,76.0,94.76,100.86,52.0,78.3,79.08
+Bank F,Big Synth Whl,inconclusive,75,38,0.252,84.57,83.18,86.08,84.57,83.18,86.08
+Bank F,Forever Split,conclusive,67,29,1.0,98.52,88.91,95.99,84.02,66.99,66.99
+Bank F,Fresh Air Keys,conclusive,66,47,1.0,113.0,101.52,112.99,89.5,66.25,66.33
+Bank F,Patch Fields,conclusive,49,26,1.0,83.57,68.65,74.99,77.68,63.82,68.6
+Bank F,Resonant Peaks,inconclusive,59,52,0.178,77.34,67.59,70.37,77.34,67.59,70.37
+Bank F,Scream Lead AT,conclusive,82,6,1.0,82.0,74.89,76.35,73.0,70.35,70.35

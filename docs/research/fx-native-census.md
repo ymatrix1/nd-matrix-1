@@ -34,7 +34,7 @@ Ordered by programs. "Opt-in" is a switch that already replaces the item; none o
 
 | Unit and type | Programs | ASSUMED part | Opt-in |
 |---|---:|---|---|
-| Mod 2 CHOR, CHOR var | 48, 55 | Every layer gets the piano unit's words (synth writes doubled delay words, [fx-mod2-types](fx-mod2-types.md)); words are rescaled to 48 kHz | `chorus_ext40` (var: precision only), `mod2_fw_rate` (rate) |
+| Mod 2 CHOR, CHOR var | 48, 55 | By default every layer gets the piano unit's words, rescaled to 48 kHz; `mod2_unit_words` gives synth layers their own ([fx-mod2-unit-port](fx-mod2-unit-port.md)). The synth unit's ARM writes give the same times and corners ([fx-mod2-unit-words](fx-mod2-unit-words.md)); its `VIBE` tap is half as long ([#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305)); ASSUMED: without `mod2_fw_rate` the filter words run unscaled at 48 kHz (corners 1.106 times high), and so do the `SPIN` tap offsets (times 1.106 times short) | `chorus_ext40` (var: precision only), `mod2_fw_rate` (rate), `mod2_unit_words` (synth) |
 | Mod 2 VIBE, VIBE var | 14, 32 | same | `mod2_fw_rate` (rate) |
 | Mod 2 SPIN, PHAS, PHAS var | 11, 10, 1 | same | `mod2_fw_rate` (rate) |
 | Mod 2 FLANG, FLANG var | 5, 4 | same | `mod2_fw_rate` (rate) |

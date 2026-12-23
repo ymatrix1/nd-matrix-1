@@ -37,7 +37,7 @@ The SHARC routines of all six types are ported instruction by instruction and ch
 
 With a 21 point grid (every 8th value, 0..3, 126, 127) as the only knots and every other captured value held out (the original samples 15, 31, ..., 111 and 61..79 among them; `fx_mod2_dense.py --analyze --holdout`) the worst error is 0.69 % (CHOR 4 amount, which uses closed forms), 0.47 % (SPIN amount), 0.21 % (PHAS 0 rate), 0.13 % (FLANG amount) and below 0.1 % for the rest. The law stage interpolates all 44 knots (`fx/fw_mod2_dense.rs`, generated), so between knots it is within these bounds (EMPIRICAL).
 
-**Unit kinds.** The organ and the piano unit write identical laws for PHAS, FLANG, VIBE, SPIN (same words, other base address `I1`); the synth unit equals the piano unit except in CHOR 5 (8 of 14 words), VIBE 6, 7 (8 words) and SPIN 11 (4 words). Organ CHOR has 5 of the 9 piano words. The stage uses the piano words for every layer (ASSUMED, unchanged, OQ21): the per-kind words need the layer kind inside `LayerFxChain` and are left as follow-up.
+**Unit kinds.** The organ and the piano unit write identical laws for PHAS, FLANG, VIBE, SPIN (same words, other base address `I1`); the synth unit equals the piano unit except in CHOR 5 (8 of 14 words), VIBE 6, 7 (8 words) and SPIN 11 (4 words). Organ CHOR has 5 of the 9 piano words. The stage uses the piano words for every layer. The synth differences in the ARM writes are those words at twice the frame rate ([fx-mod2-unit-words](fx-mod2-unit-words.md), 2026-12-23); the static `VIBE` tap is not doubled ([#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305)).
 
 ## 3. Words both ids write (the joint law)
 
@@ -73,7 +73,7 @@ Only CHOR has one (the scope clip, s4 of [fx-chorus-hw-clip](fx-chorus-hw-clip.m
 
 ## Follow-ups
 
-1. Per-layer-kind words (CHOR 5, VIBE, SPIN 11 type-switch constants, ENS `c[2..4]` 2x depth on the synth unit).
+1. Per-layer-kind words: needed only for the static `VIBE` tap ([#1305](https://github.com/ymatrix1/nd-matrix-1/pull/1305)); the ARM writes are the piano's at `2F` ([fx-mod2-unit-words](fx-mod2-unit-words.md)).
 2. ENS: ~~the dispatcher's `B4 / L4 / B7 / L7`~~ closed by D114.
 3. An LLE render (firmware oracle) with a dry reference for PHAS / FLANG / ENS / SPIN.
 

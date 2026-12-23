@@ -1,4 +1,5 @@
-//! The synth run options a fresh layer takes over from the layer it replaces (Layer Init).
+//! The synth run options a layer takes over from the layer it replaces (Layer Init, Undo / Redo,
+//! paste and recall).
 //!
 //! Run options come from the command line or the firmware panel (`FirmwareOptions`), not from the
 //! program. A new run option on `SynthLayer` belongs in [`SynthLayer::keep_run_switches`]
@@ -10,6 +11,9 @@ impl SynthLayer {
     /// Takes over the run options of `old`, the layer this fresh one replaces. Plain field writes.
     pub(crate) fn keep_run_switches(&mut self, old: &SynthLayer) {
         // engine paths
+        self.gain_dezipper = old.gain_dezipper;
+        self.strip_key_velocity = old.strip_key_velocity;
+        self.saw_model = old.saw_model;
         self.filter_engine = old.filter_engine;
         self.chain = old.chain;
         self.measured_tick = old.measured_tick;
@@ -23,6 +27,7 @@ impl SynthLayer {
         self.wave_bank = old.wave_bank;
         self.fw_fm_voice = old.fw_fm_voice;
         self.osc_ctrl_fixed = old.osc_ctrl_fixed;
+        self.osc_ctrl_env_fw_velocity = old.osc_ctrl_env_fw_velocity;
         self.fw_osc_ctrl = old.fw_osc_ctrl;
         self.octave_fw_limit = old.octave_fw_limit;
         self.fw_osc_pre_filter = old.fw_osc_pre_filter;
@@ -37,21 +42,25 @@ impl SynthLayer {
         self.fw_resonance = old.fw_resonance;
         self.fw_res_smooth = old.fw_res_smooth;
         self.filter_type_gain = old.filter_type_gain;
+        self.fw_filter_drive = old.fw_filter_drive;
         self.fw_stage3 = old.fw_stage3;
         self.fw_ladder_law = old.fw_ladder_law;
         self.fw_ladder_rate = old.fw_ladder_rate;
         self.fw_ladder_host_rate = old.fw_ladder_host_rate;
         // envelopes, LFO, knobs, glide and arpeggiator
         self.fw_env_law = old.fw_env_law;
+        self.fw_env_law_ladder = old.fw_env_law_ladder;
         self.fw_adr_law = old.fw_adr_law;
         self.settled_rates = old.settled_rates;
         self.fw_lfo_law = old.fw_lfo_law;
         self.fw_lfo_unipolar = old.fw_lfo_unipolar;
+        self.fw_vibrato_law = old.fw_vibrato_law;
         self.fw_lfo_gen = old.fw_lfo_gen;
         self.knob_laws = old.knob_laws;
         self.knob_words = old.knob_words;
         self.fw_cutoff = old.fw_cutoff;
         self.glide_law = old.glide_law;
+        self.mono_return_law = old.mono_return_law;
         self.arp_firmware_walk = old.arp_firmware_walk;
         self.arp_firmware_gate = old.arp_firmware_gate;
         self.arp_accent_law = old.arp_accent_law;

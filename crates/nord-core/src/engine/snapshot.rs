@@ -131,6 +131,14 @@ impl Stage4Engine {
     /// their hold counts, so later note-offs stay balanced.
     pub fn apply_state(&mut self, state: Box<ProgramState>) {
         let mut s = *state;
+        // Run options are not program state: the stored layers take over the current ones.
+        s.organ_a.exchange_run_switches(&mut self.organ_a);
+        s.organ_b.exchange_run_switches(&mut self.organ_b);
+        s.piano_a.keep_run_switches(&self.piano_a);
+        s.piano_b.keep_run_switches(&self.piano_b);
+        s.synth_a.keep_run_switches(&self.synth_a);
+        s.synth_b.keep_run_switches(&self.synth_b);
+        s.synth_c.keep_run_switches(&self.synth_c);
         s.organ_a.swap_engine_owned(&mut self.organ_a);
         s.organ_b.swap_engine_owned(&mut self.organ_b);
         self.organ_a = s.organ_a;
@@ -140,6 +148,7 @@ impl Stage4Engine {
         self.synth_a = s.synth_a;
         self.synth_b = s.synth_b;
         self.synth_c = s.synth_c;
+        self.set_global_settings(self.settings);
         for (chain, params) in self.fx_chains.iter_mut().zip(&s.fx) {
             params.apply(chain);
         }

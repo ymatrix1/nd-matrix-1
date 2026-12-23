@@ -1,4 +1,5 @@
-//! The piano run options a fresh layer takes over from the layer it replaces (Layer Init).
+//! The piano run options a layer takes over from the layer it replaces (Layer Init, Undo / Redo,
+//! paste and recall).
 //!
 //! Run options come from the command line or the firmware panel (`FirmwareOptions`), not from the
 //! program. A new run option on `PianoLayer` belongs in [`PianoLayer::keep_run_switches`]
@@ -22,6 +23,8 @@ impl PianoLayer {
         self.firmware_soft_pedal = old.firmware_soft_pedal;
         self.firmware_pedal_restrike = old.firmware_pedal_restrike;
         self.firmware_timbre_gain = old.firmware_timbre_gain;
+        self.firmware_string_res = old.firmware_string_res;
+        self.sample_interp = old.sample_interp;
         self.firmware_layer_law = old.firmware_layer_law;
         self.firmware_bus_scale = old.firmware_bus_scale;
         self.receiver_chain_scale = old.receiver_chain_scale;

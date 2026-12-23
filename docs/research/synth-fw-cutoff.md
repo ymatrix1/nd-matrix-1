@@ -77,28 +77,44 @@ The LLE delivers no strip parameter words at recall (the program's cutoff, envel
 
 The octave fix does not explain the two large losses: Silk Pad is at octave 0, and on Mega Line it raises only layer A (tracking 1/3) by 4 semitones. The two move in opposite directions because the removed factor was below 1 on the pad (0.63) and far above 1 on Mega Line. With the factors gone the static corner is the firmware word's; what made the hardware match need them is **not found**. Untested candidates: oscillator spectrum (Osc Ctrl and shape laws), Filter Drive (Mega Line has Drive 1, default off), and the envelope level of the pad.
 
-## 3c. Silk Pad against the LLE with the program words injected
+## 3c. Silk Pad against the LLE with the program words injected (corrected)
 
-Setup: core 2 stream from `tools/arm_dsp_capture.py`, plus the program's cutoff, envelope amount and ADR words (`synth_env_trace.program_words`), run through `synth_e2e_oracle.run_oracle` with and without the filter stage; native `synth_e2e_native`, note 60, velocity 100. Cutoff index from `synth_env_trace.py report`.
+The first version of this section said the LLE is far brighter than the port and filters differently. **That was a measurement error.** The recall stream carries neither resonance nor Osc Ctrl, so the LLE ran the image values, and no velocity word was injected, so the LLE ran the full envelope (`g = 128`) against native at velocity 100.
 
-| Quantity | LLE | Native default | Native `--synth-fw-cutoff` |
+| Word | Value the LLE ran before | Silk Pad |
+|---|---|---|
+| Resonance, common word 7 (`DM(0xE02EF)`) | table position 64.0 | knob 13 (position 13.1) |
+| Osc Ctrl, common word 6 (`DM(0xE02EE)`) | 0.0 (knob 63.5) | knob 44 |
+| Filter envelope velocity | full | velocity 100 scales the amount by `g / 128` |
+
+Setup: core 2 stream from `tools/arm_dsp_capture.py`, plus `synth_env_trace.program_words` and `voice_words`, run through `synth_e2e_oracle.run_oracle` with and without the filter stage; native `synth_e2e_native`, note 60. Velocity 127 is the native setting that matches the LLE envelope depth.
+
+**Cutoff index** (semitones, `synth_env_trace.py report`): envelope peak 97.00 LLE, 97.02 native firmware law, 86.28 native default; end of the 0.5 s hold 88.69, 86.68, 78.47.
+
+**Filter.** Filtered minus unfiltered, harmonics 1, 2, 3, 4, 6, 8, 12, 16, 20 of note 60, in dB:
+
+| Window | LLE, program resonance | Native `--synth-fw-cutoff`, velocity 127 |
+|---|---|---|
+| 0.07 to 0.17 s | 0 0 0 0 -1 -1 -3 -6 -9 | 0 0 0 0 -1 -1 -4 -6 -9 |
+| 0.35 to 0.45 s | 0 0 0 -1 -1 -3 -6 -10 -14 | 0 0 0 -1 -2 -3 -7 -12 -15 |
+
+**Whole voice.** Centroid and 3 to 8 kHz share over 0.15 to 0.45 s, third-octave error over the whole hold:
+
+| Render | Centroid | 3 to 8 kHz share | Error against the LLE |
 |---|---|---|---|
-| Cutoff index, envelope peak (semitones) | 97.00 | 86.28 | 97.02 |
-| Cutoff index, end of 0.5 s hold | 88.69 | 78.47 | 86.68 |
-| Centroid without the filter | 953 Hz | 452 Hz | 452 Hz |
-| Centroid with the filter | 971 Hz | 287 Hz | 328 Hz |
-| Filtered third-octave error against the LLE | | 25.9 dB | 17.5 dB |
-| Harmonic 8, filtered minus unfiltered, 0.07 s / 0.35 s | +3 / +5 dB | -13 / -17 dB | -3 / -8 dB |
+| LLE, image resonance and Osc Ctrl | 971 Hz | -14.3 dB | |
+| LLE, program resonance and Osc Ctrl | 405 Hz | -24.2 dB | |
+| Native default, velocity 127 | 305 Hz | -42.4 dB | 14.0 dB |
+| Native `--synth-fw-cutoff`, velocity 127 | 357 Hz | -27.2 dB | 5.4 dB |
+| Native `--synth-fw-cutoff`, velocity 100 | 328 Hz | -34.7 dB | 9.6 dB |
 
-The native columns of the cutoff index rows come from `synth_env_native` (default and firmware envelope law).
-
-- The port's cutoff follows the LLE. It moves native **toward** the LLE, while the 17-clip guard says it moves away from the hardware.
-- The LLE is still far brighter than native: the SUPER oscillator is brighter, and the filter passes harmonic 8 where native cuts it. Which word makes the filter response differ is not isolated. Resonance, key tracking, velocity and Osc Ctrl words were not injected, so the LLE here is not the whole program.
-- The hardware clip was not compared with the LLE here. So the clip result and the LLE result are not reconciled.
+- The port's cutoff and filter response follow the LLE. **No port change follows from this.**
+- The remaining gap is small next to the default's. Part of it is the SUPER oscillator: without the filter the centroid (whole steady window) is 577 Hz on the LLE with program Osc Ctrl, 452 Hz native and 720 Hz with `--synth-fw-osc-ctrl`. Not isolated.
+- The hardware clip is darker than this LLE render and was not compared with it. The velocity and settings behind the clip were not established here, so the clip result stays unexplained.
 
 **Mega Line: no conclusion.** It has three layers and only layer A got the words; after the key the measured channel reads 52 + 12 semitones, not layer A's 77, so the measurement is of a voice without them.
 
- (17-clip D22 guard)
+## 4. Hardware clips (17-clip D22 guard)
 
 Run outside the build container and posted on PR 1296, head `0934c328` (before the LFO clip-order fix `1fba0ad55`, not re-run since). Lower is better.
 
@@ -144,5 +160,7 @@ python tools/synth_validate.py summary fw_cutoff_guard.json
 
 ## Follow-ups
 
-- Compare `pad_silk` and `mega_line` native against LLE audio with the firmware words, to find what the factors compensate.
+- Compare the `pad_silk` hardware clip with the LLE render of s3c, to see whether the firmware itself is brighter than the clip.
+- Mega Line: inject the words of all three layers before comparing (s3c).
+- SUPER oscillator: native against LLE without the filter, with program Osc Ctrl (s3c).
 - LLE check of envelope, LFO and key terms on the full machine.

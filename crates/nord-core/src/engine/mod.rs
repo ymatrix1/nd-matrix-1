@@ -101,6 +101,8 @@ mod tests_ring_mod_rate;
 #[cfg(test)]
 mod tests_routing;
 #[cfg(test)]
+mod tests_run_switches_survive;
+#[cfg(test)]
 mod tests_sample_layers;
 #[cfg(test)]
 mod tests_wah_pedal;

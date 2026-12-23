@@ -413,8 +413,21 @@ impl SynthLayer {
                     self.vibrato_ctrl.clamp(0.0, 1.0)
                 }
             };
+            let vib_cents = if self.fw_vibrato_law {
+                let gain = match self.vibrato_mode {
+                    VibratoMode::Delay => fw_vibrato::delay_gain(v.age_sec, self.vibrato_delay_sec),
+                    _ => 1.0,
+                };
+                gain * fw_vibrato::depth_cents(
+                    self.vibrato_mode,
+                    self.vibrato_depth_cents,
+                    self.vibrato_ctrl,
+                )
+            } else {
+                vib_amount * self.vibrato_depth_cents * vib_scale
+            };
             // 2^0 is exactly 1.0, so a silent vibrato skips the `powf` without changing a bit.
-            let vib_octaves = vib_amount * self.vibrato_depth_cents * vib_scale * vib_sin / 1200.0;
+            let vib_octaves = vib_cents * vib_sin / 1200.0;
             let vib_pitch = if vib_octaves == 0.0 {
                 1.0
             } else {
@@ -763,7 +776,11 @@ impl SynthLayer {
                 1.0
             };
             let fw_cutoff = self.fw_cutoff && strip.is_some();
-            let fw_env = strip.is_some() && (self.fw_env_law || self.fw_cutoff);
+            // `fw_env_law_ladder` takes the same law on the ladder layers only.
+            let ladder_env = self.fw_env_law_ladder
+                && self.fw_ladder_law
+                && self.filter_model == FilterModel::Ladder24;
+            let fw_env = strip.is_some() && (self.fw_env_law || self.fw_cutoff || ladder_env);
             let env_scale = if fw_env || self.filter_env_amount.abs() <= 1e-4 {
                 1.0
             } else {

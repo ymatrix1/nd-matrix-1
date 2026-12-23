@@ -3,12 +3,14 @@
 //! until the fresh layer takes it over.
 
 use super::*;
-use crate::organ::ToneWheelSource;
+use crate::fx::RingAdvance;
+use crate::organ::{DrawbarLaw, OutputLevel, ToneWheelSource, VibratoLink, WeightMode};
+use crate::piano::SampleInterp;
 use crate::render_opts::{FirmwareOptions, RotaryDrive};
-use crate::synth::{FilterEngine, PSpec};
+use crate::synth::{FilterEngine, PSpec, SawModel};
 
 /// The opt-ins that neither `firmware_all` nor `legacy_all` switches.
-fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
+pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
     FirmwareOptions {
         tone_source: Some(ToneWheelSource::Legacy),
         filter_engine: Some(FilterEngine::Firmware),
@@ -39,6 +41,7 @@ fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_filter_gain: true,
         synth_fw_env_law: true,
         synth_lfo_unipolar: true,
+        synth_vibrato_law: true,
         synth_fw_lfo_gen: true,
         synth_fw_adr_law: true,
         synth_settled_rates: true,
@@ -56,12 +59,78 @@ fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_arp_range_law: true,
         synth_arp_accent_law: true,
         synth_glide_law: true,
+        synth_mono_return_law: true,
+        synth_filter_drive: true,
+        synth_osc_ctrl_env_velocity: true,
+        piano_string_res: true,
+        b3_wheel_law: Some(true),
+        b3_key_weights: Some(true),
+        b3_percussion_weights: Some(true),
+        pipe2_wave: Some(true),
+        vox_vibrato_program: Some(true),
+        vox_key_queue: Some(true),
+        farfisa_processor: Some(true),
+        b3_bass_processor: Some(true),
+        b3_bass_exact: Some(true),
+        b3_percussion_gain: Some(true),
+        b3_percussion_envelope: Some(true),
+        b3_processor: Some(true),
+        b3_processor_fast: Some(true),
+        b3_scanner: Some(true),
+        master_stage: true,
+        master_compressor: true,
+        fx_defaults: true,
+        fx_defaults_reset: true,
+        fx_defaults_reset7: true,
+        fx_idle_skip: true,
+        synth_sustain_pedal: true,
+        synth_noise_row_oracle: true,
+        amp_path: Some(true),
+        legacy_pump: true,
+        organ_level: OutputLevel::Firmware,
+        leslie_firmware: true,
+        leslie_gain_mdb: 500,
+        leslie_ring: RingAdvance::FROZEN,
+        leslie_drive: true,
+        leslie_bus: true,
         ..FirmwareOptions::firmware_all()
     }
 }
 
+pub(super) fn option_sets() -> [(&'static str, FirmwareOptions); 4] {
+    [
+        ("default", FirmwareOptions::default()),
+        ("legacy_all", FirmwareOptions::legacy_all()),
+        ("opt_ins, P table", opt_ins(PSpec::Coupled)),
+        ("opt_ins, P block", opt_ins(PSpec::Fitted)),
+    ]
+}
+
+/// The Global menu values, the run options and the layer switches no `FirmwareOptions` field sets.
+pub(super) fn set_all(e: &mut Stage4Engine, options: &FirmwareOptions) {
+    e.set_global_settings(globals());
+    options.apply_exact(e);
+    if *options == FirmwareOptions::default() {
+        return;
+    }
+    for s in [&mut e.synth_a, &mut e.synth_b, &mut e.synth_c] {
+        s.gain_dezipper = true;
+        s.strip_key_velocity = false;
+        s.saw_model = SawModel::Firmware;
+    }
+    for p in [&mut e.piano_a, &mut e.piano_b] {
+        p.sample_interp = SampleInterp::Cubic;
+    }
+    for o in [&mut e.organ_a, &mut e.organ_b] {
+        o.drawbar_law = DrawbarLaw::Linear;
+        o.weight_mode = WeightMode::Firmware;
+        o.weight_level = 0.5;
+        o.vibrato_link = VibratoLink::Manual;
+    }
+}
+
 /// Every Global menu value a layer holds, away from its default.
-fn globals() -> GlobalSettings {
+pub(super) fn globals() -> GlobalSettings {
     GlobalSettings {
         fine_tune_cents: -30.0,
         piano_pedal_noise_db: 3.0,
@@ -74,7 +143,7 @@ fn globals() -> GlobalSettings {
 }
 
 /// Fails with the first differing line of the two `{:#?}` dumps (the whole dumps are megabytes).
-fn assert_same(what: &str, got: &dyn std::fmt::Debug, want: &dyn std::fmt::Debug) {
+pub(super) fn assert_same(what: &str, got: &dyn std::fmt::Debug, want: &dyn std::fmt::Debug) {
     let (got, want) = (format!("{got:#?}"), format!("{want:#?}"));
     if let Some((n, (g, w))) = got
         .lines()
@@ -82,27 +151,15 @@ fn assert_same(what: &str, got: &dyn std::fmt::Debug, want: &dyn std::fmt::Debug
         .enumerate()
         .find(|(_, (g, w))| g != w)
     {
-        panic!(
-            "{what}, line {n}: after the init `{}`, set `{}`",
-            g.trim(),
-            w.trim()
-        );
+        panic!("{what}, line {n}: got `{}`, want `{}`", g.trim(), w.trim());
     }
     assert_eq!(got.len(), want.len(), "{what}");
 }
 
 #[test]
 fn layer_init_keeps_the_global_settings_and_run_options() {
-    for (name, options) in [
-        ("default", FirmwareOptions::default()),
-        ("legacy_all", FirmwareOptions::legacy_all()),
-        ("opt_ins, P table", opt_ins(PSpec::Coupled)),
-        ("opt_ins, P block", opt_ins(PSpec::Fitted)),
-    ] {
-        let set = |e: &mut Stage4Engine| {
-            e.set_global_settings(globals());
-            options.apply_exact(e);
-        };
+    for (name, options) in option_sets() {
+        let set = |e: &mut Stage4Engine| set_all(e, &options);
         let mut kept = Box::new(Stage4Engine::new(48_000.0));
         set(&mut kept);
         kept.layer_init(LayerInitTarget::All);

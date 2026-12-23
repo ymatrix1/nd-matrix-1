@@ -225,3 +225,10 @@ def test_knob_points_picks_before_max_end_and_last() -> None:
     k = np.array([0.0, 1.0, 5.0, 3.0, 2.0, 1.0])
     p = t.knob_points(k, 2, 4)
     assert p == {"before": 1.0, "max": 5.0, "end_of_hold": 3.0, "released": 1.0}
+
+
+def test_voice_words_cover_resonance_and_osc_ctrl_of_layer_a() -> None:
+    words = t.voice_words(13, 127)
+    assert sorted(words) == [0xE02EE, 0xE02EF]
+    assert words[0xE02EF] == t.f32_bits(-0.5 + 13 / 127.0)
+    assert words[0xE02EE] == t.f32_bits(0.5)

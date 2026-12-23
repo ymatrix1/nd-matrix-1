@@ -459,6 +459,9 @@ impl FwLawStage {
 }
 
 #[cfg(test)]
+mod ens_depth_tests;
+
+#[cfg(test)]
 mod tests {
     use super::super::tests_mod2_dense_golden as g;
     use super::*;

@@ -182,11 +182,6 @@ impl OrganLayer {
         self.b3_weights.set_law(law);
     }
 
-    /// Takes over the tables of `old`: they are a run option, so Layer Init keeps them.
-    pub(crate) fn keep_b3_wheel_law(&mut self, old: &OrganLayer) {
-        self.set_b3_wheel_law_tables(old.b3_weights.law());
-    }
-
     /// `true` when the tables are installed on this layer, whatever its model.
     pub fn b3_wheel_law_loaded(&self) -> bool {
         self.b3_weights.has_law()
@@ -382,7 +377,7 @@ mod tests {
         let run = |keep: bool| {
             let mut o = OrganLayer::new(48_000.0);
             if keep {
-                o.keep_b3_wheel_law(&OrganLayer::new(48_000.0));
+                o.exchange_run_switches(&mut OrganLayer::new(48_000.0));
             }
             let mut out: Vec<_> = (0..512).map(|_| o.render_frame()[0].to_bits()).collect();
             o.note_on(60);
@@ -390,7 +385,7 @@ mod tests {
             (out, o.b3_weights.active())
         };
         let mut o = OrganLayer::new(48_000.0);
-        o.keep_b3_wheel_law(&OrganLayer::new(48_000.0));
+        o.exchange_run_switches(&mut OrganLayer::new(48_000.0));
         assert!(!o.b3_weights.active(), "nothing to retarget without a law");
         assert_eq!(run(true), run(false));
     }

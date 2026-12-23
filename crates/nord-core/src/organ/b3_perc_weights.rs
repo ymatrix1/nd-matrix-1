@@ -133,12 +133,6 @@ impl OrganLayer {
         self.b3_weights.set_perc_weights(table);
     }
 
-    /// Takes over the table of `old`: it is a run option, so Layer Init keeps it.
-    pub(crate) fn keep_b3_percussion_weights(&mut self, old: &OrganLayer) {
-        self.b3_weights
-            .set_perc_weights(old.b3_weights.perc_weights().cloned());
-    }
-
     /// `true` when the table is installed on this layer, whatever its model.
     pub fn b3_percussion_weights_loaded(&self) -> bool {
         self.b3_weights.perc_weights().is_some()
@@ -225,7 +219,7 @@ mod tests {
         old.b3_weights.set_perc_weights(Some(Arc::new(flat(1, 1))));
         let mut o = OrganLayer::new(48_000.0);
         assert!(!o.b3_percussion_weights_loaded());
-        o.keep_b3_percussion_weights(&old);
+        o.exchange_run_switches(&mut old);
         assert!(o.b3_percussion_weights_loaded());
         o.set_b3_percussion_weights(false);
         assert!(!o.b3_percussion_weights_loaded());

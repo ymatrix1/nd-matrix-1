@@ -90,11 +90,6 @@ impl OrganLayer {
     pub fn pipe2_wave_loaded(&self) -> bool {
         self.tone_bank.alt_table().is_some()
     }
-
-    /// Takes over the table of `old`: it is a run option, so Layer Init keeps it.
-    pub(super) fn keep_pipe2_wave(&mut self, old: &OrganLayer) {
-        self.set_pipe2_table(old.tone_bank.alt_table().cloned());
-    }
 }
 
 #[cfg(test)]
@@ -178,15 +173,15 @@ mod tests {
         assert_eq!(render(OrganModel::B3, t), render(OrganModel::B3, None));
     }
 
+    /// The option is a run switch: every path that replaces a layer exchanges the switches and
+    /// then hands over the engine-owned parts, and the table must end on the incoming layer.
     #[test]
-    fn a_fresh_layer_keeps_the_option() {
+    fn a_replaced_layer_keeps_the_option() {
         let mut old = OrganLayer::new(48_000.0);
         old.set_pipe2_table(Some(test_wave()));
         let mut new = OrganLayer::new(48_000.0);
-        new.keep_pipe2_wave(&old);
-        assert!(new.pipe2_wave_loaded());
-        let mut swapped = OrganLayer::new(48_000.0);
-        swapped.swap_engine_owned(&mut old);
-        assert!(swapped.pipe2_wave_loaded() && !old.pipe2_wave_loaded());
+        new.exchange_run_switches(&mut old);
+        new.swap_engine_owned(&mut old);
+        assert!(new.pipe2_wave_loaded() && !old.pipe2_wave_loaded());
     }
 }

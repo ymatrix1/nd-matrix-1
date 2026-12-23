@@ -44,6 +44,8 @@ CHAIN_NAMES = ("amp", "filter", "osc")
 R_TAP = 0xC2925
 # VERIFIED (synth-voice-control s3): strip 0 word `w` is `DM(0xE0000 + w)`; ADR words 26..34.
 ADR_BASE = 0xE001A
+COMMON_OSC_CTRL = 0xE02EE  # common block 0 word 6 (kOscCtrl)
+COMMON_RESONANCE = 0xE02EF  # common block 0 word 7 (kFltRes)
 COMMON_CUTOFF = 0xE02E9  # common block 0 word 1 (kFltFreq)
 COMMON_FLT_ENV_AMOUNT = 0xE02F5  # common block 0 word 13 (kFltEnvAmt, `knob / 127`)
 CUTOFF_LINEAR_LAST = 117
@@ -97,6 +99,19 @@ def program_words(knobs: dict, cutoff_knob: int, env_amount_knob: int) -> dict[i
     words[COMMON_CUTOFF] = cutoff_word(cutoff_knob)
     words[COMMON_FLT_ENV_AMOUNT] = f32_bits(int(env_amount_knob) / 127.0)
     return words
+
+
+def voice_words(resonance_knob: int, osc_ctrl_knob: int) -> dict[int, int]:
+    """Layer A resonance and Osc Ctrl words, which the recall stream does not carry either.
+
+    Without them the oracle runs the image values (resonance position 64, Osc Ctrl 63.5).
+    VERIFIED: both words are float32 `-0.5 + knob / 127` (`synth_filter_links.res_word`,
+    `synth-osc-ctrl-law.md` `w8`).
+    """
+    return {
+        COMMON_OSC_CTRL: f32_bits(-0.5 + int(osc_ctrl_knob) / 127.0),
+        COMMON_RESONANCE: f32_bits(-0.5 + int(resonance_knob) / 127.0),
+    }
 
 
 def inject_script(words: dict[int, int], at_pass: int = 0) -> str:
