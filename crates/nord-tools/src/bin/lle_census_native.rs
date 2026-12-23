@@ -14,7 +14,8 @@ use nord_core::render::{render_timeline, TimedEvent};
 use nord_core::render_opts::FirmwareOptions;
 use nord_tools::full_census::{
     dry_program_bytes, engines, frame_of_tick, fx_summary, make_dry, mute_piano,
-    oracle_reverb_type, oracle_sounds, organ_only_bytes, organ_summary, parse_event, slug, RATE,
+    oracle_reverb_type, oracle_sounds, organ_only_bytes, organ_only_routing, organ_only_slug,
+    organ_summary, parse_event, slug, RATE,
 };
 use nord_tools::sweep_load::{build_engine_at, flag, load_sounds, PianoCache, SynthCache};
 use nord_tools::wav_io::write_wav;
@@ -88,7 +89,11 @@ fn render(job: &Job, entry: &str) -> Result<serde_json::Value, String> {
     let refs = job.archive.resolve_program_sounds(&prog);
     let (mut pianos, mut synths): (PianoCache, SynthCache) = (HashMap::new(), HashMap::new());
     load_sounds(job.archive, &mut file, &refs, &mut pianos, &mut synths);
-    let name = slug(entry);
+    let name = if job.organ_only {
+        organ_only_slug(entry)
+    } else {
+        slug(entry)
+    };
     let dry_program = program.with_extension("dry.ns4p");
     std::fs::write(&dry_program, dry_program_bytes(&bytes)?).map_err(|e| e.to_string())?;
     let layers = engines(&prog);
@@ -168,6 +173,9 @@ fn main() -> Result<(), String> {
         entries.retain(|e| wanted.lines().any(|w| w == e));
     }
     let options = FirmwareOptions::from_args(&args)?;
+    if args.iter().any(|a| a == "--organ-only") {
+        organ_only_routing(options.firmware_routing)?;
+    }
     let tag = flag(&args, "--tag").cloned().unwrap_or_default();
     let job = Job {
         archive: &archive,

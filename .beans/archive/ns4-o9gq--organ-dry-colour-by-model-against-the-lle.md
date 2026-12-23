@@ -23,4 +23,4 @@ The native core matches the firmware, with the LLE as oracle.
 Changing a default; the Leslie and vibrato gaps; the octave limit per keyboard zone (OQ95).
 
 ## Summary of Changes
-`--pipe2-wave on`; the B3 stage windows widened to 80 words and `b3-fw-keys.csv` rebuilt; `lle_census_native --organ-only`; `docs/research/organ-dry-gap-by-model.md`.
+The LLE firmware routing now copies both organ passes (D1316a). `--pipe2-wave on`; the B3 stage windows widened to 80 words and `b3-fw-keys.csv` rebuilt; `lle_census_native --organ-only`; `docs/research/organ-dry-gap-by-model.md`.

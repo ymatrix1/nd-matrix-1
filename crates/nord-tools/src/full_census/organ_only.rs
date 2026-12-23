@@ -1,6 +1,6 @@
 //! The organ-only copy of a program, so the organ of a mixed program can be compared alone.
 
-use super::{engines, mute_piano, sounding_mask};
+use super::{engines, mute_piano, slug, sounding_mask};
 use nord_core::cbin::{CbinFile, ProgramDecoded};
 use serde_json::{json, Value};
 
@@ -8,6 +8,21 @@ use serde_json::{json, Value};
 /// VERIFIED: `nord_core::engine::routing::default_layer_a`, checked by
 /// `the_copy_sounds_the_organ_alone`.
 const SYNTH_SECTION: u8 = 0b001;
+
+/// File name stem of the organ-only renders of `entry`. It differs from the full program's, so a
+/// work directory shared with a full census never reuses that run's oracle audio.
+pub fn organ_only_slug(entry: &str) -> String {
+    format!("{}__organ", slug(entry))
+}
+
+/// The copy is checked under the firmware routing, the only one the oracle models.
+pub fn organ_only_routing(firmware_routing: bool) -> Result<(), String> {
+    if firmware_routing {
+        Ok(())
+    } else {
+        Err("--organ-only needs the firmware routing, not --legacy-routing".into())
+    }
+}
 
 /// Switches the piano and synth layers off.
 pub fn mute_all_but_organ(p: &mut ProgramDecoded) {
@@ -104,6 +119,14 @@ mod tests {
         let mut p = ProgramDecoded::default();
         p.organ.percussion_on_b = true;
         assert_eq!(organ_summary(&p)["percussion"], json!([false, true]));
+    }
+
+    #[test]
+    fn the_organ_only_renders_have_their_own_names_and_routing() {
+        let entry = "Program/Bank A/B3 Shade.ns4p";
+        assert_eq!(organ_only_slug(entry), "Bank_A__B3_Shade__organ");
+        assert!(organ_only_routing(true).is_ok());
+        assert!(organ_only_routing(false).is_err());
     }
 
     #[test]

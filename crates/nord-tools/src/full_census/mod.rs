@@ -12,7 +12,9 @@ mod organ_only;
 mod same_input;
 pub use dry::{dry_program_bytes, only_effects_bytes, EFFECT_KINDS};
 pub use events::parse_event;
-pub use organ_only::{mute_all_but_organ, organ_only_bytes, organ_summary};
+pub use organ_only::{
+    mute_all_but_organ, organ_only_bytes, organ_only_routing, organ_only_slug, organ_summary,
+};
 pub use same_input::{fx_with, single_source, transfer, FX_SWITCHES};
 
 /// VERIFIED: frame rate of the LLE host buffer (`nord_sharc::audio_clock::FRAME_RATE_HZ`,
