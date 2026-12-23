@@ -43,3 +43,4 @@ pub mod to_rotary_census;
 pub mod touch_census;
 pub mod velocity_census;
 pub mod wav_io;
+pub mod wave_variants;

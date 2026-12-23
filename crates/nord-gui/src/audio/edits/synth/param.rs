@@ -33,6 +33,13 @@ pub enum SynthParam {
     PulseWidth(f32),
     WavetableIndex(u8),
     FmRatio(f32),
+    /// FM wave selector: bank 1 `FM-H` / 2 `FM-I`, group `0..=4`, item of the bank. Rebuilds the
+    /// firmware voice's program (`--synth-fw-fm`); the default FM voice reads `FmRatio` only.
+    FmWave {
+        bank: u8,
+        category: u8,
+        wave: u8,
+    },
     FmSubAmount(f32),
     SampleTimbre(SampleTimbre),
     /// SAMPLES Natural / No Dyn / Fast Atk (manual p.29).
@@ -117,6 +124,13 @@ impl SynthParam {
             }
             P::WavetableIndex(i) => l.wavetable_index = i.min(63),
             P::FmRatio(r) => l.fm_ratio = r.clamp(0.25, 16.0),
+            // No allocation: the program is a fixed-size value, its caches are built at engine
+            // construction (`prepare_fm`).
+            P::FmWave {
+                bank,
+                category,
+                wave,
+            } => l.fw_fm_program = nord_core::synth::FmProgram::select(bank, category, wave),
             P::FmSubAmount(a) => l.fm_sub_amount = a.clamp(0.0, 1.0),
             P::SampleTimbre(t) => l.sample_timbre = t,
             P::SampleDynamics(d) => l.sample_dynamics = d,
@@ -226,6 +240,43 @@ mod tests {
 
     fn fresh() -> SynthLayer {
         SynthLayer::new(48_000.0)
+    }
+
+    #[test]
+    fn fm_wave_selector_changes_what_the_firmware_voice_plays() {
+        use nord_core::midi::MidiEvent;
+        let render = |wave: u8| {
+            let mut e = nord_core::engine::Stage4Engine::new(48_000.0);
+            e.synth_a.fw_fm_voice = true;
+            for p in [
+                SynthParam::OscMode(SynthOscMode::Fm),
+                SynthParam::FmWave {
+                    bank: 2,
+                    category: 1,
+                    wave,
+                },
+                SynthParam::OscCtrl(0.5),
+            ] {
+                p.apply(&mut e.synth_a);
+            }
+            let program = e.synth_a.fw_fm_program.as_ref().expect("captured table");
+            assert_eq!(program.selection(), (2, 1, wave));
+            e.handle_midi(MidiEvent::NoteOn {
+                channel: 0,
+                note: 60,
+                velocity: 110,
+            });
+            let (mut l, mut r) = (vec![0.0f32; 2048], vec![0.0f32; 2048]);
+            e.process_block(&mut l, &mut r);
+            l
+        };
+        let a = render(12);
+        assert!(a.iter().any(|s| *s != 0.0));
+        assert_ne!(
+            a,
+            render(31),
+            "another wave of the selector sounds different"
+        );
     }
 
     #[test]

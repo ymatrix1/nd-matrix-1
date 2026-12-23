@@ -1,33 +1,44 @@
-//! The firmware's cross-fade on a delay time change in Digital mode, on the organ units
-//! (`FirmwareFx::delay_time_fade`, `docs/research/fx-delay-fade.md`).
+//! The firmware's cross-fade on a delay time change in Digital mode
+//! (`FirmwareFx::delay_time_fade`, `docs/research/fx-delay-fade.md`, `fx-delay-pru.md`).
 //!
-//! The organ delay (`0x1208D9`, PNO core 1) holds two read taps and a weight `x`: the ARM writes the
-//! old time, `-32768` (weight to zero), the new time and a step of `30.199`, and the routine moves
-//! `x` by the truncated step once a call:
-//! `x <- min(x + 30, 32768)`, `out = new x / 32768 + old (1 - x / 32768)`.
-//! The engine without it jumps to the new tap at once.
+//! Every delay unit reads two taps, the old time and the new one, and a weight `x` that rises from
+//! 0 to 32768: `out = new x / 32768 + old (1 - x / 32768)`. On the organ units the DSP routine
+//! `0x1208D9` adds 30 to `x` once a call; on the piano and synth units the PRU0 program adds 15
+//! once a DSP frame and hands `x` to the DSP. Both take 50 ms. The engine without the switch jumps
+//! to the new tap at once.
 //!
 //! ASSUMED: when the time moves again during a fade, the new time waits for the fade to end (the
-//! ARM rate limits its writes; the period is not measured). The piano and synth units get their time
-//! through another ARM path with no words to the FX core, so this stage leaves them alone.
+//! ARM rate limits its writes; the period is not measured).
 
 use super::fw_delay_analog::DelayUnit;
 
-/// VERIFIED: the weight step of one call, `trunc(30.199293)`; the weight goes `30, 60, ..` and
-/// saturates at `32768` on call 1093 (`sharc-fx` run of `0x1208D9`, `fx-delay-fade.md` s2).
-const STEP: u64 = 30;
+/// VERIFIED: the weight step of one organ call, `trunc(30.199293)`; saturates on call 1093
+/// (`sharc-fx` run of `0x1208D9`, `fx-delay-fade.md` s3).
+const ORGAN_STEP: u64 = 30;
+/// VERIFIED: the step the ARM writes into the PRU record of a piano or synth unit
+/// (`tools/pru_delay.py record`), added once a DSP frame; the PRU program saturates on frame 2185
+/// (`tools/pru_delay.py check`, `fx-delay-pru.md` s2, s3).
+const PRU_STEP: u64 = 15;
 /// VERIFIED: full scale of the weight.
 const FULL: u64 = 32_768;
-/// VERIFIED: a delay unit makes one call a DSP pass of two frames (`fx-unit-rates.md`).
+/// VERIFIED: a DSP unit makes one call a pass of two frames (`fx-unit-rates.md`).
 const CALLS_PER_SECOND: f64 = crate::organ::FIRMWARE_FRAME_RATE_HZ / 2.0;
+
+/// `(weight step, steps a second)` of a unit.
+const fn ramp(unit: DelayUnit) -> (u64, f64) {
+    match unit {
+        DelayUnit::Organ => (ORGAN_STEP, CALLS_PER_SECOND),
+        DelayUnit::Piano | DelayUnit::Synth => (PRU_STEP, crate::organ::FIRMWARE_FRAME_RATE_HZ),
+    }
+}
 
 /// The two taps of one chain and the progress of the fade between them.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub(super) struct FwDelayFade {
     new: f32,
     old: f32,
-    /// Calls since the fade began, fractional at the host rate.
-    calls: f64,
+    /// Steps of the unit since the fade began, fractional at the host rate.
+    steps: f64,
     primed: bool,
 }
 
@@ -45,37 +56,34 @@ impl FwDelayFade {
         self.primed = false;
     }
 
-    fn weight(&self) -> f32 {
-        let x = (self.calls.floor() as u64).saturating_mul(STEP).min(FULL);
+    fn weight(&self, unit: DelayUnit) -> f32 {
+        let x = (self.steps.floor() as u64)
+            .saturating_mul(ramp(unit).0)
+            .min(FULL);
         x as f32 / FULL as f32
     }
 
     /// Advances one host frame towards `target` (in samples of the delay line).
-    pub(super) fn advance(&mut self, target: f32, sample_rate: f32) -> Taps {
+    pub(super) fn advance(&mut self, target: f32, sample_rate: f32, unit: DelayUnit) -> Taps {
         if !self.primed {
             *self = Self {
                 new: target,
                 old: target,
-                calls: FULL as f64,
+                steps: FULL as f64,
                 primed: true,
             };
-        } else if target != self.new && self.weight() >= 1.0 {
+        } else if target != self.new && self.weight(unit) >= 1.0 {
             self.old = self.new;
             self.new = target;
-            self.calls = 0.0;
+            self.steps = 0.0;
         } else {
-            self.calls += CALLS_PER_SECOND / f64::from(sample_rate.max(1.0));
+            self.steps += ramp(unit).1 / f64::from(sample_rate.max(1.0));
         }
         Taps {
             new: self.new,
             old: self.old,
-            weight: self.weight(),
+            weight: self.weight(unit),
         }
-    }
-
-    /// Whether the stage runs: only the organ units cross-fade on the FX words.
-    pub(super) fn applies(unit: DelayUnit) -> bool {
-        unit == DelayUnit::Organ
     }
 }
 
@@ -86,33 +94,39 @@ mod tests {
 
     const FS: f32 = 48_000.0;
 
+    const UNITS: [DelayUnit; 3] = [DelayUnit::Organ, DelayUnit::Piano, DelayUnit::Synth];
+
     #[test]
-    fn a_new_time_starts_on_the_old_tap_and_reaches_the_new_one_after_1093_calls() {
-        let mut f = FwDelayFade::default();
-        assert_eq!(f.advance(100.0, FS).weight, 1.0, "first frame: no fade");
-        let t = f.advance(200.0, FS);
-        assert_eq!((t.new, t.old, t.weight), (200.0, 100.0, 0.0));
-        // host frames per call of the unit
-        let per_call = f64::from(FS) / CALLS_PER_SECOND;
-        let frames = (1093.0 * per_call).ceil() as usize + 1;
-        let weights: Vec<f32> = (0..frames).map(|_| f.advance(200.0, FS).weight).collect();
-        assert!(weights.windows(2).all(|w| w[1] >= w[0]));
-        assert_eq!(*weights.last().unwrap(), 1.0);
-        let before = weights[(1092.0 * per_call) as usize - 1];
-        assert!(before < 1.0, "not before call 1093: {before}");
-        // the routine's integer weight after 10 calls
-        assert_eq!((10 * STEP) as f32 / FULL as f32, 300.0 / 32_768.0);
+    fn a_new_time_starts_on_the_old_tap_and_reaches_the_new_one_in_50_ms_on_every_unit() {
+        for unit in UNITS {
+            let mut f = FwDelayFade::default();
+            assert_eq!(
+                f.advance(100.0, FS, unit).weight,
+                1.0,
+                "first frame: no fade"
+            );
+            let t = f.advance(200.0, FS, unit);
+            assert_eq!((t.new, t.old, t.weight), (200.0, 100.0, 0.0));
+            let weights: Vec<f32> = (0..2500)
+                .map(|_| f.advance(200.0, FS, unit).weight)
+                .collect();
+            assert!(weights.windows(2).all(|w| w[1] >= w[0]));
+            let full_at = weights.iter().position(|&w| w >= 1.0).expect("fade ends");
+            let ms = (full_at + 1) as f32 * 1000.0 / FS;
+            assert!((ms - 50.36).abs() < 0.1, "{unit:?}: {ms} ms");
+        }
     }
 
     #[test]
     fn a_change_during_a_fade_waits_and_park_forgets() {
+        let unit = DelayUnit::Piano;
         let mut f = FwDelayFade::default();
-        f.advance(100.0, FS);
-        f.advance(200.0, FS);
-        let t = f.advance(300.0, FS);
+        f.advance(100.0, FS, unit);
+        f.advance(200.0, FS, unit);
+        let t = f.advance(300.0, FS, unit);
         assert_eq!((t.new, t.old), (200.0, 100.0));
         f.park();
-        let t = f.advance(300.0, FS);
+        let t = f.advance(300.0, FS, unit);
         assert_eq!((t.new, t.weight), (300.0, 1.0));
     }
 
@@ -142,29 +156,15 @@ mod tests {
     }
 
     #[test]
-    fn the_switch_removes_the_jump_of_an_organ_digital_delay_only() {
-        let (off, on) = (
-            run(false, DelayUnit::Organ, false),
-            run(true, DelayUnit::Organ, false),
-        );
-        assert_eq!(off[..12_000], on[..12_000], "same until the time moves");
-        let (j_off, j_on) = (largest_step(&off[11_990..]), largest_step(&on[11_990..]));
-        assert!(j_on < 0.5 * j_off, "jump {j_on} against {j_off}");
-        // after the fade both read the new tap
-        assert_eq!(off[20_000..], on[20_000..]);
-        for unit in [DelayUnit::Piano, DelayUnit::Synth] {
-            assert_eq!(run(true, unit, false), run(false, unit, false));
+    fn the_switch_removes_the_jump_of_a_digital_delay_on_every_unit() {
+        for unit in UNITS {
+            let (off, on) = (run(false, unit, false), run(true, unit, false));
+            assert_eq!(off[..12_000], on[..12_000], "same until the time moves");
+            let (j_off, j_on) = (largest_step(&off[11_990..]), largest_step(&on[11_990..]));
+            assert!(j_on < 0.5 * j_off, "{unit:?}: jump {j_on} against {j_off}");
+            // after the fade both read the new tap
+            assert_eq!(off[20_000..], on[20_000..]);
+            assert_eq!(run(true, unit, true), run(false, unit, true), "analog");
         }
-        assert_eq!(
-            run(true, DelayUnit::Organ, true),
-            run(false, DelayUnit::Organ, true)
-        );
-    }
-
-    #[test]
-    fn the_stage_runs_on_organ_units_only() {
-        assert!(FwDelayFade::applies(DelayUnit::Organ));
-        assert!(!FwDelayFade::applies(DelayUnit::Piano));
-        assert!(!FwDelayFade::applies(DelayUnit::Synth));
     }
 }

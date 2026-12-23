@@ -53,9 +53,13 @@ const LAW: [f32; 8] = [
 ];
 
 /// VERIFIED: the per-frame pole of the delay time (`c[0x19]`, `0x3F7FEBDF`), written by the ARM
-/// for the organ unit, so per organ frame: a time constant of 75 ms. ASSUMED: piano and synth
-/// units glide with the same time constant; their time words are not in the context.
+/// for the organ unit, so per organ frame: a time constant of 75 ms.
 const TIME_POLE: f32 = f32::from_bits(0x3F7F_EBDF);
+/// VERIFIED: the piano and synth units get their time from the PRU0 program, which moves the read
+/// position by a one pole filter of `8190 / 8192` once a DSP frame: a time constant of 94 ms
+/// (the ARM writes 8190: `tools/pru_delay.py record`; the program applies it:
+/// `tools/pru_delay.py check`, `docs/research/fx-delay-pru.md`).
+const PRU_TIME_POLE: f64 = 8190.0 / 8192.0;
 
 /// The saturation of one sample. ASSUMED: the engine's sample scale is the FX bus scale.
 #[inline]
@@ -85,7 +89,11 @@ impl FwDelayAnalog {
             ((1.0 - dsp_a) / (1.0 + dsp_a)).atan() * unit.frame_rate_hz() / std::f64::consts::PI;
         let t = (std::f64::consts::PI * (cutoff / fs).min(0.49)).tan();
         self.a = ((1.0 - t) / (1.0 + t)) as f32;
-        self.time_pole = f64::from(TIME_POLE).powf(DelayUnit::Organ.frame_rate_hz() / fs) as f32;
+        let pole = match unit {
+            DelayUnit::Organ => f64::from(TIME_POLE),
+            DelayUnit::Piano | DelayUnit::Synth => PRU_TIME_POLE,
+        };
+        self.time_pole = pole.powf(FIRMWARE_FRAME_RATE_HZ / fs) as f32;
         self.made_for = (sample_rate, unit);
     }
 
@@ -119,6 +127,24 @@ mod tests {
     use super::super::fw_short_float::lanes;
     use super::super::FwDelay;
     use super::*;
+
+    #[test]
+    fn piano_and_synth_glide_with_the_pru_pole_and_the_organ_with_its_own() {
+        let after = |unit, seconds: f32| {
+            let mut f = FwDelayAnalog::default();
+            f.set_rate(48_000.0, unit);
+            let mut t = 1000.0f32;
+            for _ in 0..(seconds * 48_000.0) as usize {
+                t = f.time(t, 0.0);
+            }
+            t / 1000.0
+        };
+        let e = std::f32::consts::E.recip();
+        for unit in [DelayUnit::Piano, DelayUnit::Synth] {
+            assert!((after(unit, 0.0944) - e).abs() < 0.005, "{unit:?}");
+        }
+        assert!((after(DelayUnit::Organ, 0.075) - e).abs() < 0.005);
+    }
 
     #[test]
     fn the_chain_changes_only_in_analog_mode() {

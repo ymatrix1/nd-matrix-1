@@ -74,6 +74,17 @@ pub fn install_saved_engine_tables() {
     }
 }
 
+/// [`install_saved_vox`] on a worker thread, for a file chosen in the settings dialog:
+/// layers built afterwards use it. The first installed file stays.
+pub fn install_saved_vox_in_background() {
+    let spawned = std::thread::Builder::new()
+        .name("ns4-vox-words".into())
+        .spawn(install_saved_vox);
+    if let Err(e) = spawned {
+        eprintln!("nd matrix 1: Vox words not read ({e})");
+    }
+}
+
 fn install_vox_from(path: &Path) {
     if let Err(e) = nord_core::organ::install_vox_firmware(path) {
         eprintln!("nd matrix 1: Vox plays without the Nord OS update file ({e})");
@@ -127,7 +138,12 @@ mod tests {
 
     #[test]
     fn a_vox_file_that_cannot_be_read_leaves_the_fallback() {
+        let before = nord_core::organ::vox_firmware_status();
+        assert!(
+            nord_core::organ::install_vox_firmware(Path::new("no/such/update.exe")).is_err()
+                || before == Ok(true)
+        );
         install_vox_from(Path::new("no/such/update.exe"));
-        assert_ne!(nord_core::organ::vox_firmware_status(), Err(String::new()));
+        assert_eq!(nord_core::organ::vox_firmware_status(), before);
     }
 }

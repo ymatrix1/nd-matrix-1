@@ -21,7 +21,16 @@
 //! n = (x kh - e') - X2 c        m = ((d + x)/2 - p) - V a
 //! y = n + (b + p)/2             c' = CLIP(c + x1x2 n, 1)     a' = CLIP(a + g m, 1)
 //! ```
+//!
+//! The chip runs it at `2 F` ([`FW_STAGE_RATE_HZ`]) with `R = tan(pi fc / 2F)`, and both `R` and
+//! the table word `Wv` are frequencies at that rate. The engine runs the recursion twice per host
+//! sample ([`Stage3Coefs::at_host_rate`]) with both mapped to `2 fs`, and keeps `kc`, a level that
+//! depends on the chip's `g`, at its chip value. The words and equations at `2 F` are VERIFIED; the
+//! host-rate form is EMPIRICAL: against the full emulation, harmonics below 5 kHz, it is 0.1 to
+//! 1.6 dB rms on eight of nine settings and 3.9 dB at cutoff knob 59 with full resonance
+//! (`docs/research/synth-filter-t3.md` section 5).
 
+use super::fw_cutoff_env::{FW_R_CLIP, FW_STAGE_RATE_HZ};
 use super::fw_filter::TablePos;
 use super::fw_stage3_tables::{T0, T1, T2};
 
@@ -72,6 +81,16 @@ pub struct Stage3Coefs {
     pub x2: f32,
     /// `kc h`, the input weight of `n`.
     pub kh: f32,
+    /// Run the recursion twice per sample (host-rate coefficients).
+    pub twice: bool,
+}
+
+/// `R` or `Wv` at the stage rate, mapped to the same frequency at `rate`.
+#[inline]
+fn at_rate(word: f32, rate: f32) -> f32 {
+    let angle = word.max(0.0).atan() * FW_STAGE_RATE_HZ / rate;
+    // ASSUMED: stop short of `pi / 2`; the chip's own clip is the upper bound of the tables.
+    angle.min(1.5).tan().min(FW_R_CLIP)
 }
 
 impl Stage3Coefs {
@@ -82,14 +101,45 @@ impl Stage3Coefs {
     /// (test `coefficient_words_match_the_model`, 5 rows).
     #[inline]
     pub fn new(r: f32, pos: TablePos) -> Self {
-        let (i, fr) = split(r * 0.5);
-        let g = 2.0 * lerp(&T1, i, fr);
-        let v = lerp(&T2, i, fr);
         let wv = lerp(&T0, pos.idx.min(IDX_MAX), pos.fr.clamp(0.0, 1.0));
+        Self::build(r, wv, Self::g_of(r))
+    }
+
+    /// Coefficients for a cutoff of `cutoff_hz` in an engine that runs at `sample_rate`: the
+    /// recursion at `2 sample_rate` with the chip's frequencies and the chip's `kc`.
+    #[inline]
+    pub fn at_host_rate(cutoff_hz: f32, pos: TablePos, sample_rate: f32) -> Self {
+        let hz = if cutoff_hz.is_finite() {
+            cutoff_hz.max(0.0)
+        } else {
+            0.0
+        };
+        let chip_r = (std::f32::consts::PI * (hz / FW_STAGE_RATE_HZ).min(0.49))
+            .tan()
+            .min(FW_R_CLIP);
+        let rate = 2.0 * sample_rate;
+        let wv = lerp(&T0, pos.idx.min(IDX_MAX), pos.fr.clamp(0.0, 1.0));
+        Self {
+            twice: true,
+            ..Self::build(at_rate(chip_r, rate), at_rate(wv, rate), Self::g_of(chip_r))
+        }
+    }
+
+    #[inline]
+    fn g_of(r: f32) -> f32 {
+        let (i, fr) = split(r * 0.5);
+        2.0 * lerp(&T1, i, fr)
+    }
+
+    #[inline]
+    fn build(r: f32, wv: f32, level_g: f32) -> Self {
+        let (i, fr) = split(r * 0.5);
+        let g = Self::g_of(r);
+        let v = lerp(&T2, i, fr);
         let (i2, f2) = split(wv * 0.5);
         let x1 = lerp(&T1, i2, f2);
         let x2 = lerp(&T2, i2, f2);
-        let kc = (g * K_GAIN + QUARTER).clamp(-CLIP, CLIP);
+        let kc = (level_g * K_GAIN + QUARTER).clamp(-CLIP, CLIP);
         let x1x2 = 2.0 * x1;
         let h = 1.0 - (x1x2 * x1x2 * 0.25 + x2 * x1x2 * 0.5);
         Self {
@@ -100,6 +150,7 @@ impl Stage3Coefs {
             x1x2,
             x2,
             kh: kc * h,
+            twice: false,
         }
     }
 }
@@ -128,6 +179,18 @@ impl FwStage3 {
     /// Filters one sample. A non-finite input is treated as silence; a non-finite result resets.
     #[inline]
     pub fn process(&mut self, x: f32, co: &Stage3Coefs) -> f32 {
+        if co.twice {
+            // ASSUMED: the input held over both steps and the two outputs averaged (-4 dB at
+            // 20 kHz). The average removes the image the held input leaves above the host Nyquist.
+            let first = self.step(x, co);
+            return 0.5 * (first + self.step(x, co));
+        }
+        self.step(x, co)
+    }
+
+    /// One step of the recursion at the rate of the coefficients.
+    #[inline]
+    fn step(&mut self, x: f32, co: &Stage3Coefs) -> f32 {
         let x = if x.is_finite() { x } else { 0.0 };
         let Self { a, d, b, c, e } = *self;
         let p = b + co.g * a;
@@ -181,6 +244,62 @@ mod tests {
         // 0.25 * 2^31 = 0x2000_0000: index 32, fraction 0
         assert_eq!(split(0.25), (32, 0.0));
         assert_eq!(split(0.2578125), (33, 0.0));
+    }
+
+    /// Gain in dB of a steady sine at `hz` through coefficients run at `fs`.
+    fn gain_db(co: &Stage3Coefs, hz: f32, fs: f32) -> f32 {
+        let mut f = FwStage3::default();
+        let (mut re, mut im) = (0.0_f64, 0.0_f64);
+        let n = fs as usize / 2;
+        for i in 0..n {
+            let t = std::f32::consts::TAU * hz * i as f32 / fs;
+            let y = f64::from(f.process(0.01 * t.sin(), co));
+            if i >= n / 2 {
+                re += y * f64::from(t.sin());
+                im += y * f64::from(t.cos());
+            }
+        }
+        20.0 * (re.hypot(im) * 2.0 / (n / 2) as f64 / 0.01).log10() as f32
+    }
+
+    #[test]
+    fn the_host_rate_form_keeps_the_chip_response() {
+        for cutoff in [416.0_f32, 1047.0, 2637.0] {
+            for resonance in [0.0, 0.5, 1.0] {
+                let pos = TablePos::from_resonance(resonance);
+                let r = (std::f32::consts::PI * cutoff / FW_STAGE_RATE_HZ).tan();
+                let chip = Stage3Coefs::new(r, pos);
+                let host = Stage3Coefs::at_host_rate(cutoff, pos, 48_000.0);
+                assert_eq!(chip.kc, host.kc);
+                for hz in [100.0, 500.0, 1500.0, 4000.0] {
+                    let a = gain_db(&chip, hz, FW_STAGE_RATE_HZ);
+                    let b = gain_db(&host, hz, 48_000.0);
+                    // below -20 dB a notch a few Hz off is not a level error
+                    assert!(
+                        (a.max(-20.0) - b.max(-20.0)).abs() < 2.0,
+                        "{cutoff} {resonance} {hz}: {a} {b}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_filter_coefficients_of_a_cutoff_in_hz_use_the_host_rate_form() {
+        use super::super::fw_filter::{FwCoefs, FwFilterType};
+        let co = FwCoefs::from_params(FwFilterType::Stage3, 1_000.0, 0.5, 48_000.0);
+        let want = Stage3Coefs::at_host_rate(1_000.0, TablePos::from_resonance(0.5), 48_000.0);
+        assert!(co.stage3.twice);
+        assert_eq!(co.stage3, want);
+    }
+
+    #[test]
+    fn a_broken_cutoff_stays_finite() {
+        for hz in [f32::NAN, f32::INFINITY, -5.0, 1e9] {
+            let co = Stage3Coefs::at_host_rate(hz, pos(64), 48_000.0);
+            let mut f = FwStage3::default();
+            assert!((0..2_000).all(|_| f.process(0.5, &co).is_finite()), "{hz}");
+        }
     }
 
     #[test]

@@ -52,3 +52,19 @@ def test_format_result_lists_events_and_words():
 def test_sequences_press_out_of_pitch_order():
     pressed = [e[1] for e in vm.SEQUENCES["stack"] if e[0] == "on"]
     assert pressed != sorted(pressed) and pressed != sorted(pressed, reverse=True)
+
+
+def test_midi_builds_key_and_pedal_messages():
+    assert vm.midi(("on", 60, 100)) == bytes([0x90, 60, 100])
+    assert vm.midi(("off", 60)) == bytes([0x80, 60, 0])
+    assert vm.midi(("sus", 127)) == bytes([0xB0, 64, 127])
+    assert vm.midi(("sos", 0)) == bytes([0xB0, 66, 0])
+
+
+def test_the_pedal_sequences_lift_the_pedal_they_press():
+    full = vm.PEDAL_SEQUENCES["full"]
+    assert full[2:5] == [("sus", 127), ("off", 60), ("sus", 0)]
+    assert vm.PEDAL_SEQUENCES["full-half"][4:6] == [("sus", 64), ("sus", 0)]
+    for name, sequence in vm.PEDAL_SEQUENCES.items():
+        pedals = [e for e in sequence if e[0] in vm.PEDAL_CC]
+        assert pedals[0][1] > 0 and pedals[-1][1] == 0, name

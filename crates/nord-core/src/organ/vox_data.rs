@@ -4,7 +4,7 @@
 //! All words are loader data of the PNO image, core 1 (`bank0_CODE`, download index 1), at byte
 //! `4 * address` ([`crate::dsp_image`]): no install delta and no ARM output is needed. Nothing is
 //! stored. Without a file the Vox chain still runs (same weights, filters and level law), from
-//! made-up start phases and without the 36-sine bank of the top rows.
+//! made-up start phases and with stand-in sines for the top rows.
 //!
 //! VERIFIED: the 169 words read from the v1.66 update file equal the former tracked
 //! `vox_image.rs`, 0 differing (`the_real_update_file_holds_the_verified_words`, run it with
@@ -131,8 +131,18 @@ fn from_setting(value: Option<&str>) -> Result<Option<Arc<VoxData>>, String> {
     Ok(named.or_else(|| INSTALLED.get().cloned()))
 }
 
+/// [`current`] for a new organ layer: a file that cannot be used is reported once and leaves the
+/// stand-ins.
+pub(super) fn current_or_report() -> Option<Arc<VoxData>> {
+    static REPORTED: std::sync::Once = std::sync::Once::new();
+    current().unwrap_or_else(|e| {
+        REPORTED.call_once(|| eprintln!("ns4: Vox plays without the OS update file ({e})"));
+        None
+    })
+}
+
 /// Whether the image words are there: `Ok(false)` without an update file (stand-in start phases,
-/// no sine bank), `Err` with the reason when a named file cannot be used.
+/// stand-in sines), `Err` with the reason when a named file cannot be used.
 pub fn firmware_status() -> Result<bool, String> {
     current().map(|d| d.is_some())
 }

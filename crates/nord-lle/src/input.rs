@@ -10,7 +10,8 @@
 //! pedal depth must be reduced to those before it is sent. The pedal jack path is not observable
 //! (s7). Panel events go to
 //! [`ArmHost::panel`]: the real ARM0 takes encoder turns and the buttons of
-//! [`crate::panel_keys`]; other ids and analog controls are counted as `Unmodelled`.
+//! [`crate::panel_keys`] and the analog inputs of [`crate::panel_analog`]; other ids are counted
+//! as `Unmodelled`.
 
 use crate::arm::ArmHost;
 use nord_core::lle_io::{LleEvent, Pedal};

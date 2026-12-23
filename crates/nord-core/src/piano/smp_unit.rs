@@ -21,6 +21,19 @@ impl PianoLayer {
     pub(super) fn smp_gain_unit(&self) -> bool {
         self.smp_ring_scale || self.receiver_chain_scale
     }
+
+    /// True when this layer goes through the SMP chip's FX1 bus on the receiver chain
+    /// (`--firmware-piano-fx1`): the chain is on, the sound has a level model (`.npno`; the
+    /// built-in tone and SFZ instruments have none) and the scale is not the ring unit of
+    /// `--piano-smp-ring`, which is read before FX1.
+    pub(crate) fn takes_fx1_bus_word(&self) -> bool {
+        self.receiver_chain_scale
+            && !self.smp_ring_scale
+            && self
+                .sound
+                .as_ref()
+                .is_some_and(|s| s.firmware_level.is_some())
+    }
 }
 
 /// Factor on a voice's `amp x env x slew` product so that it matches the unit of the sample scale.

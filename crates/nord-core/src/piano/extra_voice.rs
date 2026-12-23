@@ -9,7 +9,7 @@
 //! second release sample).
 
 use super::npno_level::VoiceLevel;
-use super::slew_voice::{rate_from_record, SlewVoice};
+use super::slew_voice::{rate_from_word, SlewVoice};
 use super::{unison, NpnoSound};
 use super::{PianoLayer, PianoVoice};
 
@@ -164,11 +164,7 @@ impl PianoLayer {
             _ => level,
         };
         let slew = if self.firmware_slew && level > 0.0 {
-            SlewVoice::start(
-                level,
-                rate_from_record(voice.decay, semitones),
-                self.sample_rate,
-            )
+            SlewVoice::start(level, rate_from_word(voice.rate_word), self.sample_rate)
         } else {
             SlewVoice::default()
         };

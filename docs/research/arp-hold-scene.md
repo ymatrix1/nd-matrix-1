@@ -74,4 +74,4 @@ The panel positions were found by pressing every matrix key with the polarity of
 ## Follow-ups
 
 1. A hardware recording: gate length, and whether a switched-off layer is heard to keep playing.
-2. Not run: the Triple Pedal Layer Scene functions, MIDI CC scene changes, Master Clock layers, per-layer Hold exclusion.
+2. Not run: the Triple Pedal Layer Scene functions, MIDI CC scene changes, Master Clock layers. (The per-layer Hold switch was run later, [program-performance](program-performance.md) section 4.)

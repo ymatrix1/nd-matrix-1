@@ -106,7 +106,7 @@ The previous engine table (`DELAY_TIME_MS`, 128 steps from `1500 ms` to `20 ms`,
 | Item | Why |
 |---|---|
 | Value of `c[0x14]` and the ring length `c[0x21]` in a running Delay | they are written at install (the effect enable path, [fx-contexts](fx-contexts.md) s7), not by the id handler; the law above holds for any `L > T` |
-| Feedback loop period | only the first echo was measured; the sends reach the ring one call later and the loop adds the damping filter and the all-pass pair; the loop period is not measured |
+| Feedback loop period | `0x1206B0` (port): the repeats follow every `D + 2` frames with the first echo at `D` ([fx-delay-routine-null](fx-delay-routine-null.md)). `0x1208AF`, `0x1208D9` and the ring variant: not measured (OQ97) |
 | Tempo sync (`kDlyClkEnable`) | the same id passes through the master clock object `0xC0024CC8` with the tempo; not decoded |
 | Which of `0x1206B0` / `0x1208AF` / `0x120AB5` the delay slot runs | the module lists all three (tags `0x100, 0x100, 0x200`); only `0x120AB5` consumes the ARM time words, so it is the time-keeping variant |
 | Exact `K` | interval only (section 1) |

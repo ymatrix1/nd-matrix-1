@@ -5,6 +5,7 @@
 //! Legato note sends the SY chip nothing new, only the pitch of the voice moves; Mono and Legato
 //! load four zones an octave apart at note on and play the one nearest the sounding pitch.
 
+use super::sample_unison::{self, UnisonNote};
 use super::voice::SynthVoice;
 use super::{SynthLayer, SynthSampleSound};
 use crate::sinc::SincKernelSet;
@@ -137,31 +138,48 @@ fn switch_zone(
     let Some(new) = sound.zone_for(key, ladder.velocity) else {
         return;
     };
-    if new == old {
-        return;
+    // A slot may keep the zone: then nothing fades, only Unison can change.
+    let mut scale = 1.0;
+    if new != old {
+        let zone = &sound.zones[new];
+        let step = crate::sinc::step_join::output_step(
+            i32::from(ladder.key) + ladder.semis,
+            i32::from(zone.root_key),
+            f64::from(zone.sample_rate),
+            f64::from(rate),
+        ) * f64::from(ladder.cents / 1200.0).exp2();
+        let len = (FADE_SEC * rate).max(1.0) as u32;
+        v.sample_follow.fade = Some(Fade {
+            zone: old,
+            pos: v.sample_pos,
+            step: v.sample_step,
+            left: len,
+            len,
+        });
+        scale = step / v.sample_step;
+        v.sample_pos *= scale;
+        v.sample_zone_idx = Some(new);
+        v.sample_step = step;
     }
-    let zone = &sound.zones[new];
-    let step = crate::sinc::step_join::output_step(
-        i32::from(ladder.key) + ladder.semis,
-        i32::from(zone.root_key),
-        f64::from(zone.sample_rate),
-        f64::from(rate),
-    ) * f64::from(ladder.cents / 1200.0).exp2();
-    let len = (FADE_SEC * rate).max(1.0) as u32;
-    v.sample_follow.fade = Some(Fade {
-        zone: old,
-        pos: v.sample_pos,
-        step: v.sample_step,
-        left: len,
-        len,
+    // Under the firmware's Unison the new slot brings its own neighbour zones.
+    let next = v.sample_unison.and_then(|old| {
+        let note = UnisonNote {
+            key,
+            pitch_key: i32::from(ladder.key) + ladder.semis,
+            velocity: ladder.velocity,
+            level: old.level,
+            rate,
+        };
+        sample_unison::plan(sound, note).map(|new| (old, new))
     });
-    let scale = step / v.sample_step;
-    v.sample_pos *= scale;
-    for pos in &mut v.uni_sample_pos {
-        *pos *= scale;
+    for (k, pos) in v.uni_sample_pos.iter_mut().enumerate() {
+        let own = next
+            .and_then(|(old, new)| Some(new.voices().get(k)?.ratio / old.voices().get(k)?.ratio));
+        *pos *= scale * own.unwrap_or(1.0);
     }
-    v.sample_zone_idx = Some(new);
-    v.sample_step = step;
+    if let Some((_, new)) = next {
+        v.sample_unison = Some(new);
+    }
 }
 
 /// Mixes the zone a voice has just left into its output `new`, until the fade ends. `factor` is the

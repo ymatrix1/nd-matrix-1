@@ -130,6 +130,7 @@ impl Stage4Engine {
             0
         };
         self.master_clock.bpm = prog.global.tempo_bpm;
+        self.clock_kbd_sync = prog.global.master_clock_kbd_sync;
         self.master_bus.compressor_amount = (prog.global.master_compressor / 10.0).clamp(0.0, 1.0);
         for fx in self.fx_chains.iter_mut() {
             fx.snap_delay_time(self.master_clock.bpm);

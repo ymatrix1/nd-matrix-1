@@ -62,8 +62,9 @@ pub struct SysBus {
     /// Increment of the 64 bit tick per read; `0` once the real timer interrupt runs.
     /// ASSUMED (5000): a boot-only stand-in for the timer (`tools/arm_boot.py`). At the 24 kHz of
     /// D130 it is 208 ms of firmware time per read. A boot moved by the timer interrupt alone sends
-    /// 56 fewer messages (FX 40, PNO 16), the same as a step of 1,000 (`firmware_evidence_tests`,
-    /// OQ84).
+    /// 56 fewer boot messages (FX 40, PNO 16), as a step of 1,000 does; after the boot, which is
+    /// all the engine keeps, 5,000 sends the same set as that boot and 1,000 sends 28 more
+    /// (`firmware_evidence_tests`, OQ84).
     pub tick_step: u64,
     pub tick_t: u64,
     /// `tick_t` when the running interrupt began; `None` outside an interrupt that counts ticks.

@@ -54,6 +54,28 @@ impl SynthLayerUi {
         }
     }
 
+    /// What the Waveform dials select: oscillator mode, type, group and item.
+    pub fn wave_selection(&self) -> (SynthOscMode, u8, u8, u8, u8) {
+        (
+            self.osc_mode(),
+            self.wave_type,
+            self.wave_cat,
+            self.fm_algo,
+            self.wave_idx,
+        )
+    }
+
+    /// The FM wave selector's write, `None` outside `FM-H` / `FM-I`. Sent only when the selector
+    /// moves: the panel does not adopt bank, group and item from a loaded program, so a resend
+    /// would replace the program's wave.
+    pub fn fm_wave(&self) -> Option<SynthParam> {
+        (self.osc_mode() == SynthOscMode::Fm).then_some(SynthParam::FmWave {
+            bank: self.wave_type,
+            category: self.fm_algo,
+            wave: self.wave_idx,
+        })
+    }
+
     /// Emit every control value (Sound Init, tests). Oscillator mode and waveform are included.
     pub fn emit_all(&self, f: &mut impl FnMut(SynthParam)) {
         self.emit_osc(f);
@@ -199,6 +221,26 @@ mod tests {
         assert_eq!(engine_after(&ui).pure_wave, Some(PureWave::Sine));
         ui.wave_idx = 2;
         assert_eq!(engine_after(&ui).pure_wave, None);
+    }
+
+    #[test]
+    fn fm_selection_is_bank_group_and_wave_and_no_resend_carries_it() {
+        let u = SynthLayerUi {
+            wave_type: 2,
+            fm_algo: 3,
+            wave_idx: 40,
+            ..SynthLayerUi::default()
+        };
+        assert_eq!(
+            u.fm_wave(),
+            Some(SynthParam::FmWave {
+                bank: 2,
+                category: 3,
+                wave: 40
+            })
+        );
+        assert_eq!(SynthLayerUi::default().fm_wave(), None);
+        u.emit_all(&mut |p| assert!(!matches!(p, SynthParam::FmWave { .. }), "{p:?}"));
     }
 
     #[test]

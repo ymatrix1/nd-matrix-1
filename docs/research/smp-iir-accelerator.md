@@ -100,6 +100,14 @@ for k in 1 2 3 4 5; do native ep1.npno $k ep$k; done
 uv run python tools/smp_iir_compare.py --lle lle --native nat --code target/fw_unpacked/bank0_CODE.bin --out docs/research/data/smp-iir-clav-compare.csv
 ```
 
+The 2.0e-6 of s1 (the ARM's own messages, no injection): the same world for `Program/Bank A/Classic Wah Clav.ns4p`, then
+
+```bash
+run pre NS4_LLE_SMP_TAP=B2033,f; run post
+uv run python tools/smp_iir_compare.py --code target/fw_unpacked/bank0_CODE.bin \
+  --rel $W/wav_pre/smp-key_6000_smp.wav $W/wav_post/smp-key_6000_smp.wav 0x11
+```
+
 ## 7. Assumed, and what would confirm it
 
 | Assumption | Why plausible | If wrong |

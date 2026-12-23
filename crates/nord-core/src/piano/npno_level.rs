@@ -32,6 +32,7 @@ use super::velocity_level::amplitude_q23;
 
 mod fw_facts;
 mod key_up;
+mod rate_table;
 #[cfg(test)]
 mod string_res_tests;
 
@@ -57,8 +58,6 @@ const FLOOR_FIELD: usize = 0x33;
 /// Record bytes `0x72` / `0x73`: release code, normal and Soft Release (`fw_facts.rs`).
 /// EMPIRICAL: ARM runs, not committed (`piano-dyncomp-soft-release.md` s3).
 const RELEASE_CODES_FIELD: usize = 0x72;
-/// Record bytes `0x3C..0x3E` (big-endian `i16`): the SMP hold-decay field, see [`VoiceLevel::decay`].
-const DECAY_FIELD: usize = 0x3C;
 /// Class bytes whose notes start the extra first voice (VERIFIED by run, see the module note).
 pub const TWO_VOICE_CLASSES: [u8; 5] = [1, 2, 3, 5, 6];
 /// Position bias of the extra voice when the root has no layer-1 strokes.
@@ -74,8 +73,8 @@ struct Stroke {
     floor: u8,
     /// Record byte `0x05`, see [`key_up`].
     limit: u8,
-    /// Record `i16` at `0x3C`, see [`VoiceLevel::decay`].
-    decay: i16,
+    /// Hold-decay rate words by semitone, see [`rate_table`].
+    rates: [u32; rate_table::ENTRIES],
     /// Record bytes `0x72` / `0x73`, see [`NpnoLevel::soft_release_tau_s`].
     release_codes: [u8; 2],
 }
@@ -109,14 +108,8 @@ pub struct VoiceLevel {
     /// Index of the stroke record in the file.
     pub record: u16,
     pub amplitude_q23: u32,
-    /// Big-endian `i16` at record byte `0x3C`: the ARM stores the SMP hold-decay count `d` of the
-    /// voice (`F17 = 1 - d / 2^24` per update) as `d = 2 * round(-decay * 2^(semitones / 12))`,
-    /// `semitones` = playback pitch above the stroke root.
-    /// VERIFIED: 48 of 48 firmware runs on Felt Upright (6 notes x 8 velocities) and 7 of 7
-    /// Velvet Grand points (notes 57 / 60 / 72, the note-57 ones 1 semitone above the root; the
-    /// rounding is nearest, ASSUMED between the 3 pitched points), `tools/arm_smp_slew_init.py
-    /// rates`, `docs/research/piano-attack-oracle.md`.
-    pub decay: i16,
+    /// Hold-decay rate word of this note, `F17` in Q23 (`rate_table.rs`, VERIFIED, D1383).
+    pub rate_word: u32,
 }
 
 /// Level inputs of one `.npno` file.
@@ -172,7 +165,7 @@ impl NpnoLevel {
                     index: u16::try_from(index).ok()?,
                     floor: record[FLOOR_FIELD],
                     limit: record[LIMIT_FIELD],
-                    decay: i16::from_be_bytes([record[DECAY_FIELD], record[DECAY_FIELD + 1]]),
+                    rates: rate_table::parse(record),
                     offset: i16::from_be_bytes([record[LEVEL_FIELD], record[LEVEL_FIELD + 1]]),
                     threshold: record[THRESHOLD_FIELD],
                     layer: record[4] & 3,
@@ -271,7 +264,9 @@ impl NpnoLevel {
         VoiceLevel {
             record: stroke.index,
             amplitude_q23: amplitude_q23(stroke.offset, x, self.key_sum(note)),
-            decay: stroke.decay,
+            rate_word: self
+                .root_of(note)
+                .map_or(0, |root| rate_table::word(&stroke.rates, root, note)),
         }
     }
 

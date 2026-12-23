@@ -33,3 +33,5 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 None yet: audit entry only. Related: `docs/research/synth-unison-level.md`.
 
 2026-12-23: #1151 (D1151) made the opt-in `--synth-unison-weights` sum as loud as one voice, analog and wavetable only. The default is unchanged.
+
+2026-12-23: the onset half of the gap is separate from the level: opt-in `--synth-unison-sync` starts the ANALOG unison voices in phase, as the LLE does ([synth-unison-phase](../docs/research/synth-unison-phase.md)).

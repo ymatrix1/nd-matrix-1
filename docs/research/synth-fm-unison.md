@@ -25,9 +25,9 @@ The message stream of the Sample program is identical for Unison 0..3 (15,211 me
 ## Implications
 
 - `--synth-fm-unison` (`SynthLayer::fm_unison`, `synth/fm_unison.rs`): detuned, panned copies with the per-voice level above. Default unchanged (FM ignores Unison).
-- ASSUMED in it: the copies are copies of the two-operator placeholder; side assignment and start phases are the analog ones; the captured FM stage (`fw_fm_voice`) ignores the flag.
+- ASSUMED in it: the copies are copies of the two-operator placeholder; side assignment and start phases are the analog ones; the captured FM stage (`fw_fm_voice`) does not use the flag: it applies the Unison words itself (D1313a).
 
 ## Follow-ups
 
-- Unison in the firmware FM stage (`synth/fw_fm`).
+- Done (D1313a, [fm-wave-lle-compare](fm-wave-lle-compare.md)): Unison in the firmware FM stage (`synth/fw_fm/unison.rs`).
 - Samples: capture with a bound sample, or read the sample voice allocation.

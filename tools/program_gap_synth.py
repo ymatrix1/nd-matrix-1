@@ -130,8 +130,12 @@ SYNTH_RULES = (
     ),
     _rule(
         "synth.unison.level", A, "Unison: assumed voice count, level and pan", "synth/render.rs",
-        lambda s: s["unison"] > 0 and not stage(s) and not mode(s, "Fm"),
+        lambda s: s["unison"] > 0 and not stage(s) and not mode(s, "Fm") and not mode(s, "Sample"),
         "synth_unison_weights",
+    ),
+    _rule(
+        "synth.unison.sample", N, "Unison on a sample layer: copies of one zone", "synth/render.rs",
+        lambda s: s["unison"] > 0 and mode(s, "Sample"), "sample_pitch_fw",
     ),
     _rule(
         "synth.unison.stage", N, "Unison ignored on ported stage waves", "synth/render.rs",

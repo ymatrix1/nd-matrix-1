@@ -38,6 +38,7 @@ pub use pstick::{PSTICK_DEFAULT_RANGE, PSTICK_MAX_RANGE, PSTICK_MIN_RANGE, PSTIC
 mod aux_kb;
 mod block;
 mod clipboard;
+mod clock_sync;
 pub mod control_laws;
 mod extern_menu;
 mod extern_out;
@@ -94,6 +95,8 @@ mod tests_firmware_routing;
 mod tests_midix;
 #[cfg(test)]
 mod tests_mod2_default;
+#[cfg(test)]
+mod tests_pedal_mono;
 #[cfg(test)]
 mod tests_pedals;
 #[cfg(test)]
@@ -253,12 +256,17 @@ pub struct Stage4Engine {
     held_transpose: Box<[[i8; 128]; 16]>,
     /// Program Levels offset in dB (manual p.46) and its linear gain (`1.0` when `0 dB`).
     program_level_db: f32,
+    /// The program's `MasterClockKbdSync` (`clock_sync`).
+    clock_kbd_sync: u8,
     program_gain: f32,
     /// Synth layer faders follow `(v / 127)^2` like the piano and organ layers. VERIFIED: the synth
     /// layer level handler `0xC011BB48` (ids `0xA4..0xA6`) run in the ARM harness stores
     /// `(v / 127)^2` (`-0.05` at 0) for v = 0..127, checked by `tools/arm_layer_level.py`
     /// (D87, `docs/research/synth-layer-level-law.md`).
     pub synth_layer_law: bool,
+    /// Opt-in (`--firmware-piano-fx1`): a piano layer on the receiver chain also takes the FX core
+    /// 1 bus words of its SMP pair (`level_chain::piano_fx1_bus_gain`). Default `false` (D22).
+    pub firmware_piano_fx1: bool,
     /// The firmware Leslie of Organ A, Organ B and the `TO ROTARY` bus while it is switched off,
     /// or built ahead of time, so
     /// switching it on in the audio thread allocates nothing (D483). Engine owned, so program
@@ -387,8 +395,10 @@ impl Stage4Engine {
             firmware_program_transpose: true,
             held_transpose: Box::new([[0; 128]; 16]),
             program_level_db: 0.0,
+            clock_kbd_sync: 0,
             program_gain: 1.0,
             synth_layer_law: true,
+            firmware_piano_fx1: false,
             leslie_parked: [None, None, None],
             organ_octave_limit: false,
             piano_octave_limit: false,

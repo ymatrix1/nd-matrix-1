@@ -125,6 +125,9 @@ pub enum PSpec {
     /// The oracle rows without the coupling factor (`PTableSpec::oracle_rows`, D195): opt-in,
     /// `--synth-p oracle-rows`, meant for `--synth-filter-gain`.
     OracleRows,
+    /// Per-wave levels and unscaled cutoff as the firmware emulation plays them
+    /// (`PTableSpec::lle`): opt-in, `--synth-p lle`.
+    Lle,
 }
 
 impl PSpec {
@@ -145,6 +148,9 @@ impl PSpec {
         if v.eq_ignore_ascii_case("oracle-rows") {
             return Ok(PSpec::OracleRows);
         }
+        if v.eq_ignore_ascii_case("lle") {
+            return Ok(PSpec::Lle);
+        }
         if v.is_char_boundary(8) && v[..8].eq_ignore_ascii_case("verified") {
             return PTableSpec::parse_over(PTableSpec::verified(), &v[8..]).map(PSpec::Table);
         }
@@ -153,7 +159,7 @@ impl PSpec {
         }
         let bad = || {
             format!(
-                "invalid --synth-p '{v}' (expected fitted|verified|oracle|coupled|oracle-rows|table|gain,w2,r2,shape,cutoff)"
+                "invalid --synth-p '{v}' (expected fitted|verified|oracle|coupled|oracle-rows|lle|table|gain,w2,r2,shape,cutoff)"
             )
         };
         let mut m = [0i32; 5];
@@ -183,7 +189,8 @@ impl PSpec {
             | PSpec::Verified
             | PSpec::Oracle
             | PSpec::Coupled
-            | PSpec::OracleRows => PBlock::IDLE,
+            | PSpec::OracleRows
+            | PSpec::Lle => PBlock::IDLE,
         }
     }
 
@@ -195,6 +202,7 @@ impl PSpec {
             PSpec::Oracle => Some(PTableSpec::oracle().table()),
             PSpec::Coupled => Some(PTableSpec::coupled().table()),
             PSpec::OracleRows => Some(PTableSpec::oracle_rows().table()),
+            PSpec::Lle => Some(PTableSpec::lle().table()),
             _ => None,
         }
     }

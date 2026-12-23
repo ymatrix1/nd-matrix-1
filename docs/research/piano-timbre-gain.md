@@ -99,7 +99,7 @@ Response per mode ([piano-timbre-filter-response.csv](data/piano-timbre-filter-r
 
 | Modes | Used by | Shape | Peak gain 20 Hz to 20 kHz |
 |---|---|---|---|
-| `0, 1, 4, 5, 8, 9, 0xC, 0xF` | Clav, `kEq` `0..=7` | `0` flat; `1` a band around 200 to 400 Hz; `4` cuts the bass hardest (-27 dB at 50 Hz) | up to +10 dB |
+| `0, 1, 4, 5, 8, 9, 0xC, 0xF` | Clav, `kEq` `0..=7` | `0` flat; `1` a band around 200 to 400 Hz; `4` peaks near 1.6 kHz; `8` cuts the bass hardest (-27 dB at 50 Hz) | up to +10 dB |
 | `0x10` | generic Soft | low-pass: +6 dB to 800 Hz, -32 dB at 12.8 kHz | +6 dB |
 | `0x11` | generic and classes 5/6 Mid | bell near 800 Hz | +7.5 dB |
 | `0x12` | generic and classes 5/6 Bright | treble boost, +11 dB at 6.4 kHz | +11 dB |
@@ -120,11 +120,36 @@ Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`p
 
 Checked: with the real Clavinet D6 sample the ratio of the filtered to the unfiltered layer output equals the retuned table response (harmonics 1 to 40 of a C3 note within 0.06 dB for all eight Clav values; layer RMS against the flat output -10.0 to +8.0 dB, peak 0.38; a scratch test, not committed).
 
-Open: which panel rocker combination is which `kEq` value; section 0; the Electric mode family; the gain of the whole path against a hardware clip (no keyboard).
+Open: section 0 (the rocker order is s9); the Electric mode family; the gain of the whole path against a hardware clip (no keyboard).
 
 ## 8. Audio comparison with the LLE (2026-12-23)
 
 The LLE now has an opt-in model of the IIR accelerator, and the native filters were compared with it: [smp-iir-accelerator](smp-iir-accelerator.md). It supersedes the "no audio oracle" statements of s7.
+
+## 9. Which rockers each `kEq` value is (2026-12-23, OQ74)
+
+`tools/arm_clav_rockers.py` presses the panel TIMBRE key (`0x20,0,6`) in the booted v1.66 firmware and reads the LED frame buffers that the SRAM refresh routine shows (`0x8000C0C0..`, active low) the name the pop-up's list getter returns and the OLED strings, each labelled by the `kEq` value the step routine computes. No piano is loaded, so a hook forces the piano type of `0xC0180E18` (0 acoustic, 1 class 4, 2 Electric). Committed run: [clav-rocker-leds.json](data/clav-rocker-leds.json).
+
+| Item | Result | Tag |
+|---|---|---|
+| Step | A step adds 1 to `kEq`, modulo 8 on type 1, 4 on type 0, 6 on type 2, and returns to 0 (`keq_sequence` in the committed run; `check_steps` fails otherwise) | VERIFIED (ARM run, `0xC017C5F8` / `0xC017C618`) |
+| LEDs | Three TIMBRE LEDs. Acoustic values 1, 2, 3 (`Soft`, `Mid`, `Bright`) light one each. On a Clav, value bit 0 lights the `Soft` LED, bit 1 the `Mid` LED, bit 2 the `Bright` LED, for all 8 values | VERIFIED (ARM run) |
+| Names | Second LED = `Treble`, third = `Brilliant`: manual p.26 lists Soft, Treble, Brilliant; the Clav name list is `Brilliant`, `Soft+Brill`, `Treb+Brill`, `Soft+Trb+Brill` | EMPIRICAL (no panel photo or hardware) |
+| Response | Mode `0x1` (bit 0) cuts the treble, `0x4` (bit 1) peaks at 1.6 kHz, `0x8` (bit 2) cuts the bass most and peaks at 3.2 kHz | VERIFIED rows, ASSUMED word order (s7.2) |
+
+| `kEq` | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Rockers down | none | Soft | Treble | Soft, Treble | Brilliant | Soft, Brilliant | Treble, Brilliant | all |
+| Filter mode | `0x0` | `0x1` | `0x4` | `0x5` | `0x8` | `0x9` | `0xC` | `0xF` |
+
+The mode bits are 0, 2 and 3 of the value's bits 0, 1 and 2 (7 gives `0xF`, not `0xD`).
+
+**The pop-up text disagrees.** The list getter (`0xC017A1A0`) takes the name at index `min(kEq, 3)` of the four Clav names (count 4). Observed for all 8 values (`popup_name`): 0..3 return `Brilliant`, `Soft+Brill`, `Treb+Brill`, `Soft+Trb+Brill`, and 4..7 return the last (VERIFIED, ARM run). The OLED strings (`drawn`) were seen for 0..3 only; on 4..7 no text was set, so what stays on screen there is ASSUMED to be the unchanged last name. The four names are those of values 4..7 above, so the text looks offset by 4 (ASSUMED: a firmware slip; not seen on hardware). Reading the pop-up as the value instead contradicts the LEDs (value 0 lights none).
+
+```bash
+uv run --with unicorn python tools/arm_screens.py boot target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --out target/oled/state.bin
+uv run --with unicorn python tools/arm_clav_rockers.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --state target/oled/state.bin --out docs/research/data/clav-rocker-leds.json
+```
 
 ## Implications
 

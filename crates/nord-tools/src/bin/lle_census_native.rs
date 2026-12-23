@@ -4,7 +4,10 @@
 //!
 //! Usage: `cargo run --release -p nord-tools --bin lle_census_native -- <backup.ns4b> <out dir>
 //! --event TICK:on:NOTE:VEL ... --ticks N [--only-file FILE] [--jobs N] [--no-dry] [--tag T]
-//! [--firmware-... option flags of the engine]`
+//! [--ablate filter|unison|mod] [--firmware-... option flags of the engine]`
+//!
+//! `--ablate` switches one synth sub-system off in the programs of both sides; give it its own
+//! output directory.
 //!
 //! `tools/lle_full_census.py` drives it. The output holds vendor-derived audio and programs: keep
 //! it out of the repository (D20, D128).
@@ -13,9 +16,9 @@ use nord_core::cbin::{CbinFile, Ns4BackupArchive};
 use nord_core::render::{render_timeline, TimedEvent};
 use nord_core::render_opts::FirmwareOptions;
 use nord_tools::full_census::{
-    dry_program_bytes, engines, frame_of_tick, fx_summary, make_dry, mute_piano,
-    oracle_reverb_type, oracle_sounds, organ_only_bytes, organ_only_routing, organ_only_slug,
-    organ_summary, parse_event, slug, RATE,
+    ablated_program_bytes, dry_program_bytes, engines, frame_of_tick, fx_summary, make_dry,
+    mute_piano, oracle_reverb_type, oracle_sounds, organ_only_bytes, organ_only_routing,
+    organ_only_slug, organ_summary, parse_event, slug, sounding_mask, synth_summary, RATE,
 };
 use nord_tools::sweep_load::{build_engine_at, flag, load_sounds, PianoCache, SynthCache};
 use nord_tools::wav_io::write_wav;
@@ -35,6 +38,7 @@ struct Job<'a> {
     options: &'a FirmwareOptions,
     dry: bool,
     tag: &'a str,
+    ablate: Option<&'a str>,
     organ_only: bool,
 }
 
@@ -71,10 +75,32 @@ fn variants_of(dry: bool, mixed_piano: bool) -> Vec<(&'static str, bool, bool)> 
     out
 }
 
+/// Writes `bytes` to `path` through a temporary file, so an interrupted run never leaves a
+/// half written program that [`extract`] would keep.
+fn replace_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let tmp = path.with_extension(format!("tmp{:?}", std::thread::current().id()));
+    std::fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, path).map_err(|e| e.to_string())
+}
+
+/// The value of `--ablate`; an error when the flag is there without one.
+fn ablation_of(args: &[String]) -> Result<Option<&str>, String> {
+    let kind = flag(args, "--ablate").map(String::as_str);
+    if kind.is_none() && args.iter().any(|a| a == "--ablate") {
+        return Err("--ablate needs a kind: filter, unison or mod".into());
+    }
+    Ok(kind)
+}
+
 fn render(job: &Job, entry: &str) -> Result<serde_json::Value, String> {
     let mut file = File::open(job.backup).map_err(|e| e.to_string())?;
     let mut program = extract(job, &mut file, entry, "progs")?;
     let mut bytes = std::fs::read(&program).map_err(|e| e.to_string())?;
+    if let Some(kind) = job.ablate {
+        // idempotent, so a second run over the same directory gives the same file
+        bytes = ablated_program_bytes(&bytes, kind)?;
+        replace_file(&program, &bytes)?;
+    }
     if job.organ_only {
         bytes = organ_only_bytes(&bytes)?;
         program = program.with_extension("organ.ns4p");
@@ -129,6 +155,7 @@ fn render(job: &Job, entry: &str) -> Result<serde_json::Value, String> {
         "program": program.display().to_string(),
         "dry_program": dry_program.display().to_string(),
         "engines": layers,
+        "synth": synth_summary(&prog, sounding_mask(&prog)),
         "organ": organ_summary(&prog),
         "master_compressor": prog.global.master_compressor,
         "transpose": prog.global.transpose_enabled.then_some(prog.global.transpose),
@@ -186,6 +213,7 @@ fn main() -> Result<(), String> {
         options: &options,
         dry: !args.iter().any(|a| a == "--no-dry"),
         tag: &tag,
+        ablate: ablation_of(&args)?,
         organ_only: args.iter().any(|a| a == "--organ-only"),
     };
     let jobs: usize = flag(&args, "--jobs")
@@ -222,6 +250,22 @@ fn main() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ablate_without_a_kind_is_an_error_and_a_program_is_replaced_whole() {
+        let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert!(ablation_of(&args(&["x", "--ablate"])).is_err());
+        assert_eq!(ablation_of(&args(&["x"])).unwrap(), None);
+        assert_eq!(
+            ablation_of(&args(&["--ablate", "mod"])).unwrap(),
+            Some("mod")
+        );
+        let path = std::env::temp_dir().join(format!("ns4-replace-{}.ns4p", std::process::id()));
+        std::fs::write(&path, b"old").unwrap();
+        replace_file(&path, b"new").unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"new");
+        std::fs::remove_file(path).unwrap();
+    }
 
     #[test]
     fn a_mixed_piano_program_is_also_rendered_without_its_piano() {

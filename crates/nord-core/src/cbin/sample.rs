@@ -5,6 +5,7 @@
 
 use super::container::{CbinError, CbinFile, CbinHeader, CbinKind};
 use super::sample_style::SampleStyle;
+use super::sample_unison::SampleUnison;
 use serde::{Deserialize, Serialize};
 
 /// A single key mapping zone within a multisample instrument.
@@ -113,7 +114,9 @@ pub struct Nsmp4Instrument {
     pub name: String,
     /// Author / sound designer name.
     pub author: String,
-    /// Direct 128-key mapping table (maps MIDI note 0..127 to assigned root note).
+    /// Byte 6 of every key's entry in the map table. VERIFIED (LLE): it is the first of the key's
+    /// Unison neighbour keys ([`Self::unison`]), not its root; a table of zeros is filled with the
+    /// zones' roots. Nothing plays from it.
     pub key_map: Vec<u8>,
     /// All active sample zones.
     pub zones: Vec<SampleZone>,
@@ -121,6 +124,8 @@ pub struct Nsmp4Instrument {
     pub strokes: Vec<SampleStroke>,
     /// Per-sample preset of the `\0sty` chunk, `None` when the chunk is missing or short.
     pub style: Option<SampleStyle>,
+    /// Unison fields of the `\0map` chunk ([`super::sample_unison`]).
+    pub unison: Option<SampleUnison>,
 }
 
 impl Nsmp4Instrument {
@@ -140,6 +145,7 @@ impl Nsmp4Instrument {
         let mut zones = Vec::new();
         let mut strokes = Vec::new();
         let mut style = None;
+        let mut unison = None;
 
         for chunk in chunks {
             match &chunk.tag {
@@ -153,6 +159,7 @@ impl Nsmp4Instrument {
                     let (km, z) = parse_map_chunk(chunk.payload);
                     key_map = km;
                     zones = z;
+                    unison = SampleUnison::parse_chunk(chunk.chunk_id, chunk.payload);
                 }
                 b"\0stk" => {
                     if let Some(stroke) = parse_stk_chunk(&chunk) {
@@ -187,6 +194,7 @@ impl Nsmp4Instrument {
             zones,
             strokes,
             style,
+            unison,
         })
     }
 

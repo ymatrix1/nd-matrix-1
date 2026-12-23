@@ -142,6 +142,50 @@ pub fn organ_chain_bus_gain() -> f32 {
 }
 
 impl super::OrganLayer {
+    /// Gain that takes the boot Swell word back out of a B3 path under [`OutputLevel::Chain`]
+    /// with [`super::OrganLayer::firmware_b3_chain_swell`]; `1.0` otherwise.
+    ///
+    /// The B3 state the engine's key tables and processor were captured with holds the boot word
+    /// `DM 0xB44CD = 0x3F1EB100` (`b3-fw-install-delta.csv`, pedal 100), so both paths play at
+    /// pedal 100, while the chain law is for a neutral (full) pedal, as for Vox
+    /// ([`OutputLevel::vox_gain`]). The bleed of `b3_swell_gain` is included.
+    ///
+    /// Only the two paths that carry the word take it out: the tail tables (`G(f)` was measured
+    /// with the boot log loaded) and the processor stage. With `--b3-tail off` and no stage the
+    /// plain wheel sum never had it.
+    ///
+    /// VERIFIED (run): the word is 0.6199 at boot and 1.0 at CC4 = 127 in the LLE, whose lane
+    /// rises 3.94 dB, and the native processor path equals the LLE at pedal 100 within 0.02 dB on
+    /// one registration (`docs/research/organ-pipe-b3-chain.md`). EMPIRICAL: the size applied,
+    /// `b3_swell_gain` (3.92 dB), whose bleed constants are fitted on one key.
+    pub(super) fn b3_chain_swell_gain(&self) -> f32 {
+        let b3 = self.model == super::OrganModel::B3
+            && !self.b3_bass_mode
+            && self.effective_tone_source() == super::ToneWheelSource::B3Wheels;
+        let carries_the_word = self.b3_tail || self.b3_fw_active();
+        if self.firmware_b3_chain_swell
+            && b3
+            && carries_the_word
+            && self.level_law() == OutputLevel::Chain
+        {
+            1.0 / crate::engine::control_laws::b3_swell_gain(swell_word(SWELL_DEFAULT))
+        } else {
+            1.0
+        }
+    }
+
+    /// Gain of the firmware weight sum for the posted velocity term: `1.0`, except on a Pipe
+    /// layer with [`super::OrganLayer::firmware_pipe_velocity`].
+    pub(super) fn pipe_key_gain(&self) -> f32 {
+        use super::OrganModel;
+        let pipe = matches!(self.model, OrganModel::Pipe1 | OrganModel::Pipe2);
+        if self.firmware_pipe_velocity && pipe {
+            super::weights::FIRMWARE_KEY_VELOCITY_GAIN
+        } else {
+            1.0
+        }
+    }
+
     /// `true` when the drawbar weights are the smoothed firmware weights: `WeightMode::Firmware`,
     /// or a Pipe layer on the firmware bank under the [`OutputLevel::Firmware`] law (the bank and
     /// mix stage match the oracle on every line in both weight modes, `pipe_lines.rs`, so the law
@@ -215,6 +259,74 @@ impl OutputLevel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_pipe_velocity_switch_scales_pipe_layers_only() {
+        use crate::organ::{OrganLayer, OrganModel};
+        let render = |model, on| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.model = model;
+            o.output_level = OutputLevel::Chain;
+            o.rotary_enabled = false;
+            o.key_click_enabled = false;
+            // the percussion part keeps its own scale
+            o.percussion_enabled = false;
+            o.firmware_pipe_velocity = on;
+            o.note_on(60);
+            (0..4096).map(|_| o.render_frame()[0]).collect::<Vec<_>>()
+        };
+        for model in [OrganModel::Pipe1, OrganModel::Pipe2] {
+            let (off, on) = (render(model, false), render(model, true));
+            assert!(off.iter().any(|v| *v != 0.0), "{model:?} sounds");
+            for (a, b) in off.iter().zip(&on) {
+                let want = a * crate::organ::weights::FIRMWARE_KEY_VELOCITY_GAIN;
+                assert!((b - want).abs() <= 1e-6 + want.abs() * 1e-4, "{a} {b}");
+            }
+        }
+        assert_eq!(
+            render(OrganModel::B3, false),
+            render(OrganModel::B3, true),
+            "B3 already carries the term in its key tables"
+        );
+    }
+
+    #[test]
+    fn the_b3_chain_swell_switch_acts_on_b3_under_the_chain_law_only() {
+        use crate::organ::{OrganLayer, OrganModel};
+        let gain = |model, law, on| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.model = model;
+            o.output_level = law;
+            o.firmware_b3_chain_swell = on;
+            o.b3_chain_swell_gain()
+        };
+        let g = gain(OrganModel::B3, OutputLevel::Chain, true);
+        assert!((20.0 * g.log10() - 3.92).abs() < 0.01, "{g}");
+        assert_eq!(gain(OrganModel::B3, OutputLevel::Chain, false), 1.0);
+        assert_eq!(gain(OrganModel::B3, OutputLevel::Firmware, true), 1.0);
+        assert_eq!(gain(OrganModel::Pipe1, OutputLevel::Chain, true), 1.0);
+        // without the tail and without the processor stage the sum never carried the word
+        let mut bare = OrganLayer::new(48_000.0);
+        bare.output_level = OutputLevel::Chain;
+        bare.firmware_b3_chain_swell = true;
+        bare.set_b3_tail(false);
+        assert_eq!(bare.b3_chain_swell_gain(), 1.0);
+        let render = |on| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.output_level = OutputLevel::Chain;
+            o.rotary_enabled = false;
+            o.key_click_enabled = false;
+            o.percussion_enabled = false;
+            o.firmware_b3_chain_swell = on;
+            o.note_on(60);
+            (0..4096).map(|_| o.render_frame()[0]).collect::<Vec<_>>()
+        };
+        let (off, on) = (render(false), render(true));
+        assert!(off.iter().any(|v| *v != 0.0), "the B3 sounds");
+        for (a, b) in off.iter().zip(&on) {
+            assert!((b - a * g).abs() <= 1e-6 + (a * g).abs() * 1e-4, "{a} {b}");
+        }
+    }
 
     #[test]
     fn firmware_law_is_the_model_default_for_pipe_vox_and_b3() {

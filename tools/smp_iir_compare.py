@@ -70,6 +70,30 @@ def rom_response_db(row: list[int], freqs: np.ndarray, rate: float = DSP_RATE) -
     return 20.0 * np.log10(np.abs(h))
 
 
+def cascade(x: np.ndarray, row: list[int]) -> np.ndarray:
+    """`x` (one channel) through the sections of a ROM row, at the DSP rate."""
+    words = np.array(row, dtype="<u4").view("<f4").astype(float).reshape(SECTIONS, COEFFS)
+    y = [float(v) for v in x]
+    for b0, b1, a1, b2, a2 in words.tolist():
+        x1 = x2 = y1 = y2 = 0.0
+        for n, v in enumerate(y):
+            out = b0 * v + b1 * x1 + b2 * x2 + a1 * y1 + a2 * y2
+            x2, x1, y2, y1 = x1, v, y1, out
+            y[n] = out
+    return np.array(y)
+
+
+def rel_error(pre: np.ndarray, post: np.ndarray, row: list[int]) -> float:
+    """RMS of `cascade(pre) - post` over the RMS of `post`, both channels.
+
+    Raises `ValueError` when `post` cannot be a reference: empty, not finite or silent.
+    """
+    if post.size == 0 or not np.isfinite(post).all() or not np.any(post):
+        raise ValueError("the filtered output is empty, not finite or silent")
+    model = np.stack([cascade(pre[:, c], row) for c in range(pre.shape[1])], axis=1)
+    return float(np.sqrt(np.mean((model - post) ** 2) / np.mean(post**2)))
+
+
 def stats(diff: np.ndarray) -> tuple[float, float]:
     """`(median, max)` of the absolute differences, NaN ignored."""
     d = np.abs(diff[~np.isnan(diff)])
@@ -119,11 +143,24 @@ def write_csv(rows: list[dict[str, object]], out: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("--lle", type=Path, required=True)
-    ap.add_argument("--native", type=Path, required=True)
+    ap.add_argument("--lle", type=Path)
+    ap.add_argument("--native", type=Path)
     ap.add_argument("--code", type=Path, required=True)
-    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--out", type=Path)
+    ap.add_argument(
+        "--rel",
+        nargs=3,
+        metavar=("PRE", "POST", "MODE"),
+        help="only print the relative RMS error of POST against the row of MODE applied to PRE",
+    )
     ns = ap.parse_args(argv)
+    if ns.rel:
+        pre, post = (load(Path(p))[1] for p in ns.rel[:2])
+        mode = int(ns.rel[2], 0)
+        print(f"{rel_error(pre, post, rom_row(ns.code.read_bytes(), mode)):.1e}")
+        return 0
+    if ns.lle is None or ns.native is None or ns.out is None:
+        ap.error("--lle, --native and --out are required without --rel")
     rows = compare(ns.lle, ns.native, ns.code.read_bytes())
     write_csv(rows, ns.out)
     for r in rows:

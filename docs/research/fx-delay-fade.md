@@ -21,7 +21,7 @@ A `kDlyRateClkDiv` edit on an installed delay, ARM messages in the harness (edit
 | Unit | Time words to the DSP |
 |---|---|
 | Organ (unit 3) | `c[0x16] = old`, `c[0x19] = -32768`, `c[0x15] = new`, `c[0x19] = 30.199293` at `DM 0xB28AF..B3` (PNO core 1) |
-| Synth (unit 0), piano (unit 4) | none. Only the send words. The method `0xC01FF70C` takes another path for them (not decoded) |
+| Synth (unit 0), piano (unit 4) | none. Only the send words. The method `0xC01FF70C` writes PRU0 data RAM for them ([fx-delay-pru](fx-delay-pru.md)) |
 
 VERIFIED (run) for the three units. So the "time-keeping variant" of [fx-delay-time](fx-delay-time.md) s3 is the organ unit's routine `0x1208D9`; `0x1206B0` (piano) and `0x1208AF` (synth) read no time words.
 
@@ -39,20 +39,19 @@ One call a DSP pass is 21,701 calls a second, so the fade lasts 1093 calls = **5
 
 ## 4. Port
 
-`FirmwareFx::delay_time_fade` (`--fx-delay-time-fade`, off by default; `fx/fw_delay_fade.rs`): organ units in Digital mode. The default render is unchanged.
+`FirmwareFx::delay_time_fade` (`--fx-delay-time-fade`, off by default; `fx/fw_delay_fade.rs`): Digital mode (every unit since [fx-delay-pru](fx-delay-pru.md)). The default render is unchanged.
 
 - ASSUMED: a time change during a fade waits for its end. The ARM rate limits its writes (a second edit in the harness sends nothing), but the period is not measured.
 - ASSUMED: the engine's interpolated read stands in for the integer taps (`trunc(c) + 2`).
 
 ## 5. Factory programs
 
-Of 384 programs, 9 enable the organ delay: 7 in Analog mode (their glide is `delay_analog_fw`), 2 in Digital. None morphs the organ delay time. So **no factory program renders differently unless the time is turned or automated**; the two Digital ones are where that is heard.
+Organ delay (`python tools/fx_delay_census.py "<backup>.ns4b"`): of 384 programs, 2 have it on with the organ sounding in Scene I, both in Analog mode (their glide is `delay_analog_fw`); none in Digital. So **no factory program uses the organ fade** as stored; it is heard only when the delay is set to Digital and the time is turned or automated.
 
 ## Implications
 
-- The DSP side of the delay leftovers is ported. What is left is the piano and synth units' time change (an ARM path, no DSP words) and an end to end null of the whole routine.
+- The delay leftovers are ported. What is left is an end to end null of the whole routine.
 
 ## Follow-ups
 
-1. Decode where `0xC01FF70C` writes the piano and synth time and what it mutes around it.
-2. Measure the ARM's rate limit on time writes.
+1. Measure the ARM's rate limit on time writes.

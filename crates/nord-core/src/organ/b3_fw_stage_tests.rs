@@ -166,3 +166,27 @@ fn the_layer_stage_sits_at_the_tail_level_within_one_db() {
         }
     }
 }
+
+/// The `--firmware-b3-chain-swell` gain reaches the stage output (synthetic image, no OS file).
+#[test]
+fn the_chain_swell_switch_scales_the_processor_stage() {
+    let image = super::b3_bass_fw::synthetic_image();
+    let render = |on: bool| {
+        let mut o = super::OrganLayer::new(48_000.0);
+        o.output_level = super::OutputLevel::Chain;
+        o.rotary_enabled = false;
+        o.key_click_enabled = false;
+        o.percussion_enabled = false;
+        o.firmware_b3_chain_swell = on;
+        o.set_b3_processor_with(true, Some(&image));
+        assert!(o.b3_fw_active(), "the stage replaces the drawbar sum");
+        o.note_on(60);
+        (0..2048).map(|_| o.sum_b3_fw()).collect::<Vec<_>>()
+    };
+    let (off, on) = (render(false), render(true));
+    assert!(off.iter().any(|v| *v != 0.0), "the synthetic stage sounds");
+    let g = 1.0 / crate::engine::control_laws::b3_swell_gain(super::swell_word(100));
+    for (a, b) in off.iter().zip(&on) {
+        assert!((b - a * g).abs() <= (a * g).abs() * 1e-5, "{a} {b}");
+    }
+}

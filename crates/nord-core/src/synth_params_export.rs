@@ -75,6 +75,20 @@ fn fm_index(ratio: f32) -> usize {
         .unwrap_or(0)
 }
 
+/// The FM wave selector the layer's program was built from, as stored fields.
+fn invert_fm_selection(s: &SynthLayer, dec: &mut SynthLayerDecoded) {
+    // a layer stored as Sample keeps its own type, category and wave bits
+    if dec.osc_mode != SynthOscMode::Fm {
+        return;
+    }
+    if let Some((bank, category, wave)) = s.fw_fm_program.as_ref().map(|p| p.selection()) {
+        dec.osc_type = bank;
+        dec.osc_category = category;
+        dec.osc_wave = wave;
+        dec.wave_id = wave;
+    }
+}
+
 /// Osc Ctrl `0..1` the engine holds for the current oscillator (`None`: the knob is not wired).
 fn osc_ctrl(s: &SynthLayer, dec: &SynthLayerDecoded) -> Option<f32> {
     match (s.osc_mode, s.waveform) {
@@ -101,6 +115,7 @@ fn invert_oscillator(s: &SynthLayer, dec: &mut SynthLayerDecoded) {
                 dec.wave_id = s.wavetable_index;
             }
         }
+        SynthOscMode::Fm if s.fw_fm_program.is_some() => invert_fm_selection(s, dec),
         SynthOscMode::Fm => {
             let idx = fm_index(s.fm_ratio);
             if usize::from(dec.wave_id) % FM_RATIOS.len() != idx {
@@ -238,6 +253,11 @@ pub fn export_decoded_layer(s: &SynthLayer, cutoff: &MorphParameter, dec: &mut S
         unison => unison, legato => legato, mono => mono, mono => legato,
         voice_priority => note_priority, glide => glide_sec,
     );
+    // The FM selector is not one comparable field: copy it when the program's selection moved.
+    let selection = |l: &SynthLayer| l.fw_fm_program.as_ref().map(|p| p.selection());
+    if s.osc_mode == SynthOscMode::Fm && selection(&rf) != selection(s) {
+        invert_fm_selection(s, dec);
+    }
     crate::synth_params_arp::sync_arp_modes(&rf, s, &inv, dec);
 }
 
@@ -298,6 +318,46 @@ mod tests {
                 assert_eq!(&out, dec, "seed {seed}");
             }
         }
+    }
+
+    #[test]
+    fn an_fm_wave_edit_is_stored_as_bank_group_and_wave() {
+        let base = SynthLayerDecoded {
+            osc_mode: SynthOscMode::Fm,
+            osc_type: 1,
+            osc_wave: 8,
+            wave_id: 8,
+            ..SynthLayerDecoded::default()
+        };
+        let (mut s, m) = applied(&base);
+        // FM-I, group 2, item 40: the ratio alone cannot name it.
+        s.fw_fm_program = crate::synth::FmProgram::select(2, 2, 40);
+        let mut out = base.clone();
+        export_decoded_layer(&s, &m, &mut out);
+        assert_eq!(
+            (out.osc_type, out.osc_category, out.osc_wave, out.wave_id),
+            (2, 2, 40, 40)
+        );
+        let back = SynthPresetDecoded::unpack(&packed(&out)).unwrap().layer_a;
+        let (again, _) = applied(&back);
+        assert_eq!(again.fw_fm_program.unwrap().selection(), (2, 2, 40));
+    }
+
+    #[test]
+    fn a_sample_layer_gets_no_fm_wave_bits() {
+        let base = SynthLayerDecoded {
+            osc_mode: SynthOscMode::Sample,
+            ..SynthLayerDecoded::default()
+        };
+        let (mut s, m) = applied(&base);
+        s.osc_mode = SynthOscMode::Fm;
+        s.fw_fm_program = crate::synth::FmProgram::select(2, 2, 40);
+        let mut out = base.clone();
+        export_decoded_layer(&s, &m, &mut out);
+        assert_eq!(
+            (out.osc_type, out.osc_category, out.osc_wave),
+            (base.osc_type, base.osc_category, base.osc_wave)
+        );
     }
 
     #[test]

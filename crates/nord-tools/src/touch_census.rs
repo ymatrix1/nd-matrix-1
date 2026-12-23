@@ -22,6 +22,8 @@ pub struct ProgramTouch {
     pub piano_section_on: bool,
     /// Archive path of the layer A `.npno` sound (`None`: not resolved).
     pub sound_a: Option<String>,
+    /// Archive path of the layer B `.npno` sound (`None`: not resolved).
+    pub sound_b: Option<String>,
 }
 
 /// `A:1` style slot label of `(bank_index, location_index)`.
@@ -42,7 +44,42 @@ pub fn facts(prog: &ProgramDecoded) -> ProgramTouch {
         layer_b_on: prog.piano.layer_b.enabled,
         piano_section_on: (g.section_enable_i | g.section_enable_ii) & 0b010 != 0,
         sound_a: None,
+        sound_b: None,
     }
+}
+
+/// Per layer, how many enabled Heavy or Light layers (section on) play a sound for which
+/// `has_model` holds, and the programs where it does not: those levels are the ASSUMED
+/// `touch_fallback_amp`.
+pub fn model_coverage(rows: &[ProgramTouch], mut has_model: impl FnMut(&str) -> bool) -> String {
+    let mut out = String::new();
+    for layer in ['A', 'B'] {
+        let (mut with, mut total, mut missing) = (0, 0, Vec::new());
+        for r in rows {
+            let (on, touch, sound) = match layer {
+                'A' => (r.layer_a_on, r.touch_a, &r.sound_a),
+                _ => (r.layer_b_on, r.touch_b, &r.sound_b),
+            };
+            if !r.piano_section_on || !on || touch == VelocityTouch::Medium {
+                continue;
+            }
+            total += 1;
+            if sound.as_deref().is_some_and(&mut has_model) {
+                with += 1;
+            } else {
+                let entry = sound.as_deref().unwrap_or("-");
+                missing.push(format!("{} {} [{entry}]", r.slot, r.name));
+            }
+        }
+        let _ = writeln!(
+            out,
+            "layer {layer} Heavy or Light in use with a level model: {with} of {total}"
+        );
+        for m in missing {
+            let _ = writeln!(out, "  without: {m}");
+        }
+    }
+    out
 }
 
 impl ProgramTouch {
@@ -175,6 +212,7 @@ mod tests {
             layer_b_on: false,
             piano_section_on: true,
             sound_a: None,
+            sound_b: None,
         }
     }
 
@@ -238,5 +276,21 @@ mod tests {
         assert_eq!((f.touch_a, f.slot.as_str()), (VelocityTouch::Light, "C:10"));
         assert!(f.piano_section_on && f.layer_a_on);
         assert_eq!(f.active_touches(), vec![VelocityTouch::Light]);
+    }
+
+    #[test]
+    fn model_coverage_counts_each_layer_in_use_that_is_not_medium() {
+        let mut one = row("One", VelocityTouch::Heavy, true);
+        one.sound_a = Some("with".into());
+        one.layer_b_on = true;
+        one.touch_b = VelocityTouch::Light;
+        one.sound_b = Some("without".into());
+        let medium = row("Two", VelocityTouch::Medium, true);
+        let off = row("Three", VelocityTouch::Heavy, false);
+        let out = model_coverage(&[one, medium, off], |s| s == "with");
+        assert!(out.contains("layer A Heavy or Light in use with a level model: 1 of 1\n"));
+        assert!(out.contains("layer B Heavy or Light in use with a level model: 0 of 1\n"));
+        assert!(out.contains("One [without]"));
+        assert!(!out.contains("Three"));
     }
 }

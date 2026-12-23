@@ -31,6 +31,7 @@ pub struct ProgramState {
     pub(super) stored_transpose: i8,
     pub(super) program_level_db: f32,
     pub(super) tempo_bpm: f32,
+    pub(super) clock_kbd_sync: u8,
     pub(super) compressor_amount: f32,
     pub(super) fx_sharing: FxSharing,
     /// PSTICK switches and Synth bend ranges. Restored only under `program_performance`, where
@@ -133,6 +134,7 @@ impl Stage4Engine {
             stored_transpose: self.stored_transpose,
             program_level_db: self.program_level_db,
             tempo_bpm: self.master_clock.bpm,
+            clock_kbd_sync: self.clock_kbd_sync,
             compressor_amount: self.master_bus.compressor_amount,
             fx_sharing: self.fx_sharing,
             pstick: self.pedals.pstick,
@@ -187,6 +189,7 @@ impl Stage4Engine {
             self.refresh_pedal_routing();
         }
         self.master_clock.bpm = s.tempo_bpm;
+        self.clock_kbd_sync = s.clock_kbd_sync;
         self.master_bus.compressor_amount = s.compressor_amount;
         for fx in self.fx_chains.iter_mut() {
             fx.snap_delay_time(self.master_clock.bpm);

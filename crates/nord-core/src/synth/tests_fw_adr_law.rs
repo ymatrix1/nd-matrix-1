@@ -46,21 +46,22 @@ fn soft_keys_attack_slower_and_full_velocity_matches_the_shared_record() {
 }
 
 #[test]
-fn filter_decay_stops_at_half_and_the_amp_falls_to_its_sustain_level() {
+fn both_decays_fall_to_their_sustain_levels_without_the_oracle_floor() {
     let mut s = layer(true);
     let p = s.strip_params();
     assert_eq!(p.amp.decay.thr, 0.0);
-    assert_eq!(p.filter.decay.thr, 0.5);
+    assert_eq!(p.filter.decay.thr, 0.0);
     let mut v = s.new_strip_voice(120);
     let mut last = (0.0, 0.0);
     for _ in 0..60_000 {
         last = v.advance(&p, true);
     }
-    assert!(last.0 < 0.01 && (last.1 - 0.5).abs() < 1e-3, "{last:?}");
+    assert!(last.0 < 0.01 && last.1 < 0.01, "{last:?}");
     s.decay_sec = 45.0;
+    s.filter_env_decay_sec = 45.0;
     let hold = s.strip_params();
     assert_eq!(hold.amp.decay.thr, 1.0, "amp Hold sustains at full");
-    assert_eq!(hold.filter.decay.thr, 0.5);
+    assert_eq!(hold.filter.decay.thr, 1.0, "filter Hold sustains at full");
 }
 
 #[test]
@@ -145,4 +146,33 @@ fn the_oracle_law_reads_the_settled_decay_and_release() {
         moved += usize::from(a.filter.release.a != b.filter.release.a);
     }
     assert!(moved >= 8, "{moved} of 14 decay / release rates moved");
+}
+
+/// The LLE run of the Solid ground pluck (filter decay knob 37, shown as 188 ms): the cutoff tap is
+/// back at its base 188 ms after the key, about 40 dB down
+/// (`docs/research/synth-filter-env-floor.md`).
+#[test]
+fn filter_envelope_is_40_db_down_at_the_displayed_decay_time() {
+    let mut s = layer(true);
+    s.strip_knobs = Some(StripKnobs {
+        amp: EnvKnobs {
+            attack: 0,
+            decay: 57,
+            release: 31,
+        },
+        filter: EnvKnobs {
+            attack: 0,
+            decay: 37,
+            release: 18,
+        },
+    });
+    s.knob_laws = true;
+    let p = s.strip_params();
+    let mut v = s.new_strip_voice(100);
+    let frames = (0.188 * 48_000.0) as usize;
+    let mut level = 0.0;
+    for _ in 0..frames {
+        level = v.advance(&p, true).1;
+    }
+    assert!((0.005..0.02).contains(&level), "{level}");
 }

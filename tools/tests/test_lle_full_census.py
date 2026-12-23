@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 import lle_full_census as fc
+import pytest
 from test_arm_program_load import blank_image, program
 
 
@@ -135,3 +136,16 @@ def test_an_organ_program_gets_the_swell_pedal_up_unless_the_script_moves_it() -
     assert "--cc" not in fc.oracle_config(row(["synth"]), "wet")
     moved = fc.oracle_config(row(["organ"]), "wet", ["1200:cc:4:64", *fc.events()])
     assert [moved[i + 1] for i, a in enumerate(moved) if a == "--cc"] == ["1200:4:64"]
+
+
+def test_a_work_directory_belongs_to_one_oracle(tmp_path):
+    exe = tmp_path / "lle_engine_run"
+    exe.write_bytes(b"one")
+    work = tmp_path / "w"
+    work.mkdir()
+    first = fc.oracle_stamp(tmp_path / "images", exe)
+    fc.claim_work(work, first)
+    fc.claim_work(work, first)
+    exe.write_bytes(b"two")
+    with pytest.raises(SystemExit):
+        fc.claim_work(work, fc.oracle_stamp(tmp_path / "images", exe))

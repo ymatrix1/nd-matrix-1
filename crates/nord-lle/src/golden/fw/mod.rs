@@ -283,6 +283,7 @@ impl FirmwareWorld {
             }
         }
         if self.piano_for(sc).is_some() {
+            smp_tap::check_tap_value(std::env::var(SMP_TAP_ENV).ok().as_deref())?;
             let tap = smp_tap::smp_tap_from_env();
             for c in chips.chips.iter_mut().filter(|c| c.name == "smp") {
                 if let Some(tap) = tap {
@@ -389,6 +390,7 @@ impl World for FirmwareWorld {
                     }
                     .live();
                     if p.smp && self.piano_for(sc).is_some() {
+                        smp_tap::check_tap_value(std::env::var(SMP_TAP_ENV).ok().as_deref())?;
                         model.bus_tap = smp_tap::smp_tap_from_env();
                         if let Some((at, n)) = smp_pace_from_env() {
                             model = model.with_pace_after(at, n);

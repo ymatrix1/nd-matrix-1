@@ -19,6 +19,7 @@ impl SynthLayer {
         self.osc_mode = old.osc_mode;
         self.waveform = old.waveform;
         self.wavetable_index = old.wavetable_index;
+        self.fw_fm_program = old.fw_fm_program;
         self.sample_sound = sample;
         // the selected wave's firmware identity, with its fixed pulse width
         self.pure_wave = old.pure_wave;
@@ -44,6 +45,14 @@ mod tests {
         assert!(s.fw_pure_waves);
         assert_eq!(s.pure_wave, PureWave::from_category_wave(0, 4));
         assert_eq!((s.pure_pulse_width, s.pulse_width), (Some(0.33), 0.33));
+    }
+
+    #[test]
+    fn keeps_the_selected_fm_wave() {
+        let mut s = SynthLayer::new(48_000.0);
+        s.fw_fm_program = crate::synth::FmProgram::select(2, 2, 40);
+        s.sound_init();
+        assert_eq!(s.fw_fm_program.map(|p| p.selection()), Some((2, 2, 40)));
     }
 
     #[test]

@@ -1,6 +1,7 @@
 # Piano and sample layer level: LLE slopes against native, and what the unity tap hides
 
-- **Checked:** 2026-12-21 (OS v1.66, factory bank RevK v1.66, release build)
+- **Checked:** 2026-12-21 (OS v1.66, factory bank RevK v1.66, release build); the 28 sample programs again on 2026-12-23
+- **Correction (2026-12-23):** until PR #1366, `tools/lle_level_patch.py` wrote the stand-in sample's id 6 bits late (bit 280 of the synth block, not 274). Every `native_si` render therefore resolved no sample and played the built-in tone. The sample rows of this note and of the CSV come from a new run of the 28 sample programs with the fixed tool, on `main` at `0929c5c2`; the piano rows are the 2026-12-21 run, which never used that field.
 - **Sources (local, never committed):** the images and the golden directory of [lle-smp-census](lle-smp-census.md) s6. Tools: `tools/lle_level_patch.py`, `tools/lle_layer_slopes.py`, `tools/lle_layer_slopes_report.py`, `tools/lle_layer_intervene.py` (all with tests). Data: [lle-layer-slopes.csv](data/lle-layer-slopes.csv) (121 programs, with piano file, Dyn Comp, Unison and Touch; names and numbers only, D20, D128). Read: [piano-layer-law-chain](piano-layer-law-chain.md), [piano-chain-tap-smp](piano-chain-tap-smp.md), [absolute-level-chain](absolute-level-chain.md), [piano-receiver-scale](piano-receiver-scale.md), D343, D369, D395.
 - **Question:** the `smp` census reads native minus LLE at a unity-gain lane tap (piano median +7.3 dB, sample -13.0 dB). Where does the firmware apply the layer level, how much of each gap is the tap, and does native get the level or velocity law wrong?
 
@@ -15,9 +16,11 @@ All numbers are EMPIRICAL (one deterministic run per variant) unless tagged.
 | Piano velocity law | Native matches in the median at Dyn Comp 0 (0.001 dB per step, 55 programs, with outliers, s4); it flattens with Dyn Comp 1 and 2, the LLE does not (s5) |
 | Sample velocity law | Not measurable: the sample stand-in sends velocity 100 (LLE slope 0 at every velocity) |
 | Piano gap | Tap: median -0.3 dB (chain) plus the program's layer level (median 0, down to -10.6 dB). Native against LLE codec: median +8 dB |
-| Sample gap | Tap: -11.3 dB. Stand-in sound: -10.7 dB. Native against LLE codec, same sound: +9.6 dB (medians per part, so they do not sum exactly) |
+| Sample gap | Tap: -11.3 dB. Own sound against stand-in: +2.3 dB. Native against LLE codec, same sound: -2.9 dB (medians per part, so they do not sum exactly) |
 
-The remaining +8 to +10 dB is **not** shown to be a native gain error. It is a level offset between two chains whose receiver and ring scales are ASSUMED on the LLE side; slopes cannot see it. No level changes.
+The remaining piano +8 dB and sample -3 dB are **not** shown to be native gain errors. They are level offsets between two chains whose receiver and ring scales are ASSUMED on the LLE side; slopes cannot see them. No level changes.
+
+With the same sound and the program's FX off, the sample residual `native_si - (host + 6.02 dB)` is -2.66 to -2.75 dB in 16 of the 23 programs without Reverb GLOBAL (median -2.75, range -13.0 to -2.66): one near constant offset, with outliers (Stereo AnaStr II -13.0, Marcus Solo J3 -7.9, Finger Bass and Bass Chorus Whl -4.0, Dynamic Trumpet -4.4). Neither is explained.
 
 ## 2. Method
 
@@ -45,7 +48,7 @@ Per program, one layer isolated (the others at level 0), `ns4 render-patch` note
 
 - **The copy is a harness artefact and only touches the host reading.** `write_smp_tdm_frames` (tagged ASSUMED) puts four chronological tap samples into the four slots of a pass, so piano B's bus gets a copy of layer A and layer B's stored level (even when B is off) scales it. Astoria: host ratio 64/127 is 0.458 as shipped and 0.2540 with B at 0 (law 0.2540). The firmware's second slot stays 0 when only A plays ([piano-chain-tap-smp](piano-chain-tap-smp.md)). Follow-up 1.
 - That `chain_db` is this narrow over 85 programs is the check that the three rows account for `tap_part`.
-- Sample (23 programs): chain -10.32 dB (the FX1 gain 0.1513 and the DAC staging, D343, D369), layer level median -1.0 dB, no copy.
+- Sample (23 programs): chain -10.30 dB (the FX1 gain 0.1513 and the DAC staging, D343, D369), layer level median -1.0 dB, no copy.
 - **FX sends and FX blocks:** `resid_fxoff` median +9.27 against `resid_iso` +7.98, so the programs' own FX blocks hide about 1.3 dB of the difference.
 - **Reverb GLOBAL (13 programs):** host slope 0. The FX words keep their boot value in these two scenarios, so the LLE run never applies the layer level. Their host numbers are excluded from the tables.
 
@@ -83,7 +86,7 @@ Piano, GLOBAL off (85 programs): `resid_iso` sd 3.7 dB (`resid_fxoff` 2.7). The 
 | White Grand | 8.5 | 8.5 | follows the file |
 | EGrand | 8.7 | 13.6 (Live CP Grand), 17.1 (Unstable CP) | not the file: Unison (s5), and Dyn Comp for Unstable CP |
 
-The French Harpsichord swap also flattens the LLE velocity slope (0.231 to 0.057) while native stays at 0.251; its own program shows the same (lane 0.053, native 0.232). One sound, not explained: follow-up 3. EP1 Deep Timbre swapped in reads 8.5 against 13.7 for Soft Mk I, unexplained. Sample residual outliers (OD Rock Bass +16, Dynamic Trumpet -11) compare different sounds (`resid` uses the program's own sample against the stand-in).
+The French Harpsichord swap also flattens the LLE velocity slope (0.231 to 0.057) while native stays at 0.251; its own program shows the same (lane 0.053, native 0.232). One sound, not explained: follow-up 3. EP1 Deep Timbre swapped in reads 8.5 against 13.7 for Soft Mk I, unexplained. Sample residual outliers (OD Rock Bass +17, Dynamic Trumpet -11) compare different sounds (`resid` uses the program's own sample against the stand-in).
 
 ## 7. Reproduce
 
@@ -113,3 +116,4 @@ The swaps use `--sound "Piano/.../<name>.npno"` (the backup entry name). The ima
 3. French Harpsichord velocity slope; EP1 Soft Mk I; the three census rows above.
 4. Apply the program level under Reverb GLOBAL in the `smp-key` / `sy-key` runs.
 5. Compare channel power, not a mono mix, in the census.
+6. Explain the sample path's -2.7 dB same-sound offset and its outliers.

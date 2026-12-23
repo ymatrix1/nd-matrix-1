@@ -22,6 +22,10 @@ pub struct WaveWords {
     pub own: [f32; 2],
     /// Weight of the other lane at the lane x output, per oscillator: `P[-13 + 4 osc]`.
     pub cross: [f32; 2],
+    /// Weight of the own lane at the lane y output, per oscillator: `P[-15 + 4 osc]`.
+    pub own_y: [f32; 2],
+    /// Weight of the other lane at the lane y output, per oscillator: `P[-14 + 4 osc]`.
+    pub cross_y: [f32; 2],
     /// Stage output gain `P[16]`.
     pub gain: f32,
 }
@@ -40,12 +44,16 @@ pub const WAVE_WORDS: [WaveWords; 4] = [
         ratios: [[f(0x3F80_0000); 2]; 2],
         own: [f(0x3F80_0000), 0.0],
         cross: [0.0, 0.0],
+        own_y: [0.0, 0.0],
+        cross_y: [1.0, 0.0],
         gain: f(0x3E80_0000),
     },
     WaveWords {
         ratios: [[f(0x3F80_25E1), f(0x3F7F_B44E)], [1.0, 1.0]],
         own: [f(0x3F6C_835E), 0.0],
         cross: [f(0x3EC3_EF15), 0.0],
+        own_y: [f(0x3F6C_835E), 0.0],
+        cross_y: [f(0x3EC3_EF15), 0.0],
         gain: f(0x3E80_0000),
     },
     WaveWords {
@@ -55,6 +63,8 @@ pub const WAVE_WORDS: [WaveWords; 4] = [
         ],
         own: [f(0x3F6C_835E), f(0x3F6C_835E)],
         cross: [f(0x3EC3_EF15), f(0x3EC3_EF15)],
+        own_y: [f(0x3F6C_835E), f(0x3F6C_835E)],
+        cross_y: [f(0x3EC3_EF15), f(0x3EC3_EF15)],
         gain: f(0x3E35_04F3),
     },
     WaveWords {
@@ -64,6 +74,8 @@ pub const WAVE_WORDS: [WaveWords; 4] = [
         ],
         own: [f(0x3F6C_835E), f(0x3F6C_835E)],
         cross: [f(0x3EC3_EF15), f(0x3EC3_EF15)],
+        own_y: [f(0x3F6C_835E), f(0x3F6C_835E)],
+        cross_y: [f(0x3EC3_EF15), f(0x3EC3_EF15)],
         gain: f(0x3E35_04F3),
     },
 ];
@@ -191,8 +203,8 @@ mod tests {
                 -32..=-29 => w.ratios[((i + 32) / 2) as usize][((i + 32) % 2) as usize],
                 -16 | -12 => w.own[((i + 16) / 4) as usize],
                 -13 | -9 => w.cross[((i + 13) / 4) as usize],
-                // lane y words: only the lane x output is modelled
-                -15 | -14 | -11 | -10 => continue,
+                -15 | -11 => w.own_y[((i + 15) / 4) as usize],
+                -14 | -10 => w.cross_y[((i + 14) / 4) as usize],
                 16 | 17 => w.gain,
                 _ => panic!("unexpected index {i}"),
             };

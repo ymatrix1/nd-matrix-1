@@ -6,7 +6,11 @@
 //! the result. The organ lane takes no per-bus word: it enters on the ungated strip word at unity
 //! (`docs/research/organ-fx1-bus.md`). The native core renders at DAC-fraction scale from the voice
 //! on, so it has no lane stage. These helpers pin the stage gains that runs prove, so the tests and later comparison tools
-//! can share one table instead of re-deriving it (no tool uses it yet).
+//! can share one table instead of re-deriving it. The engine uses one of them,
+//! [`piano_fx1_bus_gain`], behind `--firmware-piano-fx1`.
+
+// Stage table: only the piano bus word is used outside the tests.
+#![cfg_attr(not(test), allow(dead_code))]
 
 use crate::piano::downstream::{layer_gain, FX_MASTER_GAIN_WORD, SMP_RING_SAMPLE_SCALE};
 
@@ -25,6 +29,15 @@ const SYNTH_BUS_ROWS: (f32, f32) = (0.25, 3.25);
 /// (slots 2, 3), `tools/fx1_bus_gains.py`; the pair reaches the master output at the bus gain.
 /// EMPIRICAL: pair A is piano layer A, pair B is layer B (`lle-fx-routing.md` s6).
 const SMP_BUS_ROWS: (f32, f32) = (1.14, 2.5);
+
+/// FX1 gain of a piano layer bus, `1.14 * 2.5 = 2.85` (+9.10 dB).
+///
+/// VERIFIED: the words of [`SMP_BUS_ROWS`]; a run of the SMP image playing `Velvet Grand` reads
+/// bus `DM(0xC0470)` over its transmit word at 2.850 (`docs/research/piano-organ-lle-balance.md`).
+#[inline]
+pub(crate) fn piano_fx1_bus_gain() -> f32 {
+    SMP_BUS_ROWS.0 * SMP_BUS_ROWS.1
+}
 
 /// FX1 gain of the organ dry words (PNO core 2 TX word 24 = strip `+0x68`, `DM 0xC0224`) into the
 /// output accumulator `DM 0xC2862`: a plain add, no per-bus word and no gate.

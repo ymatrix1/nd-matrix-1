@@ -1,5 +1,5 @@
 //! Flags and controller messages of `program_sweep` (D166): `--legacy-arp`, `--legacy-morph`,
-//! `--arp-fw-gate`, `--legacy-fx-rate` (D180), `--legacy-lp24` (D325), `--legacy-clean-drive` (D1208), `--legacy-synth-resonance` (D223), `--no-synth-ladder-law` (D276), `--legacy-synth-ladder-rate` / `--legacy-synth-osc-pre-filter` (D363), `--legacy-mod-fx-laws` (D380), `--pump-clock-law` / `--chorus-ext40` (D365), `--fx-compressor-response` (D362), `--fx-compressor-limiter`, `--fx-delay-ping-pong` (D486), `--legacy-delay-fb-filter` (D1152), `--legacy-reverb-ring-words`, `--legacy-synth-fw-env-law-ladder`, `--fx-mod1-rate-morph`, and the Mod Wheel / Control Pedal / aftertouch values sent before the notes.
+//! `--arp-fw-gate`, `--legacy-fx-rate` (D180), `--legacy-lp24` (D325), `--legacy-clean-drive` (D1208), `--legacy-synth-resonance` (D223), `--no-synth-ladder-law` (D276), `--legacy-synth-ladder-rate` / `--legacy-synth-osc-pre-filter` (D363), `--legacy-mod-fx-laws` (D380), `--pump-clock-law` / `--chorus-ext40` (D365), `--pump-clock-kbd-restart`, `--fx-delay-loop-latency`, `--fx-compressor-response` (D362), `--fx-compressor-limiter`, `--fx-delay-ping-pong` (D486), `--legacy-delay-fb-filter` (D1152), `--legacy-reverb-ring-words`, `--legacy-synth-fw-env-law-ladder`, `--fx-mod1-rate-morph`, and the Mod Wheel / Control Pedal / aftertouch values sent before the notes.
 
 use nord_core::midi::MidiEvent;
 use nord_core::render::TimedEvent;
@@ -87,6 +87,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     if has("--synth-stage-unison") {
         o.synth_stage_unison = true;
+    }
+    if has("--synth-unison-sync") {
+        o.synth_unison_sync = true;
     }
     if has("--synth-fw-shape") {
         o.synth_fw_shape = true;
@@ -187,6 +190,8 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
         o.fx.mod_fx_laws = false;
     }
     o.fx.pump_clock_law |= has("--pump-clock-law");
+    o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
+    o.fx.delay_loop_latency |= has("--fx-delay-loop-latency");
     o.fx.compressor_response |= has("--fx-compressor-response");
     o.fx.compressor_limiter |= has("--fx-compressor-limiter");
     // D1152: the delay feedback filter is the default in both modes; the opt-out turns it off in
@@ -251,6 +256,8 @@ mod tests {
             assert!(
                 o.fx.mod_fx_laws
                     && !o.fx.pump_clock_law
+                    && !o.fx.pump_clock_kbd_restart
+                    && !o.fx.delay_loop_latency
                     && !o.fx.chorus_ext40
                     && !o.fx.delay_ping_pong
                     && !o.fx.compressor_response
@@ -264,6 +271,8 @@ mod tests {
                 &args(&[
                     "--mod-fx-laws",
                     "--pump-clock-law",
+                    "--pump-clock-kbd-restart",
+                    "--fx-delay-loop-latency",
                     "--chorus-ext40",
                     "--fx-compressor-response",
                     "--fx-compressor-limiter",
@@ -274,6 +283,8 @@ mod tests {
             assert!(
                 o.fx.mod_fx_laws
                     && o.fx.pump_clock_law
+                    && o.fx.pump_clock_kbd_restart
+                    && o.fx.delay_loop_latency
                     && o.fx.chorus_ext40
                     && o.fx.compressor_response
                     && o.fx.compressor_limiter
@@ -530,6 +541,15 @@ mod tests {
         assert!(!o.synth_fw_osc_ctrl);
         apply_legacy_flags(&mut o, &["--synth-fw-osc-ctrl".to_string()]);
         assert!(o.synth_fw_osc_ctrl);
+    }
+
+    #[test]
+    fn the_unison_sync_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_unison_sync);
+        apply_legacy_flags(&mut o, &["--synth-unison-sync".to_string()]);
+        assert!(o.synth_unison_sync);
     }
 
     #[test]

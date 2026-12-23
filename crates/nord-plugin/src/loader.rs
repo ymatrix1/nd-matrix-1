@@ -363,6 +363,7 @@ mod tests {
             name: "S".into(),
             zones: vec![],
             style: None,
+            unison: None,
         });
         loaded.apply(
             LoadJob::Sample {

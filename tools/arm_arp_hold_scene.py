@@ -49,6 +49,15 @@ def set_kb_hold(program: bytes, on: bool) -> bytes:
     return bytes(out)
 
 
+def clear_layer_hold(program: bytes, layer: str) -> bytes:
+    """`program` with the KB Hold switch of synth layer `layer` (A, B or C) off."""
+    bits = next(f for f in FIELDS if f.name == "synth_hold_layer").bits
+    bit = bits["ABC".index(layer)]
+    out = bytearray(program)
+    out[PAYLOAD_START + bit // 8] &= ~(0x80 >> bit % 8)
+    return bytes(out)
+
+
 def parse_script(text: str) -> list[tuple[str, int]]:
     """`(kind, value)` per item: `on` / `off` a note, `panel` (index in `PANEL`), `wait` in ms."""
     out: list[tuple[str, int]] = []
@@ -148,6 +157,8 @@ def run(ns) -> list[str]:  # noqa: ANN001  # pragma: no cover - needs the local 
 
     ak.KeyMatrix.port_byte = held_byte
     program = set_kb_hold(ft.apply_patches(ns.program.read_bytes(), ns.set or []), bool(ns.hold))
+    for layer in ns.no_layer_hold or []:
+        program = clear_layer_hold(program, layer)
     session, rig = vm.boot(ns.image, ns.sram, ns.eeprom.read_bytes(), program)
     emu = session.emu
     steps: list[int] = []
@@ -218,6 +229,9 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     ap.add_argument("--program", type=Path, required=True)
     ap.add_argument("--set", nargs="*", help="patches, e.g. A.mode=2 (ns4_arp_modes fields)")
     ap.add_argument("--hold", type=int, choices=(0, 1), default=0, help="stored KB Hold")
+    ap.add_argument(
+        "--no-layer-hold", nargs="*", choices=("A", "B", "C"), help="layers KB Hold skips"
+    )
     ap.add_argument("--script", required=True)
     ap.add_argument("--messages", type=Path, help="write every DSP message here (local only)")
     ap.add_argument("--tempo", type=float, default=300.0)

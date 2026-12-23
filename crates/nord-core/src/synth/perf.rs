@@ -430,7 +430,13 @@ impl SynthLayer {
         self.perf.gate_step = 0;
         self.perf.tie_out = false;
         self.perf.tied_in = false;
-        self.perf.cur_len = self.step_len();
+        // Gate needs the length of the step that runs now. An Arp or Poly step reads the pattern
+        // when it fires, so under the step law reading it here too would start the pattern at its
+        // second step (VERIFIED: the ARM restarts at the first one, `arp-step-law.md` section 6).
+        // Without the law the old read stays.
+        if !(self.arp_step_law && self.arp_consumes_notes()) {
+            self.perf.cur_len = self.step_len();
+        }
         if self.lfo_is_synced() {
             self.reset_lfo_clock();
         }

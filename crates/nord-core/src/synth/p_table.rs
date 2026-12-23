@@ -123,6 +123,9 @@ pub struct PTable {
     /// patch 15 dB too dark above 500 Hz, `Horizon Whl`, `docs/research/synth-validation.md`
     /// s12). The rows of those waves carry an EMPIRICAL level and cutoff factor for the words.
     pub words: bool,
+    /// `--synth-p lle` (`p_lle.rs`): each ANALOG wave takes its own level and the cutoff gets no
+    /// per-wave or per-type factor.
+    pub lle: bool,
 }
 
 impl PTable {
@@ -130,6 +133,7 @@ impl PTable {
     pub const FITTED: PTable = PTable {
         blocks: BLOCKS,
         words: true,
+        lle: false,
     };
 
     /// Block of a row.
@@ -151,6 +155,7 @@ impl PTable {
 pub struct PTableSpec {
     rows: [Option<[i32; 5]>; PWAVE_COUNT],
     words: bool,
+    lle: bool,
 }
 
 impl PTableSpec {
@@ -158,6 +163,7 @@ impl PTableSpec {
     pub const BUILTIN: PTableSpec = PTableSpec {
         rows: [None; PWAVE_COUNT],
         words: true,
+        lle: false,
     };
 
     /// Selection from explicit rows (`p_words.rs`).
@@ -165,7 +171,17 @@ impl PTableSpec {
         rows: [Option<[i32; 5]>; PWAVE_COUNT],
         words: bool,
     ) -> PTableSpec {
-        PTableSpec { rows, words }
+        PTableSpec {
+            rows,
+            words,
+            lle: false,
+        }
+    }
+
+    /// The same selection with [`PTable::lle`] set.
+    pub(super) const fn with_lle(mut self) -> PTableSpec {
+        self.lle = true;
+        self
     }
 
     /// Parses the part after `table` (empty or `:wave=g/w2/r2/shape/cutoff;...`).
@@ -206,6 +222,7 @@ impl PTableSpec {
     pub fn table(&self) -> PTable {
         let mut t = PTable::FITTED;
         t.words = self.words;
+        t.lle = self.lle;
         for w in PWave::ALL {
             if let Some(m) = self.rows[w as usize] {
                 t = t.with(w, PBlock::from_milli(m));

@@ -190,12 +190,22 @@ python tools/lle_sensitivity.py --tree ../sens --images target/lle168 --out sens
 | `ZeroR5` | `r5` is already 0 at all 24 boot hits, so the stub changes nothing there | `ASSUMED` on hardware (what `r5` counts: OQ85) |
 | `tick_step` 5,000 | a boot moved only by the timer interrupt (19,000 instructions per tick) equals a step of 1,000; 5,000 sends those messages plus 56 (path 2: FX 40, PNO 16) | `ASSUMED`, default unchanged (OQ84) |
 
+**After the boot** (formatted EEPROM, 2,000 ticks, as the engine sets up ARM0; v1.66 and v1.68):
+
+| Boot time base | Messages after the boot | Against the timer driven boot |
+|---|---:|---|
+| timer driven, 19,000 instructions per tick | 15,311 | reference |
+| step 5,000 (default) | 15,311 | same set, another order |
+| step 1,000 | 15,339 | 28 more |
+
+The boot row above and this table disagree on which step is closer. The engine keeps only the messages after the boot, so **a step of 1,000 is not adopted**. In the lane (`lle_engine_run`, OS v1.68, 4,000 ticks) it would move the message count from 15,335 to 15,363 and six core digests (pno1, pno2, org1, org2, fx1, fx2).
+
 The timer driven boot injects the interrupt only while IRQs are enabled and models no other interrupt. It reaches the main loop after about 265,000 ticks (11 s at 24 kHz). No value or digest changed.
 
 ```bash
 NS4_ARM_CODE_166="$PWD/target/fw_unpacked/bank0_CODE.bin" NS4_ARM_SRAM_166="$PWD/target/fw_unpacked/bank0_SRAM.bin" \
   NS4_ARM_CODE_168="$PWD/target/fw168/bank0_CODE.bin" NS4_ARM_SRAM_168="$PWD/target/fw168/bank0_SRAM.bin" \
-  cargo test --release -p nord-arm --lib firmware_evidence
+  NS4_ARM_EEPROM=<formatted image> cargo test --release -p nord-arm --lib firmware_evidence
 ```
 
 ## 6. SY voice return constants (A12, A13)

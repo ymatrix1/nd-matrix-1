@@ -58,6 +58,14 @@ impl OrganLayer {
             &mut other.rotary_drive_scaled,
         );
         swap(&mut self.rotary_cabinet, &mut other.rotary_cabinet);
+        swap(
+            &mut self.firmware_pipe_velocity,
+            &mut other.firmware_pipe_velocity,
+        );
+        swap(
+            &mut self.firmware_b3_chain_swell,
+            &mut other.firmware_b3_chain_swell,
+        );
     }
 
     /// [`Self::exchange_run_switches`] for Layer Init: the cabinet starts with no history, like the
@@ -94,6 +102,8 @@ mod tests {
             rotary_drive,
             organ_level: OutputLevel::Firmware,
             rotary_cabinet: true,
+            pipe_velocity: true,
+            b3_chain_swell: true,
             vox_key_queue: Some(true),
             measured_tick: false,
             legacy_b3: true,
@@ -103,7 +113,7 @@ mod tests {
     }
 
     /// The run options of a layer by name, so a failure says which one was dropped.
-    fn switches(o: &OrganLayer) -> [(&'static str, String); 17] {
+    fn switches(o: &OrganLayer) -> [(&'static str, String); 19] {
         let s = |v: &dyn std::fmt::Debug| format!("{v:?}");
         [
             ("tonewheel_source", s(&o.tonewheel_source)),
@@ -122,6 +132,8 @@ mod tests {
             ("rotary_cabinet", s(&o.rotary_cabinet.is_some())),
             ("vox_key_queue", s(&o.vox_key_queue())),
             ("measured_tick", s(&o.measured_tick())),
+            ("pipe_velocity", s(&o.firmware_pipe_velocity)),
+            ("b3_chain_swell", s(&o.firmware_b3_chain_swell)),
             ("legacy_b3_vox", s(&(o.legacy_b3, o.legacy_vox))),
         ]
     }

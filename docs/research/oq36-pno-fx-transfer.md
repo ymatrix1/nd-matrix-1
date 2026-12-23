@@ -105,5 +105,5 @@ DM(0xb015e):
 The PNO → FX transfer link is **closed**. Remaining minor OQ36 items from [pump-clock-writer](pump-clock-writer.md) are:
 1. Runtime tempo edit (does the ARM resend `R1` to `DM(0xB016E)`?).
 2. Role of the second accumulator (`DM(0xB0168)` / `DM(0xB016F)`).
-3. Optional LLE verification run with `NS4_LLE_BOOT_POOLS=1` (D312).
+3. ~~LLE run with `NS4_LLE_BOOT_POOLS=1` (D312).~~ Done, [pump-clock-boot-pools](pump-clock-boot-pools.md).
 4. Optional modeling of the ping-pong `pno2:b0000/c0000 -> fx1/fx2` 2D descriptor transfer in `nord-lle` (existing `NS4_LLE_CORE_ALIAS=pno1:pno2` + `NS4_LLE_STRIP_TX` already cover one half at a time).

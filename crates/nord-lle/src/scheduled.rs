@@ -3,6 +3,7 @@
 use crate::arm::{ArmHost, ArmTierStats};
 use crate::tiers::ArmTier;
 use nord_arm::machine::system::Message;
+use nord_core::lle_io::telemetry::OLED_BYTES;
 use nord_core::lle_io::PanelEvent;
 
 /// Env var naming a file of `TICK:PATH:COMM:WORD:VALUE` lines (`#` starts a comment) that the
@@ -98,6 +99,9 @@ impl ArmHost for ScheduledMessagesArm {
     fn panel(&mut self, event: PanelEvent) -> bool {
         self.inner.panel(event)
     }
+    fn oled(&self, out: &mut [[u8; OLED_BYTES]; 2]) -> bool {
+        self.inner.oled(out)
+    }
     fn state_hash(&self) -> u64 {
         self.inner.state_hash()
     }
@@ -169,6 +173,39 @@ mod tests {
         arm.tick().unwrap();
         arm.take_messages(&mut out);
         assert_eq!(out.iter().map(|m| m.word2).collect::<Vec<_>>(), [2]);
+    }
+
+    /// A host with a display, to see that the wrapper does not hide it.
+    struct Screen;
+
+    impl ArmHost for Screen {
+        fn tick(&mut self) -> Result<(), String> {
+            Ok(())
+        }
+        fn take_messages(&mut self, _out: &mut Vec<Message>) {}
+        fn midi(&mut self, _bytes: &[u8]) {}
+        fn bind_piano(
+            &mut self,
+            _npno: &[u8],
+            _entry: u32,
+            _layer: crate::sound_bind::PianoLayer,
+            _select_arg: u32,
+            _dsp_ready: bool,
+        ) -> Result<String, String> {
+            Err("no library".into())
+        }
+        fn oled(&self, out: &mut [[u8; OLED_BYTES]; 2]) -> bool {
+            out[1][0] = 7;
+            true
+        }
+    }
+
+    #[test]
+    fn the_wrapper_forwards_the_display_frames() {
+        let arm = ScheduledMessagesArm::new(Box::new(Screen), Vec::new());
+        let mut out = [[0; OLED_BYTES]; 2];
+        assert!(arm.oled(&mut out));
+        assert_eq!(out[1][0], 7);
     }
 
     #[test]

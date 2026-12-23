@@ -101,7 +101,8 @@ impl OrganLayer {
 
     /// Output of the stage (level law of the B3 weight path).
     pub(super) fn sum_b3_fw(&mut self) -> f32 {
-        let level = super::b3_weights::DRY_GAIN * self.level_law().bus_gain();
+        let level =
+            super::b3_weights::DRY_GAIN * self.level_law().bus_gain() * self.b3_chain_swell_gain();
         let fs = self.sample_rate;
         let drawbars = *self.active_drawbars();
         let (on, fast, soft) = (

@@ -77,6 +77,9 @@ fn apply_oscillator(synth: &mut SynthLayer, dec: &SynthLayerDecoded) {
     synth.waveform = dec.waveform;
     synth.osc_shape_category = dec.osc_mode == SynthOscMode::Analog && dec.osc_category == 3;
     synth.p_wave = PWave::for_osc_mode(dec.osc_mode, dec.osc_category, dec.osc_wave);
+    synth.lle_level = (dec.osc_mode == SynthOscMode::Analog)
+        .then(|| crate::synth::lle_level(dec.osc_category, dec.osc_wave))
+        .flatten();
     synth.stage_words = if dec.osc_mode == SynthOscMode::Analog {
         StageWords::for_wave(dec.osc_category, dec.osc_wave)
     } else {

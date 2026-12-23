@@ -58,7 +58,41 @@ LLE pitch of the PNO core 2 synth tap, glide knob 90, notes 48 and 72, filter an
 
 This is the engine's existing rule (`SynthLayer::trigger_voice`: Mono glides on every note, Legato only between overlapping notes), now VERIFIED. The speed law is [synth-glide-law](synth-glide-law.md).
 
-## 5. Reproduce
+## 5. The pedals
+
+`arm_voice_mode.py pedal` (the same patched program, plus CC64 and CC66). In the cases below 67 and then 60 are held, so 60 sounds under Off and Low and 67 under High.
+
+| Case | Firmware, Mono and Legato alike | Tag |
+|---|---|---|
+| A key the pedal holds | still counts for priority: a pedal-held 60 keeps a new 72 silent under Low, a pedal-held 72 keeps a new 60 silent under High | VERIFIED (run) |
+| Release of the sounding key under the pedal | nothing until the pedal moves | VERIFIED (run) |
+| Pedal up from **full** (127), priority **Off** | the voice is released and **does not return** to 67. 67 stays known: a later key press and release goes back to it | VERIFIED (run) |
+| Pedal up from half (64), priority Off | returns to 67 | VERIFIED (run) |
+| Full then half then up; half then full then up | returns; does not return. The level before the lift decides | VERIFIED (run) |
+| Sostenuto release, priority Off | returns to 67 | VERIFIED (run) |
+| Full pedal up, priority Low | returns to the lowest key still held | VERIFIED (run) |
+| Full pedal up, priority High, sounding key released under the pedal | returns (run with 60 then 67) | VERIFIED (run, script below) |
+
+Why the full pedal differs: the ARM's last voice stage stores a "pedal full" flag from the pedal state call (`0xC01E8978`: set only above the half level), and the key manager sends the released-note list **before** it sends the new pedal state (`0xC00C7160`), so the flag is still set while the list is processed (`0xC01EC358`). Static read plus the runs above; the path from the flag to the missing return was not traced instruction by instruction.
+
+The High row's run:
+
+```bash
+uv run --with unicorn python - <<'EOF'
+import sys
+from pathlib import Path
+sys.path.insert(0, "tools")
+import arm_voice_mode as vm
+program = vm.patch_program(Path("target/programs/Program/Bank A/Smooth Lead.ns4p").read_bytes(), mono=1, legato=0, prio=2)
+session, rig = vm.boot(Path("target/fw_unpacked/bank0_CODE.bin"), Path("target/fw_unpacked/bank0_SRAM.bin"), Path("target/oled/eeprom.bin").read_bytes(), program)
+steps = [("on", 60, 100), ("on", 67, 80), ("sus", 127), ("off", 67), ("sus", 0)]
+print(vm.format_result(vm.play(session, rig, steps)))
+EOF
+```
+
+Engine: under `--firmware-sustain-hold`, a Mono or Legato layer with priority Off releases without returning when a full pedal lifts (`synth/pedal_release.rs`, `engine/tests_pedal_mono.rs`). Priority by pedal-held keys already matched. The arpeggiator, KB Hold and SUSTPED switched off on a full pedal were not run.
+
+## 6. Reproduce
 
 ```bash
 C=target/fw_unpacked

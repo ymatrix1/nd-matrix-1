@@ -28,6 +28,8 @@ python tools/arm_arp_range.py collect out --csv docs/research/data/arp-range-spa
 
 Limits: the 18 chord runs compare the set of notes, not their order; the walk order is that of D166. One program and layer. Not heard on hardware.
 
+**Reported case (2026-12-23).** A forum user's recording of their own program (not in git) plays B4 E5 B5 E6, where the default engine adds B6. The booted firmware with keys 71 and 76 held, Up, stored range word 37 keys 71, 76, 83 and 88 only (`VERIFIED`, ARM run: `tools/arm_arp_hold_scene.py ... --hold 1 --set A.run=1 A.mode=0 A.pattern_on=0 A.mst_clk=0 A.rate=100 A.range=37 A.direction=0 --script +71,+76,w700`). That is the RANGE law's pool.
+
 ## Implications
 
 - `--synth-arp-range-law` plays the ARM pool. Default unchanged.

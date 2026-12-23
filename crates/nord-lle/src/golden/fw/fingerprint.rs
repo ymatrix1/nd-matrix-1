@@ -8,6 +8,11 @@ use crate::golden::world::fingerprint;
 use crate::load::SLOTS;
 use nord_sharc::runner::sy_rate::legacy_sy_two_isrs;
 
+/// The fingerprint part of `NS4_LLE_IIR_ACCEL` for `sc`: none unless it is on and the SMP loads.
+fn iir_tag(sc: &Scenario, on: bool) -> Option<&'static [u8]> {
+    (on && sc.loads("smp")).then_some(b"smp iir accelerator")
+}
+
 impl FirmwareWorld {
     /// Like [`crate::golden::world::World::fingerprint`], with `NS4_LLE_SY_LAYERS`,
     /// `boot_ports`, `synth_tap` and `master_clock` passed explicitly so unit tests do not mutate process-global environment
@@ -58,10 +63,11 @@ impl FirmwareWorld {
                     parts.extend([&b"smp tap"[..], &tap_bytes]);
                 }
             }
-            if crate::load::opt_in_value(std::env::var(crate::load::IIR_ACCEL_ENV).ok().as_deref())
-            {
-                parts.push(b"smp iir accelerator");
-            }
+        }
+        // the accelerator changes the SMP of every scenario that loads it, piano or not
+        let iir = std::env::var(crate::load::IIR_ACCEL_ENV).ok();
+        if let Some(tag) = iir_tag(sc, crate::load::opt_in_value(iir.as_deref())) {
+            parts.push(tag);
         }
         if sc.velocity != DEFAULT_VELOCITY {
             // a pin made at another velocity is not comparable with the default 100
@@ -361,6 +367,18 @@ mod tests {
         assert!(find("sy-key").unwrap().loads("sy"));
         assert!(find("idle").unwrap().loads("sy"));
         assert!(!find("pno-key").unwrap().loads("sy"));
+    }
+
+    #[test]
+    fn the_accelerator_tags_every_scenario_that_loads_the_smp() {
+        use crate::golden::scenario::find;
+        for name in ["idle", "fx-chain", "smp-key"] {
+            let sc = find(name).unwrap();
+            assert_eq!(iir_tag(sc, true).is_some(), sc.loads("smp"), "{name}");
+            assert_eq!(iir_tag(sc, false), None, "{name}");
+        }
+        assert!(iir_tag(find("idle").unwrap(), true).is_some());
+        assert_eq!(iir_tag(find("pno-key").unwrap(), true), None);
     }
 
     #[test]

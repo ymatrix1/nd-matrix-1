@@ -26,19 +26,17 @@ pub(super) const HOLD_GAIN: f32 = 0.21875;
 /// Below this gain (about -120 dB of full scale) a released voice is done.
 const DONE_GAIN: f32 = 1e-6;
 
-/// Rate word (`F17`) the ARM stores for a note-on: `1 - d / 2^24` with
-/// `d = 2 * round(-decay * 2^(semitones / 12))`, `decay` the big-endian `i16` at stroke record
-/// byte `0x3C` ([`super::npno_level::VoiceLevel::decay`]) and `semitones` the playback pitch above
-/// the stroke root (`note - root + cents / 100`). A non-negative `decay` gives no decay.
-/// VERIFIED: 48 of 48 Felt Upright firmware runs (6 notes x 8 velocities, all on the root pitch)
-/// and 7 of 7 Velvet Grand points (note 57 is 1 semitone above its root: `d = 356 / 306 / 190`
-/// from `decay = -168 / -144 / -90`), `tools/arm_smp_slew_init.py rates`, tests
-/// `rate_law_matches_the_firmware_words`. ASSUMED: nearest rounding and the cents term (what would
-/// confirm it: ARM runs on notes with a tuning offset or 2 to 11 semitones above the root).
-pub(super) fn rate_from_record(decay: i16, semitones: f32) -> f32 {
-    let ratio = 2.0f32.powf(semitones / 12.0);
-    let d = 2.0 * (-f32::from(decay) * ratio).round().max(0.0);
-    1.0 - d / 16_777_216.0
+/// Rate word (`F17`) of a note-on from the stroke record's Q23 word
+/// ([`super::npno_level::VoiceLevel::rate_word`]): `word / 2^23`, exact in `f32`. VERIFIED (D1383,
+/// `npno_level/rate_table.rs`). A zero word (synthetic test data only) gives no decay. A word
+/// above `2^23` (not in any factory file) is held at no decay, so a crafted `.npno` cannot make
+/// the gain grow (ASSUMED: the firmware's own handling is not known).
+pub(super) fn rate_from_word(word: u32) -> f32 {
+    if word == 0 {
+        1.0
+    } else {
+        word.min(0x80_0000) as f32 / 8_388_608.0
+    }
 }
 
 /// VERIFIED (ARM note-off message list, `docs/research/smp-slew.md` s6): the key-up sample record
@@ -64,7 +62,7 @@ pub(super) fn release_sample_level(velocity: u8) -> f32 {
 /// Time constant of the key-up record's decay on the engine envelope path: `F17` per update, one
 /// update every second interrupt at the DSP frame rate (`2 / F / -ln F17` = 0.2426 s).
 /// VERIFIED: `F17 = 0x3F7FF38E` and the 1-update-per-pass trajectory = oracle F0 of voice 17
-/// (stroke 523), `tests::key_up_record_equals_the_oracle_trajectory`, max error 1 LSB.
+/// (stroke 523), `tests::key_up_record_equals_the_oracle_trajectory`, exact.
 pub(super) fn key_up_decay_tau_s() -> f32 {
     let f17 = f64::from(f32::from_bits(RELEASE_SAMPLE_RATE));
     (2.0 / crate::organ::FIRMWARE_FRAME_RATE_HZ / -f17.ln()) as f32
@@ -246,49 +244,25 @@ mod tests {
     /// its root) at 30 / 64 / 100, Felt Upright note 57 at velocity 100 and note 72 at 30
     /// (`tools/arm_smp_slew_init.py rates`).
     #[test]
-    fn rate_law_matches_the_firmware_words() {
-        let d_word = |d: u32| 0x3F80_0000u32 - d;
-        for (decay, semi, d) in [
-            (-187i16, 0.0f32, 374u32),
-            (-157, 0.0, 314),
-            (-95, 0.0, 190),
-            (-77, 0.0, 154),
-            (-168, 1.0, 356),
-            (-144, 1.0, 306),
-            (-90, 1.0, 190),
-            (-159, 0.0, 318),
-            (-233, 0.0, 466),
-        ] {
-            assert_eq!(
-                rate_from_record(decay, semi).to_bits(),
-                d_word(d),
-                "decay {decay} semitones {semi}"
-            );
+    fn rate_word_is_the_record_word_in_q23() {
+        // Record words `2^23 - d / 2` against the `F17` the ARM stores, `1 - d / 2^24`.
+        for d in [154u32, 190, 314, 318, 356, 374, 466] {
+            let got = rate_from_word(0x80_0000 - d / 2).to_bits();
+            assert_eq!(got, 0x3F80_0000 - d, "d = {d}");
         }
-        for (decay, word) in [
-            (-187i16, 0x3F7F_FE8Au32),
-            (-157, 0x3F7F_FEC6),
-            (-95, 0x3F7F_FF42),
-        ] {
-            assert_eq!(rate_from_record(decay, 0.0).to_bits(), word);
-        }
-    }
-
-    #[test]
-    fn rate_is_faster_for_higher_pitch_and_zero_without_decay() {
-        assert!(rate_from_record(-100, 12.0) < rate_from_record(-100, 0.0));
-        assert_eq!(rate_from_record(0, 5.0), 1.0);
-        assert_eq!(rate_from_record(40, 0.0), 1.0);
+        assert_eq!(rate_from_word(0x80_0000), 1.0);
+        assert_eq!(rate_from_word(0), 1.0);
+        assert_eq!(rate_from_word(u32::MAX), 1.0);
     }
 
     /// Oracle (`sharc-ref`, SMP image) replay of the real ARM note-on messages of Felt Upright,
     /// note 57, velocity 100 (`arm_smp_slew_init.py capture` / `replay`): level word `0x3EF74664`,
-    /// rate word `0x3F7FFEC2` (`d = 318`, record field `-159`), left gain `F0` after updates 1..5 (the first oracle row, 226875779, is the handler's own
+    /// rate word `0x3F7FFEC2` (`d = 318`, record word `0x7FFF61`), left gain `F0` after updates 1..5 (the first oracle row, 226875779, is the handler's own
     /// update 0).
-    /// The rate word is the one `rate_from_record` derives from the stroke record.
+    /// The rate word is the one `rate_from_word` derives from the stroke record.
     #[test]
     fn felt_upright_note_on_gains_follow_the_oracle() {
-        let rate = rate_from_record(-159, 0.0);
+        let rate = rate_from_word(0x7F_FF61);
         assert_eq!(rate.to_bits(), 0x3F7F_FEC2);
         let mut r = initial_record(f32::from_bits(0x3EF7_4664), rate);
         let want = [
@@ -300,7 +274,7 @@ mod tests {
         ];
         for (n, w) in want.into_iter().enumerate() {
             let got = r.step().left;
-            assert!((got - w).abs() <= 1, "update {}: {got} vs {w}", n + 1);
+            assert_eq!(got, w, "update {}", n + 1);
         }
     }
 
@@ -328,19 +302,9 @@ mod tests {
             0x0C6B_5038,
             0x0C67_F36C,
         ];
-        // One of the five is +1 LSB in the oracle (`q` one above the model: the rounding of the
-        // 40-bit product by `FIX`, open, `docs/research/smp-slew.md` section 6).
-        let mut exact = 0;
         for (n, w) in want.into_iter().enumerate() {
-            let got = r.step().left;
-            assert!(
-                (got - w).abs() <= 1,
-                "release update {}: {got} vs {w}",
-                n + 1
-            );
-            exact += i32::from(got == w);
+            assert_eq!(r.step().left, w, "release update {}", n + 1);
         }
-        assert_eq!(exact, 4);
     }
 
     #[test]
@@ -389,11 +353,7 @@ mod tests {
                 n += 1;
             }
             assert_eq!(rec.x_state.to_bits(), f15, "F15 after {n} updates");
-            // The oracle reads 1 LSB high in tie cases of the multiplier (smp-slew.md s1).
-            assert!(
-                (left - want_left).abs() <= 1,
-                "F0 after {n} updates: {left}"
-            );
+            assert_eq!(left, want_left, "F0 after {n} updates");
         }
     }
 

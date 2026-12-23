@@ -36,10 +36,37 @@ impl PianoLayer {
         !self.firmware_string_res || self.effective_string_res()
     }
 
+    /// Keeps the String Res state `note` is struck with: the key-up starts from the voice the
+    /// strike built, whatever the switch says at release.
+    pub(super) fn remember_strike_string_res(&mut self, note: u8) {
+        let bit = 1u128 << note.min(127);
+        if self.extra_voice_string_res() {
+            self.struck_without_string_res &= !bit;
+        } else {
+            self.struck_without_string_res |= bit;
+        }
+    }
+
+    /// [`Self::extra_voice_string_res`] as it was at the last strike of `note`.
+    pub(super) fn struck_string_res(&self, note: u8) -> bool {
+        self.struck_without_string_res & (1u128 << note.min(127)) == 0
+    }
+
     /// Whether the 12 modal resonators run. `firmware_string_res` silences them: the
     /// firmware's String Res picks a recorded stroke instead.
     pub(super) fn modal_resonance_active(&self) -> bool {
-        !self.firmware_string_res && self.effective_string_res()
+        !self.firmware_string_res && self.effective_string_res() && self.sound_takes_string_res()
+    }
+
+    /// `false` only under `firmware_string_res_gate` for a sound whose file byte `0x54B` is 0
+    /// (`npno_level/fw_facts.rs`, D1373). The extra voice's stroke does not depend on the byte.
+    fn sound_takes_string_res(&self) -> bool {
+        !self.firmware_string_res_gate
+            || self
+                .sound
+                .as_ref()
+                .and_then(|s| s.firmware_level.as_ref())
+                .is_none_or(|m| m.has_string_res())
     }
 
     /// `soft_release` as it sounds on the loaded piano.
@@ -86,6 +113,91 @@ mod tests {
         assert!(!p.extra_voice_string_res() && !p.modal_resonance_active());
         p.string_resonance_enabled = true;
         assert!(p.extra_voice_string_res() && !p.modal_resonance_active());
+    }
+
+    /// The program counts of `docs/research/piano-dyncomp-soft-release.md` s4. Returns early
+    /// without the factory bank (D20).
+    #[test]
+    fn factory_program_census_of_the_string_res_gate() {
+        let path = std::env::var_os("NS4_FACTORY_BACKUP")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
+            });
+        if !path.is_file() {
+            return;
+        }
+        let archive = crate::cbin::Ns4BackupArchive::open(&path).unwrap();
+        let mut file = std::fs::File::open(&path).unwrap();
+        let names: Vec<String> = archive.entries().iter().map(|e| e.name.clone()).collect();
+        let mut silent = std::collections::BTreeSet::new();
+        for name in names.iter().filter(|n| n.ends_with(".npno")) {
+            let bytes = archive.read_entry(&mut file, name).unwrap();
+            let model = super::super::npno_level::NpnoLevel::parse(&bytes).unwrap();
+            if !model.has_string_res() {
+                silent.insert(name.clone());
+            }
+        }
+        let (mut layers, mut programs) = (0, 0);
+        for name in names.iter().filter(|n| n.ends_with(".ns4p")) {
+            let bytes = archive.read_entry(&mut file, name).unwrap();
+            let prog = crate::cbin::CbinFile::parse(&bytes)
+                .unwrap()
+                .decode_program()
+                .unwrap();
+            let refs = archive.resolve_program_sounds(&prog);
+            let mask = prog.global.scene_1_mask | prog.global.scene_2_mask;
+            let hits = [
+                (&prog.piano.layer_a, &refs.piano_a, 2u8),
+                (&prog.piano.layer_b, &refs.piano_b, 3),
+            ]
+            .into_iter()
+            .filter(|(layer, sound, bit)| {
+                (layer.enabled || mask & (1 << bit) != 0)
+                    && layer.string_res
+                    && sound.as_ref().is_some_and(|s| silent.contains(s.as_str()))
+            })
+            .count();
+            layers += hits;
+            programs += usize::from(hits > 0);
+        }
+        assert_eq!((silent.len(), layers, programs), (21, 52, 48));
+    }
+
+    #[test]
+    fn a_held_note_keeps_the_string_res_it_was_struck_with() {
+        let mut p = layer(None, None, false);
+        p.firmware_string_res = true;
+        p.note_on(60, 100);
+        p.string_resonance_enabled = false;
+        assert!(p.struck_string_res(60));
+        p.note_on(64, 100);
+        p.string_resonance_enabled = true;
+        assert!(!p.struck_string_res(64) && p.struck_string_res(60));
+        p.note_on(64, 100);
+        assert!(p.struck_string_res(64), "the latest strike counts");
+    }
+
+    #[test]
+    fn the_string_res_gate_follows_the_sound_byte() {
+        use super::super::npno_level::{test_image, NpnoLevel};
+        let with_byte = |byte: u8, gate: bool| {
+            let mut image = test_image(60, &[(0, 0, 0)], 0);
+            image[0x54B] = byte;
+            let mut sound = NpnoSound::new_synthetic("g", 60, &[0.2; 16], 48_000.0);
+            sound.firmware_level = NpnoLevel::parse(&image).map(Arc::new);
+            let mut p = PianoLayer::new(48_000.0);
+            p.set_sound(Some(Arc::new(sound)));
+            p.firmware_string_res_gate = gate;
+            (p.modal_resonance_active(), p.extra_voice_string_res())
+        };
+        assert_eq!(with_byte(0, false), (true, true), "off by default");
+        assert_eq!(with_byte(0, true), (false, true));
+        assert_eq!(with_byte(1, true), (true, true));
+        let mut bare = layer(None, None, false);
+        bare.firmware_string_res_gate = true;
+        assert!(bare.modal_resonance_active(), "no level data: not gated");
     }
 
     #[test]

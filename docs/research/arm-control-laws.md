@@ -23,7 +23,7 @@
 
 The ARM writes `520 v^2 / 2^23` (`0x7FFFFF / 2^23` at 127) to the organ swell words. **128 of 128 values are bit exact** at `DM 0xB450D` (`tools/arm_control_laws.py swell`). `VERIFIED`.
 
-The firmware keeps four swell words in an address table (`bank0_CODE.bin` offset `0xBB068`: `0xB458D`, `0xB454D`, `0xB450D`, `0xB44CD`). In the harness `CC4` writes `0xB450D` and `0xB458D` (and the Vox-side words), and **never `0xB44CD`**, the one the B3 processor reads (s4), also after dispatching `Edt_Org_kModel` = 0..5. `0xB44CD` is written at boot with the same law ([organ-output-law](organ-output-law.md)). That a pedal move reaches the B3 word on the instrument is `ASSUMED`; the likely reason it is not seen is that the harness program has no active B3 engine on that slot (not shown).
+The firmware keeps four swell words in an address table (`bank0_CODE.bin` offset `0xBB068`: `0xB458D`, `0xB454D`, `0xB450D`, `0xB44CD`). In the harness `CC4` writes `0xB450D` and `0xB458D` (and the Vox-side words), and **never `0xB44CD`**, the one the B3 processor reads (s4), also after dispatching `Edt_Org_kModel` = 0..5. `0xB44CD` is written at boot with the same law ([organ-output-law](organ-output-law.md)). That a pedal move reaches the B3 word on the instrument is `ASSUMED`; the likely reason it is not seen is that the harness program has no active B3 engine on that slot (not shown). **Update 2026-12-23 ([organ-pipe-b3-chain](organ-pipe-b3-chain.md)):** in the LLE `CC4 = 127` writes 1.0 to `0xB44CD` (0.6199 at boot), `VERIFIED` there; on the instrument it stays `ASSUMED`.
 
 ## 3. MIDI Volume (`CC7`)
 

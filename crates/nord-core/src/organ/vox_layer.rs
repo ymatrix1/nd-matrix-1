@@ -313,4 +313,58 @@ mod tests {
             assert!(l.is_finite() && r.is_finite() && l.abs() < 2.0);
         }
     }
+
+    /// Held RMS and peak in dBFS of `notes`, 0.5 to 1.5 s after the key, no rotary; `stand_in`
+    /// swaps in the bank of a layer without an OS update file.
+    fn held_levels(notes: &[u8], drawbars: [u8; 9], stand_in: bool) -> (f64, f64) {
+        let mut o = OrganLayer::new(48_000.0);
+        o.model = OrganModel::Vox;
+        o.rotary_enabled = false;
+        o.drawbars = drawbars;
+        if stand_in {
+            o.vox = super::super::vox_source::VoxSource::new(48_000.0, None);
+        }
+        for &n in notes {
+            o.note_on(n);
+        }
+        let x: Vec<f32> = (0..72_000).map(|_| o.render_frame()[0]).collect();
+        let peak = x.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+        let held = &x[24_000..];
+        let ms = held.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>() / held.len() as f64;
+        (10.0 * ms.log10(), 20.0 * f64::from(peak).log10())
+    }
+
+    /// The level figures of `docs/specs/organ-engine.md` 3.1.7 (D1362). Needs the update file:
+    /// `NS4_WAVE_TABLES=<update> cargo test -p nord-core --lib stand_in_holds -- --nocapture`.
+    #[test]
+    fn the_stand_in_holds_the_level_of_the_file_render() {
+        if super::super::vox_data::real_data().is_none() {
+            return;
+        }
+        let settings = [
+            [8, 8, 8, 0, 0, 0, 0, 0, 0],
+            [4, 4, 4, 0, 0, 0, 0, 0, 0],
+            [8, 8, 8, 8, 8, 8, 8, 0, 0],
+            [8, 8, 8, 0, 0, 0, 0, 0, 8],
+            [0, 0, 0, 8, 0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0, 8, 0, 0],
+        ];
+        let mut keys: Vec<Vec<u8>> = [24, 36, 48, 60, 72, 77, 84, 89, 96, 108]
+            .iter()
+            .map(|&n| vec![n])
+            .collect();
+        keys.push(vec![60, 64, 67]);
+        let (mut rms, mut low, mut high) = (0.0f64, 0.0f64, 0.0f64);
+        for drawbars in settings {
+            for notes in &keys {
+                let file = held_levels(notes, drawbars, false);
+                let none = held_levels(notes, drawbars, true);
+                rms = rms.max((none.0 - file.0).abs());
+                low = low.min(none.1 - file.1);
+                high = high.max(none.1 - file.1);
+            }
+        }
+        println!("held RMS gap max {rms:.3} dB, peak gap {low:.2} to {high:.2} dB");
+        assert!(rms < 0.35, "{rms}");
+    }
 }

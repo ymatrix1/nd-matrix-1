@@ -167,8 +167,10 @@ impl SynthLayer {
     /// joins the running grid. Returns `false` when the counter should restart instead.
     ///
     /// VERIFIED: ARM harness, Master Clock off (`arm_arp_select.py fields --again`): KB Sync on
-    /// restarts at step 0, off continues the count over the released time. ASSUMED: with a
-    /// Pattern on, the steps counted while released are not measured.
+    /// restarts at step 0, off continues the count over the released time.
+    /// VERIFIED: with a Pattern on, the pattern keeps running and only its note positions count,
+    /// not rests or tied-into steps (`fields --again` with `A.gate=0xF0C` and `0x608`,
+    /// `docs/research/arp-step-law.md` section 6).
     pub(super) fn step_law_free_runs(&mut self, inv_fs: f32) -> bool {
         if !self.arp_step_law || self.perf.kb_sync {
             return false;
@@ -177,7 +179,9 @@ impl SynthLayer {
         self.arp_sample_counter += inv_fs;
         if self.arp_sample_counter >= step_sec {
             self.arp_sample_counter -= step_sec;
-            self.arp_step = self.arp_step.wrapping_add(1);
+            if !self.pattern_rest() {
+                self.arp_step = self.arp_step.wrapping_add(1);
+            }
         }
         true
     }

@@ -11,7 +11,9 @@ pub const SMP_TAP_ENV: &str = "NS4_LLE_SMP_TAP";
 /// Layer A's filtered stereo pair: the output words of the IIR accelerator's first two channels.
 /// VERIFIED: the SMP data image descriptors name `0xB2053` and `0xB2054` as the outputs of the
 /// channels whose coefficient buffers are `0xB2073` and `0xB20C7` (layer 0, both copies);
-/// the words are floats.
+/// the words are floats. Checked by the descriptor table of `docs/research/smp-iir-accelerator.md`
+/// s2 and by the relative error of s5 (`tools/smp_iir_compare.py --rel`), which holds only on
+/// this pair.
 pub const SMP_FILTER_TAP: BusTap = BusTap {
     addr: 0xB_2053,
     float: true,
@@ -23,7 +25,20 @@ pub fn parse_tap(v: &str) -> Option<BusTap> {
     let addr = it.next()?.trim_start_matches("0x");
     let addr = u32::from_str_radix(addr, 16).ok()?;
     let mode = it.next();
+    if it.next().is_some() {
+        return None;
+    }
     BusTap::parse(addr, mode).ok().flatten()
+}
+
+/// Rejects a `NS4_LLE_SMP_TAP` value that would otherwise be ignored.
+pub fn check_tap_value(v: Option<&str>) -> Result<(), String> {
+    match v {
+        Some(v) if parse_tap(v).is_none() => Err(format!(
+            "{SMP_TAP_ENV}={v:?}: want ADDR[,f] with a non-zero hex address"
+        )),
+        _ => Ok(()),
+    }
 }
 
 fn pick(no_tap: bool, by_hand: Option<BusTap>, iir: bool) -> Option<BusTap> {
@@ -51,6 +66,17 @@ mod tests {
         assert_eq!(parse_tap("9404E"), Some(SMP_BUS_TAP));
         assert_eq!(parse_tap("zz"), None);
         assert_eq!(parse_tap("9404E,q"), None);
+    }
+
+    #[test]
+    fn a_tap_that_does_not_parse_is_an_error() {
+        assert_eq!(check_tap_value(None), Ok(()));
+        assert_eq!(check_tap_value(Some("B2033,f")), Ok(()));
+        for bad in ["zz", "0", "9404E,q", "B2033,f,typo"] {
+            assert!(check_tap_value(Some(bad))
+                .unwrap_err()
+                .contains(SMP_TAP_ENV));
+        }
     }
 
     #[test]

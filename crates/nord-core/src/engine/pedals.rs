@@ -119,6 +119,8 @@ pub struct PedalState {
     /// The layer took a sostenuto press and no release followed: a second press is ignored.
     pub(super) sost_engaged: [bool; 7],
     sustain_was_down: bool,
+    /// The layer's sustain pedal was fully down at the last routing pass (`sustain_hold.rs`).
+    pub(super) full_down: [bool; 7],
     rotor_pedal_down: bool,
     foot_switch_down: bool,
 }
@@ -149,6 +151,7 @@ impl Default for PedalState {
             sost_latch: [false; 7],
             sost_engaged: [false; 7],
             sustain_was_down: false,
+            full_down: [false; 7],
             rotor_pedal_down: false,
             foot_switch_down: false,
         }
@@ -409,6 +412,7 @@ impl Stage4Engine {
                 self.extern_forward_sustain(i, value);
                 continue;
             }
+            let was_full = std::mem::replace(&mut self.pedals.full_down[layer as usize], down);
             let half = !down
                 && (f32::from(value) / 127.0 >= HALF_PEDAL_MIN
                     || self.layer_sustain_half_cc(layer));
@@ -422,7 +426,7 @@ impl Stage4Engine {
                     piano.set_damper_pedal(down, value);
                     piano.damper_half = half;
                 }
-                _ if !self.sustain_holds(layer) => self.release_held(layer),
+                _ if !self.sustain_holds(layer) => self.release_lifted(layer, was_full),
                 _ => {}
             }
         }
@@ -480,9 +484,7 @@ impl Stage4Engine {
 
     /// Releases the deferred notes of `layer`, except those sostenuto still holds.
     pub(super) fn release_held(&mut self, layer: LayerId) {
-        let idx = layer as usize;
-        let mask = self.pedals.held[idx] & !self.pedals.sost_captured[idx];
-        self.pedals.held[idx] &= self.pedals.sost_captured[idx];
+        let mask = self.take_held(layer);
         if mask == 0 {
             return;
         }
@@ -491,6 +493,14 @@ impl Stage4Engine {
                 self.layer_note_off(layer, note);
             }
         }
+    }
+
+    /// Forgets the deferred notes of `layer` that sostenuto does not hold, and returns them.
+    pub(super) fn take_held(&mut self, layer: LayerId) -> u128 {
+        let idx = layer as usize;
+        let mask = self.pedals.held[idx] & !self.pedals.sost_captured[idx];
+        self.pedals.held[idx] &= self.pedals.sost_captured[idx];
+        mask
     }
 }
 

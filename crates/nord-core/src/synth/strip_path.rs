@@ -89,8 +89,8 @@ impl StripEnvRecords {
         self
     }
 
-    /// The oracle chain law: [`Self::with_oracle_attack`] and the decay record stopping at 0.5
-    /// (also in Hold).
+    /// The ORG oracle chain law: [`Self::with_oracle_attack`] and the decay record stopping at 0.5
+    /// (also in Hold). For comparisons with that oracle; the engine does not use the floor (D1380).
     pub fn with_oracle_law(mut self, attack_word: i32) -> Self {
         self.decay.thr = super::fw_adr_law::FW_DECAY_SUSTAIN;
         self.with_oracle_attack(attack_word)
@@ -219,9 +219,10 @@ impl SynthLayer {
         };
         let (amp, filter) = if self.fw_adr_law {
             (
-                // The amp chain level is used as the audible gain: no 0.5 floor there.
+                // No 0.5 floor on either chain: the amp level is the audible gain (D1153), and on
+                // the full machine the filter envelope falls to the base cutoff (D1380).
                 amp.with_oracle_attack(self.amp_attack_word()),
-                filter.with_oracle_law(self.filter_attack_word()),
+                filter.with_oracle_attack(self.filter_attack_word()),
             )
         } else {
             (amp, filter)

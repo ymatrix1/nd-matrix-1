@@ -81,16 +81,24 @@ pub fn inputs_for(ty: u8) -> Option<FmInputs> {
 /// Per-voice state (phase accumulators, the resampler ring) is [`super::FmVoiceStream`].
 #[derive(Debug, Clone, Copy)]
 pub struct FmProgram {
+    /// The selection `(bank, category, wave)` this program was built from (Store reads it back).
+    pub(crate) selection: (u8, u8, u8),
     pub(crate) ty: u8,
     pub(crate) inp: FmInputs,
     pub(crate) table: FmTable,
 }
 
 impl FmProgram {
+    /// `(bank, category, wave)`: bank 1 `FM-H` / 2 `FM-I`, the arguments of [`Self::select`].
+    pub fn selection(&self) -> (u8, u8, u8) {
+        self.selection
+    }
+
     /// The program of an FM oscillator selection, see [`FmVoice::select`].
     pub fn select(bank: u8, category: u8, wave: u8) -> Option<Self> {
         let v = FmVoice::select(bank, category, wave)?;
         Some(Self {
+            selection: (bank, category, wave),
             ty: v.ty,
             inp: v.inp,
             table: v.table,

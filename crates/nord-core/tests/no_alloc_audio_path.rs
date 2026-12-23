@@ -227,6 +227,8 @@ fn the_firmware_fm_voice_never_touches_the_heap() {
     }
     let calls = count_allocator_calls(|| {
         s.note_on(60, 100);
+        // the panel's FM wave edit, applied on the audio thread
+        s.fw_fm_program = FmProgram::select(2, 1, 40);
         for _ in 0..2000 {
             std::hint::black_box(s.render_frame());
         }

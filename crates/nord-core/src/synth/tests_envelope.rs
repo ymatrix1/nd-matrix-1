@@ -194,3 +194,50 @@ fn fw_pitch_velocity_scales_by_g_over_128_like_the_oracle() {
     }
     assert!(fw_pitch_vel_semitones(1) < 0.01 * top, "g = 0 is silent");
 }
+
+/// Amp level of one strike of amp knobs 11 / 21 / 26 (the forum patch of
+/// `docs/research/synth-adr-sustain-consumer.md` section 6), in dB after `ms`, velocity 100.
+fn forum_amp_db(settled: bool, fw_adr_law: bool, ms: &[usize]) -> Vec<f32> {
+    let mut s = SynthLayer::new(48_000.0);
+    s.strip_knobs = Some(StripKnobs {
+        amp: EnvKnobs {
+            attack: 11,
+            decay: 21,
+            release: 26,
+        },
+        filter: EnvKnobs::default(),
+    });
+    s.sustain_level = 0.0; // the decoder's value for a decay below Hold
+    s.settled_rates = settled;
+    s.fw_adr_law = fw_adr_law;
+    s.note_on(71, 100);
+    let mut done = 0;
+    ms.iter()
+        .map(|&at| {
+            render_n(&mut s, at * 48 - done);
+            done = at * 48;
+            let level = s
+                .voices
+                .iter()
+                .find(|v| v.active)
+                .map_or(0.0, |v| v.amp_env);
+            20.0 * level.max(1e-9).log10()
+        })
+        .collect()
+}
+
+#[test]
+fn a_short_decay_fades_within_one_arpeggio_step() {
+    // A key held past the 2/3 gate of a 117 ms step: no plateau under any of the three laws.
+    for (settled, fw_adr_law, expect) in [
+        (false, false, [-28.0, -54.0, -79.0]),
+        (true, false, [-16.0, -31.0, -46.0]),
+        (false, true, [-1.0, -16.0, -31.0]),
+    ] {
+        let got = forum_amp_db(settled, fw_adr_law, &[20, 35, 50]);
+        assert!(
+            got.iter().zip(expect).all(|(g, e)| (g - e).abs() < 1.5),
+            "settled {settled}, fw_adr_law {fw_adr_law}: {got:?}"
+        );
+    }
+}

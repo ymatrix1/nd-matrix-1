@@ -1,12 +1,13 @@
 //! 40-bit extended-precision float of the SHARC data registers (8-bit exponent, 32-bit mantissa),
-//! as the SMP audio interrupt runs it: `MODE1 = 0x1001CFC` leaves `RND32` clear (extended
-//! precision) and sets `TRUNCATE` (round toward zero).
+//! as the SMP audio interrupt runs it: `MODE1 = 0x1001CFC` (listing `0x1C06AA`) leaves `RND32`
+//! (bit 16), `TRUNC` (bit 15) and `ALUSAT` (bit 13) clear. So every operation rounds to nearest
+//! even at 32 mantissa bits, a store to memory drops the 8 low mantissa bits, and a `FIX` out of
+//! range gives all ones.
 //!
-//! VERIFIED: the model reproduces the SMP slew loop (`smp_slew.rs`) of the `sharc-ref` oracle bit
-//! for bit in 1,000+ field comparisons only when intermediate results keep 32 mantissa bits and
-//! every operation truncates; a store to memory drops the 8 low mantissa bits (`to_f32_bits`).
-//! Normal numbers only: zero, denormals and non-finite inputs are flushed to zero (ASSUMED, the
-//! slew fields are small positive floats and never hold them).
+//! VERIFIED: with these rules the SMP slew loop (`smp_slew.rs`) equals the `sharc-ref` oracle in
+//! all 58 record cases (7 outputs each) and its 60 update trajectory. Normal numbers only: zero,
+//! denormals and non-finite inputs are flushed to zero (ASSUMED, the slew fields are small
+//! positive floats and never hold them).
 //!
 //! Real-time safe: integer arithmetic only, no allocation.
 
@@ -69,7 +70,8 @@ impl Ext {
         }
     }
 
-    /// Normalises a magnitude `mag * 2^exp` (any width up to 128 bits) to 32 bits, truncating.
+    /// Normalises a magnitude `mag * 2^exp` (any width up to 128 bits) to 32 bits, rounding to
+    /// nearest even.
     fn from_mag(neg: bool, mag: u128, exp: i32) -> Ext {
         if mag == 0 {
             return Ext::ZERO;
@@ -77,7 +79,13 @@ impl Ext {
         let bits = 128 - mag.leading_zeros() as i32;
         let (m, e) = if bits > 32 {
             let sh = bits - 32;
-            ((mag >> sh) as u64, exp + sh)
+            let m = shift_round_even(mag, sh as u32);
+            // Rounding up 0xFFFF_FFFF carries into a 33rd bit.
+            if m >> 32 != 0 {
+                ((m >> 1) as u64, exp + sh + 1)
+            } else {
+                (m as u64, exp + sh)
+            }
         } else {
             ((mag << (32 - bits)) as u64, exp - (32 - bits))
         };
@@ -99,10 +107,15 @@ impl Ext {
         if o.m == 0 {
             return self;
         }
-        // Align to the smaller exponent; a gap above 64 bits only matters as a sticky bit.
+        // A term more than 40 bits below the other is under half a unit of it: rounding to
+        // nearest leaves the larger one.
+        if (self.exp - o.exp).abs() > 40 {
+            return if self.exp > o.exp { self } else { o };
+        }
+        // Align to the smaller exponent.
         let lo = self.exp.min(o.exp);
         let sh = |x: Ext| -> i128 {
-            let s = (x.exp - lo).min(64) as u32;
+            let s = (x.exp - lo) as u32;
             let v = (i128::from(x.m)) << s;
             if x.neg {
                 -v
@@ -155,29 +168,46 @@ impl Ext {
         }
     }
 
-    /// `Rn = FIX Fx BY 31`: round to nearest (ties up), saturating at the `i32` range.
+    /// `Rn = FIX Fx BY 31`: round to nearest even; out of the `i32` range the result is all ones
+    /// (`-1`), since `ALUSAT` is clear. VERIFIED: `smp_slew.rs` tie cases, and the same rule in
+    /// `nord-sharc` `float_conv::to_int` (ADI simulator).
     pub fn fix_q31(self) -> i32 {
+        /// VERIFIED: `FIX` out of range with `ALUSAT` clear; the two saturated cases of
+        /// `smp_slew::tests::multiplier_set_against_the_oracle`.
+        const ALL_ONES: i32 = -1;
         if self.m == 0 {
             return 0;
         }
         let sh = self.exp + 31;
+        if sh > 32 {
+            return ALL_ONES;
+        }
         let mag: u128 = if sh >= 0 {
-            if sh > 32 {
-                u128::from(u32::MAX)
-            } else {
-                u128::from(self.m) << sh
-            }
+            u128::from(self.m) << sh
         } else if -sh > 40 {
             0
         } else {
-            (u128::from(self.m) + (1u128 << (-sh - 1))) >> -sh
+            shift_round_even(u128::from(self.m), (-sh) as u32)
         };
-        if self.neg {
-            -(mag.min(1 << 31) as i64) as i32
+        let max = if self.neg {
+            1u128 << 31
         } else {
-            mag.min(0x7FFF_FFFF) as i32
+            (1u128 << 31) - 1
+        };
+        if mag > max {
+            ALL_ONES
+        } else if self.neg {
+            -(mag as i64) as i32
+        } else {
+            mag as i32
         }
     }
+}
+
+/// `v >> sh` (`1 <= sh < 128`), rounded to nearest even.
+fn shift_round_even(v: u128, sh: u32) -> u128 {
+    let (q, rem, half) = (v >> sh, v & ((1u128 << sh) - 1), 1u128 << (sh - 1));
+    q + u128::from(rem > half || (rem == half && q & 1 == 1))
 }
 
 #[cfg(test)]
@@ -203,9 +233,19 @@ mod tests {
         let exact = f64::from(0.979f32) * f64::from(0.979f32);
         let stored = f64::from(f32::from_bits(p.to_bits()));
         assert!(stored <= exact && exact - stored < 2.0f64.powi(-24));
-        // The register value is closer than the stored one.
+        // The register value is within half a unit of its 32 bits.
         let kept = (p.m as f64) * 2.0f64.powi(p.exp);
-        assert!((exact - kept).abs() < 2.0f64.powi(-31));
+        assert!((exact - kept).abs() <= 2.0f64.powi(p.exp - 1));
+    }
+
+    #[test]
+    fn rounding_is_to_nearest_even() {
+        assert_eq!(shift_round_even(0b1010, 2), 0b10, "tie to even");
+        assert_eq!(shift_round_even(0b1110, 2), 0b100, "tie to even, up");
+        assert_eq!(shift_round_even(0b1011, 2), 0b11);
+        // All ones plus more than half a unit carries into the next exponent.
+        let p = Ext::from_mag(false, (0xFFFF_FFFFu128 << 2) | 3, 0);
+        assert_eq!((p.m, p.exp), (0x8000_0000, 3));
     }
 
     #[test]
@@ -213,8 +253,8 @@ mod tests {
         assert_eq!(e(0.5).plus(e(0.25)).to_bits(), 0.75f32.to_bits());
         assert_eq!(e(0.5).plus(e(-0.5)).to_bits(), 0);
         assert_eq!(e(1.0).plus(e(-0.25)).to_bits(), 0.75f32.to_bits());
-        // A tiny negative term truncates the sum toward zero (one unit below 1.0 in 32 bits).
-        assert!(f32::from_bits(e(1.0).plus(e(-1e-30)).to_bits()) <= 1.0);
+        // A term far below the unit of the other leaves it unchanged.
+        assert_eq!(e(1.0).plus(e(-1e-30)).to_bits(), 1.0f32.to_bits());
     }
 
     #[test]
@@ -227,14 +267,17 @@ mod tests {
     }
 
     #[test]
-    fn fix_q31_rounds_to_nearest_and_saturates() {
+    fn fix_q31_rounds_to_nearest_even_and_overflows_to_all_ones() {
         assert_eq!(e(0.5).fix_q31(), 1 << 30);
-        assert_eq!(e(1.0).fix_q31(), i32::MAX);
-        assert_eq!(e(2.5).fix_q31(), i32::MAX);
+        assert_eq!(e(1.0).fix_q31(), -1);
+        assert_eq!(e(2.5).fix_q31(), -1);
         assert_eq!(e(-0.5).fix_q31(), -(1 << 30));
+        assert_eq!(e(-1.0).fix_q31(), i32::MIN);
         assert_eq!(Ext::ZERO.fix_q31(), 0);
-        // 3 * 2^-33 * 2^31 = 0.75 -> 1; 2^-33 * 2^31 = 0.25 -> 0.
-        assert_eq!(e(3.0 * 2.0f32.powi(-33)).fix_q31(), 1);
-        assert_eq!(e(2.0f32.powi(-33)).fix_q31(), 0);
+        // In units of 2^-31: 0.75 -> 1, 0.25 -> 0, the ties 0.5 -> 0 and 1.5 -> 2.
+        let unit = 2.0f32.powi(-31);
+        for (k, want) in [(0.75, 1), (0.25, 0), (0.5, 0), (1.5, 2)] {
+            assert_eq!(e(k * unit).fix_q31(), want, "{k}");
+        }
     }
 }

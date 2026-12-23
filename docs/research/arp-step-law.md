@@ -61,6 +61,53 @@ The engine reset the count to 0 whenever no key was held. With Master Clock on, 
 
 The chord is sent once; the pattern player toggles gate floats ([gate-float-consumer](gate-float-consumer.md)). With a chord held, RANGE 0 and RANGE 127 give the same DSP messages (`gate`: 0 kinds differ). The manual calls RANGE the envelope hardness in Gate mode; no word for it was seen at program load or key down (EMPIRICAL, one program). The engine's firmware gate already ignores it. Nothing was ported.
 
+## 6. Step numbering with a Pattern
+
+Probe: `fields` on a patched factory program, Arp, Up, Master Clock off, chord 60 64 67, 8 steps (`A.length=6`). `A.gate=0xF0C` is `E . E E . . E E`; `0x608` is `E Q E E Q q E E`.
+
+| Case | Firmware | Tag |
+|---|---|---|
+| Keys held, rests | The counter moves once per note: 1, 2, 3, ... with no gap over a rest | VERIFIED (run) |
+| Keys held, `Q` ties | The tied-into step calls no selector and is not counted | VERIFIED (run) |
+| Keys released, KB Sync off | The pattern keeps running: the selector is called (with no key) at its note positions only, so rests and tied-into steps still do not count | VERIFIED (run, both patterns) |
+| KB Sync on, new press | Step 0, and the pattern restarts at its first step: gaps 2, 1, 3, 1, 1 for `0xF0C` | VERIFIED (run, rests pattern) |
+
+```bash
+ARGS="target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --eeprom target/oled/eeprom.bin"
+SET="A.run=1 A.mode=0 A.mst_clk=0 A.rate=100 A.direction=0 A.range=0 A.pattern_on=1 A.length=6 A.gate=0xF0C"
+uv run --with unicorn python tools/arm_arp_select.py fields $ARGS --program SmoothLead.ns4p --seconds 0.7 --again 0.7 --set $SET A.kb_sync=0
+uv run --with unicorn python tools/arm_arp_select.py fields $ARGS --program SmoothLead.ns4p --seconds 0.7 --again 0.7 --set $SET A.kb_sync=1
+# Ties (`E Q E E Q q E E`): the same run with the later A.gate winning.
+uv run --with unicorn python tools/arm_arp_select.py fields $ARGS --program SmoothLead.ns4p --seconds 0.7 --again 0.7 --set $SET A.gate=0x608 A.kb_sync=0
+```
+
+Native under `--synth-arp-step-law` (`synth/tests_arp_pattern_steps.rs`) already counted played notes while keys were held. Two things differed and are fixed under the switch: a release counted every grid step (8 a cycle against 5 for `0xF0C`), and KB Sync started the pattern at its second step (`sync_reset` read one step ahead). The second also happens **without** the switch: the default still starts such a pattern at step 2 and was left alone.
+
+In the factory bank, 15 programs run an Arp or Poly pattern; 9 have a layer the two fixes can change (1 with KB Sync on, 8 with KB Sync off and rests or ties), all only under the switch. Count, with `DIR` the extracted factory programs:
+
+```bash
+python3 -I - DIR <<'EOF'
+import sys
+from pathlib import Path
+sys.path.insert(0, "tools")
+import ns4_arp_modes as modes, ns4_arp_patterns as pats, ns4_bitscan as bs, ns4_synth_fields as sf
+sync, free, used = set(), set(), set()
+for path in Path(sys.argv[1]).rglob("*.ns4p"):
+    bits = "".join(f"{b:08b}" for b in path.read_bytes()[sf.NS4P_SYNTH_OFFSET:])
+    for base in bs.LAYER_BASES[:3]:
+        block = bits[base : base + 408]
+        mode, pattern = modes.decode_modes(block), pats.decode_pattern(block)
+        if not (mode["run"] and mode["mode"] in (0, 1) and pattern):
+            continue
+        used.add(path)
+        if mode["kb_sync"]:
+            sync.add(path)
+        elif "." in pattern["gate"] or "Q" in pattern["gate"]:
+            free.add(path)
+print(len(used), len(sync), len(free), len(sync | free))  # 15 1 8 9
+EOF
+```
+
 ## Factory census
 
 48 arpeggiator layers in 31 programs: Arp 25, Poly 17, Gate 6. Random 2, Arp ZigZag 3, KB Sync off 46. The Poly window can only move with RANGE raw 8 and up: 7 of 17 Poly layers (3 of them Up/Down with ZigZag, 2 Random, 2 Up). The engine played the whole held chord on every step instead.
@@ -72,6 +119,7 @@ The chord is sent once; the pattern player toggles gate floats ([gate-float-cons
 ## Follow-ups
 
 - Compare with a hardware recording: Poly with ZigZag, and Up with a chord wider than an octave.
-- Step numbering with a Pattern on (rests and ties) was not measured. The engine counts played steps.
+- With the Master Clock on, the pattern position comes from the clock the harness feeds, so section 6 is measured with it off only.
+- Default flip of the step law, which also carries the KB Sync pattern start.
 - The range-law pool order (section 3) is wrong without this switch.
 - Gate hardness: record hardware at two RANGE values, or find its word on a panel edit.

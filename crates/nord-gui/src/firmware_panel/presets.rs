@@ -52,6 +52,8 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.leslie_ring = src.leslie_ring;
             dst.leslie_bus = src.leslie_bus;
             dst.organ_octave_limit = src.organ_octave_limit;
+            dst.pipe_velocity = src.pipe_velocity;
+            dst.b3_chain_swell = src.b3_chain_swell;
             dst.measured_tick = src.measured_tick;
         }
         Engine::Piano => {
@@ -65,6 +67,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.piano_pedal_restrike = src.piano_pedal_restrike;
             dst.piano_slew = src.piano_slew;
             dst.piano_chain_scale = src.piano_chain_scale;
+            dst.piano_fx1 = src.piano_fx1;
             dst.piano_smp_ring = src.piano_smp_ring;
             dst.piano_layer_law = src.piano_layer_law;
         }

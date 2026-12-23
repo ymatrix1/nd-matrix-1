@@ -36,6 +36,7 @@ impl Stage4Engine {
                 let Some(sounding) = self.transposed_note_by(note, shift) else {
                     return;
                 };
+                let restarts_clock = velocity > 0 && self.key_restarts_clock();
                 let mut recipients = 0u8;
                 for layer in LayerId::ALL {
                     if !self.scene.is_layer_active(layer) {
@@ -57,6 +58,9 @@ impl Stage4Engine {
                     self.layer_note_on(layer, sounding, velocity, route, split_gain);
                 }
                 if recipients != 0 {
+                    if restarts_clock {
+                        self.restart_master_clock();
+                    }
                     self.held_transpose[channel_idx][note as usize] = shift;
                 }
                 for layer in LayerId::ALL {

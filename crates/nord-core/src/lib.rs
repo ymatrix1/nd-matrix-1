@@ -21,7 +21,6 @@ pub mod flush_denormals;
 pub mod fx;
 pub mod fx_pool;
 pub mod heap_array;
-#[cfg(test)]
 mod level_chain;
 pub mod library_ops;
 pub mod library_setting;
@@ -45,8 +44,10 @@ mod render_opts_delay;
 mod render_opts_fx_defaults;
 mod render_opts_fx_rate;
 mod render_opts_organ_click;
+mod render_opts_organ_operands;
 mod render_opts_pedal_hold;
 mod render_opts_piano_edges;
+mod render_opts_piano_fx1;
 mod render_opts_piano_laws;
 mod render_opts_piano_ring;
 mod render_opts_pure_waves;

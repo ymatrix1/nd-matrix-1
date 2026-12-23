@@ -28,6 +28,11 @@ const KEY_RELEASE_CODE: usize = 0x238;
 /// Per-key signed byte of the key-up level with Soft Release on (the normal table is `0x2B8`).
 /// EMPIRICAL: same source (s3, 144 of 144 words).
 const B_KEY_UP_SOFT: usize = 0x5CE;
+/// Non-zero when the sound takes String Res resonance: the ARM skips that job on zero.
+/// VERIFIED: listing `0xC00BD7D0..0xC00BD7E8` and `0xC00AF100` (the job runs with the layer's
+/// String Res on and this byte, at `sound + 0x641C`, non-zero), D1373. EMPIRICAL: that the byte
+/// sits there and leaves the note-on levels alone is a one-off patched-byte run, not committed.
+const STRING_RES_FLAG: usize = 0x54B;
 /// Classes whose normal release code is the stroke record byte `+0x72`.
 /// EMPIRICAL: same source (s3).
 const RECORD_CODE_CLASSES: [u8; 5] = [1, 2, 3, 5, 6];
@@ -42,6 +47,7 @@ const REF_CODE: f32 = 46.0;
 pub(super) struct FwFacts {
     version: u16,
     soft_data: bool,
+    string_res: bool,
     release_type: u8,
     key_codes: [u8; 128],
     pub(super) key_up_soft: [i8; 128],
@@ -59,6 +65,7 @@ impl FwFacts {
             version: be16(bytes, COUNTS)?,
             soft_data: *bytes.get(SOFT_FLAG)? == 1,
             release_type: *bytes.get(RELEASE_TYPE)?,
+            string_res: *bytes.get(STRING_RES_FLAG)? != 0,
             key_codes,
             key_up_soft,
         })
@@ -78,6 +85,11 @@ impl NpnoLevel {
     /// The file carries Soft Release data.
     pub fn has_soft_release(&self) -> bool {
         self.facts.soft_data
+    }
+
+    /// The firmware runs its String Res job for this sound (file byte `0x54B`).
+    pub fn has_string_res(&self) -> bool {
+        self.facts.string_res
     }
 
     /// Release time constant of `note` on stroke `record` with Soft Release on, or `None` when
@@ -146,6 +158,14 @@ mod tests {
         );
         assert!(!model(0x0450, 0, 0, [46, 46], 5).dyn_comp_eligible(), "v5");
         assert!(!model(0x0464, 0, 0, [46, 46], 7).dyn_comp_eligible());
+    }
+
+    #[test]
+    fn string_res_follows_its_file_byte() {
+        let mut image = test_image(60, &[(0, 0, 0)], 0);
+        assert!(!NpnoLevel::parse(&image).unwrap().has_string_res());
+        image[STRING_RES_FLAG] = 1;
+        assert!(NpnoLevel::parse(&image).unwrap().has_string_res());
     }
 
     #[test]

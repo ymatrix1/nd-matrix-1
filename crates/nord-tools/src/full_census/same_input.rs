@@ -15,8 +15,9 @@ const SETTLE_FRAMES: usize = 48_000;
 /// The changes to the default `FirmwareFx` this harness can apply: the off-by-default switches of
 /// `docs/research/fx-same-input.md` s4 by field name, and `no_clean_drive` (the `tanh` drive of
 /// before D1208), `no_delay_fb_filter` (before D1152) and `no_reverb_ring_words` (the captured
-/// reverb words) to take a default away.
-pub const FX_SWITCHES: [&str; 22] = [
+/// reverb words) to take a default away. `pump_clock_kbd_restart` is not offered: it acts on a key
+/// press and this harness sends none.
+pub const FX_SWITCHES: [&str; 23] = [
     "mod1_unit_calls",
     "compressor_first",
     "pump_clock_law",
@@ -26,6 +27,7 @@ pub const FX_SWITCHES: [&str; 22] = [
     "no_reverb_ring_words",
     "delay_line",
     "delay_ping_pong",
+    "delay_loop_latency",
     "delay_swing",
     "to_rotary_no_drive",
     "no_clean_drive",
@@ -61,6 +63,7 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             }
             "delay_line" => &mut fx.delay_line,
             "delay_ping_pong" => &mut fx.delay_ping_pong,
+            "delay_loop_latency" => &mut fx.delay_loop_latency,
             "delay_swing" => &mut fx.delay_swing,
             "to_rotary_no_drive" => &mut fx.to_rotary_no_drive,
             "no_clean_drive" => {
@@ -130,6 +133,12 @@ pub fn transfer(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_switch_that_needs_a_key_press_is_refused() {
+        assert!(fx_with("pump_clock_kbd_restart").is_err());
+        assert!(fx_with("pump_clock_law").is_ok());
+    }
 
     fn input() -> Vec<[f32; 2]> {
         (0..8000)

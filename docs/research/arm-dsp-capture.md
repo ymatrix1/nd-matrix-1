@@ -42,7 +42,7 @@ Tags follow `.agents/rules/provenance-in-code.md`: **VERIFIED** = reproduced by 
 | Distinct SY DM words in all voiced key phases | 76, range `0x921A6 .. 0x9252C` (voice pair block, record, gains, kernel base) |
 | Sample load plus bind, measured | 0 DSP messages (one run, `Acoustic Guitar`, messages cleared before the loader call) |
 
-The words in the table of section 1 vary as follows ([arm-dsp-capture-e-check.json](data/arm-dsp-capture-e-check.json), `sy_key_words`; 60 voiced programs): the pitch word (`0x921A6`, `0x921A7` for the second voice) and the kernel base `0x9243B` vary with the key; the record pairs `0x9240A..0x92413` vary with the key and with the program (octave shift and transpose enter the effective key); the gains `0x92420 / 0x92421` and `0x92432` are constant; `0x92414` repeats the reset and prepare values. Further voices repeat the block at a stride of `0x38` words (`0x92442 .. 0x92473`, `0x9247A ..`, ..).
+The words in the table of section 1 vary as follows ([arm-dsp-capture-e-check.json](data/arm-dsp-capture-e-check.json), `sy_key_words`; 60 voiced programs): the pitch word (`0x921A6`, `0x921A7` for the second voice) and the kernel base `0x9243B` vary with the key; the record pairs `0x9240A..0x92413` vary with the key and with the program (octave shift and transpose enter the effective key); the gains `0x92420 / 0x92421` and `0x92432` are constant in that set (`0x92432` is not: it carries the stroke's loop decay, [synth-sample-loop-words](synth-sample-loop-words.md)); `0x92414` repeats the reset and prepare values. Further voices repeat the block at a stride of `0x38` words (`0x92442 .. 0x92473`, `0x9247A ..`, ..).
 
 ## 4. The whole stream by engine
 

@@ -107,6 +107,7 @@ mod tests {
             zones,
             strokes: vec![],
             style: None,
+            unison: None,
         }
     }
 

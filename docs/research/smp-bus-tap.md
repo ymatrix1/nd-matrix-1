@@ -82,5 +82,5 @@ python tools/program_rank_smp.py --chain chain.jsonl --csv docs/research/data/pr
 ## Follow-ups
 
 1. Which words close the post stage gate after ~2,300 frames (watch `DM(0xB2031..0xB2032)` with the `W` command).
-2. Layer B of the 33 two-layer programs (bus address per program) and a second release program (low velocity key-up, `F15` below 1.0).
+2. Layer B of the two-layer programs is measured ([piano-layer-b-bus](piano-layer-b-bus.md)). Open: a second release program (low velocity key-up, `F15` below 1.0).
 3. The dry native piano render for the level (D216).

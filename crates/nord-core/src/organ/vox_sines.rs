@@ -60,7 +60,39 @@ fn group_phase(data: &VoxData, j: usize) -> u64 {
     u64::from(data.sine_start[g]) << 32
 }
 
+/// Pitch of the stand-in sine of bucket 0 (C8), in Hz.
+///
+/// ASSUMED: one sine per row from C8 up in equal temperament, unit level. It keeps the top rows
+/// audible without the OS update file; no firmware words.
+const STAND_IN_HZ: f64 = 4186.009;
+
 impl VoxSines {
+    /// Bank without the OS update file: one unit sine per bucket (the other sines at zero level),
+    /// pitched from [`STAND_IN_HZ`], with a Taylor polynomial for `sin(pi u / 2)`.
+    pub(super) fn stand_in(fs: f32) -> Self {
+        use std::f64::consts::FRAC_PI_2 as H;
+        let mut s = Self {
+            phase: [0; SINES],
+            // phase step per firmware frame as a fraction of 2^32 (`base` is 1.0)
+            ladder: std::array::from_fn(|j| {
+                let hz = STAND_IN_HZ * ((j % BUCKETS) as f64 / 12.0).exp2();
+                hz / FIRMWARE_FRAME_RATE_HZ * COUNTS
+            }),
+            gain: std::array::from_fn(|j| if j < BUCKETS { 1.0 } else { 0.0 }),
+            poly: [
+                (-H.powi(7) / 5040.0) as f32,
+                (H.powi(5) / 120.0) as f32,
+                (-H.powi(3) / 6.0) as f32,
+                H as f32,
+            ],
+            base: WORD as u32,
+            bucket: std::array::from_fn(|j| (j % BUCKETS) as u8),
+            scale: 1.0,
+        };
+        s.set_sample_rate(fs);
+        s
+    }
+
     /// Bank at the image start phases, engine rate `fs`.
     pub(super) fn new(fs: f32, data: &VoxData) -> Self {
         let mut s = Self {
@@ -105,7 +137,8 @@ impl VoxSines {
 }
 
 #[cfg(test)]
-/// Bucket of sine `j` (closed form of the image table): `DM(0x95E22 + 2 (j >> 1)) + (j & 1)` (VERIFIED, `vox_image` check).
+/// Bucket of sine `j` (closed form of the image table): `DM(0x95E22 + 2 (j >> 1)) + (j & 1)`
+/// (VERIFIED, `tools/organ_vox_image.py check`).
 fn bucket(j: usize) -> u8 {
     match j {
         0..=11 => j as u8,
@@ -203,6 +236,24 @@ mod tests {
         let a = rate(FIRMWARE_FRAME_RATE_HZ as f32, 1.0);
         assert!((rate(48_000.0, 1.0) / a - 1.0).abs() < 1e-6);
         assert!((rate(48_000.0, 1.01) / a - 1.01).abs() < 1e-6);
+    }
+
+    #[test]
+    fn the_stand_in_bank_puts_one_unit_sine_in_every_bucket() {
+        let mut bank = VoxSines::stand_in(48_000.0);
+        let mut out = [0.0f32; BUCKETS];
+        let mut peak = [0.0f32; BUCKETS];
+        for _ in 0..4800 {
+            bank.step(1.0, &mut out);
+            for (p, v) in peak.iter_mut().zip(out) {
+                *p = p.max(v.abs());
+            }
+        }
+        assert!(peak.iter().all(|&p| p > 0.99 && p < 1.001), "{peak:?}");
+        let before = bank.phase[0];
+        bank.step(1.0, &mut out);
+        let cycles = bank.phase[0].wrapping_sub(before) as f64 / (COUNTS * COUNTS);
+        assert!((cycles * 48_000.0 - STAND_IN_HZ).abs() < 0.1);
     }
 
     #[test]

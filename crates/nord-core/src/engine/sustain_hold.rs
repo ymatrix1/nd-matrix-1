@@ -55,6 +55,24 @@ impl Stage4Engine {
         self.sustain_holds(layer) || self.pedals.sost_captured[layer as usize] & bit(note) != 0
     }
 
+    /// Releases what the sustain pedal of `layer` deferred, once nothing holds it any more.
+    /// `was_full`: the pedal was fully down until now, which a Synth layer under the firmware
+    /// rules releases differently (`SynthLayer::release_full_pedal`). ASSUMED: SUSTPED switched
+    /// off on a full pedal counts as that lift (not run on the ARM).
+    pub(super) fn release_lifted(&mut self, layer: LayerId, was_full: bool) {
+        let synth = match layer {
+            _ if !(was_full && self.firmware_sustain_hold) => return self.release_held(layer),
+            LayerId::SynthA | LayerId::SynthB | LayerId::SynthC => layer,
+            _ => return self.release_held(layer),
+        };
+        let mask = self.take_held(synth);
+        match synth {
+            LayerId::SynthA => self.synth_a.release_full_pedal(mask),
+            LayerId::SynthB => self.synth_b.release_full_pedal(mask),
+            _ => self.synth_c.release_full_pedal(mask),
+        }
+    }
+
     /// A press (`down`) or release edge of the sostenuto pedal for the organ and synth layers.
     /// SUSTPED gates it, as it gates sustain.
     ///

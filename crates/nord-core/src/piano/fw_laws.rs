@@ -41,14 +41,19 @@ impl PianoLayer {
     /// Engine-path key-up scale under `firmware_soft_release`: the engine constant times the
     /// ratio of the soft to the normal firmware key-up level. `None` when the switch or the model
     /// is absent.
-    pub(super) fn soft_release_key_up_scale(&self, note: u8, velocity: u8) -> Option<f32> {
+    pub(super) fn soft_release_key_up_scale(
+        &self,
+        note: u8,
+        velocity: u8,
+        string_res: bool,
+    ) -> Option<f32> {
         let model = self.level_model().filter(|_| self.firmware_soft_release)?;
         if !self.soft_key_up() {
             return Some(KEY_UP_SCALE);
         }
         let touch = self.touch_curve();
-        let (_, normal) = model.key_up(note, velocity, touch, false)?;
-        let (_, soft) = model.key_up(note, velocity, touch, true)?;
+        let (_, normal) = model.key_up(note, velocity, touch, false, string_res)?;
+        let (_, soft) = model.key_up(note, velocity, touch, true, string_res)?;
         Some(KEY_UP_SCALE * (soft as f32 / normal.max(1) as f32))
     }
 }
@@ -152,19 +157,26 @@ mod tests {
     #[test]
     fn soft_release_lowers_the_key_up_sample() {
         let mut piano = layer(1, 2);
-        assert_eq!(piano.soft_release_key_up_scale(60, 90), None, "switch off");
+        assert_eq!(
+            piano.soft_release_key_up_scale(60, 90, true),
+            None,
+            "switch off"
+        );
         piano.firmware_soft_release = true;
         // Soft byte -10 against normal byte 0: twenty level steps quieter.
         let model = piano.level_model().unwrap();
         let word = |soft| {
             let touch = piano.touch_curve();
-            model.key_up(60, 90, touch, soft).unwrap().1 as f32
+            model.key_up(60, 90, touch, soft, true).unwrap().1 as f32
         };
-        let scale = piano.soft_release_key_up_scale(60, 90).unwrap();
+        let scale = piano.soft_release_key_up_scale(60, 90, true).unwrap();
         assert_eq!(scale, KEY_UP_SCALE * (word(true) / word(false)));
         assert!(scale > 0.0 && scale < KEY_UP_SCALE, "{scale}");
         piano.soft_release = false;
-        assert_eq!(piano.soft_release_key_up_scale(60, 90), Some(KEY_UP_SCALE));
+        assert_eq!(
+            piano.soft_release_key_up_scale(60, 90, true),
+            Some(KEY_UP_SCALE)
+        );
     }
 
     #[test]

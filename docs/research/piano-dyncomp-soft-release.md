@@ -45,25 +45,60 @@ It acts only when file byte `0x43C` is 1. That byte is 0 on Bright Grand Sml, St
 
 All times assume an SMP update rate of 43,402.34 / 2 Hz (ASSUMED).
 
-## 4. String Res (not ported here)
+## 4. String Res gate byte (D1373)
 
-The ARM gates the resonance job on file byte `0x54B`: 0 on Clavinet D6, all 11 Electric sounds, DigiGrand 1 and 2, DX RubbaTines, DX7, Hybrid EP, Bright Grand Sml, EGrand 3 Sml, Marimba and Vibraphone (EMPIRICAL, one-off run at the job call). The engine's `--piano-type-gating` rule (Electric or Sml) misses Clavinet D6, DX RubbaTines, DX7, Marimba and Vibraphone.
+| Item | Result | Tag |
+|---|---|---|
+| Field | File byte `0x54B` is kept at `sound + 0x641C` (a run with the byte patched changes that address and `+0x5DA2` only) | EMPIRICAL (one-off run) |
+| Gate | `0xC00BD7D0..0xC00BD7E8` calls the job `0xC00AE174` only with the layer's String Res (`core + 0x352`) on and `sound + 0x641C` non-zero; `0xC00AF100` skips on zero too | VERIFIED (listing) |
+| Extra voice | With the byte patched to 0 on Velvet Grand the note-on level calls are the same: the damper-down stroke does not depend on it | EMPIRICAL (one-off run) |
+| Factory files with 0 | Clavinet D6, the 11 Electric sounds, DigiGrand 1 and 2, DX RubbaTines, DX7, Hybrid EP, Bright Grand Sml, EGrand 3 Sml, Marimba, Vibraphone (21 of 38) | VERIFIED (file bytes) |
 
-## 5. Differences from the engine found on the way (open)
+The job is the one `Piano String Res Level` scales ([piano-string-res](piano-string-res.md) s3); its output is not ported. The engine stands 12 invented resonators in its place, so the port silences those for a sound with 0: `--firmware-piano-string-res-gate` (`PianoLayer::firmware_string_res_gate`, default off). That the resonators stand for this job is ASSUMED. `--firmware-piano-string-res` already silences them for every sound.
 
-1. **Key-up record choice.** At note 60, velocity 90, the ARM plays the key-up sample of EP1 and Bright Grand Sml at full level; `NpnoLevel::key_up` picks another record (0.91 and 0.93). Confirmed with `tools/arm_piano_keyup.py --scenario plain --velocity 90 --skip-spin` for EP1. Velvet Grand agrees at velocities 40, 90 and 127.
-2. **String Res moves the key-up record.** With String Res off, Velvet Grand's key-up record offset is 10 to 11 lower at velocities 90 and 127 than with it on. The engine models the String Res on case only.
+Factory programs: 52 piano layers in 48 programs have String Res on and a sound with byte 0 (all 21 sounds; `cargo test -p nord-core --lib -- factory_program_census` with the bank present).
+
+`--piano-type-gating` (manual rule: Electric or `Sml`) is unchanged; it misses Clavinet D6, DX RubbaTines, DX7, Marimba and Vibraphone.
+
+## 5. Key-up record (D1373)
+
+The key-up selector `0xC00A22B0` starts at a position `p` that each voice stores at note-on, not at the main stroke's byte `0x33` as D1107 had it.
+
+| Item | Result | Tag |
+|---|---|---|
+| Stored value | `p = max(selection position, record byte 0x05)` (`0xC00A2130..0xC00A218C`; library versions 2 and 3 store the position alone) | VERIFIED (listing) |
+| Selection position | Damper-down voice: the main record's byte `0x33`. Second normal stroke: `T + 20`. Single voice: `T` | VERIFIED (the ARM records below) |
+| Which voice | The two voices tie in the score of `0xC003A8E4`, and the first one built (the extra one) wins | VERIFIED from a fresh boot per note |
+| Check | Record and `F15` word equal to the ARM in 180 of 180 runs (EP1, Bright Grand Sml, Velvet Grand, Black Upright, Wurlitzer 1; notes 36, 60, 84; velocities 20, 40, 64, 90, 110, 127; String Res on and off) | VERIFIED (`tools/arm_piano_keyup_select.py`; 12 of the words are in `key_up.rs` tests) |
+| String Res off | The extra voice is the second normal stroke, so `p` and the record move. Sounds without a damper-down stroke behave so in both states | VERIFIED (same runs) |
+| Older voices | With voices of earlier notes still in the slots, the main voice can win the tie: 13 of 180 points of a run that reused one booted machine started from the main voice's `p` (5 of them then picked another record) | EMPIRICAL (one-off run), not modelled |
+
+This closes both differences found earlier: the EP1 and Bright Grand Sml records, and the move with String Res off.
+
+The port is part of the opt-ins that play the firmware key-up record (`--piano-keyup-fw`, `--piano-slew-fw`, `--firmware-piano-soft-release`). The default render does not use it. Against the old start position, the record changes for some note and velocity on 36 of the 38 factory sounds (not Clavinet D6, which has no key-up stroke, or Marimba): 134 piano layers in 117 factory programs (one-off comparison with the old law, not committed).
+
+## 6. Shaped and ramp releases (not ported)
+
+Soft Release itself needs nothing more for these types: a shaped release sends the same release words with it off and on (only the key-up level changes), and a timed ramp turns exponential with it on. Both are in `--firmware-piano-soft-release`. What is missing is their normal (Soft Release off) envelope.
+
+| Type | Finding (EP1 and DX7, note 60, velocity 90, one-off runs) | Tag |
+|---|---|---|
+| Shaped | The note-off writes `F11 = 0`, `F14 = 0x3F80E972`, `F12 = 0xBBEABC00`, `F16 = 1.0` on the note's records: `u` starts at 1 and falls faster each update (`u' = max(F12 + F14 u, 0)`), and the gain is multiplied by `u`. This is the recursion of `smp_slew.rs` | EMPIRICAL |
+| Shaped | The two words are not stored in the ARM image; the ARM computes them. The law over release code, key and sound is not traced | open |
+| Timed ramp | The note-off writes `F16 = 1.0` (hold) on the note's record and nothing in the next 0.5 s of the harness ends it | EMPIRICAL, mechanism unknown |
+
+Not ported: one pair of words for one note is not a law, and a fitted shape would be invented. Factory programs that use these sounds: 73 layers in 69 programs (shaped), 9 in 9 (ramp); of the 5 programs with Soft Release on, one uses a shaped sound and none a ramp.
 
 ## Implications
 
 - `--firmware-piano-dyn-comp-law` (`PianoLayer::firmware_dyn_comp_law`) ports section 2. Default off.
 - `--firmware-piano-soft-release` (`PianoLayer::firmware_soft_release`) ports the key-up table and, for the engine envelope, the release codes: the ratio of soft to normal time on the engine's 80 ms (the base is ASSUMED). Default off. The `--piano-slew-fw` envelope is not changed by it.
-- Reproduce: `cargo test -p nord-core --lib -- npno_level velocity_curve fw_laws` (factory words when the bank is present) and `tools/arm_piano_dyncomp.py live`.
+- `--firmware-piano-string-res-gate` ports section 4. Default off.
+- Reproduce: `cargo test -p nord-core --lib -- npno_level velocity_curve fw_laws gating` (factory words when the bank is present), `tools/arm_piano_dyncomp.py live`, `tools/arm_piano_keyup_select.py`.
 
 ## Follow-ups
 
 - Hardware clip: one v6 grand, soft and hard notes, Dyn Comp off and 3; one EP key release with Soft Release off and on (OQ73).
-- The two open differences of section 5.
 - Soft Release at a pedal lift and at half pedal (only the plain key release was run).
-- Shaped and ramp releases; the shaped table is firmware data and would be loaded at run time (D128).
-- The String Res byte of section 4.
+- Trace the ARM code that computes the shaped release words, and what ends a timed ramp.
+- The voice the key-up takes `p` from when older voices are still in the slots.

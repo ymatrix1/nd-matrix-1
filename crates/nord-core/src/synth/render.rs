@@ -192,8 +192,8 @@ impl SynthLayer {
         // Opt-in `p_block` (empirical fit, `p_block.rs`): its shape word stands in for an unset
         // `strip_shape`, its gain and second oscillator apply to the saw / shape stages.
         // The per-wave table replaces the single block and scales every oscillator path.
-        let table_block = self
-            .p_table
+        let p_table = self.effective_p_table();
+        let table_block = p_table
             .filter(|_| strip.is_some())
             .map(|t| t.block(self.p_wave));
         let p_block = if strip.is_some() {
@@ -223,7 +223,10 @@ impl SynthLayer {
         };
         let table_gain = match table_block {
             Some(_) if fw_stage => GAIN_PER_P16,
-            Some(b) if shape_stage.is_none() => b.gain,
+            Some(b) if shape_stage.is_none() => self
+                .lle_level
+                .filter(|_| self.lle_table())
+                .unwrap_or(b.gain),
             _ => 1.0,
         };
         let waveform = if strip.is_some()
@@ -248,7 +251,7 @@ impl SynthLayer {
         // Verified-words table (the default since D81, `--synth-p verified`): the unison stages read the ARM words.
         let stage_words = self
             .stage_words
-            .filter(|_| self.p_table.is_some_and(|t| t.words));
+            .filter(|_| p_table.is_some_and(|t| t.words));
         let stage_ctrl = if self.strip_stage == Some(FwStage::ShapeSquare) {
             self.strip_shape.unwrap_or(0.5)
         } else {
@@ -618,14 +621,15 @@ impl SynthLayer {
                         let id = super::fw_wave_tables::table_id(self.wavetable_index);
                         let tab = super::fw_wave::wave_table(id);
                         let i_sy = eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ;
-                        let y = super::fw_wave::wave_bank_sample(
+                        let [l, r] = super::fw_wave::wave_bank_sample(
                             &mut v.stage.wb,
                             tab,
                             super::fw_wave_words::WaveWords::for_unison(self.unison),
                             dt,
                             i_sy,
                         );
-                        (y, None)
+                        // one voice: both lanes are the same, keep the mono path
+                        (l, (self.unison > 0).then_some(r))
                     } else if uni_count > 0 {
                         let mut acc = (0.0f32, 0.0f32);
                         for (k, voice) in UNISON_VOICES[uni_level][..uni_count]
@@ -666,7 +670,23 @@ impl SynthLayer {
                             // glide, vibrato, bend) every sample, same as the legacy placeholder;
                             // the table and P / ARM words are the layer-constant program (TD-05),
                             // only the position word, pitch term and depth are rebuilt per sample.
-                            let inp = program.inputs_at(fm_midi_of_freq(eff_freq), fm_amt);
+                            // The stage reads the spread word `s5` (`fw_fm::depth`).
+                            let x = super::fw_fm::depth::Depth {
+                                knob: self.fm_amount,
+                                lfo_amount: ctrl_lfo,
+                                lfo_val,
+                                env_amount: if self.osc_env_to_pitch {
+                                    0.0
+                                } else {
+                                    self.osc_env_amount
+                                },
+                                env_level: v.oenv,
+                                velocity: self.osc_env_velocity.then_some(v.velocity),
+                            }
+                            .value();
+                            let inp = program
+                                .inputs_at(fm_midi_of_freq(eff_freq), x)
+                                .with_unison(self.unison);
                             let (l, r) = stream.next_sample(&inp, &program.table, self.sample_rate);
                             (l, Some(r))
                         }
@@ -705,7 +725,24 @@ impl SynthLayer {
                                 .sample_kernel_by_key
                                 .then(|| crate::sinc::key_rule::kernel_for_key(v.note));
                             let step = v.sample_step * f64::from(pitch_mod) * follow;
-                            let (sl, sr) = if uni_count > 0 {
+                            let plan = v
+                                .sample_unison
+                                .filter(|p| usize::from(p.level) == uni_level);
+                            let (sl, sr) = if let Some(plan) = plan {
+                                // The firmware's Unison (`sample_pitch_fw`, `sample_unison.rs`).
+                                let gain = self.unison_gain.clamp(0.0, 8.0);
+                                let (l, r) = super::sample_unison::render(
+                                    v,
+                                    sound,
+                                    &plan,
+                                    &self.sinc_kernels,
+                                    step,
+                                    gain,
+                                    kernel_key,
+                                    self.sample_deemphasis,
+                                );
+                                (l, Some(r))
+                            } else if uni_count > 0 {
                                 // Unison (manual p.36): detuned, panned copies of the same recording.
                                 let mut acc = (0.0f32, 0.0f32);
                                 let mut any_alive = false;
@@ -875,12 +912,16 @@ impl SynthLayer {
             let fw_co =
                 (strip.is_some() || self.filter_engine == FilterEngine::Firmware).then(|| {
                     let fc = if strip.is_some() {
+                        let stage3 = fw_kind == FwFilterType::Stage3;
                         let scaled = voice_cutoff
                             * if fw_cutoff {
                                 1.0
                             } else if let Some(u) = self.fw_filter_law {
                                 u
-                            } else if self.p_table.is_some() {
+                            } else if stage3 {
+                                // the chip's own cutoff word; the fitted factors belong to Lp12
+                                1.0
+                            } else if p_table.is_some_and(|t| !t.lle) {
                                 row_type_cutoff_scale_with(
                                     self.p_wave,
                                     p_block.map_or(1.0, |p| p.cutoff_scale),
@@ -895,8 +936,9 @@ impl SynthLayer {
                             } else {
                                 p_block.map_or(1.0, |p| p.cutoff_scale)
                             };
-                        if knob_words {
-                            // no idle-ramp round trip: only the firmware `R` clip
+                        if knob_words || stage3 {
+                            // no idle-ramp round trip (it caps near 10.9 kHz): only the firmware
+                            // `R` clip
                             scaled.min(super::fw_hz_of_r(super::FW_R_CLIP))
                         } else {
                             v.fw_memo.strip_cutoff(scaled)
@@ -904,15 +946,18 @@ impl SynthLayer {
                     } else {
                         voice_cutoff
                     };
-                    let res =
-                        if strip.is_some() && (self.fw_resonance || self.fw_filter_law.is_some()) {
-                            match smoothed_pos {
-                                Some(pos) => pos / 127.0,
-                                None => super::fw_filter_law::resonance_for_table(self.resonance),
-                            }
-                        } else {
-                            self.resonance
-                        };
+                    let res = if strip.is_some()
+                        && (self.fw_resonance
+                            || self.fw_filter_law.is_some()
+                            || fw_kind == FwFilterType::Stage3)
+                    {
+                        match smoothed_pos {
+                            Some(pos) => pos / 127.0,
+                            None => super::fw_filter_law::resonance_for_table(self.resonance),
+                        }
+                    } else {
+                        self.resonance
+                    };
                     if ladder_law && (self.fw_ladder_rate || self.fw_ladder_host_rate) {
                         // Pole of the firmware position (Hz at the stage rate), matched at the host
                         // rate; the default keeps the 48 kHz cutoff of the D276 fit (D337).
@@ -1002,7 +1047,10 @@ impl SynthLayer {
                 false => (1.0, env_gain),
             };
             let driven = |x| match drive {
-                true => super::fw_voice_drive::fw_voice_drive(x * drive_in, self.filter_drive),
+                true => {
+                    let model = self.filter_model;
+                    super::fw_voice_drive::fw_voice_drive(x * drive_in, self.filter_drive, model)
+                }
                 false => x,
             };
             let filtered_l = driven(filtered_l);

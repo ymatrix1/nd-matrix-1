@@ -313,6 +313,11 @@ pub struct GlobalProgramDecoded {
     /// GLOBAL effect modes (`Edt_Com_kEffects{Cmp,Dly,Rvb}Global`, see [`super::program_flags`]).
     #[serde(default)]
     pub global_fx: super::program_flags::GlobalFxFlags,
+    /// `Edt_Com_kMasterClockKbdSync`, the stored value 0..=2 (header bits 43..45); read-only
+    /// (`pack` keeps the stored bits). VERIFIED: value 2 restarts the clock on a key
+    /// (`docs/research/pump-clock-boot-pools.md`).
+    #[serde(default)]
+    pub master_clock_kbd_sync: u8,
     /// KB Hold and pitch stick switches (see [`super::program_perf`]). Filled by
     /// [`ProgramDecoded::from_cbin_file`]; read-only.
     #[serde(default)]
@@ -343,6 +348,7 @@ impl Default for GlobalProgramDecoded {
             kb_zone: super::kb_zone::default_codes(),
             synth_sustain: super::synth_sustain::default_flags(),
             global_fx: Default::default(),
+            master_clock_kbd_sync: 0,
             performance: Default::default(),
             raw_payload: Vec::new(),
         }
@@ -431,6 +437,7 @@ impl GlobalProgramDecoded {
             kb_zone: super::kb_zone::default_codes(),
             synth_sustain: super::synth_sustain::default_flags(),
             global_fx: super::program_flags::GlobalFxFlags::read(slice)?,
+            master_clock_kbd_sync: slice[5] >> 3 & 3,
             performance: Default::default(),
             raw_payload: slice[..Self::PAYLOAD_LEN].to_vec(),
         })
@@ -612,6 +619,17 @@ impl ProgramDecoded {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_keyboard_sync_value_is_read_from_bits_43_to_45_alone() {
+        let mut payload = vec![0u8; GlobalProgramDecoded::PAYLOAD_LEN];
+        for value in 0..3u8 {
+            // every neighbouring bit of byte 5 set, the two value bits replaced
+            payload[5] = 0b1110_0111 | value << 3;
+            let got = GlobalProgramDecoded::unpack(&payload).unwrap();
+            assert_eq!(got.master_clock_kbd_sync, value);
+        }
+    }
     use crate::cbin::synth_preset::SynthLayerDecoded;
     use crate::organ::OrganModel;
     use crate::piano::PianoTimbre;

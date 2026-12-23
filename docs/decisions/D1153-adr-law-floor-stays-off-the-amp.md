@@ -1,6 +1,7 @@
 ### D1153. `--synth-fw-adr-law` keeps the 0.5 decay floor off the amp
 
 - **Status:** proposed 2026-12-22
+- **Superseded in part:** by [D1380](D1380-filter-env-has-no-floor.md): the filter no longer keeps the floor. The amp half stands.
 - **Decided by:** task of the parent session (fix the consumer, not the verified values); owner to confirm.
 - **Context:** the switch moved factory programs by up to 14 dB with two new clipping programs ([optin-batch-measurement](../research/optin-batch-measurement.md)). The strip path used the chain floor as amp gain, which D210 tagged ASSUMED ([synth-adr-sustain-consumer](../research/synth-adr-sustain-consumer.md)).
 - **Decision:** with the switch the amp takes the settled, velocity scaled attack only. The filter keeps the attack and the floor. This replaces the amp half of D210 in the engine; the chain facts of D210 stand.

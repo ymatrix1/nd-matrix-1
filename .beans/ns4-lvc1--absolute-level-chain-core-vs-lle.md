@@ -20,10 +20,13 @@ Make the native core match the firmware and hardware absolute levels, with the L
 - [x] Stage constants pinned by tests (`level_chain.rs`, `engine/tests_level_chain.rs`)
 - [x] Opt-in flag only if a stage is proven: none proven in the core (FX1 is LLE only), none added
 - [x] Confirm the FX1 gain per program and trace the 0.811 factor (ns4-fx1g, D475)
+- [x] Piano FX1 words ported opt-in; piano and Vox checked against the LLE ([piano-organ-lle-balance](../docs/research/piano-organ-lle-balance.md))
+- [x] B3 and Pipe operands found and ported opt-in ([organ-pipe-b3-chain](../docs/research/organ-pipe-b3-chain.md))
+- [ ] Farfisa and the remaining organ residuals against the LLE lane
 - [ ] Hardware synth, organ and piano clips at a known fader (OQ86)
 
 ## Out of Scope
 Default audio changes (D22 / D136 guard and owner approval).
 
 ## Summary of Changes
-New `crates/nord-core/src/level_chain.rs` (10 tests), `engine/tests_level_chain.rs` (2 tests), research note, D369, OQ24 and ROADMAP lines. No render change. 2026-12-23: the D49 25 dB piano / organ spread is budgeted stage by stage (`docs/research/level-spread-budget.md`): 18.9 dB on the same clips, per clip.
+New `crates/nord-core/src/level_chain.rs` (10 tests), `engine/tests_level_chain.rs` (2 tests), research note, D369, OQ24 and ROADMAP lines. No render change. 2026-12-23: the D49 25 dB piano / organ spread is budgeted stage by stage (`docs/research/level-spread-budget.md`): 18.9 dB on the same clips, per clip. 2026-12-23: `--firmware-piano-fx1` (default render unchanged), `tools/lle_piano_organ_balance.py`.

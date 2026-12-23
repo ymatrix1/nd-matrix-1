@@ -12,7 +12,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. `agy` was not consulted: the 
 |---|---|---|
 | Voice records and levels | the emulator's stroke record and Q23 level equal the ARM's level word `F15` in 54 of 54 grid points (Felt Upright 48, Velvet Grand 6) | VERIFIED (runs below) |
 | Sample start, interpolation, decode | the SMP voice loop equals the Rust sample path bit for bit on real pages ([smp-voice](smp-voice.md)); the gain has no ramp ([smp-slew](smp-slew.md) s6) | VERIFIED |
-| **Hold-decay rate word `F17`** | `F17 = 1 - d / 2^24`, `d = 2 * round(-s * 2^(semitones / 12))`, `s` the big-endian `i16` at stroke record byte `0x3C`, `semitones` the playback pitch above the stroke root: **48 of 48** Felt Upright points (notes 40 / 48 / 57 / 66 / 72 / 84 x velocities 10 / 30 / 50 / 64 / 80 / 100 / 115 / 127, all on the root pitch) and **7 of 7** Velvet Grand points (notes 60 and 72 on the root; note 57 is 1 semitone above its root: `-2s = 336 / 288 / 180` becomes `d = 356 / 306 / 190`) | VERIFIED (rounding nearest and the cents term ASSUMED) |
+| **Hold-decay rate word `F17`** | Read from the stroke record, not computed: record bytes `0x36..0x6E` are 14 big-endian Q23 words, and the note-on takes entry `min(root + 1 - note, 13)`, `F17 = word / 2^23` (loader `0xC00AB230`, reader `0xC00A90A0`). Entry 1 is `2^23 + s`, `s` the `i16` at byte `0x3C` (14,461 of 14,461 factory strokes). Corrected by D1383: the law `d = 2 * round(-s * 2^(semitones / 12))` given here before matches 86 % of the entries and is 1 off in the rest; tuning cents never enter | VERIFIED (listing, ARM runs) |
 | Old engine law | `rate_for` interpolated Velvet Grand note-on words over velocity and key and was used for every sound: up to 21 % off on Velvet (note 72, velocity 30: 550 against 454) and **73 % off on Felt Upright** (velocity 100, note 57: `d = 184` against 318, time constant 4.2 s against 2.4 s) | VERIFIED runs |
 | Attack | the oracle gain is flat from the first update (no ramp), so the attack of the oracle note is the decoded sample's own onset, the same as the emulator's: **the oracle does not reproduce a slower or faster attack than the emulator** | VERIFIED (single-note renders, [piano-attack-fw](piano-attack-fw.md) s1) |
 
@@ -24,7 +24,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. `agy` was not consulted: the 
 
 ## 3. Change (opt-in, `--piano-slew-fw` only)
 
-`VoiceLevel::decay` carries the record field; `slew_voice::rate_from_record(decay, semitones)` replaces the Velvet-only `rate_for` table in `extra_voice.rs`. No default, `render_hash` or golden changes.
+`VoiceLevel::rate_word` carries the table entry (D1383; before it was the field `decay` with a computed pitch ratio); `slew_voice::rate_from_word` replaces the Velvet-only `rate_for` table in `extra_voice.rs`. No default, `render_hash` or golden changes.
 
 ## 4. Effect on the clips (transcribed velocities and pedal, `emu_vs_hw.py`, chain + slew)
 
@@ -50,5 +50,5 @@ The oracle chain (record selection, level word, rate word, sample decode and int
 ## Follow-ups
 
 - Decode the firmware voice list of damper-down strokes, then re-run the clips with the slew on pedal-down notes.
-- ARM runs on notes 2 to 11 semitones above the root and on notes with a tuning offset to confirm the rounding and cents terms of the rate law.
+- Answered (D1383): no factory keymap puts a note more than one semitone above its root, and the word is a table entry with no rounding or cents term at note-on.
 - Single-note hardware recording for the attack time and the absolute level.

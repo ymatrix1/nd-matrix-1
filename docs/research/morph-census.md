@@ -131,7 +131,7 @@ uv run --with unicorn python tools/arm_arp_range.py run target/fw_unpacked/bank0
 | Osc Env Amount without Env To Pitch on an analog wave | ported since as the opt-in `--synth-fw-osc-ctrl` ([note](synth-osc-env-analog-and-amp-smoothing.md)); the default still drives only the FM and wavetable paths |
 | Wormhole Organ synth C, filter frequency depth 97 | no change in the four note render, not diagnosed |
 | Depths on a unit that is off | the engine drops them for a disabled FX unit (s3); silent either way |
-| Physical panel wheel and pedal jack | not observed: the three sources were driven as MIDI (CC1, CC11, channel aftertouch). The morph group cells stayed zero in the emulator, so the path from the panel controls to the group value is ASSUMED to follow the same law |
+| Physical panel wheel and pedal jack | This census drove the three sources as MIDI (CC1, CC11, channel aftertouch). Wheel, checked 2026-12-23 at one position only: a converter sample injected at full travel sends the same words as CC1 = 127 on two programs ([panel-analog-inputs](panel-analog-inputs.md)). The physical wheel, its calibration and equality with CC1 at other positions are open. Pedal jack: not observed end to end, so ASSUMED to follow the law of CC11 |
 | Organ drawbars, Leslie speed, arp rate, `kCCValue1/2` | no factory program morphs them (s3); not played |
 
 ## 8. Fx2 rate (`kFx2Rate`)

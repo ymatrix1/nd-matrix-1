@@ -45,6 +45,9 @@ pub struct SynthSampleSound {
     /// Per-sample preset of the `.nsmp4` `\0sty` chunk (`None`: synthetic or chunk missing, the
     /// layer then uses the `ASSUMED` constants of `synth::sample_preset`).
     pub style: Option<crate::cbin::SampleStyle>,
+    /// Unison neighbours and width of the sample (`None`: not from an `.nsmp4`); read with
+    /// `sample_pitch_fw` (`synth/sample_unison.rs`).
+    pub unison: Option<crate::cbin::SampleUnison>,
 }
 
 impl SynthSampleSound {
@@ -78,6 +81,7 @@ impl SynthSampleSound {
                 deemphasis: None,
             }],
             style: None,
+            unison: None,
         }
     }
 
@@ -87,6 +91,7 @@ impl SynthSampleSound {
             name: name.to_string(),
             zones,
             style: None,
+            unison: None,
         }
     }
 
@@ -171,6 +176,7 @@ impl SynthSampleSound {
             name: inst.name,
             zones,
             style: inst.style,
+            unison: inst.unison,
         })
     }
 

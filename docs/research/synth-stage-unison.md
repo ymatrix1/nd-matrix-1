@@ -75,7 +75,7 @@ With effects off, five of six are within 2.7 dB (worst before: 7.2 among the fiv
 ## Not covered
 
 - No LLE tap of a single-oscillator stage with Unison above 0, and no hardware recording: the lane-to-output routing is the reading of the WAVE stage (`fw_wave.rs`), not traced per stage.
-- Start phases of the added lanes and oscillators of the single-oscillator stages are the engine's unison phases (ASSUMED; free running in the DSP).
+- Start phases of the added lanes and oscillators of the single-oscillator stages are the engine's unison phases, or 0 with `--synth-unison-sync` (ASSUMED in both cases; only PURE square and saw were measured, [synth-unison-phase](synth-unison-phase.md)).
 - MULTI and SUPER: a later note does not continue the channel's phases, and the channel allocation across layers is not modelled.
 - Start phases on a hardware instrument, and after it has played.
 - SUPER 2..4: the word mix has no golden vectors; lane y is pinned to lane x by the mirror symmetry of the model.

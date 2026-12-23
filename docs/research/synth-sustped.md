@@ -91,7 +91,7 @@ Reader of the flag: the layer pedal handler `0xC00C7CE0` reads client `+0x5EB8` 
 
 Engine: opt-in `Stage4Engine::firmware_sustain_hold` / `--firmware-sustain-hold` (half pedal and sostenuto for organ and synth layers, with the latch) and `SynthLayer::firmware_restrike` / `--firmware-synth-restrike` (a new voice per strike; with 16 voices a layer against 48 shared slots it steals sooner). Both off by default (D22).
 
-Not settled: mono and legato under the pedal (editing the voice mode had no effect in the harness), arpeggiator and KB Hold, sample-wave voices (the voice record carries a "pedal full" word whose consumer was not traced), release timing on hardware.
+Mono and Legato under the pedal were run by booting a patched program instead ([synth-voice-mode](synth-voice-mode.md) section 5); editing the voice mode had no effect in this harness. The "pedal full" flag named there is one consumer of the word below. Not settled: arpeggiator and KB Hold, sample-wave voices (the voice record carries a "pedal full" word whose consumer was not traced), release timing on hardware.
 
 ## Implications
 

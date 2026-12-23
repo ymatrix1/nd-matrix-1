@@ -2,6 +2,8 @@
 
 - **Checked:** 2026-12-22
 - **Sources (local, never committed):** factory bank v1.66; `optin_sweep`; LLE (`lle_engine_run`, boot logs from `tools/arm_bulk_tables.py capture` of three edited PURE saw programs); `sharc-sys` taps of the ORG core 2 envelope frame. Background: [synth-env-law](synth-env-law.md), [synth-env-rates-settled](synth-env-rates-settled.md), [synth-env-pass-period](synth-env-pass-period.md).
+- **Superseded in part (2026-12-23):** the filter floor kept here is removed, D1380, [synth-filter-env-floor](synth-filter-env-floor.md). Text below is as measured then.
+- **Since 2026-12-23** the full emulation does observe the amp: it has no 0.5 stop ([synth-amp-env-no-stop](synth-amp-env-no-stop.md)).
 - **Question:** why does `--synth-fw-adr-law` move factory programs by up to 14 dB and add clipping programs, and which stage of its consumer is wrong?
 
 ## 1. Cause
@@ -71,3 +73,24 @@ The consumer was checked: one pass is 2 DSP frames, converted to host frames by 
 - Rerun the 17-clip guard with `--synth-fw-adr-law` and with `--synth-settled-rates`.
 - Look for a run time writer of `DM(0xC0DCE)`: it would settle the filter floor (`Daft Lead`, `Wooden Queen`).
 - Find the stage that multiplies the voice by `DM(F-20)` (the same missing voice to bus stage as OQ70) (or show that the floor is rewritten at run time). That decides whether the amp chain has an offset the engine should remove.
+
+## 6. A hardware recording of a short arpeggio step (2026-12-23)
+
+A forum user's recording of their own program (not in git, not heard here; the envelope figures are as relayed, `EMPIRICAL`): arpeggio at 128 BPM in 1/16 (117 ms a step), amp attack 11, decay 21, release 26, delay **on**. Hardware holds about 50 ms, then is 23 dB down by the next step. The engine was reported at 19 dB down at 35 ms with a click.
+
+One strike of those amp knobs, no effects, velocity 100, level in dB (native: `synth/tests_envelope.rs::a_short_decay_fades_within_one_arpeggio_step`):
+
+| Time | default (stale tables) | `--synth-settled-rates` | `--synth-fw-adr-law` | ORG core 2 amp chain law with its 0.5 floor |
+|---|---:|---:|---:|---:|
+| 20 ms | -28 | -16 | -1 | -6 |
+| 35 ms | -54 | -31 | -16 | -6 |
+| 50 ms | -79 | -46 | -31 | -6 |
+| 100 ms | below -60 | below -60 | below -60 | -19 |
+| 116 ms | below -60 | below -60 | below -60 | -29 |
+
+The last column is computed from the section 2 chain law of [synth-adr-and-strip-law](synth-adr-and-strip-law.md) and the settled tables, with the key off at 2/3 of the step (78 ms): it is the LLE chain level, which section 2 says is not known to be the audible gain.
+
+- The reported -19 dB at 35 ms is **not** reproduced by the amp envelope. The program's delay, or a render setting that is not recorded here, would have to supply the rest.
+- The default strike is down 28 dB after 20 ms: a short blip. That it is what is heard as a click is an inference.
+- The hardware's hold fits the floor column in shape (flat, then a fall) better than any native law, but not in time: the floor holds to the key off at 78 ms, the recording to about 50 ms. With delay on, neither figure is a clean envelope. Nothing is tuned to it.
+- To settle the floor: a recording of the same patch **with delay off**, one long held key (does the level stop falling?) and one arpeggio step.

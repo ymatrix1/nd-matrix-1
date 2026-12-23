@@ -29,9 +29,10 @@ impl SynthLayer {
 
         if count == 0 {
             self.release_arp_notes();
-            self.perf.tie_out = false;
-            self.perf.tied_in = false;
+            // A free-running pattern keeps its tie state: it decides which positions count.
             if !self.step_law_free_runs(inv_fs) {
+                self.perf.tie_out = false;
+                self.perf.tied_in = false;
                 self.arp_step = 0;
             }
             return;

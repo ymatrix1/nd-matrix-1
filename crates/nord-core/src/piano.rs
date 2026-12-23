@@ -902,6 +902,11 @@ pub struct PianoLayer {
     /// and the 12 modal resonators are silent. VERIFIED for the stroke choice (ARM run,
     /// `docs/research/piano-string-res.md`); the String Res Level path is not ported.
     pub firmware_string_res: bool,
+    /// `--firmware-piano-string-res-gate`: no String Res resonance on a sound whose file byte
+    /// `0x54B` is 0 (`piano/gating.rs`, D1373).
+    pub firmware_string_res_gate: bool,
+    /// One bit per MIDI note: its last strike had no String Res (`piano/gating.rs`).
+    struck_without_string_res: u128,
     /// Scale the sample path by the SMP bus convention (`downstream::FIRMWARE_SAMPLE_SCALE`,
     /// 0.5) instead of the legacy 0.55. Default `false`: the Q31 receiver convention is ASSUMED.
     pub firmware_bus_scale: bool,
@@ -1006,6 +1011,8 @@ impl PianoLayer {
             timbre_rocker: None,
             timbre_filter: timbre_filter::TimbreFilter::default(),
             firmware_string_res: false,
+            firmware_string_res_gate: false,
+            struck_without_string_res: 0,
             firmware_bus_scale: false,
             receiver_chain_scale: false,
             smp_ring_scale: false,
@@ -1096,6 +1103,7 @@ impl PianoLayer {
     }
 
     pub fn note_on_with_gain(&mut self, note: u8, velocity: u8, gain: f32) {
+        self.remember_strike_string_res(note);
         // Soft pedal (D279): struck as the velocity 15 lower, with the measured level residual.
         let struck = velocity;
         let velocity = if self.soft_pedal_down && self.firmware_soft_pedal {
@@ -1245,8 +1253,9 @@ impl PianoLayer {
                 let snd = self.sound.as_ref()?;
                 let model = snd.firmware_level.as_ref()?;
                 let soft = self.soft_key_up();
+                let res = self.struck_string_res(note);
                 let (record, q23) =
-                    model.key_up(effective_note, velocity, self.touch_curve(), soft)?;
+                    model.key_up(effective_note, velocity, self.touch_curve(), soft, res)?;
                 snd.strokes.get(usize::from(record))?;
                 Some((usize::from(record), q23 as f32 / extra_voice::Q23_ONE))
             })
@@ -1267,7 +1276,7 @@ impl PianoLayer {
         let step = (pitch_ratio as f64) * ((st_sr as f64) / (self.sample_rate as f64));
         let slot = self.allocate_voice_slot(None);
         let rel_scale = self
-            .soft_release_key_up_scale(effective_note, velocity)
+            .soft_release_key_up_scale(effective_note, velocity, self.struck_string_res(note))
             .unwrap_or(if self.effective_soft_release() {
                 0.45
             } else {

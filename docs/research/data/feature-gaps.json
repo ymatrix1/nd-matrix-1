@@ -316,16 +316,6 @@
    "ref": "synth/voice_alloc.rs"
   },
   {
-   "key": "synth.unison.level",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 53,
-   "uses": 67,
-   "label": "Unison: assumed voice count, level and pan",
-   "optin": "synth_unison_weights",
-   "ref": "synth/render.rs"
-  },
-  {
    "key": "fx.delay.analog",
    "area": "fx",
    "status": "assumed",
@@ -374,6 +364,16 @@
    "label": "Flanger and Vibe variations: base type's words",
    "optin": "mod2_variation_words",
    "ref": "docs/decisions/D1267"
+  },
+  {
+   "key": "synth.unison.level",
+   "area": "synth",
+   "status": "assumed",
+   "programs": 36,
+   "uses": 45,
+   "label": "Unison: assumed voice count, level and pan",
+   "optin": "synth_unison_weights",
+   "ref": "synth/render.rs"
   },
   {
    "key": "synth.lfo.unipolar",
@@ -493,6 +493,16 @@
    "uses": 22,
    "label": "Osc Ctrl ignored: SHAPE saw/square, MISC 0-1, SUB, SYNC 0",
    "optin": "synth_fw_osc_ctrl",
+   "ref": "synth/render.rs"
+  },
+  {
+   "key": "synth.unison.sample",
+   "area": "synth",
+   "status": "unmodelled",
+   "programs": 17,
+   "uses": 22,
+   "label": "Unison on a sample layer: copies of one zone",
+   "optin": "sample_pitch_fw",
    "ref": "synth/render.rs"
   },
   {

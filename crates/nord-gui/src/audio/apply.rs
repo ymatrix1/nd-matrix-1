@@ -374,6 +374,7 @@ mod tests {
             name: "Test Sample".to_string(),
             zones: vec![],
             style: None,
+            unison: None,
         });
         apply_audio_command(
             AudioCommand::LoadSynthSample {

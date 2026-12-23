@@ -11,6 +11,10 @@
 //! VERIFIED). The table selection and content stay open (OQ22): the LLE table of a program is 7 to
 //! 15 times longer than the registry record of the same wave id (`docs/research/wave-lle-p-words.md`).
 
+mod rate;
+
+pub use rate::wave_bank_sample;
+
 use super::fw_stages::fade;
 use std::sync::OnceLock;
 
@@ -33,6 +37,14 @@ pub struct WaveBankState {
     pub second: bool,
     /// Biquad states `s1, s2` of the three sections.
     pub bq: [f32; 6],
+    /// Lane y of the held value.
+    pub held_y: f32,
+    /// Lane y biquad states.
+    pub bq_y: [f32; 6],
+    /// Resampler to the host rate ([`wave_bank_sample`]): the last two stage samples.
+    pub out: [[f32; 2]; 2],
+    /// Resampler position between `out[0]` and `out[1]`, in stage samples.
+    pub pos: f32,
 }
 
 /// Parses the tables before the first rendered sample (allocation outside the audio thread).
@@ -58,19 +70,20 @@ pub fn wave_table(id: usize) -> &'static Super24Tables {
     WAVES.get().and_then(|t| t.get(id)).unwrap_or_else(tables)
 }
 
-/// One output sample for the render increment `dt` (cycles per sample) and SY increment `i_sy`.
-pub fn wave_bank_sample(
+/// One sample of the stage at its own rate: `dt` is in cycles per stage sample, `i_sy` in cycles
+/// per SY frame.
+fn wave_stage_sample(
     st: &mut WaveBankState,
     t: &Super24Tables,
     w: &WaveWords,
     dt: f32,
     i_sy: f32,
-) -> f32 {
+) -> [f32; 2] {
     if !st.second {
         let f = (2.0 * i_sy).min(PITCH_CLIP);
         let idx = band_index(f).min(t.rows.len() / 4 - 1);
         let (offset, count) = (t.rows[4 * idx] as usize, t.rows[4 * idx + 1] as usize);
-        let mut sum = 0.0;
+        let mut sum = [0.0f32; 2];
         // two output samples per held value: the phase advances by twice the sample step
         let adv = |ph: &mut u32, rho: f32| {
             let step = 2.0 * dt * rho;
@@ -80,18 +93,27 @@ pub fn wave_bank_sample(
         for j in 0..2 {
             let x = adv(&mut st.phase[j], w.ratios[j][0]);
             let y = adv(&mut st.phase_y[j], w.ratios[j][1]);
-            sum += w.own[j] * x + w.cross[j] * y;
+            sum[0] += w.own[j] * x + w.cross[j] * y;
+            sum[1] += w.own_y[j] * y + w.cross_y[j] * x;
         }
-        st.held = sum * w.gain * fade(2.0 * i_sy);
+        let g = w.gain * fade(2.0 * i_sy);
+        (st.held, st.held_y) = (sum[0] * g, sum[1] * g);
     }
     st.second = !st.second;
-    let c = &t.lattice;
-    let mut x = st.held;
+    [
+        biquads(&t.lattice, &mut st.bq, st.held),
+        biquads(&t.lattice, &mut st.bq_y, st.held_y),
+    ]
+}
+
+/// The three output biquads of one lane.
+#[inline]
+fn biquads(c: &[f32; 5], state: &mut [f32; 6], mut x: f32) -> f32 {
     for n in 0..3 {
-        let (s1, s2) = (st.bq[2 * n], st.bq[2 * n + 1]);
+        let (s1, s2) = (state[2 * n], state[2 * n + 1]);
         let y = c[0] * x + s1;
-        st.bq[2 * n] = c[1] * x + s2 - c[3] * y;
-        st.bq[2 * n + 1] = c[2] * x - c[4] * y;
+        state[2 * n] = c[1] * x + s2 - c[3] * y;
+        state[2 * n + 1] = c[2] * x - c[4] * y;
         x = y;
     }
     x
@@ -106,7 +128,7 @@ mod tests {
         prepare_wave_bank();
         let mut st = WaveBankState::default();
         (0..n)
-            .map(|_| wave_bank_sample(&mut st, tables(), &WAVE_WORDS[0], dt, i_sy))
+            .map(|_| wave_bank_sample(&mut st, tables(), &WAVE_WORDS[0], dt, i_sy)[0])
             .collect()
     }
 
@@ -147,10 +169,10 @@ mod tests {
         // outputs are `b0 x` and `b0 x + s1` of the same held value
         prepare_wave_bank();
         let mut st = WaveBankState::default();
-        let _ = wave_bank_sample(&mut st, tables(), &WAVE_WORDS[0], 0.004, 0.005);
+        let _ = wave_stage_sample(&mut st, tables(), &WAVE_WORDS[0], 0.004, 0.005);
         let held = st.held;
         assert!(st.second);
-        let _ = wave_bank_sample(&mut st, tables(), &WAVE_WORDS[0], 0.004, 0.005);
+        let _ = wave_stage_sample(&mut st, tables(), &WAVE_WORDS[0], 0.004, 0.005);
         assert_eq!(st.held.to_bits(), held.to_bits());
         assert!(!st.second);
     }
@@ -160,7 +182,7 @@ mod tests {
         prepare_wave_bank();
         let mut st = WaveBankState::default();
         let dt = 0.01;
-        let _ = wave_bank_sample(&mut st, tables(), &WAVE_WORDS[0], dt, 0.005);
+        let _ = wave_stage_sample(&mut st, tables(), &WAVE_WORDS[0], dt, 0.005);
         let want = (2.0 * dt * 4_294_967_296.0) as u32;
         assert!(st.phase[0].abs_diff(want) <= 4_096, "{}", st.phase[0]);
         assert_eq!(st.phase[0], st.phase[1]);

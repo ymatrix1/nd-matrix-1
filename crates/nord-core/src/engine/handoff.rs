@@ -159,6 +159,7 @@ impl Stage4Engine {
             self.set_program_level_db(s.program_level_db);
             s.program_level_db = db;
             swap(&mut self.master_clock.bpm, &mut s.tempo_bpm);
+            swap(&mut self.clock_kbd_sync, &mut s.clock_kbd_sync);
             swap(
                 &mut self.master_bus.compressor_amount,
                 &mut s.compressor_amount,

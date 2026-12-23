@@ -26,6 +26,7 @@ impl PianoLayer {
         self.firmware_pedal_restrike = old.firmware_pedal_restrike;
         self.firmware_timbre_gain = old.firmware_timbre_gain;
         self.firmware_string_res = old.firmware_string_res;
+        self.firmware_string_res_gate = old.firmware_string_res_gate;
         self.sample_interp = old.sample_interp;
         self.firmware_layer_law = old.firmware_layer_law;
         self.firmware_bus_scale = old.firmware_bus_scale;

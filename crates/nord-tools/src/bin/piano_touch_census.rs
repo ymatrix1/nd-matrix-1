@@ -6,7 +6,9 @@
 //! Derived numbers and program names only.
 
 use nord_core::cbin::{CbinFile, Ns4BackupArchive};
-use nord_tools::touch_census::{csv_row, facts, report, CSV_HEADER};
+use nord_core::piano::npno_level::NpnoLevel;
+use nord_tools::touch_census::{csv_row, facts, model_coverage, report, CSV_HEADER};
+use std::collections::HashMap;
 use std::fs::File;
 
 /// Program name of an archive entry path (`Program/Bank A/Name.ns4p` gives `Name`).
@@ -31,7 +33,8 @@ fn run() -> Result<(), String> {
             .and_then(|c| c.decode_program())
             .map_err(|err| format!("{}: {err}", e.name))?;
         let mut row = facts(&prog);
-        row.sound_a = archive.resolve_program_sounds(&prog).piano_a;
+        let refs = archive.resolve_program_sounds(&prog);
+        (row.sound_a, row.sound_b) = (refs.piano_a, refs.piano_b);
         row.name = program_stem(&e.name);
         entries.push(e.name.clone());
         rows.push(row);
@@ -51,6 +54,14 @@ fn run() -> Result<(), String> {
     }
     rows.sort_by(|a, b| a.slot.cmp(&b.slot));
     print!("{}", report(&rows));
+    let mut known: HashMap<String, bool> = HashMap::new();
+    let coverage = model_coverage(&rows, |entry| {
+        *known.entry(entry.to_string()).or_insert_with(|| {
+            let bytes = archive.read_entry(&mut file, entry);
+            bytes.is_ok_and(|b| NpnoLevel::parse(&b).is_some())
+        })
+    });
+    print!("{coverage}");
     Ok(())
 }
 

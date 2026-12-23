@@ -99,7 +99,7 @@ fn settled_rates_matches_the_table_the_adr_law_reads() {
     let mut s = layer(true);
     let mut l = layer(false);
     l.fw_adr_law = true;
-    // Same tables; the adr law adds the 0.5 sustain, so compare the attack record only.
+    // Same tables, so the same decay and release coefficients.
     let (ps, pl) = (s.strip_params(), l.strip_params());
     assert_eq!(ps.amp.decay.a.to_bits(), pl.amp.decay.a.to_bits());
     assert_eq!(ps.amp.release.a.to_bits(), pl.amp.release.a.to_bits());

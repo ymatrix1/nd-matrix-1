@@ -19,7 +19,7 @@ Note-off velocities 1 and 127 give identical words.
 
 ## 2. Law (VERIFIED)
 
-1. `p` = stroke record byte `0x33` of the note's own layer-0 stroke, chosen at note-on.
+1. `p` = stroke record byte `0x33` of the note's own layer-0 stroke, chosen at note-on. **Corrected by D1373:** `p` is stored per voice as `max(selection position, byte 0x05)` and read from the first voice; the two agree for a damper-down extra voice ([piano-dyncomp-soft-release](piano-dyncomp-soft-release.md) s5).
 2. Start at `q = p`. Take the layer-2 (key-up) record with the largest threshold (byte `0x74`) at or below `q`. While `p` is above that record's byte `0x05`, add 5 to `q` (up to 249) and pick again (selector `0xC00A22B0`, loop at `0xC00A2654`).
 3. `F15 = level_q23(max(0, rec[0x5E] + 2 X - 2 b))` (routine `0xC00A1E00`), `b` = signed byte at file offset `0x2B8 + note`, `X = 5`.
 

@@ -102,6 +102,7 @@ impl SynthUi {
             }
             return;
         }
+        let before: [_; 3] = std::array::from_fn(|i| self.layers[i].wave_selection());
         match dial {
             0 => {
                 let t = bump(self.layer().wave_type, steps, 3);
@@ -129,6 +130,16 @@ impl SynthUi {
             }
         }
         self.resend_osc();
+        // a turn clamped at the end of the dial changes nothing and must not replace the wave
+        // A move of the focused selector writes every target, whatever its panel showed (a loaded
+        // program's wave is not adopted). Else only a target the SECTION EDIT copy moved, so a
+        // clamped turn replaces no other wave. Sound Init and the mode buttons send none.
+        let focus_moved = self.layer().wave_selection() != before[self.focus];
+        for i in self.edit_layers() {
+            if focus_moved || self.layers[i].wave_selection() != before[i] {
+                self.send_fm_wave(i);
+            }
+        }
     }
 
     fn dial_filter(&mut self, dial: usize, steps: i32) {
@@ -247,6 +258,48 @@ mod tests {
         assert_eq!(s.layer().wave_idx, 6, "PURE has seven waveforms");
         s.turn_dial(1, 1, false); // SUB OSC has three
         assert_eq!(s.layer().wave_idx, 2);
+    }
+
+    #[test]
+    fn section_edit_writes_the_fm_wave_to_the_targets_of_a_selector_turn() {
+        let fm_targets = |s: &mut SynthUi| {
+            let mut layers: Vec<u8> = s
+                .take_edits()
+                .iter()
+                .filter_map(|e| match e {
+                    SynthEdit::Param(SynthTarget::Layer(i), SynthParam::FmWave { .. }) => Some(*i),
+                    _ => None,
+                })
+                .collect();
+            layers.sort_unstable();
+            layers
+        };
+        let mut s = SynthUi::new();
+        s.turn_dial(0, 1, false); // layer A: FM-H, the others stay ANALOG
+        s.take_edits();
+        s.section_edit = true;
+        s.turn_dial(1, -1, false); // clamped on A, but the copy moves B and C
+        assert_eq!(fm_targets(&mut s), [1, 2]);
+        s.sound_init();
+        assert_eq!(fm_targets(&mut s), [0u8; 0], "Sound Init writes no wave");
+        s.turn_dial(2, 1, false); // a real move reaches every target, B and C match or not
+        assert_eq!(fm_targets(&mut s), [0, 1, 2]);
+    }
+
+    #[test]
+    fn the_fm_wave_is_written_only_when_the_selection_moves() {
+        let mut s = SynthUi::new();
+        let sent = |s: &mut SynthUi| {
+            s.take_edits()
+                .iter()
+                .any(|e| matches!(e, SynthEdit::Param(_, SynthParam::FmWave { .. })))
+        };
+        s.turn_dial(0, 1, false); // ANALOG -> FM-H
+        assert!(sent(&mut s));
+        s.turn_dial(1, -1, false); // already the first group
+        assert!(!sent(&mut s), "a clamped turn keeps the program's wave");
+        s.sound_init();
+        assert!(!sent(&mut s), "Sound Init keeps the program's wave");
     }
 
     #[test]

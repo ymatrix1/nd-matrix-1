@@ -42,6 +42,7 @@ Chain run, 48 kHz, filter Low-pass, `kDlyFbkAmt` 0.8, a 50 ms 1.5 kHz burst; ene
 
 ## 4. Still not the whole routine
 
+- End to end null with all parts on: [fx-delay-routine-null](fx-delay-routine-null.md).
 - **ASSUMED:** the engine sample scale is the bus scale. The block counts of the synth and organ routines are measured (s5).
 - The words are the same on every unit. The meters decay once per block of 2 frames and the ratio is smoothed once per call ([fx-unit-rates](fx-unit-rates.md)): the meters fall to 1/e in 0.12 s on a synth unit and 0.23 s on a piano or organ unit, the ratio in 0.23 s on all. Corrected 2026-12-22: earlier versions assumed half these sample rates.
 - **Feedback effects** (`kDlyFbFxType`): the second stage record after the delay processes the whole delay output, dry signal included. All five are ported as opt-ins ([fx-delay-chorus](fx-delay-chorus.md), [fx-delay-ens](fx-delay-ens.md), [fx-delay-vibe](fx-delay-vibe.md), [fx-delay-flam](fx-delay-flam.md), [fx-delay-space](fx-delay-space.md)); no hardware recording confirms it.

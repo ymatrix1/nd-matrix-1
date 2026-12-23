@@ -7,9 +7,9 @@
 //!
 //! | Fact | Tag |
 //! |---|---|
-//! | Register addresses, `IIRCTL1` bits (`EN` 0, `NCH` 5..1, `DMAEN` 8, `SS` 10), `IIRCTL2` (`NBIQUADS` 3..0, `WINDOW` 23..14), `IIRDMASTAT` bits 5/6 sticky and cleared by a read | VERIFIED (HRM) |
-//! | TCB order, lowest address first: `CPIIR, CCIIR, CMIIR, CIIIR, OBIIR, OCIIR, OMIIR, OIIIR, IBIIR, ICIIR, IMIIR, IIIIR, IIRCTL2`; the chain pointer names the highest word | VERIFIED (HRM table 2-19; the SMP data image ring of 8 descriptors reads consistently this way only) |
-//! | Section memory order `b0, b1, -a1, b2, -a2, dk2, dk1`, transposed direct form II, coefficients and states loaded once per enable, index write back after a window | VERIFIED (HRM) |
+//! | Register addresses, `IIRCTL1` bits (`EN` 0, `NCH` 5..1, `DMAEN` 8, `SS` 10), `IIRCTL2` (`NBIQUADS` 3..0, `WINDOW` 23..14), `IIRDMASTAT` bits 5/6 sticky and cleared by a read | VERIFIED (HRM; `done_bits_are_sticky_until_read_and_a_level_dmaen_does_not_rerun`) |
+//! | TCB order, lowest address first: `CPIIR, CCIIR, CMIIR, CIIIR, OBIIR, OCIIR, OMIIR, OIIIR, IBIIR, ICIIR, IMIIR, IIIIR, IIRCTL2`; the chain pointer names the highest word | VERIFIED (HRM table 2-19; the SMP data image ring of 8 descriptors reads consistently this way only; `two_channels_follow_their_own_difference_equations`) |
+//! | Section memory order `b0, b1, -a1, b2, -a2, dk2, dk1`, transposed direct form II, coefficients and states loaded once per enable, index write back after a window | VERIFIED (HRM; `coefficients_are_read_once_per_enable_and_states_stay_local`, `indices_are_written_back_and_wrap_in_their_buffer`) |
 //! | `y = b0 x + dk1`, `dk1 = b1 x + a1 y + dk2`, `dk2 = b2 x + a2 y`, each operation rounded to 32 bit float, subnormals flushed | ASSUMED (operation order inside the MAC is not documented) |
 //! | The coefficient load takes `(NBIQUADS + 1) * 7` words and ignores `CCIIR` (the SMP descriptors hold 0x2A = 42 with 12 biquads = 84 words) | ASSUMED (see the research note: a wrap at 42 words would run sections 0..5 twice) |
 //! | `IIR_SS` writes the states back into the `dk2, dk1` words of the coefficient buffer when the run it was set for ends, so a reload keeps them | ASSUMED (HRM: "Saving Updated Dk State in Internal Memory"; the SMP interrupt waits for it before it reloads) |
@@ -19,13 +19,13 @@
 
 use super::Bus;
 
-/// VERIFIED (HRM p. A-293): `IIRCTL1`.
+/// VERIFIED (HRM p. A-293; the SMP code writes or polls it, `smp-iir-accelerator.md` s3): `IIRCTL1`.
 pub const CTL1: u32 = 0x5200;
-/// VERIFIED (HRM p. A-293): `IIRDMASTAT`.
+/// VERIFIED (HRM p. A-293; the SMP code writes or polls it, `smp-iir-accelerator.md` s3): `IIRDMASTAT`.
 pub const DMASTAT: u32 = 0x5201;
 /// VERIFIED (HRM p. A-293): `IIRMACSTAT` (reads 0, exceptions are not modelled).
 pub const MACSTAT: u32 = 0x5202;
-/// VERIFIED (HRM p. A-293): `CPIIR`.
+/// VERIFIED (HRM p. A-293; the SMP code writes or polls it, `smp-iir-accelerator.md` s3): `CPIIR`.
 pub const CHNPTR: u32 = 0x521C;
 
 const CTL1_EN: u32 = 1 << 0;

@@ -16,6 +16,8 @@
 //!   not in this path), and that a record which did not change since the last pass belongs to an
 //!   idle channel (a freed voice keeps its last words).
 
+mod dump;
+
 use super::audio_bus::Frame;
 use crate::core::Core;
 
@@ -36,12 +38,14 @@ const WORDS: usize = 8;
 #[derive(Clone, Debug)]
 pub struct VoiceTap {
     prev: [[u32; WORDS]; VOICE_CHANNELS],
+    dump: Option<dump::Dump>,
 }
 
 impl Default for VoiceTap {
     fn default() -> Self {
         Self {
             prev: [[0; WORDS]; VOICE_CHANNELS],
+            dump: dump::Dump::from_env(),
         }
     }
 }
@@ -60,6 +64,9 @@ impl VoiceTap {
             *prev = w;
             if !moved {
                 continue;
+            }
+            if let Some(d) = &self.dump {
+                d.record(c, &w);
             }
             let f = |i: usize| {
                 let v = f32::from_bits(w[i]);

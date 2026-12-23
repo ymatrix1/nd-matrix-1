@@ -141,8 +141,11 @@ mod tests {
         let off = render(&sound, &n, Path::Dry, None);
         assert_eq!(off[0].len(), 2400);
         assert!(off[0].iter().any(|v| *v != 0.0));
-        // a synthetic sound has no file class, so the rocker filter does not engage
-        assert_eq!(render(&sound, &n, Path::Filter(2), None)[0].len(), 2400);
+        // without a table the filter path is the gain path, sample for sample
+        assert_eq!(
+            render(&sound, &n, Path::Filter(2), None),
+            render(&sound, &n, Path::Gain(2), None)
+        );
     }
 
     #[test]

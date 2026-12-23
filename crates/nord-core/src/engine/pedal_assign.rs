@@ -265,7 +265,7 @@ impl Stage4Engine {
     }
 
     /// Master Clock tap: two taps `0.2..=2.0` s apart set the tempo to `60 / interval` BPM and
-    /// re-snap the synced delay times; a longer gap starts a new tap sequence. Allocation free.
+    /// retune the synced delay times; a longer gap starts a new tap sequence. Allocation free.
     pub fn tap_tempo(&mut self) {
         let age = self.pedals.triple.tap_age;
         self.pedals.triple.tap_age = 0;
@@ -275,7 +275,7 @@ impl Stage4Engine {
         }
         self.master_clock.bpm = (60.0 / interval).clamp(30.0, 300.0);
         for fx in self.fx_chains.iter_mut() {
-            fx.snap_delay_time(self.master_clock.bpm);
+            fx.retune_delay_time(self.master_clock.bpm);
         }
     }
 }
@@ -414,6 +414,41 @@ mod tests {
             t.func(TripleUnit::Tp1, TriplePedal::Left),
             TripleFunc::UnaCorda
         );
+    }
+
+    /// Largest sample to sample step around a tap that halves the tempo of a synced delay.
+    fn tap_step(fade: bool) -> f32 {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.master_clock.bpm = 240.0;
+        let fx = &mut e.fx_chains[0];
+        fx.firmware_fx.delay_time_fade = fade;
+        fx.delay_enabled = true;
+        fx.delay_clock_sync = true;
+        fx.delay_mix = 1.0;
+        fx.delay_feedback = 0.0;
+        fx.snap_delay_time(240.0);
+        let out: Vec<f32> = (0..72_000)
+            .map(|n| {
+                if n == 48_000 {
+                    // half a second since the last tap: 120 BPM
+                    e.pedals.triple.tap_age = 24_000;
+                    e.tap_tempo();
+                }
+                let x = 0.3 * (n as f32 * 0.0137).sin();
+                let bpm = e.master_clock.bpm;
+                e.fx_chains[0].process_frame_with_bpm([x, x], bpm)[0]
+            })
+            .collect();
+        assert_eq!(e.master_clock.bpm, 120.0);
+        out[47_990..51_000]
+            .windows(2)
+            .fold(0.0, |m, w| m.max((w[1] - w[0]).abs()))
+    }
+
+    #[test]
+    fn a_tempo_tap_keeps_the_delay_cross_fade() {
+        let (jump, faded) = (tap_step(false), tap_step(true));
+        assert!(faded < 0.5 * jump, "faded {faded} against jump {jump}");
     }
 
     #[test]

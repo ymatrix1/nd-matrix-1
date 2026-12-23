@@ -36,6 +36,7 @@ FIELDS = {
     "legato": (LAYER_A + 77, 1),
     "mono": (LAYER_A + 78, 1),
     "glide": (LAYER_A + 81, 7),
+    "unison": (LAYER_A + 306, 2),
 }
 IDLE = (0, 0x200_0000)  # no step, or the step of exactly 1.0 of a slot that does not play
 TOLERANCE_CENTS = 2.0

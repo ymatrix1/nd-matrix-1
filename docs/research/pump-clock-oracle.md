@@ -26,7 +26,7 @@ The "formula only" cells of [pump-dsp-source](pump-dsp-source.md) s3 are now ora
 
 ## 3. Native wiring (already in D316, pinned here)
 
-`--pump-clock-law` (`FirmwareFx::pump_clock_law`): the chain owns the PNO accumulator, steps it on every frame at the tempo passed to `process_frame_with_bpm`, and the PUMP stage reads it with `N = 32 / beats` (`fw_pump_clock`). A runtime tempo edit changes only the slope: the accumulator is never written by the ARM, the position is not reset (the ARM resend of `R1` on a panel tempo edit is the open item below; if the firmware resent `R1` the model is unchanged). Tests: `tests_fw_pump_sync::the_law_clock_advances_bpm_over_sixty_beats_per_second_at_the_oracle_tempos` (the five oracle figures) and `a_tempo_edit_changes_the_slope_of_the_law_clock_and_does_not_jump_it`.
+`--pump-clock-law` (`FirmwareFx::pump_clock_law`): the chain owns the PNO accumulator, steps it on every frame at the tempo passed to `process_frame_with_bpm`, and the PUMP stage reads it with `N = 32 / beats` (`fw_pump_clock`). A runtime tempo edit changes only the slope: a tempo edit does not write the accumulator, so the position is not reset (a key does when `MasterClockKbdSync` = 2, [pump-clock-boot-pools](pump-clock-boot-pools.md)) (the ARM resend of `R1` on a panel tempo edit is the open item below; if the firmware resent `R1` the model is unchanged). Tests: `tests_fw_pump_sync::the_law_clock_advances_bpm_over_sixty_beats_per_second_at_the_oracle_tempos` (the five oracle figures) and `a_tempo_edit_changes_the_slope_of_the_law_clock_and_does_not_jump_it`.
 
 ## Implications
 
@@ -37,7 +37,7 @@ The "formula only" cells of [pump-dsp-source](pump-dsp-source.md) s3 are now ora
 
 1. ~~Panel tempo edit on the ARM~~ (answered 2026-12-23: the ARM stores `R1` again and never the position, [pump-clock-writer](pump-clock-writer.md) s6). Original text: does the store `0xC023D7B4` run again, and does it ever write `DM(0xB0164)`? Needs the ARM harness with a tempo parameter edit (`tools/arm_pump_clock.py capture` plus a SysEx / panel message): **not run here**. Local command: `uv run --with unicorn --with capstone python tools/arm_pump_clock.py capture <program.ns4p>` after a tempo edit message.
 2. Second accumulator `DM(0xB0168 / 0xB016F)` and entries `0xB0166`, `0xB016A` (OQ39).
-3. `NS4_LLE_BOOT_POOLS=1` run to confirm D312 leaves the word alone.
+3. ~~`NS4_LLE_BOOT_POOLS=1` run.~~ Done, [pump-clock-boot-pools](pump-clock-boot-pools.md).
 
 ## Reproduce
 

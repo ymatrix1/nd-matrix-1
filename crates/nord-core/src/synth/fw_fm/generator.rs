@@ -16,7 +16,8 @@
 //! ```
 //!
 //! The table is `c0[26..129] ++ c1 ++ c2` (`DM(0xE0900 ..)`). Not real time (about 400 `powf`
-//! calls): build it when a note or a wave is selected, never inside `process_block`.
+//! calls) and allocation free: it runs when a program or a wave is selected, including a panel
+//! FM wave edit that the audio callback applies between blocks, never per sample or per note.
 
 use super::table::{FmTable, FIRST_TYPE, TABLE_WORDS, TYPES};
 

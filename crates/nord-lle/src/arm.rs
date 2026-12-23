@@ -3,6 +3,7 @@
 
 use crate::arm_tier;
 use crate::display::DisplayMirror;
+use crate::panel_analog;
 use crate::panel_keys::PanelKeys;
 use crate::panel_seq::PanelSeq;
 use crate::sound_bind::PianoLayer;
@@ -367,12 +368,12 @@ impl ArmHost for Arm0 {
 
     /// Encoder turns (PIANO SELECT 7, Program 6, synth dials), played as the Gray sequence of
     /// the key matrix, one state per `DWELL_TICKS`, and the buttons of [`crate::panel_keys`].
-    /// Analog controls are not modelled.
+    /// Analog inputs are those of [`crate::panel_analog`] (43 pots and the mod wheel).
     fn panel(&mut self, e: PanelEvent) -> bool {
         match e {
             PanelEvent::Encoder { index, delta } => self.panel.push(index, delta),
             PanelEvent::Key { id, pressed } => self.keys.set(id, pressed),
-            PanelEvent::Analog { .. } => false,
+            PanelEvent::Analog { id, value } => panel_analog::set(&mut self.machine, id, value),
         }
     }
 

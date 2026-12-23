@@ -6,10 +6,12 @@ use nord_core::cbin::{FxDecoded, ProgramDecoded, ProgramSoundRefs};
 use nord_core::engine::{FirmwareRouting, Stage4Engine};
 use nord_core::synth::SynthOscMode;
 
+mod ablate;
 mod dry;
 mod events;
 mod organ_only;
 mod same_input;
+pub use ablate::{ablated_program_bytes, synth_summary, ABLATIONS};
 pub use dry::{dry_program_bytes, only_effects_bytes, EFFECT_KINDS};
 pub use events::parse_event;
 pub use organ_only::{

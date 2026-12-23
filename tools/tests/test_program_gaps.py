@@ -183,6 +183,15 @@ def test_synth_stage_waves_drop_unison_and_others_keep_it():
     assert not program_gap_synth.stage(synth(osc_category=3, osc_wave=1))
 
 
+def test_unison_on_a_sample_layer_is_its_own_gap_closed_by_the_firmware_pitch():
+    sample = synth(osc_mode="Sample", unison=2)
+    found = keys(record("synth_a", synth_a=sample))
+    assert "synth.unison.sample" in found and "synth.unison.level" not in found
+    assert "synth.unison.sample" not in keys(record("synth_a", synth_a=synth(osc_mode="Sample")))
+    rule = next(r for r in program_gap_synth.SYNTH_RULES if r.key == "synth.unison.sample")
+    assert rule.optin == "sample_pitch_fw"
+
+
 def test_sample_layers_ignore_glide_vibrato_and_legato():
     s = synth(osc_mode="Sample", glide=3.0, legato=True, vibrato_mode=1)
     assert {

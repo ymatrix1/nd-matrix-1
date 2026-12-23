@@ -70,15 +70,48 @@ The shape is a bump or a notch of a few dB to 15 dB with unit gain at both ends:
 
 Real time: the Rust stage keeps five `f32` states, no allocation, no lock; the prologue (two `T1` / `T2` interpolations, one `T0`) goes through the per-voice `FwCoefMemo` like the other kinds, so it is recomputed only when cutoff, resonance or sample rate change.
 
+## 5. Full emulation and the port at the host rate (2026-12-23)
+
+`lle_engine_run` main output of one PURE Square program set to raw type 3 (byte 682, bits 3..5), filter envelope amount 0, keyboard tracking 0, drive 0, Unison off, key 36, velocity 100, at cutoff knobs 59, 75, 91 and resonance 0, 0.5, 1. Each value is the odd harmonics below 5 kHz (0.1 s Hann window) minus the same program with the filter off.
+
+- **Cutoff word (VERIFIED, run):** `DM(0xC2925)` reads 0.015040, 0.037913, 0.095780: `R = tan(pi fc / 2F)` with `fc = 13.75 * 2^(knob / 12)` and `2F` = 86,804.69 Hz.
+- **Equations of section 2 at `2F`** with that `R` and resonance position `128 knob / 127`: within 0.04 to 0.70 dB rms of the emulation on the nine settings (max 2.0 dB). Unit and parameter map are no longer open.
+- **Level:** `kc` depends on `g`, so it is a level tied to the chip's rate; computed from a host-rate `g` the level is up to 3 dB wrong.
+
+Error of `ns4 render-patch --synth-stage3` against the emulation, dB rms (resonance 0 / 0.5 / 1):
+
+| Cutoff knob | before | now |
+|---|---|---|
+| 59 | 3.0 / 4.2 / 5.9 | 0.2 / 0.1 / 3.9 |
+| 75 | 4.0 / 7.1 / 3.6 | 0.3 / 0.5 / 1.6 |
+| 91 | 0.5 / 2.5 / 1.5 | 0.4 / 0.1 / 0.4 |
+
+The port runs the recursion twice per host sample with `R` and the table word `Wv` mapped to `2 fs`, `kc` from the chip's `R`, the chip's resonance position, and no fitted `Lp12` factor (`Stage3Coefs::at_host_rate`).
+
+Commands (the program is the raw type 3 copy described above; `<world>` as in [synth-filter-env-floor](synth-filter-env-floor.md)):
+
+```bash
+NS4_LLE_FIR_ACCEL=1 cargo run --release -p nord-tools --bin lle_engine_run -- --dir <world> --wav lle.wav \
+  --runs 1 --ticks 8000 --keep-boot-ports --volume 127 --note-on 1500:36:100 --note-off 60000:36 \
+  --fx-reverb off --fx-routing firmware --master-clock
+cargo run --release -p nord-core --bin ns4 -- render-patch program.ns4p --wav native.wav \
+  --note 36 --velocity 100 --frames 14400 --hold 14400 --synth-stage3
+```
+
+The stage has no idle-ramp cutoff cap (the other stages' round trip holds near 10.9 kHz); only the chip's `R` clip applies.
+
+- ASSUMED: the input is held over both steps and the two outputs averaged (-4 dB at 20 kHz).
+- Open: knob 59 at resonance 1, where the notch word sits at its 1.99 clip. Harmonics above 5 kHz, envelope and keyboard tracking were not compared. No hardware recording.
+
 ## Implications
 
-- The stand-in for raw type 3 can be replaced by the real stage word for word; the remaining error of a type 3 layer is then the cutoff unit and the oscillator, not the filter shape.
+- The stand-in for raw type 3 can be replaced by the real stage word for word; the cutoff unit is settled (section 5), so what remains of a type 3 layer's error is the host-rate form and the oscillator.
 - The `--synth-stage3` switch stays opt-in: none of the 12 Part A synth clips was verified to carry a raw type 3 layer, so there is no clip evidence for the flip (D22). The clip table is in [synth-unison-level](synth-unison-level.md) s4.
 
 ## Follow-ups
 
-1. A hardware clip of a raw type 3 program (61 factory layers) with a long held note to confirm the bump or notch and the cutoff unit.
-2. The type 3 position law `W` assumes the engine's resonance map; it follows `TablePos::from_resonance` (settled `128 knob / 127` behind `--synth-fw-resonance`, D121).
+1. A hardware clip of a raw type 3 program (61 factory layers) with a long held note to confirm the bump or notch (section 5 compares with the emulation only).
+2. With `--synth-stage3` the stage takes the chip's resonance position `128 knob / 127` (section 5), with or without `--synth-fw-resonance`.
 
 ## Reproduce
 

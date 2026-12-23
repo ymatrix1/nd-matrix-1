@@ -21,7 +21,7 @@ All of it is offline-engine code. A live plugin backend needs `ns4-lle5`.
 |---|---|---|
 | `panel_seq.rs` | `Encoder{index, delta}` for ids 7, 6, 15, 14, 13 as Gray states on the key matrix, 30 ticks each | other ids `Unmodelled` |
 | `panel_keys.rs` | `Key{id, pressed}` for the 7 ids below; every level is held at least 100 ticks, so a short tap or double tap is stretched, not lost; fixed state, no allocation | hold and repeat gestures do not fire (`tools/arm_keys.py` polarity correction); other keys have no recorded id |
-| `panel` `Analog` | not modelled (no ADC path) | counted `Unmodelled` |
+| `panel_analog.rs` | `Analog{id, value}`: the top 8 bits become the converter sample of panel pot `0x8000 + n` (n < 43, `0x8000` = Master Level) or the mod wheel `0x8100`. `VERIFIED` on v1.66 for Master Level (`0x8000`) and the wheel, `ASSUMED` for the other 42 pot addresses ([panel-analog-inputs](../research/panel-analog-inputs.md)) | pedals, aftertouch, pitch stick not wired; the plugin bridge still sends placeholder ids, which are `Unmodelled` |
 | `display.rs` | opt-in: `display::install(machine)` in `Arm0::boot_with`'s `setup`; a `CaptureCall` probe on the flush entry records the two display objects, their frame buffers are copied every 800 ticks and `fill_telemetry` returns them | OS v1.66 and v1.68 only; a copy can catch a half drawn frame; LEDs stay zero (driver not decoded) |
 | `program_store.rs` | `from_backup(template, ns4b, bank, location)` returns the 256 KB EEPROM image for `Arm0::boot`: the template's record gets the `.ns4p` bytes `0x2C..` (same CRC-32), name and category | one program per boot, always at the template's location; the directory format is not decoded |
 

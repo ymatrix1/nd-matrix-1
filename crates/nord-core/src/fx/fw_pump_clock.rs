@@ -21,8 +21,12 @@
 //! and keeps the word in `DM(0xB0164)` (copies in `DM(0xB016C)` and `DM(0xB03F9)`). The ARM reads
 //! that word (`>> 8`, 24 bit) as the Master Clock position (`0xC023DE74`, DSP address table
 //! `0xC0549DE8`: `0xB0164`, `0xB0166`, `0xB0168`, `0xB016A`). The word therefore advances
-//! `bpm / 60 / 32` of a wrap per second: **one wrap per 32 beats** at every tempo, and no ARM write
-//! ever resets it (96,111 boot messages and 1,500 ticks of A:25: no store to `0xB0164..0xB016D`).
+//! `bpm / 60 / 32` of a wrap per second: **one wrap per 32 beats** at every tempo. With
+//! `MasterClockKbdSync` = 0 no ARM write resets it (96,111 boot messages and 1,500 ticks of A:25: no
+//! store to `0xB0164..0xB016D`). With value 2 the ARM restarts it on the first key after all keys
+//! were released (VERIFIED in the LLE, `tools/lle_pump_clock.py`,
+//! `docs/research/pump-clock-boot-pools.md`); opt-in `FirmwareFx::pump_clock_kbd_restart`
+//! (`engine/clock_sync.rs`).
 //! VERIFIED: `R1` at five tempos (30, 90, 120, 126, 200 BPM) = ARM harness,
 //! `docs/research/data/pump-clock-arm-words.csv`, checked by [`arm_increment`] and the test
 //! `the_arm_word_follows_the_law_at_five_tempos`; the routine step `R1 >> 8` per pass = LLE run of
@@ -32,7 +36,7 @@
 //! descriptors and live ping-pong); A:25 `N` = 32 gives 2.10 Hz at 126 BPM against the 2.098 Hz of
 //! the one hardware clip. VERIFIED (D366, `tools/fx_pump_clock_oracle.py`): the duck rate of the
 //! routine in the FX chip oracle equals `bpm / 60 * N / 32` within 0.02 % at five tempos.
-//! Zero point: the accumulator starts at 0 with the DSP and is
+//! Zero point (setting 0): the accumulator starts at 0 with the DSP and is
 //! never reset, so the duck phase is the beats since the DSP start, not since the clock start
 //! (the opt-in `FirmwareFx::pump_clock_law` follows this; the default restarts the word at the
 //! sync switch, ASSUMED duck on the beat).
@@ -66,7 +70,8 @@ pub fn arm_increment(bpm: f64) -> u32 {
 
 /// The PNO core 1 clock word (`0x242368`): `word += R1 >> 8` (wrapping, 32 bit) per DSP pass. The
 /// routine adds the fractional product `R1 * 0x800000` to `{word, R4}` but `R4` is not kept, so the
-/// low part is dropped every pass (floor, no carry). Starts at 0 and is never reset.
+/// low part is dropped every pass (floor, no carry). Starts at 0; only the opt-in keyboard restart
+/// (`pump_clock_kbd_restart`, see the module note) replaces it with a new one.
 /// VERIFIED against the LLE run of the PNO core 1 image: step per pass 12,988 at `0x32BC1C`
 /// (`R1 / 256` = 12,988.1), 12,369 at `0x3051A1` (12,369.6: floor, not round), 20,616 at
 /// `0x50880D`, 3,092 at `0xC1468`, and 0, 0, 0, 1, 1, 1, 1, 2 at `0x7F, 0x80, 0x81, 0x17F, 0x180,

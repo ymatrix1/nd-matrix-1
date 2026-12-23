@@ -286,11 +286,12 @@ impl OrganLayer {
             }
         }
         let dip = self.percussion_dip();
-        let out = DRY_GAIN * self.level_law().bus_gain() * dip * sum;
+        let level = DRY_GAIN * self.level_law().bus_gain() * self.b3_chain_swell_gain();
+        let out = level * dip * sum;
         match self.b3_weights.perc_weights() {
             Some(table) if self.percussion_env > 1e-4 => {
                 let partial = self.sum_b3_perc_partial(table, shift, bus);
-                out + DRY_GAIN * self.level_law().bus_gain() * partial
+                out + level * partial
             }
             _ => out,
         }

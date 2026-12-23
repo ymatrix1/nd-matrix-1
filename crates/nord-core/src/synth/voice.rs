@@ -60,6 +60,8 @@ pub struct SynthVoice {
     pub sample_step: f64,
     /// Pitch following of a `SAMPLES` voice (`sample_follow.rs`).
     pub(super) sample_follow: super::sample_follow::SampleFollow,
+    /// Zones and pan of a `SAMPLES` voice under Unison (`sample_unison.rs`).
+    pub(super) sample_unison: Option<super::sample_unison::UnisonPlan>,
     pub sample_lp_state: f32,
     pub sample_lp_state_right: f32,
     /// `Fm` oscillator, opt-in `fw_fm_voice`: the firmware voice and its resampler
@@ -110,6 +112,7 @@ impl Default for SynthVoice {
             uni_sample_pos: [0.0; 4],
             sample_step: 1.0,
             sample_follow: Default::default(),
+            sample_unison: None,
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
             fw_fm: None,

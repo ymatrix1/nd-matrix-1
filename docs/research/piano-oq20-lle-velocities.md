@@ -4,6 +4,8 @@
 - **Sources (local, never committed):** `C:/tmp/census/piano` (v1.66 golden world for `Astoria Grand`, `piano.npno`, `eeprom-piano.bin`, `boot_log.jsonl`), `Nord Stage 4 Factory Restore RevK v1.66.ns4b`, `tools/piano_oq20_velocities.py` (new, unit-tested in `tools/tests/test_piano_oq20_velocities.py`), `lle_golden --scenario smp-key --ticks 6000 --velocity V` (with `SMP_BUS_TAP` and with `NS4_LLE_SMP_NO_BUS_TAP=1`), `ns4 render-patch` (`--frames 24000 --hold 6000`, default and `--piano-slew-fw`), `tools/compare_core_lle.py` held-RMS convention (mono mix, ~0.130–0.134 s held window, 48 kHz common rate). Prior note: `docs/research/piano-oq20-lle-gap.md` (PR #983), [piano-level-decomposition](piano-level-decomposition.md) (D331), [smp-bus-tap](smp-bus-tap.md) (D235). Numbers only; no firmware bytes, samples, or WAVs are committed.
 - **Question:** (M2) Does the LLE piano level scale with MIDI velocity like the native models (`default` and `--piano-slew-fw`) across velocities 32, 64, 100, 127 on `Astoria Grand` note 60? (M3) Where does `SMP_BUS_TAP` (`DM(0x9404E)`) sit in the level when compared against the unmodified post-stage ring buffer (`NS4_LLE_SMP_NO_BUS_TAP=1`)?
 
+**Update 2026-12-23 ([piano-organ-lle-balance](piano-organ-lle-balance.md)):** the `LLE host` figures read about 2.7 dB high: the harness `assumed` SMP port feeds layer A into both FX1 pair buses.
+
 Tags follow `.agents/rules/provenance-in-code.md`.
 
 ## 1. Short answer

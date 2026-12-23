@@ -4,10 +4,13 @@
 Evidence: `docs/research/synth-voice-mode.md`. A factory `.ns4p` with the layer A voice bits
 patched is recalled by the firmware itself (`arm_program_load.build_image`, real boot), then keys
 are sent to the keybed UART and the PNO key status words (DM `0xC1DCC + voice`) are decoded.
+`keys` presses and releases only; `pedal` adds the sustain (CC64) and sostenuto (CC66) pedals.
 
     C=target/fw_unpacked
     P="target/programs/Program/Bank A/Smooth Lead.ns4p"
     uv run --with unicorn python tools/arm_voice_mode.py keys $C/bank0_CODE.bin $C/bank0_SRAM.bin \
+        --eeprom target/oled/eeprom.bin --program "$P"
+    uv run --with unicorn python tools/arm_voice_mode.py pedal $C/bank0_CODE.bin $C/bank0_SRAM.bin \
         --eeprom target/oled/eeprom.bin --program "$P"
     uv run --with unicorn python tools/arm_voice_mode.py strip $C/bank0_CODE.bin $C/bank0_SRAM.bin \
         --cache target/keydown.snap
@@ -65,6 +68,56 @@ SEQUENCES = {
         ("off", 64),
     ],
 }
+
+# Pedal events are `(sus|sos, value)` beside the keys: CC64 sustain (127 full, 64 half) and CC66.
+PEDAL_CC = {"sus": 64, "sos": 66}
+
+
+def _stacked(pedal: str, *lifts: int) -> list[tuple]:
+    """67 then 60 held, 60 released under `pedal` positions `lifts`, the pedal up, 67 off."""
+    first, *rest = lifts
+    return [
+        ("on", 67, 100),
+        ("on", 60, 80),
+        (pedal, first),
+        ("off", 60),
+        *[(pedal, value) for value in rest],
+        (pedal, 0),
+        ("off", 67),
+    ]
+
+
+PEDAL_SEQUENCES = {
+    "full": _stacked("sus", 127),
+    "half": _stacked("sus", 64),
+    "full-half": _stacked("sus", 127, 64),
+    "half-full": _stacked("sus", 64, 127),
+    "sostenuto": _stacked("sos", 127),
+    # A second key played and released while the pedal stays down, then 72 after the lift.
+    "replay": [
+        ("on", 67, 100),
+        ("on", 60, 80),
+        ("sus", 127),
+        ("off", 60),
+        ("on", 62, 70),
+        ("off", 62),
+        ("sus", 0),
+        ("on", 72, 70),
+        ("off", 72),
+        ("off", 67),
+    ],
+    # A key the pedal holds still takes part in Low (60) and High (72) priority.
+    "shadow-low": [("sus", 127), ("on", 60, 100), ("off", 60), ("on", 72, 80), ("sus", 0)],
+    "shadow-high": [("sus", 127), ("on", 72, 100), ("off", 72), ("on", 60, 80), ("sus", 0)],
+}
+
+
+def midi(event: tuple) -> bytes:
+    """The channel 1 bytes of a key or pedal event."""
+    kind, a = event[0], event[1]
+    if kind in PEDAL_CC:
+        return bytes([0xB0, PEDAL_CC[kind], a])
+    return bytes([0x90, a, event[2]]) if kind == "on" else bytes([0x80, a, 0])
 
 
 @dataclass(frozen=True)
@@ -137,17 +190,14 @@ def boot(code: Path, sram: Path, eeprom: bytes, program: bytes):  # pragma: no c
 
 def play(session, rig, sequence, ticks: int = 8):  # pragma: no cover - firmware
     """`(event, key words)` per event, from the settled state."""
-    import arm_keydown as kd
     import arm_sy_voice as sv
 
     emu = session.emu
     session.reset()
     result = []
     for event in sequence:
-        kind, note = event[0], event[1]
-        data = kd.note_on(note, event[2]) if kind == "on" else kd.note_off(note)
         emu.clear_messages()
-        rig.send(data)
+        rig.send(midi(event))
         messages = []
         for _ in range(ticks):
             messages += [m for _, m in rig.tick(1)]
@@ -198,12 +248,13 @@ def strip_words(code: Path, sram: Path, cache: Path | None):  # pragma: no cover
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
-    for name in ("keys", "strip"):
+    for name in ("keys", "pedal", "strip"):
         p = sub.add_parser(name)
         p.add_argument("image", type=Path)
         p.add_argument("sram", type=Path)
-    sub.choices["keys"].add_argument("--eeprom", type=Path, required=True)
-    sub.choices["keys"].add_argument("--program", type=Path, required=True)
+    for name in ("keys", "pedal"):
+        sub.choices[name].add_argument("--eeprom", type=Path, required=True)
+        sub.choices[name].add_argument("--program", type=Path, required=True)
     sub.choices["strip"].add_argument("--cache", type=Path)
     p = sub.add_parser("patch")
     p.add_argument("program", type=Path)
@@ -222,11 +273,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"mode {mode}: " + " ".join(f"{a:#x}={v:#010x}" for a, v in words.items()))
     else:  # pragma: no cover - firmware
         eeprom, program = ns.eeprom.read_bytes(), ns.program.read_bytes()
+        sequences = PEDAL_SEQUENCES if ns.command == "pedal" else SEQUENCES
         for mode, mono, legato in (("mono", 1, 0), ("legato", 0, 1)):
             for prio in (0, 1, 2):
                 patched = patch_program(program, mono=mono, legato=legato, prio=prio)
                 session, rig = boot(ns.image, ns.sram, eeprom, patched)
-                for name, sequence in SEQUENCES.items():
+                for name, sequence in sequences.items():
                     line = format_result(play(session, rig, sequence))
                     print(f"{mode} prio{prio} {name}: {line}", flush=True)
     return 0

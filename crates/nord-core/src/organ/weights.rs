@@ -31,6 +31,19 @@ pub const WEIGHT_SCALE: f32 = 1.0 / 8_388_608.0;
 /// VERIFIED: 0.0152607 = `organ-weight-curve.csv` row 8 (`wB_bits` equal to the model).
 pub const UNIT_WEIGHT: f32 = 127.0 * 1008.0 * WEIGHT_SCALE;
 
+/// Factor on [`UNIT_WEIGHT`]-based Pipe weights for the velocity term the firmware posts:
+/// `wB = d7 * ((256 * 127) >> 4) * 2^-23 = d7 * 2032 * 2^-23`, `256 / 127` (+6.09 dB) over the
+/// `(127 * 127) >> 4 = 1008` above. The same term is in the B3 key words (`taper * 127 / 2^19`,
+/// `b3_fw_key_tables.rs`).
+///
+/// VERIFIED (run): the bank words `DM 0x957DE..` PNO core 1 receives at a key-down in
+/// `lle_engine_run` (four factory Pipe programs, note 60, velocities 30 and 100) read
+/// `d7 * 2032 * 2^-23` for drawbar levels `d7` = 3, 13, 22, 62, 127
+/// (`docs/research/organ-pipe-b3-chain.md`). The 1008 of [`UNIT_WEIGHT`] came from a harness
+/// that passed velocity 127 to the key-down handler (ASSUMED there, `organ-weights.md` s2). Which
+/// ARM value gives 256 is not traced.
+pub const FIRMWARE_KEY_VELOCITY_GAIN: f32 = 2032.0 / 1008.0;
+
 /// Smoothing coefficient `a` the key-down handler sends (`0x3C1DF380`, 0.0096406).
 ///
 /// VERIFIED: ARM run, independent of note and velocity (`docs/research/organ-weights.md` s2).
@@ -186,6 +199,16 @@ mod tests {
         let w = targets([(60, 127)], &[0, 0, 8, 0, 0, 0, 0, 0, 0]);
         assert_eq!(w[36], UNIT_WEIGHT);
         assert_eq!(w.iter().filter(|&&x| x != 0.0).count(), 1);
+    }
+
+    #[test]
+    fn the_firmware_velocity_term_is_2032_for_every_drawbar_level() {
+        for d7 in [3u32, 13, 22, 62, 127] {
+            let posted = d7 * ((256 * 127) >> 4);
+            let engine = d7 * velocity_term(127);
+            let ratio = f64::from(posted) / f64::from(engine);
+            assert!((ratio - f64::from(FIRMWARE_KEY_VELOCITY_GAIN)).abs() < 1e-6);
+        }
     }
 
     #[test]

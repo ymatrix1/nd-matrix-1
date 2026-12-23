@@ -289,7 +289,8 @@ pub fn timbre_steps(cat: PianoCategory) -> usize {
 }
 
 /// TIMBRE: Off, Soft, Mid, Bright, Dyno 1, Dyno 2 (the last two on Electric only). On the Clav type the seven pick-up EQ rocker
-/// combinations (manual p.26) are stepped instead; the engine has no Clav timbre, so those are UI only.
+/// combinations (manual p.26) are stepped instead. Those are UI only: they are not wired to the
+/// engine's rocker value (bean `ns4-r0ck`).
 pub fn timbre_cycle(s: &mut Stage4PanelState, out: &mut Vec<PianoEdit>) {
     if s.piano_cat == PianoCategory::Clav {
         s.piano_ui.clav_timbre = (s.piano_ui.clav_timbre + 1) % 8;

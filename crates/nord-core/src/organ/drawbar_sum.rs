@@ -36,6 +36,7 @@ impl OrganLayer {
 
         let firmware = self.firmware_weights();
         let bus_gain = self.level_law().bus_gain();
+        let pipe_gain = self.pipe_key_gain();
         let mut dry = [0.0f32; 2];
         if firmware {
             // Smoothed firmware weights through the mix stage (level L, ASSUMED 1.0): the bus
@@ -47,7 +48,7 @@ impl OrganLayer {
                 self.octave_steps(),
                 self.sample_rate,
             );
-            let l = self.weight_level * bus_gain * db_bus_scale;
+            let l = self.weight_level * bus_gain * db_bus_scale * pipe_gain;
             for (acc, bus) in dry.iter_mut().zip(buses.iter()).take(lanes) {
                 *acc = l * wa.iter().zip(bus.iter()).map(|(w, x)| w * x).sum::<f32>();
             }

@@ -28,6 +28,7 @@ Oracle configuration per program (`oracle_config`, always with `ORACLE_ENV` for 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -219,6 +220,23 @@ def has_no_effects(row: dict) -> bool:
     return row.get("fx") == "" and row.get("master_compressor") == 0
 
 
+def oracle_stamp(lle_dir: Path, exe: Path) -> str:
+    """Identity of the oracle: the harness binary and every image it boots."""
+    files = [exe, *sorted(lle_dir.glob("*/*.bin"))]
+    return "\n".join(f"{p.name} {hashlib.sha256(p.read_bytes()).hexdigest()}" for p in files)
+
+
+def claim_work(work: Path, stamp: str) -> None:
+    """Ties a work directory to one oracle: its finished renders are reused on a resume."""
+    mark = work / "oracle.stamp"
+    if not mark.exists():
+        if any((work / "lle").glob("*.json")):
+            raise SystemExit(f"{work} holds oracle renders of an unknown oracle: use a new one")
+        mark.write_text(stamp)
+    elif mark.read_text() != stamp:
+        raise SystemExit(f"{work} was rendered by another oracle: use a new work directory")
+
+
 def cmd_run(ns: argparse.Namespace) -> int:
     work = ns.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -228,6 +246,7 @@ def cmd_run(ns: argparse.Namespace) -> int:
     pending = jobs_of(load_index(work), work)
     print(f"{len(pending)} oracle runs pending", flush=True)
     exe = (ns.bin / "lle_engine_run").resolve()
+    claim_work(work, oracle_stamp(ns.lle_dir, exe))
     failed = 0
     with ThreadPoolExecutor(ns.jobs) as pool:
         runs = pool.map(lambda j: (j, run_oracle(work, ns.lle_dir, exe, *j)), pending)

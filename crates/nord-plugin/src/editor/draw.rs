@@ -239,6 +239,7 @@ pub fn draw_editor<W: ParamWriter>(
     {
         // A newly chosen OS update file is installed once, off-thread (`wave_tables.rs`).
         crate::wave_tables::install_saved_in_background();
+        crate::wave_tables::install_saved_vox_in_background();
     }
 
     // Decode results and queued load requests arrive without input (D463).

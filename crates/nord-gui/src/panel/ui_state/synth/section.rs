@@ -14,6 +14,14 @@ impl SynthUi {
         layers_for(self.focus, 3, self.section_edit)
     }
 
+    /// Queue the FM wave of layer `i` (nothing outside `FM-H` / `FM-I`).
+    pub(crate) fn send_fm_wave(&mut self, i: usize) {
+        if let Some(p) = self.layers[i].fm_wave() {
+            self.out
+                .push(SynthEdit::Param(SynthTarget::Layer(i as u8), p));
+        }
+    }
+
     /// Queue the oscillator writes of the focused layer's selection (mode, waveform, OSC CTRL ...).
     /// With SECTION EDIT the other layers take the same waveform selection first and get the same
     /// writes; each layer keeps its own Sample / Synth mode.

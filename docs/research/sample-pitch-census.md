@@ -80,7 +80,7 @@ python3 tools/sample_tune_check.py target/sample_pitch/cases.jsonl target/lledir
 
 | Case | What the LLE does | State |
 |---|---|---|
-| Unison on a SAMPLE layer | the ARM sends more voices, each with its own zone word: detuned by about `+-0.6` or `+-1.5` cents, some on a neighbouring zone (root 2 semitones off, pitched to the same note). The native engine detunes copies of one zone by the manual's cents. In 2 programs (8 voices) the pair of a detuned LLE voice is a native voice of another layer, an octave off | not ported, bean `ns4-9z13` |
+| Unison on a SAMPLE layer | the ARM sends more voices, each with its own zone word: detuned by about `+-0.6` or `+-1.5` cents, some on a neighbouring zone (root 2 semitones off, pitched to the same note). The native engine detunes copies of one zone by the manual's cents. In 2 programs (8 voices) the pair of a detuned LLE voice is a native voice of another layer, an octave off | decoded and ported under `--sample-pitch fw` since: [synth-sample-unison](synth-sample-unison.md) |
 | 2 programs, 5 rows, no Unison | the zone word is 15.6 cents below the zone's | not explained |
 | 1 program (mod-wheel patch), 12 voices | 1.1 to 2.2 cents on the same zone | not explained; a pitch modulation at the probe tick is ASSUMED |
 | 1 program (mono solo patch) | entries with the FPACK sign bit and a step of exactly 1.0; one voice at 827 cents | not explained; the sign-bit entries are skipped |
@@ -141,7 +141,6 @@ Not copied: the LLE starts a single Mono / Legato note with a coarse tune on the
 
 ## Follow-ups
 
-- Unison on sample layers (`ns4-9z13`).
 - A sample ring that follows the zone and loops, to turn the LLE into an audio oracle (`ns4-fsm1`).
 - Scene II sample layers and other velocities.
 - The oscillator envelope to pitch on a sample layer.

@@ -67,7 +67,7 @@ uv run --with unicorn --with capstone python tools/arm_dsp_capture.py one $C/ban
 uv run --with numpy python tools/synth_env_trace.py report target/arm_dsp_all/Bank_A__Shoreline_Whl.txt.gz "$P" --sharc-sys target/release/sharc-sys --image target/DSP/ORG/core2_sram.bin --native target/release/synth_env_native --workdir target/synth_env
 ```
 
-Not matched: after the decay the oracle filter envelope holds at 0.5 on Shoreline (cutoff index 37.5) while the engine decays to 0 (the D210 sustain law, `--synth-fw-adr-law`, still opt-in; audible sustain ASSUMED).
+Not matched: after the decay the oracle filter envelope holds at 0.5 on Shoreline (cutoff index 37.5) while the engine decays to 0 (the D210 sustain law of the oracle). Since D1380 `--synth-fw-adr-law` does not apply it: the full emulated machine shows no floor on a filter envelope ([synth-filter-env-floor](synth-filter-env-floor.md)); Shoreline itself is not re-run there.
 
 ## Implications
 

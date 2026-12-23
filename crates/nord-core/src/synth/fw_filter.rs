@@ -277,11 +277,16 @@ impl FwCoefs {
         resonance: f32,
         sample_rate: f32,
     ) -> Self {
-        Self::new(
-            kind,
-            cutoff_to_r(cutoff_hz, sample_rate),
-            TablePos::from_resonance(resonance),
-        )
+        let pos = TablePos::from_resonance(resonance);
+        let co = Self::new(kind, cutoff_to_r(cutoff_hz, sample_rate), pos);
+        if kind != FwFilterType::Stage3 {
+            return co;
+        }
+        // Stage3 runs at the chip's rate: its own coefficients for the host rate.
+        Self {
+            stage3: Stage3Coefs::at_host_rate(cutoff_hz, pos, sample_rate),
+            ..co
+        }
     }
 }
 

@@ -14,7 +14,7 @@
 //! d_y  = y_decay * y_rate                     ; F14 * F18                -> F14
 //! u    = max(y_target + y_state * d_y, 0)     ; F12 + F16 * d_y          -> F16 and F13
 //! w    = max(clip(ramp + ramp_step, ramp_ceil), ramp_floor)              -> F-2
-//! q    = fix31(w * v)
+//! q    = fix31(w * v)                          ; -1 when w * v >= 1
 //! L    = (q * gain_l_mul) >> 31 ;  R = (q * gain_r_mul) >> 31            -> F0, F1
 //! ```
 //!
@@ -713,25 +713,16 @@ mod tests {
         }
     }
 
-    /// 47 random records with fixed Q31 multipliers (`0x10000000 .. 0x7FFFFFFF`): the model
-    /// equals the oracle in 41; the 6 others are one LSB (4) or the saturated `q` (2), see
-    /// `docs/research/smp-slew.md` section 6. All 6 records with the firmware multiplier
-    /// `0x70000000` are exact.
+    /// 47 random records with fixed Q31 multipliers (`0x10000000 .. 0x7FFFFFFF`): all equal the
+    /// oracle, the two saturated `q` included (`docs/research/smp-slew.md` section 6).
     #[test]
     fn multiplier_set_against_the_oracle() {
         use super::goldens::TIE_CASES;
-        let (mut exact, mut firmware) = (0, 0);
-        for (input, want) in TIE_CASES.iter() {
-            let mut r = record(input);
-            let g = r.step();
-            let hit = (g.left as u32, g.right as u32) == (want[5], want[6]);
-            exact += usize::from(hit);
-            if input[12] == 0x7000_0000 {
-                assert!(hit, "firmware multiplier must be exact");
-                firmware += 1;
-            }
+        for (n, (input, want)) in TIE_CASES.iter().enumerate() {
+            let g = record(input).step();
+            let got = (g.left as u32, g.right as u32);
+            assert_eq!(got, (want[5], want[6]), "case {n}");
         }
-        assert_eq!((exact, firmware), (41, 6));
     }
 
     #[test]
@@ -754,7 +745,7 @@ mod tests {
         };
         let g = r.step();
         assert_eq!(r.ramp, 1.0);
-        assert_eq!(g.left, i32::MAX - 1); // w * v = 1.0 -> q saturates, (q * mul) >> 31 floors
+        assert_eq!(g.left, -1); // w * v = 1.0 -> FIX gives all ones, (-1 * mul) >> 31 = -1
         assert_eq!(g.right, 0);
         r.ramp = -2.0;
         r.ramp_step = -1.0;

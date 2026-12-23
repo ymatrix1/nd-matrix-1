@@ -76,6 +76,8 @@ Reproduce (local firmware): boot `tools/arm_screens.py boot ... --out state.bin`
 
 ## 5. Pot behaviour: not found (what was tried)
 
+> **Corrected 2026-12-23:** the pots are read through a sample buffer in SRAM ([panel-analog-inputs](panel-analog-inputs.md)). The pick-up rule itself was still not looked for there.
+
 - Strings of the image (`[ -~]{4,}`) for pick-up, catch, snap, jump, fader, ADC: none. Only `Live`, `Edt_Sys_kLiveMode`, `Edt_Sys_kLivePos`, `OrgDrawbarLive` exist.
 - Peripherals touched by the host image (`arm_xref.py mmio`): Timer0, SPI0/1, UART1/2, I2C0, GPIO, EMIFA CS2 (panel scan window `0x60000010..0x60000025`) and CS3 (DSP words). There is no ADC: the matrix scan has 98 key bits plus 10 encoder bits and no analogue column, so the faders, drawbars and Synth knobs are not read by the host ARM through this window ([oled-strings-vs-firmware](oled-strings-vs-firmware.md): no UART1 or SPI0 stores in steady state).
 - The pot path therefore lives outside the code we can run (a panel controller or the second image), and a "catch" rule cannot be read from the host firmware. `SNAP_TOLERANCE` (2 %) and the pick-up rule stay `ASSUMED`; live-mode and morph interaction also stay manual-based.

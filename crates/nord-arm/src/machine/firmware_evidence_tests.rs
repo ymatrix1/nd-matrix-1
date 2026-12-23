@@ -103,10 +103,10 @@ fn boot_stepped(m: &mut Machine, step: u64) -> Vec<Message> {
     std::mem::take(&mut m.bus.messages)
 }
 
-/// Boot with a frozen tick word that only the timer interrupt moves, one per `insns`.
+/// Boot with a frozen tick word that only the timer interrupt moves, one per `insns`; returns the
+/// messages the bus kept (those of the real ports only after `capture_real_ports`).
 fn boot_timer_driven(m: &mut Machine, insns: u64) -> Vec<Message> {
     m.bus.tick_step = 0;
-    m.bus.capture_real_ports();
     m.cpu.r[13] = STACK_TOP - 0x1000;
     m.cpu.r[14] = SENTINEL;
     m.cpu.thumb = false;
@@ -135,6 +135,7 @@ fn a_timer_driven_boot_sends_what_a_1000_step_boot_sends_and_56_fewer_than_5000(
         let harness = boot_stepped(&mut a, 5_000);
         let short = boot_stepped(&mut b, 1_000);
         // 19,000 instructions per tick: the engine's hardware ceiling (D268)
+        c.bus.capture_real_ports();
         let timer = boot_timer_driven(&mut c, 19_000);
         assert_eq!(timer, short, "v{v}");
         let mut extra = harness.clone();
@@ -153,5 +154,61 @@ fn a_timer_driven_boot_sends_what_a_1000_step_boot_sends_and_56_fewer_than_5000(
             (56, 40, 16),
             "v{v}"
         );
+    }
+}
+
+/// What the engine sees: the messages of 2,000 timer ticks after the boot, set up as
+/// `nord_lle`'s `Arm0::from_booted` does (the boot's own messages are not kept).
+fn after_boot(m: &mut Machine) -> Vec<(u8, u8, u32, u32)> {
+    m.bus.messages.clear();
+    m.install_dsp_ports();
+    m.install_dsp_return();
+    m.enable_real_timer();
+    let mut idle = IdleStats::default();
+    let mut sent = Vec::new();
+    for tick in 0..2_000 {
+        assert_eq!(
+            m.run_tick_idle(200_000, &mut idle),
+            Stop::Budget,
+            "tick {tick}"
+        );
+        // drained as the engine drains, so the DSP return model sees every message
+        sent.extend(
+            m.drain_messages()
+                .into_iter()
+                .map(|x| (x.path, x.comm, x.word1, x.word2)),
+        );
+    }
+    sent
+}
+
+/// Needs `NS4_ARM_EEPROM` too: a formatted EEPROM image
+/// (`arm-tick-census run CODE SRAM --eeprom formatted --save-eeprom FILE`).
+#[test]
+fn after_the_boot_a_5000_step_sends_the_timer_driven_set_and_1000_sends_28_more() {
+    let Some(eeprom) = image("NS4_ARM_EEPROM", std::env::var_os("NS4_ARM_EEPROM")) else {
+        return;
+    };
+    let new = || {
+        machines().into_iter().map(|(v, mut m)| {
+            m.bus.i2c.as_mut().expect("board").load_image(&eeprom);
+            (v, m)
+        })
+    };
+    for (((v, mut a), (_, mut b)), (_, mut c)) in new().zip(new()).zip(new()) {
+        let run = |m: &mut Machine, step| {
+            m.bus.tick_step = step;
+            boot(m);
+            after_boot(m)
+        };
+        let mut harness = run(&mut a, 5_000);
+        let short = run(&mut b, 1_000);
+        boot_timer_driven(&mut c, 19_000);
+        let mut timer = after_boot(&mut c);
+        assert_eq!((timer.len(), short.len()), (15_311, 15_339), "v{v}");
+        assert_ne!(harness, timer, "v{v}: the order differs");
+        harness.sort_unstable();
+        timer.sort_unstable();
+        assert_eq!(harness, timer, "v{v}");
     }
 }
