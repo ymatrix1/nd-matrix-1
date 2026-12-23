@@ -2,11 +2,13 @@
 //! from the per-footage ARM key-down table.
 //!
 //! Spec: `docs/specs/organ-engine.md` section 3.1.9. Research: `docs/research/b3-stage-fw.md`. The
-//! table `b3-fw-keys.csv` is the real ARM key-down of `Edt_Org_kModel = 0` (`tools/organ_bass_state.py
-//! capture --model 0`, one run per drawbar at level 8, merged by `tools/organ_b3_fw_keys.py`): for
-//! every key 24..=108 and footage, the increments the drawbar item adds to window 1
-//! (`DM 0x951F1 + k`) and to the step `S` of the gain word, and the percussion item's window 2
-//! (`DM 0x95241 + k`). The state of a set of held keys is their sum in press order, each footage
+//! table `b3-fw-keys.csv` holds the window positions of the real ARM key-down of
+//! `Edt_Org_kModel = 0` (`tools/organ_bass_state.py capture --model 0`, one run per drawbar at
+//! level 8, merged by `tools/organ_b3_fw_keys.py build --positions`): for every key 24..=108 and
+//! footage, the word of window 1 (`DM 0x951F1 + k`) the drawbar item adds to, and the word of
+//! window 2 (`DM 0x95241 + k`) of the percussion item. The increments themselves, and the step `S`
+//! of the gain word, come from the user's OS update file ([`KeyTables`], D128). The state of a set
+//! of held keys is their sum in press order, each footage
 //! scaled by the drawbar level gain over the level 8 gain (ASSUMED linear, checked by
 //! `drawbar_levels_scale_the_footage_increments`).
 //!
@@ -14,7 +16,7 @@
 //! VERIFIED against ARM runs of mixed settings and window 2 follows the percussion harmonic
 //! (`docs/research/organ-bass-key-tables.md`).
 
-use super::b3_perc_fw::perc_third_weight;
+use super::b3_fw_key_tables::KeyTables;
 use super::drawbar::{drawbar_gain_law, DrawbarLaw};
 
 const CSV: &str = include_str!("../../../../docs/research/data/b3-fw-keys.csv");
@@ -33,9 +35,16 @@ const KEYS: usize = 85;
 pub(super) const W1_WORDS: usize = 80;
 pub(super) const W2_WORDS: usize = 80;
 const FOOTAGES: usize = 9;
-/// Footage column of the percussion rows: 2nd harmonic, 3rd harmonic.
+/// Footage column of the percussion rows: 2nd harmonic, 3rd harmonic (Bass table).
 const PERC_SECOND: usize = 9;
+#[cfg(test)]
 const PERC_THIRD: usize = 10;
+/// Words of window 2 the 3rd harmonic sits above the 2nd, and the last word it writes.
+///
+/// VERIFIED: ARM key-down with `kB3PercHarmonic = 1`, keys up to 95
+/// (`docs/research/organ-percussion-path.md`).
+const THIRD_SHIFT: usize = 7;
+const THIRD_LAST_WORD: usize = 78;
 /// Start of each segment of [`phi`]: `(S, G, slope)`. The slopes go 1, 1/2, 1/4, 1/8, then jump to
 /// 1/32, 1/64, 1/128 and `G` stops at 511/512.
 ///
@@ -89,29 +98,41 @@ pub(super) fn phi(s: f32) -> f32 {
 }
 
 impl B3Keys {
-    /// Parses the table (setup time only). The B3 capture has the 2nd harmonic only; the 3rd
-    /// harmonic rows are the words the ARM writes after `kB3PercHarmonic = 1`
-    /// (`b3_perc_fw::THIRD_WEIGHT_BITS`, window 2 word `n - 24 + 7`).
-    pub(super) fn new() -> Self {
-        let mut keys = Self::parse(CSV);
-        for (i, row) in keys.rows.iter_mut().enumerate() {
-            let weight = perc_third_weight((FIRST_KEY + i) as i32);
-            if weight != 0.0 {
-                row.w2_third.push(((i + 7) as u8, weight));
+    /// The B3 table: the window positions of `b3-fw-keys.csv` with the values of `tables` (setup
+    /// time only). The capture has the 2nd harmonic only; a 3rd harmonic key writes the word
+    /// [`THIRD_SHIFT`] above, up to [`THIRD_LAST_WORD`].
+    pub(super) fn new(tables: &KeyTables) -> Self {
+        let mut rows = vec![KeyRows::default(); KEYS];
+        for line in CSV.lines().skip(1) {
+            let f: Vec<usize> = line.split(',').filter_map(|v| v.parse().ok()).collect();
+            let [key, foot, win, idx] = f[..] else {
+                continue;
+            };
+            let Some(r) = key.checked_sub(FIRST_KEY).and_then(|k| rows.get_mut(k)) else {
+                continue;
+            };
+            let idx = idx as u8;
+            if win == 1 {
+                let (weight, step) = tables.drawbar(key, foot);
+                r.w1[foot].push((idx, weight));
+                r.step[foot] = step;
+            } else {
+                debug_assert_eq!(foot, PERC_SECOND);
+                r.w2.push((idx, tables.percussion(key, false)));
+                let third = key - FIRST_KEY + THIRD_SHIFT;
+                if third <= THIRD_LAST_WORD {
+                    r.w2_third.push((third as u8, tables.percussion(key, true)));
+                }
             }
         }
-        keys
+        Self::with_rows(rows)
     }
 
     /// The table of the Bass model (model 5), with both percussion harmonics.
     #[cfg(test)]
     pub(super) fn new_bass() -> Self {
-        Self::parse(BASS_CSV)
-    }
-
-    fn parse(csv: &str) -> Self {
         let mut rows = vec![KeyRows::default(); KEYS];
-        for line in csv.lines().skip(1) {
+        for line in BASS_CSV.lines().skip(1) {
             let f: Vec<&str> = line.split(',').collect();
             let (Some(key), Some(foot), Some(win), Some(idx)) = (
                 f[0].parse::<usize>()
@@ -129,12 +150,13 @@ impl B3Keys {
                 0 => r.step[foot] = v,
                 1 => r.w1[foot].push((idx, v)),
                 _ if foot == PERC_THIRD => r.w2_third.push((idx, v)),
-                _ => {
-                    debug_assert_eq!(foot, PERC_SECOND);
-                    r.w2.push((idx, v));
-                }
+                _ => r.w2.push((idx, v)),
             }
         }
+        Self::with_rows(rows)
+    }
+
+    fn with_rows(rows: Vec<KeyRows>) -> Self {
         Self {
             rows,
             drawbars: [8; FOOTAGES],
@@ -236,9 +258,15 @@ impl B3Keys {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::organ::b3_bass_fw::real_image;
 
+    /// A chord on made up tables: the key state logic, no firmware values.
     fn chord(keys: &[u8], d: [u8; 9]) -> B3Keys {
-        let mut b = B3Keys::new();
+        chord_of(&KeyTables::synthetic(), keys, d)
+    }
+
+    fn chord_of(tables: &KeyTables, keys: &[u8], d: [u8; 9]) -> B3Keys {
+        let mut b = B3Keys::new(tables);
         b.set_drawbars(&d);
         for &k in keys {
             b.key_down(k);
@@ -246,40 +274,52 @@ mod tests {
         b
     }
 
-    /// The 2nd harmonic rows of the capture are the percussion weights of `b3_perc_fw`, and the
-    /// 3rd harmonic rows move them a fifth (7 words) up.
+    #[test]
+    fn the_positions_file_holds_no_values() {
+        assert_eq!(CSV.lines().next(), Some("key,footage,window,index"));
+        assert!(CSV.lines().skip(1).all(|l| l.split(',').count() == 4));
+        assert!(CSV.lines().skip(1).all(|l| !l.contains('x')));
+    }
+
+    /// The 2nd harmonic rows are the percussion weights of `b3_perc_fw`, and the 3rd harmonic rows
+    /// move them a fifth (7 words) up. Needs the OS update file.
     #[test]
     fn the_b3_table_holds_the_percussion_weights_of_both_harmonics() {
-        let b = B3Keys::new();
+        let Some(image) = real_image() else { return };
+        let b = B3Keys::new(&image.keys);
         let row = &b.rows[60 - FIRST_KEY];
         let second = crate::organ::b3_perc_fw::perc_key_weight(60);
+        let third = crate::organ::b3_perc_fw::perc_third_weight(60);
         assert_eq!(row.w2, vec![(36u8, second)]);
-        assert_eq!(row.w2_third, vec![(43u8, perc_third_weight(60))]);
+        assert_eq!(row.w2_third, vec![(43u8, third)]);
         // keys 96 and up write no 3rd harmonic word
         assert!(b.rows[96 - FIRST_KEY].w2_third.is_empty());
     }
 
     #[test]
     fn the_table_covers_every_key_and_footage() {
-        let b = B3Keys::new();
-        assert!(b.rows.iter().filter(|r| !r.w2.is_empty()).count() > 60);
-        assert!((0..9).all(|j| b.rows.iter().any(|r| !r.w1[j].is_empty())));
+        let b = B3Keys::new(&KeyTables::synthetic());
+        assert!(b.rows.iter().all(|r| r.w2.len() == 1));
+        assert!(b.rows.iter().all(|r| r.w1.iter().all(|w| w.len() == 1)));
     }
 
-    /// VERIFIED: window words of the captured chord (key-down 60 64 67, drawbars `888000000`,
-    /// `b3-fw-chord-delta.csv`): words `0x951FD + ..` and `0x95265 + ..` within f32 rounding.
+    /// Drawbar 9 (1') of key 60 writes word 60, past the Bass processor's 56 (`tools/
+    /// organ_bass_state.py capture --model 0`).
     #[test]
     fn the_top_footage_reaches_the_window() {
-        // drawbar 9 (1') of key 60 writes word 60, past the Bass processor's 56
         let b = chord(&[60], [0, 0, 0, 0, 0, 0, 0, 0, 8]);
         let (w1, _) = b.windows();
         assert!(w1[60] > 0.0, "{}", w1[60]);
         assert_eq!(w1.iter().filter(|w| **w != 0.0).count(), 1);
     }
 
+    /// VERIFIED: window words of the captured chord (key-down 60 64 67, drawbars `888000000`,
+    /// `b3-fw-chord-delta.csv`): words `0x951FD + ..` and `0x95265 + ..` within f32 rounding.
+    /// Needs the OS update file.
     #[test]
     fn the_chord_windows_equal_the_captured_words() {
-        let b = chord(&[60, 64, 67], [8, 8, 8, 0, 0, 0, 0, 0, 0]);
+        let Some(image) = real_image() else { return };
+        let b = chord_of(&image.keys, &[60, 64, 67], [8, 8, 8, 0, 0, 0, 0, 0, 0]);
         let (w1, w2) = b.windows();
         let delta = include_str!("../../../../docs/research/data/b3-fw-chord-delta.csv");
         let mut seen = 0;
@@ -292,8 +332,8 @@ mod tests {
                     f32::from_bits(u32::from_str_radix(w, 16).unwrap()),
                 );
                 let got = match a {
-                    0x9_51F1..=0x9_5228 => w1[a - 0x9_51F1],
-                    0x9_5241..=0x9_5284 => w2[a - 0x9_5241],
+                    0x9_51F1..=0x9_5240 => w1[a - 0x9_51F1],
+                    0x9_5241..=0x9_5290 => w2[a - 0x9_5241],
                     _ => continue,
                 };
                 assert!(
@@ -320,8 +360,10 @@ mod tests {
 
     /// VERIFIED: `DM 0xB44C9` of the ARM ascending run of keys 24..108 at `888888888` after the
     /// keys named (B3, `tools/organ_bass_state.py capture --model 0`), ending at 511/512.
+    /// Needs the OS update file.
     #[test]
     fn g_follows_the_arm_run_up_to_its_ceiling() {
+        let Some(image) = real_image() else { return };
         for (last, want) in [
             (30, 0.459_940),
             (38, 0.742_036),
@@ -333,66 +375,9 @@ mod tests {
             (108, 0.998_047),
         ] {
             let held: Vec<u8> = (24..=last).collect();
-            let g = chord(&held, [8; 9]).g();
+            let g = chord_of(&image.keys, &held, [8; 9]).g();
             assert!((g - want).abs() < 5e-6, "keys 24..={last}: {g} {want}");
         }
-    }
-
-    fn bass(keys: &[u8], d: [u8; 9], third: bool) -> B3Keys {
-        let mut b = B3Keys::new_bass();
-        b.set_registration(&d, third);
-        for &k in keys {
-            b.key_down(k);
-        }
-        b
-    }
-
-    /// VERIFIED: the per footage tables, scaled by the firmware drawbar law, give the words of an
-    /// ARM run of the mixed registration `753000642` (`bass-mix-golden.csv`, keys 60 64 67).
-    #[test]
-    fn a_mixed_registration_equals_the_arm_run() {
-        let b = bass(&[60, 64, 67], [7, 5, 3, 0, 0, 0, 6, 4, 2], false);
-        let mut want = [[0.0f32; W2_WORDS]; 3];
-        let mut s = 0.0f32;
-        let golden = include_str!("../../../../docs/research/data/bass-mix-golden.csv");
-        for line in golden.lines().skip(1) {
-            let f: Vec<&str> = line.split(',').collect();
-            let (win, i): (usize, usize) = (f[1].parse().unwrap(), f[2].parse().unwrap());
-            let v = f32::from_bits(u32::from_str_radix(&f[3][2..], 16).unwrap());
-            match win {
-                0 => s += v,
-                _ => want[win][i] += v,
-            }
-        }
-        let (w1, w2) = b.windows();
-        for (got, want) in [(&w1[..], &want[1][..W1_WORDS]), (&w2[..], &want[2][..])] {
-            for (g, w) in got.iter().zip(want) {
-                assert!((g - w).abs() < 1e-7, "{g} {w}");
-            }
-        }
-        assert!((b.g() - phi(s)).abs() < 1e-6);
-    }
-
-    /// VERIFIED: the harmonic edit moves the percussion row of a key from window 2 word `n - 24`
-    /// to `n - 24 + 7` (ARM key-down, `--harmonic 1`); window 1 and `G` do not move.
-    #[test]
-    fn the_third_harmonic_moves_the_percussion_row_seven_words_up() {
-        let second = bass(&[60], [8; 9], false);
-        let third = bass(&[60], [8; 9], true);
-        let at = |b: &B3Keys| -> Vec<usize> {
-            (0..W2_WORDS).filter(|&i| b.windows().1[i] != 0.0).collect()
-        };
-        assert_eq!((at(&second), at(&third)), (vec![36], vec![43]));
-        assert_eq!(second.windows().0, third.windows().0);
-        assert_eq!(second.g(), third.g());
-    }
-
-    #[test]
-    fn a_harmonic_change_replays_the_held_keys() {
-        let mut b = bass(&[60], [8; 9], false);
-        assert!(b.set_registration(&[8; 9], true));
-        assert_eq!(b.windows().1, bass(&[60], [8; 9], true).windows().1);
-        assert!(!b.set_registration(&[8; 9], true));
     }
 
     #[test]

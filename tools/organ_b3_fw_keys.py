@@ -7,10 +7,14 @@ every key 24..108, the increments the ARM key-down adds to the window words `DM 
 the gain word `S` (`DM 0xB44C9 = phi(S)`). One run per drawbar at level 8 (`800000000` ..
 `000000008`) separates the nine footages; `build` merges them into one derived table:
 
-    python tools/organ_b3_fw_keys.py build OUT.csv b3-state-800000000.csv ... b3-state-000000008.csv
+    python tools/organ_b3_fw_keys.py build --positions OUT.csv b3-state-800000000.csv ...
 
 Table rows: `key,footage,window,index,delta_bits`; footage `0..8` for the drawbar item (window 0
 and 1 rows), footage `9` for the percussion item (window 2 rows, identical in every run).
+
+`--positions` writes `key,footage,window,index` for windows 1 and 2 only. The B3 table is kept that
+way (D128): its increments are the firmware's key taper and percussion tables in another encoding,
+which the engine reads from the user's OS update file.
 """
 
 from __future__ import annotations
@@ -62,6 +66,12 @@ def third_rows(rows: list[tuple[int, int, int, str]]) -> list[str]:
     return [f"{k},{PERC_THIRD},2,{i},{b}" for k, w, i, b in sorted(rows) if w == 2]
 
 
+def positions(lines: list[str]) -> list[str]:
+    """The window 1 and 2 rows of table lines without their values."""
+    rows = [line.split(",")[:4] for line in lines[1:]]
+    return ["key,footage,window,index"] + [",".join(r) for r in rows if r[2] != "0"]
+
+
 def cmd_build(a: argparse.Namespace) -> int:
     runs = {}
     for path in a.runs:
@@ -69,8 +79,10 @@ def cmd_build(a: argparse.Namespace) -> int:
     lines = merge(runs)
     if a.third:
         lines += third_rows(read_state(a.third.read_text()))
+    if a.positions:
+        lines = positions(lines)
     a.out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    print(f"{sum(len(r) for r in runs.values())} rows -> {a.out}")
+    print(f"{len(lines) - 1} rows -> {a.out}")
     return 0
 
 
@@ -124,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("out", type=Path)
     b.add_argument("runs", type=Path, nargs="+")
     b.add_argument("--third", type=Path, help="state CSV of a `--harmonic 1` run (footage 10)")
+    b.add_argument("--positions", action="store_true", help="window positions only, no values")
     ln = sub.add_parser("lines")
     ln.add_argument("image")
     ln.add_argument("boot", type=Path)

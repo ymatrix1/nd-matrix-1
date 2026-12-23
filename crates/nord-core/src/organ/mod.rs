@@ -18,7 +18,10 @@ mod b3_bass_stage_tests;
 mod b3_bass_state;
 mod b3_bass_tables;
 mod b3_bass_voice;
+mod b3_fw_key_tables;
 mod b3_fw_keys;
+#[cfg(test)]
+mod b3_fw_keys_bass_tests;
 mod b3_fw_stage;
 #[cfg(test)]
 mod b3_fw_stage_tests;

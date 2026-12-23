@@ -89,6 +89,16 @@ Programs: the 21 factory `B3` programs with rotary on (18 sound in the oracle), 
 | The B3 stage cut both weight windows at the Bass limits (56 and 68 words). The B3 processor reads 80 of each. Drawbar 9 of key 60 (word 60) was silent. Fixed; `b3-fw-keys.csv` rebuilt from our own ARM capture: 0 rows changed, rows only added | VERIFIED (run) |
 | Farfisa is mostly covered by the two existing opt-ins | VERIFIED (run) |
 
+### The B3 key increments are two firmware tables
+
+| Value of the former `b3-fw-keys.csv` | Is | Checked |
+|---|---|---|
+| window 1 increment | `key taper byte x 127 / 2^19` ([organ-key-taper](organ-key-taper.md)) | bit exact, 765 of 765 cells |
+| step of `S` | a quarter of the same | bit exact, 765 of 765 |
+| window 2 increment | `percussion key weight byte x 127 / 2^19` ([organ-percussion-key-weights](organ-percussion-key-weights.md)) | bit exact, 85 of 85; keys 103..108 write the word an octave down |
+
+So the file held firmware tables in another encoding (D128). It now holds window positions only, and `organ/b3_fw_key_tables.rs` computes the values from the user's OS update file (D1316b). The 76 native B3 renders with `--b3-processor on --b3-scanner on` are byte identical before and after (VERIFIED (run)). Git history before this change still holds the values.
+
 ## What is left
 
 | Item | Evidence | State |
@@ -121,7 +131,23 @@ Each configuration takes its own work directory, so the files keep the untagged 
 cargo run --release -p nord-tools --bin lle_census_native -- "$BACKUP" "$WORK" --event 1500:on:60:100 --event 9500:off:60 --ticks 14000 --organ-only --pipe2-wave on
 ```
 
-The oracle side is `lle_full_census.run_oracle` (variant `dry`) over the rows of `$WORK/index.jsonl` (the rows without an `error`); the score is `lle_census_audio.compare` of `$WORK/native/<slug>.dry.wav` against `$WORK/lle/<slug>.dry.wav`.
+The other configurations replace `--pipe2-wave on` with the options of the table above (none for the default). `BACKUP` is the factory bank, `NS4_WAVE_TABLES` the OS update file, `LLE` the oracle image directory of [lle-full-program-census](lle-full-program-census.md). The oracle renders and the score (run in `tools/`, after `cargo build --release -p nord-tools --bin lle_engine_run`):
+
+```bash
+python -c 'import sys, pathlib, lle_full_census as c, lle_census_audio as a
+work, lle = map(pathlib.Path, sys.argv[1:3])
+for row in c.load_index(work):
+    if "error" in row:
+        continue
+    c.run_oracle(work, lle, pathlib.Path("../target/release/lle_engine_run"), row, "dry")
+    o = a.measure(a.read_wav(c.paths(work, row["slug"], "dry")[0]))
+    n = a.measure(a.read_wav(work / "native" / (row["slug"] + ".dry.wav")))
+    gap = a.compare(n, o)
+    print(row["slug"], round(gap["colour"], 1), round(gap["colour9"], 1))
+' "$WORK" "$LLE"
+```
+
+The rotary-off row also needs `p.organ.rotary_enabled = false;` added to `mute_all_but_organ` for that build.
 
 ## Implications
 

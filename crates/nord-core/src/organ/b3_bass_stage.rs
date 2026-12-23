@@ -107,7 +107,7 @@ impl B3BassStage {
     /// Builds the machine from the image of the user's OS update file (setup time only:
     /// allocates and compiles the rows).
     pub(super) fn new(image: &BassImage) -> Self {
-        let mut s = Self::record(image, VoiceTable::new_b3(), B3Keys::new());
+        let mut s = Self::record(image, VoiceTable::new_b3(), B3Keys::new(&image.keys));
         s.alloc = Some(Box::new(BassAlloc::new(image.alloc.clone())));
         s
     }
@@ -154,7 +154,7 @@ impl B3BassStage {
     /// The B3 stage: generator `0x121BBE` and processor `0x121E2B` on the Bass image plus the
     /// model 0 install delta (research `b3-stage-fw.md`).
     pub(super) fn new_b3(image: &BassImage) -> Self {
-        let mut s = Self::record(image, VoiceTable::new_b3(), B3Keys::new());
+        let mut s = Self::record(image, VoiceTable::new_b3(), B3Keys::new(&image.keys));
         s.machine.load_image(B3_INSTALL_DELTA);
         s.machine.set_programs(Some(&image.gen), &image.b3);
         // native generator (the Bass one) and B3 processor, exact unless `set_fast`

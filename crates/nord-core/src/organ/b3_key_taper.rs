@@ -38,6 +38,7 @@ const OFFSETS: [usize; 2] = [0x28_09DC, 0x28_0D44];
 const TABLE_FNV: u64 = 0x99f0_e638_465a_178c;
 
 /// The firmware key taper.
+#[derive(Clone, PartialEq, Eq)]
 pub struct B3KeyTaper {
     values: Box<[u8]>,
 }

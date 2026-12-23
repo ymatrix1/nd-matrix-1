@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import organ_b3_fw_keys as k
 import pytest
 
@@ -32,3 +34,29 @@ def test_merge_rejects_missing_footages_and_differing_window_two() -> None:
     runs[4] = [(60, 2, 36, "0xbb")]
     with pytest.raises(ValueError):
         k.merge(runs)
+
+
+def test_positions_drops_the_values_and_the_step_rows() -> None:
+    lines = k.positions(k.merge({j: run(j) for j in range(9)}))
+    assert lines[0] == "key,footage,window,index"
+    assert "60,3,1,13" in lines and "60,9,2,36" in lines
+    assert not any(",0x" in ln or ln.split(",")[2] == "0" for ln in lines[1:])
+
+
+def test_the_committed_b3_table_holds_positions_only() -> None:
+    path = Path(__file__).parents[2] / "docs/research/data/b3-fw-keys.csv"
+    lines = path.read_text().splitlines()
+    assert lines[0] == "key,footage,window,index"
+    assert all(len(ln.split(",")) == 4 and "0x" not in ln for ln in lines[1:])
+
+
+def test_build_writes_positions_when_asked(tmp_path: Path) -> None:
+    paths = []
+    for j in range(9):
+        drawbars = "".join("8" if i == j else "0" for i in range(9))
+        paths.append(tmp_path / f"state-{drawbars}.csv")
+        rows = [f"{key},{w},{i},{b}" for key, w, i, b in run(j)]
+        paths[-1].write_text("\n".join(["key,window,index,delta_bits", *rows]) + "\n")
+    out = tmp_path / "out.csv"
+    assert k.main(["build", "--positions", str(out), *map(str, paths)]) == 0
+    assert out.read_text().splitlines()[0] == "key,footage,window,index"

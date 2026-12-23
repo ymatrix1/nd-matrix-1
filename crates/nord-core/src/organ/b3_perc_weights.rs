@@ -25,7 +25,7 @@ const BYTES: usize = KEYS * HARMONICS * 4;
 ///
 /// VERIFIED: `127 * 2^-19`; `value * unit` is bit exact with the 79 captured 2nd harmonic and 75
 /// captured 3rd harmonic weights (`tests::the_image_table_reproduces_the_captured_weights`).
-const UNIT: f32 = 127.0 / 524_288.0;
+pub(super) const UNIT: f32 = 127.0 / 524_288.0;
 
 /// Words of the window `DM 0x95241 +` that a percussion key-down writes.
 ///
@@ -61,6 +61,19 @@ fn fnv1a64(bytes: &[u8]) -> u64 {
     })
 }
 
+/// The table values of an unpacked `bank0_CODE`, row major by key.
+pub(super) fn table(code: &[u8]) -> Result<Box<[u8]>, String> {
+    for at in OFFSETS {
+        let Some(block) = code.get(at..at + BYTES) else {
+            continue;
+        };
+        if fnv1a64(block) == TABLE_FNV {
+            return Ok(block.iter().step_by(4).copied().collect());
+        }
+    }
+    Err("B3 percussion key weight table not found (OS v1.66 and v1.68 are known)".into())
+}
+
 impl B3PercWeights {
     /// Builds a table from `values`, row major by key (`KEYS * HARMONICS` entries).
     pub(super) fn new(values: &[u8]) -> Self {
@@ -79,16 +92,7 @@ impl B3PercWeights {
 
     /// Reads the table from an unpacked `bank0_CODE`.
     fn from_code(code: &[u8]) -> Result<Self, String> {
-        for at in OFFSETS {
-            let Some(block) = code.get(at..at + BYTES) else {
-                continue;
-            };
-            if fnv1a64(block) == TABLE_FNV {
-                let values: Vec<u8> = block.iter().step_by(4).copied().collect();
-                return Ok(Self::new(&values));
-            }
-        }
-        Err("B3 percussion key weight table not found (OS v1.66 and v1.68 are known)".into())
+        table(code).map(|values| Self::new(&values))
     }
 
     fn from_file(path: &Path) -> Result<Self, String> {
