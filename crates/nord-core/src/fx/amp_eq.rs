@@ -8,7 +8,7 @@ impl LayerFxChain {
     /// returns whether it did (the caller then skips the engine drive and cabinet).
     fn process_fw_amp(&mut self, l: &mut f32, r: &mut f32) -> bool {
         let kind = fw_amp_types::type_for(self.amp_cabinet, self.amp_variation);
-        let (Some(kind), true) = (kind, self.firmware_fx.amp) else {
+        let (Some(kind), Some(tables), true) = (kind, self.amp_tables, self.firmware_fx.amp) else {
             self.fw_amp = None;
             return false;
         };
@@ -16,7 +16,7 @@ impl LayerFxChain {
         let cab = self.synth_cab_taps(kind);
         match &mut self.fw_amp {
             Some(st) if st.matches(kind, cab) => st.set_drive(drive_ui),
-            slot => *slot = fw_amp_stage::FwAmpStage::with_cabinet(kind, drive_ui, cab),
+            slot => *slot = fw_amp_stage::FwAmpStage::with_cabinet(kind, drive_ui, cab, tables),
         }
         match &mut self.fw_amp {
             Some(st) => {

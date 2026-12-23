@@ -272,8 +272,9 @@ impl Plugin for NdMatrix1Plugin {
         self.bin = spawn_reaper();
         // The saved Nord OS update's WAVE tables, parsed off-thread and installed once per process.
         wave_tables::install_saved_in_background();
-        // The Vox bank is a default source: its words must be there before the engine is built.
-        wave_tables::install_saved_vox();
+        // The Vox bank and the Amp drive are on by default: their words must be there before the
+        // engine is built.
+        wave_tables::install_saved_engine_tables();
         // The saved sound library: the wanted program is decoded off-thread, queued, and
         // applied before the first block (the host may render at once).
         let library = self.resolve_library();

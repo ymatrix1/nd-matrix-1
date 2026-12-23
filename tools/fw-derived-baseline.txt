@@ -10,7 +10,6 @@ crates/nord-core/src/organ/firmware_bank.rs
 crates/nord-core/src/engine/zone_table.rs
 crates/nord-core/src/fx/fw_coeffs.rs
 crates/nord-core/src/fx/fw_delay_table.rs
-crates/nord-core/src/fx/fw_drive_tables.rs
 crates/nord-core/src/fx/fw_eq_tables.rs
 crates/nord-core/src/fx/fw_lp24_tables.rs
 crates/nord-core/src/fx/fw_mod2_dense.rs

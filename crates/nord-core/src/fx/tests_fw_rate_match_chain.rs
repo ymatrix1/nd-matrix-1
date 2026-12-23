@@ -68,6 +68,9 @@ fn rate_match_is_on_by_default_and_off_restores_the_unmatched_path_bit_for_bit()
 
 #[test]
 fn matched_amp_follows_the_frame_rate_response_where_the_unmatched_amp_does_not() {
+    if super::drive_image::real_tables().is_none() {
+        return;
+    }
     let f_rate = FIRMWARE_FRAME_RATE_HZ as f32;
     // tones on the slopes of the Small II cabinet, where the 1.106 stretch moves the gain by
     // 4.1, 4.5 and 8.4 dB (measured: 3, 6 and 7 kHz) and 7.5 dB at 9 kHz
