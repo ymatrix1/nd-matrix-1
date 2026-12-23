@@ -213,6 +213,17 @@ So the reverb of D455 does receive gated audio. It does not receive the ungated 
 
 On B3 Old Forest, amount 127 also removes the dry attack, and type Cathedral gives a longer tail. The enable is bit 371 of the organ layer block's FX chain, which starts at file byte 173 of the `.ns4p` (`tools/ns4_inspect.py`, `decode_fx_payload`). How close this reverb is to the instrument's was not compared.
 
+## 9. The organ lane needs both tone passes (D1316a)
+
+| Fact | How known | Status |
+|---|---|---|
+| Two tone passes run per FX pass of 4 frames. Each writes its organ words (memory words `24..27` of PNO core 2's half) into one half of the transmit ring, the next pass into the other | dump of both halves, 12,659 tone passes against 6,330 FX passes | EMPIRICAL |
+| A pass holds 2 samples, each written twice (`24 = 25`, `26 = 27`). The samples of consecutive passes are one continuous stream at the frame rate, with no image above -100 dB | same dump, `float32` words, one 8' drawbar | EMPIRICAL |
+| Copying the newest half alone played 2 of every 4 samples twice: images at `10,850.6 Hz +- f` (-37 dB of the fundamental at 262 Hz in the stream, -43 dB at the output) and a `cos^2` treble droop (-1.2 dB at 5 kHz, -3 dB at 8 kHz) | oracle output before | EMPIRICAL |
+| With both passes the output follows the stream: images below -105 dB, partials to 4.2 kHz within 0.04 dB, residual -52 dB | `lle_engine_run` after; `cargo test -p nord-lle --lib fw_route` | EMPIRICAL |
+
+`nord_lle::fw_route::organ` copies samples 0 and 2 of both passes. FX core 1 reads the four words as four frames ([lle-core-alias](lle-core-alias.md), [lle-amp-stage](lle-amp-stage.md) addendum 4). That the hardware delivers both passes is ASSUMED: the timing of the cores is not modelled. Every organ render made through this route before D1316a carries the images and the droop.
+
 ## Implications
 
 - Default off: the engine and its default digests are unchanged. `firmware` now carries organ, synth, sample and piano audio to FX core 1. It is not a complete oracle: FX core 2 runs only after a program change (s7), `--fx-reverb` does not reach the organ (its reverb is the program's, on PNO core 1, s8), and the SMP timing delivers only two of the four units of a pass (s6). The SY frames are no longer dropped (s5).

@@ -7,7 +7,8 @@
 //! FX core 2's output goes to the FX core 1 strip words it addresses. The host is FX core 1 alone.
 //! The SY frame goes to the three synth cores before their passes ([`sy`], D1106), and the SMP's
 //! transmit units into both FX cores ([`smp`]). The voice cores' pitch words reach the SY through
-//! the engine's own link (`crate::sy_pitch`), with either routing.
+//! the engine's own link (`crate::sy_pitch`), with either routing. PNO core 2's organ words
+//! come from both tone passes of the FX pass ([`organ`]).
 //!
 //! * VERIFIED (descriptors of the images): buffer addresses, word order, the split over the two FX
 //!   cores. VERIFIED (`oq36-pno-fx-transfer.md`): PNO core 1 writes into PNO core 2's buffers
@@ -18,6 +19,7 @@
 
 pub mod desc;
 mod levels;
+pub mod organ;
 pub mod plan;
 pub mod smp;
 pub mod sy;
@@ -34,6 +36,9 @@ use plan::{Link, RxHalf};
 use smp::SmpFeed;
 use std::path::Path;
 use sy::SyFeed;
+
+/// The transmitter whose strip carries the organ lane (`lle-fx-routing.md` section 4).
+const ORGAN_SOURCE: &str = "pno2";
 
 /// VERIFIED (`docs/research/lle-fx-stage-install.md` round 41): FX cores keep the strip base of the
 /// pass in `DM(0xC02C5)`.
@@ -97,6 +102,8 @@ struct Wire {
     link: Link,
     seen: [Vec<u32>; 2],
     newest: usize,
+    /// The half whose organ words changed last.
+    organ: usize,
 }
 
 struct Hook {
@@ -144,7 +151,10 @@ impl PassHook for Hook {
             smp.deliver(half, self.fx, nodes, &self.levels);
         }
         for w in &self.wires {
-            let words = w.seen[w.newest].clone();
+            let mut words = w.seen[w.newest].clone();
+            if w.link.source == ORGAN_SOURCE {
+                organ::both_passes(&mut words, &w.seen[1 - w.organ], &w.seen[w.organ]);
+            }
             let Some(c1) = core(nodes, fx1) else { return };
             let rx = half_of(c1, &w.link.rx, &block0).words.clone();
             for (&(k, dm), &v) in rx.iter().zip(&words) {
@@ -183,6 +193,9 @@ impl PassHook for Hook {
             for h in 0..2 {
                 let now = read(c, &w.link.tx[h]);
                 if now != w.seen[h] {
+                    if organ::changed(&w.seen[h], &now) {
+                        w.organ = h;
+                    }
                     w.seen[h] = now;
                     w.newest = h;
                 }
@@ -291,6 +304,7 @@ impl<A: ArmHost> LleEngine<A> {
                     row: link.block.min(2),
                     seen: [vec![0; link.tx[0].len()], vec![0; link.tx[1].len()]],
                     newest: 0,
+                    organ: 0,
                     link,
                 })
             })

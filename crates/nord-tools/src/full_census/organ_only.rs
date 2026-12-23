@@ -58,7 +58,8 @@ pub fn organ_summary(p: &ProgramDecoded) -> Value {
     json!({
         "a": layer(mask & 1 != 0, o.model, o.b3_bass_a, &o.drawbars_a, o.layer_a_octave),
         "b": layer(mask & 2 != 0, o.model_b, o.b3_bass_b, &o.drawbars_b, o.layer_b_octave),
-        "percussion": o.percussion_on,
+        // each layer has its own percussion set, as for the vibrato
+        "percussion": [o.percussion_on, o.percussion_on_b],
         "vibrato": [o.vibrato_on, o.vibrato_on_b],
         "vibrato_type": o.vibrato_type,
         "rotary": o.rotary_enabled,
@@ -96,6 +97,13 @@ mod tests {
         assert_eq!(s["a"]["model"], "B3");
         assert!(s["b"].is_null());
         assert_eq!(s["rotary"], back.organ.rotary_enabled);
+    }
+
+    #[test]
+    fn the_summary_reports_the_percussion_of_each_layer() {
+        let mut p = ProgramDecoded::default();
+        p.organ.percussion_on_b = true;
+        assert_eq!(organ_summary(&p)["percussion"], json!([false, true]));
     }
 
     #[test]
