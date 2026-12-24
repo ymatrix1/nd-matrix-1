@@ -1,81 +1,64 @@
 # Factory A:35 and A:36 against the LLE (issues 1236 and 1237)
 
-- **Checked:** 2026-12-24, `main` at `a720e7c6`, OS v1.66, release build, `NS4_WAVE_TABLES` set for the native side.
-- **Sources (local, never committed):** factory bank; `lle_census_native`, `lle_engine_run` (firmware routing, fixed oracle). No video or recording was used, and no constant was changed.
+- **Checked:** 2026-12-24, `main` at `1d3f2a6f` (every table), OS v1.66, release build, `NS4_WAVE_TABLES` set for the native side.
+- **Sources (local, never committed):** factory bank; `lle_census_native`, `lle_engine_run` (firmware routing). No video or recording was used, and no constant was changed.
 - **Question:** issues 1236 (`M Lead Pad Split`) and 1237 (`Aeon Pad Whl`) report "not like the hardware". Where does the native default differ from the LLE, and which differences are port errors?
 
-Every number is **EMPIRICAL**: two programs, notes 48, 60, 72 at velocity 100, held 3 s, effects off unless said.
+Every number is **EMPIRICAL**: two programs, notes 48, 60, 72 at velocity 100, the census window (held about 0.33 s).
 
 ## 1. Answer
 
-| Program | What the default does | Cause | Existing opt-in |
-|---|---|---|---|
-| A:35, keys under C4 (pad, MULTI 1, LP12, Unison 3) | 6 dB too loud, darker spectrum wrong by 5 dB | MULTI oscillator row at 3.8 against the verified 1.6; cutoff word | `--synth-p oracle-rows`, `--synth-fw-cutoff` |
-| A:35, keys from C4 (lead, saw, Ladder24, Drive) | 6.5 dB too quiet | Filter Drive stage and its Ladder24 gain not ported in the default | `--synth-filter-drive` |
-| A:36 (three layers, one MULTI and one FM) | 6 to 10 dB too loud | MULTI row; raw filter type 3; cutoff word | `--synth-p oracle-rows`, `--synth-stage3`, `--synth-fw-cutoff` |
-| Both | Unison gives no stereo width (A:35 pad: oracle wide, native mono) | Unison of the stage waves not ported by default | Separate work (Unison stage) |
-
-So in A:35 the pad is loud and the lead is quiet: about 13 dB of balance error between the two halves of the keyboard.
+| Program | What the default does | Switch that closes most of it |
+|---|---|---|
+| A:35 below C4 (note 48) | 7 dB too loud, colour gap 9.7 dB, no stereo width (oracle wide) | level: `--synth-p oracle-rows`; colour: `--synth-fw-cutoff` |
+| A:35 from C4 (notes 60, 72) | about 6 dB too quiet, colour gap 3.5 to 4.6 dB | level: `--synth-filter-drive`; colour: `--synth-fw-cutoff` |
+| A:36 (three layers) | 10 to 11 dB too loud at notes 60 and 72, no stereo width | `--synth-p oracle-rows`, then `--synth-stage3` (note 60) and `--synth-fw-cutoff` |
 
 ## 2. Measurement
 
-Level gap (dB, native minus LLE, after the census oracle scale of 10.55 dB) / mean octave colour gap (dB), 0.1 to 2.9 s after note on. `A35` is `M Lead Pad Split`.
+Level gap (dB, native minus LLE, with the census oracle scale of 10.2 dB taken out) / colour gap (dB), effects off.
 
-| Set | A35 n48 | A36 n48 | A35 n60 | A36 n60 | A35 n72 | A36 n72 |
+| Set | A35 n48 | A35 n60 | A35 n72 | A36 n48 | A36 n60 | A36 n72 |
 |---|---|---|---|---|---|---|
-| default | +6.3 / 5.1 | +6.2 / 2.8 | -6.5 / 3.0 | +8.6 / 1.9 | -6.4 / 3.1 | +10.4 / 2.8 |
-| the four switches | -2.1 / 0.2 | -2.6 / 1.4 | -1.9 / 1.1 | -2.2 / 0.9 | -1.8 / 1.1 | -2.0 / 1.1 |
-| the four, effects on | -1.8 / 0.7 | -0.2 / 4.1 | -2.1 / 1.2 | -1.6 / 2.0 | -1.7 / 1.2 | -0.8 / 2.9 |
+| default | +6.9 / 9.7 | -5.6 / 3.5 | -6.2 / 4.6 | +4.5 / 7.7 | +11.4 / 3.8 | +10.2 / 3.2 |
+| `--synth-fw-cutoff` | +5.4 / 1.1 | -5.9 / 0.8 | -6.0 / 1.2 | +6.0 / 2.8 | +9.6 / 1.4 | +6.7 / 4.1 |
+| `--synth-filter-drive` | +6.9 / 9.7 | -1.0 / 3.5 | -1.6 / 4.5 | +4.6 / 7.6 | +11.5 / 3.7 | +10.4 / 3.2 |
+| `--synth-stage3` | +6.9 / 9.7 | -5.6 / 3.5 | -6.2 / 4.6 | +4.2 / 7.9 | +6.4 / 7.9 | +8.8 / 3.8 |
+| `--synth-p oracle-rows` | -0.6 / 9.7 | -5.6 / 3.5 | -6.2 / 4.6 | -3.3 / 7.9 | +3.6 / 4.0 | +2.6 / 3.3 |
+| all four | -2.1 / 1.1 | -1.2 / 0.8 | -1.4 / 1.1 | -4.1 / 2.6 | -2.4 / 1.3 | -1.9 / 3.6 |
 
-The four switches: `--synth-fw-cutoff --synth-filter-drive --synth-stage3 --synth-p oracle-rows`.
+Width gap of the default, effects off: A35 n48 -21.9 dB; A36 -15.7, -18.4, -21.6 dB. No set in the table changes it.
 
-With them the six effects-off levels span 0.8 dB (17 dB by default). The common offset of about -2 dB is the unknown scale of the oracle host buffer (**ASSUMED**: the 10.55 dB median comes from another set of programs).
+With all four the level gaps span 2.9 dB (17.6 dB by default). The scale is **ASSUMED**: it is the median of another set of programs.
 
-## 3. Which switch carries what
+## 3. Why the default was not changed
 
-One switch at a time, on the branch of pull request 1448 (its drive input fix), effects off:
+- The MULTI oscillator row (3.8 against the verified 1.6, [synth-osc-gain-oracle](synth-osc-gain-oracle.md) s6) was fitted to hardware clips behind a filter that lost level. Lowering it alone made those clips worse.
+- Flips need the owner (D22), and two programs are not a flip test.
+- `--synth-stage3` alone raises A36 colour at note 60 from 3.8 to 7.9 dB; it helps only together with the others.
 
-| Set | A35 n48 | A36 n48 | A35 n60 | A36 n60 |
-|---|---|---|---|---|
-| `--synth-p oracle-rows` alone | -1.2 / 5.1 | -1.6 / 2.6 | -6.5 / 3.0 | +0.7 / 1.9 |
-| `--synth-filter-drive` alone | +6.3 / 5.1 | +6.3 / 2.8 | -2.0 / 2.5 | +8.7 / 2.0 |
-| `--synth-fw-cutoff` alone | +5.4 / 0.2 | +6.1 / 3.4 | -6.6 / 1.2 | +8.2 / 2.7 |
-
-- Pull request 1448 is not needed for the level. It takes the A:35 lead colour from 1.1 to 0.5 dB.
-- `--synth-settled-rates`, `--synth-unison-sync`, `--synth-unison-weights` and `--synth-fw-env-law` move neither program in this measure.
-- `--synth-filter-gain` and `--synth-p coupled` also close the levels partly, but both carry factors fitted to measurements; they are not needed here.
-
-## 4. Why the default was not changed
-
-- The MULTI row (3.8) was fitted to hardware clips behind a filter that lost level ([synth-osc-gain-oracle](synth-osc-gain-oracle.md) s6). Lowering it alone made those clips worse. With the three other switches the balance of these two programs is right, but two programs are not a flip test.
-- Flips need the owner (D22). `--synth-fw-cutoff`, `--synth-stage3` and the filter drive are listed as out of scope of flip batch 2.
-
-## 5. Limits
+## 4. Limits
 
 - The LLE is not the instrument. Nothing here was compared with a recording.
-- Three notes, one velocity, wheel and pressure at rest.
+- Three notes, one velocity, wheel and pressure at rest, attack only.
 - Env To Pitch and the Unison stage were left to their own work.
 
-## 6. Reproduce
+## 5. Reproduce
+
+`list.txt` holds `Program/Bank A/M Lead Pad Split.ns4p` and `Program/Bank A/Aeon Pad Whl.ns4p`; `N` is 48, 60 or 72.
 
 ```bash
 export NS4_WAVE_TABLES=/path/to/OS-CONTAINER
-target/release/lle_census_native BK W --ticks 96000 --only-file list.txt \
-  --event 1500:on:48:100 --event 72000:off:48 [switches]
-```
-
-`list.txt` holds `Program/Bank A/M Lead Pad Split.ns4p` and `Program/Bank A/Aeon Pad Whl.ns4p`. For the oracle, build the image directory of each program as `tools/lle_full_census.py` does (`build_world`, variant `dry` for effects off) and run:
-
-```bash
-NS4_LLE_FIR_ACCEL=1 target/release/lle_engine_run --dir WORLD --wav lle.wav --runs 1 --ticks 96000 \
-  --keep-boot-ports --volume 127 --note-on 1500:48:100 --note-off 72000:48 \
-  --fx-reverb off --fx-routing firmware --master-clock
+uv run python tools/lle_flip_compare.py note --work WN --note N --only-file list.txt --lle-dir DIR --backup BK
+target/release/lle_census_native BK WN-cut --ticks 14000 --only-file list.txt \
+  --event 1500:on:N:100 --event 9500:off:N --synth-fw-cutoff        # one directory per set
+uv run python tools/lle_flip_compare.py compare --scale 10.2 --reference WN --state cut=WN-cut --out n.csv
 ```
 
 ## Implications
 
-- Both reports are explained by port gaps that already have opt-in code, except the Unison width.
-- A flip of the four switches needs a factory-wide sweep with exactly this set; the sweep of 2026-12-23 scored a different combination.
+- Both reports are largely explained by port gaps that already have opt-in code, except the Unison width.
+- A flip of the four switches needs a factory-wide sweep with exactly this set.
 
 ## Follow-ups
 
