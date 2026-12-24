@@ -44,6 +44,7 @@ mod fw_knob_laws;
 mod fw_knob_words;
 mod fw_ladder;
 pub mod fw_ladder_law;
+mod fw_ladder_makeup;
 mod fw_ladder_tables;
 mod fw_lfo;
 mod fw_lfo_output;

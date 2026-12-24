@@ -82,6 +82,8 @@ Up to knob 64 the gap is flat over the harmonics: a level the chip keeps and the
 
 Where the chip applies the gain is not found. The stage `0x12549D` (listing `0x24A93A..0x24AA40`) reads only its row words and the feedback gain, as in the bit-exact model, and a message diff between resonance settings shows one changed word, `DM(0xE032F)` (resonance minus 0.5), read by a block mixer at pc `0x12617F`. No switch is added: a gain fitted to this table would not be a firmware law.
 
+**Found later the same day:** the gain is `DM(0xC2954)`, from a table the stage writes ([synth-ladder-makeup](synth-ladder-makeup.md)).
+
 ## Findings
 
 - **No factor (EMPIRICAL, run):** one unit of 1.0 on the chip's knob word matches LP12, LP24, HighPass and BandPass on every wave measured. The default factors make the cutoff differ from the emulation, by 10.8 to 12.9 dB rms on categories 5 and 6.

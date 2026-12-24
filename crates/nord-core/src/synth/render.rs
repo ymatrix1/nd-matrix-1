@@ -1054,10 +1054,21 @@ impl SynthLayer {
                 true => (v.amp_env * amp_vel, voice_gain * type_gain),
                 false => (1.0, env_gain),
             };
+            // The Ladder24 stage hands the drive stage an output gain that follows the resonance.
+            let makeup = if drive && self.filter_on && self.filter_model == FilterModel::Ladder24 {
+                super::fw_ladder_makeup::fw_ladder_makeup(self.resonance)
+            } else {
+                1.0
+            };
             let driven = |x| match drive {
                 true => {
                     let model = self.filter_model;
-                    super::fw_voice_drive::fw_voice_drive(x * drive_in, self.filter_drive, model)
+                    makeup
+                        * super::fw_voice_drive::fw_voice_drive(
+                            x * drive_in,
+                            self.filter_drive,
+                            model,
+                        )
                 }
                 false => x,
             };
