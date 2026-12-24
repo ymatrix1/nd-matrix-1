@@ -1,6 +1,7 @@
 //! `FirmwareFx::clean_drive` in the layer chain: the block buffers and rate converter around
 //! [`FwCleanDrive`] and the condition under which it replaces the engine's `tanh` drive.
 
+use super::drive_image::DriveImage;
 use super::fw_clean_drive::FwCleanDrive;
 use super::*;
 
@@ -45,10 +46,10 @@ pub(super) struct FwCleanDriveStage {
 }
 
 impl FwCleanDriveStage {
-    fn new(frames: usize, rate: Option<RateMatch>) -> Self {
+    fn new(frames: usize, rate: Option<RateMatch>, tables: &'static DriveImage) -> Self {
         Self {
             block: Block {
-                drive: FwCleanDrive::default(),
+                drive: FwCleanDrive::new(tables),
                 frames: frames.clamp(1, 4),
                 input: [[0.0; 2]; 4],
                 output: [[0.0; 2]; 4],
@@ -80,6 +81,7 @@ impl LayerFxChain {
     /// drive `0x125142` there.
     pub(super) fn clean_drive_active(&self) -> bool {
         self.firmware_fx.clean_drive
+            && self.amp_tables.is_some()
             && self.drive_amount > 0.001
             && match self.amp_cabinet {
                 AmpCabinet::Off | AmpCabinet::LpFilter | AmpCabinet::HpFilter => true,
@@ -92,10 +94,10 @@ impl LayerFxChain {
     /// [`Self::clean_drive_active`]. With `own_rate` it keeps a converter of its own; without, the
     /// caller already runs it once per DSP frame.
     pub(super) fn prepare_clean_drive(&mut self, own_rate: bool) -> Option<f32> {
-        if !self.clean_drive_active() {
+        let Some(tables) = self.amp_tables.filter(|_| self.clean_drive_active()) else {
             self.fw_clean_drive = None;
             return None;
-        }
+        };
         let frames = self.mod1_unit_frames;
         let own = own_rate && self.fw_rate_match.is_some();
         if self
@@ -112,7 +114,7 @@ impl LayerFxChain {
                 .as_ref()
                 .filter(|_| own)
                 .map(|rm| rm.fresh());
-            self.fw_clean_drive = Some(FwCleanDriveStage::new(frames, rate));
+            self.fw_clean_drive = Some(FwCleanDriveStage::new(frames, rate, tables));
         }
         Some(fw_map::unit_to_ui(self.drive_amount.clamp(0.0, 1.0)) / 127.0)
     }
@@ -120,6 +122,7 @@ impl LayerFxChain {
 
 #[cfg(test)]
 mod tests {
+    use super::super::drive_image::test_tables;
     use super::*;
 
     fn chain(on: bool, cab: AmpCabinet, drive: f32) -> LayerFxChain {
@@ -149,7 +152,7 @@ mod tests {
         fx.set_fx_rate_match(false);
         fx.mod1_unit_frames = 4;
         let got = run(&mut fx, 64);
-        let mut bare = FwCleanDrive::default();
+        let mut bare = FwCleanDrive::new(test_tables());
         let mut want: Vec<[f32; 2]> = (0..60)
             .map(|k| {
                 let x = 0.3 * (k as f32 * 0.13).sin();
@@ -231,7 +234,7 @@ mod tests {
                 assert!(eq_only.prepare_fw_eq());
                 let mut eq = eq_only.fw_eq.take().unwrap();
                 let mut rm = eq_only.fw_rate_match_tone.as_ref().unwrap().fresh();
-                let mut drive = FwCleanDriveStage::new(frames, None);
+                let mut drive = FwCleanDriveStage::new(frames, None, test_tables());
                 (0..512)
                     .map(|k| {
                         let x = 0.3 * (k as f32 * 0.13).sin();
@@ -242,7 +245,7 @@ mod tests {
                     .collect()
             } else {
                 let own = eq_only.fw_rate_match.as_ref().map(|rm| rm.fresh());
-                let mut drive = FwCleanDriveStage::new(frames, own);
+                let mut drive = FwCleanDriveStage::new(frames, own, test_tables());
                 run(&mut eq_only, 512)
                     .into_iter()
                     .map(|f| drive.process_frame(target, f))
@@ -266,8 +269,8 @@ mod tests {
 
     #[test]
     fn the_stage_hands_the_routine_half_the_engine_level() {
-        let mut stage = FwCleanDriveStage::new(2, None);
-        let mut drive = FwCleanDrive::default();
+        let mut stage = FwCleanDriveStage::new(2, None, test_tables());
+        let mut drive = FwCleanDrive::new(test_tables());
         let mut want = Vec::new();
         let input: Vec<[f32; 2]> = (0..64).map(|i| [(i as f32 * 0.3).sin() * 0.4; 2]).collect();
         for pair in input.chunks(2) {

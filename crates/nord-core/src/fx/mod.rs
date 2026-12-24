@@ -41,6 +41,7 @@ mod fw_delay_fade;
 mod fw_delay_fb;
 mod fw_delay_flam;
 pub(crate) use fw_delay_analog::DelayUnit;
+mod drive_image;
 mod fw_call;
 mod fw_delay_line;
 mod fw_delay_loop;
@@ -50,7 +51,9 @@ pub mod fw_delay_sync;
 mod fw_delay_table;
 pub mod fw_delay_time;
 mod fw_delay_vibe;
-mod fw_drive_tables;
+pub use drive_image::{
+    install_from as install_amp_drive_firmware, loaded as amp_drive_firmware_loaded,
+};
 mod fw_ens;
 mod fw_eq;
 mod fw_eq_stack;
@@ -528,6 +531,8 @@ pub struct LayerFxChain {
     fw_eq: Option<fw_eq::FwEqStage>,
     /// The firmware drive of a layer with no amp model (`firmware_fx.clean_drive`).
     fw_clean_drive: Option<fw_clean_drive_stage::FwCleanDriveStage>,
+    /// Drive stage tables of the OS update file (`drive_image`); `None`: the engine drive.
+    amp_tables: Option<&'static drive_image::DriveImage>,
     /// Firmware Amp LP24 / HP24 (`FirmwareFx::lp24`), built on first use.
     fw_lp24: Option<fw_lp24::FwLp24>,
     /// The firmware Spring reverb (`firmware_fx.reverb`), built when first needed.
@@ -726,6 +731,7 @@ impl LayerFxChain {
             eq_frames: 2,
             fw_eq: None,
             fw_clean_drive: None,
+            amp_tables: drive_image::for_new_chain(),
             fw_lp24: None,
             fw_reverb: None,
             fw_reverb_multi: None,

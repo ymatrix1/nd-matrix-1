@@ -32,7 +32,7 @@ Repository holds only our own work; firmware data is read from the user OS updat
 - [ ] `crates/nord-core/src/engine/zone_table.rs`
 - [ ] `crates/nord-core/src/fx/fw_coeffs.rs`
 - [ ] `crates/nord-core/src/fx/fw_delay_table.rs`
-- [ ] `crates/nord-core/src/fx/fw_drive_tables.rs`
+- [x] `crates/nord-core/src/fx/fw_drive_tables.rs` (migrated: 1,283 of 1,283 words equal on the v1.66 file, `fx/drive_image.rs`)
 - [ ] `crates/nord-core/src/fx/fw_eq_tables.rs`
 - [ ] `crates/nord-core/src/fx/fw_lp24_tables.rs`
 - [ ] `crates/nord-core/src/fx/fw_mod2_dense.rs`
@@ -70,3 +70,4 @@ History rewrite (owner decision). The ratchet itself (bean `ns4-r4tq`, done).
 - 2026-12-22, files with no runtime reader: removed `arm-chan-tables.csv`, `arm-param-table.csv`, `oled-strings-vs-firmware.csv` (tool output, rebuilt under `target/`) and `synth-fm-tables.csv` (`fm_table` is now the ported generator, bit exact). `render_hash` unchanged. The other groups change a default sound without the update file and wait for the owner's decision.
 - 2026-12-22, owner decision: `v0.1.15` ships with the remaining tables tracked. Next: migrate in a release of its own, with a first-run "choose your update file" step (inventory, "Default sound without the update file").
 - Vox start state: `organ/vox_image.rs` removed, `organ/vox_data.rs` reads the 169 words from the update file; Vox render byte identical with the file; without it the same chain runs from our own start phases and stand-in top row sines (held RMS within 0.3 dB), accepted by the owner (D1362, 2026-12-23). `firmware_bank.rs` holds no firmware table; reclassifying it is the owner's call.
+- Amp drive tables: `fx/drive_image.rs` reads them from the update file; byte identical with it, engine drive and cabinet without it (owner decision).

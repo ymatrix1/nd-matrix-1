@@ -150,10 +150,13 @@ mod tests {
         let (l, r) = run_fx(&x, skip, fs, AmpCabinet::Twin, 0.0, true);
         let tw_fw = measure("tw_fw", &l, &r, FS_DSP);
         let tw_pres_delta = tw_eng.bands_db[3] - tw_fw.bands_db[3];
-        assert!(
-            (tw_pres_delta - (-10.1)).abs() < 1.5,
-            "twin pres delta (eng - fw) {tw_pres_delta:.2} dB"
-        );
+        // without the OS update file there is no firmware Twin to compare with (D128)
+        if nord_core::fx::amp_drive_firmware_loaded() {
+            assert!(
+                (tw_pres_delta - (-10.1)).abs() < 1.5,
+                "twin pres delta (eng - fw) {tw_pres_delta:.2} dB"
+            );
+        }
 
         // Native rotary drive 0.5 jumps ~+7.7 dB RMS.
         let (l, r) = run_native_rotary(&x, skip, fs, RotarySpeed::Slow, false, 0.0);

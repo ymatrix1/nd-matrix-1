@@ -11,10 +11,10 @@
 //! latency). The organ unit's tone routines are not modelled (`docs/research/fx-type-map.md` s8,
 //! s10).
 
+use super::drive_image::{DriveImage, C_CENTER};
 use super::fw_amp_drive::{DriveTables, FwAmpDrive};
 use super::fw_amp_types::context_words;
 use super::fw_cabinet::{taps_for, FwCabinet, LEN};
-use super::fw_drive_tables::{A, B, C, C_CENTER};
 
 /// Amp drive stage plus the 4-frame buffers.
 #[derive(Debug, Clone, Copy)]
@@ -30,6 +30,7 @@ pub(super) struct FwAmpStage {
     cabinet_out: [[f32; 2]; 4],
     pos: usize,
     idle: idle::Idle,
+    tables: &'static DriveImage,
 }
 
 impl FwAmpStage {
@@ -37,7 +38,7 @@ impl FwAmpStage {
     /// type that has no drive stage words.
     #[cfg(test)]
     pub(super) fn new(kind: u8, drive_ui: f32) -> Option<Self> {
-        Self::with_cabinet(kind, drive_ui, None)
+        Self::with_cabinet(kind, drive_ui, None, super::drive_image::test_tables())
     }
 
     /// [`Self::new`] with the cabinet response `taps` in place of the type's organ and piano one.
@@ -45,6 +46,7 @@ impl FwAmpStage {
         kind: u8,
         drive_ui: f32,
         taps: Option<&'static [f32; LEN]>,
+        tables: &'static DriveImage,
     ) -> Option<Self> {
         let mut cabinet = FwCabinet::with_taps(taps.or_else(|| taps_for(kind))?);
         // The first four frames feed the cabinet with the silent initial block.
@@ -60,6 +62,7 @@ impl FwAmpStage {
             cabinet_out,
             pos: 0,
             idle: idle::Idle::default(),
+            tables,
         })
     }
 
@@ -104,9 +107,9 @@ impl FwAmpStage {
     fn run_block(&mut self) {
         let mut block: [f32; 8] = std::array::from_fn(|i| self.input[i / 2][i % 2]);
         let tables = DriveTables {
-            a: &A,
-            b: &B,
-            c: &C,
+            a: &self.tables.a,
+            b: &self.tables.b,
+            c: &self.tables.c,
             c_center: C_CENTER,
         };
         self.drive.process(&tables, &mut block);
@@ -120,6 +123,7 @@ mod idle;
 
 #[cfg(test)]
 mod tests {
+    use super::super::drive_image::real_tables;
     use super::*;
 
     /// Level change of the stage in dB for a sine of `freq` Hz and amplitude `amp`.
@@ -141,9 +145,9 @@ mod tests {
     fn run_golden(kind: u8, drive: f32, input: &[u32]) -> Vec<u32> {
         let mut stage = FwAmpStage::new(kind, drive).unwrap();
         let tables = DriveTables {
-            a: &A,
-            b: &B,
-            c: &C,
+            a: &stage.tables.a,
+            b: &stage.tables.b,
+            c: &stage.tables.c,
             c_center: C_CENTER,
         };
         let mut out = Vec::new();
@@ -171,6 +175,9 @@ mod tests {
 
     #[test]
     fn real_context_and_tables_match_the_oracle_for_twin_and_jc() {
+        if real_tables().is_none() {
+            return;
+        }
         use super::super::tests_amp_golden as g;
         // The oracle works in 40-bit registers with truncating stores, this port in f32: the high
         // pass differences cancel, so the bound is relative to the output peak (measured worst
@@ -194,6 +201,9 @@ mod tests {
 
     #[test]
     fn full_drive_sounds_like_the_oracle() {
+        if real_tables().is_none() {
+            return;
+        }
         use super::super::tests_amp_golden as g;
         // At kAmpDrive 127 the phase target is 1.0; a stage seeded there overflows the FIX and
         // is silent, the chip glides up and stops short of it (fx-amp-drive-127.md).
@@ -204,6 +214,9 @@ mod tests {
 
     #[test]
     fn drive_plus_cabinet_matches_the_oracle_chain_on_broadband_input() {
+        if real_tables().is_none() {
+            return;
+        }
         use super::super::tests_cabinet_golden::CHAIN_OUT;
         // The seeded LCG of `tools/fx_amp_cabinet.py::chain_input`.
         let mut state: u32 = 12345;
@@ -214,9 +227,9 @@ mod tests {
         }
         let mut stage = FwAmpStage::new(1, 14.0).unwrap();
         let tables = DriveTables {
-            a: &A,
-            b: &B,
-            c: &C,
+            a: &stage.tables.a,
+            b: &stage.tables.b,
+            c: &stage.tables.c,
             c_center: C_CENTER,
         };
         let mut got = Vec::new();

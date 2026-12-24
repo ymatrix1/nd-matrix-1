@@ -71,6 +71,15 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     ),
 ];
 
+/// `(peak, rms, sha256)` of the `fx` segment without the OS update file (`NS4_WAVE_TABLES` unset,
+/// the CI case): the Amp has no firmware drive tables and takes the engine drive and cabinet
+/// (D128). `GOLDEN` above is the render with the file.
+const FX_WITHOUT_FILE: (f64, f64, &str) = (
+    1.000000,
+    0.289988,
+    "accbdd5b2c5e3ba54b214448c8521c5931216839fc66b099afaf446cd5c3f788",
+);
+
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Windows x86_64
 /// release for D1314a (every segment but `piano` moved).
 const WHOLE: &str = "6c7d29a80ba25d849581e122ffe31ffc1e420c6cd71bfae977bad24e375e44b9";
@@ -123,6 +132,12 @@ fn every_engine_segment_matches_its_golden_fingerprint() {
             continue; // re-baseline mode: print only
         }
         whole.extend_from_slice(bytes);
+        let without_file = !nord_core::fx::amp_drive_firmware_loaded();
+        let (gpeak, grms, ghash) = if gname == "fx" && without_file {
+            FX_WITHOUT_FILE
+        } else {
+            (gpeak, grms, ghash)
+        };
         assert_eq!(*name, gname);
         assert_eq!(bytes.len(), glen, "{name}: length");
         assert!(near(peak, gpeak), "{name}: peak {peak} vs {gpeak}");
@@ -138,7 +153,8 @@ fn every_engine_segment_matches_its_golden_fingerprint() {
         println!("GOLDEN whole {}", sha256_hex(&whole));
         return;
     }
-    if exact {
+    // `WHOLE` is the render with the file
+    if exact && nord_core::fx::amp_drive_firmware_loaded() {
         assert_eq!(sha256_hex(&whole), WHOLE, "whole render_hash");
     }
 }
