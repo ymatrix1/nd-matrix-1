@@ -489,7 +489,7 @@ pub struct SynthLayer {
     /// smoother and the program's Master Clock sync (`fw_lfo.rs`, spec s5.1).
     pub fw_lfo_gen: bool,
     /// VERIFIED: a program with LFO Master Clock sync runs its stored division, `floor(17 raw / 128)`
-    /// (`docs/research/synth-lfo-law.md` s3, all 128 values). On by default;
+    /// (`docs/research/synth-lfo-law.md` s3, all 128 values). On by default (D1558);
     /// `--legacy-synth-lfo-clock` runs the stored free rate instead. Needs no `fw_lfo_gen`.
     pub lfo_program_clock: bool,
     /// Master Clock division `0..=16` of the loaded program's LFO, `None` when it runs free. Read
