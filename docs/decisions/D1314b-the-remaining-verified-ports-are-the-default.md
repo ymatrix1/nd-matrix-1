@@ -1,6 +1,6 @@
 ### D1314b. The remaining ports with a firmware check are on by default
 
-- **Status:** proposed 2026-12-23 (decided when pull request 1314 is merged)
+- **Status:** accepted 2026-12-24 (pull request 1314 merged)
 - **Decided by:** repo owner ("podemos ja ligar o q esta portado por mim"), relayed by the coordinating session, after being told that the 17-clip guard of pull request 1314 gets worse (3.5006 to 3.5712). The owner reviews the numbers below before the merge.
 - **Context:** D1314 and D1314a left out the switches that were opened or merged while they were prepared. They were audited one by one against their code, decision records and research notes.
 - **Decision:** the rule of D1314a: on by default when the behaviour is verified against the firmware (ARM, SHARC oracle or LLE) and turning it on adds no new `ASSUMED` or `EMPIRICAL` part that shapes the sound. Every flip has a `--legacy-*` opt-out covered by `--legacy-all`; the old opt-in spellings stay accepted.
