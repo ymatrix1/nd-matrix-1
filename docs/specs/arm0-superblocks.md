@@ -47,7 +47,7 @@ Every work package obeys these. "Pinned by" names the test or file that holds th
 | I8 | Anything not lowered is `GENERIC`, executed by the interpreter's own `exec_decoded`. A missing lowering costs speed, never exactness. | `an_unlowered_instruction_becomes_one_generic_uop` |
 | I9 | The tier never maps a page: building reads only mapped, unhooked pages. | `nothing_is_built_on_unmapped_hooked_or_misaligned_code_and_nothing_is_mapped` |
 | I10 | T3 native code calls no Rust function and exits to the driver for anything outside its fast path. | `native/abi.rs` tests; W2-NMEM |
-| I11 | No stale page is lost: pages that go stale while the real `SbState` is taken out are recorded by the placeholder and forwarded before the next drain. The driver drains after every trace run whatever the exit kind, so a chain never continues into a trace that just died, and after every tier-1 slice (`run_cached` pops `stale_code` itself, so that drain is the only place the page reaches the state; mutant 660). The `absorb_pending` call in `drain_stale` needs `Machine::sb` and waits for W4-SEAM. | `pages_that_go_stale_while_the_state_is_out_reach_it_when_it_is_put_back`, `a_placeholder_records_pages_once_and_touches_nothing_else`, `a_tier_one_store_into_a_traced_page_is_seen_by_the_next_dispatch` |
+| I11 | No stale page is lost: pages that go stale while the real `SbState` is taken out are recorded by the placeholder and forwarded before the next drain. The driver drains after every trace run whatever the exit kind, so a chain never continues into a trace that just died, and after every tier-1 slice (`run_cached` pops `stale_code` itself, so that drain is the only place the page reaches the state; mutant 660). `drain_stale` calls `absorb_pending` on `Machine::sb` first, so pages popped by a driver that lives outside the machine are not lost. | `pages_that_go_stale_while_the_state_is_out_reach_it_when_it_is_put_back`, `a_placeholder_records_pages_once_and_touches_nothing_else`, `a_tier_one_store_into_a_traced_page_is_seen_by_the_next_dispatch` |
 
 Real-time rule (`.agents/rules/dsp-and-realtime.md`): trace building, compilation, revalidation and every `HashMap` or `Vec` growth of the cache happen in the dispatch path of `Machine::run`, which on the audio thread runs ahead of `process_block`; the engine's `process_block` and `render_frame` never call into this module. A page going stale is rare (program load, SRAM overlay); the only allocation it causes outside the cache is the first push to `SbState::pending`.
 
@@ -270,6 +270,18 @@ fn run_tier(&mut self, limit: u64, until: u32, stop: u32) -> Option<Fault> {
 // machine/idle.rs, run_tick_idle(): first line:  if self.sb.cfg.idle_v2 { take_real; loopwatch::run_tick_idle_v2; put_back; return }
 // sb/run.rs drain_stale: first call sb.absorb_pending(&mut m.sb, &mut m.bus.mem)   // the one W4-SEAM line in a W2-DRV file
 ```
+
+Landed ahead of W4-SEAM (the invalidation half only): the field `Machine::sb`, the `absorb_pending` line, and in `drop_stale_code` a forward that runs only while `Machine::sb` is a placeholder. `Machine::run` still never enters the tiers. The engine's driver (`nord-lle/src/arm_tier.rs`) keeps its own `SbState`, leaves a placeholder in `Machine::sb` and no longer calls `flush_all` after each idle probe and timer interrupt; it flushes only when it attaches to a machine that was not recording.
+
+Measured on OS v1.66 (no program store, a note every 200 ticks, 20,000 ticks, `Arm0::tick` only, 4 vCPU cloud VM, two binaries interleaved, 4 rounds of 2 runs each). Digest (message words and state hash) equal in every run of both binaries.
+
+| | Before | After |
+|---|---|---|
+| Traces built / flushes | 193,139 / 62,099 | 3,670 / 0 |
+| Trace entries | 225,990 | 608,448 |
+| `sb` time against baseline in the same process | 1.03x to 1.12x | 1.00x to 1.05x |
+
+The tier is at parity, not faster: of 75.2 M executed instructions outside the timer handler, 62.9 M (84 %) are idle probes, which run on the interpreter.
 
 ## 7. Exactness contract
 

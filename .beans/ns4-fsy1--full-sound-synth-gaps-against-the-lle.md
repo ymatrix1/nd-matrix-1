@@ -41,3 +41,5 @@ None yet.
 2026-12-23: under `--synth-stage-unison`, MULTI and SUPER now play both output lanes, so they are no longer mono ([synth-stage-unison](../docs/research/synth-stage-unison.md)). MULTI widths follow the LLE; SUPER is wider than the oracle, mostly from the engine's ASSUMED start phases. The default is unchanged.
 
 2026-12-23: under `--synth-stage-unison` with an OS update file, MULTI and SUPER voices start from the firmware's per-channel phase tables. Five of six programs are within 2.7 dB of the LLE width with effects off; Super Org Punch stays 17 dB wide (and 16 dB quiet).
+
+2026-12-23: one cause of the width gap was the synth layer pan, which the engine ignored; opt-in `--synth-layer-pan` ([synth-layer-pan](../docs/research/synth-layer-pan.md), D1400).

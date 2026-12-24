@@ -25,18 +25,24 @@ Stroke header (`\0stk` payload): `w1` at `+0x12`, `w2` at `+0x1B`, `w3` at `+0x2
 
 - **Loop.** `[w3, end of stream)` is the loop the engine already plays for `d = 0`. A stroke with `w3` at the end of its stream sends an empty loop.
 - **Decay.** `d` is 0 on the looped strokes and 22 to 684 on the others seen (25 values, the coefficient exact for each). The parser reads `d` only as "no loop".
-- **Fast Atk** (`kSmpDynamic` bit 1). The start field is `w2` instead of `w1`; the loop does not move. A sample whose `\0sty` chunk begins `00 01` keeps `w1`. No Dyn alone (value 1) changes none of these words. This answers the attack start part of OQ78; the engine skips a fixed 40 ms (`synth/sample_dyn.rs`, ASSUMED).
+- **Fast Atk** (`kSmpDynamic` bit 1). The start field is `w2` instead of `w1`; the loop does not move. A sample whose `\0sty` chunk begins `00 01` keeps `w1`. No Dyn alone (value 1) changes none of these words. This answers the attack start part of OQ78. With `--sample-pitch fw` the engine starts there (`synth/sample_dyn.rs`); without it, at a fixed 40 ms (ASSUMED). On the 3,852 strokes of the 103 samples `w2` is a frame boundary, and the frame there has LPC order 0, so decoding can start on it.
+- **Also under Fast Atk:** the ARM sends `DM(0x92439) = 1.0`, and the playing routine reads it. What it does is not decoded and not ported.
+- **No Dyn.** At `kSmpDynamic` 0 to 3 no sample voice word changes with the velocity (30 and 127, amp and filter velocity on): only the key words `DM(0xC1DCC)` and `DM(0xC1DCD)` differ. So these words do not show what No Dyn does. The DSP state does: see [sample-style-chunk](sample-style-chunk.md), "The DSP reader of the No Dyn word".
 
 ## 3. Evidence
 
 ```bash
 python3 tools/sample_loop_check.py target/sample_pitch/cases.jsonl target/lledir
+python3 tools/sample_loop_check.py target/sample_pitch/cases.jsonl target/lledir --strokes
+python3 tools/sample_loop_check.py target/sample_pitch/cases.jsonl target/lledir --velocity 6
 ```
 
 | Check | Result | Tag |
 |---|---|---|
 | the table of section 2 on 201 cases at key 60; 41 single layer cases with `kSmpDynamic` 0 and 2, the others as stored | 233 of 233 notes as predicted, 9 skipped (no single set of words) | VERIFIED |
 | Fast Atk and the `\0sty` flag, single layer programs | 39 of 39 | VERIFIED |
+| `--strokes`: the frame at `w2` on the 103 factory samples | 3,852 of 3,852 strokes start a frame there, of LPC order 0 | VERIFIED |
+| `--velocity 6`: words sent at velocity 30 and 127, `kSmpDynamic` 0 to 3, amp velocity 3, filter velocity on, 6 single layer programs | only `0xC1DCC` / `0xC1DCD` differ (one program: nothing) | VERIFIED |
 | the same start whatever the program: two samples swapped between two programs | the start follows the sample | VERIFIED, one pair |
 
 That the SY reads these pairs and repeats the loop is from [golden-audio](golden-audio.md) s19 (not run again here).
@@ -56,16 +62,16 @@ So the LLE cannot time the decay. `d * 2^-23` per SY frame would give a time con
 | Case | Engine | Firmware |
 |---|---|---|
 | `d > 0` | plays to the end of the recording and stops | loops `[w3, end)` with a decay |
-| Fast Atk | starts 40 ms in | starts at `w2` |
+| Fast Atk, without `--sample-pitch fw` | starts 40 ms in | starts at `w2` |
 
 On 103 factory samples, 808 strokes with `d > 0` have a loop; its level is above -50 dB of the stroke's peak on 713 of them.
 
 ## Implications
 
 - Looping the `d > 0` strokes without the decay would hold notes that should fade. Not ported.
-- `w2` for Fast Atk is measured and could be ported under an opt-in.
+- The Fast Atk start is ported under `--sample-pitch fw`.
 
 ## Follow-ups
 
 - OQ96: the rate of the decay coefficient (a hardware recording of a held one-shot, or the SY code that consumes it).
-- Port the Fast Atk start under `--sample-pitch fw`.
+- Decode `DM(0x92439)`.

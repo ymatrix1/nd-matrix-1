@@ -219,3 +219,133 @@ fn rewrite_file_refuses_the_same_path_and_writes_a_valid_archive() {
     );
     assert!(bad.is_err() && !dir.join("bad.ns4b").exists());
 }
+
+/// A fresh directory of its own for one file test.
+fn scratch_dir(tag: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("ns4-writer-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn names_in(dir: &std::path::Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
+#[test]
+fn a_failed_rewrite_keeps_an_existing_destination() {
+    let dir = scratch_dir("keep");
+    let (src, dst) = (dir.join("in.ns4b"), dir.join("out.ns4b"));
+    std::fs::write(&src, sample()).unwrap();
+    std::fs::write(&dst, b"previous backup").unwrap();
+    let gone = EntryEdit::Remove { name: "zz".into() };
+    assert!(rewrite_backup_file(&src, &dst, &[gone]).is_err());
+    assert_eq!(std::fs::read(&dst).unwrap(), b"previous backup");
+    assert_eq!(names_in(&dir), ["in.ns4b", "out.ns4b"], "no temporary left");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_destination_hard_linked_to_the_input_leaves_the_input_intact() {
+    let dir = scratch_dir("link");
+    let (src, dst) = (dir.join("in.ns4b"), dir.join("out.ns4b"));
+    std::fs::write(&src, sample()).unwrap();
+    std::fs::hard_link(&src, &dst).unwrap();
+    rewrite_backup_file(&src, &dst, &[put("meta.xml", b"<backup/>")]).unwrap();
+    assert_eq!(std::fs::read(&src).unwrap(), sample());
+    assert_eq!(dump(&std::fs::read(&dst).unwrap())[0].1, b"<backup/>");
+    assert_eq!(names_in(&dir), ["in.ns4b", "out.ns4b"], "no temporary left");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_symlinked_destination_stays_a_link_and_its_target_keeps_its_mode() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = scratch_dir("symlink");
+    let (src, real, dst) = (
+        dir.join("in.ns4b"),
+        dir.join("real.ns4b"),
+        dir.join("out.ns4b"),
+    );
+    std::fs::write(&src, sample()).unwrap();
+    std::fs::write(&real, b"old").unwrap();
+    std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o600)).unwrap();
+    std::os::unix::fs::symlink(&real, &dst).unwrap();
+    rewrite_backup_file(&src, &dst, &[put("meta.xml", b"<backup/>")]).unwrap();
+    assert!(std::fs::symlink_metadata(&dst).unwrap().is_symlink());
+    assert_eq!(dump(&std::fs::read(&real).unwrap())[0].1, b"<backup/>");
+    let mode = std::fs::metadata(&real).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_read_only_destination_is_refused() {
+    let dir = scratch_dir("readonly");
+    let (src, dst) = (dir.join("in.ns4b"), dir.join("out.ns4b"));
+    std::fs::write(&src, sample()).unwrap();
+    std::fs::write(&dst, b"locked").unwrap();
+    let writable = std::fs::metadata(&dst).unwrap().permissions();
+    let mut locked = writable.clone();
+    locked.set_readonly(true);
+    std::fs::set_permissions(&dst, locked).unwrap();
+    assert!(rewrite_backup_file(&src, &dst, &[put("meta.xml", b"x")]).is_err());
+    assert_eq!(std::fs::read(&dst).unwrap(), b"locked");
+    // Windows cannot delete a read-only file.
+    std::fs::set_permissions(&dst, writable).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_dangling_destination_link_creates_its_target_and_stays_a_link() {
+    let dir = scratch_dir("dangling");
+    let (src, dst) = (dir.join("in.ns4b"), dir.join("out.ns4b"));
+    std::fs::write(&src, sample()).unwrap();
+    std::fs::create_dir(dir.join("sub")).unwrap();
+    // A relative chain: out.ns4b -> sub/hop -> real.ns4b (missing).
+    std::os::unix::fs::symlink("real.ns4b", dir.join("sub/hop")).unwrap();
+    std::os::unix::fs::symlink("sub/hop", &dst).unwrap();
+    rewrite_backup_file(&src, &dst, &[put("meta.xml", b"<backup/>")]).unwrap();
+    assert!(std::fs::symlink_metadata(&dst).unwrap().is_symlink());
+    let real = std::fs::read(dir.join("sub/real.ns4b")).unwrap();
+    assert_eq!(dump(&real)[0].1, b"<backup/>");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_destination_link_loop_is_an_error() {
+    let dir = scratch_dir("loop");
+    let (src, dst) = (dir.join("in.ns4b"), dir.join("out.ns4b"));
+    std::fs::write(&src, sample()).unwrap();
+    std::os::unix::fs::symlink("out.ns4b", &dst).unwrap();
+    assert!(rewrite_backup_file(&src, &dst, &[put("meta.xml", b"x")]).is_err());
+    assert!(std::fs::symlink_metadata(&dst).unwrap().is_symlink());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_chain_of_forty_links_is_followed() {
+    let dir = scratch_dir("forty");
+    let src = dir.join("in.ns4b");
+    std::fs::write(&src, sample()).unwrap();
+    // link1 -> real.ns4b (missing), link2 -> link1, ... link40 -> link39: Linux follows 40.
+    let mut last = "real.ns4b".to_string();
+    for n in 1..=40 {
+        let name = format!("link{n}");
+        std::os::unix::fs::symlink(&last, dir.join(&name)).unwrap();
+        last = name;
+    }
+    rewrite_backup_file(&src, &dir.join(last), &[put("meta.xml", b"<backup/>")]).unwrap();
+    let real = std::fs::read(dir.join("real.ns4b")).unwrap();
+    assert_eq!(dump(&real)[0].1, b"<backup/>");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

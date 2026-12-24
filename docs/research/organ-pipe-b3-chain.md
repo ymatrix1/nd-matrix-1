@@ -56,7 +56,7 @@ With `--firmware-b3-chain-swell` and the existing opt-ins (native minus LLE, dB)
 
 ## 5. Factory programs
 
-With an organ section on in scene I or II: 7 Pipe (changed by `--firmware-pipe-velocity` under any level law), 24 B3 without Bass (changed by `--firmware-b3-chain-swell` under `--organ-level chain` only).
+With an organ section on in scene I or II: 7 Pipe (changed by `--firmware-pipe-velocity` under any level law), 24 B3 without Bass (changed by `--firmware-b3-chain-swell` under `--organ-level chain` only, on the tail tables or the processor stage: not with `--b3-tail off` and no stage).
 
 ## 6. Reproduce
 

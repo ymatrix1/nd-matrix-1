@@ -47,8 +47,7 @@ Releases before this rename shipped `nord-plugin.clap` / `nord-plugin.vst3`. Upg
 | Linux AppImage | `AppRun --install-plugins` deletes the legacy files in `~/.clap` and `~/.vst3` before copying |
 | `.dmg`, portable archives | manual copy; `RELEASE_README.txt` tells users to delete the old `nord-plugin.*` |
 
-The standalone plugin host binary was `nord-plugin-standalone` and is now `nd-matrix-1-standalone` (`ns4-b9rn`; the Cargo `[[bin]]` name in `crates/nord-plugin/Cargo.toml`, `STANDALONE_BIN` in `tools/release_package.py`). The Windows installer deletes the old `{app}
-ord-plugin-standalone.exe`; `.deb` upgrades drop it through dpkg; the macOS `.pkg` and portable archives leave a stale copy in place that users delete by hand.
+The standalone plugin host binary was `nord-plugin-standalone` and is now `nd-matrix-1-standalone` (`ns4-b9rn`; the Cargo `[[bin]]` name in `crates/nord-plugin/Cargo.toml`, `STANDALONE_BIN` in `tools/release_package.py`). The Windows installer deletes the old `{app}\nord-plugin-standalone.exe`; `.deb` upgrades drop it through dpkg; the macOS `.pkg` and portable archives leave a stale copy in place that users delete by hand.
 `tools/release_verify.py` fails any archive whose name, top folder, or any shipped file, folder or bundle starts with the vendor trademark `nord-` (`ns4-9wq1`).
 
 Builds are unsigned (no Authenticode, no Apple notarization). The macOS README explains `xattr -dr com.apple.quarantine`.
@@ -162,11 +161,10 @@ Put the archive and its `.sha256` file in one folder, then:
 sha256sum -c nd-matrix-1-vX.Y.Z-linux-x86_64.tar.gz.sha256     # Linux
 shasum -a 256 -c nd-matrix-1-vX.Y.Z-macos-arm64.tar.gz.sha256  # macOS
 # Windows PowerShell: compare the printed hash with the line in the .sha256 file
-(Get-FileHash .
-ord-stage-4-emulator-vX.Y.Z-windows-x86_64.zip -Algorithm SHA256).Hash
+(Get-FileHash .\nd-matrix-1-vX.Y.Z-windows-x86_64.zip -Algorithm SHA256).Hash
 ```
 
-`SHA256SUMS.txt` on the release page holds the same three lines.
+`SHA256SUMS.txt` on the release page holds the lines of every `.sha256` file (archives and installers).
 The `.sha256` files and `SHA256SUMS.txt` are LF-terminated, two-space `sha256sum` format; the verifier rejects CRLF.
 Checksums protect against corruption, not against a compromised release: there is no signature yet.
 
@@ -187,11 +185,11 @@ Checksums protect against corruption, not against a compromised release: there i
 | Checksum file | Matches the archive, LF line endings |
 
 Not checked by the pipeline: that a DAW loads the plugin, audio output, GUI start-up, macOS code signing, glibc floor of the Linux build
-(built on `ubuntu-24.04`, so it needs glibc 2.39 or newer).
+(built on `ubuntu-22.04`, so it needs glibc 2.35 or newer).
 
 ## Cost per run
 
-Dry run or release: 3 build jobs (Linux, Windows, macOS) plus two small ubuntu jobs. The full test suite is not rerun
+Dry run or release: 3 build jobs (Linux, Windows, macOS). A release adds three small ubuntu jobs (`plan`, `publish`, `verify-published`); a dry run runs only `plan`. The full test suite is not rerun
 (the earlier workflow compiled and ran it in release mode on all three OSes). Rust cache is restored but not saved.
 
 ## Updating the AppImage runtime

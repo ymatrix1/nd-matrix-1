@@ -44,7 +44,7 @@ P(x) = 0.919995 x - 0.172017 x^2 - 0.092643 x^3 + 0.010366 x^4 + 0.011907 x^5 - 
 
 `FirmwareFx::delay_analog_fw` (`--fx-delay-analog`, off by default) in `fx/fw_delay_analog.rs` replaces the `tanh` and the 80 ms slew when the program's delay mode is Analog. It keeps the cutoffs in Hz and the time constant in seconds at any host rate. The engine picks the cutoff from the chain's engine type.
 
-- **ASSUMED:** the engine sample scale is the FX bus scale (sets how hard the shaper is driven). The piano and synth units glide with 94.3 ms (PRU0, [fx-delay-pru](fx-delay-pru.md)); the organ unit with 75 ms.
+- **ASSUMED:** the engine sample scale is the FX bus scale (sets how hard the shaper is driven; sizes in [fx-delay-bus-and-colour](fx-delay-bus-and-colour.md)). The piano and synth units glide with 94.3 ms (PRU0, [fx-delay-pru](fx-delay-pru.md)); the organ unit with 75 ms.
 - 46 factory programs use Analog mode ([fx-native-census](fx-native-census.md)).
 
 ## Implications

@@ -31,10 +31,10 @@
 //!
 //! `drain_stale` forwards `Mem::stale_code` to `SbState::on_stale` before `Machine::drop_stale_code`
 //! pops it, before the first dispatch and after every tier-1 slice and trace run; `run_sb_full`
-//! also drains after a hook and a plain step. While the seam holds `SbState` taken out of the
-//! machine (`SbState::take_real`), `Machine::drop_stale_code` notifies the placeholder left in
-//! `Machine::sb`, so the seam adds `sb.absorb_pending(&mut m.sb, &mut m.bus.mem)` as the first
-//! line of `drain_stale` (W4-SEAM; `Machine::sb` does not exist yet, so there is no field to read).
+//! also drains after a hook and a plain step. While the driver's `SbState` lives outside the
+//! machine and `Machine::sb` is a placeholder, `Machine::drop_stale_code` records the pages it
+//! pops there (a nested run, the idle probe, the timer interrupt), and `drain_stale` forwards
+//! them first.
 //!
 //! # Mutation sites (L5, ids `600..=606` and `660` of the block shared with W1-CACHE)
 //!
@@ -85,11 +85,15 @@ pub(crate) const MUTANTS: &[(u32, &str)] = &[
 /// Forward every page that went stale since the last call to `sb`, then drop the decoded pages
 /// (`Machine::drop_stale_code`). Allocation-free.
 pub fn drain_stale(m: &mut Machine, sb: &mut SbState) {
+    sb.absorb_pending(&mut m.sb, &mut m.bus.mem);
     for i in 0..m.bus.mem.stale_code.len() {
         let page = m.bus.mem.stale_code[i];
         sb.on_stale(page, &mut m.bus.mem);
     }
     m.drop_stale_code();
+    // `drop_stale_code` recorded in the placeholder the pages `sb` has just had: forget them, or
+    // the next drain revalidates them again (everything recorded before was absorbed above).
+    m.sb.pending.clear();
 }
 
 /// True when the pc cannot be dispatched here: the budget is used up, a misaligned or Thumb pc,
@@ -279,6 +283,28 @@ mod tests {
         );
         assert!(m.bus.mem.stale_code.is_empty(), "and the queue is drained");
         assert_eq!(sb.stats.dropped, 1);
+    }
+
+    #[test]
+    fn a_page_drained_under_a_placeholder_is_revalidated_once() {
+        let mut m = Machine::new();
+        m.sb = SbState::placeholder();
+        m.bus.mem.write32(0x1000, 0xE1A0_0000);
+        let mut sb = SbState {
+            cfg: crate::machine::sb::SbConfig::on(),
+            ..SbState::default()
+        };
+        sb.cache.insert(crate::machine::sb::cache::tiny_trace(
+            0x1000,
+            &[(0x1000, 0xE1A0_0000)],
+        ));
+        m.bus.mem.mark_code(0x1000);
+        m.bus.mem.write32(0x1004, 1); // same page, the traced word is untouched
+        drain_stale(&mut m, &mut sb);
+        assert_eq!(sb.stats.revalidated, 1);
+        assert!(m.sb.pending.is_empty(), "not handed to the next drain");
+        drain_stale(&mut m, &mut sb);
+        assert_eq!(sb.stats.revalidated, 1);
     }
 
     #[test]

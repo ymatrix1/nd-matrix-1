@@ -1,6 +1,6 @@
 # Organ dry colour, native against the LLE, by model
 
-**Checked:** 2026-12-23, this change on `main`. **Sources (local, never committed):** the factory bank `.ns4b` v1.66, the v1.66 OS update file (`NS4_WAVE_TABLES`), the LLE (`lle_engine_run`, full ARM and SHARC, chips PNO, ORG, FX, with the organ lane fix D1327a). **Question:** how far is the native organ from the firmware, per model, and what explains it?
+**Checked:** 2026-12-23, this change on `main`. **Sources (local, never committed):** the factory bank `.ns4b` v1.66, the v1.66 OS update file (`NS4_WAVE_TABLES`), the LLE (`lle_engine_run`, full ARM and SHARC, chips PNO, ORG, FX, with the stereo organ lane of D1404, [lle-fx-routing](lle-fx-routing.md) s9; every number here was re-measured after that fix). **Question:** how far is the native organ from the firmware, per model, and what explains it?
 
 ## Method
 
@@ -16,12 +16,15 @@ The native default render changes when `NS4_WAVE_TABLES` is set (tables are load
 
 ## The oracle had to be fixed first
 
-The firmware routing copied only one of the two organ passes per FX pass ([lle-fx-routing](lle-fx-routing.md) s9). Every number below is against the fixed oracle. Against the old one the medians were far higher, and part of what looked like a native gap (treble, the band above 9 kHz, vibrato depth) was the harness.
+The firmware routing lost organ samples twice over ([lle-fx-routing](lle-fx-routing.md) s9). First it copied one of the two tone passes per FX pass, which put images at `10,850.6 Hz +- f` and dulled the treble. D1327a took both passes but only their left words, so the right output lost the rotary. The lane is stereo, and the copy now takes one stereo sample of each pass. Every number below is against that oracle.
 
 | Medians, dB | Pipe1 | Vox | Pipe2 (option) | Farfisa (options) | B3 (options) | B3, rotary off (options) |
 |---|---|---|---|---|---|---|
-| Old oracle | 3.9 | 4.2 | 3.1 | 6.7 | 9.3 | 5.4 |
-| Fixed oracle | 0.0 | 4.1 | 0.1 | 6.0 | 4.8 | 0.9 |
+| Before D1327a | 3.9 | 4.2 | 3.1 | 6.7 | 9.3 | 5.4 |
+| D1327a (left words only) | 0.0 | 4.1 | 0.1 | 6.0 | 4.8 | 0.9 |
+| Stereo lane | 0.0 | 4.1 | 0.1 | 5.9 | 4.3 | 0.9 |
+
+Width (side over mid, native minus oracle, median of the absolute gap) with the rotary as programmed: B3 2.6 dB default and 2.3 dB with the B3 options and `--leslie firmware` (17 programs), B3 with a Bass layer 2.3 and 1.7 dB (3). It is 0.0 dB with the rotary off. The D1327a oracle was near mono on rotary programs, an artefact of that copy.
 
 ## Result by model (medians, dB)
 
@@ -30,11 +33,11 @@ The firmware routing copied only one of the two organ passes per FX pass ([lle-f
 | Pipe1 | 2 | 0.0 | 0.0 | none needed | 0.0, 0.0 |
 | Vox | 7 | 4.1 | 4.1 | none | 0.1, 0.1 |
 | Pipe2 | 2 | 14.5 | **0.1** | `--pipe2-wave on` (new) | 14.5, 0.1 |
-| Farfisa | 2 | 19.4 | **6.0** | `--tone-source farfisa --farfisa-processor on` | 19.3, 5.4 |
-| B3 | 17 | 7.7 | **4.8** | `--b3-processor on --b3-scanner on` | 7.7, 4.8 |
-| B3 with a B3 Bass layer | 3 | 9.3 | 4.0 | the B3 options and `--leslie firmware` | 9.3, 4.0 |
+| Farfisa | 2 | 19.4 | **5.9** | `--tone-source farfisa --farfisa-processor on` | 19.3, 5.4 |
+| B3 | 17 | 7.4 | **4.3** | `--b3-processor on --b3-scanner on` | 7.4, 4.3 |
+| B3 with a B3 Bass layer | 3 | 9.3 | 3.8 | the B3 options and `--leslie firmware` | 9.3, 3.8 |
 
-`--leslie firmware` with the B3 options gives 5.2 for the B3 row: it helps some programs and worsens others.
+`--leslie firmware` with the B3 options gives 4.1 for the B3 row: it helps some programs and worsens others.
 
 ## B3 with the rotary off on both sides (medians, dB)
 
@@ -49,26 +52,26 @@ Programs: the 21 factory `B3` programs with rotary on (18 sound in the oracle), 
 
 | Program | Model | Default | `--b3-processor` + `--b3-scanner` | and `--leslie firmware` |
 |---|---|---|---|---|
-| B3 Chords n Solo | B3 | 10.0 | 2.6 | 4.1 |
-| B3 Jazz Split | B3 | 4.6 | 2.8 | 3.9 |
+| B3 Chords n Solo | B3 | 9.7 | 2.2 | 3.2 |
+| B3 Jazz Split | B3 | 3.8 | 1.5 | 3.1 |
 | B3 Old Forest | B3 | 1.8 | 2.9 | 2.9 |
-| B3 Praise Split | B3 | 8.8 | 4.7 | 5.5 |
-| B3 Shade | B3 | 8.2 | 10.2 | 12.4 |
-| NS4 Palette | B3 | 11.5 | 4.8 | 5.1 |
-| The Gospel II | B3 | 11.8 | 5.1 | 5.3 |
-| B3 Dual Samba | B3 | 19.7 | 20.3 | 18.2 |
-| B3 70s Rock | B3 | 11.8 | 12.1 | 13.7 |
-| B3 Reggae | B3 | 7.7 | 2.8 | 5.2 |
-| Windhoek B3 II | B3 | 5.1 | 5.2 | 7.2 |
-| B3 Squabble | B3 | 6.2 | 3.0 | 3.7 |
-| B3 Synth Layer | B3 | 7.3 | 5.5 | 8.4 |
-| Church Layer 1 | B3 | 8.1 | 4.2 | 4.0 |
-| Ready ta Scream | B3 | 6.6 | 7.2 | 11.0 |
+| B3 Praise Split | B3 | 8.8 | 4.7 | 5.3 |
+| B3 Shade | B3 | 7.7 | 9.7 | 12.0 |
+| NS4 Palette | B3 | 10.6 | 3.8 | 3.7 |
+| The Gospel II | B3 | 11.1 | 4.3 | 4.1 |
+| B3 Dual Samba | B3 | 19.9 | 20.5 | 18.4 |
+| B3 70s Rock | B3 | 12.1 | 12.1 | 13.5 |
+| B3 Reggae | B3 | 7.4 | 2.0 | 4.4 |
+| Windhoek B3 II | B3 | 3.3 | 3.3 | 5.4 |
+| B3 Squabble | B3 | 7.0 | 3.5 | 3.6 |
+| B3 Synth Layer | B3 | 7.3 | 4.9 | 7.2 |
+| Church Layer 1 | B3 | 8.4 | 5.0 | 3.4 |
+| Ready ta Scream | B3 | 7.4 | 7.9 | 11.7 |
 | Vibra Spin Whl | B3 | 7.2 | 0.9 | 0.9 |
-| B3 Meditation II | B3 | 6.3 | 5.2 | 3.4 |
-| B3 Bassline | B3 + Bass | 3.7 | 3.4 | 3.5 |
-| Solo n Walk B3 | B3 + Bass | 10.8 | 8.6 | 12.7 |
-| B3 Praise Bass | B3 + Bass | 9.3 | 4.6 | 4.0 |
+| B3 Meditation II | B3 | 5.2 | 5.1 | 1.8 |
+| B3 Bassline | B3 + Bass | 3.5 | 3.3 | 2.2 |
+| Solo n Walk B3 | B3 + Bass | 9.3 | 7.7 | 10.9 |
+| B3 Praise Bass | B3 + Bass | 9.4 | 4.4 | 3.8 |
 
 | Program | Model | Default | Model option |
 |---|---|---|---|
@@ -84,7 +87,7 @@ Programs: the 21 factory `B3` programs with rotary on (18 sound in the oracle), 
 
 | Finding | Status |
 |---|---|
-| The oracle lost one organ pass in two. Fixed in `nord_lle::fw_route::organ` (D1327a) | EMPIRICAL (run) |
+| The oracle lost one organ pass in two, then the right channel. Fixed in `nord_lle::fw_route::organ` ([lle-fx-routing](lle-fx-routing.md) s9) | VERIFIED (run) |
 | Pipe2 reads the `y` column of the bank's wave table; the native engine played the `x` wave of Pipe1. Ported as `--pipe2-wave on` | VERIFIED (run): 0.0 and 0.2 dB, Pipe1 unchanged |
 | The B3 stage cut both weight windows at the Bass limits (56 and 68 words). The B3 processor reads 80 of each. Drawbar 9 of key 60 (word 60) was silent. Fixed; `b3-fw-keys.csv` rebuilt from our own ARM capture: 0 rows changed, rows only added | VERIFIED (run) |
 | Farfisa is mostly covered by the two existing opt-ins | VERIFIED (run) |
@@ -103,9 +106,9 @@ So the file held firmware tables in another encoding (D128). It now holds window
 
 | Item | Evidence | State |
 |---|---|---|
-| Rotary / Leslie | B3 median 0.9 dB with the rotary off, 4.8 dB as programmed, with either Leslie model | open: the rotor phase of the two runs is not aligned, so phase and model are not separated |
+| Rotary / Leslie | B3 median 0.9 dB with the rotary off; as programmed 4.3 dB with the default Leslie, 4.1 dB with `--leslie firmware` | open: the rotor phase of the two runs is not aligned, so phase and model are not separated |
 | Farfisa | 6.4 and 5.5 dB with the options | open |
-| Vox above 9 kHz | four programs: at C4 the native render has partials at 48 and 64 times the note (12.6, 16.7 kHz) that the LLE does not have; the LLE has one at 9.1 kHz | open |
+| Vox above 9 kHz | four programs: at C4 the native render has partials at 48 and 64 times the note (12.6, 16.7 kHz) that the LLE does not have; the LLE has one at 9.1 kHz | open: the oracle takes every second organ sample unfiltered (ASSUMED, [lle-fx-routing](lle-fx-routing.md) s9), so 12.6 kHz would fold to `21.7 - 12.6 = 9.1` kHz. Check the oracle before changing the native engine |
 | Organ octave shift | the firmware limits it (below) | ported as `--organ-octave-limit` ([organ-octave-limit](organ-octave-limit.md)) |
 | `B3 Dual Samba` | 18 to 20 dB in every mode; both layers store +2 and play +1 in the LLE at note 60 | the octave limit ([organ-octave-limit](organ-octave-limit.md)) |
 
@@ -131,7 +134,7 @@ Each configuration takes its own work directory, so the files keep the untagged 
 cargo run --release -p nord-tools --bin lle_census_native -- "$BACKUP" "$WORK" --event 1500:on:60:100 --event 9500:off:60 --ticks 14000 --organ-only --pipe2-wave on
 ```
 
-The other configurations replace `--pipe2-wave on` with the options of the table above (none for the default). `BACKUP` is the factory bank, `NS4_WAVE_TABLES` the OS update file, `LLE` the oracle image directory of [lle-full-program-census](lle-full-program-census.md). The oracle renders and the score (run in `tools/`, after `cargo build --release -p nord-tools --bin lle_engine_run`):
+The other configurations replace `--pipe2-wave on` with the options of the table above (none for the default). `BACKUP` is the factory bank, `NS4_WAVE_TABLES` the OS update file, `LLE` the oracle image directory of `lle-full-program-census` (that note is not in the repository). The oracle renders and the score (run in `tools/`, after `cargo build --release -p nord-tools --bin lle_engine_run`):
 
 ```bash
 python -c 'import sys, pathlib, lle_full_census as c, lle_census_audio as a
@@ -153,7 +156,7 @@ The rotary-off row also needs `p.organ.rotary_enabled = false;` added to `mute_a
 
 - The organ defaults and `render_hash` are unchanged; every gain in the engine needs an option.
 - With its options the median gap is under 1 dB for Pipe, for Vox below 9 kHz and for the B3 without a Bass layer with the rotary off (1.9 dB with one). The Leslie is the largest B3 gap left.
-- Organ scores made against the LLE before D1327a are not comparable, the organ-involving rows of earlier censuses included.
+- Organ scores made against the LLE before the stereo lane fix are not comparable, the organ-involving rows of earlier censuses included.
 
 ## Follow-ups
 

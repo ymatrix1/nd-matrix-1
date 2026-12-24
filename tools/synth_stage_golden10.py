@@ -65,6 +65,49 @@ def fir_inputs() -> list[tuple[list[int], int, int]]:
     return rows
 
 
+#: Words per stage case: pitch, `s5`, gain, then per lane 4 ratios and 4 phases, then 4 x 4 groups.
+CASE_WORDS = 3 + 2 * 8 + 16
+
+
+def stage_case(seed: int) -> tuple[list[int], list[int]]:
+    """`(input words, 8 output words)` of one whole stage run (lane x 4 samples, then lane y),
+    zero biquad state: the word mix of both lanes."""
+    rng = random.Random(1000 + seed)
+
+    def word(x: float) -> int:
+        return m.f2u(x)
+
+    pitch, s5 = word(2.0 ** rng.uniform(-12.0, -4.0)), word(rng.uniform(0.0, 1.0))
+    gain = word(rng.uniform(0.2, 1.0))
+    ratios = [[word(2.0 ** rng.uniform(-0.2, 0.2)) for _ in range(4)] for _ in range(2)]
+    phases = [[rng.getrandbits(32) for _ in range(4)] for _ in range(2)]
+    groups = [[word(rng.uniform(-0.5, 0.5)) for _ in range(4)] for _ in range(4)]
+    lanes = [
+        m.Lane(
+            pitch=pitch,
+            phase1=0,
+            phase2=0,
+            shape_a=0,
+            shape_b=0,
+            ratio1=0,
+            ratio2=0,
+            weights=(0, 0, 0, 0),
+            out_gain=gain,
+            ratios=tuple(ratios[i]),
+            phases=tuple(phases[i]),
+            groups=tuple(tuple(g_) for g_ in groups),
+            spread=s5,
+        )
+        for i in (0, 1)
+    ]
+    outs, _, _ = s2.stage_super24(lanes, s2.load_tables())
+    inputs = [pitch, s5, gain]
+    for i in (0, 1):
+        inputs += ratios[i] + phases[i]
+    inputs += [w for group in groups for w in group]
+    return inputs, [w for lane in outs for w in lane]
+
+
 def rust() -> str:
     tab = t24.load()
     ins = fir_inputs()
@@ -82,6 +125,9 @@ def rust() -> str:
         g.words_rust("FIR_ZERO", [v & 0xFFFFFFFF for _, v in fir_rows(False)]),
         g.words_rust("FIR_SIGNED", [v & 0xFFFFFFFF for _, v in fir_rows(True)]),
     ]
+    cases = [stage_case(n) for n in range(12)]
+    parts.append(g.words_rust("STAGE_IN", [w for inputs, _ in cases for w in inputs]))
+    parts.append(g.words_rust("STAGE_OUT", [w for _, outs in cases for w in outs]))
     for name in ("rows", "wave", "fir", "lattice"):
         parts.append(f"pub(super) const FNV_{name.upper()}: u64 = {fnv1a(tab[name]):#018x};\n")
     tail = (

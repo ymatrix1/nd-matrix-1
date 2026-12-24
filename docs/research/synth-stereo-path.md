@@ -14,7 +14,7 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 | Port | Already in the engine, opt-in `--synth-stage-unison`. Nothing new was ported | |
 | Effects | The LLE is as wide with every effect off as with them on (-7.2 against -6.9 dB), so no amp or reverb stage makes the width here | EMPIRICAL (run) |
 | `0xC02BB10C`, `0xC02BB2C4` | Named in the question as amp pan words. They are the module entries of the FX routines `RM` and `PHAS 1` ([fx-mod-types](fx-mod-types.md), [fx-mod2-types](fx-mod2-types.md)); [fx-contexts](fx-contexts.md) lists them in FX unit contexts. Neither is a synth voice stage | VERIFIED (by those notes) |
-| Layer pan | There is none in the program record ([lle-synth-layer-gain-path](lle-synth-layer-gain-path.md) finding 3) | VERIFIED there |
+| Layer pan | The program stores one per layer and the firmware applies it ([synth-layer-pan](synth-layer-pan.md); corrects the earlier row). Grand Pad's is 0 | VERIFIED there |
 
 ## 2. Synth alone, LLE against native
 

@@ -302,7 +302,8 @@ mod tests {
             (4, 0)
         );
         let mid = applied(&layer(arp(1, 64), true));
-        assert_eq!((mid.arp_octave_range, mid.perf.range_extra_thirds), (2, 2));
+        // the ARM's RANGE law: raw 64 is three octaves
+        assert_eq!((mid.arp_octave_range, mid.perf.range_extra_thirds), (3, 0));
         let gate = applied(&layer(arp(2, 127), true));
         assert_eq!(gate.perf.gate_env, 1.0);
         assert_eq!(
@@ -350,9 +351,10 @@ mod tests {
     #[test]
     fn store_keeps_the_raw_range_that_plays_and_an_unedited_one_bit_for_bit() {
         let cutoff = crate::morph::MorphParameter::new(0.0);
-        // Both pairs show one panel step and play a different number of notes.
+        // Both pairs show one panel step and play a different number of notes. That holds without
+        // the RANGE law (default on since D1314a), under which each pool has its own panel step.
         for (step_law, stored, played) in [(false, 16, 8), (true, 24, 16)] {
-            let store = |raw: u8, edit: Option<u8>| {
+            let store = |range_law: bool, raw: u8, edit: Option<u8>| {
                 let base = layer(
                     SynthArpDecoded {
                         range: raw,
@@ -361,6 +363,7 @@ mod tests {
                     true,
                 );
                 let mut s = SynthLayer::new(48_000.0);
+                s.set_arp_range_law(range_law);
                 s.set_arp_step_law(step_law);
                 crate::synth_params::apply_decoded_layer(&mut s, &mut cutoff.clone(), &base);
                 if let Some(raw) = edit {
@@ -372,9 +375,12 @@ mod tests {
                 invert_arp_modes(&s, &mut inverted);
                 (dec.arp.range, inverted.arp.range)
             };
-            assert_eq!(store(stored, Some(played)), (played, played));
+            assert_eq!(store(false, stored, Some(played)), (played, played));
             for raw in 0..=127 {
-                assert_eq!(store(raw, None), (raw, raw), "step law {step_law}");
+                for range_law in [false, true] {
+                    let at = format!("range law {range_law}, step law {step_law}");
+                    assert_eq!(store(range_law, raw, None), (raw, raw), "{at}");
+                }
             }
         }
     }

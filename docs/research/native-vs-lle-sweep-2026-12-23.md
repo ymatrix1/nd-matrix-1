@@ -11,7 +11,7 @@ Every number is **EMPIRICAL**: one deterministic run, one note (60, velocity 100
 
 - Synth first: the filter ports that already exist, then unison width. Effects and the piano source gain little now.
 - `synth-unison-weights` and `synth-stage3` are the safest default candidates. The seven switches together gain the most but make 58 programs worse, so they need a per-switch check.
-- The organ width number needs the oracle checked before anyone changes the native rotary.
+- The organ width number came from an oracle fault, fixed after this census (section 3).
 
 ## 1. Result
 
@@ -26,7 +26,7 @@ Every number is **EMPIRICAL**: one deterministic run, one note (60, velocity 100
 | 5 | **Synth level and the rest of the synth** | 115 synth-only: 76 over the level limit, 95 over colour | With the filter off the median colour is 3.7 dB, inside the limit | `fw-lfo-gen` -21, `fw-osc-ctrl` -13, `fw-shape` -10, `arp-step-law` -9 |
 | 6 | **Sample tail filter** (`--sample-deemphasis`) | 22 plain sample programs it moves | Plain: colour 5.2 to 3.1 dB (8 better, 6 worse). Flagged: 3 better, 41 worse (oracle limit) | Needs the D22 guard |
 | 7 | **Organ B3 options** (`b3-processor` with `b3-scanner`) | 20 | 14 better, 3 worse, -10 | Ready to review |
-| 8 | **Organ width** | 19 of 23 organ-only over the limit | Effects-off width gap 18 dB; the **oracle** side moved (section 3) | Check the oracle first |
+| 8 | **Organ width** | 19 of 23 organ-only over the limit | Effects-off width gap 18 dB, from the **oracle** side (section 3) | Oracle fixed after the census; no native work needed for it |
 | 9 | **FX chain, same input** | 156 one-source programs, 57 over a limit | 99 within, median colour 1.9 dB; piano is the weakest (29 of 62 within, 3.5 dB) | Small |
 | 10 | **Piano source** | 79 piano-only | Effects-off colour 2.4 dB | Nothing urgent |
 
@@ -62,7 +62,7 @@ Effects-off median colour, programs with one engine:
 | sample | 56 | 10.4 | 9.1 |
 | piano | 79 | 2.4 | 2.4 |
 
-**Organ width (not attributed).** The native organ width did not move (-9.3 dB, side over mid, median of 23). The oracle's went from -12.4 to -24.5 dB, near mono, so the effects-off width gap went from 0.0 to 18.2 dB. These programs keep their rotary with effects off. Whether the older oracle stereo was an artefact of the dropped organ pass, or the fixed route now loses the Leslie's stereo, is open: settle it before any Leslie width work ([organ-dry-gap-by-model](organ-dry-gap-by-model.md)).
+**Organ width (not attributed).** The native organ width did not move (-9.3 dB, side over mid, median of 23). The oracle's went from -12.4 to -24.5 dB, near mono, so the effects-off width gap went from 0.0 to 18.2 dB. These programs keep their rotary with effects off. Settled after this census: the fixed route lost the right channel of the stereo organ lane ([lle-fx-routing](lle-fx-routing.md) s9). With it restored, the organ-only B3 width gap is about 2 dB ([organ-dry-gap-by-model](organ-dry-gap-by-model.md)). The organ rows of this census, its width column above all, predate that fix.
 
 **Sample.** The 39 programs with a layer octave stay an oracle limit (**ASSUMED**: the stand-in feed still sends the zone of note 60, [sy-pitch-sport3](sy-pitch-sport3.md) s8).
 
@@ -154,5 +154,4 @@ uv run python tools/lle_fx_same_input.py --work W --out-dir O --exe target/relea
 
 - Find why native unison gives no width (bean `ns4-fsy1`).
 - Check the programs the combined switches make worse, switch by switch.
-- Settle the organ rotary width of the fixed oracle.
 - Feed each sample layer its own zone in the oracle, then rank the 39 flagged programs (bean `ns4-fsm1`).

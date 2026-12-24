@@ -32,6 +32,9 @@ pub struct LoadedSynthSample {
     /// `(left, right)` PCM after the stroke's tail filter ([`crate::cbin::sample_tail`]), for the
     /// opt-in `--sample-deemphasis`; `None` when the stroke's selector passes through.
     pub deemphasis: Option<DeemphasizedPcm>,
+    /// Frame the firmware starts at under Fast Atk (`0`: the sample keeps its start), `None` for a
+    /// zone without the field. Played with `sample_pitch_fw` (`synth/sample_dyn.rs`).
+    pub fast_start: Option<usize>,
 }
 
 /// Left and optional right PCM of a zone after the SY tail filter.
@@ -79,6 +82,7 @@ impl SynthSampleSound {
                 loop_end,
                 loop_crossfade,
                 deemphasis: None,
+                fast_start: None,
             }],
             style: None,
             unison: None,
@@ -106,6 +110,8 @@ impl SynthSampleSound {
         }
 
         let inst = crate::cbin::Nsmp4Instrument::parse(bytes)?;
+        let keeps_start = inst.fast_atk_keeps_start;
+        let fast_start = |frame: Option<usize>| if keeps_start { Some(0) } else { frame };
         let decoded = inst.decode_strokes(bytes)?;
         let mut by_id = Vec::with_capacity(decoded.len());
         for stroke in &decoded {
@@ -149,6 +155,7 @@ impl SynthSampleSound {
                     loop_end: entry.meta.loop_end,
                     loop_crossfade: 0,
                     deemphasis: entry.deemphasis.clone(),
+                    fast_start: fast_start(entry.meta.fast_start),
                 });
             }
         }
@@ -168,6 +175,7 @@ impl SynthSampleSound {
                     loop_end: entry.meta.loop_end,
                     loop_crossfade: 0,
                     deemphasis: entry.deemphasis.clone(),
+                    fast_start: fast_start(entry.meta.fast_start),
                 });
             }
         }
@@ -249,6 +257,7 @@ mod tests {
             loop_end: None,
             loop_crossfade: 0,
             deemphasis: None,
+            fast_start: None,
         };
         let sound = SynthSampleSound::from_zones("two", vec![zone(48, 0, 59), zone(72, 60, 127)]);
         assert_eq!(sound.zone_for(40, 100), Some(0));
@@ -273,6 +282,7 @@ mod tests {
             loop_end: None,
             loop_crossfade: 0,
             deemphasis: None,
+            fast_start: None,
         }
     }
 

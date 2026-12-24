@@ -31,3 +31,5 @@ Default flips, the oscillator envelope model, note-on operator phases.
 `docs/research/fm-wave-lle-compare.md`, D1313, D1313a, `tools/synth_voice_compare.py`.
 
 Follow-up (D1384, WP8 a): the FM wave selector now reaches the firmware voice and Store keeps bank, group and wave.
+
+Follow-up (D1395, WP8 b): the DSP's note-on operator phases are ported, opt-in (`--synth-fm-phases`).

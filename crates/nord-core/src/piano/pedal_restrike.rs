@@ -19,8 +19,8 @@
 
 use super::PianoLayer;
 
-/// One pending key-up at a pedal lift: `(note, velocity, amplitude, gain)`.
-pub(super) type KeyUp = (u8, u8, f32, f32);
+/// One pending key-up at a pedal lift: `(note, velocity, amplitude, gain, struck positions)`.
+pub(super) type KeyUp = (u8, u8, f32, f32, Option<[u8; 3]>);
 
 impl PianoLayer {
     /// `true` when a note-on must leave pedal-held (`sustained`) voices of the same note ringing
@@ -267,23 +267,23 @@ mod tests {
 
     #[test]
     fn push_key_up_keeps_the_louder_entry_per_note() {
-        let mut list = [(0, 0, 0.0, 0.0); 4];
+        let mut list = [(0, 0, 0.0, 0.0, None); 4];
         let mut n = 0;
-        push_key_up(&mut list, &mut n, (60, 90, 0.2, 1.0), true);
-        push_key_up(&mut list, &mut n, (60, 70, 0.5, 1.0), true);
-        push_key_up(&mut list, &mut n, (60, 50, 0.1, 1.0), true);
-        push_key_up(&mut list, &mut n, (62, 80, 0.3, 1.0), true);
+        push_key_up(&mut list, &mut n, (60, 90, 0.2, 1.0, None), true);
+        push_key_up(&mut list, &mut n, (60, 70, 0.5, 1.0, None), true);
+        push_key_up(&mut list, &mut n, (60, 50, 0.1, 1.0, None), true);
+        push_key_up(&mut list, &mut n, (62, 80, 0.3, 1.0, None), true);
         assert_eq!(n, 2);
-        assert_eq!(list[0], (60, 70, 0.5, 1.0));
-        assert_eq!(list[1], (62, 80, 0.3, 1.0));
+        assert_eq!(list[0], (60, 70, 0.5, 1.0, None));
+        assert_eq!(list[1], (62, 80, 0.3, 1.0, None));
     }
 
     #[test]
     fn push_key_up_without_the_flag_appends_and_stops_when_full() {
-        let mut list = [(0, 0, 0.0, 0.0); 2];
+        let mut list = [(0, 0, 0.0, 0.0, None); 2];
         let mut n = 0;
         for amp in [0.1, 0.2, 0.3] {
-            push_key_up(&mut list, &mut n, (60, 90, amp, 1.0), false);
+            push_key_up(&mut list, &mut n, (60, 90, amp, 1.0, None), false);
         }
         assert_eq!(n, 2, "third entry dropped, list full");
         assert_eq!(list[1].2, 0.2);

@@ -7,7 +7,10 @@ recalled program and writes every post of each chip to `DIR/pno-key_<ticks>_fx<c
 block, `+3` link (the next stage's dispatcher pointer, `0x20` above its routine word). This tool
 prints one chain per head record. `0x1231CF` is the amp / EQ container (three slot calls).
 
-    python tools/fx_stage_order.py DIR/pno-key_1500
+    python tools/fx_stage_order.py DIR/pno-key_1500 [--script fx1.script]
+
+With the script, `sharc-fxlive FX/core1_sram.bin --core 1 --script-flat fx1.script --calls-at PC`
+counts the calls of a routine in one pass over the installed chains.
 
 Method and results: `docs/research/fx-compressor-validate.md`. Numbers and addresses only.
 """
@@ -39,6 +42,11 @@ def posted_words(text: str) -> dict[int, int]:
     return words
 
 
+def flat_script(words: dict[int, int]) -> str:
+    """The last posted words as a `sharc-fxlive --script-flat` file (all before pass 0)."""
+    return "".join(f"0 {a:#x} {v:#010x}\n" for a, v in words.items())
+
+
 def chains(words: dict[int, int]) -> list[tuple[int, list[tuple[int, int]]]]:
     """`(input bus, [(routine, state block), ...])` for every head record, in record order."""
     fns = {a: v for a, v in words.items() if a in STAGES and v in CODE}
@@ -62,7 +70,11 @@ def describe(stages: list[tuple[int, int]]) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("prefix", help="DIR/pno-key_<ticks>")
+    ap.add_argument("--script", type=Path, help="also write core 1's words as a flat script")
     args = ap.parse_args(argv)
+    if args.script:
+        posts = Path(f"{args.prefix}_fx1_posts.txt").read_text()
+        args.script.write_text(flat_script(posted_words(posts)))
     for core in (1, 2):
         path = Path(f"{args.prefix}_fx{core}_posts.txt")
         if not path.exists():

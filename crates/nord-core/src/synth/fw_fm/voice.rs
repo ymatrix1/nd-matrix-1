@@ -94,6 +94,12 @@ impl FmProgram {
         self.selection
     }
 
+    /// The DSP's note-on words of this selection for voice record `voice`.
+    pub fn note_phases(&self, voice: usize) -> super::phases::NotePhases {
+        let (bank, _, wave) = self.selection;
+        super::phases::note_phases(self.ty, bank, wave, voice)
+    }
+
     /// The program of an FM oscillator selection, see [`FmVoice::select`].
     pub fn select(bank: u8, category: u8, wave: u8) -> Option<Self> {
         let v = FmVoice::select(bank, category, wave)?;

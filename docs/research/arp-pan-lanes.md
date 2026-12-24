@@ -46,4 +46,4 @@ python tools/arp_pan_lanes.py key_words.json $M/target/PNO/core2_sram.bin target
 
 1. Rerun the 384-program census with the two-lane window (about an hour with 8 workers) and the `program-ranking.csv` chain columns.
 2. Read the voice record offsets of voices 1 and 2 (DM words `0xC1DCD`, `0xC1DCE`) to confirm that the arp spreads steps over voices.
-3. Measure the layer pan law (stored layer pan) against the voice record; only the pattern pan is covered here.
+3. ~~Measure the layer pan law (stored layer pan).~~ Done: [synth-layer-pan](synth-layer-pan.md).

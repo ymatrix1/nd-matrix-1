@@ -36,7 +36,7 @@ Both records use the input buffer `0xC0458`, and the delay routine rewrites it i
 
 So the chorus processes the delay output, **the dry note included**, and sees nothing that bypasses the delay. VERIFIED (run). Its output goes into no delay line, so it is applied once and does not accumulate over repeats (from the wiring: the delay reads its own line and the input, and the oracle run produced no repeats to measure this on, because this harness does not set the delay memory pointers).
 
-The wiring contradicts the engine, which runs its own chorus on the repeats inside the loop, and the reading of the manual that effects build up with each tap (ASSUMED in the spec). **ASSUMED:** that the hardware colours the dry note. One recording of a single short note with `CHOR` on would settle it.
+The wiring contradicts the engine, which runs its own chorus on the repeats inside the loop, and the reading of the manual that effects build up with each tap (ASSUMED in the spec). The ARM itself links the two records on one buffer ([fx-delay-bus-and-colour](fx-delay-bus-and-colour.md), VERIFIED in the LLE). **ASSUMED:** that the hardware colours the dry note. One recording of a single short note with `CHOR` on would settle it.
 
 ## 3. Port
 

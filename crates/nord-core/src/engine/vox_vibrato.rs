@@ -1,15 +1,25 @@
-//! Opt-in (`--vox-vibrato-program on`): a Vox layer takes its vibrato depth from the program's Vox
-//! vibrato type instead of the B3 type (`cbin/organ_vibrato_types.rs`). Off by default.
+//! Default since D1314a (`--vox-vibrato-program off` turns it off): a Vox layer takes its vibrato depth from the program's Vox
+//! vibrato type instead of the B3 type (`cbin/organ_vibrato_types.rs`).
 
 use super::Stage4Engine;
 use crate::cbin::organ_preset::OrganPresetDecoded;
 use crate::organ::{OrganModel, ScannerMode};
 
 /// The switch and, per organ layer, the `(B3 type, Vox type)` modes of the loaded program.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy)]
 pub(super) struct VoxVibrato {
     from_program: bool,
     loaded: [Option<(ScannerMode, ScannerMode)>; 2],
+}
+
+impl Default for VoxVibrato {
+    /// From the program's Vox vibrato type (D1089, default since D1314a).
+    fn default() -> Self {
+        Self {
+            from_program: true,
+            loaded: [None; 2],
+        }
+    }
 }
 
 impl Stage4Engine {
@@ -66,19 +76,19 @@ mod tests {
     }
 
     #[test]
-    fn default_keeps_the_b3_type_and_the_switch_works_before_or_after_the_load() {
+    fn default_takes_the_vox_type_and_the_switch_works_before_or_after_the_load() {
         let mut e = Stage4Engine::new(48_000.0);
         e.apply_organ_section(&program());
-        assert_eq!(modes(&e), [ScannerMode::C3; 2]);
-        e.set_vox_vibrato_from_program(true);
         assert_eq!(modes(&e), [ScannerMode::V1; 2]);
         e.set_vox_vibrato_from_program(false);
         assert_eq!(modes(&e), [ScannerMode::C3; 2]);
+        e.set_vox_vibrato_from_program(true);
+        assert_eq!(modes(&e), [ScannerMode::V1; 2]);
 
         let mut early = Stage4Engine::new(48_000.0);
-        early.set_vox_vibrato_from_program(true);
+        early.set_vox_vibrato_from_program(false);
         early.apply_organ_section(&program());
-        assert_eq!(modes(&early), [ScannerMode::V1; 2]);
+        assert_eq!(modes(&early), [ScannerMode::C3; 2]);
     }
 
     #[test]
@@ -88,7 +98,10 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         e.apply_organ_section(&p);
         e.organ_a.scanner_mode = ScannerMode::V2;
-        e.set_vox_vibrato_from_program(true);
-        assert_eq!(modes(&e), [ScannerMode::V2, ScannerMode::C3]);
+        // off and on again, so the setter retargets both ways
+        for on in [false, true] {
+            e.set_vox_vibrato_from_program(on);
+            assert_eq!(modes(&e), [ScannerMode::V2, ScannerMode::C3], "on = {on}");
+        }
     }
 }

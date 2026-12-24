@@ -4,6 +4,8 @@ use super::*;
 
 fn render(set: impl Fn(&mut SynthLayer)) -> Vec<f32> {
     let mut s = SynthLayer::new(48_000.0);
+    // the firmware Osc Ctrl law implies fixed waves, so it would hide this switch
+    s.fw_osc_ctrl = false;
     set(&mut s);
     s.note_on(48, 100);
     (0..4_800).map(|_| s.render_frame()[0]).collect()
@@ -60,8 +62,9 @@ fn the_osc_ctrl_lfo_is_inert_on_a_fixed_pulse() {
 }
 
 #[test]
-fn a_new_layer_is_not_fixed() {
-    assert!(!SynthLayer::new(48_000.0).osc_ctrl_fixed);
+fn a_new_layer_is_fixed_and_the_legacy_layer_is_not() {
+    assert!(SynthLayer::new(48_000.0).osc_ctrl_fixed);
+    assert!(!SynthLayer::legacy(48_000.0).osc_ctrl_fixed);
 }
 
 #[test]
@@ -131,6 +134,7 @@ fn a_loaded_pulse_33_stays_fixed_under_a_wheel_morph() {
     // Program load then the wheel pushed up, as `engine::preset_load` and `engine::mix` do.
     let load = |fixed, wheel, fw_waves| {
         let mut s = SynthLayer::new(48_000.0);
+        s.fw_osc_ctrl = false;
         // off: the engine's own pulse, whose width follows Osc Ctrl unless fixed
         s.fw_pure_waves = fw_waves;
         let mut cutoff = crate::morph::MorphParameter::new(0.0);

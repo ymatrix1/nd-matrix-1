@@ -18,7 +18,7 @@ Tags per `.agents/rules/provenance-in-code.md`: **VERIFIED** reproduced by a nam
 | Layer gain | `engine/mix.rs`: `_ => layer_gain(level, synth_layer_law)` for indices 4, 5, 6, i.e. `(v/127)^2` by default (D343). | VERIFIED (`layer_gain_matches_the_lle_fx1_ratios`, `sample_layer_gain_follows_the_squared_fader_on_every_layer`) |
 | Per-layer FX1 rack | `fx_chains[i]` and `layer_levels[i]` are per layer but start equal; the render is bit-identical across A/B/C with default racks. | VERIFIED (`sample_on_layer_b_and_c_renders_bit_identical_to_layer_a`) |
 | Output routing | `LAYER_SOURCE = [0,0,2,3,4,5,6]`: each synth layer is its own source; defaults send all three to Main. | VERIFIED (same test, Main L/R) |
-| Pan | none on any synth layer (firmware has none, PR 982 finding 3). | VERIFIED for layer A (`synth_layer_level_has_no_pan`); ASSUMED for B and C (no test) |
+| Pan | each synth layer has a stored pan that the firmware applies ([synth-layer-pan](synth-layer-pan.md), D1400; the earlier row said the firmware has none, which was wrong). Native plays it under `--synth-layer-pan`, the same way on A, B and C; by default on none. | VERIFIED (ARM words and LLE for layer A); ASSUMED for B and C in the LLE |
 | Boot recall | no layer-specific recall path in native. | ASSUMED (code read, no test; confirm with a recall test of a B-only sample program) |
 
 Conclusion: the native core cannot differ between A, B and C for the same sample, program words and level, apart from data that differs per layer by design (the program's own words, the rack, the level).

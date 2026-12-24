@@ -124,6 +124,10 @@ pub struct Machine {
     pub predecode: bool,
     /// Work counters of the run loops (executed instructions are derived from `cpu.insns`).
     pub stats: RunStats,
+    /// Stale-page mailbox of an external superblock driver (`docs/specs/arm0-superblocks.md` s3.3):
+    /// while it is [`sb::SbState::placeholder`], every page whose decode is dropped is recorded in
+    /// it until the driver forwards it (`sb::run::drain_stale`). Inert otherwise.
+    pub sb: sb::SbState,
     /// Firmware addresses of the loaded OS version (`load_firmware` picks it from the image).
     pub layout: layout::Layout,
     /// Whether `load_firmware` resolved a layout for the image (`false`: the default layout is a
@@ -166,6 +170,7 @@ impl Machine {
             code: CodeCache::default(),
             predecode: true,
             stats: RunStats::default(),
+            sb: sb::SbState::default(),
             layout: layout::Layout::V166,
             layout_known: false,
             layout_error: None,

@@ -174,6 +174,8 @@ mod tests {
 
     fn layer_with_knobs() -> super::super::SynthLayer {
         let mut s = super::super::SynthLayer::new(48_000.0);
+        // `from_knobs` below reads the default tables
+        s.settled_rates = false;
         s.strip_knobs = Some(StripKnobs {
             amp: EnvKnobs {
                 attack: 40,

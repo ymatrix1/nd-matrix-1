@@ -45,7 +45,7 @@ Two harness traps: the line region of the boot state is written by other stages,
 
 ## 3. The signal it processes
 
-Both records name the buffer `0xC0458`, which the delay rewrites with dry plus repeats, so `SPACE` diffuses the **dry note too**, once, outside the feedback loop. In `compare`, with the two records chained, a delay dry gain of 0 (`c[4]`) silences the output of the all-wet type (no repeats arise in this harness): the signal it diffuses is the dry one. VERIFIED (run). **ASSUMED** on hardware: no recording confirms it.
+Both records name the buffer `0xC0458`, which the delay rewrites with dry plus repeats, so `SPACE` diffuses the **dry note too**, once, outside the feedback loop. The ARM-linked chain of the LLE shows the same wiring ([fx-delay-bus-and-colour](fx-delay-bus-and-colour.md)). In `compare`, with the two records chained, a delay dry gain of 0 (`c[4]`) silences the output of the all-wet type (no repeats arise in this harness): the signal it diffuses is the dry one. VERIFIED (run). **ASSUMED** on hardware: no recording confirms it.
 
 ## 4. Port
 

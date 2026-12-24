@@ -27,7 +27,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. No audio behaviour, default v
 | A12 (`ns4-llab`) | `nord-arm::machine::dsp_return::SY_CHIP` (`3`) | **Kept `ASSUMED` (consistency tested)** | Matches `nord_lle::engine::SY_COMM` in `sy_return_constants_match_live_sy_and_engine`, but round 30 (`lle-fx-stage-install.md`) only verifies comms 0..=2; independent identification of comm 3 is still open. |
 | A21 (`ns4-llab`) | `nord-lle::smp_refill::{STROKE_TABLE, STROKE_SIZE, CHANNELS_AT, NSTROKES_AT}` | **Upgraded `ASSUMED` -> `VERIFIED`** | Checked against **38/38 `.npno` files** in `NS4_FACTORY_BACKUP` (`Nord Stage 4 Factory Restore RevK v1.66.ns4b`) by `uv run python tools/check_npno_strokes.py`: **20,008/20,008 strokes** valid, strictly monotonic, `< file_size`, and aligned to `1022 * channels` from `GRID_ORIGIN = -148` (0 errors; command and full output below). |
 | A05 (`ns4-lla5`) | `nord-lle::clock::{PASS_NUM, PASS_DEN}` | **Kept `ASSUMED` (arithmetic cross-checked)** | `MASTER_CLOCK_HZ`, `FRAMES_PER_PASS`, and `TIMER_HZ` are themselves `ASSUMED`; integer ratio equality is cross-checked by `clock::tests::the_ratio_is_the_derived_audio_clock_over_the_arm_tick` and `assumption_cross_checks.rs::pass_ratio_matches_exact_master_clock_arithmetic`. |
-| A22 (`ns4-llac`) | `nord-lle::engine::DM_HASH` (`0x90000..0x100000`) | **Gap pinned by test (no digest change)** | `assumption_cross_checks.rs::core_digest_covers_dm_hash_but_not_sdram_window` proves mutating `DM_HASH.start` changes `core_digest` while mutating `SDRAM_BASE` (`0x0800_0000`) does not. Expanding `DM_HASH` is deferred to avoid changing golden digests in this audit PR. |
+| A22 (`ns4-llac`) | `nord-lle::engine::core_digest` | **Closed** | The digest walks `Core::hash_state`: all core state and memory, the SDRAM (L2) window included. `assumption_cross_checks.rs::core_digest_covers_dm_and_the_sdram_window`, `core/state_hash.rs::every_listed_piece_of_state_is_fed`. |
 
 ### Reproducible command for A21 (`smp_refill.rs`)
 
@@ -65,7 +65,6 @@ The ARM tick budget and ARM environment rows are updated in section 5.
 | SY/SMP & FX handshake (`ns4-lla7`, `ns4-lla9`, A07/A10/A11/A17) | `live_sy.rs` (FIFO reset/batch, staging refill, `DEFAULT_PACE`), `audio_bus_sy.rs` (2 ISRs/pass), `live_smp.rs::ring_half` (toggle timing), `fx_run.rs` (`FxPeer`, `PING_VALUE`, `out_sign`, `OutLoc`), `epchain.rs`, `epdma.rs`, `sec.rs`, `periph/mod.rs`, `live_presets.rs` (peer store values, boot lengths) | Full `epchain` SY model against user sample bank; read live Core1 `DM(0xB0141)` vs `FxPeer`; disassemble ORG `0x12717C..0x12717F`; silicon/trace for SEC0 CSID arbitration. |
 | SHARC semantics (`ns4-llaa`, A14) | `core/{bitfifo,branch_ext,dag_modes,float*,moves,multifunction,multiplier,pcstack,reg_moves,shifter_bits,stacks,sysregs,vectors,window,memory}.rs` | Static reach scan across the 5 DSP images (`target/DSP/*.bin`) + CCES 21571 simulator probes for reached forms (OQ37). |
 | Host edge (`ns4-lla8`, A08) | Host float scale / clip, resampling to host rate, analog stage | Verified DAC conversion at host edge + resampler; calibrated hardware capture for analog dBu gain. |
-| Digest coverage (`ns4-llac`, A22) | `engine.rs::DM_HASH` excludes SDRAM/L2 and PM | Separate PR updating `core_digest` and regenerating golden digests. |
 
 ## Implications
 
@@ -77,8 +76,7 @@ The ARM tick budget and ARM environment rows are updated in section 5.
 
 1. Run a static reach scan across `target/DSP/*.bin` for `ns4-llaa` (A14) to tag unreached SHARC forms and isolate reached ones for CCES 21571 probes.
 2. Read `DM(0x92196)` and `DM(0x9219A)` from the SY image after init to settle `IDLE_MASK` / `RELEASE_MASK` in `dsp_return.rs`.
-3. In a dedicated PR, decide whether to include SDRAM/L2 in `core_digest` (`ns4-llac`, A22) and regenerate golden digests.
-4. Keep `ns4-lla1`..`ns4-lla9` open for the hardware-measured, TRM-backed, and DAI/SRU topology work listed in section 4.
+3. Keep `ns4-lla1`..`ns4-lla9` open for the hardware-measured, TRM-backed, and DAI/SRU topology work listed in section 4.
 
 ## 5. P0 rows A01, A03, A18, A19 (beans `ns4-lla1`, `ns4-lla3`)
 

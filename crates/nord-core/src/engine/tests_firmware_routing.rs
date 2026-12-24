@@ -218,3 +218,16 @@ fn enabled_organ_at_level_zero_is_routed_but_adds_nothing() {
     assert_eq!(not_routed, 0);
     assert_eq!((on_l, on_r), (off_l, off_r), "organ level 0 adds no sound");
 }
+
+#[test]
+fn the_zone_test_sees_the_transposed_key_only_when_opted_in() {
+    let mut e = Stage4Engine::new(48_000.0);
+    e.apply_program(&b3_chords_n_solo());
+    e.set_firmware_routing(FirmwareRouting::On);
+    e.set_transpose(2);
+    // key 63 plays as 65, the first key of the upper zone
+    assert_eq!(press(&mut e, 63), ORGAN_A, "default: the pressed key");
+    e.panic();
+    e.zone_transposed_key = true;
+    assert_eq!(press(&mut e, 63), ORGAN_B);
+}

@@ -167,6 +167,8 @@ fn new_plugin_engine(sample_rate: f32, telemetry: Arc<TelemetryCell>) -> Stage4E
     engine.refresh_pedal_routing();
     // Firmware FX stages and reverbs are made here, not in `process()` (D480).
     engine.reserve_audio_stages();
+    // and the file backed organ tables the CLI and standalone have by default (D1314a)
+    engine.preload_default_organ_tables();
     engine
 }
 

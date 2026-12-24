@@ -47,3 +47,11 @@ def test_main_prints_each_core_and_reports_a_missing_file(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "fx1 bus 0xc0470: AMP_EQ[c1ad6] -> COMP[b01b0] -> DELAY[c1ddc]" in out
     assert "fx2: no run_fx2_posts.txt" in out
+
+
+def test_flat_script_holds_the_last_word_of_each_address(tmp_path):
+    posts = "pass dm_addr word2 value\n0 0xB0168 00000001 x\n3 0xB0168 00000002 x\n"
+    assert so.flat_script(so.posted_words(posts)) == "0 0xb0168 0x00000002\n"
+    (tmp_path / "p_fx1_posts.txt").write_text(posts)
+    assert so.main([str(tmp_path / "p"), "--script", str(tmp_path / "s")]) == 0
+    assert (tmp_path / "s").read_text() == "0 0xb0168 0x00000002\n"

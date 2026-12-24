@@ -136,6 +136,33 @@ A cut is the inverse filter of the boost shape. The boost gain per count is `63 
 
 So the product form of mid gain and mid frequency is wrong for cuts, and for `D` on boosts. `--eq-word-laws` (`FirmwareFx::eq_word_laws`, `fx/fw_eq_words.rs`) takes the laws. It is off by default because it changes the default render (D22). Left: `Bf` and `Cf` are still interpolated between 12 table indices (no law found), and only the piano unit was captured.
 
+## 10. Synth unit words derived from the piano words (opt-in, D1418)
+
+Added 2026-12-24.
+
+**The word laws of s9 hold on the synth words.** With the synth unit's own count-0 words, the cut laws give its captured words: treble pole `E` within `4e-4` over the 13 counts, bass smoother `a` within `3e-5`, and the mid cut series `B`, `C`, `D` within 1.2 % (`cargo test -p nord-core --lib fw_eq_synth`, against `data/fx-param-fits.csv`). Gain words `F`, `A` are shared.
+
+**The rate-dependent words follow from the piano words** (design at `2 F`, EMPIRICAL):
+
+| Word | Synth unit from piano unit | Match |
+|---|---|---|
+| treble pole `p = -E` | `t = (1 - p) / (1 + p)`, `t' = t / (1 + sqrt(1 + t^2))`, `p' = (1 - t') / (1 + t')` | within `4e-4` |
+| bass smoother `a` | `1 - sqrt(1 - a)` | within `3e-5` |
+| mid `B`, `C` | poles of the piano recurrence mapped by `z' = (3 z + 1) / (z + 3)` | 1.2 % up to index 63, 8.5 % at 127 |
+
+**Response** (`python tools/fx_tone_rows.py synth`: mid band only, worst dB over 20 Hz to about 14 kHz against the captured synth words at `2 F`; computed from the recurrence, not a synth unit oracle run):
+
+| Mid index | counts | piano words at `F` | derived words, run twice |
+|---|---|---|---|
+| 63 | -60 | 1.06 | 0.21 |
+| 95 | -60 | 2.54 | 0.58 |
+| 127 | +60 | 3.48 | 2.33 |
+| 127 | -60 | 5.10 | 1.42 |
+
+The other rows of the command are smaller for both and the derived words are never worse.
+
+`--eq-synth-words` (`FirmwareFx::eq_synth_words`, off by default) runs, on the synth layer chains only, the 4-frame routine with these words twice per engine frame: the input is held and the two outputs averaged (ASSUMED converter; how the chip feeds its `2 F` stage is not traced). Latency 2 engine frames. With `--fx-eq-comp-rate` the stage runs at exactly `2 F`; without it the corners sit `fs / F` high, as for every FX stage.
+
 ## Implications
 
 - The routine matters on synth layers: the 2-frame routine is up to 17.8 dB off the synth unit where bass and mid are both cut (s8). A default flip of `--eq-unit-calls` is the owner's call.
@@ -149,4 +176,4 @@ So the product form of mid gain and mid frequency is wrong for cuts, and for `D`
 2. The synth unit's rate (the organ's routine and word layout are settled, [organ-amp-copies](organ-amp-copies.md)).
 3. Find the PNO core 2 / ORG stage that reads the two tables built from `0x2f730c` (s5), and the consumer of `0x2ae5b4`.
 4. A hardware clip with a boosted mid or treble to score `FirmwareFx::eq`.
-5. Follow-up 2's rate is answered (s8: `2 F`); left: wire the synth unit's own words.
+5. Done (s10): the synth words are wired opt-in, derived from the piano words. Left: capture the synth unit at every mid index, and a synth unit oracle run.

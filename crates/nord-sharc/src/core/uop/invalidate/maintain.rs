@@ -97,7 +97,8 @@ impl Core {
         dropped
     }
 
-    /// Revalidates dirty pages and retranslates the dropped ranges; returns the blocks added.
+    /// Revalidates dirty pages, retranslates the dropped ranges and translates the pcs discovery
+    /// recorded; returns the blocks added.
     /// May allocate: it runs at a pass boundary, only after a program change or an overlay load
     /// (`maintain_calls` stays 0 in steady passes, gate G2).
     pub fn uop_maintain(&mut self) -> usize {
@@ -110,8 +111,16 @@ impl Core {
         self.uop_run.stats.maintain_calls += 1;
         self.uop_revalidate_dirty(&mut hot);
         let cfg = self.uop_run.cfg.clone();
+        let mut ranges = take_merged(&mut hot);
+        if let Some(d) = &mut hot.discovery {
+            if !ranges.is_empty() {
+                d.forget();
+            }
+            d.take_ranges(&mut ranges);
+            ranges = merge(&mut ranges);
+        }
         let mut added = 0;
-        for (lo, hi) in take_merged(&mut hot) {
+        for (lo, hi) in ranges {
             added += self.uop_translate_now(&mut hot, &cfg, lo, hi);
         }
         compact(&mut hot);

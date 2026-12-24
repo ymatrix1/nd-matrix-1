@@ -188,7 +188,7 @@ impl Default for SynthLayerDecoded {
             enabled: true,
             level: 0.8,
             level_morph: MorphDeltas::default(),
-            pan: 0.5,
+            pan: 0.0,
             octave: 0,
             osc_mode: SynthOscMode::Analog,
             waveform: VaWaveform::Saw,

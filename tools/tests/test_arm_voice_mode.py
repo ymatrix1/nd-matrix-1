@@ -68,3 +68,20 @@ def test_the_pedal_sequences_lift_the_pedal_they_press():
     for name, sequence in vm.PEDAL_SEQUENCES.items():
         pedals = [e for e in sequence if e[0] in vm.PEDAL_CC]
         assert pedals[0][1] > 0 and pedals[-1][1] == 0, name
+
+
+def test_arp_gate_sets_run_and_gate_mode_and_clears_the_clock_bit():
+    import arm_arp_flag_trace as ft
+
+    def field(program: bytes, name: str) -> int:
+        start, width = ft.LAYER_FIELDS[name]
+        base = ft.sf.NS4P_SYNTH_OFFSET * 8 + ft.bs.LAYER_BASES[0]
+        value = int.from_bytes(program, "big") >> (len(program) * 8 - base - start - width)
+        return value & ((1 << width) - 1)
+
+    before = bytes([0xFF]) * 868
+    patched = vm.arp_gate(before)
+    assert [field(patched, n) for n in ("run", "mode", "mst_clk")] == [1, 2, 0]
+    changed = sum(bin(a ^ b).count("1") for a, b in zip(before, patched, strict=True))
+    wanted = {"run": 1, "mode": 2, "mst_clk": 0}
+    assert changed == sum(bin(field(before, n) ^ v).count("1") for n, v in wanted.items())

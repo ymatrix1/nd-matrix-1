@@ -1,6 +1,6 @@
-//! Whole-core lockstep: what `LleEngine::digest()` does not hash. A baseline and a tiered engine
-//! run side by side and every DSP core is compared with `Core::state_mismatch` (flags, MR, STKY,
-//! USTAT, float extensions, interrupt latches) after every tick.
+//! Whole-core lockstep: where `LleEngine::digest()` only says that two runs differ, a baseline and
+//! a tiered engine run side by side and every DSP core is compared with `Core::state_mismatch`
+//! (registers, flags, MR, STKY, stacks, interrupt latches) after every tick, which names the field.
 
 use crate::arm::FakeArm;
 use crate::engine::LleEngine;
@@ -14,7 +14,7 @@ type Edit<'a> = &'a dyn Fn(u64, &mut LleEngine<FakeArm>);
 
 /// A baseline and a tiered engine side by side: after every tick every DSP core of the tiered
 /// engine must equal the baseline's by `Core::state_mismatch` (flags, MR, STKY, float extensions,
-/// interrupt latches, ... on top of what `digest()` hashes).
+/// interrupt latches, stacks, ...; memory is left to `digest()`).
 fn lockstep(plan: &[(u64, EngineTiers)], ticks: u64, edit: Edit<'_>) -> Result<(), String> {
     let (mut base, mut fast) = (dsp_engine(ticks), dsp_engine(ticks));
     for t in 0..ticks {
@@ -108,30 +108,25 @@ fn a_switching_walk_and_dsp_code_writes_stay_in_lockstep() {
 }
 
 #[test]
-fn the_digest_does_not_hash_flags_but_the_lockstep_comparison_does() {
+fn a_wrong_flag_or_mr_changes_the_digest_and_the_lockstep_comparison_names_it() {
     let (mut a, mut b) = (dsp_engine(8), dsp_engine(8));
     a.run_ticks(8).unwrap();
     b.run_ticks(8).unwrap();
-    assert_eq!(a.digest(), b.digest());
+    let same = a.digest();
+    assert_eq!(same, b.digest());
     let c = b.bus.nodes_mut()[0].core_mut().unwrap();
     c.flags.az = !c.flags.az;
-    assert_eq!(
-        a.digest(),
-        b.digest(),
-        "a wrong AZ is invisible to the digest"
-    );
+    assert_ne!(same, b.digest(), "a wrong AZ");
     let x: &Core = a.bus.nodes_mut()[0].core_mut().unwrap();
     let y: &Core = b.bus.nodes_mut()[0].core_mut().unwrap();
     assert!(x.state_mismatch(y).unwrap().starts_with("flags"));
     let c = b.bus.nodes_mut()[0].core_mut().unwrap();
     c.flags.az = !c.flags.az;
     c.mr[0] += 1;
+    assert_ne!(same, b.digest(), "a wrong MR");
     let (x, y): (&Core, &Core) = (
         a.bus.nodes_mut()[0].core_mut().unwrap(),
         b.bus.nodes_mut()[0].core_mut().unwrap(),
     );
-    assert!(
-        x.state_mismatch(y).unwrap().starts_with("mr"),
-        "and so is MR"
-    );
+    assert!(x.state_mismatch(y).unwrap().starts_with("mr"));
 }

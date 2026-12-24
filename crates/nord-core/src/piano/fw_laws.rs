@@ -1,11 +1,29 @@
 //! `PianoLayer` side of the opt-ins `firmware_dyn_comp_law` and `firmware_soft_release` (D1293).
 //! Both act only on sounds with a `.npno` level model; SFZ and synthetic sounds are unchanged.
 
-use super::npno_level::NpnoLevel;
+use super::npno_level::{NpnoLevel, XLaw};
+use super::touch_curve::TouchCurve;
 use super::{PianoCategory, PianoLayer};
 
 /// Engine time constant of a released note (ASSUMED engine constant).
 pub(super) const RELEASE_TAU_S: f32 = 0.080;
+
+/// The time constant a releasing voice takes from its sound, or `None` for the engine's own.
+/// `time_law` is `firmware_release_time` (the code's own time); otherwise the voice has Soft
+/// Release under `firmware_soft_release`, which scales the engine's time.
+pub(super) fn release_tau(
+    model: &NpnoLevel,
+    record: usize,
+    key: u8,
+    soft: bool,
+    time_law: bool,
+) -> Option<f32> {
+    if time_law {
+        model.release_tau_s(record, key, soft)
+    } else {
+        model.soft_release_tau_s(record, key, RELEASE_TAU_S)
+    }
+}
 /// Key-up sample scale of the engine path without Soft Release (ASSUMED engine constant).
 pub(super) const KEY_UP_SCALE: f32 = 0.30;
 
@@ -29,6 +47,14 @@ impl PianoLayer {
         }
     }
 
+    /// What changes the velocity word `X` of this layer's voices.
+    pub(super) fn level_x_law(&self) -> XLaw {
+        XLaw {
+            dyn_comp: self.level_dyn_comp(),
+            harpsichord_shift: self.firmware_harpsichord_touch,
+        }
+    }
+
     /// Soft Release is on, under the firmware data, for a sound that has some.
     pub(super) fn soft_key_up(&self) -> bool {
         self.firmware_soft_release
@@ -45,13 +71,13 @@ impl PianoLayer {
         &self,
         note: u8,
         velocity: u8,
+        touch: TouchCurve,
         string_res: bool,
     ) -> Option<f32> {
         let model = self.level_model().filter(|_| self.firmware_soft_release)?;
         if !self.soft_key_up() {
             return Some(KEY_UP_SCALE);
         }
-        let touch = self.touch_curve();
         let (_, normal) = model.key_up(note, velocity, touch, false, string_res)?;
         let (_, soft) = model.key_up(note, velocity, touch, true, string_res)?;
         Some(KEY_UP_SCALE * (soft as f32 / normal.max(1) as f32))
@@ -117,7 +143,7 @@ mod tests {
             .voices
             .iter()
             .find(|v| v.active && v.releasing && !v.is_release_sample)
-            .and_then(|v| v.own_release_dec.flatten())
+            .and_then(|v| v.own_release_dec.and_then(|(_, dec)| dec))
             .expect("cached");
         assert!((dec - (-1.0f32 / (48_000.0 * 0.160)).exp()).abs() < 1e-6);
     }
@@ -155,10 +181,80 @@ mod tests {
     }
 
     #[test]
+    fn the_release_time_switch_plays_the_sounds_own_time_with_or_without_soft_release() {
+        for (soft, tau) in [(false, 0.044f32), (true, 0.088)] {
+            let mut piano = layer(1, 0);
+            piano.soft_release = soft;
+            piano.firmware_release_time = true;
+            let env = env_after(&mut piano, 100);
+            assert!(
+                (env - (-0.1f32 / tau).exp()).abs() < 1e-3,
+                "soft {soft}: {env}"
+            );
+        }
+        let mut off = layer(1, 0);
+        off.soft_release = false;
+        assert!((env_after(&mut off, 100) - (-0.1f32 / 0.080).exp()).abs() < 1e-3);
+        // Under a half pedal the engine keeps its own time.
+        let mut half = layer(1, 0);
+        half.firmware_release_time = true;
+        half.damper_half = true;
+        assert!((env_after(&mut half, 100) - (-0.1f32 / 0.180).exp()).abs() < 1e-3);
+    }
+
+    /// The half pedal marks a released voice with `soft_release`; after the lift that mark must
+    /// not select the sound's Soft Release code.
+    #[test]
+    fn a_half_pedal_mark_is_not_soft_release_after_the_lift() {
+        let mut piano = layer(1, 0);
+        piano.soft_release = false;
+        piano.firmware_release_time = true;
+        piano.damper_half = true;
+        let held = env_after(&mut piano, 100);
+        assert!((held - (-0.1f32 / 0.180).exp()).abs() < 1e-3, "{held}");
+        piano.damper_half = false;
+        for _ in 0..48 * 20 {
+            piano.render_frame();
+        }
+        let v = piano
+            .voices
+            .iter()
+            .find(|v| v.active && !v.is_release_sample)
+            .unwrap();
+        assert!(
+            (v.env - held * (-0.02f32 / 0.044).exp()).abs() < 1e-3,
+            "{}",
+            v.env
+        );
+    }
+
+    /// A live change of the option reaches a voice that is already fading.
+    #[test]
+    fn switching_the_release_time_on_reaches_a_fading_voice() {
+        let mut piano = layer(1, 0);
+        piano.firmware_soft_release = true;
+        let before = env_after(&mut piano, 50);
+        piano.firmware_release_time = true;
+        for _ in 0..48 * 50 {
+            piano.render_frame();
+        }
+        let v = piano
+            .voices
+            .iter()
+            .find(|v| v.active && !v.is_release_sample)
+            .unwrap();
+        assert!(
+            (v.env - before * (-0.05f32 / 0.088).exp()).abs() < 1e-3,
+            "{}",
+            v.env
+        );
+    }
+
+    #[test]
     fn soft_release_lowers_the_key_up_sample() {
         let mut piano = layer(1, 2);
         assert_eq!(
-            piano.soft_release_key_up_scale(60, 90, true),
+            piano.soft_release_key_up_scale(60, 90, TouchCurve::Medium, true),
             None,
             "switch off"
         );
@@ -169,12 +265,14 @@ mod tests {
             let touch = piano.touch_curve();
             model.key_up(60, 90, touch, soft, true).unwrap().1 as f32
         };
-        let scale = piano.soft_release_key_up_scale(60, 90, true).unwrap();
+        let scale = piano
+            .soft_release_key_up_scale(60, 90, TouchCurve::Medium, true)
+            .unwrap();
         assert_eq!(scale, KEY_UP_SCALE * (word(true) / word(false)));
         assert!(scale > 0.0 && scale < KEY_UP_SCALE, "{scale}");
         piano.soft_release = false;
         assert_eq!(
-            piano.soft_release_key_up_scale(60, 90, true),
+            piano.soft_release_key_up_scale(60, 90, TouchCurve::Medium, true),
             Some(KEY_UP_SCALE)
         );
     }

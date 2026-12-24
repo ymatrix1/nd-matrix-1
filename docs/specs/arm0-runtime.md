@@ -78,6 +78,10 @@ From state `S0`, a probe runs up to `MAX_PERIOD = 4096` instructions on an instr
 
 Capped: `null_calls` (4096, `null_call_count` counts all), `Mem::auto_mapped` (4096, `auto_mapped_count`), `I2cBus::log` (4096), bus messages (`MESSAGE_CAP` 262,144, `dropped_messages`). `run` stops with `Stop::HookLoop` after 64 hook runs without a CPU step. The arena can be reserved with `Mem::reserve_pages` so on-demand mapping does not reallocate while timed. `BumpNew` never frees: heap and arena grow with each `operator new` (not observed to grow during the benchmark phases, 37 MB after boot).
 
+`Machine` only counts three failures, and `Arm0::tick` (`nord-lle/src/arm_faults.rs`) reports them. A rise of `irq_unfinished` (handler abandoned at its cap) or `dropped_messages` is an error, so the engine stops at the first one. `irq_while_masked` (interrupt injected with the I bit set) prints one warning and does not stop: on the real firmware it happens in ordinary runs. Interrupts of the boot are not reported; a message dropped during the boot is, on the first tick. With the served library and the default frozen tick word the engine now stops at the first unfinished handler (D425); `irq_tick_step = 1` avoids it.
+
+Measured 2026-12-24, 20,000 ticks, no program store and an erased one (same result), MIDI every 7 ticks with program changes: first masked injection at tick 16,972 on v1.66 and 17,962 on v1.68. With a note every 200 ticks all three counters stay 0 on both.
+
 ## Run counters
 
 `Machine::stats` (`machine/runstats.rs`, `RunStats`): `cached_entries`, `blocks`, `enders_branch` (B/BL inline), `enders_full` (`exec_decoded`), `stale_exits`, `page_follows`, `plain_steps` (`Cpu::step` path), `hook_runs`. Block-granular `u64` increments, always on, never per instruction and never timed, so they are deterministic for a program and budget; executed instructions come from `cpu.insns` / `IdleStats`. `arm-tail-bench` asserts them equal across runs.

@@ -5,11 +5,16 @@ use super::*;
 use std::sync::Arc;
 
 fn layer(unison: u8) -> SynthLayer {
+    layer_with_weights(unison, true)
+}
+
+fn layer_with_weights(unison: u8, fw_weights: bool) -> SynthLayer {
     let pcm: Vec<f32> = (0..4096).map(|i| 0.4 * (i as f32 * 0.05).sin()).collect();
     let sound = SynthSampleSound::new_synthetic("U", 60, &pcm, 48_000.0, Some((0, 4096)), 0);
     let mut s = SynthLayer::new(48_000.0);
     s.osc_mode = SynthOscMode::Sample;
     s.unison = unison;
+    s.unison_fw_weights = fw_weights;
     s.load_sample(Some(Arc::new(sound)));
     s.note_on(60, 100);
     s
@@ -76,15 +81,14 @@ fn unison_keeps_the_level_of_the_dry_sample() {
     assert!(wide > 0.25 * dry && wide < 4.0 * dry, "{dry} vs {wide}");
 }
 
-/// `--synth-unison-weights` carries oscillator-stage words; a SAMPLES layer keeps the default sum.
+/// The firmware unison weights are oscillator-stage words; a SAMPLES layer sounds the same with
+/// them (the default) and without (`--legacy-synth-unison-weights`).
 #[test]
 fn firmware_unison_weights_leave_samples_alone() {
     for unison in [1, 3] {
-        let mut on = layer(unison);
-        on.unison_fw_weights = true;
         assert_eq!(
-            render_n(&mut on, 2_400),
-            render_n(&mut layer(unison), 2_400),
+            render_n(&mut layer_with_weights(unison, true), 2_400),
+            render_n(&mut layer_with_weights(unison, false), 2_400),
             "unison {unison}"
         );
     }

@@ -62,6 +62,8 @@ With `--sample-pitch fw` (`synth/sample_unison.rs`, fields read by `cbin/sample_
 
 | ASSUMED | Why |
 |---|---|
+| A slot change fades the old voices out linearly over 10 ms, also when only the neighbour zones change | the firmware's fade was not measured |
+| After the change each voice is as far past its new zone's start (the Fast Atk start included) as it was past the old one | the four slots start together at note on; the positions across a change were not read |
 | The first word of the pan pair is the left channel; a stereo zone takes it on its left channel | the harness does not tell the channels apart |
 | A Unison change while a note sounds falls back to the old copies for that note | not measured |
 

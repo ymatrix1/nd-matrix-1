@@ -55,13 +55,13 @@ Every product and sum rounds to the 40-bit register (`m.mul`, `m.add`), memory w
 
 Limits: the model reads the 6 buffer words only (a position pair further apart than 12 samples would read stale memory: not reached with ratios `0.8..1.25`, the oracle draw `2^U(-0.3, 0.3)`); the pitch word and `s5` come through the pass as in the other stages.
 
-**Short-word loads (settled 2026-12-23, [wave-lle-p-words](wave-lle-p-words.md) section 4: the firmware sets `MODE1.SSE`, the hardware sign-extends, and `nord-sharc` now does too; this oracle harness still runs with `MODE1 = 0`):** `sharc-org` loads the short-word window (`I6 = 0x16DF01`) zero-extended (`core/memory.rs`), the model reproduces that (`signed=False`). A negative sample then adds `65536 c` to the sum, a step of 4.0 in the output at every zero crossing of the table, which no shipped sound can have. The Rust port therefore sign-extends (tagged ASSUMED); whether `sharc-org` or the hardware reading is right needs one CCES probe of `R0 = DM(short address)` with a negative value (follow-up 1).
+**Short-word loads (settled 2026-12-23, [wave-lle-p-words](wave-lle-p-words.md) section 4):** the firmware sets `MODE1.SSE`, the hardware sign-extends, and `nord-sharc` does too. The model now sign-extends by default (`signed=True`), and the recorded cases of `0x124985` and `0x1247B6` were re-recorded: 320 of 320 words each on 2026-12-24. `signed=False` reproduces the earlier zero-extending runs.
 
 ## 5. Rust (opt-in, `--synth-stages`)
 
 `synth/fw_super2.rs`: `FwStage::Super24` for ANALOG `(6, 2..=4)` in `from_category_wave`, the tables parsed once from the committed file (`prepare()` is called on stage selection, outside the audio thread), `Super24State` (4 `u32` phases, the held value, 6 biquad states; no heap). One lane, one output sample per call: a new interpolated value every second call (the `a a b b` hold), phase step `2 dt (rho v + 1 - v)` per value, the four-tap FIR sums exactly as the model (integer), mix with equal weights `0.25` times `g = fade(2 i_sy)`, then the three biquads. Goldens `tools/synth_stage_golden10.py` -> `tests_fw_stage_golden10.rs`: band index of 40 pitches, the FIR sum of 48 buffers in both extension modes (integer equal), FNV-1a fingerprints of the four tables.
 
-ASSUMED: sign extension (s4), the voice ratios `0.97, 0.99, 1.01, 1.03`, the spread word `0.1 ctrl` (as SUPER 0), equal voice weights and `P[16] = 1` (the P block is open, OQ22), a per-value re-read of the table instead of the firmware's buffer re-use for the second position (equal values; the firmware reads past the cycle end at a wrap, the port wraps the position).
+ASSUMED: the voice ratios `0.97, 0.99, 1.01, 1.03`, the spread word `0.1 ctrl` (as SUPER 0), equal voice weights and `P[16] = 1` (the P block is open, OQ22), a per-value re-read of the table instead of the firmware's buffer re-use for the second position (equal values; the firmware reads past the cycle end at a wrap, the port wraps the position).
 
 ## 6. Coverage
 
@@ -75,6 +75,6 @@ ANALOG layers with a bit-exact stage model: 304 + 8 = **312 of 312 (100 %)**. Th
 
 ## Follow-ups
 
-1. One CCES probe of a short-word load of a negative sample (zero or sign extension) to settle s4 and the `signed` flag of the port.
+1. Done 2026-12-23 (s4): short-word loads sign-extend under `MODE1.SSE`.
 2. Find which P-block words differ between `Organ`, `Saw Bright` and `Square Bright` (the table is shared); a hardware clip of the three waves would fit ratios and weights.
 3. Done in [synth-stage-models-13](synth-stage-models-13.md): the WAVE bank is stage `0x1247B6` on core 2 with the 46 tables of the rodata registry.

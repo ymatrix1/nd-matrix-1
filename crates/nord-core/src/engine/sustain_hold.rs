@@ -55,8 +55,8 @@ impl Stage4Engine {
         self.sustain_holds(layer) || self.pedals.sost_captured[layer as usize] & bit(note) != 0
     }
 
-    /// Releases what the sustain pedal of `layer` deferred, once nothing holds it any more.
-    /// `was_full`: the pedal was fully down until now, which a Synth layer under the firmware
+    /// Releases what the pedals of `layer` deferred, once nothing holds it any more.
+    /// `was_full`: the pedal, or the sostenuto latch on it, was fully down until now, which a Synth layer under the firmware
     /// rules releases differently (`SynthLayer::release_full_pedal`). ASSUMED: SUSTPED switched
     /// off on a full pedal counts as that lift (not run on the ARM).
     pub(super) fn release_lifted(&mut self, layer: LayerId, was_full: bool) {
@@ -96,9 +96,10 @@ impl Stage4Engine {
             } else {
                 self.pedals.sost_engaged[idx] = false;
                 self.pedals.sost_captured[idx] = 0;
-                self.pedals.sost_latch[idx] = false;
+                // A latched hold is a full pedal's: releasing it is that pedal's lift.
+                let latched = std::mem::replace(&mut self.pedals.sost_latch[idx], false);
                 if !self.sustain_holds(layer) {
-                    self.release_held(layer);
+                    self.release_lifted(layer, latched);
                 }
             }
         }
@@ -142,6 +143,8 @@ impl Stage4Engine {
     }
 
     /// SUSTPED off takes the pedals off a layer: its sostenuto capture and latch go with it.
+    /// ASSUMED (not run on the ARM): dropping a latch this way after the pedal has lifted is no
+    /// lift of its own, so a Mono layer may still return to a held key.
     pub(super) fn drop_sostenuto_without_sustped(&mut self, layer: LayerId) {
         let idx = layer as usize;
         if !self.pedals.sustped[idx] {

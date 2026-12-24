@@ -43,11 +43,11 @@ const FIRST_WHEEL: usize = 12;
 ///
 /// VERIFIED: `add r1, r2, #0xc` at `0xC00BDAC0`; `tools/arm_b3_wheel_law.py verify` (0 differing
 /// words over random weight vectors).
-const VINTAGE1_REACH: usize = 12;
+pub(super) const VINTAGE1_REACH: usize = 12;
 /// VERIFIED: `asr #0xe` at `0xC00BDB28`, same check.
-const VINTAGE1_SHIFT: u32 = 14;
+pub(super) const VINTAGE1_SHIFT: u32 = 14;
 /// VERIFIED: `asr #0xc` at `0xC00BDB88`, same check.
-const VINTAGE2_SHIFT: u32 = 12;
+pub(super) const VINTAGE2_SHIFT: u32 = 12;
 
 /// `bank0_CODE` byte offsets of the 79 x 79 matrix (`M[source][destination]`, bytes) and of the
 /// High curve (79 doubles), for OS v1.66 and v1.68.

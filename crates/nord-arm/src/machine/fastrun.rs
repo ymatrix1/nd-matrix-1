@@ -58,6 +58,9 @@ impl Machine {
     pub(super) fn drop_stale_code(&mut self) {
         while let Some(p) = self.bus.mem.stale_code.pop() {
             self.code.drop_page(p);
+            if self.sb.placeholder {
+                self.sb.on_stale(p, &mut self.bus.mem);
+            }
         }
     }
 

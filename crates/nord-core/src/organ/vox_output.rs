@@ -131,6 +131,14 @@ impl VoxOutput {
         o
     }
 
+    /// Clears the filter memory (All Sound Off); the gains stay.
+    pub(super) fn cut(&mut self) {
+        for section in &mut self.sections {
+            section.prev_in = 0.0;
+            section.prev_out = 0.0;
+        }
+    }
+
     /// Selects the gain targets of the tone / wave word `v` (0..8, larger values clamp to 8). The
     /// gains glide to them at the firmware smoothing rate, as `DM(G + 0 / 1)` do.
     pub fn set_tone(&mut self, v: u8) {

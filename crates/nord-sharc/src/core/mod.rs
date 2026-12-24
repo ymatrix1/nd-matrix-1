@@ -129,6 +129,7 @@ mod site_hits;
 #[cfg(test)]
 mod stack_measured;
 mod stacks;
+mod state_hash;
 #[cfg(test)]
 pub(crate) mod support;
 mod sysregs;

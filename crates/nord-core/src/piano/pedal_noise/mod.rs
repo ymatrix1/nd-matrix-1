@@ -1,0 +1,247 @@
+//! Modelled mechanical noise of the piano pedals (the default since D1424, chosen by ear).
+//!
+//! The instrument plays a recording from a `.npdl` companion file that we do not have
+//! (`docs/research/piano-pedal-noise-resonance.md`), so nothing here is firmware. It is a
+//! synthesis from published methods, ASSUMED throughout and judged by ear:
+//! `docs/research/piano-pedal-noise-synthesis.md`.
+//!
+//! Each movement feeds three layers: a knock into a modal body ([`bank`]), a felt rustle of
+//! band-limited noise, decorrelated between the two channels, and a short stop click. Pedal down
+//! also leaves a quiet low rumble while the dampers stay up, and a send into the freed strings.
+//! Everything is fixed-size: no allocation, lock or I/O, and one seed gives one rendering.
+
+mod bank;
+mod event;
+mod noise;
+mod speed;
+
+use bank::{Bank, MODES};
+use event::{Event, Kind, KINDS};
+use noise::{Band, Rng};
+use speed::Travel;
+
+/// Output scale of the whole model.
+/// ASSUMED: chosen so that a fast pedal-down renders at about the RMS of the filtered-noise thump
+/// it replaced on the factory White Grand program (itself not measured on the instrument); the
+/// owner approved the result by ear (`docs/research/piano-pedal-noise-synthesis.md`).
+const LEVEL: f32 = 0.022;
+
+/// ASSUMED rumble of the freed strings and board after pedal down: level against the knock and
+/// time to -60 dB. A sample library's pedal down rings for seconds at about 77 Hz (same note).
+const RUMBLE_LEVEL: f32 = 0.10;
+const RUMBLE_T60_S: f32 = 3.0;
+/// How fast the landing dampers end the rumble.
+const RUMBLE_DAMPED_T60_S: f32 = 0.15;
+
+/// Send into the string resonators, ASSUMED close to the older brush excitation.
+const STRING_SEND: f32 = 0.012;
+
+/// Noise bands in Hz (felt, stop click, rumble, string send).
+/// ASSUMED: felt and click under the roughly 2 kHz limit of action noise, rumble around the
+/// 77 Hz centroid quoted for a sampled pedal down, strings in their strong range.
+const RUSTLE_BAND_HZ: (f32, f32) = (350.0, 1800.0);
+const CLICK_BAND_HZ: (f32, f32) = (900.0, 2400.0);
+const RUMBLE_BAND_HZ: (f32, f32) = (45.0, 95.0);
+const STRING_BAND_HZ: (f32, f32) = (100.0, 1200.0);
+
+/// ASSUMED mix: felt level, make-up for the little noise the narrow rumble band passes, and how
+/// far from the centre a click may land (fraction of the half stereo field).
+const RUSTLE_GAIN: f32 = 0.30;
+const RUMBLE_MAKEUP: f32 = 4.0;
+const CLICK_PAN_SPREAD: f32 = 0.6;
+
+/// Sample rate the noise gains were set at. White noise spreads over the whole band, so its draws
+/// scale with `sqrt(rate / this)` to keep the level in a fixed band the same at every rate.
+const NOISE_REFERENCE_HZ: f32 = 48_000.0;
+
+/// Seed of the first piano layer; the second takes [`SECOND_LAYER_SEED`] so that A and B do not add
+/// up sample for sample. ASSUMED: any two different words.
+pub(super) const FIRST_LAYER_SEED: u32 = 0x5EDA_1A7E;
+pub(crate) const SECOND_LAYER_SEED: u32 = 0x1B0D_7C25;
+
+/// Pedal noise generator of one piano layer.
+#[derive(Debug, Clone)]
+pub(super) struct PedalNoise {
+    sample_rate: f32,
+    noise_scale: f32,
+    seed: u32,
+    rng: Rng,
+    bank: Bank,
+    events: [Event; 4],
+    travel: Travel,
+    now: u64,
+    rustle_bands: [Band; 2],
+    click_band: Band,
+    click_pan: [f32; 2],
+    rumble_band: [Band; 2],
+    rumble: f32,
+    rumble_decay: f32,
+    string_band: Band,
+    awake: bool,
+}
+
+impl PedalNoise {
+    pub(super) fn new(sample_rate: f32, seed: u32) -> Self {
+        let mut rng = Rng::new(seed);
+        let bank = Bank::new(sample_rate, &mut rng);
+        Self {
+            sample_rate,
+            noise_scale: (sample_rate / NOISE_REFERENCE_HZ).sqrt(),
+            seed,
+            bank,
+            rng,
+            events: KINDS.map(Event::idle),
+            travel: Travel::default(),
+            now: 0,
+            rustle_bands: [band(RUSTLE_BAND_HZ, sample_rate); 2],
+            click_band: band(CLICK_BAND_HZ, sample_rate),
+            click_pan: [1.0, 1.0],
+            rumble_band: [band(RUMBLE_BAND_HZ, sample_rate); 2],
+            rumble: 0.0,
+            rumble_decay: 0.0,
+            string_band: band(STRING_BAND_HZ, sample_rate),
+            awake: false,
+        }
+    }
+
+    /// `true` while any part of the noise is still sounding.
+    #[cfg(test)]
+    pub(super) fn sounding(&self) -> bool {
+        self.awake
+    }
+
+    pub(super) fn seed(&self) -> u32 {
+        self.seed
+    }
+
+    /// Stops all sound at once (PANIC, Pedal Noise switched off).
+    pub(super) fn silence(&mut self) {
+        if !self.awake {
+            return;
+        }
+        self.events = KINDS.map(Event::idle);
+        self.bank.clear();
+        self.rumble = 0.0;
+        for band in self.rustle_bands.iter_mut().chain(&mut self.rumble_band) {
+            band.clear();
+        }
+        self.click_band.clear();
+        self.string_band.clear();
+        self.awake = false;
+    }
+
+    /// Every sustain controller value, moving or not: the pedal speed comes from these.
+    pub(super) fn observe_damper(&mut self, value: u8) {
+        self.travel.observe(value, self.now, self.sample_rate);
+    }
+
+    /// The dampers left (`down`) or returned to the strings.
+    pub(super) fn damper(&mut self, down: bool) {
+        let speed = self.travel.speed(self.sample_rate);
+        let t60 = if down {
+            self.rumble = RUMBLE_LEVEL * (0.3 + 0.7 * speed) * self.rng.gain_jitter(2.0);
+            RUMBLE_T60_S
+        } else {
+            RUMBLE_DAMPED_T60_S
+        };
+        self.rumble_decay = (-6.907_755 / (t60 * self.sample_rate)).exp();
+        let kind = if down {
+            Kind::DamperDown
+        } else {
+            Kind::DamperUp
+        };
+        self.start(kind, speed);
+    }
+
+    /// Soft (una corda) pedal moved; `value` is the controller value of the movement.
+    pub(super) fn soft(&mut self, value: u8) {
+        self.start(Kind::SoftShift, switch_speed(value));
+    }
+
+    /// Sostenuto pedal moved.
+    pub(super) fn sostenuto(&mut self, value: u8) {
+        self.start(Kind::Sostenuto, switch_speed(value));
+    }
+
+    fn start(&mut self, kind: Kind, speed: f32) {
+        let angle = std::f32::consts::FRAC_PI_4 * (1.0 + CLICK_PAN_SPREAD * self.rng.bipolar());
+        self.click_pan = [angle.cos(), angle.sin()];
+        self.events[kind as usize].start(speed, self.sample_rate, &mut self.rng);
+        self.awake = true;
+    }
+
+    /// One frame: left, right and the send into the string resonators.
+    #[inline]
+    pub(super) fn next_frame(&mut self) -> [f32; 3] {
+        self.now += 1;
+        if !self.awake {
+            return [0.0; 3];
+        }
+        let mut force = [0.0f32; MODES];
+        let (mut rustle, mut click, mut strings) = (0.0f32, 0.0f32, 0.0f32);
+        let mut moving = false;
+        for e in &mut self.events {
+            moving |= e.active();
+            let feed = e.step(&mut force);
+            rustle += feed.rustle;
+            click += feed.click;
+            strings += feed.strings;
+        }
+        let [mut l, mut r] = self.bank.process(&force);
+
+        // Felt: partly common, partly independent in each ear.
+        let common = self.noise();
+        let side_l = 0.7 * common + 0.7 * self.noise();
+        let side_r = 0.7 * common + 0.7 * self.noise();
+        l += RUSTLE_GAIN * self.rustle_bands[0].process(side_l * rustle);
+        r += RUSTLE_GAIN * self.rustle_bands[1].process(side_r * rustle);
+
+        let tick = self.noise() * click;
+        let tick = self.click_band.process(tick);
+        l += tick * self.click_pan[0];
+        r += tick * self.click_pan[1];
+
+        // The narrow low band passes little of the noise; the gain makes it up.
+        let low_l = self.noise();
+        let low_r = self.noise();
+        l += RUMBLE_MAKEUP * self.rumble_band[0].process(low_l * self.rumble);
+        r += RUMBLE_MAKEUP * self.rumble_band[1].process(low_r * self.rumble);
+        self.rumble *= self.rumble_decay;
+        if self.rumble < 1e-4 {
+            self.rumble = 0.0;
+        }
+
+        let send = self.string_band.process(common * strings) * STRING_SEND;
+        self.awake = moving || self.rumble > 0.0 || self.bank.ringing();
+        [l * LEVEL, r * LEVEL, send]
+    }
+
+    #[inline]
+    fn noise(&mut self) -> f32 {
+        self.rng.bipolar() * self.noise_scale
+    }
+}
+
+fn band((lo, hi): (f32, f32), sample_rate: f32) -> Band {
+    Band::new(lo, hi, sample_rate)
+}
+
+/// Speed of a switch-like pedal that only reports its value (release values are small).
+/// ASSUMED: the soft and sostenuto pedals move at a middling speed.
+fn switch_speed(value: u8) -> f32 {
+    0.4 + 0.4 * f32::from(value.min(127)) / 127.0
+}
+
+#[cfg(test)]
+mod speed_tests {
+    use super::*;
+
+    #[test]
+    fn switch_pedals_move_at_a_middling_speed() {
+        assert_eq!(switch_speed(0), 0.4);
+        assert!((switch_speed(255) - 0.8).abs() < 1e-6);
+    }
+}
+
+#[cfg(test)]
+mod tests;

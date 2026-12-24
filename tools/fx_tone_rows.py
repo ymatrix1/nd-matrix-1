@@ -9,12 +9,15 @@ The FX image holds two routines for the Amp EQ: a 2-frame one (FX core 1 `0x124D
   synth treble pole word, in address order.
 * `rate`: from the committed words (`docs/research/data/fx-param-fits.csv`), the response of the
   piano words at `F` against the synth words at `2 F`.
+* `synth`: the mid band of the synth unit against the piano words at `F` and against the words
+  `fx/fw_eq_synth.rs` derives from them, run twice per frame.
 * `chain`: how far the chain's piano words at `F`, in either routine, are from the synth unit
   (4-frame routine, synth words, `2 F`).
 
     python tools/fx_tone_rows.py rows target/bulk
     python tools/fx_tone_rows.py rate
     python tools/fx_tone_rows.py chain
+    python tools/fx_tone_rows.py synth
 
 Note: `docs/research/fx-eq-words.md` s8. Addresses, counts and dB only (D20, D128).
 """
@@ -195,14 +198,96 @@ def chain_error(rows: list[dict], knobs: tuple[int, int, int], frames: int) -> f
     )
 
 
+MID_INDICES = (0, 31, 63, 79, 95, 111, 127)
+MID_HZ = tuple(20 * 2 ** (k / 6) for k in range(58))
+
+
+def mid_cut(b: float, c: float, counts: int) -> tuple[float, float, float]:
+    """`(B, C, D)` of gain `counts` over the gain-0 words (`fx/fw_eq_words.rs` `mid_law`)."""
+    f = 10 ** ((counts if counts < 0 else counts * 63 / 64) / 80) - 1
+    if f >= 0:
+        return b, c, f * c
+    g = 1 + f
+    r = 1 / math.sqrt(1 + b * c * (1 / g - 1))
+    return r * b, r * c / g, f * r * c / g
+
+
+def double_rate_mid(b: float, c: float) -> tuple[float, float]:
+    """`(B, C)` for twice the rate, poles mapped by `z' = (3z + 1) / (z + 3)`
+    (`fx/fw_eq_synth.rs`)."""
+    d, t = 1 - b * c, 2 - b * c - b * b
+    den = d + 3 * t + 9
+    d2, t2 = (9 * d + 3 * t + 1) / den, (6 * d + 10 * t + 6) / den
+    b2 = math.sqrt(1 + d2 - t2)
+    return b2, (1 - d2) / b2
+
+
+def mid_db(words: tuple[float, float, float], hz: float, fs: float) -> float:
+    b, c, d = words
+    z = cmath.exp(-2j * math.pi * hz / fs)
+    low = b * z / (1 - z)
+    band = b * (1 + z) / 2 / (1 - z * (1 - b * c) + b * low)
+    return 20 * math.log10(abs(1 + d * band))
+
+
+def held_db(words: tuple[float, float, float], hz: float, n: int = 6000) -> float:
+    """The stage at `F` with the recurrence run twice per frame: input held, outputs averaged."""
+    b, c, d = words
+    z = w = prev = 0.0
+    out = []
+    for k in range(n):
+        pair = []
+        for _ in range(2):
+            x = 1.0 if k == 0 else 0.0
+            z += b * w
+            w += b * ((x + prev) / 2 - z - c * w)
+            pair.append(x + d * w)
+            prev = x
+        out.append(sum(pair) / 2)
+    return magnitude_db(out, hz, FRAME_RATE)
+
+
+def synth_mid_table(rows: list[dict], indices=MID_INDICES) -> list[tuple[int, int, float, float]]:
+    """`(index, counts, piano words at F, derived words run twice)`: worst dB over `MID_HZ` of the
+    mid band against the captured synth words at `2 F`."""
+    out = []
+    for i in indices:
+        piano, synth = (
+            tuple(f32(samples(rows, "kAmpMidFreq", o, k)[i]) for o in (-31, -23))
+            for k in ("piano", "synth")
+        )
+        for counts in (60, -60):
+            unit = [mid_db(mid_cut(*synth, counts), hz, 2 * FRAME_RATE) for hz in MID_HZ]
+            old = mid_cut(*piano, counts)
+            new = mid_cut(*double_rate_mid(*piano), counts)
+            out.append(
+                (
+                    i,
+                    counts,
+                    max(
+                        abs(mid_db(old, hz, FRAME_RATE) - u)
+                        for hz, u in zip(MID_HZ, unit, strict=True)
+                    ),
+                    max(abs(held_db(new, hz) - u) for hz, u in zip(MID_HZ, unit, strict=True)),
+                )
+            )
+    return out
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("rows").add_argument("bulk", type=Path, help="arm_bulk_tables.py output")
     sub.add_parser("rate")
     sub.add_parser("chain")
+    sub.add_parser("synth")
     a = ap.parse_args(argv)
     rows = fit_rows()
+    if a.cmd == "synth":
+        print("index counts  piano@F  derived-x2 (worst dB against the synth words at 2F)")
+        for index, counts, old, new in synth_mid_table(rows):
+            print(f"{index:5} {counts:6}  {old:7.2f}  {new:10.2f}")
+        return 0
     if a.cmd == "chain":
         print("bass mid treble  2-frame  4-frame (worst dB against the synth unit)")
         for knobs in CHAIN_CASES:

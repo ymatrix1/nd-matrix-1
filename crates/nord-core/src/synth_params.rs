@@ -18,7 +18,7 @@ const HOLD_DECAY_MS: f32 = 44_000.0;
 
 /// ASSUMED: Glide knob `0..10` maps to `(knob/10)^2 * 2 s` per octave. The manual only says the
 /// glide is constant-rate; confirm by recording a one-octave glide at several knob values.
-const GLIDE_MAX_SEC_PER_OCTAVE: f32 = 2.0;
+pub const GLIDE_MAX_SEC_PER_OCTAVE: f32 = 2.0;
 /// EMPIRICAL: Vibrato Amount `0..10` maps linearly to `0..92` cents peak depth. Measured on a real
 /// Stage 4 (Audible Genius "Delayed vibrato and aftertouch" clip, f0 tracking): Amount 5.0 gives
 /// 44.4..47.0 cents peak over four runs (mean 46), i.e. 92 at 10; a later measurement gives
@@ -232,6 +232,8 @@ pub fn apply_decoded_layer(
     apply_envelopes(synth, dec);
     apply_modulation(synth, dec);
     apply_voice_mode(synth, dec);
+    // `dec.pan` is the raw 7-bit field over 127.
+    synth.layer_pan = crate::synth::layer_pan_position((dec.pan * 127.0).round() as u8);
 }
 
 #[cfg(test)]

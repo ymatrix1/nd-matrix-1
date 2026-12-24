@@ -93,6 +93,40 @@ PEDAL_SEQUENCES = {
     "full-half": _stacked("sus", 127, 64),
     "half-full": _stacked("sus", 64, 127),
     "sostenuto": _stacked("sos", 127),
+    # Sostenuto holds 67; 60 sounds, released under the full pedal, which then lifts.
+    "sostenuto-other": [
+        ("on", 67, 100),
+        ("sos", 127),
+        ("off", 67),
+        ("on", 60, 80),
+        ("sus", 127),
+        ("off", 60),
+        ("sus", 0),
+        ("sos", 0),
+    ],
+    # Sostenuto pressed on the full pedal latches it: the lift happens at its release.
+    "latched": [
+        ("on", 67, 100),
+        ("on", 60, 80),
+        ("sus", 127),
+        ("sos", 127),
+        ("off", 60),
+        ("sus", 0),
+        ("sos", 0),
+        ("off", 67),
+    ],
+    # The same latch, the pedal leaving full for half before it lifts.
+    "latched-half": [
+        ("on", 67, 100),
+        ("on", 60, 80),
+        ("sus", 127),
+        ("sos", 127),
+        ("sus", 64),
+        ("off", 60),
+        ("sus", 0),
+        ("sos", 0),
+        ("off", 67),
+    ],
     # A second key played and released while the pedal stays down, then 72 after the lift.
     "replay": [
         ("on", 67, 100),
@@ -110,6 +144,13 @@ PEDAL_SEQUENCES = {
     "shadow-low": [("sus", 127), ("on", 60, 100), ("off", 60), ("on", 72, 80), ("sus", 0)],
     "shadow-high": [("sus", 127), ("on", 72, 100), ("off", 72), ("on", 60, 80), ("sus", 0)],
 }
+
+
+def arp_gate(program: bytes) -> bytes:
+    """`program` with layer A's arpeggiator running in Gate mode on its own clock."""
+    import arm_arp_flag_trace as ft
+
+    return ft.apply_patches(program, ["A.run=1", "A.mode=2", "A.mst_clk=0"])
 
 
 def midi(event: tuple) -> bytes:
@@ -255,6 +296,9 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("keys", "pedal"):
         sub.choices[name].add_argument("--eeprom", type=Path, required=True)
         sub.choices[name].add_argument("--program", type=Path, required=True)
+    sub.choices["pedal"].add_argument(
+        "--arp-gate", action="store_true", help="run layer A's arpeggiator in Gate mode"
+    )
     sub.choices["strip"].add_argument("--cache", type=Path)
     p = sub.add_parser("patch")
     p.add_argument("program", type=Path)
@@ -274,6 +318,8 @@ def main(argv: list[str] | None = None) -> int:
     else:  # pragma: no cover - firmware
         eeprom, program = ns.eeprom.read_bytes(), ns.program.read_bytes()
         sequences = PEDAL_SEQUENCES if ns.command == "pedal" else SEQUENCES
+        if getattr(ns, "arp_gate", False):
+            program = arp_gate(program)
         for mode, mono, legato in (("mono", 1, 0), ("legato", 0, 1)):
             for prio in (0, 1, 2):
                 patched = patch_program(program, mono=mono, legato=legato, prio=prio)

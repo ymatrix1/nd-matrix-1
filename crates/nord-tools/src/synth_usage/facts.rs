@@ -311,12 +311,14 @@ mod tests {
             "arp facts only while it runs"
         );
         assert_eq!(value(&f, "layer.pan"), Some("centre"));
-        let hard_left = SynthLayerDecoded {
-            pan: 0.0,
-            ..SynthLayerDecoded::default()
-        };
-        let f = layer_facts(&hard_left, &FxDecoded::default());
-        assert_eq!(value(&f, "layer.pan"), Some("<0.01"));
+        for (raw, side) in [(68.0, "left"), (60.0, "right")] {
+            let panned = SynthLayerDecoded {
+                pan: raw / 127.0,
+                ..SynthLayerDecoded::default()
+            };
+            let f = layer_facts(&panned, &FxDecoded::default());
+            assert_eq!(value(&f, "layer.pan"), Some(side));
+        }
     }
 
     #[test]

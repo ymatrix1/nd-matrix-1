@@ -7,9 +7,9 @@
 //!
 //! * The tier is applied at the start of the node's next pass, so a switch happens at a pass
 //!   boundary, which the virtual clock fixes: the same inputs switch at the same state.
-//! * `Uop` and `Native` arm the core with `arm_for` (`Core::enable_uop` on the code of the core,
-//!   the pass idle pc as stop pc) and run `lean_pass_uop`; `Interp` disables the engine and runs
-//!   `lean_pass`. Both leave the core in the state the other expects: `enable_uop` translates the
+//! * `Uop` and `Native` arm the core with `arm_discovering` (`Core::enable_uop` with no range,
+//!   the pass idle pc as stop pc; each pass translates the pcs it ran without a block) and run
+//!   `lean_pass_uop`; `Interp` disables the engine and runs `lean_pass`. Both leave the core in the state the other expects: `enable_uop` translates the
 //!   memory as it is, `disable_uop` drops only the translation.
 //! * SY and SMP nodes (`SyNode`, `SyModel::pass`) have no uop pass loop: they stay on the
 //!   interpreter and report `effective = Interp`.
@@ -20,7 +20,7 @@ use nord_sharc::core::Core;
 use nord_sharc::runner::audio_bus::{BusNode, Frame};
 use nord_sharc::runner::audio_bus_node::CoreNode;
 use nord_sharc::runner::pass_sched::Engine;
-use nord_sharc::runner::uop_pass::arm_for;
+use nord_sharc::runner::uop_pass::arm_discovering;
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
@@ -168,7 +168,7 @@ impl TierNode {
             SharcTier::UopChecked => Some(Engine::UopChecked),
         };
         if let Some(e) = engine {
-            arm_for(&mut job.core, e, 0, job.cfg.idle_pc, None)
+            arm_discovering(&mut job.core, e, 0, job.cfg.idle_pc)
                 .map_err(|x| format!("{}: {x}", job.name))?;
             job.engine = e;
         }
@@ -224,6 +224,13 @@ impl BusNode for TierNode {
         match &mut self.body {
             Body::Pass(n) => n.set_bus_tap(tap),
             Body::Other(n) => n.set_bus_tap(tap),
+        }
+    }
+
+    fn set_unit_port(&mut self, on: bool) -> bool {
+        match &mut self.body {
+            Body::Pass(n) => n.set_unit_port(on),
+            Body::Other(n) => n.set_unit_port(on),
         }
     }
 
@@ -365,6 +372,24 @@ mod tests {
             after.uop.passes >= armed.uop.passes,
             "the counters of the armed period survive the disarm: {after:?}"
         );
+    }
+
+    #[test]
+    fn the_wrapper_forwards_the_smp_unit_port_to_the_inner_node() {
+        struct Units;
+        impl BusNode for Units {
+            fn in_frames(&self) -> usize {
+                0
+            }
+            fn set_unit_port(&mut self, _on: bool) -> bool {
+                true
+            }
+            fn run_pass(&mut self, _input: &[Frame]) -> Result<Vec<Frame>, String> {
+                Ok(vec![])
+            }
+        }
+        let (mut n, _h) = TierNode::other(Box::new(Units));
+        assert!(n.set_unit_port(true));
     }
 
     #[test]

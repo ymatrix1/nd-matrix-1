@@ -8,9 +8,8 @@
 //! interpreter; `tier_tests` proves it again through the whole engine digest.
 //!
 //! The probes (`probe_idle`) and the timer interrupt (`inject_irq`) run on the interpreter and pop
-//! `Mem::stale_code` without telling the state (`Machine::sb` does not exist), so every trace is
-//! flushed after each of them (`SbState::flush_all`): exact, at the price of rebuilding hot traces.
-//! After the seam the placeholder protocol replaces the flush.
+//! `Mem::stale_code`. `Machine::sb` holds a placeholder that records those pages; the next
+//! `drain_stale` revalidates only the traces that read them, so hot traces survive (`attach`).
 //!
 //! ASSUMED: the trace hotness (`SbConfig::default().hot`, 24) of tier 2 is `NS4_SB=1`'s; it is a
 //! speed knob only, exactness does not depend on it (`Arm0::sb.cfg` is public for tests).
@@ -65,6 +64,17 @@ fn with_backend(sb: SbState, _tier: ArmTier) -> (SbState, bool) {
     (sb, false)
 }
 
+/// Make `m` record the pages its interpreter paths drop for `sb`. A machine that was not
+/// recording may have dropped pages unseen, so the traces `sb` holds are flushed first.
+fn attach(m: &mut Machine, sb: &mut SbState) {
+    if !m.sb.placeholder {
+        if sb.cache.live_count() > 0 {
+            sb.flush_all();
+        }
+        m.sb = SbState::placeholder();
+    }
+}
+
 /// `Machine::run_idle_skip` with `run_sb_full` as the slice runner.
 fn idle_skip(m: &mut Machine, sb: &mut SbState, budget: u64, stats: &mut IdleStats) -> Stop {
     let end = m.cpu.insns + budget;
@@ -92,7 +102,6 @@ fn idle_skip(m: &mut Machine, sb: &mut SbState, budget: u64, stats: &mut IdleSta
         stats.probes += 1;
         let before = m.cpu.insns;
         let (period, stop) = m.probe_idle(remaining);
-        sb.flush_all();
         stats.executed += m.cpu.insns - before;
         stats.probe_executed += m.cpu.insns - before;
         if let Some(Stop::Fault(Fault::Wfi)) = stop {
@@ -122,11 +131,11 @@ fn idle_skip(m: &mut Machine, sb: &mut SbState, budget: u64, stats: &mut IdleSta
 /// `Machine::run_tick_idle` over [`idle_skip`]: `insns` of virtual time, then the low-memory
 /// zeroing and the timer interrupt.
 pub fn tick(m: &mut Machine, sb: &mut SbState, insns: u64, stats: &mut IdleStats) -> Stop {
+    attach(m, sb);
     let stop = idle_skip(m, sb, insns, stats);
     if matches!(stop, Stop::Budget) {
         m.bus.mem.zero(0, LOW_MEMORY as usize);
         m.inject_irq(TIMER_IRQ);
-        sb.flush_all();
     }
     stop
 }
@@ -156,6 +165,50 @@ mod tests {
         assert!(s.cfg.enabled && !native && s.backend.is_none());
         let (_, native) = new_state(ArmTier::Native);
         assert!(!native || cfg!(feature = "sb-native"));
+    }
+
+    #[test]
+    fn hot_traces_survive_probes_and_interrupts_and_a_rewritten_one_is_dropped() {
+        // add r0,r0,#1 ; b .-4
+        let code = [0xE280_0001, 0xEAFF_FFFD];
+        let (mut a, mut b) = (machine(&code), machine(&code));
+        let (mut sa, mut sbs) = (IdleStats::default(), IdleStats::default());
+        let mut sb = SbState {
+            cfg: SbConfig::on(),
+            ..SbState::default()
+        };
+        for _ in 0..4 {
+            a.run_tick_idle(20_000, &mut sa);
+            tick(&mut b, &mut sb, 20_000, &mut sbs);
+        }
+        assert!(sbs.probes > 0 && sb.stats.enters > 0);
+        assert_eq!((sb.stats.flushes, sb.stats.dropped), (0, 0));
+        // a host write, popped by an interpreter run before the driver sees it
+        for m in [&mut a, &mut b] {
+            m.bus.mem.write32(CODE, 0xE280_0002); // add r0,r0,#2
+            m.run(2, SENTINEL, None);
+        }
+        assert!(b.bus.mem.stale_code.is_empty(), "the interpreter popped it");
+        assert_eq!(b.sb.pending, [CODE >> 12]);
+        a.run_tick_idle(20_000, &mut sa);
+        tick(&mut b, &mut sb, 20_000, &mut sbs);
+        assert!(sb.stats.dropped > 0 && sb.stats.flushes == 0);
+        assert_eq!((a.cpu.r, a.state_hash()), (b.cpu.r, b.state_hash()));
+    }
+
+    #[test]
+    fn attaching_to_a_machine_that_was_not_recording_flushes() {
+        let mut m = machine(&[0xE280_0001, 0xEAFF_FFFD]);
+        let mut sb = SbState {
+            cfg: SbConfig::on(),
+            ..SbState::default()
+        };
+        let mut st = IdleStats::default();
+        tick(&mut m, &mut sb, 20_000, &mut st);
+        assert!(sb.cache.live_count() > 0 && sb.stats.flushes == 0);
+        m.sb = SbState::default();
+        attach(&mut m, &mut sb);
+        assert!(m.sb.placeholder && sb.cache.live_count() == 0 && sb.stats.flushes == 1);
     }
 
     #[test]

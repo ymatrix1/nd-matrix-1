@@ -9,9 +9,11 @@
 //! Aux), and an Aux note on an Extern layer composes both (from the code path; no run sent one).
 //! The piano and synth of this engine take a MIDI velocity, not `r8`, so an Aux note reaches them
 //! as `T_6[C_k[v]]` (the velocity whose `r8` is nearest), which is exact for Soft and approximate
-//! for the others. The curves are read at setup from the user's own OS update file (D128);
+//! for the others. A piano sound with a level model takes its velocity position from `r8`
+//! instead (`fw_touch_positions.rs`), which is exact for all three. The curves are read at setup from the user's own OS update file (D128);
 //! nothing of them is stored here.
 
+use super::fw_touch_positions::TouchPositions;
 use super::{AuxVelocityCurve, NoteRoute, Stage4Engine};
 use crate::dsp_image::{self, cache::ImageCache};
 use crate::render_opts_wave::WAVE_TABLES_ENV;
@@ -57,6 +59,8 @@ pub struct VelocityCurves {
     aux: [[u8; 128]; 3],
     /// Extern output velocity, per Extern setting and per source (Aux setting; Soft = global).
     extern_out: [[[u8; 128]; 3]; 3],
+    /// Exact piano positions of Aux notes; `None` when the image lacks the touch tables.
+    touch: Option<TouchPositions>,
 }
 
 // no derive: a debug dump must not print firmware table values
@@ -84,6 +88,7 @@ impl VelocityCurves {
         Self {
             aux: SETTINGS.map(|s| through(aux_curve(s), GLOBAL)),
             extern_out: [1, 2, 3].map(|j| SETTINGS.map(|s| through(aux_curve(s), j))),
+            touch: None,
         }
     }
 
@@ -105,12 +110,16 @@ impl VelocityCurves {
                 })
             });
             let tables: Vec<Vec<u8>> = table.chunks(TABLE_LEN).map(<[u8]>::to_vec).collect();
-            return Ok(Self::build(&curves, &tables));
+            let aux = SETTINGS.map(|s| curves[aux_curve(s)]);
+            return Ok(Self {
+                touch: TouchPositions::from_code(code, &aux, fnv1a64),
+                ..Self::build(&curves, &tables)
+            });
         }
         Err("velocity curves not found (OS v1.66 and v1.68 are known)".into())
     }
 
-    fn from_file(path: &Path) -> Result<Self, String> {
+    pub(super) fn from_file(path: &Path) -> Result<Self, String> {
         Self::from_code(&dsp_image::bank0_code(path)?)
     }
 
@@ -118,6 +127,16 @@ impl VelocityCurves {
     #[inline]
     fn aux(&self, setting: AuxVelocityCurve, velocity: u8) -> u8 {
         self.aux[setting as usize][usize::from(velocity.min(127))]
+    }
+
+    /// Piano velocity positions (per Touch edit value) of an Aux note under `setting`.
+    #[inline]
+    pub(super) fn touch_positions(
+        &self,
+        setting: AuxVelocityCurve,
+        velocity: u8,
+    ) -> Option<[u8; 3]> {
+        Some(self.touch.as_ref()?.aux(setting as usize, velocity))
     }
 
     /// Velocity an Extern layer transmits under `setting` for a note received on `route` while the
@@ -193,6 +212,14 @@ impl Stage4Engine {
             Some(c) => c.aux(self.aux_kb.curve, velocity),
             None => self.aux_kb.curve.map(velocity),
         }
+    }
+
+    /// Piano positions of a note on `route` with `velocity` as received: `Some` only for an Aux
+    /// note with the switch on and the tables loaded.
+    pub(super) fn aux_positions(&self, velocity: u8, route: NoteRoute) -> Option<[u8; 3]> {
+        let curves = self.active_velocity_curves()?;
+        (route == NoteRoute::Aux).then_some(())?;
+        curves.touch_positions(self.aux_kb.curve, velocity)
     }
 
     /// Velocity Extern layer `i` transmits for a note received on `route` with `velocity` (as
@@ -272,6 +299,30 @@ mod tests {
         let mut off = engine();
         off.velocity_curves = Some(Arc::new(synthetic()));
         assert_eq!(sent(&mut off, 0), 60, "loaded but switched off");
+    }
+
+    #[test]
+    fn only_an_aux_note_gives_the_piano_its_own_position() {
+        let mut c = synthetic();
+        let aux = SETTINGS.map(|s| std::array::from_fn(|v| (aux_curve(s) * v) as u16));
+        let tables: [Vec<u8>; 3] =
+            std::array::from_fn(|t| (0..TABLE_LEN).map(|r| (r / 4 + t) as u8).collect());
+        c.touch = Some(TouchPositions::build(
+            &aux,
+            [&tables[0], &tables[1], &tables[2]],
+        ));
+        let mut e = Stage4Engine::new(48_000.0);
+        e.velocity_curves = Some(Arc::new(c));
+        e.aux_kb.curve = AuxVelocityCurve::Medium;
+        assert_eq!(e.aux_positions(60, NoteRoute::Aux), None, "switched off");
+        e.firmware_velocity_curves = true;
+        // Medium is curve 2: r8 = 120, position 30 (+1, +2 for the other Touch tables).
+        assert_eq!(e.aux_positions(60, NoteRoute::Aux), Some([30, 31, 32]));
+        assert_eq!(e.aux_positions(60, NoteRoute::Global), None);
+        e.layer_note_on(LayerId::PianoA, 60, 60, NoteRoute::Aux, 1.0);
+        assert_eq!(e.piano_a.note_positions(60), Some([30, 31, 32]));
+        e.layer_note_on(LayerId::PianoA, 60, 60, NoteRoute::Global, 1.0);
+        assert_eq!(e.piano_a.note_positions(60), None);
     }
 
     #[test]

@@ -19,6 +19,7 @@ pub mod depth;
 pub mod generator;
 #[cfg(test)]
 mod golden;
+pub mod phases;
 mod stage1;
 mod stage2;
 pub mod stream;

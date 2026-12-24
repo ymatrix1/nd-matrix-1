@@ -38,6 +38,12 @@ impl UnisonPlan {
     pub fn voices(&self) -> &[UnisonVoice] {
         &self.voices[..usize::from(self.count)]
     }
+
+    /// Whether both plans play the same zones in the same order.
+    pub fn same_zones(&self, other: &Self) -> bool {
+        let (a, b) = (self.voices().iter(), other.voices().iter());
+        a.map(|v| v.zone).eq(b.map(|v| v.zone))
+    }
 }
 
 /// The note a plan is made for.
@@ -160,9 +166,31 @@ pub(super) fn render(
     kernel: Option<usize>,
     deemphasis: bool,
 ) -> (f32, f32) {
+    let positions = &mut v.uni_sample_pos;
+    let (out, alive) = mix(
+        sound, plan, positions, kernels, step, gain, kernel, deemphasis,
+    );
+    v.active &= alive;
+    // Keep the dry head with the first voice, so turning Unison off continues the recording.
+    v.sample_pos = v.uni_sample_pos[0];
+    out
+}
+
+/// The plan's voices read at `positions` and advanced, mixed; `false` once none of them plays.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn mix(
+    sound: &SynthSampleSound,
+    plan: &UnisonPlan,
+    positions: &mut [f64; 4],
+    kernels: &SincKernelSet,
+    step: f64,
+    gain: f32,
+    kernel: Option<usize>,
+    deemphasis: bool,
+) -> ((f32, f32), bool) {
     let mut acc = (0.0f32, 0.0f32);
     let mut any_alive = false;
-    for (voice, pos) in plan.voices().iter().zip(v.uni_sample_pos.iter_mut()) {
+    for (voice, pos) in plan.voices().iter().zip(positions.iter_mut()) {
         let Some(zone) = sound.zones.get(voice.zone) else {
             continue;
         };
@@ -180,10 +208,7 @@ pub(super) fn render(
         acc.0 += l * gain * voice.left;
         acc.1 += r.unwrap_or(l) * gain * voice.right;
     }
-    v.active &= any_alive;
-    // Keep the dry head with the first voice, so turning Unison off continues the recording.
-    v.sample_pos = v.uni_sample_pos[0];
-    acc
+    (acc, any_alive)
 }
 
 #[cfg(test)]

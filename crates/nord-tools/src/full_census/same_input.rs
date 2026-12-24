@@ -13,34 +13,37 @@ const ORGAN: u8 = 0b11;
 const SETTLE_FRAMES: usize = 48_000;
 
 /// The changes to the default `FirmwareFx` this harness can apply: the off-by-default switches of
-/// `docs/research/fx-same-input.md` s4 by field name, and `no_clean_drive` (the `tanh` drive of
-/// before D1208), `no_delay_fb_filter` (before D1152) and `no_reverb_ring_words` (the captured
-/// reverb words) to take a default away. `pump_clock_kbd_restart` is not offered: it acts on a key
+/// `docs/research/fx-same-input.md` s4 by field name, and `no_<field>` to take a default away
+/// (`no_clean_drive`: the `tanh` drive of before D1208; `no_delay_fb_filter`: before D1152;
+/// `no_reverb_ring_words`: the captured reverb words; `no_mod1_clock`: before D1314b; the others: before D1314 and D1314a). The names the D1314 ones had while off are still accepted and
+/// change nothing. `pump_clock_kbd_restart` is not offered: it acts on a key
 /// press and this harness sends none.
-pub const FX_SWITCHES: [&str; 23] = [
+pub const FX_SWITCHES: [&str; 25] = [
     "mod1_unit_calls",
     "compressor_first",
-    "pump_clock_law",
-    "compressor_response",
+    "no_pump_clock_law",
     "chorus_ext40",
     "no_delay_fb_filter",
     "no_reverb_ring_words",
     "delay_line",
-    "delay_ping_pong",
+    "no_delay_ping_pong",
     "delay_loop_latency",
-    "delay_swing",
+    "no_delay_swing",
     "to_rotary_no_drive",
     "no_clean_drive",
-    "eq_comp_rate",
-    "mod1_rate_morph",
-    "eq_unit_calls",
-    "eq_word_laws",
+    "no_eq_comp_rate",
+    "no_mod1_rate_morph",
+    "no_eq_unit_calls",
+    "no_eq_word_laws",
+    "eq_synth_words",
+    "compressor_call_rate",
     "delay_analog_fw",
-    "spring_color",
-    "mod1_clock",
-    "mod_call_rate",
+    "no_spring_color",
+    "no_mod1_clock",
+    "no_mod_call_rate",
+    "no_delay_fb_unit_rate",
+    "no_compressor_response",
     "mod2_fw_rate",
-    "delay_fb_unit_rate",
 ];
 
 /// The default ports with the changes of the comma separated `names` applied.
@@ -48,9 +51,15 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
     let mut fx = FirmwareFx::DEFAULT;
     for name in names.split(',').filter(|n| !n.is_empty()) {
         let flag = match name {
+            // on by default now: saved commands that turn them on change nothing
+            "pump_clock_law" | "delay_ping_pong" | "delay_swing" | "eq_word_laws"
+            | "spring_color" | "mod1_clock" => continue,
             "mod1_unit_calls" => &mut fx.mod1_unit_calls,
             "compressor_first" => &mut fx.compressor_first,
-            "pump_clock_law" => &mut fx.pump_clock_law,
+            "no_pump_clock_law" => {
+                fx.pump_clock_law = false;
+                continue;
+            }
             "compressor_response" => &mut fx.compressor_response,
             "chorus_ext40" => &mut fx.chorus_ext40,
             "no_reverb_ring_words" => {
@@ -62,21 +71,62 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 continue;
             }
             "delay_line" => &mut fx.delay_line,
-            "delay_ping_pong" => &mut fx.delay_ping_pong,
+            "no_delay_ping_pong" => {
+                fx.delay_ping_pong = false;
+                continue;
+            }
+            "no_delay_swing" => {
+                fx.delay_swing = false;
+                continue;
+            }
             "delay_loop_latency" => &mut fx.delay_loop_latency,
-            "delay_swing" => &mut fx.delay_swing,
             "to_rotary_no_drive" => &mut fx.to_rotary_no_drive,
             "no_clean_drive" => {
                 fx.clean_drive = false;
                 continue;
             }
+            "no_eq_comp_rate" => {
+                fx.eq_comp_rate = false;
+                continue;
+            }
+            "no_mod1_rate_morph" => {
+                fx.mod1_rate_morph = false;
+                continue;
+            }
+            "no_eq_unit_calls" => {
+                fx.eq_unit_calls = false;
+                continue;
+            }
+            "no_mod_call_rate" => {
+                fx.mod_call_rate = false;
+                continue;
+            }
+            "no_compressor_response" => {
+                fx.compressor_response = false;
+                continue;
+            }
+            "no_delay_fb_unit_rate" => {
+                fx.delay_fb_unit_rate = false;
+                continue;
+            }
             "eq_comp_rate" => &mut fx.eq_comp_rate,
             "mod1_rate_morph" => &mut fx.mod1_rate_morph,
             "eq_unit_calls" => &mut fx.eq_unit_calls,
-            "eq_word_laws" => &mut fx.eq_word_laws,
+            "no_eq_word_laws" => {
+                fx.eq_word_laws = false;
+                continue;
+            }
+            "eq_synth_words" => &mut fx.eq_synth_words,
+            "compressor_call_rate" => &mut fx.compressor_call_rate,
             "delay_analog_fw" => &mut fx.delay_analog_fw,
-            "spring_color" => &mut fx.spring_color,
-            "mod1_clock" => &mut fx.mod1_clock,
+            "no_spring_color" => {
+                fx.spring_color = false;
+                continue;
+            }
+            "no_mod1_clock" => {
+                fx.mod1_clock = false;
+                continue;
+            }
             "mod_call_rate" => &mut fx.mod_call_rate,
             "mod2_fw_rate" => &mut fx.mod2_fw_rate,
             "delay_fb_unit_rate" => &mut fx.delay_fb_unit_rate,
@@ -190,6 +240,12 @@ mod tests {
         }
         assert_eq!(fx_with("").unwrap(), FirmwareFx::DEFAULT);
         assert!(fx_with("nope").is_err());
+    }
+
+    #[test]
+    fn the_names_of_switches_that_are_now_on_by_default_still_parse() {
+        let old = "pump_clock_law,delay_ping_pong,delay_swing,eq_word_laws,spring_color,mod1_clock";
+        assert_eq!(fx_with(old).unwrap(), FirmwareFx::DEFAULT);
     }
 
     #[test]

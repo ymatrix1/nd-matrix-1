@@ -115,10 +115,10 @@ pub const SETTLED_TABLES: RateTables = RateTables {
     decay_release: super::fw_env_settled::settled_decay_release_coeff,
 };
 
-/// Tables of the default strip chain. `LEGACY_TABLES` stays the default: the settled tables are
-/// VERIFIED (D212) and the 2 frame pass they imply is VERIFIED (D237), but 8 of 17 hardware clips
-/// score worse with them on the default chain (D237, `docs/research/synth-env-pass-period.md`).
-/// Opt-in: `--synth-settled-rates` (`SynthLayer::settled_rates`) or `--synth-fw-adr-law`.
+/// Tables of a strip chain with `SynthLayer::settled_rates` off (`--legacy-synth-settled-rates`).
+/// The settled tables are VERIFIED (D212) and the 2 frame pass they imply is VERIFIED (D237); they
+/// are the engine default since D1314a, although 8 of 17 hardware clips scored worse with them when
+/// D237 measured (`docs/research/synth-env-pass-period.md`).
 pub const DEFAULT_TABLES: RateTables = LEGACY_TABLES;
 
 /// Time constant in passes of the attack rate, `1 / cA`.

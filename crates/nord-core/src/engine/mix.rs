@@ -24,7 +24,7 @@ impl Stage4Engine {
     /// output, the engine's pedal noise included (the hardware's noise is a sample on the same
     /// bus; the native level of it is not matched). ASSUMED placement: after the layer's rack,
     /// next to the fader (the firmware applies it before its FX stages).
-    fn layer_bus_gain(&self, i: usize) -> f32 {
+    pub(super) fn layer_bus_gain(&self, i: usize) -> f32 {
         let on_bus = match i {
             2 => self.piano_a.takes_fx1_bus_word(),
             3 => self.piano_b.takes_fx1_bus_word(),
@@ -61,7 +61,12 @@ impl Stage4Engine {
                 3 => crate::piano::downstream::layer_gain(level, self.piano_b.firmware_layer_law),
                 _ => crate::piano::downstream::layer_gain(level, self.synth_layer_law),
             };
-            let gain = level * self.program_gain * self.layer_bus_gain(i);
+            // `delay_bus_scale`: the rack already applied what the firmware has in front of its
+            // delay (organ fader, piano bus word).
+            let in_rack = self.fx_chains[i].firmware_fx.delay_bus_scale;
+            let level = if in_rack && i < 2 { 1.0 } else { level };
+            let bus = if in_rack { 1.0 } else { self.layer_bus_gain(i) };
+            let gain = level * self.program_gain * bus;
             // A rack that is bypassed (or fading, the 5 ms ramp) passes its input dry: only its wet
             // `share` takes the TO ROTARY route or feeds the shared reverb, the rest joins the mix
             // at once, so switching the power is a crossfade, not a switch.
@@ -207,9 +212,9 @@ mod tests {
         );
     }
 
-    /// The firmware has no synth layer pan (`docs/research/lle-synth-layer-gain-path.md`, finding
-    /// 3): the native fader scales both channels alike, so the L / R energy ratio of a held note
-    /// does not depend on the layer level.
+    /// The layer level law has no pan in it: the fader scales both channels alike, so the L / R
+    /// energy ratio of a held note does not depend on the layer level. The program's layer pan is
+    /// a separate stage (`synth/layer_pan.rs`).
     #[test]
     fn synth_layer_level_has_no_pan() {
         let lr = |level: f32| {

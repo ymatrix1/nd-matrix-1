@@ -300,11 +300,27 @@ pub fn decode_npno_stroke(
         ));
     }
 
+    // `total_frames` is a file word: never size a buffer from it unchecked. A page holds at most
+    // one frame per payload bit per channel (the 1 bit residual).
+    let max_frames = npages.saturating_mul((page_bytes - 2) * 8 / ch);
+    if stroke.total_frames > max_frames {
+        return Err(format!(
+            "npno stroke declares {} frames, {npages} pages hold at most {max_frames}",
+            stroke.total_frames
+        ));
+    }
+    // What these pages decode to at their own residual widths (the loop below rejects width 0).
+    let decoded_frames: usize = file_bytes[stroke.data_offset..end]
+        .chunks_exact(page_bytes)
+        .map(|page| (page_bytes - 2) * 8 / ch / usize::from(page[1] & 0x0F).max(1))
+        .sum();
+    let capacity = stroke.total_frames.min(decoded_frames);
+
     let mut hl: [i64; 4] = stroke.init_left.map(i64::from);
     let mut hr: [i64; 4] = stroke.init_right.map(i64::from);
-    let mut left_i = Vec::with_capacity(stroke.total_frames);
+    let mut left_i = Vec::with_capacity(capacity);
     let mut right_i = if ch == 2 {
-        Vec::with_capacity(stroke.total_frames)
+        Vec::with_capacity(capacity)
     } else {
         Vec::new()
     };
@@ -828,6 +844,35 @@ mod tests {
 
         assert!(decode_npno_stroke(&inst.strokes[0], &raw[..data_off + 10]).is_err());
     }
+    /// A `total_frames` word no page could hold used to reach `with_capacity` and abort.
+    #[test]
+    fn a_frame_count_beyond_the_pages_is_an_error() {
+        for ch in [1u8, 2] {
+            let page_bytes = 1022 * usize::from(ch);
+            let max = (page_bytes - 2) * 8 / usize::from(ch);
+            let mut file = vec![0u8; page_bytes];
+            file[1] = 8; // order 0, 8 bit residuals
+            let mut stroke = NpnoInstrument::parse(&build_synthetic_npno())
+                .unwrap()
+                .strokes[0]
+                .clone();
+            stroke.data_offset = 0;
+            stroke.npages = 1;
+            stroke.channels = u16::from(ch);
+            for frames in [u32::MAX as usize, max + 1] {
+                stroke.total_frames = frames;
+                assert!(
+                    decode_npno_stroke(&stroke, &file).is_err(),
+                    "{ch}ch {frames}"
+                );
+            }
+            // More than this page's width gives, but within the format bound: the decoded audio.
+            stroke.total_frames = max;
+            let (left, _) = decode_npno_stroke(&stroke, &file).unwrap();
+            assert_eq!(left.len(), max / 8);
+        }
+    }
+
     /// The record words the ARM copies into `F-8` / `F-7` give the sustain loop (issue #640).
     #[test]
     fn stroke_loop_fields_follow_the_record() {

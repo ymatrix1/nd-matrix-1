@@ -1,0 +1,69 @@
+# Synth layer pan: the firmware pans each layer, the engine did not
+
+- Checked date: 2026-12-23, OS v1.66.
+- Sources (local, never committed): OS 1.66 images, factory bank, `tools/synth_layer_pan_probe.py`, `tools/lle_full_census.py`, `lle_census_native`. Committed: [data/synth-knob-laws.csv](data/synth-knob-laws.csv) (the ARM words of `kLayerPanSynA`), the census widths of [native-vs-lle-sweep-2026-12-23](native-vs-lle-sweep-2026-12-23.md).
+- Question: why is the native synth mono on programs where the LLE is wide (census rank 3, "unison width")?
+
+Tags follow `.agents/rules/provenance-in-code.md`.
+
+## 1. Result
+
+| Item | Finding | Tag |
+|---|---|---|
+| Field | 7 bits per layer (`.ns4p` file bit 3111, then every 31 bits), two's complement, -60 to 60, 0 is centre. The converter prints it as `raw / 127` | VERIFIED (run, s2) |
+| Law | `left = (1 - x)(1 + x / 3)`, `right = (1 + x)(1 - x / 3)`, `x = pan / 60`: the ARM words `DM(0xC1390 / 0xC1391)` at all 120 positions | VERIFIED (test `the_gains_equal_the_captured_arm_words`, LLE run s2) |
+| Engine before | The pan was decoded and ignored | VERIFIED (code) |
+| Port | `--synth-layer-pan`, default off. Gains on the layer voice sum, ahead of its effects | ASSUMED (placement) |
+
+This corrects finding 3 of [lle-synth-layer-gain-path](lle-synth-layer-gain-path.md) ("there is no layer pan"). That run edited the `pan` key of the JSON, which `ns4 convert` does not write back into a program, so the two files were identical and nothing was tested.
+
+## 2. LLE output against the field
+
+A one-layer PURE saw program, effects off, level over the render:
+
+| Field | Position | Left dB | Right dB |
+|---:|---:|---:|---:|
+| 0 | 0 | -39.71 | -39.71 |
+| 4 | +4 | -40.11 | -39.34 |
+| 32 | +32 | -44.90 | -37.69 |
+| 96 | -32 | -37.69 | -44.90 |
+| 124 | -4 | -39.34 | -40.11 |
+
+At +32 the law gives 0.5496 (-5.20 dB) and 1.2607 (+2.01 dB); the run reads -5.19 and +2.02 dB.
+
+```bash
+cargo build --release -p nord-core --bin ns4
+cargo build --release -p nord-tools --bin lle_engine_run
+# PROGRAM.ns4p with every effect off (the tool refuses one with an effect on)
+uv run --with numpy --with scipy python tools/synth_layer_pan_probe.py PROGRAM.ns4p --lle-dir DIR --work W --raw 0,4,32,96,124
+```
+
+## 3. Width against the LLE
+
+Side over mid in dB, effects on, held C4; LLE values from the census. 191 programs with a synth layer; `gap` is `|native - LLE|`, `excess` the census measure `sum(max(gap / 10 - 1, 0))`. EMPIRICAL (one run).
+
+| Set | Native flags | Median gap | Over 10 dB | Excess |
+|---|---|---:|---:|---:|
+| All 191 | default | 5.8 | 58 | 43.8 |
+| All 191 | unison switches | 2.9 | 37 | 25.2 |
+| All 191 | unison switches and `--synth-layer-pan` | 2.8 | 33 | 19.9 |
+| 22 with a pan | default | 6.6 | 6 | 5.8 |
+| 22 with a pan | unison switches | 1.9 | 4 | 5.4 |
+| 22 with a pan | unison switches and `--synth-layer-pan` | 1.4 | 0 | 0.0 |
+
+Unison switches: `--synth-stage-unison --synth-unison-weights --synth-unison-sync`, with `NS4_WAVE_TABLES` set. A pan counts when any of the three fields of the program is not 0. Examples: `PWM Pan Pad` (-60, +60) reads -30 dB (mono) without the flag, 0.7 dB with it, LLE 0.8; `Newschool Old J3` -30, -1.5, LLE -0.2.
+
+## Not covered
+
+- Arp pattern pan (`Moving Chords`, `Synth Engine`): a separate path ([arp-pan-lanes](arp-pan-lanes.md)). Native pans the steps too; the census note is 0.6 s, one or two steps, and which step sounds first depends on the clock position and KB Sync (D1382), so their width gap is not evidence of a missing stage (EMPIRICAL).
+- FM unison: with the existing `--synth-fw-fm` the effects-off width reads -11.8 dB on `Rich FM Pad Whl` (LLE -10.2) and -21.4 dB on `Melody Pad` (LLE -20.1), where the default is mono. `--synth-fm-unison` (copies of the placeholder voice) reads +2.5 and -7.4, too wide (EMPIRICAL).
+- Organ and piano layer pan.
+
+## Implications
+
+- `--synth-layer-pan` is a default candidate: it follows a VERIFIED law and removes every over-limit width gap of the panned programs.
+
+## Follow-ups
+
+- Find where the firmware applies the gains relative to the layer effects.
+- SUPER stage unison is wider than the LLE on some programs (`Super Org Punch` -5.5 against -22.5, `Lush Pluck Whl` -14.3 against -21.7, `Shoreline Whl` -8.6 against -25.2, effects off): the channel allocation and phases of [synth-stage-unison](synth-stage-unison.md) "Not covered".

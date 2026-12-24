@@ -138,6 +138,11 @@ impl LayerFxChain {
         self.synth_cabs = Some(cabs);
     }
 
+    /// Whether [`Self::set_synth_cabs`] ran.
+    pub(crate) fn has_synth_cabs(&self) -> bool {
+        self.synth_cabs.is_some()
+    }
+
     /// The response the amp stage of this chain runs instead of the organ and piano one.
     pub(crate) fn synth_cab_taps(&self, kind: u8) -> Option<&'static [f32; LEN]> {
         if !self.firmware_fx.synth_cab || self.delay_unit != DelayUnit::Synth {

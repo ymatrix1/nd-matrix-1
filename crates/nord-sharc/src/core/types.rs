@@ -30,7 +30,7 @@ pub struct Flags {
 }
 
 /// Loop stack entry of `DO ... UNTIL cond` (`arith_loop`) and `DO ... UNTIL LCE`.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub(crate) struct LoopFrame {
     pub(crate) start: u32,
     /// Bits 31:24 of the top-of-loop entry as `PCSTK` reads it; `start` holds the address.
@@ -54,7 +54,7 @@ pub(crate) struct LoopFrame {
 }
 
 /// A delayed branch waiting for its two delay-slot instructions to finish.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct Pending {
     /// Steps left including the one that issued the branch (3 = just issued).
     pub(crate) slots: u8,

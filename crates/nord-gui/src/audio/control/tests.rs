@@ -362,7 +362,7 @@ fn link_records_before_attach_then_replays_in_order() {
         value: 64,
     });
     assert_eq!(rx.len(), 1, "the control op is deferred, not forwarded");
-    link.attach(48_000.0, tx.clone());
+    assert_eq!(link.attach(48_000.0, tx.clone(), &rx), None);
     assert!(link.is_active());
     let kinds: Vec<_> = rx.try_iter().collect();
     assert_eq!(kinds.len(), 2, "plain command plus the replayed swap");

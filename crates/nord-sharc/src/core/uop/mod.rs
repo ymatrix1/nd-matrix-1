@@ -9,6 +9,7 @@
 //! Nothing here runs unless a caller arms it with `Core::enable_uop`. This module only declares
 //! the tree; the one wiring test below pins that the disabled engine changes nothing.
 pub mod config;
+mod discover;
 pub mod drive;
 pub mod exec;
 #[cfg(test)]
@@ -25,6 +26,7 @@ pub mod types;
 pub mod verify;
 
 pub use config::{UopBuildReport, UopConfig, UopError, UopStats};
+pub(crate) use discover::Discovery;
 pub use exec::profile::UopProfile;
 pub(crate) use hot::UopHot;
 pub(crate) use run::UopRun;

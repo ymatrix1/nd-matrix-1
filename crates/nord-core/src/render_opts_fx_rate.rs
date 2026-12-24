@@ -78,20 +78,26 @@ mod tests {
     }
 
     #[test]
-    fn compressor_limiter_is_opt_in_parses_describes_and_applies_exactly() {
-        assert!(!FirmwareOptions::default().fx.compressor_limiter);
-        assert!(!FirmwareOptions::firmware_all().fx.compressor_limiter);
+    fn compressor_limiter_is_on_by_default_parses_describes_and_applies_exactly() {
+        assert!(FirmwareOptions::default().fx.compressor_limiter);
+        assert!(FirmwareOptions::firmware_all().fx.compressor_limiter);
         assert!(!FirmwareOptions::legacy_all().fx.compressor_limiter);
-        let o = FirmwareOptions::from_args(&args(&["--fx-compressor-limiter"])).unwrap();
-        assert!(o.fx.compressor_limiter && o.summary().contains("fx-compressor-limiter"));
+        let old = FirmwareOptions::from_args(&args(&["--fx-compressor-limiter"])).unwrap();
+        assert!(
+            old.fx.compressor_limiter,
+            "the opt-in spelling stays accepted"
+        );
+        let off = FirmwareOptions::from_args(&args(&["--legacy-compressor-limiter"])).unwrap();
+        assert!(!off.fx.compressor_limiter);
+        assert!(off.summary().contains("legacy-compressor-limiter"));
         let mut e = Stage4Engine::new(48_000.0);
-        o.apply_to(&mut e);
-        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.compressor_limiter));
-        FirmwareOptions::default().apply_exact(&mut e);
+        off.apply_to(&mut e);
         assert!(e
             .fx_chains
             .iter()
             .all(|c| !c.firmware_fx.compressor_limiter));
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(e.fx_chains.iter().all(|c| c.firmware_fx.compressor_limiter));
     }
 
     fn args(a: &[&str]) -> Vec<String> {

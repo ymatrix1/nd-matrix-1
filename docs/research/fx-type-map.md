@@ -244,6 +244,16 @@ uv run --with unicorn --with capstone python tools/fx_clients.py target/fw_unpac
 python tools/fx_amp_cabinet.py units target/amp_u3.csv target/amp_u4.csv
 ```
 
+**Why routine A is not transliterated (checked 2026-12-23).** `--fx-synth-cab` ports routine B as an equation on words read from the OS file and then computes an impulse response for the same 400 tap convolver. Doing that for routine A would give the response already in use:
+
+| Point | Evidence |
+|---|---|
+| The measured response is the routine | linear, shift invariant and channel independent in the oracle (above), so `h` is its whole behaviour; the taps are its output words |
+| Every user of routine A is covered | types 1..6 (3 cabinets); piano units get the same words (above); synth units run routine B (`--fx-synth-cab`); routine B's organ copy is the Leslie row (`fx/fw_leslie_callee.rs`) |
+| What is left against the oracle | the cut at 400 samples (99.9999 % of the energy within 369 samples or fewer, about -60 dB) and f32; a port through the same convolver keeps both |
+
+The one thing a port would change is where the numbers come from (the user's OS file instead of `fw_cabinet_taps.rs`, derived values under D20). That would be a provenance choice, not a sound change.
+
 ## 11. Amp level staging, Vox against the hardware, default and rotary drive
 
 **Where the 11 dB came from.** The missing cabinet. The Twin drive sections have about +12 dB of gain at 1 kHz and the cabinet response has an energy of 0.074 (white noise -11.3 dB; for the Vox spectrum the net chain is close to unity). No other gain stage between the organ output and the amp was needed: with the cabinet the RMS of `vox_fwamp` is +0.5 dB against the hardware (+11.6 dB without it).

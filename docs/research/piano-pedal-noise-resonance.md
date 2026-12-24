@@ -54,7 +54,7 @@ Reading (ASSUMED): the companion is the `.npdl` file and holds the recorded peda
 
 ## Implications
 
-- The noise thump in `piano.rs` imitates a recording; a port needs the companion files, and a synthetic replacement would stay invented.
+- The synthesis in `piano/pedal_noise/` (D1424) stands in for a recording; a port needs the companion files, and a synthetic replacement would stay invented.
 - The 12 resonators stay as they are.
 
 ## Follow-ups

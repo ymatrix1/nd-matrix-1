@@ -8,12 +8,13 @@
 //! patched. `meta.xml` is an ordinary entry: it stays byte-identical unless the caller puts a new
 //! one. ZIP64 archives can be copied unchanged but not edited.
 
+use super::atomic_file::write_atomically;
 use super::backup::Ns4BackupArchive;
 use super::container::CbinError;
 use super::crc32::crc32;
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
-use std::io::{self, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
+use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 pub(crate) const EOCD_SIG: [u8; 4] = [0x50, 0x4B, 0x05, 0x06];
@@ -354,8 +355,8 @@ pub fn rewrite_backup<R: Read + Seek, W: Write>(
     Ok(report)
 }
 
-/// [`rewrite_backup`] from `src` to `dst` on disk. `dst` must differ from `src`; a failed write
-/// removes the partial output.
+/// [`rewrite_backup`] from `src` to `dst` on disk. `dst` must differ from `src` and changes only
+/// when the whole archive was written ([`write_atomically`]).
 pub fn rewrite_backup_file(
     src: &Path,
     dst: &Path,
@@ -368,19 +369,9 @@ pub fn rewrite_backup_file(
     }
     let archive = Ns4BackupArchive::open(src)?;
     let mut reader = BufReader::new(File::open(src).map_err(|e| io_err("open input failed", e))?);
-    let mut writer =
-        BufWriter::new(File::create(dst).map_err(|e| io_err("create output failed", e))?);
-    let result = rewrite_backup(&archive, &mut reader, &mut writer, edits).and_then(|r| {
-        writer
-            .flush()
-            .map(|_| r)
-            .map_err(|e| io_err("flush failed", e))
-    });
-    if result.is_err() {
-        drop(writer);
-        let _ = std::fs::remove_file(dst);
-    }
-    result
+    write_atomically(dst, io_err, |writer| {
+        rewrite_backup(&archive, &mut reader, writer, edits)
+    })
 }
 
 #[cfg(test)]

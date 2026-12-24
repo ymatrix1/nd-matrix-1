@@ -16,7 +16,7 @@ use super::lane::{add, add2, bc, lane_sum, mul, mul2, pass2, sub, sub2, Win, F, 
 
 /// The `0.998` constant of the DC blocking steps (`0x3F7F6944`, an image word read from the
 /// routine's literal; VERIFIED: equals the 32 bit float of the oracle trace).
-const DC: F = 0x3F7F_6944 << 8;
+const DC: F = (f32::from_bits(0x3F7F_6944) as f64).to_bits();
 
 /// What the mixing section hands to the rest: `m1` the two lane sums of the first two matrix
 /// rows, `o` the output stage value pair.
@@ -120,7 +120,7 @@ mod tests {
     fn the_output_gain_scales_the_mix() {
         // gains and matrix stay zero, so the output is zero whatever the sums are
         let mut w = Win::zeroed();
-        let one = 0x3F80_0000u64 << 8;
+        let one = 1.0_f64.to_bits();
         assert_eq!(mix(&mut w, [one, one], [one, one]).o, [0, 0]);
     }
 }

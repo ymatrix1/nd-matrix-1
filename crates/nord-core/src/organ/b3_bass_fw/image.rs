@@ -155,7 +155,7 @@ impl BassImage {
         let alloc = if guard {
             AllocTables::read(code)?
         } else {
-            AllocTables::at(&[], &[0; 8])
+            AllocTables::at(&[], &[0; 9])
         };
         let scanner = scanner_tables(code, guard)?;
         let keys = key_tables(code, guard)?;

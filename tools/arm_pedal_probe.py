@@ -182,7 +182,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
             evs = pk.events(pk.decode_writes(rig.tick(step.ticks)))
             label = f"{step.kind}:{step.a}:{step.b}"
             lines = pk.rows(name, i, label, clock, evs)
-            quiet = f"{name},{i},{label},{clock},{clock * pk.TICK_US:.0f},none,,,,,,"
+            quiet = pk.quiet_row(name, i, label, clock)
             print("\n".join(lines) if lines else quiet)
             print(f"# {name} step {i} {label}: {summarize(evs)}")
             clock += step.ticks

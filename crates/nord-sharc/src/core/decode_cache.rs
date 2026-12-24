@@ -8,7 +8,12 @@ use super::{sign_extend, Core};
 use crate::visa::{bits, ureg_load, Insn, Kind};
 
 /// Number of slots in the direct-mapped decode cache (power of two).
-pub(super) const DECODE_CACHE_SIZE: usize = 4096;
+///
+/// EMPIRICAL: the DSP images run loops further apart than 4096 short words, which then evicted each
+/// other. OS v1.66 (FX, PNO, ORG), `lle_engine_run` interpreter, one note, 6000 ticks, median DSP
+/// time of 7 runs: 4096 11.30 s, 8192 9.76 s, 16384 9.09 s, 32768 8.59 s, 65536 8.58 s, 131072
+/// 8.48 s; same digest at every size (`docs/specs/sharc-core.md`). Speed only.
+pub(super) const DECODE_CACHE_SIZE: usize = 32768;
 const DECODE_CACHE_MASK: usize = DECODE_CACHE_SIZE - 1;
 
 /// Pre-decoded 23-bit compute operation (`T2a`, `T2b`, and pre-resolved `T2c`).
@@ -626,6 +631,18 @@ mod tests {
             .unwrap()
             .get(c.pc - 1, gen_before, false)
             .is_none());
+    }
+
+    #[test]
+    fn instructions_far_apart_stay_cached_together() {
+        // 4096 short words apart shared one slot of the former cache size
+        let mut c = core_with(&[0x0001]);
+        let (near, far) = (c.pc, c.pc + 4096);
+        c.fetch_and_cache(near, false);
+        c.fetch_and_cache(far, false);
+        let cache = c.decode_cache.as_ref().unwrap();
+        assert!(cache.get(near, c.code_gen, false).is_some());
+        assert!(cache.get(far, c.code_gen, false).is_some());
     }
 
     #[test]

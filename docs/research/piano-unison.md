@@ -70,11 +70,12 @@ So there is no routine to port: on these paths the ARM never turns Dyn Comp into
 ## Implications
 
 * `PianoLayer::firmware_unison` / `--piano-unison-fw` reproduces the voices, detune and pan ratios. Default unchanged (D22).
-* ASSUMED: gain is linear in the pan word (`0x5A / 0x70`, `0x26 / 0x70`), and the first word of a pair is the left channel.
+* VERIFIED (2026-12-23): the gain is linear in the pan word. The pairs are written to fields 19 and 20 of each voice's SMP record (records 80, 81, 82 for Velvet Grand note 60), the multipliers `F19` / `F20` of the gain update `L = (q * F19) >> 31`, `R = (q * F20) >> 31` ([smp-slew](smp-slew.md) s2, oracle-exact), and `F0` / `F1` scale bus words `+0` / `+1` ([smp-voice](smp-voice.md) s2). `tools/arm_piano_unison.py` prints the targets as `pan_targets`.
+* ASSUMED: bus word `+0` is the left output. No trace from the SMP bus to the DAC names the sides.
 * The core's fixed 3.5 / 7.0 / 11.5 cents stay as the default and have no firmware support.
 
 ## Follow-ups
 
-* Confirm pan law and channel order on the PNO receiver (LLE or hardware capture). The LLE's out-of-phase channels under Unison 1 (D450) are not explained by these words.
+* Confirm the left / right side on the output (hardware capture of one Unison note). The LLE's out-of-phase channels under Unison 1 (D450) are not explained by these words.
 * Dyn Comp on hardware: record one v6 piano note, soft and hard, at Dyn Comp off and 3 (OQ73).
 * Piano version and size gating (bean `ns4-pn7u`).

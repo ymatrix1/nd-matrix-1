@@ -34,6 +34,7 @@ mod fw_defaults;
 mod fw_defaults_table;
 mod fw_delay;
 mod fw_delay_analog;
+mod fw_delay_bus;
 mod fw_delay_chorus;
 mod fw_delay_ens;
 mod fw_delay_fade;
@@ -56,6 +57,7 @@ pub use drive_image::{
 mod fw_ens;
 mod fw_eq;
 mod fw_eq_stack;
+mod fw_eq_synth;
 mod fw_eq_tables;
 mod fw_eq_words;
 mod fw_ext40;
@@ -170,6 +172,8 @@ mod tests_chorus_golden;
 mod tests_compressor_golden;
 #[cfg(test)]
 mod tests_delay;
+#[cfg(test)]
+mod tests_delay_bus_scale;
 #[cfg(test)]
 mod tests_delay_golden;
 #[cfg(test)]
@@ -451,8 +455,8 @@ pub struct LayerFxChain {
     /// left untouched, so switching back resumes the rack as it was. Default `false` (bit-identical).
     pub bypass: bool,
     pub morph: FxMorphSet,
-    /// Firmware stages of the chain (`FirmwareFx::DEFAULT`: amp and Mod 2; the delay, compressor,
-    /// reverb, Mod 1 and EQ ports are opt-in). Mod 2 runs only for chains with the raw words.
+    /// Firmware stages of the chain (`FirmwareFx::DEFAULT` is `ALL`). Mod 2 runs only for chains
+    /// with the raw words.
     pub firmware_fx: FirmwareFx,
     /// 14 bit `kDlyRateClkDiv` value (`0..=16383`) of the program; read only with
     /// `firmware_fx.delay_time` (the engine sets it from the preset). `None`: engine time.
@@ -542,7 +546,7 @@ pub struct LayerFxChain {
     /// Whether the second detector threshold was last left at 0.0 (opt-in `compressor_limiter`).
     fw_comp_limiter: bool,
     clock_bpm: f32,
-    /// Opt-in `FirmwareFx::pump_clock_law`: the PNO clock word, owned by the chain so it runs on
+    /// `FirmwareFx::pump_clock_law` (on by default since D1314a): the PNO clock word, owned by the chain so it runs on
     /// every processed frame (Mod 1 off, PUMP type change, not yet synced) like the DSP's.
     pump_clock: fw_pump_clock::FwClock,
     pump_clock_word: u32,
@@ -606,6 +610,9 @@ pub struct LayerFxChain {
     /// (set by the engine; its low-pass cutoff differs).
     fw_delay_analog: fw_delay_analog::FwDelayAnalog,
     pub(crate) delay_unit: fw_delay_analog::DelayUnit,
+    /// Gain the firmware has in front of its delay (organ fader, piano bus word; set by the engine
+    /// per block). Applied by the chain with `FirmwareFx::delay_bus_scale`, by the mix without it.
+    pub(crate) pre_delay_gain: f32,
     delay_hp_state: [f32; 2],
     fdn_bufs: Box<[[f32; FDN_BUF_LEN]; FDN_SIZE]>,
     fdn_write_indices: [usize; FDN_SIZE],
@@ -781,6 +788,7 @@ impl LayerFxChain {
             fw_delay_line: fw_delay_line::FwDelayLine::default(),
             fw_delay_analog: fw_delay_analog::FwDelayAnalog::default(),
             delay_unit: fw_delay_analog::DelayUnit::default(),
+            pre_delay_gain: 1.0,
             delay_hp_state: [0.0; 2],
             fdn_bufs: crate::heap_array::zeroed_rows::<FDN_SIZE, FDN_BUF_LEN>(),
             fdn_write_indices: [0; FDN_SIZE],
@@ -907,8 +915,11 @@ impl LayerFxChain {
             );
         }
         let wet = self.bypass_ramp.advance(self.bypass);
+        // the frame the rack passes dry carries the gain it applies inside
+        let gain = self.in_rack_gain();
+        let dry = [frame[0] * gain, frame[1] * gain];
         if wet == 0.0 {
-            return frame;
+            return dry;
         }
         if self.idle.skips(frame) {
             return [0.0, 0.0];
@@ -917,8 +928,8 @@ impl LayerFxChain {
         self.idle.observe(frame, out);
         if wet < 1.0 {
             out = [
-                frame[0] + wet * (out[0] - frame[0]),
-                frame[1] + wet * (out[1] - frame[1]),
+                dry[0] + wet * (out[0] - dry[0]),
+                dry[1] + wet * (out[1] - dry[1]),
             ];
         }
         out
@@ -930,7 +941,9 @@ impl LayerFxChain {
         let [l1, r1] = self.process_mod1(frame[0], frame[1], inv_fs);
         let [l2, r2] = self.process_mod2(l1, r1, inv_fs);
         let [l3, r3] = self.process_amp_eq_comp(l2, r2, inv_fs);
-        let [l4, r4] = self.process_delay(l3, r3, bpm, inv_fs);
+        // The firmware's layer word sits here, so the delay line and the reverb hold faded samples.
+        let gain = self.in_rack_gain();
+        let [l4, r4] = self.process_delay(l3 * gain, r3 * gain, bpm, inv_fs);
         if self.bypass_reverb {
             return [l4, r4];
         }

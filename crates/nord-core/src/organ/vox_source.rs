@@ -103,6 +103,14 @@ impl VoxSource {
                 .process(dot(notes, &self.block) + dot(buckets, &self.buckets))
     }
 
+    /// Silences the source at once (All Sound Off); the oscillators keep running free.
+    pub(super) fn cut(&mut self) {
+        self.block.fill(0.0);
+        self.buckets.fill(0.0);
+        self.active = false;
+        self.output.cut();
+    }
+
     /// `true` when the last weights were all zero and the output sections have decayed.
     pub fn is_idle(&self) -> bool {
         !self.active && self.output.is_idle()

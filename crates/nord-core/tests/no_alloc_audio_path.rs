@@ -211,6 +211,7 @@ fn the_firmware_fm_voice_never_touches_the_heap() {
     let mut s = SynthLayer::new(48_000.0);
     s.osc_mode = SynthOscMode::Fm;
     s.fw_fm_voice = true;
+    s.fm_note_phases = true;
     // Normally built by the decoded-layer import (`synth_params.rs`), not the audio thread.
     s.fw_fm_program = FmProgram::select(1, 0, 8);
     assert!(

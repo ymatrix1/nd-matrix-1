@@ -5,7 +5,9 @@ use super::Core;
 impl Core {
     /// First difference between the complete architectural state of `self` and `other`,
     /// including what `compare_full_state` cannot see: PEy flags and multiplier results, the
-    /// effective float extensions, ASTAT extras, STKY, USTAT and the interrupt latches.
+    /// effective float extensions, ASTAT extras, STKY, USTAT, the interrupt latches and the
+    /// contents of the loop, call and status stacks and of the pending delayed branch. Memory is
+    /// not compared (see [`Core::hash_state`]).
     pub fn state_mismatch(&self, other: &Core) -> Option<String> {
         fn ext(c: &Core, y: bool) -> [u64; 16] {
             let (r, fx) = if y { (&c.s, &c.fx_y) } else { (&c.r, &c.fx) };
@@ -47,9 +49,10 @@ impl Core {
         same!("irq stall", self.irq.stall, other.irq.stall);
         same!("irq idle", self.irq.idle, other.irq.idle);
         same!("irq window", self.irq.window_len, other.irq.window_len);
-        same!("pending", self.pending.is_some(), other.pending.is_some());
-        same!("loops", self.loops.len(), other.loops.len());
-        same!("call depth", self.call_stack.len(), other.call_stack.len());
+        same!("pending", self.pending, other.pending);
+        same!("loops", self.loops, other.loops);
+        same!("call stack", self.call_stack, other.call_stack);
+        same!("status stack", self.sys.status, other.sys.status);
         None
     }
 }
@@ -158,5 +161,36 @@ mod tests {
         a.fx.tag[3] = a.r[3];
         a.fx.lo[3] = 0x80;
         assert!(a.state_mismatch(&b).unwrap().starts_with("f40 x"));
+    }
+
+    #[test]
+    fn state_mismatch_sees_stack_contents_at_equal_depth() {
+        use super::super::types::{LoopFrame, Pending};
+        let core = |ret: u32, end: u32, target: u32, status: u32| {
+            let mut c = Core::new(&[]);
+            c.call_stack.push(ret);
+            c.loops.push(LoopFrame {
+                end,
+                ..LoopFrame::default()
+            });
+            c.pending = Some(Pending {
+                slots: 2,
+                target,
+                call: false,
+            });
+            c.sys.status.push([status, 0, 0]);
+            c
+        };
+        let a = core(1, 2, 3, 4);
+        assert_eq!(a.state_mismatch(&core(1, 2, 3, 4)), None);
+        for (other, what) in [
+            (core(9, 2, 3, 4), "call stack"),
+            (core(1, 9, 3, 4), "loops"),
+            (core(1, 2, 9, 4), "pending"),
+            (core(1, 2, 3, 9), "status stack"),
+        ] {
+            let m = a.state_mismatch(&other).expect(what);
+            assert!(m.starts_with(what), "{what}: {m}");
+        }
     }
 }

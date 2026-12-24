@@ -6,7 +6,7 @@
 
 ## 1. Method
 
-The reference is the engine on the baseline tiers (interpreter on both sides, single-thread `AudioBus`). `Tap` wraps every chip as a `BusNode`, so the digest of each chip output, the host buffer and `LleEngine::digest()` (ARM state hash, routing counters, registers and data window of every core) come from one run. Digest = FNV-1a 64 over sample bits plus frames, non-finite count, peak, first non-zero frame.
+The reference is the engine on the baseline tiers (interpreter on both sides, single-thread `AudioBus`). `Tap` wraps every chip as a `BusNode`, so the digest of each chip output, the host buffer and `LleEngine::digest()` (ARM state hash, routing counters, state and memory of every core) come from one run. Digest = FNV-1a 64 over sample bits plus frames, non-finite count, peak, first non-zero frame.
 
 | Check | How | Needs firmware |
 |---|---|---|

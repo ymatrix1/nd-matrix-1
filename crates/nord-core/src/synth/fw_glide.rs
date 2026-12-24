@@ -1,4 +1,5 @@
-//! The firmware's glide (opt-in `--synth-glide-law`, `docs/research/synth-glide-law.md`).
+//! The firmware's glide (on by default since D1314, `--legacy-glide-law`;
+//! `docs/research/synth-glide-law.md`).
 //!
 //! PNO core 2 latches one step when a voice's target pitch changes and adds it once per pass until
 //! the target is reached: `step = T(i) * (0.47 + 0.03 D)` semitones, `i = raw - 64` the Glide knob
@@ -72,13 +73,15 @@ mod tests {
     #[test]
     fn a_layer_latches_the_firmware_speed_only_with_the_flag() {
         let mut s = SynthLayer::new(48_000.0);
+        assert!(s.glide_law, "on by default since D1314");
+        s.glide_law = false;
         s.mono = true;
         s.glide_sec = 0.135; // knob 2.6, raw 33
         s.note_on(48, 100);
         s.note_on(72, 100);
         assert!(s.voices.iter().all(|v| v.glide_rate == 0.0));
         for _ in 0..20_000 {
-            s.render_frame(); // the default glide lands on note 72
+            s.render_frame(); // the earlier glide lands on note 72
         }
         s.glide_law = true;
         s.note_on(48, 100);

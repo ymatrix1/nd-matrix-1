@@ -329,8 +329,8 @@ fn the_default_path_is_byte_identical_to_chips_without_the_tier_wrapper() {
 /// hardware. A change to the fixture, the script or the digest definition changes it on purpose:
 /// re-record it then and say why in the commit.
 const GOLDEN: [u64; 4] = [
-    0x7059_6269_57a0_3e64,
-    0xc816_cff6_40d2_d074,
-    0xe56b_478c_a1df_e157,
-    0x3781_4866_3e53_3bd7,
+    0x9a57_917e_c43e_ef8e,
+    0x175a_f7dd_d76d_2ed0,
+    0x3e42_e70d_1014_f18d,
+    0x56f6_f692_4303_da7e,
 ];

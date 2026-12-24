@@ -1,6 +1,7 @@
 //! The ARM0 side of the engine behind a trait, so the engine runs against the real firmware
 //! machine ([`Arm0`]) or a scripted fake (unit tests, no firmware).
 
+use crate::arm_faults::ArmFaults;
 use crate::arm_tier;
 use crate::display::DisplayMirror;
 use crate::panel_analog;
@@ -51,7 +52,8 @@ pub struct ArmTierStats {
 
 /// What the engine needs from ARM0.
 pub trait ArmHost {
-    /// Runs one timer tick of virtual time.
+    /// Runs one timer tick of virtual time. An error is a CPU stop or a fatal failure the
+    /// machine counted since the last tick (`arm_faults`).
     fn tick(&mut self) -> Result<(), String>;
     /// Appends the DSP messages completed since the last call to `out`.
     fn take_messages(&mut self, out: &mut Vec<Message>);
@@ -197,6 +199,8 @@ pub struct Arm0 {
     keys: PanelKeys,
     /// OLED mirror, when [`crate::display::install`] ran before the boot.
     display: Option<Box<DisplayMirror>>,
+    /// The failure counters already reported (`arm_faults`).
+    faults: ArmFaults,
     /// Counters of the tier periods that ended (a new `SbState` starts at zero).
     banked: ArmTierStats,
 }
@@ -299,6 +303,7 @@ impl Arm0 {
             d.refresh(&mut m);
         }
         Self {
+            faults: ArmFaults::after_boot(&m),
             machine: m,
             idle: IdleStats::default(),
             tick_insns: TICK_INSNS,
@@ -358,7 +363,12 @@ impl ArmHost for Arm0 {
             ),
         };
         match stop {
-            Stop::Budget => Ok(()),
+            Stop::Budget => {
+                if let Some(w) = self.faults.check(&self.machine)? {
+                    eprintln!("{w}");
+                }
+                Ok(())
+            }
             s => Err(format!(
                 "ARM0 stopped: {s:?} at pc {:#x}",
                 self.machine.cpu.pc()
@@ -440,7 +450,7 @@ impl ArmHost for Arm0 {
     }
 
     /// A new tier starts from an empty trace cache: the baseline ticks pop `Mem::stale_code`
-    /// without telling the state, so traces kept from before would be stale. The counters of the
+    /// without recording it, so traces kept from before would be stale. The counters of the
     /// period that ends are kept ([`ArmHost::tier_stats`] sums all periods).
     fn set_tier(&mut self, tier: ArmTier) -> Result<(), String> {
         if tier == ArmTier::Native && !cfg!(feature = "sb-native") {
@@ -451,6 +461,8 @@ impl ArmHost for Arm0 {
         self.banked = self.counters();
         let (sb, native) = arm_tier::new_state(tier);
         self.sb = sb;
+        // the next tier tick attaches a recording placeholder; the baseline needs none
+        self.machine.sb = SbState::default();
         self.native_active = native;
         self.tier = tier;
         Ok(())

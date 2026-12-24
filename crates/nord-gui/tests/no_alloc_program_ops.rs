@@ -26,10 +26,11 @@ fn rig() -> (
     Stage4Engine,
 ) {
     let (handle, rx) = AudioHandle::standalone();
-    handle
+    let replay = handle
         .control()
         .expect("standalone handle has a control link")
-        .attach(48_000.0, handle.cmd_sender.clone());
+        .attach(48_000.0, handle.cmd_sender.clone(), &rx);
+    assert_eq!(replay, None, "the first attach replays nothing");
     (handle, rx, standalone_engine(48_000.0))
 }
 

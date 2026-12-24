@@ -57,6 +57,15 @@ def pan_pairs(words: list[tuple[int, int]]) -> list[tuple[int, int]]:
     return pairs
 
 
+def pan_targets(words: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """`(record, field)` of every pan word among `(address, value)` messages: the SMP voice record
+    fields the words land in (19 and 20 are the gain multipliers `F19` / `F20`)."""
+    import arm_smp_slew_init as si
+
+    hits = (si.decode(address & 0xFFFFFFF) for address, value in words if value in PAN_VALUES)
+    return [hit for hit in hits if hit is not None]
+
+
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - drives the firmware
     import arm_edit_capture as ec
     import arm_keydown as kd
@@ -101,6 +110,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - drives the
                 "steps": step_ratios(words),
                 "levels": levels(words),
                 "pans": pan_pairs(words),
+                "pan_targets": pan_targets(words),
             }
             print(json.dumps(row), flush=True)
     return 0

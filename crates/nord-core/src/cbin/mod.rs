@@ -2,6 +2,7 @@
 //!
 //! Spec: `docs/specs/cbin-and-presets.md`
 
+mod atomic_file;
 pub mod backup;
 pub mod backup_presets;
 pub mod backup_store;

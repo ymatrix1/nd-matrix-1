@@ -214,3 +214,27 @@ The packed word at `0xE1202 + k` ([data/sty-send-map.csv](data/sty-send-map.csv)
 No sound parameter is named for any of these.
 
 Bytes 79..84 stay open. Factory data (`tools/sty_env_score.py`, 213 layers): the stored Amp release equals byte 79 in 137 layers and the largest of 79..81 in 138, so these do not separate the two, and `SampleStyle` is unchanged. Attack knob 0 with byte 88 clear is stored by 173. The stored Amp decay is none of bytes 85..87 in any of the 101 layers whose bytes are not all 127, which agrees with the velocity reading. The engine does not model the table.
+
+## The DSP reader of the No Dyn word (OQ78)
+
+Checked 2026-12-24, OS v1.66, `lle_engine_run` with `--sample-sty`. PNO core 2 reads `DM(0xC15BB)` at pc `0x1204df` and `0x1205e4` (`--rwatch`); ORing it was read in the PNO core 2 listing (not committed).
+
+| pc | Code, read statically | Effect with the word at full scale | Tag |
+|---|---|---|---|
+| `0x1204df` | the word is ORed into the velocity weight `w` before the fields above are computed | the per-key floor position and the zero/full velocity blend of bytes 47..75 use `w = 1` | VERIFIED (run, below) |
+| `0x1205e4` | the word, `w` and `DM(0xC1B3A)` are ORed into the factor of a one-sided step on the value at `0xC2724` | the step is taken whole; what the value does is not traced | EMPIRICAL (run), meaning open |
+
+`tools/sample_dyn_check.py` plays key 60 at velocity 30 and 127 with `kSmpDynamic` 0 to 3, amp velocity 3 and filter velocity on (6 single layer cases of `sample_pitch_native`: 5 as below, 1 skipped because its program velocities do not follow the key).
+
+| Stored | `0xC15BB` | Sample fields `0xE06E9..0xE06F0` | Program amp (`0xC10B4`) and filter (`0xC2723`) velocity | Start (`synth-sample-loop-words.md`) |
+|---|---|---|---|---|
+| 0 | 0 | follow the key (flat in one sample) | follow the key | `w1` |
+| 1 | full | equal to value 0 at velocity 127, for both keys | as value 0 | `w1` |
+| 2 | full | equal to value 0 at velocity 127, for both keys | as value 0 | `w2` |
+| 3 | 0 | as value 0 | as value 0 | `w2` |
+
+So in the DSP, No Dyn removes the velocity dependence of the sample's own `\0sty` fields and leaves the program's amp and filter velocity alone. Stored 3 is the Fast Atk start without No Dyn, and stored 2 is both. Which panel label each stored value has is not read from the firmware.
+
+Zone choice is not settled. Every sample of the 103 measured has one velocity range per key. A copy of one map with a second range for the played zone sent the same stroke at velocity 30 and 127, with value 0 as with value 1, and a copy with every zone split sounded no note. Neither run says how the ARM picks a velocity layer.
+
+With `--sample-pitch fw` the engine therefore gives amp and filter velocity the key's velocity under every value, and picks the zone by the key under value 3 (`synth/sample_dyn.rs`). The zone under value 1 stays at velocity 100, and under value 2 it still follows the key although that value sets the No Dyn word too (both ASSUMED, unchanged). The engine has no model of the `\0sty` fields that No Dyn does change.

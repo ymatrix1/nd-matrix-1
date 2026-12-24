@@ -29,6 +29,8 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 
 ## 2. Native against the LLE
 
+The table was measured with the oracle of before D1404, whose organ lane lost the right channel ([lle-fx-routing](lle-fx-routing.md) s9). It was not re-measured: read the difference between the columns, not the levels.
+
 `B3 Dual Samba`, organ only, effects off, rotary as programmed, velocity 100. Dry third-octave colour gap (`tools/lle_census_audio.py`), mean absolute dB. The oracle script must carry the note (`run_oracle(..., script=...)`; its default is note 60).
 
 | Note | Default | `--organ-octave-limit` | B3 options | B3 options and limit |

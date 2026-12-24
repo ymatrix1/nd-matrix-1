@@ -157,6 +157,11 @@ impl ProgramState {
                 &self.synth_cutoff_morph[idx - 4],
                 dec,
             );
+            // the base keeps its raw field unless the engine's position differs from it
+            let raw = (dec.pan * 127.0).round() as u8;
+            if crate::synth::layer_pan_position(raw) != synth.layer_pan {
+                dec.pan = f32::from(crate::synth::layer_pan_raw(synth.layer_pan)) / 127.0;
+            }
             level(
                 &mut dec.level,
                 &mut dec.level_morph,
@@ -321,5 +326,21 @@ mod tests {
             .import_live_bytes(&prog.to_live_cbin_file(8).unwrap().to_bytes(), 48_000.0_f32)
             .is_err());
         assert!(live.import_live_bytes(b"nope", 48_000.0_f32).is_err());
+    }
+
+    #[test]
+    fn a_changed_layer_pan_is_stored_and_an_unchanged_one_keeps_its_raw_field() {
+        let mut prog = base();
+        prog.synth.layer_a.pan = 68.0 / 127.0;
+        // raw 64 is beyond the range: heard as -60, stored as it was
+        prog.synth.layer_b.pan = 64.0 / 127.0;
+        let mut e = Stage4Engine::new(48_000.0);
+        e.synth_a.layer_pan = -60;
+        e.synth_b.layer_pan = -60;
+        e.synth_c.layer_pan = 17;
+        let out = e.export_program(&prog);
+        assert_eq!(out.synth.layer_a.pan, 68.0 / 127.0);
+        assert_eq!(out.synth.layer_b.pan, 64.0 / 127.0);
+        assert_eq!(out.synth.layer_c.pan, 17.0 / 127.0);
     }
 }

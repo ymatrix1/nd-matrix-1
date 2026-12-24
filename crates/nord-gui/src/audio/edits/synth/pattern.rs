@@ -22,7 +22,7 @@ pub enum PatternParam {
     Gate { step: u8, eighths: u8 },
     /// Tie of `step` (gate code `Q`): the step's note is held into the next step. Only a full
     /// step (`8` eighths) can tie; the engine keeps the flag as given, the UI sends it after the
-    /// gate. No host parameter carries it yet (the plugin editor ignores it).
+    /// gate. In the plugin it is the host parameter `synthp_step_tie_<step 1..16>_<layer 1..3>`.
     Tie { step: u8, on: bool },
     /// Accent of `step` (ARP page 4).
     Accent { step: u8, on: bool },

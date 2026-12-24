@@ -443,6 +443,9 @@ fn run_once(a: &Args, tiers: EngineTiers, first: bool) -> Result<Outcome, String
     if let Some(x) = &fault {
         let _ = writeln!(out, "FAULT: {x}");
     }
+    if let Some(m) = e.arm.machine_dbg() {
+        let _ = writeln!(out, "{}", report::masked_line(m.irq_while_masked));
+    }
     if first {
         let _ = writeln!(out, "ARM insns {}", e.arm.insns());
     }

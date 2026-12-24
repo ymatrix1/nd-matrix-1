@@ -21,7 +21,7 @@
 //!
 //! `FLANG` variation: the port starts type 3 from the words of type 2, which includes the stereo
 //! flag `c[-3] = 1`; the firmware has 0 there (mono). `FirmwareFx::mod2_variation_words` (default
-//! off) writes it (`docs/research/fx-mod2-variations.md`).
+//! since D1314b) writes it (`docs/research/fx-mod2-variations.md`).
 
 use super::fw_call::CallFrames;
 use super::fw_chorus::{CTX_I1, RING_BASE};

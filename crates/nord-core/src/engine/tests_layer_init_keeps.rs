@@ -29,8 +29,11 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         piano_slew: true,
         piano_dyn_comp: true,
         piano_dyn_comp_law: true,
+        piano_extra_mute: true,
+        piano_harpsichord_touch: true,
         piano_soft_release: true,
         piano_string_res_gate: true,
+        piano_release_time: true,
         piano_key_up: true,
         piano_stream_edges: true,
         piano_unison: true,
@@ -40,6 +43,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         sample_deemphasis: true,
         program_fx_global: true,
         program_performance: true,
+        zone_transposed_key: true,
         measured_laws: true,
         synth_p: Some(synth_p),
         synth_shape_milli: Some(300),
@@ -49,6 +53,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_unison_weights: true,
         synth_stage_unison: true,
         synth_unison_sync: true,
+        synth_layer_pan: true,
         synth_fm_unison: true,
         synth_filter_gain: true,
         synth_fw_env_law: true,
@@ -63,6 +68,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_legacy_ladder_step: true,
         synth_wave_bank: true,
         synth_fw_fm: true,
+        synth_fm_phases: true,
         synth_knob_words: true,
         synth_fw_cutoff: true,
         synth_fixed_osc_ctrl: true,
@@ -89,6 +95,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         farfisa_processor: Some(true),
         b3_bass_processor: Some(true),
         b3_bass_exact: Some(true),
+        b3_bass_leak: Some(true),
         b3_percussion_gain: Some(true),
         b3_percussion_envelope: Some(true),
         b3_processor: Some(true),
@@ -195,6 +202,11 @@ fn layer_init_keeps_the_global_settings_and_run_options() {
         assert_same(&at("Piano B"), &kept.piano_b, &reference.piano_b);
         assert_same(&at("Organ A"), &kept.organ_a, &reference.organ_a);
         assert_same(&at("Organ B"), &kept.organ_b, &reference.organ_b);
+        // a run option on the engine itself, not on a layer
+        assert_eq!(
+            kept.zone_transposed_key, options.zone_transposed_key,
+            "{name}: zone test"
+        );
     }
 }
 

@@ -159,6 +159,6 @@ fn cubic_and_strokes_without_a_record_are_untouched() {
 }
 
 #[test]
-fn the_switch_is_off_by_default() {
-    assert!(!PianoLayer::new(48_000.0).firmware_stream_edges);
+fn the_switch_is_on_by_default() {
+    assert!(PianoLayer::new(48_000.0).firmware_stream_edges);
 }

@@ -25,6 +25,7 @@ mod arp_order;
 mod arp_pool;
 pub mod arp_rate;
 mod arp_step_law;
+mod cut;
 mod dsp;
 pub mod filter_gain;
 mod fm_unison;
@@ -77,6 +78,7 @@ pub(crate) mod fw_wave_words;
 mod gain_dezip;
 mod hw_saw;
 mod key_velocity;
+mod layer_pan;
 mod measured;
 mod p_block;
 mod p_lle;
@@ -155,6 +157,7 @@ pub use hw_saw::{firmware_blep_step, firmware_saw, firmware_saw_fade, SawModel};
 pub use key_velocity::{
     key_velocity_g, key_velocity_g_fit, key_velocity_gain, KEY_CURVE_SATURATION, KEY_VELOCITY_G,
 };
+pub use layer_pan::{layer_pan_gains, layer_pan_position, layer_pan_raw, LAYER_PAN_MAX};
 pub use measured::{
     supersaw_outer_cents, supersaw_voice_ratio, ENV_DECAY_TAU_FRACTION_MEASURED,
     FILTER_ENV_OCTAVES_MEASURED, OSC_ENV_PITCH_OCTAVES_MEASURED, SUPERSAW_OUTER_CENTS,
@@ -410,6 +413,10 @@ pub struct SynthLayer {
     /// Opt-in `--synth-unison-sync`: the unison voices of an ANALOG layer start in phase, as the
     /// oscillator phases do in the firmware at key-down (`docs/research/synth-unison-phase.md`).
     pub unison_sync: bool,
+    /// Stored layer pan of the program, -60 (left) to 60 (right).
+    pub layer_pan: i8,
+    /// Opt-in `--synth-layer-pan`: `layer_pan` is heard (`layer_pan.rs`).
+    pub layer_pan_law: bool,
     /// Start phases of the voice channels from the OS update file (`p_start_phases.rs`), set with
     /// the switch above; `None` keeps the ASSUMED spread.
     pub stage_unison_phases: Option<std::sync::Arc<p_start_phases::StartPhases>>,
@@ -440,7 +447,7 @@ pub struct SynthLayer {
     /// unison sum (`1 / sqrt(N)` by default). The hardware lane weights are a unit-norm rotation
     /// (`docs/research/synth-unison-level.md`), the native sum keeps half that power per channel.
     pub unison_gain: f32,
-    /// Opt-in (default off, `--synth-unison-weights`): the analog and wavetable unison sums are as
+    /// Default since D1314a (`--legacy-synth-unison-weights`): the analog and wavetable unison sums are as
     /// loud as one voice, as the firmware words make them: `unison_gain` is applied to a per-voice
     /// gain of `sqrt(2 / N)` instead of `1 / sqrt(N)` (`synth_tables::unison_voice_gain`).
     /// SAMPLES are not affected.
@@ -504,7 +511,7 @@ pub struct SynthLayer {
     /// both decay records are those of the settled tables, with no 0.5 floor (D1153, D1380).
     /// Strip chain only.
     pub fw_adr_law: bool,
-    /// Opt-in (default off, `--synth-settled-rates`, D237): the strip chain reads the settled rate
+    /// Default since D1314a (D237, `--legacy-synth-settled-rates`): the strip chain reads the settled rate
     /// tables (`fw_env_settled.rs`) without the rest of `fw_adr_law`.
     pub settled_rates: bool,
     /// Strip chain only, opt-in (default off, `--synth-stage3`): a `filter_raw3` layer runs the
@@ -525,11 +532,15 @@ pub struct SynthLayer {
     /// (`synth_params.rs`), not duplicated per voice (TD-05). `None` when the selection has no
     /// captured table. Read only when `fw_fm_voice` is on.
     pub fw_fm_program: Option<FmProgram>,
+    /// With `fw_fm_voice`, opt-in (default off, `--synth-fm-phases`): a new note sets the operator
+    /// phases as the DSP does (`fw_fm::phases`) instead of starting them at zero. The engine voice
+    /// slot takes the firmware voice record of the same number (ASSUMED).
+    pub fm_note_phases: bool,
     /// Strip chain only, on by default since D57: the envelope rate indices come straight from the
     /// stored knobs (`strip_knobs`, `fw_knob_laws.rs`: index = knob - 64, VERIFIED run) instead of
     /// the ASSUMED displayed-time search of `strip_map.rs`. Layers without knobs keep the search.
     pub knob_laws: bool,
-    /// `--synth-knob-words` (opt-in, D490): the static cutoff goes through the firmware word
+    /// Default since D1314a (D490, `--legacy-synth-knob-words`): the static cutoff goes through the firmware word
     /// (`fw_knob_words.rs`) instead of the display-Hz strip inverse. Needs the strip chain.
     pub knob_words: bool,
     /// `--synth-fw-cutoff` (opt-in): the whole firmware cutoff path of the strip chain: knob word
@@ -550,9 +561,8 @@ pub struct SynthLayer {
     /// Opt-in: every strike takes a new voice, as the ARM's allocator does
     /// (`docs/research/synth-sustped.md` s4). Off: the voice of the same note is retriggered.
     pub firmware_restrike: bool,
-    /// Opt-in `--sample-deemphasis`: play each stroke through the SY unpacker's tail filter
-    /// (`cbin::sample_tail`, VERIFIED selector and filter; D1317). Off by default until the D22
-    /// clip guard runs.
+    /// On by default since D1314b: play each stroke through the SY unpacker's tail filter
+    /// (`cbin::sample_tail`, VERIFIED selector and filter; D1317).
     pub sample_deemphasis: bool,
     strip_cache: Option<(StripKey, StripParams)>,
     ctrl_counter: u32,
@@ -561,19 +571,20 @@ pub struct SynthLayer {
     /// sound. An explicit panel width edit clears it; Osc Ctrl knob and morph writes do not.
     /// VERIFIED: the ARM writes the width word per wave type (`synth-p-words.csv`, types 3..5).
     pub pure_pulse_width: Option<f32>,
-    /// WAVE and PURE pulse sounds ignore Osc Ctrl, as the DSP stages do (OQ67, opt-in).
+    /// WAVE and PURE pulse sounds ignore Osc Ctrl, as the DSP stages do (OQ67). On by default
+    /// since D1314; `--legacy-fixed-osc-ctrl` turns it off.
     pub osc_ctrl_fixed: bool,
     /// Firmware identity of the program's wave for the PURE stages and SYNC pulse words.
     pub pure_wave: Option<PureWave>,
     /// Strip chain: PURE sine, triangle, pulses and SYNC pulses play the firmware stages
     /// (`fw_pure.rs`, VERIFIED; on in `new` and `FirmwareOptions::default()`, off in `legacy`, D1319).
     pub fw_pure_waves: bool,
-    /// Strip chain only, opt-in (`--synth-fw-osc-ctrl`): Osc Ctrl follows the knob, the LFO and the
+    /// Strip chain only, on by default since D1314b: Osc Ctrl follows the knob, the LFO and the
     /// oscillator envelope as the ORG core 2 pass builds it (`fw_osc_ctrl.rs`). Implies
     /// `osc_ctrl_fixed`.
     pub fw_osc_ctrl: bool,
     /// Under Osc Ctrl the oscillator envelope velocity scales by the firmware's `G / 128` instead
-    /// of the linear velocity (opt-in; no effect with `osc_env_velocity` off or Env To Pitch).
+    /// of the linear velocity (on by default since D1314b; no effect with `osc_env_velocity` off or Env To Pitch).
     pub osc_ctrl_env_fw_velocity: bool,
     pub fm_amount: f32,
     pub fm_ratio: f32,
@@ -631,9 +642,10 @@ pub struct SynthLayer {
     /// ASSUMED: linear-in-semitones slew; the seconds-per-octave scale is not measured.
     /// Confirm by recording a one-octave glide at several Glide knob values.
     pub glide_sec: f32,
-    /// Opt-in `--synth-glide-law`: the firmware's speed for `glide_sec`'s knob (`fw_glide.rs`).
+    /// The firmware's speed for `glide_sec`'s knob (`fw_glide.rs`). On by default since D1314;
+    /// `--legacy-glide-law` turns it off.
     pub glide_law: bool,
-    /// Opt-in `--synth-mono-return-law`: priority Off returns to the previously pressed key
+    /// On by default since D1314b: priority Off returns to the previously pressed key
     /// (`press_order.rs`).
     pub mono_return_law: bool,
     pub note_priority: NotePriority,
@@ -695,11 +707,12 @@ pub struct SynthLayer {
     /// `docs/research/arp-fw-vs-native.md`). On by default since D166; `SynthLayer::legacy` and
     /// `--legacy-arp` turn it off.
     pub arp_firmware_walk: bool,
-    /// Opt-in `--synth-arp-accent-law`: an accented step adds `ACCENT_KEY_G` to the key byte as
-    /// the ARM does (`perf.rs`), in place of the `ASSUMED` velocity boost.
+    /// An accented step adds `ACCENT_KEY_G` to the key byte as the ARM does (`perf.rs`), in place
+    /// of the `ASSUMED` velocity boost. On by default since D1314; `--legacy-arp-accent-law` turns
+    /// it off.
     pub arp_accent_law: bool,
     /// The firmware walk builds its pool with the ARM's RANGE law (`arp_pool::counted_pool`)
-    /// instead of the interpolated span. Off by default.
+    /// instead of the interpolated span. On since D1314a (`--legacy-synth-arp-range-law`).
     pub arp_range_law: bool,
     /// Opt-in `--synth-arp-step-law`: the ARM's step selector for Arp and Poly, and its step count
     /// with KB Sync off (`arp_step_law.rs`, `docs/research/arp-step-law.md`).
@@ -780,8 +793,15 @@ impl SynthLayer {
             firmware_velocity: false,
             arp_firmware_walk: false,
             arp_range_law: false,
+            knob_words: false,
             arp_accent_law: false,
             arp_firmware_gate: false,
+            glide_law: false,
+            osc_ctrl_fixed: false,
+            fw_osc_ctrl: false,
+            osc_ctrl_env_fw_velocity: false,
+            mono_return_law: false,
+            sample_deemphasis: false,
             ..Self::new(sample_rate)
         }
     }
@@ -810,6 +830,8 @@ impl SynthLayer {
             stage_unison_words: None,
             stage_unison: false,
             unison_sync: false,
+            layer_pan: 0,
+            layer_pan_law: false,
             stage_unison_phases: None,
             strip_stage: None,
             strip_stages: true,
@@ -820,7 +842,7 @@ impl SynthLayer {
             res_smoother: fw_res_smoother::ResonanceSmoother::default(),
             filter_raw3: false,
             unison_gain: 1.0,
-            unison_fw_weights: false,
+            unison_fw_weights: true,
             fm_unison: false,
             filter_type_gain: false,
             fw_env_law: false,
@@ -835,30 +857,31 @@ impl SynthLayer {
             fw_ladder_host_rate: true,
             fw_osc_pre_filter: false,
             fw_adr_law: false,
-            settled_rates: false,
+            settled_rates: true,
             fw_stage3: false,
             wave_bank: false,
             fw_fm_voice: false,
             fw_fm_program: None,
+            fm_note_phases: false,
             knob_laws: true,
-            knob_words: false,
+            knob_words: true,
             fw_cutoff: false,
             cutoff_knob: None,
             strip_knobs: None,
             sample_kernel_by_key: true,
             sample_pitch_fw: false,
             firmware_restrike: false,
-            sample_deemphasis: false,
+            sample_deemphasis: true,
             osc_shape_category: false,
             strip_cache: None,
             ctrl_counter: 0,
             pulse_width: 0.5,
             pure_pulse_width: None,
-            osc_ctrl_fixed: false,
+            osc_ctrl_fixed: true,
             pure_wave: None,
             fw_pure_waves: true,
-            fw_osc_ctrl: false,
-            osc_ctrl_env_fw_velocity: false,
+            fw_osc_ctrl: true,
+            osc_ctrl_env_fw_velocity: true,
             fm_amount: 0.35,
             fm_ratio: 2.0,
             fm_feedback: 0.0,
@@ -893,8 +916,8 @@ impl SynthLayer {
             mono: false,
             legato: false,
             glide_sec: 0.0,
-            glide_law: false,
-            mono_return_law: false,
+            glide_law: true,
+            mono_return_law: true,
             note_priority: NotePriority::Off,
             pitch_cents: 0.0,
             amp_velocity: 1.0,
@@ -930,11 +953,11 @@ impl SynthLayer {
             arp_mode: ArpMode::Off,
             arp_octave_range: 1,
             arp_firmware_walk: true,
-            arp_range_law: false,
+            arp_range_law: true,
             arp_step_law: false,
             arp_direction: 0,
             arp_law_rng: Default::default(),
-            arp_accent_law: false,
+            arp_accent_law: true,
             arp_range_raw: 0,
             arp_range_morphed: None,
             arp_firmware_gate: true,

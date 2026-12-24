@@ -77,3 +77,13 @@ def test_both_routines_give_the_response_of_the_recurrence_when_mid_is_neutral(r
         assert two == pytest.approx(four, abs=1e-6)
         expect = t.response_db(rows, "piano", "bass", 60, hz, t.FRAME_RATE)
         assert two == pytest.approx(expect, abs=0.05)
+
+
+def test_derived_synth_words_are_nearer_the_synth_unit_than_the_piano_words():
+    rows = t.fit_rows()
+    table = t.synth_mid_table(rows, (63, 127))
+    assert [(i, c) for i, c, _, _ in table] == [(63, 60), (63, -60), (127, 60), (127, -60)]
+    for _, _, piano, derived in table:
+        assert derived < piano
+    assert table[1][3] < 0.25 < 1.0 < table[1][2]
+    assert max(d for _, _, _, d in table) < 2.4

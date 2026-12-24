@@ -146,6 +146,10 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         e.scene.scene_1_mask = 1 << LayerId::OrganA as u8;
         e.organ_trigger.point = point;
+        // the trigger delay is read in samples; the EQ rate converter would blur the onset
+        for fx in e.fx_chains.iter_mut() {
+            fx.firmware_fx.eq_comp_rate = false;
+        }
         e
     }
 

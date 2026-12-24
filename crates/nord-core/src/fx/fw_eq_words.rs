@@ -30,7 +30,7 @@ fn inverted_boost(c: f64) -> f64 {
 /// count), a boost `10^(c 63 / (64 80)) - 1`.
 ///
 /// VERIFIED: the 121 counts the ARM writes, within `4e-4` in the word (`tools/fx_eq_law.py`).
-fn shelf_gain(counts: f32) -> f32 {
+pub(super) fn shelf_gain(counts: f32) -> f32 {
     let c = count(counts);
     let exp = if c < 0.0 { c } else { c * 63.0 / 64.0 };
     (10f64.powf(exp / 80.0) - 1.0) as f32
@@ -41,8 +41,12 @@ fn shelf_gain(counts: f32) -> f32 {
 ///
 /// VERIFIED: 121 counts, within `3e-5` (same check).
 fn shelf_pole(counts: f32) -> f32 {
+    shelf_pole_of(tone_shelf_pole(0.0), counts)
+}
+
+/// [`shelf_pole`] over the word `e` of count 0 (the piano's, or the synth unit's).
+pub(super) fn shelf_pole_of(e: f32, counts: f32) -> f32 {
     let c = count(counts);
-    let e = tone_shelf_pole(0.0);
     if c >= 0.0 {
         return e;
     }
@@ -55,8 +59,12 @@ fn shelf_pole(counts: f32) -> f32 {
 ///
 /// VERIFIED: 121 counts, within `4e-6` (same check).
 fn bass_smoother(counts: f32) -> f32 {
+    bass_smoother_of(tone_bass_smoother(0.0), counts)
+}
+
+/// [`bass_smoother`] over the word `word` of count 0.
+pub(super) fn bass_smoother_of(word: f32, counts: f32) -> f32 {
     let c = count(counts);
-    let word = tone_bass_smoother(0.0);
     if c >= 0.0 {
         return word;
     }
@@ -69,7 +77,7 @@ fn bass_smoother(counts: f32) -> f32 {
 ///
 /// EMPIRICAL between the table indices (`ln` for `B`, linear for `C`): within 0.35 % and 1.05 % of
 /// the 128 captured words.
-fn freq_words(index: f32) -> (f32, f32) {
+pub(super) fn freq_words(index: f32) -> (f32, f32) {
     let x = index.clamp(0.0, 127.0);
     if x <= 63.0 || x >= 79.0 {
         return mid::freq_words(x);
@@ -93,7 +101,7 @@ fn freq_words(index: f32) -> (f32, f32) {
 ///
 /// VERIFIED: 121 gain counts and the 4 x 4 gain by frequency grid, within 0.3 % in every word
 /// (`tools/fx_eq_law.py`).
-fn mid_law(bf: f32, cf: f32, counts: f32) -> (f32, f32, f32) {
+pub(super) fn mid_law(bf: f32, cf: f32, counts: f32) -> (f32, f32, f32) {
     let f = shelf_gain(counts);
     if f >= 0.0 {
         return (bf, cf, f * cf);
@@ -131,6 +139,19 @@ pub(super) fn target_words(
             mid::words(mid_counts, freq),
         )
     };
+    at_offsets(a, b, c, d, e, f, smoother)
+}
+
+/// The words placed at their context offsets.
+pub(super) fn at_offsets(
+    a: f32,
+    b: f32,
+    c: f32,
+    d: f32,
+    e: f32,
+    f: f32,
+    smoother: f32,
+) -> TargetWords {
     [
         (-0x20, a),
         (-0x1F, b),

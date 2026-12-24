@@ -191,6 +191,7 @@ impl Stage4Engine {
         };
         if self.synth_sustain_program {
             self.pedals.sustped[4..7].copy_from_slice(&prog.global.synth_sustain);
+            self.release_unsustained_synth_notes();
         }
         self.apply_program_globals();
         self.apply_program_performance();

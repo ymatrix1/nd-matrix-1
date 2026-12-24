@@ -48,13 +48,14 @@ pub(super) fn voice_facts(l: &SynthLayerDecoded, out: &mut Vec<Fact>) {
 pub(super) fn layer_mix_facts(l: &SynthLayerDecoded, out: &mut Vec<Fact>) {
     push(out, "layer.level", bucket(l.level, &[0.25, 0.5, 0.75]));
     push(out, "layer.level.morph", morph_label(l.level_morph));
-    // The decoded pan is `raw / 127` (7 bits, program payload `+111 / +142 / +173`).
-    let pan = if (l.pan - 0.5).abs() < 0.04 {
-        "centre".to_owned()
-    } else {
-        bucket(l.pan, &[0.01, 0.25, 0.5, 0.75, 0.99])
+    // The decoded pan is `raw / 127` (7 bits signed, program payload `+111 / +142 / +173`).
+    let pan = nord_core::synth::layer_pan_position((l.pan * 127.0).round() as u8);
+    let side = match pan.signum() {
+        0 => "centre",
+        1 => "right",
+        _ => "left",
     };
-    push(out, "layer.pan", pan);
+    push(out, "layer.pan", side.to_owned());
 }
 
 pub(super) fn fx_facts(fx: &FxDecoded, out: &mut Vec<Fact>) {
@@ -117,6 +118,6 @@ mod tests {
         layer_mix_facts(&l, &mut out);
         assert_eq!(get(&out, "arp.mode"), Some("Gate"));
         assert_eq!(get(&out, "arp.direction"), Some("RANDOM"));
-        assert_eq!(get(&out, "layer.pan"), Some("<0.01"));
+        assert_eq!(get(&out, "layer.pan"), Some("centre"));
     }
 }

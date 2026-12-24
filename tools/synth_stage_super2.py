@@ -111,7 +111,7 @@ def lane_setup(ln: m.Lane):
     return f, g, incs
 
 
-def voice_outputs(tab: Tables, lanes, incs, count: int, offset: int, j: int):
+def voice_outputs(tab: Tables, lanes, incs, count: int, offset: int, j: int, signed: bool = True):
     """`[q][lane]` int sums (FIR pairs) and the new phase words of voice `j`."""
     pos = []
     for i, ln in enumerate(lanes):
@@ -140,8 +140,8 @@ def voice_outputs(tab: Tables, lanes, incs, count: int, offset: int, j: int):
     ]
     out = []
     for q in (0, 1):
-        x = fir_lane(bufs[0], pos[0][1 + q], pos[0][3 + q] * 8, tab.fir)
-        y = fir_lane(bufs[1], pos[1][1 + q], pos[1][3 + q] * 8, tab.fir)
+        x = fir_lane(bufs[0], pos[0][1 + q], pos[0][3 + q] * 8, tab.fir, signed)
+        y = fir_lane(bufs[1], pos[1][1 + q], pos[1][3 + q] * 8, tab.fir, signed)
         out.append((x, y))
     return out, [p[5] for p in pos]
 
@@ -161,8 +161,12 @@ def biquad(words: list[int], coefs, s1: m.X, s2: m.X):
     return ys, s1, s2
 
 
-def stage_super24(lanes: list[m.Lane], tab: Tables):
-    """Stage `0x124985` for both lanes: `(out_bits[lane][4], new phases, lattice state words)`."""
+def stage_super24(lanes: list[m.Lane], tab: Tables, signed: bool = True):
+    """Stage `0x124985` for both lanes: `(out_bits[lane][4], new phases, lattice state words)`.
+
+    `signed` sign-extends the int16 samples, as the firmware's `MODE1.SSE` does and `sharc-org`
+    does since 2026-12-23; `False` reproduces the earlier zero-extending oracle runs.
+    """
     info = [lane_setup(ln) for ln in lanes]
     # the row comes from lane x (`I9 = R2`) and is broadcast
     idx = row_index(info[0][0])
@@ -171,7 +175,7 @@ def stage_super24(lanes: list[m.Lane], tab: Tables):
     mixes = [[[None, None] for _ in range(2)] for _ in range(VOICES)]  # [j][q][lane]
     new_phases = [[0] * VOICES for _ in lanes]
     for j in range(VOICES):
-        res, phs = voice_outputs(tab, lanes, incs, count, offset, j)
+        res, phs = voice_outputs(tab, lanes, incs, count, offset, j, signed)
         for q in (0, 1):
             xo, yo = res[q]
             mixes[j][q] = [m.ld(m.st(m.flt(xo, -14))), m.ld(m.st(m.flt(yo, -14)))]

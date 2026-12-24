@@ -50,7 +50,7 @@ The plan is refused when the images differ: transmitter count per core, X = 2 / 
 | Step | Behaviour | Tag |
 |---|---|---|
 | Plan | Parsed from the images' L2 descriptor tables at start-up; a missing ring is an error | VERIFIED |
-| Before each FX core 1 pass | Each source's last changed transmit half is copied into the receive half FX core 1 reads (`DM(0xC02C5)`), split over both cores. The voice buses (words 0..23 of each core half) take every second sample of the last two passes (D1317, [sample-deemphasis](sample-deemphasis.md) s1). PNO core 2's organ words (24..27) take both passes too (D1327a, section 9) | ASSUMED timing, ASSUMED decimator |
+| Before each FX core 1 pass | Each source's last changed transmit half is copied into the receive half FX core 1 reads (`DM(0xC02C5)`), split over both cores. The voice buses (words 0..23 of each core half) take every second sample of the last two passes (D1317, [sample-deemphasis](sample-deemphasis.md) s1). PNO core 2's organ words (24..27) take the first stereo sample of each of the two passes (section 9) | ASSUMED timing, ASSUMED decimator |
 | After the PNO core 1 pass | Its window writes are delivered to PNO core 2 | VERIFIED path, ASSUMED timing |
 | After the FX core 2 pass | 8 words at its output pointer go to the same strip offset of FX core 1 | ASSUMED timing |
 | Before each synth core pass | The SY frame goes into the core's receive ring (section 5) | VERIFIED rings, ASSUMED timing |
@@ -213,16 +213,20 @@ So the reverb of D455 does receive gated audio. It does not receive the ungated 
 
 On B3 Old Forest, amount 127 also removes the dry attack, and type Cathedral gives a longer tail. The enable is bit 371 of the organ layer block's FX chain, which starts at file byte 173 of the `.ns4p` (`tools/ns4_inspect.py`, `decode_fx_payload`). How close this reverb is to the instrument's was not compared.
 
-## 9. The organ lane needs both tone passes (D1327a)
+## 9. The organ lane is stereo and needs both tone passes
 
 | Fact | How known | Status |
 |---|---|---|
 | Two tone passes run per FX pass of 4 frames. Each writes its organ words (memory words `24..27` of PNO core 2's half) into one half of the transmit ring, the next pass into the other | dump of both halves, 12,659 tone passes against 6,330 FX passes | EMPIRICAL |
-| A pass holds 2 samples, each written twice (`24 = 25`, `26 = 27`). The samples of consecutive passes are one continuous stream at the frame rate, with no image above -100 dB | same dump, `float32` words, one 8' drawbar | EMPIRICAL |
-| Copying the newest half alone played 2 of every 4 samples twice: images at `10,850.6 Hz +- f` (-37 dB of the fundamental at 262 Hz in the stream, -43 dB at the output) and a `cos^2` treble droop (-1.2 dB at 5 kHz, -3 dB at 8 kHz) | oracle output before | EMPIRICAL |
-| With both passes the output follows the stream: images below -105 dB, partials to 4.2 kHz within 0.04 dB, residual -52 dB | `lle_engine_run` after; `cargo test -p nord-lle --lib fw_route` | EMPIRICAL |
+| A pass holds 2 stereo samples, `L, R, L, R`. With the rotary off `24 = 25` and `26 = 27`; with it on they differ | same dump, `float32` words; `B3 Chords n Solo` | EMPIRICAL |
+| FX core 1 takes word 24 to the left output and word 25 to the right one: with one of them zeroed the other side is silent | `lle_engine_run`, `B3 Shade`, one word zeroed per run, temporary build (no committed command) | EMPIRICAL |
+| The samples of consecutive passes are one continuous stream at the frame rate, with no image above -100 dB | dump of a rotary-off program | EMPIRICAL |
+| Copying the newest half alone (before D1327a) played each pass twice over: images at `10,850.6 Hz +- f` and a `cos^2` treble droop | oracle output before | EMPIRICAL |
+| Copying words 24 and 26 of both passes (D1327a) put the second left sample on the right output: the right side lost the rotary and trailed the left by one sample, so the organ was near mono (side over mid -32 dB on `B3 Shade`, -12 dB before and after) | `lle_engine_run`, three copies of the same program | EMPIRICAL |
 
-`nord_lle::fw_route::organ` copies samples 0 and 2 of both passes. FX core 1 reads the four words as four frames ([lle-core-alias](lle-core-alias.md), [lle-amp-stage](lle-amp-stage.md) addendum 4). That the hardware delivers both passes is ASSUMED: the timing of the cores is not modelled. Every organ render made through this route before D1327a carries the images and the droop.
+`nord_lle::fw_route::organ` copies words 24 and 25 of the older pass, then of the newer one: every second stereo sample, as on the voice buses (D1317). The 2:1 step without a filter and the delivery of both passes are ASSUMED: the timing of the cores is not modelled.
+
+The organ stream has the frame rate (43,402 Hz) and the copy halves it, so unless the hardware filters there, the oracle folds organ content above 10,850.6 Hz back below it: a partial at `f` comes out at `21,701 Hz - f`. That fits the open Vox item of [organ-dry-gap-by-model](organ-dry-gap-by-model.md) (native 12.6 kHz, oracle 9.1 kHz). The fit is arithmetic only; no run has confirmed it.
 
 ## Implications
 

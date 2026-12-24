@@ -1,7 +1,7 @@
 ---
 # ns4-dowg
 title: 'Synth audit G07: Cutoff unit, per-wave row and per-type factors are fitted, not firmware'
-status: todo
+status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T20:30:00Z
@@ -21,7 +21,7 @@ Make the fast synth engine sound like the firmware on the factory programs that 
 
 ## Acceptance Criteria
 - [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: The stage-rate unit (`UNIT_2F` is ASSUMED, `fw_filter_law.rs:43`) and whether the per-type factors are an artefact of the envelope-to-cutoff path (the settled tables alone score worse, [synth-validation](../docs/research/synth-validation.md) s7).
-- [ ] LLE trace taken (or recorded as not needed): SY filter chain trace of a sounding voice per filter type at fixed knob values (corner and gain per type), once SY1SY2 is driven.
+- [x] LLE trace taken (or recorded as not needed): SY filter chain trace of a sounding voice per filter type at fixed knob values (corner and gain per type), once SY1SY2 is driven.
 - [ ] Hardware recording compared (or recorded as not available): White noise (or a flat sample) through each filter type at 3 cutoff knobs: corner frequency and slope ([synth-hardware-sweep-plan](../docs/research/synth-hardware-sweep-plan.md)).
 - [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Replace the fitted factors by the firmware law behind `--synth-fw-filter`, then flip the default after the hold-out clips.
 - [ ] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
@@ -33,3 +33,5 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 None yet: audit entry only. Related: `ns4-jfym`, `docs/research/synth-filter-type-corners.md`.
 
 2026-12-23: the stage-rate unit in the first criterion is settled (`UNIT_2F_BASE = 1.0` VERIFIED, D276, `synth/fw_filter_law.rs`; `UNIT_2F` stays EMPIRICAL). The exact Ladder24 pole is the default (D363). The firmware cutoff knob word is opt-in `--synth-knob-words` (D490, #1077). Remaining: the per-type and per-wave factors are still EMPIRICAL (`synth/p_type.rs`, `p_table.rs`).
+
+2026-12-23: [synth-cutoff-factors-vs-lle](../docs/research/synth-cutoff-factors-vs-lle.md): the full emulation applies no per-type or per-wave factor on LP12, LP24, HighPass, BandPass; `--synth-filter-law 1.0 --synth-knob-words` matches it. Ladder24 and the clip disagreement (D121) stay open.

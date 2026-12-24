@@ -112,6 +112,12 @@ pub fn write_unrouted(
     Ok(by.len())
 }
 
+/// The masked interrupt injections of the whole run, boot included. They do not fault the engine
+/// (`nord-lle/src/arm_faults.rs`), so the report is where they show.
+pub fn masked_line(irq_while_masked: u64) -> String {
+    format!("ARM irq_while_masked: {irq_while_masked} (since power-on)")
+}
+
 pub fn ms(ns: u64) -> f64 {
     ns as f64 / 1e6
 }
@@ -126,6 +132,11 @@ mod tests {
         assert_eq!((p, nz), (0.5, 2));
         assert_eq!(level(&[], &[]).2, 0);
         assert_eq!(ms(2_500_000), 2.5);
+    }
+
+    #[test]
+    fn the_masked_injection_count_is_one_report_line() {
+        assert_eq!(masked_line(3), "ARM irq_while_masked: 3 (since power-on)");
     }
 
     #[test]

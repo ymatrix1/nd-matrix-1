@@ -191,11 +191,6 @@ pub(super) fn fdep_i(a: u64, _b: u64) -> u64 {
     big(f40::fdep(w(a), 25, 6, false))
 }
 
-#[inline(always)]
-pub(super) fn fpass(a: u64, _b: u64) -> u64 {
-    f40::pass(a)
-}
-
 /// The address `base + off` (a signed offset of the listing).
 #[inline(always)]
 pub(super) fn at(base: u32, off: i32) -> u32 {
@@ -242,76 +237,13 @@ macro_rules! op22 {
 }
 pub(super) use op22;
 
-/// Biased exponent field of a float word.
-#[inline(always)]
-pub(super) fn ex(v: u32) -> u32 {
-    (v >> 23) & 0xFF
-}
-
-/// `acc + x * y` of one lane for float words `x` and `y` (extension zero), skipping the work
-/// when it provably changes nothing: a zero factor (exponent 0, whatever the fraction) with a
-/// finite partner gives a zero product, and a finite non zero `acc` plus a zero is `acc`
-/// itself (the sum is rounded to the 32 bit significand it already has). Any other case, among
-/// them `acc` zero (the sign of a zero sum depends on both zeros) or an Inf / NaN factor, is
-/// the full multiply and add.
-#[inline(always)]
-pub(super) fn mac(acc: u64, x: u32, y: u32) -> u64 {
-    let (ex_, ey) = (ex(x), ex(y));
-    let ea = ((acc >> 31) & 0xFF) as u32;
-    if (ex_ == 0 || ey == 0) && ex_ != 255 && ey != 255 && ea != 0 && ea != 255 {
-        acc
-    } else {
-        f40::add(acc, f40::mul(big(x), big(y)), false)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn mac_skips_only_what_the_full_multiply_add_leaves_unchanged() {
-        let mut s = 0x1234_5678_9ABC_DEF1_u64;
-        let specials = [
-            0u32,
-            0x8000_0000,
-            0x0000_0001,
-            0x007F_FFFF,
-            0x7F80_0000,
-            0xFF80_0000,
-            0x7FC0_0000,
-        ];
-        for _ in 0..20_000 {
-            let r = next(&mut s);
-            // acc: any value, a normal number about half of the time
-            let acc = if r & 1 == 0 {
-                (r >> 8) & 0xFF_FFFF_FFFF
-            } else {
-                big(((r >> 9) as u32 & 0x807F_FFFF) | (100 + ((r >> 40) % 40) as u32) << 23)
-            };
-            let pick = |q: u64| {
-                if q & 3 == 0 {
-                    specials[(q >> 2) as usize % specials.len()]
-                } else {
-                    (q >> 8) as u32
-                }
-            };
-            let (x, y) = (pick(next(&mut s)), pick(next(&mut s)));
-            let full = f40::add(acc, f40::mul(big(x), big(y)), false);
-            assert_eq!(mac(acc, x, y), full, "acc {acc:#x} x {x:#x} y {y:#x}");
-        }
-    }
-
-    #[test]
     fn words_and_integer_ops_wrap_like_the_core() {
         assert_eq!(w(big(0xDEAD_BEEF)), 0xDEAD_BEEF);
         assert_eq!(w(iadd(big(u32::MAX), big(2))), 1);
-    }
-
-    fn next(s: &mut u64) -> u64 {
-        *s ^= *s << 13;
-        *s ^= *s >> 7;
-        *s ^= *s << 17;
-        *s
     }
 }

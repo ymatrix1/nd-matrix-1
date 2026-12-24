@@ -28,7 +28,10 @@ impl LayerFxChain {
             fw_eq::counts_of_db(self.eq_mid_db)
         };
         let treble = fw_eq::counts_of_db(self.eq_treble_db);
-        let wanted = if self.firmware_fx.eq_unit_calls {
+        let synth = self.firmware_fx.eq_synth_words && self.mod1_unit_frames == 4;
+        let wanted = if synth {
+            4
+        } else if self.firmware_fx.eq_unit_calls {
             self.mod1_unit_frames
         } else {
             self.eq_frames
@@ -37,15 +40,19 @@ impl LayerFxChain {
         let frames = if wanted == 4 { 4 } else { 2 };
         let laws = self.firmware_fx.eq_word_laws;
         match &mut self.fw_eq {
-            Some(st) if st.frames() == frames && st.laws() == laws => {
+            Some(st)
+                if st.frames() == frames && st.synth() == synth && (synth || st.laws() == laws) =>
+            {
                 let freq = st.freq_index_of_hz(self.eq_mid_freq_hz);
                 st.set(bass, mid, treble, freq, false);
             }
             slot => {
                 let freq = fw_eq::freq_index_of_hz(self.eq_mid_freq_hz);
-                *slot = Some(fw_eq::FwEqStage::with_words(
-                    laws, frames, bass, mid, treble, freq,
-                ));
+                *slot = Some(if synth {
+                    fw_eq::FwEqStage::synth_unit(bass, mid, treble, freq)
+                } else {
+                    fw_eq::FwEqStage::with_words(laws, frames, bass, mid, treble, freq)
+                });
             }
         }
         true
@@ -71,6 +78,11 @@ impl LayerFxChain {
             } else {
                 fw_params::compressor_for_amount(amount)
             })
+        });
+        stage.set_call_frames(if self.firmware_fx.compressor_call_rate {
+            2
+        } else {
+            4
         });
         if amount != self.fw_comp_amount {
             fw_params::set_compressor_amount(stage.compressor_mut(), amount, false);
@@ -99,13 +111,18 @@ impl LayerFxChain {
     /// The prepared EQ (`eq`), the `clean_drive` routine when active, then the compressor
     /// (`comp`) on one host frame. With `eq_comp_rate` and
     /// the FX rate match on they run once per DSP frame behind `fw_rate_match_tone` (about 0.8 ms
-    /// more latency at 48 kHz); otherwise once per host frame.
+    /// more latency at 48 kHz); otherwise once per host frame. The compressor of a synth unit
+    /// stays once per host frame: those units run at `2 F` and the compressor's cadence on them
+    /// is not measured (`docs/research/fx-unit-rates.md`, follow-up 2), so at `F` its attack and
+    /// release could last twice the firmware's.
     pub(super) fn process_fw_tone(&mut self, x: [f32; 2], eq: bool, comp: bool) -> [f32; 2] {
         let matched = self.firmware_fx.eq_comp_rate && self.fw_rate_match.is_some();
         let target = self.prepare_clean_drive(!matched);
         if !eq && !comp && target.is_none() {
             return x;
         }
+        // the engine gives the synth chains 4-frame units (`mod1_unit_frames`)
+        let comp_after = matched && comp && self.mod1_unit_frames == 4;
         let (eq_st, comp_st) = (&mut self.fw_eq, &mut self.fw_comp);
         let drive_st = &mut self.fw_clean_drive;
         let mut stages = |mut f: [f32; 2]| {
@@ -115,14 +132,18 @@ impl LayerFxChain {
             if let (Some(t), Some(st)) = (target, drive_st.as_mut()) {
                 f = st.process_frame(t, f);
             }
-            if let (true, Some(st)) = (comp, comp_st.as_mut()) {
+            if let (true, Some(st)) = (comp && !comp_after, comp_st.as_mut()) {
                 f = st.process_frame(f);
             }
             f
         };
-        match &mut self.fw_rate_match_tone {
+        let out = match &mut self.fw_rate_match_tone {
             Some(rm) if matched => rm.process_frame(x, stages),
             _ => stages(x),
+        };
+        match comp_st {
+            Some(st) if comp_after => st.process_frame(out),
+            _ => out,
         }
     }
 }
@@ -237,6 +258,23 @@ mod tests {
     }
 
     #[test]
+    fn a_synth_units_compressor_keeps_the_host_rate_under_the_eq_comp_rate() {
+        let at = |rate: bool, unit_frames: usize| {
+            let mut fx = chain(rate);
+            fx.mod1_unit_frames = unit_frames;
+            fx.comp_enabled = true;
+            fx.comp_amount = 1.0;
+            release_ms(48_000.0, |x| {
+                fx.process_amp_eq_comp(x[0], x[1], 1.0 / 48_000.0)
+            })
+        };
+        let host = at(false, 4);
+        assert!((at(true, 4) - host).abs() < 0.02 * host, "synth unit");
+        // a piano or organ unit takes the frame rate, about 10 % longer
+        assert!(at(true, 2) > 1.05 * host, "2-frame unit");
+    }
+
+    #[test]
     fn eq_frames_picks_the_routine_and_changes_only_the_latency() {
         let run = |frames: usize| {
             let mut fx = chain(false);
@@ -289,6 +327,38 @@ mod tests {
         };
         assert!(run(2).iter().any(|&v| v != 0.0));
         assert_eq!(run(3), run(2));
+    }
+
+    #[test]
+    fn the_compressor_call_rate_switch_halves_the_stage_latency() {
+        let first_output = |on: bool| {
+            let mut fx = chain(false);
+            fx.firmware_fx.compressor_call_rate = on;
+            fx.comp_enabled = true;
+            fx.comp_amount = 0.5;
+            fx.prepare_fw_compressor();
+            (0..8).position(|_| fx.process_fw_compressor(0.1, 0.1)[0] != 0.0)
+        };
+        assert_eq!(
+            (first_output(false), first_output(true)),
+            (Some(4), Some(2))
+        );
+    }
+
+    #[test]
+    fn eq_synth_words_reach_only_the_synth_units_and_rebuild_the_stage() {
+        let stage = |unit_frames: usize, on: bool| {
+            let mut fx = chain(false);
+            fx.mod1_unit_frames = unit_frames;
+            assert!(fx.prepare_fw_eq());
+            fx.firmware_fx.eq_synth_words = on;
+            assert!(fx.prepare_fw_eq());
+            let st = fx.fw_eq.as_ref().expect("eq stage");
+            (st.synth(), st.frames())
+        };
+        assert_eq!(stage(4, true), (true, 4));
+        assert_eq!(stage(4, false), (false, 2));
+        assert_eq!(stage(2, true), (false, 2));
     }
 
     #[test]

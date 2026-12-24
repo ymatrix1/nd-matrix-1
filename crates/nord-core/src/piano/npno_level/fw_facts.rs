@@ -14,7 +14,7 @@ use super::{be16, NpnoLevel, COUNTS};
 const VERSION_V6: u16 = 0x0464;
 /// Harpsichord class (file byte `0x44`): no Dyn Comp.
 /// EMPIRICAL: forced French Harpsichord run, not committed (same s2).
-const CLASS_HARPSICHORD: u8 = 7;
+pub(super) const CLASS_HARPSICHORD: u8 = 7;
 /// `1` when the sound has Soft Release data.
 /// EMPIRICAL: ARM runs over the 38 files, not committed (same s3).
 const SOFT_FLAG: usize = 0x43C;
@@ -72,8 +72,12 @@ impl FwFacts {
     }
 }
 
+/// ASSUMED: highest release code played (about 22 s), so that a code like 255 cannot hold a
+/// voice for ever. What the ARM does above the checked codes is not known.
+const MAX_CODE: u8 = 100;
+
 fn tau_of_code(code: u8) -> f32 {
-    REF_TAU_S * ((f32::from(code) - REF_CODE) / 6.0).exp2()
+    REF_TAU_S * ((f32::from(code.min(MAX_CODE)) - REF_CODE) / 6.0).exp2()
 }
 
 impl NpnoLevel {
@@ -118,6 +122,32 @@ impl NpnoLevel {
                 Some(normal_tau * (tau_of_code(soft) / tau_of_code(normal)))
             }
             1 => Some(tau_of_code(soft)),
+            _ => None,
+        }
+    }
+
+    /// The sound's own release time of `note` on stroke `record` (D1408), `soft` with Soft
+    /// Release: `None` for a shaped release, for the timed ramp without Soft Release (its
+    /// mechanism is not known) and for an unknown record.
+    ///
+    /// EMPIRICAL: the law of the code against ARM `F16` words of the plain key release at codes
+    /// 41..=55, within 0.43 %, on classes 5, 6 and 15; `tools/arm_piano_keyup.py` prints the
+    /// times, the comparison with the codes was a one-off script (`piano-release-time.md`).
+    pub fn release_tau_s(&self, record: usize, note: u8, soft: bool) -> Option<f32> {
+        let stroke = self
+            .roots
+            .iter()
+            .flat_map(|(_, strokes)| strokes)
+            .find(|s| usize::from(s.index) == record)?;
+        let [normal, soft_code] = stroke.release_codes;
+        let soft = soft && self.facts.soft_data;
+        match (self.facts.release_type, soft) {
+            (0, true) => Some(tau_of_code(soft_code)),
+            (0, false) if RECORD_CODE_CLASSES.contains(&self.class) => Some(tau_of_code(normal)),
+            (0, false) => Some(tau_of_code(
+                self.facts.key_codes[usize::from(note.min(127))],
+            )),
+            (1, true) => Some(tau_of_code(soft_code)),
             _ => None,
         }
     }
@@ -181,6 +211,41 @@ mod tests {
         let bare = model(0x0464, 0, 0, [46, 52], 5);
         assert_eq!(bare.soft_release_tau_s(0, 60, 0.080), None);
         assert_eq!(exp.soft_release_tau_s(9, 60, 0.080), None, "unknown record");
+    }
+
+    #[test]
+    fn a_key_table_class_takes_the_code_of_the_sounding_key() {
+        let mut image = test_image(60, &[(0, 0, 0)], 0);
+        set_facts(&mut image, 0x0464, 0, 0);
+        image[RECORDS + 0x72..RECORDS + 0x74].copy_from_slice(&[52, 52]);
+        image[KEY_RELEASE_CODE + 60] = 46;
+        image[KEY_RELEASE_CODE + 72] = 58;
+        image[KEY_RELEASE_CODE + 84] = 255;
+        image[super::super::CLASS_BYTE] = 15;
+        let model = NpnoLevel::parse(&image).unwrap();
+        let tau = |note| model.release_tau_s(0, note, false).unwrap();
+        assert!((tau(60) - 0.044).abs() < 1e-6);
+        assert!((tau(72) - 0.176).abs() < 1e-6);
+        assert_eq!(tau(84), tau_of_code(MAX_CODE), "clamped");
+    }
+
+    #[test]
+    fn the_release_time_is_the_code_of_the_sound() {
+        // Codes 46 / 52: 44 and 88 ms.
+        let near = |got: Option<f32>, want: f32| (got.unwrap() - want).abs() < 1e-6;
+        let exp = model(0x0464, 1, 0, [46, 52], 5);
+        assert!(near(exp.release_tau_s(0, 60, false), 0.044));
+        assert!(near(exp.release_tau_s(0, 60, true), 0.088));
+        let bare = model(0x0464, 0, 0, [46, 52], 5);
+        assert!(near(bare.release_tau_s(0, 60, true), 0.044), "no soft data");
+        let ramp = model(0x0464, 1, 1, [46, 52], 14);
+        assert_eq!(ramp.release_tau_s(0, 60, false), None);
+        assert!(near(ramp.release_tau_s(0, 60, true), 0.088));
+        assert_eq!(
+            model(0x0464, 1, 2, [46, 52], 2).release_tau_s(0, 60, false),
+            None
+        );
+        assert_eq!(exp.release_tau_s(9, 60, false), None, "unknown record");
     }
 
     #[test]

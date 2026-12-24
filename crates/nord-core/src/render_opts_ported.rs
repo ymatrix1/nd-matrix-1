@@ -1,0 +1,248 @@
+//! The firmware ports that joined the engine default together (D1314): the Mod 1 / Mod 2 call
+//! rate, the delay filter corners at the unit rate, the 4-frame
+//! tone stack of the synth units, the glide speed, the arpeggiator accent, the fixed Osc Ctrl of WAVE / PURE pulse sounds, the synth layers' SUSTPED
+//! bit, the Vox key queue and the compressor's Fast words (D1288). Each has a `--legacy-*` opt-out, covered by
+//! `--legacy-all`; the old opt-in spellings stay accepted. The multi-tap reverb pointer words
+//! are in `render_opts_reverb.rs` (D1330).
+
+use crate::fx::FirmwareFx;
+use crate::render_opts::FirmwareOptions;
+
+/// The value of one switch in `FirmwareOptions`.
+type Field = fn(&mut FirmwareOptions) -> &mut bool;
+
+/// One switch of this batch with a plain on / off value.
+struct Ported {
+    opt_in: &'static str,
+    opt_out: &'static str,
+    field: Field,
+}
+
+/// The FX switches. `--legacy-fx-ports` implies them off, like the other FX ports.
+///
+/// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the tests below pin
+/// them. The evidence of each switch is on its field in [`FirmwareFx`].
+const FX: [Ported; 4] = [
+    Ported {
+        opt_in: "--fx-mod-call-rate",
+        opt_out: "--legacy-mod-call-rate",
+        field: |o| &mut o.fx.mod_call_rate,
+    },
+    Ported {
+        opt_in: "--fx-delay-fb-rate",
+        opt_out: "--legacy-delay-fb-rate",
+        field: |o| &mut o.fx.delay_fb_unit_rate,
+    },
+    Ported {
+        opt_in: "--eq-unit-calls",
+        opt_out: "--legacy-eq-unit-calls",
+        field: |o| &mut o.fx.eq_unit_calls,
+    },
+    Ported {
+        opt_in: "--fx-compressor-response",
+        opt_out: "--legacy-compressor-response",
+        field: |o| &mut o.fx.compressor_response,
+    },
+];
+
+/// The synth switches, ASSUMED spellings as for [`FX`].
+const SYNTH: [Ported; 4] = [
+    Ported {
+        opt_in: "--synth-glide-law",
+        opt_out: "--legacy-glide-law",
+        field: |o| &mut o.synth_glide_law,
+    },
+    Ported {
+        opt_in: "--synth-arp-accent-law",
+        opt_out: "--legacy-arp-accent-law",
+        field: |o| &mut o.synth_arp_accent_law,
+    },
+    Ported {
+        opt_in: "--synth-fixed-osc-ctrl",
+        opt_out: "--legacy-fixed-osc-ctrl",
+        field: |o| &mut o.synth_fixed_osc_ctrl,
+    },
+    Ported {
+        opt_in: "--synth-sustain-pedal",
+        opt_out: "--legacy-synth-sustain-pedal",
+        field: |o| &mut o.synth_sustain_pedal,
+    },
+];
+
+/// ASSUMED: the opt-out spelling of the Vox key queue; `--vox-key-queue off` does the same.
+const VOX_QUEUE_OPT_OUT: &str = "--legacy-vox-key-queue";
+
+impl FirmwareOptions {
+    /// Applies the opt-in spellings, then the opt-outs (which win). Public so `program_sweep` can
+    /// apply them to both of its modes.
+    pub fn apply_ported_args(&mut self, args: &[String]) {
+        let has = |name: &str| args.iter().any(|a| a == name);
+        for p in FX.iter().chain(&SYNTH) {
+            let on = (p.field)(self);
+            *on |= has(p.opt_in);
+            if has(p.opt_out) {
+                *on = false;
+            }
+        }
+        if has(VOX_QUEUE_OPT_OUT) {
+            self.vox_key_queue = Some(false);
+        }
+    }
+}
+
+/// Writes the FX switches of `opts` to a chain, off included (`merge_on` only switches on).
+pub(crate) fn write(opts: &FirmwareFx, chain: &mut FirmwareFx) {
+    chain.mod_call_rate = opts.mod_call_rate;
+    chain.delay_fb_unit_rate = opts.delay_fb_unit_rate;
+    chain.eq_unit_calls = opts.eq_unit_calls;
+    chain.compressor_response = opts.compressor_response;
+}
+
+/// Names the switches that differ from what `parts` implies: the synth ones are on unless named,
+/// the FX ones follow `legacy-fx-ports` (off there). The Vox key queue prints with the other
+/// organ switches (`vox-key-queue=off`).
+pub(crate) fn summarize(opts: &FirmwareOptions, parts: &mut Vec<String>) {
+    let fx_implied = !parts.iter().any(|p| p == "legacy-fx-ports");
+    let mut o = *opts;
+    for (list, implied) in [(&FX[..], fx_implied), (&SYNTH[..], true)] {
+        for p in list {
+            let on = *(p.field)(&mut o);
+            if on != implied {
+                let name = if on { p.opt_in } else { p.opt_out };
+                parts.push(name.trim_start_matches("--").into());
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::Stage4Engine;
+
+    fn parse(a: &[&str]) -> FirmwareOptions {
+        let a: Vec<String> = a.iter().map(|s| (*s).to_string()).collect();
+        FirmwareOptions::from_args(&a).unwrap()
+    }
+
+    fn values(o: &FirmwareOptions) -> Vec<bool> {
+        let mut o = *o;
+        FX.iter()
+            .chain(&SYNTH)
+            .map(|p| *(p.field)(&mut o))
+            .collect()
+    }
+
+    /// The state of the nine switches on an engine: four FX, four synth, the Vox queue.
+    fn engine_state(e: &Stage4Engine) -> Vec<bool> {
+        let fx = |f: fn(&FirmwareFx) -> bool| e.fx_chains.iter().all(|c| f(&c.firmware_fx));
+        let synth = |f: fn(&crate::synth::SynthLayer) -> bool| {
+            [&e.synth_a, &e.synth_b, &e.synth_c].iter().all(|s| f(s))
+        };
+        vec![
+            fx(|f| f.mod_call_rate),
+            fx(|f| f.delay_fb_unit_rate),
+            fx(|f| f.eq_unit_calls),
+            fx(|f| f.compressor_response),
+            synth(|s| s.glide_law),
+            synth(|s| s.arp_accent_law),
+            synth(|s| s.osc_ctrl_fixed),
+            e.synth_sustain_program && e.pedals.sustped[4..7] == [true; 3],
+            e.organ_a.vox_key_queue() && e.organ_b.vox_key_queue(),
+        ]
+    }
+
+    #[test]
+    fn a_new_engine_and_the_default_options_have_every_switch_on() {
+        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 9]);
+        for o in [parse(&[]), parse(&["--firmware-all"])] {
+            assert_eq!(values(&o), [true; 8]);
+            assert_eq!(o.vox_key_queue, None, "the engine default");
+        }
+        assert_eq!(parse(&[]).summary(), "defaults");
+        let mut e = Stage4Engine::new(48_000.0);
+        parse(&[]).apply_to(&mut e);
+        assert_eq!(engine_state(&e), [true; 9]);
+    }
+
+    #[test]
+    fn each_opt_out_turns_its_own_switch_off_and_names_itself() {
+        let flags = [
+            "--legacy-mod-call-rate",
+            "--legacy-delay-fb-rate",
+            "--legacy-eq-unit-calls",
+            "--legacy-compressor-response",
+            "--legacy-glide-law",
+            "--legacy-arp-accent-law",
+            "--legacy-fixed-osc-ctrl",
+            "--legacy-synth-sustain-pedal",
+        ];
+        for (i, flag) in flags.iter().enumerate() {
+            let o = parse(&[flag]);
+            let want: Vec<bool> = (0..8).map(|k| k != i).collect();
+            assert_eq!(values(&o), want, "{flag}");
+            assert!(o.summary().contains(&flag[2..]), "{}", o.summary());
+            // the opt-out wins over the preset and over the old opt-in spelling
+            assert!(!values(&parse(&["--firmware-all", flag]))[i], "{flag}");
+            let mut e = Stage4Engine::new(48_000.0);
+            o.apply_to(&mut e);
+            assert!(!engine_state(&e)[i], "{flag}");
+            assert_eq!(engine_state(&e).iter().filter(|on| !**on).count(), 1);
+            parse(&[]).apply_exact(&mut e);
+            assert_eq!(engine_state(&e), [true; 9], "{flag} reverts");
+        }
+    }
+
+    #[test]
+    fn the_vox_queue_opt_out_switches_both_layers_off_and_back() {
+        let o = parse(&["--legacy-vox-key-queue"]);
+        assert_eq!(o.vox_key_queue, Some(false));
+        assert!(o.summary().contains("vox-key-queue=off"), "{}", o.summary());
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(!e.organ_a.vox_key_queue() && !e.organ_b.vox_key_queue());
+        parse(&[]).apply_exact(&mut e);
+        assert!(e.organ_a.vox_key_queue() && e.organ_b.vox_key_queue());
+    }
+
+    #[test]
+    fn legacy_all_covers_every_switch() {
+        let o = parse(&["--legacy-all"]);
+        assert_eq!(values(&o), [false; 8]);
+        assert_eq!(o.vox_key_queue, Some(false));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert_eq!(engine_state(&e), [false; 9]);
+        // the opt-in spellings still switch a port back on over the preset
+        let o = parse(&["--legacy-all", "--synth-glide-law", "--eq-unit-calls"]);
+        assert!(o.synth_glide_law && o.fx.eq_unit_calls && !o.fx.mod_call_rate);
+    }
+
+    #[test]
+    fn legacy_fx_ports_drops_the_fx_switches_only() {
+        let o = parse(&["--legacy-fx-ports"]);
+        assert_eq!(
+            values(&o),
+            [false, false, false, false, true, true, true, true]
+        );
+        let s = o.summary();
+        assert!(!s.contains("legacy-mod-call-rate"), "implied: {s}");
+        let s = parse(&["--legacy-fx-ports", "--fx-mod-call-rate"]).summary();
+        assert!(s.contains("fx-mod-call-rate"), "{s}");
+    }
+
+    #[test]
+    fn layer_init_keeps_the_synth_opt_outs() {
+        let mut e = Stage4Engine::new(48_000.0);
+        parse(&[
+            "--legacy-glide-law",
+            "--legacy-arp-accent-law",
+            "--legacy-fixed-osc-ctrl",
+            "--legacy-synth-sustain-pedal",
+            "--legacy-vox-key-queue",
+        ])
+        .apply_to(&mut e);
+        e.layer_init(crate::engine::LayerInitTarget::All);
+        assert_eq!(engine_state(&e)[4..], [false; 5]);
+    }
+}

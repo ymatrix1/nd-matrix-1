@@ -192,3 +192,92 @@ fn a_slot_that_keeps_the_main_zone_still_changes_the_neighbours() {
     assert!(after[0] > before[0]);
     assert!(after[1] > before[1] * 1.1, "{before:?} {after:?}");
 }
+
+#[test]
+fn neighbours_that_change_under_a_kept_main_zone_fade_out() {
+    // as above: keys 72 and 84 share the main zone and differ in their neighbours
+    let mut s = sound([70; 3], true);
+    Arc::get_mut(&mut s).unwrap().unison.as_mut().unwrap().keys[84] = [60, 60, 59, 59];
+    let [mut held, mut moved] = [(); 2].map(|()| {
+        let mut l = legato(Arc::clone(&s));
+        // the filter would hide a step in the first frames
+        l.filter_on = false;
+        l.note_on(60, 100);
+        render_n(&mut l, 64);
+        l.note_on(72, 100);
+        render_n(&mut l, 2000);
+        l
+    });
+    moved.note_on(84, 100);
+    // the frame of the switch is the first of the fade, all old voices: nothing jumps
+    let (a, b) = (0..256)
+        .find_map(|_| {
+            let pair = (held.render_frame(), moved.render_frame());
+            (playing(&moved, &s) != [62, 62, 62]).then_some(pair)
+        })
+        .expect("the slot changes");
+    assert!(
+        (a[0] - b[0]).abs() < 1e-4 && (a[1] - b[1]).abs() < 1e-4,
+        "{a:?} {b:?}"
+    );
+}
+
+#[test]
+fn a_slot_change_counts_from_the_fast_attack_start_of_each_zone() {
+    let mut s = sound([70; 3], true);
+    for (i, z) in Arc::get_mut(&mut s).unwrap().zones.iter_mut().enumerate() {
+        z.fast_start = Some(500 + 1000 * i);
+    }
+    // time into the recording of every head that plays, in output frames at the note-on pitch
+    let times = |l: &SynthLayer| -> Vec<f64> {
+        let v = &l.voices[0];
+        let into = |zone: usize, pos: f64, ratio: f64| {
+            (pos - s.zones[zone].fast_start.unwrap() as f64) / (v.sample_step * ratio)
+        };
+        match v.sample_unison.filter(|p| p.level == l.unison) {
+            Some(p) => p
+                .voices()
+                .iter()
+                .zip(v.uni_sample_pos)
+                .map(|(h, pos)| into(h.zone, pos, h.ratio))
+                .collect(),
+            None => vec![into(v.sample_zone_idx.unwrap(), v.sample_pos, 1.0)],
+        }
+    };
+    for level in [0, 3] {
+        let mut l = legato(Arc::clone(&s));
+        l.unison = level;
+        l.sample_dynamics = SampleDynamics::FastAtk;
+        l.note_on(60, 100);
+        render_n(&mut l, 64);
+        let before = times(&l);
+        l.note_on(48, 100);
+        l.render_frame();
+        assert_eq!(l.voices[0].sample_zone_idx, Some(0));
+        // one frame later, an octave down
+        for (a, b) in before.iter().zip(times(&l)) {
+            assert!((b - a - 0.5).abs() < 0.01, "unison {level}: {a} {b}");
+        }
+    }
+}
+
+#[test]
+fn unison_turned_off_does_not_come_back_in_the_fade() {
+    let s = sound([70; 3], true);
+    let [mut held, mut moved] = [(); 2].map(|()| {
+        let mut l = legato(Arc::clone(&s));
+        l.filter_on = false;
+        l.note_on(60, 100);
+        render_n(&mut l, 2000);
+        l.unison = 0;
+        render_n(&mut l, 2000);
+        l
+    });
+    moved.note_on(48, 100);
+    let (a, b) = (held.render_frame(), moved.render_frame());
+    assert_eq!(moved.voices[0].sample_zone_idx, Some(0));
+    assert!(
+        (a[0] - b[0]).abs() < 1e-4 && (a[1] - b[1]).abs() < 1e-4,
+        "{a:?} {b:?}"
+    );
+}

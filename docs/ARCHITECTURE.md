@@ -89,11 +89,13 @@ nord-stage-4-emulator/
 │   │       ├── core/           # Registers, DAGs, loops, SIMD, float/fixed ALU, shifter, stacks, interrupts, timer
 │   │       │   └── periph/     # SEC0, SPI2 peek port, descriptor DMA, TRU, LP1, L2, 2148x SPI-slave boot
 │   │       ├── runner/, harness.rs # Shared pass, message and audio helpers for the binaries
-│   │       └── bin/            # sharc-run, sharc-org, sharc-bank, sharc-organ, sharc-chain, sharc-pass, sharc-fx, sharc-ref, sharc-census-run, sharc-disasm
+│   │       └── bin/            # sharc-run, sharc-org, sharc-bank, sharc-organ, sharc-chain, sharc-pass, sharc-fx, sharc-fxlive, sharc-live, sharc-ring, sharc-sys, sharc-ref, sharc-census-run, sharc-disasm, sharc-aot, sharc-jit-diff
+│   ├── nord-arm/               # Native ARM926EJ-S interpreter and ARM0 machine model (D245)
 │   ├── nord-lle/               # Unified offline LLE engine: ARM0 (nord-arm) + the SHARC cores on one virtual clock, routing, return path, SMP refill (specs/lle-engine.md, D253)
 │   ├── nord-tools/             # Evaluation harness binaries (publish = false): render_hash, program_sweep, ag_synth, synth_strip_e2e, organ_ref, farfisa_ref, sinc_ref, smp_voice_ref, sample_dump (D57)
 │   ├── nord-gui/               # Standalone egui app (Phase 6)
 │   ├── nord-plugin/            # nih-plug CLAP / VST3 / Standalone wrapper
+│   ├── nord-panel/             # Front-panel control inventory and behaviour, shared by the standalone GUI and the plugin (specs/control-inventory.md)
 │   ├── nord-manager/             # Offline library manager "ND Manager" (specs/library-manager.md)
 │   └── xtask/                  # Bundling tasks (nih_plug_xtask)
 ├── tools/
@@ -134,7 +136,7 @@ nord-stage-4-emulator/
 
 ## 4. SHARC Oracle and ARM Firmware Harness (Track B)
 
-The runtime engine stays high-level ([D2](decisions/D002-high-level-dsp-emulation-over-low-level-sharc-instruction.md)). Two research-time systems give it ground truth ([D18](decisions/D018-rust-sharc-oracle-validated-against-the-adi-cycle-accurate.md), [D19](decisions/D019-arm-firmware-emulation-harness-unicorn-as-the-parameter.md)). Neither is linked into the plugin. Only derived values leave them ([D20](decisions/D020-derived-values-only-no-firmware-bytes-in-the-repository.md)).
+The runtime engine stays high-level ([D2](decisions/D002-high-level-dsp-emulation-over-low-level-sharc-instruction.md)). Two research-time systems give it ground truth ([D18](decisions/D018-rust-sharc-oracle-validated-against-the-adi-cycle-accurate.md), [D19](decisions/D019-arm-firmware-emulation-harness-unicorn-as-the-parameter.md)). The plugin runs neither of them: `nord-core` links `nord-sharc` only for its VISA decoder (`organ/sharc_rows/`). Only derived values leave them ([D20](decisions/D020-derived-values-only-no-firmware-bytes-in-the-repository.md)).
 
 ### 4.1 Data flow
 
@@ -159,7 +161,7 @@ The runtime engine stays high-level ([D2](decisions/D002-high-level-dsp-emulatio
   sharc-org, sharc-chain, sharc-pass, sharc-organ, sharc-fx, sharc-ref
               │  oracle audio, DM/PM dumps
               ▼
-  comparison with the nord-core render (tools/ns4_oracle_compare.py, nord-core examples)
+  comparison with the nord-core render (tools/ns4_oracle_compare.py, nord-tools binaries: D57)
               │
               ▼
   committed: VERIFIED / EMPIRICAL / ASSUMED tags, research notes, derived CSVs,
@@ -194,5 +196,11 @@ The runtime engine stays high-level ([D2](decisions/D002-high-level-dsp-emulatio
 | `sharc-pass` | Complete PNO core 1 pass (call table, 18-module chain, ping-pong buffers) |
 | `sharc-fx` | One routine of the FX image |
 | `sharc-ref` | Reference render of a scenario (SY1SY2 and SMP: command FIFO, audio ISR, WAV out) |
+| `sharc-live` | One DSP chip as a line-protocol server for the ARM harness (D138) |
+| `sharc-fxlive` | FX chip Core2 pass on live audio (D125) |
+| `sharc-ring` | PNO core 1 live lane with a load and store trace of one memory window (D126) |
+| `sharc-sys` | SHARC half of the minimal system run: ORG Core2 passes with ARM messages (D119) |
+| `sharc-aot` | Transpiles a SHARC routine into standalone Rust source |
+| `sharc-jit-diff` | Runs an image in the interpreter and the JIT and compares state |
 
 Specs and procedures: [sharc-core](specs/sharc-core.md), [oracle-vs-engine](research/oracle-vs-engine.md), [arm-fw-emulation](research/arm-fw-emulation.md).

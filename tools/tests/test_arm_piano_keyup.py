@@ -179,3 +179,33 @@ def test_with_velocity_replaces_only_note_on_values():
     assert [v for k, v, _ in swept if k == "on"] == [117]
     assert [s for s in swept if s[0] != "on"] == [s for s in steps if s[0] != "on"]
     assert ku.with_velocity(steps, None) == list(steps)
+
+
+def test_apply_soft_release_writes_the_core_byte_both_ways() -> None:
+    writes: list[tuple[int, bytes]] = []
+
+    class Uc:
+        def mem_write(self, address: int, data: bytes) -> None:
+            writes.append((address, data))
+
+    class Emu:
+        uc = Uc()
+
+    ku.apply_soft_release(Emu(), 0x1000, False)
+    ku.apply_soft_release(Emu(), 0x1000, True)
+    at = 0x1000 + ku.CORE_SOFT_RELEASE
+    assert writes == [(at, b"\x00"), (at, b"\x01")]
+
+
+def test_a_release_event_reports_the_three_shaped_words() -> None:
+    words = release(80, 0.5)
+    (ev,) = ku.events(ku.decode_writes(words))
+    assert (ev.f14, ev.f12, ev.f11) == (1.0, 0.0, 0.0)
+    (line,) = ku.rows("plain", 1, "off:0", 0, [ev])
+    assert line.split(",")[-3:] == ["1", "0", "0"]
+
+
+def test_a_quiet_phase_row_is_as_wide_as_the_header() -> None:
+    cols = ku.quiet_row("plain", 1, "off:0", 240).split(",")
+    assert len(cols) == len(ku.CSV_HEADER.split(","))
+    assert cols[:6] == ["plain", "1", "off:0", "240", "10000", "none"]

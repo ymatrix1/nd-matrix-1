@@ -3,7 +3,7 @@
 
 use nord_arm::machine::dsp_return;
 use nord_lle::clock::{PASS_DEN, PASS_NUM};
-use nord_lle::engine::{core_digest, DM_HASH, SY_COMM};
+use nord_lle::engine::{core_digest, SY_COMM};
 use nord_lle::tick_budget::TIMER_HZ;
 use nord_sharc::audio_clock::{FRAMES_PER_PASS, FRAME_DIVISOR, MASTER_CLOCK_HZ};
 use nord_sharc::core::sdram::BASE as SDRAM_BASE;
@@ -38,18 +38,15 @@ fn pass_ratio_matches_exact_master_clock_arithmetic() {
 }
 
 #[test]
-fn core_digest_covers_dm_hash_but_not_sdram_window() {
-    // Pins the A22 gap documented in docs/research/lle-assumption-audit.md without changing digests.
+fn core_digest_covers_dm_and_the_sdram_window() {
+    // A22 of docs/research/lle-assumption-audit.md: the delay lines are part of the digest.
     let mut c = Core::new(&vec![0u8; 0x10_0000]);
-    let base = core_digest(&mut c);
+    let base = core_digest(&c);
 
-    // Mutating inside DM_HASH must change the digest.
-    c.dm_write(DM_HASH.start, 0x1234_5678).unwrap();
-    let after_dm = core_digest(&mut c);
+    c.dm_write(0x9_0000, 0x1234_5678).unwrap();
+    let after_dm = core_digest(&c);
     assert_ne!(after_dm, base);
 
-    // Mutating inside the external SDRAM/L2 delay-line window currently does NOT change the digest.
     c.dm_write(SDRAM_BASE, 0xDEAD_BEEF).unwrap();
-    let after_sdram = core_digest(&mut c);
-    assert_eq!(after_sdram, after_dm);
+    assert_ne!(core_digest(&c), after_dm);
 }

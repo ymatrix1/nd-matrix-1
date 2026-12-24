@@ -22,3 +22,7 @@ parent: ns4-4qrk
 ## Status 2026-12-19 (open, blocked on local clips)
 
 No code defect: 78 and 67 programs are a deliberate level change; both flags fail the D22 bar on the 16 committed clips. `tools/synth_flag_guard.py` reproduces it, and a fresh 351-program census (v1.66 bank) is in `docs/research/data/synth-p-rows-census.csv`. Missing: the 16-clip re-run on current main and two single-note recordings; commands in `docs/research/synth-p-rows-clip-separation.md` s4.
+
+## Emulation comparison (2026-12-23)
+
+[synth-cutoff-factors-vs-lle](../docs/research/synth-cutoff-factors-vs-lle.md) section 3: `--synth-filter-gain` adds 3.4 to 5.2 dB the full emulation does not have; `--synth-p coupled` is closer than the default on four of seven oscillator row levels. No hardware clip in that comparison; on the committed clips `--synth-oracle` still fails the D22 bar, so the emulation and the clips disagree.

@@ -1,4 +1,5 @@
-//! Opt-in firmware key weights of the B3 percussion partial (`--b3-percussion-weights`). Spec:
+//! Firmware key weights of the B3 percussion partial (`--b3-percussion-weights`; on by default
+//! wherever `NS4_WAVE_TABLES` names an OS update file, D1314a). Spec:
 //! `docs/specs/organ-engine.md` section 3.4.3. Research:
 //! `docs/research/organ-percussion-key-weights.md`.
 //!
@@ -129,9 +130,16 @@ pub fn firmware_status() -> Result<bool, String> {
     from_env().map(|t| t.is_some())
 }
 
+/// [`firmware_status`] for the file `env` names (the value of `NS4_WAVE_TABLES`).
+pub fn firmware_status_of(env: Option<&str>) -> Result<bool, String> {
+    CACHE
+        .get(env, B3PercWeights::from_file)
+        .map(|t| t.is_some())
+}
+
 impl OrganLayer {
     /// Switches the firmware percussion key weights on the B3 weight path
-    /// (`--b3-percussion-weights`, default off). Without an OS update file the layer keeps the 4'
+    /// (`--b3-percussion-weights`, default on with an OS update file, D1314a). Without an OS update file the layer keeps the 4'
     /// column (D22). Setup-time call (reads the file).
     pub fn set_b3_percussion_weights(&mut self, on: bool) {
         let table = if on { self.parts.perc() } else { None };
@@ -155,6 +163,12 @@ mod tests {
             .map(|i| if i % 2 == 0 { second } else { third })
             .collect();
         B3PercWeights::new(&v)
+    }
+
+    #[test]
+    fn the_status_of_an_unset_or_missing_file() {
+        assert_eq!(firmware_status_of(None), Ok(false));
+        assert!(firmware_status_of(Some("no/such/os.zip")).is_err());
     }
 
     #[test]
@@ -197,6 +211,27 @@ mod tests {
         o.note_on(note);
         o.percussion_env = 1.0;
         o.sum_b3_weights(&[1.0; NUM_TONEWHEELS])
+    }
+
+    #[test]
+    fn the_chain_swell_gain_reaches_the_percussion_partial() {
+        use crate::organ::{swell_word, OutputLevel};
+        let render = |on: bool| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.tonewheel_source = ToneWheelSource::B3Wheels;
+            o.output_level = OutputLevel::Chain;
+            o.percussion_enabled = true;
+            // drawbars in: the output is the percussion partial alone
+            o.drawbars = [0; 9];
+            o.firmware_b3_chain_swell = on;
+            o.b3_weights.set_perc_weights(Some(Arc::new(flat(60, 60))));
+            o.note_on(60);
+            o.percussion_env = 1.0;
+            o.sum_b3_weights(&[1.0; NUM_TONEWHEELS])
+        };
+        let g = 1.0 / crate::engine::control_laws::b3_swell_gain(swell_word(100));
+        let (off, on) = (render(false), render(true));
+        assert!(off > 0.0 && (on / off - g).abs() < 1e-5, "{off} {on}");
     }
 
     #[test]

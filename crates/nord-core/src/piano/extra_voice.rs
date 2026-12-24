@@ -66,13 +66,13 @@ impl PianoLayer {
         let Some(model) = sound.firmware_level.as_ref() else {
             return false;
         };
-        let dyn_comp = self.level_dyn_comp();
+        let law = self.level_x_law();
         let voices = model.voices_dyn(
             effective_note,
             velocity,
-            self.touch_curve(),
+            self.touch_curve_for(note),
             self.extra_voice_string_res(),
-            dyn_comp,
+            law,
         );
         // Every voice needs a stroke; otherwise keep the legacy path.
         let usable = !voices.is_empty()
@@ -92,8 +92,8 @@ impl PianoLayer {
                 model,
                 effective_note,
                 velocity,
-                self.touch_curve(),
-                dyn_comp,
+                self.touch_curve_for(note),
+                law,
             );
             (
                 unison::detune_cents(self.unison),
@@ -105,7 +105,8 @@ impl PianoLayer {
         let detune = unison.map_or(0.0, |(d, ..)| d);
         for (position, voice) in voices.iter().enumerate() {
             // The SMP mutes every voice but the last (ramp `F-2 = F3 = 0`): not started.
-            if (self.firmware_slew || self.smp_gain_unit()) && position != last {
+            let muted = self.firmware_slew || self.smp_gain_unit() || self.firmware_extra_mute;
+            if muted && position != last {
                 continue;
             }
             self.start_level_voice(
@@ -183,6 +184,7 @@ impl PianoLayer {
             note: start.note,
             sounding_key: start.effective_note,
             last_velocity: start.velocity,
+            struck_positions: self.note_positions(start.note),
             freq: start.freq,
             slew,
             amp: amp.clamp(0.0, AMP_MAX),
@@ -201,8 +203,10 @@ impl PianoLayer {
 
 #[cfg(test)]
 mod tests {
-    use super::super::npno_level::{test_image, NpnoLevel};
+    use super::super::npno_level::{test_image, NpnoLevel, XLaw};
+    use super::super::touch_curve::TouchCurve;
     use super::super::{NpnoSound, PianoLayer, PianoVoice};
+    use super::Q23_ONE;
     use std::sync::Arc;
 
     /// Synthetic sound with `strokes` identical one-key strokes (record `k` = stroke `k`).
@@ -226,6 +230,53 @@ mod tests {
         let mut image = test_image(60, &[(0, 66, 0), (0, 56, 16), (0, 36, 46)], 40);
         image[0x44] = 5;
         image
+    }
+
+    #[test]
+    fn extra_mute_starts_only_the_main_voice() {
+        let image = two_voice_image();
+        let model = NpnoLevel::parse(&image).unwrap();
+        let mut layer = layer_with(&image, 3, true);
+        layer.firmware_extra_mute = true;
+        layer.note_on(60, 64);
+        let active: Vec<&PianoVoice> = layer.voices.iter().filter(|v| v.active).collect();
+        assert_eq!(active.len(), 1);
+        let main = *model.voices(60, 64).last().unwrap();
+        assert_eq!(active[0].stroke_idx, Some(usize::from(main.record)));
+        assert!(!active[0].extra);
+    }
+
+    #[test]
+    fn harpsichord_touch_reaches_the_struck_voice_pedal_up_and_down() {
+        let mut image = test_image(60, &[(0, 50, 0)], -20);
+        image[0x44] = 7;
+        let model = NpnoLevel::parse(&image).unwrap();
+        let q23 = |shift: bool| {
+            let law = XLaw {
+                dyn_comp: 0,
+                harpsichord_shift: shift,
+            };
+            let voices = model.voices_dyn(60, 30, TouchCurve::Medium, true, law);
+            voices[0].amplitude_q23 as f32 / Q23_ONE
+        };
+        assert!(q23(true) > q23(false));
+        // (pedal down, pedal-down voice list): the last pair takes the engine's note path.
+        for (pedal, list) in [(false, true), (true, true), (true, false)] {
+            for shift in [false, true] {
+                let mut layer = layer_with(&image, 1, true);
+                layer.firmware_touch = false;
+                layer.firmware_harpsichord_touch = shift;
+                layer.firmware_pedal_voices = list;
+                layer.set_damper_pedal(pedal, 64);
+                layer.note_on(60, 30);
+                let voice = layer.voices.iter().find(|v| v.active).unwrap();
+                assert!(
+                    (voice.amp - q23(shift)).abs() < 1e-6,
+                    "{pedal} {list} {shift}: {}",
+                    voice.amp
+                );
+            }
+        }
     }
 
     #[test]

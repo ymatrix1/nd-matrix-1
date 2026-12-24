@@ -1,4 +1,5 @@
 import arm_piano_unison as au
+import arm_smp_slew_init as si
 
 
 def test_step_and_level_words_keep_the_send_order():
@@ -20,3 +21,9 @@ def test_pan_pairs_need_consecutive_addresses_and_pan_values():
         (0x93031, 0x5A000000),
     ]
     assert au.pan_pairs(words) == [(0x5A, 0x26), (0x26, 0x5A)]
+
+
+def test_pan_targets_names_the_record_fields_of_the_pan_words() -> None:
+    address = si.addr(80, 19)
+    words = [(address, 0x5A000000), (address + 1, 0x26000000), (address + 2, 123)]
+    assert au.pan_targets(words) == [(80, 19), (80, 20)]

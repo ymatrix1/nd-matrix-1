@@ -4,7 +4,7 @@
 
 ## 1. Mission & Purpose
 
-The **ND Matrix 1** is an open-source software synthesizer, patch/backup interoperability toolkit, and high-level DSP emulator built for **interoperability, research, preservation, and compatibility** with the Clavia Nord Stage 4 hardware keyboard (`product_id=46`).
+The **ND Matrix 1** is a source-available (non-commercial) software synthesizer, patch/backup interoperability toolkit, and high-level DSP emulator built for **interoperability, research, preservation, and compatibility** with the Clavia Nord Stage 4 hardware keyboard (`product_id=46`).
 
 Unlike generic virtual instruments that only mimic the visual front panel (such as freeware ROMplers), this project models the real internal architecture documented and verified from hardware/firmware analysis:
 1. **Bit-level format interoperability** with Clavia Binary (`CBIN`) preset files (`.ns4p`, `.ns4y`, `.ns4o`, `.ns4n`, `.ns4l`, `.ns4t`) and `.ns4b` backup archives so musicians can inspect, convert, back up, diff, and load real Nord Stage 4 programs.
@@ -52,8 +52,8 @@ Unlike generic virtual instruments that only mimic the visual front panel (such 
 |---|---|---|
 | Audio sample rate | 44.1 kHz / 48 kHz / 96 kHz (default 48 kHz) | Unit & offline render tests |
 | Block render budget (128 samples @ 48 kHz = 2.67 ms) | ≤ 0.8 ms CPU time with all 7 layers + 7 FX chains active | `ns4 bench` (`nord-core/src/bench.rs`); measured 2026-11-14 after the TD-14 optimisations (bit-identical output): typical program (Scene I, 10 keys, default FX) 0.67 to 0.70 ms, **met**; all 7 layers and racks running with no key held 0.8 to 0.9 ms, at the budget; worst case (88 keys on 7 layers, every FX on) 2.2 to 2.5 ms (was 3.9 to 4.4 ms), real time (1.1x to 1.2x) but **not met** ([HOST_COMPATIBILITY](HOST_COMPATIBILITY.md) 7.1, TD-14) |
-| Organ polyphony | Full 61/88-key polyphony (all 91 tonewheels active continuously) | `organ.rs` unit tests |
+| Organ polyphony | Full 61/88-key polyphony (all 91 tonewheels active continuously) | `organ/` unit tests |
 | Piano polyphony | Up to 120 voices with priority voice stealing + modal string resonance | `piano.rs` unit tests |
-| Synth polyphony | Up to 46 voices across 3 layers (`Synth A/B/C`) | `synth.rs` unit tests |
-| Format round-trip fidelity | Byte-exact header & bitstream preservation on unedited fields | `cbin.rs` round-trip tests |
+| Synth polyphony | Up to 46 voices across 3 layers (`Synth A/B/C`) | `synth/` unit tests |
+| Format round-trip fidelity | Byte-exact header & bitstream preservation on unedited fields | `cbin/` round-trip tests |
 | Unit test coverage gate | 100% of source files covered (`tools/check_tests.py` baseline = 0) | GitHub Actions CI |

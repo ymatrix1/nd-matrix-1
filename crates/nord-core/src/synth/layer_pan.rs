@@ -1,0 +1,133 @@
+//! Synth layer pan (`kLayerPanSyn`, -60..60), opt-in `--synth-layer-pan`
+//! (`docs/research/synth-layer-pan.md`).
+
+use super::SynthLayer;
+
+/// Ends of the firmware pan range. VERIFIED: the range of `Edt_SynCom_kLayerPanSynA..C`
+/// (`docs/research/data/arm-edit-params.csv`).
+pub const LAYER_PAN_MAX: i8 = 60;
+
+/// The pan position of the stored 7-bit field: two's complement, held to the panel range.
+///
+/// VERIFIED (run): raw 4 / 32 / 96 / 124 move the LLE output by +4 / +32 / -32 / -4 steps of the
+/// gain table (`docs/research/synth-layer-pan.md`). Values beyond +-60 are not written by the
+/// instrument (ASSUMED: held to the range).
+pub fn layer_pan_position(raw: u8) -> i8 {
+    let signed = if raw & 0x40 != 0 {
+        i16::from(raw & 0x7F) - 128
+    } else {
+        i16::from(raw & 0x7F)
+    };
+    let max = i16::from(LAYER_PAN_MAX);
+    signed.clamp(-max, max) as i8
+}
+
+/// The 7-bit field of a pan position: the inverse of [`layer_pan_position`].
+pub fn layer_pan_raw(position: i8) -> u8 {
+    position.clamp(-LAYER_PAN_MAX, LAYER_PAN_MAX) as u8 & 0x7F
+}
+
+/// Left and right gain of a pan position (positive is to the right).
+///
+/// VERIFIED: `(1 - x)(1 + x / 3)` and `(1 + x)(1 - x / 3)` with `x = position / 60` give the two
+/// ARM gain words `DM(0xC1390 / 0xC1391)` at every position
+/// (`docs/research/data/synth-knob-laws.csv`, test `the_gains_equal_the_captured_arm_words`).
+#[inline]
+pub fn layer_pan_gains(position: i8) -> (f32, f32) {
+    let x = f32::from(position) / f32::from(LAYER_PAN_MAX);
+    ((1.0 - x) * (1.0 + x / 3.0), (1.0 + x) * (1.0 - x / 3.0))
+}
+
+impl SynthLayer {
+    /// One stereo frame of the layer, panned under `layer_pan_law`.
+    ///
+    /// ASSUMED: the gains act on the layer's voice sum, ahead of its effects.
+    pub fn render_frame(&mut self) -> [f32; 2] {
+        let [l, r] = self.render_voices();
+        if !self.layer_pan_law || self.layer_pan == 0 {
+            return [l, r];
+        }
+        let (gl, gr) = layer_pan_gains(self.layer_pan);
+        [l * gl, r * gr]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CSV: &str = include_str!("../../../../docs/research/data/synth-knob-laws.csv");
+
+    #[test]
+    fn the_stored_field_is_signed() {
+        assert_eq!(layer_pan_position(0), 0);
+        assert_eq!(layer_pan_position(4), 4);
+        assert_eq!(layer_pan_position(124), -4);
+        assert_eq!(layer_pan_position(68), -60);
+        assert_eq!(layer_pan_position(60), 60);
+        assert_eq!(layer_pan_position(64), -60, "held to the range");
+    }
+
+    #[test]
+    fn the_raw_field_round_trips_every_position() {
+        for p in -LAYER_PAN_MAX..=LAYER_PAN_MAX {
+            assert_eq!(layer_pan_position(layer_pan_raw(p)), p);
+        }
+    }
+
+    #[test]
+    fn a_decoded_layer_reaches_the_engine_and_a_default_one_is_centred() {
+        use crate::cbin::synth_preset::SynthLayerDecoded;
+        let apply = |dec: &SynthLayerDecoded| {
+            let mut s = SynthLayer::new(48_000.0);
+            let mut cutoff = crate::morph::MorphParameter::new(0.0);
+            crate::synth_params::apply_decoded_layer(&mut s, &mut cutoff, dec);
+            s.layer_pan
+        };
+        assert_eq!(apply(&SynthLayerDecoded::default()), 0);
+        let panned = SynthLayerDecoded {
+            pan: 68.0 / 127.0,
+            ..SynthLayerDecoded::default()
+        };
+        assert_eq!(apply(&panned), -60);
+    }
+
+    #[test]
+    fn the_gains_equal_the_captured_arm_words() {
+        for (address, lane) in [("0xc1390", 0), ("0xc1391", 1)] {
+            let row = CSV
+                .lines()
+                .find(|l| l.contains("kLayerPanSynA") && l.split(',').nth(3) == Some(address))
+                .expect("row");
+            let quoted: Vec<&str> = row.split('"').collect();
+            let positions = quoted[1].split(',').map(|v| v.parse::<i8>().unwrap());
+            let words = row.rsplit(',').next().unwrap().split_whitespace();
+            let mut seen = 0;
+            for (p, w) in positions.zip(words) {
+                let want = f32::from_bits(u32::from_str_radix(&w[2..], 16).unwrap());
+                let got = layer_pan_gains(p);
+                let got = if lane == 0 { got.0 } else { got.1 };
+                assert!((got - want).abs() < 1e-5, "{address} at {p}: {got} {want}");
+                seen += 1;
+            }
+            assert_eq!(seen, 120);
+        }
+    }
+
+    #[test]
+    fn the_pan_acts_only_with_the_flag() {
+        let render = |law, position| {
+            let mut s = SynthLayer::new(48_000.0);
+            s.layer_pan_law = law;
+            s.layer_pan = position;
+            s.note_on(60, 100);
+            (0..4_800).map(|_| s.render_frame()).collect::<Vec<_>>()
+        };
+        let centre = render(false, 0);
+        assert_eq!(render(false, 60), centre);
+        assert_eq!(render(true, 0), centre);
+        assert!(render(true, 60).iter().all(|f| f[0] == 0.0));
+        assert!(render(true, -60).iter().all(|f| f[1] == 0.0));
+        assert!(render(true, 60).iter().any(|f| f[1] != 0.0));
+    }
+}

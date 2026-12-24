@@ -78,8 +78,8 @@ fn layer(settled: bool) -> SynthLayer {
 }
 
 #[test]
-fn settled_rates_is_off_by_default_and_changes_only_the_rate_tables() {
-    assert!(!SynthLayer::new(48_000.0).settled_rates);
+fn settled_rates_is_on_by_default_and_changes_only_the_rate_tables() {
+    assert!(SynthLayer::new(48_000.0).settled_rates);
     let (mut a, mut b) = (layer(false), layer(true));
     let (pa, pb) = (a.strip_params(), b.strip_params());
     assert_ne!(pa.amp.attack.b.to_bits(), pb.amp.attack.b.to_bits());

@@ -151,20 +151,25 @@ fn the_default_switches_run_the_firmware_pump_in_sync_and_legacy_pump_does_not()
     // D134: `FirmwareFx::DEFAULT` has no `mod1`, only `pump`: PUMP in Master Clock sync is the
     // firmware stage (2 frames of latency, 2.1 Hz at 126 BPM); with `pump` off it is the engine
     // model (no latency) and the other types stay on the engine.
+    // `process_mod1` alone does not step the free-running clock of `pump_clock_law`
+    let dflt = FirmwareFx {
+        pump_clock_law: false,
+        ..FirmwareFx::DEFAULT
+    };
     let mut fx = pump(10, Some(1.0), 126.0);
-    fx.firmware_fx = FirmwareFx::DEFAULT;
+    fx.firmware_fx = dflt;
     let g = gains(&mut fx, 48_000 * 20);
     assert!(g[..2].iter().all(|x| *x == 0.0));
     assert!((duck_hz(&g) - 2.10).abs() < 0.1);
     let mut legacy = pump(10, Some(1.0), 126.0);
     legacy.firmware_fx = FirmwareFx {
         pump: false,
-        ..FirmwareFx::DEFAULT
+        ..dflt
     };
     assert_ne!(gains(&mut legacy, 16)[8], 0.0);
     let mut other = pump(5, Some(1.0), 126.0);
     other.mod1_type = Mod1Type::RingMod;
-    other.firmware_fx = FirmwareFx::DEFAULT;
+    other.firmware_fx = dflt;
     assert_ne!(
         gains(&mut other, 16)[8],
         0.0,

@@ -72,6 +72,9 @@ pub enum TouchCurve {
     Medium,
     /// Edit value 2, `curveId` 13.
     Light,
+    /// A position already read from the firmware table for one note (an Aux KB note,
+    /// `engine/fw_touch_positions.rs`): the velocity is not looked up.
+    At(u8),
 }
 
 impl From<VelocityTouch> for TouchCurve {
@@ -89,7 +92,7 @@ impl TouchCurve {
     pub fn edit_value(self) -> u8 {
         match self {
             Self::Heavy => 0,
-            Self::Medium => 1,
+            Self::Medium | Self::At(_) => 1,
             Self::Light => 2,
         }
     }
@@ -98,13 +101,16 @@ impl TouchCurve {
     pub fn table(self) -> &'static [u8; 127] {
         match self {
             Self::Heavy => &T_HEAVY,
-            Self::Medium => &T_BY_VELOCITY,
+            Self::Medium | Self::At(_) => &T_BY_VELOCITY,
             Self::Light => &T_LIGHT,
         }
     }
 
     /// Velocity position `T` of a MIDI velocity (clamped to `1..=127`).
     pub fn velocity_position(self, velocity: u8) -> u8 {
+        if let Self::At(position) = self {
+            return position;
+        }
         self.table()[usize::from(velocity.clamp(1, 127)) - 1]
     }
 

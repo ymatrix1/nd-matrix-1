@@ -146,3 +146,7 @@ The core clock (`Core::cycles()`, `EMUCLK`, `TCOUNT`, the interrupt clock) count
 | `DO UNTIL` entry | +2 | +10 | VERIFIED in probe context |
 
 The JIT and AOT tiers do not charge these costs; a core with the flag set must run in the interpreter, and every default-tier result (golden digests, lockstep tests) is unchanged while it is off. Replays: `cycle_measured.rs` (`COSTED_21489`, `COSTED_21571` list what still differs), `cost_steady_measured.rs`, `libdsp_cycles_measured.rs`. Gap on the seven libdsp routines: 0.5 to 7.7 % below the simulator without the costs, 0.3 to 6.3 % with them.
+
+## 13. Interpreter decode cache
+
+`core/decode_cache.rs`: direct mapped on `pc`, `DECODE_CACHE_SIZE` = 32768 slots per core (EMPIRICAL: the table of sizes and times is at the constant; 4096 before). A slot is 88 bytes, so 2.9 MB per core instead of 360 KB. It changes speed and memory only: a slot is valid for one `(pc, code_gen, isa)` and every code write invalidates the slots it can touch, whatever the size. `flags_value` (FLAGS as read, used by the `FLAG0..3` conditions) is word-wide, checked against the per-flag definition by `flags_read_the_pin_for_an_input_and_the_written_level_for_an_output`.

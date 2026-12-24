@@ -6,6 +6,7 @@
 use super::b3_bass_fw::{from_env, BassImage};
 use super::b3_bass_stage::B3BassStage;
 use super::{OrganLayer, OrganModel, ToneWheelSource};
+use crate::engine::TonewheelMode;
 
 impl OrganLayer {
     /// Switches the Bass processor stage (setup time: allocates the stage on first use). Turning
@@ -60,6 +61,26 @@ impl OrganLayer {
         self.b3_bass_exact
     }
 
+    /// Adds the ARM's periodic tonewheel leakage to the windows of the Bass stage, after the
+    /// global Tonewheel Mode of the Sound menu (`--b3-bass-leak on`; off by default).
+    pub fn set_b3_bass_leak(&mut self, on: bool) {
+        self.b3_bass_leak = on;
+    }
+
+    /// Whether the Bass leakage is switched on (`--b3-bass-leak on`).
+    pub fn b3_bass_leak_on(&self) -> bool {
+        self.b3_bass_leak
+    }
+
+    /// The Tonewheel Mode the stage leaks with.
+    fn b3_bass_leak_mode(&self) -> TonewheelMode {
+        if self.b3_bass_leak {
+            self.globals.tonewheel_mode
+        } else {
+            TonewheelMode::Clean
+        }
+    }
+
     /// `true` when the firmware Bass stage exists (the OS update file was read); `false` when it
     /// was switched on without one and the stage-off model plays.
     pub fn b3_bass_firmware_loaded(&self) -> bool {
@@ -107,8 +128,10 @@ impl OrganLayer {
         let fs = self.sample_rate;
         let drawbars = *self.active_drawbars();
         let third = self.percussion_third_harmonic;
+        let leak = self.b3_bass_leak_mode();
         level
             * self.b3_bass.as_mut().map_or(0.0, |b| {
+                b.set_leak(leak);
                 b.set_registration(&drawbars, third);
                 b.process(fs)
             })
@@ -168,5 +191,26 @@ mod tests {
         assert_eq!(before, reference, "idle renders are identical");
         o.set_b3_bass_processor_with(true, Some(&synthetic_image()));
         assert!(o.b3_bass_firmware_loaded() && !o.b3_tail);
+    }
+
+    #[test]
+    fn the_leak_switch_reaches_the_windows_of_the_stage() {
+        // 16' window of wheel 25: no key of the test sounds it, so only the leakage writes it
+        const SILENT: u32 = 0x9_51F1 + 25;
+        let word = |o: &OrganLayer| o.b3_bass.as_ref().unwrap().machine().rd(SILENT);
+        // 2000 frames at 48 kHz are about 1000 ARM ticks: four runs of the routine
+        let run = |o: &mut OrganLayer| (0..2000).for_each(|_| _ = o.render_frame());
+        for mode in [TonewheelMode::Vintage1, TonewheelMode::Vintage2] {
+            let mut o = layer(&synthetic_image());
+            o.globals.tonewheel_mode = mode;
+            o.note_on(36);
+            run(&mut o);
+            assert_eq!(word(&o), 0, "off by default");
+            o.set_b3_bass_leak(true); // under the held key, with no new key event
+            run(&mut o);
+            assert_ne!(word(&o), 0, "the periodic run adds the leakage ({mode:?})");
+            o.b3_bass.as_mut().unwrap().release_all();
+            assert_eq!(word(&o), 0, "releasing the stage takes it back ({mode:?})");
+        }
     }
 }

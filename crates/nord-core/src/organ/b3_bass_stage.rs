@@ -29,6 +29,7 @@ use super::b3_fw_keys::B3Keys;
 use super::b3_perc_fw::for_each_perc_word;
 use super::b3_scanner::ScannerTables;
 use super::farfisa_wheels::DSP_FRAME_RATE;
+use crate::engine::TonewheelMode;
 
 /// Keys `24..=108` carry key-down tables.
 const MIN_KEY: i32 = 24;
@@ -211,6 +212,14 @@ impl B3BassStage {
         }
     }
 
+    /// Tonewheel Mode of the periodic leakage of the ARM's Bass object ([`TonewheelMode::Clean`]:
+    /// none). Nothing on the B3 stage.
+    pub(super) fn set_leak(&mut self, mode: TonewheelMode) {
+        if let Some(a) = self.alloc.as_mut() {
+            a.set_leak_mode(mode);
+        }
+    }
+
     /// The firmware machine (tests).
     #[cfg(test)]
     pub(super) fn machine(&self) -> &Machine {
@@ -296,6 +305,8 @@ impl B3BassStage {
         if let Some(a) = self.alloc.as_mut() {
             let machine = &mut self.machine;
             a.silence(&mut |at, v| machine.wr(at, v));
+            // every key is up: take the leak of the last run back out of the windows
+            a.run_leak(&mut |at, v| machine.wr(at, v));
         }
         self.cooldown = 0;
         self.pending = 0;
@@ -319,6 +330,11 @@ impl B3BassStage {
             self.cooldown = self.cooldown.saturating_sub(1);
         }
         self.calls += 1;
+        let now = self.now();
+        if let Some(a) = self.alloc.as_mut() {
+            let machine = &mut self.machine;
+            a.tick(now, &mut |at, v| machine.wr(at, v));
+        }
         self.machine.step()
     }
 

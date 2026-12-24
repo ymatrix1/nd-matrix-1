@@ -4,7 +4,7 @@ title: 'Organ: B3 Bass key-down weights for every key; Bass stage blockers'
 status: in-progress
 type: task
 created_at: 2026-11-14T13:04:37Z
-updated_at: 2026-11-14T15:00:00Z
+updated_at: 2026-12-23T19:00:00Z
 ---
 
 ## Context
@@ -46,3 +46,5 @@ Farfisa processor on the firmware machine (jumps and AZ / AN flags, `organ/farfi
 s20 (D208): unrolling the generator loops is 2x slower (index registers come from DM pointers), no pass of the 22 and 10 pass loops is a state identity (`b3_bass_fw/probe.rs`), SIMD over the PEs is bounded at about 6 percent; hashes unchanged, 0.8 ms budget still missed for Bass (0.96 to 1.1 ms per block alone). Next: registers in locals, second core, Farfisa closed form.
 
 D294 / s21 (2026-12-06): the straight line figures of s19 / D198 no longer apply (removed by D128); on `main` Bass 0.63 to 0.67, Farfisa 0.34 to 0.35. Plain loads and stores are decoded at setup (`memexec.rs`), four ALU operations are inlined and the Farfisa ring is one slice copy: Bass 0.631 to 0.569, Farfisa 0.338 to 0.298 s CPU per second of audio, `ns4 bench` organ-bass 1.900 to 1.651 ms and organ-farfisa 1.114 to 0.992 ms per block, output hashes unchanged. Float arithmetic is 23 percent of Bass, flags are free, the divider ring 0.006 s; dispatch tweaks and skipping the B3 crosstalk stage measured and dropped. Budget not met.
+
+s25 (2026-12-23): the native routines run the 40 bit float on the host FPU (`b3_bass_fw/exact.rs`), one generic transliteration per section; bit identical (output hashes unchanged), `organ_fw_bench` Bass 0.53 to 0.32, B3 0.57 to 0.33, Farfisa 0.21 to 0.13 s of CPU per second of audio. Block budget still missed.

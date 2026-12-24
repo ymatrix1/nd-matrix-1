@@ -5,7 +5,8 @@
 //! Legato note sends the SY chip nothing new, only the pitch of the voice moves; Mono and Legato
 //! load four zones an octave apart at note on and play the one nearest the sounding pitch.
 
-use super::sample_unison::{self, UnisonNote};
+use super::sample_dyn::start_in;
+use super::sample_unison::{self, UnisonNote, UnisonPlan};
 use super::voice::SynthVoice;
 use super::{SynthLayer, SynthSampleSound};
 use crate::sinc::SincKernelSet;
@@ -60,6 +61,8 @@ pub(super) struct Ladder {
     pub cents: f32,
     /// Velocity the zones are picked with.
     pub velocity: u8,
+    /// Fast Atk as the note started: each zone is read from its own start.
+    pub fast_atk: bool,
     pub slot: usize,
 }
 
@@ -70,6 +73,8 @@ struct Fade {
     step: f64,
     left: u32,
     len: u32,
+    /// The Unison voices and read positions the fade leaves, when the voice plays them.
+    unison: Option<(UnisonPlan, [f64; 4])>,
 }
 
 impl Ladder {
@@ -107,8 +112,15 @@ impl SampleFollow {
 }
 
 /// Moves `v` to the slot of its present pitch and returns the factor of its step: present pitch
-/// over `ref_hz`, times the vibrato ratio `vib`. `1.0` when the voice does not follow.
-pub(super) fn advance(v: &mut SynthVoice, sound: &SynthSampleSound, vib: f32, rate: f32) -> f64 {
+/// over `ref_hz`, times the vibrato ratio `vib`. `1.0` when the voice does not follow. `uni_level`
+/// is the layer's Unison setting now: a plan made for another one does not sound.
+pub(super) fn advance(
+    v: &mut SynthVoice,
+    sound: &SynthSampleSound,
+    vib: f32,
+    uni_level: usize,
+    rate: f32,
+) -> f64 {
     let follow = v.sample_follow;
     if follow.ref_hz <= 0.0 {
         return 1.0;
@@ -118,19 +130,20 @@ pub(super) fn advance(v: &mut SynthVoice, sound: &SynthSampleSound, vib: f32, ra
         let slot = ladder.slot_at(ratio);
         if slot != ladder.slot {
             v.sample_follow.ladder = Some(Ladder { slot, ..ladder });
-            switch_zone(v, sound, ladder, slot, rate);
+            switch_zone(v, sound, ladder, slot, uni_level, rate);
         }
     }
     f64::from(ratio) * f64::from(vib)
 }
 
-/// Continues the voice on the zone of `slot`, as far into the new recording as the old one is into
-/// its own (ASSUMED: the four slots start together at note on), and fades the old zone out.
+/// Continues the voice on the zone of `slot`, as far past the new zone's start as the old one is
+/// past its own (ASSUMED: the four slots start together at note on), and fades the old zone out.
 fn switch_zone(
     v: &mut SynthVoice,
     sound: &SynthSampleSound,
     ladder: Ladder,
     slot: usize,
+    uni_level: usize,
     rate: f32,
 ) {
     let Some(old) = v.sample_zone_idx else { return };
@@ -138,29 +151,6 @@ fn switch_zone(
     let Some(new) = sound.zone_for(key, ladder.velocity) else {
         return;
     };
-    // A slot may keep the zone: then nothing fades, only Unison can change.
-    let mut scale = 1.0;
-    if new != old {
-        let zone = &sound.zones[new];
-        let step = crate::sinc::step_join::output_step(
-            i32::from(ladder.key) + ladder.semis,
-            i32::from(zone.root_key),
-            f64::from(zone.sample_rate),
-            f64::from(rate),
-        ) * f64::from(ladder.cents / 1200.0).exp2();
-        let len = (FADE_SEC * rate).max(1.0) as u32;
-        v.sample_follow.fade = Some(Fade {
-            zone: old,
-            pos: v.sample_pos,
-            step: v.sample_step,
-            left: len,
-            len,
-        });
-        scale = step / v.sample_step;
-        v.sample_pos *= scale;
-        v.sample_zone_idx = Some(new);
-        v.sample_step = step;
-    }
     // Under the firmware's Unison the new slot brings its own neighbour zones.
     let next = v.sample_unison.and_then(|old| {
         let note = UnisonNote {
@@ -172,10 +162,46 @@ fn switch_zone(
         };
         sample_unison::plan(sound, note).map(|new| (old, new))
     });
+    // The plan that sounds now, and the one that replaces it.
+    let playing = next.filter(|(old, _)| usize::from(old.level) == uni_level);
+    // A slot may keep the zone and still change the neighbours; fade out whatever changes.
+    if new != old || playing.is_some_and(|(old, new)| !old.same_zones(&new)) {
+        let len = (FADE_SEC * rate).max(1.0) as u32;
+        v.sample_follow.fade = Some(Fade {
+            zone: old,
+            pos: v.sample_pos,
+            step: v.sample_step,
+            left: len,
+            len,
+            unison: playing.map(|(plan, _)| (plan, v.uni_sample_pos)),
+        });
+    }
+    let start = |z: usize| start_in(&sound.zones[z], ladder.fast_atk, true);
+    let mut scale = 1.0;
+    if new != old {
+        let zone = &sound.zones[new];
+        let step = crate::sinc::step_join::output_step(
+            i32::from(ladder.key) + ladder.semis,
+            i32::from(zone.root_key),
+            f64::from(zone.sample_rate),
+            f64::from(rate),
+        ) * f64::from(ladder.cents / 1200.0).exp2();
+        scale = step / v.sample_step;
+        v.sample_zone_idx = Some(new);
+        v.sample_step = step;
+    }
+    // The same time past the start of `to` as `pos` is past the start of `from`.
+    let moved = |pos: f64, from: usize, to: usize, ratio: f64| {
+        (start(to) + (pos - start(from)) * scale * ratio).max(0.0)
+    };
+    v.sample_pos = moved(v.sample_pos, old, new, 1.0);
     for (k, pos) in v.uni_sample_pos.iter_mut().enumerate() {
-        let own = next
-            .and_then(|(old, new)| Some(new.voices().get(k)?.ratio / old.voices().get(k)?.ratio));
-        *pos *= scale * own.unwrap_or(1.0);
+        // A head without a voice of the sounding plan reads the main zone.
+        let own = playing.and_then(|(a, b)| Some((*a.voices().get(k)?, *b.voices().get(k)?)));
+        *pos = match own {
+            Some((a, b)) => moved(*pos, a.zone, b.zone, b.ratio / a.ratio),
+            None => moved(*pos, old, new, 1.0),
+        };
     }
     if let Some((_, new)) = next {
         v.sample_unison = Some(new);
@@ -183,13 +209,16 @@ fn switch_zone(
 }
 
 /// Mixes the zone a voice has just left into its output `new`, until the fade ends. `factor` is the
-/// step factor of this frame. The old zone plays once, centred, also under Unison (ASSUMED).
+/// step factor of this frame and `gain` the Unison gain. The fade is linear over `FADE_SEC`, its
+/// shape ASSUMED; under Unison the old voices keep their own zones and pan.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn fade_out_old(
     v: &mut SynthVoice,
     sound: &SynthSampleSound,
     kernels: &SincKernelSet,
     new: (f32, Option<f32>),
     factor: f64,
+    gain: f32,
     kernel: Option<usize>,
     deemphasis: bool,
 ) -> (f32, Option<f32>) {
@@ -197,17 +226,26 @@ pub(super) fn fade_out_old(
         return new;
     };
     let mut alive = true;
-    let old = sound.zones.get(fade.zone).map_or((0.0, None), |zone| {
-        SynthLayer::render_sample_zone_stereo(
-            kernels,
-            zone,
-            &mut fade.pos,
-            fade.step * factor,
-            &mut alive,
-            kernel,
-            deemphasis,
-        )
-    });
+    let step = fade.step * factor;
+    let old = if let Some((plan, positions)) = &mut fade.unison {
+        let ((l, r), playing) = sample_unison::mix(
+            sound, plan, positions, kernels, step, gain, kernel, deemphasis,
+        );
+        alive = playing;
+        (l, Some(r))
+    } else {
+        sound.zones.get(fade.zone).map_or((0.0, None), |zone| {
+            SynthLayer::render_sample_zone_stereo(
+                kernels,
+                zone,
+                &mut fade.pos,
+                step,
+                &mut alive,
+                kernel,
+                deemphasis,
+            )
+        })
+    };
     let g = fade.left as f32 / fade.len as f32;
     fade.left -= 1;
     v.sample_follow.fade = (fade.left > 0 && alive).then_some(fade);
@@ -257,6 +295,7 @@ mod tests {
             semis,
             cents: 0.0,
             velocity: 100,
+            fast_atk: false,
             slot: 0,
         }
     }
@@ -282,10 +321,10 @@ mod tests {
             freq_hz: 880.0,
             ..SynthVoice::default()
         };
-        assert_eq!(advance(&mut v, &sound, 1.5, 48_000.0), 1.0);
+        assert_eq!(advance(&mut v, &sound, 1.5, 0, 48_000.0), 1.0);
         v.sample_follow = SampleFollow::new(440.0, 440.0, None);
-        assert_eq!(advance(&mut v, &sound, 1.0, 48_000.0), 2.0);
-        assert_eq!(advance(&mut v, &sound, 1.5, 48_000.0), 3.0);
+        assert_eq!(advance(&mut v, &sound, 1.0, 0, 48_000.0), 2.0);
+        assert_eq!(advance(&mut v, &sound, 1.5, 0, 48_000.0), 3.0);
     }
 
     #[test]
@@ -299,9 +338,22 @@ mod tests {
             step: 1.0,
             left: 480,
             len: 480,
+            unison: None,
         });
         let out: Vec<f32> = (0..481)
-            .map(|_| fade_out_old(&mut v, &sound, &kernels, (-0.5, None), 1.0, None, false).0)
+            .map(|_| {
+                fade_out_old(
+                    &mut v,
+                    &sound,
+                    &kernels,
+                    (-0.5, None),
+                    1.0,
+                    1.0,
+                    None,
+                    false,
+                )
+                .0
+            })
             .collect();
         assert!((out[0] - 0.5).abs() < 0.01, "{}", out[0]);
         assert!(out[240].abs() < 0.01, "{}", out[240]);

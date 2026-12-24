@@ -12,9 +12,11 @@ impl SynthLayer {
     /// `--firmware-sustain-hold`.
     ///
     /// VERIFIED: ARM harness, Mono and Legato, priority Off: the lift releases the voice and does
-    /// not return to a key still down, which stays known for later releases. A half pedal,
-    /// sostenuto and the Low and High priorities do return (`synth-voice-mode.md` section 5,
-    /// `tools/arm_voice_mode.py pedal`). Poly and the arpeggiator release note by note.
+    /// not return to a key still down or held by sostenuto, which stays known for later releases;
+    /// releasing a latched sostenuto counts as the lift, and Arp Gate mode behaves the same. A
+    /// half pedal, an unlatched sostenuto and the Low and High priorities do return
+    /// (`synth-voice-mode.md` section 5, `tools/arm_voice_mode.py pedal`). ASSUMED: Poly, the
+    /// Arp and Poly arpeggiator and KB Hold release note by note (not run).
     pub(crate) fn release_full_pedal(&mut self, mask: u128) {
         let stays_silent = self.mono
             && self.note_priority == NotePriority::Off
@@ -52,6 +54,38 @@ mod tests {
             .filter(|&(_, _, gate, _)| gate)
             .map(|(_, note, _, _)| note)
             .collect()
+    }
+
+    #[test]
+    fn kb_hold_keeps_the_note_through_the_lift() {
+        let mut synth = SynthLayer::new(48_000.0);
+        synth.mono = true;
+        synth.perf.kb_hold = true;
+        synth.note_on(60, 100);
+        synth.release_full_pedal(1 << 60);
+        assert!(synth.held_keys[60]);
+        assert!(synth.active_voices().any(|(_, n, gate, _)| gate && n == 60));
+    }
+
+    #[test]
+    fn a_running_arp_only_drops_the_lifted_keys() {
+        let mut synth = SynthLayer::new(48_000.0);
+        synth.mono = true;
+        synth.arp_mode = crate::synth::ArpMode::Up;
+        synth.note_on(67, 100);
+        synth.note_on(60, 100);
+        let gated_on_60 = |s: &SynthLayer| s.active_voices().any(|(_, n, gate, _)| gate && n == 60);
+        for _ in 0..96_000 {
+            synth.render_frame();
+            if gated_on_60(&synth) {
+                break;
+            }
+        }
+        assert!(gated_on_60(&synth), "the arp plays the lowest key first");
+        synth.release_full_pedal(1 << 60);
+        assert!(!synth.held_keys[60] && synth.held_keys[67]);
+        // the step keeps its own gate: the lift does not cut the arpeggio's voice
+        assert!(gated_on_60(&synth));
     }
 
     #[test]

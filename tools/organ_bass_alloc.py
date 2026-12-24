@@ -30,6 +30,12 @@ SOFT_SHIFT, SOFT_BASE, SOFT_SEGMENTS = 0x2B0004, 0x2B0040, 15  # i32 / u32
 ATTACK, ATTACK_ENTRIES = 0x2A82A0, 7  # u32 x 5: offset, length, byte mask, level index, shift
 RELEASE, RELEASE_ENTRIES = 0x2A832C, 15
 LEVEL_SCALE = 0x2A84F0  # u32 x 10
+# VERIFIED (listing and run, research note s5): the tonewheel leakage matrix of `0xC00BD9E0`,
+# bytes, one row of 79 destination wheels (24..102) per source wheel. Rows 24.. are the B3 one.
+LEAK_MATRIX, LEAK_ROWS, LEAK_COLUMNS = 0x2B114C, 103, 79
+LEAK_FIRST_DEST = 24  # the ARM global `0xC05415E4`
+# Tonewheel Mode: Clean, Vintage 1, Vintage 2.
+CLEAN, VINTAGE1, VINTAGE2 = 0, 1, 2
 
 # VERIFIED (run): DM addresses of the machine the routines write.
 GEN_BASE = 0x9510A  # + wheel
@@ -79,6 +85,7 @@ class Tables:
     attack: list[tuple[int, ...]]
     release: list[tuple[int, ...]]
     level_scale: list[int]
+    leak: bytes = b""
 
     @classmethod
     def read(cls, code: bytes) -> Tables:
@@ -99,6 +106,7 @@ class Tables:
             attack=entries(ATTACK, ATTACK_ENTRIES),
             release=entries(RELEASE, RELEASE_ENTRIES),
             level_scale=words(LEVEL_SCALE, 10),
+            leak=bytes(code[LEAK_MATRIX : LEAK_MATRIX + LEAK_ROWS * LEAK_COLUMNS]),
         )
 
     def gen_weight(self, wheel: int, held: int) -> int:
@@ -188,6 +196,35 @@ class Bass:
     acc: list[dict[int, int]] = field(default_factory=lambda: [{}, {}])
     total: list[int] = field(default_factory=lambda: [0, 0])
     held: set[int] = field(default_factory=set)
+    mode: int = VINTAGE1
+    leaked: list[dict[int, int]] = field(default_factory=lambda: [{}, {}])
+
+    def leakage(self, item: int, wheel: int) -> int:
+        """Leak of the item's sums into `wheel` (`0xC00BD9E0`)."""
+        first, end = ITEM_BASE[item], ITEM_BASE[item] + WINDOW_WORDS[item]
+        if self.mode == CLEAN:
+            return 0
+        start = first
+        if self.mode == VINTAGE1 and first + 12 <= wheel:
+            start = wheel - 12
+        column, acc, matrix = wheel - LEAK_FIRST_DEST, self.acc[item], self.tables.leak
+        total = sum(
+            matrix[LEAK_COLUMNS * source + column] * acc.get(source - first, 0)
+            for source in range(start, end)
+        )
+        return total >> (14 if self.mode == VINTAGE1 else 12)
+
+    def leak(self, item: int) -> list[tuple[int, int]]:
+        """Writes of one run of the periodic routine: the wheels whose leak changed."""
+        first = ITEM_BASE[item]
+        out: list[tuple[int, int]] = []
+        for wheel in range(max(LEAK_FIRST_DEST, first), first + WINDOW_WORDS[item]):
+            at, add = wheel - first, self.leakage(item, wheel)
+            if add == self.leaked[item].get(at, 0):
+                continue
+            self.leaked[item][at] = add
+            out.append((WINDOW[item] + at, q23_word(self.acc[item].get(at, 0) + add)))
+        return out
 
     def amplitude(self, p: Partial) -> int:
         return ((256 * p.taper) >> 4) * self.levels[p.item][p.entry]
@@ -248,7 +285,7 @@ class Bass:
         acc = self.acc[p.item]
         acc[at] = acc.get(at, 0) + level
         self.total[p.item] += level
-        return WINDOW[p.item] + at, q23_word(acc[at])
+        return WINDOW[p.item] + at, q23_word(acc[at] + self.leaked[p.item].get(at, 0))
 
     def gen(self, wheel: int, step: int) -> tuple[int, int]:
         n = self.held_wheel.get(wheel, 0)
@@ -270,7 +307,10 @@ class Bass:
                 self.window(p, self.amplitude(p))
         out: list[tuple[int, int]] = []
         for item, n in enumerate(WINDOW_WORDS):
-            out += [(WINDOW[item] + at, q23_word(self.acc[item].get(at, 0))) for at in range(n)]
+            acc, leak = self.acc[item], self.leaked[item]
+            out += [
+                (WINDOW[item] + at, q23_word(acc.get(at, 0) + leak.get(at, 0))) for at in range(n)
+            ]
             out.append(self.gain(item))
         return out
 

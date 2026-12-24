@@ -51,7 +51,8 @@ pub(super) struct B3Weights {
     wheel_options: (TonewheelMode, bool),
     /// Firmware key taper (`b3_key_taper.rs`), on by default with an OS update file (D1158).
     key_taper: Option<Arc<B3KeyTaper>>,
-    /// Opt-in firmware percussion key weights (`b3_perc_weights.rs`).
+    /// Firmware percussion key weights (`b3_perc_weights.rs`), on by default with an OS update file
+    /// (D1314a).
     perc_weights: Option<Arc<B3PercWeights>>,
 }
 
@@ -140,6 +141,15 @@ impl B3Weights {
     }
 
     /// `true` while a wheel weight is still moving.
+    /// Drops the ramp at once (All Sound Off).
+    pub(super) fn cut(&mut self) {
+        self.target.fill(0.0);
+        self.current.fill(0.0);
+        self.delta.fill(0.0);
+        self.remaining = 0;
+        self.dirty = false;
+    }
+
     pub(super) fn active(&self) -> bool {
         self.dirty || self.remaining > 0
     }
@@ -255,8 +265,9 @@ impl OrganLayer {
 
     /// Dry sum of the B3 weight path over the wheel bus `bus`, including the percussion partial
     /// (4' or 2 2/3' of the held keys with the `A * W(4')` weight, level relative to a full 4'
-    /// drawbar as in the legacy percussion gains, ASSUMED). `--b3-percussion-weights on` takes the
-    /// processor's partial instead, outside the dry dip (`b3_perc_response.rs`).
+    /// drawbar as in the legacy percussion gains, ASSUMED). With the percussion key weights on (the
+    /// default with an OS update file, D1314a) the processor's partial is used instead, outside the
+    /// dry dip (`b3_perc_response.rs`).
     pub(super) fn sum_b3_weights(&mut self, bus: &[f32; NUM_TONEWHEELS]) -> f32 {
         let shift = i32::from(self.octave_steps()) * 12;
         self.b3_weights.set_rate(self.sample_rate);

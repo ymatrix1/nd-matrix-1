@@ -22,6 +22,7 @@ fn zone(amplitude: f32, vel_low: u8, vel_high: u8) -> LoadedSynthSample {
         loop_end: Some(2048),
         loop_crossfade: 0,
         deemphasis: None,
+        fast_start: None,
     }
 }
 

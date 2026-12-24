@@ -276,6 +276,9 @@ def _decode_organ_layer(r: BitReader, base: int, enabled: bool, level: float) ->
     octave = max(-2, min(2, r.read_signed(4)))
     r.set_bit_pos(base + 17)
     model_idx = r.read_bits(3)
+    # 5 = B3 Bass: B3 plus the bass flag, as the Rust decoder reads it
+    b3_bass = model_idx == 5
+    model_idx = 0 if b3_bass else model_idx
     drawbars = []
     drawbar_morphs = []
     for i in range(9):
@@ -295,6 +298,7 @@ def _decode_organ_layer(r: BitReader, base: int, enabled: bool, level: float) ->
         "model": ORGAN_MODELS[model_idx]
         if model_idx < len(ORGAN_MODELS)
         else f"Unknown({model_idx})",
+        "b3_bass": b3_bass,
         "drawbars": drawbars,
         "drawbar_morphs": drawbar_morphs,
         "vibrato_on": vib_on,
@@ -338,6 +342,7 @@ def decode_organ_payload(payload: bytes) -> dict:
 
     return {
         "model": la["model"],
+        "b3_bass": la["b3_bass"],
         "enable_ii_mask": enable_ii,
         "percussion": la["percussion"],
         "vibrato": {

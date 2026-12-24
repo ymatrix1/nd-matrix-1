@@ -10,7 +10,7 @@
 |---|---|---|
 | Words | Unison reaches the P block as `a` (lane weights and `P[16]`) and `b` (lane and second-oscillator detune) | VERIFIED (ARM run, synth-p-writer s4) |
 | `a = b = Unison` | the saw type rows with this mapping equal the LLE words at Unison 0..3, ratios, weights and gain (`the_saw_mix_equals_the_words_the_lle_holds`); SUPER at Unison 3 holds the `a = 3` weights in the LLE | VERIFIED for those captures; ASSUMED for the other stage types |
-| Noise stages (types 46 to 48) | The four lane states share one noise seed, so Unison is mono and about 2.3 dB louder | ASSUMED, open |
+| Noise stages (types 46 to 48) | Each lane runs its own generator: lane x starts at 3, lane y at 4, so Unison is stereo (correlation 0.707) and as loud as Unison 0 ("Noise and the other types") | VERIFIED (seeds, run), EMPIRICAL (width, level); ASSUMED (second oscillator seeds) |
 | Single-oscillator stages | Unison 1: two lanes 2 cents apart, mixed by `cos, sin(pi / 8)`. Unison 2, 3: a second oscillator pair, `P[16]` down 3 dB | VERIFIED words |
 | MULTI, SUPER | the same rows enter the existing word-fed stages, which write both lanes (below) | VERIFIED words and routing |
 
@@ -72,11 +72,53 @@ Same method as above, width in dB (EMPIRICAL, one run per program; "before" is t
 
 With effects off, five of six are within 2.7 dB (worst before: 7.2 among the five). Super Org Punch stays 17 dB too wide; it is also 16 dB quieter natively than in the LLE, from a cause not found here, so its width cannot be attributed. With effects on the result is mixed (Mega Line Whl moves away).
 
+## Noise and the other types
+
+Checked 2026-12-24, OS v1.66, LLE. One program per wave (`Smooth Lead` edited as in [synth-unison-phase](synth-unison-phase.md), effects off), C4, Unison 0, 1 and 3, native with `--synth-stage-unison --synth-unison-weights --synth-unison-sync`. Level against the wave's own Unison 0; width as side over mid in dB. EMPIRICAL, one run each.
+
+| Wave | Unison 3 level: LLE / native | Unison 3 width: LLE / native |
+|---|---|---|
+| SUB OSC, SYNC 1, SYNC 6 | -0.2 to -0.4 / -0.1 to 0.0 | -7 to -6 / -7 |
+| SHAPE Square, SHAPE SINE 0 | -0.4 to -0.5 / -0.2 to +0.1 | -6 / -7 to -6 |
+| SUPER 0, MULTI 0 | -0.1, -0.3 / 0.0, -0.2 | -4, -9 / -3, -9 |
+| SUPER 2 | +0.1 / +1.2 | -3 / 0 |
+| Noise, MISC pink, before the lane seeds | 0.0 / +2.3 | -8 / mono |
+| Noise, MISC pink, with them | 0.0 / 0.0 | -7.6 / -7.7 (noise), -7.8 (pink) |
+
+The probe of `DM(0xB2EF9)` on a booted LLE reads 3 and `DM(0xB2EFA)` 4 before the first note (the same words on the PNO core 2 image read 5 and 6).
+
+Only SUPER 2..4 stays apart (1.2 dB, 3 dB wider at Unison 3).
+
+### SUPER 2..4 whole-stage check
+
+Checked 2026-12-24, OS v1.66.
+
+| Check | Result |
+|---|---|
+| `python tools/synth_wave_oracle.py --stage 0x124985 --trials 40` and `0x1247b6`, models with sign extension (now the default) | 320 of 320 words each (zero extension, the old default: 0 and 8 of 320) |
+| `fw_super2.rs` `the_word_mix_of_both_lanes_equals_the_stage_model` (12 whole-stage cases of `tools/synth_stage_golden10.py`: pitch, spread, gain, ratios, phases, four weight groups) | both lanes within `2e-3` of the largest sample; swapping the two cross groups fails it |
+
+So the Rust word mix equals the bit-exact stage model. The gap is not in the mix. What is left are the inputs as the running LLE holds them at the stage call (P words, spread word, band index, pitch): not compared, no probe of them was made.
+
+### Channels of Lush Pluck, Super Org Punch and Shoreline
+
+`--ticks 1700 --wwatch pno2:0xC2336:512` (all 16 channel tables), one C4, effects off. One run each.
+
+| Program | SUPER layers | Stage store site | Phase words written |
+|---|---|---|---|
+| Super Org Punch | A SUPER 2 | `0x124A68` (SUPER 2..4), 1432 stores | `0xC2336..0xC233D` (channel 0, 8 words) |
+| Shoreline Whl | B SUPER 2 | `0x124A68`, 1432 stores | the same |
+| Lush Pluck Whl | A SUPER 0, B SUPER 4 | `0x121E0C` (SUPER 0), 2864 stores; none from `0x124A68` | `0xC2336..0xC2345` (channel 0, 16 words) |
+
+- Super Org Punch and Shoreline have one SUPER layer, and its first note runs on channel 0, the channel the engine takes for voice slot 0. The allocation across layers cannot explain their width.
+- Lush Pluck: the SUPER 4 stage of layer B was not seen storing phases on any of the 16 tables (`pno1`, `org1`, `org2`: no store at all). Why was not traced (layer not voiced in this run, or phases kept elsewhere), so its gap may come from there.
+- Sites `0x1206DF..0x120709` also store a few words above the sixteen (`0xC2346..`); their role was not traced.
+
 ## Not covered
 
 - No LLE tap of a single-oscillator stage with Unison above 0, and no hardware recording: the lane-to-output routing is the reading of the WAVE stage (`fw_wave.rs`), not traced per stage.
 - Start phases of the added lanes and oscillators of the single-oscillator stages are the engine's unison phases, or 0 with `--synth-unison-sync` (ASSUMED in both cases; only PURE square and saw were measured, [synth-unison-phase](synth-unison-phase.md)).
 - MULTI and SUPER: a later note does not continue the channel's phases, and the channel allocation across layers is not modelled.
 - Start phases on a hardware instrument, and after it has played.
-- SUPER 2..4: the word mix has no golden vectors; lane y is pinned to lane x by the mirror symmetry of the model.
+- SUPER 2..4: the stage inputs of a running instrument were not compared with the port's (see the whole-stage check above).
 - SAMPLES and FM layers (audit G04) and the waves without a stage (they keep the VA unison) are unchanged.

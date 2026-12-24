@@ -40,7 +40,7 @@ def lane_setup(ln: m.Lane):
     return f, g, ds
 
 
-def oscillator(tab: s2.Tables, lanes, ds, count: int, offset: int, phases):
+def oscillator(tab: s2.Tables, lanes, ds, count: int, offset: int, phases, signed: bool = True):
     """`[q][lane]` FIR sums and the new phase of one oscillator (both lanes)."""
     pos = []
     for i in (0, 1):
@@ -63,15 +63,14 @@ def oscillator(tab: s2.Tables, lanes, ds, count: int, offset: int, phases):
     ]
     out = []
     for q in (0, 1):
-        x = s2.fir_lane(bufs[0], pos[0][1 + q], pos[0][3 + q] * 8, tab.fir)
-        y = s2.fir_lane(bufs[1], pos[1][1 + q], pos[1][3 + q] * 8, tab.fir)
+        x = s2.fir_lane(bufs[0], pos[0][1 + q], pos[0][3 + q] * 8, tab.fir, signed)
+        y = s2.fir_lane(bufs[1], pos[1][1 + q], pos[1][3 + q] * 8, tab.fir, signed)
         out.append((x, y))
     return out, [p[5] for p in pos]
 
 
-def stage_wave(lanes: list[m.Lane], tab: s2.Tables, signed: bool = False):
+def stage_wave(lanes: list[m.Lane], tab: s2.Tables, signed: bool = True):
     """Stage `0x1247B6`: `(out_bits[lane][4], new phases[lane][2], lattice state words)`."""
-    del signed
     info = [lane_setup(ln) for ln in lanes]
     idx = s2.row_index(info[0][0])
     count, offset = tab.rows[4 * idx + 1], tab.rows[4 * idx]
@@ -80,7 +79,7 @@ def stage_wave(lanes: list[m.Lane], tab: s2.Tables, signed: bool = False):
     for j in range(OSCILLATORS):
         ds = [info[i][2][j] for i in (0, 1)]
         phases = [lanes[i].phase1 if j == 0 else lanes[i].phase2 for i in (0, 1)]
-        res, phs = oscillator(tab, lanes, ds, count, offset, phases)
+        res, phs = oscillator(tab, lanes, ds, count, offset, phases, signed)
         mixes.append([[m.ld(m.st(m.flt(xo, -14))), m.ld(m.st(m.flt(yo, -14)))] for xo, yo in res])
         for i in (0, 1):
             new_phases[i][j] = phs[i]

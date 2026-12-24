@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-20T22:20:00Z
+updated_at: 2026-12-24T04:00:00Z
 parent: ns4-lle1
 ---
 
@@ -18,7 +18,7 @@ Two gate-side items. (A22) The engine digest hashes `DM 0x90000..0x100000` per c
 No `ASSUMED` tag is left on a constant the LLE output depends on where firmware, a public datasheet, a local recording or a hardware measurement can settle it, so the LLE output matches the real keyboard (epic `ns4-lle1`, audit [`docs/research/lle-assumptions-audit.md`](../docs/research/lle-assumptions-audit.md)).
 
 ## Acceptance Criteria
-- [ ] A mutation test changes one SDRAM word and one L2 word between ticks and fails while the digest ignores them; the digest then hashes those windows and `engine.rs:315` is retagged
+- [x] A mutation test changes one SDRAM word and one L2 word between ticks and fails while the digest ignores them; the digest then hashes those windows and `engine.rs:315` is retagged
 - [x] The firmware's MIDI CC table is read for the pedals; `input.rs:5` and `lle-io.md:35` are retagged or the mapping is changed (CC 64 / 66 / 67 `VERIFIED`, CC 11 `VERIFIED` for the MIDI path, jack path open: [pedals-firmware](../docs/research/pedals-firmware.md))
 - [ ] The firmware control id table replaces the placeholder panel `id`, or the placeholder stays with the reason
 - [ ] OLED orientation and LED count are checked against a video frame or the ARM render
@@ -31,6 +31,9 @@ Second item and its unit test done (pedals only; the digest window, control id t
 
 ## Progress 2026-12-20
 Pinned the A22 digest-window gap with `crates/nord-lle/tests/assumption_cross_checks.rs::core_digest_covers_dm_hash_but_not_sdram_window` (mutating `SDRAM_BASE` does not alter `core_digest`). Changing `core_digest` and regenerating golden digests is left for a dedicated PR.
+
+## Progress 2026-12-24
+First item done: `core_digest` walks `Core::hash_state` (all core state and memory; the L2 RAM is the SDRAM window in the model), and `state_mismatch` compares stack contents. The `GOLDEN` pin of `tier_tests` was re-recorded; local `lle_golden` pin files need `--write` again.
 
 ## Out of Scope
 The GUI. Wiring panel events into ARM0 (`ns4-lle6`).

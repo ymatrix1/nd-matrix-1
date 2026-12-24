@@ -110,3 +110,29 @@ def test_a_level_change_rewrites_both_windows_and_gains_without_voices() -> None
     assert [a for a, _w in out[:2]] == [oa.WINDOW[0], oa.WINDOW[0] + 1]
     assert out[56] == (oa.G_WORD[0], 0) and out[-1][0] == oa.G_WORD[1]
     assert [(v.owner, v.alloc) for v in m.voices] == voices
+
+
+def test_the_leakage_sums_the_sources_of_its_mode_and_the_key_words_carry_it() -> None:
+    model = bass()
+    # made up matrix: every source leaks 8 into every destination
+    model.tables.leak = bytes([8]) * (oa.LEAK_ROWS * oa.LEAK_COLUMNS)
+    model.key_on(36, 0)
+    total = sum(model.acc[0].values())
+    assert model.leakage(0, 24) == (8 * total) >> 14  # reaches down to wheel 12
+    model.mode = oa.VINTAGE2
+    assert model.leakage(0, 24) == (8 * total) >> 12
+    # Vintage 1 reaches down 12 wheels only
+    model.mode = oa.VINTAGE1
+    low = sum(v for at, v in model.acc[0].items() if at >= 55 - 12)
+    assert model.leakage(0, 55) == (8 * low) >> 14
+
+    first = model.leak(0)
+    assert first and first == sorted(first)
+    assert model.leak(0) == [], "only changed words are sent"
+    # a sounding wheel carries its sum plus the leak, a silent one the leak alone
+    sounding, silent = oa.WINDOW[0] + 24, oa.WINDOW[0] + 25
+    assert (sounding, oa.q23_word(model.acc[0][24] + model.leaked[0][24])) in first
+    assert (silent, oa.q23_word(model.leaked[0][25])) in first
+    model.key_off(36, 1000)
+    model.mode = oa.CLEAN
+    assert (sounding, 0) in model.leak(0)

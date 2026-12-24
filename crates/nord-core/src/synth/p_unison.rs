@@ -73,35 +73,58 @@ pub struct StageUnison {
     pub words: [StageWords; 4],
 }
 
+/// One row of the capture with Unison on (`a` or `b` above 0).
+struct UnisonRow {
+    t: usize,
+    a: u8,
+    b: u8,
+    index: i32,
+    bits: u32,
+}
+
+/// The Unison rows of the capture, in file order. Parsed once for the whole table build: a
+/// scan of the text per type and setting took about 40 ms of the first `SynthLayer::new`.
+fn unison_rows() -> Vec<UnisonRow> {
+    let parse = |line: &str| {
+        let mut f = line.split(',');
+        let t = f.next()?.parse().ok()?;
+        let a: u8 = f.next()?.parse().ok()?;
+        let b: u8 = f.next()?.parse().ok()?;
+        if a == 0 && b == 0 {
+            return None;
+        }
+        let index = f.nth(1)?.parse().ok()?;
+        let bits = u32::from_str_radix(f.next()?.strip_prefix("0x")?, 16).ok()?;
+        Some(UnisonRow {
+            t,
+            a,
+            b,
+            index,
+            bits,
+        })
+    };
+    WORDS_CSV.lines().filter_map(parse).collect()
+}
+
 /// The base rows of a type with the `a = unison` and `b = unison` rows laid over them.
-fn words_under(t: usize, unison: u8) -> Option<PWords> {
+fn words_under(rows: &[UnisonRow], t: usize, unison: u8) -> Option<PWords> {
     let mut w = words_of_type(t)?.clone();
     if unison > 0 {
-        let (a, b) = (format!("{t},{unison},0,"), format!("{t},0,{unison},"));
-        for line in WORDS_CSV.lines() {
-            if !(line.starts_with(&a) || line.starts_with(&b)) {
-                continue;
-            }
-            let f: Vec<&str> = line.split(',').collect();
-            let index = f.get(4).and_then(|v| v.parse().ok());
-            let bits = f
-                .get(5)
-                .and_then(|v| v.strip_prefix("0x"))
-                .and_then(|h| u32::from_str_radix(h, 16).ok());
-            if let (Some(i), Some(bits)) = (index, bits) {
-                w.set(i, bits);
+        for r in rows {
+            if r.t == t && ((r.a == unison && r.b == 0) || (r.a == 0 && r.b == unison)) {
+                w.set(r.index, r.bits);
             }
         }
     }
     Some(w)
 }
 
-fn build(t: usize) -> Option<StageUnison> {
+fn build(rows: &[UnisonRow], t: usize) -> Option<StageUnison> {
     let all = [
-        words_under(t, 0)?,
-        words_under(t, 1)?,
-        words_under(t, 2)?,
-        words_under(t, 3)?,
+        words_under(rows, t, 0)?,
+        words_under(rows, t, 1)?,
+        words_under(rows, t, 2)?,
+        words_under(rows, t, 3)?,
     ];
     let base = all[0].gain();
     if base <= 0.0 {
@@ -117,10 +140,15 @@ fn build(t: usize) -> Option<StageUnison> {
 /// not from the audio thread.
 pub fn stage_unison(t: usize) -> Option<StageUnison> {
     static T: OnceLock<Vec<Option<StageUnison>>> = OnceLock::new();
-    T.get_or_init(|| (0..super::p_words::type_count()).map(build).collect())
-        .get(t)
-        .copied()
-        .flatten()
+    T.get_or_init(|| {
+        let rows = unison_rows();
+        (0..super::p_words::type_count())
+            .map(|t| build(&rows, t))
+            .collect()
+    })
+    .get(t)
+    .copied()
+    .flatten()
 }
 
 #[cfg(test)]
@@ -140,6 +168,44 @@ mod tests {
             assert_eq!([m.cross[0][0], m.cross[1][0]], lle.cross, "cross at {u}");
             assert!((m.gain - lle.gain / 0.25).abs() < 1e-6, "gain at {u}");
         }
+    }
+
+    /// The words the line-prefix scan of the capture gave before the rows were parsed once.
+    fn scanned(t: usize, unison: u8) -> Vec<Option<u32>> {
+        let mut w = words_of_type(t).unwrap().clone();
+        if unison > 0 {
+            let (a, b) = (format!("{t},{unison},0,"), format!("{t},0,{unison},"));
+            for line in WORDS_CSV.lines() {
+                if line.starts_with(&a) || line.starts_with(&b) {
+                    let f: Vec<&str> = line.split(',').collect();
+                    let bits = u32::from_str_radix(f[5].trim_start_matches("0x"), 16).unwrap();
+                    w.set(f[4].parse().unwrap(), bits);
+                }
+            }
+        }
+        all_words(&w)
+    }
+
+    /// Every word of the block, over more than the range a stage reads.
+    fn all_words(w: &PWords) -> Vec<Option<u32>> {
+        (-64..192).map(|i| w.get(i).map(f32::to_bits)).collect()
+    }
+
+    #[test]
+    fn the_parsed_rows_give_the_words_of_a_scan_of_the_capture() {
+        let rows = unison_rows();
+        let mut types = 0;
+        for t in 0..super::super::p_words::type_count() {
+            if words_of_type(t).is_none() {
+                continue;
+            }
+            types += 1;
+            for u in 0..4 {
+                let got = words_under(&rows, t, u).unwrap();
+                assert_eq!(all_words(&got), scanned(t, u), "type {t} unison {u}");
+            }
+        }
+        assert!(types > 20, "{types}");
     }
 
     #[test]
@@ -177,6 +243,42 @@ mod tests {
         assert_eq!(render(false, 0), render(false, 3));
         assert_eq!(render(true, 0), render(false, 0));
         assert_ne!(render(true, 3), render(false, 3));
+    }
+
+    #[test]
+    fn noise_lanes_are_independent_under_unison() {
+        let render = |category, wave, unison| {
+            let mut s = crate::synth::SynthLayer::new(48_000.0);
+            s.chain = crate::synth::SynthChain::FirmwareStrip;
+            s.osc_mode = crate::synth::SynthOscMode::Analog;
+            s.strip_stage = crate::synth::FwStage::from_category_wave(category, wave);
+            s.stage_unison_words = stage_unison(type_of(category, wave).unwrap());
+            s.stage_unison = true;
+            s.unison = unison;
+            s.note_on(60, 100);
+            (0..48_000).map(|_| s.render_frame()).collect::<Vec<_>>()
+        };
+        let sum = |x: &[[f32; 2]], f: fn(&[f32; 2]) -> f32| x.iter().map(f).sum::<f32>();
+        let corr = |x: &[[f32; 2]]| {
+            let (ll, rr) = (sum(x, |f| f[0] * f[0]), sum(x, |f| f[1] * f[1]));
+            sum(x, |f| f[0] * f[1]) / (ll * rr).sqrt()
+        };
+        let level = |x: &[[f32; 2]]| 10.0 * sum(x, |f| f[0] * f[0]).log10();
+        for (category, wave) in [(0, 6), (7, 0)] {
+            // white noise and MISC pink
+            let off = render(category, wave, 0);
+            assert!(corr(&off) > 0.999, "{category},{wave}");
+            for unison in [1, 3] {
+                let on = render(category, wave, unison);
+                // two independent lanes through cos / sin of pi / 8: correlation sin(pi / 4)
+                let c = corr(&on);
+                assert!((c - 0.707).abs() < 0.06, "{category},{wave} {unison}: {c}");
+                assert!(
+                    (level(&on) - level(&off)).abs() < 0.7,
+                    "{category},{wave} {unison}"
+                );
+            }
+        }
     }
 
     #[test]

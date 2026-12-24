@@ -122,6 +122,9 @@ fn fader_sends_volume_cc7_on_change_only() {
 #[test]
 fn sustain_and_bend_forward_only_with_the_layer_flags() {
     let mut e = engine();
+    e.pedals.sustped[LayerId::SynthA as usize] = false;
+    e.refresh_pedal_routing();
+    drain(&mut e);
     e.handle_midi(MidiEvent::ControlChange {
         channel: 0,
         controller: cc::SUSTAIN_PEDAL,

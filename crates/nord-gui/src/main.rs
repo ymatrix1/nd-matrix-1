@@ -237,9 +237,7 @@ impl Stage4App {
             shot_requested: false,
             frame_count: 0,
             headless_load: nord_gui::headless_load::HeadlessLoad::default(),
-            firmware: FirmwarePanelState::new(nord_gui::firmware_panel::live::live_options(
-                cli.firmware,
-            )),
+            firmware: FirmwarePanelState::new(cli.firmware),
             os_update,
             modern,
             watcher,

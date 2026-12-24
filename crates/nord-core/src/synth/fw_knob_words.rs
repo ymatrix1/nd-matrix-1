@@ -1,7 +1,7 @@
-//! Cutoff knob to firmware word to filter corner (`SynthLayer::knob_words`, opt-in
-//! `--synth-knob-words`, D490).
+//! Cutoff knob to firmware word to filter corner (`SynthLayer::knob_words`, D490;
+//! on by default since D1314a, `--legacy-synth-knob-words` opts out).
 //!
-//! The default strip chain turns the displayed cutoff into a strip word with the inverse of the
+//! The strip chain without it turns the displayed cutoff into a strip word with the inverse of the
 //! **idle** ramp and back (`strip_map.rs`, ASSUMED), which saturates at 10.9 kHz. The firmware
 //! does neither: the ARM hands the stored knob to its cutoff sender and writes common word 1
 //! (`fw_knob_laws::cutoff_word_for_knob`), and the pass of a sounding voice reads that word as a
@@ -12,6 +12,8 @@
 //! VERIFIED: stored knob = the sender's value cell, 96 factory programs recalled by the real ARM
 //! (`docs/research/data/synth-knob-words-recall.csv`); word to `R` for all 128 knobs on the ORG
 //! core 2 pass, 2.8 cent after the harness offset (`synth-knob-words-oracle.csv`); tests below.
+
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::{cutoff_word_for_knob, fw_cutoff_hz_of_knob, fw_hz_of_r, FW_R_CLIP};
 use crate::cbin::FILTER_CUTOFF_HZ_TABLE;
@@ -54,11 +56,36 @@ pub fn panel_knob_of_hz(hz: f32, stored: Option<u8>) -> f32 {
     (above - 1) as f32 + (hz / lo).ln() / (hi / lo).ln()
 }
 
+/// One slot per stored knob (clipped to 127) and one for none: the last `(hz, ratio)` bits,
+/// `hz` in the upper half. One word per slot, so threads never read a torn pair. An empty slot
+/// holds `hz = 0`, which returns before the look-up.
+static LAST_RATIO: [AtomicU64; 129] = [const { AtomicU64::new(0) }; 129];
+
 /// Corner the firmware gives a displayed cutoff, as a factor on that display value.
+///
+/// The voices call it once per sample with an unchanged cutoff unless something modulates it,
+/// so the last result of each stored knob is kept. The result is a pure function of the two
+/// arguments. No allocation, lock or thread local.
 pub fn cutoff_word_ratio(hz: f32, stored: Option<u8>) -> f32 {
     if !(hz.is_finite() && hz > 0.0) {
         return 1.0;
     }
+    // `stored` above 127 reads the last table entry, as 127 does.
+    let slot = &LAST_RATIO[stored.map_or(128, |k| usize::from(k.min(127)))];
+    let last = slot.load(Ordering::Relaxed);
+    if (last >> 32) as u32 == hz.to_bits() {
+        return f32::from_bits(last as u32);
+    }
+    let ratio = computed_ratio(hz, stored);
+    slot.store(
+        u64::from(hz.to_bits()) << 32 | u64::from(ratio.to_bits()),
+        Ordering::Relaxed,
+    );
+    ratio
+}
+
+/// [`cutoff_word_ratio`] of a positive finite `hz`, computed.
+fn computed_ratio(hz: f32, stored: Option<u8>) -> f32 {
     let knob = panel_knob_of_hz(hz, stored);
     let (lo, frac) = (knob.floor() as u8, knob.fract());
     let a = cutoff_index_of_knob(lo);
@@ -87,6 +114,38 @@ pub fn fw_cutoff_ratio(hz: f32, stored: Option<u8>) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_kept_ratio_equals_the_computed_one_bit_for_bit() {
+        let mut values: Vec<f32> = FILTER_CUTOFF_HZ_TABLE.to_vec();
+        values.extend(FILTER_CUTOFF_HZ_TABLE.map(|hz| hz * 1.013));
+        values.extend([1.0e-3, 13.0, 40_000.0]);
+        let stored = (0..=255).map(Some).chain([None]);
+        for stored in stored {
+            for &hz in &values {
+                let want = computed_ratio(hz, stored).to_bits();
+                // the miss that fills the slot, then the hit
+                for _ in 0..2 {
+                    let got = cutoff_word_ratio(hz, stored).to_bits();
+                    assert_eq!(got, want, "{hz} {stored:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn threads_that_share_a_slot_read_their_own_ratio() {
+        std::thread::scope(|s| {
+            for hz in [200.0f32, 1234.5, 5000.0, 9999.0] {
+                s.spawn(move || {
+                    let want = computed_ratio(hz, None).to_bits();
+                    for _ in 0..20_000 {
+                        assert_eq!(cutoff_word_ratio(hz, None).to_bits(), want);
+                    }
+                });
+            }
+        });
+    }
 
     const RECALL: &str = include_str!("../../../../docs/research/data/synth-knob-words-recall.csv");
     const ORACLE: &str = include_str!("../../../../docs/research/data/synth-knob-words-oracle.csv");

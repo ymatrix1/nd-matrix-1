@@ -5,9 +5,9 @@
 //!
 //! Before the seam `Machine::run_idle_skip` cannot be pointed at the driver, so the schedule is
 //! copied here (the one change is the slice runner). The probes and the timer interrupt run on
-//! the interpreter and pop `Mem::stale_code` without telling the state (`Machine::sb` does not
-//! exist yet), so the copy flushes the cache after each of them; after the seam the placeholder
-//! protocol does that job.
+//! the interpreter and pop `Mem::stale_code`; this copy leaves `Machine::sb` inert and flushes
+//! the cache after each of them (the placeholder protocol, which the engine's driver uses, is
+//! tested in `nord-lle/src/arm_tier.rs`).
 
 use super::cycle_tests::{machine, state, CODE};
 use super::run_sb_full;

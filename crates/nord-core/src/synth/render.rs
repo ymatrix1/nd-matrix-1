@@ -10,7 +10,8 @@ const VOICE_OSC_SCALE: f32 = 0.25;
 
 impl SynthLayer {
     /// Renders a single stereo frame `[left, right]` across all 16 polyphonic voices.
-    pub fn render_frame(&mut self) -> [f32; 2] {
+    /// The voice sum of one frame; `render_frame` (`layer_pan.rs`) adds the layer pan.
+    pub(super) fn render_voices(&mut self) -> [f32; 2] {
         let inv_fs = 1.0 / self.sample_rate;
         let strip = if self.strip_chain() {
             Some(self.strip_params())
@@ -367,14 +368,17 @@ impl SynthLayer {
                     0.0
                 } else {
                     let term = fw_osc_ctrl::env_term(self.osc_env_amount, v.oenv);
-                    if self.osc_env_velocity {
+                    if !self.osc_env_velocity {
+                        term
+                    } else if self.osc_ctrl_env_fw_velocity {
                         // VERIFIED: the control word takes the term times `G / 128`, at both
                         // signs (`tools/synth_osc_ctrl_law.py`; 7 key bytes of a positive amount,
                         // `tools/synth_velocity_apply.py depth`).
                         let key = super::fw_velocity::key_byte(v.velocity);
                         term * super::fw_velocity::filter_factor(key)
                     } else {
-                        term
+                        // ASSUMED: linear velocity (`--legacy-synth-osc-ctrl-env-velocity`).
+                        term * v.velocity
                     }
                 };
                 // the live Osc Ctrl dial of an FM layer writes `fm_amount` only
@@ -717,7 +721,13 @@ impl SynthLayer {
                     // Glide, legato and vibrato (`sample_pitch_fw`), before the zone is read:
                     // a Mono / Legato voice may move to another one.
                     let follow = sample_sound.map_or(1.0, |sound| {
-                        super::sample_follow::advance(v, sound, vib_pitch, self.sample_rate)
+                        super::sample_follow::advance(
+                            v,
+                            sound,
+                            vib_pitch,
+                            uni_level,
+                            self.sample_rate,
+                        )
                     });
                     if let Some((sound, z_idx)) = sample_sound.zip(v.sample_zone_idx) {
                         if let Some(zone) = sound.zones.get(z_idx) {
@@ -791,6 +801,7 @@ impl SynthLayer {
                                 &self.sinc_kernels,
                                 (sl, sr),
                                 f64::from(pitch_mod) * follow,
+                                self.unison_gain.clamp(0.0, 8.0),
                                 kernel_key,
                                 self.sample_deemphasis,
                             );

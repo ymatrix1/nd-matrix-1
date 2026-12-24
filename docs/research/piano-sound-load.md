@@ -106,7 +106,7 @@ Run one velocity per process: a second note in the same run blocks (the DSP link
 
 ## 7. Where X comes from, three sounds, per-key sums (VERIFIED run / EMPIRICAL fit)
 
-**Origin of X (EMPIRICAL, disassembly + write watch).** The level method is called from the voice-frame method `0xC00A8370` (return site `0xC00A8580`); `X` is the second output of the stroke selector (slot 1 of the class table, `0xC00A2A54`), computed as `clamp((this[0x28] + this[0x30]) [>> 2 when P[0x44] != 0], 0, 249)`. `this[0x28]` is written by the voice-init function `0xC00AA520` (`0xC00AA6BC`):
+**Origin of X (EMPIRICAL, disassembly + write watch).** The level method is called from the voice-frame method `0xC00A8370` (return site `0xC00A8580`); `X` is the second output of the stroke selector (slot 1 of the class table, `0xC00A2A54`), computed as `clamp((this[0x28] + this[0x30]) [>> 2 when P[0x44] != 0], 0, 249)`. `P[0x44]` is set for harpsichords ([piano-sound-level](piano-sound-level.md) s3). `this[0x28]` is written by the voice-init function `0xC00AA520` (`0xC00AA6BC`):
 
 ```text
 T = curve[curveId][r8]           curveId = [ctx + 0x1C] (11), table 0xC0532664 + (curveId << 10), r8 = internal velocity 0..1023

@@ -2,6 +2,7 @@
 
 import struct
 
+import pytest
 import sample_loop_check as slc
 
 
@@ -65,3 +66,30 @@ def test_only_a_single_layer_a_sample_is_played_with_fast_attack(tmp_path):
     case = {"sample": str(path), "samples": 1, "keys": [{"default": [{"layer": "a"}]}]}
     assert slc.jobs(case) == [(0, ("w1",)), (slc.FAST_ATK, ("w2",))]
     assert slc.jobs(case | {"samples": 2}) == [(None, ("w1", "w2"))]
+
+
+def test_w2_is_counted_when_it_starts_a_frame_of_order_zero():
+    # frames of 33 words: `w1 + 33` starts the second one
+    on, inside = stroke_payload(w2=1033), stroke_payload(w2=1034)
+    assert slc.frame_orders(on) == {0: 0, 33: 0}
+    predicting = bytearray(on)
+    predicting[4 * (17 + 33) + 2] |= 1 << 6  # LPC order 1 in the second frame's header
+    data = bytes(0x3C)
+    for payload in (on, inside, bytes(predicting)):
+        data += b"\0stk" + struct.pack(">II", 0, len(payload)) + payload
+    assert slc.w2_counts([data]) == (3, 2, 1)
+
+
+def test_changed_names_the_words_two_runs_do_not_share():
+    low = {"sy:0x1": {"0x2"}, "pno2:0xc1dcc": {"0x700"}, "fx1:0x3": {"0x4"}}
+    high = {"sy:0x1": {"0x2"}, "pno2:0xc1dcc": {"0x7f00"}, "org1:0x5": {"0x6"}}
+    assert slc.changed(low, high) == ["fx1:0x3", "org1:0x5", "pno2:0xc1dcc"]
+
+
+@pytest.mark.parametrize("mark", ["msgs-TRUNCATED.txt", "unrouted-TRUNCATED.txt"])
+def test_a_dump_the_runner_cut_off_is_refused(tmp_path, mark):
+    (tmp_path / "sy.msgs").write_text("--msg 3:0x10=0x1\n--msg 4:0x10=0x2\n")
+    assert slc.read_words(tmp_path) == {"sy:0x10": {"0x1", "0x2"}}
+    (tmp_path / mark).write_text("7 not logged\n")
+    with pytest.raises(RuntimeError, match=mark):
+        slc.read_words(tmp_path)

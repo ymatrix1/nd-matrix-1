@@ -67,7 +67,7 @@ Gain in dB relative to full travel:
 | Flip | Largest change | Recommendation |
 |---|---|---|
 | `--firmware-volume-law` | 19.9 dB (`v` = 7) | Flip: exact for MIDI. Check the Volume function of the pedal jack is acceptable |
-| `--firmware-swell-law` | Vox, Farfisa, Pipe: 42 dB at `v` = 1 (both near silent), 25.2 dB at `v` = 7, 12 dB at `v` = 32. B3: 8.1 dB (`v` = 31) | Flip for Vox, Farfisa, Pipe. Hold B3 until `CC4` is shown to reach `0xB44CD` (s2) and the bleed is measured on more keys |
+| `--firmware-swell-law` | Vox, Farfisa, Pipe: 42 dB at `v` = 1 (both near silent), 25.2 dB at `v` = 7, 12 dB at `v` = 32. B3: 8.1 dB (`v` = 31) | Flip for Vox, Farfisa, Pipe. `CC4` reaches `0xB44CD` in the LLE (s2 update); hold B3 until the bleed is measured on more keys |
 | `--firmware-bend-law` | under 1 cent | Little audible effect; flip with the others or leave |
 
 No flip changes a render with the pedals at rest.
@@ -78,7 +78,6 @@ The engine's linear pedal laws are about half as steep in dB as the firmware's.
 
 ## Follow-ups
 
-- Show a `CC4` write to `0xB44CD` with a B3 program loaded (before a B3 default flip).
 - Measure the B3 bleed for more keys and registrations.
 - Find the reader of the `CC11` words (Wah PED).
 - Run the bend on a Synth layer and on other ranges.

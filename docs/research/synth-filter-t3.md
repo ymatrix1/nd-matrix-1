@@ -16,7 +16,7 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 | Shape | **not a low pass**: unity gain at DC and Nyquist, a peak (up to +6 dB) at low position index or a notch (down to -15 dB) at high index, around a cutoff set by `R` (section 3). The `Lp12` stand-in is wrong in kind, not only in corner | VERIFIED (model run) |
 | Rust port | `synth/fw_stage3.rs` (`Stage3Coefs`, `FwStage3`), tables `fw_stage3_tables.rs`, goldens `tests_fw_stage3_golden.rs` (5 rows x 64 samples, worst deviation under `2e-5`) | VERIFIED (golden test) |
 | Engine switch | **opt-in** `--synth-stage3` (`SynthLayer::fw_stage3`), read only on the strip chain for layers decoded with raw type 3 (`SynthLayer::filter_raw3`). Default unchanged (D22) | decision |
-| Cutoff unit | unchanged: the stage takes the strip coefficient `R = tan(pi fc / fs)` like the other stages, and the engine feeds it the same `R` (uniform `2 F` reading not applied here) | ASSUMED |
+| Cutoff unit | `R = tan(pi fc / 2F)`, mapped to the host rate under the switch (section 5) | VERIFIED (chip), EMPIRICAL (host form) |
 
 ## 2. Equations (VERIFIED, `tools/synth_filter_t3.py`)
 
@@ -72,19 +72,19 @@ Real time: the Rust stage keeps five `f32` states, no allocation, no lock; the p
 
 ## 5. Full emulation and the port at the host rate (2026-12-23)
 
-`lle_engine_run` main output of one PURE Square program set to raw type 3 (byte 682, bits 3..5), filter envelope amount 0, keyboard tracking 0, drive 0, Unison off, key 36, velocity 100, at cutoff knobs 59, 75, 91 and resonance 0, 0.5, 1. Each value is the odd harmonics below 5 kHz (0.1 s Hann window) minus the same program with the filter off.
+`lle_engine_run` main output of one PURE Square program set to raw type 3 (byte 682, bits 3..5), filter envelope amount 0, keyboard tracking 0, drive 0, Unison off, key 36, velocity 100, at cutoff knobs 59, 75, 91 and resonance 0, 0.5, 1. Each value is the odd harmonics below 5 kHz of 69.30 Hz (the program transposes key 36 up one semitone; 0.1 s Hann window) minus the same program with the filter off. **Corrected 2026-12-23:** the first version searched multiples of 65.41 Hz and so read between the harmonics; the figures below are re-measured from the same audio.
 
 - **Cutoff word (VERIFIED, run):** `DM(0xC2925)` reads 0.015040, 0.037913, 0.095780: `R = tan(pi fc / 2F)` with `fc = 13.75 * 2^(knob / 12)` and `2F` = 86,804.69 Hz.
-- **Equations of section 2 at `2F`** with that `R` and resonance position `128 knob / 127`: within 0.04 to 0.70 dB rms of the emulation on the nine settings (max 2.0 dB). Unit and parameter map are no longer open.
+- **Equations of section 2 at `2F`** with that `R` and resonance position `128 knob / 127`: within 0.08 dB rms of the emulation on the nine settings (max 0.2 dB). Unit and parameter map are no longer open.
 - **Level:** `kc` depends on `g`, so it is a level tied to the chip's rate; computed from a host-rate `g` the level is up to 3 dB wrong.
 
 Error of `ns4 render-patch --synth-stage3` against the emulation, dB rms (resonance 0 / 0.5 / 1):
 
 | Cutoff knob | before | now |
 |---|---|---|
-| 59 | 3.0 / 4.2 / 5.9 | 0.2 / 0.1 / 3.9 |
-| 75 | 4.0 / 7.1 / 3.6 | 0.3 / 0.5 / 1.6 |
-| 91 | 0.5 / 2.5 / 1.5 | 0.4 / 0.1 / 0.4 |
+| 59 | 2.9 / 4.2 / 6.0 | 0.0 / 0.0 / 4.0 |
+| 75 | 3.9 / 7.0 / 3.6 | 0.3 / 0.5 / 1.7 |
+| 91 | 0.4 / 2.5 / 1.5 | 0.1 / 0.1 / 0.4 |
 
 The port runs the recursion twice per host sample with `R` and the table word `Wv` mapped to `2 fs`, `kc` from the chip's `R`, the chip's resonance position, and no fitted `Lp12` factor (`Stage3Coefs::at_host_rate`).
 

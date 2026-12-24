@@ -70,6 +70,10 @@ This is the engine's existing rule (`SynthLayer::trigger_voice`: Mono glides on 
 | Pedal up from half (64), priority Off | returns to 67 | VERIFIED (run) |
 | Full then half then up; half then full then up | returns; does not return. The level before the lift decides | VERIFIED (run) |
 | Sostenuto release, priority Off | returns to 67 | VERIFIED (run) |
+| Sostenuto holds 67, full pedal lift releases the sounding 60, priority Off | releases the voice although 67 is sostenuto-held; the later sostenuto release sends nothing | VERIFIED (run, `sostenuto-other`) |
+| Latched sostenuto (pressed on a full pedal), priority Off | the pedal lift sends nothing; the **sostenuto release** releases the voice without returning, as a full lift. Low returns | VERIFIED (run, `latched`) |
+| Latched, then the pedal to half, then up (`latched-half`), priority Off | as `latched`: the sostenuto release releases without returning | VERIFIED (run) |
+| Arp Gate mode (`pedal --arp-gate`) | the same key words as above in every `pedal` sequence (the High-priority script below was not run with the Gate) | VERIFIED (run) |
 | Full pedal up, priority Low | returns to the lowest key still held | VERIFIED (run) |
 | Full pedal up, priority High, sounding key released under the pedal | returns (run with 60 then 67) | VERIFIED (run, script below) |
 
@@ -90,7 +94,7 @@ print(vm.format_result(vm.play(session, rig, steps)))
 EOF
 ```
 
-Engine: under `--firmware-sustain-hold`, a Mono or Legato layer with priority Off releases without returning when a full pedal lifts (`synth/pedal_release.rs`, `engine/tests_pedal_mono.rs`). Priority by pedal-held keys already matched. The arpeggiator, KB Hold and SUSTPED switched off on a full pedal were not run.
+Engine: under `--firmware-sustain-hold`, a Mono or Legato layer with priority Off releases without returning when a full pedal lifts or a latched sostenuto is released (`synth/pedal_release.rs`, `engine/tests_pedal_mono.rs`). Priority by pedal-held keys already matched. The Arp and Poly arpeggiator, KB Hold and SUSTPED switched off on a full pedal were not run.
 
 ## 6. Reproduce
 

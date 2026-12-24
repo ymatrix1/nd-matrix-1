@@ -46,6 +46,8 @@ pub(super) struct FwEqStage {
     stack: Stack,
     /// Words from the ARM's laws (`fw_eq_words`) instead of the captured tables.
     laws: bool,
+    /// The synth unit's words (`fw_eq_synth`), with the routine run twice per engine frame.
+    synth: bool,
     input: [[f32; 2]; 4],
     output: [[f32; 2]; 4],
     pos: usize,
@@ -87,6 +89,7 @@ impl FwEqStage {
         let mut s = Self {
             stack,
             laws,
+            synth: false,
             input: [[0.0; 2]; 4],
             output: [[0.0; 2]; 4],
             pos: 0,
@@ -96,6 +99,21 @@ impl FwEqStage {
         };
         s.set(bass, mid, treble, freq, true);
         s
+    }
+
+    /// The synth unit's stage: the 4-frame routine with the words of [`super::fw_eq_synth`], run
+    /// at twice the engine's frame rate. Latency 2 frames.
+    pub(super) fn synth_unit(bass: f32, mid: f32, treble: f32, freq: f32) -> Self {
+        let mut s = Self::with_words(true, 4, bass, mid, treble, freq);
+        s.synth = true;
+        s.targets = None;
+        s.set(bass, mid, treble, freq, true);
+        s
+    }
+
+    /// Whether this is [`Self::synth_unit`].
+    pub(super) fn synth(&self) -> bool {
+        self.synth
     }
 
     /// Whether the words come from the ARM's laws.
@@ -114,7 +132,11 @@ impl FwEqStage {
         let words = match self.targets {
             Some((k, w)) if k == key && self.memo => w,
             _ => {
-                let w = target_words(self.laws, bass, mid, treble, freq);
+                let w = if self.synth {
+                    super::fw_eq_synth::target_words(bass, mid, treble, freq)
+                } else {
+                    target_words(self.laws, bass, mid, treble, freq)
+                };
                 self.targets = Some((key, w));
                 w
             }
@@ -168,6 +190,9 @@ impl FwEqStage {
     /// Pushes one frame and returns the frame of the previous block at the same position.
     #[inline]
     pub(super) fn process_frame(&mut self, frame: [f32; 2]) -> [f32; 2] {
+        if self.synth {
+            return self.process_twice(frame);
+        }
         let out = self.output[self.pos];
         self.input[self.pos] = frame;
         self.pos += 1;
@@ -178,6 +203,24 @@ impl FwEqStage {
             self.output = block;
         }
         out
+    }
+
+    /// One engine frame as two frames of the unit: the input held, the two outputs averaged.
+    /// `pos` counts engine frames of a two-frame block.
+    #[inline]
+    fn process_twice(&mut self, frame: [f32; 2]) -> [f32; 2] {
+        let at = 2 * self.pos;
+        let (a, b) = (self.output[at], self.output[at + 1]);
+        self.input[at] = frame;
+        self.input[at + 1] = frame;
+        self.pos += 1;
+        if self.pos == 2 {
+            self.pos = 0;
+            let mut block = self.input;
+            self.stack.process(&mut block);
+            self.output = block;
+        }
+        [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]
     }
 }
 
@@ -329,23 +372,30 @@ mod tests {
     /// shelf output (both VERIFIED against the oracle, `tools/fx_vs_oracle.py` `EQ2-*`, `EQ4-*`).
     #[test]
     fn the_four_frame_stack_agrees_with_the_two_frame_one_until_bass_and_mid_meet() {
-        let gains = |bass: f32, mid: f32, treble: f32, cycles: f32| {
-            let mut two = FwEqStage::new(bass, mid, treble, 64.0);
-            let mut four = FwEqStage::with_frames(4, bass, mid, treble, 64.0);
-            assert_eq!((two.frames(), four.frames()), (2, 4));
-            (gain_db(&mut two, cycles), gain_db(&mut four, cycles))
-        };
-        for (bass, mid, treble) in [(40.0f32, 0.0, 0.0), (0.0, 50.0, -30.0), (-60.0, 0.0, 60.0)] {
-            for cycles in [0.001f32, 0.01, 0.05, 0.2, 0.4] {
-                let (a, b) = gains(bass, mid, treble, cycles);
-                assert!(
-                    (a - b).abs() < 0.01,
-                    "{bass} {mid} {treble} {cycles}: {a} {b}"
-                );
+        // both word sources: `eq_unit_calls` and `eq_word_laws` are on together by default
+        for laws in [false, true] {
+            let gains = |bass: f32, mid: f32, treble: f32, cycles: f32| {
+                let mut two = FwEqStage::with_words(laws, 2, bass, mid, treble, 64.0);
+                let mut four = FwEqStage::with_words(laws, 4, bass, mid, treble, 64.0);
+                assert_eq!((two.frames(), four.frames()), (2, 4));
+                (gain_db(&mut two, cycles), gain_db(&mut four, cycles))
+            };
+            for (bass, mid, treble) in [(40.0f32, 0.0, 0.0), (0.0, 50.0, -30.0), (-60.0, 0.0, 60.0)]
+            {
+                for cycles in [0.001f32, 0.01, 0.05, 0.2, 0.4] {
+                    let (a, b) = gains(bass, mid, treble, cycles);
+                    assert!(
+                        (a - b).abs() < 0.01,
+                        "{laws} {bass} {mid} {treble} {cycles}: {a} {b}"
+                    );
+                }
             }
+            let (a, b) = gains(-60.0, -60.0, 0.0, 0.001);
+            assert!(
+                (a - b).abs() > 0.3,
+                "{laws}: bass and mid together: {a} {b}"
+            );
         }
-        let (a, b) = gains(-60.0, -60.0, 0.0, 0.001);
-        assert!((a - b).abs() > 0.3, "bass and mid together: {a} {b}");
     }
 
     #[test]

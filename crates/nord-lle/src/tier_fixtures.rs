@@ -6,8 +6,8 @@
 //! flag consumers) and `IF EQ JUMP` over one instruction (a flag-dependent path), `DM(I2, 2) = R1` (a circular buffer of the output
 //! words), four NOPs, then the poll `IF TRUE JUMP CODE`. Words written by ARM messages (or, for an
 //! FX-like node, by the bus) into the input buffer reach the host through load, compute and
-//! store; flags, MR and the float extensions are state the digest does not hash, which is why the
-//! tier tests also compare whole cores (`Core::state_mismatch`) tick by tick.
+//! store; flags, MR and the float extensions may never reach the host, which is why the digest
+//! hashes them and the tier tests also compare whole cores (`Core::state_mismatch`) tick by tick.
 //!
 //! ASSUMED: the ALU instructions are entries of `verify::gen::PROGRAM_POOL` (nord-sharc
 //! `core/uop/verify/gen/program.rs`, itself ASSUMED there): each decodes as one whole instruction

@@ -8,9 +8,15 @@
 //! * the DSP pan words are `(0x5A, 0x26)` for the note's voices and `(0x26, 0x5A)` for the added
 //!   one, against `(0x70, 0x70)` without Unison; class 4 (Clavinet) keeps `0x70` on both.
 //!
-//! ASSUMED: the first word of each pan pair is the left channel.
+//! The pan words land in fields 19 and 20 of the SMP voice record, the Q31 multipliers `F19` /
+//! `F20` of the gain update (`smp_slew.rs`), so the gain is linear in the word and the first word
+//! of a pair scales the first word of the SMP bus pair. VERIFIED: ARM runs
+//! (`tools/arm_piano_unison.py`, `pan_targets`) and the SMP loop on the oracle
+//! (`docs/research/piano-unison.md`), test `gains_are_the_smp_multiplier_ratios`.
+//!
+//! ASSUMED: the first word of the SMP bus pair is the left output (not traced to the DAC).
 
-use super::npno_level::{NpnoLevel, VoiceLevel};
+use super::npno_level::{NpnoLevel, VoiceLevel, XLaw};
 use super::touch_curve::TouchCurve;
 
 /// Class byte that keeps equal pan words under Unison.
@@ -40,12 +46,10 @@ pub(super) fn added_voice(
     note: u8,
     velocity: u8,
     touch: TouchCurve,
-    dyn_comp: u8,
+    law: XLaw,
 ) -> Option<(u8, VoiceLevel)> {
     let root = model.unison_root(note)?;
-    let voice = *model
-        .voices_dyn(root, velocity, touch, true, dyn_comp)
-        .last()?;
+    let voice = *model.voices_dyn(root, velocity, touch, true, law).last()?;
     Some((root, voice))
 }
 
@@ -85,6 +89,25 @@ mod tests {
         let r = 0x26 as f32 / 0x70 as f32;
         assert_eq!(main.firmware_pan, Some([l, r]));
         assert_eq!(added.firmware_pan, Some([r, l]));
+    }
+
+    #[test]
+    fn gains_are_the_smp_multiplier_ratios() {
+        use super::super::slew_voice::initial_record;
+        let gains = |left: u32, right: u32| {
+            let mut record = initial_record(0.5, 1.0);
+            record.gain_l_mul = (left << 24) as i32;
+            record.gain_r_mul = (right << 24) as i32;
+            let g = record.step();
+            [g.left as f32, g.right as f32]
+        };
+        let off = gains(0x70, 0x70);
+        let (note, added) = pan_gains(1);
+        for (words, want) in [(gains(0x5A, 0x26), note), (gains(0x26, 0x5A), added)] {
+            for ch in 0..2 {
+                assert!((words[ch] / off[ch] - want[ch]).abs() < 1e-6, "{ch}");
+            }
+        }
     }
 
     #[test]

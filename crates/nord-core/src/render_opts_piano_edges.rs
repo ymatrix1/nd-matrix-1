@@ -1,8 +1,8 @@
 //! The piano stream edge switch of the shared firmware options (`--piano-stream-edges`).
 //!
 //! The SMP voice's samples at the start and the loop seam of a `.npno` stroke
-//! (`piano/stream_edge.rs`, `docs/research/piano-stream-edges.md`). Opt-in (D22); plain field
-//! writes, safe between blocks.
+//! (`piano/stream_edge.rs`, `docs/research/piano-stream-edges.md`). On by default since D1314b
+//! (`--legacy-piano-stream-edges`); plain field writes, safe between blocks.
 
 use crate::engine::Stage4Engine;
 
@@ -18,9 +18,9 @@ mod tests {
     use crate::render_opts::FirmwareOptions;
 
     #[test]
-    fn the_switch_reaches_both_layers_and_is_off_by_default() {
+    fn the_switch_reaches_both_layers_and_is_on_by_default() {
         let mut e = Stage4Engine::new(48_000.0);
-        assert!(!e.piano_a.firmware_stream_edges && !e.piano_b.firmware_stream_edges);
+        assert!(e.piano_a.firmware_stream_edges && e.piano_b.firmware_stream_edges);
         apply_piano_stream_edges(&mut e, true);
         assert!(e.piano_a.firmware_stream_edges && e.piano_b.firmware_stream_edges);
         apply_piano_stream_edges(&mut e, false);
@@ -28,11 +28,14 @@ mod tests {
     }
 
     #[test]
-    fn the_flag_parses_and_shows_in_the_summary() {
-        let o = FirmwareOptions::from_args(&["--piano-stream-edges".to_string()]).unwrap();
-        assert!(o.piano_stream_edges && o.summary().contains("piano-stream-edges"));
+    fn the_legacy_flag_turns_it_off_and_shows_in_the_summary() {
+        let old = FirmwareOptions::from_args(&["--piano-stream-edges".to_string()]).unwrap();
+        assert!(old.piano_stream_edges, "the opt-in spelling stays accepted");
+        let o = FirmwareOptions::from_args(&["--legacy-piano-stream-edges".to_string()]).unwrap();
+        assert!(!o.piano_stream_edges);
+        assert!(o.summary().contains("legacy-piano-stream-edges"));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
-        assert!(e.piano_a.firmware_stream_edges && e.piano_b.firmware_stream_edges);
+        assert!(!e.piano_a.firmware_stream_edges && !e.piano_b.firmware_stream_edges);
     }
 }

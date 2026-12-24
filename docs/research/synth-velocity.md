@@ -130,7 +130,7 @@ With the bit on the amount is in strip 6 word 14 (`DM(0xE0182)`) and common word
 
 **Native core.** `V`, `F` and the Env To Pitch velocity were already applied this way. Under Osc Ctrl the core scaled the envelope by the linear velocity `v`. `--synth-osc-ctrl-env-velocity` (`SynthLayer::osc_ctrl_env_fw_velocity`, default off) applies `G / 128` there.
 
-**Seen on the way, not changed.** Under Osc Ctrl the oracle wave position word `DM(0xC1F91)` is 0.5 plus the modulation word (0.9999 of it), so a full amount spans the whole position range. The native core adds half the envelope value to its wavetable position and 0.4 of it to its FM amount, and lets the envelope decay to 0, where the firmware chain stops at 0.5 (D217). Both are depth laws, not velocity.
+**Seen on the way, not changed.** Under Osc Ctrl the oracle wave position word `DM(0xC1F91)` is 0.5 plus the modulation word (0.9999 of it), so a full amount spans the whole position range. The native core adds half the envelope value to its wavetable position and 0.4 of it to its FM amount, and lets the envelope decay to 0, where the firmware chain stops at 0.5 (D217). Both are depth laws, not velocity. The WAVE stage does not read that word ([synth-osc-ctrl-fixed](synth-osc-ctrl-fixed.md)), so on a wavetable it moves nothing; the engine renders it so since D1314.
 
 ## 9. Default flip (D142): on by owner approval, four clips marginally worse
 

@@ -119,6 +119,9 @@ fn extra_mask(plus: bool, y: usize) -> u32 {
     }
 }
 
+/// The FLGx level bits of FLAGS, the even ones.
+const FLAG_LEVELS: u32 = 0x5555_5555;
+
 impl Core {
     /// Writable STKY bits of element `y`: the ADSP-21489 simulator and the ADSP-21571 (SHARC+) one differ.
     fn stky_writable(&self, y: usize) -> u32 {
@@ -277,15 +280,16 @@ impl Core {
     /// FLAGS as read: FLGx is bit `2x`, FLGxO bit `2x + 1` (PRM Table A-5); an input flag shows
     /// the pin level, an output flag the level the program wrote.
     pub(super) fn flags_value(&self) -> u32 {
+        // no loop over the 16 flags: a condition on FLAG0..3 reads this on the hot path
         let written = self.sys.flags_reg;
-        (0..16).fold(written, |acc, n| {
-            let level = if written >> (2 * n + 1) & 1 == 1 {
-                written >> (2 * n) & 1
-            } else {
-                u32::from(self.sys.flag_pins >> n & 1)
-            };
-            acc & !(1 << (2 * n)) | level << (2 * n)
-        })
+        // bit `2x` set where FLGxO is: there the written level is read, else the pin
+        let output = (written >> 1) & FLAG_LEVELS;
+        let mut pins = u32::from(self.sys.flag_pins);
+        for (shift, mask) in [(8, 0x00FF_00FF), (4, 0x0F0F_0F0F), (2, 0x3333_3333)] {
+            pins = (pins | pins << shift) & mask;
+        }
+        pins = (pins | pins << 1) & FLAG_LEVELS;
+        written & (!FLAG_LEVELS | output) | pins & !output
     }
 
     /// Whether interrupts are globally enabled and nesting is on (for tools).
@@ -298,6 +302,41 @@ impl Core {
 mod tests {
     use super::super::stacks::PCSTK_EMPTY;
     use super::*;
+
+    #[test]
+    fn flags_read_the_pin_for_an_input_and_the_written_level_for_an_output() {
+        // the per-flag definition, against the word-wide form
+        let by_flag = |written: u32, pins: u16| {
+            (0..16).fold(written, |acc, n| {
+                let level = if written >> (2 * n + 1) & 1 == 1 {
+                    written >> (2 * n) & 1
+                } else {
+                    u32::from(pins >> n & 1)
+                };
+                acc & !(1 << (2 * n)) | level << (2 * n)
+            })
+        };
+        let mut c = Core::new(&[]);
+        let mut x = 0x9E37_79B9_u32;
+        let fixed = [0, u32::MAX, 0xAAAA_AAAA, 0x5555_5555];
+        for k in 0..4096 {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            let written = fixed.get(k).copied().unwrap_or(x);
+            let pins = (x.rotate_left(7) & 0xFFFF) as u16;
+            (c.sys.flags_reg, c.sys.flag_pins) = (written, pins);
+            assert_eq!(
+                c.flags_value(),
+                by_flag(written, pins),
+                "{written:#x} {pins:#x}"
+            );
+        }
+        for n in 0..16 {
+            (c.sys.flags_reg, c.sys.flag_pins) = (0, 1 << n);
+            assert_eq!(c.flags_value(), 1 << (2 * n), "pin {n}");
+        }
+    }
 
     #[test]
     fn reset_state_matches_the_reference() {

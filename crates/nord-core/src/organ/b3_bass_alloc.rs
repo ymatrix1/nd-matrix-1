@@ -13,13 +13,15 @@
 //! captures `bass-real-keys.csv` and `bass-real-levels.csv`.
 //!
 //! VERIFIED: the writes equal the ARM's, word for word and voice for voice
-//! (`tools/arm_bass_alloc_oracle.py`, research s4). Not ported: the periodic tonewheel leakage the
-//! ARM adds to the window words (`0xC00BD9E0`, at most 152 units of `2^-23`, research s5).
+//! (`tools/arm_bass_alloc_oracle.py`, research s4). The periodic tonewheel leakage the ARM adds to
+//! the window words ([`super::b3_bass_leak`]) is off until [`BassAlloc::set_leak_mode`].
 
+use super::b3_bass_leak::Leak;
 use super::b3_bass_partials::{
     parse_keys, LevelTable, Partial, ENTRIES, FIRST_KEY, KEY_COUNT, PARTIALS,
 };
 use super::b3_bass_tables::{AllocTables, Entry, CONTACT_ROWS, ITEM_PARTIALS, WHEELS};
+use crate::engine::TonewheelMode;
 
 /// Words of window 1 and window 2.
 const WINDOW_WORDS: [usize; 2] = [56, 68];
@@ -90,6 +92,7 @@ pub(super) struct BassAlloc {
     acc: [[i32; WHEELS]; 2],
     total: [i32; 2],
     held: [bool; 128],
+    leak: Leak,
 }
 
 impl BassAlloc {
@@ -97,6 +100,7 @@ impl BassAlloc {
     pub(super) fn new(tables: AllocTables) -> Self {
         let level_table = LevelTable::parse();
         let keys = parse_keys(&level_table);
+        let leak = Leak::new(tables.leak.clone());
         let mut a = Self {
             tables,
             keys,
@@ -110,6 +114,7 @@ impl BassAlloc {
             acc: [[0; WHEELS]; 2],
             total: [0; 2],
             held: [false; 128],
+            leak,
         };
         a.levels = a.levels_at(8, 8);
         a.drawbars = (8, 8);
@@ -157,10 +162,34 @@ impl BassAlloc {
             }
         }
         for item in 0..2 {
-            for (at, &sum) in (WINDOW[item]..).zip(&self.acc[item][..WINDOW_WORDS[item]]) {
-                write(at, q23_word(sum));
+            for (at, &sum) in self.acc[item][..WINDOW_WORDS[item]].iter().enumerate() {
+                let word = sum.wrapping_add(self.leak.of(item, at));
+                write(WINDOW[item] + at as u32, q23_word(word));
             }
             self.gain(item, write);
+        }
+        self.leak.mark();
+    }
+
+    /// Tonewheel Mode of the leakage, [`TonewheelMode::Clean`] (the default) for none.
+    pub(super) fn set_leak_mode(&mut self, mode: TonewheelMode) {
+        self.leak.set_mode(mode);
+    }
+
+    /// The clock of the periodic leakage, at tick `now`.
+    pub(super) fn tick(&mut self, now: u64, write: &mut impl FnMut(u32, u32)) {
+        if self.leak.due(now) {
+            self.run_leak(write);
+        }
+    }
+
+    /// One run of the leakage routine over both items.
+    pub(super) fn run_leak(&mut self, write: &mut impl FnMut(u32, u32)) {
+        for item in 0..2 {
+            let acc = &self.acc[item][..WINDOW_WORDS[item]];
+            self.leak.run(item, ITEM_BASE[item], acc, |at, v| {
+                write(WINDOW[item] + at as u32, q23_word(v))
+            });
         }
     }
 
@@ -169,7 +198,8 @@ impl BassAlloc {
         let at = usize::from(p.wheel) - ITEM_BASE[item];
         self.acc[item][at] += level;
         self.total[item] += level;
-        (WINDOW[item] + at as u32, q23_word(self.acc[item][at]))
+        let word = self.acc[item][at].wrapping_add(self.leak.of(item, at));
+        (WINDOW[item] + at as u32, q23_word(word))
     }
 
     fn gen_word(&mut self, wheel: usize, down: bool, write: &mut impl FnMut(u32, u32)) {
@@ -298,6 +328,7 @@ impl BassAlloc {
             return;
         }
         self.held[key] = true;
+        self.leak.mark();
         let partials = self.keys[key - FIRST_KEY];
         for item in 0..2u8 {
             let row: [u32; ITEM_PARTIALS] = self.tables.contact[self.calls % CONTACT_ROWS];
@@ -323,6 +354,7 @@ impl BassAlloc {
             return;
         }
         self.held[key] = false;
+        self.leak.mark();
         let partials = self.keys[key - FIRST_KEY];
         for item in 0..2u8 {
             let mut sounding = 0;

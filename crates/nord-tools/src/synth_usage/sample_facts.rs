@@ -77,6 +77,7 @@ mod tests {
     fn stroke(loop_start: Option<usize>, channels: u8) -> Nsmp4DecodedStroke {
         Nsmp4DecodedStroke {
             tail_mode: 0,
+            fast_start: None,
             stroke_id: 0,
             root_key: 60,
             sample_rate: 48_000,
@@ -108,6 +109,7 @@ mod tests {
             strokes: vec![],
             style: None,
             unison: None,
+            fast_atk_keeps_start: false,
         }
     }
 

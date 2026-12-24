@@ -26,8 +26,8 @@
 //! the table word `Wv` are frequencies at that rate. The engine runs the recursion twice per host
 //! sample ([`Stage3Coefs::at_host_rate`]) with both mapped to `2 fs`, and keeps `kc`, a level that
 //! depends on the chip's `g`, at its chip value. The words and equations at `2 F` are VERIFIED; the
-//! host-rate form is EMPIRICAL: against the full emulation, harmonics below 5 kHz, it is 0.1 to
-//! 1.6 dB rms on eight of nine settings and 3.9 dB at cutoff knob 59 with full resonance
+//! host-rate form is EMPIRICAL: against the full emulation, harmonics below 5 kHz, it is 0.0 to
+//! 1.7 dB rms on eight of nine settings and 4.0 dB at cutoff knob 59 with full resonance
 //! (`docs/research/synth-filter-t3.md` section 5).
 
 use super::fw_cutoff_env::{FW_R_CLIP, FW_STAGE_RATE_HZ};

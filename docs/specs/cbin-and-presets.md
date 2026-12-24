@@ -146,7 +146,7 @@ Morphable parameters of bit width `W` occupy `4W + 3` bits:
 - `0..8`: `0x11`; `9..11`: `enable_i[B:A]`; `12..14`: `enable_ii[B:A]`.
 - `14..45`: `level_a` (`W=7` morph); `45..76`: `level_b` (`W=7` morph).
 - `80`: `rotary_enabled` (1b); `81..83`: `leslie_speed` (`0|2=Stop, 1=Slow, 3=Fast`); `92..99`: `rotary_drive` (7b); `130..133`: `VibratoTypeB3` (`0..5 -> V1, C1, V2, C2, V3, C3`).
-- `0x03` Layers at bit `144` (A) and `392` (B): `+8..+12` `kb_zone` (4b, `Edt_Org_kKbZone`, 12 values, default 5; read-only, [morph-and-zones](morph-and-zones.md) section 6); `+12..+16` signed 4b `octave` (`-2..+2`); `+17..+20` `model` (`0=B3, 1=Vox, 2=Farfisa, 3=Pipe1, 4=Pipe2, 5=B3 Bass`; 5 decodes to `B3` with `b3_bass_a` / `b3_bass_b` set and is written back as 5; before the sweep it fell into Pipe2, 4 factory programs use it, [program-coverage](../research/program-coverage.md)); `+40 + i*19` (`i=0..8`) drawbars (`W=4` morph, `max_val=8`); `+232` `vibrato_on`; `+233..+237` percussion `[on, third, fast, soft]`.
+- `0x03` Layers at bit `144` (A) and `392` (B): `+8..+12` `kb_zone` (4b, `Edt_Org_kKbZone`, 12 values, default 5; read-only, [morph-and-zones](morph-and-zones.md) section 6); `+12..+16` signed 4b `octave` (`-2..+2`); `+17..+20` `model` (`0=B3, 1=Vox, 2=Farfisa, 3=Pipe1, 4=Pipe2, 5=B3 Bass`; 5 decodes to `B3` with `b3_bass_a` / `b3_bass_b` set and is written back as 5; `ns4_inspect.py` prints it as `B3` with `b3_bass: true`; before the sweep it fell into Pipe2, 4 factory programs use it, [program-coverage](../research/program-coverage.md)); `+40 + i*19` (`i=0..8`) drawbars (`W=4` morph, `max_val=8`); `+232` `vibrato_on`; `+233..+237` percussion `[on, third, fast, soft]`.
 - Bytes `80..135`: `0x36` Organ FX chain.
 
 #### Piano Block (`0x0C`, `147` Bytes = 2×`0x0B` + 2×`0x36`)
@@ -303,6 +303,7 @@ Nord Piano files (`.npno`) store multisampled acoustic, electric, clavinet, harp
 - `NpnoInstrument::root_key_for_note(&self, note: u8) -> Option<u8>`
 - `NpnoInstrument::cents_detune_for_note(&self, note: u8) -> i8`
 - `decode_npno_stroke(raw_payload: &[u8], channels: u16, npages: u16, total_frames: usize, init_left: [i16; 4], init_right: [i16; 4]) -> Result<(Vec<f32>, Vec<f32>), String>`
+- `decode_npno_stroke` rejects a `total_frames` word above `npages * floor((1022 ch - 2) * 8 / ch)`, the most its pages can hold at any residual width, and reserves no more than the pages decode to at their own widths. The word is untrusted file data.
 - `encode_npno_stroke(left: &[f32], right: Option<&[f32]>, nbits: u8, order: u8) -> ([i16; 4], [i16; 4], u16, Vec<u8>)` (synthetic fixture encoder)
 
 ### 5.3 NSMP Sample Library Format & Fixed-LPC Audio Codec (`.nsmp4`)
@@ -332,7 +333,8 @@ Recognized chunks and layout:
 | Removed entry | local region and central record dropped |
 | Central directory and end record | original records in original order (minus removed, plus added); entry counts, size and offset patched; the archive comment and the one-byte central extra field of the real archive are kept |
 | `meta.xml` | an ordinary entry: stays byte-identical unless the caller puts a new one. `ASSUMED`: the manifest only names product, OS and Sound Manager versions (section 2), so storing programs does not change it; confirm by restoring an edited backup on hardware |
-| Refused | ZIP64 archives with edits, offsets or sizes over 4 GB, duplicate or conflicting edits, removing a missing name, a rewrite onto the input path (a failed write removes the partial output) |
+| Refused | ZIP64 archives with edits, offsets or sizes over 4 GB, duplicate or conflicting edits, removing a missing name, a rewrite onto the input path, a read-only destination |
+| File output (`rewrite_backup_file`, `cbin/atomic_file.rs`) | writes a temporary file in the destination directory, syncs it and renames it over the destination only on success; a failed write leaves an existing destination as it was. A symlinked destination stays a link (its target is replaced, or created when missing; a link loop is refused) and existing permissions carry over. A destination hard linked to the input is replaced by a new file, so the input keeps its bytes |
 
 `SlotIndex::read` maps programs and Live slots to their entries by header (`bank_index` at `0x0C`, `location_index` at `0x0E`). **Program names are not in the payload, only in the entry file name.** `store_edits(index, programs, cleared, lives)` turns "program P at (bank, loc)" into edits: it replaces whatever entry sits at that location; the entry path is `Program/Bank <A-H>/<name>.ns4p`; a name clash with another entry gets ` (2)`; paths the new set no longer uses are removed, so a Swap or Move of programs inside one bank is a set of plain replaces. Live slots replace the entry whose header names the slot, else `Live/Bank 1/Live <slot>.ns4l` is added.
 
