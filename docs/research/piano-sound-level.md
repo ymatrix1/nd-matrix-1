@@ -89,6 +89,24 @@ python tools/piano_sound_bus.py --ns4b B.ns4b --census sweep.jsonl
 
 Both are off by default and in no bundle (D22); the default render is byte-identical (checked on the Velvet Grand, French Harpsichord and Marimba runs).
 
+## 4.1 Hardware-clip programs on the voice bus (2026-12-24)
+
+The program bytes as stored (piano layer A only), note 60: `piano_layer_bus.lle_command` (bus `0x9404E`) against `piano_layer_dry`, aligned and measured with `piano_sound_bus.fit`. LLE minus native, dB, at 0-10 ms / 10-30 ms; correlation 0.98 to 1.00.
+
+| Program | Default | Both switches |
+|---|---|---|
+| Velvet Grand | -7.93 / -8.01 | -1.99 / -2.04 |
+| Felt Upright | -7.64 / -7.47 | -2.00 / -2.05 |
+| White Grand | -8.25 / -8.21 | -2.00 / -2.03 |
+| Pearl Upright | -7.93 / -8.04 | -1.94 / -2.00 |
+| Astoria Grand, Grand Pad | -8.19 / -7.91 | -1.98 / -2.03 |
+| French Harpsi | +1.41 / +1.36 | -2.00 / -2.06 |
+| Shimmer Upright | -14.04 / -12.83 | -8.46 / -8.11 |
+
+- With both switches the engine is 2.0 dB louder than the firmware at this tap, which is the level unit (0.55 against 2 x 0.21875). No switch is applied twice and no other level term is missing, except on Shimmer Upright.
+- Shimmer Upright (Timbre Soft, Dyn Comp on; same sound as Felt Upright), with both switches: with Dyn Comp removed from the program -6.47, with Timbre removed -3.98, with both removed -2.00. `--firmware-piano-dyn-comp-law` covers the Dyn Comp part. `--firmware-piano-timbre` moves it by 0.14 dB only, so the firmware's Soft attenuation here (about 4.5 dB) is not ported (**open**).
+- **Reading of the clips.** [piano-level-decomposition](piano-level-decomposition.md) has the default within 3.4 dB of six hardware clips. These switches take about 6 dB off the two-voice programs, so the estimate against the clips gets worse, while the voice bus gets closer to the firmware. The shortfall is therefore after this tap (DSP receiver, FX, master) or in the clips' unknown recording gain (D72); the extra voice was covering about 6 dB of it. This is the gain stage D331 left open (OQ20). It is not fitted here.
+
 ## 5. Reproduce
 
 ```bash
