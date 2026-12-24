@@ -114,7 +114,7 @@ impl SynthLayer {
             }
         }
 
-        // Find existing note voice to re-trigger, or first inactive voice, or steal oldest/quietest
+        // Find existing note voice to re-trigger, or first inactive voice, or steal (below)
         let limit = self.voice_limit();
         let born = self.note_age();
         let idx = mono_idx
@@ -130,22 +130,11 @@ impl SynthLayer {
                     .flatten()
             })
             .or_else(|| self.voices[..limit].iter().position(|v| !v.active))
-            .unwrap_or_else(|| {
-                if self.fw_voice_pool {
-                    return self.pool_victim().map_or(0, |(_, i)| i);
-                }
-                // Steal voice with lowest amp envelope
-                self.voices[..limit]
-                    .iter()
-                    .enumerate()
-                    .min_by(|(_, a), (_, b)| {
-                        a.amp_env
-                            .partial_cmp(&b.amp_env)
-                            .unwrap_or(std::cmp::Ordering::Equal)
-                    })
-                    .map(|(i, _)| i)
-                    .unwrap_or(0)
-            });
+            // No free voice: released before held, then the oldest note-on (`voice_pool.rs`).
+            // VERIFIED order for the ARM's shared pool (`tools/arm_voice_pool.py`); ASSUMED for
+            // the 16 voice limit of a layer, which the ARM does not have. Never by envelope
+            // level: a note still in its attack is the quietest one.
+            .unwrap_or_else(|| self.pool_victim().map_or(0, |(_, i)| i));
 
         // Opt-in `fw_fm_voice`: a fresh phase state and resampler for `self.fw_fm_program` (the
         // layer-constant table and words, built once by the decoded-layer import, not duplicated
@@ -623,5 +612,51 @@ mod tests {
             assert_eq!(s.sounding_octave(), limited);
         }
         assert!(!SynthLayer::new(48_000.0).octave_fw_limit);
+    }
+}
+
+#[cfg(test)]
+mod steal_tests {
+    use super::*;
+
+    fn run(synth: &mut SynthLayer, frames: usize) {
+        for _ in 0..frames {
+            synth.render_frame();
+        }
+    }
+
+    fn full() -> SynthLayer {
+        let mut synth = SynthLayer::new(48_000.0);
+        for n in 0..MAX_SYNTH_VOICES as u8 {
+            synth.note_on(30 + n, 100);
+        }
+        run(&mut synth, 4_800);
+        synth
+    }
+
+    fn sounds(synth: &SynthLayer, note: u8) -> bool {
+        synth.voices.iter().any(|v| v.active && v.note == note)
+    }
+
+    #[test]
+    fn a_full_layer_keeps_the_note_it_has_just_started() {
+        let mut synth = full();
+        synth.note_on(90, 100);
+        synth.note_on(91, 100);
+        assert!(sounds(&synth, 90) && sounds(&synth, 91));
+        assert!(
+            !sounds(&synth, 30) && !sounds(&synth, 31),
+            "oldest go first"
+        );
+    }
+
+    #[test]
+    fn a_released_voice_goes_before_an_older_held_one() {
+        let mut synth = full();
+        synth.release_sec = 5.0;
+        synth.note_off(40);
+        run(&mut synth, 16);
+        synth.note_on(90, 100);
+        assert!(!sounds(&synth, 40) && sounds(&synth, 30) && sounds(&synth, 90));
     }
 }
