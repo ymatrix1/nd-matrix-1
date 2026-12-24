@@ -79,6 +79,8 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.piano_fx1 = src.piano_fx1;
             dst.piano_smp_ring = src.piano_smp_ring;
             dst.piano_layer_law = src.piano_layer_law;
+            dst.piano_extra_mute = src.piano_extra_mute;
+            dst.piano_harpsichord_touch = src.piano_harpsichord_touch;
         }
         Engine::Synth => {
             dst.synth_chain = src.synth_chain;
@@ -213,6 +215,9 @@ mod tests {
         assert!(!c.synth_glide_law && firmware().synth_glide_law);
         assert!(!c.synth_arp_accent_law && firmware().synth_arp_accent_law);
         assert!(!c.synth_fixed_osc_ctrl && firmware().synth_fixed_osc_ctrl);
+        // D1444: the muted extra voice and the harpsichord `X >> 2` are default flips too.
+        assert!(!c.piano_extra_mute && !c.piano_harpsichord_touch);
+        assert!(firmware().piano_extra_mute && firmware().piano_harpsichord_touch);
         // D281: the verified piano layer level law is a default flip too.
         assert!(!c.piano_layer_law && firmware().piano_layer_law);
         // D279: the CC64 law and the soft pedal law are default flips too.

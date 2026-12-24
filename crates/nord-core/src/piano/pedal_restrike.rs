@@ -115,6 +115,8 @@ mod tests {
         }];
         let mut piano = PianoLayer::new(48_000.0);
         piano.set_sound(Some(Arc::new(snd)));
+        // The two-voice path (`--legacy-piano-extra-mute`): the default mutes the extra voice.
+        piano.firmware_extra_mute = false;
         piano.firmware_velocity_level = true;
         piano.firmware_pedal_restrike = restrike;
         piano

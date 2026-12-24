@@ -64,6 +64,9 @@ fn engine_list(sound: &Arc<NpnoSound>, pedal: bool, optin: bool, note: u8, vel: 
     let mut layer = PianoLayer::new(FS);
     layer.set_sound(Some(sound.clone()));
     layer.firmware_pedal_voices = optin;
+    // The census compares the voices started with the ARM's list; the firmware starts the extra
+    // voice and the SMP mutes it, so the engine's default mute is off here.
+    layer.firmware_extra_mute = false;
     layer.set_damper_pedal(pedal, 64);
     layer.note_on(note, vel);
     layer

@@ -1,6 +1,6 @@
 ### D1403. The muted extra voice and the harpsichord velocity shift are opt-in
 
-- **Status:** proposed 2026-12-23 (decided when the PR is merged)
+- **Status:** superseded by D1444 (both switches are defaults)
 - **Decided by:** task from the coordinating session of the repository owner's "implement what can be done" request; the merge decides. A default flip is the owner's separate call (D22).
 - **Context:** the native-against-LLE piano level before the fader differs from one sound to another ([piano-layer-b-bus](../research/piano-layer-b-bus.md)). All 38 factory pianos were compared on one program ([piano-sound-level](../research/piano-sound-level.md)). Two causes: the default engine plays the extra voice that the SMP mutes (classes 1, 2, 3, 5, 6), and the firmware shifts the harpsichord velocity word `X >> 2`.
 - **Decision:** add `--firmware-piano-extra-mute` and `--firmware-piano-harpsichord-touch`, both off by default and in no bundle.

@@ -128,16 +128,17 @@ pub const VARIANTS: &[Variant] = &[
         &["--firmware-piano-dyn-comp-law"],
         "EMPIRICAL",
     ),
+    // Both are defaults (D1444), so the variants are the ablations.
     v(
         "piano_extra_mute",
         "piano",
-        &["--firmware-piano-extra-mute"],
+        &["--legacy-piano-extra-mute"],
         "VERIFIED",
     ),
     v(
         "piano_harpsichord_touch",
         "piano",
-        &["--firmware-piano-harpsichord-touch"],
+        &["--legacy-piano-harpsichord-touch"],
         "MIXED",
     ),
     v(

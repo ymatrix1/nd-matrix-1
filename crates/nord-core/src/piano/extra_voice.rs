@@ -222,6 +222,8 @@ mod tests {
         let mut layer = PianoLayer::new(48_000.0);
         layer.set_sound(Some(sound_with(image, strokes)));
         layer.firmware_velocity_level = on;
+        // The two-voice path (`--legacy-piano-extra-mute`): the default mutes the extra voice.
+        layer.firmware_extra_mute = false;
         layer
     }
 
@@ -237,6 +239,7 @@ mod tests {
         let image = two_voice_image();
         let model = NpnoLevel::parse(&image).unwrap();
         let mut layer = layer_with(&image, 3, true);
+        assert!(PianoLayer::new(48_000.0).firmware_extra_mute, "the default");
         layer.firmware_extra_mute = true;
         layer.note_on(60, 64);
         let active: Vec<&PianoVoice> = layer.voices.iter().filter(|v| v.active).collect();
@@ -505,6 +508,7 @@ mod tests {
         layer.set_sound(Some(Arc::new(snd)));
         layer.firmware_velocity_level = true;
         layer.firmware_slew = slew;
+        layer.firmware_extra_mute = false;
         layer
     }
 
