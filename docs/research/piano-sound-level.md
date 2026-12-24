@@ -96,11 +96,11 @@ Factory programs, four notes (48, 55, 64, 72) at velocity 100, old defaults agai
 | Figure | Value |
 |---|---|
 | Programs whose render changes | 135 of 384 |
-| Whole-mix RMS, new minus old, over those 135 | median -4.00 dB, range -6.40 to +3.41 |
+| Whole-mix RMS, new minus old, over those 135 | median -3.95 dB, range -6.39 to +3.41 |
 | Louder by more than 0.5 dB | 1 (`French Harpsi`, +3.41) |
 | Programs with clipped samples | 5 before, 0 after |
 | NaN, Inf, silent or panic | 0 |
-| `render_hash` | identical (`962b6b31...`): no `.npno` level model in its renders |
+| `render_hash` | identical (`d6ca2efe...`): no `.npno` level model in its renders |
 
 The sweep renders scene I only, so a piano that plays only in scene II does not move in it.
 
@@ -113,7 +113,7 @@ The sweep renders scene I only, so a piano that plays only in scene II does not 
 | White Grand | 0.0 | -5.8 | -5.8 |
 | Pearl Upright | -3.2 | -5.0 | -8.2 |
 | Shimmer Upright | +0.2 | -3.7 | -3.5 |
-| Grand Pad | -0.2 | -5.1 | -5.3 |
+| Grand Pad | -0.2 | -5.0 | -5.2 |
 | Mean absolute | 1.5 | | 6.6 |
 
 The guard fails a change whose mean absolute RMS error gets worse, so this one is expected to fail it. Section 4.2 checks the same programs against the firmware. The voice list is the firmware's; the engine's level unit (0.55) was judged against these clips with the extra voice sounding (D331). The level unit is not changed here.
