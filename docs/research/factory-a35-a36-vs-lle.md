@@ -12,7 +12,7 @@ Every number is **EMPIRICAL**: two programs, notes 48, 60, 72 at velocity 100, h
 |---|---|---|---|
 | A:35, keys under C4 (pad, MULTI 1, LP12, Unison 3) | 6 dB too loud, darker spectrum wrong by 5 dB | MULTI oscillator row at 3.8 against the verified 1.6; cutoff word | `--synth-p oracle-rows`, `--synth-fw-cutoff` |
 | A:35, keys from C4 (lead, saw, Ladder24, Drive) | 6.5 dB too quiet | Filter Drive stage and its Ladder24 gain not ported in the default | `--synth-filter-drive` |
-| A:36 (MULTI, FM and saw layers) | 6 to 10 dB too loud | MULTI row; raw filter type 3; cutoff word | `--synth-p oracle-rows`, `--synth-stage3`, `--synth-fw-cutoff` |
+| A:36 (three layers, one MULTI and one FM) | 6 to 10 dB too loud | MULTI row; raw filter type 3; cutoff word | `--synth-p oracle-rows`, `--synth-stage3`, `--synth-fw-cutoff` |
 | Both | Unison gives no stereo width (A:35 pad: oracle wide, native mono) | Unison of the stage waves not ported by default | Separate work (Unison stage) |
 
 So in A:35 the pad is loud and the lead is quiet: about 13 dB of balance error between the two halves of the keyboard.
@@ -64,7 +64,7 @@ target/release/lle_census_native BK W --ticks 96000 --only-file list.txt \
   --event 1500:on:48:100 --event 72000:off:48 [switches]
 ```
 
-`list.txt` holds `Program/Bank A/M Lead Pad Split.ns4p` and `Program/Bank A/Aeon Pad Whl.ns4p`. For the oracle, build the image directory of each program as `tools/lle_full_census.py` does (`build_world`) and run:
+`list.txt` holds `Program/Bank A/M Lead Pad Split.ns4p` and `Program/Bank A/Aeon Pad Whl.ns4p`. For the oracle, build the image directory of each program as `tools/lle_full_census.py` does (`build_world`, variant `dry` for effects off) and run:
 
 ```bash
 NS4_LLE_FIR_ACCEL=1 target/release/lle_engine_run --dir WORLD --wav lle.wav --runs 1 --ticks 96000 \
