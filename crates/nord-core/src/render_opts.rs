@@ -460,11 +460,11 @@ pub struct FirmwareOptions {
     /// computes it (opt-in, D1293; not part of `--firmware-all`).
     pub piano_dyn_comp_law: bool,
     /// `--firmware-piano-extra-mute` / `--legacy-piano-extra-mute`:
-    /// `PianoLayer::firmware_extra_mute` (on by default since D<FLIP>; `--legacy-piano-extra-mute`
+    /// `PianoLayer::firmware_extra_mute` (on by default since D1444; `--legacy-piano-extra-mute`
     /// and `--legacy-all` play the muted extra voice).
     pub piano_extra_mute: bool,
     /// `--firmware-piano-harpsichord-touch` / `--legacy-piano-harpsichord-touch`:
-    /// `PianoLayer::firmware_harpsichord_touch` (on by default since D<FLIP>;
+    /// `PianoLayer::firmware_harpsichord_touch` (on by default since D1444;
     /// `--legacy-piano-harpsichord-touch` and `--legacy-all` use the unshifted `X`).
     pub piano_harpsichord_touch: bool,
     /// `--firmware-piano-soft-release`: `PianoLayer::firmware_soft_release`, Soft Release from the

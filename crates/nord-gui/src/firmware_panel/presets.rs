@@ -215,7 +215,7 @@ mod tests {
         assert!(!c.synth_glide_law && firmware().synth_glide_law);
         assert!(!c.synth_arp_accent_law && firmware().synth_arp_accent_law);
         assert!(!c.synth_fixed_osc_ctrl && firmware().synth_fixed_osc_ctrl);
-        // D<FLIP>: the muted extra voice and the harpsichord `X >> 2` are default flips too.
+        // D1444: the muted extra voice and the harpsichord `X >> 2` are default flips too.
         assert!(!c.piano_extra_mute && !c.piano_harpsichord_touch);
         assert!(firmware().piano_extra_mute && firmware().piano_harpsichord_touch);
         // D281: the verified piano layer level law is a default flip too.

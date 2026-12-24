@@ -863,9 +863,9 @@ pub struct PianoLayer {
     pub firmware_dyn_comp_law: bool,
     /// Do not start the extra first voice of classes 1, 2, 3, 5 and 6: the firmware writes its
     /// ramp as 0, so the SMP mutes it (`smp-slew.md` s6). The slew and SMP-unit paths already
-    /// skip it. Default `true` (D<FLIP>); `--legacy-piano-extra-mute` plays it.
+    /// skip it. Default `true` (D1444); `--legacy-piano-extra-mute` plays it.
     pub firmware_extra_mute: bool,
-    /// Harpsichord velocity response: `X >> 2` (`npno_level::XLaw`). Default `true` (D<FLIP>);
+    /// Harpsichord velocity response: `X >> 2` (`npno_level::XLaw`). Default `true` (D1444);
     /// `--legacy-piano-harpsichord-touch` restores the unshifted `X`.
     pub firmware_harpsichord_touch: bool,
     /// Soft Release from the sound's own data: key-up level table and release codes, nothing on

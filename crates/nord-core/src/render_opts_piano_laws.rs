@@ -1,7 +1,7 @@
 //! The piano level-law switches of the shared firmware options (`--firmware-piano-dyn-comp-law`,
 //! `--firmware-piano-soft-release`, D1293; `--firmware-piano-string-res-gate`, D1373;
 //! `--firmware-piano-extra-mute` and `--firmware-piano-harpsichord-touch`, D1403, on by default
-//! since D<FLIP>; `--firmware-piano-release-time`, D1408). The other four are opt-in and in no
+//! since D1444; `--firmware-piano-release-time`, D1408). The other four are opt-in and in no
 //! bundle. Plain field writes, safe between blocks.
 
 use crate::engine::Stage4Engine;

@@ -87,9 +87,9 @@ python tools/piano_sound_bus.py --ns4b B.ns4b --census sweep.jsonl
 - With the extra voice not started, the String Res stroke choice of grands and uprights has nothing to act on at note-on.
 - The harpsichord shift also reaches the engine's default key-up sample, which follows the voice amplitude. The firmware key-up level uses its own `X = 5` and is not shifted here.
 
-Both are on by default since D<FLIP> (`--legacy-piano-extra-mute`, `--legacy-piano-harpsichord-touch` and `--legacy-all` opt out). Guard numbers for that change are in section 4.1.
+Both are on by default since D1444 (`--legacy-piano-extra-mute`, `--legacy-piano-harpsichord-touch` and `--legacy-all` opt out). Guard numbers for that change are in section 4.1.
 
-### 4.1 Guard numbers for the default change (D<FLIP>)
+### 4.1 Guard numbers for the default change (D1444)
 
 Factory programs, four notes (48, 55, 64, 72) at velocity 100, old defaults against new (`optin_sweep` with the variant `old: --legacy-piano-extra-mute --legacy-piano-harpsichord-touch`):
 
@@ -153,12 +153,12 @@ uv run --with unicorn --with capstone python tools/piano_sound_bus.py \
   --out target/sound-bus
 ```
 
-The default column needs `--native-flag=--legacy-piano-extra-mute --native-flag=--legacy-piano-harpsichord-touch` since D<FLIP>. The LLE captures are reused. The default and both-switches columns used a `sharc-live` built at `232947fd5`; Velvet Grand, French Harpsichord, Marimba and Wurlitzer 2 read the same with one built at `f77fa2aaa`. The `--piano-slew-fw` column was rerun on all 38 sounds with `sharc-live` and `piano_layer_dry` built at `d2e16a101` (`main` with D1383): every sound stays within 0.05 dB of -1.99 dB in all three windows.
+The default column needs `--native-flag=--legacy-piano-extra-mute --native-flag=--legacy-piano-harpsichord-touch` since D1444. The LLE captures are reused. The default and both-switches columns used a `sharc-live` built at `232947fd5`; Velvet Grand, French Harpsichord, Marimba and Wurlitzer 2 read the same with one built at `f77fa2aaa`. The `--piano-slew-fw` column was rerun on all 38 sounds with `sharc-live` and `piano_layer_dry` built at `d2e16a101` (`main` with D1383): every sound stays within 0.05 dB of -1.99 dB in all three windows.
 
 ## Implications
 
 - The part of the native-against-LLE level spread that follows the sound has two causes, both readable in the firmware. The rest is one constant.
-- Both rules are the defaults since D<FLIP>. The extra mute lowers most piano programs, which also moves the piano against the other engines.
+- Both rules are the defaults since D1444. The extra mute lowers most piano programs, which also moves the piano against the other engines.
 
 ## Follow-ups
 
