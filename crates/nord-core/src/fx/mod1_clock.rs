@@ -75,6 +75,13 @@ impl LayerFxChain {
         }
     }
 
+    /// The panel's MST CLK division of Mod 1 (`None`: sync off). It replaces the loaded
+    /// program's, so a later option change cannot switch that one back on.
+    pub fn set_mod1_sync(&mut self, beats: Option<f32>) {
+        self.mod1_sync_beats = beats;
+        self.mod1_program_beats = None;
+    }
+
     /// Whether the firmware stage of `kFx1Type` `ty` reads the Master Clock when synced.
     pub(super) fn mod1_stage_takes_clock(&self, ty: u8) -> bool {
         matches!(ty, 10 | 11) || (ty <= 3 && self.firmware_fx.mod1_clock)
@@ -245,5 +252,16 @@ mod tests {
         assert_eq!(engine.fx_chains[0].mod1_sync_beats, None);
         crate::render_opts::FirmwareOptions::default().apply_exact(&mut engine);
         assert_eq!(engine.fx_chains[0].mod1_sync_beats, Some(1.0));
+    }
+
+    #[test]
+    fn a_panel_choice_survives_a_later_option_change() {
+        let mut engine = crate::engine::Stage4Engine::new(48_000.0);
+        for choice in [None, Some(0.5)] {
+            engine.fx_chains[0].load_mod1_clock(2, Some(1.0));
+            engine.fx_chains[0].set_mod1_sync(choice);
+            crate::render_opts::FirmwareOptions::default().apply_exact(&mut engine);
+            assert_eq!(engine.fx_chains[0].mod1_sync_beats, choice);
+        }
     }
 }
