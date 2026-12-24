@@ -17,6 +17,8 @@ impl PianoLayer {
         self.firmware_slew = old.firmware_slew;
         self.firmware_dyn_comp = old.firmware_dyn_comp;
         self.firmware_dyn_comp_law = old.firmware_dyn_comp_law;
+        self.firmware_extra_mute = old.firmware_extra_mute;
+        self.firmware_harpsichord_touch = old.firmware_harpsichord_touch;
         self.firmware_soft_release = old.firmware_soft_release;
         self.firmware_release_time = old.firmware_release_time;
         self.firmware_key_up = old.firmware_key_up;
@@ -33,7 +35,6 @@ impl PianoLayer {
         self.firmware_bus_scale = old.firmware_bus_scale;
         self.receiver_chain_scale = old.receiver_chain_scale;
         self.smp_ring_scale = old.smp_ring_scale;
-        self.modeled_pedal_noise = old.modeled_pedal_noise;
         self.set_pedal_noise_seed(old.pedal_model.seed());
         // A stored layer may carry a knock or rumble from when it was captured.
         self.silence_pedal_noise();

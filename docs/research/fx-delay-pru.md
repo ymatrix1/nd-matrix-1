@@ -51,8 +51,8 @@ So all three delay units cross-fade for 50 ms in Digital mode. In Analog mode pi
 
 ## 5. Limits
 
-- **A change during a fade restarts it** (2026-12-24, corrects the earlier "waits" reading). The ARM writes `lenB = old`, `step = 0`, `lenA = new`, `step = 15` with **30,646 instructions** between the two `step` writes (`pru_delay.py record`), at least 67 us at 456 MHz and so more than one PRU frame of 23 us (VERIFIED count; one instruction a cycle is the fastest case). The PRU therefore reads `step = 0` and resets the weight (`check`: weight 15 one frame after a second change, 7,500 after 500). The blend in flight is dropped: the output steps back to the previous target and fades from there.
-- ASSUMED: the engine restarts on every change. The period of the ARM's rate limit on time writes is not measured.
+- **The ARM writes a new time at most every 250 ms in Digital mode, and an early change waits 250 ms from itself** (2026-12-24, corrects the earlier readings: "waits for the fade", "restarts the fade", "lands 250 ms after the last write"). The caller of `0xC01FF70C` (`0xC0024D80`) subtracts the last write time from the 24 kHz tick `0x80001DC0`. At 5,999 ticks or less it arms a timer of 250 ms **at that moment** (`0xC0024E9C`, `0xC009CFF8`), writes nothing, and looks at no further change while the timer is pending (`0xC0024D74`); when it expires it writes the time of then. `pru_delay.py record`, on the organ, synth and piano units, with the tick held at the comparison: a new edit 0 or 5,999 ticks after the last write makes no call, 6,000 ticks after it one call, and a change 4,800 ticks (200 ms) after a write is written 10,820 ticks (451 ms) after that write. The fade lasts 50 ms, so no change reaches a fade in flight. VERIFIED; ASSUMED that a Master Clock tap is limited the same way. In Analog mode the last write time is not always stored; the port applies no limit there.
+- The program itself would restart a fade mid-flight: the ARM runs **30,646 instructions** between `step = 0` and `step = 15` (`record` asserts more than one PRU frame), so the zero is read (`check`: weight 15 one frame after a second change); with the zero unread the fade just continues (`check`). The ARM never gets there.
 - The interpreter covers only the instructions this program uses; no second PRU reference checks it. The measured weight and pole agree with the words the ARM writes.
 - No hardware recording.
 
@@ -66,4 +66,4 @@ So all three delay units cross-fade for 50 ms in Digital mode. In Analog mode pi
 
 ## Follow-ups
 
-1. Measure the ARM's rate limit on time writes.
+1. Done (s5): 250 ms, retry from the refused change. Left: the path a Master Clock tap takes.

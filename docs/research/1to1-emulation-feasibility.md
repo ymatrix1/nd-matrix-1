@@ -2,6 +2,7 @@
 
 - **Checked date:** 2026-11-10
 - **Goal:** decide whether a 1:1 (firmware-running) emulation track is feasible. See [D2](../decisions/D002-high-level-dsp-emulation-over-low-level-sharc-instruction.md).
+- **Later (2026-12-24):** the table below is the state of 2026-11-10. A SHARC core model now exists in `crates/nord-sharc` ([D18](../decisions/D018-rust-sharc-oracle-validated-against-the-adi-cycle-accurate.md), [sharc-core](../specs/sharc-core.md)).
 - **Sources (local):** `Update Nord Stage 4 OS v1.66.exe` (`Res 101`), `Nord Stage 4 Factory Restore RevK v1.66.ns4b`, web searches.
 
 | Blocker | Result | Status |

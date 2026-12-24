@@ -1,4 +1,4 @@
-//! Mod 1 under the Master Clock for A-PAN and TREM (opt-in `FirmwareFx::mod1_clock`).
+//! Mod 1 under the Master Clock for A-PAN and TREM (`FirmwareFx::mod1_clock`, default since D1314b).
 //!
 //! With `kFx1ClkEnable` = 1 the ARM handler of `kFx1RateClkDiv` rewrites the A-PAN (`0x122D93`)
 //! and TREM (`0x122C39`) rows like the PUMP's (`fw_pump_clock`): the LFO position pointer
@@ -61,10 +61,17 @@ impl LayerFxChain {
         self.apply_mod1_clock();
     }
 
-    /// Switches the stored A-PAN / TREM division on under `FirmwareFx::mod1_clock`.
+    /// Switches the stored A-PAN / TREM division on under `FirmwareFx::mod1_clock`, and off
+    /// again without it, so an opt-out after the load (the default is on since D1314b) renders as
+    /// if the program had been loaded with the switch off. A different division, chosen on the
+    /// panel, stays.
     pub(crate) fn apply_mod1_clock(&mut self) {
         if self.firmware_fx.mod1_clock {
             self.mod1_sync_beats = self.mod1_sync_beats.or(self.mod1_program_beats);
+        } else if self.mod1_program_beats.is_some()
+            && self.mod1_sync_beats == self.mod1_program_beats
+        {
+            self.mod1_sync_beats = None;
         }
     }
 
@@ -205,5 +212,38 @@ mod tests {
         off.firmware_fx.mod1_clock = true;
         off.apply_mod1_clock();
         assert_eq!(off.mod1_sync_beats, Some(1.0));
+    }
+
+    #[test]
+    fn turning_the_switch_off_after_a_load_drops_the_programs_division() {
+        let mut fx = chain(true);
+        fx.load_mod1_clock(2, Some(1.0));
+        fx.firmware_fx.mod1_clock = false;
+        fx.apply_mod1_clock();
+        assert_eq!(fx.mod1_sync_beats, None, "as if loaded with the switch off");
+
+        // a division chosen on the panel is not the program's and stays
+        fx.mod1_sync_beats = Some(0.5);
+        fx.apply_mod1_clock();
+        assert_eq!(fx.mod1_sync_beats, Some(0.5));
+
+        // the PUMP follows the clock with or without the switch
+        let mut pump = chain(true);
+        pump.load_mod1_clock(10, Some(1.0));
+        pump.firmware_fx.mod1_clock = false;
+        pump.apply_mod1_clock();
+        assert_eq!(pump.mod1_sync_beats, Some(1.0));
+    }
+
+    #[test]
+    fn replacing_the_engine_options_drops_the_programs_division() {
+        // `apply_exact` is what the GUI calls when a preset changes after a program load
+        let mut engine = crate::engine::Stage4Engine::new(48_000.0);
+        engine.fx_chains[0].load_mod1_clock(2, Some(1.0));
+        assert_eq!(engine.fx_chains[0].mod1_sync_beats, Some(1.0));
+        crate::render_opts::FirmwareOptions::legacy_all().apply_exact(&mut engine);
+        assert_eq!(engine.fx_chains[0].mod1_sync_beats, None);
+        crate::render_opts::FirmwareOptions::default().apply_exact(&mut engine);
+        assert_eq!(engine.fx_chains[0].mod1_sync_beats, Some(1.0));
     }
 }

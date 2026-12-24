@@ -41,7 +41,7 @@ One call a DSP pass is 21,701 calls a second, so the fade lasts 1093 calls = **5
 
 `FirmwareFx::delay_time_fade` (`--fx-delay-time-fade`, off by default; `fx/fw_delay_fade.rs`): Digital mode (every unit since [fx-delay-pru](fx-delay-pru.md)). The default render is unchanged.
 
-- A time change during a fade restarts it from the previous target (D1425): the organ words are the same handshake (`c[0x16] = old`, `c[0x19] = -32768`, ...), and on the PRU units the timing is measured ([fx-delay-pru](fx-delay-pru.md) s5). ASSUMED for the organ timing. The ARM rate limits its writes (a second edit in the harness sends nothing), but the period is not measured.
+- A time change never reaches a fade in flight: the ARM writes at most one time every 250 ms and retries an early change 250 ms after it, on the organ unit too (D1431, [fx-delay-pru](fx-delay-pru.md) s5).
 - ASSUMED: the engine's interpolated read stands in for the integer taps (`trunc(c) + 2`).
 
 ## 5. Factory programs
@@ -54,4 +54,4 @@ Organ delay (`python tools/fx_delay_census.py "<backup>.ns4b"`): of 384 programs
 
 ## Follow-ups
 
-1. Measure the ARM's rate limit on time writes.
+1. Done: 250 ms ([fx-delay-pru](fx-delay-pru.md) s5). Left: the retry period.

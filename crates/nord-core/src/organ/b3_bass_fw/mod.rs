@@ -13,6 +13,7 @@
 //! perform I/O.
 
 mod compile;
+pub(in crate::organ) mod exact;
 mod exec;
 pub(in crate::organ) mod f40;
 mod fast;

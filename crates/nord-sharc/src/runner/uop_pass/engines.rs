@@ -52,6 +52,20 @@ pub fn arm_for(
     }
 }
 
+/// [`arm_for`] with no range given: the engine translates what the passes run
+/// (`Core::uop_discover`), so data in the code window is never taken for code.
+pub fn arm_discovering(
+    core: &mut Core,
+    engine: Engine,
+    families: u32,
+    idle_pc: u32,
+) -> Result<(), String> {
+    if arm_for(core, engine, families, idle_pc, Some(&[]))?.is_some() {
+        core.uop_discover();
+    }
+    Ok(())
+}
+
 /// The engine a command-line name selects: `interp`, `aot`, `uop`, `uop-checked`, `uop-native`.
 pub fn engine_named(name: &str) -> Option<Engine> {
     Some(match name {

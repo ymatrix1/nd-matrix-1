@@ -111,13 +111,18 @@ impl LayerFxChain {
     /// The prepared EQ (`eq`), the `clean_drive` routine when active, then the compressor
     /// (`comp`) on one host frame. With `eq_comp_rate` and
     /// the FX rate match on they run once per DSP frame behind `fw_rate_match_tone` (about 0.8 ms
-    /// more latency at 48 kHz); otherwise once per host frame.
+    /// more latency at 48 kHz); otherwise once per host frame. The compressor of a synth unit
+    /// stays once per host frame: those units run at `2 F` and the compressor's cadence on them
+    /// is not measured (`docs/research/fx-unit-rates.md`, follow-up 2), so at `F` its attack and
+    /// release could last twice the firmware's.
     pub(super) fn process_fw_tone(&mut self, x: [f32; 2], eq: bool, comp: bool) -> [f32; 2] {
         let matched = self.firmware_fx.eq_comp_rate && self.fw_rate_match.is_some();
         let target = self.prepare_clean_drive(!matched);
         if !eq && !comp && target.is_none() {
             return x;
         }
+        // the engine gives the synth chains 4-frame units (`mod1_unit_frames`)
+        let comp_after = matched && comp && self.mod1_unit_frames == 4;
         let (eq_st, comp_st) = (&mut self.fw_eq, &mut self.fw_comp);
         let drive_st = &mut self.fw_clean_drive;
         let mut stages = |mut f: [f32; 2]| {
@@ -127,14 +132,18 @@ impl LayerFxChain {
             if let (Some(t), Some(st)) = (target, drive_st.as_mut()) {
                 f = st.process_frame(t, f);
             }
-            if let (true, Some(st)) = (comp, comp_st.as_mut()) {
+            if let (true, Some(st)) = (comp && !comp_after, comp_st.as_mut()) {
                 f = st.process_frame(f);
             }
             f
         };
-        match &mut self.fw_rate_match_tone {
+        let out = match &mut self.fw_rate_match_tone {
             Some(rm) if matched => rm.process_frame(x, stages),
             _ => stages(x),
+        };
+        match comp_st {
+            Some(st) if comp_after => st.process_frame(out),
+            _ => out,
         }
     }
 }
@@ -246,6 +255,23 @@ mod tests {
             "matched {on} ms, firmware {fw} ms"
         );
         assert!(off < 0.94 * fw, "host rate {off} ms, firmware {fw} ms");
+    }
+
+    #[test]
+    fn a_synth_units_compressor_keeps_the_host_rate_under_the_eq_comp_rate() {
+        let at = |rate: bool, unit_frames: usize| {
+            let mut fx = chain(rate);
+            fx.mod1_unit_frames = unit_frames;
+            fx.comp_enabled = true;
+            fx.comp_amount = 1.0;
+            release_ms(48_000.0, |x| {
+                fx.process_amp_eq_comp(x[0], x[1], 1.0 / 48_000.0)
+            })
+        };
+        let host = at(false, 4);
+        assert!((at(true, 4) - host).abs() < 0.02 * host, "synth unit");
+        // a piano or organ unit takes the frame rate, about 10 % longer
+        assert!(at(true, 2) > 1.05 * host, "2-frame unit");
     }
 
     #[test]

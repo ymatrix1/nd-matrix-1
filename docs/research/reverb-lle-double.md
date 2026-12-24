@@ -26,9 +26,9 @@ The FX core 1 output is `D + dry x B + send x wet(B)`. `B`, solved from the thre
 
 The piano buses run the 2-frame routine `0x1211C1` ([lle-program-reverb](lle-program-reverb.md) s1); the port is the 4-frame routine `0x120FDB` of the synth buses. Both call the core `0x120D8A`. Held wet level (dB, the second before the release), T60 after it (s, straight-line fit over the remaining 1.6 s or so, so long values are rough) and the sample-by-sample difference under the LLE wet (dB, no gain fitted). Data: [fx-reverb-lle-single.csv](data/fx-reverb-lle-single.csv).
 
-Since [D1330](../decisions/D1330-reverb-ring-words-on-by-default.md) the ring words are the default; "default words" below means the captured set.
+Since [D1330](../decisions/D1330-reverb-ring-words-on-by-default.md) the ring words are the default.
 
-| Type, amount 127 | LLE | Port, default words | Port, `--fx-reverb-ring-words` | Difference, ring words |
+| Type, amount 127 | LLE | Port, captured words (`--legacy-reverb-ring-words`) | Port, ring words (the default since D1330) | Difference, ring words |
 |---|---|---|---|---:|
 | 2 Booth | -28.2, 1.5 | -45.8, 1.1 | -28.2, 1.1 | -19.9 |
 | 3 Booth var | -28.2, 1.4 | -45.6, 1.1 | -28.2, 1.1 | -19.5 |
@@ -41,9 +41,9 @@ Since [D1330](../decisions/D1330-reverb-ring-words-on-by-default.md) the ring wo
 | 10 Cathedral | -38.2, 15.1 | -48.0, 1.7 | -38.2, 14.0 | -17.0 |
 | 11 Cathedral chorale | -39.9, 17.9 | -45.6, 1.6 | -39.6, 14.7 | 0.6 |
 
-Hall at 38: LLE -54.6 dB, port with ring words -54.7 dB, default words -64.6 dB.
+Hall at 38: LLE -54.6 dB, port with ring words -54.7 dB, captured words -64.6 dB.
 
-- With the ring words the held level is within 0.5 dB for all ten types. With the default words it is 6 to 18 dB low.
+- With the ring words the held level is within 0.5 dB for all ten types. With the captured words (the default before D1330) it is 6 to 18 dB low.
 - The chorale types match in level but not sample by sample. Their first 0.3 s match better (-6 to -12 dB) than later ones; a modulation that starts at another phase would do this (ASSUMED, not tested).
 - The rest of the difference on the other types is not traced. `0x1211C1` has no fs/4 filter banks and `0x120FDB` has; that is a candidate (ASSUMED).
 
@@ -53,7 +53,7 @@ Hall at 38: LLE -54.6 dB, port with ring words -54.7 dB, default words -64.6 dB.
 - It does **not** show that the hardware uses these words. The simulator and the port get the line lengths from the same ARM code run in emulation, so a missing input there would be wrong in both. The ARM table once read as T60 is a size multiplier ([reverb-lle-vs-port](reverb-lle-vs-port.md) s3). A hardware recording decides it.
 - Whether the instrument also sends the reverb edit to the two PNO core 1 units is not known.
 - The demo video comparison of the two word sets ([fx-rvbmulti-bounds](fx-rvbmulti-bounds.md), "The two word sets against the demo video") neither contradicts nor proves the ring words.
-- No default changes here. The D22 clip guard was not run: the reference clips are not in this environment.
+- No default changes here. The D22 clip guard was not run: the reference clips are not in this environment. The words are on by default since D1330 (owner approval, `--legacy-reverb-ring-words` restores the captured ones).
 
 ## Reproduce
 
@@ -71,10 +71,9 @@ cargo run --release -p nord-tools --bin reverb_lle_ab -- --dry <bus.wav> --wet <
 ## Implications
 
 - The wet level item of `ns4-ubmo` against the LLE is closed: the send words are the law.
-- `--fx-reverb-ring-words` now has an end-to-end LLE match on all ten types, which the flip needs under D22 next to the clip guard.
+- The ring words have an end-to-end LLE match on all ten types. With the clip guard (3.481 to 3.472) that made them the default (D1330).
 
 ## Follow-ups
 
-- Run the D22 clip guard with `--fx-reverb-ring-words` where the clips are, and flip it if the owner accepts the numbers.
 - Port the 2-frame routine `0x1211C1` for the piano buses and see whether the remaining difference goes.
 - A hardware recording of one Hall or Cathedral note.

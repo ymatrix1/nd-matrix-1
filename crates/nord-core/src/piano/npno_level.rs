@@ -27,12 +27,13 @@
 //! are never used by them and are not modelled.
 
 use super::touch_curve::TouchCurve;
-use super::velocity_curve::x_from_position_dyn;
 use super::velocity_level::amplitude_q23;
 
 mod fw_facts;
 mod key_up;
 mod rate_table;
+mod x_law;
+pub use x_law::XLaw;
 #[cfg(test)]
 mod string_res_tests;
 
@@ -258,9 +259,9 @@ impl NpnoLevel {
         velocity: u8,
         stroke: &Stroke,
         touch: TouchCurve,
-        dyn_comp: u8,
+        law: XLaw,
     ) -> VoiceLevel {
-        let x = x_from_position_dyn(touch.velocity_position(velocity), dyn_comp);
+        let x = law.x(self.class, touch.velocity_position(velocity));
         VoiceLevel {
             record: stroke.index,
             amplitude_q23: amplitude_q23(stroke.offset, x, self.key_sum(note)),
@@ -291,7 +292,10 @@ impl NpnoLevel {
     ) -> Option<u32> {
         let position = (u16::from(touch.velocity_position(velocity)) + bias).min(POSITION_MAX);
         let stroke = self.pick(note, layer, position)?;
-        Some(self.level(note, velocity, stroke, touch, 0).amplitude_q23)
+        Some(
+            self.level(note, velocity, stroke, touch, XLaw::default())
+                .amplitude_q23,
+        )
     }
 
     /// The voices a note-on starts, extra first voice (if any) then the main voice; empty when
@@ -320,16 +324,17 @@ impl NpnoLevel {
         self.voices_dyn(note, velocity, touch, string_res, 0)
     }
 
-    /// [`Self::voices_string_res`] with the level under Dyn Comp `0..=3` (firmware law). The
-    /// stroke records are the ones Dyn Comp off picks.
+    /// [`Self::voices_string_res`] with the level under an [`XLaw`] (a plain `u8` is Dyn Comp
+    /// `0..=3`, firmware law). The stroke records are the ones Dyn Comp off picks.
     pub fn voices_dyn(
         &self,
         note: u8,
         velocity: u8,
         touch: TouchCurve,
         string_res: bool,
-        dyn_comp: u8,
+        law: impl Into<XLaw>,
     ) -> VoiceList {
+        let law = law.into();
         let velocity = velocity.clamp(1, 127);
         let t = u16::from(touch.velocity_position(velocity));
         let Some(main) = self.pick(note, 0, t) else {
@@ -343,10 +348,10 @@ impl NpnoLevel {
                 self.pick(note, 0, (t + EXTRA_VOICE_BIAS).min(POSITION_MAX))
             };
             if let Some(extra) = extra {
-                out.push(self.level(note, velocity, extra, touch, dyn_comp));
+                out.push(self.level(note, velocity, extra, touch, law));
             }
         }
-        out.push(self.level(note, velocity, main, touch, dyn_comp));
+        out.push(self.level(note, velocity, main, touch, law));
         out
     }
 
@@ -360,18 +365,18 @@ impl NpnoLevel {
         self.amplitude_q23_touch(note, velocity, 0, 0, touch)
     }
 
-    /// [`Self::main_voice_q23_touch`] under Dyn Comp `0..=3` (firmware law).
+    /// [`Self::main_voice_q23_touch`] under an [`XLaw`] (firmware law).
     pub fn main_voice_q23_dyn(
         &self,
         note: u8,
         velocity: u8,
         touch: TouchCurve,
-        dyn_comp: u8,
+        law: impl Into<XLaw>,
     ) -> Option<u32> {
         let position = u16::from(touch.velocity_position(velocity)).min(POSITION_MAX);
         let stroke = self.pick(note, 0, position)?;
         Some(
-            self.level(note, velocity, stroke, touch, dyn_comp)
+            self.level(note, velocity, stroke, touch, law.into())
                 .amplitude_q23,
         )
     }

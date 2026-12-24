@@ -129,6 +129,18 @@ pub const VARIANTS: &[Variant] = &[
         "EMPIRICAL",
     ),
     v(
+        "piano_extra_mute",
+        "piano",
+        &["--firmware-piano-extra-mute"],
+        "VERIFIED",
+    ),
+    v(
+        "piano_harpsichord_touch",
+        "piano",
+        &["--firmware-piano-harpsichord-touch"],
+        "MIXED",
+    ),
+    v(
         "piano_soft_release",
         "piano",
         &["--firmware-piano-soft-release"],
@@ -364,14 +376,24 @@ mod tests {
         for var in VARIANTS {
             // `--b3-bass-processor` style flags need the user's OS image and are not in the table.
             let o = var.options().unwrap_or_else(|e| panic!("{}: {e}", var.id));
-            // D410: the firmware reverb is the default, so these two switch nothing on any more
-            if matches!(var.id, "fx_reverb" | "fx_reverb_mix") {
-                assert_eq!(
-                    format!("{o:?}"),
-                    base,
-                    "{} is the default since D410",
-                    var.id
-                );
+            // D410 (the reverb two) and D1314a (the rest): the default already, so these switch
+            // nothing on any more
+            if matches!(
+                var.id,
+                "fx_reverb"
+                    | "fx_reverb_mix"
+                    | "b3_percussion_gain"
+                    | "b3_percussion_envelope"
+                    | "synth_unison_weights"
+                    | "synth_settled_rates"
+                    | "fx_pump_clock_law"
+                    // D1314
+                    | "synth_sustain_pedal"
+                    // D1314b
+                    | "piano_stream_edges"
+                    | "fx_compressor_limiter"
+            ) {
+                assert_eq!(format!("{o:?}"), base, "{} is the default", var.id);
                 continue;
             }
             assert_ne!(

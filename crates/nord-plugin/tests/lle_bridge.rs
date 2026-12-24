@@ -254,11 +254,13 @@ fn render_hash(
 /// `kRvbAmt` 38 / 127, so the Linux CI value moved from `0xcec7_3ea6_866d_4bfc` to the one below
 /// (printed by the `ubuntu-24.04` job of PR 1027, head 64f972a59; the cause is the reverb default:
 /// `--legacy-reverb` plus `Reverb Mix` 0.15 renders the old path).
-/// The firmware reverb pointer words by default move the Linux value from `0xa71f_a63a_283d_717c`
-/// to the one below (printed by this test on Linux x86_64 release; with the words off the test
-/// passes with the old value).
+/// D1314a and D1314 move the Linux value from `0xa71f_a63a_283d_717c` to the one below (printed by
+/// this test on Linux x86_64 release): the third batch of default flips, the synth Amp EQ running
+/// its unit's 4-frame routine and the firmware reverb words (D1330).
+/// D1424 (2026-12-24): the modelled piano pedal noise replaces the filtered-noise thump and the
+/// script moves the sustain pedal, so the Linux value moved from `0xf92b_1c46_a2b3_42bd`.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const GOLDEN_HASH: u64 = 0xd48b_42b1_5618_081e;
+const GOLDEN_HASH: u64 = 0x3716_230c_3e7b_569f;
 
 /// Hash of the script with the bridge off, rendered here (the path without the bridge).
 fn baseline_hash() -> u64 {

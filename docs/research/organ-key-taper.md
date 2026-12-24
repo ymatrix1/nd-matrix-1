@@ -19,8 +19,8 @@
 ## Implications
 
 - `footage_column` and `upper_footage_ratio` are approximations of this table. A per-footage ratio to the 4' column does not exist: the columns have different shapes.
-- The table is firmware data, so it is read from the user's OS file (D128). Since D1158 it is on by default wherever `NS4_WAVE_TABLES` names a readable file (`--b3-key-weights off` or `--legacy-all` turns it off); without the file the render is unchanged.
+- The table is firmware data, so it is read from the user's OS file (D128). Since D1158 it is on by default wherever `NS4_WAVE_TABLES` names a readable file (`--b3-key-weights off` or `--legacy-all` turns it off; an explicit `--b3-key-weights on` wins over `--legacy-all`); without the file the render is unchanged.
 
 ## Follow-ups
 
-- Percussion has its own table: [organ-percussion-key-weights](organ-percussion-key-weights.md) (opt-in `--b3-percussion-weights on`). Without it the partial takes the 4' column of the captured rows.
+- Percussion has its own table: [organ-percussion-key-weights](organ-percussion-key-weights.md) (on by default with a readable OS update file since D1314a, `--b3-percussion-weights off` turns it off). Without it the partial takes the 4' column of the captured rows.

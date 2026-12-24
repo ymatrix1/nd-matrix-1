@@ -41,23 +41,23 @@ fn layer(mode: ArpMode, octaves: u8, extra_thirds: u8, raw: u8, keys: &[u8]) -> 
 fn up_walks_the_pool_and_wraps_like_the_arm_cycle() {
     // ARM capture (arp-fw-range.json, C 60 64 67, Up, raw 47): 64 67 72 76 79 84 60 ... (the
     // capture starts on the second pool note).
-    let up = picked(&mut layer(ArpMode::Up, 2, 0, 47, &[60, 64, 67]), 9);
+    let up = picked(&mut layer(ArpMode::Up, 2, 1, 47, &[60, 64, 67]), 9);
     assert_eq!(up, [60, 64, 67, 72, 76, 79, 84, 60, 64]);
 }
 
 #[test]
 fn down_walks_the_pool_from_the_top_root_like_the_arm_cycle() {
     // ARM capture (Down, raw 47): 79 76 72 67 64 60 84 79 76 72 (starts on the second note).
-    let down = picked(&mut layer(ArpMode::Down, 2, 0, 47, &[60, 64, 67]), 8);
+    let down = picked(&mut layer(ArpMode::Down, 2, 1, 47, &[60, 64, 67]), 8);
     assert_eq!(down, [84, 79, 76, 72, 67, 64, 60, 84]);
 }
 
 #[test]
 fn a_single_held_key_walks_its_octaves_in_both_directions() {
     // ARM capture (C 60, raw 85 = 6 thirds): Up 72 84 96 60 ..., Down visits the same four notes.
-    let up = picked(&mut layer(ArpMode::Up, 3, 0, 85, &[60]), 5);
+    let up = picked(&mut layer(ArpMode::Up, 3, 2, 85, &[60]), 5);
     assert_eq!(up, [60, 72, 84, 96, 60]);
-    let down = picked(&mut layer(ArpMode::Down, 3, 0, 85, &[60]), 5);
+    let down = picked(&mut layer(ArpMode::Down, 3, 2, 85, &[60]), 5);
     assert_eq!(down, [96, 84, 72, 60, 96]);
 }
 
@@ -66,10 +66,12 @@ fn the_stored_range_raw_sets_the_span_while_it_matches_the_engine_range() {
     // raw 16 and 1 extra third: the stored value projects onto the engine range, so the fitted
     // span of raw 16 (16.5 semitones) applies: 72 and 76 join the triad, 79 does not.
     let mut s = layer(ArpMode::Up, 1, 1, 16, &[60, 64, 67]);
+    s.arp_range_law = false; // the fitted span: `--legacy-synth-arp-range-law`
     assert_eq!(picked(&mut s, 6), [60, 64, 67, 72, 76, 60]);
     // The same engine range with another stored raw (an edit of the dial moved the thirds): the
     // nearest detent, 127 / 9 per third, is used instead.
     let mut s = layer(ArpMode::Up, 1, 0, 16, &[60, 64, 67]);
+    s.arp_range_law = false;
     assert_eq!(
         picked(&mut s, 4),
         [60, 64, 67, 60],
@@ -93,7 +95,7 @@ fn apply_arp_modes_stores_the_raw_range_for_the_walk() {
     crate::synth_params_arp::apply_arp_modes(&mut s, &dec);
     assert_eq!(s.arp_range_raw, 47);
     assert_eq!(s.arp_octave_range, 2);
-    assert_eq!(s.perf.range_extra_thirds, 0);
+    assert_eq!(s.perf.range_extra_thirds, 1);
     assert_eq!(s.arp_mode, ArpMode::Up);
 }
 

@@ -51,13 +51,32 @@ Sync (VERIFIED, all 128 rate values): division `n = floor(17 raw / 128)`, multip
 
 The ARM's label array for these is `4/1, 4/1T, 2/1, 2/1T, 1/1, 1/1T, 1/2, 1/2T, 1/4, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T, 1/64`. The ratios equal the multiplier ratios, so one cycle is `32 / M` quarter-note beats. The unit 32 is inferred from those labels (ASSUMED): the clock phase word was not timed.
 
-## 4. Implications
+## 4. Phase reset (VERIFIED, ARM run)
+
+`tools/arm_lfo_reset.py`, factory `12dB Sweep`:
+
+| Event | Phase words written |
+|---|---|
+| Key on, key off | none |
+| Program change, also to the program already loaded | `0x40000000` to the accumulator of layers A, B and C |
+
+Each layer has two accumulators (`0xB00FE`, `0xB00FF` for A, then B and C two words on). A program change after keys had been played wrote the second set, one without keys the first. ASSUMED reading: the lanes of a seamless program change, so release tails keep their old LFO. The engine has one phase per layer and restarts it on every load.
+
+```bash
+C=target/fw_unpacked
+```
+
+```bash
+uv run --with unicorn python tools/arm_lfo_reset.py $C/bank0_CODE.bin $C/bank0_SRAM.bin --eeprom target/oled/eeprom.bin --program "target/programs/Program/Bank A/12dB Sweep.ns4p"
+```
+
+## 5. Implications
 
 - The engine needs a switch for the triangle phase, the S&H values, the smoother and the program's clock sync (`--synth-fw-lfo-gen`).
 - The arpeggiator's ten-entry division list does not cover the LFO.
 
-## 5. Follow-ups
+## 6. Follow-ups
 
 - The second lane of each layer's generator (image words `0x1268`, `0x126A`, `0x126C`) is not used by the engine; which voices read it is open.
-- Phase reset: the ARM writes `DM(0xB00FE) = 0x40000000` when sync is switched. Whether a program load or a key does so is open.
+- The engine keeps one LFO phase per layer: release tails over a program change follow the new phase.
 - A hardware recording would confirm the absolute phase and the clock unit.

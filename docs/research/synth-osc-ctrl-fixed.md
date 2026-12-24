@@ -18,9 +18,9 @@ Not done: the ARM recall stream does not carry `kOscCtrl` in the harness (a SUPE
 
 ## Implications
 
-- `--synth-fixed-osc-ctrl` (`SynthLayer::osc_ctrl_fixed`): WAVE sounds play position 0 and PURE pulses keep their table width under the Osc Ctrl knob, morph, LFO and oscillator envelope (an explicit panel pulse width edit wins). Stored bits are untouched. Default unchanged.
+- `--synth-fixed-osc-ctrl` (`SynthLayer::osc_ctrl_fixed`): WAVE sounds play position 0 and PURE pulses keep their table width under the Osc Ctrl knob, morph, LFO and oscillator envelope (an explicit panel pulse width edit wins). Stored bits are untouched. On by default since D1314 (`--legacy-fixed-osc-ctrl` restores the mapping). With `--synth-fw-osc-ctrl` on (D1273) these two sounds ignore Osc Ctrl on the strip chain either way, so the old mapping needs that switch off too.
 - Factory bank: 6 of 15 WAVE layers store a non-zero Osc Ctrl ([sample-style-chunk](sample-style-chunk.md) s7), so only WAVE programs change there.
 
 ## Follow-ups
 
-- Owner: listen and decide the default flip.
+- Owner: listen; the default can be reverted with the opt-out.

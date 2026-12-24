@@ -1,0 +1,9 @@
+### D1387. The native organ stages run the SHARC's 40 bit float on the host FPU, bit identical
+
+- **Status:** proposed (decided when the PR is merged)
+- **Decided by:** the task of the coordinating session (audio-remaining row 16, TD-15, ROADMAP 7b.3; evidence [organ-farfisa-bass](../research/organ-farfisa-bass.md) s25); the coordinating session reviews. No default changes.
+- **Context:** The native B3 Bass, B3 and Farfisa routines (D296, D299) still spent most of their time emulating the 40 bit add and multiply with integers, and the block budget of 0.8 ms was missed.
+- **Decision:** A register holds the `f64` image of a 40 bit value (`b3_bass_fw/exact.rs`). The host does each add and multiply and the result is rounded to the 32 bit significand. A midpoint of the 32 bit grid, a result outside the 40 bit range, an Inf, a NaN or a `-0` sum goes to the integer routines of `f40.rs`, which decide. The last one keeps the result independent of the thread's flush-to-zero mode. The exact and fast (D299) transliterations become one generic version per section (`native::lane::Lane`).
+- **Why:** Every midpoint of the 32 bit grid is an `f64`, so rounding to 53 bits never crosses one, and rounding twice is wrong only when the `f64` result is a midpoint, which is tested. Output stays bit identical and each operation costs a fraction of the integer path.
+- **Alternatives:** Making the fast mode the only path (not bit identical); FMA or error free transforms to make round to odd (needs a target feature the build does not assume, or costs more than the test); a second render thread or run time code generation (owner decision, not taken).
+- **Impact:** `b3_bass_fw/exact.rs`, `b3_bass_fw/native/*`, `farfisa_fw/native/*`; TD-15, ROADMAP 7b.3, audio-remaining row 16, [organ-engine](../specs/organ-engine.md). `organ_fw_bench` Bass 0.53 to 0.32, B3 0.57 to 0.33, Farfisa 0.21 to 0.13 s of CPU per second of audio. The 0.8 ms block budget is still not met.

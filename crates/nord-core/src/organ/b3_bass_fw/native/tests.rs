@@ -250,7 +250,7 @@ fn generator_sections_equal_the_interpreter_one_by_one() {
                 0 => {
                     b.wr(0xB_33BA, 0);
                     b.wr(0xB_33BB, 0);
-                    osc::osc(&mut b)
+                    osc::osc::<Exact>(&mut b)
                 }
                 1 => scan::scan(&mut b, &mut r),
                 _ => {
@@ -275,8 +275,8 @@ fn fast_oscillator_stays_within_one_stored_ulp_of_the_exact_one() {
         a.wr(0xB_33BB, 0);
         b.wr(0xB_33BA, 0);
         b.wr(0xB_33BB, 0);
-        osc::osc(&mut a);
-        osc_fast::osc_fast(&mut b);
+        osc::osc::<Exact>(&mut a);
+        osc::osc::<Fast>(&mut b);
         for k in 0..0xD0u32 {
             let (x, y) = (a.rd(0xB_32E8 + k), b.rd(0xB_32E8 + k));
             words += 1;

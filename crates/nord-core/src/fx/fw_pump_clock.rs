@@ -38,8 +38,8 @@
 //! routine in the FX chip oracle equals `bpm / 60 * N / 32` within 0.02 % at five tempos.
 //! Zero point (setting 0): the accumulator starts at 0 with the DSP and is
 //! never reset, so the duck phase is the beats since the DSP start, not since the clock start
-//! (the opt-in `FirmwareFx::pump_clock_law` follows this; the default restarts the word at the
-//! sync switch, ASSUMED duck on the beat).
+//! (`FirmwareFx::pump_clock_law` follows this, default since D1314a; with
+//! `--legacy-pump-clock-law` the word restarts at the sync switch, ASSUMED duck on the beat).
 
 use super::fw_chorus::CTX_I1;
 use crate::organ::FIRMWARE_FRAME_RATE_HZ;

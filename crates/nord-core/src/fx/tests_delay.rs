@@ -11,6 +11,8 @@ fn test_delay_ping_pong_and_analog_pitch_slew() {
     for (firmware, leak) in [(true, 0.05f32), (false, 1e-4)] {
         let mut fx = LayerFxChain::new(48_000.0);
         fx.firmware_fx.delay_fb_filter = firmware;
+        // the tap windows are in samples, without the EQ rate converter's latency
+        fx.firmware_fx.eq_comp_rate = false;
         fx.reverb_model = ReverbModel::Off;
         fx.delay_enabled = true;
         fx.delay_time_ms = 20.0; // 960 samples at 48 kHz
@@ -140,4 +142,31 @@ fn test_delay_space_is_stable_and_diffuses() {
         nonzero > 20,
         "diffusion must smear the repeat, got {nonzero}"
     );
+}
+
+/// D1314a: the organ unit's captured send matrix stays straight, so its ping-pong takes the
+/// firmware matrix only with the explicit opt-in.
+#[test]
+fn organ_ping_pong_keeps_the_engine_matrix_without_the_explicit_opt_in() {
+    let run = |organ: bool, fw: bool, explicit: bool| {
+        let mut fx = LayerFxChain::new(48_000.0);
+        fx.organ_unit = organ;
+        fx.reverb_model = ReverbModel::Off;
+        fx.delay_enabled = true;
+        fx.delay_ping_pong = true;
+        fx.delay_feedback = 0.6;
+        fx.delay_mix = 0.5;
+        fx.delay_time_ms = 10.0;
+        fx.firmware_fx.delay_ping_pong = fw;
+        fx.firmware_fx.delay_ping_pong_analog = explicit;
+        (0..4000)
+            .map(|n| {
+                let x = if n < 64 { 0.5 } else { 0.0 };
+                fx.process_frame([x, -0.25 * x])
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(run(true, true, false), run(true, false, false));
+    assert_ne!(run(true, true, true), run(true, false, false));
+    assert_ne!(run(false, true, false), run(false, false, false));
 }

@@ -343,7 +343,7 @@ mod tests {
         // 4 thirds on the panel = ARM position 5 (raw 40): 2 octaves of the chord plus 1 note
         assert_eq!(top(true), 84);
         assert_ne!(top(false), top(true));
-        assert!(!SynthLayer::new(48_000.0).arp_range_law, "default off");
+        assert!(SynthLayer::new(48_000.0).arp_range_law, "default on");
     }
 
     fn updown_layer(keys: &[u8], firmware_walk: bool) -> SynthLayer {
@@ -352,16 +352,27 @@ mod tests {
         synth.arp_octave_range = 2;
         synth.arp_rate_bpm = 480.0;
         synth.arp_firmware_walk = firmware_walk;
+        // the stored RANGE of the captured program (A:16): 2 octaves and one note under the
+        // ARM law, the 26.5 semitone span without it
+        synth.arp_range_raw = 47;
         for &k in keys {
             synth.note_on(k, 100);
         }
         synth
     }
 
+    /// The firmware walk as A:16 loads under the ARM's RANGE law: raw 47 is two octaves and one
+    /// third on the panel.
+    fn captured(keys: &[u8]) -> SynthLayer {
+        let mut synth = updown_layer(keys, true);
+        synth.perf.range_extra_thirds = 1;
+        synth
+    }
+
     #[test]
     fn firmware_walk_mirrors_over_the_whole_pool_with_the_top_root() {
         // ARM capture (arp-fw-events-a16.json, layer C, 2 octaves): 64 67 72 76 79 84 79 76 72 67.
-        let seq = picked_notes(&mut updown_layer(&[60, 64, 67], true), 14);
+        let seq = picked_notes(&mut captured(&[60, 64, 67]), 14);
         assert_eq!(
             seq[..13],
             [60, 64, 67, 72, 76, 79, 84, 79, 76, 72, 67, 64, 60]
@@ -371,7 +382,7 @@ mod tests {
     #[test]
     fn firmware_walk_single_key_visits_three_octaves_and_back() {
         // ARM capture: single key 60 plays 72 84 72 60 72 84 72 60 (cycle 60 72 84 72).
-        let seq = picked_notes(&mut updown_layer(&[60], true), 8);
+        let seq = picked_notes(&mut captured(&[60]), 8);
         assert_eq!(seq[..8], [60, 72, 84, 72, 60, 72, 84, 72]);
     }
 

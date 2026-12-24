@@ -100,6 +100,9 @@ fn the_constant_has_no_rate_term_so_the_ring_level_holds_at_44_1_48_and_96_khz()
         .iter()
         .map(|&fs| {
             let mut s = boxxx_like_at(true, fs);
+            // with the shorter settled envelope this ring does not reach saturation, so its level
+            // would follow the noise excitation instead of the constant
+            s.settled_rates = false;
             s.note_on(43, 100);
             let frames = (0.2 * fs) as usize;
             (0..frames).fold(0.0f32, |m, _| m.max(s.render_frame()[0].abs()))

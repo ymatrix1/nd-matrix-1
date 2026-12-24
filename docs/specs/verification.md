@@ -36,20 +36,25 @@ Because CI runners do not require a physical Nord Stage 4 connected via USB or a
 
 Triggered on every push to `main`, `v*` tags, `pull_request`, and `workflow_dispatch`:
 - **Smart Concurrency:** Cancels superseded runs on PR pushes while never cancelling `main` or `v*` tag runs.
-- **Job `rust` (Linux & Windows matrix):**
+- **Job `changes`:** decides which jobs and runners a change needs (`tools/ci_changes.py`, D272).
+- **Job `rust` (one per runner chosen by `changes`):**
   - `cargo fmt --all -- --check`
   - `cargo clippy --workspace --all-targets --all-features -- -D warnings`
   - `cargo test --workspace --all-targets --all-features`
+- **Job `bundle`:** `cargo xtask bundle nord-plugin` (CLAP and VST3).
 - **Job `python`:**
   - `uv sync --locked`
   - `uv run ruff check tools/`
   - `uv run ruff format --check tools/`
   - `uv run pytest`
-- **Job `test-ratchet`:**
-  - `python3 tools/check_tests.py`
+  - `tools/check_tests.py`, `tools/check_fw_derived.py`, `tools/check_decisions.py` (on pull requests also with `--pr`), `tools/check_beans.py`, `tools/check_no_vendor_photos.py`
+- **Job `licenses`:** `tools/check_licenses.py` (no copyleft crate in the plugin tree, D233).
+- **Job `third-party-notices`:** `cargo about generate`.
+- **Job `dco` (pull requests):** `tools/check_dco.py`.
+- **Job `ci-result`:** green when every job that ran passed; skipped jobs count as passed.
 
 ### 4.2 Continuous Delivery / Releases (`.github/workflows/release.yml`)
 
 Triggered on version tags (`v*.*.*`) and manual `workflow_dispatch`:
-- Builds optimized release binaries (`ns4`) across Linux (`x86_64-unknown-linux-gnu`), Windows (`x86_64-pc-windows-msvc`), and macOS (`aarch64-apple-darwin`).
-- Packages platform archives (`.tar.gz` / `.zip`) with `SHA256SUMS.txt` and publishes them to GitHub Releases.
+- Builds `ns4`, `nd-matrix-1`, `nd-matrix-1-standalone` and the CLAP/VST3 bundles for Linux (`x86_64-unknown-linux-gnu`, on `ubuntu-22.04`), Windows (`x86_64-pc-windows-msvc`) and macOS (`aarch64-apple-darwin`).
+- Packages portable archives (`.zip` / `.tar.gz`) and installers (`-setup.exe`, `.pkg`, `.dmg`, `.deb`, `.AppImage`) with `SHA256SUMS.txt`, publishes them to GitHub Releases and verifies the published assets.

@@ -1,30 +1,27 @@
-//! The Dyn Comp, Soft Release and String Res gate switches of the shared firmware options
-//! (`--firmware-piano-dyn-comp-law`, `--firmware-piano-soft-release`, D1293;
-//! `--firmware-piano-string-res-gate`, D1373; `--firmware-piano-release-time`, D1408). All opt-in and in no bundle; plain field writes,
+//! The piano level-law switches of the shared firmware options (`--firmware-piano-dyn-comp-law`,
+//! `--firmware-piano-soft-release`, D1293; `--firmware-piano-string-res-gate`, D1373;
+//! `--firmware-piano-extra-mute` and `--firmware-piano-harpsichord-touch`, D1403;
+//! `--firmware-piano-release-time`, D1408). All opt-in and in no bundle; plain field writes,
 //! safe between blocks.
 
 use crate::engine::Stage4Engine;
+use crate::render_opts::FirmwareOptions;
 
 /// Applies the switches to both piano layers.
-pub fn apply_piano_laws(
-    engine: &mut Stage4Engine,
-    dyn_comp_law: bool,
-    soft_release: bool,
-    string_res_gate: bool,
-    release_time: bool,
-) {
+pub fn apply_piano_laws(engine: &mut Stage4Engine, options: &FirmwareOptions) {
     for piano in [&mut engine.piano_a, &mut engine.piano_b] {
-        piano.firmware_dyn_comp_law = dyn_comp_law;
-        piano.firmware_soft_release = soft_release;
-        piano.firmware_string_res_gate = string_res_gate;
-        piano.firmware_release_time = release_time;
+        piano.firmware_dyn_comp_law = options.piano_dyn_comp_law;
+        piano.firmware_soft_release = options.piano_soft_release;
+        piano.firmware_extra_mute = options.piano_extra_mute;
+        piano.firmware_harpsichord_touch = options.piano_harpsichord_touch;
+        piano.firmware_string_res_gate = options.piano_string_res_gate;
+        piano.firmware_release_time = options.piano_release_time;
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::render_opts::FirmwareOptions;
 
     fn args(a: &[&str]) -> Vec<String> {
         a.iter().map(|s| (*s).to_string()).collect()
@@ -38,6 +35,7 @@ mod tests {
             FirmwareOptions::legacy_all(),
         ] {
             assert!(!o.piano_dyn_comp_law && !o.piano_soft_release && !o.piano_string_res_gate);
+            assert!(!o.piano_extra_mute && !o.piano_harpsichord_touch);
             assert!(!o.piano_release_time);
         }
     }
@@ -74,20 +72,17 @@ mod tests {
 
     #[test]
     fn each_flag_reaches_both_layers_on_its_own() {
-        for (flag, law, soft, label) in [
+        let cases = [
+            ("--firmware-piano-dyn-comp-law", "piano-dyn-comp-law"),
+            ("--firmware-piano-soft-release", "piano-soft-release"),
+            ("--firmware-piano-extra-mute", "piano-extra-mute"),
             (
-                "--firmware-piano-dyn-comp-law",
-                true,
-                false,
-                "piano-dyn-comp-law",
+                "--firmware-piano-harpsichord-touch",
+                "piano-harpsichord-touch",
             ),
-            (
-                "--firmware-piano-soft-release",
-                false,
-                true,
-                "piano-soft-release",
-            ),
-        ] {
+            ("--firmware-piano-string-res-gate", "piano-string-res-gate"),
+        ];
+        for (index, (flag, label)) in cases.into_iter().enumerate() {
             let o = FirmwareOptions::from_args(&args(&[flag])).unwrap();
             assert!(o.summary().contains(label), "{label}");
             for exact in [false, true] {
@@ -98,8 +93,14 @@ mod tests {
                     o.apply_to(&mut e);
                 }
                 for p in [&e.piano_a, &e.piano_b] {
-                    let got = (p.firmware_dyn_comp_law, p.firmware_soft_release);
-                    assert_eq!(got, (law, soft), "{flag} {exact}");
+                    let got = [
+                        p.firmware_dyn_comp_law,
+                        p.firmware_soft_release,
+                        p.firmware_extra_mute,
+                        p.firmware_harpsichord_touch,
+                        p.firmware_string_res_gate,
+                    ];
+                    assert_eq!(got, std::array::from_fn(|i| i == index), "{flag} {exact}");
                 }
             }
         }

@@ -1,5 +1,5 @@
 //! Firmware Mod 1 stages RM (`kFx1Type` 4, 5), A-WAH (6, 7), WAH (8, 9) and PUMP (10, 11), behind
-//! `FirmwareFx::mod1` (opt-in, D22).
+//! `FirmwareFx::mod1` (on by default).
 //!
 //! The routines ([`super::fw_rm`] `0x1239D0`, [`super::fw_awah`] `0x123E9B`, [`super::fw_wah`]
 //! `0x123DD2`, [`super::fw_pump`] `0x122D2C`) are VERIFIED against the oracle. The piano unit
@@ -199,7 +199,7 @@ pub(super) struct FwMod1Rest {
     /// Phase multiplier `N` written to `c[-28]` under the clock (`fw_pump_clock`).
     clock_n: u32,
     clock: ClockWord,
-    /// Opt-in `FirmwareFx::pump_clock_law`: the clock word comes from the chain's PNO accumulator
+    /// `FirmwareFx::pump_clock_law` (on by default since D1314a): the clock word comes from the chain's PNO accumulator
     /// (`set_clock_word`, it outlives this stage) and no sync switch restarts it.
     exact_clock: bool,
     ext_word: u32,

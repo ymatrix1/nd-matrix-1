@@ -64,7 +64,7 @@ const COMP_BLOCK: usize = 4;
 /// The PARITY chain puts 2 frames of stage latency ahead of the compressor, so its block grouping
 /// is that of a 2-frame-delayed input. Comparing it with the model on the undelayed input only
 /// nulls to -48 dB (-88 dB with the ASSUMED gain words before D187, whose gentler law hid the
-/// regroup); with the model input delayed to the same phase it nulls to float noise (-329 dB).
+/// regroup); with the model input delayed to the same phase it nulls to float noise (-329 dB). Since D1314b (second detector at 0 dBFS) the unsearched null is -71 dB.
 fn model_null_db(case: &Case, x: &[f32], parity: &[f32], search_phase: bool) -> f64 {
     let phases = if search_phase && case.family == "comp" {
         COMP_BLOCK
@@ -168,7 +168,8 @@ mod tests {
         xd.extend_from_slice(&x[..x.len() - 1]);
         let y = render(&mut chain(&c, true), &xd);
         assert!(model_null_db(&c, &x, &y, true) < -120.0);
-        assert!(model_null_db(&c, &x, &y, false) > -60.0);
+        // -71 dB with the second detector at 0 dBFS (D1314b), -48 dB with it at the threshold.
+        assert!(model_null_db(&c, &x, &y, false) > -90.0);
     }
 
     /// D163: the default chain runs the firmware Mod 2, so it nulls against the oracle-checked port

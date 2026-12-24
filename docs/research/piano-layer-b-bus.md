@@ -63,5 +63,5 @@ About 2 minutes per run and 108 runs; a repeat runs only what is missing or whos
 
 ## Follow-ups
 
-1. Rank the `LLE - native` gap by sound and setting (timbre, dyn comp, category) to find what the spread follows.
+1. Rank the `LLE - native` gap by sound and setting (timbre, dyn comp, category) to find what the spread follows. The part that follows the sound is found: muted extra voice and harpsichord `X >> 2` ([piano-sound-level](piano-sound-level.md)). The part that follows program settings is open.
 2. A run with both layers sounding, once the flash stub serves two sounds.

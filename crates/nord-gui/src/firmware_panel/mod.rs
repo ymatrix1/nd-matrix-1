@@ -16,7 +16,6 @@ use nord_core::render_opts::FirmwareOptions;
 use std::path::{Path, PathBuf};
 
 pub mod info;
-pub mod live;
 pub mod presets;
 
 /// Headless-run request parsed from `--self-test <out.wav>` / `--dump-options`.

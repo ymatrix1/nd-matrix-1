@@ -169,6 +169,83 @@ def analog_ok(events: list[tuple[str, int]]) -> bool:
     return [n for n, _ in events] == ["lenA"]
 
 
+def limit_calls(rig, unit: int, emu) -> list[int]:  # noqa: ANN001  # pragma: no cover
+    """Time method calls made by one new time edit with the tick held, at the caller's comparison,
+    at each of [`LIMIT_CASES`]' distances from the last write. Every case starts from a reset unit:
+    a refused write leaves a retry pending, and later edits do not reach the comparison."""
+    from unicorn import UC_HOOK_CODE
+    from unicorn.arm_const import UC_ARM_REG_R4
+
+    out = []
+    for ticks, _ in LIMIT_CASES:
+        address, _ = rig.reset(unit, True)
+        rig.set(address, "Edt_Effects_kDlyEnable", 1)
+        rig.set(address, "Edt_Effects_kDlyClkEnable", 0)
+        rig.set(address, "Edt_Effects_kDlyRateClkDiv", 8192, 6_000_000)
+        seen: list[int] = []
+        compared: list[int] = []
+
+        def on_compare(uc, *_, after=ticks, hit=compared) -> None:  # noqa: ANN001
+            obj = uc.reg_read(UC_ARM_REG_R4)
+            last = int.from_bytes(bytes(uc.mem_read(obj + LAST_WRITE, 8)), "little")
+            uc.mem_write(0x8000_1DC0, (last + after).to_bytes(8, "little"))
+            hit.append(1)
+
+        def on_time(*_, calls=seen) -> None:  # noqa: ANN001
+            calls.append(1)
+
+        hooks = [
+            emu.uc.hook_add(UC_HOOK_CODE, on_compare, begin=LIMIT_COMPARE, end=LIMIT_COMPARE),
+            emu.uc.hook_add(UC_HOOK_CODE, on_time, begin=TIME_METHOD, end=TIME_METHOD),
+        ]
+        rig.set(address, "Edt_Effects_kDlyRateClkDiv", 4000, 2_000_000)
+        for h in hooks:
+            emu.uc.hook_del(h)
+        out.append(len(seen) if compared else -1)
+    return out
+
+
+def retry_lands(rig, unit: int, emu, change: int = 4800) -> int:  # noqa: ANN001  # pragma: no cover
+    """A new time `change` ticks after the last write, then the timer stepped until the method is
+    called: ticks after the last write of that call (to 20 ticks)."""
+    from unicorn import UC_HOOK_CODE
+    from unicorn.arm_const import UC_ARM_REG_R4
+
+    address, _ = rig.reset(unit, True)
+    rig.set(address, "Edt_Effects_kDlyEnable", 1)
+    rig.set(address, "Edt_Effects_kDlyClkEnable", 0)
+    rig.set(address, "Edt_Effects_kDlyRateClkDiv", 8192, 6_000_000)
+    last: list[int] = []
+    landed: list[int] = []
+
+    def tick() -> int:
+        return int.from_bytes(bytes(emu.uc.mem_read(0x8000_1DC0, 8)), "little")
+
+    def on_compare(uc, *_) -> None:  # noqa: ANN001
+        if not last:
+            obj = uc.reg_read(UC_ARM_REG_R4)
+            last.append(int.from_bytes(bytes(uc.mem_read(obj + LAST_WRITE, 8)), "little"))
+            uc.mem_write(0x8000_1DC0, (last[0] + change).to_bytes(8, "little"))
+
+    hooks = [
+        emu.uc.hook_add(UC_HOOK_CODE, on_compare, begin=LIMIT_COMPARE, end=LIMIT_COMPARE),
+        emu.uc.hook_add(
+            UC_HOOK_CODE, lambda *_: landed.append(tick()), begin=TIME_METHOD, end=TIME_METHOD
+        ),
+    ]
+    rig.set(address, "Edt_Effects_kDlyRateClkDiv", 4000, 2_000_000)
+    # step the timer to just under the expected landing, then over it
+    at = landing_tick(change) - 200
+    for n in range(60):
+        if landed:
+            break
+        emu.uc.mem_write(0x8000_1DC0, (last[0] + at + 20 * n).to_bytes(8, "little"))
+        rig.set(address, "Edt_Effects_kDlyMix", 64 + n % 2, 300_000)
+    for h in hooks:
+        emu.uc.hook_del(h)
+    return landed[0] - last[0] if landed else -1
+
+
 def record(code: Path, sram: Path, cache: Path, params: Path) -> int:  # pragma: no cover
     """Harness run: the ARM's writes for three time changes per unit and mode."""
     import arm_edit_capture as cap
@@ -185,6 +262,14 @@ def record(code: Path, sram: Path, cache: Path, params: Path) -> int:  # pragma:
         raw = bytes(emu.uc.mem_read(data + 8, 120))
         return [struct.unpack_from("<IIHB", raw, 12 * i) for i in range(10)]
 
+    # the organ unit (3) has no PRU record, but its time goes through the same limited caller
+    for unit in (*UNIT_RECORDS, ORGAN_UNIT):
+        got = limit_calls(rig, unit, emu)
+        print(f"unit {unit}: calls of a new edit {[t for t, _ in LIMIT_CASES]} ticks later: {got}")
+        bad += got != [n for _, n in LIMIT_CASES]
+        lands = retry_lands(rig, unit, emu)
+        print(f"unit {unit}: a change 4800 ticks after a write is written at {lands} ticks")
+        bad += not 0 <= lands - landing_tick(4800) <= 100
     for unit, index in UNIT_RECORDS.items():
         for mode in (0, 1):
             address, _ = rig.reset(unit, True)
@@ -237,7 +322,9 @@ def record(code: Path, sram: Path, cache: Path, params: Path) -> int:  # pragma:
                 for h in hooks:
                     emu.uc.hook_del(h)
                 if not mode:
-                    print(f"  instructions with step = 0: {zero_window(marks)}")
+                    gap = zero_window(marks)
+                    print(f"  instructions with step = 0: {gap}")
+                    ok &= gap > FRAME_CYCLES
                 events = field_events(writes, index)
                 stray = [o for o, _ in writes if not 0 <= o - 8 - 12 * index < 12]
                 ok &= (analog_ok(events) if mode else digital_ok(events, old)) and not stray
@@ -276,6 +363,24 @@ def restart_weights(program: bytes, unit: int, seen_zero: bool) -> list[int]:
     return out
 
 
+#: VERIFIED (`record`): ticks of the 24 kHz timer the ARM lets pass between two time writes
+RATE_LIMIT_TICKS = 6000
+#: one PRU pass is one DSP frame; in ARM cycles at 456 MHz
+FRAME_CYCLES = int(456e6 / 43_402.344)
+#: `(ticks after the last write, time method calls a new edit makes)`, both sides of the boundary
+LIMIT_CASES = ((0, 0), (RATE_LIMIT_TICKS - 1, 0), (RATE_LIMIT_TICKS, 1))
+#: VERIFIED (listing and `record`), OS v1.66: the caller reads the tick here to subtract the last
+#: write time, with the delay object in `r4`; the time of that write is at `+0x50`
+LIMIT_COMPARE, LAST_WRITE = 0xC002_4D80, 0x50
+ORGAN_UNIT = 3
+
+
+def landing_tick(change: int) -> int:
+    """Ticks after the last write at which a change made `change` ticks after it is written: at
+    once from the spacing on, else one spacing after the change, which arms the retry."""
+    return change if change >= RATE_LIMIT_TICKS else change + RATE_LIMIT_TICKS
+
+
 def fade_stores(program: bytes, unit: int, at: list[int]) -> dict[int, int]:
     """`{iteration: weight the DSP receives}` of a fade begun the way the ARM writes it."""
     pru = machine(program)
@@ -310,6 +415,9 @@ def check(program: bytes) -> int:
         again = restart_weights(program, unit, True)
         print(f"{name} second change mid-fade, weight 1 and 500 frames later: {again}")
         bad += again != [STEP_FADE, 500 * STEP_FADE]
+        unseen = restart_weights(program, unit, False)
+        print(f"{name} the same with step = 0 never read: {unseen}")
+        bad += unseen != [STEP_FADE * 1001, STEP_FADE * 1500]  # no restart
         factor = glide_factor(program, unit)
         expected = (STEP_GLIDE / 8192) ** 4096
         tau = time_constant_s(factor, 4096, 43_402.344)

@@ -560,7 +560,7 @@ Output hashes equal: `organ_fw_bench` Bass `0xd1d697626e610cb9`, Farfisa `0x022b
 
 **Quiet host.** On a quieter host the native routines alone take 5.1 us (generator, of which the oscillator bank 4.5) and 5.4 us (processor) per call, about 0.6 ms of a 128 frame block; the rest of the 1.68 ms is the scene around the stage. One range check per word pair in loads and stores measured no gain (not kept).
 
-**Fast mode (D299, default when the stage is on).** `native/osc_fast.rs`, `proc_dot_fast.rs`, `proc_lat_fast.rs` and `proc_out_fast.rs` run the oscillator bank and the whole processor with float registers as `f64` (hardware add and multiply); `fastops.rs` rounds to the 32 bit significand and the stored `f32` only at stores. The scanner and the filters stay exact. Oracle chord, 400 calls: 13 of 83,200 oscillator words differ, all by one stored ulp; oscillator 4.55 to 0.53 us per call. Whole stage over 2000 calls: output differs by about -99 dB RMS of the signal (worst sample -89 dB of the peak, at a transient): the lattice and filters amplify the one ulp differences, so the error is far above the 190 dB the word precision alone suggests, still below audibility. `--b3-bass-exact on` keeps the bit identical routines (the hashes above). Measurements (release, loaded host): `organ_fw_bench` Bass 0.39 to 0.58 (exact) and 0.07 to 0.12 (fast) s of CPU per second of audio, fnv `0xcdca7dabbc0e705f`; `ns4 bench` `organ-bass` 1.5 to 2.5 ms and `organ-bass-fast` 0.69 to 1.18 ms per block (hash `0xedca4bf325b4321f`), the budget met in the quietest run.
+**Fast mode (D299, default when the stage is on).** `native/osc_fast.rs`, `proc_dot_fast.rs`, `proc_lat_fast.rs` and `proc_out_fast.rs` (since merged into the generic section files, s25) run the oscillator bank and the whole processor with float registers as `f64` (hardware add and multiply); `fastops.rs` rounds to the 32 bit significand and the stored `f32` only at stores. The scanner and the filters stay exact. Oracle chord, 400 calls: 13 of 83,200 oscillator words differ, all by one stored ulp; oscillator 4.55 to 0.53 us per call. Whole stage over 2000 calls: output differs by about -99 dB RMS of the signal (worst sample -89 dB of the peak, at a transient): the lattice and filters amplify the one ulp differences, so the error is far above the 190 dB the word precision alone suggests, still below audibility. `--b3-bass-exact on` keeps the bit identical routines (the hashes above). Measurements (release, loaded host): `organ_fw_bench` Bass 0.39 to 0.58 (exact) and 0.07 to 0.12 (fast) s of CPU per second of audio, fnv `0xcdca7dabbc0e705f`; `ns4 bench` `organ-bass` 1.5 to 2.5 ms and `organ-bass-fast` 0.69 to 1.18 ms per block (hash `0xedca4bf325b4321f`), the budget met in the quietest run.
 
 **Guard.** `fits()` compares row fingerprints (v1.66), `ready()` the register constants at every call; otherwise the interpreter runs.
 
@@ -592,6 +592,45 @@ Checked: 2026-12-22. Sources: `organ/b3_bass_fw/{mod,native}.rs`, `organ_fw_benc
 Output hashes equal before and after: `organ_fw_bench` B3 `0x436c0c5918d17f65`, `ns4 bench` `organ-b3` `0xe6c235462814b7f0`.
 
 **Budget.** The B3 stage is the most expensive of the three and is still over the 0.8 ms figure (inside the 2.667 ms deadline). What is left is its processor `0x121E2B`, which has no native equations. One run of the B3 stage with the fast `f64` oscillator of D299 (temporary patch, not kept) read 0.286 s; it is not bit identical, so turning it on is a separate decision.
+
+## 25. The 40 bit float on the host FPU: the exact stages cost half, bit identical (2026-12-23)
+
+**Where the time went.** `valgrind --tool=callgrind` on `organ_fw_bench` (one stage, 0.5 s of audio): the oscillator bank alone was about a third of the Bass run, and it and the processor sections were almost entirely the integer emulation of the 40 bit add and multiply (`f40` / `fast.rs`, about 30 to 40 instructions each).
+
+**Method (`b3_bass_fw/exact.rs`).** A register holds the `f64` image of a 40 bit value: sign, exponent rebiased by 896 (zero and 255 map to the `f64` zero and Inf exponents) and the 31 bit fraction in the top of the `f64` fraction, so the conversion is lossless in both directions. An add or multiply runs on the host FPU and is rounded to the 32 bit significand by one integer add and mask.
+
+**Why one rounding is enough.** Every midpoint of the 32 bit grid is an `f64`, so rounding the exact result to 53 bits never moves it across a midpoint; it can only land on one. So rounding again gives the correct result unless the `f64` result *is* a midpoint (low 21 fraction bits `0x100000`). That case, a result outside the 40 bit exponent range, an Inf, a NaN and a `-0` sum go to the integer routines, which decide. VERIFIED: `exact::tests` (1,000,000 random, special and midpoint operand pairs against `f40`) and the interpreter comparisons of `native::tests`, `native::tests_b3` and `farfisa_fw::native::tests` (random windows with any 32 bit pattern included).
+
+**Flush mode.** Exponent zero words are `f64` denormals, and audio threads run with flush-to-zero on. There the host returns `-0` for a tiny negative sum, where the firmware may give `+0`, so every `-0` sum goes to the integer routine. VERIFIED: `exact::tests::operations_equal_the_integer_routines_with_denormals_flushed` (flush-to-zero, and denormals-are-zero added on x86_64).
+
+**Without the update file.** `native::tests_pin` pins the words the Bass and B3 routines write on synthetic machines, recorded from the routines before this change. It is a smoke pin: in a one-off sweep (script not committed) it caught 31 of 35 swapped operations (EMPIRICAL).
+
+**Code.** The exact and fast (D299) routines were two transliterations that differed only in operation names. They are now one per section, generic over `native::lane::Lane` (`Exact`, `Fast`): `osc.rs`, `proc_dot.rs`, `proc_lat.rs`, `proc_out.rs`; the four `*_fast.rs` files are deleted. The Farfisa routines use the same `exact` operations.
+
+**Measurements** (release, a 4 core Xeon 2.1 GHz container with other load; `main` and this change built side by side and run alternately). Output hashes are the same before and after for all five `organ_fw_bench` stages (B3 Bass `0xa2a622f6f02b0351`, fast `0x595cf8660b4d7651`, B3 `0x436c0c5918d17f65`, fast `0x660424e751b20c5b`, Farfisa `0x022b186501a4479b`) and for the `ns4 bench` scenarios.
+
+| `organ_fw_bench`, best of 5, s of CPU per second of audio | Before | After |
+|---|---|---|
+| B3 Bass (exact) | 0.530 | 0.319 |
+| B3 (exact) | 0.567 | 0.331 |
+| Farfisa | 0.214 | 0.133 |
+
+| `callgrind`, total instructions of one stage run (loading included) | Before | After |
+|---|---|---|
+| B3 Bass (exact) | 2,517 M | 1,507 M |
+| B3 Bass (fast) | 905 M | 901 M |
+| B3 (exact) | 2,865 M | 1,693 M |
+| Farfisa | 1,004 M | 775 M |
+
+| `ns4 bench`, median of 7 runs, mean ms per 128 frame block | Before | After |
+|---|---|---|
+| `typical` (no stage) | 1.09 | 1.16 |
+| `organ-bass` | 2.42 | 1.80 |
+| `organ-b3` | 2.39 | 1.71 |
+| `organ-farfisa` | 1.34 | 1.27 |
+| `organ-bass-fast` | 1.15 | 1.20 |
+
+**Budget.** The 0.8 ms figure is still not met. On this host the scene without any firmware stage already costs about 1.1 ms, so the stage cannot close it alone; the host of s21 to s24 ran `typical` at 0.67 ms and needs a new measurement there.
 
 ## Implications
 

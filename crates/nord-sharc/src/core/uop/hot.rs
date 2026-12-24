@@ -98,6 +98,8 @@ pub(crate) struct UopHot {
     /// Ranges `(lo, hi)` whose blocks were dropped by revalidation; `uop_maintain` retranslates
     /// them (W0 amendment: the design left no place to record them).
     pub dropped: Vec<(u32, u32)>,
+    /// Pcs that ran without a block, when `Core::uop_discover` is on.
+    pub discovery: Option<super::discover::Discovery>,
     #[cfg(feature = "uop-native")]
     pub native: Option<Box<super::native::NativeTable>>,
 }
@@ -119,6 +121,7 @@ impl UopHot {
             page_blocks: vec![Vec::new(); super::run::CODE_PAGES],
             epoch: 0,
             dropped: Vec::new(),
+            discovery: None,
             #[cfg(feature = "uop-native")]
             native: None,
         }

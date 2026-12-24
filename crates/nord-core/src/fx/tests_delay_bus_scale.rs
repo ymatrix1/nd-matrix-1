@@ -50,9 +50,9 @@ fn departure_db(filter: DelayFilterMode, analog: bool, amp: f32, k: f32) -> f64 
     10.0 * (diff / power(&mut a[1000..].iter().copied())).log10()
 }
 
-/// Two **illustrative** bus over engine values a factor of 20 apart (2.68 = `1 / 0.3732`, 0.135
-/// from one program's final outputs). Neither is established at the delay input (the note, s2).
-const CANDIDATES: [f32; 2] = [2.68, 0.135];
+/// Bus over engine values at the delay input: synth, piano and an organ layer at full level
+/// (`fw_delay_bus`, the note s2), and an organ layer at level 64 / 127 (0.524).
+const SCALES: [f32; 4] = [0.8245, 1.0718, 2.0611, 0.524];
 
 #[test]
 fn the_digital_delay_is_scale_free_between_the_floor_and_the_cap() {
@@ -64,10 +64,10 @@ fn the_digital_delay_is_scale_free_between_the_floor_and_the_cap() {
 }
 
 #[test]
-fn print_the_departure_of_each_candidate_scale() {
+fn print_the_departure_of_the_unscaled_engine_from_each_unit() {
     for analog in [false, true] {
         for amp in [0.05, 0.3] {
-            for k in CANDIDATES {
+            for k in SCALES {
                 let db = FILTERS.map(|f| format!("{f:?} {:.1}", departure_db(f, analog, amp, k)));
                 println!(
                     "analog {analog} amp {amp} bus/engine {k}: {} dB",

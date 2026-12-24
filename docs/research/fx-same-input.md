@@ -1,7 +1,7 @@
 # The same signal through the oracle and native FX chains
 
 - **Checked:** 2026-12-22 (branch from `main` at `7ae089b7`; tables identical to the run at `cad33ed4`), OS v1.66, release build.
-- **Sources (local, never committed):** the oracle renders of [native-vs-lle-full-sound](native-vs-lle-full-sound.md); `fx_same_input`, `tools/lle_fx_same_input.py`. Data (numbers and program names only, D20, D128): [fx-same-input.csv](data/fx-same-input.csv) (default, clean drive on since D1208), [fx-same-input-tanh-drive.csv](data/fx-same-input-tanh-drive.csv) (`--fx-on no_clean_drive`, the default before it).
+- **Sources (local, never committed):** the oracle renders of [native-vs-lle-full-sound](native-vs-lle-full-sound.md); `fx_same_input`, `tools/lle_fx_same_input.py`. Data (numbers and program names only, D20, D128): [fx-same-input.csv](data/fx-same-input.csv) (default at the time of D1208, clean drive on; the three D1314 FX switches were still off), [fx-same-input-tanh-drive.csv](data/fx-same-input-tanh-drive.csv) (`--fx-on no_clean_drive`, the default before it).
 - **Question:** given an identical input, where do the native effects differ from the firmware's?
 
 Every number is **EMPIRICAL**.
@@ -102,7 +102,7 @@ So a piano unit sees 2 of every 4 frames and a synth unit gets its 4 frames at `
 
 **Spin.** One-off probes, not committed. The native Spin stage run on 2 of every 4 frames and upsampled by 2 reproduces the oracle on the piano unit of `Spin Wurly II`: residual -23 dB, level 6.1 / 5.2 dB (L / R) against 6.2 / 5.3. On the synth unit of Time Warp Saw no schedule tried went below a -5.9 dB residual, so that part is **not shown** to be all schedule.
 
-**Conclusion.** No native change. The amp EQ gap is the oracle's. The Spin gap cannot be judged against this oracle. Separately, the default native Spin turns at half the firmware speed; `FirmwareFx::mod_call_rate` fixes that (D1215, opt-in). Delay and reverb were not examined.
+**Conclusion.** No native change. The amp EQ gap is the oracle's. The Spin gap cannot be judged against this oracle. Separately, the default native Spin turns at half the firmware speed; `FirmwareFx::mod_call_rate` fixes that (D1215; on by default since D1314). Delay and reverb were not examined.
 
 **Reach.** Sections 2 to 5 and the census compare FX core units against the same schedule. Static gain stages are little affected (ASSUMED); corners, LFOs and delay based effects are not reliable there. The organ amp on PNO core 1 is not affected.
 

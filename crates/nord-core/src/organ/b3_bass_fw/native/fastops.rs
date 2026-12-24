@@ -7,8 +7,7 @@
 //! output differs by -106 to -131 dB RMS against the exact stage over 2000 calls
 //! (`fast_mode_output_stays_close_to_the_exact_stage_over_the_chord`).
 
-use super::super::Machine;
-use super::ops::{w, R};
+use super::ops::w;
 
 #[inline(always)]
 fn fl(v: u64) -> f64 {
@@ -46,69 +45,10 @@ pub(super) fn ld(word: u32) -> u64 {
 
 /// Register value -> stored word: round to a 32 bit significand, then keep the top 24 bits.
 #[inline(always)]
-fn st(v: u64) -> u32 {
+pub(super) fn st(v: u64) -> u32 {
     let r = v.wrapping_add(1 << 20) & !((1u64 << 29) - 1);
     (f64::from_bits(r) as f32).to_bits()
 }
-
-/// Loads the float word pair at `a` into register `d` (PEx) and its twin (PEy).
-#[inline(always)]
-pub(super) fn ldpf(m: &Machine, r: &mut R, d: usize, a: u32) {
-    let (x, y) = (m.rd(a), m.rd(a.wrapping_add(1)));
-    r[d] = ld(x);
-    r[16 + d] = ld(y);
-}
-
-/// Stores the float registers `s` and its twin at `a`, `a + 1`.
-#[inline(always)]
-pub(super) fn stpf(m: &mut Machine, r: &R, s: usize, a: u32) {
-    m.wr(a, st(r[s]));
-    m.wr(a.wrapping_add(1), st(r[16 + s]));
-}
-
-/// Stores two float register values.
-#[inline(always)]
-pub(super) fn stf2(m: &mut Machine, a: u32, x: u64, y: u64) {
-    m.wr(a, st(x));
-    m.wr(a.wrapping_add(1), st(y));
-}
-
-#[inline(always)]
-pub(super) fn ffpass(a: u64, _b: u64) -> u64 {
-    a
-}
-
-/// Loads the float word at `a` into both lanes of register `d`.
-#[inline(always)]
-pub(super) fn ldbf(m: &Machine, r: &mut R, d: usize, a: u32) {
-    let v = ld(m.rd(a));
-    r[d] = v;
-    r[16 + d] = v;
-}
-
-/// Float words `a + 1`, `a` into register `d` (PEy) and its twin (PEx).
-#[inline(always)]
-pub(super) fn ldp_swappedf(m: &Machine, r: &mut R, d: usize, a: u32) {
-    r[16 + d] = ld(m.rd(a));
-    r[d] = ld(m.rd(a.wrapping_add(1)));
-}
-
-/// Stores PEy register `s` at `a` and PEx at `a + 1`.
-#[inline(always)]
-pub(super) fn stp_swappedf(m: &mut Machine, r: &R, s: usize, a: u32) {
-    m.wr(a, st(r[16 + s]));
-    m.wr(a.wrapping_add(1), st(r[s]));
-}
-
-/// `r[d]` and its twin from an `f32` bit pattern.
-macro_rules! setf2 {
-    ($r:ident, $d:expr, $bits:expr) => {{
-        let v = $crate::organ::b3_bass_fw::native::fastops::ld($bits);
-        $r[$d] = v;
-        $r[16 + $d] = v;
-    }};
-}
-pub(super) use setf2;
 
 #[cfg(test)]
 mod tests {

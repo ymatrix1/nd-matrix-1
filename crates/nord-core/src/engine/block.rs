@@ -142,21 +142,40 @@ impl Stage4Engine {
         }
     }
 
+    /// Gain of layer `i` that the firmware applies in front of its delay: the level law on the
+    /// organ units, the FX1 bus word on a piano bus; `1.0` on a synth unit, whose fader is behind
+    /// the delay. With `FirmwareFx::delay_bus_scale` the rack applies it and the mix does not.
+    fn pre_delay_gain(&self, i: usize, ctrl: &MorphControllers) -> f32 {
+        let organ = match i {
+            0 => &self.organ_a,
+            1 => &self.organ_b,
+            _ => return self.layer_bus_gain(i),
+        };
+        organ
+            .level_law()
+            .layer_gain(self.layer_levels[i].evaluate(ctrl))
+    }
+
     /// The seven rack jobs for the first `frames` of the columns, in layer order.
     pub(super) fn fx_jobs(&mut self, frames: usize) -> impl Iterator<Item = FxJob<'_>> {
         let ctrl = self.render_controllers();
         let bpm = self.master_clock.bpm;
+        let pre: [f32; 7] = std::array::from_fn(|i| self.pre_delay_gain(i, &ctrl));
         let BlockScratch { layers, wet_share } = &mut *self.block;
         self.fx_chains
             .iter_mut()
             .zip(layers)
             .zip(wet_share)
-            .map(move |((chain, io), share)| FxJob {
-                chain,
-                io: &mut io[..frames],
-                wet_share: &mut share[..frames],
-                ctrl,
-                bpm,
+            .zip(pre)
+            .map(move |(((chain, io), share), pre)| {
+                chain.pre_delay_gain = pre;
+                FxJob {
+                    chain,
+                    io: &mut io[..frames],
+                    wet_share: &mut share[..frames],
+                    ctrl,
+                    bpm,
+                }
             })
     }
 
@@ -196,6 +215,7 @@ impl Stage4Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     use crate::bench::Scenario;
     use crate::midi::cc;
 

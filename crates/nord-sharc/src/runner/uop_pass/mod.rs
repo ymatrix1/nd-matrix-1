@@ -24,7 +24,7 @@ pub(crate) mod support;
 
 pub use arm::{arm_uop, arm_uop_ranges, code_ranges, CODE_WINDOW, RANGE_GAP, RANGE_TAIL};
 pub use checked::{lean_pass_uop_checked, lean_pass_uop_shadowed, lean_pass_uop_shadowed_entries};
-pub use engines::{arm_for, engine_named, uop_config};
+pub use engines::{arm_discovering, arm_for, engine_named, uop_config};
 pub use probe::{pc_ranges, probe_ranges, ranges_for, RangeMode};
 
 use super::pass::PassConfig;

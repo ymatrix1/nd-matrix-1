@@ -13,6 +13,14 @@ const COUNT_FLAGS: [&str; 3] = ["--frames", "--limit", "--skip"];
 /// Flags that take a MIDI data byte.
 const MIDI_FLAGS: [&str; 4] = ["--velocity", "--wheel", "--aftertouch", "--pedal"];
 
+/// Switches that are on by default and opt out with `off` (D1314a).
+pub(crate) const ON_OFF_FLAGS: [&str; 4] = [
+    "--b3-percussion-gain",
+    "--b3-percussion-envelope",
+    "--vox-vibrato-program",
+    "--b3-percussion-weights",
+];
+
 /// Whether the tool reads `value` of the flag `name` as written; `None` for a switch. The rules
 /// follow the readers: a number they cannot parse falls back to the default without a word, and
 /// a MIDI byte above 127 is clamped. Only the `--notes` entries are trimmed there.
@@ -20,6 +28,9 @@ fn valid_value(name: &str, value: &str) -> Option<bool> {
     let midi = |v: &str| v.parse::<u8>().is_ok_and(|n| n <= 127);
     match name {
         "--only" => Some(true),
+        n if ON_OFF_FLAGS.contains(&n) => {
+            Some(nord_core::render_opts::parse_on_off(n, value).is_ok())
+        }
         "--notes" => Some(value.split(',').all(|v| midi(v.trim()))),
         "--every" => Some(value.parse::<usize>().is_ok_and(|n| n > 0)),
         n if COUNT_FLAGS.contains(&n) => Some(value.parse::<usize>().is_ok()),
@@ -83,6 +94,23 @@ mod tests {
     fn check(a: &[&str]) -> Result<(), String> {
         let a: Vec<String> = a.iter().map(|s| (*s).to_string()).collect();
         check_args(&a, apply_legacy_flags, &["--legacy-1khz-tick"])
+    }
+
+    #[test]
+    fn the_on_off_organ_switches_take_their_value() {
+        for name in [
+            "--b3-percussion-gain",
+            "--b3-percussion-envelope",
+            "--vox-vibrato-program",
+        ] {
+            check(&[name, "off"]).unwrap();
+            check(&[name, "on"]).unwrap();
+            assert!(check(&[name]).is_err(), "{name} needs a value");
+            assert!(check(&[name, "maybe"]).is_err(), "{name}");
+            let mut o = FirmwareOptions::default();
+            apply_legacy_flags(&mut o, &[name.to_string(), "off".to_string()]);
+            assert_ne!(o, FirmwareOptions::default(), "{name} off");
+        }
     }
 
     #[test]

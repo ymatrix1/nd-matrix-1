@@ -1,0 +1,9 @@
+### D1424. The modelled pedal noise replaces the filtered-noise thump
+
+- **Status:** accepted 2026-12-24.
+- **Decided by:** owner. After listening to the v2 renders (White Grand, pedal alone and with a chord) the owner wrote "gostei da v2" and then "pode dar flip e substituir o antigo" to the authoring session (2026-12-24).
+- **Context:** The hardware plays pedal noise from a `.npdl` recording that is not available (OQ91). The core imitated it with filtered white noise whose constants had no reference. The owner asked for a better synthesis from open source or a published method (2026-12-23, reported by the coordinating session).
+- **Decision:** `piano/pedal_noise/` (modal body, felt, stop click, rumble, string send) is the pedal noise. The old thump and the opt-in switch are removed. No third-party code or samples.
+- **Why:** The owner prefers it by ear, and neither version was checked against an instrument, so keeping both gains nothing. D22 guards firmware-derived behaviour; this is our own sound, changed at the owner's request. Method and sources: [piano-pedal-noise-synthesis](../research/piano-pedal-noise-synthesis.md).
+- **Alternatives:** Keep it behind `--modeled-pedal-noise` ([D1392](D1392-modelled-pedal-noise-opt-in.md); dropped on the owner's request). Use CC-licensed pedal recordings (not done: needs the owner's approval to download, and audio is not committed).
+- **Impact:** **Audible by default:** every pedal movement with Pedal Noise on sounds different (the old noise was mostly below 40 Hz). Renders without pedal events are unchanged: of the `render_hash` segments only `engine` (it moves the sustain pedal) changes, whole `962b6b31...` to `3cc1bffb...` on Linux x86_64. The White Grand renders equal the approved v2 files byte for byte. `Piano Pedal Noise Level` and the Pedal Noise switch still apply. All constants are ASSUMED.

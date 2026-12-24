@@ -60,3 +60,10 @@ def test_tap_bytes_halves_the_slots_of_a_synth_unit():
 def test_zero_window_counts_between_the_two_step_stores():
     marks = [(34, 4, 1), (100, 8, 0), (100, 9, 0), (900, 0, 7), (1600, 8, pd.STEP_FADE)]
     assert pd.zero_window(marks) == 1500
+
+
+def test_an_early_change_lands_one_spacing_after_itself():
+    assert pd.RATE_LIMIT_TICKS / 24_000 == 0.25
+    assert [pd.landing_tick(t) for t in (4800, 5999, 6000, 9000)] == [10800, 11999, 6000, 9000]
+    # the boundary cases `record` runs agree with it
+    assert [int(pd.landing_tick(t) == t) for t, _ in pd.LIMIT_CASES[1:]] == [0, 1]

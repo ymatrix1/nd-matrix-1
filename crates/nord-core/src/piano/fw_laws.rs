@@ -1,7 +1,7 @@
 //! `PianoLayer` side of the opt-ins `firmware_dyn_comp_law` and `firmware_soft_release` (D1293).
 //! Both act only on sounds with a `.npno` level model; SFZ and synthetic sounds are unchanged.
 
-use super::npno_level::NpnoLevel;
+use super::npno_level::{NpnoLevel, XLaw};
 use super::touch_curve::TouchCurve;
 use super::{PianoCategory, PianoLayer};
 
@@ -44,6 +44,14 @@ impl PianoLayer {
             self.dyn_comp.min(3)
         } else {
             0
+        }
+    }
+
+    /// What changes the velocity word `X` of this layer's voices.
+    pub(super) fn level_x_law(&self) -> XLaw {
+        XLaw {
+            dyn_comp: self.level_dyn_comp(),
+            harpsichord_shift: self.firmware_harpsichord_touch,
         }
     }
 

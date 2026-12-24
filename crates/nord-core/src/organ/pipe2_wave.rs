@@ -1,4 +1,5 @@
-//! The waveform of the `Pipe2` model: the second half of the bank's wave table (opt-in).
+//! The waveform of the `Pipe2` model: the second half of the bank's wave table (on by default
+//! with a readable OS update file, D1314b).
 //!
 //! The PNO core 1 bank `0x122620` reads pairs `(x, y)` from the table at DM `0xC042B` and writes
 //! two arrays; the mix stage of `Pipe1` takes the x array and the one of `Pipe2` the y array
@@ -71,6 +72,11 @@ fn from_setting(value: Option<&str>) -> Result<Option<Arc<[f32]>>, String> {
 /// the reason when the named file cannot be used.
 pub fn firmware_status() -> Result<bool, String> {
     from_env().map(|t| t.is_some())
+}
+
+/// [`firmware_status`] of an explicit `NS4_WAVE_TABLES` value.
+pub fn firmware_status_of(value: Option<&str>) -> Result<bool, String> {
+    from_setting(value).map(|t| t.is_some())
 }
 
 impl OrganLayer {

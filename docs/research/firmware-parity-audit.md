@@ -62,7 +62,7 @@ Limits: one note set per program; no wheel, aftertouch, pedal or master-clock in
 | `--piano-keyup-fw` | 1 | 130 | median 0.3 dB |
 | `--firmware-piano-timbre` | 1 | 78 | median 0.5 dB; no Soft/Mid/Bright clip |
 | `--synth-settled-rates` | 1 | 108 | median 0.15 dB |
-| `--sample-pitch fw` | 0 | 62 | median 0.09 dB, max 0.31 dB (ASSUMED root and rate) |
+| `--sample-pitch fw` | 0 | 62 | median 0.09 dB, max 0.31 dB; root and rate checked since, and the difference is larger now ([sample-pitch-census](sample-pitch-census.md)) |
 | `--mod-fx-laws` | 0 | 8 | median 0.15 dB |
 | `--b3-percussion-gain on` | 0 | 5 | median 1.4 dB |
 | `--mod1-unit-calls` | 0 | 4 | 0.18 dB |

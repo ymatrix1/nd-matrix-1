@@ -67,6 +67,9 @@ impl Core {
                 self.uop_revalidate_dirty(hot);
             }
             let Some((id, from)) = next_block(hot, via, self.pc, self.simd()) else {
+                if let Some(d) = &mut hot.discovery {
+                    d.miss(self.pc);
+                }
                 return ran;
             };
             let room = event::room(self, limit);

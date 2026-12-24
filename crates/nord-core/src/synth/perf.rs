@@ -468,8 +468,10 @@ mod tests {
     }
 
     #[test]
-    fn the_accent_law_is_opt_in_and_needs_an_accented_step() {
+    fn the_accent_law_is_on_by_default_and_needs_an_accented_step() {
         let mut layer = SynthLayer::new(48_000.0);
+        assert!(layer.arp_accent_law);
+        layer.arp_accent_law = false;
         layer.perf.pattern_on = true;
         layer.perf.cur_accent = true;
         assert_eq!(layer.accent_velocity(70), 70 + ACCENT_VELOCITY_BOOST);

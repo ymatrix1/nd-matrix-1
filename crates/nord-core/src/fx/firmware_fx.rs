@@ -53,9 +53,9 @@
 ///   VERIFIED; the joint mid words, the interpolation between captured indices and the
 ///   organ unit's routine layout are ASSUMED; the recurrence runs at the engine rate (the
 ///   firmware's is 43,402 Hz, so frequencies are 1.106 times higher at 48 kHz). **Latency 2
-///   frames** on that layer. `kCmpResponse` reaches the compressor only with
-///   `compressor_response` (D362).
-/// * `delay_fb_filter` (default since D1152), `delay_ping_pong` (opt-in, D486): the `kDlyFbkFilt` all-pass pair
+///   frames** on that layer. `kCmpResponse` reaches the compressor through
+///   `compressor_response` (D362, default since D1314).
+/// * `delay_fb_filter` (default since D1152), `delay_ping_pong` (default since D1314a, D486): the `kDlyFbkFilt` all-pass pair
 ///   and the `kDlyFbkPingPong` send matrix (`docs/research/fx-delay-feedback-words.md`). Words
 ///   VERIFIED against the ARM, kernels against the `sharc-fx` oracle.
 ///
@@ -111,26 +111,29 @@ pub struct FirmwareFx {
     /// Only read with `compressor`. Not in `FX_PORT_NAMES`: it is a refinement of the `compressor`
     /// port, on in `ALL` and `PARITY`; `--legacy-compressor-row` and `--legacy-fx-ports` turn it off.
     pub compressor_row: bool,
-    /// Opt-in: the compressor's second detector keeps the threshold the FX image holds (`c[-0x18]` =
+    /// The compressor's second detector keeps the threshold the FX image holds (`c[-0x18]` =
     /// 0.0, a peak limiter at 0 dBFS), as the hardware does, instead of the `kCmpAmt` threshold the
     /// port writes there. VERIFIED: the ARM writes only `c[-0x20..=-0x1B]`, the image word is 0.0,
-    /// and the port with 0.0 nulls the oracle (`docs/research/fx-compressor-limiter.md`). The
-    /// default waits for owner approval (D22). Only read with `compressor` and `compressor_row`.
-    /// Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// and the port with 0.0 nulls the oracle (`docs/research/fx-compressor-limiter.md`). On by
+    /// default since D1314b. Only read with `compressor` and `compressor_row`.
+    /// Not in `FX_PORT_NAMES`; in `ALL`.
     pub compressor_limiter: bool,
     /// Opt-in (D186): the firmware RM / A-WAH / WAH / PUMP stage runs the frames per call of the
     /// layer's unit (`LayerFxChain::mod1_unit_frames`: 2 for the organ and piano units, 4 for the
     /// synth units, the ARM's block count words times two frames) instead of
     /// `LayerFxChain::mod1_rest_frames`. Only read with `mod1`. Not in `FX_PORT_NAMES`, not in `ALL`.
     pub mod1_unit_calls: bool,
-    /// Opt-in: the Amp EQ runs the tone stack routine of the layer's unit, `0x124497` (4 frames per
+    /// On by default since D1314 (`--legacy-eq-unit-calls`, `--legacy-fx-ports` and `--legacy-all`
+    /// turn it off): the Amp EQ runs the tone stack routine of the layer's unit, `0x124497` (4 frames per
     /// call) on the synth chains and `0x1243F4` elsewhere (`LayerFxChain::mod1_unit_frames`),
     /// instead of `LayerFxChain::eq_frames`. VERIFIED install rows (`tools/fx_tone_rows.py`). The
-    /// words stay the piano's. Only read with `eq`. Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// words stay the piano's (ASSUMED for the synth units: no synth unit oracle run). Only read
+    /// with `eq`. Not in `FX_PORT_NAMES`; on in `ALL` and `PARITY`.
     pub eq_unit_calls: bool,
-    /// Opt-in: the Amp EQ words come from the ARM's laws (`fw_eq_words`) instead of the 13-point
+    /// Default since D1314a (D1179a, `--legacy-eq-word-laws`): the Amp EQ words come from the ARM's
+    /// laws (`fw_eq_words`) instead of the 13-point
     /// tables and the product form of mid gain and mid frequency. VERIFIED against a full ARM
-    /// capture (`tools/fx_eq_law.py`). Only read with `eq`. Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// capture (`tools/fx_eq_law.py`). Only read with `eq`. Not in `FX_PORT_NAMES`. In `ALL`.
     pub eq_word_laws: bool,
     /// Opt-in (`--eq-synth-words`): the Amp EQ of the synth layer chains runs the synth unit's
     /// routine and words (`fw_eq_synth`: piano words redesigned for `2 F`) at twice the engine
@@ -155,11 +158,11 @@ pub struct FirmwareFx {
     /// guard D367); `--legacy-mod-fx-laws`, `--legacy-fx-ports` and `--legacy-all` turn it off.
     /// Not in `FX_PORT_NAMES`: it has its own opt-out.
     pub mod_fx_laws: bool,
-    /// Opt-in (D316): the PUMP Master Clock word follows the firmware law end to end: the ARM sends
+    /// Default since D1314a (D316, D353, D366): the PUMP Master Clock word follows the firmware law end to end: the ARM sends
     /// `R1 = round(bpm * 2^40 / (960 F))` to PNO core 1 `DM(0xB016E)`, the PNO routine adds `R1 / 256` to
     /// a 32 bit word every pass (two frames, `F / 2`), and nothing resets it (free run since the DSP
     /// start; the engine stage no longer restarts the word when the sync turns on or off). Only read
-    /// with `pump`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// with `pump`. Not in `FX_PORT_NAMES`. In `ALL` since D1314a (`--legacy-pump-clock-law`).
     pub pump_clock_law: bool,
     /// Opt-in: with `pump_clock_law`, a program whose `MasterClockKbdSync` is 2 restarts the clock
     /// word on the first key after all keys were released, as the ARM does (VERIFIED in the LLE,
@@ -170,11 +173,12 @@ pub struct FirmwareFx {
     /// oracle-held port, `fw_delay_loop.rs`). Synth and organ units are left alone (not checked).
     /// Not in `FX_PORT_NAMES`, not in `ALL`.
     pub delay_loop_latency: bool,
-    /// Opt-in (D362): `LayerFxChain::comp_fast` (`kCmpResponse`, 0 / 1) writes the compressor attack
-    /// pair `c[-0x20]` and release pair `c[-0x1E]` the way the ARM does (word values of the Q16.16
-    /// capture, `fx::fw_map::CMP_RESPONSE_*`). Without it the firmware compressor ignores the flag,
-    /// which the old `cell_word` capture had shown (the cell is Q16.16 for this id). Only read with
-    /// `compressor`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// On by default since D1314 (`--legacy-compressor-response`, `--legacy-fx-ports` and
+    /// `--legacy-all` turn it off): `LayerFxChain::comp_fast` (`kCmpResponse`, 0 / 1) writes the
+    /// compressor attack pair `c[-0x20]` and release pair `c[-0x1E]` the way the ARM does (word
+    /// values of the Q16.16 capture, `fx::fw_map::CMP_RESPONSE_*`). VERIFIED words and bit polarity
+    /// (D1288, `docs/research/fx-compressor-validate.md`). Only read with `compressor`. Not in
+    /// `FX_PORT_NAMES`; on in `ALL` and `PARITY`.
     pub compressor_response: bool,
     /// Opt-in (D365): the CHOR variation (Mod 2 type 5) runs on 40-bit extended-precision registers
     /// (`fw_chorus5x`), which the firmware has and the f32 port lacks; null against the live
@@ -188,15 +192,21 @@ pub struct FirmwareFx {
     /// `--legacy-delay-fb-filter`, `--legacy-fx-ports` and `--legacy-all` turn it off). Not in
     /// `FX_PORT_NAMES`.
     pub delay_fb_filter: bool,
-    /// Opt-in: the corners of the firmware feedback filter at the sample rate of the delay unit,
-    /// an octave above those of `delay_fb_filter` alone (`fw_delay_fb::design_rate`). Only where
-    /// that filter runs. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// On by default since D1314 (`--legacy-delay-fb-rate`, `--legacy-fx-ports` and `--legacy-all`
+    /// turn it off): the corners of the firmware feedback filter at the sample rate of the delay
+    /// unit, an octave above those of `delay_fb_filter` alone (`fw_delay_fb::design_rate`;
+    /// VERIFIED words and rates). Only where that filter runs. Not in `FX_PORT_NAMES`; on in `ALL`
+    /// and `PARITY`.
     pub delay_fb_unit_rate: bool,
     /// Opt-in: what the firmware routine does to the samples it writes into the delay line
     /// (`fw_delay_line`): the level ratio that makes up for the feedback filter's loss (up to
     /// +3.5 dB) and packed 16-bit float storage. Implies the `delay_fb_filter` all-passes. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub delay_line: bool,
+    /// Opt-in: the delay stage sees its input in FX bus units (`fw_delay_bus`): `1 / (2 * master *
+    /// word behind the delay)` times the engine sample. Only level dependent parts can hear it
+    /// (`delay_line`, `delay_analog_fw`). Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub delay_bus_scale: bool,
     /// Opt-in: the delay feedback effect `SPACE` as the stage the firmware installs after the delay,
     /// four all-passes per channel on the whole delay output (`fw_delay_space`), in place of the
     /// engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`, not in `ALL`,
@@ -228,13 +238,17 @@ pub struct FirmwareFx {
     /// `delay_fb_filter` all-passes. No effect in Digital mode. Not in `FX_PORT_NAMES`, not in
     /// `ALL`, off by default.
     pub delay_analog_fw: bool,
-    /// Opt-in (D486): a `kDlyFbkPingPong` delay uses the firmware send matrix (input to the left
+    /// Default since D1314a (D486, `--legacy-delay-ping-pong`): a digital `kDlyFbkPingPong` delay uses the firmware send matrix (input to the left
     /// line, left to right at unity, right to left at the feedback; words VERIFIED). Not in
-    /// `FX_PORT_NAMES`, not in `ALL`: the D22 guard scores it worse (D1152).
+    /// `FX_PORT_NAMES`. The D22 guard scores it slightly worse (D1152, D1314a).
     pub delay_ping_pong: bool,
-    /// Opt-in (D1084): the engine's tempo synced delay (no `kDlyRateClkDiv` value, so no firmware
+    /// `delay_ping_pong` also on an analog delay and on the organ units. Opt-in, in no preset
+    /// (`--fx-delay-ping-pong` sets it): where the drive sits in the crossed analog loop is ASSUMED,
+    /// and the organ unit's capture stays straight (D1314a).
+    pub delay_ping_pong_analog: bool,
+    /// Default since D1314a (D1084, `--legacy-delay-swing`): the engine's tempo synced delay (no `kDlyRateClkDiv` value, so no firmware
     /// time) takes the three swing divisions from the ARM ratio table (`fw_delay_sync`) instead of
-    /// the `8/7` placeholders of `DELAY_SYNC_BEATS`. Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// the `8/7` placeholders of `DELAY_SYNC_BEATS`. Not in `FX_PORT_NAMES`.
     pub delay_swing: bool,
     /// Opt-in: a layer on amp type 7 `To Rotary` skips the engine tube drive. The firmware type
     /// switch installs no drive stage words for type 7 (VERIFIED, D148 / D195, `fw_amp_types`:
@@ -250,39 +264,44 @@ pub struct FirmwareFx {
     /// On by default since D1208 (owner decision 2026-12-22; `--legacy-clean-drive` restores the
     /// `tanh` drive). The input scale is EMPIRICAL (D1198). On in `ALL` and `PARITY`.
     pub clean_drive: bool,
-    /// Opt-in: the firmware Amp EQ and compressor run once per DSP frame (43,402.34 Hz) behind
+    /// Default since D1314a (D1140, `--legacy-eq-comp-rate`): the firmware Amp EQ and compressor run once per DSP frame (43,402.34 Hz) behind
     /// their own rate converter, like the amp and reverb stages, so the tone stack's response in
-    /// Hz and the compressor's attack and release are the firmware's (`fx/amp_tone.rs`). Adds
+    /// Hz and the compressor's attack and release are the firmware's (`fx/amp_tone.rs`). The
+    /// compressor of a synth unit is the exception and stays at the host rate (cadence at `2 F`
+    /// not measured). Adds
     /// about 0.8 ms of latency per layer. Needs the FX rate match; only read with `eq`,
-    /// `compressor` or `clean_drive`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// `compressor` or `clean_drive`, and the default EQ and compressor
+    /// stages always run, so every layer carries that latency. Not in `FX_PORT_NAMES`.
     pub eq_comp_rate: bool,
-    /// Opt-in: the Morph depth of `kFx1RateClkDiv` reaches the firmware Mod 1 stages, with the
+    /// Default since D1314a (D1155, `--legacy-mod1-rate-morph`): the Morph depth of `kFx1RateClkDiv` reaches the firmware Mod 1 stages, with the
     /// per type fraction law of `fx::mod1_rate_morph` (VERIFIED ARM run). Without it the stages
     /// keep the stored rate word and only the engine models follow the wheel. Only read with
-    /// `mod1` or `pump`. Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// `mod1` or `pump`. Not in `FX_PORT_NAMES`.
     pub mod1_rate_morph: bool,
-    /// Opt-in: the firmware Spring reverb (`reverb`, `kRvbType` 0, 1) runs the output filter words
+    /// Default since D1314a (D1165, `--legacy-spring-color`): the firmware Spring reverb (`reverb`,
+    /// `kRvbType` 0, 1) runs the output filter words
     /// of `kRvbColor` Dark / Bright (`fw_rvb_words.rs`) instead of Normal for every colour. Not in
-    /// `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// `FX_PORT_NAMES`. In `ALL`.
     pub spring_color: bool,
-    /// Opt-in: an A-PAN or TREM program with MST CLK follows the Master Clock in its firmware
+    /// An A-PAN or TREM program with MST CLK follows the Master Clock in its firmware
     /// routine (`fx/mod1_clock.rs`) instead of running free at the stored rate. Without `mod1` the
     /// engine's auto-pan and tremolo take the tempo too.
-    /// Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// On by default since D1314b. Not in `FX_PORT_NAMES`; in `ALL`.
     pub mod1_clock: bool,
-    /// Opt-in: the A-Pan, Tremolo and Mod 2 routines run one call per 2 frames, the firmware's
-    /// rate (`docs/research/fx-mod-call-rate.md`), in place of one per 4. Their LFOs and per call
-    /// smoothers then run twice as fast, and the stage latency is 2 frames. Not in
-    /// `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// On by default since D1314 (`--legacy-mod-call-rate`, `--legacy-fx-ports` and `--legacy-all`
+    /// turn it off): the A-Pan, Tremolo and Mod 2 routines run one call per 2 frames, the
+    /// firmware's rate (VERIFIED, `docs/research/fx-mod-call-rate.md`), in place of one per 4. Their
+    /// LFOs and per call smoothers then run twice as fast as before, and the stage latency is 2
+    /// frames. Not in `FX_PORT_NAMES`; on in `ALL` and `PARITY`.
     pub mod_call_rate: bool,
     /// Opt-in: the Mod 2 stages run at the DSP frame rate behind the rate converter, so their
     /// filters and all-passes sit where the firmware puts them (`fx/fw_mod2_rate.rs`). Only read
     /// with `mod2`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub mod2_fw_rate: bool,
-    /// Opt-in: the Mod 2 variations that inherit words of their base type run the firmware's own:
+    /// The Mod 2 variations that inherit words of their base type run the firmware's own:
     /// type 7 (`VIBE`) silences the delayed copy and leaves the all-pass output flat, type 3
-    /// (`FLANG`) is mono (`docs/research/fx-mod2-variations.md`). Only read with `mod2`. Not in `FX_PORT_NAMES`, not
-    /// in `ALL`, off by default: no hardware recording yet.
+    /// (`FLANG`) is mono (`docs/research/fx-mod2-variations.md`). Only read with `mod2`. On by default since D1314b
+    /// (no hardware recording yet). Not in `FX_PORT_NAMES`; in `ALL`.
     pub mod2_variation_words: bool,
     /// Opt-in: the Mod 2 stages of the synth layers run the synth unit's own words at its own
     /// rate, twice the piano unit's (`docs/research/fx-mod2-unit-port.md`). Organ and piano
@@ -367,6 +386,7 @@ impl FirmwareFx {
         chorus_ext40: false,
         delay_fb_filter: false,
         delay_line: false,
+        delay_bus_scale: false,
         delay_fb_space: false,
         delay_fb_vibe: false,
         delay_fb_flam: false,
@@ -375,6 +395,7 @@ impl FirmwareFx {
         delay_fb_unit_rate: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
+        delay_ping_pong_analog: false,
         delay_swing: false,
         to_rotary_no_drive: false,
         clean_drive: false,
@@ -420,39 +441,41 @@ impl FirmwareFx {
         mod2: true,
         lp24: true,
         compressor_row: true,
-        compressor_limiter: false,
+        compressor_limiter: true,
         mod1_unit_calls: false,
-        eq_unit_calls: false,
-        eq_word_laws: false,
+        eq_unit_calls: true,
+        eq_word_laws: true,
         eq_synth_words: false,
         compressor_call_rate: false,
         compressor_first: false,
         mod_fx_laws: true,
-        pump_clock_law: false,
+        pump_clock_law: true,
         pump_clock_kbd_restart: false,
         delay_loop_latency: false,
-        compressor_response: false,
+        compressor_response: true,
         chorus_ext40: false,
         delay_fb_filter: true,
         delay_line: false,
+        delay_bus_scale: false,
         delay_fb_space: false,
         delay_fb_vibe: false,
         delay_fb_flam: false,
         delay_fb_ens: false,
         delay_time_fade: false,
-        delay_fb_unit_rate: false,
+        delay_fb_unit_rate: true,
         delay_analog_fw: false,
-        delay_ping_pong: false,
-        delay_swing: false,
+        delay_ping_pong: true,
+        delay_ping_pong_analog: false,
+        delay_swing: true,
         to_rotary_no_drive: false,
         clean_drive: true,
-        spring_color: false,
-        eq_comp_rate: false,
-        mod1_rate_morph: false,
-        mod1_clock: false,
-        mod_call_rate: false,
+        spring_color: true,
+        eq_comp_rate: true,
+        mod1_rate_morph: true,
+        mod1_clock: true,
+        mod_call_rate: true,
         mod2_fw_rate: false,
-        mod2_variation_words: false,
+        mod2_variation_words: true,
         mod2_unit_words: false,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,

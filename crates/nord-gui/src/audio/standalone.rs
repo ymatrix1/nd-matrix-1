@@ -32,6 +32,7 @@ pub fn standalone_options(args: &[String]) -> Result<FirmwareOptions, String> {
     if args.iter().any(|a| a == "--legacy-all") {
         options.b3_wheel_law.get_or_insert(false);
         options.b3_key_weights.get_or_insert(false);
+        options.b3_percussion_weights.get_or_insert(false);
     }
     Ok(options)
 }
@@ -86,10 +87,12 @@ mod tests {
         let options = standalone_options(&args).unwrap();
         assert_eq!(options.b3_wheel_law, Some(false));
         assert_eq!(options.b3_key_weights, Some(false));
+        assert_eq!(options.b3_percussion_weights, Some(false));
         let mut e = standalone_engine(48_000.0);
         options.apply_exact(&mut e);
         for organ in [&e.organ_a, &e.organ_b] {
             assert!(!organ.b3_wheel_law_loaded() && !organ.b3_key_weights_loaded());
+            assert!(!organ.b3_percussion_weights_loaded());
         }
     }
 }

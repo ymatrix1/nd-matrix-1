@@ -116,3 +116,26 @@ Not every segment is equal or better, so there is nothing to flip now. The one l
 - Envelope to cutoff level link (blocks the flip); `super_lp24_oopad` brightness; re-score after both.
 - Hold decay (knob 127): the oracle index 63 with the 0.5 threshold against the native Hold 1.0 (D212 follow-up, unchanged).
 - Amp chain limit above 1 (D212 s3), unchanged.
+
+## 9. The default flip and the clip loss that remains (2026-12-23)
+
+The settled tables are the default since D1314a (owner: flip what is verified against the firmware). Re-measured on `main` at `dc70bc756` with the other flips of D1314a, `tools/synth_validate.py`, variant `strip+st+tbl`, lower is better:
+
+| Build | Settled off | Settled on | Change |
+|---|---|---|---|
+| default, 17 clips, this switch alone | 3.481 | 3.562 | +0.082 |
+| `--synth-fw-env-law --synth-fw-filter`, 17 clips, all D1314a switches | 4.134 | 4.167 | +0.033 |
+
+| `sweep_12db` only | Settled off | Settled on |
+|---|---|---|
+| default | 1.64 | 2.52 |
+| `--synth-fw-filter` | 2.82 | 4.17 |
+| `--synth-fw-env-law` | 2.06 | 2.70 |
+| both | 2.68 | 3.01 |
+
+(The `sweep_12db` rows are all other D1314a switches on; only the settled tables change.)
+
+- The port is not the cause: the tables equal the installer words (D212) and the pass is 2 DSP frames (D237).
+- The cause is the consumer. The filter attack of A:57 is 947 ms (stale table: 690 ms), so the default envelope to cutoff path (96 semitones, `EMPIRICAL`, with cutoff factors fitted under the stale tables) opens late and the clip loses 1.4 dB of presence and of brilliance.
+- With the firmware envelope and filter laws as the consumer the loss shrinks but does not vanish, and the whole set scores 0.6 worse than the default (`pad_silk` 7.2): those laws still need the fitted factors removed and the `ASSUMED` unit `2 / 1.971` ([synth-env-level-link](synth-env-level-link.md)). So it is not fixed here; no constant was tuned.
+- Open: a hardware corner capture to settle `UNIT_2F`; an oracle against native comparison of A:57 with its program words. Whether the transcribed notes of the clip match the played ones (retrigger or legato) is not checked.

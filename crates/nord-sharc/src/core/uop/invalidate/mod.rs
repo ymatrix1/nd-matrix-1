@@ -101,10 +101,14 @@ impl Core {
         self.uop_run.dirty
     }
 
-    /// Whether `uop_maintain` has work: a page was written since the last revalidation, or
-    /// revalidation dropped blocks whose ranges are not retranslated yet.
+    /// Whether `uop_maintain` has work: a page was written since the last revalidation,
+    /// revalidation dropped blocks whose ranges are not retranslated yet, or discovery recorded a
+    /// pc without a block.
     pub fn uop_needs_maintenance(&self) -> bool {
-        self.uop_run.dirty != 0 || self.uop.as_ref().is_some_and(|h| !h.dropped.is_empty())
+        self.uop_run.dirty != 0
+            || self.uop.as_ref().is_some_and(|h| {
+                !h.dropped.is_empty() || h.discovery.as_ref().is_some_and(|d| d.has_pending())
+            })
     }
 }
 

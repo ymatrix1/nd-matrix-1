@@ -192,6 +192,7 @@ mod tests {
         assert_eq!(limited, stored(1));
         assert_ne!(limited, stored(2));
         let mut e = split_pianos(true);
+        e.organ_octave_limit = false;
         e.render_frames(64, |_, _| {});
         assert_eq!((e.piano_a.octave_steps(), e.piano_b.octave_steps()), (2, 1));
         assert_eq!(e.piano_b.octave_shift, 2, "the stored shift is kept");
@@ -199,21 +200,19 @@ mod tests {
     }
 
     #[test]
-    fn the_flag_parses_and_every_preset_leaves_it_off() {
-        let args = ["--organ-octave-limit".to_string()];
-        let o = FirmwareOptions::from_args_with_env(&args, None).unwrap();
-        assert!(o.organ_octave_limit && o.summary().contains("organ-octave-limit"));
-        assert!(!o.piano_octave_limit);
-        let args = ["--piano-octave-limit".to_string()];
-        let o = FirmwareOptions::from_args_with_env(&args, None).unwrap();
-        assert!(o.piano_octave_limit && o.summary().contains("piano-octave-limit"));
-        assert!(!o.organ_octave_limit);
-        for o in [
-            FirmwareOptions::default(),
-            FirmwareOptions::firmware_all(),
-            FirmwareOptions::legacy_all(),
-        ] {
-            assert!(!o.organ_octave_limit && !o.piano_octave_limit);
+    fn both_limits_are_on_by_default_and_each_opt_out_is_its_own() {
+        let parse = |a: &[&str]| {
+            let a: Vec<String> = a.iter().map(|s| (*s).to_string()).collect();
+            FirmwareOptions::from_args_with_env(&a, None).unwrap()
+        };
+        let o = parse(&["--legacy-organ-octave-limit"]);
+        assert!(!o.organ_octave_limit && o.piano_octave_limit);
+        let o = parse(&["--legacy-piano-octave-limit"]);
+        assert!(o.organ_octave_limit && !o.piano_octave_limit);
+        for o in [FirmwareOptions::default(), FirmwareOptions::firmware_all()] {
+            assert!(o.organ_octave_limit && o.piano_octave_limit);
         }
+        let o = FirmwareOptions::legacy_all();
+        assert!(!o.organ_octave_limit && !o.piano_octave_limit);
     }
 }

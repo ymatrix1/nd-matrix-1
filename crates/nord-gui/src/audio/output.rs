@@ -293,12 +293,18 @@ impl Output {
         engine.attach_telemetry(Arc::clone(&self.telemetry));
         // Raised like the callback thread.
         engine.set_fx_pool(fx_pool(self.boost));
-        if let Some(link) = &self.control {
-            link.attach(rate, self.to_audio.clone());
+        // A rebuilt engine gets the switches directly, before its stream starts.
+        let restore = self
+            .control
+            .as_ref()
+            .and_then(|link| link.attach(rate, self.to_audio.clone(), &self.rx));
+        if let Some((opts, _)) = restore {
+            opts.apply_exact(&mut engine);
         }
         Box::new(
             AudioCallback::new(engine, self.rx.clone(), channels, Arc::clone(&self.meter))
                 .with_thread_boost(self.boost)
+                .with_restore(restore)
                 .with_garbage(self.bin.clone()),
         )
     }
