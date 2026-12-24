@@ -76,12 +76,12 @@ mod tests {
         c
     }
 
-    /// A 600 frame burst of level `amp` through the delay.
-    fn render(c: &mut LayerFxChain, amp: f32, frames: usize) -> Vec<f32> {
+    /// A 600 frame burst of level `amp`, each sample then multiplied by `gain`, through the delay.
+    fn render(c: &mut LayerFxChain, amp: f32, gain: f32, frames: usize) -> Vec<f32> {
         (0..frames)
             .map(|n| {
                 let x = if n < 600 {
-                    amp * (n as f32 * 0.2).sin()
+                    amp * (n as f32 * 0.2).sin() * gain
                 } else {
                     0.0
                 };
@@ -114,8 +114,8 @@ mod tests {
 
     #[test]
     fn a_linear_delay_does_not_hear_the_scale() {
-        let a = render(&mut chain(DelayUnit::Organ, false, false), 0.3, 6_000);
-        let b = render(&mut chain(DelayUnit::Organ, true, false), 0.3, 6_000);
+        let a = render(&mut chain(DelayUnit::Organ, false, false), 0.3, 1.0, 6_000);
+        let b = render(&mut chain(DelayUnit::Organ, true, false), 0.3, 1.0, 6_000);
         for (x, y) in a.iter().zip(&b) {
             assert!((x - y).abs() < 1e-6, "{x} {y}");
         }
@@ -123,17 +123,23 @@ mod tests {
 
     #[test]
     fn the_level_stage_sees_the_scaled_signal() {
-        // the same chain with the switch off, fed `k` times louder and scaled back
+        // The same chain with the switch off, fed `k` times louder and scaled back. The line stores
+        // 16 bit floats, so one ulp of input can flip a stored word (3.7e-6 at the output). The
+        // louder input is therefore built as the chain builds it, `(amp * sin) * k`: `(amp * k) * sin`
+        // rounds differently, and whether that flipped a word depended on the platform's `sin`.
         let k = chain(DelayUnit::Organ, true, true).delay_scale();
-        let got = render(&mut chain(DelayUnit::Organ, true, true), 0.004, 6_000);
-        let plain = render(&mut chain(DelayUnit::Organ, false, true), 0.004, 6_000);
-        let want: Vec<f32> = render(&mut chain(DelayUnit::Organ, false, true), 0.004 * k, 6_000)
-            .iter()
-            .map(|v| v / k)
-            .collect();
-        for (x, y) in got.iter().zip(&want) {
-            assert!((x - y).abs() < 1e-7, "{x} {y}");
+        for step in 0..16 {
+            let amp = 0.004 * (1.0 + step as f32 * 1.0e-4);
+            let got = render(&mut chain(DelayUnit::Organ, true, true), amp, 1.0, 6_000);
+            let plain = render(&mut chain(DelayUnit::Organ, false, true), amp, 1.0, 6_000);
+            let want: Vec<f32> = render(&mut chain(DelayUnit::Organ, false, true), amp, k, 6_000)
+                .iter()
+                .map(|v| v / k)
+                .collect();
+            for (x, y) in got.iter().zip(&want) {
+                assert!((x - y).abs() < 1e-7, "amp {amp}: {x} {y}");
+            }
+            assert!(got.iter().zip(&plain).any(|(x, y)| (x - y).abs() > 1e-5));
         }
-        assert!(got.iter().zip(&plain).any(|(x, y)| (x - y).abs() > 1e-5));
     }
 }
