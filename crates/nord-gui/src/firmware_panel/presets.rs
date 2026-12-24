@@ -119,6 +119,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_arp_range_law = src.synth_arp_range_law;
             dst.synth_unison_weights = src.synth_unison_weights;
             dst.synth_settled_rates = src.synth_settled_rates;
+            dst.synth_lfo_clock = src.synth_lfo_clock;
         }
         Engine::Fx => {
             dst.fx = src.fx;

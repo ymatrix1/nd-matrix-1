@@ -173,9 +173,19 @@ impl SynthParam {
             P::AmpVelocity(v) => l.amp_velocity = v.clamp(0.0, 1.0),
             P::LfoShape(s) => l.lfo_shape = s,
             P::LfoDest(d) => l.lfo_dest = d,
-            P::LfoRate(hz) => l.lfo_rate_hz = hz.clamp(0.05, 40.0),
+            P::LfoRate(hz) => {
+                // the user's rate frees a program's Master Clock synced LFO
+                l.lfo_clock_bin = None;
+                l.lfo_rate_hz = hz.clamp(0.05, 40.0);
+            }
             P::LfoAmount(a) => l.lfo_amount = a.clamp(0.0, 1.0),
-            P::LfoClockSync(b) => l.perf.lfo_clock_sync = b,
+            P::LfoClockSync(b) => {
+                // Sync off also frees a program's synced LFO, which never set the host flag
+                if !b {
+                    l.lfo_clock_bin = None;
+                }
+                l.perf.lfo_clock_sync = b;
+            }
             P::LfoDivision(i) => l.perf.lfo_division = ClockDivision::from_index(i32::from(i)),
             P::Voice(v) => {
                 l.mono = v >= 1;
@@ -277,6 +287,22 @@ mod tests {
             render(31),
             "another wave of the selector sounds different"
         );
+    }
+
+    #[test]
+    fn a_new_rate_or_sync_off_frees_a_clock_synced_program() {
+        let mut l = fresh();
+        for p in [
+            SynthParam::LfoRate(l.lfo_rate_hz),
+            SynthParam::LfoClockSync(false),
+        ] {
+            l.lfo_clock_bin = Some(8);
+            p.apply(&mut l);
+            assert_eq!(l.lfo_clock_bin, None, "{p:?}");
+        }
+        l.lfo_clock_bin = Some(8);
+        SynthParam::LfoClockSync(true).apply(&mut l);
+        assert_eq!(l.lfo_clock_bin, Some(8));
     }
 
     #[test]

@@ -11,7 +11,7 @@ struct Flip {
 
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and summary
 /// tests below pin them.
-const FLIPS: [Flip; 5] = [
+const FLIPS: [Flip; 6] = [
     // Default by D1169; listed so the summary names the opt-out.
     Flip {
         name: "program-transpose",
@@ -32,6 +32,10 @@ const FLIPS: [Flip; 5] = [
     Flip {
         name: "synth-arp-range-law",
         field: |o| &mut o.synth_arp_range_law,
+    },
+    Flip {
+        name: "synth-lfo-clock",
+        field: |o| &mut o.synth_lfo_clock,
     },
 ];
 
@@ -88,7 +92,13 @@ mod tests {
         new.apply_to(&mut e);
         assert!(e.firmware_program_transpose);
         for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
-            assert!(s.unison_fw_weights && s.settled_rates && s.knob_words && s.arp_range_law);
+            assert!(
+                s.unison_fw_weights
+                    && s.settled_rates
+                    && s.knob_words
+                    && s.arp_range_law
+                    && s.lfo_program_clock
+            );
         }
     }
 

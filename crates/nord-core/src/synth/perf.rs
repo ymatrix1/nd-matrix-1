@@ -243,7 +243,7 @@ impl SynthLayer {
     }
 
     /// Effective LFO rate: free `lfo_rate_hz`, or one cycle per `lfo_division` of the Master Clock
-    /// (the host control). With `fw_lfo_gen` a synced program runs its own division.
+    /// (the host control). A synced program runs its own division ([`Self::program_lfo_division`]).
     pub(super) fn lfo_hz(&self) -> f32 {
         let bpm = self.perf.master_bpm.clamp(30.0, 300.0);
         if self.perf.lfo_clock_sync {
@@ -255,9 +255,10 @@ impl SynthLayer {
         }
     }
 
-    /// The loaded program's synced LFO division, when the firmware LFO is on.
+    /// The loaded program's synced LFO division, when `lfo_program_clock` or `fw_lfo_gen` is on.
     pub(super) fn program_lfo_division(&self) -> Option<u8> {
-        self.lfo_clock_bin.filter(|_| self.fw_lfo_gen)
+        self.lfo_clock_bin
+            .filter(|_| self.lfo_program_clock || self.fw_lfo_gen)
     }
 
     pub(super) fn lfo_is_synced(&self) -> bool {

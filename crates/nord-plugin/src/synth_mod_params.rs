@@ -181,7 +181,11 @@ impl SynthModBank {
         for (p, t) in self.layers.iter().zip(targets) {
             g.with(&p.lfo_shape, |v| t.lfo_shape = shape(v));
             g.with(&p.lfo_dest, |v| t.lfo_dest = dest(v));
-            g.with(&p.lfo_rate, |v| t.lfo_rate_hz = v);
+            g.with(&p.lfo_rate, |v| {
+                // a rate the host drives frees a program's Master Clock synced LFO
+                t.lfo_clock_bin = None;
+                t.lfo_rate_hz = v;
+            });
             g.with(&p.lfo_amount, |v| t.lfo_amount = v);
             g.with(&p.arp_mode, |v| t.arp_mode = arp(v));
             g.with(&p.arp_range, |v| t.arp_octave_range = v as u8);

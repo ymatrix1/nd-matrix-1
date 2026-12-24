@@ -756,6 +756,9 @@ pub struct FirmwareOptions {
     /// `--synth-fw-lfo-gen`: `SynthLayer::fw_lfo_gen` (the firmware's LFO waves, S&H, smoother and
     /// clock sync).
     pub synth_fw_lfo_gen: bool,
+    /// Default on: `SynthLayer::lfo_program_clock` (a program's synced LFO runs its Master Clock
+    /// division). `--legacy-synth-lfo-clock` and `--legacy-all` turn it off.
+    pub synth_lfo_clock: bool,
     /// `--synth-filter-drive`: `SynthLayer::fw_filter_drive` (the DSP's Drive stage).
     pub synth_filter_drive: bool,
     /// `--synth-ladder-law`: `SynthLayer::fw_ladder_law` (Ladder24 stage at the firmware cutoff
@@ -978,6 +981,7 @@ impl Default for FirmwareOptions {
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: false,
             synth_fw_lfo_gen: false,
+            synth_lfo_clock: true,
             synth_filter_drive: false,
             synth_ladder_law: true,
             synth_ladder_rate: true,
@@ -1054,6 +1058,7 @@ impl FirmwareOptions {
             synth_fw_lfo_law: false,
             synth_lfo_unipolar: false,
             synth_fw_lfo_gen: false,
+            synth_lfo_clock: false,
             synth_filter_drive: false,
             synth_ladder_law: false,
             synth_ladder_rate: false,
@@ -1218,6 +1223,7 @@ impl FirmwareOptions {
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: false,
             synth_fw_lfo_gen: false,
+            synth_lfo_clock: true,
             synth_filter_drive: false,
             synth_ladder_law: true,
             synth_ladder_rate: true,
@@ -2375,6 +2381,9 @@ impl FirmwareOptions {
         engine.synth_a.set_fw_lfo_gen(self.synth_fw_lfo_gen);
         engine.synth_b.set_fw_lfo_gen(self.synth_fw_lfo_gen);
         engine.synth_c.set_fw_lfo_gen(self.synth_fw_lfo_gen);
+        engine.synth_a.lfo_program_clock = self.synth_lfo_clock;
+        engine.synth_b.lfo_program_clock = self.synth_lfo_clock;
+        engine.synth_c.lfo_program_clock = self.synth_lfo_clock;
         engine.synth_c.fw_filter_drive = self.synth_filter_drive;
         engine.synth_a.fw_ladder_law = self.synth_ladder_law;
         engine.synth_b.fw_ladder_law = self.synth_ladder_law;
