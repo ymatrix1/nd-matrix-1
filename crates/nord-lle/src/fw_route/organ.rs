@@ -47,6 +47,14 @@ pub fn both_passes(out: &mut [u32], older: &[u32], newer: &[u32]) {
     }
 }
 
+/// The firmware rate copy: both stereo samples of one pass, as that pass holds them (D1520).
+pub fn one_pass(out: &mut [u32], half: &[u32]) {
+    let lane = at(FIRST, 0)..at(FIRST + WORDS, 0);
+    if let (Some(out), Some(half)) = (out.get_mut(lane.clone()), half.get(lane)) {
+        out.copy_from_slice(half);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -67,6 +75,15 @@ mod tests {
         both_passes(&mut out, &older, &newer);
         let lane: Vec<u32> = (0..4).map(|k| out[at(FIRST + k, 0)]).collect();
         assert_eq!(lane, [10, 11, 30, 31]);
+    }
+
+    #[test]
+    fn one_pass_keeps_both_stereo_samples_and_ignores_a_short_half() {
+        let mut out = pass(1, 2);
+        one_pass(&mut out, &pass(30, 40));
+        assert_eq!(out, pass(30, 40));
+        one_pass(&mut out, &[7; 4]);
+        assert_eq!(out, pass(30, 40));
     }
 
     #[test]

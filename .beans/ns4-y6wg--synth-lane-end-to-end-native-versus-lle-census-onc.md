@@ -30,4 +30,4 @@ parent: ns4-tg1t
 
 2026-12-23: the full-sound census ([native-vs-lle-full-sound](../docs/research/native-vs-lle-full-sound.md) and its CSV) records level and band gaps for Smooth Lead and Dance Lead (Boxxx only without its piano). Remaining: the breakdown per filter type and oscillator family, the real synth gain path (OQ70), and census note s4 with its JSON.
 
-2026-12-24: the synth lane reaches the host with `--fx-routing firmware`, without the tap ([lle-fx-routing](../docs/research/lle-fx-routing.md) s10, OQ70 narrowed). Still open here: the voice gain stage (`DM(F-20)`), the firmware routing in `lle_golden`, the breakdown per filter type and oscillator family, and census note s4 with its JSON.
+2026-12-24: the synth lane reaches the host with `--fx-routing firmware`, without the tap ([lle-fx-routing](../docs/research/lle-fx-routing.md) s10, OQ70 narrowed). The voice gain stage is traced ([synth-voice-output-stage](../docs/research/synth-voice-output-stage.md)). Still open here: the firmware routing in `lle_golden`, the breakdown per filter type and oscillator family, and census note s4 with its JSON.

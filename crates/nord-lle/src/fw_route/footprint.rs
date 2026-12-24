@@ -90,6 +90,7 @@ mod tests {
             alias: None,
             fx: [Some(6), Some(7)],
             levels: Levels::default(),
+            fw_rate: false,
         };
         // through the trait, so a hook that stops declaring (all nodes) fails too
         assert_eq!(hook.before_touches(6), sources | 1 << 5 | 1 << 7);
@@ -118,6 +119,7 @@ mod tests {
             alias: Some((0, 1)),
             fx: [Some(6), Some(7)],
             levels: Levels::default(),
+            fw_rate: false,
         };
         assert_eq!(hook.reads_before(1), 1 << 4, "the SY frame");
         assert_eq!(hook.reads_before(6), 0, "no wires, nothing delivered");

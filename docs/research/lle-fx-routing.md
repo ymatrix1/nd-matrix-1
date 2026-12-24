@@ -242,7 +242,7 @@ Checked 2026-12-24 from the committed code and census data. No new oracle run.
 
 For scale, the unity gain tap of `lle_golden` gave a rank correlation of 0.11 over 180 programs ([lle-synth-tap-census](lle-synth-tap-census.md) point 4). The program set and the measure differ, so the two numbers are not a like for like comparison.
 
-Not traced here: the stage that multiplies the voice by its amp gain (`DM(F-20)`, [synth-adr-sustain-consumer](synth-adr-sustain-consumer.md)). Audio at the host does not show that it runs, so that question stays in OQ70.
+The stage that multiplies the voice by its amp gain is the Filter Drive stage, and it runs on every pass ([synth-voice-output-stage](synth-voice-output-stage.md)).
 
 Not settled: the LLE synth levels were not compared with hardware, and where native and LLE disagree it is not known which side is wrong. `lle_golden` has no firmware routing, so it keeps the tap (`NS4_LLE_SYNTH_TAP`, D390).
 

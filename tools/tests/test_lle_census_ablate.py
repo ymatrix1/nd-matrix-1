@@ -83,6 +83,16 @@ def test_a_new_oracle_image_changes_the_stamp(tmp_path: Path):
     assert ab.stamp(ns) != before
 
 
+def test_the_fx_rate_switch_changes_the_stamp(tmp_path: Path, monkeypatch):
+    for name in ("lle_census_native", "lle_engine_run"):
+        (tmp_path / name).write_bytes(b"exe")
+    ns = ab.argparse.Namespace(bin=tmp_path, lle_dir=tmp_path / "lle")
+    monkeypatch.delenv("NS4_LLE_FX_FW_RATE", raising=False)
+    before = ab.stamp(ns)
+    monkeypatch.setenv("NS4_LLE_FX_FW_RATE", "1")
+    assert ab.stamp(ns) != before
+
+
 def test_an_ablation_needs_the_oracle_of_the_census(tmp_path: Path):
     (tmp_path / "lle_engine_run").write_bytes(b"exe")
     ns = ab.argparse.Namespace(work=tmp_path, bin=tmp_path, lle_dir=tmp_path / "images")

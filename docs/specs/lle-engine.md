@@ -267,6 +267,20 @@ See `crates/nord-lle/src/load/mod.rs`: `DIR/arm/{bank0_CODE.bin,bank0_SRAM.bin,e
 
 Needs the v1.66 ARM image (else the run is refused), no `--no-arm`, no `--sample`. The dry reference differs from a run without the flag, because the pumps also install the amp rows and the PNO core 1 chain. Test `crates/nord-lle/tests/fx_effect.rs` (firmware-gated): tone chip digest equal, 0 against 5 reverb stage words to FX1, tail up more than 6 dB, held note within 0.5 dB. Numbers and open items: [lle-engine-fx-effect](../research/lle-engine-fx-effect.md).
 
+## Firmware FX pass rate (D1520, opt-in)
+
+`NS4_LLE_FX_FW_RATE=1` (or `true`, `on`), with `--fx-routing firmware` only. Unset, the wiring and its digests are unchanged.
+
+| Part | Default | With the switch |
+|---|---|---|
+| FX passes | every 2nd tick | every tick (21,701 a second) |
+| Synth voice buses | every second sample of 2 tone passes | the 4 frames at `2 F` of 1 pass |
+| Organ words | first frame of each of 2 passes | both frames of 1 pass |
+| SMP units | 2 of 4 | both units of the ring half |
+| FX core 1 output | 4 frames per 2 ticks | 4 frames per tick at `2 F`, every second one to the host (ASSUMED) |
+
+The run report says `fx cores at the firmware pass rate` when it is on. Code: `fw_route/rate.rs`, `BusNode::set_fx_fw_rate`. The default routing ignores the switch. Evidence: [fx-synth-input-rate](../research/fx-synth-input-rate.md).
+
 ## Flash file system images (D298)
 
 `nord_lle::ffs_image` builds a mountable image at run time for a `FlashDevice` behind the SY or SMP AMI window: `Geometry` (`SY`: stride `0x8000` halfwords, header `0x40`, `0xFF80` data bytes; `SMP`: `0x10000`, `0x80`, `0x1FF00`), `lay_out(device, geometry, first_block, id, bytes)` (blocks keyed `(id, 0..n)`, byte swapped header halfwords, length-prefixed stream), `synthetic_file` (deterministic bytes, no vendor data) and `locate_all` (entry points by code signature, loud failure on another OS version). `nord_arm::machine::flash_service` holds the per-chip read service mailbox and checksum go word (SY `0xB6000/1`, claim `0x93DF6`, staging `0x93FF7`, go `0xB6510`; SMP `0xB637B/C`, staging `0x96000`, go `0x9409F`). Layout and evidence: [ffs-mount](../research/ffs-mount.md). Opt-in: nothing attaches a flash by default.

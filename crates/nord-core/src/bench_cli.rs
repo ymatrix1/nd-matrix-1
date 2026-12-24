@@ -71,6 +71,9 @@ pub fn format_report(cfg: BenchConfig, r: &BenchReport) -> String {
             "7 layers (Scene II), all keys released, 7 FX racks + master comp".to_string()
         }
         Scenario::Typical => "Scene I (3 layers), 10 keys held, default FX".to_string(),
+        Scenario::OrganBassOff => {
+            "Scene I (3 layers), 10 keys held, default FX, B3 Bass with the stage off".to_string()
+        }
         Scenario::OrganBass
         | Scenario::OrganBassFast
         | Scenario::OrganFarfisa

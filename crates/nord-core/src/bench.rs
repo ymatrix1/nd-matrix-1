@@ -9,7 +9,7 @@
 //! dependent; only the hash is deterministic.
 
 use crate::bench_fw_mod2::{fw_mod2_engine, RAW_CHORUS, RAW_SPIN};
-use crate::bench_organ_fw::{organ_b3_fw_engine, organ_fw_engine};
+use crate::bench_organ_fw::{organ_b3_fw_engine, organ_bass_off_engine, organ_fw_engine};
 use crate::bench_release::released_engine;
 use crate::engine::Stage4Engine;
 use crate::flush_denormals::FlushDenormals;
@@ -58,6 +58,8 @@ pub enum Scenario {
     OrganBass,
     /// [`Self::OrganBass`] with the fast f64 Bass routines (the default of the stage, D299).
     OrganBassFast,
+    /// The engine of [`Self::OrganBass`] with the stage off: the rest of its cost.
+    OrganBassOff,
     /// `typical` with the firmware Farfisa organ stage on Organ A (D74, TD-15).
     OrganFarfisa,
     /// `typical` with the firmware B3 processor stage on Organ A (TD-15).
@@ -78,6 +80,7 @@ impl Scenario {
             Self::FwSpin => "worst-fw-spin",
             Self::OrganBass => "organ-bass",
             Self::OrganBassFast => "organ-bass-fast",
+            Self::OrganBassOff => "organ-bass-off",
             Self::OrganFarfisa => "organ-farfisa",
             Self::OrganB3 => "organ-b3",
             Self::OrganB3Fast => "organ-b3-fast",
@@ -95,6 +98,7 @@ impl Scenario {
             Self::FwSpin,
             Self::OrganBass,
             Self::OrganBassFast,
+            Self::OrganBassOff,
             Self::OrganFarfisa,
             Self::OrganB3,
             Self::OrganB3Fast,
@@ -118,6 +122,7 @@ impl Scenario {
             Self::FwSpin => fw_mod2_engine(sample_rate, RAW_SPIN, Mod2Type::Spin),
             Self::OrganBass => organ_fw_engine(sample_rate, true, true),
             Self::OrganBassFast => organ_fw_engine(sample_rate, true, false),
+            Self::OrganBassOff => organ_bass_off_engine(sample_rate),
             Self::OrganFarfisa => organ_fw_engine(sample_rate, false, true),
             Self::OrganB3 => organ_b3_fw_engine(sample_rate, false),
             Self::OrganB3Fast => organ_b3_fw_engine(sample_rate, true),
@@ -531,6 +536,7 @@ mod tests {
             Scenario::FwSpin,
             Scenario::OrganBass,
             Scenario::OrganBassFast,
+            Scenario::OrganBassOff,
             Scenario::OrganFarfisa,
             Scenario::OrganB3,
             Scenario::OrganB3Fast,

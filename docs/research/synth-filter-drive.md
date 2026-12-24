@@ -35,6 +35,8 @@ The table at `DM(0xB02E8)` (index `floor(512 x)`, 1025 words, slope 1.568 at zer
 
 The Ladder24 curve fit is `a tanh(b1 u + b2 u^2 + b3 u^3)` per side, max error 0.0025 of full scale (`synth/fw_voice_drive.rs`). The table is not copied (D128).
 
+The same loop is where the amp gain multiplies the voice, before the table, with Drive 0 too ([synth-voice-output-stage](synth-voice-output-stage.md)).
+
 ## Port (opt-in `--synth-filter-drive`)
 
 `y = level * T(gain * x)` on the filter output **times the amp envelope and key velocity**, before the layer level, strip chain only. The first port applied the stage before the envelope (ASSUMED); the audio below refutes that.

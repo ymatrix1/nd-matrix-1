@@ -14,9 +14,14 @@ pub const SMP_ROW: usize = 7;
 /// Peak magnitude of the words delivered: per strip link and FX core, FX core 2 to core 1, the
 /// plain SY words per synth core (column 0), and the SMP words per FX core.
 #[derive(Clone, Default)]
-pub struct Levels(Arc<[[AtomicU32; 2]; SMP_ROW + 1]>);
+pub struct Levels(Arc<[[AtomicU32; 2]; SMP_ROW + 1]>, bool);
 
 impl Levels {
+    /// Empty peaks of a run with the FX cores at the firmware rate (`fw_rate`) or not.
+    pub(super) fn new(fw_rate: bool) -> Self {
+        Self(Arc::default(), fw_rate)
+    }
+
     pub(super) fn note(&self, row: usize, core: usize, word: u32) {
         let x = f32::from_bits(word).abs();
         if x.is_finite() {
@@ -33,6 +38,9 @@ impl Levels {
 /// Lines naming what arrived where, for the run report.
 pub fn report(levels: &Levels) -> String {
     let mut s = String::from("firmware routing, peak |word| delivered (fx1 / fx2):\n");
+    if levels.1 {
+        s.push_str("  fx cores at the firmware pass rate (NS4_LLE_FX_FW_RATE)\n");
+    }
     for (row, (source, ..)) in plan::SOURCES.iter().enumerate() {
         s.push_str(&format!(
             "  {source:<5} block {row}  {:.6} / {:.6}\n",
@@ -70,6 +78,8 @@ mod tests {
         }
         assert_eq!(levels.peak(2, 1), 0.5);
         assert_eq!(levels.peak(2, 0), 0.0);
+        assert!(!report(&levels).contains("firmware pass rate"));
+        assert!(report(&Levels::new(true)).contains("firmware pass rate"));
         let text = report(&levels);
         for (source, ..) in plan::SOURCES {
             assert!(text.contains(source), "{source}");

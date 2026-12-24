@@ -51,7 +51,7 @@ The runs of this note predate the SY flip of 2026-12-22 ([sy-pitch-sport3](sy-pi
 |---|---|---|
 | Sample layer with a non-zero octave: the oracle plays another pitch than the program asks | 39 programs, own group, not attributed | Sample-only dry colour median 27.1 dB (negative octave, 4), 11.3 dB (positive, 14), 5.6 dB (zero, 35). `Upright Bass` (octave -1): native 131 Hz, oracle two octaves above with the fixed pitch entry, one above with `--sy-pitch-link`. Synth layers show no split |
 | Fixed sample pitch entry does not bend | controller script uses `--sy-pitch-link` for sample programs | `Mm-Oh Choir Whl` bend: 0 cents without, +204 with (native +208) |
-| Piano release | piano tail gaps are not attributable | the oracle level rises after note off (`Felt Upright`: -28 to -22 dBFS) |
+| Piano release | piano tail gaps are not attributable | the oracle level rises after note off (`Felt Upright`: -28 to -22 dBFS). Rechecked 2026-12-24: it then decays ([lle-piano-release-recheck](lle-piano-release-recheck.md)) |
 | Piano tap is a unity stand-in | level-dependent effects (wah, compressor, amp) on piano are not trustworthy | section 2 |
 | 9 to 18 kHz on the firmware routing | synth, organ and sample colour medians include it: native is 26, 26 and 22 dB under the oracle there, piano (assumed routing) 0 dB. Not attributed: missing native treble or harness images. Read `colour9` beside `colour` | `B3 Reggae` dry: the oracle's 8 kHz band is 29 dB under its total, native's 99 dB under |
 | Timing of the SY and SMP rings | half of their frames are dropped | [lle-fx-routing](lle-fx-routing.md) s5, s6 (**ASSUMED** there) |

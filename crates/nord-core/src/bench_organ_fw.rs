@@ -4,7 +4,9 @@
 //! routines, so their cost is about a fixed number of operations per DSP call whatever the keys.
 //! These engines are the `typical` workload (Scene I, 10 keys held, default FX) with Organ A
 //! switched to the model and the stage on: `ns4 bench --scenario organ-bass` / `organ-farfisa` /
-//! `organ-b3` / `organ-b3-fast` measure the block cost against the 0.8 ms budget of the PRD.
+//! `organ-b3` / `organ-b3-fast` measure the block cost against the 0.8 ms budget of the PRD, and
+//! `organ-bass-off` is the Bass workload without its stage. `--fx-workers auto` adds the worker
+//! pool the app and the plugin use by default on Windows and Linux (D1164, D1201).
 
 use crate::engine::Stage4Engine;
 use crate::organ::{OrganModel, ToneWheelSource};
@@ -25,6 +27,18 @@ pub fn organ_fw_engine(sample_rate: f32, bass: bool, exact: bool) -> Stage4Engin
         o.tonewheel_source = ToneWheelSource::FarfisaWheels;
         o.set_farfisa_processor(true);
     }
+    press_chord(&mut e);
+    e
+}
+
+/// The Bass engine of [`organ_fw_engine`] with the firmware stage off, so the difference of the two
+/// block times is the stage alone (needs no OS update file).
+pub fn organ_bass_off_engine(sample_rate: f32) -> Stage4Engine {
+    let mut e = Stage4Engine::new(sample_rate);
+    let o = &mut e.organ_a;
+    o.model = OrganModel::B3;
+    o.b3_bass_mode = true;
+    o.tonewheel_source = ToneWheelSource::B3Wheels;
     press_chord(&mut e);
     e
 }
@@ -57,6 +71,9 @@ fn press_chord(e: &mut Stage4Engine) {
 mod tests {
     use super::*;
     use crate::bench::{run_engine, typical_engine, BenchConfig, Scenario};
+    use crate::fx_pool::FxPool;
+    use crate::midi::MidiEvent;
+    use std::sync::Arc;
 
     fn cfg() -> BenchConfig {
         BenchConfig {
@@ -86,6 +103,75 @@ mod tests {
             assert!(r.all_finite && r.peak > 0.0);
             assert_ne!(r.hash, typical.hash, "bass {bass}");
         }
+    }
+
+    /// Renders `FRAMES` frames of the Bass engine in blocks of `block`, with a key released and
+    /// one pressed at fixed frames.
+    fn bass_render(exact: bool, block: usize, workers: usize) -> Vec<u32> {
+        const FRAMES: usize = 4096;
+        let mut e = organ_fw_engine(48_000.0, true, exact);
+        if workers > 0 {
+            e.set_fx_pool(FxPool::new(workers, || {}).map(Arc::new));
+        }
+        let mut out = Vec::new();
+        let (mut l, mut r) = (vec![0.0f32; block], vec![0.0f32; block]);
+        for start in (0..FRAMES).step_by(block) {
+            for (at, on) in [(1024, false), (2048, true)] {
+                if start == at {
+                    e.handle_midi(if on {
+                        MidiEvent::NoteOn {
+                            channel: 0,
+                            note: 36,
+                            velocity: 100,
+                        }
+                    } else {
+                        MidiEvent::NoteOff {
+                            channel: 0,
+                            note: 55,
+                            velocity: 0,
+                        }
+                    });
+                }
+            }
+            e.process_block(&mut l, &mut r);
+            out.extend(l.iter().chain(&r).map(|s| s.to_bits()));
+        }
+        out
+    }
+
+    /// Left then right of every block, put back in frame order.
+    fn frames_of(samples: &[u32], block: usize) -> Vec<(u32, u32)> {
+        samples
+            .chunks(2 * block)
+            .flat_map(|c| c[..block].iter().copied().zip(c[block..].iter().copied()))
+            .collect()
+    }
+
+    #[test]
+    fn the_bass_stage_renders_the_same_on_workers_and_at_any_block_size() {
+        if !matches!(crate::organ::b3_bass_firmware_status(), Ok(true)) {
+            eprintln!("no OS update file: skipping the Bass worker comparison");
+            return;
+        }
+        let _flush = crate::flush_denormals::FlushDenormals::enable();
+        for exact in [true, false] {
+            let one = frames_of(&bass_render(exact, 128, 0), 128);
+            for (block, workers) in [(32, 0), (512, 0), (32, 3), (128, 3), (512, 3)] {
+                let got = frames_of(&bass_render(exact, block, workers), block);
+                assert!(
+                    got == one,
+                    "exact {exact}, block {block}, workers {workers}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_stage_off_workload_needs_no_update_file() {
+        let e = organ_bass_off_engine(48_000.0);
+        assert!(!e.organ_a.b3_bass_processor_on());
+        let r = run_engine(cfg(), e);
+        assert!(r.all_finite && r.peak > 0.0);
     }
 
     #[test]
