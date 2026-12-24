@@ -12,6 +12,7 @@ use crossbeam_channel::Receiver;
 use nord_core::bench::STANDALONE_MASTER_VOL;
 use nord_core::engine::Stage4Engine;
 use nord_core::flush_denormals::FlushDenormals;
+use nord_core::render_opts::FirmwareOptions;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -29,6 +30,8 @@ pub struct AudioCallback {
     last_start: Option<Instant>,
     /// Where spent program boxes and replaced sound banks go instead of being freed here.
     bin: Bin,
+    /// Switches to apply again once this many queued commands were taken (a rebuilt engine).
+    restore: Option<(usize, FirmwareOptions)>,
 }
 
 impl AudioCallback {
@@ -48,6 +51,7 @@ impl AudioCallback {
             boost_enabled: true,
             last_start: None,
             bin: Bin::inline(),
+            restore: None,
         }
     }
 
@@ -69,6 +73,20 @@ impl AudioCallback {
     pub fn with_garbage(mut self, bin: Bin) -> Self {
         self.bin = bin;
         self
+    }
+
+    /// Applies the switches again after the given number of commands: those were queued before
+    /// the engine was rebuilt and may hold older switches (`ControlLink::attach`).
+    pub fn with_restore(mut self, restore: Option<(FirmwareOptions, usize)>) -> Self {
+        self.restore = restore.map(|(opts, left)| (left, opts));
+        self
+    }
+
+    fn apply_due_restore(&mut self) {
+        if let Some((0, opts)) = self.restore {
+            opts.apply_exact(&mut self.engine);
+            self.restore = None;
+        }
     }
 
     /// Switches the one-time thread boost off (`--no-thread-boost`).
@@ -96,8 +114,13 @@ impl AudioCallback {
         }
         // The one-time boost is not part of the first block's timing.
         let t0 = Instant::now();
+        self.apply_due_restore();
         while let Ok(cmd) = self.rx.try_recv() {
             apply_realtime(cmd, &mut self.engine, &mut self.master_vol, &self.bin);
+            if let Some((left, _)) = &mut self.restore {
+                *left = left.saturating_sub(1);
+            }
+            self.apply_due_restore();
         }
         // GROUP / GLOBAL copies and the derived reverb routing: `render_frame` has no block start.
         self.engine.apply_fx_sharing();
@@ -192,6 +215,27 @@ mod tests {
             AudioCallback::new(standalone_engine(48_000.0), rx, channels, meter),
             tx,
         )
+    }
+
+    #[test]
+    fn older_queued_switches_cannot_undo_the_restored_ones() {
+        let spring = |cb: &AudioCallback| cb.engine.fx_chains[0].firmware_fx.spring_color;
+        let older = FirmwareOptions::default();
+        let newer = FirmwareOptions::legacy_all();
+        let mut data = [0.0f32; 64];
+        let (cb, tx) = callback(2);
+        tx.send(AudioCommand::SetFirmwareOptions(older)).unwrap();
+        let mut cb = cb.with_restore(Some((newer, 1)));
+        cb.run(&mut data, render_frame_to_f32);
+        assert!(!spring(&cb));
+
+        // a switch sent after the rebuild is newer still and stays
+        let (cb, tx) = callback(2);
+        tx.send(AudioCommand::SetFirmwareOptions(older)).unwrap();
+        tx.send(AudioCommand::SetFirmwareOptions(older)).unwrap();
+        let mut cb = cb.with_restore(Some((newer, 1)));
+        cb.run(&mut data, render_frame_to_f32);
+        assert!(spring(&cb));
     }
 
     #[test]

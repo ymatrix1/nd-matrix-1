@@ -55,7 +55,7 @@ pub(super) fn mix<F: Lane>(m: &mut Machine, r: &mut R, p: &Ptr, i7: u32) {
 
 #[cfg(test)]
 mod tests {
-    use super::super::lane::Exact;
+    use super::super::lane::{Exact, Lane};
     use super::super::tests::seeded;
     use super::*;
 
@@ -72,8 +72,8 @@ mod tests {
         m.wr(at(0xB_4100, -14), 0);
         m.wr(at(0xB_4100, -13), 0);
         let mut r: R = [0; 32];
-        r[0] = u64::from(0.25f32.to_bits()) << 8;
+        r[0] = Exact::constant(0.25f32.to_bits());
         mix::<Exact>(&mut m, &mut r, &p, 0xB_4100);
-        assert_eq!(f32::from_bits(w(r[0])), 4.0);
+        assert_eq!(f32::from_bits(Exact::word(r[0])), 4.0);
     }
 }

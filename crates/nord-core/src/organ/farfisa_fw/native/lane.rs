@@ -1,13 +1,13 @@
 //! Two lane (PEx, PEy) 40 bit float helpers and the DM window of the native Farfisa processor.
 //!
 //! A lane pair `[x, y]` is what one SIMD instruction of the firmware routine works on: element
-//! 0 is the word at an even address, element 1 the next word. Every operation is the rounding
-//! of [`crate::organ::b3_bass_fw::f40`] (VERIFIED against the SHARC by the oracle tests of
-//! `farfisa_fw`), applied per lane.
+//! 0 is the word at an even address, element 1 the next word. Registers hold the `f64` image
+//! of a 40 bit value and every operation is [`crate::organ::b3_bass_fw::exact`] (bit exact,
+//! VERIFIED against the SHARC by the oracle tests of `farfisa_fw`), applied per lane.
 
-use crate::organ::b3_bass_fw::f40;
+use crate::organ::b3_bass_fw::exact;
 
-/// A 40 bit float (`word << 8`).
+/// A register value: the `f64` image of a 40 bit float.
 pub(super) type F = u64;
 /// One value per PE.
 pub(super) type P = [F; 2];
@@ -22,15 +22,15 @@ pub(super) const LEN: usize = 0x640;
 
 #[inline(always)]
 pub(super) fn mul(a: F, b: F) -> F {
-    f40::mul(a, b)
+    exact::mul(a, b)
 }
 #[inline(always)]
 pub(super) fn add(a: F, b: F) -> F {
-    f40::add(a, b, false)
+    exact::add(a, b)
 }
 #[inline(always)]
 pub(super) fn sub(a: F, b: F) -> F {
-    f40::add(a, b, true)
+    exact::sub(a, b)
 }
 #[inline(always)]
 pub(super) fn mul2(a: P, b: P) -> P {
@@ -46,7 +46,7 @@ pub(super) fn sub2(a: P, b: P) -> P {
 }
 #[inline(always)]
 pub(super) fn pass2(a: P) -> P {
-    [f40::pass(a[0]), f40::pass(a[1])]
+    [exact::pass(a[0]), exact::pass(a[1])]
 }
 /// The same value on both lanes.
 #[inline(always)]
@@ -57,6 +57,18 @@ pub(super) fn bc(v: F) -> P {
 #[inline(always)]
 pub(super) fn lane_sum(p: P) -> F {
     add(p[0], p[1])
+}
+
+/// The register value of a stored float word.
+#[inline(always)]
+pub(super) fn float(word: u32) -> F {
+    exact::ld(word)
+}
+
+/// The stored word of a register value (the 8 extension bits are cut).
+#[inline(always)]
+pub(super) fn stored(v: F) -> u32 {
+    exact::st(v)
 }
 
 /// The DM window as 32 bit words, read and written as 40 bit floats.
@@ -83,7 +95,7 @@ impl Win {
     /// The float word at `a`.
     #[inline(always)]
     pub(super) fn f(&self, a: u32) -> F {
-        u64::from(self.word(a)) << 8
+        float(self.word(a))
     }
     /// Words `a` (PEx) and `a + 1` (PEy).
     #[inline(always)]
@@ -97,7 +109,7 @@ impl Win {
     }
     #[inline(always)]
     pub(super) fn put(&mut self, a: u32, v: F) {
-        self.set_word(a, (v >> 8) as u32);
+        self.set_word(a, stored(v));
     }
     /// Stores the lanes to `a` and `a + 1`.
     #[inline(always)]
@@ -115,23 +127,24 @@ mod tests {
     fn pairs_and_broadcasts_read_and_write_the_window() {
         let mut w = Win::zeroed();
         w.set_word(0xC_2800, 0x3F80_0000);
-        w.put_pair(0xC_2802, [0x3F80_0000 << 8, 0x4000_0000 << 8]);
-        assert_eq!(w.f(0xC_2800), 0x3F80_0000 << 8);
-        assert_eq!(w.pair(0xC_2802), [0x3F80_0000 << 8, 0x4000_0000 << 8]);
-        assert_eq!(w.bcast(0xC_2800), [0x3F80_0000 << 8; 2]);
+        let (one, two) = (float(0x3F80_0000), float(0x4000_0000));
+        w.put_pair(0xC_2802, [one, two]);
+        assert_eq!(w.f(0xC_2800), one);
+        assert_eq!(w.pair(0xC_2802), [one, two]);
+        assert_eq!(w.bcast(0xC_2800), [one; 2]);
         assert_eq!(w.word(0xC_2803), 0x4000_0000);
     }
 
     #[test]
     fn lane_ops_follow_the_scalar_rounding() {
-        let one = 0x3F80_0000u64 << 8;
-        let two = 0x4000_0000u64 << 8;
+        let one = float(0x3F80_0000);
+        let two = float(0x4000_0000);
         assert_eq!(add2([one, two], [one, one]), [two, add(two, one)]);
         assert_eq!(sub2([two, one], [one, one]), [one, 0]);
         assert_eq!(mul2([two, two], [two, one]), [mul(two, two), two]);
         assert_eq!(lane_sum([one, one]), two);
         assert_eq!(bc(one), [one, one]);
         // a denormal (exponent 0, fraction set) reads as zero
-        assert_eq!(pass2([one, 0x1234]), [one, 0]);
+        assert_eq!(pass2([one, float(0x1234)]), [one, 0]);
     }
 }

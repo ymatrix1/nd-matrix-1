@@ -17,7 +17,7 @@
 //! the same equations, and the oracle tests). Only the held keys have weights, so the 188 pairs
 //! per frame shrink to a handful.
 
-use super::lane::{add, mul, F};
+use super::lane::{add, float, mul, F};
 
 /// Pairs in sum 0 to 3. VERIFIED: loop counts 20, 23, 23, 22 of the routine give `2 L + 3` pairs;
 /// `43 + 49 + 49 + 47 = 188` pairs are the `0x178` weight words of the record (research s4.1);
@@ -55,19 +55,19 @@ impl Weights {
 
     /// Sets weight word `i` (0..376) from a 32 bit float word and rebuilds the pair lists.
     pub(super) fn set_word(&mut self, i: usize, word: u32) {
-        self.w[i] = u64::from(word) << 8;
+        self.w[i] = float(word);
         self.rebuild();
     }
 
     /// Sets weight word `i` without rebuilding the lists (call [`Self::rebuild`] after a run).
     pub(super) fn set_word_lazy(&mut self, i: usize, word: u32) {
-        self.w[i] = u64::from(word) << 8;
+        self.w[i] = float(word);
     }
 
-    /// The weight word `i` as stored (`word << 8`).
+    /// The weight word `i` as stored.
     #[cfg(test)]
     pub(super) fn word(&self, i: usize) -> u32 {
-        (self.w[i] >> 8) as u32
+        super::lane::stored(self.w[i])
     }
 
     pub(super) fn rebuild(&mut self) {
@@ -77,7 +77,7 @@ impl Weights {
                 let list = &mut self.nz[k][lane].0;
                 for q in 0..PAIRS[k] {
                     // a float with a zero exponent is a zero, whatever its fraction
-                    if (self.w[WBASE[k] + 2 * q + lane] >> 31) & 0xFF != 0 {
+                    if (self.w[WBASE[k] + 2 * q + lane] >> 52) & 0x7FF != 0 {
                         list[n] = q as u8;
                         n += 1;
                     }
@@ -179,8 +179,8 @@ mod tests {
             let mut ring3 = [0u64; RING];
             for k in 0..RING {
                 let z = xorshift(&mut s).is_multiple_of(7);
-                ring[k] = if z { 0 } else { u64::from(word(&mut s)) << 8 };
-                ring3[k] = u64::from(word(&mut s)) << 8;
+                ring[k] = if z { 0 } else { float(word(&mut s)) };
+                ring3[k] = float(word(&mut s));
             }
             for k in 0..4 {
                 assert_eq!(
@@ -197,12 +197,12 @@ mod tests {
         let mut w = Weights::new();
         w.set_word(5, 0x0000_1234); // exponent 0: skipped
         w.set_word(282, 0x3F80_0000); // sum 3, pair 0, lane 0
-        let one = 0x3F80_0000u64 << 8;
+        let one = float(0x3F80_0000);
         let (mut ring, mut ring3) = ([0u64; RING], [0u64; RING]);
         ring[4] = one; // sum 3 must not read this
-        ring3[4] = 0x4000_0000u64 << 8;
+        ring3[4] = float(0x4000_0000);
         assert_eq!(w.sum(0, &ring, &ring3), [0, 0]);
-        assert_eq!(w.sum(3, &ring, &ring3), [0x4000_0000u64 << 8, 0]);
+        assert_eq!(w.sum(3, &ring, &ring3), [float(0x4000_0000), 0]);
         assert_eq!(w.word(282), 0x3F80_0000);
     }
 }

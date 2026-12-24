@@ -34,7 +34,7 @@ Replacing the 4' weight by `W_perc` alone leaves the partial in the dry sum: it 
 
 ## Implications
 
-- `--b3-percussion-weights on` now follows the processor. Off (default) and `render_hash` are unchanged.
+- `--b3-percussion-weights on` now follows the processor. On by default with a readable OS update file since D1314a; off, and without the file, the render is unchanged.
 - The level of the partial against the drawbars is measured, so the `0.12` anchor is not used with this option.
 
 ## Follow-ups

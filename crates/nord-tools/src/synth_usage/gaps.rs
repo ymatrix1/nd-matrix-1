@@ -124,7 +124,7 @@ pub const GAPS: &[Gap] = &[
         test: |l| l.any("osc.analog.wave", &PLACEHOLDER_WAVES) },
     Gap { id: "G18", title: "Vibrato WHL and A.T. are not wired to the controllers (fixed in the engine, population only)", audibility: 4,
         test: |l| l.any("vibrato.mode", &["WHL", "A.T."]) },
-    Gap { id: "G19", title: "Synth SUSTPED program bit: off in the offline default, applied by the app and plugin (population only)", audibility: 3,
+    Gap { id: "G19", title: "Synth SUSTPED program bit: applied by the engine, offline renders, app and plugin (population only)", audibility: 3,
         test: |l| l.is("layer.sustped", "on") },
     Gap { id: "G20", title: "Master Clock sync: arpeggiator tempo coupling open (OQ39); a stored LFO sync flag is not applied by the program import", audibility: 3,
         test: |l| l.is("arp.mst_clk", "on") || l.is("lfo.mst_clk", "on") },
@@ -227,11 +227,11 @@ mod tests {
         use nord_core::render_opts::FirmwareOptions;
         let title = |id: &str| GAPS.iter().find(|g| g.id == id).unwrap().title;
         // A default flip here makes the title stale: update both together.
-        assert!(!FirmwareOptions::default().synth_sustain_pedal);
-        assert!(title("G19").contains("off in the offline default"));
+        assert!(FirmwareOptions::default().synth_sustain_pedal);
+        assert!(title("G19").contains("applied by the engine, offline renders"));
         let fx = std::hint::black_box(FirmwareFx::DEFAULT);
         assert!(fx.reverb && fx.lp24 && fx.mod2);
-        assert!(!fx.delay_analog_fw && !fx.delay_ping_pong);
+        assert!(!fx.delay_analog_fw && !fx.delay_line);
         assert!(title("G31").contains("firmware reverb on"));
     }
 

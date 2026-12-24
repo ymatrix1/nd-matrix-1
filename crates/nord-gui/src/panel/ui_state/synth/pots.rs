@@ -15,8 +15,9 @@ pub const FREQ_MAX: f32 = 15_000.0;
 /// ASSUMED: LFO rate log scale 0.05 .. 40 Hz (the host parameter range in `synth_mod_params.rs`).
 pub const LFO_MIN: f32 = 0.05;
 pub const LFO_MAX: f32 = 40.0;
-/// ASSUMED: glide seconds per octave `4 n^2` (the host range 0..4 with a skewed taper).
-pub const GLIDE_MAX: f32 = 4.0;
+/// ASSUMED: glide seconds per octave `2 n^2`, the program load's Glide knob law, so the top of the
+/// pot is knob 10 and the whole travel moves the firmware glide law (D1314).
+pub const GLIDE_MAX: f32 = nord_core::synth_params::GLIDE_MAX_SEC_PER_OCTAVE;
 
 /// Pot positions and pick-up trackers.
 #[derive(Debug, Clone, PartialEq)]

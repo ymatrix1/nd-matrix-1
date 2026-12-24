@@ -134,7 +134,7 @@ Each configuration takes its own work directory, so the files keep the untagged 
 cargo run --release -p nord-tools --bin lle_census_native -- "$BACKUP" "$WORK" --event 1500:on:60:100 --event 9500:off:60 --ticks 14000 --organ-only --pipe2-wave on
 ```
 
-The other configurations replace `--pipe2-wave on` with the options of the table above (none for the default). `BACKUP` is the factory bank, `NS4_WAVE_TABLES` the OS update file, `LLE` the oracle image directory of [lle-full-program-census](lle-full-program-census.md). The oracle renders and the score (run in `tools/`, after `cargo build --release -p nord-tools --bin lle_engine_run`):
+The other configurations replace `--pipe2-wave on` with the options of the table above (none for the default). `BACKUP` is the factory bank, `NS4_WAVE_TABLES` the OS update file, `LLE` the oracle image directory of `lle-full-program-census` (that note is not in the repository). The oracle renders and the score (run in `tools/`, after `cargo build --release -p nord-tools --bin lle_engine_run`):
 
 ```bash
 python -c 'import sys, pathlib, lle_full_census as c, lle_census_audio as a

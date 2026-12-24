@@ -4,6 +4,7 @@
 //! Usage: `cargo run --release -p nord-tools --bin piano_layer_dry -- <backup.ns4b>
 //! <program.ns4p> <a|b> <out.f32> [--note N] [--velocity V] [--frames F] [--rate HZ]`.
 //! The output is stereo `L R` f32 little endian at `--rate` (default: the SMP interrupt rate).
+//! The engine's own option flags (`--piano-slew-fw`, ...) apply too; without any, the default.
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -95,7 +96,7 @@ fn main() -> Result<(), String> {
             &refs.piano_a
         },
     )?;
-    let opts = FirmwareOptions::default();
+    let opts = FirmwareOptions::from_args(&args)?;
     let mut engine = build_engine_at(rate, &prog, &refs, &pianos, &synths, &opts);
     let audio = render_layer(&mut engine, layer_b, note, velocity, frames);
     std::fs::write(out, audio).map_err(|e| format!("{out}: {e}"))
@@ -111,6 +112,15 @@ mod tests {
         let out = render_layer(&mut engine, false, 60, 100, 16);
         assert_eq!(out.len(), 16 * 8);
         assert!(out.iter().any(|&b| b != 0), "the built-in tone sounds");
+    }
+
+    #[test]
+    fn own_arguments_leave_the_engine_options_at_their_defaults() {
+        let args = |v: &[&str]| v.iter().map(|a| a.to_string()).collect::<Vec<_>>();
+        let parse = |v: &[&str]| FirmwareOptions::from_args(&args(v)).unwrap();
+        let own = parse(&["x.ns4b", "p.ns4p", "a", "out.f32", "--note", "60"]);
+        assert!(!own.piano_slew);
+        assert!(parse(&["--piano-slew-fw"]).piano_slew);
     }
 
     #[test]

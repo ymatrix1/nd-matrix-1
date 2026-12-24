@@ -6,7 +6,7 @@
 //! | Natural | the key picks the zone and the velocity of the level | the same |
 //! | No Dyn | every note plays like [`NO_DYN_VELOCITY`] | only the zone does; amp and filter velocity follow the key |
 //! | Fast Atk | starts [`FAST_ATK_SKIP_SEC`] into the zone | starts at the stroke's own position |
-//! | both | No Dyn and Fast Atk | as Fast Atk (the key picks the zone too) |
+//! | stored 3 | as No Dyn and Fast Atk | as Fast Atk (the key picks the zone too) |
 //!
 //! VERIFIED (run, `tools/sample_dyn_check.py`): the stored `kSmpDynamic` words 1 and 2 set the DSP's
 //! No Dyn word, 0 and 3 clear it, and it forces the velocity weight of the sample's own `\0sty`
@@ -28,13 +28,14 @@ pub enum SampleDynamics {
     /// Skip the natural attack of the recording.
     FastAtk,
     /// Stored value 3 (`kSmpDynamic` is a 2 bit field, `arm-edit-params.csv` row 361, range
-    /// `0..=3`): both options. ASSUMED: the panel has three entries and the factory bank stores 3
-    /// on 5 layers, all with a non-zero Amp attack, as the Fast Atk layers have.
+    /// `0..=3`). The default engine plays it as both options (ASSUMED). The DSP does not: 3 starts
+    /// like Fast Atk and leaves the No Dyn word clear (VERIFIED, run, `tools/sample_dyn_check.py`),
+    /// which `sample_pitch_fw` follows.
     NoDynFastAtk,
 }
 
 impl SampleDynamics {
-    /// Panel index `0..=3` (Natural, No Dyn, Fast Atk, both: the stored word of a program load);
+    /// Panel index `0..=3` (Natural, No Dyn, Fast Atk, [`Self::NoDynFastAtk`]: the stored word);
     /// anything above is Natural.
     pub fn from_index(i: u8) -> Self {
         if i <= 3 {
@@ -44,7 +45,8 @@ impl SampleDynamics {
         }
     }
 
-    /// The stored `kSmpDynamic` word `0..=3` of a program (bit 0 No Dyn, bit 1 Fast Atk).
+    /// The stored `kSmpDynamic` word `0..=3` of a program. The names are the engine's: in the DSP
+    /// words 2 and 3 start at Fast Atk's frame and words 1 and 2 (not 3) set the No Dyn word.
     pub fn from_stored(v: u8) -> Self {
         match v & 3 {
             1 => Self::NoDyn,
@@ -166,7 +168,7 @@ mod tests {
     }
 
     #[test]
-    fn the_stored_two_bit_word_maps_to_the_options_and_value_three_is_both() {
+    fn the_stored_two_bit_word_maps_to_the_four_options() {
         let all: Vec<_> = (0..=3).map(SampleDynamics::from_stored).collect();
         assert_eq!(
             all,

@@ -372,23 +372,30 @@ mod tests {
     /// shelf output (both VERIFIED against the oracle, `tools/fx_vs_oracle.py` `EQ2-*`, `EQ4-*`).
     #[test]
     fn the_four_frame_stack_agrees_with_the_two_frame_one_until_bass_and_mid_meet() {
-        let gains = |bass: f32, mid: f32, treble: f32, cycles: f32| {
-            let mut two = FwEqStage::new(bass, mid, treble, 64.0);
-            let mut four = FwEqStage::with_frames(4, bass, mid, treble, 64.0);
-            assert_eq!((two.frames(), four.frames()), (2, 4));
-            (gain_db(&mut two, cycles), gain_db(&mut four, cycles))
-        };
-        for (bass, mid, treble) in [(40.0f32, 0.0, 0.0), (0.0, 50.0, -30.0), (-60.0, 0.0, 60.0)] {
-            for cycles in [0.001f32, 0.01, 0.05, 0.2, 0.4] {
-                let (a, b) = gains(bass, mid, treble, cycles);
-                assert!(
-                    (a - b).abs() < 0.01,
-                    "{bass} {mid} {treble} {cycles}: {a} {b}"
-                );
+        // both word sources: `eq_unit_calls` and `eq_word_laws` are on together by default
+        for laws in [false, true] {
+            let gains = |bass: f32, mid: f32, treble: f32, cycles: f32| {
+                let mut two = FwEqStage::with_words(laws, 2, bass, mid, treble, 64.0);
+                let mut four = FwEqStage::with_words(laws, 4, bass, mid, treble, 64.0);
+                assert_eq!((two.frames(), four.frames()), (2, 4));
+                (gain_db(&mut two, cycles), gain_db(&mut four, cycles))
+            };
+            for (bass, mid, treble) in [(40.0f32, 0.0, 0.0), (0.0, 50.0, -30.0), (-60.0, 0.0, 60.0)]
+            {
+                for cycles in [0.001f32, 0.01, 0.05, 0.2, 0.4] {
+                    let (a, b) = gains(bass, mid, treble, cycles);
+                    assert!(
+                        (a - b).abs() < 0.01,
+                        "{laws} {bass} {mid} {treble} {cycles}: {a} {b}"
+                    );
+                }
             }
+            let (a, b) = gains(-60.0, -60.0, 0.0, 0.001);
+            assert!(
+                (a - b).abs() > 0.3,
+                "{laws}: bass and mid together: {a} {b}"
+            );
         }
-        let (a, b) = gains(-60.0, -60.0, 0.0, 0.001);
-        assert!((a - b).abs() > 0.3, "bass and mid together: {a} {b}");
     }
 
     #[test]

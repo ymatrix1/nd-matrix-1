@@ -66,6 +66,8 @@ Synth over organ, dB at the same Hz:
 
 The drive sections of the synth unit (its own words, at `2F`) give the organ sections' response at the same Hz within 0.4 dB for types 1 to 5, with the same drive scalars, so the 6 dB comes from the cabinet. Type 6 differs above 8 kHz (15 kHz: -20 against -28 dB). EMPIRICAL: computed from the captured words, not run in the oracle.
 
+**No level word in the amp type messages takes it back** (2026-12-24). The type switch of synth unit 0 and piano unit 4 (`fx_clients.py --slot Amp --units 0` / `4`, `--types-only`) sends the same ten drive scalars (synth `DM 0xC1ACD`, `0xC1AD5..0xC1AE1`; piano `DM 0xC1C11`, `0xC1C19..0xC1C25`: 0.28, -0.63, 0.63, -0.63, 0.62, 0.5557, 0.62, -0.48, 0.2982, 0.6). The other words that differ are biquad banks, FIR taps, the cabinet gain and routine or state pointers. A later stage that is the same with the amp on and off cannot change the amp-on against amp-off level. VERIFIED for the words; the level through the installed chain is s6. No recording exists.
+
 ## 4. Into the engine (ASSUMED step)
 
 The engine runs the amp stage at `F`. When the update file is read, the `2F` impulse response is band limited by a windowed sinc half band and every second sample kept, 400 taps, run by the existing convolver. How the firmware itself returns from `2F` to `F` is not traced, so the ideal band limit is ASSUMED.
@@ -85,15 +87,42 @@ Test: `fx::fw_synth_cab::tests::with_an_update_file_the_real_cabinets_keep_their
 | Leslie processor `0x1256AD` and its cabinet calls | Already ported word for word (`fx/fw_leslie*.rs`, [fx-leslie](fx-leslie.md)) |
 | Leslie ring advance between calls, feed, level | Open: hardware behaviour that no image states ([fx-leslie](fx-leslie.md)) |
 
+## 6. Level through the installed chain (end to end)
+
+Added 2026-12-24.
+
+The program `J3 Soul Lead` recalled by the ARM with its FX stages installed (`lle_golden` with `NS4_LLE_BOOT_POOLS=1`) puts `0x123798`, AMP_EQ, COMP, DELAY and a reverb on the synth A bus of FX core 1. `tools/fx_synth_cab_chain.py` runs that state in `sharc-fxlive --fir-accel` with a sine (amplitude 0.05) on the synth A input, and reads the bus after the pass, with the cabinet slot as installed or on the null stub:
+
+| Hz | installed - no amp | cabinet through the chain | cabinet computed from its words |
+|---|---|---|---|
+| 250 | 12.07 | -6.33 | -6.74 |
+| 1000 | 17.88 | -0.94 | -0.90 |
+| 3000 | 19.75 | 0.92 | 0.87 |
+
+(dB, VERIFIED run, one program, one cabinet: type 5 / 6 by its delay of 121.)
+
+**No later stage takes the cabinet's gain back**: the whole chain passes it, so the synth cabinet's 6 dB over the organ and piano one (s3) is the firmware's level. The 0.4 dB at 250 Hz is not explained; the drive ahead of the cabinet is nonlinear and was not ruled out.
+
+Limits: on the chip core 2 kicks the accelerator for both cores; here core 1's six channels are kicked in the same pass of eight (ASSUMED stand-in, as s2). The level is read on the bus, ahead of the master stage, which is common to amp on and off. The `2F` to `F` step of the port (s4) stays ASSUMED. No hardware recording.
+
+```bash
+python tools/arm_bulk_tables.py capture CODE SRAM --eeprom PROGRAM.eeprom --out target/bulk_P   # arm_program_load.build_image
+# DIR: FX/, PNO/ and arm/bank0_{CODE,SRAM}.bin of the LLE image directory, then this program:
+cp target/bulk_P/boot_log.jsonl DIR/; cp PROGRAM.eeprom DIR/arm/eeprom-organ.bin
+NS4_LLE_BOOT_POOLS=1 lle_golden --dir DIR --scenario pno-key --ticks 1500 --write --pins /tmp/pins --wav DIR/wav
+python tools/fx_stage_order.py DIR/wav/pno-key_1500 --script fx1.script
+python tools/fx_synth_cab_chain.py FX/core1_sram.bin fx1.script --work /tmp/cab
+```
+
 ## Implications
 
-- `--fx-synth-cab` (`FirmwareFx::synth_cab`, opt-in) gives the synth layers this cabinet. It needs `NS4_WAVE_TABLES`. Default audio is unchanged.
-- Turning it on by default would raise synth layers with an amp by about 6 dB, which needs guard numbers and the owner's approval (D22).
+- `--fx-synth-cab` (`FirmwareFx::synth_cab`, opt-in) gives the synth layers this cabinet. It needs `NS4_WAVE_TABLES`. Default audio is unchanged. Where the switch is set without the parser and no file is usable, the synth layers keep the organ and piano cabinet and `Stage4Engine::synth_cab_missing` reports it. A warning is printed once on the setup paths only; `apply_exact` (standalone, plugin) does not warn, so a host must read the query.
+- Turning it on by default raises synth layers with an amp by about 6 dB. That is the firmware's level (s6); it still needs guard numbers and the owner's approval (D22).
 - The piano units install routine A and get the organ unit's cabinet words (VERIFIED, [fx-type-map](fx-type-map.md) s10), so the organ response stands for piano layers.
 
 ## Follow-ups
 
 1. A recording of a synth layer with an amp, to confirm the level.
-2. Whether a later stage of the synth unit takes the 6 dB back (the unit's output gain is not traced here).
+2. Done (s6): the installed chain passes the cabinet's gain. Left: the other two cabinets through the chain.
 3. The type 6 drive sections above 8 kHz.
 4. The `2F` to `F` step in the firmware mix.

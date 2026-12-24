@@ -151,7 +151,7 @@ Two oracle limits found on the way, both for the core lane: (1) `0x1245D7`, `0x1
 | `timbre_lp`, `timbre_bp_state`, `timbre_low_lp` (`piano.rs:1248`) | `0x1229B3` (FIR + 3 first-order sections + smoothed gains `c = 0.001`), biquad banks | no numeric tie | model `0x1229B3` once its coefficients (`pm(i9)` block at `DM(0x95E46..)`) are captured from the ARM |
 | `dyn_comp_env` compressor (`piano.rs:1394`) | library compressor classes of FX ([fx-dsp-map](fx-dsp-map.md) s5) | none found in the 9 PNO-only routines | locate the compressor in the 36 library routines (log2 estimate class), tie to `Dyn Comp` 1..3 |
 | `unison_detune_ratio` (`piano.rs:1283`) | oscillator copies spread 1.89 cent rms ([organ-tonewheel-bank](organ-tonewheel-bank.md) s4) | different unit (fixed ratio per mode vs per-element spread) | revisit after the role is settled |
-| pedal noise (`pedal_noise_env`) | none | no PNO routine is noise-like (no LCG) except the three random sample-and-hold generators of [pno-dsp-map](pno-dsp-map.md) s3 step 8 | check whether the generators drive the hammer/pedal noise |
+| pedal noise (`piano/pedal_noise/`) | none | no PNO routine is noise-like (no LCG) except the three random sample-and-hold generators of [pno-dsp-map](pno-dsp-map.md) s3 step 8 | check whether the generators drive the hammer/pedal noise |
 | output EQ and gains | fs/4 biquad banks (3) | cut-off identical in all copies | the banks are 2x oversampling filters; add the oversampling pair to the render path only when a per-block comparison exists |
 
 Provenance for new constants in code: use the tags of this note (shape counts are EMPIRICAL; the filter constants `0.3456 / 0.1152 / 4.3402` are VERIFIED as immediates of the listed routines but their meaning is ASSUMED).

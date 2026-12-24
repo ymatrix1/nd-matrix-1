@@ -107,6 +107,8 @@ fn matched_chain_is_finite_silent_for_silence_and_only_affects_firmware_amps() {
         let mut fx = LayerFxChain::new(48_000.0);
         fx.bypass_reverb = true;
         fx.amp_cabinet = AmpCabinet::ToRotary;
+        // the EQ and compressor follow the same switch with `eq_comp_rate`
+        fx.firmware_fx.eq_comp_rate = false;
         fx.set_fx_rate_match(on);
         (0..300)
             .map(|n| fx.process_frame([(n as f32 * 0.1).sin() * 0.3; 2]))

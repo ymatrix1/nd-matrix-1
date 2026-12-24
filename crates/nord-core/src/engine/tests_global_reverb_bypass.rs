@@ -11,6 +11,8 @@ fn engine(bypass: &[usize], global: bool) -> Stage4Engine {
     for fx in e.fx_chains.iter_mut() {
         fx.reverb_model = ReverbModel::Hall;
         fx.reverb_mix = 1.0;
+        // the two blocks compared are shorter than reverb plus the EQ rate converter's latency
+        fx.firmware_fx.eq_comp_rate = false;
     }
     for &i in bypass {
         e.fx_chains[i].bypass = true;

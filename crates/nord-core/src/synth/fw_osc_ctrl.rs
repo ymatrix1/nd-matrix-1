@@ -1,4 +1,4 @@
-//! Firmware Osc Ctrl of a voice: knob, LFO and oscillator envelope (opt-in
+//! Firmware Osc Ctrl of a voice: knob, LFO and oscillator envelope (default since D1314b,
 //! `--synth-fw-osc-ctrl`, `SynthLayer::fw_osc_ctrl`, strip chain only).
 //!
 //! Spec: `docs/specs/synth-engine.md` section 4.9; evidence

@@ -1,0 +1,122 @@
+# Piano voice level per sound, before the fader
+
+- **Checked:** 2026-12-23
+- **Sources:** all 38 `.npno` files of the factory backup (OS v1.66); `tools/piano_sound_bus.py` (LLE SMP layer A bus against `piano_layer_dry`); ARM runs of the boot program on the emulator (SMP level words at DM `0x9252A`); disassembly of the stroke selector `0xC00A2A54`; [smp-slew](smp-slew.md) s6.
+- **Question:** why does the native-against-LLE piano level differ from one sound to another?
+
+No hardware capture was used. Nothing was tuned to a clip.
+
+## 1. Method
+
+One factory program with only piano layer A (Bank A, Astoria Grand) has that layer's sound swapped for each of the 38 pianos, so only the sound differs between runs. Key 60 is held. The native render is aligned to the bus by cross-correlation. The gain per window is `10 log10` of the energy ratio, LLE over native. The expected constant is `20 log10(0.4375 / 0.55) = -1.99 dB`: the LLE bus carries `2 x 0.21875 x level x sample`, the native voice `0.55 x level x sample`.
+
+## 2. Result
+
+Gain in the window 10 to 30 ms after the onset, median (range) per class:
+
+| Class | Sounds | Default | Both switches | Both and `--piano-slew-fw` |
+|---:|---:|---:|---:|---:|
+| 1 | 1 | -8.19 | -2.01 | -1.99 |
+| 2 | 9 | -8.27 (-8.56..-7.82) | -2.04 (-2.06..-1.99) | -1.99 (-2.00..-1.98) |
+| 3 | 2 | -8.80 (-9.00..-8.60) | -2.07 (-2.09..-2.05) | -1.99 |
+| 4 | 1 | -1.99 | -1.99 | -1.99 |
+| 5 | 7 | -8.02 (-8.21..-7.77) | -2.03 (-2.04..-2.03) | -1.99 (-1.99..-1.98) |
+| 6 | 7 | -7.84 (-8.09..-7.47) | -2.04 (-2.07..-2.00) | -1.99 (-2.01..-1.99) |
+| 7 | 3 | +2.36 (+2.29..+2.36) | -2.06 (-2.12..-2.06) | -1.99 |
+| 14 | 4 | -2.00 (-2.02..-1.99) | -2.00 (-2.02..-1.99) | -1.99 (-1.99..-1.98) |
+| 15 | 2 | -1.99 | -1.99 | -1.99 |
+| 16 | 2 | -2.08 (-2.18..-1.99) | -2.08 (-2.18..-1.99) | -1.99 |
+
+Sounds within 0.5 dB of the constant, of 38:
+
+| Window | Default | Both switches | Both and `--piano-slew-fw` |
+|---|---:|---:|---:|
+| 0 to 10 ms | 9 | 38 | 38 |
+| 10 to 30 ms | 9 | 38 | 38 |
+| 87.5 to 237.5 ms | 8 | 32 | 38 |
+
+- With the default engine the gain depends on the class: the single-voice classes (4, 14, 15, 16) sit at the constant, the two-voice classes (1, 2, 3, 5, 6) 6 to 7 dB under it, the harpsichords (7) 4.4 dB over it.
+- With both switches the later window drifts on 6 sounds (up to 1.42 dB): the native envelope is not the SMP gain.
+- With both switches and `--piano-slew-fw` all 38 sounds are within 0.05 dB of the constant in all three windows. The waveform correlation is above 0.94 except the French Harpsichord and the Ital Harpsich 1B Long in the held window (0.73 and 0.90, at the same energy; not examined).
+
+## 3. Causes
+
+### 3.1 The muted extra voice
+
+Classes 1, 2, 3, 5 and 6 start two voices. The firmware writes the ramp of the first one as 0 and the SMP mutes it (VERIFIED, [smp-slew](smp-slew.md) s6). The default engine plays it at its level word. The slew and SMP-unit paths already skip it.
+
+### 3.2 Harpsichord `X >> 2`
+
+The stroke selector computes the velocity word of the level law as:
+
+```text
+X = clamp((this[0x28] + this[0x30]) [>> 2 when P[0x44] != 0], 0, 249)      0xC00A2A74 (ldrb), 0xC00A2A98 (asrne)
+```
+
+`P[0x44]` read at `0xC00A2A74` on the emulator:
+
+| Sound | Class | `P[0x44]` |
+|---|---:|---:|
+| French Harpsi 1D | 7 | 1 |
+| Ital Harpsich 1B Long | 7 | 1 |
+| Clavinet D6 | 4 | 0 |
+| Velvet Grand Med | 5 | 0 |
+| Ballad EP1 Med | 15 | 0 |
+| Marimba | 16 | 0 |
+
+The level method's `X` for French Harpsichord against Clavinet D6, at velocities 1, 10, 20, 30, 50, 64, 75, 85, 90, 95, 105, 110, 115, 118: 42/170, 37/151, 33/133, 29/116, 21/86, 16/66, 13/52, 10/40, 8/34, 7/28, 4/17, 2/11, 1/6, 0/3. All 14 equal `X >> 2`. Since the level index holds `2X`, at velocity 100 under Touch Heavy (the base program) the difference is 44 index steps (`2^(44/60)`, +4.42 dB).
+
+The native law with the shift equals the ARM's SMP word for both probed harpsichords at 4 key / velocity pairs each (test `harpsichord_words_equal_the_arm`, skipped without the backup). It also explains the flat velocity slope of [lle-layer-gain-slopes](lle-layer-gain-slopes.md) for the French Harpsichord (LLE 0.057 against native 0.251).
+
+Stroke selection uses the unshifted position.
+
+## 4. Switches and reach
+
+| Switch | Effect | Factory programs with the class in an enabled piano layer |
+|---|---|---:|
+| `--firmware-piano-extra-mute` | extra voice not started (classes 1, 2, 3, 5, 6) | 250 of the 272 programs that play a piano |
+| `--firmware-piano-harpsichord-touch` | `X >> 2` (class 7) | 3 (`Continuo`, `French Harpsi`, `Forlorn Whl`) |
+
+The counts come from:
+
+```bash
+cargo run --release -p nord-tools --bin program_sweep -- B.ns4b --frames 64 > sweep.jsonl
+python tools/piano_sound_bus.py --ns4b B.ns4b --census sweep.jsonl
+```
+
+- With the extra voice not started, the String Res stroke choice of grands and uprights has nothing to act on at note-on.
+- The harpsichord shift also reaches the engine's default key-up sample, which follows the voice amplitude. The firmware key-up level uses its own `X = 5` and is not shifted here.
+
+Both are off by default and in no bundle (D22); the default render is byte-identical (checked on the Velvet Grand, French Harpsichord and Marimba runs).
+
+## 5. Reproduce
+
+```bash
+cargo build --release -p nord-sharc --bin sharc-live
+```
+
+```bash
+cargo build --release -p nord-tools --bin piano_layer_dry
+```
+
+```bash
+uv run --with unicorn --with capstone python tools/piano_sound_bus.py \
+  --base "factory_programs/Program/Bank A/Astoria Grand.ns4p" --ns4b B.ns4b \
+  --fw-dir target/fw_unpacked --eeprom target/oled/eeprom.bin --smp target/oracle/smp.bin \
+  --out target/sound-bus
+```
+
+Add `--native-flag=--firmware-piano-extra-mute` (and so on) for the other columns. The LLE captures are reused. The default and both-switches columns used a `sharc-live` built at `232947fd5`; Velvet Grand, French Harpsichord, Marimba and Wurlitzer 2 read the same with one built at `f77fa2aaa`. The `--piano-slew-fw` column was rerun on all 38 sounds with `sharc-live` and `piano_layer_dry` built at `d2e16a101` (`main` with D1383): every sound stays within 0.05 dB of -1.99 dB in all three windows.
+
+## Implications
+
+- The part of the native-against-LLE level spread that follows the sound has two causes, both readable in the firmware. The rest is one constant.
+- Making either switch the default is the owner's call (D22, [D1403](../decisions/D1403-muted-extra-voice-and-harpsichord-x-are-opt-in.md)). The extra mute lowers most piano programs by about 6 dB in the attack, which also moves the piano against the other engines.
+
+## Follow-ups
+
+1. Which code sets `P[0x44]`. The link to class 7 is ASSUMED from the six sounds above (and the third harpsichord, `Ital Harpsich 1D Lute`, giving the same +4.42 dB).
+2. Dyn Comp on a harpsichord: the shift is applied after the pair; not run (the firmware gates Dyn Comp off for harpsichords).
+3. Whether the ARM shifts the key-up level's `X = 5` on a harpsichord: not probed.
+4. The level of program settings (the rest of the spread in [piano-layer-b-bus](piano-layer-b-bus.md)), and the later windows under the engine envelope.
+5. The harpsichord waveform correlation in the held window.

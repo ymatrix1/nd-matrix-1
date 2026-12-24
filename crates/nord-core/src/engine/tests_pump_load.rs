@@ -74,8 +74,14 @@ fn only_the_pump_types_load_the_clock() {
     let mut prog = program(73, true, true, 126.0);
     prog.synth.fx_a.mod1_type_raw = 0; // A-PAN keeps its free running engine model
     let mut engine = Stage4Engine::new(48_000.0);
+    legacy_mod1_clock().apply_to(&mut engine);
     engine.apply_program(&prog);
     assert!(engine.fx_chains.iter().all(|c| c.mod1_sync_beats.is_none()));
+}
+
+fn legacy_mod1_clock() -> crate::render_opts::FirmwareOptions {
+    crate::render_opts::FirmwareOptions::from_args(&["--legacy-mod1-clock".to_string()])
+        .expect("flag")
 }
 
 #[test]
@@ -94,7 +100,7 @@ fn the_stored_rate_selects_the_captured_division() {
 }
 
 #[test]
-fn an_auto_pan_keeps_the_stored_division_for_the_opt_in_before_or_after_the_load() {
+fn an_auto_pan_keeps_the_stored_division_for_the_switch_before_or_after_the_load() {
     let mut prog = program(73, true, true, 126.0);
     prog.synth.fx_a.mod1_type_raw = 0;
     let chain_of = |engine: &Stage4Engine| {
@@ -108,6 +114,7 @@ fn an_auto_pan_keeps_the_stored_division_for_the_opt_in_before_or_after_the_load
         .expect("flag");
 
     let mut after = Stage4Engine::new(48_000.0);
+    legacy_mod1_clock().apply_to(&mut after);
     after.apply_program(&prog);
     let i = chain_of(&after);
     assert_eq!(after.fx_chains[i].mod1_sync_beats, None);

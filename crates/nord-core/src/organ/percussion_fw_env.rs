@@ -1,4 +1,4 @@
-//! Opt-in firmware percussion envelope and levels (`--b3-percussion-envelope on`).
+//! Firmware percussion envelope and levels, default since D1314a (`--b3-percussion-envelope off`).
 //!
 //! Research: `docs/research/organ-percussion-consumer.md`, D465. The B3 processor `0x121E2B` keeps
 //! the percussion envelope `e` in `DM 0xB44B4` and steps it once per DSP frame:
@@ -68,7 +68,7 @@ impl FwPercEnv {
     pub(super) fn new(sample_rate: f32) -> Self {
         let frames = FIRMWARE_FRAME_RATE_HZ / f64::from(sample_rate);
         Self {
-            on: false,
+            on: true,
             // ASSUMED: charged at start (the LLE boot holds the gate `B44C2 = 1.0`).
             e: 1.0,
             charge: Map::new(CHARGE, frames),
@@ -95,8 +95,8 @@ impl FwPercEnv {
 }
 
 impl OrganLayer {
-    /// Switches the firmware percussion envelope and levels (`--b3-percussion-envelope on`);
-    /// default off.
+    /// Switches the firmware percussion envelope and levels (`--b3-percussion-envelope`);
+    /// default on.
     pub fn set_percussion_fw_env(&mut self, on: bool) {
         self.percussion_fw_env.on = on;
     }
@@ -122,8 +122,8 @@ impl OrganLayer {
         self.percussion_env = if self.percussion_enabled { gain } else { 0.0 };
     }
 
-    /// Percussion gain over the 8' bus scale: the legacy `0.12` / `0.06`, or with the opt-in the
-    /// firmware level words over the normal slow one. ASSUMED: the absolute anchor (normal slow
+    /// Percussion gain over the 8' bus scale: the legacy `0.12` / `0.06`, or with the firmware
+    /// envelope (on by default since D1314a) the firmware level words over the normal slow one. ASSUMED: the absolute anchor (normal slow
     /// stays `0.12`, the firmware bus units are not mapped to the native bus).
     pub(super) fn percussion_level(&self) -> f32 {
         if !self.percussion_fw_env_active() {
@@ -238,8 +238,10 @@ mod tests {
     }
 
     #[test]
-    fn off_by_default_and_poly_and_other_models_keep_the_legacy_envelope() {
+    fn on_by_default_and_poly_and_other_models_keep_the_legacy_envelope() {
         let mut o = OrganLayer::new(FS);
+        assert!(o.percussion_fw_env_on());
+        o.set_percussion_fw_env(false);
         assert!(!o.percussion_fw_env_on());
         o.set_percussion_fw_env(true);
         assert!(o.percussion_fw_env_on());

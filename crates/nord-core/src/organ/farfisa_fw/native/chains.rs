@@ -7,7 +7,7 @@
 use super::lane::{add, add2, bc, mul, mul2, pass2, sub, sub2, Win, F, P};
 
 /// The `0.998` DC constant (see [`super::mix`]).
-const DC: F = 0x3F7F_6944 << 8;
+const DC: F = (f32::from_bits(0x3F7F_6944) as f64).to_bits();
 
 /// Words per section in the coefficient table and the state block.
 const COEF_STRIDE: u32 = 10;
@@ -127,7 +127,7 @@ pub(super) fn output(w: &mut Win) -> P {
 mod tests {
     use super::*;
 
-    const ONE: F = 0x3F80_0000 << 8;
+    const ONE: F = 1.0_f64.to_bits();
 
     #[test]
     fn a_section_with_a0_one_adds_its_state_and_updates_it() {
@@ -136,7 +136,7 @@ mod tests {
         w.set_word(0xC_2921, 0x3F80_0000); // a0 of lane y
         w.set_word(0xC_2C20, 0x3F00_0000); // state s0 = 0.5 on lane x
         let y = section(&mut w, [ONE, ONE], 0xC_2920, 0xC_2C20);
-        assert_eq!(y[0], pass2([add(ONE, 0x3F00_0000 << 8), 0])[0]);
+        assert_eq!(y[0], pass2([add(ONE, 0.5_f64.to_bits()), 0])[0]);
         assert_eq!(y[1], ONE);
         // all other coefficients are zero: s0 and s1 become zero
         assert_eq!(w.pair(0xC_2C20), [0, 0]);

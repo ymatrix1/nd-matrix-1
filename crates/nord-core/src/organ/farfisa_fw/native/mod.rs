@@ -30,7 +30,7 @@ mod tests_sections;
 use super::{RING, RING_LEN};
 use crate::organ::b3_bass_fw::Machine;
 use chains::{chains, last_ladder, output};
-use lane::{add, Win, BASE, F, LEN};
+use lane::{add, float, stored, Win, BASE, F, LEN};
 use mix::{ladders, mix};
 use sums::Weights;
 
@@ -111,7 +111,7 @@ impl FarfisaNative {
     /// One ring frame (`frame` 0 or 1) of 98 float words.
     pub(super) fn set_ring(&mut self, frame: usize, ring: &[f32; RING_LEN]) {
         for (d, s) in self.ring[frame].iter_mut().zip(ring) {
-            *d = u64::from(s.to_bits()) << 8;
+            *d = float(s.to_bits());
         }
     }
 
@@ -119,7 +119,7 @@ impl FarfisaNative {
     #[cfg(test)]
     pub(super) fn set_ring_words(&mut self, words: &[u32]) {
         for (k, &w) in words.iter().enumerate().take(2 * RING_LEN) {
-            self.ring[k / RING_LEN][k % RING_LEN] = u64::from(w) << 8;
+            self.ring[k / RING_LEN][k % RING_LEN] = float(w);
         }
     }
 
@@ -129,7 +129,7 @@ impl FarfisaNative {
         let mut w = self.win.clone();
         for (&base, ring) in RING.iter().zip(&self.ring) {
             for (k, v) in ring.iter().enumerate() {
-                w.set_word(base + k as u32, (v >> 8) as u32);
+                w.set_word(base + k as u32, stored(*v));
             }
         }
         w
@@ -176,8 +176,8 @@ impl FarfisaNative {
     pub(super) fn step_frames(&mut self, n: usize) -> [f32; 2] {
         for f in 0..n {
             let o = self.frame(f);
-            self.out[2 * f] = (o[0] >> 8) as u32;
-            self.out[2 * f + 1] = (o[1] >> 8) as u32;
+            self.out[2 * f] = stored(o[0]);
+            self.out[2 * f + 1] = stored(o[1]);
             let next = if f == 0 { RING[1] } else { RING[1] + 0x62 };
             self.win.set_word(0xC_2C16, next);
             self.win.set_word(0xC_2C17, next);

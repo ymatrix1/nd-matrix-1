@@ -188,6 +188,9 @@ impl LayerFxChain {
             return [l, r];
         }
         let target_samples = self.target_delay_samples(bpm);
+        // `delay_bus_scale`: the stage runs in FX bus units (`1.0`, a no-op, with it off).
+        let scale = self.delay_scale();
+        let (l, r) = (l * scale, r * scale);
 
         // `delay_analog_fw` replaces the engine's Analog model with what `kDlyMode` turns on in
         // the firmware: glide, saturation of the line write and a low-pass on the wet output.
@@ -244,11 +247,18 @@ impl LayerFxChain {
             }
         }
 
+        // D1314a: the firmware ping-pong is the default on a digital delay. On an analog delay the
+        // drive placement below is ASSUMED, and the organ unit's capture stays straight (open,
+        // `fx-delay-feedback-words.md`), so those two cases need the explicit opt-in.
+        let fw_ping_pong = self.firmware_fx.delay_ping_pong
+            && (self.firmware_fx.delay_ping_pong_analog
+                || (!self.delay_analog && !self.organ_unit));
+
         if self.delay_analog && !fw_analog {
             // ASSUMED: the firmware matrix crosses left to right at unity, so the drive is applied
             // only on the pass scaled by the feedback; with it on both, the small-signal round trip
             // is 1.15^2 * fb and grows from fb 0.76 up.
-            let unity_cross = self.delay_ping_pong && self.firmware_fx.delay_ping_pong;
+            let unity_cross = self.delay_ping_pong && fw_ping_pong;
             fb_l = (fb_l * if unity_cross { 1.0 } else { 1.15 }).tanh();
             fb_r = (fb_r * 1.15).tanh();
         }
@@ -264,7 +274,7 @@ impl LayerFxChain {
         let fb = self.delay_feedback.clamp(0.0, 0.95);
         let mut write = if !self.delay_ping_pong {
             [l * send + fb_l * fb, r * send + fb_r * fb]
-        } else if self.firmware_fx.delay_ping_pong {
+        } else if fw_ping_pong {
             SendMatrix::ping_pong(send, fb).sends([l, r], [fb_l, fb_r])
         } else {
             let mono_in = 0.5 * (l + r) * send;
@@ -296,7 +306,8 @@ impl LayerFxChain {
             self.fw_delay_analog.clear();
             [dl, dr]
         };
-        self.process_delay_stages([l * dry + dl * wet, r * dry + dr * wet])
+        let out = self.process_delay_stages([l * dry + dl * wet, r * dry + dr * wet]);
+        out.map(|v| v / scale)
     }
 }
 

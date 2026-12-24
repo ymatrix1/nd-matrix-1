@@ -25,6 +25,10 @@ const CLOCK_MULTIPLIERS: [u16; 17] = [
     2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512,
 ];
 
+/// VERIFIED: ARM harness (`tools/arm_lfo_reset.py`): every program load, also of the same program,
+/// writes `0x4000_0000` to the phase word of each layer. A key press writes nothing.
+const LOAD_PHASE_CYCLES: f32 = 0.25;
+
 /// Generator state of one layer's LFO.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct FwLfoState {
@@ -98,6 +102,23 @@ impl SynthLayer {
     /// Takes over the generator state of the layer this one replaces.
     pub fn keep_fw_lfo_state(&mut self, old: &Self) {
         self.fw_lfo_state = old.fw_lfo_state;
+    }
+
+    /// A program load puts the free-running phase a quarter cycle in. Nothing changes without
+    /// `fw_lfo_gen`. A synced LFO keeps taking its phase from the clock.
+    pub(crate) fn restart_lfo_on_load(&mut self) {
+        if self.fw_lfo_gen {
+            self.lfo_phase = TAU * LOAD_PHASE_CYCLES;
+        }
+    }
+
+    /// Switches the firmware generator. Turning it on puts the phase where a program load does,
+    /// as tools and the plugin load a program first and set their options afterwards.
+    pub(crate) fn set_fw_lfo_gen(&mut self, on: bool) {
+        let was = std::mem::replace(&mut self.fw_lfo_gen, on);
+        if !was {
+            self.restart_lfo_on_load();
+        }
     }
 
     /// The LFO phase in radians, for the engine's clock reset test.

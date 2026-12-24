@@ -2,10 +2,14 @@
 //!
 //! The synth units' cabinet words are read from the OS update file `NS4_WAVE_TABLES` names (D128),
 //! so the flag is refused where no readable file is named, instead of reporting a cabinet that is
-//! not running.
+//! not running. A switch set without the parser (a default, a host's options) cannot be refused:
+//! the synth layers then keep the organ and piano cabinet, which
+//! [`Stage4Engine::synth_cab_missing`] reports. The setup paths also say so once on stderr;
+//! `apply_exact` does not (it may run on the audio thread), so a host that moves the switch that
+//! way must read the query.
 
 use crate::engine::Stage4Engine;
-use crate::fx::{fw_synth_cab, DelayUnit};
+use crate::fx::{fw_synth_cab, DelayUnit, LayerFxChain};
 
 /// The flag.
 pub(crate) const FLAG: &str = "--fx-synth-cab";
@@ -19,25 +23,60 @@ pub(crate) fn check(env: Option<&str>) -> Result<(), String> {
     }
 }
 
+/// What a switch with no cabinet prints.
+fn fallback_notice(env: Option<&str>) -> String {
+    let why = match check(env) {
+        Err(why) => why,
+        Ok(()) => format!("{FLAG}: the cabinets were not attached"),
+    };
+    format!("warning: {why}; the synth layers keep the organ and piano amp cabinet")
+}
+
+/// Prints [`fallback_notice`] once per process. Setup time only.
+fn warn(env: Option<&str>) {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| eprintln!("{}", fallback_notice(env)));
+}
+
 /// With the switch on, hands the cabinets to the synth chains ([`attach`]).
 pub(crate) fn apply(engine: &mut Stage4Engine, on: bool, env: Option<&str>) {
     if on {
         attach(engine, env);
+        if synth_chains(engine).any(|c| !c.has_synth_cabs()) {
+            warn(env);
+        }
     }
+}
+
+fn synth_chains(engine: &Stage4Engine) -> impl Iterator<Item = &LayerFxChain> {
+    let chains = engine.fx_chains.iter();
+    chains.filter(|c| c.delay_unit == DelayUnit::Synth)
 }
 
 /// Reads the cabinets (once per file) and hands them to the three synth chains, where they wait for
 /// the switch: a real-time host moves it with `apply_exact` on the audio thread, which reads no file,
 /// so `Stage4Engine::reserve_audio_stages` calls this while the engine is built. Setup time only;
-/// without a usable file the chains keep the organ and piano cabinet.
+/// without a usable file the chains keep the organ and piano cabinet, with a warning if their
+/// switch is already on.
 pub(crate) fn attach(engine: &mut Stage4Engine, env: Option<&str>) {
     let Ok(Some(cabs)) = fw_synth_cab::load(env) else {
+        if engine.synth_cab_missing() {
+            warn(env);
+        }
         return;
     };
     for c in engine.fx_chains.iter_mut() {
         if c.delay_unit == DelayUnit::Synth {
             c.set_synth_cabs(cabs);
         }
+    }
+}
+
+impl Stage4Engine {
+    /// Whether a synth layer chain has `FirmwareFx::synth_cab` on and no cabinet to run, so it
+    /// plays the organ and piano one. A host shows this beside the switch. Allocation free.
+    pub fn synth_cab_missing(&self) -> bool {
+        synth_chains(self).any(|c| c.firmware_fx.synth_cab && !c.has_synth_cabs())
     }
 }
 
@@ -62,6 +101,27 @@ mod tests {
         let bad = Some("no/such/update.exe");
         assert!(FirmwareOptions::from_args_with_env(&args(&[FLAG]), bad).is_err());
         assert!(check(bad).unwrap_err().starts_with(FLAG));
+    }
+
+    #[test]
+    fn a_switch_without_a_cabinet_is_reported() {
+        let mut e = Stage4Engine::new(48_000.0);
+        assert!(!e.synth_cab_missing(), "off");
+        // the organ and piano chains never count
+        e.fx_chains[0].firmware_fx.synth_cab = true;
+        assert!(!e.synth_cab_missing());
+        e.fx_chains[4].firmware_fx.synth_cab = true;
+        attach(&mut e, None);
+        assert!(e.synth_cab_missing());
+        let cabs = crate::fx::fw_synth_cab::tests::synthetic_cabs();
+        e.fx_chains[4].set_synth_cabs(cabs);
+        assert!(!e.synth_cab_missing());
+        let text = fallback_notice(None);
+        assert!(
+            text.contains("NS4_WAVE_TABLES") && text.contains("organ and piano"),
+            "{text}"
+        );
+        assert!(fallback_notice(Some("no/such.exe")).contains("no/such"));
     }
 
     #[test]

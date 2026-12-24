@@ -1,4 +1,4 @@
-//! Which held key a mono layer returns to with priority Off (opt-in
+//! Which held key a mono layer returns to with priority Off (default since D1314b,
 //! `--synth-mono-return-law`, `docs/research/synth-voice-mode.md`).
 //!
 //! VERIFIED (run, `tools/arm_voice_mode.py keys`, v1.66, Mono and Legato): when the sounding key is
@@ -111,12 +111,13 @@ mod tests {
     #[test]
     fn without_the_law_the_highest_held_key_comes_back() {
         let mut s = mono(false, false);
+        s.mono_return_law = false;
         s.note_on(67, 100);
         s.note_on(60, 80);
         s.note_on(64, 60);
         s.note_off(64);
         assert_eq!(sounding(&s).0, 67);
-        assert!(!SynthLayer::new(48_000.0).mono_return_law);
+        assert!(SynthLayer::new(48_000.0).mono_return_law);
     }
 
     #[test]

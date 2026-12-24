@@ -131,7 +131,7 @@ mod tests {
         (((sq / n as f64).sqrt()) as f32, peak)
     }
 
-    /// Lets the pedal-press thump and brush noise (`pedal_noise_enabled`) die away, so the
+    /// Lets the pedal-press noise (`pedal_noise_enabled`) die away, so the
     /// window that follows measures the note and not the pedal.
     fn settle(layer: &mut PianoLayer) {
         for _ in 0..48 * 800 {

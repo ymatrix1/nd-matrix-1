@@ -115,6 +115,7 @@ pub use b3_key_taper::firmware_status as b3_key_weights_status;
 pub use b3_key_taper::firmware_status_of as b3_key_weights_status_of;
 pub use b3_keys::{A_CAPTURED_WHEELS as B3_A_CAPTURED_WHEELS, WHEEL_GAIN as B3_WHEEL_GAIN};
 pub use b3_perc_weights::firmware_status as b3_perc_weights_status;
+pub use b3_perc_weights::firmware_status_of as b3_perc_weights_status_of;
 pub use b3_wheel_law::firmware_status as b3_wheel_law_status;
 pub use b3_wheel_law::firmware_status_of as b3_wheel_law_status_of;
 pub use b3_wheels::{
@@ -138,6 +139,7 @@ pub use output_level::{
     layer_level_gain, swell_word, OutputLevel, LEGACY_BUS_OVER_UNIT, ORGAN_BUS_GAIN, SWELL_DEFAULT,
 };
 pub use pipe2_wave::firmware_status as pipe2_wave_status;
+pub use pipe2_wave::firmware_status_of as pipe2_wave_status_of;
 pub use rotor_arm::speed_words as leslie_speed_words;
 pub use rotor_stop::{
     clamp_stop_angle, stop_angle_label, STOP_ANGLE_COUNT, STOP_ANGLE_LABELS, STOP_ANGLE_RAD,
@@ -298,7 +300,7 @@ pub struct OrganLayer {
     b3_bass_exact: bool,
     /// Tonewheel leakage of the Bass stage (`set_b3_bass_leak`, `b3_bass_leak.rs`).
     b3_bass_leak: bool,
-    /// Opt-in firmware percussion dry gain 0.7 (`percussion_fw_gain.rs`, `--b3-percussion-gain`).
+    /// Firmware percussion dry gain 0.7, on by default (`percussion_fw_gain.rs`, `--b3-percussion-gain`).
     percussion_fw_gain: bool,
     b3_bass: Option<Box<b3_bass_stage::B3BassStage>>,
     /// Opt-in B3 processor stage (`set_b3_processor`, `b3_fw_stage.rs`).
@@ -321,7 +323,7 @@ pub struct OrganLayer {
     note_gains: [f32; 128],
     active_key_count: usize,
     percussion_env: f32,
-    /// Opt-in firmware percussion envelope (`percussion_fw_env.rs`).
+    /// Firmware percussion envelope, on by default (`percussion_fw_env.rs`).
     percussion_fw_env: percussion_fw_env::FwPercEnv,
     poly_perc: percussion_poly::PolyPercussion,
     click_env: f32,
@@ -435,7 +437,7 @@ impl OrganLayer {
             b3_bass_processor: false,
             b3_bass_exact: false,
             b3_bass_leak: false,
-            percussion_fw_gain: false,
+            percussion_fw_gain: true,
             b3_bass: None,
             b3_fw_processor: false,
             b3_fw_fast: false,

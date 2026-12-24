@@ -133,9 +133,32 @@ With `sample_pitch_fw` the engine does the same (`synth/sample_follow.rs`, tests
 
 Not copied: the LLE starts a single Mono / Legato note with a coarse tune on the key's slot and crossfades at once to the pitch's; the engine starts on the pitch's. Not measured: the oscillator envelope to pitch on a sample layer, which the engine still ignores.
 
+## 9. Run again before a default flip (2026-12-24)
+
+The census of section 1, on `main` with #1422: 603 runs, 0 errors, and the counts of section 2 unchanged (`fw`, no Unison: 904 of 917 within 0.02 cents, 916 on the same zone, 13 over 1 cent; default: 37, 677, 32).
+
+**Root and rate.** The ARM reads the `.nsmp4` with its own loader (`crates/nord-lle/src/sample_bind.rs`), so a matching zone word checks the parser's root key and rate: 123 distinct (root, rate) pairs matched, roots 24 to 108. VERIFIED (run).
+
+**384 programs, default against `--sample-pitch fw`** (notes 48, 55, 64, 72, 2 s, velocity 100):
+
+```bash
+printf 'sample_fw: --sample-pitch fw\n' > target/variants.txt
+cargo run --release -p nord-tools --bin optin_sweep -- ".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b" target/variants.txt
+```
+
+| Measure | [D1158](../decisions/D1158-b3-key-taper-default-with-the-os-file.md), first measurement | 2026-12-24 |
+|---|---|---|
+| Programs that change | 110 | 110 |
+| Largest RMS change | 0.23 dB | 5.2 dB (18 over 1 dB, 5 over 3 dB) |
+| New clip, NaN, Inf or silence | 0 | 0 |
+
+The 16 changed programs with Unison on a sample layer reach 5.2 dB, the other 94 reach 4.3 dB (10 over 1 dB). The switch has gained the firmware's Unison, the zone by the layer octave and Legato since the first measurement; which of them makes which change was not separated.
+
+**Not measured again:** the hardware segments of D1158 (9 programs, mean score 4.052 to 4.103). They need the Part A video, which was not available. The old figure predates the changes above, so it says little about the switch as it is now, either way. Unison is outside this census (one native voice per key); its check is in [synth-sample-unison](synth-sample-unison.md) and was not run again.
+
 ## Implications
 
-- `--sample-pitch fw` matches the firmware's pitch and zone on the plain (no Unison) sample voices of the factory programs, up to the cases of section 5. It can be a default candidate; this note moves no default.
+- `--sample-pitch fw` matches the firmware's pitch and zone on the plain (no Unison) sample voices of the factory programs, up to the cases of section 5. It can be a default candidate; this note moves no default. Section 9: the LLE side holds, the hardware comparison is still due.
 - Sample layers at the bottom of an affected sample change sound by default after the parser fix.
 - With `--sample-pitch fw` vibrato, glide and Legato now act on sample layers (section 8). In the factory programs: vibrato 14 programs, glide and Legato 1 each ([feature-gap-census](feature-gap-census.md)).
 

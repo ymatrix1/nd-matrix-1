@@ -14,7 +14,7 @@ use super::{be16, NpnoLevel, COUNTS};
 const VERSION_V6: u16 = 0x0464;
 /// Harpsichord class (file byte `0x44`): no Dyn Comp.
 /// EMPIRICAL: forced French Harpsichord run, not committed (same s2).
-const CLASS_HARPSICHORD: u8 = 7;
+pub(super) const CLASS_HARPSICHORD: u8 = 7;
 /// `1` when the sound has Soft Release data.
 /// EMPIRICAL: ARM runs over the 38 files, not committed (same s3).
 const SOFT_FLAG: usize = 0x43C;

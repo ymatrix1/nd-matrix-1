@@ -224,6 +224,15 @@ mod tests {
     }
 
     #[test]
+    fn the_top_of_the_glide_pot_is_the_top_of_the_firmware_knob() {
+        let mut s = SynthUi::new();
+        s.pots.tr[Knob::Glide.idx()] = PotTracker::new(1.0);
+        s.knob_input(Knob::Glide, 1.0);
+        // what a program with Glide 10 loads; above it the firmware law has nothing to add
+        assert_eq!(s.layer().glide, 2.0);
+    }
+
+    #[test]
     fn each_pot_emits_its_engine_param() {
         let mut s = SynthUi::new();
         s.take_edits();

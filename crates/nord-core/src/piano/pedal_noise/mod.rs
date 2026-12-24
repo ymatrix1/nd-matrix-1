@@ -1,4 +1,4 @@
-//! Modelled mechanical noise of the piano pedals (opt-in, `PianoLayer::modeled_pedal_noise`).
+//! Modelled mechanical noise of the piano pedals (the default since D1424, chosen by ear).
 //!
 //! The instrument plays a recording from a `.npdl` companion file that we do not have
 //! (`docs/research/piano-pedal-noise-resonance.md`), so nothing here is firmware. It is a
@@ -21,9 +21,9 @@ use noise::{Band, Rng};
 use speed::Travel;
 
 /// Output scale of the whole model.
-/// ASSUMED: chosen so that a fast pedal-down renders at about the RMS of the older filtered-noise
-/// thump on the factory White Grand program (itself not measured on the instrument), so that the
-/// two compare by character (`docs/research/piano-pedal-noise-synthesis.md`).
+/// ASSUMED: chosen so that a fast pedal-down renders at about the RMS of the filtered-noise thump
+/// it replaced on the factory White Grand program (itself not measured on the instrument); the
+/// owner approved the result by ear (`docs/research/piano-pedal-noise-synthesis.md`).
 const LEVEL: f32 = 0.022;
 
 /// ASSUMED rumble of the freed strings and board after pedal down: level against the knock and
@@ -102,6 +102,12 @@ impl PedalNoise {
             string_band: band(STRING_BAND_HZ, sample_rate),
             awake: false,
         }
+    }
+
+    /// `true` while any part of the noise is still sounding.
+    #[cfg(test)]
+    pub(super) fn sounding(&self) -> bool {
+        self.awake
     }
 
     pub(super) fn seed(&self) -> u32 {

@@ -578,6 +578,7 @@ mod tests {
     fn glide_is_constant_rate_so_two_octaves_take_twice_as_long() {
         let time_for = |hi_note: u8| {
             let mut s = SynthLayer::new(48_000.0);
+            s.glide_law = false; // the firmware law (D1314) scales the speed with the interval
             s.mono = true;
             s.legato = true;
             s.glide_sec = 0.1;

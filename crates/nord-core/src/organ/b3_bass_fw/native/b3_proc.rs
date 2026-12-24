@@ -11,16 +11,14 @@
 //! | mix, output stage | [`super::b3_head::mix`], [`super::proc_out::out_b`] |
 
 //!
-//! [`frame_fast`] is the same order on `f64` (`--b3-processor-fast on`, not bit identical).
+//! [`Fast`] runs the same frame on unrounded `f64` (`--b3-processor-fast on`, not bit identical).
 
 use super::super::Machine;
-use super::lane::{Exact, Fast};
+use super::lane::{Exact, Fast, Lane};
 use super::ops::{at, set2, R};
 use super::proc_dot::Ptr;
 use super::proc_lat::{delay, lattice_a, lattice_b, Delay, BASS_DELAY};
-use super::proc_lat_fast::{delay_fast, lattice_a_fast, lattice_b_fast};
 use super::proc_out::{out_a, out_b};
-use super::proc_out_fast::{out_a_fast, out_b_fast};
 use super::{b3_head, b3_mid, call_setup};
 
 /// The second delay line of the B3.
@@ -35,32 +33,18 @@ pub(super) const B3_DELAY: Delay = Delay {
     lattice: 0x9_54D9,
 };
 
-/// One frame on the exact 40 bit float.
-fn frame(m: &mut Machine, r: &mut R, p: &Ptr, i7: u32) {
-    b3_head::head::<Exact>(m, r, p);
-    lattice_b(m, r, p);
-    out_a(m, r, p);
-    delay(m, r, p, &BASS_DELAY);
-    lattice_a(m, r, p, &BASS_DELAY);
-    b3_mid::mid::<Exact>(m, r, p, i7);
-    delay(m, r, p, &B3_DELAY);
-    lattice_a(m, r, p, &B3_DELAY);
-    b3_head::mix::<Exact>(m, r, p, i7);
-    out_b(m, r, p);
-}
-
-/// [`frame`] on `f64`.
-fn frame_fast(m: &mut Machine, r: &mut R, p: &Ptr, i7: u32) {
-    b3_head::head::<Fast>(m, r, p);
-    lattice_b_fast(m, r, p);
-    out_a_fast(m, r, p);
-    delay_fast(m, r, p, &BASS_DELAY);
-    lattice_a_fast(m, r, p, &BASS_DELAY);
-    b3_mid::mid::<Fast>(m, r, p, i7);
-    delay_fast(m, r, p, &B3_DELAY);
-    lattice_a_fast(m, r, p, &B3_DELAY);
-    b3_head::mix::<Fast>(m, r, p, i7);
-    out_b_fast(m, r, p);
+/// One frame.
+fn frame<L: Lane>(m: &mut Machine, r: &mut R, p: &Ptr, i7: u32) {
+    b3_head::head::<L>(m, r, p);
+    lattice_b::<L>(m, r, p);
+    out_a::<L>(m, r, p);
+    delay::<L>(m, r, p, &BASS_DELAY);
+    lattice_a::<L>(m, r, p, &BASS_DELAY);
+    b3_mid::mid::<L>(m, r, p, i7);
+    delay::<L>(m, r, p, &B3_DELAY);
+    lattice_a::<L>(m, r, p, &B3_DELAY);
+    b3_head::mix::<L>(m, r, p, i7);
+    out_b::<L>(m, r, p);
 }
 
 /// One B3 processor call.
@@ -71,9 +55,9 @@ pub(super) fn proc(m: &mut Machine) {
     set2!(r, 15, 0xFFFF_FFE1);
     for _ in 0..2 {
         if m.native_fast {
-            frame_fast(m, &mut r, &p, i7);
+            frame::<Fast>(m, &mut r, &p, i7);
         } else {
-            frame(m, &mut r, &p, i7);
+            frame::<Exact>(m, &mut r, &p, i7);
         }
     }
     m.l[6] = 0;

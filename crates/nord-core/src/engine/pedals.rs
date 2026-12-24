@@ -136,7 +136,7 @@ impl Default for PedalState {
             foot_switch_b: super::foot_switch::FootSwitchB::default(),
             swell_gain: 1.0,
             control_gain: 1.0,
-            sustped: [false, false, true, true, false, false, false],
+            sustped: [false, false, true, true, true, true, true],
             pstick: [false, false, false, false, true, true, true],
             pstick_range: [2; 7],
             triple: super::pedal_assign::TripleState::default(),
@@ -384,6 +384,17 @@ impl Stage4Engine {
         self.apply_bend();
     }
 
+    /// Releases the deferred notes of the synth layers the pedal no longer holds. A change of the
+    /// SUSTPED bits (program load, options) calls it, since no pedal event follows one.
+    pub(crate) fn release_unsustained_synth_notes(&mut self) {
+        for layer in [LayerId::SynthA, LayerId::SynthB, LayerId::SynthC] {
+            self.drop_sostenuto_without_sustped(layer);
+            if !self.sustain_holds(layer) {
+                self.release_held(layer);
+            }
+        }
+    }
+
     /// Effective sustain value of `layer`: the internal pedal when SUSTPED is on, plus the Aux KB
     /// channel for layers in Aux KB mode (which respond to it regardless of SUSTPED).
     fn layer_sustain_value(&self, layer: LayerId) -> u8 {
@@ -551,7 +562,7 @@ mod tests {
         assert_eq!(p.organ_swell_gain(OrganModel::B3), 1.0);
         assert_eq!(p.organ_swell_gain(OrganModel::Vox), 1.0);
         assert_eq!(p.volume_gain(), 1.0);
-        assert_eq!(p.sustped, [false, false, true, true, false, false, false]);
+        assert_eq!(p.sustped, [false, false, true, true, true, true, true]);
         assert_eq!(p.pstick_range, [2; 7]);
         let e = Stage4Engine::new(48_000.0);
         assert_eq!(e.synth_a.bend_cents, 0.0);

@@ -119,7 +119,7 @@ From the parity audit table plus this census. "Verified" means the law matches t
 | Synth filter type 3 | `--synth-stage3` | 10 | SHARC (D177) | no clip |
 | B3 percussion gain step | `--b3-percussion-gain on` | 5 | LLE shared word, -2.0 dB | native percussion level ASSUMED (item 4) |
 | ADR law | `--synth-fw-adr-law` | 21 (258 move) | ARM | no clip separates it |
-| Sample pitch | `--sample-pitch fw` | 62 (median 0.09 dB) | ARM zone words | root and rate ASSUMED |
+| Sample pitch | `--sample-pitch fw` | 62 (median 0.09 dB) | ARM zone words | root and rate checked against them on 2026-12-24 ([sample-pitch-census](sample-pitch-census.md)) |
 | Piano key-up, timbre, bus | `--piano-keyup-fw`, `--firmware-piano-timbre`, `--firmware-piano-bus` | 130 / 78 / 150 | partial | below the 3 dB criterion |
 
 Default already at firmware parity (nothing left): FX ports for Mod 1, Mod 2, EQ, delay and amp, compressor ordering (D214, see item 7), synth and piano layer level `(v/127)^2`, arpeggiator, morph, velocity laws.

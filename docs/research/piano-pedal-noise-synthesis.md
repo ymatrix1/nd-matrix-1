@@ -31,7 +31,7 @@ No paper with a synthesis model of the pedal mechanism noise itself was found.
 
 ## 3. What was built (`crates/nord-core/src/piano/pedal_noise/`)
 
-Everything is ASSUMED. Switch: `PianoLayer::modeled_pedal_noise`, `ns4 ... --modeled-pedal-noise`, default off.
+Everything is ASSUMED. It is the default since D1424 (owner, by ear) and replaced the filtered-noise thump; `Pedal Noise` still turns it off.
 
 | Layer | Method |
 |---|---|
@@ -56,16 +56,16 @@ Pedal only, first 300 ms after a full press and release, `--cc 64:127@24000 --cc
 | Energy below 40 Hz, dB of total | -1 | -8 | -1 | -8 |
 | Energy 40..150 Hz, dB of total | -17 | -1 | -17 | -2 |
 
-Most of the older thump is below 40 Hz, which small speakers do not reproduce. At equal RMS the new one is therefore heard as louder. `Piano Pedal Noise Level` still scales both.
+These numbers compare the thump that was replaced ("old") with the model. Most of the old thump was below 40 Hz, which small speakers do not reproduce. At equal RMS the new one is therefore heard as louder. `Piano Pedal Noise Level` still scales both.
 
 Licences of the recordings those two projects measured (we read their numbers and use no audio): Salamander Grand Piano V3 is CC BY 3.0 (Alexander Holm). Maestro Concert Grand is all rights reserved (Mats Helgesson, `mcgreadme.txt` in its [repository](https://github.com/sfzinstruments/MatsHelgesson.MaestroConcertGrandPiano)): free to pass on unmodified, not to sell. Do not add it, or anything cut from it, to this repository.
 
 ## Implications
 
 - The model is a stand-in. A `.npdl` recording would replace it.
-- Nobody has compared it with an instrument. The owner judges by ear before any default changes.
+- Nobody has compared it with an instrument. The owner judged it by ear.
 
 ## Follow-ups
 
-1. Tune levels and layer balance from the owner's listening.
+1. Tune levels and layer balance if the owner asks.
 2. With the owner's approval, compare against a CC-licensed pedal recording (for example the Salamander `pedalD` / `pedalU` files).

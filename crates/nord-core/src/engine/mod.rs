@@ -146,6 +146,8 @@ pub use zone_assign::zone_code;
 #[cfg(test)]
 mod tests_footprint;
 #[cfg(test)]
+mod tests_fx_bus;
+#[cfg(test)]
 mod tests_global_reverb_bypass;
 #[cfg(test)]
 mod tests_layer_init_keeps;
@@ -276,13 +278,14 @@ pub struct Stage4Engine {
     /// switching it on in the audio thread allocates nothing (D483). Engine owned, so program
     /// state, clipboards and layer swaps never copy or drop it.
     pub(crate) leslie_parked: [Option<Box<crate::fx::FwLeslie>>; 3],
-    /// Opt-in (`--organ-octave-limit`): the organ Octave Shift is limited by the layer's key zone
+    /// On by default since D1314b: the organ Octave Shift is limited by the layer's key zone
     /// as the firmware does it ([`zone_octave`]). A run option, so Layer Init keeps it.
     pub organ_octave_limit: bool,
-    /// Opt-in (`--piano-octave-limit`): the same limit on the Piano Octave Shift. A run option.
+    /// On by default since D1314b: the same limit on the Piano Octave Shift. A run option.
     pub piano_octave_limit: bool,
-    /// Opt-in (`--synth-sustain-pedal`): the Synth layers follow the SUSTPED bit of the loaded
-    /// program (`cbin::synth_sustain`), and the firmware default (on) when no program is loaded.
+    /// The Synth layers follow the SUSTPED bit of the loaded program (`cbin::synth_sustain`), and
+    /// the firmware default (on) when no program is loaded. On by default since D1314;
+    /// `--legacy-synth-sustain-pedal` keeps them released.
     pub synth_sustain_program: bool,
     /// Opt-in (`--program-fx-global`): a loaded program sets [`Stage4Engine::fx_sharing`] from its
     /// GLOBAL effect flags (`cbin::program_flags`). Set with `set_program_fx_global`.
@@ -409,9 +412,9 @@ impl Stage4Engine {
             synth_layer_law: true,
             firmware_piano_fx1: false,
             leslie_parked: [None, None, None],
-            organ_octave_limit: false,
-            piano_octave_limit: false,
-            synth_sustain_program: false,
+            organ_octave_limit: true,
+            piano_octave_limit: true,
+            synth_sustain_program: true,
             program_fx_global: false,
             program_performance: false,
             clipboard: None,

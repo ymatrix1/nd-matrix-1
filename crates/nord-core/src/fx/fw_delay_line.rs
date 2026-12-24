@@ -10,8 +10,9 @@
 //! VERIFIED: the order and arithmetic are those of [`super::FwDelay`] (oracle golden vectors);
 //! `matches_the_routine_port` runs both and compares the ratio state and the packed line words.
 //! In Digital mode the ARM holds the waveshaper mix `c[5]` at 0 and the damping filter at identity;
-//! what Analog mode puts there is not part of this stage. ASSUMED: the engine's sample scale is the FX bus scale (the two
-//! floors and the cap at 1 are the only scale dependent parts).
+//! what Analog mode puts there is not part of this stage. The two floors, the cap at 1 and the packed storage are the only
+//! scale dependent parts; the engine's scale is the FX bus scale only with
+//! `FirmwareFx::delay_bus_scale` (`fw_delay_bus`).
 
 use super::fw_delay_analog::{shape, DelayUnit};
 use super::fw_short_float::{fpack, funpack};

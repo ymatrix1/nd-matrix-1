@@ -56,7 +56,11 @@ fn missing_raw_value_falls_back_and_tempo_sync_uses_the_firmware_division() {
     let mut a = chain(delay_time_only());
     a.delay_time_ms = 100.0;
     assert_eq!(echo_index(&mut a, 6000), 4800, "no raw value");
-    let mut b = chain(FirmwareFx::ALL);
+    // without the EQ rate converter, whose latency moves the echo
+    let mut b = chain(FirmwareFx {
+        eq_comp_rate: false,
+        ..FirmwareFx::ALL
+    });
     // raw 1024 = division 1 (0.375 of a whole note = 1.5 beats = 750 ms at 120 bpm)
     b.delay_rate_raw = Some(1024);
     b.delay_clock_sync = true;

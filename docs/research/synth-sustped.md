@@ -95,7 +95,8 @@ Mono and Legato under the pedal were run by booting a patched program instead ([
 
 ## Implications
 
-- The ARM hold logic is traced (s5). Promoting `--synth-sustain-pedal` still needs a second clip with the pedal and a synth layer, and the owner's approval.
+- D1314 (2026-12-23) turns the program bit on by default in the engine and the offline renders, as the app and the plugin already did. `--legacy-synth-sustain-pedal` restores the released layers.
+- The ARM hold logic is traced (s5). The second clip with the pedal and a synth layer was not measured and the release timing against hardware stays open, so merging D1314 is where the owner accepts or rejects this default.
 - The five exception programs are the check for the trace: their synth layer must not hold.
 - The piano (default 1) and organ (default 0) bits are not decoded by this change.
 

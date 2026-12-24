@@ -27,7 +27,8 @@ pub fn classic() -> FirmwareOptions {
 
 /// Every verified firmware path (`--firmware-all`).
 pub fn firmware() -> FirmwareOptions {
-    FirmwareOptions::firmware_all()
+    // the file backed organ tables are on by default too (D1314a)
+    FirmwareOptions::firmware_all().with_default_organ_tables()
 }
 
 /// Copies the fields of `engine` from `src` into `dst`.
@@ -39,6 +40,10 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.legacy_b3 = src.legacy_b3;
             dst.b3_tail = src.b3_tail;
             dst.organ_key_click = src.organ_key_click;
+            dst.vox_key_queue = src.vox_key_queue;
+            dst.b3_wheel_law = src.b3_wheel_law;
+            dst.b3_key_weights = src.b3_key_weights;
+            dst.b3_percussion_weights = src.b3_percussion_weights;
             dst.farfisa_processor = src.farfisa_processor;
             dst.b3_bass_processor = src.b3_bass_processor;
             dst.b3_bass_exact = src.b3_bass_exact;
@@ -46,6 +51,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.b3_processor = src.b3_processor;
             dst.b3_percussion_gain = src.b3_percussion_gain;
             dst.b3_percussion_envelope = src.b3_percussion_envelope;
+            dst.vox_vibrato_program = src.vox_vibrato_program;
             dst.rotary_drive = src.rotary_drive;
             dst.organ_level = src.organ_level;
             dst.leslie_firmware = src.leslie_firmware;
@@ -53,6 +59,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.leslie_ring = src.leslie_ring;
             dst.leslie_bus = src.leslie_bus;
             dst.organ_octave_limit = src.organ_octave_limit;
+            dst.pipe2_wave = src.pipe2_wave;
             dst.pipe_velocity = src.pipe_velocity;
             dst.b3_chain_swell = src.b3_chain_swell;
             dst.measured_tick = src.measured_tick;
@@ -60,6 +67,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
         Engine::Piano => {
             dst.piano_firmware_level = src.piano_firmware_level;
             dst.piano_octave_limit = src.piano_octave_limit;
+            dst.piano_stream_edges = src.piano_stream_edges;
             dst.piano_bus_scale = src.piano_bus_scale;
             dst.piano_touch = src.piano_touch;
             dst.piano_pedal_voices = src.piano_pedal_voices;
@@ -77,6 +85,9 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_stages = src.synth_stages;
             dst.synth_knob_laws = src.synth_knob_laws;
             dst.synth_velocity_fw = src.synth_velocity_fw;
+            dst.synth_glide_law = src.synth_glide_law;
+            dst.synth_arp_accent_law = src.synth_arp_accent_law;
+            dst.synth_fixed_osc_ctrl = src.synth_fixed_osc_ctrl;
             dst.synth_fw_resonance = src.synth_fw_resonance;
             dst.synth_res_smooth = src.synth_res_smooth;
             dst.synth_pure_waves = src.synth_pure_waves;
@@ -93,12 +104,19 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.sample_kernel_key = src.sample_kernel_key;
             dst.sample_pitch_fw = src.sample_pitch_fw;
             dst.sample_deemphasis = src.sample_deemphasis;
+            dst.synth_fw_osc_ctrl = src.synth_fw_osc_ctrl;
+            dst.synth_osc_ctrl_env_velocity = src.synth_osc_ctrl_env_velocity;
+            dst.synth_mono_return_law = src.synth_mono_return_law;
             dst.synth_layer_law = src.synth_layer_law;
             dst.measured_tick = src.measured_tick;
             dst.synth_sustain_pedal = src.synth_sustain_pedal;
             dst.firmware_morph = src.firmware_morph;
             dst.arp_firmware = src.arp_firmware;
             dst.arp_firmware_gate = src.arp_firmware_gate;
+            dst.synth_knob_words = src.synth_knob_words;
+            dst.synth_arp_range_law = src.synth_arp_range_law;
+            dst.synth_unison_weights = src.synth_unison_weights;
+            dst.synth_settled_rates = src.synth_settled_rates;
         }
         Engine::Fx => {
             dst.fx = src.fx;
@@ -132,6 +150,29 @@ mod tests {
     }
 
     #[test]
+    fn the_organ_copy_carries_the_file_backed_tables() {
+        let mut src = classic();
+        src.b3_wheel_law = Some(true);
+        src.b3_key_weights = Some(true);
+        src.b3_percussion_weights = Some(true);
+        let mut dst = classic();
+        copy_engine(&mut dst, &src, Engine::Organ);
+        assert_eq!(dst.b3_wheel_law, Some(true));
+        assert_eq!(dst.b3_key_weights, Some(true));
+        assert_eq!(dst.b3_percussion_weights, Some(true));
+    }
+
+    #[test]
+    fn a_synth_preset_resets_the_sample_tail_filter() {
+        let mut o = classic();
+        o.sample_deemphasis = true;
+        apply_engine(&mut o, Engine::Piano, false);
+        assert!(o.sample_deemphasis);
+        apply_engine(&mut o, Engine::Synth, false);
+        assert!(!o.sample_deemphasis);
+    }
+
+    #[test]
     fn the_organ_copy_carries_the_chain_operand_switches() {
         let mut src = classic();
         src.pipe_velocity = true;
@@ -143,16 +184,6 @@ mod tests {
         assert!(dst.pipe_velocity && dst.b3_chain_swell);
         apply_engine(&mut dst, Engine::Organ, false);
         assert!(!dst.pipe_velocity && !dst.b3_chain_swell, "preset reset");
-    }
-
-    #[test]
-    fn a_synth_preset_resets_the_sample_tail_filter() {
-        let mut o = classic();
-        o.sample_deemphasis = true;
-        apply_engine(&mut o, Engine::Piano, false);
-        assert!(o.sample_deemphasis);
-        apply_engine(&mut o, Engine::Synth, false);
-        assert!(!o.sample_deemphasis);
     }
 
     #[test]
@@ -177,6 +208,11 @@ mod tests {
         assert!(!c.synth_velocity_fw && !c.piano_touch);
         // D262: the pedal-down firmware voice list is a default flip too (issue #679).
         assert!(!c.piano_pedal_voices && firmware().piano_pedal_voices);
+        // D1314: the ported switches are default flips too.
+        assert!(c.vox_key_queue == Some(false) && firmware().vox_key_queue.is_none());
+        assert!(!c.synth_glide_law && firmware().synth_glide_law);
+        assert!(!c.synth_arp_accent_law && firmware().synth_arp_accent_law);
+        assert!(!c.synth_fixed_osc_ctrl && firmware().synth_fixed_osc_ctrl);
         // D281: the verified piano layer level law is a default flip too.
         assert!(!c.piano_layer_law && firmware().piano_layer_law);
         // D279: the CC64 law and the soft pedal law are default flips too.
@@ -186,6 +222,16 @@ mod tests {
         assert!(!c.piano_pedal_restrike && firmware().piano_pedal_restrike);
         // D292: the Vox firmware source is a default flip too (`legacy_vox` is the opt-out).
         assert!(c.legacy_vox && !firmware().legacy_vox);
+        // D1314b: the second set of ported switches.
+        let f = firmware();
+        assert!(!c.piano_stream_edges && f.piano_stream_edges);
+        assert!(!c.organ_octave_limit && f.organ_octave_limit);
+        assert!(!c.piano_octave_limit && f.piano_octave_limit);
+        assert!(!c.synth_fw_osc_ctrl && f.synth_fw_osc_ctrl);
+        assert!(!c.synth_osc_ctrl_env_velocity && f.synth_osc_ctrl_env_velocity);
+        assert!(!c.synth_mono_return_law && f.synth_mono_return_law);
+        assert!(!c.sample_deemphasis && f.sample_deemphasis);
+        assert_eq!(c.pipe2_wave, Some(false));
         // D225: the B3 generator is a default flip too (`legacy_b3` is the opt-out).
         assert!(c.legacy_b3 && !firmware().legacy_b3);
         assert!(!c.arp_firmware && !c.arp_firmware_gate && !c.firmware_morph);

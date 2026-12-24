@@ -102,8 +102,8 @@ cargo build --release -p nord-plugin
 
 On Linux aarch64 (Raspberry Pi) add `--no-default-features`: VST3 does not compile there, so only CLAP and the standalone are built ([plugin-editor.md](plugin-editor.md#linux-aarch64-raspberry-pi)).
 
-- Linux CLAP: `target/release/libnord_plugin.so` (copy to `~/.clap/nord-stage-4.clap`)
-- Linux VST3: `target/release/libnord_plugin.so` (packaged into `~/.vst3/ND Matrix 1.vst3/Contents/x86_64-linux/ND Matrix 1.so`)
+- Linux CLAP: `target/release/libnord_plugin.so` (copy to `~/.clap/nd-matrix-1.clap`)
+- Linux VST3: `target/release/libnord_plugin.so` (packaged into `~/.vst3/nd-matrix-1.vst3/Contents/x86_64-linux/nd-matrix-1.so`)
 - Standalone Binary: `target/release/nd-matrix-1-standalone`
 
 ### macOS Audio Unit (AUv2) Packaging
@@ -111,7 +111,7 @@ On Linux aarch64 (Raspberry Pi) add `--no-default-features`: VST3 does not compi
 On macOS, AUv2 packaging is performed via `clap-wrapper`:
 ```bash
 cargo build --release -p nord-plugin
-clap-wrapper --clap target/release/libnord_plugin.dylib --output ~/Library/Audio/Plug-Ins/Components/NordStage4.component --au
+clap-wrapper --clap target/release/libnord_plugin.dylib --output ~/Library/Audio/Plug-Ins/Components/nd-matrix-1.component --au
 ```
 
 ---
@@ -169,6 +169,8 @@ cargo test --release -p nord-plugin --test host_lifecycle
 Locks are not counted by these tests. The plugin `process()` path takes no `Mutex` (the only one in `crates/nord-plugin/src` is in the unit-test mock of `editor/write.rs`). The plugin test cannot reach the 7-layer scene because `layer_scene_ii` is a host parameter that an external crate cannot set; the 7-layer case is the engine test.
 
 ### 7.3 GUI frame time (`frame_cost_tests.rs`, `full_panel_frame_time_probe`, `panorama_frame_time_probe`)
+
+**Historical record.** The classic panel was removed ([D1207](decisions/D1207-scrap-the-classic-25d-panel-tasks.md)) and these tests with it, so the commands below no longer run. Section 7.12 has the current measurement and repaint audit.
 
 CPU only: `egui::Context::run` (layout, labels, group frames, legibility frames) plus `Context::tessellate` at the given pixels per point, for the full 3120 x 840 point panel. GPU rasterisation is not measured (no GPU in headless tests), so this is the CPU part of the B13 "2x-scale frame under 4 ms" budget.
 
@@ -235,7 +237,7 @@ Drives the `Plugin` trait the way nih-plug's wrappers do (initialize, process pe
 | Automation lanes, project save/load, editor open/close, HiDPI, window resize in a host | Need a host |
 | Multitimbral routing across 7 tracks, transport sync with a moving playhead | Need a host (the tempo is read from the transport in `process`; unit test only) |
 | 2x GPU frame time | Needs a GPU run (CPU side and the repaint audit: 7.12) |
-| Linux and macOS builds of the plugin | Not built in this change |
+| Linux and macOS builds of the plugin in a host | CI bundles CLAP and VST3 (`.github/workflows/ci.yml`, job `bundle`); not host-tested |
 
 ### 7.7 Manual smoke-test checklist (Reaper, Bitwig)
 
@@ -304,7 +306,7 @@ Automated since 2026-12-23 (`cargo test -p nord-plugin --test vst3_abi`, runs wi
 
 Manual host checklist (owner, one VST3 host is enough for a first pass; compare with the previous release build if you have a project saved with it):
 
-1. Install the `nord-plugin.vst3` bundle and rescan: the plugin appears once, named `ND Matrix 1`, category instrument.
+1. Install the `nd-matrix-1.vst3` bundle and rescan: the plugin appears once, named `ND Matrix 1`, category instrument.
 2. Open a project saved with the previous (GPL binding) build: the plugin loads, parameter values and the editor size are restored, no "unknown plugin" prompt (the class ID did not change).
 3. Insert on an instrument track and play notes: sound, no stuck notes after stop.
 4. Open and close the editor 10 times, resize it with the corner handle, move it between monitors of different DPI: no crash, the panel stays sharp.

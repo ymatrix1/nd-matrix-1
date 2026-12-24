@@ -151,18 +151,32 @@ pub fn chain(case: &Case, fw: bool) -> LayerFxChain {
         if case.port == "compressor" {
             // The firmware model of the compressor carries the image row since D187.
             fx.firmware_fx.compressor_row = true;
+            // and the Fast words, the default since D1314
+            fx.firmware_fx.compressor_response = true;
+            // and the image's 0 dBFS second detector, the default since D1314b
+            fx.firmware_fx.compressor_limiter = true;
         }
         if case.port == "mod1" {
             // PUMP (types 10, 11) has its own switch since D134; the other Mod 1 types follow `mod1`.
             fx.firmware_fx.pump = true;
         }
+        if case.port == "mod2" {
+            // The Flanger / Vibe variation words, the default since D1314b.
+            fx.firmware_fx.mod2_variation_words = true;
+        }
         if case.port == "mod1" || case.port == "mod2" {
             // The model is the oracle-verified stage with the verified laws (D314), the default
             // since D380; the engine path does not run them.
             fx.firmware_fx.mod_fx_laws = true;
+            // and at the firmware call rate, the default since D1314
+            fx.firmware_fx.mod_call_rate = true;
         }
         if case.port == "delay-laws" {
             fx.firmware_fx.delay_time = true;
+        }
+        if case.port == "eq" {
+            // The EQ words from the ARM's laws are the default since D1314a.
+            fx.firmware_fx.eq_word_laws = true;
         }
     }
     Stage4Engine::apply_fx_chain(&mut fx, &case.dec);

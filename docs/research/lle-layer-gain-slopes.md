@@ -86,7 +86,7 @@ Piano, GLOBAL off (85 programs): `resid_iso` sd 3.7 dB (`resid_fxoff` 2.7). The 
 | White Grand | 8.5 | 8.5 | follows the file |
 | EGrand | 8.7 | 13.6 (Live CP Grand), 17.1 (Unstable CP) | not the file: Unison (s5), and Dyn Comp for Unstable CP |
 
-The French Harpsichord swap also flattens the LLE velocity slope (0.231 to 0.057) while native stays at 0.251; its own program shows the same (lane 0.053, native 0.232). One sound, not explained: follow-up 3. EP1 Deep Timbre swapped in reads 8.5 against 13.7 for Soft Mk I, unexplained. Sample residual outliers (OD Rock Bass +17, Dynamic Trumpet -11) compare different sounds (`resid` uses the program's own sample against the stand-in).
+The French Harpsichord swap also flattens the LLE velocity slope (0.231 to 0.057) while native stays at 0.251; its own program shows the same (lane 0.053, native 0.232). Cause: the harpsichord `X >> 2` ([piano-sound-level](piano-sound-level.md) s3). EP1 Deep Timbre swapped in reads 8.5 against 13.7 for Soft Mk I, unexplained. Sample residual outliers (OD Rock Bass +17, Dynamic Trumpet -11) compare different sounds (`resid` uses the program's own sample against the stand-in).
 
 ## 7. Reproduce
 
@@ -113,7 +113,7 @@ The swaps use `--sound "Piano/.../<name>.npno"` (the backup entry name). The ima
 
 1. Put the SMP tap samples in the slots the firmware uses (`write_smp_tdm_frames`), then rerun the sweep: host loses the copy.
 2. Find the Dyn Comp edit word in the ARM (OQ73, bean ns4-pn7u).
-3. French Harpsichord velocity slope; EP1 Soft Mk I; the three census rows above.
+3. EP1 Soft Mk I; the three census rows above. French Harpsichord velocity slope: the firmware uses `X >> 2` for harpsichords ([piano-sound-level](piano-sound-level.md)); the slope here was not rerun with that switch.
 4. Apply the program level under Reverb GLOBAL in the `smp-key` / `sy-key` runs.
 5. Compare channel power, not a mono mix, in the census.
 6. Explain the sample path's -2.7 dB same-sound offset and its outliers.

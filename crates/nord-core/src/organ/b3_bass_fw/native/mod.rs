@@ -2,8 +2,9 @@
 //! hand written Rust equations.
 //!
 //! The routines are fixed dataflows of 40 bit float and 32 bit integer operations over the
-//! register pair (PEx, PEy). This module writes that dataflow down section by section, with the
-//! 40 bit rounding of [`super::f40`] (`docs/research/organ-farfisa-bass.md` s23). The compiled
+//! register pair (PEx, PEy). This module writes that dataflow down section by section, once for
+//! the exact 40 bit float of [`super::exact`] and for unrounded `f64` ([`lane::Lane`],
+//! `docs/research/organ-farfisa-bass.md` s23, s25). The compiled
 //! interpreter ([`super::fastexec`]) is the oracle: every DM word of the window and both output
 //! words are equal after every call (`native::tests`).
 //!
@@ -36,21 +37,20 @@ pub(super) mod fastops;
 mod lane;
 mod ops;
 mod osc;
-mod osc_fast;
 mod proc_dot;
-mod proc_dot_fast;
 mod proc_lat;
-mod proc_lat_fast;
 mod proc_out;
-mod proc_out_fast;
 mod scan;
 mod tail;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_b3;
+#[cfg(test)]
+mod tests_pin;
 
 use super::{Machine, Row};
+use lane::{Exact, Fast, Lane};
 use ops::R;
 
 /// Fingerprints (FNV-1a over the little endian words) of the decoded generator and processor
@@ -111,9 +111,9 @@ pub(super) fn gen(m: &mut Machine) {
     m.wr(0xB_33BA, 0);
     m.wr(0xB_33BB, 0);
     if m.native_fast {
-        osc_fast::osc_fast(m);
+        osc::osc::<Fast>(m);
     } else {
-        osc::osc(m);
+        osc::osc::<Exact>(m);
     }
     let mut r: R = [0; 32];
     scan::scan(m, &mut r);
@@ -150,22 +150,24 @@ pub(super) fn proc_b3(m: &mut Machine) {
     b3_proc::proc(m);
 }
 
+/// One frame of the Bass processor.
+fn frame<L: Lane>(m: &mut Machine, r: &mut R, p: &proc_dot::Ptr) {
+    proc_dot::part1::<L>(m, r, p);
+    proc_lat::part2::<L>(m, r, p);
+    proc_lat::lattice::<L>(m, r, p);
+    proc_out::out::<L>(m, r, p);
+}
+
 /// One Bass processor call (two frames).
 pub(super) fn proc(m: &mut Machine) {
     let p = call_setup(m);
     let mut r: R = [0; 32];
     ops::set2!(r, 15, 0xFFFF_FFE1);
-    for f in 0..2 {
+    for _ in 0..2 {
         if m.native_fast {
-            proc_dot_fast::part1_fast(m, &mut r, &p, f);
-            proc_lat_fast::part2_fast(m, &mut r, &p);
-            proc_lat_fast::lattice_fast(m, &mut r, &p);
-            proc_out_fast::out_fast(m, &mut r, &p);
+            frame::<Fast>(m, &mut r, &p);
         } else {
-            proc_dot::part1(m, &mut r, &p, f);
-            proc_lat::part2(m, &mut r, &p);
-            proc_lat::lattice(m, &mut r, &p);
-            proc_out::out(m, &mut r, &p);
+            frame::<Exact>(m, &mut r, &p);
         }
     }
     m.l[6] = 0;

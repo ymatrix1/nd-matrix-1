@@ -1,7 +1,7 @@
-//! Cutoff knob to firmware word to filter corner (`SynthLayer::knob_words`, opt-in
-//! `--synth-knob-words`, D490).
+//! Cutoff knob to firmware word to filter corner (`SynthLayer::knob_words`, D490;
+//! on by default since D1314a, `--legacy-synth-knob-words` opts out).
 //!
-//! The default strip chain turns the displayed cutoff into a strip word with the inverse of the
+//! The strip chain without it turns the displayed cutoff into a strip word with the inverse of the
 //! **idle** ramp and back (`strip_map.rs`, ASSUMED), which saturates at 10.9 kHz. The firmware
 //! does neither: the ARM hands the stored knob to its cutoff sender and writes common word 1
 //! (`fw_knob_laws::cutoff_word_for_knob`), and the pass of a sounding voice reads that word as a

@@ -20,7 +20,7 @@
 //! VERIFIED at the samples).
 //!
 //! Type 7 (variation): the firmware replaces both filters of the output loop by constants
-//! ([`VARIATION_WORDS`], `FirmwareFx::mod2_variation_words`, default off). Without the switch
+//! ([`VARIATION_WORDS`], `FirmwareFx::mod2_variation_words`, default since D1314b). Without the switch
 //! type 7 plays the words of type 6. `docs/research/fx-mod2-variations.md`.
 
 use super::fw_call::CallFrames;

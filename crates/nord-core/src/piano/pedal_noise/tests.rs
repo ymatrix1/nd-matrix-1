@@ -1,5 +1,5 @@
 use super::*;
-use crate::engine::{PedalSource, Stage4Engine};
+use crate::engine::{PedalSource, Stage4Engine, StateMask};
 use crate::midi::MidiEvent;
 use crate::piano::PianoLayer;
 
@@ -59,10 +59,9 @@ fn releasing_the_pedal_ends_the_rumble() {
 }
 
 #[test]
-fn layer_switch_is_off_by_default_and_changes_the_sound_when_on() {
-    let run = |modelled: bool| {
+fn the_layer_plays_the_model_in_stereo() {
+    let run = || {
         let mut p = PianoLayer::new(FS);
-        p.modeled_pedal_noise = modelled;
         p.set_damper_pedal(true, 127);
         let mut out: Vec<[f32; 2]> = (0..9600).map(|_| p.render_frame()).collect();
         p.set_soft_pedal(true, 127);
@@ -71,17 +70,14 @@ fn layer_switch_is_off_by_default_and_changes_the_sound_when_on() {
         out.extend((0..9600).map(|_| p.render_frame()));
         out
     };
-    assert!(!PianoLayer::new(FS).modeled_pedal_noise);
-    let (old, new) = (run(false), run(true));
-    assert!(new.iter().any(|f| f[0] != f[1]));
-    assert!(old.iter().zip(&new).any(|(a, b)| a != b));
-    assert_eq!(new, run(true));
+    let out = run();
+    assert!(out.iter().any(|f| f[0] != f[1]));
+    assert_eq!(out, run());
 }
 
 #[test]
-fn pedal_noise_off_silences_the_model_too() {
+fn pedal_noise_off_is_silent() {
     let mut p = PianoLayer::new(FS);
-    p.modeled_pedal_noise = true;
     p.pedal_noise_enabled = false;
     p.string_resonance_enabled = false;
     p.set_damper_pedal(true, 127);
@@ -94,7 +90,6 @@ fn a_slow_midi_ramp_reaches_the_speed_through_the_engine() {
     let rumble = |ramp: &[u8]| {
         let mut e = Box::new(Stage4Engine::new(FS));
         assert!(e.firmware_cc64);
-        e.piano_a.modeled_pedal_noise = true;
         for &value in ramp {
             cc64(&mut e, value);
             (0..2400).for_each(|_| {
@@ -121,7 +116,6 @@ fn cc64(e: &mut Stage4Engine, value: u8) {
 #[test]
 fn soft_and_sostenuto_reach_their_own_events() {
     let mut p = PianoLayer::new(FS);
-    p.modeled_pedal_noise = true;
     p.set_soft_pedal(true, 127);
     assert!(p.pedal_model.events[Kind::SoftShift as usize].active());
     assert!(!p.pedal_model.events[Kind::Sostenuto as usize].active());
@@ -162,7 +156,6 @@ fn the_level_does_not_follow_the_sample_rate() {
 #[test]
 fn panic_and_switching_the_noise_off_end_the_rumble() {
     let mut e = Box::new(Stage4Engine::new(FS));
-    e.piano_a.modeled_pedal_noise = true;
     e.piano_a.string_resonance_enabled = false;
     cc64(&mut e, 127);
     (0..4800).for_each(|_| {
@@ -172,7 +165,6 @@ fn panic_and_switching_the_noise_off_end_the_rumble() {
     assert!((0..4800).all(|_| e.piano_a.render_frame() == [0.0, 0.0]));
 
     let mut p = PianoLayer::new(FS);
-    p.modeled_pedal_noise = true;
     p.string_resonance_enabled = false;
     p.set_damper_pedal(true, 127);
     (0..4800).for_each(|_| {
@@ -185,7 +177,6 @@ fn panic_and_switching_the_noise_off_end_the_rumble() {
 #[test]
 fn a_pedal_the_layer_does_not_use_leaves_its_speed_alone() {
     let mut e = Box::new(Stage4Engine::new(FS));
-    e.piano_a.modeled_pedal_noise = true;
     for value in [10, 25, 40, 55, 70, 85, 100] {
         cc64(&mut e, value);
         // Aux KB is off, so its release reaches no layer.
@@ -199,30 +190,21 @@ fn a_pedal_the_layer_does_not_use_leaves_its_speed_alone() {
 }
 
 #[test]
-fn switching_the_model_off_and_on_does_not_resume_old_sound() {
-    let mut p = PianoLayer::new(FS);
-    p.modeled_pedal_noise = true;
-    p.string_resonance_enabled = false;
-    p.set_damper_pedal(true, 127);
-    let run = |p: &mut PianoLayer| (0..4800).map(|_| p.render_frame()).collect::<Vec<_>>();
-    run(&mut p);
-    p.modeled_pedal_noise = false;
-    run(&mut p);
-    p.modeled_pedal_noise = true;
-    assert!(run(&mut p).iter().all(|f| *f == [0.0, 0.0]));
-}
-
-#[test]
 fn a_recalled_layer_does_not_replay_the_old_rumble() {
     let mut e = Box::new(Stage4Engine::new(FS));
-    e.piano_a.modeled_pedal_noise = true;
     cc64(&mut e, 127);
     (0..4800).for_each(|_| {
         e.piano_a.render_frame();
     });
+    let quiet = |m: &PedalNoise| m.rumble == 0.0 && !m.events.iter().any(|ev| ev.active());
     let state = e.capture_state();
+    let mut swapped = e.capture_state();
     cc64(&mut e, 0);
     e.apply_state(state);
-    assert_eq!(e.piano_a.pedal_model.rumble, 0.0);
-    assert!(!e.piano_a.pedal_model.events.iter().any(|ev| ev.active()));
+    assert!(quiet(&e.piano_a.pedal_model));
+    // Undo, paste and the standalone recall go through the swap instead.
+    cc64(&mut e, 0);
+    cc64(&mut e, 127);
+    e.swap_state(&mut swapped, StateMask::ALL);
+    assert!(quiet(&e.piano_a.pedal_model));
 }

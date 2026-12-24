@@ -385,6 +385,7 @@ mod tests {
         let mut layer = SynthLayer::legacy(48_000.0);
         layer.osc_mode = SynthOscMode::Sample;
         layer.cutoff_hz = 18_000.0;
+        layer.sample_deemphasis = false;
         layer.load_sample(Some(sound));
         layer.note_on(60, 127);
 

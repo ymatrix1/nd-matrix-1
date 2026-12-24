@@ -196,10 +196,10 @@ mod tests {
     #[test]
     fn synth_layer_init_keeps_the_firmware_osc_ctrl_switch() {
         let mut engine = Stage4Engine::new(48_000.0);
-        engine.synth_b.fw_osc_ctrl = true;
+        engine.synth_b.fw_osc_ctrl = false;
         engine.layer_init(LayerInitTarget::SynthB);
-        assert!(engine.synth_b.fw_osc_ctrl);
-        assert!(!engine.synth_a.fw_osc_ctrl);
+        assert!(!engine.synth_b.fw_osc_ctrl);
+        assert!(engine.synth_a.fw_osc_ctrl);
     }
 
     #[test]

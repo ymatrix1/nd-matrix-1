@@ -32,8 +32,8 @@ fn with_env(stage: FwStage, on: bool, amount: f32, to_pitch: bool) -> Vec<f32> {
 }
 
 #[test]
-fn a_new_layer_has_the_switch_off() {
-    assert!(!SynthLayer::new(48_000.0).fw_osc_ctrl);
+fn a_new_layer_has_the_switch_on() {
+    assert!(SynthLayer::new(48_000.0).fw_osc_ctrl);
 }
 
 #[test]
