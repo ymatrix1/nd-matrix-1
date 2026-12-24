@@ -767,6 +767,11 @@ pub struct SynthLayer {
     voices: Vec<SynthVoice>,
     /// Opt-in `--synth-fw-voice-pool`, set with [`Self::set_fw_voice_pool`].
     pub(crate) fw_voice_pool: bool,
+    /// Cut order of a full layer (D1541): released voices first, then the oldest note-on.
+    /// `false` (`--legacy-synth-steal`) cuts the quietest amp envelope. VERIFIED order for the
+    /// ARM's shared pool (`tools/arm_voice_pool.py`); ASSUMED for the 16 voice limit of a layer.
+    /// No effect with the pool on.
+    pub release_first_steal: bool,
     /// Audio frame of the next sample, set by the engine each chunk (`voice_pool.rs`).
     pub(crate) age_frame: u64,
     /// Set while a note starts from inside the render (the arpeggiator).
@@ -999,6 +1004,7 @@ impl SynthLayer {
 
             voices: vec![SynthVoice::default(); SYNTH_POOL_VOICES],
             fw_voice_pool: false,
+            release_first_steal: true,
             age_frame: 0,
             age_in_render: false,
             uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],

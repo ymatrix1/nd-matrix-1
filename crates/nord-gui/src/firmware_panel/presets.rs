@@ -88,6 +88,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_knob_laws = src.synth_knob_laws;
             dst.synth_velocity_fw = src.synth_velocity_fw;
             dst.synth_glide_law = src.synth_glide_law;
+            dst.synth_release_first_steal = src.synth_release_first_steal;
             dst.synth_arp_accent_law = src.synth_arp_accent_law;
             dst.synth_fixed_osc_ctrl = src.synth_fixed_osc_ctrl;
             dst.synth_fw_resonance = src.synth_fw_resonance;
@@ -213,6 +214,7 @@ mod tests {
         // D1314: the ported switches are default flips too.
         assert!(c.vox_key_queue == Some(false) && firmware().vox_key_queue.is_none());
         assert!(!c.synth_glide_law && firmware().synth_glide_law);
+        assert!(!c.synth_release_first_steal && firmware().synth_release_first_steal);
         assert!(!c.synth_arp_accent_law && firmware().synth_arp_accent_law);
         assert!(!c.synth_fixed_osc_ctrl && firmware().synth_fixed_osc_ctrl);
         // D281: the verified piano layer level law is a default flip too.

@@ -45,6 +45,16 @@ impl SynthLayer {
         self.octave_offset.clamp(-limit, limit)
     }
 
+    /// The cut order of `--legacy-synth-steal`: the lowest amp envelope, a note still in its
+    /// attack included.
+    fn quietest_voice(&self) -> usize {
+        self.voices[..self.voice_limit()]
+            .iter()
+            .enumerate()
+            .min_by(|(_, a), (_, b)| a.amp_env.total_cmp(&b.amp_env))
+            .map_or(0, |(i, _)| i)
+    }
+
     pub(super) fn trigger_voice(&mut self, note: u8, velocity: u8, gain: f32) {
         // Sample No Dyn: the zone and the level may see different velocities (`sample_dyn.rs`).
         let (velocity, zone_velocity) = if self.osc_mode == SynthOscMode::Sample {
@@ -130,11 +140,13 @@ impl SynthLayer {
                     .flatten()
             })
             .or_else(|| self.voices[..limit].iter().position(|v| !v.active))
-            // No free voice: released before held, then the oldest note-on (`voice_pool.rs`).
-            // VERIFIED order for the ARM's shared pool (`tools/arm_voice_pool.py`); ASSUMED for
-            // the 16 voice limit of a layer, which the ARM does not have. Never by envelope
-            // level: a note still in its attack is the quietest one.
-            .unwrap_or_else(|| self.pool_victim().map_or(0, |(_, i)| i));
+            // No free voice: `release_first_steal` (D1541), or the pool's own order.
+            .unwrap_or_else(|| {
+                if self.fw_voice_pool || self.release_first_steal {
+                    return self.pool_victim().map_or(0, |(_, i)| i);
+                }
+                self.quietest_voice()
+            });
 
         // Opt-in `fw_fm_voice`: a fresh phase state and resampler for `self.fw_fm_program` (the
         // layer-constant table and words, built once by the decoded-layer import, not duplicated
@@ -658,5 +670,14 @@ mod steal_tests {
         run(&mut synth, 16);
         synth.note_on(90, 100);
         assert!(!sounds(&synth, 40) && sounds(&synth, 30) && sounds(&synth, 90));
+    }
+
+    #[test]
+    fn the_legacy_switch_cuts_the_quietest_voice_again() {
+        let mut synth = full();
+        synth.release_first_steal = false;
+        synth.note_on(90, 100);
+        synth.note_on(91, 100);
+        assert!(!sounds(&synth, 90) && sounds(&synth, 91));
     }
 }
