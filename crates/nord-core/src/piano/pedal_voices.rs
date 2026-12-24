@@ -52,6 +52,8 @@ mod tests {
         layer.set_sound(Some(Arc::new(snd)));
         layer.firmware_velocity_level = true;
         layer.firmware_pedal_voices = pedal_voices;
+        // The two-voice path (`--legacy-piano-extra-mute`): the default mutes the extra voice.
+        layer.firmware_extra_mute = false;
         layer
     }
 

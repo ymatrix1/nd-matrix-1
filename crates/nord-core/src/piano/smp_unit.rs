@@ -67,6 +67,8 @@ mod tests {
         snd.firmware_level = NpnoLevel::parse(&image).map(Arc::new);
         let mut layer = PianoLayer::new(48_000.0);
         layer.set_sound(Some(Arc::new(snd)));
+        // The two-voice path (`--legacy-piano-extra-mute`): the default mutes the extra voice.
+        layer.firmware_extra_mute = false;
         set(&mut layer);
         layer
     }

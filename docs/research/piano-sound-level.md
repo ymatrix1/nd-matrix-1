@@ -74,8 +74,8 @@ Stroke selection uses the unshifted position.
 
 | Switch | Effect | Factory programs with the class in an enabled piano layer |
 |---|---|---:|
-| `--firmware-piano-extra-mute` | extra voice not started (classes 1, 2, 3, 5, 6) | 250 of the 272 programs that play a piano |
-| `--firmware-piano-harpsichord-touch` | `X >> 2` (class 7) | 3 (`Continuo`, `French Harpsi`, `Forlorn Whl`) |
+| Muted extra voice | extra voice not started (classes 1, 2, 3, 5, 6) | 250 of the 272 programs that play a piano |
+| Harpsichord shift | `X >> 2` (class 7) | 3 (`Continuo`, `French Harpsi`, `Forlorn Whl`) |
 
 The counts come from:
 
@@ -87,9 +87,38 @@ python tools/piano_sound_bus.py --ns4b B.ns4b --census sweep.jsonl
 - With the extra voice not started, the String Res stroke choice of grands and uprights has nothing to act on at note-on.
 - The harpsichord shift also reaches the engine's default key-up sample, which follows the voice amplitude. The firmware key-up level uses its own `X = 5` and is not shifted here.
 
-Both are off by default and in no bundle (D22); the default render is byte-identical (checked on the Velvet Grand, French Harpsichord and Marimba runs).
+Both are on by default since D<FLIP> (`--legacy-piano-extra-mute`, `--legacy-piano-harpsichord-touch` and `--legacy-all` opt out). Guard numbers for that change are in section 4.1.
 
-## 4.1 Hardware-clip programs on the voice bus (2026-12-24)
+### 4.1 Guard numbers for the default change (D<FLIP>)
+
+Factory programs, four notes (48, 55, 64, 72) at velocity 100, old defaults against new (`optin_sweep` with the variant `old: --legacy-piano-extra-mute --legacy-piano-harpsichord-touch`):
+
+| Figure | Value |
+|---|---|
+| Programs whose render changes | 135 of 384 |
+| Whole-mix RMS, new minus old, over those 135 | median -4.00 dB, range -6.40 to +3.41 |
+| Louder by more than 0.5 dB | 1 (`French Harpsi`, +3.41) |
+| Programs with clipped samples | 5 before, 0 after |
+| NaN, Inf, silent or panic | 0 |
+| `render_hash` | identical (`962b6b31...`): no `.npno` level model in its renders |
+
+The sweep renders scene I only, so a piano that plays only in scene II does not move in it.
+
+**Against the hardware clips (estimate, the guard was not run).** `tools/piano_level_guard.py` (D331) needs the clip audio, which was not available. Adding each program's whole-mix change to the default's clip error of [piano-level-decomposition](piano-level-decomposition.md) gives:
+
+| Clip | Default error, dB | Change, dB | Estimated new error, dB |
+|---|---:|---:|---:|
+| Velvet Grand | -2.2 | -5.7 | -7.9 |
+| Felt Upright | -3.4 | -5.4 | -8.8 |
+| White Grand | 0.0 | -5.8 | -5.8 |
+| Pearl Upright | -3.2 | -5.0 | -8.2 |
+| Shimmer Upright | +0.2 | -3.7 | -3.5 |
+| Grand Pad | -0.2 | -5.1 | -5.3 |
+| Mean absolute | 1.5 | | 6.6 |
+
+The guard fails a change whose mean absolute RMS error gets worse, so this one is expected to fail it. Section 4.2 checks the same programs against the firmware. The voice list is the firmware's; the engine's level unit (0.55) was judged against these clips with the extra voice sounding (D331). The level unit is not changed here.
+
+### 4.2 Hardware-clip programs on the voice bus (2026-12-24)
 
 The program bytes as stored (piano layer A only), note 60: `piano_layer_bus.lle_command` (bus `0x9404E`) against `piano_layer_dry`, aligned and measured with `piano_sound_bus.fit`. LLE minus native, dB, at 0-10 ms / 10-30 ms; correlation 0.98 to 1.00.
 
@@ -124,12 +153,12 @@ uv run --with unicorn --with capstone python tools/piano_sound_bus.py \
   --out target/sound-bus
 ```
 
-Add `--native-flag=--firmware-piano-extra-mute` (and so on) for the other columns. The LLE captures are reused. The default and both-switches columns used a `sharc-live` built at `232947fd5`; Velvet Grand, French Harpsichord, Marimba and Wurlitzer 2 read the same with one built at `f77fa2aaa`. The `--piano-slew-fw` column was rerun on all 38 sounds with `sharc-live` and `piano_layer_dry` built at `d2e16a101` (`main` with D1383): every sound stays within 0.05 dB of -1.99 dB in all three windows.
+The default column needs `--native-flag=--legacy-piano-extra-mute --native-flag=--legacy-piano-harpsichord-touch` since D<FLIP>. The LLE captures are reused. The default and both-switches columns used a `sharc-live` built at `232947fd5`; Velvet Grand, French Harpsichord, Marimba and Wurlitzer 2 read the same with one built at `f77fa2aaa`. The `--piano-slew-fw` column was rerun on all 38 sounds with `sharc-live` and `piano_layer_dry` built at `d2e16a101` (`main` with D1383): every sound stays within 0.05 dB of -1.99 dB in all three windows.
 
 ## Implications
 
 - The part of the native-against-LLE level spread that follows the sound has two causes, both readable in the firmware. The rest is one constant.
-- Making either switch the default is the owner's call (D22, [D1403](../decisions/D1403-muted-extra-voice-and-harpsichord-x-are-opt-in.md)). The extra mute lowers most piano programs by about 6 dB in the attack, which also moves the piano against the other engines.
+- Both rules are the defaults since D<FLIP>. The extra mute lowers most piano programs, which also moves the piano against the other engines.
 
 ## Follow-ups
 

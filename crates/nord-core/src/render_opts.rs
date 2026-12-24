@@ -459,11 +459,13 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-dyn-comp-law`: `PianoLayer::firmware_dyn_comp_law`, Dyn Comp as the ARM
     /// computes it (opt-in, D1293; not part of `--firmware-all`).
     pub piano_dyn_comp_law: bool,
-    /// `--firmware-piano-extra-mute`: `PianoLayer::firmware_extra_mute` (opt-in, D22; not part of
-    /// `--firmware-all`).
+    /// `--firmware-piano-extra-mute` / `--legacy-piano-extra-mute`:
+    /// `PianoLayer::firmware_extra_mute` (on by default since D<FLIP>; `--legacy-piano-extra-mute`
+    /// and `--legacy-all` play the muted extra voice).
     pub piano_extra_mute: bool,
-    /// `--firmware-piano-harpsichord-touch`: `PianoLayer::firmware_harpsichord_touch` (opt-in,
-    /// D22; not part of `--firmware-all`).
+    /// `--firmware-piano-harpsichord-touch` / `--legacy-piano-harpsichord-touch`:
+    /// `PianoLayer::firmware_harpsichord_touch` (on by default since D<FLIP>;
+    /// `--legacy-piano-harpsichord-touch` and `--legacy-all` use the unshifted `X`).
     pub piano_harpsichord_touch: bool,
     /// `--firmware-piano-soft-release`: `PianoLayer::firmware_soft_release`, Soft Release from the
     /// sound's own data (opt-in, D1293; not part of `--firmware-all`).
@@ -859,8 +861,8 @@ impl Default for FirmwareOptions {
             piano_slew: false,
             piano_dyn_comp: false,
             piano_dyn_comp_law: false,
-            piano_extra_mute: false,
-            piano_harpsichord_touch: false,
+            piano_extra_mute: true,
+            piano_harpsichord_touch: true,
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
@@ -1040,6 +1042,8 @@ impl FirmwareOptions {
             b3_percussion_gain: Some(false),
             b3_percussion_envelope: Some(false),
             piano_layer_law: false,
+            piano_extra_mute: false,
+            piano_harpsichord_touch: false,
             fx_rate_match: false,
             synth_layer_law: false,
             measured_tick: false,
@@ -1092,8 +1096,8 @@ impl FirmwareOptions {
             piano_slew: false,
             piano_dyn_comp: false,
             piano_dyn_comp_law: false,
-            piano_extra_mute: false,
-            piano_harpsichord_touch: false,
+            piano_extra_mute: true,
+            piano_harpsichord_touch: true,
             piano_soft_release: false,
             piano_string_res_gate: false,
             piano_release_time: false,
@@ -1418,7 +1422,13 @@ impl FirmwareOptions {
         o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
         o.piano_dyn_comp_law |= has("--firmware-piano-dyn-comp-law");
         o.piano_extra_mute |= has("--firmware-piano-extra-mute");
+        if has("--legacy-piano-extra-mute") {
+            o.piano_extra_mute = false;
+        }
         o.piano_harpsichord_touch |= has("--firmware-piano-harpsichord-touch");
+        if has("--legacy-piano-harpsichord-touch") {
+            o.piano_harpsichord_touch = false;
+        }
         o.piano_soft_release |= has("--firmware-piano-soft-release");
         o.piano_string_res_gate |= has("--firmware-piano-string-res-gate");
         o.piano_release_time |= has("--firmware-piano-release-time");
@@ -2545,11 +2555,11 @@ impl FirmwareOptions {
         if self.piano_dyn_comp_law {
             parts.push("piano-dyn-comp-law".into());
         }
-        if self.piano_extra_mute {
-            parts.push("piano-extra-mute".into());
+        if !self.piano_extra_mute {
+            parts.push("legacy-piano-extra-mute".into());
         }
-        if self.piano_harpsichord_touch {
-            parts.push("piano-harpsichord-touch".into());
+        if !self.piano_harpsichord_touch {
+            parts.push("legacy-piano-harpsichord-touch".into());
         }
         if self.piano_soft_release {
             parts.push("piano-soft-release".into());
@@ -3377,6 +3387,8 @@ mod tests {
             "legacy-piano-touch",
             "legacy-piano-pedal-voices",
             "legacy-piano-layer-law",
+            "legacy-piano-extra-mute",
+            "legacy-piano-harpsichord-touch",
             "legacy-pedal-cc64",
             "legacy-piano-soft-pedal",
             "legacy-morph",
