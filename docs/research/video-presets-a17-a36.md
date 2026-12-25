@@ -1,12 +1,12 @@
 # Factory presets A:17, A:28, A:35, A:36: core against the LLE and the videos
 
-- **Checked:** 2026-12-24
+- **Checked:** 2026-12-25
 - **Sources:** factory backup RevK v1.66 (local); videos `_zksT69H30c` and `z0UQuhlwkWI` (local); LLE (ARM0 + SHARC, OS 1.66); core at `origin/main` `d89ca1f5e`; issues #1237, #1236, #940.
 - **Question:** what differs on these presets, and is it a port error, something the LLE also lacks, or unknowable from the video?
 
 ## Method and limits
 
-- Excerpts of 10 to 12 s per preset. Keys estimated from transcriptions of the videos; the lead and pad of A:35 are separated by register.
+- Excerpts of 8 to 12 s per preset. The panel was read on frames of each excerpt: sections, layers and knobs. Keys estimated from transcriptions of the videos; the lead and pad of A:35 are separated by register.
 - Mod wheel, aftertouch and the video's gain are unknown. `z0UQuhlwkWI` is mono. The videos are lossy and may be processed.
 - LLE level is arbitrary per program: only level differences between layers or between presets mean something.
 - Shape gap = mean absolute difference of seven band levels (20 Hz to 16 kHz, each relative to its own total), in dB.
@@ -18,7 +18,7 @@
 | Dual Gates | A:17 | `z0UQ` 3:10 |
 | Boxxx | A:28 (issue #940 says A29; there is no slot 29) | `z0UQ` 5:59 |
 | M Lead Pad Split | A:35 | `_zks` 15:38 |
-| Aeon Pad Whl | A:36 (issue #1237 says 15:28 to 16:28, which is A:35 on screen) | `_zks` 16:30 |
+| Aeon Pad Whl | A:36 (issue #1237 says 15:28 to 16:28, which is A:35 on screen) | `_zks` 16:30; also `z0UQ` 9:04 |
 
 ## Findings
 
@@ -48,15 +48,21 @@ One layer at a time, effects off, core against the LLE:
 |---|---|---|---|
 | A:17 | 4.3 to 2.0 | 3.6 to 2.2 | 1.7 |
 | A:35 | 1.7 to 0.5 | 6.4 to 5.9 | 3.3 |
-| A:36 | 3.0 to 1.6 | 2.9 to 2.8 | 3.3 |
+| A:36 | 9.7 to 3.9 | 7.0 to 4.4 | 7.2 |
 
-Level of A:36 minus A:35: video +2.7 dB, LLE +1.6 dB, core default +13.9 dB, core `all` +2.9 dB.
+The A:36 excerpt is 16:32 to 16:43. A first pass used 17:13, where the presenter has added a White Grand XL piano on top of the program; its figures against the video were wrong and are replaced here.
+
+Level of A:36 minus A:35: LLE -6.3 dB, core default +4.8 dB, core `all` -5.8 dB. The default core is about 11 dB too loud on A:36 relative to A:35 (12 dB with the 17:13 notes). The video (+0.9 dB) cannot settle this: it disagrees with the LLE by 7 dB.
 
 `--synth-fw-cutoff` alone makes the A:35 and A:36 mixes worse against the LLE (the layer balance errors stop hiding), so the switches must be judged together.
 
 ### A:28: the kick
 
-The kick of #940 sounds on `origin/main`. Energy at 25 to 80 Hz relative to the total: video -4.0 dB, core -3.3 dB, LLE -0.2 dB (LLE without the piano). Single layers agree with the LLE in level within 2.6 dB of each other.
+The kick of #940 sounds on `origin/main`. Its period is about 0.53 s in both videos. Energy at 25 to 80 Hz relative to the total: `z0UQ` -4.0 dB, `_zks` -12 dB, core -3.3 dB, LLE -0.2 dB (LLE without the piano). The two videos differ by 8 dB, so the kick level cannot be judged from a video. Single layers agree with the LLE in level within 2.6 dB of each other.
+
+### Second video
+
+- A:17 LFO periods, 800 to 5000 Hz: `_zks` 6:15 and 6:23 read 0.25 / 0.50 / 1.00 / 2.00 s, matching `z0UQ` and the fixed core.
 
 ## Implications
 
