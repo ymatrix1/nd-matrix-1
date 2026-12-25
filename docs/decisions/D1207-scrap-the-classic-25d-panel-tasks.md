@@ -7,3 +7,4 @@
 - **Why:** The renderer these tasks extend is gone, so they cannot be completed as written.
 - **Alternatives:** Re-scope them for the Modern UI (rejected by the owner).
 - **Impact:** `.beans/`, [ROADMAP](../ROADMAP.md). No source changes. Anything still wanted from them (for example the Program preset id, or issue #592) needs a new bean.
+- **Follow-up 2026-12-23:** the baked stage panel is back as a second view (`modern_ui/classic.rs`), on a user request for the previous look. Only its baked renderer, displays and assets were restored, in the original Slate Matrix look (D251); the vector panel and its bay renderers stay deleted, and the scrapped beans stay scrapped.

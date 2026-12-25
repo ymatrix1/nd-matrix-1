@@ -82,3 +82,21 @@ Writes take a lock (`modern_ui.lock`), and favorites and user presets merge entr
 ### Modern UI editor text size (bean ns4-u1rh)
 
 The Modern UI editor sets the text size through egui's zoom factor (`ModernUiState::ui_scale`, 85 to 140 %, `A-`/`A+` pills and the Settings drawer). The vendored `egui-baseview` now honours that factor: screen rect, pointer and scroll conversion divide by it and the renderer tessellates with `FullOutput::pixels_per_point` (upstream kept the native scale, so text kept its size and blurred). The corner resize handle converts zoomed points back to window pixels (`resize_target(.., zoom)`). The size is stored in the `ui_scale` field of `modern_ui.json` (see the preferences section below). `Ctrl+S`, `Ctrl+K`, `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` are not handled in the plugin editor (`ModernUiState::app_shortcuts = false`): the DAW owns them, and Ctrl+S used to open the Save modal over the editor. Tests: `editor/draw.rs`, `editor/prefs.rs`, `modern_ui/shortcuts.rs`, `modern_ui/shared_prefs.rs`, `vendor/egui-baseview/src/window.rs`. Not checked in a DAW host.
+
+### Stage panel view
+
+`STAGE VIEW` in the top bar (next to the logo) shows the 1:1 stage panel of versions up to 0.1.9 in place of the Modern console, `EDITOR` goes back. Works in the standalone app and the plugin; the choice is saved in `modern_ui.json` (`classic_view`). Code: `modern_ui/classic.rs`, `panel/baked_view.rs`, `baked_buttons.rs`, `baked_sync.rs`, `baked_zoom.rs`.
+
+- Both views edit the same panel state with the same commands. Knobs, LEDs and selector triangles read that state each frame (`baked_sync.rs`), so program loads and host automation show.
+- The effects bay edits the chain in focus only, through the same `fx_modes::commit` as the EDITOR view; GROUP, GLOBAL and SECTION EDIT share an edit as there. The host has no Amp ON parameter, so the panel keeps what AMP off cleared (`FxUi::amp_before_off`) and ON brings it back.
+- The stage window comes back at the size it was left with while the plug-in stays loaded; the project keeps the size of the view that is shown and, from the stage panel, the EDITOR's.
+- Zoom: bar pills `-` `+` `FIT` `ORG` `PNO` `PRG` `SYN` `FX`, keys `1`-`5` / `0` / `Esc`, Ctrl + scroll, drag to pan, or a double-click on an empty spot of a bay (a single click zoomed, so a missed knob moved the panel).
+- A knob reacts over its whole drawn cap. Clicking a selector's printed name (`VOX`, `CLAV`, `HALL`, ...) chooses it; PIANO SELECT and its MODEL dial also load the piano when a sound bank is open.
+- Differences from the old panel: cutoff, EQ, rates and delay time send Hz, dB and ms (they sent `0..1`, which closed the filter); the MOD 1 / MOD 2 triangles match the printed legends; vibrato, rotary stop and the effects ON button reach host parameters.
+- Limits: in the plugin, Synth `OSC CTRL`, `OCTAVE SHIFT` and filter `ON` have no host parameter and change nothing. The Synth layer B / C and arpeggiator values of the two views are separate copies. LEDs with no id in `panel_layout.json` are printed state, not live.
+
+### Checking the window scale by hand (Live 12, issue #994)
+
+1. On a display at 150 % or more, open the plugin with "Auto-Scale Plug-In Window" on: normal size, blurry, notice at the top.
+2. Turn it off for the plugin, remove it and add it again: same size on screen, sharp.
+3. Repeat both steps: the size does not change.

@@ -27,7 +27,7 @@ const PAGE: i32 = 8;
 /// Locations per bank.
 const BANK: i32 = 64;
 
-fn kind_word(kind: PresetKind) -> &'static str {
+pub(super) fn kind_word(kind: PresetKind) -> &'static str {
     match kind {
         PresetKind::Organ => "Organ",
         PresetKind::Piano => "Piano",

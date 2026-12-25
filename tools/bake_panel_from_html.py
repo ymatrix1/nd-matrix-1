@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Offline HTML/CSS-to-egui panel baker for the ND Matrix 1 UI ("Slate Matrix" identity, D251).
 
-Renders ``prototypes/panel-mock/`` in headless Chromium/Edge at 2x HiDPI and
+Renders ``prototypes/panel-mock/`` in headless Chromium/Edge at each ``--scale`` (2 and 4) and
 exports:
-  - ``panel_plate_2x.png``: static deck with moving caps/LEDs/OLEDs hidden
-  - ``panel_sprites_2x.png`` + ``panel_sprites.json``: packed component atlas
+  - ``panel_plate_<scale>x.png``: static deck with moving caps/LEDs/OLEDs hidden
+  - ``panel_sprites_4x.png`` + ``panel_sprites.json``: packed component atlas
   - ``panel_layout.json``: normalized ``(x, y, w, h)`` rects from DOM layout
   - ``panel_assets_manifest.json``: SHA-256 hashes & provenance (swap-ready for Blender)
 
@@ -142,6 +142,13 @@ def build_sprites_manifest(
         for name, s in sorted(slots.items())
     }
     return {"scale": scale, "atlas_px": [aw, ah], "sprites": entries}
+
+
+# The plates `baked.rs` embeds, and the one sprite atlas `panel_sprites.json` describes: another
+# scale packs the sprites elsewhere, so only this one writes the two sprite files.
+PLATE_SCALES = [2, 4]
+SPRITE_SCALE = 4
+MANIFEST_NAME = "panel_assets_manifest.json"
 
 
 def build_assets_manifest(files: dict[str, bytes], *, scale: int = 2) -> dict[str, Any]:
@@ -463,32 +470,38 @@ def bake_from_html(
     ).encode("utf-8")
     layout_json = json.dumps(layout, indent=2).encode("utf-8")
 
-    outputs: dict[str, bytes] = {
-        "panel_plate_2x.png": plate_bytes,
-        "panel_sprites_2x.png": atlas_bytes,
-        "panel_sprites.json": sprites_json,
-        "panel_layout.json": layout_json,
-    }
-    manifest = build_assets_manifest(outputs, scale=scale)
-    outputs["panel_assets_manifest.json"] = json.dumps(manifest, indent=2).encode("utf-8")
+    outputs = {f"panel_plate_{scale}x.png": plate_bytes, "panel_layout.json": layout_json}
+    if scale == SPRITE_SCALE:
+        outputs[f"panel_sprites_{scale}x.png"] = atlas_bytes
+        outputs["panel_sprites.json"] = sprites_json
+    return write_assets(out_dir, outputs)
 
+
+def write_assets(out_dir: Path, outputs: dict[str, bytes]) -> dict[str, Any]:
+    """Write one bake and rebuild the manifest over all assets, so bakes add up."""
     for fname, raw in outputs.items():
         (out_dir / fname).write_bytes(raw)
-
+    files = {p.name: p.read_bytes() for p in out_dir.glob("panel_*") if p.name != MANIFEST_NAME}
+    manifest = build_assets_manifest(files, scale=SPRITE_SCALE)
+    (out_dir / MANIFEST_NAME).write_bytes(json.dumps(manifest, indent=2).encode("utf-8"))
     return manifest
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Bake 2x panel plate, sprites, and layout from HTML/CSS."
+        description="Bake the panel plates, sprites, and layout from HTML/CSS."
     )
     parser.add_argument("--mock-dir", type=Path, default=DEFAULT_MOCK_DIR)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--browser", type=Path, default=None)
-    parser.add_argument("--scale", type=int, default=2)
+    parser.add_argument(
+        "--scale", type=int, nargs="+", default=PLATE_SCALES, help="default: every size in use"
+    )
     args = parser.parse_args(argv)
 
-    manifest = bake_from_html(args.mock_dir, args.out_dir, browser=args.browser, scale=args.scale)
+    manifest: dict[str, Any] = {"files": {}}
+    for scale in args.scale:
+        manifest = bake_from_html(args.mock_dir, args.out_dir, browser=args.browser, scale=scale)
     print(f"Baked {len(manifest['files'])} asset(s) into {args.out_dir}:")
     for name, info in manifest["files"].items():
         print(f"  {name}: {info['bytes']} bytes (sha256:{info['sha256'][:12]}...)")

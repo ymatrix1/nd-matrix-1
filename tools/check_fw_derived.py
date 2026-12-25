@@ -55,7 +55,8 @@ BINARY_LIMIT = 32 * 1024
 BINARY_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".bin", ".dat", ".wav", ".ogg", ".zip", ".gz")
 # Own work, not firmware: GUI screenshots. Reviewed 2026-11-23 against the inventory
 # (class D, "Not firmware").
-BINARY_ALLOWLIST = ("docs/img/gui/*.png",)
+# The baked stage panel is drawn from our own HTML and CSS (prototypes/panel-mock, D251).
+BINARY_ALLOWLIST = ("docs/img/gui/*.png", "crates/nord-gui/assets/baked/panel_*.png")
 
 
 def parse_baseline(text: str) -> dict[str, str]:

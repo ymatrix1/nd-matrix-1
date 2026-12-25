@@ -73,11 +73,19 @@ pub fn type_cycle(s: &mut Stage4PanelState, out: &mut Vec<PianoEdit>) {
         out.push(PianoEdit::Timbre(PianoTimbre::Off));
     }
     if typed {
-        let idxs = in_type(s, s.piano_cat);
-        let remembered = s.piano_ui.last_model[next].filter(|i| idxs.contains(i));
-        if let Some(i) = remembered.or_else(|| idxs.first().copied()) {
-            select(s, i);
-        }
+        load_type(s);
+    }
+}
+
+/// Loads the last-used (else first) model of the current type; nothing without a typed library.
+pub fn load_type(s: &mut Stage4PanelState) {
+    if !is_typed(s) {
+        return;
+    }
+    let idxs = in_type(s, s.piano_cat);
+    let remembered = s.piano_ui.last_model[s.piano_cat.index()].filter(|i| idxs.contains(i));
+    if let Some(i) = remembered.or_else(|| idxs.first().copied()) {
+        select(s, i);
     }
 }
 

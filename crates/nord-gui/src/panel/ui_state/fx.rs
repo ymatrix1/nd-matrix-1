@@ -19,7 +19,7 @@ pub use tap::TapTempo;
 
 use crate::audio::{FxEdit, FX_SLOTS};
 use nord_core::engine::FxSharing;
-use nord_core::fx::DelayFeedbackFx;
+use nord_core::fx::{AmpCabinet, DelayFeedbackFx};
 use nord_panel::behaviour::ButtonTracker;
 use std::collections::HashMap;
 
@@ -85,6 +85,9 @@ pub struct FxUi {
     /// Mode and rack-power edits the audio queue refused (full); the modern bay re-sends them in
     /// order before anything newer, so the panel and the engine cannot stay apart.
     pub pending_edits: Vec<FxEdit>,
+    /// The Amp / EQ of each slot when the stage panel's ON button switched it off. The host has no
+    /// Amp ON parameter: off is a neutral amp there, and the read-back clears the chain.
+    pub amp_before_off: [Option<ChainUi>; FX_SLOTS],
 }
 
 impl FxUi {
@@ -241,6 +244,21 @@ impl FxUi {
         out.extend(self.chains[slot].edits(unit, slot as u8));
         out.extend(self.section_edits(slot, unit));
         out
+    }
+
+    /// ON button of the Amp unit of `slot`. On brings back what off took away.
+    pub fn amp_switched(&mut self, slot: usize, on: bool) -> ChainUi {
+        let mut c = self.chains[slot].clone();
+        if !on {
+            self.amp_before_off[slot] = Some(c.clone());
+        } else if c.amp_is_neutral() {
+            match self.amp_before_off[slot].take() {
+                Some(was) => c.copy_unit_from(Unit::Amp, &was),
+                None => c.cabinet = AmpCabinet::Small,
+            }
+        }
+        c.amp_on = on;
+        c
     }
 
     /// Label of the delay feedback effect LED `i` (for tooltips and tests).

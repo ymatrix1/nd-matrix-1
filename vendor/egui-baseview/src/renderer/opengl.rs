@@ -1,6 +1,8 @@
 use egui_glow::PainterError;
 use thiserror::Error;
 
+#[cfg(windows)]
+mod copy_present;
 pub mod renderer;
 
 #[derive(Error, Debug)]

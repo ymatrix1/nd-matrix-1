@@ -154,6 +154,14 @@ impl ProgramUi {
         }
     }
 
+    /// A screen, a running Store, LIVE or SET KEY is open: Shift/Exit leaves it.
+    pub fn can_exit(&self) -> bool {
+        self.screen != Screen::Home
+            || self.store.is_active()
+            || self.live_armed
+            || self.split.set_key_armed
+    }
+
     /// Shift/Exit pressed alone: leave the open screen, latches and a running Store.
     pub fn exit(&mut self) {
         if self.store.is_active() {

@@ -10,6 +10,7 @@
 
 pub mod arp_pattern;
 pub mod bays;
+pub mod classic;
 pub mod drop;
 pub mod footer;
 pub mod fx_focus;
@@ -24,6 +25,7 @@ pub mod preset_undo;
 mod program_mirror;
 pub mod shared_prefs;
 pub mod shortcuts;
+mod stage_sync;
 pub mod state;
 pub mod synth_tabs;
 pub mod synth_view;
@@ -196,6 +198,63 @@ pub fn render_modern_ui(
             });
     }
 
+    if modern.classic_view {
+        classic::show(ctx, state, modern, audio);
+    } else {
+        crate::baked_sharp::release(ctx);
+        render_console(ctx, state, modern, audio, library, eff);
+    }
+
+    // 5. In-Window Overlays
+    overlays::render_preset_browser(ctx, state, modern, audio, library);
+    overlays::render_save_modal(ctx, state, modern);
+    overlays::render_settings_drawer(
+        ctx,
+        modern,
+        &mut state.program_ui.menu,
+        audio,
+        library,
+        os_update,
+    );
+    overlays::render_setup_wizard(ctx, modern, audio, library, os_update);
+
+    // 6. Floating Toast Notification
+    let now = ctx.input(|i| i.time);
+    if let Some(msg) = modern.active_toast(now).map(str::to_owned) {
+        // Without input no later frame comes by itself to take the toast down (D462).
+        if let Some(left) = modern.toast_remaining(now) {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+        }
+        egui::Area::new(egui::Id::new("ndm1_toast"))
+            .anchor(egui::Align2::RIGHT_BOTTOM, Vec2::new(-16.0, -16.0))
+            .order(egui::Order::Tooltip)
+            .show(ctx, |ui| {
+                egui::Frame::NONE
+                    .fill(theme::bg_surface())
+                    .stroke(Stroke::new(1.0_f32, ACCENT_FX))
+                    .corner_radius(CornerRadius::same(6))
+                    .inner_margin(egui::Margin::symmetric(12, 6))
+                    .show(ui, |ui| {
+                        ui.label(
+                            egui::RichText::new(msg)
+                                .size(10.5)
+                                .strong()
+                                .color(theme::text_primary()),
+                        );
+                    });
+            });
+    }
+}
+
+/// The Modern view under the top bar: ribbon, the four bays and the performance footer.
+fn render_console(
+    ctx: &egui::Context,
+    state: &mut Stage4PanelState,
+    modern: &mut ModernUiState,
+    audio: &AudioHandle,
+    library: &mut BackupLibraryState,
+    eff: EffectiveLayout,
+) {
     // 2. Morph, Scene, Live, Split & Transpose Ribbon
     let ribbon_fill = if modern.light_mode {
         Color32::from_rgb(241, 245, 249)
@@ -348,46 +407,6 @@ pub fn render_modern_ui(
                         });
                 });
         });
-
-    // 5. In-Window Overlays
-    overlays::render_preset_browser(ctx, state, modern, audio, library);
-    overlays::render_save_modal(ctx, state, modern);
-    overlays::render_settings_drawer(
-        ctx,
-        modern,
-        &mut state.program_ui.menu,
-        audio,
-        library,
-        os_update,
-    );
-    overlays::render_setup_wizard(ctx, modern, audio, library, os_update);
-
-    // 6. Floating Toast Notification
-    let now = ctx.input(|i| i.time);
-    if let Some(msg) = modern.active_toast(now).map(str::to_owned) {
-        // Without input no later frame comes by itself to take the toast down (D462).
-        if let Some(left) = modern.toast_remaining(now) {
-            ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
-        }
-        egui::Area::new(egui::Id::new("ndm1_toast"))
-            .anchor(egui::Align2::RIGHT_BOTTOM, Vec2::new(-16.0, -16.0))
-            .order(egui::Order::Tooltip)
-            .show(ctx, |ui| {
-                egui::Frame::NONE
-                    .fill(theme::bg_surface())
-                    .stroke(Stroke::new(1.0_f32, ACCENT_FX))
-                    .corner_radius(CornerRadius::same(6))
-                    .inner_margin(egui::Margin::symmetric(12, 6))
-                    .show(ui, |ui| {
-                        ui.label(
-                            egui::RichText::new(msg)
-                                .size(10.5)
-                                .strong()
-                                .color(theme::text_primary()),
-                        );
-                    });
-            });
-    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -397,7 +416,7 @@ fn render_top_bar(
     modern: &mut ModernUiState,
     audio: &AudioHandle,
     library: &mut BackupLibraryState,
-    _avail_w: f32,
+    avail_w: f32,
     _eff: EffectiveLayout,
     all_ready: bool,
 ) {
@@ -408,8 +427,12 @@ fn render_top_bar(
         ui.spacing_mut().item_spacing = Vec2::new(5.0, 6.0);
         // Brand: Black M1 + ND MATRIX 1 (optically centered to 26px bar height)
         m1_badge(ui, 26.0);
-        let (brand_rect, _) = ui.allocate_exact_size(Vec2::new(84.0, 26.0), egui::Sense::hover());
-        {
+        // The name and part of the preset pill give way before the bar needs a second row.
+        // ASSUMED: widths at which the row with the view switch is full, checked by
+        // `classic::the_top_bar_stays_one_row_in_the_default_window`.
+        if avail_w >= 1330.0 {
+            let (brand_rect, _) =
+                ui.allocate_exact_size(Vec2::new(84.0, 26.0), egui::Sense::hover());
             let p = ui.painter();
             let cy = brand_rect.center().y;
             p.text(
@@ -427,6 +450,7 @@ fn render_top_bar(
                 TEXT_MUTED,
             );
         }
+        classic::switch_button(ui, modern);
         ui.separator();
 
         // Prev preset stepper + Preset Pill + Star + Next preset stepper + New + Save + Undo icon
@@ -436,9 +460,10 @@ fn render_top_bar(
         {
             step_program(-1, state, modern, audio, library, now);
         }
+        let pill_w = if avail_w < 1200.0 { 160.0 } else { 204.0 };
         let dirty_prefix = if modern.dirty { "* " } else { "" };
         let (pill_rect, pill_resp) =
-            ui.allocate_exact_size(Vec2::new(204.0, 24.0), egui::Sense::click());
+            ui.allocate_exact_size(Vec2::new(pill_w, 24.0), egui::Sense::click());
         let pill_resp = pill_resp
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .on_hover_text("Open In-Window Preset Browser (Ctrl+K)");
@@ -484,22 +509,24 @@ fn render_top_bar(
                 theme::text_primary(),
             );
             // Subtle "Split / Layer" tag pill on right inside preset pill (matches HTML)
-            let tag_rect = egui::Rect::from_min_size(
-                egui::Pos2::new(pill_rect.right() - 80.0, pill_rect.top() + 4.0),
-                Vec2::new(60.0, 16.0),
-            );
-            p.rect_filled(tag_rect, CornerRadius::same(8), theme::bg_surface_2());
-            p.text(
-                tag_rect.center(),
-                egui::Align2::CENTER_CENTER,
-                if state.split_active {
-                    "Split / Layer"
-                } else {
-                    "Layer"
-                },
-                egui::FontId::proportional(8.5),
-                TEXT_MUTED,
-            );
+            if avail_w >= 1200.0 {
+                let tag_rect = egui::Rect::from_min_size(
+                    egui::Pos2::new(pill_rect.right() - 80.0, pill_rect.top() + 4.0),
+                    Vec2::new(60.0, 16.0),
+                );
+                p.rect_filled(tag_rect, CornerRadius::same(8), theme::bg_surface_2());
+                p.text(
+                    tag_rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    if state.split_active {
+                        "Split / Layer"
+                    } else {
+                        "Layer"
+                    },
+                    egui::FontId::proportional(8.5),
+                    TEXT_MUTED,
+                );
+            }
             let cx = pill_rect.right() - 10.0;
             let cy = pill_rect.center().y;
             p.add(egui::Shape::line(
@@ -665,67 +692,71 @@ fn render_top_bar(
         fit(ui, LAYOUT_GROUP_W);
 
         // Segmented Responsive Layout Switcher [ Auto | Inline | 2x2 | Tabs ] (exact 24px height)
-        egui::Frame::NONE
-            .fill(theme::bg_inset())
-            .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-            .corner_radius(CornerRadius::same(6))
-            .inner_margin(egui::Margin::same(2))
-            .show(ui, |ui| {
-                ui.set_height(20.0);
-                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    ui.spacing_mut().item_spacing.x = 2.0;
-                    for (lbl, mode, tip) in [
-                        (
-                            "Auto",
-                            LayoutMode::Auto,
-                            "Automatic responsive layout (2x2 / Inline / Tabs)",
-                        ),
-                        (
-                            "Inline",
-                            LayoutMode::Inline,
-                            "All 4 engine bays side-by-side (horizontal scroll if narrow)",
-                        ),
-                        (
-                            "2×2",
-                            LayoutMode::Stacked,
-                            "2×2 studio console grid (Organ/Piano + Synth/Effects)",
-                        ),
-                        (
-                            "Tabs",
-                            LayoutMode::Compact,
-                            "Single focused bay with section tabs",
-                        ),
-                    ] {
-                        let active = modern.layout == mode;
-                        let fill = if active {
-                            theme::bg_surface_3()
-                        } else {
-                            Color32::TRANSPARENT
-                        };
-                        let txt = if active {
-                            theme::text_primary()
-                        } else {
-                            TEXT_MUTED
-                        };
-                        if ui
-                            .add_sized(
-                                [0.0, 18.0],
-                                egui::Button::new(
-                                    egui::RichText::new(lbl).size(9.5).strong().color(txt),
+        // The layouts belong to the Modern view only.
+        if !modern.classic_view {
+            egui::Frame::NONE
+                .fill(theme::bg_inset())
+                .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
+                .corner_radius(CornerRadius::same(6))
+                .inner_margin(egui::Margin::same(2))
+                .show(ui, |ui| {
+                    ui.set_height(20.0);
+                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        ui.spacing_mut().item_spacing.x = 2.0;
+                        let modes = [
+                            (
+                                "Auto",
+                                LayoutMode::Auto,
+                                "Automatic responsive layout (2x2 / Inline / Tabs)",
+                            ),
+                            (
+                                "Inline",
+                                LayoutMode::Inline,
+                                "All 4 engine bays side-by-side (horizontal scroll if narrow)",
+                            ),
+                            (
+                                "2×2",
+                                LayoutMode::Stacked,
+                                "2×2 studio console grid (Organ/Piano + Synth/Effects)",
+                            ),
+                            (
+                                "Tabs",
+                                LayoutMode::Compact,
+                                "Single focused bay with section tabs",
+                            ),
+                        ];
+                        for (lbl, mode, tip) in modes {
+                            let active = modern.layout == mode;
+                            let fill = if active {
+                                theme::bg_surface_3()
+                            } else {
+                                Color32::TRANSPARENT
+                            };
+                            let txt = if active {
+                                theme::text_primary()
+                            } else {
+                                TEXT_MUTED
+                            };
+                            if ui
+                                .add_sized(
+                                    [0.0, 18.0],
+                                    egui::Button::new(
+                                        egui::RichText::new(lbl).size(9.5).strong().color(txt),
+                                    )
+                                    .fill(fill)
+                                    .stroke(Stroke::NONE)
+                                    .corner_radius(CornerRadius::same(4)),
                                 )
-                                .fill(fill)
-                                .stroke(Stroke::NONE)
-                                .corner_radius(CornerRadius::same(4)),
-                            )
-                            .on_hover_cursor(egui::CursorIcon::PointingHand)
-                            .on_hover_text(tip)
-                            .clicked()
-                        {
-                            modern.layout = mode;
+                                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                .on_hover_text(tip)
+                                .clicked()
+                            {
+                                modern.layout = mode;
+                            }
                         }
-                    }
+                    });
                 });
-            });
+        }
         // Grouped Font / UI Scale capsule [ A-  100%  A+ ] (uniform 24px height)
         fit(ui, SCALE_GROUP_W);
         egui::Frame::NONE
@@ -789,7 +820,7 @@ fn render_top_bar(
                 });
             });
         // Right-aligned Master Level, Stereo Meter, Setup, Theme Toggle, Settings Gear, Panic
-        // Only right-align when there is comfortable room (> 256px remaining); otherwise wrap cleanly with zero overlap.
+        // Only right-align when there is comfortable room (the block is about 230 points wide); otherwise wrap cleanly with zero overlap.
         let right_block = |ui: &mut Ui| {
             if ui
                 .add(

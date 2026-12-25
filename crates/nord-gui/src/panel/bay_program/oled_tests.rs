@@ -70,7 +70,11 @@ fn menus_list_and_preset_screens_have_their_titles() {
     };
     let t = compose(&u, &sum());
     assert_eq!(t.big, "PIANO PRESET");
-    assert!(t.rows[0].starts_with("Layer: Pno A"));
+    assert_eq!(
+        t.bar.as_deref(),
+        Some("Pno A"),
+        "the layer stands in the bar"
+    );
     assert_eq!(
         compose(
             &ProgramUi {
@@ -85,6 +89,18 @@ fn menus_list_and_preset_screens_have_their_titles() {
         .sub,
         "B3"
     );
+}
+
+/// An archive entry moved by Organize shows under its new location, like `select_loc` loads it.
+#[test]
+fn a_name_follows_the_layout_of_the_archive() {
+    let mut u = ProgramUi::default();
+    u.catalog.programs = vec!["Program/Bank A/First.ns4p".into()];
+    assert_eq!(name_at(&u, ProgLoc::from_index(0)), "First");
+    u.library
+        .set_factory(&[(5, "Program/Bank A/First.ns4p".into())]);
+    assert_eq!(name_at(&u, ProgLoc::from_index(0)), "");
+    assert_eq!(name_at(&u, ProgLoc::from_index(5)), "First");
 }
 
 #[test]
@@ -126,7 +142,11 @@ fn clock_transpose_morph_numpad_and_message_text() {
     assert_eq!(compose(&u, &sum()).sub, "A:3-");
     u.screen = Screen::Home;
     u.set_message("Stored A:11");
-    assert_eq!(compose(&u, &sum()).rows.last().unwrap(), "Stored A:11");
+    let popup = compose(&u, &sum()).popup;
+    assert_eq!(popup, Some(("Stored A:11".into(), String::new())));
+    u.view = crate::panel::bay_program::model::ProgView::Page;
+    let t = compose(&u, &sum());
+    assert_eq!((t.big.as_str(), t.lines.len()), ("Stored A:11", 8));
     assert_eq!(name_at(&u, ProgLoc::default()), "");
     assert!(compose(&u, &sum()).plain().contains("A:11"));
 }

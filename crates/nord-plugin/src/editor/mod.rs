@@ -103,6 +103,7 @@ pub fn create_with_meter(
     meter: Arc<nord_gui::audio::AudioMeter>,
 ) -> Option<Box<dyn Editor>> {
     let egui_state = params.editor_state.clone();
+    let new_instance = egui_state.size() == draw::DEFAULT_SIZE;
     if let Some(path) = prefs::user_prefs_path() {
         prefs::restore_window(&egui_state, &path);
     }
@@ -118,6 +119,9 @@ pub fn create_with_meter(
     let keep_alive = params;
     let mut st = EditorState::with_library(index, notes, loads, telemetry, library);
     st.handle.set_meter(meter);
+    if new_instance {
+        prefs::open_on_stage(&mut st, &egui_state);
+    }
     let size_state = egui_state.clone();
     create_egui_editor(
         egui_state,

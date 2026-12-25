@@ -1,5 +1,7 @@
 //! Interactive front-panel state shared between the Modern UI, `.ns4b` library, and DAW plugin.
 
+use super::ui_state::ProgramUi;
+use crate::audio::AudioCommand;
 use crate::panel::ui_state::fx::ChainUi;
 use nord_core::organ::{OrganModel, RotarySpeed, ScannerMode};
 use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
@@ -13,6 +15,8 @@ pub struct Stage4PanelState {
     pub synth_ui: super::ui_state::SynthUi,
     pub fx_ui: super::ui_state::FxUi,
     pub program_ui: super::ui_state::ProgramUi,
+    /// Zoom and pan of the classic panel (`baked_zoom.rs`).
+    pub baked_zoom: super::baked_zoom::BakedZoom,
 
     // Master & Controllers (Bay 1)
     pub master_volume: f32,
@@ -134,6 +138,7 @@ impl Default for Stage4PanelState {
             synth_ui: Default::default(),
             fx_ui: Default::default(),
             program_ui: Default::default(),
+            baked_zoom: Default::default(),
             master_volume: 0.85,
             program_fx_global: false,
             program_performance: false,
@@ -220,6 +225,37 @@ impl Default for Stage4PanelState {
 }
 
 impl Stage4PanelState {
+    /// Runs an action of the Program bay and returns its commands. The location and name of the
+    /// panel follow only a program that the action chose or stored, so a preset loaded elsewhere
+    /// (`U:01`) keeps its own.
+    pub(super) fn edit_program(
+        &mut self,
+        action: impl FnOnce(&mut ProgramUi) -> Vec<AudioCommand>,
+    ) -> Vec<AudioCommand> {
+        let shown = |p: &ProgramUi| (p.recall_seq, p.loc, p.title.clone());
+        let before = shown(&self.program_ui);
+        let commands = action(&mut self.program_ui);
+        if shown(&self.program_ui) != before {
+            let mut button = 0;
+            self.program_ui
+                .write_back(&mut self.prog_id, &mut self.prog_title, &mut button);
+        }
+        commands
+    }
+
+    /// Start of a frame of the stage panel: runs the timers of the Program bay (a program chosen
+    /// in LIST loads after a delay, messages go away) and takes in a program that another part of
+    /// the app loaded.
+    pub(crate) fn begin_program_frame(&mut self, now_ms: u32) {
+        // Lit keys and the MIDI LED come from the telemetry (`leds`).
+        const NO_KEYS: [bool; 128] = [false; 128];
+        self.program_ui
+            .begin_frame(now_ms, &NO_KEYS, &self.prog_id, &self.prog_title);
+        if self.program_ui.title != self.prog_title && !self.program_ui.live.is_active() {
+            self.program_ui.title.clone_from(&self.prog_title);
+        }
+    }
+
     /// Synchronizes the front-panel controls with a loaded Clavia `ProgramDecoded`.
     /// The panel's KB Hold and PSTICK controls from the program's stored switches, matching
     /// `Stage4Engine::set_program_performance`. The Piano has one PSTICK button for both layers.
@@ -355,6 +391,7 @@ impl Stage4PanelState {
             self.fx_ui.global_comp = flags.compressor.then_some(slot);
             self.fx_ui.global_reverb = flags.reverb.then_some(slot);
         }
+        self.fx_ui.amp_before_off = Default::default();
         for (chain, fx) in self.fx_ui.chains.iter_mut().zip([
             &prog.organ.fx,
             &prog.piano.fx_a,
@@ -469,5 +506,20 @@ mod tests {
         assert_eq!(s.prog_id, "A:11");
         assert_eq!(s.organ_drawbars[0], 8);
         assert!(s.mouse_held_note.is_none());
+    }
+
+    /// A program picked in LIST loads after a delay, which only a running frame can end.
+    #[test]
+    fn a_program_picked_in_the_list_loads_when_its_time_has_come() {
+        let mut s = Stage4PanelState::default();
+        s.program_ui.catalog.programs = vec!["Program/Bank A/First.ns4p".into()];
+        s.program_ui.list_load_due = Some((500, 0));
+        s.begin_program_frame(400);
+        assert!(s.program_ui.requests.is_empty() && s.program_ui.needs_repaint());
+        s.begin_program_frame(500);
+        assert_eq!(s.program_ui.requests.len(), 1);
+        s.prog_title = "Loaded elsewhere".into();
+        s.begin_program_frame(501);
+        assert_eq!(s.program_ui.title, "Loaded elsewhere");
     }
 }

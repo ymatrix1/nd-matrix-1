@@ -227,7 +227,7 @@ pub fn render_footer(
 /// Drives computer-keyboard playing via the shared `panel::computer_kb::drive` engine
 /// (handles physical keys, ignores OS key-repeat, Spacebar sustain pedal, Z/X octave shift,
 /// and releases held notes on focus loss or overlay open).
-fn handle_pc_keyboard(
+pub(super) fn handle_pc_keyboard(
     ctx: &egui::Context,
     state: &mut Stage4PanelState,
     modern: &ModernUiState,

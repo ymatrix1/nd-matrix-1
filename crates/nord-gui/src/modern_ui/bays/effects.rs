@@ -1,16 +1,16 @@
 //! Effects & Master rack bay (Emerald): Mod 1/2, Amp/EQ, Delay, Comp, Reverb room grid.
 //!
 //! Every control shows and edits the chain of the selected tab (`fx_ui.chains[slot]`) and sends
-//! only the `FxEdit`s it changes (`commit`).
+//! only the `FxEdit`s it changes (`fx_modes::commit`).
 
 use super::{bay_card, spaced_knob_row};
-use crate::audio::{AudioHandle, FxEdit};
+use crate::audio::AudioHandle;
 use crate::modern_ui::fx_focus::modern_fx_slot;
 use crate::modern_ui::fx_modes;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::ACCENT_FX;
 use crate::modern_ui::widgets::{arc_knob, chip_button, led_dot, modern_select, power_button};
-use crate::panel::ui_state::fx::{ChainUi, Tone, Unit, MOD1, MOD2, REVERB};
+use crate::panel::ui_state::fx::{Tone, MOD1, MOD2, REVERB};
 use crate::panel::Stage4PanelState;
 use egui::{Ui, Vec2};
 use nord_core::fx::{Mod1Type, Mod2Type, ReverbModel};
@@ -19,47 +19,6 @@ use nord_core::fx::{Mod1Type, Mod2Type, ReverbModel};
 fn send_tab(state: &mut Stage4PanelState, audio: &AudioHandle, tab: usize) {
     let edits = fx_modes::select_tab(state, tab);
     fx_modes::send_edits(state, audio, edits);
-}
-
-/// Stores `new` as the chain of `slot` and sends the edits that differ. A unit switched on or
-/// off sends all of its settings. `true` if anything changed.
-fn commit(state: &mut Stage4PanelState, audio: &AudioHandle, slot: u8, new: ChainUi) -> bool {
-    let old = state.fx_ui.chains[usize::from(slot)].clone();
-    if new == old {
-        return false;
-    }
-    state.fx_ui.chains[usize::from(slot)] = new.clone();
-    let mut out: Vec<FxEdit> = Vec::new();
-    for unit in [
-        Unit::Mod1,
-        Unit::Mod2,
-        Unit::Amp,
-        Unit::Comp,
-        Unit::Delay,
-        Unit::Reverb,
-    ] {
-        let before = old.edits(unit, slot);
-        if before == new.edits(unit, slot) {
-            continue;
-        }
-        let on = |c: &ChainUi| match unit {
-            Unit::Mod1 => c.mod1_on,
-            Unit::Mod2 => c.mod2_on,
-            Unit::Amp => c.amp_on,
-            Unit::Comp => c.comp_on,
-            Unit::Delay => c.delay_on,
-            Unit::Reverb => c.reverb_on,
-        };
-        let switched = on(&old) != on(&new);
-        let edits = state.fx_ui.after_edit(usize::from(slot), unit);
-        out.extend(
-            edits
-                .into_iter()
-                .filter(|e| switched || !before.contains(e)),
-        );
-    }
-    fx_modes::send_edits(state, audio, out);
-    true
 }
 
 pub fn render_effects_bay(
@@ -626,7 +585,7 @@ pub fn render_effects_bay(
                 );
             });
         });
-        if commit(state, audio, fx_slot, c) {
+        if fx_modes::commit(state, audio, fx_slot, c) {
             modern.dirty = true;
         }
     });

@@ -7,11 +7,21 @@
 
 #![allow(dead_code)]
 
+mod baked_buttons;
+mod baked_press;
+mod baked_sync;
+pub mod baked_view;
+pub mod baked_zoom;
 pub(crate) mod bay_program;
+mod bay_synth;
 pub mod computer_kb;
 pub mod computer_keys;
 pub(crate) mod kb_zone;
+mod keybed_velocity;
+pub(crate) mod oled_fb;
 mod organ_layer;
+mod organ_logic;
+pub mod param_hint;
 pub(crate) mod piano_logic;
 mod piano_mirror;
 pub mod piano_models;
@@ -19,10 +29,18 @@ mod preset_sync;
 pub(crate) mod section_edit;
 mod sound_names;
 mod state;
+#[cfg(test)]
+mod support;
+mod synth_logic;
 pub mod ui_state;
 
 mod prelude {
     pub use super::state::Stage4PanelState;
+    pub use crate::audio::{AudioCommand, AudioHandle};
+    pub use crate::style::*;
+    pub use egui::{pos2, vec2, Align2, Color32, Painter, Rect, Sense, Stroke, StrokeKind};
+    pub use nord_core::fx::{Mod1Type, Mod2Type, ReverbModel};
+    pub use nord_core::midi::MidiEvent;
     pub use nord_core::organ::{OrganModel, RotarySpeed, ScannerMode};
     pub use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
 }

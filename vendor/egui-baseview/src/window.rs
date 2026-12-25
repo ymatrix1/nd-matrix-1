@@ -238,7 +238,10 @@ where
         B: 'static + Send,
     {
         #[cfg(feature = "opengl")]
-        if settings.gl_config.is_none() {
+        if graphics_config.copy_present {
+            // The renderer brings its own context; the window must stay free of a GL pixel format.
+            settings.gl_config = None;
+        } else if settings.gl_config.is_none() {
             settings.gl_config = Some(Default::default());
         }
 

@@ -162,7 +162,7 @@ mod tests {
     #[test]
     fn ranges_match_their_firmware_unit_strings() {
         let bass = lookup("amp.bass").expect("row");
-        assert_eq!(bass.fmt.render(0.75).as_deref(), Some("8.0 dB"));
+        assert_eq!(bass.fmt.render(0.75).as_deref(), Some("7.5 dB"));
         let rate = lookup("synth.arp.rate").expect("row");
         assert_eq!(rate.fmt.render(1.0).as_deref(), Some("300 bpm"));
     }

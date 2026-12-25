@@ -1,0 +1,37 @@
+//! Headless egui helpers shared by the panel tests.
+
+use super::prelude::*;
+use egui::Ui;
+
+/// Run `body` inside one headless frame and return how many shapes it painted.
+pub(super) fn shapes_painted(
+    body: impl FnOnce(&mut Ui, &Painter, Rect, &mut Stage4PanelState, &AudioHandle),
+) -> usize {
+    let ctx = egui::Context::default();
+    let (audio_handle, _rx) = AudioHandle::new();
+    let mut state = Stage4PanelState::default();
+    let mut body = Some(body);
+    let out = ctx.run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let (rect, _) = ui.allocate_exact_size(vec2(1560.0, 420.0), Sense::hover());
+            let painter = ui.painter().clone();
+            if let Some(f) = body.take() {
+                f(ui, &painter, rect, &mut state, &audio_handle);
+            }
+        });
+    });
+    out.shapes.len()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn helper_counts_shapes_of_a_trivial_body() {
+        let n = shapes_painted(|_ui, painter, rect, _s, _a| {
+            painter.rect_filled(rect, 0.0, Color32::RED);
+        });
+        assert!(n >= 1);
+    }
+}

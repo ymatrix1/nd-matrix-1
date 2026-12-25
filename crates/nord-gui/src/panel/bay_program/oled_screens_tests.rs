@@ -53,8 +53,12 @@ fn four_prog_views_and_preset_name() {
     assert!(t.rows[0].contains("Org A") && t.rows[0].contains("Syn A"));
     u.view = u.view.next();
     let t = compose(&u, &sum());
-    assert_eq!(t.rows.len(), 8);
-    assert!(t.rows[0].starts_with('>'), "current program is highlighted");
+    assert_eq!(t.lines.len(), 8);
+    assert!(
+        t.lines[0].text.starts_with('>'),
+        "current program is highlighted"
+    );
+    assert!(t.lines.iter().all(|l| l.y + 8 <= 64), "all fit");
 }
 
 #[test]

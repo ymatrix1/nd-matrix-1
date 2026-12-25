@@ -1,6 +1,8 @@
 //! ND Matrix 1 Modern Pro-VST GUI library.
 
 pub mod audio;
+pub mod baked;
+pub mod baked_sharp;
 pub mod branding;
 pub mod clipboard;
 pub mod file_picker;
@@ -11,6 +13,7 @@ pub mod library;
 pub mod modern_ui;
 pub mod os_update_panel;
 pub mod panel;
+pub mod style;
 pub mod telemetry;
 pub mod update;
 

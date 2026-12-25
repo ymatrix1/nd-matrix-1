@@ -23,11 +23,12 @@ pub struct Legacy {
     pub octave: i8,
 }
 
-fn drive_step(d: f32) -> u8 {
-    (d.clamp(0.0, 1.0) * 3.0).round() as u8
-}
-
 impl SynthUi {
+    /// The panel's DRIVE step (`0..=3`) of an engine drive `0..=1`.
+    pub(crate) fn drive_step(d: f32) -> u8 {
+        (d.clamp(0.0, 1.0) * 3.0).round() as u8
+    }
+
     /// Adopt fields of `now` that differ from what was last exported (a program load or another
     /// panel wrote them), then return the values the state fields should hold.
     pub fn sync_legacy(&mut self, now: Legacy) -> Legacy {
@@ -62,7 +63,7 @@ impl SynthUi {
                 l.resonance = now.resonance;
             }
             if diff(|x| x.drive) {
-                l.drive = drive_step(now.drive);
+                l.drive = Self::drive_step(now.drive);
             }
             if diff(|x| x.attack) {
                 l.amp_env.attack = now.attack;
@@ -94,7 +95,7 @@ impl SynthUi {
             cutoff: l.cutoff_hz,
             resonance: l.resonance,
             // Keep the state's own value while it maps to the same drive step (no churn).
-            drive: if drive_step(now.drive) == l.drive {
+            drive: if Self::drive_step(now.drive) == l.drive {
                 now.drive
             } else {
                 l.drive_value()

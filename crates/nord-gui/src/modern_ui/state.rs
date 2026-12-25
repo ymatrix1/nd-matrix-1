@@ -152,6 +152,8 @@ pub struct ModernUiState {
     /// UI & font scale multiplier (default 1.0, range 0.85..=1.40).
     pub ui_scale: f32,
     pub layout: LayoutMode,
+    /// The stage panel is shown instead of the Modern console (`classic.rs`).
+    pub classic_view: bool,
     pub active_section_tab: SectionTab,
     pub synth_sub_tab: SynthSubTab,
     pub expr_mode: ExprMode,
@@ -279,6 +281,7 @@ impl ModernUiState {
             window_size: None,
             window_pos: None,
             layout: LayoutMode::Auto,
+            classic_view: false,
             active_section_tab: SectionTab::Organ,
             synth_sub_tab: SynthSubTab::OscFilter,
             expr_mode: ExprMode::Wheels,

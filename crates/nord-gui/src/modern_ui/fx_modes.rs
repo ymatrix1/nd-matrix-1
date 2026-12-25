@@ -17,7 +17,7 @@
 
 use crate::audio::{AudioCommand, AudioHandle, FxEdit, FxFlag, FX_SLOTS};
 use crate::modern_ui::fx_focus::modern_fx_slot;
-use crate::panel::ui_state::fx::{FocusSection, Unit};
+use crate::panel::ui_state::fx::{ChainUi, FocusSection, Unit};
 use crate::panel::Stage4PanelState;
 
 /// Tab index of `Glb`, `Grp P`, `Grp S`.
@@ -113,6 +113,52 @@ pub fn flush_with(state: &mut Stage4PanelState, send: &mut dyn FnMut(AudioComman
 pub fn send_edits(state: &mut Stage4PanelState, audio: &AudioHandle, edits: Vec<FxEdit>) {
     state.fx_ui.pending_edits.extend(edits);
     flush(state, audio);
+}
+
+/// Stores `new` as the chain of `slot` and sends the edits that differ. A unit switched on or
+/// off sends all of its settings. `true` if anything changed.
+pub(crate) fn commit(
+    state: &mut Stage4PanelState,
+    audio: &AudioHandle,
+    slot: u8,
+    new: ChainUi,
+) -> bool {
+    let old = state.fx_ui.chains[usize::from(slot)].clone();
+    if new == old {
+        return false;
+    }
+    state.fx_ui.chains[usize::from(slot)] = new.clone();
+    let mut out: Vec<FxEdit> = Vec::new();
+    for unit in [
+        Unit::Mod1,
+        Unit::Mod2,
+        Unit::Amp,
+        Unit::Comp,
+        Unit::Delay,
+        Unit::Reverb,
+    ] {
+        let before = old.edits(unit, slot);
+        if before == new.edits(unit, slot) {
+            continue;
+        }
+        let on = |c: &ChainUi| match unit {
+            Unit::Mod1 => c.mod1_on,
+            Unit::Mod2 => c.mod2_on,
+            Unit::Amp => c.amp_on,
+            Unit::Comp => c.comp_on,
+            Unit::Delay => c.delay_on,
+            Unit::Reverb => c.reverb_on,
+        };
+        let switched = on(&old) != on(&new);
+        let edits = state.fx_ui.after_edit(usize::from(slot), unit);
+        out.extend(
+            edits
+                .into_iter()
+                .filter(|e| switched || !before.contains(e)),
+        );
+    }
+    send_edits(state, audio, out);
+    true
 }
 
 /// Retries the refused edits ([`flush_with`] on the audio handle).

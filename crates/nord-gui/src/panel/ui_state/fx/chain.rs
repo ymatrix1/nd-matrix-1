@@ -6,7 +6,10 @@
 //! ([`ChainUi::edits`]). Defaults equal `LayerFxChain::new`, so an untouched panel changes nothing.
 
 use super::tables::{self, MOD1, MOD2, REVERB};
-use nord_core::fx::{AmpCabinet, DelayFilterMode, Mod1Type, Mod2Type, ReverbColor, ReverbModel};
+use nord_core::fx::{
+    mod1_rate_after_type_change, AmpCabinet, DelayFilterMode, Mod1Type, Mod2Type, ReverbColor,
+    ReverbModel,
+};
 
 /// One effects unit of the Layer Effects bay.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -165,6 +168,12 @@ impl ChainUi {
         }
     }
 
+    /// The Amp unit changes nothing even when it is on: no model, no drive and a flat EQ.
+    pub fn amp_is_neutral(&self) -> bool {
+        self.cabinet == AmpCabinet::Off
+            && [self.drive, self.bass, self.mid, self.treble] == [0.0; 4]
+    }
+
     /// Engine reverb type (`Off` while the unit is off).
     pub fn reverb_engine(&self) -> ReverbModel {
         if self.live(self.reverb_on) {
@@ -189,6 +198,29 @@ impl ChainUi {
     /// Selected Mod 1 type, whether or not the unit is on.
     pub fn mod1_selected(&self) -> Mod1Type {
         MOD1[self.mod1_sel.min(5)].engine.unwrap_or(Mod1Type::Off)
+    }
+
+    /// Selected Mod 2 type, whether or not the unit is on.
+    pub fn mod2_selected(&self) -> Mod2Type {
+        MOD2[self.mod2_sel.min(5)].engine.unwrap_or(Mod2Type::Off)
+    }
+
+    /// Selected reverb type, whether or not the unit is on.
+    pub fn reverb_selected(&self) -> ReverbModel {
+        REVERB[self.rev_sel.min(5)]
+            .engine
+            .unwrap_or(ReverbModel::Off)
+    }
+
+    /// Selects a Mod 1 type and switches the unit on. The rate keeps its knob position in the range
+    /// of the new type, as in the engine.
+    pub fn pick_mod1(&mut self, kind: Mod1Type) {
+        if let Some(i) = MOD1.iter().position(|m| m.engine == Some(kind)) {
+            self.mod1_rate =
+                mod1_rate_after_type_change(self.mod1_selected(), kind, self.mod1_rate);
+            self.mod1_sel = i;
+            self.mod1_on = true;
+        }
     }
 
     /// Whether the Mod 1 shift function means PED (Wah, Pump) rather than VARIATION.

@@ -82,3 +82,20 @@ def test_prototype_css_has_no_legacy_red_chassis_tokens() -> None:
 def test_red_detector_catches_the_old_chassis() -> None:
     assert _red_dominant((0x8E, 0x1B, 0x1F))
     assert not _red_dominant((0x15, 0x1C, 0x29))
+
+
+def test_a_later_bake_keeps_the_other_assets_in_the_manifest(tmp_path: Path) -> None:
+    sprites = {"panel_sprites_4x.png": b"atlas", "panel_sprites.json": b"{}"}
+    baker.write_assets(tmp_path, {"panel_plate_4x.png": b"4x", **sprites})
+    manifest = baker.write_assets(tmp_path, {"panel_plate_2x.png": b"2x"})
+
+    assert set(manifest["files"]) == {"panel_plate_2x.png", "panel_plate_4x.png", *sprites}
+    assert manifest == json.loads((tmp_path / baker.MANIFEST_NAME).read_text())
+
+
+def test_the_committed_sprite_metadata_describes_the_embedded_atlas() -> None:
+    meta = json.loads((baker.DEFAULT_OUT_DIR / "panel_sprites.json").read_text())
+    atlas = baker.DEFAULT_OUT_DIR / f"panel_sprites_{baker.SPRITE_SCALE}x.png"
+    with Image.open(atlas) as img:
+        assert meta["atlas_px"] == list(img.size)
+    assert meta["scale"] == baker.SPRITE_SCALE

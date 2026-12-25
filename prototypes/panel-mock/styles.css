@@ -2095,7 +2095,9 @@ body.bake-static .stage-scaler {
   transition: none !important;
 }
 
+/* Browsers outside Windows draw this small print thinner than ClearType does. */
 body.bake-static .ns4-chassis {
+  -webkit-text-stroke: 0.2px;
   box-shadow: none !important;
 }
 

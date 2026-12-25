@@ -50,6 +50,7 @@ fn merge(file: &mut ModernUiPrefs, old: &ModernUiPrefs, new: &ModernUiPrefs) -> 
     }
     take_changed!(
         layout,
+        classic_view,
         ui_scale,
         light_mode,
         extra_library_paths,

@@ -1,0 +1,26 @@
+{
+  "scale": 4,
+  "generator": "tools/bake_panel_from_html.py",
+  "files": {
+    "panel_layout.json": {
+      "bytes": 175125,
+      "sha256": "845df6924b48034af4ca1992d379dd4d891c8e704a915110b63ce163f7250d38"
+    },
+    "panel_plate_2x.png": {
+      "bytes": 1455877,
+      "sha256": "47ce99020b76ee056fcf269e3d2f7352341f48d51a419fee9bca9703b68fc33a"
+    },
+    "panel_plate_4x.png": {
+      "bytes": 3883433,
+      "sha256": "6006f5f5e19212e303cdcae557bde8199c97bbdaf60523ee4d58a23cc4e9f20b"
+    },
+    "panel_sprites.json": {
+      "bytes": 2976,
+      "sha256": "ca31c9f429f14f053b9739bf05eb15caa7fe7617b45517fe0dc3ae9679ca5e92"
+    },
+    "panel_sprites_4x.png": {
+      "bytes": 150790,
+      "sha256": "11398feda54a6dc58c1b22cb602b4b352fa1997d19bfa489480210b415d37fbd"
+    }
+  }
+}

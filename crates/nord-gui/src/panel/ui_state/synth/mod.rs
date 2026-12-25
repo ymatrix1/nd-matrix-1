@@ -70,6 +70,8 @@ pub struct SynthUi {
     pub info_view: bool,
     /// Section ON button.
     pub section_on: bool,
+    /// Layer bit mask (bit 0 = A) to bring back when ON is pressed again.
+    pub restore_layers: u8,
     /// KB HOLD, shared by all layers (manual p.36).
     pub kb_hold: bool,
     /// SUSTPED of the section (Shift+Layer A): the layers follow the sustain pedal.
@@ -117,6 +119,7 @@ impl SynthUi {
             list_view: false,
             info_view: false,
             section_on: true,
+            restore_layers: 0b001,
             kb_hold: false,
             sustped: false,
             pstick: [true; 3],

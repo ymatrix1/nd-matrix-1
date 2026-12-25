@@ -13,7 +13,10 @@
 
 use super::catalog::display_name;
 use super::model::Screen;
-use super::store::ProgLoc;
+use super::oled::OledText;
+use super::oled_icons::ICON_LIST;
+use super::oled_lists::{entry_text, window_start, LIST_ROWS, SEL_ROW};
+use super::store::{ProgLoc, TOTAL};
 use crate::audio::AudioCommand;
 use crate::panel::ui_state::ProgramUi;
 
@@ -87,6 +90,27 @@ impl ProgramUi {
             .get(usize::from(loc.index()))
             .map(|e| display_name(e))
             .unwrap_or_default()
+    }
+}
+
+/// OLED text of the import list.
+pub fn compose(ui: &ProgramUi) -> OledText {
+    let cursor = usize::from(ui.import.cursor.index());
+    let total = usize::from(TOTAL);
+    let (start, sel) = window_start(total, cursor, SEL_ROW);
+    let rows = (start..total.min(start + LIST_ROWS))
+        .map(|i| {
+            let loc = ProgLoc::from_index(i as u16);
+            entry_text(loc, &ui.name_of(loc))
+        })
+        .collect();
+    OledText {
+        bar: Some(String::new()),
+        big: format!("{ICON_LIST}Import into {}", ui.loc.label()),
+        rows,
+        sel: Some(sel),
+        soft: ui.screen.soft_labels(),
+        ..Default::default()
     }
 }
 

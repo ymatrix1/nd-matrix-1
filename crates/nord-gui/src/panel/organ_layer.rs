@@ -8,6 +8,7 @@
 
 use super::prelude::*;
 use super::ui_state::{OrganPerc, ALL_ZONES};
+use crate::audio::OrganEdit;
 use nord_core::cbin::OrganPresetDecoded;
 use nord_core::engine::zone_leds_for;
 
@@ -34,6 +35,45 @@ impl Stage4PanelState {
         for (i, v) in bars.into_iter().enumerate() {
             self.set_organ_drawbar(layer, i, v);
         }
+    }
+
+    /// Drawbar positions the stage panel shows: the physical ones in Drawbar Live, else the
+    /// focused layer's preset.
+    pub(super) fn shown_drawbars(&self) -> [u8; 9] {
+        if self.organ_ui.drawbar_live {
+            self.organ_ui.live_bars
+        } else {
+            self.organ_drawbars_of(self.organ_ui.focus_layer)
+        }
+    }
+
+    /// Moves a drawbar of [`Self::shown_drawbars`]; `false` when it was there already.
+    pub(super) fn set_shown_drawbar(&mut self, index: usize, value: u8) -> bool {
+        if self.shown_drawbars()[index.min(8)] == value {
+            return false;
+        }
+        if self.organ_ui.drawbar_live {
+            self.organ_ui.live_bars[index.min(8)] = value.min(8);
+        } else {
+            let focus = self.organ_ui.focus_layer;
+            for layer in self.edit_layers(focus, 2) {
+                self.set_organ_drawbar(layer, index, value);
+            }
+        }
+        true
+    }
+
+    /// The engine edits of the drawbars [`Self::set_shown_drawbar`] moved.
+    pub(super) fn drawbar_edits(&self) -> Vec<OrganEdit> {
+        if self.organ_ui.drawbar_live {
+            return vec![OrganEdit::LiveDrawbars(self.organ_ui.live_bars)];
+        }
+        self.edit_layers(self.organ_ui.focus_layer, 2)
+            .map(|layer| OrganEdit::Drawbars {
+                layer: layer as u8,
+                bars: self.organ_drawbars_of(layer),
+            })
+            .collect()
     }
 
     /// Percussion buttons of an organ layer.
@@ -65,6 +105,16 @@ impl Stage4PanelState {
             (self.organ_model, self.organ_ui.b3_bass)
         } else {
             (self.organ_ui.model_b, self.organ_ui.b3_bass_b)
+        }
+    }
+
+    pub(super) fn set_organ_model(&mut self, layer: usize, model: OrganModel, b3_bass: bool) {
+        if layer == 0 {
+            self.organ_model = model;
+            self.organ_ui.b3_bass = b3_bass;
+        } else {
+            self.organ_ui.model_b = model;
+            self.organ_ui.b3_bass_b = b3_bass;
         }
     }
 
@@ -113,34 +163,6 @@ impl Stage4PanelState {
         // A program is a stored preset: back to Preset mode.
         self.organ_ui.drawbar_live = false;
         self.organ_ui.focus_layer = usize::from(self.organ_b_active);
-    }
-
-    pub(super) fn set_organ_vib(&mut self, layer: usize, mode: ScannerMode, on: bool) {
-        if layer == 0 {
-            self.scanner_mode = mode;
-            self.scanner_on = on;
-        } else {
-            self.organ_ui.vib_type_b = mode;
-            self.organ_ui.vib_on_b = on;
-        }
-    }
-
-    #[cfg(test)]
-    pub(super) fn organ_vib_of(&self, layer: usize) -> (ScannerMode, bool) {
-        if layer == 0 {
-            (self.scanner_mode, self.scanner_on)
-        } else {
-            (self.organ_ui.vib_type_b, self.organ_ui.vib_on_b)
-        }
-    }
-
-    #[cfg(test)]
-    pub(super) fn organ_octave_of(&self, layer: usize) -> i8 {
-        if layer == 0 {
-            self.organ_octave
-        } else {
-            self.organ_ui.octave_b
-        }
     }
 
     /// KB ZONE LEDs of the Organ layers from their stored `kKbZone` codes (the first two of the

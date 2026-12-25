@@ -2,7 +2,7 @@
 //! user presets, merged banks and the window size, in the app's `modern_ui.json`. A plugin has
 //! no dependable exit hook, so each change is written once no drag is in progress.
 
-use super::draw::{EditorState, DEFAULT_SIZE};
+use super::draw::{view_size, EditorState, DEFAULT_SIZE};
 use nih_plug::params::persist::PersistentField;
 use nih_plug_egui::egui::Context;
 use nih_plug_egui::EguiState;
@@ -38,6 +38,19 @@ pub(super) fn restore_window(egui_state: &Arc<EguiState>, path: &Path) {
         if let Some(size) = Arc::into_inner(EguiState::from_size(w, h)) {
             PersistentField::set(egui_state, size);
         }
+    }
+}
+
+/// Opens a new instance whose user left the stage panel on in that panel's own window shape. The
+/// restored Modern size is kept for the switch back.
+pub(super) fn open_on_stage(st: &mut EditorState, egui_state: &Arc<EguiState>) {
+    if !st.modern.classic_view {
+        return;
+    }
+    let (_, (w, h)) = view_size(true, egui_state, st.modern.ui_scale, &mut st.stage_size);
+    if let Some(size) = Arc::into_inner(EguiState::from_size(w, h)) {
+        size.set_other_size(egui_state.other_size());
+        PersistentField::set(egui_state, size);
     }
 }
 
@@ -147,6 +160,24 @@ mod tests {
         assert!(second.modern.light_mode);
         assert_eq!(second.modern.layout, LayoutMode::Stacked);
         assert!(second.modern.is_favorite("A:14"));
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn the_stage_panel_choice_and_its_window_shape_are_kept() {
+        let path = temp("stage");
+        let size = EguiState::from_size(1500, 940);
+        let mut first = state();
+        restore(&mut first, path.clone());
+        first.modern.classic_view = true;
+        write_changes(&mut first, &size);
+
+        let mut second = state();
+        restore(&mut second, path.clone());
+        assert!(second.modern.classic_view);
+        open_on_stage(&mut second, &size);
+        assert_eq!(size.size(), (1600, 471));
+        assert_eq!(size.other_size(), Some((1500, 940)));
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
