@@ -64,14 +64,33 @@ The kick of #940 sounds on `origin/main`. Its period is about 0.53 s in both vid
 
 - A:17 LFO periods, 800 to 5000 Hz: `_zks` 6:15 and 6:23 read 0.25 / 0.50 / 1.00 / 2.00 s, matching `z0UQ` and the fixed core.
 
+### The opt-in switches over 113 synth programs
+
+Factory programs with synth only (no sample, piano or organ) whose two sides sound. One note (C4, velocity 100, 1.19 s held, 0.4 s tail), so mod wheel, arpeggios and other registers are not covered. Core with each switch against the LLE, on top of the LFO fix. Values are the median absolute gap in dB; level is relative to the median of the set. Better / worse count programs whose composite (level/3 + colour below 9 kHz/4 + width/10) moved by more than 0.3.
+
+| Switches | Level | Colour | Width | Tail | Better / worse |
+|---|---:|---:|---:|---:|---:|
+| none | 3.9 | 5.8 | 3.5 | 2.2 | |
+| `--synth-fw-cutoff` | 3.7 | 2.8 | 3.2 | 2.2 | 52 / 9 |
+| `--synth-oracle` | 2.0 | 5.6 | 3.1 | 2.2 | 77 / 23 |
+| `--synth-stage-unison` | 4.0 | 5.4 | 2.1 | 2.0 | 22 / 2 |
+| `--synth-stage3` | 3.9 | 5.4 | 3.4 | 2.0 | 10 / 1 |
+| `--synth-filter-drive` | 3.5 | 5.3 | 3.4 | 2.1 | 60 / 38 |
+| `--synth-fm-unison` | 4.0 | 5.8 | 3.5 | 2.1 | 2 / 2 |
+| cutoff, oracle, stage unison, stage3 | 1.9 | 2.6 | 1.7 | 2.1 | 92 / 15 |
+| all six | 1.9 | 2.3 | 1.7 | 1.8 | 93 / 11 |
+
+Largest regressions with all six: D Super Org Punch (level -1.9 to +7.0 dB), F FM Harpies (-1.0 to -7.0), F 5th Poly Arp (+4.6 to -8.9), D Rich FM Pad Whl (-0.4 to -5.7).
+
 ## Implications
 
 - LFO sync is on by default in this change (`--legacy-synth-lfo-clock` turns it off).
 - The other switches change the sound of many factory programs; a default flip needs the owner (D22).
+- All six together are the closest to the LLE on this set; the CPU cost of the six was not measured here.
 
 ## Follow-ups
 
-- Evaluate the `all` set on more programs against the LLE before any flip.
+- Before a flip: measure CPU, repeat with more notes and the mod wheel, and explain the four large regressions.
 - A:36 layer B: 3.4 dB of shape gap left; layer balance of A:36 still spreads about 7 dB between layers.
 - A:35: the video is brighter than both the LLE and the core (centroid 940 against 634 and 560 Hz); cause unknown.
 - A:28 full synth mix: 120 to 400 Hz is 15 dB below the LLE although single layers agree; cause unknown.
