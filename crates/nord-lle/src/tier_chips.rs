@@ -1,23 +1,16 @@
 //! Tier-capable chips: the nodes of `load::build_chips` wrapped as [`TierNode`]s, with the handles
-//! the engine needs to switch tiers and read the timings.
-//!
-//! `load::build_chips` boots the same cores and wraps them with `wrap_node` on the interpreter.
-//! A `Box<dyn BusNode>` hides the pass engine, so a node that must change tier is built here from
-//! the same parts (`PassJob::from_preset`, `CoreNode::new`, the FX and tone taps of
-//! `wrap_node`). Booting and presets are shared with `load` (`SLOTS`, `periph_for`).
-//! TODO(lle4-audio): fold this into `load/mod.rs` (one `build_chips` with a tier) once that file is
-//! free; the two share every line but the wrapper.
+//! the engine needs to switch tiers and read the timings. Booting (`load::boot_chips`) and the node
+//! wiring (`wrap_parts`) are shared with `load`.
 
 use crate::engine::ChipNode;
-use crate::load::{periph_for, Images, SLOTS};
+use crate::load::{boot_chips, Images};
 use crate::node::{NodeHandle, TierNode};
 use crate::tiers::SharcTier;
 use nord_sharc::core::Core;
 use nord_sharc::runner::audio_bus::BusNode;
-use nord_sharc::runner::audio_bus_node::{CoreNode, OutTap};
-use nord_sharc::runner::live_presets::{boot_core, preset_named, Preset};
-use nord_sharc::runner::lle_system::{tone_tap, wrap_node, FX_EVERY, FX_FRAMES};
-use nord_sharc::runner::pass_sched::{Engine, PassJob};
+use nord_sharc::runner::live_presets::Preset;
+use nord_sharc::runner::lle_system::{wrap_parts, WrappedNode};
+use nord_sharc::runner::pass_sched::Engine;
 
 /// Chips in bus order and one handle per chip, same order.
 pub struct TieredChips {
@@ -32,21 +25,10 @@ pub fn wrap_tiered(
     preset: &Preset,
     msgs: Vec<nord_sharc::runner::msg::Msg>,
 ) -> Result<(Box<dyn BusNode>, NodeHandle), String> {
-    if preset.sy {
-        let (n, h) = TierNode::other(wrap_node(name, core, preset, msgs, Engine::Interp)?);
-        return Ok((Box::new(n), h));
-    }
-    let job = PassJob::from_preset(name, core, preset, msgs, Engine::Interp);
-    let node = match preset.fx {
-        Some(fx) => CoreNode::new(
-            job,
-            Some((fx.input_base, FX_FRAMES)),
-            OutTap::of_fx(&fx),
-            FX_EVERY,
-        ),
-        None => CoreNode::new(job, None, tone_tap(), 1),
+    let (n, h) = match wrap_parts(name, core, preset, msgs, Engine::Interp)? {
+        WrappedNode::Pass(node) => TierNode::pass(*node),
+        WrappedNode::Other(node) => TierNode::other(node),
     };
-    let (n, h) = TierNode::pass(node);
     Ok((Box::new(n), h))
 }
 
@@ -55,16 +37,14 @@ pub fn wrap_tiered(
 pub fn build_tiered_chips(images: &Images, tier: SharcTier) -> Result<TieredChips, String> {
     let mut chips = Vec::new();
     let mut handles = Vec::new();
-    for (i, data) in &images.chips {
-        let (comm, core, _, _, preset, name) = SLOTS[*i];
-        let p = preset_named(preset).ok_or_else(|| format!("no preset {preset}"))?;
-        let c = boot_core(data, &p, &periph_for(preset)).map_err(|e| format!("{name}: {e}"))?;
-        let (node, handle) = wrap_tiered(name, c, &p, vec![])?;
+    for b in boot_chips(images) {
+        let b = b?;
+        let (node, handle) = wrap_tiered(b.name, b.core, &b.preset, vec![])?;
         handle.request(tier);
         chips.push(ChipNode {
-            comm,
-            core,
-            name: name.into(),
+            comm: b.comm,
+            core: b.core_no,
+            name: b.name.into(),
             node,
         });
         handles.push(handle);
@@ -75,6 +55,8 @@ pub fn build_tiered_chips(images: &Images, tier: SharcTier) -> Result<TieredChip
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nord_sharc::runner::live_presets::preset_named;
+    use nord_sharc::runner::lle_system::{wrap_node, FX_EVERY, FX_FRAMES};
 
     #[test]
     fn a_mailbox_chip_keeps_the_shape_wrap_node_gives_it() {
