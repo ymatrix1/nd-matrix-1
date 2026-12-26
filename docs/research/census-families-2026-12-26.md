@@ -89,7 +89,7 @@ Family is `mode/wave` as `lle_census_native` writes it. Families with fewer than
 | Native run | Data | Programs at 1 or under | 6 or more | Median score |
 |---|---|---:|---:|---:|
 | no variable (sections 1 to 5) | [census-fwroute-2026-12-26.csv](data/census-fwroute-2026-12-26.csv) | 87 | 8 | 1.71 |
-| `NS4_WAVE_TABLES` | [census-fwroute-2026-12-26-wave-tables.csv](data/census-fwroute-2026-12-26-wave-tables.csv) | 89 | 8 | 1.65 |
+| `NS4_WAVE_TABLES` | [census-fwroute-2026-12-26-wave-env.csv](data/census-fwroute-2026-12-26-wave-env.csv) | 89 | 8 | 1.65 |
 | `NS4_WAVE_TABLES`, `--fx-synth-cab` | [census-fwroute-2026-12-26-synth-cab.csv](data/census-fwroute-2026-12-26-synth-cab.csv) | 92 | 9 | 1.62 |
 
 The last two rows differ only by the switch. 7 programs change, all with a synth amp. Both use the median of the `NS4_WAVE_TABLES` run (9.8 dB on the firmware routing).
