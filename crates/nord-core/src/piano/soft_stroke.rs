@@ -152,4 +152,20 @@ mod tests {
             }
         }
     }
+
+    /// The word of each mode `0x10..=0x1A` at ARM `0xC02A1D5C` and the cap of `cmp` / `movge`
+    /// (`0xC00AA794`, `0xC00AA79C`). Returns early without the v1.66 update file.
+    #[test]
+    fn word_and_cap_equal_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let words = code.words(0xC02A_1D5C, 11);
+        for (k, &word) in words.iter().enumerate() {
+            let want = if k == 9 { SOFT_ACOUSTIC_WORD } else { 0 };
+            assert_eq!(word, u32::from(want), "mode {:#x}", 0x10 + k);
+        }
+        assert_eq!(code.immediate(0xC00A_A794), u32::from(RAISED_MAX));
+        assert_eq!(code.immediate(0xC00A_A79C), u32::from(RAISED_MAX));
+    }
 }

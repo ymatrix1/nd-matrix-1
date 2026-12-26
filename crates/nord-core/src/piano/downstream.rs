@@ -186,6 +186,19 @@ mod tests {
         assert_eq!(SMP_RING_SAMPLE_SCALE / FIRMWARE_SAMPLE_SCALE, 4.0);
     }
 
+    /// The oracle post stage (`tools/oracle_scenarios/smp_post_stage.scn` in `sharc-ref`): two bus
+    /// words `0x20000000` held for 300 interrupts read 0.9378859 on the ring, still rising in the
+    /// one-pole gate fade towards 1.0.
+    #[test]
+    fn ring_word_matches_the_oracle_post_stage() {
+        let steady = 0x2000_0000 as f32 * SMP_RING_PER_BUS_WORD;
+        let measured = 0.937_885_9;
+        assert!(
+            (measured / steady > 0.93) && (measured / steady < 1.0),
+            "{steady}"
+        );
+    }
+
     /// Decoded value of the synthetic page's first frames at unity gain and step 1: the bus is
     /// `y << 17`, which read as Q31 is `(y / 8192) * FIRMWARE_SAMPLE_SCALE`.
     #[test]
@@ -280,9 +293,10 @@ mod tests {
         );
     }
 
-    /// VERIFIED: the LLE run of `docs/research/lle-synth-layer-gain-path.md` (PR #982) measured the
-    /// FX1 output ratios 0.27832 (v = 67) and 0.03876 (v = 25) against level 1.0; the law gives
-    /// 0.27831 and 0.03875, which the native fader must equal (error below 1e-5).
+    /// VERIFIED: the ARM layer level handler `0xC011A7A4` (the run of `tools/arm_layer_level.py`
+    /// with `v` = 25 and 67) stores 0.03875 and 0.27832, which the native fader equals (error
+    /// below 1e-5). The LLE run of `docs/research/lle-synth-layer-gain-path.md` (PR #982) read the
+    /// FX1 output ratios 0.03876 and 0.27832.
     #[test]
     fn layer_gain_matches_the_lle_fx1_ratios() {
         let ratio = |v: f32| layer_gain(v / 127.0, true) / layer_gain(1.0, true);
@@ -369,5 +383,35 @@ mod tests {
         assert!((bus_word_dac_fraction(word) - want).abs() < 1e-6);
         let ratio_db = 20.0 * (receiver_path_sample_scale() / FIRMWARE_SAMPLE_SCALE).log10();
         assert!((ratio_db - 3.48).abs() < 0.01, "{ratio_db}");
+    }
+
+    /// The `sharc-org` DAC probe (`tools/fx_input_path.py .. dac`): output words 0.25, 0.5 and 0.6
+    /// give these DAC words.
+    #[test]
+    fn dac_words_equal_the_oracle_probe() {
+        let clip = f32::from_bits(FX_DAC_CLIP_WORD);
+        for (x, want) in [
+            (0.25f32, 0x4000_0000),
+            (0.5, 0x7FDF_3B80),
+            (0.6, 0x7FDF_3B80),
+        ] {
+            let word = (f64::from((2.0 * x).min(clip)) * 2_147_483_648.0) as i64;
+            assert_eq!(word, want, "{x}");
+        }
+    }
+
+    /// The master gain word is `DM(0xB651A)` of the FX Core1 image, and `DM(0xB6518)` is 0 there.
+    /// Returns early without the v1.66 update file.
+    #[test]
+    fn the_master_gain_word_equals_the_fx_image() {
+        use crate::dsp_image::{find_chain, ldr};
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let all = code.all();
+        let (at, len) = find_chain(all)[0];
+        let sram = ldr::core_sram(&all[at..at + len], 0).unwrap();
+        assert_eq!(ldr::dm_word(&sram, 0xB651A), FX_MASTER_GAIN_WORD);
+        assert_eq!(ldr::dm_word(&sram, 0xB6518), 0);
     }
 }

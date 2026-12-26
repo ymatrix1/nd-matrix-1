@@ -258,7 +258,8 @@ mod tests {
     }
 
     /// Oracle (`sharc-ref`, SMP image) replay of the real ARM note-on messages of Felt Upright,
-    /// note 57, velocity 100 (`arm_smp_slew_init.py capture` / `replay`): level word `0x3EF74664`,
+    /// note 57, velocity 100 (`arm_smp_slew_init.py capture` / `replay`): `F15` after the handler's
+    /// update 0 is `0x3EF74664` (the ARM writes `0x3EF74798`),
     /// rate word `0x3F7FFEC2` (`d = 318`, record word `0x7FFF61`), left gain `F0` after updates 1..5 (the first oracle row, 226875779, is the handler's own
     /// update 0).
     /// The rate word is the one `rate_from_word` derives from the stroke record.
@@ -385,6 +386,9 @@ mod tests {
             release_sample_level(127).to_bits(),
             RELEASE_SAMPLE_LEVEL_127
         );
+        // The words of the ARM note-off list, `F15` of the key-up record.
+        assert_eq!(release_sample_level(20).to_bits(), 0x3F7F_FFFE);
+        assert_eq!(release_sample_level(127).to_bits(), 0x3F6C_1CEA);
         let mid = release_sample_level(114);
         assert!(mid < 1.0 && mid > 0.922);
     }

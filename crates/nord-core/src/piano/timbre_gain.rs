@@ -96,8 +96,11 @@ pub fn raw_of(timbre: PianoTimbre) -> u8 {
 /// `0x44`; `None` for a sound without a level model, which takes the generic path), `None` when the mode has
 /// no gain tables (mode 0, or a mode below `0x10`).
 ///
-/// VERIFIED: the table is the control flow of the handler `0xC011EC2C` / `0xC00B281C`, read from the code
-/// and run for the generic path (`kEq` 0..=7 gave `0, 0x10, 0x11, 0x12, 0, 0x10, 0x11, 0x12`).
+/// VERIFIED (`tools/arm_piano_timbre.py modes`, Velvet Grand and EP1, OS v1.66): the generic path of the
+/// handler `0xC011EC2C` stores `0, 0x10, 0x11, 0x12, 0, 0x10, 0x11, 0x12` for `kEq` 0..=7.
+/// ASSUMED: the class branches (Electric, `0x19` on classes 5 and 6, Clav) are read from the disassembly
+/// only. The harness does not show the handler the file class, so no run or test checks them; an ARM run
+/// of the handler with the class visible would.
 /// The family of the Electric classes 2 and 3 depends on `[sound + 0x64B8]`, the major version of
 /// the `.npno` (the u32 at header offset `0x14` divided by 100): above 5 the five modes
 /// `0x13..=0x17`, else three. VERIFIED (ARM run, `tools/arm_piano_family_field.py`,

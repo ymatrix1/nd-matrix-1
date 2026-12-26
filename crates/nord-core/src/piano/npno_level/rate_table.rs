@@ -164,4 +164,18 @@ mod tests {
         }
         assert_eq!(strokes, 14_461);
     }
+
+    /// The loader reads bytes `(r5 + 0xC) * 4 + 6` of the record (`0xC00AB244`, `0xC00AB24C`)
+    /// for `r5` up to 14 (`0xC00AB284`); the reader clamps at 13 (`0xC00A90D4`). Returns early
+    /// without the v1.66 update file.
+    #[test]
+    fn table_offset_and_length_equal_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let first = code.immediate(0xC00A_B244) * 4 + (code.instruction(0xC00A_B24C) & 0xFFF);
+        assert_eq!(first as usize, TABLE);
+        assert_eq!(code.immediate(0xC00A_B284) as usize, ENTRIES);
+        assert_eq!(code.immediate(0xC00A_90D4) as usize, ENTRIES - 1);
+    }
 }

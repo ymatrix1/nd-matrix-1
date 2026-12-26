@@ -45,7 +45,8 @@ pub enum SampleInterp {
     /// The 6-tap, 256-phase SMP kernel with the phase truncated to 1/256, `f32` arithmetic.
     SmpQ31,
     /// Hardware parity: the SMP kernel with the DSP's integer MAC (`SmpKernel::interpolate_hw`,
-    /// VERIFIED 1,200 of 1,200 frames against the oracle) for integer `.npno` PCM; float WAV / SFZ
+    /// VERIFIED against the oracle except on exact rounding ties, see [`SmpKernel::mac_q31`])
+    /// for integer `.npno` PCM; float WAV / SFZ
     /// strokes use the `f32` path of [`Self::SmpQ31`].
     #[default]
     SmpQ31Hw,
@@ -156,7 +157,9 @@ impl SmpKernel {
 
     /// Integer model of the six `MRF += R0*R1 (SSF)` steps and `R2 = MRF (SSFR)`: fractional
     /// multiply (`a * w * 2`), result is the upper 32 bits, rounded to nearest.
-    /// ASSUMED: ties round up (the rounding mode of MODE1 is not read from the image).
+    /// ASSUMED: ties round up. The `sharc-ref` oracle rounds them to even: Velvet Grand stroke 1,
+    /// step 0.5, 1,200 frames (`smp_voice_ref --compare`) differs by one `y` unit on 1 of 2,400
+    /// values, a tie. Not changed here, it would alter the default output.
     ///
     /// The 80-bit `MRF` is not needed here: the magnitudes of one phase's words sum to less than
     /// `1.5 * 2^31` (`test_i64_holds_every_mac`), so with 32-bit samples the sum stays below
@@ -202,8 +205,9 @@ impl SmpKernel {
     /// Like [`Self::interpolate`] but with the DSP's integer arithmetic for integer-valued PCM
     /// (`pcm = y / 8192`, as the CNSP decoders produce): the taps are `y`, the sum is
     /// [`Self::mac_q31`] (rounded to a whole `y`), so the result is a multiple of `1/8192`.
-    /// VERIFIED: equals the oracle's `R2 = MRF (SSFR)` of the SMP voice loop in 1,200 of 1,200
-    /// frames (`smp_voice_ref`, `docs/research/smp-voice.md`); the f32 path differs from it by up
+    /// VERIFIED: equals the oracle's `R2 = MRF (SSFR)` of the SMP voice loop except on exact ties
+    /// ([`Self::mac_q31`]): 1,788 of 1,788 compared frames per channel on Bright Grand stroke 2
+    /// (`smp_voice_ref`, `docs/research/smp-voice.md`). The f32 path differs from it by up
     /// to half a `y` unit (0.5/8192, SNR about 66 dB on a piano stroke).
     #[inline]
     pub fn interpolate_hw(&self, pcm: &[f32], pos: f64) -> Option<f32> {

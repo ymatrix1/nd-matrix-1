@@ -200,4 +200,36 @@ mod tests {
         assert!(soft.iter().chain(&bright).all(|x| x.is_finite()));
         assert!(rms(&soft) < rms(&bright), "{} {}", rms(&soft), rms(&bright));
     }
+
+    /// Every factory `.npno` header carries the type of its archive folder at offset 12, and the
+    /// positions run `0..n` inside each type. Returns early without the factory backup (D20).
+    #[test]
+    fn factory_headers_carry_the_folder_type() {
+        let Some((archive, mut file)) = crate::fw_image_v166::factory_bank() else {
+            return;
+        };
+        let mut seen: Vec<(u16, u16)> = Vec::new();
+        for entry in archive.entries() {
+            if !entry.name.ends_with(".npno") {
+                continue;
+            }
+            let bytes = archive.read_entry(&mut file, &entry.name).unwrap();
+            let (bank, location) = npno_header_words(&bytes).unwrap();
+            let folder = entry.name.split('/').nth(1).unwrap();
+            let want = [
+                "Grand", "Upright", "Electric", "Clavinet", "Digital", "Misc",
+            ]
+            .iter()
+            .position(|f| *f == folder)
+            .unwrap();
+            assert_eq!(usize::from(bank), want, "{}", entry.name);
+            seen.push((bank, location));
+        }
+        assert_eq!(seen.len(), 38);
+        seen.sort_unstable();
+        for (i, &(bank, location)) in seen.iter().enumerate() {
+            let first = seen.iter().position(|s| s.0 == bank).unwrap();
+            assert_eq!(usize::from(location), i - first, "type {bank}");
+        }
+    }
 }

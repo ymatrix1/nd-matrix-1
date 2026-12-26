@@ -487,4 +487,15 @@ mod tests {
             assert!((got - word).abs() < 1e-6, "{note} {velocity}: {got} {word}");
         }
     }
+
+    /// `add r1, r1, #5` and `cmp r1, #0xF9` of the retry loop. Returns early without the v1.66
+    /// update file.
+    #[test]
+    fn retry_step_and_limit_equal_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        assert_eq!(code.immediate(0xC00A_2664), u32::from(RETRY_STEP));
+        assert_eq!(code.immediate(0xC00A_2670), u32::from(POSITION_MAX));
+    }
 }

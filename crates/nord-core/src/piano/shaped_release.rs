@@ -21,7 +21,7 @@ use std::sync::Arc;
 /// Number of codes the tables cover.
 pub(crate) const CODES: usize = 50;
 /// `bank0_CODE` byte offset of `A`, followed by `B` (OS v1.66, v1.68). VERIFIED: the fingerprint
-/// below matches both images.
+/// below matches both images (`both_os_images_hold_the_block_at_its_offset`).
 const TABLE_AT: [usize; 2] = [0x2A_E154, 0x2A_E4BC];
 const TABLE_BYTES: usize = 2 * CODES * 4;
 /// FNV-1a 64 of the two tables (a check value, not firmware content).
@@ -342,5 +342,41 @@ pub(crate) mod tests {
         let t = ShapedTables::from_file(path.as_ref()).expect("known OS");
         assert!((0..CODES).all(|i| t.a[i] > 1 << 23 && t.b[i] > t.a[i] - (1 << 23)));
         assert!((1..CODES).all(|i| t.b[i] < t.b[i - 1]));
+    }
+
+    /// `F14` and `F12` the ARM wrote at key-up for the per-key codes of EP1, Wurlitzer 1 and
+    /// Clavinet D6 (`tools/arm_piano_shaped_release.py`): `A[code] / 2^23` and `-B[code] / 2^23`.
+    /// Runs only with an OS update file (`NS4_WAVE_TABLES`).
+    #[test]
+    fn table_entries_equal_the_arm_words() {
+        let Ok(path) = std::env::var(WAVE_TABLES_ENV) else {
+            return;
+        };
+        let t = ShapedTables::from_file(path.as_ref()).expect("known OS");
+        for (code, f14, f12) in [
+            (13, 1.035_927f32, -0.036_125_66f32),
+            (19, 1.013_945_8, -0.014_022_95),
+            (20, 1.011_794_9, -0.011_860_13),
+            (23, 1.007_124_2, -0.007_163_52),
+            (28, 1.002_931_1, -0.002_947_33),
+        ] {
+            assert!((t.a[code] as f32 / Q23 as f32 - f14).abs() < 2e-7, "{code}");
+            assert!(
+                (t.b[code] as f32 / -(Q23 as f32) - f12).abs() < 2e-7,
+                "{code}"
+            );
+        }
+    }
+
+    /// Both OS versions hold the checked bytes at their offset, once. Skips a version whose update
+    /// file is not named.
+    #[test]
+    fn both_os_images_hold_the_block_at_its_offset() {
+        crate::fw_image_v166::assert_block_in_both_versions(
+            TABLE_AT,
+            TABLE_BYTES,
+            TABLE_FNV,
+            fnv1a64,
+        );
     }
 }

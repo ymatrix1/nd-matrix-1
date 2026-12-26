@@ -20,6 +20,8 @@ mod exact_round;
 pub mod firmware;
 pub mod firmware_setting;
 pub mod flush_denormals;
+#[cfg(test)]
+mod fw_image_v166;
 pub mod fx;
 pub mod fx_pool;
 pub mod heap_array;

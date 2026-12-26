@@ -347,4 +347,54 @@ mod tests {
             .unwrap();
         assert!((tau - 0.160).abs() < 1e-6, "{tau}");
     }
+
+    /// `F16` release times the ARM wrote with the stroke codes of Velvet Grand patched
+    /// (`tools/arm_piano_release_time.py`), in ms.
+    #[test]
+    fn release_law_is_within_2_2_percent_of_the_arm_words() {
+        for (code, arm_ms) in [
+            (13, 0.9856),
+            (16, 1.392),
+            (30, 6.977),
+            (33, 9.855),
+            (46, 44.018),
+            (49, 62.183),
+            (55, 124.07),
+            (58, 175.2),
+            (70, 696.47),
+            (73, 983.57),
+            (77, 1558.65),
+            (80, 2196.29),
+            (83, 3092.4),
+            (100, 21475.03),
+        ] {
+            let got = f64::from(tau_of_code(code)) * 1000.0;
+            assert!((got / arm_ms - 1.0).abs() < 0.0222, "code {code}: {got}");
+        }
+    }
+
+    /// The String Res bytes of factory sounds: flag (`0x54B`), first undamped key (`0x439`) and
+    /// level (`0x5CD`), as the ARM runs of `tools/arm_piano_resonance_voices.py` behave on them
+    /// (no voices on Bright Grand and EGrand, whose flag is 0). Returns early without the factory
+    /// backup (D20).
+    #[test]
+    fn factory_string_res_bytes_equal_the_arm_behaviour() {
+        let Some((archive, mut file)) = crate::fw_image_v166::factory_bank() else {
+            return;
+        };
+        for (name, on, first, db) in [
+            ("Grand/Velvet Grand Med 6.1", true, 89, 0),
+            ("Grand/Silver Grand Med 6.1", true, 91, 0),
+            ("Grand/Bright Grand Sml 6.1", false, 90, 0),
+            ("Grand/EGrand 3 Sml 6.1", false, 92, -8),
+            ("Upright/Felt Upright Lrg 6.2", true, 92, -2),
+            ("Upright/Black Upright Med 6.1", true, 92, -6),
+        ] {
+            let member = format!("Piano/{name}.npno");
+            let m = NpnoLevel::parse(&archive.read_entry(&mut file, &member).unwrap()).unwrap();
+            assert_eq!(m.has_string_res(), on, "{name}");
+            assert_eq!(m.first_undamped_key(), first, "{name}");
+            assert_eq!(m.res_level_db(), db, "{name}");
+        }
+    }
 }

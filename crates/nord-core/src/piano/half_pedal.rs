@@ -173,4 +173,13 @@ mod tests {
             assert_eq!(piano.struck_string_res(60), res, "{switch} {half}");
         }
     }
+
+    /// `cmp r3, #0x64` at ARM `0xC00B7288`. Returns early without the v1.66 update file.
+    #[test]
+    fn the_last_code_equals_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        assert_eq!(code.immediate(0xC00B_7288), u32::from(MAX_CODE));
+    }
 }
