@@ -2,7 +2,7 @@
 //! (`synth/voice_pool.rs`).
 
 use super::*;
-use crate::synth::{MAX_SYNTH_VOICES, SYNTH_POOL_VOICES};
+use crate::synth::SYNTH_POOL_VOICES;
 
 impl Stage4Engine {
     /// Moves the age base past a rendered chunk and hands it to the three layers, also to those
@@ -21,16 +21,16 @@ impl Stage4Engine {
     /// fire on consecutive frames.
     pub(super) fn pool_needs_single_frames(&self) -> bool {
         let layers = [&self.synth_a, &self.synth_b, &self.synth_c];
-        if !layers.iter().any(|l| l.fw_voice_pool) {
+        if !layers.iter().any(|l| l.pooled()) {
             return false;
         }
-        let arps = layers.iter().filter(|l| l.arp_can_step()).count();
-        let sounding: usize = layers.iter().map(|l| l.sounding_voices()).sum();
+        let pooled = || layers.iter().filter(|l| l.pooled());
+        let arps = pooled().filter(|l| l.arp_can_step()).count();
+        let sounding: usize = pooled().map(|l| l.sounding_voices()).sum();
         let bpm = self.master_clock.bpm;
-        let due = layers
-            .iter()
-            .any(|l| l.arp_can_step() && l.arp_step_due(bpm));
-        arps > 0 && (due || sounding + arps * MAX_SYNTH_VOICES > SYNTH_POOL_VOICES)
+        let due = pooled().any(|l| l.arp_can_step() && l.arp_step_due(bpm));
+        let step: usize = pooled().map(|l| l.arp_step_voices()).sum();
+        arps > 0 && (due || sounding + step > SYNTH_POOL_VOICES)
     }
 
     /// Cuts what the three layers sound beyond the pool, oldest released first. The switch is
@@ -39,14 +39,25 @@ impl Stage4Engine {
     /// engine note-on, so later events of the same instant cannot change the choice, and before
     /// each chunk for arpeggiator and direct notes. Allocation free.
     pub(super) fn limit_synth_pool(&mut self) {
-        let layers = [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c];
-        if !layers.iter().any(|l| l.fw_voice_pool) {
+        let mut layers = [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c];
+        // before the early return: a layer that left the pool keeps no slot past its own limit
+        for layer in &mut layers {
+            layer.end_voices_past_limit();
+        }
+        if !layers.iter().any(|l| l.pooled()) {
             return;
         }
-        while layers.iter().map(|l| l.sounding_voices()).sum::<usize>() > SYNTH_POOL_VOICES {
+        while layers
+            .iter()
+            .filter(|l| l.pooled())
+            .map(|l| l.sounding_voices())
+            .sum::<usize>()
+            > SYNTH_POOL_VOICES
+        {
             let victim = layers
                 .iter()
                 .enumerate()
+                .filter(|(_, l)| l.pooled())
                 .filter_map(|(i, l)| l.pool_victim().map(|(rank, slot)| (rank, i, slot)))
                 .min();
             let Some((_, i, slot)) = victim else {
@@ -60,6 +71,7 @@ impl Stage4Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::synth::MAX_SYNTH_VOICES;
 
     const LAYERS: [LayerId; 3] = [LayerId::SynthA, LayerId::SynthB, LayerId::SynthC];
 
@@ -79,6 +91,72 @@ mod tests {
         }
         e.render_frame();
         e
+    }
+
+    #[test]
+    fn an_arpeggio_asks_for_single_frames_only_near_the_pool_limit() {
+        let mut e = chord(true, 0);
+        for note in 0..30 {
+            e.layer_note_on(LayerId::SynthA, 36 + note, 90, NoteRoute::Global, 1.0);
+        }
+        for layer in [&mut e.synth_b, &mut e.synth_c] {
+            layer.arp_mode = crate::synth::ArpMode::Up;
+        }
+        e.layer_note_on(LayerId::SynthB, 60, 90, NoteRoute::Global, 1.0);
+        e.layer_note_on(LayerId::SynthC, 67, 90, NoteRoute::Global, 1.0);
+        // 30 sounding and one step each: 32 fit, so the block renders in one pass
+        assert!(!e.pool_needs_single_frames());
+    }
+
+    #[test]
+    fn a_sample_layer_neither_counts_nor_loses_voices() {
+        let mut e = chord(true, 0);
+        e.synth_c.osc_mode = crate::synth::SynthOscMode::Sample;
+        for note in 0..8 {
+            e.layer_note_on(LayerId::SynthC, 36 + note, 90, NoteRoute::Global, 1.0);
+        }
+        for note in 0..24 {
+            e.layer_note_on(LayerId::SynthA, 36 + note, 90, NoteRoute::Global, 1.0);
+            e.layer_note_on(LayerId::SynthB, 36 + note, 90, NoteRoute::Global, 1.0);
+        }
+        e.render_frame();
+        assert_eq!(sounding(&e), [24, 24, 8]);
+    }
+
+    #[test]
+    fn a_note_the_sustain_pedal_holds_is_cut_before_an_older_held_one() {
+        use crate::midi::{cc, MidiEvent};
+        let mut e = chord(true, 0);
+        e.handle_midi(MidiEvent::ControlChange {
+            channel: 0,
+            controller: cc::SUSTAIN_PEDAL,
+            value: 127,
+        });
+        for note in 24..72 {
+            e.layer_note_on(LayerId::SynthA, note, 90, NoteRoute::Global, 1.0);
+        }
+        e.release_or_hold(LayerId::SynthA, 30);
+        assert_eq!(e.synth_a.gated_voices(), 48, "the pedal holds key 30");
+        e.layer_note_on(LayerId::SynthA, 90, 90, NoteRoute::Global, 1.0);
+        e.render_frame();
+        let notes: Vec<u8> = e.synth_a.active_voices().map(|(_, n, _, _)| n).collect();
+        assert!(notes.contains(&24), "{notes:?}");
+        assert!(!notes.contains(&30), "{notes:?}");
+    }
+
+    #[test]
+    fn a_switch_to_sample_mode_ends_the_voices_past_the_sixteenth() {
+        let mut e = chord(true, 0);
+        for note in 24..54 {
+            e.layer_note_on(LayerId::SynthA, note, 90, NoteRoute::Global, 1.0);
+        }
+        e.render_frame();
+        // as the panel and the plugin write it, with no pooled layer left
+        for layer in [&mut e.synth_a, &mut e.synth_b, &mut e.synth_c] {
+            layer.osc_mode = crate::synth::SynthOscMode::Sample;
+        }
+        e.render_frame();
+        assert_eq!(sounding(&e), [MAX_SYNTH_VOICES, 0, 0]);
     }
 
     #[test]

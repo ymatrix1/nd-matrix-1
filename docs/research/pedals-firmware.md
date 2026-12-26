@@ -127,7 +127,7 @@ Diagnosis of the harness limit named in [piano-pedal-keyup](piano-pedal-keyup.md
 ## Follow-ups
 
 1. Identify the task that never wakes after a completed key-up (s6): find the waiter on the semaphore or acknowledge the stage-2 job `0xC003EDE8` needs, answer it in the harness, then rerun `piano-pedal-keyup` cases (a) and (b).
-2. Decode the consumers of the pedal event class `0xC0576030` (subtype to `Kbd_*` signal) and the CC 114 subtype; read the readers of `Edt_Sys_kPedal*` for the jack path.
+2. Decode the consumers of the pedal event class `0xC0576030` (subtype to `Kbd_*` signal) and the CC 114 subtype; read the readers of `Edt_Sys_kPedal*` for the jack path. Subtype 0 is partly answered (2026-12-26): `0xC00D468C` also reads the value as a pedal noise code ([piano-pedal-noise-resonance](piano-pedal-noise-resonance.md) s3).
 3. Organ and synth sustain on a recalled program (`arm_program_load.py`), five exception programs of [synth-sustped](synth-sustped.md).
 4. A hardware clip of soft-pedal notes at known velocities for a firmware soft-pedal opt-in; the level law of s5 has no closed form yet.
 5. LLE live wiring (`ns4-lle6`): quantise the pedal depth to 0 / 64 / 127.

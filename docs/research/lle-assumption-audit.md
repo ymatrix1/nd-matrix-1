@@ -158,7 +158,7 @@ Hits are over boot plus 1,900 ticks (`arm-poll-census`, v1.68; v1.66 counts are 
 
 ### 5.5 Device words read
 
-The census reads 90 distinct words. All lie in blocks of data sheet table 3-2: EDMA3 CC, PSC0, PLL0 (`0x01C110E4`, reset type), SYSCFG, Timer64P0, I2C0, PRUSS, SPI0, McASP1 and its AFIFO, UART2, USB0, SPI1, GPIO, EMIFA CS2 and CS3. Only the words of [arm-poll-census](arm-poll-census.md) s3 were ever forced; the others read plain memory or a board model.
+The census reads 90 distinct words. All lie in blocks of data sheet table 3-2: EDMA3 CC, PSC0, PLL0 (`0x01C110E4`, reset type), SYSCFG, Timer64P0, I2C0, PRUSS, SPI0, McASP1 and its AFIFO, UART2, USB0, SPI1, GPIO, EMIFA CS2 and CS3. Only the words of [arm-poll-census](arm-poll-census.md) s3 were ever forced; the others read plain memory or a board model. 2026-12-26: all 90 are named one by one and checked against the data sheet, and the hardware driven ones have a sensitivity run ([arm-poll-census](arm-poll-census.md) s7).
 
 ### 5.6 Commands
 

@@ -11,6 +11,9 @@
 //!   - Channel 5: Synth B
 //!   - Channel 6: Synth C
 
+mod out;
+pub use out::{send_midi_out, to_note_event};
+
 use crate::params::{MidiRoutingMode, Stage4Params};
 use nih_plug::prelude::*;
 use nord_core::engine::Stage4Engine;
@@ -479,6 +482,26 @@ mod tests {
         assert_eq!(omni(&engine, program), program);
         for select in [cc::BANK_SELECT_MSB, cc::BANK_SELECT_LSB] {
             assert_eq!(omni(&engine, control(8, select)), control(8, select));
+        }
+    }
+
+    /// Issue #929: a host track channel other than the Global one must still sweep the pedal.
+    #[test]
+    fn omni_split_takes_the_control_pedal_from_any_channel() {
+        let params = Stage4Params::default();
+        let pedal = NoteEvent::MidiCC {
+            timing: 0,
+            channel: 4,
+            cc: cc::CONTROL_PEDAL,
+            value: 1.0,
+        };
+        for (mode, moved) in [
+            (MidiRoutingMode::OmniSplit, 1.0),
+            (MidiRoutingMode::MultitimbralPerLayer, 0.0),
+        ] {
+            let mut engine = Stage4Engine::new(48_000.0);
+            route_plugin_event(&mut engine, &params, mode, pedal);
+            assert_eq!(engine.morph_controllers.control_pedal, moved, "{mode:?}");
         }
     }
 

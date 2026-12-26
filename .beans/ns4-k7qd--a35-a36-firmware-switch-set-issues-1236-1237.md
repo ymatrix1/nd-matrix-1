@@ -1,0 +1,27 @@
+---
+# ns4-k7qd
+title: 'A:35 and A:36: flip the firmware synth switches they need (issues 1236, 1237)'
+status: todo
+type: task
+priority: high
+created_at: 2026-12-26T09:00:00Z
+updated_at: 2026-12-26T09:00:00Z
+parent: ns4-lle1
+---
+
+## Context
+[factory-bug-programs-vs-lle-w14](../docs/research/factory-bug-programs-vs-lle-w14.md): every layer of both programs matches the LLE to 0.1 to 0.6 dB of colour with `fw-fm`, `filter-drive`, `stage3`, `lfo-unipolar` (PR 1595), `fw-cutoff`, `stage-unison`, `fw-lfo-gen` and `--synth-p oracle-rows`.
+
+## Higher Goal
+The two reported programs sound like the firmware by default.
+
+## Acceptance Criteria
+- [ ] 384 program sweep per switch for `stage-unison`, `fw-lfo-gen`, `oracle-rows`
+- [ ] Owner decides `fw-cutoff` and `oracle-rows` (hardware clips)
+- [ ] Flips land with opt-outs and a decision file
+
+## Out of Scope
+The four switches of PR 1595.
+
+## Summary of Changes
+None yet.

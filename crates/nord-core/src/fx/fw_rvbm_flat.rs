@@ -8,14 +8,14 @@
 //!
 //! The words the routine stores are identical to the generated port, so the core, the idle skip
 //! and the next call see the same memory (tests below, and the oracle goldens). Scratch registers
-//! and address registers that nothing reads are not written; the core only takes `R12`, `R14`,
-//! `I1` and `M9` from its caller.
+//! and address registers that nothing reads are not written; the core (`fw_rvbm_core_flat.rs`)
+//! takes frames 0 and 2, `I1` and `M9` from its caller.
 //!
 //! VERIFIED: `tests` compare every memory word with the generated port; the oracle checks are
 //! `tests_fw_rvbm_golden.rs`.
 
 use super::fw_ext40::Fp;
-use super::fw_leslie_core::{Core, V};
+use super::fw_leslie_core::Core;
 use super::fw_rvbm_words::CTX;
 
 /// VERIFIED: first PM word of the two coefficient banks, `[b0, b1, b2, a1, a2]` each, as the
@@ -70,7 +70,12 @@ fn pair(mem: &[u32], at: usize) -> [u32; 2] {
 
 #[inline(always)]
 fn frames(mem: &[u32], at: usize) -> Words {
-    [0, 2, 4, 6].map(|k| pair(mem, at + k))
+    [
+        pair(mem, at),
+        pair(mem, at + 2),
+        pair(mem, at + 4),
+        pair(mem, at + 6),
+    ]
 }
 
 #[inline(always)]
@@ -111,20 +116,19 @@ impl<F: Fp> Core<F> {
         let x = bank::<F>(&mut self.mem, coef[0], ctx, STATE[0], dry);
         put(&mut self.mem, work, &x);
         // The core takes the filtered frames 0 and 2 and returns one output pair per half.
-        self.rg[12] = [V::W(x[0][0]), V::W(x[0][1])];
-        self.rg[14] = [V::W(x[2][0]), V::W(x[2][1])];
-        self.rvbm_core();
-        let [a, b] = [12, 14].map(|r| [self.rg[r][0].wd(), self.rg[r][1].wd()]);
+        let [a, b] = self.rvbm_core_flat(x[0], x[2]);
         let wet = bank::<F>(&mut self.mem, coef[1], ctx, STATE[1], [a, a, b, b]);
         put(&mut self.mem, work, &wet);
 
         // Mix: dry frames times `c[-28]` plus the wet frames, then `c[42]` left, `c[43]` right.
         let dry_gain: [F; 2] = [F::from_word(self.mem[ctx - 28]); 2];
         let out_gain: [F; 2] = load([self.mem[ctx + 42], self.mem[ctx + 43]]);
-        let out: Words = [0, 1, 2, 3].map(|k| {
-            let (d, w) = (load::<F>(dry[k]), load::<F>(wet[k]));
-            F::mul2(F::add2(F::mul2(d, dry_gain), w), out_gain).map(F::to_word)
-        });
+        let mut out: Words = [[0; 2]; 4];
+        for (out, (d, w)) in out.iter_mut().zip(dry.iter().zip(&wet)) {
+            let (d, w) = (load::<F>(*d), load::<F>(*w));
+            let y = F::mul2(F::add2(F::mul2(d, dry_gain), w), out_gain);
+            *out = [y[0].to_word(), y[1].to_word()];
+        }
         put(&mut self.mem, input, &out);
     }
 }

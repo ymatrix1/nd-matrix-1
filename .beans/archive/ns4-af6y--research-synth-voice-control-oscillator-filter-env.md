@@ -1,10 +1,10 @@
 ---
 # ns4-af6y
 title: 'Research: synth voice control (oscillator, filter, envelope placement)'
-status: in-progress
+status: completed
 type: task
 created_at: 2026-11-13T14:30:39Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T09:00:00Z
 ---
 
 ## Context
@@ -20,7 +20,7 @@ Bring `crates/nord-core/src/synth/` to firmware parity.
 - [x] Destinations of every `Edt_Syn*` id captured (strip words on ORG and PNO, SY pair blocks)
 - [x] Synth oscillator helper located, modelled and checked against the oracle
 - [x] SY voice gain smoother measured
-- [ ] Key-down, hold and release message series captured
+- [x] Key-down, hold and release message series captured
 - [x] Envelope law and filter equations extracted
 - [x] `docs/research/synth-voice-control.md` with tags and a Rust to-do list
 - [x] Python checks and `tools/check_tests.py` green
@@ -36,3 +36,5 @@ Open: see the note, sections 7 and 9.
 2026-12-23: the key press and release messages to ORG core 2 and PNO core 2 are captured ([arm-dsp-live-link-synth](../docs/research/arm-dsp-live-link-synth.md) s1, s3: two words to PNO core 2 per phase, none to ORG core 2). The SY series is not (s4, live SY chip not built), so that criterion stays open.
 
 2026-12-26 sweep: left: the SY key-down, hold and release series. PR 1445 showed only that the SY gets the same messages held or released on sample layers ([synth-sample-loop-words](../docs/research/synth-sample-loop-words.md) s6); no series is recorded.
+
+2026-12-26 (W15): SY series captured ([w15-synth-probes](../docs/research/w15-synth-probes.md) s4): 23 words per voice at key down, none on hold or release. All criteria are met.

@@ -553,6 +553,12 @@ impl Stage4Engine {
             !matches!(layer, LayerId::PianoA | LayerId::PianoB) && self.holds_release(layer, note);
         if holds {
             self.pedals.held[layer as usize] |= 1u128 << note.min(127);
+            match layer {
+                LayerId::SynthA => self.synth_a.mark_key_up(note),
+                LayerId::SynthB => self.synth_b.mark_key_up(note),
+                LayerId::SynthC => self.synth_c.mark_key_up(note),
+                _ => {}
+            }
         } else if let Some(i) = arp {
             self.extern_key_off(i, note);
         } else {

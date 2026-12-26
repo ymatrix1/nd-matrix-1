@@ -1,12 +1,15 @@
 //! Writes the plan into a new backup: the base backup is copied entry by entry and only the
-//! changed programs, plus the pianos and samples they need, are written
+//! changed programs, plus the pianos and samples they need (from the open libraries or the sound
+//! folder), are written
 //! (`nord_core::cbin::rewrite_backup_file`, `docs/specs/cbin-and-presets.md` section 5.5).
 
 use crate::error::ManagerError;
-use crate::library::{Library, SoundHashes};
+use crate::library::Library;
 use crate::plan::Plan;
+use crate::sounds::{self, SoundSource};
+use nord_core::cbin::crc32::crc32;
 use nord_core::cbin::{
-    rewrite_backup_file, store_edits, CbinFile, EntryEdit, ProgramPut, SlotIndex,
+    rewrite_backup_file, store_edits, CbinFile, EntryEdit, ProgramPut, SlotIndex, SoundFolder,
 };
 use std::collections::HashSet;
 use std::path::Path;
@@ -25,28 +28,27 @@ pub struct SaveSummary {
     pub programs: usize,
     /// Slots emptied.
     pub cleared: usize,
-    /// Pianos and samples copied in from other libraries.
+    /// Pianos and samples copied in from other libraries or the sound folder.
     pub sounds_added: Vec<String>,
     /// Bytes of those copied sounds.
     pub sound_bytes: u64,
-    /// Sounds a placed program uses that no open library holds (the program plays without them).
+    /// Sounds a placed program uses that no open library or sound folder holds (the program
+    /// plays without them).
     pub sounds_missing: usize,
 }
 
 /// Archive edits for `plan` over its base library `libs[plan.base]`.
-pub fn edits(plan: &Plan, libs: &[Library]) -> Result<(Vec<EntryEdit>, SaveSummary), ManagerError> {
+pub fn edits(
+    plan: &Plan,
+    libs: &[Library],
+    folder: Option<&SoundFolder>,
+) -> Result<(Vec<EntryEdit>, SaveSummary), ManagerError> {
     let base = libs.get(plan.base).ok_or(ManagerError::BaseNotOpen)?;
     let index = slot_index(base);
     let mut summary = SaveSummary::default();
     let mut puts = Vec::new();
     let mut cleared = Vec::new();
     let mut sound_edits = Vec::new();
-    let mut have: HashSet<String> = base
-        .archive
-        .entries()
-        .iter()
-        .map(|e| e.name.clone())
-        .collect();
 
     let mut touched_slots = HashSet::new();
     for ((bank, loc), slot) in plan.changes() {
@@ -67,19 +69,8 @@ pub fn edits(plan: &Plan, libs: &[Library]) -> Result<(Vec<EntryEdit>, SaveSumma
                 .map_err(|e| ManagerError::format(slot.entry.as_str(), e))?,
         );
         summary.programs += 1;
-        if slot.lib != plan.base {
-            copy_sounds(
-                base,
-                plan.base,
-                slot.lib,
-                libs,
-                &bytes,
-                &mut have,
-                &mut sound_edits,
-                &mut summary,
-            )?;
-        }
     }
+    copy_sounds(plan, libs, folder, &mut sound_edits, &mut summary)?;
     let mut all = store_edits(&index, &puts, &cleared, &[]);
     // If the base archive held duplicate `.ns4p` entries on the same header slot, `store_edits`
     // only removes the first one. Remove any remaining duplicates on touched slots.
@@ -111,69 +102,37 @@ pub fn edits(plan: &Plan, libs: &[Library]) -> Result<(Vec<EntryEdit>, SaveSumma
     Ok((all, summary))
 }
 
-/// Adds the pianos / samples of `program` that `base` lacks, preferring `libs[src_idx]` and
-/// falling back to any other open library that holds the sound.
-#[allow(clippy::too_many_arguments)]
+/// Reads the bytes of every sound the plan needs.
 fn copy_sounds(
-    base: &Library,
-    base_idx: usize,
-    src_idx: usize,
+    plan: &Plan,
     libs: &[Library],
-    program: &[u8],
-    have: &mut HashSet<String>,
+    folder: Option<&SoundFolder>,
     out: &mut Vec<EntryEdit>,
     summary: &mut SaveSummary,
 ) -> Result<(), ManagerError> {
-    let find_piano = |hash: u32| -> Option<(&Library, &str)> {
-        if let Some(e) = libs[src_idx].piano_entry(hash) {
-            return Some((&libs[src_idx], e));
-        }
-        libs.iter()
-            .enumerate()
-            .filter(|&(i, _)| i != src_idx && i != base_idx)
-            .find_map(|(_, l)| l.piano_entry(hash).map(|e| (l, e)))
-    };
-    let find_sample = |hash: u32| -> Option<(&Library, &str)> {
-        if let Some(e) = libs[src_idx].sample_entry(hash) {
-            return Some((&libs[src_idx], e));
-        }
-        libs.iter()
-            .enumerate()
-            .filter(|&(i, _)| i != src_idx && i != base_idx)
-            .find_map(|(_, l)| l.sample_entry(hash).map(|e| (l, e)))
-    };
-    let h = SoundHashes::of_bytes(program);
-    let pianos = h.pianos.iter().map(|&x| {
-        (
-            base.piano_entry(x).is_some(),
-            find_piano(x),
-            IMPORTED_PIANO_DIR,
-        )
-    });
-    let samples = h.samples.iter().map(|&x| {
-        (
-            base.sample_entry(x).is_some(),
-            find_sample(x),
-            IMPORTED_SAMPLE_DIR,
-        )
-    });
-    for (in_base, found, fallback) in pianos.chain(samples) {
-        if in_base {
-            continue;
-        }
-        let Some((src_lib, entry)) = found else {
-            summary.sounds_missing += 1;
-            continue;
+    let needs = sounds::needs(plan, libs, folder);
+    summary.sounds_missing = needs.missing;
+    for copy in needs.copies {
+        let data = match &copy.from {
+            SoundSource::Library { lib, entry } => libs[*lib].read(entry)?,
+            SoundSource::Folder(i) => {
+                // `needs` only returns folder indexes when a folder was given.
+                let file = folder
+                    .and_then(|f| f.sounds.get(*i))
+                    .ok_or_else(|| ManagerError::SoundChanged(copy.name.clone()))?;
+                let data =
+                    std::fs::read(&file.path).map_err(|e| ManagerError::io(&file.path, e))?;
+                if (data.len() as u64, crc32(&data)) != (file.size, file.crc32) {
+                    return Err(ManagerError::SoundChanged(file.path.display().to_string()));
+                }
+                data
+            }
         };
-        let name = dest_path(entry, fallback);
-        if !have.insert(name.clone()) {
-            continue; // already copied for another program
-        }
-        summary.sound_bytes += src_lib.entry_size(entry);
-        summary.sounds_added.push(name.clone());
+        summary.sound_bytes += copy.size;
+        summary.sounds_added.push(copy.name.clone());
         out.push(EntryEdit::Put {
-            name,
-            data: src_lib.read(entry)?,
+            name: copy.name,
+            data,
         });
     }
     Ok(())
@@ -222,13 +181,18 @@ pub(crate) fn path_is_open(libs: &[Library], dst: &Path) -> bool {
 }
 
 /// Writes the new backup to `dst` (must differ from every open source library).
-pub fn save(plan: &Plan, libs: &[Library], dst: &Path) -> Result<SaveSummary, ManagerError> {
+pub fn save(
+    plan: &Plan,
+    libs: &[Library],
+    folder: Option<&SoundFolder>,
+    dst: &Path,
+) -> Result<SaveSummary, ManagerError> {
     if path_is_open(libs, dst) {
         return Err(ManagerError::DestinationIsOpen(dst.display().to_string()));
     }
     let base = libs.get(plan.base).ok_or(ManagerError::BaseNotOpen)?;
     let src = base.path().ok_or(ManagerError::BaseNotAFile)?;
-    let (edits, summary) = edits(plan, libs)?;
+    let (edits, summary) = edits(plan, libs, folder)?;
     rewrite_backup_file(src, dst, &edits).map_err(|e| ManagerError::io(dst, e))?;
     Ok(summary)
 }
@@ -251,7 +215,7 @@ mod tests {
     #[test]
     fn an_unchanged_plan_writes_nothing() {
         let libs = vec![base()];
-        let (e, s) = edits(&Plan::new(0, &libs[0]), &libs).unwrap();
+        let (e, s) = edits(&Plan::new(0, &libs[0]), &libs, None).unwrap();
         assert!(e.is_empty());
         assert_eq!(s, SaveSummary::default());
     }
@@ -261,7 +225,7 @@ mod tests {
         let libs = vec![base(), bundle()];
         let mut plan = Plan::new(0, &libs[0]);
         plan.place((1, 0), 1, "Program/Bank G/Lo-Fi.ns4p", "Lo-Fi");
-        let (e, s) = edits(&plan, &libs).unwrap();
+        let (e, s) = edits(&plan, &libs, None).unwrap();
         assert_eq!(
             names(&e),
             vec![
@@ -293,7 +257,7 @@ mod tests {
         let mut plan = Plan::new(0, &libs[0]);
         plan.place((2, 0), 1, "Program/Bank C/P.ns4p", "P");
         plan.place((2, 1), 1, "Program/Bank C/P.ns4p", "P copy");
-        let (e, s) = edits(&plan, &libs).unwrap();
+        let (e, s) = edits(&plan, &libs, None).unwrap();
         assert_eq!(e.len(), 2, "two programs, no sound entry");
         assert_eq!(s.sounds_missing, 2);
         assert!(s.sounds_added.is_empty());
@@ -305,7 +269,7 @@ mod tests {
         let mut plan = Plan::new(0, &libs[0]);
         plan.rename((0, 0), "Warm Pad");
         plan.clear((0, 1));
-        let (e, s) = edits(&plan, &libs).unwrap();
+        let (e, s) = edits(&plan, &libs, None).unwrap();
         assert_eq!(
             names(&e),
             vec![
@@ -344,7 +308,7 @@ mod tests {
         let mut plan = Plan::new(0, &libs[0]);
         plan.place((0, 1), 1, "Program/Bank G/Lo-Fi.ns4p", "Lo-Fi");
         let out = dir.join("out.ns4b");
-        let s = save(&plan, &libs, &out).unwrap();
+        let s = save(&plan, &libs, None, &out).unwrap();
         assert_eq!(s.sounds_added.len(), 2);
         let back = crate::library::Library::open(&out).unwrap();
         let progs: Vec<_> = back
@@ -355,10 +319,10 @@ mod tests {
         assert_eq!(progs, vec![("One", 0), ("Lo-Fi", 1)]);
         assert_eq!(back.programs[1].missing_sounds, 0, "its sounds came along");
         // Saving onto the base itself is refused.
-        assert!(save(&plan, &libs, &base_path).is_err());
+        assert!(save(&plan, &libs, None, &base_path).is_err());
         // An in-memory base cannot be saved.
         let mem = vec![base()];
-        assert!(save(&Plan::new(0, &mem[0]), &mem, &out).is_err());
+        assert!(save(&Plan::new(0, &mem[0]), &mem, None, &out).is_err());
         std::fs::remove_dir_all(&dir).ok();
     }
 
@@ -385,11 +349,49 @@ mod tests {
         let mut plan = Plan::new(0, &libs[0]);
         plan.clear((0, 0));
         plan.place((1, 0), 1, "Program/Bank B/Need.ns4p", "Need");
-        let (e, s) = edits(&plan, &libs).unwrap();
+        let (e, s) = edits(&plan, &libs, None).unwrap();
         let n = names(&e);
         assert!(n.contains(&"-Program/Bank A/First.ns4p".to_string()));
         assert!(n.contains(&"-Program/Bank A/Second.ns4p".to_string()));
         assert!(n.contains(&"+Samp Lib/Samp Lib/Pad Z.nsmp4".to_string()));
         assert_eq!(s.sounds_missing, 0);
+    }
+
+    /// The saved backup holds a folder sound byte for byte, and the base entries are untouched
+    /// (lossless round trip).
+    #[test]
+    fn a_folder_sound_is_copied_unchanged_and_a_changed_file_stops_the_save() {
+        use crate::sounds::fixtures::{folder, sound};
+        let dir = std::env::temp_dir().join(format!("ndm-save-folder-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let base_path = dir.join("base.ns4b");
+        let p0 = program(0, 0, None, None);
+        std::fs::write(&base_path, archive(&[("Program/Bank A/One.ns4p", &p0)])).unwrap();
+        let need = program(1, 0, Some("Gone"), None);
+        let libs = vec![
+            Library::open(&base_path).unwrap(),
+            Library::from_bytes("src", archive(&[("Program/Bank B/Need.ns4p", &need)])).unwrap(),
+        ];
+        let gone = sound("npno", &[3; 1000]);
+        let (root, f) = folder("save-sounds", &[("Gone.npno", &gone)]);
+        let mut plan = Plan::new(0, &libs[0]);
+        plan.place((1, 0), 1, "Program/Bank B/Need.ns4p", "Need");
+
+        let out = dir.join("out.ns4b");
+        let s = save(&plan, &libs, Some(&f), &out).unwrap();
+        assert_eq!(s.sounds_added, vec!["Piano/Imported/Gone.npno"]);
+        assert_eq!((s.sound_bytes, s.sounds_missing), (gone.len() as u64, 0));
+        let back = Library::open(&out).unwrap();
+        assert_eq!(back.read("Piano/Imported/Gone.npno").unwrap(), gone);
+        assert_eq!(back.read("Program/Bank A/One.ns4p").unwrap(), p0);
+        assert_eq!(back.read("Program/Bank B/Need.ns4p").unwrap(), need);
+
+        std::fs::write(&f.sounds[0].path, sound("npno", &[4; 1000])).unwrap();
+        assert!(matches!(
+            save(&plan, &libs, Some(&f), &out),
+            Err(ManagerError::SoundChanged(_))
+        ));
+        std::fs::remove_dir_all(dir).ok();
+        std::fs::remove_dir_all(root).ok();
     }
 }

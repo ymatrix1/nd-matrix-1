@@ -578,6 +578,26 @@ mod tests {
         assert!(ok, "variation flanger is not mono");
     }
 
+    /// Largest departure of the right channel from 0.8 x the left (`run` feeds `[x, 0.8 x]`).
+    fn lr_split(out: &[[f32; 2]]) -> f32 {
+        out.iter()
+            .skip(100)
+            .fold(0.0, |m, f| m.max((f[1] - 0.8 * f[0]).abs()))
+    }
+
+    #[test]
+    fn mono_vibe_variation_gives_identical_lfo_in_both_channels() {
+        let split = |variation| {
+            lr_split(&run(|fx| {
+                fx.mod2_type = Mod2Type::Vibe;
+                fx.mod2_variation = variation;
+            }))
+        };
+        assert!(split(true) < 1e-4, "variation vibe is not mono");
+        // the plain type has its two LFOs in quadrature, so the check can tell them apart
+        assert!(split(false) > 0.05);
+    }
+
     #[test]
     fn wah_ped_position_moves_the_filter_and_ignores_the_lfo() {
         let at = |pos: f32| {

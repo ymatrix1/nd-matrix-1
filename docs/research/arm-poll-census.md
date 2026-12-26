@@ -84,5 +84,24 @@ Key events: `key1 on/off`, `key8 on/off` send 3 messages each in both modes, so 
 
 - Identify `0x01D04000` (two words in the boot) and the GPIO bank 1 pin of `0xC006CD5C`: TRM and schematic, then a model or a documented constant.
 - PRU: decide whether the key scan runs in the PRU (hand over to A02 / `ns4-lla2`); until a PRU model exists the PRU RAM bytes are boot-only breaker words.
-- Run the census for v1.68 once its addresses are re-derived (D267); this note is v1.66 only.
+- v1.68 was run on 2026-12-26 (section 7): same 90 words. Sections 1 to 4 are v1.66 only.
 - Program load from a real `.ns4p` (the Python `arm_program_load`) is not in the Rust phases; the `load` phase here is the boot's program-memory read-back.
+
+## 7. Every device word named, and what its value decides (2026-12-26)
+
+- **Sources (local, never committed):** OS v1.66 and v1.68 updates, an erased 256 KB EEPROM image (every byte `0xFF`), AM1705 data sheet SPRS657F and AM17x TRM SPRUH94D (the sha256 of `tools/check_am17x.py`).
+
+The census reads **90 words, the same set on v1.66 and v1.68**. Each now has a block and register name in `crates/nord-arm/src/machine/regnames.rs`, with a kind (`Config`: the firmware writes and reads it, so plain memory is the register; `Status`: hardware drives it; `Board`: behind an EMIFA window). `arm-poll-census` prints the name on every line and `unnamed device words 0`. `python tools/check_am17x.py` checks each name against the data sheet (90/90; GPIO `DIR8` is listed by the family TRM only, and the AM1705 data sheet has no banks past 7).
+
+**Sensitivity (v1.66).** Each of the 38 `Status` and `Board` words was answered with `0` and with `0xFFFFFFFF`, from reset and from the main loop on (`NS4_FORCE`, `NS4_FORCE_AFTER_BOOT`), 152 runs: [arm-device-word-sensitivity-v166.csv](data/arm-device-word-sensitivity-v166.csv). Reference digest `e44e1f37eff5b7f6`, 15,311 messages, equal to section 4.
+
+| Forced from | Words whose forced value changes the outcome |
+|---|---|
+| reset (boot does not reach the main loop) | `PTSTAT`, `MDSTAT13`, `CFGCHIP2`, `ICSTR`, `ICIVR`, `ICPDIN`, PRU `+0x10` and `+0xA8`, McASP1 `XSTAT`, USB0 `CTRLR`, `SPI1 SPIBUF`, GPIO `IN_DATA23` and `IN_DATA45`, each for at least one of the two values |
+| main loop: messages change | EMIFA CS2 `+0x10` and `+0x20` forced to 0 (the panel key matrix, which has a model) |
+| main loop: a phase fails to run | `SPI1 SPIBUF` and GPIO `IN_DATA45` forced to `0xFFFFFFFF` |
+| main loop: no difference | every other word |
+
+Limits: two values only, so a word that shows no difference can still matter for another value; only the words read after the boot (UART2, SPI1, GPIO `IN_DATA01` / `IN_DATA45`, CS2, CS3 `+0x4004`) can differ in the main-loop runs; the phases do not load a `.ns4p`, use USB or use flash.
+
+GPIO `IN_DATA45` has no model: it reads plain memory (0). All ones stops a phase, so the firmware acts on a pin of banks 4 or 5 after the boot. Which board signal it is stays open (OQ51).

@@ -774,7 +774,8 @@ pub struct SynthLayer {
     /// [`SYNTH_POOL_VOICES`] slots, of which [`Self::voice_limit`] are used (heap: see
     /// `uni_stages`).
     voices: Vec<SynthVoice>,
-    /// Opt-in `--synth-fw-voice-pool`, set with [`Self::set_fw_voice_pool`].
+    /// The ARM's shared voice pool, on by default (`--legacy-synth-voice-pool` turns it off).
+    /// Set with [`Self::set_fw_voice_pool`].
     pub(crate) fw_voice_pool: bool,
     /// Audio frame of the next sample, set by the engine each chunk (`voice_pool.rs`).
     pub(crate) age_frame: u64,
@@ -828,6 +829,7 @@ impl SynthLayer {
             firmware_velocity: false,
             arp_firmware_walk: false,
             arp_range_law: false,
+            fw_voice_pool: false,
             knob_words: false,
             arp_accent_law: false,
             arp_firmware_gate: false,
@@ -1017,7 +1019,7 @@ impl SynthLayer {
             sinc_kernels: sample_osc::shared_sinc_kernels(),
 
             voices: vec![SynthVoice::default(); SYNTH_POOL_VOICES],
-            fw_voice_pool: false,
+            fw_voice_pool: true,
             age_frame: 0,
             age_in_render: false,
             uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],
@@ -1056,7 +1058,7 @@ mod tests {
     #[test]
     fn new_layer_has_all_voices_idle() {
         let s = SynthLayer::new(48_000.0);
-        assert_eq!(s.voice_limit(), MAX_SYNTH_VOICES);
+        assert_eq!(s.voice_limit(), SYNTH_POOL_VOICES);
         assert!(s.voices.iter().all(|v| !v.active));
         assert_eq!(FM_RATIOS.len(), 16);
     }

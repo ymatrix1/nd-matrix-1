@@ -126,13 +126,16 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         e.synth_a.perf.kb_hold = true;
         e.scene.scene_1_mask = 0b0001_0000;
-        for velocity in [100, 0] {
-            e.handle_midi(MidiEvent::NoteOn {
-                channel: 0,
-                note: 60,
-                velocity,
-            });
-        }
+        e.handle_midi(MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 100,
+        });
+        e.handle_midi(MidiEvent::NoteOff {
+            channel: 0,
+            note: 60,
+            velocity: 0,
+        });
         assert_eq!(e.synth_a.gated_voices(), 1, "KB Hold keeps the note");
         e
     }

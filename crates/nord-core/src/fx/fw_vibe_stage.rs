@@ -261,6 +261,22 @@ mod tests {
     }
 
     #[test]
+    fn the_variation_treats_both_channels_alike() {
+        let split = |variation| {
+            let mut st = FwVibeStage::new(60, 100, 48_000.0);
+            st.set_variation(variation);
+            (0..48_000).fold(0f32, |m, i| {
+                let x = 0.25 * ((i as f32) * 0.05).sin();
+                let y = st.process_frame([x, 0.5 * x]);
+                m.max((y[1] - 0.5 * y[0]).abs())
+            })
+        };
+        assert!(split(true) < 1.0e-6, "{}", split(true));
+        // the plain type sweeps the two channels apart, so the check can tell them apart
+        assert!(split(false) > 0.05, "{}", split(false));
+    }
+
+    #[test]
     fn switching_to_the_variation_leaves_no_tone_behind() {
         let mut st = FwVibeStage::new(60, 100, 48_000.0);
         for i in 0..4_001 {

@@ -17,6 +17,7 @@ Native Rust ARM926EJ-S (ARMv5TE) interpreter that boots the user's OS v1.66 or v
 | `machine/sysbus.rs` | Tick counter `0x80001DC0`, GPIO echo, device-window reads (board models, `regs.rs`, then the breaker of `poll.rs`), fake DSP ports (path 1 `0xA0011000`, path 2 `0xA0010000`), port store grouping into messages. |
 | `machine/poll.rs` | `PollBreaker`: `PollMode::PerAddress` (default) forces a value only for the words of the boot-only allow-list `ALLOW`; `PollMode::Legacy` is the old global rule (more than 40 reads of one word by one pc cycle `POLL_VALUES`). Census of every device-window read per `(word, pc)`, counters `unlisted_waits`, `entry_fires`. |
 | `machine/regs.rs` | Stateless status models (PSC module state, `CFGCHIP2` PHY clock good, I2C0 `ICPDIN`, USB0 reset bit, SPI1 `SPIBUF`), pure functions of the memory the firmware wrote. |
+| `machine/regnames.rs` | Block, register name and kind (`Config`, `Status`, `Board`) of the 90 device words the census reads; names checked by `tools/check_am17x.py`. |
 | `machine/{panel,i2c,uart}.rs` | Front panel on CS2, four 64 KB I2C EEPROMs (program memory), UART2 16550 MIDI input. |
 | `machine/grouper.rs` | `Grouper`/`Message`: incremental grouping of port stores into ARM to DSP messages, state kept in the bus so a message split across a drain keeps its first words. |
 | `machine/system.rs` | `boot_system`, `send_midi`, `drain_messages(_into)` (completed messages since the last call). |
@@ -104,7 +105,9 @@ Measured 2026-12-24, `lle_engine_run --ticks 20000 --keep-boot-ports --volume 12
 | dense | 1.68 | 65 / 57 | `260279c029da7849` / `806bb1c28fe9c2a9` | 2,626,781 / 2,627,042 |
 | sparse | 1.66 | 0 / 0 | `1435141bac3e7ac0` / same | 96,151 / same |
 
-The dense v1.66 digests are the same with `--arm-tier sb`, off and on. The `NS4_LLE_DIR` pins were not run.
+The dense v1.66 digests are the same with `--arm-tier sb`, off and on.
+
+**Goldens with deferral (2026-12-26).** `lle_golden --write` with deferral off, then `--check` with `NS4_ARM_IRQ_DEFER=1`: all six scenarios match at 2,500 ticks on v1.66 and v1.68, and at 400 ticks on v1.66 (local image directory with the boot log, program EEPROMs from the factory backup; pins are never committed). None of these runs injects an interrupt while masked (no `irq_while_masked` warning), so the goldens do not depend on the switch. `arm-poll-census` digests are also equal off and on (v1.66 `e44e1f37eff5b7f6`, v1.68 `622f0ce951d6e342`).
 
 ## Run counters
 
@@ -138,5 +141,7 @@ The dense v1.66 digests are the same with `--arm-tier sb`, off and on. The `NS4_
 ## Device-window reads and the poll breaker (D270, audit row A03)
 
 A read of a word in `0x01C00000..0x01F00000`, `0x60000000..0x6A000000` or `0xB0000000..0xB0010000` is answered in this order (`SysBus::on_read`): board model (panel, I2C, UART2, `regs.rs`), then, only for a word no model owns, the breaker. In `PollMode::PerAddress` the breaker forces the rotation `POLL_VALUES` after `POLL_LIMIT` = 40 reads by one pc **only** for the five boot-only words of `poll::ALLOW` (PRU1 data RAM `0x01C32010` and `0x01C320A8`, `0x01D0401C`, `0x01D040C0`, GPIO bank 1 `IN_DATA` `0x01E26048`), each with its reason; all other words return what memory holds. `PollBreaker::boot_done` is set when `boot_system` / `boot_to_main_loop` reach the main loop and ends every boot entry. `PollMode::Legacy` is the old rule on every word and keeps the old answers (no `regs.rs` model): `NS4_POLL_BREAKER=legacy` in `prepare_system`, or `bus.poll = PollBreaker::with_mode(PollMode::Legacy)`.
+
+`PollBreaker::force` (empty by default) answers chosen words with chosen values; `arm-poll-census` fills it from `NS4_FORCE=addr=value,...` (`NS4_FORCE_AFTER_BOOT=1`: only from the main loop on) for the sensitivity runs of [arm-poll-census](../research/arm-poll-census.md) s7.
 
 Counters: `SysBus::poll_hits` (forced reads), `PollBreaker::entry_fires` (per allow-list entry), `unlisted_waits` (reads the old rule would have forced and per-address left alone). Check: `arm-poll-census` boots v1.66, runs the six benchmark phases and exits 1 when any read is forced after the boot; result in [arm-poll-census](../research/arm-poll-census.md): 91,504 forced reads, all in the boot, 0 in 1,900 ticks of load, idle and key events, against 565,968 with the legacy rule; messages 15,311 in both, 192 FX words differ (SPI receive bits). Register addresses and bit numbers are VERIFIED against the AM1705 data sheet and AM17x TRM (`tools/check_am17x.py`, D460); the values the models answer stay ASSUMED, the wait conditions are read from the firmware loops. Checked on the v1.66 and v1.68 images (`machine/firmware_evidence_tests.rs`): the tick word address and the pad flags are `VERIFIED`; the boot's 5,000 per read sends 56 messages a timer driven boot does not (OQ84). Every boot stub answer is `ASSUMED` (tags in `machine/boot.rs` and `machine/system.rs`). `Machine::stub_report` (`machine/stubs.rs`) counts the hits of each boot stub; which assumed values move the lane is listed in [lle-assumption-audit](../research/lle-assumption-audit.md) s5 (D461).

@@ -12,6 +12,15 @@ impl ManagerApp {
             if ui.button("📂 Open backup or bundle...").clicked() {
                 self.pick_and_open();
             }
+            if ui
+                .add_enabled(!busy, egui::Button::new("🎵 Open sound folder..."))
+                .on_hover_text("Pianos (.npno) and samples (.nsmp4) a save may copy")
+                .clicked()
+            {
+                if let Some(dir) = rfd::FileDialog::new().pick_folder() {
+                    self.start_scan(&dir);
+                }
+            }
             let dirty = self.plan.as_ref().is_some_and(Plan::is_dirty);
             if ui
                 .add_enabled(dirty && !busy, egui::Button::new("💾 Save backup as..."))
@@ -35,6 +44,7 @@ impl ManagerApp {
                 ));
             }
         });
+        self.memory_meters(ui);
         ui.label(RichText::new(&self.status).small());
         if let Some(e) = &self.error {
             ui.label(RichText::new(e).small().color(ERROR));

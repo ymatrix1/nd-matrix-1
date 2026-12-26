@@ -35,3 +35,5 @@ The 127 semitone law (`--synth-fw-env-law`) matches the full machine; the 8 octa
 (2026-12-23: synth envelope in progress in a parallel session; text not re-audited.)
 
 2026-12-26 sweep: left: why the verified law scores worse on the clips, the hardware sweep, the default flip (`synth_fw_env_law` is off outside Ladder24, D1326, D1302) and the audit and spec update with it.
+
+2026-12-26: still true on main for LP12, LP24, HighPass and BandPass (Ladder24 is fixed, D1302). No flip: the verified law needs cutoff factor 1.0 ([synth-filter-env-amount-vs-lle](../docs/research/synth-filter-env-amount-vs-lle.md)), which the owner declined (D1467).
