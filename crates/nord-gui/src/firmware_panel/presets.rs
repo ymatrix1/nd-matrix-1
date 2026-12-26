@@ -202,6 +202,7 @@ mod tests {
             // engine-wide settings: only the whole presets change them
             o.firmware_routing = whole.firmware_routing;
             o.program_transpose = whole.program_transpose;
+            o.tap_tempo = whole.tap_tempo;
             o.control_laws = whole.control_laws;
             o.output_limiter = whole.output_limiter;
             for e in ENGINES {

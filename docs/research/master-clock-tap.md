@@ -14,12 +14,13 @@
 | 3600, 3600, 3600 (400 BPM) | 240 | at most 240 | VERIFIED |
 | 12000, 12000, 14400 | 112 or 113 (mean 112.5; last alone would be 100) | the mean of the intervals | VERIFIED |
 | 14400, 12000, 12000 | 112 (mean 112.5; last alone 120) | the same | VERIFIED |
+| 14400, 14400, 14400, 7200 | 114 on the fifth tap | the mean of the last four | VERIFIED |
+| 14400 x 7, then 8000 x 3 | 112 or 113, 129, 150 on the last three taps (a mean of seven would give 107 first) | the mean of the last four | VERIFIED |
 
 | Item | State |
 |---|---|
 | Lower limit 30 | The range of `Edt_Com_kMasterClockRate`. A slow series is drawn too late by the harness to be checked by the tool |
-| Gap that restarts a series | Not traced; the engine keeps 2 s (`ASSUMED`) |
-| Fifth and later taps | One exploratory run fitted the mean of all intervals; the engine averages the last seven, as the panel's own tap does (`ASSUMED`) |
+| Gap that restarts a series | Not traced; the engine keeps 2 s (`ASSUMED`). Exploratory runs averaged a 2.5 s and a 4 s gap into a running series (after 4 s: 44, 45, 46, 48 BPM, the mean of the last four), so 2 s is probably too short. Longer gaps gave mixed results in the harness |
 
 ## Reproduce
 
@@ -29,8 +30,9 @@ uv run --with unicorn python -I tools/arm_tap_tempo.py target/fw_unpacked/bank0_
 
 ## Implications
 
-- The engine's pedal tap now takes four taps, averages them and stops at 240. The panel tap already averaged four taps; it now stops at 240 too.
-- No render changes: taps are live input.
+- The engine's pedal tap now takes four taps, averages the last four intervals and stops at 240. The panel tap follows the same window and limit.
+- `--legacy-tap-tempo` restores the older rules (D1617).
+- No render changes: taps are live input, and `render_hash` is byte identical.
 
 ## Follow-ups
 

@@ -5,6 +5,7 @@ def test_mean_bpm_averages_the_intervals_and_clamps() -> None:
     assert tap.mean_bpm((12000, 12000, 14400)) == 112.5
     assert tap.mean_bpm((3600, 3600, 3600)) == 240.0
     assert tap.mean_bpm((96000,)) == 30.0
+    assert tap.mean_bpm((14400,) * 7 + (8000,) * 3) == 150.0
 
 
 def test_bpm_of_takes_the_last_tempo_string() -> None:

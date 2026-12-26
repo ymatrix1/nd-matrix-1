@@ -3,7 +3,7 @@
 
 Boots the firmware with the panel models, taps the MASTER CLOCK key `(0x01, 0, 0)` at chosen
 times of the 24 kHz tick counter and reads the tempo text the screen draws. Four taps make a
-tempo: the mean of the three intervals, at most 240 BPM. The 30 BPM floor is the range of the
+tempo: the mean of the last four intervals (three on the fourth tap), at most 240 BPM. The 30 BPM floor is the range of the
 tempo parameter; a slow series is drawn too late by this harness to be checked here.
 Only numbers are printed.
 
@@ -34,11 +34,15 @@ CASES = (
     ((12000, 12000, 14400), 112),
     ((10000, 10000, 10000), 144),
     ((14400, 12000, 12000), 112),
+    ((14400, 14400, 14400, 7200), 114),
+    ((14400,) * 7 + (8000,) * 3, 150),
 )
+WINDOW = 4  # intervals the firmware averages
 
 
 def mean_bpm(intervals: tuple[int, ...]) -> float:
-    """Tempo of the mean tap interval, clamped to the panel range."""
+    """Tempo of the mean of the last `WINDOW` intervals, clamped to the panel range."""
+    intervals = intervals[-WINDOW:]
     bpm = 60 * TICK_RATE * len(intervals) / sum(intervals)
     return min(240.0, max(30.0, bpm))
 

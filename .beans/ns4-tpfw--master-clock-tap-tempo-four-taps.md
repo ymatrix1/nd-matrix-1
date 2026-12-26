@@ -22,4 +22,4 @@ Answer "needs hardware" items from the firmware.
 The dial range, KB Sync Soft, the external MIDI clock law.
 
 ## Summary of Changes
-`engine/tap_tempo.rs` (new), panel tap clamp, spec, research, decision.
+`engine/tap_tempo.rs` (new), panel tap window and clamp, `--legacy-tap-tempo`, spec, research, D1617.

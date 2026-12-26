@@ -3,12 +3,14 @@
 //! Research: `docs/research/master-clock-tap.md`. The panel's own tap key is `ClockUi` in
 //! `nord-gui`, with the same rule.
 
-/// ASSUMED: a longer gap between two taps starts a new sequence (the firmware's timeout was not
-/// traced).
+/// ASSUMED: a longer gap between two taps starts a new sequence. The firmware's restart rule was
+/// not traced: the booted ARM still averaged a 4 s gap into a running series
+/// (`docs/research/master-clock-tap.md`).
 const RESET_SEC: f32 = 2.0;
-/// Intervals averaged once enough taps are in. ASSUMED beyond the first three: the firmware was
-/// checked on four taps.
-const WINDOW: usize = 7;
+/// Intervals averaged once enough taps are in: the last four.
+///
+/// VERIFIED (ARM, OS v1.66, `tools/arm_tap_tempo.py`, the five and eleven tap cases).
+const WINDOW: usize = 4;
 /// Intervals a tempo needs: four taps.
 ///
 /// VERIFIED (ARM, OS v1.66, `tools/arm_tap_tempo.py`): the tempo appears on the fourth tap and is
@@ -119,8 +121,11 @@ mod tests {
     fn later_taps_keep_averaging_a_full_window() {
         let mut t = TapTempo::default();
         taps(&mut t, &[0, 24_000, 24_000, 24_000]);
+        // the window holds four intervals: 60 BPM leaves it one tap at a time
         let got = taps(&mut t, &[12_000; WINDOW]);
-        assert!(near(got[WINDOW - 1], 120.0), "{got:?}");
+        for (g, want) in got.iter().zip([68.571, 80.0, 96.0, 120.0]) {
+            assert!(near(*g, want), "{got:?}");
+        }
     }
 
     #[test]
