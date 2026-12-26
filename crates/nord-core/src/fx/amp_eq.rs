@@ -87,7 +87,7 @@ impl LayerFxChain {
         }
 
         // Cabinet voicing: 2nd-order Butterworth HP + LP, a peaking mid band and a treble shelf.
-        // Direction VERIFIED by the vendor manual (v1.6X p.51): Twin and JC boost the treble range
+        // Direction EMPIRICAL (vendor manual v1.6X p.51, not compared with firmware): Twin and JC boost the treble range
         // (especially non-variation); Twin variation = less treble boost and a different mid; JC variation
         // = reduced treble and a different mid; Small = Wurlitzer 200A internal speaker, variation = an even
         // smaller amp/speaker. ASSUMED: every Hz and dB value below (no firmware source; one-clip checks only,
