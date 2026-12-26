@@ -8,8 +8,12 @@ use super::model::KbsMode;
 pub const TAP_RESET_MS: u32 = 2000;
 /// Taps needed before a tempo is derived (manual p.40: "a minimum of four times").
 pub const MIN_TAPS: usize = 4;
-/// Tempo range of the engine clock.
+/// Tempo range of the dial.
 pub const BPM_RANGE: (f32, f32) = (30.0, 300.0);
+/// Fastest tapped tempo.
+///
+/// VERIFIED (ARM, OS v1.66, `tools/arm_tap_tempo.py`): a faster series stops at 240 BPM.
+pub const TAP_MAX_BPM: f32 = 240.0;
 
 /// Master Clock panel state.
 #[derive(Debug, Clone, PartialEq)]
@@ -56,7 +60,7 @@ impl ClockUi {
         if avg <= 0.0 {
             return None;
         }
-        self.bpm = (60_000.0 / avg).clamp(BPM_RANGE.0, BPM_RANGE.1);
+        self.bpm = (60_000.0 / avg).clamp(BPM_RANGE.0, TAP_MAX_BPM);
         Some(self.bpm)
     }
 
@@ -164,7 +168,8 @@ mod tests {
         for i in 0..12 {
             c.tap(i * 100); // 600 bpm requested
         }
-        assert_eq!(c.bpm, BPM_RANGE.1);
+        assert_eq!(c.bpm, TAP_MAX_BPM);
+        assert_eq!(c.dial(1000), BPM_RANGE.1);
         assert_eq!(c.dial(-1000), BPM_RANGE.0);
         assert_eq!(c.dial(1), 31.0);
     }
