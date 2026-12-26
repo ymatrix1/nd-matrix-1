@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T13:35:08Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T12:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -16,7 +16,7 @@ parent: ns4-tg1t
 **Acceptance Criteria**
 - [ ] Find the firmware path that re-opens the four gate words after the settle job (PIANO SELECT with a mounted library list, or the program recall event of 0xC00AAA58); record it in golden-audio.
 - [ ] smp-key without SMP_BUS_TAP holds the note for the whole key (peak per 250 frames within 3 dB of the tap run).
-- [ ] native minus LLE recorded for three piano programs of different families; compared with piano-level-decomposition.
+- [x] native minus LLE recorded for three piano programs of different families; compared with piano-level-decomposition.
 
 **Out of Scope**: Changing the piano level default (OQ20, ns4-gf6r).
 
@@ -27,3 +27,5 @@ parent: ns4-tg1t
 2026-12-26 sweep: left: the firmware path that re-opens the four gates, a tap-free `smp-key` hold, and native minus LLE on three piano programs. Only the `--smp-gates` stand-in exists (D1575).
 
 2026-12-26: the re-opening path is found and recorded ([smp-gate-job](../docs/research/smp-gate-job.md)): any sound change opens the gate and the same job closes it about 45 ms later. It does not hold a note, so criteria 1 (re-open after the settle job, for a key) to 3 stay open; the next step is what lets a later note through.
+
+2026-12-26 (later): the third criterion is recorded from the 2026-12-25 post stage run ([smp-gate-job](../docs/research/smp-gate-job.md) s5). The first two stay open.

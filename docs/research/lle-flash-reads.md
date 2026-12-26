@@ -17,7 +17,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. Only counts, addresses and pc
 | Read-only, bounds checked: a word outside any file or in a header gap reads erased `0xFFFF`; a truncated archive range reads as erased | tests `library_flash::tests::*` | VERIFIED (unit tests on synthetic archives) |
 | The served words equal `ffs_image::lay_out` of the same bytes | `a_piano_reads_back_through_the_same_words_as_a_laid_out_array`, `a_sample_goes_to_the_sy_chip_with_its_own_header` | VERIFIED |
 
-The factory bank holds 2,107 MB of pianos and 1,036 MB of samples; the tables hold about 1.06 GB (SMP) and 0.54 GB (SY). Laid out: **SMP 28 of 38 pianos (8,039 blocks), SY 103 of 195 samples (8,189 blocks), 102 files skipped** (VERIFIED, run below).
+The factory bank holds 2,107 MB of pianos and 1,036 MB of samples; the tables hold about 1.06 GB (SMP) and 0.54 GB (SY). Laid out: **SMP 28 of 38 pianos (8,039 blocks), SY 103 of 195 samples (8,189 blocks), 102 files skipped** (VERIFIED, run below). A program whose sample is among the skipped ones gets no voice; `NS4_LLE_FLASH_FIRST="name|name"` (opt-in) lays the named files out first ([sample-sy-slots](sample-sy-slots.md) s4b).
 
 ## 2. Run: zeros against the library
 

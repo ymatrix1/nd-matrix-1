@@ -199,3 +199,28 @@ So the 38 ms shift of s6 does not come from the engine loading or rendering the 
 
 **Decision on a switch:** none for layers B and C. No measurement shows a layer-dependent difference to correct: the engine treats the slots alike, the LLE gives no own B or C figure (s5.5), and with layer A carrying the same chain it gives no offset (s6). OQ75 keeps the two open points: the keyboard's layer routing, and the sample-voice gap that all layers share.
 
+
+## 8. Native minus LLE per sample layer on the firmware routing (2026-12-26, bean ns4-jejc)
+
+- **Checked:** 2026-12-26, OS v1.66 images, factory backup `RevK v1.66`, `main` at `7552eb21`, release `lle_engine_run`.
+- **Method:** `lle_layer_solo` splits a program into one part per enabled layer and `lle_layer_parity.py run` renders each on both sides. A sample part gets its program's own `.nsmp4` (the `sample` field of `index.jsonl`, passed as `--sample`), on the firmware routing through the synth cores, so no `NS4_LLE_SY_LAYERS` port is involved (s5.5). Dry parts, note 60, velocity 100, 36,000 ticks, note off at tick 30,000. One run each.
+- **Reading:** `residual` = native minus LLE level, minus the 10.55 dB median offset of the dry synth census (`lle_layer_parity.OFFSET_DB`; the absolute LLE scale is unknown, so parity is residual 0). `corr` is the envelope correlation.
+
+| Program | Sample layer | Gap dB | Residual dB | corr | lag ms | Tag |
+|---|---|---:|---:|---:|---:|---|
+| Acoustic Guitar (control) | A | 11.94 | +1.39 | 1.00 | -20 | EMPIRICAL |
+| Glass Pad | B | 7.02 | -3.53 | 0.30 | -130 | EMPIRICAL |
+| Hangar Choir | B | 9.91 | -0.64 | 0.98 | 0 | EMPIRICAL |
+| Pillow Fight | B | 24.09 | +13.54 | -0.24 | -10 | EMPIRICAL |
+| Pillow Fight | C | 11.30 | +0.75 | 0.68 | -10 | EMPIRICAL |
+| Bell Strings | C | 3.67 | -6.88 | 0.95 | 40 | EMPIRICAL |
+
+So the sample layers on B and C are audible in the LLE with their own samples, and the gap depends on the program, not on the layer letter: Hangar Choir B and Pillow Fight C sit within 1 dB of the census offset, Pillow Fight B is 13.5 dB off with no envelope match, Bell Strings C is 6.9 dB the other way. The causes are not traced. No engine or default changes.
+
+The analog parts of these programs are not in the table. The constant 0.000421 of [lle-sy-layers-measured](lle-sy-layers-measured.md) was seen only on the `NS4_LLE_SY_LAYERS` ports, whose premise s5.5 removes; its source is still not identified.
+
+```bash
+target/release/lle_layer_solo BK.ns4b "Program/Bank F/Glass Pad.ns4p" W --ticks 36000 --event 1500:on:60:100 --event 30000:off:60
+python tools/lle_layer_parity.py run --work W --lle-dir DIR --ticks 36000 --note 60 --on 1500 --off 30000 --jobs 4
+python tools/lle_layer_parity.py report --work W --on 1500 --off 30000
+```
