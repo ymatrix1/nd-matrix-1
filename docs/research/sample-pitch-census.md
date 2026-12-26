@@ -256,6 +256,53 @@ Not yet. The census of section 1 was run again on `main` after #1556, #1572 and 
 
 A zone switch with both switches on used to keep the old zone's wrapped flag, so a new zone still before its loop start read loop content through the interpolation taps. It now takes the new zone's loop state (`LoopHead::enter`, test `a_zone_switch_starts_the_loop_state_of_the_new_zone`), and the fading zone keeps the state it had.
 
+## 12. Kernel by the shifted key, and the sample's fine tune (2026-12-26, bean `ns4-xndm`)
+
+The census of section 1 now also reads each voice's kernel word `DM(0x9243B + 0x38 v)` (kernel `k` at `0xE3400 + 0xC00 k`).
+
+**Kernel.** The native engine picked the kernel by the struck note. The ARM picks it by the voice key, which carries Octave Shift and transpose ([synth-sample-kernel-rule](synth-sample-kernel-rule.md) section 13). With `sample_pitch_fw` the engine now takes the key with the layer octave, fixed at note on, so a Legato note keeps it (section 8: nothing new goes to the SY). VERIFIED (run).
+
+**Fine tune.** The 15.6 cent words of section 5 are the sample's own fine tune: `\0map` bytes `3..6`, signed, in units of 1/3072 octave (1/256 semitone), positive = sharper. The ARM adds it to the zone tune of every zone.
+
+| Check (OS v1.66) | Result | Tag |
+|---|---|---|
+| Patched values -200, -40, -25, 0, 7, 40, 200 in one sample, keys 36, 60, 84 | the zone word moves by that many units, within 0.05 | VERIFIED (run) |
+| Factory samples that set it | 4 of 195: Eminent 310 strings +40 (+15.6 cents), VP-330 strings -40, J-celeste +7, Glockenspiel -25 | VERIFIED (data) |
+| Width of the field | bytes above 3 were not patched | ASSUMED |
+
+**Census, same 603 LLE runs, native side rebuilt:**
+
+| `--sample-pitch fw` | Compared | Within 0.02 cents | Same zone | Over 1 cent | Same kernel |
+|---|---:|---:|---:|---:|---:|
+| no Unison, before | 917 | 904 | 916 | 13 | 681 (struck key) |
+| no Unison, now | 922 | **909** | **921** | 13 | **921** |
+| Unison, before | 128 | 105 | 93 | 8 | 91 (struck key) |
+| Unison, now | 135 | 110 | 98 | 10 | 125 |
+
+No word without Unison is left that belongs to no zone (was 5). The 13 voices over 1 cent are the mod wheel patch (12) and the Mono solo patch (1) of section 5; the one kernel miss is that solo voice. The 10 Unison kernel misses pair a neighbour voice with a layer an octave away (the two carry no shared id), EMPIRICAL. 36 native voices still have no LLE voice.
+
+## 13. 384 program sweep of the two switches (2026-12-26)
+
+`optin_sweep` over the factory backup, notes 48, 55, 64, 72, velocity 100.
+
+```bash
+printf 'pitch_fw: --sample-pitch fw\nloop_fw: --sample-loop-fw\nboth: --sample-pitch fw --sample-loop-fw\n' > target/variants.txt
+cargo run --release -p nord-tools --bin optin_sweep -- ".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b" target/variants.txt
+```
+
+| Against the default | Render | Programs that change | Largest RMS change | Over 1 / 3 dB | NaN, Inf, new clip, new silence |
+|---|---|---:|---:|---|---|
+| `--sample-pitch fw` | 2 s | 110 | 5.18 dB | 20 / 5 | 0 |
+| `--sample-loop-fw` | 2 s | 39 | 0.03 dB | 0 / 0 | 0 |
+| `--sample-loop-fw` | 10 s (`--frames 480000`) | 108 | 0.19 dB | 0 / 0 | 0 |
+| both | 2 s | 110 | 5.18 dB | 20 / 5 | 0 |
+
+`--sample-loop-fw` leaves a residual above -20 dB in 8 programs at 10 s (largest -13.5 dB). It is not compared with the LLE sample by sample, so this says the switch is safe to render, not that the audio is right.
+
+The two changes of section 12, `--sample-pitch fw` on `main` against this tree, 2 s: 37 of 384 renders change, largest RMS change 0.52 dB (1 over 0.1 dB), no new NaN, Inf, clip or silence.
+
+The default render of this tree equals that of `main` on 384 of 384 programs (audio hash, 2 s).
+
 ## Implications
 
 - `--sample-pitch fw` matches the firmware's pitch and zone on the plain (no Unison) sample voices of the factory programs, up to the cases of section 5. It can be a default candidate; this note moves no default. Section 9: the LLE side holds, the hardware comparison is still due.
@@ -265,5 +312,6 @@ A zone switch with both switches on used to keep the old zone's wrapped flag, so
 ## Follow-ups
 
 - A sample ring that loops (section 11).
+- The sample by sample comparison of `--sample-loop-fw` renders with the LLE, and the 36 voices of section 5 that the LLE does not sound.
 - Scene II sample layers and other velocities.
 - The oscillator envelope to pitch on a sample layer.

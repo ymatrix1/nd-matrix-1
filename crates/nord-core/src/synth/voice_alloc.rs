@@ -186,7 +186,7 @@ impl SynthLayer {
                 fast_atk: self.sample_dynamics.fast_atk(),
                 slot: 0,
             });
-            sample_follow::SampleFollow::new(freq, glide_from, ladder)
+            sample_follow::SampleFollow::new(freq, glide_from, ladder).with_key(key)
         } else {
             Default::default()
         };
@@ -197,7 +197,7 @@ impl SynthLayer {
                     crate::sinc::step_join::output_step(
                         i32::from(key) + semis,
                         i32::from(zone.root_key),
-                        f64::from(zone.sample_rate),
+                        sound.tuned_rate(zone),
                         f64::from(self.sample_rate),
                     )
                 } else {

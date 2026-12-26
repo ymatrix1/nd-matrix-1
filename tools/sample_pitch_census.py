@@ -29,6 +29,8 @@ import make_program_eeprom as mpe
 TABLE = 0x9354A  # pitch entries, one word per SY voice
 STEP = 0x9242D  # step word of voice 0; records are 0x38 apart
 STEP_STRIDE = 0x38
+KERNEL = 0x9243B  # kernel table base of voice 0, records `STEP_STRIDE` apart
+KERNEL_BASE, KERNEL_SIZE = 0xE3400, 0xC00  # kernel k is at `KERNEL_BASE + KERNEL_SIZE * k`
 PAIR = 0x9219E  # pair block of voices 0 and 1; word 8 (and 9) is the zone pitch word
 PAIR_STRIDE = 22
 UNITY = 0x3D4CCCCD  # 0.05: the word the ARM boot writes to every voice
@@ -46,9 +48,10 @@ def word_address(voice: int) -> int:
 
 
 def probes() -> list[str]:
-    """The `--probe` arguments: the table in windows of 8, then one step word per voice."""
+    """The `--probe` arguments: the table in windows of 8, then one step and one kernel word per
+    voice."""
     out = [f"sy:0x{TABLE + i:x}:8" for i in range(0, VOICES, 8)]
-    return out + [f"sy:0x{STEP + STEP_STRIDE * v:x}:1" for v in range(VOICES)]
+    return out + [f"sy:0x{a + STEP_STRIDE * v:x}:1" for a in (STEP, KERNEL) for v in range(VOICES)]
 
 
 def read_words(stdout: str) -> dict[int, int]:
@@ -82,7 +85,10 @@ def lle_voices(stdout: str, msgs: str) -> list[dict]:
         # An entry with the FPACK sign bit is no forward pitch (one program, step exactly 1.0).
         if entry and step and not entry & 0x8000:
             # the step word is source frames per interrupt (two output frames) in Q24
-            out.append({"voice": v, "entry": entry, "word": word, "step43": step / 2**25})
+            voice = {"voice": v, "entry": entry, "word": word, "step43": step / 2**25}
+            if base := words.get(KERNEL + STEP_STRIDE * v, 0):
+                voice["kernel"] = (base - KERNEL_BASE) // KERNEL_SIZE
+            out.append(voice)
     return out
 
 
@@ -117,6 +123,7 @@ def compare(native_layers: list[dict], lle: list[dict], zones: list[dict]) -> di
             "cents": 100.0 * (pitch(match[i], match[i]) - heard),
             "zone": match[i]["word"] == v["word"],
         }
+        | ({"kernel": match[i]["kernel"] == v["kernel"]} if "kernel" in v else {})
         for i, (v, heard) in enumerate(known)
         if i in match
     ]
@@ -147,6 +154,8 @@ def summarize(rows: list[dict]) -> str:
             f" within_0.02c {sum(abs(v['cents']) <= 0.02 for v in voices)}"
             f" same_zone {sum(v['zone'] for v in voices)}"
             f" over_1c {sum(abs(v['cents']) > 1.0 for v in voices)}"
+            f" same_kernel {sum(v.get('kernel', False) for v in voices)}"
+            f" of {sum('kernel' in v for v in voices)}"
         )
     out.append(f"words of no zone: plain {unknown[False]}, unison {unknown[True]}")
     out.append(

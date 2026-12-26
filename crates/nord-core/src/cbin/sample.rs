@@ -136,6 +136,12 @@ pub struct Nsmp4Instrument {
     /// The `\0sty` chunk begins `00 01`: Fast Atk keeps the start of this sample. VERIFIED (LLE,
     /// [synth-sample-loop-words](../../../../docs/research/synth-sample-loop-words.md)).
     pub fast_atk_keeps_start: bool,
+    /// Fine tune of the whole multisample, `\0map` bytes 3..6 as a signed 24-bit number in units
+    /// of 1/3072 octave (1/256 semitone), positive = sharper. The ARM adds it to every zone's
+    /// tune. VERIFIED (LLE, `tools/sample_pitch_census.py` with patched values -200, -40, -25, 0,
+    /// 7, 40 and 200: the zone word moves by that many units within 0.05); 4 of the 195 factory
+    /// samples set it (+40, +7, -25, -40). ASSUMED: the width (bytes above 3 were not patched).
+    pub fine_tune: i32,
 }
 
 impl Nsmp4Instrument {
@@ -157,6 +163,7 @@ impl Nsmp4Instrument {
         let mut style = None;
         let mut unison = None;
         let mut fast_atk_keeps_start = false;
+        let mut fine_tune = 0;
 
         for chunk in chunks {
             match &chunk.tag {
@@ -173,6 +180,7 @@ impl Nsmp4Instrument {
                     let (km, z) = parse_map_chunk(chunk.payload);
                     key_map = km;
                     zones = z;
+                    fine_tune = parse_map_fine_tune(chunk.payload);
                     unison = SampleUnison::parse_chunk(chunk.chunk_id, chunk.payload);
                 }
                 b"\0stk" => {
@@ -210,6 +218,7 @@ impl Nsmp4Instrument {
             style,
             unison,
             fast_atk_keeps_start,
+            fine_tune,
         })
     }
 
@@ -307,6 +316,13 @@ fn parse_hdr_chunk(payload: &[u8]) -> (String, String) {
     }
 
     (name, author)
+}
+
+/// [`Nsmp4Instrument::fine_tune`]; `0` for a chunk too short to hold it.
+fn parse_map_fine_tune(payload: &[u8]) -> i32 {
+    payload
+        .get(3..6)
+        .map_or(0, |b| i32::from_be_bytes([b[0], b[1], b[2], 0]) >> 8)
 }
 
 fn parse_map_chunk(payload: &[u8]) -> (Vec<u8>, Vec<SampleZone>) {
@@ -704,6 +720,16 @@ mod tests {
             })
             .collect();
         assert_eq!(got, [(72, 60, 108, 1, 127, 7), (48, 0, 59, 1, 100, 0)]);
+    }
+
+    #[test]
+    fn the_map_fine_tune_is_a_signed_24_bit_number() {
+        for (bytes, want) in [([0, 0, 40], 40), ([0xFF, 0xFF, 0xD8], -40), ([0, 0, 0], 0)] {
+            let mut map = vec![0u8; 8];
+            map[3..6].copy_from_slice(&bytes);
+            assert_eq!(parse_map_fine_tune(&map), want);
+        }
+        assert_eq!(parse_map_fine_tune(&[0; 4]), 0, "short chunk");
     }
 
     #[test]
