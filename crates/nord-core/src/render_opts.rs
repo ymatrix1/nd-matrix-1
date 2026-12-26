@@ -780,7 +780,7 @@ pub struct FirmwareOptions {
     /// `--legacy-arp-accent-law` opts out.
     pub synth_arp_accent_law: bool,
     /// `SynthLayer::gate_pattern_start`: a Gate pattern takes position 0 at time 0. On by default
-    /// since D1651; `--legacy-gate-pattern-start` opts out.
+    /// since D1655; `--legacy-gate-pattern-start` opts out.
     pub synth_gate_pattern_start: bool,
     /// `SynthLayer::glide_law` (the DSP's glide speed). On by default since D1314;
     /// `--legacy-glide-law` opts out.
