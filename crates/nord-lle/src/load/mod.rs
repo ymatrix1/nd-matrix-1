@@ -115,7 +115,8 @@ pub fn opt_in_value(val: Option<&str>) -> bool {
 /// Peripheral models a preset needs when the ARM drives it (`arm_dsp_live.py` flags: `--epdma` on
 /// the tone chips, which would otherwise fault on `DM(0x3E021)`, `org-system-run.md` s1; the
 /// external-port chain on SMP for the page refill, `smp-page-refill.md`). ASSUMED for FX and SY:
-/// none needed (not checked against a live run).
+/// none needed. Both boot and run without a fault (`lle_image_checks`), but they program registers
+/// no model serves, and the effect on their output is not checked (`lle-image-checks.md` s4).
 pub fn periph_for(preset: &str) -> PeriphOpts {
     PeriphOpts {
         epdma: matches!(preset, "pno" | "org" | "org1"),
