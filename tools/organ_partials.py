@@ -69,7 +69,8 @@ def b3_cycles_rust(note: int) -> float:
 
 
 def fold_wheel(wheel: int) -> int:
-    """Fold a wheel (`note - 24`) into 12..88 (VERIFIED, keydown-zones.md s6.2)."""
+    """Fold a wheel (`note - 24`) into 12..88 (VERIFIED for the 24 captured keys, keydown-zones.md
+    s6.2; the ARM folds at 90 over all keys, `b3_keys.rs`)."""
     while wheel < 12:
         wheel += 12
     while wheel > 88:

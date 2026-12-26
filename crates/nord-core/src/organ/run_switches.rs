@@ -46,6 +46,9 @@ impl OrganLayer {
         swap(&mut self.b3_bass_leak, &mut other.b3_bass_leak);
         swap(&mut self.b3_fw_processor, &mut other.b3_fw_processor);
         swap(&mut self.percussion_b3_only, &mut other.percussion_b3_only);
+        let (mine, theirs) = (self.b3_top_fold_on(), other.b3_top_fold_on());
+        self.set_b3_top_fold(theirs);
+        other.set_b3_top_fold(mine);
         swap(
             &mut self.percussion_soft_dry,
             &mut other.percussion_soft_dry,
@@ -109,6 +112,7 @@ mod tests {
             b3_bass_leak: Some(true),
             percussion_b3_only: Some(true),
             b3_percussion_soft_dry: false,
+            b3_top_fold: false,
             b3_processor: Some(true),
             b3_processor_fast: Some(true),
             b3_voice_alloc: Some(true),
@@ -129,7 +133,7 @@ mod tests {
     }
 
     /// The run options of a layer by name, so a failure says which one was dropped.
-    fn switches(o: &OrganLayer) -> [(&'static str, String); 26] {
+    fn switches(o: &OrganLayer) -> [(&'static str, String); 27] {
         let s = |v: &dyn std::fmt::Debug| format!("{v:?}");
         [
             ("tonewheel_source", s(&o.tonewheel_source)),
@@ -143,6 +147,7 @@ mod tests {
             ("b3_bass_leak", s(&o.b3_bass_leak_on())),
             ("percussion_b3_only", s(&o.percussion_b3_only_on())),
             ("percussion_soft_dry", s(&o.percussion_soft_dry_on())),
+            ("b3_top_fold", s(&o.b3_top_fold_on())),
             ("b3_processor", s(&o.b3_processor_on())),
             ("b3_processor_fast", s(&o.b3_processor_fast_on())),
             ("b3_voice_alloc", s(&o.b3_voice_alloc_on())),

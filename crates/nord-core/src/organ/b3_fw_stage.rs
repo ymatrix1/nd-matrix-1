@@ -148,12 +148,14 @@ impl OrganLayer {
             None
         };
         let dips = self.percussion_dry_word() < 1.0;
+        let top_fold = self.b3_top_fold_on();
         level
             * self.b3_fw.as_mut().map_or(0.0, |b| {
                 b.set_scanner(scanner);
                 b.set_percussion(on, fast, soft);
                 b.set_percussion_dry(dips);
                 b.set_registration(&drawbars, third);
+                b.set_top_fold(top_fold);
                 b.process(fs)
             })
     }

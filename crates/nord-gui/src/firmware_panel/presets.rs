@@ -53,6 +53,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.b3_bass_leak = src.b3_bass_leak;
             dst.percussion_b3_only = src.percussion_b3_only;
             dst.b3_percussion_soft_dry = src.b3_percussion_soft_dry;
+            dst.b3_top_fold = src.b3_top_fold;
             dst.leslie_rotor_period = src.leslie_rotor_period;
             dst.b3_processor = src.b3_processor;
             dst.b3_voice_alloc = src.b3_voice_alloc;
