@@ -15,6 +15,7 @@
 //! pedal lets go. Not modelled: the firmware never restarts while an external MIDI clock drives it.
 
 use super::Stage4Engine;
+use crate::midi_clock::{CLOCK_BPM_MAX, CLOCK_BPM_MIN};
 
 /// The stored value `Soft`. VERIFIED (module note).
 const SOFT: u8 = 1;
@@ -107,6 +108,22 @@ impl Stage4Engine {
     /// PANIC.
     pub(super) fn clear_clock_hold(&mut self) {
         self.clock_hold = ClockHold::default();
+    }
+
+    /// A tempo of the external MIDI clock. The default follower stays in 30..=300 BPM; a tempo
+    /// outside it comes from the firmware estimator and widens the clock and delay limits, which
+    /// otherwise hold for every other source (the plugin writes the host tempo unclamped).
+    pub fn set_clock_tempo(&mut self, bpm: f32) {
+        if !bpm.is_finite() {
+            return;
+        }
+        self.master_clock.bpm = bpm.clamp(CLOCK_BPM_MIN, CLOCK_BPM_MAX);
+        if !(30.0..=300.0).contains(&self.master_clock.bpm) {
+            self.master_clock.wide_range = true;
+            for fx in self.fx_chains.iter_mut() {
+                fx.firmware_fx.wide_tempo = true;
+            }
+        }
     }
 
     /// Restarts the PUMP clock word of every chain (`FirmwareFx::pump_clock_kbd_restart`).
@@ -289,6 +306,36 @@ mod tests {
             key(&mut e, 62, true);
             assert_eq!(e.fx_chains[0].pump_clock_word(), before, "{controller}");
         }
+    }
+
+    /// Samples of a synced quarter note delay and the clock phase after 1000 frames at `bpm`.
+    fn synced(bpm: f32, external: bool) -> (f32, f32) {
+        let mut e = Stage4Engine::new(48_000.0);
+        if external {
+            e.set_clock_tempo(bpm);
+        } else {
+            e.master_clock.bpm = bpm; // as the plugin writes the host tempo
+        }
+        for _ in 0..1000 {
+            e.render_frame();
+        }
+        let fx = &mut e.fx_chains[0];
+        fx.delay_clock_sync = true;
+        (fx.target_delay_samples(bpm), e.master_clock.beat_phase)
+    }
+
+    #[test]
+    fn a_host_tempo_outside_30_to_300_is_limited_as_before() {
+        assert_eq!(synced(360.0, false), synced(300.0, false));
+        assert_eq!(synced(25.0, false), synced(30.0, false));
+    }
+
+    #[test]
+    fn a_firmware_clock_tempo_past_300_is_followed() {
+        let (fast, phase) = synced(360.0, true);
+        let (limit, limit_phase) = synced(300.0, true);
+        assert!(fast < limit && phase > limit_phase, "{fast} {limit}");
+        assert!(synced(25.0, true).0 >= synced(30.0, true).0);
     }
 
     #[test]

@@ -3,11 +3,11 @@
 use super::fw_delay_analog;
 use super::fw_delay_fb::{design_rate, SendMatrix};
 use super::*;
-use crate::midi_clock::{CLOCK_BPM_MAX, CLOCK_BPM_MIN};
+use crate::fx::types::clamp_tempo;
 use crate::phase_wrap::wrap_pos;
 
 impl LayerFxChain {
-    pub(super) fn target_delay_samples(&self, bpm: f32) -> f32 {
+    pub(crate) fn target_delay_samples(&self, bpm: f32) -> f32 {
         // Firmware time law of `kDlyRateClkDiv` (opt-in): free running (VERIFIED, `fw_delay_time`)
         // or tempo synced (division table and ms law VERIFIED, `fw_delay_sync`; the hand-off of the
         // sync time to the unit is ASSUMED). The firmware range is 20 ms to 1.416 s.
@@ -21,7 +21,7 @@ impl LayerFxChain {
             return samples.clamp(1.0, (DELAY_LINE_LEN - 8) as f32);
         }
         let target_ms = if self.delay_clock_sync {
-            let beat_ms = 60_000.0 / bpm.clamp(CLOCK_BPM_MIN, CLOCK_BPM_MAX);
+            let beat_ms = 60_000.0 / clamp_tempo(bpm, self.firmware_fx.wide_tempo);
             let mut beats = self
                 .delay_sync_beats
                 .unwrap_or_else(|| self.delay_subdivision.beats());

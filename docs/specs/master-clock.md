@@ -12,6 +12,8 @@ Opt-in `--pump-clock-kbd-restart` (`FirmwareFx::pump_clock_kbd_restart`). Restar
 | 1 `Soft` | restart if the position moved at least one beat since the last hold ended | rule VERIFIED; pedal release as the mark ASSUMED |
 | 2 `Hard` | restart | VERIFIED |
 
+With `--legacy-pump-clock-law` the position word does not advance, so `Soft` never restarts.
+
 ## External MIDI clock (standalone)
 
 | Law | Switch | Range | Report |
@@ -19,4 +21,4 @@ Opt-in `--pump-clock-kbd-restart` (`FirmwareFx::pump_clock_kbd_restart`). Restar
 | One beat mean ([D1573](../decisions/D1573-external-midi-clock-extern-arp-and-clav-rocker.md)) | default | 30..300 BPM | every 6 clocks |
 | Firmware estimator ([D1651](../decisions/D1651-soft-keyboard-sync-and-firmware-midi-clock-tempo.md)) | `NS4_MIDI_CLOCK_FW=1` | 24.0..397.4 BPM | every accepted clock |
 
-The command path and the delay time clamp to 24.0..397.4 BPM. No input of the default settings leaves 30..300.
+The clock phase and the synced delay time are limited to 30..300 BPM for every source (the plugin and `ns4 --tempo` write the tempo unclamped). The limits widen to 24.0..397.4 only once a clock command carries a tempo outside 30..300, which only the firmware estimator sends. The synth arpeggiator and LFO stay at 30..300.
