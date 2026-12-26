@@ -13,9 +13,9 @@
 //!                [--library FILE.npno [--library-entry N]] [--library-bind-after TICK] [--library-layer A|B]
 //!                [--library-second FILE.npno [--library-entry-second N]]
 //!                [--no-dsp-ready] [--trace-smp-voice] [--irq-tick-step N] [--trace-sy-store ADDR:LEN] [--sy-service-feed] [--boot-gpio-ready] [--boot-budget N]
-//!                [--sample FILE.nsmp4 [--sample-bind-after TICK]]
+//!                [--sample FILE.nsmp4 [--sample-layer a|b|c=FILE]... [--sample-bind-after TICK]]
 //!                [--dsp-message TICK:PATH:COMM:WORD:VALUE]...
-//!                [--fx-reverb off|0..=11] [--fx-routing assumed|firmware] [--smp-bus-tap] [--smp-gates TICK] [--legacy-sy-two-isrs]
+//!                [--fx-reverb off|0..=11] [--fx-routing assumed|firmware] [--smp-bus-tap] [--smp-gates TICK] [--fx-to-rotary] [--legacy-sy-two-isrs]
 //!   --fx-routing  opt-in (D482, D1106): `firmware` wires the tone chips to the FX cores as the images'
 //!            SPORT DMA descriptors do; default `assumed`
 //!   --legacy-sy-two-isrs  the SY runs two interrupts per pass without the voice cores' pitch link,
@@ -24,6 +24,8 @@
 //!            (`docs/research/sy-pitch-sport3.md`)
 //!   --fx-reverb  opt-in (D455): serve the FX pool sizes and run the stage pumps; a type also
 //!            selects that program reverb (v1.66 images; `off` is the dry reference)
+//!   --fx-to-rotary opt-in: the FX cores' To Rotary bus runs through the Leslie on PNO core 1 and
+//!                back (`nord_lle::rotary_loop`); needs PNO, `--fx-reverb` and the assumed routing
 //!   --smp-gates TICK  opt-in stand-in: writes 1.0 to the four SMP post stage gate words at TICK,
 //!                  so the piano reaches the firmware FX routing (`lle-mixed-program-piano.md`)
 //!   --smp-bus-tap  opt-in: the piano chip is read at its layer bus (unity stand-in, ASSUMED level);
@@ -81,7 +83,8 @@
 //!   --keep-boot-ports  opt-in (`NS4_LLE_BOOT_PORTS=1|true|yes`): capture real EMIFA DSP port
 //!            writes during `Arm0` boot recall without `--boot-log` (cannot combine with `--boot-log`)
 //!   --sample  binds one `.nsmp4` to every SAMPLE layer (A, B, C) of the recalled program and
-//!            feeds the SY ring with its stroke (`sample.rs`, the golden `sy-key` stand-in)
+//!            feeds the SY rings with its strokes (`sample.rs`, the golden `sy-key` stand-in)
+//!   --sample-layer  with --sample, the `.nsmp4` of one synth layer, repeatable
 //!   --sample-sty  with --sample, also sends the sample's `sty` DSP tables to ORG and PNO
 //!   a fault in any run exits non-zero; data bytes (note, velocity) must be 0..=127
 //! ```
@@ -180,6 +183,7 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     // tier-capable chips only when a SHARC tier or the timing is asked for: the default run
     // builds exactly the chips it always did
     let sample = a.sample.read()?;
+    let layer_samples = a.sample.read_layers()?;
     let (mut chips, handles) = if tiers.sharc != SharcTier::Interp || a.tier.telemetry.is_some() {
         let t = build_tiered_chips(&images, tiers.sharc)?;
         (t.chips, Some(t.handles))
@@ -187,7 +191,7 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         (build_chips(&images)?, None)
     };
     if let Some(smp) = &sample {
-        sample::feed_sy(&mut chips, smp)?;
+        sample::feed_sy(&mut chips, smp, &layer_samples)?;
     }
     let names: Vec<String> = chips.iter().map(|c| c.name.clone()).collect();
     let _ = writeln!(
@@ -198,6 +202,9 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     let (routes, fw_plan) = if a.fw_routing {
         let plan = nord_lle::fw_route::plan_for(&a.dir, &images)?;
         (nord_lle::fw_route::routes(&names)?, Some(plan))
+    } else if a.to_rotary {
+        let routes = nord_lle::rotary_loop::routes(&names, default_routes(&chips));
+        (routes, None)
     } else {
         (default_routes(&chips), None)
     };
@@ -252,6 +259,9 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
                 (Some(smp), mode) => {
                     let mut bound =
                         BindAtArm::new(arm, smp.clone(), a.sample.tick()).with_irq_delay();
+                    for (layer, file) in layer_samples {
+                        bound = bound.with_layer_sample(layer, file);
+                    }
                     if a.sample.sty {
                         bound = bound.with_sty();
                     }
@@ -295,6 +305,9 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     e.bus.set_threads(threads);
     if threads > 1 {
         let _ = writeln!(out, "DSP passes on {} threads", e.bus.threads());
+    }
+    if a.to_rotary {
+        e.set_rotary_loop(nord_lle::rotary_loop::read_plan(&a.dir)?)?;
     }
     let fw_levels = match fw_plan {
         Some(plan) => Some(e.set_fw_routing(plan)?),

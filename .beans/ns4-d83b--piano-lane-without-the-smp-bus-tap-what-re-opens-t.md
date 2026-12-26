@@ -25,3 +25,5 @@ parent: ns4-tg1t
 2026-12-25: `lle_engine_run --smp-gates` is an opt-in stand-in for the firmware routing ([lle-mixed-program-piano](../docs/research/lle-mixed-program-piano.md)). A MIDI Program Change does not reopen the gates. The criteria above stay open.
 
 2026-12-26 sweep: left: the firmware path that re-opens the four gates, a tap-free `smp-key` hold, and native minus LLE on three piano programs. Only the `--smp-gates` stand-in exists (D1575).
+
+2026-12-26: the re-opening path is found and recorded ([smp-gate-job](../docs/research/smp-gate-job.md)): any sound change opens the gate and the same job closes it about 45 ms later. It does not hold a note, so criteria 1 (re-open after the settle job, for a key) to 3 stay open; the next step is what lets a later note through.

@@ -55,6 +55,7 @@ pub mod piano_bind_at;
 pub mod program_store;
 pub mod pru;
 pub mod return_feed;
+pub mod rotary_loop;
 pub mod route;
 pub mod sample_bind;
 pub mod sample_bind_at;

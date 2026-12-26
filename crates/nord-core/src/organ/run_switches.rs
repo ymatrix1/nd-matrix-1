@@ -108,7 +108,7 @@ mod tests {
             b3_bass_exact: Some(true),
             b3_bass_leak: Some(true),
             percussion_b3_only: Some(true),
-            b3_percussion_soft_dry: Some(true),
+            b3_percussion_soft_dry: false,
             b3_processor: Some(true),
             b3_processor_fast: Some(true),
             b3_voice_alloc: Some(true),

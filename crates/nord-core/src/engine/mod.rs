@@ -328,6 +328,7 @@ fn engine_organ(fs: f32) -> OrganLayer {
     organ.output_level = crate::organ::OutputLevel::Chain;
     organ.firmware_pipe_velocity = true;
     organ.firmware_b3_chain_swell = true;
+    organ.set_percussion_soft_dry(true);
     organ
 }
 

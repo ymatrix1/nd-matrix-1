@@ -227,6 +227,10 @@ fn run(args: &[String]) -> Result<usize, String> {
         let mut sound = |e: &Option<String>| extract(&archive, &mut file, &out, e.as_deref());
         let piano = sound(&sounds.piano)?;
         let sample = sound(&sounds.sample)?;
+        let mut layer_samples = serde_json::Map::new();
+        for (layer, name) in &sounds.layer_samples {
+            layer_samples.insert(layer.to_string(), json!(sound(&Some(name.clone()))?));
+        }
         let row = json!({
             "entry": entry,
             "slug": name,
@@ -238,6 +242,7 @@ fn run(args: &[String]) -> Result<usize, String> {
             "fx": fx_summary(&mut prog),
             "reverb_type": oracle_reverb_type(&mut prog),
             "sample": sample,
+            "layer_samples": layer_samples,
             "piano": piano,
             "piano_layer": sounds.piano_layer.to_string(),
         });

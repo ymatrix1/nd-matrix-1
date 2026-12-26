@@ -28,6 +28,13 @@ mod module_pin;
 pub mod resizable_window;
 pub mod widgets;
 
+/// For the stand-alone app, which opens the host window itself: use the factor it sets as it is
+/// (`--dpi-scale`), instead of weighing it against the DPI of the screen (issue #994). Windows only
+/// behaves differently for it.
+pub fn use_host_scale_factor() {
+    editor::HOST_SCALE_AS_IS.store(true, Ordering::Relaxed);
+}
+
 /// Create an [`Editor`] instance using an [`egui`][::egui] GUI. Using the user state parameter is
 /// optional, but it can be useful for keeping track of some temporary GUI-only settings. See the
 /// `gui_gain` example for more information on how to use this. The [`EguiState`] passed to this
@@ -55,14 +62,11 @@ where
         build: Arc::new(build),
         update: Arc::new(update),
 
-        // NOTE (nd matrix 1): issue #994. On Windows an unset factor means "use the DPI of the
-        // window" (`editor.rs`). Linux still assumes 1.0: baseview's scale cannot be read back.
-        #[cfg(any(target_os = "macos", windows))]
-        scaling_factor: AtomicCell::new(None),
-        #[cfg(not(any(target_os = "macos", windows)))]
-        scaling_factor: AtomicCell::new(Some(1.0)),
-        window_scale: AtomicCell::new(None),
-        work_area: AtomicCell::new(None),
+        scaling_factor: Arc::new(AtomicCell::new(editor::UNSET_FACTOR)),
+        window_scale: Default::default(),
+        work_area: Default::default(),
+        last_factor: Default::default(),
+        view_factor: Default::default(),
         reported_size: AtomicCell::new(None),
     }))
 }
@@ -78,6 +82,14 @@ pub struct EguiState {
     #[serde(skip)]
     requested_size: AtomicCell<Option<(u32, u32)>>,
 
+    /// The logical size of the open window: `size` shrunk to fit the screen. `None` while closed.
+    #[serde(skip)]
+    shown: AtomicCell<Option<(u32, u32)>>,
+
+    /// The host restored `size` and the open window has not taken it yet.
+    #[serde(skip)]
+    restored: AtomicBool,
+
     /// Whether the editor's window is currently open.
     #[serde(skip)]
     open: AtomicBool,
@@ -90,6 +102,7 @@ pub struct EguiState {
 impl<'a> PersistentField<'a, EguiState> for Arc<EguiState> {
     fn set(&self, new_value: EguiState) {
         self.size.store(new_value.size.load());
+        self.restored.store(true, Ordering::Release);
     }
 
     fn map<F, R>(&self, f: F) -> R
@@ -107,9 +120,16 @@ impl EguiState {
         Arc::new(EguiState {
             size: AtomicCell::new((width, height)),
             requested_size: Default::default(),
+            shown: Default::default(),
+            restored: Default::default(),
             open: AtomicBool::new(false),
             host_stretch: Default::default(),
         })
+    }
+
+    /// Whether a restored size is waiting, cleared by asking (public so tests can see it).
+    pub fn take_restored(&self) -> bool {
+        self.restored.swap(false, Ordering::AcqRel)
     }
 
     /// Returns a `(width, height)` pair for the current size of the GUI in logical pixels.

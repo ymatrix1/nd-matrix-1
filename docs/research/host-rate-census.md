@@ -91,3 +91,34 @@ The FX chain no longer carries any host-rate dependence; the remaining differenc
 1. Danceflr Peak MW: bisect the firmware synth strip stage (P table words, `--synth-p off` moves it most).
 2. After PR 948 merges, re-run the census (expect the five Ladder24 programs to clear).
 3. Decide whether the canonical FX rate moves from 48 kHz to the firmware frame rate 43,402.34 Hz (one constant; changes every 48 kHz render, needs hardware evidence, D22).
+
+## 6. Re-census on 2026-12-26 and the synth stages (D1600)
+
+Same method, all 384 factory programs, four notes, against the 48 kHz render of the same build. "Before" is `main` at `5a650d32`. It covers the re-run after D337 and D363 that section 4 asked for: of the six programs left over in section 3, none is over any more, Danceflr Peak MW included.
+
+| Velocity | Host rate | Over (>3 dB or >500 Hz) before / after | Flagged (>1 dB or >250 Hz) | Outside 0.5 dB or 100 Hz |
+|---|---|---|---|---|
+| 100 | 44.1 kHz | 1 / 1 | 1 / 1 | 1 / 1 |
+| 100 | 96 kHz | 1 / 0 | 4 / 3 | 13 / 11 |
+| 40 | 44.1 kHz | 1 / 1 | 1 / 1 | 1 / 1 |
+| 40 | 96 kHz | 1 / 0 | 7 / 3 | 15 / 9 |
+| 127 | 44.1 kHz | 1 / 1 | 1 / 1 | 1 / 1 |
+| 127 | 96 kHz | 1 / 0 | 4 / 3 | 12 / 11 |
+
+48 kHz: the measured base metrics of all 384 programs are identical before and after at velocities 40, 100 and 127.
+
+The one program over was F "ScissorSplit Whl": -3.28 dB at 44.1 kHz and -4.70 dB at 96 kHz before, -3.03 dB and -0.50 dB after. Its layer A (-7.4 dB solo at 96 kHz) is PURE noise into a resonant Ladder24 with a square LFO on the cutoff. Layers B and C did not move (0.03 dB).
+
+| Stage | What followed the host rate | Fix |
+|---|---|---|
+| Noise, MISC pink, MISC low-pass | generator and filters stepped once per host sample | 48 kHz stream behind a windowed sinc (`fw_stages/host_rate.rs`) |
+| SUPER 2..4 | two sample hold and three biquads | the same |
+| Stage output high pass | coefficient per sample | `HP_COEF^(48000 / fs)` |
+| Ladder24 DC blocker | 8.3 Hz at 48 kHz, 16.6 Hz at 96 kHz | corner kept in Hz |
+| Ladder24 lowest pole | 7.8 Hz at 48 kHz, 15.6 Hz at 96 kHz | kept in Hz |
+| Cutoff ceiling | `0.49 fs` | `0.49 x min(fs, 48000)` |
+
+What is left:
+
+- ScissorSplit Whl at 44.1 kHz (-3.03 dB): the filter is wide open and the resonance peak of the 48 kHz render (about 23 kHz) lies above the 44.1 kHz Nyquist. Part of the difference is also below 20 kHz (solo layer A: 3.8 dB), because the lower ceiling changes the shape of the open filter.
+- 96 kHz programs outside the tolerance but under 3 dB and 500 Hz: mostly centroid, with the `air` band up by 2 to 5 dB.

@@ -18,6 +18,7 @@
 
 use super::super::level_q23::{level_q23, level_table};
 use super::super::touch_curve::TouchCurve;
+use super::super::velocity_curve::x_from_position_dyn;
 use super::{NpnoLevel, Stroke, EXTRA_VOICE_BIAS, POSITION_MAX, TWO_VOICE_CLASSES};
 
 /// `X` of the note-off level call. VERIFIED as the value in every run (default program settings);
@@ -41,6 +42,24 @@ impl NpnoLevel {
         soft: bool,
         string_res: bool,
     ) -> Option<(u16, u32)> {
+        self.key_up_dyn(note, velocity, touch, soft, string_res, 0)
+    }
+
+    /// [`Self::key_up`] under Dyn Comp `0..=3` (the value `voices_dyn` takes).
+    ///
+    /// VERIFIED: the key-up attenuation word is `max(0, 5 - (X_dc - X_off) / 2)`, the difference
+    /// truncated toward zero, `X` the word of the strike position (listing
+    /// `0xC00AA63C..0xC00AA6CC`), checked against ARM note-off runs
+    /// (`key_up_under_dyn_comp_equals_the_arm`).
+    pub(crate) fn key_up_dyn(
+        &self,
+        note: u8,
+        velocity: u8,
+        touch: TouchCurve,
+        soft: bool,
+        string_res: bool,
+        dyn_comp: u8,
+    ) -> Option<(u16, u32)> {
         let velocity = velocity.clamp(1, 127);
         let t = u16::from(touch.velocity_position(velocity));
         let limit = self.key_up_start(note, t, string_res)?;
@@ -56,7 +75,10 @@ impl NpnoLevel {
             &self.key_up_bytes
         };
         let b = i32::from(table[usize::from(note.min(127))]);
-        let n = i32::from(record.offset) + 2 * KEY_UP_X - 2 * b;
+        let strike = touch.velocity_position(velocity);
+        let raised = x_from_position_dyn(strike, dyn_comp) - x_from_position_dyn(strike, 0);
+        let x = (KEY_UP_X - i32::from(raised) / 2).max(0);
+        let n = i32::from(record.offset) + 2 * x - 2 * b;
         Some((record.index, level_q23(level_table(), n)))
     }
 }
@@ -177,6 +199,60 @@ mod tests {
         Some((archive, file))
     }
 
+    /// VERIFIED: key-up words of ARM note-off runs on note 60 under Dyn Comp Off, 1, 2 and 3
+    /// (8 velocities each), Black Upright and Velvet Grand. One point (Black Upright, velocity 90,
+    /// Dyn Comp 3) read 7,648,083 in the first run and 6,892,838, the value here, when repeated.
+    #[test]
+    fn key_up_under_dyn_comp_equals_the_arm() {
+        let Some((archive, mut file)) = factory_bank() else {
+            return;
+        };
+        const VELOCITIES: [u8; 8] = [1, 20, 40, 64, 90, 100, 115, 127];
+        let cases: [(&str, [[u32; 4]; 8]); 2] = [
+            (
+                "Piano/Upright/Black Upright Med 6.1.npno",
+                [
+                    [8_388_607, 7_218_829, 5_345_895, 4_051_430], // velocity 1
+                    [8_388_607, 7_736_949, 6_284_355, 5_104_483], // velocity 20
+                    [8_388_607, 8_292_257, 7_218_829, 6_140_820], // velocity 40
+                    [8_388_607, 8_388_607, 8_292_257, 7_560_237], // velocity 64
+                    [7_053_950, 7_053_950, 6_892_838, 6_892_838], // velocity 90
+                    [7_053_950, 7_053_950, 7_218_829, 7_218_829], // velocity 100
+                    [6_284_355, 6_581_568, 6_892_838, 7_053_950], // velocity 115
+                    [5_729_588, 6_000_564, 6_431_245, 6_431_245], // velocity 127
+                ],
+            ),
+            (
+                "Piano/Grand/Velvet Grand Med 6.1.npno",
+                [
+                    [8_388_607, 8_388_607, 7_736_949, 5_863_511], // velocity 1
+                    [8_388_607, 8_388_607, 8_388_607, 7_387_561], // velocity 20
+                    [8_388_607, 8_388_607, 8_388_607, 8_388_607], // velocity 40
+                    [8_388_607, 8_388_607, 8_388_607, 8_388_607], // velocity 64
+                    [8_388_607, 8_388_607, 8_388_607, 8_388_607], // velocity 90
+                    [8_388_607, 8_388_607, 8_388_607, 8_388_607], // velocity 100
+                    [8_388_607, 8_388_607, 8_388_607, 8_388_607], // velocity 115
+                    [7_736_949, 8_102_861, 8_388_607, 8_388_607], // velocity 127
+                ],
+            ),
+        ];
+        for (name, words) in cases {
+            let bytes = archive.read_entry(&mut file, name).unwrap();
+            let m = NpnoLevel::parse(&bytes).unwrap();
+            for (velocity, row) in VELOCITIES.into_iter().zip(words) {
+                for (dc, want) in (0u8..).zip(row) {
+                    let (_, got) = m
+                        .key_up_dyn(60, velocity, TouchCurve::Medium, false, true, dc)
+                        .unwrap();
+                    assert!(
+                        got.abs_diff(want) <= 2,
+                        "{name} velocity {velocity} dyn comp {dc}: {got} != {want}"
+                    );
+                }
+            }
+        }
+    }
+
     /// Key-up records and words of the D1107 runs (two sounds with a damper-down voice).
     #[test]
     fn factory_sounds_reproduce_the_arm_key_up_words() {
@@ -260,7 +336,7 @@ mod tests {
             let word = |soft| m.key_up(60, 90, TouchCurve::Medium, soft, true).unwrap().1;
             assert_eq!((word(false), word(true)), (FULL, soft), "{name}");
         }
-        assert!(!load("Piano/Clavinet/French Harpsi 1D  6.1.npno").dyn_comp_eligible());
+        assert!(load("Piano/Clavinet/French Harpsi 1D  6.1.npno").is_harpsichord());
     }
 
     /// Key-up record and `F15` of note 60 from fresh-boot ARM runs

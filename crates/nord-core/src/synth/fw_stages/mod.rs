@@ -13,7 +13,7 @@ use super::fw_misc::{fm_core, fm_ratio, lowpass_sample, pink_sample, PINK_ROWS};
 use super::fw_rare::{shape_sine6_core, sub1_core, sub2_core, sync0_core};
 use super::fw_shape34::{shape3_core, shape4_core};
 use super::fw_sine3::shape_sine3_core;
-use super::fw_sine_hp::{shape_sine_hp_core, OutputHighPass};
+use super::fw_sine_hp::{shape_sine_hp_core, OutputHighPass, HP_COEF};
 use super::fw_sine_warps::{shape_sine_fold, shape_sine_gain, shape_sine_res, shape_sine_wave};
 use super::fw_sub::sub_core;
 use super::fw_super1::super1_sample;
@@ -26,8 +26,10 @@ use super::fw_wave::WaveBankState;
 use super::gain_dezip::SY_FRAME_RATE_HZ;
 use crate::phase_wrap::wrap_pos;
 
+mod host_rate;
 mod laws;
 mod words;
+pub(in crate::synth) use host_rate::{prepare as prepare_host_rate, HostRate, HostRing};
 pub(in crate::synth) use laws::fade;
 pub(in crate::synth) use laws::square_wave_mod;
 pub use laws::{noise_sample, noise_step, saw_diff, spread_u, NOISE_SEED};
@@ -172,6 +174,8 @@ pub struct FwStageState {
     /// WAVE bank (stage `0x1247B6`) phases, hold and biquad states; stepped by
     /// `fw_wave::wave_bank_sample`, not by [`FwStageState::sample`].
     pub wb: WaveBankState,
+    /// Output high pass coefficient at the host rate (`host_rate.rs`).
+    hp_coef: f32,
 }
 
 impl Default for FwStageState {
@@ -186,11 +190,17 @@ impl Default for FwStageState {
             lp: 0.0,
             s24: Super24State::default(),
             wb: WaveBankState::default(),
+            hp_coef: HP_COEF,
         }
     }
 }
 
 impl FwStageState {
+    #[inline]
+    fn high_pass(&mut self, x: f32) -> f32 {
+        self.hp.process_with(x, self.hp_coef)
+    }
+
     /// One sample of `stage` at the base phase `t`, render increment `dt`, pitch `freq_hz`,
     /// shape / Osc Ctrl value `ctrl` in `0..=1`.
     #[inline]
@@ -223,16 +233,16 @@ impl FwStageState {
             FwStage::ShapeSineGain => shape_sine_gain(t, i_sy, ctrl),
             FwStage::ShapeSineRes => shape_sine_res(t, i_sy, ctrl),
             FwStage::Sync2 => sync2_core(t, i_sy, ctrl),
-            FwStage::Sync3 => self.hp.process(sync3_core(t, i_sy, ctrl)),
-            FwStage::Sync3Pulse(word) => self.hp.process(sync3_pulse(t, i_sy, ctrl, word)),
-            FwStage::Sync1 => self.hp.process(sync1_core(t, i_sy, ctrl)),
+            FwStage::Sync3 => self.high_pass(sync3_core(t, i_sy, ctrl)),
+            FwStage::Sync3Pulse(word) => self.high_pass(sync3_pulse(t, i_sy, ctrl, word)),
+            FwStage::Sync1 => self.high_pass(sync1_core(t, i_sy, ctrl)),
             FwStage::Sync6 => sync6_core(t, i_sy, ctrl),
             FwStage::Sync7 => sync7_core(t, i_sy, ctrl),
             FwStage::Sync8 => sync8_core(t, i_sy, ctrl),
             FwStage::ShapeSine3 => shape_sine3_core(t, i_sy, ctrl),
             FwStage::Shape3 => shape3_core(t, i_sy, ctrl),
             FwStage::Shape4 => shape4_core(t, dt, i_sy, ctrl),
-            FwStage::ShapeSineHp => self.hp.process(shape_sine_hp_core(t, i_sy, ctrl)),
+            FwStage::ShapeSineHp => self.high_pass(shape_sine_hp_core(t, i_sy, ctrl)),
             FwStage::SubOsc => {
                 // the firmware phase advances at half the pitch increment (saw at `2 u`)
                 let y = sub_core(self.phases[0], dt, i_sy, ctrl);
@@ -253,13 +263,14 @@ impl FwStageState {
             FwStage::ShapeSine6 => shape_sine6_core(t, i_sy, ctrl),
             FwStage::MiscPink => {
                 let x = pink_sample(&mut self.pink, &mut self.counter, &mut self.noise);
+                // runs at 48 kHz off that rate: the 48 kHz coefficient
                 self.hp.process(x)
             }
             FwStage::MiscLowpass => lowpass_sample(&mut self.lp, &mut self.noise),
             FwStage::MiscFm => {
                 let y = fm_core(t, self.phases[0], i_sy, ctrl);
                 self.phases[0] = wrap_pos(self.phases[0] + dt * fm_ratio(i_sy, ctrl), 1.0);
-                self.hp.process(y)
+                self.high_pass(y)
             }
             FwStage::Super1 => super1_sample(&mut self.phases, dt, i_sy, ctrl),
             FwStage::Super24(wave) => super24_sample(&mut self.s24, wave, dt, i_sy, ctrl),

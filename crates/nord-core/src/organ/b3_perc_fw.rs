@@ -34,7 +34,8 @@ pub(super) fn perc_ring_index(key: i32) -> i32 {
 /// `soft` is `kB3PercLevel`. Off: `0xB44C0 = 1.0` only (the other words keep the image values).
 /// `0xB44C0 = 0.7` is VERIFIED for Normal only. For Soft the ARM ends with `1.0`, in either order
 /// of the Level and Enable edits (run, v1.66, `docs/research/organ-percussion-soft-dry.md`); the
-/// 0.7 this block still gives Soft is the kept default, which `--b3-percussion-soft-dry on` leaves.
+/// 0.7 this block gives Soft is written over by the stage (`set_percussion_dry`) unless
+/// `--legacy-b3-percussion-soft-dry` is given.
 /// The roles (charge and decay affine maps, level, `0xB44EB` boost) are VERIFIED on the processor,
 /// see `percussion_fw_env.rs` and `b3_bass_fw/perc_env_oracle.rs` (D465).
 pub(super) fn perc_block(enabled: bool, fast: bool, soft: bool) -> Vec<(u32, u32)> {

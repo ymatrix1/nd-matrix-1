@@ -100,3 +100,53 @@ target/release/lle_engine_run ... --fx-routing firmware --probe smp:0xB2000:40
 
 - Find the event that reopens the four gates (bean `ns4-d83b`).
 - Rerun all mixed programs with `--mixed-piano`.
+
+## 7. Piano-only programs through the post stage (bean `ns4-fsp1`)
+
+- **Checked:** 2026-12-25, branch of PR #1575 plus `--piano-post-stage`, release build.
+- **Question:** with the gates held open, what can be said about piano release and effect drive, which the unity bus tap could not judge?
+
+`lle_full_census.py run --piano-post-stage` renders every piano through the SMP post stage and the firmware routing. All 83 piano-only factory programs, note 60, the census method ([native-vs-lle-full-sound](native-vs-lle-full-sound.md) s2). 79 compare; `Rotor Clav`, `Rotor EP`, `RoomUpright Whl` and `DistantGrand` are silent in the oracle. All **EMPIRICAL**, one run each.
+
+| Programs of 79 | Bus tap | Post stage | Post stage, native `--piano-keyup-fw` |
+|---|---:|---:|---:|
+| Dry level over 3 dB from the run's median gap | 22 | 15 | 15 |
+| Dry colour over 4 dB | 12 | 12 | 12 |
+| Dry tail over 10 dB | 61 | 61 | **7** |
+| Score at 1 or under | 6 | 10 | **36** |
+| Median score | 1.60 | 1.48 | 1.05 |
+| Median dry tail gap, native minus LLE (dB) | | -11.0 | -6.0 |
+
+Data: [tap](data/piano-only-tap-1225.csv), [post stage](data/piano-only-post-stage-1225.csv), [post stage with key-up](data/piano-only-post-stage-keyup-1225.csv). The third run reuses the oracle renders of the second.
+
+**Release.** The tail gap is the same on the tap and on the post stage, and most of it closes when the native side plays the key-up sample at the firmware level ([smp-bus-tap](smp-bus-tap.md) s5). So the default native key-up is quieter than the LLE's. The option exists and is off; turning it on by default is the owner's call (D22).
+
+**Effects.** Effect share (wet minus dry, native minus LLE) over the programs that use the effect. A program counts under each of its effects, so these do not isolate one.
+
+| Effect | Programs | Level dB, tap | Level dB, post stage | Colour dB, post stage |
+|---|---:|---:|---:|---:|
+| mod1 | 24 | -2.0 | -2.8 | 5.4 |
+| mod2 | 34 | -1.1 | -2.3 | 3.9 |
+| amp | 54 | -1.1 | -2.0 | 2.8 |
+| comp | 34 | -1.2 | -2.3 | 2.7 |
+| dly | 21 | -0.4 | -1.2 | 2.7 |
+| rvb | 73 | -0.4 | -1.2 | 2.0 |
+
+**Wah.** The sources match and the effected sound does not, so the gap is in the effect path (not traced further):
+
+| Program | Dry colour dB | Wet colour dB |
+|---|---:|---:|
+| Classic Wah Clav | 0.8 | 17.1 |
+| Stereo Wah Clav | 0.8 | 13.1 |
+| Wah EP Ondre J | 3.0 | 10.1 |
+| Clav LFO Wah Whl | 0.0 | 9.6 |
+
+`Clav LFO Wah Whl` also has a dry tail gap of +69.6 dB (the LLE goes silent, the native core does not). Not traced.
+
+Reproduce (`piano.entries` lists the backup entry of each piano-only program):
+
+```bash
+uv run python tools/lle_full_census.py run --work P --lle-dir D --backup BK --only-file piano.entries --piano-post-stage
+uv run python tools/lle_census_metrics.py measure --work P --out piano.csv
+# third column: lle_census_native into K with --piano-keyup-fw, K/lle linked to P/lle
+```

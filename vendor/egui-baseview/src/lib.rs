@@ -7,4 +7,6 @@ mod window;
 pub use window::{EguiWindow, Queue};
 
 pub use egui;
+#[cfg(feature = "opengl")]
+pub use renderer::CopyPresent;
 pub use renderer::GraphicsConfig;

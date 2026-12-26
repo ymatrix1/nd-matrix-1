@@ -283,7 +283,16 @@ impl SynthLayer {
             0.0
         };
 
-        for (v, uni_stage) in self.voices.iter_mut().zip(&mut self.uni_stages) {
+        self.lane_clock += 1;
+        let lane_clock = self.lane_clock;
+
+        let host_rate = fw_stages::HostRate::of(self.sample_rate);
+        for ((v, uni_stage), rings) in self
+            .voices
+            .iter_mut()
+            .zip(&mut self.uni_stages)
+            .zip(&mut self.stage_rings)
+        {
             if !v.active {
                 continue;
             }
@@ -560,10 +569,13 @@ impl SynthLayer {
                                 stage_ctrl,
                                 square_knob,
                                 None,
+                                (&mut rings[k], host_rate),
                             )
                             .0;
                             v.uni_phase[k] = wrap_pos(t_k + dt_k, 1.0);
+                            v.lane_run.inc[k] = dt_k;
                         }
+                        v.lane_run.at = lane_clock;
                         let (l, r) = mix.mix(s);
                         (l, Some(r))
                     } else if let Some(stage) = stage_osc {
@@ -579,6 +591,7 @@ impl SynthLayer {
                             stage_ctrl,
                             square_knob,
                             words.as_ref(),
+                            (&mut rings[0], host_rate),
                         );
                         // MULTI and SUPER write both lanes; only the Unison rows of
                         // `stage_unison` tell them apart.

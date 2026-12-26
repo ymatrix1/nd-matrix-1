@@ -16,10 +16,10 @@
 
 use super::fw_filter::TablePos;
 use super::fw_ladder_tables::{ROW0, ROW1, ROW2, ROW4, SHAPER};
+use crate::fx::CANON_RATE_HZ;
 
-/// VERIFIED: image words `DM(0xC28F6 / 0xC28F4 / 0xC28F8)` (`h0`, `h1`, `h2` of the DC blocker),
+/// VERIFIED: image words `DM(0xC28F6 / 0xC28F4 / 0xC28F8)` (`h0 = -h1`, `h1`, `h2` of the DC blocker),
 /// the operands of the listing `0x24A98C..0x24A9C0`, checked by the oracle (words equal).
-const H0: f32 = -0.999_457_4;
 const H1: f32 = 0.999_457_4;
 const H2: f32 = -0.998_914_84;
 /// VERIFIED: `DM(0xC28DA) = 0.25`, the scale of the resonance in `kf`.
@@ -36,6 +36,10 @@ pub struct LadderCoefs {
     pub c: f32,
     /// Feedback gain `kf` in front of the shaper.
     pub kf: f32,
+    /// DC blocker of the feedback path, `h1 = -h0` (the image word; rescaled off 48 kHz).
+    pub h1: f32,
+    /// DC blocker pole term `h2` (negative: the pole is `-h2`).
+    pub h2: f32,
 }
 
 #[inline]
@@ -67,7 +71,36 @@ impl LadderCoefs {
             a: lerp_row(&ROW1, idx, fr),
             c: lerp_row(&ROW2, idx, fr),
             kf: lerp_row(&ROW4, idx, fr) * (q * KF_SCALE),
+            h1: H1,
+            h2: H2,
         }
+    }
+
+    /// [`Self::from_r`] on a host of `fs`, meaning the same as on a 48 kHz host (D1600). At
+    /// 48 kHz it is `from_r` bit for bit. Elsewhere two things that are fixed per sample are kept
+    /// in Hz: the DC blocker of the feedback path (8.3 Hz at 48 kHz; 16.6 Hz at 96 kHz without
+    /// this) and the lowest pole of the table (`ROW2[0]`, 7.8 Hz at 48 kHz, 15.6 Hz at 96 kHz
+    /// without this).
+    #[inline]
+    pub fn at_host_rate(r: f32, res: TablePos, fs: f32) -> Self {
+        let mut co = Self::from_r(r, res);
+        if fs == CANON_RATE_HZ {
+            return co;
+        }
+        // per-sample pole `p` at 48 kHz has the same frequency as `p^step` at `fs`
+        let step = f64::from(CANON_RATE_HZ) / f64::from(fs);
+        let lowest = f64::from(-f32::from_bits(ROW2[0]));
+        let floor = lowest.powf(step);
+        let want = (-2.0 * f64::from(r.max(0.0)).atan()).exp();
+        if want >= floor || want > lowest {
+            // the table's zero and pole coincide there (`a == b`), unit gain at DC
+            co.c = -(want.min(floor) as f32);
+            co.a = (1.0 + co.c) * 0.5;
+            co.b = co.a;
+        }
+        co.h2 = -(f64::from(-H2).powf(step) as f32);
+        co.h1 = (1.0 - co.h2) * 0.5;
+        co
     }
 
     /// Coefficients for the strip cutoff coefficient `r = tan(pi fc / fs)` of the other filter
@@ -164,7 +197,7 @@ impl FwLadder {
     pub fn process(&mut self, x: f32, co: &LadderCoefs) -> f32 {
         let x = if x.is_finite() { x } else { 0.0 };
         let t = shaper(co.kf * self.y);
-        let fb = (H0 * self.t + H1 * t) - H2 * self.fb;
+        let fb = (-co.h1 * self.t + co.h1 * t) - co.h2 * self.fb;
         self.t = flush(t);
         self.fb = flush(fb);
         let u = x - fb;
@@ -278,5 +311,60 @@ mod tests {
         assert!((shaper(0.001) - 6.0 * 0.001).abs() < 1e-3);
         assert!((shaper(1e9) - 0.6316).abs() < 1e-3);
         assert!((shaper(-1e9) + 0.6316).abs() < 1e-3);
+    }
+
+    /// Level of a sine through the loop, after it settled.
+    fn tone_db(co: &LadderCoefs, hz: f32, fs: f32) -> f32 {
+        let mut f = FwLadder::default();
+        let n = fs as usize;
+        let mut acc = 0.0f64;
+        for k in 0..2 * n {
+            let x = 0.1 * (std::f32::consts::TAU * hz * (k as f32 / fs)).sin();
+            let y = f.process(x, co);
+            if k >= n {
+                acc += f64::from(y * y);
+            }
+        }
+        10.0 * (acc / n as f64).log10() as f32
+    }
+
+    fn r_of(hz: f32, fs: f32) -> f32 {
+        (std::f32::consts::PI * hz / fs).tan()
+    }
+
+    #[test]
+    fn at_48_khz_the_host_rate_form_is_from_r() {
+        let res = TablePos { idx: 100, fr: 0.3 };
+        for r in [0.0, 1e-4, 9e-4, 0.01, 0.5, 30.0] {
+            assert_eq!(
+                LadderCoefs::at_host_rate(r, res, 48_000.0),
+                LadderCoefs::from_r(r, res)
+            );
+        }
+    }
+
+    /// A resonant corner near the DC blocker, and one under the lowest table pole, sound the
+    /// same at every host rate; `from_r` alone (the control) does not.
+    #[test]
+    fn a_low_resonant_corner_keeps_its_level_across_host_rates() {
+        let res = TablePos::from_resonance(0.82);
+        for (cut, tone) in [(29.0, 29.0), (14.1, 25.0)] {
+            let at =
+                |fs: f32| tone_db(&LadderCoefs::at_host_rate(r_of(cut, fs), res, fs), tone, fs);
+            let native = at(48_000.0);
+            for fs in [44_100.0, 96_000.0, 192_000.0] {
+                assert!(
+                    (at(fs) - native).abs() < 0.3,
+                    "{cut} {fs}: {} {native}",
+                    at(fs)
+                );
+            }
+            let old = tone_db(
+                &LadderCoefs::from_r(r_of(cut, 96_000.0), res),
+                tone,
+                96_000.0,
+            );
+            assert!((old - native).abs() > 1.0, "{cut}: control {old} {native}");
+        }
     }
 }

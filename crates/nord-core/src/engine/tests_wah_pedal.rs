@@ -163,7 +163,7 @@ fn engine_with(flags: &[&str], raw: u8) -> Stage4Engine {
 }
 
 #[test]
-fn a_ped_wah_rests_at_the_rate_knob_until_the_pedal_moves() {
+fn a_load_rests_a_ped_wah_at_the_rate_knob_and_a_pedal_move_wins() {
     // default: the load writes the pedal value, 0 with no pedal
     assert_eq!(wah_chain(&engine_with(&[], 9)).mod1_ped_pos, 0.0);
     let mut e = engine_with(&["--fx-wah-ped-rest"], 9);
@@ -174,9 +174,11 @@ fn a_ped_wah_rests_at_the_rate_knob_until_the_pedal_moves() {
         0.0,
         "a pedal at rest still counts"
     );
-    // the pedal has moved, so a later load takes it
+    // a later load takes the Rate knob again, as the ARM does, until the pedal moves
     e.apply_program(&program(9));
-    assert_eq!(wah_chain(&e).mod1_ped_pos, 0.0);
+    assert_eq!(wah_chain(&e).mod1_ped_pos, 64.0 / 127.0);
+    cc11(&mut e, 127);
+    assert_eq!(wah_chain(&e).mod1_ped_pos, 1.0);
 }
 
 fn pump_chain(e: &Stage4Engine) -> &LayerFxChain {

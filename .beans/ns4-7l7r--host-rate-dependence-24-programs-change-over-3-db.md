@@ -16,9 +16,9 @@ parent: ns4-4qrk
 **Acceptance Criteria**
 - [x] Per-program bisect (default flag, FX port) for the 24 programs, table in docs/research/host-rate-census.md
 - [x] Stages whose recurrence follows the host rate fixed: the whole FX chain runs at 48 kHz behind `CanonRate` (D329); 48 kHz bit-identical
-- [ ] fw_parity_sweep --rates 44100,96000 shows no program over 3 dB or 500 Hz: 96 kHz 24 to 6 (five are the Ladder24 law of PR 948, one is Danceflr Peak MW, firmware synth strip), 44.1 kHz stays 5 (centroid only: air band, sample layers)
-- [ ] Re-run after PR 948 (Ladder24 host-rate defect) merges
-- [ ] Follow-up: Danceflr Peak MW synth strip (`--synth-chain legacy` clears it, `--synth-p off` cuts it to 1.4 dB)
+- [ ] fw_parity_sweep --rates 44100,96000 shows no program over 3 dB or 500 Hz: 96 kHz 0 (D1600), 44.1 kHz 1 (F ScissorSplit Whl -3.03 dB, filter ceiling above that Nyquist)
+- [x] Re-run after PR 948 merges ([host-rate-census](../docs/research/host-rate-census.md) s6)
+- [x] Follow-up: Danceflr Peak MW synth strip (no longer over on current main)
 
 **Out of Scope**: changing a default for tone reasons (D22).
 
@@ -29,3 +29,5 @@ parent: ns4-4qrk
 2026-12-23: #948 (D337) is merged and D363 made the exact Ladder24 pole the default, but no re-run of the rate sweep is recorded in [host-rate-census](../docs/research/host-rate-census.md). Remaining: that re-run and the Danceflr Peak MW follow-up.
 
 2026-12-26 sweep: left: the `fw_parity_sweep --rates 44100,96000` re-run after the Ladder24 changes (needs the local factory bank; no result recorded) and the Danceflr Peak MW synth strip follow-up.
+
+2026-12-26 (D1600, PR 1600): re-census done. Noise, SUPER 2..4 and the Ladder24 (DC blocker, lowest pole, cutoff ceiling) no longer follow the host rate; 48 kHz unchanged. Open: ScissorSplit Whl at 44.1 kHz (would need an oversampled Ladder24 on hosts under 48 kHz).
