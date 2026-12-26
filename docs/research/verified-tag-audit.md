@@ -39,13 +39,13 @@ About 980 of 1389 lines have re-run firmware evidence. About 370 rest on a passi
 
 | Finding | Evidence | State |
 |---|---|---|
-| `fx/amp_eq.rs` "Direction VERIFIED by the vendor manual" should be EMPIRICAL | provenance rule: a manual is not firmware evidence | not edited, an open PR touches the file |
+| `fx/amp_eq.rs` "Direction VERIFIED by the vendor manual" should be EMPIRICAL | provenance rule: a manual is not firmware evidence | retagged EMPIRICAL, 2026-12-26 |
 | `sy_sample_loop::the_ring_runs_over_the_loop_end_without_a_cross_fade` fails: frame 21992 differs by 7.1e-8, limit 1e-8. It backs a VERIFIED line in `specs/synth-engine.md` | run with v1.66 images on `4a39194d` | cause not determined |
 | `sy_sample_flash::the_flash_route_sends_the_sy_the_same_voice_words_as_the_library_stand_in` fails: 23 voice words against 17 | same run | cause not determined; the local `eeprom-sample.bin` was built here and may differ from the author's |
 | White noise seeds 3 and 4 are used on every core; ORG core 1 holds 1 and 2, PNO core 2 holds 5 and 6 | image words, ARM voice pool run | default path, changes only the noise sequence |
 | `npno_level/fw_facts.rs` claims ten factory files; two were run | `--npno` takes one file | not edited |
 | `nord-sharc` `sharc_ref/two_frames.rs` passes without checking when `SY/core1_sram.bin` is missing | read and run | not edited |
-| Spec mirrors of the retags in `midi-and-control.md`, `organ-engine.md`, `synth-engine.md` | open PRs touch these files | to do after they merge |
+| Spec mirrors of the retags in `midi-and-control.md`, `synth-engine.md`, `effects-and-routing.md` | `organ-engine.md` states none of the retagged claims | done 2026-12-26 |
 
 ## 5. Gap: CI runs none of the image-gated checks
 
