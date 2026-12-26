@@ -22,7 +22,7 @@
 //! VERIFIED: the program file bits equal the edit value: file bit `1991..1992` (layer A, layer B
 //! `+96`) set to 0 / 1 / 2 reaches the Touch handler `0xC011AA2C` with the same index in 6 of 6
 //! program recalls (`tools/arm_program_load.py`, D99, `docs/research/piano-touch-curves.md` s4);
-//! the factory set reads 156 / 208 / 20 for 0 / 1 / 2 (`piano_touch_census`, no value 3).
+//! layer A of the factory set reads 156 / 208 / 20 for 0 / 1 / 2 (`piano_touch_census`, no value 3).
 //!
 //! VERIFIED: the firmware recall of every factory program holds the Touch the decoder reads, both
 //! layers: 384 of 384 programs, 768 of 768 layer values (332 / 414 / 22 for 0 / 1 / 2),

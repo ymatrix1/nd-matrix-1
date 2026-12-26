@@ -185,7 +185,12 @@ pub(super) fn super_table(wave: u8) -> &'static Super24Tables {
 /// One output sample of SUPER wave `wave` for the render increment `dt` (cycles per sample), SY
 /// increment `i_sy` and shape / Osc Ctrl value `ctrl`.
 pub fn super24_sample(st: &mut Super24State, wave: u8, dt: f32, i_sy: f32, ctrl: f32) -> f32 {
-    let t = super_table(wave);
+    sample_on(super_table(wave), st, dt, i_sy, ctrl)
+}
+
+/// [`super24_sample`] on an explicit table (the tests pin the boot table: the process-wide user
+/// tables change what `super_table` returns).
+fn sample_on(t: &Super24Tables, st: &mut Super24State, dt: f32, i_sy: f32, ctrl: f32) -> f32 {
     if !st.second {
         // VERIFIED (LLE): the stage pitch word `DM(-29, I2)` is the SY increment (C4: `0.0060203`)
         let f = i_sy;
@@ -220,7 +225,18 @@ pub fn super24_sample_words(
     ctrl: f32,
     w: &StageWords,
 ) -> (f32, f32) {
-    let t = super_table(wave);
+    words_on(super_table(wave), st, dt, i_sy, ctrl, w)
+}
+
+/// [`super24_sample_words`] on an explicit table.
+fn words_on(
+    t: &Super24Tables,
+    st: &mut Super24State,
+    dt: f32,
+    i_sy: f32,
+    ctrl: f32,
+    w: &StageWords,
+) -> (f32, f32) {
     if !st.second {
         let f = i_sy;
         let idx = band_index(f.min(0.5)).min(t.rows.len() / 4 - 1);
@@ -316,11 +332,12 @@ mod tests {
         let dt = 220.0 / 48_000.0;
         let mut out = Vec::new();
         for _ in 0..4000 {
-            let x = super24_sample(&mut a, 2, dt, 220.0 / 43_402.34, 0.5);
+            let t = tables();
+            let x = sample_on(t, &mut a, dt, 220.0 / 43_402.34, 0.5);
             assert!(x.is_finite() && x.abs() < 8.0, "{x}");
             assert_eq!(
                 x.to_bits(),
-                super24_sample(&mut b, 2, dt, 220.0 / 43_402.34, 0.5).to_bits()
+                sample_on(t, &mut b, dt, 220.0 / 43_402.34, 0.5).to_bits()
             );
             out.push(x);
         }
@@ -386,7 +403,7 @@ mod tests {
             }
             // the pitch word is the SY increment; a value held two samples steps half of it per sample
             let out: Vec<(f32, f32)> = (0..4)
-                .map(|_| super24_sample_words(&mut st, 2, 0.5 * pitch, pitch, s5, &w))
+                .map(|_| words_on(tables(), &mut st, 0.5 * pitch, pitch, s5, &w))
                 .collect();
             for (k, (x, y)) in out.iter().enumerate() {
                 let (mx, my) = (f32::from_bits(want[k]), f32::from_bits(want[4 + k]));

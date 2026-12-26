@@ -53,6 +53,7 @@ Canonical documentation for the **ND Matrix 1** project (interoperability, resea
 
 | Research Note | Focus |
 |---|---|
+| [research/remaining-work-2026-12-26.md](research/remaining-work-2026-12-26.md) | Everything still missing on 2026-12-26, by who can do it, with parallel work packages |
 | [research/ns4-backup-and-cbin-teardown.md](research/ns4-backup-and-cbin-teardown.md) | Empirical teardown of `Nord Stage 4 Factory Restore RevK v1.66.ns4b` (`product_id=46`, build `2934`, CBIN header layout, embedded bitstreams) |
 | [research/ns4-firmware-teardown.md](research/ns4-firmware-teardown.md) | Empirical teardown of `Update Nord Stage 4 OS v1.66.exe` (`RCDATA 101`, `ARM0` host MCU vs `DSPO`, `DSPS`, `DSPF` SHARC DSP images) |
 | [research/1to1-emulation-feasibility.md](research/1to1-emulation-feasibility.md) | Low-level (1:1) emulation blockers: firmware encryption vs compression, boot ROMs, chip IDs, sample codec |

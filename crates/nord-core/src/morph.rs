@@ -144,10 +144,10 @@ pub enum CrossfadeWidth {
 impl CrossfadeWidth {
     /// Half width in semitones each side of the split point.
     ///
-    /// VERIFIED: manual p.40 gives the crossfade settings as plus-minus 6 and plus-minus 12
-    /// semitones; the firmware path maps the same settings to 6 and 12 keys
-    /// (`zone_table::FADE_KEYS`, `engine/routing.rs`), checked by
-    /// `crossfade_half_widths_are_six_and_twelve_semitones`.
+    /// VERIFIED: the firmware maps the two settings to half widths of 6 and 12 keys
+    /// (`zone_table::FADE_KEYS`, ARM data read back by `tools/arm_zone_map.py --check`); manual p.40
+    /// gives plus-minus 6 and 12 semitones. `crossfade_half_widths_are_six_and_twelve_semitones`
+    /// only pins our literals.
     pub const fn half_semitones(self) -> f32 {
         match self {
             Self::Off => 0.0,

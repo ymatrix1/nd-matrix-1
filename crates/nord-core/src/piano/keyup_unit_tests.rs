@@ -5,9 +5,11 @@ use super::npno_level::{test_image, NpnoLevel};
 use super::{NpnoSound, PianoLayer, PianoSampleZone};
 use std::sync::Arc;
 
-/// VERIFIED (code path): a sound with a level model plays the note and its key-up sample in the
-/// same unit, the level word (`level_q23 / 2^23`). The firmware multiplies both words by the same
-/// hold gain (`smp-slew.md` s6), so their ratio is the firmware's whatever the sample scale is.
+/// A sound with a level model plays the note and its key-up sample in the same unit, the level
+/// word (`level_q23 / 2^23`); this test proves only that code path. VERIFIED apart from it: the
+/// firmware multiplies both words by the same hold gain (`smp-slew.md` s6, the key-up record's
+/// `F19` and `F-2` in `tools/arm_smp_slew_init.py capture`), so their ratio is the firmware's
+/// whatever the sample scale is.
 #[test]
 fn the_key_up_amplitude_is_the_record_level_word() {
     let image = test_image(60, &[(0, 0, 0), (2, -5, 0)], 0);

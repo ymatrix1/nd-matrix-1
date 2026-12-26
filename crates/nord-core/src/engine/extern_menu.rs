@@ -4,10 +4,10 @@
 //! Spec: `docs/specs/midi-and-control.md` section 2a.
 //!
 //! Provenance: the entries, their choices and the `On` default of the Device MIDI filters are
-//! `VERIFIED` against the manual text; the velocity curve shapes are the Aux KB ones (`ASSUMED`,
-//! `AuxVelocityCurve::map`); the CC numbers a forwarded device is sent as (Mod Wheel 1, Swell 4,
-//! Control Pedal 11, Volume Pedal 7) follow the manual's controller list on p.56 (`VERIFIED` for 4
-//! and 11; Mod Wheel 1 and Volume 7 are the General MIDI numbers, `ASSUMED`).
+//! `EMPIRICAL` (manual text, not compared with firmware); the velocity curve shapes are the Aux KB
+//! ones (`ASSUMED`, `AuxVelocityCurve::map`); the CC numbers a forwarded device is sent as (Mod
+//! Wheel 1, Swell 4, Control Pedal 11, Volume Pedal 7) follow the manual's controller list on p.56
+//! (`EMPIRICAL` for 4 and 11; Mod Wheel 1 and Volume 7 are the General MIDI numbers, `ASSUMED`).
 //! `echo_global` defaults to `true` here: in the hardware the default is Off because MIDI In and
 //! the keybed are different sources, but this emulator feeds both through `handle_midi`, so Off
 //! would silence every Extern layer for MIDI played into the engine. The setting only gates the

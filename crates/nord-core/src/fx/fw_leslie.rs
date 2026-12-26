@@ -26,6 +26,7 @@ pub struct Leslie<F: Fp> {
     /// writes these words: test `redundant_word_writes_change_nothing`).
     speed: Option<[u32; 3]>,
     drive: Option<u32>,
+    mic: Option<u32>,
     /// The 370 tap FIR0 tail of the cabinet (opt-in, [`Self::set_tail`]).
     tail: Option<LeslieTail>,
 }
@@ -50,6 +51,7 @@ impl<F: Fp> Leslie<F> {
             out: [[0.0; 2]; 2],
             speed: None,
             drive: None,
+            mic: None,
             tail: None,
         }
     }
@@ -63,6 +65,7 @@ impl<F: Fp> Leslie<F> {
         self.out = [[0.0; 2]; 2];
         self.speed = None;
         self.drive = None;
+        self.mic = None;
         if let Some(tail) = &mut self.tail {
             tail.clear();
         }
@@ -98,6 +101,19 @@ impl<F: Fp> Leslie<F> {
         if self.drive != Some(word) {
             self.core.set_drive_words(word);
             self.drive = Some(word);
+        }
+    }
+
+    /// Sets Close Mic as the ARM does for `Edt_OrgCom_kLeslieMicDistance_revB`: the `f32` word
+    /// 1.0 (close) or 0.0 (normal, the boot state) in `0xB2F8A` and `0xB2F8B`.
+    ///
+    /// VERIFIED: the ARM writes (`tools/arm_leslie_mic.py`). EMPIRICAL: 1 is Close (the edit's
+    /// value, and one hardware recording, `docs/research/leslie-close-mic.md`).
+    pub fn set_close_mic(&mut self, close: bool) {
+        let word = f32::from(u8::from(close)).to_bits();
+        if self.mic != Some(word) {
+            self.core.set_mic_words(word);
+            self.mic = Some(word);
         }
     }
 

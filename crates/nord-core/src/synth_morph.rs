@@ -87,7 +87,7 @@ fn active(p: &MorphParameter) -> bool {
 /// `(x - 53) << 24` from 54.5 (`54.4375 -> 0x02700000`, `54.5 -> 0x01800000`); the Horizon Whl
 /// wheel run sends the same words (`0x01800000` at 54.5, `0xF3800000` at 40.5), reproduced by
 /// `tools/morph_law_report.py` (`sender_knob`, test
-/// `cutoff_rows_reproduce_the_measured_horizon_words`). The DSP-side reading of the fractional
+/// `engine::tests_firmware_morph::firmware_cutoff_sender_drops_a_step_at_half_a_knob`). The DSP-side reading of the fractional
 /// word (geometric interpolation of the table) is `ASSUMED`.
 pub fn sender_norm(norm: f32) -> f32 {
     let knob = norm.clamp(0.0, 1.0) * 127.0;

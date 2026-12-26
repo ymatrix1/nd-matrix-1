@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Golden output words of the Leslie processor from the `sharc-fx` oracle, as Rust test data.
 
-Four scenarios with the LCG noise of `fx_leslie_run.lcg_words` (exact in `f32`): the rotor running
+Scenarios with the LCG noise of `fx_leslie_run.lcg_words` (exact in `f32`): the rotor running
 at the speed words the ARM sends (`0x22B00 / 0x26000 / 0x15D00`) and at 12 times those (the phase
 wraps several times), both with the frozen history ring (the state of the first oracle runs); the
 slow speed words with the pass routine's ring advance (4 words per call, re-based every 8
@@ -35,13 +35,19 @@ from fx_leslie_words import fnv
 DRIVE_ADDRS = (0xB2F2D, 0xB2F2E, 0xB2F31, 0xB2F32)
 #: `v = 31` (`B3 Chords n Solo` stores 2.44 of 10): `31 / 127` as `f32`.
 DRIVE_WORD = 0x3E79F3E8
-#: (name, speed multiplier, ring stride, ring period, drive word); stride 0 is the frozen ring.
+#: Mic Distance words `0xB2F8A / 0xB2F8B`: the ARM writes `f32` 0.0 or 1.0
+#: (`Edt_OrgCom_kLeslieMicDistance_revB`, `tools/arm_leslie_mic.py`).
+MIC_ADDRS = (0xB2F8A, 0xB2F8B)
+CLOSE_WORD = 0x3F800000
+#: (name, speed multiplier, ring stride, ring period, drive word, mic word); stride 0 is the
+#: frozen ring.
 SCENARIOS = (
-    ("SLOW", 1, 0, 0, 0),
-    ("X12", 12, 0, 0, 0),
-    ("RESET8", 1, 4, 8, 0),
-    ("ADV", 1, 4, 0, 0),
-    ("DRIVE", 1, 0, 0, DRIVE_WORD),
+    ("SLOW", 1, 0, 0, 0, 0),
+    ("X12", 12, 0, 0, 0, 0),
+    ("RESET8", 1, 4, 8, 0, 0),
+    ("ADV", 1, 4, 0, 0, 0),
+    ("DRIVE", 1, 0, 0, DRIVE_WORD, 0),
+    ("CLOSE", 1, 4, 0, 0, CLOSE_WORD),
 )
 CALLS = 2000
 KEEP = 64
@@ -56,6 +62,7 @@ def oracle_outputs(
     stride: int = 0,
     period: int = 0,
     drive: int = 0,
+    mic: int = 0,
 ) -> list[int]:
     """Output words of every call (four per call) with the LCG input."""
     lc.MULT[0] = mult
@@ -63,6 +70,8 @@ def oracle_outputs(
     extra += ring.ring_pokes(calls, stride, period, second=True)
     if drive:
         extra += [t for a in DRIVE_ADDRS for t in ("--poke", f"0:{a:#x}={drive:#x}")]
+    if mic:
+        extra += [t for a in MIC_ADDRS for t in ("--poke", f"0:{a:#x}={mic:#x}")]
     args = lr.build_args(script, calls, extra, lcg=True)
     with tempfile.NamedTemporaryFile("w", suffix=".args", delete=False) as f:
         f.write("\n".join(args))
@@ -104,9 +113,9 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
         f"pub(super) const CALLS: usize = {CALLS};",
         "",
     ]
-    for name, mult, stride, period, drive in SCENARIOS:
+    for name, mult, stride, period, drive, mic in SCENARIOS:
         words = oracle_outputs(
-            ns.pno_core1, ns.script, mult, CALLS, ns.binary, stride, period, drive
+            ns.pno_core1, ns.script, mult, CALLS, ns.binary, stride, period, drive, mic
         )
         out.append(rust(name, mult, words, drive))
     out += [
@@ -121,6 +130,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
         f"        assert_eq!(RESET8_FIRST.len(), {4 * KEEP});",
         f"        assert_eq!(ADV_FIRST.len(), {4 * KEEP});",
         f"        assert_eq!(DRIVE_FIRST.len(), {4 * KEEP});",
+        f"        assert_eq!(CLOSE_FIRST.len(), {4 * KEEP});",
+        "        assert_ne!(ADV_FNV, CLOSE_FNV);",
         "        assert_ne!(SLOW_FNV, DRIVE_FNV);",
         "        assert_eq!(X12_MULT, 12 * SLOW_MULT);",
         "        assert_ne!(SLOW_FNV, X12_FNV);",

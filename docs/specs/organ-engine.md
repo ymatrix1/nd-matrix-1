@@ -448,7 +448,7 @@ Research: [organ-percussion-path](../research/organ-percussion-path.md), D284. W
 
 ### 3.4 Key Click & Crosstalk
 
-- **Key Click:** On note-on and note-off, a short $2.5\text{ ms}$ bandpass-filtered impulse burst ($f_c \approx 1.8\text{ kHz}$) simulates physical palladium contact bounce.
+- **Key Click:** On note-on and note-off, a short $2.5\text{ ms}$ bandpass-filtered impulse burst ($f_c \approx 1.8\text{ kHz}$) simulates physical palladium contact bounce. An active B3 processor stage (`--b3-processor on`) gets no burst: its own key transient is the firmware's (D1619).
 - **Switch (D345):** `--organ-key-click on|off` (`render_opts_organ_click.rs`, default unchanged = on) switches the click of both organ layers for A/B work. Status ASSUMED (TD-04): against the LLE organ lane (the firmware chip before the FX chip) the click is 16.9 to 21.8 dB of a 32 to 41 dB gap in 2 to 8 kHz, against the hardware B3 clip the render without it is darker above 1.5 kHz ([organ-hf-gap](../research/organ-hf-gap.md)).
 - **Tonewheel Crosstalk:** Adjacent pickup coils bleed at $-42\text{ dB}$ (`vintage_level` scalable), adding subtle warm sub-harmonics. ASSUMED, on the B3 model's wheel buses; with the firmware law of 3.4.1 active it is bypassed.
 
@@ -535,6 +535,7 @@ Firmware strings confirm the dedicated `LeslieHorn` and `Rotary Mic Distance` pa
    - **System menu Low / Normal / High** (Horn / Rotor Speed and Acceleration): VERIFIED ARM tables, horn slow 0.74 / 0.80 / 0.86 and fast 6.5 / 7.0 / 7.5 Hz, rotor slow 0.65 / 0.73 / 0.76 and fast 5.7 / 6.4 / 6.65 Hz, steps per update horn 0.03 / 0.06 / 0.12, rotor up 0.006 / 0.01 / 0.02 and down 0.012 / 0.0218 / 0.024 (`organ/rotor_choices.rs`, [leslie-settings](../research/leslie-settings.md)).
 4. **Doppler Pitch, Mic Placement & Cabinet Reflections:**
    - **Mic Distance (`rotary_close_mic`):** `Close` yields deeper horn Doppler excursion ($\pm 0.55\text{ ms}$) and narrower beaming with subtle baffle reflections (`0.05`); `Normal` uses $\pm 0.35\text{ ms}$ excursion and stronger stereo cabinet early reflections (`0.18` cross-taps at $3.4\text{ ms}$ / $4.6\text{ ms}$).
+     On `--leslie firmware` the setting writes the ARM's own words instead: `f32` 1.0 (close) or 0.0 to PNO core 1 `0xB2F8A` / `0xB2F8B` (VERIFIED writes and oracle output, [leslie-close-mic](../research/leslie-close-mic.md)).
    - **Mic Angle (`rotary_mic_angle_deg`):** Virtual stereo microphone angular separation ($0^\circ..180^\circ$, default $120^\circ$).
    - **Stop Mode (`rotary_stop_mode` / `RotarySpeed::Stop`):** Smoothly brakes both horn and drum rotors to zero rotational speed. `rotary_stop_angle` (`0` Free, `1..=6`) picks the rest position they settle at; Free keeps the phase they stopped at ([effects-and-routing](effects-and-routing.md) 2.7b).
 

@@ -38,7 +38,7 @@ impl Stage4Engine {
         self.organ_a.octave_shift = org.layer_a_octave.clamp(-2, 2);
         self.organ_b.octave_shift = org.layer_b_octave.clamp(-2, 2);
         // Each layer has its own percussion set (the panel shows the focused layer's LEDs).
-        // VERIFIED against the demo video (`B3 Chords n Solo`, A:14, 3:56): the panel with layer B
+        // EMPIRICAL: the demo video (`B3 Chords n Solo`, A:14, 3:56): the panel with layer B
         // focused lights ON and 3RD only = the stored layer B flags (A: off, soft, fast, 3rd).
         for (organ, vib_on, perc) in [
             (

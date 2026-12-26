@@ -51,8 +51,10 @@ pub const TONE_TARGETS: [[f32; 2]; 9] = [
 /// by `VoxSource` (`OUTPUT_LEVEL`), so this module stays comparable to the golden model.
 const GAIN_WORD: f32 = 1.0;
 
-/// VERIFIED (image parameter block, `sharc-chain --dump 0xE2CC0:64`): section coefficients
-/// `(a0, a1, b0, b1)` per firmware frame. Section 1 is a DC-blocking high-pass
+/// VERIFIED to 1.4e-4 absolute, not bit exact: section coefficients `(a0, a1, b0, b1)` per
+/// firmware frame, hand copied to about 4 digits from the image words `DM 0xE2CC4..`,
+/// `0xE2CE4..`, `0xE2D04..` of PNO core 1 (`tests::the_sections_are_near_the_image_words`,
+/// needs `NS4_WAVE_TABLES`). Section 1 reads `0.989058, -0.994529, 0.994529` in the image. Section 1 is a DC-blocking high-pass
 /// (`y = 0.9944 (x - x') + 0.9891 y'`), sections 2 and 3 low-passes with DC gain 0.957.
 pub const SECTIONS: [[f32; 4]; 3] = [
     [0.9891, -0.9944, 0.9944, 0.0],
@@ -257,6 +259,27 @@ mod tests {
             // 43 kHz warp above
             let tol = if hz > 8000.0 { 0.35 } else { 0.06 };
             assert!((a / b - 1.0).abs() < tol, "{hz} Hz: {a} vs {b}");
+        }
+    }
+
+    #[test]
+    fn the_sections_are_near_the_image_words() {
+        use crate::dsp_image::{self, ldr};
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            return;
+        };
+        let (code, _) = dsp_image::bank0_code_and_version(path.as_ref()).unwrap();
+        let pno = dsp_image::image_of(&code, dsp_image::PNO).unwrap();
+        let sram = ldr::core_sram(pno, 0).unwrap();
+        for (base, coef) in [0xE_2CC4, 0xE_2CE4, 0xE_2D04].into_iter().zip(SECTIONS) {
+            for (i, c) in (0..).zip(coef) {
+                let image = f32::from_bits(ldr::dm_word(&sram, base + i));
+                assert!(
+                    (image - c).abs() < 1.4e-4,
+                    "DM {:#x}: {image} {c}",
+                    base + i
+                );
+            }
         }
     }
 
