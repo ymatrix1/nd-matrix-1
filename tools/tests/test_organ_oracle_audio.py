@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import argparse
+
 import ns4_oracle_compare as cmpmod
 import numpy as np
 import organ_bank_ref as ob
@@ -113,3 +115,35 @@ def test_cli_golden_prints_rust_constants(capsys):
     assert oa.main(["golden"]) == 0
     out = capsys.readouterr().out
     assert "COPY_INCS" in out and "OUT_EXACT" in out and "OUT_DETUNED" in out
+
+
+def test_verify_fails_on_a_pre_update_ramp(tmp_path, monkeypatch):
+    image = tmp_path / "sram.bin"
+    image.write_bytes(b"")
+    monkeypatch.setattr(oa.ob, "read_words", lambda *_: oa.ob.x_table_words())
+    args = argparse.Namespace(image=str(image), exe="", notes="60", drawbars="888000000")
+    args.frames = 128
+
+    def oracle(lag):
+        def run(_exe, _image, pokes, calls):
+            detuned = run.calls % 2 == 1
+            run.calls += 1
+            gains = oa.GAINS_DETUNED if detuned else oa.GAINS_EXACT
+            weights = oa.chord_weights([60], oa.drawbar_digits("888000000"))
+            post = oa.smoothed
+            if lag:
+                oa.smoothed = lambda t, f: t * (1.0 - oa.SMOOTH_OLD ** np.arange(f))
+            try:
+                return oa.model_render(
+                    oa.ob.x_table_words(), oa.increments(detuned), weights, gains, 1.0, 2 * calls
+                )
+            finally:
+                oa.smoothed = post
+
+        run.calls = 0
+        return run
+
+    monkeypatch.setattr(oa, "run_oracle", oracle(False))
+    assert oa.cmd_verify(args) == 0
+    monkeypatch.setattr(oa, "run_oracle", oracle(True))
+    assert oa.cmd_verify(args) == 1

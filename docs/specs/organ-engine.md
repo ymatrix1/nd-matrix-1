@@ -529,7 +529,7 @@ Firmware strings confirm the dedicated `LeslieHorn` and `Rotary Mic Distance` pa
 ### Signal Flow
 
 1. **Tube Overdrive Preamp:** Asymmetric soft-clipping waveshaper (`tanh(drive * x) + 0.1 * x^2`).
-2. **800 Hz Linkwitz-Riley Crossover (`ROTARY_CROSSOVER_HZ`):** Verified against `ARM0` (`0x0db130` / `0x0e0098`), splits the signal into the **Treble Horn** ($\ge 800\text{ Hz}$) and **Bass Rotor Drum** ($< 800\text{ Hz}$), with `ROTARY_BASS_HORN_BALANCES` (`70/30 .. 30/70` from OS v1.66 `0x2c20d8`).
+2. **800 Hz Linkwitz-Riley Crossover (`ROTARY_CROSSOVER_HZ`):** The 800.0 literal sits at `0xC00DB130` of the v1.66 ARM code (`bank0_CODE`); that it is this crossover is ASSUMED. It splits the signal into the **Treble Horn** ($\ge 800\text{ Hz}$) and **Bass Rotor Drum** ($< 800\text{ Hz}$), with `ROTARY_BASS_HORN_BALANCES` (`70/30 .. 30/70` from OS v1.66 `0x2c20d8`).
 3. **Independent Rotational Ballistics:**
    - **Slow (Chorale):** Horn = 0.7873 Hz, Bass Drum = 0.7185 Hz (VERIFIED: the ARM state block 0.80 / 0.73 Hz times `F / 44,100`, [fx-leslie](../research/fx-leslie.md) s11; `organ/rotor_arm.rs`).
    - **Fast (Tremolo):** Horn = 6.8892 Hz, Bass Drum = 6.2987 Hz (VERIFIED: ARM 7.0 / 6.4 Hz times `F / 44,100`).

@@ -4,7 +4,7 @@
 //! section 5 (captured Vox key-down flags and weight messages, 24 keys 21..108, table
 //! `docs/research/data/keydown-vox-flags.csv`). A key-down sets one flag per footage slot `s` at
 //! row `fold(key - 36 + SLOT_OFFSETS[s])` and sends `DM(0x95E46 + row) = sum of the level slots of
-//! the flagged slots`; there is no velocity (VERIFIED negative, `keydown-zones.md` section 4).
+//! the flagged slots`; there is no velocity (EMPIRICAL: ARM run, `keydown-zones.md` section 4).
 
 /// Semitone offset of each of the 20 footage slots (slot 2, the 8', lands on row `key - 24`).
 ///

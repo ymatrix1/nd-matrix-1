@@ -93,7 +93,8 @@ impl LaneMixer {
 
     /// Advances one engine sample and returns the matrix `[[x<-copy0, x<-copy1],
     /// [y<-copy0, y<-copy1]]` scaled by the smoothed level. Post-update values are used, as in
-    /// the firmware (VERIFIED: sentinel-word run).
+    /// the firmware (VERIFIED: the ramp of the mix stage in the oracle,
+    /// `python tools/organ_oracle_audio.py verify`, rel rms 1.6e-6; pre-update is 4.7e-2 off).
     pub fn step(&mut self) -> [[f32; 2]; 2] {
         if !self.settled {
             let k = self.keep;

@@ -89,9 +89,15 @@ impl FwPercEnv {
     }
 
     pub(super) fn gain(&self) -> f32 {
-        let e = self.e.max(0.0) as f32;
-        e * e
+        gain_of(self.e)
     }
+}
+
+/// The partial's gain for the envelope word `e`: its square, negative values muted
+/// (`b3_bass_fw::perc_env_oracle::the_partial_follows_the_squared_envelope`).
+pub(in crate::organ) fn gain_of(e: f64) -> f32 {
+    let e = e.max(0.0) as f32;
+    e * e
 }
 
 impl OrganLayer {

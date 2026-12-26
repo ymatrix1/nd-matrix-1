@@ -122,12 +122,14 @@ pub const ORGAN_CHAIN_GAIN_WORD: f32 = 1.6;
 /// lane after the chain word (D189): the oracle lane is linear in `0xB2EDE * 0xB2FF0 * 0xB301D`
 /// (`0xB301D` is 1.0 in every captured program), and the earlier chain law missed it.
 ///
-/// VERIFIED (run, D189): `arm_dsp_capture.py one` on `B3 Chords n Solo`, `B3 Jazz Split`,
-/// `B3 Old Forest`, `Vintage Vox J3`, `Space Drama II`, `Cathedral Pipes` writes `0x3FA66666` to
-/// `0xB2FF0` / `0xB2FF1` (sender `0xC022E3E8` / `0xC022E288`, tick 234); the piano programs
-/// (`Velvet Grand`, `White Grand`) do not write those two words. `sharc-sys --pno --lane 2:0` with
-/// the real boot and load streams: lane RMS `0.058359` as captured (`1.0119 * 1.3`), `0.044362`
-/// with both words 1.0 (ratio 1.3155 = `1.0119 * 1.3`), zero with either word 0.
+/// VERIFIED (run): `lle_engine_run --dump-msgs` on `B3 Chords n Solo`, `Cathedral Pipes`,
+/// `Vintage Vox J3` and `Farfisa II` shows `0x3FA66666` written to `0xB2FF0` / `0xB2FF1`.
+/// EMPIRICAL (run, D189, not repeated): `arm_dsp_capture.py one` on `B3 Jazz Split`,
+/// `B3 Old Forest` and `Space Drama II` writes the same word (sender `0xC022E3E8` /
+/// `0xC022E288`, tick 234) and the piano programs (`Velvet Grand`, `White Grand`) do not write
+/// those two words; `sharc-sys --pno --lane 2:0` with the real boot and load streams gives lane
+/// RMS `0.058359` as captured (`1.0119 * 1.3`), `0.044362` with both words 1.0 (ratio 1.3155),
+/// zero with either word 0.
 pub const ORGAN_SECOND_GAIN_WORD: f32 = 1.3;
 
 /// Engine gain on an oracle-faithful organ bank output (swell and level 1) that follows the
@@ -361,7 +363,8 @@ mod tests {
 
     #[test]
     fn swell_word_is_full_scale_at_127_and_squares_in_between() {
-        assert!((swell_word(127) - 1.0).abs() < 1e-6);
+        // the LLE holds this word with CC 4 = 127 (`--probe pno1:0xb44cd:1`)
+        assert_eq!(swell_word(127).to_bits(), 0x3F7F_FFFE);
         assert_eq!(swell_word(0), 0.0);
         let ratio = swell_word(64) / swell_word(32);
         assert!((ratio - 4.0).abs() < 1e-5, "{ratio}");
@@ -552,5 +555,19 @@ mod tests {
         o.output_level = OutputLevel::ModelDefault;
         o.tonewheel_source = ToneWheelSource::Legacy;
         assert_eq!(o.level_law(), OutputLevel::Legacy);
+    }
+
+    /// The third factor of the chain law: the FX Core1 master gain word `DM 0xB651A` of the
+    /// image of the user's OS update file.
+    #[test]
+    fn the_chain_laws_fx_word_is_the_image_word() {
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            return;
+        };
+        let (code, _) = crate::dsp_image::bank0_code_and_version(path.as_ref()).unwrap();
+        let fx = crate::dsp_image::image_of(&code, 0).unwrap();
+        let sram = crate::dsp_image::ldr::core_sram(fx, 0).unwrap();
+        let word = crate::dsp_image::ldr::dm_word(&sram, 0xB_651A);
+        assert_eq!(word, crate::piano::downstream::FX_MASTER_GAIN_WORD);
     }
 }

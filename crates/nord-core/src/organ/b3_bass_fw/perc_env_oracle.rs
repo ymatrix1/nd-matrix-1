@@ -235,5 +235,6 @@ fn the_partial_follows_the_squared_envelope() {
     let base = rms(&Case::frozen(blk, &[]).partial(&image, WEIGHT));
     let half = rms(&Case::frozen(blk, &[(ENV, 0.5f32.to_bits())]).partial(&image, WEIGHT));
     let got = half / base;
-    assert!((got - 0.25).abs() < 0.01, "{got}");
+    let want = f64::from(crate::organ::percussion_fw_env::gain_of(0.5));
+    assert!((got - want).abs() < 0.01, "{got} {want}");
 }
