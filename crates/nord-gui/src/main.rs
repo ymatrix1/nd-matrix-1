@@ -223,6 +223,7 @@ impl Stage4App {
             program_performance: cli.firmware.program_performance,
             ..standalone_panel()
         };
+        state.program_ui.clock.legacy_tap = !cli.firmware.tap_tempo;
         nord_gui::modern_ui::menu_persist::restore_menu(
             &saved_menu,
             &mut state.program_ui.menu,

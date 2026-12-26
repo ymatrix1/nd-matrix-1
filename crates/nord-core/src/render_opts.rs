@@ -564,6 +564,10 @@ pub struct FirmwareOptions {
     /// `--legacy-program-transpose` opts out;
     /// not part of `--firmware-all`).
     pub program_transpose: bool,
+    /// Master Clock tap tempo by the firmware's rule (D1617, default on): four taps, the mean of
+    /// the last four intervals, at most 240 BPM. `--legacy-tap-tempo` and `--legacy-all` restore
+    /// the older rule. Live input only: no render changes.
+    pub tap_tempo: bool,
     /// `--firmware-master-stage`: `MasterBus::firmware_output` (opt-in, D1081; not part of
     /// `--firmware-all`).
     pub master_stage: bool,
@@ -980,6 +984,7 @@ impl Default for FirmwareOptions {
             piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
+            tap_tempo: true,
             master_stage: false,
             output_limiter: true,
             master_volume_smooth: true,
@@ -1169,6 +1174,7 @@ impl FirmwareOptions {
             pedal_cc64: false,
             control_laws: ControlLaws::OFF,
             program_transpose: false,
+            tap_tempo: false,
             piano_soft_pedal: false,
             piano_pedal_restrike: false,
             legacy_vox: true,
@@ -1251,6 +1257,7 @@ impl FirmwareOptions {
             piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
+            tap_tempo: true,
             master_stage: false,
             // not a firmware behaviour, so --firmware-all keeps it
             output_limiter: true,
@@ -1602,6 +1609,9 @@ impl FirmwareOptions {
         o.program_transpose |= has("--firmware-program-transpose");
         if has("--legacy-program-transpose") {
             o.program_transpose = false;
+        }
+        if has("--legacy-tap-tempo") {
+            o.tap_tempo = false;
         }
         o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
         o.piano_dyn_comp_law |= has("--firmware-piano-dyn-comp-law");
@@ -2048,6 +2058,7 @@ impl FirmwareOptions {
         engine.piano_a.firmware_bus_scale = self.piano_bus_scale;
         engine.piano_b.firmware_bus_scale = self.piano_bus_scale;
         engine.firmware_program_transpose = self.program_transpose;
+        engine.pedals.triple.tap.legacy = !self.tap_tempo;
         engine.piano_a.firmware_touch = self.piano_touch;
         engine.piano_b.firmware_touch = self.piano_touch;
         engine.piano_a.firmware_slew = self.piano_slew;
@@ -2222,6 +2233,7 @@ impl FirmwareOptions {
     pub fn apply_exact(&self, engine: &mut Stage4Engine) {
         let tone = self.tone_source.unwrap_or(ToneWheelSource::ModelDefault);
         let filter = self.filter_engine.unwrap_or(FilterEngine::Zdf);
+        engine.pedals.triple.tap.legacy = !self.tap_tempo;
         let chain = self.synth_chain.unwrap_or(SynthChain::FirmwareStrip);
         engine.organ_a.tonewheel_source = tone;
         engine.organ_b.tonewheel_source = tone;
@@ -2886,6 +2898,9 @@ impl FirmwareOptions {
         }
         if !self.output_limiter {
             parts.push("legacy-output-limiter".into());
+        }
+        if !self.tap_tempo {
+            parts.push("legacy-tap-tempo".into());
         }
         if !self.master_volume_smooth {
             parts.push("legacy-master-volume-step".into());
@@ -3712,6 +3727,19 @@ mod tests {
             !d.contains("legacy-piano-touch") && !d.contains("legacy-arp"),
             "{d}"
         );
+    }
+
+    #[test]
+    fn the_firmware_tap_tempo_is_the_default_and_legacy_opts_out() {
+        assert!(FirmwareOptions::default().tap_tempo);
+        assert!(!FirmwareOptions::legacy_all().tap_tempo);
+        let off = from_args_no_env(&args(&["--legacy-tap-tempo"])).unwrap();
+        assert!(!off.tap_tempo && off.summary().contains("legacy-tap-tempo"));
+        let mut e = Stage4Engine::new(48_000.0);
+        off.apply_to(&mut e);
+        assert!(e.pedals.triple.tap.legacy);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(!e.pedals.triple.tap.legacy);
     }
 
     #[test]

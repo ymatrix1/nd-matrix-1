@@ -82,6 +82,7 @@ mod snapshot;
 mod sound_init;
 mod split_edit;
 mod sustain_hold;
+pub mod tap_tempo;
 mod telemetry;
 mod telemetry_cell;
 #[cfg(test)]

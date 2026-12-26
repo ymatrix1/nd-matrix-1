@@ -282,10 +282,13 @@ mod tests {
         assert_eq!(e.master_clock.bpm, 120.0, "no tap while PEDAL TAP is off");
         ProgramEdit::PedalTap(true).apply(&mut e);
         press(&mut e);
-        for _ in 0..30_000 {
-            e.render_frame_multi();
+        // four taps, 30000 frames at 48 kHz = 0.625 s apart -> 96 BPM
+        for _ in 0..3 {
+            for _ in 0..30_000 {
+                e.render_frame_multi();
+            }
+            press(&mut e);
         }
-        press(&mut e); // 30000 frames at 48 kHz = 0.625 s -> 96 BPM
         assert!(
             (e.master_clock.bpm - 96.0).abs() < 0.5,
             "{}",

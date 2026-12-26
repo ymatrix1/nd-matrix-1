@@ -8,8 +8,16 @@ use super::model::KbsMode;
 pub const TAP_RESET_MS: u32 = 2000;
 /// Taps needed before a tempo is derived (manual p.40: "a minimum of four times").
 pub const MIN_TAPS: usize = 4;
-/// Tempo range of the engine clock.
+/// Tempo range of the dial.
 pub const BPM_RANGE: (f32, f32) = (30.0, 300.0);
+/// Fastest tapped tempo.
+///
+/// VERIFIED (ARM, OS v1.66, `tools/arm_tap_tempo.py`): a faster series stops at 240 BPM.
+pub const TAP_MAX_BPM: f32 = 240.0;
+/// Taps kept: four intervals.
+///
+/// VERIFIED (ARM, OS v1.66, `tools/arm_tap_tempo.py`, the five and eleven tap cases).
+const TAP_WINDOW: usize = 5;
 
 /// Master Clock panel state.
 #[derive(Debug, Clone, PartialEq)]
@@ -18,6 +26,8 @@ pub struct ClockUi {
     pub kbs: KbsMode,
     /// Beat `0..4` of the engine clock (the lit box of the Master Clock popup).
     pub beat: u8,
+    /// `--legacy-tap-tempo`: average seven intervals and allow 300 BPM.
+    pub legacy_tap: bool,
     last_step: Option<u8>,
     taps: [u32; 8],
     count: usize,
@@ -29,6 +39,7 @@ impl Default for ClockUi {
             bpm: 120.0,
             kbs: KbsMode::Off,
             beat: 0,
+            legacy_tap: false,
             last_step: None,
             taps: [0; 8],
             count: 0,
@@ -42,7 +53,12 @@ impl ClockUi {
         if self.count > 0 && now_ms.saturating_sub(self.taps[self.count - 1]) > TAP_RESET_MS {
             self.count = 0;
         }
-        if self.count == self.taps.len() {
+        let (window, max) = if self.legacy_tap {
+            (self.taps.len(), BPM_RANGE.1)
+        } else {
+            (TAP_WINDOW, TAP_MAX_BPM)
+        };
+        while self.count >= window {
             self.taps.copy_within(1.., 0);
             self.count -= 1;
         }
@@ -56,7 +72,7 @@ impl ClockUi {
         if avg <= 0.0 {
             return None;
         }
-        self.bpm = (60_000.0 / avg).clamp(BPM_RANGE.0, BPM_RANGE.1);
+        self.bpm = (60_000.0 / avg).clamp(BPM_RANGE.0, max);
         Some(self.bpm)
     }
 
@@ -164,9 +180,26 @@ mod tests {
         for i in 0..12 {
             c.tap(i * 100); // 600 bpm requested
         }
-        assert_eq!(c.bpm, BPM_RANGE.1);
+        assert_eq!(c.bpm, TAP_MAX_BPM);
+        assert_eq!(c.dial(1000), BPM_RANGE.1);
         assert_eq!(c.dial(-1000), BPM_RANGE.0);
         assert_eq!(c.dial(1), 31.0);
+    }
+
+    #[test]
+    fn a_tempo_is_the_mean_of_the_last_four_intervals() {
+        // 600 ms apart, then 500 ms: legacy still averages the older intervals
+        let times = [0, 600, 1200, 1800, 2400, 2900, 3400, 3900, 4400];
+        for (legacy, want) in [(false, 120.0), (true, 60_000.0 * 7.0 / 3800.0)] {
+            let mut c = ClockUi {
+                legacy_tap: legacy,
+                ..ClockUi::default()
+            };
+            for t in times {
+                c.tap(t);
+            }
+            assert!((c.bpm - want).abs() < 0.01, "{legacy} {}", c.bpm);
+        }
     }
 
     #[test]

@@ -37,7 +37,7 @@ Verdicts:
 | Item | Verdict | Evidence | Port |
 |---|---|---|---|
 | OQ65 tempo range | **FW**: 30..240 on the panel | the MASTER CLOCK dial stops at 30 and 240 (once); `Edt_Com_kMasterClockRate` is 30..240 ([arm-edit-params](arm-edit-params.csv)). 285 is only the width of the program field | the dial still goes to 300 |
-| Tap tempo | **FW**: four taps, mean of the intervals, at most 240 | taps on the booted ARM MASTER CLOCK key at chosen timer values. Run; the check is not in this tree, PR 1617 adds it | PR 1617 |
+| Tap tempo | **FW**: four taps, mean of the intervals, at most 240 | taps on the booted ARM MASTER CLOCK key at chosen timer values. Run; `tools/arm_tap_tempo.py` ([master-clock-tap](master-clock-tap.md)): the mean of the last four intervals | D1617, `--legacy-tap-tempo` opts out |
 | OQ65 KB Sync | **FW**: `Off`, `Soft`, `Hard`. Hard restarts on the first key after all keys were up; Soft only if at least one beat passed since the last key up | run of `0xC023B3DC` and `0xC023CB40`, 21 cases (once) | the engine restarts on value 2 only; value 1 is not modelled |
 | OQ65 external MIDI clock | **FW**: 25..397 BPM accepted; 0.96 old + 0.04 new, median of 3 for outliers, snap after a consistent window | handler `0xC023D914`, run; the window rule partly from the listing (once) | the engine takes a one beat mean (`ASSUMED`, D1573) |
 | OQ13 double tap | **FW**: 300 ms, press to press | the word 300 counts units of 24 ticks of the 24 kHz timer, `0xC007B204` (once) | `DOUBLE_TAP_MS` is already 300 |
