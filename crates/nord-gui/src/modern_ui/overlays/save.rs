@@ -12,6 +12,8 @@ pub fn render_save_modal(
     state: &mut Stage4PanelState,
     modern: &mut ModernUiState,
 ) {
+    // Runs every frame, open or not, before the footer toast is painted.
+    super::show_program_message(state, modern, ctx.input(|i| i.time));
     if !modern.save_modal_open {
         return;
     }

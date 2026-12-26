@@ -244,6 +244,12 @@ fn page_titles_and_labels_use_the_firmware_wording() {
     let titles: Vec<&str> = all_pages().iter().map(|p| p.title).collect();
     for want in [
         "OUTPUT OVERVIEW",
+        "Bus Output Channels",
+        "Organ Output Channel",
+        "Piano Output Channel",
+        "Synth Output Channel",
+        "Global Channel",
+        "Control Change Type",
         "PEDAL OVERVIEW",
         "MIDI OVERVIEW",
         "Reset all settings",
@@ -264,6 +270,8 @@ fn page_titles_and_labels_use_the_firmware_wording() {
         "Rotary Bass/Horn level",
         "Rotary Rotor Acc.",
         "Sw A",
+        "Control Change Mode",
+        "Device Change Mode",
     ] {
         assert!(labels.contains(&want), "missing item label {want:?}");
     }
