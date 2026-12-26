@@ -300,8 +300,8 @@ def test_analyze_ranks_by_programs_then_uses():
     assert rows["synth.osc.fm"]["programs"] == 1
     counts = [(r["programs"], r["uses"]) for r in out["rules"]]
     assert counts == sorted(counts, key=lambda x: (-x[0], -x[1]))
-    assert out["with_gap"] == 3 and out["with_unmodelled"] == 1
-    assert out["areas"]["synth"] == {"programs_using": 2, "with_gap": 2, "with_unmodelled": 1}
+    assert out["with_gap"] == 3 and out["with_unmodelled"] == 0
+    assert out["areas"]["synth"] == {"programs_using": 2, "with_gap": 2, "with_unmodelled": 0}
 
 
 def test_main_writes_counts_and_no_program_names(tmp_path):

@@ -125,6 +125,7 @@ def moved(base: dict, new: dict) -> bool:
 
 def engines_of(name: str) -> set[str]:
     """Engines whose programs switch `name` can change; empty means every program."""
+    name = name.removeprefix("legacy-")
     if name.startswith("synth-"):
         return {"synth", "sample"}
     if name.startswith("sample-"):

@@ -24,6 +24,8 @@ fn peak(panel: u8) -> f32 {
 /// Peak of one note of ANALOG SUPER wave `wave`: with `words`, on the Unison word path.
 fn super_peak(wave: u8, words: bool) -> f32 {
     let mut s = SynthLayer::new(48_000.0);
+    // the Drive stage (default on) would compress the table levels compared here
+    s.fw_filter_drive = false;
     s.chain = SynthChain::FirmwareStrip;
     s.filter_on = false;
     s.osc_mode = SynthOscMode::Analog;

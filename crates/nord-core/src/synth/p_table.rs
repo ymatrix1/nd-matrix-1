@@ -439,6 +439,8 @@ mod tests {
     fn rms(table: Option<PTable>, wave: PWave, stage: Option<super::super::FwStage>) -> f32 {
         use super::super::{SynthChain, SynthLayer, VaWaveform};
         let mut s = SynthLayer::new(48_000.0);
+        // the Drive stage (default on) would compress the level measured here
+        s.fw_filter_drive = false;
         s.chain = SynthChain::FirmwareStrip;
         s.filter_on = false;
         s.waveform = VaWaveform::Saw;

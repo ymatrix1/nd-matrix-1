@@ -1112,6 +1112,7 @@ impl FirmwareOptions {
             synth_res_smooth: false,
             synth_pure_waves: false,
             synth_stage3: false,
+            synth_fw_fm: false,
             synth_knob_words: false,
             synth_fm_unison: false,
             synth_fixed_osc_ctrl: false,
@@ -3294,10 +3295,12 @@ mod tests {
 
     #[test]
     fn the_unison_sync_flag_reaches_the_three_synth_layers() {
-        assert!(!from_args_no_env(&[]).unwrap().synth_unison_sync);
+        assert!(from_args_no_env(&[]).unwrap().synth_unison_sync);
+        let off = from_args_no_env(&args(&["--legacy-synth-unison-sync"])).unwrap();
+        assert!(!off.synth_unison_sync);
+        assert!(off.summary().contains("legacy-synth-unison-sync"));
         let o = from_args_no_env(&args(&["--synth-unison-sync"])).unwrap();
         assert!(o.synth_unison_sync);
-        assert!(o.summary().contains("unison-sync"));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
         assert!(e.synth_a.unison_sync && e.synth_b.unison_sync && e.synth_c.unison_sync);
@@ -3886,20 +3889,21 @@ mod tests {
     }
 
     #[test]
-    fn synth_fw_fm_is_opt_in_and_reaches_every_synth_layer() {
-        assert!(!FirmwareOptions::default().synth_fw_fm);
-        assert!(!FirmwareOptions::firmware_all().synth_fw_fm);
+    fn synth_fw_fm_is_on_by_default_and_has_a_legacy_opt_out() {
+        assert!(FirmwareOptions::default().synth_fw_fm);
+        assert!(FirmwareOptions::firmware_all().synth_fw_fm);
         assert!(!FirmwareOptions::legacy_all().synth_fw_fm);
-        assert!(!FirmwareOptions::default().summary().contains("fw-fm"));
-        let o = FirmwareOptions::from_args(&["--synth-fw-fm".into()]).unwrap();
-        assert!(o.synth_fw_fm && o.summary().contains("fw-fm"));
         let mut e = Stage4Engine::new(48_000.0);
-        assert!(!e.synth_a.fw_fm_voice);
-        o.apply_to(&mut e);
+        assert!(e.synth_a.fw_fm_voice);
+        for flag in ["--legacy-synth-fw-fm", "--no-synth-fw-fm", "--legacy-all"] {
+            let off = FirmwareOptions::from_args(&[flag.into()]).unwrap();
+            assert!(!off.synth_fw_fm, "{flag}");
+            off.apply_to(&mut e);
+            assert!(!e.synth_a.fw_fm_voice && !e.synth_b.fw_fm_voice && !e.synth_c.fw_fm_voice);
+        }
+        let on = FirmwareOptions::from_args(&["--synth-fw-fm".into()]).unwrap();
+        on.apply_to(&mut e);
         assert!(e.synth_a.fw_fm_voice && e.synth_b.fw_fm_voice && e.synth_c.fw_fm_voice);
-        let off = FirmwareOptions::from_args(&["--synth-fw-fm".into(), "--no-synth-fw-fm".into()])
-            .unwrap();
-        assert!(!off.synth_fw_fm);
     }
 
     #[test]
@@ -3989,9 +3993,11 @@ mod tests {
     }
 
     #[test]
-    fn stage3_and_unison_gain_are_opt_in_and_reach_the_layers() {
+    fn stage3_has_a_legacy_opt_out_and_unison_gain_is_opt_in() {
         let d = FirmwareOptions::default();
-        assert!(!d.synth_stage3 && d.synth_unison_gain_milli.is_none());
+        assert!(d.synth_stage3 && d.synth_unison_gain_milli.is_none());
+        let no3 = FirmwareOptions::from_args(&["--legacy-synth-stage3".into()]).unwrap();
+        assert!(!no3.synth_stage3 && no3.summary().contains("legacy-synth-stage3"));
         assert!(d.synth_knob_words && FirmwareOptions::firmware_all().synth_knob_words);
         let off = FirmwareOptions::from_args(&["--legacy-synth-knob-words".into()]).unwrap();
         assert!(!off.synth_knob_words);
@@ -4010,10 +4016,12 @@ mod tests {
         ])
         .unwrap();
         let s = o.summary();
-        assert!(s.contains("stage3") && s.contains("synth-unison-gain=1.414"));
+        assert!(s.contains("synth-unison-gain=1.414") && !s.contains("stage3"));
         assert!(!s.contains("unison-weights"), "the default");
         let mut e = Stage4Engine::new(48_000.0);
-        assert!(!e.synth_a.fw_stage3 && e.synth_a.unison_gain == 1.0);
+        assert!(e.synth_a.fw_stage3 && e.synth_a.unison_gain == 1.0);
+        no3.apply_to(&mut e);
+        assert!(!e.synth_a.fw_stage3 && !e.synth_c.fw_stage3);
         o.apply_to(&mut e);
         assert!(e.synth_a.fw_stage3 && e.synth_c.fw_stage3);
         assert!(e.synth_a.unison_fw_weights && e.synth_c.unison_fw_weights);
@@ -4168,15 +4176,11 @@ mod tests {
     #[test]
     fn synth_oracle_preset_is_opt_in_and_bundles_the_coupled_rows_and_unison_weights() {
         let d = FirmwareOptions::default();
-        assert!(d.synth_unison_weights && !d.synth_stage3 && !d.synth_fw_env_law);
+        assert!(d.synth_unison_weights && !d.synth_fw_env_law);
         assert_ne!(d.synth_p, Some(PSpec::Coupled));
         let o = FirmwareOptions::from_args(&["--synth-oracle".into()]).unwrap();
         assert_eq!(o.synth_p, Some(PSpec::Coupled));
         assert!(o.synth_unison_weights);
-        assert!(
-            !o.synth_stage3,
-            "stage3 scores worse on the one raw type 3 clip"
-        );
         assert!(o.summary().contains("Coupled"));
         // individual flags override the preset
         let p = FirmwareOptions::from_args(&[

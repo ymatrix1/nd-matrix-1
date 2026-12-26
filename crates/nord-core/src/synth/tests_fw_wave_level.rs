@@ -8,6 +8,8 @@ use super::*;
 fn steady_rms(table: Option<PTableSpec>) -> f32 {
     prepare_wave_bank();
     let mut s = SynthLayer::new(48_000.0);
+    // the Drive stage (default on) would compress the level measured here
+    s.fw_filter_drive = false;
     s.chain = SynthChain::FirmwareStrip;
     s.filter_on = false;
     s.osc_mode = SynthOscMode::Wavetable;

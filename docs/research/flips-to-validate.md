@@ -46,6 +46,8 @@ Seven FX chains with a Mod 2 effect on, 10 s of audio, release, one core, one ru
 
 ## Not flipped, for the owner to decide
 
+`--synth-unison-sync` in the table below is on by default since [D1595](../decisions/D1595-five-synth-switches-default.md) (2026-12-25).
+
 Each needs the owner's explicit acceptance. The measured deltas are from an earlier sweep on 2026-12-24, when they were on together with the rest of the batch.
 
 | Switch (opt-in) | What it moves | Why it is off |

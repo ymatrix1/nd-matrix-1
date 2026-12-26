@@ -32,34 +32,37 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.753126,
-        0.156613,
+        0.777731,
+        0.159521,
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
         // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
         // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
-        // set (D1486).
-        "64caadf811e31167e6689cb797440addc3d58c32c6d0583f4661f9481548547f",
+        // set (D1486). D1595 (the five synth switches on by default) re-records it, Linux x86_64 release.
+        "ca26c8b14190348a2346e43e76ee2d86943a66a8ccf8ff8f0e1488cbb21e17a7",
     ),
     (
         "synth",
         768000,
-        0.435102,
-        0.142186,
-        "509b000848ddb5a79b13c0647f836da0cc0ffa63176fc5ca2508ac3ae9642f60",
+        0.306639,
+        0.124615,
+        // D1595: the Drive stage runs on the segment's synth layers (also at Drive 0).
+        "35df35f97a0ddbb80ecb984874ab915699c3212c8cb138dbe2fc7e2bfcc0b115",
     ),
     (
         "organ",
         96000,
         0.543961,
         0.140001,
-        "618c18bb8e8b5b0f835320a23ef16f5dc12f7a45a38d25b01d97cf2f1414d5be",
+        // Organ and piano: the recorded hashes were already stale on Linux x86_64 (`main` gives these
+        // too); re-recorded with D1595, fingerprints unchanged.
+        "d195fa305a3b31c776ee6315ababeb1772056fab316d900174f2962da0cca3ce",
     ),
     (
         "piano",
         96000,
         0.390195,
         0.140492,
-        "def4da300a454632f1ff69d338af0ddaec11adcc4f0d7b667d2a327374bf164e",
+        "2d90fde9b2f49df0f28a5ff2660c388e48ca86b1d175b4893e6a127b0325cdb2",
     ),
     (
         "fx",
@@ -74,8 +77,8 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
 ];
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for the output limiter.
-const WHOLE: &str = "0e86803e0043ddd1055f66b3e0a9b1f1ac249f0034ae01f265049e0ed43b99d0";
+/// release for D1595.
+const WHOLE: &str = "7f7f0fc603870ca16157be50d635383e1e15ec2f94d50b9ed25809673e8220eb";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {
