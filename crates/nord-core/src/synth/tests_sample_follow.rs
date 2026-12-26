@@ -197,3 +197,54 @@ fn a_zone_switch_starts_the_loop_state_of_the_new_zone() {
     // below its own loop start the new zone has not wrapped: the taps read the recording
     assert_eq!(v.loop_heads[0], Default::default());
 }
+
+#[test]
+fn the_kernel_follows_the_layer_octave_only_with_the_firmware_law() {
+    for (fw, octave, kernel) in [(true, 0, 2), (true, 1, 3), (true, -2, 0), (false, 1, 2)] {
+        let mut s = layer(fw);
+        s.octave_offset = octave;
+        s.note_on(60, 100);
+        assert_eq!(
+            s.sample_voice_steps()[0].kernel,
+            kernel,
+            "fw {fw}, octave {octave}"
+        );
+    }
+}
+
+#[test]
+fn the_shifted_kernel_reaches_the_rendered_samples() {
+    let play = |by_key: bool| {
+        let mut s = layer(true);
+        s.sample_kernel_by_key = by_key;
+        s.octave_offset = 2;
+        s.note_on(60, 100);
+        (0..256).map(|_| s.render_frame()[0]).collect::<Vec<_>>()
+    };
+    // Key 84 takes kernel 4; the ratio rule of `by_key == false` does not.
+    assert_ne!(play(true), play(false));
+}
+
+#[test]
+fn a_legato_note_keeps_the_kernel_of_the_first_note() {
+    let mut s = legato(true);
+    s.note_on(48, 100);
+    s.note_on(72, 100);
+    assert_eq!(s.sample_voice_steps()[0].kernel, 1);
+}
+
+#[test]
+fn the_fine_tune_of_the_sample_raises_the_step_only_with_the_firmware_law() {
+    for (fw, factor) in [(true, (40.0f64 / 3072.0).exp2()), (false, 1.0)] {
+        let step = |fine_tune: i32| {
+            let mut sound = (*octaves()).clone();
+            sound.fine_tune = fine_tune;
+            let mut s = layer(fw);
+            s.load_sample(Some(Arc::new(sound)));
+            s.note_on(60, 100);
+            playing(&mut s).1
+        };
+        let got = step(40) / step(0);
+        assert!((got - factor).abs() < 5e-4, "fw {fw}: {got}");
+    }
+}

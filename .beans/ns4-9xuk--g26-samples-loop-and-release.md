@@ -40,3 +40,5 @@ None yet: audit entry only. Related: `ns4-hdqg`.
 
 2026-12-26 sweep: box 4 met by opt-in `--sample-loop-fw` (PR 1556, tests in `crates/nord-core/src/synth/sample_loop.rs` and `render_opts_sample_loop.rs`); release needs no engine change (PR 1445).
 left: the G26 row of [synth-fast-engine-audit](../docs/research/synth-fast-engine-audit.md) is not updated (the spec is); the default flip stays with the owner.
+
+2026-12-26 W18: the G26 rows of the audit are updated; 384 program sweep in [sample-pitch-census](../docs/research/sample-pitch-census.md) section 13. Left: default flip (owner), sample by sample audio comparison with the LLE.

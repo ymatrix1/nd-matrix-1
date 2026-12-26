@@ -48,6 +48,13 @@ pub(super) fn slot_of(above: f32) -> usize {
 pub(super) struct SampleFollow {
     /// Pitch in Hz that `sample_step` stands for; `0` = the step does not move.
     pub ref_hz: f32,
+    /// The key the SY kernel was picked by at note on, layer octave included; `None` without
+    /// `sample_pitch_fw`, where the struck note picks it.
+    ///
+    /// VERIFIED (run, `docs/research/synth-sample-kernel-rule.md` section 13): the ARM stores
+    /// note + Octave Shift + transpose as the voice key and the kernel follows it. A Legato note
+    /// sends the SY nothing new (`sample-pitch-census.md` section 8), so the kernel stays.
+    key: Option<u8>,
     /// Mono / Legato only.
     pub ladder: Option<Ladder>,
     fade: Option<Fade>,
@@ -103,9 +110,24 @@ impl SampleFollow {
         });
         Self {
             ref_hz: target_hz,
+            key: None,
             ladder,
             fade: None,
         }
+    }
+
+    /// The same state for a voice whose SY key is `key`.
+    pub fn with_key(self, key: u8) -> Self {
+        Self {
+            key: Some(key),
+            ..self
+        }
+    }
+
+    /// The key that picks the interpolation kernel of a voice struck as `note` (transpose
+    /// included).
+    pub fn kernel_key(&self, note: u8) -> u8 {
+        self.key.unwrap_or(note)
     }
 
     /// The key whose zone the voice starts on.
@@ -187,7 +209,7 @@ fn switch_zone(
         let step = crate::sinc::step_join::output_step(
             i32::from(ladder.key) + ladder.semis,
             i32::from(zone.root_key),
-            f64::from(zone.sample_rate),
+            sound.tuned_rate(zone),
             f64::from(rate),
         ) * f64::from(ladder.cents / 1200.0).exp2();
         scale = step / v.sample_step;

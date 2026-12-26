@@ -766,9 +766,11 @@ impl SynthLayer {
                     });
                     if let Some((sound, z_idx)) = sample_sound.zip(v.sample_zone_idx) {
                         if let Some(zone) = sound.zones.get(z_idx) {
-                            let kernel_key = self
-                                .sample_kernel_by_key
-                                .then(|| crate::sinc::key_rule::kernel_for_key(v.note));
+                            let kernel_key = self.sample_kernel_by_key.then(|| {
+                                crate::sinc::key_rule::kernel_for_key(
+                                    v.sample_follow.kernel_key(v.note),
+                                )
+                            });
                             let step = v.sample_step * f64::from(pitch_mod) * follow;
                             let plan = v
                                 .sample_unison

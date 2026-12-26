@@ -61,7 +61,7 @@ pub fn zones(sound: &SynthSampleSound) -> Vec<Value> {
     let mut seen = Vec::new();
     let mut out = Vec::new();
     for z in &sound.zones {
-        let word = zone_word(i32::from(z.root_key), f64::from(z.sample_rate)).to_bits();
+        let word = zone_word(i32::from(z.root_key), sound.tuned_rate(z)).to_bits();
         if !seen.contains(&word) {
             seen.push(word);
             out.push(json!({ "word": word, "root": z.root_key, "rate": z.sample_rate }));
@@ -77,13 +77,14 @@ fn voices(layer: &SynthLayer, engine_rate: f64) -> Vec<Value> {
         .sample_voice_steps()
         .into_iter()
         .map(|v| {
-            let word = zone_word(i32::from(v.root_key), f64::from(v.rate_hz));
+            let word = zone_word(i32::from(v.root_key), v.tuned_rate_hz);
             json!({
                 "zone": v.zone,
                 "root": v.root_key,
                 "rate": v.rate_hz,
                 "word": word.to_bits(),
                 "step43": v.step * engine_rate / SY_FRAME_RATE_HZ,
+                "kernel": v.kernel,
             })
         })
         .collect()

@@ -113,8 +113,12 @@ pub struct SampleVoiceStep {
     pub root_key: u8,
     /// Native rate of that zone's stroke, Hz.
     pub rate_hz: f32,
+    /// That rate moved by the sample's fine tune ([`SynthSampleSound::tuned_rate`]).
+    pub tuned_rate_hz: f64,
     /// Source frames per output frame at note on, before bend, glide and vibrato.
     pub step: f64,
+    /// Interpolation kernel `0..=5` of the voice with the key rule (`sinc/key_rule.rs`).
+    pub kernel: usize,
 }
 
 impl SynthLayer {
@@ -166,7 +170,11 @@ impl SynthLayer {
                     zone,
                     root_key: z.root_key,
                     rate_hz: z.sample_rate,
+                    tuned_rate_hz: sound.tuned_rate(z),
                     step: v.sample_step,
+                    kernel: crate::sinc::key_rule::kernel_for_key(
+                        v.sample_follow.kernel_key(v.note),
+                    ),
                 })
             })
             .collect()

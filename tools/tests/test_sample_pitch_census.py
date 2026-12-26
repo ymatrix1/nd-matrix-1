@@ -127,3 +127,22 @@ def test_a_native_voice_with_no_lle_voice_is_counted():
     assert spc.compare(native, [voice(7, 60, 1.0)], ZONES)["extra"] == 1
     assert spc.compare(native, [], ZONES)["extra"] == 2
     assert spc.compare(native, [voice(99, 60, 1.0)], ZONES)["extra"] == 2
+
+
+def test_the_kernel_word_gives_the_kernel_and_is_compared_on_the_pair():
+    assert f"sy:0x{spc.KERNEL:x}:1" in spc.probes()
+    out = "\n".join(
+        [
+            probe_line(spc.TABLE, [0x062C]),
+            probe_line(spc.STEP, [0x0200_0000]),
+            probe_line(spc.KERNEL, [spc.KERNEL_BASE + 3 * spc.KERNEL_SIZE]),
+        ]
+    )
+    (got,) = spc.lle_voices(out, "--msg 9:0x921a6=0x7")
+    assert got["kernel"] == 3
+    native = [{"voices": [voice(7, 60, 1.0) | {"kernel": 3}]}]
+    assert spc.compare(native, [got], ZONES)["voices"][0]["kernel"] is True
+    native = [{"voices": [voice(7, 60, 1.0) | {"kernel": 2}]}]
+    row = {"unison": 0, "default": spc.compare(native, [got], ZONES)}
+    row["fw"] = row["default"]
+    assert "same_kernel 0 of 1" in spc.summarize([row])

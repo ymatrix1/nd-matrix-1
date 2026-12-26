@@ -93,7 +93,7 @@ pub(super) fn plan(sound: &SynthSampleSound, note: UnisonNote) -> Option<UnisonP
         output_step(
             note.pitch_key,
             i32::from(zone.root_key),
-            f64::from(zone.sample_rate),
+            sound.tuned_rate(zone),
             f64::from(note.rate),
         )
     };
