@@ -138,3 +138,66 @@ Known misses of the fit:
 1. Answered 2026-12-24: the owner listened to the A/B renders and keeps the current noise ("Manter o ruído atual", reported by the coordinating session). The Salamander voice stays opt-in ([D1518](../decisions/D1518-salamander-pedal-noise-voicing-is-opt-in.md)).
 2. Measure a velocity-90 Salamander note to replace the third-party strike level (needs approval to download note samples).
 3. Get the instrument's pedal file ([piano-pedal-noise-resonance](piano-pedal-noise-resonance.md) s6); it replaces both voicings.
+
+## 5. A phone video of a Stage 4 (opt-in voicing `--video-pedal-noise`)
+
+- **Checked date:** 2026-12-26.
+- **Source:** one video of a Stage 4 supplied by the repository owner (third party, from a forum post): 25.8 s, phone recording, mono AAC 44.1 kHz. White Grand, PED NOISE on, pedal type set to Nord SP-2, a Kawai F10-H pedal. Kept in a scratch directory; neither the video nor its audio is committed. Measurement and fit scripts were scratch files.
+- **Question:** can the pedal noise be closer to the instrument than the default and the Salamander voicing?
+
+All numbers are **EMPIRICAL**.
+
+### What the video holds
+
+| Time, s | Event |
+|---|---|
+| 1.6 and 8.5 | The same chord (about D3 F3 A3), velocity unknown; peaks -2.9 and -0.6 dBFS |
+| 4.1 to 7.9, and 16.8 | Foot presses and releases: peaks -35 to -39 dBFS, about 35 dB under the chord. About 0.15 s of faint noise comes before a press's knock |
+| 20.7 and 23.1 | A thud while the pedal type is toggled on the panel, with no foot on the pedal. Peak -3.7 dBFS both times |
+
+The two thuds agree to a fraction of a dB in level and spectrum, which suggests one stored sample (ASSUMED). Only one direction of the toggle sounds. Reading it as a pedal down at full speed is an inference: the keyboard sees the pedal value jump, and the sound rings like freed strings.
+
+### Method
+
+The thud was fitted with 12 decaying sinusoids driven by a 4 ms contact pulse (least squares on ten band envelopes over 2.2 s), then a noise tail and the release burst were set by hand against renders of `ns4 render-patch` on the factory White Grand. Levels are against the chord: the video's mean chord peak against a velocity-80 D3 F3 A3 in the model (held part only). A foot press is a 0.3 s CC64 ramp (the listening file uses 0.15 s); a hard press is a CC64 jump.
+
+### Fit
+
+Bands over the first 300 ms of the thud, dB on the video's scale:
+
+| Hz | 30-65 | 65-105 | 105-145 | 145-200 | 200-300 | 300-500 | 500-1k | 1k-2k | 2k-5k |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Video | -30 | -17 | -19 | -26 | -33 | -41 | -44 | -49 | -56 |
+| Video voicing | -28 | -19 | -22 | -25 | -34 | -47 | -49 | -52 | -56 |
+
+| Measure | Video | Video voicing |
+|---|---:|---:|
+| Thud peak against the chord, dB | -2.0 | -1.8 |
+| Thud level in 0 to 0.3, 0.3 to 1 and 1 to 2 s, dB | -14.4, -20.8, -29.6 | -16.1, -22.4, -31.3 |
+| Foot press, first 300 ms: peak and level, dB | -37.4, -47.6 | -36.5, -50.0 |
+| Release, first 300 ms: peak and level, dB | -35.8, -46.7 | -35.7, -49.0 |
+
+With the same events the default voicing peaks 1.6 dB under the chord on a jump but is over within half a second, and about 12 dB under it on a 0.3 s ramp; the Salamander voicing sits 20 to 30 dB under.
+
+Known misses: the start of the thud has 5 to 6 dB too little at 300 to 1000 Hz; a foot press has about 7 dB too little at 145 to 200 Hz, 6 dB too much at 200 to 300 Hz and too little at 300 to 500 Hz; the release has about 9 dB too little at 105 to 145 Hz and about 12 dB too much at 200 to 1000 Hz.
+
+### Limits
+
+- The phone microphone, the speakers and the room colour the spectrum.
+- The phone's gain control may have bent the levels, most of all between the loud thud and the quiet foot events.
+- The chord's velocity is not known; 80 is a guess that sets the whole level.
+- The foot events include the pedal's own mechanical noise, so the keyboard's output there is at most what was measured.
+- One take, one program (White Grand), one pedal. Other pianos may carry other pedal sounds.
+- A switch pedal sends a jump, so with this voicing every press of it is the hard thud. Whether the instrument does that with a switch pedal is not known.
+- The speed law between a jump and a foot is interpolated: no event in between was recorded.
+
+### Implications
+
+- The instrument's pedal sound, as far as this video shows, is a long low ring near 78 to 130 Hz, far louder for a jump than for a foot.
+- The default stays until the owner has listened.
+
+### Follow-ups
+
+1. The owner compares the listening render and chooses.
+2. A line recording of a Stage 4, with presses at several speeds and a chord at a known velocity, would replace the guesses above.
+

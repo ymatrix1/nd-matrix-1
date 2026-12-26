@@ -1492,16 +1492,25 @@ impl PianoLayer {
     /// Opt-in pedal noise voicing fitted to the Salamander recordings (not firmware, not the
     /// default): `--salamander-pedal-noise`.
     pub fn set_salamander_pedal_noise(&mut self, on: bool) {
-        self.pedal_model.set_voicing(if on {
-            pedal_noise::Voicing::Salamander
-        } else {
-            pedal_noise::Voicing::Default
-        });
+        self.pedal_model
+            .switch_voicing(pedal_noise::Voicing::Salamander, on);
     }
 
     /// `true` when the Salamander voicing of the pedal noise is on.
     pub fn salamander_pedal_noise(&self) -> bool {
         self.pedal_model.voicing() == pedal_noise::Voicing::Salamander
+    }
+
+    /// Plays the damper pedal noise fitted to a phone video of a Stage 4 (EMPIRICAL,
+    /// opt-in; off by default): `--video-pedal-noise`. Replaces the Salamander voicing.
+    pub fn set_video_pedal_noise(&mut self, on: bool) {
+        self.pedal_model
+            .switch_voicing(pedal_noise::Voicing::Video, on);
+    }
+
+    #[must_use]
+    pub fn video_pedal_noise(&self) -> bool {
+        self.pedal_model.voicing() == pedal_noise::Voicing::Video
     }
 
     /// Stops the modelled pedal noise at once (PANIC).

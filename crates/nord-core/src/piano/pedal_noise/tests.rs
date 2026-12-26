@@ -244,3 +244,50 @@ fn changing_the_voicing_stops_the_sound_and_keeps_the_seed() {
     assert!(!m.sounding());
     assert_eq!((m.seed(), m.voicing()), (6, Voicing::Salamander));
 }
+
+#[test]
+fn the_video_voicing_takes_the_damper_and_switches_off_cleanly() {
+    let press = |m: &mut PedalNoise| {
+        m.observe_damper(127);
+        m.damper(true);
+        render(m, 48_000)
+    };
+    let mut default = PedalNoise::new(FS, 11);
+    let plain = press(&mut default);
+    let mut m = PedalNoise::new(FS, 11);
+    m.switch_voicing(Voicing::Video, true);
+    let video = press(&mut m);
+    // The thud still rings after a second; the default knock is long over.
+    assert!(energy(&video[36_000..]) > 100.0 * energy(&plain[36_000..]));
+    assert!(video.iter().all(|f| f[2] == 0.0), "no send to the strings");
+    // Turning another voicing off leaves this one; turning this one off restores the default.
+    m.switch_voicing(Voicing::Salamander, false);
+    assert_eq!(m.voicing(), Voicing::Video);
+    m.switch_voicing(Voicing::Video, false);
+    assert_eq!(m.voicing(), Voicing::Default);
+    assert!(!m.sounding());
+    m.observe_damper(0);
+    let mut fresh = PedalNoise::new(FS, 11);
+    assert_eq!(press(&mut fresh), plain);
+}
+
+#[test]
+fn a_cc_ramp_through_the_engine_is_a_foot_and_a_jump_is_the_thud() {
+    let run = |ramp: bool| {
+        let mut e = Stage4Engine::new(FS);
+        e.piano_a.set_video_pedal_noise(true);
+        if ramp {
+            for value in [20u8, 50, 80, 110] {
+                e.set_sustain_cc(PedalSource::Global, value);
+                for _ in 0..1440 {
+                    e.piano_a.render_frame();
+                }
+            }
+        }
+        e.set_sustain_cc(PedalSource::Global, 127);
+        (0..9600)
+            .flat_map(|_| e.piano_a.render_frame())
+            .fold(0.0f32, |m, y| m.max(y.abs()))
+    };
+    assert!(run(false) > 20.0 * run(true));
+}

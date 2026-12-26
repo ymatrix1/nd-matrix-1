@@ -9,17 +9,21 @@
 //! band-limited noise, decorrelated between the two channels, and a short stop click. Pedal down
 //! also leaves a quiet low rumble while the dampers stay up, and a send into the freed strings.
 //! Everything is fixed-size: no allocation, lock or I/O, and one seed gives one rendering.
+//!
+//! The opt-in video voicing replaces the damper pedal part with [`video`].
 
 mod bank;
 mod event;
 mod noise;
 mod speed;
+mod video;
 mod voicing;
 
 use bank::{Bank, MODES};
 use event::{Event, Kind, KINDS};
 use noise::{Band, Rng};
 use speed::Travel;
+use video::Video;
 pub(super) use voicing::Voicing;
 
 /// Output scale of the whole model.
@@ -70,6 +74,8 @@ pub(super) struct PedalNoise {
     voicing: Voicing,
     rng: Rng,
     bank: Bank,
+    /// The damper pedal of the video voicing, silent in the others.
+    video: Video,
     events: [Event; 4],
     travel: Travel,
     now: u64,
@@ -96,6 +102,7 @@ impl PedalNoise {
             seed,
             voicing: Voicing::Default,
             bank,
+            video: Video::new(sample_rate, seed),
             rng,
             events: KINDS.map(Event::idle),
             travel: Travel::default(),
@@ -116,7 +123,7 @@ impl PedalNoise {
     /// `true` while any part of the noise is still sounding.
     #[cfg(test)]
     pub(super) fn sounding(&self) -> bool {
-        self.awake
+        self.awake || self.video.sounding()
     }
 
     pub(super) fn seed(&self) -> u32 {
@@ -141,8 +148,18 @@ impl PedalNoise {
         self.rumble_steep = self.rumble_band;
     }
 
+    /// Turns an opt-in voicing on, or off if it is the one playing.
+    pub(super) fn switch_voicing(&mut self, voicing: Voicing, on: bool) {
+        if on {
+            self.set_voicing(voicing);
+        } else if self.voicing == voicing {
+            self.set_voicing(Voicing::Default);
+        }
+    }
+
     /// Stops all sound at once (PANIC, Pedal Noise switched off).
     pub(super) fn silence(&mut self) {
+        self.video.silence();
         if !self.awake {
             return;
         }
@@ -170,6 +187,14 @@ impl PedalNoise {
 
     /// The dampers left (`down`) or returned to the strings.
     pub(super) fn damper(&mut self, down: bool) {
+        if self.voicing == Voicing::Video {
+            if down {
+                self.video.press(self.travel.seconds(self.sample_rate));
+            } else {
+                self.video.release();
+            }
+            return;
+        }
         let speed = self.travel.speed(self.sample_rate);
         let t60 = if down {
             let rumble = self.voicing.rumble();
@@ -208,6 +233,17 @@ impl PedalNoise {
     #[inline]
     pub(super) fn next_frame(&mut self) -> [f32; 3] {
         self.now += 1;
+        let [l, r, send] = self.model_frame();
+        if !self.video.sounding() {
+            return [l, r, send];
+        }
+        let [video_l, video_r] = self.video.next_frame(self.noise_scale);
+        [l + video_l, r + video_r, send]
+    }
+
+    /// The knock, felt, click and rumble model that all voicings share.
+    #[inline]
+    fn model_frame(&mut self) -> [f32; 3] {
         if !self.awake {
             return [0.0; 3];
         }

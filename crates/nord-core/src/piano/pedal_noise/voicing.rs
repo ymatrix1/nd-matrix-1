@@ -1,4 +1,4 @@
-//! The two voicings of the pedal noise model: the default one and an opt-in fit to recordings.
+//! The voicings of the pedal noise model: the default one and two opt-in fits to recordings.
 
 use super::event::{shape, Kind, Shape};
 use super::{RUMBLE_BAND_HZ, RUMBLE_LEVEL, RUMBLE_T60_S, RUSTLE_BAND_HZ};
@@ -11,6 +11,8 @@ pub(crate) enum Voicing {
     Default,
     /// Opt-in fit to the Salamander Grand Piano V3 pedal recordings.
     Salamander,
+    /// Opt-in fit to a phone video of a Stage 4: the damper pedal plays [`super::video`].
+    Video,
 }
 
 /// Level and decay of the rumble after pedal down.
@@ -31,7 +33,8 @@ impl Voicing {
     pub(super) fn shape(self, kind: Kind) -> Shape {
         match self {
             Voicing::Default => shape(kind),
-            Voicing::Salamander => salamander_shape(kind),
+            // Video only reaches this for soft and sostenuto, which its video does not show.
+            Voicing::Salamander | Voicing::Video => salamander_shape(kind),
         }
     }
 
@@ -47,7 +50,7 @@ impl Voicing {
 
     pub(super) fn rumble(self) -> Rumble {
         match self {
-            Voicing::Default => Rumble {
+            Voicing::Default | Voicing::Video => Rumble {
                 level: RUMBLE_LEVEL,
                 t60_s: RUMBLE_T60_S,
             },
@@ -60,7 +63,7 @@ impl Voicing {
 
     pub(super) fn bands(self) -> Bands {
         match self {
-            Voicing::Default => Bands {
+            Voicing::Default | Voicing::Video => Bands {
                 rustle_hz: RUSTLE_BAND_HZ,
                 rumble_hz: RUMBLE_BAND_HZ,
             },
@@ -159,5 +162,17 @@ mod tests {
         }
         assert!(s.rumble().t60_s > 5.0 * d.rumble().t60_s);
         assert!(s.steep());
+    }
+
+    #[test]
+    fn the_video_voicing_only_changes_soft_and_sostenuto_here() {
+        let v = Voicing::Video;
+        let s = Voicing::Salamander;
+        for kind in [Kind::SoftShift, Kind::Sostenuto] {
+            assert_eq!(v.shape(kind).knock, s.shape(kind).knock);
+        }
+        assert!(!v.steep());
+        assert_eq!(v.rumble_common_share(), None);
+        assert_eq!(v.bands().rustle_hz, RUSTLE_BAND_HZ);
     }
 }
