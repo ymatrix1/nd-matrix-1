@@ -43,6 +43,8 @@ pub mod output_params;
 pub mod param_snapshot;
 pub mod params;
 pub mod pedal_assign_params;
+#[cfg(test)]
+mod per_layer_params_tests;
 pub mod piano_extra_params;
 pub mod piano_params;
 mod plugin_ids;
@@ -64,7 +66,9 @@ mod synth_layer_mode_tests;
 pub mod synth_mod_params;
 pub mod synth_params;
 pub mod synth_pattern_params;
+pub mod synth_tone_params;
 pub mod wave_tables;
+pub mod zone_params;
 
 use nih_plug::prelude::*;
 use nord_core::cbin::{CbinError, CbinFile, ProgramDecoded};

@@ -73,6 +73,12 @@ pub fn apply_audio_command(cmd: AudioCommand, engine: &mut Stage4Engine, master_
             engine.piano_a.set_timbre(t);
             engine.piano_b.set_timbre(t);
         }
+        AudioCommand::ClockTempo(bpm) => {
+            if bpm.is_finite() {
+                engine.master_clock.bpm = bpm.clamp(30.0, 300.0);
+            }
+        }
+        AudioCommand::ExternArp(on) => engine.set_extern_arp(on),
         AudioCommand::SetPianoTouch(tc) => {
             engine.piano_a.touch = tc;
             engine.piano_b.touch = tc;

@@ -18,7 +18,7 @@ AudioHandle::send_command(cmd)
 
 | Item | Rule |
 |---|---|
-| Control ops (`ProgramEdit::is_control_op`) | `LayerInit`, `Undo`, `Redo`, `Copy`, `Paste`, `Swap`, `ClearMorph`, `Snapshot`, `Recall` |
+| Control ops (`ProgramEdit::is_control_op`) | `LayerInit`, `Undo`, `Redo`, `Copy`, `Paste`, `Swap`, `ClearMorph`, `Snapshot`, `Recall`, `LoadPreset` |
 | Shadow engine | `standalone_engine(sample_rate)` replays every command and every non-note MIDI event. Created when the audio thread knows the sample rate (`ControlLink::attach`); earlier commands are recorded (cap 8192) and replayed in order |
 | `StateMask` | which parts a swap exchanges: per layer panel / fx / level (+ Synth cutoff), `MORPH` (all depths), `SCENE` (scene masks and split router), `PROGRAM` (transpose, level, tempo, compressor, FX sharing). A LAYER INIT of Piano B swaps only Piano B, so other layers keep sounding |
 | Undo / Redo | single level as before. The box the audio thread returns holds the replaced parts (the exact truth, not the shadow's copy); the control thread releases its voices (`ProgramState::release_voices`) and stores it with its mask. Undo sends it back and receives the post-edit parts as the Redo snapshot. Tickets drop stale answers |

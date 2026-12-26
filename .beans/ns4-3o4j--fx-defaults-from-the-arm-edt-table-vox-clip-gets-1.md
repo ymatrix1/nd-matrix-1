@@ -1,7 +1,7 @@
 ---
 # ns4-3o4j
 title: 'FX defaults from the ARM Edt table: Vox clip gets +1.13 worse'
-status: todo
+status: in-progress
 type: task
 priority: low
 created_at: 2026-12-18T22:05:15Z
@@ -28,3 +28,5 @@ parent: ns4-4qrk
 - Still open: init-patch hardware clip (OQ34) and the owner decision on `reverb_mix` 0.299 as the bare-layer default (stays opt-in, no flip proposed).
 
 2026-12-23: D410 (#1027) made `reverb_mix` 38/127 the bare-layer default, so all eight constructor defaults are adopted and the open `reverb_mix` decision in the Summary is settled. Remaining: the init-patch clip or LLE comparison (OQ34) and the Vox A:84 cause.
+
+2026-12-26 sweep: left: init-patch hardware clip or LLE comparison of the 8 chain defaults (OQ34, still open) and the Vox A:84 cause (hardware-clip score not re-run). Status set to in-progress.

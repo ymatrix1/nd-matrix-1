@@ -4,7 +4,7 @@ title: Follow OS updates automatically
 status: in-progress
 type: task
 created_at: 2026-11-27T12:00:00Z
-updated_at: 2026-12-23T16:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -29,3 +29,5 @@ Partial (criterion 1 done, 2 to 4 open):
 - `arm-layout show|anchors` (`crates/nord-tools`), `tools/arm_layout.py` (same table and hash), `ArmEmu` rebinding for the six core Unicorn scripts.
 - Benchmarks take an OS update file (`arm_bench::load_arm_images`).
 - Evidence and the v1.66 / v1.68 boot comparison: [arm-layout-discovery](../docs/research/arm-layout-discovery.md).
+
+2026-12-26 sweep: left: criteria 3 and 4. The Bass content finder is in (`dsp_image/dm_hash.rs`, D318), but `dsp_image/test_matrix.rs` covers only v1.66 and v1.68 and no release-time note was found.

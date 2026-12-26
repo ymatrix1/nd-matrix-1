@@ -32,12 +32,13 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.735941,
-        0.162465,
+        0.753126,
+        0.156613,
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
         // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
-        // sustain pedal of this segment plays the modelled pedal noise.
-        "a9f56c76b3692235c203596714c97ecb1f0a4e8903ee5c31ec289322c0ea4300",
+        // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
+        // set (D1486).
+        "64caadf811e31167e6689cb797440addc3d58c32c6d0583f4661f9481548547f",
     ),
     (
         "synth",
@@ -63,17 +64,18 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "fx",
         800000,
-        1.000000,
-        0.213286,
+        0.995147,
+        0.194625,
         // D1314, D1330 and D1314b (compressor Fast words, firmware reverb words, the compressor's
-        // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release.
-        "e2cb07afe1abec7b8eb0592f24151987aac9d2e4aa6dc9fc76664298b0529d3e",
+        // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release. The output
+        // limiter (on by default) acts in this sweep, the only segment that goes over full scale.
+        "7ce43d41500870711969043026e67c7dd67f1d6c9ebf0a7d02e58cc8c7e707d1",
     ),
 ];
 
-/// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Windows x86_64
-/// release for D1314a (every segment but `piano` moved).
-const WHOLE: &str = "6c7d29a80ba25d849581e122ffe31ffc1e420c6cd71bfae977bad24e375e44b9";
+/// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
+/// release for the output limiter.
+const WHOLE: &str = "0e86803e0043ddd1055f66b3e0a9b1f1ac249f0034ae01f265049e0ed43b99d0";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

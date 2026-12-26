@@ -108,7 +108,7 @@ fn decay(x: &[f64], rate: u32) -> (Option<f64>, Option<f64>) {
     let sxy: f64 = pts.iter().enumerate().map(|(i, v)| i as f64 * v).sum();
     let per_hop = (n * sxy - sx * sy) / (n * sxx - sx * sx);
     let slope = per_hop / (hop as f64 / f64::from(rate));
-    let t60 = (slope < MIN_SLOPE_DB_S).then(|| -60.0 / slope);
+    let t60 = (slope < MIN_SLOPE_DB_S).then_some(-60.0 / slope);
     (Some(slope), t60)
 }
 

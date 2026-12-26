@@ -30,7 +30,7 @@ pub enum OutputLevel {
     /// The same structure as `Firmware` with the **verified chain** in place of the empirical `K`:
     /// the organ chain gain word [`ORGAN_CHAIN_GAIN_WORD`] (1.6) times the second organ word
     /// [`ORGAN_SECOND_GAIN_WORD`] (1.3, D189) times the FX output path ([`organ_chain_bus_gain`]),
-    /// the engine unit read as the DAC fraction (ASSUMED). Opt-in (`--organ-level chain`): it
+    /// the engine unit read as the DAC fraction (ASSUMED). Default since D1486 (`--legacy-organ-level`): it
     /// lands the organ clips about 11 dB under the hardware (OQ24).
     Chain,
 }

@@ -128,3 +128,57 @@ None of these changed the cost table: the table stays as D278 pinned it, and `cy
 * Find the dual-read block boundary (PM addresses beyond 0xA000 words from the DM scratch).
 * Run the 21571 context probes (`--plus`, one 140 s start-up).
 * Tier support: JIT, uop and AOT fall back to the interpreter when `cycle_costs` is on (guards in `jit.rs`, `aot_hot/run.rs`, `uop/drive`); native charging in those tiers is not done.
+
+## Speed cost of the costs in the tiers, and the open rows (2026-12-24, bean `ns4-f8ya`)
+
+Checked: 2026-12-24. Sources: local OS v1.66 images (git-ignored, D20, D128), Rust 1.101.0 release build with `nord-sharc/uop-native`, a 4-core cloud VM, `lle_sharc_bench --cycle-costs`; `crates/nord-sharc/src/core/cycle_causes.rs`.
+Question: what does `Core::cycle_costs` cost in speed, must the tiers charge it, and why is each remaining row open?
+
+### Method
+
+One core per run, so threads do not contend: `lle_sharc_bench --core NAME=IMAGE,PRESET,MSGS --engine E --passes 1500 --warmup 300 [--uop-ranges probe] [--cycle-costs]`, 5 runs per cell, median of the mean wall time per pass. Messages: the ARM posts of the `fx-chain` golden scenario (`lle_golden --ticks 400 --wav DIR`), header dropped, rewritten as `PASS 0xADDR 0xVALUE`; the `org` cores also get the `0 0x3e021 0x1` stub (ASSUMED, `tools/lle_core_scripts.py`). `uop-native` ran with `--uop-families 0xffffffff`. The default `--uop-ranges extent` is not used: with these images it translates data tables, stores count as `smc`, and a pass takes 15 to 23 ms.
+
+### Wall time per pass (us, median; budget 46.08)
+
+| Core | interp off / on | uop off / on | uop-native off / on |
+|---|---|---|---|
+| pno2 | 315 / 363 | 147 / 385 (x2.6) | 182 / 310 (x1.7) |
+| org1 | 363 / 352 | 158 / 352 (x2.2) | 182 / 342 (x1.9) |
+| org2 | 363 / 364 | 182 / 384 (x2.1) | 152 / 386 (x2.5) |
+| fx1 | 165 / 165 | 97 / 168 (x1.7) | 96 / 175 (x1.8) |
+| fx2 | 156 / 154 | 73 / 164 (x2.3) | 92 / 164 (x1.8) |
+| pno1 | 666 / 670 | not run | not run |
+
+* EMPIRICAL, this VM only: single cells move by up to about 30 % between runs.
+* **The flag costs x1.7 to x2.6 on the uop engines**, because they enter no block and every step runs on the interpreter (`blocks/pass 0.0` in the uop counters).
+* **On the interpreter the flag shows no cost above the noise** (x0.97 to x1.15).
+* `pno1` runs 0 instructions per pass under both uop engines with `--uop-ranges probe` in this harness. Not investigated.
+* Not measured: AOT (needs modules generated from the images at build time), JIT (no bench path), native charging in any tier (not written), and the flag-off hooks against a build without them.
+
+### What the costs add to the core clock
+
+| Core | Instructions / pass off, on | Cycles / pass off, on | Cycles over instructions, on |
+|---|---|---|---|
+| pno2 | 6345, 6345 | 6345, 6871 | +8.3 % |
+| org1, org2 | 6344, 6344 | 6344, 6868 to 6870 | +8.3 % |
+| fx1 | 3370, 3157 | 3378, 3881 | +22.9 % |
+| fx2 | 3220, 2988 | 3220, 3716 | +24.4 % |
+
+The FX cores run fewer instructions per pass with the costs on, so their path depends on the core clock. Which code reads it, and whether audio changes, is not measured.
+
+### Why each remaining row is open (`cycle_causes.rs`)
+
+| Cause | Rows | Needs |
+|---|---|---|
+| Flag stall after a flag setter (+1) | 21489 taken / not-taken conditional jumps | interpreter state of the previous instruction; measured, not written |
+| `LCNTR` +1 entry cell | 21489 `lcntr 4 loop of 1` | why `biquad` overshoots: simulator |
+| Fetch against `PM` read, cold pass only | 21489 `pm read`, `dm+pm dual read` | an instruction-cache model |
+| Cold branch target buffer | 21571 branches, first pass | a BTB model: simulator or silicon |
+| `MODE2` write, DAG register load | both | measured, not written |
+| Flag, `ASTAT`, system register, float-then-fixed multiply, store then load | 21571 | measured, not written |
+| IOP and L2 accesses | 21571 | measured on the simulator; silicon differs |
+| Jump inside or out of a loop | 21571 | simulator (the loop-abort count is not stable) |
+| Model 1 above the simulator | 21571 `rts right after call`, warm | simulator |
+
+`cycle_causes.rs` fails its test when a row in `COSTED_*` has no cause.
+

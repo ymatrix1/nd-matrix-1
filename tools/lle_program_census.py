@@ -45,6 +45,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import lle_parity_census as c
+import lle_tiers
 from lle_census_shape import decay_delta_db, worst_band
 from lle_census_tap import (
     GROUP_ORDER,
@@ -57,6 +58,7 @@ from lle_census_tap import (
     plan,
     render_native,
     tap_cause,
+    unmark_job,
 )
 from lle_parity_lanes import ROUTE_ENV
 
@@ -142,6 +144,8 @@ def run_program(args: argparse.Namespace, prog: dict) -> None:
     jobs = [j for j in plan(prog["engines"], args.tap, args.tap_only) if not job_done(world, j[1])]
     if not jobs:
         return
+    for _, tag in jobs:
+        unmark_job(world, tag)
     pfile = args.work / "progs" / f"{sid}.ns4p"
     pfile.parent.mkdir(parents=True, exist_ok=True)
     ns4 = str(args.bin / "ns4")
@@ -175,7 +179,7 @@ def run_program(args: argparse.Namespace, prog: dict) -> None:
         cmd = c.native_render_command(args.bin, lane, args.backup, out, flags)
         render_native(cmd, out, deps)
     for _, tag in jobs:
-        (world / f"done_{tag}").write_text("ok\n")
+        (world / f"done_{tag}").write_text(lle_tiers.done_text())
 
 
 def cause_of(row: dict) -> str:

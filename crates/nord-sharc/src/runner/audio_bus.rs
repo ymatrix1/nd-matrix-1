@@ -60,6 +60,12 @@ pub trait PassHook {
 
 /// A chip (or any test double) the bus can run.
 pub trait BusNode: Send {
+    /// Hands an FX core 2 pass hand-over to a device hook (`false`) or back to the built-in
+    /// stand-in (`true`, the default); `false` returned when the node has no such drive.
+    fn set_fx_peer(&mut self, _on: bool) -> bool {
+        false
+    }
+
     /// Stereo frames the node consumes per pass (0 for a pure source).
     fn in_frames(&self) -> usize;
     /// Frames a pass takes from each auxiliary input port; differs from `in_frames` only after
@@ -149,6 +155,12 @@ pub trait BusNode: Send {
     fn set_unit_port(&mut self, _on: bool) -> bool {
         false
     }
+    /// Opts an FX core node into the firmware pass rate (D1520): a pass on every tick, and its 4
+    /// output frames, which are at twice the frame rate, reduced to the 2 of the tick. `false` when
+    /// the node is not an FX core node.
+    fn set_fx_fw_rate(&mut self, _on: bool) -> bool {
+        false
+    }
     /// Writes `words` into the node's `DM` from word `at` on, as a serial receive DMA of another
     /// chip would ([`AudioBus::set_link_hook`]); `false` when the node has no core.
     fn write_dm(&mut self, at: u32, words: &[u32]) -> bool {
@@ -217,6 +229,8 @@ pub struct AudioBus {
     nodes: Vec<Box<dyn BusNode>>,
     /// Pass observer, `None` = off ([`AudioBus::set_pass_hook`]).
     hook: Option<Box<dyn PassHook>>,
+    /// Shared device model, `None` = none ([`AudioBus::set_device_hook`]).
+    device: Option<Box<dyn PassHook>>,
     /// Standing chip to chip link, `None` = none ([`AudioBus::set_link_hook`]).
     link: Option<Box<dyn PassHook>>,
     routes: Vec<Route>,
@@ -307,6 +321,7 @@ impl AudioBus {
         }
         Ok(Self {
             hook: None,
+            device: None,
             link: None,
             fifos: vec![VecDeque::new(); n],
             port_fifos,
@@ -389,6 +404,12 @@ impl AudioBus {
     /// replacing the observer leaves it in place.
     pub fn set_link_hook(&mut self, link: Option<Box<dyn PassHook>>) {
         self.link = link;
+    }
+
+    /// Installs (or removes) a shared device model: a peripheral two chips both drive, run around
+    /// their passes. Its own slot, so that it does not replace the standing link.
+    pub fn set_device_hook(&mut self, device: Option<Box<dyn PassHook>>) {
+        self.device = device;
     }
 
     /// Installs (or removes) the pass observer.

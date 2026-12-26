@@ -205,8 +205,18 @@ impl Default for PerfState {
 
 impl SynthLayer {
     /// True when the arpeggiator (not the Gate) consumes incoming notes.
-    pub(super) fn arp_consumes_notes(&self) -> bool {
+    pub(crate) fn arp_consumes_notes(&self) -> bool {
         !matches!(self.arp_mode, ArpMode::Off | ArpMode::Gate)
+    }
+
+    /// The arpeggio can start voices: it takes the notes and has some.
+    pub(crate) fn arp_can_step(&self) -> bool {
+        self.arp_consumes_notes() && self.held_keys.contains(&true)
+    }
+
+    /// An arpeggio step is already due at the Master Clock tempo `master_bpm`.
+    pub(crate) fn arp_step_due(&self, master_bpm: f32) -> bool {
+        self.arp_sample_counter >= self.step_seconds_for(master_bpm)
     }
 
     /// KB Hold applies to this layer.
@@ -216,8 +226,13 @@ impl SynthLayer {
 
     /// Arp / Gate step length in seconds.
     pub(super) fn step_seconds(&self) -> f32 {
+        self.step_seconds_for(self.perf.master_bpm)
+    }
+
+    /// [`Self::step_seconds`] at a given Master Clock tempo.
+    fn step_seconds_for(&self, master_bpm: f32) -> f32 {
         if self.perf.arp_clock_sync {
-            self.perf.arp_division.beats() * 60.0 / self.perf.master_bpm.clamp(30.0, 300.0)
+            self.perf.arp_division.beats() * 60.0 / master_bpm.clamp(30.0, 300.0)
         } else {
             // Arp speed: a 1/8 note at the displayed tempo `arp_rate_bpm` (`30 / D` s).
             // VERIFIED: the firmware plays one pattern record per clock grid point (`2**18` phase

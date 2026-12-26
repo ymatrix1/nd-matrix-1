@@ -61,6 +61,13 @@ impl LayerFxChain {
         self.apply_mod1_clock();
     }
 
+    /// A panel or host choice of the Mod 1 division (`None` is free running). It replaces the
+    /// stored one of the program, so [`Self::apply_mod1_clock`] cannot bring that back.
+    pub fn set_mod1_sync(&mut self, beats: Option<f32>) {
+        self.mod1_sync_beats = beats;
+        self.mod1_program_beats = None;
+    }
+
     /// Switches the stored A-PAN / TREM division on under `FirmwareFx::mod1_clock`, and off
     /// again without it, so an opt-out after the load (the default is on since D1314b) renders as
     /// if the program had been loaded with the switch off. A different division, chosen on the
@@ -91,6 +98,17 @@ mod tests {
 
     /// Relative tolerance of the two f32 ports against the 40-bit oracle.
     const TOLERANCE: f32 = 5.0e-6;
+
+    #[test]
+    fn sync_off_on_the_panel_is_not_undone_by_applying_the_options_again() {
+        let mut fx = LayerFxChain::new(48_000.0);
+        fx.firmware_fx.mod1_clock = true;
+        fx.load_mod1_clock(0, Some(0.5));
+        assert_eq!(fx.mod1_sync_beats, Some(0.5));
+        fx.set_mod1_sync(None);
+        fx.apply_mod1_clock();
+        assert_eq!(fx.mod1_sync_beats, None);
+    }
 
     #[test]
     fn the_auto_pan_with_an_external_position_matches_the_oracle() {

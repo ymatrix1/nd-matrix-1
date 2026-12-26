@@ -82,7 +82,7 @@ pub fn note_metrics(x: &[f32], rate: f64) -> NoteMetrics {
     NoteMetrics {
         rms_db: to_db(rms),
         peak_db: to_db(peak),
-        centroid_hz: (!silent).then(|| weighted / total),
+        centroid_hz: (!silent).then_some(weighted / total),
         bands_db: bands.map(|b| {
             if silent || b <= 0.0 {
                 BAND_FLOOR_DB

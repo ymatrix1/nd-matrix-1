@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-24T11:55:00Z
-updated_at: 2026-12-24T11:55:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -24,3 +24,5 @@ Know whether threads shorten the oracle runs, so they can be recommended, change
 
 ## Out of Scope
 Real time. Splitting the PNO core 1 window dependency.
+
+2026-12-26 sweep: left: all five criteria; [threaded-bus](../docs/research/threaded-bus.md) s6.2 has 4 vCPU runs only. Needs a host with 8 or more physical cores.

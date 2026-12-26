@@ -12,15 +12,25 @@ use crate::panel::Stage4PanelState;
 pub struct ViewsBefore {
     organ: OrganView,
     piano: PianoView,
+    /// Layer A: the values a preset load writes outside the panel's preset fields.
+    piano_a: (bool, u8, u8, i8),
+    synth_a: SynthView,
     synth: [SynthView; 2],
     arp_pattern: ArpPattern,
 }
 
 impl ModernUiState {
-    pub(super) fn keep_views(&mut self) {
+    pub(super) fn keep_views(&mut self, state: &Stage4PanelState) {
         self.views_before_preset = Some(ViewsBefore {
             organ: self.organ_view_b,
             piano: self.piano_view_b,
+            piano_a: (
+                self.piano_soft_rel,
+                self.piano_dyn_comp,
+                self.piano_unison,
+                state.piano_octave,
+            ),
+            synth_a: SynthView::from_state(state, self),
             synth: self.synth_view,
             arp_pattern: self.arp_pattern,
         });
@@ -35,6 +45,13 @@ impl ModernUiState {
         if let Some(before) = self.views_before_preset.take() {
             self.organ_view_b = before.organ;
             self.piano_view_b = before.piano;
+            (
+                self.piano_soft_rel,
+                self.piano_dyn_comp,
+                self.piano_unison,
+                state.piano_octave,
+            ) = before.piano_a;
+            before.synth_a.store(state, self);
             self.synth_view = before.synth;
             self.arp_pattern = before.arp_pattern;
         }

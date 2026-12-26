@@ -6,6 +6,8 @@
 
 Tags follow `.agents/rules/provenance-in-code.md`.
 
+**Superseded in part (2026-12-24):** the ARM does start the pump by itself; what stops the install is the empty slot pools ([lle-fx-pump-start](lle-fx-pump-start.md)).
+
 ## 1. Short answer
 
 | Question | Result | Tag |

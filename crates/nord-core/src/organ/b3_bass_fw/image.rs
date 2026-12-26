@@ -25,6 +25,7 @@ use crate::dsp_image::dm_text::{dm_image_text_by_hash, dm_image_text_shifted};
 use crate::dsp_image::{self, cache::ImageCache, ldr};
 use crate::organ::b3_bass_tables::AllocTables;
 use crate::organ::b3_fw_key_tables::KeyTables;
+use crate::organ::b3_key_alloc_tables::KeyAllocTables;
 use crate::organ::b3_scanner::ScannerTables;
 use crate::organ::sharc_rows::routine_rows;
 use crate::render_opts_wave::WAVE_TABLES_ENV;
@@ -110,6 +111,8 @@ pub(in crate::organ) struct BassImage {
     pub(in crate::organ) b3: Vec<Row>,
     /// ARM constants of the Bass key routines ([`crate::organ::b3_bass_tables`]).
     pub(in crate::organ) alloc: AllocTables,
+    /// The tables the B3 key routines add (`None`: not found in this OS version).
+    pub(in crate::organ) key_alloc: Option<KeyAllocTables>,
     /// The vibrato type tables the ARM programs its scanner from.
     pub(in crate::organ) scanner: ScannerTables,
     /// The key taper and percussion tables of the B3 key increments.
@@ -155,8 +158,10 @@ impl BassImage {
         let alloc = if guard {
             AllocTables::read(code)?
         } else {
-            AllocTables::at(&[], &[0; 9])
+            AllocTables::at(&[], &[0; 10])
         };
+        // optional: without them `--b3-voice-alloc` keeps the record path
+        let key_alloc = KeyAllocTables::read(code).ok();
         let scanner = scanner_tables(code, guard)?;
         let keys = key_tables(code, guard)?;
         Ok(Self {
@@ -165,6 +170,7 @@ impl BassImage {
             proc,
             b3,
             alloc,
+            key_alloc,
             scanner,
             keys,
         })
@@ -260,6 +266,7 @@ pub(in crate::organ) mod tests {
         let mut image =
             BassImage::from_parts(&synthetic_sram(), &[], "R,i0,c00ea\n", false).unwrap();
         image.alloc = AllocTables::synthetic();
+        image.key_alloc = Some(KeyAllocTables::synthetic());
         image
     }
 

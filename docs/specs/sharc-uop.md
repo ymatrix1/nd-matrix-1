@@ -8,7 +8,7 @@ Code: `crates/nord-sharc/src/core/uop/`, `runner/uop_pass/`, `runner/pass_sched/
 
 | Rule | Where pinned |
 |---|---|
-| `Core::step` is the only oracle. The engine reproduces its state at a uop boundary on every exit. | `verify/compare.rs` (`exact_diff`, 51 named fields) |
+| `Core::step` is the only oracle. The engine reproduces its state at a uop boundary on every exit. | `verify/compare/` (`exact_diff`, 60 named fields) |
 | Off by default. A core that never calls `enable_uop` behaves as before; `uop_try` returns false. | `hook_is_noop_when_disabled`, `engine_default_is_interp` |
 | No instruction is guessed. Anything the lowering does not model is an `Interp` uop (runs the interpreter body verbatim). | `lower/mod.rs` `lower_insn` |
 | No allocation, lock or I/O in `uop_try`, `run_block`, handlers, `lean_pass_uop`, revalidation and `drop_block` (`install` reserves `dropped`). `uop_maintain` may allocate and runs only after a program change or overlay load. | gate G2 (`maintain_calls == 0`, `smc == 0`), `count_alloc` tests |
@@ -360,14 +360,15 @@ Stop rule: rounds 2 to 4 gave 4.8, 3.1 and 2.1 percent on `alu_move`, so that co
 | Item | State |
 |---|---|
 | Install | `Core::enable_uop_native(cfg, ranges)` = `enable_uop` + `uop_native_install`; `uop_native_install` also after `uop_maintain` for the blocks it added (blocks with a slot are skipped). `drive/` and `runner/` are owned by other packages, so `Engine::UopNative` still arms Tier 1 only: the follow-up is one call, `core.uop_native_install()` after `enable_uop` in `runner/uop_pass/engines.rs::arm_for`, and the same in `Core::enable_uop` when `cfg.native` |
-| Code memory | owned by the `NativeTable` (`NativeModule`), freed when the engine is disabled or re-armed. A dropped block's function stays allocated until then (one function per translated block; `uop_maintain` retranslation adds new ones) |
-| Table | 4,096 slots; a full table leaves the remaining blocks in Tier 1 (`NativeReport::table_full`). Slots are never reclaimed yet (bean `ns4-hpcb`): `NativeTable::tombstone` has no caller and `UopHot::drop_block` leaves `Block::native` set, so after 4,096 translated blocks (counting every retranslation) new blocks stay in Tier 1 (exact, a performance cliff). The wiring package must tombstone the slot where a block is dropped |
-| Real time | `uop_native_install` allocates and runs Cranelift. It belongs at arming and at a pass boundary on a non-real-time thread, never inside a real-time pass (`enter` itself allocates nothing) |
+| Slot lifetime | 4,096 slots (`cache.rs::SLOTS`). `UopHot::drop_block` tombstones the block's slot and clears `Block::native` (no allocation, no free: audio path). A block a later translation shadows at its first pc releases its slot at the next install, which also moves the link epoch so that cached links reach the replacement. A reused slot is checked like any other (`pc`, `len`, `code_hash`) |
+| Full table | the blocks past the free slots are not compiled and run in Tier 1: `NativeReport::table_full` for one install, `NativeStats::table_full` (`Core::uop_native_stats`, cleared by `uop_native_reset_stats`) for the engine |
+| Code memory | owned by the `NativeTable` (`NativeModule`). Cranelift cannot free one function, so a dropped block's function stays allocated until an install finds `SLOTS` (4,096) dead functions: it then frees the module and recompiles the live blocks (at most 4,096 of them), on the arming thread. Bound: 8,191 functions held after an install. Also freed when the engine is disabled or re-armed |
+| Real time | `uop_native_install` allocates, frees and runs Cranelift. Only the arming thread calls it, never a real-time pass thread (`uop_maintain` runs on the pass thread and does not call it), so blocks retranslated during passes run in Tier 1 until the arming thread installs again (`enter` itself allocates nothing) |
 | Float, multiplier, shifter, multifunction, `INTERP` | calls of the Tier 1 handlers; no register promotion (`FAM_REGPROMO`) |
 | Loop back-edge and delay slots | `native_after` (a call per `UF_FIN` uop), not inline: `Vec` and `Option` have no layout generated code may read |
 | Translation worker (`native/service.rs`, `tv.rs`) | skeletons; install is synchronous on the arming thread |
 | Hosts | 64-bit little-endian only, enforced by a `compile_error!` in `native/mod.rs` (inline memory bodies read host memory as `u32::from_le_bytes`); x86-64 is what ran here, arm64 is untested; the offsets of `native/ctx.rs` are valid for the build that compiled the crate and are pinned by a test per field |
-| Measured on | synthetic workloads only. The ORG Core2 pass needs the user's firmware image (not available here), so K3 stays on the model of section 6 |
+| Measured on | the counters of 12.4: synthetic workloads only. Wall time on the whole machine with factory programs (x86_64, install wired on a branch): equal digests, `uop-native` 1.27x to 1.59x slower than `uop`, so the call stays unwired ([sharc-uop-native-wiring](../research/sharc-uop-native-wiring.md)). K3 stays on the model of section 6 |
 
 ### 12.6 Provenance
 

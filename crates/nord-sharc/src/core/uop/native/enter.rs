@@ -319,4 +319,26 @@ mod tests {
         assert_eq!(native, (Exit::Ok, 3, 3));
         assert_eq!(table.stats().declined, 1);
     }
+
+    /// A "block function" of a slot the block under test must never reach.
+    unsafe extern "C" fn must_not_run(_: *mut NativeCtx, _: *const Uop) -> u32 {
+        panic!("the code of another block ran")
+    }
+
+    #[test]
+    fn a_reused_slot_never_runs_the_code_of_another_block() {
+        let (mut hot, mut c) = rig(must_not_run as BlockFn as usize);
+        let mut other = hot.native.as_deref().unwrap().info(0).unwrap().clone();
+        // the slot is freed and taken by a block with other code at the same pc
+        other.code_hash ^= 1;
+        let table = hot.native.as_deref_mut().unwrap();
+        table.tombstone(0);
+        assert_eq!(
+            table.install_block(must_not_run as BlockFn as usize, other),
+            Some(0)
+        );
+        (c.steps, c.irq.due) = (1000, u64::MAX);
+        assert_eq!(enter(&mut c, &hot, 0, 100), (Exit::Ok, 3, 3));
+        assert_eq!(hot.native.as_deref().unwrap().stats().declined, 1);
+    }
 }

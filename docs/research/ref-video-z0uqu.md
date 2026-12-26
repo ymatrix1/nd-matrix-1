@@ -144,7 +144,7 @@ Follow-up of 2026-12-18: [boxxx-synth-level-decomposition](boxxx-synth-level-dec
 - Run Boxxx layer-by-layer (A, B, C, piano) against the hardware clip at 365 s and 391 s, and with the real held keys (read from the video with `video_ref.py notes`) instead of Transkun's notes.
 - Clip the rest of Bank A (the synth, EP and guitar programs) with the same segment file; the OLED map gives the windows.
 - Ask the owner for the exact Dual Gates passage and what sounds different (rhythm, brightness or level); the 10 s clip is the passage at 192 s.
-- Establish whether the hardware in this video runs a newer factory set than the v1.66 restore file (Bright Imperial, Hybrid Brass II) and whether the Bank A programs of the OS update match the backup ([OQ56](../OPEN-QUESTIONS.md)).
+- Done (2026-12-24, [bank-v146-video](bank-v146-video.md)): the hardware of this video carries the older RevJ v1.46 factory set, not a newer one. The s1 row 3 cause is superseded; the 13 clip numbers do not change.
 - Decide whether the `video_ref.py` source registry should also carry the OLED program map (now a data file only).
 
 ## 8. Reproduce

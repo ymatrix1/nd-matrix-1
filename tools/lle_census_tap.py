@@ -15,6 +15,7 @@ import subprocess
 from pathlib import Path
 
 import lle_parity_census as c
+import lle_tiers
 
 #: Environment of the `tap` config: the opt-in synth voice tap of `lle_golden` (default off).
 TAP_ENV = {"NS4_LLE_SYNTH_TAP": "1"}
@@ -41,7 +42,22 @@ def filter_programs(progs: list[dict], args: argparse.Namespace) -> list[dict]:
 def job_done(world: Path, tag: str) -> bool:
     """A job is done by its own marker; the old whole-program `done` covers the three
     original jobs (`plain`, `route`, `sy`), never `tap`."""
-    return (world / f"done_{tag}").exists() or (tag != "tap" and (world / "done").exists())
+    return lle_tiers.marker_current(world / f"done_{tag}") or (
+        tag != "tap" and lle_tiers.marker_current(world / "done")
+    )
+
+
+def unmark_job(world: Path, tag: str) -> None:
+    """Drops the marker of a job before its files are replaced, so a rerun that fails is not
+    done. The old whole-program `done` is first split into the markers of its other jobs."""
+    old = world / "done"
+    if tag != "tap" and old.exists():
+        for other in ("plain", "route", "sy"):
+            mark = world / f"done_{other}"
+            if other != tag and not mark.exists():
+                mark.write_text(old.read_text())
+        old.unlink()
+    (world / f"done_{tag}").unlink(missing_ok=True)
 
 
 def edge_hash(path: Path) -> str:

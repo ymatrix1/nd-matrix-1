@@ -28,3 +28,5 @@ The D210 sustain law and the LP12 / LP24 filters.
 
 ## Summary of Changes
 `SynthLayer::fw_env_law_ladder`, render option and `program_sweep` flag, tests, spec s4.7, research note.
+
+2026-12-26 sweep: left: root cause of the LP12 / LP24 regressions. [D1326](../docs/decisions/D1326-synth-env-law-stays-opt-in-after-lle-census.md) blames the fitted cutoff factors only in part and OQ57 still lists it as open.

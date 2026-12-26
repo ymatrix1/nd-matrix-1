@@ -8,8 +8,10 @@
 //!
 //! * `ASSUMED`: the tap is a unity-gain stand-in (2:1 decimation by pair averaging, no layer
 //!   gain, pan or mix; `nord_sharc::runner::audio_bus_voice`). Peaks and levels measured
-//!   with it are **not** parity numbers and do not rank programs; only shape is meaningful. What would confirm it: the real firmware gain
-//!   path (OQ70, bean ns4-y6wg).
+//!   with it are **not** parity numbers and do not rank programs; only shape is meaningful. The
+//!   firmware's own path is `lle_engine_run --fx-routing firmware`, which needs no tap
+//!   (`docs/research/lle-fx-routing.md` section 10). `lle_golden` does not have that routing, so
+//!   the stand-in stays for the golden lanes.
 //! * The pins, fingerprints and every default digest are unchanged when the flag is off: the
 //!   flag adds one part to the firmware fingerprint only when set (D22).
 

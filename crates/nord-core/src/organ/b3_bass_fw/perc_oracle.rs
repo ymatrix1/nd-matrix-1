@@ -1,9 +1,13 @@
 //! Oracle render of the B3 percussion words (research `docs/research/organ-percussion-oracle.md`).
 //!
-//! The real ARM key-down words of note 60 ([organ-percussion-oracle-words.csv]) are applied to
-//! the bit exact B3 processor `0x121E2B` (D286) with the percussion block of `b3_perc_fw`, and the
+//! The real ARM key-down words of note 60 are applied to the bit exact B3 processor `0x121E2B` (D286) with the percussion block of `b3_perc_fw`, and the
 //! output of a percussion-on run is compared with the percussion-off run. Needs the user's OS
 //! update file (`NS4_WAVE_TABLES`); the tests skip without it.
+//!
+//! [organ-percussion-oracle-words.csv] lists the words in message order. The window, generator
+//! weight, `G` and carrier words have no value there (D128): they are computed from the update
+//! file for note 60 with drawbars `888800000`, bit exact with the former captured values
+//! (`WORDS_FNV`). The voice record words are our capture of the ARM output.
 //!
 //! These runs never hold the gate `DM 0xB44C2` positive before the key-down, so the envelope
 //! `DM 0xB44B4` stays at 0 and the percussion is silent; `perc_env_oracle` charges it (D465).
@@ -11,6 +15,8 @@
 #![cfg(test)]
 
 use super::{real_image, BassImage, Machine};
+use crate::organ::b3_bass_alloc::gen_weight;
+use crate::organ::b3_fw_keys::B3Keys;
 use crate::organ::b3_perc_fw::perc_block;
 
 const WORDS: &str =
@@ -22,15 +28,76 @@ fn parse(s: &str) -> u32 {
     u32::from_str_radix(s.trim_start_matches("0x"), 16).unwrap()
 }
 
-/// `(dm_word, value)` of a case and phase of the words file, in message order.
-pub(super) fn words(case: &str, phase: &str) -> Vec<(u32, u32)> {
+/// Check value of the computed words of the three cases (`address`, `bits`, little endian).
+const WORDS_FNV: u64 = 0x0cd4_f6e4_57f3_56bd;
+
+const GEN: u32 = 0x9_510A;
+const W1: u32 = 0x9_51F1;
+const W2: u32 = 0x9_5241;
+/// The gain word `G` and the percussion carrier.
+const G: u32 = 0xB_44C9;
+const CARRIER: u32 = 0xB_44CB;
+
+/// Whether the word at `address` is computed from the update file.
+fn computed(address: u32) -> bool {
+    (GEN..W2 + 80).contains(&address) || address == G || address == CARRIER
+}
+
+/// `(dm_word, value)` of the key-down of `case` (`off_perc`, `second`, `third`), in message order.
+pub(super) fn words(image: &BassImage, case: &str) -> Vec<(u32, u32)> {
+    let mut keys = B3Keys::new(&image.keys);
+    keys.set_registration(&[8, 8, 8, 8, 0, 0, 0, 0, 0], case == "third");
+    keys.key_down(60);
+    let (w1, w2) = keys.windows();
+    let mut held = [0u8; (W1 - GEN) as usize];
     WORDS
         .lines()
         .skip(1)
         .map(|l| l.split(',').collect::<Vec<_>>())
-        .filter(|f| f[0] == case && f[1] == phase)
-        .map(|f| (parse(f[2]), parse(f[3])))
+        .filter(|f| f[0] == case && f[1] == "on")
+        .map(|f| {
+            let at = parse(f[2]);
+            let value = match at {
+                G => keys.g().to_bits(),
+                CARRIER => (2.0 * w2.iter().sum::<f32>()).to_bits(),
+                _ if (W2..W2 + 80).contains(&at) => w2[(at - W2) as usize].to_bits(),
+                _ if (W1..W2).contains(&at) => w1[(at - W1) as usize].to_bits(),
+                _ if (GEN..W1).contains(&at) => {
+                    let wheel = (at - GEN) as usize;
+                    held[wheel] += 1;
+                    gen_weight(&image.alloc, wheel, held[wheel])
+                }
+                _ => parse(f[3]),
+            };
+            (at, value)
+        })
         .collect()
+}
+
+#[test]
+fn the_words_file_holds_no_table_values() {
+    for line in WORDS.lines().skip(1) {
+        let f: Vec<&str> = line.split(',').collect();
+        assert_eq!(f.len(), 4, "{line}");
+        assert_eq!(f[3].is_empty(), computed(parse(f[2])), "{line}");
+    }
+}
+
+#[test]
+fn the_computed_words_equal_the_capture() {
+    let Some(image) = real_image() else { return };
+    let bytes: Vec<u8> = ["off_perc", "second", "third"]
+        .iter()
+        .flat_map(|c| words(&image, c))
+        .filter(|w| computed(w.0))
+        .flat_map(|(a, v)| [a.to_le_bytes(), v.to_le_bytes()])
+        .flatten()
+        .collect();
+    assert_eq!(bytes.len(), 8 * 50);
+    let fnv = bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+        (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    assert_eq!(fnv, WORDS_FNV);
 }
 
 /// Output of `calls` calls (2 frames each, left sample only) after the block of
@@ -48,7 +115,7 @@ pub(super) fn render(
     for (w, v) in perc_block(block.0, block.1, block.2) {
         m.wr(w, v);
     }
-    for (w, v) in words(case, "on") {
+    for (w, v) in words(image, case) {
         m.wr(w, v);
     }
     (0..calls).flat_map(|_| m.step()).collect()
@@ -77,7 +144,7 @@ pub(super) fn render_muted(
     for (w, v) in perc_block(block.0, block.1, block.2) {
         m.wr(w, v);
     }
-    for (w, v) in words(case, "on") {
+    for (w, v) in words(image, case) {
         let muted = w == 0x9_5241 + 36 + shift || w == 0xB_44CB;
         m.wr(w, if muted { 0 } else { v });
     }

@@ -356,4 +356,41 @@ mod tests {
             tone_gain_db(&mut twin_fw, 3000.0)
         );
     }
+
+    /// Gain in dB of the default chain (firmware drive stage and cabinet) at drive 0.
+    fn amp_gain_db(cab: AmpCabinet, variation: bool, hz: f32) -> f64 {
+        let mut fx = LayerFxChain::new(48_000.0);
+        fx.reverb_model = ReverbModel::Off;
+        fx.amp_cabinet = cab;
+        fx.amp_variation = variation;
+        fx.drive_amount = 0.0;
+        fx.comp_enabled = false;
+        assert!(fx.firmware_fx.amp, "the firmware amp is the default");
+        let (mut sum, mut n) = (0.0f64, 0.0f64);
+        for k in 0..24_000 {
+            let x = 0.02 * (std::f32::consts::TAU * hz * k as f32 / 48_000.0).sin();
+            let y = fx.process_frame([x, x])[0];
+            if k > 12_000 {
+                sum += f64::from(y).powi(2);
+                n += 1.0;
+            }
+        }
+        10.0 * (sum / n / (0.02f64.powi(2) / 2.0)).log10()
+    }
+
+    /// Manual v1.6X p.51: Twin and JC boost the treble, the non-variation most; the variations
+    /// reduce it; Small is a small internal speaker, the variation smaller still. The firmware
+    /// cabinets do this (`docs/research/fx-cabinet-direction.md`).
+    #[test]
+    fn the_firmware_cabinets_follow_the_manual_direction() {
+        for cab in [AmpCabinet::Twin, AmpCabinet::Jc] {
+            let lift = |var, hz| amp_gain_db(cab, var, hz) - amp_gain_db(cab, var, 500.0);
+            assert!(lift(false, 4000.0) > 10.0, "{cab:?}");
+            assert!(lift(false, 8000.0) - lift(true, 8000.0) > 6.0, "{cab:?}");
+        }
+        let low = |var| {
+            amp_gain_db(AmpCabinet::Small, var, 100.0) - amp_gain_db(AmpCabinet::Small, var, 1000.0)
+        };
+        assert!(low(false) < -6.0 && low(true) < low(false) - 10.0);
+    }
 }

@@ -4,6 +4,8 @@
 - **Sources (local, never committed):** OS v1.66 `target/fw_unpacked/bank0_CODE.bin`, `bank0_SRAM.bin`; EEPROM `eeprom.bin` (factory restore, no program) and the same image with the factory program "B3 Chords n Solo" recalled (`tools/arm_program_load.build_image`); flat SRAM images `PNO/core1_sram.bin`, `PNO/core2_sram.bin`, `ORG/core2_sram.bin`, `SY`, `SMP`, `FX/core{1,2}_sram.bin` (`tools/ns4_dsp_ldr.py ... --sram`, laid out as in `crates/nord-lle/src/load.rs`). Code: `crates/nord-lle`, `lle_engine_run`. Background: [org-system-run](org-system-run.md), [pno-full-pass](pno-full-pass.md), [arm0-rust-runtime](arm0-rust-runtime.md), [sharc-lle-realtime](sharc-lle-realtime.md), [smp-page-refill](smp-page-refill.md), [dsp-to-arm-return](dsp-to-arm-return.md).
 - **Question:** Does the composed engine (ARM0 boot, messages routed to the loaded DSP cores, passes through the audio bus to a host buffer) run without a fault, with equal ARM and DSP state over repeated runs, and does any stage produce audio?
 
+**Later:** the "audio: none" result below is superseded for the organ path by [lle4-live-audio](lle4-live-audio.md) (2026-11-28); this note is the record of the 2026-11-27 run.
+
 Commands (`IMG` = image directory):
 
 ```text

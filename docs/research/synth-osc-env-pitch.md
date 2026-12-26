@@ -20,6 +20,8 @@ The Osc Ctrl route (bit clear) is a separate path: the pass block at `0x24D24C` 
 
 Per program the oscillator pitch follows `48 * word * F+6` with `F+6` held at 0.5 once the decay is done: Wooden Queen (amount 44, word 0.4597, peak 22.1 st) sits at 11.04 st (model 11.03); Circus Box and Saw Horn show the same 0.5 factor. This is the decay sustain of D210 (amp and filter chains), now also found on the osc chain (3 of 3 programs with a visible excursion). The native chain decayed to 0.
 
+**2026-12-24:** on the signature sound bank program Pitch Saw FLP both its demo recording and the full LLE decay to the note, not to half depth ([signature-bank-demos](signature-bank-demos.md) rank 1, OQ99). The 0.5 end level above holds for these recall captures, not shown for the running instrument.
+
 ## 3. Native engine (opt-in `--synth-osc-env-morph`)
 
 `SynthLayer::osc_env_fw_pitch` (set per frame from `Stage4Engine::synth_osc_env_morph`) turns on, for `osc_env_to_pitch` layers only:
@@ -84,6 +86,48 @@ Both oracle core 2 images (`target/PNO` and `target/synth_env/sram`) give 22.066
 * The velocity term on layers B and C (measured on layer A; same layout).
 * `kOscEnvDst = 0` (Osc Ctrl) native depth: unchanged, `ASSUMED`.
 * Audible A/B of the opt-in; the flip to default is the owner's call.
+
+## 7. The full machine has no 0.5 stop (2026-12-24, OS v1.66)
+
+Section 2 is the single core oracle. On the full machine (`lle_engine_run`, ARM and all DSP cores) the DSP rewrites the decay thresholds every pass.
+
+Method: one layer program with Env To Pitch, Osc Env Amt -0.55, attack 0.5 ms, amp Hold, filter off, key 36 (sounding 69.30 Hz), velocity 100. `<world>` as in [synth-filter-env-floor](synth-filter-env-floor.md).
+
+```text
+NS4_LLE_FIR_ACCEL=1 cargo run --release -p nord-tools --bin lle_engine_run -- --dir <world> --wav out.wav \
+  --runs 1 --ticks 38000 --keep-boot-ports --volume 127 --note-on 1500:36:100 --note-off 90000:36 \
+  --fx-reverb off --fx-routing firmware --master-clock \
+  --wwatch pno2:0xC0D00:0x300 --probe pno2:0xC118C:6 --probe pno2:0xC0DEC:4
+```
+
+| Fact | Evidence (run) |
+|---|---|
+| PNO core 2 stores the thresholds of the chain records every pass (`pc 0x126E12..`, `DM(0xC0DCE)`, `DM(0xC0DE2)`, `DM(0xC0DEE)`, ...) | `--wwatch`, 36,162 stores per site |
+| The osc chain of the voice runs record `0xC0DEC` (`DM(0xC1190)` points at it); its threshold `DM(0xC0DEE)` is 0.000505 at tick 1530 and 5.45e-6 from tick 4000 on, not 0.5 | `--probe` |
+| The level `DM(0xC118E)` is 0.635 / 0.103 / 0.0013 at ticks 4000 / 14000 / 38000, with the Env To Pitch bit on or off | `--probe` |
+| Per pass `a` is 0.999799 at Decay 1050 ms and 0.999264 at 288 ms: tau = Decay / ln 100 at 21,701 passes per second | `--probe` |
+
+The thresholds look like a smoothed word that starts at the image default 0.5 (0.5 x 0.995^1380 = 0.0005 at 64 ms); the smoother and its source are not traced (ASSUMED). What writes it is the DSP, not the ARM, and the single core oracle keeps the image default.
+
+Pitch of the program above against the note, in semitones (`ns4 render-patch`, same program):
+
+| Time s (80 ms window) | 0.02 | 0.1 | 0.2 | 0.3 | 0.5 | 0.8 | 1.2 |
+|---|---|---|---|---|---|---|---|
+| Full machine | -8.41 | -5.93 | -3.78 | -2.40 | -1.21 | -0.38 | -0.02 |
+| Core before D1525 | -8.07 | -5.55 | -5.43 | -5.48 | -5.49 | -5.47 | -5.47 |
+| Core after D1525 | -8.50 | -5.98 | -3.81 | -2.43 | -1.24 | -0.38 | -0.03 |
+
+With Env Amt +0.55, the same program and windows:
+
+| Time s | 0.02 | 0.1 | 0.2 | 0.3 | 0.5 | 0.8 | 1.2 |
+|---|---|---|---|---|---|---|---|
+| Full machine | 8.43 | 5.95 | 3.86 | 2.47 | 1.29 | 0.36 | 0.05 |
+| Core before D1525 | 8.07 | 5.54 | 5.49 | 5.44 | 5.47 | 5.46 | 5.47 |
+| Core after D1525 | 8.50 | 5.98 | 3.87 | 2.47 | 1.30 | 0.36 | 0.03 |
+
+The port now follows the full machine (D1525). Sections 2 to 5 stay true of the oracle chain at a poked level.
+
+Factory bank (`program_sweep`, `--frames 96000`, v1.66, before and after D1525): 38 of 384 programs change (Env To Pitch and Osc Ctrl envelopes), none fails. RMS moves by at most 2.1 dB (Santoor Pluck +2.06, Chrome Layer -1.00, Digi Heaven +0.88, Syn Flute -0.75, Steam Piano +0.73, the rest under 0.5 dB). Synth Clarinet clamps fewer frames (525 to 497).
 
 ## Implications
 

@@ -112,6 +112,17 @@ impl ManagerApp {
                 new_base,
             })) => {
                 let base_idx = written_plan.base;
+                // Ticked programs of the replaced base follow their new paths.
+                self.picks = std::mem::take(&mut self.picks)
+                    .into_iter()
+                    .filter_map(|p| {
+                        if p.lib != base_idx {
+                            return Some(p);
+                        }
+                        let entry = written_plan.saved_entry(&new_base, &p.entry)?;
+                        Some(bundle::pick(p.lib, &entry))
+                    })
+                    .collect();
                 if let Some(slot) = self.libs.get_mut(base_idx) {
                     *slot = *new_base;
                 }
@@ -229,5 +240,35 @@ mod tests {
         app.poll_job(&egui::Context::default());
         assert!(app.job.is_none());
         assert!(app.error.as_deref().unwrap().contains("stopped"));
+    }
+
+    #[test]
+    fn export_picks_follow_their_program_through_a_save() {
+        let mut app = dirty_app();
+        app.plan = Some(Plan::new(0, &app.libs[0]));
+        let plan = app.plan.as_mut().unwrap();
+        assert!(plan.rename((0, 0), "Soft"));
+        plan.clear((0, 1));
+        let written = plan.clone();
+        app.picks = vec![
+            crate::bundle::pick(0, "Program/Bank A/Warm.ns4p"),
+            crate::bundle::pick(0, "Program/Bank A/Bright.ns4p"),
+        ];
+        let mut new_base = base();
+        new_base.programs.retain(|p| p.name == "Warm");
+        new_base.programs[0].entry = "Program/Bank A/Soft.ns4p".into();
+        let (tx, rx) = channel();
+        tx.send(Ok(JobOutcome::Saved {
+            message: "saved".into(),
+            written_plan: Box::new(written),
+            new_base: Box::new(new_base),
+        }))
+        .unwrap();
+        app.job = Some(Job::new(rx));
+        app.poll_job(&egui::Context::default());
+        assert_eq!(
+            app.picks,
+            vec![crate::bundle::pick(0, "Program/Bank A/Soft.ns4p")]
+        );
     }
 }

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-22T17:00:00Z
-updated_at: 2026-12-22T17:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -27,7 +27,7 @@ Level is relative to the median, so a constant bus or master error is also untes
 The native FX, bus and master level path matches the firmware.
 
 ## Acceptance Criteria
-- [x] Each candidate is run with one same input signal into the native and LLE FX chains (one-source programs; [fx-same-input](../docs/research/fx-same-input.md))
+- [ ] Each candidate is run with one same input signal into the native and LLE FX chains (one-source programs; [fx-same-input](../docs/research/fx-same-input.md))
 - [x] Faults found are fixed or tracked, and matching chains are recorded as such
 - [ ] An absolute level reference for the LLE host buffer, or a statement that none exists
 
@@ -39,3 +39,5 @@ Synth, organ, sample and piano sources.
 - Clean drive input scale 0.5 (D1198), on by default (D1208, owner); 95 of 156 with D1152 also in.
 - `Time Warp Saw`: no native fault shown; the oracle runs the FX core units at half the firmware call rate (`ns4-fxpr`, `tools/lle_fx_call_rate.py`).
 - Open: `Twin` / `JC` voicings (`ns4-4p0s`).
+
+2026-12-26 sweep: first box unticked: Vintage Strings and TapePiano AT from the candidate table have no row in [fx-same-input.csv](../docs/research/data/fx-same-input.csv) (TapePiano AT has two sources). left: run or explicitly exclude those two, and record an absolute level reference for the LLE host buffer or state that none exists.

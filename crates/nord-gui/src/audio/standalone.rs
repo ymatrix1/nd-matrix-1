@@ -22,6 +22,8 @@ pub fn standalone_engine(sample_rate: f32) -> Stage4Engine {
     engine.preload_default_organ_tables();
     // read here so that `--firmware-velocity-curves` reads no file on the audio thread (D1307)
     engine.preload_velocity_curves();
+    engine.piano_a.preload_shaped_release();
+    engine.piano_b.preload_shaped_release();
     engine
 }
 

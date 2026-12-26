@@ -51,6 +51,9 @@ impl Machine {
     /// when found (the CPU is back in the starting state), else `None` (the executed instructions
     /// are real progress). The bus reports side effects while `probing` (see `probe.rs`).
     pub fn probe_idle(&mut self, limit: u64) -> (Option<u64>, Option<Stop>) {
+        if self.irq_pending != 0 {
+            return (None, None); // a skip could jump over the unmask
+        }
         let start = self.cpu.clone();
         self.bus.probing = true;
         self.bus.impure = false;

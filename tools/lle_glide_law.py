@@ -23,6 +23,8 @@ import struct
 import subprocess
 from pathlib import Path
 
+import lle_tiers
+
 TABLE_WORD = 0xB1259  # word of the entry for knob 64; `i = knob - 64` indexes it
 PITCH_WORD = 0xC2716
 GLIDE_WORD_ADDR = 0x28800000 + 4 * 0xE0037  # strip 0 word 55, as the ARM addresses it
@@ -80,6 +82,7 @@ def command(engine: Path, image: Path, ticks: int, raw: int, a: int, b: int) -> 
         "--note-on", f"{NOTE_A}:{a}:100", "--note-on", f"{NOTE_B}:{b}:100",
         "--synth-tap", "--master-clock", "--probe", f"pno2:0x{PITCH_WORD:X}:1",
         "--dsp-message", f"1900:2:1:0x{GLIDE_WORD_ADDR:08X}:0x{glide_word(raw):08X}",
+        *lle_tiers.flags(),
     ]  # fmt: skip
 
 

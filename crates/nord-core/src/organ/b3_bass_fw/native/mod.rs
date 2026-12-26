@@ -18,6 +18,7 @@
 //! | processor | weighted state sum, two biquads, limiter, output | [`proc_out`] |
 //! | B3 processor | ring head, footage sum mix | [`b3_head`] |
 //! | B3 processor | second ring dot, biquad, percussion shaper, filter | [`b3_mid`] |
+//! | scanner only | the LFO rows and the scanner sections for one input | [`scanner_only`] |
 //! | B3 processor | call order; reuses the lattice, delay and output sections above | [`b3_proc`] |
 //!
 //! The B3 only sections are written once over [`lane::Lane`] (exact float or `f64`).
@@ -41,6 +42,7 @@ mod proc_dot;
 mod proc_lat;
 mod proc_out;
 mod scan;
+mod scanner_only;
 mod tail;
 #[cfg(test)]
 mod tests;
@@ -52,6 +54,7 @@ mod tests_pin;
 use super::{Machine, Row};
 use lane::{Exact, Fast, Lane};
 use ops::R;
+pub(in crate::organ) use scanner_only::ScanPtr;
 
 /// Fingerprints (FNV-1a over the little endian words) of the decoded generator and processor
 /// rows the equations were derived from.

@@ -70,3 +70,21 @@ def test_ungated_pokes_are_four_distinct_words_and_the_master():
 
 def test_ungated_words_are_the_strip_offsets_of_the_first_buffer_set():
     assert all(addr == t.PNO_WORDS[0] + off for off, addr in t.UNGATED_WORDS.items())
+
+
+def test_synth_prints_the_bus_the_accumulator_and_eight_output_words(monkeypatch, capsys):
+    pokes = dict(t.synth_pokes(0.5))
+    assert [pokes[t.SYNTH_WORD + k] for k in range(t.BUS_WORDS)] == [0.5 * k for k in range(1, 9)]
+    assert pokes[t.MASTER_LEVEL] == 1.0
+
+    def fake(exe, image, passes, pokes, dumps):
+        return {addr: [t.f32_bits(1.0)] * n for addr, n in dumps}
+
+    monkeypatch.setattr(t, "run", fake)
+    assert t.main(["img", "synth"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [(line.split()[0], len(line.split()) - 1) for line in lines] == [
+        ("bus", 8),
+        ("acc", 4),
+        ("out", 8),
+    ]

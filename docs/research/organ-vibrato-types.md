@@ -41,4 +41,4 @@ python tools/arm_vibrato_types.py target/fw_unpacked/bank0_CODE.bin target/fw_un
 ## Follow-ups
 
 1. Flip the default after the owner accepts it.
-2. The order of the four Farfisa types and their depth words.
+2. (Done 2026-12-24, [organ-farfisa-vibrato](organ-farfisa-vibrato.md): bit 0 rate, bit 1 depth, opt-in `--farfisa-vibrato`.)

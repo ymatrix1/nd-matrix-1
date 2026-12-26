@@ -28,6 +28,7 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import lle_tiers
 from lle_program_census import SHARED, slug
 from lle_synth_tap_census import program_row
 
@@ -151,7 +152,7 @@ def image_dir(out: Path, images: Path, eeprom: Path) -> Path:
 
 def engine_run(bin_dir: Path, world: Path, ticks: int, flags: list[str]) -> str:
     cmd = [str(bin_dir / "lle_engine_run"), "--dir", str(world), "--ticks", str(ticks)]
-    cmd += ["--runs", "1", "--volume", "127", "--synth-tap", *flags]
+    cmd += ["--runs", "1", "--volume", "127", "--synth-tap", *lle_tiers.flags(), *flags]
     return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
 
 

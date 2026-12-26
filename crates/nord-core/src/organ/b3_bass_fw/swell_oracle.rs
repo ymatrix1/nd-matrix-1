@@ -22,7 +22,7 @@ fn render(image: &BassImage, word: f32) -> Vec<f32> {
     for (w, v) in perc_block(false, false, false) {
         m.wr(w, v);
     }
-    for (w, v) in words("off_perc", "on") {
+    for (w, v) in words(image, "off_perc") {
         m.wr(w, v);
     }
     m.wr_f(SWELL_DM, word);

@@ -30,6 +30,7 @@ import sys
 import zipfile
 from pathlib import Path
 
+import lle_tiers
 import numpy as np
 from compare_core_lle import onset_s
 from organ_level_census import held_rms_db
@@ -237,6 +238,7 @@ def organ_row(a, z: zipfile.ZipFile, entry: str) -> dict:  # pragma: no cover - 
     wav = d / "lle.wav"
     cmd = [a.bin / "lle_engine_run", "--dir", d, "--ticks", TICKS, "--runs", 1]
     cmd += ["--note-on", f"{NOTE_ON_TICK}:{NOTE}:100", "--cc", "1000:4:127", "--keep-boot-ports"]
+    cmd += lle_tiers.flags()
     run([*cmd, "--volume", 127, "--fx-reverb", "off", "--fx-routing", "firmware", "--wav", wav])
     lle = held_rms_db(wav.read_bytes())
     row = {"entry": entry, "engine": engine, "lle": None if lle is None else lle + DAC_DB}
@@ -262,6 +264,7 @@ def piano_rows(a, z: zipfile.ZipFile, entry: str) -> list[dict]:  # pragma: no c
     for vel in VELOCITIES:
         wavs = d / f"wav{vel}"
         cmd = [a.bin / "lle_golden", "--dir", d, "--scenario", "smp-key", "--ticks", TICKS]
+        cmd += lle_tiers.flags()
         run([*cmd, "--velocity", vel, "--pins", d / f"pins{vel}.txt", "--write", "--wav", wavs])
         lle = held_rms_db((wavs / f"smp-key_{TICKS}_smp.wav").read_bytes())
         row = {"entry": entry, "velocity": vel}

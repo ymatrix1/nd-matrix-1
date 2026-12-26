@@ -346,8 +346,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     a = build_parser().parse_args(argv)
     data = Path(__file__).resolve().parent.parent / "docs" / "research" / "data"
     tables = oa.Tables.read(a.code.read_bytes())
-    keys = oa.read_keys(data / "bass-real-keys.csv", data / "bass-real-levels.csv")
-    levels = oa.level_table(data / "bass-real-levels.csv")
+    keys = oa.read_keys(data / "bass-real-keys.csv", tables.taper)
+    levels = oa.levels
     arm = Arm(a.code, a.sram, a.cache, a.mode if a.leak else None)
     pair = (a.sixteen, a.eight)
     for seed in a.seeds:

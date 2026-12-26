@@ -33,6 +33,7 @@ import sys
 from pathlib import Path
 
 import compare_core_lle as cc
+import lle_tiers
 import numpy as np
 from lle_parity_fx import fx_null_summary
 from lle_parity_lanes import LANE_CHIP, LANES, ROUTE_ENV
@@ -184,6 +185,7 @@ def golden_command(binary: str, world: Path, scenario: str, ticks: int, wav_dir:
         "--write",
         "--wav",
         str(wav_dir),
+        *lle_tiers.flags(),
     ]
 
 

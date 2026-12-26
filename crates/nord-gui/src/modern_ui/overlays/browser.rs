@@ -77,7 +77,10 @@ pub fn render_preset_browser(
     audio: &AudioHandle,
     library: &mut BackupLibraryState,
 ) {
+    let confirm_del_id = egui::Id::new("ndm1_browser_confirm_del");
     if !modern.browser_open {
+        // A delete waiting for its second click does not outlive the browser.
+        ctx.data_mut(|d| d.remove::<Option<String>>(confirm_del_id));
         return;
     }
     if paint_backdrop(ctx, "modern_browser_bg", 175, true) {
@@ -221,7 +224,7 @@ pub fn render_preset_browser(
                         )
                         .clicked()
                     {
-                        modern.browser_open = false;
+                        keep_open = false;
                         modern.open_save_modal_new("Init Program");
                     }
                     let fav_fill = if modern.browser_fav_only {
@@ -306,11 +309,6 @@ pub fn render_preset_browser(
                 modern,
                 library,
             );
-            let active_bank_label = bank_filters
-                .get(bank_idx)
-                .map(|(lbl, _)| lbl.clone())
-                .unwrap_or_else(|| "All".to_string());
-
             egui::Frame::NONE
                 .inner_margin(egui::Margin::symmetric(12, 8))
                 .show(ui, |ui| {
@@ -393,9 +391,17 @@ pub fn render_preset_browser(
                                                 ui.close_menu();
                                             }
                                             ui.separator();
-                                            if ui.button("Delete Preset").clicked() {
-                                                delete_user_id = Some(uid.clone());
-                                                ui.close_menu();
+                                            let pending: Option<String> =
+                                                ctx.data(|d| d.get_temp(confirm_del_id).unwrap_or(None));
+                                            let confirming = pending.as_deref() == Some(uid.as_str());
+                                            let label = if confirming { "Confirm?" } else { "Delete Preset" };
+                                            if ui.button(label).clicked() {
+                                                let next = (!confirming).then(|| uid.clone());
+                                                ctx.data_mut(|d| d.insert_temp(confirm_del_id, next));
+                                                if confirming {
+                                                    delete_user_id = Some(uid.clone());
+                                                    ui.close_menu();
+                                                }
                                             }
                                         });
                                     }
@@ -512,10 +518,7 @@ pub fn render_preset_browser(
                         col_heading(ui, "INSPECTOR", None);
                         ui.add_space(4.0);
                         ui.label(
-                            egui::RichText::new(format!(
-                                "{} · {}",
-                                state.prog_id, active_bank_label
-                            ))
+                            egui::RichText::new(program_location(state, modern, library))
                             .size(9.5)
                             .monospace()
                             .color(ACCENT_PIANO),
@@ -570,7 +573,6 @@ pub fn render_preset_browser(
                         }
                         if let Some(up) = selected_user {
                             ui.add_space(6.0);
-                            let confirm_del_id = egui::Id::new("ndm1_browser_confirm_del");
                             let pending_del: Option<String> =
                                 ctx.data(|d| d.get_temp(confirm_del_id).unwrap_or(None));
                             let confirming = pending_del.as_deref() == Some(up.id.as_str());
@@ -892,11 +894,14 @@ fn build_bank_filters(
                     let cnt = match i {
                         0 => total,
                         1 => modern.user_presets.len(),
-                        _ => library
-                            .programs
-                            .iter()
-                            .filter(|p| matches_bank_filter(p, b))
-                            .count(),
+                        _ => {
+                            let factory = library
+                                .programs
+                                .iter()
+                                .filter(|p| matches_bank_filter(p, b));
+                            let user = modern.user_presets.iter();
+                            factory.count() + user.filter(|u| u.bank.starts_with(b)).count()
+                        }
                     };
                     ((*b).to_string(), cnt)
                 })
@@ -1053,8 +1058,16 @@ fn collect_browser_items(
     let mut items = Vec::new();
     match scope {
         BrowserScope::All => {
-            if bank_idx == 0 || bank_idx == 1 {
+            {
                 for (idx, up) in modern.user_presets.iter().enumerate() {
+                    // A bank filter lists the user presets saved to that bank too.
+                    if bank_idx >= 2
+                        && !BANK_FILTERS
+                            .get(bank_idx)
+                            .is_some_and(|b| up.bank.starts_with(b))
+                    {
+                        continue;
+                    }
                     if !query.is_empty()
                         && !up.name.to_ascii_lowercase().contains(query)
                         && !up.id.to_ascii_lowercase().contains(query)
@@ -1459,6 +1472,63 @@ fn matches_program_query(
         }
     }
     false
+}
+
+/// The backup entry the current program was loaded from, while the panel still shows its location.
+fn current_entry<'a>(
+    state: &Stage4PanelState,
+    modern: &'a ModernUiState,
+    library: &'a BackupLibraryState,
+) -> Option<&'a str> {
+    let here = |e: &str| {
+        library
+            .program_slot_label(e)
+            .is_some_and(|(hw, _)| hw.eq_ignore_ascii_case(&state.prog_id))
+    };
+    modern
+        .last_program_entry
+        .as_deref()
+        .filter(|e| here(e))
+        .or_else(|| {
+            library
+                .programs
+                .iter()
+                .map(String::as_str)
+                .find(|e| here(e))
+        })
+}
+
+/// Favourite key of the current program, the one its browser row uses: the user preset id or the
+/// backup entry.
+pub(crate) fn current_fav_key(
+    state: &Stage4PanelState,
+    modern: &ModernUiState,
+    library: &BackupLibraryState,
+) -> String {
+    let entry = match modern.find_user_preset(&state.prog_id) {
+        Some(_) => None,
+        None => current_entry(state, modern, library),
+    };
+    entry.unwrap_or(&state.prog_id).to_string()
+}
+
+/// Inspector heading: the current program's location and its bank, when known.
+fn program_location(
+    state: &Stage4PanelState,
+    modern: &ModernUiState,
+    library: &BackupLibraryState,
+) -> String {
+    let bank = match modern.find_user_preset(&state.prog_id) {
+        Some(up) => Some(up.bank.clone()),
+        None => current_entry(state, modern, library)
+            .map(|e| parse_program_entry(e).0)
+            .filter(|b| *b != "PGM")
+            .map(|b| format!("Bank {b}")),
+    };
+    match bank {
+        Some(bank) => format!("{} · {bank}", state.prog_id),
+        None => state.prog_id.clone(),
+    }
 }
 
 fn matches_bank_filter(entry: &str, bank_label: &str) -> bool {
@@ -2092,5 +2162,201 @@ mod tests {
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
             render_preset_browser(ctx, &mut state, &mut modern, &audio, &mut library);
         });
+    }
+
+    /// Two factory programs in Bank B and the browser drawn headlessly, clicked by painted text.
+    struct Gui {
+        ctx: egui::Context,
+        state: Stage4PanelState,
+        modern: ModernUiState,
+        audio: AudioHandle,
+        _rx: crossbeam_channel::Receiver<AudioCommand>,
+        library: BackupLibraryState,
+        os: crate::os_update_panel::OsUpdatePanel,
+        texts: Vec<(String, egui::Rect)>,
+        time: f64,
+    }
+
+    const BANK_B: &str = "Program/Bank B/Gospel B3.ns4p";
+
+    fn gui() -> Gui {
+        use std::io::Write;
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static SEQ: AtomicU32 = AtomicU32::new(0);
+        let prog = nord_core::cbin::ProgramDecoded {
+            name: "Gospel B3".to_string(),
+            ..Default::default()
+        };
+        let bytes = prog.to_cbin_file(1, 0).expect("cbin").to_bytes();
+        let zip = crate::library::support::build_synthetic_zip_stored(&[(BANK_B, &bytes)]);
+        let path = std::env::temp_dir().join(format!(
+            "ns4_gui_browser_{}_{}.ns4b",
+            std::process::id(),
+            SEQ.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::File::create(&path)
+            .and_then(|mut f| f.write_all(&zip))
+            .expect("write");
+        let mut library = BackupLibraryState::new();
+        library.open_backup_path(&path).expect("open");
+        let _ = std::fs::remove_file(&path);
+        let (audio, rx) = AudioHandle::new();
+        let (state, mut modern, _) = populated_fixture();
+        modern.browser_open = true;
+        modern.setup_wizard_open = false;
+        modern.setup_banner_dismissed = true;
+        let mut g = Gui {
+            ctx: egui::Context::default(),
+            state,
+            modern,
+            audio,
+            _rx: rx,
+            library,
+            os: crate::os_update_panel::OsUpdatePanel::with_args(None, None, &[]),
+            texts: Vec::new(),
+            time: 0.0,
+        };
+        g.frame(vec![]);
+        g.frame(vec![]);
+        g
+    }
+
+    fn collect(shape: &egui::Shape, out: &mut Vec<(String, egui::Rect)>) {
+        match shape {
+            egui::Shape::Text(t) => out.push((
+                t.galley.text().to_string(),
+                t.galley.rect.translate(t.pos.to_vec2()),
+            )),
+            egui::Shape::Vec(v) => v.iter().for_each(|s| collect(s, out)),
+            _ => {}
+        }
+    }
+
+    impl Gui {
+        fn frame(&mut self, events: Vec<egui::Event>) {
+            self.time += 0.05;
+            let raw = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    Vec2::new(1400.0, 900.0),
+                )),
+                time: Some(self.time),
+                events,
+                ..Default::default()
+            };
+            let out = self.ctx.clone().run(raw, |ctx| {
+                crate::modern_ui::render_modern_ui(
+                    ctx,
+                    &mut self.state,
+                    &mut self.modern,
+                    &self.audio,
+                    &mut self.library,
+                    &mut self.os,
+                )
+            });
+            self.texts.clear();
+            for c in &out.shapes {
+                collect(&c.shape, &mut self.texts);
+            }
+        }
+
+        fn click(&mut self, label: &str, button: egui::PointerButton) {
+            let pos = self
+                .texts
+                .iter()
+                // Overlays paint last, over the shell's buttons of the same name.
+                .rfind(|(t, _)| t == label)
+                .unwrap_or_else(|| panic!("no {label:?} in {:?}", self.texts))
+                .1
+                .center();
+            let press = |pressed| egui::Event::PointerButton {
+                pos,
+                button,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            self.time += 1.0;
+            self.frame(vec![egui::Event::PointerMoved(pos)]);
+            self.frame(vec![press(true)]);
+            self.frame(vec![press(false)]);
+            self.frame(vec![]);
+            self.frame(vec![]);
+        }
+
+        fn has(&self, label: &str) -> bool {
+            self.texts.iter().any(|(t, _)| t == label)
+        }
+    }
+
+    #[test]
+    fn new_closes_the_browser_behind_the_save_modal() {
+        let mut g = gui();
+        g.click("+ New", egui::PointerButton::Primary);
+        assert!(g.modern.save_modal_open);
+        assert!(!g.modern.browser_open);
+    }
+
+    #[test]
+    fn delete_from_the_context_menu_asks_twice() {
+        let mut g = gui();
+        g.click("My Custom Pad", egui::PointerButton::Secondary);
+        g.click("Delete Preset", egui::PointerButton::Primary);
+        assert!(g.modern.find_user_preset("U:01").is_some());
+        g.click("Confirm?", egui::PointerButton::Primary);
+        assert!(g.modern.find_user_preset("U:01").is_none());
+    }
+
+    #[test]
+    fn a_pending_delete_is_forgotten_when_the_browser_closes() {
+        let mut g = gui();
+        g.click("My Custom Pad", egui::PointerButton::Secondary);
+        g.click("Delete Preset", egui::PointerButton::Primary);
+        g.modern.browser_open = false;
+        g.frame(vec![]);
+        g.modern.browser_open = true;
+        g.frame(vec![]);
+        g.click("My Custom Pad", egui::PointerButton::Secondary);
+        assert!(g.has("Delete Preset") && !g.has("Confirm?"));
+    }
+
+    #[test]
+    fn the_inspector_names_the_bank_of_the_program_not_the_filter() {
+        let mut g = gui();
+        g.state.prog_id = "B:11".to_string();
+        g.frame(vec![]);
+        assert!(g.has("B:11 · Bank B"), "{:?}", g.texts);
+    }
+
+    #[test]
+    fn the_current_program_has_the_favourite_key_of_its_browser_row() {
+        let mut g = gui();
+        g.state.prog_id = "B:11".to_string();
+        let key = current_fav_key(&g.state, &g.modern, &g.library);
+        assert_eq!(key, BANK_B);
+        g.state.prog_id = "U:01".to_string();
+        assert_eq!(current_fav_key(&g.state, &g.modern, &g.library), "U:01");
+    }
+
+    #[test]
+    fn a_bank_filter_lists_the_user_presets_saved_to_that_bank() {
+        let (state, mut modern, library) = populated_fixture();
+        modern.user_presets[0].bank = "Bank B · Electric".to_string();
+        let listed = |bank_idx| {
+            collect_browser_items(
+                BrowserScope::All,
+                bank_idx,
+                None,
+                "",
+                false,
+                &state,
+                &modern,
+                &library,
+            )
+            .iter()
+            .any(|i| i.fav_key() == "U:01")
+        };
+        let bank_b = BANK_FILTERS.iter().position(|b| *b == "Bank B").unwrap();
+        assert!(listed(bank_b));
+        assert!(!listed(bank_b - 1));
     }
 }

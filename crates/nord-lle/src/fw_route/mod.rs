@@ -23,6 +23,7 @@ mod footprint;
 mod levels;
 pub mod organ;
 pub mod plan;
+pub mod rate;
 pub mod smp;
 pub mod sy;
 mod voice;
@@ -123,6 +124,8 @@ struct Hook {
     alias: Option<(usize, usize)>,
     fx: [Option<usize>; 2],
     levels: Levels,
+    /// One FX pass per tone pass ([`rate`]).
+    fw_rate: bool,
 }
 
 fn core(nodes: &mut [Box<dyn BusNode>], i: usize) -> Option<&mut Core> {
@@ -158,10 +161,17 @@ impl PassHook for Hook {
             smp.deliver(half, self.fx, nodes, &self.levels);
         }
         for w in &self.wires {
-            let mut words = voice::halve_rate(&w.seen[w.newest], &w.passes);
-            if w.link.source == ORGAN_SOURCE {
-                organ::both_passes(&mut words, &w.seen[1 - w.organ], &w.seen[w.organ]);
-            }
+            let is_organ = w.link.source == ORGAN_SOURCE;
+            let words = if self.fw_rate {
+                let lane = is_organ.then(|| w.seen[w.organ].as_slice());
+                rate::one_pass(&w.seen[w.newest], &w.seen[w.voice_half], lane)
+            } else {
+                let mut words = voice::halve_rate(&w.seen[w.newest], &w.passes);
+                if is_organ {
+                    organ::both_passes(&mut words, &w.seen[1 - w.organ], &w.seen[w.organ]);
+                }
+                words
+            };
             let Some(c1) = core(nodes, fx1) else { return };
             let rx = half_of(c1, &w.link.rx, &block0).words.clone();
             for (&(k, dm), &v) in rx.iter().zip(&words) {
@@ -274,7 +284,14 @@ impl Hook {
 impl<A: ArmHost> LleEngine<A> {
     /// Turns the firmware wiring on. The engine must have been built with [`routes`]. Refused next
     /// to the core aliases or strip transmits, which model parts of the same path.
+    /// [`rate::FX_FW_RATE_ENV`] picks the FX pass rate.
     pub fn set_fw_routing(&mut self, plan: Plan) -> Result<Levels, String> {
+        let fw_rate = rate::enabled(std::env::var(rate::FX_FW_RATE_ENV).ok().as_deref());
+        self.set_fw_routing_at(plan, fw_rate)
+    }
+
+    /// [`LleEngine::set_fw_routing`] with the FX pass rate given (`fw_rate`: the firmware's).
+    pub fn set_fw_routing_at(&mut self, plan: Plan, fw_rate: bool) -> Result<Levels, String> {
         if !self.core_alias.is_empty() || !self.strip_tx.is_empty() {
             return Err("the firmware routing cannot be combined with core aliases".into());
         }
@@ -336,13 +353,20 @@ impl<A: ArmHost> LleEngine<A> {
                 return Err(format!("{}: cannot take its input from memory", names[n]));
             }
         }
+        if fw_rate {
+            for n in fx.into_iter().flatten() {
+                if !self.bus.nodes_mut()[n].set_fx_fw_rate(true) {
+                    return Err(format!("{}: not an FX core node", names[n]));
+                }
+            }
+        }
         let alias = at("pno1").zip(at("pno2"));
         if let Some((from, _)) = alias {
             if let Some(c) = self.bus.nodes_mut()[from].core_mut() {
                 c.set_window_log(Some(WINDOW));
             }
         }
-        let levels = Levels::default();
+        let levels = Levels::new(fw_rate);
         self.bus.set_pass_hook(Some(Box::new(Hook {
             wires,
             sy,
@@ -350,6 +374,7 @@ impl<A: ArmHost> LleEngine<A> {
             alias,
             fx,
             levels: levels.clone(),
+            fw_rate,
         })));
         Ok(levels)
     }
@@ -363,6 +388,8 @@ pub fn plan_for(dir: &Path, images: &Images) -> Result<Plan, String> {
     read_plan(dir)
 }
 
+#[cfg(test)]
+mod rate_tests;
 #[cfg(test)]
 mod tests;
 

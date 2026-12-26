@@ -59,8 +59,9 @@ pub(super) const KEY_NOTES: [u8; 24] = [
 /// default program, as `d7 * taper` (`docs/research/b3-generator.md` section 4). Cumulative writes
 /// to one word (several footages folded onto one wheel) are split into per-footage increments.
 ///
-/// VERIFIED: every entry is a captured write (`tools/organ_b3_keys.py check` against
-/// `docs/research/data/keydown-organ-keys.csv`, `tests::key_table_matches_the_derived_csv`).
+/// VERIFIED: every entry is a captured write (`tools/organ_b3_keys.py check` against a local
+/// capture of the positions of `docs/research/data/keydown-organ-keys.csv`;
+/// `tests::key_table_matches_the_derived_csv`).
 pub(super) const KEY_W: [[f32; 4]; 24] = [
     [0.008963, 0.020832, 0.015987, 0.021801],
     [0.008963, 0.020832, 0.015987, 0.021801],
@@ -214,6 +215,23 @@ mod tests {
         assert!((WHEEL_GAIN[60 - 36] - 0.294).abs() < 1e-3);
         assert!((WHEEL_GAIN[84 - 36] - 0.5129).abs() < 2e-3);
         assert!((WHEEL_GAIN[67 - 36] - 0.3427).abs() < 3e-3);
+    }
+
+    /// The ARM words are table values of the OS update file (D128): the captures keep where each
+    /// word goes, not what it holds.
+    #[test]
+    fn the_key_down_captures_hold_positions_only() {
+        for csv in [
+            include_str!("../../../../docs/research/data/keydown-organ-keys.csv"),
+            include_str!("../../../../docs/research/data/keydown-organ-models.csv"),
+        ] {
+            let mut lines = csv.lines();
+            assert_eq!(
+                lines.next(),
+                Some("kind,model,note,velocity,phase,tick,chip,core,path,dm_word")
+            );
+            assert!(lines.all(|l| l.split(',').count() == 10));
+        }
     }
 
     #[test]

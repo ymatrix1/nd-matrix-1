@@ -5,6 +5,8 @@ use super::*;
 /// Individual polyphonic synth voice.
 #[derive(Debug, Clone, Copy)]
 pub struct SynthVoice {
+    /// Age of this voice's note-on (`voice_pool.rs`).
+    pub(super) born: voice_pool::NoteAge,
     pub active: bool,
     pub gate: bool,
     pub note: u8,
@@ -39,6 +41,8 @@ pub struct SynthVoice {
     pub age_sec: f32,
     /// Unison detuned oscillator phases (low, high).
     pub uni_phase: [f32; 4],
+    /// Increments and time of the stage lanes, kept across notes (`lane_phases.rs`).
+    pub(super) lane_run: super::lane_phases::LaneRun,
     pub uni_supersaw: [[f32; SUPERSAW_VOICES]; 4],
     pub supersaw_phases: [f32; SUPERSAW_VOICES],
     /// Firmware stage oscillator state (`fw_stages.rs`, strip chain with `strip_stages`).
@@ -57,6 +61,10 @@ pub struct SynthVoice {
     pub sample_pos: f64,
     /// Read positions of the unison partner voices in Sample mode (the unison levels use 2..4).
     pub uni_sample_pos: [f64; 4],
+    /// Loop state of each read head (`sample_loop.rs`); the first is also the dry head's.
+    pub(super) loop_heads: [super::sample_loop::LoopHead; 4],
+    /// Fast Atk fade-in of the note (`sample_fade_in.rs`).
+    pub sample_fade_in: super::sample_fade_in::FadeIn,
     pub sample_step: f64,
     /// Pitch following of a `SAMPLES` voice (`sample_follow.rs`).
     pub(super) sample_follow: super::sample_follow::SampleFollow,
@@ -73,6 +81,7 @@ pub struct SynthVoice {
 impl Default for SynthVoice {
     fn default() -> Self {
         Self {
+            born: (0, 0),
             active: false,
             gate: false,
             note: 0,
@@ -97,6 +106,7 @@ impl Default for SynthVoice {
             oenv_attack_done: false,
             age_sec: 0.0,
             uni_phase: UNISON_START_PHASES,
+            lane_run: Default::default(),
             uni_supersaw: [SUPERSAW_PHASE_INITS; 4],
             supersaw_phases: SUPERSAW_PHASE_INITS,
             stage: FwStageState::default(),
@@ -110,6 +120,8 @@ impl Default for SynthVoice {
             sample_zone_idx: None,
             sample_pos: 0.0,
             uni_sample_pos: [0.0; 4],
+            loop_heads: Default::default(),
+            sample_fade_in: Default::default(),
             sample_step: 1.0,
             sample_follow: Default::default(),
             sample_unison: None,

@@ -1,5 +1,5 @@
 //! Unison on the firmware stage waves (opt-in `--synth-stage-unison`, OQ22,
-//! `docs/research/synth-stage-unison.md`).
+//! `docs/research/synth-stage-unison.md`). The lane phases across notes are in `lane_phases.rs`.
 //!
 //! The ARM writes Unison into the oscillator P block as two pending words: `a` (the weights of the
 //! two output lanes, and the gain) and `b` (the detune of the lanes and of a second oscillator).
@@ -289,7 +289,7 @@ mod tests {
             (5, 0, FwStage::Multi),
             (6, 0, FwStage::Super),
             (6, 1, FwStage::Super1),
-            (6, 2, FwStage::Super24),
+            (6, 2, FwStage::Super24(2)),
         ] {
             let render = |flag, unison| {
                 let mut s = SynthLayer::new(48_000.0);
@@ -322,7 +322,7 @@ mod tests {
     #[test]
     fn multi_and_super_without_p_words_ignore_the_unison_knob() {
         use crate::synth::{FwStage, SynthChain, SynthLayer, SynthOscMode};
-        for (category, wave, stage) in [(5, 0, FwStage::Multi), (6, 2, FwStage::Super24)] {
+        for (category, wave, stage) in [(5, 0, FwStage::Multi), (6, 2, FwStage::Super24(2))] {
             let render = |unison| {
                 let mut s = SynthLayer::new(48_000.0);
                 s.chain = SynthChain::FirmwareStrip;

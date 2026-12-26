@@ -25,6 +25,7 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+import lle_tiers
 import sample_pitch_census as spc
 import sample_tune_check as stc
 
@@ -213,7 +214,7 @@ def lle_runner(
             msgs = Path(tmp) / "msgs"
             cmd = [str(binary), "--dir", str(image), "--ticks", str(ticks), "--runs", "1"]
             cmd += ["--keep-boot-ports", "--volume", "127", "--sample", case["sample"]]
-            cmd += ["--dump-msgs", str(msgs)]
+            cmd += ["--dump-msgs", str(msgs), *lle_tiers.flags()]
             for i, key in enumerate(keys):
                 cmd += ["--note-on", f"{FIRST_TICK + NOTE_TICKS * i}:{key}:100"]
             for probe in spc.probes():

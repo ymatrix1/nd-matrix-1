@@ -14,7 +14,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. Decisions D209, D1259b, D1259
 | `kEq` consumer | A per-note gain (modes `0x10..=0x1A`) and, since s7, a filter request to the sample DSP (its use of the words is ASSUMED, s7.2). The handler `0xC011EC2C` maps the edit value to a **timbre mode** stored at `[[core + 0x390] + 0x5C]`, then triggers a sample reload. The voice-frame builder `0xC00AA520` reads the mode of a **new** voice at `[[core + 0x390] + 0x58]`. | VERIFIED (disassembly, ARM run) |
 | Modes `0x10..=0x1A` | A per-note gain, velocity and key dependent, 0.1003 dB steps, delivered as the float word `amp / 2^23` to the SMP voice record (DM word `0x9252D`, first voice). It only attenuates. | VERIFIED 108 of 108 (99 timbre cases + 9 unity) |
 | Law | s3. Tables `S`, `T1`, `T2` in ROM (11 modes x 128 words), level table `G`. | VERIFIED |
-| Family map (edit value to mode) | s4. | VERIFIED for the generic path; EMPIRICAL for classes 2 and 3 (field not decoded) |
+| Family map (edit value to mode) | s4. | VERIFIED for the generic path; classes 2 and 3 VERIFIED for 6.x files (s4.1), the helper read from the code |
 | Clav class modes `0, 1, 4, 5, 8, 9, 0xC, 0xF` | Below `0x10`: no gain tables in the builder, unity. The rockers act through the filter request of s2.1 (s7). | VERIFIED (words sent) |
 
 ## 2. Handler and builder
@@ -47,9 +47,25 @@ word = f32(amp / 2^23)          unity amp = 0x200000 = 0.25
 | File class (`.npno` `+0x44`) | `kEq` to mode | Note |
 |---|---|---|
 | 4 (Clav) | 0..7 give `0, 1, 4, 5, 8, 9, 0xC, 0xF` | below `0x10`, unity in the builder; filter only (s7) |
-| 2, 3 | `kEq % 6` gives `0x13..0x17` (if `[sound + 0x64B8] <= 5` only three modes) | field undecoded; five-mode table used |
-| 5, 6 | `kEq & 3`: `1` gives `0x19`, `2` gives `0x11`, `3` gives `0x12` | `0x19` carries an extra -3 dB word, not modelled |
+| 2, 3 | `kEq % 6` gives `0x13..0x17` (if `[sound + 0x64B8] <= 5` only three modes) | the field is the file's major version (s4.1); five-mode table used |
+| 5, 6 | `kEq & 3`: `1` gives `0x19`, `2` gives `0x11`, `3` gives `0x12` | `0x19` also raises the stroke position (s10; this row used to call it a -3 dB word) |
 | others, generic path | `kEq & 3`: `0, 0x10, 0x11, 0x12` | run for `kEq` 0..7 on the 9 entries of 6 banks: identical rows |
+
+### 4.1 The Electric family field (2026-12-24)
+
+`[sound + 0x64B8]` is the major version of the loaded `.npno`: the u32 at header offset `0x14` (600, 610, 620 or 630 in the factory set) divided by 100.
+
+| Item | Result | Tag |
+|---|---|---|
+| Family helper `0xC00B281C` | class 4 gives 1; classes 2 and 3 give 2 when the field is above 5, else 3; other classes 0 | VERIFIED (disassembly) |
+| Field after load and select | equal to the file's major version, 6, on all 11 Electric files | VERIFIED (ARM run, `tools/arm_piano_family_field.py`) |
+| Factory files | all 11 Electric `.npno` are 6.x | VERIFIED (test `factory_electric_files_take_five_modes`) |
+
+So every factory Electric sound takes the five-mode family, and `Dyno1` / `Dyno2` are modes `0x16` / `0x17` as the port has them. A user file of major version 5 or older would take three modes; that family is not ported (no such file here to check it).
+
+```bash
+uv run --with unicorn --with capstone python tools/arm_piano_family_field.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap --ns4b "<backup>.ns4b"
+```
 
 ## 5. Reproduce
 
@@ -76,7 +92,7 @@ Opt-in `--firmware-piano-timbre` (`PianoLayer::firmware_timbre_gain`): the layer
 | Layer blocks | DM `0xB2073 + 0xA8 * layer`, four layers; inside a block the right copy is `+0x54` | VERIFIED (ARM run) |
 | Block layout | 12 sections of 7 words: 5 coefficients, 2 states (written 0 with every row) | VERIFIED |
 | Sections 1..11 | the 55 word ROM row `0xC02AE850 + 220 * mode` (OS v1.66; `0xC02AEBB8` on v1.68), both copies | VERIFIED: 0 of 110 words differ for 19 modes (the eight Clav ones and `0x10..=0x1A`) x 4 layers, with the mode written into the request (`filter` below) |
-| Section 0 | a second ROM table, row `[obj + 0x64]`; row 0 is unity, rows 1 and 2 are one pole low-passes. Its meaning is not decoded; the port leaves it unity | unity VERIFIED at 0 (every run of `filter`); rest OPEN |
+| Section 0 | a second ROM table, row `[obj + 0x64]`: the sound's de-emphasis, header byte `0xB5` ([piano-deemphasis](piano-deemphasis.md)). The timbre filter port leaves it unity; `--firmware-piano-deemphasis` plays it | VERIFIED (run) |
 | DM `0xB2031` | 1, written last (update flag read by the DSP) | VERIFIED |
 
 On v1.68 the 27 ROM rows at `0xC02AEBB8` are byte identical to the v1.66 ones, and `arm-addr-v166-v168.csv` translates the request routine and the ROM address of the check. The `filter` run itself is VERIFIED on v1.66 only: on v1.68 it stops earlier, in `arm_piano_load.select_sound` (invalid instruction).
@@ -108,7 +124,7 @@ Response per mode ([piano-timbre-filter-response.csv](data/piano-timbre-filter-r
 | `0x19` | classes 5/6 Soft | unity | 0 dB |
 | `0x1A` | not reached by the map | bass-side boost, -28 dB at 12.8 kHz | +11 dB |
 
-The mode of an Electric timbre follows `mode_for_class` (five-mode family, EMPIRICAL, s3).
+The mode of an Electric timbre follows `mode_for_class` (five-mode family on 6.x files, VERIFIED, s4.1).
 
 ### 7.3 The generic and Electric modes are filtered too
 
@@ -120,7 +136,7 @@ Opt-in `--firmware-piano-timbre` plus an OS update file in `NS4_WAVE_TABLES` (`p
 
 Checked: with the real Clavinet D6 sample the ratio of the filtered to the unfiltered layer output equals the retuned table response (harmonics 1 to 40 of a C3 note within 0.06 dB for all eight Clav values; layer RMS against the flat output -10.0 to +8.0 dB, peak 0.38; a scratch test, not committed).
 
-Open: section 0 (the rocker order is s9); the Electric mode family; the gain of the whole path against a hardware clip (no keyboard).
+Open: the three-mode family of files older than 6.x (s4.1); the gain of the whole path against a hardware clip (no keyboard).
 
 ## 8. Audio comparison with the LLE (2026-12-23)
 
@@ -151,6 +167,24 @@ uv run --with unicorn python tools/arm_screens.py boot target/fw_unpacked/bank0_
 uv run --with unicorn python tools/arm_clav_rockers.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --state target/oled/state.bin --out docs/research/data/clav-rocker-leds.json
 ```
 
+## 10. Soft on grand and upright: the stroke position (2026-12-24)
+
+The gain branch of the builder reads one more table: a word per mode at `0xC02A1D5C` (`0xC00AA774..0xC00AA7A4`). It is `0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 0` for modes `0x10..=0x1A`, so only mode `0x19` (Soft on classes 5 and 6) has one. With `T` the velocity position (0 = hardest, 200 = softest):
+
+```text
+T' = min(200, T + max(0, word - (T >> 1)))
+```
+
+The stroke selector reads `T'` (`[voice + 0x24]`), so a softer recorded stroke plays. The level index `X` (`[voice + 0x28]`) keeps `T`. It is not a fixed -3 dB: the effect is 0 at or above `T` = 80 (velocities softer than 64, one position at 64) and largest at full velocity.
+
+VERIFIED (ARM run, `tools/arm_piano_soft_stroke.py`, Velvet Grand Med, note 60, velocities 1 / 30 / 64 / 80 / 100 / 127): the positions held under mode `0x19` are 200 / 137 / 79 / 67 / 54 / 40, `X` is unchanged, and the engine's level calls equal the ARM's for velocities 64 / 80 / 100 / 127 (test `velvet_grand_levels_equal_the_arm`).
+
+```bash
+uv run --with unicorn python tools/arm_piano_soft_stroke.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap --ns4b "<backup>.ns4b" --npno "Piano/Grand/Velvet Grand Med 6.1.npno"
+```
+
+Port: part of `--firmware-piano-timbre` (`piano/soft_stroke.rs`), on the firmware voice path only (`firmware_velocity_level` with a level model). A note struck with the damper pedal down takes the legacy path unless the pedal voices are opted in, and keeps its velocity zone there. In the factory set 8 programs have an enabled grand or upright layer set to Soft (9 layers store it, one of them disabled).
+
 ## Implications
 
 - The hardware piano timbre is, under the s7.2 assumptions (not checked against audio), a filter on the layer mix (s7) plus, for the generic and Electric modes, a velocity-dependent level tilt on the sample voice. The engine EQ contour (`piano.rs`) is a different model; both stay selectable.
@@ -159,7 +193,7 @@ uv run --with unicorn python tools/arm_clav_rockers.py target/fw_unpacked/bank0_
 
 ## Follow-ups
 
-1. Decode the second setting `[obj + 0x64]` (s7.1).
-2. Decode `[sound + 0x64B8]` (five versus three EP modes).
-3. Model the voice retarget (`0xC00C07D8`), the `0x19` -3 dB word, the flag branch and the octave shift.
+1. The second setting `[obj + 0x64]` is decoded: [piano-deemphasis](piano-deemphasis.md).
+2. Port the three-mode Electric family if a `.npno` of major version 5 or older turns up (s4.1).
+3. Model the voice retarget (`0xC00C07D8`), the flag branch and the octave shift.
 4. Hardware clip of Soft / Mid / Bright to decide a default.

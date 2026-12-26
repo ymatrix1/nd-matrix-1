@@ -19,7 +19,7 @@
 //! closed forms of `docs/research/data/fx-param-fits.csv` (11 samples each, VERIFIED at the
 //! samples, EMPIRICAL between them). The words are those of the organ and piano units (VERIFIED
 //! equal, `tools/fx_mod2_unit_port.py`); synth layers have their own behind
-//! `FirmwareFx::mod2_unit_words` (default off, `docs/research/fx-mod2-unit-port.md`).
+//! `FirmwareFx::mod2_unit_words` (on by default since D1467, `docs/research/fx-mod2-unit-port.md`).
 //! VERIFIED: what the ARM writes to a synth unit is the piano word at twice the frame rate
 //! (`tools/fx_mod2_unit_words.py`, `docs/research/fx-mod2-unit-words.md`).
 

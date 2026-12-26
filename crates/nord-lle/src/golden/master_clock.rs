@@ -8,7 +8,7 @@
 //! same feed (`docs/research/lle-arp-census.md`, D445).
 //!
 //! * `ASSUMED`: the per-tick shadow copy stands in for a live return layer, and the read hook is
-//!   the OS v1.66 literal `return_feed::SPI_WORD_READ`.
+//!   the OS v1.66 literal `Machine::dsp_word_read_address`.
 //! * Pins, fingerprints and default digests are unchanged when the flag is off (D22).
 
 use super::world::World;

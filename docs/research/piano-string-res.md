@@ -45,11 +45,30 @@ It looks like the level of a resonance that depends on the held notes (ASSUMED).
 
 `--firmware-piano-string-res` (`PianoLayer::firmware_string_res`, default off): String Res off removes the damper-down stroke from the extra voice; the 12 modal resonators are silent in both states. `Piano String Res Level` has no effect under the switch. `--firmware-all` does not set it.
 
+## 5. The resonance job is reachable: it needs the voice levels from the DSP (2026-12-24)
+
+The job `0xC00AE174` (the only caller of `0xC00C06D4` besides two sites of another routine) reads the level of all 114 sample voices back from the sample DSP (`0xC00B6BB0`, DM `0x92772..`, two voices per word) before it builds anything. The emulator does not answer that read, so the job always stopped early: that is why no scenario of s3 reached the level sum. `tools/arm_piano_string_res_voices.py` answers it with one chosen word.
+
+| Run (Velvet Grand, keys 48 52 55 held, then 72 or 79 struck) | String Res on | off | Tag |
+|---|---|---|---|
+| Job calls / level reads / voice builds / level sums | 1 / 114 / 3 / 1 | 0 | VERIFIED (run) under the stand-in |
+| Voices started by the strike | 6 | 2 | VERIFIED (run) under the stand-in |
+
+So the firmware's String Res resonance is **extra sample voices** started at a strike, chosen from the held keys and the levels of the sounding voices, not an effect on a DSP. The engine's 12 modal resonators stand in for it (ASSUMED) on 223 factory programs.
+
+The stand-in word (`0x009C009C`, a quiet voice; `0x00EC00EC` stops the walk at the first voice) is not a measured DSP value, so neither which voices are picked nor their levels can be taken from these runs.
+
+```bash
+uv run --with unicorn python tools/arm_piano_string_res_voices.py \
+    target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap \
+    --ns4b "<backup>.ns4b" --npno "Piano/Grand/Velvet Grand Med 6.1.npno"
+```
+
 ## Implications
 
 - With the switch, an A/B of String Res on and off compares the firmware's two stroke choices.
 
 ## Follow-ups
 
-1. Find what enters the callers of `0xC00C06D4` (the list at object `+0x58`), then port the level.
+1. The resonance voices are ported opt-in: [piano-resonance-voices](piano-resonance-voices.md). The DSP levels only steer the reuse of quiet voices.
 2. Whether a DSP adds a sympathetic resonance (`pno-module-chain.md`, `0x121E2B`) was not checked.

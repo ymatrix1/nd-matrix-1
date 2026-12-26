@@ -290,3 +290,169 @@ fn a_preset_section_load_sends_nothing_to_extern() {
     e.apply_piano_section(&crate::cbin::ProgramDecoded::default().piano);
     assert!(drain(&mut e).is_empty(), "only a program load sends");
 }
+
+fn arp_engine() -> Stage4Engine {
+    let mut e = Stage4Engine::new(48_000.0);
+    e.set_extern_arp_test(true);
+    e
+}
+
+impl Stage4Engine {
+    fn set_extern_arp_test(&mut self, extern_on: bool) {
+        self.scene.scene_1_mask = 1 << (LayerId::SynthA as usize);
+        self.synth_a.arp_mode = crate::synth::ArpMode::Up;
+        self.set_extern_arp(true);
+        self.set_layer_extern(0, extern_on);
+    }
+}
+
+fn key(e: &mut Stage4Engine, note: u8, velocity: u8) {
+    use crate::midi::MidiEvent;
+    let channel = 0;
+    e.handle_midi(if velocity > 0 {
+        MidiEvent::NoteOn {
+            channel,
+            note,
+            velocity,
+        }
+    } else {
+        MidiEvent::NoteOff {
+            channel,
+            note,
+            velocity,
+        }
+    });
+}
+
+fn run_and_drain(e: &mut Stage4Engine, frames: usize) -> Vec<(u8, u8)> {
+    let mut out = Vec::new();
+    for _ in 0..frames {
+        e.render_frame();
+        while let Some(m) = e.pop_midi_out() {
+            match m.status & 0xF0 {
+                0x90 => out.push((m.data1, m.data2)),
+                0x80 => out.push((m.data1, 0)),
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+/// Every Note On has its Note Off.
+fn sounding(events: &[(u8, u8)]) -> Vec<u8> {
+    let mut on = Vec::new();
+    for &(note, velocity) in events {
+        on.retain(|&n| n != note);
+        if velocity > 0 {
+            on.push(note);
+        }
+    }
+    on
+}
+
+#[test]
+fn the_arpeggiator_drives_the_extern_output() {
+    let mut e = arp_engine();
+    key(&mut e, 60, 100);
+    key(&mut e, 64, 100);
+    assert!(e.pop_midi_out().is_none(), "no direct note: the arp plays");
+    let events = run_and_drain(&mut e, 62_000);
+    let struck: Vec<u8> = events.iter().filter(|x| x.1 > 0).map(|x| x.0).collect();
+    assert_eq!(&struck[..4], &[60, 64, 60, 64]);
+    assert!(sounding(&events).len() <= 1);
+    assert_eq!(e.synth_a.sounding_voices(), 0, "Extern renders no audio");
+
+    key(&mut e, 60, 0);
+    key(&mut e, 64, 0);
+    let mut rest = events;
+    rest.extend(run_and_drain(&mut e, 48_000));
+    assert_eq!(sounding(&rest), Vec::<u8>::new());
+    assert!(run_and_drain(&mut e, 48_000).is_empty(), "stopped");
+}
+
+#[test]
+fn switching_the_arp_off_releases_its_extern_note() {
+    let mut e = arp_engine();
+    key(&mut e, 60, 100);
+    let mut events = run_and_drain(&mut e, 14_000);
+    assert_eq!(sounding(&events), [60]);
+    e.synth_a.arp_mode = crate::synth::ArpMode::Off;
+    events.extend(run_and_drain(&mut e, 14_000));
+    assert_eq!(sounding(&events), Vec::<u8>::new());
+    // the release of the key leaves nothing held for the next arpeggio
+    key(&mut e, 60, 0);
+    e.synth_a.arp_mode = crate::synth::ArpMode::Up;
+    assert!(run_and_drain(&mut e, 48_000).is_empty());
+}
+
+#[test]
+fn all_sound_off_and_extern_off_stop_the_arpeggio() {
+    for leave in [false, true] {
+        let mut e = arp_engine();
+        key(&mut e, 60, 100);
+        let mut events = run_and_drain(&mut e, 14_000);
+        if leave {
+            e.set_layer_extern(0, false);
+        } else {
+            e.handle_midi(crate::midi::MidiEvent::ControlChange {
+                channel: 0,
+                controller: crate::midi::cc::ALL_SOUND_OFF,
+                value: 0,
+            });
+        }
+        events.extend(run_and_drain(&mut e, 48_000));
+        assert_eq!(sounding(&events), Vec::<u8>::new());
+        assert_eq!(e.synth_a.sounding_voices(), 0);
+        assert_eq!(events.iter().filter(|x| x.1 > 0).count(), 1);
+    }
+}
+
+#[test]
+fn a_sustain_pedal_holds_an_extern_arpeggio() {
+    let mut e = arp_engine();
+    e.pedals.sustped[LayerId::SynthA as usize] = true;
+    let pedal = |value| crate::midi::MidiEvent::ControlChange {
+        channel: 0,
+        controller: crate::midi::cc::SUSTAIN_PEDAL,
+        value,
+    };
+    e.handle_midi(pedal(127));
+    key(&mut e, 60, 100);
+    key(&mut e, 60, 0);
+    let held = run_and_drain(&mut e, 48_000);
+    assert!(held.iter().filter(|x| x.1 > 0).count() > 2);
+    e.handle_midi(pedal(0));
+    let mut all = held;
+    all.extend(run_and_drain(&mut e, 48_000));
+    assert_eq!(sounding(&all), Vec::<u8>::new());
+    assert!(run_and_drain(&mut e, 48_000).is_empty());
+}
+
+#[test]
+fn without_the_setting_an_arp_layer_sends_its_plain_keys() {
+    let mut e = arp_engine();
+    e.set_extern_arp(false);
+    assert!(
+        !Stage4Engine::new(48_000.0).extern_out.arp(),
+        "off by default"
+    );
+    key(&mut e, 60, 100);
+    let mut events = run_and_drain(&mut e, 48_000);
+    assert_eq!(events, [(60, 100)]);
+    key(&mut e, 60, 0);
+    events.extend(run_and_drain(&mut e, 100));
+    assert_eq!(events, [(60, 100), (60, 0)]);
+}
+
+#[test]
+fn a_plain_key_is_released_after_the_arp_is_switched_on() {
+    let mut e = arp_engine();
+    e.synth_a.arp_mode = crate::synth::ArpMode::Off;
+    key(&mut e, 60, 100);
+    let mut events = run_and_drain(&mut e, 100);
+    e.synth_a.arp_mode = crate::synth::ArpMode::Up;
+    key(&mut e, 60, 0);
+    events.extend(run_and_drain(&mut e, 48_000));
+    assert_eq!(events, [(60, 100), (60, 0)]);
+}

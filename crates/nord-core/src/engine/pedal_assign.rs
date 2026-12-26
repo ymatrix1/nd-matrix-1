@@ -174,9 +174,18 @@ impl TripleState {
     }
 }
 
+impl TripleState {
+    pub(super) fn pump_value(&self) -> f32 {
+        self.pump
+    }
+
+    pub(super) fn set_pump(&mut self, norm: f32) {
+        self.pump = norm.clamp(0.0, 1.0);
+    }
+}
+
 impl PedalState {
-    /// Pump pedal position `0.0..=1.0` (Left/Middle pedal set to Pump). The Pump FX type does not
-    /// exist yet; when it does, feed this value to the Mod 1 PED position of the chains.
+    /// Pump pedal position `0.0..=1.0` (CC 87 or a Left/Middle pedal set to Pump).
     pub fn pump_value(&self) -> f32 {
         self.triple.pump
     }
@@ -241,7 +250,7 @@ impl Stage4Engine {
             }
             TripleFunc::RotorHold if pressed || released => self.rotor_hold(down),
             TripleFunc::RotorToggle if pressed => self.rotor_toggle(),
-            TripleFunc::Pump => self.pedals.triple.pump = norm,
+            TripleFunc::Pump => self.set_pump_pedal(norm),
             TripleFunc::MstClkTap if pressed => self.tap_tempo(),
             TripleFunc::SynthVibrato => {
                 for synth in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c] {
@@ -258,6 +267,7 @@ impl Stage4Engine {
             }
             TripleFunc::Control => {
                 self.morph_controllers.control_pedal = norm;
+                self.pedals.control_seen = true;
                 self.route_wah_pedal();
             }
             _ => {}

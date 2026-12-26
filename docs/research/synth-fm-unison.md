@@ -22,10 +22,27 @@ The ratio words equal `synth_tables::UNISON_VOICES` bit for bit, so FM uses the 
 
 The message stream of the Sample program is identical for Unison 0..3 (15,211 messages each). This does not show that Samples ignore Unison: whether the harness has the sample bound, and whether the DSP handles it on its own, were not checked. No conclusion.
 
+## Start phases
+
+Checked 2026-12-24, OS v1.66, LLE. Effects off, C4, velocity 100 (LLE 100), the first 0.45 s, width as side over mid in dB (-30 = mono). EMPIRICAL, one run each.
+
+| Program | LLE | Default | `--synth-fm-unison`, spread start (before) | `--synth-fm-unison`, in phase | `--synth-fw-fm` |
+|---|---:|---:|---:|---:|---:|
+| Edited FM voice, Unison 1 | -13.1 | mono | +2.4 | -13.7 | -13.4 |
+| Edited FM voice, Unison 2 | -18.7 | mono | +1.7 | -19.4 | -19.1 |
+| Edited FM voice, Unison 3 | -18.0 | mono | +4.8 | -18.8 | -18.5 |
+| Rich FM Pad Whl | -10.0 | mono | +2.5 (earlier run) | -12.1 | -10.0 |
+| Melody Pad | -20.3 | mono | -7.4 (earlier run) | -20.0 | -21.2 |
+
+- The edited voice is `Smooth Lead` as in [synth-unison-phase](synth-unison-phase.md) with the layer set to FM; changing its wave id did not change the sound, so it is one FM voice.
+- Level against Unison 0, LLE / in phase copies: +1.4 / +1.5, +3.2 / +3.4, +1.4 / +1.7 dB.
+- "Earlier run" values are those of [synth-layer-pan](synth-layer-pan.md) "Not covered" (another window).
+- The two factory programs are the dry copies `lle_census_native` writes.
+
 ## Implications
 
 - `--synth-fm-unison` (`SynthLayer::fm_unison`, `synth/fm_unison.rs`): detuned, panned copies with the per-voice level above. Default unchanged (FM ignores Unison).
-- ASSUMED in it: the copies are copies of the two-operator placeholder; side assignment and start phases are the analog ones; the captured FM stage (`fw_fm_voice`) does not use the flag: it applies the Unison words itself (D1313a).
+- ASSUMED in it: the copies are copies of the two-operator placeholder; side assignment is the analog one; start phases are zero (next section); the captured FM stage (`fw_fm_voice`) does not use the flag: it applies the Unison words itself (D1313a).
 
 ## Follow-ups
 

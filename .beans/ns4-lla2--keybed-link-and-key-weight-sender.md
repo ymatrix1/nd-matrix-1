@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-11-28T19:41:19Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -42,3 +42,5 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 
 ## Out of Scope
 Audio equality with a hardware clip. Velocity curves. OLED and LED telemetry. Panel key map (`ns4-lle6`).
+
+2026-12-26 sweep: left: criteria 1, 2, 3 and 8. The keybed peripheral and velocity source are unknown (OQ52); they need a hardware capture.

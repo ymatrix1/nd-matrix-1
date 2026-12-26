@@ -97,4 +97,4 @@ VERIFIED (run): `NS4_LLE_DM_DUMP=pno1:B0164:1,pno1:B016E:1 lle_golden --dir <ima
 
 1. OQ87 answered 2026-12-22 (section 6). Re-run the arp rows with each program's tempo.
 2. Trace why Rudiments posts fewer onsets than the native engine lists.
-3. The read hook `SPI_WORD_READ` is a v1.66 literal; the v1.68 address was not looked up.
+3. The read hook `SPI_WORD_READ` is a v1.66 literal; the v1.68 address was not looked up. (Since resolved: `Machine::dsp_word_read_address` gives `0xC0011BCC` on v1.68.)

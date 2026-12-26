@@ -191,7 +191,7 @@ Follow-ups (superseded by s11: the section words are not the cause; s12 closes t
 
 ## 11. B3 Bass state: the "section words" are not the cause, `G` is (2026-11-14)
 
-Tools: `tools/organ_bass_state.py capture` (the ARM key-down for keys 24..108, [bass-state.csv](data/bass-state.csv) = per-key increments of window 1 / 2 words and the step of `S`), `tools/organ_bass_proc.py measure` (now with `G` pinned to 0; [bass-proc-gain.csv](data/bass-proc-gain.csv)), `sharc-chain` chords with the ring recorded (goldens [bass-chord-goldens.csv](data/bass-chord-goldens.csv): 1, 3 and 10 keys, 3 key orders). Rust: `organ/b3_bass_state.rs` (not wired).
+Tools: `tools/organ_bass_state.py capture` (the ARM key-down for keys 24..108, a full capture holds the per-key increments of window 1 / 2 words and the step of `S`; the tracked [bass-state.csv](data/bass-state.csv) holds the word positions only, the values follow from the update file, [organ-bass-key-tables](organ-bass-key-tables.md) s5), `tools/organ_bass_proc.py measure` (now with `G` pinned to 0; [bass-proc-gain.csv](data/bass-proc-gain.csv)), `sharc-chain` chords with the ring recorded (goldens [bass-chord-goldens.csv](data/bass-chord-goldens.csv): 1, 3 and 10 keys, 3 key orders). Rust: `organ/b3_bass_state.rs` (not wired).
 
 | Finding | Result | Tag |
 |---|---|---|
@@ -200,7 +200,7 @@ Tools: `tools/organ_bass_state.py capture` (the ARM key-down for keys 24..108, [
 | Output law | output = `(1 - 0.84 G)` x linear part, to 0.01 at G = 0.2 .. 0.95 and at three ring slots (sweep of the word, G = 0.4 is -3.55 dB) | VERIFIED (run) |
 | Accumulation of `G` | `G = phi(S)`, `S` = plain sum of per-key steps `inc0(key)` (0.0257 for keys 24..36, 0.0262 / 0.0258 / 0.0261 for 60 / 64 / 67), `phi` piecewise linear with slope `2^-n` on `S` in `[n/2, (n+1)/2)` (the ARM halves the step above `G` = 0.5, quarters it above 0.75, ...; a step that crosses a breakpoint is split, key 43 of the ascending run). Order independent. Six replays (1, 3 keys both orders, 10 keys, 85 keys): max error 5e-7 | VERIFIED (run), steps of keys 24..108 derived from one ascending run |
 | Correction 2026-12-22 | the halving stops after three steps and the steps of keys 103..108 were inflated by the old inverse, [organ-bass-key-tables](organ-bass-key-tables.md) s3 | VERIFIED (run) |
-| Weight windows | **Additive** over the held keys, increments per key in `bass-state.csv` (reproduces every window word of 5 replays exactly). Window 1 is **audible** (zeroing it leaves 36 % of the output rms in the 3-key script; s10 claimed bit-identical, that held only for its script) | VERIFIED (run) |
+| Weight windows | **Additive** over the held keys, increments per key at the positions of `bass-state.csv` (reproduces every window word of 5 replays exactly). Window 1 is **audible** (zeroing it leaves 36 % of the output rms in the 3-key script; s10 claimed bit-identical, that held only for its script) | VERIFIED (run) |
 | Generator weights `DM 0x95122..` (the ring is `wheel x weight`) | **State dependent and not additive**: a wheel written by a second key keeps a smaller value (0.5465 to 0.4367, 0.3532 to 0.2436, ratios 0.69 to 0.82); the ring amplitude of slot 48 is 0.262 after 3 keys and 0.061 after 85. The rule is not decoded, so the full stage cannot be built | VERIFIED (run), rule OPEN |
 | Processor line gain at G = 0 | Per window a smooth function of the line frequency (bin spread 0.0 to 1.5 dB): window 1 +8.4 dB at 74 Hz, -5.9 at 260 Hz, -29.6 at 1.2 kHz; window 2 +9.1, -2.1, -15.6 | EMPIRICAL (1/6 octave bins) |
 | Processor part against the oracle | `line = ring_amp x (W1 g1(f) + W2 g2(f)) x (1 - 0.84 G)` with the oracle's own ring line amplitudes: 45 lines of 6 chords (1, 3 and 10 keys, press orders ascending, descending, shuffled), max 1.45 dB, rms 0.4 to 0.65 dB, 42 of 45 within 1 dB; coherent sum of the two windows (power sum: 3.1 dB) | VERIFIED (run, `b3_bass_state` test `chord_goldens_match_the_oracle_lines_within_1p5_db`) |
@@ -208,7 +208,7 @@ Tools: `tools/organ_bass_state.py capture` (the ARM key-down for keys 24..108, [
 ```bash
 python tools/ns4_dsp_images.py target/fw_unpacked/bank0_CODE.bin --out target/DSP
 python tools/ns4_dsp_ldr.py target/DSP/dsp_image_1_PNO.bin --sram target/PNO
-uv run --with unicorn --with capstone --with numpy python tools/organ_bass_state.py capture     target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin docs/research/data/bass-state.csv
+uv run --with unicorn --with capstone --with numpy python tools/organ_bass_state.py capture     target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin docs/research/data/bass-state.csv --positions
 python tools/organ_bass_proc.py measure target/PNO/core1_sram.bin <script> out.csv --exe target/release/sharc-chain
 cargo test -p nord-core --lib b3_bass_state
 ```
@@ -631,6 +631,100 @@ Output hashes equal before and after: `organ_fw_bench` B3 `0x436c0c5918d17f65`, 
 | `organ-bass-fast` | 1.15 | 1.20 |
 
 **Budget.** The 0.8 ms figure is still not met. On this host the scene without any firmware stage already costs about 1.1 ms, so the stage cannot close it alone; the host of s21 to s24 ran `typical` at 0.67 ms and needs a new measurement there.
+
+## 26. The Bass stage with the default worker pool (2026-12-24)
+
+Checked: 2026-12-24. Sources: `engine/generate/`, `fx_pool/` ([fx-worker-pool](../specs/fx-worker-pool.md), D1164, D1201), `bench_organ_fw.rs`, `tools/pgo_release.py`, `ns4 bench`, `organ_fw_bench`, the OS v1.66 update file (local). Question: does the Bass stage fit the 0.8 ms block budget in the configuration the app and the plugin run, and what is its own cost?
+
+**Finding.** Sections 17 to 25 timed `ns4 bench` with its default of zero workers. The app and the plugin use the worker pool on Windows and Linux (D1164), and the stage runs inside the organ `GenJob` (D1201), so it already runs on a second thread when a worker claims that job. The workers add no latency. New scenario `organ-bass-off` (the same engine with the stage off) separates the stage from the rest of the preset.
+
+**Measurements** (4 vCPU Xeon 2.3 GHz Linux guest, x86_64, release build with PGO trained as the release does, `--paced` and unpaced, 2000 blocks of 128 frames at 48 kHz, 4 outputs, median over 9 runs of the mean ms per block; the plain release build reads within the noise of these):
+
+| Scenario | 0 workers, unpaced | 0 workers, paced | `auto` (3), unpaced | `auto` (3), paced |
+|---|---|---|---|---|
+| `typical` | 0.84 | 0.99 | 0.48 | 0.62 |
+| `organ-bass-off` | 0.80 | 1.01 | 0.50 | 0.63 |
+| `organ-bass-fast` (stage default, D299) | 0.95 | 1.20 | **0.63** | 0.81 |
+| `organ-bass` (`--b3-bass-exact on`) | 1.46 | 1.74 | 1.14 | 1.32 |
+
+Median p99 with `auto`, `organ-bass-fast`: 0.78 ms unpaced, 1.26 ms paced. Deadline 2.667 ms.
+
+`organ_fw_bench` (stage alone, s of CPU per second of audio, plain release): exact 0.247 (0.66 ms per block), fast 0.090 (0.24 ms).
+
+**Exact output.** The hash of each scenario is the same with 0 and 3 workers, paced or not, with and without PGO: `organ-bass` `0x0cd306d82341bacb`, `organ-bass-fast` `0xc79071cda93cc21d`. `bench_organ_fw::tests::the_bass_stage_renders_the_same_on_workers_and_at_any_block_size` compares every sample of both modes across 32, 128 and 512 frame blocks with a key released and a key pressed, with and without 3 workers. It needs the update file (`NS4_WAVE_TABLES`), so it skips in CI.
+
+**Budget.**
+
+| Case | Result |
+|---|---|
+| Fast stage (default), workers on | Met unpaced (0.63 ms); just over when paced (0.81 ms) |
+| Exact stage (opt-in), workers on | Not met: the stage is the longest job of the block, so the block costs about the rest (0.50 to 0.63 ms) plus the stage (0.64 to 0.69 ms) |
+| One core (macOS default, `NS4_FX_WORKERS=0`, or Linux where workers may not take the caller's real-time class) | Not met with either mode on this host: the preset without the stage already costs 0.80 ms |
+
+**Dropped.**
+
+| Idea | Result |
+|---|---|
+| A dedicated Bass thread | The exact stage alone costs 0.66 ms per block and it is one serial recurrence, so a thread of its own cannot take more off the block than the organ job already gives to a worker |
+| Run time native code | The routines are already compiled Rust (s23, s25); what is left is the 40 bit rounding and the operand loads, which generated code would do too |
+| Oscillator loop as columns of four exact operations, AVX2 by detection (prototype, not kept) | No gain: 2.7 to 3.2 us per call for the oscillator against 2.7 us scalar; 11 percent of the blocks fell back to the scalar rounding (inferred: midpoints and `-0` sums) |
+| `target-cpu=native` | No gain (7.44 against 7.57 us per call) |
+
+The PGO training of `tools/pgo_release.py` runs without the update file (D20, D128), so the stage routines are built from no profile.
+
+## 27. Optimizing the exact stage: what a profile shows and what is left (2026-12-24)
+
+Checked: 2026-12-24. Sources: `b3_bass_fw/exact.rs`, `native/`, `organ_fw_bench`, `ns4 bench`, `valgrind --tool=callgrind`, the OS v1.66 update file (local). Question: the owner asked for the Bass stage itself to be optimized (0.8 ms per block also in exact mode, paced, and on one core). How far does the code go?
+
+**Profile** (oracle chord, per generator plus processor call): 866 multiplies and 846 adds and subtracts; 72 of them leave the host fast path, 53 of those on an exact midpoint of the 32 bit grid in an add. About 110,000 instructions per call.
+
+**Change.** A sum on a midpoint is now settled on the host (`exact::midpoint`: the 2Sum error gives the side, an exact tie goes to the even significand) instead of the integer add. Exponent zero operands and results out of range still go to the integer routine. VERIFIED: `exact::tests` (1,000,000 random pairs and the exact and inexact midpoint cases, against `f40`), the interpreter comparisons of `native::tests`, the output hashes of all five `organ_fw_bench` stages and of the `ns4 bench` scenarios.
+
+| Measure | Before | After |
+|---|---|---|
+| callgrind, instructions of one `organ_fw_bench` run (five stages, loading included) | 37.02 G | 35.59 G (-3.9 percent) |
+| of which `add_slow` | 2.16 G | 0.73 G |
+| `organ_fw_bench` Bass exact, s of CPU per s of audio, pinned to one core, median of 15 | 0.207 | 0.204 |
+
+`ns4 bench` (PGO release build, median of 6 interleaved runs, mean ms per block, unpaced / paced). The host varies by about 15 percent between runs, so differences under 0.1 ms are not resolved:
+
+| Scenario | Before, 0 workers | After, 0 workers | Before, `auto` | After, `auto` |
+|---|---|---|---|---|
+| `organ-bass-off` | 0.70 / 0.91 | 0.74 / 0.95 | 0.48 / 0.61 | 0.48 / 0.61 |
+| `organ-bass` (exact) | 1.27 / 1.51 | 1.21 / 1.48 | 1.11 / 1.27 | 1.03 / 1.23 |
+| `organ-bass-fast` (unchanged code) | 0.82 / 1.07 | 0.83 / 1.08 | 0.62 / 0.80 | 0.61 / 0.77 |
+
+**Budget: not met** for the exact mode (1.03 ms with workers) nor on one core.
+
+| Case | What is left |
+|---|---|
+| One core, paced | The preset without the stage already costs 0.91 to 0.95 ms: no change to the stage can meet 0.8 ms on this host |
+| Exact, workers, paced | 0.61 ms without the stage leaves 0.19 ms for a stage that costs about 0.6 ms |
+| Exact, workers, unpaced | 0.48 ms without the stage leaves 0.32 ms: needs the critical path of the stage roughly halved |
+
+**Open lever, not built: generator and processor on two threads.** VERIFIED (address log over 3,000 chord calls, one-off harness): the generator writes 182 words the processor reads; the processor writes no word the generator reads; both write `0xB33BA..BB`. The chain is feed forward, so a generator running ahead of the processor gives the same words. The two cost about the same (s23 and a one-off timing), so the stage critical path would fall by up to about half, about 0.25 to 0.3 ms (ASSUMED, not prototyped). It would reach the unpaced exact case only, with no margin, and needs one pool task to wait on another, which the pool does not do today ([fx-worker-pool](../specs/fx-worker-pool.md): a preempted worker then delays the block).
+
+Also tried: PGO training of the stage on synthetic words (no gain in `organ_fw_bench`; not kept).
+
+## 28. Farfisa: the divider ring one row at a time (2026-12-24)
+
+Checked: 2026-12-24. Sources: `organ/farfisa_wheels.rs`, `organ_fw_bench`, `ns4 bench`, callgrind, the OS v1.66 update file (local). Question: the Farfisa stage was left off for its cost (0.76 to 0.83 ms per block, D296); what comes off without changing a bit?
+
+**Finding.** The `FarfisaWheels` ring is a large part of the stage cost and is plain `f32`. It walked one oscillator down its rows. It now keeps one array per row, so the compiler runs the 12 oscillators of a row side by side. The operations and their order per oscillator are the same.
+
+**Evidence.** `farfisa_wheels::tests::the_row_wise_loop_equals_one_oscillator_at_a_time` (bit compare over 20,000 frames at three rates and tunings); the `organ_fw_bench` Farfisa hash `0x022b186501a4479b` and the `ns4 bench` `organ-farfisa` hash `0x9ab275c1f6f60957` are unchanged.
+
+**Measurements** (4 vCPU Xeon 2.3 GHz Linux guest; `ns4` PGO release build; median of 9 interleaved runs, mean ms per 128 frame block, unpaced / paced; the host varies by about 15 percent). Taken with the midpoint change of s27 on both sides, before the Farfisa vibrato landed on `main`.
+
+| Scenario | 0 workers, before | 0 workers, after | `auto`, before | `auto`, after |
+|---|---|---|---|---|
+| the preset without a stage (`organ-bass-off`) | 0.78 / 1.02 | 0.74 / 1.04 | 0.51 / 0.64 | 0.49 / 0.62 |
+| `organ-farfisa` | 0.92 / 1.30 | 0.99 / 1.21 | 0.67 / 0.86 | 0.62 / 0.81 |
+
+`organ_fw_bench` (stage and ring, pinned to one core, median of 11): 0.119 to 0.097 s of CPU per second of audio.
+
+**Budget (0.8 ms).** With workers: met unpaced (0.62), at the line paced (0.81). One core: not met (the preset alone costs about as much).
+
 
 ## Implications
 

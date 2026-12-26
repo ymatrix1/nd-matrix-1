@@ -19,6 +19,7 @@
 
 use crate::dsp_image::{self, cache::ImageCache, dm_text::dm_image_text, ldr};
 use crate::organ::b3_bass_fw::Row;
+use crate::organ::farfisa_tabs::FarfisaTabTables;
 use crate::organ::sharc_rows::routine_rows;
 use crate::render_opts_wave::WAVE_TABLES_ENV;
 use std::path::Path;
@@ -63,6 +64,9 @@ const WORDS: usize = 802;
 pub(in crate::organ) struct FarfisaImage {
     pub(in crate::organ) csv: String,
     pub(in crate::organ) rows: Vec<Row>,
+    /// The ARM tab law's tables; `None` (an OS version whose ARM code is not known) leaves the
+    /// processor on the registration of the model install.
+    pub(in crate::organ) tabs: Option<FarfisaTabTables>,
 }
 
 impl FarfisaImage {
@@ -81,7 +85,11 @@ impl FarfisaImage {
                 rows.len(),
             ));
         }
-        Ok(Self { csv, rows })
+        Ok(Self {
+            csv,
+            rows,
+            tabs: None,
+        })
     }
 
     /// The image of the user's OS update file `path` (`.exe`, `.dmg`, `.zip` or the container).
@@ -92,7 +100,10 @@ impl FarfisaImage {
         dsp_image::check_pno_support("Farfisa", os_ver, pno)
             .map_err(|e| format!("{}: {e}", path.display()))?;
         let sram = ldr::core_sram(pno, 0).map_err(|e| format!("{}: {e}", path.display()))?;
-        Self::from_sram(&sram, DELTA, true).map_err(|e| format!("{}: {e}", path.display()))
+        let mut image =
+            Self::from_sram(&sram, DELTA, true).map_err(|e| format!("{}: {e}", path.display()))?;
+        image.tabs = FarfisaTabTables::from_code(&code).ok();
+        Ok(image)
     }
 }
 

@@ -86,10 +86,6 @@ SYNTH_RULES = (
         lambda s: analog(s, 3, 1), "synth_fw_shape",
     ),
     _rule(
-        "synth.osc.shape_tri", A, "SHAPE triangle: fitted shape word", "synth/render.rs",
-        lambda s: analog(s, 3, 0),
-    ),
-    _rule(
         "synth.osc.sync_pulse", A, "SYNC pulse 33/10: runs the 50% stage", "synth/fw_sync3.rs",
         lambda s: analog(s, 2, 4, 5), "synth_pure_waves",
     ),
@@ -124,10 +120,6 @@ SYNTH_RULES = (
         "synth_fixed_osc_ctrl, synth_fw_osc_ctrl, synth_pure_waves (pulses)",
     ),
     # Voices and pitch
-    _rule(
-        "synth.tune", A, "Fine/coarse tune: assumed value scales", "synth_params.rs",
-        lambda s: s["pitch_fine_cents"] != 0 or s["pitch_coarse_semi"] != 0,
-    ),
     _rule(
         "synth.unison.level", A, "Unison: assumed voice count, level and pan", "synth/render.rs",
         lambda s: s["unison"] > 0 and not stage(s) and not mode(s, "Fm") and not mode(s, "Sample"),
@@ -267,10 +259,6 @@ SYNTH_RULES = (
             or s["arp"]["kb_sync"]
         ),
         "synth_arp_step_law (Arp and Poly only)",
-    ),
-    _rule(
-        "synth.arp.gate_hardness", N, "Arp Gate hardness: fixed", "synth/perf.rs",
-        lambda s: arp(s) and s["arp"]["mode"] == 2 and s["arp"]["range"] > 0,
     ),
     _rule(
         "synth.arp.range", A, "Arp range: linear span", "synth/arp.rs",

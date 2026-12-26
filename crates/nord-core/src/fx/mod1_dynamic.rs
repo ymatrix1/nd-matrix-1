@@ -141,7 +141,7 @@ impl LayerFxChain {
         let amt = self.mod1_amount.clamp(0.0, 1.0);
         let rate = self.mod1_effective_rate_hz().max(0.01);
         let step = rate * inv_fs;
-        let ped = self.mod1_ped;
+        let ped = self.mod1_ped || self.pedal_pump();
         let v = self.mod1_ped_pos;
         let d = &mut self.dyn1;
         if ped {

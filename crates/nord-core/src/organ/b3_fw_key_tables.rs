@@ -8,6 +8,8 @@
 //! `S`; its percussion item adds `percussion * 127 / 2^19` to window 2. Both are bit exact with
 //! the former captured values.
 
+#[cfg(test)]
+use super::b3_key_taper;
 use super::b3_key_taper::B3KeyTaper;
 use super::b3_perc_weights;
 
@@ -15,6 +17,12 @@ use super::b3_perc_weights;
 ///
 /// VERIFIED: exact in all 765 (key, footage) cells of the model 0 capture.
 const STEP_PER_WEIGHT: f32 = 0.25;
+
+/// Window word of the Bass model for one table byte.
+#[cfg(test)]
+fn bass_word(byte: u32) -> f32 {
+    (byte * 25 / 4 * 127) as f32 / 8_388_608.0
+}
 
 /// Both tables of one OS update file.
 #[derive(Clone, PartialEq, Eq)]
@@ -46,11 +54,38 @@ impl KeyTables {
         (w, w * STEP_PER_WEIGHT)
     }
 
+    /// Taper byte of a drawbar partial.
+    pub(super) fn drawbar_byte(&self, key: usize, footage: usize) -> u8 {
+        self.taper.byte(key, footage)
+    }
+
+    /// Weight byte of a percussion partial.
+    pub(super) fn percussion_byte(&self, key: usize, third: bool) -> u8 {
+        let value = self.perc.get(2 * key + usize::from(third));
+        value.copied().unwrap_or(0)
+    }
+
     /// Window 2 increment of `key`, for the 2nd or the 3rd harmonic. The table value alone: which
     /// word takes it, if any, is the caller's.
     pub(super) fn percussion(&self, key: usize, third: bool) -> f32 {
-        let value = self.perc.get(2 * key + usize::from(third));
-        f32::from(value.copied().unwrap_or(0)) * b3_perc_weights::UNIT
+        f32::from(self.percussion_byte(key, third)) * b3_perc_weights::UNIT
+    }
+
+    /// Window 1 increment of the Bass model (model 5) for `key` and `footage` at 8.
+    ///
+    /// VERIFIED: `floor(25 taper / 4) * 127 / 2^23` equals all 467 window 1 words of the model 5
+    /// capture bit for bit (`b3_bass_state::tests::the_tables_give_the_captured_window_words`).
+    #[cfg(test)]
+    pub(in crate::organ) fn bass_drawbar(&self, key: usize, footage: usize) -> f32 {
+        bass_word((self.taper.weight(key as i32, footage) / b3_key_taper::UNIT) as u32)
+    }
+
+    /// Window 2 increment of the Bass model for `key`, 2nd or 3rd harmonic.
+    ///
+    /// VERIFIED: the same law over the percussion bytes, all 132 captured words bit exact.
+    #[cfg(test)]
+    pub(in crate::organ) fn bass_percussion(&self, key: usize, third: bool) -> f32 {
+        bass_word((self.percussion(key, third) / b3_perc_weights::UNIT) as u32)
     }
 
     /// Made up tables (no firmware values) for tests of the key state.
@@ -73,6 +108,15 @@ mod tests {
         let t = KeyTables::synthetic();
         let (w, step) = t.drawbar(0, 0);
         assert_eq!((w, step), (127.0 / 524_288.0, w / 4.0));
+    }
+
+    #[test]
+    fn a_bass_word_truncates_a_quarter_of_25_times_the_byte() {
+        // byte 1: floor(25 / 4) = 6
+        assert_eq!(bass_word(1), 6.0 * 127.0 / 8_388_608.0);
+        let t = KeyTables::synthetic();
+        assert_eq!(t.bass_drawbar(0, 0), bass_word(1));
+        assert_eq!(t.bass_percussion(60, true), bass_word(50));
     }
 
     #[test]

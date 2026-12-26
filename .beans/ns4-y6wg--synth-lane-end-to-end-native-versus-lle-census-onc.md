@@ -1,11 +1,11 @@
 ---
 # ns4-y6wg
 title: 'Synth lane end to end: native versus LLE census once the LLE synth lane sounds'
-status: todo
+status: in-progress
 type: task
 priority: high
 created_at: 2026-12-20T13:35:07Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -29,3 +29,9 @@ parent: ns4-tg1t
 **2026-12-21 (Master Clock in the golden path, D445):** opt-in `NS4_LLE_MASTER_CLOCK` sounds the six arpeggiator programs D390 left silent ([lle-arp-census](../docs/research/lle-arp-census.md)). With the replayed boot log their step runs at 120 BPM (OQ87).
 
 2026-12-23: the full-sound census ([native-vs-lle-full-sound](../docs/research/native-vs-lle-full-sound.md) and its CSV) records level and band gaps for Smooth Lead and Dance Lead (Boxxx only without its piano). Remaining: the breakdown per filter type and oscillator family, the real synth gain path (OQ70), and census note s4 with its JSON.
+
+2026-12-24: the synth lane reaches the host with `--fx-routing firmware`, without the tap ([lle-fx-routing](../docs/research/lle-fx-routing.md) s10, OQ70 narrowed). The voice gain stage is traced ([synth-voice-output-stage](../docs/research/synth-voice-output-stage.md)). `lle_golden` takes the firmware routing with `NS4_LLE_FW_ROUTING=1` (D1529). Still open here: the census on that routing, the breakdown per filter type and oscillator family, and census note s4 with its JSON.
+
+2026-12-25 audit: synth lane runs; `lle_golden` takes the firmware routing (D1529, #1529 merged). Census on that routing and the breakdown stay open.
+
+2026-12-26 sweep: left: the census on the firmware routing for the three synth lanes (the JSON is still 2026-12-20 with no synth audio), the per filter type and oscillator family breakdown, census note s4 and JSON.

@@ -10,8 +10,11 @@ The desktop app `nd-matrix-1` finds new releases and installs them. Code: `crate
 | When | At start, if the last successful check is 24 h old; "Check now" in Settings, System |
 | Off | Settings checkbox, or `NS4_NO_UPDATE_CHECK` set (stops the automatic check only) |
 | Never | `--screenshot` runs |
+| Ready | A newer release is offered only with `SHA256SUMS.txt` and this installation's file uploaded (the self-update asset, or the portable archive of the OS for a copy updated by hand); assets GitHub still lists as uploading do not count |
 | Sent | The request, with `User-Agent: nd-matrix-1-updater`. No identifier, no version, no settings |
 | State | `ns4/update.json`: `auto_check`, `last_check`, `latest`, `dismissed` |
+
+A release that is not ready shows "No new version is available yet": neither `last_check` nor `latest` is kept, any older version on offer is dropped (only the latest release can be installed), and while automatic checks are on the app asks again after 15 minutes (`ASSUMED`). Apps released before this rule still announce such a release; the release workflow keeps a release a draft until its assets are verified ([RELEASING](../RELEASING.md)).
 
 If a check fails, a newer version already found stays on offer. The request runs on a worker thread through the system `curl` (`--disable`, so no `.curlrc`; `--proto =https`; on Windows `%SystemRoot%\System32\curl.exe`). Without `curl` the check reports an error and the app is otherwise unaffected.
 

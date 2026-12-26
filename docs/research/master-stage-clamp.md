@@ -80,6 +80,8 @@ Commands: `python tools/ns4_dsp_images.py target/fw_unpacked/bank0_CODE.bin --ou
 - The clamp stays as the model of the DAC hard clip; the Sub pairs now share it. The counter `clamped_frames` keeps the Main over-range visible.
 - The 86-program count is a statement about the engine unit (OQ20, OQ24), not about the clamp.
 
+**Since D1492 (2026-12-24)** the default output has a limiter in front of this clamp, by the owner's choice ([output-limiter](../specs/output-limiter.md)). The firmware facts here are unchanged.
+
 ## Follow-ups
 
 1. Hardware chord clip at known velocity to separate staging from a missing stage.

@@ -68,4 +68,4 @@ Licences of the recordings those two projects measured (we read their numbers an
 ## Follow-ups
 
 1. Tune levels and layer balance if the owner asks.
-2. With the owner's approval, compare against a CC-licensed pedal recording (for example the Salamander `pedalD` / `pedalU` files).
+2. Compared against the Salamander `pedalD` / `pedalU` files on 2026-12-24: [piano-pedal-noise-compare](piano-pedal-noise-compare.md).

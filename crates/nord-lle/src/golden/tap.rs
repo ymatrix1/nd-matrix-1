@@ -102,6 +102,10 @@ impl<N: BusNode + ?Sized> BusNode for Tap<N> {
         self.inner.in_frames()
     }
 
+    fn port_frames(&self) -> usize {
+        self.inner.port_frames()
+    }
+
     fn every(&self) -> u32 {
         self.inner.every()
     }
@@ -164,8 +168,25 @@ impl<N: BusNode + ?Sized> BusNode for Tap<N> {
         self.inner.set_layer_ports(on)
     }
 
+    fn set_fx_peer(&mut self, on: bool) -> bool {
+        self.inner.set_fx_peer(on)
+    }
+
+    fn set_fx_fw_rate(&mut self, on: bool) -> bool {
+        self.inner.set_fx_fw_rate(on)
+    }
+
     fn set_voice_tap(&mut self, on: bool) -> bool {
         self.inner.set_voice_tap(on)
+    }
+
+    // the firmware routing asks for these two (`golden::fw_routing`)
+    fn set_unit_port(&mut self, on: bool) -> bool {
+        self.inner.set_unit_port(on)
+    }
+
+    fn detach_input(&mut self) -> bool {
+        self.inner.detach_input()
     }
 }
 
@@ -285,6 +306,14 @@ impl<N: BusNode + ?Sized> BusNode for Replay<N> {
         self.inner.set_layer_ports(on)
     }
 
+    fn set_fx_peer(&mut self, on: bool) -> bool {
+        self.inner.set_fx_peer(on)
+    }
+
+    fn set_fx_fw_rate(&mut self, on: bool) -> bool {
+        self.inner.set_fx_fw_rate(on)
+    }
+
     fn set_voice_tap(&mut self, on: bool) -> bool {
         self.inner.set_voice_tap(on)
     }
@@ -317,6 +346,34 @@ mod tests {
             gain: 1.0,
         };
         AudioBus::new(vec![node], vec![r]).unwrap()
+    }
+
+    /// A node that accepts the routing calls and reports ports of 7 frames.
+    struct Routable;
+    impl BusNode for Routable {
+        fn in_frames(&self) -> usize {
+            0
+        }
+        fn port_frames(&self) -> usize {
+            7
+        }
+        fn run_pass(&mut self, _: &[Frame]) -> Result<Vec<Frame>, String> {
+            Ok(Vec::new())
+        }
+        fn set_unit_port(&mut self, _: bool) -> bool {
+            true
+        }
+        fn detach_input(&mut self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn the_tap_passes_the_routing_calls_to_the_node() {
+        let (mut tap, _cap) = Tap::<dyn BusNode>::new(Box::new(Routable));
+        assert_eq!(tap.port_frames(), 7);
+        assert!(tap.set_unit_port(true));
+        assert!(tap.detach_input());
     }
 
     #[test]

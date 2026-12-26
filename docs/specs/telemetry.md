@@ -15,7 +15,7 @@ The panel LEDs must show what the engine does (morphed levels, real Aux flags, r
 | Cost | `Stage4Engine::telemetry()` reads 7 layers + a 16x128x7 hold-count table (14 336 bytes); once per block, never per sample |
 | Clone | `TelemetrySink` clones to "no sink": a cloned engine never becomes a second writer |
 
-`Stage4Engine::process_block` publishes at its end; the standalone's CPAL callback (which renders per frame) calls `Stage4Engine::publish_telemetry()` after each buffer.
+`Stage4Engine::process_block` publishes at its end; the standalone's CPAL callback calls `Stage4Engine::publish_telemetry()` after each buffer.
 
 ## Fields (`Telemetry`)
 
@@ -46,17 +46,19 @@ Provenance:
 
 ## GUI side
 
-`AudioHandle` owns a `TelemetryHandle` (created in `AudioHandle::with_capacity`, so every clone shares one cell). `start_audio_and_midi` hands the cell to the engine (`attach_telemetry`). `render_stage4_panel` reads one `PanelTelemetry` per frame into `Stage4PanelState::telemetry`, advances the MIDI / EXTERN blink timers (`PanelLeds`) and requests a repaint every 33 ms while a snapshot exists. Every accessor of `PanelTelemetry` takes the value the UI would show on its own and returns it unchanged when no snapshot exists (no audio device, headless tests).
+`AudioHandle` owns a `TelemetryHandle` (created in `AudioHandle::with_capacity`, so every clone shares one cell). `start_audio_and_midi` hands the cell to the engine (`attach_telemetry`). `PanelTelemetry` accessors take the value the UI would show on its own and return it unchanged when no snapshot exists (no audio device, headless tests).
 
-| Control | Reads |
+The Modern UI reads only part of it:
+
+| Reader | Uses |
 |---|---|
-| Organ / Piano / Synth ladders | `ladder_level(layer, ui_level, ui_active)` |
-| Organ drawbar ladders | `drawbar(organ_b, i, ui_value)` (still unlit in Drawbar Live) |
-| Aux KB LEDs | `aux(layer)`; the "not emulated" dimming applies only without telemetry |
-| MIDI / EXTERN LEDs | `PanelLeds::midi_on / extern_on`, OR-ed with the key-press blink |
-| L / M / H split LEDs | `split_leds(ui)` |
-| Rotary SLOW / FAST LEDs | `rotary_slow / rotary_fast` (the button still toggles the UI value) |
-| UNDO soft button / REDO | `undo_blocked()` disables UNDO, `redo_available()` enables soft button 2 (`ProgramEdit::Redo`) |
+| `modern_ui/overlays/inspector_layers.rs` | which layers are active |
+| `library/poll.rs` | Program Change and Program Up / Down requests |
+| `idle_repaint.rs` | MIDI input count, to wake an idle window |
+| `nord-plugin` `editor/draw.rs` `light_held_keys` | held notes, to light the keybed for host MIDI |
+| `nord-plugin` `editor/idle_probe.rs` | the whole snapshot, to decide when the editor repaints |
+
+The ladder, Aux, rotary, split and UNDO / REDO accessors and `PanelLeds` in `telemetry.rs` served the removed classic panel and have no caller today.
 
 ## Allocation proof
 
@@ -69,7 +71,6 @@ Provenance:
 | `engine::telemetry_cell::tests::concurrent_readers_never_see_a_torn_snapshot` | 1 writer, 3 readers for 400 ms, every snapshot internally consistent |
 | `engine::telemetry::tests::*` | wire round trip of every field, defaults, morphed level, held keys, counters, Aux / split / scene / rotary, Extern overflow, undo / redo, clock step, publish |
 | `nord-gui telemetry::tests::*` | handle, ladder fallbacks, activity LED timing |
-| `panel::telemetry_wiring_tests::*` | ladders, drawbar ladders, Aux LED, rotary LEDs, MIDI / EXTERN blink, split LEDs and the UNDO / REDO gating in headless egui frames |
 
 ## Not covered
 

@@ -349,13 +349,14 @@ impl World for FirmwareWorld {
 
     fn fingerprint(&self, sc: &Scenario) -> u64 {
         // Golden worlds always use Arm0::boot (independent of NS4_LLE_BOOT_PORTS), so boot_ports is false.
-        self.fingerprint_with_flags(
+        let base = self.fingerprint_with_flags(
             sc,
             nord_sharc::runner::lle_system::sy_layers_enabled(),
             false,
             crate::golden::synth_tap::enabled(),
             crate::golden::master_clock::enabled(),
-        )
+        );
+        crate::golden::fw_routing::mix_fingerprint(base, crate::golden::fw_routing::enabled())
     }
 
     fn synth_tap(&self) -> bool {
@@ -366,8 +367,21 @@ impl World for FirmwareWorld {
         crate::golden::master_clock::enabled()
     }
 
+    fn fw_plan(&self) -> Result<Option<crate::fw_route::Plan>, String> {
+        if !crate::golden::fw_routing::enabled() {
+            return Ok(None);
+        }
+        if self.boot_messages().is_empty() {
+            eprintln!("firmware routing: no boot_log.jsonl, so the synth voices stay silent");
+        }
+        crate::fw_route::plan_for(&self.dir, &self.images).map(Some)
+    }
+
     fn build(&self, sc: &Scenario) -> Result<Built, String> {
-        self.build_with(sc, true)
+        let mut built = self.build_with(sc, true)?;
+        // only here: the golden run installs the hook these routes need
+        crate::golden::fw_routing::reroute(&mut built, crate::golden::fw_routing::enabled())?;
+        Ok(built)
     }
 
     fn smp_flash(&self, sc: &Scenario) -> Option<Vec<u8>> {
@@ -375,6 +389,7 @@ impl World for FirmwareWorld {
     }
 
     fn send_nodes(&self, sc: &Scenario) -> Result<Vec<Box<dyn BusNode + Send>>, String> {
+        crate::golden::fw_routing::no_replay(crate::golden::fw_routing::enabled())?;
         self.chips(sc)
             .into_iter()
             .map(|(i, data)| {

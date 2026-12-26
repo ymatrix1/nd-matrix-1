@@ -124,7 +124,7 @@ fn waves_that_never_read_the_word_ignore_it() {
 }
 
 #[test]
-fn the_envelope_decay_stops_at_half_when_it_drives_osc_ctrl() {
+fn the_envelope_decay_has_no_floor_when_it_drives_osc_ctrl() {
     let level = |on| {
         let mut s = layer(FwStage::Sync2, on);
         s.osc_env_amount = 0.5;
@@ -136,7 +136,7 @@ fn the_envelope_decay_stops_at_half_when_it_drives_osc_ctrl() {
         }
         s.voices.iter().find(|v| v.active).map_or(0.0, |v| v.oenv)
     };
-    assert_eq!(level(true), 0.5);
+    assert!(level(true) < 0.01, "{}", level(true));
     assert!(level(false) < 0.01);
 }
 

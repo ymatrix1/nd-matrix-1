@@ -56,6 +56,7 @@ impl LayerFxChain {
         self.mod1_variation = src.mod1_variation;
         self.mod1_ped = src.mod1_ped;
         self.mod1_ped_pos = src.mod1_ped_pos;
+        self.pump_ped_unit = src.pump_ped_unit;
         self.mod1_sync_beats = src.mod1_sync_beats;
         self.mod1_program_beats = src.mod1_program_beats;
         self.mod2_type = src.mod2_type;

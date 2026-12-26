@@ -8,7 +8,7 @@
 use super::arp_pattern::ArpPattern;
 use super::state::ModernUiState;
 use nord_core::cbin::SynthLayerDecoded;
-use nord_core::synth_types::{LfoDestination, LfoShape};
+use nord_core::synth_types::{ArpMode, LfoDestination, LfoShape};
 
 /// Index no chip or select option has: nothing is lit and the select shows "—".
 pub(super) const NONE_IDX: usize = usize::MAX;
@@ -63,6 +63,8 @@ pub struct SynthTabs {
     pub lfo_amt: f32,
     pub lfo_sync: bool,
     pub arp_run: bool,
+    /// The mode Run switches back on (the stored one; Up on an untouched layer).
+    pub arp_mode: ArpMode,
     pub arp_kb_sync: bool,
     pub arp_mst_clk: bool,
     pub arp_range_oct: u8,
@@ -72,24 +74,25 @@ pub struct SynthTabs {
 }
 
 impl Default for SynthTabs {
-    /// The Modern UI defaults of an untouched layer (`ModernUiState::new`).
+    /// The engine's values of an untouched layer (`SynthLayer::new`), as in `ModernUiState::new`.
     fn default() -> Self {
         Self {
-            osc_env_amt: 0.18,
-            mod_atk: 0.08,
-            mod_dec: 0.50,
+            osc_env_amt: 0.0,
+            mod_atk: 0.005,
+            mod_dec: 0.3,
             mod_to_pitch: false,
             lfo_shape_idx: 0,
             lfo_dest_idx: 0,
-            lfo_rate: 0.42,
-            lfo_amt: 0.22,
-            lfo_sync: true,
+            lfo_rate: (3.5 - LFO_MIN_HZ) / LFO_SPAN_HZ,
+            lfo_amt: 0.0,
+            lfo_sync: false,
             arp_run: false,
-            arp_kb_sync: true,
-            arp_mst_clk: true,
-            arp_range_oct: 2,
+            arp_mode: ArpMode::Up,
+            arp_kb_sync: false,
+            arp_mst_clk: false,
+            arp_range_oct: 1,
             arp_pattern: ArpPattern::default(),
-            vibrato_idx: 1,
+            vibrato_idx: 0,
             priority_idx: 0,
         }
     }
@@ -109,6 +112,7 @@ impl SynthTabs {
             lfo_amt: m.lfo_amt,
             lfo_sync: m.lfo_sync,
             arp_run: m.arp_run,
+            arp_mode: m.arp_mode,
             arp_kb_sync: m.arp_kb_sync,
             arp_mst_clk: m.arp_mst_clk,
             arp_range_oct: m.arp_range_oct,
@@ -130,6 +134,7 @@ impl SynthTabs {
         m.lfo_amt = self.lfo_amt;
         m.lfo_sync = self.lfo_sync;
         m.arp_run = self.arp_run;
+        m.arp_mode = self.arp_mode;
         m.arp_kb_sync = self.arp_kb_sync;
         m.arp_mst_clk = self.arp_mst_clk;
         m.arp_range_oct = self.arp_range_oct;
@@ -151,6 +156,10 @@ impl SynthTabs {
             lfo_amt: l.lfo_amount.clamp(0.0, 1.0),
             lfo_sync: l.lfo_mst_clk,
             arp_run: l.arp_enabled,
+            arp_mode: nord_core::synth_params_arp::engine_arp_mode(&SynthLayerDecoded {
+                arp_enabled: true,
+                ..*l
+            }),
             arp_kb_sync: l.arp.kb_sync,
             arp_mst_clk: l.arp.mst_clk,
             arp_range_oct: (1 + l.arp.range_thirds() / 3).clamp(1, 4),

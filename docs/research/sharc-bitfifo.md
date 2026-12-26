@@ -60,11 +60,11 @@ Counting `BITEXT`/`BITDEP`/`BFFWRP` in the code spans of the six core images (th
 | PNO core 1 / core 2 | 5,767 / 15,205 | 0 / 0 |
 | ORG core 1 / core 2 | 15,200 / 15,207 | 0 / 0 |
 
-(Total 65,343 instructions.) The ADI listing of the *whole* flat images (`adi_sram_*` listings in the session scratchpad, which also decode the data regions) shows 9 bit FIFO lines in PNO core 2, ORG core 1 and ORG core 2 and none in FX and PNO core 1, all at short-word addresses `0x9EC4..0xBC76` (bytes `0x13D88..0x178EC`), identical in the three images, with undecodable parcels in between (`** fail to disassemble **`) and nonsense neighbours (random conditions such as `if mv`, `rti (db,lr)` next to `jump`). That is the data area below the code, misread as code, not program text. Conclusion: **the shipped firmware does not use the bit FIFO**; the model exists for completeness (the ADSP-21489 has it) and costs the code paths nothing.
+(Total 65,343 instructions.) The ADI listing of the *whole* flat images (`adi_sram_*` listings in the session scratchpad, which also decode the data regions) shows 9 bit FIFO lines in PNO core 2, ORG core 1 and ORG core 2 and none in FX and PNO core 1, all at short-word addresses `0x9EC4..0xBC76` (bytes `0x13D88..0x178EC`), identical in the three images, with undecodable parcels in between (`** fail to disassemble **`) and nonsense neighbours (random conditions such as `if mv`, `rti (db,lr)` next to `jump`). That is the data area below the code, misread as code, not program text. Conclusion: **the FX, PNO and ORG images do not use the bit FIFO** (the SY image does, section 6).
 
 ## Implications
 
-- No firmware path depends on this model, so its ASSUMED corner cases do not affect any trace; the oracle stays strict-clean on the images either way (strict mode used to fault on these opcodes).
+- No FX, PNO or ORG path depends on this model (the SY unpacker does, section 6), so its ASSUMED corner cases do not affect their traces; the oracle stays strict-clean on the images either way (strict mode used to fault on these opcodes).
 - The `SF` condition (code 14) is now evaluated; before, `IF SF` and `IF NOT SF` read as always false and always true.
 
 ## Follow-ups
@@ -72,3 +72,14 @@ Counting `BITEXT`/`BITDEP`/`BFFWRP` in the code spans of the six core images (th
 - Hardware or a vendor simulator run for the undefined cases (over-length, underflow, overflow, `BFFWRP =` above 64) if a future program needs them.
 - Expose `ASTATx/y` (with `SF` as bit 14) when system register access is modelled.
 - Interrupt-driven `SF` condition (Table 4-37) with the interrupt lane.
+
+## 6. The SY unpacker uses the FIFO (2026-12-25)
+
+Section 4 counted the FX, PNO and ORG images. The SY1SY2 image was left out, and its unpacker reads the packed sample stream through the bit FIFO, so the sentence that the firmware does not use it is wrong for that chip.
+
+| Fact | Tag |
+|---|---|
+| The routine for the rest of a block that is not a multiple of 32 frames (`pc 0x1C140C`) sets `BFFWRP = 0` and deposits with `BITDEP` while old bits are still in the register | VERIFIED (run: register trace of the same block on two loop turns) |
+| With `BITDEP` as an OR the values read on the second turn are the right ones with extra bits set (`0x0D` reads `0x2D`), and the predicting blocks after it turn to noise | VERIFIED (run) |
+| With the appended field replacing what is below the pointer the ring equals the loop, block after block (`crates/nord-lle/tests/sy_sample_loop.rs`) | VERIFIED (run) |
+| That the chip does it this way, and not by clearing on `BFFWRP =` (the ADSP-21571 simulator keeps the contents, [sharc-assumed-forms](sharc-assumed-forms.md)) | EMPIRICAL: factory loops play on the hardware; no hardware or simulator run of a deposit over old bits |

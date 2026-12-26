@@ -24,6 +24,7 @@ import subprocess
 from pathlib import Path
 
 import compare_core_lle as cc
+import lle_tiers
 import numpy as np
 from wav_stats import read_wav
 
@@ -138,6 +139,7 @@ def golden_cmd(
         "--write",
         "--wav",
         str(wav_dir),
+        *lle_tiers.flags(),
     ]
 
 

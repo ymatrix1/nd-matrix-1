@@ -12,13 +12,18 @@ use crate::modern_ui::theme::{
 };
 use crate::modern_ui::widgets::{close_icon_button, modern_select};
 use crate::os_update_panel::OsUpdatePanel;
+use crate::panel::ui_state::MenuUi;
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use nord_panel::menus::{self as panel_menus, ItemKind, Menu as PanelMenu, Value as MenuValue};
+
+/// Item id of System page 5 "Reset All Settings".
+const RESET_ALL: &str = "system.5.reset_all";
 use std::path::Path;
 
 pub fn render_settings_drawer(
     ctx: &egui::Context,
     modern: &mut ModernUiState,
+    menu_ui: &mut MenuUi,
     audio: &AudioHandle,
     library: &mut BackupLibraryState,
     os_update: &mut OsUpdatePanel,
@@ -209,12 +214,11 @@ pub fn render_settings_drawer(
                                                         );
                                                     }
                                                 });
-                                                render_panel_menu_items(
-                                                    ui,
-                                                    PanelMenu::Midi,
-                                                    modern,
-                                                    audio,
-                                                );
+                                                // Standalone only: the plugin follows the host.
+                                                if audio.midi_ports().is_some() {
+                                                    midi_opt_in_card(ui, modern);
+                                                }
+                                                render_panel_menu_items(ui, PanelMenu::Midi, menu_ui, audio);
                                             }
                                             SettingsTab::System => {
                                                 if let Some(updater) = &mut modern.updater {
@@ -340,60 +344,25 @@ pub fn render_settings_drawer(
                                                         }
                                                     },
                                                 );
-                                                render_panel_menu_items(
-                                                    ui,
-                                                    PanelMenu::System,
-                                                    modern,
-                                                    audio,
-                                                );
+                                                render_panel_menu_items(ui, PanelMenu::System, menu_ui, audio);
                                             }
                                             SettingsTab::Sound => {
-                                                render_panel_menu_items(
-                                                    ui,
-                                                    PanelMenu::Sound,
-                                                    modern,
-                                                    audio,
-                                                );
+                                                render_panel_menu_items(ui, PanelMenu::Sound, menu_ui, audio);
                                             }
                                             SettingsTab::Output => {
-                                                render_panel_menu_items(
-                                                    ui,
-                                                    PanelMenu::Output,
-                                                    modern,
-                                                    audio,
-                                                );
+                                                render_panel_menu_items(ui, PanelMenu::Output, menu_ui, audio);
                                             }
                                             SettingsTab::Pedal => {
-                                                render_panel_menu_items(
-                                                    ui,
-                                                    PanelMenu::Pedal,
-                                                    modern,
-                                                    audio,
-                                                );
+                                                render_panel_menu_items(ui, PanelMenu::Pedal, menu_ui, audio);
                                             }
                                             SettingsTab::AuxKb => {
-                                                render_panel_menu_items(
-                                                    ui,
-                                                    PanelMenu::AuxKb,
-                                                    modern,
-                                                    audio,
-                                                );
+                                                render_panel_menu_items(ui, PanelMenu::AuxKb, menu_ui, audio);
                                             }
                                             SettingsTab::Extern => {
-                                                render_panel_menu_items(
-                                                    ui,
-                                                    PanelMenu::Extern,
-                                                    modern,
-                                                    audio,
-                                                );
+                                                render_panel_menu_items(ui, PanelMenu::Extern, menu_ui, audio);
                                             }
                                             SettingsTab::Organize => {
-                                                render_panel_menu_items(
-                                                    ui,
-                                                    PanelMenu::Organize,
-                                                    modern,
-                                                    audio,
-                                                );
+                                                render_panel_menu_items(ui, PanelMenu::Organize, menu_ui, audio);
                                             }
                                         }
                                     });
@@ -804,6 +773,17 @@ fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, pill: Option<(&str, Co
     resp.clicked()
 }
 
+/// The MIDI behaviours taken from the manual alone, each off until chosen (D1573).
+fn midi_opt_in_card(ui: &mut Ui, modern: &mut ModernUiState) {
+    settings_card(ui, "MIDI EXTRAS", None, |ui| {
+        ui.checkbox(
+            &mut modern.follow_midi_clock,
+            "Follow an external MIDI clock",
+        );
+        ui.checkbox(&mut modern.extern_arp, "Arpeggiator drives Extern output");
+    });
+}
+
 /// HTML `.sub-panel` settings card with uppercase title + optional right-aligned status pill.
 fn settings_card(
     ui: &mut Ui,
@@ -880,8 +860,7 @@ fn setting_row(ui: &mut Ui, label: &str, right: impl FnOnce(&mut Ui)) {
 fn row_divider(ui: &mut Ui) {
     let w = ui.available_width();
     let (r, _) = ui.allocate_exact_size(Vec2::new(w, 1.0), Sense::hover());
-    ui.painter()
-        .rect_filled(r, 0.0, Color32::from_rgba_unmultiplied(255, 255, 255, 14));
+    ui.painter().rect_filled(r, 0.0, theme::border_subtle());
 }
 
 fn action_button(ui: &mut Ui, label: &str) -> egui::Response {
@@ -1152,7 +1131,7 @@ fn dashed_drop_zone(ui: &mut Ui, text: &str) {
 fn render_panel_menu_items(
     ui: &mut Ui,
     menu: PanelMenu,
-    modern: &mut ModernUiState,
+    menu_ui: &mut MenuUi,
     audio: &AudioHandle,
 ) {
     let pages = panel_menus::pages_of(menu);
@@ -1161,74 +1140,83 @@ fn render_panel_menu_items(
         settings_card(ui, &title, None, |ui| {
             let item_count = page.items.len();
             for (idx, item) in page.items.iter().enumerate() {
-                let cur = *modern.menu_values.entry(item.id).or_insert(item.default);
+                let cur = menu_ui.value(item);
                 let mut next: Option<MenuValue> = None;
-                setting_row(ui, item.label, |ui| match item.kind {
-                    ItemKind::Toggle => {
-                        let on = matches!(cur, MenuValue::Bool(true));
-                        if status_toggle_pill(ui, on) {
-                            next = Some(MenuValue::Bool(!on));
-                        }
+                let mut reset = false;
+                // The Organize flows and the other actions have no handler in this dialog yet.
+                let ported = menu != PanelMenu::Organize
+                    && (item.kind != ItemKind::Action || item.id == RESET_ALL);
+                setting_row(ui, item.label, |ui| {
+                    if !ported {
+                        ui.add_enabled(
+                            false,
+                            egui::Label::new(egui::RichText::new("Not available yet").size(10.0)),
+                        );
+                        return;
                     }
-                    ItemKind::Enum(choices) => {
-                        let mut sel = match cur {
-                            MenuValue::Index(i) => i.min(choices.len().saturating_sub(1)),
-                            _ => 0,
-                        };
-                        let opts: Vec<(&str, usize)> =
-                            choices.iter().enumerate().map(|(i, s)| (*s, i)).collect();
-                        let sel_id = format!("modern_menu_sel_{:?}", item.id);
-                        if modern_select(ui, &sel_id, &mut sel, &opts, 156.0, ACCENT_PIANO) {
-                            next = Some(MenuValue::Index(sel));
+                    match item.kind {
+                        ItemKind::Toggle => {
+                            let on = matches!(cur, MenuValue::Bool(true));
+                            if status_toggle_pill(ui, on) {
+                                next = Some(MenuValue::Bool(!on));
+                            }
                         }
-                    }
-                    ItemKind::Int { min, max, step } => {
-                        let mut v = match cur {
-                            MenuValue::Int(i) => i,
-                            _ => min,
-                        };
-                        if ui
-                            .add(
-                                egui::DragValue::new(&mut v)
-                                    .range(min..=max)
-                                    .speed(step.max(1) as f64),
-                            )
-                            .changed()
-                        {
-                            next = Some(MenuValue::Int(v));
+                        ItemKind::Enum(choices) => {
+                            let mut sel = match cur {
+                                MenuValue::Index(i) => i.min(choices.len().saturating_sub(1)),
+                                _ => 0,
+                            };
+                            let opts: Vec<(&str, usize)> =
+                                choices.iter().enumerate().map(|(i, s)| (*s, i)).collect();
+                            let sel_id = format!("modern_menu_sel_{:?}", item.id);
+                            if modern_select(ui, &sel_id, &mut sel, &opts, 156.0, ACCENT_PIANO) {
+                                next = Some(MenuValue::Index(sel));
+                            }
                         }
-                    }
-                    ItemKind::Float { min, max, step } => {
-                        let mut v = match cur {
-                            MenuValue::Float(f) => f,
-                            _ => min,
-                        };
-                        if ui
-                            .add(
-                                egui::DragValue::new(&mut v)
-                                    .range(min..=max)
-                                    .speed(f64::from(step.max(0.1)))
-                                    .fixed_decimals(1),
-                            )
-                            .changed()
-                        {
-                            next = Some(MenuValue::Float(v));
+                        ItemKind::Int { min, max, step } => {
+                            let mut v = match cur {
+                                MenuValue::Int(i) => i,
+                                _ => min,
+                            };
+                            if ui
+                                .add(
+                                    egui::DragValue::new(&mut v)
+                                        .range(min..=max)
+                                        .speed(step.max(1) as f64),
+                                )
+                                .changed()
+                            {
+                                next = Some(MenuValue::Int(v));
+                            }
                         }
-                    }
-                    ItemKind::Action => {
-                        if action_button(ui, "Run").clicked() {
-                            next = Some(MenuValue::None);
+                        ItemKind::Float { min, max, step } => {
+                            let mut v = match cur {
+                                MenuValue::Float(f) => f,
+                                _ => min,
+                            };
+                            if ui
+                                .add(
+                                    egui::DragValue::new(&mut v)
+                                        .range(min..=max)
+                                        .speed(f64::from(step.max(0.1)))
+                                        .fixed_decimals(1),
+                                )
+                                .changed()
+                            {
+                                next = Some(MenuValue::Float(v));
+                            }
                         }
+                        ItemKind::Action => reset = confirm_button(ui, item.id),
                     }
                 });
                 if let Some(val) = next {
-                    modern.menu_values.insert(item.id, val);
-                    audio.send_command(AudioCommand::Program(ProgramEdit::Settings(
-                        SettingsEdit {
-                            id: item.id,
-                            value: val,
-                        },
-                    )));
+                    menu_ui.set(item.id, val);
+                    send_setting(audio, item.id, val);
+                }
+                if reset {
+                    for (item, val) in menu_ui.reset_all() {
+                        send_setting(audio, item.id, val);
+                    }
                 }
                 if idx + 1 < item_count {
                     row_divider(ui);
@@ -1236,6 +1224,34 @@ fn render_panel_menu_items(
             }
         });
     }
+}
+
+fn send_setting(audio: &AudioHandle, id: &'static str, value: MenuValue) {
+    audio.send_command(AudioCommand::Program(ProgramEdit::Settings(SettingsEdit {
+        id,
+        value,
+    })));
+}
+
+/// A "Run" button that must be pressed twice within 5 s; `true` on the second press.
+fn confirm_button(ui: &mut Ui, id: &'static str) -> bool {
+    let key = egui::Id::new(("ndm1_confirm", id));
+    let now = ui.input(|i| i.time);
+    let armed = ui
+        .data(|d| d.get_temp::<f64>(key))
+        .is_some_and(|t| now - t < 5.0);
+    let label = if armed { "Confirm?" } else { "Run" };
+    if !action_button(ui, label).clicked() {
+        return false;
+    }
+    ui.data_mut(|d| {
+        if armed {
+            d.remove::<f64>(key);
+        } else {
+            d.insert_temp(key, now);
+        }
+    });
+    armed
 }
 
 #[cfg(test)]
@@ -1250,11 +1266,117 @@ mod tests {
         modern.settings_open = true;
         let mut library = BackupLibraryState::new();
         let mut os_update = OsUpdatePanel::new(None, None);
+        let mut menu = MenuUi::default();
         for tab in SettingsTab::ALL {
             modern.settings_tab = tab;
             let _ = ctx.run(egui::RawInput::default(), |ctx| {
-                render_settings_drawer(ctx, &mut modern, &audio, &mut library, &mut os_update);
+                render_settings_drawer(
+                    ctx,
+                    &mut modern,
+                    &mut menu,
+                    &audio,
+                    &mut library,
+                    &mut os_update,
+                );
             });
         }
+    }
+
+    /// Renders one menu into a tall area and returns the painted texts; a click lands on the
+    /// centre of the first text equal to `click`.
+    fn page(
+        ctx: &egui::Context,
+        menu: PanelMenu,
+        ui_menu: &mut MenuUi,
+        audio: &AudioHandle,
+        click: Option<&str>,
+    ) -> Vec<String> {
+        let mut texts: Vec<(String, egui::Pos2)> = Vec::new();
+        let mut events: Vec<Vec<egui::Event>> = vec![vec![], vec![]];
+        let mut frame = 0;
+        while frame < events.len() {
+            let raw = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(600.0, 4000.0))),
+                events: std::mem::take(&mut events[frame]),
+                ..Default::default()
+            };
+            let out = ctx.run(raw, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    render_panel_menu_items(ui, menu, ui_menu, audio);
+                });
+            });
+            texts = out
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Text(t) => Some((
+                        t.galley.text().to_string(),
+                        t.galley.rect.center() + t.pos.to_vec2(),
+                    )),
+                    _ => None,
+                })
+                .collect();
+            if frame == 1 {
+                if let Some(label) = click {
+                    let pos = texts.iter().find(|(s, _)| s == label).expect(label).1;
+                    for pressed in [true, false] {
+                        events.push(vec![
+                            egui::Event::PointerMoved(pos),
+                            egui::Event::PointerButton {
+                                pos,
+                                button: egui::PointerButton::Primary,
+                                pressed,
+                                modifiers: Default::default(),
+                            },
+                        ]);
+                    }
+                    events.push(vec![]);
+                }
+            }
+            frame += 1;
+        }
+        texts.into_iter().map(|(s, _)| s).collect()
+    }
+
+    #[test]
+    fn reset_all_asks_twice_then_sends_the_defaults() {
+        let ctx = egui::Context::default();
+        let (audio, rx) = AudioHandle::new();
+        let mut menu = MenuUi::default();
+        menu.set("system.2.transpose", MenuValue::Int(5));
+        page(&ctx, PanelMenu::System, &mut menu, &audio, Some("Run"));
+        assert!(rx.try_recv().is_err(), "the first press only arms");
+        let item = panel_menus::find_item("system.2.transpose").unwrap();
+        assert_eq!(menu.value(&item), MenuValue::Int(5));
+        page(&ctx, PanelMenu::System, &mut menu, &audio, Some("Confirm?"));
+        assert_eq!(menu.value(&item), MenuValue::Int(0));
+        assert!(rx.try_iter().any(|c| matches!(
+            c,
+            AudioCommand::Program(ProgramEdit::Settings(SettingsEdit {
+                id: "system.2.transpose",
+                value: MenuValue::Int(0),
+            }))
+        )));
+    }
+
+    #[test]
+    fn menu_rows_write_the_shared_store_that_gates_store() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        let mut menu = MenuUi::default();
+        assert!(menu.memory_protect());
+        // Memory Protect is the first toggle of System page 1.
+        page(&ctx, PanelMenu::System, &mut menu, &audio, Some("ON"));
+        assert!(!menu.memory_protect());
+    }
+
+    #[test]
+    fn actions_without_a_handler_are_not_offered() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        let mut menu = MenuUi::default();
+        let texts = page(&ctx, PanelMenu::Organize, &mut menu, &audio, None);
+        assert!(!texts.iter().any(|t| t == "Run"));
+        assert!(texts.iter().any(|t| t == "Not available yet"));
     }
 }

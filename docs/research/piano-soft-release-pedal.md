@@ -34,6 +34,6 @@ For EP1 use `--npno "Piano/Electric/EP1 Deep Timbre Lrg 6.1.npno"`. The columns 
 
 ## Follow-ups
 
-- The half pedal damping words per sound.
-- The key-up level after a half pedal.
+- The half pedal damping words per sound: answered and ported opt-in ([piano-half-pedal](piano-half-pedal.md)).
+- The key-up level after a half pedal with Soft Release on (measured there, law not traced).
 - The normal envelope of shaped and timed-ramp releases (the ARM law of the words is not traced).

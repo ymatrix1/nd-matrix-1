@@ -15,6 +15,7 @@ use nord_core::midi::{cc, MidiEvent};
 use nord_core::morph::CrossfadeWidth;
 use nord_core::organ::{OrganModel, RotarySpeed, ScannerMode};
 use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
+use nord_core::synth::FilterModel;
 use nord_core::synth::{PatternPan, SynthOscMode};
 use nord_core::synth_types::{ArpMode, LfoDestination, LfoShape, NotePriority, VibratoMode};
 use nord_gui::audio::{
@@ -133,6 +134,11 @@ pub fn probe_commands() -> Vec<C> {
             level: 0.5,
         }),
         C::Piano(PianoEdit::LayerActive { layer: 1, on: true }),
+        C::Piano(PianoEdit::LayerAcoustics {
+            layer: 1,
+            string_res: false,
+            pedal_noise: true,
+        }),
         C::Piano(PianoEdit::Category(PianoCategory::Clav)),
         C::Piano(PianoEdit::Timbre(PianoTimbre::Mid)),
         C::Piano(PianoEdit::Touch(VelocityTouch::Light)),
@@ -208,6 +214,26 @@ pub fn probe_commands() -> Vec<C> {
             step: 4,
             pan: PatternPan::Left,
         })),
+        sp(SynthParam::Octave(1)),
+        sp(SynthParam::OscEnvAttack(0.1)),
+        sp(SynthParam::OscEnvDecay(0.2)),
+        sp(SynthParam::Detune(0.6)),
+        sp(SynthParam::FilterModel(FilterModel::HighPass)),
+        C::Organ(OrganEdit::Zone {
+            layer: 1,
+            leds: 0b0011,
+        }),
+        C::Organ(OrganEdit::AuxKb { layer: 0, on: true }),
+        C::Piano(PianoEdit::Zone {
+            layer: 1,
+            leds: 0b1100,
+        }),
+        C::Piano(PianoEdit::AuxKb { layer: 1, on: true }),
+        C::Synth(SynthEdit::Zone {
+            layer: 2,
+            leds: 0b0001,
+        }),
+        C::Synth(SynthEdit::AuxKb { layer: 2, on: true }),
         C::Synth(SynthEdit::Sustped(true)),
         C::Synth(SynthEdit::Pstick(true)),
         C::Synth(SynthEdit::PstickLayer { layer: 1, on: true }),
@@ -355,6 +381,7 @@ pub fn mapped_families() -> BTreeSet<&'static str> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::map_area::AUX_KB_LAYER;
     use super::*;
     use crate::editor::index::ParamIndex;
     use crate::params::Stage4Params;
@@ -404,7 +431,8 @@ mod tests {
         for cmd in probe_commands() {
             let mut out = Vec::new();
             assert!(map_command(&cmd, &mut out), "{cmd:?} not understood");
-            for w in out {
+            // The Aux KB placeholder is resolved by the sink (`sink::route_aux_kb`).
+            for w in out.iter().filter(|w| w.family != AUX_KB_LAYER) {
                 assert!(
                     idx.contains(&w.host_id()),
                     "{cmd:?} writes unknown param {}",
@@ -424,7 +452,7 @@ mod tests {
         for cmd in probe_commands() {
             let mut out = Vec::new();
             map_command(&cmd, &mut out);
-            for w in out {
+            for w in out.into_iter().filter(|w| w.family != AUX_KB_LAYER) {
                 let ptr = idx.ptr(&w.host_id()).unwrap();
                 // SAFETY: `params` outlives `ptr` within this test.
                 let back = unsafe { ptr.preview_plain(ptr.preview_normalized(w.plain)) };

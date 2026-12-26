@@ -212,3 +212,18 @@ fn after_the_boot_a_5000_step_sends_the_timer_driven_set_and_1000_sends_28_more(
         assert_eq!(harness, timer, "v{v}");
     }
 }
+
+#[test]
+fn the_word_read_routine_is_the_one_the_arm_calls() {
+    for (v, mut m) in machines() {
+        let at = m.dsp_word_read_address().expect("a known OS");
+        m.add_hook(at, Hook::Count);
+        boot(&mut m);
+        m.install_dsp_ports();
+        m.enable_real_timer();
+        for _ in 0..2_000 {
+            m.run_tick(200_000);
+        }
+        assert!(m.hit_counts.get(&at).is_some_and(|h| h.0 > 0), "v{v}");
+    }
+}

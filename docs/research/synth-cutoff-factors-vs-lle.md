@@ -98,4 +98,4 @@ Where the chip applies the gain is not found. The stage `0x12549D` (listing `0x2
 ## Follow-ups
 
 - The Ladder24 level against resonance (section 4): find the word that scales the ladder input in the voice code, then port it.
-- Envelope, keyboard tracking and harmonics above 5 kHz are not compared.
+- Envelope amount: compared in [synth-filter-env-amount-vs-lle](synth-filter-env-amount-vs-lle.md). Envelope times, keyboard tracking and harmonics above 5 kHz are not compared.

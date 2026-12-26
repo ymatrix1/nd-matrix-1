@@ -30,12 +30,21 @@ pub enum PianoEdit {
     LayerCategory { layer: u8, category: PianoCategory },
     /// TIMBRE of one layer (host `pianox_timbre_{n}` override).
     LayerTimbre { layer: u8, timbre: PianoTimbre },
+    /// Clav pick-up EQ rocker of one layer (`PianoLayer::set_timbre_rocker`).
+    LayerRocker { layer: u8, rocker: u8 },
     /// KB TOUCH of one layer (host `pianox_touch_{n}` override).
     LayerTouch { layer: u8, touch: VelocityTouch },
     /// STRING RES, applied to both layers.
     StringRes(bool),
     /// PED NOISE, applied to both layers.
     PedalNoise(bool),
+    /// STRING RES and PED NOISE of one layer (Modern UI focus). The plugin has global host
+    /// parameters only and writes those.
+    LayerAcoustics {
+        layer: u8,
+        string_res: bool,
+        pedal_noise: bool,
+    },
     /// SOFT RELEASE of one layer.
     SoftRelease { layer: u8, on: bool },
     /// UNISON 0 (off) ..= 3 of one layer.
@@ -112,6 +121,9 @@ impl PianoEdit {
             }
             Self::LayerCategory { layer, category } => layer_mut(engine, layer).category = category,
             Self::LayerTimbre { layer, timbre } => layer_mut(engine, layer).set_timbre(timbre),
+            Self::LayerRocker { layer, rocker } => {
+                layer_mut(engine, layer).set_timbre_rocker(rocker)
+            }
             Self::LayerTouch { layer, touch } => layer_mut(engine, layer).touch = touch,
             Self::StringRes(on) => {
                 engine.piano_a.string_resonance_enabled = on;
@@ -120,6 +132,15 @@ impl PianoEdit {
             Self::PedalNoise(on) => {
                 engine.piano_a.pedal_noise_enabled = on;
                 engine.piano_b.pedal_noise_enabled = on;
+            }
+            Self::LayerAcoustics {
+                layer,
+                string_res,
+                pedal_noise,
+            } => {
+                let l = layer_mut(engine, layer);
+                l.string_resonance_enabled = string_res;
+                l.pedal_noise_enabled = pedal_noise;
             }
             Self::SoftRelease { layer, on } => layer_mut(engine, layer).soft_release = on,
             Self::Unison { layer, amount } => layer_mut(engine, layer).unison = amount.min(3),
@@ -151,6 +172,18 @@ mod tests {
 
     fn eng() -> Stage4Engine {
         Stage4Engine::new(48_000.0)
+    }
+
+    #[test]
+    fn the_clav_rocker_targets_one_layer() {
+        let mut e = Stage4Engine::new(48_000.0);
+        PianoEdit::LayerRocker {
+            layer: 1,
+            rocker: 5,
+        }
+        .apply(&mut e);
+        assert_eq!(e.piano_b.timbre_rocker, Some(5));
+        assert_eq!(e.piano_a.timbre_rocker, None);
     }
 
     #[test]

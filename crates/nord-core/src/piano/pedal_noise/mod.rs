@@ -14,11 +14,13 @@ mod bank;
 mod event;
 mod noise;
 mod speed;
+mod voicing;
 
 use bank::{Bank, MODES};
 use event::{Event, Kind, KINDS};
 use noise::{Band, Rng};
 use speed::Travel;
+pub(super) use voicing::Voicing;
 
 /// Output scale of the whole model.
 /// ASSUMED: chosen so that a fast pedal-down renders at about the RMS of the filtered-noise thump
@@ -65,6 +67,7 @@ pub(super) struct PedalNoise {
     sample_rate: f32,
     noise_scale: f32,
     seed: u32,
+    voicing: Voicing,
     rng: Rng,
     bank: Bank,
     events: [Event; 4],
@@ -74,6 +77,9 @@ pub(super) struct PedalNoise {
     click_band: Band,
     click_pan: [f32; 2],
     rumble_band: [Band; 2],
+    /// Second stage of the felt and rumble bands, only in a steep voicing.
+    rustle_steep: [Band; 2],
+    rumble_steep: [Band; 2],
     rumble: f32,
     rumble_decay: f32,
     string_band: Band,
@@ -88,6 +94,7 @@ impl PedalNoise {
             sample_rate,
             noise_scale: (sample_rate / NOISE_REFERENCE_HZ).sqrt(),
             seed,
+            voicing: Voicing::Default,
             bank,
             rng,
             events: KINDS.map(Event::idle),
@@ -97,6 +104,8 @@ impl PedalNoise {
             click_band: band(CLICK_BAND_HZ, sample_rate),
             click_pan: [1.0, 1.0],
             rumble_band: [band(RUMBLE_BAND_HZ, sample_rate); 2],
+            rustle_steep: [band(RUSTLE_BAND_HZ, sample_rate); 2],
+            rumble_steep: [band(RUMBLE_BAND_HZ, sample_rate); 2],
             rumble: 0.0,
             rumble_decay: 0.0,
             string_band: band(STRING_BAND_HZ, sample_rate),
@@ -114,6 +123,24 @@ impl PedalNoise {
         self.seed
     }
 
+    pub(super) fn voicing(&self) -> Voicing {
+        self.voicing
+    }
+
+    /// Changes the voicing. Stops what is sounding; the seed and the pedal travel stay.
+    pub(super) fn set_voicing(&mut self, voicing: Voicing) {
+        if voicing == self.voicing {
+            return;
+        }
+        self.silence();
+        self.voicing = voicing;
+        let bands = voicing.bands();
+        self.rustle_bands = [band(bands.rustle_hz, self.sample_rate); 2];
+        self.rumble_band = [band(bands.rumble_hz, self.sample_rate); 2];
+        self.rustle_steep = self.rustle_bands;
+        self.rumble_steep = self.rumble_band;
+    }
+
     /// Stops all sound at once (PANIC, Pedal Noise switched off).
     pub(super) fn silence(&mut self) {
         if !self.awake {
@@ -122,7 +149,13 @@ impl PedalNoise {
         self.events = KINDS.map(Event::idle);
         self.bank.clear();
         self.rumble = 0.0;
-        for band in self.rustle_bands.iter_mut().chain(&mut self.rumble_band) {
+        for band in self
+            .rustle_bands
+            .iter_mut()
+            .chain(&mut self.rumble_band)
+            .chain(&mut self.rustle_steep)
+            .chain(&mut self.rumble_steep)
+        {
             band.clear();
         }
         self.click_band.clear();
@@ -139,8 +172,9 @@ impl PedalNoise {
     pub(super) fn damper(&mut self, down: bool) {
         let speed = self.travel.speed(self.sample_rate);
         let t60 = if down {
-            self.rumble = RUMBLE_LEVEL * (0.3 + 0.7 * speed) * self.rng.gain_jitter(2.0);
-            RUMBLE_T60_S
+            let rumble = self.voicing.rumble();
+            self.rumble = rumble.level * (0.3 + 0.7 * speed) * self.rng.gain_jitter(2.0);
+            rumble.t60_s
         } else {
             RUMBLE_DAMPED_T60_S
         };
@@ -166,7 +200,7 @@ impl PedalNoise {
     fn start(&mut self, kind: Kind, speed: f32) {
         let angle = std::f32::consts::FRAC_PI_4 * (1.0 + CLICK_PAN_SPREAD * self.rng.bipolar());
         self.click_pan = [angle.cos(), angle.sin()];
-        self.events[kind as usize].start(speed, self.sample_rate, &mut self.rng);
+        self.events[kind as usize].start(speed, self.sample_rate, &mut self.rng, self.voicing);
         self.awake = true;
     }
 
@@ -193,8 +227,15 @@ impl PedalNoise {
         let common = self.noise();
         let side_l = 0.7 * common + 0.7 * self.noise();
         let side_r = 0.7 * common + 0.7 * self.noise();
-        l += RUSTLE_GAIN * self.rustle_bands[0].process(side_l * rustle);
-        r += RUSTLE_GAIN * self.rustle_bands[1].process(side_r * rustle);
+        let steep = self.voicing.steep();
+        let mut felt_l = self.rustle_bands[0].process(side_l * rustle);
+        let mut felt_r = self.rustle_bands[1].process(side_r * rustle);
+        if steep {
+            felt_l = self.rustle_steep[0].process(felt_l);
+            felt_r = self.rustle_steep[1].process(felt_r);
+        }
+        l += RUSTLE_GAIN * felt_l;
+        r += RUSTLE_GAIN * felt_r;
 
         let tick = self.noise() * click;
         let tick = self.click_band.process(tick);
@@ -202,10 +243,23 @@ impl PedalNoise {
         r += tick * self.click_pan[1];
 
         // The narrow low band passes little of the noise; the gain makes it up.
-        let low_l = self.noise();
-        let low_r = self.noise();
-        l += RUMBLE_MAKEUP * self.rumble_band[0].process(low_l * self.rumble);
-        r += RUMBLE_MAKEUP * self.rumble_band[1].process(low_r * self.rumble);
+        let mut low_l = self.noise();
+        let mut low_r = self.noise();
+        if let Some(share) = self.voicing.rumble_common_share() {
+            // Power of each ear unchanged, `share` of it the same in both.
+            let common = self.noise() * share.sqrt();
+            let own = (1.0 - share).sqrt();
+            low_l = common + own * low_l;
+            low_r = common + own * low_r;
+        }
+        let mut under_l = self.rumble_band[0].process(low_l * self.rumble);
+        let mut under_r = self.rumble_band[1].process(low_r * self.rumble);
+        if steep {
+            under_l = self.rumble_steep[0].process(under_l);
+            under_r = self.rumble_steep[1].process(under_r);
+        }
+        l += RUMBLE_MAKEUP * under_l;
+        r += RUMBLE_MAKEUP * under_r;
         self.rumble *= self.rumble_decay;
         if self.rumble < 1e-4 {
             self.rumble = 0.0;

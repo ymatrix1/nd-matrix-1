@@ -32,6 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import fx1_bus_gains as bg
+import lle_tiers
 
 MASTER_GAIN = bg.MASTER_GAIN
 # FX core 1 words probed: the first 2D block pair, the synth A bus, the master output, the left and
@@ -150,6 +151,7 @@ def one(job: tuple, a: argparse.Namespace) -> dict:  # pragma: no cover - needs 
     run = [a.bin / "lle_engine_run", "--dir", d, "--ticks", TICKS, "--runs", 1, "--synth-tap"]
     run += ["--boot-log", d / "bulk" / "boot_log.jsonl", "--volume", 127]
     run += ["--note-on", f"{ON}:60:100", "--note-off", f"{OFF}:60", *probes]
+    run += lle_tiers.flags()
     log = sh(run, d / "run.log")
     wav = d / "native.wav"
     sh(render_args(a.bin / "ns4", prog, wav))

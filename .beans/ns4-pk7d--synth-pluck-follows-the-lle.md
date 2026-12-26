@@ -1,0 +1,30 @@
+---
+# ns4-pk7d
+title: 'Synth pluck follows the LLE: Filter Drive input in chip units'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-24T02:00:00Z
+updated_at: 2026-12-24T02:00:00Z
+parent: ns4-lle1
+---
+
+## Context
+The largest measured gap: a PURE square pluck (LP24, envelope, Drive 1, Unison 1) decays 12 dB too fast natively at 200 ms and has no 2nd harmonic. Stage by stage findings in [synth-pluck-drive-units](../docs/research/synth-pluck-drive-units.md).
+
+## Higher Goal
+The native core matches the firmware (LLE as oracle), epic `ns4-lle1`.
+
+## Acceptance Criteria
+- [x] Cause found per stage against the LLE (amp envelope, filter envelope, cutoff, key tracking, drive, unison).
+- [x] Port fixed behind a switch with a test (`--synth-filter-drive`, chip units).
+- [x] Switch set that reaches the LLE listed.
+- [ ] Hardware recording compared: not available.
+
+## Out of Scope
+Default flips; the Ladder24 output gain of PR 1417.
+
+## Summary of Changes
+`fw_voice_drive::chip_units`: the drive stage reads the chip level.
+
+2026-12-26 sweep: left: comparison of the pluck with a hardware recording; none is recorded in [synth-pluck-drive-units](../docs/research/synth-pluck-drive-units.md). The owner may choose to drop this box or supply a clip. PR #1448 is merged.

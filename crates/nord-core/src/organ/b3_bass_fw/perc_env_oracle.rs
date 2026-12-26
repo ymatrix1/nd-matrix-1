@@ -52,7 +52,7 @@ impl Case<'_> {
         for _ in 0..CHARGE_CALLS {
             m.step();
         }
-        for (w, v) in words(self.words, "on")
+        for (w, v) in words(image, self.words)
             .into_iter()
             .chain(self.pokes.clone())
         {
@@ -209,7 +209,7 @@ fn the_speed_and_level_blocks_give_the_native_level_ratios() {
 #[test]
 fn b44eb_is_a_flat_gain_of_1_447() {
     let Some(image) = real_image() else { return };
-    let weight_bits = words("second", "on")
+    let weight_bits = words(&image, "second")
         .into_iter()
         .find(|x| x.0 == WEIGHT)
         .map(|x| x.1)

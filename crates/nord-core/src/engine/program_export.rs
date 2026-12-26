@@ -78,6 +78,7 @@ impl ProgramState {
         o.model_b = b.model;
         o.b3_bass_a = a.b3_bass_mode && a.model == crate::organ::OrganModel::B3;
         o.b3_bass_b = b.b3_bass_mode && b.model == crate::organ::OrganModel::B3;
+        o.set_farfisa_vibrato_type(a.farfisa_vibrato_type);
         o.drawbars_a = a.drawbars;
         o.drawbars_b = b.drawbars;
         keep(&mut o.layer_a_octave, |v| v.clamp(-2, 2), a.octave_shift);
@@ -293,6 +294,24 @@ mod tests {
         again.apply_program(&back);
         assert_eq!(again.master_clock.bpm, 140.0);
         assert_eq!(again.organ_a.drawbars[0], 2);
+    }
+
+    #[test]
+    fn the_farfisa_type_that_plays_is_the_one_exported() {
+        let template = base().to_cbin_file(0, 1).unwrap();
+        let prog = ProgramDecoded::from_cbin_file(&CbinFile::parse(&template.to_bytes()).unwrap())
+            .unwrap();
+        let mut e = Stage4Engine::new(48_000.0);
+        e.apply_program(&prog);
+        // as after an organ preset with another type
+        e.organ_a.farfisa_vibrato_type = 2;
+        let file = e
+            .export_program(&prog)
+            .to_cbin_file_like(&template)
+            .unwrap();
+        let back =
+            ProgramDecoded::from_cbin_file(&CbinFile::parse(&file.to_bytes()).unwrap()).unwrap();
+        assert_eq!(back.organ.farfisa_vibrato_type(), Some(2));
     }
 
     #[test]

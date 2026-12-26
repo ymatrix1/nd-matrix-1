@@ -2,6 +2,8 @@ import argparse
 import json
 
 import lle_smp_census as s
+import lle_tiers
+import pytest
 
 
 def route(scenario="smp-key", member="Piano/Grand/X.npno"):
@@ -112,3 +114,20 @@ def test_a_sy_key_run_without_a_sample_is_rejected(tmp_path, monkeypatch):
     args = argparse.Namespace(work=tmp_path, sample=None, bin=tmp_path, backup="b")
     with pytest.raises(SystemExit, match="needs --sample"):
         s.run_program(args, {"entry": "Some/Prog.ns4p"})
+
+
+def test_a_failed_rerun_does_not_leave_the_job_done(monkeypatch, tmp_path):
+    prog = {"entry": "Program/Bank A/X.ns4p", "engines": "piano"}
+    world = tmp_path / s.census.slug(prog["entry"])
+    world.mkdir()
+    (world / "done").write_text("ok uop\n")
+    monkeypatch.setenv(lle_tiers.ENV, "interp")
+
+    def fail(*args, **kwargs):
+        raise OSError("interrupted")
+
+    monkeypatch.setattr(s.subprocess, "run", fail)
+    args = argparse.Namespace(work=tmp_path, bin=tmp_path, backup="b")
+    with pytest.raises(OSError):
+        s.run_program(args, prog)
+    assert not (world / "done").exists()

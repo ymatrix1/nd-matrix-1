@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T15:00:00Z
-updated_at: 2026-11-28T19:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle3
 ---
 
@@ -31,3 +31,5 @@ Linux backend, processor groups above 64 logical processors, SMT detection.
 `crates/nord-sharc/src/runner/rt_sched/`, `docs/research/windows-rt-scheduling.md`, `docs/specs/sharc-core.md`.
 
 2026-12-23: wired into `pass_sched::run_ticks_with` (opt-in, `NS4_RT_SCHED=1`). Open: the Windows latency measurement (owner's machine).
+
+2026-12-26 sweep: left: the Windows wake-up latency measurement; [windows-rt-scheduling](../docs/research/windows-rt-scheduling.md) still records no number.

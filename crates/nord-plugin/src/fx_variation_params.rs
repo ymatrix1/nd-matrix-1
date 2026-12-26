@@ -56,7 +56,7 @@ impl LayerFxVariationBank {
     /// [`Self::sync_to_engine`] writing only what `g` lets the host drive.
     pub(crate) fn sync_gated(&self, engine: &mut Stage4Engine, g: Gate) {
         for (p, fx) in self.layers.iter().zip(engine.fx_chains.iter_mut()) {
-            g.with(&p.mod1_beats, |v| fx.mod1_sync_beats = v.beats());
+            g.with(&p.mod1_beats, |v| fx.set_mod1_sync(v.beats()));
             g.with(&p.reverb_variation, |v| fx.reverb_variation = v);
         }
     }

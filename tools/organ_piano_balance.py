@@ -33,6 +33,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import lle_tiers
 from organ_level_census import (
     DAC_OFFSET_DB,
     SWELL_BOOT_DB,
@@ -186,7 +187,7 @@ def lle_lane(prog: Path, work: Path, args: argparse.Namespace) -> float | None:
         NS4_LLE_STRIP_TX="pno2:c0000:fx1:2",
     )
     cmd = [str(args.lle), "--dir", str(args.lle_dir), "--scenario", "pno-key"]
-    cmd += ["--ticks", "9000", "--wav", str(outdir)]
+    cmd += ["--ticks", "9000", "--wav", str(outdir), *lle_tiers.flags()]
     _run(cmd, env, check=False)  # exits 1 without a golden pin; the WAVs are the result
     host = next(outdir.glob("*_fx1.wav"), None)
     x = held_rms_db(host.read_bytes()) if host else None

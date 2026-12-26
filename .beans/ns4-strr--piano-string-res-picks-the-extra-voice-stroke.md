@@ -30,3 +30,5 @@ Changing defaults.
 ## Summary of Changes
 
 `NpnoLevel::voices_string_res`, `PianoLayer::firmware_string_res`, the render flag, research note and spec.
+
+2026-12-26 sweep: left: `Piano String Res Level` now scales the partial voices of `--firmware-piano-resonance-voices` (`piano/resonance_voices/mod.rs`, D1579, PR #1579), but it was only run at 0 dB and no resonance test sets another level; the DSP-side sympathetic resonance is still unchecked ([piano-resonance-voices](../docs/research/piano-resonance-voices.md)).

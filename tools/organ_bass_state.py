@@ -10,10 +10,13 @@
 
     uv run --with unicorn --with capstone --with numpy python tools/organ_bass_state.py capture \
         target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin \
-        docs/research/data/bass-state.csv --cache target/settled.snap
+        target/bass-state.csv --cache target/settled.snap
 
 The CSV is `key,window,index,delta_bits`: window 1 / 2 rows are the f32 increment of a word,
-window 0 rows (index 0) are the step of `S`. `verify` replays the rule.
+window 0 rows (index 0) are the step of `S`. `verify` replays the rule on a full capture.
+The values are the firmware's tables in another encoding, so a full capture stays in `target/`;
+the tracked `docs/research/data/bass-state.csv` is written with `--positions`
+(`key,window,index`, D128).
 """
 
 from __future__ import annotations
@@ -106,6 +109,12 @@ def csv_lines(rows: list[tuple[int, int, int, float]], steps: dict[int, float]) 
     return out
 
 
+def positions(lines: list[str]) -> list[str]:
+    """The window 1 and 2 rows of `csv_lines` without their values."""
+    rows = [line.split(",")[:3] for line in lines[1:]]
+    return ["key,window,index"] + [",".join(r) for r in rows if r[1] != "0"]
+
+
 def set_harmonic(emu, store) -> None:  # noqa: ANN001  # pragma: no cover - needs the ARM harness
     """Select the 3rd harmonic percussion (edit `0x177` = 1); the key-down then writes its table."""
     import arm_edit_capture as aec
@@ -151,14 +160,20 @@ def cmd_capture(a: argparse.Namespace) -> int:  # pragma: no cover - needs the A
             ]
         r, steps[key], g = key_rows(key, words, state, g, a.model)
         rows += r
-    a.csv.write_text("\n".join(csv_lines(rows, steps)) + "\n", encoding="utf-8")
+    lines = csv_lines(rows, steps)
+    if a.positions:
+        lines = positions(lines)
+    a.csv.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"{len(rows)} word increments, final G {g:.6f}")
     return 0
 
 
 def cmd_verify(a: argparse.Namespace) -> int:
+    header, *body = a.csv.read_text().splitlines()
+    if header != "key,window,index,delta_bits":
+        raise SystemExit(f"{a.csv}: no steps here, `verify` needs a capture without --positions")
     steps = {}
-    for line in a.csv.read_text().splitlines()[1:]:
+    for line in body:
         key, win, _idx, bits = line.split(",")
         if win == "0":
             steps[int(key)] = f32(int(bits, 16))
@@ -180,6 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--first", type=int, default=24)
     c.add_argument("--last", type=int, default=108)
     c.add_argument("--cache", type=Path)
+    c.add_argument("--positions", action="store_true", help="window positions only, no values")
     v = sub.add_parser("verify")
     v.add_argument("csv", type=Path)
     ns = ap.parse_args(argv)

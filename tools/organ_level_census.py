@@ -30,6 +30,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import lle_tiers
 import numpy as np
 from compare_core_lle import onset_s
 from wav_stats import read_wav
@@ -240,6 +241,7 @@ def measure(entry: str, args: argparse.Namespace) -> dict:
                 "--wav",
                 str(outdir),
                 *key,
+                *lle_tiers.flags(),
             ],
             env,
             check=False,

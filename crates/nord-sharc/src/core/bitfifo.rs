@@ -3,7 +3,7 @@
 //! section 3 "Bit Stream Manipulation Instructions", section 11 pages 11-86 to 11-91).
 //!
 //! The FIFO is MSB aligned: bit 63 is the oldest bit, the write pointer `wrp` counts the valid
-//! bits (0 = empty, 64 = full). `BITDEP` ORs a right justified field in below the valid bits,
+//! bits (0 = empty, 64 = full). `BITDEP` writes a right justified field in below the valid bits,
 //! `BITEXT` takes the top bits and shifts the register left. Each processing element has its own
 //! FIFO (it lives in [`super::Flags`], which the PEx/PEy swap already exchanges).
 //!
@@ -53,8 +53,11 @@ impl BitFifo {
     }
 
     /// `BITDEP`: appends the low `len` bits of `x`; returns `SV`. VERIFIED semantics: the manual
-    /// equation `BFF |= FDEP x BY (64 - (wrp + len)) : len`, `wrp += len`. ASSUMED for the
-    /// undefined cases: `len > 32` or a FIFO without room for `len` more bits sets `SV` and
+    /// equation `BFF |= FDEP x BY (64 - (wrp + len)) : len`, `wrp += len`, for a register that is
+    /// zero below the pointer. EMPIRICAL: what a lowered pointer left there does not reach the
+    /// appended field. The SY unpacker does `BFFWRP = 0` and deposits over old bits at every
+    /// sample loop; with an OR its decode turns to noise from the second loop block
+    /// (`crates/nord-lle/tests/sy_sample_loop.rs`). ASSUMED for the undefined cases: `len > 32` or a FIFO without room for `len` more bits sets `SV` and
     /// leaves the FIFO unchanged.
     pub fn deposit(&mut self, x: u32, len: u32) -> bool {
         if len > MAX_LEN || self.wrp + len > FULL {
@@ -62,7 +65,9 @@ impl BitFifo {
         }
         if len > 0 {
             let field = u64::from(x) & ((1u64 << len) - 1);
-            self.bff |= field << (FULL - self.wrp - len);
+            // the valid bits; what is below them is replaced
+            let valid = u64::MAX.checked_shl(FULL - self.wrp).unwrap_or(0);
+            self.bff = (self.bff & valid) | (field << (FULL - self.wrp - len));
             self.wrp += len;
         }
         false
@@ -151,6 +156,17 @@ mod tests {
         assert_eq!(f.bff >> 49, (0b101 << 12) | 0b1100_0011_0101);
         assert_eq!(f.bff << 15, 0, "nothing below the valid bits");
         assert!(!f.sf());
+    }
+
+    #[test]
+    fn deposit_replaces_what_a_lowered_pointer_left_behind() {
+        let mut f = BitFifo::default();
+        assert!(!f.deposit(u32::MAX, 32));
+        assert!(!f.set_wrp(0), "the contents stay");
+        assert_eq!(f.bff, u64::from(u32::MAX) << 32);
+        assert!(!f.deposit(0x0D, 7));
+        assert_eq!((f.bff, f.wrp), (0x0D << 57, 7));
+        assert_eq!(f.extract(7, true), (0x0D, false));
     }
 
     #[test]

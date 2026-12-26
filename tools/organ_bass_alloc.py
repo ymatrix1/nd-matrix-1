@@ -34,6 +34,23 @@ LEVEL_SCALE = 0x2A84F0  # u32 x 10
 # bytes, one row of 79 destination wheels (24..102) per source wheel. Rows 24.. are the B3 one.
 LEAK_MATRIX, LEAK_ROWS, LEAK_COLUMNS = 0x2B114C, 103, 79
 LEAK_FIRST_DEST = 24  # the ARM global `0xC05415E4`
+# VERIFIED (run, `tests::the_tapers_of_the_file_give_the_captured_weights` of
+# `b3_bass_partials.rs`): the partial taper, one row of 8 u32 (low byte) per key from key 24.
+TAPER, TAPER_KEYS, TAPER_PARTIALS = 0x27ECDC, 85, 8
+FIRST_KEY = 24
+# VERIFIED (listing and run): the curve of the drawbar positions and the float literals
+# `(16' factor, 8' factor)` of the level update `0xC00BDC2C`, one pair per entry (2 then 6).
+DRAWBAR_CURVE = (0, 3, 6, 13, 22, 39, 62, 87, 127)
+LEVEL_FACTORS = (
+    (0.55, 0.0),
+    (0.7, 0.0),
+    (0.35, 0.75),
+    (0.28, 0.6),
+    (0.0, 1.1),
+    (0.0, 0.84),
+    (0.0, 0.53),
+    (0.0, 0.35),
+)
 # Tonewheel Mode: Clean, Vintage 1, Vintage 2.
 CLEAN, VINTAGE1, VINTAGE2 = 0, 1, 2
 
@@ -86,6 +103,7 @@ class Tables:
     release: list[tuple[int, ...]]
     level_scale: list[int]
     leak: bytes = b""
+    taper: list[list[int]] = field(default_factory=list)  # key from 24 x partial
 
     @classmethod
     def read(cls, code: bytes) -> Tables:
@@ -107,6 +125,10 @@ class Tables:
             release=entries(RELEASE, RELEASE_ENTRIES),
             level_scale=words(LEVEL_SCALE, 10),
             leak=bytes(code[LEAK_MATRIX : LEAK_MATRIX + LEAK_ROWS * LEAK_COLUMNS]),
+            taper=[
+                [w & 0xFF for w in words(TAPER + 4 * TAPER_PARTIALS * k, TAPER_PARTIALS)]
+                for k in range(TAPER_KEYS)
+            ],
         )
 
     def gen_weight(self, wheel: int, held: int) -> int:
@@ -133,43 +155,28 @@ class Partial:
     taper: int
 
 
-def read_keys(keys_csv: Path, levels_csv: Path) -> dict[int, list[Partial]]:
-    """Partials per key from the tracked captures (`arm_bass_real_capture.py`, 8/8)."""
-    full = level_table(levels_csv)(8, 8)
+def read_keys(keys_csv: Path, taper: list[list[int]]) -> dict[int, list[Partial]]:
+    """Partials per key: positions of `keys_csv` with the taper bytes of the OS file."""
     out: dict[int, list[Partial]] = {}
     with keys_csv.open(newline="") as f:
         for row in csv.DictReader(f):
             key, entry = int(row["key"]), int(row["entry"])
             item = int(row["window"]) - 1
-            k = entry - 2 * item
-            weight = round(
-                struct.unpack("<f", bytes.fromhex(row["weight_bits"][2:])[::-1])[0] * 2**23
+            wheel = int(row["wheel"]) - CSV_WHEEL
+            out.setdefault(key, []).append(
+                Partial(item, entry - 2 * item, wheel, taper[key - FIRST_KEY][entry])
             )
-            level = full[item][k]
-            taper, rest = divmod(weight, 16 * level)
-            if rest:
-                raise ValueError(f"key {key} entry {entry}: weight {weight} is not 16 x level")
-            out.setdefault(key, []).append(Partial(item, k, int(row["wheel"]) - CSV_WHEEL, taper))
     return out
 
 
-def level_table(levels_csv: Path):
-    """`(sixteen, eight) -> [levels of item 0, levels of item 1]` from the tracked capture."""
-    base: dict[int, int] = {}
-    part: dict[tuple[int, str, int], int] = {}
-    with levels_csv.open(newline="") as f:
-        for row in csv.DictReader(f):
-            entry, level = int(row["entry"]), int(row["level"])
-            if row["drawbar"] == "base":
-                base[entry] = level
-            else:
-                part[entry, row["drawbar"], int(row["position"])] = level
+def levels(sixteen: int, eight: int) -> list[list[int]]:
+    """`[levels of item 0, levels of item 1]` at the drawbar positions, each part truncated."""
 
-    def levels(sixteen: int, eight: int) -> list[list[int]]:
-        flat = [base[e] + part[e, "16", sixteen] + part[e, "8", eight] for e in sorted(base)]
-        return [flat[:2], flat[2:]]
+    def part(position: int, factor: float) -> int:
+        return int(f32(DRAWBAR_CURVE[position] * f32(factor)))
 
-    return levels
+    flat = [part(sixteen, a) + part(eight, b) for a, b in LEVEL_FACTORS]
+    return [flat[:2], flat[2:]]
 
 
 @dataclass

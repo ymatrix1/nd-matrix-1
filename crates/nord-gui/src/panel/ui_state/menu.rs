@@ -10,7 +10,7 @@ use nord_panel::menus::{
     all_items, pages_of, ItemKind, Menu, MenuItem, MenuPage, Value, ID_MEMORY_PROTECT,
 };
 use nord_panel::Binding;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Items the engine has one state for but the model lists on two pages.
 const ALIASES: [(&str, &str); 1] = [("pedal.3.right", "pedal.4.right")];
@@ -41,6 +41,8 @@ pub struct MenuUi {
     page: usize,
     focus: usize,
     values: BTreeMap<&'static str, Value>,
+    /// Items the user set or reset, a default value included (`values` starts full).
+    chosen: BTreeSet<&'static str>,
 }
 
 impl Default for MenuUi {
@@ -54,6 +56,7 @@ impl Default for MenuUi {
                 .into_iter()
                 .map(|(_, i)| (i.id, i.default))
                 .collect(),
+            chosen: BTreeSet::new(),
         }
     }
 }
@@ -161,6 +164,7 @@ impl MenuUi {
     /// Stores `value` for `id` (and for the item it shares its engine state with).
     pub fn set(&mut self, id: &'static str, value: Value) {
         self.values.insert(id, value);
+        self.chosen.insert(id);
         for (a, b) in ALIASES {
             if id == a {
                 self.values.insert(b, value);
@@ -168,6 +172,12 @@ impl MenuUi {
                 self.values.insert(a, value);
             }
         }
+    }
+
+    /// Whether `id` was set or reset since start-up. A menu default can differ from the
+    /// engine's (sustain pedal type), so a chosen default is not the same as an untouched item.
+    pub fn chosen(&self, id: &str) -> bool {
+        self.chosen.contains(id)
     }
 
     /// Dial: steps the focused item by `delta` clicks. Returns the item and its new value when
@@ -208,6 +218,7 @@ impl MenuUi {
             }
             self.values.insert(item.id, item.default);
             if matches!(item.binding, Binding::Bound(_)) {
+                self.chosen.insert(item.id);
                 out.push((item, item.default));
             }
         }

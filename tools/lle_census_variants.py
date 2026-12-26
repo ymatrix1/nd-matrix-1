@@ -35,7 +35,8 @@ SWITCHES: dict[str, list[str]] = {
     for name in (
         "synth-stage3 synth-knob-words synth-fm-unison synth-fixed-osc-ctrl "
         "synth-osc-ctrl-env-velocity synth-octave-limit synth-arp-range-law "
-        "synth-arp-accent-law synth-glide-law synth-stage-unison synth-unison-weights "
+        "synth-arp-accent-law synth-glide-law synth-fw-voice-pool synth-stage-unison "
+        "synth-unison-weights "
         "synth-fw-env-law synth-lfo-unipolar synth-filter-drive synth-fw-adr-law "
         "synth-settled-rates synth-fw-fm synth-filter-gain synth-fw-filter "
         "synth-noise-row-oracle synth-sustain-pedal synth-fw-cutoff synth-fw-osc-ctrl "

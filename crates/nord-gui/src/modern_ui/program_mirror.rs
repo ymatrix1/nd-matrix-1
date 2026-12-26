@@ -18,7 +18,7 @@ use super::state::ModernUiState;
 use super::synth_tabs::SynthTabs;
 use super::synth_view::SynthView;
 use crate::panel::Stage4PanelState;
-use nord_core::cbin::{FxDecoded, ProgramDecoded, SectionPreset};
+use nord_core::cbin::{ProgramDecoded, SectionPreset};
 use nord_core::morph::LayerId;
 use nord_core::synth::SynthOscMode;
 
@@ -31,9 +31,10 @@ impl ModernUiState {
     /// B in `piano_view_b`.
     pub fn sync_program(&mut self, state: &mut Stage4PanelState) {
         self.mirror_program_load(state);
+        self.track_scene(state);
         if let Some((preset, single)) = state.pending_preset.take() {
-            self.keep_views();
-            self.mirror_preset(&preset, single);
+            self.keep_views(state);
+            self.mirror_preset(state, &preset, single);
         }
         // Last: a sample picked since the load switched its layer to Sample mode.
         for (view, picked) in self
@@ -51,17 +52,34 @@ impl ModernUiState {
     /// A of the file into the chosen layer). Of Synth A only the arp pattern is mirrored here (the
     /// step grid writes it back); its other controls follow only as far as `apply_section_preset`
     /// sets the panel fields.
-    fn mirror_preset(&mut self, preset: &SectionPreset, single: Option<LayerId>) {
+    fn mirror_preset(
+        &mut self,
+        state: &mut Stage4PanelState,
+        preset: &SectionPreset,
+        single: Option<LayerId>,
+    ) {
         match preset {
             SectionPreset::Organ(o) => self.organ_view_b = OrganView::from_decoded_b(o),
-            SectionPreset::Piano(p) => match single {
-                Some(LayerId::PianoB) => self.piano_view_b = PianoView::from_decoded(&p.layer_a),
-                Some(_) => {}
-                None => self.piano_view_b = PianoView::from_decoded(&p.layer_b),
-            },
+            SectionPreset::Piano(p) => {
+                if single != Some(LayerId::PianoB) {
+                    PianoView::from_decoded(&p.layer_a).store(state, self);
+                }
+                match single {
+                    Some(LayerId::PianoB) => {
+                        self.piano_view_b = PianoView::from_decoded(&p.layer_a)
+                    }
+                    Some(_) => {}
+                    None => self.piano_view_b = PianoView::from_decoded(&p.layer_b),
+                }
+            }
             SectionPreset::Synth(s) => {
                 if matches!(single, None | Some(LayerId::SynthA)) {
-                    self.arp_pattern.load(&s.layer_a);
+                    let mut pattern = self.arp_pattern;
+                    pattern.load(&s.layer_a);
+                    if state.sync_knobs_on_program_load {
+                        SynthView::from_decoded(&s.layer_a).store(state, self);
+                    }
+                    self.arp_pattern = pattern;
                 }
                 let layers = match single {
                     Some(LayerId::SynthB) => vec![(0, &s.layer_a)],
@@ -70,10 +88,9 @@ impl ModernUiState {
                     None => vec![(0, &s.layer_b), (1, &s.layer_c)],
                 };
                 for (i, l) in layers {
-                    let detune = self.synth_view[i].detune;
                     let mut pattern = self.synth_view[i].tabs.arp_pattern;
                     pattern.load(l);
-                    self.synth_view[i] = SynthView::from_decoded(l, detune);
+                    self.synth_view[i] = SynthView::from_decoded(l);
                     self.synth_view[i].tabs.arp_pattern = pattern;
                 }
             }
@@ -86,11 +103,24 @@ impl ModernUiState {
         }
         self.seen_program_seq = state.program_seq;
         if let Some(prog) = state.loaded_program.clone() {
-            let a = PianoView::from_decoded(&prog.piano.layer_a);
-            state.piano_cat = a.category;
-            state.piano_timbre = a.timbre;
-            state.piano_touch = a.touch;
-            self.mirror_program(&prog, state.fx_focus, state.sync_knobs_on_program_load);
+            PianoView::from_decoded(&prog.piano.layer_a).store(state, self);
+            // KB Zone LEDs of the seven layers (manual p.39). Aux KB is not stored.
+            let split = prog.global.split_enabled;
+            let points = prog.global.split_zone_enabled.map(|z| z && split);
+            self.kb.load_zones(
+                prog.global
+                    .kb_zone
+                    .map(|code| nord_core::engine::zone_leds_for(code, points)),
+            );
+            self.synth_sus = prog.global.synth_sustain.contains(&true);
+            // The engine keeps its scene across a load.
+            if self.scene_ii {
+                let shown = layer_mask(state);
+                set_layer_mask(state, state.scene_other);
+                state.scene_other = shown;
+            }
+            self.scene_seen = Some(layer_mask(state));
+            self.mirror_program(&prog, state.sync_knobs_on_program_load);
             if state.program_performance {
                 // the Hold chip keeps its own flag
                 self.synth_kb_hold = prog.global.performance.kb_hold;
@@ -98,11 +128,35 @@ impl ModernUiState {
         }
     }
 
+    /// Carries layer ON clicks into the other Layer Scene: the layer buttons switch a layer in
+    /// both scenes (`AudioCommand::SetLayerActive`).
+    fn track_scene(&mut self, state: &mut Stage4PanelState) {
+        let now = layer_mask(state);
+        if let Some(seen) = self.scene_seen {
+            let changed = now ^ seen;
+            state.scene_other = (state.scene_other & !changed) | (now & changed);
+        }
+        self.scene_seen = Some(now);
+    }
+
+    /// Shows the layer buttons of Layer Scene I or II (the engine switches on `LayerScene2`).
+    pub fn show_scene(&mut self, state: &mut Stage4PanelState, scene_ii: bool) {
+        if scene_ii == self.scene_ii {
+            return;
+        }
+        self.track_scene(state);
+        let other = state.scene_other;
+        state.scene_other = layer_mask(state);
+        set_layer_mask(state, other);
+        self.scene_seen = Some(other);
+        self.scene_ii = scene_ii;
+    }
+
     /// Copies the Master Clock, the Synth tabs of all three layers, the Organ B, Piano B and
-    /// Synth B / C controls, and the FX chip values of `prog` (`fx_focus` as in `apply_program`:
-    /// `2` Synth, `1` Piano, else Organ). `sync_knobs` follows `apply_program`: when off, the
+    /// Synth B / C controls, of `prog` (the Effects bay reads `fx_ui.chains`, filled by
+    /// `apply_program`). `sync_knobs` follows `apply_program`: when off, the
     /// Synth B / C knobs keep their positions (the tabs and chips always follow).
-    pub fn mirror_program(&mut self, prog: &ProgramDecoded, fx_focus: usize, sync_knobs: bool) {
+    pub fn mirror_program(&mut self, prog: &ProgramDecoded, sync_knobs: bool) {
         self.bpm = prog.global.tempo_bpm.clamp(30.0, 300.0);
         SynthTabs::from_decoded(&prog.synth.layer_a).store(self);
         for (i, l) in [&prog.synth.layer_b, &prog.synth.layer_c]
@@ -110,11 +164,13 @@ impl ModernUiState {
             .enumerate()
         {
             let old = self.synth_view[i];
-            let mut v = SynthView::from_decoded(l, old.detune);
+            let mut v = SynthView::from_decoded(l);
             if !sync_knobs {
                 // The knobs stay put; the mode and filter model follow, as for layer A.
                 v = SynthView {
                     osc_mode: v.osc_mode,
+                    waveform: v.waveform,
+                    octave: v.octave,
                     filter_model: v.filter_model,
                     tabs: v.tabs,
                     ..old
@@ -124,20 +180,39 @@ impl ModernUiState {
         }
         self.organ_view_b = OrganView::from_decoded_b(&prog.organ);
         self.piano_view_b = PianoView::from_decoded(&prog.piano.layer_b);
-        let fx = match fx_focus {
-            2 => &prog.synth.fx_a,
-            1 => &prog.piano.fx_a,
-            _ => &prog.organ.fx,
-        };
-        self.mirror_fx_chips(fx);
     }
+}
 
-    fn mirror_fx_chips(&mut self, fx: &FxDecoded) {
-        self.fx_dly_pp = fx.delay_ping_pong_on();
-        self.fx_dly_ana = fx.delay_analog_on();
-        self.fx_comp_fast = fx.comp_fast;
-        self.fx_rev_bright = fx.reverb_color == 2;
-        self.fx_rev_var = fx.reverb_variation();
+/// ON flags of the seven layers as a bit mask in `LayerId` order.
+pub(super) fn layer_mask(s: &Stage4PanelState) -> u8 {
+    [
+        s.organ_a_active,
+        s.organ_b_active,
+        s.piano_a_active,
+        s.piano_b_active,
+        s.synth_a_active,
+        s.synth_b_active,
+        s.synth_c_active,
+    ]
+    .iter()
+    .rev()
+    .fold(0, |m, on| (m << 1) | u8::from(*on))
+}
+
+fn set_layer_mask(s: &mut Stage4PanelState, mask: u8) {
+    for (i, on) in [
+        &mut s.organ_a_active,
+        &mut s.organ_b_active,
+        &mut s.piano_a_active,
+        &mut s.piano_b_active,
+        &mut s.synth_a_active,
+        &mut s.synth_b_active,
+        &mut s.synth_c_active,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        *on = mask & (1 << i) != 0;
     }
 }
 
@@ -222,7 +297,7 @@ mod tests {
         prog.synth.layer_b.osc_mode = SynthOscMode::Sample;
         let cutoff = modern.synth_view[0].cutoff;
         prog.synth.layer_b.filter_cutoff_hz = 500.0;
-        modern.mirror_program(&prog, 0, false);
+        modern.mirror_program(&prog, false);
         assert_eq!(modern.synth_view[0].osc_mode, SynthOscMode::Sample);
         assert_eq!(modern.synth_view[0].cutoff, cutoff, "the knob stays");
     }
@@ -287,7 +362,7 @@ mod tests {
     #[test]
     fn a_program_load_refreshes_the_tabs_and_chips() {
         let mut m = ModernUiState::new(false);
-        m.mirror_program(&program(), 2, true);
+        m.mirror_program(&program(), true);
         assert_eq!(m.bpm, 93.0);
         assert_eq!((m.lfo_shape_idx, m.lfo_dest_idx), (3, 1));
         assert!((m.lfo_rate - 0.5).abs() < 1e-3, "{}", m.lfo_rate);
@@ -300,19 +375,6 @@ mod tests {
         );
         assert_eq!(m.arp_range_oct, 4);
         assert_eq!((m.synth_vibrato_idx, m.synth_priority_idx), (2, 2));
-        assert!(m.fx_dly_pp && m.fx_dly_ana && m.fx_comp_fast && m.fx_rev_bright);
-        assert!(m.fx_rev_var, "amp_type_new bit 8 = reverb variation");
-    }
-
-    #[test]
-    fn the_fx_chips_follow_the_focused_section() {
-        let mut p = ProgramDecoded::default();
-        p.piano.fx_a.comp_fast = true;
-        let mut m = ModernUiState::new(false);
-        m.mirror_program(&p, 1, true);
-        assert!(m.fx_comp_fast);
-        m.mirror_program(&p, 0, true);
-        assert!(!m.fx_comp_fast, "organ chain has it off");
     }
 
     #[test]
@@ -325,13 +387,10 @@ mod tests {
         p.piano.layer_b.category = nord_core::piano::PianoCategory::Clav;
         let mut m = ModernUiState::new(false);
         m.synth_view[0].detune = 0.9;
-        m.mirror_program(&p, 2, true);
+        m.mirror_program(&p, true);
         assert!((m.synth_view[0].tabs.lfo_amt - 0.7).abs() < 1e-6);
         assert_eq!(m.synth_view[0].cutoff, 1234.0);
-        assert_eq!(
-            m.synth_view[0].detune, 0.9,
-            "detune is not stored in a program"
-        );
+        assert_eq!(m.synth_view[0].detune, 0.0, "the stored OSC CTRL word");
         assert!(m.synth_view[1].tabs.arp_run);
         assert!(
             !m.synth_view[0].tabs.arp_run,
@@ -352,7 +411,7 @@ mod tests {
         p.synth.layer_b.lfo_amount = 0.7;
         let mut m = ModernUiState::new(false);
         let before = m.synth_view[0].cutoff;
-        m.mirror_program(&p, 2, false);
+        m.mirror_program(&p, false);
         assert_eq!(m.synth_view[0].cutoff, before);
         assert!((m.synth_view[0].tabs.lfo_amt - 0.7).abs() < 1e-6);
     }

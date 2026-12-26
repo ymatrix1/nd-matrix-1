@@ -23,6 +23,7 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+import lle_tiers
 import sample_follow_check as sfc
 import sample_loop_check as slc
 import sample_pitch_census as spc
@@ -81,7 +82,7 @@ def play(binary: Path, lle_dir: Path, case: dict, program: bytes, velocity: int)
         cmd = [str(binary), "--dir", str(image), "--ticks", str(TICKS), "--runs", "1"]
         cmd += ["--keep-boot-ports", "--volume", "127", "--master-clock"]
         cmd += ["--sample", str(case["sample"]), "--sample-sty"]
-        cmd += ["--note-on", f"2000:60:{velocity}"]
+        cmd += ["--note-on", f"2000:60:{velocity}", *lle_tiers.flags()]
         for address, words in PROBES.values():
             cmd += ["--probe", f"pno2:{address:#x}:{words}"]
         done = subprocess.run(cmd, capture_output=True, text=True, timeout=900, check=True)

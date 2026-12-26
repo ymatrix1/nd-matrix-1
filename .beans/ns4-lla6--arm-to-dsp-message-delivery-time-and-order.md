@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-11-28T19:41:19Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -29,3 +29,5 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 
 ## Out of Scope
 Modelling SPI2 and the DSP DMA in the engine unless the numbers call for it.
+
+2026-12-26 sweep: left: all criteria. Audit row A06 is unchanged in [lle-assumptions-audit](../docs/research/lle-assumptions-audit.md); no SPI timing or ISR measurement is recorded.

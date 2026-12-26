@@ -31,8 +31,15 @@ impl PianoLayer {
     }
 
     /// Whether the extra voice may take the damper-down stroke: always, unless
-    /// `firmware_string_res` lets the layer's String Res decide.
+    /// `firmware_string_res` lets the layer's String Res decide, or `firmware_half_pedal` finds
+    /// the pedal half down at the strike.
+    ///
+    /// VERIFIED (ARM run, `docs/research/piano-half-pedal.md` s2): with CC64 = 64 before the
+    /// note-on the extra voice is the second normal stroke, and the key-up starts from it.
     pub(super) fn extra_voice_string_res(&self) -> bool {
+        if self.firmware_half_pedal && self.damper_half {
+            return false;
+        }
         !self.firmware_string_res || self.effective_string_res()
     }
 
@@ -55,7 +62,10 @@ impl PianoLayer {
     /// Whether the 12 modal resonators run. `firmware_string_res` silences them: the
     /// firmware's String Res picks a recorded stroke instead.
     pub(super) fn modal_resonance_active(&self) -> bool {
-        !self.firmware_string_res && self.effective_string_res() && self.sound_takes_string_res()
+        !self.firmware_string_res
+            && !self.resonance_voices_active()
+            && self.effective_string_res()
+            && self.sound_takes_string_res()
     }
 
     /// `false` only under `firmware_string_res_gate` for a sound whose file byte `0x54B` is 0

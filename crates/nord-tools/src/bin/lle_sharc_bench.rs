@@ -5,8 +5,12 @@
 //! cargo run --release -p nord-tools --bin lle_sharc_bench -- \
 //!   --core NAME=IMAGE,PRESET[,MSGFILE[,AOT_TAG]]  ...  [--passes 300] [--warmup 16] \
 //!   [--engine interp|aot|uop|uop-checked|uop-native] [--uop-families BITS] [--uop-report FILE] \
-//!   [--uop-ranges extent|probe]
+//!   [--uop-ranges extent|probe] [--cycle-costs]
 //! ```
+//!
+//! `--cycle-costs` sets `Core::cycle_costs` (D278) on every core after boot and arming: the uop and
+//! AOT blocks are then not entered and every step runs on the interpreter. One line per core gives
+//! instructions and core-clock cycles per pass.
 //!
 //! `PRESET` is a name of `runner::live_presets` (`pno`, `org`, `fx1`, `fx2`, `sy`, `smp`),
 //! `MSGFILE` a text of `--msg [PASS:]W1=W2` tokens (as `sharc-sys` takes them) or a flat ARM
@@ -54,6 +58,9 @@ mod profile;
 // one core: its `--core` argument and its armed job
 #[path = "lle_sharc_bench/job.rs"]
 mod core_job;
+// `--cycle-costs`: the opt-in SHARC cycle costs and the pass clock line
+#[path = "lle_sharc_bench/cycles.rs"]
+mod cycles;
 use core_job::{isr_text, job, parse_core, Arming, CoreSpec};
 
 /// The command line.
@@ -68,6 +75,7 @@ struct Opts {
     ranges: RangeMode,
     uop_report: Option<String>,
     profile: bool,
+    cycle_costs: bool,
 }
 
 fn parse_args(args: impl Iterator<Item = String>) -> Result<Opts, String> {
@@ -81,6 +89,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Opts, String> {
         ranges: RangeMode::Extent,
         uop_report: None,
         profile: false,
+        cycle_costs: false,
     };
     let mut args = args;
     while let Some(a) = args.next() {
@@ -88,6 +97,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Opts, String> {
         match a.as_str() {
             "--core" => o.specs.push(parse_core(&val()?)?),
             "--profile" => o.profile = true,
+            "--cycle-costs" => o.cycle_costs = true,
             "--passes" => o.passes = val()?.parse().map_err(|e| format!("--passes: {e}"))?,
             "--warmup" => o.warmup = val()?.parse().map_err(|e| format!("--warmup: {e}"))?,
             "--engine" => {
@@ -145,6 +155,7 @@ fn main() -> Result<(), String> {
         ranges,
         uop_report,
         profile,
+        cycle_costs,
     } = parse_args(std::env::args().skip(1))?;
     let arming = Arming {
         families,
@@ -159,7 +170,8 @@ fn main() -> Result<(), String> {
         .iter()
         .map(|a| (a.job.name.clone(), a.build))
         .collect();
-    let jobs: Vec<PassJob> = armed.into_iter().map(|a| a.job).collect();
+    let mut jobs: Vec<PassJob> = armed.into_iter().map(|a| a.job).collect();
+    let clocks = cycles::arm(&mut jobs, cycle_costs);
     aot_prof_enable(profile);
     let r = run_ticks(jobs, warmup, passes)?;
     let budget_us = pass_period_s(FRAME_RATE_HZ) * 1e6;
@@ -201,6 +213,7 @@ fn main() -> Result<(), String> {
         mean / 1e3, med / 1e3, p99 / 1e3, worst / 1e3, total_mean / 1e3, total_mean / 1e3 / budget_us
     );
     out += &isr_text(&r.jobs);
+    out += &cycles::text(&r.jobs, &clocks, warmup + passes);
     if profile {
         let steps = summarize(&r.cores[0].steps, warmup as usize).0;
         out += &profile::profile_text(&r.jobs[0].core.aot_prof_report(), steps);

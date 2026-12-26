@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import arm_organ_perc as op
+import pytest
 
 DATA = Path(__file__).resolve().parents[2] / "docs/research/data"
 
@@ -45,3 +47,36 @@ def test_the_committed_chord_delta_holds_no_table_words() -> None:
         for offset in range(len(words.split(" "))):
             word = int(address, 16) + offset
             assert not (0x951F1 <= word < 0x95291 or word in (0xB44C9, 0xB44CB)), hex(word)
+
+
+def test_the_oracle_words_file_holds_no_table_values() -> None:
+    """Window, generator weight, `G` and carrier words are computed from the update file (D128)."""
+    lines = (DATA / "organ-percussion-oracle-words.csv").read_text().splitlines()
+    assert lines[0] == "case,phase,dm_word,value"
+    seen = 0
+    for line in lines[1:]:
+        _case, _phase, word, value = line.split(",")
+        address = int(word, 16)
+        table = 0x9510A <= address < 0x95291 or address in (0xB44C9, 0xB44CB)
+        assert (value == "") == table, line
+        seen += table
+    assert seen == 100
+
+
+def test_apply_perc_returns_the_messages_of_every_edit(monkeypatch: pytest.MonkeyPatch) -> None:
+    edits: list[tuple[int, int]] = []
+
+    def apply(_emu, _store, edit_id, value, **_kw):  # noqa: ANN001, ANN003, ANN202
+        edits.append((edit_id, value))
+        return [f"during {edit_id}"], [f"later {edit_id}"], ""
+
+    monkeypatch.setattr(op.ec, "apply_value", apply)
+    sent = op.apply_perc(SimpleNamespace(emu=None, stores=[0x1000]), (1, 0, 1, 0))
+    assert edits == list(zip(op.PERC_IDS.values(), (1, 0, 1, 0), strict=True))
+    assert len(sent) == 8
+
+
+def test_apply_perc_raises_when_an_edit_faults(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(op.ec, "apply_value", lambda *_a, **_kw: ([], [], "bad read"))
+    with pytest.raises(RuntimeError, match="percussion enable = 1: bad read"):
+        op.apply_perc(SimpleNamespace(emu=None, stores=[0x1000]), (1, 0, 0, 0))

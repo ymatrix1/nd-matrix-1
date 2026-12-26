@@ -10,12 +10,15 @@ use super::state::ModernUiState;
 use super::synth_tabs::SynthTabs;
 use crate::panel::Stage4PanelState;
 use nord_core::cbin::SynthLayerDecoded;
-use nord_core::synth::{FilterModel, SynthOscMode};
+use nord_core::synth::{FilterModel, SynthOscMode, VaWaveform};
 
 /// Knob, chip and tab values of one Synth layer shown by the bay.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SynthView {
     pub osc_mode: SynthOscMode,
+    pub waveform: VaWaveform,
+    /// OCTAVE SHIFT of the layer, -2..=2.
+    pub octave: i8,
     pub detune: f32,
     pub filter_model: FilterModel,
     pub cutoff: f32,
@@ -37,6 +40,8 @@ impl SynthView {
     fn with_tabs(s: &Stage4PanelState, tabs: SynthTabs) -> Self {
         Self {
             osc_mode: s.synth_osc_mode,
+            waveform: s.synth_waveform,
+            octave: s.synth_octave,
             detune: s.synth_detune,
             filter_model: s.synth_filter_model,
             cutoff: s.synth_cutoff,
@@ -52,6 +57,8 @@ impl SynthView {
     /// Writes the values back (layer A).
     pub fn store(&self, s: &mut Stage4PanelState, m: &mut ModernUiState) {
         s.synth_osc_mode = self.osc_mode;
+        s.synth_waveform = self.waveform;
+        s.synth_octave = self.octave;
         s.synth_detune = self.detune;
         s.synth_filter_model = self.filter_model;
         s.synth_cutoff = self.cutoff;
@@ -64,11 +71,13 @@ impl SynthView {
     }
 
     /// Layer B or C from a loaded program. The knob ranges are the ones `apply_program` uses for
-    /// layer A; the Detune knob has no stored value and keeps `detune`.
-    pub fn from_decoded(l: &SynthLayerDecoded, detune: f32) -> Self {
+    /// layer A; Detune is the stored OSC CTRL word, as the engine plays it.
+    pub fn from_decoded(l: &SynthLayerDecoded) -> Self {
         Self {
             osc_mode: l.osc_mode,
-            detune,
+            waveform: l.waveform,
+            octave: l.octave.clamp(-2, 2),
+            detune: (l.detune / 10.0).clamp(0.0, 1.0),
             filter_model: l.filter_model,
             cutoff: l.filter_cutoff_hz.clamp(40.0, 15000.0),
             resonance: l.filter_resonance.clamp(0.0, 1.0),
@@ -114,13 +123,14 @@ mod tests {
         let l = SynthLayerDecoded {
             filter_cutoff_hz: 99_999.0,
             env_attack_ms: 500.0,
+            detune: 5.0,
             lfo_amount: 0.6,
             ..Default::default()
         };
-        let v = SynthView::from_decoded(&l, 0.35);
+        let v = SynthView::from_decoded(&l);
         assert_eq!(v.cutoff, 15000.0);
         assert!((v.attack - 0.5).abs() < 1e-6);
-        assert_eq!(v.detune, 0.35);
+        assert_eq!(v.detune, 0.5);
         assert!((v.tabs.lfo_amt - 0.6).abs() < 1e-6);
     }
 }

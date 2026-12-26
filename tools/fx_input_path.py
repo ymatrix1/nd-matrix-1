@@ -11,8 +11,10 @@ master level word `DM(0xB6518)` is 1.0 (0 in the image; ARM writer: `tools/arm_m
     python tools/fx_input_path.py FX/core1_sram.bin dac          # output words -> DAC word
     python tools/fx_input_path.py FX/core1_sram.bin interp       # the 2x bus interpolator
     python tools/fx_input_path.py FX/core1_sram.bin organ        # the ungated strip words
+    python tools/fx_input_path.py FX/core1_sram.bin synth        # a synth voice bus
 
 `organ` follows `docs/research/organ-fx1-bus.md`: the words the organ lane arrives on.
+`synth` follows `docs/research/fx-synth-input-rate.md`: the 4 stereo frames of a voice bus.
 
 `FX/core1_sram.bin` comes from `tools/ns4_dsp_ldr.py dsp_image_0_FX.bin --sram FX`. Needs the built
 `sharc-org` (`cargo build --release -p nord-sharc`). Nothing here is committed data.
@@ -45,6 +47,9 @@ UNGATED_WORDS = {0x68: 0xC0224, 0x6C: 0xC0228, 0x70: 0xC022C}
 #: Where the input stage holds them (three slots of 8 words) and the second output accumulator.
 HELD, ACCUMULATOR_B = 0xC04A8, 0xC286A
 OUT_WORD = 0xC04D8
+#: Layer A voice bus of strip chunk 2, the summed bus it feeds and the words of one bus (4 stereo
+#: frames), `lle-fx-routing.md` s8.
+SYNTH_WORD, SYNTH_BUS, BUS_WORDS = 0xC020C, 0xC0458, 8
 TX_WORD = 0xC0430
 
 
@@ -105,6 +110,20 @@ def organ(exe: str, image: str, passes: int, level: float) -> None:
             print(f"  0x{dump_addr:X}: {values}")
 
 
+def synth_pokes(level: float) -> list[tuple[int, float]]:
+    """Eight distinct values (`level` times 1..8) on one voice bus, master at 1.0."""
+    words = [(SYNTH_WORD + k, level * (k + 1)) for k in range(BUS_WORDS)]
+    return [*words, (MASTER_LEVEL, 1.0)]
+
+
+def synth(exe: str, image: str, passes: int, level: float) -> None:
+    """Print a voice bus, the 2 frame accumulator it bypasses and the output words."""
+    dumps = [(SYNTH_BUS, BUS_WORDS), (ACCUMULATOR, 4), (OUT_WORD, BUS_WORDS)]
+    got = run(exe, image, passes, synth_pokes(level), dumps)
+    for name, (addr, _) in zip(("bus", "acc", "out"), dumps, strict=True):
+        print(f"{name} " + " ".join(f"{bits_f32(w):+.5f}" for w in got[addr]))
+
+
 def gain(out: float, inp: float) -> float:
     return out / inp
 
@@ -124,7 +143,7 @@ def run(exe: str, image: str, passes: int, pokes, dumps) -> dict[int, list[int]]
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("image")
-    ap.add_argument("what", choices=["smp", "pno", "dac", "interp", "organ"])
+    ap.add_argument("what", choices=["smp", "pno", "dac", "interp", "organ", "synth"])
     ap.add_argument("--exe", default="target/release/sharc-org")
     ap.add_argument("--passes", type=int, default=1500)
     ap.add_argument("--level", type=float, default=0.25)
@@ -135,6 +154,9 @@ def main(argv: list[str]) -> int:
         return 0
     if a.what == "organ":
         organ(a.exe, a.image, a.passes, a.level)
+        return 0
+    if a.what == "synth":
+        synth(a.exe, a.image, a.passes, a.level)
         return 0
     if a.what == "dac":
         pokes = [(OUT_WORD + k, a.level) for k in (0, 1)] + [

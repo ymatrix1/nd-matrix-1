@@ -1,7 +1,7 @@
 //! The piano layer side: the switch, the timbre to mode map and what stays with the engine.
 
 use super::{TimbreFilterTable, CLAV_CLASS, CLAV_MODES};
-use crate::cbin::piano_preset::timbre_bits;
+use crate::cbin::piano_preset::{timbre_bits, timbre_of_raw};
 use crate::piano::timbre_gain::{mode_for_class, raw_of};
 use crate::piano::{PianoLayer, PianoTimbre};
 use std::sync::Arc;
@@ -26,6 +26,14 @@ impl PianoLayer {
             self.timbre = timbre;
             self.timbre_rocker = Some(timbre_bits(timbre, None) as u8);
         }
+    }
+
+    /// Sets the Clav pick-up EQ rocker (manual p.26), a sum of
+    /// [`CLAV_SOFT`](super::CLAV_SOFT), `CLAV_TREBLE` and `CLAV_BRILLIANT`. The timbre follows as
+    /// a program load derives it from the stored value.
+    pub fn set_timbre_rocker(&mut self, rocker: u8) {
+        self.timbre = timbre_of_raw(rocker & 7);
+        self.timbre_rocker = Some(rocker & 7);
     }
 
     /// Keeps the filter table with the engine when `other`, the layer this one replaces, is
@@ -109,6 +117,21 @@ mod tests {
         let mut bare = layer(1, PianoTimbre::Soft);
         bare.set_timbre_filter_table(None);
         assert_eq!(played(&mut bare), [0.8, -0.4]);
+    }
+
+    #[test]
+    fn the_rocker_picks_the_clav_mode_and_the_timbre_follows() {
+        let mut l = layer(CLAV_CLASS, PianoTimbre::Off);
+        for rocker in 0..8 {
+            l.set_timbre_rocker(rocker);
+            assert_eq!(timbre_bits(l.timbre, l.timbre_rocker), u32::from(rocker));
+            assert_eq!(
+                l.timbre_filter_mode(),
+                Some(CLAV_MODES[usize::from(rocker)])
+            );
+        }
+        l.set_timbre_rocker(14);
+        assert_eq!(l.timbre_rocker, Some(6), "three rocker bits");
     }
 
     #[test]

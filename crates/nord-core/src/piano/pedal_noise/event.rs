@@ -2,6 +2,7 @@
 
 use super::bank::{BODY_MODES, MODES};
 use super::noise::Rng;
+use super::voicing::Voicing;
 
 /// The four mechanical events.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,21 +30,23 @@ const CLICK_TAU_S: f32 = 0.0012;
 
 /// Character of one kind of event.
 #[derive(Debug, Clone, Copy)]
-struct Shape {
+pub(super) struct Shape {
     /// Contact time of the knock at full speed, seconds.
-    contact_s: f32,
+    pub(super) contact_s: f32,
     /// Knock amplitude.
-    knock: f32,
+    pub(super) knock: f32,
     /// When the knock lands: the pedal or damper reaching the end of its travel.
-    knock_delay_s: f32,
+    pub(super) knock_delay_s: f32,
     /// Felt rustle: amplitude, rise time and decay time constant.
-    rustle: f32,
-    rustle_rise_s: f32,
-    rustle_tau_s: f32,
+    pub(super) rustle: f32,
+    pub(super) rustle_rise_s: f32,
+    /// Time the rustle stays at full level before it decays.
+    pub(super) rustle_hold_s: f32,
+    pub(super) rustle_tau_s: f32,
     /// Wood / metal stop click amplitude.
-    click: f32,
+    pub(super) click: f32,
     /// Excitation of the freed (or damped) strings.
-    strings: f32,
+    pub(super) strings: f32,
 }
 
 /// ASSUMED character of each event, hand-set. Guides: the action's noise ends near 2 kHz
@@ -51,7 +54,7 @@ struct Shape {
 /// in frequency (values quoted in `docs/research/piano-pedal-noise-synthesis.md` from two MIT
 /// projects); down starts with the dampers leaving the strings (rustle first, knock at the end of
 /// travel), up ends with them landing (knock, then a short felt brush).
-const fn shape(kind: Kind) -> Shape {
+pub(super) const fn shape(kind: Kind) -> Shape {
     match kind {
         Kind::DamperDown => Shape {
             contact_s: 0.0060,
@@ -59,6 +62,7 @@ const fn shape(kind: Kind) -> Shape {
             knock_delay_s: 0.028,
             rustle: 0.34,
             rustle_rise_s: 0.022,
+            rustle_hold_s: 0.0,
             rustle_tau_s: 0.070,
             click: 0.10,
             strings: 1.0,
@@ -69,6 +73,7 @@ const fn shape(kind: Kind) -> Shape {
             knock_delay_s: 0.020,
             rustle: 0.26,
             rustle_rise_s: 0.006,
+            rustle_hold_s: 0.0,
             rustle_tau_s: 0.028,
             click: 0.14,
             strings: 0.0,
@@ -79,6 +84,7 @@ const fn shape(kind: Kind) -> Shape {
             knock_delay_s: 0.015,
             rustle: 0.18,
             rustle_rise_s: 0.012,
+            rustle_hold_s: 0.0,
             rustle_tau_s: 0.035,
             click: 0.04,
             strings: 0.0,
@@ -89,6 +95,7 @@ const fn shape(kind: Kind) -> Shape {
             knock_delay_s: 0.012,
             rustle: 0.10,
             rustle_rise_s: 0.004,
+            rustle_hold_s: 0.0,
             rustle_tau_s: 0.018,
             click: 0.12,
             strings: 0.0,
@@ -116,6 +123,7 @@ pub(super) struct Event {
     mode_gain: [f32; MODES],
     rustle_amp: f32,
     rise: f32,
+    hold: f32,
     tau: f32,
     click_amp: f32,
     click_tau: f32,
@@ -134,6 +142,7 @@ impl Event {
             mode_gain: [0.0; MODES],
             rustle_amp: 0.0,
             rise: 1.0,
+            hold: 0.0,
             tau: 1.0,
             click_amp: 0.0,
             click_tau: 1.0,
@@ -143,8 +152,8 @@ impl Event {
 
     /// Starts the event. `speed` is `0..=1`: a fast foot shortens the contact (brighter), lands
     /// harder and sooner; a slow one brushes longer. `rng` varies every press.
-    pub(super) fn start(&mut self, speed: f32, sample_rate: f32, rng: &mut Rng) {
-        let s = shape(self.kind);
+    pub(super) fn start(&mut self, speed: f32, sample_rate: f32, rng: &mut Rng, voicing: Voicing) {
+        let s = voicing.shape(self.kind);
         let speed = speed.clamp(0.0, 1.0);
         let force = MIN_FORCE + (1.0 - MIN_FORCE) * speed;
         let stretch = 1.0 + SLOW_STRETCH * (1.0 - speed);
@@ -160,11 +169,12 @@ impl Event {
         }
         self.rustle_amp = s.rustle * (0.5 + 0.5 * speed) * rng.gain_jitter(2.0);
         self.rise = s.rustle_rise_s * stretch * sample_rate;
+        self.hold = s.rustle_hold_s * stretch * sample_rate;
         self.tau = s.rustle_tau_s * stretch * rng.gain_jitter(2.0) * sample_rate;
         self.click_amp = s.click * speed * speed * rng.gain_jitter(3.0);
         self.click_tau = CLICK_TAU_S * sample_rate;
         self.strings_amp = s.strings * force;
-        let tail = (self.rise + 9.0 * self.tau) as u32;
+        let tail = (self.rise + self.hold + 9.0 * self.tau) as u32;
         self.end = (self.knock_at + self.pulse_len + frames(0.012)).max(tail);
     }
 
@@ -194,7 +204,7 @@ impl Event {
         let env = if tf < self.rise {
             tf / self.rise
         } else {
-            (-(tf - self.rise) / self.tau).exp()
+            (-(tf - self.rise - self.hold).max(0.0) / self.tau).exp()
         };
         let click = match t.checked_sub(self.knock_at) {
             Some(i) => self.click_amp * (-(i as f32) / self.click_tau).exp(),
@@ -214,7 +224,7 @@ mod tests {
 
     fn run(kind: Kind, speed: f32, seed: u32) -> (usize, f32) {
         let mut e = Event::idle(kind);
-        e.start(speed, 48_000.0, &mut Rng::new(seed));
+        e.start(speed, 48_000.0, &mut Rng::new(seed), Voicing::Default);
         let (mut first, mut area, mut n) = (None, 0.0, 0);
         while e.active() {
             let mut force = [0.0; MODES];

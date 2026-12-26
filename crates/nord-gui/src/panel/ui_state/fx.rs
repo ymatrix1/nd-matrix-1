@@ -4,6 +4,7 @@
 //! sharing sources, button gesture trackers and the delay tap tempo.
 
 mod chain;
+mod load;
 mod section;
 mod tables;
 mod tap;

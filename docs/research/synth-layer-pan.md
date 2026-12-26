@@ -56,7 +56,7 @@ Unison switches: `--synth-stage-unison --synth-unison-weights --synth-unison-syn
 ## Not covered
 
 - Arp pattern pan (`Moving Chords`, `Synth Engine`): a separate path ([arp-pan-lanes](arp-pan-lanes.md)). Native pans the steps too; the census note is 0.6 s, one or two steps, and which step sounds first depends on the clock position and KB Sync (D1382), so their width gap is not evidence of a missing stage (EMPIRICAL).
-- FM unison: with the existing `--synth-fw-fm` the effects-off width reads -11.8 dB on `Rich FM Pad Whl` (LLE -10.2) and -21.4 dB on `Melody Pad` (LLE -20.1), where the default is mono. `--synth-fm-unison` (copies of the placeholder voice) reads +2.5 and -7.4, too wide (EMPIRICAL).
+- FM unison: with the existing `--synth-fw-fm` the effects-off width reads -11.8 dB on `Rich FM Pad Whl` (LLE -10.2) and -21.4 dB on `Melody Pad` (LLE -20.1), where the default is mono. `--synth-fm-unison` (copies of the placeholder voice) read +2.5 and -7.4, too wide (EMPIRICAL). Fixed by starting the copies in phase ([synth-fm-unison](synth-fm-unison.md), "Start phases").
 - Organ and piano layer pan.
 
 ## Implications

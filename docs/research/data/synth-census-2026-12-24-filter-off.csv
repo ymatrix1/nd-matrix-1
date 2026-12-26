@@ -1,0 +1,16 @@
+slug,rows,dry_level,dry_colour
+Bank_C__Allround_Lead,default,7.9,2.4
+Bank_C__Allround_Lead,verified,-0.0,2.4
+Bank_C__Allround_Lead,oracle,-0.0,2.4
+Bank_C__Paisley_Synth,default,7.3,3.0
+Bank_C__Paisley_Synth,verified,-0.2,3.0
+Bank_C__Paisley_Synth,oracle,7.3,3.0
+Bank_E__Modern_Descender,default,8.1,3.0
+Bank_E__Modern_Descender,verified,0.2,3.0
+Bank_E__Modern_Descender,oracle,0.2,3.0
+Bank_E__Square_Shape_Pad,default,11.9,7.9
+Bank_E__Square_Shape_Pad,verified,3.9,7.9
+Bank_E__Square_Shape_Pad,oracle,3.9,7.9
+Bank_E__Cut_Trough_Lead,default,11.4,3.4
+Bank_E__Cut_Trough_Lead,verified,11.4,3.4
+Bank_E__Cut_Trough_Lead,oracle,3.4,3.4

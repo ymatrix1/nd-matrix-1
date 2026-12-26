@@ -194,9 +194,24 @@ impl LayerFxChain {
         })
     }
 
+    /// Whether this chain is a Pump PED (`kFx1Type` 11) that the pump pedal drives
+    /// ([`super::FirmwareFx::pump_ped`]). The engine names types 10 and 11 `Tremolo`.
+    pub(crate) fn pedal_pump(&self) -> bool {
+        self.firmware_fx.pump_ped && self.pump_ped_unit && self.mod1_type == Mod1Type::Tremolo
+    }
+
+    #[cfg(test)]
+    pub(crate) fn process_mod1_for_test(&mut self, l: f32, r: f32) -> [f32; 2] {
+        self.process_mod1(l, r, 1.0 / self.sample_rate)
+    }
+
     pub(super) fn process_mod1(&mut self, l: f32, r: f32, inv_fs: f32) -> [f32; 2] {
         if self.mod1_type == Mod1Type::Off {
             return [l, r];
+        }
+        // the pedal pumps through the engine model: the firmware stage runs from its own phase
+        if self.pedal_pump() {
+            return self.process_pump(l, r, inv_fs);
         }
         if self.firmware_fx.mod1 || self.firmware_fx.pump {
             if let Some(out) = self.process_fw_mod1(l, r) {

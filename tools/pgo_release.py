@@ -35,7 +35,9 @@ SCENARIOS = (
     "worst-fw-spin",
     "organ-bass",
     "organ-bass-fast",
+    "organ-bass-off",
     "organ-farfisa",
+    "organ-leslie",
 )
 # EMPIRICAL: enough blocks to reach every per-block path; more did not add functions to train.
 BLOCKS = "200"

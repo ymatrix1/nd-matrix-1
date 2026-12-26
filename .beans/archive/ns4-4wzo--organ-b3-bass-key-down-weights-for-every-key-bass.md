@@ -1,0 +1,58 @@
+---
+# ns4-4wzo
+title: 'Organ: B3 Bass key-down weights for every key; Bass stage blockers'
+status: completed
+type: task
+created_at: 2026-11-14T13:04:37Z
+updated_at: 2026-12-26T00:00:00Z
+---
+
+## Context
+B3 Bass (model 5) table and wiring (ns4-b511 follow-up, organ-farfisa-bass s9).
+
+## Higher Goal
+1:1 audio parity of the organ models.
+
+## Acceptance Criteria
+- [x] Key-down weights of model 5 decoded for every key from the ARM (organ_bass_keys.py, b3_bass_keys.rs, bass-keydown.csv)
+- [x] Oracle chain tool for the Bass processor (organ_bass_proc.py); window 1 inaudible, window 2 carries the bass
+- [x] State decoded (s11): windows additive per key, `G = phi(S)` accumulator, output `1 - 0.84 G`, line-gain table at G = 0; the per-key lattice words are not the cause
+- [x] Processor part with oracle chord goldens (1, 3, 10 keys, 3 orders): max 1.45 dB, rms <= 0.65 dB (`b3_bass_state.rs`, not wired)
+- [x] Generator weight rule decoded: `T[note][n]` over held writes, key-up included (`b3_bass_gen.rs`, `organ_bass_gen.py`, `bass-gen-weights.csv`)
+- [x] Opt-in Bass stage wired (`--b3-bass-processor on`, `b3_bass_stage.rs`), chord 60 64 67 within +1.1 to +2.5 dB per line
+- [x] Instruction-level Python reference of `0x122296` (one call, 868 of 868 trace rows and 0 of 16,128 memory words, `tools/sharc_listing_vm.py`, s13)
+- [x] Generator `0x121BBE` in the VM and the multi-call replay of generator + processor bit-exact over whole chord scripts (4696 + 3 x 1200 calls, `tools/sharc_listing_ext.py`, `tools/organ_replay.py`, s14)
+- [x] Within 1 dB on the full chain: decoded generator + processor run in Rust (`organ/b3_bass_fw/`, bit exact over 48 recorded calls) and the stage reads at most 0.0036 dB off the 46 oracle chord lines (s15, D71); the FIR is replaced
+- [x] Farfisa processor `0x122B85` on the machine (jumps, ALU flags; bit exact 24 + 12 calls; stage within 0.0039 dB on 48 chord lines; s16, D74)
+- [x] Drawbar / percussion dependent key tables (capture non-888888888 drawbars and percussion), key-up capture and the `G` resync, a real time path (TD-15)
+- [ ] B3 Bass hardware clip comparison and default decision (the B3 clip plays the B3 model: delta 0.00 dB by construction)
+
+- [ ] Real time (TD-15): compiled in place executor (s18, D192: Bass 1.8 to 0.65, Farfisa 1.35 to 0.45) and memory items decoded at setup (s21, D294: Bass 0.57, Farfisa 0.30 s CPU per second of audio, bit identical; the D198 straight line routines were removed by D128); the Bass program is 1.65 ms and the Farfisa program 0.99 ms per 128 frame block, not within the 0.8 ms budget; what is left needs an owner decision (second thread, run time native code, Farfisa closed form)
+
+## Out of Scope
+Bit-exact 0x122296 model (still open).
+
+## Summary of Changes
+Weights table, then the state model (`b3_bass_state.rs`, `tools/organ_bass_state.py`, data CSVs) and the correction that the section words are not read; then the generator weight rule (s12) and the opt-in Bass stage; default render unchanged, `emu_vs_hw.py` bass band delta 0.00 dB by construction (B3 clip is the B3 model).
+
+s13: `tools/sharc_listing_vm.py` + `tools/organ_listing_check.py` run the ADI listing of `0x122296` bit-exact against `sharc-chain` (SIMD pair rule, I1 broadcast loads, 40-bit float). Still open: generator listing for multi-call replay, the Rust recursion (Bass stage unchanged, +1.1 to +2.5 dB), branches for the Farfisa `0x122B85`.
+
+s14: the generator listing runs in the VM and the multi-call replay is bit-exact (4696 calls of 60 64 67, 1200 calls of a 10 key chord and of two drawbar settings). The processor is linear but time varying (scanner delay taps), so the EMPIRICAL FIR stays until the Rust recursion with the scanner phase exists; drawbar / percussion key tables, `G` resync after key-up, `0x122B85` branches, Twin amp types 7 to 9 and the cabinet bank are not done.
+
+s15: `tools/sharc_listing_rust.py` decodes the listings into rows, `organ/b3_bass_fw/` runs them (40 bit float, SIMD pairs, circular buffers), the Bass stage feeds it the key-down state and resamples from the DSP rate. Oracle chord lines within 0.0036 dB (the FIR read +1.1 to +2.5 dB); offline only (3.6 s of CPU per second of audio). Open: drawbar / percussion tables, key-up, speed, Farfisa `0x122B85` (branches, flags, model 2 install).
+
+Farfisa processor on the firmware machine (jumps and AZ / AN flags, `organ/farfisa_fw/`, `farfisa_keys.rs`, `tools/organ_farfisa_fw.py`), 64 bit float fast path, CPU benchmark example (s16, s17, D74).
+
+s20 (D208): unrolling the generator loops is 2x slower (index registers come from DM pointers), no pass of the 22 and 10 pass loops is a state identity (`b3_bass_fw/probe.rs`), SIMD over the PEs is bounded at about 6 percent; hashes unchanged, 0.8 ms budget still missed for Bass (0.96 to 1.1 ms per block alone). Next: registers in locals, second core, Farfisa closed form.
+
+D294 / s21 (2026-12-06): the straight line figures of s19 / D198 no longer apply (removed by D128); on `main` Bass 0.63 to 0.67, Farfisa 0.34 to 0.35. Plain loads and stores are decoded at setup (`memexec.rs`), four ALU operations are inlined and the Farfisa ring is one slice copy: Bass 0.631 to 0.569, Farfisa 0.338 to 0.298 s CPU per second of audio, `ns4 bench` organ-bass 1.900 to 1.651 ms and organ-farfisa 1.114 to 0.992 ms per block, output hashes unchanged. Float arithmetic is 23 percent of Bass, flags are free, the divider ring 0.006 s; dispatch tweaks and skipping the B3 crosstalk stage measured and dropped. Budget not met.
+
+s25 (2026-12-23): the native routines run the 40 bit float on the host FPU (`b3_bass_fw/exact.rs`), one generic transliteration per section; bit identical (output hashes unchanged), `organ_fw_bench` Bass 0.53 to 0.32, B3 0.57 to 0.33, Farfisa 0.21 to 0.13 s of CPU per second of audio. Block budget still missed.
+
+s26 (2026-12-24, D1489): the Bass stage already runs on a worker inside the organ job (D1201); measured with the pool: fast 0.63 ms unpaced and 0.81 paced, exact 1.14 and 1.32, one core over. New `ns4 bench --scenario organ-bass-off` and a worker / block size bit identity test. The real time criterion stays open for the exact stage and one core.
+
+2026-12-26 sweep: left: key-up `G` resync law ([organ-bass-key-tables](../../docs/research/organ-bass-key-tables.md); drawbar tables and key-up writes have since landed, D466, D1254), the block budget for the exact stage and one core (organ-farfisa-bass s26), and the Bass hardware clip and default decision.
+
+## 2026-12-26
+- Drawbar dependent key tables, key-up records and leakage are the ARM allocator port, word for word ([organ-bass-allocator](../../docs/research/organ-bass-allocator.md)). The ARM sends no percussion word to a B3 Bass layer ([organ-percussion-path](../../docs/research/organ-percussion-path.md) section 3).
+- Not done and not tracked here: real time (TD-15 in `docs/TECH_DEBT.md`, needs an owner decision) and a hardware clip of B3 Bass (none exists).

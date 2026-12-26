@@ -53,16 +53,14 @@ impl VoiceEdgeTracker {
     /// Compares the layer with the state at the previous call and appends the edges to `out`.
     /// A slot whose note changed while its gate stayed open counts as off + on.
     pub fn step(&mut self, layer: &SynthLayer, frame: u64, out: &mut Vec<VoiceEdge>) {
-        let mut now: Vec<(bool, u8)> = vec![(false, 0); self.prev.len().max(16)];
-        if self.prev.len() < now.len() {
-            self.prev.resize(now.len(), (false, 0));
-        }
-        let mut vel = vec![0u8; now.len()];
+        // one entry per slot of the layer, also the ones only the voice pool uses
+        let slots = layer.voices.len().max(self.prev.len());
+        self.prev.resize(slots, (false, 0));
+        let mut now: Vec<(bool, u8)> = vec![(false, 0); slots];
+        let mut vel = vec![0u8; slots];
         for (slot, note, gate, v) in layer.active_voices() {
-            if slot < now.len() {
-                now[slot] = (gate, note);
-                vel[slot] = (v * 127.0).round().clamp(0.0, 127.0) as u8;
-            }
+            now[slot] = (gate, note);
+            vel[slot] = (v * 127.0).round().clamp(0.0, 127.0) as u8;
         }
         for (slot, &(gate, note)) in now.iter().enumerate() {
             let (pgate, pnote) = self.prev[slot];
@@ -109,6 +107,16 @@ mod tests {
         tracker.step(&layer, 3, &mut edges);
         assert_eq!(edges.len(), 2);
         assert!(!edges[1].on && edges[1].note == 60 && edges[1].frame == 3);
+    }
+
+    #[test]
+    fn voices_past_the_sixteenth_slot_are_seen_under_the_voice_pool() {
+        let mut layer = SynthLayer::new(48_000.0);
+        layer.set_fw_voice_pool(true);
+        (40..57).for_each(|note| layer.note_on(note, 100));
+        let mut edges = Vec::new();
+        VoiceEdgeTracker::new().step(&layer, 0, &mut edges);
+        assert_eq!(edges.len(), 17);
     }
 
     #[test]

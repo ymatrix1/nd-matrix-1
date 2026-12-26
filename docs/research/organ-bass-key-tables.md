@@ -1,7 +1,7 @@
 # B3 Bass key tables per drawbar and percussion harmonic, and the `G` law above 0.9375
 
 **Checked:** 2026-12-22
-**Sources (local, never committed):** the OS v1.66 update file, `target/fw_unpacked/bank0_{CODE,SRAM}.bin`; the real ARM key-down through `tools/organ_bass_state.py`, `tools/organ_bass_voice.py`, `tools/organ_bass_gen.py` (all with the new `--harmonic` flag). Tracked derived data (class D, our captures): [bass-fw-keys.csv](data/bass-fw-keys.csv), [bass-voice-perc3.csv](data/bass-voice-perc3.csv), [bass-mix-golden.csv](data/bass-mix-golden.csv), [bass-state.csv](data/bass-state.csv) (six rows corrected).
+**Sources (local, never committed):** the OS v1.66 update file, `target/fw_unpacked/bank0_{CODE,SRAM}.bin`; the real ARM key-down through `tools/organ_bass_state.py`, `tools/organ_bass_voice.py`, `tools/organ_bass_gen.py` (all with the new `--harmonic` flag). Tracked derived data (class D, our captures): [bass-voice-perc3.csv](data/bass-voice-perc3.csv), [bass-mix-golden.csv](data/bass-mix-golden.csv). Window positions only: [bass-fw-keys.csv](data/bass-fw-keys.csv), [bass-state.csv](data/bass-state.csv) (s5).
 **Question:** which drawbar and percussion settings change what the ARM writes on a B3 Bass key-down, and does the stage's `G` law hold over the whole keyboard?
 
 Before this change the harmonic-0 captures reproduce the tracked `bass-state.csv`, `bass-voice-slots.csv` and `bass-gen-weights.csv` byte for byte.
@@ -35,15 +35,15 @@ The harmonic word is written also with percussion off, so the stage follows the 
 ## 4. Reproduction
 
 ```bash
-for h in 0 1; do uv run --with unicorn --with capstone --with numpy python tools/organ_bass_state.py capture target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin state-h$h.csv --harmonic $h; done
+for h in 0 1; do uv run --with unicorn --with capstone --with numpy python tools/organ_bass_state.py capture target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin target/state-h$h.csv --harmonic $h; done
 ```
 
 ```bash
-for d in 800000000 080000000 008000000 000800000 000080000 000008000 000000800 000000080 000000008; do uv run --with unicorn --with capstone --with numpy python tools/organ_bass_state.py capture target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin bass-state-$d.csv --drawbars $d; done
+for d in 800000000 080000000 008000000 000800000 000080000 000008000 000000800 000000080 000000008; do uv run --with unicorn --with capstone --with numpy python tools/organ_bass_state.py capture target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin target/bass-state-$d.csv --drawbars $d; done
 ```
 
 ```bash
-uv run python tools/organ_b3_fw_keys.py build docs/research/data/bass-fw-keys.csv --third state-h1.csv bass-state-{800000000,080000000,008000000,000800000,000080000,000008000,000000800,000000080,000000008}.csv
+uv run python tools/organ_b3_fw_keys.py build --positions docs/research/data/bass-fw-keys.csv --third target/state-h1.csv target/bass-state-{800000000,080000000,008000000,000800000,000080000,000008000,000000800,000000080,000000008}.csv
 ```
 
 Voice words: `organ_bass_voice.py capture --keys a:b` for each group of five keys (24:28 .. 104:108) with `--harmonic 0` and `1`, `table`, then `delta bass-voice-slots.csv h1.csv bass-voice-perc3.csv`.
@@ -51,6 +51,18 @@ Voice words: `organ_bass_voice.py capture --keys a:b` for each group of five key
 ```bash
 cargo test -p nord-core --lib -- b3_
 ```
+
+## 5. The values come from the update file (2026-12-24, D1495)
+
+The captured words of [bass-state.csv](data/bass-state.csv) and `bass-fw-keys.csv` are the key taper and percussion tables of `bank0_CODE` in another encoding, so both files now hold window positions only and `organ/b3_fw_key_tables.rs` computes the values.
+
+| Word | Law (`t` = taper byte of key and footage, `p` = percussion byte) | Tag |
+|---|---|---|
+| Window 1, per footage at level 8 | `floor(25 t / 4) x 127 / 2^23` | VERIFIED: the 467 window 1 words of the former `bass-state.csv`, bit exact |
+| Window 2 | `floor(25 p / 4) x 127 / 2^23` | VERIFIED: all 132 words, bit exact |
+| Step of `S`, per footage | a quarter of the window 1 law, for all nine footages, also those whose word lies past the Bass's 56 word window | VERIFIED: within 1 LSB of `2^-23` of the captured steps (accumulator truncation) |
+
+The tests that compare words and steps need the update file (`NS4_WAVE_TABLES`) and return early without it. Both position files regenerate byte for byte from the ARM run of s4 (`--positions`).
 
 ## Implications
 

@@ -22,3 +22,5 @@ Default flips.
 
 **Summary of Changes**
 Pending.
+
+2026-12-26 sweep: left: both criteria. [sample-sy-slots](../docs/research/sample-sy-slots.md) s4 still has the long hold run unfinished and no later result is recorded.

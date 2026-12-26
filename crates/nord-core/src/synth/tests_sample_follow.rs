@@ -112,6 +112,7 @@ fn a_mono_glide_starts_on_the_old_pitch_and_crosses_to_the_new_zone() {
 fn vibrato_moves_the_step_of_a_sample_voice() {
     let mut s = layer(true);
     s.vibrato_mode = VibratoMode::On;
+    s.fw_vibrato_law = false; // the depth in cents as stored
     s.vibrato_depth_cents = 50.0;
     s.vibrato_rate_hz = 5.0;
     s.note_on(60, 100);
@@ -152,6 +153,7 @@ fn unison_copies_move_to_the_new_slot_with_the_voice() {
 fn without_the_switch_the_step_and_zone_stay_those_of_the_first_note() {
     let mut s = legato(false);
     s.vibrato_mode = VibratoMode::On;
+    s.fw_vibrato_law = false; // the depth in cents as stored
     s.vibrato_depth_cents = 50.0;
     s.note_on(48, 100);
     let first = playing(&mut s);
@@ -162,4 +164,36 @@ fn without_the_switch_the_step_and_zone_stay_those_of_the_first_note() {
         assert_eq!(zone, first.0);
         assert!((step - first.1).abs() < 1e-9, "{step}");
     }
+}
+
+/// [`octaves`] with a sustain loop per zone, the second starting later than the first.
+fn looped_octaves() -> Arc<SynthSampleSound> {
+    let mut sound = (*octaves()).clone();
+    for (zone, (ls, le)) in sound.zones.iter_mut().zip([
+        (1_000, 2_000),
+        (5_000, 6_000),
+        (5_000, 6_000),
+        (5_000, 6_000),
+    ]) {
+        zone.loop_start = Some(ls);
+        zone.loop_end = Some(le);
+    }
+    Arc::new(sound)
+}
+
+#[test]
+fn a_zone_switch_starts_the_loop_state_of_the_new_zone() {
+    let mut s = legato(true);
+    s.sample_loop_fw = true;
+    s.load_sample(Some(looped_octaves()));
+    s.note_on(48, 100);
+    render(&mut s, 3_000);
+    assert_ne!(s.voices[0].loop_heads[0], Default::default(), "it wrapped");
+    s.note_on(60, 100);
+    s.render_frame();
+    let v = &s.voices[0];
+    assert_eq!(v.sample_zone_idx, Some(1));
+    assert!(v.sample_pos < 5_000.0, "{}", v.sample_pos);
+    // below its own loop start the new zone has not wrapped: the taps read the recording
+    assert_eq!(v.loop_heads[0], Default::default());
 }

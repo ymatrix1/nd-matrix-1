@@ -94,7 +94,7 @@ print(vm.format_result(vm.play(session, rig, steps)))
 EOF
 ```
 
-Engine: under `--firmware-sustain-hold`, a Mono or Legato layer with priority Off releases without returning when a full pedal lifts or a latched sostenuto is released (`synth/pedal_release.rs`, `engine/tests_pedal_mono.rs`). Priority by pedal-held keys already matched. The Arp and Poly arpeggiator, KB Hold and SUSTPED switched off on a full pedal were not run.
+Engine: under `--firmware-sustain-hold`, a Mono or Legato layer with priority Off releases without returning when a full pedal lifts or a latched sostenuto is released (`synth/pedal_release.rs`, `engine/tests_pedal_mono.rs`). Priority by pedal-held keys already matched. The arpeggiator, KB Hold and SUSTPED switched off are run in [synth-sustped](synth-sustped.md) s6; the Poly arpeggiator mode was not.
 
 ## 6. Reproduce
 

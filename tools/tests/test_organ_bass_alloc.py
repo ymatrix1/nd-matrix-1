@@ -8,6 +8,15 @@ from pathlib import Path
 import organ_bass_alloc as oa
 
 DATA = Path(__file__).resolve().parents[2] / "docs" / "research" / "data"
+# made up taper bytes, no firmware values (D128)
+TAPER = [[20 + (k // 12 + 3 * p) % 40 for p in range(8)] for k in range(85)]
+
+
+def fnv1a64(data: bytes) -> int:
+    h = 0xCBF29CE484222325
+    for byte in data:
+        h = ((h ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return h
 
 
 def tables() -> oa.Tables:
@@ -22,12 +31,13 @@ def tables() -> oa.Tables:
         attack=[(0, 70 + i, 0x7F, 3, 0) for i in range(7)],
         release=[(0, 10 + i, 0x7F00, 3, 8) for i in range(15)],
         level_scale=[0, 600, 500, 400, 384, 320, 300, 290, 280, 270],
+        taper=TAPER,
     )
 
 
 def bass() -> oa.Bass:
-    keys = oa.read_keys(DATA / "bass-real-keys.csv", DATA / "bass-real-levels.csv")
-    return oa.Bass(tables(), keys, oa.level_table(DATA / "bass-real-levels.csv")(8, 8))
+    keys = oa.read_keys(DATA / "bass-real-keys.csv", TAPER)
+    return oa.Bass(tables(), keys, oa.levels(8, 8))
 
 
 def test_q23_word_is_the_float_of_the_fixed_point_value() -> None:
@@ -41,10 +51,12 @@ def test_tables_are_read_from_their_offsets() -> None:
     struct.pack_into("<I", code, oa.CONTACT + 4 * 9, 38)
     struct.pack_into("<i", code, oa.SOFT_SHIFT, -2)
     struct.pack_into("<5I", code, oa.ATTACK + 20, 0, 75, 0x7F00, 7, 8)
+    struct.pack_into("<I", code, oa.TAPER + 4 * (oa.TAPER_PARTIALS + 3), 13)  # key 25, partial 3
     t = oa.Tables.read(bytes(code))
     assert (t.c[12], t.b[12]) == (255, 51)
     assert t.contact[1][0] == 38 and t.soft_shift[0] == -2
     assert t.attack[1] == (0, 75, 0x7F00, 7, 8)
+    assert t.taper[1][3] == 13
 
 
 def test_the_soft_clip_shifts_the_fraction_and_clips() -> None:
@@ -55,17 +67,27 @@ def test_the_soft_clip_shifts_the_fraction_and_clips() -> None:
 
 
 def test_every_key_has_two_and_six_partials() -> None:
-    keys = oa.read_keys(DATA / "bass-real-keys.csv", DATA / "bass-real-levels.csv")
+    keys = oa.read_keys(DATA / "bass-real-keys.csv", TAPER)
     assert sorted(keys) == list(range(24, 109))
     for partials in keys.values():
         assert [p.item for p in partials] == [0, 0, 1, 1, 1, 1, 1, 1]
-    assert keys[36][0] == oa.Partial(item=0, entry=0, wheel=12, taper=90)
+    assert keys[36][0] == oa.Partial(item=0, entry=0, wheel=12, taper=TAPER[12][0])
 
 
-def test_level_table_adds_the_two_drawbar_parts() -> None:
-    levels = oa.level_table(DATA / "bass-real-levels.csv")
-    assert levels(8, 8) == [[69, 88], [139, 111, 139, 106, 67, 44]]
-    assert levels(0, 0) == [[0, 0], [0] * 6]
+def test_the_positions_file_holds_no_values() -> None:
+    lines = (DATA / "bass-real-keys.csv").read_text().splitlines()
+    assert lines[0] == "key,entry,wheel,window,index"
+    assert all(v.isdigit() for line in lines[1:] for v in line.split(","))
+    assert not (DATA / "bass-real-levels.csv").exists()
+
+
+def test_levels_add_the_two_truncated_drawbar_parts() -> None:
+    assert oa.levels(0, 0) == [[0, 0], [0] * 6]
+    raw = struct.pack(
+        "<648I", *(v for a in range(9) for b in range(9) for item in oa.levels(a, b) for v in item)
+    )
+    # check value of the 648 captured levels, the same as the Rust test
+    assert fnv1a64(raw) == 0xE4AE6930FB2F6CF2
 
 
 def test_key_on_and_off_use_the_same_voices_and_return_the_sums_to_zero() -> None:
@@ -104,7 +126,7 @@ def test_a_level_change_rewrites_both_windows_and_gains_without_voices() -> None
     m = bass()
     m.key_on(36, 1_000_000)
     voices = [(v.owner, v.alloc) for v in m.voices]
-    levels = oa.level_table(DATA / "bass-real-levels.csv")(0, 8)
+    levels = oa.levels(0, 8)
     out = m.set_levels(levels)
     assert len(out) == 56 + 68 + 2
     assert [a for a, _w in out[:2]] == [oa.WINDOW[0], oa.WINDOW[0] + 1]

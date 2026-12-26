@@ -4,7 +4,7 @@ title: 'nord-manager: sound folder, memory meters and duplicate finder (from kal
 status: todo
 type: task
 created_at: 2026-12-05T11:45:41Z
-updated_at: 2026-12-05T11:45:41Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-ndmg
 ---
 
@@ -25,3 +25,5 @@ Plan the physical keyboard within its memory.
 
 ## Summary of Changes
 (pending)
+
+2026-12-26 sweep: left: all four criteria; `crates/nord-core/src/cbin/` has no `sound_folder.rs` or `sound_names.rs` and `crates/nord-manager/src/` has no memory meter or duplicate finder. The memory unit needs a check against Nord Sound Manager.

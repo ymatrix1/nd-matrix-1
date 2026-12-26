@@ -11,6 +11,7 @@ use super::AudioHandle;
 use midir::{Ignore, MidiInput, MidiInputConnection};
 use nord_core::fx_pool::FxPool;
 use nord_core::midi::MidiEvent;
+use nord_core::midi_clock::{MidiClockFollower, TIMING_CLOCK};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -118,10 +119,11 @@ fn refresh_midi(
         Some(i) => {
             println!("[MIDI] Connecting to port: {}", names[i]);
             let (h, k) = (handle.clone(), Arc::clone(active_keys));
+            let mut clock = MidiClockFollower::default();
             match midi_in.connect(
                 &ports[i],
                 "nd-matrix-1-input",
-                move |_stamp, message, _| handle_midi_bytes(message, &h, &k),
+                move |stamp, message, _| handle_midi_input(stamp, message, &mut clock, &h, &k),
                 (),
             ) {
                 Ok(c) => {
@@ -146,11 +148,35 @@ fn release_stuck_notes(handle: &AudioHandle, active_keys: &[AtomicBool; 128]) {
     for k in active_keys {
         k.store(false, Ordering::Relaxed);
     }
-    handle.send_midi(MidiEvent::ControlChange {
-        channel: 0,
-        controller: nord_core::midi::cc::ALL_NOTES_OFF,
-        value: 0,
-    });
+    // Pedals first: All Notes Off does not release what a held pedal sustains.
+    use nord_core::midi::cc;
+    for channel in 0..16 {
+        for controller in [cc::SUSTAIN_PEDAL, cc::SOSTENUTO_PEDAL, cc::ALL_NOTES_OFF] {
+            handle.send_midi(MidiEvent::ControlChange {
+                channel,
+                controller,
+                value: 0,
+            });
+        }
+    }
+}
+
+/// One message of the input port, `stamp` in microseconds: MIDI clock sets the tempo, the rest
+/// goes to [`handle_midi_bytes`].
+fn handle_midi_input(
+    stamp: u64,
+    message: &[u8],
+    clock: &mut MidiClockFollower,
+    handle: &AudioHandle,
+    active_keys: &[AtomicBool; 128],
+) {
+    if message.first() == Some(&TIMING_CLOCK) {
+        if let Some(bpm) = clock.tick(stamp) {
+            handle.send_clock_tempo(bpm);
+        }
+    } else {
+        handle_midi_bytes(message, handle, active_keys);
+    }
 }
 
 /// Parses raw MIDI bytes and updates the atomic key states and audio engine.
@@ -162,6 +188,14 @@ pub fn handle_midi_bytes(message: &[u8], handle: &AudioHandle, active_keys: &[At
             }
             MidiEvent::NoteOff { note, .. } if (note as usize) < active_keys.len() => {
                 active_keys[note as usize].store(false, Ordering::Relaxed);
+            }
+            MidiEvent::ControlChange { controller, .. }
+                if controller == nord_core::midi::cc::ALL_NOTES_OFF
+                    || controller == nord_core::midi::cc::ALL_SOUND_OFF =>
+            {
+                for k in active_keys {
+                    k.store(false, Ordering::Relaxed);
+                }
             }
             _ => {}
         }
@@ -183,6 +217,25 @@ pub(super) fn fx_pool(boost: bool) -> Option<Arc<FxPool>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn midi_clock_sets_the_tempo_and_notes_still_pass() {
+        let (handle, rx) = AudioHandle::new();
+        let keys = std::array::from_fn(|_| AtomicBool::new(false));
+        let mut clock = MidiClockFollower::default();
+        handle.set_midi_options(true, false);
+        // 120 BPM: 24 clocks per half second
+        for i in 0..25u64 {
+            handle_midi_input(i * 500_000 / 24, &[0xF8], &mut clock, &handle, &keys);
+        }
+        let tempo = handle.take_clock_tempo().unwrap();
+        assert!((tempo - 120.0).abs() < 0.05, "{tempo}");
+        assert!(rx
+            .try_iter()
+            .all(|c| matches!(c, AudioCommand::ClockTempo(_))));
+        handle_midi_input(0, &[0x90, 60, 90], &mut clock, &handle, &keys);
+        assert!(keys[60].load(Ordering::Relaxed));
+    }
 
     #[test]
     fn test_handle_midi_bytes_note_on_off() {
@@ -215,18 +268,39 @@ mod tests {
     }
 
     #[test]
-    fn release_stuck_notes_clears_keys_and_sends_all_notes_off() {
+    fn a_controller_panic_unlights_the_keys() {
+        let (handle, _rx) = AudioHandle::new();
+        for controller in [120, 123] {
+            let keys: [AtomicBool; 128] = std::array::from_fn(|_| AtomicBool::new(false));
+            handle_midi_bytes(&[0x90, 60, 90], &handle, &keys);
+            handle_midi_bytes(&[0xB0, controller, 0], &handle, &keys);
+            assert!(!keys[60].load(Ordering::Relaxed), "CC{controller}");
+        }
+    }
+
+    #[test]
+    fn release_stuck_notes_lifts_the_pedals_and_silences_every_channel() {
+        use nord_core::midi::cc;
         let (handle, rx) = AudioHandle::new();
         let keys: Arc<[AtomicBool; 128]> = Arc::new(std::array::from_fn(|_| AtomicBool::new(true)));
         release_stuck_notes(&handle, &keys);
         assert!(keys.iter().all(|k| !k.load(Ordering::Relaxed)));
-        assert!(matches!(
-            rx.try_recv(),
-            Ok(AudioCommand::Midi(MidiEvent::ControlChange {
-                controller: nord_core::midi::cc::ALL_NOTES_OFF,
-                ..
-            }))
-        ));
+        let sent: Vec<(u8, u8, u8)> = std::iter::from_fn(|| rx.try_recv().ok())
+            .filter_map(|c| match c {
+                AudioCommand::Midi(MidiEvent::ControlChange {
+                    channel,
+                    controller,
+                    value,
+                }) => Some((channel, controller, value)),
+                _ => None,
+            })
+            .collect();
+        let want: Vec<(u8, u8, u8)> = (0..16)
+            .flat_map(|ch| {
+                [cc::SUSTAIN_PEDAL, cc::SOSTENUTO_PEDAL, cc::ALL_NOTES_OFF].map(|c| (ch, c, 0))
+            })
+            .collect();
+        assert_eq!(sent, want);
     }
 
     #[test]

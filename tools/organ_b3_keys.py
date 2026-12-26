@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
 """Derive the B3 per-key footage weights from the key-down capture (derived values only).
 
-Input: `docs/research/data/keydown-organ-keys.csv` (model 0 = B3, velocity 100, phase `on`; see
-`docs/research/keydown-zones.md` section 6.2). The B3 key-down writes, per footage item, the
+Input: a key-down capture with values (model 0 = B3, velocity 100, phase `on`; see
+`docs/research/keydown-zones.md` section 6.2). The tracked `keydown-organ-keys.csv` holds positions
+only (D128), so capture one first:
+
+    uv run --with unicorn python tools/arm_zone_capture.py organ target/fw_unpacked/bank0_CODE.bin \
+        target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap --models 0 1 3 \
+        --csv target/keydown-organ-keys.csv
+
+The B3 key-down writes, per footage item, the
 weight word `W` of the partial note at `DM 0x951F1 + (note - 36)`; a word written several times in
 one burst steps up cumulatively (several footages folded onto one wheel), so the value of one
 footage is the increment of its write. The four items of a key come in the order 5 1/3', 8', 4',
 16' (the partial notes `key + 7, key, key + 12, key - 12`, verified against the word index of
 every row).
 
-    python tools/organ_b3_keys.py derive docs/research/data/keydown-organ-keys.csv \
+    python tools/organ_b3_keys.py derive target/keydown-organ-keys.csv \
         > docs/research/data/b3-key-weights.csv
-    python tools/organ_b3_keys.py check docs/research/data/keydown-organ-keys.csv \
+    python tools/organ_b3_keys.py check target/keydown-organ-keys.csv \
         docs/research/data/b3-key-weights.csv
 
 Output columns: `note,w16,w5_1_3,w8,w4` (the weight `W` of the footage at the drawbar level of the
@@ -57,6 +64,8 @@ def read_bursts(rows: Iterable[dict[str, str]]) -> dict[int, list[tuple[int, flo
     for r in rows:
         if r["model"] != "0" or r["velocity"] != "100" or r["phase"] != "on":
             continue
+        if "value" not in r:
+            raise ValueError("a positions file holds no weights: capture without --positions")
         word = int(r["dm_word"], 16)
         if W_BASE <= word < W_BASE + W_WORDS:
             out[int(r["note"])].append((word, f32(r["value"])))

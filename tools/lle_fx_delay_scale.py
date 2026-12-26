@@ -28,6 +28,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import lle_tiers
+
 TICKS = 3000
 #: the stand-ins under which the ARM installs the FX stages and the tone chips reach FX core 1
 ENV = {
@@ -138,6 +140,7 @@ def run(args, unit: Unit, out: Path, word: Word | None) -> tuple[float, list[flo
         env["NS4_LLE_DM_POKE"] = poke_spec(unit.chip, word)
     cmd = [str(args.exe), "--dir", str(args.dir), "--scenario", "pno-key"]
     cmd += ["--ticks", str(TICKS), "--write", "--pins", str(out / "pins"), "--wav", str(out)]
+    cmd += lle_tiers.flags()
     done = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False)
     if done.returncode:
         raise RuntimeError(done.stderr[-2000:])

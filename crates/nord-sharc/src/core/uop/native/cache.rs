@@ -1,13 +1,12 @@
 //! The native code table: fixed-capacity slots holding block entry addresses.
 //!
 //! OWNER: W4-NCORE. Installation happens into a pre-sized table; a full table refuses the install
-//! and the block runs in Tier 1; a dropped block's slot becomes a tombstone that routes to Tier 1.
-//! The table owns the code memory (`NativeModule`), so the code lives exactly as long as the
-//! engine: it is freed when the engine is disabled or re-armed (a dropped block's code stays
-//! allocated until then, a bounded leak: one function per translated block, and a re-translated
-//! block gets a new slot only at the next `uop_native_install`). Each slot also keeps the
-//! identity of the block it was emitted for (`BlockInfo`) and the static per-uop tables the
-//! counters use; `enter` refuses a block whose identity no longer matches.
+//! and the block runs in Tier 1. A dropped block gives its slot back at once
+//! (`UopHot::drop_block`); its function stays in code memory until the module is rebuilt
+//! (`install.rs`, once [`NativeTable::dead_limit`] functions are dead) or the table is dropped
+//! with the engine. Each slot also keeps the identity of the block it was emitted for
+//! (`BlockInfo`) and the static per-uop tables the counters use; `enter` refuses a block whose
+//! identity no longer matches.
 use super::jit::NativeModule;
 use crate::core::uop::types::NONE;
 use std::cell::Cell;
@@ -25,6 +24,7 @@ pub(super) struct Counters {
     pub fallbacks: Cell<u64>,
     pub helper_calls: Cell<u64>,
     pub deopts: Cell<u64>,
+    pub table_full: Cell<u64>,
 }
 
 impl Counters {
@@ -43,6 +43,7 @@ impl Counters {
             &self.fallbacks,
             &self.helper_calls,
             &self.deopts,
+            &self.table_full,
         ] {
             c.set(0);
         }
@@ -112,6 +113,8 @@ pub struct NativeStats {
     pub helper_calls: u64,
     /// Entries that handed the rest of the block to the Tier 1 checked loop (room lowered).
     pub deopts: u64,
+    /// Blocks an install left in Tier 1 because no slot was free.
+    pub table_full: u64,
 }
 
 /// Slots in the table. ASSUMED: ORG Core2 has about 1,000 blocks (design section 5); 4,096 leaves
@@ -125,6 +128,10 @@ pub struct NativeTable {
     used: usize,
     pub(super) module: Option<NativeModule>,
     counters: Counters,
+    /// Dead functions (defined in the module, held by no slot) at which the next install frees
+    /// the module and recompiles the live blocks. ASSUMED: [`SLOTS`], so the code memory holds at
+    /// most `2 * SLOTS` functions; a smaller value trades compile time for memory.
+    pub(super) dead_limit: usize,
     /// Set by the first run that left no valid exit index; from then on every entry runs Tier 1.
     poisoned: Cell<bool>,
 }
@@ -144,6 +151,7 @@ impl NativeTable {
             used: 0,
             module: None,
             counters: Counters::default(),
+            dead_limit: SLOTS,
             poisoned: Cell::new(false),
         }
     }
@@ -175,11 +183,13 @@ impl NativeTable {
     }
 
     /// Stores `entry` (non-zero) in the first free slot and returns its index, or `None` when the
-    /// table is full. Never allocates.
+    /// table is full. Never allocates (the slot's former `BlockInfo`, if any, is freed here).
     pub fn install(&mut self, entry: usize) -> Option<u32> {
         debug_assert!(entry != 0, "0 marks a free slot");
         let slot = self.entries.iter().position(|e| *e == 0)?;
         self.entries[slot] = entry;
+        // the identity of a former block of this slot must not describe the new entry
+        self.infos[slot] = None;
         self.used += 1;
         u32::try_from(slot).ok().filter(|s| *s != NONE)
     }
@@ -191,8 +201,9 @@ impl NativeTable {
         Some(slot)
     }
 
-    /// The identity of the block in `slot`.
+    /// The identity of the block in `slot`, `None` while the slot holds no entry.
     pub fn info(&self, slot: u32) -> Option<&BlockInfo> {
+        self.get(slot)?;
         self.infos.get(slot as usize)?.as_ref()
     }
 
@@ -221,6 +232,7 @@ impl NativeTable {
             fallbacks,
             helper_calls: helpers,
             deopts: c.deopts.get(),
+            table_full: c.table_full.get(),
         }
     }
 
@@ -242,14 +254,21 @@ impl NativeTable {
         self.entries.get(slot as usize).copied().filter(|e| *e != 0)
     }
 
-    /// Frees `slot`; its block runs in Tier 1 from now on.
+    /// Slots an install can still take.
+    pub fn free_slots(&self) -> usize {
+        self.capacity() - self.used
+    }
+
+    /// Frees `slot`; its block runs in Tier 1 from now on. Neither allocates nor frees (it runs
+    /// on the audio path, through `UopHot::drop_block`): the `BlockInfo` stays until the slot is
+    /// taken again.
     pub fn tombstone(&mut self, slot: u32) {
         if let Some(e) = self.entries.get_mut(slot as usize) {
             self.used -= usize::from(*e != 0);
             *e = 0;
             // the runs of the dropped block stay in the counters
-            if let Some(info) = self.infos[slot as usize].take() {
-                let (n, (len, inl, hel)) = (info.full_runs.get(), info.totals());
+            if let Some(info) = &self.infos[slot as usize] {
+                let (n, (len, inl, hel)) = (info.full_runs.replace(0), info.totals());
                 let c = &self.counters;
                 Counters::add(&c.entries, n);
                 Counters::add(&c.attempted, n * len);

@@ -32,4 +32,4 @@ Without the switch the first echo nulls and repeat `k` nulls only against the ro
 
 ## Follow-ups
 
-1. The loop length of `0x1208AF` and `0x1208D9` (OQ97).
+1. Done: the loop length of `0x1208AF` and `0x1208D9` ([fx-delay-loop-units](fx-delay-loop-units.md)).

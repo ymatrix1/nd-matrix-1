@@ -7,7 +7,7 @@
 //! before a default changes (`docs/research/organ-bleed-click.md`).
 
 use super::types::SCANNER_BUFFER_SIZE;
-use super::{OrganLayer, ScannerMode};
+use super::{OrganLayer, OrganModel, ScannerMode, ToneWheelSource, VibratoLink};
 use crate::phase_wrap::wrap_pos;
 use std::f32::consts::TAU;
 
@@ -55,9 +55,75 @@ impl OrganLayer {
     }
 }
 
+impl OrganLayer {
+    /// Switches the firmware's Pipe vibrato / chorus (`--pipe-vibrato on`): a `Pipe` layer on the
+    /// oscillator bank takes it from the bank's detuned copies only and skips our scanner model.
+    pub fn set_pipe_vibrato(&mut self, on: bool) {
+        self.pipe_vibrato = on;
+    }
+
+    /// Whether the switch of [`Self::set_pipe_vibrato`] is on.
+    pub fn pipe_vibrato_on(&self) -> bool {
+        self.pipe_vibrato
+    }
+
+    /// `true` when the bank is the whole Pipe vibrato / chorus of this layer.
+    ///
+    /// VERIFIED: the organ apply passes the vibrato enable to the bank programming
+    /// (`0xC022D9F0`, detuned copies) and the Pipe path has no stage behind the mix stage
+    /// (`docs/research/pipe-video-gap.md`, "Post stage"). The scanner the default adds on top is
+    /// ours (ASSUMED).
+    pub(super) fn pipe_bank_vibrato(&self) -> bool {
+        self.pipe_vibrato
+            && matches!(self.model, OrganModel::Pipe1 | OrganModel::Pipe2)
+            && self.effective_tone_source() == ToneWheelSource::Firmware
+            && self.vibrato_link == VibratoLink::Firmware
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_pipe_switch_drops_the_scanner_only_where_the_bank_does_the_vibrato() {
+        let mut o = OrganLayer::new(48_000.0);
+        o.model = OrganModel::Pipe1;
+        assert!(!o.pipe_bank_vibrato(), "off by default");
+        o.set_pipe_vibrato(true);
+        assert!(o.pipe_bank_vibrato());
+        o.vibrato_link = VibratoLink::Manual;
+        assert!(!o.pipe_bank_vibrato(), "the manual link keeps the scanner");
+        o.vibrato_link = VibratoLink::Firmware;
+        o.tonewheel_source = ToneWheelSource::Legacy;
+        assert!(!o.pipe_bank_vibrato(), "no bank");
+        o.tonewheel_source = ToneWheelSource::ModelDefault;
+        o.model = OrganModel::B3;
+        assert!(!o.pipe_bank_vibrato());
+    }
+
+    #[test]
+    fn a_pipe_chorus_without_the_scanner_still_beats() {
+        let render = |pipe: bool, mode: ScannerMode| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.model = OrganModel::Pipe1;
+            o.scanner_mode = mode;
+            o.rotary_enabled = false;
+            o.key_click_enabled = false;
+            o.set_pipe_vibrato(pipe);
+            o.note_on(60);
+            (0..24_000)
+                .map(|_| o.render_frame()[0])
+                .collect::<Vec<f32>>()
+        };
+        let bank = render(true, ScannerMode::C3);
+        assert_ne!(bank, render(false, ScannerMode::C3), "no scanner");
+        assert_ne!(bank, render(true, ScannerMode::Off), "detuned copies");
+        assert_eq!(
+            render(true, ScannerMode::Off),
+            render(false, ScannerMode::Off)
+        );
+    }
 
     #[test]
     fn ring_read_interpolates_between_samples() {

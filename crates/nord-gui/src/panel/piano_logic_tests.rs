@@ -215,20 +215,22 @@ fn dyn_comp_and_unison_cycle_off_1_2_3_per_layer() {
 }
 
 #[test]
-fn timbre_steps_the_engine_list_and_keeps_clav_ui_only() {
+fn timbre_steps_the_engine_list_and_the_clav_rocker() {
     let mut s = st();
     let mut out = vec![];
     timbre_cycle(&mut s, &mut out);
     assert_eq!(s.piano_timbre, PianoTimbre::Soft);
     s.piano_cat = PianoCategory::Clav;
+    out.clear();
     timbre_cycle(&mut s, &mut out);
-    assert_eq!(s.piano_ui.clav_timbre, 1);
-    assert_eq!(s.piano_timbre, PianoTimbre::Soft, "engine timbre untouched");
-    assert_eq!(out.len(), 1, "no engine edit for Clav");
-    for _ in 0..7 {
+    assert_eq!(s.piano_ui.clav_timbre, 2, "one step past the Soft rocker");
+    assert_eq!(s.piano_timbre, PianoTimbre::Mid);
+    assert!(matches!(out[0], PianoEdit::LayerRocker { rocker: 2, .. }));
+    for _ in 0..6 {
         timbre_cycle(&mut s, &mut out);
     }
     assert_eq!(s.piano_ui.clav_timbre, 0);
+    assert_eq!(s.piano_timbre, PianoTimbre::Off);
 }
 
 #[test]

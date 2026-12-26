@@ -11,6 +11,8 @@ use std::path::PathBuf;
 
 #[path = "events.rs"]
 mod events;
+#[path = "smp_gates.rs"]
+mod smp_gates;
 
 pub struct Args {
     pub dir: PathBuf,
@@ -47,6 +49,10 @@ pub struct Args {
     /// `--master-clock`: feeds PNO core 1's Master Clock position to the ARM's SPI reads
     /// (`nord_lle::return_feed`), so a layer arpeggiator steps.
     pub master_clock: bool,
+    /// Tell the ARM which SY voices the DSP reports idle (`nord_lle::sy_voice_free`).
+    pub sy_voice_free: bool,
+    /// Fetch the DSP-computed words the ARM reads from the cores (`nord_lle::live_return`).
+    pub live_return: bool,
     /// `--synth-tap`: adds the synth voice channel records of `pno2` and `org2` to their output
     /// (`nord_sharc::runner::audio_bus_voice`).
     pub synth_tap: bool,
@@ -66,6 +72,9 @@ pub struct Args {
     /// `--smp-bus-tap`: reads the piano chip at its layer bus (`golden::fw::SMP_BUS_TAP`, a unity
     /// stand-in) instead of its post stage ring, which stays silent in this engine; default off.
     pub smp_bus_tap: bool,
+    /// `--fx-to-rotary`: the To Rotary bus of the FX cores runs through the Leslie on PNO core 1
+    /// and back (`nord_lle::rotary_loop`). Assumed routing only.
+    pub to_rotary: bool,
     /// `--legacy-sy-two-isrs`: the SY runs two interrupts per pass without the voice cores' pitch
     /// link, as before D1213 (`nord_sharc::runner::sy_rate`). Default off.
     pub legacy_sy_two_isrs: bool,
@@ -100,6 +109,8 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
         probes: Vec::new(),
         rwatches: Vec::new(),
         master_clock: false,
+        sy_voice_free: false,
+        live_return: false,
         synth_tap: false,
         arm_counts: Vec::new(),
         return_log: 0,
@@ -108,6 +119,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
         fx: None,
         fw_routing: false,
         smp_bus_tap: false,
+        to_rotary: false,
         legacy_sy_two_isrs: false,
     };
     let mut it = args.iter();
@@ -120,6 +132,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             "--note-on" | "--note-off" | "--cc" | "--pc" => a.events.push(parse_event(k, &val()?)?),
             "--bend" => a.events.push(parse_bend(&val()?)?),
             "--dsp-message" => a.dsp_messages.push(parse_dsp_message(&val()?)?),
+            "--smp-gates" => a.dsp_messages.extend(smp_gates::parse(&val()?)?),
             "--npno" => a.npno = Some(val()?.into()),
             "--no-arm" => a.no_arm = true,
             "--wav" => a.wav = Some(val()?),
@@ -142,6 +155,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             }
             "--sy-service-feed" => a.sy_service_feed = true,
             "--smp-bus-tap" => a.smp_bus_tap = true,
+            "--fx-to-rotary" => a.to_rotary = true,
             "--boot-budget" => {
                 a.boot_budget = Some(val()?.parse().map_err(|e| format!("--boot-budget: {e}"))?)
             }
@@ -154,6 +168,8 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             "--arm-peek" => a.arm_peeks.push(super::arm_peek::parse(&val()?)?),
             "--synth-tap" => a.synth_tap = true,
             "--master-clock" => a.master_clock = true,
+            "--sy-voice-free" => a.sy_voice_free = true,
+            "--live-return" => a.live_return = true,
             "--arm-count" => a.arm_counts.push(super::arm_peek::parse(&val()?)?.start),
             "--return-log" => {
                 a.return_log = val()?.parse().map_err(|e| format!("--return-log: {e}"))?
@@ -191,6 +207,15 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
     if a.fx.is_some() && a.no_arm {
         return Err("--fx-reverb needs the ARM".into());
     }
+    if a.to_rotary && a.fx.is_none() {
+        return Err(
+            "--fx-to-rotary needs --fx-reverb: without the served pools no Leslie is installed"
+                .into(),
+        );
+    }
+    if a.to_rotary && a.fw_routing {
+        return Err("--fx-to-rotary needs --fx-routing assumed: both own the pass hook".into());
+    }
     if a.smp_bus_tap && a.fw_routing {
         return Err("--smp-bus-tap needs --fx-routing assumed: the firmware wiring takes the SMP transmit units, not the node output".into());
     }
@@ -203,6 +228,18 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn to_rotary_needs_the_served_pools_and_the_assumed_routing() {
+        let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let ok = ["--dir", "d", "--fx-reverb", "off", "--fx-to-rotary"];
+        assert!(parse(&v(&ok)).unwrap().to_rotary);
+        assert!(!parse(&v(&["--dir", "d"])).unwrap().to_rotary);
+        let err = parse(&v(&["--dir", "d", "--fx-to-rotary"])).err().unwrap();
+        assert!(err.contains("--fx-reverb"), "{err}");
+        let fw = [&ok[..], &["--fx-routing", "firmware"]].concat();
+        assert!(parse(&v(&fw)).err().unwrap().contains("pass hook"));
+    }
 
     #[test]
     fn boot_options_conflict_with_no_arm() {

@@ -26,6 +26,8 @@ pub mod cc {
     /// Layer Scene: `0..63` Scene I, `64..127` Scene II.
     pub const LAYER_SCENE: u8 = 8;
     pub const CONTROL_PEDAL: u8 = 11;
+    /// Mod 1 Pump Pedal (manual p.60 and MIDI list).
+    pub const PUMP_PEDAL: u8 = 87;
     pub const ORGAN_LAYER_A_LEVEL: u8 = 13;
     pub const ORGAN_LAYER_B_LEVEL: u8 = 14;
     pub const DRAWBAR_1_16: u8 = 16;

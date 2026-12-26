@@ -2,7 +2,7 @@
 
 Checked: 2026-12-05.
 
-Sources: the bit exact B3 processor `0x121E2B` + generator `0x121BBE` on the firmware machine (D286, `organ/b3_bass_fw/`, needs the user's OS update file; local-only, D20/D128), the real ARM key-down words of note 60 ([organ-percussion-oracle-words.csv](data/organ-percussion-oracle-words.csv), `tools/arm_organ_perc.py`), the whole PNO core 1 pass `sharc-pass` with the boot log; [organ-percussion-path](organ-percussion-path.md) (PR 837), [b3-processor-fw](b3-processor-fw.md).
+Sources: the bit exact B3 processor `0x121E2B` + generator `0x121BBE` on the firmware machine (D286, `organ/b3_bass_fw/`, needs the user's OS update file; local-only, D20/D128), the real ARM key-down words of note 60 ([organ-percussion-oracle-words.csv](data/organ-percussion-oracle-words.csv), `tools/arm_organ_perc.py`; the file lists the words in message order, the table words without a value, s1), the whole PNO core 1 pass `sharc-pass` with the boot log; [organ-percussion-path](organ-percussion-path.md) (PR 837), [b3-processor-fw](b3-processor-fw.md).
 
 **Superseded in part (2026-12-21, D465):** these runs never charged the envelope `DM 0xB44B4`, so the "block and weight are not read" reading is wrong; the consumer is `0x121E2B` itself ([organ-percussion-consumer](organ-percussion-consumer.md)). The dry gain 0.7 holds.
 
@@ -11,6 +11,8 @@ Question: do the percussion words the ARM sends (block `DM 0xB44B6..0xB44C0`, `0
 ## 1. Method
 
 `perc_oracle.rs` (tests, skip without `NS4_WAVE_TABLES`): machine = update-file image + the 40 word B3 install delta; apply the block of `perc_block(enabled, fast, soft)`, then the real key-down words of a case (`off_perc` = percussion off, `second` = enable, `third` = enable + harmonic settled); run 3,000 calls (2 frames each, 43,156 Hz, D266) and compare outputs word for word. Control runs mute single words.
+
+Since 2026-12-24 (D128, D1495) the words that are table values or products of them have no value in the file: windows 1 and 2, the generator weights (`DM 0x9510A + wheel`, `(0x7F80 - curve[n] b) c / 2^23` with `n` writes held on the wheel), `G` and the carrier. `perc_oracle::words` computes them from the update file for note 60 with drawbars `888800000`; the 50 key-down words equal the captured ones bit for bit (VERIFIED, `the_computed_words_equal_the_capture`). The voice record words (pointers, masks, shift counts and the per-press coefficient scatter) stay as captured.
 
 ## 2. Results
 

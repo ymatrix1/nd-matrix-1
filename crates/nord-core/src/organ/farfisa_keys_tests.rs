@@ -193,3 +193,27 @@ fn velocity_gain_scales_the_output_linearly() {
     let (a, b) = (run(1.0), run(0.5));
     assert!(a > 1e-3 && ((b / a) - 0.5).abs() < 1e-3, "{a} {b}");
 }
+
+#[test]
+fn the_vibrato_lfo_bends_the_stage_divider_and_switching_it_off_restores_it() {
+    let Some(image) = real_image() else { return };
+    let render = |set: &dyn Fn(&mut OrganLayer)| {
+        let mut o = layer(true, Some(&image), OrganModel::Farfisa);
+        o.scanner_mode = ScannerMode::C3;
+        o.farfisa_vibrato_type = 3;
+        set(&mut o);
+        o.note_on(60);
+        (0..12_000)
+            .map(|_| o.render_frame()[0])
+            .collect::<Vec<f32>>()
+    };
+    let plain = render(&|o| o.scanner_mode = ScannerMode::Off);
+    let lfo = render(&|o| o.set_farfisa_vibrato(true));
+    assert_ne!(plain, lfo);
+    // the LFO with vibrato off is the plain divider: no scanner, no bend
+    let idle_lfo = render(&|o| {
+        o.set_farfisa_vibrato(true);
+        o.scanner_mode = ScannerMode::Off;
+    });
+    assert_eq!(plain, idle_lfo);
+}

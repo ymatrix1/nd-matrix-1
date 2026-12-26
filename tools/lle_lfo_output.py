@@ -18,6 +18,8 @@ import concurrent.futures
 import subprocess
 from pathlib import Path
 
+import lle_tiers
+
 PHASE_ADDR = 0x28800000 + 4 * 0xC00C8  # core 2 word, as a message addresses it
 OUTPUT_WORD = 0xC1E37
 WAVE_POINTER = 0xC13A6
@@ -32,6 +34,7 @@ def command(engine: Path, image: Path, phase: int) -> list[str]:
         "--note-on", "2000:60:100", "--synth-tap", "--master-clock",
         "--dsp-message", f"3000:2:1:0x{PHASE_ADDR:08X}:0x{phase:08X}",
         "--probe", f"pno2:0x{OUTPUT_WORD:X}:1", "--probe", f"pno2:0x{WAVE_POINTER:X}:1",
+        *lle_tiers.flags(),
     ]  # fmt: skip
 
 

@@ -1,0 +1,9 @@
+### D1492. The output gets a safety limiter, on by default: a deliberate deviation from the hardware
+
+- **Status:** accepted 2026-12-24
+- **Decided by:** the owner, 2026-12-24: "Abrir, limitador ligado e deixando documentado. Pq a gnt ai nos testes tenta resolver." (open it, limiter on, documented; we try to solve the causes in the tests). Before that: "Tem audio clicando q temos q resolver? Como garantir q nunca vai clipar?"
+- **Context:** the master bus hard clips at 0 dBFS, as the firmware does ([master-stage-clamp](../research/master-stage-clamp.md)), and dense or hot programs reach it. [D338](D338-the-master-stage-keeps-its-hard-clamp-the-firmware-output-is.md) kept the clamp and added no limiter.
+- **Decision:** a zero latency peak limiter on the Main and Sub pairs, in front of the clamp, on by default. Attack 0.5 ms: an instant attack stepped the gain in one frame, which clicked in the other channel of the pair. `--legacy-output-limiter` and `--legacy-all` turn it off; `--firmware-master-stage` hard clips as before. The would-clip frame counter stays. Design: [output-limiter](../specs/output-limiter.md).
+- **Why:** the output must never clip. Below full scale nothing changes, and the counter keeps the causes visible.
+- **Alternatives:** keep the clamp (D338; the owner chose otherwise). A lookahead limiter (cleaner onset, adds latency). A soft clip or tanh knee (changes the sound below full scale). Lower the layer levels (changes every program; the level beans own it).
+- **Impact:** this is not what the hardware does. Programs that went over full scale sound lower while the limiter acts, instead of clipping ([output-limiter-programs](../research/output-limiter-programs.md)). `golden_render`: only the `fx` segment moves. D338 still describes the firmware and holds under `--firmware-master-stage`.

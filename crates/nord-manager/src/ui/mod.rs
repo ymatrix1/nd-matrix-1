@@ -198,6 +198,17 @@ mod tests {
     }
 
     #[test]
+    fn place_never_targets_a_slot_in_a_bank_that_is_not_shown() {
+        let mut app = ManagerApp::new();
+        app.libs.push(base());
+        app.plan = Some(Plan::new(0, &app.libs[0]));
+        app.selected = Some((0, 0));
+        assert_eq!(app.place_target(), Some((0, 0)));
+        app.bank = 1; // the Bank B tab: A:11 stays selected but is off screen
+        assert_eq!(app.place_target(), Some((1, 0)));
+    }
+
+    #[test]
     fn every_screen_draws_without_panicking() {
         let mut app = ManagerApp::new();
         let ctx = egui::Context::default();

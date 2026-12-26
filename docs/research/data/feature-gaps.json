@@ -9,7 +9,7 @@
   "piano": {
    "programs_using": 272,
    "with_gap": 272,
-   "with_unmodelled": 6
+   "with_unmodelled": 0
   },
   "synth": {
    "programs_using": 289,
@@ -23,7 +23,7 @@
   }
  },
  "with_gap": 384,
- "with_unmodelled": 307,
+ "with_unmodelled": 304,
  "rules": [
   {
    "key": "fx.reverb.multi_bounds",
@@ -122,7 +122,7 @@
    "programs": 223,
    "uses": 244,
    "label": "String Resonance: assumed resonators",
-   "optin": "piano_string_res",
+   "optin": "piano_string_res, piano_resonance_voices",
    "ref": "docs/decisions/D1262"
   },
   {
@@ -326,16 +326,6 @@
    "ref": "docs/decisions/D1177"
   },
   {
-   "key": "synth.tune",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 45,
-   "uses": 71,
-   "label": "Fine/coarse tune: assumed value scales",
-   "optin": "",
-   "ref": "synth_params.rs"
-  },
-  {
    "key": "synth.filter.lp_hp",
    "area": "synth",
    "status": "unmodelled",
@@ -526,16 +516,6 @@
    "ref": "synth/arp_gate.rs"
   },
   {
-   "key": "synth.osc.shape_tri",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 16,
-   "uses": 16,
-   "label": "SHAPE triangle: fitted shape word",
-   "optin": "",
-   "ref": "synth/render.rs"
-  },
-  {
    "key": "synth.osc_env.ctrl_velocity",
    "area": "synth",
    "status": "assumed",
@@ -632,7 +612,7 @@
    "programs": 9,
    "uses": 9,
    "label": "Timbre Dyno1/Dyno2: assumed shelves",
-   "optin": "",
+   "optin": "piano_timbre_gain",
    "ref": "piano.rs"
   },
   {
@@ -716,16 +696,6 @@
    "ref": "synth/render.rs"
   },
   {
-   "key": "piano.clav_variation",
-   "area": "piano",
-   "status": "unmodelled",
-   "programs": 6,
-   "uses": 6,
-   "label": "Clav variation: decoded, unread (effect UNCONFIRMED)",
-   "optin": "",
-   "ref": "cbin/piano_preset.rs"
-  },
-  {
    "key": "piano.soft_release",
    "area": "piano",
    "status": "assumed",
@@ -774,16 +744,6 @@
    "label": "A-Pan/Tremolo Master Clock sync: ignored",
    "optin": "mod1_clock",
    "ref": "fx/mod1_clock.rs"
-  },
-  {
-   "key": "synth.arp.gate_hardness",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 3,
-   "uses": 4,
-   "label": "Arp Gate hardness: fixed",
-   "optin": "",
-   "ref": "synth/perf.rs"
   },
   {
    "key": "fx.mod1.rate_morph",
@@ -842,7 +802,7 @@
    "programs": 1,
    "uses": 1,
    "label": "Percussion on a non-B3 model: played, the manual gives none",
-   "optin": "",
+   "optin": "percussion_b3_only",
    "ref": "docs/specs/organ-engine.md s3.3.1"
   },
   {

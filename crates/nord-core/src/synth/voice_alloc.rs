@@ -46,6 +46,9 @@ impl SynthLayer {
     }
 
     pub(super) fn trigger_voice(&mut self, note: u8, velocity: u8, gain: f32) {
+        if self.record_arp_on(note, velocity) {
+            return;
+        }
         // Sample No Dyn: the zone and the level may see different velocities (`sample_dyn.rs`).
         let (velocity, zone_velocity) = if self.osc_mode == SynthOscMode::Sample {
             (
@@ -115,18 +118,28 @@ impl SynthLayer {
         }
 
         // Find existing note voice to re-trigger, or first inactive voice, or steal oldest/quietest
+        let limit = self.voice_limit();
+        let born = self.note_age();
         let idx = mono_idx
-            // Opt-in `firmware_restrike`: the ARM gives every strike a new voice and the old one
-            // keeps sounding (`docs/research/synth-sustped.md` s5).
+            // Opt-in `firmware_restrike`: the ARM gives every key strike a new voice and the old
+            // one keeps sounding (`docs/research/synth-sustped.md` s5). Arpeggiator steps are not
+            // key strikes (not settled on the ARM, s6), so they keep the default.
             .or_else(|| {
-                (!self.firmware_restrike)
-                    .then(|| self.voices.iter().position(|v| v.active && v.note == note))
+                (!(self.firmware_restrike && !self.arp_consumes_notes()) && !self.fw_voice_pool)
+                    .then(|| {
+                        self.voices[..limit]
+                            .iter()
+                            .position(|v| v.active && v.note == note)
+                    })
                     .flatten()
             })
-            .or_else(|| self.voices.iter().position(|v| !v.active))
+            .or_else(|| self.voices[..limit].iter().position(|v| !v.active))
             .unwrap_or_else(|| {
+                if self.fw_voice_pool {
+                    return self.pool_victim().map_or(0, |(_, i)| i);
+                }
                 // Steal voice with lowest amp envelope
-                self.voices
+                self.voices[..limit]
                     .iter()
                     .enumerate()
                     .min_by(|(_, a), (_, b)| {
@@ -231,14 +244,30 @@ impl SynthLayer {
         }
         // EMPIRICAL: LLE PURE square and saw unison notes start coherent
         // (`synth-unison-phase.md`, `tools/synth_unison_phase.py`). The single-oscillator stage
-        // lanes of `--synth-stage-unison` read the same phases: ASSUMED for them. MULTI and SUPER
+        // lanes of `--synth-stage-unison` read the same phases without the OS update file (ASSUMED);
+        // with it `lane_phases.rs` replaces them. MULTI and SUPER
         // keep their channel tables. ANALOG only: the other modes were not measured.
-        let uni_phase = if self.unison_sync && self.osc_mode == SynthOscMode::Analog {
+        // EMPIRICAL: the FM Unison copies (`--synth-fm-unison`) match the LLE width only when they
+        // start in phase (`synth-fm-unison.md`, "Start phases").
+        let fm_copies = self.osc_mode == SynthOscMode::Fm && self.fm_unison;
+        let analog_sync = self.unison_sync && self.osc_mode == SynthOscMode::Analog;
+        let uni_phase = if analog_sync || fm_copies {
             [0.0; 4]
         } else {
             UNISON_START_PHASES
         };
+        // With the OS update file the stage lanes keep the channel's phases instead
+        // (`lane_phases.rs`), whatever `unison_sync` says.
+        let mut lane_run = self.voices[idx].lane_run;
+        let uni_phase = match self.lane_start(idx) {
+            Some(phases) => {
+                lane_run.at = self.lane_clock;
+                phases
+            }
+            None => uni_phase,
+        };
         self.voices[idx] = SynthVoice {
+            born,
             active: true,
             gate: true,
             note,
@@ -257,6 +286,7 @@ impl SynthLayer {
             oenv_attack_done: false,
             age_sec: 0.0,
             uni_phase,
+            lane_run,
             uni_supersaw: [SUPERSAW_PHASE_INITS; 4],
             phase: 0.0,
             mod_phase: 0.0,
@@ -276,6 +306,8 @@ impl SynthLayer {
             sample_zone_idx,
             sample_pos: sample_start,
             uni_sample_pos,
+            loop_heads: Default::default(),
+            sample_fade_in: self.sample_fade_in(sample_zone_idx),
             sample_step,
             sample_follow,
             sample_unison,

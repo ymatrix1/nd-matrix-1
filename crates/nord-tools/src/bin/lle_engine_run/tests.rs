@@ -138,3 +138,19 @@ fn with_the_link_the_voice_core_writes_the_sy_pitch_entry_of_the_struck_key() {
     );
     assert!(!line("0x9242d").ends_with("last [00000000]"), "{report}");
 }
+
+#[test]
+fn the_fx_fir_switch_reads_the_golden_variable_and_refuses_threads() {
+    assert_eq!(fx_fir_wanted(None, 1), Ok(false));
+    assert_eq!(fx_fir_wanted(Some("0"), 4), Ok(false));
+    assert_eq!(fx_fir_wanted(Some("1"), 1), Ok(true));
+    assert!(fx_fir_wanted(Some("1"), 2).is_err());
+}
+
+#[test]
+fn the_pru_delay_path_needs_the_firmware_rate() {
+    assert_eq!(pru_wanted(None, None, false), Ok(false));
+    assert_eq!(pru_wanted(Some("1"), Some("1"), true), Ok(true));
+    assert!(pru_wanted(Some("1"), None, true).is_err());
+    assert!(pru_wanted(Some("1"), Some("1"), false).is_err());
+}

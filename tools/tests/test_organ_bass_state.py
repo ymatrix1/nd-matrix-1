@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import organ_bass_state as bs
+import pytest
 
 
 def test_phi_is_continuous_piecewise_linear_and_invertible() -> None:
@@ -43,20 +44,30 @@ def test_key_rows_are_increments_over_the_previous_state() -> None:
     assert abs(step - 0.25) < 1e-6 and abs(g - 0.25) < 1e-6
 
 
-def test_committed_csv_replays_the_oracle_g_words() -> None:
-    csv = Path(__file__).resolve().parents[2] / "docs/research/data/bass-state.csv"
-    steps = {}
-    for line in csv.read_text().splitlines()[1:]:
-        key, win, _idx, bits = line.split(",")
-        if win == "0":
-            steps[int(key)] = bs.f32(int(bits, 16))
-    assert abs(bs.phi(steps[60]) - 0.026199) < 1e-6
-    assert abs(bs.phi(steps[60] + steps[64] + steps[67]) - 0.078143) < 1e-6
-    assert abs(bs.phi(sum(steps.values())) - 0.95344) < 1e-4
-    assert bs.csv_lines([(1, 1, 2, 0.5)], {1: 0.25})[1:] == [
-        "1,1,2,0x3f000000",
-        "1,0,0,0x3e800000",
-    ]
+def test_positions_drops_the_values_and_the_step_rows() -> None:
+    lines = bs.positions(bs.csv_lines([(60, 1, 12, 0.5), (60, 2, 36, 0.25)], {60: 0.125}))
+    assert lines == ["key,window,index", "60,1,12", "60,2,36"]
+
+
+def test_verify_refuses_a_positions_file(tmp_path: Path) -> None:
+    csv = tmp_path / "state.csv"
+    csv.write_text("key,window,index\n60,1,12\n")
+    with pytest.raises(SystemExit, match="without --positions"):
+        bs.main(["verify", str(csv)])
+
+
+def test_the_committed_tables_hold_positions_only() -> None:
+    data = Path(__file__).resolve().parents[2] / "docs/research/data"
+    for name, header in (
+        ("bass-state.csv", "key,window,index"),
+        ("bass-fw-keys.csv", "key,footage,window,index"),
+    ):
+        lines = (data / name).read_text().splitlines()
+        assert lines[0] == header, name
+        for line in lines[1:]:
+            fields = line.split(",")
+            assert len(fields) == len(header.split(",")) and all(v.isdigit() for v in fields), line
+            assert fields[-2] != "0", line
 
 
 def test_the_window_sizes_follow_the_processor_of_the_model():

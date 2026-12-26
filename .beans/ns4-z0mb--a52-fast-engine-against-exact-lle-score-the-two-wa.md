@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T06:04:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-gqyu
@@ -36,3 +36,5 @@ Recorded the matched full-run attempt in section 5 of `docs/research/a52-end-to-
 
 ## 2026-12-23
 With the SMP gate words written the first note is audible (`a52-library-bind` s6), only the first note, so criterion 1 is still not met.
+
+2026-12-26 sweep: left: an exact A:52 render with every played note and both piano layers, and its `audio_compare` numbers; blocker ns4-a701 is still open.

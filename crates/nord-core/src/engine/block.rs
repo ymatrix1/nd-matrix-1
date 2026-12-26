@@ -179,11 +179,23 @@ impl Stage4Engine {
             })
     }
 
-    /// One pass of the three stages over `out`, at most [`BLOCK_MAX`] frames.
+    /// Renders `out`, at most [`BLOCK_MAX`] frames: in one pass, or frame by frame while the
+    /// voice pool could be passed inside it.
     pub(super) fn render_chunk(&mut self, out: &mut [[f32; 4]]) {
+        if out.len() > 1 && self.pool_needs_single_frames() {
+            out.chunks_mut(1).for_each(|frame| self.render_pass(frame));
+        } else {
+            self.render_pass(out);
+        }
+    }
+
+    /// One pass of the three stages over `out`.
+    fn render_pass(&mut self, out: &mut [[f32; 4]]) {
         // here and not in `begin_block`: `render_frames` (GUI, plugin) has no block start
         self.apply_zone_octave_limits();
+        self.limit_synth_pool();
         self.run_generate_stage(out.len());
+        self.stamp_synth_frame(out.len());
         self.run_fx_stage(out.len());
         let ctrl = self.render_controllers();
         for (f, y) in out.iter_mut().enumerate() {

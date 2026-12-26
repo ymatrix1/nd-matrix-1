@@ -85,6 +85,10 @@ impl Release {
             .into_iter()
             .flatten()
             .filter_map(|a| {
+                // GitHub lists an asset while it is still uploading (`starter`).
+                if a["state"].as_str().is_some_and(|s| s != "uploaded") {
+                    return None;
+                }
                 let name = a["name"].as_str()?;
                 let url = a["browser_download_url"].as_str()?;
                 url.starts_with(&prefix).then(|| Asset {
@@ -137,7 +141,9 @@ mod tests {
             r#"{{"tag_name":"v0.2.0","assets":[
                 {{"name":"a","browser_download_url":"https://github.com/{REPO}/releases/download/v0.2.0/a"}},
                 {{"name":"b","browser_download_url":"https://example.com/b"}},
-                {{"name":"c"}}]}}"#
+                {{"name":"c"}},
+                {{"name":"d","state":"starter",
+                  "browser_download_url":"https://github.com/{REPO}/releases/download/v0.2.0/d"}}]}}"#
         );
         let release = Release::from_json(&json).expect("parses");
         assert_eq!(release.version, v("0.2.0"));

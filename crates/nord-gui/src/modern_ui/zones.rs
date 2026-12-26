@@ -84,6 +84,32 @@ pub fn toggle_zone(mask: u8, z: u8) -> u8 {
 }
 
 impl LayerKb {
+    /// Zone LED sets of all seven layers, from a loaded program.
+    pub fn load_zones(&mut self, leds: [u8; 7]) {
+        for (z, l) in self.zones.iter_mut().zip(leds) {
+            if l & 0b1111 != 0 {
+                *z = l & 0b1111;
+            }
+        }
+    }
+
+    /// Aux KB flag of layer `slot` (`0..7`, Organ A/B, Piano A/B, Synth A/B/C), from the host.
+    pub fn load_aux(&mut self, slot: usize, on: bool) {
+        if let Some(flag) = self.aux.get_mut(slot) {
+            *flag = on;
+        }
+    }
+
+    /// Aux KB flag of layer `slot` (`0..7`).
+    pub fn aux_of(&self, slot: usize) -> bool {
+        self.aux.get(slot).copied().unwrap_or(false)
+    }
+
+    /// Zone LED set of layer `slot` (`0..7`).
+    pub fn zones_of(&self, slot: usize) -> u8 {
+        self.zones.get(slot).copied().unwrap_or(0)
+    }
+
     /// Focused layer of `section` (0 = A).
     pub fn focus(&self, section: Section) -> usize {
         self.focus[section.index()].min(section.layers() - 1)

@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-11-23T16:00:00Z
-updated_at: 2026-11-23T21:25:00Z
+updated_at: 2026-12-26T03:00:00Z
 ---
 
 ## Context
@@ -56,3 +56,5 @@ Product features unrelated to legal risk.
 
 ## Summary of Changes
 In progress.
+
+2026-12-26 sweep: left: `ns4-nyqj`, `ns4-vt4r`, `ns4-6fbu`, `ns4-u8o2`, `ns4-eh57` and `ns4-pvb3` are not completed; `ns4-4qmh`, `ns4-0s8y` and `ns4-ns2j` are deferred. `vt4r` and `6fbu` are owner actions.

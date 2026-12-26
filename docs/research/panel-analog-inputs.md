@@ -25,7 +25,7 @@ Writing a byte of the buffer below changes what the firmware sends (input 0 and 
 
 - Every 8 ticks the SRAM routine `0x800011A8` asks a reader object (`0xC005B3B8`) for 40 bytes at `0x8000C160` (10 main board records of 4 bytes); a second routine compares the panel records at `0x8000C060 + n`.
 - The reader takes each destination from one byte of a 64 byte buffer at `0x8000F800` (`group * 8 + channel`), after a data cache invalidate, so something outside the ARM core fills it. Which peripheral does is not traced (`ASSUMED` a converter behind DMA).
-- Panel pots: logical inputs 0 to 42 are groups 1 to 7 with 6, 8, 2, 6, 6, 7 and 8 channels. Input 0 is Master Level (s5). The service image lists 43 panel controls (Master Level, Rotary Drive, the layer levels, the nine drawbars, ..., Reverb Amount), which matches the count; only Master Level was identified by its effect, so the other 42 addresses are `ASSUMED`.
+- Panel pots: logical inputs 0 to 42 are groups 1 to 7 with 6, 8, 2, 6, 6, 7 and 8 channels (`VERIFIED` for all 43, s7). Input 0 is Master Level (s5).
 - Main board (10 records): wheel at group 1 channel 7, aftertouch at group 0 channels 6 and 7, the pedal inputs in group 0.
 
 ## 3. Wheel sample against MIDI CC1 at full travel (`VERIFIED`, two programs)
@@ -64,13 +64,46 @@ Expression pedal (`0xC0071BE8`), `x = raw * (gain + 64)`:
 | Aftertouch tables, pitch stick table and rest position | maximum of the two sensors; smoothing |
 | Pedal reference sample and detected type | the formulas of s4 |
 
+## 7. Which input is which control, and the LEDs (2026-12-24, OS v1.66)
+
+Check (10 to 20 minutes): `uv run --with unicorn python tools/arm_panel_controls.py check target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin`, after `tools/arm_screens.py boot`.
+
+### 7.1 Control ids (`VERIFIED`)
+
+The firmware posts an event of tag `0xC053F9C8` when a pot moves; its id is the logical input `n`, for all 43. That id is the control id. Names (`nord-core/src/lle_io/panel_pots.rs`) are the labels of the service image's control table (`bank1_CODE` from `0xC00A0778`, rows of 36 bytes, word `+4` an LED address).
+
+| Inputs | Named by |
+|---|---|
+| 0 | its DSP word (s5) |
+| 1 to 5, 16 to 42 | the popup title with organ and synth switched on (matrix keys `(2,0,2)`, `(1,1,6)`) |
+| 6 to 14 (drawbars 1 to 9) | the 8 LED bar that follows the input, at `0xE0, 0x08, 0x28, 0x48, 0x68, 0x88, 0xA8, 0xC8, 0xE8` |
+| 15 | unnamed: no table row, no popup |
+
+### 7.2 Drawbar direction (`VERIFIED`)
+
+A drawbar's sample 0 lights 8 LEDs (position 8), 255 none. Position `k` = sample `(1 - k / 8) * 65535 >> 8` lights `k` LEDs, for `k` 0 to 8 in both directions of travel.
+
+### 7.3 LEDs (`VERIFIED` scan, board population unknown)
+
+The SRAM scan `0x800015A8..0x800016BC` drives 8 row strobes (`0x60000016`) and loads one word or byte per row from four buffers:
+
+| Port | Columns | Buffer (8 words) |
+|---|---:|---|
+| `0x60000010` | 32 | `0x8000C0C0` |
+| `0x60000014` | 8 | `0x8000C0E0` |
+| `0x60000020` | 32 | `0x8000C100` |
+| `0x60000024` | 8 | `0x8000C120` |
+
+640 positions, address `port << 8 | row << 5 | column`. A 0 bit is lit: switching Delay, Reverb, Mod 1, Mod 2 or the compressor on only clears bits.
+
 ## Implications
 
 - `audio-remaining.md` row 22: an injected wheel sample at full travel equals CC1 = 127 on two programs. The pedal jack stays unobserved end to end.
-- The LLE engine can take knobs and the wheel as `PanelEvent::Analog` ([lle-io](../specs/lle-io.md)).
+- The LLE engine can take knobs and the wheel as `PanelEvent::Analog` ([lle-io](../specs/lle-io.md)); the plugin bridge sends the pot ids of s7.
 
 ## Follow-ups
 
 - Simulate a connected pedal (detection state machine `0xC0071CA4`) and run the jack end to end; decode the sustain and switch inputs.
-- Name the other 42 pot inputs by their effect.
+- Pedals, aftertouch and the pitch stick have no `Analog` id; the LLE mirrors no LEDs yet (s7.3 gives the buffers).
+- What input 15 is: it posts its event and shows nothing in the states tried.
 - Owner: whether the standalone app's Master Level (and the Legacy organ paths in the plugin) follows `(v / 127)^2`.

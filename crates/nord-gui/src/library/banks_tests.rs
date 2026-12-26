@@ -137,3 +137,20 @@ fn replacing_or_closing_the_archive_supersedes_pending_sample_decodes() {
     assert!((0..3).all(|i| lib.sample_ticket[i] > opened[i]));
     let _ = std::fs::remove_file(a);
 }
+
+#[test]
+fn removing_a_bank_keeps_the_others_when_one_file_is_gone() {
+    let paths = ["a", "b", "c"].map(|tag| {
+        tmp(
+            tag,
+            &bank(&[(&format!("Program/A/{tag}.ns4p"), tag.as_bytes())]),
+        )
+    });
+    let mut lib = BackupLibraryState::new();
+    for p in &paths {
+        lib.add_backup_path(p).unwrap();
+    }
+    std::fs::remove_file(&paths[0]).unwrap();
+    assert!(lib.remove_bank_at(1).is_err(), "the lost file is reported");
+    assert_eq!(lib.bank_paths(), vec![paths[2].as_path()]);
+}

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-23T12:00:00Z
+updated_at: 2026-12-25T17:00:00Z
 parent: ns4-lle1
 ---
 
@@ -20,7 +20,7 @@ Why this audibility: 109 programs use an LFO; behaviour at note-on (key sync, pe
 Make the fast synth engine sound like the firmware on the factory programs that use this parameter, with the LLE (ARM0 + SHARC) as the reference once SY1SY2 and SMP are driven offline (epic `ns4-lle1`).
 
 ## Acceptance Criteria
-- [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: LFO state per voice or per layer in the firmware stage and its phase reset.
+- [x] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: LFO state per voice or per layer in the firmware stage and its phase reset.
 - [ ] LLE trace taken (or recorded as not needed): PNO core 1 LFO words ([dsoundman-synth-lfo](../docs/research/dsoundman-synth-lfo.md) s6): rate words at two note-ons.
 - [x] Hardware recording compared (or recorded as not available): A 0.5 Hz triangle on pitch, two notes 0.7 s apart.
 - [x] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Per-voice phase if the firmware has it; real S/H.
@@ -33,3 +33,5 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 2026-12-23: `--synth-fw-lfo-gen` (default off) ports the firmware's wave phases, S&H generator, smoother and the program's Master Clock sync ([synth-lfo-law](../docs/research/synth-lfo-law.md)). The firmware keeps one phase per layer, so no per-voice phase was added. Hardware recording: not available. Open: whether a key press or a program load resets the phase (a key press in the harness boot state only plays the piano).
 
 Related: `docs/research/dsoundman-synth-lfo.md`.
+
+2026-12-25 audit: LFO state and phase reset are in [synth-lfo-law](../docs/research/synth-lfo-law.md) s1 and s4. Open: the trace box (rate words at two note-ons).

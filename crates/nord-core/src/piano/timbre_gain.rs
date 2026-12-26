@@ -1,5 +1,6 @@
 //! Piano timbre (`Edt_Pno_kEq`) as the firmware plays it: the per-note gain, opt-in. The same
-//! modes also have a filter on the sample DSP (`piano/timbre_filter/`).
+//! modes also have a filter on the sample DSP (`piano/timbre_filter/`), and Soft on a grand or
+//! upright picks a softer stroke (`piano/soft_stroke.rs`).
 //!
 //! Evidence: `docs/research/piano-timbre-gain.md`. The `kEq` handler `0xC011EC2C` maps the edit value to a
 //! timbre **mode** (by sound family) and the voice-frame builder `0xC00AA520` turns the modes `0x10..=0x1A`
@@ -97,9 +98,13 @@ pub fn raw_of(timbre: PianoTimbre) -> u8 {
 ///
 /// VERIFIED: the table is the control flow of the handler `0xC011EC2C` / `0xC00B281C`, read from the code
 /// and run for the generic path (`kEq` 0..=7 gave `0, 0x10, 0x11, 0x12, 0, 0x10, 0x11, 0x12`).
-/// EMPIRICAL: the family of the Electric classes 2 and 3 depends on a sound field (`[sound + 0x64B8] > 5`: five
-/// modes `0x13..=0x17`, else three) that is not decoded; the five-mode table is used (the two agree for
-/// `raw <= 3`). The Clav class 4 stores `0, 1, 4, 5, 8, 9, 0xC, 0xF` (modes without gain tables: `None`).
+/// The family of the Electric classes 2 and 3 depends on `[sound + 0x64B8]`, the major version of
+/// the `.npno` (the u32 at header offset `0x14` divided by 100): above 5 the five modes
+/// `0x13..=0x17`, else three. VERIFIED (ARM run, `tools/arm_piano_family_field.py`,
+/// `docs/research/piano-timbre-gain.md` s4.1): the field reads 6 on all 11 Electric files of the
+/// factory backup (test `factory_electric_files_take_five_modes`). The three-mode family of older
+/// files is not ported. The Clav class 4 stores `0, 1, 4, 5, 8, 9, 0xC, 0xF` (modes without gain
+/// tables: `None`).
 pub fn mode_for_class(class: Option<u8>, raw: u8) -> Option<u8> {
     match class {
         Some(4) => None,
@@ -270,5 +275,35 @@ mod tests {
         layer.timbre = PianoTimbre::Off;
         assert_eq!(layer.firmware_timbre_factor(60, 100), 1.0);
         assert_eq!(layer.firmware_timbre_mode(), None);
+    }
+
+    /// VERIFIED: the version word of every Electric `.npno` of the factory backup is above 599, so the
+    /// firmware takes the five-mode family for them. Returns early without the backup (D20).
+    #[test]
+    fn factory_electric_files_take_five_modes() {
+        let path = std::env::var_os("NS4_FACTORY_BACKUP")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
+            });
+        if !path.is_file() {
+            return;
+        }
+        let archive = crate::cbin::Ns4BackupArchive::open(&path).unwrap();
+        let mut file = std::fs::File::open(&path).unwrap();
+        let mut seen = 0;
+        for (idx, entry) in archive.entries().iter().enumerate() {
+            if !(entry.name.starts_with("Piano/Electric/") && entry.name.ends_with(".npno")) {
+                continue;
+            }
+            let head = archive
+                .read_entry_prefix_by_index(&mut file, idx, 0x18)
+                .unwrap();
+            let version = u32::from_le_bytes(head[0x14..0x18].try_into().unwrap());
+            assert!(version / 100 > 5, "{}: {version}", entry.name);
+            seen += 1;
+        }
+        assert_eq!(seen, 11);
     }
 }

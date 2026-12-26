@@ -1,0 +1,69 @@
+# String Res resonance voices of the ARM
+
+- **Checked:** 2026-12-25
+- **Sources (local, never committed):** OS v1.66 `bank0_CODE` and SRAM in the unicorn harness; SMP image (`tools/ns4_dsp_images.py`, `tools/ns4_dsp_raw.py --sram`, listing by `sharc-disasm`); factory `.npno` files from the v1.66 backup; `tools/arm_piano_resonance_voices.py`.
+- **Question:** which voices does String Res add at a strike, and do they need data the sample DSP holds? Follows [piano-string-res](piano-string-res.md) s5.
+
+## 1. The DSP levels
+
+| Item | Result | Tag |
+|---|---|---|
+| Writer | The SMP ISR at `0x380DD8..0x380F04` writes the 114 word ring at DM `0x92772` from the per voice gain ring at `0x9268E` | VERIFIED (listing) |
+| Byte | A log compressor: leading zero count times 6 plus a table of the mantissa, so a level in dB | VERIFIED (listing); the table was not evaluated |
+| ARM use | `0xC00B6B34` returns byte + 100 (0 below -99). The job walks the sounding resonance voices and stops at the first above 30, to reuse quiet ones when more than half of the pool is quiet | EMPIRICAL (listing) |
+| Effect on a new voice | None seen: keys, positions and gains below are the same whatever word answers the read (`0x009C009C` in the runs) | EMPIRICAL |
+
+So the port does not need the DSP values. Only the reuse of quiet voices does, and it is not ported.
+
+## 2. The voices
+
+Job `0xC00AE174`, run on a strike of key `S` with keys held, pedal up, String Res on and the file byte `0x54B` set.
+
+| Voice | Law | Tag |
+|---|---|---|
+| Held key `H`, `H < max(S, 64)`, `H` below the first undamped key | normal (layer 0) stroke of `H` at position 210, level index `X = 210`, gain `0.25 ((r >> 3) / 127)^2` with `r` the internal velocity of the strike; rise 100 ms | VERIFIED |
+| Partial `p` of `S`, for the held keys whose interval `H - S` the table gives to `p` | stroke of key `S + semitones(p)` (plus `cents(p)`) at `T' = T - T/3 + 75`, `X = T'`, `T` the strike's position; gain `3/16 * level * 10^(file dB / 20) / sqrt(n) * sum(w(H - S) * 10^((H - 60) / 80))`; rise from the table (10 ms for partial 0, 200 ms above) | VERIFIED (keys, positions, gains); the pitch offset is read from the request and one descriptor match |
+| `level` | menu `Piano String Res Level` (word `0xC0539584`) | EMPIRICAL (run at 0 dB only) |
+
+The interval table (31 entries of 12 bytes, `bank0_CODE` `0x2A7438`, v1.68 `0x2A77A0`) and the partial table (11 entries of 16 bytes after it) are read at runtime from the user's OS update file (D128) and are not stored in the repository.
+
+## 3. Per sound bytes
+
+| File offset | Meaning | Checked on |
+|---|---|---|
+| `0x439` | first key without a damper (the ARM's bound plus one): 88 to 92 | 10 grands and uprights |
+| `0x5CD` | signed dB of the partial voices: grands 0, uprights -6, Felt -2 | same |
+
+## 4. Check
+
+| Run | Result |
+|---|---|
+| `tools/arm_piano_resonance_voices.py`, 16 scenarios on Velvet Grand, Royal Grand 3D, Astoria Grand, Felt, Amber and Black Upright | 16 of 16 on each: same keys, gains within 0.1 %, positions 93 and 210 |
+| Start levels on Velvet Grand | engine `resonance_stroke` equals the ARM's within 1 LSB of Q23 (test `velvet_grand_levels_equal_the_arm`) |
+| Default render | `render_hash` identical to `main` |
+
+```bash
+uv run --with unicorn python tools/arm_piano_resonance_voices.py \
+    target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap \
+    --ns4b "<backup>.ns4b" --npno "Piano/Grand/Velvet Grand Med 6.1.npno"
+```
+
+## 5. What the engine adds (ASSUMED, not run on the ARM)
+
+| Input | Engine |
+|---|---|
+| Keyboard zone crossfade gain | a partial voice takes the strike's gain, a held key's voice the gain of that key's strike |
+| Soft pedal (D279) | the voices use the lowered velocity, as the strike's own voices do |
+| Timbre gain (`--firmware-piano-timbre`) | not applied to these voices |
+
+## Implications
+
+- `--firmware-piano-resonance-voices` plays these voices; the 12 modal resonators are then silent. Default off.
+- Nothing was compared with audio from an instrument or with the LLE.
+
+## Follow-ups
+
+1. The rebuild of the voices when the pedal is lifted (seen in one run: the job runs at CC64 = 0).
+2. The reuse of quiet voices (s1).
+3. The release of the voices: the port ends them with the held key; only one ARM run was read (22 ms for the partial voice).
+4. A/B by ear or against a recording before any default change.

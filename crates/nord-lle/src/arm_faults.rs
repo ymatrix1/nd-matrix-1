@@ -1,15 +1,18 @@
 //! ARM0 failures that [`Machine`] only counts and the run would otherwise swallow. A handler
 //! abandoned at its cap or a DSP message dropped at the cap fails the tick. An interrupt injected
 //! over a masked CPU only warns: the real firmware reaches it in ordinary runs (OS v1.66 and v1.68
-//! under dense MIDI), so it is a gap of the injection model, not a broken run.
+//! under dense MIDI), so it is a gap of the injection model, not a broken run. A handler that only
+//! returned once the tick word was let run (`Machine::irq_time_resumed`) warns each time, with the
+//! total: the run goes on, on a modelled clock.
 
 use nord_arm::machine::Machine;
 
-/// The counters of the three failures, as last reported.
+/// The reported counters, as last reported.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct ArmFaults {
     irq_unfinished: u64,
     irq_while_masked: u64,
+    irq_time_resumed: u64,
     dropped_messages: u64,
     /// The masked-injection warning was given (it is given once).
     warned: bool,
@@ -22,13 +25,14 @@ impl ArmFaults {
         Self {
             irq_unfinished: m.irq_unfinished,
             irq_while_masked: m.irq_while_masked,
+            irq_time_resumed: m.irq_time_resumed,
             dropped_messages: 0,
             warned: false,
         }
     }
 
     /// An error naming each fatal counter that rose since the last report (each rise is reported
-    /// once), else the warning of the first masked injection.
+    /// once), else the warnings due: resumed handlers, and the first masked injection.
     pub(crate) fn check(&mut self, m: &Machine) -> Result<Option<String>, String> {
         let mut rose = Vec::new();
         let unfinished = m.irq_unfinished.saturating_sub(self.irq_unfinished);
@@ -48,15 +52,24 @@ impl ArmFaults {
         if !rose.is_empty() {
             return Err(format!("ARM0 failed: {}", rose.join(", ")));
         }
-        if self.warned || m.irq_while_masked <= self.irq_while_masked {
-            return Ok(None);
+        let mut warnings = Vec::new();
+        if m.irq_time_resumed > self.irq_time_resumed {
+            self.irq_time_resumed = m.irq_time_resumed;
+            warnings.push(format!(
+                "ARM0 warning: irq_time_resumed {} (a handler waited on the frozen tick word and \
+                 was resumed with it counting)",
+                m.irq_time_resumed
+            ));
         }
-        self.warned = true;
-        Ok(Some(
-            "ARM0 warning: irq_while_masked (an interrupt was injected while the CPU had IRQs \
-             masked; further ones are only counted)"
-                .into(),
-        ))
+        if !self.warned && m.irq_while_masked > self.irq_while_masked {
+            self.warned = true;
+            warnings.push(
+                "ARM0 warning: irq_while_masked (an interrupt was injected while the CPU had IRQs \
+                 masked; further ones are only counted)"
+                    .into(),
+            );
+        }
+        Ok((!warnings.is_empty()).then(|| warnings.join("\n")))
     }
 }
 
@@ -119,6 +132,19 @@ mod tests {
         assert!(w.contains("irq_while_masked"), "{w}");
         m.irq_while_masked = 2;
         assert_eq!(faults.check(&m), Ok(None));
+    }
+
+    #[test]
+    fn a_resumed_handler_warns_each_time_with_the_total_and_does_not_fail() {
+        let mut m = Machine::new();
+        let mut faults = ArmFaults::after_boot(&m);
+        for total in [1, 2] {
+            m.irq_time_resumed = total;
+            let w = faults.check(&m).unwrap().expect("warns");
+            assert!(w.contains(&format!("irq_time_resumed {total} ")), "{w}");
+            assert_eq!(faults.check(&m), Ok(None));
+        }
+        assert_eq!(ArmFaults::after_boot(&m).check(&m), Ok(None), "boot ones");
     }
 
     #[test]

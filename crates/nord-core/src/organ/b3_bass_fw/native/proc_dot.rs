@@ -9,6 +9,8 @@ use super::lane::Lane;
 use super::ops::{at, cross, iadd, ldp, op2, op22, set2, swap, w, R};
 
 /// Pointers the frame needs from the call set up.
+#[derive(Debug, Clone, Copy)]
+#[cfg_attr(test, derive(Default))]
 pub(super) struct Ptr {
     pub i2: u32,
     pub i3: u32,

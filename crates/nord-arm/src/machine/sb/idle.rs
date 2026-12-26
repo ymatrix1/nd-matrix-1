@@ -73,6 +73,9 @@ pub fn probe_idle_v2_counted(
     limit: u64,
     c: &mut V2Counters,
 ) -> (Option<u64>, Option<Stop>) {
+    if m.irq_pending != 0 {
+        return (None, None); // a skip could jump over the unmask
+    }
     let start = m.cpu.clone();
     m.bus.probing = true;
     m.bus.impure = false;
@@ -208,6 +211,14 @@ mod tests {
         // the skip is whole periods and leaves less than one period to execute afterwards
         let after_skip = sa.executed - sa.probe_executed - MIN_SLICE;
         assert_eq!((sa.skipped % 3, after_skip < 3), (0, true), "{sa:?}");
+    }
+
+    #[test]
+    fn the_v2_probe_does_not_run_while_an_interrupt_is_pending() {
+        let mut m = machine(&[0xEAFF_FFFE]); // b .
+        m.irq_pending = 1;
+        assert_eq!(probe_idle_v2(&mut m, 100), (None, None));
+        assert_eq!(m.cpu.insns, 0, "no window: the skip could jump an unmask");
     }
 
     #[test]

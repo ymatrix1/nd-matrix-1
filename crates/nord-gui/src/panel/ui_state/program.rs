@@ -49,6 +49,8 @@ pub struct ProgramUi {
     pub title: String,
     /// Last `prog_id` this area wrote to the panel state (detects external changes).
     pub last_prog_id: String,
+    /// `Stage4PanelState::program_seq` of the last program this area accounts for.
+    pub last_program_seq: u32,
     pub store: StoreFlow,
     pub library: UserLibrary,
     /// Swap / Move progress of the Organize menu.
@@ -145,6 +147,7 @@ impl Default for ProgramUi {
             list_cat_held: false,
             title: crate::branding::DEFAULT_PROGRAM_TITLE.to_string(),
             last_prog_id: "A:11".to_string(),
+            last_program_seq: 0,
             store: StoreFlow::default(),
             library: UserLibrary::default(),
             organize: OrganizeFlow::default(),

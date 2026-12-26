@@ -47,10 +47,11 @@ impl Drop for NativeModule {
     /// blocks silently stay in Tier 1.
     fn drop(&mut self) {
         if let Some(m) = self.module.take() {
-            // SAFETY: the module is dropped with the `NativeTable`, which lives in the `UopHot`
-            // of one core; no generated function runs while the table is dropped (`enter` holds
-            // `&UopHot` for the whole call, so it cannot overlap the drop), and no entry address
-            // is used afterwards (the slots die with the table).
+            // SAFETY: a module is dropped with its `NativeTable`, or by the rebuild of
+            // `install.rs`; both live in the `UopHot` of one core and need it owned or `&mut`,
+            // while `enter` holds `&UopHot` for a whole call, so no generated function runs
+            // during the drop. No entry address is used afterwards: the slots die with the
+            // table, and the rebuild frees every slot before it replaces the module.
             unsafe { m.free_memory() };
             #[cfg(test)]
             FREED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

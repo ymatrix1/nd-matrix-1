@@ -13,6 +13,7 @@
 
 use crate::arm::ArmHost;
 use crate::engine::LleEngine;
+use nord_arm::machine::Machine;
 
 /// ARM comm index of PNO (`comm 1`, VERIFIED `pump-clock-writer.md` s1).
 pub const PNO_COMM: u32 = 1;
@@ -26,10 +27,6 @@ pub const PNO_CORE1: u32 = 1;
 /// VERIFIED: table `0xC0549DE8` of the booted image, `docs/research/pump-clock-writer.md` s1 (byte
 /// addresses `0x282C0590 + 8 k`); the writer is the PNO core 1 accumulator at `0x242368`.
 pub const MASTER_CLOCK_WORDS: [u32; 4] = [0xB_0164, 0xB_0166, 0xB_0168, 0xB_016A];
-
-/// Entry of the one-word SPI read routine in OS v1.66. ASSUMED for other versions: the address is
-/// a literal (not found by `Layout::resolve`); the 1.68 address was not looked up.
-pub const SPI_WORD_READ: u32 = 0xC001_1B60;
 
 /// One feed: `node` DM words copied to the ARM shadow of `(chip, core)`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,6 +49,15 @@ impl Feed {
     }
 }
 
+/// Hooks the one-word SPI read of the loaded OS (`Machine::dsp_word_read_address`).
+pub(crate) fn install_word_read(m: &mut Machine) -> Result<(), String> {
+    let pc = m
+        .dsp_word_read_address()
+        .ok_or("the DSP word read address of this OS is not known")?;
+    m.install_dsp_word_read(pc);
+    Ok(())
+}
+
 impl<A: ArmHost> LleEngine<A> {
     /// Turns the feeds on (replacing earlier ones); fails on an unknown node name.
     pub fn set_return_feed(&mut self, feeds: &[Feed]) -> Result<(), String> {
@@ -68,7 +74,7 @@ impl<A: ArmHost> LleEngine<A> {
         // the Master Clock read is the one-word routine, not one of the three the return source
         // hooks by default
         if let Some(m) = self.arm.machine_dbg() {
-            m.install_dsp_word_read(SPI_WORD_READ);
+            install_word_read(m)?;
         }
         Ok(())
     }

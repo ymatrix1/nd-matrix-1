@@ -149,3 +149,63 @@ def test_a_work_directory_belongs_to_one_oracle(tmp_path):
     exe.write_bytes(b"two")
     with pytest.raises(SystemExit):
         fc.claim_work(work, fc.oracle_stamp(tmp_path / "images", exe))
+
+
+def test_the_oracle_stamp_names_the_fx_rate_switch_only_when_set(tmp_path, monkeypatch):
+    exe = tmp_path / "exe"
+    exe.write_bytes(b"x")
+    monkeypatch.delenv("NS4_LLE_FX_FW_RATE", raising=False)
+    plain = fc.oracle_stamp(tmp_path, exe)
+    monkeypatch.setenv("NS4_LLE_FX_FW_RATE", "1")
+    assert "NS4_LLE_FX_FW_RATE=1" not in plain
+    assert "NS4_LLE_FX_FW_RATE=1" in fc.oracle_stamp(tmp_path, exe).splitlines()
+
+
+def test_a_layer_with_its_own_sample_is_bound_to_that_layer() -> None:
+    r = row(["sample"], sample="a.nsmp4", layer_samples={"c": "c.nsmp4", "b": "b.nsmp4"})
+    args = fc.oracle_config(r, "wet")
+    layers = [args[i + 1] for i, a in enumerate(args) if a == "--sample-layer"]
+    assert layers == ["b=b.nsmp4", "c=c.nsmp4"]
+    assert "--sample-layer" not in fc.oracle_config(row(["sample"], sample="a.nsmp4"), "wet")
+
+
+def test_a_piano_only_run_is_given_no_pru_path() -> None:
+    base = {"NS4_LLE_PRU_DELAY": "1", "X": "y"}
+    assert fc.oracle_env({"engines": ["synth"]}, base)["NS4_LLE_PRU_DELAY"] == "1"
+    routed = {"engines": ["piano"], "mixed_piano": True}
+    assert fc.oracle_env(routed, base)["NS4_LLE_PRU_DELAY"] == "1"
+    env = fc.oracle_env({"engines": ["piano"]}, base)
+    assert "NS4_LLE_PRU_DELAY" not in env and env["X"] == "y" and env["NS4_LLE_FIR_ACCEL"] == "1"
+
+
+def test_the_mixed_piano_flag_plays_the_piano_on_the_firmware_routing(tmp_path) -> None:
+    rows = [
+        row(["piano", "synth"], slug="m", piano="p.npno", piano_layer="B"),
+        row(["piano"], slug="s", piano="p.npno", piano_layer="A"),
+    ]
+    text = "".join(json.dumps(r) + "\n" for r in rows)
+    (tmp_path / "index.jsonl").write_text(text)
+    fc.mark_mixed_piano(tmp_path)
+    mixed, solo = fc.load_index(tmp_path)
+    assert fc.firmware_piano(mixed) and not fc.firmware_piano(solo)
+    assert fc.tapped(solo) and not fc.tapped(mixed)
+    assert fc.native_variant(mixed, "dry") == "dry"
+    assert set(fc.oracle_chips(mixed)) == {"PNO", "ORG", "FX", "SMP"}
+    args = fc.oracle_config(mixed, "wet")
+    assert args[args.index("--fx-routing") + 1] == "firmware"
+    assert args[args.index("--smp-gates") + 1] == str(fc.SMP_GATE_TICK)
+    assert args[args.index("--library-layer") + 1] == "B"
+    assert "--smp-bus-tap" not in args
+    fc.mark_mixed_piano(tmp_path, every_piano=True)
+    part = fc.load_index(tmp_path)[1]
+    assert not fc.tapped(part) and "--smp-gates" in fc.oracle_config(part, "wet")
+
+
+def test_the_gates_open_after_the_settle_job_and_before_the_note() -> None:
+    assert 490 < fc.SMP_GATE_TICK < fc.NOTE_ON
+
+
+def test_the_post_stage_flag_is_parsed_and_off_by_default() -> None:
+    base = ["run", "--work", "w", "--lle-dir", "d", "--backup", "b"]
+    assert not fc.parser().parse_args(base).piano_post_stage
+    assert fc.parser().parse_args([*base, "--piano-post-stage"]).piano_post_stage

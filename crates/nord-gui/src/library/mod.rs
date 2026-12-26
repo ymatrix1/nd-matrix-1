@@ -401,7 +401,7 @@ mod tests {
             slot_b: false,
             sound: Arc::clone(&sound_a),
             from_program: false,
-            ticket: 0,
+            ticket: lib.piano_ticket[0],
             from_preset: false,
         });
         lib.poll_results(&mut panel, &audio_handle);
@@ -413,7 +413,7 @@ mod tests {
             slot_b: false,
             sound: Arc::clone(&sound_b),
             from_program: false,
-            ticket: 0,
+            ticket: lib.piano_ticket[0],
             from_preset: false,
         });
         lib.poll_results(&mut panel, &audio_handle);

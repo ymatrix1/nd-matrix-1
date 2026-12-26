@@ -22,15 +22,18 @@ impl AudioBus {
 
     /// The nodes the `before` hooks of node `i` touch.
     fn before_mask(&self, i: usize) -> u64 {
-        [&self.link, &self.hook]
+        [&self.link, &self.device, &self.hook]
             .into_iter()
             .flatten()
             .fold(0, |mask, h| mask | h.before_touches(i))
     }
 
-    /// The nodes the `after` hook of node `i` writes (the link has no `after`).
+    /// The nodes the `after` hooks of node `i` write (the link has no `after`).
     fn after_mask(&self, i: usize) -> u64 {
-        self.hook.as_ref().map_or(0, |h| h.after_writes(i))
+        [&self.device, &self.hook]
+            .into_iter()
+            .flatten()
+            .fold(0, |mask, h| mask | h.after_writes(i))
     }
 
     /// Fills `wave` with the next due nodes from `from` that may run side by side; returns the
@@ -75,7 +78,7 @@ impl AudioBus {
     /// and levels in order. The first failing node in order is the error.
     fn run_wave(&mut self, s: &mut Scratch, wave: &[usize]) -> Result<(), String> {
         for &i in wave {
-            for h in [self.link.as_mut(), self.hook.as_mut()]
+            for h in [self.link.as_mut(), self.device.as_mut(), self.hook.as_mut()]
                 .into_iter()
                 .flatten()
             {
@@ -102,7 +105,10 @@ impl AudioBus {
                 return Err(format!("tick {} node {i}: {e}", self.tick));
             }
             self.node_ns[i] += s.last_ns[i];
-            if let Some(h) = self.hook.as_mut() {
+            for h in [self.device.as_mut(), self.hook.as_mut()]
+                .into_iter()
+                .flatten()
+            {
                 h.after(i, &mut self.nodes);
             }
             self.node_levels[i].input.add(&s.input[i], self.tick);

@@ -27,6 +27,8 @@ not in a worktree: pass the absolute path from a worktree, e.g.
 
 ## The bar
 
+The Modern UI does not draw this bar: `firmware_panel/mod.rs` keeps the option state and the window title, and the paths are chosen with the start-up flags above. The controls described in this section were part of the removed classic panel.
+
 Whole-engine presets `Firmware preset` (`--firmware-all`), `Classic preset` (`--legacy-all` plus
 the engine amp) and `Defaults`; each group (Organ, Piano, Synth, FX) also has small `C` (Classic)
 and `F` (Firmware) buttons that set only that engine's controls and leave the others as picked

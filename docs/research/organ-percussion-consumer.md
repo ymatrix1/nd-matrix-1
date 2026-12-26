@@ -103,4 +103,9 @@ NS4_WAVE_TABLES=<update .exe> cargo test --release -p nord-core --lib perc_env_o
 
 1. Hardware clip with percussion (Normal / Soft, Slow / Fast, one held note) to score the opt-in and to anchor the absolute level.
 2. `0xB44CB` / `0xB44CC` and the 4th and 6th harmonic residue (-39 dB) of the partial.
-3. What the ARM does with the gate under Poly percussion.
+3. Poly percussion (`Edt_OrgCom_kPolyPercEnable_revB` `0xE1`): no difference found in the key events on the booted harness (VERIFIED (run), v1.66, 2026-12-24, command below). The edit goes through the dispatcher to both organ layers, so its handler runs: with 0 and with 1 it sends the same 158 zero words to `0x95241..0x953CF` ([arm-organ-messages](arm-organ-messages.md)), the value cells read 0 and 1, and the ten key events then write the same PNO words. Where the hardware gets a percussion per stroke is open, so the native Poly path stays as it is (ASSUMED).
+
+```bash
+uv run --with unicorn --with capstone python tools/arm_poly_perc.py \
+    target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin KEYDOWN.snap
+```

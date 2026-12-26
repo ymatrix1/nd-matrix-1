@@ -270,3 +270,35 @@ fn the_link_runs_before_the_observer_and_outlives_it() {
     // a node with no core takes no link write
     assert!(!Still.write_dm(0, &[1]));
 }
+
+#[test]
+fn the_device_hook_runs_around_the_passes_and_keeps_the_link() {
+    use std::sync::{Arc, Mutex};
+    struct Note(Arc<Mutex<Vec<&'static str>>>, &'static str);
+    impl super::PassHook for Note {
+        fn before(&mut self, _: usize, _: &mut [Box<dyn BusNode>]) {
+            self.0.lock().unwrap().push(self.1);
+        }
+        fn after(&mut self, _: usize, _: &mut [Box<dyn BusNode>]) {
+            self.0.lock().unwrap().push("after");
+        }
+    }
+    struct Still;
+    impl BusNode for Still {
+        fn in_frames(&self) -> usize {
+            0
+        }
+        fn run_pass(&mut self, _: &[Frame]) -> Result<Vec<Frame>, String> {
+            Ok(vec![])
+        }
+    }
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let mut b = AudioBus::new(vec![Box::new(Still)], vec![]).unwrap();
+    b.set_link_hook(Some(Box::new(Note(seen.clone(), "link"))));
+    b.set_device_hook(Some(Box::new(Note(seen.clone(), "device"))));
+    b.run(1).unwrap();
+    // the link sees only `before`; the device sees both
+    assert_eq!(*seen.lock().unwrap(), ["link", "device", "after"]);
+    // a node with no FX drive takes no hand-over
+    assert!(!Still.set_fx_peer(false));
+}

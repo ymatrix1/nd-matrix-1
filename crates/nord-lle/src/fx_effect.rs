@@ -4,8 +4,9 @@
 //!
 //! 1. Pool sizes and reverb line lengths served from the DSP boot images ([`crate::boot_pools`]).
 //! 2. The stage pumps run from tick [`PUMP_AT`] every [`PUMP_EVERY`] ticks
-//!    ([`crate::fx_install_at`]), because after the boot nothing in `Arm0` schedules them
-//!    (`docs/research/lle-fx-stage-install.md` rounds 3 and 4).
+//!    ([`crate::fx_install_at`]). The ARM also starts them itself after a recall or an edit
+//!    (`docs/research/lle-fx-pump-start.md`); the host calls are kept because removing them would
+//!    change this mode's output, which has not been measured.
 //! 3. For a wet run, `kRvbType` delivered to the FX units of FX core 1 ([`FX1_UNITS`],
 //!    [`crate::fx_unit_edit`]). The organ units are on PNO core 1 and the other units on FX core 2,
 //!    so they are left alone: the tone chips render as in the dry run.

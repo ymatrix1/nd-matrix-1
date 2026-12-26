@@ -134,6 +134,8 @@ pub struct ToneBank {
     copies: bool,
     weights: [f32; 2],
     fs: f32,
+    /// The steps come from the ARM increment words (`pipe_steps.rs`).
+    firmware_steps: bool,
 }
 
 impl ToneBank {
@@ -148,6 +150,7 @@ impl ToneBank {
             copies: false,
             weights: copy_weights(false),
             fs: 0.0,
+            firmware_steps: false,
         }
     }
 
@@ -176,6 +179,38 @@ impl ToneBank {
         self.fs
     }
 
+    /// Forgets the steps, so the next sync computes them again.
+    pub(super) fn invalidate(&mut self) {
+        self.fs = 0.0;
+    }
+
+    /// Whether the steps in force are the ARM's increment words.
+    pub(super) fn firmware_steps(&self) -> bool {
+        self.firmware_steps
+    }
+
+    /// [`Self::retune`] with the steps of `step(wheel, copy)` (already for `fs`).
+    pub(super) fn retune_steps(
+        &mut self,
+        fs: f32,
+        copies: bool,
+        step: impl Fn(usize, usize) -> u32,
+    ) {
+        self.fs = fs;
+        self.copies = copies;
+        self.weights = copy_weights(copies);
+        self.firmware_steps = true;
+        for (copy, steps) in self.steps.iter_mut().enumerate() {
+            for (w, s) in steps.iter_mut().enumerate() {
+                *s = if copy == 0 || copies {
+                    step(w, copy)
+                } else {
+                    0
+                };
+            }
+        }
+    }
+
     /// Whether the second detuned copy runs.
     pub fn copies(&self) -> bool {
         self.copies
@@ -190,6 +225,7 @@ impl ToneBank {
         self.fs = fs;
         self.copies = copies;
         self.weights = copy_weights(copies);
+        self.firmware_steps = false;
         let top = freqs_hz[NUM_TONEWHEELS - 1] * 2f64.powf(1.0 / 12.0);
         let [steps_a, steps_b] = &mut self.steps;
         for (w, (sa, sb)) in steps_a.iter_mut().zip(steps_b.iter_mut()).enumerate() {

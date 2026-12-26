@@ -4,7 +4,7 @@ title: 'Perf: audio block cost toward the PRD budget (TD-14)'
 status: in-progress
 type: task
 created_at: 2026-11-14T20:14:18Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -48,3 +48,5 @@ The emulator runs the worst case comfortably in real time and a typical program 
 
 ## 2026-12-23
 No box ticked. Since the summary: FX workers (PR #1164, D1164) and parallel layer generation (PR #1201, D1201), both bit identical; the best recorded worst case is 1.78 ms mean, 3.26 ms p99 at 128 frames on a 4 vCPU Linux guest ([fx-worker-pool](../docs/research/fx-worker-pool.md) s6), still over 1.6 / 2.6 ms, and the original Windows machine was not re-measured. "Multi-threaded layer rendering" in Out of Scope is superseded by D1201.
+
+2026-12-26 sweep: left: worst case mean under 1.6 ms with p99 under 2.6 ms, and the 0.8 ms PRD figure ([TECH_DEBT](../docs/TECH_DEBT.md) TD-14; best recorded 1.78 / 3.26 ms in [fx-worker-pool](../docs/research/fx-worker-pool.md)).

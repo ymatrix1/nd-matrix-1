@@ -1,6 +1,6 @@
 # Continuous Delivery: builds release archives for Linux, Windows and macOS.
 #
-#   push tag vX.Y.Z      -> build, verify, then publish a GitHub Release
+#   push tag vX.Y.Z      -> build, upload to a draft GitHub Release, verify it, then publish it
 #   dispatch + tag input -> same, for an existing tag (checked out at that tag)
 #   dispatch, no tag     -> DRY RUN: build, package, verify, upload artifacts only
 #
@@ -89,6 +89,35 @@ jobs:
         env:
           TAG: ${{ steps.plan.outputs.tag }}
         run: python3 tools/release_package.py --check-tag "$TAG"
+
+  # A release created by hand (which also pushes the tag) is public with no files for as long as
+  # the build takes, and installed apps would announce it. Turn it into a draft until the end.
+  hold:
+    name: Hold an unfinished release as a draft
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # edit the release
+    steps:
+      - name: Draft a published release that has no checksum list yet
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # The draft flag, then one line per asset name. No release at all is fine.
+          if ! state=$(gh release view "$TAG" --json isDraft,assets --jq '.isDraft, .assets[].name' 2> err.txt); then
+            grep -q 'release not found' err.txt && exit 0
+            cat err.txt >&2
+            exit 1
+          fi
+          [ "$(printf '%s\n' "$state" | head -n 1)" = "false" ] || exit 0
+          # A complete release (a re-publish of an old tag) stays up.
+          printf '%s\n' "$state" | grep -x 'SHA256SUMS.txt' > /dev/null && exit 0
+          gh release edit "$TAG" --draft=true
 
   build:
     name: Build (${{ matrix.target }})
@@ -282,8 +311,8 @@ jobs:
           retention-days: 14
 
   publish:
-    name: Publish GitHub Release
-    needs: [plan, build]
+    name: Upload to a draft GitHub Release
+    needs: [plan, hold, build]
     if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -304,10 +333,29 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           ls -l
 
-      - name: Create GitHub Release
+      - name: Hold again, for a release created by hand during the build
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # The draft flag, then one line per asset name. No release at all is fine.
+          if ! state=$(gh release view "$TAG" --json isDraft,assets --jq '.isDraft, .assets[].name' 2> err.txt); then
+            grep -q 'release not found' err.txt && exit 0
+            cat err.txt >&2
+            exit 1
+          fi
+          [ "$(printf '%s\n' "$state" | head -n 1)" = "false" ] || exit 0
+          # A complete release (a re-publish of an old tag) stays up.
+          printf '%s\n' "$state" | grep -x 'SHA256SUMS.txt' > /dev/null && exit 0
+          gh release edit "$TAG" --draft=true
+
+      - name: Create the draft release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.plan.outputs.tag }}
+          draft: true # published by verify-and-publish, once every asset is there
           prerelease: ${{ contains(needs.plan.outputs.tag, '-') }}
           generate_release_notes: true
           fail_on_unmatched_files: true
@@ -331,15 +379,15 @@ jobs:
             artifacts/*.sha256
             artifacts/SHA256SUMS.txt
 
-  verify-published:
-    name: Verify published release assets
+  verify-and-publish:
+    name: Verify the release assets, then publish
     needs: [plan, publish]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write # a draft is visible, and publishable, only with write access
     steps:
-      - name: Download the release as a user would, check checksums and asset list
+      - name: Download every asset of the draft, check checksums and asset list
         env:
           TAG: ${{ needs.plan.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
@@ -356,3 +404,14 @@ jobs:
             ls $pat > /dev/null 2>&1 || { echo "::error::no asset matching $pat"; missing=1; }
           done
           exit $missing
+
+      - name: Publish the verified release
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
+          # legacy: "latest" follows the version number, so re-publishing an old tag leaves it.
+          gh api -X PATCH "repos/$GH_REPO/releases/$id" -F draft=false -f make_latest=legacy --silent

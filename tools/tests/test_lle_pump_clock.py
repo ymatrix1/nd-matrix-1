@@ -111,7 +111,7 @@ def test_the_census_counts_synced_mod1_of_sounding_layers_only():
 def test_a_key_script_run_does_not_write_pins():
     plain = lpc.command(Path("g"), Path("w"), 1500, Path("p"), None, Path("v"))
     keyed = lpc.command(Path("g"), Path("w"), 1500, Path("p"), "60:100:1:2", Path("v"))
-    assert plain[-2:] == ["--wav", "v"]
+    assert plain[plain.index("--wav") + 1] == "v"
     assert "--write" in plain and "--check" not in plain
     assert "--check" in keyed and "--write" not in keyed
 

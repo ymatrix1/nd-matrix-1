@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-11-23T16:00:00Z
-updated_at: 2026-11-23T16:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-9wq1
 blocked_by:
     - ns4-u8o2
@@ -25,3 +25,5 @@ Once nothing firmware-derived is tracked, history holds none of it either.
 
 ## Out of Scope
 Forks and third-party clones.
+
+2026-12-26 sweep: left: all criteria. Blocked by `ns4-u8o2`: `tools/fw-derived-baseline.txt` still lists paths.

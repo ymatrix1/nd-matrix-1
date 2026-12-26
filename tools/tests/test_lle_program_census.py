@@ -1,6 +1,9 @@
+import argparse
 import csv
 
 import lle_program_census as p
+import lle_tiers
+import pytest
 
 
 def test_slug_is_directory_safe_and_unique_per_bank():
@@ -95,3 +98,35 @@ def test_worst_band_skips_bands_below_the_floor():
     }
     assert p.worst_band(rep) == ("high", -40.0)
     assert p.worst_band({"bands_db": {"air": {"core": -95.0, "lle": -99.0}}}) == (None, None)
+
+
+def test_a_failed_rerun_does_not_leave_its_jobs_done(monkeypatch, tmp_path):
+    prog = {"entry": "Program/Bank A/X.ns4p", "engines": "organ"}
+    world = tmp_path / p.slug(prog["entry"])
+    world.mkdir()
+    (world / "done").write_text("ok uop\n")
+    (world / "done_plain").write_text("ok uop\n")
+    monkeypatch.setenv(lle_tiers.ENV, "interp")
+
+    def fail(*args, **kwargs):
+        raise OSError("interrupted")
+
+    monkeypatch.setattr(p.subprocess, "run", fail)
+    args = argparse.Namespace(work=tmp_path, bin=tmp_path, backup="b", tap=False, tap_only=False)
+    with pytest.raises(OSError):
+        p.run_program(args, prog)
+    # back on the tier of the old markers: the jobs must render again
+    monkeypatch.setenv(lle_tiers.ENV, "uop")
+    assert not p.job_done(world, "plain")
+    assert not p.job_done(world, "route")
+
+
+def test_unmarking_one_job_keeps_the_others_of_the_old_marker(tmp_path):
+    (tmp_path / "done").write_text("ok\n")
+    p.unmark_job(tmp_path, "route")
+    assert not (tmp_path / "done").exists()
+    assert not p.job_done(tmp_path, "route")
+    assert p.job_done(tmp_path, "plain")
+    assert p.job_done(tmp_path, "sy")
+    p.unmark_job(tmp_path, "tap")
+    assert p.job_done(tmp_path, "plain")

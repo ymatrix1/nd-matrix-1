@@ -282,6 +282,7 @@ impl OrganLayer {
             self.drawbar_law,
         );
         let mut sum: f32 = w.iter().zip(bus.iter()).map(|(w, x)| w * x).sum();
+        let drawbar_sum = sum;
         if self.b3_weights.perc_weights().is_none() && self.percussion_env > 1e-4 {
             let off = if self.percussion_third_harmonic {
                 19
@@ -295,6 +296,10 @@ impl OrganLayer {
                 let a = WHEEL_GAIN[wheel - 12] * key_footage_weights(key)[3];
                 sum += self.note_gains[note] * self.perc_env_for(note) * gain * a * bus[wheel];
             }
+        }
+        // the scanner takes the drawbars only: the processor adds percussion after it
+        if self.b3_scan_type().is_some() {
+            sum = self.b3_scan(drawbar_sum) + (sum - drawbar_sum);
         }
         let dip = self.percussion_dip();
         let level = DRY_GAIN * self.level_law().bus_gain() * self.b3_chain_swell_gain();

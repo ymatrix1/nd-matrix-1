@@ -56,7 +56,7 @@ It matches at the attack. It falls faster after 50 ms, together with the filter 
 ## 3. Not settled
 
 - **Filter envelope.** With Drive off, the LLE 3rd harmonic falls -12 / -16 / -24 / -30 dB at 20 / 50 / 100 / 200 ms, native with settled rates -14 / -21 / -29 / -29: the native filter closes earlier. The velocity of the recording changes this depth.
-- **Arpeggiated SUB step** (`Hungry like the wolf`) and the **brightness of a sample pad** (`Too young`) from the same forum are not measured yet.
+- The arpeggiated SUB step (`Hungry like the wolf`) and the brightness of the sample pad (`Too young`) from the same forum are measured in [forum-recordings-hardware-vs-models](forum-recordings-hardware-vs-models.md).
 
 ## Implications
 

@@ -47,11 +47,13 @@ Group rule (triage, **ASSUMED**): an oracle limit first; else `sources` when the
 
 The runs of this note predate the SY flip of 2026-12-22 ([sy-pitch-sport3](sy-pitch-sport3.md) s8): the SY half of the "Timing of the SY and SMP rings" row and the fixed pitch entry row no longer hold for a new run, and the layer octave now reaches the pitch entry (the stand-in sample data still does not follow it). The tables were not re-measured.
 
+**2026-12-25:** the harness binds each layer's own sample ([sample-pitch-census](sample-pitch-census.md) s11), so the sample octave and stand-in rows are gone for a new run. The 9 to 18 kHz row is partly attributed (section 8).
+
 | Limit | Effect on the tables | Evidence |
 |---|---|---|
 | Sample layer with a non-zero octave: the oracle plays another pitch than the program asks | 39 programs, own group, not attributed | Sample-only dry colour median 27.1 dB (negative octave, 4), 11.3 dB (positive, 14), 5.6 dB (zero, 35). `Upright Bass` (octave -1): native 131 Hz, oracle two octaves above with the fixed pitch entry, one above with `--sy-pitch-link`. Synth layers show no split |
 | Fixed sample pitch entry does not bend | controller script uses `--sy-pitch-link` for sample programs | `Mm-Oh Choir Whl` bend: 0 cents without, +204 with (native +208) |
-| Piano release | piano tail gaps are not attributable | the oracle level rises after note off (`Felt Upright`: -28 to -22 dBFS) |
+| Piano release | piano tail gaps are not attributable | the oracle level rises after note off (`Felt Upright`: -28 to -22 dBFS). Rechecked 2026-12-24: it then decays ([lle-piano-release-recheck](lle-piano-release-recheck.md)) |
 | Piano tap is a unity stand-in | level-dependent effects (wah, compressor, amp) on piano are not trustworthy | section 2 |
 | 9 to 18 kHz on the firmware routing | synth, organ and sample colour medians include it: native is 26, 26 and 22 dB under the oracle there, piano (assumed routing) 0 dB. Not attributed: missing native treble or harness images. Read `colour9` beside `colour` | `B3 Reggae` dry: the oracle's 8 kHz band is 29 dB under its total, native's 99 dB under |
 | Timing of the SY and SMP rings | half of their frames are dropped | [lle-fx-routing](lle-fx-routing.md) s5, s6 (**ASSUMED** there) |
@@ -64,6 +66,8 @@ The runs of this note predate the SY flip of 2026-12-22 ([sy-pitch-sport3](sy-pi
 Rerun the tables with `tools/lle_census_metrics.py report --csv docs/research/data/native-vs-lle-full-sound.csv --top 12`. The CSV holds every program ranked by its worst metric over the limit, with level, colour, tail and width for the effects-on render (`wet_*`), the effects-off render (`dry_*`) and the effect share (`fx_*`).
 
 A `sources` group means only that the effects-off render is already over a limit. It does **not** mean the effects match.
+
+The organ release gap of these tables comes from the default options ([organ-release-tail](organ-release-tail.md), 2026-12-24).
 
 ### 4.1 By group (medians of the effects-on gaps)
 
@@ -173,6 +177,71 @@ uv run python tools/lle_controller_laws.py --work C --lle-dir DIR --backup BK.ns
 
 `W` and `C` hold vendor-derived audio; keep them out of the repository. The census is about 760 oracle runs of 70 to 90 s each, roughly 4.5 hours on 4 cores; the controllers add about 100 runs. Finished runs are skipped. `--bend TICK:VALUE` and `--smp-bus-tap` are new `lle_engine_run` options, and `--sample` now combines with `--fx-reverb`.
 
+## 7. Rerun of 2026-12-24 on main `d89ca1f5`
+
+All 384 factory programs, rendered in 8 shards and joined into [census-2026-12-24.csv](data/census-2026-12-24.csv). `level_rel`, `score`, `group` and `rank` are recomputed over all 384 rows with `rank()` of `tools/lle_census_metrics.py` (median dry level gap: firmware routing +10.7 dB, piano +9.4 dB). Every number is **EMPIRICAL**, with the oracle limits of section 3. Scores are not comparable one to one with section 4: both the native core and the oracle changed in between.
+
+| Status | Programs |
+|---|---:|
+| ok | 373 |
+| silent only in the oracle (`Rotor Clav`, `Rotor EP`, `J3 Super Sawz`, `RoomUpright Whl`, `DistantGrand`, `Silent Upright`) | 6 |
+| silent on both sides | 5 |
+
+| Score of the 373 (1 = one limit) | Programs | 2026-12-22 run (372 scored) |
+|---|---:|---:|
+| 6 or more | 12 | 22 |
+| 3 to under 6 | 76 | 118 |
+| under 3 | 285 | 232 |
+
+51 programs are at 1 or under.
+
+| Score | Program | Engines | Furthest metric | Level dB | Colour dB | Effects-off level / colour dB |
+|---:|---|---|---|---:|---:|---|
+| 14.3 | Dramatic Opening (D) | synth | level | -42.9 | 24.6 | -45.0 / 24.0 |
+| 11.7 | Glow Chords Whl (D) | synth | level | -35.1 | 19.8 | -34.2 / 19.3 |
+| 9.4 | TapePiano AT (C, synth layer) | piano+synth | level | -28.2 | 32.1 | -40.2 / 30.4 |
+| 9.0 | Synth Clarinet (F) | synth | colour | +5.6 | 36.1 | +5.9 / 37.5 |
+| 8.8 | Time Warp Saw (F) | synth | level | -26.4 | 16.6 | -13.6 / 13.6 |
+| 7.7 | Wooden Queen (F, synth layer) | piano+synth | colour | -16.3 | 30.9 | -12.6 / 29.9 |
+| 7.4 | Short Chords (E) | synth | level | -22.1 | 8.2 | -20.3 / 8.6 |
+| 6.8 | Clav LFO Wah Whl (B) | piano | tail | -6.4 | 9.9 | -4.8 / 0.3 |
+| 6.7 | Danceflr Peak MW (D) | synth | level | -20.2 | 2.2 | -20.3 / 2.3 |
+| 6.7 | J3 Soul Lead (E) | synth | level | -8.9 | 26.6 | -9.6 / 1.0 |
+| 6.3 | ZigZag Arp J3 (F) | synth | level | -18.8 | 5.9 | -18.3 / 7.7 |
+| 6.3 | OD Rock Bass (F) | sample | colour | +3.4 | 25.0 | -1.6 / 0.2 |
+
+The effects-off level column is `dry_level` minus the median of the program's oracle setup.
+
+## 8. The 9 to 18 kHz gap (2026-12-25)
+
+The 26 / 26 / 22 dB of section 3 (synth, organ, sample) were measured on an oracle that dropped half of its voice and organ samples. Both were harness faults, fixed on `main` since: [sample-deemphasis](sample-deemphasis.md) s1 (voice buses) and [organ-dry-gap-by-model](organ-dry-gap-by-model.md) (organ lane). The SY frames are no longer dropped either ([sy-pitch-sport3](sy-pitch-sport3.md) s8). The SMP still delivers two of four units, which is piano only.
+
+Power in 9 to 18 kHz relative to the total, effects off, note 60, programs audible on both sides (data [lle-air-band.csv](data/lle-air-band.csv), EMPIRICAL). "Audible" is an oracle air band above -45 dB.
+
+| Engine | Programs | Native minus oracle, median | Audible: programs, median gap |
+|---|---:|---:|---|
+| synth | 116 | -7.3 dB | 45, -11.5 dB |
+| organ | 23 | +19.5 dB (both near -90 dB or under) | 7, -10.5 dB |
+| sample | 57 | +6.3 dB | 12, +5.9 dB |
+
+Synth, by how well the two sides agree below 9 kHz (`colour9`, oracle air above -60 dB):
+
+| `colour9` | Programs | Air gap, median |
+|---|---:|---:|
+| 0 to 2 dB | 12 | -6.6 dB |
+| 2 to 4 dB | 10 | -3.8 dB |
+| 4 to 8 dB | 19 | -7.5 dB |
+| 8 dB and over | 20 | -35.7 dB |
+
+| Part | Attribution |
+|---|---|
+| Most of the old figure | harness, fixed |
+| Synth programs with `colour9` of 8 dB and over | not a treble fault by itself: the two sides already differ lower down (for example other partials or another lowest note on `16th Note Bass`, `Synth Clarinet`), bean `ns4-fsy1` |
+| Synth programs that agree below 9 kHz, 4 to 7 dB | **not attributed**. Harmonic and other energy both differ, with either sign per program. The unfiltered 2:1 step of the oracle is ASSUMED; it folds at most 1.0 dB into this band ([lle-air-decimation](lle-air-decimation.md)) |
+| Samples, native over | not this fault (native is brighter); not attributed |
+
+No constant was changed.
+
 ## Implications
 
 - The sources need work, synth first: level, colour, unison width and the sustain pedal.
@@ -182,8 +251,9 @@ uv run python tools/lle_controller_laws.py --work C --lle-dir DIR --backup BK.ns
 
 ## Follow-ups
 
+- The 9 to 18 kHz parts that section 8 leaves open: synth, organ with audible air, and samples.
 - Effect shares of section 4.4: tested with the same input in both chains, [fx-same-input](fx-same-input.md). Most are the sources' doing.
-- Make the oracle's sample binding follow the layer octave, then measure the 39 programs (bean `ns4-fsm1`).
-- Attribute the 9 to 18 kHz difference of the firmware routing.
+- Done 2026-12-24: the oracle's sample rings follow the ARM's zone ([sample-pitch-census](sample-pitch-census.md) section 10). The `sample octave` rows of the tables and CSV above are from before that fix and were not re-measured there.
 - A piano oracle with a working release and a real post stage (bean `ns4-fsp1`).
 - Two programs with reverb on several layers may use different types per layer; the oracle gets one.
+- Done 2026-12-25 (opt-in): the piano of a mixed program on the firmware routing, `--mixed-piano` ([lle-mixed-program-piano](lle-mixed-program-piano.md)). The tables above are without it.

@@ -29,7 +29,7 @@ mod group;
 mod levels;
 mod restore;
 pub use gate::{Driven, Gate};
-pub use group::{group_of, level_bit, Group};
+pub use group::{added_later, group_of, level_bit, Group};
 pub use group::{level_layer_bit, LEVEL_COMPRESSOR, LEVEL_LAYERS, LEVEL_MASTER};
 pub use restore::{MasterRef, MovedHandle};
 
@@ -44,6 +44,8 @@ struct Entry {
     /// A restored project had it moved.
     restore: AtomicBool,
     group: Group,
+    /// See [`added_later`].
+    added_later: bool,
     /// Bit in `moved_levels` for a `Levels` parameter, else 0 (D328).
     level: u32,
     /// Normalized value (bits) at the last load of its group.
@@ -96,6 +98,7 @@ impl ProgramHold {
                     restore: AtomicBool::new(false),
                     group,
                     level: level_bit(&id),
+                    added_later: added_later(&id),
                     // SAFETY: `ptr` was just taken from `params`, which is alive and borrowed.
                     baseline: AtomicU32::new(
                         unsafe { ptr.unmodulated_normalized_value() }.to_bits(),

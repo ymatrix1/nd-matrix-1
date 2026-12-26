@@ -312,6 +312,7 @@ fn one_frame_equals_the_interpreter_with_a_single_pass() {
     let cut = crate::organ::farfisa_fw::FarfisaImage {
         csv: image.csv.clone(),
         rows,
+        tabs: None,
     };
     for seed in [1u32, 4] {
         let (win, w) = synthetic(seed, seed % 2 == 0);

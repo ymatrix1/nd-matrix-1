@@ -87,6 +87,7 @@ mod tests {
             right: None,
             loop_start,
             loop_end: loop_start,
+            decay_loop: None,
         }
     }
 

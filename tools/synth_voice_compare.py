@@ -27,6 +27,8 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import lle_tiers
+
 STAGE_RATE = 86_804.6875  # VERIFIED: 4 stage samples per pass, fm-banks-1-2.md s1
 RECORD_WORDS = 9  # channel, then the eight record words (`NS4_VOICE_DUMP`)
 CRC_AT, CRC_FROM = 24, 44  # CBIN CRC32, checked by `test_patch_keeps_the_crc_valid`
@@ -221,7 +223,7 @@ def compare(args, spec: str) -> dict:
     run(
         [args.lle, "--dir", str(images), "--ticks", str(args.ticks), "--runs", "1",
          "--note-on", f"{NOTE_ON_TICK}:{args.note}:100", "--keep-boot-ports", "--volume", "127",
-         "--master-clock", "--synth-tap"],
+         "--master-clock", "--synth-tap", *lle_tiers.flags()],
         NS4_LLE_SY_LAYERS="1", NS4_VOICE_DUMP=str((out / "voice.dump").resolve()),
     )  # fmt: skip
     dumps = [records_to_stereo(p.read_bytes()) for p in sorted(out.glob("voice.dump.*"))]

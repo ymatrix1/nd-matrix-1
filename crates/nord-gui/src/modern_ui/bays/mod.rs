@@ -344,11 +344,15 @@ pub(super) fn apply_solo(
         state.synth_b_active,
         state.synth_c_active,
     ] = on;
+    // SOLO sets every layer in both scenes.
+    state.scene_other = super::program_mirror::layer_mask(state);
     for (i, flag) in on.into_iter().enumerate() {
         audio.send_command(crate::audio::AudioCommand::SetLayerActive(i, flag));
     }
 }
 
+#[cfg(test)]
+mod effects_tests;
 #[cfg(test)]
 mod solo_tests;
 

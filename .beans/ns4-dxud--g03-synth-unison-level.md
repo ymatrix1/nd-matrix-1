@@ -1,11 +1,11 @@
 ---
 # ns4-dxud
 title: 'Synth audit G03: Unison level 3 to 6 dB low on the VA and WAVE paths'
-status: todo
+status: in-progress
 type: task
 priority: low
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -37,3 +37,9 @@ None yet: audit entry only. Related: `docs/research/synth-unison-level.md`.
 2026-12-23: the onset half of the gap is separate from the level: opt-in `--synth-unison-sync` starts the ANALOG unison voices in phase, as the LLE does ([synth-unison-phase](../docs/research/synth-unison-phase.md)).
 
 2026-12-24: with `--synth-unison-weights` the native Unison 1 and 3 levels of PURE square and saw are within 0.2 dB of the LLE; nothing further to port for the level on these waves. The default flip is the open item.
+
+2026-12-24: the `None yet: audit entry only` line above is out of date; see the dated notes below it.
+
+2026-12-25 audit: level port is default (D1314a); hardware box open.
+
+2026-12-26 sweep: left: a phase-averaged oracle level and a hardware recording. `synth_unison_weights` is on by default (D1314a), but the row refit named in box 4 has no record and the audit row for G03 still says the switch is off.

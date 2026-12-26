@@ -21,6 +21,7 @@ pub use sample_dyn::SampleDynamics;
 
 mod arp;
 mod arp_gate;
+mod arp_midi;
 mod arp_order;
 mod arp_pool;
 pub mod arp_rate;
@@ -80,6 +81,7 @@ pub(crate) mod fw_wave_words;
 mod gain_dezip;
 mod hw_saw;
 mod key_velocity;
+mod lane_phases;
 mod layer_pan;
 mod measured;
 mod p_block;
@@ -100,7 +102,9 @@ mod render;
 mod render_va;
 mod run_switches;
 mod sample_dyn;
+mod sample_fade_in;
 mod sample_follow;
+mod sample_loop;
 mod sample_osc;
 pub mod sample_preset;
 mod sample_unison;
@@ -291,6 +295,8 @@ mod tests_strip;
 mod tests_super_lp24_a25;
 mod voice;
 mod voice_alloc;
+mod voice_pool;
+pub use voice_pool::SYNTH_POOL_VOICES;
 pub mod voice_edges;
 
 #[cfg(test)]
@@ -575,6 +581,9 @@ pub struct SynthLayer {
     /// On by default since D1314b: play each stroke through the SY unpacker's tail filter
     /// (`cbin::sample_tail`, VERIFIED selector and filter; D1317).
     pub sample_deemphasis: bool,
+    /// The SY's sample loop (`sample_loop.rs`): ring taps over the loop end, and strokes with a
+    /// decay field loop and fade. Opt-in (`--sample-loop-fw`).
+    pub sample_loop_fw: bool,
     strip_cache: Option<(StripKey, StripParams)>,
     ctrl_counter: u32,
     pub pulse_width: f32,
@@ -685,7 +694,7 @@ pub struct SynthLayer {
     pub vibrato_delay_sec: f32,
     /// Controller value `0..1` for `Wheel`/`Aftertouch`/`Pedal` vibrato modes.
     pub vibrato_ctrl: f32,
-    /// Opt-in `--synth-vibrato-law`: the firmware's depth and delay laws (`fw_vibrato.rs`,
+    /// Default since D1467 (`--legacy-synth-vibrato-law`): the firmware's depth and delay laws (`fw_vibrato.rs`,
     /// `docs/research/synth-vibrato-law.md`).
     pub fw_vibrato_law: bool,
     /// Live pitch-stick offset in cents, set by the engine pedal router (`0.0` = no bend).
@@ -751,6 +760,8 @@ pub struct SynthLayer {
     held_gains: [f32; 128],
     press_order: press_order::PressOrder,
     arp_active_notes: [Option<u8>; MAX_SYNTH_VOICES],
+    /// Extern mode: the arpeggiator records MIDI events (`arp_midi.rs`).
+    arp_midi: arp_midi::ArpMidi,
     arp_rng: u32,
     /// Gate, Pattern, KB Hold, KB Sync and Master Clock sync (`perf.rs`).
     pub perf: PerfState,
@@ -760,11 +771,20 @@ pub struct SynthLayer {
     /// Shared sinc kernels for `SAMPLES` playback, built at construction (TD-08).
     sinc_kernels: Arc<crate::sinc::SincKernelSet>,
 
-    // 16 Polyphonic Voices
-    voices: [SynthVoice; MAX_SYNTH_VOICES],
+    /// [`SYNTH_POOL_VOICES`] slots, of which [`Self::voice_limit`] are used (heap: see
+    /// `uni_stages`).
+    voices: Vec<SynthVoice>,
+    /// Opt-in `--synth-fw-voice-pool`, set with [`Self::set_fw_voice_pool`].
+    pub(crate) fw_voice_pool: bool,
+    /// Audio frame of the next sample, set by the engine each chunk (`voice_pool.rs`).
+    pub(crate) age_frame: u64,
+    /// Set while a note starts from inside the render (the arpeggiator).
+    age_in_render: bool,
     /// Per voice, the stage states of the other lane and oscillator under `stage_unison`
     /// (heap: too large for the layer value; allocated here, never on the audio path).
     uni_stages: Vec<[FwStageState; 3]>,
+    /// Frames rendered so far: the clock the idle stage lanes run on (`lane_phases.rs`).
+    lane_clock: u64,
 }
 
 impl SynthLayer {
@@ -777,6 +797,7 @@ impl SynthLayer {
             p_table: None,
             strip_stages: false,
             fw_filter_law: None,
+            fw_vibrato_law: false,
             super_lp24_scale: None,
             fw_resonance: false,
             fw_res_smooth: false,
@@ -813,6 +834,7 @@ impl SynthLayer {
             osc_ctrl_env_fw_velocity: false,
             mono_return_law: false,
             sample_deemphasis: false,
+            sample_loop_fw: false,
             ..Self::new(sample_rate)
         }
     }
@@ -885,6 +907,7 @@ impl SynthLayer {
             sample_pitch_fw: false,
             firmware_restrike: false,
             sample_deemphasis: true,
+            sample_loop_fw: false,
             osc_shape_category: false,
             strip_cache: None,
             ctrl_counter: 0,
@@ -947,7 +970,7 @@ impl SynthLayer {
             vibrato_depth_cents: 0.0,
             vibrato_delay_sec: 0.0,
             vibrato_ctrl: 0.0,
-            fw_vibrato_law: false,
+            fw_vibrato_law: true,
             bend_cents: 0.0,
             master_tune_cents: 0.0,
             vib_phase: 0.0,
@@ -982,14 +1005,19 @@ impl SynthLayer {
             held_gains: [1.0; 128],
             press_order: Default::default(),
             arp_active_notes: [None; MAX_SYNTH_VOICES],
+            arp_midi: Default::default(),
             arp_rng: 0xA341_316C,
             perf: PerfState::default(),
 
             sample_sound: None,
             sinc_kernels: sample_osc::shared_sinc_kernels(),
 
-            voices: [SynthVoice::default(); MAX_SYNTH_VOICES],
-            uni_stages: vec![Default::default(); MAX_SYNTH_VOICES],
+            voices: vec![SynthVoice::default(); SYNTH_POOL_VOICES],
+            fw_voice_pool: false,
+            age_frame: 0,
+            age_in_render: false,
+            uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],
+            lane_clock: 0,
         }
     }
 
@@ -1023,7 +1051,7 @@ mod tests {
     #[test]
     fn new_layer_has_all_voices_idle() {
         let s = SynthLayer::new(48_000.0);
-        assert_eq!(s.voices.len(), MAX_SYNTH_VOICES);
+        assert_eq!(s.voice_limit(), MAX_SYNTH_VOICES);
         assert!(s.voices.iter().all(|v| !v.active));
         assert_eq!(FM_RATIOS.len(), 16);
     }

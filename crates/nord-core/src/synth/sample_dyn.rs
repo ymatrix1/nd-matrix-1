@@ -145,6 +145,7 @@ mod tests {
             loop_end: None,
             loop_crossfade: 0,
             deemphasis: None,
+            decay_loop: None,
             fast_start: None,
         }
     }

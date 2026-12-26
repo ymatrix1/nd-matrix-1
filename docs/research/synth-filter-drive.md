@@ -35,6 +35,8 @@ The table at `DM(0xB02E8)` (index `floor(512 x)`, 1025 words, slope 1.568 at zer
 
 The Ladder24 curve fit is `a tanh(b1 u + b2 u^2 + b3 u^3)` per side, max error 0.0025 of full scale (`synth/fw_voice_drive.rs`). The table is not copied (D128).
 
+The same loop is where the amp gain multiplies the voice, before the table, with Drive 0 too ([synth-voice-output-stage](synth-voice-output-stage.md)).
+
 ## Port (opt-in `--synth-filter-drive`)
 
 `y = level * T(gain * x)` on the filter output **times the amp envelope and key velocity**, before the layer level, strip chain only. The first port applied the stage before the envelope (ASSUMED); the audio below refutes that.
@@ -82,7 +84,7 @@ A default flip changes every strip-chain Ladder24 layer, because the chip runs t
 ## Follow-ups
 
 - The comparison of the six programs above ran with the Ladder24 words on every type; its LP12 and LP24 rows are not re-run with the per-type words.
-- HighPass and BandPass: the 2nd harmonic gap above. LP and Ladder24: the level rise at Drive 3.
-- ASSUMED: the filter output is in the table's units and has the chip's polarity (the DC offset sign matches on LP24), and the engine's voice gain and filter type factor act after the stage.
+- Closed by [synth-pluck-drive-units](synth-pluck-drive-units.md) (the stage input was 0.4 of the chip level): the HighPass and BandPass 2nd harmonic gap and the level rise of LP and Ladder24 at Drive 3.
+- ASSUMED: the filter output (in chip units since [synth-pluck-drive-units](synth-pluck-drive-units.md)) has the chip's polarity (the DC offset sign matches on LP24), and the engine's voice gain and filter type factor act after the stage.
 - Not done: comparison with hardware, the chip's oversampling filters.
 - The second table next to it (`DM(0xC02DE)`) is the Ladder24 shaper.

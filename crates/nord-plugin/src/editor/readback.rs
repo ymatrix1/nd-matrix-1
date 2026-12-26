@@ -10,12 +10,14 @@
 //! in `ui_state` is panel-local and not mirrored yet (tracked in the editor spec).
 
 use super::index::ParamIndex;
-use super::map::DRAWBARS_A;
+use super::map::{enum_index, DRAWBARS_A};
+use crate::fx_selectors::{CabinetSel, ReverbColorSel};
 use crate::piano_params::{category_from_index, timbre_from_index, touch_from_index};
-use nord_core::fx::{Mod1Type, Mod2Type, ReverbModel};
+use nord_core::fx::{AmpCabinet, Mod1Type, Mod2Type, ReverbColor, ReverbModel};
 use nord_core::organ::{OrganModel, RotarySpeed};
 use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
 use nord_core::synth::SynthOscMode;
+use nord_gui::panel::ui_state::fx::{Tone, MOD1, MOD2, REVERB};
 use nord_gui::panel::Stage4PanelState;
 
 fn organ_model(i: i32) -> OrganModel {
@@ -77,9 +79,6 @@ pub fn sync_panel_from_params(idx: &ParamIndex, s: &mut Stage4PanelState) {
     }
     if let Some(v) = f("mod_wheel") {
         s.mod_wheel = v;
-    }
-    if let Some(v) = f("master_compressor") {
-        s.master_comp = v;
     }
     if let Some(fast) = b("rotary_speed_fast") {
         s.rotary_speed = if fast {
@@ -196,55 +195,113 @@ pub fn sync_panel_from_params(idx: &ParamIndex, s: &mut Stage4PanelState) {
             *slot = v;
         }
     }
-    sync_fx_focus(idx, s);
+    sync_fx_chains(idx, s);
     super::readback_menu::sync_menu_from_params(idx, &mut s.program_ui.menu);
 }
 
-/// Host layer number (`fx_*_{n}`) the modern effects bay's tab addresses (`modern_fx_slot`: its
-/// focus values are not classic slots, and Piano follows the Layer B focus).
-pub fn fx_focus_layer(focus: usize, piano_b: bool) -> u8 {
-    let slot = nord_gui::modern_ui::fx_focus::modern_fx_slot(focus, piano_b);
-    (nord_gui::audio::chain_of_slot(usize::from(slot)) + 1) as u8
+/// Core value whose host index is `i`, among `all`.
+fn selected<S: nih_plug::prelude::Enum + std::fmt::Debug, T: Copy + std::fmt::Debug>(
+    all: &[T],
+    i: f32,
+) -> Option<T> {
+    all.iter()
+        .copied()
+        .find(|k| enum_index::<S>(k) == Some(i.round()))
 }
 
-fn sync_fx_focus(idx: &ParamIndex, s: &mut Stage4PanelState) {
-    let n = Some(fx_focus_layer(s.fx_focus, s.fx_ui.piano_b));
-    let f = |family: &str| idx.shown_of(family, n);
-    for (slot, family) in [
-        (&mut s.eq_drive, "fx_drive"),
-        (&mut s.eq_bass, "fx_eq_bass"),
-        (&mut s.eq_mid, "fx_eq_mid"),
-        (&mut s.eq_mid_freq, "fxx_eq_mid_freq"),
-        (&mut s.eq_treble, "fx_eq_treble"),
-        (&mut s.delay_feedback, "fx_delay_fb"),
-        (&mut s.delay_mix, "fx_delay_mix"),
-        (&mut s.reverb_mix, "fx_rev_mix"),
-        (&mut s.mod1_rate, "fxsel_mod1_rate"),
-        (&mut s.mod1_amount, "fxx_mod1_amount"),
-        (&mut s.mod2_rate, "fxsel_mod2_rate"),
-        (&mut s.mod2_amount, "fxx_mod2_amount"),
-    ] {
-        if let Some(v) = f(family) {
-            *slot = v;
-        }
-    }
-    if let Some(v) = f("fx_delay_on") {
-        s.delay_on = v >= 0.5;
-    }
-    if let Some(v) = f("fxsel_mod1_type") {
-        s.mod1_type = mod1_type(v.round() as i32);
-        // Ring Mod shows its own pitch parameter on the RATE knob.
-        if s.mod1_type == nord_core::fx::Mod1Type::RingMod {
-            if let Some(c) = f("fxsel_mod1_carrier") {
-                s.mod1_rate = c;
+/// The Effects bay's view of every FX slot, from that layer's host parameters.
+fn sync_fx_chains(idx: &ParamIndex, s: &mut Stage4PanelState) {
+    for (slot, c) in s.fx_ui.chains.iter_mut().enumerate() {
+        let n = Some((nord_gui::audio::chain_of_slot(slot) + 1) as u8);
+        let f = |family: &str| idx.shown_of(family, n);
+        let b = |family: &str| idx.shown_of(family, n).map(|v| v >= 0.5);
+        for (field, family) in [
+            (&mut c.drive, "fx_drive"),
+            (&mut c.bass, "fx_eq_bass"),
+            (&mut c.mid, "fx_eq_mid"),
+            (&mut c.mid_freq, "fxx_eq_mid_freq"),
+            (&mut c.treble, "fx_eq_treble"),
+            (&mut c.feedback, "fx_delay_fb"),
+            (&mut c.delay_mix, "fx_delay_mix"),
+            (&mut c.tempo_ms, "fx_delay_ms"),
+            (&mut c.reverb_mix, "fx_rev_mix"),
+            (&mut c.mod1_rate, "fxsel_mod1_rate"),
+            (&mut c.mod1_amount, "fxx_mod1_amount"),
+            (&mut c.mod2_rate, "fxsel_mod2_rate"),
+            (&mut c.mod2_amount, "fxx_mod2_amount"),
+            (&mut c.comp_amount, "fx_comp_amt"),
+        ] {
+            if let Some(v) = f(family) {
+                *field = v;
             }
         }
-    }
-    if let Some(v) = f("fxsel_mod2_type") {
-        s.mod2_type = mod2_type(v.round() as i32);
-    }
-    if let Some(v) = f("fxsel_rev_model") {
-        s.reverb_model = reverb_model(v.round() as i32);
+        for (field, family) in [
+            (&mut c.delay_on, "fx_delay_on"),
+            (&mut c.ping_pong, "fxsel_delay_pp"),
+            (&mut c.analog, "fxx_delay_analog"),
+            (&mut c.comp_on, "fx_comp_on"),
+            (&mut c.comp_fast, "fxsel_comp_fast"),
+            (&mut c.rev_alt, "fxz_rev_var"),
+            (&mut c.amp_variation, "fxx_amp_variation"),
+        ] {
+            if let Some(v) = b(family) {
+                *field = v;
+            }
+        }
+        if let Some(v) = f("fxsel_mod1_type") {
+            let kind = mod1_type(v.round() as i32);
+            c.mod1_on = kind != Mod1Type::Off;
+            if let Some(i) = MOD1.iter().position(|m| m.engine == Some(kind)) {
+                c.mod1_sel = i;
+            }
+            // Ring Mod shows its own pitch parameter on the RATE knob.
+            if kind == Mod1Type::RingMod {
+                if let Some(hz) = f("fxsel_mod1_carrier") {
+                    c.mod1_rate = hz;
+                }
+            }
+        }
+        if let Some(v) = f("fxsel_mod2_type") {
+            let kind = mod2_type(v.round() as i32);
+            c.mod2_on = kind != Mod2Type::Off;
+            if let Some(i) = MOD2.iter().position(|m| m.engine == Some(kind)) {
+                c.mod2_sel = i;
+            }
+        }
+        if let Some(v) = f("fxsel_rev_model") {
+            let model = reverb_model(v.round() as i32);
+            c.reverb_on = model != ReverbModel::Off;
+            if let Some(i) = REVERB.iter().position(|r| r.engine == Some(model)) {
+                c.rev_sel = i;
+            }
+        }
+        let colors = [ReverbColor::Normal, ReverbColor::Bright, ReverbColor::Dark];
+        if let Some(v) =
+            f("fxsel_rev_color").and_then(|v| selected::<ReverbColorSel, _>(&colors, v))
+        {
+            c.rev_tone = match v {
+                ReverbColor::Bright => Tone::Bright,
+                ReverbColor::Dark => Tone::Dark,
+                _ => Tone::Normal,
+            };
+        }
+        let cabinets = [
+            AmpCabinet::Off,
+            AmpCabinet::Twin,
+            AmpCabinet::Jc,
+            AmpCabinet::Small,
+            AmpCabinet::ToRotary,
+            AmpCabinet::LpFilter,
+            AmpCabinet::HpFilter,
+        ];
+        if let Some(v) = f("fxsel_cabinet").and_then(|v| selected::<CabinetSel, _>(&cabinets, v)) {
+            c.cabinet = v;
+        }
+        // there is no Amp ON parameter: the unit is on when it does something
+        if f("fx_drive").is_some() {
+            c.amp_on =
+                c.cabinet != AmpCabinet::Off || [c.drive, c.bass, c.mid, c.treble] != [0.0; 4];
+        }
     }
     sync_rack_on(idx, s);
 }
@@ -409,16 +466,28 @@ mod tests {
             fx_focus: 0,
             ..Default::default()
         };
-        let want = fx_focus_layer(s.fx_focus, s.fx_ui.piano_b) as usize;
-        p.layer_fx_selectors.layers[want - 1].mod1_carrier_hz = carrier("c", 1234.0);
-        sync_fx_focus(&ParamIndex::new(&p), &mut s);
+        p.layer_fx_selectors.layers[0].mod1_carrier_hz = carrier("c", 1234.0);
+        sync_fx_chains(&ParamIndex::new(&p), &mut s);
         assert!(
-            (s.mod1_rate - 4.0).abs() < 1e-3,
+            (s.fx_ui.chains[0].mod1_rate - 4.0).abs() < 1e-3,
             "an LFO type shows the rate"
         );
-        p.layer_fx_selectors.layers[want - 1].mod1_type = EnumParam::new("t", Mod1Sel::RingMod);
-        sync_fx_focus(&ParamIndex::new(&p), &mut s);
-        assert!((s.mod1_rate - 1234.0).abs() < 0.5, "{}", s.mod1_rate);
+        p.layer_fx_selectors.layers[0].mod1_type = EnumParam::new("t", Mod1Sel::RingMod);
+        sync_fx_chains(&ParamIndex::new(&p), &mut s);
+        let rate = s.fx_ui.chains[0].mod1_rate;
+        assert!((rate - 1234.0).abs() < 0.5, "{rate}");
+    }
+
+    #[test]
+    fn every_fx_slot_shows_its_own_layers_parameters() {
+        use nih_plug::prelude::BoolParam;
+        let mut p = crate::params::Stage4Params::default();
+        let mut s = Stage4PanelState::default();
+        // chain 2 (layer 3) is Piano A, slot 1
+        p.layer_fx.layers[2].delay_enabled = BoolParam::new("t", true);
+        sync_fx_chains(&ParamIndex::new(&p), &mut s);
+        let on: Vec<bool> = s.fx_ui.chains.iter().map(|c| c.delay_on).collect();
+        assert_eq!(on, [false, true, false, false, false, false]);
     }
 
     #[test]
@@ -450,14 +519,5 @@ mod tests {
             !s.fx_ui.chains[0].rack_on,
             "Organ B off must show the Organ slot off"
         );
-    }
-
-    #[test]
-    fn fx_focus_uses_the_chain_of_the_slot() {
-        assert_eq!(fx_focus_layer(0, false), 1, "Org");
-        assert_eq!(fx_focus_layer(1, false), 3, "Pno = Piano A");
-        assert_eq!(fx_focus_layer(1, true), 4, "Pno, Layer B");
-        assert_eq!(fx_focus_layer(2, false), 5, "Syn = Synth A, not Piano B");
-        assert_eq!(fx_focus_layer(5, false), 5, "Grp S");
     }
 }

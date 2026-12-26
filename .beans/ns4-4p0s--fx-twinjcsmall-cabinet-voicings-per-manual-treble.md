@@ -1,11 +1,11 @@
 ---
 # ns4-4p0s
 title: 'FX: Twin/JC/Small cabinet voicings per manual (treble boost, variations) and TO ROTARY routing'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-12T03:26:34Z
-updated_at: 2026-12-23T16:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-trkb
 ---
 
@@ -21,3 +21,7 @@ Manual p.51-52: Twin and JC boost treble (non-variation especially); variations 
 - [x] Voicings follow the manual direction (Twin/JC treble shelf, variations modelled); magnitudes ASSUMED. TO ROTARY routing still open.
 
 (2026-12-23: no open PR or session covers this; text not re-audited.)
+
+2026-12-24: `TO ROTARY routing still open` contradicts the ticked box: the route is in `crates/nord-core/src/engine/mix.rs:75` and `--fx-to-rotary-bypass` covers the drive under it. The voicing fit to hardware clips stays open.
+
+2026-12-26 sweep: left: compare the Twin, JC and Small cabinets with hardware clips. TO ROTARY is done. The `ASSUMED` values in `crates/nord-core/src/fx/amp_eq.rs` run only with the firmware amp off: the default path runs the firmware cabinets ([fx-cabinet-direction](../docs/research/fx-cabinet-direction.md)), and the manual direction is pinned by a test.

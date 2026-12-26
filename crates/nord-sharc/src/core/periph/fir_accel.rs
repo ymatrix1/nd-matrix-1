@@ -45,6 +45,10 @@ pub struct FirAccel {
     pub runs: u32,
     /// Total scalar output samples written across all TCB runs.
     pub outputs: u64,
+    /// Record a kick instead of running the chain: for a chip whose chain lies in both cores'
+    /// memory, where the owner of both runs it ([`Self::take_kick`], [`Self::run_chain`]).
+    pub deferred: bool,
+    kick: Option<u32>,
 }
 
 impl FirAccel {
@@ -72,8 +76,14 @@ impl FirAccel {
                 self.ctl1 = v;
                 let en = (v & CTL1_EN) != 0;
                 let dma_en = (v & CTL1_DMAEN) != 0;
-                if en && dma_en && !prev_dma {
-                    let channels = ((v >> 1) & 0x1F) + 1;
+                let channels = ((v >> 1) & 0x1F) + 1;
+                if self.deferred {
+                    // the other core's write clears `DMAEN` in between, which this model does not
+                    // see: every enabled write is a kick
+                    if en && dma_en {
+                        self.kick = Some(channels);
+                    }
+                } else if en && dma_en && !prev_dma {
                     self.run_chain(channels, bus);
                 }
             }
@@ -81,7 +91,13 @@ impl FirAccel {
         }
     }
 
-    fn run_chain(&mut self, channels: u32, bus: &mut dyn Bus) {
+    /// The channel count of a kick recorded in [`Self::deferred`] mode, once.
+    pub fn take_kick(&mut self) -> Option<u32> {
+        self.kick.take()
+    }
+
+    /// Runs up to `channels` TCBs from `FIR0_CHNPTR`, leaving the pointer at the next one.
+    pub fn run_chain(&mut self, channels: u32, bus: &mut dyn Bus) {
         self.runs += 1;
         for _ in 0..channels {
             let Some(next_cp) = self.run_tcb(bus) else {
@@ -211,6 +227,22 @@ mod tests {
         for (k, w) in words.into_iter().enumerate() {
             m.write32(base + k as u32, w);
         }
+    }
+
+    #[test]
+    fn a_deferred_accelerator_records_every_enabled_write_and_runs_nothing() {
+        let mut m = Mem::default();
+        let mut f = FirAccel {
+            deferred: true,
+            ..FirAccel::default()
+        };
+        for _ in 0..2 {
+            f.write(CTL1, 0x117, &mut m);
+            assert_eq!(f.take_kick(), Some(12));
+            assert_eq!(f.take_kick(), None);
+        }
+        f.write(CTL1, 0x17, &mut m);
+        assert_eq!((f.take_kick(), f.runs), (None, 0));
     }
 
     #[test]

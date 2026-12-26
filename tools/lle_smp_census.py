@@ -40,6 +40,7 @@ import lle_census_routing as routing
 import lle_parity_census as c
 import lle_program_census as census
 import lle_silent_causes as lsc
+import lle_tiers
 import program_expect as pe
 
 TAG = "smp"
@@ -76,8 +77,10 @@ def run_program(args: argparse.Namespace, prog: dict) -> None:
 
     sid = census.slug(prog["entry"])
     world = args.work / sid
-    if (world / "done").exists():
+    if lle_tiers.marker_current(world / "done"):
         return
+    # the WAVs are replaced below: a run that fails must not leave the job done
+    (world / "done").unlink(missing_ok=True)
     pfile = args.work / "progs" / f"{sid}.ns4p"
     pfile.parent.mkdir(parents=True, exist_ok=True)
     ns4 = args.bin / "ns4"
@@ -134,7 +137,7 @@ def run_program(args: argparse.Namespace, prog: dict) -> None:
         npno.unlink(missing_ok=True)
     if failed:
         raise SystemExit(f"{prog['entry']}: {'; '.join(failed)} (no done marker, rerun retries)")
-    (world / "done").write_text("ok\n")
+    (world / "done").write_text(lle_tiers.done_text())
 
 
 def status_of_row(route: dict, row: dict | None) -> str:

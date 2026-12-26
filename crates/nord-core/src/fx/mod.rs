@@ -60,12 +60,15 @@ mod fw_eq_words;
 mod fw_ext40;
 mod fw_flang;
 pub mod fw_leslie;
+mod fw_leslie_access;
 mod fw_leslie_cab;
 mod fw_leslie_callee;
 mod fw_leslie_core;
 mod fw_leslie_data_a;
 mod fw_leslie_data_b;
 mod fw_leslie_data_c;
+mod fw_leslie_eq_cabinet;
+mod fw_leslie_eq_cascade;
 mod fw_leslie_main_a;
 mod fw_leslie_main_b;
 mod fw_leslie_main_c;
@@ -142,6 +145,7 @@ mod mod1_rate;
 mod mod1_rate_morph;
 mod mod2_spin;
 mod modulation;
+mod output_limiter;
 mod reverb;
 mod reverb_variation;
 mod sharing;
@@ -196,6 +200,8 @@ mod tests_fw_eq_chain;
 mod tests_fw_eq_memo;
 #[cfg(test)]
 mod tests_fw_leslie_data;
+#[cfg(test)]
+mod tests_fw_leslie_eq;
 #[cfg(test)]
 mod tests_fw_leslie_golden;
 #[cfg(test)]
@@ -383,6 +389,9 @@ pub struct LayerFxChain {
     pub mod1_ped: bool,
     /// Wah PED position `0..=1` (pedal / Rate knob; ASSUMED 0.5 centre default).
     pub mod1_ped_pos: f32,
+    /// The loaded program's unit is a Pump PED (`kFx1Type` 11). Kept apart from the firmware words,
+    /// which a rate edit clears.
+    pub pump_ped_unit: bool,
     /// Master Clock sync of the Mod 1 rate (A-Pan / Trem / Wah / Pump, manual p.50): beats per cycle; `Some` overrides
     /// `mod1_rate_hz` with `bpm / 60 / beats` Hz. Not used by Ring Mod (pitch). Default `None`.
     pub mod1_sync_beats: Option<f32>,
@@ -654,6 +663,7 @@ impl LayerFxChain {
             mod1_variation: false,
             mod1_ped: false,
             mod1_ped_pos: 0.5,
+            pump_ped_unit: false,
             mod1_sync_beats: None,
             mod1_program_beats: None,
             mod2_type: Mod2Type::Off,

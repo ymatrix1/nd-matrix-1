@@ -48,15 +48,19 @@ def test_shape_is_relative_to_the_key():
     assert cap.shape(found, 36) == [(1, -12, 0), (1, 0, 12), (2, 0, 0), (2, 12, 0)]
 
 
-def test_level_parts_split_the_two_drawbars_and_reject_a_cross_term():
-    table = {(a, b): [3 + 10 * a, a * a + 2 * b] for a in (0, 1, 2) for b in (0, 1, 2)}
-    assert cap.level_parts(table) == [
-        (3, [0, 10, 20], [0, 0, 0]),
-        (0, [0, 1, 4], [0, 2, 4]),
-    ]
-    table[2, 2] = [23, 9]
-    with pytest.raises(ValueError, match="entry 1 at"):
-        cap.level_parts(table)
+def test_level_errors_count_levels_off_the_closed_form():
+    table = {pair: sum(cap.oa.levels(*pair), []) for pair in ((0, 0), (8, 8), (3, 6))}
+    assert cap.level_errors(table) == 0
+    table[3, 6][4] += 1
+    assert cap.level_errors(table) == 1
+
+
+def test_weight_errors_check_sixteen_taper_level():
+    taper = [[2] * cap.oa.TAPER_PARTIALS for _ in range(cap.oa.TAPER_KEYS)]
+    level = cap.oa.levels(8, 8)[0][0]
+    good = cap.Partial(36, 1.0, 1, 0, 16 * 2 * level / 2**23)
+    assert cap.weight_errors({24: ([good], {})}, taper) == 0
+    assert cap.weight_errors({24: ([good._replace(weight=0.5)], {})}, taper) == 1
 
 
 def test_linearity_error_compares_weights_per_level_unit():
@@ -77,22 +81,14 @@ def test_sum_error_counts_words_off_the_sum_of_the_keys():
     assert cap.sum_error({1: 0.75}, singles) == (1, 0.25)
 
 
-def test_csv_lines_list_partials_and_level_parts():
+def test_key_lines_list_positions_only():
     found, gains = cap.partials(STREAM)
     lines = cap.key_lines({36: (found, gains)})
-    assert lines[0] == "key,entry,wheel,wheel_weight_bits,window,index,weight_bits"
-    assert lines[1] == "36,0,24,0x3f000000,1,12,0x3e800000"
+    assert lines[0] == "key,entry,wheel,window,index"
+    assert lines[1] == "36,0,24,1,12"
     assert len(lines) == 5
-    assert cap.level_lines([(3, [0, 1], [0, 2])]) == [
-        "entry,drawbar,position,level",
-        "0,base,0,3",
-        "0,16,0,0",
-        "0,16,1,1",
-        "0,8,0,0",
-        "0,8,1,2",
-    ]
 
 
-def test_the_parser_takes_the_two_outputs():
-    a = cap.build_parser().parse_args(["c", "s", "k", "--keys", "a.csv", "--levels", "b.csv"])
-    assert (a.keys.name, a.levels.name) == ("a.csv", "b.csv")
+def test_the_parser_takes_the_keys_output():
+    a = cap.build_parser().parse_args(["c", "s", "k", "--keys", "a.csv"])
+    assert a.keys.name == "a.csv"

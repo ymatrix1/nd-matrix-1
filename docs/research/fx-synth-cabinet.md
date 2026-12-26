@@ -114,6 +114,22 @@ python tools/fx_stage_order.py DIR/wav/pno-key_1500 --script fx1.script
 python tools/fx_synth_cab_chain.py FX/core1_sram.bin fx1.script --work /tmp/cab
 ```
 
+## 7. The FIR0 kick under the LLE engine (opt-in `NS4_LLE_FX_FIR=1`)
+
+The engine runs the two FX cores as separate chips with private memories and peripherals, so the shared FIR0 needed three pieces (`crates/nord-lle/src/fx_fir.rs`):
+
+| Piece | Finding | Model |
+|---|---|---|
+| The chain | Core 1 writes `FIR0_CHNPTR` (`0x0A0B08F4`) once; core 2 writes `FIR0_CTL1 = 0x117`. Each core's last TCB (`DM(0xB0D15)`) points at the other core's head. | Core 2's kick is recorded (`FirAccel::deferred`) and run after its pass over both memories; the two link words are written before the run. |
+| Core 2's gate | Core 2 (`0x2425CC..0x2425EE`) waits until `DM(0x282C0504) & 7 == DM(0xB0141) - 1`, then copies the peer word into `DM(0xB0141)` and kicks when `peer & 7 == 0`. `0x282C0504` is core 1's `DM(0xB0141)`, which counts 8 down to 1. | Before each core 2 pass core 1's counter is presented at the window address and core 2's own copy is set to `(peer & 7) + 1`. |
+| The stand-in | `FxPeer` cycles 0, then 1..7, so `peer & 7 == 0` happens only on pass 0 and the chain ran once. | Switched off for `fx2` under the model. |
+
+Measured (`lle_golden`, `pno-key`, 1,500 ticks, `NS4_LLE_BOOT_POOLS=1`, J3 Soul Lead world): **85 chain runs, 32,640 output samples** with the model; 1 chain run with the real counter left to the stand-in. The engine's outputs stay silent on this scenario in both cases (no FX input), so the FIR's audio is **not** compared here; section 6 covers the cabinet level through the standalone chain. The threaded and tiered buses run no device hook.
+
+```
+NS4_LLE_FX_FIR=1 NS4_LLE_BOOT_POOLS=1 lle_golden --dir DIR --scenario pno-key --ticks 1500 --write --pins OUT
+```
+
 ## Implications
 
 - `--fx-synth-cab` (`FirmwareFx::synth_cab`, opt-in) gives the synth layers this cabinet. It needs `NS4_WAVE_TABLES`. Default audio is unchanged. Where the switch is set without the parser and no file is usable, the synth layers keep the organ and piano cabinet and `Stage4Engine::synth_cab_missing` reports it. A warning is printed once on the setup paths only; `apply_exact` (standalone, plugin) does not warn, so a host must read the query.

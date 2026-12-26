@@ -192,6 +192,14 @@ impl ProgramUi {
             };
             return Vec::new();
         }
+        let mut out = self.leave_live();
+        self.screen = Screen::Home;
+        out.extend(self.select_loc(self.browse.with_button(n)));
+        out
+    }
+
+    /// Ends Live Mode before a bank program is loaded, saving the slot being left.
+    pub(super) fn leave_live(&mut self) -> Vec<AudioCommand> {
         let mut out = Vec::new();
         if self.live.is_active() {
             self.live.edited();
@@ -199,8 +207,6 @@ impl ProgramUi {
                 out.push(cmd(self.request_snapshot(PendingSnapshot::Live(slot))));
             }
         }
-        self.screen = Screen::Home;
-        out.extend(self.select_loc(self.browse.with_button(n)));
         out
     }
 

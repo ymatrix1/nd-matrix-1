@@ -9,7 +9,7 @@
 //!   ([`super::fw_velocity::effective_g`]: `g`, and 128 for `g = 127`). Positive words, the
 //!   filter chain, the oscillator chain, the decay and the release are not scaled. A harder key
 //!   (larger `g`) therefore attacks faster; a soft key attacks up to 128 / `G` slower in index.
-//! * **Decay sustain level.** The decay record of every chain stops at `thr = 0.5`; the value is
+//! * **Decay sustain level (oracle only; the full machine rewrites it, D1525).** The decay record of every chain stops at `thr = 0.5`; the value is
 //!   the image default (`DM(0xC0DCE`), never written by the ARM in the recall or key streams) and
 //!   does not depend on the rate word, `g` or the key.
 //!

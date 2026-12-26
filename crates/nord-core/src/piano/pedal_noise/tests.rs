@@ -208,3 +208,39 @@ fn a_recalled_layer_does_not_replay_the_old_rumble() {
     e.swap_state(&mut swapped, StateMask::ALL);
     assert!(quiet(&e.piano_a.pedal_model));
 }
+
+/// Level in dB of `len` frames from `from` after a pedal movement of `voicing`.
+fn level(voicing: Voicing, down: bool, from: usize, len: usize) -> f32 {
+    let mut m = PedalNoise::new(FS, 9);
+    m.set_voicing(voicing);
+    if !down {
+        m.damper(true);
+        m.silence();
+    }
+    m.damper(down);
+    let out = render(&mut m, from + len);
+    10.0 * (energy(&out[from..]) / len as f32 + 1e-20).log10()
+}
+
+#[test]
+fn the_salamander_voicing_has_the_recorded_balance() {
+    for down in [true, false] {
+        let drop =
+            level(Voicing::Default, down, 0, 14_400) - level(Voicing::Salamander, down, 0, 14_400);
+        assert!(drop > 10.0, "down {down}: {drop} dB quieter");
+    }
+    // Pedal down keeps ringing: the recordings lose only a few dB in the first two seconds.
+    let fall = |v| level(v, true, 4800, 4800) - level(v, true, 96_000, 4800);
+    assert!(fall(Voicing::Salamander) < 15.0);
+    assert!(fall(Voicing::Default) > 30.0);
+}
+
+#[test]
+fn changing_the_voicing_stops_the_sound_and_keeps_the_seed() {
+    let mut m = PedalNoise::new(FS, 6);
+    m.damper(true);
+    render(&mut m, 4800);
+    m.set_voicing(Voicing::Salamander);
+    assert!(!m.sounding());
+    assert_eq!((m.seed(), m.voicing()), (6, Voicing::Salamander));
+}

@@ -56,5 +56,6 @@ fn the_key_up_amplitude_is_the_record_level_word() {
             note.amp
         );
         assert_eq!(up.gain, note.gain, "no other factor on the key-up");
+        assert!(up.record_key_up, "the 0.24 s decay goes with the record");
     }
 }

@@ -8,7 +8,6 @@
 use super::layout::{Layout, REAL_IMAGE_MIN};
 use super::sysbus::{COMM_COUNT, FAKE_BASE, PORT1_BASE, PORT2_BASE};
 use super::{Hook, Machine, Stop, LOW_MEMORY, SENTINEL, STACK_TOP};
-use crate::cpu::Bus;
 
 /// VERIFIED: load address of `bank0_CODE.bin` = the `target_address` of the CODE segment in the OS
 /// container (v1.66 and v1.68, `ns4 inspect <container> --verify`), the EMIFB SDRAM base of data
@@ -192,35 +191,6 @@ impl Machine {
         }
         stop
     }
-
-    /// Run the registered handler of system interrupt `irq` as a call (`arm_steady.inject_irq`).
-    pub fn inject_irq(&mut self, irq: u32) -> u32 {
-        if self.cpu.irq_off {
-            self.irq_while_masked += 1;
-        }
-        let handler = self.bus.read32(self.layout.irq_table + 4 * irq);
-        if handler != 0 {
-            let saved = self.bus.tick_step;
-            if saved == 0 && self.irq_tick_step != 0 {
-                // continue from the word the firmware holds, then count per read
-                let a = super::sysbus::TICK_ADDRESS;
-                self.bus.tick_t =
-                    u64::from(self.bus.mem.read32(a)) | u64::from(self.bus.mem.read32(a + 4)) << 32;
-                self.bus.tick_step = self.irq_tick_step;
-                self.bus.irq_t0 = Some(self.bus.tick_t);
-            }
-            let (_, stop) = self.call_preserving(handler, &[], 2_000_000);
-            if stop != Stop::Until {
-                self.irq_unfinished += 1;
-            }
-            if saved == 0 && self.irq_tick_step != 0 {
-                // the counter keeps what the handler saw: the main line reads it afterwards
-                self.bus.tick_step = 0;
-                self.bus.irq_t0 = None;
-            }
-        }
-        handler
-    }
 }
 
 #[cfg(test)]
@@ -259,57 +229,6 @@ mod tests {
     }
 
     #[test]
-    fn a_timer_handler_that_does_not_return_in_its_budget_is_counted() {
-        let run = |first_word: u32| {
-            let mut m = Machine::new();
-            m.bus.mem.write32(0xC000_0000, first_word);
-            m.bus
-                .mem
-                .write32(m.layout.irq_table + 4 * TIMER_IRQ, 0xC000_0000);
-            m.inject_irq(TIMER_IRQ);
-            m.irq_unfinished
-        };
-        assert_eq!(run(0xE12F_FF1E), 0, "`bx lr` returns at once");
-        assert_eq!(
-            run(0xEAFF_FFFE),
-            1,
-            "`b .` is abandoned at the 2,000,000 cap"
-        );
-    }
-
-    #[test]
-    fn the_tick_word_counts_inside_an_interrupt_only_when_asked() {
-        let run = |step: u64| {
-            let mut m = Machine::new();
-            let words = [
-                0xE59F_1008u32,
-                0xE591_0000,
-                0xE591_2000,
-                0xE12F_FF1E,
-                0x8000_1DC0,
-            ];
-            for (i, w) in words.iter().enumerate() {
-                m.bus.mem.write32(0xC000_0000 + 4 * i as u32, *w);
-            }
-            m.bus
-                .mem
-                .write32(m.layout.irq_table + 4 * TIMER_IRQ, 0xC000_0000);
-            m.bus.mem.write32(0x8000_1DC0, 100);
-            m.bus.tick_step = 0;
-            m.irq_tick_step = step;
-            m.inject_irq(TIMER_IRQ);
-            (m.bus.tick_t, m.bus.tick_step)
-        };
-        assert_eq!(run(0).1, 0);
-        assert_eq!(run(0).0, 0, "frozen: the word is never advanced");
-        assert_eq!(
-            run(5),
-            (110, 0),
-            "two reads of 5 from the held 100, then frozen again"
-        );
-    }
-
-    #[test]
     fn run_chunked_zeroes_low_memory_between_chunks_and_stops_at_pc() {
         let mut m = tiny();
         m.guard_null_calls();
@@ -340,40 +259,6 @@ mod tests {
     }
 
     #[test]
-    fn inject_irq_calls_the_registered_handler_and_restores_state() {
-        let mut m = tiny();
-        // handler at 0xC0000100: add r4,r4,#1 ; bx lr   (r4 is callee-saved here: prove restore)
-        m.bus.mem.write32(0xC000_0100, 0xE284_4001);
-        m.bus.mem.write32(0xC000_0104, 0xE12F_FF1E);
-        m.write32(Layout::V166.irq_table + 4 * TIMER_IRQ, 0xC000_0100);
-        m.cpu.r = [0; 16];
-        m.cpu.r[4] = 10;
-        m.cpu.r[13] = 0x7000_8000;
-        m.cpu.r[15] = 0xC000_0000;
-        assert_eq!(m.inject_irq(TIMER_IRQ), 0xC000_0100);
-        assert_eq!(
-            (m.reg(4), m.reg(13), m.reg(15)),
-            (10, 0x7000_8000, 0xC000_0000)
-        );
-        assert_eq!(m.cpu.insns, 2);
-    }
-
-    #[test]
-    fn an_unreadable_real_size_image_is_refused_with_the_reason() {
-        let mut m = Machine::new();
-        let err = m.prepare(&vec![0u8; REAL_IMAGE_MIN], &[]).unwrap_err();
-        assert_eq!(err, Stop::UnknownImage);
-        assert!(!m.layout_known);
-        let why = m.stop_reason(err);
-        assert!(
-            why.contains("unsupported Nord OS image") && why.contains("flow_control"),
-            "{why}"
-        );
-        // other stops keep their plain description
-        assert_eq!(m.stop_reason(Stop::Budget), "Budget");
-    }
-
-    #[test]
     fn a_short_stub_keeps_the_default_layout_without_an_error() {
         let mut m = Machine::new();
         m.load_firmware(&[0u8; 16], &[]);
@@ -400,5 +285,20 @@ mod tests {
             assert_eq!(m.read32(known.port_object_ptr), FAKE_BASE);
             assert_eq!(m.hooks[&known.flow_control], Hook::Return(1));
         }
+    }
+
+    #[test]
+    fn an_unreadable_real_size_image_is_refused_with_the_reason() {
+        let mut m = Machine::new();
+        let err = m.prepare(&vec![0u8; REAL_IMAGE_MIN], &[]).unwrap_err();
+        assert_eq!(err, Stop::UnknownImage);
+        assert!(!m.layout_known);
+        let why = m.stop_reason(err);
+        assert!(
+            why.contains("unsupported Nord OS image") && why.contains("flow_control"),
+            "{why}"
+        );
+        // other stops keep their plain description
+        assert_eq!(m.stop_reason(Stop::Budget), "Budget");
     }
 }

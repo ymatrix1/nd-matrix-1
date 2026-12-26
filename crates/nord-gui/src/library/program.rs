@@ -107,7 +107,7 @@ impl BackupLibraryState {
         panel: &mut Stage4PanelState,
         audio: &AudioHandle,
     ) {
-        self.invalidate_sample_presets();
+        self.invalidate_pending_sounds();
         let Some((path, archive, real)) = self.source_of(entry_name) else {
             self.error_message = Some("Open an .ns4b archive first".to_string());
             return;

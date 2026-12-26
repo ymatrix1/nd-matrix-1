@@ -6,6 +6,7 @@
 mod board;
 pub mod boot;
 pub mod consumer;
+pub mod dsp_live;
 pub mod dsp_return;
 mod fastrun;
 #[cfg(test)]
@@ -17,6 +18,7 @@ pub mod grouper;
 mod hooks;
 pub mod i2c;
 pub mod idle;
+pub mod irq;
 pub mod layout;
 pub mod library;
 pub mod metrics;
@@ -105,11 +107,23 @@ pub struct Machine {
     /// Counts the tick word advances per read while an injected interrupt runs (0 = frozen, the
     /// default): the real timer keeps counting inside the handler, the emulator's word does not.
     pub irq_tick_step: u64,
-    /// Interrupts injected with the CPSR I bit set (`inject_irq` ignores it, as Python does).
+    /// Opt-in (`irq.rs`): an interrupt injected while masked stays pending (default off).
+    pub irq_defer: bool,
+    /// Pending interrupts, one bit per system interrupt number.
+    pub irq_pending: u128,
+    /// Injections that became pending ([`Machine::irq_defer`]); merged ones are not counted.
+    pub irq_deferred: u64,
+    /// An interrupt handler is running: nothing pending is delivered inside it.
+    pub(crate) irq_serving: bool,
+    /// Interrupts injected with the CPSR I bit set (by default `inject_irq` ignores it, as Python
+    /// does).
     pub irq_while_masked: u64,
     /// Injected handlers abandoned at their cap ([`Machine::inject_irq`]); memory keeps their
     /// state. A counter only.
     pub irq_unfinished: u64,
+    /// Injected handlers that used up their cap on the frozen tick word and were resumed with it
+    /// counting ([`Machine::inject_irq`]). A counter only.
+    pub irq_time_resumed: u64,
     pub null_guard: bool,
     /// Address that stops `run_idle_skip` before executing it (boot to the main loop).
     pub stop_pc: Option<u32>,
@@ -161,8 +175,13 @@ impl Machine {
             call_captures: Default::default(),
             wfi: 0,
             irq_tick_step: 0,
+            irq_defer: false,
+            irq_pending: 0,
+            irq_deferred: 0,
+            irq_serving: false,
             irq_while_masked: 0,
             irq_unfinished: 0,
+            irq_time_resumed: 0,
             null_guard: false,
             stop_pc: None,
             dsp_return: None,
@@ -232,6 +251,11 @@ impl Machine {
         let stop = stop_pc.unwrap_or(u32::MAX);
         let mut spin = 0u32;
         let reason = loop {
+            if self.irq_deliverable() {
+                self.deliver_pending_irq();
+                page = u32::MAX;
+                continue;
+            }
             if self.cpu.insns >= limit {
                 break Stop::Budget;
             }
@@ -256,7 +280,9 @@ impl Machine {
                 continue;
             }
             spin = 0;
-            if self.predecode && !hooked && !self.cpu.thumb && pc & 3 == 0 {
+            // a pending interrupt needs the mask looked at after every instruction
+            let step_only = self.irq_pending != 0 && !self.irq_serving;
+            if self.predecode && !step_only && !hooked && !self.cpu.thumb && pc & 3 == 0 {
                 if let Some(f) = self.run_cached(limit, until, stop) {
                     break Stop::Fault(f);
                 }
@@ -265,6 +291,10 @@ impl Machine {
             self.bus.pc = pc;
             self.stats.plain_steps += 1;
             if let Err(f) = self.cpu.step(&mut self.bus) {
+                // a pending interrupt wakes a WFI, masked or not (ARM926 TRM)
+                if f == Fault::Wfi && step_only {
+                    continue;
+                }
                 break Stop::Fault(f);
             }
         };
@@ -312,19 +342,29 @@ impl Machine {
     /// CPSR afterwards (`arm_steady.call_preserving`): the call uses the stack below the current sp.
     pub fn call_preserving(&mut self, addr: u32, args: &[u32], max: u64) -> (u32, Stop) {
         let saved = self.cpu.clone();
-        self.cpu.r[13] = saved.r[13].wrapping_sub(0x800) & !7;
+        self.enter_call(addr, args);
+        let (_, stop) = self.run(max, SENTINEL, None);
+        let ret = self.cpu.r[0];
+        self.leave_call(saved);
+        (ret, stop)
+    }
+
+    /// Sets the CPU up for a call of `addr` on a stack below the current one.
+    fn enter_call(&mut self, addr: u32, args: &[u32]) {
+        self.cpu.r[13] = self.cpu.r[13].wrapping_sub(0x800) & !7;
         self.cpu.r[14] = SENTINEL;
         for (i, a) in args.iter().take(4).enumerate() {
             self.cpu.r[i] = *a;
         }
         self.cpu.thumb = addr & 1 != 0;
         self.cpu.r[15] = addr & !1;
-        let (_, stop) = self.run(max, SENTINEL, None);
-        let ret = self.cpu.r[0];
+    }
+
+    /// Restores the registers of `saved`; the instruction count keeps running.
+    fn leave_call(&mut self, saved: Cpu) {
         let insns = self.cpu.insns;
         self.cpu = saved;
         self.cpu.insns = insns;
-        (ret, stop)
     }
 }
 

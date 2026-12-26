@@ -114,6 +114,16 @@ pub trait ArmHost {
     fn feed_return(&mut self, _chip: u32, _core: u32, _dm: u32, _word: u32) -> bool {
         false
     }
+    /// Marks SY voices idle in the return source (`sy_voice_free.rs`); `false` for a host without
+    /// one. It goes through [`ArmHost::machine_dbg`], which every wrapper forwards, so a wrapper
+    /// cannot drop it.
+    fn free_sy_voices(&mut self, bits: u64) -> bool {
+        let Some(r) = self.machine_dbg().and_then(|m| m.dsp_return.as_mut()) else {
+            return false;
+        };
+        r.sy_voices_freed(bits);
+        true
+    }
     /// Call counter at an ARM function entry (`Hook::Count`, behaviour unchanged): with `install`
     /// the hook is added; always returns `(calls so far, r0..r3 of the last call)`. `None` for a
     /// host without a machine. Diagnostic (`lle_engine_run --arm-count`).
@@ -173,6 +183,9 @@ impl<T: ArmHost + ?Sized> ArmHost for Box<T> {
     }
     fn feed_return(&mut self, chip: u32, core: u32, dm: u32, word: u32) -> bool {
         (**self).feed_return(chip, core, dm, word)
+    }
+    fn free_sy_voices(&mut self, bits: u64) -> bool {
+        (**self).free_sy_voices(bits)
     }
     fn call_count(&mut self, addr: u32, install: bool) -> Option<(u64, [u32; 4])> {
         (**self).call_count(addr, install)
@@ -502,6 +515,51 @@ pub use crate::fake_arm::FakeArm;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn freed_sy_voices_reach_the_machine_through_every_wrapper() {
+        use crate::keybed::{InputMode, PacedHost};
+        use crate::load::BootLogArm;
+        use crate::piano_bind_at::PianoBindAtArm;
+        use crate::sample_bind_at::BindAtArm;
+        use crate::scheduled::ScheduledMessagesArm;
+        let arm = || Arm0::from_booted(Machine::new(), 0);
+        let hosts: [Box<dyn ArmHost>; 6] = [
+            Box::new(Box::new(arm())),
+            Box::new(BindAtArm::new(arm(), Vec::new(), 0)),
+            Box::new(PianoBindAtArm::new(Box::new(arm()), Vec::new(), 0)),
+            Box::new(ScheduledMessagesArm::new(Box::new(arm()), Vec::new())),
+            Box::new(PacedHost::new(arm(), InputMode::Instant)),
+            Box::new(BootLogArm::new(arm(), Vec::new())),
+        ];
+        for (i, mut h) in hosts.into_iter().enumerate() {
+            let model = |h: &mut Box<dyn ArmHost>| {
+                h.machine_dbg()
+                    .and_then(|m| m.dsp_return.as_mut())
+                    .map(|r| &mut r.sy_idle)
+                    .map(|v| *v)
+            };
+            h.machine_dbg()
+                .unwrap()
+                .dsp_return
+                .as_mut()
+                .unwrap()
+                .sy_idle = 0;
+            assert!(h.free_sy_voices(0b101), "host {i}");
+            assert_eq!(model(&mut h), Some(0b101), "host {i}");
+        }
+    }
+
+    #[test]
+    fn freed_sy_voices_reach_the_return_model_of_the_machine() {
+        let mut a = Arm0::from_booted(Machine::new(), 0);
+        let model = |a: &Arm0| a.machine.dsp_return.as_ref().map(|r| r.sy_idle);
+        a.machine.dsp_return.as_mut().unwrap().sy_idle = 0;
+        assert!(a.free_sy_voices(0b101));
+        assert_eq!(model(&a), Some(0b101));
+        a.machine.dsp_return = None;
+        assert!(!a.free_sy_voices(1));
+    }
 
     #[test]
     fn the_call_counter_never_displaces_a_functional_hook() {

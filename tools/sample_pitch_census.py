@@ -23,6 +23,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import lle_tiers
 import make_program_eeprom as mpe
 
 TABLE = 0x9354A  # pitch entries, one word per SY voice
@@ -163,7 +164,7 @@ def command(
     cmd += ["--note-on", f"{NOTE_TICK}:{key}:{velocity}", "--dump-msgs", str(msgs)]
     for p in probes():
         cmd += ["--probe", p]
-    return cmd
+    return cmd + lle_tiers.flags()
 
 
 def image_dir(base: Path, out: Path, program: Path) -> Path:

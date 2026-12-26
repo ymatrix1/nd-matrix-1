@@ -170,3 +170,9 @@ def test_fresh_restores_the_base_snapshot_not_the_last_frozen_one(
     setup.blob = b"later"
     setup.reset()
     assert restored[-1] == b"later"
+
+
+def test_positions_drops_the_value_column() -> None:
+    assert zc.positions(["organ,0,60,100,on,3,PNO,1,2,0x95137,0x3f800000"]) == [
+        "organ,0,60,100,on,3,PNO,1,2,0x95137"
+    ]

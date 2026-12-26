@@ -2,8 +2,8 @@
 //! M1 badge, live synth scope, and compressor gain-reduction meter).
 
 use super::theme::{
-    self, dim_accent, m1_gradient_rgba, ACCENT_FX, ACCENT_GOLD, ACCENT_MORPH, ACCENT_ORGAN,
-    ACCENT_SYNTH, TEXT_MUTED,
+    self, dim_accent, m1_gradient_rgba, ACCENT_GOLD, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_SYNTH,
+    TEXT_MUTED,
 };
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 use std::f32::consts::PI;
@@ -1200,70 +1200,6 @@ pub fn synth_scope(ui: &mut Ui, cutoff: f32, resonance: f32, shape: f32, title: 
     );
 }
 
-/// FabFilter-style horizontal Gain Reduction meter for the Comp FX card.
-pub fn gain_reduction_meter(ui: &mut Ui, amount: f32) {
-    let gr = amount.clamp(0.0, 1.0);
-    let meter_w = (ui.available_width() - 16.0).max(72.0);
-    egui::Frame::NONE
-        .fill(theme::bg_inset())
-        .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-        .corner_radius(CornerRadius::same(4))
-        .inner_margin(egui::Margin::symmetric(6, 4))
-        .show(ui, |ui| {
-            ui.vertical(|ui| {
-                ui.set_width(meter_w);
-                ui.horizontal(|ui| {
-                    ui.label(
-                        egui::RichText::new("GAIN RED")
-                            .size(8.0)
-                            .strong()
-                            .color(TEXT_MUTED),
-                    );
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(
-                            egui::RichText::new(format!("-{:.1} dB", gr * 12.0))
-                                .size(8.5)
-                                .monospace()
-                                .color(ACCENT_FX),
-                        );
-                    });
-                });
-                let (rect, _) = ui.allocate_exact_size(Vec2::new(meter_w, 7.0), Sense::hover());
-                let p = ui.painter();
-                let track_c = if theme::is_light_mode() {
-                    Color32::from_rgb(226, 232, 240)
-                } else {
-                    Color32::from_rgb(20, 25, 37)
-                };
-                p.rect_filled(rect, CornerRadius::same(3), track_c);
-                let fw = rect.width() * gr;
-                let fill = Rect::from_min_max(Pos2::new(rect.right() - fw, rect.top()), rect.max);
-                p.rect_filled(fill, CornerRadius::same(2), ACCENT_FX);
-                // Evenly spaced dB scale labels matching HTML (-12 | -6 | -3 | 0 dB)
-                let (lbl_rect, _) =
-                    ui.allocate_exact_size(Vec2::new(meter_w, 11.0), Sense::hover());
-                let p = ui.painter();
-                for (frac, align, txt) in [
-                    (0.0_f32, Align2::LEFT_CENTER, "-12"),
-                    (0.35_f32, Align2::CENTER_CENTER, "-6"),
-                    (0.68_f32, Align2::CENTER_CENTER, "-3"),
-                    (1.0_f32, Align2::RIGHT_CENTER, "0 dB"),
-                ] {
-                    p.text(
-                        Pos2::new(
-                            lbl_rect.left() + lbl_rect.width() * frac,
-                            lbl_rect.center().y,
-                        ),
-                        align,
-                        txt,
-                        FontId::monospace(8.0),
-                        TEXT_MUTED,
-                    );
-                }
-            });
-        });
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1296,7 +1232,6 @@ mod tests {
                 vertical_fader(ui, &mut fader, ACCENT_PIANO, 70.0);
                 drawbar_slider(ui, &mut db, "8'", true, 70.0);
                 synth_scope(ui, 0.6, 0.25, 0.5, "ANALOG");
-                gain_reduction_meter(ui, 0.3);
             });
         });
         assert!(on);

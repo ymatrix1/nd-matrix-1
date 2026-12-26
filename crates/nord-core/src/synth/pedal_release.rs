@@ -15,8 +15,9 @@ impl SynthLayer {
     /// not return to a key still down or held by sostenuto, which stays known for later releases;
     /// releasing a latched sostenuto counts as the lift, and Arp Gate mode behaves the same. A
     /// half pedal, an unlatched sostenuto and the Low and High priorities do return
-    /// (`synth-voice-mode.md` section 5, `tools/arm_voice_mode.py pedal`). ASSUMED: Poly, the
-    /// Arp and Poly arpeggiator and KB Hold release note by note (not run).
+    /// (`synth-voice-mode.md` section 5, `tools/arm_voice_mode.py pedal`). VERIFIED: Poly, a
+    /// running arpeggiator and KB Hold release note by note (`synth-sustped.md` s6,
+    /// `tools/arm_pedal_cases.py`). ASSUMED: so does the Poly arpeggiator mode (not run).
     pub(crate) fn release_full_pedal(&mut self, mask: u128) {
         let stays_silent = self.mono
             && self.note_priority == NotePriority::Off

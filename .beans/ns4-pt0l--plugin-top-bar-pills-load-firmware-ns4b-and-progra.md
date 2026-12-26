@@ -31,3 +31,5 @@ Clicking OPEN .NS4B in a DAW loads an `.ns4b` and a program that then sounds, li
 
 ## Summary of Changes
 New `loader.rs`, `program_hold.rs`, `core_sync.rs`, `wave_tables.rs` in `crates/nord-plugin`; editor dialogs and top bar wiring; `nord_gui::file_picker` worker-thread picker; embedded debug dialog.
+
+2026-12-26 sweep: left: load check by hand in Reaper and Bitwig ([HOST_COMPATIBILITY](../docs/HOST_COMPATIBILITY.md) 7.9 lists them as not covered).

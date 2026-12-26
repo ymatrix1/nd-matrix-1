@@ -1,0 +1,122 @@
+"""Piano note-off in the LLE against the native engine, program by program (bean `ns4-fsp1`).
+
+The census note with a tail of about 1 s after the note off. The LLE is `lle_engine_run` with the
+piano sound bound and the SMP bus tap (`SMP_BUS_TAP`, ASSUMED, a unity stand-in), so only levels
+relative to each side's own held level are compared.
+
+    python tools/lle_piano_release.py --bin target/release --lle-dir DIR --backup BK.ns4b \
+        --entries FILE --work W --json out.json
+
+`W` holds vendor-derived programs and audio: keep it out of the repository (D20, D128).
+Provenance: EMPIRICAL (measurement script).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import lle_census_audio as audio
+import lle_full_census as census
+import numpy as np
+
+#: Run length: the census note off at tick 9,500 and about 1 s after it.
+TICKS = 33_500
+RATE = 43_402
+#: Windows after the note off, seconds.
+WINDOWS = {"100_300ms": (0.1, 0.3), "300_600ms": (0.3, 0.6), "600_1000ms": (0.6, 1.0)}
+SETS = {"default": [], "keyup_fw": ["--piano-keyup-fw"]}
+#: Level of a digitally silent window.
+FLOOR_DB = -120.0
+
+
+def level_db(x: np.ndarray) -> float:
+    power = float(np.mean(x**2)) if x.size else 0.0
+    return max(FLOOR_DB, 10.0 * np.log10(power)) if power > 0 else FLOOR_DB
+
+
+def release_shape(x: np.ndarray, off: int, rate: int = RATE) -> dict | None:
+    """Levels after the note off at frame `off`, in dB over the 40 ms held before it: `jump` is the
+    loudest 10 ms of the first 100 ms. `None` when nothing sounds while the key is held."""
+    held = level_db(x[max(off - int(0.04 * rate), 0) : off])
+    if held <= FLOOR_DB:
+        return None
+    step = int(0.01 * rate)
+    jump = max(level_db(x[off + k * step : off + (k + 1) * step]) for k in range(10))
+    out = {"jump": round(float(jump - held), 2)}
+    for name, (a, b) in WINDOWS.items():
+        out[name] = round(float(level_db(x[off + int(a * rate) : off + int(b * rate)]) - held), 2)
+    return out
+
+
+def summarize(rows: list[dict], sides: list[str]) -> dict:
+    """Median of every measure per side, and how many programs jump by more than 3 dB."""
+    out = {}
+    for side in sides:
+        got = [r[side] for r in rows if r.get(side)]
+        if got:
+            out[side] = {k: round(statistics.median(g[k] for g in got), 2) for k in got[0]}
+            out[side]["n"] = len(got)
+            out[side]["jump_over_3db"] = sum(1 for g in got if g["jump"] > 3.0)
+    return out
+
+
+def measure_file(path: Path) -> dict | None:
+    x = audio.read_wav(path)
+    return release_shape(x, round(len(x) * census.NOTE_OFF / TICKS))
+
+
+def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firmware
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    for name in ("bin", "lle-dir", "backup", "entries", "work", "json"):
+        ap.add_argument(f"--{name}", type=Path, required=True)
+    ap.add_argument("--jobs", type=int, default=4)
+    a = ap.parse_args(argv)
+    census.TICKS = TICKS
+    for name, flags in SETS.items():
+        cmd = census.native_command(
+            a.bin / "lle_census_native", a.backup, a.work / name, a.jobs, a.entries
+        )
+        subprocess.run([*cmd, *flags], check=True, capture_output=True)
+    base = a.work / "default"
+    index = [
+        r
+        for r in census.load_index(base)
+        if "error" not in r
+        and census.piano_only(r)
+        and r["piano_layer"] == "A"
+        and not r["piano_one_of_two"]
+    ]
+    exe = (a.bin / "lle_engine_run").resolve()
+    census.claim_work(base, census.oracle_stamp(a.lle_dir, exe))
+
+    def oracle(row: dict) -> bool:
+        if census.done(base, row["slug"], "dry"):
+            return True
+        return census.run_oracle(base, a.lle_dir, exe, row, "dry")["rc"] == 0
+
+    with ThreadPoolExecutor(a.jobs) as pool:
+        ran = list(pool.map(oracle, index))
+    rows, failed = [], []
+    for row, ok in zip(index, ran, strict=True):
+        slug = row["slug"]
+        if not ok:
+            failed.append(slug)
+            continue
+        out = {"program": slug, "lle": measure_file(census.paths(base, slug, "dry")[0])}
+        for name in SETS:
+            out[name] = measure_file(a.work / name / "native" / f"{slug}.dry.wav")
+        rows.append(out)
+    summary = summarize(rows, ["lle", *SETS])
+    result = {"summary": summary, "failed": failed, "rows": rows}
+    a.json.write_text(json.dumps(result, indent=1) + "\n")
+    print(json.dumps(summary, indent=1), f"\nfailed: {len(failed)}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

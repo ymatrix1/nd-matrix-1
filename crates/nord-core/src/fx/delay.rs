@@ -217,9 +217,13 @@ impl LayerFxChain {
         let [dl, dr] = self.process_delay_fx(tap_l, tap_r, inv_fs);
 
         // Feedback loop HP / LP / BP filters. The firmware feeds back the taps of one call ago.
-        let [mut fb_l, mut fb_r] = if self.firmware_fx.delay_loop_latency {
+        let (piano, others) = (
+            self.firmware_fx.delay_loop_latency,
+            self.firmware_fx.delay_loop_latency_units,
+        );
+        let [mut fb_l, mut fb_r] = if piano || others {
             self.fw_delay_loop
-                .process([dl, dr], self.sample_rate, self.delay_unit)
+                .process([dl, dr], self.sample_rate, self.delay_unit, (piano, others))
         } else {
             [dl, dr]
         };

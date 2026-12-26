@@ -33,6 +33,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import lle_tiers
 import program_expect as pe
 
 #: Lanes of the LLE that a layer needs, and the gate each one is missing today.
@@ -280,7 +281,7 @@ def probe_one(args: argparse.Namespace, entry: str) -> tuple[str, float]:  # pra
         str(args.lle_engine_run), "--dir", str(world), "--ticks", "12000", "--runs", "1",
         "--note-on", "1500:60:100", "--note-off", "7500:60", "--keep-boot-ports",
         "--volume", "127", "--synth-tap", "--wav", str(wav),
-    ] + (["--master-clock"] if args.master_clock else [])  # fmt: skip
+    ] + (["--master-clock"] if args.master_clock else []) + lle_tiers.flags()  # fmt: skip
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return entry, peak_of_wav(wav)
 

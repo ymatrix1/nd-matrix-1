@@ -168,11 +168,15 @@ pub struct FirmwareFx {
     /// word on the first key after all keys were released, as the ARM does (VERIFIED in the LLE,
     /// `docs/research/pump-clock-boot-pools.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
     pub pump_clock_kbd_restart: bool,
-    /// Opt-in: on the piano unit the delay's feedback uses the taps of one call (two frames) ago,
+    /// Default since D1467 (`--legacy-delay-loop-latency`): on the piano unit the delay's feedback uses the taps of one call (two frames) ago,
     /// as `0x1206B0` does, so the repeats follow every `D + 2` frames (VERIFIED on the
     /// oracle-held port, `fw_delay_loop.rs`). Synth and organ units are left alone (not checked).
-    /// Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// Not in `FX_PORT_NAMES`; in `ALL`.
     pub delay_loop_latency: bool,
+    /// Opt-in: the same on the synth and organ units ([`super::fw_delay_loop`]): two frames of the
+    /// unit's own rate. VERIFIED for the send lag of the routines
+    /// (`docs/research/fx-delay-loop-units.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
+    pub delay_loop_latency_units: bool,
     /// On by default since D1314 (`--legacy-compressor-response`, `--legacy-fx-ports` and
     /// `--legacy-all` turn it off): `LayerFxChain::comp_fast` (`kCmpResponse`, 0 / 1) writes the
     /// compressor attack pair `c[-0x20]` and release pair `c[-0x1E]` the way the ARM does (word
@@ -207,6 +211,14 @@ pub struct FirmwareFx {
     /// word behind the delay)` times the engine sample. Only level dependent parts can hear it
     /// (`delay_line`, `delay_analog_fw`). Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub delay_bus_scale: bool,
+    /// Opt-in: a Wah in PED mode keeps the position of its Rate knob until the Control Pedal has
+    /// moved (manual p.49); off, a load writes the pedal value, 0 with no pedal. Not in
+    /// `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub wah_ped_rest: bool,
+    /// Opt-in: the Pump PED variation (`kFx1Type` 11) ducks once per press of the pump pedal
+    /// (CC 87, Triple Pedal or Foot Switch set to Pump) instead of running from its rate. Runs the
+    /// engine pump model. ASSUMED. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    pub pump_ped: bool,
     /// Opt-in: the delay feedback effect `SPACE` as the stage the firmware installs after the delay,
     /// four all-passes per channel on the whole delay output (`fw_delay_space`), in place of the
     /// engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`, not in `ALL`,
@@ -294,20 +306,20 @@ pub struct FirmwareFx {
     /// LFOs and per call smoothers then run twice as fast as before, and the stage latency is 2
     /// frames. Not in `FX_PORT_NAMES`; on in `ALL` and `PARITY`.
     pub mod_call_rate: bool,
-    /// Opt-in: the Mod 2 stages run at the DSP frame rate behind the rate converter, so their
+    /// Default since D1467 (`--legacy-mod2-fw-rate`): the Mod 2 stages run at the DSP frame rate behind the rate converter, so their
     /// filters and all-passes sit where the firmware puts them (`fx/fw_mod2_rate.rs`). Only read
-    /// with `mod2`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// with `mod2`. Not in `FX_PORT_NAMES`; in `ALL`.
     pub mod2_fw_rate: bool,
     /// The Mod 2 variations that inherit words of their base type run the firmware's own:
     /// type 7 (`VIBE`) silences the delayed copy and leaves the all-pass output flat, type 3
     /// (`FLANG`) is mono (`docs/research/fx-mod2-variations.md`). Only read with `mod2`. On by default since D1314b
     /// (no hardware recording yet). Not in `FX_PORT_NAMES`; in `ALL`.
     pub mod2_variation_words: bool,
-    /// Opt-in: the Mod 2 stages of the synth layers run the synth unit's own words at its own
+    /// Default since D1467 (`--legacy-mod2-unit-words`): the Mod 2 stages of the synth layers run the synth unit's own words at its own
     /// rate, twice the piano unit's (`docs/research/fx-mod2-unit-port.md`). Organ and piano
     /// layers are unchanged. Adds about 0.7 ms to a synth layer while its Mod 2 is on (the rate
-    /// converter). Only read with `mod2`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default:
-    /// no hardware recording yet.
+    /// converter). Only read with `mod2`. Not in `FX_PORT_NAMES`; in `ALL`. No hardware recording
+    /// yet.
     pub mod2_unit_words: bool,
     /// Delay feedback effect `CHOR` as installed by the firmware: the Mod 2 chorus on the whole
     /// delay output (dry included) instead of the engine's effect on the repeats
@@ -382,11 +394,14 @@ impl FirmwareFx {
         pump_clock_law: false,
         pump_clock_kbd_restart: false,
         delay_loop_latency: false,
+        delay_loop_latency_units: false,
         compressor_response: false,
         chorus_ext40: false,
         delay_fb_filter: false,
         delay_line: false,
         delay_bus_scale: false,
+        wah_ped_rest: false,
+        pump_ped: false,
         delay_fb_space: false,
         delay_fb_vibe: false,
         delay_fb_flam: false,
@@ -451,12 +466,15 @@ impl FirmwareFx {
         mod_fx_laws: true,
         pump_clock_law: true,
         pump_clock_kbd_restart: false,
-        delay_loop_latency: false,
+        delay_loop_latency: true,
+        delay_loop_latency_units: false,
         compressor_response: true,
         chorus_ext40: false,
         delay_fb_filter: true,
         delay_line: false,
         delay_bus_scale: false,
+        wah_ped_rest: false,
+        pump_ped: false,
         delay_fb_space: false,
         delay_fb_vibe: false,
         delay_fb_flam: false,
@@ -474,9 +492,9 @@ impl FirmwareFx {
         mod1_rate_morph: true,
         mod1_clock: true,
         mod_call_rate: true,
-        mod2_fw_rate: false,
+        mod2_fw_rate: true,
         mod2_variation_words: true,
-        mod2_unit_words: false,
+        mod2_unit_words: true,
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
         reverb_ring_words: true,

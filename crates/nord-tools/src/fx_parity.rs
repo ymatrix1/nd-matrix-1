@@ -85,7 +85,14 @@ fn model_null_db(case: &Case, x: &[f32], parity: &[f32], search_phase: bool) -> 
 pub fn nulls(case: &Case, stim: &str, n: usize) -> (f64, f64) {
     let (x, _) = stimulus(stim, n);
     let engine = render(&mut chain(case, false), &x);
-    let parity = render(&mut chain_with(case, FirmwareFx::PARITY), &x);
+    // The model runs every stage once per chain frame, so the rate switches of flip batch 2
+    // (their own converters and call rates) are left out of the compared chain.
+    let ports = FirmwareFx {
+        mod2_fw_rate: false,
+        mod2_unit_words: false,
+        ..FirmwareFx::PARITY
+    };
+    let parity = render(&mut chain_with(case, ports), &x);
     // The engine path has no extra upstream latency, so it is compared on the original input phase:
     // a phase search there could hide a real engine mismatch. Only PARITY searches.
     (

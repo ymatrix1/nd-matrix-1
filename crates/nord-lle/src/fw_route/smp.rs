@@ -7,7 +7,8 @@
 //! * VERIFIED (FX descriptors, [`rx_slots`]): the addresses, the width and the alternation.
 //! * EMPIRICAL (firmware run, `lle-fx-routing.md` section 6): words 0..1 carry piano layer A and
 //!   words 2..3 layer B.
-//! * ASSUMED: the timing. The harness runs more SMP interrupts per FX pass than the two units a
+//! * At the firmware FX rate ([`super::rate`]) a pass has two units, so both are delivered.
+//! * ASSUMED: the timing. By default the harness runs more SMP interrupts per FX pass than the two units a
 //!   ring half holds (OQ89), so two evenly spaced units of the pass are delivered.
 
 use super::desc::Desc;

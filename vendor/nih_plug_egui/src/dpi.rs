@@ -29,7 +29,7 @@ pub(crate) fn scale_from_dpi(dpi: u32) -> f32 {
 /// Windows draws its bitmap enlarged and blurry, and no child window in it can opt out (issue #994).
 #[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) fn host_stretch(window_dpi: u32, monitor_dpi: u32) -> Option<f32> {
-    (window_dpi != 0 && monitor_dpi > window_dpi).then(|| monitor_dpi as f32 / window_dpi as f32)
+    (window_dpi != 0 && monitor_dpi > window_dpi).then_some(monitor_dpi as f32 / window_dpi as f32)
 }
 
 /// The scales in effect: `(window, report)`. `window` is what the window renders at, `report` what

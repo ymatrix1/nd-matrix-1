@@ -119,25 +119,23 @@ pub fn show(ui: &mut egui::Ui, ports: &MidiPorts) {
         _ if v.names.is_empty() => "No device".to_string(),
         _ => "First available".to_string(),
     };
-    let mut labels: Vec<&str> = Vec::with_capacity(v.names.len() + 2);
-    labels.push(&first_lbl);
-    for n in &v.names {
-        labels.push(n.as_str());
-    }
-    labels.push("Off");
+    let mut labels = vec![first_lbl];
+    labels.extend(v.names.iter().cloned());
+    labels.push("Off".to_string());
     let off_idx = labels.len() - 1;
 
-    let mut sel_idx: usize = match &v.choice {
-        MidiChoice::First => 0,
+    let mut sel_idx = match &v.choice {
         MidiChoice::Off => off_idx,
-        MidiChoice::Port(name) => v
-            .names
-            .iter()
-            .position(|n| n == name)
-            .map(|i| i + 1)
-            .unwrap_or(0),
+        MidiChoice::First => 0,
+        MidiChoice::Port(name) => {
+            super::audio_devices::selected_row(&mut labels, &v.names, Some(name))
+        }
     };
-    let opts: Vec<(&str, usize)> = labels.iter().enumerate().map(|(i, s)| (*s, i)).collect();
+    let opts: Vec<(&str, usize)> = labels
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s.as_str(), i))
+        .collect();
 
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 8.0;

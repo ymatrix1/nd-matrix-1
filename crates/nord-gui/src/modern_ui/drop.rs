@@ -75,7 +75,7 @@ fn handle_dropped_path(
             let s = path.display().to_string();
             apply_firmware_path(&s, modern, os_update, now);
         }
-        _ => {}
+        _ => modern.show_toast("Unsupported file type", now),
     }
 }
 
@@ -140,6 +140,34 @@ fn paint_drop_hint(ctx: &egui::Context) {
 mod tests {
     use super::*;
     use crate::library::support::build_synthetic_zip_stored;
+
+    #[test]
+    fn an_unsupported_drop_says_so() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let mut library = BackupLibraryState::new();
+        let mut os_update = OsUpdatePanel::new(None, None);
+        let raw = egui::RawInput {
+            dropped_files: vec![egui::DroppedFile {
+                path: Some("notes.txt".into()),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let _ = ctx.run(raw, |ctx| {
+            handle_dropped_files(
+                ctx,
+                &mut state,
+                &mut modern,
+                &audio,
+                &mut library,
+                &mut os_update,
+            );
+        });
+        assert_eq!(modern.active_toast(0.0), Some("Unsupported file type"));
+    }
 
     fn temp_path(name: &str) -> std::path::PathBuf {
         std::env::temp_dir().join(format!("ndm1-drop-{}-{name}", std::process::id()))

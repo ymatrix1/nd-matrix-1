@@ -2,7 +2,8 @@
 //! gain accumulator and the measured line gain of the processor.
 //!
 //! Spec: `docs/specs/organ-engine.md` section 3.1.9. Research: `docs/research/organ-farfisa-bass.md`
-//! s11. Everything here is derived from the real ARM key-down (`tools/organ_bass_state.py`):
+//! s11. The positions are those of the real ARM key-down (`tools/organ_bass_state.py`); the values
+//! are computed from the tables of the user's OS update file ([`KeyTables`], D128):
 //!
 //! * window 1 `DM 0x951F1 + k` (56 words, ring slot `k`) and window 2 `DM 0x95241 + k` (68 words,
 //!   ring slot `12 + k`) are **additive**: the state is the sum of the per-key increments of the
@@ -15,6 +16,10 @@
 //! Test only since D466: the stage reads the per footage tables (`b3_fw_keys.rs`); this full
 //! `888888888` capture is their cross-check and carries the line gain model of research s11.
 
+use super::b3_fw_key_tables::KeyTables;
+use super::b3_fw_keys::BASS_CSV;
+
+/// Words the full registration writes, per key.
 const STATE_CSV: &str = include_str!("../../../../docs/research/data/bass-state.csv");
 const GAIN_CSV: &str = include_str!("../../../../docs/research/data/bass-proc-gain.csv");
 
@@ -38,6 +43,11 @@ pub(super) const W2_RING_OFFSET: usize = 12;
 #[cfg(test)]
 pub(super) const G_SLOPE: f32 = 0.84;
 
+/// Drawbars of the organ.
+const DRAWBARS: usize = 9;
+/// Footage column of the 2nd harmonic percussion rows of the positions file.
+const PERC_SECOND: usize = 9;
+
 /// Per-key increments and the measured gain table, parsed once at construction.
 #[derive(Debug, Clone)]
 struct Tables {
@@ -49,24 +59,36 @@ struct Tables {
     gain: [Vec<(f32, f32)>; 2],
 }
 
-fn parse_tables() -> Tables {
+/// Numeric fields of each data line.
+fn rows(csv: &str) -> impl Iterator<Item = Vec<usize>> + '_ {
+    csv.lines()
+        .skip(1)
+        .map(|l| l.split(',').filter_map(|v| v.parse().ok()).collect())
+}
+
+fn parse_tables(keys: &KeyTables) -> Tables {
     let mut t = Tables {
         delta: vec![[0.0; W1_WORDS + W2_WORDS]; KEYS],
         inc0: [0.0; KEYS],
         gain: [Vec::new(), Vec::new()],
     };
-    for line in STATE_CSV.lines().skip(1) {
-        let f: Vec<&str> = line.split(',').collect();
-        let key = f[0].parse::<usize>().unwrap_or(0) - usize::from(FIRST_KEY);
-        let (win, idx) = (
-            f[1].parse::<usize>().unwrap_or(0),
-            f[2].parse::<usize>().unwrap_or(0),
-        );
-        let v = f32::from_bits(u32::from_str_radix(&f[3][2..], 16).unwrap_or(0));
-        match win {
-            0 => t.inc0[key] = v,
-            1 => t.delta[key][idx] = v,
-            _ => t.delta[key][W1_WORDS + idx] = v,
+    // every drawbar steps `S`, also a high one whose word lies past the window
+    for (k, inc) in t.inc0.iter_mut().enumerate() {
+        let key = k + usize::from(FIRST_KEY);
+        *inc = (0..DRAWBARS)
+            .map(|j| keys.bass_drawbar(key, j) * 0.25)
+            .sum();
+    }
+    // full registration: the positions of every drawbar, and the 2nd harmonic percussion row
+    for r in rows(BASS_CSV) {
+        let [key, foot, win, idx] = r[..] else {
+            continue;
+        };
+        let k = key - usize::from(FIRST_KEY);
+        if win == 1 {
+            t.delta[k][idx] += keys.bass_drawbar(key, foot);
+        } else if foot == PERC_SECOND {
+            t.delta[k][W1_WORDS + idx] += keys.bass_percussion(key, false);
         }
     }
     for line in GAIN_CSV.lines().skip(1) {
@@ -97,10 +119,10 @@ pub(super) struct BassState {
 }
 
 impl BassState {
-    /// Silent state (no key held).
-    pub(super) fn new() -> Self {
+    /// Silent state (no key held) over the tables of one OS update file.
+    pub(super) fn new(keys: &KeyTables) -> Self {
         Self {
-            tables: parse_tables(),
+            tables: parse_tables(keys),
             w1: [0.0; W1_WORDS],
             w2: [0.0; W2_WORDS],
             s: 0.0,
@@ -238,32 +260,79 @@ impl BassState {
 mod tests {
     use super::*;
 
-    fn chord(keys: &[u8]) -> BassState {
-        let mut s = BassState::new();
+    use crate::organ::b3_bass_fw::real_image;
+
+    /// Check value of the 495 captured window words, in file order.
+    const WINDOW_FNV: u64 = 0x3758_dc81_4cac_0e0e;
+
+    fn chord(tables: &KeyTables, keys: &[u8]) -> BassState {
+        let mut s = BassState::new(tables);
         for &k in keys {
             s.key_down(k);
         }
         s
     }
 
+    /// The repository holds positions only, and the full registration writes exactly the words
+    /// the single footage runs write (D128).
     #[test]
-    fn g_matches_the_oracle_words_of_the_replayed_sequences() {
-        // DM 0xB44C9 after the ARM key-down of the sequence (tools/organ_bass_state.py capture).
-        assert!((chord(&[60]).g() - 0.026_199).abs() < 1e-6);
-        assert!((chord(&[64]).g() - 0.025_817).abs() < 1e-6);
-        assert!((chord(&[67]).g() - 0.026_127).abs() < 1e-6);
-        assert!((chord(&[60, 64, 67]).g() - 0.078_143).abs() < 1e-6);
-        assert!((chord(&[67, 64, 60]).g() - 0.078_143).abs() < 1e-6);
-        let all: Vec<u8> = (24..=108).collect();
-        assert!((chord(&all).g() - 0.953_44).abs() < 1e-4);
+    fn the_state_positions_are_those_of_the_footage_table_and_hold_no_values() {
+        assert_eq!(STATE_CSV.lines().next(), Some("key,window,index"));
+        let state: std::collections::BTreeSet<Vec<usize>> = rows(STATE_CSV).collect();
+        assert_eq!(state.len(), STATE_CSV.lines().count() - 1);
+        for line in STATE_CSV.lines().skip(1) {
+            assert!(line.split(',').all(|v| v.parse::<u32>().is_ok()), "{line}");
+        }
+        let footage: std::collections::BTreeSet<Vec<usize>> = rows(BASS_CSV)
+            .filter(|r| r[1] <= PERC_SECOND)
+            .map(|r| vec![r[0], r[2], r[3]])
+            .collect();
+        assert_eq!(state, footage);
     }
 
-    /// The stage's per footage table at `888888888` against this full registration capture.
+    /// The window words of the former full registration capture, as a check value. Needs the OS
+    /// update file.
     #[test]
-    fn the_footage_table_sums_to_the_full_registration_capture() {
+    fn the_tables_give_the_captured_window_words() {
+        let Some(image) = real_image() else { return };
+        let t = parse_tables(&image.keys);
+        let mut bytes = Vec::new();
+        for r in rows(STATE_CSV) {
+            let [key, win, idx] = r[..] else {
+                continue;
+            };
+            let at = if win == 1 { idx } else { W1_WORDS + idx };
+            bytes.extend(
+                t.delta[key - usize::from(FIRST_KEY)][at]
+                    .to_bits()
+                    .to_le_bytes(),
+            );
+        }
+        assert_eq!(crate::firmware_setting::fnv1a64(&bytes), WINDOW_FNV);
+    }
+
+    /// Needs the OS update file.
+    #[test]
+    fn g_matches_the_oracle_words_of_the_replayed_sequences() {
+        let Some(image) = real_image() else { return };
+        let k = &image.keys;
+        // DM 0xB44C9 after the ARM key-down of the sequence (tools/organ_bass_state.py capture).
+        assert!((chord(k, &[60]).g() - 0.026_199).abs() < 1e-6);
+        assert!((chord(k, &[64]).g() - 0.025_817).abs() < 1e-6);
+        assert!((chord(k, &[67]).g() - 0.026_127).abs() < 1e-6);
+        assert!((chord(k, &[60, 64, 67]).g() - 0.078_143).abs() < 1e-6);
+        assert!((chord(k, &[67, 64, 60]).g() - 0.078_143).abs() < 1e-6);
+        let all: Vec<u8> = (24..=108).collect();
+        assert!((chord(k, &all).g() - 0.953_44).abs() < 1e-4);
+    }
+
+    /// The stage's per footage table at `888888888` against this full registration state.
+    #[test]
+    fn the_footage_table_sums_to_the_full_registration_state() {
+        let tables = KeyTables::synthetic();
         let keys: Vec<u8> = (24..=108).step_by(5).collect();
-        let a = chord(&keys);
-        let mut b = super::super::b3_fw_keys::B3Keys::new_bass();
+        let a = chord(&tables, &keys);
+        let mut b = super::super::b3_fw_keys::B3Keys::new_bass(&tables);
         for &k in &keys {
             b.key_down(k);
         }
@@ -282,21 +351,26 @@ mod tests {
 
     #[test]
     fn window_words_are_additive_and_order_free() {
-        let a = chord(&[60, 64, 67]);
-        let b = chord(&[67, 60, 64]);
+        let tables = KeyTables::synthetic();
+        let a = chord(&tables, &[60, 64, 67]);
+        let b = chord(&tables, &[67, 60, 64]);
         for slot in 0..98 {
             assert_eq!(a.weights_on_slot(slot), b.weights_on_slot(slot));
         }
         let sum: f32 = (0..98).map(|s| a.weights_on_slot(s).1).sum();
-        // key 60, 64, 67 window 2 sums 0.01523 + 0.01552 + 0.01456 (ARM words, see bass-state.csv)
-        assert!(sum > 0.04, "{sum}");
+        let one: f32 = [60, 64, 67]
+            .map(|k| tables.bass_percussion(k, false))
+            .iter()
+            .sum();
+        assert!((sum - one).abs() < 1e-7, "{sum} {one}");
     }
 
     #[test]
     fn key_up_returns_to_silence_and_replays_the_rest() {
-        let mut s = chord(&[60, 64]);
+        let tables = KeyTables::synthetic();
+        let mut s = chord(&tables, &[60, 64]);
         s.key_up(60);
-        let only = chord(&[64]);
+        let only = chord(&tables, &[64]);
         assert_eq!(s.g(), only.g());
         assert_eq!(s.s, only.s);
         s.key_up(64);
@@ -306,7 +380,7 @@ mod tests {
 
     #[test]
     fn output_scale_is_the_swept_oracle_law() {
-        let mut s = BassState::new();
+        let mut s = BassState::new(&KeyTables::synthetic());
         s.s = 0.4;
         assert!((s.output_scale() - 0.664).abs() < 1e-6);
         // oracle sweep: G 0.4 is 3.55 dB below G 0
@@ -320,7 +394,7 @@ mod tests {
 
     #[test]
     fn window_gain_interpolates_the_measured_table() {
-        let s = BassState::new();
+        let s = BassState::new(&KeyTables::synthetic());
         // table rows `1,259.61,-5.94` and `2,259.61,-2.08`
         assert!((20.0 * s.window_gain(1, 259.61).log10() + 5.94).abs() < 0.01);
         assert!((20.0 * s.window_gain(2, 259.61).log10() + 2.08).abs() < 0.01);
@@ -329,6 +403,7 @@ mod tests {
 
     #[test]
     fn chord_goldens_match_the_oracle_lines_within_1p5_db() {
+        let Some(image) = real_image() else { return };
         let csv = include_str!("../../../../docs/research/data/bass-chord-goldens.csv");
         let mut worst = 0.0_f32;
         let mut seen = 0;
@@ -341,7 +416,7 @@ mod tests {
                 f[5].parse::<f32>().unwrap(),
                 f[6].parse::<f32>().unwrap(),
             );
-            let s = chord(&keys);
+            let s = chord(&image.keys, &keys);
             assert!((s.g() - g).abs() < 2e-5, "{} G {} vs {g}", f[0], s.g());
             let err = 20.0 * (s.line_amplitude(slot, hz, ring) / out).log10();
             worst = worst.max(err.abs());

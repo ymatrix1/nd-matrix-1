@@ -130,7 +130,7 @@ Default renders of the parent of `566e3529` against `566e3529`: 5 of 384 program
 | `firmware-piano-bus` | keep opt-in | moves away from the verified path (D280) |
 | `piano-slew-fw`, `firmware-piano-chain` | keep opt-in, **owner earlier preferred off by ear** | 14 dB median shift; 22 new clips with the chain |
 | `piano-smp-ring` | keep opt-in | measurement mode; 42 new clips |
-| `firmware-piano-dyn-comp`, `piano-keyup-fw`, `firmware-piano-timbre` | keep opt-in | LLE-only evidence (D450); ASSUMED unit mapping (D226, 6 new clips); EMPIRICAL family choice (D209) |
+| `firmware-piano-dyn-comp`, `piano-keyup-fw`, `firmware-piano-timbre` | keep opt-in | LLE-only evidence (D450); ASSUMED unit mapping (D226, 6 new clips); EMPIRICAL family choice (D209; since verified for 6.x files, piano-timbre-gain s4.1) |
 | control laws, `synth-sustain-pedal` | not measured | the sweep sends no such events |
 | `synth-*` (stage3, unison weights, filter gain, env law, ADR law, noise row, settled rates, filter, FM, oracle), `measured-laws` | keep opt-in | known guard failures or ASSUMED / EMPIRICAL parts (D178, D210, D237, D305); the 5 clips that ran cannot clear them |
 | `sample-pitch-fw` | keep opt-in | root and sample-rate fields ASSUMED |

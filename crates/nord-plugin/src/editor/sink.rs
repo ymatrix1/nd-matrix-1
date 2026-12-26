@@ -8,6 +8,7 @@
 //! from the editor.
 
 use super::map::{enum_index, map_command};
+use super::map_area::AUX_KB_LAYER;
 use super::notes::NoteSender;
 use super::write::{ParamWrite, ParamWriter};
 use crate::fx_selectors::Mod1Sel;
@@ -130,6 +131,7 @@ impl<W: ParamWriter> PanelSink for ParamSink<'_, W> {
         ) {
             route_mod1_rate(&self.writer, &mut self.scratch);
         }
+        route_aux_kb(&self.writer, &mut self.scratch);
         let mut written = 0;
         let mut done = Vec::new();
         for w in &self.scratch {
@@ -188,6 +190,33 @@ fn route_mod1_rate(writer: &dyn ParamWriter, writes: &mut Vec<ParamWrite>) {
     });
 }
 
+/// Turns the Aux KB flag of one layer ([`AUX_KB_LAYER`]) into the host's area mask, keeping the
+/// other layers' bits. Switching a layer on also enables Aux KB, as the engine edit does
+/// (`Stage4Engine::set_layer_aux`); switching it off leaves the enable alone.
+fn route_aux_kb(writer: &dyn ParamWriter, writes: &mut Vec<ParamWrite>) {
+    let Some(i) = writes.iter().position(|w| w.family == AUX_KB_LAYER) else {
+        return;
+    };
+    let w = writes.remove(i);
+    let (family, bit) = match w.layer.unwrap_or(1) {
+        n @ 1..=2 => ("auxkb_organ", n - 1),
+        n @ 3..=4 => ("auxkb_piano", n - 3),
+        n => ("auxkb_synth", n.saturating_sub(5).min(2)),
+    };
+    // The stored value also while a program holds the group: programs do not store Aux KB.
+    let mask = writer.value(family).unwrap_or(0.0).round() as u8;
+    let on = w.plain >= 0.5;
+    let mask = if on {
+        mask | 1 << bit
+    } else {
+        mask & !(1 << bit)
+    };
+    writes.push(ParamWrite::global(family, f32::from(mask)));
+    if on {
+        writes.push(ParamWrite::global("auxkb_enable", 1.0));
+    }
+}
+
 fn is_mod_wheel(ev: &MidiEvent) -> bool {
     matches!(ev, MidiEvent::ControlChange { controller, .. } if *controller == cc::MOD_WHEEL)
 }
@@ -212,9 +241,14 @@ pub(super) mod test_support {
         pub writes: Vec<ParamWrite>,
         pub known_ids: Option<std::collections::HashSet<String>>,
         pub armed: Vec<String>,
+        pub values: std::collections::HashMap<String, f32>,
     }
 
     impl ParamWriter for Recorder {
+        fn current(&self, id: &str) -> Option<f32> {
+            self.values.get(id).copied()
+        }
+
         fn arm(&mut self, id: &str) {
             self.armed.push(id.to_string());
         }
@@ -237,6 +271,41 @@ mod tests {
     use super::*;
     use crate::editor::notes::note_queue;
     use nord_gui::audio::AudioHandle;
+
+    #[test]
+    fn an_aux_kb_led_sets_its_bit_of_the_area_mask_and_keeps_the_others() {
+        use nord_gui::audio::{OrganEdit, PianoEdit, SynthEdit};
+        let (tx, _rx) = note_queue(8);
+        let mut sink = ParamSink::new(Recorder::default(), &tx);
+        sink.writer.values.insert("auxkb_synth".into(), 1.0);
+        sink.apply(&AudioCommand::Synth(SynthEdit::AuxKb {
+            layer: 2,
+            on: true,
+        }));
+        assert_eq!(
+            sink.writer.writes,
+            [
+                ParamWrite::global("auxkb_synth", 5.0),
+                ParamWrite::global("auxkb_enable", 1.0)
+            ]
+        );
+        sink.writer.writes.clear();
+        sink.writer.values.insert("auxkb_organ".into(), 3.0);
+        sink.apply(&AudioCommand::Organ(OrganEdit::AuxKb {
+            layer: 0,
+            on: false,
+        }));
+        assert_eq!(sink.writer.writes, [ParamWrite::global("auxkb_organ", 2.0)]);
+        sink.writer.writes.clear();
+        sink.apply(&AudioCommand::Piano(PianoEdit::AuxKb {
+            layer: 1,
+            on: true,
+        }));
+        assert_eq!(
+            sink.writer.writes[0],
+            ParamWrite::global("auxkb_piano", 2.0)
+        );
+    }
 
     #[test]
     fn param_edits_are_written_and_notes_are_queued() {

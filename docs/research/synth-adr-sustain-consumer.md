@@ -72,7 +72,7 @@ The consumer was checked: one pass is 2 DSP frames, converted to host frames by 
 
 - Rerun the 17-clip guard with `--synth-fw-adr-law` and with `--synth-settled-rates`.
 - Look for a run time writer of `DM(0xC0DCE)`: it would settle the filter floor (`Daft Lead`, `Wooden Queen`).
-- Find the stage that multiplies the voice by `DM(F-20)` (the same missing voice to bus stage as OQ70) (or show that the floor is rewritten at run time). That decides whether the amp chain has an offset the engine should remove.
+- Done 2026-12-24: the voice is multiplied by the chain value times velocity in the Filter Drive stage ([synth-voice-output-stage](synth-voice-output-stage.md)). No offset is removed there, and the full run shows no 0.5 stop ([synth-amp-env-no-stop](synth-amp-env-no-stop.md)).
 
 ## 6. A hardware recording of a short arpeggio step (2026-12-23)
 

@@ -96,6 +96,8 @@ The 3a guess (a wrong listener list or table slot) is wrong: the list for id `0x
 
 Fix, opt-in only (no default changed): `irq_tick_step = 1` (`lle_engine_run --irq-tick-step 1`, test `NS4_FLASH_IRQ_TICK_STEP=1`) lets the handler return. A new counter `Machine::irq_unfinished` counts handlers abandoned at their cap, so a run now shows the problem instead of faulting 550 ticks later.
 
+Update (2026-12-24): the default run no longer hangs here. A handler that uses up its cap on the frozen word is resumed with the word counting and counted in `irq_time_resumed` ([arm0-runtime](../specs/arm0-runtime.md)). The same wait ended a piano note-off with a bound `.npno` (`lle_engine_run --library`, OS v1.66, `Spin EP Whl` and `Spin Wurly II`), which left the kernel at level 2 until this change.
+
 ```bash
 NS4_FLASH_NOTE=60 NS4_FLASH_TICKS=4000 NS4_FLASH_IRQ_TICK_STEP=1 \
   NS4_LLE_FLASH_IMAGE="$PWD/.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b" NS4_LLE_DIR=$PWD/target/lledir \

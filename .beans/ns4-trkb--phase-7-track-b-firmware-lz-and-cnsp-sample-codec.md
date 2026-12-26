@@ -4,7 +4,7 @@ title: 'Phase 7 (Track B): Full Firmware LZ Decompression & CNSP Sample Codec Re
 status: in-progress
 type: epic
 created_at: 2026-11-11T03:30:00Z
-updated_at: 2026-11-11T17:21:00Z
+updated_at: 2026-12-26T03:00:00Z
 ---
 
 ## Context
@@ -24,3 +24,13 @@ Enable native, zero-allocation loading of user-supplied `.npno` (Nord Piano Libr
 
 ## Out of Scope
 - Redistributing proprietary Clavia `.npno`, `.nsmp4`, or firmware binaries in git (`.reference/` remains strictly git-ignored)
+
+## Summary of Changes
+
+- LZO1X solved and both `CODE` banks verified at 798,912 B and 5,499,504 B ([clavia-lz-reconstruction](../docs/research/clavia-lz-reconstruction.md); `crates/nord-core/src/firmware/lz.rs`, `firmware/tests_lz.rs`).
+- Preset hash `0x0a5a44` and the parameter tables: [sharc-dsp-and-preset-hash-teardown](../docs/research/sharc-dsp-and-preset-hash-teardown.md), `cbin/presets.rs` (`ns4-dspf`, completed).
+- `CNSP` mapping and codec: [nsmp4-and-npno-cnsp-codec](../docs/research/nsmp4-and-npno-cnsp-codec.md).
+- Decoder and `.ns4b` loader with synthetic tests: `cbin/sample.rs`, `cbin/piano_sample.rs`, `cbin/backup.rs` (`ns4-cnsp`, completed). The Phase 7 boxes in `docs/ROADMAP.md` are all ticked.
+- 2026-12-26 sweep: closed on its own criteria. Other beans still name this epic as parent (Phase 7b work) and stay open.
+
+2026-12-26 sweep: left: own criteria are all met, kept open because other open beans name it as parent. Owner: reparent them and close, or keep as the Phase 7b umbrella.

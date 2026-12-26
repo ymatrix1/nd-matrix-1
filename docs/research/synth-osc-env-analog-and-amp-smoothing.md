@@ -28,7 +28,7 @@ ORG core 2, `Smooth Lead` recall with its ADR words and key, strip 0 word 53 = 1
 | Reader of the gain word | loads at pc `0x127ce7` (ORG) and `0x127cec` (PNO), once per pass (`lle_engine_run --rwatch`) | VERIFIED (run) |
 | Voice record `DM(0xC1F89)` and the buffer at `DM(0xC2C4E)` under the same step | unchanged, so neither carries the amp gain in this harness | VERIFIED (oracle) |
 
-So the gain target is not filtered before it reaches the audio side. **Whether the audio side ramps it inside a pass is not known**: no local oracle run shows the multiply by itself (OQ70). The one smoother found on a synth voice gain is the SY pole 0.979 per frame ([synth-voice-control](synth-voice-control.md) s4), already ported as the opt-in `SynthLayer::gain_dezipper`. Nothing new is ported.
+So the gain target is not filtered before it reaches the audio side. **The audio side does not ramp it inside a pass** (2026-12-24, VERIFIED, run): all 8 words of a pass take one gain ([synth-voice-output-stage](synth-voice-output-stage.md)). The one smoother found on a synth voice gain is the SY pole 0.979 per frame ([synth-voice-control](synth-voice-control.md) s4), already ported as the opt-in `SynthLayer::gain_dezipper`. Nothing new is ported.
 
 ## Implications
 
@@ -37,5 +37,5 @@ So the gain target is not filtered before it reaches the audio side. **Whether t
 
 ## Follow-ups
 
-- Follow the output of the loop that reads `DM(0xC10B6)` to the multiply, or observe it in the LLE with a gain step.
+- Done 2026-12-24: the loop that reads `DM(0xC10B6)` is the Filter Drive stage and it does the multiply ([synth-voice-output-stage](synth-voice-output-stage.md)).
 - Score `--synth-fw-osc-ctrl` on the D22 clips (owner's machine).

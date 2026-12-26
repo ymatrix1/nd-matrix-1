@@ -74,6 +74,11 @@ impl Stage4Engine {
             organ.rotary_drive = (org.rotary_drive / 10.0).clamp(0.0, 1.0);
         }
         self.load_vox_vibrato(org);
+        let farfisa = org.farfisa_vibrato_type().unwrap_or(0);
+        (
+            self.organ_a.farfisa_vibrato_type,
+            self.organ_b.farfisa_vibrato_type,
+        ) = (farfisa, farfisa);
         Self::apply_fx_chain(&mut self.fx_chains[0], &org.fx);
         Self::apply_fx_chain(&mut self.fx_chains[1], &org.fx);
         self.route_wah_pedal_chain(0);
@@ -215,6 +220,21 @@ mod tests {
         o.layer_a_level = 0.5;
         o.rotary_drive = 5.0;
         SectionPreset::Organ(Box::new(o))
+    }
+
+    #[test]
+    fn a_program_gives_both_organ_layers_its_farfisa_vibrato_type() {
+        // bits 135 and 136 of the organ block
+        let mut payload = [0; OrganPresetDecoded::PAYLOAD_LEN];
+        payload[16] = 0b0000_0001;
+        let org = OrganPresetDecoded::unpack(&payload).unwrap();
+        assert_eq!(org.farfisa_vibrato_type(), Some(2));
+        let mut e = Stage4Engine::new(48_000.0);
+        e.apply_organ_section(&org);
+        assert_eq!(e.organ_a.farfisa_vibrato_type, 2);
+        assert_eq!(e.organ_b.farfisa_vibrato_type, 2);
+        e.apply_organ_section(&OrganPresetDecoded::default());
+        assert_eq!(e.organ_a.farfisa_vibrato_type, 0, "no stored payload");
     }
 
     #[test]

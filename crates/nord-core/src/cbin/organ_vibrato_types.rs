@@ -7,7 +7,7 @@
 //! (`docs/research/organ-vibrato-types.md`).
 
 use super::organ_preset::OrganPresetDecoded;
-use super::BitReader;
+use super::{BitReader, BitWriter};
 use crate::organ::ScannerMode;
 
 const VOX_BIT: usize = 133;
@@ -30,10 +30,28 @@ impl OrganPresetDecoded {
         self.two_bits(VOX_BIT).map(|v| v.min(2))
     }
 
-    /// Stored Farfisa vibrato type `0..=3`; `None` without a stored payload. The engine does not
-    /// use it: the order of the four Farfisa types is not established.
+    /// Stored Farfisa vibrato type `0..=3` (bit 0 fast, bit 1 deep,
+    /// `docs/research/organ-farfisa-vibrato.md`); `None` without a stored payload. Used with
+    /// `--farfisa-vibrato on`.
     pub fn farfisa_vibrato_type(&self) -> Option<u8> {
         self.two_bits(FARFISA_BIT)
+    }
+
+    /// Stores the Farfisa vibrato type `0..=3` in the payload, so an export writes the type that
+    /// plays. A payload that already reads as `kind` (or has none and `kind` is 0) is left as it is.
+    pub fn set_farfisa_vibrato_type(&mut self, kind: u8) {
+        let kind = kind.min(3);
+        if self.farfisa_vibrato_type().unwrap_or(0) == kind {
+            return;
+        }
+        if self.raw_payload.len() < Self::PAYLOAD_LEN {
+            self.raw_payload.resize(Self::PAYLOAD_LEN, 0);
+        }
+        let mut w = BitWriter::new(&mut self.raw_payload);
+        if w.set_bit_pos(FARFISA_BIT).is_ok() {
+            // cannot fail: the payload was just sized past the field
+            let _ = w.write_bits(u32::from(kind), 2);
+        }
     }
 
     /// Mode of a Vox layer from the stored Vox type.
@@ -95,5 +113,20 @@ mod tests {
         let out = OrganPresetDecoded::unpack(&p.pack().unwrap()).unwrap();
         assert_eq!(out.vox_vibrato_type(), Some(1));
         assert_eq!(out.farfisa_vibrato_type(), Some(2));
+    }
+
+    #[test]
+    fn the_farfisa_type_is_written_and_survives_a_pack() {
+        let mut p = with_bits(5, 2, 2);
+        p.set_farfisa_vibrato_type(1);
+        assert_eq!(p.farfisa_vibrato_type(), Some(1));
+        assert_eq!(p.vox_vibrato_type(), Some(2), "the Vox field stays");
+        let packed = OrganPresetDecoded::unpack(&p.pack().unwrap()).unwrap();
+        assert_eq!(packed.farfisa_vibrato_type(), Some(1));
+        let mut empty = OrganPresetDecoded::default();
+        empty.set_farfisa_vibrato_type(0);
+        assert_eq!(empty.farfisa_vibrato_type(), None);
+        empty.set_farfisa_vibrato_type(9);
+        assert_eq!(empty.farfisa_vibrato_type(), Some(3));
     }
 }

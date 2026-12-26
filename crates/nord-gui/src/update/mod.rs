@@ -24,6 +24,8 @@ pub enum State {
     Idle,
     Checking,
     UpToDate,
+    /// A newer release is published but its files are not uploaded yet.
+    NotReady,
     Available(Version),
     Downloading(Version),
     /// The installer is running or the file is replaced. `quit` asks the app to close.

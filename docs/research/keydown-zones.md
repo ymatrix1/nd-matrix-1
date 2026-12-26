@@ -8,6 +8,8 @@ Question: why did a note-on on MIDI channel 1 run only the piano key handler, wh
 
 Tables: [keydown-organ-keys.csv](data/keydown-organ-keys.csv), [keydown-organ-models.csv](data/keydown-organ-models.csv), [keydown-synth-keys.csv](data/keydown-synth-keys.csv), [keydown-vox-flags.csv](data/keydown-vox-flags.csv), [keydown-velocity-curve.csv](data/keydown-velocity-curve.csv); replay scripts `data/keydown-{b3,vox,pipe,synth}-c4e4g4.script`.
 
+**Positions only (2026-12-24, D128, D1495):** `keydown-organ-keys.csv` and `keydown-organ-models.csv` list which DM word each event writes (`kind,model,note,velocity,phase,tick,chip,core,path,dm_word`) and no longer the word's value, which is a table value of the OS update file or derived from one. The capture of s9 without `--positions` regenerates both files with the values, byte for byte equal to the former ones (checked on OS v1.66); keep it under `target/`. Findings below that quote a value come from such a capture.
+
 ## 1. Answer in short
 
 | Question | Answer | Status |
@@ -164,8 +166,8 @@ The voice event record handed to the engine is `(engine 0x90673190, descriptor 0
 ```bash
 C=target/fw_unpacked
 uv run --with unicorn python tools/arm_zones.py $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap
-uv run --with unicorn python tools/arm_zone_capture.py organ  $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap --models 0 1 3 --csv docs/research/data/keydown-organ-keys.csv
-uv run --with unicorn python tools/arm_zone_capture.py organ  ... --models 2 4 5 --short --csv docs/research/data/keydown-organ-models.csv
+uv run --with unicorn python tools/arm_zone_capture.py organ  $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap --models 0 1 3 --csv docs/research/data/keydown-organ-keys.csv --positions
+uv run --with unicorn python tools/arm_zone_capture.py organ  ... --models 2 4 5 --short --csv docs/research/data/keydown-organ-models.csv --positions
 uv run --with unicorn python tools/arm_zone_capture.py organ  ... --models 0 --layer 1 --short --csv docs/research/data/keydown-organ-b.csv
 uv run --with unicorn python tools/arm_zone_capture.py synth  ... --csv docs/research/data/keydown-synth-keys.csv
 uv run --with unicorn python tools/arm_zone_capture.py synthvel ... --csv docs/research/data/keydown-synth-velocity.csv

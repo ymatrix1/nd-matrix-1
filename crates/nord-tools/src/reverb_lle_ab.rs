@@ -117,7 +117,7 @@ pub fn decay_t60(x: &Stereo, rate: f64, from_s: f64, to_s: f64, win_s: f64) -> O
     let num: f64 = points.iter().map(|&(t, d)| (t - mt) * (d - md)).sum();
     let den: f64 = points.iter().map(|&(t, _)| (t - mt) * (t - mt)).sum();
     let slope = num / den;
-    (slope < 0.0).then(|| -60.0 / slope)
+    (slope < 0.0).then_some(-60.0 / slope)
 }
 
 /// The send word of `ui`, for the report.

@@ -64,7 +64,7 @@ Open: the same test needs a recalled program with an active Synth layer (`tools/
 | Two CC66 presses, one release | the release ends the hold | VERIFIED (run, script below) |
 | Re-strike | a new voice slot each strike, the old one keeps sounding (with or without pedal) | VERIFIED (run) |
 | Re-strike under the pedal, pedal up with the second key still down | no `0x08` for either voice; both leave when that key is released | VERIFIED (run, script below) |
-| Organ (`0x164` set) | wheel releases wait for pedal up, at 127 and at 64; sostenuto holds too | EMPIRICAL (one-off script, not committed) |
+| Organ (`0x164` set) | wheel releases wait for pedal up, at 127 and at 64; sostenuto holds and latches too | VERIFIED (run, s6) |
 | Voices | 48 slots shared by the three layers in the harness; a stolen voice gets `0x0C` | EMPIRICAL (one-off script; no DSP feedback in the harness) |
 
 The re-strike row, after the `arm_zones` cache of the tool's header:
@@ -91,7 +91,56 @@ Reader of the flag: the layer pedal handler `0xC00C7CE0` reads client `+0x5EB8` 
 
 Engine: opt-in `Stage4Engine::firmware_sustain_hold` / `--firmware-sustain-hold` (half pedal and sostenuto for organ and synth layers, with the latch) and `SynthLayer::firmware_restrike` / `--firmware-synth-restrike` (a new voice per strike; with 16 voices a layer against 48 shared slots it steals sooner). Both off by default (D22).
 
-Mono and Legato under the pedal were run by booting a patched program instead ([synth-voice-mode](synth-voice-mode.md) section 5); editing the voice mode had no effect in this harness. The "pedal full" flag named there is one consumer of the word below. Not settled: arpeggiator and KB Hold, sample-wave voices (the voice record carries a "pedal full" word whose consumer was not traced), release timing on hardware.
+Mono and Legato under the pedal were run by booting a patched program instead ([synth-voice-mode](synth-voice-mode.md) section 5); editing the voice mode had no effect in this harness. The "pedal full" flag named there is one consumer of the word below. Not settled: sample-wave voices (the voice record carries a "pedal full" word whose consumer was not traced) and release timing on hardware. Arpeggiator, KB Hold and organ are in s6.
+
+## 6. The cases left open, and the LLE (2026-12-26, OS v1.66)
+
+ARM runs. The program is "Smooth Lead" with layer A patched.
+
+| Case | Firmware | Status |
+|---|---|---|
+| Organ A, `0x164` = 1: full, half, full then half, sostenuto, latch | release waits for the pedal up (or the sostenuto release); CC64 = 40 is ignored; with `0x164` = 0 it releases at key-up | VERIFIED (run) |
+| SUSTPED edited to 0 while a full pedal holds | released at once. Mono priority Off does not return to the held key (a lift); Low returns | VERIFIED (run) |
+| SUSTPED 0 while a half pedal holds | released at once; Mono returns to the held key | VERIFIED (run) |
+| SUSTPED 0 on a latched sostenuto, pedal already up | released at once; Mono priority Off does **not** return. The engine returned (fixed under the switch) | VERIFIED (run) |
+| Arpeggiator (mode 0), poly and mono voice mode, full pedal | the arpeggio runs on over the held keys and drops them at pedal up | VERIFIED (run) |
+| KB Hold, poly and mono voice mode, full pedal | the pedal changes nothing; the keys stay latched | VERIFIED (run) |
+| Re-strike, Poly and KB Hold | a new voice each strike | VERIFIED (run) |
+| Re-strike, Mono and Legato | the same voice | VERIFIED (run) |
+| Arpeggiator steps | one key over 0.6 s used two voices; which steps take a new voice was not settled. `--firmware-synth-restrike` leaves arpeggiator steps on the default rule | open |
+| Full pedal held 1 s after key-up | still held; released at pedal up | VERIFIED (run) |
+
+```bash
+C=target/fw_unpacked
+```
+
+```bash
+uv run --with unicorn --with capstone python tools/arm_pedal_cases.py $C/bank0_CODE.bin $C/bank0_SRAM.bin --eeprom target/oled/eeprom.bin --program "target/programs/Program/Bank A/Smooth Lead.ns4p" --group edit
+```
+
+Groups: `poly`, `mono`, `edit`, `arp`, `kbhold`. Organ and the 1 s hold:
+
+```bash
+uv run --with unicorn --with capstone python tools/arm_synth_sustain.py $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap --layers 0,0,0 --organ 1,0 "latch=cc:64:127:60,cc:66:127:60,cc:64:0:60,on:60:100:120,off:60:0:120,cc:66:0:240"
+```
+
+```bash
+uv run --with unicorn --with capstone python tools/arm_synth_sustain.py $C/bank0_CODE.bin $C/bank0_SRAM.bin --cache target/keydown.snap "long=on:60:100:120,cc:64:127:120,off:60:0:24000,cc:64:0:240"
+```
+
+### LLE gate and release
+
+`lle_golden --scenario pno-key --ticks 42000` with `NS4_LLE_SYNTH_TAP=1`, `NS4_LLE_KEYS` and `NS4_LLE_CC`, the same program; the key words are read from `pno2_posts.txt`.
+
+| Run | Result | Status |
+|---|---|---|
+| Full or half pedal pressed after tick 20,200, key-up under it, lift at tick 36,000 | key-off at the lift | VERIFIED (run) |
+| CC64 = 64 or 127, lift at tick 15,000 | key-off at the lift | VERIFIED (run) |
+| CC64 = 40 | key-off at key-up | VERIFIED (run) |
+| Pedal pressed early and held past about tick 20,190 | the held note is released there, at 42,000 and 60,000 ticks alike. The ARM harness holds past that time, so this is an LLE harness fault, cause not found | open (LLE) |
+| Release envelope | the tap lane, the host and FX1 do not decay after key-off, even with no pedal: the LLE cannot judge release here | VERIFIED (run) |
+
+The native render (same program, key-up at 0.375 s) with `--firmware-sustain-hold` holds on full and half and ignores 40, as the LLE key words do. By default it releases on half.
 
 ## Implications
 
@@ -102,5 +151,6 @@ Mono and Legato under the pedal were run by booting a patched program instead ([
 
 ## Follow-ups
 
+- Both switches stay opt-in (s6, [D1590](../decisions/D1590-pedal-hold-and-restrike-stay-opt-in.md)). Missing for a flip: the 48 voice pool for re-strike, sample-wave voices, two pedals assigned Sostenuto, SUSTPED changed by a program load, the Aux KB half pedal.
 1. Voice count and steal order under the pedal (audit G21).
 2. A clip with a synth layer, the pedal and a program whose synth bit is 0.

@@ -23,6 +23,7 @@ import sys
 import threading
 from pathlib import Path
 
+import lle_tiers
 from organ_level_census import DAC_OFFSET_DB, SWELL_BOOT_DB, held_rms_db, lle_env
 
 # EMPIRICAL: ARM-posted words of Farfisa II, drawbars 888888888 (lane run posts, pass 291).
@@ -91,7 +92,7 @@ def run_cell(a: argparse.Namespace, wid: int, name: str, prog: Path, note: int, 
     # exits 1 without a golden pin; the WAVs are the result
     subprocess.run(
         [str(a.lle), "--dir", str(lle_dir), "--scenario", "pno-key", "--ticks", "12000",
-         "--wav", str(out), *key],
+         "--wav", str(out), *key, *lle_tiers.flags()],
         env=env, capture_output=True, check=False,
     )  # fmt: skip
     lane, host = next(out.glob("*_pno1.wav"), None), next(out.glob("*_fx1.wav"), None)

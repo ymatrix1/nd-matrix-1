@@ -6,6 +6,7 @@
 //! load four zones an octave apart at note on and play the one nearest the sounding pitch.
 
 use super::sample_dyn::start_in;
+use super::sample_loop::{HeadAt, LoopHead};
 use super::sample_unison::{self, UnisonNote, UnisonPlan};
 use super::voice::SynthVoice;
 use super::{SynthLayer, SynthSampleSound};
@@ -73,6 +74,8 @@ struct Fade {
     step: f64,
     left: u32,
     len: u32,
+    /// The loop state of the heads it leaves.
+    heads: [LoopHead; 4],
     /// The Unison voices and read positions the fade leaves, when the voice plays them.
     unison: Option<(UnisonPlan, [f64; 4])>,
 }
@@ -173,6 +176,7 @@ fn switch_zone(
             step: v.sample_step,
             left: len,
             len,
+            heads: v.loop_heads,
             unison: playing.map(|(plan, _)| (plan, v.uni_sample_pos)),
         });
     }
@@ -206,6 +210,19 @@ fn switch_zone(
     if let Some((_, new)) = next {
         v.sample_unison = Some(new);
     }
+    // Every head that changed zone takes that zone's loop state.
+    for k in 0..v.loop_heads.len() {
+        let own = playing.and_then(|(a, b)| Some((*a.voices().get(k)?, *b.voices().get(k)?)));
+        let (from, to) = own.map_or((old, new), |(a, b)| (a.zone, b.zone));
+        if from != to {
+            let pos = if k == 0 && own.is_none() {
+                v.sample_pos
+            } else {
+                v.uni_sample_pos[k]
+            };
+            v.loop_heads[k].enter(&sound.zones[to], pos);
+        }
+    }
 }
 
 /// Mixes the zone a voice has just left into its output `new`, until the fade ends. `factor` is the
@@ -221,6 +238,7 @@ pub(super) fn fade_out_old(
     gain: f32,
     kernel: Option<usize>,
     deemphasis: bool,
+    loop_rate: Option<f32>,
 ) -> (f32, Option<f32>) {
     let Some(mut fade) = v.sample_follow.fade else {
         return new;
@@ -229,7 +247,15 @@ pub(super) fn fade_out_old(
     let step = fade.step * factor;
     let old = if let Some((plan, positions)) = &mut fade.unison {
         let ((l, r), playing) = sample_unison::mix(
-            sound, plan, positions, kernels, step, gain, kernel, deemphasis,
+            sound,
+            plan,
+            positions,
+            kernels,
+            step,
+            gain,
+            kernel,
+            deemphasis,
+            loop_rate.map(|rate| (&mut fade.heads, rate)),
         );
         alive = playing;
         (l, Some(r))
@@ -243,6 +269,10 @@ pub(super) fn fade_out_old(
                 &mut alive,
                 kernel,
                 deemphasis,
+                loop_rate.map(|rate| HeadAt {
+                    head: &mut fade.heads[0],
+                    rate,
+                }),
             )
         })
     };
@@ -338,6 +368,7 @@ mod tests {
             step: 1.0,
             left: 480,
             len: 480,
+            heads: Default::default(),
             unison: None,
         });
         let out: Vec<f32> = (0..481)
@@ -351,6 +382,7 @@ mod tests {
                     1.0,
                     None,
                     false,
+                    None,
                 )
                 .0
             })

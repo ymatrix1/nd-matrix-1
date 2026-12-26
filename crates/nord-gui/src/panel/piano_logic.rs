@@ -7,6 +7,7 @@
 pub use super::piano_models::{model_step, type_cycle};
 use super::prelude::*;
 use crate::audio::PianoEdit;
+use nord_core::cbin::piano_preset::{timbre_bits, timbre_of_raw};
 use nord_panel::behaviour::cycle;
 
 /// Piano types in LED order (manual p.24).
@@ -288,12 +289,21 @@ pub fn timbre_steps(cat: PianoCategory) -> usize {
     }
 }
 
-/// TIMBRE: Off, Soft, Mid, Bright, Dyno 1, Dyno 2 (the last two on Electric only). On the Clav type the seven pick-up EQ rocker
-/// combinations (manual p.26) are stepped instead. Those are UI only: they are not wired to the
-/// engine's rocker value (bean `ns4-r0ck`).
+/// TIMBRE: Off, Soft, Mid, Bright, Dyno 1, Dyno 2 (the last two on Electric only). On the Clav type
+/// Off and the seven pick-up EQ rocker combinations (manual p.26) are stepped instead.
 pub fn timbre_cycle(s: &mut Stage4PanelState, out: &mut Vec<PianoEdit>) {
     if s.piano_cat == PianoCategory::Clav {
-        s.piano_ui.clav_timbre = (s.piano_ui.clav_timbre + 1) % 8;
+        let now = timbre_bits(s.piano_timbre, Some(s.piano_ui.clav_timbre)) as u8;
+        let rocker = (now + 1) % 8;
+        s.piano_ui.clav_timbre = rocker;
+        s.piano_timbre = timbre_of_raw(rocker);
+        let l = s.piano_ui.layer();
+        for t in s.edit_layers(l, 2) {
+            out.push(PianoEdit::LayerRocker {
+                layer: t as u8,
+                rocker,
+            });
+        }
         return;
     }
     let i = timbre_index(s);

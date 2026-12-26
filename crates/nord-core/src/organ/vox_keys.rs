@@ -25,7 +25,8 @@ pub(super) const DEFAULT_SLOTS: [usize; 4] = [0, 2, 5, 10];
 /// Level of one default slot, `2076180 / 2^23` (0.2475).
 ///
 /// VERIFIED: the weight message of a key row with one flagged slot is `0x3E7D70A0` = 0.24749994
-/// (`keydown-organ-keys.csv`, model 1, 24 notes); two folded slots send `0x3EFD70A0` (twice).
+/// (capture of model 1, 24 notes, at the positions of `keydown-organ-keys.csv`); two folded slots
+/// send `0x3EFD70A0` (twice).
 #[cfg(test)]
 pub(super) const SLOT_LEVEL: f32 = 2_076_180.0 / 8_388_608.0;
 

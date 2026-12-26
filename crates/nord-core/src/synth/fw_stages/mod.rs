@@ -48,7 +48,8 @@ pub enum FwStage {
     /// SUPER wave 1 (stage `0x121E9D`, seven detuned band-limited squares).
     Super1,
     /// SUPER waves 2..4 (stage `0x124985`, four detuned voices on a band-limited wavetable).
-    Super24,
+    /// SUPER waves 2..4; the field is the wave, which picks the table (`fw_super2::super_table`).
+    Super24(u8),
     /// MULTI, all six waves (stage `0x121C54`, three octave saws).
     Multi,
     /// SHAPE wave 3 (stage `0x120F55`, a cosine bump with two band-limiting cubes).
@@ -135,7 +136,7 @@ impl FwStage {
             (6, 1) => Some(Self::Super1),
             (6, 2..=4) => {
                 prepare(); // parse the tables here, not in the audio thread
-                Some(Self::Super24)
+                Some(Self::Super24(wave))
             }
             (5, _) => Some(Self::Multi),
             (4, 0) => Some(Self::ShapeSine),
@@ -261,7 +262,7 @@ impl FwStageState {
                 self.hp.process(y)
             }
             FwStage::Super1 => super1_sample(&mut self.phases, dt, i_sy, ctrl),
-            FwStage::Super24 => super24_sample(&mut self.s24, dt, i_sy, ctrl),
+            FwStage::Super24(wave) => super24_sample(&mut self.s24, wave, dt, i_sy, ctrl),
             FwStage::Multi => {
                 let mut sum = 0.0;
                 for (ph, c) in self.phases.iter_mut().zip(MULTI_OCTAVES) {
@@ -290,8 +291,8 @@ mod tests {
         );
         assert_eq!(FwStage::from_category_wave(6, 0), Some(FwStage::Super));
         assert_eq!(FwStage::from_category_wave(6, 1), Some(FwStage::Super1));
-        assert_eq!(FwStage::from_category_wave(6, 2), Some(FwStage::Super24));
-        assert_eq!(FwStage::from_category_wave(6, 4), Some(FwStage::Super24));
+        assert_eq!(FwStage::from_category_wave(6, 2), Some(FwStage::Super24(2)));
+        assert_eq!(FwStage::from_category_wave(6, 4), Some(FwStage::Super24(4)));
         assert_eq!(FwStage::from_category_wave(6, 5), None);
         assert_eq!(FwStage::from_category_wave(5, 4), Some(FwStage::Multi));
         assert_eq!(FwStage::from_category_wave(4, 0), Some(FwStage::ShapeSine));
@@ -346,7 +347,7 @@ mod tests {
             FwStage::ShapeSquare,
             FwStage::Super,
             FwStage::Super1,
-            FwStage::Super24,
+            FwStage::Super24(2),
             FwStage::Sync2,
             FwStage::Sync3,
             FwStage::Sync1,

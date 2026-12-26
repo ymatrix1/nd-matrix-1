@@ -1,5 +1,5 @@
 //! The firmware Mod 2 stages at the DSP frame rate, behind the rate converter
-//! (`FirmwareFx::mod2_fw_rate`, `--fx-mod2-fw-rate`, off by default).
+//! (`FirmwareFx::mod2_fw_rate`, on by default since D1467, `--legacy-mod2-fw-rate`).
 //!
 //! Without the switch a stage runs at the chain rate and only its delays and LFO increments are
 //! rescaled; the filters, all-passes and smoothing words stay, so at 48 kHz their corners sit
@@ -149,9 +149,9 @@ mod tests {
     }
 
     #[test]
-    fn the_switch_is_off_by_default_and_types_without_a_stage_stay_on_the_engine() {
+    fn the_switch_is_on_by_default_and_types_without_a_stage_stay_on_the_engine() {
         for fx in [FirmwareFx::DEFAULT, FirmwareFx::ALL] {
-            assert!(!fx.mod2_fw_rate);
+            assert!(fx.mod2_fw_rate);
         }
         let mut fx = chain(48_000.0, 12, true);
         assert_eq!(fx.process_fw_mod2(0.5, 0.5), None);

@@ -90,9 +90,32 @@ fn mul_slow(a: u64, b: u64) -> u64 {
     from40(f40::mul(to40(a), to40(b)))
 }
 
+/// A sum that landed on a midpoint of the 32 bit grid: the error of the host sum (2Sum) says on
+/// which side the exact value lies, and an exact tie goes to the even significand. `None` when the
+/// integer routine must decide (an exponent zero operand, or a result outside the normal range).
+#[inline(always)]
+fn midpoint(x: u64, y: u64) -> Option<u64> {
+    let (fx, fy) = (f64::from_bits(x), f64::from_bits(y));
+    let p = fx + fy;
+    let b = p.to_bits();
+    if exp(x) == 0 || exp(y) == 0 || exp(b).wrapping_sub(REBIAS + 1) >= 253 || b & TAIL != HALF {
+        return None;
+    }
+    let v = p - fx;
+    let error = (fx - (p - v)) + (fy - v);
+    // the magnitude grows when the error has the sign of the sum
+    let up = if error == 0.0 {
+        (b >> 21) & 1
+    } else {
+        u64::from((error.to_bits() ^ b) >> 63 == 0)
+    };
+    Some((b + HALF - 1 + up) & !TAIL)
+}
+
 #[cold]
 fn add_slow(a: u64, b: u64, sub: bool) -> u64 {
-    from40(f40::add(to40(a), to40(b), sub))
+    let signed = if sub { b ^ (1 << 63) } else { b };
+    midpoint(a, signed).unwrap_or_else(|| from40(f40::add(to40(a), to40(b), sub)))
 }
 
 #[inline(always)]
@@ -240,6 +263,40 @@ mod tests {
             midpoints += u32::from(p.to_bits() & TAIL == HALF);
         }
         assert!(midpoints > 100, "the midpoint path ran: {midpoints}");
+    }
+
+    /// A host sum on a midpoint of the 32 bit grid, exact or not: `a` one unit of the grid above
+    /// one, `b` half a unit with something far below it on either side, or nothing.
+    #[test]
+    fn midpoint_sums_round_like_the_integer_routine() {
+        let value = |sign: u64, e: u64, frac: u64| (sign << 39) | (e << 31) | frac;
+        let mut seen = [0u32; 2];
+        for lsb in 0..2 {
+            for (sa, sb) in [(0, 0), (0, 1), (1, 0), (1, 1)] {
+                // half a unit of the grid of 2.5, then tails that 53 bits cannot hold
+                let half = value(sb, 95, 0);
+                for (frac, e) in [(0, 95), (1, 95), (0x7FFF_FFFF, 94), (1, 100), (3, 101)] {
+                    let b = if e == 95 {
+                        half | frac
+                    } else {
+                        value(sb, e, frac)
+                    };
+                    let a = value(sa, 127, (1 << 29) | lsb);
+                    for (a, b) in [(a, b), (b, a)] {
+                        let (x, y) = (from40(a), from40(b));
+                        assert_eq!(to40(add(x, y)), f40::add(a, b, false), "{a:#x} {b:#x}");
+                        assert_eq!(to40(sub(x, y)), f40::add(a, b, true), "{a:#x} {b:#x}");
+                        let p = f64::from_bits(x) + f64::from_bits(y);
+                        seen[usize::from(p - f64::from_bits(x) == f64::from_bits(y))] +=
+                            u32::from(p.to_bits() & TAIL == HALF);
+                    }
+                }
+            }
+        }
+        assert!(
+            seen[0] > 0 && seen[1] > 0,
+            "inexact and exact midpoints: {seen:?}"
+        );
     }
 
     #[test]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import struct
+from pathlib import Path
 
 import organ_b3_keys as k
 import pytest
@@ -75,3 +76,20 @@ def test_format_and_check_round_trip() -> None:
     assert k.check(derived, table) == []
     table[0]["w8"] = "0.5"
     assert k.check(derived, table)
+
+
+def test_a_positions_file_is_refused() -> None:
+    bare = [
+        {n: v for n, v in r.items() if n != "value"}
+        for r in key_rows(60, {o: 0.1 for o in k.ITEM_OFFSETS})
+    ]
+    with pytest.raises(ValueError, match="without --positions"):
+        k.derive(bare)
+
+
+def test_the_committed_key_down_captures_hold_positions_only() -> None:
+    data = Path(__file__).resolve().parents[2] / "docs/research/data"
+    for name in ("keydown-organ-keys.csv", "keydown-organ-models.csv"):
+        lines = (data / name).read_text().splitlines()
+        assert lines[0] == "kind,model,note,velocity,phase,tick,chip,core,path,dm_word", name
+        assert all(len(line.split(",")) == 10 for line in lines[1:]), name

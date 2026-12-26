@@ -18,7 +18,7 @@ Sounds run: Velvet Grand, Felt Upright, Bright Grand Sml, Ballad EP1, White Gran
 
 ## Port
 
-`--firmware-piano-release-time` (`PianoLayer::firmware_release_time`, default off): an exponential release takes its sound's time, with Soft Release off or on; a timed ramp takes it with Soft Release on only. A note released under a half pedal takes the engine time while the pedal stays half down and the code of the sound after the lift. Times above 21.475 s are clamped, as the ARM does for record codes. A per-key code of 106 gave no release write at all (factory per-key codes end at 57). Shaped releases, the ramp without Soft Release, the `--piano-slew-fw` envelope and sounds without a level model keep the engine's time. 21 of the 38 factory sounds are exponential; 253 piano layers in 232 factory programs use one (one-off count, not committed).
+`--firmware-piano-release-time` (`PianoLayer::firmware_release_time`, default off): an exponential release takes its sound's time, with Soft Release off or on; a timed ramp takes it with Soft Release on and falls linearly without it ([piano-ramp-release](piano-ramp-release.md)). A note released under a half pedal takes the engine time while the pedal stays half down and the code of the sound after the lift. Times above 21.475 s are clamped, as the ARM does for record codes. A per-key code of 106 gave no release write at all (factory per-key codes end at 57). Shaped releases, the `--piano-slew-fw` envelope and sounds without a level model keep the engine's time. 21 of the 38 factory sounds are exponential; 253 piano layers in 232 factory programs use one (one-off count, not committed).
 
 `--firmware-piano-soft-release` alone is unchanged: it scales the engine's 80 ms by the ratio of the two codes.
 
@@ -35,4 +35,4 @@ The factory codes of the 38 sounds: stroke records 13 to 77, Soft Release field 
 ## Follow-ups
 
 - Hardware clip of one key release.
-- The normal envelope of shaped and timed-ramp releases.
+- The normal envelope of shaped releases (timed ramp: [piano-ramp-release](piano-ramp-release.md)).

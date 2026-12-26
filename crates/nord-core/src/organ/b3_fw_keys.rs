@@ -12,17 +12,18 @@
 //! scaled by the drawbar level gain over the level 8 gain (ASSUMED linear, checked by
 //! `drawbar_levels_scale_the_footage_increments`).
 //!
-//! The Bass stage (model 5) uses the same code on `bass-fw-keys.csv`, where the linear law is
+//! The Bass tables of the tests (model 5) use the same code on the positions of `bass-fw-keys.csv`
+//! with the Bass law of [`KeyTables::bass_drawbar`], where the linear law is
 //! VERIFIED against ARM runs of mixed settings and window 2 follows the percussion harmonic
 //! (`docs/research/organ-bass-key-tables.md`).
 
 use super::b3_fw_key_tables::KeyTables;
 use super::drawbar::{drawbar_gain_law, DrawbarLaw};
 
-const CSV: &str = include_str!("../../../../docs/research/data/b3-fw-keys.csv");
+pub(super) const CSV: &str = include_str!("../../../../docs/research/data/b3-fw-keys.csv");
 /// The same table on model 5, plus footage 10 = percussion rows of the 3rd harmonic.
 #[cfg(test)]
-const BASS_CSV: &str = include_str!("../../../../docs/research/data/bass-fw-keys.csv");
+pub(super) const BASS_CSV: &str = include_str!("../../../../docs/research/data/bass-fw-keys.csv");
 /// First and last key of the table.
 pub(super) const FIRST_KEY: usize = 24;
 const KEYS: usize = 85;
@@ -128,29 +129,30 @@ impl B3Keys {
         Self::with_rows(rows)
     }
 
-    /// The table of the Bass model (model 5), with both percussion harmonics.
+    /// The table of the Bass model (model 5), with both percussion harmonics: the positions of
+    /// `bass-fw-keys.csv` with the values of `tables`. Every footage steps `S` by a quarter of its
+    /// window word, also a high footage whose word lies past the 56 words of the Bass window and
+    /// so has no position (the ARM truncates its running sum, so a captured step is within one
+    /// `2^-23` of this).
     #[cfg(test)]
-    pub(super) fn new_bass() -> Self {
+    pub(super) fn new_bass(tables: &KeyTables) -> Self {
         let mut rows = vec![KeyRows::default(); KEYS];
+        for (k, r) in rows.iter_mut().enumerate() {
+            r.step = std::array::from_fn(|j| tables.bass_drawbar(FIRST_KEY + k, j) * 0.25);
+        }
         for line in BASS_CSV.lines().skip(1) {
-            let f: Vec<&str> = line.split(',').collect();
-            let (Some(key), Some(foot), Some(win), Some(idx)) = (
-                f[0].parse::<usize>()
-                    .ok()
-                    .and_then(|k| k.checked_sub(FIRST_KEY)),
-                f[1].parse::<usize>().ok(),
-                f[2].parse::<usize>().ok(),
-                f[3].parse::<u8>().ok(),
-            ) else {
+            let f: Vec<usize> = line.split(',').filter_map(|v| v.parse().ok()).collect();
+            let [key, foot, win, idx] = f[..] else {
                 continue;
             };
-            let v = f32::from_bits(u32::from_str_radix(&f[4][2..], 16).unwrap_or(0));
-            let Some(r) = rows.get_mut(key) else { continue };
-            match win {
-                0 => r.step[foot] = v,
-                1 => r.w1[foot].push((idx, v)),
-                _ if foot == PERC_THIRD => r.w2_third.push((idx, v)),
-                _ => r.w2.push((idx, v)),
+            let Some(r) = key.checked_sub(FIRST_KEY).and_then(|k| rows.get_mut(k)) else {
+                continue;
+            };
+            let idx = idx as u8;
+            match (win, foot) {
+                (1, _) => r.w1[foot].push((idx, tables.bass_drawbar(key, foot))),
+                (_, PERC_THIRD) => r.w2_third.push((idx, tables.bass_percussion(key, true))),
+                _ => r.w2.push((idx, tables.bass_percussion(key, false))),
             }
         }
         Self::with_rows(rows)

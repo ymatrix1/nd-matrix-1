@@ -36,6 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arm_program_routing as apr  # noqa: E402
+import lle_tiers
 from arm_program_amp_mid import decode  # noqa: E402
 from arm_program_load import build_image  # noqa: E402
 from arm_store import NAME_BYTES  # noqa: E402
@@ -177,7 +178,7 @@ def command(
     """One `lle_golden` run. It refuses `--write` with a key script, so that run uses `--check`."""
     mode = "--check" if keys else "--write"
     cmd = [str(binary), "--dir", str(world), "--scenario", "pno-key", "--ticks", str(ticks)]
-    return [*cmd, mode, "--pins", str(pins), "--wav", str(wav)]
+    return [*cmd, mode, "--pins", str(pins), "--wav", str(wav), *lle_tiers.flags()]
 
 
 def check_run(code: int, trace: Trace, ticks: int, keys: str | None, stderr: str = "") -> None:

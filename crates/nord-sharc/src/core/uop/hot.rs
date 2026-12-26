@@ -197,6 +197,11 @@ impl UopHot {
         }
         self.dropped.push((b.pc, b.last_pc + 3));
         (b.len, b.steps, b.poisoned) = (0, 0, true);
+        // the slot goes back to the table (no allocation, no free: audio path)
+        #[cfg(feature = "uop-native")]
+        if let Some(table) = self.native.as_deref_mut() {
+            table.tombstone(std::mem::replace(&mut b.native, NONE));
+        }
         self.epoch = self.epoch.wrapping_add(1);
         true
     }

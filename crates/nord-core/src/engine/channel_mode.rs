@@ -36,7 +36,10 @@ impl Stage4Engine {
             }
             if let Some(i) = self.extern_index(layer) {
                 self.extern_all_notes_off(i);
-                continue;
+                // without the arpeggiator path the layer holds nothing
+                if !self.extern_out.arp() {
+                    continue;
+                }
             }
             match layer {
                 LayerId::OrganA => self.organ_a.cut_voices(),

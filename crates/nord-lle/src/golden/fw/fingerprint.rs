@@ -69,6 +69,10 @@ impl FirmwareWorld {
         if let Some(tag) = iir_tag(sc, crate::load::opt_in_value(iir.as_deref())) {
             parts.push(tag);
         }
+        let fir = std::env::var(crate::fx_fir::ENV).ok();
+        if let Some(tag) = crate::fx_fir::fingerprint_tag(fir.as_deref()) {
+            parts.push(tag);
+        }
         if sc.velocity != DEFAULT_VELOCITY {
             // a pin made at another velocity is not comparable with the default 100
             parts.push(b"velocity");

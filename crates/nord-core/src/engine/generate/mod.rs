@@ -145,6 +145,7 @@ fn run_slot(job: &mut Option<GenJob<'_>>) {
 impl Stage4Engine {
     /// The generate stage of `frames` frames (at most [`BLOCK_MAX`]) into the layer columns.
     pub(super) fn run_generate_stage(&mut self, frames: usize) {
+        self.arm_extern_arps();
         self.share_clock_reset();
         let mut resets = [0u64; 3];
         // A second handle so the jobs can borrow the engine (a count, no allocation); the engine
@@ -163,6 +164,7 @@ impl Stage4Engine {
                 .into_iter()
                 .for_each(GenJob::run),
         }
+        self.send_extern_arps();
         self.advance_clocks(frames, resets.iter().fold(0, |all, r| all | r));
     }
 

@@ -27,6 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import lle_full_census as fc
+import lle_tiers
 
 STK = b"\x00stk"
 TAIL_OFFSET = 0x37
@@ -107,7 +108,7 @@ def run_one(exe: Path, lle_dir: Path, program: Path, sample: Path, work: Path):
     fc.build_world(world, lle_dir, row, "wet")
     args = fc.oracle_config(row, "wet")
     args[args.index("--ticks") + 1] = str(TICKS)
-    cmd = [str(exe), "--dir", str(world), *args, "--dump-msgs", str(msgs)]
+    cmd = [str(exe), "--dir", str(world), *args, "--dump-msgs", str(msgs), *lle_tiers.flags()]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=fc.TIMEOUT_S, check=False)
     sy = msgs / "sy.msgs"
     pair = sent_pair(sy.read_text()) if r.returncode == 0 and sy.exists() else None

@@ -41,6 +41,7 @@ from pathlib import Path
 
 import lle_parity_census as c
 import lle_program_census as census
+import lle_tiers
 import numpy as np
 
 #: Environment of the opt-in config (`crates/nord-sharc/src/runner/lle_system.rs`).
@@ -185,8 +186,10 @@ def run_program(args: argparse.Namespace, prog: dict) -> None:
 
     sid = census.slug(prog["entry"])
     world = args.work / sid
-    if (world / "done_syl").exists():
+    if lle_tiers.marker_current(world / "done_syl"):
         return
+    # the WAVs are replaced below: a run that fails must not leave the job done
+    (world / "done_syl").unlink(missing_ok=True)
     pfile = args.work / "progs" / f"{sid}.ns4p"
     pfile.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
@@ -216,7 +219,7 @@ def run_program(args: argparse.Namespace, prog: dict) -> None:
     if not out.exists():
         cmd = c.native_render_command(args.bin, lane, args.backup, out, [])
         subprocess.run(cmd, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    (world / "done_syl").write_text("ok\n")
+    (world / "done_syl").write_text(lle_tiers.done_text())
 
 
 def status_of(on: dict | None, off: dict | None) -> str:

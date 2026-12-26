@@ -718,27 +718,31 @@ fn mod2_variation_words_is_on_by_default_and_the_legacy_flag_reaches_every_fx_ch
 }
 
 #[test]
-fn mod2_unit_words_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.mod2_unit_words);
-    assert!(!FirmwareOptions::firmware_all().fx.mod2_unit_words);
-    let o = FirmwareOptions::from_args(&args(&["--fx-mod2-unit-words"])).unwrap();
-    assert!(o.fx.mod2_unit_words && o.summary().contains("fx-mod2-unit-words"));
+fn mod2_unit_words_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.mod2_unit_words);
+    assert!(FirmwareOptions::firmware_all().fx.mod2_unit_words);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-mod2-unit-words"])).unwrap();
+    assert!(!o.fx.mod2_unit_words && o.summary().contains("legacy-mod2-unit-words"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod2_unit_words));
     o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.mod2_unit_words));
+    FirmwareOptions::default().apply_exact(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod2_unit_words));
 }
 
 #[test]
-fn mod2_fw_rate_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.mod2_fw_rate);
-    assert!(!FirmwareOptions::firmware_all().fx.mod2_fw_rate);
-    let o = FirmwareOptions::from_args(&args(&["--fx-mod2-fw-rate"])).unwrap();
-    assert!(o.fx.mod2_fw_rate && o.summary().contains("fx-mod2-fw-rate"));
+fn mod2_fw_rate_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.mod2_fw_rate);
+    assert!(FirmwareOptions::firmware_all().fx.mod2_fw_rate);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-mod2-fw-rate"])).unwrap();
+    assert!(!o.fx.mod2_fw_rate && o.summary().contains("legacy-mod2-fw-rate"));
     let mut e = Stage4Engine::new(48_000.0);
-    o.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod2_fw_rate));
-    FirmwareOptions::default().apply_exact(&mut e);
+    o.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.mod2_fw_rate));
+    FirmwareOptions::default().apply_exact(&mut e);
+    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod2_fw_rate));
 }
 
 #[test]
@@ -771,6 +775,24 @@ fn b3_bass_leak_flag_parses_describes_and_switches_both_organ_layers() {
 }
 
 #[test]
+fn b3_voice_alloc_flag_parses_describes_and_switches_both_organ_layers() {
+    let o = FirmwareOptions::from_args(&args(&["--b3-voice-alloc", "on"])).unwrap();
+    assert_eq!(o.b3_voice_alloc, Some(true));
+    assert!(o.summary().contains("b3-voice-alloc=on"));
+    let mut e = Stage4Engine::new(48_000.0);
+    assert!(!e.organ_a.b3_voice_alloc_on(), "off by default");
+    o.apply_to(&mut e);
+    assert!(e.organ_a.b3_voice_alloc_on() && e.organ_b.b3_voice_alloc_on());
+    FirmwareOptions {
+        b3_voice_alloc: Some(false),
+        ..FirmwareOptions::default()
+    }
+    .apply_exact(&mut e);
+    assert!(!e.organ_a.b3_voice_alloc_on() && !e.organ_b.b3_voice_alloc_on());
+    assert!(FirmwareOptions::from_args(&args(&["--b3-voice-alloc", "1x"])).is_err());
+}
+
+#[test]
 fn delay_bus_scale_is_off_by_default_and_reaches_every_fx_chain() {
     assert!(!FirmwareOptions::default().fx.delay_bus_scale);
     let o = FirmwareOptions::from_args(&args(&["--fx-delay-bus-scale"])).unwrap();
@@ -778,4 +800,87 @@ fn delay_bus_scale_is_off_by_default_and_reaches_every_fx_chain() {
     let mut e = Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_bus_scale));
+}
+
+#[test]
+fn pipe_steps_flag_parses_describes_and_needs_the_os_file() {
+    let off = FirmwareOptions::from_args(&args(&["--pipe-steps", "off"])).unwrap();
+    assert_eq!(off.pipe_steps, Some(false));
+    assert!(off.summary().contains("pipe-steps=off"));
+    assert!(FirmwareOptions::from_args(&args(&["--pipe-steps", "1x"])).is_err());
+    let on = FirmwareOptions::from_args(&args(&["--pipe-steps", "on"]));
+    let mut e = Stage4Engine::new(48_000.0);
+    match on {
+        Ok(o) => {
+            o.apply_to(&mut e);
+            assert!(e.organ_a.pipe_steps_loaded() && e.organ_b.pipe_steps_loaded());
+            off.apply_exact(&mut e);
+        }
+        Err(why) => assert!(why.contains("NS4_WAVE_TABLES"), "{why}"),
+    }
+    assert!(!e.organ_a.pipe_steps_loaded() && !e.organ_b.pipe_steps_loaded());
+}
+
+#[test]
+fn farfisa_vibrato_flag_parses_describes_and_switches_both_organ_layers() {
+    let o = FirmwareOptions::from_args(&args(&["--farfisa-vibrato", "on"])).unwrap();
+    assert_eq!(o.farfisa_vibrato, Some(true));
+    assert!(o.summary().contains("farfisa-vibrato=on"));
+    let mut e = Stage4Engine::new(48_000.0);
+    assert!(!e.organ_a.farfisa_vibrato_on(), "off by default");
+    o.apply_to(&mut e);
+    assert!(e.organ_a.farfisa_vibrato_on() && e.organ_b.farfisa_vibrato_on());
+    FirmwareOptions {
+        farfisa_vibrato: Some(false),
+        ..FirmwareOptions::default()
+    }
+    .apply_exact(&mut e);
+    assert!(!e.organ_a.farfisa_vibrato_on() && !e.organ_b.farfisa_vibrato_on());
+    assert!(FirmwareOptions::from_args(&args(&["--farfisa-vibrato", "1x"])).is_err());
+}
+
+#[test]
+fn pipe_vibrato_flag_parses_describes_and_switches_both_organ_layers() {
+    let o = FirmwareOptions::from_args(&args(&["--pipe-vibrato", "on"])).unwrap();
+    assert_eq!(o.pipe_vibrato, Some(true));
+    assert!(o.summary().contains("pipe-vibrato=on"));
+    let mut e = Stage4Engine::new(48_000.0);
+    assert!(!e.organ_a.pipe_vibrato_on(), "off by default");
+    o.apply_to(&mut e);
+    assert!(e.organ_a.pipe_vibrato_on() && e.organ_b.pipe_vibrato_on());
+    FirmwareOptions {
+        pipe_vibrato: Some(false),
+        ..FirmwareOptions::default()
+    }
+    .apply_exact(&mut e);
+    assert!(!e.organ_a.pipe_vibrato_on() && !e.organ_b.pipe_vibrato_on());
+    assert!(FirmwareOptions::from_args(&args(&["--pipe-vibrato", "1x"])).is_err());
+}
+
+#[test]
+fn percussion_b3_only_flag_parses_describes_and_switches_both_organ_layers() {
+    let o = FirmwareOptions::from_args(&args(&["--percussion-b3-only", "on"])).unwrap();
+    assert_eq!(o.percussion_b3_only, Some(true));
+    assert!(o.summary().contains("percussion-b3-only=on"));
+    let mut e = Stage4Engine::new(48_000.0);
+    assert!(!e.organ_a.percussion_b3_only_on(), "off by default");
+    o.apply_to(&mut e);
+    assert!(e.organ_a.percussion_b3_only_on() && e.organ_b.percussion_b3_only_on());
+    FirmwareOptions::default().apply_exact(&mut e);
+    assert!(!e.organ_a.percussion_b3_only_on() && !e.organ_b.percussion_b3_only_on());
+    assert!(FirmwareOptions::from_args(&args(&["--percussion-b3-only", "1x"])).is_err());
+}
+
+#[test]
+fn the_pedal_switches_are_off_by_default_and_reach_every_fx_chain() {
+    let d = FirmwareOptions::default();
+    assert!(!d.fx.wah_ped_rest && !d.fx.pump_ped);
+    let o = FirmwareOptions::from_args(&args(&["--fx-wah-ped-rest", "--fx-pump-ped"])).unwrap();
+    assert!(o.summary().contains("fx-wah-ped-rest") && o.summary().contains("fx-pump-ped"));
+    let mut e = Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e
+        .fx_chains
+        .iter()
+        .all(|c| c.firmware_fx.wah_ped_rest && c.firmware_fx.pump_ped));
 }
