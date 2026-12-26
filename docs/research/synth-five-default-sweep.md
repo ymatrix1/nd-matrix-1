@@ -91,6 +91,8 @@ An earlier run of this sweep with the switch also on (against `5a650d32`) had it
 | `ns4 render-patch` WAV (note 60, velocity 100, 3 s), 19 programs from the table above and `Unclocked Pad`, `12dB Sweep` | byte identical, 21 of 21 |
 | `--legacy-all`, `Glow Chords Whl`, branch against `main` | byte identical |
 
+`main` was merged again up to `12a81fa5` (host-rate work of D1600) after the sweep: the 21 WAV comparisons with the four opt-outs were repeated against that `main`, byte identical 21 of 21; the sweep was not repeated.
+
 `render_hash`: the `organ`, `piano` and `fx` segments are byte identical to `main`; `engine` and `synth` change (they use the layer defaults) and are re-recorded.
 
 ## 7. CPU
