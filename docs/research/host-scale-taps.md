@@ -89,3 +89,24 @@ The conclusion is about the layer level law only. It does not say a host-scale t
 PYTHONPATH=tools python tools/census_level_law.py --chain chain/chain.jsonl --expect expect.jsonl --wav-dir wav
 # inputs as in chain-tap-census.md (Reproduce)
 ```
+
+## 4. The host buffer as the tap (2026-12-26)
+
+The full-sound census reads the LLE host buffer, and for piano-only programs the SMP layer bus (`--smp-bus-tap`). So it repeats the host-scale test on a different oracle from section 2b, over more programs: [census-families-2026-12-26](census-families-2026-12-26.md) data, `tools/lle_census_families.py`. Effects on, held window of the census, gap = native minus oracle. Bounds as in section 1 (SD under 6 dB and correlation of at least 0.7, **ASSUMED**). Sets of fewer than 5 programs are left out. **EMPIRICAL**.
+
+| Oracle | Engines | Programs | Median gap dB | SD dB | Correlation | Within bounds |
+|---|---|---:|---:|---:|---:|---|
+| firmware routing | synth | 115 | 10.5 | 7.9 | 0.53 | no |
+| SMP bus tap | piano | 79 | 1.0 | 3.7 | 0.60 | no |
+| firmware routing | sample | 57 | 8.5 | 3.5 | 0.87 | yes |
+| firmware routing | piano+synth | 44 | 12.0 | 6.4 | 0.88 | no |
+| firmware routing | synth+sample | 23 | 12.4 | 5.5 | 0.64 | no |
+| firmware routing | organ | 23 | 6.1 | 4.4 | 0.86 | yes |
+| firmware routing | piano+sample | 14 | 9.7 | 2.5 | 0.95 | yes |
+| firmware routing | piano+synth+sample | 6 | 8.8 | 4.3 | 0.89 | yes |
+| firmware routing | organ+sample | 6 | 10.1 | 3.9 | 0.84 | yes |
+
+- The spread mixes the tap's scale with native faults, so `no` for synth does not show a tap fault.
+- The piano SD (3.7 dB) is inside the bound; its correlation is not (0.60). The piano programs are near one level, which lowers a correlation (**ASSUMED**).
+- A mixed program with a piano is compared without the piano.
+- This does not run `--bus-layers` and says nothing about the SY or PNO core 2 chain taps, or layer B. Bean `ns4-7d2q` stays open.

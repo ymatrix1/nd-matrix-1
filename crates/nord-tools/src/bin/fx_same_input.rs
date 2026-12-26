@@ -1,4 +1,5 @@
-//! `fx_same_input --work W --out DIR [--fx-on NAME,NAME] [--split SLUG,SLUG]`: for every census program with one sounding source and
+//! `fx_same_input --work W --out DIR [--fx-on NAME,NAME] [--split SLUG,SLUG]
+//! [--offset-db DB] [--piano-offset-db DB]`: for every census program with one sounding source and
 //! effects, feeds the oracle's effects-off audio through the native rack of that program and
 //! writes `DIR/<slug>.wav` at the oracle's scale. `W` is a `tools/lle_full_census.py` work
 //! directory. With `--split`, writes instead a work directory with one variant of each named
@@ -14,9 +15,37 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// Median dry level gap of the census, native minus oracle (**ASSUMED** as the scale between the
-/// two): firmware routing and the piano oracle.
-const OFFSET_DB: f32 = 10.55;
-const PIANO_OFFSET_DB: f32 = 8.5;
+/// two): firmware routing and the piano oracle, of the run of 2026-12-22. A later census moves
+/// them (D1486 lowered the native piano level), so `lle_fx_same_input.py --census-csv` passes the
+/// medians of its own run.
+const OFFSETS: Offsets = Offsets {
+    routing: 10.55,
+    piano: 8.5,
+};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Offsets {
+    routing: f32,
+    piano: f32,
+}
+
+/// [`OFFSETS`] with the values of `--offset-db` and `--piano-offset-db`, where given.
+fn offsets_of(args: &[String]) -> Result<Offsets, String> {
+    let mut out = OFFSETS;
+    for (flag, slot) in [
+        ("--offset-db", &mut out.routing),
+        ("--piano-offset-db", &mut out.piano),
+    ] {
+        if let Some(i) = args.iter().position(|a| a == flag) {
+            *slot = args
+                .get(i + 1)
+                .and_then(|v| v.parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+                .ok_or(format!("{flag} needs a level in dB"))?;
+        }
+    }
+    Ok(out)
+}
 
 fn program(path: &str) -> Result<ProgramDecoded, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
@@ -25,12 +54,25 @@ fn program(path: &str) -> Result<ProgramDecoded, String> {
         .map_err(|e| format!("{path}: {e}"))
 }
 
+/// The options of `--fx-on`. `synth_cab` (the synth units' own amp cabinet, opt-in) is not a
+/// `full_census::fx_with` name, so it is taken here; it also needs `NS4_WAVE_TABLES`.
+fn options_of(names: &str) -> Result<FirmwareOptions, String> {
+    let (cab, rest): (Vec<&str>, Vec<&str>) = names.split(',').partition(|n| *n == "synth_cab");
+    let mut fx = fx_with(&rest.join(","))?;
+    fx.synth_cab |= !cab.is_empty();
+    Ok(FirmwareOptions {
+        fx,
+        ..FirmwareOptions::default()
+    })
+}
+
 /// The row's native transfer, `None` when it does not qualify.
 fn render(
     work: &Path,
     out: &Path,
     row: &Value,
     options: &FirmwareOptions,
+    offsets: Offsets,
 ) -> Result<Option<Value>, String> {
     let text = |k: &str| row[k].as_str().unwrap_or_default();
     let (slug, fx) = (text("slug"), text("fx"));
@@ -58,9 +100,9 @@ fn render(
     let dry = program(text("dry_program"))?;
     let piano_only = row["engines"] == json!(["piano"]);
     let offset = if piano_only {
-        PIANO_OFFSET_DB
+        offsets.piano
     } else {
-        OFFSET_DB
+        offsets.routing
     };
     let frames = match transfer(&mut engine(&dry), &mut engine(&wet), layer, &input, offset) {
         Ok(f) => f,
@@ -144,16 +186,14 @@ fn main() -> Result<(), String> {
         return split(&work, &out, &slugs.split(',').collect::<Vec<_>>());
     }
     let on = value("--fx-on").map(|v| v.display().to_string());
-    let options = FirmwareOptions {
-        fx: fx_with(on.as_deref().unwrap_or(""))?,
-        ..FirmwareOptions::default()
-    };
+    let options = options_of(on.as_deref().unwrap_or(""))?;
+    let offsets = offsets_of(&args)?;
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     let index = std::fs::read_to_string(work.join("index.jsonl")).map_err(|e| e.to_string())?;
     let mut rows = String::new();
     for line in index.lines() {
         let row: Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
-        if let Some(done) = render(&work, &out, &row, &options)? {
+        if let Some(done) = render(&work, &out, &row, &options, offsets)? {
             rows.push_str(&format!("{done}\n"));
         }
     }
@@ -166,6 +206,29 @@ fn main() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn level_offsets_default_to_the_constants_and_take_the_flags() {
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(offsets_of(&[]).unwrap(), OFFSETS);
+        let both = offsets_of(&args(&["--offset-db", "10.1", "--piano-offset-db", "0.8"]));
+        assert_eq!(
+            both.unwrap(),
+            Offsets {
+                routing: 10.1,
+                piano: 0.8
+            }
+        );
+        assert!(offsets_of(&args(&["--piano-offset-db"])).is_err());
+    }
+
+    #[test]
+    fn synth_cab_is_off_unless_named_beside_other_switches() {
+        assert!(!options_of("").unwrap().fx.synth_cab);
+        let on = options_of("compressor_first,synth_cab").unwrap().fx;
+        assert!(on.synth_cab && on.compressor_first);
+        assert!(options_of("synth_cabs").is_err());
+    }
 
     #[test]
     fn the_kinds_of_every_block_are_listed_once_in_chain_order() {

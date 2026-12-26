@@ -67,3 +67,10 @@ def test_split_writes_the_variants_and_renders_only_the_missing_ones(tmp_path, m
 
     assert calls[0][-2:] == ["--split", "a"]
     assert runs == ["a.rvb"]
+
+
+def test_level_offsets_come_from_the_median_dry_gaps_of_a_census(tmp_path):
+    path = tmp_path / "census.csv"
+    path.write_text("status,config,dry_level\nok,fw,10.0\nok,fw,12.0\nok,piano,0.8\nboth,fw,\n")
+    want = ["--offset-db", "11.00", "--piano-offset-db", "0.80"]
+    assert si.offset_args(path) == want
