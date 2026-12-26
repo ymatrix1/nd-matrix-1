@@ -107,9 +107,9 @@ So the level after `t` seconds in the loop is `(1 - d * 2^-23)^(21701.17 t)`, a 
 
 | Fact | Tag |
 |---|---|
-| The ring holds the recording up to the loop end and then the loop, sample for sample: no fade out, no fade in | VERIFIED (run, `the_ring_runs_over_the_loop_end_without_a_cross_fade`) |
+| The ring holds the recording up to the loop end and then the loop: no fade out, no fade in. The ring's one pole recursion keeps its state over the jump, so the first looped frame differs from the recording at the loop start by 7.1e-8 and the difference shrinks by `c0` (0.57) a frame | VERIFIED (run, `the_ring_runs_over_the_loop_end_without_a_cross_fade`, 2026-12-26) |
 | The ring repeats with a period of exactly `end - start` frames (1,604) | VERIFIED (run, one stroke) |
-| Every later block decodes to the loop again: one whole turn and 128 frames of the next, within `1e-8` (the same test) | VERIFIED (run, 2026-12-25) |
+| Every later block decodes to the loop again: one whole turn and 128 frames of the next, within `1e-8` of the recording fed through that recursion (the same test) | VERIFIED (run, 2026-12-26) |
 
 `--sample-loop-fw` plays the loop as one periodic signal, so the 12 interpolation taps wrap with it. That the taps see the ring is the ordinary resampler path, not measured at the seam in the host audio.
 
