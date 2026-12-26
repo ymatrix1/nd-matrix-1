@@ -807,7 +807,7 @@ pub struct FirmwareOptions {
     /// default since D1599; `--legacy-synth-voice-pool` opts out.
     pub synth_fw_voice_pool: bool,
     /// `SynthLayer::sample_zone_octave`: the `SAMPLES` zone follows the layer Octave Shift. On by
-    /// default since D0000; `--legacy-synth-sample-zone-octave` opts out.
+    /// default since D1766; `--legacy-synth-sample-zone-octave` opts out.
     pub synth_sample_zone_octave: bool,
     /// `--synth-vibrato-law`: `SynthLayer::fw_vibrato_law` (the firmware's depth, delay and rate).
     pub synth_vibrato_law: bool,

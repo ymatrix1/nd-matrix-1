@@ -788,7 +788,7 @@ pub struct SynthLayer {
     /// [`SYNTH_POOL_VOICES`] slots, of which [`Self::voice_limit`] are used (heap: see
     /// `uni_stages`).
     voices: Vec<SynthVoice>,
-    /// A new `SAMPLES` voice picks its zone by the key with the layer Octave Shift (D0000).
+    /// A new `SAMPLES` voice picks its zone by the key with the layer Octave Shift (D1766).
     /// `false` picks by the struck key (`--legacy-synth-sample-zone-octave`). The pitch is the
     /// same either way; `sample_pitch_fw` always takes the shifted key.
     ///

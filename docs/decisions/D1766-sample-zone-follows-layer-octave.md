@@ -1,4 +1,4 @@
-### D0000. The sample zone follows the layer octave by default
+### D1766. The sample zone follows the layer octave by default
 
 - **Status:** accepted
 - **Decided by:** owner (standing approval of validated defaults: "pode ligar tudo q estiver validado"), applied by an agent
