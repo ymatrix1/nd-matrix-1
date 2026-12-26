@@ -16,12 +16,14 @@ use super::smp_slew::SlewRecord;
 const RAMP: f32 = 0.25;
 const RAMP_CEIL: f32 = 0.5;
 const GAIN_MUL: i32 = 0x7000_0000;
-/// VERIFIED (ARM note-off list, 4 velocities, identical): the release write resets
+/// VERIFIED (ARM note-off list, 4 velocities, identical; reproduce with
+/// `tools/arm_smp_slew_init.py capture` then `decode`): the release write resets
 /// `F11 = F12 = 0`, `F14 = 1.0`, `F16 = 0x3F7FBB6E` of the main voice record.
 const RELEASE_Y_STATE: u32 = 0x3F7F_BB6E;
 /// One Q31 unit.
 const Q31: f32 = 2_147_483_648.0;
-/// Hold gain per unit of level word (VERIFIED: `tests::hold_gain_is_a_fifth_of_the_level_and_release_decays`).
+/// Hold gain per unit of level word. VERIFIED: the oracle gains of the ARM note-on messages
+/// (`tests::hold_gain_equals_the_oracle_note_on_gain`, 4 velocities, relative error below 1e-4).
 pub(super) const HOLD_GAIN: f32 = 0.21875;
 /// Below this gain (about -120 dB of full scale) a released voice is done.
 const DONE_GAIN: f32 = 1e-6;
@@ -304,6 +306,15 @@ mod tests {
         ];
         for (n, w) in want.into_iter().enumerate() {
             assert_eq!(r.step().left, w, "release update {}", n + 1);
+        }
+    }
+
+    #[test]
+    fn hold_gain_equals_the_oracle_note_on_gain() {
+        for (level, _, gains) in NOTE_ON {
+            let got = f64::from(gains[0]) / f64::from(Q31) / f64::from(f32::from_bits(level));
+            let err = got / f64::from(HOLD_GAIN) - 1.0;
+            assert!(err.abs() < 1e-4, "level {level:#x}: {got}");
         }
     }
 

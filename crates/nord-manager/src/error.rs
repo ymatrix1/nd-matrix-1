@@ -28,6 +28,8 @@ pub enum ManagerError {
     SoundPathConflict { path: String },
     /// The chosen output file is currently open as a source library.
     DestinationIsOpen(String),
+    /// A sound folder file differs from what the folder scan read.
+    SoundChanged(String),
 }
 
 impl ManagerError {
@@ -51,6 +53,12 @@ impl ManagerError {
 impl fmt::Display for ManagerError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::SoundChanged(path) => {
+                write!(
+                    f,
+                    "'{path}' changed since the folder was opened; open it again"
+                )
+            }
             Self::Io { path, message }
             | Self::Format {
                 context: path,
@@ -99,5 +107,8 @@ mod tests {
             "at most 512 programs"
         );
         assert_eq!(ManagerError::NothingChosen.to_string(), "no program chosen");
+        assert!(ManagerError::SoundChanged("a.npno".into())
+            .to_string()
+            .contains("changed since"));
     }
 }

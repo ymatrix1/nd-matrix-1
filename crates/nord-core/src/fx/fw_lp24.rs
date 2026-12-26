@@ -8,14 +8,17 @@
 //!
 //! Provenance:
 //! * VERIFIED: the equations (`tools/fx_model_lp24.py` against the `sharc-fx` oracle, worst output
-//!   error `4.7e-07`) and the Rust port against the recorded oracle cases
+//!   error `6.5e-07`, `fx_model_lp24.py check`) and the Rust port against the recorded oracle cases
 //!   (`tests_fw_lp24_golden.rs`, worst deviation under `2e-5`).
 //! * VERIFIED: the unit template words `L = 1.0` (`c[-25]`), `0.5` (`c[-24]`), `0.25` (`c[-23]`)
 //!   and the mode words `0` (LP) / `1` (HP) (`sharc-fx` DM dump of the FX core 1 image at
 //!   `0xC1A0F..0xC1A11`, `docs/research/amp-types-789.md` s2).
 //! * VERIFIED: the cutoff / resonance words (`fw_lp24_tables`) at every index of the capture.
-//! * VERIFIED: smoothing `K = 0.99078` (`0x3F7DA39E`): the oracle golden settles on it (a different
-//!   `K` changes the `c[-26]` glide and the output words).
+//! * VERIFIED: smoothing `K = 0.99078` (`0x3F7DA39E`): after one oracle call the smoother states
+//!   `c[-31]` and `c[-27]` are within 1 ulp of the model
+//!   (`tools/fx_model_lp24.py check --seeds 12`, 24 random cases, v1.66 FX core 2 image). The
+//!   delay's `K` `0x3F7DA3C2` is off by up to 616 ulp there; the golden test's `2e-5` tolerance
+//!   cannot tell the two apart.
 //! * VERIFIED (D234): the knob mapping. The file's signed Mid count equals the `kAmpMid` cell the
 //!   booted firmware holds after recalling the program, and the file's Mid Freq index equals the
 //!   `kAmpMidFreq` cell (`tools/arm_program_amp_mid.py`, `docs/research/data/fx-lp24-recall.csv`);
@@ -39,7 +42,7 @@ pub(super) fn mid_counts_of_res(res: f32) -> f32 {
     (res / 10.0).clamp(0.0, 1.0) * 120.0 - 60.0
 }
 
-/// VERIFIED: coefficient smoothing factor (`0x3F7DA39E`, oracle fit of the `c[-26]` glide).
+/// VERIFIED: coefficient smoothing factor `0x3F7DA39E` (see the module note).
 const K: f32 = f32::from_bits(0x3F7D_A39E);
 /// VERIFIED: clip bound `L = c[-25]` of the unit template.
 const LIMIT: f32 = 1.0;

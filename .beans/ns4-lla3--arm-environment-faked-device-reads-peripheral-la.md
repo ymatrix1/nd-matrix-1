@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T09:00:00Z
 parent: ns4-lle1
 ---
 
@@ -59,3 +59,5 @@ New device models the census does not call for. The keybed link (`ns4-lla2`). Ti
 - After the boot (what the engine keeps), the default 5,000 step sends the same message set as a timer driven boot (another order); 1,000 sends 28 more. The default stays; OQ84 and the audit note s5.7 corrected.
 
 2026-12-26 sweep: left: name and model the remaining device reads (D270 still `proposed`, OQ51), retag the peripheral layout tags from an access census, and the owner's acceptance of the D461 boot-constant tags in place of `EMPIRICAL`.
+
+2026-12-26 (package W12): every device word of the census is now named (90 words, same on v1.66 and v1.68; `machine/regnames.rs`, 90/90 in `tools/check_am17x.py`) and each hardware driven word has a two value sensitivity run ([arm-poll-census](../docs/research/arm-poll-census.md) s7). Criterion 2 stays open: the digest is unchanged (no model was added), but the boot waits on PRU `+0x10` / `+0xA8`, McASP1 `PDIN` / `XSTAT` and GPIO `IN_DATA23` are still answered by the poll breaker rather than a model, and GPIO `IN_DATA45` reads plain 0. All need the PRU program or the board schematic (OQ51). Criterion 4 stays open: `CP15_ID`, the cache type and the page permissions are not device registers and the census does not settle them. Criterion 5 waits for the owner.

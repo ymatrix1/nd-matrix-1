@@ -282,7 +282,7 @@ mod tests {
         for id in [
             "midi.1.local_control",
             "midi.3.organ_a",
-            "extern.4.bank_lsb_b",
+            "midi.2.global_channel",
         ] {
             assert!(!map_settings(&edit(id, Value::Int(3)), &mut out), "{id}");
         }

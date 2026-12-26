@@ -13,6 +13,11 @@ pub fn apply_piano_fx1(engine: &mut Stage4Engine, on: bool) {
     engine.firmware_piano_fx1 = on;
 }
 
+/// Applies `--piano-fx1-front` (D1621) to the engine.
+pub fn apply_piano_fx1_front(engine: &mut Stage4Engine, on: bool) {
+    engine.piano_fx1_front = on;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -29,6 +34,18 @@ mod tests {
         assert!(!e.firmware_piano_fx1 && !e.piano_a.receiver_chain_scale);
         d.apply_exact(&mut e);
         assert!(e.firmware_piano_fx1 && e.piano_a.receiver_chain_scale);
+    }
+
+    #[test]
+    fn the_front_placement_is_opt_in() {
+        assert!(!FirmwareOptions::default().piano_fx1_front);
+        let on = FirmwareOptions::from_args(&["--piano-fx1-front".to_string()]).unwrap();
+        assert!(on.piano_fx1_front && on.summary().contains("piano-fx1-front"));
+        let mut e = Stage4Engine::new(48_000.0);
+        on.apply_to(&mut e);
+        assert!(e.piano_fx1_front);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(!e.piano_fx1_front);
     }
 
     #[test]

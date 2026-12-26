@@ -49,6 +49,11 @@ impl Plan {
         }
     }
 
+    /// Every filled slot, in bank and location order.
+    pub fn slots(&self) -> impl Iterator<Item = (SlotId, &Slot)> {
+        self.slots.iter().map(|(&id, s)| (id, s))
+    }
+
     /// Content of `slot`.
     pub fn get(&self, slot: SlotId) -> Option<&Slot> {
         self.slots.get(&slot)
@@ -223,6 +228,8 @@ mod tests {
     fn a_new_plan_mirrors_the_backup_and_has_no_changes() {
         let plan = Plan::new(0, &base());
         assert_eq!(plan.len(), 2);
+        let filled: Vec<SlotId> = plan.slots().map(|(id, _)| id).collect();
+        assert_eq!(filled, vec![(0, 0), (0, 1)]);
         assert_eq!(plan.get((0, 0)).unwrap().name, "Warm");
         assert_eq!(
             plan.get((0, 1)).unwrap().entry,

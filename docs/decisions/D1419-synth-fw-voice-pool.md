@@ -1,6 +1,6 @@
 ### D1419. The ARM's shared voice pool is an opt-in switch
 
-- **Status:** accepted
+- **Status:** superseded by [D1599](D1599-synth-voice-pool-on-by-default.md)
 - **Decided by:** agent (opt-in only, D22)
 - **Context:** the engine gives each synth layer 16 voices and cuts the quietest one. The ARM shares 48 voices between layers A, B and C and cuts the released voice with the oldest note-on, else the oldest held one ([synth-voice-pool](../research/synth-voice-pool.md), audit G21).
 - **Decision:** port it behind `--synth-fw-voice-pool`, default off. A finished voice counts as free and a cut voice stops without a fade (both ASSUMED).

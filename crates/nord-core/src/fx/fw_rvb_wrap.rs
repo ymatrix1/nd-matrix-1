@@ -46,19 +46,22 @@ fn coef<F: Fp>() -> [F; 5] {
 /// `y = b0 x + s1`, `s1 = (b1 x + s2) - a1 y`, `s2 = b2 x - a2 y`; outputs and the final states are
 /// stored (truncated) once per block.
 fn cascade<F: Fp>(c: &[F; 5], st: &mut Cascade<F>, x: &mut [[F; 2]; 4]) {
-    let [b0, b1, b2, a1, a2] = *c;
+    let [b0, b1, b2, a1, a2] = c.map(|w| [w; 2]);
     for stage in st.iter_mut() {
-        for (ch, z) in stage.iter_mut().enumerate() {
-            for f in x.iter_mut() {
-                let v = f[ch];
-                let y = b0.mul(v).add(z[0]);
-                let t = b1.mul(v).add(z[1]);
-                z[0] = t.sub(a1.mul(y));
-                z[1] = b2.mul(v).sub(a2.mul(y));
-                f[ch] = y.store();
-            }
-            *z = [z[0].store(), z[1].store()];
+        // The two channels advance together, as the two processing elements of the DSP do.
+        let mut s1 = [stage[0][0], stage[1][0]];
+        let mut s2 = [stage[0][1], stage[1][1]];
+        for f in x.iter_mut() {
+            let v = *f;
+            let y = F::add2(F::mul2(b0, v), s1);
+            s1 = F::sub2(F::add2(F::mul2(b1, v), s2), F::mul2(a1, y));
+            s2 = F::sub2(F::mul2(b2, v), F::mul2(a2, y));
+            *f = [y[0].store(), y[1].store()];
         }
+        *stage = [
+            [s1[0].store(), s2[0].store()],
+            [s1[1].store(), s2[1].store()],
+        ];
     }
 }
 

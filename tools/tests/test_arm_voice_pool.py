@@ -1,5 +1,7 @@
 """Tests for the voice pool probe (no firmware needed)."""
 
+from argparse import Namespace
+
 import arm_voice_mode as vm
 import arm_voice_pool as vp
 
@@ -19,3 +21,21 @@ def test_events_name_the_dsp_of_each_voice():
     word = vm.KeyWord(voice=3, status=0x2B, note=36, velocity=0x5A, code=0)
     text = vp.format_events([(("on", 36, 90), [("ORG1", word)])])
     assert text == "on36[ORG1.v3:2b/36/5a]"
+
+
+def test_the_pedal_and_kb_hold_cases_are_picked_by_their_flags():
+    def pick(**flags):
+        base = {"pedals": False, "kb_hold": False, "as_is": False}
+        return vp.sequences(Namespace(**{**base, **flags}))
+
+    assert pick(pedals=True) is vp.PEDAL_SEQUENCES
+    assert pick(kb_hold=True) is vp.KB_HOLD_SEQUENCES
+    assert pick(as_is=True) is vp.LAYER_SEQUENCES
+    assert pick() is vp.SEQUENCES
+
+
+def test_every_pedal_event_has_a_midi_controller():
+    for name, sequence in vp.PEDAL_SEQUENCES.items():
+        assert any(e[0] in vm.PEDAL_CC for e in sequence), name
+        for event in sequence:
+            assert len(vm.midi(event)) == 3, name

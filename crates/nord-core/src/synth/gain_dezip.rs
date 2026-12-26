@@ -61,7 +61,7 @@ impl SynthLayer {
         } else {
             LEGACY_CONTROL_TICK_HZ
         };
-        let period = (self.sample_rate / hz).round().max(1.0) as u32;
+        let period = crate::exact_round::round(self.sample_rate / hz).max(1.0) as u32;
         if self.ctrl_counter >= period {
             self.ctrl_counter = 0;
             for v in &mut self.voices {

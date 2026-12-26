@@ -5,7 +5,7 @@
 //! frame buffer, `live_sy.rs`). The node feeds ARM messages into the model's FIFO queue before the
 //! pass and returns the tapped frames. Provenance: the model and its taps are those of
 //! `sharc-live` (VERIFIED against the oracle runs of `sy-smp-audio.md`); the number of interrupts
-//! per bus tick (default 2 = one tick of the 2-frame PNO lane) is ASSUMED.
+//! per bus tick is set per chip in `sy_rate.rs` (SY VERIFIED, SMP EMPIRICAL, D211).
 use super::audio_bus::{BusNode, Frame};
 use super::live_sy::SyModel;
 use super::msg::Msg;

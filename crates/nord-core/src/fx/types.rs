@@ -63,10 +63,11 @@ pub enum DelayFilterMode {
 ///
 /// VERIFIED (names, order): UI strings `Ensemble Deep`, `Vibe`, `Flam 20 ms`, `Flam 40 ms`,
 /// `Space 50 Wet`, `Space 100 Wet` at `0x2cc790..0x2cc7e0` of OS v1.66 `bank0_CODE.bin`.
-/// VERIFIED (behaviour, vendor manual v1.6X pp. 50-51): ENS/VIBE/CHOR are the Mod 2 counterparts;
-/// FLAM = ping-pong with offset L/R channels (variation: 40 ms instead of 20 ms); SPACE = reverb-like
-/// diffusion, 50 % mixed (variation: 100 % wet). The DSP behind them is not in the firmware image, so all
-/// numeric parameters below are ASSUMED.
+/// EMPIRICAL (behaviour, vendor manual v1.6X pp. 50-51, not checked against firmware here):
+/// ENS/VIBE/CHOR are the Mod 2 counterparts; FLAM = ping-pong with offset L/R channels (variation: 40 ms instead of
+/// 20 ms); SPACE = reverb-like diffusion, 50 % mixed (variation: 100 % wet). The firmware stages are
+/// ported separately (`fw_delay_ens`, `fw_delay_vibe`, `fw_delay_chorus`, `fw_delay_flam`,
+/// `fw_delay_space`, all opt-in); the numbers of the engine's own approximation are ASSUMED.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DelayFeedbackFx {
     #[default]

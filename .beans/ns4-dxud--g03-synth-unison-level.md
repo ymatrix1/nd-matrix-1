@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: low
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T09:00:00Z
 parent: ns4-lle1
 ---
 
@@ -20,7 +20,7 @@ Why this audibility: Native unison is 3 to 6 dB low per channel on the VA and WA
 Make the fast synth engine sound like the firmware on the factory programs that use this parameter, with the LLE (ARM0 + SHARC) as the reference once SY1SY2 and SMP are driven offline (epic `ns4-lle1`).
 
 ## Acceptance Criteria
-- [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Phase-averaged oracle level for the unison lane mix.
+- [x] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Phase-averaged oracle level for the unison lane mix.
 - [x] LLE trace taken (or recorded as not needed): ORG trace with the weights words on a PURE saw.
 - [ ] Hardware recording compared (or recorded as not available): Unison 0..3 level on a saw, one note.
 - [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Flip `synth_unison_weights` after the row refit.
@@ -43,3 +43,5 @@ None yet: audit entry only. Related: `docs/research/synth-unison-level.md`.
 2026-12-25 audit: level port is default (D1314a); hardware box open.
 
 2026-12-26 sweep: left: a phase-averaged oracle level and a hardware recording. `synth_unison_weights` is on by default (D1314a), but the row refit named in box 4 has no record and the audit row for G03 still says the switch is off.
+
+2026-12-26 (W15): phase-averaged level is 0.000 dB against Unison 0 on every single-oscillator stage type ([w15-synth-probes](../docs/research/w15-synth-probes.md) s3). Left: hardware recording, the row refit record and the audit row.

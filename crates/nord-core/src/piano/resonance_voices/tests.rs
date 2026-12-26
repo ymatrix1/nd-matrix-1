@@ -1,5 +1,6 @@
 use super::super::npno_level::{set_res_facts, test_image, NpnoLevel};
 use super::super::touch_curve::TouchCurve;
+use super::super::PianoTimbre;
 use super::tables::{Partial, ResonanceTables, INTERVALS};
 use super::*;
 
@@ -30,8 +31,13 @@ fn tables() -> Arc<ResonanceTables> {
 }
 
 fn layer(level_db: i8) -> PianoLayer {
+    layer_of_class(level_db, 0)
+}
+
+fn layer_of_class(level_db: i8, class: u8) -> PianoLayer {
     let mut image = test_image(60, &[(0, 0, 0), (0, 10, 0)], 0);
     set_res_facts(&mut image, TOP, level_db);
+    image[0x44] = class;
     let mut sound = NpnoSound::new_synthetic("g", 60, &[0.2; 48_000], 48_000.0);
     let stroke = sound.strokes[0].clone();
     sound.strokes = vec![stroke; 2];
@@ -128,6 +134,31 @@ fn gains_rise_to_the_firmware_values() {
     // weight 1.0, key 48 is -3 dB, the file -6 dB, one key in the sum.
     let want = 3.0 / 16.0 * 10.0f32.powf(-9.0 / 20.0);
     assert!((gain(Some(0)) - want).abs() < 1e-5, "{}", gain(Some(0)));
+}
+
+#[test]
+fn the_menu_level_and_the_soft_timbre_move_only_the_partial_voices() {
+    let strike = |class: u8, timbre: PianoTimbre, menu_db: f32| {
+        let mut p = layer_of_class(0, class);
+        p.timbre = timbre;
+        p.string_res_gain = 10.0f32.powf(menu_db / 20.0);
+        p.note_on(48, 90);
+        p.note_on(60, 100);
+        gains(&mut p)
+    };
+    let (held, partial) = strike(5, PianoTimbre::Off, 0.0);
+    for (got, db) in [
+        (strike(5, PianoTimbre::Off, 6.0), 6.0f32),
+        (strike(5, PianoTimbre::Off, -6.0), -6.0),
+        (strike(5, PianoTimbre::Soft, 0.0), -3.0),
+        (strike(6, PianoTimbre::Soft, 6.0), 3.0),
+        (strike(5, PianoTimbre::Mid, 0.0), 0.0),
+        (strike(2, PianoTimbre::Soft, 0.0), 0.0),
+    ] {
+        assert_eq!(got.0, held, "{db}");
+        let want = partial * 10.0f32.powf(db / 20.0);
+        assert!((got.1 - want).abs() < 1e-6, "{db}: {} {want}", got.1);
+    }
 }
 
 /// The risen gains of the held key's voice and of the partial voice.

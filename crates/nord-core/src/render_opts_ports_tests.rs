@@ -546,25 +546,27 @@ fn delay_line_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
-fn delay_fb_space_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.delay_fb_space);
-    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_space);
-    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-space"])).unwrap();
-    assert!(o.fx.delay_fb_space && o.summary().contains("fx-delay-fb-space"));
+fn delay_fb_space_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.delay_fb_space);
+    assert!(!FirmwareOptions::legacy_all().fx.delay_fb_space);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-delay-fb-space"])).unwrap();
+    assert!(!o.fx.delay_fb_space);
+    assert!(o.summary().contains("legacy-delay-fb-space"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_space));
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.delay_fb_space));
 }
 
 #[test]
-fn delay_fb_vibe_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.delay_fb_vibe);
-    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_vibe);
-    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-vibe"])).unwrap();
-    assert!(o.fx.delay_fb_vibe && o.summary().contains("fx-delay-fb-vibe"));
+fn delay_fb_vibe_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.delay_fb_vibe);
+    assert!(!FirmwareOptions::legacy_all().fx.delay_fb_vibe);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-delay-fb-vibe"])).unwrap();
+    assert!(!o.fx.delay_fb_vibe);
+    assert!(o.summary().contains("legacy-delay-fb-vibe"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_vibe));
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.delay_fb_vibe));
 }
 
 #[test]
@@ -579,14 +581,15 @@ fn delay_fb_flam_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
-fn delay_fb_ens_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.delay_fb_ens);
-    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_ens);
-    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-ens"])).unwrap();
-    assert!(o.fx.delay_fb_ens && o.summary().contains("fx-delay-fb-ens"));
+fn delay_fb_ens_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.delay_fb_ens);
+    assert!(!FirmwareOptions::legacy_all().fx.delay_fb_ens);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-delay-fb-ens"])).unwrap();
+    assert!(!o.fx.delay_fb_ens);
+    assert!(o.summary().contains("legacy-delay-fb-ens"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_ens));
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.delay_fb_ens));
 }
 
 #[test]
@@ -649,15 +652,14 @@ fn mod1_clock_is_on_by_default_and_the_legacy_flag_reaches_every_fx_chain() {
 }
 
 #[test]
-fn delay_fb_chorus_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.delay_fb_chorus);
-    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_chorus);
-    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-chorus"])).unwrap();
-    assert!(o.fx.delay_fb_chorus && o.summary().contains("fx-delay-fb-chorus"));
+fn delay_fb_chorus_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.delay_fb_chorus);
+    assert!(!FirmwareOptions::legacy_all().fx.delay_fb_chorus);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-delay-fb-chorus"])).unwrap();
+    assert!(!o.fx.delay_fb_chorus);
+    assert!(o.summary().contains("legacy-delay-fb-chorus"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_chorus));
-    FirmwareOptions::default().apply_exact(&mut e);
     assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.delay_fb_chorus));
 }
 

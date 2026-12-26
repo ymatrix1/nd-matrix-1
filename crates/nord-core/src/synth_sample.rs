@@ -202,7 +202,9 @@ impl SynthSampleSound {
     ///
     /// VERIFIED (data): no factory sample has velocity layers. In all 195 `.nsmp4` of the factory
     /// bank every map record reaches velocity 127 from 0 or 1 and no two records share a key
-    /// (`cbin/sample.rs`, [sample-pitch-census](../../docs/research/sample-pitch-census.md)), so
+    /// (`cbin/sample.rs`, [sample-pitch-census](../../docs/research/sample-pitch-census.md); checked by
+    /// `tests/real_bank_sample_layers.rs::no_factory_sample_has_velocity_layers` when the bank is
+    /// present), so
     /// the velocity test never chooses between factory zones; it acts on other samples. An
     /// earlier reading of "2 or more ranges" per sample came from records read two bytes early.
     /// The stored `SmpDynamic` word reaches the layer on a program load (`synth/sample_dyn.rs`);

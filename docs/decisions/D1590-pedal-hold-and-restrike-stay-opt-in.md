@@ -1,6 +1,6 @@
 ### D1590. The pedal hold and re-strike switches stay opt-in after the ARM and LLE check
 
-- **Status:** accepted
+- **Status:** accepted; the re-strike half is superseded for Analog, Wave and FM layers by [D1599](D1599-synth-voice-pool-on-by-default.md)
 - **Decided by:** agent, under the owner's approval to flip only what is validated: "pode ir dando flip no q for validado contra firmware"
 - **Context:** `--firmware-sustain-hold` and `--firmware-synth-restrike` (D1277, D1398) were checked again on the ARM and on the LLE gate ([synth-sustped](../research/synth-sustped.md) s6). CC64 touches about 288 factory synth programs.
 - **Decision:** keep both off. Under the hold, a latched sostenuto dropped by SUSTPED releases like a full lift. Re-strike applies to key strikes only, not arpeggiator steps.

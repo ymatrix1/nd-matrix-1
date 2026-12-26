@@ -4,6 +4,8 @@
 //! instrument, places programs from any open library into the banks of a base backup (copying
 //! the pianos and samples they use when the base lacks them), moves, renames and clears
 //! programs, saves the result as a new `.ns4b`, and exports chosen programs as a `.ns4pbundle`.
+//! It also lists a folder of sounds, shows the piano and sample memory the backup takes, and
+//! reports duplicate sounds and programs.
 //! The window (`ui`, feature `app`) is a thin layer over these modules; every operation is
 //! tested here.
 
@@ -12,6 +14,7 @@ pub mod error;
 pub mod library;
 pub mod plan;
 pub mod save;
+pub mod sounds;
 #[cfg(feature = "app")]
 pub mod ui;
 

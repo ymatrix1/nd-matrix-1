@@ -70,6 +70,8 @@ C=target/fw_unpacked
 uv run --with unicorn python tools/arm_lfo_reset.py $C/bank0_CODE.bin $C/bank0_SRAM.bin --eeprom target/oled/eeprom.bin --program "target/programs/Program/Bank A/12dB Sweep.ns4p"
 ```
 
+On the full emulated machine (2026-12-26, `lle_golden --scenario pno-key`, "Smooth Lead", `NS4_LLE_KEYS="60:100:2000:3000,60:100:4000:5000,60:100:6000:7000"`) PNO core 1 receives its phase words `0x40000000` and its rate words at boot only: the three note-ons after it write nothing to the LFO words (VERIFIED, run).
+
 ## 5. Implications
 
 - The engine needs a switch for the triangle phase, the S&H values, the smoother and the program's clock sync (`--synth-fw-lfo-gen`).

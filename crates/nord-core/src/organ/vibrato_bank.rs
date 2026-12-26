@@ -52,8 +52,9 @@ pub const GAINS_DETUNED: [u32; 4] = [0x60_0000, 0x60_0000, 0x30_0000, 0x30_0000]
 /// against the exact 12-TET table `@0x444188` (`docs/research/data/arm-bank-increments.csv`,
 /// `index`-ordered), rounded to 0.01 cent (word quantisation of the source is about 0.03 cent).
 /// Mean +0.11 cent, rms 1.41 cent, range -2.49..+2.46; the two copies of one wheel differ by
-/// 1.90 cent rms. Checked by `tests::detune_table_statistics` (statistics) and
-/// `tests::detune_table_spot_values` (first elements). VERIFIED: it is the organ vibrato / chorus
+/// 1.90 cent rms. Checked by `tests::detune_table_equals_the_captured_increments` (every
+/// element against the CSV); `detune_table_statistics` and `detune_table_spot_values` pin the
+/// port's own table. VERIFIED: it is the organ vibrato / chorus
 /// switch: the organ apply (`0xC01209C4`, `0xC0120C60`) passes the layer's vibrato-enable byte
 /// to `0xC022D9F0` as the level (`docs/research/organ-bleed-click.md` section 5), and the manual
 /// (p.21) describes Vibrato/Chorus on the Pipe models as a chorus-like detuned model.
@@ -246,6 +247,22 @@ mod tests {
         let e = lane_matrix(GAINS_EXACT);
         assert!((e[0][0] - 1.0).abs() < 1e-6 && (e[1][0] - 1.0).abs() < 1e-6);
         assert_eq!((e[0][1], e[1][1]), (0.0, 0.0));
+    }
+
+    #[test]
+    fn detune_table_equals_the_captured_increments() {
+        let csv = include_str!("../../../../docs/research/data/arm-bank-increments.csv");
+        let word = |s: &str| f64::from(u32::from_str_radix(&s[2..], 16).unwrap());
+        let mut rows = 0;
+        for line in csv.lines().skip(1) {
+            let f: Vec<&str> = line.split(',').collect();
+            let i: usize = f[0].parse().unwrap();
+            let want = 1200.0 * (word(f[3]) / word(f[2])).log2();
+            let got = f64::from(DETUNE_CENTS[i]);
+            assert!((got - want).abs() < 0.006, "element {i}: {got} {want}");
+            rows += 1;
+        }
+        assert_eq!(rows, DETUNE_CENTS.len());
     }
 
     #[test]

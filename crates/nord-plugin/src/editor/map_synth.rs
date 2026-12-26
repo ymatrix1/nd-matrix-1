@@ -130,9 +130,25 @@ pub(super) fn map_synth(e: &SynthEdit, out: &mut Vec<W>) {
             aux_kb(out, SYNTH_SLOT + layer.min(2), on);
             return;
         }
-        // Extern acts on the engine only.
-        SynthEdit::Extern { .. } | SynthEdit::ExternCc { .. } | SynthEdit::ExternProgram { .. } => {
-            return
+        SynthEdit::Extern { layer, on } => {
+            if layer < 3 {
+                out.push(W::layer("midix_xon", layer + 1, flag(on)));
+            }
+            return;
+        }
+        SynthEdit::ExternCc { layer, slot, value } => {
+            if layer < 3 && slot < 2 {
+                let family = if slot == 0 { "midix_cv1" } else { "midix_cv2" };
+                out.push(W::layer(family, layer + 1, f32::from(value.min(127))));
+            }
+            return;
+        }
+        SynthEdit::ExternProgram { layer, program } => {
+            if layer < 3 {
+                let program = f32::from(program.min(127));
+                out.push(W::layer("midix_prg", layer + 1, program));
+            }
+            return;
         }
     };
     let per_layer = |out: &mut Vec<W>, family: &'static str, plain: f32| {
@@ -227,7 +243,7 @@ mod tests {
     }
 
     #[test]
-    fn extern_edits_write_no_host_parameter() {
+    fn extern_edits_write_the_extern_layer_parameters() {
         let mut v = Vec::new();
         for e in [
             SynthEdit::Extern { layer: 2, on: true },
@@ -237,13 +253,21 @@ mod tests {
                 value: 9,
             },
             SynthEdit::ExternProgram {
-                layer: 0,
+                layer: 1,
                 program: 3,
             },
+            SynthEdit::Extern { layer: 3, on: true },
         ] {
             map_synth(&e, &mut v);
         }
-        assert!(v.is_empty());
+        assert_eq!(
+            v,
+            vec![
+                W::layer("midix_xon", 3, 1.0),
+                W::layer("midix_cv2", 1, 9.0),
+                W::layer("midix_prg", 2, 3.0),
+            ]
+        );
     }
 
     #[test]

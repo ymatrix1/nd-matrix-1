@@ -56,8 +56,10 @@ pub fn pack_ratio(ratio: f64) -> u16 {
 /// Table entry the voice cores send for a voice whose pitch word is `word`: its `FPACK`.
 ///
 /// VERIFIED: in an LLE run of a sample program the transmit buffer of the voice cores holds
-/// `FPACK(pitch_word(key))` bit for bit for keys 40 to 83 on all three cores (test
-/// `firmware_entry_matches_the_words_the_voice_cores_send`; run in `docs/research/sy-pitch-sport3.md`).
+/// `FPACK(pitch_word(key))` bit for bit for the seven keys of test
+/// `firmware_entry_matches_the_words_the_voice_cores_send` (both `FPACK` branches, three cores).
+/// EMPIRICAL: the other keys of 40 to 83 in that run (`docs/research/sy-pitch-sport3.md` s4),
+/// whose words are not committed.
 pub fn entry_for_pitch_word(word: f32) -> u16 {
     fpack(word.to_bits()) as u16
 }

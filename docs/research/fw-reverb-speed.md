@@ -117,3 +117,53 @@ The reverb's windows span about 2 million 64 word pages, so the per page `(offse
 | `fx_reverb_speed`, sum, 5 interleaved runs | 4.82 to 4.87 ms | 4.83 to 4.92 ms |
 
 Output hashes (`fx_reverb_speed` and the five `ns4 bench` scenarios) are equal. The table is removed: it buys no measurable time. Change 1 (inlining) stays.
+
+## 2026-12-26: flat kernels for both cores (bean ycc4)
+
+- **Checked:** 2026-12-26, this change against `main` @ `02bccf3c`, 4 vCPU x86_64 container, release build.
+- **Sources:** `cargo run --release -p nord-tools --bin fx_reverb_speed -- --repeat 5`; `valgrind --tool=callgrind` on the same bench (`--blocks 40 --repeat 1`); `ns4 bench --scenario S --blocks 1000`.
+- **Question:** The follow-up above asked for a leaner executor. How far does it get, bit identical?
+
+Before the change, the Spring types spent their time in out-of-line 40-bit lane operations on a tagged register file, and the multi-tap core in the same register machine. Now:
+
+1. `fw_rvb_core_flat.rs` (types 0, 1) and `fw_rvbm_core_flat.rs` (types 2..11) hold every register in a local of a fixed type and use the two-lane operations (`FpPair`). The generated ports are test references only.
+2. The fs/4 cascades of the Spring wrapper use the two-lane operations on the two channels.
+3. The multi-tap frame buffer is looked up once per call; small array `map` calls that were not inlined are written out.
+
+`fx_reverb_speed`, ms per 480 frame block, min over 5 runs of `--repeat 5` per binary, the two binaries interleaved on an otherwise idle host:
+
+| kRvbType | before | after | ratio | hash equal |
+|---|---|---|---|---|
+| 0 Spring | 1.140 | 0.514 | 2.22 | yes |
+| 1 Spring 2 | 1.137 | 0.514 | 2.21 | yes |
+| 2 Booth | 0.379 | 0.256 | 1.48 | yes |
+| 3 Booth Predelay | 0.380 | 0.255 | 1.49 | yes |
+| 4 Room | 0.386 | 0.260 | 1.49 | yes |
+| 5 Room Predelay | 0.385 | 0.259 | 1.49 | yes |
+| 7 Stage Chorale | 0.399 | 0.265 | 1.51 | yes |
+| 8 Hall | 0.399 | 0.264 | 1.51 | yes |
+| 9 Hall Chorale | 0.400 | 0.264 | 1.51 | yes |
+| 10 Cathedral | 0.393 | 0.259 | 1.52 | yes |
+| 11 Cathedral Chorale | 0.395 | 0.259 | 1.53 | yes |
+| sum | 5.793 | 3.368 | **1.72** | all |
+
+Full engine, `ns4 bench`, mean ms per 128 frame block (deadline 2.667 ms), median of 5 interleaved runs:
+
+| Scenario | before | after | change | output hash |
+|---|---|---|---|---|
+| idle | 0.607 | 0.598 | -1 % | equal |
+| typical | 1.093 | 0.956 | -13 % | equal |
+| worst | 3.180 | 2.859 | -10 % | equal |
+| organ-bass | 1.233 | 1.099 | -11 % | equal |
+| organ-farfisa | 1.212 | 1.074 | -11 % | equal |
+
+What the harness caught while writing the multi-tap kernel: a word that the routine stores unchanged (a packed pair, an unpacked line word) must not pass through the float format, which turns `-0.0` into `+0.0` and flushes denormals. The word for word comparison with the generated core found both.
+
+### Implications
+
+- The 2x goal is met for the Spring types and not for the multi-tap types (1.5x against `main` of this date).
+- Over 90 % of the instructions of the bench are now inside the four kernels (two cores, the multi-tap wrapper, the Spring cascade), nearly all of it 40-bit arithmetic. A further large gain needs cheaper arithmetic (`fw_ext40.rs`, shared with the Leslie) or a release profile change.
+
+### Follow-ups
+
+- Owner decision, unchanged: `lto = "fat"` and `codegen-units = 1` (not measured again here).

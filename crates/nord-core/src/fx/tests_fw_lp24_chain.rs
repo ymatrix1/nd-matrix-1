@@ -138,7 +138,8 @@ fn lp24_corner_hz(fw: bool, rate_match: bool) -> f64 {
 
 /// D325 / D314: the corner of the firmware pair is `F / 48 kHz = 1.106` higher at the host rate
 /// without the rate match, and the default (rate matched) sits below the engine pair's corner at
-/// the same knob. VERIFIED (this test): ratio of the two firmware corners within 1.09 .. 1.12.
+/// the same knob. Checked by this test (port against port: the ratio of the two firmware corners
+/// is within 1.09 .. 1.12; it follows from `F`, it is not firmware evidence for the corner).
 /// EMPIRICAL: the engine pair measures 1195 Hz and the firmware pair 772 Hz at index 65 with
 /// the rate match (ratio 0.646), recorded in `docs/research/default-flip-audit.md`.
 #[test]

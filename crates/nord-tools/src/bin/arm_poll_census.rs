@@ -9,10 +9,15 @@
 //! `NS4_POLL_BREAKER=legacy` runs the old global heuristic (the one flag, read by
 //! `Machine::prepare_system`); `NS4_ALLOW=0x01c10834,...` replaces the allow-list by exactly
 //! those words in every phase (leave-one-out experiments); `DUMP=file` writes every message.
+//! `NS4_FORCE=0x01e26020=0xffffffff,...` answers those words with those values (sensitivity
+//! experiments, [`PollBreaker::force`](nord_arm::machine::poll::PollBreaker)); with
+//! `NS4_FORCE_AFTER_BOOT=1` only after the boot. Every read line ends with the register name
+//! (`regnames`), and `unnamed device words` counts the words without one.
 //! `PHASE_SCALE` (percent of the tick counts, default 100) and `TICK_INSNS` (default 200000).
 
 use nord_arm::machine::idle::IdleStats;
 use nord_arm::machine::poll::{AllowEntry, SiteCensus, When};
+use nord_arm::machine::regnames;
 use nord_arm::machine::{Machine, Stop};
 use nord_tools::arm_bench::{arm_inputs_from_args, plan, RESERVE_PAGES};
 use std::collections::BTreeMap;
@@ -24,6 +29,22 @@ fn env_num(name: &str, default: u64) -> u64 {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(default)
+}
+
+/// `addr=value,...` in hex, as `NS4_FORCE` takes it; a malformed pair stops the run.
+fn parse_force(text: &str) -> Result<Vec<(u32, u32)>, String> {
+    let hex = |s: &str| {
+        u32::from_str_radix(s.trim().trim_start_matches("0x"), 16)
+            .map_err(|e| format!("NS4_FORCE {s:?}: {e}"))
+    };
+    text.split(',')
+        .map(|p| {
+            let (a, v) = p
+                .split_once('=')
+                .ok_or_else(|| format!("NS4_FORCE {p:?}: expected addr=value"))?;
+            Ok((hex(a)?, hex(v)?))
+        })
+        .collect()
 }
 
 fn delta(now: &Sites, before: &Sites) -> Sites {
@@ -52,8 +73,14 @@ fn print_phase(name: &str, ticks: usize, d: &Sites, msgs: &[nord_arm::machine::s
     );
     for ((word, pc), s) in d {
         println!(
-            "  {word:#010x} pc {pc:#010x} reads {:>9} fires {:>9} owned {:>9} first {:#010x} last {:#010x} distinct {}",
-            s.reads, s.fires, s.owned, s.first, s.last, s.distinct
+            "  {word:#010x} pc {pc:#010x} reads {:>9} fires {:>9} owned {:>9} first {:#010x} last {:#010x} distinct {} {}",
+            s.reads,
+            s.fires,
+            s.owned,
+            s.first,
+            s.last,
+            s.distinct,
+            regnames::lookup(*word).map_or("?", |e| e.0)
         );
     }
 }
@@ -81,6 +108,13 @@ fn main() {
         );
     }
     m.bus.poll.enable_census();
+    let force = std::env::var("NS4_FORCE")
+        .map(|v| parse_force(&v).unwrap_or_else(|e| panic!("{e}")))
+        .unwrap_or_default();
+    let after_boot = env_num("NS4_FORCE_AFTER_BOOT", 0) == 1;
+    if !after_boot {
+        m.bus.poll.force.clone_from(&force);
+    }
     m.prepare_system(&code, &sram)
         .unwrap_or_else(|e| panic!("{}", m.stop_reason(e)));
     m.bus.i2c.as_mut().expect("i2c").load_image(&eeprom);
@@ -90,6 +124,7 @@ fn main() {
     let (boot_hits, boot_waits) = (m.bus.poll_hits, m.bus.poll.unlisted_waits);
     let mut seen = m.bus.poll.census.clone().unwrap_or_default();
     print_phase("boot", 0, &seen, &[]);
+    m.bus.poll.force = force;
     m.install_dsp_ports();
     m.install_dsp_return();
     m.enable_real_timer();
@@ -144,6 +179,12 @@ fn main() {
         );
     }
     println!("null calls {}", m.null_call_count);
+    let unnamed: std::collections::BTreeSet<u32> = seen
+        .keys()
+        .map(|k| k.0)
+        .filter(|w| regnames::lookup(*w).is_none())
+        .collect();
+    println!("unnamed device words {}: {unnamed:x?}", unnamed.len());
     println!(
         "digest {:016x} messages {} forced {} sites>limit {}",
         nord_arm::machine::metrics::digest_messages(&all),
@@ -187,5 +228,15 @@ mod tests {
     #[test]
     fn env_num_falls_back_to_the_default() {
         assert_eq!(env_num("NS4_NO_SUCH_VARIABLE_FOR_TEST", 7), 7);
+    }
+
+    #[test]
+    fn force_pairs_parse_and_a_bad_one_is_an_error() {
+        assert_eq!(
+            parse_force("0x01e26020=ffffffff, 10=2").unwrap(),
+            vec![(0x01E2_6020, u32::MAX), (0x10, 2)]
+        );
+        assert!(parse_force("0x10").is_err());
+        assert!(parse_force("zz=1").is_err());
     }
 }

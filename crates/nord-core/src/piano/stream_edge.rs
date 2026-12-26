@@ -102,7 +102,9 @@ impl HwStream<'_> {
         if pos < -(LEAD as f64) || pos >= self.pcm.len() as f64 {
             return None;
         }
-        let n = pos.floor() as isize;
+        // `floor` without the library call: the cast truncates, then step down below zero
+        let t = pos as isize;
+        let n = t - isize::from((t as f64) > pos);
         if !self.near_edge(n) {
             return if integer {
                 kernel.interpolate_hw(self.pcm, pos)
@@ -112,7 +114,7 @@ impl HwStream<'_> {
         }
         let (taps, phase) = (self.taps(n), SmpKernel::phase_of(pos - n as f64));
         Some(if integer {
-            let y = taps.map(|v| (v * Y_PER_UNIT).round() as i32);
+            let y = taps.map(|v| crate::exact_round::round(v * Y_PER_UNIT) as i32);
             kernel.mac_q31(&y, phase) as f32 / Y_PER_UNIT
         } else {
             kernel.mac_f32(&taps, phase)

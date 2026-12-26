@@ -268,6 +268,8 @@ pub struct Stage4Engine {
     program_level_db: f32,
     /// The program's `MasterClockKbdSync` (`clock_sync`).
     clock_kbd_sync: u8,
+    /// Released keys the pedals hold, for the Master Clock restart (`clock_sync`).
+    clock_hold: clock_sync::ClockHold,
     /// Audio frames rendered, the age base of the synth voice pool (`voice_pool.rs`).
     synth_pool_frame: u64,
     program_gain: f32,
@@ -281,6 +283,9 @@ pub struct Stage4Engine {
     /// Default since D1486 (`--legacy-piano-fx1`): a piano layer on the receiver chain also takes the FX core
     /// 1 bus words of its SMP pair (`level_chain::piano_fx1_bus_gain`).
     pub firmware_piano_fx1: bool,
+    /// `--piano-fx1-front` (D1621, default off): the FX1 bus word on the input of a piano layer's
+    /// rack instead of behind it.
+    pub piano_fx1_front: bool,
     /// The firmware Leslie of Organ A, Organ B and the `TO ROTARY` bus while it is switched off,
     /// or built ahead of time, so
     /// switching it on in the audio thread allocates nothing (D483). Engine owned, so program
@@ -436,11 +441,13 @@ impl Stage4Engine {
             held_transpose: Box::new([[0; 128]; 16]),
             program_level_db: 0.0,
             clock_kbd_sync: 0,
+            clock_hold: Default::default(),
             synth_pool_frame: 0,
             program_gain: 1.0,
             volume_smoother: volume_smooth::VolumeSmoother::new(fs),
             synth_layer_law: true,
             firmware_piano_fx1: true,
+            piano_fx1_front: false,
             leslie_parked: [None, None, None],
             organ_octave_limit: true,
             piano_octave_limit: true,

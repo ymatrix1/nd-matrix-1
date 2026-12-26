@@ -1,9 +1,10 @@
 //! The firmware multi-tap reverb of types 2..11 (module `0xC02BB44C`): wrapper `0x120FDB` around
 //! the packed core `0x120D8A`, as an opt-in effect.
 //!
-//! [`ReverbMulti`] runs the wrapper as a flat kernel (`fw_rvbm_flat.rs`, equal to the generated
-//! `fw_rvbm_steps_wrap.rs`, its test reference) around the generated core
-//! (`fw_rvbm_steps_core.rs`) on the register machine of `fw_leslie_core.rs`, on the real instance
+//! [`ReverbMulti`] runs the wrapper and the core as flat kernels (`fw_rvbm_flat.rs`,
+//! `fw_rvbm_core_flat.rs`, equal to the generated `fw_rvbm_steps_wrap.rs` and
+//! `fw_rvbm_steps_core.rs`, their test references) on the memory and the registers of
+//! `fw_leslie_core.rs`, on the real instance
 //! of the synth unit L6 (core 2 row 0: DM `0xC1A28`, `fw_rvbm_words.rs`) with the ARM's type words
 //! of `kRvbType`. The routine takes **4 stereo frames per call**, filters them with three fs/4
 //! biquads, runs the two-ring packed multi-tap core (FPACK / FUNPACK 16:16 words, a 20,480 word
@@ -62,6 +63,8 @@ pub struct ReverbMulti<F: Fp> {
     idle: idle::Idle,
 }
 
+#[path = "fw_rvbm_core_flat.rs"]
+mod core_flat;
 #[path = "fw_rvbm_idle.rs"]
 mod idle;
 
@@ -261,14 +264,16 @@ impl<F: Fp> ReverbMulti<F> {
 
     fn run_block4(&mut self, frames: &mut [Frame; 4]) {
         let c = &mut self.core;
-        for (k, v) in frames.iter().flatten().enumerate() {
-            c.wr(IN + k as u32, v.to_bits());
+        // The frame buffer is one window: looked up once.
+        let at = c.slot(IN).map_or(0, |(s, _)| s);
+        for (w, v) in c.mem[at..at + 8].iter_mut().zip(frames.iter().flatten()) {
+            *w = v.to_bits();
         }
         c.i[0] = IN;
         c.i[1] = words::CTX;
         c.rvbm_wrapper_flat();
-        for (k, v) in frames.iter_mut().flatten().enumerate() {
-            *v = f32::from_bits(c.rd(IN + k as u32));
+        for (v, w) in frames.iter_mut().flatten().zip(&c.mem[at..at + 8]) {
+            *v = f32::from_bits(*w);
         }
     }
 
@@ -333,16 +338,21 @@ mod tests {
     #[test]
     fn a_call_runs_the_same_instructions_every_time_and_stays_inside_its_memory() {
         let mut r = FwReverbMultiF32::new(11).unwrap();
-        let mut f = [[0.1, -0.1]; 4];
-        r.process_block4(&mut f);
+        r.never_skip();
+        r.core.i[1] = words::CTX;
+        r.core.i[0] = IN;
+        r.core.rvbm_wrapper();
         let first = r.ticks();
         let lines = STATIC_STEPS_CORE;
         assert!(
             first > lines,
             "the loop repeats its body: {first} against {lines} lines"
         );
-        r.process_block4(&mut f);
+        r.core.i[1] = words::CTX;
+        r.core.i[0] = IN;
+        r.core.rvbm_wrapper();
         assert_eq!(r.ticks(), 2 * first);
+        r.process_block4(&mut [[0.1, -0.1]; 4]);
         assert_eq!(r.stray(), 0, "no store outside the windows");
     }
 

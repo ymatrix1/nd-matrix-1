@@ -1,0 +1,82 @@
+slug,engines,score,cause,switch,score_with_switch
+Bank_D__Dramatic_Opening,synth,14.10,unknown,,
+Bank_D__Glow_Chords_Whl,synth,11.00,opt_in_switch,--synth-stage3,1.52
+Bank_F__Synth_Clarinet,synth,8.97,opt_in_switch,--synth-fw-fm,0.86
+Bank_C__TapePiano_AT,piano+synth,8.40,unknown,,
+Bank_E__Short_Chords,synth,6.77,opt_in_switch,synth set of 6,0.60
+Bank_B__Clav_LFO_Wah_Whl,piano,6.76,opt_in_switch,--firmware-piano-shaped-release,0.35
+Bank_D__Danceflr_Peak_MW,synth,6.47,opt_in_switch,--synth-stage3,2.12
+Bank_F__Unclocked_Pad,synth+sample,6.07,unknown,,
+Bank_F__ZigZag_Arp_J3,synth,6.00,opt_in_switch,--synth-unison-sync,2.40
+Bank_E__Flammable_AT,synth,5.80,unknown,,
+Bank_F__Time_Warp_Saw,synth,5.63,opt_in_switch,synth set of 6,2.42
+Bank_D__Super_Org_Punch,synth,5.55,opt_in_switch,--synth-stage3,1.12
+Bank_A__Boxxx,piano+synth,5.53,unknown,,
+Bank_A__Tines_Layer,piano+synth,5.47,opt_in_switch,--synth-fw-fm,0.42
+Bank_F__ScissorSplit_Whl,synth,5.13,opt_in_switch,--synth-fw-cutoff,2.74
+Bank_E__Church_Layer_1,organ+piano+synth,5.10,opt_in_switch,--synth-stage3,2.27
+Bank_F__Silent_Upright,piano+synth,5.07,unknown,,
+Bank_B__Coral_Whl,synth,4.97,opt_in_switch,--synth-fw-fm,0.78
+Bank_A__Digi_Keys_Pad,piano+synth,4.95,opt_in_switch,--synth-fw-fm,1.88
+Bank_A__Shoreline_Whl,piano+synth,4.83,opt_in_switch,--synth-fw-cutoff,2.77
+Bank_C__Crackle_n_Pd_Whl,piano+synth,4.80,diagnostic_p_table,--synth-p oracle,2.13
+Bank_E__J3_Soul_Lead,synth,4.73,opt_in_switch,--fx-synth-cab,2.63
+Bank_C__Dance_Lead,synth,4.70,opt_in_switch,--synth-fw-cutoff,2.77
+Bank_F__Dreamy_Syn_Tines,synth,4.60,opt_in_switch,OS update file (NS4_WAVE_TABLES) alone,1.12
+Bank_E__Wah_EP_Ondre_J,piano,4.47,opt_in_switch,--legacy-piano-fx1,2.15
+Bank_A__Sine_Saw_Plk_Whl,synth,4.42,opt_in_switch,--synth-filter-drive,0.35
+Bank_D__Broken_Chip,synth,4.22,opt_in_switch,OS update file (NS4_WAVE_TABLES) alone,2.05
+Bank_A__12dB_Sweep,synth,4.20,diagnostic_p_table,--synth-p verified,1.53
+Bank_B__Dyn_FM_Keys,synth,4.17,opt_in_switch,--synth-fw-fm,1.82
+Bank_B__Favorite_Video,synth,4.15,unknown,,
+Bank_D__Mirror_Image_Pad,synth,4.10,opt_in_switch,--synth-stage3,2.23
+Bank_E__B3_Squabble,organ,4.10,opt_in_switch,--organ-level firmware,1.73
+Bank_F__EP_Steps,piano+synth,4.10,unknown,,
+Bank_D__Rich_FM_Pad_Whl,synth,4.08,opt_in_switch,--synth-fw-fm,2.63
+Bank_D__HP_Splash_Whl,synth,4.05,opt_in_switch,--synth-fw-cutoff,2.70
+Bank_A__B3_Chords_n_Solo,organ,3.97,opt_in_switch,OS update file (NS4_WAVE_TABLES) alone,2.33
+Bank_A__B3_Praise_Split,organ,3.93,opt_in_switch,--organ-level firmware,2.20
+Bank_A__The_Long_Dark_Whl,piano+synth,3.90,diagnostic_p_table,--synth-p oracle,2.35
+Bank_F__90s_Organ,organ+synth,3.90,opt_in_switch,OS update file (NS4_WAVE_TABLES) alone,1.97
+Bank_D__Amped_Phase_Clav,piano,3.82,opt_in_switch,--firmware-piano-shaped-release,0.77
+Bank_E__Square_Shape_Pad,synth,3.73,diagnostic_p_table,--synth-p verified,1.74
+Bank_A__Jazz_Guitar_II,sample,3.70,opt_in_switch,--fx-synth-cab,2.08
+Bank_C__Gray_Pad_Whl,synth,3.67,unknown,,
+Bank_D__16th_Note_Bass,synth,3.65,opt_in_switch,--synth-stage3,2.62
+Bank_C__Lyle_Lead_J3,synth,3.61,opt_in_switch,--fx-delay-fb-*,1.77
+Bank_A__Filter_Bank_Ld,synth,3.60,opt_in_switch,--synth-lfo-unipolar,1.88
+Bank_C__Daft_Lead,synth,3.60,opt_in_switch,--synth-fw-cutoff,1.82
+Bank_D__Lush_Synth_Str,synth,3.60,opt_in_switch,--synth-stage3,0.88
+Bank_D__Sidechain_String,synth+sample,3.52,opt_in_switch,--synth-stage3,1.90
+Bank_E__Steam_Piano,piano+synth,3.52,unknown,,
+Bank_F__Shiny_Synth_Keys,piano+synth,3.52,opt_in_switch,OS update file (NS4_WAVE_TABLES) alone,0.80
+Bank_C__Vista_Layer_Whl,piano+synth+sample,3.50,opt_in_switch,--synth-fw-cutoff,2.08
+Bank_C__Santoor_Pluck,synth+sample,3.45,diagnostic_p_table,--synth-p oracle,1.98
+Bank_B__FM_Cloud_Whl,synth,3.38,opt_in_switch,--synth-fw-fm,1.93
+Bank_F__Necklace_Upright,piano+synth,3.37,opt_in_switch,--synth-fw-fm,1.25
+Bank_A__Grand_Pad,piano+synth,3.33,opt_in_switch,--synth-fw-cutoff,2.06
+Bank_A__Silk_Pad,synth,3.33,opt_in_switch,--synth-fw-cutoff,2.06
+Bank_A__Shimmer_Upright,piano+synth,3.30,opt_in_switch,--synth-fw-cutoff,0.42
+Bank_F__Resonant_Peaks,synth,3.30,opt_in_switch,synth set of 6,2.17
+Bank_A__The_Gospel_II,organ,3.23,opt_in_switch,--b3-processor on --b3-scanner on,1.57
+Bank_D__Rose_Synth_Piano,synth,3.23,opt_in_switch,--synth-filter-drive,1.80
+Bank_A__Aeon_Pad_Whl,synth,3.20,opt_in_switch,--synth-stage3,2.15
+Bank_B__B3_Bassline,organ,3.20,opt_in_switch,--organ-level firmware,0.82
+Bank_C__Lush_Pluck_Whl,synth,3.20,opt_in_switch,--synth-fw-cutoff,1.28
+Bank_F__FM_Harpies,synth,3.20,unknown,,
+Bank_F__B3_Praise_Bass,organ,3.17,opt_in_switch,--b3-processor on --b3-scanner on,2.03
+Bank_E__Helium_Whl,synth+sample,3.13,diagnostic_p_table,--synth-p oracle,2.00
+Bank_F__Chop_Sync_Whl,synth,3.13,opt_in_switch,--fx-delay-fb-*,1.90
+Bank_B__Sync_Pulse_Whl,synth,3.10,diagnostic_p_table,--synth-p oracle,1.92
+Bank_B__PWM_Pan_Pad,synth,3.08,unknown,,
+Bank_E__Topliner,piano+synth,3.08,opt_in_switch,--synth-fw-cutoff,0.53
+Bank_B__Solo_n_Walk_B3,organ,3.05,opt_in_switch,--b3-processor on --b3-scanner on,1.82
+Bank_A__B3_Jazz_Split,organ,3.03,opt_in_switch,--organ-level firmware,0.68
+Bank_F__Synth_Engine,synth,3.02,unknown,,
+Bank_C__LoFi_Piano,piano,3.00,opt_in_switch,--legacy-piano-fx1,1.12
+Bank_E__PineScape_Synth,synth,3.00,unknown,,
+Bank_D__Rotor_Clav,piano,,lle_oracle_silent,,
+Bank_D__Rotor_EP,piano,,lle_oracle_silent,,
+Bank_E__J3_Super_Sawz,synth,,lle_oracle_silent,,
+Bank_E__RoomUpright_Whl,piano,,lle_oracle_silent,,
+Bank_F__DistantGrand,piano,,lle_oracle_silent,,

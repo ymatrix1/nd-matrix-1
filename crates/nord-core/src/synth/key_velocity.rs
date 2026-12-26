@@ -43,7 +43,7 @@ pub fn key_velocity_g_fit(curve_value: f32) -> u8 {
 /// not followed into the stage code); confirm with a level sweep over velocity on the hardware.
 #[inline]
 pub fn key_velocity_gain(vel_norm: f32) -> f32 {
-    let vel = (vel_norm.clamp(0.0, 1.0) * 127.0).round() as u8;
+    let vel = crate::exact_round::round(vel_norm.clamp(0.0, 1.0) * 127.0) as u8;
     f32::from(key_velocity_g(vel)) / 127.0
 }
 

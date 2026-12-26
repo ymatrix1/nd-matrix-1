@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T09:00:00Z
 parent: ns4-lle1
 ---
 
@@ -20,8 +20,8 @@ Why this audibility: The Unison knob is the main fattening control of leads and 
 Make the fast synth engine sound like the firmware on the factory programs that use this parameter, with the LLE (ARM0 + SHARC) as the reference once SY1SY2 and SMP are driven offline (epic `ns4-lle1`).
 
 ## Acceptance Criteria
-- [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: How the ARM turns `kOscUnison` into the stage P-block words (voice ratios and weights `a`, `b`) for each stage family.
-- [ ] LLE trace taken (or recorded as not needed): ORG core 2 stage run with `kOscUnison` 0..3 on SUPER 0, MULTI 1, SHAPE 0: the P-block words per voice.
+- [x] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: How the ARM turns `kOscUnison` into the stage P-block words (voice ratios and weights `a`, `b`) for each stage family.
+- [x] LLE trace taken (or recorded as not needed): ORG core 2 stage run with `kOscUnison` 0..3 on SUPER 0, MULTI 1, SHAPE 0: the P-block words per voice.
 - [ ] Hardware recording compared (or recorded as not available): Unison 0 / 1 / 2 / 3 on Super Saw and on a SHAPE wave, level and spectrum.
 - [x] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Feed the stage with the captured unison words; keep the VA path as is.
 - [x] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
@@ -37,3 +37,5 @@ None yet: audit entry only. Related: `ns4-jc3j`, `docs/research/synth-unison-lev
 2026-12-25 audit: `--synth-stage-unison` is ported, opt-in.
 
 2026-12-26 sweep: left: P-block words for Unison 0 to 3 on SUPER 0, MULTI 1 and SHAPE 0 (the mapping is still ASSUMED for stage types other than saw and SUPER 3, [synth-stage-unison](../docs/research/synth-stage-unison.md)) and the hardware recording; `--synth-stage-unison` stays opt-in.
+
+2026-12-26 (W15): `a = b = Unison` and the block words are VERIFIED for all 74 types ([w15-synth-probes](../docs/research/w15-synth-probes.md) s2). No separate LLE trace needed: the words are what the ARM sends, and the stage sweep at Unison 0..3 exists. Left: hardware recording.

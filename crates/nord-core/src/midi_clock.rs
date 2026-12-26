@@ -1,13 +1,13 @@
 //! External MIDI Clock (`0xF8`, 24 per quarter note) to Master Clock tempo.
 //!
-//! VERIFIED (manual OS v1.6x p.39-40): an external MIDI clock overrides the Master Clock by
-//! itself. Everything numeric here is ASSUMED, see
+//! EMPIRICAL (manual OS v1.6x p.39-40, not compared with firmware): an external MIDI clock
+//! overrides the Master Clock by itself. Everything numeric here is ASSUMED, see
 //! [D1573](../../../docs/decisions/D1573-external-midi-clock-extern-arp-and-clav-rocker.md). Timestamps come
 //! from the MIDI port, so audio buffering does not jitter the measurement. Nothing allocates.
 
-/// Clocks per quarter note. VERIFIED: MIDI 1.0 Timing Clock.
+/// Clocks per quarter note. EMPIRICAL: MIDI 1.0 specification, Timing Clock (no firmware check).
 pub const CLOCKS_PER_BEAT: usize = 24;
-/// Status byte of the Timing Clock message. VERIFIED: MIDI 1.0.
+/// Status byte of the Timing Clock message. EMPIRICAL: MIDI 1.0 specification (no firmware check).
 pub const TIMING_CLOCK: u8 = 0xF8;
 /// ASSUMED: a longer silence than this means the clock stopped; at 30 BPM, the Master Clock
 /// minimum, clocks are 83 ms apart.

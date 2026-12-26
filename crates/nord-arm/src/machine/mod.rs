@@ -29,6 +29,7 @@ pub mod poll;
 pub mod pool_dm;
 mod probe;
 pub mod producer;
+pub mod regnames;
 pub mod regs;
 pub mod regtrace;
 mod runstats;

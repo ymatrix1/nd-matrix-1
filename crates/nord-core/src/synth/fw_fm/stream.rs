@@ -299,6 +299,8 @@ mod tests {
         s.fw_fm_voice = true;
         s.fm_note_phases = true;
         s.fw_fm_program = crate::synth::FmProgram::select(1, 0, 8);
+        // the second note takes the same slot: one voice a key
+        s.set_fw_voice_pool(false);
         let offset = s.fw_fm_program.as_ref().unwrap().note_phases(0).offset;
         let first_pass = |s: &SynthLayer| s.voices[0].fw_fm.unwrap().state.acc[0];
         s.note_on(60, 100);

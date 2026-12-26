@@ -132,7 +132,7 @@ Data: [tap](data/piano-only-tap-1225.csv), [post stage](data/piano-only-post-sta
 | dly | 21 | -0.4 | -1.2 | 2.7 |
 | rvb | 73 | -0.4 | -1.2 | 2.0 |
 
-**Wah.** The sources match and the effected sound does not, so the gap is in the effect path (not traced further):
+**Wah.** The sources match and the effected sound does not, so the gap is in the effect path (traced later: [wah-colour-gap](wah-colour-gap.md)):
 
 | Program | Dry colour dB | Wet colour dB |
 |---|---:|---:|

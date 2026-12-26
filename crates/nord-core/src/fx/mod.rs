@@ -115,14 +115,17 @@ pub(crate) use fw_pump_clock::sync_beats as pump_sync_beats;
 mod fw_reverb;
 mod fw_rm;
 mod fw_rvb_core;
+#[cfg(test)]
 mod fw_rvb_steps;
 mod fw_rvb_words;
 mod fw_rvb_wrap;
 mod fw_rvbm;
 mod fw_rvbm_colors;
 mod fw_rvbm_flat;
+#[cfg(test)]
 mod fw_rvbm_ops;
 mod fw_rvbm_ring;
+#[cfg(test)]
 mod fw_rvbm_steps_core;
 #[cfg(test)]
 mod fw_rvbm_steps_wrap;
@@ -365,7 +368,7 @@ fn read_ring_interpolated(buf: &[f32], write_idx: usize, delay_samples: f32) -> 
     let read_pos = (write_idx as f32 - d).rem_euclid(cap as f32);
     let idx0 = (read_pos as usize) % cap;
     let idx1 = (idx0 + 1) % cap;
-    let frac = read_pos - read_pos.floor();
+    let frac = read_pos - crate::exact_round::floor(read_pos);
     buf[idx0] + frac * (buf[idx1] - buf[idx0])
 }
 

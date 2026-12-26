@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-25T17:00:00Z
+updated_at: 2026-12-26T09:00:00Z
 parent: ns4-lle1
 ---
 
@@ -22,7 +22,7 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 - [ ] The loop body at `0x12717C..0x12717F` is disassembled; ORG core 2 passes 15 to 20 run with counts 0, 1, 2 and the SRAM diff is recorded
 - [ ] An `AccessLog` census of external addresses over a program sweep bounds the delay window; `sdram.rs` tags follow
 - [x] Each boot wait loop's register bits are named against the CCES headers; presets are derived from them or retagged; the reason ORG core 1 does not idle is found (`docs/research/dsp-boot-gate-registers.md`; the `0x28xxxxxx` gate words are peer-core L1 aliases, writer not yet traced)
-- [ ] A per-preset list of DSP register accesses outside the modelled blocks exists (`memory.rs:37`)
+- [x] A per-preset list of DSP register accesses outside the modelled blocks exists (`memory.rs:37`)
 - [ ] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
 - [ ] The row is removed from the audit note, or its target tag is recorded there
 
@@ -32,3 +32,5 @@ SEC, SPI2 and DSP DMA models. Loading ORG core 1 into the engine unless the caus
 2026-12-25 audit: 1 of 7 boxes; `FxPeer` still stands in.
 
 2026-12-26 sweep: left: all boxes but the boot wait loops. `FxPeer` is still in `runner/fx_run.rs`; `DM(0x3E021)` value stays ASSUMED (OQ93); no delay window census or unmodelled register list; rows A10, A11, A16, A17 still in the audit note.
+
+2026-12-26: the register list is in [lle-image-checks](../docs/research/lle-image-checks.md) s4. FX Core2 runs on Core1's real counter (opt-in `NS4_LLE_FX_PEER=core1`); criterion 1 stays open because the ping selector writers were not traced and the default is still the stand-in. Criteria 2, 3, 6 and 7 were not worked on.

@@ -127,6 +127,9 @@ pub struct PollBreaker {
     /// stuck on such a word shows here (the proof counter of audit row A03).
     pub unlisted_waits: u64,
     counts: HashMap<(u32, u32), u32>,
+    /// Sensitivity experiment only (`arm-poll-census`, `NS4_FORCE`): a read of one of these words
+    /// returns the given value, whatever memory or a board model holds. Empty by default.
+    pub force: Vec<(u32, u32)>,
     /// Per `(word, pc)` census; `None` (the default) costs nothing.
     pub census: Option<BTreeMap<(u32, u32), SiteCensus>>,
 }
@@ -146,6 +149,7 @@ impl PollBreaker {
             boot_done: false,
             unlisted_waits: 0,
             counts: HashMap::new(),
+            force: Vec::new(),
             census: None,
         }
     }
@@ -159,6 +163,9 @@ impl PollBreaker {
     /// Answer a read of device word `word` by `pc` whose memory content is `held`; `owned` says a
     /// register model answers it. Returns the value to force into memory, or `None` to leave it.
     pub fn read(&mut self, pc: u32, word: u32, held: u32, owned: bool) -> Option<u32> {
+        if let Some(&(_, v)) = self.force.iter().find(|(w, _)| *w == word) {
+            return Some(v);
+        }
         let per_address = self.mode == PollMode::PerAddress;
         let forced = if owned && per_address {
             None
@@ -373,5 +380,18 @@ mod tests {
             assert_eq!(p.read(4, 0x100, 0, true), None);
         }
         assert_eq!((p.sites(), p.unlisted_waits), (0, 0));
+    }
+
+    #[test]
+    fn a_forced_word_answers_from_the_first_read_and_no_other_word_does() {
+        let mut b = PollBreaker::default();
+        b.force.push((0x01E2_6020, 7));
+        assert_eq!(b.read(4, 0x01E2_6020, 0, false), Some(7));
+        assert_eq!(
+            b.read(4, 0x01E2_6020, 0, true),
+            Some(7),
+            "also over a model"
+        );
+        assert_eq!(b.read(4, 0x01E2_6024, 0, false), None);
     }
 }

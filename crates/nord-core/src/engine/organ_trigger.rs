@@ -7,7 +7,8 @@
 //! organ ignores velocity (manual p.56), so only the timing matters. Default `High` delays nothing,
 //! so the render is bit-identical to the engine before this setting existed.
 //!
-//! Provenance: the two choices and the `High` default are `VERIFIED` against the manual (p.58). The
+//! Provenance: the two choices and the `High` default are `EMPIRICAL` (read in the manual, p.58;
+//! no firmware or test compares them). The
 //! delay length is `ASSUMED`: the manual gives no figure; 8 ms is a plausible early-to-late contact
 //! spread of a keybed. A recording of the same key press at both settings would confirm it.
 

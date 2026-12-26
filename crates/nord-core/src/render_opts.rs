@@ -645,6 +645,8 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-fx1`: the piano layers take the FX core 1 bus words `1.14 x 2.5` behind
     /// the receiver chain, which it turns on (`render_opts_piano_fx1`; default since D1486).
     pub piano_fx1: bool,
+    /// `--piano-fx1-front` (D1621, default off): the FX1 bus word in front of the insert effects.
+    pub piano_fx1_front: bool,
     /// `--piano-smp-ring`: `PianoLayer::smp_ring_scale`, the SMP ring float scale (OQ20 measurement
     /// mode, see `render_opts_piano_ring`; opt-in).
     pub piano_smp_ring: bool,
@@ -780,7 +782,8 @@ pub struct FirmwareOptions {
     /// `SynthLayer::glide_law` (the DSP's glide speed). On by default since D1314;
     /// `--legacy-glide-law` opts out.
     pub synth_glide_law: bool,
-    /// `--synth-fw-voice-pool`: the ARM's shared 48 voice pool and steal order.
+    /// `SynthLayer::set_fw_voice_pool`: the ARM's shared 48 voice pool and steal order. On by
+    /// default since D1599; `--legacy-synth-voice-pool` opts out.
     pub synth_fw_voice_pool: bool,
     /// `--synth-vibrato-law`: `SynthLayer::fw_vibrato_law` (the firmware's depth, delay and rate).
     pub synth_vibrato_law: bool,
@@ -999,6 +1002,7 @@ impl Default for FirmwareOptions {
             salamander_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: true,
+            piano_fx1_front: false,
             piano_smp_ring: false,
             sample_loop_fw: false,
             piano_layer_law: true,
@@ -1040,7 +1044,7 @@ impl Default for FirmwareOptions {
             synth_arp_step_law: false,
             synth_arp_accent_law: true,
             synth_glide_law: true,
-            synth_fw_voice_pool: false,
+            synth_fw_voice_pool: true,
             synth_mono_return_law: true,
             synth_vibrato_law: true,
             synth_stage_unison: false,
@@ -1122,6 +1126,7 @@ impl FirmwareOptions {
             organ_octave_limit: false,
             pipe_velocity: false,
             piano_fx1: false,
+            piano_fx1_front: false,
             organ_level: OutputLevel::ModelDefault,
             b3_chain_swell: false,
             piano_octave_limit: false,
@@ -1269,6 +1274,7 @@ impl FirmwareOptions {
             salamander_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: true,
+            piano_fx1_front: false,
             piano_smp_ring: false,
             sample_loop_fw: false,
             piano_layer_law: true,
@@ -1310,7 +1316,7 @@ impl FirmwareOptions {
             synth_arp_step_law: false,
             synth_arp_accent_law: true,
             synth_glide_law: true,
-            synth_fw_voice_pool: false,
+            synth_fw_voice_pool: true,
             synth_mono_return_law: true,
             synth_vibrato_law: true,
             synth_stage_unison: false,
@@ -1663,6 +1669,7 @@ impl FirmwareOptions {
         o.piano_string_res |= has("--firmware-piano-string-res");
         o.salamander_pedal_noise |= has("--salamander-pedal-noise");
         o.piano_fx1 |= has("--firmware-piano-fx1");
+        o.piano_fx1_front |= has("--piano-fx1-front");
         o.piano_chain_scale |= has("--firmware-piano-chain");
         o.piano_smp_ring |= has("--piano-smp-ring");
         o.sample_loop_fw |= has("--sample-loop-fw");
@@ -1898,15 +1905,12 @@ impl FirmwareOptions {
             o.fx.mod_fx_laws = false;
         }
         o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
+        o.fx.delay_fb_flam |= has("--fx-delay-fb-flam");
         o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
         o.fx.delay_bus_scale |= has("--fx-delay-bus-scale");
         o.fx.wah_ped_rest |= has("--fx-wah-ped-rest");
         o.fx.pump_ped |= has("--fx-pump-ped");
-        o.fx.delay_fb_space |= has("--fx-delay-fb-space");
-        o.fx.delay_fb_vibe |= has("--fx-delay-fb-vibe");
-        o.fx.delay_fb_flam |= has("--fx-delay-fb-flam");
-        o.fx.delay_fb_ens |= has("--fx-delay-fb-ens");
         o.fx.delay_time_fade |= has("--fx-delay-time-fade");
         o.fx.delay_fb_unit_rate |= has("--fx-delay-fb-rate");
         if has(crate::render_opts_synth_cab::FLAG) {
@@ -1927,7 +1931,6 @@ impl FirmwareOptions {
         o.fx.mod2_fw_rate |= has("--fx-mod2-fw-rate");
         o.fx.mod2_variation_words |= has("--fx-mod2-variation-words");
         o.fx.mod2_unit_words |= has("--fx-mod2-unit-words");
-        o.fx.delay_fb_chorus |= has("--fx-delay-fb-chorus");
         o.fx.reverb_sharc_bounds |= has("--fx-reverb-sharc-bounds");
         o.apply_fx_flip_args(args);
         o.apply_flip_args(args);
@@ -2101,6 +2104,7 @@ impl FirmwareOptions {
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
+        crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
@@ -2301,6 +2305,7 @@ impl FirmwareOptions {
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
+        crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
         engine.piano_a.firmware_layer_law = self.piano_layer_law;
@@ -2876,6 +2881,9 @@ impl FirmwareOptions {
         if self.master_stage {
             parts.push("master-stage".into());
         }
+        if self.piano_fx1_front {
+            parts.push("piano-fx1-front".into());
+        }
         if !self.output_limiter {
             parts.push("legacy-output-limiter".into());
         }
@@ -3049,9 +3057,6 @@ impl FirmwareOptions {
         if self.synth_fw_shape {
             parts.push("fw-shape".into());
         }
-        if self.synth_fw_voice_pool {
-            parts.push("fw-voice-pool".into());
-        }
         if self.synth_fw_rare_waves {
             parts.push("fw-rare-waves".into());
         }
@@ -3190,16 +3195,12 @@ impl FirmwareOptions {
             (self.fx.delay_bus_scale, "fx-delay-bus-scale"),
             (self.fx.wah_ped_rest, "fx-wah-ped-rest"),
             (self.fx.pump_ped, "fx-pump-ped"),
-            (self.fx.delay_fb_space, "fx-delay-fb-space"),
-            (self.fx.delay_fb_vibe, "fx-delay-fb-vibe"),
             (self.fx.delay_fb_flam, "fx-delay-fb-flam"),
-            (self.fx.delay_fb_ens, "fx-delay-fb-ens"),
             (self.fx.delay_time_fade, "fx-delay-time-fade"),
             (self.fx.synth_cab, "fx-synth-cab"),
             (self.fx.delay_analog_fw, "fx-delay-analog"),
             (self.fx.to_rotary_no_drive, "fx-to-rotary-bypass"),
             (self.fx.eq_synth_words, "eq-synth-words"),
-            (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
         ] {
             if on {

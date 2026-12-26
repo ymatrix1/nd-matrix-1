@@ -4,7 +4,7 @@
 - **Sources (local, never committed):** OS v1.66 `bank0_CODE.bin` (listed with capstone), the 38 `.npno` files of the factory backup, the ARM harness (`arm_keydown.build_rig`, sounds loaded with `arm_piano_load`). The probe scripts were scratch files and are not committed, so harness runs below are EMPIRICAL.
 - **Question:** the core makes pedal noise from random noise and string resonance from 12 resonators (`piano.rs`). What does the firmware do, and are the pedal sounds recorded?
 
-No code or default changed. Neither effect can be ported yet (s5).
+No default changed. The pedal noise trigger is known (s3); the recordings are not available, so it is not ported (s5).
 
 ## 1. Pedal noise is a recording in a companion file
 
@@ -29,7 +29,33 @@ Reading (ASSUMED): the companion is the `.npdl` file and holds the recorded peda
 
 ## 3. Pedal noise trigger
 
-`0xC00BAAB4` (vtable offset `0x10`) sends an event with kind 1 to `0xC00BC334` and kind 0 to `0xC00BBAA4`, passing a key number (VERIFIED, listing `0xC00BAAB4..0xC00BAAE0`). Its caller was not found (ASSUMED: the analog pedal input). `CC64`, `CC66`, `CC67`, `CC4`, `CC11` and `CC1` over UART2 do not reach it (EMPIRICAL, harness, uncommitted script).
+**Updated 2026-12-26: the caller of `0xC00BAAB4` is found (OQ91).**
+
+| # | Finding | Tag |
+|---|---|---|
+| 1 | `0xC00BAAB4` (slot `+0x10` of vtable `0xC02B0750`) takes a key, an on/off flag and a velocity: on goes to `0xC00BC334` (start), off to `0xC00BBAA4` (stop) | VERIFIED (listing `0xC00BAAB4..0xC00BAAE0`) |
+| 2 | Its callers are the event type `0x28` branch of the layer dispatch `0xC00C8740`: `0xC00C8844` (on) and `0xC00C89CC` (off), one byte per key at `+0x430` pairing them | VERIFIED (listing `0xC00C87D8..0xC00C89D4`) |
+| 3 | The events are built by the pedal handlers `0xC00D468C` and `0xC00D5C8C`, controller kind 0 (sustain), when they run in the deferred timer section (`[0x8000C000] == 2`) | VERIFIED (listing; run for `0xC00D468C` only) |
+| 4 | So a `CC64` value on the serial input is read as a pedal **event code**, with the table below | VERIFIED (run: all 128 values, `tools/arm_piano_pedal_events.py`, 128 of 128) |
+| 5 | With no companion loaded, `0xC00BC334` is reached and starts nothing (s1 row 4) | EMPIRICAL |
+
+| `CC64` value | Events (key, velocity) |
+|---|---|
+| 1 | stop 10, stop 16 |
+| 2..21 | stop 10, stop 16, start 14 at `38 - 2 (v - 2)` |
+| 23 | stop 11 |
+| 24..43 | start 10 at `38 - 2 (v - 24)` |
+| 44..63 | start 16 at `38 - 2 (v - 44)` |
+| 65..84 | start 11 at `38 - 2 (v - 65)` |
+| 106 | stop 13 |
+| 107..126 | start 13 at `38 - 2 (v - 107)` |
+| 0, 22, 64, 85..105, 127 | none |
+
+Stop events carry velocity 64. The keys (10, 11, 13, 14, 16) are the keys the companion file would be played at.
+
+Why earlier runs missed it: they sent `CC64` 0, 64 and 127 only, which make no event. `CC66`, `CC67`, `CC4`, `CC11` and `CC1` were not swept; `CC66` and `CC67` take other cases of the same handler, which build no such event in the listing.
+
+Not known: which key sounds like what (press, release, which pedal), what the velocity stands for (pedal speed is ASSUMED), and whether the pedal jack produces these codes (ASSUMED).
 
 ## 4. String resonance
 
@@ -49,7 +75,7 @@ Reading (ASSUMED): the companion is the `.npdl` file and holds the recorded peda
 
 | Effect | Missing |
 |---|---|
-| Pedal noise | The companion files (from an instrument's piano flash); the caller of `0xC00BAAB4` and the key numbers it passes (which recording is pedal down, which is up) |
+| Pedal noise | The companion files (from an instrument's piano flash). The trigger is known (s3); which recording each key holds is not |
 | String resonance | Where `String Res` acts on the voices of [piano-extra-voices](piano-extra-voices.md); whether the path at `0xC00AD8D4` is their extra voice; whether the DSPs add a simulated resonance (`pno-module-chain.md`, `0x121E2B`) |
 
 ## Implications
@@ -60,7 +86,7 @@ Reading (ASSUMED): the companion is the `.npdl` file and holds the recorded peda
 ## Follow-ups
 
 1. Get a `.npdl` file (Nord Sound Manager or a flash dump of an owned instrument) and run s1 row 4 with it.
-2. Find the caller of `0xC00BAAB4` in the pedal input task (analog pedal, not MIDI).
+2. With a `.npdl` file: load it as the companion, send the codes of s3 and record which strokes start; then port it opt-in (the modelled noise stays the default, approved by ear).
 3. Log the voices of a pedal-down note-on with `[core + 0x2C6]` toggled.
 
 ## 6. Looking for the companion file (checked 2026-12-23)

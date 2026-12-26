@@ -60,6 +60,7 @@ mod tests {
         ] {
             let mut c = LayerFxChain::new_native(48_000.0);
             c.delay_fx = fx;
+            crate::fx::support::engine_feedback_effects(&mut c);
             assert!(!c.delay_stage_active(), "{fx:?}");
             assert_eq!(c.process_delay_stages([0.5, -0.25]), [0.5, -0.25]);
             c.park_delay_stages();

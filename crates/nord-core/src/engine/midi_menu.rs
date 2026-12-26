@@ -6,8 +6,8 @@
 //! engine exactly as it was before the menu was modelled (`tests_midix::defaults_are_inert`).
 //!
 //! Provenance: the entries, choices, and the groups of controllers behind Ctrl and Dev (Dev =
-//! Pitch Bend, Mod Wheel, Aftertouch, Sustain, Control, Swell, Volume) are `VERIFIED` against the
-//! manual (p.62). `ctrl: Send & Receive` as the engine default is a deliberate deviation from the
+//! Pitch Bend, Mod Wheel, Aftertouch, Sustain, Control, Swell, Volume) are `EMPIRICAL` (manual
+//! p.62, not compared with firmware). `ctrl: Send & Receive` as the engine default is a deliberate deviation from the
 //! hardware default `Off` (`ASSUMED`): the engine has always accepted panel CCs on the Global
 //! channel, and the menu model carries the same default so a reset does not break that. The
 //! Triple Pedal CCs 66 / 67 are filed under Dev (`ASSUMED`, they are pedals). NRPN decoding stores

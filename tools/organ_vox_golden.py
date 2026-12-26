@@ -58,12 +58,15 @@ TABLE_INDICES = (
     1000,
     1024,
 )
-# image output sections (a0, a1, b0, b1), organ-model-paths.md section 4
-SECTIONS = (
-    (0.9891, -0.9944, 0.9944, 0.0),
-    (0.9514, 0.0305, 0.0161, 0.0),
-    (0.8348, 0.1035, 0.0546, 0.0),
+# VERIFIED (bit exact): image output sections (a0, a1, b0, b1) as float words, PNO core 1
+# DM 0xE2CC4.., 0xE2CE4.., 0xE2D04.. (organ-model-paths.md section 4); same words as `SECTIONS` in
+# vox_output.rs.
+SECTION_WORDS = (
+    (0x3F7D32E3, 0xBF7E9971, 0x3F7E9971, 0),
+    (0x3F738EF6, 0x3CFA1E00, 0x3C83A400, 0),
+    (0x3F55B9D2, 0x3DD41EF6, 0x3D5F4903, 0),
 )
+SECTIONS = tuple(tuple(float(np.uint32(w).view(np.float32)) for w in row) for row in SECTION_WORDS)
 OUT_FRAMES = 64
 
 

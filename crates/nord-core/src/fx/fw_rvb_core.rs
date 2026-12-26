@@ -1,7 +1,8 @@
-//! Register machine and memory of the firmware reverb core `0x123F61` (types 0 and 1).
+//! State and memory of the firmware reverb core `0x123F61` (types 0 and 1).
 //!
-//! The 230 instructions are generated into `fw_rvb_steps.rs` (`tools/fx_rvbcore_gen.py`); this file
-//! is what they run on. The machine mirrors `tools/fx_pe.py`: the FX routines run in SIMD mode, so
+//! The core runs as the flat kernel `fw_rvb_core_flat.rs`. The 230 instructions are also generated
+//! into `fw_rvb_steps.rs` (`tools/fx_rvbcore_gen.py`), the test reference of that kernel, which
+//! runs on the register machine here. The machine mirrors `tools/fx_pe.py`: the FX routines run in SIMD mode, so
 //! a data register is a pair (`PEx`, `PEy`); a `DM` access through `Ii` is the pair `(word, word +
 //! 1)`, except a load through `I1`, which `BDCST1` broadcasts; a register holds a 32-bit word
 //! (loaded, or produced by an integer operation) or a float of the number format `F`
@@ -22,12 +23,14 @@ use super::fw_rvb_words::{
 };
 
 /// A register element: a data word or a float.
+#[cfg(test)]
 #[derive(Clone, Copy, Debug)]
 pub(super) enum V<F: Fp> {
     W(u32),
     F(F),
 }
 
+#[cfg(test)]
 impl<F: Fp> V<F> {
     /// The element read as a float.
     fn fl(self) -> F {
@@ -47,6 +50,7 @@ impl<F: Fp> V<F> {
 }
 
 /// A register: `[PEx, PEy]`.
+#[cfg(test)]
 pub(super) type P<F> = [V<F>; 2];
 
 /// Context `0xB27E8` in the virtual space: `c[n]` is `mem[CTX + n]`.
@@ -88,17 +92,26 @@ fn dag_next(i: u32, m: u32, l: u32, b: u32) -> u32 {
     }
 }
 
-/// The core's registers, DAG registers and memory.
+#[path = "fw_rvb_core_flat.rs"]
+mod flat;
+
+/// The core's memory (and, in tests, the registers of the generated reference).
 #[derive(Clone, Debug)]
 pub(super) struct Core<F: Fp> {
+    #[cfg(test)]
     pub(super) rg: [P<F>; 16],
+    #[cfg(test)]
     pub(super) i: [u32; 16],
+    #[cfg(test)]
     pub(super) m: [u32; 16],
+    #[cfg(test)]
     pub(super) l: [u32; 16],
+    #[cfg(test)]
     pub(super) b: [u32; 16],
     mem: Box<[u32]>,
     #[cfg(test)]
     pcs: Vec<u32>,
+    format: std::marker::PhantomData<F>,
 }
 
 impl<F: Fp> Core<F> {
@@ -106,10 +119,16 @@ impl<F: Fp> Core<F> {
     /// `c[0x12..0x15]` set to `(1, 0)` (`kRvbAmt` 127), settled.
     pub(super) fn new(rvb_type: usize) -> Self {
         let mut c = Core {
+            format: std::marker::PhantomData,
+            #[cfg(test)]
             rg: [[V::W(0); 2]; 16],
+            #[cfg(test)]
             i: [0; 16],
+            #[cfg(test)]
             m: [0; 16],
+            #[cfg(test)]
             l: [0; 16],
+            #[cfg(test)]
             b: [0; 16],
             mem: vec![0u32; MEM_LEN].into_boxed_slice(),
             #[cfg(test)]
@@ -122,11 +141,6 @@ impl<F: Fp> Core<F> {
     /// Returns the instance to the state of [`Core::new`] of `rvb_type` without allocating: a type
     /// change on the audio thread re-initialises the reserved memory (D480).
     pub(super) fn reset(&mut self, rvb_type: usize) {
-        self.rg = [[V::W(0); 2]; 16];
-        self.i = [0; 16];
-        self.m = [0; 16];
-        self.l = [0; 16];
-        self.b = [0; 16];
         self.mem.fill(0);
         #[cfg(test)]
         self.pcs.clear();
@@ -193,6 +207,27 @@ impl<F: Fp> Core<F> {
     /// One call: `f0`, `f2` are frames 0 and 2 of the low-passed block (`R0`, `R4`); returns the
     /// two frames of `R12`, `R14`.
     pub(super) fn call(&mut self, f0: [f32; 2], f2: [f32; 2]) -> ([f32; 2], [f32; 2]) {
+        let [a, b] = self.run_flat(f0.map(f32::to_bits), f2.map(f32::to_bits));
+        (a.map(f32::from_bits), b.map(f32::from_bits))
+    }
+
+    // --- memory access -----------------------------------------------------------------
+    pub(super) fn rd(&self, a: u32) -> u32 {
+        self.mem.get(a as usize).copied().unwrap_or(0)
+    }
+
+    fn wr(&mut self, a: u32, w: u32) {
+        if let Some(c) = self.mem.get_mut(a as usize) {
+            *c = w;
+        }
+    }
+}
+
+/// The register machine of the generated reference.
+#[cfg(test)]
+impl<F: Fp> Core<F> {
+    /// [`Core::call`] through the generated steps.
+    pub(super) fn call_generated(&mut self, f0: [f32; 2], f2: [f32; 2]) -> ([f32; 2], [f32; 2]) {
         self.rg = [[V::W(0); 2]; 16];
         self.i = [0; 16];
         self.m = [0; 16];
@@ -222,17 +257,6 @@ impl<F: Fp> Core<F> {
             ]
         };
         (out(12), out(14))
-    }
-
-    // --- memory and register access of the generated steps ---------------------------------
-    pub(super) fn rd(&self, a: u32) -> u32 {
-        self.mem.get(a as usize).copied().unwrap_or(0)
-    }
-
-    fn wr(&mut self, a: u32, w: u32) {
-        if let Some(c) = self.mem.get_mut(a as usize) {
-            *c = w;
-        }
     }
 
     /// Store of a pair: `PEx` at `a`, `PEy` at `a + 1`.
@@ -345,7 +369,7 @@ mod tests {
     #[test]
     fn a_silent_call_returns_silence_and_runs_the_documented_instruction_count() {
         let mut c = Core::<f32>::new(1);
-        let (a, b) = c.call([0.0; 2], [0.0; 2]);
+        let (a, b) = c.call_generated([0.0; 2], [0.0; 2]);
         assert_eq!((a, b), ([0.0; 2], [0.0; 2]));
         assert!(c.ticks_for_test() > 21 * 16 + 150);
     }
