@@ -32,6 +32,8 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 ## Summary of Changes
 2026-12-23: `--synth-fw-lfo-gen` (default off) ports the firmware's wave phases, S&H generator, smoother and the program's Master Clock sync ([synth-lfo-law](../docs/research/synth-lfo-law.md)). The firmware keeps one phase per layer, so no per-voice phase was added. Hardware recording: not available. Open: whether a key press or a program load resets the phase (a key press in the harness boot state only plays the piano).
 
+2026-12-24: the program's Master Clock sync no longer needs `--synth-fw-lfo-gen`: it is on by default (`--legacy-synth-lfo-clock` turns it off), after factory A:17 Dual Gates played its synced filter LFOs free ([video-presets-a17-a36](../docs/research/video-presets-a17-a36.md)).
+
 Related: `docs/research/dsoundman-synth-lfo.md`.
 
 2026-12-25 audit: LFO state and phase reset are in [synth-lfo-law](../docs/research/synth-lfo-law.md) s1 and s4. Open: the trace box (rate words at two note-ons).
