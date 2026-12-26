@@ -110,6 +110,13 @@ fn pool_note(index: usize, chord: &[u8]) -> u8 {
     }
 }
 
+/// How long after a grid step a first key still plays it.
+///
+/// EMPIRICAL (LLE, v1.66, steps of 62.5 and 125 ms, Master Clock on and off): a key 10 ms after
+/// the step sounds at once, one 11 ms after it waits for the next step
+/// (`docs/research/arp-start-phase.md`).
+const LATE_KEY_SEC: f32 = 0.0105;
+
 impl SynthLayer {
     /// Plays one step of the selector over the ascending held keys `chord` (not empty).
     pub(super) fn trigger_step_law(&mut self, chord: &[u8]) {
@@ -181,9 +188,24 @@ impl SynthLayer {
             self.arp_sample_counter -= step_sec;
             if !self.pattern_rest() {
                 self.arp_step = self.arp_step.wrapping_add(1);
+                self.perf.step_missed = true;
             }
         }
         true
+    }
+
+    /// The first key after a pause, at most [`LATE_KEY_SEC`] after a step of the running grid,
+    /// still plays that step. Clears the marker, so it holds for the first key only.
+    ///
+    /// Arp mode without a Pattern only: Poly and Patterns were not measured.
+    pub(super) fn late_key_plays_missed_step(&mut self) -> bool {
+        let missed = std::mem::take(&mut self.perf.step_missed);
+        missed
+            && self.arp_step_law
+            && !self.perf.kb_sync
+            && !self.perf.pattern_on
+            && self.arp_mode != ArpMode::Poly
+            && self.arp_sample_counter <= LATE_KEY_SEC
     }
 }
 
@@ -314,6 +336,87 @@ mod tests {
         };
         assert_eq!(step_after_gap(true), 5);
         assert_eq!(step_after_gap(false), 0);
+    }
+
+    /// Step count and sounding notes right after a key `late` samples after a missed step.
+    fn first_key_after_step(late: usize, setup: fn(&mut SynthLayer)) -> (usize, usize) {
+        let mut synth = SynthLayer::new(48_000.0);
+        synth.arp_step_law = true;
+        synth.arp_mode = ArpMode::Up;
+        synth.arp_rate_bpm = 240.0; // 125 ms, 6,000 samples
+        setup(&mut synth);
+        while synth.arp_step == 0 {
+            synth.render_frame();
+        }
+        for _ in 0..late {
+            synth.render_frame();
+        }
+        synth.note_on(60, 100);
+        synth.render_frame();
+        (
+            synth.arp_step,
+            synth.arp_active_notes.iter().flatten().count(),
+        )
+    }
+
+    #[test]
+    fn a_late_first_key_plays_the_step_it_missed() {
+        assert_eq!(first_key_after_step(480, |_| ()), (1, 1), "10 ms late");
+        assert_eq!(first_key_after_step(528, |_| ()), (1, 0), "11 ms late");
+    }
+
+    #[test]
+    fn the_late_key_rule_is_limited_to_what_was_measured() {
+        let poly = |s: &mut SynthLayer| s.arp_mode = ArpMode::Poly;
+        assert_eq!(first_key_after_step(240, poly).1, 0);
+        let pattern = |s: &mut SynthLayer| {
+            s.perf.pattern_on = true;
+            s.perf.pattern_preset = 1;
+        };
+        assert_eq!(first_key_after_step(240, pattern).1, 0);
+    }
+
+    #[test]
+    fn a_stopped_grid_forgets_the_missed_step() {
+        type Edit = fn(&mut SynthLayer);
+        // Each change stops the grid just after a missed step; undoing it must not revive the step.
+        let changes: [(Edit, Edit); 3] = [
+            (|s| s.arp_mode = ArpMode::Off, |s| s.arp_mode = ArpMode::Up),
+            (|s| s.arp_mode = ArpMode::Gate, |s| s.arp_mode = ArpMode::Up),
+            (|s| s.perf.kb_sync = true, |s| s.perf.kb_sync = false),
+        ];
+        for (case, (stop, resume)) in changes.into_iter().enumerate() {
+            let mut synth = SynthLayer::new(48_000.0);
+            synth.arp_step_law = true;
+            synth.arp_mode = ArpMode::Up;
+            synth.arp_rate_bpm = 240.0;
+            while synth.arp_step == 0 {
+                synth.render_frame();
+            }
+            stop(&mut synth);
+            synth.render_frame();
+            resume(&mut synth);
+            synth.note_on(60, 100);
+            synth.render_frame();
+            assert_eq!(synth.arp_active_notes[0], None, "case {case}");
+        }
+    }
+
+    #[test]
+    fn a_late_second_key_does_not_play_the_step_again() {
+        let mut synth = SynthLayer::new(48_000.0);
+        synth.arp_step_law = true;
+        synth.arp_mode = ArpMode::Up;
+        synth.arp_rate_bpm = 240.0;
+        while synth.arp_step == 0 {
+            synth.render_frame();
+        }
+        synth.note_on(60, 100);
+        synth.render_frame();
+        synth.note_on(64, 100);
+        synth.render_frame();
+        assert_eq!(synth.arp_active_notes[0], Some(60));
+        assert_eq!(synth.arp_step, 1);
     }
 
     #[test]

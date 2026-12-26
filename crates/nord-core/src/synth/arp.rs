@@ -12,9 +12,11 @@ impl SynthLayer {
             self.perf.gate_level = 1.0;
         }
         if self.arp_mode == ArpMode::Off {
+            self.perf.step_missed = false;
             return;
         }
         if self.arp_mode == ArpMode::Gate {
+            self.perf.step_missed = false;
             self.tick_gate(inv_fs);
             return;
         }
@@ -32,11 +34,17 @@ impl SynthLayer {
             self.release_arp_notes();
             // A free-running pattern keeps its tie state: it decides which positions count.
             if !self.step_law_free_runs(inv_fs) {
+                self.perf.step_missed = false;
                 self.perf.tie_out = false;
                 self.perf.tied_in = false;
                 self.arp_step = 0;
             }
             return;
+        }
+
+        if self.late_key_plays_missed_step() {
+            self.arp_step = self.arp_step.wrapping_sub(1);
+            self.trigger_step_law(&held_list[..count]);
         }
 
         // Arp speed: a 1/8 note at arp_rate_bpm, or a Master Clock subdivision when synced.

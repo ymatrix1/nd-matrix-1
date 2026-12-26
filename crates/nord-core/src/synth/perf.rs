@@ -157,6 +157,8 @@ pub struct PerfState {
     pub(super) voice_pan: f32,
     pub(super) phys_keys: [bool; 128],
     pub(super) hold_latched: bool,
+    /// A step fell on the free-running grid while no key was held; a late key may still play it.
+    pub(super) step_missed: bool,
 }
 
 impl PerfState {
@@ -199,6 +201,7 @@ impl Default for PerfState {
             voice_pan: 0.0,
             phys_keys: [false; 128],
             hold_latched: false,
+            step_missed: false,
         }
     }
 }
