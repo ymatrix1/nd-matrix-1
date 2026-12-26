@@ -1,75 +1,40 @@
-//! The damper pedal of the video voicing: modes, a short broadband tail and a release burst.
+//! The damper pedal of the video voicing: the partials and noise bands of [`table`] on pedal
+//! down, damped on pedal up.
 //!
-//! EMPIRICAL: every `VIDEO_*`, `FELT_*`, `BURST_*` and `FOOT_*` constant is fitted to the sound
-//! track of one phone video of a Stage 4 (White Grand, Ped Noise on, a Kawai F10-H set as SP-2,
-//! owner-supplied, 2026-12-26; not committed). Method, numbers, fit error and limits are in
-//! `docs/research/piano-pedal-noise-compare.md`. The phone, the speakers and the room colour the
-//! spectrum, its gain control may have bent the levels, and the velocity of the chord that sets the
-//! level is not known.
+//! EMPIRICAL: derived with `tools/pedal_noise_fit.py` from one phone video of a Stage 4 (White
+//! Grand, Ped Noise on, a Kawai F10-H set as SP-2). Source, method, fit error and limits:
+//! `docs/research/piano-pedal-noise-compare.md` s5. The phone, the speakers and the room colour
+//! the spectrum, its gain control may have bent the levels, and the velocity of the chord that
+//! sets the level is not known.
 //!
-//! The reference for pedal down is the thud made by changing the pedal type with no foot on the
-//! pedal: the controller value jumps. A foot press is the same sound much quieter. Fixed size: no
-//! allocation, lock or I/O.
+//! The fitted sound is the thud made by changing the pedal type with no foot on the pedal: the
+//! controller value jumps. The foot presses of the video are mostly the pedal's own mechanics,
+//! which are not modelled, so a foot press is the same sound far quieter and a release only damps
+//! it. The recording is mono, so both channels are the same. Fixed size: no allocation, lock or
+//! I/O.
 
-use super::bank::{Bank, ModeSpec, MODES};
-use super::noise::{Band, Rng};
+#[path = "video_table.rs"]
+mod table;
 
-const fn mode(hz: f32, t60_s: f32, down: f32, up: f32) -> ModeSpec {
-    ModeSpec {
-        hz,
-        t60_s,
-        gain: [down, up, 0.0, 0.0],
-    }
-}
+use super::noise::Rng;
+use table::{BANDS, PARTIALS};
 
-/// Modes: frequency, time to -60 dB, amplitude on pedal down and on pedal up. Pedal down is a
-/// least-squares fit of the thud's band envelopes over 2.2 s (mean error 2 to 4 dB per band under
-/// 500 Hz). The times of 6 s are the bound of the fit. ASSUMED: the split of the pedal-up gains,
-/// set by hand towards the 100 to 200 Hz of the three foot releases.
-const VIDEO_MODES: [ModeSpec; MODES] = [
-    mode(53.4, 5.3, 0.150, 0.05),
-    mode(78.3, 4.5, 0.611, 0.20),
-    mode(91.3, 6.0, 0.305, 0.35),
-    mode(110.4, 5.7, 0.006, 0.55),
-    mode(118.2, 6.0, 0.070, 0.70),
-    mode(125.1, 6.0, 0.457, 0.85),
-    mode(129.6, 5.0, 0.018, 1.00),
-    mode(145.1, 0.62, 1.000, 0.90),
-    mode(162.4, 6.0, 0.122, 0.60),
-    mode(223.8, 6.0, 0.114, 0.03),
-    mode(263.9, 0.85, 0.330, 0.0),
-    mode(439.0, 6.0, 0.324, 0.0),
-];
+/// Output scale from the recording's units, set so that the thud stands to a velocity-80 D3 F3 A3
+/// chord on the factory White Grand as it does to the video's chord.
+const VIDEO_LEVEL: f32 = 0.064;
 
-/// Contact time of the pedal-down knock (from the fit) and of the pedal-up one.
-const VIDEO_DOWN_CONTACT_S: f32 = 0.004;
-const VIDEO_UP_CONTACT_S: f32 = 0.020;
-
-/// Output scale, set so that the thud peaks 2 dB under a velocity-80 D3 F3 A3 chord on the factory
-/// White Grand (the video's thud: 1 to 6 dB under its chord).
-const VIDEO_LEVEL: f32 = 0.025;
-
-/// Broadband tail of the thud above the modes: band (12 dB per octave), level and decay time constant.
-const FELT_BAND_HZ: (f32, f32) = (350.0, 700.0);
-const FELT_GAIN: f32 = 0.55;
-const FELT_TAU_S: f32 = 0.25;
-
-/// Release burst: band (12 dB per octave), level, rise, hold and decay time constant.
-const BURST_BAND_HZ: (f32, f32) = (90.0, 190.0);
-const BURST_GAIN: f32 = 28.0;
-const BURST_RISE_S: f32 = 0.030;
-const BURST_HOLD_S: f32 = 0.100;
-const BURST_TAU_S: f32 = 0.040;
-/// Decay of the modes once the dampers are back.
-const DAMPED_T60_S: f32 = 0.25;
-
-/// A foot press and a release against the thud. In the video the foot's presses and releases peak
-/// 32 to 35 dB under it, mechanical noise of the pedal included.
-const FOOT_DOWN_DB: f32 = -35.0;
-const FOOT_UP_GAIN: f32 = 0.022;
+/// A foot press against the thud. EMPIRICAL upper bound: on three of four presses of the video
+/// the thud's strongest partial (78.4 Hz) is 43 to 46 dB weaker than in the thud (36 dB on the
+/// fourth).
+const FOOT_DOWN_DB: f32 = -44.0;
 /// Travel time from which a press counts as a foot. ASSUMED: the video has only a jump and a foot
 /// (about 0.15 s of faint noise before its knock); between the two the level is interpolated in dB.
 const FOOT_TRAVEL_S: f32 = 0.07;
+/// Time to -60 dB once the dampers are back. ASSUMED: nothing in the video isolates it.
+const DAMPED_T60_S: f32 = 0.25;
+
+/// Q of each of the two band-pass stages of a noise band: together they pass a third octave.
+const STAGE_Q: f32 = 2.78;
 
 /// Gain of a press whose pedal travelled for `travel_s` seconds (0 for a jump).
 fn press_gain(travel_s: f32) -> f32 {
@@ -77,101 +42,129 @@ fn press_gain(travel_s: f32) -> f32 {
     10.0f32.powf(FOOT_DOWN_DB * share / 20.0)
 }
 
-/// One raised-cosine contact pulse of unit area, then silence.
+/// Factor per sample that falls 60 dB in `t60_s`.
+fn decay(t60_s: f32, sample_rate: f32) -> f32 {
+    (-6.907_755 / (t60_s * sample_rate)).exp()
+}
+
+/// One decaying sinusoid as a two-pole resonator.
 #[derive(Debug, Clone, Copy, Default)]
-struct Knock {
-    age: u32,
-    len: u32,
-    gain: f32,
+struct Partial {
+    cos: f32,
+    free: f32,
+    a1: f32,
+    a2: f32,
+    drive: f32,
+    y1: f32,
+    y2: f32,
 }
 
-impl Knock {
-    fn start(&mut self, gain: f32, contact_s: f32, sample_rate: f32) {
-        *self = Self {
-            age: 0,
-            len: ((contact_s * sample_rate) as u32).max(2),
-            gain,
-        };
-    }
-
-    fn step(&mut self) -> f32 {
-        if self.age >= self.len {
-            return 0.0;
-        }
-        let x = (self.age as f32 + 0.5) / self.len as f32;
-        self.age += 1;
-        self.gain * (1.0 - (std::f32::consts::TAU * x).cos()) / self.len as f32
+impl Partial {
+    fn set_radius(&mut self, r: f32) {
+        self.a1 = 2.0 * r * self.cos;
+        self.a2 = -r * r;
     }
 }
 
-/// Noise level over time: linear rise, hold, exponential decay.
+/// Two equal band-pass biquads (0 dB at the centre).
 #[derive(Debug, Clone, Copy, Default)]
-struct Envelope {
-    age: u32,
-    gain: f32,
-    rise: f32,
-    hold: f32,
-    tau: f32,
+struct Pass {
+    b0: f32,
+    a1: f32,
+    a2: f32,
+    s: [[f32; 2]; 2],
 }
 
-impl Envelope {
-    fn start(&mut self, gain: f32, [rise_s, hold_s, tau_s]: [f32; 3], sample_rate: f32) {
-        *self = Self {
-            age: 0,
-            gain,
-            rise: (rise_s * sample_rate).max(1.0),
-            hold: hold_s * sample_rate,
-            tau: tau_s * sample_rate,
-        };
+impl Pass {
+    fn new(hz: f32, sample_rate: f32) -> Self {
+        let w = std::f32::consts::TAU * hz.min(0.45 * sample_rate) / sample_rate;
+        let alpha = w.sin() / (2.0 * STAGE_Q);
+        let a0 = 1.0 + alpha;
+        Self {
+            b0: alpha / a0,
+            a1: -2.0 * w.cos() / a0,
+            a2: (1.0 - alpha) / a0,
+            s: [[0.0; 2]; 2],
+        }
     }
 
-    fn step(&mut self) -> f32 {
-        if self.gain == 0.0 {
-            return 0.0;
+    #[inline]
+    fn process(&mut self, mut x: f32) -> f32 {
+        for s in &mut self.s {
+            let y = self.b0 * x + s[0];
+            s[0] = s[1] - self.a1 * y;
+            s[1] = -self.b0 * x - self.a2 * y;
+            x = y;
         }
-        let t = self.age as f32;
-        self.age += 1;
-        if t < self.rise {
-            return self.gain * t / self.rise;
-        }
-        let level = self.gain * (-(t - self.rise - self.hold).max(0.0) / self.tau).exp();
-        if level < 1e-5 {
-            self.gain = 0.0;
-        }
-        level
+        x
     }
+
+    /// Sum of the squared impulse response: the share of white noise power that passes.
+    fn energy(mut self, hz: f32, sample_rate: f32) -> f32 {
+        let frames = (40.0 * sample_rate / hz) as usize;
+        (0..frames)
+            .map(|i| self.process(if i == 0 { 1.0 } else { 0.0 }))
+            .map(|y| y * y)
+            .sum()
+    }
+}
+
+/// One noise band of the table.
+#[derive(Debug, Clone, Copy)]
+struct Band {
+    rng: Rng,
+    pass: Pass,
+    /// Level of the white noise that gives the table's RMS out of the filter.
+    feed: f32,
+    decay: f32,
+    level: f32,
 }
 
 /// State of the video voicing's damper pedal.
 #[derive(Debug, Clone)]
 pub(super) struct Video {
     sample_rate: f32,
-    rng: Rng,
-    bank: Bank,
-    down: Knock,
-    up: Knock,
-    felt: Envelope,
-    burst: Envelope,
-    felt_band: [[Band; 2]; 2],
-    burst_band: [[Band; 2]; 2],
+    partials: [Partial; PARTIALS.len()],
+    bands: [Band; BANDS.len()],
+    /// Extra decay of the noise while the dampers are down.
+    damping: f32,
     awake: bool,
 }
 
 impl Video {
     pub(super) fn new(sample_rate: f32, seed: u32) -> Self {
-        let mut rng = Rng::new(seed);
-        let bank = Bank::with_modes(&VIDEO_MODES, sample_rate, &mut rng);
-        let band = |(lo, hi): (f32, f32)| Band::new(lo, hi, sample_rate);
+        let partials = std::array::from_fn(|i| {
+            let (hz, t60, amp) = PARTIALS[i];
+            let w = std::f32::consts::TAU * hz.min(0.45 * sample_rate) / sample_rate;
+            let r = decay(t60, sample_rate);
+            // Every second partial inverted, as in the fit.
+            let sign = if i % 2 == 0 { 1.0 } else { -1.0 };
+            let mut p = Partial {
+                cos: w.cos(),
+                free: r,
+                drive: sign * amp * r * w.sin(),
+                ..Partial::default()
+            };
+            p.set_radius(r);
+            p
+        });
+        let bands = std::array::from_fn(|i| {
+            let (hz, rms, t60) = BANDS[i];
+            let pass = Pass::new(hz, sample_rate);
+            Band {
+                rng: Rng::new(seed.wrapping_add((i as u32 + 1).wrapping_mul(0x9E37_79B9))),
+                pass,
+                // Uniform noise in [-1, 1] has a mean square of 1/3.
+                feed: rms * (3.0 / pass.energy(hz, sample_rate)).sqrt(),
+                decay: decay(t60, sample_rate),
+                level: 0.0,
+            }
+        });
         Self {
             sample_rate,
-            rng,
-            bank,
-            down: Knock::default(),
-            up: Knock::default(),
-            felt: Envelope::default(),
-            burst: Envelope::default(),
-            felt_band: [[band(FELT_BAND_HZ); 2]; 2],
-            burst_band: [[band(BURST_BAND_HZ); 2]; 2],
+            partials,
+            bands,
+            damping: 1.0,
             awake: false,
         }
     }
@@ -185,18 +178,13 @@ impl Video {
         if !self.awake {
             return;
         }
-        self.bank.clear();
-        self.down = Knock::default();
-        self.up = Knock::default();
-        self.felt = Envelope::default();
-        self.burst = Envelope::default();
-        for band in self
-            .felt_band
-            .iter_mut()
-            .flatten()
-            .chain(self.burst_band.iter_mut().flatten())
-        {
-            band.clear();
+        for p in &mut self.partials {
+            p.y1 = 0.0;
+            p.y2 = 0.0;
+        }
+        for b in &mut self.bands {
+            b.pass.s = [[0.0; 2]; 2];
+            b.level = 0.0;
         }
         self.awake = false;
     }
@@ -204,24 +192,26 @@ impl Video {
     /// Pedal down after `travel_s` seconds of travel: the dampers leave the strings.
     pub(super) fn press(&mut self, travel_s: f32) {
         let gain = press_gain(travel_s);
-        self.bank.damp(None, self.sample_rate);
-        self.down
-            .start(gain, VIDEO_DOWN_CONTACT_S, self.sample_rate);
-        self.felt
-            .start(gain * FELT_GAIN, [0.01, 0.0, FELT_TAU_S], self.sample_rate);
+        self.damping = 1.0;
+        for p in &mut self.partials {
+            p.set_radius(p.free);
+            // An impulse into the resonator.
+            let y = p.a1 * p.y1 + p.a2 * p.y2 + p.drive * gain;
+            p.y2 = p.y1;
+            p.y1 = y;
+        }
+        for b in &mut self.bands {
+            b.level = gain;
+        }
         self.awake = true;
     }
 
-    /// Pedal up. Its level does not follow the travel: the video holds no loud release.
+    /// Pedal up: the dampers end what rings. The release itself is silent.
     pub(super) fn release(&mut self) {
-        self.bank.damp(Some(DAMPED_T60_S), self.sample_rate);
-        self.up
-            .start(FOOT_UP_GAIN, VIDEO_UP_CONTACT_S, self.sample_rate);
-        self.felt = Envelope::default();
-        let times = [BURST_RISE_S, BURST_HOLD_S, BURST_TAU_S];
-        self.burst
-            .start(FOOT_UP_GAIN * BURST_GAIN, times, self.sample_rate);
-        self.awake = true;
+        self.damping = decay(DAMPED_T60_S, self.sample_rate);
+        for p in &mut self.partials {
+            p.set_radius(p.free.min(self.damping));
+        }
     }
 
     /// One stereo frame. `noise_scale` keeps the noise level the same at every sample rate.
@@ -230,23 +220,32 @@ impl Video {
         if !self.awake {
             return [0.0; 2];
         }
-        let (down, up) = (self.down.step(), self.up.step());
-        let mut force = [0.0f32; MODES];
-        for (f, spec) in force.iter_mut().zip(&VIDEO_MODES) {
-            *f = down * spec.gain[0] + up * spec.gain[1];
+        let mut y = 0.0f32;
+        let mut ringing = false;
+        for p in &mut self.partials {
+            let out = p.y1;
+            y += out;
+            let mut next = p.a1 * p.y1 + p.a2 * p.y2;
+            if next.abs() < 1e-12 {
+                next = 0.0;
+            }
+            p.y2 = p.y1;
+            p.y1 = next;
+            ringing |= p.y1.abs() > 1e-7 || p.y2.abs() > 1e-7;
         }
-        let mut out = self.bank.process(&force);
-        let (felt, burst) = (self.felt.step(), self.burst.step());
-        for (ch, y) in out.iter_mut().enumerate() {
-            let white = self.rng.bipolar() * noise_scale;
-            let high = self.felt_band[ch][0].process(white * felt);
-            *y += self.felt_band[ch][1].process(high);
-            let low = self.burst_band[ch][0].process(white * burst);
-            *y += self.burst_band[ch][1].process(low);
-            *y *= VIDEO_LEVEL;
+        for b in &mut self.bands {
+            if b.level > 0.0 {
+                let white = b.rng.bipolar() * noise_scale;
+                y += b.pass.process(white * b.feed * b.level);
+                b.level *= b.decay * self.damping;
+                if b.level < 1e-4 {
+                    b.level = 0.0;
+                }
+            }
         }
-        self.awake = self.bank.ringing() || self.felt.gain > 0.0 || self.burst.gain > 0.0;
-        out
+        self.awake = ringing || self.bands.iter().any(|b| b.level > 0.0);
+        let y = y * VIDEO_LEVEL;
+        [y, y]
     }
 }
 
@@ -256,24 +255,25 @@ mod tests {
 
     const FS: f32 = 48_000.0;
 
-    fn render(v: &mut Video, frames: usize) -> Vec<[f32; 2]> {
-        (0..frames).map(|_| v.next_frame(1.0)).collect()
+    fn render(v: &mut Video, frames: usize) -> Vec<f32> {
+        (0..frames)
+            .map(|_| {
+                let [l, r] = v.next_frame(1.0);
+                assert_eq!(l, r, "the recording is mono");
+                l
+            })
+            .collect()
     }
 
-    fn peak(x: &[[f32; 2]]) -> f32 {
-        x.iter().flatten().fold(0.0, |m, y| m.max(y.abs()))
+    fn peak(x: &[f32]) -> f32 {
+        x.iter().fold(0.0, |m, y| m.max(y.abs()))
     }
 
-    fn rms(x: &[[f32; 2]]) -> f32 {
-        let sum: f32 = x.iter().flatten().map(|y| y * y).sum();
-        (sum / (2 * x.len()) as f32).sqrt()
+    fn db_rms(x: &[f32]) -> f32 {
+        10.0 * (x.iter().map(|y| y * y).sum::<f32>() / x.len() as f32).log10()
     }
 
-    fn db(ratio: f32) -> f32 {
-        20.0 * ratio.log10()
-    }
-
-    fn pressed(travel_s: f32) -> Vec<[f32; 2]> {
+    fn pressed(travel_s: f32) -> Vec<f32> {
         let mut v = Video::new(FS, 7);
         v.press(travel_s);
         render(&mut v, 96_000)
@@ -281,39 +281,52 @@ mod tests {
 
     #[test]
     fn a_foot_press_is_far_under_a_jump() {
-        let jump = peak(&pressed(0.0));
-        let foot = peak(&pressed(0.15));
-        assert!((db(foot / jump) - FOOT_DOWN_DB).abs() < 1.5);
+        let ratio = 20.0 * (peak(&pressed(0.15)) / peak(&pressed(0.0))).log10();
+        assert!((ratio - FOOT_DOWN_DB).abs() < 0.5, "{ratio}");
         assert_eq!(press_gain(0.15), press_gain(2.0));
         assert!(press_gain(0.02) < press_gain(0.0) && press_gain(0.02) > press_gain(0.15));
     }
 
-    /// The thud of the video: about 8 dB down after 0.5 s and 16 dB down after 1 s.
+    /// The 50 ms envelope of the video's thud: about -10 dB at 0.5 s and -17 dB at 1 s.
     #[test]
     fn the_thud_decays_like_the_video() {
         let out = pressed(0.0);
-        let at = |s: f32| rms(&out[(s * FS) as usize..][..4800]);
-        let half = db(at(0.5) / at(0.0));
-        let one = db(at(1.0) / at(0.0));
-        assert!((-14.0..-5.0).contains(&half), "{half}");
-        assert!((-21.0..-10.0).contains(&one), "{one}");
+        let at = |s: f32| db_rms(&out[(s * FS) as usize..][..2400]);
+        let half = at(0.5) - at(0.05);
+        let one = at(1.0) - at(0.05);
+        assert!((-13.0..-5.0).contains(&half), "{half}");
+        assert!((-21.0..-11.0).contains(&one), "{one}");
     }
 
     #[test]
-    fn a_release_is_a_short_burst_that_ends_the_thud() {
-        let mut v = Video::new(FS, 7);
-        v.release();
-        let burst = render(&mut v, 7200);
-        let under = db(peak(&burst) / peak(&pressed(0.0)));
-        assert!((-38.0..-26.0).contains(&under), "{under}");
+    fn noise_bands_come_out_at_the_table_level() {
+        let (hz, t60) = (1000.0, 1000.0);
+        let pass = Pass::new(hz, FS);
+        let feed = 0.5 * (3.0 / pass.energy(hz, FS)).sqrt();
+        let mut band = Band {
+            rng: Rng::new(5),
+            pass,
+            feed,
+            decay: decay(t60, FS),
+            level: 1.0,
+        };
+        let out: Vec<f32> = (0..96_000)
+            .map(|_| band.pass.process(band.rng.bipolar() * band.feed))
+            .collect();
+        assert!((db_rms(&out) - 20.0 * 0.5f32.log10()).abs() < 0.7);
+    }
 
+    #[test]
+    fn a_release_is_silent_and_ends_the_thud() {
         let mut v = Video::new(FS, 7);
-        v.press(0.0);
-        let thud = rms(&render(&mut v, 4800));
-        render(&mut v, 43_200);
         v.release();
-        let after = render(&mut v, 48_000)[24_000..].to_vec();
-        assert!(db(rms(&after) / thud) < -50.0);
+        assert_eq!(peak(&render(&mut v, 4800)), 0.0);
+        v.press(0.0);
+        let thud = db_rms(&render(&mut v, 4800));
+        v.release();
+        let after = render(&mut v, 48_000);
+        assert!(db_rms(&after[14_400..19_200]) < thud - 50.0);
+        assert!(!v.sounding());
     }
 
     #[test]
@@ -321,13 +334,11 @@ mod tests {
         let run = || {
             let mut v = Video::new(FS, 3);
             v.press(0.0);
-            let mut out = render(&mut v, 24_000);
-            v.release();
-            out.extend(render(&mut v, 480_000));
+            let out = render(&mut v, 40 * 48_000);
             (out, v.sounding())
         };
         let (out, sounding) = run();
-        assert!(out.iter().flatten().all(|y| y.is_finite() && y.abs() < 0.5));
+        assert!(out.iter().all(|y| y.is_finite() && y.abs() < 0.5));
         assert!(!sounding);
         assert_eq!(out, run().0);
         let mut v = Video::new(FS, 3);

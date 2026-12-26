@@ -30,7 +30,7 @@ Extract the audio with `ffmpeg -i IMG_0158.mov -vn -ac 1 -ar 44100 -f f32le a.ra
 | 7.1 to 8.1 | Foot press and release | -36.0 | -33 |
 | 16.75 to 17.8 | Foot press and release | -34.8 | -32 |
 | 20.6 to 23.1 | Pedal type toggled in the menu, no foot: thud | -3.7 | -1 |
-| 23.2 to 25.7 | The same: thud | -8.8 | -6 |
+| 23.05 to 25.7 | The same: thud (attack at 23.12 s; corrected 2026-12-26) | -3.7 | -1 |
 
 - Noise floor (0.1 to 1.4 s): -66 dB RMS.
 - Thud: strongest component 78 Hz; the 50 ms RMS window is 5 to 8 dB under its maximum after 0.5 s and 15 to 17 dB under after 1 s.
@@ -88,5 +88,6 @@ With an instant CC64 jump instead of the ramp the default press is -7 to -5 dB a
 
 ## Follow-ups
 
+- `tools/pedal_noise_fit.py` derives the video voicing from the thuds ([piano-pedal-noise-compare](piano-pedal-noise-compare.md) s5).
 - A line-out or headphone recording of pedal presses and releases on a Stage 4, soft and hard, with no notes.
 - Add the Triple Pedal 2 video to section 1 once it is downloaded.

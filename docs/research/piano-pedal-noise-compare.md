@@ -142,62 +142,91 @@ Known misses of the fit:
 ## 5. A phone video of a Stage 4 (opt-in voicing `--video-pedal-noise`, [D1763](../decisions/D1763-video-pedal-noise-voicing-is-opt-in.md))
 
 - **Checked date:** 2026-12-26.
-- **Source:** one video of a Stage 4 supplied by the repository owner (third party, from a forum post): 25.8 s, phone recording, mono AAC 44.1 kHz. White Grand, PED NOISE on, pedal type set to Nord SP-2, a Kawai F10-H pedal. Kept in a scratch directory; neither the video nor its audio is committed. Measurement and fit scripts were scratch files.
-- **Question:** can the pedal noise be closer to the instrument than the default and the Salamander voicing?
+- **Source:** `IMG_0158.mov`; link, size, SHA-256 and event times are in [recording-sources-pedal-harpsichord](recording-sources-pedal-harpsichord.md). Mono phone recording. Neither the video nor its audio is committed.
+- **Also measured:** the factory bank `Nord Stage 4 Factory Restore RevK v1.66.ns4b` (link in `AGENTS.md`), 3,143,490,731 bytes, SHA-256 `287e80ddaf1725d0c59449aaa586d796eb9837e8e11910dce9d3ea4d19c55ab0`.
+- **Question:** how close can a synthesis get to the pedal sound this video shows?
 
 All numbers are **EMPIRICAL**.
 
-### What the video holds
+### What is the keyboard and what is the pedal
 
-| Time, s | Event |
-|---|---|
-| 1.6 and 8.5 | The same chord (about D3 F3 A3), velocity unknown; peaks -2.9 and -0.6 dBFS |
-| 4.1 to 7.9, and 16.8 | Foot presses and releases: peaks -35 to -39 dBFS, about 35 dB under the chord. About 0.15 s of faint noise comes before a press's knock |
-| 20.7 and 23.1 | A thud while the pedal type is toggled on the panel, with no foot on the pedal. Peak -3.7 dBFS both times |
+The thuds (20.7 and 23.1 s) come from changing the pedal type with no foot on the pedal. They agree within a fraction of a dB, so they read as one stored sound (ASSUMED). The foot presses and releases (4 to 8 s, 17 s) also hold the pedal's mechanics in the room.
 
-The two thuds agree to a fraction of a dB in level and spectrum, which suggests one stored sample (ASSUMED). Only one direction of the toggle sounds. Reading it as a pedal down at full speed is an inference: the keyboard sees the pedal value jump, and the sound rings like freed strings.
+The thud's strongest partial (78.4 Hz, 61 dB above the noise floor) is, against the thud:
+
+| Event | 1 | 2 | 3 | 4 |
+|---|---:|---:|---:|---:|
+| Foot press, dB | -43 | -46 | -45 | -36 |
+| Foot release, dB | -45 | -43 | -41 | |
+
+Foot events peak only 31 to 35 dB under the thud, and their strongest lines are elsewhere (76 to 137 Hz and 260 to 276 Hz). So most of a foot event is **mechanics**, which is not modelled, and the keyboard's own output there is **at most** about 44 dB under the thud. A release from the keyboard could not be isolated at all: changing the type back is silent.
 
 ### Method
 
-The thud was fitted with 12 decaying sinusoids driven by a 4 ms contact pulse (least squares on ten band envelopes over 2.2 s), then a noise tail and the release burst were set by hand against renders of `ns4 render-patch` on the factory White Grand. Levels are against the chord: the video's mean chord peak against a velocity-80 D3 F3 A3 in the model (held part only). A foot press is a 0.3 s CC64 ramp (the listening file uses 0.15 s); a hard press is a CC64 jump.
+```bash
+ffmpeg -i IMG_0158.mov -vn -ac 1 -ar 44100 -c:a pcm_s16le video.wav
+python tools/pedal_noise_fit.py fit video.wav --rust crates/nord-core/src/piano/pedal_noise/video_table.rs
+cargo fmt --all
+ns4 render-patch "Program/Bank A/White Grand.ns4p" --backup BANK.ns4b --velocity 0 --cc 64:127@48000 --frames 288000 --video-pedal-noise --wav render.wav
+ns4 render-patch "Program/Bank A/White Grand.ns4p" --backup BANK.ns4b --notes 50,53,57 --velocity 80 --frames 62000 --wav chord.wav
+python tools/pedal_noise_fit.py compare video.wav render.wav chord.wav
+```
 
-### Fit
+Decay times and frequencies come from the matrix pencil method on the average of the two thuds. Levels come from a non-negative fit of partials and third-octave noise bands to the power spectrogram. No phase and no sample data is kept. Every second partial starts inverted.
 
-Bands over the first 300 ms of the thud, dB on the video's scale:
+### Iterations
 
-| Hz | 30-65 | 65-105 | 105-145 | 145-200 | 200-300 | 300-500 | 500-1k | 1k-2k | 2k-5k |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Video | -30 | -17 | -19 | -26 | -33 | -41 | -44 | -49 | -56 |
-| Video voicing | -28 | -19 | -22 | -25 | -34 | -47 | -49 | -52 | -56 |
+Mean third-octave error of the fit against the thud (three windows, strong bands weigh more):
 
-| Measure | Video | Video voicing |
+| Model | Error, dB |
+|---|---:|
+| 12 partials, no noise | 5.6 |
+| 32 partials, no noise | 3.7 |
+| 64 partials, no noise | 3.0 |
+| 64 partials, 32 noise bands (kept) | 1.86 |
+| 96 partials, up to 48 bands; pencil order 90 or 160; 400 steps | 1.9 to 2.7, no gain |
+
+### Remaining gap, White Grand render against the video
+
+Third octaves of the thud, dB on the video's scale:
+
+| Hz | 62 | 79 | 99 | 125 | 158 | 198 | 250 | 500 | 1000 | 2000 | 4000 | 8000 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Video, 0 to 0.3 s | -23 | -20 | -21 | -20 | -28 | -29 | -36 | -46 | -51 | -59 | -63 | -66 |
+| Model | -26 | -17 | -22 | -22 | -26 | -27 | -35 | -45 | -51 | -57 | -62 | -65 |
+| Video, 0.3 to 1 s | -32 | -23 | -29 | -29 | -40 | -44 | -45 | -57 | -59 | -64 | -67 | -70 |
+| Model | -34 | -22 | -29 | -28 | -40 | -40 | -44 | -55 | -57 | -62 | -66 | -69 |
+| Video, 1 to 2 s | -40 | -36 | -37 | -34 | -48 | -48 | -51 | -64 | -67 | -76 | -81 | -83 |
+| Model | -45 | -30 | -39 | -34 | -47 | -48 | -49 | -66 | -65 | -75 | -81 | -84 |
+
+| Measure | Video | Model |
 |---|---:|---:|
-| Thud peak against the chord, dB | -2.0 | -1.8 |
-| Thud level in 0 to 0.3, 0.3 to 1 and 1 to 2 s, dB | -14.4, -20.8, -29.6 | -16.1, -22.4, -31.3 |
-| Foot press, first 300 ms: peak and level, dB | -37.4, -47.6 | -36.5, -50.0 |
-| Release, first 300 ms: peak and level, dB | -35.8, -46.7 | -35.7, -49.0 |
+| Mean third-octave error, dB | | 1.83 |
+| Envelope (50 ms) at 0, 0.05, 0.1, 0.2, 0.3 s, dB | -12, -13, -14, -15, -19 | -14, -12, -13, -15, -17 |
+| Envelope at 0.5, 0.75, 1, 1.5, 2 s, dB | -22, -24, -29, -31, -38 | -17, -24, -23, -30, -36 |
+| Peak against the chord, dB | -2.0 | -2.3 |
+| RMS of the first 300 ms against the chord peak, dB | -12.6 | -12.4 |
 
-With the same events the default voicing peaks 1.6 dB under the chord on a jump but is over within half a second, and about 12 dB under it on a 0.3 s ramp; the Salamander voicing sits 20 to 30 dB under.
+The largest misses are in the late tail: about 6 dB too much at 79 Hz and 5 dB too little at 62 Hz after 1 s, up to 9 dB too much in the 794 Hz band, and 5 to 6 dB too much in the envelope at 0.5 and 1 s.
 
-Known misses: the start of the thud has 5 to 6 dB too little at 300 to 1000 Hz; a foot press has about 7 dB too little at 145 to 200 Hz, 6 dB too much at 200 to 300 Hz and too little at 300 to 500 Hz; the release has about 9 dB too little at 105 to 145 Hz and about 12 dB too much at 200 to 1000 Hz.
+The default voicing is over within half a second, and the Salamander voicing peaks about 20 dB under the chord on the same jump.
 
 ### Limits
 
-- The phone microphone, the speakers and the room colour the spectrum.
+- The phone microphone, the speakers and the room colour the spectrum, and all of it is fitted as if it were the keyboard.
 - The phone's gain control may have bent the levels, most of all between the loud thud and the quiet foot events.
-- The chord's velocity is not known; 80 is a guess that sets the whole level.
-- The foot events include the pedal's own mechanical noise, so the keyboard's output there is at most what was measured.
-- One take, one program (White Grand), one pedal. Other pianos may carry other pedal sounds.
-- A switch pedal sends a jump, so with this voicing every press of it is the hard thud. Whether the instrument does that with a switch pedal is not known.
-- The speed law between a jump and a foot is interpolated: no event in between was recorded.
+- The chord's velocity and notes are not known. D3 F3 A3 at velocity 80 sets the level; a six-note reading of the chord would make the voicing 5 dB louder.
+- One take, one program (White Grand), one pedal.
+- A switch pedal sends a jump, so with this voicing every press of it is the loud thud. Whether the instrument does that with a switch pedal is not known.
+- The level between a jump and a foot press is interpolated (ASSUMED), and so is the damping on release (0.25 s).
+- With the mechanics left out, a foot press is close to inaudible (about 46 dB under the chord).
 
 ### Implications
 
-- The instrument's pedal sound, as far as this video shows, is a long low ring near 78 to 130 Hz, far louder for a jump than for a foot.
+- As far as this video shows, the keyboard's pedal-down sound is a long low ring with partials from 50 Hz, loud on a jump and very quiet under a foot.
 - The default stays until the owner has listened.
 
 ### Follow-ups
 
 1. The owner compares the listening render and chooses.
-2. A line recording of a Stage 4, with presses at several speeds and a chord at a known velocity, would replace the guesses above.
-
+2. A line recording of a Stage 4, with presses and releases at several speeds and a chord at a known velocity, would replace the guesses above.

@@ -47,9 +47,6 @@ pub(super) const BODY_MODES: [ModeSpec; MODES] = [
 
 #[derive(Debug, Clone, Copy, Default)]
 struct Mode {
-    /// Cosine of the mode's angle and its pole radius when free, to rebuild `a1` and `a2`.
-    cos: f32,
-    r: f32,
     a1: f32,
     a2: f32,
     drive: f32,
@@ -67,13 +64,8 @@ pub(super) struct Bank {
 impl Bank {
     /// `rng` places the modes across the stereo field: the same seed gives the same body.
     pub(super) fn new(sample_rate: f32, rng: &mut Rng) -> Self {
-        Self::with_modes(&BODY_MODES, sample_rate, rng)
-    }
-
-    /// A bank of other modes, placed in the stereo field the same way.
-    pub(super) fn with_modes(specs: &[ModeSpec; MODES], sample_rate: f32, rng: &mut Rng) -> Self {
         let mut modes = [Mode::default(); MODES];
-        for (m, spec) in modes.iter_mut().zip(specs) {
+        for (m, spec) in modes.iter_mut().zip(BODY_MODES) {
             let w = std::f32::consts::TAU * spec.hz.min(0.45 * sample_rate) / sample_rate;
             let r = (-6.907_755 / (spec.t60_s * sample_rate)).exp();
             // Constant-power pan; low modes stay near the centre, high ones spread.
@@ -81,8 +73,6 @@ impl Bank {
             let spread = (spec.hz / 600.0).clamp(0.15, 0.8);
             let angle = std::f32::consts::FRAC_PI_4 * (1.0 + spread * rng.bipolar());
             *m = Mode {
-                cos: w.cos(),
-                r,
                 a1: 2.0 * r * w.cos(),
                 a2: -r * r,
                 // A unit-area pulse gives a sinusoid of amplitude 1.
@@ -110,16 +100,6 @@ impl Bank {
             out[1] += y * m.pan[1];
         }
         out
-    }
-
-    /// Caps the decay of every mode at `t60_s` (dampers on the strings), or frees them (`None`).
-    pub(super) fn damp(&mut self, t60_s: Option<f32>, sample_rate: f32) {
-        let cap = t60_s.map_or(1.0, |t| (-6.907_755 / (t * sample_rate)).exp());
-        for m in &mut self.modes {
-            let r = m.r.min(cap);
-            m.a1 = 2.0 * r * m.cos;
-            m.a2 = -r * r;
-        }
     }
 
     /// Stops every mode.
@@ -160,26 +140,6 @@ mod tests {
             bank.process(&force);
         }
         assert!(!bank.ringing());
-    }
-
-    #[test]
-    fn damping_shortens_the_ring_and_freeing_restores_it() {
-        let ring = |cap: Option<f32>, free_again: bool| {
-            let mut bank = Bank::new(48_000.0, &mut Rng::new(1));
-            let mut force = [0.0f32; MODES];
-            force[0] = 1.0;
-            bank.process(&force);
-            bank.damp(cap, 48_000.0);
-            if free_again {
-                bank.damp(None, 48_000.0);
-            }
-            (0..24_000)
-                .map(|_| bank.process(&[0.0; MODES])[0].abs())
-                .skip(19_200)
-                .fold(0.0f32, f32::max)
-        };
-        assert!(ring(Some(0.1), false) < 0.01 * ring(None, false));
-        assert_eq!(ring(Some(0.1), true), ring(None, false));
     }
 
     #[test]
