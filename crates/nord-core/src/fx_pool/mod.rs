@@ -12,6 +12,7 @@
 mod sched;
 
 use crate::flush_denormals::FlushDenormals;
+use std::cell::Cell;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Weak};
@@ -114,6 +115,16 @@ unsafe fn run_one<T>(job: *mut (), index: usize) {
     (job.f)(unsafe { &mut *job.tasks.add(index) });
 }
 
+thread_local! {
+    static WORKER: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether the calling thread is a pool worker, past its start-up. Allocation free: the counting
+/// allocators of the real-time tests ask it from inside the allocator.
+pub fn is_fx_worker() -> bool {
+    WORKER.try_with(Cell::get).unwrap_or(false)
+}
+
 /// Environment variable that turns the workers on, in the standalone app and in the plugin.
 pub const ENV: &str = "NS4_FX_WORKERS";
 
@@ -187,6 +198,7 @@ impl FxPool {
                 .spawn(move || {
                     on_start();
                     let mut follower = follower();
+                    WORKER.with(|w| w.set(true));
                     while !shared.stop.load(Ordering::Acquire) {
                         shared.work(Some(&mut follower));
                         // An unpark that came since the last claim makes this return at once.
@@ -299,6 +311,20 @@ mod tests {
 
     fn bump(v: &mut (usize, u32)) {
         v.1 += v.0 as u32 + 1;
+    }
+
+    #[test]
+    fn only_the_workers_say_they_are_workers() {
+        // Both tasks wait for each other, so one of them runs on a worker.
+        static MEET: std::sync::Barrier = std::sync::Barrier::new(2);
+        let pool = FxPool::new(1, || {}).expect("thread starts");
+        let mut seen = [false; 2];
+        assert!(pool.run(&mut seen, |w| {
+            MEET.wait();
+            *w = is_fx_worker();
+        }));
+        assert_eq!(seen.iter().filter(|w| **w).count(), 1);
+        assert!(!is_fx_worker());
     }
 
     #[test]

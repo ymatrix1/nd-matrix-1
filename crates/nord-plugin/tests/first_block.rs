@@ -2,52 +2,15 @@
 //! reverbs are reserved when the engine is built, so no warm-up hides a lazy build. Its own test
 //! binary with a counting `#[global_allocator]`, armed per thread and only around `process()`.
 
+#[path = "support/alloc_count.rs"]
+mod alloc_count;
+
 use nih_plug::prelude::*;
 use nord_core::cbin::{FxDecoded, ProgramDecoded};
 use nord_core::midi::MidiEvent;
 use nord_core::render_opts::FirmwareOptions;
 use nord_plugin::loader::LoadJob;
 use nord_plugin::NdMatrix1Plugin;
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::Cell;
-
-thread_local! {
-    static ARMED: Cell<bool> = const { Cell::new(false) };
-    static EVENTS: Cell<usize> = const { Cell::new(0) };
-}
-
-struct Counting;
-
-fn note_event() {
-    let _ = ARMED.try_with(|armed| {
-        if armed.get() {
-            let _ = EVENTS.try_with(|n| n.set(n.get() + 1));
-        }
-    });
-}
-
-// SAFETY: forwards unchanged arguments to `System`; counting touches only const thread-locals.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        note_event();
-        unsafe { System.alloc(layout) }
-    }
-    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        note_event();
-        unsafe { System.alloc_zeroed(layout) }
-    }
-    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        note_event();
-        unsafe { System.realloc(ptr, layout, new_size) }
-    }
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        note_event();
-        unsafe { System.dealloc(ptr, layout) }
-    }
-}
-
-#[global_allocator]
-static ALLOC: Counting = Counting;
 
 struct Init;
 impl InitContext<NdMatrix1Plugin> for Init {
@@ -91,11 +54,9 @@ fn process(plugin: &mut NdMatrix1Plugin, ctx: &mut Ctx) -> (f32, usize) {
         inputs: &mut [],
         outputs: &mut [],
     };
-    EVENTS.with(|n| n.set(0));
-    ARMED.with(|a| a.set(true));
+    alloc_count::start();
     plugin.process(&mut buffer, &mut aux, ctx);
-    ARMED.with(|a| a.set(false));
-    let calls = EVENTS.with(Cell::get);
+    let calls = alloc_count::stop();
     drop(buffer);
     (l.iter().chain(&r).fold(0.0, |m, s| m.max(s.abs())), calls)
 }
@@ -195,11 +156,9 @@ fn the_firmware_leslie_loads_and_resets_without_allocating() {
     assert!(plugin.load_tx.push(LoadJob::Firmware(options)).is_ok());
     assert_eq!(process(&mut plugin, &mut ctx).1, 0, "switching it on");
     assert!(plugin.engine.organ_a.leslie_fw.is_some());
-    EVENTS.with(|n| n.set(0));
-    ARMED.with(|a| a.set(true));
+    alloc_count::start();
     plugin.reset();
-    ARMED.with(|a| a.set(false));
-    assert_eq!(EVENTS.with(Cell::get), 0, "reset");
+    assert_eq!(alloc_count::stop(), 0, "reset");
     assert!(plugin.engine.organ_a.leslie_fw.is_some());
     assert_eq!(process(&mut plugin, &mut ctx).1, 0, "after the reset");
 }
