@@ -1,8 +1,8 @@
 //! A DSP bus node that can change its execution tier between passes and times every pass.
 //!
-//! `BusNode` exposes a node's core but not the pass engine behind it, and the audio bus files are
-//! not this crate's, so [`TierNode`] owns the `CoreNode` itself (the same one `wrap_node` builds)
-//! and implements `BusNode` by delegation. A [`NodeHandle`] shared with the engine carries the
+//! `BusNode` exposes a node's core but not the pass engine behind it, so [`TierNode`] owns the
+//! `CoreNode` itself (from `lle_system::wrap_parts`, as `wrap_node` does) and implements `BusNode`
+//! by delegation. A [`NodeHandle`] shared with the engine carries the
 //! requested tier in and the pass times and uop counters out.
 //!
 //! * The tier is applied at the start of the node's next pass, so a switch happens at a pass
@@ -101,7 +101,7 @@ enum Body {
     /// A mailbox pass node: tiers apply.
     Pass(Box<CoreNode>),
     /// Anything else (`SyNode`): interpreter only.
-    Other(Box<dyn BusNode>),
+    Other(Box<dyn BusNode + Send>),
 }
 
 /// A bus node with a switchable tier and a pass timer.
@@ -121,7 +121,7 @@ impl TierNode {
     }
 
     /// A node without a uop pass loop (reports `Interp` whatever is asked).
-    pub fn other(node: Box<dyn BusNode>) -> (Self, NodeHandle) {
+    pub fn other(node: Box<dyn BusNode + Send>) -> (Self, NodeHandle) {
         Self::with(Body::Other(node))
     }
 
@@ -353,6 +353,12 @@ impl BusNode for TierNode {
 mod tests {
     use super::*;
     use crate::tier_fixtures::{pass_node, SyntheticOther};
+
+    #[test]
+    fn a_tier_node_can_move_to_another_thread() {
+        fn send<T: Send>() {}
+        send::<TierNode>();
+    }
 
     #[test]
     fn codes_round_trip() {
