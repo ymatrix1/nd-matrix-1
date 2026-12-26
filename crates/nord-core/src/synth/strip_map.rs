@@ -3,7 +3,7 @@
 //! The ARM writes strip words, the DSP pass turns them into coefficients (`docs/research/
 //! synth-adr-and-strip-law.md`). Which word the ARM writes for a knob position is open (idle edit
 //! ids are value independent, `synth-voice-control.md` section 3), so every mapping here is the
-//! inverse of a VERIFIED DSP law applied to the panel value the classic engine already uses:
+//! inverse of a firmware DSP law (tags in the table) applied to the panel value the classic engine already uses:
 //!
 //! | Panel value | Strip word | Law (DSP side) | Tag of the mapping |
 //! |---|---|---|---|

@@ -4,7 +4,7 @@
 //! chain (`fw_adr_chain.rs`, coefficients from `fw_env_rates.rs`) -> four-pole filter stage
 //! (`fw_filter.rs`, cutoff through the strip word 3 law of `fw_strip_cutoff.rs`) -> gain
 //! de-zipper (`gain_dezip.rs`). Panel values reach the stages through `strip_map.rs` (ASSUMED
-//! mappings); the stages themselves are VERIFIED against the SHARC oracle in their own modules.
+//! mappings); the stages themselves carry their tags in their own modules.
 //!
 //! Spec: `docs/specs/synth-engine.md` section 4.2. No heap use: the records are plain values and
 //! the parameter cache is recomputed only when a panel value changes.

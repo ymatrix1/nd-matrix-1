@@ -2,7 +2,8 @@
 //! one recording but voices on the neighbouring zones, spread by the sample's own width.
 //!
 //! VERIFIED (LLE, `tools/sample_unison_check.py`,
-//! [synth-sample-unison](../../../../docs/research/synth-sample-unison.md)). A sample without the
+//! [synth-sample-unison](../../../../docs/research/synth-sample-unison.md)) on the samples named
+//! there; a re-run with a width 0 sample found other zones under held Legato (not traced). A sample without the
 //! fields (not from an `.nsmp4`) keeps the copies of `render.rs`.
 
 use super::sample_loop::{HeadAt, LoopHead};

@@ -8,10 +8,11 @@
 //! (pc `0x120C20..0x120C67`). The chip oversamples around the table; this port applies the curve
 //! once per sample.
 //!
-//! VERIFIED (run, LLE audio, `docs/research/synth-filter-drive.md`, Ladder24): the amp envelope and
-//! the key velocity act on the signal before the stage and the layer level after it. The second
-//! word scales the output: on a fully saturated program the level steps of Drive `1..=3` are the
-//! ratios of the words (-4.3, -7.2, -9.2 dB).
+//! VERIFIED (run, LLE audio, `docs/research/synth-filter-drive.md`, Ladder24, re-run 2026-12-26):
+//! the amp envelope and the key velocity act on the signal before the stage and the layer level
+//! after it. `Scream Lead AT`, effects off: Drive 3 over Drive 0 is +2.9 dB held and +3.8 dB once
+//! the note has decayed (the small signal ratio `4.0 * 0.16 / (0.9 * 0.46)` with the second word as
+//! the output scale), a softer note moves it to +3.8 dB, layer level 25 leaves it at +2.9 dB.
 
 use super::p_words::GAIN_PER_P16;
 use crate::synth_types::FilterModel;

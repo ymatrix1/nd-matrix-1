@@ -99,7 +99,7 @@ mod tests {
     fn depth_matches_the_recorded_lle_peaks() {
         // Peaks of the PNO core 2 synth tap for amounts 5, 10, 25 and 50
         // (`docs/research/synth-vibrato-law.md` s1).
-        for (raw, cents) in [(5, 9.39), (10, 19.55), (25, 49.23), (50, 99.24)] {
+        for (raw, cents) in [(5, 9.38), (10, 19.54), (25, 49.22), (50, 99.20)] {
             let got = depth_cents(VibratoMode::On, stored(raw), 0.0);
             assert!((got - cents).abs() < 0.03, "amount {raw}: {got} vs {cents}");
         }

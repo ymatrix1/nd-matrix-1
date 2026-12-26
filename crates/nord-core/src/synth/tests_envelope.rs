@@ -304,3 +304,35 @@ fn rendered_pitch_velocity_follows_the_oracle_series() {
         assert!((got - want).abs() < 0.01, "g {g}: {got} vs {want}");
     }
 }
+
+/// Per pass `a` of the osc envelope decay on the full machine (`lle_engine_run --probe
+/// pno2:0xC0DEC:4`, words `0x3F7FF2D0` and `0x3F7FCFC6`, threshold `0x36B70000`): the engine
+/// level after half a second is `a^passes`, with no stop at 0.5.
+#[test]
+fn osc_envelope_decay_matches_the_full_machine_words() {
+    for (decay_sec, a) in [(1.05f32, 0x3F7F_F2D0u32), (0.288, 0x3F7F_CFC6)] {
+        let mut s = SynthLayer::new(48_000.0);
+        s.osc_env_to_pitch = true;
+        s.osc_env_fw_pitch = true;
+        s.settled_rates = true;
+        s.osc_env_amount = 0.5;
+        s.osc_env_attack_sec = 0.0005;
+        s.osc_env_decay_sec = decay_sec;
+        s.note_on(36, 100);
+        let level = |s: &mut SynthLayer, n: u32| {
+            for _ in 0..n {
+                s.render_frame();
+            }
+            s.voices.iter().find(|v| v.active).unwrap().oenv
+        };
+        let early = level(&mut s, 2_400);
+        let late = level(&mut s, 12_000);
+        let passes = 12_000.0 / 48_000.0 * f64::from(crate::synth::SY_FRAME_RATE_HZ) / 2.0;
+        let want = f64::from(f32::from_bits(a)).powf(passes);
+        let got = f64::from(late / early);
+        assert!(
+            (got / want - 1.0).abs() < 0.02,
+            "{decay_sec}: {got} vs {want}"
+        );
+    }
+}
