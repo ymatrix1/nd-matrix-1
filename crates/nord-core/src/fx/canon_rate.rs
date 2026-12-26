@@ -26,7 +26,8 @@
 
 use std::sync::Arc;
 
-use super::fw_rate_match::{blackman, row, sinc};
+use super::fw_rate_match::{blackman, rows, sinc};
+use super::rate_fir::fir;
 use crate::per_rate::PerRate;
 
 /// The rate every FX chain runs at (ASSUMED, see the module docs).
@@ -111,22 +112,16 @@ impl Stream {
     fn pull(&mut self) -> Option<[f32; 2]> {
         let hw = self.k.hw;
         let c = self.n_out as f64 * self.k.ratio;
-        let base = c.floor() as u64;
+        let base = c as u64;
         if base + hw as u64 >= self.n_in {
             return None;
         }
         let frac = c - base as f64;
-        let mut acc = [0.0f32; 2];
-        for i in 0..2 * hw {
-            if base + 1 + (i as u64) < hw as u64 {
-                continue; // before the first frame: zero history
-            }
-            let m = base + 1 + i as u64 - hw as u64;
-            let w = row(&self.k.taps, 2 * hw, frac, i);
-            let x = self.ring[(m as usize) % RING];
-            acc[0] += w * x[0];
-            acc[1] += w * x[1];
-        }
+        // Taps before the first frame are skipped (zero history).
+        let skip = (hw as u64).saturating_sub(base + 1) as usize;
+        let (lo, hi, w) = rows(&self.k.taps, 2 * hw, frac);
+        let first = (base + 1 + skip as u64 - hw as u64) as usize;
+        let acc = fir(&lo[skip..], &hi[skip..], w, &self.ring, first);
         self.n_out += 1;
         Some(acc)
     }

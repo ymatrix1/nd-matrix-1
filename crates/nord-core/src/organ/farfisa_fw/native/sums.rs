@@ -21,7 +21,8 @@ use super::lane::{add, float, mul, F};
 
 /// Pairs in sum 0 to 3. VERIFIED: loop counts 20, 23, 23, 22 of the routine give `2 L + 3` pairs;
 /// `43 + 49 + 49 + 47 = 188` pairs are the `0x178` weight words of the record (research s4.1);
-/// the dense equals the oracle's expression trees (`sums_match_the_oracle_trees`, s22).
+/// the sums equal the routine's (`farfisa_fw::native::tests`, whole DM window against the
+/// interpreter, research s22; needs the OS update file).
 pub(super) const PAIRS: [usize; 4] = [43, 49, 49, 47];
 /// First weight word of each sum (in the 376 word record).
 pub(super) const WBASE: [usize; 4] = [0, 86, 184, 282];

@@ -54,9 +54,13 @@ Both records name the delay's buffer, so the stage takes dry plus repeats: the d
 
 ## 4. Port
 
-Opt-in `FirmwareFx::delay_fb_vibe` (`--fx-delay-fb-vibe`), `fx/fw_delay_vibe.rs`: the piano unit words on every layer, the LFO stepped at 21,701 calls a second, the frequency scaled to the host rate. Its unit tests reproduce samples of the Python model at 43,402 Hz. The engine's own `VIBE` is a modulated delay on the repeats (ASSUMED). Factory use: `VIBE` 7 programs, variation 4 ([data/fx-usage-census.csv](data/fx-usage-census.csv)).
+Opt-in `FirmwareFx::delay_fb_vibe` (`--fx-delay-fb-vibe`), `fx/fw_delay_vibe.rs`: the words of the layer's unit, synth or piano (the piano words on every layer until D1592), the LFO stepped at 21,701 calls a second, the frequency scaled to the host rate. Its unit tests reproduce samples of the Python model at 43,402 Hz. The engine's own `VIBE` is a modulated delay on the repeats (ASSUMED). Factory use: `VIBE` 7 programs, variation 4 ([data/fx-usage-census.csv](data/fx-usage-census.csv)).
 
-Limits: a synth unit's words put the centre about 2.6 % higher than the piano words used here; organ layers keep the engine path; the delay's feedback all-pass words are not ported.
+Limits: organ layers keep the engine path; the delay's feedback all-pass words are not ported.
+
+## Default (D1592, 2026-12-26)
+
+The port is on by default; `--legacy-delay-fb-vibe` opts out. The firmware check was run again that day and passed. Sections above that call it opt-in describe the state before. The hardware question (is the dry note processed?) stays open.
 
 ## Implications
 

@@ -161,7 +161,8 @@ impl SmpKernel {
         let last = pcm.len() - 1;
         let mut taps = [0i32; TAPS];
         for (t, v) in taps.iter_mut().enumerate() {
-            *v = (pcm[(n + t).saturating_sub(2).min(last)] * Y_PER_UNIT).round() as i32;
+            *v = crate::exact_round::round(pcm[(n + t).saturating_sub(2).min(last)] * Y_PER_UNIT)
+                as i32;
         }
         Some(self.mac_q31(&taps, phase) as f32 / Y_PER_UNIT)
     }

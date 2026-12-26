@@ -116,7 +116,7 @@ pub fn organ_swell_gain(model: OrganModel, position: f32) -> f32 {
 /// bend range of `semitones` (negative inverts).
 ///
 /// VERIFIED: the step word of a sounding piano voice follows `floor((value - 8192) * 200 / 8192)`
-/// cents over 68 bend values, up raising the pitch (`tools/arm_control_laws.py bend`). ASSUMED:
+/// cents over 70 bend values, up raising the pitch (`tools/arm_control_laws.py bend`). ASSUMED:
 /// the same floor for the Synth layers and the other ranges (only the piano, range 2, was run).
 pub fn bend_cents(norm: f32, semitones: i8) -> f32 {
     (norm * f32::from(semitones) * 100.0).floor()

@@ -1,0 +1,9 @@
+### D1588. The layer compressor steps at the firmware call rate by default
+
+- **Status:** proposed (decided when the pull request is merged)
+- **Decided by:** repo owner ("pode ir dando flip no q for validado contra firmware"), applied by the agent
+- **Context:** the firmware calls a unit's compressor once per DSP pass, 21,701 times a second ([fx-compressor-validate](../research/fx-compressor-validate.md) s5, D1421). The port called it once per 4 frames, so attack and release took about twice as long. 115 factory programs use a layer compressor. It stayed opt-in because synth chains ran at the host rate (1.106x fast with the switch) and one click ratchet rose by a finding.
+- **Decision:** `FirmwareFx::compressor_call_rate` is on. With it, synth chains run the compressor at the frame rate behind the rate converter like the other units. `--legacy-compressor-call-rate` (also `--legacy-fx-ports`, `--legacy-all`) opts out.
+- **Why:** calls per pass counted on the LLE with the ARM-installed chain; the routine nulls the SHARC oracle at -102 to -108 dB. The synth rate objection is gone because the synth cadence is now measured. The click finding was a master volume step, ramped in [D1586](D1586-master-volume-ramps.md).
+- **Alternatives:** keep it opt-in (rejected: the default runs at half the firmware speed); keep synth chains at the host rate (rejected: 24,000 calls a second at 48 kHz against 21,701).
+- **Impact:** programs with a layer compressor recover and grab about twice as fast; stage latency 4 frames to 2. The synth unit reads four `2 F` samples where the engine has two frames: measured on the oracle, 0.004 to 0.55 dB rms of gain (2.5 dB at most, noise to 20 kHz), closer than the half rate on every signal ([fx-compressor-validate](../research/fx-compressor-validate.md)). The previous default had the same substitution. Golden `engine` and `fx` segments move (rms -0.02 dB and +0.28 dB). No hardware recording.

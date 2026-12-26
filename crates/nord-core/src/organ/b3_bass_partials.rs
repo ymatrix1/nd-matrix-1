@@ -23,9 +23,10 @@ const CSV_WHEEL: usize = 12;
 /// `(16' factor, 8' factor)` of the level of each entry.
 ///
 /// VERIFIED: the float literals of the ARM level update `0xC00BDC2C` (OS v1.66, `bank0_CODE`);
-/// all 648 levels of the 81 drawbar pairs equal the ARM's
-/// (`tests::the_levels_of_every_drawbar_pair_are_the_arm_levels`,
-/// `tools/arm_bass_alloc_oracle.py --drawbars`).
+/// all 648 levels of the 81 drawbar pairs equal the captured ARM levels
+/// (`tests::the_levels_of_every_drawbar_pair_are_the_arm_levels` pins them; the capture
+/// `bass-real-levels.csv` is in git history, commit `916958cd`).
+/// `tools/arm_bass_alloc_oracle.py --drawbars` re-runs the ARM for 3 of the pairs only.
 const LEVEL_FACTORS: [(f32, f32); PARTIALS] = [
     (0.55, 0.0),
     (0.7, 0.0),

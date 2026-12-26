@@ -10,7 +10,8 @@
 //! * entry 1 equals `2^23 + s`, `s` the `i16` at byte `0x3C`, on all 14,461 factory normal and
 //!   damper strokes; the other entries are within 1 of `-s * 2^((1 - k) / 12)` rounded, not
 //!   always equal to it;
-//! * check: `tools/arm_smp_slew_init.py rates` and `tests::factory_words_match_the_arm_runs`.
+//! * check: `tools/arm_smp_slew_init.py rates`, `tests::factory_words_match_the_arm_runs` and,
+//!   for the two laws over all strokes, `tests::every_factory_stroke_follows_the_word_law`.
 //!
 //! The clamp at entry 13 is read from the listing; no factory note that far below its root
 //! sounds (ASSUMED reachable only by a transposed keyboard).
@@ -114,5 +115,53 @@ mod tests {
                 assert_eq!(2 * (0x80_0000 - main.rate_word), d, "{name} {note}");
             }
         }
+    }
+
+    /// The word law over every normal and damper stroke of the factory bank: entry 1 is
+    /// `2^23 + s` (`s` the `i16` at byte `0x3C`), the others are within 1 of the rounded
+    /// semitone scaling of `s`. Returns early without the bank (D20).
+    #[test]
+    fn every_factory_stroke_follows_the_word_law() {
+        let path = std::env::var_os("NS4_FACTORY_BACKUP")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
+            });
+        if !path.is_file() {
+            return;
+        }
+        let archive = crate::cbin::Ns4BackupArchive::open(&path).unwrap();
+        let mut file = std::fs::File::open(&path).unwrap();
+        let mut strokes = 0;
+        for (idx, entry) in archive.entries().iter().enumerate() {
+            if !entry.name.ends_with(".npno") {
+                continue;
+            }
+            // count at 0x64C, records of 118 bytes from 0x75E
+            let head = archive
+                .read_entry_prefix_by_index(&mut file, idx, 0x64E)
+                .unwrap();
+            let count = usize::from(u16::from_be_bytes([head[0x64C], head[0x64D]]));
+            let image = archive
+                .read_entry_prefix_by_index(&mut file, idx, 0x75E + 118 * count)
+                .unwrap();
+            for record in image[0x75E..].as_chunks::<118>().0 {
+                if record[4] & 3 > 1 {
+                    continue;
+                }
+                strokes += 1;
+                let table = parse(record);
+                let s = i16::from_be_bytes([record[0x3C], record[0x3D]]);
+                let base = 0x80_0000_i64;
+                assert_eq!(i64::from(table[1]), base + i64::from(s), "{}", entry.name);
+                for (k, &word) in table.iter().enumerate() {
+                    let scaled = -f64::from(s) * 2f64.powf((1.0 - k as f64) / 12.0);
+                    let off = base - i64::from(word) - scaled.round() as i64;
+                    assert!(off.abs() <= 1, "{} entry {k}: {off}", entry.name);
+                }
+            }
+        }
+        assert_eq!(strokes, 14_461);
     }
 }

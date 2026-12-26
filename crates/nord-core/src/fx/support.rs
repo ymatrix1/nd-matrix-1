@@ -37,6 +37,16 @@ pub(super) fn filter_chain(mode: AmpCabinet, hz: f32, res: f32) -> LayerFxChain 
     fx
 }
 
+/// Puts the engine's own delay feedback effects back (the organ units still run them, and so do the
+/// `--legacy-delay-fb-*` opt-outs).
+pub(super) fn engine_feedback_effects(fx: &mut LayerFxChain) {
+    fx.firmware_fx.delay_fb_chorus = false;
+    fx.firmware_fx.delay_fb_vibe = false;
+    fx.firmware_fx.delay_fb_flam = false;
+    fx.firmware_fx.delay_fb_space = false;
+    fx.firmware_fx.delay_fb_ens = false;
+}
+
 pub(super) fn corr_after_delay_fx(
     fx_kind: DelayFeedbackFx,
     var: bool,
@@ -50,6 +60,7 @@ pub(super) fn corr_after_delay_fx(
     fx.delay_mix = 1.0;
     fx.delay_fx = fx_kind;
     fx.delay_fx_variation = var;
+    engine_feedback_effects(&mut fx);
     let (mut ll, mut rr, mut lr) = (0.0f64, 0.0f64, 0.0f64);
     for i in 0..48_000 {
         let t = i as f32 / 48_000.0;
@@ -90,6 +101,15 @@ pub(super) fn treble_tilt_db(mode: AmpCabinet, var: bool) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_engine_feedback_effects_helper_turns_all_five_off() {
+        let mut fx = super::LayerFxChain::new(48_000.0);
+        super::engine_feedback_effects(&mut fx);
+        let f = fx.firmware_fx;
+        assert!(!f.delay_fb_chorus && !f.delay_fb_vibe && !f.delay_fb_flam);
+        assert!(!f.delay_fb_space && !f.delay_fb_ens);
+    }
+
     use super::*;
 
     #[test]

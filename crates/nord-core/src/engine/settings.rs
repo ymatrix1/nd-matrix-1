@@ -6,10 +6,11 @@
 //! `GlobalSettings::default()` render bit-identically (`tests::defaults_render_bit_identically`).
 //! The setter is idempotent and allocation free, so a host may call it every block.
 //!
-//! Provenance of the numeric choices: the manual names the entries and their choices (`VERIFIED`
-//! text on p.57-58) but never the resulting gains, speeds or ramp times. Those factors are
-//! `ASSUMED`; the dB ranges and defaults are `VERIFIED` against the manual text. The four Rotary
-//! speed and acceleration choices are `VERIFIED` against the firmware (`organ::rotor_choices`).
+//! Provenance of the numeric choices: the manual names the entries and their choices (`EMPIRICAL`:
+//! text on p.57-58, not compared with firmware) but never the resulting gains, speeds or ramp
+//! times. Those factors are `ASSUMED`; the dB ranges and defaults are `EMPIRICAL` (manual text).
+//! The four Rotary speed and acceleration choices are `VERIFIED` against the firmware
+//! (`organ::rotor_choices`).
 
 use super::*;
 use crate::organ::OrganGlobals;

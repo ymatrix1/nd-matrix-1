@@ -52,8 +52,9 @@ impl LayerFxChain {
 
     /// Delay feedback effect on one repeat (`l`, `r`): Ensemble / Vibe / Chorus / Flam / Space.
     ///
-    /// Structure VERIFIED by the vendor manual (see [`DelayFeedbackFx`]); every rate, depth, delay time
-    /// and mix below is ASSUMED (no firmware or recording source yet).
+    /// The engine's own approximation, used where no firmware stage (`fw_delay_stages`) runs.
+    /// Structure EMPIRICAL from the vendor manual (see [`DelayFeedbackFx`]); every rate, depth, delay
+    /// time and mix below is ASSUMED. The opt-in `fw_delay_*` stages are the firmware's.
     pub(super) fn process_delay_fx(&mut self, l: f32, r: f32, inv_fs: f32) -> [f32; 2] {
         // A firmware stage replaces the effect on the repeats (`fw_delay_stages`).
         if self.delay_fx == DelayFeedbackFx::Off || self.delay_stage_active() {

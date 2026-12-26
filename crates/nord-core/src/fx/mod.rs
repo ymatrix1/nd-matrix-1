@@ -365,7 +365,7 @@ fn read_ring_interpolated(buf: &[f32], write_idx: usize, delay_samples: f32) -> 
     let read_pos = (write_idx as f32 - d).rem_euclid(cap as f32);
     let idx0 = (read_pos as usize) % cap;
     let idx1 = (idx0 + 1) % cap;
-    let frac = read_pos - read_pos.floor();
+    let frac = read_pos - crate::exact_round::floor(read_pos);
     buf[idx0] + frac * (buf[idx1] - buf[idx0])
 }
 

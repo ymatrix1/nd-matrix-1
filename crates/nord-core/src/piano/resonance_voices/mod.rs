@@ -10,8 +10,9 @@
 //!   firmware's table): the stroke of key `S + partial` at position `T - T/3 + 75`, gain
 //!   `3/16 * level / sqrt(n) * sum(weight * 10^((H - 60) / 80))`.
 //!
-//! VERIFIED (ARM runs, `tools/arm_piano_resonance_voices.py`): keys, positions, gain words and
-//! rise times. ASSUMED: a voice ends with its held key(s) by the normal release (the struck
+//! VERIFIED (ARM runs, `tools/arm_piano_resonance_voices.py`): keys, positions and gain words.
+//! EMPIRICAL: the rise times (the tables' milliseconds). They matched the ARM's rise argument in
+//! one uncommitted run on Velvet Grand (35 voices); the tool does not compare them. ASSUMED: a voice ends with its held key(s) by the normal release (the struck
 //! key's voice with a 22 ms time constant, measured on one case); a new strike replaces the
 //! voice of the same key; only free voice slots are used; the firmware's rebuild at pedal up and
 //! its reuse of quiet voices by the DSP levels are not ported.
@@ -36,7 +37,10 @@ const STRUCK_RELEASE_TAU_S: f32 = 0.0221;
 /// VERIFIED: a held key gets its own voice below the struck key or below this key (ARM runs
 /// with keys 60 to 72 around the boundary).
 const HELD_VOICE_KEY: u8 = 64;
-/// Last key of the keyboard range a partial may reach (MIDI 108, VERIFIED run).
+/// Last key of the keyboard range a partial may reach (MIDI 108).
+/// ASSUMED: the top of an 88 key piano. No scenario of `tools/arm_piano_resonance_voices.py`
+/// reaches it (the first undamped key stops the partials far below), so no check shows that the
+/// ARM stops here; a run on a sound whose file byte `0x439` is above 108 would.
 const LAST_KEY: i32 = 108;
 
 /// What makes a voice a String Res voice.

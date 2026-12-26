@@ -3,23 +3,70 @@
 //! VERIFIED (LLE, `tools/lle_pump_clock.py`, `docs/research/pump-clock-boot-pools.md`): with the
 //! stored value 2 the ARM zeroes the idle PNO position word and moves the live pointer to it on the
 //! first key after all keys were released; a key pressed while another is held does not, and the
-//! values 0 and 1 did not restart. ASSUMED: only the keys physically held count (the sustain pedal
-//! was not tried), and a key that no layer receives does not count.
+//! values 0 and 1 did not restart. A released key that the sustain pedal holds (CC64 64 or 127
+//! until 0) counts as held, so does a key that sostenuto captured; a pedal that holds nothing does
+//! not block the restart (VERIFIED, ARM runs, `docs/research/pump-clock-boot-pools.md` s4).
+//! ASSUMED: the layer's SUSTPED does not matter, and a key that no layer receives does not count.
+//! The switch stays opt-in for these two.
 
 use super::Stage4Engine;
 
 /// The stored value that restarts the clock. VERIFIED (module note).
 const RESTART: u8 = 2;
 
+/// What the clock takes as still held after the keys are up. Kept apart from the audio sustain,
+/// whose half pedal and sostenuto rules for organ and synth layers are opt-in.
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct ClockHold {
+    /// A key was released while the sustain pedal was down or at the half position.
+    sustained: bool,
+    /// Sostenuto was pressed on a held key and is still down.
+    sostenuto: bool,
+}
+
 impl Stage4Engine {
     /// Whether the next key that sounds restarts the Master Clock: the program asks for it and no
-    /// key is down. Call before the key is counted.
+    /// key is down or sustained. Call before the key is counted.
     pub(super) fn key_restarts_clock(&self) -> bool {
         self.clock_kbd_sync == RESTART
             && self
                 .note_hold_counts
                 .iter()
                 .all(|c| c.iter().all(|n| n.iter().all(|&held| held == 0)))
+            && !self.clock_hold.sustained
+            && !self.clock_hold.sostenuto
+    }
+
+    fn clock_pedal_down(&self) -> bool {
+        self.pedals
+            .sustain
+            .iter()
+            .any(|&v| v >= super::pedals::SUSTAIN_DOWN)
+            || self.pedals.sustain_half_cc.iter().any(|&half| half)
+    }
+
+    /// A key was released.
+    pub(super) fn clock_key_released(&mut self) {
+        self.clock_hold.sustained |= self.clock_pedal_down();
+    }
+
+    /// The sustain pedal moved: nothing is sustained once it is up.
+    pub(super) fn clock_sustain_moved(&mut self) {
+        self.clock_hold.sustained &= self.clock_pedal_down();
+    }
+
+    /// A sostenuto press (`down`) or release. A second press keeps what the first captured.
+    pub(super) fn clock_sostenuto(&mut self, down: bool) {
+        let key_down = self
+            .note_hold_counts
+            .iter()
+            .any(|c| c.iter().any(|n| n.iter().any(|&held| held > 0)));
+        self.clock_hold.sostenuto = down && (self.clock_hold.sostenuto || key_down);
+    }
+
+    /// PANIC.
+    pub(super) fn clear_clock_hold(&mut self) {
+        self.clock_hold = ClockHold::default();
     }
 
     /// Restarts the PUMP clock word of every chain (`FirmwareFx::pump_clock_kbd_restart`).
@@ -90,6 +137,62 @@ mod tests {
         assert!(idle[0] > held[0], "releasing does not restart");
         key(&mut e, 67, true);
         assert_eq!(e.fx_chains[0].pump_clock_word(), 0);
+    }
+
+    fn control(e: &mut Stage4Engine, controller: u8, value: u8) {
+        e.handle_midi(MidiEvent::ControlChange {
+            channel: 0,
+            controller,
+            value,
+        });
+    }
+
+    /// The ARM runs of `pump-clock-boot-pools.md` s4: a note that a pedal holds blocks the restart.
+    /// `pedal` is (controller, value while held, value that lets go).
+    #[test]
+    fn a_note_a_pedal_holds_counts_as_held() {
+        use crate::midi::cc::{SOSTENUTO_PEDAL, SUSTAIN_PEDAL};
+        for target in [LayerInitTarget::SynthA, LayerInitTarget::PianoA] {
+            for (controller, value) in [(SUSTAIN_PEDAL, 127), (SUSTAIN_PEDAL, 64)] {
+                let mut e = engine(2, true);
+                e.layer_init(target);
+                run(&mut e);
+                // the pedal goes down after all keys are up: the next key restarts
+                control(&mut e, controller, value);
+                key(&mut e, 60, true);
+                assert_eq!(e.fx_chains[0].pump_clock_word(), 0, "{target:?}");
+                run(&mut e);
+                key(&mut e, 60, false);
+                // easing to 30 is ignored by the firmware: still held
+                control(&mut e, controller, 30);
+                let held = run(&mut e);
+                key(&mut e, 62, true);
+                assert_eq!(e.fx_chains[0].pump_clock_word(), held[0], "{value}");
+                key(&mut e, 62, false);
+                control(&mut e, controller, 0);
+                run(&mut e);
+                key(&mut e, 64, true);
+                assert_eq!(e.fx_chains[0].pump_clock_word(), 0, "{value}");
+            }
+            // sostenuto pressed on a held key blocks; pressed on nothing it does not
+            for held_at_press in [true, false] {
+                let mut e = engine(2, true);
+                e.layer_init(target);
+                run(&mut e);
+                key(&mut e, 60, true);
+                if held_at_press {
+                    control(&mut e, SOSTENUTO_PEDAL, 127);
+                }
+                key(&mut e, 60, false);
+                if !held_at_press {
+                    control(&mut e, SOSTENUTO_PEDAL, 127);
+                }
+                let before = run(&mut e);
+                key(&mut e, 62, true);
+                let want = if held_at_press { before[0] } else { 0 };
+                assert_eq!(e.fx_chains[0].pump_clock_word(), want, "{target:?}");
+            }
+        }
     }
 
     #[test]

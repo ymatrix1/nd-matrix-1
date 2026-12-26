@@ -88,7 +88,7 @@ Source: manual OS v1.6x Appendix II (p.68-70), Bank Select p.57, Dev group p.62.
 | `0` | Bank Select MSB: `0` Program, `1` Live, `2` Synth, `3` Piano, `4` Organ presets | `0..4` | tracked, see 2b | VERIFIED p.56-57 |
 | `1` | Modulation Wheel (Morph Source 1) | `0..127` | morph | VERIFIED p.62 |
 | `4` | Organ Swell Pedal | `0..127` | pedal | VERIFIED p.62 |
-| `7` | Volume pedal (Dev group) | `0..127` | `pedals.volume` (master gain) | VERIFIED number p.62; gain law `ASSUMED` |
+| `7` | Volume pedal (Dev group) | `0..127` | `pedals.volume` (master gain) | VERIFIED number p.62; gain law `ASSUMED`; a change goes through the one-pole the firmware has on the CC7 gate words, 0.005 per DSP pass, about 9 ms (`VERIFIED`, `engine/volume_smooth.rs`; `--legacy-master-volume-step` steps it) |
 | `8` | Layer Scene | `0..63` Scene I, `64..127` Scene II | `scene.scene_2_active` | VERIFIED p.68 |
 | `11` | Control / Expression Pedal (Morph Source 2) | `0..127` | morph | VERIFIED p.62 |
 | `13`, `14` | Organ Layer A / B level | `0..127` | not wired | VERIFIED number p.68-70 (plain CCs, not NRPN) |

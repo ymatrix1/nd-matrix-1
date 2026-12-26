@@ -49,7 +49,9 @@ pub fn amp_gain(setting: u8, g: u8) -> f32 {
 /// ARM key byte `g` of a normalised velocity (`0..=1`, rounded to the MIDI velocity).
 #[inline]
 pub fn key_byte(velocity: f32) -> u8 {
-    super::key_velocity::key_velocity_g((velocity.clamp(0.0, 1.0) * 127.0).round() as u8)
+    super::key_velocity::key_velocity_g(
+        crate::exact_round::round(velocity.clamp(0.0, 1.0) * 127.0) as u8
+    )
 }
 
 /// Filter-envelope velocity factor `F = G / 128`.

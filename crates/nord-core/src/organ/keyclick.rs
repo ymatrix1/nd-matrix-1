@@ -8,6 +8,13 @@ use super::{OrganLayer, OrganModel};
 use std::f32::consts::TAU;
 
 impl OrganLayer {
+    /// Whether a key event starts the burst below. Not on an active B3 processor stage: the
+    /// stage makes the firmware's own key transient and the firmware has no noise source
+    /// (D1619).
+    pub(super) fn synthetic_click_on(&self) -> bool {
+        self.key_click_enabled && !self.b3_fw_active()
+    }
+
     /// Synthesizes palladium contact-bounce key-click impulses through a resonant bandpass filter.
     pub(super) fn process_key_click(&mut self, inv_fs: f32) -> f32 {
         if self.click_env < 1e-6 && self.click_bp_state[0].abs() < 1e-6 {

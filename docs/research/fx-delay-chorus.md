@@ -49,9 +49,13 @@ Limits:
 - Organ layers keep the engine path.
 - Not ported: the delay's feedback all-pass words `c[-0xB]`, `c[-0xA]` also change with the effect type.
 
+## Default (D1592, 2026-12-26)
+
+The port is on by default; `--legacy-delay-fb-chorus` opts out. The firmware check was run again that day and passed. Sections above that call it opt-in describe the state before. The hardware question (is the dry note processed?) stays open.
+
 ## Implications
 
-- The port follows the firmware as emulated. It should not become a default before the recording of s2.
+- The port follows the firmware as emulated. It is the default since D1592; the recording of s2 would still confirm it.
 - `ENS`, `VIBE`, `FLAM` and `SPACE` use other routines (`0x1243EF`, `0x124562`, `0x123A3E`, `0x123C0F`), none ported.
 
 ## Follow-ups

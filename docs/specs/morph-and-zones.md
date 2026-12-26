@@ -19,7 +19,7 @@ When a layer is active on one side of a split point $k_{\text{split}}$ and inact
 - **`Small`:** $W = 6$ semitones (12-semitone total transition window $[k_{\text{split}} - 6, k_{\text{split}} + 6]$).
 - **`Large`:** $W = 12$ semitones (24-semitone total transition window $[k_{\text{split}} - 12, k_{\text{split}} + 12]$).
 
-VERIFIED (manual p.40: the crossfade settings are plus-minus 6 and plus-minus 12 semitones each side of the split point; the firmware path already used 6 and 12 keys, `zone_table::FADE_KEYS`). The legacy path used 3 and 6 before; test `morph::tests::crossfade_half_widths_are_six_and_twelve_semitones`.
+VERIFIED: the firmware half widths are 6 and 12 keys (`zone_table::FADE_KEYS`, `tools/arm_zone_map.py --check`); manual p.40 gives plus-minus 6 and 12 semitones. The legacy path used 3 and 6 before; test `morph::tests::crossfade_half_widths_are_six_and_twelve_semitones`.
 
 ### Split edit (panel)
 

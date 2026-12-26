@@ -139,6 +139,16 @@ def run_oracle(image: str, binary: Path, cases: list[dict]) -> list[dict[int, in
     return out
 
 
+def state_ulps(case: dict, oracle: dict[int, int]) -> int:
+    """Largest ulp gap of the left channel smoother states `c[-31]`, `c[-27]` to the model.
+
+    One call moves each state once by K, so this tells K words apart that the outputs do not.
+    """
+    frames = [left for left, _ in case["frames"]]
+    _, _, (a2, b2, *_) = model(case["ctx"], frames, case["mode"])
+    return max(abs(oracle[CTX - 31] - bits(a2)), abs(oracle[CTX - 27] - bits(b2)))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("cmd", choices=["check", "record"])
@@ -156,10 +166,11 @@ def main() -> int:
         worst = max(worst, err)
         recs.append({"mode": case["mode"], "mem": {str(a): w for a, w in case["mem"].items()},
                      "oracle": {str(a): g[a] for a in sorted(g) if IN <= a < IN + 8}})  # fmt: skip
-    print(f"{len(cases)} cases, worst output error {worst:.3g}")
+    ulps = max(state_ulps(c, g) for c, g in zip(cases, got, strict=True))
+    print(f"{len(cases)} cases, worst output error {worst:.3g}, smoother states {ulps} ulp")
     if args.cmd == "record":
         CASES.write_text(json.dumps({"cases": recs}, indent=1) + "\n", encoding="utf-8")
-    return 0 if worst < 1e-5 else 1
+    return 0 if worst < 1e-5 and ulps <= 1 else 1
 
 
 if __name__ == "__main__":

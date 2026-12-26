@@ -111,10 +111,9 @@ impl LayerFxChain {
     /// The prepared EQ (`eq`), the `clean_drive` routine when active, then the compressor
     /// (`comp`) on one host frame. With `eq_comp_rate` and
     /// the FX rate match on they run once per DSP frame behind `fw_rate_match_tone` (about 0.8 ms
-    /// more latency at 48 kHz); otherwise once per host frame. The compressor of a synth unit
-    /// stays once per host frame: those units run at `2 F` and the compressor's cadence on them
-    /// is not measured (`docs/research/fx-unit-rates.md`, follow-up 2), so at `F` its attack and
-    /// release could last twice the firmware's.
+    /// more latency at 48 kHz); otherwise once per host frame. With `compressor_call_rate` off the
+    /// compressor of a synth unit stays once per host frame (the behaviour from before its cadence
+    /// was measured); with it on every unit calls once per DSP pass, `F / 2` times a second.
     pub(super) fn process_fw_tone(&mut self, x: [f32; 2], eq: bool, comp: bool) -> [f32; 2] {
         let matched = self.firmware_fx.eq_comp_rate && self.fw_rate_match.is_some();
         let target = self.prepare_clean_drive(!matched);
@@ -122,7 +121,8 @@ impl LayerFxChain {
             return x;
         }
         // the engine gives the synth chains 4-frame units (`mod1_unit_frames`)
-        let comp_after = matched && comp && self.mod1_unit_frames == 4;
+        let comp_after =
+            matched && comp && self.mod1_unit_frames == 4 && !self.firmware_fx.compressor_call_rate;
         let (eq_st, comp_st) = (&mut self.fw_eq, &mut self.fw_comp);
         let drive_st = &mut self.fw_clean_drive;
         let mut stages = |mut f: [f32; 2]| {
@@ -343,6 +343,40 @@ mod tests {
             (first_output(false), first_output(true)),
             (Some(4), Some(2))
         );
+    }
+
+    /// The release of `kCmpAmt` 127 runs at the firmware's call rate on every unit: it takes
+    /// about half as long as with the switch off (a synth chain was at the host rate then).
+    #[test]
+    fn the_compressor_call_rate_switch_halves_the_release_time_on_every_unit() {
+        let recovery = |unit_frames: usize, on: bool| {
+            let mut fx = chain(true);
+            fx.firmware_fx.eq = false;
+            fx.firmware_fx.compressor_call_rate = on;
+            fx.mod1_unit_frames = unit_frames;
+            fx.comp_enabled = true;
+            fx.comp_amount = 1.0;
+            fx.prepare_fw_compressor();
+            assert!(fx.fw_rate_match.is_some() && fx.fw_rate_match_tone.is_some());
+            let sine = |n: usize, a: f32| [a * (n as f32 * 0.13).sin(); 2];
+            for n in 0..24_000 {
+                fx.process_fw_tone(sine(n, 0.9), false, true);
+            }
+            let quiet: Vec<f32> = (0..48_000)
+                .map(|n| fx.process_fw_tone(sine(n, 0.01), false, true)[0].abs())
+                .collect();
+            let peaks: Vec<f32> = quiet
+                .chunks(96)
+                .map(|c| c.iter().fold(0.0f32, |m, &v| m.max(v)))
+                .collect();
+            let (first, last) = (peaks[1], peaks[peaks.len() - 1]);
+            let half = (first * last).sqrt();
+            peaks.iter().skip(1).position(|&v| v >= half).unwrap()
+        };
+        for unit_frames in [2, 4] {
+            let ratio = recovery(unit_frames, true) as f32 / recovery(unit_frames, false) as f32;
+            assert!((0.4..0.65).contains(&ratio), "{unit_frames}: {ratio}");
+        }
     }
 
     #[test]
