@@ -10,6 +10,7 @@ const STEP: usize = 3000;
 
 fn layer() -> SynthLayer {
     let mut s = SynthLayer::new(FS);
+    s.set_arp_step_law(false); // the walk without the step law
     s.attack_sec = 0.001;
     s.sustain_level = 1.0;
     s.release_sec = 0.02;

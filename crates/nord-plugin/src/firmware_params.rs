@@ -73,7 +73,11 @@ impl FirmwareFlagParams {
             &mut engine.synth_b,
             &mut engine.synth_c,
         ] {
-            g.with(&self.arp_walk, |v| s.arp_firmware_walk = v);
+            g.with(&self.arp_walk, |v| {
+                // the step law replaces the walk, so the host switch drives both
+                s.arp_firmware_walk = v;
+                s.set_arp_step_law(v);
+            });
             g.with(&self.arp_gate, |v| s.arp_firmware_gate = v);
         }
         g.with(&self.morph_law, |v| engine.firmware_morph = v);

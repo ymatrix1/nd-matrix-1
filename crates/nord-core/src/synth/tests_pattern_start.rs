@@ -7,6 +7,7 @@ const FS: f32 = 48_000.0;
 /// A layer with a custom pattern whose step 0 is a full step and whose step 1 is silent.
 fn patterned(mode: ArpMode) -> SynthLayer {
     let mut s = SynthLayer::new(FS);
+    s.set_arp_step_law(false); // the walk without the step law
     s.arp_mode = mode;
     s.perf.pattern_on = true;
     s.perf.pattern_custom = true;

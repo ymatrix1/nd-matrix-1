@@ -29,6 +29,7 @@ fn wheel(w: f32) -> MorphControllers {
 fn loaded(base: u8, depth: i32) -> (SynthMorphSet, SynthLayer) {
     let dec = layer(base, depth);
     let mut synth = SynthLayer::new(48_000.0);
+    synth.set_arp_step_law(false); // the walk without the step law
     crate::synth_params_arp::apply_arp_modes(&mut synth, &dec);
     synth.arp_range_law = true;
     (SynthMorphSet::from_decoded(&dec), synth)

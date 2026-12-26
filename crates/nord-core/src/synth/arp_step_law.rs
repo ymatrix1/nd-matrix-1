@@ -345,7 +345,7 @@ mod tests {
     }
 
     #[test]
-    fn the_law_is_off_by_default() {
-        assert!(!SynthLayer::new(48_000.0).arp_step_law);
+    fn the_law_is_on_by_default() {
+        assert!(SynthLayer::new(48_000.0).arp_step_law);
     }
 }
