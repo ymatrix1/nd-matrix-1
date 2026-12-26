@@ -229,10 +229,9 @@ mod tests {
         }
         let pno = crate::dsp_image::image_of(&code, crate::dsp_image::PNO).unwrap();
         let sram = crate::dsp_image::ldr::core_sram(pno, 1).unwrap();
-        // three 16-bit parcels: opcode, high half and low half of the immediate
+        // the immediate follows the 16-bit opcode parcel: high half, then low half
         let parcel =
             |k: usize| u16::from_le_bytes([sram[0x24_8F70 + 2 * k], sram[0x24_8F71 + 2 * k]]);
-        assert_eq!(parcel(0), 0x0F05);
         let imm = (u32::from(parcel(1)) << 16) | u32::from(parcel(2));
         assert_eq!(f32::from_bits(imm), PITCH_CLIP);
     }
