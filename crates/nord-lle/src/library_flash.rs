@@ -60,7 +60,13 @@ pub fn identity() -> Option<String> {
                 .ok()
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map_or(0, |d| d.as_secs());
-            format!("{}|{}|{}", p.display(), m.len(), t)
+            let first = first_from_env();
+            let first = if first.is_empty() {
+                first
+            } else {
+                format!("|first={first}")
+            };
+            format!("{}|{}|{}{first}", p.display(), m.len(), t)
         }
         Err(e) => format!("{}|unreadable|{e}", p.display()),
     })
@@ -335,14 +341,20 @@ fn build(src: Arc<dyn ByteSource>, entries: &[(String, u64, u64)]) -> Built {
 
 /// Opens `path` (a `ZIP_STORED` `.ns4b`) and lays its pianos and samples out. Read only.
 pub fn from_archive(path: &Path) -> Result<Built, String> {
+    from_archive_with(path, &first_from_env())
+}
+
+/// [`from_archive`] with the files to lay out first given by the caller ([`put_first`]).
+pub fn from_archive_with(path: &Path, first: &str) -> Result<Built, String> {
     let archive = Ns4BackupArchive::open(path).map_err(|e| format!("{}: {e:?}", path.display()))?;
     let file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let entries: Vec<(String, u64, u64)> = archive
+    let mut entries: Vec<(String, u64, u64)> = archive
         .entries()
         .iter()
         .filter(|e| e.compression_method == 0)
         .map(|e| (e.name.clone(), e.local_header_offset, e.uncompressed_size))
         .collect();
+    put_first(&mut entries, first, |e| &e.0);
     Ok(build(Arc::new(DiskSource(file)), &entries))
 }
 
@@ -369,11 +381,23 @@ pub fn attach(r: &mut DspReturn, b: Built) -> String {
 /// installs the DSP return with the library behind chips 3 and 4. Returns the report line, `None`
 /// when the opt-in is off.
 pub fn install(m: &mut nord_arm::machine::Machine, path: &Path) -> Result<String, String> {
-    let built = from_archive(path)?;
+    install_with(m, path, &first_from_env())
+}
+
+/// [`install`] with the files to lay out first given by the caller ([`put_first`]).
+pub fn install_with(
+    m: &mut nord_arm::machine::Machine,
+    path: &Path,
+    first: &str,
+) -> Result<String, String> {
+    let built = from_archive_with(path, first)?;
     m.install_dsp_return();
     let r = m.dsp_return.as_mut().ok_or("no DSP return")?;
     Ok(attach(r, built))
 }
+
+mod order;
+pub use order::{first_from_env, put_first, FIRST_ENV};
 
 #[cfg(test)]
 mod tests;

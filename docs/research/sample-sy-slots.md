@@ -49,6 +49,19 @@ The Rust LLE has the same gap: `SyNode` (`runner/audio_bus_sy.rs`) takes the SY 
 
 Unclocked Pad has two layers with an arpeggiator on: layer A (analog, 162 bpm, mode 1) and layer B, the sample layer, at 16 bpm with rate raw 1 (`ns4 inspect --json`, `arp_bpm`, `arp_rate_raw`). The run with 1,500 hold ticks and the arp hold of the census (15,000 ticks) sends 290 SY messages and no voice start (`prepare` 0, `go` 0). The arpeggiator of layer B only sounds from its first step, which at 16 bpm lies far behind the 15,000 ticks (0.75 s at 20.2 passes per ms). A 120,000 tick hold (about 6 s) was started and had not finished when this note was written, so the voice is unconfirmed (bean ns4-9qat). This is the arp-hold effect of cause 5 of the census, not the slot rule: its voice would also use frame word 2.
 
+## 4b. Unclocked Pad does start its sample voice (2026-12-26, bean ns4-9qat)
+
+Rust ARM boot (OS v1.66), factory program in the store, the factory library served as flash with the program's sample laid out first (`NS4_LLE_FLASH_FIRST`, [lle-flash-reads](lle-flash-reads.md) s1: only 103 of 195 samples fit, and these sort past the end), `irq_tick_step = 1`, MIDI note 60. Test `crates/nord-lle/tests/sample_voice_fw.rs` (local only).
+
+| Program | SY `GO` after the note (ticks of 1/24,000 s) | `DM(0x92433)` first | Tag |
+|---|---|---|---|
+| Unclocked Pad | 8,964, 18,004, 27,044 (voice records `0x92414`, `0x9244C`, `0x92484`) | `0x18` | VERIFIED (run) |
+| Glass Pad | tick 1 | `2` | VERIFIED (run) |
+| Hangar Choir | tick 1 | not asserted | VERIFIED (run) |
+| Glass Pad, library in archive order (sample not on the flash) | none | none | VERIFIED (run) |
+
+So the voice comes with the first arpeggiator step, 0.37 s after the key, and repeats every 9,040 ticks (0.377 s). That is inside a 15,000 tick hold. The stored layer B rate is raw 1, which the native decode reads as 16 bpm (a 3.75 s beat): the measured step does not match that reading, and why is not traced. Why the Python run of s4 saw no voice within 16,200 ticks is not determined (a sample that is not loaded, or the frozen tick word of [lle-flash-reads](lle-flash-reads.md) s3b, would both do it: ASSUMED). The audio of this voice is not rendered here.
+
 ## 5. What changed in the code (opt-in, defaults unchanged)
 
 | Item | Where |

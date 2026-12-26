@@ -53,6 +53,18 @@ Layer A needs `0x9403E` alone. The peaks of the rows without a write are lower b
 
 `lle_layer_parity.py run --mixed-piano` on `Boxxx` (24,000 ticks, note off 16,000): the dry LLE level of the whole program differs from the power sum of its solo layers by -0.01 dB (piano -37.4 dB). So piano and synth do run in one LLE with the stand-in of #1575; without it the ring peak is 0 (row 1 above). EMPIRICAL.
 
+## 5. Piano level without the bus tap, three families (2026-12-26, bean ns4-d83b)
+
+From [data/piano-only-post-stage-1225.csv](data/piano-only-post-stage-1225.csv) ([lle-mixed-program-piano](lle-mixed-program-piano.md) s7: firmware routing with the `--smp-gates` stand-in, no `SMP_BUS_TAP`, note 60, one run each; not re-run here). `gap` is native minus LLE wet level; `relative` subtracts the run's median dry gap, because the absolute LLE scale is unknown. EMPIRICAL.
+
+| Family | Program | Native dBFS | LLE dBFS | Gap dB | Relative dB |
+|---|---|---:|---:|---:|---:|
+| Grand | Astoria Grand | -19.0 | -32.4 | 13.4 | -2.2 |
+| Upright | Felt Upright | -16.6 | -30.6 | 14.0 | -1.6 |
+| Electric | Classic Wurly | -18.9 | -33.1 | 14.2 | -1.4 |
+
+The three agree within 1 dB of each other. [piano-level-decomposition](piano-level-decomposition.md) finds the default native level within 3.4 dB of six hardware clips (grands and uprights), so on these three the LLE's level relative to its own run is consistent with that; it says nothing about the absolute scale (`ns4-gf6r`).
+
 ## Reproduce
 
 ```bash

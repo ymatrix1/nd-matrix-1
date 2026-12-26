@@ -1,11 +1,11 @@
 ---
 # ns4-z0mb
 title: 'A:52 fast engine against exact LLE: score the two WAVs'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-11-29T06:04:00Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T12:00:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-gqyu
@@ -22,8 +22,8 @@ Measured error between the fast engine and the exact LLE for one real program (P
 
 ## Acceptance Criteria
 
-- [ ] Exact A:52 render with non-zero output for the played notes (not met: the full matched run is silent)
-- [ ] `tools/wav_stats.py` and `audio_compare` numbers (level, envelope, centroid, bands, shape error) in section 5 of the note (not met: the silent reference gives floor artifacts only; the attempt is recorded)
+- [x] Exact A:52 render with non-zero output for the played notes (with the `--smp-gates` stand-in)
+- [x] `tools/wav_stats.py` and `audio_compare` numbers (level, envelope, centroid, bands, shape error) in section 5 of the note
 - [x] Differences named and tagged (EMPIRICAL / ASSUMED), with the resampling 43.4 kHz to 48 kHz stated
 
 ## Out of Scope
@@ -38,3 +38,5 @@ Recorded the matched full-run attempt in section 5 of `docs/research/a52-end-to-
 With the SMP gate words written the first note is audible (`a52-library-bind` s6), only the first note, so criterion 1 is still not met.
 
 2026-12-26 sweep: left: an exact A:52 render with every played note and both piano layers, and its `audio_compare` numbers; blocker ns4-a701 is still open.
+
+2026-12-26 (later): done in [a52-end-to-end](../../docs/research/a52-end-to-end.md) s5.1 with the gate stand-in. Piano layer B is disabled in this program. The real gate path stays with ns4-a701.

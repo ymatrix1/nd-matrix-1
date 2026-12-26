@@ -135,6 +135,39 @@ For `audio_compare` the exact WAV was resampled with `tools.hw_compare_core.resa
 
 **Cause of the silence (corrected).** This section does not claim that the silence comes from a stale EEPROM or an early bind. The `img` EEPROM used here is byte-identical to one rebuilt with `arm_program_load.build_image(factory_eeprom, stereo_wah_clav.ns4p, "Stereo Wah Clav")` (sha1 `5f6ab75dc3...`, checked in the review of the earlier PR #763), so the program was recalled. Re-measured on a later code base, binding at tick 0 or at tick 900 gives the same silent SMP output without extra input, and writing the six SMP post-stage gate words gives an audible first note (diagnosis PR #782, `a52-library-bind.md` s6). This run is that "bind at tick 0, no gate write" configuration. OQ50 stays open and no fidelity score can come from a silent reference.
 
+### 5.1 Exact render with every note audible (2026-12-26, bean ns4-z0mb)
+
+- **Checked:** 2026-12-26, OS v1.66, `main` at `7552eb21`, release `lle_engine_run`, one run.
+- **Configuration:** the program's EEPROM, Clavinet D6 bound as layer A (`--library ... --library-bind-after 200 --npno`), firmware routing with `--master-clock`, `--keep-boot-ports`, `--volume 127`, `NS4_LLE_FIR_ACCEL=1`, `--fx-reverb off`, the MIDI of s2, and the **`--smp-gates 4000` stand-in** ([smp-gate-job](smp-gate-job.md): without it every note meets a closed gate, so this is not what the firmware does by itself; bean ns4-a701 stays open).
+- **Layers:** `ns4 inspect` shows piano layer B **disabled** in this program, so layer A is the whole sound (the "both layers" of the earlier text is not needed).
+- **Rates:** exact 43,402.34375 Hz, resampled to 48,000 Hz with `tools/hw_compare_core.resample_to` before scoring (ASSUMED adequate). Fast: 48,000 Hz, `ns4 render-patch` defaults.
+
+Exact render: 186,572 of 195,312 host frames non-zero, peak 0.135738.
+
+| Window (s) | Fast rms dBFS | Exact rms dBFS |
+|---|---:|---:|
+| note 60 (0.21 to 0.60) | -36.4 | -37.0 |
+| note 64 (0.81 to 1.20) | -26.2 | -32.7 |
+| note 67 (1.41 to 1.80) | -28.1 | -47.1 |
+| chord (2.21 to 2.80) | -25.4 | -33.1 |
+| note 62 under the pedal (3.31 to 3.50) | -29.6 | -31.7 |
+| pedal hold (3.60 to 4.30) | -32.0 | -39.2 |
+| after pedal up (4.45 to 4.50) | -36.1 | -65.3 |
+
+| Score | Value | Tag |
+|---|---|---|
+| `audio_compare` | FAIL: lag 1,013 frames (21.1 ms, correlation 0.30), rms -6.36 dB, peak -6.49 dB, null depth -0.42 dB, band mean abs 4.61 dB (worst -13.36 dB at 397 Hz), T60 32.3 s against 10.4 s | EMPIRICAL |
+| `tools/wav_stats.py` | spectral shape error 4.32 dB (100 Hz to 8 kHz) | EMPIRICAL |
+| `tools/compare_core_lle.py`, note 60 | shape 3.4 dB mean, tilt -0.9 dB/oct, envelope correlation 0.56, null residual -0.2 dB | EMPIRICAL |
+
+Differences named: the exact side is about 6 dB lower overall (the absolute LLE scale is unknown, ASSUMED part of it); note 67 is 19 dB under the fast engine while its neighbours are 1 to 8 dB under (cause not traced); the exact side decays faster and drops to the floor after pedal up; the waveforms do not null. No fidelity claim follows from a run with a stand-in gate.
+
+```bash
+NS4_LLE_FIR_ACCEL=1 lle_engine_run --dir IMG --runs 1 --ticks 108000 --keep-boot-ports --volume 127 \
+  <the --note-on / --note-off / --cc of s2> --fx-routing firmware --master-clock --fx-reverb off \
+  --library clav.npno --library-layer A --library-bind-after 200 --npno clav.npno --smp-gates 4000 --wav lle.wav
+```
+
 ## 6. What this does not show
 
 - The boot stream comes from the Python harness (`Studio Grand` EEPROM), not from `Arm0`; it is assumed program independent ([lle4-live-audio](lle4-live-audio.md) s4). The A:52 run with it is silent for the other reason (unbound sound), so this does not touch the result.
