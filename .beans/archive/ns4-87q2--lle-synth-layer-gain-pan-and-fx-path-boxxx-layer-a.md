@@ -1,14 +1,14 @@
 ---
 # ns4-87q2
 title: LLE synth layer gain, pan and FX path (Boxxx layer A)
-status: in-progress
+status: completed
 type: task
 priority: normal
 tags:
     - lle
     - synth
 created_at: 2026-12-20T18:03:09Z
-updated_at: 2026-12-25T18:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 ---
 
 ## Context
@@ -35,3 +35,5 @@ Layer gain VERIFIED as firmware FX1; no layer pan in the program record; the pro
 2026-12-24: `lle_layer_solo` and `tools/lle_layer_parity.py` measure Boxxx layer by layer. Synth A, B, C and their arpeggiators run together on the firmware routing (the solo runs add up within 0.4 dB); the piano needs the assumed routing and bus tap.
 
 2026-12-25: the SMP ring was silent because the ARM settle job closes the post stage gates. With `--smp-gates` every layer of Boxxx and four other mixed programs sounds in one run; solo runs add up within 1.3 dB. The real reopening path stays with `ns4-d83b`.
+
+2026-12-26: closed. Rechecked on `main` at `5a650d32` (Boxxx, `lle_layer_parity.py run --mixed-piano`, 24,000 ticks, note off 16,000): the dry LLE level of the whole program differs from the power sum of its solo layers by -0.01 dB, piano -37.4 dB. Without the gate stand-in the SMP ring (`smp:0xB2000:40`) peaks at 0.000000. The firmware gate path stays with `ns4-d83b`.
