@@ -11,7 +11,7 @@ struct Flip {
 
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and summary
 /// tests below pin them.
-const FLIPS: [Flip; 6] = [
+const FLIPS: [Flip; 7] = [
     // Default by D1169; listed so the summary names the opt-out.
     Flip {
         name: "program-transpose",
@@ -36,6 +36,11 @@ const FLIPS: [Flip; 6] = [
     Flip {
         name: "synth-lfo-clock",
         field: |o| &mut o.synth_lfo_clock,
+    },
+    // D1598a: the ARM's dry gain of Soft percussion.
+    Flip {
+        name: "b3-percussion-soft-dry",
+        field: |o| &mut o.b3_percussion_soft_dry,
     },
 ];
 
@@ -100,6 +105,14 @@ mod tests {
                     && s.lfo_program_clock
             );
         }
+    }
+
+    #[test]
+    fn the_older_soft_dry_spelling_still_parses() {
+        let off = parse(&["--b3-percussion-soft-dry", "off"]);
+        assert!(!off.b3_percussion_soft_dry);
+        assert!(off.summary().contains("legacy-b3-percussion-soft-dry"));
+        assert!(parse(&["--b3-percussion-soft-dry", "on"]).b3_percussion_soft_dry);
     }
 
     #[test]

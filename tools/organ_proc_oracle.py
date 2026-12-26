@@ -8,8 +8,9 @@ runs the complete PNO core 1 pass (`sharc-pass`):
   sentinel words `DM 0xB2ECF`, `0xB2FF0` (`docs/research/arm-boot-state.md` s4),
 * the model install (`tools/organ_fb_pass.py script`, the first `INSTALL_WORDS[model]` words after
   the boot log of a `--keys` free capture),
-* the key-down words: Farfisa from `docs/research/data/keydown-organ-models.csv` (three weight
-  words of 1/48 and three companion words per key, `farfisa_keydown`), Bass from the ARM key-down
+* the key-down words: Farfisa as captured at the positions of
+  `docs/research/data/keydown-organ-models.csv` (three weight words of 1/48 and three companion
+  words per key, `farfisa_keydown`), Bass from the ARM key-down
   of `organ_fb_pass.py` (`DM 0x951F1..` weights, already part of the capture).
 
     python tools/organ_proc_oracle.py build farfisa BOOT.script CAPTURE.script OUT.script \
@@ -29,7 +30,7 @@ from pathlib import Path
 
 import organ_fb_pass as fb
 
-# VERIFIED (keydown-organ-models.csv, model 2, notes 36, 60, 84): the weight words of key `n` are
+# VERIFIED (key-down capture of model 2, notes 36, 60, 84): the weight words of key `n` are
 # `DM(0x95FE4 + n + off)` for these offsets, value 1/48 (float 0x3CAAAA80); each is accompanied
 # by one bias word `DM(0xC2D58 + k)` = -0.00958 (0xBC1D5580). Companions do not depend on the key.
 FARFISA_WEIGHT_BASE = 0x95FE4

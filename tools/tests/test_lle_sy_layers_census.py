@@ -1,9 +1,12 @@
+import argparse
 import csv
 from types import SimpleNamespace
 
 import lle_program_census as census
 import lle_sy_layers_census as s
+import lle_tiers
 import numpy as np
+import pytest
 
 
 def test_plain_census_is_unchanged_by_the_opt_in_config():
@@ -128,3 +131,20 @@ def test_program_boot_log_is_opt_in():
     base += ["--images", "i", "--backup", "b", "--bin", "n"]
     assert s.build_parser().parse_args(base).program_boot_log is False
     assert s.build_parser().parse_args([*base, "--program-boot-log"]).program_boot_log is True
+
+
+def test_a_failed_rerun_does_not_leave_the_job_done(monkeypatch, tmp_path):
+    prog = {"entry": "Program/Bank A/X.ns4p", "engines": "piano"}
+    world = tmp_path / s.census.slug(prog["entry"])
+    world.mkdir()
+    (world / "done_syl").write_text("ok uop\n")
+    monkeypatch.setenv(lle_tiers.ENV, "interp")
+
+    def fail(*args, **kwargs):
+        raise OSError("interrupted")
+
+    monkeypatch.setattr(s.subprocess, "run", fail)
+    args = argparse.Namespace(work=tmp_path, bin=tmp_path, backup="b")
+    with pytest.raises(OSError):
+        s.run_program(args, prog)
+    assert not (world / "done_syl").exists()

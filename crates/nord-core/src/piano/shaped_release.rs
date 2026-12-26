@@ -251,6 +251,29 @@ pub(crate) mod tests {
         }
     }
 
+    /// Both switches: under a half pedal the half pedal law applies, and the shaped fall starts
+    /// at the lift from the level reached.
+    #[test]
+    fn the_half_pedal_law_comes_before_the_shaped_fall() {
+        let mut piano = layer(2, 20);
+        piano.firmware_half_pedal = true;
+        piano.damper_half = true;
+        let held = env_after(&mut piano, 48);
+        let tau = 0.044 * 2.0f32.powf((20.0 - 46.0) / 6.0);
+        assert!((held - (-0.001 / tau).exp()).abs() < 1e-3, "{held}");
+        piano.damper_half = false;
+        for _ in 0..480 {
+            piano.render_frame();
+        }
+        let env = piano
+            .voices
+            .iter()
+            .find(|v| v.active && !v.is_release_sample)
+            .map_or(0.0, |v| v.env);
+        let want = f64::from(held) * expected(480);
+        assert!((f64::from(env) - want).abs() < 2e-3, "{env} {want}");
+    }
+
     #[test]
     fn switching_reaches_a_voice_that_is_already_releasing() {
         let env = |piano: &PianoLayer| {

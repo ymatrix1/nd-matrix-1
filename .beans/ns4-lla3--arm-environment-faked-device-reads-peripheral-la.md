@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -57,3 +57,5 @@ New device models the census does not call for. The keybed link (`ns4-lla2`). Ti
 ## Summary of Changes (2026-12-23, boot time base after the boot)
 
 - After the boot (what the engine keeps), the default 5,000 step sends the same message set as a timer driven boot (another order); 1,000 sends 28 more. The default stays; OQ84 and the audit note s5.7 corrected.
+
+2026-12-26 sweep: left: name and model the remaining device reads (D270 still `proposed`, OQ51), retag the peripheral layout tags from an access census, and the owner's acceptance of the D461 boot-constant tags in place of `EMPIRICAL`.

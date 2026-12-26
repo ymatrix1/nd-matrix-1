@@ -113,6 +113,18 @@ impl SincKernel {
         pcm[(idx + tap).saturating_sub(CENTER_TAP).min(last)]
     }
 
+    /// [`Self::interpolate`] with the source of each tap given by its index, which may lie
+    /// outside the recording (a loop read as a ring). Allocation-free.
+    pub(crate) fn interpolate_by(&self, pos: f64, source: impl Fn(isize) -> f32) -> f32 {
+        let (idx, phase) = Self::split_position(pos);
+        let first = idx as isize - CENTER_TAP as isize;
+        let mut acc = 0.0_f32;
+        for (tap, w) in self.weights(phase).iter().enumerate() {
+            acc += w * source(first + tap as isize);
+        }
+        acc * self.fc as f32
+    }
+
     /// Interpolates `pcm` at the fractional index `pos` (position of the centre tap) with unity
     /// DC gain.
     ///

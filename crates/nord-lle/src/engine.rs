@@ -96,6 +96,8 @@ pub struct LleEngine<A: ArmHost> {
     refill: Option<(usize, SmpRefill)>,
     buf: Vec<Message>,
     fault: Option<String>,
+    /// The opt-in delay memory path of the piano and synth FX units ([`crate::pru`]).
+    pub(crate) pru: Option<Box<crate::pru::PruDelay>>,
     requested: Precision,
     /// Every message posted to a node, when [`LleEngine::record_messages`] was called, up to
     /// [`LleEngine::msg_log_cap`] entries.
@@ -118,6 +120,10 @@ pub struct LleEngine<A: ArmHost> {
     pub(crate) strip_tx: Vec<(usize, u32, usize, u32)>,
     /// Return feeds (node, ARM comm, core, DM words), `return_feed.rs`; empty = off.
     pub(crate) return_feed: Vec<(usize, u32, u32, Vec<u32>)>,
+    /// Voices the SY frees by itself, told to the ARM (`sy_voice_free.rs`); `None` = off.
+    pub(crate) sy_voice_free: Option<crate::sy_voice_free::SyVoiceFree>,
+    /// Whether the DSP-computed words the ARM reads are fetched (`live_return.rs`).
+    pub(crate) live_return: bool,
 }
 
 impl<A: ArmHost> LleEngine<A> {
@@ -183,6 +189,7 @@ impl<A: ArmHost> LleEngine<A> {
             refill: None,
             buf: Vec::new(),
             fault: None,
+            pru: None,
             requested: precision,
             msg_log: None,
             msg_log_cap: DEFAULT_MSG_LOG_CAP,
@@ -194,6 +201,8 @@ impl<A: ArmHost> LleEngine<A> {
             core_alias_reads: false,
             strip_tx: Vec::new(),
             return_feed: Vec::new(),
+            sy_voice_free: None,
+            live_return: false,
         })
     }
 
@@ -284,12 +293,16 @@ impl<A: ArmHost> LleEngine<A> {
 
         let t = Instant::now();
         for _ in 0..self.clock.tick() {
+            self.pru_before()?;
             self.bus.run_tick()?;
+            self.pru_after()?;
             self.stats.passes += 1;
         }
         self.forward_core_alias();
         self.forward_strip_tx();
         self.forward_return_feed();
+        self.forward_sy_voice_free();
+        self.forward_live_return();
         self.stats.dsp_ns += t.elapsed().as_nanos() as u64;
         self.stats.ticks += 1;
         Ok(())

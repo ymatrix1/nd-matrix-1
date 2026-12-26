@@ -1,11 +1,11 @@
 ---
 # ns4-o000
 title: 'Synth audit G10: Filter envelope depth: 8 octaves model against the 127 semitone firmware law'
-status: todo
+status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -21,7 +21,7 @@ Make the fast synth engine sound like the firmware on the factory programs that 
 
 ## Acceptance Criteria
 - [ ] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Which part of the envelope to cutoff chain (sustain 0.5, rates, knob law, display-to-word map) makes the verified law sound wrong.
-- [ ] LLE trace taken (or recorded as not needed): SY trace of the cutoff word of a sounding voice through a full envelope at Env Amt 2, 5, 10.
+- [x] LLE trace taken: the held peak of the envelope at Env Amt 0.25, 0.5 and 0.7 on the full machine, LP12, LP24, HighPass and BandPass ([synth-filter-env-amount-vs-lle](../docs/research/synth-filter-env-amount-vs-lle.md)). The shape over time at those amounts is not traced.
 - [ ] Hardware recording compared (or recorded as not available): Filter sweep of a saw at three Env Amt values with fixed decay, spectrogram.
 - [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Make the firmware law the default together with G08 and G09 after the clips improve.
 - [ ] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
@@ -30,6 +30,8 @@ Make the fast synth engine sound like the firmware on the factory programs that 
 Any other gap of the audit; flipping a default without owner approval and a hardware or oracle comparison; committing firmware bytes, bank data or recordings (D20, D128).
 
 ## Summary of Changes
-None yet: audit entry only. Related: `ns4-lvl1`, `ns4-ael4`.
+The 127 semitone law (`--synth-fw-env-law`) matches the full machine; the 8 octave default does not. Open: the default flip, which belongs with `--synth-filter-law 1.0`, and the hardware comparison. Related: `ns4-lvl1`, `ns4-ael4`.
 
 (2026-12-23: synth envelope in progress in a parallel session; text not re-audited.)
+
+2026-12-26 sweep: left: why the verified law scores worse on the clips, the hardware sweep, the default flip (`synth_fw_env_law` is off outside Ladder24, D1326, D1302) and the audit and spec update with it.

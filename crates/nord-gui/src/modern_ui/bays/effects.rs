@@ -1,22 +1,65 @@
-//! Effects & Master rack bay (Emerald): Mod 1/2, Amp/EQ, Delay, Comp GR meter, Reverb room grid.
+//! Effects & Master rack bay (Emerald): Mod 1/2, Amp/EQ, Delay, Comp, Reverb room grid.
+//!
+//! Every control shows and edits the chain of the selected tab (`fx_ui.chains[slot]`) and sends
+//! only the `FxEdit`s it changes (`commit`).
 
 use super::{bay_card, spaced_knob_row};
-use crate::audio::{AudioCommand, AudioHandle, FxEdit, FxFlag, FxFloat};
+use crate::audio::{AudioHandle, FxEdit};
 use crate::modern_ui::fx_focus::modern_fx_slot;
 use crate::modern_ui::fx_modes;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::ACCENT_FX;
-use crate::modern_ui::widgets::{
-    arc_knob, chip_button, gain_reduction_meter, led_dot, modern_select, power_button,
-};
+use crate::modern_ui::widgets::{arc_knob, chip_button, led_dot, modern_select, power_button};
+use crate::panel::ui_state::fx::{ChainUi, Tone, Unit, MOD1, MOD2, REVERB};
 use crate::panel::Stage4PanelState;
 use egui::{Ui, Vec2};
-use nord_core::fx::{Mod1Type, Mod2Type, ReverbColor, ReverbModel};
+use nord_core::fx::{Mod1Type, Mod2Type, ReverbModel};
 
 /// A tab press: GROUP / GLOBAL mode changes of the tab go to the engine (and the host).
 fn send_tab(state: &mut Stage4PanelState, audio: &AudioHandle, tab: usize) {
     let edits = fx_modes::select_tab(state, tab);
     fx_modes::send_edits(state, audio, edits);
+}
+
+/// Stores `new` as the chain of `slot` and sends the edits that differ. A unit switched on or
+/// off sends all of its settings. `true` if anything changed.
+fn commit(state: &mut Stage4PanelState, audio: &AudioHandle, slot: u8, new: ChainUi) -> bool {
+    let old = state.fx_ui.chains[usize::from(slot)].clone();
+    if new == old {
+        return false;
+    }
+    state.fx_ui.chains[usize::from(slot)] = new.clone();
+    let mut out: Vec<FxEdit> = Vec::new();
+    for unit in [
+        Unit::Mod1,
+        Unit::Mod2,
+        Unit::Amp,
+        Unit::Comp,
+        Unit::Delay,
+        Unit::Reverb,
+    ] {
+        let before = old.edits(unit, slot);
+        if before == new.edits(unit, slot) {
+            continue;
+        }
+        let on = |c: &ChainUi| match unit {
+            Unit::Mod1 => c.mod1_on,
+            Unit::Mod2 => c.mod2_on,
+            Unit::Amp => c.amp_on,
+            Unit::Comp => c.comp_on,
+            Unit::Delay => c.delay_on,
+            Unit::Reverb => c.reverb_on,
+        };
+        let switched = on(&old) != on(&new);
+        let edits = state.fx_ui.after_edit(usize::from(slot), unit);
+        out.extend(
+            edits
+                .into_iter()
+                .filter(|e| switched || !before.contains(e)),
+        );
+    }
+    fx_modes::send_edits(state, audio, out);
+    true
 }
 
 pub fn render_effects_bay(
@@ -127,10 +170,10 @@ pub fn render_effects_bay(
 
         // Greyed and not editable while bypassed: an edit then would be lost when the saved
         // Delay / Reverb values come back on switch-on.
-        ui.scope(|ui| {
-            if !fx_modes::racks_on(state) {
-                ui.multiply_opacity(0.6);
-            }
+        let racks_on = fx_modes::racks_on(state);
+        let fx_slot = modern_fx_slot(state.fx_focus, state.fx_ui.piano_b);
+        let mut c = state.fx_ui.chains[usize::from(fx_slot)].clone();
+        ui.add_enabled_ui(racks_on, |ui| {
             let gap = 8.0_f32;
             let card_w = ((ui.available_width() - gap) * 0.5).max(228.0);
             let inner_w = (card_w - 16.0).max(212.0);
@@ -165,7 +208,7 @@ pub fn render_effects_bay(
                     78.0,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
-                            led_dot(ui, state.mod1_amount > 0.01, ACCENT_FX);
+                            led_dot(ui, c.mod1_on, ACCENT_FX);
                             ui.label(
                                 egui::RichText::new("MOD 1")
                                     .size(9.5)
@@ -175,7 +218,8 @@ pub fn render_effects_bay(
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
-                                    const MOD1_OPTS: [(&str, Mod1Type); 6] = [
+                                    const OPTS: [(&str, Mod1Type); 7] = [
+                                        ("Off", Mod1Type::Off),
                                         ("Tremolo", Mod1Type::Tremolo),
                                         ("AutoPan", Mod1Type::AutoPan),
                                         ("RingMod", Mod1Type::RingMod),
@@ -183,29 +227,34 @@ pub fn render_effects_bay(
                                         ("AutoWah", Mod1Type::AutoWah),
                                         ("Pump", Mod1Type::Pump),
                                     ];
+                                    let mut kind = match MOD1[c.mod1_sel.min(5)].engine {
+                                        Some(k) if c.mod1_on => k,
+                                        _ => Mod1Type::Off,
+                                    };
                                     if modern_select(
                                         ui,
                                         "modern_mod1",
-                                        &mut state.mod1_type,
-                                        &MOD1_OPTS,
+                                        &mut kind,
+                                        &OPTS,
                                         96.0,
                                         ACCENT_FX,
                                     ) {
-                                        audio.send_command(AudioCommand::SetFxMod1 {
-                                            kind: state.mod1_type,
-                                            rate: state.mod1_rate,
-                                            amount: state.mod1_amount,
-                                        });
+                                        c.mod1_on = kind != Mod1Type::Off;
+                                        if let Some(i) =
+                                            MOD1.iter().position(|m| m.engine == Some(kind))
+                                        {
+                                            c.mod1_sel = i;
+                                        }
                                     }
                                 },
                             );
                         });
                         ui.add_space(4.0);
                         spaced_knob_row(ui, 2, 50.0, |ui| {
-                            let r = arc_knob(
+                            arc_knob(
                                 ui,
                                 "Rate",
-                                &mut state.mod1_rate,
+                                &mut c.mod1_rate,
                                 0.1,
                                 10.0,
                                 2.0,
@@ -214,10 +263,10 @@ pub fn render_effects_bay(
                                 24.0,
                                 morph,
                             );
-                            let a = arc_knob(
+                            arc_knob(
                                 ui,
                                 "Amt",
-                                &mut state.mod1_amount,
+                                &mut c.mod1_amount,
                                 0.0,
                                 1.0,
                                 0.0,
@@ -226,14 +275,6 @@ pub fn render_effects_bay(
                                 24.0,
                                 morph,
                             );
-                            if r || a {
-                                audio.send_command(AudioCommand::SetFxMod1 {
-                                    kind: state.mod1_type,
-                                    rate: state.mod1_rate,
-                                    amount: state.mod1_amount,
-                                });
-                                modern.dirty = true;
-                            }
                         });
                     }),
                 );
@@ -243,7 +284,7 @@ pub fn render_effects_bay(
                     78.0,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
-                            led_dot(ui, state.mod2_amount > 0.01, ACCENT_FX);
+                            led_dot(ui, c.mod2_on, ACCENT_FX);
                             ui.label(
                                 egui::RichText::new("MOD 2")
                                     .size(9.5)
@@ -253,7 +294,8 @@ pub fn render_effects_bay(
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
-                                    const MOD2_OPTS: [(&str, Mod2Type); 6] = [
+                                    const OPTS: [(&str, Mod2Type); 7] = [
+                                        ("Off", Mod2Type::Off),
                                         ("Chorus", Mod2Type::Chorus),
                                         ("Flanger", Mod2Type::Flanger),
                                         ("Phaser", Mod2Type::Phaser),
@@ -261,29 +303,34 @@ pub fn render_effects_bay(
                                         ("Ensemble", Mod2Type::Ensemble),
                                         ("Spin", Mod2Type::Spin),
                                     ];
+                                    let mut kind = match MOD2[c.mod2_sel.min(5)].engine {
+                                        Some(k) if c.mod2_on => k,
+                                        _ => Mod2Type::Off,
+                                    };
                                     if modern_select(
                                         ui,
                                         "modern_mod2",
-                                        &mut state.mod2_type,
-                                        &MOD2_OPTS,
+                                        &mut kind,
+                                        &OPTS,
                                         96.0,
                                         ACCENT_FX,
                                     ) {
-                                        audio.send_command(AudioCommand::SetFxMod2 {
-                                            kind: state.mod2_type,
-                                            rate: state.mod2_rate,
-                                            amount: state.mod2_amount,
-                                        });
+                                        c.mod2_on = kind != Mod2Type::Off;
+                                        if let Some(i) =
+                                            MOD2.iter().position(|m| m.engine == Some(kind))
+                                        {
+                                            c.mod2_sel = i;
+                                        }
                                     }
                                 },
                             );
                         });
                         ui.add_space(4.0);
                         spaced_knob_row(ui, 2, 50.0, |ui| {
-                            let r = arc_knob(
+                            arc_knob(
                                 ui,
                                 "Rate",
-                                &mut state.mod2_rate,
+                                &mut c.mod2_rate,
                                 0.1,
                                 10.0,
                                 2.0,
@@ -292,10 +339,10 @@ pub fn render_effects_bay(
                                 24.0,
                                 false,
                             );
-                            let a = arc_knob(
+                            arc_knob(
                                 ui,
                                 "Amt",
-                                &mut state.mod2_amount,
+                                &mut c.mod2_amount,
                                 0.0,
                                 1.0,
                                 0.35,
@@ -304,21 +351,12 @@ pub fn render_effects_bay(
                                 24.0,
                                 morph,
                             );
-                            if r || a {
-                                audio.send_command(AudioCommand::SetFxMod2 {
-                                    kind: state.mod2_type,
-                                    rate: state.mod2_rate,
-                                    amount: state.mod2_amount,
-                                });
-                                modern.dirty = true;
-                            }
                         });
                     }),
                 );
             });
             ui.add_space(6.0);
             // Row 2: Delay & Amp/EQ
-            let fx_slot = modern_fx_slot(state.fx_focus, state.fx_ui.piano_b);
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
                 fx_card(
@@ -326,50 +364,35 @@ pub fn render_effects_bay(
                     78.0,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
-                            led_dot(ui, state.delay_on, ACCENT_FX);
-                            if chip_button(ui, "DELAY", state.delay_on, ACCENT_FX).clicked() {
-                                state.delay_on = !state.delay_on;
-                                audio.send_command(AudioCommand::SetFxDelay {
-                                    enabled: state.delay_on,
-                                    feedback: state.delay_feedback,
-                                    mix: state.delay_mix,
-                                });
+                            led_dot(ui, c.delay_on, ACCENT_FX);
+                            if chip_button(ui, "DELAY", c.delay_on, ACCENT_FX).clicked() {
+                                c.delay_on = !c.delay_on;
                             }
-                            if chip_button(ui, "PP", modern.fx_dly_pp, ACCENT_FX).clicked() {
-                                modern.fx_dly_pp = !modern.fx_dly_pp;
-                                audio.send_command(AudioCommand::Fx(FxEdit::Flag {
-                                    slot: fx_slot,
-                                    param: FxFlag::DelayPingPong,
-                                    on: modern.fx_dly_pp,
-                                }));
+                            if chip_button(ui, "PP", c.ping_pong, ACCENT_FX).clicked() {
+                                c.ping_pong = !c.ping_pong;
                             }
-                            if chip_button(ui, "Ana", modern.fx_dly_ana, ACCENT_FX).clicked() {
-                                modern.fx_dly_ana = !modern.fx_dly_ana;
-                                audio.send_command(AudioCommand::Fx(FxEdit::Flag {
-                                    slot: fx_slot,
-                                    param: FxFlag::DelayAnalog,
-                                    on: modern.fx_dly_ana,
-                                }));
+                            if chip_button(ui, "Ana", c.analog, ACCENT_FX).clicked() {
+                                c.analog = !c.analog;
                             }
                         });
                         ui.add_space(4.0);
                         spaced_knob_row(ui, 2, 50.0, |ui| {
-                            let f = arc_knob(
+                            arc_knob(
                                 ui,
                                 "Fdbk",
-                                &mut state.delay_feedback,
+                                &mut c.feedback,
                                 0.0,
-                                1.0,
+                                0.95,
                                 0.35,
                                 "%",
                                 ACCENT_FX,
                                 24.0,
                                 false,
                             );
-                            let m = arc_knob(
+                            arc_knob(
                                 ui,
                                 "Mix",
-                                &mut state.delay_mix,
+                                &mut c.delay_mix,
                                 0.0,
                                 1.0,
                                 0.25,
@@ -378,14 +401,6 @@ pub fn render_effects_bay(
                                 24.0,
                                 morph,
                             );
-                            if f || m {
-                                audio.send_command(AudioCommand::SetFxDelay {
-                                    enabled: state.delay_on,
-                                    feedback: state.delay_feedback,
-                                    mix: state.delay_mix,
-                                });
-                                modern.dirty = true;
-                            }
                         });
                     }),
                 );
@@ -396,7 +411,7 @@ pub fn render_effects_bay(
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             ui.set_height(20.0);
-                            led_dot(ui, true, ACCENT_FX);
+                            led_dot(ui, c.amp_on, ACCENT_FX);
                             ui.label(
                                 egui::RichText::new("AMP / EQ")
                                     .size(9.5)
@@ -406,10 +421,11 @@ pub fn render_effects_bay(
                         });
                         ui.add_space(4.0);
                         spaced_knob_row(ui, 4, 50.0, |ui| {
-                            let l = arc_knob(
+                            let mut turned = false;
+                            turned |= arc_knob(
                                 ui,
                                 "Low",
-                                &mut state.eq_bass,
+                                &mut c.bass,
                                 -12.0,
                                 12.0,
                                 0.0,
@@ -418,22 +434,14 @@ pub fn render_effects_bay(
                                 22.0,
                                 false,
                             );
-                            let m = arc_knob(
-                                ui,
-                                "Mid",
-                                &mut state.eq_mid,
-                                -12.0,
-                                12.0,
-                                0.0,
-                                "dB",
-                                ACCENT_FX,
-                                22.0,
+                            turned |= arc_knob(
+                                ui, "Mid", &mut c.mid, -12.0, 12.0, 0.0, "dB", ACCENT_FX, 22.0,
                                 false,
                             );
-                            let h = arc_knob(
+                            turned |= arc_knob(
                                 ui,
                                 "High",
-                                &mut state.eq_treble,
+                                &mut c.treble,
                                 -12.0,
                                 12.0,
                                 0.0,
@@ -442,10 +450,10 @@ pub fn render_effects_bay(
                                 22.0,
                                 false,
                             );
-                            let d = arc_knob(
+                            turned |= arc_knob(
                                 ui,
                                 "Drv",
-                                &mut state.eq_drive,
+                                &mut c.drive,
                                 0.0,
                                 1.0,
                                 0.0,
@@ -454,16 +462,8 @@ pub fn render_effects_bay(
                                 22.0,
                                 morph,
                             );
-                            if l || m || h || d {
-                                audio.send_command(AudioCommand::SetFxEq {
-                                    drive: state.eq_drive,
-                                    bass: state.eq_bass,
-                                    mid: state.eq_mid,
-                                    mid_freq: state.eq_mid_freq,
-                                    treble: state.eq_treble,
-                                });
-                                modern.dirty = true;
-                            }
+                            // the bay has no Amp ON button: turning a knob switches the unit on
+                            c.amp_on |= turned;
                         });
                     }),
                 );
@@ -477,26 +477,19 @@ pub fn render_effects_bay(
                     90.0,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
-                            ui.label(
-                                egui::RichText::new("COMP")
-                                    .size(9.0)
-                                    .strong()
-                                    .color(ACCENT_FX),
-                            );
-                            if chip_button(ui, "Fast", modern.fx_comp_fast, ACCENT_FX).clicked() {
-                                modern.fx_comp_fast = !modern.fx_comp_fast;
-                                audio.send_command(AudioCommand::Fx(FxEdit::Flag {
-                                    slot: fx_slot,
-                                    param: FxFlag::CompFast,
-                                    on: modern.fx_comp_fast,
-                                }));
+                            led_dot(ui, c.comp_on, ACCENT_FX);
+                            if chip_button(ui, "COMP", c.comp_on, ACCENT_FX).clicked() {
+                                c.comp_on = !c.comp_on;
+                            }
+                            if chip_button(ui, "Fast", c.comp_fast, ACCENT_FX).clicked() {
+                                c.comp_fast = !c.comp_fast;
                             }
                         });
                         ui.horizontal(|ui| {
-                            if arc_knob(
+                            arc_knob(
                                 ui,
                                 "Amt",
-                                &mut state.master_comp,
+                                &mut c.comp_amount,
                                 0.0,
                                 1.0,
                                 0.25,
@@ -504,16 +497,7 @@ pub fn render_effects_bay(
                                 ACCENT_FX,
                                 26.0,
                                 false,
-                            ) {
-                                audio.send_command(AudioCommand::SetMasterComp(state.master_comp));
-                                audio.send_command(AudioCommand::Fx(FxEdit::Float {
-                                    slot: fx_slot,
-                                    param: FxFloat::CompAmount,
-                                    value: state.master_comp,
-                                }));
-                                modern.dirty = true;
-                            }
-                            gain_reduction_meter(ui, state.master_comp);
+                            );
                         });
                     }),
                 );
@@ -523,7 +507,7 @@ pub fn render_effects_bay(
                     90.0,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
-                            led_dot(ui, state.reverb_mix > 0.01, ACCENT_FX);
+                            led_dot(ui, c.reverb_on, ACCENT_FX);
                             ui.label(
                                 egui::RichText::new("REVERB")
                                     .size(9.5)
@@ -533,29 +517,16 @@ pub fn render_effects_bay(
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
-                                    if chip_button(ui, "Bright", modern.fx_rev_bright, ACCENT_FX)
-                                        .clicked()
+                                    for (label, tone) in
+                                        [("Bright", Tone::Bright), ("Dark", Tone::Dark)]
                                     {
-                                        modern.fx_rev_bright = !modern.fx_rev_bright;
-                                        let color = if modern.fx_rev_bright {
-                                            ReverbColor::Bright
-                                        } else {
-                                            ReverbColor::Normal
-                                        };
-                                        audio.send_command(AudioCommand::Fx(FxEdit::ReverbColor {
-                                            slot: fx_slot,
-                                            color,
-                                        }));
+                                        let on = c.rev_tone == tone;
+                                        if chip_button(ui, label, on, ACCENT_FX).clicked() {
+                                            c.rev_tone = if on { Tone::Normal } else { tone };
+                                        }
                                     }
-                                    if chip_button(ui, "Chor", modern.fx_rev_var, ACCENT_FX)
-                                        .clicked()
-                                    {
-                                        modern.fx_rev_var = !modern.fx_rev_var;
-                                        audio.send_command(AudioCommand::Fx(FxEdit::Flag {
-                                            slot: fx_slot,
-                                            param: FxFlag::ReverbVariation,
-                                            on: modern.fx_rev_var,
-                                        }));
+                                    if chip_button(ui, "Chor", c.rev_alt, ACCENT_FX).clicked() {
+                                        c.rev_alt = !c.rev_alt;
                                     }
                                 },
                             );
@@ -565,10 +536,10 @@ pub fn render_effects_bay(
                             Vec2::new(ui.available_width(), 58.0),
                             egui::Layout::left_to_right(egui::Align::Center),
                             |ui| {
-                                if arc_knob(
+                                arc_knob(
                                     ui,
                                     "Mix",
-                                    &mut state.reverb_mix,
+                                    &mut c.reverb_mix,
                                     0.0,
                                     1.0,
                                     0.35,
@@ -576,13 +547,7 @@ pub fn render_effects_bay(
                                     ACCENT_FX,
                                     26.0,
                                     morph,
-                                ) {
-                                    audio.send_command(AudioCommand::SetFxReverb {
-                                        model: state.reverb_model,
-                                        mix: state.reverb_mix,
-                                    });
-                                    modern.dirty = true;
-                                }
+                                );
                                 let cell_w = ((inner_w - 76.0) / 3.0).clamp(44.0, 96.0);
                                 egui::Grid::new("modern_rev_rooms")
                                     .num_columns(3)
@@ -599,7 +564,9 @@ pub fn render_effects_bay(
                                         .into_iter()
                                         .enumerate()
                                         {
-                                            let active = state.reverb_model == m;
+                                            let selected =
+                                                REVERB[c.rev_sel.min(5)].engine == Some(m);
+                                            let active = c.reverb_on && selected;
                                             let light = crate::modern_ui::theme::is_light_mode();
                                             let fill = if active {
                                                 if light {
@@ -641,12 +608,12 @@ pub fn render_effects_bay(
                                                 )
                                                 .clicked()
                                             {
-                                                state.reverb_model = m;
-                                                audio.send_command(AudioCommand::SetFxReverb {
-                                                    model: state.reverb_model,
-                                                    mix: state.reverb_mix,
-                                                });
-                                                modern.dirty = true;
+                                                // the lit room switches the reverb off
+                                                c.reverb_on = !active;
+                                                c.rev_sel = REVERB
+                                                    .iter()
+                                                    .position(|r| r.engine == Some(m))
+                                                    .unwrap_or(c.rev_sel);
                                             }
                                             if i % 3 == 2 {
                                                 ui.end_row();
@@ -659,6 +626,9 @@ pub fn render_effects_bay(
                 );
             });
         });
+        if commit(state, audio, fx_slot, c) {
+            modern.dirty = true;
+        }
     });
 }
 

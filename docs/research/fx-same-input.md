@@ -115,5 +115,5 @@ So a piano unit sees 2 of every 4 frames and a synth unit gets its 4 frames at `
 ## Follow-ups
 
 - Measure the scale at the Amp input with a tap, instead of the fit.
-- Run the oracle FX pass once per 2 frames (bean `ns4-fxpr`, OQ89), then repeat this census.
+- The oracle FX pass once per 2 frames is an opt-in (D1520); the repeated census is in [fx-fw-rate-census](fx-fw-rate-census.md).
 - Programs with several sources are not covered.

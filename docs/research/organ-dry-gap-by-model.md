@@ -106,9 +106,9 @@ So the file held firmware tables in another encoding (D128). It now holds window
 
 | Item | Evidence | State |
 |---|---|---|
-| Rotary / Leslie | B3 median 0.9 dB with the rotary off; as programmed 4.3 dB with the default Leslie, 4.1 dB with `--leslie firmware` | open: the rotor phase of the two runs is not aligned, so phase and model are not separated |
+| Rotary / Leslie | B3 median 0.9 dB with the rotary off; as programmed 4.3 dB with the default Leslie, 4.1 dB with `--leslie firmware` | 2026-12-24: with the cabinet tables the level follows and the four drive programs are left (re-run below); rotor phase still not aligned |
 | Farfisa | 6.4 and 5.5 dB with the options | open |
-| Vox above 9 kHz | four programs: at C4 the native render has partials at 48 and 64 times the note (12.6, 16.7 kHz) that the LLE does not have; the LLE has one at 9.1 kHz | open: the oracle takes every second organ sample unfiltered (ASSUMED, [lle-fx-routing](lle-fx-routing.md) s9), so 12.6 kHz would fold to `21.7 - 12.6 = 9.1` kHz. Check the oracle before changing the native engine |
+| Vox above 9 kHz | four programs: at C4 the native render has partials at 48 and 64 times the note (12.6, 16.7 kHz) that the LLE does not have; the LLE has one at 9.1 kHz | closed 2026-12-24: the oracle takes every second organ sample unfiltered ([lle-fx-routing](lle-fx-routing.md) s9) and the partials fold (re-run below) |
 | Organ octave shift | the firmware limits it (below) | ported as `--organ-octave-limit` ([organ-octave-limit](organ-octave-limit.md)) |
 | `B3 Dual Samba` | 18 to 20 dB in every mode; both layers store +2 and play +1 in the LLE at note 60 | the octave limit ([organ-octave-limit](organ-octave-limit.md)) |
 
@@ -150,7 +150,86 @@ for row in c.load_index(work):
 ' "$WORK" "$LLE"
 ```
 
-The rotary-off row also needs `p.organ.rotary_enabled = false;` added to `mute_all_but_organ` for that build.
+The rotary-off row was made with a local edit; `lle_census_native --ablate rotary` now does it.
+
+## Re-run 2026-12-24: level, the Leslie cabinet tables and the Vox fold
+
+`main` at `e2dde56d`, after the Leslie cabinet tables (#1436; the default renders and the oracle binary were built at `5634a758`, only synth code changed between). The 23 organ-only programs of the census (whole program, not `--organ-only`), note and timing as above, `NS4_WAVE_TABLES` and `NS4_LESLIE_TAIL` both naming the v1.66 update file. Gaps are effects off. Level is each program's gap minus the median gap (+12.9 dB, the same in the four rows). All EMPIRICAL (run).
+
+| Native render | Median colour dB | Mean absolute level gap dB |
+|---|---:|---:|
+| default | 7.1 | 2.3 |
+| `--b3-processor on --b3-scanner on` | 4.2 | 1.4 |
+| `--leslie firmware` | 4.9 | 1.6 |
+| all three | 4.1 | 0.9 |
+
+The level and colour outliers of bean `ns4-fso1`, default to all three (level dB / colour dB):
+
+| Program | Default | All three | What is left |
+|---|---|---|---|
+| B3 Squabble | -7.8 / 7.0 | +0.4 / 1.1 | nothing |
+| B3 Praise Split | -7.2 / 8.8 | +0.1 / 0.8 | nothing |
+| The Gospel II | -4.2 / 11.1 | -0.1 / 0.9 | nothing |
+| B3 Dual Samba | -2.6 / 8.4 | +0.6 / 4.7 | the Leslie (0.5 dB with the rotary off) |
+| B3 70s Rock | +4.4 / 12.1 | -3.6 / 10.6 | the Leslie drive (0.3 dB with the rotary off) |
+| B3 Shade | +2.9 / 8.7 | -4.1 / 9.0 | the Leslie drive (1.9 dB) |
+| Ready ta Scream | +3.8 / 7.4 | -2.1 / 8.6 | the Leslie drive (0.4 dB) |
+| Tiny Transistor, Farfisa II | +1.0 / 21.6, +0.2 / 17.1 | unchanged | Farfisa, below |
+
+The drive programs are the case of [leslie-cab-tables](leslie-cab-tables.md) section 3: the organ level entering the Leslie drive stage.
+
+### Vox above 9 kHz is the oracle's 2:1 copy
+
+Follow-up 3 asked to check the oracle. With the rotary off, the native partials above 10.85 kHz appear in the oracle at `21,701 Hz - f` with the same level (dB under the 261.6 Hz partial):
+
+| Program | Native 12.6 kHz | Oracle 9.1 kHz | Native 16.7 kHz | Oracle 5.0 kHz |
+|---|---:|---:|---:|---:|
+| Door Knob | -22.7 | -22.8 | -28.6 | -28.4 |
+| Vox Like Me | -41.7 | -42.0 | -47.6 | -47.3 |
+
+The ARM of the oracle sends the same key weights and tone words as the native engine uses (`--dump-msgs` on Door Knob: rows 24, 36, 48, 60, 67, 72, 76, 84 and `DM 0x95FC6 / 7` = 0.6668 / 0.2506). The partials come from the seventh drawbar with the tone word on. With the native spectrum folded at 10.85 kHz and only the bands below it compared, the four Vox programs with a gap (4.1 to 5.0 dB over the full band) read 0.0 dB. No native change follows.
+
+The table and the two readings above are one-off measurements: the `--dump-msgs` capture and the comparison script are not in the repository. Method: the rotary-off renders of both sides, census held window, Hann window, a partial is the strongest bin within 9 Hz; the fold adds the power of each native bin above 10,850 Hz to the bin at `21,701 Hz - f` before the third-octave bands below that frequency are compared. The four partial levels of Door Knob and Vox Like Me were read again on `main` at `c244f1ab6` and did not change.
+
+### Farfisa
+
+| Item | Value |
+|---|---|
+| Colour with the rotary off | 21.6 and 17.1 dB default; 6.4 and 5.4 with `--tone-source farfisawheels --farfisa-processor on`; 5.3 and 4.9 with `--farfisa-vibrato on` added (#1458) |
+| Level with the stage and vibrato, rotary off | 17 and 15 dB under the offset of the other models; `level_law()` resolves to `Legacy` (gain 1.0) on the Farfisa model |
+| Why `--organ-level` did nothing by default ([organ-level-per-engine](organ-level-per-engine.md) finding 3) | the default Farfisa source is `Legacy` (`organ/types.rs`), and the level laws act only on the firmware paths |
+| `--organ-level firmware` on the stage | adds `K` (+8.9 dB); 8 and 6 dB still under, not attributed |
+
+Tiny Transistor first, Farfisa II second. All values in this table were read with the commands below on `main` at `c244f1ab6` plus `--ablate rotary`. The last 5 dB of colour is not attributed. The level belongs to the organ level law work.
+
+### Reproduce this section
+
+`organ.txt` lists the 23 archive entries; `LLE` is the oracle image directory; run from the repository root.
+
+```bash
+export NS4_WAVE_TABLES=OSFILE NS4_LESLIE_TAIL=OSFILE
+python tools/lle_full_census.py run --work W --lle-dir LLE --backup BANK --only-file organ.txt
+cargo run --release -p nord-tools --bin lle_census_native -- BANK P --ticks 14000 --event 1500:on:60:100 --event 9500:off:60 --only-file organ.txt --b3-processor on --b3-scanner on --leslie firmware
+cp -r W/lle P/
+python tools/lle_census_metrics.py measure --work P --out p.csv
+```
+
+Rotary off on both sides (the rotary-off values above). `P0` is the default run; the other directories add the switches of one Farfisa row. The oracle renders once, from the ablated programs of `P0`. Same two exports as above.
+
+```bash
+cargo build --release -p nord-tools --bin lle_census_native --bin lle_engine_run
+run() { out=$1; shift; target/release/lle_census_native BANK "$out" --ticks 14000 --event 1500:on:60:100 --event 9500:off:60 --only-file organ.txt --ablate rotary "$@"; }
+F="--tone-source farfisawheels --farfisa-processor on"
+run P0
+run P1 $F
+run P2 $F --farfisa-vibrato on
+run P3 $F --farfisa-vibrato on --organ-level firmware
+python tools/lle_full_census.py run --work P0 --lle-dir LLE --backup BANK --only-file organ.txt
+for p in P1 P2 P3; do cp -r P0/lle $p/; done
+for p in P0 P1 P2 P3; do python tools/lle_census_metrics.py measure --work $p --out $p.csv; done
+```
+
+Colour is the `dry_colour` column; a level is `dry_level` minus the median `dry_level` of the 23 rows.
 
 ## Implications
 
@@ -162,4 +241,4 @@ The rotary-off row also needs `p.organ.rotary_enabled = false;` added to `mute_a
 
 1. Done: the organ octave limit ([organ-octave-limit](organ-octave-limit.md)).
 2. Align the rotor phase (or compare over several rotor turns) before attributing the B3 rotary gap.
-3. The high Vox partials and the Farfisa residual against the oracle.
+3. The Farfisa residual against the oracle (the Vox partials are closed, re-run below).

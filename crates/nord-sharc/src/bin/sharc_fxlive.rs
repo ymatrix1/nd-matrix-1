@@ -1,4 +1,4 @@
-//! `sharc-fxlive IMAGE [options]`: the FX chip Core2 pass on live audio (D122). The ARM message
+//! `sharc-fxlive IMAGE [options]`: the FX chip Core2 pass on live audio (D125). The ARM message
 //! scripts are delivered before pass 0, a stereo signal is written into the pass input block
 //! (4 frames per pass), the pass runs in the interpreter and the 4 output frames of every pass are
 //! collected.

@@ -9,7 +9,9 @@
 //! dependent; only the hash is deterministic.
 
 use crate::bench_fw_mod2::{fw_mod2_engine, RAW_CHORUS, RAW_SPIN};
-use crate::bench_organ_fw::{organ_b3_fw_engine, organ_bass_off_engine, organ_fw_engine};
+use crate::bench_organ_fw::{
+    organ_b3_fw_engine, organ_b3_vibrato_engine, organ_bass_off_engine, organ_fw_engine, B3Path,
+};
 use crate::bench_release::released_engine;
 use crate::engine::Stage4Engine;
 use crate::flush_denormals::FlushDenormals;
@@ -18,6 +20,7 @@ use crate::fx::{
 };
 use crate::fx_pool::FxPool;
 use crate::midi::MidiEvent;
+use crate::render_opts::apply_leslie_firmware;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -66,6 +69,14 @@ pub enum Scenario {
     OrganB3,
     /// [`Self::OrganB3`] with the fast f64 routines (`--b3-processor-fast on`).
     OrganB3Fast,
+    /// `typical` with a default B3 on Organ A playing vibrato C3: the base of the next two.
+    OrganB3Vibrato,
+    /// [`Self::OrganB3Vibrato`] with the firmware scanner alone (`--b3-scanner-only on`).
+    OrganB3ScanOnly,
+    /// [`Self::OrganB3Vibrato`] on the exact path (`--b3-processor on --b3-scanner on`).
+    OrganB3Exact,
+    /// `typical` with the firmware Leslie on the organ layers (`--leslie firmware`, TD-14).
+    OrganLeslie,
 }
 
 impl Scenario {
@@ -84,6 +95,10 @@ impl Scenario {
             Self::OrganFarfisa => "organ-farfisa",
             Self::OrganB3 => "organ-b3",
             Self::OrganB3Fast => "organ-b3-fast",
+            Self::OrganB3Vibrato => "organ-b3-vibrato",
+            Self::OrganB3ScanOnly => "organ-b3-scanner-only",
+            Self::OrganB3Exact => "organ-b3-exact",
+            Self::OrganLeslie => "organ-leslie",
         }
     }
 
@@ -102,6 +117,10 @@ impl Scenario {
             Self::OrganFarfisa,
             Self::OrganB3,
             Self::OrganB3Fast,
+            Self::OrganB3Vibrato,
+            Self::OrganB3ScanOnly,
+            Self::OrganB3Exact,
+            Self::OrganLeslie,
         ]
         .into_iter()
         .find(|s| s.name() == name)
@@ -126,6 +145,14 @@ impl Scenario {
             Self::OrganFarfisa => organ_fw_engine(sample_rate, false, true),
             Self::OrganB3 => organ_b3_fw_engine(sample_rate, false),
             Self::OrganB3Fast => organ_b3_fw_engine(sample_rate, true),
+            Self::OrganB3Vibrato => organ_b3_vibrato_engine(sample_rate, B3Path::Default),
+            Self::OrganB3ScanOnly => organ_b3_vibrato_engine(sample_rate, B3Path::ScanOnly),
+            Self::OrganB3Exact => organ_b3_vibrato_engine(sample_rate, B3Path::Exact),
+            Self::OrganLeslie => {
+                let mut e = typical_engine(sample_rate);
+                apply_leslie_firmware(&mut e, true, 0.0);
+                e
+            }
         }
     }
 }
@@ -540,6 +567,9 @@ mod tests {
             Scenario::OrganFarfisa,
             Scenario::OrganB3,
             Scenario::OrganB3Fast,
+            Scenario::OrganB3Vibrato,
+            Scenario::OrganB3ScanOnly,
+            Scenario::OrganB3Exact,
             Scenario::Release,
         ] {
             assert_eq!(Scenario::parse(sc.name()), Some(sc));

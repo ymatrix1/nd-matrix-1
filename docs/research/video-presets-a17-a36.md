@@ -24,7 +24,7 @@
 
 ### A:17: program LFO clock sync (fixed)
 
-Both synth layers sync their filter LFO to the Master Clock. The default render ignored it. Envelope periods, 800 to 5000 Hz: video 0.500 / 0.250 / 1.000 s; core before 0.625 / 0.210 / 1.040 s; core after 0.500 / 1.000 / 2.000 s. The low band (100 to 400 Hz) is weakly periodic everywhere and was not used.
+Both synth layers sync their filter LFO to the Master Clock. The default render ignored it. Envelope periods, 800 to 5000 Hz: video 0.500 / 0.250 / 1.000 s; core before 0.625 / 0.210 / 1.040 s; core after 0.500 / 1.000 / 2.000 s. Only the 0.5 s period clearly agrees with the video. The low band (100 to 400 Hz) is weakly periodic everywhere and was not used.
 
 ### Filter cutoff, unison width (port exists, opt-in)
 

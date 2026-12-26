@@ -236,7 +236,7 @@ pub fn render_setup_wizard(
             });
 
             // Step 3: Independent Audio Output Device (#739)
-            step_card(ui, "3", true, |ui| {
+            step_card(ui, "3", audio_ok(audio.audio_devices()), |ui| {
                 ui.label(
                     egui::RichText::new("3. Audio Output Device  [Independent of OS Default]")
                         .size(11.0)
@@ -262,7 +262,7 @@ pub fn render_setup_wizard(
                 if ui
                     .add(
                         egui::Button::new(
-                            egui::RichText::new("Explore UI without Audio")
+                            egui::RichText::new("Skip for now")
                                 .size(10.5)
                                 .color(TEXT_MUTED),
                         )
@@ -312,6 +312,12 @@ pub(super) fn paste_into_input(target: &mut String) -> Option<&'static str> {
     } else {
         Some("Clipboard has no text")
     }
+}
+
+/// The audio step is done unless the output reported an error. A handle with no device list (the
+/// plugin, whose host owns the audio) counts as done.
+fn audio_ok(devices: Option<&audio_devices::AudioDevices>) -> bool {
+    devices.is_none_or(|d| d.snapshot().status.is_empty())
 }
 
 fn step_card(ui: &mut Ui, num: &str, done: bool, body: impl FnOnce(&mut Ui)) {
@@ -367,6 +373,19 @@ fn step_card(ui: &mut Ui, num: &str, done: bool, body: impl FnOnce(&mut Ui)) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_audio_step_is_not_done_while_the_output_reports_an_error() {
+        let (devices, worker) = audio_devices::audio_devices();
+        assert!(audio_ok(Some(&devices)) && audio_ok(None));
+        worker.publish(
+            Vec::new(),
+            Default::default(),
+            None,
+            "Failed to get output config".into(),
+        );
+        assert!(!audio_ok(Some(&devices)));
+    }
 
     #[test]
     fn setup_wizard_renders_cleanly() {

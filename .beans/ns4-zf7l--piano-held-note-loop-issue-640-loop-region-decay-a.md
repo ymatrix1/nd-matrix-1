@@ -29,3 +29,5 @@ Predictor history after the wrap, `one_shot` ignoring the key-up, file-embedded 
 
 ## Summary of Changes
 2026-11-27: follow-ups of the #675 review in one PR (SFZ `loop_mode`, test fixes, slew rate switch and steal priority, docs and tags, D250 renumbered to D255 because D250 was taken twice on `main`).
+
+2026-12-26 sweep: left: owner confirmation of the D243 reversal (D255 still says pending; issue #640 being closed does not record it) and the 10 s hardware recording (OQ20).

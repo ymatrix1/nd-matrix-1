@@ -4,7 +4,7 @@ title: Arp gate lengths on the firmware slot grid (E = 2/3 step, plain arp stacc
 status: in-progress
 type: task
 created_at: 2026-11-15T01:17:10Z
-updated_at: 2026-11-18T04:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -35,3 +35,5 @@ Step length and rate table (done in ns4-rwhu); Master Clock sync.
 - `FirmwareOptions::arp_firmware_gate` (default off, `--arp-fw-gate` on); D166, OQ32, synth-engine spec and ROADMAP synced. The gate is VERIFIED only in the replayed boot state (30 captures, one state), so it stays opt-in; this bean is reopened, not done.
 - 2026-11-19 (D168): flag trace and 32-program census (`tools/arm_arp_flag_trace.py`, `tools/arp_flag_census.py`, `arp-flag-census*.json`); gate default on, `--no-arp-gate` opts out. Bean stays open for the hardware clip.
 - 2026-12-23: Hold, scene recall and Gate-mode retrigger checked against the booted firmware; nothing to port. 0 of 384 factory programs change.
+
+2026-12-26 sweep: left: only the hardware clip of an arp note against its step (OQ32); code, tools and tests named above exist and the gate is on by default.

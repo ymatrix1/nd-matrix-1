@@ -18,6 +18,9 @@ const V1_SOURCE: &str = include_str!("../../idle.rs");
 
 /// `Machine::probe_idle`, normalized (see [`normalized`]). Mirror: `probe_idle_v2_counted`.
 const PROBE_IDLE: &str = r"pub fn probe_idle(&mut self, limit: u64) -> (Option<u64>, Option<Stop>) {
+if self.irq_pending != 0 {
+return (None, None); // a skip could jump over the unmask
+}
 let start = self.cpu.clone();
 self.bus.probing = true;
 self.bus.impure = false;

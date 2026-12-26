@@ -146,6 +146,26 @@ impl Plan {
         self.original = self.slots.clone();
     }
 
+    /// Where the base program `old` is in the file written from this plan, `fresh` being that
+    /// file's slots: `None` when the save left it out. A program the plan never showed keeps its
+    /// path.
+    fn entry_in(&self, fresh: &Plan, old: &str) -> Option<String> {
+        let kept = self
+            .slots
+            .iter()
+            .find(|(_, s)| s.lib == self.base && s.entry == old);
+        match kept {
+            Some((k, _)) => fresh.slots.get(k).map(|s| s.entry.clone()),
+            None if self.original.values().any(|s| s.entry == old) => None,
+            None => Some(old.to_string()),
+        }
+    }
+
+    /// [`Self::entry_in`] for the library `new_base` written from this plan.
+    pub fn saved_entry(&self, new_base: &Library, old: &str) -> Option<String> {
+        self.entry_in(&Plan::new(self.base, new_base), old)
+    }
+
     /// Rebase this plan onto a newly written base library `new_base` produced from `written`.
     ///
     /// Slots that still match `written` become clean (pointing into `new_base`); any edits made
@@ -168,7 +188,21 @@ impl Plan {
                     next_slots.insert(k, s.clone());
                 }
             } else if let Some(s) = self.slots.get(&k) {
-                next_slots.insert(k, s.clone());
+                let mut s = s.clone();
+                if s.lib == self.base {
+                    // The base file was replaced: follow the program to its new path. One the
+                    // save dropped cannot be followed, so the slot shows what was written.
+                    match written.entry_in(&fresh, &s.entry) {
+                        Some(entry) => s.entry = entry,
+                        None => {
+                            if let Some(f) = fresh.slots.get(&k) {
+                                next_slots.insert(k, f.clone());
+                            }
+                            continue;
+                        }
+                    }
+                }
+                next_slots.insert(k, s);
             }
         }
         self.original = fresh.slots;
@@ -232,5 +266,28 @@ mod tests {
         plan.place((7, 63), 1, "x", "x");
         assert_eq!(plan.first_free((7, 63)), None);
         assert!(!plan.is_empty());
+    }
+
+    /// `base()` as a save would rewrite it after renaming `Warm` to `Soft`.
+    fn saved_with_warm_renamed() -> Library {
+        let mut lib = base();
+        for p in &mut lib.programs {
+            if p.name == "Warm" {
+                p.name = "Soft".into();
+                p.entry = "Program/Bank A/Soft.ns4p".into();
+            }
+        }
+        lib
+    }
+
+    #[test]
+    fn a_move_made_during_a_save_follows_the_program_into_the_new_file() {
+        let mut plan = Plan::new(0, &base());
+        assert!(plan.rename((0, 0), "Soft"));
+        let written = plan.clone();
+        plan.swap((0, 0), (0, 2)); // while the save runs
+        plan.rebase_on_saved(&written, &saved_with_warm_renamed());
+        assert_eq!(plan.get((0, 2)).unwrap().entry, "Program/Bank A/Soft.ns4p");
+        assert!(plan.get((0, 0)).is_none());
     }
 }

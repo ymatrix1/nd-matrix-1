@@ -6,6 +6,8 @@
 
 Convention of D374: mono mix, RMS over 0.0875 to 0.2375 s after the first sound, 12,000 ticks (settled swell), LLE host in DAC terms, delta = native `chain` with the organ FX off, minus LLE host DAC, minus `SWELL_BOOT_DB` (4.1537). Tags follow `.agents/rules/provenance-in-code.md`. Raw rows: `data/organ-level-farfisa-grid.json`, `organ-level-pipe-grid.json`, `organ-level-vox-grid.json`, `organ-percussion-reader.json`.
 
+**Correction 2026-12-25:** row 8 is an artefact of `lle_golden`, which drops the program's recall words; see [organ-percussion-soft-dry](organ-percussion-soft-dry.md).
+
 ## 1. Short answer
 
 | # | Finding | Tag |

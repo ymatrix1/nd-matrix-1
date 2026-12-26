@@ -103,6 +103,8 @@ const FIELDS: &[(&str, Poke)] = &[
     ("null_calls", |m| m.null_calls.push((1, 2))),
     ("null_call_count", |m| m.null_call_count += 1),
     ("wfi", |m| m.wfi += 1),
+    ("irq_pending", |m| m.irq_pending += 1),
+    ("irq_deferred", |m| m.irq_deferred += 1),
     ("irq_while_masked", |m| m.irq_while_masked += 1),
     ("irq_unfinished", |m| m.irq_unfinished += 1),
     ("irq_time_resumed", |m| m.irq_time_resumed += 1),

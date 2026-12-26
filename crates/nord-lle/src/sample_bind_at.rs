@@ -4,7 +4,7 @@
 
 use crate::arm::{Arm0, ArmHost, ArmTierStats};
 use crate::irq_delay::{DelayLine, AGE_PER_TICK};
-use crate::sample_bind::bind_samples;
+use crate::sample_bind::{bind_layer_samples, LayerSamples};
 use crate::sample_sty::send_sty;
 use crate::sound_bind::PianoLayer;
 use crate::tiers::ArmTier;
@@ -24,10 +24,12 @@ fn pitch_entry_for(key: u8, legacy: bool) -> u16 {
     }
 }
 
-/// Runs `inner`, calling [`bind_samples`] once before tick number `at` (0 = before the first).
+/// Runs `inner`, calling [`bind_layer_samples`] once before tick number `at` (0 = before the first).
 pub struct BindAtArm {
     pub inner: Arm0,
     sample: Vec<u8>,
+    /// Files of single layers, over `sample` ([`LayerSamples`]).
+    layer_samples: Vec<(usize, Vec<u8>)>,
     at: u64,
     ticks: u64,
     done: bool,
@@ -66,6 +68,7 @@ impl BindAtArm {
         Self {
             inner,
             sample,
+            layer_samples: Vec::new(),
             at,
             ticks: 0,
             done: false,
@@ -75,6 +78,12 @@ impl BindAtArm {
             pitch_entry: false,
             sty: false,
         }
+    }
+
+    /// Binds `file` to synth layer `layer` (0 = A) in place of the common sample.
+    pub fn with_layer_sample(mut self, layer: usize, file: Vec<u8>) -> Self {
+        self.layer_samples.push((layer, file));
+        self
     }
 
     /// After the bind, applies the sample's `sty` struct and sends its DSP tables (`sample_sty`).
@@ -137,7 +146,16 @@ impl ArmHost for BindAtArm {
             self.done = true;
             let sty = self.sty;
             let machine = &mut self.inner.machine;
-            let bound = bind_samples(machine, &self.sample)
+            let mut samples = LayerSamples {
+                default: Some(&self.sample),
+                ..LayerSamples::default()
+            };
+            for (layer, file) in &self.layer_samples {
+                if let Some(slot) = samples.layers.get_mut(*layer) {
+                    *slot = Some(file);
+                }
+            }
+            let bound = bind_layer_samples(machine, &samples)
                 .and_then(|report| apply_sty(machine, sty, &report.layers));
             if let Err(e) = bound {
                 self.error = Some(format!("sample bind at tick {}: {e}", self.ticks));

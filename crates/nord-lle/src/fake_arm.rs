@@ -17,6 +17,8 @@ pub struct FakeArm {
     /// The tier last set. The double has no tiers: it accepts every one and behaves the same, so
     /// one test matrix runs with and without a real machine.
     pub tier: ArmTier,
+    /// The bits of every `free_sy_voices` call.
+    pub freed: Vec<u64>,
 }
 
 impl ArmHost for FakeArm {
@@ -33,6 +35,11 @@ impl ArmHost for FakeArm {
 
     fn take_messages(&mut self, out: &mut Vec<Message>) {
         out.append(&mut self.pending);
+    }
+
+    fn free_sy_voices(&mut self, bits: u64) -> bool {
+        self.freed.push(bits);
+        true
     }
 
     fn midi(&mut self, bytes: &[u8]) {

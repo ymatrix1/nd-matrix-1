@@ -24,7 +24,7 @@ Native Rust ARM926EJ-S (ARMv5TE) interpreter that boots the user's OS v1.66 or v
 | `machine/idle.rs` | Idle skipping (probe on the cached path through `SysBus` probe mode). |
 | `machine/fastrun.rs` | `CodeCache` (decoded pages), `run_cached` (block loop), `step_cached`, `drop_stale_code`. |
 | `machine/probe.rs` | `SysBus::probe_read/probe_write/probe_watch`: record whether a probe touched anything impure. |
-| `machine/{runstats,producer}.rs` | Run-loop counters; decoupled ARM0 producer thread, bounded queue, deterministic and real-time consumers. |
+| `machine/runstats.rs` | Run-loop counters. |
 | `machine/regtrace.rs` | `RegTrace`: distinct `(address, pc, value)` stores to watched register windows, off unless `SysBus::watch_registers` is called (`arm-tick-census`). |
 | `machine/{metrics,paced,micro}.rs` | Benchmark support: percentiles, backlog and queue simulation, message digest; `paced.rs` is the older wall-clock-paced producer/consumer (kept, overlaps `producer.rs`); dispatch micro-benchmark. |
 | `machine/{producer,consumer}.rs` | Decoupled producer thread (queue, back-pressure, script and live input, fault reporting) and its deterministic and real-time consumers. |
@@ -78,9 +78,33 @@ From state `S0`, a probe runs up to `MAX_PERIOD = 4096` instructions on an instr
 
 Capped: `null_calls` (4096, `null_call_count` counts all), `Mem::auto_mapped` (4096, `auto_mapped_count`), `I2cBus::log` (4096), bus messages (`MESSAGE_CAP` 262,144, `dropped_messages`). `run` stops with `Stop::HookLoop` after 64 hook runs without a CPU step. The arena can be reserved with `Mem::reserve_pages` so on-demand mapping does not reallocate while timed. `BumpNew` never frees: heap and arena grow with each `operator new` (not observed to grow during the benchmark phases, 37 MB after boot).
 
-`Machine` only counts three failures, and `Arm0::tick` (`nord-lle/src/arm_faults.rs`) reports them. A rise of `irq_unfinished` (handler abandoned at its cap) or `dropped_messages` is an error, so the engine stops at the first one. `irq_while_masked` (interrupt injected with the I bit set) prints one warning and does not stop: on the real firmware it happens in ordinary runs. Interrupts of the boot are not reported; a message dropped during the boot is, on the first tick. A handler that uses up its cap on the frozen tick word is resumed where it stopped with the word counting 1 per read (ASSUMED rate) and `irq_time_resumed` counts it; `Arm0::tick` warns each time with the total. Only one that still does not return is `irq_unfinished`. Handlers that return within the cap are unchanged. Without this a piano note-off with a bound `.npno`, and the note-on of D425, left the kernel with its deferred section open: later events were dropped.
+`Machine` only counts three failures, and `Arm0::tick` (`nord-lle/src/arm_faults.rs`) reports them. A rise of `irq_unfinished` (handler abandoned at its cap) or `dropped_messages` is an error, so the engine stops at the first one. `irq_while_masked` (interrupt injected with the I bit set) prints one warning and does not stop: on the real firmware it happens in ordinary runs (the handler then runs at once, unless deferral is on, below). Interrupts of the boot are not reported; a message dropped during the boot is, on the first tick. A handler that uses up its cap on the frozen tick word is resumed where it stopped with the word counting 1 per read (ASSUMED rate) and `irq_time_resumed` counts it; `Arm0::tick` warns each time with the total. Only one that still does not return is `irq_unfinished`. Handlers that return within the cap are unchanged. Without this a piano note-off with a bound `.npno`, and the note-on of D425, left the kernel with its deferred section open: later events were dropped.
 
 Measured 2026-12-24, 20,000 ticks, no program store and an erased one (same result), MIDI every 7 ticks with program changes: first masked injection at tick 16,972 on v1.66 and 17,962 on v1.68. With a note every 200 ticks all three counters stay 0 on both.
+
+### Deferred masked interrupts (opt-in, `ns4-irqd`, [D1549](../decisions/D1549-a-masked-arm0-interrupt-can-stay-pending-opt-in.md))
+
+`machine/irq.rs`. Default off: `inject_irq` runs the handler even with the CPSR I bit set, as the Python harness does. On with `Machine::irq_defer`, or `NS4_ARM_IRQ_DEFER=1` (read by `prepare_system`).
+
+| Point | Behaviour |
+|---|---|
+| Masked injection | the source's bit in `irq_pending` is set; a second one merges; `irq_deferred` counts new ones; `irq_while_masked` still counts every masked injection |
+| Delivery | by `Machine::run`, before the first instruction that runs unmasked; the slice is interpreted while anything is pending (`run_sb_full` hands it to `Machine::run`) |
+| Order | lowest system interrupt number first (ASSUMED: the AINTC priority map is not read) |
+| Inside a handler | nothing pending is delivered |
+| Budget | handler instructions are not charged, as for an injection between ticks |
+| `WFI` | a pending interrupt ends it, masked or not |
+| Idle probes | none while pending: a skip could jump over the unmask |
+
+Measured 2026-12-24, `lle_engine_run --ticks 20000 --keep-boot-ports --volume 127 --delivery`, baseline tiers. Dense: from tick 100, every 7 ticks, in turn a note on, a note off, a program change. Sparse (4,000 ticks): a note every 400 ticks. No boot log, so the host output is silent: the digests cover DSP state and messages, not sound.
+
+| Run | OS | `irq_while_masked` off / on | Engine digest off / on | ARM messages off / on |
+|---|---|---|---|---|
+| dense | 1.66 | 67 / 53 | `3cc8ec1505d92c08` / `06f9bd0fdce82cdf` | 2,628,541 / 2,630,617 |
+| dense | 1.68 | 65 / 57 | `260279c029da7849` / `806bb1c28fe9c2a9` | 2,626,781 / 2,627,042 |
+| sparse | 1.66 | 0 / 0 | `1435141bac3e7ac0` / same | 96,151 / same |
+
+The dense v1.66 digests are the same with `--arm-tier sb`, off and on. The `NS4_LLE_DIR` pins were not run.
 
 ## Run counters
 

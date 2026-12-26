@@ -59,6 +59,23 @@ const DRAWBAR_META: [(&str, bool); 9] = [
     ("1'", true),
 ];
 
+/// The shown values outside [`OrganView`] that Layer Init resets (`Stage4Engine::layer_init`):
+/// both layers at the default level, only A on, Rotary at rest and Preset mode.
+fn after_organ_init(state: &mut Stage4PanelState) {
+    state.organ_a_active = true;
+    state.organ_b_active = false;
+    state.scene_other = (state.scene_other | 0b01) & !0b10;
+    state.organ_a_level = 0.8;
+    state.organ_b_level = 0.8;
+    state.rotary_speed = RotarySpeed::Slow;
+    state.rotary_stop = false;
+    // `OrganLayer::new`
+    state.rotary_drive = 0.2;
+    state.organ_ui.close_mic = false;
+    state.organ_ui.perc_poly = false;
+    state.organ_ui.drawbar_live = false;
+}
+
 pub fn render_organ_bay(
     ui: &mut Ui,
     state: &mut Stage4PanelState,
@@ -93,6 +110,7 @@ pub fn render_organ_bay(
                 }
                 if super::init_chip(ui, state, audio, Section::Organ, of, ACCENT_ORGAN) {
                     ovs = [OrganView::default(); 2];
+                    after_organ_init(state);
                 }
                 let organ_solo = (state.organ_a_active || state.organ_b_active)
                     && !state.piano_a_active
@@ -171,12 +189,18 @@ pub fn render_organ_bay(
                     let focus = modern.kb.focus(Section::Organ) as u8;
                     let mut zones = modern.kb.zones(Section::Organ);
                     let mut aux = modern.kb.aux(Section::Organ);
+                    let before = (
+                        zones,
+                        state.organ_ui.sustped[of],
+                        state.organ_ui.pstick[of],
+                        aux,
+                    );
                     let (oct_chg, flags_chg) = zone_and_flags_strip(
                         ui,
                         ACCENT_ORGAN,
                         &mut ovs[of].octave,
-                        &mut modern.organ_sus,
-                        &mut modern.organ_pb,
+                        &mut state.organ_ui.sustped[of],
+                        &mut state.organ_ui.pstick[of],
                         &mut aux,
                         &mut zones,
                         state.split_active,
@@ -191,22 +215,31 @@ pub fn render_organ_bay(
                     if flags_chg {
                         modern.kb.set_zones(Section::Organ, zones);
                         modern.kb.set_aux(Section::Organ, aux);
-                        audio.send_command(AudioCommand::Organ(OrganEdit::Zone {
-                            layer: focus,
-                            leds: zones,
-                        }));
-                        audio.send_command(AudioCommand::Organ(OrganEdit::Sustped {
-                            layer: 0,
-                            on: modern.organ_sus,
-                        }));
-                        audio.send_command(AudioCommand::Organ(OrganEdit::Pstick {
-                            layer: 0,
-                            on: modern.organ_pb,
-                        }));
-                        audio.send_command(AudioCommand::Organ(OrganEdit::AuxKb {
-                            layer: focus,
-                            on: aux,
-                        }));
+                        // Only what was clicked: the other values belong to the program.
+                        if zones != before.0 {
+                            audio.send_command(AudioCommand::Organ(OrganEdit::Zone {
+                                layer: focus,
+                                leds: zones,
+                            }));
+                        }
+                        if state.organ_ui.sustped[of] != before.1 {
+                            audio.send_command(AudioCommand::Organ(OrganEdit::Sustped {
+                                layer: focus,
+                                on: state.organ_ui.sustped[of],
+                            }));
+                        }
+                        if state.organ_ui.pstick[of] != before.2 {
+                            audio.send_command(AudioCommand::Organ(OrganEdit::Pstick {
+                                layer: focus,
+                                on: state.organ_ui.pstick[of],
+                            }));
+                        }
+                        if aux != before.3 {
+                            audio.send_command(AudioCommand::Organ(OrganEdit::AuxKb {
+                                layer: focus,
+                                on: aux,
+                            }));
+                        }
                         modern.dirty = true;
                     }
                 });
@@ -313,6 +346,11 @@ pub fn render_organ_bay(
                                         audio.send_command(AudioCommand::Organ(
                                             OrganEdit::SyncPreset,
                                         ));
+                                        for v in &mut ovs {
+                                            v.drawbars = state.organ_ui.live_bars;
+                                        }
+                                        state.organ_ui.drawbars_b = state.organ_ui.live_bars;
+                                        modern.dirty = true;
                                     }
                                     if chip_button(
                                         ui,

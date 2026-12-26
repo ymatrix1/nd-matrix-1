@@ -31,3 +31,5 @@ From kalvinviana/nd-4- PRs 1 and 2 (author kalvinviana, sign-offs kept). Later f
 
 ## Summary of Changes
 New crate `crates/nord-manager` (`library.rs`, `plan.rs`, `save.rs`, `bundle.rs`, `main.rs`), workspace member, spec and index entries, ARCHITECTURE layout line.
+
+2026-12-26 sweep: left: restore a saved backup on the keyboard (`ns4-ktpw`); child `ns4-3l0e` is also open.

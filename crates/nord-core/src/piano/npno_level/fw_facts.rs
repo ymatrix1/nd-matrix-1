@@ -33,6 +33,17 @@ const B_KEY_UP_SOFT: usize = 0x5CE;
 /// String Res on and this byte, at `sound + 0x641C`, non-zero), D1373. EMPIRICAL: that the byte
 /// sits there and leaves the note-on levels alone is a one-off patched-byte run, not committed.
 const STRING_RES_FLAG: usize = 0x54B;
+/// The first key of the sound without a damper, and with it the end of the String Res voices.
+/// VERIFIED (`tools/arm_piano_resonance_voices.py`): the byte is the ARM's upper key plus one on
+/// ten factory grands and uprights (`docs/research/piano-resonance-voices.md` s3).
+pub(super) const FIRST_UNDAMPED_KEY: usize = 0x439;
+/// Signed dB of the sound's String Res voices of the struck key (grands 0, uprights -6 or -2).
+/// VERIFIED: same source, the ARM gain words of the same ten files.
+pub(super) const RES_LEVEL_DB: usize = 0x5CD;
+/// The row of the sound's section 0 filter (`piano/deemphasis.rs`): 0 none, 1 or 2.
+/// VERIFIED (`tools/arm_piano_deemphasis.py`): the byte equals the word the ARM holds after the
+/// select on all 38 factory files, and follows a patched byte.
+const DEEMPHASIS_ROW: usize = 0xB5;
 /// Classes whose normal release code is the stroke record byte `+0x72`.
 /// EMPIRICAL: same source (s3).
 const RECORD_CODE_CLASSES: [u8; 5] = [1, 2, 3, 5, 6];
@@ -48,7 +59,10 @@ pub(super) struct FwFacts {
     version: u16,
     soft_data: bool,
     string_res: bool,
+    first_undamped: u8,
+    res_level_db: i8,
     release_type: u8,
+    deemphasis: u8,
     key_codes: [u8; 128],
     pub(super) key_up_soft: [i8; 128],
 }
@@ -65,7 +79,10 @@ impl FwFacts {
             version: be16(bytes, COUNTS)?,
             soft_data: *bytes.get(SOFT_FLAG)? == 1,
             release_type: *bytes.get(RELEASE_TYPE)?,
+            deemphasis: *bytes.get(DEEMPHASIS_ROW)?,
             string_res: *bytes.get(STRING_RES_FLAG)? != 0,
+            first_undamped: *bytes.get(FIRST_UNDAMPED_KEY)?,
+            res_level_db: *bytes.get(RES_LEVEL_DB)? as i8,
             key_codes,
             key_up_soft,
         })
@@ -81,9 +98,18 @@ fn tau_of_code(code: u8) -> f32 {
 }
 
 impl NpnoLevel {
-    /// The firmware applies Dyn Comp to version 6 libraries other than harpsichords.
+    /// The firmware applies Dyn Comp to version 6 libraries.
+    ///
+    /// VERIFIED: ARM level words of grand, upright, electric, Clavinet and harpsichord sounds
+    /// (`docs/research/piano-dyncomp-soft-release.md` s6). The version gate is EMPIRICAL (all
+    /// factory files are version 6).
     pub fn dyn_comp_eligible(&self) -> bool {
-        self.facts.version == VERSION_V6 && self.class != CLASS_HARPSICHORD
+        self.facts.version == VERSION_V6
+    }
+
+    /// `true` for a harpsichord (class 7), whose words also take the `X >> 2` shift.
+    pub(crate) fn is_harpsichord(&self) -> bool {
+        self.class == CLASS_HARPSICHORD
     }
 
     /// The file carries Soft Release data.
@@ -94,6 +120,16 @@ impl NpnoLevel {
     /// The firmware runs its String Res job for this sound (file byte `0x54B`).
     pub fn has_string_res(&self) -> bool {
         self.facts.string_res
+    }
+
+    /// The first key without a damper (file byte `0x439`).
+    pub(crate) fn first_undamped_key(&self) -> u8 {
+        self.facts.first_undamped
+    }
+
+    /// Level of the struck key's String Res voices in dB (file byte `0x5CD`).
+    pub(crate) fn res_level_db(&self) -> i8 {
+        self.facts.res_level_db
     }
 
     /// Release time constant of `note` on stroke `record` with Soft Release on, or `None` when
@@ -152,6 +188,32 @@ impl NpnoLevel {
         }
     }
 
+    /// The per-key release code of `note` (file byte `0x238 + note`).
+    pub(crate) fn key_release_code(&self, note: u8) -> u8 {
+        self.facts.key_codes[usize::from(note.min(127))]
+    }
+
+    /// Time constant of a release code, the law of [`Self::release_tau_s`].
+    pub(crate) fn tau_s_of_code(&self, code: u8) -> f32 {
+        tau_of_code(code)
+    }
+
+    /// Whether a note of this sound starts a second, added voice.
+    pub(crate) fn has_added_voice(&self) -> bool {
+        super::TWO_VOICE_CLASSES.contains(&self.class)
+    }
+
+    /// The time of the linear fall of a timed-ramp release (type 1) of `note`, from the per-key
+    /// code; `None` for the other release types. With Soft Release such a sound turns
+    /// exponential ([`Self::release_tau_s`]), which the caller asks first.
+    pub fn ramp_release_s(&self, note: u8) -> Option<f32> {
+        (self.facts.release_type == 1).then(|| {
+            super::super::ramp_release::ramp_seconds(
+                self.facts.key_codes[usize::from(note.min(127))],
+            )
+        })
+    }
+
     /// The per-key release code of `note` on a shaped-release sound (`piano/shaped_release.rs`),
     /// `None` on the other types. VERIFIED (`tools/arm_piano_shaped_release.py`): the ARM reads
     /// the per-key table for every class, also those whose exponential release reads the stroke
@@ -159,6 +221,11 @@ impl NpnoLevel {
     pub(crate) fn shaped_release_code(&self, note: u8) -> Option<u8> {
         self.release_is_shaped()
             .then(|| self.facts.key_codes[usize::from(note.min(127))])
+    }
+
+    /// The row of the sound's section 0 filter.
+    pub(crate) fn deemphasis_row(&self) -> u8 {
+        self.facts.deemphasis
     }
 
     /// Release type 2: Soft Release does not change the release time.
@@ -173,6 +240,15 @@ pub(crate) fn set_facts(image: &mut [u8], version: u16, soft_flag: u8, release_t
     image[COUNTS..COUNTS + 2].copy_from_slice(&version.to_be_bytes());
     image[SOFT_FLAG] = soft_flag;
     image[RELEASE_TYPE] = release_type;
+}
+
+#[cfg(test)]
+/// Sets the String Res bytes of a [`super::test_image`] and maps every key to its root 60.
+pub(crate) fn set_res_facts(image: &mut [u8], first_undamped: u8, level_db: i8) {
+    image[super::KEYMAP..super::KEYMAP + 128].fill(60);
+    image[STRING_RES_FLAG] = 1;
+    image[FIRST_UNDAMPED_KEY] = first_undamped;
+    image[RES_LEVEL_DB] = level_db as u8;
 }
 
 #[cfg(test)]
@@ -196,7 +272,8 @@ mod tests {
             "clavinet"
         );
         assert!(!model(0x0450, 0, 0, [46, 46], 5).dyn_comp_eligible(), "v5");
-        assert!(!model(0x0464, 0, 0, [46, 46], 7).dyn_comp_eligible());
+        assert!(model(0x0464, 0, 0, [46, 46], 7).dyn_comp_eligible());
+        assert!(model(0x0464, 0, 0, [46, 46], 7).is_harpsichord());
     }
 
     #[test]

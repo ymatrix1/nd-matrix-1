@@ -34,6 +34,30 @@ Method: the zone-enabled rig of `arm_zone_capture` (organ layer A only, model 0 
 
 None of the native constants is changed here: the signal path from the words to the audible partial is the B3 processor `0x121E2B` (D-open, [b3-tone-source](b3-tone-source.md)), so the meaning of `0xB44B8..0xB44BE` is not yet confirmed by an oracle render.
 
+## 3. The other organ models (2026-12-24)
+
+The edit is not gated by model, the key is. With each `Edt_Org_kModel` value installed on layer A, percussion off against on (3rd harmonic), notes 48, 60, 72:
+
+| Model | PNO words per note, off and on | Words that differ per note | Status |
+|---|---|---|---|
+| B3 (control) | 99, 139 | 23 | VERIFIED (run) |
+| Vox | 8, 8 | 0 | VERIFIED (run) |
+| Farfisa | 10, 10 | 0 | VERIFIED (run) |
+| Pipe1 | 24, 24 | 0 | VERIFIED (run) |
+| Pipe2 | 24, 24 | 0 | VERIFIED (run) |
+| B3 Bass | 169, 169 | 0 | VERIFIED (run) |
+
+In every row the edit itself writes the same three words of the B3 processor block (`0xB44BE`, `0xB44C0` = 0.7, `0xB44EB`), so those words alone are not percussion on another model. Command:
+
+```bash
+uv run --with unicorn --with capstone python tools/arm_perc_models.py \
+    target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin KEYDOWN.snap
+```
+
+End to end (VERIFIED (run), full ARM and SHARC, `lle_engine_run`): one factory program has percussion on a layer of another model, `Tiny Transistor` (Farfisa). Its organ-only copy re-packed with the percussion switches off renders sample for sample the same as with them on. The same edit changes the two B3 controls (`Solo n Walk B3` -35.26 to -36.54 dBFS, `B3 Chords n Solo` -33.24 to -38.30 dBFS).
+
+The native engine adds the partial on every model that sums drawbars (Farfisa and Pipe by default). `--percussion-b3-only on` keeps it to B3, B3 Bass excluded (D1503); the default is unchanged. No factory program has percussion on a B3 Bass layer, so that row rests on the ARM run alone.
+
 ## Implications
 
 - The percussion is a regular key item of the same generator as the nine drawbars, with a per-key weight table (read from the user's OS update file, `organ/b3_perc_weights.rs`; no values are stored, D128) and global coefficients that depend only on speed and level.

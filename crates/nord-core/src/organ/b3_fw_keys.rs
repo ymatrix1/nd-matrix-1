@@ -20,7 +20,7 @@
 use super::b3_fw_key_tables::KeyTables;
 use super::drawbar::{drawbar_gain_law, DrawbarLaw};
 
-const CSV: &str = include_str!("../../../../docs/research/data/b3-fw-keys.csv");
+pub(super) const CSV: &str = include_str!("../../../../docs/research/data/b3-fw-keys.csv");
 /// The same table on model 5, plus footage 10 = percussion rows of the 3rd harmonic.
 #[cfg(test)]
 pub(super) const BASS_CSV: &str = include_str!("../../../../docs/research/data/bass-fw-keys.csv");

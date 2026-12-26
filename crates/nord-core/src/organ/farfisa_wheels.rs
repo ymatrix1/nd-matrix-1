@@ -94,28 +94,21 @@ pub const fn wheel_of(osc: usize, row: usize) -> Option<usize> {
     }
 }
 
-/// Per-row shaping constants and the one-sample memory.
-#[derive(Debug, Clone, Copy, Default)]
-struct Row {
-    slope: f32,
-    /// `a`: weight of the previous output (release).
-    keep: f32,
-    /// `b = 1 - a`: weight of the clipped pulse.
-    mix: f32,
-    prev: f32,
-}
+/// One value per oscillator.
+type Lanes<T> = [T; OSCILLATORS];
 
-#[derive(Debug, Clone, Copy, Default)]
-struct Osc {
-    phase: u32,
-    step: u32,
-    rows: [Row; ROWS],
-}
-
-/// The 12 oscillators with their ladders.
+/// The 12 oscillators with their ladders, one array per row, so that the compiler runs the
+/// oscillators of a row side by side.
 #[derive(Debug, Clone)]
 pub struct FarfisaWheels {
-    osc: [Osc; OSCILLATORS],
+    phase: Lanes<u32>,
+    step: Lanes<u32>,
+    slope: [Lanes<f32>; ROWS],
+    /// `a`: weight of the previous output (release).
+    keep: [Lanes<f32>; ROWS],
+    /// `b = 1 - a`: weight of the clipped pulse.
+    mix: [Lanes<f32>; ROWS],
+    prev: [Lanes<f32>; ROWS],
     /// [`inc_word`] of every oscillator, kept so the vibrato does not derive them per sample.
     inc: [u32; OSCILLATORS],
     /// Step factor of the last [`Self::retune`] (rate ratio times fine tune).
@@ -125,8 +118,14 @@ pub struct FarfisaWheels {
 impl FarfisaWheels {
     /// All phases and outputs zero (the firmware's start state), tuned to the DSP frame rate.
     pub fn new() -> Self {
+        let zero = [[0.0; OSCILLATORS]; ROWS];
         let mut w = Self {
-            osc: [Osc::default(); OSCILLATORS],
+            phase: [0; OSCILLATORS],
+            step: [0; OSCILLATORS],
+            slope: zero,
+            keep: zero,
+            mix: zero,
+            prev: zero,
             inc: std::array::from_fn(inc_word),
             scale: 1.0,
         };
@@ -140,19 +139,19 @@ impl FarfisaWheels {
         let rho = DSP_FRAME_RATE / f64::from(sample_rate);
         let fine = (f64::from(fine_cents) / 1200.0).exp2();
         self.scale = rho * fine;
-        for (n, o) in self.osc.iter_mut().enumerate() {
+        for n in 0..OSCILLATORS {
             let semitone = (n as f64 / 12.0).exp2();
-            o.step = (f64::from(frame_step(n)) * rho * fine).round() as u32;
-            for (r, row) in o.rows.iter_mut().enumerate().take(rows_of(n)) {
+            self.step[n] = (f64::from(frame_step(n)) * rho * fine).round() as u32;
+            for r in 0..rows_of(n) {
                 let exponent = if r < 7 { r as i32 } else { LAST_ROW_EXPONENT };
                 let a = if r > 7 {
                     0.0
                 } else {
                     (-DECAY_C0 * f64::from(exponent).exp2() * semitone * rho).exp()
                 };
-                row.slope = (SLOPE0 * (-(r as f64)).exp2() / semitone / rho) as f32;
-                row.keep = a as f32;
-                row.mix = (1.0 - a) as f32;
+                self.slope[r][n] = (SLOPE0 * (-(r as f64)).exp2() / semitone / rho) as f32;
+                self.keep[r][n] = a as f32;
+                self.mix[r][n] = (1.0 - a) as f32;
             }
         }
     }
@@ -160,27 +159,38 @@ impl FarfisaWheels {
     /// Sets the phase steps to the generator's multiplier word `k` (`2^30` = unmodulated), the
     /// vibrato of the LFO ([`super::farfisa_lfo`]).
     pub(super) fn set_multiplier(&mut self, k: i64) {
-        for (o, &inc) in self.osc.iter_mut().zip(&self.inc) {
+        for (out, &inc) in self.step.iter_mut().zip(&self.inc) {
             let step = (k * i64::from(inc)) >> 31;
-            o.step = (step as f64 * self.scale).round() as u32;
+            *out = (step as f64 * self.scale).round() as u32;
         }
     }
 
     /// Advances one sample and writes every (row, oscillator) output into `rows` (`rows[r][n]`).
     pub fn advance_rows(&mut self, rows: &mut [[f32; OSCILLATORS]; ROWS]) {
+        for (phase, step) in self.phase.iter_mut().zip(self.step) {
+            *phase = phase.wrapping_add(step);
+        }
+        let mut ph = self.phase;
+        for (r, row) in rows.iter_mut().enumerate().take(ROWS - 1) {
+            self.shape::<OSCILLATORS>(r, &mut ph, row);
+        }
+        // only the two lowest oscillators have the last row
+        self.shape::<2>(ROWS - 1, &mut ph, &mut rows[ROWS - 1]);
+    }
+
+    /// Row `r` of the first `N` oscillators; `ph` moves on to the next row.
+    #[inline(always)]
+    fn shape<const N: usize>(&mut self, r: usize, ph: &mut Lanes<u32>, out: &mut Lanes<f32>) {
         const INV_HALF: f32 = 1.0 / 2_147_483_648.0;
-        for (n, o) in self.osc.iter_mut().enumerate() {
-            o.phase = o.phase.wrapping_add(o.step);
-            let mut ph = o.phase;
-            for (r, row) in o.rows.iter_mut().enumerate().take(rows_of(n)) {
-                let x = (ph as i32 as f32 * INV_HALF).abs();
-                let u = (x + EDGE_OFFSET) * row.slope;
-                let clipped = u.clamp(-1.0, 1.0);
-                let y = (row.mix * clipped + row.keep * row.prev).max(clipped);
-                row.prev = y;
-                rows[r][n] = y;
-                ph = ph.wrapping_shl(1).wrapping_add(PHASE_OFFSET);
-            }
+        let (slope, keep, mix) = (&self.slope[r], &self.keep[r], &self.mix[r]);
+        let prev = &mut self.prev[r];
+        for n in 0..N {
+            let x = (ph[n] as i32 as f32 * INV_HALF).abs();
+            let clipped = ((x + EDGE_OFFSET) * slope[n]).clamp(-1.0, 1.0);
+            let y = (mix[n] * clipped + keep[n] * prev[n]).max(clipped);
+            prev[n] = y;
+            out[n] = y;
+            ph[n] = ph[n].wrapping_shl(1).wrapping_add(PHASE_OFFSET);
         }
     }
 
@@ -276,6 +286,33 @@ mod tests {
         assert!(worst < 2e-4, "max error {worst}");
     }
 
+    /// The rows of one oscillator after the other, the plain form of [`FarfisaWheels::shape`].
+    #[test]
+    fn the_row_wise_loop_equals_one_oscillator_at_a_time() {
+        for (fs, cents) in [(43_402.6, 0.0), (48_000.0, -7.0), (96_000.0, 33.0)] {
+            let mut w = FarfisaWheels::new();
+            w.retune(fs, cents);
+            let (mut phase, mut prev) = (w.phase, w.prev);
+            let mut rows = [[0.0f32; OSCILLATORS]; ROWS];
+            for frame in 0..20_000 {
+                w.advance_rows(&mut rows);
+                for n in 0..OSCILLATORS {
+                    phase[n] = phase[n].wrapping_add(w.step[n]);
+                    let mut ph = phase[n];
+                    for r in 0..rows_of(n) {
+                        let x = (ph as i32 as f32 * (1.0 / 2_147_483_648.0)).abs();
+                        let c = ((x + EDGE_OFFSET) * w.slope[r][n]).clamp(-1.0, 1.0);
+                        let y = (w.mix[r][n] * c + w.keep[r][n] * prev[r][n]).max(c);
+                        prev[r][n] = y;
+                        assert_eq!(rows[r][n].to_bits(), y.to_bits(), "{frame} {r} {n}");
+                        ph = ph.wrapping_shl(1).wrapping_add(PHASE_OFFSET);
+                    }
+                }
+            }
+            assert!(rows[ROWS - 1][2..].iter().all(|&y| y == 0.0));
+        }
+    }
+
     #[test]
     fn outputs_are_bounded_pulses_with_release() {
         let mut w = FarfisaWheels::new();
@@ -333,11 +370,11 @@ mod tests {
         let mut w = FarfisaWheels::new();
         for fs in [DSP_FRAME_RATE as f32, 48_000.0] {
             w.retune(fs, 3.0);
-            let want = w.osc[7].step;
+            let want = w.step[7];
             w.set_multiplier(1 << 30);
-            assert!(w.osc[7].step.abs_diff(want) <= 1, "{fs}");
+            assert!(w.step[7].abs_diff(want) <= 1, "{fs}");
             w.set_multiplier((1 << 30) + (1 << 23));
-            assert!(w.osc[7].step > want);
+            assert!(w.step[7] > want);
         }
     }
 
@@ -346,7 +383,7 @@ mod tests {
         let (mut a, mut b) = (FarfisaWheels::new(), FarfisaWheels::new());
         a.retune(48_000.0, 0.0);
         b.retune(48_000.0, 100.0);
-        let ratio = f64::from(b.osc[5].step) / f64::from(a.osc[5].step);
+        let ratio = f64::from(b.step[5]) / f64::from(a.step[5]);
         assert!((1200.0 * ratio.log2() - 100.0).abs() < 0.01);
     }
 }

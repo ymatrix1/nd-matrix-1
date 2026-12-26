@@ -109,6 +109,17 @@ pub struct PedalBank {
     last_swell: AtomicU32,
 }
 
+/// Swell position of a new engine (the pedal fully open).
+const SWELL_OPEN: f32 = 1.0;
+
+impl PedalBank {
+    /// A new engine has the pedal open: the next sync pushes the position only if it is not.
+    pub(crate) fn forget_pushed(&self) {
+        self.last_swell
+            .store(SWELL_OPEN.to_bits(), Ordering::Relaxed);
+    }
+}
+
 impl Default for PedalBank {
     fn default() -> Self {
         Self {
@@ -129,7 +140,7 @@ impl Default for PedalBank {
             foot_func_ext: int("Foot Switch Function Ext", 0, 0, 5),
             foot: BoolParam::new("Foot Switch", false),
             layers: std::array::from_fn(|i| PedalLayerParams::new(i >= 2)),
-            last_swell: AtomicU32::new(1.0f32.to_bits()),
+            last_swell: AtomicU32::new(SWELL_OPEN.to_bits()),
         }
     }
 }

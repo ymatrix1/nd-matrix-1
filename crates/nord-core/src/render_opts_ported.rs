@@ -122,7 +122,8 @@ mod tests {
 
     fn parse(a: &[&str]) -> FirmwareOptions {
         let a: Vec<String> = a.iter().map(|s| (*s).to_string()).collect();
-        FirmwareOptions::from_args(&a).unwrap()
+        // no `NS4_WAVE_TABLES`: with it the file backed switches are set and `summary` names them
+        FirmwareOptions::from_args_with_env(&a, None).unwrap()
     }
 
     fn values(o: &FirmwareOptions) -> Vec<bool> {
@@ -163,6 +164,28 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         parse(&[]).apply_to(&mut e);
         assert_eq!(engine_state(&e), [true; 9]);
+    }
+
+    /// What a readable OS update file turns on is named, so a run can be told from one without it.
+    #[test]
+    fn the_summary_names_the_file_backed_switches_when_they_are_set() {
+        let o = FirmwareOptions {
+            b3_wheel_law: Some(true),
+            b3_key_weights: Some(true),
+            b3_percussion_weights: Some(true),
+            pipe2_wave: Some(true),
+            ..parse(&[])
+        };
+        let s = o.summary();
+        for name in [
+            "b3-wheel-law=on",
+            "b3-key-weights=on",
+            "b3-percussion-weights=on",
+            "pipe2-wave=on",
+        ] {
+            assert!(s.contains(name), "{s}");
+        }
+        assert_eq!(parse(&[]).summary(), "defaults", "and nothing without them");
     }
 
     #[test]

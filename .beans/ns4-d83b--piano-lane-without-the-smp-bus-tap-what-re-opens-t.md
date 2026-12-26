@@ -1,11 +1,11 @@
 ---
 # ns4-d83b
 title: 'Piano lane without the SMP bus tap: what re-opens the post-stage gates'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T13:35:08Z
-updated_at: 2026-12-20T13:35:08Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -21,3 +21,7 @@ parent: ns4-tg1t
 **Out of Scope**: Changing the piano level default (OQ20, ns4-gf6r).
 
 **Summary of Changes**: (fill when completed)
+
+2026-12-25: `lle_engine_run --smp-gates` is an opt-in stand-in for the firmware routing ([lle-mixed-program-piano](../docs/research/lle-mixed-program-piano.md)). A MIDI Program Change does not reopen the gates. The criteria above stay open.
+
+2026-12-26 sweep: left: the firmware path that re-opens the four gates, a tap-free `smp-key` hold, and native minus LLE on three piano programs. Only the `--smp-gates` stand-in exists (D1575).

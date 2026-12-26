@@ -188,6 +188,8 @@ def run_program(args: argparse.Namespace, prog: dict) -> None:
     world = args.work / sid
     if lle_tiers.marker_current(world / "done_syl"):
         return
+    # the WAVs are replaced below: a run that fails must not leave the job done
+    (world / "done_syl").unlink(missing_ok=True)
     pfile = args.work / "progs" / f"{sid}.ns4p"
     pfile.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(

@@ -1,7 +1,8 @@
 //! The piano level-law switches of the shared firmware options (`--firmware-piano-dyn-comp-law`,
 //! `--firmware-piano-soft-release`, D1293; `--firmware-piano-string-res-gate`, D1373;
 //! `--firmware-piano-extra-mute` and `--firmware-piano-harpsichord-touch`, D1403;
-//! `--firmware-piano-release-time`, D1408; `--firmware-piano-shaped-release`). All opt-in and in no bundle; plain field writes,
+//! `--firmware-piano-release-time`, D1408; `--firmware-piano-shaped-release`). The Dyn Comp law is on
+//! by default since this batch (`--legacy-piano-dyn-comp-law`), the others are opt-in. Plain field writes,
 //! safe between blocks. The shaped release also reads its tables on the first
 //! switch-on of a layer that was not preloaded at engine setup.
 
@@ -17,7 +18,10 @@ pub fn apply_piano_laws(engine: &mut Stage4Engine, options: &FirmwareOptions) {
         piano.firmware_harpsichord_touch = options.piano_harpsichord_touch;
         piano.firmware_string_res_gate = options.piano_string_res_gate;
         piano.firmware_release_time = options.piano_release_time;
+        piano.firmware_half_pedal = options.piano_half_pedal;
+        piano.firmware_deemphasis = options.piano_deemphasis;
         piano.set_firmware_shaped_release(options.piano_shaped_release);
+        piano.set_firmware_resonance_voices(options.piano_resonance_voices);
     }
 }
 
@@ -36,9 +40,12 @@ mod tests {
             FirmwareOptions::firmware_all(),
             FirmwareOptions::legacy_all(),
         ] {
-            assert!(!o.piano_dyn_comp_law && !o.piano_soft_release && !o.piano_string_res_gate);
+            assert!(!o.piano_soft_release && !o.piano_string_res_gate);
             assert!(!o.piano_extra_mute && !o.piano_harpsichord_touch);
             assert!(!o.piano_release_time && !o.piano_shaped_release);
+            assert!(!o.piano_resonance_voices);
+            assert!(!o.piano_half_pedal);
+            assert!(!o.piano_deemphasis);
         }
     }
 
@@ -73,6 +80,21 @@ mod tests {
     }
 
     #[test]
+    fn the_half_pedal_flag_reaches_both_layers() {
+        let o = FirmwareOptions::from_args(&args(&["--firmware-piano-half-pedal"])).unwrap();
+        assert!(o.summary().contains("piano-half-pedal"));
+        for exact in [false, true] {
+            let mut e = Stage4Engine::new(48_000.0);
+            if exact {
+                o.apply_exact(&mut e);
+            } else {
+                o.apply_to(&mut e);
+            }
+            assert!(e.piano_a.firmware_half_pedal && e.piano_b.firmware_half_pedal);
+        }
+    }
+
+    #[test]
     fn the_shaped_release_flag_reaches_both_layers() {
         let o = FirmwareOptions::from_args(&args(&["--firmware-piano-shaped-release"])).unwrap();
         assert!(o.summary().contains("piano-shaped-release"));
@@ -90,7 +112,6 @@ mod tests {
     #[test]
     fn each_flag_reaches_both_layers_on_its_own() {
         let cases = [
-            ("--firmware-piano-dyn-comp-law", "piano-dyn-comp-law"),
             ("--firmware-piano-soft-release", "piano-soft-release"),
             ("--firmware-piano-extra-mute", "piano-extra-mute"),
             (
@@ -110,8 +131,8 @@ mod tests {
                     o.apply_to(&mut e);
                 }
                 for p in [&e.piano_a, &e.piano_b] {
+                    assert!(p.firmware_dyn_comp_law, "on by default");
                     let got = [
-                        p.firmware_dyn_comp_law,
                         p.firmware_soft_release,
                         p.firmware_extra_mute,
                         p.firmware_harpsichord_touch,
@@ -121,5 +142,14 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_deemphasis_flag_reaches_both_layers() {
+        let o = FirmwareOptions::from_args(&args(&["--firmware-piano-deemphasis"])).unwrap();
+        assert!(o.summary().contains("piano-deemphasis"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.piano_a.firmware_deemphasis && e.piano_b.firmware_deemphasis);
     }
 }

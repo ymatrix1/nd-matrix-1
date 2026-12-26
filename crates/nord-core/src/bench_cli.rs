@@ -39,7 +39,7 @@ pub fn parse(args: &[String]) -> Result<BenchConfig, String> {
     }
     if let Some(name) = value("--scenario") {
         cfg.scenario = Scenario::parse(name).ok_or_else(|| {
-            format!("unknown scenario '{name}' (expected: worst | typical | idle | release | worst-fw-chorus | worst-fw-spin)")
+            format!("unknown scenario '{name}' (expected: worst | typical | idle | release | worst-fw-chorus | worst-fw-spin | organ-leslie)")
         })?;
     }
     Ok(cfg)
@@ -48,6 +48,14 @@ pub fn parse(args: &[String]) -> Result<BenchConfig, String> {
 /// Runs the bench and returns the report text.
 pub fn cli(args: &[String]) -> Result<String, String> {
     let cfg = parse(args)?;
+    // a fallback run would be reported under the firmware path's name
+    let firmware = matches!(
+        cfg.scenario,
+        Scenario::OrganB3ScanOnly | Scenario::OrganB3Exact
+    );
+    if firmware && !crate::organ::b3_bass_firmware_status()? {
+        return Err("this scenario needs NS4_WAVE_TABLES (the OS update file)".into());
+    }
     let mut out = format_report(cfg, &run(cfg));
     if args.iter().any(|a| a == "--breakdown") {
         out.push_str("\nbreakdown (mean ms per block):");
@@ -74,11 +82,17 @@ pub fn format_report(cfg: BenchConfig, r: &BenchReport) -> String {
         Scenario::OrganBassOff => {
             "Scene I (3 layers), 10 keys held, default FX, B3 Bass with the stage off".to_string()
         }
+        Scenario::OrganLeslie => {
+            "Scene I (3 layers), 10 keys held, default FX, firmware Leslie".to_string()
+        }
         Scenario::OrganBass
         | Scenario::OrganBassFast
         | Scenario::OrganFarfisa
         | Scenario::OrganB3
-        | Scenario::OrganB3Fast => format!(
+        | Scenario::OrganB3Fast
+        | Scenario::OrganB3Vibrato
+        | Scenario::OrganB3ScanOnly
+        | Scenario::OrganB3Exact => format!(
             "Scene I (3 layers), 10 keys held, default FX, firmware {} stage on Organ A",
             if cfg.scenario == Scenario::OrganBassFast {
                 "B3 Bass (fast f64)"
@@ -88,6 +102,12 @@ pub fn format_report(cfg: BenchConfig, r: &BenchReport) -> String {
                 "B3 processor"
             } else if cfg.scenario == Scenario::OrganB3Fast {
                 "B3 processor (fast f64)"
+            } else if cfg.scenario == Scenario::OrganB3Vibrato {
+                "no (default B3, vibrato C3)"
+            } else if cfg.scenario == Scenario::OrganB3ScanOnly {
+                "B3 scanner only (vibrato C3)"
+            } else if cfg.scenario == Scenario::OrganB3Exact {
+                "B3 processor and scanner (vibrato C3)"
             } else {
                 "Farfisa"
             }

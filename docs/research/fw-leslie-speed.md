@@ -107,3 +107,121 @@ What it does not do: about 5 ns per step remain. The lookups were 20 to 25 % of 
 - **Follow-ups:** those two generator ideas, each bit-exact against the tagged port.
 
 Update 2026-12-08: the pair flag in the table entry (one lookup per pair, measured on the earlier version of this branch as 1.47, 3.75, 1.72, 1.91, 1.35 us to 1.25, 3.41, 1.51, 1.61, 1.22 us per chunk a..e, about 10 to 15 %) is now part of D302 itself, with the exact tagged rule (the window that serves the first word holds both words), after a review found the first version differed on overlapping windows. This branch holds no code change; those figures are from the first version and were not re-measured with the final one (EMPIRICAL, scratch timer, not committed). The result of the FIR kernel above stands: no kernel was built.
+
+## Cold memory paths out of line, and the engine with the Leslie on (2026-12-24)
+
+- **Checked:** 2026-12-24. The times were measured on `main` at `63337fe2`; the branch was rebased afterwards, without a new measurement.
+- **Sources (local):** `crates/nord-core/src/fx/fw_leslie_access.rs`, `fw_ext40.rs`, `ns4 bench --scenario typical` and `organ-leslie` (new: `typical` with `--leslie firmware`), `valgrind --tool=callgrind`, a scratch timer of `FwLeslie::process_block` (3,000 calls, best of 40, not committed), `tools/pgo_release.py` with the `ns4` graph only. Numbers only.
+- **Question:** does the firmware Leslie fit the 0.8 ms block budget, so that it can become the default later, without changing a bit?
+
+### What changed
+
+| Change | Why |
+|---|---|
+| A typed pair access inlines only the direct table hit; the window scan fallback is a `#[cold]` call (`fw_leslie_access.rs`) | The fallback was inlined about 700 times; the typed code was about 370 KB and is about 200 KB (`nm -S`, non-PGO) |
+| The single precision flush compares in the float register (`flush_float`), same bits as the word flush | No float to integer round trip on every result |
+
+Output: `ns4 bench` hashes equal before and after (`0x1338673fcf6c2a15` for `organ-leslie`, every run, release and PGO); the scratch timer hash equal; the oracle goldens and tagged-against-typed state tests pass. No allocation or lock added. No default changed.
+
+### Processor alone
+
+| Build | us per call (2 frames) | Status |
+|---|---|---|
+| release, before | 5.32, 5.34 | EMPIRICAL (scratch timer, two runs) |
+| release, cold paths out of line | 3.94, 3.96 | EMPIRICAL |
+| release, plus `flush_float` | 3.79 to 3.90 | EMPIRICAL |
+| instructions in `Core<f32>`, release, 120 blocks | 417 M to 358 M (-14 %) | callgrind |
+| instructions in `Core<f32>`, PGO, 120 blocks | 393 M to 368 M (-6 %) | callgrind |
+
+### Engine, mean ms per 128 frame block
+
+Host: 4 vCPU Xeon 2.1 GHz cloud VM, shared. 4 outputs, 2,000 blocks, median of 9 interleaved runs. "0" and "auto" are `--fx-workers`. EMPIRICAL.
+
+| Build | Scenario | workers | unpaced before | unpaced after | paced before | paced after |
+|---|---|---|---|---|---|---|
+| release | `typical` | 0 | 0.840 | 0.837 | 1.143 | 1.140 |
+| release | `typical` | auto | 0.521 | 0.534 | 0.776 | 0.786 |
+| release | `organ-leslie` | 0 | 1.605 | **1.269** | 1.824 | **1.687** |
+| release | `organ-leslie` | auto | 1.195 | **0.958** | 1.338 | **1.169** |
+| PGO | `typical` | 0 | 0.959 | 0.835 | 1.149 | 1.173 |
+| PGO | `typical` | auto | 0.543 | 0.530 | 0.740 | 0.737 |
+| PGO | `organ-leslie` | 0 | 1.437 | 1.392 | 1.639 | 1.625 |
+| PGO | `organ-leslie` | auto | 0.996 | 0.953 | 1.200 | 1.168 |
+
+The absolute times move between sessions on this host. An earlier session of the same day, same code, read for `organ-leslie` with `auto`: release 1.005 to 0.714 unpaced and 1.291 to 1.107 paced; PGO 0.855 to 0.823 and 1.138 to 1.117.
+
+### Same change in `bench --gui` (the app callback path)
+
+`ns4 bench --gui --layers 3 --paced --blocks 3000`, with and without `--leslie firmware`, same VM. Callback path mean in ms. Output hashes equal before and after (`0xe40123a709a42acb` off, `0xc3fdfd2bf2eff757` on). EMPIRICAL.
+
+| Build | Runs | Leslie off, before / after | Leslie on, before / after | Leslie cost, before / after |
+|---|---|---|---|---|
+| release | median of 7 | 0.717 / 0.731 | 1.056 / 0.893 | 0.34 / 0.16 |
+| PGO | median of 5 | 0.649 / 0.673 | 0.889 / 0.852 | 0.24 / 0.18 |
+
+- The worst block is block 0, 7.3 to 10.1 ms in the PGO runs, with and without the Leslie: it is not a Leslie cost.
+- On the owner's PC (Ryzen 9 5900XT, `main` at `d89ca1f5`, reported by the coordinating session, not re-run here): off 0.771 ms (p99 1.031), on 1.299 ms (p99 1.900), 10 late blocks of 3000, block 0 at 8.1 ms. This branch has not been measured there.
+
+### Result
+
+- **The budget is not met.** `organ-leslie` with workers: 0.71 to 0.96 ms unpaced (under 0.8 in one session only), 1.11 to 1.17 ms paced. Without workers 1.27 to 1.69 ms.
+- **The releases gain little.** They are PGO builds, and PGO already moved the cold paths out of line: -6 % instructions, 1 to 4 % of the block time, within the noise. The large gain is for plain release builds.
+- On this host `typical` without the Leslie already costs 0.74 to 0.79 ms paced with workers and 1.14 to 1.17 ms without, so the whole preset cannot be under 0.8 ms there whatever the Leslie costs.
+- `-Ctarget-cpu=x86-64-v3` (AVX2) reads about 10 % off a call (3.42 to 3.63 against 3.78 to 3.85 us). Not done: releases target the baseline CPU and run time dispatch needs `unsafe`.
+
+### Implications
+
+- Do not flip the default on this evidence.
+- A larger gain needs a change of the generator (resolve constant addresses at generation time) or hand written equations (bean `ns4-swb2`). Neither was built or measured here.
+
+### Follow-ups
+
+- Measure `organ-leslie` on the owner's machine with a release build.
+
+## The cabinet routine as hand written equations (2026-12-26)
+
+- **Checked:** 2026-12-26.
+- **Sources (local):** `crates/nord-core/src/fx/fw_leslie_eq_cabinet.rs`, `fw_leslie_eq_cascade.rs`, `tests_fw_leslie_eq.rs`; `ns4 bench`; `valgrind --tool=callgrind`; scratch timers, not committed. Numbers only. Measured on `main` at `9c81d5ae`; rebased afterwards without a new measurement.
+- **Question:** do hand written equations (bean `ns4-swb2`) bring the firmware Leslie within the block budget?
+
+### What was done
+
+The cabinet routine `0x1237F8` (111 static steps, run twice per call, with its loops) is written as four stages: input to the history ring, FIR, second ring, section cascade with output gain. `Core::cabinet` runs them for the firmware's shape (one block, linear `I0`, `I1`, `I2`, `I8`, `I9`), and the typed steps otherwise. The main body (1,440 steps) is still generated, so no generated file was removed.
+
+Registers with their tags, pointers, flags and every memory word equal the typed steps, single precision and 40 bit, for both boot contexts and four other tap and section counts. The goldens and the typed-against-tagged tests pass. The step count test now runs the tagged port, since the equations log no steps.
+
+### Results
+
+| Measure | Before | After | Status |
+|---|---|---|---|
+| Cabinet routine alone, one run, release | 791 ns | 327 ns (2.4x) | EMPIRICAL (best of 50) |
+| `FwLeslie::process_block`, one call, release | 3.52, 3.61, 3.61 us | 3.43, 2.86, 2.86 us | EMPIRICAL (best of 60, three interleaved runs) |
+| Instructions in `Core<f32>`, release, 120 blocks | 358 M | 344 M (-4 %) | callgrind |
+| Instructions in `Core<f32>`, PGO, 120 blocks | 368 M | 344 M (-7 %) | callgrind |
+
+Engine, mean ms per block, 4 vCPU cloud VM, median of 7 interleaved runs, EMPIRICAL:
+
+| Scenario | release before / after | PGO before / after |
+|---|---|---|
+| `--gui --layers 3 --paced`, Leslie on | 0.783 / 0.838 | 0.804 / 0.756 |
+| `--gui --layers 3 --paced`, Leslie off (code not touched) | 0.657 / 0.778 | 0.618 / 0.629 |
+| `organ-leslie`, workers auto, unpaced | 0.616 / 0.606 | 0.616 / 0.586 |
+| `organ-leslie`, workers auto, paced | 0.776 / 0.772 | 0.765 / 0.745 |
+| `organ-leslie`, no workers, unpaced | 1.042 / 1.028 | 1.027 / 0.978 |
+
+Output hashes are equal before and after in every run (release and PGO).
+
+The "Leslie off" row moves by 0.12 ms with no code change on that path: the engine numbers cannot resolve a gain of this size on this VM. The call timer can: about 0.6 to 0.75 us per call, i.e. 0.04 to 0.05 ms per 128 frame block (derived).
+
+### What did not help
+
+Switching the denormal flush off, or the direct table check of the pair accesses, did not change a call of the typed port (scratch ablations, wrong output, timing only). The D300 estimate of 3 to 5x was made against the tagged port and does not hold against the typed port for the whole call.
+
+### Budget
+
+**Not met.** On the owner's PC the last report was 1.299 ms with the Leslie and 0.771 ms without (`main` at `d89ca1f5`, before this and #1561, relayed by the coordinating session): 0.50 ms over, and only 0.03 ms of headroom for the Leslie even before it is added. No speed up of the Leslie alone closes that unless it becomes almost free.
+
+### Follow-ups
+
+- The main body (1,440 steps) as equations, then delete the generated files (`ns4-swb2`). Gain not measured.
+- Measure `bench --gui --layers 3 --paced --leslie firmware` on the owner's machine.

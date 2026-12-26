@@ -1,17 +1,18 @@
-//! The extra frames of the firmware delay's feedback loop, opt-in with
-//! `FirmwareFx::delay_loop_latency`, on the piano unit only.
+//! The extra frames of the firmware delay's feedback loop: `FirmwareFx::delay_loop_latency`
+//! (piano unit, default since D1467) and `delay_loop_latency_units` (synth, organ; opt-in).
 //!
 //! VERIFIED (port [`super::FwDelay`] of `0x1206B0`, held to the `sharc-fx` oracle): the routine
 //! makes its sends from the taps of the **previous** call (`c[0x1D..0x20]`), and filters and writes
 //! them one call later again. So with the first echo `D` frames after the input, the repeats follow
 //! every `D + 2` frames, not every `D` (`tests_delay_routine_null`).
 //!
-//! The synth routine `0x1208AF` (two blocks a call) and the organ routine `0x1208D9` were not
-//! nulled, so the switch leaves those units alone (`docs/OPEN-QUESTIONS.md` OQ97).
+//! VERIFIED (`sharc-fx` probe, `tools/fx_delay_loop_lag.py`): the organ routine `0x1208D9` sends
+//! the previous call's taps (one block, two frames), and the synth routine `0x1208AF` (two blocks a
+//! call) sends the previous block's taps (two synth unit frames).
 
 use super::fw_delay_analog::DelayUnit;
 
-/// Frames of the unit's rate the loop is longer than the first echo: one call. VERIFIED (above).
+/// Frames of the unit's rate the loop is longer than the first echo: one block. VERIFIED (above).
 const LOOP_FRAMES: f64 = 2.0;
 /// History kept, in host frames: enough for two piano unit frames at 384 kHz (17.7).
 const LEN: usize = 24;
@@ -33,14 +34,21 @@ impl Default for FwDelayLoop {
 }
 
 impl FwDelayLoop {
-    /// Stores `tap` and returns the one to feed back: on the piano unit the tap of two unit frames
-    /// ago, elsewhere `tap` itself.
+    /// Stores `tap` and returns the one to feed back: the tap of two unit frames ago on a unit
+    /// switched on (`on` = piano, synth and organ), elsewhere `tap` itself.
     ///
-    /// Between host frames a 4 point Lagrange read is used. At 48 kHz (2.21 frames) it costs
+    /// Between host frames a 4 point Lagrange read is used. At 48 kHz (2.21 piano frames) it costs
     /// 0.3 dB a repeat at 10 kHz and 1.3 dB at 15 kHz (test `the_loss_of_the_read_stays_small`);
     /// at the unit rate it is exact.
-    pub(super) fn process(&mut self, tap: [f32; 2], sample_rate: f32, unit: DelayUnit) -> [f32; 2] {
-        if unit != DelayUnit::Piano {
+    pub(super) fn process(
+        &mut self,
+        tap: [f32; 2],
+        sample_rate: f32,
+        unit: DelayUnit,
+        on: (bool, bool),
+    ) -> [f32; 2] {
+        let wanted = if unit == DelayUnit::Piano { on.0 } else { on.1 };
+        if !wanted {
             return tap;
         }
         self.at = (self.at + 1) % LEN;
@@ -78,16 +86,20 @@ mod tests {
     use super::*;
     use crate::organ::FIRMWARE_FRAME_RATE_HZ;
 
-    fn impulse(rate: f32, unit: DelayUnit) -> Vec<f32> {
+    fn impulse(rate: f32, unit: DelayUnit, on: (bool, bool)) -> Vec<f32> {
         let mut d = FwDelayLoop::default();
         (0..12)
-            .map(|n| d.process([f32::from(u8::from(n == 0)); 2], rate, unit)[0])
+            .map(|n| d.process([f32::from(u8::from(n == 0)); 2], rate, unit, on)[0])
             .collect()
     }
 
     #[test]
     fn at_the_unit_rate_the_piano_tap_comes_two_frames_later() {
-        let out = impulse(FIRMWARE_FRAME_RATE_HZ as f32, DelayUnit::Piano);
+        let out = impulse(
+            FIRMWARE_FRAME_RATE_HZ as f32,
+            DelayUnit::Piano,
+            (true, false),
+        );
         assert!((out[2] - 1.0).abs() < 1e-6, "{out:?}");
         assert!(out
             .iter()
@@ -98,14 +110,33 @@ mod tests {
     #[test]
     fn the_synth_and_organ_units_are_left_alone() {
         for unit in [DelayUnit::Synth, DelayUnit::Organ] {
-            let out = impulse(48_000.0, unit);
+            let out = impulse(48_000.0, unit, (true, false));
             assert_eq!((out[0], out[1..].iter().all(|&v| v == 0.0)), (1.0, true));
         }
     }
 
     #[test]
+    fn the_other_units_switch_delays_two_frames_of_their_own_rate() {
+        let organ = impulse(
+            FIRMWARE_FRAME_RATE_HZ as f32,
+            DelayUnit::Organ,
+            (false, true),
+        );
+        assert!((organ[2] - 1.0).abs() < 1e-6, "{organ:?}");
+        // a synth unit frame is half as long
+        let synth = impulse(
+            FIRMWARE_FRAME_RATE_HZ as f32,
+            DelayUnit::Synth,
+            (false, true),
+        );
+        assert!((synth[1] - 1.0).abs() < 1e-6, "{synth:?}");
+        let piano = impulse(48_000.0, DelayUnit::Piano, (false, true));
+        assert_eq!(piano[0], 1.0, "not the piano unit");
+    }
+
+    #[test]
     fn the_loss_of_the_read_stays_small() {
-        let h = impulse(48_000.0, DelayUnit::Piano);
+        let h = impulse(48_000.0, DelayUnit::Piano, (true, false));
         for (hz, floor) in [(10_000.0_f32, -0.4_f32), (15_000.0, -1.4)] {
             let w = std::f32::consts::TAU * hz / 48_000.0;
             let (mut re, mut im) = (0.0, 0.0);

@@ -53,9 +53,10 @@ def changed(work: Path, out: Path, rows: list[dict]) -> list[dict]:
 
 
 def stamp(ns: argparse.Namespace) -> str:
-    """Identity of what an ablation render comes from: both binaries, the oracle's images and
-    the wave tables, and the SHARC tier."""
+    """Identity of what an ablation render comes from: both binaries, the oracle's images, the
+    wave tables, the oracle's switches and the SHARC tier."""
     parts = [os.environ.get("NS4_WAVE_TABLES", ""), " ".join(lle_tiers.flags())]
+    parts += [f"{n}={os.environ[n]}" for n in fc.ORACLE_SWITCHES if os.environ.get(n)]
     files = [ns.bin / name for name in ("lle_census_native", "lle_engine_run")]
     files += sorted(ns.lle_dir.glob("*/*.bin"))
     for path in files:

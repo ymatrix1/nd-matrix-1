@@ -9,7 +9,7 @@
 //! pool the app and the plugin use by default on Windows and Linux (D1164, D1201).
 
 use crate::engine::Stage4Engine;
-use crate::organ::{OrganModel, ToneWheelSource};
+use crate::organ::{OrganModel, ScannerMode, ToneWheelSource};
 
 /// The typical engine with Organ A on the Bass (`bass`) or Farfisa stage; `exact` picks the bit
 /// identical Bass routines (the hashes of D294 and D296 belong to them), else the fast f64 ones.
@@ -52,6 +52,36 @@ pub fn organ_b3_fw_engine(sample_rate: f32, fast: bool) -> Stage4Engine {
     o.tonewheel_source = ToneWheelSource::B3Wheels;
     o.set_b3_processor_fast(fast);
     o.set_b3_processor(true);
+    press_chord(&mut e);
+    e
+}
+
+/// The B3 of [`organ_b3_vibrato_engine`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum B3Path {
+    /// The default drawbar sum and the native scanner.
+    Default,
+    /// The default drawbar sum and the firmware scanner alone (`--b3-scanner-only on`).
+    ScanOnly,
+    /// `--b3-processor on --b3-scanner on`, bit identical routines.
+    Exact,
+}
+
+/// The typical engine with Organ A on a B3 with vibrato C3 on `path`.
+pub fn organ_b3_vibrato_engine(sample_rate: f32, path: B3Path) -> Stage4Engine {
+    let mut e = Stage4Engine::new(sample_rate);
+    let o = &mut e.organ_a;
+    o.model = OrganModel::B3;
+    o.tonewheel_source = ToneWheelSource::B3Wheels;
+    o.scanner_mode = ScannerMode::C3;
+    match path {
+        B3Path::Default => {}
+        B3Path::ScanOnly => o.set_b3_scanner_only(true),
+        B3Path::Exact => {
+            o.set_b3_processor(true);
+            o.set_b3_scanner(true);
+        }
+    }
     press_chord(&mut e);
     e
 }
@@ -188,5 +218,33 @@ mod tests {
         // the fast routines round differently, so the stage output is not bit identical
         let fast = run_engine(cfg(), organ_b3_fw_engine(48_000.0, true));
         assert!(fast.all_finite && fast.peak > 0.0 && fast.hash != r.hash);
+    }
+
+    #[test]
+    fn the_three_vibrato_workloads_differ_with_the_update_file() {
+        if !matches!(crate::organ::b3_bass_firmware_status(), Ok(true)) {
+            eprintln!("no OS update file: skipping the B3 vibrato workloads");
+            return;
+        }
+        let hashes = [B3Path::Default, B3Path::ScanOnly, B3Path::Exact].map(|path| {
+            let r = run_engine(cfg(), organ_b3_vibrato_engine(48_000.0, path));
+            assert!(r.all_finite && r.peak > 0.0, "{path:?}");
+            r.hash
+        });
+        assert!(hashes[0] != hashes[1] && hashes[1] != hashes[2]);
+    }
+
+    #[test]
+    fn the_leslie_workload_runs_the_firmware_leslie() {
+        assert_eq!(Scenario::parse("organ-leslie"), Some(Scenario::OrganLeslie));
+        let e = Scenario::OrganLeslie.engine(48_000.0);
+        assert!(e.organ_a.leslie_fw.is_some());
+        let cfg = BenchConfig {
+            scenario: Scenario::OrganLeslie,
+            ..cfg()
+        };
+        let r = run_engine(cfg, e);
+        assert!(r.all_finite && r.peak > 0.0);
+        assert_ne!(r.hash, run_engine(cfg, typical_engine(48_000.0)).hash);
     }
 }

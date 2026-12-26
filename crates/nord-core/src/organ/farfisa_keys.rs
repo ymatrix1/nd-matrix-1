@@ -8,25 +8,33 @@
 //! two lattice tables, the output gains, the DC blocker, 40 bit float) on a DM image of the
 //! installed model 2. Its input ring is the divider of [`super::farfisa_wheels`] run at the DSP
 //! frame rate (two frames per call: frame 0 at `DM 0xC2B52`, frame 1 at `0xC2BB4`); the key-down
-//! writes what the ARM writes: the weight `1/48` at the three sums and the shared bias words.
+//! writes what the ARM writes: the weight `1/48` at the three sums and the shared bias words. The
+//! tab switches of the program write the ARM's 21 registration words ([`super::farfisa_tabs`]).
 //! Two output samples per call are resampled to the host rate (cubic Hermite, as the Bass stage).
 //!
 //! Tags: the routine and the weights VERIFIED (bit exact against `sharc-chain` with the oracle's
 //! own ring, both lattice tables); the ring from `FarfisaWheels` is within its own golden bound
 //! (2e-4, `farfisa_wheels.rs`), not bit exact; the lattice flag 0 (default), the bias words held
-//! while any key is down, the hard key-up and the 0.46 s ring-down are ASSUMED. Not modelled: the
-//! Farfisa tab selection; the vibrato is the generator's LFO only with `--farfisa-vibrato on`
+//! while any key is down, the hard key-up and the 0.46 s ring-down are ASSUMED. The vibrato is the generator's LFO only with `--farfisa-vibrato on`
 //! ([`super::farfisa_lfo`]); an idle divider and its LFO are frozen.
 
 use super::b3_bass_stage::cubic;
 use super::farfisa_fw::{from_env, FarfisaFw, FarfisaImage, RING_LEN};
 use super::farfisa_lfo::FarfisaLfo;
+use super::farfisa_tabs::{tab_mask, FarfisaTabTables};
 use super::farfisa_wheels::{FarfisaWheels, DSP_FRAME_RATE, OSCILLATORS, ROWS};
 use super::{OrganLayer, OrganModel, ToneWheelSource};
 
 /// Keys `24..=108` carry key-down words inside their sums (VERIFIED, research s7).
 const MIN_KEY: i32 = 24;
 const MAX_KEY: i32 = 108;
+/// The processor's swell word, and its value with the pedal fully open.
+///
+/// VERIFIED: the model install image holds `1.5 * swell_word(100)`, bit for bit (the pedal at
+/// boot); the LLE with CC 4 = 127 holds 1.5 (note 60, two factory programs,
+/// `docs/research/organ-farfisa-tab-law.md` section 5).
+const SWELL_AT: u32 = 0xC_2C40;
+const SWELL_OPEN: f32 = 1.5;
 /// ASSUMED: calls to keep running after the last key-up (about 0.46 s) before the stage idles.
 const RING_DOWN_CALLS: u32 = 10_000;
 
@@ -35,6 +43,9 @@ const RING_DOWN_CALLS: u32 = 10_000;
 pub(super) struct FarfisaKeys {
     fw: FarfisaFw,
     wheels: FarfisaWheels,
+    tabs: Option<FarfisaTabTables>,
+    /// The tab switches the processor holds (`None`: the registration of the model install).
+    mask: Option<u16>,
     /// The LFO setting of the layer and its phase.
     vibrato: Option<(u8, bool)>,
     lfo: FarfisaLfo,
@@ -60,6 +71,8 @@ impl FarfisaKeys {
         Self {
             fw: FarfisaFw::new(image),
             wheels: FarfisaWheels::new(),
+            tabs: image.tabs.clone(),
+            mask: None,
             vibrato: None,
             lfo: FarfisaLfo::default(),
             tuned: 0.0,
@@ -73,6 +86,20 @@ impl FarfisaKeys {
             hist: [0.0; 4],
             pos: 0.0,
         }
+    }
+
+    /// Writes the registration words of `drawbars` when the tab switches changed.
+    pub(super) fn set_registration(&mut self, drawbars: &[u8; 9]) {
+        let mask = tab_mask(drawbars);
+        if self.mask == Some(mask) {
+            return;
+        }
+        // the engine's pedal is neutral (open) on the level laws, not at the boot position
+        self.fw.write(SWELL_AT, SWELL_OPEN.to_bits());
+        if let Some(tabs) = &self.tabs {
+            tabs.words(mask, |a, v| self.fw.write(a, v));
+        }
+        self.mask = Some(mask);
     }
 
     /// Key-down of `note` at the transposed `key` with the velocity gain `gain` (`0..=1`).
@@ -254,8 +281,10 @@ impl OrganLayer {
     pub(super) fn sum_farfisa_keys(&mut self) -> f32 {
         let level = self.weight_level * self.level_law().bus_gain();
         let vibrato = self.farfisa_lfo_setting();
+        let drawbars = *self.active_drawbars();
         if let Some(k) = self.farfisa_keys.as_mut() {
             k.set_vibrato(vibrato);
+            k.set_registration(&drawbars);
         }
         let (fs, fine) = (
             self.sample_rate,
@@ -303,6 +332,29 @@ mod tests {
             s.dsp_sample();
         }
         assert!(!s.active());
+    }
+
+    #[test]
+    fn a_registration_reaches_the_processor_once_per_tab_change() {
+        let mut image = crate::organ::farfisa_fw::synthetic_image();
+        let mut s = FarfisaKeys::new(&image);
+        s.set_registration(&[8; 9]);
+        assert_eq!(
+            s.mask,
+            Some(0x1FF),
+            "no tables: the install registration stays"
+        );
+        assert_eq!(
+            (SWELL_OPEN * crate::organ::output_level::swell_word(100)).to_bits(),
+            0x3F6E_0980,
+            "the image word is the boot pedal's"
+        );
+        image.tabs = Some(crate::organ::farfisa_tabs::tests::synthetic_tables());
+        let mut s = FarfisaKeys::new(&image);
+        s.set_registration(&[8, 0, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(s.mask, Some(1));
+        s.set_registration(&[4, 3, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(s.mask, Some(1), "the same switches");
     }
 
     #[test]

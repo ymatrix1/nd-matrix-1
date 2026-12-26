@@ -3,6 +3,7 @@
 use super::text::{count, sounds_tooltip};
 use super::ManagerApp;
 use crate::bundle;
+use crate::plan::SlotId;
 use crate::slot_label;
 use eframe::egui::{self, RichText};
 
@@ -12,6 +13,15 @@ fn matches_filter(name: &str, filter: &str) -> bool {
 }
 
 impl ManagerApp {
+    /// Slot the Place buttons fill: the selected one, else the first free one of the shown bank.
+    pub(super) fn place_target(&self) -> Option<SlotId> {
+        let shown = |s: &SlotId| s.0 == self.bank;
+        self.selected.filter(shown).or_else(|| {
+            let free = self.plan.as_ref()?.first_free((self.bank, 0));
+            free.filter(shown)
+        })
+    }
+
     pub(super) fn library_panel(&mut self, ui: &mut egui::Ui) {
         ui.heading("Libraries");
         let base = self.plan.as_ref().map(|p| p.base);
@@ -32,9 +42,7 @@ impl ManagerApp {
             ui.label("Search:");
             ui.text_edit_singleline(&mut self.filter);
         });
-        let target = self
-            .selected
-            .or_else(|| self.plan.as_ref().and_then(|p| p.first_free((0, 0))));
+        let target = self.place_target();
         let lib_id = self.view_lib.min(self.libs.len() - 1);
         let mut place = None;
         egui::ScrollArea::vertical().show(ui, |ui| {
@@ -62,7 +70,9 @@ impl ManagerApp {
                     let can_place = self.plan.is_some() && target.is_some();
                     if ui
                         .add_enabled(can_place, egui::Button::new("Place"))
-                        .on_hover_text("Place on the selected slot (or the first free one)")
+                        .on_hover_text(
+                            "Place on the selected slot (or the first free one of this bank)",
+                        )
                         .clicked()
                     {
                         place = target.map(|t| (t, p.entry.clone(), p.name.clone()));

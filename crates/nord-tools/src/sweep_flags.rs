@@ -37,6 +37,9 @@ pub fn controller_events(
 /// `--no-arp-gate` turns the 2/3 gate (default since D168) off; `--legacy-arp` turns it off too.
 pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     let has = |name: &str| args.iter().any(|a| a == name);
+    if has("--legacy-output-limiter") {
+        o.output_limiter = false;
+    }
     if has("--synth-fm-unison") {
         o.synth_fm_unison = true;
     }
@@ -66,7 +69,6 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
         o.synth_filter_drive = true;
     }
     o.synth_fw_osc_ctrl |= has("--synth-fw-osc-ctrl");
-    o.synth_vibrato_law |= has("--synth-vibrato-law");
     o.synth_fw_voice_pool |= has("--synth-fw-voice-pool");
     if has("--synth-mono-return-law") {
         o.synth_mono_return_law = true;
@@ -197,10 +199,11 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     o.b3_percussion_weights = weights.or(o.b3_percussion_weights);
     o.apply_ported_args(args);
     o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
-    o.fx.delay_loop_latency |= has("--fx-delay-loop-latency");
     o.fx.compressor_limiter |= has("--fx-compressor-limiter");
     o.apply_reverb_words_args(args);
     o.apply_verified_args(args);
+    o.apply_batch2_args(args);
+    o.apply_level_args(args);
     o.fx.chorus_ext40 |= has("--chorus-ext40");
     // D410: the firmware reverb routines and the `kRvbAmt` laws are the default in both modes; the
     // opt-out restores the engine FDN reverb in both.
@@ -258,7 +261,7 @@ mod tests {
                 o.fx.mod_fx_laws
                     && o.fx.pump_clock_law
                     && !o.fx.pump_clock_kbd_restart
-                    && !o.fx.delay_loop_latency
+                    && o.fx.delay_loop_latency
                     && !o.fx.chorus_ext40
                     && o.fx.delay_ping_pong
                     && o.fx.compressor_response
@@ -521,12 +524,12 @@ mod tests {
     }
 
     #[test]
-    fn the_vibrato_law_flag_is_opt_in() {
+    fn the_vibrato_law_flag_is_on_by_default_and_has_a_legacy_opt_out() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
-        assert!(!o.synth_vibrato_law);
-        apply_legacy_flags(&mut o, &["--synth-vibrato-law".to_string()]);
         assert!(o.synth_vibrato_law);
+        apply_legacy_flags(&mut o, &["--legacy-synth-vibrato-law".to_string()]);
+        assert!(!o.synth_vibrato_law);
     }
 
     #[test]

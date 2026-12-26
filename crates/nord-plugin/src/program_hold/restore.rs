@@ -118,11 +118,12 @@ impl ProgramHold {
         };
         let exact = self.moved.exact.load(Relaxed);
         for e in table.iter().filter(|e| mask & e.group.bit() != 0) {
-            // Without the names, the whole group, except `Levels` (D328, below).
+            // Without the names, the whole group, except `Levels` (D328, below) and the
+            // parameters such a project could not have had ([`added_later`](super::added_later)).
             let moved = if exact {
                 e.restore.load(Relaxed)
             } else {
-                e.level == 0
+                e.level == 0 && !e.added_later
             };
             if moved {
                 e.moved.store(true, Relaxed);

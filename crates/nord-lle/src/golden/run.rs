@@ -187,6 +187,8 @@ pub fn run_engine_keys(
     if let Ok(spec) = std::env::var("NS4_LLE_STRIP_TX") {
         e.set_strip_tx(&crate::strip_tx::parse(&spec)?)?;
     }
+    // after the aliases and strip transmits, so the engine can refuse the combination
+    super::fw_routing::apply(world, &mut e)?;
     let pokes = super::dm_dump::pokes_from_env()?;
     let poke_at: Vec<usize> = {
         let names = e.node_names();

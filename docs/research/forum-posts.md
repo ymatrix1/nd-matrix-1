@@ -14,6 +14,7 @@ Links only: no usernames, post text or attachments.
 | <https://www.norduserforum.com/viewtopic.php?t=25610> | Stage 4 arpeggiator patterns (search snippet only) | A report that the factory arpeggio patterns cannot be edited | [synth-arp-patterns](synth-arp-patterns.md) |
 | <https://www.norduserforum.com/viewtopic.php?p=183703> | "Stage 4 Organ Programs?" (title from a search result) | The B3 Sound menu labels, names only | [midi-and-control](../specs/midi-and-control.md), `crates/nord-panel/src/menus/sound.rs` |
 | <https://www.norduserforum.com/viewtopic.php?p=183867#p183867> | Not stated. Supplied by the owner on 2026-12-24; the link carried a search highlight for "reverb" | Not read. Recording not stated | none yet |
+| <https://www.norduserforum.com/nord-stage-4-programs-ns4p-files-f33/ns4-organ-presets-t23897.html> | "NS4 organ presets" (from a search result; the site refused the fetch with 403) | Not read. A search summary mentions MP3 audio and programs, percussion included. Unverified candidate for single-note B3 and percussion | [orchestration-notes-2026-12](orchestration-notes-2026-12.md) s5 |
 
 ## Recording posts
 

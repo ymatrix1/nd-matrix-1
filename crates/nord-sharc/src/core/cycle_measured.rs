@@ -9,7 +9,8 @@
 //! (`timer.rs`), so it agrees only where the simulator does too; the `KNOWN_*` tables pin every
 //! case where it does not, as `(case, model, simulator)` (see
 //! `docs/research/sharc-stall-probes.md` and `sharc-cycle-costs.md`). Changing the model's timing
-//! must update these tables.
+//! must update these tables. The cause of every row still open with the costs on is in
+//! `cycle_causes.rs`.
 use super::probe_fixture::{measured, Fixture};
 use super::Core;
 
@@ -229,7 +230,7 @@ fn the_21571_branch_costs_are_cold_and_warm_pinned() {
 /// after `COMP` (+1), the loop set-up of a one-instruction loop (+1), the cold-pass `PM` read and
 /// dual read (+1 each), the `MODE2` write (+1) and the DAG register loads (+2). Branches, calls,
 /// returns, `RTI`, `POP PCSTK` and the warm dual read now agree exactly.
-const COSTED_21489: [(&str, u32, u32); 18] = [
+pub(super) const COSTED_21489: [(&str, u32, u32); 18] = [
     ("if eq jump taken", 8, 9),
     ("if ne jump not taken", 6, 7),
     ("lcntr 4 loop of 1", 6, 7),
@@ -253,7 +254,7 @@ const COSTED_21489: [(&str, u32, u32); 18] = [
 /// ADSP-21571 rows that still differ with the costs on. The warm second pass of `jump`, `jump (db)`,
 /// `call/rts`, `call (db)/rts (db)` and the dual read agree; the first (cold) pass is 4 (jump) or 1
 /// (call/rts) cycles above the model, and every IOP, L2, flag, mode, DAG and loop cost stays open.
-const COSTED_21571: [(&str, u32, u32); 45] = [
+pub(super) const COSTED_21571: [(&str, u32, u32); 45] = [
     ("jump next", 5, 9),
     ("jump (db) 2 nop", 5, 9),
     ("if eq jump taken", 7, 16),

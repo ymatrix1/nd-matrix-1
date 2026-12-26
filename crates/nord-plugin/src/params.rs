@@ -184,6 +184,14 @@ pub struct Stage4Params {
     #[nested(id_prefix = "fxz", group = "Layer FX Variation")]
     pub layer_fx_variation: crate::fx_variation_params::LayerFxVariationBank,
 
+    /// Per-layer Synth octave, osc envelope, detune and filter model.
+    #[nested(id_prefix = "syntht", group = "Synth Tone")]
+    pub synth_tone: crate::synth_tone_params::SynthToneBank,
+
+    /// KB ZONE of the seven layers.
+    #[nested(id_prefix = "zone", group = "KB Zones")]
+    pub zones: crate::zone_params::ZoneBank,
+
     // ==========================================
     // Organ Section
     // ==========================================
@@ -442,6 +450,8 @@ impl Default for Stage4Params {
             program_hold: hold,
             editor_state: crate::editor::default_editor_state(),
             layer_fx_variation: crate::fx_variation_params::LayerFxVariationBank::default(),
+            synth_tone: crate::synth_tone_params::SynthToneBank::default(),
+            zones: crate::zone_params::ZoneBank::default(),
             aftertouch: FloatParam::new(
                 "Aftertouch",
                 0.0,
@@ -679,11 +689,14 @@ impl Stage4Params {
 
         // The transport tempo is always the host's.
         engine.master_clock.bpm = self.master_bpm.value();
+        // So is the output limiter, a safety switch.
+        self.firmware.sync_limiter(engine);
         // So is the rack power: a bypass switch, never a part of a loaded program.
         self.layer_fx_extra.sync_rack_power(engine);
 
         if run(G::Layers) {
             self.sync_layers_and_splits(engine, gate);
+            self.zones.sync_gated(engine, gate);
         }
         if run(G::Firmware) {
             self.firmware.sync_gated(engine, gate);
@@ -707,6 +720,7 @@ impl Stage4Params {
         }
         if run(G::SynthLayers) {
             self.synth_layers.sync_gated(engine, gate);
+            self.synth_tone.sync_gated(engine, gate);
         }
         if run(G::ProgramArea) {
             self.program.sync_gated(engine, gate);
@@ -858,5 +872,23 @@ mod tests {
         assert!(ids.contains(&"fx_delay_mix_7".to_string()));
         assert!(ids.contains(&"fxsel_rev_model_7".to_string()));
         assert!(ids.contains(&"fxsel_mod1_type_1".to_string()));
+    }
+}
+
+#[cfg(test)]
+mod limiter_tests {
+    use super::*;
+    use crate::program_hold::Group;
+
+    #[test]
+    fn the_limiter_switch_drives_the_engine_under_a_firmware_hold() {
+        let mut p = Stage4Params::default();
+        p.firmware.output_limiter = BoolParam::new("l", false);
+        let mut engine = Box::new(Stage4Engine::new(48_000.0));
+        p.sync_to_engine(&mut engine);
+        engine.master_bus.limiter = true; // what `LoadJob::Firmware` writes
+        p.program_hold.hold(Group::FIRMWARE);
+        p.sync_to_engine(&mut engine);
+        assert!(!engine.master_bus.limiter);
     }
 }

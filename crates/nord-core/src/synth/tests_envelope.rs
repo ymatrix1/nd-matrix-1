@@ -137,7 +137,7 @@ fn test_synth_kb_track_and_14hz_floor() {
 }
 
 #[test]
-fn fw_pitch_decay_stops_at_half_the_peak_like_the_oracle_chain() {
+fn fw_pitch_decay_falls_to_the_note_like_the_full_machine() {
     let run = |fw: bool| {
         let mut s = SynthLayer::legacy(48_000.0);
         s.osc_env_to_pitch = true;
@@ -151,8 +151,32 @@ fn fw_pitch_decay_stops_at_half_the_peak_like_the_oracle_chain() {
         }
         s.voices.iter().find(|v| v.active).unwrap().oenv
     };
-    assert!((run(true) - 0.5).abs() < 1e-4, "{}", run(true));
-    assert!(run(false) < 0.01, "default decays to 0");
+    assert!(run(true) < 0.01, "{}", run(true));
+    assert!(run(false) < 0.01, "legacy decays to 0");
+}
+
+#[test]
+fn fw_pitch_decay_time_is_the_40_db_time_with_settled_rates() {
+    let after_decay_time = |settled: bool| {
+        let mut s = SynthLayer::legacy(48_000.0);
+        s.osc_env_to_pitch = true;
+        s.osc_env_fw_pitch = true;
+        s.settled_rates = settled;
+        s.osc_env_attack_sec = 0.0005;
+        s.osc_env_decay_sec = 0.5;
+        s.note_on(60, 100);
+        for _ in 0..24_000 {
+            s.render_frame();
+        }
+        s.voices.iter().find(|v| v.active).unwrap().oenv
+    };
+    // 40 dB down at the displayed time (a few attack samples shift it slightly)
+    let settled = after_decay_time(true);
+    assert!((settled - 0.01).abs() < 0.001, "{settled}");
+    assert!(
+        after_decay_time(false) < 0.006,
+        "the fitted tau falls faster"
+    );
 }
 
 /// Settled pitch factor of a voice with `osc_env_velocity` on: `v.oenv` is 1.0 (no decay), so the

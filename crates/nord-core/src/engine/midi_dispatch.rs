@@ -231,7 +231,7 @@ impl Stage4Engine {
         if let Some(i) = self.extern_index(layer) {
             // Crossfade gain scales the transmitted velocity; exactly 1.0 outside crossfades.
             let v = (f32::from(velocity) * gain).round().clamp(1.0, 127.0) as u8;
-            self.extern_note_on(i, note, v, route);
+            self.extern_key_on(i, note, v, route);
             return;
         }
         let positions = self.aux_positions(velocity, route);

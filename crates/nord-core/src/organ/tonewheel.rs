@@ -68,7 +68,10 @@ impl OrganLayer {
     fn sync_bank(&mut self, copies: bool) {
         self.tone_bank.select_alt(self.model == OrganModel::Pipe2);
         let fine = clamp_fine_tune(self.effective_fine_cents());
+        let pipe = matches!(self.model, OrganModel::Pipe1 | OrganModel::Pipe2);
+        let steps = self.pipe_steps.as_ref().filter(|_| pipe);
         if self.tone_bank.sample_rate() != self.sample_rate
+            || self.tone_bank.firmware_steps() != steps.is_some()
             || self.tone_bank.copies() != copies
             || self.synced_fine_cents != fine
         {
@@ -77,8 +80,13 @@ impl OrganLayer {
                 *f = wheel_hz(w, fine);
             }
             self.synced_fine_cents = fine;
-            self.tone_bank
-                .retune(&self.tonewheel_freqs_hz, self.sample_rate, copies);
+            let fs = self.sample_rate;
+            match steps {
+                Some(t) => self
+                    .tone_bank
+                    .retune_steps(fs, copies, |w, c| t.step(w, c, copies, fine, fs)),
+                None => self.tone_bank.retune(&self.tonewheel_freqs_hz, fs, copies),
+            }
         }
     }
 

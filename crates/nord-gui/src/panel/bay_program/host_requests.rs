@@ -58,7 +58,8 @@ impl ProgramUi {
         match pc_target(req, self.loc) {
             Some(PcTarget::Program(loc)) => {
                 self.screen = super::model::Screen::Home;
-                let cmds = self.select_loc(loc);
+                let mut cmds = self.leave_live();
+                cmds.extend(self.select_loc(loc));
                 self.quiet_pc = Some(loc.index());
                 cmds
             }
@@ -79,7 +80,9 @@ impl ProgramUi {
         }
         let loc = self.loc.step(delta);
         self.screen = super::model::Screen::Home;
-        self.select_loc(loc)
+        let mut cmds = self.leave_live();
+        cmds.extend(self.select_loc(loc));
+        cmds
     }
 }
 

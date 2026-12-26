@@ -1,8 +1,7 @@
 //! UI state for the ND Matrix 1 Modern Responsive VST interface.
 
 use crate::file_picker::{PendingPick, PickKind};
-use nord_panel::menus::Value as MenuValue;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LayoutMode {
@@ -21,7 +20,8 @@ impl LayoutMode {
             LayoutMode::Stacked => EffectiveLayout::Stacked,
             LayoutMode::Compact => EffectiveLayout::Compact,
             LayoutMode::Auto => {
-                if width >= 1680.0 {
+                // the four bays side by side need 2120 points plus margins (the Inline arm)
+                if width >= 2140.0 {
                     EffectiveLayout::Inline
                 } else if width >= 820.0 {
                     EffectiveLayout::Stacked
@@ -157,10 +157,15 @@ pub struct ModernUiState {
     pub expr_mode: ExprMode,
     pub aftertouch: f32,
     pub keybed_collapsed: bool,
+    /// Opt-in MIDI settings, off by default (D1573).
+    pub follow_midi_clock: bool,
+    pub extern_arp: bool,
 
     // Morph / Scene / Live / Transpose
     pub morph_assign_source: Option<u8>,
     pub scene_ii: bool,
+    /// Layer ON mask of the active scene as last seen (`track_scene`); `None` after a load.
+    pub scene_seen: Option<u8>,
     pub transpose: i8,
     pub bpm: f32,
     /// `Stage4PanelState::program_seq` last mirrored by `program_mirror.rs`.
@@ -168,15 +173,12 @@ pub struct ModernUiState {
     pub pedal_tap: bool,
 
     // Per-section strip state (zones, sustain, pitch stick, aux kb) + Piano/FX/Synth extras
-    pub organ_sus: bool,
-    pub organ_pb: bool,
     pub piano_sus: bool,
     pub piano_pb: bool,
     pub piano_soft_rel: bool,
     pub piano_dyn_comp: u8,
     pub piano_unison: u8,
     pub synth_sus: bool,
-    pub synth_pb: bool,
     /// Zone set, Aux KB flag and focus of every layer (see `zones.rs`).
     pub kb: super::zones::LayerKb,
     /// Synth bay values of layers B and C (layer A lives in the panel state).
@@ -191,6 +193,8 @@ pub struct ModernUiState {
     /// Layer A's pattern; B and C keep theirs in `synth_view`.
     pub arp_pattern: super::arp_pattern::ArpPattern,
     pub arp_run: bool,
+    /// Arpeggiator mode of layer A that Run switches back on.
+    pub arp_mode: nord_core::synth_types::ArpMode,
     pub arp_kb_sync: bool,
     pub arp_mst_clk: bool,
     pub arp_range_oct: u8,
@@ -207,15 +211,7 @@ pub struct ModernUiState {
     pub synth_vibrato_idx: usize,
     pub synth_priority_idx: usize,
 
-    // Effects secondary flags
-    pub fx_dly_pp: bool,
-    pub fx_dly_ana: bool,
-    pub fx_comp_fast: bool,
-    pub fx_rev_var: bool,
-    pub fx_rev_bright: bool,
-
     // Live menu item values for all 8 hardware Settings menus
-    pub menu_values: HashMap<&'static str, MenuValue>,
 
     // In-window overlays
     pub browser_open: bool,
@@ -291,21 +287,21 @@ impl ModernUiState {
             expr_mode: ExprMode::Wheels,
             aftertouch: 0.0,
             keybed_collapsed: false,
+            follow_midi_clock: false,
+            extern_arp: false,
             morph_assign_source: None,
             scene_ii: false,
             transpose: 0,
             bpm: 120.0,
             seen_program_seq: 0,
             pedal_tap: false,
-            organ_sus: true,
-            organ_pb: false,
             piano_sus: true,
             piano_pb: false,
-            piano_soft_rel: true,
-            piano_dyn_comp: 1,
+            piano_soft_rel: false,
+            piano_dyn_comp: 0,
             piano_unison: 0,
             synth_sus: true,
-            synth_pb: true,
+            scene_seen: None,
             kb: super::zones::LayerKb::default(),
             synth_view: [super::synth_view::SynthView::default(); 2],
             organ_view_b: super::layer_views::OrganView::default(),
@@ -313,27 +309,22 @@ impl ModernUiState {
             piano_view_b: super::layer_views::PianoView::default(),
             arp_pattern: Default::default(),
             arp_run: false,
-            arp_kb_sync: true,
-            arp_mst_clk: true,
-            arp_range_oct: 2,
-            osc_env_amt: 0.18,
-            mod_atk: 0.08,
-            mod_dec: 0.50,
+            arp_mode: nord_core::synth_types::ArpMode::Up,
+            arp_kb_sync: false,
+            arp_mst_clk: false,
+            arp_range_oct: 1,
+            osc_env_amt: 0.0,
+            mod_atk: 0.005,
+            mod_dec: 0.3,
             mod_to_pitch: false,
             lfo_shape_idx: 0,
             lfo_dest_idx: 0,
-            lfo_rate: 0.42,
-            lfo_amt: 0.22,
-            lfo_sync: true,
+            lfo_rate: (3.5 - 0.1) / 19.9,
+            lfo_amt: 0.0,
+            lfo_sync: false,
             synth_kb_hold: false,
-            synth_vibrato_idx: 1,
+            synth_vibrato_idx: 0,
             synth_priority_idx: 0,
-            fx_dly_pp: true,
-            fx_dly_ana: false,
-            fx_comp_fast: false,
-            fx_rev_var: false,
-            fx_rev_bright: false,
-            menu_values: HashMap::new(),
             browser_open: false,
             browser_scope: BrowserScope::All,
             browser_query: String::new(),
@@ -465,6 +456,8 @@ impl ModernUiState {
             self.save_target_id = None;
             self.save_overwrite_sound = true;
             self.save_name = prog_title.to_string();
+            // Another preset's notes must not end up on the new one.
+            self.save_notes.clear();
         }
         self.save_modal_open = true;
     }
@@ -590,6 +583,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn saving_another_program_starts_with_empty_notes() {
+        let mut m = ModernUiState::new(true);
+        m.save_notes = "note of another preset".to_string();
+        m.open_save_modal_for_current("A:11", "Factory");
+        assert!(m.save_notes.is_empty());
+    }
+
+    #[test]
     fn a_toast_reports_the_time_until_it_goes() {
         let mut m = ModernUiState::new(true);
         assert_eq!(m.toast_remaining(1.0), None);
@@ -616,7 +617,7 @@ mod tests {
 
     #[test]
     fn layout_mode_auto_switches_inline_stacked_and_compact() {
-        assert_eq!(LayoutMode::Auto.effective(1720.0), EffectiveLayout::Inline);
+        assert_eq!(LayoutMode::Auto.effective(2200.0), EffectiveLayout::Inline);
         assert_eq!(LayoutMode::Auto.effective(1280.0), EffectiveLayout::Stacked);
         assert_eq!(LayoutMode::Auto.effective(760.0), EffectiveLayout::Compact);
         assert_eq!(LayoutMode::Inline.effective(760.0), EffectiveLayout::Inline);

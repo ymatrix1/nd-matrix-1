@@ -7,6 +7,7 @@
 
 use super::*;
 use crate::sinc::{SincKernel, SincKernelSet};
+use crate::synth::sample_loop;
 use std::sync::OnceLock;
 
 /// Interpolator used by the `SAMPLES` oscillator.
@@ -58,6 +59,7 @@ impl SynthLayer {
     }
 
     #[inline]
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn render_sample_zone_stereo(
         kernels: &SincKernelSet,
         zone: &LoadedSynthSample,
@@ -66,6 +68,7 @@ impl SynthLayer {
         active: &mut bool,
         kernel_index: Option<usize>,
         deemphasis: bool,
+        mut fw_loop: Option<sample_loop::HeadAt<'_>>,
     ) -> (f32, Option<f32>) {
         // `Some(k)`: the firmware key rule (`sinc::key_rule`); `None`: the ASSUMED ratio rule.
         let kernel = match kernel_index {
@@ -84,7 +87,11 @@ impl SynthLayer {
         }
         let pcm_r = right.filter(|r| r.len() >= 2);
         let pos = *sample_pos;
-        if let (Some(ls), Some(le)) = (zone.loop_start, zone.loop_end) {
+        let looping = match fw_loop {
+            Some(_) => sample_loop::bounds(zone),
+            None => zone.loop_start.zip(zone.loop_end),
+        };
+        if let Some((ls, le)) = looping {
             let le_c = le.min(len);
             if le_c > ls {
                 let loop_len = (le_c - ls) as f64;
@@ -93,22 +100,36 @@ impl SynthLayer {
                 } else {
                     pos
                 };
-                let out_l =
-                    Self::sample_with_loop(kernel, pcm, wrapped, ls, le_c, zone.loop_crossfade);
-                let out_r = pcm_r.map(|r| {
+                let read = |x: &[f32], end: usize| match &fw_loop {
+                    Some(at) if SAMPLE_INTERPOLATION == SampleInterpolation::Sinc => {
+                        at.interpolate(kernel, x, wrapped, (ls, end))
+                    }
+                    _ => Self::sample_with_loop(kernel, x, wrapped, ls, end, zone.loop_crossfade),
+                };
+                let mut out_l = read(pcm, le_c);
+                let mut out_r = pcm_r.map(|r| {
                     let le_r = le_c.min(r.len());
                     if le_r > ls {
-                        Self::sample_with_loop(kernel, r, wrapped, ls, le_r, zone.loop_crossfade)
+                        read(r, le_r)
                     } else {
                         Self::interp_pcm(kernel, r, wrapped)
                     }
                 });
-                let next_pos = wrapped + step;
-                *sample_pos = if next_pos >= le_c as f64 {
-                    ls as f64 + (next_pos - le_c as f64) % loop_len
-                } else {
-                    next_pos
-                };
+                let mut next_pos = wrapped + step;
+                let wraps = next_pos >= le_c as f64;
+                if wraps {
+                    next_pos = ls as f64 + (next_pos - le_c as f64) % loop_len;
+                }
+                *sample_pos = next_pos;
+                if let Some(at) = &mut fw_loop {
+                    let (gain, audible) = at.gain(zone, wrapped);
+                    out_l *= gain;
+                    out_r = out_r.map(|r| r * gain);
+                    *active &= audible;
+                    if wraps || pos >= le_c as f64 {
+                        at.set_wrapped();
+                    }
+                }
                 return (out_l, out_r);
             }
         }
@@ -216,6 +237,7 @@ mod tests {
             &mut active,
             None,
             false,
+            None,
         );
         assert!(active && r.is_none() && l.is_finite());
         assert!((pos - 5.25).abs() < 1e-12);
@@ -237,6 +259,7 @@ mod tests {
                 &mut active,
                 idx,
                 false,
+                None,
             )
             .0
         };

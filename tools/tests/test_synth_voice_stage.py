@@ -97,7 +97,19 @@ def test_run_probes_fails_when_a_window_is_missing(monkeypatch):
         svs.run_probes(["runner"], [svs.GAIN])
 
 
-def test_build_world_links_images_and_writes_the_eeprom(tmp_path, monkeypatch):
+def test_link_or_copy_copies_where_symlinks_are_refused(tmp_path, monkeypatch):
+    def refuse(*_a, **_k):
+        raise OSError("symlinks need a privilege")
+
+    source = tmp_path / "image.bin"
+    source.write_bytes(b"img")
+    monkeypatch.setattr(svs.Path, "symlink_to", refuse)
+    svs.link_or_copy(source, tmp_path / "copy.bin")
+    assert (tmp_path / "copy.bin").read_bytes() == b"img"
+    assert not (tmp_path / "copy.bin").is_symlink()
+
+
+def test_build_world_places_images_and_writes_the_eeprom(tmp_path, monkeypatch):
     lle = tmp_path / "lle"
     for chip in ("FX", "ORG", "PNO", "SMP", "SY", "arm"):
         (lle / chip).mkdir(parents=True)
@@ -107,6 +119,6 @@ def test_build_world_links_images_and_writes_the_eeprom(tmp_path, monkeypatch):
     program.write_bytes(b"prog")
     monkeypatch.setattr(svs.mpe, "make_image", lambda e, p, name: e + p + name.encode())
     svs.build_world(tmp_path / "world", lle, program)
-    assert (tmp_path / "world" / "PNO" / "image.bin").is_symlink()
+    assert (tmp_path / "world" / "PNO" / "image.bin").read_bytes() == b"img"
     assert (tmp_path / "world" / "arm" / "eeprom.bin").read_bytes() == b"oldprogSome Program"
     assert (lle / "arm" / "eeprom.bin").read_bytes() == b"old"

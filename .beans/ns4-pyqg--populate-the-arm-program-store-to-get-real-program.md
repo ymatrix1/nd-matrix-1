@@ -39,3 +39,4 @@ Committing EEPROM images or firmware data.
 
 `crates/nord-lle/src/program_store.rs`: the record body is the `.ns4p` bytes `0x2C..` under the same CRC-32, so one backup program can replace the record of a local template image. The directory entry (more than one program, other locations) is still not decoded.
 
+2026-12-26 sweep: left: the directory entry for more than one program (`crates/nord-lle/src/program_store.rs` says not decoded). The other two parts of that box are met: Undo is key id 21 and the encoders edit values ([arm-oled-render](../docs/research/arm-oled-render.md) s16, s17).

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T08:00:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -42,3 +42,5 @@ Gates of design section 13 (thresholds are ASSUMED decision thresholds; none has
 
 ## 2026-12-23
 "Every lowerer a stub" is stale: lowering, executors, traces, idle v2 and native emitters exist under `crates/nord-arm/src/machine/sb/`, and `ns4-lle8` wired `run_sb_full` behind `EngineTiers` (opt-in). No gate G0 to G5 has a passing record, so all boxes stay open ([lle-realtime-gates](../docs/research/lle-realtime-gates.md): tiers exact on 3 budgets, G2 not measurable, loaded host).
+
+2026-12-26 sweep: left: every gate G0 to G5, the stop-rule review and the DECISIONS/ROADMAP entry. No new gate record; `sb-native` was unavailable and ARM0 G2 not measurable in [lle-realtime-gates](../docs/research/lle-realtime-gates.md).

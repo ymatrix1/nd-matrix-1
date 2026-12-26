@@ -1,11 +1,11 @@
 ---
 # ns4-lla5
 title: 'Clock domains: crystals and tick to pass ratio'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-11-28T19:41:19Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -28,3 +28,5 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 
 ## Out of Scope
 The HLE sample rate. Resampling to the host rate (`ns4-lla8`).
+
+2026-12-26 sweep: left: all criteria. `clock.rs` still tags the ratio inputs `ASSUMED` ([lle-assumption-audit](../docs/research/lle-assumption-audit.md) A05 added a cross-check test only); crystals, the pitch check of `F`, the arp-video tick measurement and the drift decision are open.

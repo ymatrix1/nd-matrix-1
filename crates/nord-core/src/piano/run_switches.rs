@@ -21,6 +21,11 @@ impl PianoLayer {
         self.firmware_harpsichord_touch = old.firmware_harpsichord_touch;
         self.firmware_soft_release = old.firmware_soft_release;
         self.firmware_release_time = old.firmware_release_time;
+        self.firmware_half_pedal = old.firmware_half_pedal;
+        self.firmware_deemphasis = old.firmware_deemphasis;
+        self.firmware_resonance_voices = old.firmware_resonance_voices;
+        self.resonance_tables = old.resonance_tables.clone();
+        self.resonance_tables_tried = old.resonance_tables_tried;
         self.firmware_shaped_release = old.firmware_shaped_release;
         self.shaped_tables = old.shaped_tables.clone();
         self.shaped_tables_tried = old.shaped_tables_tried;

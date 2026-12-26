@@ -67,7 +67,7 @@ impl OrganLayer {
         let drawbars = *self.active_drawbars();
         let gains: [f32; 9] =
             std::array::from_fn(|i| drawbar_gain_law(drawbars[i], self.drawbar_law));
-        let perc_on = self.percussion_env > 1e-4;
+        let perc_on = self.percussion_env > 1e-4 && self.percussion_partial_allowed();
         let perc_offset = if self.percussion_third_harmonic {
             19
         } else {

@@ -1,4 +1,4 @@
-//! Native ARM926EJ-S runtime for the Nord Stage 4 host firmware (`ns4-lle2`, D200).
+//! Native ARM926EJ-S runtime for the Nord Stage 4 host firmware (`ns4-lle2`, D245).
 //!
 //! * [`mem`]: sparse paged memory with per-page hook flags and auto-mapping.
 //! * [`cpu`]: ARMv5TE interpreter (ARM and Thumb state, CP15 stub).

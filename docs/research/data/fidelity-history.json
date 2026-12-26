@@ -1,0 +1,67 @@
+{
+  "programs_note": "The last row was measured before the default flips of 2026-12-23 and later, and between the two rows the method counted slightly different uses and rated a few features differently. It will be updated when the classification table is brought up to date. The split also depends on judgement calls: on the 2026-12-23 data the Verified share reads from 28 to 46 percent, depending on how the compressor and delay, and some of the reverbs, are rated.",
+  "programs": [
+    {
+      "date": "2026-11-15",
+      "verified": 1015,
+      "assumed": 5677,
+      "unmodelled": 119
+    },
+    {
+      "date": "2026-12-23",
+      "verified": 2627,
+      "assumed": 4074,
+      "unmodelled": 52
+    }
+  ],
+  "tags": [
+    {
+      "date": "2026-11-15",
+      "VERIFIED": 608,
+      "EMPIRICAL": 143,
+      "ASSUMED": 318
+    },
+    {
+      "date": "2026-11-22",
+      "VERIFIED": 699,
+      "EMPIRICAL": 159,
+      "ASSUMED": 349
+    },
+    {
+      "date": "2026-11-29",
+      "VERIFIED": 760,
+      "EMPIRICAL": 162,
+      "ASSUMED": 375
+    },
+    {
+      "date": "2026-12-06",
+      "VERIFIED": 794,
+      "EMPIRICAL": 166,
+      "ASSUMED": 379
+    },
+    {
+      "date": "2026-12-16",
+      "VERIFIED": 820,
+      "EMPIRICAL": 170,
+      "ASSUMED": 379
+    },
+    {
+      "date": "2026-12-22",
+      "VERIFIED": 1020,
+      "EMPIRICAL": 207,
+      "ASSUMED": 440
+    },
+    {
+      "date": "2026-12-24",
+      "VERIFIED": 1288,
+      "EMPIRICAL": 232,
+      "ASSUMED": 531
+    },
+    {
+      "date": "2026-12-25",
+      "VERIFIED": 1356,
+      "EMPIRICAL": 233,
+      "ASSUMED": 561
+    }
+  ]
+}

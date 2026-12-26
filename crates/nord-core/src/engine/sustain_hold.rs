@@ -2,9 +2,8 @@
 //! (`Stage4Engine::firmware_sustain_hold`, `--firmware-sustain-hold`): the half pedal holds, the
 //! sostenuto pedal holds, and sostenuto pressed on a fully pressed sustain pedal latches it.
 //!
-//! VERIFIED for synth layers: ARM run of OS v1.66 (`tools/arm_synth_sustain.py`,
-//! `docs/research/synth-sustped.md` s5). EMPIRICAL for organ layers: a one-off run whose script is
-//! not committed. The firmware holds on the ARM and sends the key-off word at pedal up. Pianos hold
+//! VERIFIED for synth and organ layers: ARM runs of OS v1.66 (`tools/arm_synth_sustain.py`,
+//! `docs/research/synth-sustped.md` s5 and s6). The firmware holds on the ARM and sends the key-off word at pedal up. Pianos hold
 //! by their own rules; Extern layers forward the pedal.
 
 use super::pedal_assign::TripleFunc;
@@ -57,8 +56,8 @@ impl Stage4Engine {
 
     /// Releases what the pedals of `layer` deferred, once nothing holds it any more.
     /// `was_full`: the pedal, or the sostenuto latch on it, was fully down until now, which a Synth layer under the firmware
-    /// rules releases differently (`SynthLayer::release_full_pedal`). ASSUMED: SUSTPED switched
-    /// off on a full pedal counts as that lift (not run on the ARM).
+    /// rules releases differently (`SynthLayer::release_full_pedal`). SUSTPED switched off on a
+    /// full pedal counts as that lift (VERIFIED, ARM run, `synth-sustped.md` s6).
     pub(super) fn release_lifted(&mut self, layer: LayerId, was_full: bool) {
         let synth = match layer {
             _ if !(was_full && self.firmware_sustain_hold) => return self.release_held(layer),
@@ -143,14 +142,17 @@ impl Stage4Engine {
     }
 
     /// SUSTPED off takes the pedals off a layer: its sostenuto capture and latch go with it.
-    /// ASSUMED (not run on the ARM): dropping a latch this way after the pedal has lifted is no
-    /// lift of its own, so a Mono layer may still return to a held key.
-    pub(super) fn drop_sostenuto_without_sustped(&mut self, layer: LayerId) {
+    /// Returns whether a latch was dropped, which releases like a full pedal's lift, also after
+    /// the pedal itself is up.
+    ///
+    /// VERIFIED (ARM run, `synth-sustped.md` s6): Mono priority Off releases without returning.
+    pub(super) fn drop_sostenuto_without_sustped(&mut self, layer: LayerId) -> bool {
         let idx = layer as usize;
-        if !self.pedals.sustped[idx] {
-            self.pedals.sost_captured[idx] = 0;
-            self.pedals.sost_latch[idx] = false;
+        if self.pedals.sustped[idx] {
+            return false;
         }
+        self.pedals.sost_captured[idx] = 0;
+        std::mem::replace(&mut self.pedals.sost_latch[idx], false)
     }
 
     /// Sounding notes of `layer` whose key is physically down on any channel.
@@ -379,6 +381,25 @@ mod tests {
         assert!(gated(&e, 60));
         e.panic();
         assert!(!gated(&e, 60));
+    }
+
+    #[test]
+    fn dropping_a_latch_after_the_pedal_is_up_releases_like_a_full_lift() {
+        let mut e = engine(true);
+        e.synth_a.mono = true;
+        key(&mut e, 67, true);
+        key(&mut e, 60, true);
+        pedal(&mut e, 64, 127);
+        pedal(&mut e, 66, 127);
+        pedal(&mut e, 64, 0);
+        key(&mut e, 60, false);
+        assert!(gated(&e, 60), "the latch holds it");
+        e.pedals.sustped[LAYER as usize] = false;
+        e.refresh_pedal_routing();
+        assert!(
+            !gated(&e, 60) && !gated(&e, 67),
+            "no return to the held key"
+        );
     }
 
     #[test]

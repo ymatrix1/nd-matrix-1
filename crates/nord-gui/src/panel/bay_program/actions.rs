@@ -271,6 +271,13 @@ impl ProgramUi {
         out
     }
 
+    /// Takes every snapshot reply that arrived (STORE, Live slot and preset saves).
+    pub fn accept_replies(&mut self) {
+        while let Ok((ticket, state)) = self.reply_rx.try_recv() {
+            self.accept_snapshot(ticket, state);
+        }
+    }
+
     /// Resolves a snapshot reply into the in-memory library.
     pub fn accept_snapshot(&mut self, ticket: u32, state: Box<nord_core::engine::ProgramState>) {
         let Some(pos) = self.pending.iter().position(|(t, _)| *t == ticket) else {

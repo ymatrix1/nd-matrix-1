@@ -4,9 +4,9 @@
 |---|---|
 | **`ARM0`** | Primary ARM microcontroller partition in the Nord Stage 4 firmware responsible for keybed scanning, OLED UI, USB/MIDI, program storage, and Morphing Matrix control. |
 | **`CBIN`** | *Clavia Binary* (`43 42 49 4E`), the 48-byte header container format used by all Nord Stage 4 preset and sample files (`.ns4p`, `.ns4y`, `.ns4o`, `.ns4n`, `.ns4l`, `.ns4t`, `.npno`, `.nsmp4`). |
-| **`DSPF`** | SHARC DSP firmware partition dedicated to per-layer Effects processing (`DSPFxCore1`) and Piano String Resonance. |
-| **`DSPO`** | SHARC DSP firmware partition (`DSPOrg`) dedicated to the 2-layer Organ physical modeling engine and Rotary Speaker simulation. |
-| **`DSPS`** | SHARC DSP firmware partition (`DSPSyn`) dedicated to the 3-layer Synth engine (derived from the Nord Wave 2). |
+| **`DSPF`** | SHARC DSP firmware partition dedicated to per-layer Effects processing (`DSPFxCore1`) and Piano String Resonance. The name comes from a memory-region label in a firmware flash tool, not from a DSP image ([ARCHITECTURE](ARCHITECTURE.md) section 4.2 lists the images). |
+| **`DSPO`** | SHARC DSP firmware partition (`DSPOrg`) dedicated to the 2-layer Organ physical modeling engine and Rotary Speaker simulation. The name comes from a memory-region label in a firmware flash tool, not from a DSP image ([ARCHITECTURE](ARCHITECTURE.md) section 4.2 lists the images). |
+| **`DSPS`** | SHARC DSP firmware partition (`DSPSyn`) dedicated to the 3-layer Synth engine (derived from the Nord Wave 2). The name comes from a memory-region label in a firmware flash tool, not from a DSP image ([ARCHITECTURE](ARCHITECTURE.md) section 4.2 lists the images). |
 | **Foldback** | Acoustic Hammond B3 wiring behavior where notes below the lowest tonewheel (`C1`) or above the highest tonewheel (#91) wrap back an octave rather than going silent or aliasing. |
 | **Layer Scene II** | Instant dual-scene toggle on the Nord Stage 4 that switches which combination of the 7 layers (`Organ A/B`, `Piano A/B`, `Synth A/B/C`) is active with a single button press. |
 | **Modal String Resonance** | Real-time DSP bank of tuned resonant filters excited by played notes whenever the sustain pedal is depressed or other keys are held undamped. |

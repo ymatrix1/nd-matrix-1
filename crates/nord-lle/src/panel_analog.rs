@@ -3,23 +3,23 @@
 //! (`docs/research/panel-analog-inputs.md`). The harness has no converter, so the byte stays
 //! until the next write.
 //!
-//! Ids are offset by [`BASE`] so that the placeholder parameter indices of the plugin bridge
-//! never turn a knob by accident.
+//! Ids are those of [`nord_core::lle_io::panel_pots`], offset by [`BASE`].
 
 use nord_arm::machine::Machine;
+use nord_core::lle_io::panel_pots::ANALOG_BASE;
 
 /// First id of this module. Panel pots are `BASE + 0..43`, the mod wheel is [`WHEEL`].
-pub const BASE: u16 = 0x8000;
+pub const BASE: u16 = ANALOG_BASE;
 /// ASSUMED: id of the mod wheel (a choice of this crate).
 pub const WHEEL: u16 = BASE + 0x100;
-/// ASSUMED: id of the Master Level pot is its firmware logical index 0 plus [`BASE`].
+/// VERIFIED: Master Level is the firmware's logical input 0.
 pub const MASTER_LEVEL: u16 = BASE;
 /// The sample of channel `n` of group `g` is byte `g * 8 + n`. VERIFIED for group 1, channels 0
-/// (Master Level) and 7 (mod wheel) on OS v1.66 (`tests/panel_analog_fw.rs`); ASSUMED for the
-/// others, read once from the firmware's reader map with no committed check.
+/// (Master Level) and 7 (mod wheel) on OS v1.66 (`tests/panel_analog_fw.rs`) and for the 43 pots
+/// by `tools/arm_panel_controls.py check`.
 const BUFFER: u32 = 0x8000_F800;
-/// ASSUMED beyond the first input: the 43 panel pots fill groups 1 to 7 in order with these
-/// counts, read once from the firmware's reader map with no committed check (research note s2).
+/// VERIFIED (OS v1.66, `tools/arm_panel_controls.py check`): the 43 panel pots fill groups 1 to
+/// 7 in order with these counts; a sample written at input `n` posts the event of id `n`.
 const POTS_PER_GROUP: [u16; 7] = [6, 8, 2, 6, 6, 7, 8];
 /// VERIFIED (`the_panel_wheel_sends_what_midi_cc1_sends`): `(group, channel)` of the mod wheel.
 const WHEEL_AT: (u32, u32) = (1, 7);
@@ -64,7 +64,7 @@ mod tests {
         assert_eq!(address(BASE + 42), Some(0x8000_F83F), "last pot");
         assert_eq!(address(BASE + 43), None);
         assert_eq!(address(WHEEL), Some(0x8000_F80F));
-        assert_eq!(address(7), None, "plugin placeholder ids");
+        assert_eq!(address(7), None, "not a pot id");
     }
 
     #[test]

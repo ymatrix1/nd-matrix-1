@@ -14,6 +14,7 @@
 //! ([`LleBridge::overflow_count`]), not waited on. Rings are built by [`LleBridge::active`] at
 //! initialisation.
 
+mod controls;
 pub mod fake;
 pub mod stamped;
 
@@ -73,6 +74,7 @@ pub struct LleBridge {
     /// Keeps the params alive for as long as `watched` points into them.
     bound: Option<Arc<Stage4Params>>,
     watched: Vec<ParamPtr>,
+    controls: Vec<controls::HostControl>,
     shadow: Vec<f32>,
 }
 
@@ -93,6 +95,7 @@ impl LleBridge {
             pump: None,
             bound: None,
             watched: Vec::new(),
+            controls: Vec::new(),
             shadow: Vec::new(),
         }
     }
@@ -186,7 +189,7 @@ impl LleBridge {
         true
     }
 
-    /// Starts watching every host parameter: later changes are forwarded as panel events. The
+    /// Starts watching every host parameter that is a panel pot: later changes are forwarded as panel events. The
     /// current values are the baseline, so nothing is sent for them. Allocates; call it from
     /// `initialize`. No-op unless active.
     pub fn bind_params(&mut self, params: &Arc<Stage4Params>) {
@@ -195,7 +198,11 @@ impl LleBridge {
         }
         // The bridge owns a clone, so the pointers below cannot outlive the parameters they read.
         self.bound = Some(Arc::clone(params));
-        self.watched = params.param_map().into_iter().map(|(_, p, _)| p).collect();
+        (self.watched, self.controls) = params
+            .param_map()
+            .into_iter()
+            .filter_map(|(id, p, _)| Some((p, controls::host_control(&id)?)))
+            .unzip();
         // SAFETY: the pointers belong to `params`; `self.bound` keeps it alive while they exist
         // (`bind_params` replaces both together). Read-only.
         self.shadow = self
@@ -226,21 +233,19 @@ impl LleBridge {
         }
     }
 
-    /// Forwards every parameter that moved since the last call as a panel event at offset 0.
-    /// Real-time safe.
+    /// Forwards every watched parameter that moved since the last call as a panel event at offset
+    /// 0. Real-time safe.
     ///
-    /// ASSUMED: the panel `id` is the parameter's index in `param_map()` and the value is
-    /// `unit_to_u16` of the normalised value. Placeholder until `ns4-lle5` provides the firmware
-    /// control ids and scales; what would confirm it: the ARM0 panel event table. The index is
-    /// not a stable contract (parameters may be added).
+    /// The `id` is the firmware's pot id (`lle_bridge/controls.rs`) and the value the pot travel.
     pub fn scan_params(&mut self) {
         let Some(tx) = self.tx.as_mut() else { return };
-        for (i, (ptr, old)) in self.watched.iter().zip(self.shadow.iter_mut()).enumerate() {
+        let watched = self.watched.iter().zip(&self.controls);
+        for ((ptr, control), old) in watched.zip(self.shadow.iter_mut()) {
             // SAFETY: see `bind_params`.
             let now = unsafe { ptr.unmodulated_normalized_value() };
             if now != *old {
                 *old = now;
-                if let Some(event) = panel_edit(PanelKind::Knob, i as u16, now) {
+                if let Some(event) = panel_edit(PanelKind::Knob, control.id, control.travel(now)) {
                     tx.push(Stamped { offset: 0, event });
                 }
             }

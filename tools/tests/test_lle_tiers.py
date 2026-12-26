@@ -39,6 +39,16 @@ def test_a_done_marker_of_another_tier_is_not_current(monkeypatch, tmp_path):
     assert lle_tiers.marker_current(mark)
 
 
+def test_a_per_job_marker_of_another_tier_does_not_finish_the_job(monkeypatch, tmp_path):
+    monkeypatch.delenv(lle_tiers.ENV, raising=False)
+    for tag in ("plain", "tap"):
+        (tmp_path / f"done_{tag}").write_text(lle_tiers.done_text())
+        assert tap.job_done(tmp_path, tag)
+    monkeypatch.setenv(lle_tiers.ENV, "interp")
+    assert not tap.job_done(tmp_path, "plain")
+    assert not tap.job_done(tmp_path, "tap")
+
+
 def test_the_census_does_not_hand_uop_renders_to_an_interp_resume(monkeypatch, tmp_path):
     exe = tmp_path / "lle_engine_run"
     exe.write_bytes(b"x")

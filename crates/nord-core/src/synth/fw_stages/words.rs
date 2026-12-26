@@ -151,7 +151,7 @@ impl FwStageState {
                 let (x, y) = multi_mix(self, dt, i_sy, spread_word(ctrl), w);
                 (w.gain * x, w.gain * y)
             }
-            FwStage::Super24 => super24_sample_words(&mut self.s24, dt, i_sy, ctrl, w),
+            FwStage::Super24(wave) => super24_sample_words(&mut self.s24, wave, dt, i_sy, ctrl, w),
             _ => {
                 let s = self.sample(stage, t, dt, freq_hz, ctrl);
                 (s, s)
@@ -260,7 +260,7 @@ mod tests {
         for (stage, c, v) in [
             (FwStage::Super, 6, 0),
             (FwStage::Super1, 6, 1),
-            (FwStage::Super24, 6, 3),
+            (FwStage::Super24(3), 6, 3),
             (FwStage::Multi, 5, 0),
             (FwStage::Multi, 5, 2),
         ] {
@@ -354,8 +354,8 @@ mod tests {
         std::mem::swap(&mut b.s24.phase, &mut b.s24.phase_y);
         let mut differ = false;
         for _ in 0..2000 {
-            let (x, y) = a.sample_words(FwStage::Super24, 0.0, 0.01, 440.0, 0.6, &w);
-            let (mx, my) = b.sample_words(FwStage::Super24, 0.0, 0.01, 440.0, 0.6, &mirrored);
+            let (x, y) = a.sample_words(FwStage::Super24(2), 0.0, 0.01, 440.0, 0.6, &w);
+            let (mx, my) = b.sample_words(FwStage::Super24(2), 0.0, 0.01, 440.0, 0.6, &mirrored);
             assert!((x - my).abs() < 1e-6 && (y - mx).abs() < 1e-6);
             differ |= (x - y).abs() > 1e-3;
         }

@@ -1,9 +1,11 @@
 //! Disk persistence for ND Matrix 1 Modern UI preferences:
 //! Favorites, User Presets, responsive LayoutMode, and per-app Audio Output Device (#739).
 
+use super::menu_persist::{StoredMidiInput, StoredValue};
 use super::state::{LayoutMode, ModernUiState, UserPresetEntry};
 use crate::audio::audio_devices::AudioDeviceChoice;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -54,6 +56,22 @@ pub struct ModernUiPrefs {
     /// Audio buffer size picked in the standalone's settings; `None` is the driver default.
     #[serde(default)]
     pub audio_buffer_frames: Option<u32>,
+    /// The performance footer (keybed) is hidden.
+    #[serde(default)]
+    pub keybed_hidden: bool,
+    /// MIDI input picked in the standalone's settings; `None` is the first port found.
+    #[serde(default)]
+    pub midi_input: Option<StoredMidiInput>,
+    /// Opt-in: an external MIDI clock sets the Master Clock (standalone, D1573).
+    #[serde(default)]
+    pub follow_midi_clock: bool,
+    /// Opt-in: the arpeggiator of an Extern layer drives the MIDI out (standalone, D1573).
+    #[serde(default)]
+    pub extern_arp: bool,
+    /// Settings menu items that differ from their default, by item id (standalone only; a
+    /// plugin's settings are host parameters).
+    #[serde(default)]
+    pub menu: BTreeMap<String, StoredValue>,
     pub favorites: Vec<String>,
     pub user_presets: Vec<StoredPreset>,
     pub next_user_seq: u32,
@@ -163,6 +181,11 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
         last_program_entry: modern.last_program_entry.clone(),
         audio_output_device: audio_device,
         audio_buffer_frames: modern.audio_buffer_frames,
+        keybed_hidden: modern.keybed_collapsed,
+        midi_input: None,
+        follow_midi_clock: modern.follow_midi_clock,
+        extern_arp: modern.extern_arp,
+        menu: BTreeMap::new(),
         favorites,
         user_presets,
         next_user_seq: modern.next_user_seq.max(1),
@@ -196,6 +219,7 @@ pub fn apply(prefs: &ModernUiPrefs, modern: &mut ModernUiState) -> AudioDeviceCh
         modern.ui_scale = prefs.ui_scale;
     }
     modern.light_mode = prefs.light_mode;
+    modern.keybed_collapsed = prefs.keybed_hidden;
     modern.window_size = sanitize_window_size(prefs.window_size);
     modern.window_pos = sanitize_window_pos(prefs.window_pos);
     if let Some(fw) = &prefs.firmware_path {
@@ -211,6 +235,8 @@ pub fn apply(prefs: &ModernUiPrefs, modern: &mut ModernUiState) -> AudioDeviceCh
     modern.extra_bank_paths = prefs.extra_library_paths.clone();
     modern.audio_buffer_frames = prefs.audio_buffer_frames;
     modern.auto_load_banks = prefs.auto_load_banks;
+    modern.follow_midi_clock = prefs.follow_midi_clock;
+    modern.extern_arp = prefs.extern_arp;
     modern.last_program_entry = prefs.last_program_entry.clone();
     apply_lists(prefs, modern);
     match &prefs.audio_output_device {
@@ -242,10 +268,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_opt_in_midi_settings_default_off_and_round_trip() {
+        let old: ModernUiPrefs = serde_json::from_str(
+            r#"{"layout":"auto","favorites":[],"user_presets":[],"next_user_seq":1,
+                "audio_output_device":null}"#,
+        )
+        .unwrap();
+        assert!(!old.follow_midi_clock && !old.extern_arp);
+        let mut modern = ModernUiState::new(true);
+        modern.follow_midi_clock = true;
+        modern.extern_arp = true;
+        let mut back = ModernUiState::new(true);
+        apply(&snapshot(&modern, None), &mut back);
+        assert!(back.follow_midi_clock && back.extern_arp);
+    }
+
+    #[test]
     fn prefs_round_trip_favorites_presets_layout_and_audio_device() {
         let mut s = ModernUiState::new(true);
         s.layout = LayoutMode::Stacked;
         s.light_mode = true;
+        s.keybed_collapsed = true;
         s.window_size = Some([1440.0, 920.0]);
         s.window_pos = Some([120.0, 80.0]);
         s.firmware_path_input = "/tmp/NordOS.exe".into();
@@ -268,6 +311,7 @@ mod tests {
         let choice = apply(&loaded, &mut restored);
         assert_eq!(restored.layout, LayoutMode::Stacked);
         assert!(restored.light_mode);
+        assert!(restored.keybed_collapsed);
         assert_eq!(restored.audio_buffer_frames, Some(512));
         assert_eq!(restored.window_size, Some([1440.0, 920.0]));
         assert_eq!(restored.window_pos, Some([120.0, 80.0]));

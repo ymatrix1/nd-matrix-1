@@ -21,7 +21,7 @@ Question: does the Rust engine reproduce what the firmware's Stage B resampler (
 ```text
 scenario file --sharc-ref--> oracle dump (CSV + WAV, metadata header)
                                    |                  \
-                                   |                   +--> sinc_ref (nord-core example) --> reference CSV
+                                   |                   +--> sinc_ref (nord-tools binary) --> reference CSV
                                    +---- ns4_oracle_compare.py <---------------------------------+
 ```
 

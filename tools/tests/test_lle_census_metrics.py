@@ -58,6 +58,20 @@ def test_flags_name_what_is_not_compared() -> None:
     assert cm.flags_of({"engines": ["piano"]}) == ""
 
 
+def test_flags_carry_the_oracle_limits_of_the_native_index() -> None:
+    row = {"engines": ["piano"], "oracle_limits": ["piano_to_rotary", "delay_full_wet"]}
+    assert cm.flags_of(row) == "piano_to_rotary delay_full_wet"
+
+
+def test_the_amp_limit_is_lifted_when_the_oracle_ran_the_fx_fir(tmp_path) -> None:
+    row = {"engines": ["synth"], "oracle_limits": ["synth_amp_model", "delay_full_wet"]}
+    assert cm.oracle_stamp(tmp_path) == ""
+    assert cm.flags_of(row) == "synth_amp_model delay_full_wet"
+    (tmp_path / "oracle.stamp").write_text("x.bin 00\nNS4_LLE_FX_FIR=1\n--sharc-tier uop")
+    assert cm.flags_of(row, cm.oracle_stamp(tmp_path)) == "delay_full_wet"
+    assert cm.flags_of(row, "NS4_LLE_FX_FIR=0") == "synth_amp_model delay_full_wet"
+
+
 def test_effect_table_reads_only_the_programs_with_one_effect_kind() -> None:
     rows = [
         dict(measured("a", fx_colour=2.0), fx="syn1:rvb syn2:rvb"),
@@ -100,3 +114,15 @@ def test_measure_writes_a_row_per_program_and_report_reads_it(tmp_path, capsys) 
     assert cm.main(["report", "--csv", str(out), "--top", "1"]) == 0
     text = capsys.readouterr().out
     assert "| group | programs |" in text and "### within limits (1)" in text
+
+
+def test_the_delay_limit_is_lifted_only_where_the_pru_path_ran() -> None:
+    row = {"engines": ["synth"], "oracle_limits": ["delay_full_wet"]}
+    assert cm.flags_of(row, "NS4_LLE_PRU_DELAY=1") == ""
+    piano = {"engines": ["piano"], "oracle_limits": ["delay_full_wet"]}
+    assert cm.flags_of(piano, "NS4_LLE_PRU_DELAY=1") == "delay_full_wet"
+
+
+def test_a_mixed_program_with_its_piano_is_flagged_as_the_gate_stand_in() -> None:
+    row = {"engines": ["piano", "synth"], "mixed_piano": True}
+    assert cm.flags_of(row) == "smp_gates_stand_in"

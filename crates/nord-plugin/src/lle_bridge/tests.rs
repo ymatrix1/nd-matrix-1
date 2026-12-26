@@ -181,7 +181,7 @@ fn moved_parameters_become_panel_events_and_unmoved_ones_do_not() {
     b.scan_params();
     assert!(ends.events.pop().is_none(), "baseline is the current value");
     // nih-plug has no public setter outside a host context, so make the stored baseline of the
-    // first parameter differ from its live value: the same state as "the host moved it".
+    // first watched pot differ from its live value: the same state as "the host moved it".
     let idx = 0;
     let live = b.shadow[idx];
     b.shadow[idx] = if live < 0.5 { 1.0 } else { 0.0 };
@@ -190,11 +190,31 @@ fn moved_parameters_become_panel_events_and_unmoved_ones_do_not() {
     assert_eq!(got.offset, 0);
     assert!(matches!(
         got.event,
-        LleEvent::Panel(nord_core::lle_io::PanelEvent::Analog { id, value }) if id as usize == idx && value == nord_core::lle_io::translate::unit_to_u16(live)
+        LleEvent::Panel(nord_core::lle_io::PanelEvent::Analog { id, value }) if id == b.controls[idx].id && value == nord_core::lle_io::translate::unit_to_u16(live)
     ));
     assert!(ends.events.pop().is_none());
     b.scan_params();
     assert!(ends.events.pop().is_none(), "unchanged value is not resent");
+}
+
+#[test]
+fn a_moved_drawbar_is_forwarded_with_the_inverted_sample() {
+    let params = Arc::new(Stage4Params::default());
+    let mut b = LleBridge::active(64);
+    let mut ends = b.take_engine_ends().unwrap();
+    b.bind_params(&params);
+    let id = nord_core::lle_io::panel_pots::pot_id("Drawbar 1").unwrap();
+    let i = b.controls.iter().position(|c| c.id == id).unwrap();
+    assert_eq!(b.shadow[i], 1.0, "drawbar_1_16 starts pulled out (8)");
+    b.shadow[i] = 0.0;
+    b.scan_params();
+    let got = ends.events.pop().expect("one panel event");
+    // position 8 is sample 0 on the firmware's converter
+    assert_eq!(
+        got.event,
+        LleEvent::Panel(nord_core::lle_io::PanelEvent::Analog { id, value: 0 })
+    );
+    assert!(ends.events.pop().is_none());
 }
 
 #[test]

@@ -98,6 +98,20 @@ pub fn write_frames(core: &mut Core, base: u32, frames: &[Frame]) {
     }
 }
 
+/// Keeps frames 0 and 2 of the 4 output frames of an FX pass: its output is at twice the frame
+/// rate and the host runs at the frame rate (`docs/research/fx-synth-input-rate.md`). No
+/// allocation.
+///
+/// ASSUMED: every second sample, unfiltered, as the voice buses are reduced today (D1317). The
+/// hardware sends the DAC all 4; no 2:1 filter is identified. Confirm with a capture above 16 kHz.
+pub fn halve_output(out: &mut Vec<Frame>) {
+    let kept = out.len().div_ceil(2);
+    for k in 1..kept {
+        out[k] = out[2 * k];
+    }
+    out.truncate(kept);
+}
+
 /// Extra block offsets the FX input frames are copied to (`NS4_LLE_FX_DUP=0x28,0x50`, hex word
 /// offsets from the input base; unset or malformed items give none).
 ///
@@ -152,6 +166,8 @@ pub struct CoreNode {
     voice: Option<VoiceTap>,
     /// The main input block is left to someone else (`BusNode::detach_input`).
     detached: bool,
+    /// The firmware pass rate (`BusNode::set_fx_fw_rate`), off by default.
+    fw_rate: bool,
 }
 
 impl CoreNode {
@@ -166,6 +182,7 @@ impl CoreNode {
             next_msg: 0,
             voice: None,
             detached: false,
+            fw_rate: false,
         }
     }
 }
@@ -184,7 +201,11 @@ impl BusNode for CoreNode {
     }
 
     fn every(&self) -> u32 {
-        self.every
+        if self.fw_rate {
+            1
+        } else {
+            self.every
+        }
     }
 
     fn core_mut(&mut self) -> Option<&mut Core> {
@@ -204,6 +225,12 @@ impl BusNode for CoreNode {
             }
             None => false,
         }
+    }
+
+    fn set_fx_fw_rate(&mut self, on: bool) -> bool {
+        let fx = self.job.fx.is_some();
+        self.fw_rate = on && fx;
+        fx
     }
 
     fn set_voice_tap(&mut self, on: bool) -> bool {
@@ -275,6 +302,9 @@ impl BusNode for CoreNode {
                 f[0] += v[0];
                 f[1] += v[1];
             }
+        }
+        if self.fw_rate {
+            halve_output(out);
         }
         Ok(())
     }
@@ -475,6 +505,44 @@ mod tests {
         assert_eq!(core.dm_read(0xC_0237), Ok((-0.2f32).to_bits()));
         assert_eq!(core.dm_read(0xC_023E), Ok(0.3f32.to_bits()));
         assert_eq!(core.dm_read(0xC_0241), Ok((-0.4f32).to_bits()));
+    }
+
+    #[test]
+    fn halving_keeps_frames_0_and_2_of_a_pass() {
+        let mut out = vec![[0.0, 1.0], [2.0, 3.0], [4.0, 5.0], [6.0, 7.0]];
+        halve_output(&mut out);
+        assert_eq!(out, [[0.0, 1.0], [4.0, 5.0]]);
+        let mut none = Vec::new();
+        halve_output(&mut none);
+        assert!(none.is_empty());
+    }
+
+    #[test]
+    fn only_an_fx_node_takes_the_firmware_rate_and_then_runs_every_tick() {
+        let node = |fx: bool| {
+            let mut j = job("n", 0xB_00E2);
+            j.fx = fx.then(|| FxDrive::new(FX2));
+            CoreNode::new(j, None, tone_like_tap(), 2)
+        };
+        let mut plain = node(false);
+        assert!(!plain.set_fx_fw_rate(true));
+        assert_eq!(plain.every(), 2);
+        let mut fx = node(true);
+        assert_eq!(fx.every(), 2, "off by default");
+        assert!(fx.set_fx_fw_rate(true));
+        assert_eq!(fx.every(), 1);
+        assert_eq!(fx.run_pass(&[]).unwrap().len(), 2, "4 output frames to 2");
+        assert!(fx.set_fx_fw_rate(false));
+        assert_eq!(fx.every(), 2);
+        assert_eq!(fx.run_pass(&[]).unwrap().len(), 4);
+    }
+
+    fn tone_like_tap() -> OutTap {
+        OutTap::Block {
+            base: 0xB_0300,
+            frames: 4,
+            sign: 1.0,
+        }
     }
 
     /// Source core (frames pre-written in its pass buffer) -> FX-like sink core with an input

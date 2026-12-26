@@ -1,6 +1,7 @@
 //! Tests of the Bass key-down / key-up port (`b3_bass_alloc.rs`).
 
 use super::super::b3_bass_tables::AllocTables;
+use super::super::b3_voice_pool::{IDLE, OUT_BUS, VOICES, VOICE_A};
 use super::*;
 use crate::engine::TonewheelMode;
 
@@ -30,7 +31,7 @@ fn words(w: &Writes, at: u32) -> Vec<u32> {
 fn a_key_down_takes_one_voice_per_partial_and_writes_its_sums() {
     let mut a = alloc();
     let w = on(&mut a, 36, 1_000_000);
-    let owners = a.voices.iter().filter(|v| v.owner.is_some()).count();
+    let owners = a.pool.voices.iter().filter(|v| v.owner.is_some()).count();
     assert_eq!(owners, 8);
     // window 1 holds the 16' sums, window 2 the 8' sums, both with their gain words
     assert_eq!(words(&w, 0x9_51FD).len(), 1);
@@ -54,9 +55,9 @@ fn a_key_down_takes_one_voice_per_partial_and_writes_its_sums() {
 fn a_release_after_the_start_takes_the_voice_of_the_partial() {
     let mut a = alloc();
     on(&mut a, 36, 1_000_000);
-    let before = a.voices;
+    let before = a.pool.voices;
     let w = off(&mut a, 36, 2_000_000);
-    for (now, was) in a.voices.iter().zip(before) {
+    for (now, was) in a.pool.voices.iter().zip(before) {
         assert_eq!(now.owner, was.owner, "the same voices");
         if now.owner.is_some() {
             assert!(now.releasing);
@@ -75,13 +76,14 @@ fn a_release_before_the_delayed_start_only_silences_the_voice() {
     // the second partial of each item waits 40 ticks here (synthetic contact row), half of it
     let w = off(&mut a, 36, 1_000_001);
     let cancelled = a
+        .pool
         .voices
         .iter()
         .filter(|v| !v.live && v.owner.is_some())
         .count();
     assert!(cancelled > 0, "delayed voices are cancelled");
     assert!(w.iter().filter(|x| x.1 == IDLE).count() >= cancelled);
-    let releasing = a.voices.iter().filter(|v| v.releasing).count();
+    let releasing = a.pool.voices.iter().filter(|v| v.releasing).count();
     assert_eq!(cancelled + releasing, 8);
 }
 
@@ -92,7 +94,8 @@ fn a_busy_pool_steals_the_newest_allocation() {
     on(&mut a, 48, 1_000_001);
     on(&mut a, 60, 1_000_002); // 24 partials, 20 voices
     let of = |key: u8| {
-        a.voices
+        a.pool
+            .voices
             .iter()
             .filter(|v| v.owner.is_some_and(|o| o.1 == key))
             .count()
@@ -105,10 +108,10 @@ fn a_busy_pool_steals_the_newest_allocation() {
 fn a_drawbar_change_rewrites_the_sums_of_held_keys_without_voices() {
     let mut a = alloc();
     on(&mut a, 36, 1_000_000);
-    let voices = a.voices;
+    let voices = a.pool.voices;
     let mut w = Writes::new();
     a.set_drawbars(0, 8, &mut |at, v| w.push((at, v)));
-    assert_eq!(a.voices, voices);
+    assert_eq!(a.pool.voices, voices);
     // 16' off: window 1 is empty, window 2 keeps the parts of the 8' drawbar
     assert_eq!(words(&w, 0x9_51FD), vec![0]);
     assert_ne!(words(&w, 0x9_524D), vec![0]);
@@ -128,7 +131,7 @@ fn silence_sends_every_voice_to_the_idle_bus_and_frees_it() {
     assert_eq!(w.len(), VOICES);
     assert!(w.iter().all(|x| x.1 == IDLE));
     assert_eq!(words(&w, VOICE_A + 8), vec![IDLE]);
-    assert!(a.voices.iter().all(|v| v.owner.is_none()));
+    assert!(a.pool.voices.iter().all(|v| v.owner.is_none()));
 }
 
 #[test]

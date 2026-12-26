@@ -88,7 +88,7 @@ Chord run on the "earlier prefix" state of [organ-oracle-audio](organ-oracle-aud
 2. Settle the organ level `L` and the weight scale (OQ19) and re-check the organ / synth ratio of Space Drama II (fit: organ about 9.3 dB too hot).
 3. Run the Pipe key-down chords through `sharc-pass` with the full boot log (`tools/arm_bulk_tables.py`, [arm-bulk-tables](arm-bulk-tables.md)) and compare the lines again, to confirm the sentinel words do not touch the Pipe bank.
 4. Widen reverb and mod2 stereo against the 0.74 width (fx lane); re-measure the clip with synth and organ FX separately.
-5. Optional: step the wheels from the ARM increment words (`fracmul(inc, 0x3FA02A00)`) to make the time-domain match bit-exact and remove the 0.35 cent anchor offset; this moves every Pipe sample by less than one cent and needs a `render_hash` update under D22.
+5. Done, opt-in: `--pipe-steps on` steps the wheels from the ARM increment words and Fine Tune table read from the OS update file (`organ/pipe_steps.rs`, spec 3.1.1; `render_hash` unchanged).
 
 ## Reproduce
 

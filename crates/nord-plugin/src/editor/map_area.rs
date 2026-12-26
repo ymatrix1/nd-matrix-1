@@ -16,6 +16,25 @@ use nord_gui::audio::{OrganEdit, PianoEdit, ANGLE_NARROW_DEG, ANGLE_WIDE_DEG};
 const ORGAN_FIRST: u8 = 1;
 const PIANO_PEDAL_FIRST: u8 = 3;
 const PIANO_FIRST: u8 = 1;
+/// First slot of each area in the seven-layer numbering of `zone_kb_*` and [`aux_kb`].
+const ORGAN_SLOT: u8 = 1;
+const PIANO_SLOT: u8 = 3;
+pub(super) const SYNTH_SLOT: u8 = 5;
+/// Stands for the Aux KB flag of one of the seven layers. The host keeps the flags as one bit
+/// mask per area, so the sink turns this into the `auxkb_*` writes (`sink::route_aux_kb`).
+pub(super) const AUX_KB_LAYER: &str = "auxkb_layer";
+
+/// KB ZONE of layer slot `1..=7`; an empty set does not exist.
+pub(super) fn zone(out: &mut Vec<W>, slot: u8, leds: u8) {
+    if leds & 0b1111 != 0 {
+        out.push(W::layer("zone_kb", slot, f32::from(leds & 0b1111)));
+    }
+}
+
+/// Aux KB LED of layer slot `1..=7`.
+pub(super) fn aux_kb(out: &mut Vec<W>, slot: u8, on: bool) {
+    out.push(W::layer(AUX_KB_LAYER, slot, flag(on)));
+}
 
 /// Host scanner index (`organ_params::scanner_from_index`): Off, V1..V3, C1..C3.
 fn scanner_index(m: ScannerMode) -> f32 {
@@ -129,13 +148,10 @@ pub(super) fn map_organ(e: &OrganEdit, out: &mut Vec<W>) {
             out.push(W::global("organ_perc_fast", flag(fast)));
             out.push(W::global("organ_perc_third", flag(third)));
         }
-        // SYNC is a momentary trigger (`organz_sync_{n}`) and the zone / aux assignments are
-        // engine-only (`engine:` bindings); none has a writable host value, so they stay dimmed.
-        OrganEdit::SyncPreset
-        | OrganEdit::Zone { .. }
-        | OrganEdit::AuxKb { .. }
-        | OrganEdit::Drawbars { .. }
-        | OrganEdit::Percussion { .. } => {}
+        OrganEdit::Zone { layer, leds } => zone(out, ORGAN_SLOT + layer.min(1), leds),
+        OrganEdit::AuxKb { layer, on } => aux_kb(out, ORGAN_SLOT + layer.min(1), on),
+        // SYNC is a momentary trigger (`organz_sync_{n}`): no writable host value.
+        OrganEdit::SyncPreset | OrganEdit::Drawbars { .. } | OrganEdit::Percussion { .. } => {}
         OrganEdit::Pstick { layer, on } => {
             out.push(W::layer("ped_pstick", ORGAN_FIRST + layer.min(1), flag(on)))
         }
@@ -206,6 +222,14 @@ pub(super) fn map_piano(e: &PianoEdit, out: &mut Vec<W>) {
         )),
         PianoEdit::StringRes(on) => out.push(W::global("piano_string_res", flag(on))),
         PianoEdit::PedalNoise(on) => out.push(W::global("piano_pedal_noise", flag(on))),
+        PianoEdit::LayerAcoustics {
+            string_res,
+            pedal_noise,
+            ..
+        } => {
+            out.push(W::global("piano_string_res", flag(string_res)));
+            out.push(W::global("piano_pedal_noise", flag(pedal_noise)));
+        }
         PianoEdit::SoftRelease { layer, on } => {
             out.push(W::layer("pianox_soft_release", n(layer), flag(on)))
         }
@@ -230,8 +254,10 @@ pub(super) fn map_piano(e: &PianoEdit, out: &mut Vec<W>) {
         }
         // The scene mask has no host parameter (the host has per-layer enable switches only).
         PianoEdit::SceneMask(_) => {}
-        // KB zones and the aux-KB assignment are engine-only (`engine:` bindings).
-        PianoEdit::Zone { .. } | PianoEdit::AuxKb { .. } => {}
+        PianoEdit::Zone { layer, leds } => zone(out, PIANO_SLOT + layer.min(1), leds),
+        PianoEdit::AuxKb { layer, on } => aux_kb(out, PIANO_SLOT + layer.min(1), on),
+        // No host parameter holds the Clav rocker value (D1573).
+        PianoEdit::LayerRocker { .. } => {}
     }
 }
 

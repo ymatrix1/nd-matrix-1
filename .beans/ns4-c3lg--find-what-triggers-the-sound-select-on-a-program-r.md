@@ -4,7 +4,7 @@ title: Find what triggers the sound select on a program recall (OQ49)
 status: in-progress
 type: task
 created_at: 2026-11-29T06:03:58Z
-updated_at: 2026-11-29T06:03:58Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-gqyu
@@ -32,3 +32,5 @@ A program recall binds its sound without the harness calling select, so any pian
 ## Summary of Changes
 
 Added `Hook::Capture` (bounded r0..r3 capture at a return site) and probe watch entries for the three select callers and the lookup/read epilogues, with tests. Reproduced on A:52: 16 lookup and 18 read returns, all r0 = 0 (meaning unknown), select callers and loader dispatch never reached. Withdrew "returns nothing" and the Flash claim (ASSUMED, wrong manual). OQ49 stays open, so this bean stays in progress.
+
+2026-12-26 sweep: left: criteria 2 and 3. [ffs-mount](../docs/research/ffs-mount.md) s1 and s8 decode the flash filesystem, the lookup and the select gate, but the storage medium is still `ASSUMED` and OQ49 still lists the recall event that reaches select as open.

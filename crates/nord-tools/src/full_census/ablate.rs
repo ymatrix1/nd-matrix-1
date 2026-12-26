@@ -1,12 +1,13 @@
-//! Ablated copies of a program file: one synth sub-system off, so both sides of the full-sound
+//! Ablated copies of a program file: one synth sub-system or the organ rotary off, so both sides of the full-sound
 //! census render the same program without it. The part of a gap that leaves with the sub-system
 //! belongs to it. Offline tooling only.
 
 use super::synth_on;
 use nord_core::cbin::{CbinFile, MorphDeltas, ProgramDecoded, SynthLayerDecoded};
 
-/// The sub-systems [`ablated_program_bytes`] can switch off on every synth layer.
-pub const ABLATIONS: [&str; 3] = ["filter", "unison", "mod"];
+/// What [`ablated_program_bytes`] can switch off: a sub-system of every synth layer, or the organ's
+/// rotary (`rotary`, which leaves the organ source and its own processor).
+pub const ABLATIONS: [&str; 4] = ["filter", "unison", "mod", "rotary"];
 
 fn ablate(layer: &mut SynthLayerDecoded, kind: &str) -> Result<(), String> {
     match kind {
@@ -27,16 +28,20 @@ fn ablate(layer: &mut SynthLayerDecoded, kind: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// `bytes` of a `.ns4p` with sub-system `kind` ([`ABLATIONS`]) off on all three synth layers.
+/// `bytes` of a `.ns4p` with `kind` ([`ABLATIONS`]) off.
 pub fn ablated_program_bytes(bytes: &[u8], kind: &str) -> Result<Vec<u8>, String> {
     let file = CbinFile::parse(bytes).map_err(|e| e.to_string())?;
     let mut p: ProgramDecoded = file.decode_program().map_err(|e| e.to_string())?;
-    for layer in [
-        &mut p.synth.layer_a,
-        &mut p.synth.layer_b,
-        &mut p.synth.layer_c,
-    ] {
-        ablate(layer, kind)?;
+    if kind == "rotary" {
+        p.organ.rotary_enabled = false;
+    } else {
+        for layer in [
+            &mut p.synth.layer_a,
+            &mut p.synth.layer_b,
+            &mut p.synth.layer_c,
+        ] {
+            ablate(layer, kind)?;
+        }
     }
     Ok(p.to_cbin_file_like(&file)
         .map_err(|e| e.to_string())?
@@ -89,6 +94,18 @@ mod tests {
         let m = layer_a(&ablated_program_bytes(&src, "mod").unwrap());
         assert!(m.filter_on && m.unison == 2 && m.lfo_amount == 0.0);
         assert!(ablated_program_bytes(&src, "nope").is_err());
+    }
+
+    #[test]
+    fn the_rotary_ablation_switches_only_the_organ_rotary_off() {
+        let mut p = ProgramDecoded::default();
+        p.organ.rotary_enabled = true;
+        p.synth.layer_a.unison = 2;
+        let src = p.to_cbin_file(1, 2).unwrap().to_bytes();
+        let out = ablated_program_bytes(&src, "rotary").unwrap();
+        let out = CbinFile::parse(&out).unwrap().decode_program().unwrap();
+        assert!(!out.organ.rotary_enabled);
+        assert_eq!(out.synth.layer_a.unison, 2);
     }
 
     #[test]

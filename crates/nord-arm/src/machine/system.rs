@@ -31,6 +31,7 @@ impl Machine {
             self.bus.poll.mode = mode;
         }
         self.install_boot_stubs();
+        self.irq_defer = super::irq::defer_from(std::env::var_os(super::irq::DEFER_ENV));
         // the panel link needs the display routines unstubbed (arm_boot_full.install_ui_stubs)
         self.hooks.remove(&self.layout.event_insert);
         self.hooks.remove(&self.layout.text_measure);

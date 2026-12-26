@@ -32,3 +32,5 @@ Use the engine's Output menu in a DAW: send a source to a second stereo track, a
 - New `crates/nord-plugin/src/audio_out.rs`: layouts plus `render_main`, `render_main_aux`, `render_mono`; `process()` in `lib.rs` uses them. The single-bus path renders `render_frame` as before.
 - New `crates/nord-plugin/tests/aux_outputs.rs`: bit-identity, routed and silent aux, allocator count with the aux port.
 - Docs: daw-plugin.md, effects-and-routing.md, HOST_COMPATIBILITY.md, ROADMAP.md.
+
+2026-12-26 sweep: left: layout selection, aux track routing and 3-4 audio in a DAW ([HOST_COMPATIBILITY](../docs/HOST_COMPATIBILITY.md) 7.8: not verified).

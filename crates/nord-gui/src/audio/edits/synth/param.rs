@@ -174,13 +174,16 @@ impl SynthParam {
             P::LfoShape(s) => l.lfo_shape = s,
             P::LfoDest(d) => l.lfo_dest = d,
             P::LfoRate(hz) => {
-                // the user's rate frees a program's Master Clock synced LFO
+                // ASSUMED (project choice, D1558): the user's rate frees a program's Master Clock
+                // synced LFO. A synced LFO takes its division from this knob on the instrument
+                // (the morph path), which this edit does not model. A hardware check would confirm it.
                 l.lfo_clock_bin = None;
                 l.lfo_rate_hz = hz.clamp(0.05, 40.0);
             }
             P::LfoAmount(a) => l.lfo_amount = a.clamp(0.0, 1.0),
             P::LfoClockSync(b) => {
-                // Sync off also frees a program's synced LFO, which never set the host flag
+                // ASSUMED (D1558): Sync off also frees a program's synced LFO, which never set the
+                // host flag
                 if !b {
                     l.lfo_clock_bin = None;
                 }

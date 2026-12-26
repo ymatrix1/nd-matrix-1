@@ -4,10 +4,35 @@
 //! The engine side is `Stage4Engine::load_section_preset` (`ProgramEdit::LoadPreset`).
 
 use super::state::Stage4PanelState;
-use nord_core::cbin::SectionPreset;
+use crate::panel::ui_state::fx::ChainUi;
+use nord_core::cbin::{FxDecoded, SectionPreset};
 use nord_core::morph::LayerId;
 
 impl Stage4PanelState {
+    /// The Effects bay's chains of the layers the preset loads (`Stage4Engine::load_section_preset`).
+    fn mirror_preset_fx(&mut self, preset: &SectionPreset, single: Option<LayerId>) {
+        let blocks: Vec<(usize, &FxDecoded)> = match preset {
+            SectionPreset::Organ(o) => vec![(0, &o.fx)],
+            SectionPreset::Piano(p) => match single {
+                Some(LayerId::PianoB) => vec![(2, &p.fx_a)],
+                Some(_) => vec![(1, &p.fx_a)],
+                None => vec![(1, &p.fx_a), (2, &p.fx_b)],
+            },
+            SectionPreset::Synth(s) => match single {
+                Some(LayerId::SynthB) => vec![(4, &s.fx_a)],
+                Some(LayerId::SynthC) => vec![(5, &s.fx_a)],
+                Some(_) => vec![(3, &s.fx_a)],
+                None => vec![(3, &s.fx_a), (4, &s.fx_b), (5, &s.fx_c)],
+            },
+        };
+        for (slot, fx) in blocks {
+            let chain = &mut self.fx_ui.chains[slot];
+            let rack_on = chain.rack_on;
+            *chain = ChainUi::from_decoded(fx);
+            chain.rack_on = rack_on;
+        }
+    }
+
     /// Mirrors a loaded preset onto the panel. `single` is the layer a single-layer preset went
     /// to (Piano A / B, Synth A / B / C); the shared panel controls follow layer A of a section.
     pub fn apply_section_preset(&mut self, preset: &SectionPreset, single: Option<LayerId>) {
@@ -22,6 +47,7 @@ impl Stage4PanelState {
                 None => self.synth_sample_picks = [false; 2],
             }
         }
+        self.mirror_preset_fx(preset, single);
         match preset {
             SectionPreset::Organ(o) => {
                 self.organ_a_active = o.layer_a_enabled;

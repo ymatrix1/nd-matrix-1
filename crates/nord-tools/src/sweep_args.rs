@@ -114,6 +114,18 @@ mod tests {
     }
 
     #[test]
+    fn every_flip_batch_2_opt_out_is_known() {
+        for flag in [
+            "--legacy-synth-vibrato-law",
+            "--legacy-delay-loop-latency",
+            "--legacy-mod2-unit-words",
+            "--legacy-mod2-fw-rate",
+        ] {
+            check(&[flag]).unwrap_or_else(|e| panic!("{e}"));
+        }
+    }
+
+    #[test]
     fn known_flags_and_values_pass() {
         check(&[]).unwrap();
         check(&[

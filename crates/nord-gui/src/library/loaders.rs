@@ -134,6 +134,13 @@ impl BackupLibraryState {
         self.sample_ticket = [stamp; 3];
     }
 
+    /// Retires every decode still running, piano and sample: a program load or another set of
+    /// banks supersedes them.
+    pub(super) fn invalidate_pending_sounds(&mut self) {
+        self.invalidate_sample_presets();
+        self.piano_ticket = [crate::panel::ui_state::next_order(); 2];
+    }
+
     /// A normal load: the sample's preset is applied to the layer (manual p.29).
     pub fn request_sample_entry(&mut self, entry_name: &str) {
         self.schedule_sample_entry(entry_name, self.synth_layer_idx.min(2), false, true);

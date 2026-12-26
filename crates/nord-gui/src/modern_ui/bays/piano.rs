@@ -15,6 +15,8 @@ use crate::modern_ui::widgets::{
 use crate::modern_ui::zones::Section;
 use crate::panel::Stage4PanelState;
 use egui::{CornerRadius, Stroke, Ui};
+use nord_core::cbin::piano_preset::timbre_of_raw;
+use nord_core::piano::timbre_filter::{CLAV_BRILLIANT, CLAV_SOFT, CLAV_TREBLE};
 use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
 
 pub fn render_piano_bay(
@@ -62,6 +64,12 @@ pub fn render_piano_bay(
                 }
                 if super::init_chip(ui, state, audio, Section::Piano, pi, ACCENT_PIANO) {
                     pv = PianoView::default();
+                    // Layer Init also restores the level.
+                    if pi == 0 {
+                        state.piano_a_level = 0.8;
+                    } else {
+                        state.piano_b_level = 0.8;
+                    }
                 }
                 let piano_solo = (state.piano_a_active || state.piano_b_active)
                     && !state.organ_a_active
@@ -190,6 +198,7 @@ pub fn render_piano_bay(
                 let focus = modern.kb.focus(Section::Piano) as u8;
                 let mut zones = modern.kb.zones(Section::Piano);
                 let mut aux = modern.kb.aux(Section::Piano);
+                let before = (zones, modern.piano_sus, modern.piano_pb, aux);
                 let (oct_chg, flags_chg) = zone_and_flags_strip(
                     ui,
                     ACCENT_PIANO,
@@ -210,16 +219,27 @@ pub fn render_piano_bay(
                 if flags_chg {
                     modern.kb.set_zones(Section::Piano, zones);
                     modern.kb.set_aux(Section::Piano, aux);
-                    audio.send_command(AudioCommand::Piano(PianoEdit::Zone {
-                        layer: focus,
-                        leds: zones,
-                    }));
-                    audio.send_command(AudioCommand::Piano(PianoEdit::Sustped(modern.piano_sus)));
-                    audio.send_command(AudioCommand::Piano(PianoEdit::Pstick(modern.piano_pb)));
-                    audio.send_command(AudioCommand::Piano(PianoEdit::AuxKb {
-                        layer: focus,
-                        on: aux,
-                    }));
+                    // Only what was clicked: the other values belong to the program.
+                    if zones != before.0 {
+                        audio.send_command(AudioCommand::Piano(PianoEdit::Zone {
+                            layer: focus,
+                            leds: zones,
+                        }));
+                    }
+                    if modern.piano_sus != before.1 {
+                        audio.send_command(AudioCommand::Piano(PianoEdit::Sustped(
+                            modern.piano_sus,
+                        )));
+                    }
+                    if modern.piano_pb != before.2 {
+                        audio.send_command(AudioCommand::Piano(PianoEdit::Pstick(modern.piano_pb)));
+                    }
+                    if aux != before.3 {
+                        audio.send_command(AudioCommand::Piano(PianoEdit::AuxKb {
+                            layer: focus,
+                            on: aux,
+                        }));
+                    }
                     modern.dirty = true;
                 }
             });
@@ -263,8 +283,8 @@ pub fn render_piano_bay(
                     );
                     ui.horizontal_wrapped(|ui| {
                         let mut chg = false;
-                        if chip_button(ui, "String Res", state.string_res, ACCENT_PIANO).clicked() {
-                            state.string_res = !state.string_res;
+                        if chip_button(ui, "String Res", pv.string_res, ACCENT_PIANO).clicked() {
+                            pv.string_res = !pv.string_res;
                             chg = true;
                         }
                         if chip_button(ui, "Soft Rel", pv.soft_release, ACCENT_PIANO).clicked() {
@@ -275,16 +295,16 @@ pub fn render_piano_bay(
                             }));
                             modern.dirty = true;
                         }
-                        if chip_button(ui, "Pedal Noise", state.pedal_noise, ACCENT_PIANO).clicked()
-                        {
-                            state.pedal_noise = !state.pedal_noise;
+                        if chip_button(ui, "Pedal Noise", pv.pedal_noise, ACCENT_PIANO).clicked() {
+                            pv.pedal_noise = !pv.pedal_noise;
                             chg = true;
                         }
                         if chg {
-                            audio.send_command(AudioCommand::SetPianoAcoustics {
-                                string_res: state.string_res,
-                                pedal_noise: state.pedal_noise,
-                            });
+                            audio.send_command(AudioCommand::Piano(PianoEdit::LayerAcoustics {
+                                layer: pi as u8,
+                                string_res: pv.string_res,
+                                pedal_noise: pv.pedal_noise,
+                            }));
                             modern.dirty = true;
                         }
                     });
@@ -377,6 +397,41 @@ pub fn render_piano_bay(
                             }
                         }
                     });
+                    // Clavinet pick-up EQ: three rocker switches (manual p.26).
+                    // Dimmed in the plugin, which has no host parameter for it (D1573).
+                    if pv.category == PianoCategory::Clav {
+                        ui.add_enabled_ui(audio.control().is_some(), |ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label(
+                                    egui::RichText::new("CLAV EQ")
+                                        .size(8.5)
+                                        .strong()
+                                        .color(TEXT_MUTED),
+                                );
+                                for (lbl, bit) in [
+                                    ("Soft", CLAV_SOFT),
+                                    ("Treble", CLAV_TREBLE),
+                                    ("Brilliant", CLAV_BRILLIANT),
+                                ] {
+                                    let bits = pv.rocker_bits();
+                                    if chip_button(ui, lbl, bits & bit != 0, ACCENT_PIANO)
+                                        .on_hover_text("Clavinet pick-up EQ rocker")
+                                        .clicked()
+                                    {
+                                        pv.rocker = bits ^ bit;
+                                        pv.timbre = timbre_of_raw(pv.rocker);
+                                        audio.send_command(AudioCommand::Piano(
+                                            PianoEdit::LayerRocker {
+                                                layer: pi as u8,
+                                                rocker: pv.rocker,
+                                            },
+                                        ));
+                                        modern.dirty = true;
+                                    }
+                                }
+                            });
+                        });
+                    }
                 });
             });
         });

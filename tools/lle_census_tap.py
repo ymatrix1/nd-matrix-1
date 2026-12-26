@@ -47,6 +47,19 @@ def job_done(world: Path, tag: str) -> bool:
     )
 
 
+def unmark_job(world: Path, tag: str) -> None:
+    """Drops the marker of a job before its files are replaced, so a rerun that fails is not
+    done. The old whole-program `done` is first split into the markers of its other jobs."""
+    old = world / "done"
+    if tag != "tap" and old.exists():
+        for other in ("plain", "route", "sy"):
+            mark = world / f"done_{other}"
+            if other != tag and not mark.exists():
+                mark.write_text(old.read_text())
+        old.unlink()
+    (world / f"done_{tag}").unlink(missing_ok=True)
+
+
 def edge_hash(path: Path) -> str:
     """Hash of the first and last MiB of a file (the whole file when it is smaller)."""
     size = path.stat().st_size

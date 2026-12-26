@@ -1,11 +1,11 @@
 ---
 # ns4-tg1t
 title: 'LLE parity census: bring the firmware lanes into the native core'
-status: todo
+status: in-progress
 type: epic
 priority: high
 created_at: 2026-12-20T13:35:06Z
-updated_at: 2026-12-20T13:35:06Z
+updated_at: 2026-12-26T03:00:00Z
 ---
 
 **Context**: [docs/research/lle-parity-census.md](docs/research/lle-parity-census.md) (2026-12-20) measures, per engine lane and FX slot, whether the LLE (the firmware's ARM and SHARC images, `crates/nord-lle`) produces audio for a held key, whether the native core is compared with it, and by how many dB and which bands they differ. Of 11 lanes run, 6 sound at the LLE host (organ B3, Vox only with the opt-in stand-ins, Farfisa, Pipe, piano on the SMP bus tap stand-in, sample layer A), 5 do not (3 synth programs, 2 sample B/C programs).
@@ -20,3 +20,7 @@ updated_at: 2026-12-20T13:35:06Z
 **Out of Scope**: default flips (D22 needs the owner and a hardware clip), firmware bytes in the repository (D20, D128), work owned by the sessions on the LLE synth lane and the native Boxxx kick.
 
 **Summary of Changes**: see the census note, section 6.
+
+2026-12-25 audit: 11 of 16 children done.
+
+2026-12-26 sweep: left: open children (y6wg, 7hud, d83b, jejc, xic0), the all-lanes census rerun and re-dating the census note and JSON (still 2026-12-20).

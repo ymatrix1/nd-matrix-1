@@ -59,6 +59,8 @@ pub(crate) struct Snapshot {
     pub null_calls: Vec<(u32, u32)>,
     pub null_call_count: u64,
     pub wfi: u64,
+    pub irq_pending: u128,
+    pub irq_deferred: u64,
     pub irq_while_masked: u64,
     pub irq_unfinished: u64,
     pub irq_time_resumed: u64,
@@ -93,6 +95,8 @@ pub(crate) fn snapshot(m: &Machine, fault: Option<Fault>) -> Snapshot {
         null_calls: m.null_calls.clone(),
         null_call_count: m.null_call_count,
         wfi: m.wfi,
+        irq_pending: m.irq_pending,
+        irq_deferred: m.irq_deferred,
         irq_while_masked: m.irq_while_masked,
         irq_unfinished: m.irq_unfinished,
         irq_time_resumed: m.irq_time_resumed,
@@ -140,7 +144,7 @@ impl Snapshot {
         compare!(
             scalars: bus_pc, mem_hash, device_reads, poll_hits, poll_sites, auto_mapped_count,
                 tick_t, tick_step, gpio_writes, dropped_messages, grouper_pending, probing,
-                impure, null_call_count, wfi, irq_while_masked, irq_unfinished, irq_time_resumed, heap_top, panel, i2c, uart2, stop;
+                impure, null_call_count, wfi, irq_pending, irq_deferred, irq_while_masked, irq_unfinished, irq_time_resumed, heap_top, panel, i2c, uart2, stop;
             seqs: messages, auto_mapped, null_calls
         );
         (!out.is_empty()).then(|| out.join("; "))
@@ -211,6 +215,8 @@ mod tests {
             ("null_calls", Box::new(|s| s.null_calls.push((1, 2)))),
             ("null_call_count", Box::new(|s| s.null_call_count += 1)),
             ("wfi", Box::new(|s| s.wfi += 1)),
+            ("irq_pending", Box::new(|s| s.irq_pending += 1)),
+            ("irq_deferred", Box::new(|s| s.irq_deferred += 1)),
             ("irq_while_masked", Box::new(|s| s.irq_while_masked += 1)),
             ("irq_unfinished", Box::new(|s| s.irq_unfinished += 1)),
             ("irq_time_resumed", Box::new(|s| s.irq_time_resumed += 1)),

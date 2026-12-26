@@ -8,7 +8,7 @@ use super::AudioCommand;
 use crate::telemetry::TelemetryHandle;
 use crossbeam_channel::{bounded, Receiver, Sender};
 use nord_core::midi::MidiEvent;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Arc;
 
 /// Handle to communicate with the running audio background thread.
@@ -26,6 +26,12 @@ pub struct AudioHandle {
     /// Counts the sound edits sent (see `AudioCommand::is_program_edit`); the Program display
     /// compares it with the value at the last load / store to show the boxed `E`.
     edits: Arc<AtomicU32>,
+    /// Tempo of an external MIDI clock not yet shown (`f32` bits, `0` = none).
+    clock_bpm: Arc<AtomicU32>,
+    /// The "follow external MIDI clock" setting, read by the MIDI input thread.
+    follow_clock: Arc<AtomicBool>,
+    /// The Extern arpeggiator setting last sent to the engine.
+    extern_arp: Arc<AtomicBool>,
     /// MIDI input port list and selection (standalone only).
     midi_ports: Option<MidiPorts>,
     /// Audio output device list and independent per-app selection (#739, standalone only).
@@ -46,6 +52,9 @@ impl AudioHandle {
                 telemetry: TelemetryHandle::new(),
                 meter: Arc::new(AudioMeter::default()),
                 edits: Arc::new(AtomicU32::new(0)),
+                clock_bpm: Arc::default(),
+                follow_clock: Arc::default(),
+                extern_arp: Arc::default(),
                 midi_ports: None,
                 audio_devices: None,
             },
@@ -154,6 +163,33 @@ impl AudioHandle {
         }
     }
 
+    /// Applies the two opt-in MIDI settings (both off by default, D1573). Cheap to call every
+    /// frame: the engine gets a command only when the Extern arpeggiator setting changed.
+    pub fn set_midi_options(&self, follow_clock: bool, extern_arp: bool) {
+        self.follow_clock.store(follow_clock, Ordering::Relaxed);
+        if self.extern_arp.load(Ordering::Relaxed) != extern_arp
+            && self.send_command(AudioCommand::ExternArp(extern_arp))
+        {
+            self.extern_arp.store(extern_arp, Ordering::Relaxed);
+        }
+    }
+
+    /// With the setting on, an external MIDI clock overrides the Master Clock (manual p.39-40):
+    /// sends its tempo to the engine and keeps it for the CLK pill.
+    pub fn send_clock_tempo(&self, bpm: f32) -> bool {
+        if !self.follow_clock.load(Ordering::Relaxed) {
+            return false;
+        }
+        self.clock_bpm.store(bpm.to_bits(), Ordering::Relaxed);
+        self.send_command(AudioCommand::ClockTempo(bpm))
+    }
+
+    /// The latest external clock tempo not yet shown.
+    pub fn take_clock_tempo(&self) -> Option<f32> {
+        let bits = self.clock_bpm.swap(0, Ordering::Relaxed);
+        (bits != 0).then(|| f32::from_bits(bits))
+    }
+
     pub fn send_command(&self, cmd: AudioCommand) -> bool {
         if cmd.is_program_edit() {
             self.edits.fetch_add(1, Ordering::Relaxed);
@@ -187,6 +223,30 @@ mod tests {
         assert_eq!(copy.edit_count(), 0);
         handle.send_command(AudioCommand::SetSynthCutoff(0.3));
         assert_eq!(copy.edit_count(), 1);
+    }
+
+    #[test]
+    fn an_external_clock_tempo_reaches_the_engine_and_the_pill_once() {
+        let (handle, rx) = AudioHandle::new();
+        assert_eq!(handle.take_clock_tempo(), None);
+        assert!(!handle.send_clock_tempo(99.0), "off by default");
+        assert!(rx.try_recv().is_err());
+        handle.set_midi_options(true, false);
+        assert!(rx.try_recv().is_err(), "nothing changed in the engine");
+        handle.send_clock_tempo(132.0);
+        assert_eq!(handle.edit_count(), 0, "not a program edit");
+        assert!(matches!(rx.try_recv(), Ok(AudioCommand::ClockTempo(b)) if b == 132.0));
+        assert_eq!(handle.take_clock_tempo(), Some(132.0));
+        assert_eq!(handle.take_clock_tempo(), None);
+    }
+
+    #[test]
+    fn the_extern_arp_setting_is_sent_once_per_change() {
+        let (handle, rx) = AudioHandle::new();
+        handle.set_midi_options(false, true);
+        handle.set_midi_options(false, true);
+        let sent: Vec<_> = rx.try_iter().collect();
+        assert!(matches!(sent[..], [AudioCommand::ExternArp(true)]));
     }
 
     #[test]

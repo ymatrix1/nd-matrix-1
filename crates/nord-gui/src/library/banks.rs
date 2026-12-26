@@ -168,10 +168,14 @@ impl BackupLibraryState {
         }
         remaining.remove(index);
         self.close_banks();
+        // One file that no longer opens must not unload the banks listed after it.
+        let mut first_error = Ok(());
         for p in remaining {
-            self.add_backup_path(&p)?;
+            if let Err(e) = self.add_backup_path(&p) {
+                first_error = first_error.and(Err(e));
+            }
         }
-        Ok(())
+        first_error
     }
 
     /// Closes every bank and empties the catalog.
@@ -183,7 +187,7 @@ impl BackupLibraryState {
             self.retired_samples.push(arc);
         }
         // A decode of the old archive still in flight must not land in the new one.
-        self.invalidate_sample_presets();
+        self.invalidate_pending_sounds();
         self.extra_banks.clear();
         self.origin.clear();
         self.key_by_real.clear();

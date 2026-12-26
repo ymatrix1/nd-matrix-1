@@ -1,6 +1,6 @@
 //! Which file updates this installation, and how it is applied (`docs/specs/app-updater.md`).
 
-use super::release::Version;
+use super::release::{Release, Version};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -68,6 +68,30 @@ impl Install {
             Self::AppImage(_) => Some(format!("nd-matrix-1-{version}-x86_64.AppImage")),
             Self::Manual => None,
         }
+    }
+
+    /// The file a user of this installation on `os` (`std::env::consts::OS`) downloads: the
+    /// updater's asset, or the portable archive for a copy updated by hand. VERIFIED: names =
+    /// `tools/release_package.py`, checked by `asset_names_match_the_published_release`.
+    fn download_name(&self, version: Version, os: &str) -> Option<String> {
+        self.asset_name(version).or_else(|| {
+            let platform = match os {
+                "linux" => "linux-x86_64.tar.gz",
+                "windows" => "windows-x86_64.zip",
+                "macos" => "macos-arm64.tar.gz",
+                _ => return None,
+            };
+            Some(format!("nd-matrix-1-v{version}-{platform}"))
+        })
+    }
+
+    /// Whether `release` can be offered: its checksum list and the file for this installation are
+    /// uploaded. A release is visible before its build has attached them.
+    pub fn is_ready(&self, release: &Release, os: &str) -> bool {
+        release.asset("SHA256SUMS.txt").is_some()
+            && self
+                .download_name(release.version, os)
+                .is_none_or(|name| release.asset(&name).is_some())
     }
 
     /// Applies the verified `download`. Returns whether the app has to quit so that the
@@ -181,6 +205,17 @@ mod tests {
             Some("nd-matrix-1-0.1.14-x86_64.AppImage")
         );
         assert_eq!(name(Install::Manual), None);
+        for (os, file) in [
+            ("linux", "nd-matrix-1-v0.1.14-linux-x86_64.tar.gz"),
+            ("windows", "nd-matrix-1-v0.1.14-windows-x86_64.zip"),
+            ("macos", "nd-matrix-1-v0.1.14-macos-arm64.tar.gz"),
+        ] {
+            assert_eq!(Install::Manual.download_name(v, os).as_deref(), Some(file));
+        }
+        let package = include_str!("../../../../tools/release_package.py");
+        for platform in ["linux-x86_64", "windows-x86_64", "macos-arm64"] {
+            assert!(package.contains(platform), "{platform}");
+        }
         let script = include_str!("../../../../tools/release_installers.py");
         for pattern in [
             "nd-matrix-1-{label}-{platform.name}-setup",
@@ -190,6 +225,32 @@ mod tests {
         ] {
             assert!(script.contains(pattern), "{pattern}");
         }
+    }
+
+    #[test]
+    fn a_release_is_ready_only_with_the_checksums_and_this_platforms_file() {
+        let release = |names: &[&str]| Release {
+            version: Version::parse("0.2.0").expect("version"),
+            assets: names
+                .iter()
+                .map(|n| super::super::release::Asset {
+                    name: (*n).into(),
+                    url: (*n).into(),
+                })
+                .collect(),
+        };
+        let setup = "nd-matrix-1-v0.2.0-windows-x86_64-setup.exe";
+        let ready = |names: &[&str]| Install::WindowsSetup.is_ready(&release(names), "windows");
+        assert!(ready(&["SHA256SUMS.txt", setup]));
+        assert!(!ready(&[]), "published without assets");
+        assert!(!ready(&[setup]), "no checksums");
+        assert!(
+            !ready(&["SHA256SUMS.txt", "nd-matrix-1-0.2.0-x86_64.AppImage"]),
+            "another platform only"
+        );
+        let zip = "nd-matrix-1-v0.2.0-windows-x86_64.zip";
+        assert!(!Install::Manual.is_ready(&release(&["SHA256SUMS.txt"]), "windows"));
+        assert!(Install::Manual.is_ready(&release(&["SHA256SUMS.txt", zip]), "windows"));
     }
 
     #[test]

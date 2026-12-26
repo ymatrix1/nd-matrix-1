@@ -43,6 +43,12 @@ pub trait World {
     fn master_clock(&self) -> bool {
         false
     }
+    /// The firmware FX routing the engine run uses (`golden::fw_routing`, `NS4_LLE_FW_ROUTING`);
+    /// `None` keeps the routes of `build`. A world that returns a plan builds its routes with
+    /// `fw_route::routes`. Default off.
+    fn fw_plan(&self) -> Result<Option<crate::fw_route::Plan>, String> {
+        Ok(None)
+    }
     /// Input of the run; the default is the scenario's own note script.
     fn events(&self, sc: &Scenario, ticks: u64) -> Vec<(u64, LleEvent)> {
         sc.events(ticks)

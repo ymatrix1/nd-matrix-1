@@ -186,6 +186,12 @@ pub fn run_sb_full(
     let start = m.cpu.insns;
     let limit = start + max;
     drain_stale(m, sb);
+    if m.irq_pending != 0 {
+        // delivery looks at the mask after every instruction: the interpreter runs the slice
+        let out = m.run(max, until, stop_pc);
+        drain_stale(m, sb);
+        return out;
+    }
     let mut page = u32::MAX;
     let mut hooked = false;
     let stop = stop_pc.unwrap_or(u32::MAX);

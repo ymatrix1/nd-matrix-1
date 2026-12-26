@@ -67,22 +67,33 @@ impl Fp for f32 {
         flush32(self.to_bits())
     }
     fn add(self, o: Self) -> Self {
-        Self::from_word((self + o).to_bits())
+        flush_float(self + o)
     }
     fn sub(self, o: Self) -> Self {
-        Self::from_word((self - o).to_bits())
+        flush_float(self - o)
     }
     fn mul(self, o: Self) -> Self {
-        Self::from_word((self * o).to_bits())
+        flush_float(self * o)
     }
     fn avg(self, o: Self) -> Self {
-        Self::from_word(((self + o) * 0.5).to_bits())
+        flush_float((self + o) * 0.5)
     }
     fn to_f64(self) -> f64 {
         f64::from(self)
     }
     fn from_f64(x: f64) -> Self {
-        Self::from_word((x as f32).to_bits())
+        flush_float(x as f32)
+    }
+}
+
+/// [`flush32`] of a float result without leaving the float registers: the same bits (zeros and
+/// denormals become `+0.0`, everything else, NaN and infinity included, is kept).
+#[inline(always)]
+fn flush_float(x: f32) -> f32 {
+    if x.abs() < f32::MIN_POSITIVE {
+        0.0
+    } else {
+        x
     }
 }
 
@@ -272,6 +283,18 @@ impl E40 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn flush_float_keeps_the_bits_of_the_word_flush() {
+        // every sign and exponent, with the mantissas at both ends and in between
+        for top in 0..512u32 {
+            for mantissa in [0, 1, 0x1234, 0x40_0000, 0x7F_FFFE, 0x7F_FFFF] {
+                let w = (top << 23) | mantissa;
+                let got = flush_float(f32::from_bits(w)).to_bits();
+                assert_eq!(got, flush32(w), "word {w:#010x}");
+            }
+        }
+    }
 
     fn e(x: f64) -> E40 {
         E40(x)

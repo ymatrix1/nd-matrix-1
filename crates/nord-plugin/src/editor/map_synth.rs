@@ -2,8 +2,10 @@
 //! three synth layers 1..3; the cutoff, resonance, drive and envelope are global host params.
 
 use super::map::{flag, osc_mode_index};
+use super::map_area::{aux_kb, zone, SYNTH_SLOT};
 use super::map_pattern::map_pattern;
 use super::write::ParamWrite as W;
+use crate::synth_tone_params::filter_model_index;
 use nord_core::synth::SynthOscMode;
 use nord_core::synth_types::{ArpMode, LfoDestination, LfoShape, NotePriority, VibratoMode};
 use nord_gui::audio::{SynthEdit, SynthParam, SynthTarget};
@@ -120,14 +122,18 @@ pub(super) fn map_synth(e: &SynthEdit, out: &mut Vec<W>) {
         }
         // GROUP copies and SOUND INIT have no host parameter; per-layer values stay independent.
         SynthEdit::Group { .. } | SynthEdit::SoundInit(_) => return,
-        // KB ZONE, Aux KB and Extern act on the engine only, like the Organ / Piano `Zone` and
-        // `AuxKb` edits: the host has no per-layer parameter for them (`auxkb_synth` is the Aux KB
-        // menu mask), so they are not mirrored.
-        SynthEdit::Zone { .. }
-        | SynthEdit::AuxKb { .. }
-        | SynthEdit::Extern { .. }
-        | SynthEdit::ExternCc { .. }
-        | SynthEdit::ExternProgram { .. } => return,
+        SynthEdit::Zone { layer, leds } => {
+            zone(out, SYNTH_SLOT + layer.min(2), leds);
+            return;
+        }
+        SynthEdit::AuxKb { layer, on } => {
+            aux_kb(out, SYNTH_SLOT + layer.min(2), on);
+            return;
+        }
+        // Extern acts on the engine only.
+        SynthEdit::Extern { .. } | SynthEdit::ExternCc { .. } | SynthEdit::ExternProgram { .. } => {
+            return
+        }
     };
     let per_layer = |out: &mut Vec<W>, family: &'static str, plain: f32| {
         for n in synth_layers(target) {
@@ -189,15 +195,20 @@ pub(super) fn map_synth(e: &SynthEdit, out: &mut Vec<W>) {
             }
         }
         P::VibratoMode(m) => per_layer(out, "synthm_vib_mode", vibrato_mode_index(m)),
-        // The remaining synth controls (oscillator shapes, wavetable/FM/sample selectors, filter
-        // model, envelopes of the dedicated filter/osc paths, LFO/arp selectors, pattern
-        // steps) have no host parameter yet; their controls are dimmed.
+        P::Octave(o) => per_layer(out, "syntht_octave", f32::from(o)),
+        P::OscEnvAttack(s) => per_layer(out, "syntht_osc_env_attack", s),
+        P::OscEnvDecay(s) => per_layer(out, "syntht_osc_env_decay", s),
+        P::Detune(d) => per_layer(out, "syntht_detune", d),
+        P::FilterModel(m) => per_layer(out, "syntht_filter_model", filter_model_index(m) as f32),
+        // The remaining synth controls (oscillator shapes, wavetable/FM/sample selectors, the
+        // dedicated filter envelope) have no host parameter.
         _ => {}
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::map_area::AUX_KB_LAYER;
     use super::*;
 
     #[test]
@@ -216,14 +227,9 @@ mod tests {
     }
 
     #[test]
-    fn engine_only_synth_edits_write_no_host_parameter() {
+    fn extern_edits_write_no_host_parameter() {
         let mut v = Vec::new();
         for e in [
-            SynthEdit::Zone {
-                layer: 0,
-                leds: 0b0011,
-            },
-            SynthEdit::AuxKb { layer: 1, on: true },
             SynthEdit::Extern { layer: 2, on: true },
             SynthEdit::ExternCc {
                 layer: 0,
@@ -238,6 +244,39 @@ mod tests {
             map_synth(&e, &mut v);
         }
         assert!(v.is_empty());
+    }
+
+    #[test]
+    fn zone_aux_and_tone_edits_write_the_layer_parameters() {
+        let mut v = Vec::new();
+        map_synth(
+            &SynthEdit::Zone {
+                layer: 2,
+                leds: 0b0011,
+            },
+            &mut v,
+        );
+        map_synth(&SynthEdit::AuxKb { layer: 1, on: true }, &mut v);
+        map_synth(
+            &SynthEdit::Param(
+                SynthTarget::Layer(1),
+                SynthParam::FilterModel(nord_core::synth::FilterModel::HighPass),
+            ),
+            &mut v,
+        );
+        map_synth(
+            &SynthEdit::Param(SynthTarget::Layer(0), SynthParam::Octave(-2)),
+            &mut v,
+        );
+        assert_eq!(
+            v,
+            vec![
+                W::layer("zone_kb", 7, 3.0),
+                W::layer(AUX_KB_LAYER, 6, 1.0),
+                W::layer("syntht_filter_model", 2, 4.0),
+                W::layer("syntht_octave", 1, -2.0),
+            ]
+        );
     }
 
     #[test]

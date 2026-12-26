@@ -15,6 +15,11 @@ const VOICE_WORDS: usize = 24;
 /// Words of one bus per pass: 4 samples, left and right.
 const BUS_WORDS: usize = 8;
 
+/// Wire words of the voice buses at the start of a transmit half (both FX cores).
+pub fn words() -> usize {
+    2 * VOICE_WORDS
+}
+
 /// Whether a voice bus word differs between two reads of a transmit half.
 pub fn changed(was: &[u32], now: &[u32]) -> bool {
     was.iter()
@@ -52,6 +57,11 @@ mod tests {
         (0..80u32)
             .map(|k| 1000 * n + 100 * (k % 2) + k / 2)
             .collect()
+    }
+
+    #[test]
+    fn the_voice_words_of_both_cores_lead_the_half() {
+        assert_eq!(words(), 48);
     }
 
     #[test]

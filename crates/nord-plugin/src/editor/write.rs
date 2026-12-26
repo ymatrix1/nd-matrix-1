@@ -57,6 +57,11 @@ pub trait ParamWriter {
         None
     }
 
+    /// The host's value of `id`, held by a program or not.
+    fn value(&self, id: &str) -> Option<f32> {
+        self.current(id)
+    }
+
     /// Families of the FX parameters of host layer `n` (ids `<family>_<n>`), for GROUP / GLOBAL copies.
     fn layer_families(&self, _n: u8) -> Vec<String> {
         Vec::new()
@@ -85,6 +90,10 @@ impl ParamWriter for GuiParamWriter<'_> {
 
     fn current(&self, id: &str) -> Option<f32> {
         self.index.shown(id)
+    }
+
+    fn value(&self, id: &str) -> Option<f32> {
+        self.index.value(id)
     }
 
     fn layer_families(&self, n: u8) -> Vec<String> {

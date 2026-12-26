@@ -205,7 +205,7 @@ impl Default for PerfState {
 
 impl SynthLayer {
     /// True when the arpeggiator (not the Gate) consumes incoming notes.
-    pub(super) fn arp_consumes_notes(&self) -> bool {
+    pub(crate) fn arp_consumes_notes(&self) -> bool {
         !matches!(self.arp_mode, ArpMode::Off | ArpMode::Gate)
     }
 

@@ -90,7 +90,18 @@ The two long bass notes in the recording vibrate at 4.9 and 5.3 Hz; the program 
 
 ## 6. LLE
 
-The LLE could not be used as a reference for this program: it plays the synth layers out of tune. A single held bass key and a single held brass key both come out about 1.7 to 1.8 semitones sharp of the core render and of equal temperament, and the pitch varied from note to note in the multi-note runs. The recording and core agree with each other. Sending a centred pitch bend, or turning off the bass's oscillator pitch envelope, leaves the single-key pitch unchanged. The cause is not found (OQ98 in [OPEN-QUESTIONS](../OPEN-QUESTIONS.md)). `lle_engine_run` also has no aftertouch input.
+On 2026-12-24 the LLE could not be used as a reference: a single held bass key and a single held brass key both came out about 1.7 to 1.8 semitones sharp of the core render and of equal temperament, and the pitch varied from note to note in the multi-note runs. A centred pitch bend and turning off the bass's oscillator pitch envelope left the single-key pitch unchanged.
+
+**Rechecked 2026-12-26: the size of the offset is that of a wrong read rate.** `lle_engine_run` writes its WAV at the DSP frame rate (43,402 Hz in the header), core renders at 48,000 Hz, and this note's method assumes 48 kHz (section 1). `12 log2(48000 / 43402.34) = 1.74` semitones. Factory programs, effects off, OS v1.66, LLE against the native render at 43,402 Hz (EMPIRICAL, one run each, `tools/wav_pitch_offset.py`):
+
+| Renders | LLE at its header rate | LLE read as 48 kHz |
+|---|---|---|
+| Two split programs and `Smooth Lead`, keys 36 and 67, velocity 90 (6 renders) | 0.00 to +0.05 st | +1.60 to +1.75 st |
+| 8 synth programs, note 60, velocity 100 | -0.05 to +0.10 st | not run |
+
+The 6 renders are `M Lead Pad Split`, `Funk Hit Split` and `Smooth Lead`. This is an inference about the 2026-12-24 script, which was not kept: the forum program is a local file of the owner and was not rerun. The note-to-note variation of the multi-note runs is not explained by a constant rate error. `lle_engine_run` still has no aftertouch input.
+
+**Likely cause (2026-12-25, ASSUMED until this program is rendered again): the analysis rate, not the LLE.** `lle_engine_run` writes its WAV at the DSP frame rate, 43,402 Hz, and the figures of this note were taken at 48 kHz (section 1). Reading such a file as 48 kHz raises every pitch by `12 log2(48000 / 43402.34) = 1.74` semitones, the offset above; a centred bend or a pitch envelope would not move it. The same figure appears in [smp-voice-pitch](smp-voice-pitch.md) for an SMP tap read at 48 kHz. Read at the header rate, factory synth programs sound on key in the LLE (`Super Org Punch` note 60: 262 and 523 Hz). This does not explain pitch varying between notes in the multi-note runs. To settle it, take the rate from the WAV header and measure the two single keys again.
 
 The piano scene was not run on the LLE: the two piano sounds are not extracted on this machine, and no piano passage was solid enough to compare.
 
@@ -103,12 +114,12 @@ The piano scene was not run on the LLE: the two piano sounds are not extracted o
 | Synth unison and filter drive not applied | known opt-ins, default off | this recording does not decide them |
 | Chord against bass level | undecided | velocity unknown |
 | Vibrato depth | undecided | rate agrees |
-| LLE synth pitch | LLE harness or model defect | open |
+| LLE synth pitch | most likely read at 48 kHz instead of 43,402 Hz (section 6) | program not rerun |
 
 This is one program and one recording. It is evidence for the `--synth-fw-cutoff` default decision, not enough to flip it: the census against the LLE has that switch better on 95 programs and worse on 45 ([native-vs-lle-sweep](native-vs-lle-sweep-2026-12-23.md) s5). No constant and no default changes here.
 
 ## Follow-ups
 
-- Find why the LLE synth layers are sharp for this program, then repeat passage A and B against it.
+- Rerun the LLE for passage A and B, reading the WAV header rate (`tools/wav_pitch_offset.py` checks the pitch first).
 - Make `render-patch` able to send channel aftertouch, so the vibrato can be rendered as played.
 - Compare the piano scene from a recording with isolated piano notes.

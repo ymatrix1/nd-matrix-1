@@ -1,0 +1,108 @@
+//! Opt-in: answer the ARM's reads of DSP-computed words from the running cores
+//! (`LleEngine::set_live_return`, the layer of `nord_arm::machine::dsp_live`).
+//!
+//! After each tick's passes, every word the ARM has read but never written is copied from the core
+//! that owns it (`(comm, core)` of the router) into the return source. It replaces the hand listed
+//! feeds of `return_feed.rs` for reads nobody listed. ASSUMED (the layer as a stand-in for the
+//! synchronous SPI read of the hardware, D1493): one tick late, and a poll inside one tick still
+//! sees no change. Words with no owning core (FX addresses name no core) are left alone.
+
+use crate::arm::ArmHost;
+use crate::engine::LleEngine;
+use crate::return_feed::install_word_read;
+use nord_arm::machine::dsp_live::{LiveWords, Word};
+
+impl<A: ArmHost> LleEngine<A> {
+    /// Turns the layer on; needs a machine with a return source and a known OS.
+    pub fn set_live_return(&mut self) -> Result<(), String> {
+        let m = self
+            .arm
+            .machine_dbg()
+            .ok_or("live return: this ARM host has no machine")?;
+        install_word_read(m)?;
+        let r = m
+            .dsp_return
+            .as_mut()
+            .ok_or("live return: no return source")?;
+        r.live = Some(LiveWords::default());
+        self.live_return = true;
+        Ok(())
+    }
+
+    /// The words the ARM has asked the live cores for, in first-read order.
+    pub fn live_words(&mut self) -> Vec<Word> {
+        let r = self.arm.machine_dbg().and_then(|m| m.dsp_return.as_ref());
+        r.and_then(|r| r.live.as_ref())
+            .map_or_else(Vec::new, |l| l.wanted().to_vec())
+    }
+
+    /// Fetches the wanted words (after each tick's passes).
+    pub(crate) fn forward_live_return(&mut self) {
+        if !self.live_return {
+            return;
+        }
+        let Some(m) = self.arm.machine_dbg() else {
+            return;
+        };
+        let Some(live) = m.dsp_return.as_mut().and_then(|r| r.live.as_mut()) else {
+            return;
+        };
+        for i in 0..live.wanted().len() {
+            let word @ (chip, core, dm) = live.wanted()[i];
+            let value = owner(&self.router, chip, core)
+                .and_then(|n| self.bus.nodes_mut()[n].core_mut())
+                .and_then(|c| c.dm_peek(dm));
+            if let Some(v) = value {
+                live.set(word, v);
+            }
+        }
+    }
+}
+
+/// The node of `(comm, core)` as the reads name them.
+fn owner(router: &crate::route::Router, chip: u32, core: u32) -> Option<usize> {
+    router.owner(u8::try_from(chip).ok()?, u8::try_from(core).ok()?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::arm::Arm0;
+    use crate::core_alias::tests::two_chips;
+    use nord_arm::machine::Machine;
+
+    #[test]
+    fn a_double_without_a_machine_is_refused_and_the_layer_stays_off() {
+        let mut e = two_chips();
+        assert!(e.set_live_return().is_err());
+        e.forward_live_return();
+        assert!(e.live_words().is_empty());
+    }
+
+    #[test]
+    fn a_step_copies_the_wanted_word_of_its_core_into_the_return_source() {
+        let mut arm = Arm0::from_booted(Machine::new(), 0);
+        let (mut chips, routes) = crate::core_alias::tests::two_chip_parts();
+        chips.truncate(1);
+        (chips[0].comm, chips[0].core) = (1, 1);
+        chips[0]
+            .node
+            .core_mut()
+            .unwrap()
+            .dm_write(0xB_0168, 77)
+            .unwrap();
+        arm.machine.install_dsp_return();
+        let mut e = LleEngine::new(arm, chips, routes, crate::engine::Precision::Exact).unwrap();
+        e.set_live_return().unwrap();
+        let read = |e: &mut LleEngine<Arm0>| {
+            let mut out = [0u32];
+            let r = e.arm.machine.dsp_return.as_mut().unwrap();
+            r.read(1, 0x282C_05A0, &mut out);
+            out[0]
+        };
+        assert_eq!(read(&mut e), 0, "not fetched yet");
+        e.forward_live_return();
+        assert_eq!(read(&mut e), 77);
+        assert_eq!(e.live_words(), [(1, 1, 0xB_0168)]);
+    }
+}

@@ -1,5 +1,6 @@
 """Unit tests of `tools/sample_loop_check.py` (synthetic chunks, no vendor data)."""
 
+import json
 import struct
 
 import pytest
@@ -93,3 +94,96 @@ def test_a_dump_the_runner_cut_off_is_refused(tmp_path, mark):
     (tmp_path / mark).write_text("7 not logged\n")
     with pytest.raises(RuntimeError, match=mark):
         slc.read_words(tmp_path)
+
+
+def dumped(sy, key_word, decay="0xbf800000"):
+    words = {"pno2:0xc1dcc": [key_word]}
+    if decay:
+        words["sy:0x92432"] = [decay]
+    return list(sy), words
+
+
+def test_a_release_that_sends_the_sample_chip_nothing_is_ok():
+    held, released = dumped(["a", "a", "b"], "0x1"), dumped(["a", "a", "b"], "0x2")
+    line = slc.release_line("s", held, released)
+    assert line == "s: ok, decay word 0xbf800000, at release only pno2:0xc1dcc"
+
+
+def test_a_message_more_for_the_sample_chip_is_reported():
+    held, released = dumped(["a", "b"], "0x1"), dumped(["a", "b", "b"], "0x2")
+    assert "sample chip is sent something else: b" in slc.release_line("s", held, released)
+
+
+def test_two_writes_to_the_sample_chip_in_another_order_are_reported():
+    held, released = dumped(["a", "b"], "0x1"), dumped(["b", "a"], "0x2")
+    line = slc.release_line("s", held, released)
+    assert "something else: the same messages in another order" in line
+
+
+@pytest.mark.parametrize(("word", "ok"), [("org1:0xc1dcd", True), ("pno2:0x100", False)])
+def test_a_release_may_change_only_the_key_words(word, ok):
+    held, released = dumped(["a"], "0x1"), dumped(["a"], "0x2")
+    released[1][word] = ["0x5"]
+    line = slc.release_line("s", held, released)
+    assert (": ok," in line) is ok
+    assert (f"more than the key words: {word}" in line) is not ok
+
+
+@pytest.mark.parametrize(
+    ("held", "released"),
+    [
+        (dumped(["a"], "0x1"), dumped(["a"], "0x1")),
+        (dumped([], "0x1"), dumped([], "0x2")),
+        (dumped(["a"], "0x1", decay=None), dumped(["a"], "0x2", decay=None)),
+    ],
+)
+def test_a_release_that_cannot_be_judged_is_skipped(held, released):
+    assert ": skipped" in slc.release_line("s", held, released)
+
+
+@pytest.mark.parametrize(("key_words", "status"), [(("0x1", "0x2"), 0), (("0x1", "0x1"), 1)])
+def test_the_release_check_needs_one_judged_case(tmp_path, monkeypatch, key_words, status):
+    case = {"slug": "s", "program": str(tmp_path / "p"), "samples": 1}
+    case["keys"] = [{"default": [{"layer": "a"}]}]
+    (tmp_path / "p").write_bytes(b"")
+    cases = tmp_path / "cases.jsonl"
+    cases.write_text(json.dumps(case) + "\n")
+
+    def play(binary, lle_dir, case, program, velocity, ticks, release=None, reader=None):
+        return dumped(["a"], key_words[release is not None])
+
+    monkeypatch.setattr(slc, "play", play)
+    assert slc.main([str(cases), str(tmp_path), "--release", "6"]) == status
+
+
+def test_the_writes_keep_their_order_and_repeats(tmp_path):
+    (tmp_path / "pno2.msgs").write_text("--msg 3:0x10=0x0\n--msg 4:0x10=0x5\n--msg 5:0x10=0x0\n")
+    assert slc.read_writes(tmp_path) == {"pno2:0x10": ["0x0", "0x5", "0x0"]}
+    assert slc.read_words(tmp_path) == {"pno2:0x10": {"0x0", "0x5"}}
+
+
+def test_an_extra_write_of_an_old_value_at_release_is_reported():
+    held, released = dumped(["a"], "0x1"), dumped(["a"], "0x2")
+    held[1]["pno2:0x100"] = ["0x0", "0x5"]
+    released[1]["pno2:0x100"] = ["0x0", "0x5", "0x0"]
+    line = slc.release_line("s", held, released)
+    assert "more than the key words: pno2:0x100" in line
+
+
+def test_a_repeated_sample_chip_write_is_not_skipped_as_unseen():
+    held, released = dumped(["a"], "0x1"), dumped(["a", "a"], "0x1")
+    assert "something else: a" in slc.release_line("s", held, released)
+
+
+@pytest.mark.parametrize("count", ["0", "-1"])
+def test_a_release_count_must_be_positive(tmp_path, count):
+    with pytest.raises(SystemExit):
+        slc.main([str(tmp_path / "c"), str(tmp_path), f"--release={count}"])
+
+
+def test_writes_on_pno_core_1_are_counted_and_allowed():
+    held, released = dumped(["a"], "0x1"), dumped(["a"], "0x2")
+    released[1]["pno1:0x95802"] = ["0x0"]
+    line = slc.release_line("s", held, released)
+    assert line.endswith("at release only pno2:0xc1dcc, 1 words on PNO core 1")
+    assert ": ok," in line

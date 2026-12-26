@@ -167,12 +167,28 @@ pub(super) fn voice_value(t: &Super24Tables, phase: u32, offset: usize, count: u
     sum as f32 * (1.0 / 16_384.0)
 }
 
-/// One output sample for the render increment `dt` (cycles per sample), SY increment `i_sy`
-/// and shape / Osc Ctrl value `ctrl`.
-pub fn super24_sample(st: &mut Super24State, dt: f32, i_sy: f32, ctrl: f32) -> f32 {
-    let t = tables();
+/// Table ids of the SUPER waves 2, 3 and 4 (`FullOrganPlus`, `SawBright`, `SqrBright`) in the WAVE
+/// registry of the OS image (`synth-wave-registry.csv`).
+///
+/// VERIFIED (run, LLE, OS v1.66): with each wave selected the PM row table is that record's and the
+/// words the stage copies to `0xB6F80 / 0xB6F88` occur in that record only
+/// (`docs/research/synth-stage-unison.md`, "SUPER 2..4 inputs").
+const SUPER24_TABLE_IDS: [usize; 3] = [8, 24, 25];
+
+/// The tables of ANALOG SUPER wave `wave` (2..=4): its registry table when the user's OS image was
+/// read, else the boot table (registry id 0), which is not the one the instrument loads.
+pub(super) fn super_table(wave: u8) -> &'static Super24Tables {
+    let k = usize::from(wave.saturating_sub(2)).min(SUPER24_TABLE_IDS.len() - 1);
+    super::fw_wave::wave_table(SUPER24_TABLE_IDS[k])
+}
+
+/// One output sample of SUPER wave `wave` for the render increment `dt` (cycles per sample), SY
+/// increment `i_sy` and shape / Osc Ctrl value `ctrl`.
+pub fn super24_sample(st: &mut Super24State, wave: u8, dt: f32, i_sy: f32, ctrl: f32) -> f32 {
+    let t = super_table(wave);
     if !st.second {
-        let f = 2.0 * i_sy;
+        // VERIFIED (LLE): the stage pitch word `DM(-29, I2)` is the SY increment (C4: `0.0060203`)
+        let f = i_sy;
         let idx = band_index(f.min(0.5)).min(t.rows.len() / 4 - 1);
         let (offset, count) = (t.rows[4 * idx] as usize, t.rows[4 * idx + 1] as usize);
         let tt = SUPER_SPREAD_MAX * ctrl + SPREAD_OFFSET;
@@ -186,7 +202,7 @@ pub fn super24_sample(st: &mut Super24State, dt: f32, i_sy: f32, ctrl: f32) -> f
             sum += voice_value(t, *ph, offset, count);
         }
         // ASSUMED: equal voice weights summing to one, P[16] = 1 (the P block is open, OQ22)
-        st.held = sum * 0.25 * fade(2.0 * i_sy);
+        st.held = sum * 0.25 * fade(f);
     }
     st.second = !st.second;
     smooth(st.held, &mut st.bq)
@@ -198,14 +214,15 @@ pub fn super24_sample(st: &mut Super24State, dt: f32, i_sy: f32, ctrl: f32) -> f
 /// own hold and smoothing.
 pub fn super24_sample_words(
     st: &mut Super24State,
+    wave: u8,
     dt: f32,
     i_sy: f32,
     ctrl: f32,
     w: &StageWords,
 ) -> (f32, f32) {
-    let t = tables();
+    let t = super_table(wave);
     if !st.second {
-        let f = 2.0 * i_sy;
+        let f = i_sy;
         let idx = band_index(f.min(0.5)).min(t.rows.len() / 4 - 1);
         let (offset, count) = (t.rows[4 * idx] as usize, t.rows[4 * idx + 1] as usize);
         let tt = spread_word(ctrl) + SPREAD_OFFSET;
@@ -224,8 +241,8 @@ pub fn super24_sample_words(
             sum += w.cross[j] * y;
             sum_y += w.own_y[j] * y + w.cross_y[j] * x;
         }
-        st.held = sum * w.gain * fade(2.0 * i_sy);
-        st.held_y = sum_y * w.gain * fade(2.0 * i_sy);
+        st.held = sum * w.gain * fade(f);
+        st.held_y = sum_y * w.gain * fade(f);
     }
     st.second = !st.second;
     (smooth(st.held, &mut st.bq), smooth(st.held_y, &mut st.bq_y))
@@ -299,11 +316,11 @@ mod tests {
         let dt = 220.0 / 48_000.0;
         let mut out = Vec::new();
         for _ in 0..4000 {
-            let x = super24_sample(&mut a, dt, 220.0 / 43_402.34, 0.5);
+            let x = super24_sample(&mut a, 2, dt, 220.0 / 43_402.34, 0.5);
             assert!(x.is_finite() && x.abs() < 8.0, "{x}");
             assert_eq!(
                 x.to_bits(),
-                super24_sample(&mut b, dt, 220.0 / 43_402.34, 0.5).to_bits()
+                super24_sample(&mut b, 2, dt, 220.0 / 43_402.34, 0.5).to_bits()
             );
             out.push(x);
         }
@@ -320,6 +337,18 @@ mod tests {
             crossings >= 0.8 * cycles && crossings <= 2.3 * cycles,
             "{crossings}"
         );
+    }
+
+    #[test]
+    fn each_super_wave_names_its_own_registry_table() {
+        const REGISTRY: &str =
+            include_str!("../../../../docs/research/data/synth-wave-registry.csv");
+        let name = |id: usize| {
+            let row = REGISTRY.lines().skip(1).nth(id).unwrap();
+            row.split(',').nth(1).unwrap().to_string()
+        };
+        let names: Vec<String> = SUPER24_TABLE_IDS.iter().map(|&id| name(id)).collect();
+        assert_eq!(names, ["FullOrganPlus", "SawBright", "SqrBright"]);
     }
 
     /// Both lanes of the word-fed stage against whole-stage runs of the bit-exact model
@@ -355,9 +384,9 @@ mod tests {
                 (w.own[j], w.own_y[j], w.cross_y[j], w.cross[j]) =
                     (f(g), f(g + 1), f(g + 2), f(g + 3));
             }
-            // the model's pitch word is twice the render increment of this port
+            // the pitch word is the SY increment; a value held two samples steps half of it per sample
             let out: Vec<(f32, f32)> = (0..4)
-                .map(|_| super24_sample_words(&mut st, 0.5 * pitch, 0.5 * pitch, s5, &w))
+                .map(|_| super24_sample_words(&mut st, 2, 0.5 * pitch, pitch, s5, &w))
                 .collect();
             for (k, (x, y)) in out.iter().enumerate() {
                 let (mx, my) = (f32::from_bits(want[k]), f32::from_bits(want[4 + k]));

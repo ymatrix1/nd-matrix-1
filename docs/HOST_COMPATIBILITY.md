@@ -41,7 +41,7 @@ This is a target compatibility matrix, not a report of completed DAW validation.
 The plugin provides two selectable MIDI routing strategies:
 
 1. **OmniSplit (Default):**
-   - The plugin listens on any incoming MIDI channel (Omni).
+   - The plugin listens on any incoming MIDI channel (Omni): notes, controllers, bend and aftertouch on a channel no layer or Aux KB listens to play as the Global channel. Program Change and Bank Select count on the Global channel only.
    - Notes are passed to the Nord Stage 4 internal **4-Zone Split Router** (`KeybedSplitRouter`).
    - Split crossfades (`Off`, `Small` ±6 st, `Large` ±12 st, manual p.40) and Morph parameters follow the keyboard's settings. The legacy router ramps linearly across the window; the firmware zone router (`FirmwareRouting::On`) uses the firmware's own fade curves ([morph-and-zones](specs/morph-and-zones.md) section 6).
 

@@ -21,15 +21,19 @@ The emulator answers the same MIDI controllers, Program Changes and pedal functi
 - [x] 4. Program Change in (standalone and plugin) and out wired through the `HostRequests` mailbox
 - [x] 5. Extern Send On Load on program load; Program Up / Down consumed by the host; SW A runs all ten choices
 - [x] 6. PANIC releases Extern notes and the keyboard out notes
-- [ ] 6b. Synth arpeggiator drives Extern output (not contained, not started)
+- [x] 6b. Synth arpeggiator drives Extern output (D1573)
 - [x] 7. TP-1 lists no longer offer Control
 - [x] 8. Program Transpose decoded from `.ns4p` (bits 30..34, ARM recall; apply is opt-in, docs/research/program-transpose.md)
 - [ ] 9. Preset browser Cancel revert and Store audition (OQ66)
 - [ ] 10. Live Mode initial copies, instant store and Modern UI LIVE chips (OQ66)
-- [ ] 11. Master Clock KBS, external MIDI clock, tempo range alignment (OQ65)
+- [ ] 11. Master Clock KBS, external MIDI clock, tempo range alignment (OQ65): KBS Soft landed (`engine/clock_sync.rs`) and the external clock (D1573); KBS Off / On and the range need hardware
 
 ## Out of Scope
 Split / routing, Synth / FX work and the Modern UI layer focus (other sessions). NRPN parameter map.
 
 ## Summary of Changes
 `crates/nord-core/src/midi.rs`, `engine/{midi_dispatch,midi_menu,extern_out,midi_out,program,program_ops,pedals,host_requests,telemetry_cell}.rs`, `nord-gui` audio / library / Program bay, `nord-panel/src/menus/{pedal,extern_menu}.rs`, `nord-plugin/src/lib.rs`, `docs/specs/midi-and-control.md`, `docs/OPEN-QUESTIONS.md`.
+
+2026-12-25: re-checked against the code. Left: 9 and 10 (the Program bay logic draws no UI since D1207; the Modern UI needs its own screens, after #1427) and the hardware questions of 11.
+
+2026-12-26 sweep: left: items 9 and 10 (Modern UI has no Cancel revert, Store audition or Live Mode; it says Live Mode is not available, OQ66) and 11 (KBS Off / On and tempo range need hardware, OQ65).

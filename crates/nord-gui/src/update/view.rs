@@ -1,6 +1,10 @@
 //! What the user sees: the corner notice and the Settings section.
 
 use super::{release, Curl, Install, State, Updater};
+use std::time::Instant;
+
+/// Gap between the update buttons, in points. The settings drawer sets the item spacing to zero.
+const BUTTON_GAP: f32 = 8.0;
 
 impl Updater {
     fn status_line(&self) -> String {
@@ -8,6 +12,12 @@ impl Updater {
             State::Idle => format!("Version {}", self.current),
             State::Checking => "Checking for updates…".into(),
             State::UpToDate => format!("Version {} is the newest.", self.current),
+            State::NotReady => {
+                format!(
+                    "No new version is available yet (you have {}).",
+                    self.current
+                )
+            }
             State::Available(v) => format!("Version {v} is available (you have {}).", self.current),
             State::Downloading(v) => format!("Downloading version {v}…"),
             State::Applied { quit: true } => "Starting the installer…".into(),
@@ -44,6 +54,7 @@ impl Updater {
     /// Polls the worker, draws the notice and closes the app once an installer has started.
     pub fn show_notice(&mut self, ctx: &egui::Context) {
         self.poll();
+        self.check_again_if_due(Instant::now(), Curl);
         if self.state == (State::Applied { quit: true }) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
@@ -57,6 +68,7 @@ impl Updater {
             .show(ctx, |ui| {
                 ui.label(self.status_line());
                 ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = BUTTON_GAP;
                     self.action(ui);
                     if matches!(
                         self.state,
@@ -78,6 +90,7 @@ impl Updater {
             ui.label(format!("The last check failed: {e}"));
         }
         ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = BUTTON_GAP;
             let busy = self.is_busy();
             if ui
                 .add_enabled(!busy, egui::Button::new("Check now"))
@@ -128,6 +141,54 @@ mod tests {
         assert!(u.status_line().contains("disk"));
         u.dismiss();
         assert!(!u.wants_notice());
+    }
+
+    /// The frame of the button labelled `text`.
+    fn button(shapes: &[egui::epaint::ClippedShape], text: &str) -> egui::Rect {
+        let label = shapes
+            .iter()
+            .find_map(|s| match &s.shape {
+                egui::Shape::Text(t) if t.galley.text() == text => {
+                    Some(s.shape.visual_bounding_rect())
+                }
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{text} is not drawn"));
+        shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if r.rect.contains_rect(label) => Some(r.rect),
+                _ => None,
+            })
+            .min_by(|a, b| a.area().total_cmp(&b.area()))
+            .expect("a button frame")
+    }
+
+    #[test]
+    fn the_buttons_keep_a_gap_where_the_drawer_has_no_item_spacing() {
+        let version = Version::parse("0.2.0").expect("version");
+        let failed = State::InstallFailed(version, "disk".into());
+        for (state, label) in [
+            (State::Available(version), "Download and install"),
+            (failed, "Try again"),
+        ] {
+            let ctx = egui::Context::default();
+            let mut u = Updater::new("0.1.0", Install::WindowsSetup, None, ctx.clone());
+            u.state = state;
+            let draw = |u: &mut Updater| {
+                ctx.run(egui::RawInput::default(), |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
+                        u.show_settings(ui);
+                    });
+                    u.show_notice(ctx);
+                })
+            };
+            draw(&mut u);
+            let shapes = draw(&mut u).shapes;
+            let gap = button(&shapes, label).left() - button(&shapes, "Check now").right();
+            assert!(gap >= BUTTON_GAP - 0.5, "{label}: {gap}");
+        }
     }
 
     #[test]

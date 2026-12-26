@@ -4,6 +4,13 @@ use super::fetch::{self, Curl, Fetch};
 use super::{Install, Release, State, UpdateSettings, Version, NO_CHECK_ENV};
 use crossbeam_channel::{unbounded, Receiver, Sender, TryRecvError};
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+/// Wait before asking again for a release whose files were not uploaded yet.
+///
+/// ASSUMED: 15 minutes, a few checks over the time a release build takes (job limit 60 minutes,
+/// `.github/workflows/release.yml`).
+const RETRY_NOT_READY: Duration = Duration::from_secs(15 * 60);
 
 enum Message {
     Checked(Result<Release, String>),
@@ -19,6 +26,10 @@ pub struct Updater {
     /// Why the last check failed, when an already known version is still on offer.
     pub(super) check_error: Option<String>,
     pending: Option<Receiver<Message>>,
+    /// When to ask again after [`State::NotReady`].
+    retry_at: Option<Instant>,
+    /// The environment allows checks nobody asked for (`NS4_NO_UPDATE_CHECK` unset).
+    auto_allowed: bool,
     /// Woken when a worker thread has an answer (the app repaints only on change, D462).
     ctx: egui::Context,
 }
@@ -45,6 +56,7 @@ impl Updater {
     }
 
     fn check_at_start(&mut self, disabled: bool, at: u64, net: impl Fetch + Send + 'static) {
+        self.auto_allowed = !disabled;
         if !disabled && self.settings.check_due(at) {
             self.check(net);
         }
@@ -69,6 +81,8 @@ impl Updater {
             state: State::Idle,
             check_error: None,
             pending: None,
+            retry_at: None,
+            auto_allowed: false,
             ctx,
         };
         if updater.settings.auto_check {
@@ -138,8 +152,20 @@ impl Updater {
             return;
         }
         self.check_error = None;
+        self.retry_at = None;
         if self.spawn(move || Message::Checked(fetch::latest_release(&net))) {
             self.state = State::Checking;
+        }
+    }
+
+    /// Repeats a check that found a release without its files, once it is due; call once per
+    /// frame.
+    pub(super) fn check_again_if_due(&mut self, at: Instant, net: impl Fetch + Send + 'static) {
+        if self.auto_allowed
+            && self.settings.auto_check
+            && self.retry_at.is_some_and(|due| at >= due)
+        {
+            self.check(net);
         }
     }
 
@@ -181,6 +207,17 @@ impl Updater {
         };
         self.pending = None;
         self.state = match message {
+            Message::Checked(Ok(release))
+                if release.version > self.current
+                    && !self.install.is_ready(&release, std::env::consts::OS) =>
+            {
+                // Neither `last_check` nor `latest` is kept, so the next start asks again. An
+                // older version on offer goes too: only the latest release can be installed.
+                self.settings.latest = None;
+                self.save();
+                self.retry_at = Some(Instant::now() + RETRY_NOT_READY);
+                State::NotReady
+            }
             Message::Checked(Ok(release)) => {
                 let version = release.version;
                 self.settings.last_check = now();
@@ -214,11 +251,39 @@ mod tests {
     use super::super::release;
     use super::*;
 
-    fn latest(tag: &str) -> FakeNet {
+    fn answer(tag: &str, names: &[String]) -> FakeNet {
+        let assets: Vec<String> = names
+            .iter()
+            .map(|n| {
+                format!(
+                    r#"{{"name":"{n}","browser_download_url":"https://github.com/{}/releases/download/{tag}/{n}"}}"#,
+                    release::REPO
+                )
+            })
+            .collect();
         FakeNet(vec![(
             release::latest_url(),
-            format!(r#"{{"tag_name":"{tag}","assets":[]}}"#).into_bytes(),
+            format!(r#"{{"tag_name":"{tag}","assets":[{}]}}"#, assets.join(",")).into_bytes(),
         )])
+    }
+
+    /// A release with the files of every platform.
+    fn latest(tag: &str) -> FakeNet {
+        let v = tag.trim_start_matches('v');
+        let mut names = vec!["SHA256SUMS.txt".to_string()];
+        for file in [
+            "linux-x86_64.tar.gz",
+            "windows-x86_64.zip",
+            "macos-arm64.tar.gz",
+        ] {
+            names.push(format!("nd-matrix-1-v{v}-{file}"));
+        }
+        answer(tag, &names)
+    }
+
+    /// A release published before its build attached anything.
+    fn empty(tag: &str) -> FakeNet {
+        answer(tag, &[])
     }
 
     fn finish(updater: &mut Updater) {
@@ -309,7 +374,7 @@ mod tests {
     fn a_stale_notice_takes_the_newest_release_and_a_failure_stays_on_offer() {
         let mut u = updater(Install::WindowsSetup, Some(scratch("stale")));
         u.state = State::Available(v("0.2.0"));
-        u.update(latest("v0.3.0"));
+        u.update(empty("v0.3.0"));
         assert!(matches!(u.state(), State::Downloading(_)));
         finish(&mut u);
         let State::InstallFailed(version, e) = u.state().clone() else {
@@ -317,13 +382,45 @@ mod tests {
         };
         assert_eq!(version, v("0.2.0"));
         assert!(e.contains("v0.3.0-windows"), "{e}");
-        u.update(latest("v0.1.5"));
+        u.update(empty("v0.1.5"));
         finish(&mut u);
         assert!(
             matches!(u.state(), State::InstallFailed(_, e) if e.contains("no longer")),
             "retry is possible and never goes backwards: {:?}",
             u.state()
         );
+    }
+
+    #[test]
+    fn a_release_without_files_is_not_offered_and_is_asked_for_again() {
+        let path = scratch("empty");
+        let mut u = updater(Install::Manual, Some(path.clone()));
+        u.check_at_start(false, u64::MAX, latest("v0.2.0"));
+        finish(&mut u);
+        u.check(empty("v0.3.0"));
+        finish(&mut u);
+        assert_eq!(u.state(), &State::NotReady);
+        let saved = UpdateSettings::load(&path);
+        assert_eq!(saved.latest, None, "nothing to offer at the next start");
+
+        let now = Instant::now();
+        u.check_again_if_due(now, latest("v0.3.0"));
+        assert!(!u.is_busy(), "not due yet");
+        u.check_again_if_due(now + RETRY_NOT_READY, latest("v0.3.0"));
+        assert!(u.is_busy());
+        finish(&mut u);
+        assert_eq!(u.state(), &State::Available(v("0.3.0")));
+    }
+
+    #[test]
+    fn no_retry_when_automatic_checks_are_off() {
+        let mut u = updater(Install::Manual, None);
+        u.check_at_start(true, u64::MAX, latest("v0.2.0"));
+        u.check(empty("v0.2.0"));
+        finish(&mut u);
+        u.check_again_if_due(Instant::now() + RETRY_NOT_READY, latest("v0.2.0"));
+        assert!(!u.is_busy());
+        assert_eq!(u.state(), &State::NotReady);
     }
 
     #[test]

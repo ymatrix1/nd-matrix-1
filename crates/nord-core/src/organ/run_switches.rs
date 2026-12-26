@@ -36,12 +36,20 @@ impl OrganLayer {
         }
         self.b3_weights.exchange_tables(&mut other.b3_weights);
         self.tone_bank.swap_alt_table(&mut other.tone_bank); // the Pipe 2 wave
-                                                             // fields, not the setters: a setter would load the stage that `swap_engine_owned` hands over
+        std::mem::swap(&mut self.pipe_steps, &mut other.pipe_steps);
+        self.tone_bank.invalidate();
+        other.tone_bank.invalidate();
+        // fields, not the setters: a setter would load the stage that `swap_engine_owned` hands over
         swap(&mut self.farfisa_processor, &mut other.farfisa_processor);
         swap(&mut self.b3_bass_processor, &mut other.b3_bass_processor);
         swap(&mut self.b3_bass_exact, &mut other.b3_bass_exact);
         swap(&mut self.b3_bass_leak, &mut other.b3_bass_leak);
         swap(&mut self.b3_fw_processor, &mut other.b3_fw_processor);
+        swap(&mut self.percussion_b3_only, &mut other.percussion_b3_only);
+        swap(
+            &mut self.percussion_soft_dry,
+            &mut other.percussion_soft_dry,
+        );
         let (mine, theirs) = (self.percussion_fw_gain_on(), other.percussion_fw_gain_on());
         self.set_percussion_fw_gain(theirs);
         other.set_percussion_fw_gain(mine);
@@ -99,8 +107,12 @@ mod tests {
             b3_bass_processor: Some(true),
             b3_bass_exact: Some(true),
             b3_bass_leak: Some(true),
+            percussion_b3_only: Some(true),
+            b3_percussion_soft_dry: false,
             b3_processor: Some(true),
             b3_processor_fast: Some(true),
+            b3_voice_alloc: Some(true),
+            b3_scanner_only: Some(true),
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
             rotary_drive,
@@ -117,7 +129,7 @@ mod tests {
     }
 
     /// The run options of a layer by name, so a failure says which one was dropped.
-    fn switches(o: &OrganLayer) -> [(&'static str, String); 22] {
+    fn switches(o: &OrganLayer) -> [(&'static str, String); 26] {
         let s = |v: &dyn std::fmt::Debug| format!("{v:?}");
         [
             ("tonewheel_source", s(&o.tonewheel_source)),
@@ -129,8 +141,12 @@ mod tests {
             ("b3_bass_processor", s(&o.b3_bass_processor_on())),
             ("b3_bass_exact", s(&o.b3_bass_exact_on())),
             ("b3_bass_leak", s(&o.b3_bass_leak_on())),
+            ("percussion_b3_only", s(&o.percussion_b3_only_on())),
+            ("percussion_soft_dry", s(&o.percussion_soft_dry_on())),
             ("b3_processor", s(&o.b3_processor_on())),
             ("b3_processor_fast", s(&o.b3_processor_fast_on())),
+            ("b3_voice_alloc", s(&o.b3_voice_alloc_on())),
+            ("b3_scanner_only", s(&o.b3_scanner_only_on())),
             ("percussion_fw_gain", s(&o.percussion_fw_gain_on())),
             ("percussion_fw_env", s(&o.percussion_fw_env_on())),
             ("rotary_drive_unity", s(&o.rotary_drive_unity)),

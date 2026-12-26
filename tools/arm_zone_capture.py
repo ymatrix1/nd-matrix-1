@@ -9,11 +9,15 @@ and writes the DSP messages as CSV (derived values only) and as `sharc-org --msg
 
     uv run --with unicorn python tools/arm_zone_capture.py organ target/fw_unpacked/bank0_CODE.bin \
         target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap --models 0 1 3 \
-        --csv docs/research/data/keydown-organ-keys.csv
+        --csv docs/research/data/keydown-organ-keys.csv --positions
 
 Subcommands: `organ`, `synth`, `synthvel` (synth velocity word for 1..127), `flags` (Vox
 key-flag rows), `scripts` (replay scripts), `velocity` (velocity curve table).
 Evidence and tables: `docs/research/keydown-zones.md`.
+
+The written words are the firmware's tables, so the tracked `keydown-organ-keys.csv` and
+`keydown-organ-models.csv` are written with `--positions` (no `value` column, D128). Without it the
+CSV holds the values: keep such a capture under `target/`.
 """
 
 from __future__ import annotations
@@ -95,6 +99,11 @@ def rows_for(
         f"{m.dm_word:#x},{m.word2:#010x}"
         for t, m in msgs
     ]
+
+
+def positions(lines: list[str]) -> list[str]:
+    """Capture rows (without header) with their last column, the value, removed."""
+    return [line.rsplit(",", 1)[0] for line in lines]
 
 
 def install_organ_model(setup: Setup, model: int, layer: int = 0) -> list[tuple[int, ae.Message]]:
@@ -202,6 +211,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     ap.add_argument("--cache", type=Path)
     ap.add_argument("--models", type=int, nargs="*", default=[0, 1, 3])
     ap.add_argument("--csv", type=Path)
+    ap.add_argument("--positions", action="store_true", help="organ, synth: no value column")
     ap.add_argument("--out", type=Path, help="output directory of `scripts`")
     ap.add_argument("--short", action="store_true", help="five points only (survey of a model)")
     ap.add_argument("--layer", type=int, default=0, choices=[0, 1], help="organ layer A or B")
@@ -301,7 +311,10 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
         (ns.out / "keydown-synth-c4e4g4.script").write_text(text, encoding="utf-8")
         return 0
     if ns.csv:
-        ns.csv.write_text(CSV_HEADER + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
+        header = CSV_HEADER
+        if ns.positions:
+            header, lines = header.rsplit(",", 1)[0], positions(lines)
+        ns.csv.write_text(header + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
     print(f"{len(lines)} rows")
     return 0
 

@@ -41,13 +41,15 @@ def setting_name(s: tuple[int, int, int, int]) -> str:
 
 
 def apply_perc(setup: zc.Setup, s: tuple[int, int, int, int], layer: int = 0) -> list:
-    """Dispatch the four percussion ids with values `s`; returns the messages the edits sent."""
+    """Dispatch the four percussion ids with values `s`; returns the messages the edits sent.
+
+    A faulted edit raises, so no capture is compared for a setting that was not applied."""
     store = setup.stores[layer].address if hasattr(setup.stores[layer], "address") else None
     store = store if store is not None else setup.stores[layer]
     sent: list = []
-    for (_name, edit_id), value in zip(PERC_IDS.items(), s, strict=True):
-        during, later, _err = ec.apply_value(setup.emu, store, edit_id, value, window=400_000)
-        sent += during + later
+    for (name, edit_id), value in zip(PERC_IDS.items(), s, strict=True):
+        result = ec.apply_value(setup.emu, store, edit_id, value, window=400_000)
+        sent += ec.checked_messages(result, f"percussion {name} = {value}")
     return sent
 
 

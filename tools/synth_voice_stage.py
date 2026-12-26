@@ -136,14 +136,22 @@ def check(cmd: list[str], tick: int) -> dict[str, float]:
     }
 
 
+def link_or_copy(source: Path, target: Path) -> None:
+    """A symlink to `source`, or a copy where symlinks are refused (Windows without privilege)."""
+    try:
+        target.symlink_to(source.resolve())
+    except OSError:
+        shutil.copyfile(source, target)
+
+
 def build_world(world: Path, lle_dir: Path, program: Path) -> None:
-    """A private image directory: links to the chip images, an EEPROM holding the program."""
+    """A private image directory: the chip images, and an EEPROM holding the program."""
     shutil.rmtree(world, ignore_errors=True)
     for chip in ("FX", "ORG", "PNO", "SMP", "SY", "arm"):
         (world / chip).mkdir(parents=True)
         for file in (lle_dir / chip).glob("*.bin"):
             if file.name != "eeprom.bin":
-                (world / chip / file.name).symlink_to(file.resolve())
+                link_or_copy(file, world / chip / file.name)
     eeprom = (lle_dir / "arm" / "eeprom.bin").read_bytes()
     image = mpe.make_image(eeprom, program.read_bytes(), program.stem)
     (world / "arm" / "eeprom.bin").write_bytes(image)

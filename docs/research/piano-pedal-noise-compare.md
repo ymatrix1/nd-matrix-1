@@ -135,6 +135,6 @@ Known misses of the fit:
 
 ## Follow-ups
 
-1. The owner listens to both voicings and picks one.
+1. Answered 2026-12-24: the owner listened to the A/B renders and keeps the current noise ("Manter o ruído atual", reported by the coordinating session). The Salamander voice stays opt-in ([D1518](../decisions/D1518-salamander-pedal-noise-voicing-is-opt-in.md)).
 2. Measure a velocity-90 Salamander note to replace the third-party strike level (needs approval to download note samples).
 3. Get the instrument's pedal file ([piano-pedal-noise-resonance](piano-pedal-noise-resonance.md) s6); it replaces both voicings.

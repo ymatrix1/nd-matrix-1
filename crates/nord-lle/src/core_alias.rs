@@ -206,7 +206,22 @@ pub(crate) mod tests {
 
     /// Two idle real cores `a` and `b` (the program of the `engine_core_tests` helper).
     pub(crate) fn two_chips() -> LleEngine<FakeArm> {
-        use crate::engine::{ChipNode, Precision};
+        let (chips, routes) = two_chip_parts();
+        LleEngine::new(
+            FakeArm::default(),
+            chips,
+            routes,
+            crate::engine::Precision::Exact,
+        )
+        .unwrap()
+    }
+
+    /// The chips and routes of [`two_chips`], for a test that needs another ARM host.
+    pub(crate) fn two_chip_parts() -> (
+        Vec<crate::engine::ChipNode>,
+        Vec<nord_sharc::runner::audio_bus::Route>,
+    ) {
+        use crate::engine::ChipNode;
         use nord_sharc::core::Core;
         use nord_sharc::runner::audio_bus::{Dest, Route};
         use nord_sharc::runner::audio_bus_node::{CoreNode, OutTap};
@@ -253,13 +268,7 @@ pub(crate) mod tests {
             to: Dest::Host,
             gain: 1.0,
         }];
-        LleEngine::new(
-            FakeArm::default(),
-            vec![chip("a", 1), chip("b", 2)],
-            routes,
-            Precision::Exact,
-        )
-        .unwrap()
+        (vec![chip("a", 1), chip("b", 2)], routes)
     }
 
     #[test]

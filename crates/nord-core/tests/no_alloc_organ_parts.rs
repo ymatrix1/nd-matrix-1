@@ -60,9 +60,11 @@ fn every_organ_option() -> FirmwareOptions {
         b3_wheel_law: Some(true),
         b3_key_weights: Some(true),
         b3_percussion_weights: Some(true),
+        pipe_steps: Some(true),
         farfisa_processor: Some(true),
         b3_bass_processor: Some(true),
         b3_processor: Some(true),
+        b3_voice_alloc: Some(true),
         synth_wave_bank: true,
         ..FirmwareOptions::default()
     }
@@ -75,6 +77,7 @@ fn play(e: &mut Stage4Engine) {
         (OrganModel::B3, false),
         (OrganModel::B3, true),
         (OrganModel::Farfisa, false),
+        (OrganModel::Pipe1, false),
     ] {
         e.organ_a.model = model;
         e.organ_a.b3_bass_mode = bass;
@@ -135,4 +138,35 @@ fn a_replaced_layer_takes_the_options_again_without_allocating() {
             "round {round}"
         );
     }
+}
+
+/// The first render after the switch computes the Pipe steps (`retune_steps`) on the audio thread.
+/// The layer keeps its model's tone source: a forced `B3Wheels` never reads the Pipe bank.
+#[test]
+fn rendering_a_pipe_layer_after_the_steps_go_on_is_allocation_free() {
+    let mut e = Stage4Engine::new(48_000.0);
+    e.reserve_audio_stages();
+    e.organ_a.model = OrganModel::Pipe1;
+    e.organ_a.tonewheel_source = ToneWheelSource::ModelDefault;
+    FirmwareOptions::default().apply_exact(&mut e);
+    let (mut l, mut r) = ([0.0f32; 64], [0.0f32; 64]);
+    e.organ_a.note_on(60);
+    for _ in 0..4 {
+        e.process_block(&mut l, &mut r); // warm up with the option off
+    }
+    let on = FirmwareOptions {
+        pipe_steps: Some(true),
+        ..FirmwareOptions::default()
+    };
+    on.apply_exact(&mut e);
+    assert_eq!(
+        e.organ_a.pipe_steps_loaded(),
+        std::env::var_os("NS4_WAVE_TABLES").is_some()
+    );
+    let events = counted(|| {
+        for _ in 0..4 {
+            e.process_block(&mut l, &mut r);
+        }
+    });
+    assert_eq!(events, 0);
 }

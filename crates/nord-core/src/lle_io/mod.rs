@@ -10,6 +10,7 @@
 //! here is allocation-free and lock-free; rings and cells are built once by [`link`].
 
 pub mod event;
+pub mod panel_pots;
 pub mod ring;
 pub mod seqlock;
 pub mod telemetry;

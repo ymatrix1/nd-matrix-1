@@ -2,7 +2,7 @@
 
 ## 1. System Overview
 
-The Nord Stage 4 hardware divides its workload between an **`ARM0`** host controller (keybed scanning, triple-sensor velocity calculation, OLED UI, USB/MIDI, program storage, and the 3-source Morphing Matrix) and multiple Analog Devices SHARC floating-point DSPs (**`DSPO`** for Organ physical modeling, **`DSPS`** for the 3-layer Wave 2 Synth engine, and **`DSPF`** for Piano resonance and the 7 per-layer FX pipelines).
+The Nord Stage 4 hardware divides its workload between an **`ARM0`** host controller (keybed scanning, triple-sensor velocity calculation, OLED UI, USB/MIDI, program storage, and the 3-source Morphing Matrix) and multiple Analog Devices SHARC floating-point DSPs (**`DSPO`** for Organ physical modeling, **`DSPS`** for the 3-layer Wave 2 Synth engine, and **`DSPF`** for Piano resonance and the 7 per-layer FX pipelines). `DSPO`, `DSPS` and `DSPF` are labels taken from memory-region names in a firmware flash tool, not DSP image or chip names ([dsp-image-hunt](research/dsp-image-hunt.md)); section 4.2 lists the images (for example, the organ generators run on PNO core 1).
 
 Our emulator mirrors this exact modular separation in a deterministic, real-time safe Rust workspace (`crates/nord-core`) paired with a Python analysis & inspection suite (`tools/`).
 
@@ -71,7 +71,7 @@ nord-stage-4-emulator/
 │   │   └── src/
 │   │       ├── lib.rs          # Crate root & public exports
 │   │       ├── cbin/           # Clavia Binary (CBIN), .ns4b backup, presets, .npno / .nsmp4 sample decoders
-│   │       ├── firmware/       # OS v1.66 container, Clavia LZO1X, SHARC partition parser
+│   │       ├── firmware/       # OS update container (v1.44 to v1.68), Clavia LZO1X, SHARC partition parser
 │   │       ├── morph.rs        # 3-source Morph matrix, Scene I/II, 4-zone split crossfade
 │   │       ├── organ/          # Tonewheel sources (Legacy, firmware bank, B3Wheels), weights, vibrato, Rotary 122
 │   │       ├── piano.rs, piano/# Multisample voice, timbre EQ, string resonance; SMP Q31 kernel, voice, Q32 step, Q23 level
@@ -127,8 +127,8 @@ nord-stage-4-emulator/
 
 1. **Zero Heap Allocations in `process_block()`:** All delay lines, tonewheel phase accumulators, modal resonator states, and voice pools are pre-allocated at engine initialization (`Stage4Engine::new(sample_rate)`).
 2. **Deterministic Offline Rendering:** Given an identical sample rate, preset state, and sequence of timestamped MIDI events, `Stage4Engine` produces bit-identical floating-point audio frames across runs.
-3. **Sample-Accurate Master Clock:** A single `MasterClock` (BPM `30.0..=300.0`) drives Synth arpeggiators, LFO sync divisions,Modulation effects, and Ping-Pong Delay tap times across all 7 layers.
-4. **Hardware-Matched Output Stage:** A gentle 1st-order reconstruction filter models the post-DAC analog stage (`CS4392` + `LM833`/`LF353` active low-pass at 42 kHz) to prevent ultrasonic intermodulation at high sample rates.
+3. **Sample-Accurate Master Clock:** A single `MasterClock` (BPM `30.0..=300.0`) drives Synth arpeggiators, LFO sync divisions, Modulation effects, and Ping-Pong Delay tap times across all 7 layers.
+4. **Hardware-Matched Output Stage:** A gentle 1st-order reconstruction filter (alpha 0.985) models the post-DAC analog stage, which `fx/master.rs` identifies as `PCM1791A` + `NJM4580M`. [hardware-and-dac-analysis](research/hardware-and-dac-analysis.md) reads `CS4392` + `LM833`/`LF353` from a schematic; the two identifications are not reconciled.
 
 5. **Stack-Footprint Budget (TD-05):** Windows CI debug tests run on 2 MiB threads (1 MiB main thread), and a debug build keeps several copies of every large value a test moves. `Stage4Engine` is therefore a 3 KB value: the seven layers (`OrganLayer` 18 KB, `PianoLayer` 12 KB, `SynthLayer` 16 KB), the FX chains and the `ProgramState` layers live in `Box`es made once in `new()`. Large arrays are built on the heap with `heap_array::zeroed_array` / `zeroed_rows` (never `Box::new([[0.0; N]; M])`, which builds the array on the stack first), and the global wavetable bank is filled in place. Replace boxed layers in place (`*self.synth_a = ...`) or swap the boxes; never box on the audio thread. Budgets asserted by `engine/tests_footprint.rs`: `Stage4Engine` and `ProgramState` <= 16 KiB, `OrganLayer` / `SynthLayer` <= 32 KiB, `PianoLayer` <= 24 KiB, `LayerFxChain` <= 16 KiB, `SynthVoice` <= 2 KiB, and construct / play / capture / clone / apply must run on a 256 KiB stack. A breach means box the new field, not raise the number. To reproduce the CI stack: build first (`cargo test --workspace --all-targets --all-features --no-run`), then run with `RUST_MIN_STACK=1048576` (the variable also affects `rustc`, so never set it for the build).
 
@@ -136,7 +136,7 @@ nord-stage-4-emulator/
 
 ## 4. SHARC Oracle and ARM Firmware Harness (Track B)
 
-The runtime engine stays high-level ([D2](decisions/D002-high-level-dsp-emulation-over-low-level-sharc-instruction.md)). Two research-time systems give it ground truth ([D18](decisions/D018-rust-sharc-oracle-validated-against-the-adi-cycle-accurate.md), [D19](decisions/D019-arm-firmware-emulation-harness-unicorn-as-the-parameter.md)). The plugin runs neither of them: `nord-core` links `nord-sharc` only for its VISA decoder (`organ/sharc_rows/`). Only derived values leave them ([D20](decisions/D020-derived-values-only-no-firmware-bytes-in-the-repository.md)).
+The runtime engine stays high-level ([D2](decisions/D002-high-level-dsp-emulation-over-low-level-sharc-instruction.md)). Two research-time systems give it ground truth ([D18](decisions/D018-rust-sharc-oracle-validated-against-the-adi-cycle-accurate.md), [D19](decisions/D019-arm-firmware-emulation-harness-unicorn-as-the-parameter.md)). The plugin runs neither of them: `nord-core` links `nord-sharc` only for its VISA decoder (`organ/sharc_rows/`). Only derived values leave them ([D20](decisions/D020-derived-values-only-no-firmware-bytes-in-the-repository.md)). The unified offline LLE engine `crates/nord-lle` also runs ARM0 natively (`nord-arm`) with the SHARC cores on one virtual clock, slower than real time ([lle-engine](specs/lle-engine.md)); the plugin uses it only in tests (dev-dependency).
 
 ### 4.1 Data flow
 

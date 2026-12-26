@@ -1,4 +1,4 @@
-//! The synth unit's own Mod 2 words (`FirmwareFx::mod2_unit_words`, default off) and the rate
+//! The synth unit's own Mod 2 words (`FirmwareFx::mod2_unit_words`, on since D1467) and the rate
 //! conversion they need. `docs/research/fx-mod2-unit-port.md`.
 //!
 //! The Mod 2 ports hold the words of the organ and piano units, whose DSP unit processes 2 frames

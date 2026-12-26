@@ -493,7 +493,7 @@ def files() -> dict[str, str]:
         gen.uid = uid
         entry = State()
         entry.ty = [list(t) for t in state.ty]
-        body = gen.stmts(chunk, "typed_callee")
+        body = gen.stmts(chunk, "cabinet")
         uid = gen.uid
         state = gen.state
         out[f"fw_leslie_typed_{SUFFIX[k]}.rs"] = emit_fn(

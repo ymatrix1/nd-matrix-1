@@ -9,6 +9,7 @@
 //! here from the user's own OS update file (D128). The stage without this option keeps the
 //! crossfade shut and the layer runs the native scanner model ([`super::scanner`]).
 
+use super::b3_bass_fw::Machine;
 use super::b3_bass_stage::B3BassStage;
 use super::{OrganLayer, ScannerMode};
 use crate::dsp_image::resolve_hashed;
@@ -151,18 +152,23 @@ impl B3BassStage {
             return;
         }
         self.scanner = kind;
-        let words = kind.map(|k| self.scanner_tables.words(k));
-        let machine = self.machine_mut();
-        match words {
-            Some(words) => {
-                for (address, bits) in words {
-                    machine.wr(address, bits);
-                }
-                machine.wr(UNMUTE, 1.0f32.to_bits());
-                machine.wr(ENABLE, ENABLE_ON);
+        let tables = self.scanner_tables.clone();
+        write_words(self.machine_mut(), &tables, kind);
+    }
+}
+
+/// Writes the words and the switch of type `kind` into the machine, or shuts the crossfade
+/// (`None`). No allocation.
+pub(super) fn write_words(machine: &mut Machine, tables: &ScannerTables, kind: Option<u8>) {
+    match kind.map(|k| tables.words(k)) {
+        Some(words) => {
+            for (address, bits) in words {
+                machine.wr(address, bits);
             }
-            None => machine.wr(ENABLE, 0),
+            machine.wr(UNMUTE, 1.0f32.to_bits());
+            machine.wr(ENABLE, ENABLE_ON);
         }
+        None => machine.wr(ENABLE, 0),
     }
 }
 
@@ -178,9 +184,10 @@ impl OrganLayer {
         self.b3_scanner
     }
 
-    /// `true` when the stage's scanner stands in for the native one.
+    /// `true` when a firmware scanner (the stage's or the scanner-only model's) stands in for the
+    /// native one.
     pub(super) fn b3_scanner_replaces(&self) -> bool {
-        self.b3_scanner && self.b3_fw_active()
+        (self.b3_scanner && self.b3_fw_active()) || self.b3_scan_type().is_some()
     }
 }
 

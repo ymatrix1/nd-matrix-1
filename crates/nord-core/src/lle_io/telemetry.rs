@@ -19,10 +19,15 @@ pub const OLED_COUNT: usize = 2;
 /// criterion "frame buffer / flush found".
 pub const OLED_BYTES: usize = 128 * 64 / 8;
 
-/// LED state words (1 bit per LED).
-/// ASSUMED: 512 LEDs bound the panel (the inventory lists 274 controls, many with LED ladders);
-/// the engine wiring (`ns4-lle5`) fixes the real bit map, only the size here would change.
-pub const LED_WORDS: usize = 16;
+/// LED positions the firmware's panel scan drives: 8 strobes of 32 + 8 + 32 + 8 columns.
+/// VERIFIED (OS v1.66): scan `0x800015A8..0x800016BC` (SRAM) loads four 8 row buffers from
+/// `0x8000C0C0` for the ports `0x60000010` / `14` / `20` / `24`; `tools/arm_panel_controls.py
+/// check` sees LEDs of those buffers follow the controls. How many positions the board has an
+/// LED on is not known.
+pub const LED_POSITIONS: usize = 8 * (32 + 8 + 32 + 8);
+
+/// LED state words (1 bit per LED). ASSUMED: the order of the bits; no writer fills them yet.
+pub const LED_WORDS: usize = LED_POSITIONS.div_ceil(32);
 
 /// Words in the seqlock payload: 4 framebuffer bytes per word, LED words, frame counter, ARM time.
 pub const WORDS: usize = OLED_COUNT * OLED_BYTES / 4 + LED_WORDS + 2;
@@ -35,7 +40,8 @@ pub struct TelemetrySnapshot {
     /// VERIFIED: the firmware flush `0xC0076924` sends 1024 bytes from `[display + 0x18]` in this
     /// order and every draw routine uses it, `docs/research/arm-oled-render.md` s2.3, checked by
     /// `tools/arm_panel.py capture` (the Rust test `led_bits_and_oled_pixels` only proves our
-    /// accessor matches this layout). ASSUMED: the glass shows RAM upright (same note, s2.3).
+    /// accessor matches this layout). ASSUMED: the glass shows RAM upright (same note, s2.3); the RAM
+    /// itself is upright in the ARM render (`tools/arm_screens.py boot`).
     pub oled: [[u8; OLED_BYTES]; OLED_COUNT],
     /// LED bit map (bit `n` of the flat array = LED `n`).
     pub leds: [u32; LED_WORDS],
@@ -163,6 +169,14 @@ impl TelemetryReader {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_snapshot_holds_every_scanned_led_position() {
+        let mut s = TelemetrySnapshot::default();
+        s.set_led(LED_POSITIONS - 1, true);
+        assert!(s.led(639) && !s.led(640));
+        assert_eq!(LED_WORDS, 20);
+    }
     use std::sync::atomic::{AtomicBool, Ordering};
 
     fn stamped(n: u32) -> TelemetrySnapshot {

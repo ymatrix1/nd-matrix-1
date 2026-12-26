@@ -18,7 +18,8 @@ use nord_core::synth::{FilterModel, SynthOscMode, PATTERN_MAX_STEPS};
 use nord_core::synth_types::{ArpMode, LfoDestination, LfoShape, NotePriority, VibratoMode};
 
 /// PRESET dial (`0` = the custom or edited pattern) and the step grid of the Arp / Gate tab.
-fn pattern_rows(ui: &mut Ui, pattern: &mut ArpPattern, layer: usize, audio: &AudioHandle) {
+/// Returns whether a click edited the pattern.
+fn pattern_rows(ui: &mut Ui, pattern: &mut ArpPattern, layer: usize, audio: &AudioHandle) -> bool {
     let mut edits = Vec::new();
     ui.horizontal(|ui| {
         ui.label(
@@ -69,11 +70,21 @@ fn pattern_rows(ui: &mut Ui, pattern: &mut ArpPattern, layer: usize, audio: &Aud
             }
         }
     });
+    let edited = !edits.is_empty();
     for p in edits {
         audio.send_command(AudioCommand::Synth(SynthEdit::Param(
             SynthTarget::Layer(layer as u8),
             p,
         )));
+    }
+    edited
+}
+
+/// Sound line of a layer without a named sample: oscillator mode and, for Analog, the waveform.
+fn sound_title(v: &SynthView) -> String {
+    match v.osc_mode {
+        SynthOscMode::Analog => format!("Analog · {:?}", v.waveform),
+        mode => format!("{mode:?}"),
     }
 }
 
@@ -111,8 +122,8 @@ pub fn render_synth_bay(
             );
             let sname = state
                 .sample_name(sf)
-                .unwrap_or("Analog Warm Saw")
-                .to_owned();
+                .map(str::to_owned)
+                .unwrap_or_else(|| sound_title(&v));
             if header::sound_header(ui, "synth", &sname, ACCENT_SYNTH, |ui| {
                 if chip_button(ui, "FX", state.fx_focus == 2, ACCENT_FX).clicked() {
                     crate::modern_ui::fx_modes::leave_modes_and_send(state, audio);
@@ -120,6 +131,12 @@ pub fn render_synth_bay(
                 }
                 if super::init_chip(ui, state, audio, Section::Synth, sf, ACCENT_SYNTH) {
                     v = SynthView::default();
+                    // Layer Init also restores the level.
+                    *[
+                        &mut state.synth_a_level,
+                        &mut state.synth_b_level,
+                        &mut state.synth_c_level,
+                    ][sf] = 0.8;
                 }
                 let synth_solo =
                     (state.synth_a_active || state.synth_b_active || state.synth_c_active)
@@ -139,6 +156,7 @@ pub fn render_synth_bay(
                         SynthTarget::All,
                         SynthParam::KbHold(modern.synth_kb_hold),
                     )));
+                    modern.dirty = true;
                 }
             }) {
                 modern.browser_open = true;
@@ -192,12 +210,14 @@ pub fn render_synth_bay(
                     let focus = modern.kb.focus(Section::Synth) as u8;
                     let mut zones = modern.kb.zones(Section::Synth);
                     let mut aux = modern.kb.aux(Section::Synth);
+                    let layer = usize::from(focus);
+                    let before = (zones, modern.synth_sus, state.synth_ui.pstick[layer], aux);
                     let (oct_chg, flags_chg) = zone_and_flags_strip(
                         ui,
                         ACCENT_SYNTH,
-                        &mut state.synth_octave,
+                        &mut v.octave,
                         &mut modern.synth_sus,
-                        &mut modern.synth_pb,
+                        &mut state.synth_ui.pstick[layer],
                         &mut aux,
                         &mut zones,
                         state.split_active,
@@ -205,32 +225,45 @@ pub fn render_synth_bay(
                     if oct_chg {
                         audio.send_command(AudioCommand::Synth(SynthEdit::Param(
                             SynthTarget::Layer(sf as u8),
-                            SynthParam::Octave(state.synth_octave),
+                            SynthParam::Octave(v.octave),
                         )));
                         modern.dirty = true;
                     }
                     if flags_chg {
                         modern.kb.set_zones(Section::Synth, zones);
                         modern.kb.set_aux(Section::Synth, aux);
-                        audio.send_command(AudioCommand::Synth(SynthEdit::Zone {
-                            layer: focus,
-                            leds: zones,
-                        }));
-                        audio.send_command(AudioCommand::Synth(SynthEdit::Sustped(
-                            modern.synth_sus,
-                        )));
-                        audio.send_command(AudioCommand::Synth(SynthEdit::Pstick(modern.synth_pb)));
-                        audio.send_command(AudioCommand::Synth(SynthEdit::AuxKb {
-                            layer: focus,
-                            on: aux,
-                        }));
+                        // Only what was clicked: the other values belong to the program.
+                        if zones != before.0 {
+                            audio.send_command(AudioCommand::Synth(SynthEdit::Zone {
+                                layer: focus,
+                                leds: zones,
+                            }));
+                        }
+                        if modern.synth_sus != before.1 {
+                            audio.send_command(AudioCommand::Synth(SynthEdit::Sustped(
+                                modern.synth_sus,
+                            )));
+                        }
+                        if state.synth_ui.pstick[layer] != before.2 {
+                            // The strip's PB chip is the whole section, as before.
+                            state.synth_ui.pstick = [state.synth_ui.pstick[layer]; 3];
+                            audio.send_command(AudioCommand::Synth(SynthEdit::Pstick(
+                                state.synth_ui.pstick[layer],
+                            )));
+                        }
+                        if aux != before.3 {
+                            audio.send_command(AudioCommand::Synth(SynthEdit::AuxKb {
+                                layer: focus,
+                                on: aux,
+                            }));
+                        }
                         modern.dirty = true;
                     }
                 });
 
                 // Synth Main Content
                 ui.vertical(|ui| {
-                    let title = format!("{:?} · {:?}", v.osc_mode, state.synth_waveform);
+                    let title = sound_title(&v);
                     synth_scope(ui, v.cutoff, v.resonance, v.detune, &title);
 
                     // Sub-Tab Switcher
@@ -344,6 +377,7 @@ pub fn render_synth_bay(
                                                     ),
                                                 ),
                                             ));
+                                            modern.dirty = true;
                                         }
                                         ui.add_space(2.0);
                                         const PRIO_OPTS: [(&str, usize); 3] = [
@@ -369,6 +403,7 @@ pub fn render_synth_bay(
                                                     ),
                                                 ),
                                             ));
+                                            modern.dirty = true;
                                         }
                                     });
                                 });
@@ -603,6 +638,7 @@ pub fn render_synth_bay(
                                                     SynthParam::LfoShape(*shp),
                                                 ),
                                             ));
+                                            modern.dirty = true;
                                         }
                                     }
                                     let dests = [
@@ -626,6 +662,7 @@ pub fn render_synth_bay(
                                                     SynthParam::LfoDest(*dst),
                                                 ),
                                             ));
+                                            modern.dirty = true;
                                         }
                                     }
                                     if chip_button(ui, "Sync", v.tabs.lfo_sync, ACCENT_SYNTH)
@@ -636,6 +673,7 @@ pub fn render_synth_bay(
                                             SynthTarget::Layer(sf as u8),
                                             SynthParam::LfoClockSync(v.tabs.lfo_sync),
                                         )));
+                                        modern.dirty = true;
                                     }
                                 });
                                 ui.horizontal(|ui| {
@@ -688,6 +726,7 @@ pub fn render_synth_bay(
                                             SynthTarget::Layer(sf as u8),
                                             SynthParam::OscEnvToPitch(v.tabs.mod_to_pitch),
                                         )));
+                                        modern.dirty = true;
                                     }
                                 });
                             });
@@ -700,7 +739,7 @@ pub fn render_synth_bay(
                                     {
                                         v.tabs.arp_run = !v.tabs.arp_run;
                                         let mode = if v.tabs.arp_run {
-                                            ArpMode::Up
+                                            v.tabs.arp_mode
                                         } else {
                                             ArpMode::Off
                                         };
@@ -708,6 +747,7 @@ pub fn render_synth_bay(
                                             SynthTarget::Layer(sf as u8),
                                             SynthParam::ArpMode(mode),
                                         )));
+                                        modern.dirty = true;
                                     }
                                     if chip_button(ui, "KB Sync", v.tabs.arp_kb_sync, ACCENT_SYNTH)
                                         .clicked()
@@ -717,6 +757,7 @@ pub fn render_synth_bay(
                                             SynthTarget::Layer(sf as u8),
                                             SynthParam::KbSync(v.tabs.arp_kb_sync),
                                         )));
+                                        modern.dirty = true;
                                     }
                                     if chip_button(ui, "Mst Clk", v.tabs.arp_mst_clk, ACCENT_SYNTH)
                                         .clicked()
@@ -726,6 +767,7 @@ pub fn render_synth_bay(
                                             SynthTarget::Layer(sf as u8),
                                             SynthParam::ArpClockSync(v.tabs.arp_mst_clk),
                                         )));
+                                        modern.dirty = true;
                                     }
                                     for oct in 1..=4u8 {
                                         if chip_button(
@@ -743,10 +785,13 @@ pub fn render_synth_bay(
                                                     SynthParam::ArpRange(oct),
                                                 ),
                                             ));
+                                            modern.dirty = true;
                                         }
                                     }
                                 });
-                                pattern_rows(ui, &mut v.tabs.arp_pattern, sf, audio);
+                                if pattern_rows(ui, &mut v.tabs.arp_pattern, sf, audio) {
+                                    modern.dirty = true;
+                                }
                             });
                         }
                     }

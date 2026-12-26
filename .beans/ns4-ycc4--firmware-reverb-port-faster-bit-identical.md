@@ -4,7 +4,7 @@ title: Firmware reverb port faster, bit-identical
 status: in-progress
 type: task
 created_at: 2026-11-19T04:00:09Z
-updated_at: 2026-11-19T04:00:09Z
+updated_at: 2026-12-26T03:00:00Z
 ---
 
 ## Context
@@ -23,3 +23,5 @@ Rack scheduling, idle skip, audio thread (gui-crackle session); release profile 
 
 ## Summary of Changes
 E40 mul/add fast paths and inlining, paired window access, tests_fw_reverb_pinned.rs, fx_reverb_speed bench.
+
+2026-12-26 sweep: left: the 2x target on the reverb port; [fw-reverb-speed](../docs/research/fw-reverb-speed.md) records about 1.3x, and the 2026-12-21 inlining gain is small. No 2x result is recorded.

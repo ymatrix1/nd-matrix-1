@@ -113,20 +113,26 @@ impl Stage4Engine {
             }
         }
         // The master bus (compressor, EQ) and Mono Output act on the Main pair (ASSUMED).
-        let main = self.master_bus.process_frame([acc[0], acc[1]]);
+        let trim = self.output_routing.trim_gains();
+        // Mono Output puts the mid of both channels on each, so either boost applies to it.
+        let main_trim = if self.settings.mono_output {
+            [trim[0].max(trim[1]); 2]
+        } else {
+            [trim[0], trim[1]]
+        };
+        let main = self
+            .master_bus
+            .process_frame_trimmed([acc[0], acc[1]], main_trim);
         let main = if self.settings.mono_output {
             let mid = 0.5 * (main[0] + main[1]);
             [mid, mid]
         } else {
             main
         };
-        let trim = self.output_routing.trim_gains();
-        [
-            main[0] * trim[0],
-            main[1] * trim[1],
-            self.master_bus.sub_clip(acc[2]) * trim[2],
-            self.master_bus.sub_clip(acc[3]) * trim[3],
-        ]
+        let sub = self
+            .master_bus
+            .sub_frame([acc[2], acc[3]], [trim[2], trim[3]]);
+        [main[0] * trim[0], main[1] * trim[1], sub[0], sub[1]]
     }
 }
 
@@ -159,6 +165,29 @@ mod tests {
             peak = peak.max(f[2].abs()).max(f[3].abs());
         }
         assert_eq!(peak, 1.0, "a hot Sub pair stops at full scale, never above");
+    }
+
+    #[test]
+    fn mono_output_with_one_trim_boosted_stays_within_full_scale() {
+        let mut e = Stage4Engine::new(44_100.0);
+        e.scene.scene_1_mask = 1 << LayerId::PianoA as u8;
+        e.program_gain = 1000.0;
+        e.output_routing.trim_db[1] = 12.0;
+        e.set_global_settings(GlobalSettings {
+            mono_output: true,
+            ..GlobalSettings::default()
+        });
+        e.handle_midi(MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 127,
+        });
+        let mut peak = 0.0f32;
+        for _ in 0..4096 {
+            let f = e.render_frame_multi();
+            peak = peak.max(f[0].abs()).max(f[1].abs());
+        }
+        assert!(peak > 0.9 && peak <= 1.000_001, "{peak}");
     }
 
     #[test]

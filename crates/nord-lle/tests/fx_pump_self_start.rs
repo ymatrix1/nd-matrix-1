@@ -30,8 +30,11 @@ const SETTER: u32 = 0xC021_EB80;
 const AMP_ENABLE: u32 = 0x19E;
 const RVB_ENABLE: u32 = 0x1B8;
 const RVB_TYPE: u32 = 0x1BA;
-/// VERIFIED (`docs/research/lle-fx-stage-install.md` s2, v1.66): the stage record windows as DM
-/// words, FX cores (comm 0) and PNO core 1 (comm 1).
+/// The stage record windows as DM words, FX cores (comm 0) and PNO core 1 (comm 1), v1.66.
+/// VERIFIED: the FX base `0xB63EE` (`docs/research/fx-chain-install.md` s3), the PNO base
+/// `0xC2F4A` (`docs/research/b3-leslie-pump-install.md` s1) and the FX end `0xB6520`
+/// (`docs/research/lle-fx-stage-install.md` s1). ASSUMED: the PNO end `0xC3040`, a margin above
+/// its 18 rows.
 const STAGES: [(u8, std::ops::Range<u32>); 2] = [(0, 0xB63EE..0xB6520), (1, 0xC2F4A..0xC3040)];
 /// ASSUMED: ARM ticks long enough for the boot recall, a program change or an edit to settle.
 const SETTLE: u64 = 1500;

@@ -60,12 +60,15 @@ mod fw_eq_words;
 mod fw_ext40;
 mod fw_flang;
 pub mod fw_leslie;
+mod fw_leslie_access;
 mod fw_leslie_cab;
 mod fw_leslie_callee;
 mod fw_leslie_core;
 mod fw_leslie_data_a;
 mod fw_leslie_data_b;
 mod fw_leslie_data_c;
+mod fw_leslie_eq_cabinet;
+mod fw_leslie_eq_cascade;
 mod fw_leslie_main_a;
 mod fw_leslie_main_b;
 mod fw_leslie_main_c;
@@ -142,6 +145,7 @@ mod mod1_rate;
 mod mod1_rate_morph;
 mod mod2_spin;
 mod modulation;
+mod output_limiter;
 mod reverb;
 mod reverb_variation;
 mod sharing;
@@ -196,6 +200,8 @@ mod tests_fw_eq_chain;
 mod tests_fw_eq_memo;
 #[cfg(test)]
 mod tests_fw_leslie_data;
+#[cfg(test)]
+mod tests_fw_leslie_eq;
 #[cfg(test)]
 mod tests_fw_leslie_golden;
 #[cfg(test)]

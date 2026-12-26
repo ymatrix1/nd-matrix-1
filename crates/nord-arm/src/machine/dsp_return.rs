@@ -6,9 +6,11 @@
 //! (`ns4-lle5`) installs this source as is, and a live read needs a synchronous call into a DSP
 //! node that its tick order (ARM first, DSP after) cannot give (`docs/specs/lle-engine.md`).
 
+use super::dsp_live::LiveWords;
 use super::flash_dev::{FlashDevice, BANK1, BANK2, BANK_WORDS};
 use super::flash_service;
 use super::grouper::Message;
+use super::layout::Layout;
 use super::Machine;
 use std::collections::HashMap;
 
@@ -21,7 +23,7 @@ pub const SY_CHIP: u32 = 3;
 const READN_MAX: u32 = 4;
 /// VERIFIED: SY idle voice mask DM words. The frame loop zeroes them (`0x1C0719`) and `0x1C07C9`
 /// stores to them. Check: `python tools/check_sy_return.py`.
-const IDLE_MASK: u32 = 0x92196;
+pub const IDLE_MASK: u32 = 0x92196;
 /// VERIFIED: SY release mask DM words, zeroed by the same loop (`0x1C071C`); the release stage
 /// `0x1C083C` sets bit `k` (`0x1C0848`). Check: `python tools/check_sy_return.py`. The model's
 /// timing of the bit stays ASSUMED ([`DspReturn::sy_release`]).
@@ -76,6 +78,8 @@ pub struct DspReturn {
     /// Most reads to record in [`DspReturn::log`] (0 = off, the default; measurement only).
     pub log_cap: usize,
     pub log: Vec<ReadRec>,
+    /// The live layer for words only the DSP writes (`dsp_live.rs`), `None` = off.
+    pub live: Option<LiveWords>,
     /// Sample flash per chip (comm index), opt-in ([`DspReturn::attach_flash`]).
     pub flash: HashMap<u32, FlashDevice>,
     /// Words the emulated flash read service staged, per chip (see [`DspReturn::serve`]).
@@ -108,6 +112,7 @@ impl Default for DspReturn {
             reads: 0,
             log_cap: 0,
             log: Vec::new(),
+            live: None,
             flash: HashMap::new(),
             served: 0,
             cks_jobs: 0,
@@ -255,18 +260,46 @@ impl DspReturn {
                 return w;
             }
         }
-        self.shadow.get(&(chip, core, dm)).copied().unwrap_or(0)
+        let key = (chip, core, dm);
+        let live = || self.live.as_ref().and_then(|l| l.get(&key));
+        self.shadow.get(&key).copied().or_else(live).unwrap_or(0)
+    }
+
+    /// Marks the words of a read that the ARM never wrote as wanted from the live DSP.
+    fn want(&mut self, chip: u32, address: u32, count: u32) {
+        let (core, dm) = resolve(chip, address);
+        let Some(live) = &mut self.live else {
+            return;
+        };
+        for k in 0..count {
+            let key = (chip, core, dm.wrapping_add(k));
+            let mask = chip == SY_CHIP
+                && [IDLE_MASK, RELEASE_MASK]
+                    .iter()
+                    .any(|m| (*m..*m + 2).contains(&key.2));
+            if !mask && !self.shadow.contains_key(&key) {
+                live.want(key);
+            }
+        }
+    }
+
+    /// Marks the SY voices of `bits` idle because the live DSP reports them idle
+    /// (`nord_lle::sy_voice_free`, opt-in). Bits past [`VOICES`] are dropped.
+    pub fn sy_voices_freed(&mut self, bits: u64) {
+        self.sy_idle |= bits & ((1u64 << VOICES) - 1);
     }
 
     pub fn knows(&self, chip: u32, address: u32) -> bool {
         let (core, dm) = resolve(chip, address);
         (chip == SY_CHIP && self.mask_word(dm).is_some())
             || self.shadow.contains_key(&(chip, core, dm))
+            || (self.live.as_ref()).is_some_and(|l| l.get(&(chip, core, dm)).is_some())
     }
 
     /// Fill `out` with the words at `address` (no allocation).
     pub fn read(&mut self, chip: u32, address: u32, out: &mut [u32]) {
         self.reads += 1;
+        self.want(chip, address, out.len() as u32);
         let (core, dm) = resolve(chip, address);
         for (k, w) in out.iter_mut().enumerate() {
             *w = self.word(chip, core, dm.wrapping_add(k as u32));
@@ -281,6 +314,20 @@ impl Machine {
         let l = self.layout;
         for pc in [l.spi_read4, l.spi_read2, l.spi_transfer] {
             self.add_hook(pc, super::Hook::DspRead);
+        }
+    }
+
+    /// Address of the one-word SPI read in the loaded OS, `None` for a layout that is neither.
+    ///
+    /// VERIFIED: `0xC0011B60` (v1.66), `0xC0011BCC` (v1.68, `tools/fw_addr_map.py`); the ARM
+    /// calls it on both (`the_word_read_routine_is_the_one_the_arm_calls`).
+    pub fn dsp_word_read_address(&self) -> Option<u32> {
+        if self.layout == Layout::V166 {
+            Some(0xC001_1B60)
+        } else if self.layout == Layout::V168 {
+            Some(0xC001_1BCC)
+        } else {
+            None
         }
     }
 
@@ -351,6 +398,9 @@ impl Machine {
         } else {
             READN_MAX
         };
+        if chip < 5 {
+            src.want(chip, address, count.min(READN_MAX));
+        }
         let ok = pc != readn
             || window
             || (chip < 5 && count > 0 && count <= max && src.knows(chip, address));
@@ -680,5 +730,64 @@ mod tests {
         assert_eq!(m.cpu.r[15], 0xC000_0100);
         assert_eq!(m.bus.mem.read32(0x200C), 0);
         assert_eq!(m.dsp_return.as_ref().unwrap().reads, 1);
+    }
+
+    #[test]
+    fn a_voice_the_dsp_freed_reads_idle_and_bits_past_the_voices_are_dropped() {
+        let mut r = DspReturn::default();
+        r.observe(&msg(
+            1,
+            SY_CHIP as u8,
+            STATE_BASE + STATE_STRIDE,
+            PREPARE_STATE,
+        ));
+        assert_eq!(r.sy_idle & 0b11, 0b01, "voice 1 is busy");
+        r.sy_voices_freed(0b10 | 1 << 63);
+        assert_eq!(r.sy_idle & 0b11, 0b11);
+        assert_eq!(r.sy_idle >> VOICES, 0);
+    }
+
+    #[test]
+    fn the_word_read_address_follows_the_os_version() {
+        let mut m = Machine::new();
+        assert_eq!(m.dsp_word_read_address(), Some(0xC001_1B60));
+        m.layout = Layout::V168;
+        assert_eq!(m.dsp_word_read_address(), Some(0xC001_1BCC));
+        m.layout.flow_control += 4;
+        assert_eq!(m.dsp_word_read_address(), None);
+    }
+
+    #[test]
+    fn a_live_word_answers_only_what_the_arm_never_wrote() {
+        let mut r = DspReturn {
+            live: Some(LiveWords::default()),
+            ..DspReturn::default()
+        };
+        r.observe(&msg(2, 1, 0x282C_0590, 11));
+        let mut out = [0u32; 2];
+        r.read(1, 0x282C_0590, &mut out);
+        assert_eq!(
+            out,
+            [11, 0],
+            "the unwritten word reads 0 until it is fetched"
+        );
+        let live = r.live.as_mut().unwrap();
+        assert_eq!(live.wanted(), [(1, 1, 0xB_0165)]);
+        live.set((1, 1, 0xB_0165), 22);
+        live.set((1, 1, 0xB_0164), 99);
+        r.read(1, 0x282C_0590, &mut out);
+        assert_eq!(out, [11, 22], "the ARM's own write wins over the core");
+    }
+
+    #[test]
+    fn the_sy_voice_masks_are_never_wanted() {
+        let mut r = DspReturn {
+            live: Some(LiveWords::default()),
+            ..DspReturn::default()
+        };
+        let mut out = [0u32; 2];
+        r.read(SY_CHIP, IDLE_MASK, &mut out);
+        r.read(SY_CHIP, RELEASE_MASK, &mut out);
+        assert!(r.live.unwrap().wanted().is_empty());
     }
 }

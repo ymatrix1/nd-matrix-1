@@ -314,3 +314,18 @@ def test_main_writes_counts_and_no_program_names(tmp_path):
     text = doc.read_text("utf-8")
     assert "**Checked:** 2026-01-01" in text and "`piano.release`" in text
     assert "Test.ns4p" not in text + data.read_text("utf-8")
+
+
+def test_dyno_timbres_name_the_firmware_timbre_switch():
+    rules = {r.key: r for r in program_gap_voices.PIANO_RULES}
+    dyno = rules["piano.timbre.dyno"]
+    for name in ("Dyno1", "Dyno2"):
+        assert dyno.test({"p": {"category": "Electric", "timbre": name}})
+    assert dyno.optin == rules["piano.timbre"].optin == "piano_timbre_gain"
+
+
+def test_rules_for_behaviour_already_checked_against_the_firmware_are_gone():
+    # Tune: D1304. SHAPE triangle word: synth-shape-saw.md s2. Gate hardness: the DSP edge is
+    # fixed and no Range word reaches it (gate-float-consumer.md s3).
+    keys = {r.key for r in program_gap_synth.SYNTH_RULES}
+    assert keys.isdisjoint({"synth.tune", "synth.osc.shape_tri", "synth.arp.gate_hardness"})

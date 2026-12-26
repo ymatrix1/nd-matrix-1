@@ -259,7 +259,7 @@ fn set_pstick_range(state: &mut Stage4PanelState, audio: &AudioHandle, layer: us
     }));
 }
 
-fn send_pitch_bend(audio: &AudioHandle, norm_bipolar: f32) {
+pub(super) fn send_pitch_bend(audio: &AudioHandle, norm_bipolar: f32) {
     let val = ((norm_bipolar.clamp(-1.0, 1.0) + 1.0) * 8191.5).round() as u16;
     audio.send_keyboard_midi(MidiEvent::PitchBend {
         channel: 0,
@@ -466,7 +466,10 @@ fn render_at_wheel(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle)
 
 fn render_xy_pad(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHandle, syn_layer: usize) {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(192.0, 74.0), Sense::click_and_drag());
-    if resp.clicked() || resp.dragged() {
+    // only the primary button bends: the spring-back below answers that button's release
+    let held = resp.is_pointer_button_down_on()
+        && ui.input(|i| i.pointer.button_down(egui::PointerButton::Primary));
+    if held || resp.clicked() {
         if let Some(pos) = resp.interact_pointer_pos() {
             let nx = ((pos.x - rect.left()) / rect.width().max(1.0)).clamp(0.0, 1.0);
             let ny = (1.0 - (pos.y - rect.top()) / rect.height().max(1.0)).clamp(0.0, 1.0);
@@ -475,7 +478,9 @@ fn render_xy_pad(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHandle,
             send_pitch_bend(audio, state.pitch_stick);
             send_mod_wheel(audio, state.mod_wheel);
         }
-    } else if resp.drag_stopped() {
+    }
+    // the pitch stick springs back after a click as after a drag
+    if resp.drag_stopped() || resp.clicked() {
         state.pitch_stick = 0.0;
         send_pitch_bend(audio, 0.0);
     }
@@ -942,6 +947,42 @@ mod tests {
                     render_footer(ui, &mut state, &mut modern, &audio);
                 });
             });
+        }
+    }
+
+    #[test]
+    fn a_right_or_middle_press_leaves_the_xy_pad_pitch_centred() {
+        for button in [egui::PointerButton::Secondary, egui::PointerButton::Middle] {
+            let ctx = egui::Context::default();
+            let (audio, _rx) = AudioHandle::new();
+            let mut state = Stage4PanelState::default();
+            let mut at = Pos2::ZERO;
+            let mut frame = |events: Vec<egui::Event>, state: &mut Stage4PanelState| {
+                let raw = egui::RawInput {
+                    events,
+                    ..Default::default()
+                };
+                let _ = ctx.run(raw, |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        let start = ui.cursor().min;
+                        at = start + Vec2::new(170.0, 37.0);
+                        render_xy_pad(ui, state, &audio, 0);
+                    });
+                });
+                at
+            };
+            let pos = frame(vec![], &mut state);
+            let press = |pressed| egui::Event::PointerButton {
+                pos,
+                button,
+                pressed,
+                modifiers: Default::default(),
+            };
+            frame(vec![egui::Event::PointerMoved(pos)], &mut state);
+            frame(vec![press(true)], &mut state);
+            frame(vec![press(false)], &mut state);
+            frame(vec![], &mut state);
+            assert_eq!(state.pitch_stick, 0.0, "{button:?}");
         }
     }
 }

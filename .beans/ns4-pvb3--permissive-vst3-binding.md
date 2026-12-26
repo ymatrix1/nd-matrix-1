@@ -33,3 +33,5 @@ LV2 export, AUv2, moving the egui version, nice-plug migration, any change to pl
 Pinned nih-plug PR #263 head `95034d5` (fork `davemollen/nih-plug`), removing `vst3-sys` and the three `vst3-com*` crates and adding `vst3` 0.3.0 and `com-scrape-types` 0.1.1 (both `MIT OR Apache-2.0`). Added `plugin_ids` tests, `tools/check_licenses.py` (500 crates checked, fails on the old tree with `vst3-sys 0.1.0`), the CI `licenses` job, a research note and the doc updates. Host testing and the D233 text change are pending.
 
 2026-12-23: `crates/nord-plugin/tests/vst3_abi.rs` automates the class listing, state round trip, a sounding note and removal while active (`docs/HOST_COMPATIBILITY.md` 7.10). Editor, automation and old-project checks still need a host.
+
+2026-12-26 sweep: left: the owner's manual VST3 host checklist ([HOST_COMPATIBILITY](../docs/HOST_COMPATIBILITY.md) 7.10); the FL Studio and SoundCraft checks (7.9, 7.11) do not cover it.

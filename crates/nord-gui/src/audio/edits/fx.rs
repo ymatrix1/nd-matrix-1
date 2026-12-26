@@ -109,7 +109,7 @@ impl FxEdit {
                 fx.delay_sync_beats = beats.filter(|b| b.is_finite() && *b > 0.0);
             }),
             Self::Mod1Sync { slot, beats } => for_slot(engine, slot, |fx| {
-                fx.mod1_sync_beats = beats.filter(|b| b.is_finite() && *b > 0.0);
+                fx.set_mod1_sync(beats.filter(|b| b.is_finite() && *b > 0.0));
             }),
             Self::DelayFilter { slot, mode } => for_slot(engine, slot, |fx| fx.delay_filter = mode),
             Self::DelayFx { slot, fx: kind } => for_slot(engine, slot, |fx| fx.delay_fx = kind),

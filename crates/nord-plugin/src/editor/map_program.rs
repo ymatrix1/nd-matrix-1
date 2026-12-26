@@ -1,6 +1,6 @@
-//! Program-area edits with a host parameter: TRANSP, LAYER SCENE II and the keyboard split.
+//! Program-area edits with a host parameter: TRANSP, tempo, LAYER SCENE II and the keyboard split.
 //!
-//! Other `ProgramEdit`s (undo, morph clear, pedal tap, master tempo, snapshots, copy / paste)
+//! Other `ProgramEdit`s (undo, morph clear, pedal tap, snapshots, copy / paste)
 //! act on engine state and have no host parameter; `map_command` reports them as unmapped.
 
 use super::map::flag;
@@ -46,6 +46,7 @@ pub(super) fn map_program(e: &ProgramEdit, out: &mut Vec<W>) -> bool {
         ProgramEdit::Transpose(s) => {
             out.push(W::global("prog_transpose", f32::from((*s).clamp(-6, 6))))
         }
+        ProgramEdit::MasterBpm(bpm) => out.push(W::global("master_bpm", *bpm)),
         ProgramEdit::LayerScene2(on) => out.push(W::global("layer_scene_ii", flag(*on))),
         ProgramEdit::Split(cfg) => map_split(cfg, out),
         _ => return false,
@@ -73,6 +74,13 @@ mod tests {
             run(ProgramEdit::LayerScene2(true)).1,
             vec![W::global("layer_scene_ii", 1.0)]
         );
+    }
+
+    #[test]
+    fn tempo_is_the_master_bpm_parameter() {
+        let (known, w) = run(ProgramEdit::MasterBpm(96.0));
+        assert!(known);
+        assert_eq!(w, vec![W::global("master_bpm", 96.0)]);
     }
 
     #[test]

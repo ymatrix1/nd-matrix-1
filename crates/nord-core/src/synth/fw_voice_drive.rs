@@ -13,7 +13,35 @@
 //! word scales the output: on a fully saturated program the level steps of Drive `1..=3` are the
 //! ratios of the words (-4.3, -7.2, -9.2 dB).
 
+use super::p_words::GAIN_PER_P16;
 use crate::synth_types::FilterModel;
+
+/// Chip units per native unit at the stage input, for an oscillator row of gain `row_gain` whose
+/// wave the firmware plays at `lle_level` (`p_lle::lle_level`, ANALOG only). `fw_stage` says the
+/// FM or WAVE firmware stage plays, whose output already holds its `P[16]`.
+///
+/// The chip feeds the stage `P[16]` times the oscillator; the native voice feeds it `row_gain`
+/// times `0.25` (`VOICE_OSC_SCALE`), and `lle_level` is `GAIN_PER_P16 * P[16]`.
+///
+/// VERIFIED (run, LLE, `docs/research/synth-pluck-drive-units.md`): for the pure square the chip
+/// buffer in front of the stage `DM(0xC1F89)` holds `+-0.175 = P[16]` with the filter open and the
+/// native voice `+-0.070`, a ratio of 2.5. ASSUMED for the FM and WAVE stages (the same relation,
+/// not measured). Anything else (samples, placeholders) has no measured level and keeps the
+/// native sample as it is (ASSUMED).
+pub(super) fn chip_units(lle_level: Option<f32>, row_gain: f32, fw_stage: bool) -> f32 {
+    let saw_anchor = 1.0 / (GAIN_PER_P16 * 0.25);
+    match lle_level {
+        Some(l) if row_gain > 0.0 => saw_anchor * l / row_gain,
+        _ if fw_stage => saw_anchor,
+        _ => 1.0,
+    }
+}
+
+/// [`fw_voice_drive`] on a native sample: into chip units, through the stage and back, so the
+/// small signal level is that of the words and only the curve depends on `units`.
+pub(super) fn fw_voice_drive_at(x: f32, filter_drive: f32, model: FilterModel, units: f32) -> f32 {
+    fw_voice_drive(x * units, filter_drive, model) / units
+}
 
 /// VERIFIED: `(gain, level)` for Drive `0..=3` on Ladder24, the f32 words `DM(0xE002A)` and
 /// `DM(0xE002C)` in the ARM's messages of a full-machine run, one program with only the two Drive
@@ -229,5 +257,63 @@ mod tests {
         assert_eq!(render(0.0, false), render(1.0, false));
         assert_ne!(render(0.0, true), render(1.0, true));
         assert!(render(1.0, true).iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn a_native_square_reaches_the_stage_at_the_chip_level() {
+        // pure square: chip 0.175 at the stage input, native `row gain * 0.25`
+        for row_gain in [1.6 * 0.175, 0.27, 1.0] {
+            let units = chip_units(Some(1.6 * 0.175), row_gain, false);
+            assert!((row_gain * 0.25 * units - 0.175).abs() < 1e-6, "{row_gain}");
+        }
+        assert_eq!(chip_units(None, 3.8, true), 2.5);
+        assert_eq!(chip_units(None, 1.0, false), 1.0);
+        assert_eq!(chip_units(Some(0.28), 0.0, false), 1.0);
+    }
+
+    #[test]
+    fn the_units_move_the_curve_and_not_the_small_signal_level() {
+        for drive in [0.0, 1.0 / 3.0, 1.0] {
+            for model in [FilterModel::Lp24, FilterModel::Ladder24] {
+                let small = fw_voice_drive_at(1e-4, drive, model, 2.5);
+                let plain = fw_voice_drive(1e-4, drive, model);
+                assert!((small / plain - 1.0).abs() < 0.01, "{model:?} {drive}");
+            }
+        }
+        // second harmonic of a small sine: proportional to the level the curve sees
+        let h2 = |units: f32| {
+            (0..64)
+                .map(|n| {
+                    let w = core::f32::consts::TAU * n as f32 / 64.0;
+                    let y = fw_voice_drive_at(0.02 * w.sin(), 1.0 / 3.0, FilterModel::Lp24, units);
+                    y * (2.0 * w).cos()
+                })
+                .sum::<f32>()
+                .abs()
+        };
+        assert!(
+            (h2(2.5) / h2(1.0) - 2.5).abs() < 0.3,
+            "{}",
+            h2(2.5) / h2(1.0)
+        );
+    }
+
+    #[test]
+    fn a_rendered_layer_drives_the_stage_in_chip_units() {
+        use crate::synth::{SynthChain, SynthLayer};
+        // The measured wave level reaches the render only through the drive stage here (the table
+        // is not `lle`), so it must change a driven render and leave an undriven one alone.
+        let render = |level: f32, on: bool| {
+            let mut s = SynthLayer::new(48_000.0);
+            s.chain = SynthChain::FirmwareStrip;
+            s.filter_model = FilterModel::Lp24;
+            s.filter_drive = 1.0 / 3.0;
+            s.fw_filter_drive = on;
+            s.lle_level = Some(level);
+            s.note_on(48, 100);
+            (0..4_800).map(|_| s.render_frame()[0]).collect::<Vec<_>>()
+        };
+        assert_eq!(render(0.28, false), render(1.6, false));
+        assert_ne!(render(0.28, true), render(1.6, true));
     }
 }

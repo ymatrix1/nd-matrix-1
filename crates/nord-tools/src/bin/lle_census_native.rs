@@ -4,10 +4,10 @@
 //!
 //! Usage: `cargo run --release -p nord-tools --bin lle_census_native -- <backup.ns4b> <out dir>
 //! --event TICK:on:NOTE:VEL ... --ticks N [--only-file FILE] [--jobs N] [--no-dry] [--tag T]
-//! [--ablate filter|unison|mod] [--firmware-... option flags of the engine]`
+//! [--ablate filter|unison|mod|rotary] [--firmware-... option flags of the engine]`
 //!
-//! `--ablate` switches one synth sub-system off in the programs of both sides; give it its own
-//! output directory.
+//! `--ablate` switches one synth sub-system, or the organ rotary, off in the programs of both sides;
+//! give it its own output directory.
 //!
 //! `tools/lle_full_census.py` drives it. The output holds vendor-derived audio and programs: keep
 //! it out of the repository (D20, D128).
@@ -17,8 +17,9 @@ use nord_core::render::{render_timeline, TimedEvent};
 use nord_core::render_opts::FirmwareOptions;
 use nord_tools::full_census::{
     ablated_program_bytes, dry_program_bytes, engines, frame_of_tick, fx_summary, make_dry,
-    mute_piano, oracle_reverb_type, oracle_sounds, organ_only_bytes, organ_only_routing,
-    organ_only_slug, organ_summary, parse_event, slug, sounding_mask, synth_summary, RATE,
+    mute_piano, oracle_limits, oracle_reverb_type, oracle_sounds, organ_only_bytes,
+    organ_only_routing, organ_only_slug, organ_summary, parse_event, slug, sounding_mask,
+    synth_summary, RATE,
 };
 use nord_tools::sweep_load::{build_engine_at, flag, load_sounds, PianoCache, SynthCache};
 use nord_tools::wav_io::write_wav;
@@ -87,7 +88,7 @@ fn replace_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
 fn ablation_of(args: &[String]) -> Result<Option<&str>, String> {
     let kind = flag(args, "--ablate").map(String::as_str);
     if kind.is_none() && args.iter().any(|a| a == "--ablate") {
-        return Err("--ablate needs a kind: filter, unison or mod".into());
+        return Err("--ablate needs a kind: filter, unison, mod or rotary".into());
     }
     Ok(kind)
 }
@@ -149,6 +150,13 @@ fn render(job: &Job, entry: &str) -> Result<serde_json::Value, String> {
             .map(|e| extract(job, &mut file, e, "sounds").map(|p| p.display().to_string()))
             .transpose()
     };
+    let mut layer_samples = serde_json::Map::new();
+    for (layer, entry) in &sounds.layer_samples {
+        let path = sound(&Some(entry.clone()))?;
+        layer_samples.insert(layer.to_string(), json!(path));
+    }
+    let mask = sounding_mask(&prog);
+    let limits = oracle_limits(&mut prog, mask);
     Ok(json!({
         "entry": entry,
         "slug": name,
@@ -161,9 +169,9 @@ fn render(job: &Job, entry: &str) -> Result<serde_json::Value, String> {
         "transpose": prog.global.transpose_enabled.then_some(prog.global.transpose),
         "fx": fx_summary(&mut prog),
         "reverb_type": oracle_reverb_type(&mut prog),
+        "oracle_limits": limits,
         "sample": sound(&sounds.sample)?,
-        "sample_stand_in": sounds.sample_stand_in,
-        "sample_octave": sounds.sample_octave,
+        "layer_samples": layer_samples,
         "piano": sound(&sounds.piano)?,
         "piano_layer": sounds.piano_layer.to_string(),
         "piano_one_of_two": sounds.piano_one_of_two,

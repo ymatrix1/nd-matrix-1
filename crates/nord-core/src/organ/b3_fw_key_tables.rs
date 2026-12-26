@@ -54,11 +54,21 @@ impl KeyTables {
         (w, w * STEP_PER_WEIGHT)
     }
 
+    /// Taper byte of a drawbar partial.
+    pub(super) fn drawbar_byte(&self, key: usize, footage: usize) -> u8 {
+        self.taper.byte(key, footage)
+    }
+
+    /// Weight byte of a percussion partial.
+    pub(super) fn percussion_byte(&self, key: usize, third: bool) -> u8 {
+        let value = self.perc.get(2 * key + usize::from(third));
+        value.copied().unwrap_or(0)
+    }
+
     /// Window 2 increment of `key`, for the 2nd or the 3rd harmonic. The table value alone: which
     /// word takes it, if any, is the caller's.
     pub(super) fn percussion(&self, key: usize, third: bool) -> f32 {
-        let value = self.perc.get(2 * key + usize::from(third));
-        f32::from(value.copied().unwrap_or(0)) * b3_perc_weights::UNIT
+        f32::from(self.percussion_byte(key, third)) * b3_perc_weights::UNIT
     }
 
     /// Window 1 increment of the Bass model (model 5) for `key` and `footage` at 8.

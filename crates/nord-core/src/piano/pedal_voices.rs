@@ -38,6 +38,7 @@ impl PianoLayer {
         self.timbre_low_lp = 0.0;
         // the next frame rebuilds the firmware filter with cleared states
         self.timbre_filter.idle();
+        self.deemphasis.clear();
         self.silence_pedal_noise();
     }
 

@@ -82,6 +82,8 @@ pub fn group_of(id: &str) -> Option<Group> {
         return Some(Group::Live);
     }
     match id {
+        // The output limiter is the player's safety switch, not part of a firmware options load.
+        "fwx_output_limiter" => return Some(Group::Live),
         "synth_b_osc_mode" => return Some(Group::SynthModeB),
         "synth_c_osc_mode" => return Some(Group::SynthModeC),
         _ => {}
@@ -107,6 +109,8 @@ pub fn group_of(id: &str) -> Option<Group> {
         "synthm" => Group::SynthMod,
         "synthg" => Group::SynthGate,
         "synthp" => Group::SynthPattern,
+        "syntht" => Group::SynthLayers,
+        "zone" => Group::Layers,
         "ped" => Group::Pedals,
         "pedx" => Group::PedalAssign,
         "sys" => Group::System,
@@ -122,6 +126,14 @@ pub fn group_of(id: &str) -> Option<Group> {
         "prog" => Group::ProgramArea,
         _ => return None,
     })
+}
+
+/// Parameters that joined an existing group after projects could save it armed. Such a project
+/// without the moved names (before TD-21) arms its whole group; these stay with the program, or
+/// their untouched defaults would replace its values. All 32 group bits are taken, so a new
+/// parameter cannot get a group of its own.
+pub fn added_later(id: &str) -> bool {
+    id.starts_with("syntht_") || id.starts_with("zone_")
 }
 
 /// Bit of a `Levels` parameter in the per-parameter moved mask (D328): master level, master
@@ -196,6 +208,7 @@ mod tests {
         assert_eq!(g("synth_attack"), Group::Synth);
         assert_eq!(g("synthx_glide_1"), Group::SynthLayers);
         assert_eq!(g("fwx_arp_walk"), Group::Firmware);
+        assert_eq!(g("fwx_output_limiter"), Group::Live);
         assert_eq!(g("fx_drive_3"), Group::LayerFx);
         assert_eq!(group_of("unknown_thing"), None);
     }

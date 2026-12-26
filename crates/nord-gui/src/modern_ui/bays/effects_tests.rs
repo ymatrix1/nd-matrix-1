@@ -1,0 +1,205 @@
+//! The Effects bay driven by clicks and drags, its commands applied to an engine.
+
+use super::effects::render_effects_bay;
+use crate::audio::{apply_audio_command, standalone_engine, AudioCommand, AudioHandle};
+use crate::modern_ui::state::ModernUiState;
+use crate::panel::Stage4PanelState;
+use egui::{Event, Modifiers, Pos2, Rect, Vec2};
+use nord_core::cbin::ProgramDecoded;
+use nord_core::engine::Stage4Engine;
+use nord_core::fx::{Mod2Type, ReverbModel};
+
+struct Bay {
+    ctx: egui::Context,
+    state: Stage4PanelState,
+    modern: ModernUiState,
+    audio: AudioHandle,
+    rx: crossbeam_channel::Receiver<AudioCommand>,
+    engine: Stage4Engine,
+    texts: Vec<(String, Rect)>,
+    time: f64,
+}
+
+fn collect(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
+    match shape {
+        egui::Shape::Text(t) => out.push((
+            t.galley.text().to_string(),
+            t.galley.rect.translate(t.pos.to_vec2()),
+        )),
+        egui::Shape::Vec(v) => v.iter().for_each(|s| collect(s, out)),
+        _ => {}
+    }
+}
+
+impl Bay {
+    fn new() -> Self {
+        let (audio, rx) = AudioHandle::new();
+        let mut bay = Self {
+            ctx: egui::Context::default(),
+            state: Stage4PanelState::default(),
+            modern: ModernUiState::new(true),
+            audio,
+            rx,
+            engine: standalone_engine(48_000.0),
+            texts: Vec::new(),
+            time: 0.0,
+        };
+        bay.frame(vec![]);
+        bay
+    }
+
+    fn frame(&mut self, events: Vec<Event>) {
+        // half a second apart, so two gestures never read as a double click (knob reset)
+        self.time += 0.5;
+        let raw = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(760.0, 600.0))),
+            events,
+            time: Some(self.time),
+            ..Default::default()
+        };
+        let ctx = self.ctx.clone();
+        let out = ctx.run(raw, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                render_effects_bay(ui, &mut self.state, &mut self.modern, &self.audio);
+            });
+        });
+        self.texts.clear();
+        for s in &out.shapes {
+            collect(&s.shape, &mut self.texts);
+        }
+        let mut vol = 0.8;
+        for cmd in self.rx.try_iter() {
+            apply_audio_command(cmd, &mut self.engine, &mut vol);
+        }
+    }
+
+    /// Centre of the painted text `label` (the first one).
+    fn at(&self, label: &str) -> Pos2 {
+        self.texts
+            .iter()
+            .find(|(t, _)| t == label)
+            .unwrap_or_else(|| panic!("no {label:?} on screen"))
+            .1
+            .center()
+    }
+
+    fn button(pos: Pos2, pressed: bool) -> Event {
+        Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        }
+    }
+
+    fn click(&mut self, label: &str) {
+        let p = self.at(label);
+        self.frame(vec![Event::PointerMoved(p)]);
+        self.frame(vec![Self::button(p, true)]);
+        self.frame(vec![Self::button(p, false)]);
+        self.frame(vec![]);
+    }
+
+    /// Drags the knob above the `nth` label `label` up by `dy` points.
+    fn turn(&mut self, label: &str, nth: usize, dy: f32) {
+        let text = self.texts.iter().filter(|(t, _)| t == label).nth(nth);
+        let p = text.expect("knob label").1.center() - Vec2::new(0.0, 20.0);
+        self.frame(vec![Event::PointerMoved(p)]);
+        self.frame(vec![Self::button(p, true)]);
+        for i in 1..=4 {
+            self.frame(vec![Event::PointerMoved(
+                p - Vec2::new(0.0, dy * i as f32 / 4.0),
+            )]);
+        }
+        self.frame(vec![Self::button(p - Vec2::new(0.0, dy), false)]);
+        self.frame(vec![]);
+    }
+
+    fn load(&mut self, prog: &ProgramDecoded) {
+        self.state.apply_program(prog);
+        self.modern.sync_program(&mut self.state);
+        let mut vol = 0.8;
+        let cmd = AudioCommand::LoadProgram(Box::new(prog.clone()));
+        apply_audio_command(cmd, &mut self.engine, &mut vol);
+        self.frame(vec![]);
+    }
+}
+
+#[test]
+fn a_knob_edits_only_the_chain_of_the_selected_tab() {
+    let mut bay = Bay::new();
+    let before: Vec<f32> = bay.engine.fx_chains.iter().map(|f| f.delay_mix).collect();
+    bay.click("Pno");
+    bay.turn("Mix", 0, 30.0);
+    let after: Vec<f32> = bay.engine.fx_chains.iter().map(|f| f.delay_mix).collect();
+    assert_ne!(after[2], before[2], "Piano A follows");
+    for i in [0, 1, 3, 4, 5, 6] {
+        assert_eq!(after[i], before[i], "chain {i} is another layer");
+    }
+}
+
+#[test]
+fn after_a_load_a_knob_starts_from_the_program_and_keeps_the_type() {
+    let mut prog = ProgramDecoded::default();
+    let fx = &mut prog.piano.fx_a;
+    fx.reverb_enabled = true;
+    fx.reverb_amount = 0.8;
+    let mut bay = Bay::new();
+    bay.load(&prog);
+    let model = bay.engine.fx_chains[2].reverb_model;
+    assert_ne!(model, ReverbModel::Off);
+    bay.click("Pno");
+    bay.turn("Mix", 1, -5.0);
+    let chain = &bay.engine.fx_chains[2];
+    assert_eq!(chain.reverb_model, model);
+    assert!(
+        chain.reverb_mix > 0.7 && chain.reverb_mix < 0.8,
+        "a small turn down from 0.8, got {}",
+        chain.reverb_mix
+    );
+}
+
+#[test]
+fn the_comp_button_switches_the_layer_compressor() {
+    let mut bay = Bay::new();
+    bay.click("COMP");
+    assert!(bay.engine.fx_chains[0].comp_enabled);
+    assert!(!bay.engine.fx_chains[2].comp_enabled, "Piano untouched");
+    bay.click("COMP");
+    assert!(!bay.engine.fx_chains[0].comp_enabled);
+}
+
+#[test]
+fn an_untouched_bay_shows_the_engine_defaults() {
+    let mut bay = Bay::new();
+    bay.at("Off");
+    assert_eq!(bay.engine.fx_chains[0].mod2_type, Mod2Type::Off);
+    assert!(!bay.engine.fx_chains[0].delay_ping_pong);
+    bay.click("PP");
+    assert!(bay.engine.fx_chains[0].delay_ping_pong, "PP was not lit");
+}
+
+#[test]
+fn the_lit_room_switches_the_reverb_off() {
+    let mut bay = Bay::new();
+    bay.click("Hall");
+    assert_eq!(bay.engine.fx_chains[0].reverb_model, ReverbModel::Hall);
+    bay.click("Hall");
+    assert_eq!(bay.engine.fx_chains[0].reverb_model, ReverbModel::Off);
+}
+
+#[test]
+fn nothing_is_editable_while_the_racks_are_off() {
+    let mut bay = Bay::new();
+    bay.state
+        .fx_ui
+        .chains
+        .iter_mut()
+        .for_each(|c| c.rack_on = false);
+    bay.frame(vec![]);
+    let mix = bay.engine.fx_chains[0].delay_mix;
+    bay.click("DELAY");
+    bay.turn("Mix", 0, 30.0);
+    assert!(!bay.engine.fx_chains[0].delay_enabled);
+    assert_eq!(bay.engine.fx_chains[0].delay_mix, mix);
+}

@@ -9,6 +9,7 @@ is played with `kSmpDynamic` 0 and 2 (Fast Atk); the others as stored. See
     python tools/sample_loop_check.py NATIVE/cases.jsonl LLE_DIR
     python tools/sample_loop_check.py NATIVE/cases.jsonl LLE_DIR --strokes      # `w2`, no LLE
     python tools/sample_loop_check.py NATIVE/cases.jsonl LLE_DIR --velocity 6   # 30 against 127
+    python tools/sample_loop_check.py NATIVE/cases.jsonl LLE_DIR --release 6    # held or released
 
 The inputs name vendor programs and sounds: keep them out of the repository (D20).
 """
@@ -21,6 +22,7 @@ import json
 import struct
 import subprocess
 import tempfile
+from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple
@@ -30,6 +32,15 @@ import sample_follow_check as sfc
 import sample_pitch_census as spc
 
 KEY, NOTE_AT = 60, 3200
+RELEASE_AT, RELEASE_TICKS = 2600, 6000
+# VERIFIED (run, `--release 30`): the words that change on release in 28 cases; PNO core 2 in all,
+# ORG core 1 in 2. See `docs/research/synth-sample-loop-words.md` section 6.
+KEY_WORDS = frozenset(
+    f"{node}:{at:#x}" for node in ("pno2", "org1") for at in range(0xC1DCC, 0xC1DCF)
+)
+# VERIFIED (run, `--release 30`): PNO core 1 alone takes further writes at release, in programs
+# named for an organ sound (that they are the organ's release is inferred). Any change there passes.
+OTHER_SECTION = "pno1:"
 # `kSmpDynamic`: the synth section, then sound block A, `+125`
 DYNAMICS = ((48 + 327) * 8 + 1472 + 125, 2)
 FAST_ATK = 2
@@ -108,39 +119,99 @@ def w2_counts(samples: Sequence[bytes]) -> tuple[int, int, int]:
     return total, boundary, independent
 
 
-def changed(low: Mapping[str, set[str]], high: Mapping[str, set[str]]) -> list[str]:
-    """The words (`node:address`) whose values differ between two runs."""
+def changed(low: Mapping[str, object], high: Mapping[str, object]) -> list[str]:
+    """The words (`node:address`) whose values (or writes) differ between two runs."""
     return sorted(w for w in set(low) | set(high) if low.get(w) != high.get(w))
 
 
-def all_words(binary: Path, lle_dir: Path, case: dict, program: bytes, velocity: int) -> dict:
-    """Every word every DSP is sent for one note."""
+def play(
+    binary: Path,
+    lle_dir: Path,
+    case: dict,
+    program: bytes,
+    velocity: int,
+    ticks: int,
+    release: int | None = None,
+    reader=None,
+) -> tuple[list[str], dict]:
+    """One note: what the SY is sent, in order, and every word every DSP is sent (as `reader`
+    gives them, [`read_words`] by default)."""
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / Path(case["program"]).name
         path.write_bytes(program)
         image = spc.image_dir(lle_dir, Path(tmp) / "img", path)
         msgs = Path(tmp) / "msgs"
-        cmd = [str(binary), "--dir", str(image), "--ticks", str(NOTE_AT), "--runs", "1"]
+        cmd = [str(binary), "--dir", str(image), "--ticks", str(ticks), "--runs", "1"]
         cmd += ["--keep-boot-ports", "--volume", "127", "--sample", case["sample"]]
         cmd += ["--dump-msgs", str(msgs), "--note-on", f"2000:{KEY}:{velocity}"]
+        if release is not None:
+            cmd += ["--note-off", f"{release}:{KEY}"]
         cmd += lle_tiers.flags()
         subprocess.run(cmd, capture_output=True, text=True, timeout=900, check=True)
-        return read_words(msgs)
+        words = (reader or read_words)(msgs)
+        return (msgs / "sy.msgs").read_text().split(), words
+
+
+def all_words(binary: Path, lle_dir: Path, case: dict, program: bytes, velocity: int) -> dict:
+    """Every word every DSP is sent for one note."""
+    return play(binary, lle_dir, case, program, velocity, NOTE_AT)[1]
+
+
+def release_line(slug: str, held: tuple, released: tuple) -> str:
+    """Whether releasing the key sends the SY anything a held note does not."""
+    (sy_held, words_held), (sy_released, words_released) = held, released
+    other = changed(words_held, words_released)
+    if not sy_held or f"sy:{DECAY:#x}" not in words_held:
+        return f"{slug}: skipped, the note played no sample voice"
+    if not other and sy_held == sy_released:
+        return f"{slug}: skipped, the note off was not seen"
+    if sy_held != sy_released:
+        before, after = Counter(sy_held), Counter(sy_released)
+        more = sorted((after - before) + (before - after))[:8]
+        what = " ".join(more) or "the same messages in another order"
+        return f"{slug}: the sample chip is sent something else: {what}"
+    elsewhere = [word for word in other if word.startswith(OTHER_SECTION)]
+    other = [word for word in other if word not in elsewhere]
+    if unexpected := [word for word in other if word not in KEY_WORDS]:
+        return f"{slug}: at release more than the key words: {', '.join(unexpected[:8])}"
+    decay = ", ".join(sorted(set(words_held[f"sy:{DECAY:#x}"])))
+    more = f", {len(elsewhere)} words on PNO core 1" if elsewhere else ""
+    return f"{slug}: ok, decay word {decay}, at release only {', '.join(other)}{more}"
+
+
+def release_report(binary: Path, lle_dir: Path, cases: Sequence[dict]) -> list[str]:
+    """`release_line` per case: the same note held and released."""
+
+    def one(case: dict) -> str:
+        program = Path(case["program"]).read_bytes()
+        held, released = (
+            play(binary, lle_dir, case, program, 100, RELEASE_TICKS, release=at, reader=read_writes)
+            for at in (None, RELEASE_AT)
+        )
+        return release_line(case["slug"], held, released)
+
+    with cf.ThreadPoolExecutor(4) as pool:
+        return list(pool.map(one, cases))
 
 
 def read_words(msgs: Path) -> dict[str, set[str]]:
-    """`node:address` to the values of a `--dump-msgs` directory. A dump the runner marked as cut
-    off is refused: two equal halves would read as "nothing changed"."""
+    """`node:address` to the distinct values of a `--dump-msgs` directory."""
+    return {word: set(values) for word, values in read_writes(msgs).items()}
+
+
+def read_writes(msgs: Path) -> dict[str, list[str]]:
+    """`node:address` to every value written there, in order, of a `--dump-msgs` directory. A dump
+    the runner marked as cut off is refused: two equal halves would read as "nothing changed"."""
     cut = sorted(mark.name for mark in msgs.glob("*-TRUNCATED.txt"))
     if cut:
         raise RuntimeError(f"incomplete message dump: {', '.join(cut)}")
-    out: dict[str, set[str]] = {}
+    out: dict[str, list[str]] = {}
     for node in sorted(msgs.glob("*.msgs")):
         for message in node.read_text().split():
             if ":" not in message or "=" not in message:
                 continue
             address, value = message.split(":", 1)[-1].split("=")
-            out.setdefault(f"{node.stem}:{address}", set()).add(value)
+            out.setdefault(f"{node.stem}:{address}", []).append(value)
     return out
 
 
@@ -197,6 +268,13 @@ def single_layer(case: dict) -> bool:
     return case["samples"] == 1 and layers == {"a"}
 
 
+def positive(text: str) -> int:
+    value = int(text)
+    if value <= 0:
+        raise argparse.ArgumentTypeError(f"{value} is not a positive count")
+    return value
+
+
 def jobs(case: dict) -> list[tuple[int | None, tuple[str, ...]]]:
     """`(kSmpDynamic to write or None, fields the start may come from)` for a case."""
     off = fast_attack_off(Path(case["sample"]).read_bytes())
@@ -236,6 +314,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--velocity", type=int, metavar="N", help="velocity words of N single layer cases"
     )
+    ap.add_argument(
+        "--release", type=positive, metavar="N", help="release messages of N single layer cases"
+    )
     ns = ap.parse_args(argv)
     sfc.FIELDS["dynamics"] = DYNAMICS
     cases = [json.loads(line) for line in ns.cases.read_text().splitlines() if line]
@@ -249,6 +330,16 @@ def main(argv: list[str] | None = None) -> int:
         chosen = [case for case in cases if single_layer(case)][: ns.velocity]
         print("\n".join(velocity_report(ns.binary, ns.lle_dir, chosen)))
         return 0
+    if ns.release is not None:
+        chosen = [case for case in cases if single_layer(case)][: ns.release]
+        lines = release_report(ns.binary, ns.lle_dir, chosen)
+        judged = [line for line in lines if ": skipped" not in line]
+        failed = sum(": ok," not in line for line in judged)
+        print("\n".join(lines))
+        print(
+            f"{failed} of {len(judged)} cases not as predicted, {len(lines) - len(judged)} skipped"
+        )
+        return int(bool(failed) or not judged)
 
     def one(case: dict) -> list[str]:
         return check(case, sfc.lle_runner(ns.binary, ns.lle_dir, case))

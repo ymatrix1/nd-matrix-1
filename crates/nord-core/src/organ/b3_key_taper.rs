@@ -83,6 +83,14 @@ impl B3KeyTaper {
         Self::from_code(&dsp_image::bank0_code(path)?)
     }
 
+    /// The table byte of `key` and `footage`, as the ARM's key object holds it.
+    pub(super) fn byte(&self, key: usize, footage: usize) -> u8 {
+        self.values
+            .get(key * FOOTAGES + footage)
+            .copied()
+            .unwrap_or(0)
+    }
+
     /// Weight of `footage` (0..9) for `key` (clamped to 0..=127) with its drawbar at 8.
     #[inline]
     pub(super) fn weight(&self, key: i32, footage: usize) -> f32 {

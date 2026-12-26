@@ -1,7 +1,7 @@
 ### D1518. A pedal noise voicing fitted to Salamander recordings is opt-in
 
-- **Status:** proposed 2026-12-24.
-- **Decided by:** nobody yet. The owner has not listened to it.
+- **Status:** accepted 2026-12-24.
+- **Decided by:** owner, 2026-12-24, after listening to the A/B renders: "Manter o ruído atual" (keep the current noise). Reported by the coordinating session. The default stays and the Salamander voice stays opt-in.
 - **Context:** The modelled pedal noise (D1424) was chosen by ear. The owner asked to search the Nord demos for an isolated pedal noise and to compare with Salamander Grand Piano V3, approving its download (2026-12-24, reported by the coordinating session). The demos held no usable event. The library differs from the model in level, length and pedal-up colour.
 - **Decision:** Add `--salamander-pedal-noise` (`PianoLayer::set_salamander_pedal_noise`), the same model with constants fitted to the four pedal files. It is off by default and not part of `--firmware-all`. No audio is committed.
 - **Why:** One library's mix is not the instrument, so it does not justify changing a sound the owner picked. A switch lets the owner compare the two. Numbers: [piano-pedal-noise-compare](../research/piano-pedal-noise-compare.md).

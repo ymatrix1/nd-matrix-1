@@ -5,6 +5,7 @@
 //! [synth-sample-unison](../../../../docs/research/synth-sample-unison.md)). A sample without the
 //! fields (not from an `.nsmp4`) keeps the copies of `render.rs`.
 
+use super::sample_loop::{HeadAt, LoopHead};
 use super::voice::SynthVoice;
 use super::{LoadedSynthSample, SynthLayer, SynthSampleSound};
 use crate::sinc::step_join::output_step;
@@ -165,10 +166,12 @@ pub(super) fn render(
     gain: f32,
     kernel: Option<usize>,
     deemphasis: bool,
+    loop_rate: Option<f32>,
 ) -> (f32, f32) {
+    let heads = loop_rate.map(|rate| (&mut v.loop_heads, rate));
     let positions = &mut v.uni_sample_pos;
     let (out, alive) = mix(
-        sound, plan, positions, kernels, step, gain, kernel, deemphasis,
+        sound, plan, positions, kernels, step, gain, kernel, deemphasis, heads,
     );
     v.active &= alive;
     // Keep the dry head with the first voice, so turning Unison off continues the recording.
@@ -187,10 +190,11 @@ pub(super) fn mix(
     gain: f32,
     kernel: Option<usize>,
     deemphasis: bool,
+    mut heads: Option<(&mut [LoopHead; 4], f32)>,
 ) -> ((f32, f32), bool) {
     let mut acc = (0.0f32, 0.0f32);
     let mut any_alive = false;
-    for (voice, pos) in plan.voices().iter().zip(positions.iter_mut()) {
+    for (k, (voice, pos)) in plan.voices().iter().zip(positions.iter_mut()).enumerate() {
         let Some(zone) = sound.zones.get(voice.zone) else {
             continue;
         };
@@ -203,6 +207,10 @@ pub(super) fn mix(
             &mut alive,
             kernel,
             deemphasis,
+            heads.as_mut().map(|(heads, rate)| HeadAt {
+                head: &mut heads[k],
+                rate: *rate,
+            }),
         );
         any_alive |= alive;
         acc.0 += l * gain * voice.left;

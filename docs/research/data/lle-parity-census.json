@@ -530,7 +530,7 @@
    "last_audible_stage": null,
    "chips_audible": [],
    "lle_host_peak_dbfs": null,
-   "native_peak_dbfs": -19.0,
+   "native_peak_dbfs": -19.5,
    "native_minus_lle_held_rms_db": {
     "host_default": null,
     "host_firmware_all": null,
@@ -565,7 +565,10 @@
      "peak_dbfs": null,
      "first_frame": null
     }
-   }
+   },
+   "checked": "2026-12-24",
+   "base": "main @ 63337fe2",
+   "first_missing_step": "lle_golden has no FX routing from the synth strip buffers to FX1 (lle-fx-routing s10); audible with lle_engine_run --fx-routing firmware (synth_full_sound)"
   },
   {
    "lane": "synth_dance",
@@ -578,7 +581,7 @@
    "last_audible_stage": null,
    "chips_audible": [],
    "lle_host_peak_dbfs": null,
-   "native_peak_dbfs": -21.4,
+   "native_peak_dbfs": -20.6,
    "native_minus_lle_held_rms_db": {
     "host_default": null,
     "host_firmware_all": null,
@@ -613,7 +616,10 @@
      "peak_dbfs": null,
      "first_frame": null
     }
-   }
+   },
+   "checked": "2026-12-24",
+   "base": "main @ 63337fe2",
+   "first_missing_step": "lle_golden has no FX routing from the synth strip buffers to FX1 (lle-fx-routing s10); audible with lle_engine_run --fx-routing firmware (synth_full_sound)"
   },
   {
    "lane": "synth_boxxx",
@@ -626,7 +632,7 @@
    "last_audible_stage": null,
    "chips_audible": [],
    "lle_host_peak_dbfs": null,
-   "native_peak_dbfs": -15.2,
+   "native_peak_dbfs": -16.1,
    "native_minus_lle_held_rms_db": {
     "host_default": null,
     "host_firmware_all": null,
@@ -661,7 +667,10 @@
      "peak_dbfs": null,
      "first_frame": null
     }
-   }
+   },
+   "checked": "2026-12-24",
+   "base": "main @ 63337fe2",
+   "first_missing_step": "lle_golden has no FX routing from the synth strip buffers to FX1 (lle-fx-routing s10); audible with lle_engine_run --fx-routing firmware (synth_full_sound)"
   },
   {
    "lane": "sample_a",
@@ -887,6 +896,570 @@
     -324.4
    ],
    "worst_parity_case": "mix127-fb64"
+  }
+ },
+ "synth_full_sound": {
+  "checked": "2026-12-24",
+  "base": "main @ 63337fe2",
+  "anchor_db": 10.1,
+  "programs": 199,
+  "status": {
+   "both_silent": 3,
+   "ok": 194,
+   "oracle_silent": 2
+  },
+  "synth_only_compared": 115,
+  "all": {
+   "programs": 115,
+   "dry": {
+    "level": 0.5,
+    "colour": 6.1,
+    "low": 0.0,
+    "mid": 0.5,
+    "high": 0.0,
+    "air": 0.0,
+    "tail": 0.5,
+    "width": 0.0
+   },
+   "wet": {
+    "level": 0.0,
+    "colour": 5.8,
+    "low": 0.0,
+    "mid": 1.1,
+    "high": 0.0,
+    "air": 0.0,
+    "tail": 1.3,
+    "width": -0.0
+   },
+   "dry_level_p25_p75": [
+    -3.7,
+    4.3
+   ],
+   "dry_level_abs_median": 4.1,
+   "representative": {
+    "entry": "Program/Bank F/5th Poly Arp.ns4p",
+    "dry_level": -0.3,
+    "dry_colour": 6.7,
+    "dry_low": 2.0,
+    "dry_mid": 3.8,
+    "dry_high": 2.7,
+    "dry_air": 0.0,
+    "dry_tail": 4.2,
+    "dry_width": -5.4
+   }
+  },
+  "by_filter": {
+   "Lp12": {
+    "programs": 36,
+    "dry": {
+     "level": 1.4,
+     "colour": 5.9,
+     "low": 0.0,
+     "mid": 1.8,
+     "high": 0.0,
+     "air": 0.0,
+     "tail": 1.1,
+     "width": -12.7
+    },
+    "wet": {
+     "level": 1.6,
+     "colour": 5.5,
+     "low": 0.0,
+     "mid": 1.4,
+     "high": 0.0,
+     "air": 0.0,
+     "tail": 1.3,
+     "width": -1.6
+    },
+    "dry_level_p25_p75": [
+     -2.9,
+     4.9
+    ],
+    "dry_level_abs_median": 4.2,
+    "representative": {
+     "entry": "Program/Bank F/5th Poly Arp.ns4p",
+     "dry_level": -0.3,
+     "dry_colour": 6.7,
+     "dry_low": 2.0,
+     "dry_mid": 3.8,
+     "dry_high": 2.7,
+     "dry_air": 0.0,
+     "dry_tail": 4.2,
+     "dry_width": -5.4
+    }
+   },
+   "mixed": {
+    "programs": 28,
+    "dry": {
+     "level": 1.3,
+     "colour": 7.5,
+     "low": 0.0,
+     "mid": 0.6,
+     "high": 0.0,
+     "air": 0.0,
+     "tail": 0.1,
+     "width": -13.7
+    },
+    "wet": {
+     "level": 0.7,
+     "colour": 7.6,
+     "low": 0.0,
+     "mid": 1.1,
+     "high": 0.0,
+     "air": 0.0,
+     "tail": 2.0,
+     "width": -0.8
+    },
+    "dry_level_p25_p75": [
+     -2.6,
+     4.3
+    ],
+    "dry_level_abs_median": 3.8,
+    "representative": {
+     "entry": "Program/Bank D/HP Splash Whl.ns4p",
+     "dry_level": 2.9,
+     "dry_colour": 7.8,
+     "dry_low": 0.0,
+     "dry_mid": 5.8,
+     "dry_high": -3.3,
+     "dry_air": -11.5,
+     "dry_tail": -1.4,
+     "dry_width": -16.8
+    }
+   },
+   "Lp24": {
+    "programs": 26,
+    "dry": {
+     "level": 0.0,
+     "colour": 6.5,
+     "low": 0.0,
+     "mid": -1.8,
+     "high": 0.0,
+     "air": 0.0,
+     "tail": 1.1,
+     "width": 0.0
+    },
+    "wet": {
+     "level": -0.4,
+     "colour": 5.5,
+     "low": 0.0,
+     "mid": 0.0,
+     "high": 0.0,
+     "air": 0.0,
+     "tail": 0.5,
+     "width": -0.1
+    },
+    "dry_level_p25_p75": [
+     -4.6,
+     2.7
+    ],
+    "dry_level_abs_median": 4.2,
+    "representative": {
+     "entry": "Program/Bank F/Synth Engine.ns4p",
+     "dry_level": -0.7,
+     "dry_colour": 4.8,
+     "dry_low": 3.9,
+     "dry_mid": -1.3,
+     "dry_high": 0.0,
+     "dry_air": 0.0,
+     "dry_tail": -4.0,
+     "dry_width": -29.9
+    }
+   },
+   "Ladder24": {
+    "programs": 18,
+    "dry": {
+     "level": -2.1,
+     "colour": 4.5,
+     "low": 0.0,
+     "mid": 0.6,
+     "high": 0.0,
+     "air": 0.0,
+     "tail": 0.5,
+     "width": 0.0
+    },
+    "wet": {
+     "level": -3.1,
+     "colour": 5.0,
+     "low": 1.0,
+     "mid": 1.2,
+     "high": -0.1,
+     "air": 0.0,
+     "tail": 1.1,
+     "width": 0.1
+    },
+    "dry_level_p25_p75": [
+     -6.3,
+     1.4
+    ],
+    "dry_level_abs_median": 3.1,
+    "representative": {
+     "entry": "Program/Bank D/Trumpet Synth.ns4p",
+     "dry_level": -2.6,
+     "dry_colour": 1.6,
+     "dry_low": 0.0,
+     "dry_mid": -0.3,
+     "dry_high": -3.0,
+     "dry_air": 0.0,
+     "dry_tail": 6.5,
+     "dry_width": 0.0
+    }
+   },
+   "BandPass": {
+    "programs": 3,
+    "dry": {
+     "level": 4.5,
+     "colour": 5.5,
+     "low": 0.0,
+     "mid": 2.0,
+     "high": 2.5,
+     "air": -0.2,
+     "tail": 0.0,
+     "width": 0.0
+    },
+    "wet": {
+     "level": 3.6,
+     "colour": 5.5,
+     "low": 0.0,
+     "mid": 3.3,
+     "high": 2.5,
+     "air": -0.2,
+     "tail": 2.4,
+     "width": 0.0
+    },
+    "dry_level_p25_p75": [
+     1.5,
+     5.5
+    ],
+    "dry_level_abs_median": 4.5,
+    "representative": {
+     "entry": "Program/Bank E/Widthh.ns4p",
+     "dry_level": 4.5,
+     "dry_colour": 5.5,
+     "dry_low": 0.0,
+     "dry_mid": 6.6,
+     "dry_high": 6.0,
+     "dry_air": -0.2,
+     "dry_tail": 1.8,
+     "dry_width": 0.0
+    }
+   },
+   "HighPass": {
+    "programs": 3,
+    "dry": {
+     "level": -3.7,
+     "colour": 2.2,
+     "low": 0.0,
+     "mid": 0.5,
+     "high": 0.0,
+     "air": -4.9,
+     "tail": 0.7,
+     "width": 0.0
+    },
+    "wet": {
+     "level": -4.7,
+     "colour": 2.0,
+     "low": 0.0,
+     "mid": 0.7,
+     "high": 0.0,
+     "air": -5.0,
+     "tail": -0.6,
+     "width": 0.0
+    },
+    "dry_level_p25_p75": [
+     -4.7,
+     -2.5
+    ],
+    "dry_level_abs_median": 3.7,
+    "representative": {
+     "entry": "Program/Bank B/Replica Lead.ns4p",
+     "dry_level": -5.6,
+     "dry_colour": 4.2,
+     "dry_low": 0.0,
+     "dry_mid": 3.7,
+     "dry_high": 3.4,
+     "dry_air": -4.9,
+     "dry_tail": 0.7,
+     "dry_width": 8.2
+    }
+   },
+   "off": {
+    "programs": 1,
+    "dry": {
+     "level": 6.5,
+     "colour": 37.5,
+     "low": 55.7,
+     "mid": 7.2,
+     "high": -23.9,
+     "air": 0.0,
+     "tail": 0.5,
+     "width": 0.0
+    },
+    "wet": {
+     "level": 6.2,
+     "colour": 36.1,
+     "low": 36.7,
+     "mid": 7.9,
+     "high": -24.6,
+     "air": 0.0,
+     "tail": 2.4,
+     "width": 9.2
+    },
+    "dry_level_p25_p75": [
+     6.5,
+     6.5
+    ],
+    "dry_level_abs_median": 6.5,
+    "representative": {
+     "entry": "Program/Bank F/Synth Clarinet.ns4p",
+     "dry_level": 6.5,
+     "dry_colour": 37.5,
+     "dry_low": 55.7,
+     "dry_mid": 7.2,
+     "dry_high": -23.9,
+     "dry_air": 0.0,
+     "dry_tail": 0.5,
+     "dry_width": 0.0
+    }
+   }
+  },
+  "by_osc": {
+   "Analog": {
+    "programs": 98,
+    "dry": {
+     "level": -0.6,
+     "colour": 5.5,
+     "low": 0.0,
+     "mid": 0.5,
+     "high": 0.0,
+     "air": 0.0,
+     "tail": 0.4,
+     "width": 0.0
+    },
+    "wet": {
+     "level": -0.8,
+     "colour": 5.5,
+     "low": 0.0,
+     "mid": 1.1,
+     "high": 0.0,
+     "air": 0.0,
+     "tail": 1.4,
+     "width": -0.1
+    },
+    "dry_level_p25_p75": [
+     -4.1,
+     2.8
+    ],
+    "dry_level_abs_median": 3.9,
+    "representative": {
+     "entry": "Program/Bank F/Synth Engine.ns4p",
+     "dry_level": -0.7,
+     "dry_colour": 4.8,
+     "dry_low": 3.9,
+     "dry_mid": -1.3,
+     "dry_high": 0.0,
+     "dry_air": 0.0,
+     "dry_tail": -4.0,
+     "dry_width": -29.9
+    }
+   },
+   "mixed": {
+    "programs": 10,
+    "dry": {
+     "level": 4.5,
+     "colour": 6.9,
+     "low": 0.0,
+     "mid": -0.1,
+     "high": 1.5,
+     "air": 0.0,
+     "tail": 0.6,
+     "width": -12.2
+    },
+    "wet": {
+     "level": 3.4,
+     "colour": 5.8,
+     "low": 0.0,
+     "mid": 0.6,
+     "high": 2.5,
+     "air": 0.0,
+     "tail": 0.9,
+     "width": -1.1
+    },
+    "dry_level_p25_p75": [
+     3.4,
+     5.4
+    ],
+    "dry_level_abs_median": 4.5,
+    "representative": {
+     "entry": "Program/Bank F/Gravity Whl.ns4p",
+     "dry_level": 4.3,
+     "dry_colour": 7.3,
+     "dry_low": 0.0,
+     "dry_mid": 7.0,
+     "dry_high": -4.4,
+     "dry_air": -7.9,
+     "dry_tail": -2.2,
+     "dry_width": -2.8
+    }
+   },
+   "Fm": {
+    "programs": 5,
+    "dry": {
+     "level": 4.5,
+     "colour": 17.5,
+     "low": 0.1,
+     "mid": 10.8,
+     "high": 5.3,
+     "air": 0.0,
+     "tail": 2.4,
+     "width": -19.8
+    },
+    "wet": {
+     "level": 4.5,
+     "colour": 17.3,
+     "low": 0.0,
+     "mid": 7.6,
+     "high": 6.4,
+     "air": 0.0,
+     "tail": 0.3,
+     "width": 5.2
+    },
+    "dry_level_p25_p75": [
+     4.5,
+     6.5
+    ],
+    "dry_level_abs_median": 4.5,
+    "representative": {
+     "entry": "Program/Bank F/Synth Clarinet.ns4p",
+     "dry_level": 6.5,
+     "dry_colour": 37.5,
+     "dry_low": 55.7,
+     "dry_mid": 7.2,
+     "dry_high": -23.9,
+     "dry_air": 0.0,
+     "dry_tail": 0.5,
+     "dry_width": 0.0
+    }
+   },
+   "Wavetable": {
+    "programs": 2,
+    "dry": {
+     "level": -1.4,
+     "colour": 6.3,
+     "low": 2.3,
+     "mid": 3.6,
+     "high": -7.6,
+     "air": -3.4,
+     "tail": 0.0,
+     "width": 0.0
+    },
+    "wet": {
+     "level": -4.3,
+     "colour": 7.3,
+     "low": 7.0,
+     "mid": 6.9,
+     "high": -5.0,
+     "air": -0.5,
+     "tail": -0.5,
+     "width": 1.9
+    },
+    "dry_level_p25_p75": [
+     -1.5,
+     -1.2
+    ],
+    "dry_level_abs_median": 1.4,
+    "representative": {
+     "entry": "Program/Bank F/Dreamy Syn Tines.ns4p",
+     "dry_level": -1.7,
+     "dry_colour": 4.7,
+     "dry_low": -0.5,
+     "dry_mid": -1.8,
+     "dry_high": -10.9,
+     "dry_air": 0.0,
+     "dry_tail": 0.1,
+     "dry_width": 0.0
+    }
+   }
+  },
+  "by_unison": {
+   "yes": {
+    "programs": 70,
+    "dry": {
+     "level": 0.6,
+     "colour": 7.0,
+     "low": 0.0,
+     "mid": 1.6,
+     "high": 0.0,
+     "air": 0.0,
+     "tail": 1.5,
+     "width": -13.9
+    },
+    "wet": {
+     "level": 0.0,
+     "colour": 6.7,
+     "low": 0.0,
+     "mid": 1.8,
+     "high": 0.0,
+     "air": 0.0,
+     "tail": 1.4,
+     "width": -1.1
+    },
+    "dry_level_p25_p75": [
+     -4.1,
+     4.2
+    ],
+    "dry_level_abs_median": 4.2,
+    "representative": {
+     "entry": "Program/Bank F/5th Poly Arp.ns4p",
+     "dry_level": -0.3,
+     "dry_colour": 6.7,
+     "dry_low": 2.0,
+     "dry_mid": 3.8,
+     "dry_high": 2.7,
+     "dry_air": 0.0,
+     "dry_tail": 4.2,
+     "dry_width": -5.4
+    }
+   },
+   "no": {
+    "programs": 45,
+    "dry": {
+     "level": 0.4,
+     "colour": 4.8,
+     "low": 0.0,
+     "mid": 0.1,
+     "high": -0.5,
+     "air": 0.0,
+     "tail": 0.0,
+     "width": 0.0
+    },
+    "wet": {
+     "level": 0.0,
+     "colour": 5.0,
+     "low": 0.7,
+     "mid": 0.6,
+     "high": -0.2,
+     "air": 0.0,
+     "tail": 0.1,
+     "width": 0.0
+    },
+    "dry_level_p25_p75": [
+     -2.6,
+     4.3
+    ],
+    "dry_level_abs_median": 3.7,
+    "representative": {
+     "entry": "Program/Bank F/Synth Engine.ns4p",
+     "dry_level": -0.7,
+     "dry_colour": 4.8,
+     "dry_low": 3.9,
+     "dry_mid": -1.3,
+     "dry_high": 0.0,
+     "dry_air": 0.0,
+     "dry_tail": -4.0,
+     "dry_width": -29.9
+    }
+   }
   }
  }
 }
