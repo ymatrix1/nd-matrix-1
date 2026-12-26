@@ -124,6 +124,8 @@ mod tests {
     #[test]
     fn the_8_foot_slot_lands_on_note_minus_24_and_levels_add_when_rows_fold() {
         let levels = default_levels();
+        let lit: Vec<usize> = (0..20).filter(|&s| levels[s] != 0.0).collect();
+        assert_eq!(lit, DEFAULT_SLOTS);
         assert_eq!(slot_row(60, 2), 36);
         let mut t = [0.0f32; ROWS];
         add_key(&mut t, 60, &levels); // rows 24, 36, 48, 60

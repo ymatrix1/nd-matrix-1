@@ -97,6 +97,7 @@ mod tests {
         assert!((VOX_DEPTHS[1] - 0.01148).abs() < 1e-5);
         assert!((VOX_DEPTHS[2] - 0.01760).abs() < 1e-5);
         assert_eq!(vox_depth(ScannerMode::Off), 0.0);
+        assert_eq!(vox_depth(ScannerMode::V1), VOX_DEPTHS[0]);
         assert_eq!(vox_depth(ScannerMode::C2), VOX_DEPTHS[1]);
         assert_eq!(vox_depth(ScannerMode::V3), VOX_DEPTHS[2]);
     }
@@ -262,6 +263,10 @@ mod tests {
     /// 0.2375 s after the first sound (0.15 to 0.3 s of the file): -33.45 dBFS; the same file read
     /// over 0.0 to 0.5 s (silent pre-roll and release included) is -36.60 dBFS, peak -24.25 dBFS
     /// (`docs/research/organ-vox-level.md` s2). The lane is not committed (derived, local run).
+    ///
+    /// Re-run 2026-12-26: `lle_golden` now keeps no boot port words, so the swell word stays 1.0
+    /// and the same scenario (`arm/eeprom-organ.bin` = J3) reads -29.34 dBFS, that is -33.49 dBFS
+    /// with the boot swell word 0.6199: 0.04 dB from this figure.
     const LLE_LANE_RMS_DB: f64 = -33.45;
 
     #[test]

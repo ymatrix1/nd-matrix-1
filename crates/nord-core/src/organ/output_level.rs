@@ -154,10 +154,11 @@ impl super::OrganLayer {
     /// with the boot log loaded) and the processor stage. With `--b3-tail off` and no stage the
     /// plain wheel sum never had it.
     ///
-    /// VERIFIED (run): the word is 0.6199 at boot and 1.0 at CC4 = 127 in the LLE, whose lane
-    /// rises 3.94 dB, and the native processor path equals the LLE at pedal 100 within 0.02 dB on
-    /// one registration (`docs/research/organ-pipe-b3-chain.md`). EMPIRICAL: the size applied,
-    /// `b3_swell_gain` (3.92 dB), whose bleed constants are fitted on one key.
+    /// VERIFIED (run): `DM 0xB44CD` is 0.6199 at boot and 1.0 (`0x3F7FFFFE`) at CC4 = 127 in the
+    /// LLE (`lle_engine_run --keep-boot-ports --probe pno1:0xb44cd:1`). EMPIRICAL (run, not a
+    /// test): the LLE lane rises 3.94 dB and the native processor path equals it at pedal 100
+    /// within 0.02 dB on one registration (`docs/research/organ-pipe-b3-chain.md`); the size
+    /// applied, `b3_swell_gain` (3.92 dB), has bleed constants fitted on one key.
     pub(super) fn b3_chain_swell_gain(&self) -> f32 {
         let b3 = self.model == super::OrganModel::B3
             && !self.b3_bass_mode

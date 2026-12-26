@@ -102,10 +102,12 @@ impl FarfisaFw {
     /// clears them; the gain is the velocity scale, the processor is linear in the weights).
     pub(super) fn set_key(&mut self, key: u32, gain: f32) {
         let w = (f32::from_bits(KEY_WEIGHT) * gain).to_bits();
-        let sums = match key {
-            ..=NINTH_TAB_LAST_KEY => 4,
-            ..=THIRD_SUM_LAST_KEY => 3,
-            _ => 2,
+        let sums = if key <= NINTH_TAB_LAST_KEY {
+            4
+        } else if key <= THIRD_SUM_LAST_KEY {
+            3
+        } else {
+            2
         };
         for &off in &WEIGHT_OFFSETS[..sums] {
             self.write(WEIGHT_BASE + key + off, w);

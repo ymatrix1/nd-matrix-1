@@ -150,7 +150,8 @@ pub fn copy_weights(detuned: bool) -> [f32; 2] {
 ///
 /// VERIFIED: the constants `0x3C23D70A` (0.01) and `0x3F7D70A3` (0.99) sit at DM `0x959AB..0x959AE`
 /// and the states move exactly so per frame (oracle, one call with sentinel words); the steady
-/// level is 0.999983 of the target (float rounding of the fixed point).
+/// level is 0.999983 of the target (float rounding of the fixed point). `0.99_f32` is
+/// `0x3F7D70A4`, one ulp above the image word (`tests::the_constants_are_the_image_words`).
 pub const SMOOTH_KEEP: f32 = 0.99;
 
 /// Advances a mix-stage state one frame (`lane_mix::LaneMixer` applies the same law per engine sample) towards `target` (post-update value is the one used).

@@ -34,7 +34,8 @@ pub(super) const LEGACY_TICK_SECONDS: f32 = 0.001;
 
 /// Delay in ticks after key-down before slot `slot` is sent.
 ///
-/// VERIFIED for slots 0, 2, 5, 10 (24 notes, `keydown-organ-keys.csv`: 3, 17, 17, 47). ASSUMED
+/// VERIFIED for slots 0, 2, 5, 10 (24 notes, `keydown-organ-keys.csv`: 3, 17, 17, 47,
+/// `tests::the_slot_delays_are_the_captured_ticks`). ASSUMED
 /// for the other slots, which are zero in the default program: slots 0..1 at 3, 2..5 at 17, the
 /// rest at 47. The firmware itself orders by queue position and note, not by slot: these values
 /// hold for the default drawbars on every fourth note, and `--vox-key-queue on`
