@@ -2,10 +2,9 @@
 //!
 //! One dial maps to many parameters: the page picks the target. The inventory entries
 //! `synth.dial.left/middle/right` are `Bound("dial:<tail>")`; this table is the binding. The
-//! GUI (`nord-gui` `ui_state/synth/page.rs`) owns the behaviour, its test
-//! `dial_table_matches_the_behaviour` turns every dial of every page and compares the edit it
-//! emits with the cell below; the tests here check that every named edit exists in the audio
-//! edit enums and every host id in `nord-plugin`.
+//! classic-panel model that turned the dials was removed (TD-37), so no GUI test runs the table
+//! against a panel; the tests here check that every named edit exists in the audio edit enums and
+//! every host id in `nord-plugin`.
 //!
 //! Provenance: page and dial names `VERIFIED` against the manual text (p.28-37, p.46-47); the
 //! edit names are the `SynthParam` / `SynthEdit` variants of `nord-gui/src/audio/edits/synth/`.

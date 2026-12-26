@@ -51,11 +51,6 @@ impl PresetLibrary {
         self.slots[slot(section)].keys().copied().collect()
     }
 
-    /// Entry paths are stored presets (not archive entries).
-    pub fn is_user(&self, entry: &str) -> bool {
-        self.user.contains_key(entry)
-    }
-
     /// The stored preset behind a virtual path.
     pub fn user(&self, entry: &str) -> Option<&UserPreset> {
         self.user.get(entry)
@@ -108,87 +103,15 @@ impl PresetLibrary {
             None => Some(entry.to_string()),
         }
     }
-
-    /// Flat location where STORE starts: the cell of the loaded entry, else the first free one.
-    pub fn store_start(&self, section: PresetSection) -> u16 {
-        let cells = &self.slots[slot(section)];
-        if let Some(loaded) = self.loaded(section) {
-            if let Some((loc, _)) = cells.iter().find(|(_, e)| e.as_str() == loaded) {
-                return *loc;
-            }
-        }
-        (0..section.capacity())
-            .find(|i| !cells.contains_key(i))
-            .unwrap_or(0)
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nord_core::engine::Stage4Engine;
-
-    fn preset(name: &str, section: PresetSection) -> UserPreset {
-        UserPreset {
-            name: name.into(),
-            section,
-            state: Stage4Engine::new(48_000.0).capture_state(),
-            base: Some("Organ Preset/Bank 1/B3.ns4o".into()),
-        }
-    }
 
     #[test]
     fn names_are_made_file_safe() {
         assert_eq!(clean_name(" a/b\\c "), "a-b-c");
         assert_eq!(clean_name("  "), "Preset");
-    }
-
-    #[test]
-    fn a_stored_preset_takes_a_cell_and_replacing_it_forgets_the_old_one() {
-        let mut lib = PresetLibrary::default();
-        lib.set_factory(
-            PresetSection::Organ,
-            &[(0, "Organ Preset/Bank 1/A.ns4o".into())],
-        );
-        let p1 = lib
-            .store_user(3, preset("Mine", PresetSection::Organ))
-            .unwrap();
-        assert_eq!(lib.entry_at(PresetSection::Organ, 3), Some(p1.as_str()));
-        assert!(lib.is_user(&p1) && p1.starts_with(USER_PREFIX) && p1.ends_with("Mine.ns4o"));
-        assert_eq!(
-            lib.name_at(PresetSection::Organ, 3).as_deref(),
-            Some("Mine")
-        );
-        assert_eq!(lib.occupied(PresetSection::Organ), [0, 3]);
-        assert_eq!(lib.loaded(PresetSection::Organ), Some(p1.as_str()));
-        let p2 = lib
-            .store_user(3, preset("Mine", PresetSection::Organ))
-            .unwrap();
-        assert_ne!(p1, p2, "same name, new path");
-        assert!(!lib.is_user(&p1) && lib.is_user(&p2));
-        assert!(lib
-            .store_user(128, preset("x", PresetSection::Organ))
-            .is_none());
-    }
-
-    #[test]
-    fn base_and_store_start_follow_the_loaded_entry() {
-        let mut lib = PresetLibrary::default();
-        lib.set_factory(
-            PresetSection::Synth,
-            &[(0, "S/a.ns4y".into()), (1, "S/b.ns4y".into())],
-        );
-        assert_eq!(lib.store_start(PresetSection::Synth), 2, "first free");
-        lib.mark_loaded(PresetSection::Synth, "S/b.ns4y");
-        assert_eq!(lib.store_start(PresetSection::Synth), 1, "the loaded cell");
-        assert_eq!(lib.base_entry("S/b.ns4y").as_deref(), Some("S/b.ns4y"));
-        let p = lib
-            .store_user(5, preset("U", PresetSection::Synth))
-            .unwrap();
-        assert_eq!(
-            lib.base_entry(&p).as_deref(),
-            Some("Organ Preset/Bank 1/B3.ns4o")
-        );
-        assert_eq!(lib.base_entry("~user/none"), Some("~user/none".to_string()));
     }
 }

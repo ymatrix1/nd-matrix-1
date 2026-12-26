@@ -32,6 +32,7 @@ impl Stage4PanelState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nord_core::piano::{PianoCategory, VelocityTouch};
 
     fn felt_upright() -> PianoPresetDecoded {
         // `Felt Upright` (A:13) as decoded from the factory backup; the real panel (demo video,
@@ -73,15 +74,5 @@ mod tests {
         assert_eq!(s.piano_ui.dyn_comp, [0, 3], "clamped to 3");
         assert_eq!(s.piano_ui.soft_release, [false, true]);
         assert_eq!(s.piano_ui.octave, [0, -1]);
-    }
-
-    #[test]
-    fn acoustics_leds_are_for_the_acoustic_types() {
-        use crate::panel::piano_logic::acoustic_leds;
-        assert!(acoustic_leds(PianoCategory::Upright) && acoustic_leds(PianoCategory::Grand));
-        assert!(
-            !acoustic_leds(PianoCategory::Electric),
-            "Classic Wurly, A:22"
-        );
     }
 }

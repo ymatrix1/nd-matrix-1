@@ -92,26 +92,6 @@ pub fn step_velocity(velocity: u8, steps: i8) -> u8 {
     v.clamp(1, 127) as u8
 }
 
-/// `true` when `key` is a playing / control key, so it also has to give way as a view shortcut
-/// (P panorama, Z zoom, L library) while the computer keyboard is on.
-pub fn is_claimed(key: Key) -> bool {
-    action(key).is_some()
-}
-
-/// View / library shortcut test. While the computer keyboard is on (`claimed`), keys that also
-/// play need Shift held (Shift+P, Shift+Z, Shift+L); everything else needs no modifier.
-pub fn shortcut_pressed(i: &egui::InputState, key: Key, claimed: bool) -> bool {
-    if !i.key_pressed(key) {
-        return false;
-    }
-    let m = i.modifiers;
-    if claimed && is_claimed(key) {
-        m.shift && !m.ctrl && !m.alt && !m.command
-    } else {
-        !m.any()
-    }
-}
-
 /// Memory slot the driver publishes "the computer keyboard is on" in, for the shortcut handlers.
 fn claim_id() -> egui::Id {
     egui::Id::new("ns4_computer_keyboard_claims_keys")
@@ -122,16 +102,9 @@ pub fn set_claimed(ctx: &egui::Context, on: bool) {
     ctx.data_mut(|d| d.insert_temp(claim_id(), on));
 }
 
-/// `true` while the computer keyboard owns the playing keys (see [`shortcut_pressed`]).
-pub fn claimed(ctx: &egui::Context) -> bool {
-    ctx.data(|d| d.get_temp::<bool>(claim_id()))
-        .unwrap_or(false)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use egui::{Event, Modifiers, RawInput};
 
     fn semitones(keys: &[Key]) -> Vec<u8> {
         keys.iter()
@@ -212,50 +185,5 @@ mod tests {
             "never 0, a Note On at 0 is a Note Off"
         );
         assert_eq!(DEFAULT_VELOCITY % VELOCITY_STEP, 0);
-    }
-
-    fn shortcut(key: Key, mods: Modifiers, claimed: bool) -> bool {
-        let ctx = egui::Context::default();
-        let input = RawInput {
-            modifiers: mods,
-            events: vec![Event::Key {
-                key,
-                physical_key: None,
-                pressed: true,
-                repeat: false,
-                modifiers: mods,
-            }],
-            ..Default::default()
-        };
-        let mut hit = false;
-        let _ = ctx.run(input, |ctx| {
-            hit = ctx.input(|i| shortcut_pressed(i, key, claimed));
-        });
-        hit
-    }
-
-    #[test]
-    fn view_shortcuts_need_shift_while_the_keys_play() {
-        for k in [Key::P, Key::Z, Key::L] {
-            assert!(shortcut(k, Modifiers::NONE, false), "{k:?} plain when off");
-            assert!(!shortcut(k, Modifiers::NONE, true), "{k:?} plays when on");
-            assert!(shortcut(k, Modifiers::SHIFT, true), "Shift+{k:?} when on");
-            assert!(!shortcut(k, Modifiers::CTRL | Modifiers::SHIFT, true));
-        }
-        assert!(
-            shortcut(Key::Num1, Modifiers::NONE, true),
-            "digits stay free"
-        );
-        assert!(!shortcut(Key::Num1, Modifiers::SHIFT, true));
-    }
-
-    #[test]
-    fn claim_flag_defaults_off_and_round_trips() {
-        let ctx = egui::Context::default();
-        assert!(!claimed(&ctx));
-        set_claimed(&ctx, true);
-        assert!(claimed(&ctx));
-        set_claimed(&ctx, false);
-        assert!(!claimed(&ctx));
     }
 }

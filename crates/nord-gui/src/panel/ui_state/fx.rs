@@ -7,19 +7,13 @@ mod chain;
 mod load;
 mod section;
 mod tables;
-mod tap;
 mod unit_edits;
 
 pub use chain::{ChainUi, Tone, Unit};
-pub use tables::{
-    mst_beats, next_supported, Choice, DELAY_FX, MOD1, MOD2, MST_LABELS, REVERB,
-    REVERB_CHORALE_FROM, REVERB_DEFAULT,
-};
-pub use tap::TapTempo;
+pub use tables::{mst_beats, Choice, DELAY_FX, MOD1, MOD2, MST_LABELS, REVERB, REVERB_DEFAULT};
 
 use crate::audio::{FxEdit, FX_SLOTS};
 use nord_core::engine::FxSharing;
-use nord_core::fx::DelayFeedbackFx;
 use nord_panel::behaviour::ButtonTracker;
 use std::collections::HashMap;
 
@@ -49,15 +43,6 @@ pub fn section_of_slot(slot: usize) -> FocusSection {
     }
 }
 
-/// Focus slot for the legacy `fx_focus` index (`0` Organ, `1` Piano, `2..=4` Synth A/B/C).
-pub fn slot_for(fx_focus: usize, piano_b: bool) -> usize {
-    match fx_focus {
-        0 => 0,
-        1 => 1 + usize::from(piano_b),
-        n => (3 + (n - 2)).min(FX_SLOTS - 1),
-    }
-}
-
 /// Per-button gesture trackers (never compared; the state is not `PartialEq`).
 type Trackers = HashMap<&'static str, ButtonTracker>;
 
@@ -75,8 +60,6 @@ pub struct FxUi {
     pub global_delay: Option<u8>,
     pub global_comp: Option<u8>,
     pub global_reverb: Option<u8>,
-    /// TAP/SET detector of the Delay.
-    pub tap: TapTempo,
     /// Gesture tracker per button id (tap / hold-to-shift).
     pub trackers: Trackers,
     /// SECTION EDIT is active (manual p.43): a unit edit reaches the section's other chains.
@@ -128,19 +111,6 @@ impl FxUi {
             Unit::Comp => self.global_comp,
             Unit::Reverb => self.global_reverb,
             _ => None,
-        }
-    }
-
-    /// Press of a section's FX FOCUS button: focus the section, or step to its next layer.
-    pub fn focus_press(&mut self, fx_focus: &mut usize, s: FocusSection) {
-        match s {
-            FocusSection::Organ => *fx_focus = 0,
-            FocusSection::Piano if *fx_focus == 1 => self.piano_b = !self.piano_b,
-            FocusSection::Piano => *fx_focus = 1,
-            FocusSection::Synth if (2..=4).contains(fx_focus) => {
-                *fx_focus = 2 + nord_panel::behaviour::cycle(*fx_focus - 2, 3, true);
-            }
-            FocusSection::Synth => *fx_focus = 2,
         }
     }
 
@@ -242,11 +212,6 @@ impl FxUi {
         out.extend(self.section_edits(slot, unit));
         out
     }
-
-    /// Label of the delay feedback effect LED `i` (for tooltips and tests).
-    pub fn delay_fx_kind(i: usize) -> Option<DelayFeedbackFx> {
-        DELAY_FX.get(i).and_then(|c| c.engine)
-    }
 }
 
 #[cfg(test)]
@@ -254,41 +219,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn slot_mapping_follows_the_legacy_focus_index() {
-        assert_eq!(slot_for(0, false), 0);
-        assert_eq!(slot_for(1, false), 1);
-        assert_eq!(slot_for(1, true), 2);
-        assert_eq!(
-            (slot_for(2, false), slot_for(3, false), slot_for(4, false)),
-            (3, 4, 5)
-        );
-        assert_eq!(slot_for(9, false), 5, "out of range stays in range");
-    }
-
-    #[test]
     fn sections_partition_the_slots() {
         for slot in 0..FX_SLOTS {
             assert!(section_slots(section_of_slot(slot)).contains(&slot));
         }
-    }
-
-    #[test]
-    fn focus_buttons_cycle_the_layers_of_their_section() {
-        let mut fx = FxUi::default();
-        let mut f = 0usize;
-        fx.focus_press(&mut f, FocusSection::Piano);
-        assert_eq!((f, fx.piano_b), (1, false));
-        fx.focus_press(&mut f, FocusSection::Piano);
-        assert!(fx.piano_b);
-        fx.focus_press(&mut f, FocusSection::Synth);
-        assert_eq!(f, 2);
-        fx.focus_press(&mut f, FocusSection::Synth);
-        fx.focus_press(&mut f, FocusSection::Synth);
-        assert_eq!(f, 4);
-        fx.focus_press(&mut f, FocusSection::Synth);
-        assert_eq!(f, 2, "Synth C wraps to A");
-        fx.focus_press(&mut f, FocusSection::Organ);
-        assert_eq!(f, 0);
     }
 
     #[test]
@@ -362,12 +296,5 @@ mod tests {
         fx.after_edit(2, Unit::Mod1);
         assert_eq!(fx.chains[1].mod1_rate, 9.0);
         assert_eq!(fx.piano_group, Some(2));
-    }
-
-    #[test]
-    fn delay_fx_lookup_matches_the_table() {
-        assert_eq!(FxUi::delay_fx_kind(0), Some(DelayFeedbackFx::Off));
-        assert_eq!(FxUi::delay_fx_kind(5), Some(DelayFeedbackFx::Space));
-        assert_eq!(FxUi::delay_fx_kind(6), None);
     }
 }

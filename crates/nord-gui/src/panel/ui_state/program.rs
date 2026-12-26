@@ -10,14 +10,13 @@ use crate::audio::{CopyItem, ProgramEdit};
 use crate::panel::bay_program::catalog::{Catalog, LoadRequest};
 use crate::panel::bay_program::clock::{ClockUi, TransposeUi};
 use crate::panel::bay_program::model::{ListMode, ProgView, Screen};
-use crate::panel::bay_program::morph::MorphUi;
 use crate::panel::bay_program::organize::OrganizeFlow;
 use crate::panel::bay_program::split::SplitUi;
 use crate::panel::bay_program::store::{PendingSnapshot, ProgLoc, StoreFlow, UserLibrary};
 use crate::panel::ui_state::MenuUi;
 use crossbeam_channel::{Receiver, Sender};
 use nord_core::engine::ProgramState;
-use nord_core::morph::{LayerId, MorphSource};
+use nord_core::morph::LayerId;
 use nord_core::organ::OrganModel;
 use nord_panel::behaviour::{ButtonTracker, Latch, LiveMode};
 use std::collections::BTreeMap;
@@ -57,8 +56,6 @@ pub struct ProgramUi {
     pub organize: OrganizeFlow,
     /// The program list `Import into A:11`.
     pub import: crate::panel::bay_program::import::ImportFlow,
-    /// Octave Shift popup.
-    pub popups: crate::panel::bay_program::popups::Popups,
     pub live: LiveMode,
     /// LIVE MODE pressed: the next Program button picks the Live slot.
     pub live_armed: bool,
@@ -68,7 +65,6 @@ pub struct ProgramUi {
     /// SECTION EDIT: held, and sticky (double tap).
     pub section_held: bool,
     pub section_latch: Latch,
-    pub morph: MorphUi,
     pub split: SplitUi,
     pub clock: ClockUi,
     pub transp: TransposeUi,
@@ -152,14 +148,12 @@ impl Default for ProgramUi {
             library: UserLibrary::default(),
             organize: OrganizeFlow::default(),
             import: Default::default(),
-            popups: Default::default(),
             live: LiveMode::default(),
             live_armed: false,
             num_pad: false,
             num_first: None,
             section_held: false,
             section_latch: Latch::default(),
-            morph: MorphUi::default(),
             split: SplitUi::default(),
             clock: ClockUi::default(),
             transp: TransposeUi::default(),
@@ -200,14 +194,9 @@ impl Default for ProgramUi {
 
 impl ProgramUi {
     /// SECTION EDIT is active (held or sticky): edits should reach every Layer of the section.
-    /// Each bay reads it once per frame: Organ / Piano loop over `Stage4PanelState::edit_layers`, Synth folds it into `SynthUi::edit`, Effects into `FxUi::after_edit` (`panel/section_edit.rs`).
+    /// The plugin editor copies it into the Synth and Effects state each frame.
     pub fn section_edit_active(&self) -> bool {
         self.section_held || self.section_latch.is_active()
-    }
-
-    /// Morph source being assigned right now (Morph Assign held or latched).
-    pub fn assigning_morph(&self) -> Option<MorphSource> {
-        self.morph.assigning()
     }
 
     /// The backup library was (re)opened or changed: hand its names to the panel.
@@ -221,11 +210,6 @@ impl ProgramUi {
     /// Requests the app must pass to the backup library (drains the queue).
     pub fn take_requests(&mut self) -> Vec<LoadRequest> {
         std::mem::take(&mut self.requests)
-    }
-
-    /// Records that control `id` was painted this frame.
-    pub fn mark(&mut self, id: &'static str) {
-        self.painted.push(id);
     }
 
     /// Show `text` on the OLED for about two seconds.
@@ -248,16 +232,6 @@ impl ProgramUi {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn defaults_describe_program_a11_in_name_view() {
-        let u = ProgramUi::default();
-        assert_eq!(u.loc.label(), "A:11");
-        assert_eq!(u.screen, Screen::Home);
-        assert!(!u.section_edit_active());
-        assert_eq!(u.assigning_morph(), None);
-        assert!(u.requests.is_empty() && u.pending.is_empty());
-    }
 
     #[test]
     fn section_edit_is_active_when_held_or_latched() {

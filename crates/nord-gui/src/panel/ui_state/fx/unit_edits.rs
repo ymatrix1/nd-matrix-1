@@ -102,25 +102,12 @@ impl ChainUi {
             ],
         }
     }
-
-    /// Every edit of every unit (LAYER EFFECTS ON, program load).
-    pub fn all_edits(&self, slot: u8) -> Vec<FxEdit> {
-        const UNITS: [Unit; 6] = [
-            Unit::Mod1,
-            Unit::Mod2,
-            Unit::Amp,
-            Unit::Comp,
-            Unit::Delay,
-            Unit::Reverb,
-        ];
-        UNITS.iter().flat_map(|&u| self.edits(u, slot)).collect()
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nord_core::fx::{AmpCabinet, Mod1Type, Mod2Type, ReverbModel};
+    use nord_core::fx::{AmpCabinet, Mod1Type, Mod2Type};
 
     #[test]
     fn unit_off_sends_off_types_and_neutral_values() {
@@ -146,23 +133,6 @@ mod tests {
         let e = c.edits(Unit::Amp, 1);
         assert!(e.contains(&float(1, FxFloat::Drive, 0.8)));
         assert!(e.contains(&float(1, FxFloat::EqBass, 5.0)));
-    }
-
-    #[test]
-    fn layer_effects_off_gates_every_unit() {
-        let mut c = ChainUi {
-            mod1_on: true,
-            mod2_on: true,
-            comp_on: true,
-            delay_on: true,
-            ..ChainUi::default()
-        };
-        c.all_on = false;
-        assert_eq!(c.mod1_engine(), Mod1Type::Off);
-        assert_eq!(c.reverb_engine(), ReverbModel::Off);
-        let e = c.all_edits(0);
-        assert!(e.contains(&flag(0, FxFlag::CompEnabled, false)));
-        assert!(e.contains(&flag(0, FxFlag::DelayEnabled, false)));
     }
 
     #[test]

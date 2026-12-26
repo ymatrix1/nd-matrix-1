@@ -181,7 +181,7 @@ Structure VERIFIED by the manual (pp. 48-53); every waveform shape constant belo
 
 ### 2.9 Layer Effects panel model (`ns4-hcuh`, B8f)
 
-The classic panel renderer for this section was removed (6556cf61). The Modern UI (`crates/nord-gui/src/modern_ui/bays/effects.rs`) draws Layer Effects and sends `AudioCommand::Fx(FxEdit)` (`audio/edits/fx.rs`; allocation-free `apply`, every value clamped). The table describes the `FxUi` model (`panel/ui_state/fx/`); its button gestures (focus, Shift / hold, GROUP / GLOBAL toggles, tap tempo) have no caller in the Modern UI (TD-37).
+The classic panel renderer for this section was removed (6556cf61). The Modern UI (`crates/nord-gui/src/modern_ui/bays/effects.rs`) draws Layer Effects and sends `AudioCommand::Fx(FxEdit)` (`audio/edits/fx.rs`; allocation-free `apply`, every value clamped). The table describes the `FxUi` model (`panel/ui_state/fx/`); its classic button gestures that had no caller (tap tempo among them) were removed (TD-37).
 
 | Item | Behaviour |
 |---|---|
@@ -195,7 +195,7 @@ The classic panel renderer for this section was removed (6556cf61). The Modern U
 | Filter RES | UI `0..1`, sent as `0..10` (`eq_filter_res`, engine range). The plugin parameter `fxx_filter_res_*` is `0..1` and is written unscaled, so it only reaches the lowest tenth of the range (plugin follow-up, not changed here) |
 | Selector LEDs | Every LED of both selectors has an engine type: A-WAH, PUMP, ENS and SPIN are `Mod1Type::AutoWah`, `Pump`, `Mod2Type::Ensemble`, `Spin`. The panel keeps the printed LED order (A-PAN, TREM, RM, A-WAH, WAH, PUMP; PHAS, FLANG, CHOR, VIBE, ENS, SPIN) and maps LED to type by name, because the engine and host enums append the later types and so differ in order. Their DSP is ASSUMED (`mod1_dynamic.rs`, `mod2_spin.rs`) |
 | Still dimmed | TO ROTARY on the Organ slot (inert), Mod 1 MST CLK on RM and A-WAH (the Amp VARIATION is no longer dimmed: it has its own voicing, section 2.3) |
-| UI-only | Per-unit ON state, LAYER EFFECTS ON, focus, GROUP / GLOBAL sources and tap tempo live in `FxUi` |
+| UI-only | Per-unit ON state, LAYER EFFECTS ON, focus, GROUP / GLOBAL sources live in `FxUi` |
 
 ### 2.10 Output buses and the plugin audio ports (`ns4-ux21`)
 

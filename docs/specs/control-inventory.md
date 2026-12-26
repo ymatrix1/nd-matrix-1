@@ -50,7 +50,7 @@ enum Binding {
 | Unique ids | Lowercase ASCII, no duplicates | implemented |
 | Provenance | Every entry has page 11-53, a label and a source; `Assumed` entries state why | implemented |
 | Bindings | Every binding is non-empty; every `Bound` id appears as a quoted literal in the `nord-plugin` sources, or as `<prefix>_<name>[_{n}]` where `<prefix>` is a nested `id_prefix` in `params.rs` and `<name>` a literal `#[id]` (per-layer ids such as `pianox_unison_{n}`), or is `engine:<path>` whose dot-separated fields are `pub` fields of `nord-core` (`engine:split_router.layer_zone_masks`), or is `ui:<area>.<name>` with `<area>` in `program`, `synth`, `fx`; every `Unsupported` bean exists in `.beans/`; the set of remaining `Unsupported` controls is pinned (`the_unsupported_set_is_pinned`) | implemented |
-| GUI proof of `ui:` | `nord-gui` `panel/ui_state/synth/binding_tests.rs` presses the Synth `ui:` controls on the `SynthUi` model, applies the commands to a real `Stage4Engine` and asserts its state. The painted-button proofs for Program and Layer Effects were removed with the classic panel (6556cf61), so those `ui:` ids have no proof now | partial (`ns4-lu50`) |
+| GUI proof of `ui:` | None. The classic-panel input models and their tests were removed (TD-37). A `ui:` id names the panel function of the control; the Modern UI implements it only where `modern_ui/` draws it | open (`ns4-lu50`) |
 | Counts | Per-section, per-kind, per-binding, `Assumed` and `morphable` totals pinned (§5) | implemented |
 | Layout completeness | Every inventory id has a layout rect (`layout/tests.rs`) | implemented |
 | Geometry | Rects have positive size; each lies inside its section rect and the panel; section rects do not overlap; two rects overlap only when both share a base (`layout::SHARED`) | implemented |
@@ -190,9 +190,9 @@ The Synth page selectors, VELOCITY and GROUP shifts, ARP RUN, OSC CTRL and the o
 | `Ui(reason)` | navigation or browsing that the dial does itself (ARP page number, pattern step cursor, sample list browse); no layer edit | 10 |
 | `Gap(reason)` | engine cannot honour it | 0 (SAMPLE OPT, `pitch_smp.sample` right dial, reaches the engine as `SampleDynamics`, ASSUMED rules) |
 
-Tests: `synth_dials.rs` checks every named edit exists in the audio edit enums (`audio/edits/synth/{param,pattern,mod}.rs`) and the inventory test checks every `host` id in `nord-plugin`; the GUI test `ui_state/synth/dials_table_tests.rs` turns every dial of every page (`SynthPage::dial_key(mode)`), compares the edit it emits with the cell (`Edit` cells emit one of the listed variants, `Ui` and `Gap` cells emit no audio edit) and checks the labels and the gap flag against `dial_defs`. Provenance: page and dial names `VERIFIED` against the manual (p.28-37, p.46-47); the table is the behaviour (the test proves it).
+Tests: `synth_dials.rs` checks every named edit exists in the audio edit enums (`audio/edits/synth/{param,pattern,mod}.rs`) and the inventory test checks every `host` id in `nord-plugin`. The GUI model that turned these dials was removed with TD-37, so no test runs the table against a panel. Provenance: page and dial names `VERIFIED` against the manual (p.28-37, p.46-47); the table records the hardware behaviour.
 
-What stays unsupported on the dials: only the SAMPLE OPT dial (one `Gap` cell, same as the dimmed dial on the display). The right dial's `Bound` tag therefore covers 15 of its 16 page cells; the entry is not marked `Unsupported` because the dimming of that single dial is already drawn per page by `dial_defs`.
+What stays unsupported on the dials: only the SAMPLE OPT dial (one `Gap` cell, same as the dimmed dial on the display). The right dial's `Bound` tag therefore covers 15 of its 16 page cells; the entry is not marked `Unsupported`.
 
 ### 9b.2 Modern UI zone strip (`modern_ui/zones.rs`)
 
@@ -223,35 +223,30 @@ After the Organ, Piano, Synth-strip, dial and Effects rewires, 65 controls were 
 
 | Class | Controls | Binding | Proof |
 |---|---|---|---|
-| a. Behaviour exists, panel-only | Program: PROGRAM DIAL, PROGRAM 1-8 (8), NUM PAD, STORE, STORE AS, LIVE MODE, UNDO, LAYER INIT, MON/COPY, PASTE, MORPH ASSIGN WHEEL / A.T. / CTRLPED, CLEAR MORPH, SET KEY, PEDAL TAP, PANIC, PRESET LIBRARY ORGAN / PIANO / SYNTH, SINGLE LAYER PIANO / SYNTH (29) | `ui:program.*` | `bay_program/binding_tests.rs` |
-| a. | Synth: WAVEFORM, PITCH/SMP, OSC / FILTER / AMP ENVELOPE, FILTER TYPE, VIBRATO MENU, ARP MENU (8 page selectors: the page decides which parameters the three dials edit, per the dial table of 9b.1), OSC / FILTER / AMP VELOCITY, FILTER / LFO / ARP GROUP, ARP RUN, OSC CTRL, OCTAVE SHIFT +/- (18) | `ui:synth.*` | `ui_state/synth/binding_tests.rs` |
-| a. | Effects: LAYER EFFECTS ON, MOD 1 ON, MOD 2 ON, AMP SIM/EQ ON, REVERB ON (5): no ON flag exists in the engine, the panel sends `Off` types and neutral values (`ui_state/fx/chain.rs`) | `ui:fx.*` | none (classic bay removed) |
-| a. host id | DELAY TAP/SET (writes the delay time), AMP FILTER LP24/HP24 (a `CabinetSel` value, as TO ROTARY) | `delay_ms`, `fxsel_cabinet_{n}` | none (classic bay removed) |
-| b. UiOnly | PAGE -/+ and BANK -/+ (move the browse cursor, no program changes until a Program button picks a slot), PROG VIEW (cycles the OLED view), PRESET NAME (name display latch), FX FOCUS ORGAN / PIANO / SYNTH (select the addressed chain) (9) | `UiOnly(reason)` | `binding_tests.rs` `page_bank_view_and_name_are_pure_display_state` |
+| a. Behaviour exists, panel-only | Program: PROGRAM DIAL, PROGRAM 1-8 (8), NUM PAD, STORE, STORE AS, LIVE MODE, UNDO, LAYER INIT, MON/COPY, PASTE, MORPH ASSIGN WHEEL / A.T. / CTRLPED, CLEAR MORPH, SET KEY, PEDAL TAP, PANIC, PRESET LIBRARY ORGAN / PIANO / SYNTH, SINGLE LAYER PIANO / SYNTH (29) | `ui:program.*` | none since TD-37 |
+| a. | Synth: WAVEFORM, PITCH/SMP, OSC / FILTER / AMP ENVELOPE, FILTER TYPE, VIBRATO MENU, ARP MENU (8 page selectors: the page decides which parameters the three dials edit, per the dial table of 9b.1), OSC / FILTER / AMP VELOCITY, FILTER / LFO / ARP GROUP, ARP RUN, OSC CTRL, OCTAVE SHIFT +/- (18) | `ui:synth.*` | none since TD-37 |
+| a. | Effects: LAYER EFFECTS ON, MOD 1 ON, MOD 2 ON, AMP SIM/EQ ON, REVERB ON (5): no ON flag exists in the engine, the panel sends `Off` types and neutral values (`ui_state/fx/chain.rs`) | `ui:fx.*` | none since TD-37 |
+| a. host id | DELAY TAP/SET (writes the delay time), AMP FILTER LP24/HP24 (a `CabinetSel` value, as TO ROTARY) | `delay_ms`, `fxsel_cabinet_{n}` | none since TD-37 |
+| b. UiOnly | PAGE -/+ and BANK -/+ (move the browse cursor, no program changes until a Program button picks a slot), PROG VIEW (cycles the OLED view), PRESET NAME (name display latch), FX FOCUS ORGAN / PIANO / SYNTH (select the addressed chain) (9) | `UiOnly(reason)` | none since TD-37 |
 | c. implemented now | PEDAL TAP (Shift+Mst Clk): engine function existed (`TripleFunc::MstClkTap`, `PanelFunc`), the panel control did not reach it. Manual p.40 states the behaviour exactly | `ui:program.pedal_tap` | `audio/edits/program.rs` `pedal_tap_makes_a_panel_assigned_pedal_tap_the_master_clock` |
-| d. implemented now (`ns4-fqym`) | SECTION EDIT (1): held or sticky (double tap), manual p.43: an edit reaches every Layer of the Section. The panel reads `ProgramUi::section_edit_active()` once per frame in each bay and fans the edit out (section 10a) | `ui:program.section_edit` | `bay_program/binding_tests.rs` `section_edit` (latch), `panel/section_edit_tests.rs` (every layer of Organ, Piano, Synth and Effects in a real engine, plus the latch-off negative per bay) |
+| d. implemented now (`ns4-fqym`) | SECTION EDIT (1): held or sticky (double tap), manual p.43: an edit reaches every Layer of the Section. The panel reads `ProgramUi::section_edit_active()` once per frame in each bay and fans the edit out (section 10a) | `ui:program.section_edit` | none since TD-37 (the plugin test `section_edit_tests.rs` covers the edit fan-out to host parameters) |
 
 Honest limits of the `Bound` count:
 
-- A `ui:` binding says the panel performs the function and a test proves it reaches the engine or the program loader; it does not say a host parameter exists. The plugin editor draws them as `Passive`.
-- The eight Synth page selectors change the OLED page only; the effect on sound happens through the dials, which the dial table and `dials_table_tests.rs` prove. The binding test checks that every page has at least one dial that emits an engine edit.
-- Program loading (PROGRAM DIAL, Program buttons, NUM PAD) is a `LoadRequest` the app serves from the open `.ns4b`; without a backup the display shows `<empty>`. The Preset Library for Piano and Synth needs an open backup too (`Support::Partial` in `bay_program/controls.rs`); the Organ models need none.
-- STORE writes the in-memory user library, not the backup file.
-- PEDAL TAP: that the panel-assigned pedal function becomes Master Clock tap while the button is on, and returns to Layer Scene II when off, is `ASSUMED` (the manual describes the effect, not the internal state); the tap interval window is `ASSUMED` as before.
+- A `ui:` binding names the panel function; it says neither that a host parameter exists nor that a test proves the control. The plugin editor draws them as `Passive`.
+- The classic-panel models that ran most class a controls (`SynthUi` buttons, knobs and dials, the Program bay STORE, menu, Organize, Preset Library and Morph Assign flows) had no caller after the classic panel was removed and were deleted (TD-37). Git history before that change holds them.
+- The `Bound` / `UiOnly` / `Unsupported` totals are unchanged: the inventory in code was not edited.
 
 ## 10a. SECTION EDIT fan-out (`ns4-fqym`)
 
-Manual p.43: "While SECTION EDIT is pressed, edits done to a parameter are performed on all Layers of that Section"; a double tap makes it sticky, a tap or Shift/Exit leaves. The panel does the fan-out, not the engine: the commands it sends already name each layer, so the standalone queue, the control thread and the plugin editor (same panel code, host writes per layer) need no change. The engine helpers `Stage4Engine::section_edit_*` stay as the tested copy primitives.
+Manual p.43: "While SECTION EDIT is pressed, edits done to a parameter are performed on all Layers of that Section"; a double tap makes it sticky, a tap or Shift/Exit leaves.
 
-| Bay | Where | Reaches |
-|---|---|---|
-| Organ | `organ_strip.rs`, `bay_organ.rs` loop over `Stage4PanelState::edit_layers(focus, 2)` | OCTAVE SHIFT, KB ZONE, SUSTPED / PSTICK, the two level faders, VIB/CHORUS type and ON (A and B) |
-| Piano | `piano_logic.rs`, same helper | level faders, OCTAVE SHIFT, KB ZONE, SOFT RELEASE, UNISON, DYN COMP |
-| Synth | `SynthUi::section_edit` folded into `SynthUi::grouped`, so every `SynthUi::edit` (all knobs, dials and buttons that carry a `Scope`) writes `SynthTarget::All`; `ui_state/synth/section.rs` for the waveform selection and KB ZONE | every per-layer parameter, the oscillator selection (type, category, index, FM algorithm, OSC CTRL; each layer keeps its own Sample / Synth mode), KB ZONE (manual p.37, "all Synth Layers at once"), the three faders |
-| Effects | `FxUi::section_edits`, called by `FxUi::after_edit` | the edited unit (Mod 1, Mod 2, Amp, Comp, Delay or Reverb, with the LAYER EFFECTS ON gate that scales it) copied to the other chains of the section, UI mirror and engine; Organ has one shared chain; with GROUP on the whole chain is already shared, so nothing is added |
-
-Not fanned out (left per layer): the Layer buttons and ON (layer and scene enable), Aux KB LEDs (a routing flag of one layer, not a parameter), SOUND INIT and LAYER INIT (their own functions), EXTERN and its dials, sample and piano-model loads (`LoadSynthSample`, Piano model dial), and Morph Assign (a control moved while a Morph button is held assigns a morph and is not an edit). Controls that are already section-wide (organ drawbars, model, percussion, rotary; Piano type / timbre / touch; SUSTPED / PSTICK of Piano and Synth; KB HOLD; the Synth PSTICK range) need nothing. `ASSUMED`: faders count as "parameters" (the bean lists faders); a hardware check of a Section Edit fader move would confirm. Plugin editor: `nord-plugin/src/editor/section_edit_tests.rs` (the editor draws the same panel, so it writes each layer's host parameter).
-
+| Part | State |
+|---|---|
+| Latch | No Modern UI control sets it. `ProgramUi::section_edit_active()` is read by the plugin editor and is false unless a test sets it |
+| Effects | `FxUi::section_edits`, called by `FxUi::after_edit`, copies the edited unit to the other chains of the section |
+| Organ, Piano, Synth | The classic-panel fan-out was removed (TD-37) |
+| Engine | `Stage4Engine::section_edit_*` stay as the tested copy primitives |
 
 ## 7c. Photo validation (`tools/layout_overlay.py`)
 
