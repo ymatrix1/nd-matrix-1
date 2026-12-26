@@ -9,10 +9,12 @@
 //!   per update `+0.06` (horn) / `+0.01` (rotor) Hz up and `-0.06` / `-0.0218` Hz down, so slow to
 //!   fast takes 104 updates for the horn and 567 for the rotor.
 //! * VERIFIED (code, `0xC01185C0..0xC0118650`): the update is a periodic timer entry with the
-//!   period word `0xF0` = 240 ticks, due `now + 240` again after every call; the tick counter
-//!   `0x80001DC0` runs at 24,000 per second (the arp clock law of `synth-arp-patterns.md` s8.2,
-//!   the `0xC005019C(24000)` timer setup divides the 24 MHz count clock by it), so one update is
-//!   **10 ms** and the ramps are 6.0 and 1.0 Hz/s up (horn 1.04 s, rotor 5.67 s slow to fast).
+//!   period word `0xF0` = 240 ticks of a counter that runs at 24,000 per second (the arp clock law
+//!   of `synth-arp-patterns.md` s8.2).
+//! * VERIFIED (code `0x8000030C`, LLE run, `docs/research/leslie-rotor-period.md`): the list
+//!   walker looks at one entry every 4 ticks and re-arms it `due = now + 240`. With the 21 entries
+//!   of the booted list an entry is seen every 84 ticks, so the update runs every 252 ticks =
+//!   **10.5 ms** and the ramps are 5.9 and 0.94 Hz/s up (horn 1.09 s, rotor 5.95 s slow to fast).
 //! * The DSP words are `int(hz * 8388607 / 11025) << 8` at a call rate of `fs / 2`, so the speed
 //!   the rotors really turn at is the ARM's value times `F / 44,100` (`F` = 43,402.34 Hz).
 
@@ -20,10 +22,18 @@ use super::lane_mix::FIRMWARE_FRAME_RATE_HZ;
 
 /// ARM timer ticks per second (VERIFIED, see the module doc).
 pub const TICK_HZ: f64 = 24_000.0;
-/// Ticks between two rotor updates (VERIFIED, constructor `0xC01185C0..0xC0118650`).
-pub const UPDATE_TICKS: f64 = 240.0;
+/// The period word of the rotor's timer entry (VERIFIED, constructor `0xC01185C0..0xC0118650`).
+pub const PERIOD_TICKS: u32 = 240;
+/// Ticks between two looks of the list walker (VERIFIED, `arm-tick-timers.md` s3).
+pub const WALK_TICKS: u32 = 4;
+/// Entries of the walked list in the booted firmware (VERIFIED, LLE run,
+/// `docs/research/leslie-rotor-period.md`).
+pub const LIST_ENTRIES: u32 = 21;
+/// Ticks between two rotor updates: the first look at the entry at or after its due time.
+pub const UPDATE_TICKS: u32 =
+    PERIOD_TICKS.div_ceil(WALK_TICKS * LIST_ENTRIES) * (WALK_TICKS * LIST_ENTRIES);
 /// Seconds between two rotor updates.
-pub const UPDATE_S: f32 = (UPDATE_TICKS / TICK_HZ) as f32;
+pub const UPDATE_S: f32 = (UPDATE_TICKS as f64 / TICK_HZ) as f32;
 /// The frame rate the ARM assumes when it converts Hz into the DSP phase words.
 pub const ARM_NOMINAL_FS: f64 = 44_100.0;
 
@@ -102,7 +112,7 @@ impl Section {
     }
 }
 
-/// Fixed 10 ms update clock: calls `f` once for every ARM update that falls into `dt` seconds.
+/// Fixed update clock ([`UPDATE_S`]): calls `f` once for every ARM update that falls into `dt` seconds.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct UpdateClock {
     acc: f32,
@@ -136,9 +146,9 @@ mod tests {
     }
 
     #[test]
-    fn the_update_is_10_ms_from_240_ticks_at_24_khz() {
-        assert!((UPDATE_S - 0.01).abs() < 1e-9);
-        assert!((TICK_HZ * f64::from(UPDATE_S) - 240.0).abs() < 1e-3);
+    fn the_update_is_10_5_ms_from_252_ticks_at_24_khz() {
+        assert!((UPDATE_S - 0.0105).abs() < 1e-9);
+        assert!((TICK_HZ * f64::from(UPDATE_S) - 252.0).abs() < 1e-3);
     }
 
     #[test]
@@ -150,7 +160,8 @@ mod tests {
         assert_eq!(updates_to(HORN, hs, hf), 104);
         assert_eq!(updates_to(ROTOR, rs, rf), 567);
         let secs = |n: u32| n as f32 * UPDATE_S;
-        assert!((secs(104) - 1.04).abs() < 1e-6 && (secs(567) - 5.67).abs() < 1e-5);
+        assert_eq!(UPDATE_TICKS, 252);
+        assert!((secs(104) - 1.092).abs() < 1e-6 && (secs(567) - 5.9535).abs() < 1e-5);
     }
 
     #[test]
@@ -184,6 +195,6 @@ mod tests {
     fn the_clock_counts_whole_updates() {
         let mut c = UpdateClock::default();
         let n: u32 = (0..48_000).map(|_| c.advance(1.0 / 48_000.0)).sum();
-        assert!((99..=100).contains(&n), "{n}");
+        assert!((95..=96).contains(&n), "{n}");
     }
 }

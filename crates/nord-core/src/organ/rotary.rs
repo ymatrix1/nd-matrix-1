@@ -100,7 +100,7 @@ impl OrganLayer {
         } else {
             self.rotary_speed
         };
-        // VERIFIED ARM speeds and linear ramp, one update every 10 ms (`rotor_arm`); the System
+        // VERIFIED ARM speeds and linear ramp, one update every 10.5 ms (`rotor_arm`); the System
         // menu Low / Normal / High choices pick other sections (`rotor_choices`).
         let g = &self.globals;
         let horn = horn_section(g.horn_speed_choice, g.horn_acc_choice);
