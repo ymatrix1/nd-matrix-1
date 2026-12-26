@@ -1,5 +1,6 @@
 //! Derived note / gate events of one synth layer, in the JSON shape of the ARM side
-//! (`tools/arm_native_event_diff.py` reads both): `{voice_on_ms, voice_off_ms, gate_edges}`.
+//! (`tools/arm_native_event_diff.py` reads both): `{voice_on_ms, voice_off_ms, voice_on_note,
+//! voice_on_vel, voice_off_note, gate_edges}`; the note lists run parallel to the time lists.
 //! Used by the `native_event_trace` bin. Offline tooling only, no audio is stored.
 
 use nord_core::synth::voice_edges::VoiceEdge;
@@ -44,18 +45,25 @@ impl GateEdgeTracker {
 pub struct LayerEvents {
     pub voice_on_ms: Vec<f64>,
     pub voice_off_ms: Vec<f64>,
+    pub voice_on_note: Vec<u8>,
+    pub voice_on_vel: Vec<u8>,
+    pub voice_off_note: Vec<u8>,
     pub gate_edges: Vec<(f64, f32)>,
 }
 
 impl LayerEvents {
-    /// Sorts the voice edges into on / off times.
-    pub fn add_voice_edges(&mut self, edges: &[VoiceEdge], fs: f32) {
+    /// Sorts the voice edges into on / off times. `shift` (semitones) is added to every note.
+    pub fn add_voice_edges(&mut self, edges: &[VoiceEdge], fs: f32, shift: i32) {
         for e in edges {
             let t = frame_ms(e.frame, fs);
+            let note = (i32::from(e.note) + shift).clamp(0, 127) as u8;
             if e.on {
                 self.voice_on_ms.push(t);
+                self.voice_on_note.push(note);
+                self.voice_on_vel.push(e.velocity);
             } else {
                 self.voice_off_ms.push(t);
+                self.voice_off_note.push(note);
             }
         }
     }
@@ -66,6 +74,9 @@ impl LayerEvents {
             "arp_mode": arp_mode,
             "voice_on_ms": self.voice_on_ms.iter().map(|&t| round(t)).collect::<Vec<_>>(),
             "voice_off_ms": self.voice_off_ms.iter().map(|&t| round(t)).collect::<Vec<_>>(),
+            "voice_on_note": self.voice_on_note,
+            "voice_on_vel": self.voice_on_vel,
+            "voice_off_note": self.voice_off_note,
             "gate_edges": self.gate_edges.iter()
                 .map(|&(t, v)| json!({"t_ms": round(t), "value": v}))
                 .collect::<Vec<_>>(),
@@ -101,11 +112,14 @@ mod tests {
             velocity: 100,
         };
         let mut ev = LayerEvents::default();
-        ev.add_voice_edges(&[mk(0, true), mk(33_600, false)], 48_000.0);
+        ev.add_voice_edges(&[mk(0, true), mk(33_600, false)], 48_000.0, 12);
         ev.gate_edges.push((124.0, 1.0));
         let v = ev.to_json("Gate");
         assert_eq!(v["voice_on_ms"][0], 0.0);
         assert_eq!(v["voice_off_ms"][0], 700.0);
+        assert_eq!(v["voice_on_note"][0], 72);
+        assert_eq!(v["voice_on_vel"][0], 100);
+        assert_eq!(v["voice_off_note"][0], 72);
         assert_eq!(v["gate_edges"][0]["t_ms"], 124.0);
         assert_eq!(v["arp_mode"], "Gate");
     }
