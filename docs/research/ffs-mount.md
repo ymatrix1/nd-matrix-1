@@ -121,6 +121,21 @@ Local oracle, v1.66. Tests: `crates/nord-lle/tests/ffs_piano_valid.rs` (syntheti
 
 **What this closes.** The "firmware trigger of the load op" hunt of s6 and s7 chased a call that this path does not need: the firmware's own select + validator are enough to start a piano activation and a note, with a file that passes the validator. No synthetic event is needed, so the opt-in event delivery experiment has nothing to deliver (the event types are logged, nothing is missing at the router). **What stays open:** the pairs. `0xC00A3988` runs over empty sample tables (our body), so the zone rows give nothing to stream; the Python harness path (`sound_bind::bind_library`, load op 1 then select) does produce them with the real file. Whether the load op is the firmware's own way to fill those tables (some other trigger) or a harness artifact is not decided. Next: run the same turn and note with the real tables (a file whose directory the validator and the activation accept at full size, which needs the size limit), and diff the SMP words against the bind path of golden-audio s17.
 
+## 9. A program recall runs the select on its own (2026-12-26, bean ns4-c3lg)
+
+Test: `crates/nord-lle/tests/ffs_recall_select.rs` (real `Arm0`, `eeprom-piano.bin`, synthetic file of s8, no `bind_library`). OS v1.66, `main` at `5a650d32`.
+
+| What the boot sees | Select calls `0xC00AAA58` | Tag |
+|---|---|---|
+| Piano listed, MIDI Program Change to another program (`C0 05`, tick 300) | yes, every one returns to `0xC011FDFC` (the program layer loop `0xC011FDF8`); the activation `0xC00A3988` follows and `[core + 4]` is non-zero | VERIFIED (test) |
+| Piano listed, no Program Change (the boot recall) | none | VERIFIED (test) |
+| Piano listed, Program Change to the program already loaded (`C0 00`) | none | VERIFIED (test) |
+| Empty flash, `C0 05` | none | VERIFIED (test) |
+
+So the recall event that reaches the select is a program change that runs the program layer loop, and the input it needs is a listed piano. The load op `0xC00C0444` is not needed (s8). Not determined: why the boot recall skips the select although the list is walked at boot, and everything OQ49 lists beyond the trigger (the pairs, the size limit, the storage medium).
+
+A select also opens the layer's post stage gate, which the ARM closes again about 45 ms later ([smp-gate-job](smp-gate-job.md)).
+
 ## Implications
 
 - A piano file that passes the firmware's validator is now a library function (`ffs_image::piano_file`, s8): select, activation and a note's voice start run in the LLE without the harness bind.

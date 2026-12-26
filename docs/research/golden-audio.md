@@ -445,6 +445,8 @@ What it sounds like with the ring tap: the host buffer is silent to frame 574, p
 
 **Decision.** `SMP_BUS_TAP` stays and is not demoted: the edit injection reopens a gate for about 1,000 frames and the pitch is wrong with both. The best next probes are (a) what delivers event type 12 to the four objects (the broadcaster of `0xC00A5270`'s event; a program recall that the ARM runs after the piano is loaded, not before), (b) why the SMP's posts stop after the edit run's note on, (c) the FFS image format.
 
+**Update 2026-12-26 ([smp-gate-job](smp-gate-job.md)):** the job is found. A sound change opens the gate and the job closes it about 45 ms later; the hold method is inlined by its callers, which is why the probes above saw no call.
+
 **Decision for the golden:** nothing changes. `SMP_BUS_TAP` stays the only way to hear the held note; no model that keeps the gate open exists.
 
 **Smallest next steps:** (1) after tick 443 inject `Edt_Pno_kPosStatus` through `ArmHost::panel` or the ARM message path and look for `1.0` posts to `0x9403E` and the ring staying open (an ASSUMED stand-in until the firmware path is found); (2) watch `[obj+0x4C]` writers with the store trace started before the boot (the first run only saw writes after tick 0); (3) the s21 flash mount, which may make the ARM load and select the piano itself.

@@ -326,6 +326,7 @@ pub use fw_params::{
 };
 pub use fw_pump_clock::arm_increment as pno_tempo_word;
 pub use fw_rate_match::RateMatch;
+pub(crate) use fw_rate_match::{blackman, sinc};
 pub use fw_reverb::{FwReverb, FwReverbF32};
 pub use fw_rvb_wrap::{mix2 as fw_rvb_mix2, FwRvbWrap};
 pub use fw_rvbm::{FwReverbMulti, FwReverbMultiF32};

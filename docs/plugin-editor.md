@@ -82,3 +82,9 @@ Writes take a lock (`modern_ui.lock`), and favorites and user presets merge entr
 ### Modern UI editor text size (bean ns4-u1rh)
 
 The Modern UI editor sets the text size through egui's zoom factor (`ModernUiState::ui_scale`, 85 to 140 %, `A-`/`A+` pills and the Settings drawer). The vendored `egui-baseview` now honours that factor: screen rect, pointer and scroll conversion divide by it and the renderer tessellates with `FullOutput::pixels_per_point` (upstream kept the native scale, so text kept its size and blurred). The corner resize handle converts zoomed points back to window pixels (`resize_target(.., zoom)`). The size is stored in the `ui_scale` field of `modern_ui.json` (see the preferences section below). `Ctrl+S`, `Ctrl+K`, `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` are not handled in the plugin editor (`ModernUiState::app_shortcuts = false`): the DAW owns them, and Ctrl+S used to open the Save modal over the editor. Tests: `editor/draw.rs`, `editor/prefs.rs`, `modern_ui/shortcuts.rs`, `modern_ui/shared_prefs.rs`, `vendor/egui-baseview/src/window.rs`. Not checked in a DAW host.
+
+### Checking the window scale by hand (Live 12, issue #994)
+
+1. On a display at 150 % or more, open the plugin with "Auto-Scale Plug-In Window" on: normal size, blurry, notice at the top.
+2. Turn it off for the plugin, remove it and add it again: same size on screen, sharp.
+3. Repeat both steps: the size does not change.
