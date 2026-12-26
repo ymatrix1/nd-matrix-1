@@ -29,4 +29,4 @@ Changing the default sound. Committing the video or its audio.
 
 ## Summary of Changes
 
-`--video-pedal-noise` in piano/pedal_noise/video.rs; research note section 5; piano engine spec; decision file.
+`--video-pedal-noise` in piano/pedal_noise/video.rs; research note section 5; piano engine spec; D1763. PR #1763.

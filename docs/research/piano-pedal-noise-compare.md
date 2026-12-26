@@ -139,7 +139,7 @@ Known misses of the fit:
 2. Measure a velocity-90 Salamander note to replace the third-party strike level (needs approval to download note samples).
 3. Get the instrument's pedal file ([piano-pedal-noise-resonance](piano-pedal-noise-resonance.md) s6); it replaces both voicings.
 
-## 5. A phone video of a Stage 4 (opt-in voicing `--video-pedal-noise`)
+## 5. A phone video of a Stage 4 (opt-in voicing `--video-pedal-noise`, [D1763](../decisions/D1763-video-pedal-noise-voicing-is-opt-in.md))
 
 - **Checked date:** 2026-12-26.
 - **Source:** one video of a Stage 4 supplied by the repository owner (third party, from a forum post): 25.8 s, phone recording, mono AAC 44.1 kHz. White Grand, PED NOISE on, pedal type set to Nord SP-2, a Kawai F10-H pedal. Kept in a scratch directory; neither the video nor its audio is committed. Measurement and fit scripts were scratch files.
