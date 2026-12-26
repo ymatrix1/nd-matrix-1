@@ -374,6 +374,8 @@ mod tests {
         let amps = |dyn_comp: u8, firmware: bool| -> Vec<f32> {
             let mut layer = layer_with(&image, 3, true);
             layer.dyn_comp = dyn_comp;
+            // The engine Dyn Comp, not the firmware law that is on by default.
+            layer.firmware_dyn_comp_law = false;
             layer.firmware_dyn_comp = firmware;
             layer.note_on(60, 64);
             layer
@@ -523,6 +525,8 @@ mod tests {
         assert!(rel[0].slew.is_active() && (rel[0].amp - 1.0).abs() < 1e-6);
         // Without the slew the engine constant 0.30 of the voice amplitude applies.
         let mut plain = layer_with_release(false);
+        // The engine key-up amplitude, not the firmware one that is on by default.
+        plain.firmware_key_up = false;
         plain.note_on(60, 64);
         plain.note_off(60);
         let r = plain

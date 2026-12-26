@@ -41,6 +41,8 @@ pub struct SynthVoice {
     pub age_sec: f32,
     /// Unison detuned oscillator phases (low, high).
     pub uni_phase: [f32; 4],
+    /// Increments and time of the stage lanes, kept across notes (`lane_phases.rs`).
+    pub(super) lane_run: super::lane_phases::LaneRun,
     pub uni_supersaw: [[f32; SUPERSAW_VOICES]; 4],
     pub supersaw_phases: [f32; SUPERSAW_VOICES],
     /// Firmware stage oscillator state (`fw_stages.rs`, strip chain with `strip_stages`).
@@ -104,6 +106,7 @@ impl Default for SynthVoice {
             oenv_attack_done: false,
             age_sec: 0.0,
             uni_phase: UNISON_START_PHASES,
+            lane_run: Default::default(),
             uni_supersaw: [SUPERSAW_PHASE_INITS; 4],
             supersaw_phases: SUPERSAW_PHASE_INITS,
             stage: FwStageState::default(),

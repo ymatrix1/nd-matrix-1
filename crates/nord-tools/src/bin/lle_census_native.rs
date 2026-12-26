@@ -150,6 +150,11 @@ fn render(job: &Job, entry: &str) -> Result<serde_json::Value, String> {
             .map(|e| extract(job, &mut file, e, "sounds").map(|p| p.display().to_string()))
             .transpose()
     };
+    let mut layer_samples = serde_json::Map::new();
+    for (layer, entry) in &sounds.layer_samples {
+        let path = sound(&Some(entry.clone()))?;
+        layer_samples.insert(layer.to_string(), json!(path));
+    }
     let mask = sounding_mask(&prog);
     let limits = oracle_limits(&mut prog, mask);
     Ok(json!({
@@ -166,8 +171,7 @@ fn render(job: &Job, entry: &str) -> Result<serde_json::Value, String> {
         "reverb_type": oracle_reverb_type(&mut prog),
         "oracle_limits": limits,
         "sample": sound(&sounds.sample)?,
-        "sample_stand_in": sounds.sample_stand_in,
-        "sample_octave": sounds.sample_octave,
+        "layer_samples": layer_samples,
         "piano": sound(&sounds.piano)?,
         "piano_layer": sounds.piano_layer.to_string(),
         "piano_one_of_two": sounds.piano_one_of_two,

@@ -1,7 +1,8 @@
 //! The piano level-law switches of the shared firmware options (`--firmware-piano-dyn-comp-law`,
 //! `--firmware-piano-soft-release`, D1293; `--firmware-piano-string-res-gate`, D1373;
 //! `--firmware-piano-extra-mute` and `--firmware-piano-harpsichord-touch`, D1403;
-//! `--firmware-piano-release-time`, D1408; `--firmware-piano-shaped-release`). All opt-in and in no bundle; plain field writes,
+//! `--firmware-piano-release-time`, D1408; `--firmware-piano-shaped-release`). The Dyn Comp law is on
+//! by default since this batch (`--legacy-piano-dyn-comp-law`), the others are opt-in. Plain field writes,
 //! safe between blocks. The shaped release also reads its tables on the first
 //! switch-on of a layer that was not preloaded at engine setup.
 
@@ -39,7 +40,7 @@ mod tests {
             FirmwareOptions::firmware_all(),
             FirmwareOptions::legacy_all(),
         ] {
-            assert!(!o.piano_dyn_comp_law && !o.piano_soft_release && !o.piano_string_res_gate);
+            assert!(!o.piano_soft_release && !o.piano_string_res_gate);
             assert!(!o.piano_extra_mute && !o.piano_harpsichord_touch);
             assert!(!o.piano_release_time && !o.piano_shaped_release);
             assert!(!o.piano_resonance_voices);
@@ -111,7 +112,6 @@ mod tests {
     #[test]
     fn each_flag_reaches_both_layers_on_its_own() {
         let cases = [
-            ("--firmware-piano-dyn-comp-law", "piano-dyn-comp-law"),
             ("--firmware-piano-soft-release", "piano-soft-release"),
             ("--firmware-piano-extra-mute", "piano-extra-mute"),
             (
@@ -131,8 +131,8 @@ mod tests {
                     o.apply_to(&mut e);
                 }
                 for p in [&e.piano_a, &e.piano_b] {
+                    assert!(p.firmware_dyn_comp_law, "on by default");
                     let got = [
-                        p.firmware_dyn_comp_law,
                         p.firmware_soft_release,
                         p.firmware_extra_mute,
                         p.firmware_harpsichord_touch,

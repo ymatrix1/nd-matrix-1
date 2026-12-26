@@ -174,11 +174,9 @@ pub fn apply_percussion_b3_only(engine: &mut Stage4Engine, on: Option<bool>) {
 }
 
 /// `--b3-percussion-soft-dry`: both organ layers.
-pub fn apply_b3_percussion_soft_dry(engine: &mut Stage4Engine, on: Option<bool>) {
-    if let Some(on) = on {
-        engine.organ_a.set_percussion_soft_dry(on);
-        engine.organ_b.set_percussion_soft_dry(on);
-    }
+pub fn apply_b3_percussion_soft_dry(engine: &mut Stage4Engine, on: bool) {
+    engine.organ_a.set_percussion_soft_dry(on);
+    engine.organ_b.set_percussion_soft_dry(on);
 }
 
 /// Chooses the fast B3 routines (`Some(true)`) or the exact default (`Some(false)`) on both organ
@@ -470,9 +468,10 @@ pub struct FirmwareOptions {
     /// `--percussion-b3-only on|off` (`None` = off): no percussion partial on a model other than
     /// B3, B3 Bass included (`OrganLayer::set_percussion_b3_only`).
     pub percussion_b3_only: Option<bool>,
-    /// `--b3-percussion-soft-dry on|off` (`None` = off): no drawbar dip with Soft percussion, as
-    /// the ARM sends it (`OrganLayer::set_percussion_soft_dry`).
-    pub b3_percussion_soft_dry: Option<bool>,
+    /// No drawbar dip with Soft percussion, as the ARM sends it
+    /// (`OrganLayer::set_percussion_soft_dry`). Default since D1598a;
+    /// `--legacy-b3-percussion-soft-dry` and `--legacy-all` keep the 0.7 dip.
+    pub b3_percussion_soft_dry: bool,
     /// `--pipe-steps on|off` (`None` = off): a Pipe layer steps its bank with the ARM increment
     /// words and Fine Tune table (`organ/pipe_steps.rs`; needs `NS4_WAVE_TABLES`).
     pub pipe_steps: Option<bool>,
@@ -527,7 +526,8 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-dyn-comp`: `PianoLayer::firmware_dyn_comp` (opt-in, D450; not part of
     /// `--firmware-all`, the evidence is the LLE only).
     pub piano_dyn_comp: bool,
-    /// `--firmware-piano-dyn-comp-law`: `PianoLayer::firmware_dyn_comp_law`, Dyn Comp as the ARM
+    /// On by default since D1594 (`--legacy-piano-dyn-comp-law`):
+    /// `PianoLayer::firmware_dyn_comp_law`, Dyn Comp as the ARM
     /// computes it (opt-in, D1293; not part of `--firmware-all`).
     pub piano_dyn_comp_law: bool,
     /// `--firmware-piano-extra-mute`: `PianoLayer::firmware_extra_mute` (opt-in, D22; not part of
@@ -944,7 +944,7 @@ impl Default for FirmwareOptions {
             b3_bass_exact: None,
             b3_bass_leak: None,
             percussion_b3_only: None,
-            b3_percussion_soft_dry: None,
+            b3_percussion_soft_dry: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
             b3_processor: None,
@@ -961,7 +961,7 @@ impl Default for FirmwareOptions {
             piano_touch: true,
             piano_slew: false,
             piano_dyn_comp: false,
-            piano_dyn_comp_law: false,
+            piano_dyn_comp_law: true,
             piano_extra_mute: false,
             piano_harpsichord_touch: false,
             piano_soft_release: false,
@@ -976,7 +976,7 @@ impl Default for FirmwareOptions {
             master_stage: false,
             output_limiter: true,
             master_compressor: false,
-            piano_key_up: false,
+            piano_key_up: true,
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
@@ -1121,6 +1121,7 @@ impl FirmwareOptions {
             b3_chain_swell: false,
             piano_octave_limit: false,
             synth_arp_range_law: false,
+            b3_percussion_soft_dry: false,
             synth_arp_step_law: false,
             synth_arp_accent_law: false,
             synth_glide_law: false,
@@ -1178,6 +1179,8 @@ impl FirmwareOptions {
             arp_firmware: false,
             arp_firmware_gate: false,
             piano_stream_edges: false,
+            piano_dyn_comp_law: false,
+            piano_key_up: false,
             sample_deemphasis: false,
             pipe2_wave: Some(false),
             sample_kernel_key: false,
@@ -1208,7 +1211,7 @@ impl FirmwareOptions {
             b3_bass_exact: None,
             b3_bass_leak: None,
             percussion_b3_only: None,
-            b3_percussion_soft_dry: None,
+            b3_percussion_soft_dry: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
             b3_processor: None,
@@ -1225,7 +1228,7 @@ impl FirmwareOptions {
             piano_touch: true,
             piano_slew: false,
             piano_dyn_comp: false,
-            piano_dyn_comp_law: false,
+            piano_dyn_comp_law: true,
             piano_extra_mute: false,
             piano_harpsichord_touch: false,
             piano_soft_release: false,
@@ -1241,7 +1244,7 @@ impl FirmwareOptions {
             // not a firmware behaviour, so --firmware-all keeps it
             output_limiter: true,
             master_compressor: false,
-            piano_key_up: false,
+            piano_key_up: true,
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
@@ -1507,11 +1510,12 @@ impl FirmwareOptions {
         if let Some(v) = value("--b3-bass-leak") {
             o.b3_bass_leak = Some(parse_on_off("--b3-bass-leak", v)?);
         }
+        // the spelling of D1578a, from before the default: `off` is the legacy opt-out
+        if let Some(v) = value("--b3-percussion-soft-dry") {
+            o.b3_percussion_soft_dry = parse_on_off("--b3-percussion-soft-dry", v)?;
+        }
         if let Some(v) = value("--percussion-b3-only") {
             o.percussion_b3_only = Some(parse_on_off("--percussion-b3-only", v)?);
-        }
-        if let Some(v) = value("--b3-percussion-soft-dry") {
-            o.b3_percussion_soft_dry = Some(parse_on_off("--b3-percussion-soft-dry", v)?);
         }
         if let Some(v) = value("--pipe2-wave") {
             o.pipe2_wave = Some(parse_on_off("--pipe2-wave", v)?);
@@ -2345,7 +2349,7 @@ impl FirmwareOptions {
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
         apply_percussion_b3_only(engine, Some(self.percussion_b3_only.unwrap_or(false)));
-        apply_b3_percussion_soft_dry(engine, Some(self.b3_percussion_soft_dry.unwrap_or(false)));
+        apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_voice_alloc(engine, Some(self.b3_voice_alloc.unwrap_or(false)));
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
@@ -2725,12 +2729,6 @@ impl FirmwareOptions {
                 if b { "on" } else { "off" }
             ));
         }
-        if let Some(b) = self.b3_percussion_soft_dry {
-            parts.push(format!(
-                "b3-percussion-soft-dry={}",
-                if b { "on" } else { "off" }
-            ));
-        }
         if let Some(b) = self.pipe2_wave {
             parts.push(format!("pipe2-wave={}", if b { "on" } else { "off" }));
         }
@@ -2809,9 +2807,6 @@ impl FirmwareOptions {
         }
         if self.piano_dyn_comp {
             parts.push("piano-dyn-comp".into());
-        }
-        if self.piano_dyn_comp_law {
-            parts.push("piano-dyn-comp-law".into());
         }
         if self.piano_extra_mute {
             parts.push("piano-extra-mute".into());
@@ -2893,9 +2888,6 @@ impl FirmwareOptions {
         }
         if self.piano_slew {
             parts.push("piano-slew".into());
-        }
-        if self.piano_key_up {
-            parts.push("piano-keyup".into());
         }
         if self.piano_unison {
             parts.push("piano-unison".into());
@@ -4396,7 +4388,7 @@ mod tests {
             b3_bass_exact: None,
             b3_bass_leak: None,
             percussion_b3_only: None,
-            b3_percussion_soft_dry: None,
+            b3_percussion_soft_dry: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
@@ -4577,7 +4569,7 @@ mod tests {
             b3_bass_exact: None,
             b3_bass_leak: None,
             percussion_b3_only: None,
-            b3_percussion_soft_dry: None,
+            b3_percussion_soft_dry: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,

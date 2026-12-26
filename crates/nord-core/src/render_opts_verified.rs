@@ -38,7 +38,7 @@ const FX: [Verified; 3] = [
 ];
 
 /// The other switches, ASSUMED spellings as for [`FX`].
-const ENGINE: [Verified; 7] = [
+const ENGINE: [Verified; 9] = [
     Verified {
         opt_out: "--legacy-organ-octave-limit",
         field: |o| &mut o.organ_octave_limit,
@@ -46,6 +46,14 @@ const ENGINE: [Verified; 7] = [
     Verified {
         opt_out: "--legacy-piano-octave-limit",
         field: |o| &mut o.piano_octave_limit,
+    },
+    Verified {
+        opt_out: "--legacy-piano-keyup",
+        field: |o| &mut o.piano_key_up,
+    },
+    Verified {
+        opt_out: "--legacy-piano-dyn-comp-law",
+        field: |o| &mut o.piano_dyn_comp_law,
     },
     Verified {
         opt_out: "--legacy-piano-stream-edges",
@@ -142,7 +150,7 @@ mod tests {
             .collect()
     }
 
-    /// The state of the ten switches on an engine, in the order of [`values`].
+    /// The state of the twelve switches on an engine, in the order of [`values`].
     fn engine_state(e: &Stage4Engine) -> Vec<bool> {
         let fx = |f: fn(&FirmwareFx) -> bool| e.fx_chains.iter().all(|c| f(&c.firmware_fx));
         let synth = |f: fn(&crate::synth::SynthLayer) -> bool| {
@@ -154,6 +162,8 @@ mod tests {
             fx(|f| f.mod1_clock),
             e.organ_octave_limit,
             e.piano_octave_limit,
+            e.piano_a.firmware_key_up && e.piano_b.firmware_key_up,
+            e.piano_a.firmware_dyn_comp_law && e.piano_b.firmware_dyn_comp_law,
             e.piano_a.firmware_stream_edges && e.piano_b.firmware_stream_edges,
             synth(|s| s.fw_osc_ctrl),
             synth(|s| s.osc_ctrl_env_fw_velocity),
@@ -164,12 +174,12 @@ mod tests {
 
     #[test]
     fn a_new_engine_and_the_default_options_have_every_switch_on() {
-        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 10]);
+        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 12]);
         for o in [parse(&[]), parse(&["--firmware-all"])] {
-            assert_eq!(values(&o), [true; 10]);
+            assert_eq!(values(&o), [true; 12]);
             let mut e = Stage4Engine::new(48_000.0);
             o.apply_to(&mut e);
-            assert_eq!(engine_state(&e), [true; 10]);
+            assert_eq!(engine_state(&e), [true; 12]);
         }
         assert_eq!(parse(&[]).summary(), "defaults");
     }
@@ -179,7 +189,7 @@ mod tests {
         let flags: Vec<&str> = FX.iter().chain(&ENGINE).map(|v| v.opt_out).collect();
         for (i, flag) in flags.iter().enumerate() {
             let o = parse(&[flag]);
-            let want: Vec<bool> = (0..10).map(|k| k != i).collect();
+            let want: Vec<bool> = (0..12).map(|k| k != i).collect();
             assert_eq!(values(&o), want, "{flag}");
             assert!(o.summary().contains(&flag[2..]), "{}", o.summary());
             assert!(!values(&parse(&["--firmware-all", flag]))[i], "{flag}");
@@ -187,7 +197,7 @@ mod tests {
             o.apply_to(&mut e);
             assert_eq!(engine_state(&e), want, "{flag}");
             parse(&[]).apply_exact(&mut e);
-            assert_eq!(engine_state(&e), [true; 10], "{flag} reverts");
+            assert_eq!(engine_state(&e), [true; 12], "{flag} reverts");
             o.apply_exact(&mut e);
             assert_eq!(engine_state(&e), want, "{flag} exact");
         }
@@ -196,11 +206,11 @@ mod tests {
     #[test]
     fn legacy_all_turns_every_switch_off() {
         let o = parse(&["--legacy-all"]);
-        assert_eq!(values(&o), [false; 10]);
+        assert_eq!(values(&o), [false; 12]);
         assert_eq!(o.pipe2_wave, Some(false));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
-        assert_eq!(engine_state(&e), [false; 10]);
+        assert_eq!(engine_state(&e), [false; 12]);
     }
 
     #[test]

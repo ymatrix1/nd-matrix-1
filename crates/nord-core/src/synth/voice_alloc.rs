@@ -244,7 +244,8 @@ impl SynthLayer {
         }
         // EMPIRICAL: LLE PURE square and saw unison notes start coherent
         // (`synth-unison-phase.md`, `tools/synth_unison_phase.py`). The single-oscillator stage
-        // lanes of `--synth-stage-unison` read the same phases: ASSUMED for them. MULTI and SUPER
+        // lanes of `--synth-stage-unison` read the same phases without the OS update file (ASSUMED);
+        // with it `lane_phases.rs` replaces them. MULTI and SUPER
         // keep their channel tables. ANALOG only: the other modes were not measured.
         // EMPIRICAL: the FM Unison copies (`--synth-fm-unison`) match the LLE width only when they
         // start in phase (`synth-fm-unison.md`, "Start phases").
@@ -254,6 +255,16 @@ impl SynthLayer {
             [0.0; 4]
         } else {
             UNISON_START_PHASES
+        };
+        // With the OS update file the stage lanes keep the channel's phases instead
+        // (`lane_phases.rs`), whatever `unison_sync` says.
+        let mut lane_run = self.voices[idx].lane_run;
+        let uni_phase = match self.lane_start(idx) {
+            Some(phases) => {
+                lane_run.at = self.lane_clock;
+                phases
+            }
+            None => uni_phase,
         };
         self.voices[idx] = SynthVoice {
             born,
@@ -275,6 +286,7 @@ impl SynthLayer {
             oenv_attack_done: false,
             age_sec: 0.0,
             uni_phase,
+            lane_run,
             uni_supersaw: [SUPERSAW_PHASE_INITS; 4],
             phase: 0.0,
             mod_phase: 0.0,

@@ -4,6 +4,9 @@
 //! position with consecutive stereo frames and adds the frames written to the unpacker credit word,
 //! so the voice never calls the unpacker (and its ring is not overwritten).
 //!
+//! Which stroke a voice reads comes from the voice itself: the stream address the ARM writes to
+//! its record (sample and stroke), else the zone pitch word (stroke only).
+//!
 //! Provenance (the numbers are those of `pcm_ring.rs`):
 //! - Ring base `DM(rec + 0x31)`, 128 frames, interleaved left / right words: `VERIFIED`
 //!   (`sy-smp-audio.md` s3).
@@ -12,6 +15,10 @@
 //! - Keeping 96 frames written ahead: `EMPIRICAL` (D154, `sample-gaps.md`).
 //! - The credit word `rec + 0x10` takes the frames written (listing `0x20A5`): `VERIFIED`; the
 //!   firmware subtracts 128 per ring pass: `EMPIRICAL` (D154).
+//! - Stream address of a voice, `DM(rec + 0x0A)` blocks of [`BLOCK_WORDS`] plus `DM(rec + 0x0B)`
+//!   words: an address inside the data of the stroke (data start word `\0stk` header `+0x12`,
+//!   usually less than [`START_WINDOW`] after it), plus one block per library entry before the
+//!   sample: `EMPIRICAL` (OS v1.66, `sample-pitch-census.md` s11).
 
 use std::sync::Arc;
 
@@ -31,6 +38,18 @@ const ZONE_STRIDE: u32 = 22;
 /// The word the ARM boot writes to every voice (0.05): no zone yet. VERIFIED (same census).
 const UNITY_WORD: u32 = 0x3D4C_CCCD;
 
+/// Record words of the stream address: block and word in the block.
+const BLOCK_FIELD: u32 = 0x0A;
+const OFFSET_FIELD: u32 = 0x0B;
+/// Words of a stream address block.
+pub const BLOCK_WORDS: u32 = 0x4000;
+/// Most voices start less than this many words after their stroke's data start (532 of 635 over
+/// the SAMPLE programs; the rest up to `0x7200`), so it only breaks ties.
+pub const START_WINDOW: u32 = 0x1000;
+/// A zone word this close is the voice's zone: Unison detunes by up to 16 cents, the next zone
+/// is at least a semitone away.
+const SAME_ZONE_CENTS: f32 = 50.0;
+
 /// DM address of the zone pitch word of SY voice `voice`.
 pub fn zone_word_address(voice: u32) -> u32 {
     ZONE_BLOCK + ZONE_STRIDE * (voice / 2) + 8 + voice % 2
@@ -39,8 +58,46 @@ const RING_BASE_FIELD: u32 = 0x31;
 const PHASE_FIELD: u32 = 0x2B;
 const CREDIT_FIELD: u32 = 0x10;
 
-/// The strokes of a sample by zone pitch word, shared by the feeds of its voices.
-pub type Zones = Arc<[(f32, Vec<f32>)]>;
+/// One stroke the ring can take.
+#[derive(Debug, Clone)]
+pub struct Stroke {
+    /// Zone pitch word of the zone that plays it.
+    pub word: f32,
+    /// Stream address of its data start, and its length in words.
+    pub start: u32,
+    pub words: u32,
+    /// Interleaved left / right ring frames.
+    pub frames: Vec<f32>,
+}
+
+/// The strokes of the bound samples, shared by the feeds of their voices.
+pub type Zones = Arc<[Stroke]>;
+
+/// Distance of two zone words on the pitch (log) scale.
+fn word_gap(a: f32, b: f32) -> f32 {
+    (a / b).log2().abs()
+}
+
+/// The stroke a voice with zone word `word` and stream address `address` reads. The address must
+/// lie in the stroke. Two samples can cover one address, so a stroke of the voice's zone word
+/// comes first, then one the address is within [`START_WINDOW`] of the start of.
+fn by_address(strokes: &[Stroke], word: f32, address: u32) -> Option<usize> {
+    let gap = |s: &Stroke| match word.is_normal() && word > 0.0 {
+        true => 1200.0 * word_gap(word, s.word),
+        false => 0.0,
+    };
+    strokes
+        .iter()
+        .enumerate()
+        .filter_map(|(i, s)| {
+            let into = address.checked_sub(s.start).filter(|d| *d < s.words)?;
+            let cents = gap(s);
+            let rank = (cents > SAME_ZONE_CENTS, into >= START_WINDOW);
+            Some((i, rank, cents, into))
+        })
+        .min_by(|a, b| a.1.cmp(&b.1).then(a.2.total_cmp(&b.2)).then(a.3.cmp(&b.3)))
+        .map(|c| c.0)
+}
 
 /// Per-voice feed state.
 #[derive(Debug, Clone)]
@@ -48,9 +105,11 @@ pub struct PcmFeed {
     pub voice: u32,
     /// Interleaved left / right frames (`2 * frames` values), ring scaled.
     pub samples: Vec<f32>,
-    /// `(zone pitch word, frames)` of the sample's zones: the ring takes the stroke of the word
-    /// the ARM wrote for the voice, `samples` while there is none ([`PcmFeed::with_zones`]).
+    /// The strokes of the bound samples: the ring takes the one the ARM picked for the voice,
+    /// `samples` while there is none ([`PcmFeed::with_zones`]).
     pub zones: Zones,
+    /// `(zone word, stream address)` last seen and the stroke chosen for them.
+    chosen: Option<(u32, u32, Option<usize>)>,
     /// Source frames written so far.
     pub written: i64,
     /// Unwrapped read position in source frames.
@@ -65,6 +124,7 @@ impl PcmFeed {
             voice,
             samples,
             zones: Arc::new([]),
+            chosen: None,
             written: 0,
             pos: 0,
             last_idx: None,
@@ -72,26 +132,34 @@ impl PcmFeed {
         }
     }
 
-    /// Follows the zone the ARM picks (key and layer octave): the ring takes the stroke whose
-    /// zone word is nearest to the voice's on the pitch (log) scale, because a fine tune or
-    /// Unison scales the word. ASSUMED for a tune of exactly +-50 cents between two zones a
-    /// semitone apart, where either could be meant.
+    /// Follows the stroke the ARM picks (sample, key, layer octave, velocity): by the voice's
+    /// stream address, else by the zone word nearest to the voice's on the pitch (log) scale,
+    /// because a fine tune or Unison scales the word. ASSUMED for a tune of exactly +-50 cents
+    /// between two zones a semitone apart, where either could be meant.
     pub fn with_zones(mut self, zones: Zones) -> Self {
         self.zones = zones;
         self
     }
 
-    /// The frames of the zone word `bits`: a stroke of `zones`, else `samples`.
-    fn stroke(&self, bits: u32) -> &[f32] {
-        let word = f32::from_bits(bits);
-        if bits == UNITY_WORD || !(word.is_normal() && word > 0.0) {
-            return &self.samples;
+    /// Picks the stroke for the zone word `bits` and stream `address`. A choice stands while both
+    /// do, and while only the address moves to where no stroke starts (a running stream).
+    fn choose(&mut self, bits: u32, address: u32) {
+        if self.chosen.is_none_or(|c| (c.0, c.1) != (bits, address)) {
+            let word = f32::from_bits(bits);
+            let known = bits != UNITY_WORD && word.is_normal() && word > 0.0;
+            let pick = by_address(&self.zones, word, address).or_else(|| match self.chosen {
+                Some((b, _, i)) if b == bits => i,
+                _ => known
+                    .then(|| {
+                        let gap = |z: &Stroke| word_gap(word, z.word);
+                        let all = self.zones.iter().enumerate();
+                        all.min_by(|a, b| gap(a.1).total_cmp(&gap(b.1)))
+                            .map(|z| z.0)
+                    })
+                    .flatten(),
+            });
+            self.chosen = Some((bits, address, pick));
         }
-        let gap = |z: f32| (word / z).log2().abs();
-        self.zones
-            .iter()
-            .min_by(|a, b| gap(a.0).total_cmp(&gap(b.0)))
-            .map_or(&self.samples, |z| &z.1)
     }
 
     /// Advances the read position to ring frame `idx`; the source frames to write now.
@@ -126,11 +194,23 @@ impl PcmFeed {
         let idx = i64::from(core.dm_read(rec + PHASE_FIELD).map_err(bad)? >> 25);
         let new = self.advance(idx);
         let credit = new.end - new.start;
-        let word = match self.zones.is_empty() {
-            true => 0,
-            false => core.dm_read(zone_word_address(self.voice)).map_err(bad)?,
+        let (word, address) = match self.zones.is_empty() {
+            true => (0, 0),
+            false => {
+                let word = core.dm_read(zone_word_address(self.voice)).map_err(bad)?;
+                let block = core.dm_read(rec + BLOCK_FIELD).map_err(bad)?;
+                let offset = core.dm_read(rec + OFFSET_FIELD).map_err(bad)?;
+                let address = block.wrapping_mul(BLOCK_WORDS).wrapping_add(offset);
+                (word, address)
+            }
         };
-        let data = self.stroke(word);
+        // copied out so the ring state can advance while the stroke is borrowed
+        let zones = Arc::clone(&self.zones);
+        self.choose(word, address);
+        let data = match self.chosen.and_then(|c| c.2) {
+            Some(i) => zones.get(i).map_or(&self.samples, |s| &s.frames),
+            None => &self.samples,
+        };
         for n in new {
             let (l, r) = Self::frame(data, n);
             let slot = base + 2 * (n.rem_euclid(RING_FRAMES) as u32);
@@ -181,13 +261,14 @@ mod tests {
 
     #[test]
     fn the_ring_takes_the_stroke_of_the_zone_word_the_arm_wrote() {
-        let strokes = || -> Zones {
-            Arc::new([
-                (0.04f32, vec![1.0; 512]),
-                (0.02, vec![2.0; 512]),
-                (0.01, vec![3.0; 512]),
-            ])
+        let stroke = |word, value| Stroke {
+            word,
+            start: 0x10_0000,
+            words: 0,
+            frames: vec![value; 512],
         };
+        let strokes =
+            || -> Zones { Arc::new([stroke(0.04, 1.0), stroke(0.02, 2.0), stroke(0.01, 3.0)]) };
         let feed = || PcmFeed::new(0, vec![9.0; 512]).with_zones(strokes());
         assert_eq!(first_frame(&mut feed(), 0.02f32.to_bits()), (2.0, 2.0));
         // a fine tune scales the word: the nearest zone, on the pitch (log) scale
@@ -203,6 +284,39 @@ mod tests {
         let mut plain = PcmFeed::new(0, vec![9.0; 512]);
         assert_eq!(first_frame(&mut plain, 0.02f32.to_bits()), (9.0, 9.0));
         assert_eq!(zone_word_address(3), 0x9219E + 22 + 9);
+    }
+
+    #[test]
+    fn the_stream_address_picks_the_sample_and_stroke_over_the_zone_word() {
+        let stroke = |word, start, value| Stroke {
+            word,
+            start,
+            words: 0x3000,
+            frames: vec![value; 512],
+        };
+        // two samples with a zone of the same word, the second one block further on
+        let strokes: Zones = Arc::new([
+            stroke(0.02, 0x2_E146, 1.0),
+            stroke(0.02, 0x1D_5687 + BLOCK_WORDS, 2.0),
+            stroke(0.04, 0x1D_0000 + BLOCK_WORDS, 3.0),
+        ]);
+        // the second sample's stroke, `0xEB9` words in, past the whole of the third's window
+        assert_eq!(by_address(&strokes, 0.02, 0x1D_A540), Some(1));
+        assert_eq!(by_address(&strokes, 0.02, 0x2_E2C0), Some(0));
+        assert_eq!(by_address(&strokes, 0.02, 0x100), None);
+        assert_eq!(by_address(&strokes, 0.02, 0x2_E146 + 0x3000), None);
+        let mut f = PcmFeed::new(0, vec![9.0; 512]).with_zones(strokes);
+        f.choose(0.02f32.to_bits(), 0x1D_A540);
+        assert_eq!(f.chosen.and_then(|c| c.2), Some(1));
+        // the zone word ranks before the window: an octave-off stroke that starts just before
+        // the address loses to the voice's zone further in (`Soul Str Layer`, key 36)
+        let two: Zones = Arc::new([stroke(0.04, 0x10_1000, 1.0), stroke(0.02, 0x10_0000, 2.0)]);
+        assert_eq!(by_address(&two, 0.02, 0x10_1200), Some(1));
+        // a running stream past every stroke keeps the choice; a new word chooses again
+        f.choose(0.02f32.to_bits(), 0x40_0000);
+        assert_eq!(f.chosen.and_then(|c| c.2), Some(1));
+        f.choose(0.04f32.to_bits(), 0x40_0000);
+        assert_eq!(f.chosen.and_then(|c| c.2), Some(2));
     }
 
     #[test]

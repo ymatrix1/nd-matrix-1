@@ -22,9 +22,14 @@ fn at(m: usize, col: usize) -> usize {
     2 * m + col
 }
 
+/// Wire indices of the organ words of a transmit half (both columns).
+pub fn wire_range() -> std::ops::Range<usize> {
+    at(FIRST, 0)..at(FIRST + WORDS, 0)
+}
+
 /// Whether an organ word differs between two reads of a transmit half.
 pub fn changed(was: &[u32], now: &[u32]) -> bool {
-    (at(FIRST, 0)..at(FIRST + WORDS, 0)).any(|k| was.get(k) != now.get(k))
+    wire_range().any(|k| was.get(k) != now.get(k))
 }
 
 /// Writes the organ words FX receives into `out`: the first stereo sample (words 0 and 1) of the

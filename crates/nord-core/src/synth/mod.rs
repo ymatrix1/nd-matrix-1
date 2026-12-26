@@ -81,6 +81,7 @@ pub(crate) mod fw_wave_words;
 mod gain_dezip;
 mod hw_saw;
 mod key_velocity;
+mod lane_phases;
 mod layer_pan;
 mod measured;
 mod p_block;
@@ -782,6 +783,8 @@ pub struct SynthLayer {
     /// Per voice, the stage states of the other lane and oscillator under `stage_unison`
     /// (heap: too large for the layer value; allocated here, never on the audio path).
     uni_stages: Vec<[FwStageState; 3]>,
+    /// Frames rendered so far: the clock the idle stage lanes run on (`lane_phases.rs`).
+    lane_clock: u64,
 }
 
 impl SynthLayer {
@@ -1014,6 +1017,7 @@ impl SynthLayer {
             age_frame: 0,
             age_in_render: false,
             uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],
+            lane_clock: 0,
         }
     }
 

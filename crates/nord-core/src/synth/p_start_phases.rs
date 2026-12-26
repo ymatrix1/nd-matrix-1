@@ -30,9 +30,36 @@ const WORDS: usize = 16;
 /// `ldr::core_sram` index of the second PNO core, where the voice stages run.
 const PNO_CORE2: usize = 1;
 
-/// The phase words of every voice channel.
+/// DM word address of channel 0's stage frame phases (the single-oscillator stages).
+const LANE_BASE: u32 = 0xC1F81;
+/// Words from one channel's stage frame to the next.
+const LANE_STRIDE: u32 = 0x36;
+/// Phase words of the lanes a single-oscillator stage plays: `[2 oscillator + lane]`.
+const LANE_WORDS: usize = 4;
+
+/// Per channel start phases of the single-oscillator stage lanes, as the image holds them.
+type Lanes = [[u32; LANE_WORDS]; CHANNELS];
+
+/// The phase words of every voice channel: the MULTI / SUPER tables, and the lanes of the
+/// single-oscillator stages (`None` when the image does not have their layout).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StartPhases([[u32; WORDS]; CHANNELS]);
+pub struct StartPhases([[u32; WORDS]; CHANNELS], Option<Lanes>);
+
+/// VERIFIED (run, LLE, OS v1.66, `docs/research/synth-lane-phases.md`): the frame of channel `c`
+/// holds its lane phases at `0xC1F81 + 0x36 c`; channel 0 is all zeros and channel `c` is `c`
+/// times channel 1. An image without that shape is refused.
+fn lanes_from_sram(sram: &[u8]) -> Option<Lanes> {
+    let lanes: Lanes = std::array::from_fn(|c| {
+        std::array::from_fn(|i| ldr::dm_word(sram, LANE_BASE + LANE_STRIDE * c as u32 + i as u32))
+    });
+    let shaped = lanes.iter().enumerate().all(|(c, words)| {
+        words
+            .iter()
+            .zip(&lanes[1])
+            .all(|(&w, &unit)| w == unit.wrapping_mul(c as u32))
+    });
+    (shaped && lanes[1].iter().all(|&w| w != 0)).then_some(lanes)
+}
 
 impl StartPhases {
     /// Reads the tables from a flat SRAM image. Fails when the layout does not match: a table of
@@ -49,7 +76,14 @@ impl StartPhases {
                 return Err(format!("voice phase table of channel {c} not found"));
             }
         }
-        Ok(Self(tables))
+        Ok(Self(tables, lanes_from_sram(sram)))
+    }
+
+    /// Lane phases in cycles that voice channel `channel` holds before its first note.
+    pub(super) fn lanes(&self, channel: usize) -> Option<[f32; LANE_WORDS]> {
+        // 24 bits are exact in an `f32` and never round up to a whole cycle.
+        self.1
+            .map(|l| l[channel % CHANNELS].map(|w| (w >> 8) as f32 / 16_777_216.0))
     }
 
     fn from_file(path: &Path) -> Result<Self, String> {
@@ -106,7 +140,7 @@ pub(crate) fn attach(engine: &mut Stage4Engine, env: Option<&str>) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::synth::{PTable, StageWords, SynthLayer};
 
@@ -123,6 +157,19 @@ mod tests {
         m
     }
 
+    /// Tables of made-up words, with the lane phases of `lanes_from_sram`'s layout.
+    pub(in crate::synth) fn made_up() -> StartPhases {
+        let mut m = sram();
+        for c in 0..CHANNELS as u32 {
+            for i in 0..LANE_WORDS as u32 {
+                let w = ((i + 1) << 28).wrapping_mul(c);
+                let at = 4 * (LANE_BASE + LANE_STRIDE * c + i) as usize;
+                m[at..at + 4].copy_from_slice(&w.to_le_bytes());
+            }
+        }
+        StartPhases::from_sram(&m).unwrap()
+    }
+
     #[test]
     fn a_channel_takes_its_own_words_by_lane() {
         let p = StartPhases::from_sram(&sram()).unwrap();
@@ -132,6 +179,26 @@ mod tests {
         assert_eq!((s.s24.phase[3], s.s24.phase_y[3]), (p.0[1][6], p.0[1][7]));
         assert_eq!(p.state(CHANNELS + 1).phases, s.phases);
         assert_ne!(p.state(0).phases, s.phases);
+    }
+
+    #[test]
+    fn lane_phases_need_the_multiple_of_channel_one() {
+        let mut m = sram();
+        assert_eq!(StartPhases::from_sram(&m).unwrap().lanes(0), None);
+        for c in 0..CHANNELS as u32 {
+            for i in 0..LANE_WORDS as u32 {
+                let w = ((i + 1) << 28).wrapping_mul(c);
+                let at = 4 * (LANE_BASE + LANE_STRIDE * c + i) as usize;
+                m[at..at + 4].copy_from_slice(&w.to_le_bytes());
+            }
+        }
+        let p = StartPhases::from_sram(&m).unwrap();
+        assert_eq!(p.lanes(0), Some([0.0; 4]));
+        assert_eq!(p.lanes(1), Some([0.0625, 0.125, 0.1875, 0.25]));
+        assert_eq!(p.lanes(CHANNELS + 2), Some([0.125, 0.25, 0.375, 0.5]));
+        let at = 4 * (LANE_BASE + LANE_STRIDE * 3) as usize;
+        m[at] = 1;
+        assert_eq!(StartPhases::from_sram(&m).unwrap().lanes(0), None);
     }
 
     #[test]
@@ -179,5 +246,6 @@ mod tests {
         for c in 1..CHANNELS {
             assert_ne!(p.0[c], p.0[0], "channel {c}");
         }
+        assert_eq!(p.lanes(0), Some([0.0; 4]));
     }
 }

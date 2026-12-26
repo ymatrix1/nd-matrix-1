@@ -1,10 +1,10 @@
 ---
 # ns4-58cz
 title: 'Organ: Vox model (and organ source) too bright above 3 kHz vs hardware clip'
-status: in-progress
+status: scrapped
 type: task
 created_at: 2026-11-12T03:49:33Z
-updated_at: 2026-12-25T17:00:00Z
+updated_at: 2026-12-26T00:00:00Z
 parent: ns4-trkb
 ---
 
@@ -33,4 +33,9 @@ The tone word (D285), the Twin amp and the Vox default flip (D292) are on `main`
 
 2026-12-25 audit: Vox tone fixed (D285, D292); Farfisa excess and A:84 level open.
 
-2026-12-26 sweep: left: confirm on other organ clips and state why the old source was bright. Re-run evidence is [organ-vox-tone](../docs/research/organ-vox-tone.md) s4 (Vintage Vox J3: presence +0.8, brilliance +3.1 dB re RMS with D285, default since D292); the level stays in OQ24.
+2026-12-26 sweep: left: confirm on other organ clips and state why the old source was bright. Re-run evidence is [organ-vox-tone](../../docs/research/organ-vox-tone.md) s4 (Vintage Vox J3: presence +0.8, brilliance +3.1 dB re RMS with D285, default since D292); the level stays in OQ24.
+
+## Reasons for Scrapping (2026-12-26)
+- The source is no brighter than the firmware: `Vintage Vox J3` reads -0.0 dB and 0.1 dB colour against the LLE, `Door Knob` -0.0 dB and 0.1 dB below 9 kHz (its 4.1 dB over the full band is the oracle's fold), [organ-census-2026-12-26](../../docs/research/organ-census-2026-12-26.md).
+- The hardware gap may not be a port fault at all: the official update history gives OS v1.52 (2025-08-21) as changing the Vox treble range in some registers and the Vox and Farfisa key onset (relayed by the coordinating session, not checked here), and the OS of the recorded instrument is not known. Re-open with a clip of known OS v1.52 or later.
+- The two hardware criteria stay unmet; the absolute level is OQ24.

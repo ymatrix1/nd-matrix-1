@@ -423,6 +423,9 @@ mod tests {
                     | "synth_sustain_pedal"
                     // D1314b
                     | "piano_stream_edges"
+                    // piano release batch
+                    | "piano_key_up"
+                    | "piano_dyn_comp_law"
                     | "fx_compressor_limiter"
                     // piano and organ level set
                     | "pipe_velocity"

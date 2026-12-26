@@ -90,6 +90,16 @@ Soft Release itself needs nothing more for these types: a shaped release sends t
 
 Not ported: one pair of words for one note is not a law, and a fitted shape would be invented. Factory programs that use these sounds: 73 layers in 69 programs (shaped), 9 in 9 (ramp); of the 5 programs with Soft Release on, one uses a shaped sound and none a ramp.
 
+## 6. The law checked again, with the key-up (2026-12-26)
+
+`tools/arm_piano_dyn_comp_levels.py`. The layer core byte `+0x20` is 1 for Off and 2 to 4 for Dyn Comp 1 to 3.
+
+| Item | Result | Tag |
+|---|---|---|
+| Note-on level words | 208 of 208 on Velvet Grand, Amber Upright, Wurlitzer 1 and Clavinet D6 (13 velocities, 4 settings) within 2 LSB of Q23 | VERIFIED |
+| Harpsichord (class 7) | the law applies, together with the `X >> 2` shift: 12 of 12 on French Harpsi. s2 read the gate as off | VERIFIED |
+| Key-up | `X = max(0, 5 - (X_dc(T) - X_off(T)) / 2)`, truncated (listing `0xC00AA63C..0xC00AA6CC`): 63 of 64 words on Black Upright and Velvet Grand; the other read the same as the model when repeated | VERIFIED |
+
 ## Implications
 
 - `--firmware-piano-dyn-comp-law` (`PianoLayer::firmware_dyn_comp_law`) ports section 2. Default off.

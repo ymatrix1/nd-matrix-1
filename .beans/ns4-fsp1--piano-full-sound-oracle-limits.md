@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-22T12:00:00Z
-updated_at: 2026-12-24T14:30:00Z
+updated_at: 2026-12-25T21:00:00Z
 parent: ns4-lle1
 ---
 
@@ -23,11 +23,13 @@ A piano oracle good enough to measure tail, pedals and effect drive.
 
 ## Acceptance Criteria
 - [x] A piano run decays after note off (69 programs, [lle-piano-release-recheck](docs/research/lle-piano-release-recheck.md); the level first rises where the key-up sample starts)
-- [ ] The piano signal reaches the host through the post stage the images use
-- [ ] The census piano rows are rerun
+- [x] The piano signal reaches the host through the post stage the images use (opt-in `--smp-gates` stand-in)
+- [x] The census piano rows are rerun ([lle-mixed-program-piano](../docs/research/lle-mixed-program-piano.md) s7)
 
 ## Out of Scope
 Native piano engine changes without that evidence.
 
 ## Summary of Changes
 2026-12-24: rechecked the release with `tools/lle_piano_release.py`. The post stage and the census rerun stay open.
+
+2026-12-25: with the gates held open (`--piano-post-stage`) the release is comparable; the native default key-up is quieter than the LLE (`--piano-keyup-fw` closes most of it), and the Wah programs differ by 10 to 17 dB in colour with matching sources. The gate stand-in stays with `ns4-d83b`.

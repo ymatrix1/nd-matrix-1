@@ -33,14 +33,26 @@ VERIFIED: the Rust law over those tables gives the ARM's words bit for bit for 1
 
 ## 3. Against the LLE
 
-Organ only, effects off, note 60, velocity 100, `--organ-level chain`; level is the held RMS (87.5 to 237.5 ms) of native minus LLE, colour as in [organ-dry-gap-by-model](organ-dry-gap-by-model.md). EMPIRICAL (run, the two factory Farfisa programs that sound).
+Organ only, effects off, note 60, velocity 100, `--organ-level chain`; level is the held RMS (87.5 to 237.5 ms) of native minus the LLE **in DAC terms** (host WAV + 6.02 dB, [lle-amp-stage](lle-amp-stage.md) addendum 19), colour as in [organ-dry-gap-by-model](organ-dry-gap-by-model.md). EMPIRICAL (run, the two factory Farfisa programs that sound).
+
+**Corrected 2026-12-26:** this table first gave the level against the host WAV without the 6.02 dB, so every level read 6 dB better than it is (the processor stage with the tab law was not at -0.0 / +1.9 dB but at -6.0 / -4.1). Colour and the before / after differences were right. Section 5 closes most of that gap.
 
 | Native render | Farfisa II level / colour | Tiny Transistor level / colour |
 |---|---|---|
-| default source | +13.2 / 17.1 | +13.9 / 21.6 |
-| processor stage before this change | -5.3 / 5.4 | -6.4 / 6.4 |
-| processor stage with the tab law | -0.0 / 3.5 | +1.9 / 2.1 |
-| and `--farfisa-vibrato on` | +0.8 / 3.8 | +1.9 / 2.0 |
+| default source | +7.2 / 17.1 | +7.9 / 21.6 |
+| processor stage before the tab law | -11.3 / 5.4 | -12.4 / 6.4 |
+| with the tab law | -6.0 / 3.5 | -4.1 / 2.1 |
+| and the open swell word and the ninth tab's weight (section 5) | **-1.3 / 1.4** | **+0.0 / 2.1** |
+
+## 5. The swell word and the fourth key weight (2026-12-26)
+
+The whole processor window of the LLE during a held note was compared with the native image (`lle_engine_run --probe`, two programs).
+
+| Word | Finding | Tag |
+|---|---|---|
+| `0xC2C40` | the swell word of the processor: 1.5 with CC 4 = 127; the install image holds `1.5 * swell_word(100)` bit for bit, so the stage played 4.15 dB under an open pedal | VERIFIED (bits, run) |
+| `0x95FE4 + key + 0x135` | a key holds `1/48` here too, not only at `+0, +0x62, +0xD0`; it is the sum of the ninth tab, silent in the install registration. The record of that sum ends at key 90, so the stage writes the fourth word up to that key only | VERIFIED (run, note 60) |
+| `0xC2C45`, `0xC2D5D` | the second lane's gain and bias, not set natively. The stage takes the first lane only, and with both set the second equals it, so nothing changes | EMPIRICAL (run) |
 
 ## 4. Reproduce
 
@@ -60,6 +72,6 @@ NS4_WAVE_TABLES=<update file> cargo test --release -p nord-core --lib farfisa_ta
 
 ## Follow-ups
 
-1. Residual +1.9 dB on Tiny Transistor and the colour of both.
+1. Residual -1.3 dB on Farfisa II and the colour of both.
 2. Layer B words (the other slots of the same routine) are not written: the engine has one Farfisa stage per layer object and it holds the layer A addresses, which is what the processor reads here.
 3. Making the stage the default Farfisa needs the owner and a CPU budget.

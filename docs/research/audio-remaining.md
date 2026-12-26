@@ -15,7 +15,7 @@ All dB figures are native against the LLE, not against hardware, unless said oth
 | 1 | 10, 13, 18, 22 | Synth switch set: `--synth-fw-fm`, `--synth-unison-sync`, `--synth-filter-drive`, `--synth-fw-cutoff`, `--synth-lfo-unipolar`, `--synth-stage3` (LP+HP) | b, f, e | 115 synth-only: 69 closer, 10 further; median colour 5.9 to 3.6 dB, level 3.9 to 2.7. LP+HP 40, FM 25 (up to about 30 dB per program) | Explain the regressions (draft #1567: default oscillator level rows up to 12 dB high; cutoff switch and the four PR 1558 programs: [synth-fw-cutoff-clips](synth-fw-cutoff-clips.md)), then flip |
 | 2 | 3, 25 | Piano and organ level as the firmware sets them | b, f, e | 185 change; piano and B3 about 7 dB quieter; piano median +7.9 to +0.8 dB. Organ moves further from the hardware clips | Draft #1486. Farfisa +7 to +10 dB (not ported); clips at a known fader |
 | 3 | SUPER | Synth Unison width: `--synth-stage-unison`, `--synth-unison-sync`, `--synth-fw-fm`; SUPER 2..4 wavetables | b | 95 ignore Unison on stage waves; 66 over 10 dB in width; probe median 17 to 0.4 dB | #1452 covers SUPER 2..4 (section 4); factory census with the three switches and CPU cost not run; layer start phases of stacked saws untraced |
-| 4 | 12, 26 | Piano release, key-up, Soft Release, Dyn Comp, Unison, String Res | b, a, c, e | 272 piano; 45 of 79 piano-only over 10 dB in tail; String Res 223; Dyn Comp 71 | `--firmware-piano-shaped-release`, `-release-time`, `--piano-keyup-fw` opt-in (key-up clips 3 programs); String Res level word and resonance voices not ported; the LLE piano tap cannot judge release |
+| 4 | 12, 26 | Piano release, key-up, Soft Release, Dyn Comp, Unison, String Res | b, a, c, e | 272 piano; 45 of 79 piano-only over 10 dB in tail; String Res 223; Dyn Comp 71 | Key-up level and Dyn Comp law are default ([piano-release-flips](piano-release-flips.md); 5 effect programs clamp a few samples). Release time, shaped release, Soft Release and Unison stay opt-in (not validated); resonance voices opt-in (A/B open) |
 | 5 | 2 | Sample pitch, zone and loop: `--sample-pitch fw`, `--sample-loop-fw` | b, f | 119; wrong zone on about 26 % of voices by default; level median 0.09 dB | Flips; loop decode after the first block; release check in #1445 |
 | 6 | 9 | B3 processor, scanner, Leslie | b, d, e | B3 24: level -3.7 to -1.4 dB median, colour 7.4 to 4.6 dB with processor and scanner | Flips; firmware Leslie over the 0.8 ms block; hand written equations for the generated Leslie files; single-note and percussion recordings; percussion step 12 to 14 dB over the LLE |
 | 7 | 7 | Reverb | b, e, f | 325 under the SHARC bounds rule, size not measured | `--fx-reverb-sharc-bounds` (D1243) undecided; tail and wet level need hardware. Firmware reverb, ring words and Spring colour are default |
@@ -39,14 +39,15 @@ Not ported outside the audio engine: host parameters for synth, organ and piano 
 | 9 to 18 kHz on the firmware routing: native synth 26 dB, sample 22 dB under | Unattributed | [native-vs-lle-full-sound](native-vs-lle-full-sound.md) |
 | One stand-in sample serves all sample layers | Sample rows unreliable | `ns4-jejc` |
 | Golden run drops a held sustain pedal near tick 20,190; the synth tap never releases | Pedal and release checks need care | [synth-sustped](synth-sustped.md) s6 |
-| Vox silent at the host without the opt-in FX route | Organ rows need the opt-in | `ns4-xic0` |
-| Piano and synth in one LLE run (SMP ring stays 0); piano To Rotary silent | Mixed programs not comparable | `ns4-87q2` |
-| SY / SMP rings drop half their frames; host scale unknown; three-zone program 1.7 semitones sharp | Levels and pitch are relative only | OQ89, OQ98, `ns4-7d2q` |
+| Vox silent at the host without the opt-in FX route | Organ rows need the opt-in (`--fx-routing firmware`; `NS4_LLE_FW_ROUTING=1` in `lle_golden`) | `ns4-xic0`, [lle-piano-to-rotary](lle-piano-to-rotary.md) s3 |
+| Piano and synth in one LLE run (SMP ring stays 0) | Mixed programs not comparable | `ns4-87q2` |
+| Piano To Rotary silent without `NS4_LLE_TO_ROTARY=1` | Rotor Clav, Rotor EP need the opt-in; the bus is not in the firmware routing | [lle-piano-to-rotary](lle-piano-to-rotary.md) |
+| SMP ring: 2 of 4 units a pass at the default FX rate (all at `NS4_LLE_FX_FW_RATE=1`; the SY ring drops nothing since D1213); host scale unknown; the three-zone program's 1.7 semitones are most likely a 48 kHz read of a 43,402 Hz WAV | Levels are relative only | OQ89, OQ98, `ns4-7d2q` |
 | Live LLE: clock domains, inter-chip latency, message timing, DAC edge | Not a real time or absolute reference | `ns4-lla4` to `ns4-lla9` |
 
 ## 3. Needs a hardware recording (e)
 
-Organ and piano level at a known fader (OQ86); reverb tail and wet level; single-note B3 and percussion; Vox attack; arp gate length; sustain release timing; FM and WAVE programs; filter rows and HighPass drive; piano filters and panel wheel; effect cabinets. None blocks the porting in section 1.
+Organ and piano level at a known fader (OQ86); reverb tail and wet level; single-note B3 and percussion; Vox attack; arp gate length; sustain release timing; FM and WAVE programs; filter rows and HighPass drive; piano filters and panel wheel; effect cabinets. None blocks the porting in section 1. Ranked needs and candidate videos (judged from title and description only): [orchestration-notes-2026-12](orchestration-notes-2026-12.md) s5.
 
 ## 4. Closed since the previous list
 

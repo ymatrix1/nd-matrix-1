@@ -24,4 +24,4 @@ Manual p.51-52: Twin and JC boost treble (non-variation especially); variations 
 
 2026-12-24: `TO ROTARY routing still open` contradicts the ticked box: the route is in `crates/nord-core/src/engine/mix.rs:75` and `--fx-to-rotary-bypass` covers the drive under it. The voicing fit to hardware clips stays open.
 
-2026-12-26 sweep: left: fit the Twin, JC and Small voicings to hardware clips (values in `crates/nord-core/src/fx/amp_eq.rs` are still `ASSUMED`; [fx-same-input](../docs/research/fx-same-input.md) Implications still calls Twin and JC approximations). TO ROTARY is done.
+2026-12-26 sweep: left: compare the Twin, JC and Small cabinets with hardware clips. TO ROTARY is done. The `ASSUMED` values in `crates/nord-core/src/fx/amp_eq.rs` run only with the firmware amp off: the default path runs the firmware cabinets ([fx-cabinet-direction](../docs/research/fx-cabinet-direction.md)), and the manual direction is pinned by a test.
