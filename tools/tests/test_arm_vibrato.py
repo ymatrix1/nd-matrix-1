@@ -1,6 +1,8 @@
 """Unit tests of the firmware vibrato probe (synthetic data only)."""
 
+import re
 import struct
+from pathlib import Path
 
 import arm_vibrato as vib
 import numpy as np
@@ -49,3 +51,14 @@ def test_fit_finds_rate_and_depth():
     hz, peak = vib.fit_vibrato(tone, rate, 440.0)
     assert abs(hz - 4.95) < 0.02
     assert abs(peak - 50) < 0.5
+
+
+def test_the_rust_fade_is_the_fit_that_law_checks_against_the_image():
+    # `arm_vibrato.py law` compares `fade_seconds` with the ARM's words; the Rust cubic is the same.
+    source = (
+        Path(__file__).resolve().parents[2] / "crates/nord-core/src/synth/fw_vibrato.rs"
+    ).read_text(encoding="utf-8")
+    body = re.search(r"const FADE: \[f32; 4\] = \[(.*?)\];", source).group(1)
+    c = [float(x.replace("_", "")) for x in body.split(",")]
+    for d in range(1, 31):
+        assert abs(c[0] + d * (c[1] + d * (c[2] + d * c[3])) - vib.fade_seconds(d)) < 1e-6
