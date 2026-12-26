@@ -205,6 +205,7 @@ mod tests {
             o.program_transpose = whole.program_transpose;
             o.control_laws = whole.control_laws;
             o.output_limiter = whole.output_limiter;
+            o.master_volume_smooth = whole.master_volume_smooth;
             for e in ENGINES {
                 apply_engine(&mut o, e, fw);
             }

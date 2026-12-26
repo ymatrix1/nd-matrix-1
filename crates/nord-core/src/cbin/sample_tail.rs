@@ -8,7 +8,9 @@
 //! The messages of 194 factory multisamples agree with the byte on all 194
 //! (`tools/nsmp4_tail_census.py check`; the 195th has no zone for the test note).
 //! VERIFIED (filter): the SY unpacker output equals the decoded stroke through this recurrence
-//! (`the_unpacker_decodes_the_chain_stream_to_the_note`, `sy-pitch-entry-writer.md` s8).
+//! (`the_unpacker_decodes_the_chain_stream_to_the_note`, `sy-pitch-entry-writer.md` s8). That test
+//! passes without running unless `NS4_LLE_DIR` holds the SY images (made by
+//! `tools/ns4_dsp_raw.py`, not `ns4_dsp_ldr.py`), so CI does not check this part.
 
 /// Offset of the tail selector in the `\0stk` payload.
 pub const STK_TAIL_OFFSET: usize = 0x37;

@@ -1,6 +1,6 @@
 ### D1421. The layer compressor's firmware call rate is opt-in
 
-- **Status:** accepted
+- **Status:** superseded by [D1588](D1588-compressor-call-rate-default.md)
 - **Decided by:** agent (WP4 (d), task from the orchestrator session)
 - **Context:** The chip calls a unit's compressor once per DSP pass (21,701 a second); the port calls once per 4 engine frames, so its envelope and makeup smoothing run at about half speed ([fx-compressor-validate](../research/fx-compressor-validate.md) s5).
 - **Decision:** `--fx-compressor-call-rate` (`FirmwareFx::compressor_call_rate`, off by default) calls once per 2 engine frames on every layer, presenting the two frames twice.

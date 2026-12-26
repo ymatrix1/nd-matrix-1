@@ -48,6 +48,19 @@ fn run_drive(mult: u32, ring: RingAdvance, drive: u32) -> Vec<u32> {
 }
 
 #[test]
+fn close_mic_matches_the_oracle_for_2000_calls() {
+    let mut l = FwLeslieE40::with_ring(RingAdvance::ADVANCE);
+    l.set_close_mic(true);
+    l.set_speed_words(SLOW_SPEED_WORDS.map(|w| w * g::CLOSE_MULT));
+    let got: Vec<u32> = lcg(g::CALLS)
+        .into_iter()
+        .flat_map(|row| l.process_block(row).map(f32::to_bits))
+        .collect();
+    assert_eq!(got[..g::CLOSE_FIRST.len()], g::CLOSE_FIRST);
+    assert_eq!(fnv(&got), g::CLOSE_FNV);
+}
+
+#[test]
 fn slow_speed_words_match_the_oracle_for_2000_calls() {
     let got = run(g::SLOW_MULT, RingAdvance::FROZEN);
     assert_eq!(got[..g::SLOW_FIRST.len()], g::SLOW_FIRST);

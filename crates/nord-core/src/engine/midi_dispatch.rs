@@ -201,6 +201,10 @@ impl Stage4Engine {
     /// One key release of `(channel, note)` on every layer that took the key down.
     pub(super) fn handle_note_off(&mut self, channel: u8, note: u8) {
         let channel_idx = usize::from(channel);
+        let counts = &self.note_hold_counts[channel_idx][usize::from(note)];
+        if counts.iter().any(|&held| held > 0) {
+            self.clock_key_released();
+        }
         for layer in LayerId::ALL {
             let count = &mut self.note_hold_counts[channel_idx][usize::from(note)][layer as usize];
             if *count == 0 {

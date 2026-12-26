@@ -205,7 +205,7 @@ mod tests {
     }
 
     #[test]
-    fn other_effects_the_organ_unit_and_the_default_keep_the_engine_path() {
+    fn other_effects_and_the_organ_unit_keep_the_engine_path_and_it_is_on_by_default() {
         for fx in [DelayFeedbackFx::Off, DelayFeedbackFx::Vibe] {
             let on = render(&mut chain(true, fx, false), 3_000);
             assert_eq!(on, render(&mut chain(false, fx, false), 3_000), "{fx:?}");
@@ -217,7 +217,7 @@ mod tests {
         };
         assert_eq!(organ(true), organ(false));
         let default = LayerFxChain::new_native(FS);
-        assert!(!default.firmware_fx.delay_fb_space);
+        assert!(default.firmware_fx.delay_fb_space);
     }
 
     #[test]

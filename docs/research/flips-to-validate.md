@@ -55,8 +55,7 @@ Each needs the owner's explicit acceptance. The measured deltas are from an earl
 | `--synth-unison-sync` | 25 programs, 5 by 3 dB or more (largest +14.7, F/ZigZag Arp J3) | EMPIRICAL (LLE, pure square and saw only). On the hardware clips it takes `leaky_stabs` from 1.61 to 2.74 (lower is better, [guard-17-states](guard-17-states.md)); against the LLE the same program reads 3.00 dB with it and 6.08 dB without ([flip-batch-2-clips-vs-lle](flip-batch-2-clips-vs-lle.md)). Why the clip and the LLE disagree is not traced; no hardware recording of the onset |
 | `--synth-layer-pan` | 32 programs, largest -0.8 dB | placement ahead of the layer effects is ASSUMED |
 | `--fx-delay-time-fade` | only a delay time change | a Master Clock tap being limited the same way is ASSUMED |
-| `--pump-clock-kbd-restart` | only a key after all keys are up | which keys count is ASSUMED |
-| `--fx-compressor-call-rate` | 374 programs, 18 over 0.5 dB | `main`'s `click_stress` ratchet counts `params` 9 against 8 with it on; synth units run it 1.106 times fast |
+| `--pump-clock-kbd-restart` | only a key after all keys are up | pedal and sostenuto rules match the ARM (D1591); a layer with SUSTPED off and a key no layer receives are not run |
 | `--synth-filter-law 1.0` | 191 programs | the owner's decision, "Lote 2 sem o filtro" |
 | `--firmware-piano-harpsichord-touch` | `French Harpsi` +3.4 dB, `Continuo` +0.02 dB, `Forlorn Whl` unchanged | two unverified parts shape the sound ([D1496](../decisions/D1496-harpsichord-touch-stays-opt-in.md)) |
 

@@ -599,7 +599,7 @@ impl OrganLayer {
                 OrganModel::Farfisa => 0.18,
                 OrganModel::Pipe1 | OrganModel::Pipe2 => 0.25,
             };
-            if self.key_click_enabled {
+            if self.synthetic_click_on() {
                 self.click_env = click_scale * self.note_gains[idx].max(0.25);
             }
         }
@@ -627,7 +627,7 @@ impl OrganLayer {
                 OrganModel::Farfisa => 0.06,
                 OrganModel::Pipe1 | OrganModel::Pipe2 => 0.05,
             };
-            if self.key_click_enabled {
+            if self.synthetic_click_on() {
                 self.click_env = self.click_env.max(click_scale);
             }
         }

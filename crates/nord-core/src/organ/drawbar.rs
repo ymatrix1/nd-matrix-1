@@ -25,7 +25,8 @@ pub enum DrawbarLaw {
 
 /// 7-bit value the ARM record update `0xC00BE348` maps each drawbar edit value `0..=8` to.
 ///
-/// VERIFIED: integer table at `bank0_CODE@0xC02B0EC0` (`0, 3, 6, 13, 22, 39, 62, 87, 127`), read
+/// VERIFIED: integer table at `bank0_CODE@0xC02B0EC0` (`0, 3, 6, 13, 22, 39, 62, 87, 127`,
+/// `tests::the_curve_is_the_image_table`), read
 /// from the image and confirmed by an ARM run (`python tools/arm_bank.py`,
 /// `docs/research/arm-organ-messages.md` section 7). VERIFIED for Pipe1 / Pipe2: the bank sender
 /// `0xC022AFC4` writes wheel words linear in this value (bit exact over 128 notes,
@@ -139,6 +140,43 @@ mod tests {
                     "note {note} drawbar {j}"
                 );
             }
+        }
+    }
+
+    /// Every row of the same file: 128 notes x 9 drawbars.
+    #[test]
+    fn every_note_matches_the_firmware_wheel_map() {
+        let csv = include_str!("../../../../docs/research/data/organ-key-wheel-map.csv");
+        let mut notes = 0;
+        for line in csv.lines().skip(1) {
+            let f: Vec<i32> = line
+                .split(',')
+                .take(10)
+                .map(|v| v.parse().unwrap())
+                .collect();
+            for (j, &offset) in DRAWBAR_OFFSETS.iter().enumerate() {
+                let got = foldback_tonewheel(f[0] + offset) as i32;
+                assert_eq!(got, f[1 + j], "note {} drawbar {j}", f[0]);
+            }
+            notes += 1;
+        }
+        assert_eq!(notes, 128);
+    }
+
+    /// The integer table at `bank0_CODE@0xC02B0EC0` of the unpacked v1.66 image, if present.
+    #[test]
+    fn the_curve_is_the_image_table() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../target/fw_unpacked/bank0_CODE.bin"
+        );
+        let Ok(code) = std::fs::read(path) else {
+            return;
+        };
+        for (i, &want) in FIRMWARE_DRAWBAR_CURVE.iter().enumerate() {
+            let at = 0x2B_0EC0 + 4 * i;
+            let got = u32::from_le_bytes(code[at..at + 4].try_into().unwrap());
+            assert_eq!(got, u32::from(want), "position {i}");
         }
     }
 

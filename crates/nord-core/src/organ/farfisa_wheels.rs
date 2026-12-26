@@ -39,12 +39,14 @@ pub const INC0: f64 = 3_236_192.0;
 pub const PHASE_OFFSET: u32 = 0xAAAA_AC11;
 /// Edge offset `OFF` of every row (float word `0xBF2AAAA7`).
 ///
-/// VERIFIED: constant in all 108 table rows.
+/// VERIFIED: constant in all 98 (row, oscillator) entries of the image
+/// (`tools/organ_farfisa_oracle.py tables`, offset error 0).
 pub const EDGE_OFFSET: f32 = -0.666_666_45;
 /// Edge slope of oscillator 0, row 0 (float word `0xC4A5E557`); rows halve it, semitones scale it
 /// by `2^(-n/12)`.
 ///
-/// VERIFIED: 108 rows, max relative error of the closed form 4.0e-8.
+/// VERIFIED: 98 (row, oscillator) entries, max relative error of the closed form 1.1e-7
+/// (`tools/organ_farfisa_oracle.py tables`).
 pub const SLOPE0: f64 = -1_327.166_9;
 /// Release constant: `a_r = exp(-DECAY_C0 2^r 2^(n/12))` for rows 0..=6.
 ///

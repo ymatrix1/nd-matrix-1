@@ -99,6 +99,7 @@ fn test_delay_flam_offsets_right_channel_by_20_and_40_ms() {
         fx.delay_mix = 1.0;
         fx.delay_fx = DelayFeedbackFx::Flam;
         fx.delay_fx_variation = var;
+        engine_feedback_effects(&mut fx);
         let (mut first_l, mut first_r) = (None, None);
         for i in 0..6000usize {
             let x = if i == 0 { 1.0 } else { 0.0 };

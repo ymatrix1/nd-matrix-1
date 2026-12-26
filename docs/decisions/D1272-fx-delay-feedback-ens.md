@@ -1,6 +1,6 @@
 ### D1272. The delay feedback `ENS` follows the firmware stage as an opt-in
 
-- **Status:** proposed
+- **Status:** superseded by [D1592](D1592-delay-feedback-effects-default.md) (the opt-in part; the stage and its words stand)
 - **Decided by:** open (owner)
 - **Context:** the engine runs its `ENS` on the repeats only, inside the loop (ASSUMED). The firmware installs the Mod 2 ensemble as a second stage after the delay, on the whole output ([fx-delay-ens](../research/fx-delay-ens.md)).
 - **Decision:** `FirmwareFx::delay_fb_ens` (`--fx-delay-fb-ens`) runs that stage with the firmware's words for the layer's unit. It stays off by default, and out of `ALL`, until a hardware recording.

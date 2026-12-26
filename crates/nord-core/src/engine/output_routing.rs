@@ -6,8 +6,8 @@
 //! source feeds outputs 1-2, so the Main pair is bit-identical to the engine before routing was
 //! modelled (`tests::default_routing_is_bit_identical_to_the_stereo_mix`).
 //!
-//! Provenance: the choice lists, defaults and the arrow / Auto rules are `VERIFIED` against the
-//! manual text on p.59 (checked by the tests below and by `nord_panel::menus`); the engine
+//! Provenance: the choice lists, defaults and the arrow / Auto rules are `EMPIRICAL`: read in the
+//! manual text on p.59, not compared with firmware (the tests pin our own transcription); the engine
 //! treatment of a single output ("1".."4") as the mid signal `(L + R) / 2` is `ASSUMED` (the manual
 //! says only that piano and stereo effects are adapted for mono, not how); the master processing
 //! (compressor, EQ, Mono Output) acting on the Main pair only is `ASSUMED`.
@@ -96,7 +96,7 @@ pub struct OutputRouting {
     /// Output Routing Mode (page 1).
     pub mode: RoutingMode,
     /// Output choice of the Main, Sub I, Sub II and Sub III bus, `0..=6` (page 2; defaults
-    /// `1-2`, `3-4`, `3`, `4`, VERIFIED manual p.59).
+    /// `1-2`, `3-4`, `3`, `4`, EMPIRICAL: manual p.59).
     pub bus_outputs: [u8; 4],
     /// Global mode choice per source, `0..=6` or `7` = arrow / Auto (pages 3-5). Sources B, C and
     /// the Rotary default to the arrow / Auto.

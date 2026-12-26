@@ -5,7 +5,8 @@
 //! through the shared Triple Pedal function table (`pedal_assign.rs`), so each behaves exactly as
 //! on the Left / Middle pedals. SW A keeps its own enum (`FootSwitchFunc`): the four dedicated functions plus `Triple(func)` for the rest, which runs through the same table as SW B.
 //!
-//! Provenance: the ten choices and their order are `VERIFIED` against the manual text (p.60). The
+//! Provenance: the ten choices and their order are `EMPIRICAL` (manual text p.60, not compared
+//! with firmware). The
 //! manual says SW B "has no effect when a single pedal is connected"; the engine has no pedal
 //! type input, so the host calls [`Stage4Engine::foot_switch_b`] only for a dual pedal (`ASSUMED`).
 //! "User Assigned" runs the panel-assigned function of the Triple Pedal (`ASSUMED`: the manual does

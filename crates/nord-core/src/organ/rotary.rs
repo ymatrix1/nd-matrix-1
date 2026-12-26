@@ -69,6 +69,7 @@ impl OrganLayer {
         };
         if let Some(l) = self.leslie_fw.as_mut() {
             l.set_drive(drive);
+            l.set_close_mic(self.rotary_close_mic);
             l.set_speed_words(words.map(|w| (f64::from(w) * k).round() as u32));
             let y = l.process(x, 0.0);
             return [y[0] * gain, y[1] * gain];

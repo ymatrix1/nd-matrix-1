@@ -8,7 +8,7 @@ use super::*;
 use crate::organ::OrganModel;
 
 /// Sustain pedal "down" threshold (`CC64 >= 64`), the MIDI convention the engine already used.
-const SUSTAIN_DOWN: u8 = 64;
+pub(super) const SUSTAIN_DOWN: u8 = 64;
 /// The CC64 value of the half pedal position in the firmware law (VERIFIED, s3 of pedals-firmware).
 const HALF_CC: u8 = 64;
 /// Half-pedal band lower edge as a pedal depth. ASSUMED: dampers start lifting at 20 % travel.
@@ -111,7 +111,7 @@ pub struct PedalState {
     pub(super) bend: [f32; 2],
     pub(super) held: [u128; 7],
     /// The half position (CC64 = 64) of each source under the firmware law (`set_sustain_cc`).
-    sustain_half_cc: [bool; 2],
+    pub(super) sustain_half_cc: [bool; 2],
     /// Notes each layer holds for the sostenuto pedal (`sustain_hold.rs`).
     pub(super) sost_captured: [u128; 7],
     /// Inputs (bit per [`SostInput`](super::sustain_hold::SostInput)) whose press was Sostenuto.
@@ -333,6 +333,7 @@ impl Stage4Engine {
                 }
             }
         }
+        self.clock_sustain_moved();
         self.apply_sustain();
     }
 

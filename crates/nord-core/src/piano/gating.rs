@@ -35,7 +35,9 @@ impl PianoLayer {
     /// the pedal half down at the strike.
     ///
     /// VERIFIED (ARM run, `docs/research/piano-half-pedal.md` s2): with CC64 = 64 before the
-    /// note-on the extra voice is the second normal stroke, and the key-up starts from it.
+    /// note-on the extra voice is the second normal stroke, and the key-up starts from it. Check:
+    /// `tools/arm_piano_keyup.py --scenario half --soft-release --velocity 90 --skip-spin`
+    /// (Velvet Grand, key-up `F15` 0.517632).
     pub(super) fn extra_voice_string_res(&self) -> bool {
         if self.firmware_half_pedal && self.damper_half {
             return false;

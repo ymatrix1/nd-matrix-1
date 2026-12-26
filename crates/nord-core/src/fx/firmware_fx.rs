@@ -139,10 +139,12 @@ pub struct FirmwareFx {
     /// routine and words (`fw_eq_synth`: piano words redesigned for `2 F`) at twice the engine
     /// frame rate. Only read with `eq`. Not in `FX_PORT_NAMES`, not in `ALL`.
     pub eq_synth_words: bool,
-    /// Opt-in (`--fx-compressor-call-rate`): the layer compressor steps once per 2 engine frames,
-    /// the chip's one call per DSP pass, instead of once per 4
-    /// (`docs/research/fx-compressor-validate.md` s5). Only read with `compressor`. Not in
-    /// `FX_PORT_NAMES`, not in `ALL`.
+    /// On by default since D1588 (`--legacy-compressor-call-rate`, `--legacy-fx-ports` and
+    /// `--legacy-all` turn it off): the layer compressor steps once per 2 frames, the chip's one
+    /// call per DSP pass, instead of once per 4 (VERIFIED,
+    /// `docs/research/fx-compressor-validate.md` s5). The synth chains' compressor then runs at the
+    /// frame rate behind the rate converter like the others. Only read with `compressor`. Not in
+    /// `FX_PORT_NAMES`; in `ALL`.
     pub compressor_call_rate: bool,
     /// Opt-in diagnostic (D214): the firmware compressor runs ahead of the amp / LP24 stage instead
     /// of after the EQ. **Not firmware behaviour** (D1288: the ARM links it after the amp / EQ,
@@ -219,24 +221,24 @@ pub struct FirmwareFx {
     /// (CC 87, Triple Pedal or Foot Switch set to Pump) instead of running from its rate. Runs the
     /// engine pump model. ASSUMED. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub pump_ped: bool,
-    /// Opt-in: the delay feedback effect `SPACE` as the stage the firmware installs after the delay,
+    /// `SPACE`, `VIBE`, `ENS` and `CHOR` below are on by default since D1592 (`FLAM` is opt-in)
+    /// (`--legacy-delay-fb-<name>`, `--legacy-fx-ports` and `--legacy-all` turn them off).
+    /// The delay feedback effect `SPACE` as the stage the firmware installs after the delay,
     /// four all-passes per channel on the whole delay output (`fw_delay_space`), in place of the
-    /// engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`, not in `ALL`,
-    /// off by default.
+    /// engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`; in `ALL`.
     pub delay_fb_space: bool,
-    /// Opt-in: the delay feedback effect `VIBE` as the stage the firmware installs after the delay,
+    /// The delay feedback effect `VIBE` as the stage the firmware installs after the delay,
     /// three swept all-passes per channel on the whole delay output (`fw_delay_vibe`), in place of
-    /// the engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`, not in
-    /// `ALL`, off by default.
+    /// the engine's effect on the repeats. Not on organ layers. Not in `FX_PORT_NAMES`; in `ALL`.
     pub delay_fb_vibe: bool,
     /// The delay feedback effect `FLAM` as the firmware stage after the delay, on every chain:
     /// the first channel of the whole delay output comes back 41 ms (variation 83 ms) late
-    /// (`fw_delay_flam`), in place of the engine's effect on the repeats. Off by default and not
-    /// in `ALL` (hardware check open).
+    /// (`fw_delay_flam`), in place of the engine's effect on the repeats. Opt-in: which channel is the
+    /// left one is ASSUMED and the manual names other times (OQ92).
     pub delay_fb_flam: bool,
     /// The delay feedback effect `ENS` as the firmware stage after the delay, on every chain: the
     /// whole delay output goes once through the ensemble (`fw_delay_ens`), in place of the
-    /// engine's effect on the repeats. Off by default and not in `ALL` (no hardware check).
+    /// engine's effect on the repeats. No hardware check yet.
     pub delay_fb_ens: bool,
     /// Opt-in: a delay time change in Digital mode cross-fades from the old tap to the new one as
     /// the firmware does (`fw_delay_fade`: 50 ms; the DSP ramps it on the organ units, the PRU on
@@ -323,7 +325,7 @@ pub struct FirmwareFx {
     pub mod2_unit_words: bool,
     /// Delay feedback effect `CHOR` as installed by the firmware: the Mod 2 chorus on the whole
     /// delay output (dry included) instead of the engine's effect on the repeats
-    /// (`fx/fw_delay_chorus.rs`). Off by default and in `ALL`: no hardware recording yet.
+    /// (`fx/fw_delay_chorus.rs`). No hardware recording yet.
     pub delay_fb_chorus: bool,
     /// Opt-in: the multi-tap reverb (`reverb`, `kRvbType` 2..11) wraps its delay line index as a
     /// SHARC+ does (`ReverbMulti::set_signed_bounds`,
@@ -461,7 +463,7 @@ impl FirmwareFx {
         eq_unit_calls: true,
         eq_word_laws: true,
         eq_synth_words: false,
-        compressor_call_rate: false,
+        compressor_call_rate: true,
         compressor_first: false,
         mod_fx_laws: true,
         pump_clock_law: true,
@@ -475,10 +477,10 @@ impl FirmwareFx {
         delay_bus_scale: false,
         wah_ped_rest: false,
         pump_ped: false,
-        delay_fb_space: false,
-        delay_fb_vibe: false,
+        delay_fb_space: true,
+        delay_fb_vibe: true,
         delay_fb_flam: false,
-        delay_fb_ens: false,
+        delay_fb_ens: true,
         delay_time_fade: false,
         delay_fb_unit_rate: true,
         delay_analog_fw: false,
@@ -495,7 +497,7 @@ impl FirmwareFx {
         mod2_fw_rate: true,
         mod2_variation_words: true,
         mod2_unit_words: true,
-        delay_fb_chorus: false,
+        delay_fb_chorus: true,
         reverb_sharc_bounds: false,
         reverb_ring_words: true,
         synth_cab: false,

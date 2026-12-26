@@ -10,8 +10,8 @@
 //!   filter chain, the oscillator chain, the decay and the release are not scaled. A harder key
 //!   (larger `g`) therefore attacks faster; a soft key attacks up to 128 / `G` slower in index.
 //! * **Decay sustain level (oracle only; the full machine rewrites it, D1525).** The decay record of every chain stops at `thr = 0.5`; the value is
-//!   the image default (`DM(0xC0DCE`), never written by the ARM in the recall or key streams) and
-//!   does not depend on the rate word, `g` or the key.
+//!   never written by the ARM in the recall or key streams (`DM(0xC0DCE)`; its source is not
+//!   established, see [`FW_DECAY_SUSTAIN`]) and does not depend on the rate word, `g` or the key.
 //!
 //! Tags (`.agents/rules/provenance-in-code.md`): both facts are VERIFIED against the oracle on
 //! the chain output (see each item). The engine applies the 0.5 floor to neither chain: on the amp
@@ -61,9 +61,11 @@ pub fn attack_b(index: i32) -> f32 {
 /// Sustain level of the decay record (both chains).
 ///
 /// VERIFIED: oracle `level_at_off` = 0.5000 (4 digits) for decay words -64..=0 in both the amp and
-/// the filter chain, `g` 127 and 64, key 60 (slower words are still falling at key off) (`docs/research/data/synth-env-law-sustain.csv`,
-/// `python tools/synth_env_law.py grid`); the DSP image holds it at `DM(0xC0DCE)` and the five
-/// recall + key captures never write that address (`docs/research/synth-env-law.md`).
+/// the filter chain, `g` 127 and 64, key 60 (slower words are still falling at key off)
+/// (`docs/research/data/synth-env-law-sustain.csv`, `python tools/synth_env_law.py grid`); the
+/// threshold word is `DM(0xC0DCE)` and the five recall + key captures never write that address
+/// (`docs/research/synth-env-law.md`). The loaded v1.66 ORG / PNO core 2 images read 0 there, so
+/// where the oracle's 0.5 comes from is not established.
 pub const FW_DECAY_SUSTAIN: f32 = 0.5;
 
 /// Effective attack index of the amp chain: `floor(w * G / 128)` for `w < 0`, `w` otherwise.

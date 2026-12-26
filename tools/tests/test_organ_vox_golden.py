@@ -75,4 +75,8 @@ def test_float_formatting_round_trips_and_keeps_a_decimal_point() -> None:
 def test_output_stage_has_the_image_sections_and_blocks_dc() -> None:
     ys = vg.output_signals([1.0] * 2000)
     assert abs(ys[-1]) < 0.01 * max(abs(v) for v in ys)  # the DC blocker decays the step
-    assert [s[0] for s in vg.SECTIONS] == [0.9891, 0.9514, 0.8348]
+    assert [s[0] for s in vg.SECTIONS] == pytest.approx([0.9891, 0.9514, 0.8348], abs=1e-4)
+    rust = (ORGAN / "vox_output.rs").read_text(encoding="utf-8")
+    block = rust.split("pub const SECTIONS")[1].split("\n];")[0]
+    words = [int(w.replace("_", ""), 16) for w in re.findall(r"from_bits\(0x([0-9A-F_]+)\)", block)]
+    assert words == [w for row in vg.SECTION_WORDS for w in row[:3]]

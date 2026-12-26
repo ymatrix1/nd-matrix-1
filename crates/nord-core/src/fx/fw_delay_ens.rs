@@ -253,7 +253,7 @@ mod tests {
     }
 
     #[test]
-    fn other_effects_organ_chains_and_the_default_keep_the_engine_path() {
+    fn other_effects_and_organ_chains_keep_the_engine_path_and_it_is_on_by_default() {
         let engine = render(&mut chain(false, DelayFeedbackFx::Ensemble, false), 3000);
         let mut organ = chain(true, DelayFeedbackFx::Ensemble, false);
         organ.organ_unit = true;
@@ -261,7 +261,7 @@ mod tests {
         let vibe = render(&mut chain(false, DelayFeedbackFx::Vibe, false), 3000);
         assert!(render(&mut chain(true, DelayFeedbackFx::Vibe, false), 3000) == vibe);
         assert!(render(&mut chain(true, DelayFeedbackFx::Ensemble, false), 3000) != engine);
-        assert!(!LayerFxChain::new_native(FS).firmware_fx.delay_fb_ens);
+        assert!(LayerFxChain::new_native(FS).firmware_fx.delay_fb_ens);
     }
 
     #[test]

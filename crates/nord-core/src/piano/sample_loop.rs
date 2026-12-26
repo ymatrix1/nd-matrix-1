@@ -77,7 +77,7 @@ mod tests {
     }
 
     /// The oracle word `F-8` wraps by `F-7`: counter 130 gives 90 with `F-8 = 100`, `F-7 = 40`
-    /// (smp-slew s3, VERIFIED runs).
+    /// (smp-slew s3, VERIFIED runs: `tools/smp_slew_scn.py edges` on `sharc-ref`).
     #[test]
     fn wrap_equals_the_oracle_edge_case() {
         assert_eq!(wrap(130.0, 100 - 40, 100), 90.0);

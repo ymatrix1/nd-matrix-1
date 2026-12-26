@@ -40,6 +40,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--legacy-output-limiter") {
         o.output_limiter = false;
     }
+    if has("--legacy-master-volume-step") {
+        o.master_volume_smooth = false;
+    }
     if has("--synth-fm-unison") {
         o.synth_fm_unison = true;
     }

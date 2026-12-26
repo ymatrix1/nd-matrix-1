@@ -90,6 +90,7 @@ pub fn nulls(case: &Case, stim: &str, n: usize) -> (f64, f64) {
     let ports = FirmwareFx {
         mod2_fw_rate: false,
         mod2_unit_words: false,
+        compressor_call_rate: false,
         ..FirmwareFx::PARITY
     };
     let parity = render(&mut chain_with(case, ports), &x);
