@@ -14,16 +14,16 @@
   "synth": {
    "programs_using": 289,
    "with_gap": 289,
-   "with_unmodelled": 288
+   "with_unmodelled": 196
   },
   "fx": {
    "programs_using": 384,
-   "with_gap": 373,
-   "with_unmodelled": 34
+   "with_gap": 358,
+   "with_unmodelled": 0
   }
  },
  "with_gap": 384,
- "with_unmodelled": 304,
+ "with_unmodelled": 196,
  "rules": [
   {
    "key": "fx.reverb.multi_bounds",
@@ -36,24 +36,14 @@
    "ref": "docs/decisions/D1243"
   },
   {
-   "key": "synth.envelope.rates",
+   "key": "synth.envelope.attack",
    "area": "synth",
    "status": "assumed",
    "programs": 289,
    "uses": 581,
-   "label": "Envelope times (every synth layer): stale rate tables",
-   "optin": "settled_rates, fw_adr_law",
-   "ref": "synth/fw_env_rates.rs"
-  },
-  {
-   "key": "synth.sustain_pedal",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 288,
-   "uses": 577,
-   "label": "Synth sustain pedal (SUSTPED): off in engine and offline render (app and plugin: on)",
-   "optin": "synth_sustain_pedal",
-   "ref": "docs/decisions/D97a"
+   "label": "Amp envelope (every synth layer): no velocity on the attack, 0.5 s decay floor",
+   "optin": "synth_fw_adr_law",
+   "ref": "docs/decisions/D1380"
   },
   {
    "key": "piano.level_slew",
@@ -71,29 +61,9 @@
    "status": "assumed",
    "programs": 272,
    "uses": 311,
-   "label": "Key release (every piano layer): engine decay",
-   "optin": "piano_key_up",
-   "ref": "docs/decisions/D226"
-  },
-  {
-   "key": "piano.stream_edges",
-   "area": "piano",
-   "status": "assumed",
-   "programs": 272,
-   "uses": 311,
-   "label": "Stroke start and loop seam: not the chip's samples",
-   "optin": "piano_stream_edges",
-   "ref": "docs/decisions/D1247"
-  },
-  {
-   "key": "fx.eq.rate",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 246,
-   "uses": 444,
-   "label": "EQ: runs at the host rate, not the unit rate",
-   "optin": "eq_comp_rate, eq_unit_calls",
-   "ref": "docs/decisions/D1179"
+   "label": "Key release of the main voice (every piano layer): engine decay",
+   "optin": "piano_release_time, piano_shaped_release",
+   "ref": "docs/decisions/D1594"
   },
   {
    "key": "piano.pedal_noise",
@@ -126,16 +96,6 @@
    "ref": "docs/decisions/D1262"
   },
   {
-   "key": "fx.eq.mid_words",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 173,
-   "uses": 303,
-   "label": "EQ mid gain: default words off by up to 12.5 dB",
-   "optin": "eq_word_laws",
-   "ref": "docs/decisions/D1179a"
-  },
-  {
    "key": "synth.filter.env_amount",
    "area": "synth",
    "status": "assumed",
@@ -144,36 +104,6 @@
    "label": "Filter envelope amount (not Ladder24): fitted 8 octave law",
    "optin": "synth_fw_env_law, synth_fw_cutoff",
    "ref": "docs/decisions/D1302"
-  },
-  {
-   "key": "fx.mod2.half_rate",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 158,
-   "uses": 260,
-   "label": "Mod 2 (all types): LFO at half the firmware rate",
-   "optin": "mod_call_rate",
-   "ref": "docs/decisions/D1215"
-  },
-  {
-   "key": "fx.mod2.host_rate",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 158,
-   "uses": 260,
-   "label": "Mod 2 filters at the host rate (1.106x high at 48 kHz)",
-   "optin": "mod2_fw_rate",
-   "ref": "docs/decisions/D1309"
-  },
-  {
-   "key": "fx.delay.filter_rate",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 155,
-   "uses": 252,
-   "label": "Delay filter (every delay): corners an octave low",
-   "optin": "delay_fb_unit_rate",
-   "ref": "docs/research/fx-unit-rates.md"
   },
   {
    "key": "fx.delay.line",
@@ -201,29 +131,9 @@
    "status": "assumed",
    "programs": 117,
    "uses": 204,
-   "label": "Compressor: assumed position and host rate",
-   "optin": "compressor_first, eq_comp_rate",
+   "label": "Compressor: assumed position (synth units also at the host rate)",
+   "optin": "compressor_first",
    "ref": "fx/amp_tone.rs"
-  },
-  {
-   "key": "fx.mod2.unit_words",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 108,
-   "uses": 175,
-   "label": "Mod 2 on synth layers: the piano unit's words",
-   "optin": "mod2_unit_words",
-   "ref": "docs/research/fx-mod2-unit-words.md"
-  },
-  {
-   "key": "synth.osc_ctrl.stage_word",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 108,
-   "uses": 147,
-   "label": "Osc Ctrl as stage shape word: checked at idle only",
-   "optin": "synth_fw_osc_ctrl",
-   "ref": "docs/research/synth-fast-engine-audit.md G14"
   },
   {
    "key": "synth.lfo.shape",
@@ -246,16 +156,6 @@
    "ref": "synth/render.rs"
   },
   {
-   "key": "fx.delay.ping_pong",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 91,
-   "uses": 136,
-   "label": "Delay Ping-Pong: engine send matrix",
-   "optin": "delay_ping_pong",
-   "ref": "docs/decisions/D486"
-  },
-  {
    "key": "synth.filter.drive",
    "area": "synth",
    "status": "unmodelled",
@@ -276,43 +176,13 @@
    "ref": "piano.rs"
   },
   {
-   "key": "piano.dyn_comp",
-   "area": "piano",
-   "status": "assumed",
-   "programs": 71,
-   "uses": 89,
-   "label": "Dyn Comp: assumed curve and compressor",
-   "optin": "piano_dyn_comp",
-   "ref": "piano/extra_voice.rs"
-  },
-  {
-   "key": "fx.mod1.half_rate",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 68,
-   "uses": 89,
-   "label": "A-Pan/Tremolo: LFO at half the firmware rate",
-   "optin": "mod_call_rate",
-   "ref": "docs/decisions/D1215"
-  },
-  {
-   "key": "synth.vibrato",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 66,
-   "uses": 89,
-   "label": "Vibrato: fitted depth and delay",
-   "optin": "synth_vibrato_law",
-   "ref": "synth_params.rs"
-  },
-  {
    "key": "synth.mono",
    "area": "synth",
    "status": "assumed",
    "programs": 59,
    "uses": 84,
    "label": "Mono/Legato: engine voice logic",
-   "optin": "synth_mono_return_law",
+   "optin": "",
    "ref": "synth/voice_alloc.rs"
   },
   {
@@ -336,33 +206,13 @@
    "ref": "cbin/synth_raw.rs"
   },
   {
-   "key": "synth.lfo.ctrl",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 40,
-   "uses": 51,
-   "label": "LFO to Osc Ctrl: never reaches ANALOG (not pulse) or samples",
-   "optin": "synth_fw_osc_ctrl",
-   "ref": "synth/render.rs"
-  },
-  {
-   "key": "fx.mod2.variation_words",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 37,
-   "uses": 44,
-   "label": "Flanger and Vibe variations: base type's words",
-   "optin": "mod2_variation_words",
-   "ref": "docs/decisions/D1267"
-  },
-  {
    "key": "synth.unison.level",
    "area": "synth",
    "status": "assumed",
    "programs": 36,
    "uses": 45,
-   "label": "Unison: assumed voice count, level and pan",
-   "optin": "synth_unison_weights",
+   "label": "Unison: assumed voice count and pan",
+   "optin": "",
    "ref": "synth/render.rs"
   },
   {
@@ -374,36 +224,6 @@
    "label": "Cutoff LFO: swing centred on the knob, the DSP's is unipolar",
    "optin": "synth_lfo_unipolar",
    "ref": "docs/decisions/D1242"
-  },
-  {
-   "key": "synth.glide",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 28,
-   "uses": 37,
-   "label": "Glide: assumed time law",
-   "optin": "synth_glide_law",
-   "ref": "docs/decisions/D1240"
-  },
-  {
-   "key": "synth.osc_env.ctrl",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 27,
-   "uses": 30,
-   "label": "Osc envelope to Osc Ctrl: never reaches ANALOG or samples",
-   "optin": "synth_fw_osc_ctrl",
-   "ref": "synth/render.rs"
-  },
-  {
-   "key": "fx.delay.fb_ens_vibe_flam",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 26,
-   "uses": 41,
-   "label": "Delay feedback ENS/VIBE/FLAM: engine effects",
-   "optin": "delay_fb_ens, delay_fb_vibe, delay_fb_flam",
-   "ref": "fx/delay.rs"
   },
   {
    "key": "synth.osc.fm",
@@ -424,26 +244,6 @@
    "label": "Organ Rotary on: engine rotary speaker",
    "optin": "leslie_firmware",
    "ref": "organ/rotary.rs"
-  },
-  {
-   "key": "fx.delay.fb_chorus",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 22,
-   "uses": 28,
-   "label": "Delay feedback CHOR: engine effect",
-   "optin": "delay_fb_chorus",
-   "ref": "docs/decisions/D1223"
-  },
-  {
-   "key": "fx.delay.fb_space",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 22,
-   "uses": 28,
-   "label": "Delay feedback SPACE: engine effect",
-   "optin": "delay_fb_space",
-   "ref": "docs/decisions/D1227"
   },
   {
    "key": "synth.arp.walk",
@@ -476,16 +276,6 @@
    "ref": "organ/scanner.rs"
   },
   {
-   "key": "synth.osc_ctrl.ignored",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 17,
-   "uses": 22,
-   "label": "Osc Ctrl ignored: SHAPE saw/square, MISC 0-1, SUB, SYNC 0",
-   "optin": "synth_fw_osc_ctrl",
-   "ref": "synth/render.rs"
-  },
-  {
    "key": "synth.unison.sample",
    "area": "synth",
    "status": "unmodelled",
@@ -506,36 +296,6 @@
    "ref": "synth/render.rs"
   },
   {
-   "key": "synth.arp.pattern",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 16,
-   "uses": 22,
-   "label": "Arp pattern: assumed step lengths and accent",
-   "optin": "synth_arp_accent_law",
-   "ref": "synth/arp_gate.rs"
-  },
-  {
-   "key": "synth.osc_env.ctrl_velocity",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 15,
-   "uses": 25,
-   "label": "Osc envelope velocity on Osc Ctrl: linear",
-   "optin": "synth_osc_ctrl_env_velocity, synth_fw_osc_ctrl",
-   "ref": "docs/decisions/D1281"
-  },
-  {
-   "key": "fx.comp.fast",
-   "area": "fx",
-   "status": "unmodelled",
-   "programs": 14,
-   "uses": 24,
-   "label": "Compressor Fast: ignored",
-   "optin": "compressor_response",
-   "ref": "docs/decisions/D362"
-  },
-  {
    "key": "synth.vibrato.sample",
    "area": "synth",
    "status": "unmodelled",
@@ -544,26 +304,6 @@
    "label": "Vibrato on a sample layer: no effect",
    "optin": "sample_pitch_fw",
    "ref": "synth/render.rs"
-  },
-  {
-   "key": "synth.arp.range",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 14,
-   "uses": 18,
-   "label": "Arp range: linear span",
-   "optin": "synth_arp_range_law",
-   "ref": "synth/arp.rs"
-  },
-  {
-   "key": "fx.reverb.spring_color",
-   "area": "fx",
-   "status": "unmodelled",
-   "programs": 14,
-   "uses": 17,
-   "label": "Spring Dark/Bright: colour ignored",
-   "optin": "spring_color",
-   "ref": "docs/decisions/D1165"
   },
   {
    "key": "piano.unison",
@@ -586,6 +326,16 @@
    "ref": "synth/render.rs"
   },
   {
+   "key": "fx.delay.fb_flam",
+   "area": "fx",
+   "status": "assumed",
+   "programs": 11,
+   "uses": 14,
+   "label": "Delay feedback FLAM: engine effect",
+   "optin": "delay_fb_flam",
+   "ref": "fx/delay.rs"
+  },
+  {
    "key": "synth.sample.dynamics",
    "area": "synth",
    "status": "assumed",
@@ -594,16 +344,6 @@
    "label": "Sample No Dyn / Fast Attack: assumed values",
    "optin": "",
    "ref": "synth/sample_dyn.rs"
-  },
-  {
-   "key": "fx.mod1.pump_sync",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 9,
-   "uses": 19,
-   "label": "Pump synced: assumed duck phase",
-   "optin": "pump_clock_law",
-   "ref": "fx/fw_pump_clock.rs"
   },
   {
    "key": "piano.timbre.dyno",
@@ -626,16 +366,6 @@
    "ref": "synth_params.rs"
   },
   {
-   "key": "organ.percussion.b3",
-   "area": "organ",
-   "status": "assumed",
-   "programs": 8,
-   "uses": 8,
-   "label": "B3 percussion: legacy envelope and gains",
-   "optin": "b3_processor, b3_percussion_*",
-   "ref": "organ/drawbar_sum.rs"
-  },
-  {
    "key": "fx.amp.cabinet",
    "area": "fx",
    "status": "assumed",
@@ -654,46 +384,6 @@
    "label": "Vox: key queue order of the weights",
    "optin": "vox_key_queue",
    "ref": "docs/decisions/D1104"
-  },
-  {
-   "key": "synth.osc_ctrl.fixed",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 7,
-   "uses": 7,
-   "label": "Osc Ctrl moves WAVE/PURE pulse, the firmware ignores it",
-   "optin": "synth_fixed_osc_ctrl, synth_fw_osc_ctrl, synth_pure_waves (pulses)",
-   "ref": "docs/research/synth-osc-ctrl-fixed.md"
-  },
-  {
-   "key": "synth.osc.pure_pulse",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 6,
-   "uses": 8,
-   "label": "PURE pulse: polyBLEP with assumed widths",
-   "optin": "synth_pure_waves",
-   "ref": "synth_params.rs"
-  },
-  {
-   "key": "synth.osc.pure_sine_tri",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 6,
-   "uses": 8,
-   "label": "PURE sine/triangle: analytic stand-in",
-   "optin": "synth_pure_waves",
-   "ref": "synth/render_va.rs"
-  },
-  {
-   "key": "synth.osc_ctrl.sample",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 6,
-   "uses": 7,
-   "label": "Osc Ctrl on a sample layer: no effect (hardware UNCONFIRMED)",
-   "optin": "",
-   "ref": "synth/render.rs"
   },
   {
    "key": "piano.soft_release",
@@ -736,26 +426,6 @@
    "ref": "docs/specs/organ-engine.md"
   },
   {
-   "key": "fx.mod1.apan_sync",
-   "area": "fx",
-   "status": "unmodelled",
-   "programs": 3,
-   "uses": 4,
-   "label": "A-Pan/Tremolo Master Clock sync: ignored",
-   "optin": "mod1_clock",
-   "ref": "fx/mod1_clock.rs"
-  },
-  {
-   "key": "fx.mod1.rate_morph",
-   "area": "fx",
-   "status": "unmodelled",
-   "programs": 3,
-   "uses": 3,
-   "label": "Mod 1 rate morph: stored rate kept",
-   "optin": "mod1_rate_morph",
-   "ref": "docs/decisions/D1155"
-  },
-  {
    "key": "organ.farfisa",
    "area": "organ",
    "status": "assumed",
@@ -774,26 +444,6 @@
    "label": "To Rotary on piano/synth: engine rotary and drive",
    "optin": "leslie_bus",
    "ref": "fx/amp_eq.rs, engine/mix.rs"
-  },
-  {
-   "key": "organ.vibrato.vox",
-   "area": "organ",
-   "status": "assumed",
-   "programs": 2,
-   "uses": 2,
-   "label": "Vox vibrato: depth read from the B3 type, not the Vox type",
-   "optin": "vox_vibrato_program",
-   "ref": "docs/decisions/D1089"
-  },
-  {
-   "key": "synth.osc.sync_pulse",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 2,
-   "uses": 2,
-   "label": "SYNC pulse 33/10: runs the 50% stage",
-   "optin": "synth_pure_waves",
-   "ref": "synth/fw_sync3.rs"
   },
   {
    "key": "organ.percussion.other_model",
