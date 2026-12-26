@@ -17,7 +17,8 @@ A flip that makes the native core differ more from the LLE is found before the o
 - [x] 384 programs: one LLE reference, `--legacy-all`, batch 1 off, `main`, batch 2, `--synth-fw-cutoff`
 - [x] Regressions attributed one opt-out at a time; unjudged programs listed apart
 - [x] `tools/lle_flip_compare.py` with tests; report and data
-- [ ] Owner decides on `synth-filter-law` and the Osc Ctrl pair
+- [x] Owner decides on `synth-filter-law` (held, D1467)
+- [ ] Owner decides on the Osc Ctrl pair and the settled rates
 - [ ] LLE pitch defect of pull request 1511 (needs that program file)
 
 ## Out of Scope

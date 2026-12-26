@@ -142,3 +142,14 @@ So the census does not show a general LLE detune. The defect stays open and is s
 - Find where the Osc Ctrl law and the cutoff factor differ from the LLE per program.
 - Get the forum program of pull request 1511 and bisect the pitch on the LLE.
 - Judge the effect switches when the oracle runs the FX units at the firmware rate.
+
+## Status on `main` (checked 2026-12-26)
+
+The numbers above are from 2026-12-24 and were not rerun after the merge of `main`.
+
+| Item | State |
+|---|---|
+| Synth cutoff factor (`synth-filter-law`) | Held out of flip batch 2 by the owner ([D1467](../decisions/D1467-the-native-default-follows-the-firmware-flip-batch-2.md), "Lote 2 sem o filtro") |
+| Osc Ctrl pair and settled rates (batch 1) | Still on by default; no owner decision found |
+| LLE pitch report of pull request 1511 | Open: needs that program file |
+
