@@ -32,13 +32,14 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.777731,
-        0.159521,
+        0.780646,
+        0.159968,
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
         // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
         // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
-        // set (D1486). D1595 (the five synth switches on by default) re-records it, Linux x86_64 release.
-        "ca26c8b14190348a2346e43e76ee2d86943a66a8ccf8ff8f0e1488cbb21e17a7",
+        // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
+        // D1595 with D1588 (the synth switches and the compressor call rate together).
+        "78784314736ad4fe19fdc9cb58f3dfd241429b6299a9a6f09d6cb9416daaeb60",
     ),
     (
         "synth",
@@ -67,18 +68,18 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "fx",
         800000,
-        0.995147,
-        0.194625,
+        0.997823,
+        0.201054,
         // D1314, D1330 and D1314b (compressor Fast words, firmware reverb words, the compressor's
         // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release. The output
         // limiter (on by default) acts in this sweep, the only segment that goes over full scale.
-        "7ce43d41500870711969043026e67c7dd67f1d6c9ebf0a7d02e58cc8c7e707d1",
+        "f9d307d2fe11a15f852601795e278d08384bcbda1d46d87ecbb41c8b6f6cf37c",
     ),
 ];
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for D1595.
-const WHOLE: &str = "7f7f0fc603870ca16157be50d635383e1e15ec2f94d50b9ed25809673e8220eb";
+/// release for D1595 with D1588.
+const WHOLE: &str = "8a860a885655f69ea8308bd446b9b9026f0bc70a1e946d9f1ebe5d3b15a090f1";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

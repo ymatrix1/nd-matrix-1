@@ -122,6 +122,7 @@ mod undo;
 mod undo_ops;
 mod vibrato_ctrl;
 mod voice_pool;
+mod volume_smooth;
 mod vox_vibrato;
 mod zone_assign;
 pub mod zone_octave;
@@ -270,6 +271,8 @@ pub struct Stage4Engine {
     /// Audio frames rendered, the age base of the synth voice pool (`voice_pool.rs`).
     synth_pool_frame: u64,
     program_gain: f32,
+    /// Master volume gain as applied, smoothed toward the pedal / MIDI Volume value.
+    volume_smoother: volume_smooth::VolumeSmoother,
     /// Synth layer faders follow `(v / 127)^2` like the piano and organ layers. VERIFIED: the synth
     /// layer level handler `0xC011BB48` (ids `0xA4..0xA6`) run in the ARM harness stores
     /// `(v / 127)^2` (`-0.05` at 0) for v = 0..127, checked by `tools/arm_layer_level.py`
@@ -435,6 +438,7 @@ impl Stage4Engine {
             clock_kbd_sync: 0,
             synth_pool_frame: 0,
             program_gain: 1.0,
+            volume_smoother: volume_smooth::VolumeSmoother::new(fs),
             synth_layer_law: true,
             firmware_piano_fx1: true,
             leslie_parked: [None, None, None],

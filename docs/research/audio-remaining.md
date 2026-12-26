@@ -21,7 +21,7 @@ All dB figures are native against the LLE, not against hardware, unless said oth
 | 7 | 7 | Reverb | b, e, f | 325 under the SHARC bounds rule, size not measured | `--fx-reverb-sharc-bounds` (D1243) undecided; tail and wet level need hardware. Firmware reverb, ring words and Spring colour are default |
 | 8 | 6 | Mod 2 words and rate | b | 158; corner frequencies 1.106x high at 48 kHz | Draft #1467 flips the two Mod 2 switches and the vibrato law; `--chorus-ext40` costs CPU |
 | 9 | 8, 19 | Sustain hold and re-strike, arpeggiator step law | b, f, e | CC64: 288 synth; arp about 21 (timing correlation 0.38 to 0.72) | Pedal switches checked against ARM and LLE, both stay opt-in: re-strike needs the 48 voice pool; hold has untested corners ([synth-sustped](synth-sustped.md) s6). `--synth-arp-step-law` (#1568); release and gate recordings. The sustain pedal itself is default |
-| 10 | 14, 17, 20 | FX defaults table, compressor order and rate, PUMP restart, wavetable bank | b, f | 55; 117; 2; 12 (without the OS file) | Small or unmeasured; D127 is `proposed` |
+| 10 | 17, 20 | PUMP restart, wavetable bank | b, f | 2; 12 (without the OS file) | FX defaults are all default (D308, D410); the compressor position is the firmware's (D1288) and its call rate is default (D1588). D127 is `proposed` |
 | 11 | 16, 27 | Real time: B3 Bass and Farfisa stages; LLE as a live engine | d, f | 6; LLE NO-GO | Fast Bass at 0.81 ms paced is accepted (D1489, owner 2026-12-25: no new thread, no added latency). Exact Bass and one core still over; Phase 8 gates |
 | 12 | 4, 5, 11 | Aux KB / Extern velocity curves; mouse velocity | b, e, f | no factory size | `--firmware-velocity-curves`; D084 is `proposed` |
 

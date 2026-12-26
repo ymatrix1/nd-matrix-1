@@ -93,6 +93,8 @@ An earlier run of this sweep with the switch also on (against `5a650d32`) had it
 
 `main` was merged again up to `12a81fa5` (host-rate work of D1600) after the sweep: the 21 WAV comparisons with the four opt-outs were repeated against that `main`, byte identical 21 of 21; the sweep was not repeated.
 
+A later merge brought D1588 (compressor call rate) and the volume ramp of pull request 1586 to `main`. The sweep and the WAV comparisons were not repeated on it; the `engine` golden and the plugin hash were re-recorded for both changes together.
+
 `render_hash`: the `organ`, `piano` and `fx` segments are byte identical to `main`; `engine` and `synth` change (they use the layer defaults) and are re-recorded.
 
 ## 7. CPU

@@ -222,6 +222,23 @@ mod tests {
     }
 
     /// The words the settings and the keys put in the coefficient block of the machine.
+    /// The processor stage is the firmware's key transient: the native noise burst (no
+    /// counterpart in the firmware) stays off while the stage is active, and returns without it.
+    #[test]
+    fn the_active_stage_adds_no_synthetic_key_click() {
+        let mut o = OrganLayer::new(48_000.0);
+        o.tonewheel_source = ToneWheelSource::B3Wheels;
+        o.set_b3_processor_with(true, Some(&synthetic_image()));
+        assert!(o.b3_fw_active() && o.key_click_enabled);
+        o.note_on(60);
+        assert_eq!(o.click_env, 0.0, "key-down");
+        o.note_off(60);
+        assert_eq!(o.click_env, 0.0, "key-up");
+        o.set_b3_processor_with(false, None);
+        o.note_on(60);
+        assert!(o.click_env > 0.0, "the default path keeps its click");
+    }
+
     #[test]
     fn percussion_settings_write_the_block_and_the_keys_drive_the_gate() {
         let mut b = B3BassStage::new_b3(&synthetic_image());

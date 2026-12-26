@@ -74,7 +74,27 @@ The port calls once per 4 engine frames: 12,000 times a second at 48 kHz, 10,850
 | release `4.607e-4` | level and excess | 100 ms | 200 ms |
 | attack `0.102071` | excess | 0.45 ms | 0.90 ms |
 
-`--fx-compressor-call-rate` (`FirmwareFx::compressor_call_rate`, off by default) calls once per 2 engine frames, presenting them twice as the piano row's offsets do. With `eq_comp_rate` that is exactly 21,701 calls a second; without it, 24,000 at 48 kHz (`fs / F` high, as every FX stage). Latency goes from 4 to 2 frames. For synth units the two engine frames stand for the unit's four `2 F` samples (ASSUMED; the peak differs only by what lies between the frames). Tests: `fx::fw_stage`. Not scored against hardware: no clip with an audible layer compressor exists.
+`--fx-compressor-call-rate` (`FirmwareFx::compressor_call_rate`, off by default until D1588, s6) calls once per 2 engine frames, presenting them twice as the piano row's offsets do. With `eq_comp_rate` that is exactly 21,701 calls a second; without it, 24,000 at 48 kHz (`fs / F` high, as every FX stage). Latency goes from 4 to 2 frames. For synth units the two engine frames stand for the unit's four `2 F` samples (ASSUMED; the peak differs only by what lies between the frames). Tests: `fx::fw_stage`. Not scored against hardware: no clip with an audible layer compressor exists.
+
+## 6. Default flip (D1588, 2026-12-26)
+
+The switch is on by default; `--legacy-compressor-call-rate` opts out. Re-run of the oracle chain on the same day (`tools/fx_compressor_row.py chain`, firmware words): null -108.2, -104.9 and -101.9 dB at `kCmpAmt` 32, 64 and 127, level difference 0.0 dB.
+
+### The synth row at the engine rate
+
+The synth row reads 4 samples at `2 F`; the engine has 2 frames at `F`. Gain of the row (oracle) fed every second sample, held twice, against the row fed all of them, `kCmpAmt` 127; "half rate" is the row stepped once per 4 engine frames (the previous default).
+
+| Signal | Call rate rms / max dB | Half rate rms / max dB |
+|---|---|---|
+| noise to 5 kHz | 0.08 / 0.21 | 1.61 / 4.53 |
+| noise to 20 kHz | 0.55 / 2.53 | 1.34 / 3.92 |
+| sine 220 Hz | 0.005 / 0.06 | 0.90 / 2.67 |
+| sine 1 kHz | 0.02 / 0.09 | 0.89 / 2.64 |
+| sine 5 kHz | 0.05 / 0.21 | 0.82 / 2.65 |
+| sine 10 kHz | 0.06 / 0.17 | 0.75 / 2.61 |
+| sine 15 kHz | 0.08 / 0.24 | 0.77 / 2.58 |
+
+VERIFIED within those figures (`tools/fx_compressor_synth_rate.py`).
 
 ## Implications
 

@@ -78,6 +78,23 @@ fn the_native_chunks_keep_the_state_for_every_ring_and_drive_word() {
 }
 
 #[test]
+fn the_native_chunks_keep_the_state_with_close_mic() {
+    let mut gen = Core::<f32>::new();
+    let mut nat = Core::<f32>::new();
+    gen.native = false;
+    nat.native = true;
+    for c in [&mut gen, &mut nat] {
+        c.set_ring(RingAdvance::ADVANCE);
+        c.set_mic_words(1.0f32.to_bits());
+    }
+    for (k, row) in rows(300, 6).into_iter().enumerate() {
+        let (a, b) = (gen.call(row), nat.call(row));
+        assert_eq!(a.map(f32::to_bits), b.map(f32::to_bits), "call {k}");
+        assert!(state(&gen) == state(&nat), "state after call {k}");
+    }
+}
+
+#[test]
 fn the_native_chunks_keep_the_state_of_the_generated_port_40_bit() {
     same_state::<E40>(300, 3, [0x22b00 * 7, 0x26000 * 5, 0x15d00 * 9]);
 }

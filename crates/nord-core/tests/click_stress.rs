@@ -33,7 +33,7 @@ const BASELINE: [(&str, usize); 6] = [
     ("steal", 0),
     ("retrigger", 0),
     ("program", 2),
-    ("params", 8),
+    ("params", 4),
 ];
 
 #[test]

@@ -571,6 +571,10 @@ pub struct FirmwareOptions {
     /// the hardware; `--legacy-output-limiter` and `--legacy-all` restore the hard clamp). It never
     /// runs under [`Self::master_stage`].
     pub output_limiter: bool,
+    /// The master volume moves through the one-pole of the firmware master stage
+    /// (`engine/volume_smooth.rs`, default since D1586; `--legacy-master-volume-step` and
+    /// `--legacy-all` apply it as a step).
+    pub master_volume_smooth: bool,
     /// `--firmware-master-compressor`: `MasterBus::set_firmware_compressor_follow` (opt-in, D1081;
     /// not part of `--firmware-all`, the master-bus position is ASSUMED).
     pub master_compressor: bool,
@@ -979,6 +983,7 @@ impl Default for FirmwareOptions {
             program_transpose: true,
             master_stage: false,
             output_limiter: true,
+            master_volume_smooth: true,
             master_compressor: false,
             piano_key_up: true,
             piano_stream_edges: true,
@@ -1192,6 +1197,7 @@ impl FirmwareOptions {
             firmware_routing: false,
             fx: FirmwareFx::LEGACY,
             output_limiter: false,
+            master_volume_smooth: false,
             ..Self::default()
         }
     }
@@ -1248,6 +1254,7 @@ impl FirmwareOptions {
             master_stage: false,
             // not a firmware behaviour, so --firmware-all keeps it
             output_limiter: true,
+            master_volume_smooth: true,
             master_compressor: false,
             piano_key_up: true,
             piano_stream_edges: true,
@@ -1623,6 +1630,9 @@ impl FirmwareOptions {
         if has("--legacy-output-limiter") {
             o.output_limiter = false;
         }
+        if has("--legacy-master-volume-step") {
+            o.master_volume_smooth = false;
+        }
         o.master_compressor |= has("--firmware-master-compressor");
         o.piano_key_up |= has("--piano-keyup-fw");
         o.piano_unison |= has("--piano-unison-fw");
@@ -1886,7 +1896,6 @@ impl FirmwareOptions {
         }
         o.fx.mod1_unit_calls |= has("--mod1-unit-calls");
         o.fx.eq_synth_words |= has("--eq-synth-words");
-        o.fx.compressor_call_rate |= has("--fx-compressor-call-rate");
         o.fx.compressor_first |= has("--fx-compressor-first");
         // D380: the verified Mod 1 / Mod 2 laws are on in the engine default; `--legacy-mod-fx-laws`
         // restores the pre-D314 coefficients. The opt-in spelling `--mod-fx-laws` stays accepted.
@@ -2052,6 +2061,7 @@ impl FirmwareOptions {
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
         engine.master_bus.limiter = self.output_limiter;
+        engine.set_master_volume_smooth(self.master_volume_smooth);
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
@@ -2251,6 +2261,7 @@ impl FirmwareOptions {
         engine.set_firmware_velocity_curves(self.velocity_curves);
         engine.master_bus.firmware_output = self.master_stage;
         engine.master_bus.limiter = self.output_limiter;
+        engine.set_master_volume_smooth(self.master_volume_smooth);
         engine
             .master_bus
             .set_firmware_compressor_follow(self.master_compressor);
@@ -2874,6 +2885,9 @@ impl FirmwareOptions {
         if !self.output_limiter {
             parts.push("legacy-output-limiter".into());
         }
+        if !self.master_volume_smooth {
+            parts.push("legacy-master-volume-step".into());
+        }
         if self.master_compressor {
             parts.push("master-compressor".into());
         }
@@ -3179,7 +3193,6 @@ impl FirmwareOptions {
             (self.fx.delay_analog_fw, "fx-delay-analog"),
             (self.fx.to_rotary_no_drive, "fx-to-rotary-bypass"),
             (self.fx.eq_synth_words, "eq-synth-words"),
-            (self.fx.compressor_call_rate, "fx-compressor-call-rate"),
             (self.fx.delay_fb_chorus, "fx-delay-fb-chorus"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),
         ] {
@@ -4869,6 +4882,21 @@ mod tests {
         assert!(!e.organ_a.legacy_b3 && !e.organ_b.legacy_b3);
         // D225: the engine default organ is the B3 generator at the firmware level law
         assert_eq!(e.organ_a.effective_tone_source(), ToneWheelSource::B3Wheels);
+    }
+
+    #[test]
+    fn the_master_volume_smoother_is_on_by_default_and_the_opt_out_reaches_the_engine() {
+        let d = FirmwareOptions::default();
+        assert!(d.master_volume_smooth && FirmwareOptions::firmware_all().master_volume_smooth);
+        assert!(!FirmwareOptions::legacy_all().master_volume_smooth);
+        let o = from_args_no_env(&args(&["--legacy-master-volume-step"])).unwrap();
+        assert!(!o.master_volume_smooth);
+        assert!(o.summary().contains("legacy-master-volume-step"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(!e.master_volume_smooth());
+        d.apply_to(&mut e);
+        assert!(e.master_volume_smooth());
     }
 
     #[test]

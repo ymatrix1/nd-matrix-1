@@ -37,7 +37,7 @@ pub const FX_SWITCHES: [&str; 26] = [
     "no_eq_unit_calls",
     "no_eq_word_laws",
     "eq_synth_words",
-    "compressor_call_rate",
+    "no_compressor_call_rate",
     "delay_analog_fw",
     "no_spring_color",
     "no_mod1_clock",
@@ -53,8 +53,15 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
     for name in names.split(',').filter(|n| !n.is_empty()) {
         let flag = match name {
             // on by default now: saved commands that turn them on change nothing
-            "pump_clock_law" | "delay_ping_pong" | "delay_swing" | "eq_word_laws"
-            | "spring_color" | "mod1_clock" | "delay_loop_latency" | "mod2_fw_rate" => continue,
+            "pump_clock_law"
+            | "delay_ping_pong"
+            | "delay_swing"
+            | "eq_word_laws"
+            | "spring_color"
+            | "mod1_clock"
+            | "delay_loop_latency"
+            | "mod2_fw_rate"
+            | "compressor_call_rate" => continue,
             "mod1_unit_calls" => &mut fx.mod1_unit_calls,
             "compressor_first" => &mut fx.compressor_first,
             "no_pump_clock_law" => {
@@ -110,6 +117,10 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 fx.compressor_response = false;
                 continue;
             }
+            "no_compressor_call_rate" => {
+                fx.compressor_call_rate = false;
+                continue;
+            }
             "no_delay_fb_unit_rate" => {
                 fx.delay_fb_unit_rate = false;
                 continue;
@@ -122,7 +133,6 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 continue;
             }
             "eq_synth_words" => &mut fx.eq_synth_words,
-            "compressor_call_rate" => &mut fx.compressor_call_rate,
             "delay_analog_fw" => &mut fx.delay_analog_fw,
             "no_spring_color" => {
                 fx.spring_color = false;

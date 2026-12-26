@@ -43,6 +43,8 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         o.fx.compressor_response = d.fx.compressor_response;
         // and the second detector since D1314b
         o.fx.compressor_limiter = d.fx.compressor_limiter;
+        // and the call rate since D1588
+        o.fx.compressor_call_rate = d.fx.compressor_call_rate;
     }),
     ("fx_reverb", |o, d| {
         o.fx.reverb_mix = d.fx.reverb_mix;
