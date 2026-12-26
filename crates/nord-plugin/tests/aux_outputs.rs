@@ -5,50 +5,13 @@
 //! Own test binary because it installs a counting `#[global_allocator]` (same scheme as
 //! `host_lifecycle.rs`, armed per thread and only around `process()`).
 
+#[path = "support/alloc_count.rs"]
+mod alloc_count;
+
 use nih_plug::prelude::*;
 use nord_plugin::params::Stage4Params;
 use nord_plugin::NdMatrix1Plugin;
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::Cell;
 use std::mem::MaybeUninit;
-
-thread_local! {
-    static ARMED: Cell<bool> = const { Cell::new(false) };
-    static EVENTS: Cell<usize> = const { Cell::new(0) };
-}
-
-struct Counting;
-
-fn note_event() {
-    let _ = ARMED.try_with(|armed| {
-        if armed.get() {
-            let _ = EVENTS.try_with(|n| n.set(n.get() + 1));
-        }
-    });
-}
-
-// SAFETY: forwards unchanged arguments to `System`; counting touches only const thread-locals.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        note_event();
-        unsafe { System.alloc(layout) }
-    }
-    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        note_event();
-        unsafe { System.alloc_zeroed(layout) }
-    }
-    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        note_event();
-        unsafe { System.realloc(ptr, layout, new_size) }
-    }
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        note_event();
-        unsafe { System.dealloc(ptr, layout) }
-    }
-}
-
-#[global_allocator]
-static ALLOC: Counting = Counting;
 
 struct Init;
 impl InitContext<NdMatrix1Plugin> for Init {
@@ -241,9 +204,8 @@ fn two_bus_process_never_touches_the_heap() {
         plugin.process(&mut main, &mut aux, &mut c);
     }
     let blocks = if cfg!(debug_assertions) { 150 } else { 1500 };
-    EVENTS.with(|n| n.set(0));
     let mut aux_peak = 0.0f32;
-    ARMED.with(|a| a.set(true));
+    alloc_count::start();
     for block in 0..blocks {
         let n = 21 + (block % 88) as u8;
         let _ = plugin.note_tx.push(nord_core::midi::MidiEvent::NoteOn {
@@ -256,8 +218,7 @@ fn two_bus_process_never_touches_the_heap() {
             aux_peak = ch.iter().fold(aux_peak, |m, s| m.max(s.abs()));
         }
     }
-    ARMED.with(|a| a.set(false));
-    let calls = EVENTS.with(Cell::get);
+    let calls = alloc_count::stop();
     assert_eq!(calls, 0, "2-bus process() made {calls} allocator calls");
     assert!(
         aux_peak > 0.0,

@@ -9,57 +9,18 @@
 //! what was and was not verified). The file is its own test binary so it can install a counting
 //! `#[global_allocator]`; counting is armed per thread and only around `process()`.
 
+#[path = "support/alloc_count.rs"]
+mod alloc_count;
+
 use nih_plug::prelude::*;
 use nord_plugin::NdMatrix1Plugin;
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::Cell;
 use std::collections::VecDeque;
 use std::mem::MaybeUninit;
 
-thread_local! {
-    static ARMED: Cell<bool> = const { Cell::new(false) };
-    static EVENTS: Cell<usize> = const { Cell::new(0) };
-}
-
-struct Counting;
-
-fn note_event() {
-    let _ = ARMED.try_with(|armed| {
-        if armed.get() {
-            let _ = EVENTS.try_with(|n| n.set(n.get() + 1));
-        }
-    });
-}
-
-// SAFETY: forwards unchanged arguments to `System`; counting touches only const thread-locals.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        note_event();
-        unsafe { System.alloc(layout) }
-    }
-    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        note_event();
-        unsafe { System.alloc_zeroed(layout) }
-    }
-    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        note_event();
-        unsafe { System.realloc(ptr, layout, new_size) }
-    }
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        note_event();
-        unsafe { System.dealloc(ptr, layout) }
-    }
-}
-
-#[global_allocator]
-static ALLOC: Counting = Counting;
-
 fn count_allocator_calls(f: impl FnOnce()) -> usize {
-    EVENTS.with(|n| n.set(0));
-    ARMED.with(|a| a.set(true));
+    alloc_count::start();
     f();
-    ARMED.with(|a| a.set(false));
-    EVENTS.with(Cell::get)
+    alloc_count::stop()
 }
 
 struct Init;

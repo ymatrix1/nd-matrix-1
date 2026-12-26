@@ -4,6 +4,9 @@
 //! `aux_outputs.rs`, armed per thread and only around `process()`), to prove that applying queued
 //! loads makes no allocator call on the audio thread.
 
+#[path = "support/alloc_count.rs"]
+mod alloc_count;
+
 use nih_plug::prelude::*;
 use nih_plug_egui::egui;
 use nih_plug_egui::EguiState;
@@ -17,48 +20,8 @@ use nord_plugin::editor::index::ParamIndex;
 use nord_plugin::editor::write::{ParamWrite, ParamWriter};
 use nord_plugin::loader::LoadJob;
 use nord_plugin::NdMatrix1Plugin;
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::Cell;
 use std::mem::MaybeUninit;
 use std::sync::Arc;
-
-thread_local! {
-    static ARMED: Cell<bool> = const { Cell::new(false) };
-    static EVENTS: Cell<usize> = const { Cell::new(0) };
-}
-
-struct Counting;
-
-fn note_event() {
-    let _ = ARMED.try_with(|armed| {
-        if armed.get() {
-            let _ = EVENTS.try_with(|n| n.set(n.get() + 1));
-        }
-    });
-}
-
-// SAFETY: forwards unchanged arguments to `System`; counting touches only const thread-locals.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        note_event();
-        unsafe { System.alloc(layout) }
-    }
-    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        note_event();
-        unsafe { System.alloc_zeroed(layout) }
-    }
-    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        note_event();
-        unsafe { System.realloc(ptr, layout, new_size) }
-    }
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        note_event();
-        unsafe { System.dealloc(ptr, layout) }
-    }
-}
-
-#[global_allocator]
-static ALLOC: Counting = Counting;
 
 struct Init;
 impl InitContext<NdMatrix1Plugin> for Init {
@@ -133,11 +96,9 @@ fn process(plugin: &mut NdMatrix1Plugin) -> (Vec<f32>, Vec<f32>, usize) {
         outputs: &mut [],
     };
     let mut c = ctx();
-    EVENTS.with(|n| n.set(0));
-    ARMED.with(|a| a.set(true));
+    alloc_count::start();
     plugin.process(&mut buffer, &mut aux, &mut c);
-    ARMED.with(|a| a.set(false));
-    let events = EVENTS.with(Cell::get);
+    let events = alloc_count::stop();
     drop(buffer);
     (l, r, events)
 }
@@ -290,11 +251,9 @@ fn a_reset_with_sounds_and_a_program_loaded_is_allocation_free_and_equals_a_rebu
     load(&mut reset);
     play_chord(&reset);
     let _ = rendered(8, &mut reset);
-    EVENTS.with(|n| n.set(0));
-    ARMED.with(|a| a.set(true));
+    alloc_count::start();
     reset.reset();
-    ARMED.with(|a| a.set(false));
-    assert_eq!(EVENTS.with(Cell::get), 0, "reset() called the allocator");
+    assert_eq!(alloc_count::stop(), 0, "reset() called the allocator");
     // `initialize` rebuilds from scratch: the reference for what a reset must sound like.
     let mut rebuilt = activate();
     load(&mut rebuilt);
