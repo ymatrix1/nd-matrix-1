@@ -196,7 +196,7 @@ impl PedalNoise {
             if down {
                 video.press(self.travel.seconds(self.sample_rate));
             } else {
-                video.release();
+                video.release(self.travel.seconds(self.sample_rate));
             }
             return;
         }

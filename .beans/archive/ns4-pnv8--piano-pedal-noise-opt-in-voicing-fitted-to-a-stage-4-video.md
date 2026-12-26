@@ -29,4 +29,4 @@ Changing the default sound. Committing the video or its audio.
 
 ## Summary of Changes
 
-`--video-pedal-noise` in piano/pedal_noise/video.rs and video_table.rs, derived by tools/pedal_noise_fit.py; research note section 5; piano engine spec; D1763. PR #1763.
+`--video-pedal-noise` in piano/pedal_noise/video.rs and video_table.rs (hard press, soft press, release, stereo), derived by tools/pedal_noise_fit.py; research note section 5; piano engine spec; D1763. PR #1763.

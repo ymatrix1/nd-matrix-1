@@ -277,7 +277,7 @@ fn a_cc_ramp_through_the_engine_is_a_foot_and_a_jump_is_the_thud() {
         let mut e = Stage4Engine::new(FS);
         e.piano_a.set_video_pedal_noise(true);
         if ramp {
-            for value in [20u8, 50, 80, 110] {
+            for value in [15u8, 30, 50, 70, 90, 110] {
                 e.set_sustain_cc(PedalSource::Global, value);
                 for _ in 0..1440 {
                     e.piano_a.render_frame();
@@ -289,5 +289,5 @@ fn a_cc_ramp_through_the_engine_is_a_foot_and_a_jump_is_the_thud() {
             .flat_map(|_| e.piano_a.render_frame())
             .fold(0.0f32, |m, y| m.max(y.abs()))
     };
-    assert!(run(false) > 20.0 * run(true));
+    assert!(run(false) > 10.0 * run(true));
 }

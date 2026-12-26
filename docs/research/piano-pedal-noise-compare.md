@@ -139,94 +139,71 @@ Known misses of the fit:
 2. Measure a velocity-90 Salamander note to replace the third-party strike level (needs approval to download note samples).
 3. Get the instrument's pedal file ([piano-pedal-noise-resonance](piano-pedal-noise-resonance.md) s6); it replaces both voicings.
 
-## 5. A phone video of a Stage 4 (opt-in voicing `--video-pedal-noise`, [D1763](../decisions/D1763-video-pedal-noise-voicing-is-opt-in.md))
+## 5. Two videos of a Stage 4 (opt-in voicing `--video-pedal-noise`, [D1763](../decisions/D1763-video-pedal-noise-voicing-is-opt-in.md))
 
 - **Checked date:** 2026-12-26.
-- **Source:** `IMG_0158.mov`; link, size, SHA-256 and event times are in [recording-sources-pedal-harpsichord](recording-sources-pedal-harpsichord.md). Mono phone recording. Neither the video nor its audio is committed.
-- **Also measured:** the factory bank `Nord Stage 4 Factory Restore RevK v1.66.ns4b` (link in `AGENTS.md`), 3,143,490,731 bytes, SHA-256 `287e80ddaf1725d0c59449aaa586d796eb9837e8e11910dce9d3ea4d19c55ab0`.
-- **Question:** how close can a synthesis get to the pedal sound this video shows?
+- **Sources:** links, sizes and SHA-256 in [recording-sources-pedal-harpsichord](recording-sources-pedal-harpsichord.md) s1. Third party, never committed.
+  - `IMG_0158.mov`: mono phone recording (White Grand). Used for the **level against a chord** only.
+  - The audio and video of the Stage 4 "Triple Pedal 2" demo (Royal Grand 3D): stereo line audio with the pedal position on the display. **All three fitted sounds come from it.**
+- **Also used:** the factory bank `Nord Stage 4 Factory Restore RevK v1.66.ns4b` (link in `AGENTS.md`), 3,143,490,731 bytes, SHA-256 `287e80ddaf1725d0c59449aaa586d796eb9837e8e11910dce9d3ea4d19c55ab0`.
+- **Question:** how close can a synthesis get to the instrument's pedal sounds?
 
 All numbers are **EMPIRICAL**.
 
-### What is the keyboard and what is the pedal
+### What the demo shows
 
-The thuds (20.7 and 23.1 s) come from changing the pedal type with no foot on the pedal. They agree within a fraction of a dB, so they read as one stored sound (ASSUMED). The foot presses and releases (4 to 8 s, 17 s) also hold the pedal's mechanics in the room.
+| Time, s | Pedal meter on screen | Sound | Fitted as |
+|---|---|---|---|
+| 261.2, 265.4, 284.4 | Empty to full within one frame | Loud thud, main partials 65 to 123 Hz | hard press (284.4) |
+| 273.0, 280.0, 289.2 | Reaches full after a slow press (0.45 to 1.9 s) | Quiet, about 26 dB under the thud, main partials 109, 130, 261, 276 Hz | soft press (273.0) |
+| 263.9, 268.5, 286.6 | Full to empty in about 80 ms or less | Short burst, about 8 dB under the thud | release (286.6) |
+| 275.8, 281.1 | Release over about 0.14 s | About 15 dB quieter | release law |
+| 290.3 | Release over 0.25 s or more | Nothing | release law |
 
-The thud's strongest partial (78.4 Hz, 61 dB above the noise floor) is, against the thud:
-
-| Event | 1 | 2 | 3 | 4 |
-|---|---:|---:|---:|---:|
-| Foot press, dB | -43 | -46 | -45 | -36 |
-| Foot release, dB | -45 | -43 | -41 | |
-
-Foot events peak only 31 to 35 dB under the thud, and their strongest lines are elsewhere (76 to 137 Hz and 260 to 276 Hz). So most of a foot event is **mechanics**, which is not modelled, and the keyboard's own output there is **at most** about 44 dB under the thud. A release from the keyboard could not be isolated at all: changing the type back is silent.
+- The soft sound's lines (130, 261, 276 Hz) are the strongest in the foot presses of the phone video, so those hold it too.
+- A forum user report says all pianos share **two** pedal sounds ([piano-pedal-noise-resonance](piano-pedal-noise-resonance.md), topic 26511). This fit plays three. Best cross-correlation over plus or minus 12 semitones: two hard thuds 0.88, thud and release 0.65 (at +8.4 semitones), thud and soft 0.26, soft and release 0.28. So the soft sound reads as another recording than the thud; whether the release is one of the two, played at another pitch, is **not decided**.
+- The narration is mono, so it cancels in `(L - R) / 2`. The windows fitted have no narration.
 
 ### Method
 
 ```bash
-ffmpeg -i IMG_0158.mov -vn -ac 1 -ar 44100 -c:a pcm_s16le video.wav
-python tools/pedal_noise_fit.py fit video.wav --rust crates/nord-core/src/piano/pedal_noise/video_table.rs
+ffmpeg -i audio.m4a -vn -c:a pcm_s16le tp2.wav
+python tools/pedal_noise_fit.py fit tp2.wav --rust crates/nord-core/src/piano/pedal_noise/video_table.rs
 cargo fmt --all
-ns4 render-patch "Program/Bank A/White Grand.ns4p" --backup BANK.ns4b --velocity 0 --cc 64:127@48000 --frames 288000 --video-pedal-noise --wav render.wav
-ns4 render-patch "Program/Bank A/White Grand.ns4p" --backup BANK.ns4b --notes 50,53,57 --velocity 80 --frames 62000 --wav chord.wav
-python tools/pedal_noise_fit.py compare video.wav render.wav chord.wav
+ns4 render-patch "Program/Bank A/White Grand.ns4p" --backup BANK.ns4b --velocity 0 --cc 64:127@24000 --frames 96000 --video-pedal-noise --wav render.wav
+python tools/pedal_noise_fit.py compare tp2.wav render.wav hard
 ```
 
-Decay times and frequencies come from the matrix pencil method on the average of the two thuds. Levels come from a non-negative fit of partials and third-octave noise bands to the power spectrogram. No phase and no sample data is kept. Every second partial starts inverted.
+For each sound and for mid and side separately: frequencies and decay times from the matrix pencil method, levels from a non-negative fit of partials and third-octave noise bands to the power spectrogram, a rise time from the recording. No phase and no sample data is kept.
 
-### Iterations
+The soft render is a 0.5 s CC64 ramp (16 steps from frame 24000, `--from 0.99`); the release render presses at 24000 and releases at 480000 (`--from 9.99`), so that the press no longer rings.
 
-Mean third-octave error of the fit against the thud (three windows, strong bands weigh more):
+### Result: renders against the demo
 
-| Model | Error, dB |
-|---|---:|
-| 12 partials, no noise | 5.6 |
-| 32 partials, no noise | 3.7 |
-| 64 partials, no noise | 3.0 |
-| 64 partials, 32 noise bands (kept) | 1.86 |
-| 96 partials, up to 48 bands; pencil order 90 or 160; 400 steps | 1.9 to 2.7, no gain |
+| Sound | Mean third-octave error, mid / side, dB | Side against mid, recording / render, dB |
+|---|---|---|
+| Hard press | 3.0 / 3.3 | -9.2 / -9.8 |
+| Soft press | 2.4 / 2.6 | -6.0 / -6.5 |
+| Release | 3.3 / 2.9 | -10.2 / -8.8 |
 
-### Remaining gap, White Grand render against the video
+Envelopes follow within about 6 dB, within 3 dB at most points. Largest misses: the hard press is about 11 dB short at 50 Hz in its first 0.3 s and 6 to 10 dB short at 250 to 500 Hz and above 4 kHz after 1 s.
 
-Third octaves of the thud, dB on the video's scale:
-
-| Hz | 62 | 79 | 99 | 125 | 158 | 198 | 250 | 500 | 1000 | 2000 | 4000 | 8000 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Video, 0 to 0.3 s | -23 | -20 | -21 | -20 | -28 | -29 | -36 | -46 | -51 | -59 | -63 | -66 |
-| Model | -26 | -17 | -22 | -22 | -26 | -27 | -35 | -45 | -51 | -57 | -62 | -65 |
-| Video, 0.3 to 1 s | -32 | -23 | -29 | -29 | -40 | -44 | -45 | -57 | -59 | -64 | -67 | -70 |
-| Model | -34 | -22 | -29 | -28 | -40 | -40 | -44 | -55 | -57 | -62 | -66 | -69 |
-| Video, 1 to 2 s | -40 | -36 | -37 | -34 | -48 | -48 | -51 | -64 | -67 | -76 | -81 | -83 |
-| Model | -45 | -30 | -39 | -34 | -47 | -48 | -49 | -66 | -65 | -75 | -81 | -84 |
-
-| Measure | Video | Model |
-|---|---:|---:|
-| Mean third-octave error, dB | | 1.83 |
-| Envelope (50 ms) at 0, 0.05, 0.1, 0.2, 0.3 s, dB | -12, -13, -14, -15, -19 | -14, -12, -13, -15, -17 |
-| Envelope at 0.5, 0.75, 1, 1.5, 2 s, dB | -22, -24, -29, -31, -38 | -17, -24, -23, -30, -36 |
-| Peak against the chord, dB | -2.0 | -2.3 |
-| RMS of the first 300 ms against the chord peak, dB | -12.6 | -12.4 |
-
-The largest misses are in the late tail: about 6 dB too much at 79 Hz and 5 dB too little at 62 Hz after 1 s, up to 9 dB too much in the 794 Hz band, and 5 to 6 dB too much in the envelope at 0.5 and 1 s.
-
-The default voicing is over within half a second, and the Salamander voicing peaks about 20 dB under the chord on the same jump.
+Levels against a velocity-80 D3 F3 A3 chord in the model: hard press peak -0.2 dB and 300 ms RMS -14.2 dB (phone video -2.0 and -12.6), soft press about 26 dB under the hard one, release about 8 dB under.
 
 ### Limits
 
-- The phone microphone, the speakers and the room colour the spectrum, and all of it is fitted as if it were the keyboard.
-- The phone's gain control may have bent the levels, most of all between the loud thud and the quiet foot events.
-- The chord's velocity and notes are not known. D3 F3 A3 at velocity 80 sets the level; a six-note reading of the chord would make the voicing 5 dB louder.
-- One take, one program (White Grand), one pedal.
-- A switch pedal sends a jump, so with this voicing every press of it is the loud thud. Whether the instrument does that with a switch pedal is not known.
-- The level between a jump and a foot press is interpolated (ASSUMED), and so is the damping on release (0.25 s).
-- With the mechanics left out, a foot press is close to inaudible (about 46 dB under the chord).
+- The demo's audio is a compressed upload; its editor may have applied gain or limiting. A caption says 6 dB of gain was added to the pedal noise, which keeps the ratios between the pedal sounds.
+- The level against a note comes from the phone video: chord velocity and notes unknown, phone microphone and gain control in it. A six-note reading of that chord would make the voicing 5 dB louder.
+- One take of each sound. The demo uses Royal Grand 3D.
+- A switch pedal sends a jump, so with this voicing every press is the hard one and every release the loud one.
+- The blend between a hard and a soft press, and the 0.25 s damping of a press on release, are ASSUMED.
 
 ### Implications
 
-- As far as this video shows, the keyboard's pedal-down sound is a long low ring with partials from 50 Hz, loud on a jump and very quiet under a foot.
+- The instrument's pedal noise depends strongly on pedal speed: a normal foot gives a quiet sound, only a very fast pedal gives the thud.
 - The default stays until the owner has listened.
 
 ### Follow-ups
 
 1. The owner compares the listening render and chooses.
-2. A line recording of a Stage 4, with presses and releases at several speeds and a chord at a known velocity, would replace the guesses above.
+2. A line recording of the owner's Stage 4 (a chord at a known velocity, slow and fast presses and releases, no speech) would replace the guesses above. The `.npdl` file itself would settle how many sounds there are.
