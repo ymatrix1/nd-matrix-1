@@ -146,6 +146,13 @@ Open (not matched yet): Piano TIMBRE of `Felt Upright` shows SOFT while the stor
    - Center graphic: Real-time anti-aliased waveform / wavetable / FM operator visualization + primary parameter readout (`Super Saw`, `DETUNE: 3.4`).
    - Bottom bar: 4 inverted/outlined soft-label tabs (`ANALOG`, `SUPER`, `1 (6)`, `WAVE`) controlled by the 3 encoders below the screen.
 
+#### Knob value text
+
+| Knob | Text | Source |
+|---|---|---|
+| Mod 1 / Mod 2 amount, reverb amount | `0.0` to `10.0`, cut to one decimal | VERIFIED formatter `0xC00D9CA4` truncates; EMPIRICAL that these knobs use it ([forum-three-programs-hardware-vs-models](../research/forum-three-programs-hardware-vs-models.md) s4) |
+| EQ low / mid / high | `-15.0dB` to `+15.0dB`, cut to one decimal from the low end (`-3.75` reads `-3.8`) | same; range [fx-eq-words](../research/fx-eq-words.md) |
+
 #### Parameter hint line (`ns4-wxly`)
 
 While a knob moves, both OLEDs show `<label> <value>` (`LFO Rate 0.08 Hz`, `LFO Amount 7.1`, `Filter Frequency 1.2 kHz`) for 1.5 s after the last movement (hold time `ASSUMED`, no timing measured).
