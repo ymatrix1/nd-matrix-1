@@ -248,4 +248,21 @@ pub(super) mod tests {
         }
         assert_eq!(p.lanes(0), Some([0.0; 4]));
     }
+
+    #[test]
+    fn the_lane_words_start_at_the_lane_base() {
+        // The word before the lane words is the same in every channel: a base one word off would
+        // take it for a lane word, or lose the last lane.
+        let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            return;
+        };
+        let (code, _) = dsp_image::bank0_code_and_version(Path::new(&path)).unwrap();
+        let pno = dsp_image::image_of(&code, dsp_image::PNO).unwrap();
+        let sram = ldr::core_sram(pno, PNO_CORE2).unwrap();
+        let word = |c: u32, i: u32| ldr::dm_word(&sram, LANE_BASE + LANE_STRIDE * c + i - 1);
+        for c in 1..CHANNELS as u32 {
+            assert_eq!(word(c, 0), word(0, 0), "channel {c}");
+            assert_ne!(word(c, 1), word(0, 1), "channel {c}");
+        }
+    }
 }

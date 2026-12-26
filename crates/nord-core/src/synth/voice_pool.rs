@@ -5,7 +5,8 @@ use super::*;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// VERIFIED: ARM harness, v1.66: the three Synth layers share 48 voices, 16 on each of three DSP
-/// targets, and unison adds none (`tools/arm_voice_pool.py`).
+/// targets, and unison adds none (`tools/arm_voice_pool.py`, which compares the count of the held
+/// keys with this constant).
 pub const SYNTH_POOL_VOICES: usize = 48;
 
 /// Age of a note-on: the audio frame it sounds at, then the order within that frame.

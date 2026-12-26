@@ -19,6 +19,10 @@ def test_committed_rust_tables_equal_the_model():
         for name in re.findall(r"const (\w+): \[u32;", fresh):
             assert words(text, name) == words(fresh, name), name
             seen.append(name)
+        for name, value in re.findall(r"const (\w+): u32 = (0x[0-9a-f]+);", fresh):
+            assert re.search(name + r": u32 = " + value + ";", text), name
+            seen.append(name)
+    assert "SYNC_DT" in seen
     assert "SINE_OUT" in seen and "PULSE_OUT" in seen and "SYNC_OUT" in seen
 
 

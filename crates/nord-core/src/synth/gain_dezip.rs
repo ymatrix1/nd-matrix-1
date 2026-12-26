@@ -13,13 +13,14 @@ use super::*;
 /// VERIFIED: smoother pole of the SY voice gain, image `b[10] = 0x3F7A9FBE = 0.97899997`; the
 /// oracle slew of 80 frames has ratios 0.9789994 .. 0.9790003 (mean 0.97899981), see
 /// `docs/research/data/synth-sy-gain-slew.csv`; the engine reproduces the first frames of that
-/// series within 2e-6 (`tests::slew_matches_the_oracle_series`).
+/// series within 2e-6 (`tests::slew_matches_the_oracle_series`). The image word is read by
+/// `tests::pole_and_frame_rate_are_the_words_of_the_images`.
 pub const SY_GAIN_POLE: f32 = 0.979;
 
 /// VERIFIED: audio frame rate of the SY DSP is 43,402.34 Hz, not 48 kHz: the SY saw fade words
 /// `B` and `A` are 5 kHz and 15 kHz divided by 43,402.0 to float32 precision
 /// (`hw_saw::tests::fade_constants_are_5_and_15_khz_at_the_dsp_frame_rate`), and the ARM holds the
-/// sample-rate literal `0x47298A58` (`docs/research/dsp-frame-rate.md`). The pole is per frame, so
+/// sample-rate literal `0x47298A58` (`docs/research/dsp-frame-rate.md`; at `0xC01BF74C`, same test). The pole is per frame, so
 /// 47.1 frames are 1.09 ms.
 pub const SY_FRAME_RATE_HZ: f32 = crate::organ::FIRMWARE_FRAME_RATE_HZ as f32;
 
@@ -200,5 +201,36 @@ mod tests {
         for _ in 0..256 {
             assert_eq!(a.render_frame(), b.render_frame());
         }
+    }
+
+    #[test]
+    fn pole_and_frame_rate_are_the_words_of_the_images() {
+        // OS v1.66; runs only with the update file.
+        let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            return;
+        };
+        let path = std::path::Path::new(&path);
+        let (code, os) = crate::dsp_image::bank0_code_and_version(path).unwrap();
+        if os != Some(166) {
+            return;
+        }
+        // `b[10]` of the first voice pair, `DM(0x921B2)` of the SY image (image index 3). It is
+        // a raw block stream (`tools/ns4_dsp_raw.py`): `{tag, count, address}`, tag 4 = DM words.
+        let sy = crate::dsp_image::image_of(&code, 3).unwrap();
+        let word = |at: usize| u32::from_le_bytes(sy[at..at + 4].try_into().unwrap());
+        let (mut at, mut pole) = (0x600, None);
+        while at + 12 <= sy.len() && matches!(word(at), 1 | 3 | 4) {
+            let (tag, count, address) = (word(at), word(at + 4) as usize, word(at + 8) as usize);
+            if tag == 4 && (address..address + count).contains(&0x9_21B2) {
+                pole = Some(word(at + 12 + 4 * (0x9_21B2 - address)));
+            }
+            let unit = [0, 2, 4][usize::from(tag > 1) + usize::from(tag > 3)];
+            at = (at + 12 + count * unit + 3) & !3;
+        }
+        assert_eq!(pole, Some(SY_GAIN_POLE.to_bits()));
+        // the ARM's sample-rate literal
+        let at = 0x1B_F74C;
+        let rate = u32::from_le_bytes(code[at..at + 4].try_into().unwrap());
+        assert_eq!(rate, SY_FRAME_RATE_HZ.to_bits());
     }
 }

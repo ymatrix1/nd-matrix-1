@@ -433,4 +433,19 @@ mod tests {
         }
         assert!(y > 0.999, "hold level {y}");
     }
+
+    #[test]
+    fn only_the_knob_the_firmware_displays_as_hold_holds() {
+        // the display strings are checked against the image by `tools/ns4_fw_tables.py`
+        use crate::cbin::presets::ENV_DECAY_MS_TABLE;
+        for k in 0..128u8 {
+            let knobs = EnvKnobs {
+                attack: 0,
+                decay: k,
+                release: 0,
+            };
+            let hold = StripEnvRecords::from_knobs(knobs, 0.0).decay.thr == 1.0;
+            assert_eq!(hold, ENV_DECAY_MS_TABLE[usize::from(k)] >= 44_000.0, "{k}");
+        }
+    }
 }

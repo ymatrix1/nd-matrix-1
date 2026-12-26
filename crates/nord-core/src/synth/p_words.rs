@@ -215,7 +215,10 @@ impl PTableSpec {
     /// never fitted (ASSUMED idle block, gain 1.0) at `GAIN_PER_P16 * 0.25 = 0.4`: SHAPE square,
     /// the ANALOG `Other` row (PURE sine / triangle, SUB OSC, SYNC, MISC) and the FM row.
     ///
-    /// VERIFIED (oracle, `tools/synth_osc_gain.py`, `docs/research/data/synth-osc-gain-oracle.csv`):
+    /// EMPIRICAL (oracle against the native render, `tools/synth_osc_gain.py`,
+    /// `docs/research/data/synth-osc-gain-oracle.csv`; re-run 2026-12-26: the oracle levels and the
+    /// FM and PURE sine row gains repeat, two SHAPE square programs now need 0.87 and 1.13 against
+    /// today's native oscillator, so the 0.1 dB match below no longer holds for that wave):
     /// the native oscillator times the fixed voice constant 0.25 equals the ORG core 2 oscillator
     /// stage at row gain 1.0 within 0.1 dB (needed row gain 1.006, 1.006, 1.006 on three SHAPE
     /// square programs, 1.001 on PURE sine, 0.999 / 1.003 on two FM programs, 0.956 on a third with an octave mismatch), and the ARM writes
@@ -236,7 +239,9 @@ impl PTableSpec {
     /// [`COUPLED_FILTER_GAIN`]; the cutoff factors, shape scale and every other row stay as the
     /// built-in table (EMPIRICAL).
     ///
-    /// VERIFIED (oracle, `tools/synth_osc_gain.py`, `docs/research/data/synth-osc-gain-oracle.csv`):
+    /// EMPIRICAL (oracle against the native render, `tools/synth_osc_gain.py`,
+    /// `docs/research/data/synth-osc-gain-oracle.csv`; re-run of the SUPER rows 2026-12-26: 4.59 and
+    /// 5.06 against the recorded 4.59 and 4.92, the native side moved):
     /// the oscillator row that puts native on the ORG core 2 stage is `0.4 x 1.000` (SHAPE
     /// triangle, 3 programs), `0.4 x 4.047` = 1.62 (MULTI, 3 programs, the verified 1.6) and
     /// `0.4 x 4.755` = 1.90 (SUPER wave 0, 2 programs: [`ORACLE_SUPER_ROW`]). The fitted rows
@@ -265,7 +270,9 @@ impl PTableSpec {
 }
 
 /// Oracle row of SUPER wave 0: the median needed row gain 4.755 (4.591 and 4.918 on `Glow Chords
-/// Whl` and `Horizon Whl`, D140) times `GAIN_PER_P16 * 0.25`. VERIFIED (measurement); the
+/// Whl` and `Horizon Whl`, D140) times `GAIN_PER_P16 * 0.25`. EMPIRICAL (the oracle level over
+/// today's native render; a re-run on 2026-12-26 gives a median of 4.82, row 1.93, and needs a
+/// re-fit to be confirmed); the
 /// verified words stage reads `GAIN_PER_P16` = 1.6 (1.8 dB lower, the unison words carry their own
 /// `P[16]`, `docs/research/synth-osc-gain-oracle.md` s3).
 pub const ORACLE_SUPER_ROW: f32 = 1.9;

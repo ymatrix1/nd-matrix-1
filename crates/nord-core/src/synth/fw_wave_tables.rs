@@ -291,4 +291,22 @@ pub(crate) mod tests {
         let e = tables_from_file(std::path::Path::new("no/such/fw.bin"), &boot()).unwrap_err();
         assert!(e.contains("no/such/fw.bin"), "{e}");
     }
+
+    #[test]
+    fn the_v166_address_holds_the_registry_and_record_zero_is_the_boot_table() {
+        // `find_registry` scans when the address is wrong, so the address is checked on its own.
+        let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            return;
+        };
+        let path = std::path::Path::new(&path);
+        let (code, os) = crate::dsp_image::bank0_code_and_version(path).unwrap();
+        if os != Some(166) {
+            return;
+        }
+        assert!((0..WAVE_TABLES).all(|k| record_ok(&code, REGISTRY_ADDR, k)));
+        let boot = crate::synth::fw_super2::tables();
+        let built = build(&code, REGISTRY_ADDR, 0, boot).unwrap();
+        assert_eq!(built.wave, boot.wave);
+        assert_eq!(built.rows[..512], boot.rows[..512]);
+    }
 }
