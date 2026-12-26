@@ -4,7 +4,7 @@ title: Adopt firmware messages and menu structure
 status: in-progress
 type: task
 created_at: 2026-11-14T04:01:14Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T12:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -35,3 +35,5 @@ Still open in this bean: the Output / MIDI menu page structure (third criterion)
 2026-12-24: criterion 1 is recorded in code but not reachable from the current UI (static grep): `program_ui.message` is set (`crates/nord-gui/src/panel/ui_state/program.rs:230`) and no `modern_ui` or plugin code draws it. For criterion 3, `page_label` (`crates/nord-gui/src/panel/bay_program/menu_labels.rs`) is called only by its own tests; the Modern UI takes its titles from `nord_panel::menus` (for example `menus/output.rs:54`).
 
 2026-12-26 sweep: left: criterion 1 is unticked: the messages are set on the model (`program_ui.message`, tests such as `menu_actions.rs`) but no UI code reads them for drawing (grep of `crates/nord-gui/src/modern_ui` and `crates/nord-plugin/src`). Also open: the Output / MIDI menu pages and labels (criterion 3).
+
+2026-12-26 (W20): the Modern UI draws `program_ui.message` as its footer toast (`overlays/fw_message.rs`); `Piano not found`, `Sample not found` and `Please wait...` are reachable there. Criterion 1 stays open: the Modern UI has no control that raises the Paste / Swap / `Are you sure?` messages. Output page titles and MIDI pages 2 and 7 use firmware wording. Criterion 3 stays open: one item per source (`Organ Output Channel` with a `Global` / `Per Program` value) is not adopted, to keep host ids.
