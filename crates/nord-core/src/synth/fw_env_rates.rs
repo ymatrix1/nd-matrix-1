@@ -5,12 +5,13 @@
 //! (`0x12720F..0x127281`) stores for each signed index -64..64 (top byte of an ADR strip word),
 //! `docs/research/synth-stage-equations.md` section 7. Index `i` is at array position `i + 64`.
 //!
-//! VERIFIED: every word equals the CSV value (test `tables_equal_the_research_csv`); the CSV is
-//! a sweep of the oracle pass (3 passes per index, coefficient words read from `DM(0xC0E21..)`).
+//! EMPIRICAL (superseded, not the firmware's settled words): every word equals the CSV value
+//! (test `tables_equal_the_research_csv`, a transcription check); the CSV is a sweep of the oracle
+//! pass (3 passes per index, coefficient words read from `DM(0xC0E21..)`).
 //! STALE (D212): 3 passes is before the installer's 16-pass refresh, so 104 of 129 indexes are off
 //! by more than 2 percent (attack up to 2.56 times, `1 - a` of decay / release up to 2 times too
-//! high). The settled tables are in `fw_env_settled.rs`; this file stays the default until the
-//! owner approves the flip (`DEFAULT_TABLES`).
+//! high). The settled tables are in `fw_env_settled.rs` and are the engine default since D1314a;
+//! these stay for `--legacy-synth-settled-rates`.
 
 pub(super) const ATTACK_BITS: [u32; 129] = [
     0x3dbcbf3f, 0x3dbcbf3f, 0x3dbcbf3f, 0x3dbcbf3f, 0x3dbcbf3f, 0x3dbcbf3f, 0x3cf7e188, 0x3cf7e188,
@@ -79,8 +80,8 @@ pub(super) fn lookup(table: &[u32; 129], index: f32) -> f32 {
 
 /// Attack coefficient for a (fractional) index in -64..=64 (one table for all three attack words).
 ///
-/// VERIFIED at integer indexes (CSV words); linear interpolation between them is ASSUMED (the
-/// firmware reads integer indexes only). Reads as the per-pass rate of a segment moving toward its
+/// EMPIRICAL (stale 3-pass sweep, see the module doc): equal to the CSV at integer indexes; linear
+/// interpolation between them is ASSUMED (the firmware reads integer indexes only). Reads as the per-pass rate of a segment moving toward its
 /// target; the segment generator is not located (`synth-stage-equations.md` section 7), so the
 /// engine does not consume it yet.
 #[inline]

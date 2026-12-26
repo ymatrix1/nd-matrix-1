@@ -79,6 +79,7 @@ impl Stage4Engine {
     /// release captures nothing, and one release ends the hold. ASSUMED: two pedals assigned
     /// Sostenuto reach the firmware as these same presses and releases (no pedal board harness).
     pub(super) fn set_sostenuto_hold(&mut self, down: bool) {
+        self.clock_sostenuto(down);
         for layer in HELD_LAYERS {
             let idx = layer as usize;
             if down {
@@ -106,6 +107,7 @@ impl Stage4Engine {
 
     /// Forgets the sostenuto capture and latch and releases the deferred notes (PANIC).
     pub(super) fn clear_pedal_holds(&mut self) {
+        self.clear_clock_hold();
         self.pedals.sost_captured = [0; 7];
         self.pedals.sost_latch = [false; 7];
         self.pedals.sost_engaged = [false; 7];

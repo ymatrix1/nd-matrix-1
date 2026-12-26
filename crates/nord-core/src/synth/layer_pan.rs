@@ -4,7 +4,7 @@
 use super::SynthLayer;
 
 /// Ends of the firmware pan range. VERIFIED: the range of `Edt_SynCom_kLayerPanSynA..C`
-/// (`docs/research/data/arm-edit-params.csv`).
+/// (`docs/research/arm-edit-params.csv`).
 pub const LAYER_PAN_MAX: i8 = 60;
 
 /// The pan position of the stored 7-bit field: two's complement, held to the panel range.

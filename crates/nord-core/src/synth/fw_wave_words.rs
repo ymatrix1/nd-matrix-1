@@ -35,7 +35,7 @@ const fn f(bits: u32) -> f32 {
 }
 
 /// VERIFIED: the words per Unison setting 0..=3 (PNO core 2 after the program load, LLE).
-/// Source `the research note` (Broken Chip / Gravity Whl layer B / Gravity
+/// Source `docs/research/wave-lle-p-words.md` (Broken Chip / Gravity Whl layer B / Gravity
 /// Whl / 70s CP Strings), checked by `the_words_equal_the_lle_capture_of_every_wave_layer`.
 /// Unison 1 comes from an ANALOG layer (same writer, no WAVETABLE layer sets it in the factory
 /// bank); unison 2 and 3 were read on WAVETABLE layers, unison 0 on seven.

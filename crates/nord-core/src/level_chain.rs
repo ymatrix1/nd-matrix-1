@@ -27,7 +27,8 @@ pub(crate) const PIANO_POST_DELAY_WORD: f32 = 2.5;
 /// The two FX core 1 records that share each synth bus (rows `2..4` and `7..9` of
 /// `DM(0xC2780 + 15 i)`), at layer fader 1.0.
 ///
-/// VERIFIED: words written by the ARM boot (boot log of six factory programs); the bus gain is
+/// VERIFIED: words written by the ARM boot (boot log of six factory programs; re-read with
+/// `tools/arm_bulk_tables.py capture` and `fx1_bus_gains.py - --boot-log`); the bus gain is
 /// their product, checked by `tools/fx1_bus_gains.py` on `sharc-org` (0.8124, image state 0.9999)
 /// and by poking each word in `lle_engine_run`; 27 of 27 sounding programs of
 /// `tools/lle_fx1_census.py` read 0.812471 to 0.812487.

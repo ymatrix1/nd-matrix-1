@@ -11,7 +11,9 @@ use super::super::hw_saw::{SAW_A, SAW_B, SAW_C};
 const NOISE_MULT: i32 = 0x0BB3_8435;
 /// VERIFIED: LCG increment `DM(0xE08C9)`.
 const NOISE_INC: i32 = 0x3619_636B;
-/// VERIFIED (image word `DM(0xB2EF9)`): initial generator state of lane x.
+/// VERIFIED (ORG core 2 image word `DM(0xB2EF9)`): initial generator state of lane x. The other
+/// synth voice DSPs differ (ORG core 1 holds 1 and 2, PNO core 2 holds 5 and 6); the engine uses
+/// the ORG core 2 seeds for every voice.
 pub const NOISE_SEED: u32 = 3;
 /// VERIFIED: the Shape Square helper amplitude `R6 = 0x3F333333`.
 const SQUARE_AMP: f32 = 0.7;

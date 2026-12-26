@@ -27,8 +27,8 @@ const FADE_C: f32 = 2.170_1;
 /// VERIFIED (listing `0x2465AA..0x246602`): gain ceiling `1 + 15 s5^2` and numerator `0.1818 / a`.
 const GAIN_CEIL: f32 = 15.0;
 const GAIN_NUM: f32 = 0.181_818;
-/// VERIFIED (listing `0x245EA6..0x245EDE`): resonance `k = max(0.98643 - 4 a, 0) s5`, level
-/// `1 - 0.85 k`.
+/// VERIFIED (listing `0x245EA6..0x245EDE`, immediates `0x3F7CAC08`, `0x40800000`, `0x3F59999A`):
+/// resonance `k = max(0.987 - 4 a, 0) s5`, level `1 - 0.85 k`.
 const RES_TOP: f32 = 0.987;
 const RES_DAMP: f32 = 0.85;
 

@@ -8,9 +8,10 @@
 use super::*;
 
 /// Default bend range of every layer.
-/// VERIFIED: "bent 2 semitones up and down" = manual p.18 (Organ) and p.23 (Piano), checked by
-/// `organ_and_piano_ignore_the_range_setting`; the Synth default is VERIFIED to match: the firmware
-/// default index 1 of [`PSTICK_RANGE_LIST`] is `2 semi`.
+/// VERIFIED (Piano): the ARM bends a piano voice by 2 semitones (`tools/arm_control_laws.py bend`,
+/// `floor((value - 8192) * 200 / 8192)` cents). VERIFIED (Synth): the firmware default index 1 of
+/// [`PSTICK_RANGE_LIST`] is `2 semi` (`arm-edit-params.csv`). EMPIRICAL (Organ): "2 semitones up
+/// and down", manual p.18; no organ bend was run on the firmware.
 pub const PSTICK_DEFAULT_RANGE: u8 = 2;
 /// VERIFIED: the Pitch Stick Range choices in menu order, `Edt_Syn_kPitchStickRange` `0..=9`
 /// (default index 1 = `2 semi`, matching the manual's "2 semitones"): the display strings

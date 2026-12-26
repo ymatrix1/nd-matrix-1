@@ -268,6 +268,8 @@ pub struct Stage4Engine {
     program_level_db: f32,
     /// The program's `MasterClockKbdSync` (`clock_sync`).
     clock_kbd_sync: u8,
+    /// Released keys the pedals hold, for the Master Clock restart (`clock_sync`).
+    clock_hold: clock_sync::ClockHold,
     /// Audio frames rendered, the age base of the synth voice pool (`voice_pool.rs`).
     synth_pool_frame: u64,
     program_gain: f32,
@@ -436,6 +438,7 @@ impl Stage4Engine {
             held_transpose: Box::new([[0; 128]; 16]),
             program_level_db: 0.0,
             clock_kbd_sync: 0,
+            clock_hold: Default::default(),
             synth_pool_frame: 0,
             program_gain: 1.0,
             volume_smoother: volume_smooth::VolumeSmoother::new(fs),

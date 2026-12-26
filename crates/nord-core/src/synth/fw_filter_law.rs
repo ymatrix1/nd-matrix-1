@@ -34,8 +34,9 @@ pub const RES_POSITION_SPAN: f32 = 128.0;
 /// VERIFIED: table position at the neutral word `w = 0` (`W28 = 0x40000000`, idle).
 pub const RES_POSITION_CENTRE: f32 = 64.0;
 
-/// VERIFIED: display Hz over the natural frequency `F atan(R) / pi` of the stage (mean 1.971,
-/// range 1.88 to 2.06 over knobs 8..116, `docs/research/data/synth-cutoff-voice-law.csv`).
+/// EMPIRICAL: display Hz over the natural frequency `F atan(R) / pi` of the stage (mean 1.971,
+/// range 1.88 to 2.06 over knobs 8..116, `docs/research/data/synth-cutoff-voice-law.csv`), a
+/// mean of a probe whose voice word adds 25 cent (D276).
 pub const DISPLAY_OVER_NATURAL: f32 = 1.971;
 /// ASSUMED and refuted by D276 (the stage runs at `2 F`): the unit of a stage rate `F`, kept so
 /// `--synth-filter-law` can reproduce older scores.

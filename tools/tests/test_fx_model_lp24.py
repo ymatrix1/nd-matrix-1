@@ -30,6 +30,16 @@ def test_smoothing_constant_is_the_firmware_one() -> None:
     assert lp.bits(lp.K) == 0x3F7DA39E
 
 
+def test_state_ulps_tells_the_smoothing_words_apart(monkeypatch) -> None:
+    case = lp.random_case(1, lp.LP)
+    frames = [left for left, _ in case["frames"]]
+    _, _, (a2, b2, *_) = lp.model(case["ctx"], frames, lp.LP)
+    oracle = {lp.CTX - 31: lp.bits(a2), lp.CTX - 27: lp.bits(b2)}
+    assert lp.state_ulps(case, oracle) == 0
+    monkeypatch.setattr(lp, "K", lp.f32(0x3F7DA3C2))  # the delay's smoothing word
+    assert lp.state_ulps(case, oracle) > 1
+
+
 def test_modes_differ_and_states_are_clipped() -> None:
     case = lp.random_case(1, lp.LP)
     frames = [0.3, -0.2, 0.5, 0.1]

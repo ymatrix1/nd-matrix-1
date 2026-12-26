@@ -18,7 +18,7 @@ const SETTLE_FRAMES: usize = 48_000;
 /// `no_reverb_ring_words`: the captured reverb words; `no_mod1_clock`: before D1314b; the others: before D1314 and D1314a). The names the D1314 ones had while off are still accepted and
 /// change nothing. `pump_clock_kbd_restart` is not offered: it acts on a key
 /// press and this harness sends none.
-pub const FX_SWITCHES: [&str; 26] = [
+pub const FX_SWITCHES: [&str; 31] = [
     "mod1_unit_calls",
     "compressor_first",
     "no_pump_clock_law",
@@ -43,6 +43,11 @@ pub const FX_SWITCHES: [&str; 26] = [
     "no_mod1_clock",
     "no_mod_call_rate",
     "no_delay_fb_unit_rate",
+    "no_delay_fb_ens",
+    "no_delay_fb_space",
+    "delay_fb_flam",
+    "no_delay_fb_vibe",
+    "no_delay_fb_chorus",
     "no_compressor_response",
     "no_mod2_fw_rate",
 ];
@@ -62,6 +67,12 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             | "delay_loop_latency"
             | "mod2_fw_rate"
             | "compressor_call_rate" => continue,
+            "delay_fb_chorus" => continue,
+            "delay_fb_vibe" => continue,
+            "delay_fb_flam" => &mut fx.delay_fb_flam,
+            "delay_fb_space" => continue,
+            "delay_fb_ens" => continue,
+
             "mod1_unit_calls" => &mut fx.mod1_unit_calls,
             "compressor_first" => &mut fx.compressor_first,
             "no_pump_clock_law" => {
@@ -119,6 +130,22 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             }
             "no_compressor_call_rate" => {
                 fx.compressor_call_rate = false;
+                continue;
+            }
+            "no_delay_fb_chorus" => {
+                fx.delay_fb_chorus = false;
+                continue;
+            }
+            "no_delay_fb_vibe" => {
+                fx.delay_fb_vibe = false;
+                continue;
+            }
+            "no_delay_fb_space" => {
+                fx.delay_fb_space = false;
+                continue;
+            }
+            "no_delay_fb_ens" => {
+                fx.delay_fb_ens = false;
                 continue;
             }
             "no_delay_fb_unit_rate" => {

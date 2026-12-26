@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 /// The vendor's Nord Stage 4 Downloads page, where the user picks the OS update for their platform
 /// (Windows `.zip`, Mac `.dmg`). We link the page, not a file, so the user downloads from the
-/// vendor themselves (`docs/LEGAL.md` section 2). VERIFIED: the page loaded and listed the v1.66
+/// vendor themselves (`docs/LEGAL.md` section 2). EMPIRICAL: the page loaded and listed the v1.66
 /// Windows and Mac updates on 2026-11-24, checked by hand in a browser (no download).
 pub const DOWNLOADS_PAGE: &str = "https://www.nordkeyboards.com/products/nord-stage-4/downloads";
 /// Shown when no update file is set.

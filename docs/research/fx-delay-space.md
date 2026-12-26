@@ -53,9 +53,13 @@ Opt-in `FirmwareFx::delay_fb_space` (`--fx-delay-fb-space`), `fx/fw_delay_space.
 
 Limits: at a host rate other than 43,402 or 86,805 Hz the delays round to whole frames; organ layers keep the engine path; the delay's feedback all-pass words that change with the type are not ported.
 
+## Default (D1592, 2026-12-26)
+
+The port is on by default; `--legacy-delay-fb-space` opts out. The firmware check was run again that day and passed. Sections above that call it opt-in describe the state before. The hardware question (is the dry note processed?) stays open.
+
 ## Implications
 
-- The port follows the firmware as emulated. It should not become a default before one hardware recording of a short note.
+- The port follows the firmware as emulated. It is the default since D1592; a hardware recording of a short note would still confirm it.
 - The structure is a few lines, so `FLAM`, `VIBE` and `ENS` may be as small. Their routines are `0x123A3E`, `0x124562`, `0x1243EF`.
 
 ## Follow-ups

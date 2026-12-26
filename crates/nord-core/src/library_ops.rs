@@ -9,7 +9,7 @@
 //!   location between them shifts by one towards the source (down when moving up the list, up
 //!   when moving down the list). Nothing is lost and no location becomes empty.
 //!
-//! Provenance: both semantics are `VERIFIED` against the manual text only (p.45-46); the hardware
+//! Provenance: both semantics are `EMPIRICAL`: the manual text only (p.45-46); the hardware
 //! behaviour at the ends of the list is `ASSUMED` to be the same as in the middle (no wrap).
 
 use std::ops::RangeInclusive;

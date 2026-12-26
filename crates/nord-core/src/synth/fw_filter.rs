@@ -198,7 +198,8 @@ impl FwCoefs {
     /// Prologue of the stage for `kind`, cutoff coefficient `r` (`>= 0`) and table position.
     ///
     /// VERIFIED: equal to `tools/synth_filter_model.py::coefficients` / `hp_scale` within float32
-    /// rounding (test `coefficients_match_the_model_words`, error in the doc of the PR); the model
+    /// rounding (test `tests_fw_filter_golden::rust_prologue_matches_the_model_words`,
+    /// relative error below 5e-6); the model
     /// uses a seed plus two Newton steps for `1 / sqrt`, this uses the exact value (relative
     /// difference about 1e-7, `synth-stage-equations.md` section 8 item 2).
     #[inline]

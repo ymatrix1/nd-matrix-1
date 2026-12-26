@@ -11,9 +11,10 @@
 //! VERIFIED: the words are those the ARM writes and the boot script holds
 //! (`tools/fx_delay_vibe.py words`), and the structure matches the routine run alone on the live
 //! oracle (`tools/fx_delay_vibe.py compare`, `docs/research/fx-delay-vibe.md`). ASSUMED on
-//! hardware: that the dry note is swept too. ASSUMED: the piano unit words on every layer (a
-//! synth unit's centre sits 2.6 % higher).
+//! hardware: that the dry note is swept too. Synth and piano units have their own sweep gain,
+//! centre and damping words; both run here at the engine rate.
 
+use super::fw_delay_analog::DelayUnit;
 use super::{DelayFeedbackFx, LayerFxChain};
 
 /// Frame rate the piano unit words belong to.
@@ -26,11 +27,31 @@ const STEP: [u32; 2] = [0x0009_C400, 0x0005_1400];
 const OFFSET: [u32; 2] = [0, 0x8000_0000];
 /// Gain of the squared phase ahead of the clip, `c[-22]`. VERIFIED.
 const SHAPE: f32 = f32::from_bits(0x3FC9_006A);
-/// Sweep gain `c[-26]`, centre `c[-25]` and damping `c[-23]` of the sections, piano unit boot
-/// script (`c[-24]`, the damping slope, is 0). VERIFIED.
-const GAIN: f32 = f32::from_bits(0x3D80_0000);
-const CENTRE: f32 = f32::from_bits(0x3D9F_F2E5);
-const DAMPING: f32 = f32::from_bits(0x3FBE_00D2);
+/// Sweep gain `c[-26]`, centre `c[-25]` and damping `c[-23]` of the sections with the frame rate
+/// they belong to (`c[-24]`, the damping slope, is 0).
+#[derive(Clone, Copy)]
+struct Words {
+    gain: f32,
+    centre: f32,
+    damping: f32,
+    rate: f32,
+}
+
+/// VERIFIED: the boot script of the piano unit (`tools/fx_delay_vibe.py`, `STATIC[4]`).
+const PIANO: Words = Words {
+    gain: f32::from_bits(0x3D80_0000),
+    centre: f32::from_bits(0x3D9F_F2E5),
+    damping: f32::from_bits(0x3FBE_00D2),
+    rate: UNIT_RATE,
+};
+
+/// VERIFIED: the boot script of the synth unit (`STATIC[0]`), at twice the DSP frame rate.
+const SYNTH: Words = Words {
+    gain: f32::from_bits(0x3D03_E426),
+    centre: f32::from_bits(0x3D24_3FE6),
+    damping: f32::from_bits(0x3FC0_EF35),
+    rate: 2.0 * UNIT_RATE,
+};
 
 /// Sweep depth `c[-27]` of `kDlyFbkAmt`: `(70 - ceil(30 v / 127)) / 128`. VERIFIED at all 128
 /// values.
@@ -79,7 +100,19 @@ impl DelayVibe {
 
     /// Pushes one frame of the delay output through the sections.
     #[inline]
-    fn process(&mut self, variation: bool, feedback: f32, fs: f32, frame: [f32; 2]) -> [f32; 2] {
+    fn process(
+        &mut self,
+        unit: DelayUnit,
+        variation: bool,
+        feedback: f32,
+        fs: f32,
+        frame: [f32; 2],
+    ) -> [f32; 2] {
+        let words = if unit == DelayUnit::Synth {
+            SYNTH
+        } else {
+            PIANO
+        };
         if !self.live {
             *self = Self {
                 due: 1.0,
@@ -97,7 +130,7 @@ impl DelayVibe {
             self.freq = std::array::from_fn(|ch| {
                 let phase = self.phase.wrapping_add(OFFSET[v] * ch as u32);
                 // The same frequency in Hz at the engine rate (small angles).
-                (CENTRE + lfo(phase) * d * GAIN) * (UNIT_RATE / fs)
+                (words.centre + lfo(phase) * d * words.gain) * (words.rate / fs)
             });
         }
         self.due += CALL_RATE / fs;
@@ -105,7 +138,7 @@ impl DelayVibe {
             let a = self.freq[ch];
             self.states[ch]
                 .iter_mut()
-                .fold(frame[ch], |x, state| section(x, state, a, DAMPING))
+                .fold(frame[ch], |x, state| section(x, state, a, words.damping))
         })
     }
 }
@@ -125,7 +158,8 @@ impl LayerFxChain {
         }
         let (variation, feedback, fs) =
             (self.delay_fx_variation, self.delay_knob(), self.sample_rate);
-        self.delay_vibe.process(variation, feedback, fs, frame)
+        self.delay_vibe
+            .process(self.delay_unit, variation, feedback, fs, frame)
     }
 }
 
@@ -140,7 +174,7 @@ mod tests {
         let last = want.iter().map(|w| w.0).max().unwrap_or(0);
         for i in 0..=last {
             let x = input(i);
-            let [l, r] = stage.process(variation, feedback, UNIT_RATE, [x, x]);
+            let [l, r] = stage.process(DelayUnit::Piano, variation, feedback, UNIT_RATE, [x, x]);
             if let Some(w) = want.iter().find(|w| w.0 == i) {
                 assert!((l - w.1).abs() <= 1e-6 * w.1.abs().max(1e-3), "{i}: {l}");
                 assert!((r - w.2).abs() <= 1e-6 * w.2.abs().max(1e-3), "{i}: {r}");
@@ -187,6 +221,42 @@ mod tests {
         );
     }
 
+    /// The model at `per_call` 4 with the synth words (`fx_delay_vibe.model`, `STATIC[0]`).
+    #[test]
+    fn a_synth_layer_runs_the_synth_unit_words() {
+        for (variation, feedback, want) in [
+            (
+                false,
+                0.0,
+                [
+                    (0, 0.450_854_15, 0.450_854_15),
+                    (3, -0.074_611_0, -0.074_611_0),
+                    (200, 0.000_428_442_7, 0.000_428_442_7),
+                ],
+            ),
+            (
+                true,
+                1.0,
+                [
+                    (0, 0.435_115_13, 0.394_944_28),
+                    (3, -0.088_795_36, -0.104_978_91),
+                    (200, -0.003_603_165, 0.006_679_257),
+                ],
+            ),
+        ] {
+            let mut stage = DelayVibe::default();
+            for i in 0..=200 {
+                let x = impulse(i);
+                let fs = 2.0 * UNIT_RATE;
+                let [l, r] = stage.process(DelayUnit::Synth, variation, feedback, fs, [x, x]);
+                if let Some(w) = want.iter().find(|w| w.0 == i) {
+                    assert!((l - w.1).abs() <= 2e-6, "{i}: {l}");
+                    assert!((r - w.2).abs() <= 2e-6, "{i}: {r}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn the_variation_runs_the_right_channel_apart() {
         check(
@@ -224,16 +294,17 @@ mod tests {
         let mut fast = DelayVibe::default();
         let mut unit = DelayVibe::default();
         for _ in 0..48_000 {
-            fast.process(false, 0.5, 48_000.0, [0.1, 0.1]);
+            fast.process(DelayUnit::Piano, false, 0.5, 48_000.0, [0.1, 0.1]);
         }
         for _ in 0..43_402 {
-            unit.process(false, 0.5, UNIT_RATE, [0.1, 0.1]);
+            unit.process(DelayUnit::Piano, false, 0.5, UNIT_RATE, [0.1, 0.1]);
         }
         let apart = fast.phase.wrapping_sub(unit.phase) as i32;
         assert!(apart.unsigned_abs() <= 2 * STEP[0], "{apart}");
         fast.park();
-        let again = fast.process(false, 0.5, 48_000.0, [0.25, 0.25]);
-        let fresh = DelayVibe::default().process(false, 0.5, 48_000.0, [0.25, 0.25]);
+        let again = fast.process(DelayUnit::Piano, false, 0.5, 48_000.0, [0.25, 0.25]);
+        let fresh =
+            DelayVibe::default().process(DelayUnit::Piano, false, 0.5, 48_000.0, [0.25, 0.25]);
         assert_eq!(again, fresh);
     }
 
@@ -254,10 +325,11 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         let plain = render(false, DelayFeedbackFx::Off);
+        let c_unit = LayerFxChain::new_native(48_000.0).delay_unit;
         let mut stage = DelayVibe::default();
         let want: Vec<[f32; 2]> = plain
             .iter()
-            .map(|&f| stage.process(false, 0.5, 48_000.0, f))
+            .map(|&f| stage.process(c_unit, false, 0.5, 48_000.0, f))
             .collect();
         let got = render(true, DelayFeedbackFx::Vibe);
         assert_eq!(got, want);
@@ -283,6 +355,6 @@ mod tests {
             assert!(!c.delay_vibe_active());
             assert_eq!(c.process_delay_vibe([0.3, -0.3]), [0.3, -0.3]);
         }
-        assert!(!LayerFxChain::new_native(48_000.0).firmware_fx.delay_fb_vibe);
+        assert!(LayerFxChain::new_native(48_000.0).firmware_fx.delay_fb_vibe);
     }
 }

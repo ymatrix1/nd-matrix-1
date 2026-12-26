@@ -30,8 +30,8 @@ fn fingerprint<F: Fp>(mut l: Leslie<F>, calls: usize) -> u64 {
 
 #[test]
 fn the_single_precision_path_keeps_its_output_bits_for_every_ring() {
-    // VERIFIED: hashes of the executor with the linear window scan (the commit before the page
-    // table), 20,000 calls of 4 words each.
+    // Regression pin, port against port (not firmware evidence): hashes of the executor with the
+    // linear window scan (the commit before the page table), 20,000 calls of 4 words each.
     for (ring, want) in [
         (RingAdvance::ADVANCE, 0xaa5f_be14_c945_6967u64),
         (RingAdvance::PASS_RESET8, 0x0dbe_fd3b_e333_9e3b),

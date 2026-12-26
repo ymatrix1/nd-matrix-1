@@ -263,8 +263,8 @@ impl FwMod1Stage {
     }
 }
 
-/// VERIFIED: sine polynomial `a1 a3 a5` of the FX image (static DM, core 1 `0xC151D..0xC151F`
-/// and `0xC15CB..`), 1.57033, -0.641942, 0.0716143.
+/// VERIFIED: sine polynomial `a1 a3 a5` of the FX image (static DM, core 1 `0xC151D..0xC151F`,
+/// one of many copies): 1.57033, -0.641942, 0.0716143.
 const POLY: [u32; 3] = [0x3FC9_0069, 0xBF24_5655, 0x3D92_AA8A];
 /// VERIFIED: smoothing coefficient 0.99078 = `0x3F7DA3C2`, the same word as the delay's `K`.
 const K_WORD: u32 = 0x3F7D_A3C2;
