@@ -176,3 +176,14 @@ fn the_transpose_chip_includes_the_programs_transpose() {
     app.frame(vec![]);
     app.text("+3 st");
 }
+
+#[test]
+fn a_firmware_message_is_painted_as_the_footer_toast() {
+    let mut app = App::new(1600.0, 950.0);
+    app.state.program_ui.set_message("Piano not found");
+    app.frame(vec![]);
+    app.frame(vec![]);
+    let toast = app.text("Piano not found");
+    assert!(toast.right() <= 1600.0 && toast.bottom() <= 950.0);
+    assert!(app.state.program_ui.message.is_none());
+}
