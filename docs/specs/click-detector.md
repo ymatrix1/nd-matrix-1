@@ -33,7 +33,7 @@ Rendered at 48 kHz from a fresh engine each. A finding is named after the last s
 | Where | Command |
 |---|---|
 | CI, synthetic sounds, ratchet on the counts | `cargo test --release -p nord-core --test click_stress -- --nocapture` |
-| Factory bank (local) | `cargo run --release -p nord-tools --bin click_sweep -- <bank.ns4b> [--skip N] [--limit N] [--only S] [--legacy-output-limiter]` |
+| Factory bank (local) | `cargo run --release -p nord-tools --bin click_sweep -- <bank.ns4b> [--skip N] [--limit N] [--only S] [--legacy-... opt-outs]`; `NS4_WAVE_TABLES` as for `program_sweep` |
 
 The bank does not fit in one process on a 16 GB host: run it in chunks of 8 (`--skip`, `--limit`).
 

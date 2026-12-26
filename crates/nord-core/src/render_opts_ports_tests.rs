@@ -496,16 +496,18 @@ fn eq_synth_words_is_off_by_default_and_reaches_every_fx_chain() {
 }
 
 #[test]
-fn compressor_call_rate_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.compressor_call_rate);
-    let o = FirmwareOptions::from_args(&args(&["--fx-compressor-call-rate"])).unwrap();
-    assert!(o.fx.compressor_call_rate && o.summary().contains("fx-compressor-call-rate"));
+fn compressor_call_rate_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.compressor_call_rate);
+    assert!(!FirmwareOptions::legacy_all().fx.compressor_call_rate);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-compressor-call-rate"])).unwrap();
+    assert!(!o.fx.compressor_call_rate);
+    assert!(o.summary().contains("legacy-compressor-call-rate"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
     assert!(e
         .fx_chains
         .iter()
-        .all(|c| c.firmware_fx.compressor_call_rate));
+        .all(|c| !c.firmware_fx.compressor_call_rate));
 }
 
 #[test]

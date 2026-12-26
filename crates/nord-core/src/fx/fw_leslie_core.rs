@@ -57,6 +57,9 @@ pub(super) const LIMIT: u32 = 0xB2F21;
 pub(super) const SPEED_WORDS: [u32; 3] = [0xB2F25, 0xB2F26, 0xB2FA1];
 /// VERIFIED (ARM capture, `docs/research/organ-preamp-search.md` s10): drive words, all `v / 127`.
 pub(super) const DRIVE_WORDS: [u32; 4] = [0xB2F2D, 0xB2F2E, 0xB2F31, 0xB2F32];
+/// VERIFIED (ARM capture, `docs/research/leslie-close-mic.md`): the two Mic Distance words,
+/// `Edt_OrgCom_kLeslieMicDistance_revB` (`0xE0`) as `f32`, 0.0 or 1.0.
+pub(super) const MIC_WORDS: [u32; 2] = [0xB2F8A, 0xB2F8B];
 pub(super) const MAX_WINDOWS: usize = 24;
 /// Marks a word outside every window in the direct address table.
 pub(super) const NO_SLOT: u32 = u32::MAX;
@@ -313,6 +316,13 @@ impl<F: Fp> Core<F> {
     /// PNO core 1, `docs/research/organ-preamp-search.md` s10).
     pub(super) fn set_drive_words(&mut self, w: u32) {
         for a in DRIVE_WORDS {
+            self.wr(a, w);
+        }
+    }
+
+    /// Sets the two Mic Distance words (`0xB2F8A`, `0xB2F8B`).
+    pub(super) fn set_mic_words(&mut self, w: u32) {
+        for a in MIC_WORDS {
             self.wr(a, w);
         }
     }

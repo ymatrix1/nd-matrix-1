@@ -32,13 +32,13 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.753126,
-        0.156613,
+        0.755850,
+        0.157078,
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
         // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
         // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
-        // set (D1486).
-        "64caadf811e31167e6689cb797440addc3d58c32c6d0583f4661f9481548547f",
+        // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
+        "359985fb0600e92465ee69137334758ba88944527c371d213a28602d4e04f1f9",
     ),
     (
         "synth",
@@ -64,18 +64,18 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "fx",
         800000,
-        0.995147,
-        0.194625,
+        0.997823,
+        0.201054,
         // D1314, D1330 and D1314b (compressor Fast words, firmware reverb words, the compressor's
         // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release. The output
         // limiter (on by default) acts in this sweep, the only segment that goes over full scale.
-        "7ce43d41500870711969043026e67c7dd67f1d6c9ebf0a7d02e58cc8c7e707d1",
+        "f9d307d2fe11a15f852601795e278d08384bcbda1d46d87ecbb41c8b6f6cf37c",
     ),
 ];
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
 /// release for the output limiter.
-const WHOLE: &str = "0e86803e0043ddd1055f66b3e0a9b1f1ac249f0034ae01f265049e0ed43b99d0";
+const WHOLE: &str = "0e8317a1f1c9e2a08c6aaab53a865a32d4674a6bda0a2597da050b821f874b81";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

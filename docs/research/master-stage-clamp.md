@@ -74,6 +74,21 @@ Commands: `python tools/ns4_dsp_images.py target/fw_unpacked/bank0_CODE.bin --ou
 
 `MasterBus::hard_clip` (`fx/master.rs`) is applied to Sub outputs 3-4 in `engine/mix.rs`. The default route is Main 1-2, so the default render and `render_hash` do not move; the change is visible only with a Sub route. Test `engine::mix::tests::sub_outputs_hard_clip_at_full_scale_like_the_main_pair` fails without the change (peak 189.7) and passes with it.
 
+## 8. The smoothers of the master level word and of the CC7 gates (2026-12-26, D1586)
+
+Master stage (FX core 1, OS v1.66, short word `0x245098..0x2450c8`): it reads the target `DM(0xB6518)` (the panel Master Level word) and the state `DM(0xB651B)`, forms `0.005 * target + 0.995 * state` (constant `0x3F7EB852`) and writes it back, once per pass.
+
+MIDI `CC7` does not write that word ([fx1-stage-gains](fx1-stage-gains.md) finding 5). It writes the gate targets `DM 0xC2893/4` and `0xC28A2/3` ([arm-control-laws](arm-control-laws.md) s3). Each gate unit (`0xC2892`: source, targets L R, states L R, coefficients L R) is smoothed by the gate stage `0x244C7A` with its own coefficient, image word `0x3F7EB851`.
+
+| Passes after a unit step | master state `DM(0xB651B)` | CC7 gate state `DM(0xC2895)` | `1 - 0.995^n` |
+|---|---|---|---|
+| 1 | 0.00500 | 0.00500 | 0.00500 |
+| 2 | 0.00998 | 0.00998 | 0.00998 |
+| 101 | 0.3973 | 0.3973 | 0.3972 |
+| 1001 | 0.99337 | 0.99337 | 0.99336 |
+
+VERIFIED: `sharc-fxlive core1_sram.bin --core 1 --passes N --msg 0xC2893=f1.0 --dump 0xC2892:12` (and `0xB6518` / `0xB651B:1`). At 21,701 passes a second the time constant is 9.2 ms. The engine uses the CC7 gate law.
+
 ## Implications
 
 - No limiter, no soft clip, no change to the default render: nothing in the firmware supports one (D338).
