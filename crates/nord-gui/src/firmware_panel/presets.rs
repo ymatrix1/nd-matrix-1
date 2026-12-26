@@ -129,6 +129,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_knob_words = src.synth_knob_words;
             dst.synth_arp_range_law = src.synth_arp_range_law;
             dst.synth_fw_voice_pool = src.synth_fw_voice_pool;
+            dst.synth_sample_zone_octave = src.synth_sample_zone_octave;
             dst.synth_unison_weights = src.synth_unison_weights;
             dst.synth_settled_rates = src.synth_settled_rates;
             dst.synth_vibrato_law = src.synth_vibrato_law;

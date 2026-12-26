@@ -87,7 +87,7 @@ fn firmware_law_takes_the_entry_of_the_key_with_the_octave() {
 }
 
 /// The root key of the zone a new voice plays, on three zones an octave apart.
-fn zone_root_at_octave(fw: bool, note: u8, octave: i8) -> u8 {
+fn zone_root_at_octave(fw: bool, zone_octave: bool, note: u8, octave: i8) -> (u8, f64) {
     let pcm: Vec<f32> = (0..512).map(|i| (i as f32 / 32.0).sin()).collect();
     let mut sound = SynthSampleSound::new_synthetic("Zones", 60, &pcm, 48_000.0, None, 0);
     let zone = sound.zones[0].clone();
@@ -101,23 +101,46 @@ fn zone_root_at_octave(fw: bool, note: u8, octave: i8) -> u8 {
         .collect();
     let mut s = SynthLayer::new(48_000.0);
     s.osc_mode = SynthOscMode::Sample;
-    s.sample_pitch_fw = fw;
+    (s.sample_pitch_fw, s.sample_zone_octave) = (fw, zone_octave);
     s.octave_offset = octave;
     s.load_sample(Some(Arc::new(sound)));
     s.note_on(note, 100);
-    s.sample_voice_steps()[0].root_key
+    let step = s.voices[0].sample_step;
+    (s.sample_voice_steps()[0].root_key, step)
 }
 
 #[test]
-fn the_layer_octave_picks_the_zone_only_with_the_firmware_law() {
+fn the_layer_octave_picks_the_zone_by_default_as_the_arm_does() {
     for oct in [-1i8, 0, 1] {
-        assert_eq!(zone_root_at_octave(false, 60, oct), 60, "oct {oct}");
         let want = (60 + 12 * i16::from(oct)) as u8;
-        assert_eq!(zone_root_at_octave(true, 60, oct), want, "oct {oct}");
+        for fw in [false, true] {
+            assert_eq!(zone_root_at_octave(fw, true, 60, oct).0, want, "{fw} {oct}");
+        }
+        // the legacy choice: the struck key
+        assert_eq!(
+            zone_root_at_octave(false, false, 60, oct).0,
+            60,
+            "oct {oct}"
+        );
     }
     // the shifted key stays a MIDI key
-    assert_eq!(zone_root_at_octave(true, 126, 2), 72);
-    assert_eq!(zone_root_at_octave(true, 1, -2), 48);
+    assert_eq!(zone_root_at_octave(true, true, 126, 2).0, 72);
+    assert_eq!(zone_root_at_octave(true, true, 1, -2).0, 48);
+}
+
+#[test]
+fn the_shifted_zone_keeps_the_sounding_pitch() {
+    for oct in [-1i8, 1] {
+        let (old_root, old) = zone_root_at_octave(false, false, 60, oct);
+        let (new_root, new) = zone_root_at_octave(false, true, 60, oct);
+        assert_ne!(old_root, new_root);
+        // pitch = zone root + 12 log2(step)
+        let pitch = |root: u8, step: f64| f64::from(root) + 12.0 * step.log2();
+        assert!(
+            (pitch(old_root, old) - pitch(new_root, new)).abs() < 1e-9,
+            "{oct}"
+        );
+    }
 }
 
 #[test]

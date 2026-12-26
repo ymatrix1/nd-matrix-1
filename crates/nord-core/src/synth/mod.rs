@@ -788,6 +788,13 @@ pub struct SynthLayer {
     /// [`SYNTH_POOL_VOICES`] slots, of which [`Self::voice_limit`] are used (heap: see
     /// `uni_stages`).
     voices: Vec<SynthVoice>,
+    /// A new `SAMPLES` voice picks its zone by the key with the layer Octave Shift (D0000).
+    /// `false` picks by the struck key (`--legacy-synth-sample-zone-octave`). The pitch is the
+    /// same either way; `sample_pitch_fw` always takes the shifted key.
+    ///
+    /// VERIFIED (run): the ARM picks the zone by that key, `docs/research/sample-pitch-census.md`
+    /// s4 (`tools/sample_pitch_census.py`, 921 of 922 plain voices on the same zone).
+    pub sample_zone_octave: bool,
     /// The ARM's shared voice pool, on by default (`--legacy-synth-voice-pool` turns it off).
     /// Set with [`Self::set_fw_voice_pool`].
     pub(crate) fw_voice_pool: bool,
@@ -844,6 +851,7 @@ impl SynthLayer {
             arp_firmware_walk: false,
             arp_range_law: false,
             fw_voice_pool: false,
+            sample_zone_octave: false,
             knob_words: false,
             arp_accent_law: false,
             arp_firmware_gate: false,
@@ -1040,6 +1048,7 @@ impl SynthLayer {
 
             voices: vec![SynthVoice::default(); SYNTH_POOL_VOICES],
             fw_voice_pool: true,
+            sample_zone_octave: true,
             age_frame: 0,
             age_in_render: false,
             uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],
