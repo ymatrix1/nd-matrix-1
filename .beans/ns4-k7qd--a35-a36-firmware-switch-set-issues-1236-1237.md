@@ -1,7 +1,7 @@
 ---
 # ns4-k7qd
 title: 'A:35 and A:36: flip the firmware synth switches they need (issues 1236, 1237)'
-status: todo
+status: in-progress
 type: task
 priority: high
 created_at: 2026-12-26T09:00:00Z
@@ -24,4 +24,4 @@ The two reported programs sound like the firmware by default.
 The four switches of PR 1595.
 
 ## Summary of Changes
-None yet.
+`stage-unison` compared over the factory bank and proposed as default with an OS update file ([stage-unison-default](../docs/research/stage-unison-default.md)). `fw-lfo-gen`, `oracle-rows` and `fw-cutoff` open.

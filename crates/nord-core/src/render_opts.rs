@@ -789,8 +789,12 @@ pub struct FirmwareOptions {
     pub synth_vibrato_law: bool,
     /// `SynthLayer::mono_return_law` (Mono returns to the last key). On by default since D1314b.
     pub synth_mono_return_law: bool,
-    /// `--synth-stage-unison`: `SynthLayer::stage_unison`.
+    /// `SynthLayer::stage_unison`. On by default since D1666 with a readable OS update file (the
+    /// voices' start phases); `--synth-stage-unison` turns it on without one.
     pub synth_stage_unison: bool,
+    /// `--legacy-synth-stage-unison` / `--legacy-all`: the file does not switch
+    /// `synth_stage_unison` on.
+    pub legacy_synth_stage_unison: bool,
     /// `--synth-unison-sync`: `SynthLayer::unison_sync` (analog unison voices start in phase).
     pub synth_unison_sync: bool,
     /// `--synth-layer-pan`: `SynthLayer::layer_pan_law` (the program's synth layer pan is heard).
@@ -1048,6 +1052,7 @@ impl Default for FirmwareOptions {
             synth_mono_return_law: true,
             synth_vibrato_law: true,
             synth_stage_unison: false,
+            legacy_synth_stage_unison: false,
             synth_unison_sync: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
@@ -1139,6 +1144,7 @@ impl FirmwareOptions {
             synth_mono_return_law: false,
             synth_vibrato_law: false,
             synth_stage_unison: false,
+            legacy_synth_stage_unison: true,
             synth_unison_sync: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
@@ -1320,6 +1326,7 @@ impl FirmwareOptions {
             synth_mono_return_law: true,
             synth_vibrato_law: true,
             synth_stage_unison: false,
+            legacy_synth_stage_unison: false,
             synth_unison_sync: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
@@ -1746,7 +1753,22 @@ impl FirmwareOptions {
         o.synth_fw_voice_pool |= has("--synth-fw-voice-pool");
         o.synth_mono_return_law |= has("--synth-mono-return-law");
         o.synth_vibrato_law |= has("--synth-vibrato-law");
-        o.synth_stage_unison |= has("--synth-stage-unison");
+        if has("--legacy-synth-stage-unison") {
+            o.synth_stage_unison = false;
+            o.legacy_synth_stage_unison = true;
+        }
+        o.synth_stage_unison |= has("--synth-stage-unison")
+            || crate::render_opts_organ_click::default_with_image(
+                o.legacy_synth_stage_unison,
+                wave_tables_env,
+                || {
+                    matches!(
+                        crate::synth::load_start_phases(wave_tables_env),
+                        Ok(Some(_))
+                    )
+                },
+            )
+            .is_some();
         o.synth_unison_sync |= has("--synth-unison-sync");
         o.synth_layer_pan |= has("--synth-layer-pan");
         if o.synth_stage_unison {
@@ -3053,6 +3075,9 @@ impl FirmwareOptions {
         }
         if self.synth_layer_pan {
             parts.push("layer-pan".into());
+        }
+        if self.legacy_synth_stage_unison {
+            parts.push("legacy-synth-stage-unison".into());
         }
         if self.synth_fw_shape {
             parts.push("fw-shape".into());
