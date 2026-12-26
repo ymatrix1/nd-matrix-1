@@ -24,6 +24,7 @@ pub mod presets;
 pub mod program_file;
 pub mod program_flags;
 pub mod program_perf;
+pub mod program_switches;
 mod program_transpose;
 pub mod sample;
 pub mod sample_style;

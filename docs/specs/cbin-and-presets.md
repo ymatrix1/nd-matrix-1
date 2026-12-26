@@ -187,6 +187,8 @@ ns4 inspect patch.ns4p --json
 python tools/ns4_inspect.py patch.ns4p --decode
 ```
 
+`--to-ns4p` (`ProgramDecoded::import_cbin_file`, `cbin/program_switches.rs`) writes the stored switches that no section `pack` writes: the seven layer keyboard zones, the three Synth SUSTPED bits, KB Hold, the pitch stick switches and ranges, and Master Clock Keyboard Sync. JSON holds only the modelled fields, so without a template every other stored bit is zero. `--template orig.ns4p` keeps them: only what differs between the template's decode and the JSON is written over the template, and an unedited export comes back byte-identical (tests in `cbin/program_switches.rs`). `scene_1_mask` and `scene_2_mask` are derived on decode from the section and layer enables; editing them in JSON changes nothing, edit the enables.
+
 ### 4.3 Engine export: `.ns4p` store and Live slots
 
 Code: `engine/program_export.rs`, `cbin/program_file.rs`, `store_cli.rs`.

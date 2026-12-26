@@ -13,6 +13,16 @@ impl ProgramDecoded {
     /// category and the 18 reserved bytes). The checksum is kept when the payload is unchanged,
     /// so an unedited program re-encodes to the identical file.
     pub fn to_cbin_file_like(&self, template: &CbinFile) -> Result<CbinFile, CbinError> {
+        self.encode_like(template, &Self::from_cbin_file(template)?)
+    }
+
+    /// [`Self::to_cbin_file_like`] with `base`, the program `self` was edited from: only what
+    /// differs between their encodings is written over the template.
+    pub(super) fn encode_like(
+        &self,
+        template: &CbinFile,
+        base: &Self,
+    ) -> Result<CbinFile, CbinError> {
         let mut file =
             self.to_cbin_file(template.header.bank_index, template.header.location_index)?;
         let mut header = template.header.clone();
@@ -22,7 +32,6 @@ impl ProgramDecoded {
         // The decoders collapse some raw values (OQ31): merge per field, so a field changes only
         // where the encoding of `self` differs from the encoding of the program decoded from the
         // template (AGENTS.md rule 5; same rule as `SectionPreset::to_file_like`).
-        let base = Self::from_cbin_file(template)?;
         let (base, fields) = base.payload_with_fields()?;
         let (new, _) = self.payload_with_fields()?;
         if base.len() == template.payload.len() && new.len() == base.len() {

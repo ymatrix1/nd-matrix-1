@@ -18,11 +18,11 @@ pub const SYNTH_LAYERS: usize = 3;
 /// VERIFIED (order and width): `tools/ns4_fw_order_check.py` (`Edt_Syn_kSustainEnable`, 71, 1).
 /// EMPIRICAL (position): 381 / 383 / 383 of the 384 factory programs store 1 there, the firmware
 /// default, `tools/synth_sustped.py`.
-const SUSTAIN_BIT: usize = 71;
+pub(super) const SUSTAIN_BIT: usize = 71;
 
 /// `(payload byte offset of the synth section, bit offset of each layer block)`.
-const SECTION: usize = 327;
-const BLOCKS: [usize; SYNTH_LAYERS] = [248, 656, 1064];
+pub(super) const SECTION: usize = 327;
+pub(super) const BLOCKS: [usize; SYNTH_LAYERS] = [248, 656, 1064];
 
 /// Firmware default of `Edt_Syn_kSustainEnable`. VERIFIED: `arm-edit-params.csv` (min 0, max 1,
 /// default 1).
