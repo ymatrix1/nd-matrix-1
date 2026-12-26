@@ -10,21 +10,21 @@ use super::bitstream::BitReader;
 use super::container::CbinError;
 
 /// Payload byte offset of the organ, piano and synth sections.
-const ORGAN: usize = 45;
-const PIANO: usize = 180;
-const SYNTH: usize = 327;
+pub(super) const ORGAN: usize = 45;
+pub(super) const PIANO: usize = 180;
+pub(super) const SYNTH: usize = 327;
 
 /// VERIFIED: the firmware recall holds the value read at these bits for the programs of
 /// `docs/research/data/program-performance-recall.json` (`tools/arm_program_perf.py`). The layout
 /// is the `Buffer_kOrgCom` / `kPno` / `kSynCom` / `kSynLay` field order of `bank0_CODE.bin` with the
 /// widths of `arm-edit-params.csv`.
-const ORGAN_PSTICK_BIT: usize = 76;
-const PIANO_PSTICK_BITS: [usize; 2] = [104 + 16, 200 + 16];
-const SYNTH_HOLD_COMMON_BIT: usize = 207;
-const SYNTH_BLOCKS: [usize; 3] = [248, 656, 1064];
-const BLOCK_PSTICK: usize = 66;
-const BLOCK_RANGE: usize = 67;
-const BLOCK_HOLD: usize = 134;
+pub(super) const ORGAN_PSTICK_BIT: usize = 76;
+pub(super) const PIANO_PSTICK_BITS: [usize; 2] = [104 + 16, 200 + 16];
+pub(super) const SYNTH_HOLD_COMMON_BIT: usize = 207;
+pub(super) const SYNTH_BLOCKS: [usize; 3] = [248, 656, 1064];
+pub(super) const BLOCK_PSTICK: usize = 66;
+pub(super) const BLOCK_RANGE: usize = 67;
+pub(super) const BLOCK_HOLD: usize = 134;
 
 /// The stored switches, layer order A, B (, C).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
