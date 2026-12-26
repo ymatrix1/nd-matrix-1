@@ -2,6 +2,7 @@
 
 use super::AudioCommand;
 use nord_core::engine::Stage4Engine;
+use nord_core::midi_clock::{CLOCK_BPM_MAX, CLOCK_BPM_MIN};
 use nord_core::organ::ScannerMode;
 
 /// Applies a single `AudioCommand` to the `Stage4Engine` and `master_vol`.
@@ -75,7 +76,7 @@ pub fn apply_audio_command(cmd: AudioCommand, engine: &mut Stage4Engine, master_
         }
         AudioCommand::ClockTempo(bpm) => {
             if bpm.is_finite() {
-                engine.master_clock.bpm = bpm.clamp(30.0, 300.0);
+                engine.master_clock.bpm = bpm.clamp(CLOCK_BPM_MIN, CLOCK_BPM_MAX);
             }
         }
         AudioCommand::ExternArp(on) => engine.set_extern_arp(on),

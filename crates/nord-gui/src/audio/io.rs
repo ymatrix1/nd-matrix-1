@@ -119,7 +119,7 @@ fn refresh_midi(
         Some(i) => {
             println!("[MIDI] Connecting to port: {}", names[i]);
             let (h, k) = (handle.clone(), Arc::clone(active_keys));
-            let mut clock = MidiClockFollower::default();
+            let mut clock = MidiClockFollower::from_env();
             match midi_in.connect(
                 &ports[i],
                 "nd-matrix-1-input",

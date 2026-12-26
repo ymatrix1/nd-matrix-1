@@ -3,6 +3,7 @@
 use super::fw_delay_analog;
 use super::fw_delay_fb::{design_rate, SendMatrix};
 use super::*;
+use crate::midi_clock::{CLOCK_BPM_MAX, CLOCK_BPM_MIN};
 use crate::phase_wrap::wrap_pos;
 
 impl LayerFxChain {
@@ -20,7 +21,7 @@ impl LayerFxChain {
             return samples.clamp(1.0, (DELAY_LINE_LEN - 8) as f32);
         }
         let target_ms = if self.delay_clock_sync {
-            let beat_ms = 60_000.0 / bpm.clamp(30.0, 300.0);
+            let beat_ms = 60_000.0 / bpm.clamp(CLOCK_BPM_MIN, CLOCK_BPM_MAX);
             let mut beats = self
                 .delay_sync_beats
                 .unwrap_or_else(|| self.delay_subdivision.beats());
