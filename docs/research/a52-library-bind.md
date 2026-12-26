@@ -124,6 +124,27 @@ SMP refill is `descriptors 1, placed 1, rec11 28271` in all four rows, so the de
 
 **Not claimed.** The gate write through `--dsp-message` is a diagnostic intervention, not firmware behaviour. Why only the first key creates a descriptor is open. The SPORT3B route and frame slot order are ASSUMED (see [lle-engine](../specs/lle-engine.md)). Programs other than A:52 were not run.
 
+## 7. Why the A:52 note was silent: it came after the gate closed (2026-12-26)
+
+The configurations A and B of section 6 bind at tick 0 or 900 and play at tick 4,800. A select opens the layer's gate and the ARM job closes it about 1,080 ticks later ([smp-gate-job](smp-gate-job.md)), so both notes met a closed gate. With the note inside the open window the note is audible with **no** gate write (EMPIRICAL, one run per row, `main` at `5a650d32`; A:52 `Stereo Wah Clav` EEPROM, Clavinet D6 as layer A, assumed routing, note 60 velocity 100, note off 1,000 ticks later, probe `smp:0xB2000:40`):
+
+| Bind tick | Note tick | SMP ring peak | Host peak |
+|---:|---:|---:|---:|
+| 0 | 4,800 | 0.000000 | 0.000000 |
+| 900 | 4,800 | 0.000000 | 0.000000 |
+| 900 | 1,000 | 0.094942 | 0.081207 |
+| 0 | 500 (after the boot job closed the gate at about tick 418) | 0.005234 | 0.001068 |
+
+Section 6 measured an SMP peak of 0.094947 for the same note with the six word gate write. So the sample read, the decode and the voice are not the cause of the silence. What lets a later note through on the instrument stays open (OQ50).
+
+```bash
+lle_engine_run --dir A52 --ticks 2500 --runs 1 --volume 127 --keep-boot-ports \
+  --note-on 1000:60:100 --note-off 2000:60 --library clavinet_d6.npno --npno clavinet_d6.npno \
+  --library-bind-after 900 --probe smp:0xB2000:40
+```
+
+`A52` is the census image directory with the A:52 program stored by `tools/make_program_eeprom.py`; the files come from the local factory bank (D20).
+
 ## Implications
 
 - The "library empty" blocker of the A:52 note is closed in the sense that matters for the exact path: a served library binds; the remaining silence is further down.

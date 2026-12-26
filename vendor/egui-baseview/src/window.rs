@@ -11,6 +11,8 @@ use raw_window_handle::HasRawWindowHandle;
 
 use crate::pass_gate::{ChangeProbe, PassGate};
 use crate::repaint_filter::{RepaintFilter, Surface};
+#[cfg(feature = "opengl")]
+use crate::renderer::Prepared;
 use crate::{renderer::Renderer, GraphicsConfig};
 
 pub struct Queue<'a> {
@@ -120,6 +122,7 @@ where
         window: &mut baseview::Window<'_>,
         open_settings: OpenSettings,
         graphics_config: GraphicsConfig,
+        #[cfg(feature = "opengl")] prepared: Prepared,
         mut build: B,
         update: U,
         mut state: State,
@@ -128,7 +131,13 @@ where
         B: FnMut(&egui::Context, &mut Queue, &mut State),
         B: 'static + Send,
     {
-        let renderer = Renderer::new(window, graphics_config).unwrap_or_else(|err| {
+        let renderer = Renderer::new(
+            window,
+            graphics_config,
+            #[cfg(feature = "opengl")]
+            prepared,
+        )
+        .unwrap_or_else(|err| {
             // TODO: better error log and not panicking, but that's gonna require baseview changes
             log::error!("oops! the gpu backend couldn't initialize! \n {err}");
             panic!("gpu backend failed to initialize: \n {err}")
@@ -227,7 +236,7 @@ where
     pub fn open_parented<P, B>(
         parent: &P,
         #[allow(unused_mut)] mut settings: WindowOpenOptions,
-        graphics_config: GraphicsConfig,
+        #[allow(unused_mut)] mut graphics_config: GraphicsConfig,
         state: State,
         build: B,
         update: U,
@@ -238,7 +247,12 @@ where
         B: 'static + Send,
     {
         #[cfg(feature = "opengl")]
-        if settings.gl_config.is_none() {
+        let prepared = Prepared::new(&mut graphics_config);
+        #[cfg(feature = "opengl")]
+        if prepared.copies() {
+            // The renderer brings its own context; the window must stay free of a GL pixel format.
+            settings.gl_config = None;
+        } else if settings.gl_config.is_none() {
             settings.gl_config = Some(Default::default());
         }
 
@@ -248,7 +262,16 @@ where
             parent,
             settings,
             move |window: &mut baseview::Window<'_>| -> EguiWindow<State, U> {
-                EguiWindow::new(window, open_settings, graphics_config, build, update, state)
+                EguiWindow::new(
+                    window,
+                    open_settings,
+                    graphics_config,
+                    #[cfg(feature = "opengl")]
+                    prepared,
+                    build,
+                    update,
+                    state,
+                )
             },
         )
     }
@@ -281,7 +304,16 @@ where
         Window::open_blocking(
             settings,
             move |window: &mut baseview::Window<'_>| -> EguiWindow<State, U> {
-                EguiWindow::new(window, open_settings, graphics_config, build, update, state)
+                EguiWindow::new(
+                    window,
+                    open_settings,
+                    graphics_config,
+                    #[cfg(feature = "opengl")]
+                    Prepared::default(),
+                    build,
+                    update,
+                    state,
+                )
             },
         )
     }

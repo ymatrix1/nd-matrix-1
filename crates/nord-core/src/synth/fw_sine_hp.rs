@@ -52,6 +52,16 @@ pub fn shape_sine_hp_core(t: f32, i_sy: f32, shape: f32) -> f32 {
     (w * w * w * k + y - p) * g
 }
 
+/// [`HP_COEF`] with the same corner frequency at `step` = `48000 / fs` (D1600); [`HP_COEF`]
+/// itself, bit for bit, at 48 kHz.
+pub fn coef_at(step: f32) -> f32 {
+    if step == 1.0 {
+        HP_COEF
+    } else {
+        (f64::from(HP_COEF).ln() * f64::from(step)).exp() as f32
+    }
+}
+
 /// The one-pole output high pass of the stage (state: previous input and output).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct OutputHighPass {
@@ -63,7 +73,13 @@ impl OutputHighPass {
     /// One sample through `y = (x - x_prev) + c y_prev`.
     #[inline]
     pub fn process(&mut self, x: f32) -> f32 {
-        let y = (x - self.x1) + HP_COEF * self.y1;
+        self.process_with(x, HP_COEF)
+    }
+
+    /// [`Self::process`] with the coefficient of another sample rate ([`coef_at`]).
+    #[inline]
+    pub fn process_with(&mut self, x: f32, c: f32) -> f32 {
+        let y = (x - self.x1) + c * self.y1;
         self.x1 = x;
         self.y1 = y;
         y
@@ -114,5 +130,13 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_coefficient_keeps_its_corner_across_rates() {
+        assert_eq!(coef_at(1.0).to_bits(), HP_COEF.to_bits());
+        // two samples at 96 kHz decay as one at 48 kHz
+        let half = coef_at(0.5);
+        assert!((half * half - HP_COEF).abs() < 1e-6, "{half}");
     }
 }
