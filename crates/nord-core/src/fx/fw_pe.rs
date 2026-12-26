@@ -125,6 +125,8 @@ impl<M: Mem> Pe<M> {
     }
 
     /// Applies the effects of one instruction (all values were computed before the call).
+    /// Inlined so that each call site's constant effect list compiles to its plain moves.
+    #[inline(always)]
     pub(super) fn apply(&mut self, effs: &[Eff]) {
         for e in effs {
             match *e {

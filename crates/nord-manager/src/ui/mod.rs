@@ -5,8 +5,11 @@
 //! are in the submodules.
 
 mod banks;
+mod duplicates;
 mod jobs;
 mod libraries;
+mod meters;
+mod sound_folder;
 mod text;
 mod top_bar;
 
@@ -15,6 +18,7 @@ use crate::library::Library;
 use crate::plan::{Plan, SlotId};
 use eframe::egui::{self, Color32};
 use jobs::Job;
+use nord_core::cbin::SoundFolder;
 use std::path::{Path, PathBuf};
 use text::{count, is_backup, is_openable};
 
@@ -27,6 +31,15 @@ const CHANGED: Color32 = Color32::from_rgb(234, 179, 8);
 const SELECTED: Color32 = Color32::from_rgb(34, 211, 238);
 /// Errors in the status line (red).
 const ERROR: Color32 = Color32::from_rgb(248, 113, 113);
+
+/// What the centre of the window shows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum View {
+    #[default]
+    Banks,
+    SoundFolder,
+    Duplicates,
+}
 
 /// The state of the window.
 #[derive(Default)]
@@ -50,6 +63,9 @@ pub struct ManagerApp {
     status: String,
     error: Option<String>,
     job: Option<Job>,
+    /// The sound folder opened last.
+    folder: Option<SoundFolder>,
+    view: View,
 }
 
 impl ManagerApp {
@@ -61,8 +77,13 @@ impl ManagerApp {
         }
     }
 
-    /// Opens a backup or bundle; the first `.ns4b` becomes the base of the plan.
+    /// Opens a backup or bundle (the first `.ns4b` becomes the base of the plan), or a directory
+    /// as the sound folder.
     pub fn open_path(&mut self, path: &Path) {
+        if path.is_dir() {
+            self.start_scan(path);
+            return;
+        }
         if !is_openable(path) {
             self.error = Some(format!("Unsupported file type: {}", path.display()));
             return;
@@ -133,7 +154,19 @@ impl ManagerApp {
             .default_width(380.0)
             .show(ctx, |ui| self.library_panel(ui));
         egui::CentralPanel::default().show(ctx, |ui| {
-            egui::ScrollArea::both().show(ui, |ui| self.banks(ui));
+            ui.horizontal(|ui| {
+                ui.selectable_value(&mut self.view, View::Banks, "Banks");
+                ui.selectable_value(&mut self.view, View::SoundFolder, "Sound folder");
+                ui.selectable_value(&mut self.view, View::Duplicates, "Duplicates");
+            });
+            ui.separator();
+            egui::ScrollArea::both()
+                .id_salt(self.view as u8)
+                .show(ui, |ui| match self.view {
+                    View::Banks => self.banks(ui),
+                    View::SoundFolder => self.sound_folder_view(ui),
+                    View::Duplicates => self.duplicates_view(ui),
+                });
         });
     }
 }
@@ -230,5 +263,36 @@ mod tests {
         }
         app.selected = Some((3, 3));
         let _ = ctx.run(egui::RawInput::default(), |ctx| app.show(ctx));
+        // The other views, without and with a sound folder.
+        let pad = crate::sounds::fixtures::sound("nsmp", b"pad");
+        let (root, folder) = crate::sounds::fixtures::folder(
+            "ui-draw",
+            &[("Pad Z.nsmp4", &pad), ("Copy.nsmp4", &pad)],
+        );
+        for f in [None, Some(folder)] {
+            app.folder = f;
+            for view in [View::SoundFolder, View::Duplicates] {
+                app.view = view;
+                let _ = ctx.run(egui::RawInput::default(), |ctx| app.show(ctx));
+            }
+        }
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn a_directory_opens_as_the_sound_folder_in_the_background() {
+        let pad = crate::sounds::fixtures::sound("nsmp", b"pad");
+        let (root, _) = crate::sounds::fixtures::folder("ui-open-dir", &[("Pad.nsmp4", &pad)]);
+        let mut app = ManagerApp::new();
+        app.open_path(&root);
+        let ctx = egui::Context::default();
+        while app.job.is_some() {
+            app.poll_job(&ctx);
+            std::thread::yield_now();
+        }
+        assert_eq!(app.folder.as_ref().unwrap().sounds.len(), 1);
+        assert_eq!(app.view, View::SoundFolder);
+        assert!(app.status.starts_with("Sound folder"), "{}", app.status);
+        std::fs::remove_dir_all(root).ok();
     }
 }

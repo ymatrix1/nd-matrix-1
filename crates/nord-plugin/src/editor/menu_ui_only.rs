@@ -18,18 +18,6 @@ pub const UI_ONLY: &[(&str, &str)] = &[
         "midi.[345].*_?",
         "per-layer MIDI receive channel: no host parameter, the host owns the channel",
     ),
-    (
-        "midi.6.extern_?",
-        "Extern layers send MIDI out of the instrument; the plugin has no MIDI output parameters",
-    ),
-    (
-        "extern.[3-7].*",
-        "Extern bank / program / CC send values need MIDI output: no host parameter",
-    ),
-    (
-        "extern.13.*",
-        "Extern send-on-load needs MIDI output: no host parameter",
-    ),
 ];
 
 /// Glob match: `?` one character, `*` any run, `[abc]` / `[a-c]` one character of a set.
@@ -82,9 +70,10 @@ mod tests {
         assert!(!glob("midi.[345].*_?", "midi.3.organ_sect"));
         assert!(glob("extern.[3-7].*", "extern.6.cc1_b"));
         assert!(!glob("extern.[3-7].*", "extern.8.mod_wheel_a"));
+        // Extern sends have host parameters (`midi_menu_params/extern_layer.rs`).
         assert!(glob("midi.1.local_control", "midi.1.local_control"));
         assert!(!glob("midi.1.local_control", "midi.1.local_controls"));
-        assert!(ui_only_reason("extern.13.send_on_load_c").is_some());
+        assert!(ui_only_reason("extern.13.send_on_load_c").is_none());
         assert!(ui_only_reason("system.2.transpose").is_none());
     }
 }

@@ -102,6 +102,7 @@ impl SynthLayer {
         if legato_hit {
             if let Some(i) = mono_idx {
                 let v = &mut self.voices[i];
+                v.key_up = false;
                 v.note = note;
                 v.octave = octave;
                 if self.fw_vibrato_law {
@@ -121,11 +122,11 @@ impl SynthLayer {
         let limit = self.voice_limit();
         let born = self.note_age();
         let idx = mono_idx
-            // Opt-in `firmware_restrike`: the ARM gives every key strike a new voice and the old
-            // one keeps sounding (`docs/research/synth-sustped.md` s5). Arpeggiator steps are not
-            // key strikes (not settled on the ARM, s6), so they keep the default.
+            // The ARM gives every key strike a new voice and the old one keeps sounding
+            // (`docs/research/synth-voice-pool.md`): the pool and `firmware_restrike` do that.
+            // Arpeggiator steps keep the reuse, as which step takes a new voice is not settled.
             .or_else(|| {
-                (!(self.firmware_restrike && !self.arp_consumes_notes()) && !self.fw_voice_pool)
+                (self.arp_consumes_notes() || !(self.firmware_restrike || self.pooled()))
                     .then(|| {
                         self.voices[..limit]
                             .iter()
@@ -135,7 +136,7 @@ impl SynthLayer {
             })
             .or_else(|| self.voices[..limit].iter().position(|v| !v.active))
             .unwrap_or_else(|| {
-                if self.fw_voice_pool {
+                if self.pooled() {
                     return self.pool_victim().map_or(0, |(_, i)| i);
                 }
                 // Steal voice with lowest amp envelope
@@ -269,6 +270,7 @@ impl SynthLayer {
         };
         self.voices[idx] = SynthVoice {
             born,
+            key_up: false,
             active: true,
             gate: true,
             note,
@@ -378,6 +380,8 @@ mod tests {
     fn the_restrike_switch_gives_each_strike_its_own_voice() {
         for on in [false, true] {
             let mut synth = SynthLayer::new(48_000.0);
+            // the pool gives each strike a voice by itself
+            synth.set_fw_voice_pool(false);
             synth.firmware_restrike = on;
             synth.note_on(60, 100);
             synth.note_off(60);

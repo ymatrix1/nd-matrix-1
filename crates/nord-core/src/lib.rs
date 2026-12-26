@@ -16,6 +16,7 @@ pub mod dsp_image;
 pub mod engine;
 pub mod engine_select;
 pub mod engine_status;
+mod exact_round;
 pub mod firmware;
 pub mod firmware_setting;
 pub mod flush_denormals;

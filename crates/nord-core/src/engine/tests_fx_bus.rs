@@ -104,4 +104,44 @@ fn a_block_hands_each_rack_the_gain_the_firmware_has_before_its_delay() {
     assert_eq!(got[1], e.organ_b.level_law().layer_gain(0.25));
     assert_eq!(got[3], crate::level_chain::piano_fx1_bus_gain());
     assert_eq!([got[2], got[4], got[5], got[6]], [1.0; 4]);
+    // `--piano-fx1-front`: the piano word is on the rack input instead
+    e.piano_fx1_front = true;
+    e.render_frames(16, |_, _| {});
+    assert_eq!(e.fx_chains[3].pre_delay_gain, 1.0);
+}
+
+#[test]
+fn the_piano_bus_word_is_in_front_of_the_insert_effects() {
+    let word = crate::level_chain::piano_fx1_bus_gain();
+    let input: Vec<[f32; 2]> = (0..4_800)
+        .map(|n| [(n as f32 * 0.05).sin() * 0.2; 2])
+        .collect();
+    let render = |fx1: bool, gain: f32| {
+        let mut e = Stage4Engine::new(FS);
+        e.scene.scene_1_mask = 1 << LayerId::PianoA as u8;
+        let pcm = [0.1f32; 1_000];
+        let mut npno = NpnoSound::new_synthetic("t", 60, &pcm, 44_100.0);
+        npno.firmware_level =
+            NpnoLevel::parse(&test_image(60, &[(0, 66, 0)], 40)).map(std::sync::Arc::new);
+        e.piano_a.set_sound(Some(std::sync::Arc::new(npno)));
+        e.piano_a.receiver_chain_scale = true;
+        e.firmware_piano_fx1 = fx1;
+        e.piano_fx1_front = true;
+        // a compressor: not linear in its input level
+        e.fx_chains[2].comp_enabled = true;
+        e.fx_chains[2].comp_amount = 1.0;
+        let x: Vec<[f32; 2]> = input.iter().map(|f| [f[0] * gain, f[1] * gain]).collect();
+        let mut out = vec![[0.0; 4]; x.len()];
+        e.render_layer_input(2, &x, &mut out);
+        out
+    };
+    let (with_word, hotter_input) = (render(true, 1.0), render(false, word));
+    assert!(with_word.iter().any(|f| f[0].abs() > 1e-3));
+    for (a, b) in with_word.iter().zip(&hotter_input) {
+        assert!((a[0] - b[0]).abs() < 1e-6, "{} {}", a[0], b[0]);
+    }
+    // the stage is not linear, so the word behind it would read differently
+    let behind: f32 = render(false, 1.0).iter().map(|f| f[0].abs() * word).sum();
+    let ahead: f32 = with_word.iter().map(|f| f[0].abs()).sum();
+    assert!((ahead / behind - 1.0).abs() > 0.05, "{ahead} {behind}");
 }

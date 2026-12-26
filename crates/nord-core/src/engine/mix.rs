@@ -19,11 +19,12 @@ impl Stage4Engine {
         out[0]
     }
 
-    /// FX1 bus gain of layer `i` in the mix: `1.0`, except with `--firmware-piano-fx1` on a piano
-    /// layer that [`crate::piano::PianoLayer::takes_fx1_bus_word`]. It multiplies the whole layer
-    /// output, the engine's pedal noise included (the hardware's noise is a sample on the same
-    /// bus; the native level of it is not matched). ASSUMED placement: after the layer's rack,
-    /// next to the fader (the firmware applies it before its FX stages).
+    /// FX1 bus gain of layer `i`: `1.0`, except with `--firmware-piano-fx1` on a piano layer that
+    /// [`crate::piano::PianoLayer::takes_fx1_bus_word`]. It multiplies the whole layer, the
+    /// engine's pedal noise included (the hardware's noise is a sample on the same bus; the native
+    /// level of it is not matched). ASSUMED placement by default: behind the rack, next to the
+    /// fader. EMPIRICAL placement with `--piano-fx1-front`: on the rack input (D1621, envelope
+    /// wah open).
     pub(super) fn layer_bus_gain(&self, i: usize) -> f32 {
         let on_bus = match i {
             2 => self.piano_a.takes_fx1_bus_word(),
@@ -65,7 +66,11 @@ impl Stage4Engine {
             // delay (organ fader, piano bus word).
             let in_rack = self.fx_chains[i].firmware_fx.delay_bus_scale;
             let level = if in_rack && i < 2 { 1.0 } else { level };
-            let bus = if in_rack { 1.0 } else { self.layer_bus_gain(i) };
+            let bus = if in_rack || self.piano_fx1_front {
+                1.0
+            } else {
+                self.layer_bus_gain(i)
+            };
             let gain = level * self.program_gain * bus;
             // A rack that is bypassed (or fading, the 5 ms ramp) passes its input dry: only its wet
             // `share` takes the TO ROTARY route or feeds the shared reverb, the rest joins the mix

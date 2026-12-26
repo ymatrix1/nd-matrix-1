@@ -5,7 +5,7 @@
 //! (`Ns4BackupArchive::resolve_program_sounds`, `docs/specs/cbin-and-presets.md` section 4.1).
 
 use crate::error::ManagerError;
-use nord_core::cbin::{CbinFile, Ns4BackupArchive, ProgramDecoded};
+use nord_core::cbin::{program_fingerprint, CbinFile, Ns4BackupArchive, ProgramDecoded};
 use std::fs::File;
 use std::io::{BufReader, Read, Seek};
 use std::path::{Path, PathBuf};
@@ -24,6 +24,11 @@ pub struct ProgramEntry {
     pub sounds: Vec<String>,
     /// Pianos and samples the program names but this library does not hold.
     pub missing_sounds: usize,
+    /// Name hashes the program uses.
+    pub hashes: SoundHashes,
+    /// Equal for programs that differ only in their slot
+    /// (`nord_core::cbin::program_fingerprint`).
+    pub fingerprint: u32,
 }
 
 /// Name hashes of the pianos (`.npno`) and samples (`.nsmp4`) a program uses.
@@ -228,7 +233,8 @@ impl Library {
                     skipped += 1;
                     continue;
                 };
-                let (sounds, missing_sounds) = self.resolve(&SoundHashes::of_bytes(&bytes));
+                let hashes = SoundHashes::of_bytes(&bytes);
+                let (sounds, missing_sounds) = self.resolve(&hashes);
                 out.push(ProgramEntry {
                     name: stem(&name),
                     entry: name,
@@ -236,6 +242,8 @@ impl Library {
                     loc: file.header.location_index,
                     sounds,
                     missing_sounds,
+                    hashes,
+                    fingerprint: program_fingerprint(&file),
                 });
             }
             Ok(())

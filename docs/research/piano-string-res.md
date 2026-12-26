@@ -41,6 +41,8 @@ So the factory default of the engine (damper-down stroke wherever the root has o
 
 It looks like the level of a resonance that depends on the held notes (ASSUMED). It is not ported.
 
+**Update 2026-12-26:** it is the level of the partial resonance voices, ported in full ([piano-resonance-voices](piano-resonance-voices.md) s6).
+
 ## 4. Port
 
 `--firmware-piano-string-res` (`PianoLayer::firmware_string_res`, default off): String Res off removes the damper-down stroke from the extra voice; the 12 modal resonators are silent in both states. `Piano String Res Level` has no effect under the switch. `--firmware-all` does not set it.

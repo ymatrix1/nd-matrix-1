@@ -214,6 +214,18 @@ impl SynthLayer {
         self.arp_consumes_notes() && self.held_keys.contains(&true)
     }
 
+    /// The most voices one arpeggio step of this layer can start: a chord in Poly, else one.
+    pub(crate) fn arp_step_voices(&self) -> usize {
+        if !self.arp_can_step() {
+            return 0;
+        }
+        if self.arp_mode != ArpMode::Poly {
+            return 1;
+        }
+        let held = self.held_keys.iter().filter(|&&k| k).count();
+        held.min(MAX_SYNTH_VOICES)
+    }
+
     /// An arpeggio step is already due at the Master Clock tempo `master_bpm`.
     pub(crate) fn arp_step_due(&self, master_bpm: f32) -> bool {
         self.arp_sample_counter >= self.step_seconds_for(master_bpm)

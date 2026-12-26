@@ -7,6 +7,8 @@ use super::*;
 pub struct SynthVoice {
     /// Age of this voice's note-on (`voice_pool.rs`).
     pub(super) born: voice_pool::NoteAge,
+    /// The key is up and only a pedal keeps the gate open (`voice_pool.rs`).
+    pub(super) key_up: bool,
     pub active: bool,
     pub gate: bool,
     pub note: u8,
@@ -82,6 +84,7 @@ impl Default for SynthVoice {
     fn default() -> Self {
         Self {
             born: (0, 0),
+            key_up: false,
             active: false,
             gate: false,
             note: 0,

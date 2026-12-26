@@ -1,14 +1,15 @@
 //! Save and export run on a worker thread so the window stays responsive; the result comes back
 //! through a channel and is applied on the next frame.
 
-use super::text::{export_message, save_message, suggested_save_name};
-use super::ManagerApp;
+use super::text::{export_message, save_message, scan_message, suggested_save_name};
+use super::{ManagerApp, View};
 use crate::bundle;
 use crate::error::ManagerError;
 use crate::library::Library;
 use crate::plan::Plan;
 use crate::save;
 use eframe::egui;
+use nord_core::cbin::SoundFolder;
 use std::path::Path;
 use std::sync::mpsc::{channel, Receiver};
 use std::time::Duration;
@@ -23,6 +24,8 @@ pub(super) enum JobOutcome {
     },
     /// Bundle exported; the plan is untouched.
     Exported(String),
+    /// A sound folder was listed.
+    Scanned(Box<SoundFolder>),
 }
 
 /// A running background job and the channel its outcome comes back on.
@@ -58,9 +61,10 @@ impl ManagerApp {
             return;
         }
         let libs = self.libs.clone();
+        let folder = self.folder.clone();
         let (tx, rx) = channel();
         std::thread::spawn(move || {
-            let result = save::save(&plan, &libs, &dst).and_then(|s| {
+            let result = save::save(&plan, &libs, folder.as_ref(), &dst).and_then(|s| {
                 let new_base = Library::open(&dst)?;
                 Ok(JobOutcome::Saved {
                     message: save_message(&s, &dst),
@@ -102,6 +106,25 @@ impl ManagerApp {
         self.error = None;
     }
 
+    /// Lists the sound folder at `root` in the background (every file is read once).
+    pub(super) fn start_scan(&mut self, root: &Path) {
+        if self.job.is_some() {
+            self.error = Some("Wait for the running job, then open the folder.".into());
+            return;
+        }
+        let root = root.to_path_buf();
+        let (tx, rx) = channel();
+        self.status = format!("Reading the sound folder {}...", root.display());
+        self.error = None;
+        std::thread::spawn(move || {
+            let result = SoundFolder::scan(&root)
+                .map(|f| JobOutcome::Scanned(Box::new(f)))
+                .map_err(|e| ManagerError::io(&root, e));
+            let _ = tx.send(result);
+        });
+        self.job = Some(Job::new(rx));
+    }
+
     /// Applies the result of the running job, if it has finished.
     pub(super) fn poll_job(&mut self, ctx: &egui::Context) {
         let Some(job) = &self.job else { return };
@@ -132,6 +155,13 @@ impl ManagerApp {
                     }
                 }
                 self.status = message;
+                self.error = None;
+                self.job = None;
+            }
+            Ok(Ok(JobOutcome::Scanned(folder))) => {
+                self.status = scan_message(&folder);
+                self.folder = Some(*folder);
+                self.view = View::SoundFolder;
                 self.error = None;
                 self.job = None;
             }

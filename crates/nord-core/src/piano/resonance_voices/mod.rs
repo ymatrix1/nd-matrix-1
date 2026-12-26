@@ -8,7 +8,7 @@
 //!   with `v` the internal velocity of the strike divided by 8;
 //! * one for each partial of `S` that a held key reinforces (the interval `H - S` is in the
 //!   firmware's table): the stroke of key `S + partial` at position `T - T/3 + 75`, gain
-//!   `3/16 * level / sqrt(n) * sum(weight * 10^((H - 60) / 80))`.
+//!   `3/16 * level / sqrt(n) * sum(weight * 10^((H - 60) / 80))`, `level` as in `level.rs`.
 //!
 //! VERIFIED (ARM runs, `tools/arm_piano_resonance_voices.py`): keys, positions and gain words.
 //! EMPIRICAL: the rise times (the tables' milliseconds). They matched the ARM's rise argument in
@@ -17,12 +17,13 @@
 //! voice of the same key; only free voice slots are used; the firmware's rebuild at pedal up and
 //! its reuse of quiet voices by the DSP levels are not ported.
 
+mod level;
 pub(crate) mod tables;
 
 pub use tables::resonance_voices_status;
 
 use super::npno_level::NpnoLevel;
-use super::{extra_voice, soft_pedal, timbre_gain, NpnoSound, PianoLayer, PianoVoice};
+use super::{extra_voice, soft_pedal, soft_stroke, timbre_gain, NpnoSound, PianoLayer, PianoVoice};
 use std::sync::Arc;
 use tables::{ResonanceTables, PARTIALS};
 
@@ -30,8 +31,6 @@ use tables::{ResonanceTables, PARTIALS};
 const HELD_POSITION: u16 = 210;
 /// VERIFIED: the gain of a held key's voice at full velocity (Q23 `0x200000`).
 const HELD_GAIN: f32 = 0.25;
-/// VERIFIED: the gain factor of the struck key's voices (`x * 3 / 16`, ARM `0xC00C076C`).
-const STRUCK_GAIN: f32 = 3.0 / 16.0;
 /// EMPIRICAL: release time constant of the struck key's voices (one ARM run).
 const STRUCK_RELEASE_TAU_S: f32 = 0.0221;
 /// VERIFIED: a held key gets its own voice below the struck key or below this key (ARM runs
@@ -211,22 +210,28 @@ impl PianoLayer {
         held: &[(u8, u8)],
     ) {
         let struck = self.sounding(note);
-        let mut sums = [(0.0f32, 0u32, 0u128); PARTIALS];
+        let mut sums = [(0u32, 0u32, 0u128); PARTIALS];
         for &(n, key) in held {
             let interval = i32::from(key) - i32::from(struck);
             let Some((partial, weight)) = tables.interval(interval) else {
                 continue;
             };
             // VERIFIED: 0.25 dB per key, 0 dB at key 60 (table built at boot).
-            let by_key = 10.0f32.powf((f32::from(key) - 60.0) / 80.0);
+            let by_key = 10.0f64.powf((f64::from(key) - 60.0) / 80.0);
             let sum = &mut sums[partial];
-            sum.0 += weight as f32 / extra_voice::Q23_ONE * by_key;
+            sum.0 = sum.0.saturating_add((f64::from(weight) * by_key) as u32);
             sum.1 += 1;
             sum.2 |= 1 << n;
         }
         let t = u16::from(self.touch_curve_for(note).velocity_position(velocity));
         let position = struck_position(t);
-        let file = 10.0f32.powf(f32::from(model.res_level_db()) / 20.0);
+        // The firmware retargets `[core + 0x35C]` on the timbre mode (`0xC00C07D8`).
+        let soft =
+            timbre_gain::mode_for_class(Some(model.class()), timbre_gain::raw_of(self.timbre))
+                == Some(soft_stroke::SOFT_ACOUSTIC_MODE);
+        let offset =
+            i32::from(model.res_level_db()) + if soft { level::SOFT_ACOUSTIC_DB } else { 0 };
+        let word = level::level_word(self.string_res_gain, offset);
         for (index, &(sum, n, keys)) in sums.iter().enumerate() {
             let partial = tables.partials[index];
             let key = i32::from(struck) + partial.semitones;
@@ -237,7 +242,7 @@ impl PianoLayer {
             let Some((record, q23)) = model.resonance_stroke(key, position, position as i16) else {
                 continue;
             };
-            let gain = STRUCK_GAIN * self.string_res_gain * file * sum / (n as f32).sqrt();
+            let gain = level::struck_gain_q23(sum, n, word) as f32 / extra_voice::Q23_ONE;
             let gain = gain * self.strike_gain[usize::from(note.min(127))];
             let lowest = keys.trailing_zeros() as u8;
             self.start_resonance_voice(

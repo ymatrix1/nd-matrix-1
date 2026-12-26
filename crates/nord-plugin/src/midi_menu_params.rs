@@ -2,6 +2,7 @@
 //! `docs/specs/midi-and-control.md` section 2a).
 //!
 //! IDs are additive under the `midix` prefix: `midix_sect_{organ,piano,synth}`, `midix_nrpn`,
+//! the Extern output ones of `extern_layer.rs`,
 //! `midix_{ctrl,dev,pc,pc_ext}`, `midix_transpose_at`, `midix_echo` and the per Extern layer
 //! `midix_{vel,mod,aft,ctl,swl,vol}_1..3`. Defaults equal `MidiMenuSettings::default()` and
 //! `ExternMenu::default()`, so an untouched host renders exactly as before.
@@ -9,6 +10,9 @@
 //! Local Control is deliberately not a host parameter: the manual says it reverts to On at every
 //! power-up (p.57), which a persisted parameter would defeat. `sync_to_engine` keeps the engine's
 //! value.
+
+mod extern_layer;
+pub use extern_layer::ExternOutParams;
 
 use nih_plug::prelude::*;
 use nord_core::engine::{
@@ -41,6 +45,19 @@ pub struct ExternLayerMenuParams {
     /// Device MIDI: Volume Pedal (default On).
     #[id = "vol"]
     pub volume_pedal: BoolParam,
+    /// What the layer sends (`extern_layer.rs`).
+    #[nested(group = "Extern Output")]
+    pub out: ExternOutParams,
+}
+
+impl ExternLayerMenuParams {
+    /// Defaults of Extern layer `i` (`0..3`).
+    fn new(i: usize) -> Self {
+        Self {
+            out: ExternOutParams::new(i),
+            ..Self::default()
+        }
+    }
 }
 
 impl Default for ExternLayerMenuParams {
@@ -52,6 +69,7 @@ impl Default for ExternLayerMenuParams {
             control_pedal: BoolParam::new("Extern Control Pedal", true),
             swell_pedal: BoolParam::new("Extern Swell Pedal", true),
             volume_pedal: BoolParam::new("Extern Volume Pedal", true),
+            out: ExternOutParams::new(0),
         }
     }
 }
@@ -107,7 +125,7 @@ impl Default for MidiMenuParams {
             pc_ext: int("MIDI PC Ext", 3, 3),
             transpose_at: int("Transpose MIDI At", 0, 1),
             echo: BoolParam::new("Echo Global To Extern Ch", true),
-            extern_layers: Default::default(),
+            extern_layers: std::array::from_fn(ExternLayerMenuParams::new),
         }
     }
 }
@@ -163,6 +181,9 @@ impl MidiMenuParams {
     pub fn sync_to_engine(&self, engine: &mut Stage4Engine) {
         engine.midi_menu = self.to_settings(engine.midi_menu.local_control);
         engine.extern_menu = self.to_extern_menu();
+        for (i, layer) in self.extern_layers.iter().enumerate() {
+            layer.out.sync_to_engine(engine, i);
+        }
     }
 }
 
@@ -261,8 +282,8 @@ mod tests {
             .into_iter()
             .map(|(id, _, _)| id)
             .collect();
-        // 10 globals + 3 Extern layers x 6
-        assert_eq!(ids.len(), 28);
+        // 10 globals + 3 Extern layers x (6 menu + 10 output)
+        assert_eq!(ids.len(), 58);
         let mut s = ids.clone();
         s.sort();
         s.dedup();

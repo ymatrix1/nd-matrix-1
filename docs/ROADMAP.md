@@ -89,7 +89,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] 64 band-limited mipmapped single-cycle Wavetables (`WAVETABLE` mode) with spectral formant shaping
 - [x] 2/3-Operator harmonic & inharmonic `FM` router with feedback and envelope modulation
 - [x] `SAMPLES` mode SFZ/WAV sample player with loop crossfade and `Soft`/`Bright` timbre damping
-- [x] Polyphonic voice allocator across `Synth A/B/C` (16 pre-allocated voices per layer with dynamic envelope stealing)
+- [x] Polyphonic voice allocator across `Synth A/B/C` (the firmware's 48 shared voices by default for Analog, Wave and FM layers, D1599; 16 a layer for sample layers, whose 56 voice pool is not ported)
 - [x] Tempo-synced `LFO` (Triangle, Saw, Square, Sample & Hold -> `FILTER`, `OSC PITCH`, `OSC CTRL`) and `ARPEGGIATOR / GATE` (`Up`, `Down`, `UpDown`, `Random`, `Poly`, 1-4 octaves)
 - [x] Part A clip `Leaky Stabs II` (A:46, SHAPE saw + white noise) added to the synth validation set; the PURE noise row takes the verified saw gain (D83); the synth layer level law is settled by D87
 
@@ -634,7 +634,8 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [ ] AppImage catalog compatibility: Ubuntu 22.04 build, bundled xkbcommon, catalog file name (`ns4-nyqj`, D248; needs a release, then `/retest` on appimage.github.io PR 12432)
 - [x] Offline library manager `nord-manager` (open `.ns4b` / `.ns4pbundle`, organize, save, export; `ns4-ndmg`, [spec](specs/library-manager.md)) and bundles open in the GUI (`ns4-bndl`)
 - [x] Desktop app updater: daily release check, SHA256-verified download, Windows / macOS / AppImage install (`ns4-xodh`, [spec](specs/app-updater.md))
-- [ ] Restore a manager-written backup on the keyboard and confirm the ASSUMED tags (`ns4-ktpw`); sound folder, memory meters, duplicates (`ns4-3l0e`)
+- [x] Manager sound folder view, piano / sample memory meters, duplicate finder (`ns4-3l0e`, [spec](specs/library-manager.md) section 7)
+- [ ] Restore a manager-written backup on the keyboard and confirm the ASSUMED tags (`ns4-ktpw`)
 - [x] Rename `nord-plugin-standalone` to `nd-matrix-1-standalone` and fail releases that ship any `nord-` name (`ns4-b9rn`)
 - [x] Remove in-GUI sponsorship button to keep strictly non-commercial posture (`ns4-s3pn`; README badge and `.github/FUNDING.yml` removed too)
 - [ ] GitHub Support purge of old PR refs and release tag verification (`ns4-vt4r`, owner)

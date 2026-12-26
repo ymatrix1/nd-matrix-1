@@ -39,6 +39,7 @@ pub fn sync_modern_from_params(
     sync_organ_chips(idx, modern, s);
     sync_strip_chips(idx, modern, s);
     sync_synth_chips(idx, modern);
+    sync_extern(idx, s);
     sync_zones_and_aux(idx, modern);
     sync_synth_tone(idx, modern, s);
     if let Some(v) = idx.shown("master_bpm") {
@@ -236,6 +237,20 @@ fn sync_synth_chips(idx: &ParamIndex, modern: &mut nord_gui::modern_ui::ModernUi
         }
         if let Some(v) = idx.shown(&id("synthm_lfo_dest")) {
             *dest = v.round() as usize;
+        }
+    }
+}
+
+/// EXTERN and the Extern dials (CC VAL 1, CC VAL 2, PROGRAM) of every Synth layer.
+fn sync_extern(idx: &ParamIndex, s: &mut Stage4PanelState) {
+    for (n, layer) in (1u8..).zip(&mut s.synth_ui.layers) {
+        if let Some(v) = idx.shown_of("midix_xon", Some(n)) {
+            layer.extern_on = v >= 0.5;
+        }
+        for (slot, family) in ["midix_cv1", "midix_cv2", "midix_prg"].iter().enumerate() {
+            if let Some(v) = idx.shown_of(family, Some(n)) {
+                layer.extern_vals[slot] = v.round().clamp(0.0, 127.0) as u8;
+            }
         }
     }
 }

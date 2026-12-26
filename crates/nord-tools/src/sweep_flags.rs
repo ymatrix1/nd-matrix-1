@@ -685,11 +685,11 @@ mod tests {
     }
 
     #[test]
-    fn the_voice_pool_flag_is_opt_in() {
+    fn the_voice_pool_is_the_default_and_the_legacy_flag_turns_it_off() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
-        assert!(!o.synth_fw_voice_pool);
-        apply_legacy_flags(&mut o, &["--synth-fw-voice-pool".to_string()]);
         assert!(o.synth_fw_voice_pool);
+        apply_legacy_flags(&mut o, &["--legacy-synth-voice-pool".to_string()]);
+        assert!(!o.synth_fw_voice_pool);
     }
 }
