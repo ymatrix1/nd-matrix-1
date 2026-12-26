@@ -1,0 +1,58 @@
+# Master Clock: keyboard sync Soft and the external clock tempo in the firmware
+
+- **Checked:** 2026-12-26
+- **Sources (local, never committed):** OS v1.66 update, unpacked with `ns4 inspect`; the booted ARM harness (`tools/arm_screens.py`); `tools/arm_master_clock.py`. Leads: [needs-hardware-from-firmware](needs-hardware-from-firmware.md).
+- **Question:** what exactly do `Soft` keyboard sync and an external MIDI clock do, so they can be ported?
+
+## Check
+
+```bash
+uv run --with unicorn --with capstone --with pillow python -I tools/arm_master_clock.py \
+    target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin
+```
+
+Run 2026-12-26: `keyboard sync: 96 cases, 0 differ`, `external clock: 730 clocks, 0 differ`.
+
+## Keyboard sync (`0xC023B3DC`, `0xC023CB40`)
+
+| Fact | Status |
+|---|---|
+| The last key up hook keeps the Master Clock position | VERIFIED (run) |
+| `Hard` (2) zeroes the position on the first key down | VERIFIED (run) |
+| `Soft` (1) does so only if `abs(position - kept)` is at least `0x80000` (one beat of the 24 bit word; 32 beats wrap) | VERIFIED (run, both sides of the bound) |
+| No restart while both flags `+0x58` and `+0x5A` of the external clock object are set | VERIFIED (run of the four flag pairs) |
+| The clock handler sets those flags when it follows a clock | VERIFIED (run) |
+| A note held by a pedal moves the kept position to the pedal release | ASSUMED (the caller of the hook was not traced) |
+
+## External clock tempo (`0xC023D914`)
+
+Intervals are in ticks of the 24 kHz counter; BPM = `60000 / average`.
+
+| Step | Rule (all VERIFIED by the run) |
+|---|---|
+| Accept | `151..=2499` ticks (397.4 to 24.0 BPM). Anything else changes nothing |
+| Outlier | longer than 1.1 or shorter than 0.91 times the average: use the median of the last three accepted intervals |
+| Average | `0.04 * used + 0.96 * average`; 500 (120 BPM) after boot; kept while the clock is stopped |
+| Snap | after 8 clocks in a row, each within 10 % of the one before: if the average is more than 5 % from the first of them, take that interval |
+
+Not ported: the phase servo that follows the clock position, the stale timestamp test and a hold-off before averaging.
+
+## Old and new follower (simulated, `Estimator` against the one beat mean)
+
+| Case | One beat mean (default) | Firmware law |
+|---|---|---|
+| Step 120 to 90, 120 to 140, 90 to 200 BPM: clocks to within 0.5 BPM | 24 | 8 |
+| 120 BPM, 0.5 ms uniform jitter: largest error | 0.24 BPM | 0.13 BPM |
+| 120 BPM, 2 ms uniform jitter: largest error | 0.94 BPM | 10.1 BPM (the snap takes one jittered interval) |
+| 25 / 320 / 397 BPM | 30 / 300 / 300 (clamped) | 25.0 / 319.98 / 396.95 |
+
+## Implications
+
+- `NS4_MIDI_CLOCK_FW=1` selects the firmware law in the standalone app (`midi_clock/fw.rs`). Off by default: on a jittery port the snap is visibly worse.
+- `Soft` runs under the same opt-in as `Hard` (`--pump-clock-kbd-restart`).
+
+## Follow-ups
+
+1. The synth arpeggiator and LFO still clamp the Master Clock to 30..300 (`synth/perf.rs`, `synth/fw_lfo.rs`; open PR 1558 edits them).
+2. Panel dial maximum 240 instead of 300 (`panel/bay_program/clock.rs`; open PRs 1617 and 1427 edit it).
+3. The engine does not know when an external clock drives it, so it still restarts then.

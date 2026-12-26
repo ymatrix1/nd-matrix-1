@@ -144,6 +144,6 @@ mod tests {
         assert!(law.tick(100_000 + 6_300).is_some());
         assert_eq!(law.tick(100_000 + 6_300 + 6_000), None, "417 BPM");
         assert_eq!(law.tick(1_000_000), None, "a gap");
-        assert!(CLOCK_BPM_MIN > 24.0 && CLOCK_BPM_MAX < 398.0);
+        const { assert!(CLOCK_BPM_MIN > 24.0 && CLOCK_BPM_MAX < 398.0) };
     }
 }
