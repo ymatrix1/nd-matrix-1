@@ -737,7 +737,7 @@ pub struct SynthLayer {
     /// instead of the interpolated span. On since D1314a (`--legacy-synth-arp-range-law`).
     pub arp_range_law: bool,
     /// The ARM's step selector for Arp and Poly, and its step count with KB Sync off
-    /// (`arp_step_law.rs`, `docs/research/arp-step-law.md`). On by default since D1669;
+    /// (`arp_step_law.rs`, `docs/research/arp-step-law.md`). On by default since D1668;
     /// `--legacy-synth-arp-step-law` turns it off.
     pub arp_step_law: bool,
     /// Program direction (`0` Up, `1` Down, `2` Up/Down, `3` Random), which Poly also walks

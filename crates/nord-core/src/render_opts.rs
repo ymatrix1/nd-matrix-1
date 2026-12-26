@@ -775,7 +775,7 @@ pub struct FirmwareOptions {
     /// `--legacy-synth-arp-range-law`).
     pub synth_arp_range_law: bool,
     /// `SynthLayer::arp_step_law` (the ARM's Arp / Poly step selector). On by default since
-    /// D1669; `--legacy-synth-arp-step-law`, `--legacy-arp` and `--legacy-all` turn it off.
+    /// D1668; `--legacy-synth-arp-step-law`, `--legacy-arp` and `--legacy-all` turn it off.
     pub synth_arp_step_law: bool,
     /// `SynthLayer::arp_accent_law` (the ARM's accent on the key byte). On by default since D1314;
     /// `--legacy-arp-accent-law` opts out.

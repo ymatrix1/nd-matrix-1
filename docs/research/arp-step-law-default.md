@@ -31,7 +31,7 @@ No render holds a NaN or infinity; the highest peak is 0.35.
 
 ## Implications
 
-Default on ([D1669](../decisions/D1669-arp-step-law-default.md)). Many programs stay far from 1: one envelope correlation does not say why.
+Default on ([D1668](../decisions/D1668-arp-step-law-default.md)). Many programs stay far from 1: one envelope correlation does not say why.
 
 ## Follow-ups
 
