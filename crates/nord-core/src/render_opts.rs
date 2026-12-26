@@ -776,6 +776,9 @@ pub struct FirmwareOptions {
     /// `SynthLayer::glide_law` (the DSP's glide speed). On by default since D1314;
     /// `--legacy-glide-law` opts out.
     pub synth_glide_law: bool,
+    /// `SynthLayer::release_first_steal` (the cut order of a full layer). On by default since
+    /// D1541; `--legacy-synth-steal` opts out.
+    pub synth_release_first_steal: bool,
     /// `--synth-fw-voice-pool`: the ARM's shared 48 voice pool and steal order.
     pub synth_fw_voice_pool: bool,
     /// `--synth-vibrato-law`: `SynthLayer::fw_vibrato_law` (the firmware's depth, delay and rate).
@@ -1035,6 +1038,7 @@ impl Default for FirmwareOptions {
             synth_arp_step_law: false,
             synth_arp_accent_law: true,
             synth_glide_law: true,
+            synth_release_first_steal: true,
             synth_fw_voice_pool: false,
             synth_mono_return_law: true,
             synth_vibrato_law: true,
@@ -1125,6 +1129,7 @@ impl FirmwareOptions {
             synth_arp_step_law: false,
             synth_arp_accent_law: false,
             synth_glide_law: false,
+            synth_release_first_steal: false,
             synth_fw_voice_pool: false,
             synth_mono_return_law: false,
             synth_vibrato_law: false,
@@ -1303,6 +1308,7 @@ impl FirmwareOptions {
             synth_arp_step_law: false,
             synth_arp_accent_law: true,
             synth_glide_law: true,
+            synth_release_first_steal: true,
             synth_fw_voice_pool: false,
             synth_mono_return_law: true,
             synth_vibrato_law: true,
@@ -2596,6 +2602,9 @@ impl FirmwareOptions {
         engine.synth_a.glide_law = self.synth_glide_law;
         engine.synth_b.glide_law = self.synth_glide_law;
         engine.synth_c.glide_law = self.synth_glide_law;
+        engine.synth_a.release_first_steal = self.synth_release_first_steal;
+        engine.synth_b.release_first_steal = self.synth_release_first_steal;
+        engine.synth_c.release_first_steal = self.synth_release_first_steal;
         engine.synth_a.set_fw_voice_pool(self.synth_fw_voice_pool);
         engine.synth_b.set_fw_voice_pool(self.synth_fw_voice_pool);
         engine.synth_c.set_fw_voice_pool(self.synth_fw_voice_pool);
