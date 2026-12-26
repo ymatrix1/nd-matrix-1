@@ -173,6 +173,13 @@ pub fn apply_percussion_b3_only(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// `leslie_rotor_period`: both organ layers and the `TO ROTARY` bus.
+fn apply_leslie_rotor_period(engine: &mut Stage4Engine, on: bool) {
+    for (organ, _) in engine.leslie_units() {
+        organ.legacy_rotor_period = !on;
+    }
+}
+
 /// `--b3-percussion-soft-dry`: both organ layers.
 pub fn apply_b3_percussion_soft_dry(engine: &mut Stage4Engine, on: bool) {
     engine.organ_a.set_percussion_soft_dry(on);
@@ -564,6 +571,9 @@ pub struct FirmwareOptions {
     /// `--legacy-program-transpose` opts out;
     /// not part of `--firmware-all`).
     pub program_transpose: bool,
+    /// The Leslie rotor updates every 252 ARM ticks (D1616, default on).
+    /// `--legacy-leslie-rotor-period` and `--legacy-all` keep 240.
+    pub leslie_rotor_period: bool,
     /// `--firmware-master-stage`: `MasterBus::firmware_output` (opt-in, D1081; not part of
     /// `--firmware-all`).
     pub master_stage: bool,
@@ -973,6 +983,7 @@ impl Default for FirmwareOptions {
             piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
+            leslie_rotor_period: true,
             master_stage: false,
             output_limiter: true,
             master_compressor: false,
@@ -1159,6 +1170,7 @@ impl FirmwareOptions {
             pedal_cc64: false,
             control_laws: ControlLaws::OFF,
             program_transpose: false,
+            leslie_rotor_period: false,
             piano_soft_pedal: false,
             piano_pedal_restrike: false,
             legacy_vox: true,
@@ -1240,6 +1252,7 @@ impl FirmwareOptions {
             piano_deemphasis: false,
             velocity_curves: false,
             program_transpose: true,
+            leslie_rotor_period: true,
             master_stage: false,
             // not a firmware behaviour, so --firmware-all keeps it
             output_limiter: true,
@@ -1589,6 +1602,9 @@ impl FirmwareOptions {
         o.program_transpose |= has("--firmware-program-transpose");
         if has("--legacy-program-transpose") {
             o.program_transpose = false;
+        }
+        if has("--legacy-leslie-rotor-period") {
+            o.leslie_rotor_period = false;
         }
         o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
         o.piano_dyn_comp_law |= has("--firmware-piano-dyn-comp-law");
@@ -2036,6 +2052,7 @@ impl FirmwareOptions {
         engine.piano_a.firmware_bus_scale = self.piano_bus_scale;
         engine.piano_b.firmware_bus_scale = self.piano_bus_scale;
         engine.firmware_program_transpose = self.program_transpose;
+        apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         engine.piano_a.firmware_touch = self.piano_touch;
         engine.piano_b.firmware_touch = self.piano_touch;
         engine.piano_a.firmware_slew = self.piano_slew;
@@ -2208,6 +2225,7 @@ impl FirmwareOptions {
     pub fn apply_exact(&self, engine: &mut Stage4Engine) {
         let tone = self.tone_source.unwrap_or(ToneWheelSource::ModelDefault);
         let filter = self.filter_engine.unwrap_or(FilterEngine::Zdf);
+        apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         let chain = self.synth_chain.unwrap_or(SynthChain::FirmwareStrip);
         engine.organ_a.tonewheel_source = tone;
         engine.organ_b.tonewheel_source = tone;
@@ -2867,6 +2885,9 @@ impl FirmwareOptions {
         }
         if !self.output_limiter {
             parts.push("legacy-output-limiter".into());
+        }
+        if !self.leslie_rotor_period {
+            parts.push("legacy-leslie-rotor-period".into());
         }
         if self.master_compressor {
             parts.push("master-compressor".into());
@@ -3698,6 +3719,19 @@ mod tests {
             !d.contains("legacy-piano-touch") && !d.contains("legacy-arp"),
             "{d}"
         );
+    }
+
+    #[test]
+    fn the_252_tick_rotor_is_the_default_and_legacy_opts_out() {
+        assert!(FirmwareOptions::default().leslie_rotor_period);
+        assert!(!FirmwareOptions::legacy_all().leslie_rotor_period);
+        let off = from_args_no_env(&args(&["--legacy-leslie-rotor-period"])).unwrap();
+        assert!(off.summary().contains("legacy-leslie-rotor-period"));
+        let mut e = Stage4Engine::new(48_000.0);
+        off.apply_to(&mut e);
+        assert!(e.leslie_units().iter().all(|(o, _)| o.legacy_rotor_period));
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(e.leslie_units().iter().all(|(o, _)| !o.legacy_rotor_period));
     }
 
     #[test]

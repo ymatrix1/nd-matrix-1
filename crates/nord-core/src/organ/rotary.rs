@@ -110,7 +110,12 @@ impl OrganLayer {
             RotarySpeed::Slow => (horn.slow_hz(), rotor.slow_hz()),
             RotarySpeed::Fast => (horn.fast_hz(), rotor.fast_hz()),
         };
-        for _ in 0..self.rotor_clock.advance(inv_fs) {
+        let period = if self.legacy_rotor_period {
+            super::rotor_arm::LEGACY_UPDATE_S
+        } else {
+            super::rotor_arm::UPDATE_S
+        };
+        for _ in 0..self.rotor_clock.advance(inv_fs, period) {
             self.horn_rate_hz = horn.step(self.horn_rate_hz, target_horn, 1.0);
             self.drum_rate_hz = rotor.step(self.drum_rate_hz, target_drum, 1.0);
         }

@@ -34,6 +34,9 @@ pub const UPDATE_TICKS: u32 =
     PERIOD_TICKS.div_ceil(WALK_TICKS * LIST_ENTRIES) * (WALK_TICKS * LIST_ENTRIES);
 /// Seconds between two rotor updates.
 pub const UPDATE_S: f32 = (UPDATE_TICKS as f64 / TICK_HZ) as f32;
+/// The nominal period the port used before D1616 (`--legacy-leslie-rotor-period`): the period
+/// word alone, without the list walk.
+pub const LEGACY_UPDATE_S: f32 = (PERIOD_TICKS as f64 / TICK_HZ) as f32;
 /// The frame rate the ARM assumes when it converts Hz into the DSP phase words.
 pub const ARM_NOMINAL_FS: f64 = 44_100.0;
 
@@ -112,7 +115,7 @@ impl Section {
     }
 }
 
-/// Fixed update clock ([`UPDATE_S`]): calls `f` once for every ARM update that falls into `dt` seconds.
+/// Fixed update clock: counts the ARM updates of `period` seconds that fall into `dt` seconds.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct UpdateClock {
     acc: f32,
@@ -121,11 +124,11 @@ pub struct UpdateClock {
 impl UpdateClock {
     /// Adds `dt` seconds; returns the number of updates due (0 or more).
     #[inline]
-    pub fn advance(&mut self, dt: f32) -> u32 {
+    pub fn advance(&mut self, dt: f32, period: f32) -> u32 {
         self.acc += dt;
         let mut n = 0;
-        while self.acc >= UPDATE_S {
-            self.acc -= UPDATE_S;
+        while self.acc >= period {
+            self.acc -= period;
             n += 1;
         }
         n
@@ -194,7 +197,13 @@ mod tests {
     #[test]
     fn the_clock_counts_whole_updates() {
         let mut c = UpdateClock::default();
-        let n: u32 = (0..48_000).map(|_| c.advance(1.0 / 48_000.0)).sum();
+        let n: u32 = (0..48_000)
+            .map(|_| c.advance(1.0 / 48_000.0, UPDATE_S))
+            .sum();
         assert!((95..=96).contains(&n), "{n}");
+        let mut c = UpdateClock::default();
+        let old = |_| c.advance(1.0 / 48_000.0, LEGACY_UPDATE_S);
+        let n: u32 = (0..48_000).map(old).sum();
+        assert!((99..=100).contains(&n), "{n}");
     }
 }

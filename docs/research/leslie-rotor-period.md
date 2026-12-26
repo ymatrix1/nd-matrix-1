@@ -15,6 +15,7 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 | Period | first look at or after `due` = ceil(240 / 84) x 84 = **252 ticks = 10.5 ms** | VERIFIED |
 | Speed words over time in the LLE | consecutive updates of `DM 0xB2F25 / 0xB2F26` are 227 or 228 DSP passes apart, mean 10.500 ms over every ramp | VERIFIED (run) |
 | Ramps | slow to fast: horn 104 updates = 1.09 s, rotor 567 = 5.95 s; fast to slow: rotor 261 = 2.74 s; fast to stop: rotor 315 = 3.31 s, horn 124 = 1.30 s | VERIFIED (run) |
+| State dependence | the period follows the list length: the panel-model boot holds 20 entries when the boot returns (exactly 240 ticks) and 21 a little later (252); a Vox setup held 18 ([arm-tick-timers](arm-tick-timers.md) s3.1), which would give 288 | VERIFIED (runs), the length on a real unit not known |
 | Older harness | the Python settled harness listed 17 entries (272 ticks) and measured 84 Hz. It boots fewer tasks than the LLE | VERIFIED (run), D130 |
 | Hardware recording | ramps fitted on the clip are 0 to 8 percent longer than the 240 tick law (drum spin-up 5.93 s against 5.67 s), 5 to 17 percent longer than our 240 tick render read by the same estimator, and rule out 272 ticks (spin-up 6.4 s) | EMPIRICAL |
 
@@ -29,7 +30,7 @@ lle_engine_run --dir WORLD ... --cc 114800:108:64 --cc 306800:108:127 --dump-msg
 
 ## Implications
 
-- `organ/rotor_arm.rs` uses 252 ticks. Every rotor ramp is 5 percent longer, in the engine rotary and in `--leslie firmware`. Steady speeds do not change.
+- `organ/rotor_arm.rs` uses 252 ticks (`--legacy-leslie-rotor-period` keeps 240, D1616). Every rotor ramp is 5 percent longer, in the engine rotary and in `--leslie firmware`. Steady speeds do not change.
 
 ## Follow-ups
 
