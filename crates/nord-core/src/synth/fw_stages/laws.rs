@@ -239,4 +239,13 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn multi_voice_octaves_equal_the_image_words() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for (i, want) in MULTI_OCTAVES.iter().enumerate() {
+                assert_eq!(m.dm(0xC1596 + i as u32), want.to_bits(), "voice {i}");
+            }
+        });
+    }
 }
