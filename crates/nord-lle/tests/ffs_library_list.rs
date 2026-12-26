@@ -2,8 +2,11 @@
 //! (`docs/research/ffs-mount.md` s4). Needs the local images (`NS4_LLE_DIR`, with
 //! `arm/eeprom-piano.bin`); prints `SKIPPED` without them.
 
+mod ffs_addr;
+
+use ffs_addr::at;
 use nord_arm::machine::flash_dev::FlashDevice;
-use nord_arm::machine::library::device_image;
+use nord_arm::machine::library::{device_image, TYPE_OFFSET};
 use nord_arm::machine::{Hook, Machine};
 use nord_core::lle_io::PanelEvent;
 use nord_lle::arm::{Arm0, ArmHost};
@@ -52,7 +55,11 @@ fn run_files(images: &[&[u8]], detents: i32, ticks: u32) -> Option<(Machine, Vec
         }
         r.attach_flash(4, smp);
         m.add_hook(m.layout.gpio_poll_pc, Hook::GpioReady);
-        for pc in [LIST_ADD, m.layout.sound_select, m.layout.sound_loader] {
+        for pc in [
+            at(m, LIST_ADD),
+            m.layout.sound_select,
+            m.layout.sound_loader,
+        ] {
             m.add_hook(pc, Hook::CaptureCall);
         }
     })
@@ -83,23 +90,40 @@ fn calls(m: &Machine, pc: u32) -> usize {
     m.call_captures.get(&pc).map_or(0, Vec::len)
 }
 
+/// [`piano`] with the device header's type word cleared.
+fn untyped(name: &str) -> Vec<u8> {
+    let mut img = piano(name);
+    img[TYPE_OFFSET..TYPE_OFFSET + 4].fill(0);
+    img
+}
+
 #[test]
-fn a_file_name_with_the_npno_extension_puts_one_entry_in_the_piano_list() {
-    // VERIFIED (this test, run): the directory walk `0xC00BA1F8` builds `"<name>"` from the
-    // header's first `[dev + 0x6C]` bytes and the list add `0xC00B90F8` only runs when the
-    // extension compares equal to `npno` (`0xC00B9324` literal, `0xC00B9340` strcmp): a name
-    // without `.npno` is skipped (no call), with it `[list]` goes from 0 to 1.
-    let Some((mut m, _)) = run(Some(&piano("Synth Piano.npno")), 0, 600) else {
+fn a_piano_is_listed_by_its_type_word_or_by_the_npno_extension() {
+    // VERIFIED (this test, run, OS v1.66 and v1.68): the directory walk `0xC00BA1F8` reads the
+    // header (name, type word at `0xA4`) and the list add `0xC00B90F8` runs when the type word is
+    // the piano word or the name ends in `.npno`; with neither there is no call. The whole name
+    // reaches the list entry at `[slot + 0x6428]`.
+    let Some((mut m, _)) = run(Some(&untyped("Synth Piano.npno")), 0, 600) else {
         eprintln!("SKIPPED: NS4_LLE_DIR or eeprom-piano.bin missing");
         return;
     };
-    assert_eq!(calls(&m, LIST_ADD), 1);
-    let list = m.call_captures[&LIST_ADD][0][0];
+    let list_add = at(&m, LIST_ADD);
+    assert_eq!(calls(&m, list_add), 1, "extension alone");
+    let list = m.call_captures[&list_add][0][0];
     assert_eq!(m.read32(list), 1, "one list entry");
+    let table = m.read32(list + 8);
+    let array = m.read32(table);
+    let slot = m.read32(array);
+    let name: Vec<u8> = (0..16)
+        .map(|i| m.bus.mem.read8(slot + 0x6428 + i))
+        .collect();
+    assert_eq!(&name, b"Synth Piano.npno", "the whole name is read");
     let (m, _) = run(Some(&piano("Synth Piano")), 0, 600).unwrap();
-    assert_eq!(calls(&m, LIST_ADD), 0, "no extension, no entry");
+    assert_eq!(calls(&m, list_add), 1, "type word alone");
+    let (m, _) = run(Some(&untyped("Synth Piano")), 0, 600).unwrap();
+    assert_eq!(calls(&m, list_add), 0, "neither");
     let (m, _) = run(None, 0, 600).unwrap();
-    assert_eq!(calls(&m, LIST_ADD), 0, "no file, no entry");
+    assert_eq!(calls(&m, list_add), 0, "no file");
 }
 
 #[test]
@@ -125,15 +149,12 @@ fn three_piano_select_detents_make_the_firmware_select_and_open_the_smp_gate() {
 }
 
 #[test]
-fn a_real_npno_header_changes_nothing_the_select_finds_an_empty_pool() {
-    // VERIFIED (this test, run, local oracle only: `arm/piano.npno` is never committed and the
-    // test returns early without it): the first 100,000 bytes of a real `.npno` give the same
-    // result as the synthetic body (one list entry, one select, gate A opened, no load op, no
-    // pair). CORRECTION (ffs-mount s8): the slot state is 3 "Piano is broken" here, so the select
-    // returns before it does anything; the pool was not empty. The select `0xC00AAA58(manager core, 1, 0)` called from `0xC011FDF8` walks the
-    // manager's pool (`[core + 0x14]`, count word first) which only the load op `0xC00C0444` op 1
-    // fills (listing `0xC00AAA58..0xC00AAA74` returns at once for a count of 0), so the body is not
-    // what stops the pairs. The whole 148 MB file did not mount (no list entry; cause not found).
+fn a_real_npno_header_is_ok_and_the_select_runs_without_the_load_op() {
+    // VERIFIED (this test, run, OS v1.66, local oracle only: `arm/piano.npno` is never committed
+    // and the test returns early without it): the first 100,000 bytes of a real `.npno` are listed
+    // as "Piano is ok" (slot state 0), the +3 turn selects it and opens gate A, the load op is not
+    // called and no `0x9240A..` pair reaches the SMP. CORRECTION (ffs-mount s10): the earlier
+    // "Piano is broken" here came from the 12 byte SMP stream head of `ffs_image`.
     let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
         return;
     };
@@ -147,14 +168,21 @@ fn a_real_npno_header_changes_nothing_the_select_finds_an_empty_pool() {
     };
     assert_eq!(
         (
-            calls(&m, LIST_ADD),
+            calls(&m, at(&m, LIST_ADD)),
             calls(&m, m.layout.sound_select),
             calls(&m, m.layout.sound_loader),
         ),
         (1, 1, 0)
     );
+    let mut m = m;
+    let list = m.call_captures[&at(&m, LIST_ADD)][0][0];
+    let table = m.read32(list + 8);
+    let array = m.read32(table);
+    let slot = m.read32(array);
+    assert_eq!(m.read32(slot + 0x64C0), 0, "Piano is ok");
     assert_eq!(
-        m.call_captures[&m.layout.sound_select][0][3], 0xC011_FDFC,
+        m.call_captures[&m.layout.sound_select][0][3],
+        at(&m, 0xC011_FDFC),
         "called from the piano select view"
     );
     assert!(got.contains(&(GATE_A, ONE)));
@@ -174,7 +202,7 @@ fn naming_the_file_after_the_programs_piano_does_not_make_the_firmware_load_it()
         };
         assert_eq!(
             (
-                calls(&m, LIST_ADD),
+                calls(&m, at(&m, LIST_ADD)),
                 calls(&m, m.layout.sound_select),
                 calls(&m, m.layout.sound_loader),
             ),

@@ -2,11 +2,11 @@
 //! the four I2C EEPROMs, `Arm0::boot`'s `eeprom`). Bean `ns4-pyqg`, `docs/specs/lle-io.md`.
 //!
 //! The store record holds the bytes `0x2C..` of the `.ns4p` file under the same CRC-32, so no
-//! program field is decoded. The directory entry that makes the firmware find a record is not
-//! decoded, so the image is built from a **template** the user made locally with
-//! `tools/arm_store.py store` (one stored program): the record is replaced, the directory and
-//! the location stay. One program per boot. Template and result are firmware-derived: keep them
-//! under `target/`, never in git.
+//! program field is decoded. The image is built from a **template** the user made locally with
+//! `tools/arm_store.py store` (one stored program). No location is written anywhere in it: the
+//! boot places the records in file id order, so [`with_programs`] fills the slots from the first
+//! one (`A:11`, `A:12`, ...). A slot with a gap in front of it cannot be built. Template and
+//! result are firmware-derived: keep them under `target/`, never in git.
 
 use nord_core::cbin::crc32::crc32;
 use nord_core::cbin::{CbinFile, CbinKind, Ns4BackupArchive, SlotIndex, CHECKSUM_START};
@@ -33,9 +33,15 @@ const CATEGORY: usize = 40;
 const BODY: usize = 44;
 const BODY_BYTES: usize = 824;
 const STREAM: usize = BODY + BODY_BYTES;
+/// Clusters of one record.
+const RECORD_CLUSTERS: usize = STREAM.div_ceil(PAYLOAD);
+/// Records that fit the first device. VERIFIED: the arithmetic of the sizes above; the firmware
+/// shows the last one (`tests/panel_display_fw.rs`). Records on the other devices are not tried.
+pub const MAX_PROGRAMS: usize = (0x1_0000 - FIRST) / (RECORD_CLUSTERS * CLUSTER);
 
-fn cluster_of(at: usize) -> usize {
-    FIRST + at / PAYLOAD * CLUSTER + HEADER + at % PAYLOAD
+/// Image offset of stream byte `at` of record `record`.
+fn cluster_of(record: usize, at: usize) -> usize {
+    FIRST + (record * RECORD_CLUSTERS + at / PAYLOAD) * CLUSTER + HEADER + at % PAYLOAD
 }
 
 fn read_record(image: &[u8]) -> Result<[u8; STREAM], String> {
@@ -48,7 +54,7 @@ fn read_record(image: &[u8]) -> Result<[u8; STREAM], String> {
     if image[..4] != VOLUME_MAGIC.to_le_bytes() {
         return Err("store template: no program volume".into());
     }
-    for index in 0..STREAM.div_ceil(PAYLOAD) {
+    for index in 0..RECORD_CLUSTERS {
         let at = FIRST + index * CLUSTER;
         if image[at..at + HEADER] != [1, 0, index as u8, 0] {
             return Err(format!(
@@ -58,7 +64,7 @@ fn read_record(image: &[u8]) -> Result<[u8; STREAM], String> {
     }
     let mut stream = [0; STREAM];
     for (i, b) in stream.iter_mut().enumerate() {
-        *b = image[cluster_of(i)];
+        *b = image[cluster_of(0, i)];
     }
     let word = |at: usize| u32::from_le_bytes(stream[at..at + 4].try_into().unwrap());
     if word(0) as usize != STREAM - NAME
@@ -78,10 +84,8 @@ pub fn stored_name(image: &[u8]) -> Result<String, String> {
     Ok(name[..end].iter().map(|&b| b as char).collect())
 }
 
-/// `template` with its program replaced by the `.ns4p` in `ns4p`, shown as `name` (Latin-1,
-/// cut to 23 bytes, other characters become `?`).
-pub fn with_program(template: &[u8], name: &str, ns4p: &[u8]) -> Result<Vec<u8>, String> {
-    let mut stream = read_record(template)?;
+/// The record stream of the `.ns4p` in `ns4p`, shown as `name`, on the header of `base`.
+fn record(mut base: [u8; STREAM], name: &str, ns4p: &[u8]) -> Result<[u8; STREAM], String> {
     let file = CbinFile::parse(ns4p).map_err(|e| e.to_string())?;
     if file.header.kind != CbinKind::Program || ns4p.len() != CHECKSUM_START + BODY_BYTES {
         return Err("not a .ns4p program".into());
@@ -89,21 +93,47 @@ pub fn with_program(template: &[u8], name: &str, ns4p: &[u8]) -> Result<Vec<u8>,
     if !file.checksum_ok() {
         return Err("the .ns4p checksum does not match its content".into());
     }
-    stream[4..8].copy_from_slice(&file.header.checksum.to_le_bytes());
-    stream[NAME..NAME + NAME_BYTES].fill(0);
-    for (b, c) in stream[NAME..NAME + NAME_BYTES - 1]
+    base[4..8].copy_from_slice(&file.header.checksum.to_le_bytes());
+    base[NAME..NAME + NAME_BYTES].fill(0);
+    for (b, c) in base[NAME..NAME + NAME_BYTES - 1]
         .iter_mut()
         .zip(name.chars())
     {
         *b = u8::try_from(u32::from(c)).unwrap_or(b'?');
     }
-    stream[CATEGORY..CATEGORY + 4].copy_from_slice(&file.header.category_id.to_le_bytes());
-    stream[BODY..].copy_from_slice(&ns4p[CHECKSUM_START..]);
+    base[CATEGORY..CATEGORY + 4].copy_from_slice(&file.header.category_id.to_le_bytes());
+    base[BODY..].copy_from_slice(&ns4p[CHECKSUM_START..]);
+    Ok(base)
+}
+
+/// `template` holding `programs` (`(name, .ns4p bytes)`) as records with file ids `1..`, which the
+/// boot shows from slot `A:11` on. A name is Latin-1, cut to 23 bytes, other characters become
+/// `?`. At most [`MAX_PROGRAMS`].
+pub fn with_programs(template: &[u8], programs: &[(&str, &[u8])]) -> Result<Vec<u8>, String> {
+    let base = read_record(template)?;
+    if programs.is_empty() || programs.len() > MAX_PROGRAMS {
+        return Err(format!(
+            "1 to {MAX_PROGRAMS} programs, got {}",
+            programs.len()
+        ));
+    }
     let mut out = template.to_vec();
-    for (i, b) in stream.iter().enumerate() {
-        out[cluster_of(i)] = *b;
+    for (k, (name, ns4p)) in programs.iter().enumerate() {
+        let stream = record(base, name, ns4p)?;
+        for index in 0..RECORD_CLUSTERS {
+            let at = FIRST + (k * RECORD_CLUSTERS + index) * CLUSTER;
+            out[at..at + HEADER].copy_from_slice(&[(k + 1) as u8, 0, index as u8, 0]);
+        }
+        for (i, b) in stream.iter().enumerate() {
+            out[cluster_of(k, i)] = *b;
+        }
     }
     Ok(out)
+}
+
+/// [`with_programs`] with one program.
+pub fn with_program(template: &[u8], name: &str, ns4p: &[u8]) -> Result<Vec<u8>, String> {
+    with_programs(template, &[(name, ns4p)])
 }
 
 /// [`with_program`] with the program at `(bank, location)` (zero based) of the backup `ns4b`,
@@ -172,7 +202,7 @@ mod tests {
             image[at..at + HEADER].copy_from_slice(&[1, 0, index as u8, 0]);
         }
         for (i, b) in stream.iter().enumerate() {
-            image[cluster_of(i)] = *b;
+            image[cluster_of(0, i)] = *b;
         }
         image[0x3_FE98] = 0x42; // stands for the directory entry
         image
@@ -197,12 +227,33 @@ mod tests {
     }
 
     #[test]
+    fn several_programs_are_records_with_ids_from_one_back_to_back() {
+        let t = template();
+        let (a, b) = (program(0x11, 0, 0), program(0x22, 0, 1));
+        let out = with_programs(&t, &[("First", &a), ("Second", &b)]).unwrap();
+        assert_eq!(stored_name(&out).unwrap(), "First");
+        for (k, p) in [(0, &a), (1, &b)] {
+            let at = FIRST + k * 7 * CLUSTER;
+            assert_eq!(out[at..at + HEADER], [k as u8 + 1, 0, 0, 0]);
+            let body: Vec<u8> = (BODY..STREAM).map(|i| out[cluster_of(k, i)]).collect();
+            assert_eq!(body, p[0x2C..]);
+        }
+        let end = FIRST + 14 * CLUSTER;
+        assert_eq!(out[end..], t[end..]);
+        assert_eq!(MAX_PROGRAMS, 73);
+        let many = vec![("x", a.as_slice()); MAX_PROGRAMS + 1];
+        assert!(with_programs(&t, &many).is_err());
+        assert!(with_programs(&t, &[]).is_err());
+        assert!(with_programs(&t, &many[..MAX_PROGRAMS]).is_ok());
+    }
+
+    #[test]
     fn bad_templates_and_programs_are_refused() {
         let p = program(1, 0, 0);
         assert!(with_program(&[0; 16], "x", &p).is_err());
         assert!(with_program(&vec![0xFF; IMAGE_BYTES], "x", &p).is_err());
         let mut t = template();
-        t[cluster_of(BODY)] ^= 1;
+        t[cluster_of(0, BODY)] ^= 1;
         assert!(with_program(&t, "x", &p).is_err(), "template CRC");
         let mut bad = p.clone();
         bad[100] ^= 1;

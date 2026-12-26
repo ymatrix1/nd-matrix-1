@@ -8,12 +8,12 @@
 //! | Item | Value | Tag |
 //! |---|---|---|
 //! | block | `block_words` flash halfwords; header of `data_at` halfwords, data after it | VERIFIED (boot object dump: SY `0x10000` / `0xFF80` bytes, SMP `0x20000` / `0x1FF00`) |
-//! | header | halfword 0 = file id `h0`, halfword 1 = sequence `h1`, both **byte swapped** in the array (`id << 8`) | VERIFIED (`sy_flash_mount.rs`) |
+//! | header | halfword 0 = file id `h0`, halfword 1 = sequence `h1`, both 16 bit and **byte swapped** in the array | VERIFIED (`sy_flash_mount.rs`; a file of more than 256 blocks mounts in `ffs_mount_smp.rs`) |
 //! | sequence | the first block of a file has `h1 = 0`, the next `1, 2, ...`; blocks sort by `h0 << 16 or h1` | VERIFIED |
-//! | stream | file length (u32 LE), two zero words, then the file; big endian halfwords from `data_at` of each block | VERIFIED (length and block count `(len + 7 + 4 + data) / data` must equal the group size) |
+//! | stream head | file length (u32 LE), then zero words: **two on the SY (12 bytes), three on the SMP (16 bytes)**, then the file; big endian halfwords from `data_at` of each block | VERIFIED: the boot's own requests read 16 bytes at the SMP data start and the file from `+0x10`, the SY file from `+12`; `tests/ffs_mount_smp.rs`. What the extra SMP word holds is not known (zero is accepted) |
 //! | checksum | `0xC0097B04` is a byte sum over sector reads, no CRC; the mount only runs the DSP job go word | VERIFIED (listing, `sy_flash_mount.rs`) |
 use nord_arm::machine::flash_dev::FlashDevice;
-use nord_arm::machine::library::{device_image, DEVICE_HEADER};
+use nord_arm::machine::library::device_image;
 
 /// Geometry of one flash block table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,6 +24,8 @@ pub struct Geometry {
     pub data_at: u32,
     /// Data bytes per block (`[device + 0x14]`).
     pub data_bytes: usize,
+    /// Bytes of the stream head in front of the file: the length word, then zero words.
+    pub head_bytes: usize,
 }
 
 /// SY chip. VERIFIED: object dump `0x901B6510` (`0x10000`, `0xFF80`), scan stride `0x8000` words.
@@ -31,19 +33,23 @@ pub const SY: Geometry = Geometry {
     block_words: 0x8000,
     data_at: 0x40,
     data_bytes: 0xFF80,
+    head_bytes: 12,
 };
 /// SMP chip. VERIFIED: object dump `0x9018C150` (`0x20000`, `0x1FF00`), scan stride `0x10000` words.
 pub const SMP: Geometry = Geometry {
     block_words: 0x1_0000,
     data_at: 0x80,
     data_bytes: 0x1_FF00,
+    head_bytes: 16,
 };
-/// Bytes the SMP read `0xC0094EA0` skips beyond [`DEVICE_HEADER`] when the list add validates a
-/// piano. EMPIRICAL: with `CNSP` at `DEVICE_HEADER` the validator `0xC00B92E4` reads the word
-/// after it (state 3, "Piano is broken"); four zero bytes in front make it read `CNSP`. Check:
-/// `tests/ffs_piano_valid.rs` (slot state 0 with the shift, 3 without); the cause (the real file
-/// head or the read service) is not isolated, so this is not a claim about the real format.
-pub const SMP_BODY_SHIFT: usize = 4;
+/// First block of the second SMP block table (the volume 1 manager's device), in [`SMP`] block
+/// units: flash word `0x3F20_0000`. VERIFIED: the boot's SMP directory entry 8080 is `0x3F200080`
+/// (`docs/research/golden-audio.md` s21); base and both ends by run (`tests/ffs_mount_smp.rs`,
+/// OS v1.66 and v1.68).
+pub const SMP_REGION1_FIRST: u32 = 0x3F20;
+/// Blocks of that table. VERIFIED: object dump after the boot (`golden-audio.md`), and a block laid
+/// out one past the end is not mounted (`tests/ffs_mount_smp.rs`).
+pub const SMP_REGION1_BLOCKS: u32 = 112;
 /// Piano file version the OS v1.66 validator accepts. VERIFIED: the local factory piano head has
 /// `0x0464` (big endian) at body offsets 4, `0x16` and `0x61C`; a body with only these three
 /// halfwords set (rest zero) gives slot state 0 ("Piano is ok", `tests/ffs_piano_valid.rs`), one
@@ -62,13 +68,8 @@ pub fn piano_file(name: &str, body_len: usize) -> Vec<u8> {
     for k in VERSION_AT {
         body[0x2C + k..0x2C + k + 2].copy_from_slice(&PIANO_VERSION.to_be_bytes());
     }
-    let mut img = device_image(&body, name);
-    img.splice(DEVICE_HEADER..DEVICE_HEADER, [0u8; SMP_BODY_SHIFT]);
-    img
+    device_image(&body, name)
 }
-
-/// Bytes before the file in the stream: length and two words.
-pub const STREAM_HEAD: usize = 12;
 
 /// Deterministic synthetic bytes (xorshift32 of `seed`), the stand-in for vendor files.
 pub fn synthetic_file(len: usize, seed: u32) -> Vec<u8> {
@@ -85,20 +86,21 @@ pub fn synthetic_file(len: usize, seed: u32) -> Vec<u8> {
 
 /// Header of block `b`: `(id, seq)` as the ARM reads them (the array holds them byte swapped).
 pub fn header(d: &mut FlashDevice, g: Geometry, b: u32, id: u32, seq: u32) {
-    d.array.insert(b * g.block_words, id << 8);
-    d.array.insert(b * g.block_words + 1, seq << 8);
+    let swapped = |v: u32| u32::from((v as u16).swap_bytes());
+    d.array.insert(b * g.block_words, swapped(id));
+    d.array.insert(b * g.block_words + 1, swapped(seq));
 }
 
 /// Blocks needed for a file of `len` bytes.
 pub fn blocks_for(g: Geometry, len: usize) -> u32 {
-    (len + STREAM_HEAD).div_ceil(g.data_bytes) as u32
+    (len + g.head_bytes).div_ceil(g.data_bytes) as u32
 }
 
 /// Lays `file` out as blocks from `first` keyed `(id, 0..)`. Returns the block count.
 pub fn lay_out(d: &mut FlashDevice, g: Geometry, first: u32, id: u32, file: &[u8]) -> u32 {
-    let mut stream = Vec::with_capacity(file.len() + STREAM_HEAD);
+    let mut stream = Vec::with_capacity(file.len() + g.head_bytes);
     stream.extend_from_slice(&(file.len() as u32).to_le_bytes());
-    stream.extend_from_slice(&[0u8; 8]);
+    stream.resize(g.head_bytes, 0);
     stream.extend_from_slice(file);
     let blocks = blocks_for(g, file.len());
     for b in 0..blocks {
@@ -169,6 +171,7 @@ pub fn locate_all(code: &[u8], base: u32) -> Result<[u32; 3], String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nord_arm::machine::library::DEVICE_HEADER;
 
     #[test]
     fn the_synthetic_file_is_deterministic_and_seeded() {
@@ -194,10 +197,18 @@ mod tests {
     }
 
     #[test]
-    fn the_piano_file_has_name_shifted_cnsp_and_three_version_halfwords() {
+    fn header_halfwords_are_byte_swapped_past_255() {
+        let mut d = FlashDevice::smp();
+        header(&mut d, SMP, 300, 0x0102, 0x012C);
+        assert_eq!(d.array[&(300 * 0x1_0000)], 0x0201);
+        assert_eq!(d.array[&(300 * 0x1_0000 + 1)], 0x2C01);
+    }
+
+    #[test]
+    fn the_piano_file_has_name_cnsp_and_three_version_halfwords() {
         let img = piano_file("Synth Piano.npno", 0x40);
         assert_eq!(&img[..16], b"Synth Piano.npno");
-        let body = DEVICE_HEADER + SMP_BODY_SHIFT;
+        let body = DEVICE_HEADER;
         assert_eq!(&img[body..body + 4], b"CNSP");
         for k in VERSION_AT {
             assert_eq!(&img[body + k..body + k + 2], &[0x04, 0x64]);
@@ -230,8 +241,10 @@ mod tests {
         let mut d = FlashDevice::smp();
         assert_eq!(lay_out(&mut d, SMP, 2, 9, &[1, 2, 3, 4]), 1);
         assert_eq!(d.array[&0x2_0000], 9 << 8);
-        assert_eq!(d.array[&(0x2_0000 + 0x80 + 6)], 0x0102);
+        assert_eq!(d.array[&(0x2_0000 + 0x80 + 8)], 0x0102);
         assert_eq!(blocks_for(SMP, 0x1_FF00), 2);
-        assert_eq!(blocks_for(SY, 0xFF80 - STREAM_HEAD), 1);
+        assert_eq!(blocks_for(SY, 0xFF80 - SY.head_bytes), 1);
+        assert_eq!((SY.head_bytes, SMP.head_bytes), (12, 16));
+        assert_eq!(SMP_REGION1_FIRST * SMP.block_words, 0x3F20_0000);
     }
 }

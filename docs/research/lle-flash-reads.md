@@ -13,7 +13,7 @@ Tags follow `.agents/rules/provenance-in-code.md`. Only counts, addresses and pc
 | Item | Value | Tag |
 |---|---|---|
 | `.npno` to SMP (chip 4, 8080 blocks of `0x20000` B), `.nsmp4` to SY (chip 3, 8192 blocks of `0xFF80` B), archive order, id from 1 | placement and ids are a placeholder; the real allocator is unknown | ASSUMED |
-| Stream: length word, two zero words, synthetic device header, file from `CNSP` / `NSMP` | same builders as the loaders' stand-ins | EMPIRICAL (the firmware accepts it, section 2) |
+| Stream: length word, zero words (two SY, **three SMP** since 2026-12-26, [ffs-mount](ffs-mount.md) s10; the SMP counts of section 2 predate it), synthetic device header, file from `CNSP` / `NSMP` | same builders as the loaders' stand-ins | EMPIRICAL (the firmware accepts it, section 2) |
 | Read-only, bounds checked: a word outside any file or in a header gap reads erased `0xFFFF`; a truncated archive range reads as erased | tests `library_flash::tests::*` | VERIFIED (unit tests on synthetic archives) |
 | The served words equal `ffs_image::lay_out` of the same bytes | `a_piano_reads_back_through_the_same_words_as_a_laid_out_array`, `a_sample_goes_to_the_sy_chip_with_its_own_header` | VERIFIED |
 
