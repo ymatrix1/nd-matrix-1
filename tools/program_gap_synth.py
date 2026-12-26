@@ -69,7 +69,8 @@ SYNTH_RULES = (
         lambda s: mode(s, "Wavetable"), "synth_wave_bank",
     ),
     _rule(
-        "synth.osc.fm", N, "FM oscillator: placeholder two-operator voice", "synth/render.rs",
+        "synth.osc.fm", A, "FM oscillator: firmware voice, level and x assumed",
+        "synth/fw_fm/voice.rs",
         lambda s: mode(s, "Fm"), "synth_fw_fm",
     ),
     _rule(
@@ -176,11 +177,13 @@ SYNTH_RULES = (
         lambda s: s["filter_on"], "synth_knob_words, synth_fw_cutoff",
     ),
     _rule(
-        "synth.filter.lp_hp", N, "LP+HP filter: plays as LP12", "cbin/synth_raw.rs",
+        "synth.filter.lp_hp", A, "LP+HP filter: modelled stage 0x1257B2, host rate mapping",
+        "synth/fw_stage3.rs",
         lambda s: s["filter_on"] and s["raw"]["filter_type"] == 3, "synth_stage3",
     ),
     _rule(
-        "synth.filter.drive", N, "Filter drive: ignored", "docs/decisions/D1271",
+        "synth.filter.drive", A, "Filter drive: fitted table curves, one sample per table read",
+        "synth/fw_voice_drive.rs",
         lambda s: s["filter_on"] and s["filter_drive"] > 0, "synth_filter_drive",
     ),
     _rule(
@@ -221,11 +224,6 @@ SYNTH_RULES = (
     _rule(
         "synth.lfo.shape", A, "LFO: analytic shapes, one free phase per layer, stand-in S&H",
         "synth/render.rs", lfo, "synth_fw_lfo_gen",
-    ),
-    _rule(
-        "synth.lfo.unipolar", A, "Cutoff LFO: swing centred on the knob, the DSP's is unipolar",
-        "docs/decisions/D1242",
-        lambda s: lfo(s, "FilterCutoff"), "synth_lfo_unipolar",
     ),
     _rule(
         "synth.lfo.clock", N, "LFO Master Clock sync: ignored on load", "synth_params.rs",

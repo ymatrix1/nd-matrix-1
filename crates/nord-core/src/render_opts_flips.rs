@@ -1,4 +1,4 @@
-//! The organ and synth switches that are on in [`FirmwareOptions::default`] (D1314a):
+//! The organ and synth switches that are on in [`FirmwareOptions::default`] (D1314a, D1595):
 //! their `--legacy-*` opt-outs and summary names. The on / off switches (`--b3-percussion-gain`,
 //! `--b3-percussion-envelope`, `--vox-vibrato-program`) opt out with `off`.
 
@@ -11,7 +11,7 @@ struct Flip {
 
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and summary
 /// tests below pin them.
-const FLIPS: [Flip; 6] = [
+const FLIPS: [Flip; 10] = [
     // Default by D1169; listed so the summary names the opt-out.
     Flip {
         name: "program-transpose",
@@ -32,6 +32,23 @@ const FLIPS: [Flip; 6] = [
     Flip {
         name: "synth-arp-range-law",
         field: |o| &mut o.synth_arp_range_law,
+    },
+    // D1595: four of the synth switches of the owner's approval. `--legacy-all` turns them off too.
+    Flip {
+        name: "synth-fw-fm",
+        field: |o| &mut o.synth_fw_fm,
+    },
+    Flip {
+        name: "synth-filter-drive",
+        field: |o| &mut o.synth_filter_drive,
+    },
+    Flip {
+        name: "synth-lfo-unipolar",
+        field: |o| &mut o.synth_lfo_unipolar,
+    },
+    Flip {
+        name: "synth-stage3",
+        field: |o| &mut o.synth_stage3,
     },
     // D1598a: the ARM's dry gain of Soft percussion.
     Flip {
@@ -94,7 +111,30 @@ mod tests {
         assert!(e.firmware_program_transpose);
         for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
             assert!(s.unison_fw_weights && s.settled_rates && s.knob_words && s.arp_range_law);
+            assert!(s.fw_fm_voice && s.fw_filter_drive && !s.unison_sync);
+            assert!(s.fw_lfo_unipolar && s.fw_stage3 && !s.fw_cutoff);
         }
+    }
+
+    #[test]
+    fn a_new_layer_has_the_four_synth_switches_on_and_a_legacy_layer_off() {
+        let four = |s: &crate::synth::SynthLayer| {
+            [
+                s.fw_fm_voice,
+                s.fw_filter_drive,
+                s.fw_lfo_unipolar,
+                s.fw_stage3,
+            ]
+        };
+        let e = Stage4Engine::new(48_000.0);
+        for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
+            assert_eq!(four(s), [true; 4]);
+        }
+        assert_eq!(
+            four(&crate::synth::SynthLayer::legacy(48_000.0)),
+            [false; 4]
+        );
+        assert_eq!(parse(&[]).summary(), "defaults");
     }
 
     #[test]

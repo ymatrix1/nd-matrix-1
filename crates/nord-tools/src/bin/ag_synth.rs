@@ -9,7 +9,7 @@
 //! `fenv_atk`/`fenv_dec`/`fenv_rel` (seconds, displayed values), `detune` (panel 0..10),
 //! `unison` (0..3), `oenv_amt` (-1..1), `oenv_dec` (s), `to_pitch` (0|1), `vib`
 //! (off|on|delay|wheel|aftertouch), `vib_rate` (Hz), `vib_amt` (panel 0..10), `vib_delay` (s),
-//! `vib_ctrl` (0..1), `lfo` (tri|saw|sawdown|square|sh), `lfo_dest` (filter|pitch|ctrl), `lfo_rate` (Hz), `lfo_amt` (panel 0..10), `chain` (legacy|strip), `cat`/`wave` (ANALOG stage), `stages` (0|1), `p` (fitted|table|g,w2,r2,shape,cutoff), `engine` (zdf|firmware), `fw_lfo` (0|1), `fw_env` (0|1), `env_ladder` (0|1, the envelope law on Ladder24 only), `measured` (0|1), `amp_dec` (s, 45 = hold).
+//! `vib_ctrl` (0..1), `lfo` (tri|saw|sawdown|square|sh), `lfo_dest` (filter|pitch|ctrl), `lfo_rate` (Hz), `lfo_amt` (panel 0..10), `chain` (legacy|strip), `cat`/`wave` (ANALOG stage), `stages` (0|1), `p` (fitted|table|g,w2,r2,shape,cutoff), `engine` (zdf|firmware), `fw_lfo` (0|1), `fw_env` (0|1), `env_ladder` (0|1, the envelope law on Ladder24 only), `measured` (0|1), `fw_fm`, `unison_sync`, `filter_drive`, `lfo_unipolar`, `stage3` (0|1, default 1; `unison_sync` default 0), `amp_dec` (s, 45 = hold).
 
 use nord_core::synth::{
     FilterEngine, FilterModel, FwStage, LfoDestination, LfoShape, PSpec, PWave, SynthChain,
@@ -106,6 +106,13 @@ fn configure(kv: &HashMap<String, String>) -> SynthLayer {
     s.fw_env_law = num(kv, "fw_env", 0.0) > 0.5;
     // Default off here (like `ladder_rate`); the D22 guard passes `env_ladder=1` for the new default.
     s.fw_env_law_ladder = num(kv, "env_ladder", 0.0) > 0.5;
+    // Default on since D1595, `=0` is the matching `--legacy-synth-*` opt-out; `unison_sync=1`
+    // is the opt-in `--synth-unison-sync`.
+    s.fw_fm_voice = num(kv, "fw_fm", 1.0) > 0.5;
+    s.unison_sync = num(kv, "unison_sync", 0.0) > 0.5;
+    s.fw_filter_drive = num(kv, "filter_drive", 1.0) > 0.5;
+    s.fw_lfo_unipolar = num(kv, "lfo_unipolar", 1.0) > 0.5;
+    s.fw_stage3 = num(kv, "stage3", 1.0) > 0.5;
     // `fw_cutoff=1` is `--synth-fw-cutoff`, `settled=1` is `--synth-settled-rates`
     s.fw_cutoff = num(kv, "fw_cutoff", 0.0) > 0.5;
     s.settled_rates = num(kv, "settled", 0.0) > 0.5;
@@ -191,6 +198,32 @@ mod tests {
             .iter()
             .map(|(k, v)| (k.to_string(), v.to_string()))
             .collect()
+    }
+
+    #[test]
+    fn the_four_synth_switches_are_on_and_each_key_turns_one_off() {
+        let four = |pairs: &[(&str, &str)]| {
+            let s = configure(&kv(pairs));
+            [
+                s.fw_fm_voice,
+                s.fw_filter_drive,
+                s.fw_lfo_unipolar,
+                s.fw_stage3,
+            ]
+        };
+        assert_eq!(four(&[]), [true; 4]);
+        for (i, key) in ["fw_fm", "filter_drive", "lfo_unipolar", "stage3"]
+            .iter()
+            .enumerate()
+        {
+            assert_eq!(
+                four(&[(key, "0")]),
+                std::array::from_fn(|k| k != i),
+                "{key}"
+            );
+        }
+        assert!(!configure(&kv(&[])).unison_sync);
+        assert!(configure(&kv(&[("unison_sync", "1")])).unison_sync);
     }
 
     #[test]

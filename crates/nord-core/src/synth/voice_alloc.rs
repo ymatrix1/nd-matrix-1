@@ -442,6 +442,8 @@ mod tests {
         let f0 = 1760.0f32; // MIDI 93
         for level in 1..=3u8 {
             let mut s = SynthLayer::new(rate);
+            // the Drive stage (default on) would mix the partials measured here
+            s.fw_filter_drive = false;
             s.osc_mode = SynthOscMode::Analog;
             s.waveform = VaWaveform::Sine;
             s.filter_on = false;

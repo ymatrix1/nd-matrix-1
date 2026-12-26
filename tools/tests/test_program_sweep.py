@@ -220,7 +220,7 @@ def test_aggregate_counts_programs_and_uses():
 
 def test_classification_covers_every_status_key_reference():
     assert ps.status("organ.model=Pipe1")[0] == ps.V
-    assert ps.status("synth.osc=Fm")[0] == ps.N
+    assert ps.status("synth.osc=Fm")[0] == ps.A
     assert ps.status("unknown.path")[2] == "no classification recorded"
     for default, firmware, basis in ps.STATUS.values():
         assert {default, firmware} <= {ps.V, ps.A, ps.N} and basis
