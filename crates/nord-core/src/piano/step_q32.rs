@@ -35,7 +35,7 @@ pub fn cents_table() -> &'static [u32; TABLE_LEN] {
     })
 }
 
-/// VERIFIED (emulator run of `0xC00B7B68` and the goldens below): the Q32 step word the ARM writes
+/// VERIFIED (`step_words_of_the_unison_run`, ARM words of a unison run): the Q32 step word the ARM writes
 /// for `cents` of detune relative to the recorded pitch. Positive cents are clamped to unity
 /// (ASSUMED: the ARM never produces them, so their behaviour is not observed).
 pub fn step_frac_q32(table: &[u32; TABLE_LEN], cents: i32) -> u32 {
@@ -150,5 +150,24 @@ mod tests {
             return;
         };
         assert_eq!(code.words(0xC02A_6168, TABLE_LEN), cents_table());
+    }
+
+    /// Step words the ARM wrote for Velvet Grand note 60 under Unison off and 1 to 3
+    /// (`tools/arm_piano_unison.py`): the note voices at -372 cents rising one cent per level, the
+    /// added voice at -673 and below.
+    #[test]
+    fn step_words_of_the_unison_run() {
+        let table = cents_table();
+        for (cents, word) in [
+            (-372, 0xCE80_1300),
+            (-371, 0xCE9E_9E00),
+            (-370, 0xCEBD_2E00),
+            (-369, 0xCEDB_C300),
+            (-673, 0xAD8B_8A00),
+            (-674, 0xAD71_E300),
+            (-675, 0xAD58_3F00),
+        ] {
+            assert_eq!(step_frac_q32(table, cents), word, "{cents}");
+        }
     }
 }

@@ -33,6 +33,9 @@ const B_KEY_UP_SOFT: usize = 0x5CE;
 /// String Res on and this byte, at `sound + 0x641C`, non-zero), D1373. EMPIRICAL: that the byte
 /// sits there and leaves the note-on levels alone is a one-off patched-byte run, not committed.
 const STRING_RES_FLAG: usize = 0x54B;
+/// The same byte in the loaded sound object, as the ARM addresses it.
+#[cfg(test)]
+const STRING_RES_SOUND_OFFSET: u32 = 0x641C;
 /// The first key of the sound without a damper, and with it the end of the String Res voices.
 /// VERIFIED (`tools/arm_piano_resonance_voices.py`): the byte is the ARM's upper key plus one on
 /// ten factory grands and uprights (`docs/research/piano-resonance-voices.md` s3).
@@ -395,6 +398,24 @@ mod tests {
             assert_eq!(m.has_string_res(), on, "{name}");
             assert_eq!(m.first_undamped_key(), first, "{name}");
             assert_eq!(m.res_level_db(), db, "{name}");
+        }
+    }
+
+    /// `add #0x6000`, `ldrb [r3, #0x41C]`, `cmp #0`, `beq` at ARM `0xC00BD7DC..0xC00BD7E8` and the
+    /// same byte at `0xC00AF100`. Returns early without the v1.66 update file.
+    #[test]
+    fn the_job_is_skipped_on_a_zero_byte_in_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let base = code.immediate(0xC00B_D7DC);
+        for load in [0xC00B_D7E0, 0xC00A_F100] {
+            let offset = code.instruction(load) & 0xFFF;
+            assert_eq!(base + offset, STRING_RES_SOUND_OFFSET, "{load:#x}");
+        }
+        for (compare, branch) in [(0xC00B_D7E4, 0xC00B_D7E8), (0xC00A_F104, 0xC00A_F108)] {
+            assert_eq!(code.immediate(compare), 0);
+            assert_eq!(code.instruction(branch) >> 24, 0x0A, "not beq");
         }
     }
 }

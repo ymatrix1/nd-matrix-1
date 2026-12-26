@@ -20,14 +20,14 @@
 //! `docs/research/piano-touch-curves.md`). The table fingerprint is a unit test.
 //!
 //! VERIFIED: the program file bits equal the edit value: file bit `1991..1992` (layer A, layer B
-//! `+96`) set to 0 / 1 / 2 reaches the Touch handler `0xC011AA2C` with the same index in 6 of 6
-//! program recalls (`tools/arm_program_load.py`, D99, `docs/research/piano-touch-curves.md` s4);
-//! layer A of the factory set reads 156 / 208 / 20 for 0 / 1 / 2 (`piano_touch_census`, no value 3).
+//! `+96`). In 12 factory program recalls (the first ten of Bank A, `Bubbles Mk I`, `Classic Wah
+//! Clav`; `tools/arm_program_touch_bits.py`) the firmware holds the decoded value 0, 1 or 2 and the
+//! Touch handler stores `curveId` 10, 11 or 13. Layer A of the factory set reads 156 / 208 / 20 for
+//! 0 / 1 / 2 (`piano_touch_census`, no value 3).
 //!
-//! VERIFIED: the firmware recall of every factory program holds the Touch the decoder reads, both
-//! layers: 384 of 384 programs, 768 of 768 layer values (332 / 414 / 22 for 0 / 1 / 2),
-//! `tools/arm_program_touch_bits.py batch` (data `docs/research/data/piano-touch-recall.json`,
-//! unit test `test_committed_recall_equals_the_decoder_census_for_every_factory_program`), D165.
+//! EMPIRICAL: the same holds for all 384 factory programs, both layers. One batch run recorded in
+//! `docs/research/data/piano-touch-recall.json` (D165), of which only the 12 recalls above were
+//! repeated. `factory_programs_decode_the_recalled_touch` compares the decoder with that file.
 //!
 //! EMPIRICAL: the name of each edit value follows the monotone order of the curves (value 0 needs
 //! the most force: `T` is largest) and the `ns4decode` map (`0 heavy, 1 med, 2 light`).

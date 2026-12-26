@@ -280,8 +280,9 @@ mod tests {
         assert_eq!(layer.firmware_timbre_mode(), None);
     }
 
-    /// VERIFIED: the version word of every Electric `.npno` of the factory backup is above 599, so the
-    /// firmware takes the five-mode family for them. Returns early without the backup (D20).
+    /// The version word of every Electric `.npno` of the factory backup is above 599. Returns early
+    /// without the backup (D20). The firmware's side is
+    /// `factory_electric_files_pass_the_image_version_test`.
     #[test]
     fn factory_electric_files_take_five_modes() {
         let path = std::env::var_os("NS4_FACTORY_BACKUP")
@@ -305,6 +306,33 @@ mod tests {
                 .unwrap();
             let version = u32::from_le_bytes(head[0x14..0x18].try_into().unwrap());
             assert!(version / 100 > 5, "{}: {version}", entry.name);
+            seen += 1;
+        }
+        assert_eq!(seen, 11);
+    }
+
+    /// The family getter takes five modes above this major version (`cmp r3, #5` at ARM
+    /// `0xC00B2898`), and the version word of every factory Electric `.npno` is above it. Returns
+    /// early without the v1.66 update file or the factory backup (D20).
+    #[test]
+    fn factory_electric_files_pass_the_image_version_test() {
+        let (Some(code), Some((archive, mut file))) = (
+            crate::fw_image_v166::code(),
+            crate::fw_image_v166::factory_bank(),
+        ) else {
+            return;
+        };
+        let above = code.immediate(0xC00B_2898);
+        let mut seen = 0;
+        for (idx, entry) in archive.entries().iter().enumerate() {
+            if !(entry.name.starts_with("Piano/Electric/") && entry.name.ends_with(".npno")) {
+                continue;
+            }
+            let head = archive
+                .read_entry_prefix_by_index(&mut file, idx, 0x18)
+                .unwrap();
+            let version = u32::from_le_bytes(head[0x14..0x18].try_into().unwrap());
+            assert!(version / 100 > above, "{}: {version}", entry.name);
             seen += 1;
         }
         assert_eq!(seen, 11);
