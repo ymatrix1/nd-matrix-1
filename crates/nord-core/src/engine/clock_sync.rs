@@ -3,16 +3,27 @@
 //! VERIFIED (LLE, `tools/lle_pump_clock.py`, `docs/research/pump-clock-boot-pools.md`): with the
 //! stored value 2 the ARM zeroes the idle PNO position word and moves the live pointer to it on the
 //! first key after all keys were released; a key pressed while another is held does not, and the
-//! values 0 and 1 did not restart. A released key that the sustain pedal holds (CC64 64 or 127
+//! values 0 and 1 did not restart on a key at the start of a run. A released key that the sustain pedal holds (CC64 64 or 127
 //! until 0) counts as held, so does a key that sostenuto captured; a pedal that holds nothing does
 //! not block the restart (VERIFIED, ARM runs, `docs/research/pump-clock-boot-pools.md` s4).
 //! ASSUMED: the layer's SUSTPED does not matter, and a key that no layer receives does not count.
 //! The switch stays opt-in for these two.
+//!
+//! The stored value 1 (`Soft`) restarts too, but only if the position word moved by a beat or more
+//! since the last key up (VERIFIED, ARM run `tools/arm_master_clock.py`,
+//! `docs/research/master-clock-fw.md`). ASSUMED: a note that a pedal holds sets that mark when the
+//! pedal lets go. Not modelled: the firmware never restarts while an external MIDI clock drives it.
 
 use super::Stage4Engine;
+use crate::midi_clock::{CLOCK_BPM_MAX, CLOCK_BPM_MIN};
 
-/// The stored value that restarts the clock. VERIFIED (module note).
+/// The stored value `Soft`. VERIFIED (module note).
+const SOFT: u8 = 1;
+/// The stored value `Hard`, which restarts the clock. VERIFIED (module note).
 const RESTART: u8 = 2;
+/// One beat of the position word (32 beats in 24 bits). VERIFIED: the compare of the ARM `Soft`
+/// branch, `tools/arm_master_clock.py`.
+const BEAT_WORD: u32 = 0x8_0000;
 
 /// What the clock takes as still held after the keys are up. Kept apart from the audio sustain,
 /// whose half pedal and sostenuto rules for organ and synth layers are opt-in.
@@ -22,19 +33,45 @@ pub(super) struct ClockHold {
     sustained: bool,
     /// Sostenuto was pressed on a held key and is still down.
     sostenuto: bool,
+    /// Position word when the last hold ended; 0 before the first, as in the firmware.
+    up_word: u32,
 }
 
 impl Stage4Engine {
     /// Whether the next key that sounds restarts the Master Clock: the program asks for it and no
     /// key is down or sustained. Call before the key is counted.
     pub(super) fn key_restarts_clock(&self) -> bool {
-        self.clock_kbd_sync == RESTART
-            && self
-                .note_hold_counts
-                .iter()
-                .all(|c| c.iter().all(|n| n.iter().all(|&held| held == 0)))
-            && !self.clock_hold.sustained
-            && !self.clock_hold.sostenuto
+        match self.clock_kbd_sync {
+            RESTART => self.nothing_held(),
+            SOFT => {
+                self.nothing_held()
+                    && self.clock_position().abs_diff(self.clock_hold.up_word) >= BEAT_WORD
+            }
+            _ => false,
+        }
+    }
+
+    fn nothing_held(&self) -> bool {
+        !self.any_key_counted() && !self.clock_hold.sustained && !self.clock_hold.sostenuto
+    }
+
+    fn any_key_counted(&self) -> bool {
+        self.note_hold_counts
+            .iter()
+            .any(|c| c.iter().any(|n| n.iter().any(|&held| held > 0)))
+    }
+
+    /// The position as the ARM reads it, the word `>> 8`. Every chain steps the same one
+    /// (`FirmwareFx::pump_clock_law`).
+    fn clock_position(&self) -> u32 {
+        self.fx_chains[0].master_clock_position() >> 8
+    }
+
+    /// Marks the position if the event that just ran let go of the last hold.
+    pub(super) fn clock_hold_ended(&mut self) {
+        if self.nothing_held() {
+            self.clock_hold.up_word = self.clock_position();
+        }
     }
 
     fn clock_pedal_down(&self) -> bool {
@@ -52,21 +89,41 @@ impl Stage4Engine {
 
     /// The sustain pedal moved: nothing is sustained once it is up.
     pub(super) fn clock_sustain_moved(&mut self) {
+        let was = self.clock_hold.sustained;
         self.clock_hold.sustained &= self.clock_pedal_down();
+        if was && !self.clock_hold.sustained {
+            self.clock_hold_ended();
+        }
     }
 
     /// A sostenuto press (`down`) or release. A second press keeps what the first captured.
     pub(super) fn clock_sostenuto(&mut self, down: bool) {
-        let key_down = self
-            .note_hold_counts
-            .iter()
-            .any(|c| c.iter().any(|n| n.iter().any(|&held| held > 0)));
-        self.clock_hold.sostenuto = down && (self.clock_hold.sostenuto || key_down);
+        let was = self.clock_hold.sostenuto;
+        self.clock_hold.sostenuto = down && (was || self.any_key_counted());
+        if was && !down {
+            self.clock_hold_ended();
+        }
     }
 
     /// PANIC.
     pub(super) fn clear_clock_hold(&mut self) {
         self.clock_hold = ClockHold::default();
+    }
+
+    /// A tempo of the external MIDI clock. The default follower stays in 30..=300 BPM; a tempo
+    /// outside it comes from the firmware estimator and widens the clock and delay limits, which
+    /// otherwise hold for every other source (the plugin writes the host tempo unclamped).
+    pub fn set_clock_tempo(&mut self, bpm: f32) {
+        if !bpm.is_finite() {
+            return;
+        }
+        self.master_clock.bpm = bpm.clamp(CLOCK_BPM_MIN, CLOCK_BPM_MAX);
+        if !(30.0..=300.0).contains(&self.master_clock.bpm) {
+            self.master_clock.wide_range = true;
+            for fx in self.fx_chains.iter_mut() {
+                fx.firmware_fx.wide_tempo = true;
+            }
+        }
     }
 
     /// Restarts the PUMP clock word of every chain (`FirmwareFx::pump_clock_kbd_restart`).
@@ -197,7 +254,7 @@ mod tests {
 
     #[test]
     fn other_values_and_the_default_never_restart() {
-        for (value, switch) in [(0, true), (1, true), (2, false)] {
+        for (value, switch) in [(0, true), (1, false), (2, false)] {
             let mut e = engine(value, switch);
             let before = run(&mut e);
             key(&mut e, 60, true);
@@ -207,6 +264,78 @@ mod tests {
                 "{value} {switch}"
             );
         }
+    }
+
+    /// Frames of `beats` at the engine default of 120 BPM and 48 kHz.
+    fn wait(e: &mut Stage4Engine, beats: f32) {
+        for _ in 0..(beats * 24_000.0) as u32 {
+            e.render_frame();
+        }
+    }
+
+    #[test]
+    fn value_1_restarts_only_a_beat_after_the_last_key_up() {
+        let mut e = engine(1, true);
+        wait(&mut e, 1.5);
+        key(&mut e, 60, true);
+        assert_eq!(e.fx_chains[0].pump_clock_word(), 0, "a beat since power on");
+        wait(&mut e, 2.0);
+        key(&mut e, 60, false);
+        wait(&mut e, 0.9);
+        let before = e.fx_chains[0].pump_clock_word();
+        key(&mut e, 62, true);
+        assert_eq!(e.fx_chains[0].pump_clock_word(), before, "under a beat");
+        key(&mut e, 62, false);
+        wait(&mut e, 1.1);
+        key(&mut e, 64, true);
+        assert_eq!(e.fx_chains[0].pump_clock_word(), 0);
+    }
+
+    #[test]
+    fn value_1_counts_the_beat_from_the_pedal_that_held_the_note() {
+        use crate::midi::cc::{SOSTENUTO_PEDAL, SUSTAIN_PEDAL};
+        for controller in [SUSTAIN_PEDAL, SOSTENUTO_PEDAL] {
+            let mut e = engine(1, true);
+            key(&mut e, 60, true);
+            control(&mut e, controller, 127);
+            key(&mut e, 60, false);
+            wait(&mut e, 2.0);
+            control(&mut e, controller, 0);
+            wait(&mut e, 0.5);
+            let before = e.fx_chains[0].pump_clock_word();
+            key(&mut e, 62, true);
+            assert_eq!(e.fx_chains[0].pump_clock_word(), before, "{controller}");
+        }
+    }
+
+    /// Samples of a synced quarter note delay and the clock phase after 1000 frames at `bpm`.
+    fn synced(bpm: f32, external: bool) -> (f32, f32) {
+        let mut e = Stage4Engine::new(48_000.0);
+        if external {
+            e.set_clock_tempo(bpm);
+        } else {
+            e.master_clock.bpm = bpm; // as the plugin writes the host tempo
+        }
+        for _ in 0..1000 {
+            e.render_frame();
+        }
+        let fx = &mut e.fx_chains[0];
+        fx.delay_clock_sync = true;
+        (fx.target_delay_samples(bpm), e.master_clock.beat_phase)
+    }
+
+    #[test]
+    fn a_host_tempo_outside_30_to_300_is_limited_as_before() {
+        assert_eq!(synced(360.0, false), synced(300.0, false));
+        assert_eq!(synced(25.0, false), synced(30.0, false));
+    }
+
+    #[test]
+    fn a_firmware_clock_tempo_past_300_is_followed() {
+        let (fast, phase) = synced(360.0, true);
+        let (limit, limit_phase) = synced(300.0, true);
+        assert!(fast < limit && phase > limit_phase, "{fast} {limit}");
+        assert!(synced(25.0, true).0 >= synced(30.0, true).0);
     }
 
     #[test]

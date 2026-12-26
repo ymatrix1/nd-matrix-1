@@ -9,8 +9,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// VERIFIED (SY audio interrupt of `SY1SY2`, two frames per interrupt, `sy-pitch-sport3.md`
 /// section 6; checked by `sharc_ref/two_frames.rs`): interrupts per pass of the SY chip.
 pub const SY_ISRS_PER_PASS: u32 = 1;
-/// ASSUMED: interrupts per pass of the SMP chip, one frame each as `sy-smp-audio.md` s3 models it.
-/// Its own two frame layout is not checked against the oracle.
+/// EMPIRICAL (D211, `smp-interrupt-rate.md`): the SMP audio interrupt runs at the DSP frame rate,
+/// +0.62 cent tap pitch against +28.2 cent at 44.1 kHz, so it takes one interrupt per frame of a
+/// pass. That its ISR renders one frame is ASSUMED (`sy-smp-audio.md` s3), not checked against the
+/// oracle.
 pub const SMP_ISRS_PER_PASS: u32 = FRAMES_PER_PASS;
 
 /// Environment variable that restores two SY interrupts per pass.

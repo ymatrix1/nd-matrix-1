@@ -59,12 +59,15 @@ fn live_blocks_without_a_file_header_are_re_classed_and_the_lookup_misses() {
         assert_eq!(m.read32(rec) & 0xFFFF, b, "record index");
         assert_eq!(m.read32(rec + 4) & 0xFFFF, 0, "class field of block {b}");
     }
-    let calls = m.call_captures.get(&RETIRE).expect("re-class called");
+    let calls = m
+        .call_captures
+        .get(&at(&m, RETIRE))
+        .expect("re-class called");
     assert_eq!(calls.len(), 1);
-    assert_eq!(calls[0][3], 0xC009_6D84);
+    assert_eq!(calls[0][3], at(&m, 0xC009_6D84));
     let hist = &m.dsp_return.as_ref().unwrap().flash[&3].cmd_hist;
     assert_eq!((hist.get(&0x25), hist.get(&0x29)), (Some(&3), Some(&3)));
-    let (r, stop) = m.call_preserving(LOOKUP, &[device, FILE_ID, OUT], 50_000_000);
+    let (r, stop) = m.call_preserving(at(&m, LOOKUP), &[device, FILE_ID, OUT], 50_000_000);
     assert!(matches!(stop, Stop::Until), "{stop:?}");
     assert_eq!(r, 6, "lookup of id 5 over the three live blocks");
 }
@@ -84,9 +87,12 @@ fn a_block_with_h1_zero_and_a_zero_file_header_passes_the_check_and_the_lookup_s
         return;
     };
     let (device, dir) = dir_of(&mut m);
-    assert!(!m.call_captures.contains_key(&RETIRE), "no re-class");
+    assert!(
+        !m.call_captures.contains_key(&at(&m, RETIRE)),
+        "no re-class"
+    );
     assert_eq!((m.read32(dir + 0x10), m.read32(dir + 0x14)), (0, 1));
-    let (r, stop) = m.call_preserving(LOOKUP, &[device, FILE_ID, OUT], 50_000_000);
+    let (r, stop) = m.call_preserving(at(&m, LOOKUP), &[device, FILE_ID, OUT], 50_000_000);
     assert!(matches!(stop, Stop::Until), "{stop:?}");
     assert_eq!(r, 0, "lookup of id 5");
     assert_eq!(m.read32(OUT), FILE_ID << 16);
@@ -109,9 +115,9 @@ fn a_two_block_file_boots_once_the_checksum_go_word_is_answered_and_the_lookup_s
     let d = m.dsp_return.as_ref().unwrap();
     assert_eq!(d.cks_jobs, 1);
     assert!(d.served > 0, "the read service was used");
-    assert!(!m.call_captures.contains_key(&RETIRE));
+    assert!(!m.call_captures.contains_key(&at(&m, RETIRE)));
     assert_eq!((m.read32(dir + 0x10), m.read32(dir + 0x14)), (0, 2));
-    let (r, stop) = m.call_preserving(LOOKUP, &[device, FILE_ID, OUT], 50_000_000);
+    let (r, stop) = m.call_preserving(at(&m, LOOKUP), &[device, FILE_ID, OUT], 50_000_000);
     assert!(matches!(stop, Stop::Until), "{stop:?}");
     assert_eq!(r, 0);
     let desc: Vec<u32> = (0..5).map(|i| m.read32(OUT + 4 * i)).collect();

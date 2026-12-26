@@ -169,6 +169,13 @@ pub(crate) fn sync_beats(v: u32) -> f32 {
     32.0 / n
 }
 
+impl super::LayerFxChain {
+    /// The Master Clock position word of this chain, for the `Soft` keyboard sync.
+    pub(crate) fn master_clock_position(&self) -> u32 {
+        self.pump_clock_word
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

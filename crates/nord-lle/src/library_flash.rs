@@ -14,12 +14,12 @@
 //! | `.npno` pianos go to the SMP chip (4), `.nsmp4` samples to the SY chip (3) | the chips' sound managers (`ffs-mount.md` s1) | VERIFIED (object dump, `ffs-mount.md`) |
 //! | file id = 1 + index among the files of that chip, in archive order | placeholder: the real id allocation is not known | ASSUMED |
 //! | block capacity SMP 8080, SY 8192 | block table objects after the boot (`golden-audio.md` s23) | VERIFIED (object dump) |
-//! | header halfwords are the id / sequence with the two bytes swapped | `ffs_image` (`sy_flash_mount.rs`); the id `<< 8` form of `ffs_image::header` equals it below 256 | VERIFIED (ids below 256); above that ASSUMED |
+//! | header halfwords are the id / sequence with the two bytes swapped | `ffs_image::header` (`sy_flash_mount.rs`, `ffs_mount_smp.rs`) | VERIFIED |
 //!
 //! The chunk cache sits behind a `Mutex`. This is the ARM bus model, not a render path
 //! (`process_block` / `render_frame` never reach it).
 
-use crate::ffs_image::{self, Geometry, SMP_BODY_SHIFT, STREAM_HEAD};
+use crate::ffs_image::{self, Geometry};
 use crate::sample_bind::{sample_device_image, NSMP_OFFSET};
 use nord_arm::machine::dsp_return::DspReturn;
 use nord_arm::machine::flash_backing::FlashBacking;
@@ -60,7 +60,13 @@ pub fn identity() -> Option<String> {
                 .ok()
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map_or(0, |d| d.as_secs());
-            format!("{}|{}|{}", p.display(), m.len(), t)
+            let first = first_from_env();
+            let first = if first.is_empty() {
+                first
+            } else {
+                format!("|first={first}")
+            };
+            format!("{}|{}|{}{first}", p.display(), m.len(), t)
         }
         Err(e) => format!("{}|unreadable|{e}", p.display()),
     })
@@ -267,9 +273,9 @@ fn place(g: Geometry, cap: u32, items: Vec<Item>, skipped: &mut Vec<String>) -> 
             skipped.push(name);
             continue;
         };
-        let mut head = Vec::with_capacity(STREAM_HEAD + hdr.len());
+        let mut head = Vec::with_capacity(g.head_bytes + hdr.len());
         head.extend_from_slice(&(total as u32).to_le_bytes());
-        head.extend_from_slice(&[0u8; 8]);
+        head.resize(g.head_bytes, 0);
         head.extend_from_slice(&hdr);
         let blocks = ffs_image::blocks_for(g, total);
         if next + blocks > cap {
@@ -316,8 +322,7 @@ fn build(src: Arc<dyn ByteSource>, entries: &[(String, u64, u64)]) -> Built {
             continue;
         };
         if is_p {
-            let mut hdr = device_image(&[], stem(name));
-            hdr.extend_from_slice(&[0u8; SMP_BODY_SHIFT]);
+            let hdr = device_image(&[], stem(name));
             pianos.push((name.clone(), hdr, off, len));
         } else {
             let hdr = sample_device_image(&[], stem(name));
@@ -335,14 +340,20 @@ fn build(src: Arc<dyn ByteSource>, entries: &[(String, u64, u64)]) -> Built {
 
 /// Opens `path` (a `ZIP_STORED` `.ns4b`) and lays its pianos and samples out. Read only.
 pub fn from_archive(path: &Path) -> Result<Built, String> {
+    from_archive_with(path, &first_from_env())
+}
+
+/// [`from_archive`] with the files to lay out first given by the caller ([`put_first`]).
+pub fn from_archive_with(path: &Path, first: &str) -> Result<Built, String> {
     let archive = Ns4BackupArchive::open(path).map_err(|e| format!("{}: {e:?}", path.display()))?;
     let file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let entries: Vec<(String, u64, u64)> = archive
+    let mut entries: Vec<(String, u64, u64)> = archive
         .entries()
         .iter()
         .filter(|e| e.compression_method == 0)
         .map(|e| (e.name.clone(), e.local_header_offset, e.uncompressed_size))
         .collect();
+    put_first(&mut entries, first, |e| &e.0);
     Ok(build(Arc::new(DiskSource(file)), &entries))
 }
 
@@ -369,11 +380,23 @@ pub fn attach(r: &mut DspReturn, b: Built) -> String {
 /// installs the DSP return with the library behind chips 3 and 4. Returns the report line, `None`
 /// when the opt-in is off.
 pub fn install(m: &mut nord_arm::machine::Machine, path: &Path) -> Result<String, String> {
-    let built = from_archive(path)?;
+    install_with(m, path, &first_from_env())
+}
+
+/// [`install`] with the files to lay out first given by the caller ([`put_first`]).
+pub fn install_with(
+    m: &mut nord_arm::machine::Machine,
+    path: &Path,
+    first: &str,
+) -> Result<String, String> {
+    let built = from_archive_with(path, first)?;
     m.install_dsp_return();
     let r = m.dsp_return.as_mut().ok_or("no DSP return")?;
     Ok(attach(r, built))
 }
+
+mod order;
+pub use order::{first_from_env, put_first, FIRST_ENV};
 
 #[cfg(test)]
 mod tests;

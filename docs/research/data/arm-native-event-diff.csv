@@ -1,2 +1,52 @@
 rank,class,class_programs,program,layer,arm_value,native_value,detail
-1,gate_duty,1,Dual Gates.ns4p,A,0.672,0.500,high fraction of a period
+1,arp_start,25,Bank A/Boxxx,B,0.0,none,one side
+1,arp_start,25,Bank A/Shoreline Whl,A,0.0,none,one side
+1,arp_start,25,Bank A/Boxxx,A,0.0,500.0,first step ms
+1,arp_start,25,Bank A/Momentum Whl,A,0.0,250.0,first step ms
+1,arp_start,25,Bank B/Unity Whl,B,0.0,250.0,first step ms
+1,arp_start,25,Bank E/24 Frames J3,B,0.0,250.0,first step ms
+1,arp_start,25,Bank F/5th Poly Arp,A,0.0,250.0,first step ms
+1,arp_start,25,Bank F/FM Harpies,C,0.0,250.0,first step ms
+1,arp_start,25,Bank F/Ostinato Whl,A,0.0,250.0,first step ms
+1,arp_start,25,Bank D/16th Note Bass,B,124.0,250.0,first step ms
+1,arp_start,25,Bank A/Boxxx,C,0.0,125.0,first step ms
+1,arp_start,25,Bank A/Horizon Whl,C,0.0,125.0,first step ms
+1,arp_start,25,Bank B/Gradient Whl,A,0.0,125.0,first step ms
+1,arp_start,25,Bank B/Unity Whl,A,0.0,125.0,first step ms
+1,arp_start,25,Bank D/16th Note Bass,A,0.0,125.0,first step ms
+1,arp_start,25,Bank D/16th Note Bass,C,0.0,125.0,first step ms
+1,arp_start,25,Bank D/Calling Whl,A,0.0,125.0,first step ms
+1,arp_start,25,Bank D/Calling Whl,B,0.0,125.0,first step ms
+1,arp_start,25,Bank D/Dramatic Opening,A,0.0,125.0,first step ms
+1,arp_start,25,Bank E/24 Frames J3,A,0.0,125.0,first step ms
+1,arp_start,25,Bank E/Helium Whl,A,0.0,125.0,first step ms
+1,arp_start,25,Bank F/Gravity Whl,C,0.0,125.0,first step ms
+1,arp_start,25,Bank F/Rudiments,C,0.0,125.0,first step ms
+1,arp_start,25,Bank F/FM Harpies,A,0.0,62.5,first step ms
+1,arp_start,25,Bank F/Rudiments,A,0.0,62.5,first step ms
+1,arp_start,25,Bank F/Rudiments,B,0.0,62.5,first step ms
+1,arp_start,25,Bank B/Favorite Video,B,462.0,500.0,first step ms
+1,arp_start,25,Bank C/Superior Sequel,C,208.0,245.9,first step ms
+1,arp_start,25,Bank F/ZigZag Arp J3,A,12.0,49.8,first step ms
+1,arp_start,25,Bank F/Moving Chords,A,148.0,185.2,first step ms
+1,arp_start,25,Bank F/Unclocked Pad,A,148.0,185.2,first step ms
+1,arp_start,25,Bank D/Mirror Image Pad,C,116.0,153.1,first step ms
+1,arp_start,25,Bank B/FM Cloud Whl,C,46.0,82.9,first step ms
+1,arp_start,25,Bank C/Gravity Pattern,A,128.0,164.8,first step ms
+1,arp_start,25,Bank F/Synth Engine,A,158.0,194.8,first step ms
+2,arp_notes,7,Bank E/24 Frames J3,A,[84],"[60, 64, 67]",step 0
+2,arp_notes,7,Bank A/Pinky Lead,A,[84],[76],step 2
+2,arp_notes,7,Bank D/Dramatic Opening,A,[60],[84],step 0
+2,arp_notes,7,Bank D/Mirror Image Pad,C,"[88, 91, 96]","[84, 88, 91]",step 2
+2,arp_notes,7,Bank F/FM Harpies,C,[60],[67],step 0
+2,arp_notes,7,Bank F/Ostinato Whl,A,[60],[67],step 0
+2,arp_notes,7,Bank F/Rudiments,B,[72],[60],step 0
+3,step_period,3,Bank F/FM Harpies,A,63.0,156.3,arp step period ms
+3,step_period,3,Bank A/Dual Gates,C,125.0,250.0,gate period ms
+3,step_period,3,Bank F/Moving Chords,A,370.0,185.2,arp step period ms
+4,key_off,2,Bank C/Crackle n Pd Whl,A,None,700.0,note-off on one side only
+4,key_off,2,Bank E/Americana II,B,700,None,note-off on one side only
+5,note_set,1,Bank E/Americana II,B,[48],"[48, 52, 55]",note-on pitches
+6,voice_retrigger,1,Bank E/Americana II,B,1,2,note-on bursts
+7,gate_duty,1,Bank A/Dual Gates,C,0.672,0.445,high fraction of a period
+8,note_length,1,Bank C/Gravity Pattern,A,165.0,109.9,median note ms

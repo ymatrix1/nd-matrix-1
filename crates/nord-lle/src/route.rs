@@ -17,9 +17,10 @@ use std::collections::BTreeMap;
 pub const CHIP_NAMES: [&str; 5] = ["FX", "PNO", "ORG", "SY", "SMP"];
 /// Data words in one core window (`0x28000000 + 4 w`, `w < 2^20`).
 ///
-/// ASSUMED: the address map is VERIFIED (`arm-dsp-live-link.md`), but the `2^20` limit is copied
-/// from `tools/arm_dsp_route.py` and no firmware or test fixes it. Confirm by checking that no
-/// ARM write in a long run is counted as skipped for a word at or above it (`Dest::Skipped`).
+/// EMPIRICAL: the address map is VERIFIED (`arm-dsp-live-link.md`); the `2^20` limit is copied
+/// from `tools/arm_dsp_route.py`. A v1.66 boot plus one note (15,860 messages,
+/// `lle_engine_run --ticks 48000 --note-on 2400:60:100`) counted 0 skipped words. A program sweep
+/// was not run.
 pub const DM_WORDS: u32 = 0x10_0000;
 const SYS_BASE: u32 = 0x2800_0000;
 const CORE2_BASE: u32 = 0x2880_0000;

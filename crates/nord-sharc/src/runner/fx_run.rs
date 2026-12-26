@@ -4,7 +4,8 @@
 //!
 //! Everything here is opt-in (`sharc-fxlive`); `sharc-sys` and the other runners do not use it.
 //! Provenance (`docs/research/fx-oracle-live.md`): the addresses are read from the Core2 listing
-//! (`VERIFIED`), the hand-over counter protocol and the fixed ping-pong choice are `ASSUMED`.
+//! (`VERIFIED`), the fixed ping-pong choice and the default stand-in counter are `ASSUMED`
+//! ([`PeerLaw`]).
 pub use super::fx_probe::{calls_at, regs_at};
 pub use super::fx_wav::read_wav;
 use super::msg::{deliver, Msg};
@@ -148,29 +149,65 @@ pub fn read_frames(core: &mut Core, base: u32, sign: f32) -> ([f32; 4], [f32; 4]
     }
 }
 
-/// Plays the side of Core1 in the pass hand-over (the wait at `0x1212E4`: Core2 continues when
-/// `DM(0x282C0504) & 7 == DM(0xB0141) - 1`). ASSUMED protocol: pass 0 presents counter 0 (the
-/// pass that rebases the pointer triples), later passes cycle 1..7 so the rebase never repeats.
+/// Environment variable that selects [`PeerLaw::Core1`].
+pub const FX_PEER_ENV: &str = "NS4_LLE_FX_PEER";
+/// Period of Core1's pass counter: it shows 8, 7, .. 1 and starts again.
+pub const CORE1_PERIOD: u32 = 8;
+
+/// Which counter [`FxPeer`] presents to Core2.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PeerLaw {
+    /// The default: 0 at pass 0, then 1..7 cycling, with Core2's own counter written to match.
+    /// ASSUMED stand-in; Core2 takes the pointer rebase once.
+    #[default]
+    StandIn,
+    /// VERIFIED: what Core1 itself shows, `8 - pass % 8`, with Core2's counter left alone
+    /// (`cargo test -p nord-lle --test lle_image_checks` runs both FX cores of v1.66 against it).
+    /// Opt-in (`NS4_LLE_FX_PEER=core1`) because it changes the output of long runs.
+    Core1,
+}
+
+impl PeerLaw {
+    /// The law named by the text of [`FX_PEER_ENV`].
+    pub fn from_setting(value: Option<&str>) -> Self {
+        match value.map(str::trim) {
+            Some("core1") => Self::Core1,
+            _ => Self::StandIn,
+        }
+    }
+}
+
+/// Plays the side of Core1 in the pass hand-over. VERIFIED from the Core2 listing (`0x1212E4`):
+/// Core2 waits until `DM(0x282C0504) & 7 == DM(0xB0141) - 1`, then copies the peer word to
+/// `DM(0xB0141)` and rebases its pointer triples when that word `& 7` is 0. The counter it
+/// presents is chosen by [`PeerLaw`].
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FxPeer {
     pass: u32,
+    law: PeerLaw,
 }
 
 impl FxPeer {
+    pub fn with_law(law: PeerLaw) -> Self {
+        Self { pass: 0, law }
+    }
+
     /// Counter that Core1 shows for the next pass.
     pub fn counter(&self) -> u32 {
-        if self.pass == 0 {
-            0
-        } else {
-            (self.pass - 1) % 7 + 1
+        match self.law {
+            PeerLaw::Core1 => CORE1_PERIOD - self.pass % CORE1_PERIOD,
+            PeerLaw::StandIn if self.pass == 0 => 0,
+            PeerLaw::StandIn => (self.pass - 1) % 7 + 1,
         }
     }
 
-    /// Presents the counter and the ping buffer choice for the next pass.
+    /// Presents the counter (and, for the stand-in, Core2's own counter) for the next pass.
     pub fn before_pass(&mut self, core: &mut Core) {
         let c = self.counter();
         core.preset_device(PEER_COUNTER, c);
-        let _ = core.dm_write(SELF_COUNTER, c + 1);
+        if self.law == PeerLaw::StandIn {
+            let _ = core.dm_write(SELF_COUNTER, c + 1);
+        }
         self.pass += 1;
     }
 }
@@ -187,9 +224,10 @@ pub struct FxDrive {
 
 impl FxDrive {
     pub fn new(core: FxCore) -> Self {
+        let law = PeerLaw::from_setting(std::env::var(FX_PEER_ENV).ok().as_deref());
         Self {
             core,
-            peer: FxPeer::default(),
+            peer: FxPeer::with_law(law),
         }
     }
 
@@ -365,5 +403,39 @@ mod tests {
         let mut bad = vec![0u8; at + 64];
         bad[at..at + 6].fill(0xFF);
         assert!(FX1.boot(&bad, 5, &PeriphOpts::default()).is_err());
+    }
+}
+
+#[cfg(test)]
+mod peer_law_tests {
+    use super::*;
+
+    fn sequence(law: PeerLaw) -> Vec<u32> {
+        let mut p = FxPeer::with_law(law);
+        let mut core = Core::new(&vec![0u8; 0x24_0000]);
+        (0..18)
+            .map(|_| {
+                let c = p.counter();
+                p.before_pass(&mut core);
+                c
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_stand_in_rebases_once_and_core1_every_eight_passes() {
+        let stand_in = sequence(PeerLaw::StandIn);
+        assert_eq!(stand_in[..10], [0, 1, 2, 3, 4, 5, 6, 7, 1, 2]);
+        assert_eq!(stand_in.iter().filter(|&&c| c & 7 == 0).count(), 1);
+        let core1 = sequence(PeerLaw::Core1);
+        assert_eq!(core1[..10], [8, 7, 6, 5, 4, 3, 2, 1, 8, 7]);
+        assert_eq!(core1.iter().filter(|&&c| c & 7 == 0).count(), 3);
+    }
+
+    #[test]
+    fn only_the_exact_name_opts_in() {
+        assert_eq!(PeerLaw::from_setting(None), PeerLaw::StandIn);
+        assert_eq!(PeerLaw::from_setting(Some("1")), PeerLaw::StandIn);
+        assert_eq!(PeerLaw::from_setting(Some(" core1 ")), PeerLaw::Core1);
     }
 }

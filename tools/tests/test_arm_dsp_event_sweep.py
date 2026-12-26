@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import gzip
 from pathlib import Path
 
@@ -12,13 +13,22 @@ OFF = 0x08_00_E2_00
 ONE = 0x3F800000  # float 1.0
 
 
-def test_key_word_layer_follows_three_per_voice():
-    assert sw.key_word_layer(0xC1DCC) == "A"
-    assert sw.key_word_layer(0xC1DCD) == "B"
-    assert sw.key_word_layer(0xC1DCE) == "C"
-    assert sw.key_word_layer(0xC1DCF) == "A"  # second voice
-    assert sw.key_word_layer(0xC1DCB) is None
-    assert sw.key_word_layer(0xC1DCC + sw.VOICE_SPAN) is None
+def test_key_word_layer_comes_from_the_word_not_the_address():
+    b_on = ON | (1 << 29)
+    assert sw.key_word_layer(0xC1DCC, ON) == "A"
+    assert sw.key_word_layer(0xC1DCC, b_on) == "B"  # first voice slot, layer B
+    assert sw.key_word_layer(0xC1DCF, b_on) == "B"
+    assert sw.key_word_layer(0xC1DCD, ON | (2 << 29)) == "C"
+    assert sw.key_word_layer(0xC1DCD, ON | (3 << 29)) is None
+    assert sw.key_word_layer(0xC1DCB, ON) is None
+    assert sw.key_word_layer(0xC1DCC + sw.VOICE_SPAN, ON) is None
+
+
+def test_key_note_and_velocity_are_read_from_the_word():
+    assert sw.key_note(ON) == 60
+    assert sw.key_note(0x0B_07_E2_00) == 67
+    assert sw.key_note(0x0B_E8_E2_00) == 36
+    assert sw.key_velocity(ON) == 0xE2
 
 
 def test_is_on_needs_a_lane_bit():
@@ -34,10 +44,15 @@ def test_as_float_decodes_ieee_single():
 
 
 def test_classify_splits_voice_on_off_per_layer():
-    rows = [(0, 2, 0xC1DCC, ON), (1, 2, 0xC1DCD, ON), (700, 2, 0xC1DCC, OFF)]
+    rows = [(0, 2, 0xC1DCC, ON), (1, 2, 0xC1DCD, ON | 1 << 29), (700, 2, 0xC1DCC, OFF)]
     res = sw.classify(rows)["layers"]
     assert res["A"]["voice_on_ms"] == [0]
     assert res["A"]["voice_off_ms"] == [700]
+    assert res["A"]["voice_on_note"] == [60]
+    assert res["A"]["voice_on_vel"] == [0xE2]
+    assert res["A"]["voice_off_note"] == [60]
+    assert res["A"]["voice_on_slot"] == [0]
+    assert res["B"]["voice_on_slot"] == [1]
     assert res["B"]["voice_on_ms"] == [1]
     assert res["C"]["voice_on_ms"] == []
 
@@ -70,7 +85,17 @@ def test_entry_has_the_agreed_schema():
     e = sw.entry("Bank A/X", [(0, 2, 0xC1DCC, ON)])
     assert set(e) == {"program", "layers", "unassigned"}
     assert set(e["layers"]) == {"A", "B", "C"}
-    assert set(e["layers"]["A"]) == {"voice_on_ms", "voice_off_ms", "gate_edges", "other"}
+    assert set(e["layers"]["A"]) == {
+        "voice_on_ms",
+        "voice_off_ms",
+        "voice_on_note",
+        "voice_on_vel",
+        "voice_off_note",
+        "voice_on_slot",
+        "voice_off_slot",
+        "gate_edges",
+        "other",
+    }
 
 
 def test_period_ms_is_the_mean_interval():
@@ -108,3 +133,10 @@ def test_merge_builds_sorted_entries(tmp_path):
     out = sw.merge(tmp_path)
     assert [e["program"] for e in out] == ["Bank A/y", "Bank B/z"]
     assert out[1]["layers"]["A"]["voice_on_ms"] == [0]
+
+
+def test_keys_option_parses_and_reaches_the_worker():
+    assert sw.parse_keys("36,60,84") == (36, 60, 84)
+    ns = argparse.Namespace(image="c", sram="s", eeprom="e", work="w", keys="36,60,84")
+    cmd = sw.worker_command(ns, Path("p.ns4p"))
+    assert cmd[cmd.index("--keys") + 1] == "36,60,84"

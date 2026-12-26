@@ -24,7 +24,7 @@ pub const DEFAULT_CODE: u8 = 5;
 /// piano: edit ids `0x161` / `0x162`, `0x14D` / `0x14E` in `arm-edit-params.csv`, the tool does not
 /// check those two buffers; their field is at `+8`, octave at `+12`). EMPIRICAL (offsets): 384 factory
 /// programs hold only the codes `0..=10` there.
-const FIELDS: [(usize, usize, usize); LAYER_COUNT] = [
+pub(super) const FIELDS: [(usize, usize, usize); LAYER_COUNT] = [
     (45, 144, 8),
     (45, 392, 8),
     (180, 104, 8),

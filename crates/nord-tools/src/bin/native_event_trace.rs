@@ -5,7 +5,9 @@
 //!
 //! Usage: `cargo run --release -p nord-tools --bin native_event_trace -- <backup.ns4b>
 //! [--limit N] [--only S] [--skip N] [--every K] [--keys 60,64,67] [--velocity V] [--tempo T]
-//! [--hold S] [--release-at S] [--out file.json]`. Output holds derived numbers only.
+//! [--hold S] [--release-at S] [--out file.json] [sweep flags]`. The sweep flags are those of
+//! `nord_tools::sweep_flags` (for example `--synth-arp-step-law`), plus
+//! `--program-performance`. Output holds derived numbers only.
 
 use nord_core::cbin::{CbinFile, Ns4BackupArchive};
 use nord_core::engine::Stage4Engine;
@@ -14,6 +16,7 @@ use nord_core::render_opts::FirmwareOptions;
 use nord_core::synth::voice_edges::{VoiceEdge, VoiceEdgeTracker};
 use nord_core::synth::SynthLayer;
 use nord_tools::native_events::{frame_ms, GateEdgeTracker, LayerEvents};
+use nord_tools::sweep_flags::apply_legacy_flags;
 use nord_tools::sweep_load::{
     build_engine, flag, load_sounds, panic_message, PianoCache, SynthCache, FS,
 };
@@ -40,6 +43,21 @@ fn layers(e: &Stage4Engine) -> [&SynthLayer; 3] {
     [&e.synth_a, &e.synth_b, &e.synth_c]
 }
 
+/// Sends one key event and records the voice edges it causes on its own, so that a mono layer's
+/// steal between two keys of the same frame is seen, as the ARM sends one word for each.
+fn send(
+    engine: &mut Stage4Engine,
+    event: MidiEvent,
+    frame: u64,
+    voice: &mut [VoiceEdgeTracker; 3],
+    raw: &mut [Vec<VoiceEdge>; 3],
+) {
+    engine.handle_midi(event);
+    for (i, layer) in layers(engine).into_iter().enumerate() {
+        voice[i].step(layer, frame, &mut raw[i]);
+    }
+}
+
 /// Plays the plan and collects the events of the three synth layers.
 fn trace(engine: &mut Stage4Engine, plan: &Plan) -> Vec<(String, LayerEvents)> {
     engine.master_clock.bpm = plan.tempo;
@@ -54,20 +72,22 @@ fn trace(engine: &mut Stage4Engine, plan: &Plan) -> Vec<(String, LayerEvents)> {
     let release_frame = (plan.release_s * f64::from(FS)) as u64;
     let end = (plan.hold_s * f64::from(FS)) as u64;
     for &note in &plan.keys {
-        engine.handle_midi(MidiEvent::NoteOn {
+        let on = MidiEvent::NoteOn {
             channel: 0,
             note,
             velocity: plan.velocity,
-        });
+        };
+        send(engine, on, 0, &mut voice, &mut raw);
     }
     for frame in 0..end {
         if frame == release_frame {
             for &note in &plan.keys {
-                engine.handle_midi(MidiEvent::NoteOff {
+                let off = MidiEvent::NoteOff {
                     channel: 0,
                     note,
                     velocity: 0,
-                });
+                };
+                send(engine, off, frame, &mut voice, &mut raw);
             }
         }
         engine.render_frame();
@@ -78,8 +98,10 @@ fn trace(engine: &mut Stage4Engine, plan: &Plan) -> Vec<(String, LayerEvents)> {
             }
         }
     }
-    for (ev, edges) in out.iter_mut().zip(&raw) {
-        ev.add_voice_edges(edges, FS);
+    // The voice keeps the key; Octave Shift is applied to its pitch later, so add it here to
+    // compare with the note byte the ARM sends.
+    for (i, layer) in layers(engine).into_iter().enumerate() {
+        out[i].add_voice_edges(&raw[i], FS, 12 * i32::from(layer.octave_offset));
     }
     ["A", "B", "C"]
         .iter()
@@ -128,7 +150,10 @@ fn run(args: &[String]) -> Result<(), String> {
         .take(limit)
         .collect();
     std::panic::set_hook(Box::new(|_| {}));
-    let opts = FirmwareOptions::default();
+    let mut opts = FirmwareOptions::default();
+    apply_legacy_flags(&mut opts, args);
+    // Not among the sweep flags: KB Hold as stored in the program (opt-in in the engine).
+    opts.program_performance |= args.iter().any(|a| a == "--program-performance");
     let mut programs = Vec::new();
     for name in names {
         let bytes = archive
@@ -179,6 +204,40 @@ mod tests {
     fn keys_parse_and_reject_garbage() {
         assert_eq!(parse_keys("60, 64,67").unwrap(), vec![60, 64, 67]);
         assert!(parse_keys("60,x").is_err());
+    }
+
+    #[test]
+    fn a_mono_steal_between_keys_of_one_frame_is_two_edges() {
+        let mut engine = Stage4Engine::new(FS);
+        engine.synth_a.mono = true;
+        let mut voice: [VoiceEdgeTracker; 3] = Default::default();
+        let mut raw: [Vec<VoiceEdge>; 3] = Default::default();
+        for note in [60, 64] {
+            let on = MidiEvent::NoteOn {
+                channel: 0,
+                note,
+                velocity: 100,
+            };
+            send(&mut engine, on, 0, &mut voice, &mut raw);
+        }
+        let got: Vec<(bool, u8)> = raw[0].iter().map(|e| (e.on, e.note)).collect();
+        assert_eq!(got, [(true, 60), (false, 60), (true, 64)]);
+    }
+
+    #[test]
+    fn reported_notes_include_the_octave_shift() {
+        let mut engine = Stage4Engine::new(FS);
+        engine.synth_a.octave_offset = -1;
+        let plan = Plan {
+            keys: vec![60],
+            velocity: 100,
+            tempo: 120.0,
+            hold_s: 0.1,
+            release_s: 0.05,
+        };
+        let ev = trace(&mut engine, &plan);
+        assert_eq!(ev[0].1.voice_on_note, [48]);
+        assert_eq!(ev[0].1.voice_off_note, [48]);
     }
 
     #[test]

@@ -12,6 +12,10 @@ const CTRL_TYPE: &[&str] = &["CC", "CC & NRPN"];
 const TRANSPOSE_AT: &[&str] = &["In", "Out"];
 const ARROW: &str = "0 = Off; the Layer B/C arrow (use Layer A's channel) is not a value";
 
+/// Titles and the labels of page 7 use the firmware strings at `0x2C2690..0x2C27BC`. VERIFIED:
+/// the Global Channel and Control Change Type page labels (rendered ARM frames,
+/// `docs/research/arm-oled-render.md` section 14). ASSUMED: that `Control Change Mode` and
+/// `Device Change Mode` label the Ctrl and Dev items (pool order, no frame seen).
 pub(super) const PAGES: &[MenuPage] = &[
     MenuPage {
         menu: Menu::Midi,
@@ -31,7 +35,7 @@ pub(super) const PAGES: &[MenuPage] = &[
     MenuPage {
         menu: Menu::Midi,
         page: 2,
-        title: "Global Channel / Aux KB",
+        title: "Global Channel",
         items: &[
             I::int(
                 "midi.2.global_channel",
@@ -177,13 +181,13 @@ pub(super) const PAGES: &[MenuPage] = &[
     MenuPage {
         menu: Menu::Midi,
         page: 7,
-        title: "Control / NRPN / Device Mode",
+        title: "Control Change Type",
         items: &[
-            I::choice("midi.7.type", "Type", CTRL_TYPE, 1, 62, Bound("engine:midi_menu.nrpn")),
-            I::choice("midi.7.ctrl", "Ctrl", MODE, 3, 63, Bound("engine:midi_menu.ctrl")).assumed(
+            I::choice("midi.7.type", "Control Change Type", CTRL_TYPE, 1, 62, Bound("engine:midi_menu.nrpn")),
+            I::choice("midi.7.ctrl", "Control Change Mode", MODE, 3, 63, Bound("engine:midi_menu.ctrl")).assumed(
                 "manual default is Off; the engine has always accepted panel CCs on the Global channel, so Send & Receive is the default",
             ),
-            I::choice("midi.7.dev", "Dev", MODE, 3, 63, Bound("engine:midi_menu.dev")),
+            I::choice("midi.7.dev", "Device Change Mode", MODE, 3, 63, Bound("engine:midi_menu.dev")),
         ],
     },
     MenuPage {

@@ -10,6 +10,7 @@ import arm_native_event_diff as d
 
 CHORD_ON = [0.0, 0.0, 0.0]
 CHORD_OFF = [700.0, 700.0, 700.0]
+CHORD = [60, 64, 67]
 
 
 def edges(*pairs: tuple[float, float]) -> list[dict]:
@@ -42,6 +43,7 @@ NAT_DUAL = {
 
 def layer(**kw: object) -> dict:
     base = {"voice_on_ms": CHORD_ON, "voice_off_ms": CHORD_OFF, "gate_edges": []}
+    base.update({"voice_on_note": CHORD, "voice_off_note": CHORD})
     base.update(kw)
     return base
 
@@ -83,14 +85,91 @@ def test_equal_layers_have_no_mismatch() -> None:
     assert classes(layer(), layer()) == set()
 
 
-def test_retriggered_voices_hit_retrigger_and_count() -> None:
-    arm = layer()
-    nat = layer(voice_on_ms=[0.0] * 3 + [250.0] * 3)
-    assert classes(arm, nat) == {"voice_retrigger", "voice_count"}
+def test_retriggered_voices_hit_retrigger() -> None:
+    nat = layer(voice_on_ms=[0.0] * 3 + [250.0] * 3, voice_on_note=CHORD * 2)
+    assert classes(layer(), nat) == {"voice_retrigger"}
 
 
-def test_fewer_voices_hit_count_only() -> None:
-    assert classes(layer(), layer(voice_on_ms=[0.0, 0.0])) == {"voice_count"}
+def test_doubled_words_of_one_note_are_not_a_mismatch() -> None:
+    arm = layer(voice_on_ms=[0.0] * 4, voice_on_note=[60, 60, 64, 67])
+    assert classes(arm, layer()) == set()
+
+
+def test_other_pitches_hit_note_set() -> None:
+    low = [n - 12 for n in CHORD]
+    assert classes(layer(voice_on_note=low), layer()) == {"note_set"}
+    assert classes(layer(), layer(voice_on_ms=[], voice_on_note=[])) == {
+        "note_set",
+        "voice_retrigger",
+    }
+
+
+def test_velocity_is_compared_as_key_velocity_or_not() -> None:
+    arm = layer(voice_on_vel=[0xE2] * 3)
+    assert classes(arm, layer(voice_on_vel=[100] * 3)) == set()
+    assert classes(arm, layer(voice_on_vel=[120] * 3)) == {"velocity"}
+
+
+def arp(mode: str | None, steps: list[tuple[float, list[int]]], length: float = 80.0) -> dict:
+    on = [(t, n) for t, notes in steps for n in notes]
+    off = [(t + length, n) for t, n in on] + [(700.0, 0)]
+    out = {
+        "voice_on_ms": [t for t, _ in on],
+        "voice_on_note": [n for _, n in on],
+        "voice_off_ms": [t for t, _ in off],
+        "voice_off_note": [n for _, n in off],
+    }
+    return out if mode is None else {**out, "arp_mode": mode}
+
+
+STEPS = [(0.0, [60]), (125.0, [64]), (250.0, [67])]
+
+
+def test_arp_steps_group_a_chord_step() -> None:
+    steps = d.arp_steps(arp("Poly", [(0.0, [60, 64]), (125.0, [67])]))
+    assert steps == [(0.0, frozenset({60, 64})), (125.0, frozenset({67}))]
+
+
+def test_equal_arpeggios_have_no_mismatch() -> None:
+    assert classes(arp(None, STEPS), arp("Up", STEPS)) == set()
+
+
+def test_arp_notes_compare_by_step_index() -> None:
+    other = [(0.0, [60]), (125.0, [72]), (250.0, [76])]
+    assert classes(arp(None, STEPS), arp("Up", other)) == {"arp_notes"}
+    assert classes(arp(None, STEPS), arp("Random", other)) == set()
+
+
+def test_one_step_of_start_phase_is_not_a_note_mismatch() -> None:
+    later = [(125.0, [60]), (250.0, [64]), (375.0, [67])]
+    skipped = [(0.0, [64]), (125.0, [67])]
+    assert classes(arp(None, STEPS), arp("Up", later)) == {"arp_start"}
+    assert "arp_notes" not in classes(arp(None, skipped), arp("Up", STEPS))
+
+
+def test_release_time_ignores_mono_steals() -> None:
+    steal = layer(voice_on_ms=[0.0, 0.0], voice_off_ms=[0.0])
+    assert d.release_time(steal) is None
+    assert d.release_time(layer()) == 700.0
+
+
+def test_first_arm_step_may_hold_only_the_first_key() -> None:
+    first = [(0.0, [60]), (125.0, [64, 67])]
+    chord = [(0.0, [60, 64, 67]), (125.0, [64, 67])]
+    assert classes(arp(None, first), arp("Poly", chord)) == set()
+
+
+def test_late_arp_start_and_silent_side() -> None:
+    late = [(t + 125.0, n) for t, n in STEPS]
+    assert classes(arp(None, STEPS), arp("Up", late)) == {"arp_start"}
+    assert classes(arp(None, STEPS), arp("Up", [])) == {"arp_start"}
+    assert classes(arp(None, []), arp("Up", [])) == set()
+
+
+def test_arp_step_period_and_note_length() -> None:
+    slow = [(0.0, [60]), (150.0, [64]), (300.0, [67])]
+    assert "step_period" in classes(arp(None, STEPS), arp("Up", slow))
+    assert classes(arp(None, STEPS), arp("Up", STEPS, 120.0)) == {"note_length"}
 
 
 def test_step_period_needs_more_than_five_percent() -> None:
@@ -111,7 +190,8 @@ def test_key_off_time_tolerance_and_missing_off() -> None:
     assert classes(layer(), layer(voice_off_ms=[710.0] * 3)) == set()
     assert classes(layer(), layer(voice_off_ms=[800.0] * 3)) == {"key_off"}
     assert classes(layer(), layer(voice_off_ms=[])) == {"key_off"}
-    assert classes(layer(), layer(voice_off_ms=[700.0, 700.0, 900.0])) == {"key_off"}
+    # a mono steal ends a note at once; the release is the last note-off
+    assert classes(layer(), layer(voice_off_ms=[0.0, 0.0, 700.0])) == set()
 
 
 def test_dsp_words_without_native_counterpart_are_reported() -> None:
@@ -149,10 +229,10 @@ def test_ranking_orders_classes_by_programs_affected() -> None:
         make_mismatch("gate_duty", "p2"),
         make_mismatch("key_off", "p1"),
         make_mismatch("key_off", "p1"),
-        make_mismatch("voice_count", "p3"),
+        make_mismatch("velocity", "p3"),
     ]
     ranking = d.rank(found)
-    assert [r[0] for r in ranking[:3]] == ["gate_duty", "key_off", "voice_count"]
+    assert [r[0] for r in ranking[:3]] == ["gate_duty", "key_off", "velocity"]
     assert ranking[0][1:] == (2, 2) and ranking[1][1:] == (1, 2)
 
 
@@ -184,7 +264,7 @@ def test_note_has_the_required_sections_and_sorted_table() -> None:
         "## Follow-ups",
     ):
         assert head in md
-    assert md.index("`gate_duty`") < md.index("`voice_count`")
+    assert md.index("`gate_duty`") < md.index("`note_set`")
     assert "VERIFIED" in md and "ASSUMED" in md
 
 

@@ -2,15 +2,17 @@
 r"""ARM -> DSP event sweep: per-layer voice and gate events of every factory program.
 
 For each program a worker boots the full machine (`arm_dsp_capture` setup, program in the Store
-record), settles it, holds the chord 60, 64, 67 (velocity 100) for 1.0 s and releases it at 0.7 s,
-and logs every ARM -> DSP message with its time in ms since the note-on (24 kHz timer counter
-`0x80001DC0`, D130). The Master Clock position is fed as in `arm_arp_events.Recorder` (120 BPM,
-ASSUMED scale, so arp step times are inputs; the event structure is the measurement).
+record), settles it, holds the chord 60, 64, 67 (`--keys`, velocity 100) for 1.0 s, releases it at
+0.7 s, and logs every ARM -> DSP message with its time in ms since the note-on (24 kHz timer
+counter `0x80001DC0`, D130). The Master Clock position is fed as in `arm_arp_events.Recorder`
+(120 BPM, ASSUMED scale, so arp step times are inputs; the event structure is the measurement).
 
 `classify` reduces the messages to derived events per layer (A/B/C):
 
-* `voice_on_ms` / `voice_off_ms`  key words `DM(0xC1DCC + 3 voice + layer)` (path 2): on when a
-  lane bit (`0x03` of the flag byte) is set, off otherwise (`arm_key_words.is_on`);
+* `voice_on_ms` / `voice_off_ms`  key words `DM(0xC1DCC .. +15)` (path 2), one per allocated
+  voice, layer in bits 31..29: on when a lane bit (`0x03` of the flag byte) is set, off otherwise
+  (`arm_key_words.is_on`); `voice_on_note`, `voice_on_slot`, `voice_on_vel` (the velocity byte),
+  `voice_off_note` and `voice_off_slot` run parallel to them (slot = `DM - 0xC1DCC`);
 * `gate_edges`  float gate levels `DM(0xC1396/7)`, `0xC13E6/7`, `0xC1436/7` (layer A, B, C; Gate
   arp mode toggles them, 1.0 / 0.0, instead of retriggering voices): a record on every change;
 * `other`  every other DM address, `{dm: count}`.
@@ -40,7 +42,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 TICK_HZ = 24_000  # VERIFIED (D130): the 24 kHz timer counter `0x80001DC0`
-VOICE_BASE = 0xC1DCC  # VERIFIED (`arm_key_words`, `keydown-zones.md` s7): key words, 3 per voice
+VOICE_BASE = 0xC1DCC  # VERIFIED (`arm_key_words`, `keydown-zones.md` s7): key words, one per voice
 VOICE_SPAN = 16
 LANE_BITS = 0x03
 # EMPIRICAL (PR 633): Gate arp mode toggles these float levels, 2/3 duty; 0x50 words per layer.
@@ -68,11 +70,27 @@ def as_float(word: int) -> float:
     return struct.unpack("<f", struct.pack("<I", word & 0xFFFFFFFF))[0]
 
 
-def key_word_layer(dm: int) -> str | None:
-    """Layer of a voice key word address, or `None` outside the key word range."""
-    if not VOICE_BASE <= dm < VOICE_BASE + VOICE_SPAN:
+def key_word_layer(dm: int, word: int) -> str | None:
+    """Layer of a voice key word, or `None` outside the key word range.
+
+    The ARM hands out one word per allocated voice, so the address says nothing about the layer;
+    bits 31..29 of the word are the layer slot (VERIFIED (run), `lle-smp-census.md`).
+    """
+    slot = (word >> 29) & 0x07
+    if not VOICE_BASE <= dm < VOICE_BASE + VOICE_SPAN or slot >= len(LAYERS):
         return None
-    return LAYERS[(dm - VOICE_BASE) % 3]
+    return LAYERS[slot]
+
+
+def key_note(word: int) -> int:
+    """MIDI note of a key word: bits 23..16, signed offset from 60 (VERIFIED, `arm_key_words`)."""
+    offset = (word >> 16) & 0xFF
+    return 60 + (offset - 256 if offset >= 128 else offset)
+
+
+def key_velocity(word: int) -> int:
+    """Velocity byte of a key word, `0x80 + g(velocity)` (VERIFIED, `synth-strip-path.md` s6)."""
+    return (word >> 8) & 0xFF
 
 
 def is_on(word: int) -> bool:
@@ -95,14 +113,30 @@ def classify(rows: list[tuple[int, int, int, int]]) -> dict:
     count under their layer block (`block_layer`) or, outside all blocks, under `unassigned`.
     """
     layers = {
-        n: {"voice_on_ms": [], "voice_off_ms": [], "gate_edges": [], "other": {}} for n in LAYERS
+        n: {
+            "voice_on_ms": [],
+            "voice_off_ms": [],
+            "voice_on_note": [],
+            "voice_on_vel": [],
+            "voice_off_note": [],
+            "voice_on_slot": [],
+            "voice_off_slot": [],
+            "gate_edges": [],
+            "other": {},
+        }
+        for n in LAYERS
     }
     unassigned: Counter[int] = Counter()
     per_layer: dict[str, Counter[int]] = {n: Counter() for n in LAYERS}
     last: dict[int, int] = {}
     for t_ms, _path, dm, w2 in rows:
-        if lay := key_word_layer(dm):
-            layers[lay]["voice_on_ms" if is_on(w2) else "voice_off_ms"].append(t_ms)
+        if lay := key_word_layer(dm, w2):
+            side = "on" if is_on(w2) else "off"
+            layers[lay][f"voice_{side}_ms"].append(t_ms)
+            layers[lay][f"voice_{side}_note"].append(key_note(w2))
+            layers[lay][f"voice_{side}_slot"].append(dm - VOICE_BASE)
+            if side == "on":
+                layers[lay]["voice_on_vel"].append(key_velocity(w2))
         elif dm in GATE_WORDS:
             if last.get(dm) != w2:
                 edge = {"t_ms": t_ms, "dm": f"{dm:#x}", "value": as_float(w2)}
@@ -213,13 +247,14 @@ def run_one(ns) -> int:  # noqa: ANN001  # pragma: no cover - needs the local fi
     session.reset()
     rec.restart_masters()
     ast.run_ticking(emu, ev.INSNS_PER_TICK * 4, per_tick=ev.INSNS_PER_TICK)
-    for key in KEYS:
+    keys = parse_keys(ns.keys)
+    for key in keys:
         rig.send(kd.note_on(key, VELOCITY))
     t_on = rec.now()
     lines = [f"# program {program_id(program)}"]
     for tick in range(int(SECONDS * ev.TICK_HZ)):
         if tick == int(RELEASE_AT * ev.TICK_HZ):
-            for key in KEYS:
+            for key in keys:
                 rig.send(kd.note_off(key))
         emu.clear_messages()
         ast.run_ticking(emu, ev.INSNS_PER_TICK, per_tick=ev.INSNS_PER_TICK)
@@ -231,12 +266,17 @@ def run_one(ns) -> int:  # noqa: ANN001  # pragma: no cover - needs the local fi
     return 0
 
 
+def parse_keys(text: str) -> tuple[int, ...]:
+    """MIDI notes of a `--keys` list such as `36,60,84`."""
+    return tuple(int(k) for k in text.split(","))
+
+
 def worker_command(ns, program: Path) -> list[str]:  # noqa: ANN001
     """Command line of the worker process for one program."""
     return [
         sys.executable, "-I", str(Path(__file__).resolve()), "one",
         str(ns.image), str(ns.sram), "--eeprom", str(ns.eeprom), "--work", str(ns.work),
-        str(program),
+        "--keys", ns.keys, str(program),
     ]  # fmt: skip
 
 
@@ -263,6 +303,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         p.add_argument("sram", type=Path)
         p.add_argument("--eeprom", type=Path, required=True)
         p.add_argument("--work", type=Path, required=True)
+        p.add_argument("--keys", default=",".join(map(str, KEYS)), help="held MIDI notes")
         p.add_argument("programs" if name == "batch" else "program", type=Path)
         if name == "batch":
             p.add_argument("--workers", type=int, default=8)

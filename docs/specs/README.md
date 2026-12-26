@@ -13,6 +13,7 @@ Every subsystem of the ND Matrix 1 has a dedicated specification document in thi
 | [synth-engine.md](synth-engine.md) | 3-layer Nord Wave 2 Synth DSP: PolyBLEP VA, Wavetable, FM, SFZ/WAV samples, 12/24 dB ZDF Ladder filters, ADR envelopes, LFO, Arpeggiator | `crates/nord-core/src/synth/` |
 | [piano-engine.md](piano-engine.md) | 2-layer Piano DSP: 120-voice multisample playback, velocity curves, Timbre EQ, modal Sympathetic String Resonance, Dynamic Pedal Noise | `crates/nord-core/src/piano.rs`, `crates/nord-core/src/piano/` |
 | [effects-and-routing.md](effects-and-routing.md) | 7 independent per-layer FX pipelines (`Mod 1`, `Mod 2`, `Amp/Drive/EQ`, `Delay`, `Reverb`), Master Compressor, Master Clock | `crates/nord-core/src/fx/`, `crates/nord-core/src/engine/` |
+| [master-clock.md](master-clock.md) | Keyboard sync and the external MIDI clock tempo | `crates/nord-core/src/engine/clock_sync.rs`, `midi_clock.rs` |
 | [morph-and-zones.md](morph-and-zones.md) | 4-zone keybed split router, `Off`/`Small`/`Large` crossfades, Layer Scene II, Triple-Sensor velocity, 3-source Morphing Matrix | `crates/nord-core/src/morph.rs` |
 | [midi-and-control.md](midi-and-control.md) | Complete MIDI CC implementation table, Bank Select / Program Change, and panel parameter mapping | `crates/nord-core/src/midi.rs` |
 | [visual-style-and-panel.md](visual-style-and-panel.md) | Front-Panel UI layout and the original Slate Matrix identity (`#151C29` graphite-navy + `#243249` slate, D251), drawbar/fader LED ladders, dual OLEDs, Morph arcs | `crates/nord-plugin` (Phase 6) |

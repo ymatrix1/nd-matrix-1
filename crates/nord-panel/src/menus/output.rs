@@ -3,6 +3,11 @@
 //! Routing is modelled by the engine's `OutputRouting` (`engine/output_routing.rs`): the mode, the
 //! four bus outputs and the per section / layer output or bus. `Mono Output` stays the mono
 //! downmix (`sys_mono`) of the Main pair, the emulator's form of "a bus on a single output".
+//!
+//! Page titles are the firmware's (VERIFIED on rendered ARM frames,
+//! `docs/research/arm-oled-render.md` section 14; strings at `0x2C21E0..0x2C22A8`). The firmware
+//! has one item per source whose value follows the routing mode; this model keeps one item per
+//! mode so ids stay stable, and names it `<source> (<mode>)`.
 
 use super::{Menu, MenuItem as I, MenuPage};
 use crate::types::Binding::{Bound, UiOnly};
@@ -37,7 +42,7 @@ pub(super) const PAGES: &[MenuPage] = &[
     MenuPage {
         menu: Menu::Output,
         page: 2,
-        title: "Output Bus Channels (Per Program)",
+        title: "Bus Output Channels",
         items: &[
             I::choice("output.2.bus_main", "Main", OUT, 0, 59, Bound("engine:output_routing.bus_outputs")),
             I::choice("output.2.bus_sub1", "Sub I", OUT, 1, 59, Bound("engine:output_routing.bus_outputs")),
@@ -51,14 +56,14 @@ pub(super) const PAGES: &[MenuPage] = &[
     MenuPage {
         menu: Menu::Output,
         page: 3,
-        title: "Organ/Rotary Output Channel/Bus",
+        title: "Organ Output Channel",
         items: &[
-            I::choice("output.3.organ_out", "Organ output (Global)", OUT, 0, 59, Bound("engine:output_routing.global_out"))
+            I::choice("output.3.organ_out", "Organ (Global)", OUT, 0, 59, Bound("engine:output_routing.global_out"))
                 .assumed("Global-mode default not stated; 1-2 assumed"),
-            I::choice("output.3.organ_bus", "Organ bus (Per Program)", BUS, 0, 59, Bound("engine:output_routing.bus")),
+            I::choice("output.3.organ_bus", "Organ (Per Program)", BUS, 0, 59, Bound("engine:output_routing.bus")),
             I::choice(
                 "output.3.rotary_out",
-                "Rotary output (Global)",
+                "Rotary (Global)",
                 OUT_AUTO,
                 7,
                 59,
@@ -66,7 +71,7 @@ pub(super) const PAGES: &[MenuPage] = &[
             ),
             I::choice(
                 "output.3.rotary_bus",
-                "Rotary bus (Per Program)",
+                "Rotary (Per Program)",
                 BUS_AUTO,
                 4,
                 59,
@@ -77,14 +82,14 @@ pub(super) const PAGES: &[MenuPage] = &[
     MenuPage {
         menu: Menu::Output,
         page: 4,
-        title: "Piano Output Channel/Bus",
+        title: "Piano Output Channel",
         items: &[
-            I::choice("output.4.piano_a_out", "Piano A output (Global)", OUT, 0, 59, Bound("engine:output_routing.global_out"))
+            I::choice("output.4.piano_a_out", "Piano A (Global)", OUT, 0, 59, Bound("engine:output_routing.global_out"))
                 .assumed("Global-mode default not stated; 1-2 assumed"),
-            I::choice("output.4.piano_a_bus", "Piano A bus (Per Program)", BUS, 0, 59, Bound("engine:output_routing.bus")),
+            I::choice("output.4.piano_a_bus", "Piano A (Per Program)", BUS, 0, 59, Bound("engine:output_routing.bus")),
             I::choice(
                 "output.4.piano_b_out",
-                "Piano B output (Global)",
+                "Piano B (Global)",
                 OUT_ARROW,
                 7,
                 59,
@@ -93,7 +98,7 @@ pub(super) const PAGES: &[MenuPage] = &[
             .note(ARROW),
             I::choice(
                 "output.4.piano_b_bus",
-                "Piano B bus (Per Program)",
+                "Piano B (Per Program)",
                 BUS_ARROW,
                 4,
                 59,
@@ -105,14 +110,14 @@ pub(super) const PAGES: &[MenuPage] = &[
     MenuPage {
         menu: Menu::Output,
         page: 5,
-        title: "Synth Output Channel/Bus",
+        title: "Synth Output Channel",
         items: &[
-            I::choice("output.5.synth_a_out", "Synth A output (Global)", OUT, 0, 59, Bound("engine:output_routing.global_out"))
+            I::choice("output.5.synth_a_out", "Synth A (Global)", OUT, 0, 59, Bound("engine:output_routing.global_out"))
                 .assumed("Global-mode default not stated; 1-2 assumed"),
-            I::choice("output.5.synth_a_bus", "Synth A bus (Per Program)", BUS, 0, 59, Bound("engine:output_routing.bus")),
+            I::choice("output.5.synth_a_bus", "Synth A (Per Program)", BUS, 0, 59, Bound("engine:output_routing.bus")),
             I::choice(
                 "output.5.synth_b_out",
-                "Synth B output (Global)",
+                "Synth B (Global)",
                 OUT_ARROW,
                 7,
                 59,
@@ -121,7 +126,7 @@ pub(super) const PAGES: &[MenuPage] = &[
             .note(ARROW),
             I::choice(
                 "output.5.synth_b_bus",
-                "Synth B bus (Per Program)",
+                "Synth B (Per Program)",
                 BUS_ARROW,
                 4,
                 59,
@@ -130,7 +135,7 @@ pub(super) const PAGES: &[MenuPage] = &[
             .note(ARROW),
             I::choice(
                 "output.5.synth_c_out",
-                "Synth C output (Global)",
+                "Synth C (Global)",
                 OUT_ARROW,
                 7,
                 59,
@@ -139,7 +144,7 @@ pub(super) const PAGES: &[MenuPage] = &[
             .note(ARROW),
             I::choice(
                 "output.5.synth_c_bus",
-                "Synth C bus (Per Program)",
+                "Synth C (Per Program)",
                 BUS_ARROW,
                 4,
                 59,

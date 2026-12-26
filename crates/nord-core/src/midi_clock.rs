@@ -4,6 +4,12 @@
 //! overrides the Master Clock by itself. Everything numeric here is ASSUMED, see
 //! [D1573](../../../docs/decisions/D1573-external-midi-clock-extern-arp-and-clav-rocker.md). Timestamps come
 //! from the MIDI port, so audio buffering does not jitter the measurement. Nothing allocates.
+//!
+//! `NS4_MIDI_CLOCK_FW=1` takes the tempo estimator of the firmware instead ([`fw`]).
+
+mod fw;
+
+pub use fw::{CLOCK_BPM_MAX, CLOCK_BPM_MIN};
 
 /// Clocks per quarter note. EMPIRICAL: MIDI 1.0 specification, Timing Clock (no firmware check).
 pub const CLOCKS_PER_BEAT: usize = 24;
@@ -24,6 +30,8 @@ pub struct MidiClockFollower {
     count: usize,
     next: usize,
     since_report: usize,
+    /// Opt-in firmware estimator; `None` is the one beat mean.
+    firmware: Option<fw::FwTempo>,
 }
 
 impl Default for MidiClockFollower {
@@ -33,14 +41,34 @@ impl Default for MidiClockFollower {
             count: 0,
             next: 0,
             since_report: 0,
+            firmware: None,
         }
     }
 }
 
 impl MidiClockFollower {
+    /// The follower of the standalone MIDI port: the firmware estimator if `NS4_MIDI_CLOCK_FW=1`.
+    pub fn from_env() -> Self {
+        Self::with_firmware_law(std::env::var_os("NS4_MIDI_CLOCK_FW").is_some_and(|v| v == "1"))
+    }
+
+    /// `on` selects the firmware estimator.
+    pub fn with_firmware_law(on: bool) -> Self {
+        Self {
+            firmware: on.then(fw::FwTempo::default),
+            ..Self::default()
+        }
+    }
+
     /// One Timing Clock at `time_us` (any monotonic microsecond origin). Gives the tempo in BPM,
     /// within the Master Clock range `30..=300`, when one is due.
+    ///
+    /// With the firmware estimator every clock of an accepted interval reports, in
+    /// [`CLOCK_BPM_MIN`]`..=`[`CLOCK_BPM_MAX`].
     pub fn tick(&mut self, time_us: u64) -> Option<f32> {
+        if let Some(law) = self.firmware.as_mut() {
+            return law.tick(time_us);
+        }
         let last = self.stamps[(self.next + WINDOW - 1) % WINDOW];
         if self.count > 0 && (time_us < last || time_us - last > GAP_US) {
             *self = Self::default();
@@ -103,5 +131,16 @@ mod tests {
         assert!((out[0] - 60.0).abs() < 0.05, "{out:?}");
         let mut fast = MidiClockFollower::default();
         assert_eq!(run(&mut fast, 0, 1_000.0, 7).0, [300.0]);
+    }
+
+    #[test]
+    fn the_firmware_estimator_is_opt_in_and_reports_every_clock() {
+        let mut off = MidiClockFollower::with_firmware_law(false);
+        let mut on = MidiClockFollower::with_firmware_law(true);
+        // 320 BPM: past the Master Clock range of the default follower
+        assert_eq!(run(&mut off, 0, 320.0, 48).0.last(), Some(&300.0));
+        let (out, _) = run(&mut on, 0, 320.0, 48);
+        assert_eq!(out.len(), 47);
+        assert!((out.last().unwrap() - 320.0).abs() < 2.0, "{out:?}");
     }
 }

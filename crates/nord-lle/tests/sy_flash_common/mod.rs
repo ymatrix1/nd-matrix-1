@@ -2,7 +2,11 @@
 //! block header writer and the directory lookup of the sample manager.
 #![allow(dead_code)]
 
+#[path = "../ffs_addr/mod.rs"]
+pub mod ffs_addr;
 pub mod lay_out;
+
+pub use ffs_addr::at;
 
 use nord_arm::machine::flash_dev::FlashDevice;
 use nord_arm::machine::idle::IdleStats;
@@ -34,6 +38,15 @@ pub fn boot_both(
     setup: impl FnOnce(&mut FlashDevice),
     smp_setup: impl FnOnce(&mut FlashDevice),
 ) -> Option<Machine> {
+    boot_hooked(setup, smp_setup, &[])
+}
+
+/// [`boot_both`] with more call captures (v1.66 addresses, see [`at`]).
+pub fn boot_hooked(
+    setup: impl FnOnce(&mut FlashDevice),
+    smp_setup: impl FnOnce(&mut FlashDevice),
+    captures: &[u32],
+) -> Option<Machine> {
     let dir = std::env::var("NS4_LLE_DIR").ok()?;
     let rd = |f: &str| std::fs::read(format!("{dir}/arm/{f}")).ok();
     let mut m = Machine::new();
@@ -50,15 +63,18 @@ pub fn boot_both(
     smp_setup(&mut smp);
     r.attach_flash(4, smp);
     m.add_hook(m.layout.gpio_poll_pc, Hook::GpioReady);
-    m.add_hook(RETIRE, Hook::CaptureCall);
+    m.add_hook(at(&m, RETIRE), Hook::CaptureCall);
     for pc in [
         m.layout.sound_loader,
         m.layout.sound_select,
-        0xC01D_710C,
+        at(&m, 0xC01D_710C),
         m.layout.dir_lookup,
         m.layout.file_read,
     ] {
         m.add_hook(pc, Hook::CaptureCall);
+    }
+    for &pc in captures {
+        m.add_hook(at(&m, pc), Hook::CaptureCall);
     }
     let (_, _, stop) = m.boot_system(1_500_000_000, &mut IdleStats::default());
     if !matches!(stop, Stop::StopPc) {
@@ -79,7 +95,7 @@ pub fn header(d: &mut FlashDevice, b: u32, id: u32, seq: u32) {
 }
 
 pub fn dir_of(m: &mut Machine) -> (u32, u32) {
-    let manager = m.read32(SAMPLE_MANAGER);
+    let manager = m.read32(at(m, SAMPLE_MANAGER));
     let device = m.read32(manager);
     (device, m.read32(device + 0x60))
 }

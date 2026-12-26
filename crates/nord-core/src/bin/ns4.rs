@@ -196,7 +196,7 @@ fn run_cli(args: &[String]) -> Result<String, String> {
         "convert" => {
             let input = args
                 .get(2)
-                .ok_or_else(|| "usage: ns4 convert <input> [--to-json [out.json] | --to-ns4p [out.ns4p]]".to_string())?;
+                .ok_or_else(|| "usage: ns4 convert <input> [--to-json [out.json] | --to-ns4p [out.ns4p] [--template orig.ns4p]]".to_string())?;
             let mode = args.get(3).map(String::as_str).unwrap_or("--to-json");
             match mode {
                 "--to-json" => {
@@ -216,9 +216,24 @@ fn run_cli(args: &[String]) -> Result<String, String> {
                     let json_str = fs::read_to_string(input)
                         .map_err(|e| format!("failed to read {input}: {e}"))?;
                     let prog = ProgramDecoded::from_json(&json_str).map_err(|e| e.to_string())?;
-                    let cbin = prog.to_cbin_file(0, 0).map_err(|e| e.to_string())?;
+                    let template = match args.iter().position(|a| a == "--template") {
+                        Some(i) => {
+                            let path = args.get(i + 1).ok_or("--template needs a .ns4p path")?;
+                            let bytes = fs::read(path)
+                                .map_err(|e| format!("failed to read {path}: {e}"))?;
+                            Some(CbinFile::parse(&bytes).map_err(|e| e.to_string())?)
+                        }
+                        None => None,
+                    };
+                    let cbin = prog
+                        .import_cbin_file(template.as_ref())
+                        .map_err(|e| e.to_string())?;
                     let raw = cbin.to_bytes();
-                    let out_path = args.get(4).cloned().unwrap_or_else(|| "output.ns4p".to_string());
+                    let out_path = args
+                        .get(4)
+                        .filter(|a| !a.starts_with("--"))
+                        .cloned()
+                        .unwrap_or_else(|| "output.ns4p".to_string());
                     fs::write(&out_path, &raw)
                         .map_err(|e| format!("failed to write {out_path}: {e}"))?;
                     Ok(format!("Converted {input} -> {out_path} ({} bytes)", raw.len()))

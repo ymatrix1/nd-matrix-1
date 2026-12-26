@@ -42,7 +42,7 @@ fn a_laid_out_sample_is_mounted_by_the_boot_and_known_to_the_sample_manager() {
         (m.read32(directory + 0x10), m.read32(directory + 0x14)),
         (0, blocks)
     );
-    let (r, stop) = m.call_preserving(LOOKUP, &[device, SAMPLE_ID, OUT], 50_000_000);
+    let (r, stop) = m.call_preserving(at(&m, LOOKUP), &[device, SAMPLE_ID, OUT], 50_000_000);
     assert!(matches!(stop, Stop::Until), "{stop:?}");
     assert_eq!(r, 0);
     let desc: Vec<u32> = (0..5).map(|i| m.read32(OUT + 4 * i)).collect();
@@ -50,7 +50,7 @@ fn a_laid_out_sample_is_mounted_by_the_boot_and_known_to_the_sample_manager() {
         (desc[0], desc[1], desc[4]),
         (SAMPLE_ID << 16, image.len() as u32, blocks)
     );
-    let manager = m.read32(SAMPLE_MANAGER);
+    let manager = m.read32(at(&m, SAMPLE_MANAGER));
     let list = m.read32(manager + 4);
     let (begin, end) = (m.read32(list + 8), m.read32(list + 0xC));
     assert_eq!((end - begin) / 4, 1, "one pool object");

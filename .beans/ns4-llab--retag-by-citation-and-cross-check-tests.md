@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T09:00:00Z
 parent: ns4-lle1
 ---
 
@@ -19,8 +19,8 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 
 ## Acceptance Criteria
 - [ ] A test shows each comm's messages land only on words that exist in that image and that comm 4 descriptors pass `SmpRefill`; a documented command logs `comm` at the flow-control routine on an SMP descriptor
-- [ ] A test ties the constants of `dsp_return.rs` and `live_sy.rs`; `DM(0x92196)` and `DM(0x9219A)` are read from the SY image after init
-- [ ] `parse_strokes` runs over the user's `.npno` files and the stroke counts match each file's directory; a test pins the ring-half toggle of `live_smp.rs:51`
+- [x] A test ties the constants of `dsp_return.rs` and `live_sy.rs`; `DM(0x92196)` and `DM(0x9219A)` are read from the SY image after init
+- [x] `parse_strokes` runs over the user's `.npno` files and the stroke counts match each file's directory; a test pins the ring-half toggle of `live_smp.rs:51`
 - [ ] An `AccessLog` census per preset backs `load.rs:13,97`; `router.skipped` is 0 after a long run
 - [x] No behaviour changes; fmt, clippy, tests and `python tools/check_tests.py` pass
 - [ ] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
@@ -38,3 +38,5 @@ Any change of engine behaviour.
 2026-12-24: criterion 3 is partly covered: `tools/check_npno_strokes.py` passed on 38 of 38 files (Progress above) but it does not run the Rust `parse_strokes` (`crates/nord-lle/src/smp_refill.rs:52`), so the box stays open. The ring-half toggle test is `other_half_swaps_the_two_halves` at `crates/nord-sharc/src/runner/live_smp.rs:144`.
 
 2026-12-26 sweep: left: criteria 1 to 4 and 6: no comm-words test or SMP `comm` log, no image-backed check of the SY idle words, no Rust `parse_strokes` run over `.npno` files, no `AccessLog` census or `router.skipped` result.
+
+2026-12-26: criteria 2 and 3 done ([lle-image-checks](../docs/research/lle-image-checks.md): SY masks read from the image, `parse_strokes` on 38 files / 20,008 strokes; `crates/nord-lle/tests/lle_image_checks.rs`). Still open: 1 (no comm word test or `comm` log), 4 (census exists, but `router.skipped` 0 is from a 2 s run with one note and SY got no message), 6.

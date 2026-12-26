@@ -37,3 +37,5 @@ Split / routing, Synth / FX work and the Modern UI layer focus (other sessions).
 2026-12-25: re-checked against the code. Left: 9 and 10 (the Program bay logic draws no UI since D1207; the Modern UI needs its own screens, after #1427) and the hardware questions of 11.
 
 2026-12-26 sweep: left: items 9 and 10 (Modern UI has no Cancel revert, Store audition or Live Mode; it says Live Mode is not available, OQ66) and 11 (KBS Off / On and tempo range need hardware, OQ65).
+
+2026-12-26 (W20): 9 and 10 not done. Open PR #1427 changes `modern_ui/mod.rs` (the LIVE chip) and `state.rs`, so they were left alone. 9 also needs an answer to OQ66 (does Cancel restore the sound banks) and the plugin has no engine snapshot.
