@@ -1,7 +1,6 @@
 //! Unit tests of `library_flash` (the flash backing over a `.ns4b`), synthetic archives only.
 
 use super::*;
-use nord_arm::machine::library::DEVICE_HEADER;
 
 /// In-memory archive bytes.
 #[derive(Debug)]
@@ -53,8 +52,7 @@ fn a_piano_reads_back_through_the_same_words_as_a_laid_out_array() {
     assert_eq!(b.smp.files().len(), 1);
     assert!(b.sy.files().is_empty());
     // reference: the in-memory lay_out of the same stream
-    let mut file = device_image(&body, "Test Grand");
-    file.splice(DEVICE_HEADER..DEVICE_HEADER, [0u8; SMP_BODY_SHIFT]);
+    let file = device_image(&body, "Test Grand");
     let mut d = FlashDevice::smp();
     let blocks = ffs_image::lay_out(&mut d, ffs_image::SMP, 0, 1, &file);
     assert_eq!(blocks, b.smp.files()[0].blocks);

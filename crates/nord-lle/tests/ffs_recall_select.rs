@@ -3,6 +3,9 @@
 //! listed. Needs the local images (`NS4_LLE_DIR` with `arm/bank0_CODE.bin`, `bank0_SRAM.bin`,
 //! `eeprom-piano.bin`); prints `SKIPPED` without them. The piano file is synthetic.
 
+mod ffs_addr;
+
+use ffs_addr::at;
 use nord_arm::machine::flash_dev::FlashDevice;
 use nord_arm::machine::Hook;
 use nord_lle::arm::{Arm0, ArmHost};
@@ -22,6 +25,8 @@ struct Run {
     selects: Vec<u32>,
     /// `[core + 4]` of every core the activation ran for.
     bound: Vec<u32>,
+    /// [`LAYER_LOOP_RETURN`] in the booted image.
+    loop_return: u32,
 }
 
 fn run(listed: bool, program: Option<u8>) -> Option<Run> {
@@ -43,9 +48,9 @@ fn run(listed: bool, program: Option<u8>) -> Option<Run> {
             lay_out(&mut smp, SMP, 0, 1, &img);
         }
         r.attach_flash(4, smp);
-        m.add_hook(0xC006_CD60, Hook::GpioReady);
+        m.add_hook(m.layout.gpio_poll_pc, Hook::GpioReady);
         for pc in [SELECT, ACTIVATE] {
-            m.add_hook(pc, Hook::CaptureCall);
+            m.add_hook(at(m, pc), Hook::CaptureCall);
         }
     })
     .ok()?;
@@ -61,14 +66,19 @@ fn run(listed: bool, program: Option<u8>) -> Option<Run> {
     let rows = |pc| {
         a.machine
             .call_captures
-            .get(&pc)
+            .get(&at(&a.machine, pc))
             .cloned()
             .unwrap_or_default()
     };
     let selects = rows(SELECT).iter().map(|r| r[3]).collect();
     let cores: Vec<u32> = rows(ACTIVATE).iter().map(|r| r[0]).collect();
     let bound = cores.iter().map(|c| a.machine.read32(c + 4)).collect();
-    Some(Run { selects, bound })
+    let loop_return = at(&a.machine, LAYER_LOOP_RETURN);
+    Some(Run {
+        selects,
+        bound,
+        loop_return,
+    })
 }
 
 macro_rules! run_or_skip {
@@ -88,7 +98,7 @@ fn a_program_change_runs_the_layer_loop_select_and_binds_the_listed_piano() {
     let r = run_or_skip!(true, Some(5));
     assert!(!r.selects.is_empty());
     assert!(
-        r.selects.iter().all(|&lr| lr == LAYER_LOOP_RETURN),
+        r.selects.iter().all(|&lr| lr == r.loop_return),
         "{:x?}",
         r.selects
     );

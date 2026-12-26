@@ -14,12 +14,12 @@
 //! | `.npno` pianos go to the SMP chip (4), `.nsmp4` samples to the SY chip (3) | the chips' sound managers (`ffs-mount.md` s1) | VERIFIED (object dump, `ffs-mount.md`) |
 //! | file id = 1 + index among the files of that chip, in archive order | placeholder: the real id allocation is not known | ASSUMED |
 //! | block capacity SMP 8080, SY 8192 | block table objects after the boot (`golden-audio.md` s23) | VERIFIED (object dump) |
-//! | header halfwords are the id / sequence with the two bytes swapped | `ffs_image` (`sy_flash_mount.rs`); the id `<< 8` form of `ffs_image::header` equals it below 256 | VERIFIED (ids below 256); above that ASSUMED |
+//! | header halfwords are the id / sequence with the two bytes swapped | `ffs_image::header` (`sy_flash_mount.rs`, `ffs_mount_smp.rs`) | VERIFIED |
 //!
 //! The chunk cache sits behind a `Mutex`. This is the ARM bus model, not a render path
 //! (`process_block` / `render_frame` never reach it).
 
-use crate::ffs_image::{self, Geometry, SMP_BODY_SHIFT, STREAM_HEAD};
+use crate::ffs_image::{self, Geometry};
 use crate::sample_bind::{sample_device_image, NSMP_OFFSET};
 use nord_arm::machine::dsp_return::DspReturn;
 use nord_arm::machine::flash_backing::FlashBacking;
@@ -267,9 +267,9 @@ fn place(g: Geometry, cap: u32, items: Vec<Item>, skipped: &mut Vec<String>) -> 
             skipped.push(name);
             continue;
         };
-        let mut head = Vec::with_capacity(STREAM_HEAD + hdr.len());
+        let mut head = Vec::with_capacity(g.head_bytes + hdr.len());
         head.extend_from_slice(&(total as u32).to_le_bytes());
-        head.extend_from_slice(&[0u8; 8]);
+        head.resize(g.head_bytes, 0);
         head.extend_from_slice(&hdr);
         let blocks = ffs_image::blocks_for(g, total);
         if next + blocks > cap {
@@ -316,8 +316,7 @@ fn build(src: Arc<dyn ByteSource>, entries: &[(String, u64, u64)]) -> Built {
             continue;
         };
         if is_p {
-            let mut hdr = device_image(&[], stem(name));
-            hdr.extend_from_slice(&[0u8; SMP_BODY_SHIFT]);
+            let hdr = device_image(&[], stem(name));
             pianos.push((name.clone(), hdr, off, len));
         } else {
             let hdr = sample_device_image(&[], stem(name));
