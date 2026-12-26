@@ -524,7 +524,10 @@ pub struct FirmwareOptions {
     /// follows the unit of the sample scale in use (`piano/smp_unit.rs`).
     pub piano_slew: bool,
     /// `--firmware-piano-dyn-comp`: `PianoLayer::firmware_dyn_comp` (opt-in, D450; not part of
-    /// `--firmware-all`, the evidence is the LLE only).
+    /// `--firmware-all`). Despite its name this is **not** what the firmware does: it turns Dyn
+    /// Comp off, as the LLE did. D450's premise was a harness error
+    /// (`docs/research/piano-dyncomp-soft-release.md` section 1); the ARM's law is
+    /// `piano_dyn_comp_law`.
     pub piano_dyn_comp: bool,
     /// On by default since D1594 (`--legacy-piano-dyn-comp-law`):
     /// `PianoLayer::firmware_dyn_comp_law`, Dyn Comp as the ARM
