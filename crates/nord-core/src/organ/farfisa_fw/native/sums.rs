@@ -207,11 +207,17 @@ mod tests {
         assert_eq!(w.word(282), 0x3F80_0000);
     }
 
-    /// The ninth tab's sum ends on the word key 90 takes (`farfisa_fw::NINTH_TAB_LAST_KEY`).
+    /// The last key words the ARM writes at the third and ninth tab sums are one word short of
+    /// the end of each record (`farfisa_fw::THIRD_SUM_LAST_KEY`, `NINTH_TAB_LAST_KEY`).
     #[test]
-    fn the_ninth_tabs_sum_ends_at_key_90() {
-        use super::super::super::{NINTH_TAB_LAST_KEY, WEIGHT_BASE};
-        let last = (WBASE[3] + 2 * PAIRS[3] - 1) as u32;
-        assert_eq!(WEIGHT_BASE + NINTH_TAB_LAST_KEY + 0x135, 0x9_5FFC + last);
+    fn the_last_keys_are_one_word_short_of_their_records() {
+        use super::super::super::{NINTH_TAB_LAST_KEY, THIRD_SUM_LAST_KEY, WEIGHT_BASE};
+        for (k, key, off) in [
+            (2, THIRD_SUM_LAST_KEY, 0xD0),
+            (3, NINTH_TAB_LAST_KEY, 0x135),
+        ] {
+            let last = (WBASE[k] + 2 * PAIRS[k] - 2) as u32;
+            assert_eq!(WEIGHT_BASE + key + off, 0x9_5FFC + last, "sum {k}");
+        }
     }
 }

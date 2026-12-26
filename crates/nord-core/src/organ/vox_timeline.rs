@@ -354,4 +354,45 @@ mod tests {
         t.set_measured_tick(true);
         assert_eq!(t.tick_seconds(), TICK_SECONDS);
     }
+
+    /// Ticks of the four default slots against the captured key-down and key-up of model 1
+    /// (`keydown-organ-keys.csv`): the multiset on every note, the slot by row on every fourth.
+    #[test]
+    fn the_slot_delays_are_the_captured_ticks() {
+        let csv = include_str!("../../../../docs/research/data/keydown-organ-keys.csv");
+        for phase in ["on", "off"] {
+            let delay = |slot| match phase {
+                "on" => on_delay(slot),
+                _ => off_delay(slot),
+            };
+            let mut notes: std::collections::BTreeMap<(i32, u32), Vec<(usize, u32)>> =
+                Default::default();
+            for line in csv.lines().skip(1) {
+                let f: Vec<&str> = line.split(',').collect();
+                let word = usize::from_str_radix(f[9].trim_start_matches("0x"), 16).unwrap();
+                if f[1] != "1" || f[4] != phase || !(0x9_5E46..0x9_5E46 + ROWS).contains(&word) {
+                    continue;
+                }
+                let key: (i32, u32) = (f[2].parse().unwrap(), f[3].parse().unwrap());
+                let rows = notes.entry(key).or_default();
+                rows.push((word - 0x9_5E46, f[5].parse().unwrap()));
+            }
+            assert!(notes.len() >= 24, "{} notes", notes.len());
+            for ((note, _), rows) in notes {
+                let rows: Vec<(usize, u32)> = rows;
+                let mut got: Vec<u32> = rows.iter().map(|r| r.1).collect();
+                let mut want: Vec<u32> = [0, 2, 5, 10].map(delay).to_vec();
+                got.sort_unstable();
+                want.sort_unstable();
+                assert_eq!(got, want, "note {note} {phase}");
+                if note % 4 == 0 {
+                    for slot in [0, 2, 5, 10] {
+                        let row = vox_keys::slot_row(note, slot);
+                        let hit = rows.iter().any(|&r| r == (row, delay(slot)));
+                        assert!(hit, "note {note} slot {slot} {phase}");
+                    }
+                }
+            }
+        }
+    }
 }
