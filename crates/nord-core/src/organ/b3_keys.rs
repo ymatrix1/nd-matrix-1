@@ -5,15 +5,16 @@
 //! section 6.2 (captured B3 key-down messages, 24 keys 21..108), derived tables
 //! `docs/research/data/keydown-b3-wheels.csv` and `b3-key-weights.csv`
 //! (`tools/organ_b3_keys.py`). A partial of a held key sounds with
-//! `A[wheel] * W(key, footage) * wheel table`; neither carries a velocity (VERIFIED negative,
-//! `keydown-zones.md` section 4).
+//! `A[wheel] * W(key, footage) * wheel table`; neither carries a velocity (VERIFIED negative:
+//! `tools/arm_b3_alloc_oracle.py` plays random velocities against a model without one, every
+//! write equal; `keydown-zones.md` section 4).
 
 /// Per-note ring amplitude `A` written by the ARM key-down at `DM 0x95122 + (note - 36)`, notes
 /// 36..115 (wheel `w` = note `w + 24`; the key-down reaches wheels 12..88).
 ///
 /// VERIFIED for the 44 wheels of [`A_CAPTURED_WHEELS`]: the first write of the key-down burst, a
 /// constant per wheel over 24 captured keys (`docs/research/data/keydown-b3-wheels.csv`,
-/// `docs/research/keydown-zones.md` section 6.2; `tests::gain_table_matches_the_captured_first_writes`),
+/// `docs/research/keydown-zones.md` section 6.2; `tests::captured_gains_are_the_first_write_weights_of_the_os_file`),
 /// rounded to 4 digits. EMPIRICAL elsewhere (89..91 and the wheels no captured key reaches): the
 /// earlier median of oracle fits with gaps interpolated. Wheels that several footages fold onto
 /// get lower values on later writes (wheel 12: 0.5556, 0.5328, 0.5179); the first write is kept.
@@ -36,7 +37,10 @@ pub const A_CAPTURED_WHEELS: [u8; 44] = [
 /// Fold a wheel index (`note - 24`) into 12..88 by octaves: the ring notes the key-down reaches.
 ///
 /// VERIFIED: the multiset of written wheels of all 24 captured keys (`keydown-zones.md` s6.2;
-/// `tools/organ_b3_keys.py` checks the word index of every captured weight write).
+/// `tools/organ_b3_keys.py` checks the word index of every captured weight write;
+/// `tests::fold_matches_the_arm_positions_at_the_captured_keys`).
+/// ASSUMED for the other keys and footages: the ARM keeps wheels up to 90 there, so 28 upper
+/// key and footage pairs sound an octave below the ARM's word.
 pub(super) fn fold_wheel(wheel: i32) -> usize {
     let mut w = wheel;
     while w < 12 {
@@ -207,6 +211,52 @@ mod tests {
             );
         }
         assert_eq!(rows.len(), A_CAPTURED_WHEELS.len());
+    }
+
+    /// Each captured amplitude is the first-write generator weight the ARM computes from the
+    /// tables of the OS update file (`bank0_CODE`), rounded to 4 digits. Needs that file.
+    #[test]
+    fn captured_gains_are_the_first_write_weights_of_the_os_file() {
+        let Some(image) = crate::organ::b3_bass_fw::real_image() else {
+            return;
+        };
+        for w in A_CAPTURED_WHEELS {
+            let word =
+                crate::organ::b3_bass_alloc::gen_weight(&image.alloc, usize::from(w) + 12, 1);
+            let want = f32::from_bits(word);
+            let got = WHEEL_GAIN[usize::from(w) - 12];
+            assert!((got - want).abs() < 6e-5, "wheel {w}: {got} {want}");
+        }
+    }
+
+    /// The fold against the window word the ARM key-down writes per footage (`b3-fw-keys.csv`,
+    /// checked word for word by `tools/arm_b3_alloc_oracle.py`). Equal at the 24 captured keys and
+    /// the four captured footages; elsewhere the ARM keeps wheels up to 90.
+    #[test]
+    fn fold_matches_the_arm_positions_at_the_captured_keys() {
+        use crate::organ::drawbar::DRAWBAR_OFFSETS;
+        let (mut seen, mut above) = (0, 0);
+        for r in csv_rows(crate::organ::b3_fw_keys::CSV) {
+            let n: Vec<i32> = r.iter().map(|v| v.parse().unwrap()).collect();
+            let (key, foot, window, slot) = (n[0], n[1] as usize, n[2], n[3] as usize);
+            if window != 1 {
+                continue;
+            }
+            let wheel = fold_wheel(key - 24 + DRAWBAR_OFFSETS[foot]);
+            if foot < 4 && KEY_NOTES.contains(&(key as u8)) {
+                assert_eq!(wheel - 12, slot, "key {key} footage {foot}");
+                seen += 1;
+            } else if wheel - 12 != slot {
+                // the only other difference: the ARM's top two window words
+                assert_eq!(
+                    (slot, wheel - 12),
+                    (wheel, slot - 12),
+                    "key {key} footage {foot}"
+                );
+                above += 1;
+            }
+        }
+        assert_eq!((seen, above), (92, 28));
     }
 
     #[test]

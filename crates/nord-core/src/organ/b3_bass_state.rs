@@ -175,8 +175,9 @@ impl BassState {
 
     /// Key-up: the state is replayed without the key.
     ///
-    /// VERIFIED (real MIDI path, notes 60 64 67, key-up of 64, research s12): the window words
-    /// return to the sum of the remaining keys. For `G` the firmware first undoes the step of the
+    /// EMPIRICAL (one ARM run of the real MIDI path, notes 60 64 67, key-up of 64, research s12;
+    /// no committed check reproduces it): the window words return to the sum of the remaining
+    /// keys. For `G` the firmware first undoes the step of the
     /// key, then an idle-burst rebuild leaves it 19 % above the replay (0.0107 against 0.0090 at
     /// these small steps, 0.01 dB of output scale); the replay is used.
     pub(super) fn key_up(&mut self, key: u8) {
@@ -376,6 +377,36 @@ mod tests {
         s.key_up(64);
         assert_eq!(s.g(), 0.0);
         assert_eq!(s.weights_on_slot(48), (0.0, 0.0));
+    }
+
+    /// The output scale law on the bit exact Bass processor: the line amplitude of the chord at a
+    /// pinned `G` over that at `G = 0` is `1 - 0.84 G`. Needs the OS update file.
+    #[test]
+    fn output_scale_is_what_the_processor_does_to_the_chord() {
+        use crate::organ::b3_bass_fw::Machine;
+        let Some(image) = real_image() else { return };
+        let rms = |g: f32| {
+            let mut m = Machine::new();
+            m.load_image(&image.csv);
+            m.load_image(include_str!(
+                "../../../../docs/research/data/bass-fw-chord-delta.csv"
+            ));
+            m.set_programs(Some(&image.gen), &image.proc);
+            let out: Vec<f32> = (0..3_000)
+                .flat_map(|_| {
+                    m.wr(0xB_44C9, g.to_bits());
+                    m.step()
+                })
+                .collect();
+            let tail = &out[out.len() / 2..];
+            (tail.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>() / tail.len() as f64).sqrt()
+        };
+        let base = rms(0.0);
+        for g in [0.2_f32, 0.4, 0.6, 0.8, 0.95] {
+            let got = rms(g) / base;
+            let law = f64::from(1.0 - G_SLOPE * g);
+            assert!((got - law).abs() < 0.01, "G {g}: {got} vs {law}");
+        }
     }
 
     #[test]

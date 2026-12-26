@@ -202,6 +202,35 @@ mod tests {
         );
     }
 
+    /// The row executor, not the native equations, on the same oracle goldens: both arms of the
+    /// `if ne jump` of the processor, so the flag rules of `b3_bass_fw` are checked.
+    #[test]
+    fn the_row_executor_reproduces_both_oracle_goldens() {
+        let Some(image) = real_image() else { return };
+        for (csv, flag) in [
+            (
+                include_str!("../../../../../docs/research/data/farfisa-fw-golden.csv"),
+                false,
+            ),
+            (
+                include_str!("../../../../../docs/research/data/farfisa-fw-golden-flag1.csv"),
+                true,
+            ),
+        ] {
+            let mut m = FarfisaFw::interpreter(&image);
+            for key in [60, 64, 67] {
+                m.set_key(key, 1.0);
+            }
+            m.set_bias(true);
+            m.set_lattice_flag(flag);
+            for (call, (want, ring)) in golden(csv).iter().enumerate() {
+                m.set_ring_words(ring);
+                let got = m.step();
+                assert_eq!([got[0].to_bits(), got[1].to_bits()], *want, "call {call}");
+            }
+        }
+    }
+
     #[test]
     fn second_lattice_table_is_bit_exact_too() {
         let Some(image) = real_image() else { return };

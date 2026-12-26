@@ -28,10 +28,13 @@ const BLOCK: u32 = 0xB_45CE;
 const DRY_GAIN: u32 = BLOCK + 0x0C;
 const TAPS: u32 = BLOCK + 0x10;
 /// Vibrato on / off and the mute the ARM holds while it reprograms the block: the crossfade is
-/// their product, smoothed by the processor (VERIFIED listing).
+/// their product, smoothed by the processor (VERIFIED,
+/// `stage_tests::the_crossfade_is_the_product_of_the_switch_and_mute_words`).
 const ENABLE: u32 = 0xB_44AE;
 const UNMUTE: u32 = 0xB_44B0;
-/// VERIFIED: `0x7FFFFF` through `0xC001FF18` (`b3-vibrato-tail.md` section 4).
+/// VERIFIED: the ARM's vibrato handler sends `0x7FFFFF` to `0xB44AE` through the int sender
+/// `0xC001FF18` (literals at `0xC0120F6C` / `0xC0120FB8`, v1.66, read by
+/// `stage_tests::the_switch_word_is_the_handlers_literal`).
 const ENABLE_ON: u32 = 0x3F7F_FFFE;
 /// Dry gain of a chorus type, Q23.
 ///
@@ -128,7 +131,8 @@ impl ScannerTables {
 
 /// The type id of the program's scanner setting (`None`: off).
 ///
-/// VERIFIED: the ARM's order `0..5` is V1, C1, V2, C2, V3, C3, as the preset decoder reads it.
+/// VERIFIED: the ARM's order `0..5` is V1, C1, V2, C2, V3, C3, as the preset decoder reads it
+/// (`stage_tests::the_program_modes_pick_the_words_of_their_name_from_the_os_file`).
 pub(super) fn type_of(mode: ScannerMode) -> Option<u8> {
     match mode {
         ScannerMode::Off => None,

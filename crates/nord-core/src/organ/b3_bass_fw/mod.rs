@@ -36,7 +36,7 @@ use tables::kind;
 
 pub use image::firmware_status;
 #[cfg(test)]
-pub(in crate::organ) use image::tests::{real_image, synthetic_image};
+pub(in crate::organ) use image::tests::{real_bank0, real_image, synthetic_image};
 pub(in crate::organ) use image::{from_env, BassImage};
 pub(in crate::organ) use native::ScanPtr;
 
@@ -53,7 +53,10 @@ pub(super) const DM_LEN: usize = 0x3_0000;
 
 /// Output stream words of the processor (`DM 0xC00EA`, four words per call).
 pub(super) const OUT_BASE: u32 = 0xC_00EA;
-/// Presets of the generator and processor calls (`I0`, `I1`; VERIFIED, as the oracle harness).
+/// Presets of the generator and processor calls (`I0`, `I1`), as the oracle harness.
+///
+/// VERIFIED for the processor: the oracle goldens fail when it moves. EMPIRICAL for the generator:
+/// the harness sets it, and no output of the goldens depends on it.
 pub(super) const GEN_PRESET: (u32, u32) = (0xC_00F2, 0xB_52C7);
 pub(super) const PROC_PRESET: (u32, u32) = (0xC_00EA, 0xB_472C);
 
@@ -438,6 +441,33 @@ mod tests {
         }
         assert_eq!(seen, 48);
         assert!(loud > 40, "the golden is a sounding chord, not silence");
+    }
+
+    /// The B3 chord with its window weights times 64, the percussion block on and its gate open,
+    /// so the `gt` branch of the processor runs too: 600 calls of `sharc-chain` over the ARM
+    /// script with the same words (`tools/organ_bass_fw_gen.py golden --proc-model b3`), hashed (our oracle
+    /// output, D20). Needs the OS update file.
+    #[test]
+    fn a_loud_b3_chord_is_bit_exact_against_the_oracle_hash() {
+        let Some(image) = real_image() else { return };
+        let mut m = b3_chord_machine(&image);
+        for a in (0x9_51F1..0x9_51F1 + 80).chain(0x9_5241..0x9_5241 + 80) {
+            if m.rd(a) != 0 {
+                m.wr_f(a, m.rd_f(a) * 64.0);
+            }
+        }
+        for (a, v) in crate::organ::b3_perc_fw::perc_block(true, false, false) {
+            m.wr(a, v);
+        }
+        m.wr_f(0xB_44C2, 1.0);
+        let bytes: Vec<u8> = (0..600)
+            .flat_map(|_| m.step())
+            .flat_map(|v| v.to_bits().to_le_bytes())
+            .collect();
+        assert_eq!(
+            crate::firmware_setting::fnv1a64(&bytes),
+            0xbfa3_c0a9_2422_4dfd
+        );
     }
 
     #[test]

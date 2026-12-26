@@ -37,7 +37,7 @@ pub const SLOTS: usize = 79;
 /// Tonewheel of slot 0.
 ///
 /// VERIFIED: a C4 key-down writes slots 12, 24, 31 for the 16', 8' and 5 1/3' bars, the wheels 24,
-/// 36 and 43 of [`super::b3_keys::fold_wheel`] (same tool, `keydown`).
+/// 36 and 43 of [`super::b3_keys::fold_wheel`] (`tests::a_c4_key_down_writes_the_slots_below_its_wheels`).
 const FIRST_WHEEL: usize = 12;
 /// Source slots below the destination that Vintage 1 still mixes in.
 ///
@@ -220,6 +220,28 @@ mod tests {
         t[i + FIRST_WHEEL] / WHEEL_GAIN[i]
     }
 
+    /// The window slots the ARM key-down of C4 writes for the 16', 5 1/3' and 8' drawbars
+    /// (`b3-fw-keys.csv`, checked by `tools/arm_b3_alloc_oracle.py`) are the law's slots.
+    #[test]
+    fn a_c4_key_down_writes_the_slots_below_its_wheels() {
+        use crate::organ::b3_keys::fold_wheel;
+        use crate::organ::drawbar::DRAWBAR_OFFSETS;
+        for (footage, want) in [(0, 12), (1, 31), (2, 24)] {
+            let row = format!("60,{footage},1,");
+            let slot: usize = crate::organ::b3_fw_keys::CSV
+                .lines()
+                .find_map(|l| l.strip_prefix(&row))
+                .unwrap()
+                .parse()
+                .unwrap();
+            assert_eq!(slot, want);
+            assert_eq!(
+                slot,
+                fold_wheel(60 - 24 + DRAWBAR_OFFSETS[footage]) - FIRST_WHEEL
+            );
+        }
+    }
+
     #[test]
     fn clean_normal_is_bit_identical() {
         let mut t = targets(&[10, 24, 50]);
@@ -393,7 +415,9 @@ mod tests {
     /// Runs only with `NS4_WAVE_TABLES` naming an OS update file (never in CI).
     #[test]
     fn the_real_update_file_yields_the_verified_levels() {
-        let Ok(Some(law)) = from_env() else { return };
+        let Some(law) = from_env().expect("the wheel law tables of the OS update file") else {
+            return;
+        };
         let db = |x: f32| 20.0 * x.log10();
         // levels of `tools/arm_b3_wheel_law.py verify` / the ARM run, one unit weight in slot 0
         let leaked = |mode, slot_at: usize| {

@@ -21,7 +21,11 @@ use super::b3_bass_alloc::gen_weight;
 use super::b3_bass_tables::AllocTables;
 
 const CSV: &str = include_str!("../../../../docs/research/data/bass-gen-weights.csv");
-/// First wheel note of the table (`DM 0x95122`); words below are zero in the image (VERIFIED).
+/// First wheel note of the table (`DM 0x95122`).
+///
+/// EMPIRICAL: our ARM captures of the B3 key-down (`tools/organ_fb_pass.py script --model 0`, all
+/// keys) write no generator word below it, and the DM image holds 0 there. No committed check
+/// pins it.
 const FIRST_NOTE: usize = 36;
 const NOTES: usize = 79; // notes 36..=114
 const FIRST_KEY: usize = 24;

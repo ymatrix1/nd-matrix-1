@@ -30,7 +30,8 @@ pub(super) fn perc_ring_index(key: i32) -> i32 {
 
 /// Coefficient block `(DM word, IEEE bits)` after the percussion edits.
 ///
-/// VERIFIED (run, `tools/arm_organ_perc.py`): enable on, harmonic 0; `fast` is `kB3PercSpeed`,
+/// VERIFIED (run, `tools/arm_organ_perc.py`, `tests::the_blocks_are_the_words_the_arm_sends`):
+/// enable on, harmonic 0; `fast` is `kB3PercSpeed`,
 /// `soft` is `kB3PercLevel`. Off: `0xB44C0 = 1.0` only (the other words keep the image values).
 /// `0xB44C0 = 0.7` is VERIFIED for Normal only. For Soft the ARM ends with `1.0`, in either order
 /// of the Level and Enable edits (run, v1.66, `docs/research/organ-percussion-soft-dry.md`); the
@@ -101,6 +102,33 @@ mod tests {
         let slow = 1.0 - word(&perc_block(true, false, false), 0xB44B8);
         let fast = 1.0 - word(&perc_block(true, true, false), 0xB44B8);
         assert!((fast / slow - 6.0).abs() < 1e-3);
+    }
+
+    /// Check values of the words the ARM's percussion edits send to `0xB44B0..0xB44F0`
+    /// (`tools/arm_organ_perc.py --settle 300`, OS v1.66): `(fast, soft, FNV)` over the words in
+    /// address order, the dry gain `0xB44C0` left out for Soft (the ARM ends with 1.0).
+    #[test]
+    fn the_blocks_are_the_words_the_arm_sends() {
+        for (fast, soft, want) in [
+            (false, false, 0xf3a5_1bb1_f86a_f67d_u64),
+            (true, false, 0xb139_ce2b_388e_7c5c),
+            (false, true, 0x867b_c29d_b92c_96e1),
+            (true, true, 0x6fc9_78d4_183c_cff0),
+        ] {
+            let mut words = perc_block(true, fast, soft);
+            words.retain(|w| !(soft && w.0 == 0xB44C0));
+            words.sort_unstable();
+            let bytes: Vec<u8> = words
+                .iter()
+                .flat_map(|&(a, v)| [a.to_le_bytes(), v.to_le_bytes()])
+                .flatten()
+                .collect();
+            assert_eq!(
+                crate::firmware_setting::fnv1a64(&bytes),
+                want,
+                "{fast} {soft}"
+            );
+        }
     }
 
     #[test]

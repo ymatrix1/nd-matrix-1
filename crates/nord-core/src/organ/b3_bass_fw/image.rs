@@ -14,11 +14,11 @@
 //! Nothing of the firmware is stored: the file is read when the stage is switched on and dropped.
 //! Without it the stage does not exist and the layer plays the stage-off model (D22).
 //!
-//! VERIFIED: the image built from the v1.66 update file equals the former tracked
-//! `bass-fw-image.csv` (6,881 DM words, 12 registers) and `prog_gen.rs` / `prog_proc.rs` (555 and
-//! 898 rows) exactly, 0 differing words, 0 differing rows. The fingerprints of that content are
-//! pinned in `the_real_update_file_builds_the_verified_image_and_rows` (run it with
-//! `NS4_WAVE_TABLES` set).
+//! VERIFIED: the image built from the v1.66 update file has the pinned fingerprints of its DM words
+//! and rows (`the_real_update_file_builds_the_verified_image_and_rows`, run it with
+//! `NS4_WAVE_TABLES` set) and runs bit for bit like `sharc-chain` (the goldens of
+//! `b3_bass_fw::tests`). The fingerprints were taken when the content equalled the then tracked
+//! `bass-fw-image.csv`, `prog_gen.rs` and `prog_proc.rs`; those files are gone.
 
 use super::Row;
 use crate::dsp_image::dm_text::{dm_image_text_by_hash, dm_image_text_shifted};
@@ -281,6 +281,13 @@ pub(in crate::organ) mod tests {
             }
             Err(e) => panic!("{e}"),
         }
+    }
+
+    /// `bank0_CODE` of the same file, for tests that read ARM literals; `None` without it.
+    pub(in crate::organ) fn real_bank0() -> Option<Vec<u8>> {
+        real_image()?;
+        let path = std::env::var(WAVE_TABLES_ENV).unwrap();
+        Some(crate::dsp_image::bank0_code(std::path::Path::new(&path)).unwrap())
     }
 
     #[test]

@@ -50,7 +50,8 @@ impl Pending {
 
 /// ALU operations that set AN / AZ (float pass, add, sub, abs and the fixed add, sub, clip, and);
 /// the multiplier and the shifter leave them alone. VERIFIED: `if ne jump` of the Farfisa
-/// processor follows `pass` (research s16, 300 calls against `sharc-chain` in both branches).
+/// processor follows `pass` (research s16; `farfisa_fw::tests::
+/// the_row_executor_reproduces_both_oracle_goldens`).
 pub(super) const fn sets_flags(op: i32) -> bool {
     matches!(
         op,
@@ -82,7 +83,8 @@ pub(super) fn alu_flags(op: i32, v: u64) -> (bool, bool) {
 /// organ routines use): code 1 `lt` (AN set, AZ clear), 2 `gt` (both clear).
 ///
 /// VERIFIED: `lt` and `gt` against `sharc-chain` in the B3 processor `0x121E2B` (`if gt r4=r3`,
-/// `if lt f4=f1-f1`), 200 calls, 0 differing words (research s21).
+/// `if lt f4=f1-f1`): `b3_bass_fw::tests` oracle goldens, `a_loud_b3_chord_is_bit_exact_against_
+/// the_oracle_hash` for `gt` (research s21).
 pub(super) const fn cond_ok(cond: i32, an: bool, az: bool) -> bool {
     match cond {
         1 => an && !az,

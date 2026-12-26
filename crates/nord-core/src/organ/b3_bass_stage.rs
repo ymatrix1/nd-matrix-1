@@ -17,7 +17,8 @@
 //!
 //! Tags: routines VERIFIED (bit exact against `sharc-chain` for the recorded states); the Bass key
 //! writes VERIFIED against the ARM (`b3_bass_alloc`); B3 stage drawbar and percussion harmonic
-//! tables VERIFIED (ARM runs, D466), its voice record jitter, slot reuse, voice records of other
+//! tables VERIFIED (ARM runs, D466; 3rd harmonic up to key 95, the ARM folds higher keys), its
+//! voice record jitter, slot reuse, voice records of other
 //! drawbar groups and the `G` resync after a key-up ASSUMED. ASSUMED: the voice clock counts
 //! firmware calls and stands still while the stage idles.
 
@@ -27,25 +28,30 @@ use super::b3_bass_gen::GenWeights;
 use super::b3_bass_voice::{word_addr, VoiceTable, SLOTS};
 use super::b3_fw_keys::B3Keys;
 use super::b3_key_alloc::B3Alloc;
+use super::b3_key_alloc::{GATE, GATE_RELEASED};
 use super::b3_perc_fw::for_each_perc_word;
 use super::b3_scanner::ScannerTables;
+use super::b3_voice_pool::{GEN_BASE, G_WORD, WINDOW};
 use super::farfisa_wheels::DSP_FRAME_RATE;
 use crate::engine::TonewheelMode;
 
 /// Keys `24..=108` carry key-down tables.
 const MIN_KEY: i32 = 24;
 const MAX_KEY: i32 = 108;
-/// Window 1 / window 2 / generator weight / `G` words (VERIFIED, research s11 / s12).
-const W1_ADDR: u32 = 0x9_51F1;
-const W2_ADDR: u32 = 0x9_5241;
-const GEN_ADDR: u32 = 0x9_5122;
-const G_ADDR: u32 = 0xB_44C9;
+/// Window 1 / window 2 / generator weight / `G` words.
+///
+/// VERIFIED: the addresses of the ARM key routines, the same constants the ARM golden scripts of
+/// `b3_bass_alloc` and `b3_key_alloc` hash; the generator weight of note 36 is wheel 24.
+const W1_ADDR: u32 = WINDOW[0];
+const W2_ADDR: u32 = WINDOW[1];
+const GEN_ADDR: u32 = GEN_BASE + 24;
+const G_ADDR: u32 = G_WORD[0];
 /// Generator weight wheels `36..=114`.
 const GEN_NOTES: std::ops::RangeInclusive<usize> = 36..=114;
 /// Percussion gate `DM 0xB44C2` of the B3 processor: the envelope recharges while it is positive.
-/// VERIFIED: the ARM writes 0 while keys are held and this word after the last key-up (D465).
-const GATE_ADDR: u32 = 0xB_44C2;
-const GATE_RELEASED: u32 = 0x3400_0000;
+/// VERIFIED: the ARM writes 0 while keys are held and this word after the last key-up (D465);
+/// shared with `b3_key_alloc`, whose ARM golden hashes both.
+const GATE_ADDR: u32 = GATE;
 /// Percussion envelope `DM 0xB44B4`; its charge law has a fixed point above 1 and clamps there
 /// (VERIFIED, `b3_bass_fw::perc_env_oracle`).
 const ENV_ADDR: u32 = 0xB_44B4;
