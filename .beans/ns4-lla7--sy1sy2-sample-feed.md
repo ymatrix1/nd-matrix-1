@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-25T17:00:00Z
+updated_at: 2026-12-26T09:00:00Z
 parent: ns4-lle1
 ---
 
@@ -20,7 +20,7 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 ## Acceptance Criteria
 - [ ] The external-port chain of the SY image (204 TCBs, VERIFIED) is modelled against the user's sample bank, as `smp_refill` does for `.npno`; no placeholder `STAGING_FILL` remains in the LLE path
 - [ ] SY frame words for a sample program equal the HLE sample engine within the verified resampler bound (test on a synthetic fixture, command on real data)
-- [ ] The ISR rate per tick is retagged EMPIRICAL with D211 as the source
+- [x] The ISR rate per tick is retagged EMPIRICAL with D211 as the source
 - [ ] An EMPIRICAL comparison with a hardware recording of a sample program is made, or listed in `docs/OPEN-QUESTIONS.md`
 - [ ] `live_sy.rs`, `audio_bus_sy.rs`, `epchain.rs` tags follow the result
 - [ ] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
@@ -32,3 +32,5 @@ The SMP piano path (done in `ns4-pnoc`). Shipping sample data.
 2026-12-25 audit: partial: chain stream modelled; `STAGING_FILL` still the default.
 
 2026-12-26 sweep: left: every box. `STAGING_FILL` is still written in `crates/nord-sharc/src/runner/live_sy.rs` (`refill`), the per-tick ISR rate is still tagged ASSUMED in `runner/audio_bus_sy.rs`, and audit row A07 is still in [lle-assumptions-audit](../docs/research/lle-assumptions-audit.md).
+
+2026-12-26: `SMP_ISRS_PER_PASS` retagged EMPIRICAL (D211); the SY rate is VERIFIED in `sy_rate.rs` since D1213. The other criteria (external port chain model, `STAGING_FILL`) were not worked on.
