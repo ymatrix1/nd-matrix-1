@@ -27,7 +27,7 @@ python tools/arm_leslie_settings.py target/fw_unpacked/bank0_CODE.bin
 
 ## 2. What changed in the engine
 
-`organ/rotor_arm.rs` (PR 357, same day) already carries the Normal section (0.80 / 7.0 and 0.73 / 6.4 nominal Hz, steps 0.06 and 0.01 up / -0.0218 down, the 10 ms update from the period word `0xF0` = 240 ticks at 24,000 per second, physical ratio `F / 44,100 = 0.98418`). This note adds the other two choices of each setting:
+`organ/rotor_arm.rs` (PR 357, same day) already carries the Normal section (0.80 / 7.0 and 0.73 / 6.4 nominal Hz, steps 0.06 and 0.01 up / -0.0218 down, the update from the period word `0xF0` = 240 ticks at 24,000 per second (run every 252 ticks, [leslie-rotor-period](leslie-rotor-period.md)), physical ratio `F / 44,100 = 0.98418`). This note adds the other two choices of each setting:
 
 | Constant | Before | After | Tag |
 |---|---|---|---|
@@ -49,4 +49,4 @@ The default engine is unchanged by this note (the Normal section is the one `rot
 
 ## Follow-ups
 
-1. None: the update interval (10 ms) is settled in [fx-leslie](fx-leslie.md) s11.
+1. None: the update interval (10.5 ms) is settled in [leslie-rotor-period](leslie-rotor-period.md).

@@ -163,23 +163,44 @@ fn the_rotary_follows_the_arm_ramp_in_real_time() {
             o.process_rotary(0.0, 1.0 / FS);
         }
     };
-    advance(&mut o, 0.5);
+    advance(&mut o, 0.5251);
     // 50 updates of +0.06 Hz (ARM) at the physical ratio
     let want = HORN.slow_hz() + 50.0 * 0.06 * super::rotor_arm::physical_ratio();
     assert!((o.horn_rate_hz - want).abs() < 0.03, "{}", o.horn_rate_hz);
     advance(&mut o, 0.7);
     assert!(
         (o.horn_rate_hz - HORN.fast_hz()).abs() < 1e-3,
-        "horn at 1.2 s"
+        "horn at 1.23 s"
     );
     assert!(
         o.drum_rate_hz < 2.0,
         "the rotor is still accelerating: {}",
         o.drum_rate_hz
     );
-    advance(&mut o, 4.6);
+    advance(&mut o, 4.9);
     assert!(
         (o.drum_rate_hz - ROTOR.fast_hz()).abs() < 1e-3,
-        "rotor at 5.8 s"
+        "rotor at 6.1 s"
     );
+}
+
+#[test]
+fn the_legacy_rotor_period_updates_every_240_ticks() {
+    use super::rotor_arm::HORN;
+    use super::RotarySpeed;
+    // 0.5001 s holds 50 updates of 10 ms, or 47 of 10.5 ms
+    for (legacy, updates) in [(true, 50.0f32), (false, 47.0)] {
+        let mut o = OrganLayer::new(FS);
+        o.legacy_rotor_period = legacy;
+        o.rotary_speed = RotarySpeed::Fast;
+        for _ in 0..(0.5001 * FS) as usize {
+            o.process_rotary(0.0, 1.0 / FS);
+        }
+        let want = HORN.slow_hz() + updates * 0.06 * super::rotor_arm::physical_ratio();
+        assert!(
+            (o.horn_rate_hz - want).abs() < 0.03,
+            "{legacy} {}",
+            o.horn_rate_hz
+        );
+    }
 }

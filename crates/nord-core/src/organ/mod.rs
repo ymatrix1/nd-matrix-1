@@ -212,6 +212,8 @@ pub struct OrganLayer {
     percussion_b3_only: bool,
     /// `set_percussion_soft_dry` (`percussion_fw_gain.rs`).
     percussion_soft_dry: bool,
+    /// `--legacy-leslie-rotor-period`: update the rotor every 240 ticks instead of 252 (D1616).
+    pub legacy_rotor_period: bool,
     /// POLY percussion (manual p.20, Shift+Volume): every new key stroke gets its own percussion
     /// attack regardless of held keys. Default `false` = single-trigger (unchanged behaviour).
     pub percussion_poly: bool,
@@ -381,6 +383,10 @@ impl OrganLayer {
         std::mem::swap(&mut self.leslie_fw, &mut other.leslie_fw);
         std::mem::swap(&mut self.leslie_gain, &mut other.leslie_gain);
         std::mem::swap(&mut self.leslie_fw_drive, &mut other.leslie_fw_drive);
+        std::mem::swap(
+            &mut self.legacy_rotor_period,
+            &mut other.legacy_rotor_period,
+        );
         std::mem::swap(&mut self.b3_fw_fast, &mut other.b3_fw_fast);
         std::mem::swap(&mut self.b3_voice_alloc, &mut other.b3_voice_alloc);
         std::mem::swap(&mut self.b3_scanner, &mut other.b3_scanner);
@@ -417,6 +423,7 @@ impl OrganLayer {
             percussion_enabled: true,
             percussion_b3_only: false,
             percussion_soft_dry: false,
+            legacy_rotor_period: false,
             percussion_third_harmonic: false,
             percussion_fast_decay: true,
             percussion_soft: false,

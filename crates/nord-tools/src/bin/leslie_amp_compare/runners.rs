@@ -49,7 +49,7 @@ pub fn run_native_rotary(
         o.rotary_cabinet = Some(nord_core::organ::rotary_cabinet::RotaryCabinet::new(fs));
     }
     // Warm up rotor speed so slow/fast/stop comparisons measure steady state
-    // (ARM ramp: horn 1.04 s, rotor 5.67 s slow->fast; rotor 0.34 s slow->stop).
+    // (ARM ramp: horn 1.09 s, rotor 5.95 s slow->fast; rotor 0.36 s slow->stop).
     let warmup = match speed {
         RotarySpeed::Slow => 0,
         RotarySpeed::Stop => (1.0 * f64::from(fs)) as usize,
