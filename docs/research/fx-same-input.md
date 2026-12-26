@@ -120,7 +120,7 @@ So a piano unit sees 2 of every 4 frames and a synth unit gets its 4 frames at `
 
 ## 7. Rerun of 2026-12-26: firmware FX rate, current defaults
 
-`main` @ `924d694c`, oracle renders of [census-families-2026-12-26](census-families-2026-12-26.md) (`NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1`), so the half-rate limit of section 6 does not apply. Level into the rack is now taken from the census medians (`--census-csv`: routing 10.1 dB, piano 0.8 dB); the fixed 8.5 dB piano value fed the piano rows 7.7 dB too hot after D1486. Data: [fx-same-input-2026-12-26.csv](data/fx-same-input-2026-12-26.csv), [with `--fx-on synth_cab`](data/fx-same-input-2026-12-26-synth-cab.csv). **EMPIRICAL**.
+`main` @ `924d694c`, oracle renders of [census-families-2026-12-26](census-families-2026-12-26.md) (`NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1`), so the half-rate limit of section 6 does not apply. Level into the rack is now taken from the census medians (`--census-csv`: routing 10.1 dB, piano 0.8 dB); the fixed 8.5 dB piano value fed the piano rows 7.7 dB too hot after D1486. The default CSV is identical with and without `NS4_WAVE_TABLES` set, so the `synth_cab` columns below differ by the switch only. Data: [fx-same-input-2026-12-26.csv](data/fx-same-input-2026-12-26.csv), [with `--fx-on synth_cab`](data/fx-same-input-2026-12-26-synth-cab.csv). **EMPIRICAL**.
 
 | Engine | Programs | Within limits | Level dB | Colour dB | Tail dB | Width dB |
 |---|---:|---:|---:|---:|---:|---:|

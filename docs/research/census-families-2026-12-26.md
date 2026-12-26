@@ -2,7 +2,7 @@
 
 - **Checked:** 2026-12-26, OS v1.66, release build. Native renders on `main` @ `924d694c`; oracle renders built at `02bccf3c` (no oracle crate changed in between).
 - **Sources (local, never committed):** the factory bank and OS update named in `AGENTS.md`; `tools/lle_full_census.py`, `tools/lle_census_metrics.py`, `tools/lle_census_families.py`. Method, limits and oracle caveats: [native-vs-lle-full-sound](native-vs-lle-full-sound.md) sections 2 and 3.
-- **Oracle settings:** `NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1`. No `--mixed-piano`, no `NS4_LLE_TO_ROTARY`, no `NS4_LLE_PRU_DELAY`.
+- **Oracle settings:** `NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1`. No `--mixed-piano`, no `NS4_LLE_TO_ROTARY`, no `NS4_LLE_PRU_DELAY`. `NS4_WAVE_TABLES` was **not** set for the native side (sections 1 to 5); section 6 sets it.
 - **Related:** [census-2026-12-26.csv](data/census-2026-12-26.csv) and [audio-remaining](audio-remaining.md) (#1646) are a separate census of the same day with `NS4_LLE_TO_ROTARY=1` and `--piano-post-stage`, with the large gaps attributed to core switches. Its counts differ from these because its settings do. Use it for switch attribution.
 - **Question:** where does the native default differ most from the LLE now, per program, filter type and oscillator family?
 
@@ -14,7 +14,7 @@ Data (numbers and program names only): [census-fwroute-2026-12-26.csv](data/cens
 2. 87 programs are at score 1 or under (51 on 2026-12-24), 8 at 6 or over (12).
 3. Synth with a filter on is still the largest group: LP12 57 of 63 programs over a limit, Ladder24 20 of 22, LP24 36 of 46. With the filter off, 24 of 54.
 4. The native piano level is 7.1 dB lower than on 2026-12-24 and the oracle's is unchanged ([D1486](../decisions/D1486-piano-and-organ-level-as-the-firmware-sets-them.md)). The piano median gap is now 0.8 dB (9.4 before). Tools that hardcode 8.5 dB are stale.
-5. `--fx-synth-cab` (opt-in) improves 26 programs and worsens 7 (section 6).
+5. `--fx-synth-cab` (opt-in) changes 7 programs, all with a synth amp: 6 better, 1 worse (section 6). It needs `NS4_WAVE_TABLES`, which by itself changes 44 programs.
 
 ## 2. Scores
 
@@ -84,16 +84,26 @@ Family is `mode/wave` as `lle_census_native` writes it. Families with fewer than
 
 ## 6. Opt-in: the synth units' amp cabinet
 
-Native side rendered again with `--fx-synth-cab` (`NS4_WAVE_TABLES` = the OS update) against the same oracle renders. 50 programs change. Both columns use the default run's median (10.1 dB).
+`--fx-synth-cab` reads its words from the OS update through `NS4_WAVE_TABLES`. That variable also turns on other file backed tables, so both native sides here had it set, against the same oracle renders. All three runs use the same binary.
 
-| Over the 50 changed programs | Default | `--fx-synth-cab` |
+| Native run | Data | Programs at 1 or under | 6 or more | Median score |
+|---|---|---:|---:|---:|
+| no variable (sections 1 to 5) | [census-fwroute-2026-12-26.csv](data/census-fwroute-2026-12-26.csv) | 87 | 8 | 1.71 |
+| `NS4_WAVE_TABLES` | [census-fwroute-2026-12-26-wave-tables.csv](data/census-fwroute-2026-12-26-wave-tables.csv) | 89 | 8 | 1.65 |
+| `NS4_WAVE_TABLES`, `--fx-synth-cab` | [census-fwroute-2026-12-26-synth-cab.csv](data/census-fwroute-2026-12-26-synth-cab.csv) | 92 | 9 | 1.62 |
+
+The last two rows differ only by the switch. 7 programs change, all with a synth amp. Both use the median of the `NS4_WAVE_TABLES` run (9.8 dB on the firmware routing).
+
+| Over the 7 changed programs | `NS4_WAVE_TABLES` | plus `--fx-synth-cab` |
 |---|---:|---:|
-| Median absolute level gap dB | 4.20 | 3.85 |
-| Median colour gap dB | 8.05 | 6.40 |
-| Within limits | 0 | 5 |
-| Score better / worse by more than 0.05 | | 26 / 7 |
+| Median absolute level gap dB | 7.0 | 4.8 |
+| Median colour gap dB | 3.5 | 3.2 |
+| Within limits | 0 | 3 |
+| Score better / worse by more than 0.05 | | 6 / 1 |
 
-Largest worsening: `Silent Upright` (5.1 to 7.0), `NS4 Palette` (1.7 to 2.7). The CSV's own `level_rel` uses its own median, so it can differ by a few tenths. The same-input test of this cabinet is in [fx-same-input](fx-same-input.md) section 7. The switch stays opt-in.
+The one worsening is `Silent Upright` (5.2 to 7.1). The variable alone changes 44 programs (20 better, 6 worse by more than 0.05); it is not part of the cabinet's effect. The same-input test of the cabinet is in [fx-same-input](fx-same-input.md) section 7. The switch stays opt-in.
+
+An earlier version of this section compared the cabinet run with the run without the variable and reported 50 changed programs; that comparison mixed both effects.
 
 ## 7. Rerun
 
@@ -103,6 +113,8 @@ uv run python tools/lle_full_census.py run --work W --lle-dir DIR --backup BK.ns
 uv run python tools/lle_census_metrics.py measure --work W --out docs/research/data/census-fwroute-2026-12-26.csv
 uv run python tools/lle_census_families.py --csv docs/research/data/census-fwroute-2026-12-26.csv --index W/index.jsonl --out docs/research/data/census-fwroute-2026-12-26-families.csv
 ```
+
+For section 6, run `lle_census_native` twice with `NS4_WAVE_TABLES` set to the OS update, with and without `--fx-synth-cab` (same `--ticks` and `--event` as the census), link the census `lle/` and `oracle.stamp` into each work directory, then `measure`.
 
 `DIR` is built as in [native-vs-lle-full-sound](native-vs-lle-full-sound.md) section 6. The run took about 80 minutes on 4 cores.
 
