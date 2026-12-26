@@ -95,6 +95,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_velocity_fw = src.synth_velocity_fw;
             dst.synth_glide_law = src.synth_glide_law;
             dst.synth_arp_accent_law = src.synth_arp_accent_law;
+            dst.synth_gate_pattern_start = src.synth_gate_pattern_start;
             dst.synth_fixed_osc_ctrl = src.synth_fixed_osc_ctrl;
             dst.synth_fw_resonance = src.synth_fw_resonance;
             dst.synth_res_smooth = src.synth_res_smooth;

@@ -274,6 +274,8 @@ mod tests_osc_pre_filter;
 #[cfg(test)]
 mod tests_pattern_edit;
 #[cfg(test)]
+mod tests_pattern_start;
+#[cfg(test)]
 mod tests_pattern_tie;
 #[cfg(test)]
 mod tests_perf;
@@ -752,6 +754,9 @@ pub struct SynthLayer {
     /// ARM never writes the pattern object flag after its constructor, so 2/3 is the firmware
     /// state (`docs/research/arp-gate-flag-trace.md`); no hardware clip (OQ32).
     pub arp_firmware_gate: bool,
+    /// The first grid point of a Gate pattern, one step before the first counted boundary, takes
+    /// pattern position 0 (`perf.rs`). On by default; `--legacy-gate-pattern-start` turns it off.
+    pub gate_pattern_start: bool,
     pub arp_rate_bpm: f32,
     arp_step: usize,
     arp_sample_counter: f32,
@@ -833,6 +838,7 @@ impl SynthLayer {
             knob_words: false,
             arp_accent_law: false,
             arp_firmware_gate: false,
+            gate_pattern_start: false,
             glide_law: false,
             osc_ctrl_fixed: false,
             fw_osc_ctrl: false,
@@ -1003,6 +1009,7 @@ impl SynthLayer {
             arp_range_raw: 0,
             arp_range_morphed: None,
             arp_firmware_gate: true,
+            gate_pattern_start: true,
             arp_rate_bpm: 120.0,
             arp_step: 0,
             arp_sample_counter: 0.0,
