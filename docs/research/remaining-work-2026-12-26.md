@@ -190,6 +190,8 @@ Use the same preamble. "Paths" are what the session will edit.
 
 ## 6. Stale notes found
 
+All rows below were fixed on 2026-12-26 (W25).
+
 | Where | Stale claim | Fact |
 |---|---|---|
 | TECH_DEBT TD-02 | no MIDI port picker | Settings has a MIDI input card (`modern_ui/overlays/settings.rs`) |

@@ -168,9 +168,9 @@ def test_silent_layers_are_not_counted():
 def test_organ_rules_use_the_layer_flags():
     rec = record("organ_b", organ={"percussion_on": True, "vibrato_on_b": True})
     found = keys(rec)
-    assert "organ.vibrato.vox" in found and "organ.percussion.other_model" not in found
+    assert "organ.vox.key_order" in found and "organ.percussion.other_model" not in found
     rec = record("organ_a", organ={"percussion_on": True, "drawbars_a_morph": [MOVED] * 9})
-    assert {"organ.percussion.b3", "organ.drawbar_morph"} <= keys(rec)
+    assert "organ.drawbar_morph" in keys(rec)
 
 
 def test_synth_stage_waves_drop_unison_and_others_keep_it():
@@ -202,60 +202,15 @@ def test_sample_layers_ignore_glide_vibrato_and_legato():
     } <= keys(record("synth_a", synth_a=s))
 
 
-def test_lfo_to_osc_ctrl_reaches_pulses_only_on_analog():
-    saw = synth(lfo_dest="OscCtrl", lfo_amount=0.3)
-    assert "synth.lfo.ctrl" in keys(record("synth_a", synth_a=saw))
-    pulse = synth(lfo_dest="OscCtrl", lfo_amount=0.3, osc_wave=3)
-    assert "synth.lfo.ctrl" not in keys(record("synth_a", synth_a=pulse))
-
-
-def test_sustain_pedal_counts_the_layer_bit():
-    assert "synth.sustain_pedal" in keys(record("synth_a", sustain=True))
-    assert "synth.sustain_pedal" not in keys(record("synth_a"))
-
-
 def test_fx_rules_follow_the_block_of_a_sounding_layer():
     block = fx(delay_enabled=True, delay_mode=3, eq_mid_db=2.0, amp_enabled=True, amp_type_new=7)
     found = keys(record("synth_a", synth_fx=block))
     assert {
         "fx.delay.line",
         "fx.delay.analog",
-        "fx.delay.ping_pong",
-        "fx.eq.rate",
-        "fx.eq.mid_words",
         "fx.amp.to_rotary",
     } <= found
     assert "fx.delay.line" not in keys(record("piano_a", synth_fx=block))
-    off = fx(eq_mid_db=2.0)
-    assert "fx.eq.rate" not in keys(record("synth_a", synth_fx=off))
-
-
-def test_mod2_on_a_synth_layer_borrows_the_piano_words():
-    block = fx(mod2_enabled=True)
-    assert "fx.mod2.unit_words" in keys(record("synth_a", synth_fx=block))
-    rec = record("piano_a")
-    rec["program"]["piano"]["fx_a"] = block
-    found = keys(rec)
-    assert "fx.mod2.half_rate" in found and "fx.mod2.unit_words" not in found
-
-
-def test_osc_env_velocity_counts_only_where_the_envelope_reaches_osc_ctrl():
-    def found(**kw):
-        s = synth(osc_env_amount=0.5, osc_env_velocity=True, **kw)
-        return keys(record("synth_a", synth_a=s))
-
-    assert "synth.osc_env.ctrl_velocity" in found(osc_mode="Wavetable")
-    assert "synth.osc_env.ctrl_velocity" not in found(osc_mode="Analog")
-    assert "synth.osc_env.ctrl_velocity" not in found(osc_mode="Fm", osc_env_to_pitch=True)
-
-
-def test_mod2_variations_and_no_gap_for_the_default_reverb_words():
-    for raw, expected in ((2, False), (3, True), (7, True)):
-        block = fx(mod2_enabled=True, mod2_type_raw=raw)
-        assert ("fx.mod2.variation_words" in keys(record("synth_a", synth_fx=block))) is expected
-    # the firmware pointer words are the default (D1330), so no program lists them
-    block = fx(reverb_enabled=True, reverb_type_raw=1)
-    assert "fx.reverb.ring_words" not in keys(record("synth_a", synth_fx=block))
 
 
 def test_ladder24_filter_envelope_runs_the_firmware_law():
@@ -266,7 +221,7 @@ def test_ladder24_filter_envelope_runs_the_firmware_law():
 
 def test_borrowed_fx_rows_count_synth_blocks_only():
     block = fx(amp_enabled=True, amp_type_new=1, mod2_enabled=True)
-    borrowed = {"fx.amp.cabinet", "fx.mod2.unit_words"}
+    borrowed = {"fx.amp.cabinet"}
     assert borrowed <= keys(record("synth_a", synth_fx=block))
     piano_rec = record("piano_a")
     piano_rec["program"]["piano"]["fx_a"] = block
@@ -276,8 +231,6 @@ def test_borrowed_fx_rows_count_synth_blocks_only():
 
 def test_labels_and_opt_ins_match_what_main_ships():
     rules = {rule.key: rule for area in pg.AREAS.values() for rule in area}
-    assert rules["synth.sustain_pedal"].ref == "docs/decisions/D97a"
-    assert "app and plugin: on" in rules["synth.sustain_pedal"].label
     assert rules["synth.arp.walk"].optin.startswith("synth_arp_step_law")
 
 
@@ -295,8 +248,8 @@ def test_analyze_ranks_by_programs_then_uses():
     ]
     out = pg.analyze(recs)
     rows = {r["key"]: r for r in out["rules"]}
-    assert rows["synth.envelope.rates"]["programs"] == 2
-    assert rows["synth.envelope.rates"]["uses"] == 3
+    assert rows["synth.envelope.attack"]["programs"] == 2
+    assert rows["synth.envelope.attack"]["uses"] == 3
     assert rows["synth.osc.fm"]["programs"] == 1
     counts = [(r["programs"], r["uses"]) for r in out["rules"]]
     assert counts == sorted(counts, key=lambda x: (-x[0], -x[1]))
@@ -329,3 +282,50 @@ def test_rules_for_behaviour_already_checked_against_the_firmware_are_gone():
     # fixed and no Range word reaches it (gate-float-consumer.md s3).
     keys = {r.key for r in program_gap_synth.SYNTH_RULES}
     assert keys.isdisjoint({"synth.tune", "synth.osc.shape_tri", "synth.arp.gate_hardness"})
+
+
+def test_delay_feedback_lists_flam_only():
+    for raw, expected in ((3, False), (5, False), (7, False), (9, True), (11, False)):
+        block = fx(delay_enabled=True, delay_fb_fx_type=raw)
+        assert ("fx.delay.fb_flam" in keys(record("synth_a", synth_fx=block))) is expected
+
+
+def test_no_rule_names_a_switch_that_is_on_by_default():
+    # Flipped with D1314*, D1319, D1467, D1592 and D1594.
+    on = {
+        "compressor_response",
+        "delay_fb_chorus",
+        "delay_fb_ens",
+        "delay_fb_space",
+        "delay_fb_unit_rate",
+        "delay_fb_vibe",
+        "delay_ping_pong",
+        "eq_comp_rate",
+        "eq_unit_calls",
+        "eq_word_laws",
+        "mod1_clock",
+        "mod1_rate_morph",
+        "mod2_fw_rate",
+        "mod2_unit_words",
+        "mod2_variation_words",
+        "mod_call_rate",
+        "piano_key_up",
+        "piano_stream_edges",
+        "pump_clock_law",
+        "settled_rates",
+        "spring_color",
+        "synth_arp_accent_law",
+        "synth_arp_range_law",
+        "synth_fixed_osc_ctrl",
+        "synth_fw_osc_ctrl",
+        "synth_glide_law",
+        "synth_mono_return_law",
+        "synth_pure_waves",
+        "synth_sustain_pedal",
+        "synth_unison_weights",
+        "synth_vibrato_law",
+        "vox_vibrato_program",
+    }
+    for area in pg.AREAS.values():
+        for rule in area:
+            assert not on & set(rule.optin.replace(",", " ").split()), rule.key

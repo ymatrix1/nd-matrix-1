@@ -73,21 +73,8 @@ SYNTH_RULES = (
         lambda s: mode(s, "Fm"), "synth_fw_fm",
     ),
     _rule(
-        "synth.osc.pure_sine_tri", A, "PURE sine/triangle: analytic stand-in",
-        "synth/render_va.rs",
-        lambda s: analog(s, 0, 0, 1), "synth_pure_waves",
-    ),
-    _rule(
-        "synth.osc.pure_pulse", A, "PURE pulse: polyBLEP with assumed widths", "synth_params.rs",
-        pulse, "synth_pure_waves",
-    ),
-    _rule(
         "synth.osc.shape_saw", N, "SHAPE saw: plays a plain saw", "docs/decisions/D1291",
         lambda s: analog(s, 3, 1), "synth_fw_shape",
-    ),
-    _rule(
-        "synth.osc.sync_pulse", A, "SYNC pulse 33/10: runs the 50% stage", "synth/fw_sync3.rs",
-        lambda s: analog(s, 2, 4, 5), "synth_pure_waves",
     ),
     _rule(
         "synth.osc.fallback", N, "SUB OSC 1-2, SYNC 0, SHAPE SINE 6: fallback wave",
@@ -95,35 +82,10 @@ SYNTH_RULES = (
         lambda s: analog(s, 1, 1, 2) or analog(s, 2, 0) or analog(s, 4, 6),
     ),
     # Osc Ctrl
-    _rule(
-        "synth.osc_ctrl.stage_word", A, "Osc Ctrl as stage shape word: checked at idle only",
-        "docs/research/synth-fast-engine-audit.md G14",
-        lambda s: s["detune"] > 0 and stage(s) and not analog(s, 3, 2) and not analog(s, 7, 0, 1),
-        "synth_fw_osc_ctrl",
-    ),
-    _rule(
-        "synth.osc_ctrl.ignored", N, "Osc Ctrl ignored: SHAPE saw/square, MISC 0-1, SUB, SYNC 0",
-        "synth/render.rs",
-        lambda s: s["detune"] > 0
-        and (analog(s, 3, 1, 2) or analog(s, 7, 0, 1) or analog(s, 1, 1, 2) or analog(s, 2, 0)),
-        "synth_fw_osc_ctrl",
-    ),
-    _rule(
-        "synth.osc_ctrl.sample", N, "Osc Ctrl on a sample layer: no effect (hardware UNCONFIRMED)",
-        "synth/render.rs",
-        lambda s: s["detune"] > 0 and mode(s, "Sample"),
-    ),
-    _rule(
-        "synth.osc_ctrl.fixed", A, "Osc Ctrl moves WAVE/PURE pulse, the firmware ignores it",
-        "docs/research/synth-osc-ctrl-fixed.md",
-        lambda s: s["detune"] > 0 and (mode(s, "Wavetable") or pulse(s)),
-        "synth_fixed_osc_ctrl, synth_fw_osc_ctrl, synth_pure_waves (pulses)",
-    ),
     # Voices and pitch
     _rule(
-        "synth.unison.level", A, "Unison: assumed voice count, level and pan", "synth/render.rs",
+        "synth.unison.level", A, "Unison: assumed voice count and pan", "synth/render.rs",
         lambda s: s["unison"] > 0 and not stage(s) and not mode(s, "Fm") and not mode(s, "Sample"),
-        "synth_unison_weights",
     ),
     _rule(
         "synth.unison.sample", N, "Unison on a sample layer: copies of one zone", "synth/render.rs",
@@ -140,12 +102,7 @@ SYNTH_RULES = (
     ),
     _rule(
         "synth.mono", A, "Mono/Legato: engine voice logic", "synth/voice_alloc.rs",
-        mono_or_legato, "synth_mono_return_law",
-    ),
-    _rule(
-        "synth.glide", A, "Glide: assumed time law", "docs/decisions/D1240",
-        lambda s: s["glide"] > 0 and mono_or_legato(s) and not mode(s, "Sample"),
-        "synth_glide_law",
+        mono_or_legato,
     ),
     _rule(
         "synth.glide.sample", N, "Glide on a sample layer: no effect", "synth/render.rs",
@@ -192,30 +149,15 @@ SYNTH_RULES = (
         "synth_fw_env_law, synth_fw_cutoff",
     ),
     _rule(
-        "synth.envelope.rates", A, "Envelope times (every synth layer): stale rate tables",
-        "synth/fw_env_rates.rs",
-        lambda s: True, "settled_rates, fw_adr_law",
+        "synth.envelope.attack", A,
+        "Amp envelope (every synth layer): no velocity on the attack, 0.5 s decay floor",
+        "docs/decisions/D1380",
+        lambda s: True, "synth_fw_adr_law",
     ),
     _rule(
         "synth.osc_env.pitch_sample", N, "Osc envelope to pitch on a sample layer: no effect",
         "synth/render.rs",
         lambda s: s["osc_env_amount"] != 0 and s["osc_env_to_pitch"] and mode(s, "Sample"),
-    ),
-    _rule(
-        "synth.osc_env.ctrl", N, "Osc envelope to Osc Ctrl: never reaches ANALOG or samples",
-        "synth/render.rs",
-        lambda s: s["osc_env_amount"] != 0
-        and not s["osc_env_to_pitch"]
-        and mode(s, "Analog", "Sample"), "synth_fw_osc_ctrl",
-    ),
-    _rule(
-        "synth.osc_env.ctrl_velocity", A, "Osc envelope velocity on Osc Ctrl: linear",
-        "docs/decisions/D1281",
-        lambda s: s["osc_env_amount"] != 0
-        and s["osc_env_velocity"]
-        and not s["osc_env_to_pitch"]
-        and not mode(s, "Analog", "Sample"),
-        "synth_osc_ctrl_env_velocity, synth_fw_osc_ctrl",
     ),
     # LFO and vibrato
     _rule(
@@ -230,17 +172,6 @@ SYNTH_RULES = (
     _rule(
         "synth.lfo.clock", N, "LFO Master Clock sync: ignored on load", "synth_params.rs",
         lambda s: s["lfo_mst_clk"] and lfo(s), "synth_fw_lfo_gen",
-    ),
-    _rule(
-        "synth.lfo.ctrl", N, "LFO to Osc Ctrl: never reaches ANALOG (not pulse) or samples",
-        "synth/render.rs",
-        lambda s: lfo(s, "OscCtrl") and mode(s, "Analog", "Sample") and not pulse(s),
-        "synth_fw_osc_ctrl",
-    ),
-    _rule(
-        "synth.vibrato", A, "Vibrato: fitted depth and delay", "synth_params.rs",
-        lambda s: s["vibrato_mode"] > 0 and s["vibrato_amount"] > 0 and not mode(s, "Sample"),
-        "synth_vibrato_law",
     ),
     _rule(
         "synth.vibrato.sample", N, "Vibrato on a sample layer: no effect", "synth/render.rs",
@@ -259,20 +190,5 @@ SYNTH_RULES = (
             or s["arp"]["kb_sync"]
         ),
         "synth_arp_step_law (Arp and Poly only)",
-    ),
-    _rule(
-        "synth.arp.range", A, "Arp range: linear span", "synth/arp.rs",
-        lambda s: arp(s) and s["arp"]["mode"] != 2 and s["arp"]["range"] > 0,
-        "synth_arp_range_law",
-    ),
-    _rule(
-        "synth.arp.pattern", A, "Arp pattern: assumed step lengths and accent",
-        "synth/arp_gate.rs",
-        lambda s: arp(s) and s["pattern"]["enabled"], "synth_arp_accent_law",
-    ),
-    Rule(
-        "synth.sustain_pedal", N,
-        "Synth sustain pedal (SUSTPED): off in engine and offline render (app and plugin: on)",
-        "docs/decisions/D97a", lambda c: c["sustain"], "synth_sustain_pedal",
     ),
 )  # fmt: skip

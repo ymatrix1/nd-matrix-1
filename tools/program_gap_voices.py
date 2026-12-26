@@ -29,18 +29,8 @@ ORGAN_RULES = (
         lambda c: c["vib"] and c["model"] != "Vox", "b3_scanner (B3 only)",
     ),
     Rule(
-        "organ.vibrato.vox", A, "Vox vibrato: depth read from the B3 type, not the Vox type",
-        "docs/decisions/D1089",
-        lambda c: c["vib"] and c["model"] == "Vox", "vox_vibrato_program",
-    ),
-    Rule(
         "organ.vox.key_order", A, "Vox: key queue order of the weights", "docs/decisions/D1104",
         lambda c: c["model"] == "Vox", "vox_key_queue",
-    ),
-    Rule(
-        "organ.percussion.b3", A, "B3 percussion: legacy envelope and gains",
-        "organ/drawbar_sum.rs",
-        lambda c: c["perc"] and _b3(c), "b3_processor, b3_percussion_*",
     ),
     Rule(
         "organ.percussion.other_model", A,
@@ -82,19 +72,14 @@ PIANO_RULES = (
         lambda c: not c["loaded"],
     ),
     Rule(
-        "piano.release", A, "Key release (every piano layer): engine decay",
-        "docs/decisions/D226",
-        lambda c: True, "piano_key_up",
+        "piano.release", A, "Key release of the main voice (every piano layer): engine decay",
+        "docs/decisions/D1594",
+        lambda c: True, "piano_release_time, piano_shaped_release",
     ),
     Rule(
         "piano.level_slew", A, "Piano voice gain ramp: engine envelope, not the SMP slew",
         "piano/smp_unit.rs, render_opts.rs",
         lambda c: True, "piano_slew",
-    ),
-    Rule(
-        "piano.stream_edges", A, "Stroke start and loop seam: not the chip's samples",
-        "docs/decisions/D1247",
-        lambda c: c["loaded"], "piano_stream_edges",
     ),
     Rule(
         "piano.class_unchecked", A, "Piano sound class outside the checked level law",
@@ -117,10 +102,6 @@ PIANO_RULES = (
     Rule(
         "piano.unison", A, "Piano Unison: assumed detunes", "piano.rs",
         lambda c: c["p"]["unison"] > 0, "piano_unison",
-    ),
-    Rule(
-        "piano.dyn_comp", A, "Dyn Comp: assumed curve and compressor", "piano/extra_voice.rs",
-        lambda c: c["p"]["dyn_comp"] > 0, "piano_dyn_comp",
     ),
     Rule(
         "piano.string_res", A, "String Resonance: assumed resonators", "docs/decisions/D1262",
