@@ -3,7 +3,8 @@
 
 The recording is third party and never committed; only the numbers printed here go into the
 repository (D20), as `crates/nord-core/src/piano/pedal_noise/video_table.rs`.
-The input is the audio of the Stage 4 Triple Pedal 2 demo. Source link, size and SHA-256: docs/research/recording-sources-pedal-harpsichord.md.
+The input is the audio of the Stage 4 Triple Pedal 2 demo. Source link, size and SHA-256:
+docs/research/recording-sources-pedal-harpsichord.md.
 
     ffmpeg -i audio.m4a -vn -c:a pcm_s16le tp2.wav
     T=crates/nord-core/src/piano/pedal_noise/video_table.rs
