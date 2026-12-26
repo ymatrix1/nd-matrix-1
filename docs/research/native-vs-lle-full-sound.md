@@ -47,6 +47,8 @@ Group rule (triage, **ASSUMED**): an oracle limit first; else `sources` when the
 
 The runs of this note predate the SY flip of 2026-12-22 ([sy-pitch-sport3](sy-pitch-sport3.md) s8): the SY half of the "Timing of the SY and SMP rings" row and the fixed pitch entry row no longer hold for a new run, and the layer octave now reaches the pitch entry (the stand-in sample data still does not follow it). The tables were not re-measured.
 
+**2026-12-25:** the harness binds each layer's own sample ([sample-pitch-census](sample-pitch-census.md) s11), so the sample octave and stand-in rows are gone for a new run. The 9 to 18 kHz row is partly attributed (section 8).
+
 | Limit | Effect on the tables | Evidence |
 |---|---|---|
 | Sample layer with a non-zero octave: the oracle plays another pitch than the program asks | 39 programs, own group, not attributed | Sample-only dry colour median 27.1 dB (negative octave, 4), 11.3 dB (positive, 14), 5.6 dB (zero, 35). `Upright Bass` (octave -1): native 131 Hz, oracle two octaves above with the fixed pitch entry, one above with `--sy-pitch-link`. Synth layers show no split |
@@ -210,6 +212,36 @@ All 384 factory programs, rendered in 8 shards and joined into [census-2026-12-2
 
 The effects-off level column is `dry_level` minus the median of the program's oracle setup.
 
+## 8. The 9 to 18 kHz gap (2026-12-25)
+
+The 26 / 26 / 22 dB of section 3 (synth, organ, sample) were measured on an oracle that dropped half of its voice and organ samples. Both were harness faults, fixed on `main` since: [sample-deemphasis](sample-deemphasis.md) s1 (voice buses) and [organ-dry-gap-by-model](organ-dry-gap-by-model.md) (organ lane). The SY frames are no longer dropped either ([sy-pitch-sport3](sy-pitch-sport3.md) s8). The SMP still delivers two of four units, which is piano only.
+
+Power in 9 to 18 kHz relative to the total, effects off, note 60, programs audible on both sides (data [lle-air-band.csv](data/lle-air-band.csv), EMPIRICAL). "Audible" is an oracle air band above -45 dB.
+
+| Engine | Programs | Native minus oracle, median | Audible: programs, median gap |
+|---|---:|---:|---|
+| synth | 116 | -7.3 dB | 45, -11.5 dB |
+| organ | 23 | +19.5 dB (both near -90 dB or under) | 7, -10.5 dB |
+| sample | 57 | +6.3 dB | 12, +5.9 dB |
+
+Synth, by how well the two sides agree below 9 kHz (`colour9`, oracle air above -60 dB):
+
+| `colour9` | Programs | Air gap, median |
+|---|---:|---:|
+| 0 to 2 dB | 12 | -6.6 dB |
+| 2 to 4 dB | 10 | -3.8 dB |
+| 4 to 8 dB | 19 | -7.5 dB |
+| 8 dB and over | 20 | -35.7 dB |
+
+| Part | Attribution |
+|---|---|
+| Most of the old figure | harness, fixed |
+| Synth programs with `colour9` of 8 dB and over | not a treble fault by itself: the two sides already differ lower down (for example other partials or another lowest note on `16th Note Bass`, `Synth Clarinet`), bean `ns4-fsy1` |
+| Synth programs that agree below 9 kHz, 4 to 7 dB | **not attributed**. Harmonic and other energy both differ, with either sign per program. The unfiltered 2:1 step of the oracle is ASSUMED and folds 25 to 34 kHz into this band |
+| Samples, native over | not this fault (native is brighter); not attributed |
+
+No constant was changed.
+
 ## Implications
 
 - The sources need work, synth first: level, colour, unison width and the sustain pedal.
@@ -219,9 +251,9 @@ The effects-off level column is `dry_level` minus the median of the program's or
 
 ## Follow-ups
 
+- The 9 to 18 kHz parts that section 8 leaves open: synth, organ with audible air, and samples.
 - Effect shares of section 4.4: tested with the same input in both chains, [fx-same-input](fx-same-input.md). Most are the sources' doing.
 - Done 2026-12-24: the oracle's sample rings follow the ARM's zone ([sample-pitch-census](sample-pitch-census.md) section 10). The `sample octave` rows of the tables and CSV above are from before that fix and were not re-measured there.
-- Attribute the 9 to 18 kHz difference of the firmware routing.
 - A piano oracle with a working release and a real post stage (bean `ns4-fsp1`).
 - Two programs with reverb on several layers may use different types per layer; the oracle gets one.
 - Done 2026-12-25 (opt-in): the piano of a mixed program on the firmware routing, `--mixed-piano` ([lle-mixed-program-piano](lle-mixed-program-piano.md)). The tables above are without it.

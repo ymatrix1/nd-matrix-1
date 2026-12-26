@@ -156,6 +156,68 @@ Level against the wave's own Unison 0 and width (side over mid), dB, after the f
 
 Before the fix U3 was +1.0 to +1.2 dB and -1 to 0 dB wide.
 
+SUPER 2..4 stayed apart here (1.2 dB, 3 dB wider at Unison 3); closed below, "SUPER 2..4 inputs".
+So the Rust word mix equals the bit-exact stage model. The gap was in the inputs (next section but one).
+## SUPER 2..4 inputs: table and band
+
+Checked 2026-12-24, OS v1.66, LLE, one C4 per run, waves from `Smooth Lead` as above, effects off.
+
+Probes of a booted LLE at the stage call:
+
+```
+NS4_LLE_FIR_ACCEL=1 lle_engine_run --dir WORLD --keep-boot-ports --volume 127 --fx-routing firmware \
+  --master-clock --fx-reverb off --note-on 1500:60:100 --ticks 1700 --probe pno2:ADDR:8
+```
+
+`WORLD` as in "Start phases of the voice channels", for the edited program of the wave. `ADDR` (8 words per probe): `0xC167A..0xC16B1` (P words), `0xC1F76..` and `0xC1F90` (pitch, spread), `0xC2336` (phases), `0x9631F + 8 n` (rows), `0xB6F80` and `0xB6F88` (table words).
+
+| Input | Where | LLE | Port before | Verdict |
+|---|---|---|---|---|
+| P ratios, groups, gain | `0xC167A..` (`P = 0xC169A`) | the committed rows of the type at Unison 0, 1 and 3 | the same | equal |
+| Spread word | `DM(0xC1F91)` | `0.00024` (knob 0) | 0 | equal |
+| Start phases | `0xC2336..0xC233D` | the channel table, stepping by `(rho_j v + 1 - v) 2 f` | the same | equal |
+| Pitch word `f` | `DM(0xC1F79)` | `0.0060203`, the SY increment | `2 i_sy` | **port one octave high** in the band index and the fade |
+| Row table | PM `0x9631F` | per wave: that of the wave's own registry table | the boot table (`Second`) | **wrong table** |
+| Table words | buffers `0xB6F80 / 0xB6F88` | found in one record of the 55 only | the boot table | **wrong table** |
+
+The tables the wave selection loads (`synth-stage-models-13` s2 registry, `tools/synth_wave_registry.py`):
+
+| Wave | Table id | Record |
+|---|---:|---|
+| SUPER 2 | 8 | `FullOrganPlus` |
+| SUPER 3 | 24 | `SawBright` |
+| SUPER 4 | 25 | `SqrBright` |
+
+The port now reads the wave's table from the installed tables of the user's OS image (the 46 the WAVE bank uses) and takes `f = i_sy` ([D1452](../decisions/D1452-super-2-4-load-their-own-wavetable.md)). They are installed by `NS4_WAVE_TABLES`, by `--synth-wave-tables PATH` (also together with `--no-synth-wave-bank`) and by the plugin's saved file. `--no-synth-wave-bank` only blocks the environment variable. With none installed the boot table stays, which is not what the instrument loads.
+
+Level against the wave's own Unison 0 and width (side over mid), dB, after the fix. EMPIRICAL, one run each, `--synth-stage-unison --synth-unison-weights --synth-unison-sync`:
+
+| Wave | U1 level: LLE / native | U1 width | U3 level: LLE / native | U3 width |
+|---|---|---|---|---|
+| SUPER 2 | -0.0 / -0.0 | -14 / -14 | +0.1 / +0.1 | -3 / -3 |
+| SUPER 3 | +0.1 / +0.1 | -13 / -13 | +0.3 / +0.3 | -3 / -3 |
+| SUPER 4 | +0.0 / +0.0 | -14 / -14 | +0.0 / +0.1 | -3 / -3 |
+
+Before the fix U3 was +1.0 to +1.2 dB and -1 to 0 dB wide.
+
+## All stage waves at Unison 1 to 3
+
+Checked 2026-12-24 with the SUPER 2..4 fix and again 2026-12-26 on `main` at `4a39194d3` (same numbers to the printed digits), OS v1.66, LLE. 36 waves x Unison 0..3 (144 runs, none failed): `Smooth Lead` edited per wave, detune 0, C4, velocity 100 (LLE 100), effects off, the first 0.45 s of the note. Level is against the wave's own Unison 0; width is side over mid, floored at -20 dB for the errors below. Numbers: [data/synth-stage-unison-sweep.csv](data/synth-stage-unison-sweep.csv) (absolute level dBFS and width dB). EMPIRICAL, one run each.
+
+Error against the LLE over the 108 cases with Unison above 0, dB:
+
+| Native | Level: median / p90 / max | Width: median / p90 / max | Width within 1.5 dB |
+|---|---|---|---:|
+| default | 1.19 / 3.18 / 7.5 | 8.17 / 14.78 / 22.7 | 13 of 108 |
+| `--synth-stage-unison` | 0.38 / 5.71 / 7.7 | 1.67 / 16.33 / 22.7 | 49 of 108 |
+| `--synth-stage-unison --synth-unison-sync` | 0.10 / 0.34 / 0.9 | 0.35 / 0.85 / 3.0 | 104 of 108 |
+
+- `--synth-stage-unison` alone does not hold: the single oscillator stages of SYNC, SHAPE and SHAPE SINE start their lanes apart, up to 4.5 dB low and nearly as wide as mid at Unison 2 and 3, where the LLE is -13 to -19 dB wide. It is right only with the unison voices started in phase.
+- The four cases over 1.5 dB with both switches are `SYNC 0` Unison 2 and `MISC 1` (low passed noise) Unison 1 to 3 (width -9 against -6 dB).
+- Scope of a flip: the switch only reaches the stage waves. The signature bank demos (`signature-bank-demos.md`, pull request 1471, rendered with `--synth-stage-unison` as a candidate switch) match the LLE on Voyage BA and i Saw it ALL, close part of Dirt 808 BA, move Synth Wav80 1 dB away, and leave Nice PL and Klynikallin byte identical and 3.3 to 3.4 dB narrower than the LLE (cause not shown). Those renders were not repeated here (third party programs, not downloaded), and it is not known whether they used `--synth-unison-sync`.
+- PURE waves alone do not explain the narrow demos. Same method as the stage wave sweep, PURE waves 0 to 5 at Unison 1 to 3 (checked 2026-12-24, OS v1.66, `main`): the default is up to 4.4 dB low and far wider than the LLE (width +5 against -18 dB at worst), not narrower; with `--synth-unison-sync` level is within 0.4 dB and width within 1 dB. EMPIRICAL, one run each. Where Nice PL and Klynikallin lose width is elsewhere in those programs (effects, layer pan or layer balance: not separated).
+- **Where this leaves a flip:** `--synth-stage-unison` needs `--synth-unison-sync`, which flip batch 2 (D1467) left to the owner because one hardware clip scores worse with it ([flips-to-validate](flips-to-validate.md)). No default changes here.
+
 ## Not covered
 
 - No LLE tap of a single-oscillator stage with Unison above 0, and no hardware recording: the lane-to-output routing is the reading of the WAVE stage (`fw_wave.rs`), not traced per stage.

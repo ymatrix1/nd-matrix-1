@@ -29,6 +29,18 @@ pub(super) struct LoopHead {
     memo: (u16, f32, f64),
 }
 
+impl LoopHead {
+    /// Carries the head to another zone, at `pos` of its recording. ASSUMED: the chip's voice
+    /// slots play from note on, so a slot not yet at its loop start is as new, and one past it
+    /// has not been seen to wrap (the next wrap marks it again).
+    pub(super) fn enter(&mut self, zone: &LoadedSynthSample, pos: f64) {
+        self.wrapped = false;
+        if bounds(zone).is_none_or(|(ls, _)| pos < ls as f64) {
+            *self = Self::default();
+        }
+    }
+}
+
 impl Default for LoopHead {
     fn default() -> Self {
         Self {

@@ -17,7 +17,7 @@ Make the native core match the firmware with the LLE as oracle (epic `ns4-lle1`)
 
 ## Acceptance Criteria
 - [x] Tests pin the ratios 0.27831 (v=67) and 0.03875 (v=25) and the absence of layer pan
-- [x] Note [synth-layer-gain-native-vs-lle](../docs/research/synth-layer-gain-native-vs-lle.md) locates the 16.4 dB (no native counterpart, none needed) with tags
+- [x] Note [synth-layer-gain-native-vs-lle](../../docs/research/synth-layer-gain-native-vs-lle.md) locates the 16.4 dB (no native counterpart, none needed) with tags
 - [ ] `synth_validate` 17-clip guard confirmed locally (not run here; no render changed)
 
 ## Out of Scope

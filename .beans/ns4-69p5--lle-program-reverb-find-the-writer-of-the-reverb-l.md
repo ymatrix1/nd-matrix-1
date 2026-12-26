@@ -23,3 +23,5 @@ updated_at: 2026-12-23T04:00:00Z
 **Summary of Changes** `crates/nord-lle/src/boot_pools.rs` (`REVERB_LEN_READ_SITES`), `docs/research/lle-program-reverb.md` s6, `docs/specs/lle-engine.md`, `docs/ROADMAP.md`, D349. Before/after `pno-key@14000`: saturated `DM 0x94384` replaced by signed tap offsets, tail `0.40–0.50 s` `-96.99 -> -39.59 dB` (`+57.40 dB`), `0.50–0.58 s` `-129.97 -> -47.49 dB` (`+82.48 dB`), 40,000-tick run completes cleanly past tick 22,400.
 
 Correction 2026-12-23 ([reverb-lle-double](../docs/research/reverb-lle-double.md)): the earlier tail and level comparison measured two reverbs in series. One LLE reverb matches the port with `--fx-reverb-ring-words` within 0.5 dB held level on types 2..11.
+
+2026-12-26 sweep: left: Amp To Rotary capture with a factory-bank program of amp type 7 (D148, D195); `ns4-cgyr` compared the type 7 path on synthetic input only.

@@ -1,11 +1,11 @@
 ---
 # ns4-cdes
 title: 'Needs hardware: oscillator frequency and peripheral timing (not measurable in CCES)'
-status: draft
+status: todo
 type: task
 priority: deferred
 created_at: 2026-11-29T05:42:55Z
-updated_at: 2026-11-29T05:42:55Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-4f1r
 ---
 
@@ -20,3 +20,5 @@ parent: ns4-4f1r
 **Out of Scope**: anything doable in CCES
 
 **Summary of Changes**: (fill in on completion)
+
+2026-12-26 sweep: left: no measurement or recording of CLKIN / CCLK (`CLKIN` stays `ASSUMED`, [audio-clock](../docs/research/audio-clock.md), OQ45) and no check of the peripheral timing assumptions. Needs a board or a recording.

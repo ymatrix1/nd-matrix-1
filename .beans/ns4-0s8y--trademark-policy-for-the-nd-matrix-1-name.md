@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: low
 created_at: 2026-11-23T16:00:00Z
-updated_at: 2026-11-23T21:25:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-9wq1
 ---
 
@@ -25,3 +25,5 @@ Registration itself.
 
 ## Summary of Changes
 Drafted `TRADEMARKS.md` (forks rename, descriptive use fine, vendor names descriptive only), shipped in every release layout, pinned by `license_check.py` ("different name"), linked from README, CONTRIBUTING and LEGAL.md s5; D241. Still open: owner decision on registration.
+
+2026-12-26 sweep: left: the owner decision on registering the name (`docs/LEGAL.md` s5 says it is open).

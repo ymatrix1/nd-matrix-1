@@ -4,7 +4,7 @@ title: 'Phase 6b B11: plugin editor (nih_plug_egui)'
 status: in-progress
 type: task
 created_at: 2026-11-12T21:36:11Z
-updated_at: 2026-11-12T21:36:11Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-xc5n
 blocked_by:
     - ns4-q6p7
@@ -40,3 +40,5 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 - Open: loading in Reaper and Bitwig (no DAW available), see docs/plugin-editor.md.
 
 2026-12-24: the editor now draws the Modern UI (`render_modern_ui`) with default size 1280 x 820 (`crates/nord-plugin/src/editor/draw.rs:30`), so `panel 1560x420` above is historical. Of `blocked_by`, `ns4-0sud`, `9h25`, `otuf`, `z6fi`, `irgv`, `hcuh` and `jpgx` are scrapped ([D1207](../docs/decisions/D1207-scrap-the-classic-25d-panel-tasks.md)) and `ns4-q6p7` is completed. Still open: Reaper and Bitwig.
+
+2026-12-26 sweep: left: load in Reaper and Bitwig with evidence (needs those hosts). FL Studio loads do not meet this box.

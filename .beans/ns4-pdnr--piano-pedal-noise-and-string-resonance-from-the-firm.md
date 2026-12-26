@@ -21,7 +21,7 @@ Port what the firmware does, as default-off switches checked against it.
 - [x] Say whether pedal noise is recorded in the `.npno` files
 - [x] Read how the firmware stores both menu levels
 - [ ] Obtain the pedal noise companion files and find the pedal event caller
-- [ ] Establish what plays string resonance
+- [x] Establish what plays string resonance
 - [ ] Port each as a default-off switch
 
 ## Out of Scope
@@ -33,3 +33,5 @@ Changing the current defaults.
 Research note `docs/research/piano-pedal-noise-resonance.md` and OQ91. No code.
 
 2026-12-24: string resonance is partly covered by `ns4-strr`: it found what String Res changes in the voices and added `--firmware-piano-string-res` (default off). The `Piano String Res Level` port and the DSP-side check stay open there.
+
+2026-12-26 sweep: left: the `.npdl` pedal files and the caller of `0xC00BAAB4` (OQ91), and a pedal noise port. String resonance is extra sample voices from ARM job `0xC00AE174` ([piano-resonance-voices](../docs/research/piano-resonance-voices.md)), ported default off (D1579, PR #1579); the DSP-side check is tracked in `ns4-strr`.

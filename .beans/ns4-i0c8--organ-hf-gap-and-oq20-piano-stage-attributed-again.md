@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T18:03:37Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 ---
 
 **Context**: The LLE parity census (PR 975) read the B3 LLE lane 40.5 dB under the native render in 2 to 8 kHz and OQ20 kept a stage of about 13 dB between the SMP gain words and the DAC open.
@@ -24,3 +24,5 @@ Any default flip (D22); the B3 clip drift against b3-leslie-dark; the FX rack in
 
 ## Summary of Changes
 Research notes, D345 and D346, OQ20 update, organ-engine s3.4, probe and flag.
+
+2026-12-26 sweep: left: M1, the USB capture at four velocities on the keyboard ([piano-oq20-lle-gap](../docs/research/piano-oq20-lle-gap.md)); no capture is recorded.

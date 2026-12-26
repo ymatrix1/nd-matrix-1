@@ -96,6 +96,8 @@ pub struct LleEngine<A: ArmHost> {
     refill: Option<(usize, SmpRefill)>,
     buf: Vec<Message>,
     fault: Option<String>,
+    /// The opt-in delay memory path of the piano and synth FX units ([`crate::pru`]).
+    pub(crate) pru: Option<Box<crate::pru::PruDelay>>,
     requested: Precision,
     /// Every message posted to a node, when [`LleEngine::record_messages`] was called, up to
     /// [`LleEngine::msg_log_cap`] entries.
@@ -187,6 +189,7 @@ impl<A: ArmHost> LleEngine<A> {
             refill: None,
             buf: Vec::new(),
             fault: None,
+            pru: None,
             requested: precision,
             msg_log: None,
             msg_log_cap: DEFAULT_MSG_LOG_CAP,
@@ -290,7 +293,9 @@ impl<A: ArmHost> LleEngine<A> {
 
         let t = Instant::now();
         for _ in 0..self.clock.tick() {
+            self.pru_before()?;
             self.bus.run_tick()?;
+            self.pru_after()?;
             self.stats.passes += 1;
         }
         self.forward_core_alias();

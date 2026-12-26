@@ -29,3 +29,5 @@ The `.deb` dependency list, other distros' catalogs, bundling glibc.
 See D248 in `docs/DECISIONS.md`: `tools/release_bundle_libs.py` (new), `tools/release_installers.py`, `.github/workflows/release.yml`, `docs/RELEASING.md`.
 
 2026-12-24: `.github/workflows/release.yml` builds Linux on `ubuntu-22.04` and releases up to `v0.1.17` are published after `0.1.5`. The `/retest` comment and the bare-host run are not verified.
+
+2026-12-26 sweep: left: `/retest` on appimage.github.io PR 12432 (owner; that repository was not readable from this session) and a bare Ubuntu 22.04 Xvfb run (`release.yml` has no such step).

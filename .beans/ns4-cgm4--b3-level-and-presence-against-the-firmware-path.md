@@ -18,7 +18,7 @@ Native B3 and the other organ models match the firmware path in level and presen
 - [ ] Gap table for the 26 organ programs, native against LLE lane (`tools/compare_core_lle.py` convention), cause per program
 - [x] Opt-in fix for what the evidence supports, with before/after numbers and tags (VERIFIED / EMPIRICAL / ASSUMED)
 - [x] `B3Wheels` flip criterion (D225) reported against the numbers, decision left to the owner
-- [ ] Tests, spec, decision, honest list of what stays open
+- [x] Tests, spec, decision, honest list of what stays open
 
 ## Out of Scope
 Leslie speed, `b3_bass_fw`, `farfisa_fw` while other PRs are open; inventing a hardware clip.
@@ -27,3 +27,5 @@ Leslie speed, `b3_bass_fw`, `farfisa_fw` while other PRs are open; inventing a h
 The firmware Leslie on the rotary programs is at level parity with the LLE once the cabinet tail is on: `NS4_LESLIE_TAIL` now takes the OS update file (`docs/research/leslie-cab-tables.md`). Still open for this bean: the organ level entering the processor (native over firmware 0.8 to 2.9 per program), which blocks `--leslie-drive program`, and the criteria above (B3 level and presence).
 
 2026-12-25 audit: opt-in fix and numbers in D1394 and [organ-pipe-b3-chain](../docs/research/organ-pipe-b3-chain.md) s2; the D225 flip was applied (D309). Open: the gap table with a cause per program.
+
+2026-12-26 sweep: left: the gap table for the 26 organ programs with a cause per program ([organ-level-per-engine](../docs/research/organ-level-per-engine.md) gives per-engine figures only). Box 4 evidence: D1394, D1486, `organ/output_level.rs` tests, `docs/specs/organ-engine.md`, [organ-pipe-b3-chain](../docs/research/organ-pipe-b3-chain.md) s3 and s4.

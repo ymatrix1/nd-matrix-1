@@ -26,3 +26,5 @@ Any engine behaviour change.
 Native trace bin + `nord_tools::native_events`, `SynthLayer::gate_level()` accessor, diff script and tests, report built from the Dual Gates ARM numbers only until the full sweep lands.
 
 2026-12-24: `docs/research/data/arm-dsp-events.json` is now on `main`, so the open box is no longer waiting on the sweep branch. [arm-native-event-diff](../docs/research/arm-native-event-diff.md) still says `Scope: partial`: only the regeneration is left.
+
+2026-12-26 sweep: left: the ranked CSV and [arm-native-event-diff](../docs/research/arm-native-event-diff.md) still say `Scope: partial` (1 program); the ARM sweep data is on main, so only the native run and regeneration remain.

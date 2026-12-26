@@ -39,3 +39,5 @@ Gate 3 — Playable instrument & architectural decision:
 Shipping vendor firmware, samples, or presets; bypassing any encryption or DRM; removing the clean-room `CBIN`/`.ns4p`/`.ns4b` file-format toolkit.
 
 2026-12-25 audit: children are in progress; no gate box is met.
+
+2026-12-26 sweep: left: all gate boxes; `ns4-lle2` to `ns4-lle7` are still open and `ns4-lle3` is NO-GO for real time.

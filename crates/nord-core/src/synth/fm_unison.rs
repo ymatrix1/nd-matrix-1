@@ -4,7 +4,9 @@
 //! pairs of `synth_tables::UNISON_VOICES` bit for bit, the pan weights 0.92388 / 0.38268, and a
 //! level word of 0.25 (2 voices) or 0.25 / sqrt(2) (4 voices) against 0.25 for one voice.
 //! ASSUMED: the copies are copies of the two-operator placeholder, not of the firmware FM stage,
-//! and they reuse the analog side assignment and start phases.
+//! and they reuse the analog side assignment.
+//! EMPIRICAL: they start in phase (`voice_alloc.rs`); spread start phases read 12 to 23 dB wider
+//! than the LLE (`synth-fm-unison.md`, "Start phases").
 
 use super::dsp::unison_pan;
 use super::SynthVoice;
@@ -101,6 +103,19 @@ mod tests {
         assert!(on.iter().all(|f| f[0].is_finite() && f[1].is_finite()));
         // Unison off renders the same with the flag on.
         assert_eq!(render(0, true), render(0, false));
+    }
+
+    #[test]
+    fn the_copies_start_in_phase() {
+        // side over mid of the first 10 ms: in phase copies have hardly drifted apart
+        let frames = render(1, true);
+        let energy = |sign: f32| {
+            frames[..480]
+                .iter()
+                .map(|f| (f[0] + sign * f[1]).powi(2))
+                .sum::<f32>()
+        };
+        assert!(energy(-1.0) < 0.01 * energy(1.0));
     }
 
     #[test]

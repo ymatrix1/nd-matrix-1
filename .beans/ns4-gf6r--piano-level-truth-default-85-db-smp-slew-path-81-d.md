@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-18T22:05:13Z
-updated_at: 2026-12-18T22:05:29Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-4qrk
 ---
 
@@ -28,3 +28,5 @@ parent: ns4-4qrk
 - Follow-up: the +13 dB stage between the SMP gain words and the DAC.
 
 2026-12-24: [D346](../docs/decisions/D346-oq20-the-13-db-is-not-a-firmware-stage-that-the-lle-runs-the.md) found no +13 dB stage in the executed code up to the SMP bus tap, so the follow-up named above is not a missing firmware stage. The open measurement (M1, USB capture on the keyboard) is tracked in `ns4-i0c8`.
+
+2026-12-26 sweep: left: the firmware or LLE run that fixes the receiver scale. D1486 changed the default piano level since this bean was written and keeps the engine-unit to DAC reading `ASSUMED`.

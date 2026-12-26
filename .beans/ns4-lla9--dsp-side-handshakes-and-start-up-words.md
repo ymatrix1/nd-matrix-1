@@ -30,3 +30,5 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 SEC, SPI2 and DSP DMA models. Loading ORG core 1 into the engine unless the cause is trivial.
 
 2026-12-25 audit: 1 of 7 boxes; `FxPeer` still stands in.
+
+2026-12-26 sweep: left: all boxes but the boot wait loops. `FxPeer` is still in `runner/fx_run.rs`; `DM(0x3E021)` value stays ASSUMED (OQ93); no delay window census or unmodelled register list; rows A10, A11, A16, A17 still in the audit note.

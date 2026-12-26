@@ -185,6 +185,7 @@ python tools/synth_validate.py summary fw_cutoff_guard.json
 ## Implications
 
 - The firmware cutoff path is worse on the clips (s4), so it stays opt-in.
+- Update 2026-12-26: the cutoff port follows the LLE on the clip programs; why the clips still prefer the default is in [synth-fw-cutoff-clips](synth-fw-cutoff-clips.md).
 - The fitted factors are not explained. The static corner matches the LLE, so the hypothesis is that they compensate something outside it (stage, oscillator spectrum, `R` in the other stages, envelope); not tested. Fitting them again would not be evidence.
 
 ## Follow-ups

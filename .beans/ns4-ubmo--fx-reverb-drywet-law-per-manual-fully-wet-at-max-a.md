@@ -1,11 +1,11 @@
 ---
 # ns4-ubmo
 title: 'FX: reverb dry/wet law per manual (fully wet at max) and wet level calibration'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-12T03:38:51Z
-updated_at: 2026-12-23T04:30:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-trkb
 ---
 
@@ -37,3 +37,5 @@ Correction 2026-12-23 ([reverb-lle-double](../docs/research/reverb-lle-double.md
 ## LLE, every type (2026-12-23)
 
 [reverb-wet-level-lle](../docs/research/reverb-wet-level-lle.md): the port's held wet level is within 0.5 dB of the LLE on types 0..11, and the send law is linear. Nothing to port. The hardware recording criterion stays open.
+
+2026-12-26 sweep: left: wet level against a hardware clip, and provenance tags on the legacy FDN constants (`FDN_DELAYS` in `crates/nord-core/src/fx/mod.rs` and `AP_G` in `fx/reverb.rs` carry no tag).

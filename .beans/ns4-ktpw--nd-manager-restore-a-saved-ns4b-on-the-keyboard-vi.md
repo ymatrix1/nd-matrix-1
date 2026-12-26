@@ -25,3 +25,5 @@ GUI work.
 
 ## Summary of Changes
 (pending)
+
+2026-12-26 sweep: left: all four criteria; each needs a `nord-manager` output restored or imported with Nord Sound Manager on a real Stage 4. No result recorded; `docs/specs/library-manager.md` still tags sound folder and `meta.xml` as ASSUMED.

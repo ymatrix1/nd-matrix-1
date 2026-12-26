@@ -26,4 +26,4 @@ A B3 close to the firmware path that runs in real time.
 Default change (owner's listening call). B3 Bass layers. Vox and Farfisa vibrato.
 
 ## Summary of Changes
-`--b3-scanner-only on` runs the scanner sections of processor `0x121E2B` on the default drawbar sum (D1580, [organ-b3-scanner-only](../docs/research/organ-b3-scanner-only.md)). Three bench scenarios.
+`--b3-scanner-only on` runs the scanner sections of processor `0x121E2B` on the default drawbar sum (D1580, [organ-b3-scanner-only](../../docs/research/organ-b3-scanner-only.md)). Three bench scenarios.

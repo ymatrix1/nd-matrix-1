@@ -28,3 +28,5 @@ Second result: opt-in `program_rank_chain.py --bus-layers` (SMP layer bus tap, `
 Third result: `--piano-bind-b` probe (note s2c): both piano layers bind and both send law-ok descriptors, but both use directory index 28271, and the flash holds one image: layer B bus needs a distinct index per sound plus a multi-image SmpFlash in sharc-live.
 
 Layer B bus: blocked on ns4-veju (FFS mount does not yet reach a firmware-driven piano load); rec11 28271 is the unmounted file system value, not a stub input.
+
+2026-12-26 sweep: left: both criteria (no tap is host scale, full `--bus-layers` census not run). `ns4-veju` is still open, though its D313 note says select now works, so recheck the layer B blocker.

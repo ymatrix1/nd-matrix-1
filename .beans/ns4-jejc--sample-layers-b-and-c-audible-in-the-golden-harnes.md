@@ -1,11 +1,11 @@
 ---
 # ns4-jejc
 title: Sample layers B and C audible in the golden harness, with each program's own sample
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T13:35:07Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -24,3 +24,5 @@ parent: ns4-tg1t
 **Summary of Changes**: (fill when completed)
 
 (2026-12-23: sample layers in progress in a parallel session; text not re-audited.)
+
+2026-12-26 sweep: left: each layer's own `.nsmp4` (flash mount or per-program bind) with native minus LLE recorded, and the source of the constant 0.000421 FX1 input ([sample-layers-bc-lle-vs-core](../docs/research/sample-layers-bc-lle-vs-core.md)).

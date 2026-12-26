@@ -257,7 +257,7 @@ impl<F: Fp> Core<F> {
         m.rg[15] = [V::W(r15x), V::W(r15y)];
         m.i = iv; m.m = mv; m.l = lv; m.b = bv;
         m.an = an; m.az = az; m.tf = tf;
-        m.typed_callee();
+        m.cabinet();
         iv = m.i; mv = m.m; lv = m.l; bv = m.b; an = m.an; az = m.az; tf = m.tf;
         let r0x = m.rg[0][0];
         let r0y = m.rg[0][1];
@@ -313,7 +313,7 @@ impl<F: Fp> Core<F> {
         m.rg[15] = [r15x, r15y];
         m.i = iv; m.m = mv; m.l = lv; m.b = bv;
         m.an = an; m.az = az; m.tf = tf;
-        m.typed_callee();
+        m.cabinet();
         iv = m.i; mv = m.m; lv = m.l; bv = m.b; an = m.an; az = m.az; tf = m.tf;
         let r0x = m.rg[0][0];
         let r0y = m.rg[0][1];

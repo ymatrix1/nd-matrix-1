@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-22T12:00:00Z
-updated_at: 2026-12-25T17:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -51,3 +51,5 @@ None yet.
 2026-12-25: on synthetic probes, the Unison width gap comes from stage waves ignoring Unison, the spread start phases of the other ANALOG waves and FM ignoring Unison; existing opt-in switches remove it ([synth-unison-width](../docs/research/synth-unison-width.md)). Not rerun on the factory programs; `--synth-fm-unison` is still too wide.
 
 2026-12-25 audit: causes partly named; census re-run open (#1567).
+
+2026-12-26 sweep: left: named causes for all quiet and colour outliers and the `tools/lle_full_census.py` rerun on the touched programs showing the gap closing.

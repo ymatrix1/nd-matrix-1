@@ -79,3 +79,5 @@ The `org1` preset (PR #717), AOT or uop tiers on the loaded passes, SY and SMP v
 
 ## 2026-12-23
 Still open: the `ns4-36hw` peripheral gaps (D373 added opt-in core-alias window reads), and the frame exchange inside the threaded scheduler (`runner/threaded_bus/` is used by the golden harness, not by `LleEngine`). The "Summary of Changes" text above about silent SY, SMP and FX Core2 is from November and is superseded by the ticks.
+
+2026-12-26 sweep: left: `ns4-36hw` gaps, SY and SMP voices from a library the firmware loads itself (OQ49), and frame exchange in the threaded scheduler (`ThreadedBus` is used under `crates/nord-lle/src/golden/`, not by `LleEngine`).

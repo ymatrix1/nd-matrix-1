@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-25T17:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -35,3 +35,5 @@ None yet: audit entry only. Related: `ns4-jc3j`, `docs/research/synth-unison-lev
 2026-12-24: the `None yet: audit entry only` line above is out of date: two boxes are ticked and `--synth-stage-unison` exists (`crates/nord-core/src/render_opts.rs:721`).
 
 2026-12-25 audit: `--synth-stage-unison` is ported, opt-in.
+
+2026-12-26 sweep: left: P-block words for Unison 0 to 3 on SUPER 0, MULTI 1 and SHAPE 0 (the mapping is still ASSUMED for stage types other than saw and SUPER 3, [synth-stage-unison](../docs/research/synth-stage-unison.md)) and the hardware recording; `--synth-stage-unison` stays opt-in.

@@ -20,8 +20,12 @@ use crate::sound_bind::CALL_BUDGET;
 pub const LAYER_TABLE: u32 = 0xC05B_028C;
 pub const SLOT_LIST: u32 = 0x4C0;
 pub const FLAG: u32 = 0x4BC;
-/// Synth layers of the table.
+/// Entries of the table.
 pub const LAYERS: u32 = 5;
+/// Table entry of synth layer `l` (0 = A, 1 = B, 2 = C) is `ENTRIES_PER_LAYER * l`. EMPIRICAL
+/// (OS v1.66, `Soul Bass Split`): the flagged entries of a program with three SAMPLE layers are
+/// 0, 2 and 4, and a file bound at each changes the stream address of that layer's voices only.
+pub const ENTRIES_PER_LAYER: u32 = 2;
 /// Sample manager word, sample loader `(manager, key_pair, skip_pair)` and the slot binder
 /// `(slot list, id)`. EMPIRICAL: `arm_sample_probe.py` (`SAMPLE_MANAGER`, `SAMPLE_LOADER`,
 /// `SAMPLE_BIND`), the loader returned 0 "Sample is ok" in the Python run; the Rust run is
@@ -94,12 +98,73 @@ fn call(m: &mut Machine, what: &str, addr: u32, args: &[u32]) -> Result<u32, Str
     }
 }
 
+/// Synth layers of a program.
+pub const SYNTH_LAYERS: usize = 3;
+
+/// The sample each synth layer of [`LAYER_TABLE`] takes: `default` unless the layer has its own.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LayerSamples<'a> {
+    pub default: Option<&'a [u8]>,
+    /// Indexed by synth layer: 0 = A, 1 = B, 2 = C.
+    pub layers: [Option<&'a [u8]>; SYNTH_LAYERS],
+}
+
+impl<'a> LayerSamples<'a> {
+    /// The file of table entry `entry`. Odd entries take their layer's file too (ASSUMED: no
+    /// run has flagged one).
+    fn of(&self, entry: u32) -> Option<&'a [u8]> {
+        self.layers
+            .get((entry / ENTRIES_PER_LAYER) as usize)
+            .copied()
+            .flatten()
+            .or(self.default)
+    }
+}
+
+impl<'a> LayerSamples<'a> {
+    /// The distinct files, in library entry order: the default, then layers A, B and C. Entry
+    /// `i` is [`SAMPLE_ID`] `+ i`; the stream address of its strokes moves `i` blocks on.
+    pub fn files(&self) -> Vec<&'a [u8]> {
+        let mut files: Vec<&'a [u8]> = Vec::new();
+        for f in std::iter::once(self.default).chain(self.layers).flatten() {
+            if !files.contains(&f) {
+                files.push(f);
+            }
+        }
+        files
+    }
+}
+
 /// Serves `nsmp` (an `.nsmp4` file, at least up to its header tables) as library entry
 /// [`SAMPLE_ID`], runs the firmware's sample loader and binds the loaded object to every flagged
 /// layer. `Err` when the manager or directory is missing or a call does not return. No flagged
 /// layer is not an error: the report lists none and nothing is touched.
 pub fn bind_samples(m: &mut Machine, nsmp: &[u8]) -> Result<SampleBindReport, String> {
-    let layers = flagged_layers(m);
+    let all = LayerSamples {
+        default: Some(nsmp),
+        ..LayerSamples::default()
+    };
+    bind_layer_samples(m, &all)
+}
+
+/// [`bind_samples`] with a sample per layer: each distinct file is one library entry
+/// ([`LayerSamples::files`], all loaded when any layer is flagged), and every flagged layer gets
+/// the entry of its file. A flagged layer without a file stays unbound.
+pub fn bind_layer_samples(
+    m: &mut Machine,
+    samples: &LayerSamples,
+) -> Result<SampleBindReport, String> {
+    let files = samples.files();
+    // `(table entry, library entry)` of the flagged entries that get a file
+    let bound: Vec<(u32, u32)> = flagged_layers(m)
+        .into_iter()
+        .filter_map(|l| {
+            let file = samples.of(l)?;
+            let at = files.iter().position(|f| *f == file)?;
+            Some((l, SAMPLE_ID + at as u32))
+        })
+        .collect();
+    let layers: Vec<u32> = bound.iter().map(|(l, _)| *l).collect();
     if layers.is_empty() {
         return Ok(SampleBindReport {
             layers,
@@ -117,38 +182,46 @@ pub fn bind_samples(m: &mut Machine, nsmp: &[u8]) -> Result<SampleBindReport, St
     if directory == 0 {
         return Err("no sample manager or device directory (is the boot settled?)".into());
     }
-    let image = sample_device_image(nsmp, "Sample");
     let block = m.read32(device + 0x10).max(1);
-    let blocks = image.len().div_ceil(block as usize) as u16;
     let mut lib = m.library.take().unwrap_or_default();
-    lib.files.insert(SAMPLE_ID, image);
     lib.kind = 0;
     lib.sample_descriptor = true;
+    // directory entry: u16 blocks, u16 0, u16 id (`0xC00961B0` reads it), vector[0] -> entry list
+    for (i, file) in (0u32..).zip(&files) {
+        let id = SAMPLE_ID + i;
+        let image = sample_device_image(file, "Sample");
+        let mut entry = [0u8; 0x40];
+        entry[0..2].copy_from_slice(&(image.len().div_ceil(block as usize) as u16).to_le_bytes());
+        entry[4..6].copy_from_slice(&(id as u16).to_le_bytes());
+        m.write32(DIR_SCRATCH + 4 * i, DIR_SCRATCH + 0x100 + 0x40 * i);
+        m.bus
+            .mem
+            .write_bytes(DIR_SCRATCH + 0x100 + 0x40 * i, &entry);
+        lib.files.insert(id, image);
+    }
     m.install_library_hooks(m.layout.file_read, m.layout.dir_lookup);
     m.set_library(lib);
-    // directory entry: u16 blocks, u16 0, u16 id (`0xC00961B0` reads it), vector[0] -> entry list
-    let mut entry = [0u8; 0x40];
-    entry[0..2].copy_from_slice(&blocks.to_le_bytes());
-    entry[4..6].copy_from_slice(&(SAMPLE_ID as u16).to_le_bytes());
-    m.write32(DIR_SCRATCH, DIR_SCRATCH + 0x100);
-    m.bus.mem.write_bytes(DIR_SCRATCH + 0x100, &entry);
     let vector = m.read32(directory + DIR_VECTOR);
     m.write32(vector, DIR_SCRATCH);
     m.write32(directory + DIR_START, 0);
-    m.write32(directory + DIR_COUNT, 1);
-    // key pair `{0, id}` and skip pair `{0xFFFF, 0xFFFF}`
-    m.write32(PAIR_SCRATCH, SAMPLE_ID << 16);
-    m.write32(PAIR_SCRATCH + 4, 0xFFFF_FFFF);
-    let load_status = call(
-        m,
-        "sample loader",
-        SAMPLE_LOADER,
-        &[manager, PAIR_SCRATCH, PAIR_SCRATCH + 4],
-    )?;
+    m.write32(directory + DIR_COUNT, files.len() as u32);
+    let mut load_status = 0;
+    for i in 0..files.len() as u32 {
+        // key pair `{0, id}` and skip pair `{0xFFFF, 0xFFFF}`
+        m.write32(PAIR_SCRATCH, (SAMPLE_ID + i) << 16);
+        m.write32(PAIR_SCRATCH + 4, 0xFFFF_FFFF);
+        let status = call(
+            m,
+            "sample loader",
+            SAMPLE_LOADER,
+            &[manager, PAIR_SCRATCH, PAIR_SCRATCH + 4],
+        )?;
+        load_status = load_status.max(status);
+    }
     let mut slot0 = Vec::new();
-    for l in &layers {
+    for (l, id) in &bound {
         let list = slot_list(m, *l);
-        call(m, "slot binder", SAMPLE_BIND, &[list, SAMPLE_ID])?;
+        call(m, "slot binder", SAMPLE_BIND, &[list, *id])?;
         slot0.push(m.read32(list));
     }
     Ok(SampleBindReport {
@@ -235,5 +308,41 @@ mod tests {
         assert!(bind_samples(&mut m, &[0; 64])
             .unwrap_err()
             .contains("no sample manager"));
+    }
+
+    #[test]
+    fn layers_with_their_own_files_get_their_own_entries_and_a_shared_file_one() {
+        let mut m = machine(1);
+        // layers B and C next to A, each with its own slot list
+        for l in 1..3u32 {
+            let (obj, list) = (0x9000_1000 + 0x800 * l * 16, 0x9000_2000 + 0x100 * l);
+            m.write32(LAYER_TABLE + 4 * ENTRIES_PER_LAYER * l, obj);
+            m.write32(obj + FLAG, 1);
+            m.write32(obj + SLOT_LIST, list);
+        }
+        let file = |b: u8| {
+            let mut d = vec![b; 0x60];
+            d[NSMP_OFFSET..NSMP_OFFSET + 4].copy_from_slice(b"NSMP");
+            d
+        };
+        let (one, two) = (file(1), file(2));
+        let mut samples = LayerSamples {
+            default: Some(&one),
+            ..LayerSamples::default()
+        };
+        samples.layers[1] = Some(&two);
+        let r = bind_layer_samples(&mut m, &samples).unwrap();
+        assert_eq!(r.layers, vec![0, 2, 4]);
+        assert_eq!(r.slot0, vec![SAMPLE_ID, SAMPLE_ID + 1, SAMPLE_ID]);
+        assert_eq!(m.read32(0x9000_5000 + DIR_COUNT), 2);
+        assert_eq!(m.read32(DIR_SCRATCH + 4), DIR_SCRATCH + 0x140);
+        assert_eq!(m.library.as_ref().unwrap().files.len(), 2);
+
+        // no file for a layer: it stays unbound
+        let mut only_b = LayerSamples::default();
+        only_b.layers[1] = Some(&two);
+        assert_eq!(bind_layer_samples(&mut m, &only_b).unwrap().layers, vec![2]);
+        assert_eq!(samples.files(), [&one[..], &two[..]]);
+        assert_eq!(only_b.files(), [&two[..]]);
     }
 }

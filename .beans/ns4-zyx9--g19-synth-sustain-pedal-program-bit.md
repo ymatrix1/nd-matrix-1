@@ -39,3 +39,5 @@ None yet: audit entry only. Related: `docs/research/synth-sustped.md`, [issue 67
 2026-12-24: the `None yet: audit entry only` line above is out of date; see the 2026-12-23 notes below it.
 
 2026-12-25 audit: `synth_sustain_pedal` is on by default (`render_opts.rs`, D1314). Open: release timing recording and the stale G19 row of the audit table.
+
+2026-12-26: both pedal switches checked against the ARM (organ, arpeggiator, KB Hold, SUSTPED off) and the LLE gate ([synth-sustped](../docs/research/synth-sustped.md) s6); they stay opt-in. One engine fault fixed under `--firmware-sustain-hold` (latch dropped by SUSTPED), and re-strike no longer applies to arpeggiator steps.

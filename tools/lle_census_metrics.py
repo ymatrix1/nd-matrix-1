@@ -51,10 +51,17 @@ def flags_of(row: dict, oracle: str = "") -> str:
         flags.append("transpose")
     # settings the oracle cannot render (`oracle_limits` of `lle_census_native`)
     limits = row.get("oracle_limits", [])
-    fir = [line for line in oracle.splitlines() if line.startswith("NS4_LLE_FX_FIR=")]
-    if fir and fir[0] != "NS4_LLE_FX_FIR=0":
+
+    def ran_with(name: str) -> bool:
+        lines = [x for x in oracle.splitlines() if x.startswith(f"{name}=")]
+        return bool(lines) and lines[0] != f"{name}=0"
+
+    if ran_with("NS4_LLE_FX_FIR"):
         # the oracle ran the synth cabinet with all its taps
         limits = [x for x in limits if x != "synth_amp_model"]
+    if ran_with("NS4_LLE_PRU_DELAY") and not fc.tapped(row):
+        # the delay memory ran (the piano bus tap configuration has no PRU path)
+        limits = [x for x in limits if x != "delay_full_wet"]
     flags += limits
     return " ".join(flags)
 

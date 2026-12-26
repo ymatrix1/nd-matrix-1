@@ -1,7 +1,7 @@
 ---
 # ns4-xc5n
 title: 'Phase 6b: 1:1 Hardware Parity & 2.5D Panel'
-status: todo
+status: in-progress
 type: epic
 created_at: 2026-11-12T21:36:06Z
 updated_at: 2026-11-12T21:36:06Z
@@ -38,3 +38,5 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 ## Summary of Changes
 
 2026-12-24: B6, B7, B8a-g and B12 in the list above are scrapped, not pending ([D1207](../docs/decisions/D1207-scrap-the-classic-25d-panel-tasks.md); `docs/ROADMAP.md` Phase 6b).
+
+2026-12-26 sweep: left: B2 (`ns4-3n0d`), B9d (`ns4-ymci`), B11 (`ns4-hud1`), B13 (`ns4-4ok5`); B6, B7, B8, B12 are scrapped. Status set to in-progress.

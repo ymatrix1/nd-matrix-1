@@ -15,7 +15,7 @@ Issue 940: the A:28 Boxxx program misses its kick against the hardware. Dual Gat
 Make the fast synth engine sound like the firmware on the factory programs.
 
 ## Acceptance Criteria
-- [x] Cause found with evidence: the 0.25 oscillator constant sat after the saturating Ladder24 filter, the oracle has it at the filter input ([boxxx-kick-osc-pre-filter](../docs/research/boxxx-kick-osc-pre-filter.md)).
+- [x] Cause found with evidence: the 0.25 oscillator constant sat after the saturating Ladder24 filter, the oracle has it at the filter input ([boxxx-kick-osc-pre-filter](../../docs/research/boxxx-kick-osc-pre-filter.md)).
 - [x] Opt-in fix `--synth-osc-pre-filter` with failing-first tests (`synth/tests_osc_pre_filter.rs`, `render_opts.rs`, `sweep_flags.rs`); kick within 2 dB of the hardware kick-over-total on z0UQu, 0.1 dB on the 4K clip.
 - [x] D22 guards run: 17 clips fail (mean 3.407 to 3.490, three clips worse by more than 0.3), 384 programs: 66 move, no NaN, no new 0 dBFS; rate independence at 44.1/48/96 kHz tested. Default stays (D340).
 - [x] Spec `synth-engine.md`, D340, research note and data JSON written.

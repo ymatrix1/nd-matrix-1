@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-24T20:00:00Z
-updated_at: 2026-12-25T19:20:00Z
+updated_at: 2026-12-26T00:30:00Z
 parent: ns4-lle1
 ---
 
@@ -17,12 +17,13 @@ The oracle is right about the FX, so the native core can be measured against it.
 
 ## Acceptance Criteria
 - [x] The images are explained: the FX FIR0 model (`NS4_LLE_FX_FIR=1`) was not read by `lle_engine_run`
-- [ ] The rows flagged `synth_amp_model` are measured again (so far four programs: Vintage Strings, OD Rock Bass, Jazz Guitar II, Silent Upright, in #1566)
+- [x] The rows flagged `synth_amp_model` are measured again (all 7, census-worst-programs-1224 s4)
 - [x] The missing echo has a cause: PRU0, which moves the delay memory of piano and synth units, is not emulated (ASSUMED)
-- [ ] The PRU0 delay path is emulated behind an opt-in: a 20 ms full-wet delay returns its echo
-- [ ] The rows flagged `delay_full_wet` are measured again
+- [x] The PRU0 delay path is emulated behind an opt-in: a 20 ms full-wet delay returns its echo (synth units, firmware routing)
+- [x] The three silent `delay_full_wet` programs are measured again (J3 Super Sawz; DistantGrand and RoomUpright Whl with the piano on the firmware routing, lle-pru-delay)
 
 ## Out of Scope
 Native effects and their defaults.
 
 2026-12-25 audit: Amp images fix is in open #1566; delay echo and census re-run open.
+2026-12-26: #1566 and #1575 merged; the delay echo is in #1574.

@@ -4,7 +4,7 @@ title: 'Phase 6b B2: control inventory data from manual ch. 3-9'
 status: in-progress
 type: task
 created_at: 2026-11-12T21:36:07Z
-updated_at: 2026-11-12T21:36:07Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-xc5n
 blocked_by:
     - ns4-7ky2
@@ -34,3 +34,5 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 - Not done: per-knob photo comparison, layout rects (`rect_mm`), renderers.
 
 2026-12-24: B8 is scrapped ([D1207](../docs/decisions/D1207-scrap-the-classic-25d-panel-tasks.md)), so the per-knob check can no longer wait for a B8 layout. The counts in the Summary are historical: `docs/specs/control-inventory.md` now lists 274 controls, `Bound` 208, `UiOnly` 66, `Unsupported` 0.
+
+2026-12-26 sweep: left: a recorded per-section and per-kind count check against the panel photo. The layout places most ids from photo crops ([control-inventory](../docs/specs/control-inventory.md) s7, 13 ids still `ESTIMATED`), but s5 still says only the headline counts were checked.

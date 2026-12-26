@@ -4,7 +4,7 @@ title: 'FFS: give the synthetic piano a body the select accepts, find the pairs 
 status: in-progress
 type: task
 created_at: 2026-12-07T21:23:49Z
-updated_at: 2026-12-07T21:23:49Z
+updated_at: 2026-12-26T03:00:00Z
 ---
 
 **Context**
@@ -27,3 +27,5 @@ Default flips.
 Second pass (ffs-mount.md s7): opt-in `SysBus::watch_reads`; managers are never read after boot; select entry = list index. Next: log event types delivered at 0xC00CCFB8/0xC00CCFD8 and diff against the observer handlers.
 
 2026-12-17 (ffs-mount.md s8, D313): the hunt for the load op was on the wrong gate. The select returned at once because the slot state was 3 (every earlier body failed the validator `0xC00B92E4`). `piano_file` gives state 0; select then tail-calls `0xC00A3988` and a MIDI note reaches the SMP with voice start words. No event delivery needed (types {2,3,4,5}). Next: pairs with real sample tables (size limit), diff against the bind path of golden-audio s17.
+
+2026-12-26 sweep: left: the pairs and first SMP output, the 8 to 40 MB mount limit, the gate after 906 ticks ([ffs-mount](../docs/research/ffs-mount.md) s8, OQ49).

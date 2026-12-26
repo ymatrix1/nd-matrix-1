@@ -98,9 +98,18 @@ fn tau_of_code(code: u8) -> f32 {
 }
 
 impl NpnoLevel {
-    /// The firmware applies Dyn Comp to version 6 libraries other than harpsichords.
+    /// The firmware applies Dyn Comp to version 6 libraries.
+    ///
+    /// VERIFIED: ARM level words of grand, upright, electric, Clavinet and harpsichord sounds
+    /// (`docs/research/piano-dyncomp-soft-release.md` s6). The version gate is EMPIRICAL (all
+    /// factory files are version 6).
     pub fn dyn_comp_eligible(&self) -> bool {
-        self.facts.version == VERSION_V6 && self.class != CLASS_HARPSICHORD
+        self.facts.version == VERSION_V6
+    }
+
+    /// `true` for a harpsichord (class 7), whose words also take the `X >> 2` shift.
+    pub(crate) fn is_harpsichord(&self) -> bool {
+        self.class == CLASS_HARPSICHORD
     }
 
     /// The file carries Soft Release data.
@@ -263,7 +272,8 @@ mod tests {
             "clavinet"
         );
         assert!(!model(0x0450, 0, 0, [46, 46], 5).dyn_comp_eligible(), "v5");
-        assert!(!model(0x0464, 0, 0, [46, 46], 7).dyn_comp_eligible());
+        assert!(model(0x0464, 0, 0, [46, 46], 7).dyn_comp_eligible());
+        assert!(model(0x0464, 0, 0, [46, 46], 7).is_harpsichord());
     }
 
     #[test]

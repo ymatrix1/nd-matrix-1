@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-25T17:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -34,3 +34,5 @@ Moving the bus to real time or to the threaded scheduler. HLE routing. Analog st
 Partial evidence, no box ticked: D482 ([lle-fx-routing](../docs/research/lle-fx-routing.md) s1, s2) reads the strip and DAC descriptors from the L2 images (DAC ring on FX core 1 VERIFIED; PNO mapping EMPIRICAL, ORG order ASSUMED), explains why the `fx1 -> fx2` default route is wrong, and applies it opt-in (`--fx-routing firmware`). Still missing: the full SPORT and DAI table of all 7 cores, the gains, hop latency and pass phase.
 
 2026-12-25 audit: partial (D482): full port table, gains and latency open.
+
+2026-12-26 sweep: left: all criteria. D482 is partial (above): full SPORT / DAI table of the 7 cores, gains, DMA-input sources, hop latency and pass phase are open; board wiring needs a schematic or photos.

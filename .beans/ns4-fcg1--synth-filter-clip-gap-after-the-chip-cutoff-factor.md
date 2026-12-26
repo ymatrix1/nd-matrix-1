@@ -1,11 +1,11 @@
 ---
 # ns4-fcg1
 title: 'Synth filter: hardware clip gap with the chip cutoff factor'
-status: todo
+status: in-progress
 type: task
 priority: high
 created_at: 2026-12-24T03:00:00Z
-updated_at: 2026-12-24T03:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 ---
 
 ## Context
@@ -24,3 +24,5 @@ Fitting new per type factors.
 
 ## Summary of Changes
 None yet.
+
+2026-12-26 sweep: left: all three boxes. [flip-batch-2-clips-vs-lle](../docs/research/flip-batch-2-clips-vs-lle.md) compared seven of the programs with the LLE only (the envelope law explains part), the clips were not run and part of the gap is unexplained.

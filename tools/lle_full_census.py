@@ -19,13 +19,15 @@ Oracle configuration per program (`oracle_config`, always with `ORACLE_ENV` for 
 
 - piano only: the assumed routing with the piano chip read at its layer bus (`--smp-bus-tap`,
   a unity stand-in, so only piano programs are comparable in level among themselves), chips SMP
-  and FX.
+  and FX. `NS4_LLE_TO_ROTARY=1` adds the Leslie for a "To Rotary" program (`lle_to_rotary.py`).
 - anything else: the firmware routing (`--fx-routing firmware`), chips PNO, ORG and FX, plus SY
   for a sample layer. It carries no piano, so a program with a piano and another engine is
   compared against the native render without its piano (`*-np.wav`).
 - `--mixed-piano` (opt-in, `docs/research/lle-mixed-program-piano.md`): a mixed program also boots
   chip SMP, binds its piano and opens the SMP post stage gates (`--smp-gates`, a stand-in), and is
   compared with the full native render.
+- `--piano-post-stage` (opt-in): the same for piano-only programs, in place of the bus tap, so the
+  release and the effect drive come from the post stage.
 """
 
 from __future__ import annotations
@@ -42,6 +44,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import lle_tiers
+import lle_to_rotary
 import make_program_eeprom as mpe
 
 NOTE = 60
@@ -128,7 +131,7 @@ def native_variant(row: dict, variant: str) -> str:
 def oracle_chips(row: dict) -> dict[str, tuple[int, ...]]:
     """Chip directory to core numbers the run needs."""
     if tapped(row):
-        return {"SMP": (1,), "FX": (1, 2)}
+        return {"SMP": (1,), "FX": (1, 2), **lle_to_rotary.chips(row)}
     chips: dict[str, tuple[int, ...]] = {"PNO": (1, 2), "ORG": (1, 2), "FX": (1, 2)}
     if "sample" in row["engines"] and row.get("sample"):
         chips["SY"] = (1,)
@@ -158,13 +161,24 @@ def oracle_config(row: dict, variant: str, script: list[str] | None = None) -> l
         args += ["--cc", f"{SWELL_TICK}:4:127"]
     args += ["--fx-reverb", "off" if dry or reverb is None else str(reverb)]
     if tapped(row):
-        return [*args, *piano_options(row), "--smp-bus-tap"]
+        return [*args, *piano_options(row), "--smp-bus-tap", *lle_to_rotary.options(row)]
     args += ["--fx-routing", "firmware", "--master-clock"]
     if "sample" in row["engines"] and row.get("sample"):
         args += ["--sample", row["sample"]]
+        for layer, sample in sorted(row.get("layer_samples", {}).items()):
+            args += ["--sample-layer", f"{layer}={sample}"]
     if firmware_piano(row):
         args += [*piano_options(row), "--smp-gates", str(SMP_GATE_TICK)]
     return args
+
+
+def oracle_env(row: dict, base: dict[str, str]) -> dict[str, str]:
+    """Environment of one oracle run. The PRU0 delay path needs the firmware routing, which a
+    run on the piano bus tap does not use, so it is left out there."""
+    env = base | ORACLE_ENV
+    if tapped(row):
+        env.pop("NS4_LLE_PRU_DELAY", None)
+    return env
 
 
 def build_world(world: Path, lle_dir: Path, row: dict, variant: str) -> None:
@@ -220,7 +234,7 @@ def run_oracle(
         build_world(world, lle_dir, row, variant)
         cmd = [str(exe), "--dir", str(world), "--wav", str(wav)]
         cmd += [*oracle_config(row, variant, script), *lle_tiers.flags(), *extra]
-        env = os.environ | ORACLE_ENV
+        env = oracle_env(row, dict(os.environ))
         r = subprocess.run(
             cmd, capture_output=True, text=True, timeout=TIMEOUT_S, check=False, env=env
         )
@@ -259,7 +273,7 @@ def has_no_effects(row: dict) -> bool:
 
 
 #: Environment switches that change what the same harness binary renders.
-ORACLE_SWITCHES = ("NS4_LLE_FX_FW_RATE", "NS4_LLE_FX_FIR")
+ORACLE_SWITCHES = ("NS4_LLE_FX_FW_RATE", "NS4_LLE_FX_FIR", "NS4_LLE_PRU_DELAY")
 
 
 def oracle_stamp(lle_dir: Path, exe: Path) -> str:
@@ -267,6 +281,8 @@ def oracle_stamp(lle_dir: Path, exe: Path) -> str:
     files = [exe, *sorted(lle_dir.glob("*/*.bin"))]
     lines = [f"{p.name} {hashlib.sha256(p.read_bytes()).hexdigest()}" for p in files]
     lines += [f"{n}={os.environ[n]}" for n in ORACLE_SWITCHES if os.environ.get(n)]
+    if lle_to_rotary.enabled():
+        lines.append(f"{lle_to_rotary.ENV}=1")
     return "\n".join([*lines, " ".join(lle_tiers.flags())])
 
 
@@ -289,9 +305,13 @@ def cmd_run(ns: argparse.Namespace) -> int:
         subprocess.run(cmd, check=True)
     exe = (ns.bin / "lle_engine_run").resolve()
     stamp = oracle_stamp(ns.lle_dir, exe)
-    claim_work(work, stamp + "\nmixed-piano" if ns.mixed_piano else stamp)
-    if ns.mixed_piano:
-        mark_mixed_piano(work)
+    if ns.piano_post_stage:
+        stamp += "\npiano-post-stage"
+    elif ns.mixed_piano:
+        stamp += "\nmixed-piano"
+    claim_work(work, stamp)
+    if ns.mixed_piano or ns.piano_post_stage:
+        mark_mixed_piano(work, every_piano=ns.piano_post_stage)
     pending = jobs_of(load_index(work), work)
     print(f"{len(pending)} oracle runs pending", flush=True)
     failed = 0
@@ -318,6 +338,11 @@ def parser() -> argparse.ArgumentParser:
         "--mixed-piano",
         action="store_true",
         help="play the piano of a mixed program on the firmware routing (--smp-gates)",
+    )
+    run.add_argument(
+        "--piano-post-stage",
+        action="store_true",
+        help="play every piano, piano-only programs too, through the SMP post stage (--smp-gates)",
     )
     run.set_defaults(func=cmd_run)
     return ap

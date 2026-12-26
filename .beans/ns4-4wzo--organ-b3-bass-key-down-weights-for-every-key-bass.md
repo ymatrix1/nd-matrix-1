@@ -50,3 +50,5 @@ D294 / s21 (2026-12-06): the straight line figures of s19 / D198 no longer apply
 s25 (2026-12-23): the native routines run the 40 bit float on the host FPU (`b3_bass_fw/exact.rs`), one generic transliteration per section; bit identical (output hashes unchanged), `organ_fw_bench` Bass 0.53 to 0.32, B3 0.57 to 0.33, Farfisa 0.21 to 0.13 s of CPU per second of audio. Block budget still missed.
 
 s26 (2026-12-24, D1489): the Bass stage already runs on a worker inside the organ job (D1201); measured with the pool: fast 0.63 ms unpaced and 0.81 paced, exact 1.14 and 1.32, one core over. New `ns4 bench --scenario organ-bass-off` and a worker / block size bit identity test. The real time criterion stays open for the exact stage and one core.
+
+2026-12-26 sweep: left: key-up `G` resync law ([organ-bass-key-tables](../docs/research/organ-bass-key-tables.md); drawbar tables and key-up writes have since landed, D466, D1254), the block budget for the exact stage and one core (organ-farfisa-bass s26), and the Bass hardware clip and default decision.

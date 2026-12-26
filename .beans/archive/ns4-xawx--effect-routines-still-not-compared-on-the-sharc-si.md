@@ -1,11 +1,11 @@
 ---
 # ns4-xawx
 title: Effect routines still not compared on the SHARC+ simulator
-status: todo
+status: scrapped
 type: task
 priority: normal
 created_at: 2026-12-22T04:07:55Z
-updated_at: 2026-12-23T04:32:52Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-trkb
 ---
 
@@ -36,4 +36,7 @@ Every effect routine compared. SHARC+ circular-buffer bounds (D1110) and SIMD sy
 
 2026-12-23: the signed bounds are now in the port as an opt-in, `--fx-reverb-sharc-bounds`, off by default (D1243, PR 1243). The default still follows the unsigned bounds. The flagged tap words still need silicon.
 
-2026-12-23: the flagged tap words of the multi-tap rows were a capture artefact (reverb line length 0). With the installed length no access leaves the line, so the silicon question no longer blocks anything (docs/research/fx-rvbmulti-bounds.md).
+2026-12-23: the flagged tap words of the multi-tap rows were a capture artefact (reverb line length 0). With the installed length no access leaves the line, so the silicon question no longer blocks anything ([fx-rvbmulti-bounds](../../docs/research/fx-rvbmulti-bounds.md)).
+
+## Reasons for Scrapping
+Seven of the eight criteria are met; the one left (hardware behaviour of the flagged tap words) is obsolete. The words came from a capture taken with reverb line length 0; with the installed length no access leaves the line ([fx-rvbmulti-bounds](../../docs/research/fx-rvbmulti-bounds.md)). The firmware pointer words are the engine default since [D1330](../../docs/decisions/D1330-reverb-ring-words-on-by-default.md) (PR #1330), checked by `fx/tests_fw_rvbm_ring.rs`. The signed-bounds rule stays an opt-in (D1243). Every effect routine was compared ([sharc-fx-sim-diff](../../docs/research/sharc-fx-sim-diff.md)).

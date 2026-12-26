@@ -4,7 +4,7 @@ title: 'GUI: LED and panel state must match the real unit for the same program (
 status: in-progress
 type: task
 created_at: 2026-11-15T05:53:23Z
-updated_at: 2026-11-15T05:53:23Z
+updated_at: 2026-12-26T03:00:00Z
 ---
 
 ## Context
@@ -36,3 +36,5 @@ LED spacing, rotary layout, model LED order (branch `fix/led-spacing-rotary-orde
 - Docs: `visual-style-and-panel.md` 4.2a, `organ-engine.md` 3.3.0, `OPEN-QUESTIONS.md` OQ31.
 
 2026-12-24: [D1207](../docs/decisions/D1207-scrap-the-classic-25d-panel-tasks.md) removed the classic panel renderer: `bay_organ.rs`, `organ_strip.rs`, `organ_preset.rs`, `organ_drawbars.rs`, `bay_piano_select.rs`, `bay_piano.rs` and `bay_synth/strip.rs` named above no longer exist (`panel/organ_layer.rs`, `panel/piano_mirror.rs` and `panel/kb_zone.rs` do), and all rendering is in `modern_ui` (`panel/mod.rs`). The open LED criterion needs rescoping to the Modern UI (owner decision).
+
+2026-12-26 sweep: left: Piano TIMBRE Off against SOFT, UNISON / DYN COMP lit points, SUSTPED / PSTICK per layer and the stored focus bits are still listed as open in [visual-style-and-panel](../docs/specs/visual-style-and-panel.md) 4.2a. Owner: rescope to the Modern UI.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-25T17:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -21,7 +21,7 @@ Make the fast synth engine sound like the firmware on the factory programs that 
 
 ## Acceptance Criteria
 - [x] Spec or firmware fact found and recorded in `docs/research/` with Checked, Sources, Question, Implications, Follow-ups: Source of `[zone + 0x60]` and `[zone + 0x10]` in the sample map; writer of the pitch entry `e` (OQ22, eight hunts without result).
-- [ ] LLE trace taken (or recorded as not needed): SMP / SY trace of the per-voice step word for 5 keys of one multisample.
+- [x] LLE trace taken (or recorded as not needed): SMP / SY trace of the per-voice step word for 5 keys of one multisample.
 - [ ] Hardware recording compared (or recorded as not available): A sustained sample at A4 against a tuner.
 - [ ] Engine change with a unit test that fails without it and provenance tags (VERIFIED / EMPIRICAL / ASSUMED) on every new constant: Take the step from the traced word (`sinc/step_join.rs`), make the kernel key include Octave Shift.
 - [ ] `docs/specs/synth-engine.md` and the audit table updated in the same commit; `python tools/check_tests.py` and the checks of `AGENTS.md` pass
@@ -35,3 +35,6 @@ None yet: audit entry only. Related: `ns4-hdqg`, `docs/research/sy-pitch-writer-
 (2026-12-23: sample layers in progress in a parallel session; text not re-audited.)
 
 2026-12-25 audit: `--sample-pitch fw` is ported, opt-in.
+
+2026-12-26 sweep: box 2 met by [sample-pitch-census](../docs/research/sample-pitch-census.md): LLE step word traced at keys 36, 60, 84 over 113 programs (not 5 keys of one multisample as first asked).
+left: tuner recording, the kernel key still uses the struck note (`synth/render.rs`, `kernel_for_key(v.note)`), `--sample-pitch fw` is off by default, and the audit and spec update with that.

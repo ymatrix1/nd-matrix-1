@@ -35,3 +35,5 @@ Split / routing, Synth / FX work and the Modern UI layer focus (other sessions).
 `crates/nord-core/src/midi.rs`, `engine/{midi_dispatch,midi_menu,extern_out,midi_out,program,program_ops,pedals,host_requests,telemetry_cell}.rs`, `nord-gui` audio / library / Program bay, `nord-panel/src/menus/{pedal,extern_menu}.rs`, `nord-plugin/src/lib.rs`, `docs/specs/midi-and-control.md`, `docs/OPEN-QUESTIONS.md`.
 
 2026-12-25: re-checked against the code. Left: 9 and 10 (the Program bay logic draws no UI since D1207; the Modern UI needs its own screens, after #1427) and the hardware questions of 11.
+
+2026-12-26 sweep: left: items 9 and 10 (Modern UI has no Cancel revert, Store audition or Live Mode; it says Live Mode is not available, OQ66) and 11 (KBS Off / On and tempo range need hardware, OQ65).

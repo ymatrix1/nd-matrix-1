@@ -161,6 +161,23 @@ def test_the_oracle_stamp_names_the_fx_rate_switch_only_when_set(tmp_path, monke
     assert "NS4_LLE_FX_FW_RATE=1" in fc.oracle_stamp(tmp_path, exe).splitlines()
 
 
+def test_a_layer_with_its_own_sample_is_bound_to_that_layer() -> None:
+    r = row(["sample"], sample="a.nsmp4", layer_samples={"c": "c.nsmp4", "b": "b.nsmp4"})
+    args = fc.oracle_config(r, "wet")
+    layers = [args[i + 1] for i, a in enumerate(args) if a == "--sample-layer"]
+    assert layers == ["b=b.nsmp4", "c=c.nsmp4"]
+    assert "--sample-layer" not in fc.oracle_config(row(["sample"], sample="a.nsmp4"), "wet")
+
+
+def test_a_piano_only_run_is_given_no_pru_path() -> None:
+    base = {"NS4_LLE_PRU_DELAY": "1", "X": "y"}
+    assert fc.oracle_env({"engines": ["synth"]}, base)["NS4_LLE_PRU_DELAY"] == "1"
+    routed = {"engines": ["piano"], "mixed_piano": True}
+    assert fc.oracle_env(routed, base)["NS4_LLE_PRU_DELAY"] == "1"
+    env = fc.oracle_env({"engines": ["piano"]}, base)
+    assert "NS4_LLE_PRU_DELAY" not in env and env["X"] == "y" and env["NS4_LLE_FIR_ACCEL"] == "1"
+
+
 def test_the_mixed_piano_flag_plays_the_piano_on_the_firmware_routing(tmp_path) -> None:
     rows = [
         row(["piano", "synth"], slug="m", piano="p.npno", piano_layer="B"),
@@ -186,3 +203,9 @@ def test_the_mixed_piano_flag_plays_the_piano_on_the_firmware_routing(tmp_path) 
 
 def test_the_gates_open_after_the_settle_job_and_before_the_note() -> None:
     assert 490 < fc.SMP_GATE_TICK < fc.NOTE_ON
+
+
+def test_the_post_stage_flag_is_parsed_and_off_by_default() -> None:
+    base = ["run", "--work", "w", "--lle-dir", "d", "--backup", "b"]
+    assert not fc.parser().parse_args(base).piano_post_stage
+    assert fc.parser().parse_args([*base, "--piano-post-stage"]).piano_post_stage

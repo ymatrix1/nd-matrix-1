@@ -92,6 +92,8 @@ The two long bass notes in the recording vibrate at 4.9 and 5.3 Hz; the program 
 
 The LLE could not be used as a reference for this program: it plays the synth layers out of tune. A single held bass key and a single held brass key both come out about 1.7 to 1.8 semitones sharp of the core render and of equal temperament, and the pitch varied from note to note in the multi-note runs. The recording and core agree with each other. Sending a centred pitch bend, or turning off the bass's oscillator pitch envelope, leaves the single-key pitch unchanged. The cause is not found (OQ98 in [OPEN-QUESTIONS](../OPEN-QUESTIONS.md)). `lle_engine_run` also has no aftertouch input.
 
+**Likely cause (2026-12-25, ASSUMED until this program is rendered again): the analysis rate, not the LLE.** `lle_engine_run` writes its WAV at the DSP frame rate, 43,402 Hz, and the figures of this note were taken at 48 kHz (section 1). Reading such a file as 48 kHz raises every pitch by `12 log2(48000 / 43402.34) = 1.74` semitones, the offset above; a centred bend or a pitch envelope would not move it. The same figure appears in [smp-voice-pitch](smp-voice-pitch.md) for an SMP tap read at 48 kHz. Read at the header rate, factory synth programs sound on key in the LLE (`Super Org Punch` note 60: 262 and 523 Hz). This does not explain pitch varying between notes in the multi-note runs. To settle it, take the rate from the WAV header and measure the two single keys again.
+
 The piano scene was not run on the LLE: the two piano sounds are not extracted on this machine, and no piano passage was solid enough to compare.
 
 ## Implications

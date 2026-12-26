@@ -1,11 +1,11 @@
 ---
 # ns4-4p0s
 title: 'FX: Twin/JC/Small cabinet voicings per manual (treble boost, variations) and TO ROTARY routing'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-12T03:26:34Z
-updated_at: 2026-12-23T16:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-trkb
 ---
 
@@ -23,3 +23,5 @@ Manual p.51-52: Twin and JC boost treble (non-variation especially); variations 
 (2026-12-23: no open PR or session covers this; text not re-audited.)
 
 2026-12-24: `TO ROTARY routing still open` contradicts the ticked box: the route is in `crates/nord-core/src/engine/mix.rs:75` and `--fx-to-rotary-bypass` covers the drive under it. The voicing fit to hardware clips stays open.
+
+2026-12-26 sweep: left: fit the Twin, JC and Small voicings to hardware clips (values in `crates/nord-core/src/fx/amp_eq.rs` are still `ASSUMED`; [fx-same-input](../docs/research/fx-same-input.md) Implications still calls Twin and JC approximations). TO ROTARY is done.

@@ -26,3 +26,5 @@ No purged vendor file is reachable from the repository on GitHub.
 Forks and third-party clones (cannot be cleaned).
 
 2026-12-24: `v0.1.0` to `v0.1.2` no longer exist on `origin` (the GitHub tags and releases API lists `v0.1.4` to `v0.1.17`; see also `docs/LEGAL.md` section 8 question 5), so the box on the releases of those three tags cannot be checked as written. The GitHub Support and clone items have no new evidence.
+
+2026-12-26 sweep: left: GitHub Support purge request, clone re-sync, completion date in `docs/LEGAL.md`. Owner to drop or reword the Releases box, since the three tags are gone.

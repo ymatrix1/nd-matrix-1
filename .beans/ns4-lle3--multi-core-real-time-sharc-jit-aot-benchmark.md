@@ -51,3 +51,5 @@ Full ARM0 integration (`ns4-lle5`); SPORT audio routing (`ns4-lle4`).
 
 ## 2026-12-23
 Criterion 2: presets and ISR jobs now exist for all eight cores, each measured one at a time ([sharc-lle-realtime](../docs/research/sharc-lle-realtime.md), interpreter, loaded host; PNO Core1 slowest at x14.6). A simultaneous multi-core run of all of them is still missing. The latest gate run stays NO-GO ([lle-realtime-gates](../docs/research/lle-realtime-gates.md), 2026-12-20).
+
+2026-12-26 sweep: left: a simultaneous multi-core run of all cores (boxes 2 and 3 stay partial); real time not reached.

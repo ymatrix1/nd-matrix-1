@@ -16,7 +16,7 @@ parent: ns4-lle1
 Make the native core match the firmware on every factory program, with the LLE as oracle (epic `ns4-lle1`).
 
 ## Acceptance Criteria
-- [x] Find what a Sample on B or C needs in the LLE (scenario key, layer routing, sample, library, gain): [lle-sy-layers-census](../docs/research/lle-sy-layers-census.md) s2.
+- [x] Find what a Sample on B or C needs in the LLE (scenario key, layer routing, sample, library, gain): [lle-sy-layers-census](../../docs/research/lle-sy-layers-census.md) s2.
 - [x] Smallest opt-in census config, default OFF, plain census unchanged and pinned by a test: `tools/lle_sy_layers_census.py`, `tools/tests/test_lle_sy_layers_census.py`.
 - [x] Re-run the 41: per program peak, RMS and status in `docs/research/data/lle-sy-layers-census.csv` (41 of 41 compare, the flag moves the host for 39).
 - [x] Compare 8 piano-free programs with the native render at note 60 (held gap -13.0 to +5.9 dB; stand-in sample, presence only): note s4.

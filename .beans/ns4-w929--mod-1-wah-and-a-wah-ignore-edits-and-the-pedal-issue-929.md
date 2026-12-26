@@ -26,3 +26,5 @@ A-WAH law (`--mod-fx-laws`, D314); Global MIDI channel parameter in the plugin.
 
 ## Summary of Changes
 See D321.
+
+2026-12-26 sweep: left: (c) the reporter's Logic MIDI channel (issue #929 is open with no comments) and hardware or ARM confirmation that PED follows the Control Pedal.

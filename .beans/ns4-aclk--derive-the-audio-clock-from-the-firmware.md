@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:30:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -29,3 +29,5 @@ Measuring the oscillator on a board, resampling to the host rate (`ns4-lla8`), c
 
 ## Summary of Changes
 New `crates/nord-sharc/src/audio_clock.rs` (10 tests), `tools/audio_clock.py` (9 tests), `docs/research/audio-clock.md`, D266, OQ45, `docs/specs/sharc-core.md` s11. Consumers rewired without a change of value: `runner/system.rs`, `uop_report/model.rs`, `lle_sharc_bench`, `lle_sharc_bus`, `lle_engine_run`, `sharc-sys`, `sharc-fxlive`, `leslie_probe`; the two ignored `jit_diff` benchmarks now use 2.949 ms for 128 frames instead of the 2.667 ms of 48 kHz.
+
+2026-12-26 sweep: left: criterion 7. OQ45 is still open in [OPEN-QUESTIONS](../docs/OPEN-QUESTIONS.md): the SPI1 converter set-up, the oscillator and `MCLK / fs` (board reading), so the `CLKIN` tag stays `ASSUMED`.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -33,3 +33,5 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 The 127 semitone law (`--synth-fw-env-law`) matches the full machine; the 8 octave default does not. Open: the default flip, which belongs with `--synth-filter-law 1.0`, and the hardware comparison. Related: `ns4-lvl1`, `ns4-ael4`.
 
 (2026-12-23: synth envelope in progress in a parallel session; text not re-audited.)
+
+2026-12-26 sweep: left: why the verified law scores worse on the clips, the hardware sweep, the default flip (`synth_fw_env_law` is off outside Ladder24, D1326, D1302) and the audit and spec update with it.

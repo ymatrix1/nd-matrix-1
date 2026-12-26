@@ -745,6 +745,9 @@ struct PianoVoice {
     /// Set for a String Res voice of the firmware (`resonance_voices`).
     resonance: Option<resonance_voices::Resonance>,
     is_release_sample: bool,
+    /// A release sample that plays the sound's key-up record at the firmware level and decay
+    /// (`firmware_key_up` on a sound with a level model and such a record).
+    record_key_up: bool,
     note: u8,
     /// Key the stroke was chosen for: `note` plus the octave shift. Per-key file tables are
     /// read with it; `note` only matches the key-up.
@@ -1052,7 +1055,7 @@ impl PianoLayer {
             firmware_touch: true,
             firmware_slew: false,
             firmware_dyn_comp: false,
-            firmware_dyn_comp_law: false,
+            firmware_dyn_comp_law: true,
             firmware_extra_mute: false,
             firmware_harpsichord_touch: false,
             firmware_soft_release: false,
@@ -1067,7 +1070,7 @@ impl PianoLayer {
             resonance_tables_tried: false,
             strike_gain: [1.0; 128],
             shaped_tables_tried: false,
-            firmware_key_up: false,
+            firmware_key_up: true,
             firmware_stream_edges: true,
             firmware_unison: false,
             firmware_pedal_voices: true,
@@ -1283,6 +1286,7 @@ impl PianoLayer {
             ramp_step: None,
             resonance: None,
             is_release_sample: false,
+            record_key_up: false,
             note,
             sounding_key: effective_note,
             last_velocity: velocity,
@@ -1342,7 +1346,9 @@ impl PianoLayer {
                 let model = snd.firmware_level.as_ref()?;
                 let soft = self.soft_key_up();
                 let res = self.struck_string_res(note);
-                let (record, q23) = model.key_up(effective_note, velocity, touch, soft, res)?;
+                let law = self.level_dyn_comp();
+                let (record, q23) =
+                    model.key_up_dyn(effective_note, velocity, touch, soft, res, law)?;
                 snd.strokes.get(usize::from(record))?;
                 Some((usize::from(record), q23 as f32 / extra_voice::Q23_ONE))
             })
@@ -1383,15 +1389,13 @@ impl PianoLayer {
                 .any(|v| v.active && !v.is_release_sample && v.note == note && v.slew.is_active());
         // Firmware key-up ratio on the engine path: the record gain is `F15` where the note's is
         // `level` (both times 0.21875), so the key-up amplitude is `F15` in note-amplitude units.
-        let rel_scale = if self.firmware_key_up && !slewed && amp > 1e-6 {
-            match firmware {
-                // The record level is absolute: not limited by the note's amplitude.
-                Some((_, level)) => level / amp,
-                None => (slew_voice::release_sample_level(velocity) / amp).min(8.0),
-            }
-        } else {
-            rel_scale
-        };
+        // Without a key-up record (SFZ, WAV, synthetic sounds) the level and decay stay the
+        // engine's: the only other level law is ASSUMED.
+        let record_level = firmware
+            .filter(|_| self.firmware_key_up && !slewed && amp > 1e-6)
+            .map(|(_, level)| level);
+        // The record level is absolute: not limited by the note's amplitude.
+        let rel_scale = record_level.map_or(rel_scale, |level| level / amp);
         let (rel_scale, rel_slew) = if slewed {
             (
                 1.0,
@@ -1420,6 +1424,7 @@ impl PianoLayer {
             ramp_step: None,
             resonance: None,
             is_release_sample: true,
+            record_key_up: record_level.is_some(),
             note,
             sounding_key: effective_note,
             last_velocity: velocity,
@@ -1763,11 +1768,7 @@ impl PianoLayer {
 
         let smp_gain_unit = self.smp_gain_unit();
         let mut dec_release_sample: Option<f32> = None;
-        let key_up_tau = if self.firmware_key_up {
-            slew_voice::key_up_decay_tau_s()
-        } else {
-            1.15
-        };
+        let mut dec_record_key_up: Option<f32> = None;
         let mut dec_soft: Option<f32> = None;
         let mut dec_hard: Option<f32> = None;
         let mut dec_sustain: Option<f32> = None;
@@ -1898,7 +1899,12 @@ impl PianoLayer {
                 continue;
             }
             if v.is_release_sample {
-                v.env *= *dec_release_sample.get_or_insert_with(|| (-inv_fs / key_up_tau).exp());
+                v.env *= if v.record_key_up {
+                    *dec_record_key_up
+                        .get_or_insert_with(|| (-inv_fs / slew_voice::key_up_decay_tau_s()).exp())
+                } else {
+                    *dec_release_sample.get_or_insert_with(|| (-inv_fs / 1.15).exp())
+                };
             } else if let Some(factor) = v
                 .resonance
                 .filter(|_| v.releasing)
@@ -2261,7 +2267,7 @@ mod tests {
     }
 
     #[test]
-    fn test_firmware_key_up_ratio_and_decay_are_opt_in() {
+    fn without_a_level_model_the_key_up_keeps_the_engine_level_and_decay() {
         let sfz = "<group> lokey=c4 hikey=b4 pitch_keycenter=60
 <region> sample=n.wav
 <region> sample=r.wav trigger=release
@@ -2284,18 +2290,15 @@ mod tests {
                 .expect("key-up voice");
             (note_amp, v.amp)
         };
-        let (note, default) = amp_of(false);
-        assert!(
-            (default - 0.30 * note).abs() < 1e-6,
-            "default {default} note {note}"
-        );
-        let (note, fw) = amp_of(true);
-        let want = slew_voice::release_sample_level(100).min(8.0 * note);
-        assert!(
-            (fw - want).abs() < 1e-5,
-            "fw {fw} want {want} (note {note})"
-        );
-        // Decay constant: 0.2426 s per e-fold at 48 kHz in the opt-in path.
+        // No level model, so no key-up record: the switch changes neither level nor decay.
+        for fw in [false, true] {
+            let (note, release) = amp_of(fw);
+            assert!(
+                (release - 0.30 * note).abs() < 1e-6,
+                "switch {fw}: release {release} note {note}"
+            );
+        }
+        // The engine decay, 1.15 s per e-fold, with the switch on.
         let mut piano = PianoLayer::new(48_000.0);
         piano.firmware_key_up = true;
         piano.set_sound(Some(sound));
@@ -2309,7 +2312,7 @@ mod tests {
             .iter()
             .find(|v| v.is_release_sample)
             .map_or(0.0, |v| v.env);
-        let want_env = (-0.1f32 / slew_voice::key_up_decay_tau_s()).exp();
+        let want_env = (-0.1f32 / 1.15).exp();
         assert!((env - want_env).abs() < 0.01, "env {env} want {want_env}");
     }
 

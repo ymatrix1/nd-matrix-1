@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-25T00:00:00Z
-updated_at: 2026-12-25T00:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -22,3 +22,5 @@ A flip of the switch rests on a sample check, not only on equal inputs.
 
 ## Out of Scope
 Default change (flips session). Tonewheel leakage on the B3 windows.
+
+2026-12-26 sweep: left: all three criteria. [organ-b3-voice-alloc](../docs/research/organ-b3-voice-alloc.md) (PR #1453) still lists the stage output against `sharc-pass` as not checked.

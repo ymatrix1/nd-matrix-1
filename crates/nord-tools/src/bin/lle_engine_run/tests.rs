@@ -146,3 +146,11 @@ fn the_fx_fir_switch_reads_the_golden_variable_and_refuses_threads() {
     assert_eq!(fx_fir_wanted(Some("1"), 1), Ok(true));
     assert!(fx_fir_wanted(Some("1"), 2).is_err());
 }
+
+#[test]
+fn the_pru_delay_path_needs_the_firmware_rate() {
+    assert_eq!(pru_wanted(None, None, false), Ok(false));
+    assert_eq!(pru_wanted(Some("1"), Some("1"), true), Ok(true));
+    assert!(pru_wanted(Some("1"), None, true).is_err());
+    assert!(pru_wanted(Some("1"), Some("1"), false).is_err());
+}

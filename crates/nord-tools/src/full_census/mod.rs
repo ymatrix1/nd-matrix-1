@@ -161,17 +161,15 @@ pub fn oracle_reverb_type(p: &mut ProgramDecoded) -> Option<u8> {
         .map(|i| all[i].reverb_type4())
 }
 
-/// The sounds the oracle binds for a program: one sample and one piano (its harness takes one of
-/// each), and whether the program asks for more than that.
+/// The sounds the oracle binds for a program: a sample per synth layer and one piano (its
+/// harness takes one), and whether the program asks for more than that.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct OracleSounds {
+    /// The sample of the first sounding SAMPLE layer, which the other layers take by default.
     pub sample: Option<String>,
-    /// Another enabled SAMPLE layer uses a different multisample than `sample`.
-    pub sample_stand_in: bool,
-    /// A sounding SAMPLE layer has a non-zero octave. EMPIRICAL: the oracle's bound pitch entry
-    /// does not follow it (`docs/research/native-vs-lle-full-sound.md` s3), so such a program is
-    /// not comparable.
-    pub sample_octave: bool,
+    /// `(layer a, b or c, sample)` of the sounding SAMPLE layers with another multisample
+    /// (`lle_engine_run --sample-layer`).
+    pub layer_samples: Vec<(char, String)>,
     pub piano: Option<String>,
     /// Piano layer of `piano`: `A` or `B`.
     pub piano_layer: char,
@@ -182,23 +180,28 @@ pub struct OracleSounds {
 /// [`OracleSounds`] of a program whose references are `refs`.
 pub fn oracle_sounds(p: &ProgramDecoded, refs: &ProgramSoundRefs) -> OracleSounds {
     let mask = sounding_mask(p);
-    let synth = [&refs.synth_a, &refs.synth_b, &refs.synth_c];
-    let samples: Vec<&String> = synth_on(p, synth, mask)
-        .into_iter()
-        .filter(|(mode, _)| *mode == SynthOscMode::Sample)
-        .filter_map(|(_, r)| r.as_ref())
+    let layers = [
+        ('a', &p.synth.layer_a, &refs.synth_a),
+        ('b', &p.synth.layer_b, &refs.synth_b),
+        ('c', &p.synth.layer_c, &refs.synth_c),
+    ];
+    let samples: Vec<(char, &String)> = (3..)
+        .zip(layers)
+        .filter(|(i, (_, l, _))| layer_on(mask, *i) && l.osc_mode == SynthOscMode::Sample)
+        .filter_map(|(_, (name, _, r))| Some((name, r.as_ref()?)))
         .collect();
-    let sample_octave = [&p.synth.layer_a, &p.synth.layer_b, &p.synth.layer_c]
-        .into_iter()
-        .enumerate()
-        .any(|(i, l)| layer_on(mask, 3 + i) && l.osc_mode == SynthOscMode::Sample && l.octave != 0);
+    let first = samples.first().map(|s| s.1);
+    let layer_samples = samples
+        .iter()
+        .filter(|s| Some(s.1) != first)
+        .map(|(name, r)| (*name, (*r).clone()))
+        .collect();
     let (on_a, on_b) = (layer_on(mask, 1), layer_on(mask, 2));
     let a = on_a.then(|| refs.piano_a.clone()).flatten();
     let b = on_b.then(|| refs.piano_b.clone()).flatten();
     OracleSounds {
-        sample: samples.first().map(|s| s.to_string()),
-        sample_stand_in: samples.iter().any(|s| Some(s) != samples.first()),
-        sample_octave,
+        sample: first.cloned(),
+        layer_samples,
         piano_layer: if a.is_none() && b.is_some() { 'B' } else { 'A' },
         piano_one_of_two: on_a && on_b,
         piano: a.or(b),
@@ -313,7 +316,7 @@ mod tests {
     }
 
     #[test]
-    fn oracle_sounds_takes_the_first_sample_and_one_piano() {
+    fn oracle_sounds_takes_a_sample_per_layer_and_one_piano() {
         let mut p = program();
         p.synth.layer_a.osc_mode = SynthOscMode::Sample;
         p.synth.layer_b.enabled = true;
@@ -328,15 +331,16 @@ mod tests {
         };
         let s = oracle_sounds(&p, &refs);
         assert_eq!(s.sample.as_deref(), Some("x.nsmp4"));
-        assert!(s.sample_stand_in);
+        assert_eq!(s.layer_samples, [('b', "y.nsmp4".to_string())]);
         assert_eq!((s.piano.as_deref(), s.piano_layer), (Some("b.npno"), 'B'));
         assert!(!s.piano_one_of_two);
-        assert!(!s.sample_octave);
-        p.synth.layer_c.octave = -1; // not sounding
-        p.synth.layer_b.octave = -1;
-        assert!(oracle_sounds(&p, &refs).sample_octave);
-        p.synth.layer_b.octave = 0;
-        assert!(!oracle_sounds(&p, &refs).sample_octave);
+        // a layer C that is off takes no sample, and one with the default's sample none of its own
+        let both_x = ProgramSoundRefs {
+            synth_b: Some("x.nsmp4".into()),
+            synth_c: Some("z.nsmp4".into()),
+            ..refs.clone()
+        };
+        assert!(oracle_sounds(&p, &both_x).layer_samples.is_empty());
         p.global.scene_1_mask |= 1 << 2;
         let s = oracle_sounds(&p, &refs);
         assert_eq!((s.piano.as_deref(), s.piano_layer), (Some("a.npno"), 'A'));

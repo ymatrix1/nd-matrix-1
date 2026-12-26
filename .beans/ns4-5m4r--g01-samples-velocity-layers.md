@@ -33,3 +33,5 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 Engine part done: `LoadedSynthSample` carries `vel_low` / `vel_high` from the `.nsmp4` map, `SynthSampleSound::zone_for(note, velocity)` selects the layer (hard edge on the file ranges, key-only fallback on a gap, nearest root preferring a velocity match). Tests `synth_sample.rs`, `synth/tests_sample_velocity.rs`. Open (bean stays in progress): the firmware selection rule (hard edge or cross-fade, velocity curve, `SmpDynamic`) needs the ARM0 note-on trace and a recording. Related: `ns4-6zv6`, `ns4-hdqg`.
 
 (2026-12-23: [sample-pitch-census](../docs/research/sample-pitch-census.md): the velocity ranges this gap rests on came from `\0map` records read two bytes early. No factory sample has velocity layers, so no factory program is affected; the engine's range test stays for other samples.)
+
+2026-12-26 sweep: left: the firmware selection rule, the LLE trace and the recording are not recorded. No factory sample has velocity layers ([sample-pitch-census](../docs/research/sample-pitch-census.md)), so no factory program depends on them; the owner could choose to scrap the bean.

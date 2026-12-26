@@ -26,3 +26,5 @@ Engine render loop changes, panic strategy, `[profile.release]`.
 
 ## Summary of Changes
 `tools/pgo_release.py`, `release.yml`, `docs/research/release-lto-pgo.md`, D1127 (PR #1127), `docs/RELEASING.md`.
+
+2026-12-26 sweep: left: LLE engine timing with and without PGO on a machine with the firmware files ([release-lto-pgo](../docs/research/release-lto-pgo.md) follow-ups).

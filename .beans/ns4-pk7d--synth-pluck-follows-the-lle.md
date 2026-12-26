@@ -26,3 +26,5 @@ Default flips; the Ladder24 output gain of PR 1417.
 
 ## Summary of Changes
 `fw_voice_drive::chip_units`: the drive stage reads the chip level.
+
+2026-12-26 sweep: left: comparison of the pluck with a hardware recording; none is recorded in [synth-pluck-drive-units](../docs/research/synth-pluck-drive-units.md). The owner may choose to drop this box or supply a clip. PR #1448 is merged.

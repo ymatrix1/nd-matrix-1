@@ -26,3 +26,5 @@ SPORT/DAI audio DMA, `0x28xxxxxx` core aliases, `sharc-org` wiring.
 
 **Summary of Changes**
 See the PR.
+
+2026-12-26 sweep: left: P1 to P8 ran on simulators ([sharc-periph-probes-21573](../docs/research/sharc-periph-probes-21573.md)), but SPI2 (P7, stub window) and peek-port fetch timing (P6b, `ns4-pr1p`, D385) stay ASSUMED; they need silicon or an ARM trace.

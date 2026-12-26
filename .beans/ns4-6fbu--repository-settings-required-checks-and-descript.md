@@ -1,11 +1,11 @@
 ---
 # ns4-6fbu
 title: 'Repository settings: required checks and description'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T16:00:00Z
-updated_at: 2026-11-23T16:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-9wq1
 ---
 
@@ -24,3 +24,5 @@ Branch protection enforces the legal gates, and public metadata matches the lice
 CI cost changes for macOS runners.
 
 2026-12-24: since this was written, `.github/workflows/ci.yml` gained the `CI result` job and `AGENTS.md` says to require only that check if branch protection is enabled, which differs from the list in the first criterion. The repository description on GitHub still starts with `Open-source`.
+
+2026-12-26 sweep: left (owner, GitHub settings): `gh api` shows `main` is not protected and has no ruleset, and the description still starts with `Open-source`. Decide whether protection requires only `CI result` (AGENTS.md) instead of the list in the first criterion.

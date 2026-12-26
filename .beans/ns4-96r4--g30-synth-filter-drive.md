@@ -33,3 +33,5 @@ Any other gap of the audit; flipping a default without owner approval and a hard
 Opt-in `--synth-filter-drive` ([synth-filter-drive](../docs/research/synth-filter-drive.md)). Open: no audio comparison with the chip or hardware. Related: `ns4-wdo6`.
 
 2026-12-23: audio compared with the LLE on six programs re-saved at Drive 0..3. The stage sits after the amp envelope and velocity, not before (fixed). Two programs match within 0.2 dB; the other four differ through the level reaching the stage (other synth gaps). Factory use: 77 programs, 106 layers. Open: hardware recording, the level reaching the stage on SHAPE and SUPER.
+
+2026-12-26 sweep: left: the hardware comparison at Drive 0 and 3. The [pluck recording](../docs/research/synth-pluck-hardware-vs-lle-drive-envelope.md) is a Drive 1 program only, and [synth-filter-drive](../docs/research/synth-filter-drive.md) says hardware comparison was not done.

@@ -4,7 +4,7 @@ title: 'UP2 oracle: parse NKI group records and validate against WAV catalog'
 status: in-progress
 type: task
 created_at: 2026-11-14T23:47:48Z
-updated_at: 2026-11-14T23:47:48Z
+updated_at: 2026-12-26T03:00:00Z
 ---
 
 ## Context
@@ -24,3 +24,5 @@ Protected libraries; redistributing third-party data.
 
 ## Summary of Changes
 - Added `tools/nki_groups.py` (181 groups: name, volume, modulator inventory) with 5 tests; documented the group layout, the volume rule and the unresolved zone-to-group mapping in `docs/research/nki-lz-stream.md`.
+
+2026-12-26 sweep: left: zone to group membership, still "Not resolved" in [nki-lz-stream](../docs/research/nki-lz-stream.md).

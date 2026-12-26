@@ -30,3 +30,5 @@ Flipping any default; 40-bit twins of the other `fw_pe` ports; ARM tempo-edit ca
 `fx/fw_pe40.rs`, `fx/fw_chorus5x.rs` (opt-in 40-bit CHOR variation), `sharc-fxlive --script`, `tools/fx_pump_clock_oracle.py`, `fx_live_native` and `program_sweep` flags, tests, D365 to D367 and research notes.
 
 2026-12-25 audit: the ARM run is in [pump-clock-writer](../docs/research/pump-clock-writer.md) s6: a tempo edit writes `DM(0xB016E)` only; the encoder path was not traced.
+
+2026-12-26 sweep: left: only the Mod 1 laws ranked program score (needs local LLE captures). The default is already flipped (D380), so the owner may choose to drop this box.

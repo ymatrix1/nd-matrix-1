@@ -1,7 +1,7 @@
 ---
 # ns4-7ssr
 title: 'FFS: check SMP mailbox addresses and staged halfword order on v1.68 and a real read'
-status: todo
+status: in-progress
 type: task
 created_at: 2026-12-07T21:13:15Z
 updated_at: 2026-12-23T16:00:00Z
@@ -22,3 +22,5 @@ New models.
 
 **Summary of Changes**
 (fill on completion)
+
+2026-12-26 sweep: left: listing check of the SMP mailbox addresses on the v1.68 SMP image ([ffs-mount](../docs/research/ffs-mount.md) still asks for it). Status set to in-progress.

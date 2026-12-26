@@ -30,3 +30,5 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 The SMP piano path (done in `ns4-pnoc`). Shipping sample data.
 
 2026-12-25 audit: partial: chain stream modelled; `STAGING_FILL` still the default.
+
+2026-12-26 sweep: left: every box. `STAGING_FILL` is still written in `crates/nord-sharc/src/runner/live_sy.rs` (`refill`), the per-tick ISR rate is still tagged ASSUMED in `runner/audio_bus_sy.rs`, and audit row A07 is still in [lle-assumptions-audit](../docs/research/lle-assumptions-audit.md).

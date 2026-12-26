@@ -470,7 +470,7 @@ impl Stage4Engine {
 
     fn apply_sustain(&mut self) {
         for layer in LayerId::ALL {
-            self.drop_sostenuto_without_sustped(layer);
+            let latched = self.drop_sostenuto_without_sustped(layer);
             let value = self.layer_sustain_value(layer);
             let down = value >= SUSTAIN_DOWN;
             if let Some(i) = self.extern_index(layer) {
@@ -495,7 +495,7 @@ impl Stage4Engine {
                     piano.set_damper_pedal(down, value);
                     piano.damper_half = half;
                 }
-                _ if !self.sustain_holds(layer) => self.release_lifted(layer, was_full),
+                _ if !self.sustain_holds(layer) => self.release_lifted(layer, was_full || latched),
                 _ => {}
             }
         }

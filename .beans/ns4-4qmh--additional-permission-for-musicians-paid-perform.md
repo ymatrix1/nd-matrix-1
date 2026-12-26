@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: low
 created_at: 2026-11-23T16:00:00Z
-updated_at: 2026-11-23T21:25:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-9wq1
 ---
 
@@ -28,3 +28,5 @@ Changing the base license.
 Drafted `ADDITIONAL-PERMISSIONS.md` (root, separate from the unmodified `LICENSE`), shipped in every release layout and enforced by `release_package.py`, `release_installers.py`, `release_verify.py`; `license_check.py` pins "permitted purpose" and "selling"; README, CONTRIBUTING, LEGAL.md s4 and RELEASING.md link it; D241. The README says the wording is pending counsel review. Owner approval: given in session ("do everything you recommend"). Still open: counsel review.
 
 2026-12-24: the only open box, counsel review, is tracked in `ns4-ns2j` (todo, deferred).
+
+2026-12-26 sweep: left: counsel review of the wording (owner, tracked in `ns4-ns2j`).

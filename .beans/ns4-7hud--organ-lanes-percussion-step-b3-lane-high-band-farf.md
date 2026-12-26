@@ -34,3 +34,5 @@ parent: ns4-tg1t
 - Farfisa: the processor stage now takes the program's registration. LLE level -5.3 / -6.4 dB to -0.0 / +1.9 dB.
 - Percussion: `--b3-percussion-soft-dry on` (default off). B3 Old Forest level -2.8 to -0.1 dB.
 - Open: census rows re-run; B3 drawbar balance at the percussion pitch.
+
+2026-12-26 sweep: left: compare the Farfisa on more than two programs (only two sound in the LLE, [organ-farfisa-tab-law](../docs/research/organ-farfisa-tab-law.md)) and re-run the census rows with the per-engine lane gap (no organ re-run recorded after the 2026-12-25 changes).

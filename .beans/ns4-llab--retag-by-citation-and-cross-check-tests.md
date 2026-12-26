@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-20T22:20:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -36,3 +36,5 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 Any change of engine behaviour.
 
 2026-12-24: criterion 3 is partly covered: `tools/check_npno_strokes.py` passed on 38 of 38 files (Progress above) but it does not run the Rust `parse_strokes` (`crates/nord-lle/src/smp_refill.rs:52`), so the box stays open. The ring-half toggle test is `other_half_swaps_the_two_halves` at `crates/nord-sharc/src/runner/live_smp.rs:144`.
+
+2026-12-26 sweep: left: criteria 1 to 4 and 6: no comm-words test or SMP `comm` log, no image-backed check of the SY idle words, no Rust `parse_strokes` run over `.npno` files, no `AccessLog` census or `router.skipped` result.

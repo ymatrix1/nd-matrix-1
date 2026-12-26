@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-25T17:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -37,3 +37,6 @@ None yet: audit entry only. Related: `docs/research/fx-vs-oracle.md`, `docs/rese
 2026-12-24: the `None yet: audit entry only` line above is out of date; see the 2026-12-23 note below it.
 
 2026-12-25 audit: Mod 2 synth words open (#1467).
+
+2026-12-26 sweep: Mod 2 synth unit words are the default since D1467 (PR 1467, `--legacy-mod2-unit-words`), so the Mod 2 remainder noted on 2026-12-25 is closed.
+left: hardware recording for reverb types 3 and 4, and the G31 rows of [synth-fast-engine-audit](../docs/research/synth-fast-engine-audit.md) still name Mod 2 as open.

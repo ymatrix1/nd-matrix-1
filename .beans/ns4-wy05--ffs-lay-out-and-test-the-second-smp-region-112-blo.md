@@ -4,7 +4,7 @@ title: 'FFS: lay out and test the second SMP region (112 blocks, volume 1)'
 status: todo
 type: task
 created_at: 2026-12-07T21:13:16Z
-updated_at: 2026-12-07T21:13:16Z
+updated_at: 2026-12-26T03:00:00Z
 ---
 
 **Context**
@@ -22,3 +22,5 @@ Library list decode.
 
 **Summary of Changes**
 (fill on completion)
+
+2026-12-26 sweep: left: both criteria; `tests/ffs_mount_smp.rs` only asserts that the 112 block region is empty.

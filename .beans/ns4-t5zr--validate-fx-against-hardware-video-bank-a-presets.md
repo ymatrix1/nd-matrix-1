@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-12T01:46:46Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-trkb
 ---
 
@@ -41,3 +41,5 @@ Sample-accurate waveform match (live performance, room, different samples).
 2026-12-23: done so far: six organ, piano, synth and amp segments compared and recorded ([emulator-vs-hardware-audio](../docs/research/emulator-vs-hardware-audio.md), no tag upgraded). Remaining: delay and compressor programs (its follow-up list) and the Jazz Guitar II width gap. Delay feedback effects since ported opt-in (#1223, #1227, #1244, #1256, #1272).
 
 2026-12-24: `filter_on` is on `main` (`crates/nord-core/src/synth/mod.rs:670`), so the Jazz Guitar II item no longer waits for that branch; no re-run is recorded here.
+
+2026-12-26 sweep: left: delay and compressor programs ([emulator-vs-hardware-audio](../docs/research/emulator-vs-hardware-audio.md) Follow-ups), the Jazz Guitar II re-run, and a tag update from hardware audio. Needs the demo video.

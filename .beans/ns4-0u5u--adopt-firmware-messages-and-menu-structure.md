@@ -4,7 +4,7 @@ title: Adopt firmware messages and menu structure
 status: in-progress
 type: task
 created_at: 2026-11-14T04:01:14Z
-updated_at: 2026-11-14T04:01:14Z
+updated_at: 2026-12-26T03:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -18,7 +18,7 @@ The menus and OLED text read like the hardware.
 
 ## Acceptance Criteria
 
-- [x] Show the firmware messages in the matching flows (swap, paste, missing piano / sample, init confirm, wait) with tests.
+- [ ] Show the firmware messages in the matching flows (swap, paste, missing piano / sample, init confirm, wait) with tests.
 - [x] Decode what `%c` prints in `%c Memory Protected` and use the full message.
 - [ ] Output / MIDI menu pages and labels follow the firmware list (keep ids stable), with tests; `python tools/ns4_oled_strings.py check` affix count for `menu` drops.
 
@@ -33,3 +33,5 @@ Done (PR `feat/oled-firmware-messages`): firmware message table `fw_messages.rs`
 Still open in this bean: the Output / MIDI menu page structure (third criterion). No overwrite prompt was added for STORE: the firmware pairing is evidenced only for Reset all settings.
 
 2026-12-24: criterion 1 is recorded in code but not reachable from the current UI (static grep): `program_ui.message` is set (`crates/nord-gui/src/panel/ui_state/program.rs:230`) and no `modern_ui` or plugin code draws it. For criterion 3, `page_label` (`crates/nord-gui/src/panel/bay_program/menu_labels.rs`) is called only by its own tests; the Modern UI takes its titles from `nord_panel::menus` (for example `menus/output.rs:54`).
+
+2026-12-26 sweep: left: criterion 1 is unticked: the messages are set on the model (`program_ui.message`, tests such as `menu_actions.rs`) but no UI code reads them for drawing (grep of `crates/nord-gui/src/modern_ui` and `crates/nord-plugin/src`). Also open: the Output / MIDI menu pages and labels (criterion 3).

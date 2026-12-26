@@ -31,3 +31,13 @@ def test_triple_needs_three_values():
     assert s.triple("1,0,1") == [1, 0, 1]
     with pytest.raises(ValueError):
         s.triple("1,0")
+
+
+def test_parse_script_reads_a_sustped_edit_step():
+    assert s.parse_script("x=sus:0:0:30")[1] == [("sus", 0, 0, 30)]
+
+
+def test_pair_needs_two_values():
+    assert s.pair("1,0") == [1, 0]
+    with pytest.raises(ValueError):
+        s.pair("1")

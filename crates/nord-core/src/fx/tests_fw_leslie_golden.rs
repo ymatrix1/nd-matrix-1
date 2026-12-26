@@ -92,6 +92,8 @@ fn a_call_runs_1886_instructions_and_stays_inside_the_windows() {
     use super::fw_leslie_core::Core;
     use super::fw_leslie_main_a::MAIN_STEPS;
     let mut c = Core::<f32>::new();
+    // the tagged port logs every step; the typed port runs the cabinet routine as equations
+    c.native = false;
     c.call([0.1, -0.2, 0.3, 0.05]);
     assert_eq!(c.ticks(), 1886, "1885 traced steps plus the final rts");
     assert!(c.ticks() >= MAIN_STEPS + STATIC_STEPS_CALLEE);
