@@ -26,6 +26,7 @@ fn picked(synth: &mut SynthLayer, steps: usize) -> Vec<u8> {
 
 fn layer(mode: ArpMode, octaves: u8, extra_thirds: u8, raw: u8, keys: &[u8]) -> SynthLayer {
     let mut s = SynthLayer::new(FS);
+    s.set_arp_step_law(false); // the walk without the step law
     s.arp_mode = mode;
     s.arp_octave_range = octaves;
     s.perf.range_extra_thirds = extra_thirds;
@@ -92,6 +93,7 @@ fn apply_arp_modes_stores_the_raw_range_for_the_walk() {
         ..Default::default()
     };
     let mut s = SynthLayer::new(FS);
+    s.set_arp_step_law(false); // the walk without the step law
     crate::synth_params_arp::apply_arp_modes(&mut s, &dec);
     assert_eq!(s.arp_range_raw, 47);
     assert_eq!(s.arp_octave_range, 2);

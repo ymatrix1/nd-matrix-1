@@ -433,6 +433,7 @@ mod tests {
             true,
         );
         let mut s = applied(&dec);
+        s.set_arp_step_law(false); // the range law switch alone
         s.set_arp_range_law(true);
         assert_eq!((s.arp_octave_range, s.perf.range_extra_thirds), (3, 0));
         assert_eq!(s.panel_range_raw(), 64.0);
@@ -451,6 +452,7 @@ mod tests {
             true,
         );
         let mut s = SynthLayer::new(48_000.0);
+        s.set_arp_step_law(false); // the walk without the step law
         s.arp_range_law = true;
         let cutoff = crate::morph::MorphParameter::new(0.0);
         crate::synth_params::apply_decoded_layer(&mut s, &mut cutoff.clone(), &dec);

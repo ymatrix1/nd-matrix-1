@@ -774,7 +774,8 @@ pub struct FirmwareOptions {
     /// `SynthLayer::arp_range_law` (the ARM's arpeggiator RANGE pool), on by default (D1314a;
     /// `--legacy-synth-arp-range-law`).
     pub synth_arp_range_law: bool,
-    /// `--synth-arp-step-law`: `SynthLayer::arp_step_law` (the ARM's Arp / Poly step selector).
+    /// `SynthLayer::arp_step_law` (the ARM's Arp / Poly step selector). On by default since
+    /// D1669; `--legacy-synth-arp-step-law`, `--legacy-arp` and `--legacy-all` turn it off.
     pub synth_arp_step_law: bool,
     /// `SynthLayer::arp_accent_law` (the ARM's accent on the key byte). On by default since D1314;
     /// `--legacy-arp-accent-law` opts out.
@@ -1044,7 +1045,7 @@ impl Default for FirmwareOptions {
             b3_chain_swell: true,
             piano_octave_limit: true,
             synth_arp_range_law: true,
-            synth_arp_step_law: false,
+            synth_arp_step_law: true,
             synth_arp_accent_law: true,
             synth_gate_pattern_start: true,
             synth_glide_law: true,
@@ -1318,7 +1319,7 @@ impl FirmwareOptions {
             b3_chain_swell: true,
             piano_octave_limit: true,
             synth_arp_range_law: true,
-            synth_arp_step_law: false,
+            synth_arp_step_law: true,
             synth_arp_accent_law: true,
             synth_gate_pattern_start: true,
             synth_glide_law: true,
@@ -1748,6 +1749,9 @@ impl FirmwareOptions {
         o.pipe_velocity |= has("--firmware-pipe-velocity");
         o.b3_chain_swell |= has("--firmware-b3-chain-swell");
         o.synth_arp_range_law |= has("--synth-arp-range-law");
+        if has("--legacy-synth-arp-step-law") || has("--legacy-arp") {
+            o.synth_arp_step_law = false;
+        }
         o.synth_arp_step_law |= has("--synth-arp-step-law");
         o.synth_fw_voice_pool |= has("--synth-fw-voice-pool");
         o.synth_mono_return_law |= has("--synth-mono-return-law");
@@ -3051,8 +3055,8 @@ impl FirmwareOptions {
         if self.synth_fw_cutoff {
             parts.push("fw-cutoff".into());
         }
-        if self.synth_arp_step_law {
-            parts.push("arp-step-law".into());
+        if !self.synth_arp_step_law && self.arp_firmware {
+            parts.push("legacy-synth-arp-step-law".into());
         }
         if self.synth_stage_unison {
             parts.push("stage-unison".into());

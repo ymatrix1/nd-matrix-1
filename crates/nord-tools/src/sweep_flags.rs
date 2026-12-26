@@ -101,6 +101,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
         o.arp_firmware = false;
         o.arp_firmware_gate = false;
     }
+    if has("--legacy-synth-arp-step-law") || has("--legacy-arp") {
+        o.synth_arp_step_law = false;
+    }
     if has("--legacy-morph") {
         o.firmware_morph = false;
     }
@@ -658,12 +661,14 @@ mod tests {
     }
 
     #[test]
-    fn the_arp_step_law_flag_is_opt_in() {
-        let mut o = FirmwareOptions::default();
-        apply_legacy_flags(&mut o, &[]);
-        assert!(!o.synth_arp_step_law);
-        apply_legacy_flags(&mut o, &["--synth-arp-step-law".to_string()]);
-        assert!(o.synth_arp_step_law);
+    fn the_arp_step_law_is_the_default_with_two_opt_outs() {
+        for flag in ["--legacy-synth-arp-step-law", "--legacy-arp"] {
+            let mut o = FirmwareOptions::default();
+            apply_legacy_flags(&mut o, &[]);
+            assert!(o.synth_arp_step_law);
+            apply_legacy_flags(&mut o, &[flag.to_string()]);
+            assert!(!o.synth_arp_step_law, "{flag}");
+        }
     }
 
     #[test]
