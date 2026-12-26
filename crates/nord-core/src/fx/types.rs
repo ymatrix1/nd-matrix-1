@@ -1,6 +1,7 @@
 //! FX enums, `MasterClock` and the per-chain morph set.
 
 use super::*;
+use crate::midi_clock::{CLOCK_BPM_MAX, CLOCK_BPM_MIN};
 use crate::phase_wrap::wrap_pos;
 
 /// Modulation Slot 1 modes (`Mod 1`).
@@ -129,11 +130,24 @@ pub enum ReverbColor {
     Chorale,
 }
 
+/// The tempo the clock and the synced delay run at: 30..=300 BPM, or the range of the firmware
+/// clock estimator when `wide`.
+pub(crate) fn clamp_tempo(bpm: f32, wide: bool) -> f32 {
+    if wide {
+        bpm.clamp(CLOCK_BPM_MIN, CLOCK_BPM_MAX)
+    } else {
+        bpm.clamp(30.0, 300.0)
+    }
+}
+
 /// Global Master Clock (`BPM` and normalized beat phase).
 #[derive(Debug, Clone, Copy)]
 pub struct MasterClock {
     pub bpm: f32,
     pub beat_phase: f32,
+    /// Set by `Stage4Engine::set_clock_tempo` once a tempo outside 30..=300 arrives from the
+    /// firmware clock estimator; the range is then [`CLOCK_BPM_MIN`]..=[`CLOCK_BPM_MAX`].
+    pub wide_range: bool,
 }
 
 impl Default for MasterClock {
@@ -141,13 +155,14 @@ impl Default for MasterClock {
         Self {
             bpm: 120.0,
             beat_phase: 0.0,
+            wide_range: false,
         }
     }
 }
 
 impl MasterClock {
     pub fn advance(&mut self, sample_rate: f32) {
-        let beats_per_sec = self.bpm.clamp(30.0, 300.0) / 60.0;
+        let beats_per_sec = clamp_tempo(self.bpm, self.wide_range) / 60.0;
         self.beat_phase = wrap_pos(self.beat_phase + beats_per_sec / sample_rate, 1.0);
     }
 }

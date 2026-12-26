@@ -170,6 +170,9 @@ pub struct FirmwareFx {
     /// word on the first key after all keys were released, as the ARM does (VERIFIED in the LLE,
     /// `docs/research/pump-clock-boot-pools.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
     pub pump_clock_kbd_restart: bool,
+    /// Not a switch: set with `MasterClock::wide_range` (`Stage4Engine::set_clock_tempo`), so the
+    /// synced delay follows the firmware clock estimator past 30..=300 BPM.
+    pub wide_tempo: bool,
     /// Default since D1467 (`--legacy-delay-loop-latency`): on the piano unit the delay's feedback uses the taps of one call (two frames) ago,
     /// as `0x1206B0` does, so the repeats follow every `D + 2` frames (VERIFIED on the
     /// oracle-held port, `fw_delay_loop.rs`). Synth and organ units are left alone (not checked).
@@ -395,6 +398,7 @@ impl FirmwareFx {
         mod_fx_laws: false,
         pump_clock_law: false,
         pump_clock_kbd_restart: false,
+        wide_tempo: false,
         delay_loop_latency: false,
         delay_loop_latency_units: false,
         compressor_response: false,
@@ -468,6 +472,7 @@ impl FirmwareFx {
         mod_fx_laws: true,
         pump_clock_law: true,
         pump_clock_kbd_restart: false,
+        wide_tempo: false,
         delay_loop_latency: true,
         delay_loop_latency_units: false,
         compressor_response: true,

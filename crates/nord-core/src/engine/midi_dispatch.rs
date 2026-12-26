@@ -202,7 +202,8 @@ impl Stage4Engine {
     pub(super) fn handle_note_off(&mut self, channel: u8, note: u8) {
         let channel_idx = usize::from(channel);
         let counts = &self.note_hold_counts[channel_idx][usize::from(note)];
-        if counts.iter().any(|&held| held > 0) {
+        let was_held = counts.iter().any(|&held| held > 0);
+        if was_held {
             self.clock_key_released();
         }
         for layer in LayerId::ALL {
@@ -219,6 +220,9 @@ impl Stage4Engine {
                 let sounding = self.sounding_note(channel_idx, note);
                 self.release_or_hold(layer, sounding);
             }
+        }
+        if was_held {
+            self.clock_hold_ended();
         }
     }
 
