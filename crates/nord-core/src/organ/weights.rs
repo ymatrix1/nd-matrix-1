@@ -303,4 +303,12 @@ mod tests {
         }
         assert_eq!(w.current()[3], 0.0);
     }
+
+    /// The words the ARM sends (`tools/arm_organ_weights.py script`, note 60: `a` of the four
+    /// keyed wheels, then of all 92 in the update).
+    #[test]
+    fn the_smoothing_coefficients_are_the_arm_words() {
+        assert_eq!(A_KEY_DOWN_BITS, 0x3C1D_F380);
+        assert_eq!(A_UPDATE_BITS, 0x3B8B_F800);
+    }
 }

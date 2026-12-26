@@ -233,4 +233,35 @@ mod tests {
             ToneWheelSource::Legacy
         );
     }
+
+    /// `docs/research/data/organ-model-paths.csv` (`tools/arm_model_paths.py`): the routine each
+    /// `Edt_Org_kModel` value installs, rows `layer, model value, name, event, generator slot,
+    /// generator, ...`.
+    #[test]
+    fn model_values_and_default_sources_follow_the_installed_routines() {
+        let csv = include_str!("../../../../docs/research/data/organ-model-paths.csv");
+        let models = [
+            (OrganModel::B3, "B3"),
+            (OrganModel::Vox, "Vox"),
+            (OrganModel::Farfisa, "Farfisa"),
+            (OrganModel::Pipe1, "Pipe1"),
+            (OrganModel::Pipe2, "Pipe2"),
+        ];
+        for (model, name) in models {
+            let row: Vec<&str> = csv
+                .lines()
+                .map(|l| l.split(',').collect::<Vec<_>>())
+                .find(|f| f[0] == "0" && f[2] == name)
+                .unwrap();
+            assert_eq!(row[1], model.firmware_value().to_string(), "{name}");
+            let bank = row[5] == "0x122620";
+            let source = model.default_tone_source();
+            assert_eq!(bank, source == ToneWheelSource::Firmware, "{name}");
+            assert_eq!(
+                row[5] == "0x12272d",
+                source == ToneWheelSource::Vox,
+                "{name}"
+            );
+        }
+    }
 }

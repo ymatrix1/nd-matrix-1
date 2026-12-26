@@ -158,6 +158,53 @@ pub(super) fn real_data() -> Option<Arc<VoxData>> {
     data
 }
 
+/// PNO core 1 SRAM of the OS update file `NS4_WAVE_TABLES` names, for tests that compare
+/// constants with the image; `None` (with a note) when it is unset.
+#[cfg(test)]
+pub(super) fn image_pno_sram() -> Option<Vec<u8>> {
+    let Ok(path) = std::env::var(WAVE_TABLES_ENV) else {
+        eprintln!("{WAVE_TABLES_ENV} unset: skipping a test that needs the OS update file");
+        return None;
+    };
+    let (code, _) = dsp_image::bank0_code_and_version(path.as_ref()).unwrap();
+    let pno = dsp_image::image_of(&code, dsp_image::PNO).unwrap();
+    Some(ldr::core_sram(pno, 0).unwrap())
+}
+
+/// `true` when `word` is a 32 bit immediate (high parcel, then low) somewhere in the short word
+/// address range `routine` of the image.
+#[cfg(test)]
+pub(super) fn immediate_in(sram: &[u8], routine: std::ops::Range<usize>, word: u32) -> bool {
+    let parcel = |a: usize| u16::from_le_bytes([sram[2 * a], sram[2 * a + 1]]);
+    routine
+        .into_iter()
+        .any(|a| u32::from(parcel(a)) << 16 | u32::from(parcel(a + 1)) == word)
+}
+
+/// The unpacked v1.66 ARM `bank0_CODE` (`NS4_ARM_CODE_166`, else `target/fw_unpacked`), for
+/// tests that read tables at their v1.66 offsets; `None` (with a note) when it is absent.
+#[cfg(test)]
+pub(super) fn arm_code_v166() -> Option<Vec<u8>> {
+    let path = std::env::var("NS4_ARM_CODE_166").unwrap_or_else(|_| {
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../target/fw_unpacked/bank0_CODE.bin"
+        )
+        .into()
+    });
+    let code = std::fs::read(path).ok();
+    if code.is_none() {
+        eprintln!("no v1.66 bank0_CODE: skipping a test that needs it");
+    }
+    code
+}
+
+/// The little-endian word at byte `at` of an image.
+#[cfg(test)]
+pub(super) fn code_word(code: &[u8], at: usize) -> u32 {
+    u32::from_le_bytes(code[at..at + 4].try_into().unwrap())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

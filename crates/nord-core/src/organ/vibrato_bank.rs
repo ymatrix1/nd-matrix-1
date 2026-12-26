@@ -288,4 +288,45 @@ mod tests {
         assert!((s - 1.0).abs() < 1e-4, "{s}");
         assert!((smooth(0.0, 1.0) - 0.01).abs() < 1e-6);
     }
+
+    /// Image words behind the constants: the smoothing pair `DM 0x959AB..0x959AE` of PNO core 1,
+    /// the detuned and exact increment tables (`0x443EA8`, `0x444188`) and the ends of the Fine
+    /// Tune table `0xC027D9D8` (index `0x200` is unity).
+    #[test]
+    fn the_constants_are_the_image_words() {
+        use super::super::vox_data::{arm_code_v166, code_word, image_pno_sram};
+        if let Some(sram) = image_pno_sram() {
+            let word = |a: u32| crate::dsp_image::ldr::dm_word(&sram, a);
+            for a in [0x9_59AB, 0x9_59AC] {
+                assert_eq!(word(a), 0.01f32.to_bits());
+            }
+            // the image holds `0x3F7D70A3`, one ulp under `0.99_f32`
+            for a in [0x9_59AD, 0x9_59AE] {
+                assert!(word(a).abs_diff(SMOOTH_KEEP.to_bits()) <= 1);
+            }
+        }
+        let Some(code) = arm_code_v166() else { return };
+        for (e, &want) in DETUNE_CENTS.iter().enumerate() {
+            let detuned = f64::from(code_word(&code, 0x44_3EA8 + 4 * e));
+            let exact = f64::from(code_word(&code, 0x44_4188 + 4 * e));
+            let cents = 1200.0 * (detuned / exact).log2();
+            assert!(
+                (cents - f64::from(want)).abs() < 0.0051,
+                "element {e}: {cents}"
+            );
+        }
+        // the exact table is 12-TET within 0.055 cent, both copies of a wheel alike
+        let exact = |e: usize| f64::from(code_word(&code, 0x44_4188 + 4 * e));
+        for w in 0..BANK_WHEELS {
+            assert_eq!(exact(2 * w), exact(2 * w + 1), "wheel {w}");
+            let cents = 1200.0 * (exact(2 * w) / exact(0)).log2() - 100.0 * w as f64;
+            assert!(cents.abs() < 0.11, "wheel {w}: {cents}");
+        }
+        let tune = |i: usize| f64::from(code_word(&code, 0x27_D9D8 + 4 * i));
+        let (lo, hi) = FINE_TUNE_RANGE_CENTS;
+        for (i, want) in [(0, lo), (1000, hi)] {
+            let cents = 1200.0 * (tune(i) / tune(0x200)).log2();
+            assert!((cents - f64::from(want)).abs() < 1.0, "index {i}: {cents}");
+        }
+    }
 }

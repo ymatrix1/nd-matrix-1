@@ -206,4 +206,12 @@ mod tests {
         assert_eq!(w.sum(3, &ring, &ring3), [float(0x4000_0000), 0]);
         assert_eq!(w.word(282), 0x3F80_0000);
     }
+
+    /// The ninth tab's sum ends on the word key 90 takes (`farfisa_fw::NINTH_TAB_LAST_KEY`).
+    #[test]
+    fn the_ninth_tabs_sum_ends_at_key_90() {
+        use super::super::super::{NINTH_TAB_LAST_KEY, WEIGHT_BASE};
+        let last = (WBASE[3] + 2 * PAIRS[3] - 1) as u32;
+        assert_eq!(WEIGHT_BASE + NINTH_TAB_LAST_KEY + 0x135, 0x9_5FFC + last);
+    }
 }

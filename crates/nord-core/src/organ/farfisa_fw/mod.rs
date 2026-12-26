@@ -248,6 +248,18 @@ mod tests {
         }
     }
 
+    /// The model install image holds the swell word at `1.5 * swell_word(100)` (the pedal at
+    /// boot), so `1.5` is the open pedal.
+    #[test]
+    fn the_install_swell_word_is_the_open_word_times_the_boot_pedal() {
+        use crate::organ::farfisa_keys::{SWELL_AT, SWELL_OPEN};
+        use crate::organ::output_level::{swell_word, SWELL_DEFAULT};
+        let Some(image) = real_image() else { return };
+        let m = FarfisaFw::interpreter(&image);
+        let want = (SWELL_OPEN * swell_word(SWELL_DEFAULT)).to_bits();
+        assert_eq!(m.machine.rd(SWELL_AT), want);
+    }
+
     #[test]
     fn silent_without_keys_and_ring_input() {
         let Some(image) = real_image() else { return };

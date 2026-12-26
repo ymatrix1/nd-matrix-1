@@ -251,4 +251,33 @@ mod tests {
         o.model = OrganModel::Vox;
         assert!(!o.percussion_fw_env_active());
     }
+
+    /// The constants equal the words of [`perc_block`], which are the ARM's
+    /// (`tools/arm_organ_perc.py` regenerates every one of them).
+    #[test]
+    fn the_constants_are_the_captured_arm_words() {
+        use crate::organ::b3_perc_fw::perc_block;
+        let word = |fast, soft, at| {
+            let block = perc_block(true, fast, soft);
+            block.iter().find(|w| w.0 == at).unwrap().1
+        };
+        assert_eq!(
+            (word(false, false, 0xB44B6), word(false, false, 0xB44BA)),
+            CHARGE
+        );
+        for (fast, pole) in [(false, DECAY_SLOW), (true, DECAY_FAST)] {
+            assert_eq!(
+                (word(fast, false, 0xB44B8), word(fast, false, 0xB44BC)),
+                pole
+            );
+        }
+        for (fast, soft, level) in [
+            (false, false, LEVEL_NORMAL),
+            (true, false, LEVEL_FAST),
+            (false, true, LEVEL_SOFT),
+            (true, true, LEVEL_FAST_SOFT),
+        ] {
+            assert_eq!(word(fast, soft, 0xB44BE), level);
+        }
+    }
 }

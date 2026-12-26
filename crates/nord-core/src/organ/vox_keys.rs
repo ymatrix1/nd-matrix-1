@@ -176,4 +176,35 @@ mod tests {
         add_key(&mut u, 60, &one);
         assert_eq!(u[84], 0.5);
     }
+
+    /// The level table at `0xC0443AF4 + 0x278` and the jump table of the setter `0xC0228E00`
+    /// (each case stores `r2` to `[r0, #0xD18 + 8 slot]` until it leaves).
+    #[test]
+    fn the_levels_and_slot_groups_are_the_arm_code() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        for (v, &want) in DRAWBAR_LEVEL_FIXED.iter().enumerate() {
+            assert_eq!(code_word(&code, 0x44_3D6C + 4 * v), want, "value {v}");
+        }
+        for (i, &want) in DRAWBAR_SLOTS.iter().enumerate() {
+            let mut at = code_word(&code, 0x22_8E28 + 4 * i) as usize - 0xC000_0000;
+            let mut slots = Vec::new();
+            for _ in 0..40 {
+                let w = code_word(&code, at);
+                if w & 0xFFFF_F000 == 0xE580_2000 {
+                    let offset = (w & 0xFFF) as usize;
+                    if (0xD18..0xD18 + 8 * 20).contains(&offset) {
+                        slots.push((offset - 0xD18) / 8);
+                    }
+                }
+                // `b 0xC0224468` (the weight sender) or `pop` ends the case
+                let target = at as i64 + 8 + i64::from(((w << 8) as i32) >> 6);
+                if (w >> 24 == 0xEA && target == 0x22_4468) || w >> 16 == 0xE8BD {
+                    break;
+                }
+                at += 4;
+            }
+            assert_eq!(slots, want, "drawbar {i}");
+        }
+    }
 }

@@ -367,4 +367,19 @@ mod tests {
         println!("held RMS gap max {rms:.3} dB, peak gap {low:.2} to {high:.2} dB");
         assert!(rms < 0.35, "{rms}");
     }
+
+    /// The three literals the handler of edit `0x169` loads for the Vox types 0, 1, 2
+    /// (`0xC0120BDC`, `0xC0121520`, `0xC01214F0`); the ARM writes them `<< 8`.
+    #[test]
+    fn the_vibrato_depths_are_the_arm_literals() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        for (at, want) in [0x12_0F90, 0x12_0FEC, 0x12_0FE4]
+            .into_iter()
+            .zip(VOX_DEPTHS)
+        {
+            let got = (code_word(&code, at) << 8) as f32 / 2_147_483_648.0;
+            assert_eq!(got.to_bits(), want.to_bits(), "literal {at:#x}");
+        }
+    }
 }

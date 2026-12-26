@@ -119,4 +119,40 @@ mod tests {
         let d = key_delays(60, &[0.0; SLOTS]);
         assert_eq!((d.on, d.off), ([0; SLOTS], [0; SLOTS]));
     }
+
+    /// The delays of all 127 combinations of the slot groups on all 128 notes, as `predict` of
+    /// `tools/arm_vox_queue.py` gives them (the model its `verify` compares with the ARM).
+    #[test]
+    fn every_combination_and_note_matches_the_verified_model() {
+        const GROUPS: [&[usize]; 7] = [
+            &[0],
+            &[2],
+            &[5],
+            &[10],
+            &[3, 13],
+            &[8, 11, 16],
+            &[15, 17, 18, 19],
+        ];
+        let mut bytes = Vec::new();
+        for note in 0..128 {
+            for combo in 1..128_u32 {
+                let slots: Vec<usize> = (0..7)
+                    .filter(|g| combo >> g & 1 != 0)
+                    .flat_map(|g| GROUPS[g].iter().copied())
+                    .collect();
+                let d = key_delays(note, &lit(&slots));
+                let mut sorted = slots.clone();
+                sorted.sort_unstable();
+                for ticks in [d.on, d.off] {
+                    for &slot in &sorted {
+                        bytes.extend(ticks[slot].to_le_bytes());
+                    }
+                }
+            }
+        }
+        assert_eq!(
+            crate::firmware_setting::fnv1a64(&bytes),
+            0x3dee_b3b1_0caf_8625
+        );
+    }
 }

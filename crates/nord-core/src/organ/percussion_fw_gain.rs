@@ -222,4 +222,13 @@ mod tests {
         assert!(b3(true) > 0.01);
         assert_eq!(b3(true), b3(false));
     }
+
+    /// `DM 0xB44C0` of the ARM's block with the percussion on (`tools/arm_organ_perc.py`
+    /// regenerates it); the constant is that word within one ulp.
+    #[test]
+    fn the_dry_gain_is_the_arm_word() {
+        let block = crate::organ::b3_perc_fw::perc_block(true, false, false);
+        let word = block.iter().find(|w| w.0 == 0xB44C0).unwrap().1;
+        assert!(word.abs_diff(PERC_ON_DRY_GAIN.to_bits()) <= 1, "{word:#x}");
+    }
 }

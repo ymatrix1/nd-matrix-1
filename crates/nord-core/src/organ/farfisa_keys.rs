@@ -33,8 +33,8 @@ const MAX_KEY: i32 = 108;
 /// VERIFIED: the model install image holds `1.5 * swell_word(100)`, bit for bit (the pedal at
 /// boot); the LLE with CC 4 = 127 holds 1.5 (note 60, two factory programs,
 /// `docs/research/organ-farfisa-tab-law.md` section 5).
-const SWELL_AT: u32 = 0xC_2C40;
-const SWELL_OPEN: f32 = 1.5;
+pub(super) const SWELL_AT: u32 = 0xC_2C40;
+pub(super) const SWELL_OPEN: f32 = 1.5;
 /// ASSUMED: calls to keep running after the last key-up (about 0.46 s) before the stage idles.
 const RING_DOWN_CALLS: u32 = 10_000;
 
