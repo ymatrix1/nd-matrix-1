@@ -3,8 +3,9 @@
 
 Boots the firmware with the panel models, taps the MASTER CLOCK key `(0x01, 0, 0)` at chosen
 times of the 24 kHz tick counter and reads the tempo text the screen draws. Four taps make a
-tempo: the mean of the last four intervals (three on the fourth tap), at most 240 BPM. The 30 BPM floor is the range of the
-tempo parameter; a slow series is drawn too late by this harness to be checked here.
+tempo: the mean of the last four intervals (three on the fourth tap), at most 240 BPM. The
+30 BPM floor is the range of the tempo parameter; a slow series is drawn too late by this
+harness to be checked here.
 Only numbers are printed.
 
     uv run --with unicorn python -I tools/arm_tap_tempo.py CODE SRAM
