@@ -91,10 +91,12 @@ fn play(a: &mut Arm0) -> Vec<SyWord> {
 fn the_flash_route_sends_the_sy_the_same_voice_words_as_the_library_stand_in() {
     // VERIFIED (this test, run): a SAMPLE program recalled against the sample laid out in flash (no
     // hook; the slot binder gets the pool object the boot created) and the same program against
-    // the library stand-in (`bind_samples`) send the SY the same 17 DM writes after note 60,
+    // the library stand-in (`bind_samples`) send the SY the same 23 DM writes after note 60,
     // among them the pitch pairs `DM(0x9240A..0x9240F)` = `0xC, 0x2C60, 0xD, 0xB40, 0xD, 0xBE0`.
     // So the stand-in values equal what the firmware computes from the real file; the writer of the
     // SY pitch entry `e` (`DM(0x9354A + index)`) is still not among these words.
+    // The count was 17 until ARM0 let a handler stuck on the frozen tick word finish (f65928da,
+    // 2026-12-24); most likely the older runs cut that handler off (inferred, not traced).
     let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
         eprintln!("SKIPPED: NS4_LLE_DIR not set");
         return;
@@ -140,7 +142,7 @@ fn the_flash_route_sends_the_sy_the_same_voice_words_as_the_library_stand_in() {
     bind_samples(&mut standin.machine, &sample).expect("bind");
     let hooked = play(&mut standin);
 
-    assert_eq!(real.len(), 17);
+    assert_eq!(real.len(), 23);
     assert!(real.contains(&(0x9240A, 0xC)) && real.contains(&(0x9240B, 0x2C60)));
     assert_eq!(real, hooked);
 }

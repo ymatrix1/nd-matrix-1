@@ -241,10 +241,14 @@ fn the_ring_runs_over_the_loop_end_without_a_cross_fade() {
 
     assert!(r.ring.len() >= turns, "{} frames", r.ring.len());
     // the 64 frames before the loop end are the recording (no fade out), what follows is the
-    // loop again and again (no fade in, every block decoded)
+    // loop again and again (no fade in, every block decoded). The ring's one pole recursion
+    // (`ring_pcm`) keeps its state over the jump, so each frame is the recording's input term
+    // `pcm[from] - c0 * pcm[from - 1]` on top of the frame played before it.
+    let mut played = pcm[2 * (le - 65)];
     for (n, &frame) in r.ring.iter().enumerate().take(turns).skip(le - 64) {
         let from = if n < le { n } else { ls + (n - le) % (le - ls) };
-        let diff = (frame - pcm[2 * from]).abs();
+        played = c0 * played + (pcm[2 * from] - c0 * pcm[2 * from - 2]);
+        let diff = (frame - played).abs();
         assert!(diff < 1e-8, "frame {n}: {diff:e}");
     }
 }
