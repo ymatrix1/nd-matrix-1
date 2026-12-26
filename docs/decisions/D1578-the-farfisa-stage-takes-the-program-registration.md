@@ -7,3 +7,4 @@
 - **Why:** the words are what the firmware sends, bit for bit on 14 programs; a bus gain cannot reproduce a colour difference.
 - **Alternatives:** a separate switch (the stage without the words matches no firmware state); storing captured words (D128); a gain on the default `Legacy` Farfisa (tuned to clips).
 - **Impact:** `--farfisa-processor on` renders differently; default renders do not. LLE level of the two factory Farfisa programs -5.3 and -6.4 dB to -0.0 and +1.9 dB.
+- **Correction 2026-12-26:** the LLE levels in Impact were given without the 6.02 dB to DAC terms: read -11.3 and -12.4 dB to -6.0 and -4.1 dB.

@@ -571,12 +571,12 @@ mod tests {
     }
 
     #[test]
-    fn the_unison_sync_flag_is_on_by_default_and_has_a_legacy_opt_out() {
+    fn the_unison_sync_flag_is_opt_in() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
-        assert!(o.synth_unison_sync);
-        apply_legacy_flags(&mut o, &["--legacy-synth-unison-sync".to_string()]);
         assert!(!o.synth_unison_sync);
+        apply_legacy_flags(&mut o, &["--synth-unison-sync".to_string()]);
+        assert!(o.synth_unison_sync);
     }
 
     #[test]

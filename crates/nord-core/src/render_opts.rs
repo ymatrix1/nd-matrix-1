@@ -174,11 +174,9 @@ pub fn apply_percussion_b3_only(engine: &mut Stage4Engine, on: Option<bool>) {
 }
 
 /// `--b3-percussion-soft-dry`: both organ layers.
-pub fn apply_b3_percussion_soft_dry(engine: &mut Stage4Engine, on: Option<bool>) {
-    if let Some(on) = on {
-        engine.organ_a.set_percussion_soft_dry(on);
-        engine.organ_b.set_percussion_soft_dry(on);
-    }
+pub fn apply_b3_percussion_soft_dry(engine: &mut Stage4Engine, on: bool) {
+    engine.organ_a.set_percussion_soft_dry(on);
+    engine.organ_b.set_percussion_soft_dry(on);
 }
 
 /// Chooses the fast B3 routines (`Some(true)`) or the exact default (`Some(false)`) on both organ
@@ -470,9 +468,10 @@ pub struct FirmwareOptions {
     /// `--percussion-b3-only on|off` (`None` = off): no percussion partial on a model other than
     /// B3, B3 Bass included (`OrganLayer::set_percussion_b3_only`).
     pub percussion_b3_only: Option<bool>,
-    /// `--b3-percussion-soft-dry on|off` (`None` = off): no drawbar dip with Soft percussion, as
-    /// the ARM sends it (`OrganLayer::set_percussion_soft_dry`).
-    pub b3_percussion_soft_dry: Option<bool>,
+    /// No drawbar dip with Soft percussion, as the ARM sends it
+    /// (`OrganLayer::set_percussion_soft_dry`). Default since D1598a;
+    /// `--legacy-b3-percussion-soft-dry` and `--legacy-all` keep the 0.7 dip.
+    pub b3_percussion_soft_dry: bool,
     /// `--pipe-steps on|off` (`None` = off): a Pipe layer steps its bank with the ARM increment
     /// words and Fine Tune table (`organ/pipe_steps.rs`; needs `NS4_WAVE_TABLES`).
     pub pipe_steps: Option<bool>,
@@ -731,7 +730,7 @@ pub struct FirmwareOptions {
     /// `--legacy-synth-res-smooth` and `--legacy-all` turn it off; needs `synth_fw_resonance`.
     pub synth_res_smooth: bool,
     /// `SynthLayer::fw_stage3` (raw filter type 3 runs the stage `0x1257B2`, with the chip's cutoff
-    /// and resonance words mapped to the host rate). On by default since D<PR>;
+    /// and resonance words mapped to the host rate). On by default since D1595;
     /// `--legacy-synth-stage3` and `--legacy-all` turn it off.
     pub synth_stage3: bool,
     /// `SynthLayer::knob_words` (cutoff through the firmware word, D490), on by default (D1314a;
@@ -786,8 +785,8 @@ pub struct FirmwareOptions {
     pub synth_mono_return_law: bool,
     /// `--synth-stage-unison`: `SynthLayer::stage_unison`.
     pub synth_stage_unison: bool,
-    /// `SynthLayer::unison_sync` (analog unison voices start in phase). On by default since D<PR>;
-    /// `--legacy-synth-unison-sync` and `--legacy-all` turn it off.
+    /// `--synth-unison-sync`: `SynthLayer::unison_sync` (analog unison voices start in phase).
+    /// Opt-in (D1595): the chip starts in phase only on the first note after a load.
     pub synth_unison_sync: bool,
     /// `--synth-layer-pan`: `SynthLayer::layer_pan_law` (the program's synth layer pan is heard).
     pub synth_layer_pan: bool,
@@ -818,13 +817,13 @@ pub struct FirmwareOptions {
     /// Default on since D326: `SynthLayer::fw_lfo_law` (cutoff LFO in semitones, `128 amount lfo`).
     /// `--legacy-synth-lfo-law` and `--legacy-all` turn it off; `--synth-fw-lfo-law` stays accepted.
     pub synth_fw_lfo_law: bool,
-    /// `SynthLayer::fw_lfo_unipolar` (the DSP's LFO range). On by default since D<PR>;
+    /// `SynthLayer::fw_lfo_unipolar` (the DSP's LFO range). On by default since D1595;
     /// `--legacy-synth-lfo-unipolar` and `--legacy-all` turn it off.
     pub synth_lfo_unipolar: bool,
     /// `--synth-fw-lfo-gen`: `SynthLayer::fw_lfo_gen` (the firmware's LFO waves, S&H, smoother and
     /// clock sync).
     pub synth_fw_lfo_gen: bool,
-    /// `SynthLayer::fw_filter_drive` (the DSP's Drive stage). On by default since D<PR>;
+    /// `SynthLayer::fw_filter_drive` (the DSP's Drive stage). On by default since D1595;
     /// `--legacy-synth-filter-drive` and `--legacy-all` turn it off.
     pub synth_filter_drive: bool,
     /// `--synth-ladder-law`: `SynthLayer::fw_ladder_law` (Ladder24 stage at the firmware cutoff
@@ -869,7 +868,7 @@ pub struct FirmwareOptions {
     pub synth_wave_bank: bool,
     /// `SynthLayer::fw_fm_voice` (`Fm` layers play `fw_fm::FmVoice`, the firmware stages
     /// `0x124269` / `0x12453F`, instead of the ASSUMED phase-modulation placeholder). On by default
-    /// since D<PR> (opt-in D305); `--legacy-synth-fw-fm` and `--legacy-all` turn it off. ASSUMED:
+    /// since D1595 (opt-in D305); `--legacy-synth-fw-fm` and `--legacy-all` turn it off. ASSUMED:
     /// level and `x` (`DM(I2-5)`, `X_DEFAULT = 0.2`, see `fw_fm/voice.rs`).
     pub synth_fw_fm: bool,
     /// `--synth-fm-phases`: `SynthLayer::fm_note_phases`, the DSP's note-on operator phases of
@@ -949,7 +948,7 @@ impl Default for FirmwareOptions {
             b3_bass_exact: None,
             b3_bass_leak: None,
             percussion_b3_only: None,
-            b3_percussion_soft_dry: None,
+            b3_percussion_soft_dry: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
             b3_processor: None,
@@ -1044,7 +1043,7 @@ impl Default for FirmwareOptions {
             synth_mono_return_law: true,
             synth_vibrato_law: true,
             synth_stage_unison: false,
-            synth_unison_sync: true,
+            synth_unison_sync: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
@@ -1127,6 +1126,7 @@ impl FirmwareOptions {
             b3_chain_swell: false,
             piano_octave_limit: false,
             synth_arp_range_law: false,
+            b3_percussion_soft_dry: false,
             synth_arp_step_law: false,
             synth_arp_accent_law: false,
             synth_glide_law: false,
@@ -1216,7 +1216,7 @@ impl FirmwareOptions {
             b3_bass_exact: None,
             b3_bass_leak: None,
             percussion_b3_only: None,
-            b3_percussion_soft_dry: None,
+            b3_percussion_soft_dry: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
             b3_processor: None,
@@ -1312,7 +1312,7 @@ impl FirmwareOptions {
             synth_mono_return_law: true,
             synth_vibrato_law: true,
             synth_stage_unison: false,
-            synth_unison_sync: true,
+            synth_unison_sync: false,
             synth_layer_pan: false,
             synth_fw_shape: false,
             synth_fw_rare_waves: false,
@@ -1515,11 +1515,12 @@ impl FirmwareOptions {
         if let Some(v) = value("--b3-bass-leak") {
             o.b3_bass_leak = Some(parse_on_off("--b3-bass-leak", v)?);
         }
+        // the spelling of D1578a, from before the default: `off` is the legacy opt-out
+        if let Some(v) = value("--b3-percussion-soft-dry") {
+            o.b3_percussion_soft_dry = parse_on_off("--b3-percussion-soft-dry", v)?;
+        }
         if let Some(v) = value("--percussion-b3-only") {
             o.percussion_b3_only = Some(parse_on_off("--percussion-b3-only", v)?);
-        }
-        if let Some(v) = value("--b3-percussion-soft-dry") {
-            o.b3_percussion_soft_dry = Some(parse_on_off("--b3-percussion-soft-dry", v)?);
         }
         if let Some(v) = value("--pipe2-wave") {
             o.pipe2_wave = Some(parse_on_off("--pipe2-wave", v)?);
@@ -1755,7 +1756,7 @@ impl FirmwareOptions {
         o.synth_filter_drive |= has("--synth-filter-drive");
         if has("--synth-filter-drive") {
             // as for the start phases: a named but unusable OS update file is an error for the
-            // explicit flag, an unset variable is not. The default (D<PR>) does not fail the parse:
+            // explicit flag, an unset variable is not. The default (D1595) does not fail the parse:
             // without a usable table the Ladder24 gain stays 1
             crate::synth::load_ladder_makeup(wave_tables_env)?;
         }
@@ -2354,7 +2355,7 @@ impl FirmwareOptions {
         apply_b3_bass_exact(engine, self.b3_bass_exact);
         apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
         apply_percussion_b3_only(engine, Some(self.percussion_b3_only.unwrap_or(false)));
-        apply_b3_percussion_soft_dry(engine, Some(self.b3_percussion_soft_dry.unwrap_or(false)));
+        apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_voice_alloc(engine, Some(self.b3_voice_alloc.unwrap_or(false)));
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
@@ -2734,12 +2735,6 @@ impl FirmwareOptions {
                 if b { "on" } else { "off" }
             ));
         }
-        if let Some(b) = self.b3_percussion_soft_dry {
-            parts.push(format!(
-                "b3-percussion-soft-dry={}",
-                if b { "on" } else { "off" }
-            ));
-        }
         if let Some(b) = self.pipe2_wave {
             parts.push(format!("pipe2-wave={}", if b { "on" } else { "off" }));
         }
@@ -3034,6 +3029,9 @@ impl FirmwareOptions {
         if self.synth_stage_unison {
             parts.push("stage-unison".into());
         }
+        if self.synth_unison_sync {
+            parts.push("unison-sync".into());
+        }
         if self.synth_layer_pan {
             parts.push("layer-pan".into());
         }
@@ -3292,12 +3290,10 @@ mod tests {
 
     #[test]
     fn the_unison_sync_flag_reaches_the_three_synth_layers() {
-        assert!(from_args_no_env(&[]).unwrap().synth_unison_sync);
-        let off = from_args_no_env(&args(&["--legacy-synth-unison-sync"])).unwrap();
-        assert!(!off.synth_unison_sync);
-        assert!(off.summary().contains("legacy-synth-unison-sync"));
+        assert!(!from_args_no_env(&[]).unwrap().synth_unison_sync);
         let o = from_args_no_env(&args(&["--synth-unison-sync"])).unwrap();
         assert!(o.synth_unison_sync);
+        assert!(o.summary().contains("unison-sync"));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
         assert!(e.synth_a.unison_sync && e.synth_b.unison_sync && e.synth_c.unison_sync);
@@ -4387,7 +4383,7 @@ mod tests {
             b3_bass_exact: None,
             b3_bass_leak: None,
             percussion_b3_only: None,
-            b3_percussion_soft_dry: None,
+            b3_percussion_soft_dry: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,
@@ -4568,7 +4564,7 @@ mod tests {
             b3_bass_exact: None,
             b3_bass_leak: None,
             percussion_b3_only: None,
-            b3_percussion_soft_dry: None,
+            b3_percussion_soft_dry: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
             b3_processor: None,

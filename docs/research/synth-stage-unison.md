@@ -20,6 +20,8 @@ Opt-in `--synth-stage-unison` (`synth/p_unison.rs`): up to four stage states per
 
 Factory bank, every fourth program (96): 22 change, level `-2.0 .. +0.8` dB (mean `-0.06`), no NaN, Inf or clipping.
 
+Since 2026-12-26 the single-oscillator stage lanes start from the voice channel's own phase words (OS update file) and are not restarted by later notes ([synth-lane-phases](synth-lane-phases.md)).
+
 ## Lane y of MULTI and SUPER
 
 The port first computed lane x only, so MULTI and SUPER stayed mono under the switch. The stage models `synth_stage_unison.py` and `synth_stage_super2.py` (320 of 320 oracle words each, both lanes) give output lane `i` the voice of lane `i` with weight `group[i]` and the voice of the other lane with `group[3 - i]` (VERIFIED):

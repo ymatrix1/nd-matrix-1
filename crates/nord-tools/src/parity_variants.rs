@@ -240,7 +240,7 @@ pub const VARIANTS: &[Variant] = &[
         &["--synth-filter-gain"],
         "MIXED",
     ),
-    // On by default since D<PR>, so the variant is the ablation.
+    // On by default since D1595, so the variant is the ablation.
     v(
         "synth_stage3",
         "synth",
@@ -278,7 +278,7 @@ pub const VARIANTS: &[Variant] = &[
         &["--synth-settled-rates"],
         "MIXED",
     ),
-    // On by default since D<PR>, so the variant is the ablation.
+    // On by default since D1595, so the variant is the ablation.
     v("synth_fw_fm", "synth", &["--legacy-synth-fw-fm"], "ASSUMED"),
     v(
         "synth_sustain_pedal",

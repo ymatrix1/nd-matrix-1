@@ -325,8 +325,6 @@ fn unison_gain_scales_the_analog_unison_sum_and_defaults_to_one() {
         let mut s = layer(SynthChain::FirmwareStrip);
         s.unison = unison;
         s.unison_gain = gain;
-        // in-phase voices (default on) peak four times higher and drive the ladder harder
-        s.unison_sync = false;
         s.note_on(57, 100);
         render_n(&mut s, 2_400)
     };

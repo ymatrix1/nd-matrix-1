@@ -237,7 +237,7 @@ Synth, by how well the two sides agree below 9 kHz (`colour9`, oracle air above 
 |---|---|
 | Most of the old figure | harness, fixed |
 | Synth programs with `colour9` of 8 dB and over | not a treble fault by itself: the two sides already differ lower down (for example other partials or another lowest note on `16th Note Bass`, `Synth Clarinet`), bean `ns4-fsy1` |
-| Synth programs that agree below 9 kHz, 4 to 7 dB | **not attributed**. Harmonic and other energy both differ, with either sign per program. The unfiltered 2:1 step of the oracle is ASSUMED and folds 25 to 34 kHz into this band |
+| Synth programs that agree below 9 kHz, 4 to 7 dB | **not attributed**. Harmonic and other energy both differ, with either sign per program. The unfiltered 2:1 step of the oracle is ASSUMED; it folds at most 1.0 dB into this band ([lle-air-decimation](lle-air-decimation.md)) |
 | Samples, native over | not this fault (native is brighter); not attributed |
 
 No constant was changed.

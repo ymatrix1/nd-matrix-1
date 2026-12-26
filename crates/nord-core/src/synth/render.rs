@@ -283,6 +283,9 @@ impl SynthLayer {
             0.0
         };
 
+        self.lane_clock += 1;
+        let lane_clock = self.lane_clock;
+
         for (v, uni_stage) in self.voices.iter_mut().zip(&mut self.uni_stages) {
             if !v.active {
                 continue;
@@ -563,7 +566,9 @@ impl SynthLayer {
                             )
                             .0;
                             v.uni_phase[k] = wrap_pos(t_k + dt_k, 1.0);
+                            v.lane_run.inc[k] = dt_k;
                         }
+                        v.lane_run.at = lane_clock;
                         let (l, r) = mix.mix(s);
                         (l, Some(r))
                     } else if let Some(stage) = stage_osc {

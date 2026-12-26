@@ -2,8 +2,7 @@
 """Unison onset of the native synth against the LLE (`docs/research/synth-unison-phase.md`).
 
 Builds PURE square and PURE saw variants of one factory program, renders each at Unison 0, 1 and 3
-in the LLE and natively (with and without `--legacy-synth-unison-sync`), and prints the level
-envelope of
+in the LLE and natively (with and without `--synth-unison-sync`), and prints the level envelope of
 Unison 1 and 3 against Unison 0, with its RMS difference to the LLE.
 
     cargo build --release -p nord-core --bin ns4
@@ -108,8 +107,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     run([ns4, "convert", str(work / "source.ns4p"), "--to-json", str(work / "source.json")])
     source = json.loads((work / "source.json").read_text(encoding="utf-8"))
     census.NOTE, census.NOTE_OFF, census.TICKS = NOTE, NOTE_OFF, TICKS
-    natives = {"native": ["--synth-unison-weights", "--legacy-synth-unison-sync"]}
-    natives["sync"] = ["--synth-unison-weights"]
+    natives = {"native": ["--synth-unison-weights"]}
+    natives["sync"] = [*natives["native"], "--synth-unison-sync"]
     levels: dict[tuple[str, int, str], object] = {}
     for label, wave, waveform in WAVES:
         for unison in UNISON:

@@ -37,6 +37,8 @@ The first 100 ms still read about 1 dB high with sync. Not traced (the amplitude
 
 ## Not covered
 
+- Only the first note after a load was measured. Later notes do **not** start in phase: the lane phases belong to the voice channel and are not restarted ([synth-lane-phases](synth-lane-phases.md), 2026-12-26).
+
 - MULTI and SUPER keep their per channel phase tables ([synth-stage-unison](synth-stage-unison.md)); this flag does not touch them.
 - WAVE, FM and SAMPLES unison: not measured, unchanged.
 - No hardware recording.

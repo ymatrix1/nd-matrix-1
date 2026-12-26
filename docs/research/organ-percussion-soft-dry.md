@@ -29,7 +29,19 @@ Organ only, effects off, 10 to 110 ms after the onset. `H` is the percussion har
 | | native default | -3.0 | +36.9 | -2.2 |
 | | native, soft dry | +0.0 | +36.9 | +0.4 |
 
-Held level of `B3 Old Forest` against the LLE (`--organ-level chain`, organ only): -2.8 dB default, -0.1 dB with the switch (colour 2.5 to 2.2 dB). On the processor stage: -0.4 to +2.3 dB (colour 2.9 to 1.9 dB).
+**Corrected 2026-12-26:** the held levels first given here left out the 6.02 dB from the host WAV to DAC terms ([lle-amp-stage](lle-amp-stage.md) addendum 19). The step table above is a difference and is unaffected.
+
+Held level against the LLE in DAC terms, organ only, effects off, after D1486 (which added the B3 chain swell):
+
+| Program with Soft percussion | 0.7 dip (legacy) level / colour | ARM's 1.0 level / colour |
+|---|---:|---:|
+| B3 Old Forest | -4.9 / 2.5 | -2.2 / 2.2 |
+| B3 Jazz Split | -4.0 / 2.6 | -1.1 / 3.1 |
+| B3 Bassline | -2.1 / 3.5 | +0.2 / 3.2 |
+| Solo n Walk B3 | -3.0 / 11.1 | +0.1 / 11.7 |
+| B3 Shade | +1.8 / 13.2 | +4.2 / 12.0 |
+
+Level is closer on four of five; `B3 Shade` is dominated by its Leslie drive (colour 12 to 13 dB in both).
 
 ## 3. What is left of the step
 
@@ -38,10 +50,9 @@ The partial itself (on minus off, over the fundamental) of `B3 Old Forest` is +2
 ## Implications
 
 - Do not judge percussion with `lle_golden`; use `lle_engine_run --keep-boot-ports`.
-- The switch is opt-in (default changes need the owner).
+- The ARM's word is the default since D1598a; `--legacy-b3-percussion-soft-dry` and `--legacy-all` keep the dip. v1.68 recalls `B3 Old Forest` with the same words (VERIFIED (run): `0xB44C0 = 1.0`).
 
 ## Follow-ups
 
-1. Before `--b3-percussion-soft-dry` can become the default (owner): D22 clip numbers, renders before and after, a whole bank census, and the same words on v1.68 (not booted).
-2. The drawbar balance at the percussion pitch belongs to the B3 processor work.
-3. `lle_golden` still drops the recall words; changing it re-records golden digests.
+1. The drawbar balance at the percussion pitch belongs to the B3 processor work.
+2. `lle_golden` still drops the recall words; changing it re-records golden digests.

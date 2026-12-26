@@ -1,4 +1,4 @@
-//! The organ and synth switches that are on in [`FirmwareOptions::default`] (D1314a, D<PR>):
+//! The organ and synth switches that are on in [`FirmwareOptions::default`] (D1314a, D1595):
 //! their `--legacy-*` opt-outs and summary names. The on / off switches (`--b3-percussion-gain`,
 //! `--b3-percussion-envelope`, `--vox-vibrato-program`) opt out with `off`.
 
@@ -33,14 +33,10 @@ const FLIPS: [Flip; 10] = [
         name: "synth-arp-range-law",
         field: |o| &mut o.synth_arp_range_law,
     },
-    // D<PR>: the five synth switches of the owner's approval. `--legacy-all` turns them off too.
+    // D1595: four of the synth switches of the owner's approval. `--legacy-all` turns them off too.
     Flip {
         name: "synth-fw-fm",
         field: |o| &mut o.synth_fw_fm,
-    },
-    Flip {
-        name: "synth-unison-sync",
-        field: |o| &mut o.synth_unison_sync,
     },
     Flip {
         name: "synth-filter-drive",
@@ -53,6 +49,11 @@ const FLIPS: [Flip; 10] = [
     Flip {
         name: "synth-stage3",
         field: |o| &mut o.synth_stage3,
+    },
+    // D1598a: the ARM's dry gain of Soft percussion.
+    Flip {
+        name: "b3-percussion-soft-dry",
+        field: |o| &mut o.b3_percussion_soft_dry,
     },
 ];
 
@@ -110,17 +111,16 @@ mod tests {
         assert!(e.firmware_program_transpose);
         for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
             assert!(s.unison_fw_weights && s.settled_rates && s.knob_words && s.arp_range_law);
-            assert!(s.fw_fm_voice && s.unison_sync && s.fw_filter_drive);
+            assert!(s.fw_fm_voice && s.fw_filter_drive && !s.unison_sync);
             assert!(s.fw_lfo_unipolar && s.fw_stage3 && !s.fw_cutoff);
         }
     }
 
     #[test]
-    fn a_new_layer_has_the_five_synth_switches_on_and_a_legacy_layer_off() {
-        let five = |s: &crate::synth::SynthLayer| {
+    fn a_new_layer_has_the_four_synth_switches_on_and_a_legacy_layer_off() {
+        let four = |s: &crate::synth::SynthLayer| {
             [
                 s.fw_fm_voice,
-                s.unison_sync,
                 s.fw_filter_drive,
                 s.fw_lfo_unipolar,
                 s.fw_stage3,
@@ -128,13 +128,21 @@ mod tests {
         };
         let e = Stage4Engine::new(48_000.0);
         for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
-            assert_eq!(five(s), [true; 5]);
+            assert_eq!(four(s), [true; 4]);
         }
         assert_eq!(
-            five(&crate::synth::SynthLayer::legacy(48_000.0)),
-            [false; 5]
+            four(&crate::synth::SynthLayer::legacy(48_000.0)),
+            [false; 4]
         );
         assert_eq!(parse(&[]).summary(), "defaults");
+    }
+
+    #[test]
+    fn the_older_soft_dry_spelling_still_parses() {
+        let off = parse(&["--b3-percussion-soft-dry", "off"]);
+        assert!(!off.b3_percussion_soft_dry);
+        assert!(off.summary().contains("legacy-b3-percussion-soft-dry"));
+        assert!(parse(&["--b3-percussion-soft-dry", "on"]).b3_percussion_soft_dry);
     }
 
     #[test]

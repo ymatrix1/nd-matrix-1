@@ -52,7 +52,7 @@ SWITCHES: dict[str, list[str]] = {
 # On by default, so the census ablates them with their opt-outs.
 SWITCHES |= {
     f"legacy-synth-{n}": [f"--legacy-synth-{n}"]
-    for n in "stage3 lfo-unipolar filter-drive fw-fm unison-sync".split()
+    for n in "stage3 lfo-unipolar filter-drive fw-fm".split()
 }
 SWITCHES |= {
     "sample-pitch-fw": ["--sample-pitch", "fw"],

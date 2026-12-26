@@ -42,12 +42,12 @@ Not ported outside the audio engine: host parameters for synth, organ and piano 
 | Vox silent at the host without the opt-in FX route | Organ rows need the opt-in (`--fx-routing firmware`; `NS4_LLE_FW_ROUTING=1` in `lle_golden`) | `ns4-xic0`, [lle-piano-to-rotary](lle-piano-to-rotary.md) s3 |
 | Piano and synth in one LLE run (SMP ring stays 0) | Mixed programs not comparable | `ns4-87q2` |
 | Piano To Rotary silent without `NS4_LLE_TO_ROTARY=1` | Rotor Clav, Rotor EP need the opt-in; the bus is not in the firmware routing | [lle-piano-to-rotary](lle-piano-to-rotary.md) |
-| SY / SMP rings drop half their frames; host scale unknown; three-zone program 1.7 semitones sharp | Levels and pitch are relative only | OQ89, OQ98, `ns4-7d2q` |
+| SMP ring: 2 of 4 units a pass at the default FX rate (all at `NS4_LLE_FX_FW_RATE=1`; the SY ring drops nothing since D1213); host scale unknown; the three-zone program's 1.7 semitones are most likely a 48 kHz read of a 43,402 Hz WAV | Levels are relative only | OQ89, OQ98, `ns4-7d2q` |
 | Live LLE: clock domains, inter-chip latency, message timing, DAC edge | Not a real time or absolute reference | `ns4-lla4` to `ns4-lla9` |
 
 ## 3. Needs a hardware recording (e)
 
-Organ and piano level at a known fader (OQ86); reverb tail and wet level; single-note B3 and percussion; Vox attack; arp gate length; sustain release timing; FM and WAVE programs; filter rows and HighPass drive; piano filters and panel wheel; effect cabinets. None blocks the porting in section 1.
+Organ and piano level at a known fader (OQ86); reverb tail and wet level; single-note B3 and percussion; Vox attack; arp gate length; sustain release timing; FM and WAVE programs; filter rows and HighPass drive; piano filters and panel wheel; effect cabinets. None blocks the porting in section 1. Ranked needs and candidate videos (judged from title and description only): [orchestration-notes-2026-12](orchestration-notes-2026-12.md) s5.
 
 ## 4. Closed since the previous list
 

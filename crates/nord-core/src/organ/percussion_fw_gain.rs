@@ -2,8 +2,8 @@
 //!
 //! Research: `docs/research/organ-percussion-oracle.md`, D289. The real ARM writes `DM 0xB44C0 = 0.7`
 //! (`0x3F333332`) when `kB3PercEnable` is on and `1.0` when it is off, Slow and Fast alike. A Soft
-//! level edit then writes `1.0` again (`docs/research/organ-percussion-soft-dry.md`); this default
-//! keeps 0.7 for Soft too, and `--b3-percussion-soft-dry on` follows the ARM. The B3
+//! level edit then writes `1.0` again (`docs/research/organ-percussion-soft-dry.md`), which the
+//! engine follows by default; `--legacy-b3-percussion-soft-dry` keeps 0.7 for Soft too. The B3
 //! processor `0x121E2B` on the firmware machine scales its whole output by that word: with the same
 //! key words the output of the enabled block is exactly 0.700000 of the disabled block's (test
 //! `organ::b3_bass_fw::perc_oracle`). The legacy native dip is `0.708` for Normal only and only
@@ -13,7 +13,7 @@ use super::{OrganLayer, OrganModel};
 
 /// VERIFIED: `f32::from_bits(0x3F333332)` = 0.7, the `DM 0xB44C0` the ARM sends with Normal
 /// percussion on (`organ/b3_perc_fw.rs::perc_block`, oracle ratio 0.700000 in `perc_oracle.rs`).
-/// Using it for Soft too is the kept default, not the ARM's word.
+/// Using it for Soft too is the legacy behaviour (`--legacy-b3-percussion-soft-dry`).
 pub(super) const PERC_ON_DRY_GAIN: f32 = 0.7;
 
 impl OrganLayer {
@@ -40,8 +40,9 @@ impl OrganLayer {
         self.percussion_b3_only
     }
 
-    /// Leaves the drawbars at full level with Soft percussion (`--b3-percussion-soft-dry`,
-    /// default off). VERIFIED (v1.66, run): the ARM ends a Soft level edit, and a program recall
+    /// Leaves the drawbars at full level with Soft percussion. On in the engine and in
+    /// `FirmwareOptions` by default (D1598a, `--legacy-b3-percussion-soft-dry`); off in a bare
+    /// layer. VERIFIED (v1.66, run): the ARM ends a Soft level edit, and a program recall
     /// with Soft, with `DM 0xB44C0 = 1.0`; only Normal leaves 0.7
     /// (`docs/research/organ-percussion-soft-dry.md`).
     pub fn set_percussion_soft_dry(&mut self, on: bool) {

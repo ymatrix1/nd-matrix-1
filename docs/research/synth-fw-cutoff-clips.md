@@ -105,3 +105,5 @@ Image directory and base EEPROM: [native-vs-lle-full-sound](native-vs-lle-full-s
 - Filter Bank Ld: band pass colour gap of 7 to 17 dB in every variant.
 - Ladder24 above 10 kHz at a 48 kHz host.
 - 80s Sci-Fi: level with drive and the makeup gain against the LLE, filtered against unfiltered.
+
+The last four were followed up on 2026-12-26: [synth-lane-phases](synth-lane-phases.md).

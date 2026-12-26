@@ -1,6 +1,6 @@
 ---
 # ns4-sy5d
-title: Make the five synth switches the default
+title: Make the approved synth switches the default
 status: completed
 type: task
 priority: high
@@ -16,7 +16,8 @@ parent: ns4-lle1
 The default synth sounds closer to the hardware clips.
 
 ## Acceptance Criteria
-- [x] The five are on by default with `--legacy-synth-*` opt-outs, covered by `--legacy-all`; `--synth-fw-cutoff` stays off
+- [x] fw-fm, filter-drive, lfo-unipolar and stage3 on by default with `--legacy-synth-*` opt-outs, covered by `--legacy-all`; `--synth-fw-cutoff` stays off
+- [x] unison-sync kept opt-in, reason recorded (synth-lane-phases)
 - [x] 384 program sweep before and after, per switch; opt-outs reproduce `main`
 - [x] Specs, decision, research note and golden hashes updated
 - [ ] Hardware levels of the programs that move (owner, not available here)
@@ -25,4 +26,4 @@ The default synth sounds closer to the hardware clips.
 `--synth-fw-cutoff`, `--synth-fm-unison`, `--synth-fm-phases`; tuning any constant.
 
 ## Summary of Changes
-Defaults and opt-outs in `render_opts*.rs` and `SynthLayer::new`; the GUI synth preset copies the five; tools and tests follow. Results: [synth-five-default-sweep](../docs/research/synth-five-default-sweep.md).
+Defaults and opt-outs in `render_opts*.rs` and `SynthLayer::new`; the GUI synth preset copies the four; tools and tests follow. Results: [synth-five-default-sweep](../docs/research/synth-five-default-sweep.md).

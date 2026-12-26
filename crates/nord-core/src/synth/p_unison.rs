@@ -1,5 +1,5 @@
 //! Unison on the firmware stage waves (opt-in `--synth-stage-unison`, OQ22,
-//! `docs/research/synth-stage-unison.md`).
+//! `docs/research/synth-stage-unison.md`). The lane phases across notes are in `lane_phases.rs`.
 //!
 //! The ARM writes Unison into the oscillator P block as two pending words: `a` (the weights of the
 //! two output lanes, and the gain) and `b` (the detune of the lanes and of a second oscillator).

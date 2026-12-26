@@ -28,6 +28,13 @@ use super::{OrganLayer, OrganModel, ToneWheelSource};
 /// Keys `24..=108` carry key-down words inside their sums (VERIFIED, research s7).
 const MIN_KEY: i32 = 24;
 const MAX_KEY: i32 = 108;
+/// The processor's swell word, and its value with the pedal fully open.
+///
+/// VERIFIED: the model install image holds `1.5 * swell_word(100)`, bit for bit (the pedal at
+/// boot); the LLE with CC 4 = 127 holds 1.5 (note 60, two factory programs,
+/// `docs/research/organ-farfisa-tab-law.md` section 5).
+const SWELL_AT: u32 = 0xC_2C40;
+const SWELL_OPEN: f32 = 1.5;
 /// ASSUMED: calls to keep running after the last key-up (about 0.46 s) before the stage idles.
 const RING_DOWN_CALLS: u32 = 10_000;
 
@@ -87,10 +94,12 @@ impl FarfisaKeys {
         if self.mask == Some(mask) {
             return;
         }
+        // the engine's pedal is neutral (open) on the level laws, not at the boot position
+        self.fw.write(SWELL_AT, SWELL_OPEN.to_bits());
         if let Some(tabs) = &self.tabs {
             tabs.words(mask, |a, v| self.fw.write(a, v));
-            self.mask = Some(mask);
         }
+        self.mask = Some(mask);
     }
 
     /// Key-down of `note` at the transposed `key` with the velocity gain `gain` (`0..=1`).
@@ -330,7 +339,16 @@ mod tests {
         let mut image = crate::organ::farfisa_fw::synthetic_image();
         let mut s = FarfisaKeys::new(&image);
         s.set_registration(&[8; 9]);
-        assert_eq!(s.mask, None, "no tables: the install registration stays");
+        assert_eq!(
+            s.mask,
+            Some(0x1FF),
+            "no tables: the install registration stays"
+        );
+        assert_eq!(
+            (SWELL_OPEN * crate::organ::output_level::swell_word(100)).to_bits(),
+            0x3F6E_0980,
+            "the image word is the boot pedal's"
+        );
         image.tabs = Some(crate::organ::farfisa_tabs::tests::synthetic_tables());
         let mut s = FarfisaKeys::new(&image);
         s.set_registration(&[8, 0, 0, 0, 0, 0, 0, 0, 0]);

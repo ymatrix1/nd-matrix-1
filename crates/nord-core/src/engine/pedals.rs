@@ -209,27 +209,34 @@ impl Stage4Engine {
     /// read by the engine wah and as the rate word of the firmware WAH). Event driven: a later
     /// edit of the PED POS control wins until the pedal moves again.
     ///
-    /// ASSUMED: the PED variation follows the Control Pedal (manual p.49 says "pedal"; the
-    /// Control Pedal is the continuous pedal that also drives the Morph, VERIFIED `Fnc_MIDIExpr`
-    /// = CC 11 in `docs/research/morph-fw-vs-native.md`). Confirm with an ARM run of CC 11 on a
-    /// type 9 program that reads the `c[-16]` position word of the WAH stage.
+    /// VERIFIED (ARM, OS v1.66, `tools/arm_wah_ped.py`): CC 11 writes the WAH rate word and
+    /// position of every unit, CC 4 writes neither. The engine scales by `/127`, the ARM position
+    /// word by `/128`.
     pub fn route_wah_pedal(&mut self) {
+        let seen = self.pedals.control_seen;
         for idx in 0..self.fx_chains.len() {
-            self.route_wah_pedal_chain(idx);
+            self.put_ped_wah(idx, !seen);
         }
     }
 
-    /// [`Self::route_wah_pedal`] for one chain: a preset or program load puts only the chains it
-    /// loaded at the pedal position, so a PED POS set by hand on another chain stays.
+    /// The position a preset or program load gives one chain it loaded, so a PED POS set by hand
+    /// on another chain stays. With `FirmwareFx::wah_ped_rest` it is the Rate knob, also after
+    /// the pedal has moved: the ARM sends the knob on a type select and a rate edit after CC 11
+    /// (VERIFIED, `tools/arm_wah_ped.py`); that a program load does the same is ASSUMED (no load
+    /// was run). Without the switch it is the Control Pedal value.
     pub fn route_wah_pedal_chain(&mut self, idx: usize) {
+        self.put_ped_wah(idx, true);
+    }
+
+    /// Puts chain `idx`, if it is a PED wah, at the Rate knob (`rest`, only with the switch) or at
+    /// the Control Pedal.
+    fn put_ped_wah(&mut self, idx: usize, rest: bool) {
         let pos = self.morph_controllers.control_pedal.clamp(0.0, 1.0);
-        let seen = self.pedals.control_seen;
         let fx = &mut self.fx_chains[idx];
         if fx.mod1_ped && fx.mod1_type == crate::fx::Mod1Type::Wah {
-            if seen || !fx.firmware_fx.wah_ped_rest {
+            if !(rest && fx.firmware_fx.wah_ped_rest) {
                 fx.mod1_ped_pos = pos;
             } else if let Some(rate) = fx.mod1_rate_raw {
-                // with the switch a pedal that never moved leaves the Rate knob position
                 fx.mod1_ped_pos = f32::from(rate) / 127.0;
             }
         }
