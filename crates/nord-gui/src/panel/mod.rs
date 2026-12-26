@@ -5,26 +5,21 @@
 //! (`bay_program`), piano model names (`piano_models`), and physical computer-keyboard input
 //! (`computer_kb`).
 
-#![allow(dead_code)]
-
 pub(crate) mod bay_program;
 pub mod computer_kb;
 pub mod computer_keys;
 pub(crate) mod kb_zone;
 mod organ_layer;
-pub(crate) mod piano_logic;
 mod piano_mirror;
 pub mod piano_models;
 mod preset_sync;
-pub(crate) mod section_edit;
 mod sound_names;
 mod state;
 pub mod ui_state;
 
 mod prelude {
     pub use super::state::Stage4PanelState;
-    pub use nord_core::organ::{OrganModel, RotarySpeed, ScannerMode};
-    pub use nord_core::piano::{PianoCategory, PianoTimbre, VelocityTouch};
+    pub use nord_core::organ::{RotarySpeed, ScannerMode};
 }
 
 pub mod ctl {

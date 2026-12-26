@@ -4,10 +4,7 @@
 //! of the control values. `emit_all` / `emit_osc` turn a copy into [`SynthParam`] writes; the
 //! defaults equal `SynthLayer::new` (see the test), so an untouched panel leaves sounds alone.
 
-use super::tables::{self, ANALOG, WAVE_TABLES};
-use crate::audio::SynthGroup;
-use nord_core::synth::{SynthOscMode, VaWaveform, PATTERN_PRESETS};
-use nord_core::synth_types::ArpMode;
+use nord_core::synth::{SynthOscMode, PATTERN_PRESETS};
 
 /// Attack / Decay / Release times in seconds.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -26,15 +23,6 @@ impl Default for Env {
             release: 0.25,
         }
     }
-}
-
-/// Time change of one envelope dial click.
-/// ASSUMED: +6 % per click (log scale); the hardware dial law is not measured.
-const ENV_STEP: f32 = 1.06;
-
-/// Move an envelope time by `steps` dial clicks (log scale, 0.5 ms .. 60 s).
-pub fn step_time(t: f32, steps: i32) -> f32 {
-    (t * ENV_STEP.powi(steps)).clamp(0.0005, 60.0)
 }
 
 /// Every control value of one Synth layer.
@@ -225,143 +213,6 @@ impl SynthLayerUi {
         }
     }
 
-    /// Number of categories of the current TYPE.
-    pub fn cat_count(&self) -> u8 {
-        match self.wave_type {
-            1 | 2 => tables::FM_GROUPS,
-            3 => WAVE_TABLES.len() as u8,
-            _ => ANALOG.len() as u8,
-        }
-    }
-
-    /// Number of waveforms in the current category (FM: partials or pitches).
-    pub fn wave_count(&self) -> u8 {
-        match self.wave_type {
-            1 => tables::HARMONIC_COUNT,
-            2 => tables::INHARMONIC_COUNT,
-            3 => WAVE_TABLES[usize::from(self.wave_cat) % WAVE_TABLES.len()]
-                .waves
-                .len() as u8,
-            _ => ANALOG[usize::from(self.wave_cat) % ANALOG.len()]
-                .waves
-                .len() as u8,
-        }
-    }
-
-    /// Engine waveform of the ANALOG selection (`Saw` outside the ANALOG type).
-    pub fn va_waveform(&self) -> VaWaveform {
-        self.analog_entry().map_or(VaWaveform::Saw, |e| e.wave)
-    }
-
-    /// Selected ANALOG entry, `None` for the other TYPEs.
-    pub fn analog_entry(&self) -> Option<tables::WaveEntry> {
-        if self.wave_type != 0 {
-            return None;
-        }
-        let cat = &ANALOG[usize::from(self.wave_cat) % ANALOG.len()];
-        cat.waves.get(usize::from(self.wave_idx)).copied()
-    }
-
-    /// Category name shown on the middle dial.
-    pub fn cat_name(&self) -> String {
-        match self.wave_type {
-            1 | 2 => tables::fm_cat_name(self.wave_type, self.fm_algo),
-            3 => WAVE_TABLES[usize::from(self.wave_cat) % WAVE_TABLES.len()]
-                .name
-                .to_string(),
-            _ => ANALOG[usize::from(self.wave_cat) % ANALOG.len()]
-                .name
-                .to_string(),
-        }
-    }
-
-    /// Waveform name shown on the right dial (`~` marks a nearest-shape stand-in).
-    pub fn wave_name(&self) -> String {
-        match self.wave_type {
-            1 => format!("P {}", tables::harmonic_partial(self.wave_idx)),
-            2 => format!("{:+} st", tables::inharmonic_semitones(self.wave_idx)),
-            3 => WAVE_TABLES[usize::from(self.wave_cat) % WAVE_TABLES.len()]
-                .waves
-                .get(usize::from(self.wave_idx))
-                .map_or(String::new(), |e| e.name.to_string()),
-            _ => self.analog_entry().map_or(String::new(), |e| {
-                let prefix = ANALOG[usize::from(self.wave_cat) % ANALOG.len()].prefix;
-                format!("{prefix}{}{}", e.name, if e.exact { "" } else { " ~" })
-            }),
-        }
-    }
-
-    /// Wavetable index of the WAVE type selection.
-    pub fn table_index(&self) -> u8 {
-        tables::table_flat_index(self.wave_cat, self.wave_idx)
-    }
-
-    /// Pitch plus fine tune in cents.
-    pub fn pitch_cents(&self) -> f32 {
-        f32::from(self.pitch_semi) * 100.0 + f32::from(self.fine_cents)
-    }
-
-    /// Engine arpeggiator mode of the current RUN / mode / direction selection.
-    pub fn arp_engine_mode(&self) -> ArpMode {
-        if !self.arp_run {
-            return ArpMode::Off;
-        }
-        match self.arp_kind {
-            1 => ArpMode::Poly,
-            2 => ArpMode::Gate,
-            _ => match self.arp_dir {
-                1 => ArpMode::Down,
-                2 => ArpMode::UpDown,
-                3 => ArpMode::Random,
-                _ => ArpMode::Up,
-            },
-        }
-    }
-
-    /// GROUP: take the values of settings group `g` from `src`.
-    pub fn copy_group_from(&mut self, src: &SynthLayerUi, g: SynthGroup) {
-        match g {
-            SynthGroup::Filter => {
-                self.filter_type = src.filter_type;
-                self.kb_track = src.kb_track;
-                self.drive = src.drive;
-                self.cutoff_hz = src.cutoff_hz;
-                self.resonance = src.resonance;
-                self.filter_env_amt = src.filter_env_amt;
-                self.filter_env = src.filter_env;
-                self.filter_vel = src.filter_vel;
-            }
-            SynthGroup::Lfo => {
-                self.lfo_shape = src.lfo_shape;
-                self.lfo_dest = src.lfo_dest;
-                self.lfo_rate_hz = src.lfo_rate_hz;
-                self.lfo_amt = src.lfo_amt;
-                self.lfo_sync = src.lfo_sync;
-                self.lfo_div = src.lfo_div;
-            }
-            SynthGroup::Arp => {
-                self.arp_run = src.arp_run;
-                self.arp_kind = src.arp_kind;
-                self.arp_dir = src.arp_dir;
-                self.arp_range = src.arp_range;
-                self.gate_env = src.gate_env;
-                self.arp_rate = src.arp_rate;
-                self.arp_sync = src.arp_sync;
-                self.arp_div = src.arp_div;
-                self.pattern_on = src.pattern_on;
-                self.pattern_preset = src.pattern_preset;
-                self.kb_sync = src.kb_sync;
-                self.zigzag = src.zigzag;
-                self.pattern_len = src.pattern_len;
-                self.pattern_custom = src.pattern_custom;
-                self.step_gate = src.step_gate;
-                self.step_tie = src.step_tie;
-                self.step_accent = src.step_accent;
-                self.step_pan = src.step_pan;
-            }
-        }
-    }
-
     /// Drive step (`0..=3`) as the engine's `0..=1` value.
     pub fn drive_value(&self) -> f32 {
         f32::from(self.drive.min(3)) / 3.0
@@ -382,56 +233,5 @@ mod tests {
         assert_eq!(u.osc_mode(), SynthOscMode::Wavetable);
         u.sample_mode = true;
         assert_eq!(u.osc_mode(), SynthOscMode::Sample);
-    }
-
-    #[test]
-    fn arp_engine_mode_combines_run_kind_and_direction() {
-        let mut u = SynthLayerUi::default();
-        assert_eq!(u.arp_engine_mode(), ArpMode::Off);
-        u.arp_run = true;
-        assert_eq!(u.arp_engine_mode(), ArpMode::Up);
-        u.arp_dir = 3;
-        assert_eq!(u.arp_engine_mode(), ArpMode::Random);
-        u.arp_kind = 2;
-        assert_eq!(u.arp_engine_mode(), ArpMode::Gate);
-        u.arp_kind = 1;
-        assert_eq!(u.arp_engine_mode(), ArpMode::Poly);
-    }
-
-    #[test]
-    fn envelope_steps_are_logarithmic_and_clamped() {
-        assert!(step_time(0.1, 1) > 0.1);
-        assert!(step_time(0.1, -1) < 0.1);
-        assert_eq!(step_time(0.1, 10_000), 60.0);
-        assert_eq!(step_time(0.1, -10_000), 0.0005);
-    }
-
-    #[test]
-    fn names_mark_standins_and_report_fm_values() {
-        let mut u = SynthLayerUi {
-            wave_cat: 7,
-            wave_idx: 0,
-            ..SynthLayerUi::default()
-        };
-        assert_eq!(u.wave_name(), "Pink Noise ~");
-        u.wave_type = 1;
-        u.wave_idx = 1;
-        assert_eq!(u.wave_name(), "P 1");
-        u.wave_type = 2;
-        u.wave_idx = 12;
-        assert_eq!(u.wave_name(), "+0 st");
-        u.wave_type = 3;
-        u.wave_cat = 2;
-        u.wave_idx = 3;
-        assert_eq!(
-            u.table_index(),
-            15,
-            "6 + 6 waves before DIGITAL, then wave 3"
-        );
-        assert_eq!(u.wave_name(), "5th Spectra");
-        assert_eq!(u.cat_name(), "DIGITAL");
-        u.wave_type = 2;
-        u.fm_algo = 1;
-        assert_eq!(u.cat_name(), "INHARMONIC B");
     }
 }

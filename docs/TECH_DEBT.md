@@ -33,7 +33,7 @@ This document tracks deliberate trade-offs, structural compromises, temporary wo
 | **TD-25** | `crates/nord-tools/src/bin/lle_engine_run.rs` (453 lines, was 476; tests and the tier options moved to `lle_engine_run/`), `crates/nord-lle/src/engine_tests.rs` (441) | Low | Two `ns4-lle5` files are over the 400-line rule ([code-structure](../.agents/rules/code-structure.md)); the excess is the CLI report and the engine's fake-chip and real-core tests | next change to the LLE engine or its CLI | Open |
 | **TD-26** | `crates/nord-lle` (`tier_chips.rs`, `node.rs`) | Low | The tier-capable chips copy the 10 lines of `nord_sharc::runner::lle_system::wrap_node` (a `Box<dyn BusNode>` hides the pass engine), and `TierNode`'s `Body::Other(Box<dyn BusNode>)` is not `Send` | when `load.rs` is free (`lle4-audio`) and before a threaded bus needs `BusNode + Send` | Open |
 | **TD-35** | `crates/nord-gui/src/panel` (`bay_effects/`, `bay_master/`, `bay_synth/`) | Low | Uncompiled classic-panel directories, deleted with `StateEcho` and the `SynthUi` SOLO flag | done | Closed |
-| **TD-37** | `crates/nord-gui/src/panel` (`ui_state/` and others) | Low | Compiled code that only the classic panel drove: no production caller since it was removed | next GUI cleanup | Open |
+| **TD-37** | `crates/nord-gui/src/panel` (`ui_state/` and others) | Low | Compiled code that only the classic panel drove: no production caller since it was removed | next GUI cleanup | Closed |
 | **TD-38** | `crates/nord-plugin/tests` (allocation counters) | Low | FX worker threads are not counted by the per-thread counting allocators | next plugin test work | Open |
 
 ---
@@ -193,11 +193,10 @@ This document tracks deliberate trade-offs, structural compromises, temporary wo
 
 ### TD-37: Classic-Panel Input Model Still Compiled
 
-- **Description:** `panel/mod.rs` allows `dead_code`, and the `pub` `ui_state` types hide unused methods. Temporarily dropping the allow and narrowing `ui_state` to `pub(crate)` shows that most `SynthUi` and `FxUi` input logic (button presses, dials, knobs, FX edits, their tables) has no production caller. The same check flags items in `piano_logic.rs`, `organ_layer.rs`, `section_edit.rs`, `kb_zone.rs` and `bay_program/`.
-- **Callers outside `nord-gui`:** `nord-plugin/src/editor/section_edit_tests.rs` uses `SynthUi::knob_input` and `FxUi::after_edit`.
-- **Impact:** Tests on this code pass without covering anything the app does.
-- **Remediation Plan:** delete the unreachable code and its tests, rewrite or drop the two plugin tests, and update the `ui:` bindings in [control-inventory](specs/control-inventory.md).
-- **Status:** Open.
+- **Description:** `panel/mod.rs` allowed `dead_code`, and the `pub` `ui_state` types hid unused methods.
+- **Resolved:** the unreachable items and their tests are deleted, the module-wide `allow(dead_code)` is gone, and `control-inventory.md` no longer cites the removed proofs. Found by narrowing every `pub` item of `panel/` to `pub(crate)` for one build.
+- **Left:** `pub` data fields that production code writes but nothing reads (mostly in `ProgramUi`, `PianoUi`, `SynthUi`), and enum variants nothing constructs.
+- **Status:** Closed.
 
 ---
 

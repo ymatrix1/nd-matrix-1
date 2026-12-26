@@ -9,12 +9,6 @@
 
 use crate::panel::ui_state::ProgramUi;
 
-/// How long a toast stays on the OLED, and how long an `Are you sure?` stays armed.
-///
-/// ASSUMED: 2000 ms, the same lifetime as every other emulator message; the firmware timing is
-/// not measured (needs the ARM display path, bean `ns4-2gdc`).
-pub const TOAST_MS: u32 = 2000;
-
 /// The argument the firmware passes for `%c` in `%c Memory Protected`: the code-point `0x89`.
 ///
 /// VERIFIED: `mov r3, #0x89` before `bl 0xC0257AD4` at `0xC003D32C` (Swap, string `0xC02837FC`) and
@@ -66,7 +60,6 @@ impl FwMessage {
             Self::MemoryProtected => "Memory Protected",
         }
     }
-
     /// File offset of the string in `bank0_CODE.bin`. For `MemoryProtected` it is the offset of
     /// `%c Memory Protected`, whose text starts 3 bytes later.
     ///
@@ -135,21 +128,6 @@ impl ProgramUi {
             self.message = None;
         }
     }
-
-    /// Two-press confirmation: the first press shows `Are you sure?` and arms `what` for
-    /// [`TOAST_MS`]; the same action pressed again while armed returns `true` and disarms.
-    pub fn confirm(&mut self, what: Confirm) -> bool {
-        let armed = self
-            .confirming
-            .is_some_and(|(w, until)| w == what && self.now_ms < until);
-        if armed {
-            self.confirming = None;
-            return true;
-        }
-        self.confirming = Some((what, self.now_ms.saturating_add(TOAST_MS)));
-        self.show(FwMessage::AreYouSure);
-        false
-    }
 }
 
 #[cfg(test)]
@@ -166,18 +144,6 @@ mod tests {
     }
 
     #[test]
-    fn toast_lifetime_follows_the_injected_frame_clock() {
-        let mut u = ProgramUi::default();
-        u.now_ms = 1000;
-        u.show(FwMessage::Pasted);
-        assert_eq!(u.message, Some(("Pasted".to_string(), 1000 + TOAST_MS)));
-        u.begin_frame(1000 + TOAST_MS - 1, &[false; 128], "A:11", "t");
-        assert!(u.message.is_some(), "still up one ms before the end");
-        u.begin_frame(1000 + TOAST_MS, &[false; 128], "A:11", "t");
-        assert!(u.message.is_none(), "gone at the end time");
-    }
-
-    #[test]
     fn wait_does_not_hide_other_messages_and_clears_only_itself() {
         let mut u = ProgramUi::default();
         u.show_wait();
@@ -189,60 +155,5 @@ mod tests {
         assert_eq!(u.message.as_ref().unwrap().0, "Piano not found");
         u.clear_wait();
         assert!(u.message.is_some(), "another message stays");
-    }
-
-    #[test]
-    fn paste_and_swap_flows_show_the_firmware_messages() {
-        use crate::audio::CopyItem;
-        use crate::panel::bay_program::model::Screen;
-        let mut u = ProgramUi::default();
-        u.screen = Screen::Paste;
-        u.soft_down(2);
-        assert_eq!(u.message.as_ref().unwrap().0, "Nothing to Swap with");
-        u.soft_down(1);
-        assert_eq!(u.message.as_ref().unwrap().0, "Nothing to Paste");
-        u.copied = Some(CopyItem::Layer(u.focus));
-        u.screen = Screen::Paste;
-        u.soft_down(1);
-        assert_eq!(u.message.as_ref().unwrap().0, "Pasted");
-        u.screen = Screen::Paste;
-        u.soft_down(2);
-        assert_eq!(u.message.as_ref().unwrap().0, "Swapped");
-    }
-
-    #[test]
-    fn pasting_a_program_under_memory_protect_is_refused_on_two_lines() {
-        use crate::audio::CopyItem;
-        use crate::panel::bay_program::model::Screen;
-        let mut u = ProgramUi::default();
-        u.copied = Some(CopyItem::Program);
-        u.menu.set_memory_protect(true);
-        u.screen = Screen::Paste;
-        assert!(u.soft_down(1).is_empty(), "nothing reaches the engine");
-        assert_eq!(
-            u.message.as_ref().unwrap().0,
-            "Unable to Paste
-Memory Protected"
-        );
-        u.menu.set_memory_protect(false);
-        u.screen = Screen::Paste;
-        assert_eq!(u.soft_down(1).len(), 1);
-        assert_eq!(u.message.as_ref().unwrap().0, "Pasted");
-    }
-
-    #[test]
-    fn confirm_needs_a_second_press_inside_the_window() {
-        let mut u = ProgramUi::default();
-        u.now_ms = 100;
-        assert!(!u.confirm(Confirm::ResetAllSettings));
-        assert_eq!(u.message.as_ref().unwrap().0, "Are you sure?");
-        u.now_ms = 100 + TOAST_MS - 1;
-        assert!(u.confirm(Confirm::ResetAllSettings));
-        assert!(!u.confirm(Confirm::ResetAllSettings), "disarmed after use");
-        u.now_ms = 100 + 2 * TOAST_MS + 5;
-        assert!(
-            !u.confirm(Confirm::ResetAllSettings),
-            "expired window re-arms"
-        );
     }
 }

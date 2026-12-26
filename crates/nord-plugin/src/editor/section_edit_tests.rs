@@ -1,8 +1,6 @@
-//! SECTION EDIT (manual p.43) in the plugin editor. The editor draws the same panel as the
-//! standalone app, so the panel itself fans an edit out to every layer of the section and the
-//! sink then writes each layer's host parameter (the same fan-out as `SynthTarget::All`). These
-//! tests latch Section Edit in the editor's own panel state, send the edits the panel produces
-//! through `draw_editor` and check the host writes of all layers.
+//! SECTION EDIT (manual p.43) in the plugin editor: an edit that reaches every layer of a section
+//! writes each layer's host parameter. These tests send such edits through `draw_editor` and check
+//! the host writes of all layers. The Modern UI has no control that latches Section Edit.
 
 use super::draw::{draw_editor, EditorState, DEFAULT_SIZE};
 use super::index::ParamIndex;
@@ -12,8 +10,7 @@ use super::write::{ParamWrite, ParamWriter};
 use crate::params::Stage4Params;
 use nih_plug_egui::{egui, EguiState};
 use nord_gui::audio::{AudioCommand, OrganEdit, PianoEdit};
-use nord_gui::panel::ui_state::{fx::Unit, FxUi, Knob, SynthUi};
-use nord_panel::behaviour::Trigger;
+use nord_gui::panel::ui_state::{fx::Unit, FxUi};
 use std::sync::Arc;
 
 struct Shared<'a>(&'a mut Recorder);
@@ -52,44 +49,6 @@ fn layers_of(writes: &[ParamWrite], family: &str) -> Vec<u8> {
         .collect();
     v.sort_unstable();
     v
-}
-
-#[test]
-fn the_editor_frame_hands_the_latch_to_every_bay() {
-    let mut st = editor();
-    frame(&mut st);
-    assert!(!st.panel.synth_ui.section_edit && !st.panel.fx_ui.section_edit);
-    st.panel
-        .program_ui
-        .activate("program.section_edit", Trigger::Latch);
-    frame(&mut st);
-    assert!(st.panel.synth_ui.section_edit);
-    assert!(st.panel.fx_ui.section_edit);
-}
-
-#[test]
-fn a_synth_edit_with_section_edit_writes_all_three_layers() {
-    let mut st = editor();
-    let mut ui = SynthUi::new();
-    ui.section_edit = true;
-    ui.knob_input(Knob::Glide, 0.5);
-    for e in ui.take_edits() {
-        st.handle.send_command(AudioCommand::Synth(e));
-    }
-    let writes = frame(&mut st);
-    let layers = layers_of(&writes, "synthx_glide");
-    assert_eq!(layers, [1, 2, 3], "{writes:?}");
-}
-
-#[test]
-fn a_synth_edit_without_section_edit_writes_the_focused_layer() {
-    let mut st = editor();
-    let mut ui = SynthUi::new();
-    ui.knob_input(Knob::Glide, 0.5);
-    for e in ui.take_edits() {
-        st.handle.send_command(AudioCommand::Synth(e));
-    }
-    assert_eq!(layers_of(&frame(&mut st), "synthx_glide"), [1]);
 }
 
 #[test]

@@ -5,7 +5,6 @@ use super::*;
 use crate::panel::bay_program::store::{ProgLoc, UserProgram};
 use nord_core::cbin::CbinKind;
 use nord_core::engine::Stage4Engine;
-use nord_core::library_ops::{OrganizeOp, OrganizeUndo};
 
 fn prog(bank: u16, loc: u16, tempo: f32) -> Vec<u8> {
     let mut p = ProgramDecoded::default();
@@ -100,56 +99,6 @@ fn an_untouched_library_exports_a_byte_identical_copy() {
     assert_eq!(
         std::fs::read(dir.join("in.ns4b")).unwrap(),
         std::fs::read(dst).unwrap()
-    );
-}
-
-#[test]
-fn swap_move_and_clear_rewrite_only_the_moved_entries() {
-    let (mut state, dir, mut lib) = open();
-    let mut undo = OrganizeUndo::default();
-    // Swap Alpha <-> Beta, move Gamma (B:11) into the empty A:14.
-    assert!(lib.organize(&mut undo, OrganizeOp::Swap, loc("A:11"), loc("A:12")));
-    assert!(lib.organize(&mut undo, OrganizeOp::Swap, loc("B:11"), loc("A:14")));
-    state.export_path = dir.join("out.ns4b").display().to_string();
-    let msg = state.export_backup(&lib).unwrap();
-    assert!(
-        msg.contains("1 added") && msg.contains("1 removed"),
-        "{msg}"
-    );
-
-    let (before, after) = (
-        entries(&dir.join("in.ns4b")),
-        entries(&dir.join("out.ns4b")),
-    );
-    for n in [
-        "meta.xml",
-        "Piano/Grand/Big.npno",
-        "Live/Bank 1/Live 0.ns4l",
-        "Live/Bank 1/Live 3.ns4l",
-    ] {
-        assert_eq!(
-            get(&before, n),
-            get(&after, n),
-            "{n} must stay byte-identical"
-        );
-    }
-    let header = |e: &[(String, Vec<u8>)], n: &str| CbinFile::parse(get(e, n)).unwrap().header;
-    assert_eq!(
-        header(&after, "Program/Bank A/Alpha.ns4p").location_index,
-        1
-    );
-    assert_eq!(header(&after, "Program/Bank A/Beta.ns4p").location_index, 0);
-    let g = header(&after, "Program/Bank A/Gamma.ns4p");
-    assert_eq!((g.bank_index, g.location_index), (0, 3));
-    assert!(after.iter().all(|(n, _)| n != "Program/Bank B/Gamma.ns4p"));
-    // The payloads did not change, only the header locations.
-    assert_eq!(
-        tempo_of(get(&after, "Program/Bank A/Gamma.ns4p")),
-        120.0_f32
-    );
-    assert_eq!(
-        tempo_of(get(&after, "Program/Bank A/Alpha.ns4p")),
-        100.0_f32
     );
 }
 

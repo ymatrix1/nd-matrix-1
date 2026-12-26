@@ -2,7 +2,6 @@
 
 use super::super::support::build_synthetic_zip_stored;
 use super::*;
-use nord_core::library_ops::{OrganizeOp, OrganizeUndo};
 
 /// A valid empty preset file of `section` at `(bank, loc)`; `tag` marks the payload.
 fn preset(section: PresetSection, bank: u16, loc: u16, tag: u8) -> Vec<u8> {
@@ -68,7 +67,6 @@ fn the_preset_layout_comes_from_the_entry_headers() {
     let (state, _, lib) = open();
     assert_eq!(state.preset_slots.len(), 3);
     assert_eq!(lib.presets.entry_at(PresetSection::Organ, 1), Some(OB));
-    assert_eq!(lib.presets.count(PresetSection::Piano), 0);
 }
 
 #[test]
@@ -76,51 +74,6 @@ fn an_untouched_preset_library_adds_no_edits() {
     let (mut state, dir, lib) = open();
     let msg = state.export_backup(&lib).unwrap();
     assert!(msg.contains("0 replaced"), "{msg}");
-    assert_eq!(
-        std::fs::read(dir.join("in.ns4b")).unwrap(),
-        std::fs::read(default_export_path(&dir.join("in.ns4b"))).unwrap()
-    );
-}
-
-#[test]
-fn a_swap_rewrites_only_the_two_preset_headers_and_move_to_another_bank_renames() {
-    let (mut state, dir, mut lib) = open();
-    let mut undo = OrganizeUndo::default();
-    let o = PresetSection::Organ;
-    assert!(lib.presets.organize(&mut undo, o, OrganizeOp::Swap, (0, 1)));
-    // Synth: move Gamma from 1:01 to 2:03 (bank 2 is a new folder).
-    let mut undo = OrganizeUndo::default();
-    assert!(lib
-        .presets
-        .organize(&mut undo, PresetSection::Synth, OrganizeOp::Move, (0, 66)));
-    state.export_path = dir.join("out.ns4b").display().to_string();
-    state.export_backup(&lib).unwrap();
-
-    let (src, out) = (dir.join("in.ns4b"), dir.join("out.ns4b"));
-    // Alpha now sits at location 1 and Beta at 0, payload bytes (tags) unchanged.
-    assert_eq!(header(&out, OA), (0, 1, 1));
-    assert_eq!(header(&out, OB), (0, 0, 2));
-    assert_eq!(header(&out, "Synth Preset/Bank 2/Gamma.ns4y"), (1, 2, 3));
-    let after = Ns4BackupArchive::open(&out).unwrap();
-    assert!(after.entries().iter().all(|e| e.name != SG));
-    for n in ["meta.xml", "Piano/Grand/Big.npno"] {
-        let a = Ns4BackupArchive::open(&src).unwrap();
-        assert_eq!(
-            a.read_entry_from_file(&src, n).unwrap(),
-            after.read_entry_from_file(&out, n).unwrap(),
-            "{n}"
-        );
-    }
-}
-
-#[test]
-fn undo_before_export_leaves_the_archive_identical() {
-    let (mut state, dir, mut lib) = open();
-    let mut undo = OrganizeUndo::default();
-    let o = PresetSection::Organ;
-    lib.presets.organize(&mut undo, o, OrganizeOp::Swap, (0, 1));
-    assert!(lib.presets.undo_organize(&mut undo, o));
-    state.export_backup(&lib).unwrap();
     assert_eq!(
         std::fs::read(dir.join("in.ns4b")).unwrap(),
         std::fs::read(default_export_path(&dir.join("in.ns4b"))).unwrap()

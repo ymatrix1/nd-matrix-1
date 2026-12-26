@@ -170,6 +170,8 @@ Wording: page titles, item labels and enum choices were checked against the stri
 
 ### 5.1 Menu screens in the Program bay
 
+**Removed code (TD-37).** The classic-panel button, dial and screen flows described in this section and in 5.x (menu screens, STORE, Organize, Preset Library browse and store) had no caller and were deleted. The data models remain (`MenuUi` values, `UserLibrary`, `PresetLibrary`). The text below records the behaviour to rebuild; the file names it cites may no longer hold it.
+
 Shift+Program 1..8 opens the menu on the Program OLED (`panel/bay_program/menu_screen.rs`, state in `panel/ui_state/menu.rs` as `MenuUi`, behaviour in `bay_program/menu_actions.rs`). Layout: title line, `n/N <page title>`, then one row per item (`>` marks the focus) with its value. PAGE-/PAGE+ (and BANK) step pages and stop at the ends; Program 1-4 are soft buttons that focus an item (an `Action` item runs); on a page with more than four items (Output pages 2 and 5) soft 1-3 are items and soft 4 is `More`. The PROGRAM dial steps the focused item (toggle follows the sign, enum and int clamp, float snaps to its step grid). Shift/Exit leaves; values stay in `ProgramUi::menu`.
 
 | Binding | Behaviour |

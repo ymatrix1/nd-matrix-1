@@ -59,30 +59,6 @@ impl ClockUi {
         self.bpm = (60_000.0 / avg).clamp(BPM_RANGE.0, BPM_RANGE.1);
         Some(self.bpm)
     }
-
-    /// Follows the engine clock: `step` is the sixteenth `0..=3` inside the current beat
-    /// (`Telemetry::arp_step`); a step that falls back (3 to 0) is the next beat. `None` (no
-    /// engine) keeps the beat.
-    ///
-    /// ASSUMED: the real unit counts beats of a bar (four boxes); the engine publishes no beat
-    /// counter, so the beat is counted here from the wraps of the step, which a frame rate above
-    /// 20 Hz sees at every tempo of 30 to 300 BPM.
-    pub fn observe_step(&mut self, step: Option<u8>) {
-        if let (Some(last), Some(now)) = (self.last_step, step) {
-            if now < last {
-                self.beat = (self.beat + 1) % 4;
-            }
-        }
-        self.last_step = step.or(self.last_step);
-    }
-
-    /// Dial turned by `delta` steps of 1 BPM.
-    pub fn dial(&mut self, delta: i32) -> f32 {
-        self.bpm = (self.bpm + delta as f32)
-            .round()
-            .clamp(BPM_RANGE.0, BPM_RANGE.1);
-        self.bpm
-    }
 }
 
 /// TRANSP ON/SET state (manual p.40): +/-6 semitones, per program.
@@ -92,47 +68,9 @@ pub struct TransposeUi {
     pub semitones: i8,
 }
 
-impl TransposeUi {
-    /// Semitones the engine should use (0 while off).
-    pub fn effective(&self) -> i8 {
-        if self.on {
-            self.semitones
-        } else {
-            0
-        }
-    }
-
-    /// Press: switch on/off. Switching on with 0 semitones keeps the LED lit, as hardware does.
-    pub fn toggle(&mut self) {
-        self.on = !self.on;
-    }
-
-    /// Dial while the set screen is open: also switches the transposition on.
-    pub fn dial(&mut self, delta: i32) {
-        let r = i32::from(nord_core::engine::TRANSPOSE_RANGE);
-        self.semitones = (i32::from(self.semitones) + delta).clamp(-r, r) as i8;
-        self.on = true;
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_beat_counts_the_wraps_of_the_engine_step() {
-        let mut c = ClockUi::default();
-        for step in [0, 1, 2, 3, 0, 1] {
-            c.observe_step(Some(step));
-        }
-        assert_eq!(c.beat, 1, "3 to 0 is the next beat");
-        c.observe_step(None);
-        assert_eq!(c.beat, 1, "no engine keeps the beat");
-        for step in [2, 3, 0, 3, 0, 3, 0] {
-            c.observe_step(Some(step));
-        }
-        assert_eq!(c.beat, 0, "four wraps come back to the first box");
-    }
 
     #[test]
     fn four_taps_at_500_ms_make_120_bpm() {
@@ -156,29 +94,5 @@ mod tests {
             None,
             "restarted: one tap only"
         );
-    }
-
-    #[test]
-    fn tempo_is_clamped_and_taps_keep_refining() {
-        let mut c = ClockUi::default();
-        for i in 0..12 {
-            c.tap(i * 100); // 600 bpm requested
-        }
-        assert_eq!(c.bpm, BPM_RANGE.1);
-        assert_eq!(c.dial(-1000), BPM_RANGE.0);
-        assert_eq!(c.dial(1), 31.0);
-    }
-
-    #[test]
-    fn transpose_toggles_and_clamps_to_six() {
-        let mut t = TransposeUi::default();
-        assert_eq!(t.effective(), 0);
-        t.dial(20);
-        assert_eq!((t.semitones, t.on), (6, true));
-        assert_eq!(t.effective(), 6);
-        t.toggle();
-        assert_eq!(t.effective(), 0);
-        t.dial(-50);
-        assert_eq!(t.semitones, -6);
     }
 }

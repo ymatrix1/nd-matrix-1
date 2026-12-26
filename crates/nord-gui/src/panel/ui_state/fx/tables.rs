@@ -72,9 +72,6 @@ pub const REVERB: [Choice<ReverbModel>; 6] = [
     ok("CATH", ReverbModel::Cathedral),
 ];
 
-/// Index of the first reverb type with CHORALE instead of VARIATION.
-pub const REVERB_CHORALE_FROM: usize = 3;
-
 /// Index of `Stage`, the engine default reverb.
 pub const REVERB_DEFAULT: usize = 3;
 
@@ -88,15 +85,6 @@ pub const MST_LABELS: [&str; 18] = [
 pub fn mst_beats(idx: usize) -> Option<f32> {
     idx.checked_sub(1)
         .and_then(|i| DELAY_SYNC_BEATS.get(i).copied())
-}
-
-/// First selectable LED after `from` (wrapping); stays put when nothing else is available.
-pub fn next_supported<T: Copy>(table: &[Choice<T>], from: usize) -> usize {
-    let n = table.len();
-    (1..=n)
-        .map(|k| (from + k) % n)
-        .find(|&i| table[i].engine.is_some())
-        .unwrap_or(from)
 }
 
 #[cfg(test)]
@@ -146,48 +134,5 @@ mod tests {
         assert_eq!(mst_beats(18), None);
         assert_eq!(MST_LABELS[1], "1/2");
         assert_eq!(MST_LABELS[17], "1/64");
-    }
-
-    #[test]
-    fn selectors_cycle_through_all_six_types_and_wrap() {
-        fn walk<T: Copy>(t: &[Choice<T>]) -> (Vec<usize>, usize) {
-            let (mut seen, mut i) = (Vec::new(), 0);
-            for _ in 0..6 {
-                seen.push(i);
-                i = next_supported(t, i);
-            }
-            (seen, i)
-        }
-        for (seen, end) in [walk(&MOD1), walk(&MOD2)] {
-            assert_eq!(seen, [0, 1, 2, 3, 4, 5]);
-            assert_eq!(end, 0, "wraps back to the first LED");
-        }
-        assert_eq!(next_supported(&MOD1, 2), 3, "RM -> A-WAH");
-        assert_eq!(next_supported(&MOD1, 4), 5, "WAH -> PUMP");
-        assert_eq!(next_supported(&MOD2, 3), 4, "VIBE -> ENS");
-        assert_eq!(next_supported(&REVERB, 5), 0);
-    }
-
-    #[test]
-    fn cycling_skips_a_type_the_engine_lacks() {
-        let t = [ok("A", 1u8), missing_for_test("B"), ok("C", 3u8)];
-        assert_eq!(next_supported(&t, 0), 2);
-        assert_eq!(next_supported(&t, 2), 0);
-        let none = [missing_for_test("X"), missing_for_test("Y")];
-        assert_eq!(next_supported(&none, 1), 1, "stays put");
-    }
-
-    fn missing_for_test(label: &'static str) -> Choice<u8> {
-        Choice {
-            label,
-            engine: None,
-            missing: "test",
-        }
-    }
-
-    #[test]
-    fn chorale_split_matches_the_manual() {
-        assert_eq!(REVERB[REVERB_CHORALE_FROM].label, "STAGE");
-        assert_eq!(REVERB[REVERB_DEFAULT].engine, Some(ReverbModel::Stage));
     }
 }

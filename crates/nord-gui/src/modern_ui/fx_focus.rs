@@ -70,12 +70,4 @@ mod tests {
             }
         }
     }
-
-    #[test]
-    fn disagrees_with_the_classic_slot_for_the_synth_tab() {
-        // The classic panel reads focus 2 as Synth A too, but 3 and 4 as Synth B / C.
-        use crate::panel::ui_state::fx::slot_for;
-        assert_eq!(slot_for(2, false), usize::from(modern_fx_slot(2, false)));
-        assert_ne!(slot_for(3, false), usize::from(modern_fx_slot(3, false)));
-    }
 }

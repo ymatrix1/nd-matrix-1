@@ -5,42 +5,12 @@
 
 use nord_core::piano::PianoCategory;
 use nord_panel::behaviour::ButtonTracker;
-use std::sync::OnceLock;
-
-static UNSUPPORTED: OnceLock<Vec<String>> = OnceLock::new();
-
-/// The inventory still lists `id` as `Unsupported` (no engine feature behind it).
-pub fn inventory_unsupported(id: &str) -> bool {
-    UNSUPPORTED
-        .get_or_init(|| {
-            nord_panel::all_controls()
-                .iter()
-                .filter(|c| matches!(c.binding, nord_panel::Binding::Unsupported(_)))
-                .map(|c| c.id.clone())
-                .collect()
-        })
-        .iter()
-        .any(|x| x == id)
-}
 
 /// Number of piano layers (A, B).
 pub const LAYERS: usize = 2;
 
 /// Gesture trackers, one per button that distinguishes tap / hold.
 pub mod slot {
-    pub const ON: usize = 0;
-    pub const LAYER_A: usize = 1;
-    pub const LAYER_B: usize = 2;
-    pub const OCT_DOWN: usize = 3;
-    pub const OCT_UP: usize = 4;
-    pub const TYPE: usize = 5;
-    pub const SOFT_RELEASE: usize = 6;
-    pub const STRING_RES: usize = 7;
-    pub const KB_TOUCH: usize = 8;
-    pub const DYN_COMP: usize = 9;
-    pub const TIMBRE: usize = 10;
-    pub const UNISON: usize = 11;
-    pub const DIAL: usize = 12;
     pub const COUNT: usize = 13;
 }
 
@@ -140,85 +110,14 @@ impl Default for PianoUi {
     }
 }
 
-impl PianoUi {
-    /// Start of a frame: forget which ids were painted.
-    pub fn begin_frame(&mut self) {
-        self.drawn.clear();
-        self.dimmed.clear();
-    }
-
-    /// Record that the widget of inventory id `id` was painted.
-    pub fn mark(&mut self, id: &'static str) {
-        self.drawn.push(id);
-    }
-
-    /// Record that `id` was painted and is dimmed because of `reason`.
-    pub fn mark_dim(&mut self, id: &'static str, reason: &'static str) {
-        self.drawn.push(id);
-        self.dimmed.push((id, reason));
-    }
-
-    /// Like [`mark`](Self::mark), but dims the id when the inventory still lists it as
-    /// `Unsupported`; returns whether it is dimmed.
-    pub fn mark_inv(&mut self, id: &'static str, reason: &'static str) -> bool {
-        if inventory_unsupported(id) {
-            self.mark_dim(id, reason);
-            true
-        } else {
-            self.mark(id);
-            false
-        }
-    }
-
-    /// The layer index (0 or 1) the per-layer buttons act on.
-    pub fn layer(&self) -> usize {
-        self.focus.min(LAYERS - 1)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn defaults_focus_layer_a_with_everything_off() {
+    fn a_new_panel_follows_the_sustain_pedal_on_layer_a() {
         let u = PianoUi::default();
-        assert_eq!(u.layer(), 0);
-        assert_eq!(u.unison, [0, 0]);
-        assert!(u.models.is_empty() && u.model_request.is_none());
-        assert_eq!(u.overlay, PianoOverlay::None);
-        assert_eq!(u.trackers.len(), slot::COUNT);
-    }
-
-    #[test]
-    fn mark_and_begin_frame_track_ids() {
-        let mut u = PianoUi::default();
-        u.mark("piano.on");
-        u.mark_dim("piano.sustped", "no engine support");
-        assert_eq!(u.drawn, ["piano.on", "piano.sustped"]);
-        assert_eq!(u.dimmed.len(), 1);
-        u.begin_frame();
-        assert!(u.drawn.is_empty() && u.dimmed.is_empty());
-    }
-
-    #[test]
-    fn inventory_lookup_matches_the_binding() {
-        assert!(!inventory_unsupported("piano.kb_zone_up"));
-        assert!(!inventory_unsupported("piano.select_dial"));
-        assert!(!inventory_unsupported("piano.sustped"));
-        assert!(!inventory_unsupported("piano.unison"));
-        let mut u = PianoUi::default();
-        assert!(!u.mark_inv("piano.select_dial", "r"));
-        assert!(!u.mark_inv("piano.zone_leds", "r"));
-        assert!(!u.mark_inv("piano.unison", "r"));
-    }
-
-    #[test]
-    fn focus_is_clamped_to_a_valid_layer() {
-        let u = PianoUi {
-            focus: 9,
-            ..PianoUi::default()
-        };
-        assert_eq!(u.layer(), 1);
+        assert!(u.sustped);
+        assert_eq!((u.restore_layers, u.model_idx), (0b01, 0));
     }
 }

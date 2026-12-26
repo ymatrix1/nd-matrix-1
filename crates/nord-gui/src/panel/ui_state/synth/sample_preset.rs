@@ -64,78 +64,15 @@ impl SynthUi {
 mod tests {
     use super::*;
 
-    fn edited() -> SynthUi {
+    #[test]
+    fn a_sample_preset_sets_the_focused_layer_and_queues_it() {
         let mut s = SynthUi::new();
-        s.layer_mut().amp_env.release = 2.5;
-        s.layer_mut().lfo_amt = 0.8;
-        s.layer_mut().cutoff_hz = 400.0;
-        s
-    }
-
-    fn style(amp_velocity: u8, release_knob: u8, vibrato_rate_raw: u8) -> SampleStyle {
-        SampleStyle {
-            amp_velocity,
-            release_knob,
-            vibrato_rate_raw,
-        }
-    }
-
-    #[test]
-    fn the_preset_writes_the_sample_values_and_sends_the_edits() {
-        let mut s = edited();
-        s.apply_sample_preset(0, Some(&style(1, 23, 43)));
-        assert_eq!(s.layer().amp_env.release, 0.05);
-        assert_eq!(s.layer().amp_vel, 1);
-        assert_eq!(s.layer().lfo_amt, 0.0);
-        assert_eq!(s.layer().cutoff_hz, preset::PRESET_CUTOFF_HZ);
-        let sent: Vec<_> = s.take_edits();
-        let t = SynthTarget::Layer(0);
-        assert!(sent.contains(&SynthEdit::Param(t, SynthParam::AmpRelease(0.05))));
-        assert!(sent.contains(&SynthEdit::Param(t, SynthParam::AmpVelocity(1.0 / 3.0))));
-        assert!(sent.contains(&SynthEdit::Param(t, SynthParam::LfoAmount(0.0))));
-        assert_eq!(
-            sent.last(),
-            Some(&SynthEdit::Param(t, SynthParam::FilterOn(false))),
-            "the filter is bypassed after its knobs are written"
-        );
-    }
-
-    #[test]
-    fn a_sample_without_a_style_takes_the_assumed_fallback() {
-        let mut s = edited();
-        s.apply_sample_preset(0, None);
-        assert_eq!(s.layer().amp_env.release, preset::PRESET_AMP_RELEASE_SEC);
-        assert_eq!(s.layer().amp_vel, 3);
-        assert_eq!(s.layer().vib_rate, preset::PRESET_VIBRATO_RATE_HZ);
-    }
-
-    #[test]
-    fn the_preset_goes_to_the_loaded_layer_even_when_grouped_or_unfocused() {
-        let mut s = edited();
-        s.section_edit = true;
-        s.apply_sample_preset(1, Some(&style(3, 72, 64)));
-        assert_eq!(
-            s.layers[1].amp_env.release,
-            nord_core::cbin::presets::ENV_RELEASE_MS_TABLE[72] / 1000.0
-        );
-        assert_eq!(s.layers[1].amp_vel, 3);
-        assert_eq!(s.layers[0].amp_env.release, 2.5, "focused layer untouched");
-        assert_eq!(s.layers[2].amp_env, SynthLayerUi::default().amp_env);
-        let sent = s.take_edits();
-        assert!(sent
+        s.layers[1].resonance = 0.5;
+        s.apply_sample_preset(1, None);
+        assert_eq!(s.layers[1].resonance, 0.0);
+        assert!(s
+            .take_edits()
             .iter()
             .all(|e| matches!(e, SynthEdit::Param(SynthTarget::Layer(1), _))));
-    }
-
-    #[test]
-    fn turning_the_sample_dial_queues_a_load_and_sends_no_preset_yet() {
-        let mut s = SynthUi::new();
-        s.samples.set_catalog(&["Samp Lib/Bass/Slap.nsmp4".into()]);
-        s.layer_mut().sample_mode = true;
-        s.layer_mut().lfo_amt = 0.8;
-        s.turn_dial(2, 1, false);
-        assert_eq!(s.samples.take_requests().len(), 1);
-        assert_eq!(s.layer().lfo_amt, 0.8, "applied when the sample is decoded");
-        assert!(s.take_edits().is_empty());
     }
 }

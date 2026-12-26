@@ -1,7 +1,6 @@
 //! The program / piano / sample names of the opened backup library as the panel sees them, and
 //! the load requests the panel hands back to the app (the panel never touches the archive).
 
-use super::model::ListMode;
 use std::path::Path;
 
 /// What the panel asks the library to load. Drained by `BackupLibraryState::sync_program_panel`.
@@ -44,17 +43,6 @@ pub fn display_name(entry: &str) -> String {
         .to_string()
 }
 
-/// Category label of a program entry: its folder in the archive.
-///
-/// ASSUMED: the backup stores programs as `Program/<folder>/<name>.ns4p`; the real category is
-/// inside the decoded program and decoding every entry for a list would be slow, so the folder
-/// stands in for it.
-pub fn category_of(entry: &str) -> String {
-    let mut parts = entry.split(['/', '\\']).collect::<Vec<_>>();
-    parts.pop();
-    parts.last().map(|s| (*s).to_string()).unwrap_or_default()
-}
-
 impl Catalog {
     /// Replaces the lists; returns `true` when anything changed.
     pub fn set(&mut self, programs: &[String], pianos: &[String], samples: &[String]) -> bool {
@@ -69,64 +57,11 @@ impl Catalog {
         }
         changed
     }
-
-    /// Program indices in LIST order: Num = archive order, Abc = by name, Cat = by category.
-    pub fn order(&self, mode: ListMode) -> Vec<usize> {
-        let mut idx: Vec<usize> = (0..self.programs.len()).collect();
-        match mode {
-            ListMode::Num => {}
-            ListMode::Abc => idx.sort_by_key(|&i| display_name(&self.programs[i]).to_lowercase()),
-            ListMode::Cat => idx.sort_by_key(|&i| {
-                (
-                    category_of(&self.programs[i]).to_lowercase(),
-                    display_name(&self.programs[i]).to_lowercase(),
-                )
-            }),
-        }
-        idx
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn cat() -> Catalog {
-        Catalog {
-            programs: vec![
-                "Program/Bank B/Zebra.ns4p".into(),
-                "Program/Bank A/mellow.ns4p".into(),
-                "Program/Bank A/Alpha.ns4p".into(),
-            ],
-            ..Default::default()
-        }
-    }
-
-    #[test]
-    fn names_and_categories_come_from_the_entry_path() {
-        assert_eq!(
-            display_name("Program/Bank A/Sweet Layers.ns4p"),
-            "Sweet Layers"
-        );
-        assert_eq!(category_of("Program/Bank A/Sweet Layers.ns4p"), "Bank A");
-        assert_eq!(category_of("loose.ns4p"), "");
-    }
-
-    #[test]
-    fn list_orders_num_abc_cat() {
-        let c = cat();
-        assert_eq!(c.order(ListMode::Num), vec![0, 1, 2]);
-        assert_eq!(
-            c.order(ListMode::Abc),
-            vec![2, 1, 0],
-            "Alpha, mellow, Zebra"
-        );
-        assert_eq!(
-            c.order(ListMode::Cat),
-            vec![2, 1, 0],
-            "Bank A (Alpha, mellow), Bank B"
-        );
-    }
 
     #[test]
     fn set_reports_changes_only() {

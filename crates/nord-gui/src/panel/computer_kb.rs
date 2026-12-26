@@ -56,16 +56,6 @@ impl ComputerKeyboard {
         self.held.contains(&Some(note))
     }
 
-    /// `true` while the space bar holds the sustain pedal down.
-    pub fn sustain_down(&self) -> bool {
-        self.sustain
-    }
-
-    /// Number of notes currently held.
-    pub fn held_count(&self) -> usize {
-        self.held.iter().flatten().count()
-    }
-
     /// Applies one key event and appends the MIDI it produces to `out`.
     /// Returns `true` when the key belongs to the computer keyboard.
     pub fn on_key(&mut self, k: KeyInput, out: &mut Vec<MidiEvent>) -> bool {
@@ -217,14 +207,6 @@ mod tests {
     }
 
     #[test]
-    fn defaults_are_on_c4_at_the_mouse_velocity() {
-        let kb = ComputerKeyboard::default();
-        assert!(kb.enabled);
-        assert_eq!((kb.octave, kb.velocity), (4, 88));
-        assert_eq!(kb.held_count(), 0);
-    }
-
-    #[test]
     fn key_down_is_note_on_and_key_up_is_note_off() {
         let mut kb = ComputerKeyboard::default();
         let mut out = Vec::new();
@@ -326,35 +308,6 @@ mod tests {
         };
         kb.on_key(up_with_shift, &mut out);
         assert_eq!(out.last(), Some(&note_off(60)), "no stuck note");
-    }
-
-    #[test]
-    fn release_all_frees_notes_and_pedal() {
-        let mut kb = ComputerKeyboard::default();
-        let mut out = Vec::new();
-        for k in [Key::A, Key::D, Key::G, Key::Space] {
-            press(&mut kb, k, &mut out);
-        }
-        out.clear();
-        kb.release_all(&mut out);
-        assert_eq!(out.len(), 4);
-        assert_eq!(kb.held_count(), 0);
-        assert!(!kb.sustain_down());
-        out.clear();
-        kb.release_all(&mut out);
-        assert!(out.is_empty());
-    }
-
-    #[test]
-    fn notes_past_127_do_not_sound() {
-        let mut kb = ComputerKeyboard {
-            octave: 9,
-            ..Default::default()
-        };
-        let mut out = Vec::new();
-        press(&mut kb, Key::Quote, &mut out);
-        assert!(out.is_empty());
-        assert_eq!(kb.held_count(), 0);
     }
 
     #[test]

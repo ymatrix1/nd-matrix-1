@@ -1,6 +1,6 @@
 //! Program locations, the in-memory user library and the STORE state machine (manual p.41-42).
 
-use super::name::{suggest_name, NameEditor};
+use super::name::NameEditor;
 use nord_core::engine::ProgramState;
 use std::collections::BTreeMap;
 
@@ -27,6 +27,16 @@ pub struct ProgLoc {
 }
 
 impl ProgLoc {
+    /// Label as the display shows it: `A:11`.
+    pub fn label(self) -> String {
+        format!(
+            "{}:{}{}",
+            (b'A' + self.bank.min(BANKS - 1)) as char,
+            self.page + 1,
+            self.slot + 1
+        )
+    }
+
     /// Flat index `0..TOTAL`.
     pub fn index(self) -> u16 {
         u16::from(self.bank) * PER_BANK + u16::from(self.page) * 8 + u16::from(self.slot)
@@ -40,16 +50,6 @@ impl ProgLoc {
             page: ((i % PER_BANK) / 8) as u8,
             slot: (i % 8) as u8,
         }
-    }
-
-    /// Label as the display shows it: `A:11`.
-    pub fn label(self) -> String {
-        format!(
-            "{}:{}{}",
-            (b'A' + self.bank.min(BANKS - 1)) as char,
-            self.page + 1,
-            self.slot + 1
-        )
     }
 
     /// Parses `A:11`; `None` when malformed or out of range.
@@ -68,30 +68,6 @@ impl ProgLoc {
     pub fn step(self, delta: i32) -> Self {
         let i = (i32::from(self.index()) + delta).rem_euclid(i32::from(TOTAL));
         Self::from_index(i as u16)
-    }
-
-    /// PAGE buttons: previous/next page inside the bank (wraps).
-    pub fn step_page(self, delta: i32) -> Self {
-        let page = (i32::from(self.page) + delta).rem_euclid(i32::from(PAGES)) as u8;
-        Self { page, ..self }
-    }
-
-    /// BANK buttons: previous/next bank (wraps).
-    pub fn step_bank(self, delta: i32) -> Self {
-        let bank = (i32::from(self.bank) + delta).rem_euclid(i32::from(BANKS)) as u8;
-        Self { bank, ..self }
-    }
-
-    /// Same page, program button `n` (1..=8); other values keep the slot.
-    pub fn with_button(self, n: u8) -> Self {
-        if (1..=8).contains(&n) {
-            Self {
-                slot: n - 1,
-                ..self
-            }
-        } else {
-            self
-        }
     }
 }
 
@@ -125,24 +101,6 @@ impl UserLibrary {
     /// Store (overwrite) a program.
     pub fn put(&mut self, loc: ProgLoc, p: UserProgram) {
         self.programs.insert(loc.index(), p);
-    }
-
-    /// Number of stored programs.
-    pub fn len(&self) -> usize {
-        self.programs.len()
-    }
-
-    /// No program stored.
-    pub fn is_empty(&self) -> bool {
-        self.programs.is_empty()
-    }
-
-    /// A program of this exact name is stored or sits in the opened archive.
-    pub fn name_exists(&self, name: &str) -> bool {
-        self.programs.values().any(|p| p.name == name)
-            || self.factory.iter().any(|(i, f)| {
-                !self.programs.contains_key(i) && super::catalog::display_name(f) == name
-            })
     }
 
     /// Live slot `0..8`.
@@ -208,50 +166,6 @@ pub enum StoreStage {
     Choosing,
 }
 
-impl StoreFlow {
-    /// STORE pressed: start choosing a location, keeping the current name.
-    pub fn begin(&mut self, name: &str, here: ProgLoc) {
-        self.editor = NameEditor::new(name);
-        self.target = Some(StoreTarget::Bank(here));
-        self.preset = None;
-        self.stage = StoreStage::Choosing;
-    }
-
-    /// STORE AS pressed: name first, proposing `name` (numbered when `taken`, see
-    /// [`suggest_name`]).
-    pub fn begin_as(&mut self, name: &str, here: ProgLoc, taken: impl Fn(&str) -> bool) {
-        self.begin(&suggest_name(name, taken), here);
-        self.stage = StoreStage::Naming;
-    }
-
-    /// Naming done (STORE pressed): go on to choose the location.
-    pub fn finish_naming(&mut self) {
-        if self.stage == StoreStage::Naming {
-            self.stage = StoreStage::Choosing;
-        }
-    }
-
-    /// Shift/Exit.
-    pub fn cancel(&mut self) {
-        self.stage = StoreStage::Idle;
-        self.target = None;
-        self.preset = None;
-    }
-
-    /// A store is in progress.
-    pub fn is_active(&self) -> bool {
-        self.stage != StoreStage::Idle
-    }
-
-    /// Current target as a bank location (Live slots map to `None`).
-    pub fn bank_target(&self) -> Option<ProgLoc> {
-        match self.target? {
-            StoreTarget::Bank(l) => Some(l),
-            StoreTarget::Live(_) => None,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -266,77 +180,5 @@ mod tests {
         assert_eq!(ProgLoc::parse("Z:11"), None);
         assert_eq!(ProgLoc::parse("A:91"), None);
         assert_eq!(ProgLoc::parse("A:1"), None);
-    }
-
-    #[test]
-    fn steps_wrap_and_page_bank_stay_in_range() {
-        let first = ProgLoc::default();
-        assert_eq!(first.step(-1).index(), TOTAL - 1);
-        assert_eq!(ProgLoc::from_index(TOTAL - 1).step(1), first);
-        assert_eq!(first.step_page(-1).page, 7);
-        assert_eq!(first.step_bank(-1).bank, BANKS - 1);
-        assert_eq!(first.with_button(5).slot, 4);
-        assert_eq!(first.with_button(0), first);
-    }
-
-    #[test]
-    fn user_library_stores_programs_and_live_slots() {
-        let engine = nord_core::engine::Stage4Engine::new(48_000.0);
-        let mut lib = UserLibrary::default();
-        assert!(lib.is_empty());
-        let loc = ProgLoc::parse("B:23").unwrap();
-        lib.put(
-            loc,
-            UserProgram {
-                name: "Mine".into(),
-                category: 3,
-                state: engine.capture_state(),
-            },
-        );
-        assert_eq!(lib.len(), 1);
-        assert_eq!(lib.get(loc).unwrap().name, "Mine");
-        assert!(lib.get(ProgLoc::default()).is_none());
-        lib.put_live(7, engine.capture_state());
-        lib.put_live(8, engine.capture_state());
-        assert!(lib.live(7).is_some() && lib.live(0).is_none() && lib.live(8).is_none());
-    }
-
-    #[test]
-    fn name_exists_sees_stored_programs_and_archive_entries() {
-        let engine = nord_core::engine::Stage4Engine::new(48_000.0);
-        let mut lib = UserLibrary::default();
-        assert!(!lib.name_exists("Mine"));
-        lib.put(
-            ProgLoc::default(),
-            UserProgram {
-                name: "Mine".into(),
-                category: 0,
-                state: engine.capture_state(),
-            },
-        );
-        assert!(lib.name_exists("Mine") && !lib.name_exists("mine"));
-        lib.set_factory(&[(5, "Program/Bank A/Grand.ns4p".into())]);
-        let shown = lib.name_at(ProgLoc::from_index(5)).unwrap();
-        assert!(lib.name_exists(&shown));
-    }
-
-    #[test]
-    fn store_flow_goes_idle_naming_choosing_and_cancels() {
-        let mut f = StoreFlow::default();
-        assert!(!f.is_active());
-        f.begin("Rusty PWM", ProgLoc::parse("C:87").unwrap());
-        assert_eq!(f.stage, StoreStage::Choosing);
-        assert_eq!(f.bank_target().unwrap().label(), "C:87");
-        f.begin_as("Rusty PWM", ProgLoc::default(), |_| false);
-        assert_eq!(f.stage, StoreStage::Naming);
-        assert_eq!(f.editor.name(), "Rusty PWM");
-        f.begin_as("Rusty PWM", ProgLoc::default(), |n| n == "Rusty PWM");
-        assert_eq!(f.editor.name(), "Rusty PWM 2");
-        f.finish_naming();
-        assert_eq!(f.stage, StoreStage::Choosing);
-        f.target = Some(StoreTarget::Live(2));
-        assert_eq!(f.bank_target(), None);
-        f.cancel();
-        assert!(!f.is_active() && f.target.is_none());
     }
 }
