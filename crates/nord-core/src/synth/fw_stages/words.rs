@@ -129,7 +129,7 @@ impl FwStageState {
         ctrl: f32,
         w: &StageWords,
     ) -> (f32, f32) {
-        let i_sy = freq_hz / SY_FRAME_RATE_HZ;
+        let i_sy = freq_hz / SY_FRAME_RATE_HZ * std::env::var("ISY").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
         match stage {
             FwStage::Super => {
                 let u = spread_u(spread_word(ctrl));

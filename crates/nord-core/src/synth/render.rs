@@ -646,7 +646,7 @@ impl SynthLayer {
                     if strip.is_some() && self.wave_bank {
                         let id = super::fw_wave_tables::table_id(self.wavetable_index);
                         let tab = super::fw_wave::wave_table(id);
-                        let i_sy = eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ;
+                        let i_sy = eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ * std::env::var("ISY").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
                         let [l, r] = super::fw_wave::wave_bank_sample(
                             &mut v.stage.wb,
                             tab,

@@ -194,7 +194,7 @@ impl FwStageState {
     /// shape / Osc Ctrl value `ctrl` in `0..=1`.
     #[inline]
     pub fn sample(&mut self, stage: FwStage, t: f32, dt: f32, freq_hz: f32, ctrl: f32) -> f32 {
-        let i_sy = freq_hz / SY_FRAME_RATE_HZ;
+        let i_sy = freq_hz / SY_FRAME_RATE_HZ * std::env::var("ISY").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
         match stage {
             FwStage::Noise => {
                 self.noise = noise_step(self.noise);

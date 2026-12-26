@@ -86,7 +86,7 @@ pub(super) fn stage_sample(
     words: Option<&StageWords>,
 ) -> (f32, f32) {
     if let (Some(c), FwStage::ShapeSquare) = (ctrl, stage) {
-        let i_sy = freq_hz / SY_FRAME_RATE_HZ;
+        let i_sy = freq_hz / SY_FRAME_RATE_HZ * std::env::var("ISY").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
         let y = square_wave_mod(t, dt, i_sy, square_knob, c.shape_mod);
         return (y, y);
     }

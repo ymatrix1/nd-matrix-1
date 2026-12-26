@@ -51,7 +51,7 @@ pub fn fw_shape_width(i_sy: f32, shape: f32) -> f32 {
 #[inline]
 pub fn fw_shape_wave(t: f32, dt: f32, freq_hz: f32, shape: f32) -> f32 {
     let dt = dt.max(1e-6);
-    let i_sy = freq_hz / SY_FRAME_RATE_HZ;
+    let i_sy = freq_hz / SY_FRAME_RATE_HZ * std::env::var("ISY").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
     let a = 2.0 * i_sy;
     let width = fw_shape_width(i_sy, shape);
     let d = 1.0 - width * width;

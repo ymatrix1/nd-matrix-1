@@ -92,7 +92,7 @@ pub(super) fn saw_wave(model: SawModel, phase: f32, inc: f32, inv_fs: f32) -> f3
                 return 0.0;
             }
             // Wrap step in engine increments, fade knee in SY increments (`inc * fs / F`).
-            let sy_inc = inc * super::SY_FRAME_RATE_HZ.recip() * inv_fs.recip();
+            let sy_inc = inc * super::SY_FRAME_RATE_HZ.recip() * inv_fs.recip() * std::env::var("ISY").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
             firmware_saw_fade(sy_inc) * firmware_saw_core(phase, inc)
         }
     }

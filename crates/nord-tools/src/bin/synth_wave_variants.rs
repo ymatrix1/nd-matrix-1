@@ -63,7 +63,7 @@ fn main() -> Result<(), String> {
         .collect::<Result<_, String>>()?;
     let events = EVENTS
         .iter()
-        .map(|e| parse_event(e))
+        .map(|e| parse_event(&e.replace(":60", &format!(":{}", std::env::var("NOTE").unwrap_or("60".into())))))
         .collect::<Result<Vec<_>, _>>()?;
     std::fs::create_dir_all(out.join("progs")).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(out.join("native")).map_err(|e| e.to_string())?;

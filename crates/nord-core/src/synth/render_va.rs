@@ -29,7 +29,7 @@ impl SynthLayer {
         pure: Option<PureWave>,
     ) -> f32 {
         // The firmware stage of the program's wave, while the waveform still is that wave's.
-        let i_sy = eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ;
+        let i_sy = eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ * std::env::var("ISY").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
         match (pure, waveform) {
             (Some(PureWave::Sine), VaWaveform::Sine) => return pure_sine(t, i_sy),
             (Some(PureWave::Triangle), VaWaveform::Triangle) => return pure_triangle(t, i_sy),

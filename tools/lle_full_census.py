@@ -41,7 +41,7 @@ from pathlib import Path
 import lle_tiers
 import make_program_eeprom as mpe
 
-NOTE = 60
+NOTE = int(os.environ.get("NOTE", 60))
 VELOCITY = 100
 NOTE_ON = 1500
 NOTE_OFF = 9500
