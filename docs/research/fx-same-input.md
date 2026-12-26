@@ -117,3 +117,47 @@ So a piano unit sees 2 of every 4 frames and a synth unit gets its 4 frames at `
 - Measure the scale at the Amp input with a tap, instead of the fit.
 - The oracle FX pass once per 2 frames is an opt-in (D1520); the repeated census is in [fx-fw-rate-census](fx-fw-rate-census.md).
 - Programs with several sources are not covered.
+
+## 7. Rerun of 2026-12-26: firmware FX rate, current defaults
+
+`main` @ `924d694c`, oracle renders of [census-families-2026-12-26](census-families-2026-12-26.md) (`NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1`), so the half-rate limit of section 6 does not apply. Level into the rack is now taken from the census medians (`--census-csv`: routing 10.1 dB, piano 0.8 dB); the fixed 8.5 dB piano value fed the piano rows 7.7 dB too hot after D1486. Data: [fx-same-input-2026-12-26.csv](data/fx-same-input-2026-12-26.csv), [with `--fx-on synth_cab`](data/fx-same-input-2026-12-26-synth-cab.csv). **EMPIRICAL**.
+
+| Engine | Programs | Within limits | Level dB | Colour dB | Tail dB | Width dB |
+|---|---:|---:|---:|---:|---:|---:|
+| all | 157 | 107 | 0.0 | 1.1 | 0.2 | 0.0 |
+| piano | 62 | 31 | -0.2 | 3.3 | 0.0 | 0.0 |
+| synth | 49 | 38 | 0.0 | 1.0 | 0.6 | 0.0 |
+| sample | 23 | 20 | 0.0 | 0.6 | 0.5 | -0.8 |
+| organ | 23 | 18 | 0.0 | 0.3 | 0.7 | -0.1 |
+
+With `synth_cab`: 109 of 157 (sample 22 of 23).
+
+Section 2 (2026-12-22) had 95 of 156 and a median colour gap of 2.0 dB. The worst rows are now the piano Wah programs (`Classic Wah Clav` colour 16.5 dB, `Amped Phase Clav` 15.3 dB).
+
+### 7.1 The candidates of the census with several sources
+
+`Vintage Strings` (three sample layers) and `TapePiano AT` (piano and synth) were split with `lle_layer_solo` (`--ticks 14000`, note 60), run on the oracle with `lle_layer_parity.py run`, then `fx_same_input`.
+
+| Part | Gap level dB, default | with `synth_cab` | Gap colour dB, default | with `synth_cab` |
+|---|---:|---:|---:|---:|
+| Vintage Strings A | -11.5 | -5.6 | 3.5 | 3.4 |
+| Vintage Strings B | -10.7 | -4.8 | 6.6 | 6.1 |
+| Vintage Strings C | -9.6 | -3.7 | 4.7 | 3.9 |
+| TapePiano AT, synth layer | 4.0 | 4.0 | 6.4 | 6.4 |
+
+One effect kind at a time on the three Vintage Strings layers (15 variants, `--split`):
+
+| Unit | Gap level dB, default | with `synth_cab` |
+|---|---:|---:|
+| Amp (`Small`, drive 0) | -6.0, -6.0, -5.9 | -0.1, -0.1, -0.1 |
+| Compressor | 0.0 on all three | 0.0 |
+| Mod 2, delay, reverb | -2.3 to 0.2 | unchanged |
+
+- **Amp: attributed.** The synth units run their own cabinet, about 6 dB louder ([fx-synth-cabinet](fx-synth-cabinet.md)). The port exists and is opt-in (`--fx-synth-cab`). With it all 15 variants are within limits. The full chain keeps -3.7 to -5.6 dB.
+- **Delay feedback Ensemble, for the owner.** It became default in #1592 (`delay_fb_ens`). With `--fx-on no_delay_fb_ens` the full chain reads -10.2, -9.1 and -7.0 dB instead of -11.5, -10.7 and -9.6, so the default is now 1.3 to 2.6 dB further below this oracle. Colour is equal or better with it on (3.5, 6.6, 4.7 against 5.6, 7.1, 4.9). No default changed here.
+- **TapePiano AT: open.** Amp mode 0, drive 3.5, treble -15 dB. The oracle's effect is a nearly flat 10.3 dB cut; the native one is 6.3 dB and changes the colour by 6.8 dB. Without the clean drive the level gap grows to 7.5 dB. `Burning Lead` also has mode 0 with a steep EQ and matches (colour 13.3 against 12.6 dB), so this is not shown to be a general EQ fault.
+- **TapePiano AT, piano part: excluded.** The oracle's effects-on render on the piano bus tap is silent.
+
+### 7.2 Absolute level of the LLE host buffer
+
+**None exists.** No recording of the hardware at a known fader and output exists (bean `ns4-i0c8`, OQ86), so the host buffer has no dBFS reference. Levels are compared relative to the median gap of each oracle setup, and a constant bus or master error stays invisible.

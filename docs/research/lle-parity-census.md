@@ -212,3 +212,25 @@ uv run python tools/lle_parity_census.py collect --work C:\tmp\census --out docs
 ```
 
 `run` takes about 1 minute per lane and config at 12,000 ticks. The synth probe of section 5 is `lle_engine_run --dir DIR --ticks 2500 --runs 1 --note-on 312:60:100 --boot-log DIR/boot_log.jsonl --volume 127` with `DIR/arm/eeprom.bin` holding the program.
+
+## Rerun of 2026-12-26 on the firmware routing
+
+`main` @ `924d694c`, `NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1 NS4_LLE_MASTER_CLOCK=1`, note 60, velocity 100, one run per lane. Data: [lle-parity-census-fw.json](data/lle-parity-census-fw.json). The sections above and `lle-parity-census.json` are the 2026-12-20 default run. All numbers **EMPIRICAL**; the LLE host scale is unknown, so a level gap is not a level claim.
+
+| Lane | Host audible | Last stage that sounds | LLE host peak dBFS | Native minus LLE held RMS dB (host) |
+|---|---|---|---:|---:|
+| organ B3 | yes | host | -34.5 | 14.2 |
+| organ Vox | yes | host | -38.8 | 8.5 |
+| organ Farfisa | yes | host | -29.7 | 20.4 |
+| organ Pipe | yes | host | -32.3 | 8.5 |
+| synth Smooth Lead | yes | host | -33.6 | 11.3 |
+| synth Dance Lead | yes | host | -29.7 | 10.1 |
+| synth Boxxx | yes | host | -27.5 | 2.8 |
+| piano | no | `smp` chip | - | - |
+| sample A | no | `sy` chip | - | - |
+| sample B, sample B+C | no | none | - | - |
+
+- The three synth lanes sound at the host. Boxxx needs `NS4_LLE_MASTER_CLOCK=1` (arpeggiator); without it every chip is silent.
+- Organ Vox sounds at the host without `NS4_LLE_FX_INSTALL` under this routing. The default golden path is unchanged.
+- Piano and sample lanes do not reach the host on this golden routing. First missing step: the chip output has no route to the FX chain in `lle_golden`. The full-sound census uses `lle_engine_run`, which carries them ([census-families-2026-12-26](census-families-2026-12-26.md)).
+- Per filter type and oscillator family, with third-octave colour: [census-families-2026-12-26](census-families-2026-12-26.md) sections 4 and 5.
