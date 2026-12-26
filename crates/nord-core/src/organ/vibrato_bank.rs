@@ -321,7 +321,7 @@ mod tests {
         for w in 0..BANK_WHEELS {
             assert_eq!(exact(2 * w), exact(2 * w + 1), "wheel {w}");
             let cents = 1200.0 * (exact(2 * w) / exact(0)).log2() - 100.0 * w as f64;
-            assert!(cents.abs() < 0.11, "wheel {w}: {cents}");
+            assert!(cents.abs() < 0.056, "wheel {w}: {cents}");
         }
         let tune = |i: usize| f64::from(code_word(&code, 0x27_D9D8 + 4 * i));
         let (lo, hi) = FINE_TUNE_RANGE_CENTS;
