@@ -4,20 +4,32 @@
 Inputs (both: `{"programs": [{program, layers: {A|B|C: {voice_on_ms, voice_off_ms, gate_edges,
 dsp_words?}}}]}` or a bare list of such program objects):
 
-* ARM side: `docs/research/data/arm-dsp-events.json` (`tools/arm_dsp_event_sweep.py`).
+* ARM side: `docs/research/data/arm-dsp-events.json` (`tools/arm_dsp_event_sweep.py merge`).
 * Native side: `cargo run --release -p nord-tools --bin native_event_trace -- <backup.ns4b>
   --out f.json`.
 
-Mismatch classes (each counted once per program and layer, ranked by programs affected):
+Mismatch classes (each counted once per program and layer, ranked by programs affected). A layer
+is an arpeggio layer when the native side reports arp mode Up, Down, UpDown, Random or Poly;
+otherwise (Off, Gate) it is a held layer. Words are reduced to notes first: the ARM writes two
+words for one note of some mono / unison layers, so counts of words are not compared.
 
-| class            | mismatch when                                                               |
-|------------------|-----------------------------------------------------------------------------|
-| voice_retrigger  | number of voice note-on bursts (note-ons within 5 ms) differs                |
-| voice_count      | total number of voice note-ons differs                                       |
-| step_period      | median rising-edge to rising-edge gate period differs by more than 5 %      |
-| gate_duty        | median high fraction of a gate period differs by more than 0.10             |
-| key_off          | first voice note-off differs by more than 25 ms, or off-burst count differs |
-| dsp_word_missing | the ARM layer writes a DSP word the native side has no counterpart for      |
+| class            | layers | mismatch when                                                    |
+|------------------|--------|------------------------------------------------------------------|
+| note_set         | held   | the set of note-on pitches differs                               |
+| velocity         | held   | one side plays a velocity other than the key's (100), one not    |
+| voice_retrigger  | held   | the number of note-on bursts (note-ons within 5 ms) differs      |
+| key_off          | held   | the last note-off differs by more than 25 ms, or one side only   |
+| arp_notes        | arp    | the step pitches differ at every index shift of -1, 0 and +1     |
+| arp_start        | arp    | the first step differs by more than 25 ms, or one side only      |
+| step_period      | all    | median step (gate period, or arp step) differs by more than 5 %  |
+| gate_duty        | held   | median high fraction of a gate period differs by more than 0.10  |
+| note_length      | arp    | median length of a step's notes differs by more than 25 ms       |
+| dsp_word_missing | all    | the ARM writes a DSP word the native side has no counterpart for |
+
+Random arpeggios are not compared note by note (no sequence is reproducible). The ARM arpeggiator
+starts on the first of the three keys, before the others arrive, so its first step may be a subset
+of the native one. Which grid step falls first depends on the clock phase at the key press, a
+harness input, hence the index shifts; the velocity of arpeggio steps (accents) depends on it too.
 
 Writes the ranked CSV and, with `--md`, the research note. Derived numbers only.
 
@@ -39,14 +51,21 @@ BURST_MS = 5.0  # ASSUMED: note-ons of one chord land within one ARM tick (about
 PERIOD_TOL = 0.05  # ASSUMED: 5 % of a step; the ARM tick jitter is below 1 %
 DUTY_TOL = 0.10  # ASSUMED: one eighth of a step is 0.125, so 0.10 flags a one-eighth difference
 KEY_OFF_TOL_MS = 25.0  # ASSUMED: one ARM event poll interval is below this
+START_TOL_MS = 25.0  # ASSUMED: as KEY_OFF_TOL_MS
 CLASSES = (
+    "note_set",
+    "velocity",
     "voice_retrigger",
-    "voice_count",
+    "key_off",
+    "arp_notes",
+    "arp_start",
     "step_period",
     "gate_duty",
-    "key_off",
+    "note_length",
     "dsp_word_missing",
 )
+KEY_VELOCITY = 100  # the sweep's key velocity, both sides
+KEY_BYTE = 0xE2  # VERIFIED (`synth-strip-path.md` s6): the ARM's velocity byte at velocity 100
 CSV_COLUMNS = (
     "rank",
     "class",
@@ -57,9 +76,14 @@ CSV_COLUMNS = (
     "native_value",
     "detail",
 )
+ARP_MODES = ("Up", "Down", "UpDown", "Random", "Poly")
 TAGS = {
+    "note_set": "VERIFIED (note bytes)",
+    "velocity": "VERIFIED (velocity byte at 100)",
     "voice_retrigger": "VERIFIED (event counts)",
-    "voice_count": "VERIFIED (event counts)",
+    "arp_notes": "VERIFIED (note bytes); one step of index shift allowed",
+    "arp_start": "EMPIRICAL (the harness restarts the clock at the key, ASSUMED phase)",
+    "note_length": "EMPIRICAL (25 ms tolerance ASSUMED)",
     "step_period": "EMPIRICAL (5 % tolerance ASSUMED)",
     "gate_duty": "EMPIRICAL (0.10 tolerance ASSUMED)",
     "key_off": "EMPIRICAL (25 ms tolerance ASSUMED)",
@@ -102,9 +126,22 @@ def bursts(times: list[float]) -> list[float]:
     return out
 
 
+def state_changes(edges: list[dict]) -> list[tuple[float, int]]:
+    """`(t_ms, 0|1)` of every change of the gate level.
+
+    The ARM writes each level to two words of a layer in the same ms (VERIFIED,
+    `arm-dsp-event-sweep.md`), so a repeated level is one edge.
+    """
+    out: list[tuple[float, int]] = []
+    for t, v in sorted((e["t_ms"], 1 if e["value"] >= 0.5 else 0) for e in edges):
+        if not out or out[-1][1] != v:
+            out.append((t, v))
+    return out
+
+
 def gate_cycles(edges: list[dict], until: float | None) -> tuple[list[float], list[float]]:
     """(rise-to-rise periods, high fractions) of the gate edges before `until` ms."""
-    ev = sorted((e["t_ms"], 1 if e["value"] >= 0.5 else 0) for e in edges)
+    ev = state_changes(edges)
     if until is not None:
         ev = [e for e in ev if e[0] < until]
     rises = [t for t, v in ev if v == 1]
@@ -130,6 +167,51 @@ def active(layer: dict) -> bool:
     return bool(layer.get("voice_on_ms") or layer.get("gate_edges") or layer.get("dsp_words"))
 
 
+def release_time(layer: dict) -> float | None:
+    """Time of the last note-off that ends a note for good.
+
+    A note-off with a note-on within `BURST_MS` is a mono voice taken over by the next note.
+    """
+    ons = layer.get("voice_on_ms", [])
+    offs = [
+        u for u in layer.get("voice_off_ms", []) if not any(abs(t - u) <= BURST_MS for t in ons)
+    ]
+    return max(offs) if offs else None
+
+
+def same_steps(a: list, n: list, shift: int) -> int | None:
+    """First ARM step index whose pitches differ from native step `index + shift`, or `None`."""
+    for k, (_, x) in enumerate(a):
+        j = k + shift
+        if 0 <= j < len(n) and x != n[j][1] and not (k == 0 and x < n[j][1]):
+            return k
+    return None
+
+
+def arp_steps(layer: dict) -> list[tuple[float, frozenset[int]]]:
+    """`(start ms, pitches)` of every step: note-ons within `BURST_MS` are one step."""
+    out: list[tuple[float, set[int]]] = []
+    last = 0.0
+    for t, note in sorted(zip(layer.get("voice_on_ms", []), layer.get("voice_on_note", []))):
+        if not out or t - last > BURST_MS:
+            out.append((t, set()))
+        out[-1][1].add(note)
+        last = t
+    return [(t, frozenset(n)) for t, n in out]
+
+
+def note_lengths(layer: dict) -> list[float]:
+    """On-to-off time of every note that ends before the last note-off (the key release)."""
+    offs = sorted(zip(layer.get("voice_off_ms", []), layer.get("voice_off_note", [])))
+    release = offs[-1][0] if offs else None
+    out = []
+    for t, note in zip(layer.get("voice_on_ms", []), layer.get("voice_on_note", [])):
+        end = next((u for u, n in offs if n == note and u > t), None)
+        if end is not None and release is not None and end < release - BURST_MS:
+            out.append(end - t)
+    return out
+
+
 def compare_layer(
     program: str, name: str, arm: dict, nat: dict, native_words: set[str]
 ) -> list[Mismatch]:
@@ -139,39 +221,33 @@ def compare_layer(
     def add(cls: str, a: object, n: object, detail: str, mag: float) -> None:
         out.append(Mismatch(cls, program, name, str(a), str(n), detail, mag))
 
-    a_on, n_on = arm.get("voice_on_ms", []), nat.get("voice_on_ms", [])
-    a_b, n_b = bursts(a_on), bursts(n_on)
-    if len(a_b) != len(n_b):
-        add("voice_retrigger", len(a_b), len(n_b), "note-on bursts", abs(len(a_b) - len(n_b)))
-    if len(a_on) != len(n_on):
-        add("voice_count", len(a_on), len(n_on), "note-ons", abs(len(a_on) - len(n_on)))
-    a_off, n_off = arm.get("voice_off_ms", []), nat.get("voice_off_ms", [])
-    a_first = min(a_off) if a_off else None
-    n_first = min(n_off) if n_off else None
-    if (a_first is None) != (n_first is None):
-        add("key_off", a_first, n_first, "note-off on one side only", 1.0)
-    elif a_first is not None and n_first is not None:
-        if abs(a_first - n_first) > KEY_OFF_TOL_MS:
-            add(
-                "key_off",
-                f"{a_first:.1f}",
-                f"{n_first:.1f}",
-                "first note-off ms",
-                abs(a_first - n_first),
-            )
-        elif len(bursts(a_off)) != len(bursts(n_off)):
-            add("key_off", len(bursts(a_off)), len(bursts(n_off)), "note-off bursts", 1.0)
-    a_p, a_d = gate_cycles(arm.get("gate_edges", []), a_first)
-    n_p, n_d = gate_cycles(nat.get("gate_edges", []), n_first)
-    pa, pn = median(a_p), median(n_p)
-    if pa is not None and pn is not None:
-        if abs(pa - pn) > PERIOD_TOL * pa:
-            add("step_period", f"{pa:.1f}", f"{pn:.1f}", "gate period ms", abs(pa - pn) / pa)
-    elif pa is not None or pn is not None:
-        add("step_period", fmt(pa), fmt(pn), "gate cycles on one side only", 1.0)
-    da, dn = median(a_d), median(n_d)
-    if da is not None and dn is not None and abs(da - dn) > DUTY_TOL:
-        add("gate_duty", f"{da:.3f}", f"{dn:.3f}", "high fraction of a period", abs(da - dn))
+    mode = nat.get("arp_mode", "Off")
+    a_last = release_time(arm)
+    n_last = release_time(nat)
+    if mode in ARP_MODES:
+        compare_arp(mode, arm, nat, add)
+    else:
+        a_vel = sorted({v for v in arm.get("voice_on_vel", []) if v != KEY_BYTE})
+        n_vel = sorted({v for v in nat.get("voice_on_vel", []) if v != KEY_VELOCITY})
+        if arm.get("voice_on_vel") and nat.get("voice_on_vel") and bool(a_vel) != bool(n_vel):
+            add("velocity", a_vel, n_vel, "velocities other than the key's", 1.0)
+        a_set, n_set = set(arm.get("voice_on_note", [])), set(nat.get("voice_on_note", []))
+        if a_set != n_set:
+            add("note_set", sorted(a_set), sorted(n_set), "note-on pitches", len(a_set ^ n_set))
+        a_b, n_b = bursts(arm.get("voice_on_ms", [])), bursts(nat.get("voice_on_ms", []))
+        if len(a_b) != len(n_b):
+            add("voice_retrigger", len(a_b), len(n_b), "note-on bursts", abs(len(a_b) - len(n_b)))
+        if (a_last is None) != (n_last is None):
+            add("key_off", a_last, n_last, "note-off on one side only", 1.0)
+        elif a_last is not None and abs(a_last - n_last) > KEY_OFF_TOL_MS:
+            add("key_off", fmt(a_last), fmt(n_last), "last note-off ms", abs(a_last - n_last))
+        # the gate keeps running after the release, so the whole window counts
+        a_p, a_d = gate_cycles(arm.get("gate_edges", []), None)
+        n_p, n_d = gate_cycles(nat.get("gate_edges", []), None)
+        compare_periods(median(a_p), median(n_p), "gate", add)
+        da, dn = median(a_d), median(n_d)
+        if da is not None and dn is not None and abs(da - dn) > DUTY_TOL:
+            add("gate_duty", f"{da:.3f}", f"{dn:.3f}", "high fraction of a period", abs(da - dn))
     missing = sorted(set(arm.get("dsp_words", [])) - native_words - set(nat.get("dsp_words", [])))
     if missing:
         add(
@@ -182,6 +258,39 @@ def compare_layer(
             float(len(missing)),
         )
     return out
+
+
+def compare_periods(pa: float | None, pn: float | None, what: str, add) -> None:  # noqa: ANN001
+    """`step_period` of the gate or arp step; one missing side counts only for gates."""
+    if pa is not None and pn is not None:
+        if abs(pa - pn) > PERIOD_TOL * pa:
+            add("step_period", f"{pa:.1f}", f"{pn:.1f}", f"{what} period ms", abs(pa - pn) / pa)
+    elif what == "gate" and (pa is not None or pn is not None):
+        add("step_period", fmt(pa), fmt(pn), "gate cycles on one side only", 1.0)
+
+
+def compare_arp(mode: str, arm: dict, nat: dict, add) -> None:  # noqa: ANN001
+    """The arpeggio classes: notes per step index, start, step period and note length."""
+    a, n = arp_steps(arm), arp_steps(nat)
+    if bool(a) != bool(n):
+        add("arp_start", fmt(a[0][0] if a else None), fmt(n[0][0] if n else None), "one side", 1e4)
+        return
+    if not a:
+        return
+    if abs(a[0][0] - n[0][0]) > START_TOL_MS:
+        add("arp_start", fmt(a[0][0]), fmt(n[0][0]), "first step ms", abs(a[0][0] - n[0][0]))
+    if mode != "Random":
+        first = same_steps(a, n, 0)
+        if first is not None and same_steps(a, n, -1) is not None:
+            if same_steps(a, n, 1) is not None:
+                x, y = a[first][1], n[first][1] if first < len(n) else frozenset()
+                add("arp_notes", sorted(x), sorted(y), f"step {first}", len(x ^ y))
+    pa = median([v[0] - u[0] for u, v in zip(a, a[1:])])
+    pn = median([v[0] - u[0] for u, v in zip(n, n[1:])])
+    compare_periods(pa, pn, "arp step", add)
+    la, ln = median(note_lengths(arm)), median(note_lengths(nat))
+    if la is not None and ln is not None and abs(la - ln) > KEY_OFF_TOL_MS:
+        add("note_length", fmt(la), fmt(ln), "median note ms", abs(la - ln))
 
 
 def diff(
@@ -292,11 +401,11 @@ def render_md(
         "- Classes at the top affect the most programs; fix them first, one PR per class.",
         "- Tolerances are tooling choices (`ASSUMED`); counts are exact.",
         "- Rows come from derived events only, so a class can hide another cause (for example a "
-        "`voice_count` hit from a key split).",
+        "`note_set` hit from a key split).",
         "",
         "## Follow-ups",
         "",
-        "- Re-run on the full ARM sweep (`docs/research/data/arm-dsp-events.json`) when it lands.",
+        "- Causes and open items: [arm-native-event-diff-causes](arm-native-event-diff-causes.md).",
         "- Add a native counterpart per `dsp_word_missing` word, or document why none is needed.",
         "",
     ]
