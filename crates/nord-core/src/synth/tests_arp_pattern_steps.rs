@@ -74,15 +74,16 @@ fn rests_and_ties_are_not_counted_with_or_without_keys() {
     for (gate, tie, first_positions, per_cycle) in cases {
         let mut s = layer(gate, tie, false);
         press(&mut s);
-        // KB Sync off: the first grid point is one step after the start.
-        let mut at = advances(&mut s, 0, 8 * STEP + STEP / 2);
-        assert_eq!(grid(&at)[..5], first_positions.map(|p| p + 1));
+        // KB Sync off: time 0 is the first grid point, so position p plays at grid point p.
+        // Windows run from half a step before a cycle, so each holds its 8 grid points.
+        let mut at = advances(&mut s, 0, 8 * STEP - STEP / 2);
+        assert_eq!(grid(&at)[..5], first_positions);
         release(&mut s);
-        let released = advances(&mut s, 8 * STEP + STEP / 2, 8 * STEP);
+        let released = advances(&mut s, 8 * STEP - STEP / 2, 8 * STEP);
         assert_eq!(released.len(), per_cycle, "one pattern cycle without keys");
         assert!(s.arp_active_notes.iter().all(Option::is_none));
         press(&mut s);
-        let again = advances(&mut s, 16 * STEP + STEP / 2, 8 * STEP);
+        let again = advances(&mut s, 16 * STEP - STEP / 2, 8 * STEP);
         at.truncate(per_cycle);
         let shifted: Vec<usize> = grid(&at).iter().map(|g| g + 16).collect();
         assert_eq!(grid(&again), shifted, "the pattern kept running");

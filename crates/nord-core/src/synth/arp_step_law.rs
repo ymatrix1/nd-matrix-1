@@ -163,6 +163,23 @@ impl SynthLayer {
         self.perf.voice_pan = 0.0;
     }
 
+    /// Under the step law with a Pattern, time 0 is a grid point: the boundary code runs on the
+    /// first tick, so position 0 plays (or, with no key, is counted) there and the next boundary
+    /// plays position 1. KB Sync restarts the grid itself.
+    ///
+    /// VERIFIED (LLE): A:29 layer C, F `Moving Chords` and F `Synth Engine` line up only with
+    /// this (`docs/research/sequencer-first-position.md`). Whether the ARM counts from power-on
+    /// or from the program load is not determined.
+    pub(super) fn start_grid(&mut self, inv_fs: f32) {
+        if self.perf.grid_started {
+            return;
+        }
+        self.perf.grid_started = true;
+        if self.arp_step_law && !self.perf.kb_sync && self.perf.pattern_on {
+            self.arp_sample_counter = self.step_seconds() - inv_fs;
+        }
+    }
+
     /// With no key held and KB Sync off the ARM's step counter keeps counting, so the next chord
     /// joins the running grid. Returns `false` when the counter should restart instead.
     ///

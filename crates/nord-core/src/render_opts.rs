@@ -779,6 +779,9 @@ pub struct FirmwareOptions {
     /// `SynthLayer::arp_accent_law` (the ARM's accent on the key byte). On by default since D1314;
     /// `--legacy-arp-accent-law` opts out.
     pub synth_arp_accent_law: bool,
+    /// `SynthLayer::gate_pattern_start`: a Gate pattern takes position 0 at time 0. On by default
+    /// since D1651; `--legacy-gate-pattern-start` opts out.
+    pub synth_gate_pattern_start: bool,
     /// `SynthLayer::glide_law` (the DSP's glide speed). On by default since D1314;
     /// `--legacy-glide-law` opts out.
     pub synth_glide_law: bool,
@@ -1043,6 +1046,7 @@ impl Default for FirmwareOptions {
             synth_arp_range_law: true,
             synth_arp_step_law: false,
             synth_arp_accent_law: true,
+            synth_gate_pattern_start: true,
             synth_glide_law: true,
             synth_fw_voice_pool: true,
             synth_mono_return_law: true,
@@ -1134,6 +1138,7 @@ impl FirmwareOptions {
             b3_percussion_soft_dry: false,
             synth_arp_step_law: false,
             synth_arp_accent_law: false,
+            synth_gate_pattern_start: false,
             synth_glide_law: false,
             synth_fw_voice_pool: false,
             synth_mono_return_law: false,
@@ -1315,6 +1320,7 @@ impl FirmwareOptions {
             synth_arp_range_law: true,
             synth_arp_step_law: false,
             synth_arp_accent_law: true,
+            synth_gate_pattern_start: true,
             synth_glide_law: true,
             synth_fw_voice_pool: true,
             synth_mono_return_law: true,
@@ -2609,6 +2615,9 @@ impl FirmwareOptions {
         engine.synth_a.arp_accent_law = self.synth_arp_accent_law;
         engine.synth_b.arp_accent_law = self.synth_arp_accent_law;
         engine.synth_c.arp_accent_law = self.synth_arp_accent_law;
+        engine.synth_a.gate_pattern_start = self.synth_gate_pattern_start;
+        engine.synth_b.gate_pattern_start = self.synth_gate_pattern_start;
+        engine.synth_c.gate_pattern_start = self.synth_gate_pattern_start;
         engine.synth_a.glide_law = self.synth_glide_law;
         engine.synth_b.glide_law = self.synth_glide_law;
         engine.synth_c.glide_law = self.synth_glide_law;

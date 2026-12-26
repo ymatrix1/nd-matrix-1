@@ -76,6 +76,7 @@ impl SynthLayer {
         self.mono_return_law = old.mono_return_law;
         self.arp_firmware_walk = old.arp_firmware_walk;
         self.arp_firmware_gate = old.arp_firmware_gate;
+        self.gate_pattern_start = old.gate_pattern_start;
         self.arp_accent_law = old.arp_accent_law;
         self.set_arp_range_law(old.arp_range_law);
         self.set_arp_step_law(old.arp_step_law);

@@ -28,6 +28,8 @@ impl SynthLayer {
             }
         }
 
+        self.start_grid(inv_fs);
+
         if count == 0 {
             self.release_arp_notes();
             // A free-running pattern keeps its tie state: it decides which positions count.

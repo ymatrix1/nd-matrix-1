@@ -144,6 +144,8 @@ pub struct PerfState {
     /// Set when a KB Sync reset should also reset the Master Clock; the engine consumes it.
     pub clock_reset_pending: bool,
     pub(super) gate_counter: f32,
+    /// The arpeggio / gate grid has passed its first point (time 0).
+    pub(super) grid_started: bool,
     pub(super) gate_step: usize,
     pub(super) gate_level: f32,
     pub(super) cur_len: u8,
@@ -189,6 +191,7 @@ impl Default for PerfState {
             range_extra_thirds: 0,
             clock_reset_pending: false,
             gate_counter: 0.0,
+            grid_started: false,
             gate_step: 0,
             gate_level: 1.0,
             cur_len: PLAIN_GATE_EIGHTHS,
@@ -355,6 +358,14 @@ impl SynthLayer {
     /// Advances the rhythmic gate and its smoothed level (`ArpMode::Gate`).
     pub(super) fn tick_gate(&mut self, inv_fs: f32) {
         let step_sec = self.step_seconds();
+        if !self.perf.grid_started {
+            self.perf.grid_started = true;
+            // VERIFIED (LLE, A:17): position 0 plays at time 0, not at the first boundary
+            // (`docs/research/sequencer-first-position.md`).
+            if self.gate_pattern_start {
+                self.perf.cur_len = self.step_len();
+            }
+        }
         self.perf.gate_counter += inv_fs;
         if self.perf.gate_counter >= step_sec {
             self.perf.gate_counter -= step_sec;
@@ -453,6 +464,8 @@ impl SynthLayer {
     fn sync_reset(&mut self) {
         self.arp_sample_counter = self.step_seconds();
         self.arp_step = 0;
+        // The reset point is a grid point of its own: nothing is left to take at time 0.
+        self.perf.grid_started = true;
         self.perf.gate_counter = 0.0;
         self.perf.gate_step = 0;
         self.perf.tie_out = false;

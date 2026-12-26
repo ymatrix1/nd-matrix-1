@@ -146,12 +146,13 @@ fn gate_pattern_rests_follow_the_preset() {
     rest_note_pattern(&mut s); // [rest, 4, rest, 4]
     s.note_on(57, 110);
     let frames = render_n(&mut s, 3000 * 9);
-    // Step 0 uses the initial length; steps 1.. follow the pattern from its first entry (a rest).
-    for k in [1usize, 3, 5, 7] {
+    // Step k plays pattern entry k from time 0. Step 0 (a rest) is still closing from the open
+    // initial level, so it is not measured.
+    for k in [2usize, 4, 6, 8] {
         let first_half = window_energy(&frames, k * 3000 + 300, k * 3000 + 1300);
         assert!(first_half < 1e-3, "step {k} must be a rest ({first_half})");
     }
-    for k in [2usize, 4, 6, 8] {
+    for k in [1usize, 3, 5, 7] {
         let first_half = window_energy(&frames, k * 3000 + 300, k * 3000 + 1300);
         assert!(first_half > 0.05, "step {k} must sound ({first_half})");
     }
@@ -373,13 +374,13 @@ fn firmware_gate_mode_pattern_steps_rest_two_thirds_and_full() {
     }
     s.perf.pattern_custom = true;
     s.note_on(57, 110);
+    // Step 0 is pattern entry 0 (a rest): start closed, as after a closed step.
+    s.perf.gate_level = 0.0;
     let mut open = [0usize; 3];
-    for i in 0..3000 * 4 {
+    for i in 0..3000 * 3 {
         s.render_frame();
-        // Step 0 uses the initial length; steps 1.. walk the pattern from its first entry.
-        let step = i / 3000;
-        if step >= 1 && s.perf.gate_level > 0.5 {
-            open[(step - 1) % 3] += 1;
+        if s.perf.gate_level > 0.5 {
+            open[i / 3000] += 1;
         }
     }
     assert!(open[0] < 30, "rest step open {} frames", open[0]);
