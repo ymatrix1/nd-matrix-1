@@ -17,7 +17,7 @@
 //! The sample player, the WAVE bank, the PURE waves, noise and MISC 0 / 1 never read either word,
 //! so they keep ignoring Osc Ctrl.
 
-use super::fw_stages::{square_wave_mod, FwStage, FwStageState};
+use super::fw_stages::{square_wave_mod, FwStage, FwStageState, HostRate, HostRing};
 use super::gain_dezip::SY_FRAME_RATE_HZ;
 use super::StageWords;
 
@@ -84,6 +84,7 @@ pub(super) fn stage_sample(
     idle: f32,
     square_knob: f32,
     words: Option<&StageWords>,
+    (ring, rate): (&mut HostRing, HostRate),
 ) -> (f32, f32) {
     if let (Some(c), FwStage::ShapeSquare) = (ctrl, stage) {
         let i_sy = freq_hz / SY_FRAME_RATE_HZ;
@@ -91,13 +92,7 @@ pub(super) fn stage_sample(
         return (y, y);
     }
     let x = ctrl.map_or(idle, |c| c.spread);
-    match words {
-        Some(w) => state.sample_words(stage, t, dt, freq_hz, x, w),
-        None => {
-            let y = state.sample(stage, t, dt, freq_hz, x);
-            (y, y)
-        }
-    }
+    state.sample_at(ring, rate, stage, (t, dt, freq_hz), x, words)
 }
 
 #[cfg(test)]

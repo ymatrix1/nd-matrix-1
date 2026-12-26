@@ -1,7 +1,9 @@
 #[cfg(feature = "opengl")]
 mod opengl;
 #[cfg(feature = "opengl")]
-pub use opengl::renderer::{GraphicsConfig, Renderer};
+pub use opengl::present_plan::CopyPresent;
+#[cfg(feature = "opengl")]
+pub use opengl::renderer::{GraphicsConfig, Prepared, Renderer};
 
 #[cfg(feature = "wgpu")]
 mod wgpu;

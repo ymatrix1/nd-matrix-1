@@ -142,6 +142,8 @@ Evidence: `tests_fw_filter_golden.rs` (3 rows x 3 stages x 48 samples, generated
 
 Not done: `0x1253BD`, the `kFltType` to stage selection for the other types (research section 9). The default stays `Zdf` (TD-11).
 
+**Host rate of the Ladder24 (D1600).** Three things were fixed per sample and are now fixed in Hz, equal to the 48 kHz values: the DC blocker of the feedback path (8.3 Hz), the lowest section pole of the table (7.8 Hz), and the cutoff ceiling of `cutoff_to_r` (`0.49 x min(fs, 48000)` = 23,520 Hz, all filter kinds). A 44.1 kHz host keeps its own lower ceiling of 21,609 Hz. 48 kHz is bit identical (`LadderCoefs::at_host_rate`).
+
 ### 4.2 Firmware strip chain (`SynthLayer::chain = FirmwareStrip`, default since the D22 flip)
 
 Per voice, in the order of the Core2 strip ([synth-strip-path](../research/synth-strip-path.md)); since the D22 flip ([synth-validation](../research/synth-validation.md)) `SynthLayer::new` selects this chain, the stage oscillators (`strip_stages`) and the per-wave P table (`p_table`); `SynthLayer::legacy` keeps the classic chain, which leaves every path above unchanged (`render_hash` of the classic chain `25baa387...e7b59a`, of the defaults `b1c91b53...c9aa`).
@@ -175,6 +177,8 @@ The firmware filter engine also runs `FwFilterType::Lp2` (stage `0x1253BD`, one 
 **Emulator levels (opt-in `--synth-p lle`, `synth/p_lle.rs`, [synth-osc-level-lle](../research/synth-osc-level-lle.md))**: each ANALOG wave takes its own level and the filter gets the displayed cutoff with no per-wave or per-type factor. Level: `1.6 x P[16] x weight` from the ARM words, `1.6` for the MULTI and SUPER stages (they apply `P[16]` themselves); `1.6` is the EMPIRICAL saw anchor, the ratios are VERIFIED against full-sound LLE renders (most waves within 0.2 dB, MULTI within 2.7 dB). A layer with no measured level (sample, FM, wavetable) renders exactly as with the default table, cutoff factors included. On measured layers `--synth-noise-row-oracle` and `--synth-super-lp24`, which tune fitted rows, have no effect. Default off. Against the same renders the default table plays MULTI 4.8 to 8.5 dB and SINE, TRIANGLE, SUB OSC and SYNC about 8 dB above the saw-relative level of the emulator.
 
 ### 4.3 Firmware ANALOG stage oscillators (`synth/fw_stages.rs`, `SynthLayer::strip_stages`, default since the D22 flip)
+
+**Host rate (D1600, `fw_stages/host_rate.rs`).** Noise (`0x121FD8`), MISC pink, MISC low-pass and SUPER 2..4 (hold and biquads) advance one step per sample. Off 48 kHz they run at 48 kHz and a 32 tap windowed sinc (cut-off 0.9 of 24 kHz, ASSUMED) reads them at the host positions, with no latency (`n_host x 48000 / fs`). The output high pass of the other stages takes `HP_COEF^(48000 / fs)`. A 48 kHz host runs the unchanged path.
 
 The PURE rows (`0x120CD0`, `0x121183`, `0x121B99`) are not gated by `strip_stages`: they need the strip chain, `SynthLayer::fw_pure_waves` (on by default, D1319; `--legacy-synth-pure-waves` turns it off) and the ANALOG mode.
 

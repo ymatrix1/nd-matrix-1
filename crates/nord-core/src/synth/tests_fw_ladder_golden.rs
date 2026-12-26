@@ -98,6 +98,8 @@ fn output_matches_the_model_words() {
             a: f32::from_bits(c[1]),
             c: f32::from_bits(c[2]),
             kf: f32::from_bits(c[3]),
+            // the DC blocker of the image
+            ..LadderCoefs::from_words(0, 0)
         };
         let mut f = FwLadder::default();
         let mut w = 0.0f32;
