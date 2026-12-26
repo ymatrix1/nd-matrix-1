@@ -14,7 +14,7 @@ use crate::engine::Stage4Engine;
 
 impl Stage4Engine {
     /// Installs the tables that are on by default with a readable OS update file (the synth stage
-    /// Unison, D1668, the wheel
+    /// Unison, D1666, the wheel
     /// law, D1152, the key taper, D1158, the percussion key weights, D1314a, and the
     /// `Pipe2` wave, D1314b). A real-time host calls this while it builds the
     /// engine: the first firmware options then find the tables loaded, so the audio thread reads
@@ -68,7 +68,7 @@ impl crate::render_opts::FirmwareOptions {
         self.pipe2_wave = self
             .pipe2_wave
             .or_else(|| on(crate::organ::pipe2_wave_status_of));
-        // D1668: the synth stage Unison follows the same rule
+        // D1666: the synth stage Unison follows the same rule
         self.synth_stage_unison |= default_with_image(self.legacy_synth_stage_unison, env, || {
             matches!(crate::synth::load_start_phases(env), Ok(Some(_)))
         })

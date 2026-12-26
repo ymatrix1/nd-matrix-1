@@ -789,7 +789,7 @@ pub struct FirmwareOptions {
     pub synth_vibrato_law: bool,
     /// `SynthLayer::mono_return_law` (Mono returns to the last key). On by default since D1314b.
     pub synth_mono_return_law: bool,
-    /// `SynthLayer::stage_unison`. On by default since D1668 with a readable OS update file (the
+    /// `SynthLayer::stage_unison`. On by default since D1666 with a readable OS update file (the
     /// voices' start phases); `--synth-stage-unison` turns it on without one.
     pub synth_stage_unison: bool,
     /// `--legacy-synth-stage-unison` / `--legacy-all`: the file does not switch

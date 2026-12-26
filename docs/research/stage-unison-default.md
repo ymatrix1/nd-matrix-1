@@ -36,7 +36,7 @@ Causes not looked at. These are whole programs, so another layer can be part of 
 
 ## Implications
 
-Default on with a readable OS update file, as the organ tables ([D1668](../decisions/D1668-stage-unison-default.md)). Without the file the lanes start from an ASSUMED spread that made SUPER 6 to 20 dB too wide ([synth-stage-unison](synth-stage-unison.md)), so the default stays off there.
+Default on with a readable OS update file, as the organ tables ([D1666](../decisions/D1666-stage-unison-default.md)). Without the file the lanes start from an ASSUMED spread that made SUPER 6 to 20 dB too wide ([synth-stage-unison](synth-stage-unison.md)), so the default stays off there.
 
 ## Follow-ups
 
