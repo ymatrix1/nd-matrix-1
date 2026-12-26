@@ -16,7 +16,7 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 | Speed words over time in the LLE | consecutive updates of `DM 0xB2F25 / 0xB2F26` are 227 or 228 DSP passes apart, mean 10.500 ms over every ramp | VERIFIED (run) |
 | Ramps | slow to fast: horn 104 updates = 1.09 s, rotor 567 = 5.95 s; fast to slow: rotor 261 = 2.74 s; fast to stop: rotor 315 = 3.31 s, horn 124 = 1.30 s | VERIFIED (run) |
 | Older harness | the Python settled harness listed 17 entries (272 ticks) and measured 84 Hz. It boots fewer tasks than the LLE | VERIFIED (run), D130 |
-| Hardware recording | ramps fitted on the clip (method in [leslie-hw-clip](leslie-hw-clip.md)) are 2 to 8 percent longer than the 240 tick law and rule out 272 ticks (rotor spin-up 6.4 s; the clip reads 5.8 to 5.9 s) | EMPIRICAL |
+| Hardware recording | ramps fitted on the clip are 0 to 8 percent longer than the 240 tick law (drum spin-up 5.93 s against 5.67 s), 5 to 17 percent longer than our 240 tick render read by the same estimator, and rule out 272 ticks (spin-up 6.4 s) | EMPIRICAL |
 
 Reproduce:
 
