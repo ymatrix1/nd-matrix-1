@@ -41,7 +41,7 @@ def test_a_switch_only_renders_the_programs_of_its_engine():
         "s": {"row": {"engines": ["piano", "synth"]}},
     }
     assert list(v.programs_of("b3-tail", base)) == ["o"]
-    assert list(v.programs_of("synth-stage3", base)) == ["s"]
+    assert list(v.programs_of("legacy-synth-stage3", base)) == ["s"]
     assert list(v.programs_of("firmware-all", base)) == ["o", "s"]
 
 

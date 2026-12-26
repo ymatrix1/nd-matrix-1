@@ -107,7 +107,7 @@ STATUS: dict[str, tuple[str, str, str]] = {
     ),
     "synth.osc=Analog": (A, A, "synth-engine: per wave, see the synth.analog rows"),
     "synth.osc=Wavetable": (N, N, "synth-engine: synthetic table bank; firmware stage opt-in"),
-    "synth.osc=Fm": (N, N, "synth-engine: placeholder voice; firmware port opt-in"),
+    "synth.osc=Fm": (A, A, "synth-engine: firmware FM voice by default, level and x ASSUMED"),
     "synth.osc=Sample": (A, A, "synth-engine: kernels VERIFIED, 12-TET step and zones ASSUMED"),
     "synth.sample=missing": (N, N, "no .nsmp4 resolved or loadable"),
     **{

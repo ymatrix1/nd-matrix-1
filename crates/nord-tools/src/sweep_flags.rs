@@ -515,12 +515,12 @@ mod tests {
     }
 
     #[test]
-    fn the_filter_drive_flag_is_opt_in() {
+    fn the_filter_drive_flag_is_on_by_default_and_has_a_legacy_opt_out() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
-        assert!(!o.synth_filter_drive);
-        apply_legacy_flags(&mut o, &["--synth-filter-drive".to_string()]);
         assert!(o.synth_filter_drive);
+        apply_legacy_flags(&mut o, &["--legacy-synth-filter-drive".to_string()]);
+        assert!(!o.synth_filter_drive);
     }
 
     #[test]
@@ -571,12 +571,12 @@ mod tests {
     }
 
     #[test]
-    fn the_unison_sync_flag_is_opt_in() {
+    fn the_unison_sync_flag_is_on_by_default_and_has_a_legacy_opt_out() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
-        assert!(!o.synth_unison_sync);
-        apply_legacy_flags(&mut o, &["--synth-unison-sync".to_string()]);
         assert!(o.synth_unison_sync);
+        apply_legacy_flags(&mut o, &["--legacy-synth-unison-sync".to_string()]);
+        assert!(!o.synth_unison_sync);
     }
 
     #[test]
@@ -598,12 +598,12 @@ mod tests {
     }
 
     #[test]
-    fn the_unipolar_lfo_flag_is_opt_in() {
+    fn the_unipolar_lfo_flag_is_on_by_default_and_has_a_legacy_opt_out() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
-        assert!(!o.synth_lfo_unipolar);
-        apply_legacy_flags(&mut o, &["--synth-lfo-unipolar".to_string()]);
         assert!(o.synth_lfo_unipolar);
+        apply_legacy_flags(&mut o, &["--legacy-synth-lfo-unipolar".to_string()]);
+        assert!(!o.synth_lfo_unipolar);
     }
 
     #[test]

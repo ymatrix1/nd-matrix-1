@@ -423,7 +423,7 @@ pub struct SynthLayer {
     pub stage_unison_words: Option<StageUnison>,
     /// Opt-in `--synth-stage-unison`: the Unison knob also plays on the firmware stage waves.
     pub stage_unison: bool,
-    /// Opt-in `--synth-unison-sync`: the unison voices of an ANALOG layer start in phase, as the
+    /// On by default (D<PR>, `--legacy-synth-unison-sync`): the unison voices of an ANALOG layer start in phase, as the
     /// oscillator phases do in the firmware at key-down (`docs/research/synth-unison-phase.md`).
     pub unison_sync: bool,
     /// Stored layer pan of the program, -60 (left) to 60 (right).
@@ -485,7 +485,7 @@ pub struct SynthLayer {
     /// moves the cutoff by `128 lfo_amount lfo` semitones (oracle law, D207) instead of
     /// `1 + 0.8 lfo_amount lfo` on the Hz cutoff; the filter envelope keeps its own law. Strip chain only.
     pub fw_lfo_law: bool,
-    /// Opt-in `--synth-lfo-unipolar`: under the firmware LFO law the cutoff LFO only opens the
+    /// On by default (D<PR>, `--legacy-synth-lfo-unipolar`): under the firmware LFO law the cutoff LFO only opens the
     /// filter, as the DSP's LFO word does (`fw_lfo_output.rs`).
     pub fw_lfo_unipolar: bool,
     /// Opt-in `--synth-fw-lfo-gen`: the firmware's LFO wave phases, S&H generator, one-pole
@@ -494,7 +494,7 @@ pub struct SynthLayer {
     /// Master Clock division `0..=16` of the loaded program's LFO, `None` when it runs free. Read
     /// only with `fw_lfo_gen`.
     pub lfo_clock_bin: Option<u8>,
-    /// Opt-in: the firmware's Filter Drive stage after the filter (strip chain only,
+    /// On by default (D<PR>, `--legacy-synth-filter-drive`): the firmware's Filter Drive stage after the filter (strip chain only,
     /// `fw_voice_drive.rs`).
     pub fw_filter_drive: bool,
     /// The Ladder24 output gain table from the OS update file (`fw_ladder_makeup.rs`), used under
@@ -530,18 +530,17 @@ pub struct SynthLayer {
     /// Default since D1314a (D237, `--legacy-synth-settled-rates`): the strip chain reads the settled rate
     /// tables (`fw_env_settled.rs`) without the rest of `fw_adr_law`.
     pub settled_rates: bool,
-    /// Strip chain only, opt-in (default off, `--synth-stage3`): a `filter_raw3` layer runs the
+    /// Strip chain only, on by default (D<PR>, `--legacy-synth-stage3`): a `filter_raw3` layer runs the
     /// modelled stage `0x1257B2` (`fw_stage3.rs`) instead of the `Lp12` stand-in.
     pub fw_stage3: bool,
     /// Strip chain only, opt-in (default off): `Wavetable` layers play the firmware WAVE bank stage
     /// `0x1247B6` (`fw_wave.rs`, 320 of 320 oracle words) instead of the 64-table placeholder. Every
     /// wave plays the one boot table until the per-wave loader is decoded (OQ22).
     pub wave_bank: bool,
-    /// `Fm` oscillator only, opt-in (default off, `--synth-fw-fm`, D305): the layer plays
+    /// `Fm` oscillator only, on by default (D<PR>, `--legacy-synth-fw-fm`; opt-in D305): the layer plays
     /// `fw_fm::FmProgram` / `FmVoiceStream` (the firmware stages `0x124269` / `0x12453F`,
     /// `synth/fw_fm/`) instead of the ASSUMED two-operator phase-modulation placeholder. Not
-    /// validated against a hardware or LLE clip yet (`docs/research/fm-banks-1-2.md` s9); every
-    /// default render is unchanged.
+    /// validated against a hardware or LLE clip (`docs/research/fm-banks-1-2.md` s9).
     pub fw_fm_voice: bool,
     /// `Fm` oscillator only: the layer-constant program (`FmVoice::select`'s `(bank, category,
     /// wave)` resolved to its P / ARM words and band table), built once by the decoded-layer import
@@ -832,6 +831,8 @@ impl SynthLayer {
             mono_return_law: false,
             sample_deemphasis: false,
             sample_loop_fw: false,
+            unison_sync: false,
+            fw_fm_voice: false,
             ..Self::new(sample_rate)
         }
     }
@@ -860,7 +861,7 @@ impl SynthLayer {
             stage_words: None,
             stage_unison_words: None,
             stage_unison: false,
-            unison_sync: false,
+            unison_sync: true,
             layer_pan: 0,
             layer_pan_law: false,
             stage_unison_phases: None,
@@ -880,19 +881,19 @@ impl SynthLayer {
             fw_env_law: false,
             fw_env_law_ladder: false,
             fw_lfo_law: true,
-            fw_lfo_unipolar: false,
+            fw_lfo_unipolar: true,
             fw_lfo_gen: false,
             lfo_clock_bin: None,
-            fw_filter_drive: false,
+            fw_filter_drive: true,
             fw_ladder_law: true,
             fw_ladder_rate: false,
             fw_ladder_host_rate: true,
             fw_osc_pre_filter: false,
             fw_adr_law: false,
             settled_rates: true,
-            fw_stage3: false,
+            fw_stage3: true,
             wave_bank: false,
-            fw_fm_voice: false,
+            fw_fm_voice: true,
             fw_fm_program: None,
             fm_note_phases: false,
             knob_laws: true,
