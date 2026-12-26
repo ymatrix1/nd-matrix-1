@@ -103,8 +103,28 @@ Unicorn harness (`tools/arm_steady.py CODE SRAM --insns 1500000000`, `arm_emu.Ar
 - The probe scripts: done for v1.68 on 2026-12-20, see [arm-probe-scripts-v168](arm-probe-scripts-v168.md) (`arm_layout.bind` translates their module level v1.66 literals from a committed table; 50 addresses have no v1.68 equivalent and two scripts need a hand port). Any other OS version still needs its own table.
 - The timer interrupt injected with the I bit set in v1.68 (section 4) is not traced.
 - Key, program-load and edit message paths of v1.68 are not compared: the EEPROM was erased, so no program was stored (as in [os-1-68-vs-1-66](os-1-68-vs-1-66.md) s8). The factory restore archive (`Nord Stage 4 Factory Restore RevK v1.66.ns4b`) was downloaded into `.reference/` but not used: the program-store image needs the Unicorn `arm_store.py` run.
-- `nord-core` Bass `A` lines (`dm_text::OS_V168`) and the update-file status check of bean `ns4-c6kq` stay open.
+- The update-file status check of bean `ns4-c6kq` is done (section 7).
 - Not run: `cargo test` with the real-firmware env vars on the whole workspace beyond the tests named above; the SHARC side (images identical).
+
+## 7. Every update from v1.44 to v1.68 (2026-12-26)
+
+Nine `.zip` updates downloaded from the vendor (`python tools/nord_os_urls.py`), each read by one `os-update-status` process (`crates/nord-tools`), tabulated by `tools/ns4_update_matrix.py`. Every value, failure reason included, is in [os-update-matrix.csv](data/os-update-matrix.csv).
+
+| Check | v1.44, v1.46 | v1.52, v1.54 | v1.60, v1.62, v1.64 | v1.66, v1.68 |
+|---|---|---|---|---|
+| ARM0 boot layout (`Layout::resolve`) | fail, 11 addresses missing | fail, 5 addresses missing | ok, no table needed | ok |
+| WAVE tables (46), OLED fonts (18) | ok | ok | ok | ok |
+| Vox, Farfisa, Pipe 2 wave | fail | fail | ok | ok |
+| B3 Bass, key weights, wheel law, percussion weights, Pipe steps | fail | fail | fail | ok |
+| Piano resonance, shaped release, timbre filter, velocity curves | fail | fail | fail | ok |
+
+Findings:
+
+- **v1.60 to v1.64 boot with the v1.66 / v1.68 anchors.** No reference table was added for them. Booting to the main loop was not run, only discovery.
+- **The failing loaders say one of two things.** The key weight, wheel law, percussion weight, Pipe step, piano and velocity loaders report a table they did not find ("v1.66 and v1.68 are known"): they search by content, and whether the table moved in a way the finder does not follow or differs was not measured. The Vox, Farfisa, Pipe 2 and Bass (v1.44 to v1.54) stages refuse the DSP PNO image hash ("is not supported; verified: v1.66, v1.68").
+- The Bass stage fails on v1.60 to v1.64 because it needs the B3 key taper table first.
+- DSP image 1 (PNO) is identical from v1.60 to v1.68. Images 2 and 3 are identical from v1.54 and v1.44. Image 0 changed at v1.64 (`e173d3a2aba21128`) and has not changed since.
+- Not probed (private modules): synth start phases, ladder make-up, synth cabinets, the Leslie tail and cabinet settings.
 
 ## Implications
 
@@ -117,3 +137,4 @@ Unicorn harness (`tools/arm_steady.py CODE SRAM --insns 1500000000`, `arm_emu.Ar
 - Run `arm-layout show` on each future update; if it reports missing fields, regenerate `anchors.txt` with `arm-layout anchors` from the old and the new image.
 - Trace the masked-interrupt injection (`irq_while_masked`) of v1.68 with the program store image.
 - Port probe scripts as they are needed, with anchors instead of literals.
+- Older updates (v1.64 and below) fail the content finders of section 7. Supporting them is not needed for a new release; it needs one analysis per table.

@@ -90,6 +90,21 @@ A tag with a hyphen is published as a GitHub pre-release.
 - [ ] `ADDITIONAL-PERMISSIONS.md` and `TRADEMARKS.md` exist in the repo root (`python tools/license_check.py` tests pin their key phrases).
 - [ ] `LICENSE` file(s) exist in the repo root; `tools/release_package.py` includes any `LICENSE*` it finds.
 
+## When Nord publishes a new OS update
+
+Do this before the next release, and whenever a user reports a feature missing after an update.
+
+1. Record its document id in `tools/nord_os_urls.py` and download it into `.reference/`.
+2. Run the matrix over every update (exit code 1 means the newest one fails a check):
+
+```bash
+cargo build --release -p nord-tools --bin os-update-status
+python tools/ns4_update_matrix.py --csv docs/research/data/os-update-matrix.csv
+```
+
+3. If `boot` fails or the ARM probe scripts need the version, unpack both images (`ns4 inspect <container> --unpack <dir>`), map the addresses with `python tools/fw_addr_map.py OLD_bank0_CODE.bin NEW_bank0_CODE.bin <addresses>`, and regenerate `layout/anchors.txt` with `arm-layout anchors`.
+4. Record the new column in [arm-layout-discovery](research/arm-layout-discovery.md) section 7. A failing loader gets a bean.
+
 ## Third-party license notices
 
 `THIRD_PARTY_LICENSES.html` is generated, not committed (git-ignored). `release.yml` does it in each build job before packaging.

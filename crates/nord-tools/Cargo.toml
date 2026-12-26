@@ -24,6 +24,10 @@ sb-prof = ["nord-arm/sb-prof"]
 uop-native = ["nord-sharc/uop-native", "nord-lle/uop-native"]
 
 [[bin]]
+name = "os-update-status"
+path = "src/bin/os_update_status.rs"
+
+[[bin]]
 name = "arm-layout"
 path = "src/bin/arm_layout.rs"
 
