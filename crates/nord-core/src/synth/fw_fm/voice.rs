@@ -30,7 +30,10 @@ pub const F_SY: f64 = 43_402.343_75;
 /// peak `0.4975`) while `DM(0xC1695) = 0.0`. `X_DEFAULT` stays `0.2` for standalone callers until
 /// the live ARM/DSP writer of `DM(0xC1F91)` is traced (defaults unchanged).
 pub const X_DEFAULT: f32 = 0.2;
-/// VERIFIED (pitch stage listing `0x24C4FC`): one semitone in the position word.
+/// EMPIRICAL: one semitone in the position word. Read from `sharc-org` and LLE runs (the pitch
+/// word `DM(0xC2716)` moves by `2^24` per semitone, `docs/research/fm-banks-1-2.md`); no test of
+/// this repository compares it with firmware. A test that replays two keys and reads that word
+/// would confirm it.
 pub const W_PER_SEMITONE: f64 = 16_777_216.0;
 /// VERIFIED (`docs/research/synth-stage-equations.md` s pitch sum, `DM(0xC1478)`): clip of the pitch sum.
 pub const W_CLIP: i64 = 0x5800_0000;
@@ -278,5 +281,32 @@ mod tests {
             (0..16).flat_map(|_| v.render4()).collect::<Vec<_>>()
         };
         assert_ne!(run(2), run(9));
+    }
+    #[test]
+    fn frame_rate_and_pitch_clip_equal_the_firmware_words() {
+        use crate::dsp_image::synth_words as fw;
+        // the ARM's sample-rate literal
+        fw::with_code(|code| {
+            let at = 0x1B_F74C;
+            let word = u32::from_le_bytes(code[at..at + 4].try_into().unwrap());
+            assert_eq!(f64::from(f32::from_bits(word)), F_SY);
+        });
+        fw::with_core(fw::ORG_CORE2, |m| {
+            assert_eq!(i64::from(m.dm(0xC1478)), W_CLIP);
+        });
+    }
+
+    #[test]
+    fn a_selected_wave_writes_the_ratio_word_of_the_arm_capture() {
+        let csv = include_str!("../../../../../docs/research/data/synth-p-words.csv");
+        for category in 0..5u8 {
+            let row = format!("{},0,0,0xc1599,", 49 + category);
+            let line = csv.lines().find(|l| l.starts_with(&row)).expect("row");
+            let word = line.split(',').nth(5).unwrap().trim_start_matches("0x");
+            // FM-H wave 8 is the default strip word `a8 = 0x80000` of the capture
+            let v = FmVoice::select(1, category, 8).expect("FM-H 8");
+            let want = u32::from_str_radix(word, 16).unwrap();
+            assert_eq!(v.inp.arm[0].to_bits(), want, "category {category}");
+        }
     }
 }

@@ -158,4 +158,16 @@ mod tests {
             off - on
         );
     }
+    /// The boot grid of the pattern objects (`0xC02BC1A0`: count, then 64-bit phases) in the
+    /// user's update file: an `E` step ends at the second point, the step at the third.
+    #[test]
+    fn e_fraction_equals_the_boot_grid_of_the_image() {
+        crate::dsp_image::synth_words::with_code(|code| {
+            let word = |at: usize| u32::from_le_bytes(code[at..at + 4].try_into().unwrap());
+            let point = |k: usize| word(0x2B_C1A0 + 8 + 8 * k) as f32;
+            assert_eq!((word(0x2B_C1A0), point(0)), (8, 0.0));
+            let fraction = point(1) / point(2);
+            assert!((fraction - FIRMWARE_E_FRACTION).abs() < 1e-5, "{fraction}");
+        });
+    }
 }

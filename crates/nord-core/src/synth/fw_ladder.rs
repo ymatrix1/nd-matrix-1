@@ -367,4 +367,21 @@ mod tests {
             assert!((old - native).abs() > 1.0, "{cut}: control {old} {native}");
         }
     }
+    #[test]
+    fn rows_and_shaper_equal_the_image_words() {
+        use crate::dsp_image::synth_words as fw;
+        use crate::synth::fw_ladder_tables::{ROW0, ROW1, ROW2, ROW4, SHAPER};
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for (base, row) in [(0, ROW0), (129, ROW1), (258, ROW2), (516, ROW4)] {
+                for (i, w) in row.iter().enumerate() {
+                    assert_eq!(m.dm(0xC08E3 + base + i as u32), *w, "row +{base} word {i}");
+                }
+            }
+            for (i, w) in SHAPER.iter().enumerate() {
+                assert_eq!(m.dm(0xC02DE - 512 + i as u32), *w, "shaper {i}");
+            }
+            assert_eq!(m.dm(0xC28F4), H1.to_bits());
+            assert_eq!(m.dm(0xC28DA), KF_SCALE.to_bits());
+        });
+    }
 }

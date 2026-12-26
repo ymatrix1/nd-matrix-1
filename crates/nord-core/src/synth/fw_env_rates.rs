@@ -124,8 +124,8 @@ pub const DEFAULT_TABLES: RateTables = LEGACY_TABLES;
 
 /// Time constant in passes of the attack rate, `1 / cA`.
 ///
-/// VERIFIED: one pass is 2.000 DSP frames (D237, `tests_pass_period`); 10.9 passes at -64 to
-/// 1.0e6 at +64.
+/// VERIFIED: one pass is 2.000 DSP frames (D237, `tests_pass_period`). EMPIRICAL (the stale
+/// 3-pass sweep of [`attack_coeff`]): 10.9 passes at -64 to 1.0e6 at +64.
 #[inline]
 pub fn attack_time_passes(index: f32) -> f32 {
     1.0 / attack_coeff(index)
@@ -189,5 +189,27 @@ mod tests {
             assert_eq!(f32::from_bits(ATTACK_BITS[i]), r[1], "attack[{i}]");
             assert_eq!(f32::from_bits(DECAY_BITS[i]), r[2], "decay[{i}]");
         }
+    }
+    /// An ADR strip word `index << 24` selects the coefficient the installer of the oracle pass
+    /// stored for that index (`synth-env-rates-settled.csv`), with words beyond +-0x40000000 clipped.
+    #[test]
+    fn a_strip_word_selects_the_oracle_coefficient_of_its_top_byte() {
+        let csv = include_str!("../../../../docs/research/data/synth-env-rates-settled.csv");
+        let mut rows = 0;
+        for line in csv.lines().skip(1) {
+            let f: Vec<&str> = line.split(',').collect();
+            let index: i32 = f[0].parse().unwrap();
+            let want: f32 = f[1].parse().unwrap();
+            let got = super::super::fw_env_settled::settled_attack_coeff(rate_index_from_word(
+                index << 24,
+            ) as f32);
+            assert!(
+                (got / want - 1.0).abs() < 1e-5,
+                "index {index}: {got} {want}"
+            );
+            rows += 1;
+        }
+        assert_eq!(rows, 129);
+        assert_eq!(rate_index_from_word(0x7F00_0000), 64);
     }
 }

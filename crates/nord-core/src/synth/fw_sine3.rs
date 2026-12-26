@@ -86,4 +86,18 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn constants_equal_the_listing_immediates() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for (at, c) in [
+                (0x24_6F66, WIDTH_FADE),
+                (0x24_6F80, TWO_OVER_PI),
+                (0x24_6FE0, PI),
+                (0x24_7136, TWO_THIRDS),
+            ] {
+                assert_eq!(m.imm(at), c.to_bits(), "{at:#x}");
+            }
+        });
+    }
 }

@@ -146,7 +146,9 @@ pub fn note_phases(ty: u8, bank: u8, wave: u8, voice: usize) -> NotePhases {
 impl FmState {
     /// The DSP's note-on: first pass accumulators take `phases`, the second pass starts at zero.
     ///
-    /// VERIFIED (listing `0x240D00..0x240E3A`): the order and the zeroed second set. ASSUMED:
+    /// ASSUMED (read from listing `0x240D00..0x240E3A`, not executed): the order and the zeroed
+    /// second set. An oracle run of the note-on routine against this function would confirm them.
+    /// ASSUMED:
     /// operator `k` of the block is accumulator slot `k`, both lanes alike.
     pub fn note_on(&mut self, phases: &NotePhases) {
         let mut first = 0;

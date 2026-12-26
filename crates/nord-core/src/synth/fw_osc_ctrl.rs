@@ -153,4 +153,20 @@ mod tests {
         assert_eq!(shape_word(0.5, 1.0), 1.0);
         assert_eq!(shape_word(0.2, -0.7), 0.2 - 0.7);
     }
+    /// Envelope readings of `tools/synth_osc_ctrl_law.py` at level 0.01136: both signs, and the
+    /// key byte 64 and 127 of the velocity factor `G / 128`.
+    #[test]
+    fn env_term_equals_the_oracle_readings_of_both_signs() {
+        for (amount, factor, want) in [
+            (-0.5, 1.0, 0.494_31),
+            (-0.5, 0.5, 0.247_16),
+            (-0.5, 1.0, 0.494_32),
+            (0.5, 0.5, 0.002_84),
+            (-0.15, 1.0, 0.148_29),
+            (0.15, 0.5, 0.000_85),
+        ] {
+            let got = factor * env_term(amount, 0.011_36);
+            assert!(close(got, want), "{amount} {factor}: {got}");
+        }
+    }
 }

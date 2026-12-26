@@ -210,4 +210,15 @@ mod tests {
         let t = load(Some(&path)).unwrap().unwrap();
         assert!(t.gain(64.0) > 1.0);
     }
+    #[test]
+    fn the_table_of_the_image_is_found_and_starts_at_one() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::PNO_CORE2, |m| {
+            let bytes: Vec<u8> = (0..BASE + WORDS as u32)
+                .flat_map(|a| m.dm(a).to_le_bytes())
+                .collect();
+            let t = LadderMakeup::from_sram(&bytes).expect("table at DM(0xB0E11)");
+            assert_eq!((t.gain(0.0), t.gain(127.0)), (1.0, m.dmf(0xB0E11 + 127)));
+        });
+    }
 }

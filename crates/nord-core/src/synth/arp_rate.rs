@@ -157,4 +157,15 @@ mod tests {
         assert_eq!(step_seconds_at(1.0e6), step_seconds_at(ARP_MAX_BPM));
         assert!((step_seconds_at(ARP_MAX_BPM) - 0.025).abs() < 1e-6);
     }
+    /// The table against the 128 little-endian ints of the user's update file.
+    #[test]
+    fn rate_table_equals_the_firmware_words() {
+        crate::dsp_image::synth_words::with_code(|code| {
+            for (i, want) in ARP_RATE_TABLE.iter().enumerate() {
+                let at = 0x2B_C3F0 + 4 * i;
+                let got = u32::from_le_bytes(code[at..at + 4].try_into().unwrap());
+                assert_eq!(got, u32::from(*want), "dial {i}");
+            }
+        });
+    }
 }
