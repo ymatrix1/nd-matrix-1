@@ -13,7 +13,8 @@
 use crate::engine::Stage4Engine;
 
 impl Stage4Engine {
-    /// Installs the organ tables that are on by default with a readable OS update file (the wheel
+    /// Installs the tables that are on by default with a readable OS update file (the synth stage
+    /// Unison, D1668, the wheel
     /// law, D1152, the key taper, D1158, the percussion key weights, D1314a, and the
     /// `Pipe2` wave, D1314b). A real-time host calls this while it builds the
     /// engine: the first firmware options then find the tables loaded, so the audio thread reads
@@ -30,6 +31,13 @@ impl Stage4Engine {
         }
         if matches!(crate::organ::pipe2_wave_status(), Ok(true)) {
             apply_pipe2_wave(self, Some(true));
+        }
+        let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
+        if matches!(crate::synth::load_start_phases(env.as_deref()), Ok(Some(_))) {
+            crate::synth::attach_start_phases(self, env.as_deref());
+            for layer in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c] {
+                layer.stage_unison = true;
+            }
         }
     }
 }
@@ -60,6 +68,11 @@ impl crate::render_opts::FirmwareOptions {
         self.pipe2_wave = self
             .pipe2_wave
             .or_else(|| on(crate::organ::pipe2_wave_status_of));
+        // D1668: the synth stage Unison follows the same rule
+        self.synth_stage_unison |= default_with_image(self.legacy_synth_stage_unison, env, || {
+            matches!(crate::synth::load_start_phases(env), Ok(Some(_)))
+        })
+        .is_some();
         self
     }
 }
@@ -313,6 +326,19 @@ mod tests {
         assert!(!e.organ_a.key_click_enabled && !e.organ_b.key_click_enabled);
         FirmwareOptions::default().apply_exact(&mut e);
         assert!(e.organ_a.key_click_enabled && e.organ_b.key_click_enabled);
+    }
+
+    #[test]
+    fn stage_unison_needs_a_readable_update_file_or_the_opt_in() {
+        let parse = |a: &[&str]| FirmwareOptions::from_args_with_env(&args(a), None).unwrap();
+        assert!(!parse(&[]).synth_stage_unison, "no file: unchanged");
+        assert!(parse(&["--synth-stage-unison"]).synth_stage_unison);
+        let off = parse(&["--legacy-synth-stage-unison"]);
+        assert!(off.legacy_synth_stage_unison);
+        assert!(off.summary().contains("legacy-synth-stage-unison"));
+        assert!(FirmwareOptions::legacy_all().legacy_synth_stage_unison);
+        // the opt-out keeps the file from switching it on
+        assert!(!off.with_organ_tables_of(Some("os.zip")).synth_stage_unison);
     }
 
     #[test]
