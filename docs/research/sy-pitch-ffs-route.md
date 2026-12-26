@@ -68,7 +68,7 @@ local only).
 
 Recall against that flash (`the_flash_route_sends_the_sy_the_same_voice_words_as_the_library_stand_in`):
 the slot binder `0xC01E5978(slot list, 1)` takes the pool object the boot made (no hook), note 60
-then sends the SY **the same 17 DM writes as the stand-in run**, among them the pitch pairs
+then sends the SY **the same DM writes as the stand-in run** (23 as of 2026-12-26; 17 before the ARM0 frozen tick fix of 2026-12-24), among them the pitch pairs
 `DM(0x9240A..0x9240F)` = `0xC, 0x2C60, 0xD, 0xB40, 0xD, 0xBE0`. So the stand-in's values equal what
 the firmware computes from the real file (VERIFIED, one sample, note 60). Neither run writes
 `DM(0x9354A + index)`: the ARM sends no message to the `e` window on this route either, so the

@@ -40,8 +40,8 @@ About 980 of 1389 lines have re-run firmware evidence. About 370 rest on a passi
 | Finding | Evidence | State |
 |---|---|---|
 | `fx/amp_eq.rs` "Direction VERIFIED by the vendor manual" should be EMPIRICAL | provenance rule: a manual is not firmware evidence | not edited, an open PR touches the file |
-| `sy_sample_loop::the_ring_runs_over_the_loop_end_without_a_cross_fade` fails: frame 21992 differs by 7.1e-8, limit 1e-8. It backs a VERIFIED line in `specs/synth-engine.md` | run with v1.66 images on `4a39194d` | cause not determined |
-| `sy_sample_flash::the_flash_route_sends_the_sy_the_same_voice_words_as_the_library_stand_in` fails: 23 voice words against 17 | same run | cause not determined; the local `eeprom-sample.bin` was built here and may differ from the author's |
+| `sy_sample_loop::the_ring_runs_over_the_loop_end_without_a_cross_fade` failed: 7.1e-8 at the loop end, limit 1e-8 | the ring filter keeps its state over the jump ([synth-sample-loop-words](synth-sample-loop-words.md)) | fixed in the test, 2026-12-26 |
+| `sy_sample_flash::the_flash_route_...` failed: 23 voice words against 17 | both routes still send identical words; the count moved with the ARM0 frozen tick fix (f65928da, inferred by bisect) | count updated, 2026-12-26 |
 | White noise seeds 3 and 4 are used on every core; ORG core 1 holds 1 and 2, PNO core 2 holds 5 and 6 | image words, ARM voice pool run | default path, changes only the noise sequence |
 | `npno_level/fw_facts.rs` claims ten factory files; two were run | `--npno` takes one file | not edited |
 | `nord-sharc` `sharc_ref/two_frames.rs` passes without checking when `SY/core1_sram.bin` is missing | read and run | not edited |
@@ -61,5 +61,5 @@ Local inputs needed for the SY tests: `SY/core1_sram.bin` and `SMP/core1_sram.bi
 ## Follow-ups
 
 - A scheduled or manual job on the owner's machine that runs the suite with every image variable set and fails on any `SKIPPED` line.
-- Resolve the two SY test failures.
+
 - Re-run the lines in the second column of section 2 where they feed default audio.
