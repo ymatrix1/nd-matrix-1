@@ -179,6 +179,7 @@ The owner heard the fit as "hissy and open" against a "closed, dark" recording. 
 ffmpeg -i audio.m4a -vn -ar 44100 -c:a pcm_s16le demo.wav
 ffmpeg -i audio.webm -vn -ar 44100 -c:a pcm_s16le direct.wav
 python tools/pedal_noise_fit.py fit demo.wav direct.wav --rust crates/nord-core/src/piano/pedal_noise/video_table.rs
+uv run --with torch python tools/pedal_noise_refine.py demo.wav direct.wav --table crates/nord-core/src/piano/pedal_noise/video_table.rs
 cargo fmt --all
 python tools/pedal_noise_fit.py floor demo.wav direct.wav
 ns4 render-patch "Program/Bank A/White Grand.ns4p" --backup BANK.ns4b --note 0 --velocity 1 --cc 64:127@24000 --frames 144000 --video-pedal-noise --wav render.wav
@@ -188,6 +189,8 @@ python tools/pedal_noise_fit.py compare demo.wav direct.wav render.wav hard
 `--note 0` keeps the render free of notes. The other renders: medium, an 11-step CC64 ramp 480 frames apart from frame 24000 (`--from 0.55`); soft, 16 steps 1600 frames apart (`--from 0.99`); release, CC64 127 at 24000 and 0 at 480000 (`--from 9.99`).
 
 Fitted stretches the narrator talks over (123.69, 126.44 and 130.48 s) are not used. Partials come from the matrix pencil method in seven bands up to 2.1 kHz, three passes on what is left, a joint least-squares fit and stepwise pruning (`tools/pedal_noise_model.py`). No partial may decay slower than 1.5 times the whole sound, so none comes back after the stretch it was fitted on. The noise bands give what the partials leave. The distances are in `tools/pedal_noise_score.py`.
+
+**Refinement** (`tools/pedal_noise_refine.py`, needs PyTorch): every number of the table is then moved by gradient descent until the log magnitude spectra over time (windows of 256, 1024 and 4096 samples at 11,025 Hz, A-weighted) match the fit target. The table keeps its shape and size. On the held-out plays it lowered `ear` for the hard press from 1.8 / 2.8 to 1.6 / 1.6, the medium press from 3.0 / 2.0 to 1.7 / 1.8 and the loud release from 1.9 / 1.8 to 1.0 / 0.8 dB; the quiet release and the soft press moved little.
 
 **Held out** (no fit sees them): hard press `demo` 261.262 s (equalised as the fitted one), medium `direct` 119.05 s, soft `demo` 279.956 s, release `direct` 118.39 s.
 
@@ -210,11 +213,11 @@ The medium and release plays overlap the sound before them, which raises their f
 
 | Sound | `ear` mean, mid / side, dB | Third-octave mean, mid / side, dB |
 |---|---|---|
-| Hard press | 1.8 / 2.8 | 1.1 / 2.1 |
-| Medium press | 3.0 / 2.0 | 2.8 / 2.3 |
-| Loud release | 1.9 / 1.8 | 1.9 / 2.0 |
-| Quiet release | 4.2 / 2.1 | 4.4 / 2.0 |
-| Soft press | 7.1 / 8.8 | 6.6 / 7.6 |
+| Hard press | 1.6 / 1.6 | 0.8 / 1.2 |
+| Medium press | 1.7 / 1.8 | 1.6 / 1.8 |
+| Loud release | 1.0 / 0.8 | 0.8 / 0.8 |
+| Quiet release | 4.1 / 2.5 | 4.1 / 2.2 |
+| Soft press | 6.4 / 8.5 | 4.4 / 6.2 |
 
 The soft press exists only in the demo, whose hiss above 3.2 kHz the model now leaves out; that is most of its number.
 
@@ -224,16 +227,16 @@ The same event times as `direct`, one gain for everything, mid channel:
 
 | Time, s | Event | Level, recording / render, dB | Third-octave mean, dB |
 |---|---|---|---|
-| 117.89 | medium press | -42.8 / -43.0 | 0.9 |
-| 118.39 | quiet release | -38.4 / -36.6 | 3.9 |
-| 119.09 | medium press | -44.8 / -43.0 | 1.5 |
-| 119.58 | quiet release | -37.0 / -37.0 | 4.1 |
-| 148.87 | hard press (a softer one) | -34.1 / -30.7 | 2.0 |
-| 149.69 | loud release | -26.7 / -26.3 | 2.3 |
-| 150.58 | hard press | -27.8 / -30.8 | 4.2 |
-| 151.39 | loud release | -28.6 / -28.7 | 2.6 |
+| 117.89 | medium press | -42.8 / -43.1 | 0.6 |
+| 118.39 | quiet release | -38.4 / -36.6 | 4.5 |
+| 119.09 | medium press | -44.8 / -43.1 | 1.1 |
+| 119.58 | quiet release | -37.0 / -37.2 | 3.5 |
+| 148.87 | hard press (a softer one) | -34.1 / -31.1 | 2.0 |
+| 149.69 | loud release | -26.7 / -26.1 | 2.1 |
+| 150.58 | hard press | -27.8 / -31.0 | 3.8 |
+| 151.39 | loud release | -28.6 / -28.7 | 2.0 |
 
-Summed over these stretches the render is within 3.5 dB of the recording in each of 60-150, 150-400, 400-1500 and 1500-5000 Hz, and above 5 kHz both sit at the floor. The low beating follows the recording (40-200 Hz envelope correlation 0.79 to 0.99, one stretch 0.49).
+Summed over these stretches the render is within 3.5 dB of the recording in each of 60-150, 150-400, 400-1500 and 1500-5000 Hz, and above 5 kHz both sit at the floor.
 
 **Inaudible it is not claimed to be.** The model has one strength of hard press, and the string lines above 400 Hz are partly noise.
 

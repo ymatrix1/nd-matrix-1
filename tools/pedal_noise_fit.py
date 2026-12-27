@@ -11,6 +11,7 @@ docs/research/recording-sources-pedal-harpsichord.md.
     ffmpeg -i audio.webm -vn -ar 44100 -c:a pcm_s16le direct.wav
     T=crates/nord-core/src/piano/pedal_noise/video_table.rs
     python tools/pedal_noise_fit.py fit demo.wav direct.wav --rust $T
+    uv run --with torch python tools/pedal_noise_refine.py demo.wav direct.wav --table $T
     cargo fmt --all
     python tools/pedal_noise_fit.py floor demo.wav direct.wav
     python tools/pedal_noise_fit.py compare demo.wav direct.wav render.wav hard
@@ -210,7 +211,8 @@ def real_play(demo, direct, rate: int, play, equalised: bool = False) -> np.ndar
 def rust_table(events) -> str:
     """`events`: `{(event, channel): (partials, bands)}`."""
     out = [
-        "//! Constants of the video voicing, printed by `tools/pedal_noise_fit.py fit` (D1763).",
+        "//! Constants of the video voicing: `tools/pedal_noise_fit.py fit`, then refined by",
+        "//! `tools/pedal_noise_refine.py` (D1763).",
         "//!",
         "//! EMPIRICAL: derived from four pedal sounds in the audio of two Stage 4 Triple Pedal 2",
         "//! videos (sources, sizes and SHA-256:",
