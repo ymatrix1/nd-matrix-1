@@ -8,6 +8,7 @@ pub mod firmware_panel;
 pub mod headless_load;
 pub mod idle_repaint;
 pub mod library;
+pub mod midi_learn;
 pub mod modern_ui;
 pub mod os_update_panel;
 pub mod panel;

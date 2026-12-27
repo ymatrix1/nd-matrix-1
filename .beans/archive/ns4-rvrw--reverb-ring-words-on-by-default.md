@@ -8,7 +8,7 @@ updated_at: 2026-12-23T12:00:00Z
 ---
 
 ## Context
-The firmware pointer words of the multi-tap reverb were opt-in (PR 1268, ns4-tmrf). The owner approved adding them to the default flips ("Entra no flip", relayed by the orchestrating session).
+The firmware pointer words of the multi-tap reverb were opt-in (PR 1268, ns4-tmrf). The owner approved adding them to the default flips ("It goes into the flip" (translated from Portuguese), relayed by the orchestrating session).
 
 ## Higher Goal
 Native reverb types 2..11 run what the firmware sends.

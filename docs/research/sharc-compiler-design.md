@@ -19,7 +19,7 @@ Tier 1 is the exactness baseline, the fallback, the oracle for Tier 2 and a 2x f
 
 The v1 `aot_*.rs` path is untouched and stays the regression oracle for output. The oracle for exactness of state is `Core::step`, never v1 (v1 `Core::state_mismatch` compares only the effective f40 value, section 6).
 
-Answer to the request "implement everything in one go, benchmark later" (faz sentido): yes, with one condition. Exactness checks are not the thing to postpone, because they are what makes fixing later cheap. Wall-clock benchmarks and per-commit perf runs are postponed. The wave plan in section 11 runs unit tests per package (cheap, deterministic), runs deterministic counters at wave ends, and takes wall-clock numbers once per tier at a named gate.
+Answer to the request "implement everything in one go, benchmark later" ("does it make sense" (translated from Portuguese)): yes, with one condition. Exactness checks are not the thing to postpone, because they are what makes fixing later cheap. Wall-clock benchmarks and per-commit perf runs are postponed. The wave plan in section 11 runs unit tests per package (cheap, deterministic), runs deterministic counters at wave ends, and takes wall-clock numbers once per tier at a named gate.
 
 ## 2. Budget arithmetic
 

@@ -75,6 +75,7 @@ pub fn render_modern_ui(
 
     shortcuts::handle(ctx, state, modern, os_update.is_loaded());
     modern.sync_program(state);
+    audio.midi_learn().show(ctx, state);
     audio.set_midi_options(modern.follow_midi_clock, modern.extern_arp);
     if let Some(bpm) = audio.take_clock_tempo() {
         modern.bpm = bpm;

@@ -155,8 +155,8 @@ impl SynthLayer {
             self.fw_lfo_state.clock = (self.fw_lfo_state.clock + step).fract();
         }
         match self.program_lfo_division() {
-            // the host control still wins
-            Some(bin) if !self.perf.lfo_clock_sync => {
+            // the host control still wins; without the generator only the rate follows the clock
+            Some(bin) if self.fw_lfo_gen && !self.perf.lfo_clock_sync => {
                 let turns = self.fw_lfo_state.clock * f64::from(multiplier(bin));
                 self.lfo_phase = turns.fract() as f32 * TAU;
             }
@@ -290,6 +290,7 @@ mod tests {
         let run = |on: bool| {
             let mut s = SynthLayer::new(48_000.0);
             s.fw_lfo_gen = on;
+            s.lfo_program_clock = on;
             s.lfo_clock_bin = Some(8);
             s.perf.kb_sync = true;
             s.lfo_phase = 2.0;
@@ -360,5 +361,28 @@ mod tests {
         let want = 1.0 - f32::from_bits(SMOOTH_COEF).powf(passes);
         assert!((y - want).abs() < 1e-3, "{y} {want}");
         assert!(y > 0.8 && y < 0.9, "about two time constants: {y}");
+    }
+
+    #[test]
+    fn a_synced_program_runs_its_division_without_the_generator() {
+        let cycles = |program_clock: bool| {
+            let fs = 48_000.0;
+            let mut s = SynthLayer::new(fs);
+            assert!(!s.lfo_program_clock);
+            s.fw_lfo_gen = false;
+            s.lfo_program_clock = program_clock;
+            s.perf.master_bpm = 120.0;
+            s.lfo_rate_hz = 4.8;
+            // stored raw 66: division 8, one cycle per quarter note
+            s.lfo_clock_bin = Some(clock_bin(66));
+            s.lfo_hz()
+        };
+        assert_eq!(cycles(true), 2.0);
+        assert_eq!(cycles(false), 4.8);
+    }
+
+    #[test]
+    fn legacy_layers_keep_the_free_rate() {
+        assert!(!SynthLayer::legacy(48_000.0).lfo_program_clock);
     }
 }

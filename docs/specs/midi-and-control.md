@@ -256,4 +256,13 @@ For generic controllers: a user binds any control to a physical one. Code: `nord
 | Learn | The first CC (not Bank Select 0 / 32, not 120..127), pitch bend at least 1024 steps off centre, aftertouch at least 32, or Program Change. Thresholds `ASSUMED`. Notes never bind. The learned source carries its channel |
 | Real time | `MidiMap` (editable, saved as JSON) compiles to `BindingTable`, a fixed-size `Copy` value: `apply` neither allocates nor locks |
 
-Not yet wired: the standalone, the plugin, their saved state and the UI (bean `ns4-mlrn`).
+### 6.1 Standalone (`nord-gui/src/midi_learn/`)
+
+| Item | Behaviour |
+|---|---|
+| Where it runs | The MIDI input thread, before the engine. A binding sends the `AudioCommand` the on-screen control sends, so nothing changes on the audio thread |
+| Screen | The UI moves the control on its next frame |
+| Saved | `midi_map` in `modern_ui.json`, written on exit, restored at start-up. The plugin's writes keep it |
+| Bindable controls | `master_level`, `organ_a/b_level`, `piano_a/b_level`, `synth_a/b/c_level`, `rotary_drive`, `rotary_speed_fast` (`midi_learn/targets.rs`; ids are host parameter ids) |
+
+Not yet built: the plugin and its saved state, the learn / list / clear UI, and the other controls (bean `ns4-mlrn`).

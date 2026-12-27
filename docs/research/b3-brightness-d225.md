@@ -38,7 +38,7 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 
 ## 3. Flip check, 2026-12-21: the candidate is `--legacy-b3`, the D22 bar fails
 
-The 2026-12-21 "pode fazer flip" covered a list of opt-in defaults; for B3 brightness the only non-default switch is `--legacy-b3` (the pre-D225 float path), because `B3Wheels` + `K` has been the default since D225. Flipping means making `--legacy-b3` the default again and turning D225 into the opt-in. Re-running the command above with a release `ns4` of `origin/main` (`5f2bd7df0`) reproduces every cell of s2 (all 12 rows, same scores).
+The 2026-12-21 "you can do the flip" (translated from Portuguese) covered a list of opt-in defaults; for B3 brightness the only non-default switch is `--legacy-b3` (the pre-D225 float path), because `B3Wheels` + `K` has been the default since D225. Flipping means making `--legacy-b3` the default again and turning D225 into the opt-in. Re-running the command above with a release `ns4` of `origin/main` (`5f2bd7df0`) reproduces every cell of s2 (all 12 rows, same scores).
 
 | Clip | default (D225) | candidate `--legacy-b3` | candidate minus default | D22 bar (0.3 score) |
 |---|---|---|---|---|

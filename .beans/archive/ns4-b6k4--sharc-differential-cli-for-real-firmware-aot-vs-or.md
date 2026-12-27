@@ -1,6 +1,6 @@
 ---
 # ns4-b6k4
-title: 'SHARC: CLI diferencial para firmware real + teste AOT vs oraculo'
+title: 'SHARC: differential CLI for real firmware + AOT vs oracle test'
 status: completed
 type: task
 priority: normal

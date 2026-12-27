@@ -1,6 +1,6 @@
 ---
 # ns4-spj2
-title: 'SHARC multi-core: contagem de ciclos e escalonador 1 thread por core'
+title: 'SHARC multi-core: cycle counting and 1-thread-per-core scheduler'
 status: completed
 type: task
 priority: normal

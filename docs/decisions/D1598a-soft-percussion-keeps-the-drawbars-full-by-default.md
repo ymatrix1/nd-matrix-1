@@ -1,7 +1,7 @@
 ### D1598a. Soft percussion leaves the drawbars at full level by default
 
 - **Status:** accepted 2026-12-26
-- **Decided by:** the repo owner, 2026-12-26, relayed by the coordinating session: "pode ir dando flip no q for validado contra firmware" (flip what is validated against the firmware).
+- **Decided by:** the repo owner, 2026-12-26, relayed by the coordinating session: "you can go on flipping what is validated against firmware" (translated from Portuguese).
 - **Context:** the engine dipped the drawbars by 0.7 for Soft percussion; the ARM writes `0xB44C0 = 1.0` ([organ-percussion-soft-dry](../research/organ-percussion-soft-dry.md)).
 - **Decision:** on by default in the engine and in `FirmwareOptions`. `--legacy-b3-percussion-soft-dry` and `--legacy-all` keep the dip. A bare `OrganLayer` is unchanged.
 - **Why:** validated against the firmware: the ARM's words on a level edit in either order with Enable and on a program recall, on v1.66 and v1.68, and the LLE's unchanged fundamental.

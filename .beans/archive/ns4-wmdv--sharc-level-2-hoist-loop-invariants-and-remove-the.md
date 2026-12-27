@@ -1,6 +1,6 @@
 ---
 # ns4-wmdv
-title: 'SHARC Nivel 2: hoist invariantes de loop e remover call frio de FixedMult'
+title: 'SHARC Level 2: hoist loop invariants and remove the cold FixedMult call'
 status: completed
 type: task
 priority: normal

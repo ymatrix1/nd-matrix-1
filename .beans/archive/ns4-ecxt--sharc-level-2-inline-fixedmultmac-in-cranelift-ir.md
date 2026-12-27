@@ -1,6 +1,6 @@
 ---
 # ns4-ecxt
-title: 'SHARC Nivel 2: inline FixedMult/MAC em Cranelift IR'
+title: 'SHARC Level 2: inline FixedMult/MAC in Cranelift IR'
 status: completed
 type: task
 priority: normal

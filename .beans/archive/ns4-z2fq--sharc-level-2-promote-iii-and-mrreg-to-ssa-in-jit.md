@@ -1,6 +1,6 @@
 ---
 # ns4-z2fq
-title: 'SHARC Nivel 2: promover i[ii] e mr[reg] para SSA em loops JIT'
+title: 'SHARC Level 2: promote i[ii] and mr[reg] to SSA in JIT loops'
 status: completed
 type: task
 priority: normal

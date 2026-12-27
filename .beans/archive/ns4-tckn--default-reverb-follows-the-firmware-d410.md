@@ -19,7 +19,7 @@ Make the core match the firmware and hardware, with the LLE (ARM + SHARC) as the
 - [x] Failing-first test: the chain with the firmware ports is within T60 10 %, first echo 5 %, wet 1 dB, width 0.08 of `FwReverbMulti` for all ten types; the engine FDN misses them (`reverb_default_check`).
 - [x] Metrics and A/B WAVs per type (`reverb_default_ab`), [reverb-default-fw](docs/research/reverb-default-fw.md).
 - [x] D22 / D136 guard of the default flip re-run on the merged head: 17-clip mean 3.481 to 3.514 (+0.033), `sine_pluck` +0.59, sweep clean; no worse than the owner-approved result.
-- [x] Owner approval 2026-12-21 ("pode fazer flip"); default flipped: `DEFAULT = ALL`, `--legacy-reverb`, `reverb_mix` 38 / 127, golden re-baseline.
+- [x] Owner approval 2026-12-21 ("you can do the flip" (translated from Portuguese)); default flipped: `DEFAULT = ALL`, `--legacy-reverb`, `reverb_mix` 38 / 127, golden re-baseline.
 - [x] Spec, D410, OQ34, ROADMAP updated.
 
 ## Out of Scope

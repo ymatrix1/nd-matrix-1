@@ -1,7 +1,7 @@
 ### D1731. A Ladder24 open past a 44.1 kHz host's ceiling can run twice per sample (opt-in)
 
 - **Status:** accepted as opt-in 2026-12-27. Follows D1600, and keeps its default.
-- **Decided by:** the orchestrating session. It first turned the path on by default under the owner's delegation ("Pode decidir você"), as relayed on 2026-12-26; review then measured a step at the threshold, so the default stays the single step until the transition is continuous.
+- **Decided by:** the orchestrating session. It first turned the path on by default under the owner's delegation ("You can decide" (translated from Portuguese)), as relayed on 2026-12-26; review then measured a step at the threshold, so the default stays the single step until the transition is continuous.
 - **Context:** F "ScissorSplit Whl" read -3.0 dB at 44.1 kHz against its own 48 kHz render ([host-rate-census](../research/host-rate-census.md) section 7). Its Ladder24 cutoff is above the 21.6 kHz ceiling of a 44.1 kHz host, below the 23.5 kHz of a 48 kHz one.
 - **Decision:** `--synth-ladder-oversample`: when the cutoff is above `0.49 fs` and `fs < 48000`, the ladder takes the coefficients of `2 fs` and steps twice per host sample (input held, second output kept). Off by default; off is the single step, bit for bit. Hosts at 48 kHz and above never take the path.
 - **Why:** the hardware has one rate, so a sound that depends on the host rate is wrong (D1600). Of 165 synth and mixed programs at 44.1 kHz, 8 change with the switch and ScissorSplit Whl goes to -1.2 dB. It is not the default because the response jumps where the path switches on. Sine through the ladder, level in dB relative to the input:

@@ -23,7 +23,7 @@ Status:
 | 4 | `piano.release` | 272 | open PR | #1760, piano release session |
 | 5 | `piano.pedal_noise` | 240 | open PR | #1763, fitted to a recording |
 | 6 | `synth.filter.cutoff` | 233 | open PR | #1743 |
-| 7 | `piano.string_res` | 223 | held | law, base or mapping ASSUMED or incomplete |
+| 7 | `piano.string_res` | 223 | held | checked on the LLE: the firmware adds voices only when the pool is quiet, which the opt-in port does not do; the walked list's order is not traced ([piano-resonance-voices](piano-resonance-voices.md) s7) |
 | 8 | `synth.filter.env_amount` | 164 | open PR | #1743 |
 | 9 | `fx.delay.line` | 155 | held | bus scale, dry-note processing or ring ASSUMED |
 | 10 | `synth.sample.pitch` | 119 | open PR | #1769 |
@@ -72,4 +72,4 @@ The manual cross-check gaps and the `ASSUMED` / `EMPIRICAL` tags outside these r
 
 ## Follow-ups
 
-- Next by program count without another owner: row 7 (string resonance, trace the law and mapping on the LLE), then row 16 (mono and legato voice logic against the ARM).
+- Next by program count without another owner: row 7 (trace the order of the walked voice list), then row 16 (mono and legato voice logic against the ARM).

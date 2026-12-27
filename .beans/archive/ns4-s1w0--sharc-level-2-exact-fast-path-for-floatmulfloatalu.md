@@ -1,6 +1,6 @@
 ---
 # ns4-s1w0
-title: 'SHARC Nivel 2: fast-path exato de FloatMul/FloatAlu com guarda 40-bit/RND32'
+title: 'SHARC Level 2: exact fast path for FloatMul/FloatAlu with 40-bit/RND32 guard'
 status: completed
 type: task
 priority: normal

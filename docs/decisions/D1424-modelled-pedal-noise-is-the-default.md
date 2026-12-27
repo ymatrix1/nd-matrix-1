@@ -1,7 +1,7 @@
 ### D1424. The modelled pedal noise replaces the filtered-noise thump
 
 - **Status:** accepted 2026-12-24.
-- **Decided by:** owner. After listening to the v2 renders (White Grand, pedal alone and with a chord) the owner wrote "gostei da v2" and then "pode dar flip e substituir o antigo" to the authoring session (2026-12-24).
+- **Decided by:** owner. After listening to the v2 renders (White Grand, pedal alone and with a chord) the owner wrote "I liked v2" and then "you can flip and replace the old one" (translated from Portuguese) to the authoring session (2026-12-24).
 - **Context:** The hardware plays pedal noise from a `.npdl` recording that is not available (OQ91). The core imitated it with filtered white noise whose constants had no reference. The owner asked for a better synthesis from open source or a published method (2026-12-23, reported by the coordinating session).
 - **Decision:** `piano/pedal_noise/` (modal body, felt, stop click, rumble, string send) is the pedal noise. The old thump and the opt-in switch are removed. No third-party code or samples.
 - **Why:** The owner prefers it by ear, and neither version was checked against an instrument, so keeping both gains nothing. D22 guards firmware-derived behaviour; this is our own sound, changed at the owner's request. Method and sources: [piano-pedal-noise-synthesis](../research/piano-pedal-noise-synthesis.md).

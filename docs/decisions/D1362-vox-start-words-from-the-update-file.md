@@ -1,7 +1,7 @@
 ### D1362. The Vox start words are read from the OS update file; without it the same Vox chain runs from our own start phases
 
 - **Status:** accepted 2026-12-23
-- **Decided by:** the repo owner, 2026-12-23. Relayed by the orchestrating session: asked "Aceita o som aproximado, ou quer ouvir os dois primeiro?", the owner replied "Aceito".
+- **Decided by:** the repo owner, 2026-12-23. Relayed by the orchestrating session: asked "Do you accept the approximate sound, or do you want to hear both first?", the owner replied "I accept" (translated from Portuguese).
 - **Context:** `organ/vox_image.rs` (class B, D128) held 169 words of the PNO image. The Vox bank is the model default since D292. A first version of this change fell back to the `legacy_vox` float path without the file; that was 9 to 23 dB louder on single keys, because the float path has its own ASSUMED bus scale, no output sections and another drawbar law.
 - **Decision:** `organ/vox_data.rs` reads the words from the user's file when an organ layer is built. Without a file the ported chain still runs: a golden ratio spread of the start phases (ASSUMED), LFO phase 0, and one unit sine per row from C8 in place of the 36-sine bank (ASSUMED).
 - **Why:** Only the start phases and the sine bank come from the file; everything else is already the project's own port, so keeping it holds level and timbre with no firmware word and no fitted constant. On the hardware the phases at a key press are arbitrary.
