@@ -149,7 +149,7 @@ The numbers above are from 2026-12-24 and were not rerun after the merge of `mai
 
 | Item | State |
 |---|---|
-| Synth cutoff factor (`synth-filter-law`) | Held out of flip batch 2 by the owner ([D1467](../decisions/D1467-the-native-default-follows-the-firmware-flip-batch-2.md), "Lote 2 sem o filtro") |
+| Synth cutoff factor (`synth-filter-law`) | Held out of flip batch 2 by the owner ([D1467](../decisions/D1467-the-native-default-follows-the-firmware-flip-batch-2.md), "Batch 2 without the filter" (translated from Portuguese)) |
 | Osc Ctrl pair and settled rates (batch 1) | Still on by default; no owner decision found |
 | LLE pitch report of pull request 1511 | Open: needs that program file |
 

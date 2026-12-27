@@ -182,6 +182,12 @@ fn handle_midi_input(
 /// Parses raw MIDI bytes and updates the atomic key states and audio engine.
 pub fn handle_midi_bytes(message: &[u8], handle: &AudioHandle, active_keys: &[AtomicBool; 128]) {
     if let Some(event) = MidiEvent::from_bytes(message) {
+        // A user binding (or learn mode) takes the message before the firmware CC map sees it.
+        if handle.midi_learn().on_midi(event, |cmd| {
+            handle.send_command(cmd);
+        }) {
+            return;
+        }
         match event {
             MidiEvent::NoteOn { note, velocity, .. } if (note as usize) < active_keys.len() => {
                 active_keys[note as usize].store(velocity > 0, Ordering::Relaxed);
@@ -235,6 +241,20 @@ mod tests {
             .all(|c| matches!(c, AudioCommand::ClockTempo(_))));
         handle_midi_input(0, &[0x90, 60, 90], &mut clock, &handle, &keys);
         assert!(keys[60].load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn a_bound_cc_drives_its_control_instead_of_the_engine() {
+        let (handle, rx) = AudioHandle::new();
+        let keys: [AtomicBool; 128] = std::array::from_fn(|_| AtomicBool::new(false));
+        handle.midi_learn().learn("piano_a_level");
+        handle_midi_bytes(&[0xB0, 1, 0], &handle, &keys);
+        handle_midi_bytes(&[0xB0, 1, 127], &handle, &keys);
+        let sent: Vec<AudioCommand> = rx.try_iter().collect();
+        assert!(
+            matches!(sent[..], [AudioCommand::SetPianoLevel(v)] if v == 1.0),
+            "{sent:?}"
+        );
     }
 
     #[test]

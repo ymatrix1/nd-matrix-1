@@ -59,6 +59,8 @@ pub mod readback;
 pub mod readback_menu;
 pub mod readback_modern;
 #[cfg(test)]
+mod restore_view_tests;
+#[cfg(test)]
 mod section_edit_tests;
 pub mod sharing_bake;
 pub mod sink;
@@ -79,12 +81,13 @@ mod vendored_present_plan;
 #[allow(dead_code)]
 #[path = "../../../../vendor/egui-baseview/src/renderer/opengl/target_slot.rs"]
 mod vendored_target_slot;
+pub mod window_scale;
 #[cfg(test)]
 mod window_state_tests;
 pub mod write;
 
 use crate::params::Stage4Params;
-use draw::{draw_editor, EditorState};
+use draw::EditorState;
 use index::ParamIndex;
 use nih_plug::prelude::Editor;
 use nih_plug_egui::{create_egui_editor, EguiState};
@@ -141,7 +144,7 @@ pub fn create_with_meter(
                 ctx: setter.raw_context,
                 index: &index,
             };
-            draw_editor(ctx, &size_state, &mut st.0, writer);
+            library_sync::frame(ctx, &size_state, &mut st.0, &st.1, writer);
             library_sync::sync(&mut st.0, &st.1, setter);
         },
     )

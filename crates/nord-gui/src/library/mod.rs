@@ -23,6 +23,7 @@ mod poll_sample_mode_tests;
 mod preset_export;
 mod preset_load;
 mod program;
+mod shown_names;
 #[cfg(test)]
 pub(crate) mod support;
 

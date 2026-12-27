@@ -1,0 +1,3 @@
+# rest [8,8 130x24]
+rect fill=38bdf8ff stroke=0 00000000 [8,8 130x24]
+text "Open Quick Setup" size=11 090b10ff [30.5,14.5 85x11]

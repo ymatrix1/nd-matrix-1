@@ -1,7 +1,7 @@
 ### D1725. The synth reverb runs as often as the firmware calls it; the piano 2-frame routine is opt-in
 
 - **Status:** proposed (decided when the pull request is merged)
-- **Decided by:** repo owner ("pode ir dando flip no q for validado contra firmware"), applied by the agent
+- **Decided by:** repo owner ("you can go on flipping what is validated against firmware" (translated from Portuguese)), applied by the agent
 - **Context:** The native core ran the 4-frame reverb routine once per 4 frames at `F`. The firmware calls a reverb stage once per DSP pass for every unit: 4 frames at `2F` on a synth unit, the 2-frame routine `0x1211C1` at `F` on a piano unit. The native synth tail was up to 82 % longer than the LLE's ([reverb-call-rate](../research/reverb-call-rate.md)).
 - **Decision:** `FirmwareFx::reverb_call_rate` is on for the synth layers; `--legacy-reverb-call-rate`, `--legacy-fx-ports` and `--legacy-all` turn it off. Only the wet signal passes the `2F` converters; the dry signal keeps its position (4 frames) and level. `FirmwareFx::reverb_piano_routine` (`--fx-reverb-piano-routine`) stays opt-in. Organ layers and the GLOBAL reverb are unchanged: the firmware's GLOBAL row is not traced, so a synth program with GLOBAL reverb on keeps the old tail.
 - **Why:** the synth tail matches the LLE within 8 % on all twelve types. The piano routine matches the oracle word for word, but no piano render can confirm it.

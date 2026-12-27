@@ -3,6 +3,8 @@
 use egui::{Color32, CornerRadius, Stroke, Style, Visuals};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+pub mod tokens;
+
 static LIGHT_MODE_ACTIVE: AtomicBool = AtomicBool::new(false);
 
 pub fn is_light_mode() -> bool {

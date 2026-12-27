@@ -111,6 +111,14 @@ SCENARIOS = [
 ]
 
 
+def level_word(text: str) -> int:
+    """A 32-bit word written in hex or decimal."""
+    value = int(text, 0)
+    if not 0 <= value <= 0xFFFF_FFFF:
+        raise argparse.ArgumentTypeError(f"{text} is not a 32-bit word")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the local firmware
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("image", type=Path)
@@ -118,6 +126,12 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     ap.add_argument("--cache", type=Path)
     ap.add_argument("--ns4b", type=Path, required=True)
     ap.add_argument("--npno", required=True)
+    ap.add_argument(
+        "--level-word",
+        type=level_word,
+        default=QUIET_WORD,
+        help="the word every DSP level read returns (default quiet; 0 reads as loud)",
+    )
     ns = ap.parse_args(argv)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import arm_keydown as kd
@@ -139,7 +153,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     request = [0, 0, 0]
 
     def answer(*_) -> None:  # noqa: ANN002
-        emu.write32(emu.read32(emu.reg(13)), QUIET_WORD)
+        emu.write32(emu.read32(emu.reg(13)), ns.level_word)
         emu.set_reg(15, READ_RETURN)
 
     def on_request(*_) -> None:  # noqa: ANN002

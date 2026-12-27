@@ -5,6 +5,7 @@ use super::control::ControlLink;
 use super::meter::AudioMeter;
 use super::midi_ports::MidiPorts;
 use super::AudioCommand;
+use crate::midi_learn::LearnHub;
 use crate::telemetry::TelemetryHandle;
 use crossbeam_channel::{bounded, Receiver, Sender};
 use nord_core::midi::MidiEvent;
@@ -32,6 +33,8 @@ pub struct AudioHandle {
     follow_clock: Arc<AtomicBool>,
     /// The Extern arpeggiator setting last sent to the engine.
     extern_arp: Arc<AtomicBool>,
+    /// MIDI learn bindings, shared with the MIDI input thread.
+    midi_learn: LearnHub,
     /// MIDI input port list and selection (standalone only).
     midi_ports: Option<MidiPorts>,
     /// Audio output device list and independent per-app selection (#739, standalone only).
@@ -55,6 +58,7 @@ impl AudioHandle {
                 clock_bpm: Arc::default(),
                 follow_clock: Arc::default(),
                 extern_arp: Arc::default(),
+                midi_learn: LearnHub::default(),
                 midi_ports: None,
                 audio_devices: None,
             },
@@ -78,6 +82,11 @@ impl AudioHandle {
     /// Replaces the meter with one another thread writes (the plugin's `process()`).
     pub fn set_meter(&mut self, meter: Arc<AudioMeter>) {
         self.meter = meter;
+    }
+
+    /// The MIDI learn bindings.
+    pub fn midi_learn(&self) -> &LearnHub {
+        &self.midi_learn
     }
 
     /// Attaches the MIDI input port list (the standalone start-up does this once).

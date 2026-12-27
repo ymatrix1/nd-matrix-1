@@ -1,0 +1,3 @@
+# with text [8,8 224x27]
+rect fill=080a10b9 stroke=1 232a3aff [8,8 224x27]
+text "content" size=13 edf2f7ff [17,16 48x11]

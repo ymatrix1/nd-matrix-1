@@ -12,6 +12,15 @@ use crate::engine::LleEngine;
 use crate::return_feed::install_word_read;
 use nord_arm::machine::dsp_live::{LiveWords, Word};
 
+/// The sample chip's voice level ring, `(comm 4, core 0)`: 57 words, one byte per level.
+///
+/// EMPIRICAL (OS v1.66): DM `0x92772`, written by the SMP ISR (listing read,
+/// `docs/research/piano-resonance-voices.md` s1). The ARM reads each word once per walk, so a
+/// word fetched only after its first read answers 0, which the String Res job takes for a loud
+/// voice; these words are therefore fetched from the start (same note, s7).
+const LEVEL_RING: std::ops::Range<u32> = 0x9_2772..0x9_27AB;
+const LEVEL_RING_CHIP: u32 = 4;
+
 impl<A: ArmHost> LleEngine<A> {
     /// Turns the layer on; needs a machine with a return source and a known OS.
     pub fn set_live_return(&mut self) -> Result<(), String> {
@@ -24,7 +33,11 @@ impl<A: ArmHost> LleEngine<A> {
             .dsp_return
             .as_mut()
             .ok_or("live return: no return source")?;
-        r.live = Some(LiveWords::default());
+        let mut live = LiveWords::default();
+        for dm in LEVEL_RING {
+            live.want((LEVEL_RING_CHIP, 0, dm));
+        }
+        r.live = Some(live);
         self.live_return = true;
         Ok(())
     }
@@ -103,6 +116,11 @@ mod tests {
         assert_eq!(read(&mut e), 0, "not fetched yet");
         e.forward_live_return();
         assert_eq!(read(&mut e), 77);
-        assert_eq!(e.live_words(), [(1, 1, 0xB_0168)]);
+        // the level ring is fetched from the start, ahead of anything the ARM reads
+        let words = e.live_words();
+        assert_eq!(words.len(), 58);
+        assert_eq!(words[0], (4, 0, 0x9_2772));
+        assert_eq!(words[56], (4, 0, 0x9_27AA));
+        assert_eq!(words[57], (1, 1, 0xB_0168));
     }
 }

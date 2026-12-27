@@ -1,0 +1,6 @@
+# off [8,8 27.5x21]
+rect fill=1c2230ff stroke=1 232a3aff [8,8 27.5x21]
+text "B3" size=10 94a3b8ff [16,15 11x8]
+# on [8,8 27.5x21]
+rect fill=3d3120ff stroke=1 f59e0bff [8,8 27.5x21]
+text "B3" size=10 f9c771ff [16,15 11x8]

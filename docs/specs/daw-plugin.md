@@ -107,6 +107,8 @@ Known limits: `fxx_filter_res` has host range 0..1 while the engine accepts 0..1
 
 Status: tested headlessly (frame shape count, sink mapping, coverage, persistence, queue to `process()`). **Not verified in a host**: no DAW was available; see `docs/plugin-editor.md` for the smoke test.
 
+**Showing the saved sound (issue #1779).** The editor is created before the host restores a project, and programs also load without the panel (the `Program` parameter). Before each frame `library_sync::show_saved_sound` compares the instance's saved sound (restore count, `SavedSound`, library layout) with what the panel last showed and applies a new program, its presets and the piano and sample names to the panel only: no parameter is written and no load is sent, so restored edits stay. A preset's piano or sample name wins over the program's. The recorded names are applied from a restore or a load the panel did not send, until the panel's next load changes the sound; after that the panel names its own loads. The panel's knobs show a loaded program's values (`sync_knobs_on_program_load`), as in the standalone app. Tests: `editor/restore_view_tests.rs`. Not checked in a DAW host.
+
 ## Loading (D218)
 
 | Part | Behaviour |

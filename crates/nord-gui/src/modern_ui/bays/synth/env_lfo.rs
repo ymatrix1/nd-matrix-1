@@ -1,0 +1,226 @@
+//! Env & LFO sub-tab.
+
+use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget};
+use crate::modern_ui::bays::sub_panel;
+use crate::modern_ui::state::ModernUiState;
+use crate::modern_ui::synth_view::SynthView;
+use crate::modern_ui::theme::{ACCENT_SYNTH, TEXT_MUTED};
+use crate::modern_ui::widgets::{arc_knob, chip_button};
+use egui::Ui;
+use nord_core::synth_types::{LfoDestination, LfoShape};
+
+pub(super) fn show(
+    ui: &mut Ui,
+    modern: &mut ModernUiState,
+    audio: &AudioHandle,
+    v: &mut SynthView,
+    sf: usize,
+    morph: bool,
+) {
+    sub_panel(ui, |ui| {
+        ui.label(
+            egui::RichText::new("AMP & MOD ENVELOPES")
+                .size(8.5)
+                .strong()
+                .color(TEXT_MUTED),
+        );
+        ui.horizontal(|ui| {
+            if arc_knob(
+                ui,
+                "Amp A",
+                &mut v.attack,
+                0.0,
+                1.0,
+                0.05,
+                "%",
+                ACCENT_SYNTH,
+                25.0,
+                false,
+            ) {
+                audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                    SynthTarget::Layer(sf as u8),
+                    SynthParam::AmpAttack(v.attack),
+                )));
+                modern.dirty = true;
+            }
+            if arc_knob(
+                ui,
+                "Amp D",
+                &mut v.decay,
+                0.0,
+                1.0,
+                0.45,
+                "%",
+                ACCENT_SYNTH,
+                25.0,
+                false,
+            ) {
+                audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                    SynthTarget::Layer(sf as u8),
+                    SynthParam::AmpDecay(v.decay),
+                )));
+                modern.dirty = true;
+            }
+            if arc_knob(
+                ui,
+                "Amp R",
+                &mut v.release,
+                0.0,
+                1.0,
+                0.35,
+                "%",
+                ACCENT_SYNTH,
+                25.0,
+                false,
+            ) {
+                audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                    SynthTarget::Layer(sf as u8),
+                    SynthParam::AmpRelease(v.release),
+                )));
+                modern.dirty = true;
+            }
+            if arc_knob(
+                ui,
+                "Mod A",
+                &mut v.tabs.mod_atk,
+                0.0,
+                1.0,
+                0.08,
+                "%",
+                ACCENT_SYNTH,
+                25.0,
+                false,
+            ) {
+                audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                    SynthTarget::Layer(sf as u8),
+                    SynthParam::OscEnvAttack(v.tabs.mod_atk),
+                )));
+                modern.dirty = true;
+            }
+            if arc_knob(
+                ui,
+                "Mod D",
+                &mut v.tabs.mod_dec,
+                0.0,
+                1.0,
+                0.50,
+                "%",
+                ACCENT_SYNTH,
+                25.0,
+                false,
+            ) {
+                audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                    SynthTarget::Layer(sf as u8),
+                    SynthParam::OscEnvDecay(v.tabs.mod_dec),
+                )));
+                modern.dirty = true;
+            }
+        });
+    });
+    sub_panel(ui, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(
+                egui::RichText::new("LFO")
+                    .size(8.5)
+                    .strong()
+                    .color(TEXT_MUTED),
+            );
+            let shapes = [
+                ("Tri", LfoShape::Triangle),
+                ("Saw", LfoShape::Saw),
+                ("Sqr", LfoShape::Square),
+                ("S&H", LfoShape::SampleAndHold),
+            ];
+            for (i, (lbl, shp)) in shapes.iter().enumerate() {
+                if chip_button(ui, lbl, v.tabs.lfo_shape_idx == i, ACCENT_SYNTH).clicked() {
+                    v.tabs.lfo_shape_idx = i;
+                    audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                        SynthTarget::Layer(sf as u8),
+                        SynthParam::LfoShape(*shp),
+                    )));
+                    modern.dirty = true;
+                }
+            }
+            let dests = [
+                ("Flt", LfoDestination::FilterCutoff),
+                ("Osc", LfoDestination::OscPitch),
+                ("Ctrl", LfoDestination::OscCtrl),
+            ];
+            for (i, (lbl, dst)) in dests.iter().enumerate() {
+                if chip_button(ui, lbl, v.tabs.lfo_dest_idx == i, ACCENT_SYNTH).clicked() {
+                    v.tabs.lfo_dest_idx = i;
+                    audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                        SynthTarget::Layer(sf as u8),
+                        SynthParam::LfoDest(*dst),
+                    )));
+                    modern.dirty = true;
+                }
+            }
+            if chip_button(ui, "Sync", v.tabs.lfo_sync, ACCENT_SYNTH).clicked() {
+                v.tabs.lfo_sync = !v.tabs.lfo_sync;
+                audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                    SynthTarget::Layer(sf as u8),
+                    SynthParam::LfoClockSync(v.tabs.lfo_sync),
+                )));
+                modern.dirty = true;
+            }
+        });
+        ui.horizontal(|ui| {
+            if arc_knob(
+                ui,
+                "Rate",
+                &mut v.tabs.lfo_rate,
+                0.0,
+                1.0,
+                0.42,
+                "%",
+                ACCENT_SYNTH,
+                24.0,
+                morph,
+            ) {
+                audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                    SynthTarget::Layer(sf as u8),
+                    SynthParam::LfoRate(0.1 + v.tabs.lfo_rate * 19.9),
+                )));
+                modern.dirty = true;
+            }
+            if arc_knob(
+                ui,
+                "Amt",
+                &mut v.tabs.lfo_amt,
+                0.0,
+                1.0,
+                0.22,
+                "%",
+                ACCENT_SYNTH,
+                24.0,
+                morph,
+            ) {
+                audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                    SynthTarget::Layer(sf as u8),
+                    SynthParam::LfoAmount(v.tabs.lfo_amt),
+                )));
+                modern.dirty = true;
+            }
+            if chip_button(ui, "Env->Pitch", v.tabs.mod_to_pitch, ACCENT_SYNTH).clicked() {
+                v.tabs.mod_to_pitch = !v.tabs.mod_to_pitch;
+                audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                    SynthTarget::Layer(sf as u8),
+                    SynthParam::OscEnvToPitch(v.tabs.mod_to_pitch),
+                )));
+                modern.dirty = true;
+            }
+        });
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::modern_ui::bays::synth::testing::paints;
+
+    #[test]
+    fn it_heads_the_envelopes() {
+        assert!(paints(show).iter().any(|t| t == "AMP & MOD ENVELOPES"));
+    }
+}

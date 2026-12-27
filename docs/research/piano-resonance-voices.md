@@ -11,9 +11,9 @@
 | Writer | The SMP ISR at `0x380DD8..0x380F04` writes the 114 word ring at DM `0x92772` from the per voice gain ring at `0x9268E` | VERIFIED (listing) |
 | Byte | A log compressor: leading zero count times 6 plus a table of the mantissa, so a level in dB | VERIFIED (listing); the table was not evaluated |
 | ARM use | `0xC00B6B34` returns byte + 100 (0 below -99). The job walks the sounding resonance voices and stops at the first above 30, to reuse quiet ones when more than half of the pool is quiet | EMPIRICAL (listing) |
-| Effect on a new voice | None seen: keys, positions and gains below are the same whatever word answers the read (`0x009C009C` in the runs) | EMPIRICAL |
+| Effect on a new voice | **Decides whether there is one** (s7). Keys, positions and gains below were read with a quiet word (`0x009C009C`); with a loud word the job builds no voice | VERIFIED (run, corrected 2026-12-27) |
 
-So the port does not need the DSP values. Only the reuse of quiet voices does, and it is not ported.
+The port does not use the DSP levels, so it adds voices on strikes where the firmware adds none (s7).
 
 ## 2. The voices
 
@@ -86,6 +86,41 @@ uv run --with unicorn --with numpy python tools/arm_piano_string_res_level.py \
     --ns4b "<backup>.ns4b" --npno "Piano/Upright/Felt Upright Lrg 6.2.npno"
 ```
 
+## 7. The levels decide whether voices are added (2026-12-27)
+
+The job walks a list of pool voices, reading each one's level, and stops at the first above 30 (-70 dB). If the quiet run is not longer than half the pool it returns without building (listing `0xC00AEA0C..0xC00AEA64`, v1.66).
+
+ARM harness, the 16 scenarios of s4 on White Grand:
+
+| Word every level read returns | Scenarios matching the law | Tag |
+|---|---|---|
+| `0x009C009C` (quiet) | 16 of 16 | VERIFIED (run, `--level-word 0x009C009C`) |
+| `0x00000000` (loud) | 2 of 16; the five printed one by one build no voice | VERIFIED (run, `--level-word 0`) |
+
+Full machine (`lle_engine_run`, ARM and sample DSP together, factory program `White Grand`, keys 48 52 55, then 72; `--smp-bus-tap --live-return`). Counts are calls of `0xC00AEA3C` (voice levels walked) and `0xC00C06D4` (partial voices summed):
+
+| Played | Walked at the last strike | Partial voices added by it | Tag |
+|---|---|---|---|
+| Three held keys struck together, 72 struck 0.3 s or 2.9 s later | 1 | 0 | EMPIRICAL (run) |
+| Keys 48, 52, 55, 72 one at a time, about 0.1 s apart | 3 | 0 | EMPIRICAL (run) |
+| Key 48 alone, 72 struck 0.3 s later | 111 | 1 | EMPIRICAL (run) |
+
+- The strikes of the held keys walk the whole quiet pool and build voices (3 partial sums over the chord).
+- The sample DSP fills the ring while voices sound: silent bytes read `0xA0`.
+- **Harness gap found and fixed:** `--live-return` fetched a word only after the ARM's first read of it, which therefore answered 0, a loud level. The job then stopped on every strike and built nothing. The ring is now fetched from the start (`live_return.rs`).
+
+```bash
+lle_engine_run --dir WORLD --runs 1 --ticks 11000 --keep-boot-ports --volume 127 --fx-reverb off \
+    --library "White Grand XL 6.3.npno" --library-layer a --library-bind-after 200 \
+    --npno "White Grand XL 6.3.npno" --smp-bus-tap --live-return \
+    --note-on 1500:48:90 --note-on 1500:52:90 --note-on 1500:55:90 --note-on 9000:72:90 \
+    --arm-count 0xc00aea3c --arm-count 0xc00c06d4
+```
+
+`WORLD` holds the SMP and FX images and an EEPROM with the program (`build_world` of `tools/synth_voice_stage.py`). Run once ending before the strike and once after it, and take the difference.
+
+Not traced: the order of the walked list, which decides which voice stops it. Without it the engine cannot reproduce the rule.
+
 ## Implications
 
 - `--firmware-piano-resonance-voices` plays these voices; the 12 modal resonators are then silent. Default off.
@@ -94,6 +129,6 @@ uv run --with unicorn --with numpy python tools/arm_piano_string_res_level.py \
 ## Follow-ups
 
 1. The rebuild of the voices when the pedal is lifted (seen in one run: the job runs at CC64 = 0).
-2. The reuse of quiet voices (s1).
+2. The reuse of quiet voices (s1) and the order of the walked list (s7). Both are needed before `--firmware-piano-resonance-voices` can be a default.
 3. The release of the voices: the port ends them with the held key; only one ARM run was read (22 ms for the partial voice).
 4. A/B by ear or against a recording before any default change.

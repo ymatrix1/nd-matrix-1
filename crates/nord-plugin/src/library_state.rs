@@ -135,6 +135,8 @@ pub struct LibraryPersist {
     moved: MovedHandle,
     /// A restored sound `initialize` has not applied yet.
     pending_sound: AtomicBool,
+    /// Counts restores, so an editor that was already there shows the restored sound.
+    restores: AtomicU32,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -156,6 +158,7 @@ impl LibraryPersist {
             pending_overrides: AtomicU32::new(0),
             moved,
             pending_sound: AtomicBool::new(false),
+            restores: AtomicU32::new(0),
         }
     }
 
@@ -190,6 +193,11 @@ impl LibraryPersist {
     /// The engine's Layer Scene, for a load being recorded.
     pub fn scene_2(&self) -> bool {
         self.moved.scene_2()
+    }
+
+    /// How many times the host restored this instance's state.
+    pub fn restores(&self) -> u32 {
+        self.restores.load(Relaxed)
     }
 
     /// The restored sound, once: the caller applies it to the engine.
@@ -246,6 +254,7 @@ impl<'a> PersistentField<'a, LibraryRef> for LibraryPersist {
         self.pending_overrides
             .store(new_value.overrides_armed, Relaxed);
         *lock(&self.data) = new_value;
+        self.restores.fetch_add(1, Relaxed);
     }
 
     fn map<F, R>(&self, f: F) -> R

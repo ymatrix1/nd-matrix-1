@@ -137,6 +137,12 @@ impl EguiState {
         self.size.load()
     }
 
+    /// The window on screen in logical pixels: `size()`, unless the editor fitted a larger stored
+    /// size to a smaller screen (nd matrix 1).
+    pub fn shown_size(&self) -> (u32, u32) {
+        self.shown.load().unwrap_or_else(|| self.size())
+    }
+
     /// Whether the GUI is currently visible.
     // Called `is_open()` instead of `open()` to avoid the ambiguity.
     pub fn is_open(&self) -> bool {

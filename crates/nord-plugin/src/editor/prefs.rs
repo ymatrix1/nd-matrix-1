@@ -60,7 +60,7 @@ pub(super) fn save(st: &mut EditorState, ctx: &Context, egui_state: &EguiState) 
     write_changes(st, egui_state);
 }
 
-fn write_changes(st: &mut EditorState, egui_state: &EguiState) {
+pub(super) fn write_changes(st: &mut EditorState, egui_state: &EguiState) {
     let Some(path) = &st.prefs_path else {
         return;
     };

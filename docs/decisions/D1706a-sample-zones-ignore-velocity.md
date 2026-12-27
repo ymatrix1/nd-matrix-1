@@ -1,7 +1,7 @@
 ### D1706a. A sample note ignores the velocity ranges of the map
 
 - **Status:** proposed 2026-12-26 (accepted when pull request 1706 is merged)
-- **Decided by:** repo owner ("pode ir dando flip no q for validado contra firmware"); the application to this switch is the implementing agent's.
+- **Decided by:** repo owner ("you can go on flipping what is validated against firmware" (translated from Portuguese)); the application to this switch is the implementing agent's.
 - **Context:** the engine chose among map records by key velocity (audit G01), a rule marked ASSUMED. In the LLE the firmware ignores velocity and, of two records on a key, plays the later one ([sample-zone-selection](../research/sample-zone-selection.md)).
 - **Decision:** on by default (`SynthLayer::sample_zone_fw`); `--legacy-sample-zone-select` and `--legacy-all` restore the velocity layer choice.
 - **Why:** VERIFIED (LLE, three samples, patched records).

@@ -1,7 +1,7 @@
 ### D1761. The synth units' LP24 / HP24 run at twice the DSP frame rate
 
 - **Status:** accepted 2026-12-27
-- **Decided by:** agent, from the task of bean `ns4-lph2` (fix the port from the firmware, never tune to clips), under the owner's standing approval, relayed by the coordinating session: "pode ligar tudo q estiver validado", "Eu aprovo tudo que vc recomenda". The unit rate is validated on the ARM and the LLE (below); the 17 clips were not run.
+- **Decided by:** agent, from the task of bean `ns4-lph2` (fix the port from the firmware, never tune to clips), under the owner's standing approval, relayed by the coordinating session: "you can turn on everything that is validated", "I approve everything you recommend" (translated from Portuguese). The unit rate is validated on the ARM and the LLE (below); the 17 clips were not run.
 - **Context:** D314 ran the pair `0x124EFA` at `F` = 43,402.34 Hz on every unit. Synth units run at `2F` ([fx-unit-rates](../research/fx-unit-rates.md)), and the routine has no rate word, so `LP24` / `HP24` of synth and sample layers sat an octave low. The LLE at the firmware FX rate (D1520) shows it.
 - **Decision:** A synth chain runs the pair through the existing windowed sinc converter at `2F` (`fx/fw_lp24_unit.rs`). Piano and organ chains stay at `F`. No constant changed. `--legacy-lp24-unit-rate` (also in `--legacy-all` and `--legacy-fx-ports`) runs synth units at `F` as before. With the FX rate match off (`--legacy-fx-rate`) nothing is converted.
 - **Why:** The unit rate is VERIFIED from the ARM, and the LLE agrees: the `HP24` amp of Crackle n Pd Whl layer A alone goes from 9.5 dB level and 10.9 dB colour gap to 0.0 and 0.1 ([amp-types-789](../research/amp-types-789.md) s11).

@@ -62,7 +62,7 @@ mod tests {
         let main = include_str!("main.rs");
         assert!(main.contains("branding::PRODUCT_NAME"));
         assert!(!main.contains("\"Nord Stage 4\","));
-        let modern = include_str!("modern_ui/mod.rs");
+        let modern = include_str!("modern_ui/shell/top_bar.rs");
         assert!(modern.contains("ND MATRIX 1"));
     }
 

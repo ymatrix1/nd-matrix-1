@@ -1,0 +1,6 @@
+# analog [8,8 224x40]
+rect fill=0b0e14ff stroke=1 232a3aff [8,8 224x40]
+path points=65 fill=00000000 width=1.2 [11.5,19 217x18]
+path points=65 fill=00000000 width=1.8 [11,23 218x23]
+text "Analog" size=8.5 cbcfd4b4 [14,13 30x9]
+text "LP24 · 1.9 kHz · RES 25%" size=8.5 cbcfd4b4 [106,13 121x8]

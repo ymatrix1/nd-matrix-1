@@ -46,7 +46,7 @@ At the bare-layer amount (`mix = 0.29921`, `kRvbAmt` 38) the firmware chain's we
 
 ## 3. D22 / D136 guard on the flip (re-run 2026-12-21 on the merged head (second run after D380 and #1020 / #1022: same result), after the last code edit)
 
-Flip build = `claude/core-reverb-flip-d410` (this change on `origin/main` at PR #1000 and D363). Old = the same build with `--legacy-reverb`. The first run of this section (before D363 and #1000) gave +0.039 / `sine_pluck` +0.59; the owner approved the flip on that result ("pode fazer flip", 2026-12-21), so a result no worse than it passes.
+Flip build = `claude/core-reverb-flip-d410` (this change on `origin/main` at PR #1000 and D363). Old = the same build with `--legacy-reverb`. The first run of this section (before D363 and #1000) gave +0.039 / `sine_pluck` +0.59; the owner approved the flip on that result ("you can do the flip" (translated from Portuguese), 2026-12-21), so a result no worse than it passes.
 
 **17 clips (`tools/synth_validate.py run --variants strip+st+tbl`, 11 Part A clips with the program FX chain, 6 Audible Genius clips rendered by `ag_synth`, which has no FX chain; audio in `C:\tmp\reverb-flip-guard`, not committed):** mean gap score (lower is better)
 

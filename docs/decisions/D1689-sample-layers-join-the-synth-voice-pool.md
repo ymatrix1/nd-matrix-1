@@ -1,7 +1,7 @@
 ### D1689. Sample layers join the synth voice pool, with 56 sample records
 
 - **Status:** accepted
-- **Decided by:** agent, under the repo owner's approval: "pode ir dando flip no q for validado contra firmware".
+- **Decided by:** agent, under the repo owner's approval: "you can go on flipping what is validated against firmware" (translated from Portuguese).
 - **Context:** [D1599](D1599-synth-voice-pool-on-by-default.md) left sample layers on 16 voices a layer, because the firmware had started 56 records before reusing one and the steal order looked unlike the other layers'. That run counted starts only. With cuts counted too, the ARM and the LLE cut the oldest voice on the 49th key: 48 voices, the same order as s1 of [synth-voice-pool](../research/synth-voice-pool.md), shared with the other layers. 56 is the number of sample records: 1 a voice, 2 at Unison 1 and 2, 3 at Unison 3 (s2.4).
 - **Decision:** sample layers are part of the pool by default. Past 48 voices any voice goes (oldest released, else oldest held); past 56 records only a sample voice goes. `--legacy-synth-voice-pool` and `--legacy-all` restore 16 voices a layer. This replaces the sample layer half of D1599.
 - **Why:** both limits and the order are read from what the firmware writes, on the ARM and, for the 48, the record order and the Unison 3 cut, again on the LLE. Assumed: a cut voice stops without a fade; Unison changed under held notes changes their record count; Mono and Legato sample layers keep their voice; with both limits passed the 48 apply first. A note of a `SAMPLES` layer with nothing to play takes no voice: D1759 had left it a silent slot of its own layer, which in the shared pool would cut other layers.

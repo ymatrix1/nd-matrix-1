@@ -20,7 +20,7 @@ Not covered:
 
 - Each knob and chip was not driven again. Pass 1 drove them headless.
 - Plugin editor: `nd-matrix-1-standalone` cannot open its window here (baseview `InvalidFBConfig` under Xvfb).
-- Sound was not heard. Real MIDI ports, DAW hosts, native file dialogs, drag and drop and OS HiDPI scaling were not tried. See [the manual checklist](../guides/ux-checklist.pt.md).
+- Sound was not heard. Real MIDI ports, DAW hosts, native file dialogs, drag and drop and OS HiDPI scaling were not tried. See [the manual checklist](../guides/ux-checklist.md).
 
 ## Fixed
 

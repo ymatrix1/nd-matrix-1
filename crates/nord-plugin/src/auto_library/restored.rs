@@ -8,7 +8,7 @@ use nord_core::cbin::SectionPreset;
 type Banks = [Option<String>; BANKS];
 
 /// `base` is what the program names; `resolve` gives a preset's references in the same order.
-pub(super) fn restored_sounds(
+pub(crate) fn restored_sounds(
     sound: &SavedSound,
     mut banks: Banks,
     resolve: impl Fn(&SectionPreset) -> Banks,

@@ -86,3 +86,34 @@ fn volume_cc7_is_sent_with_the_dev_group() {
     });
     assert!(e.pop_midi_out().is_none(), "Dev send off blocks CC7");
 }
+
+#[test]
+fn layer_level_ccs_move_their_own_fader_only() {
+    let numbers = [13, 14, 34, 63, 43, 37, 39];
+    for (layer, controller) in numbers.into_iter().enumerate() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.layer_levels[layer].delta_wheel = 0.25;
+        cc_in(&mut e, controller, 0);
+        for (i, level) in e.layer_levels.iter().enumerate() {
+            assert_eq!(level.base == 0.0, i == layer, "CC{controller} on layer {i}");
+        }
+        assert_eq!(e.layer_levels[layer].delta_wheel, 0.25, "morph stays");
+        cc_in(&mut e, controller, 127);
+        assert_eq!(e.layer_levels[layer].base, 1.0);
+    }
+}
+
+#[test]
+fn layer_level_ccs_obey_the_ctrl_receive_filter_and_the_global_channel() {
+    let mut e = Stage4Engine::new(48_000.0);
+    let before = e.layer_levels[0].base;
+    e.handle_midi(MidiEvent::ControlChange {
+        channel: 5,
+        controller: 13,
+        value: 0,
+    });
+    assert_eq!(e.layer_levels[0].base, before);
+    e.midi_menu.ctrl = MidiMode::Send;
+    cc_in(&mut e, 13, 0);
+    assert_eq!(e.layer_levels[0].base, before);
+}

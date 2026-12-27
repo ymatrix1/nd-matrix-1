@@ -116,7 +116,8 @@ impl SynthLayer {
         };
 
         let bank = wavetable_bank();
-        let sample_sound = self.sample_sound.as_deref();
+        let current_sample = self.sample_sound.as_deref();
+        let retired_sample = self.retired_sample.as_deref();
         // Opt-in `fw_osc_ctrl` (strip chain): the control words of the ORG core 2 pass.
         let fw_ctrl = strip.is_some() && self.fw_osc_ctrl;
         let ctrl_lfo = if self.lfo_dest == LfoDestination::OscCtrl {
@@ -535,7 +536,12 @@ impl SynthLayer {
                 None => shape_stage,
             };
 
-            let (raw_osc_l, raw_osc_r) = match self.osc_mode {
+            let osc_mode = if v.retired {
+                SynthOscMode::Sample
+            } else {
+                self.osc_mode
+            };
+            let (raw_osc_l, raw_osc_r) = match osc_mode {
                 SynthOscMode::Analog => {
                     let square_knob = self.strip_shape.unwrap_or(self.supersaw_detune);
                     let unison = self
@@ -760,6 +766,11 @@ impl SynthLayer {
                     }
                 }
                 SynthOscMode::Sample => {
+                    let sample_sound = if v.retired {
+                        retired_sample
+                    } else {
+                        current_sample
+                    };
                     // Glide, legato and vibrato (`sample_pitch_fw`), before the zone is read:
                     // a Mono / Legato voice may move to another one.
                     let follow = sample_sound.map_or(1.0, |sound| {

@@ -9,7 +9,7 @@ updated_at: 2026-12-27T03:30:00Z
 ---
 
 ## Context
-Owner, 2026-12-27 (pt-BR): "é pra melhorar ela nao refazer do 0", "corrigir muito alinhamentos, posições", "pixel perfect", "validar UX com testes", "fazer a UI como react via componentes". The UI is egui, so components mean Rust widgets with typed input, events out and theme tokens. A redesign proposal (PR 1814) was rejected.
+Owner, 2026-12-27: "it is to improve it, not redo it from 0", "fix a lot of alignments, positions", "pixel perfect", "validate UX with tests", "do the UI like react, via components" (translated from Portuguese). The UI is egui, so components mean Rust widgets with typed input, events out and theme tokens. A redesign proposal (PR 1814) was rejected.
 
 ## Higher Goal
 The existing UI looks finished and stays that way.

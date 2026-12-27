@@ -1,7 +1,7 @@
 ### D1492. The output gets a safety limiter, on by default: a deliberate deviation from the hardware
 
 - **Status:** accepted 2026-12-24
-- **Decided by:** the owner, 2026-12-24: "Abrir, limitador ligado e deixando documentado. Pq a gnt ai nos testes tenta resolver." (open it, limiter on, documented; we try to solve the causes in the tests). Before that: "Tem audio clicando q temos q resolver? Como garantir q nunca vai clipar?"
+- **Decided by:** the owner, 2026-12-24: "Open it, limiter on and leaving it documented. Because then in the tests we try to solve it." Before that: "Is there clicking audio that we have to fix? How do we guarantee it will never clip?" (translated from Portuguese)
 - **Context:** the master bus hard clips at 0 dBFS, as the firmware does ([master-stage-clamp](../research/master-stage-clamp.md)), and dense or hot programs reach it. [D338](D338-the-master-stage-keeps-its-hard-clamp-the-firmware-output-is.md) kept the clamp and added no limiter.
 - **Decision:** a zero latency peak limiter on the Main and Sub pairs, in front of the clamp, on by default. Attack 0.5 ms: an instant attack stepped the gain in one frame, which clicked in the other channel of the pair. `--legacy-output-limiter` and `--legacy-all` turn it off; `--firmware-master-stage` hard clips as before. The would-clip frame counter stays. Design: [output-limiter](../specs/output-limiter.md).
 - **Why:** the output must never clip. Below full scale nothing changes, and the counter keeps the causes visible.

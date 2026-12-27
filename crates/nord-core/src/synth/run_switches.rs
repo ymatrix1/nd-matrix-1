@@ -73,6 +73,7 @@ impl SynthLayer {
         // ASSUMED: a layer that only now gets the switch (Layer Init, Sound Init, a restored
         // layer) starts where a program load does
         self.set_fw_lfo_gen(old.fw_lfo_gen);
+        self.lfo_program_clock = old.lfo_program_clock;
         self.knob_laws = old.knob_laws;
         self.knob_words = old.knob_words;
         self.fw_cutoff = old.fw_cutoff;
@@ -89,6 +90,7 @@ impl SynthLayer {
         // samples and velocity
         self.sample_kernel_by_key = old.sample_kernel_by_key;
         self.sample_zone_fw = old.sample_zone_fw;
+        self.cut_on_sound_change = old.cut_on_sound_change;
         self.sample_pitch_fw = old.sample_pitch_fw;
         self.sample_deemphasis = old.sample_deemphasis;
         self.sample_loop_fw = old.sample_loop_fw;

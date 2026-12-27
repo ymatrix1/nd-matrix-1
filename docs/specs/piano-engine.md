@@ -280,3 +280,6 @@ Default since D1314b. The firmware plays `clamp(stored, -((lower - 9) / 12), (12
 
 `BackupLibraryState::load_program_entry` decodes the pianos and sample banks of the layers that are on in either Layer Scene. The sound of a layer that is off is noted (`Stage4PanelState::deferred_sounds`) and decoded when the layer is switched on (`library/deferred.rs`). Another program, or a sound picked for the layer, drops the note.
 
+## Sound change under held notes
+
+A new bank (`PianoLayer::replace_sound`) does not stop sounding voices: they read the old bank until they end, release sample included. One older bank is kept; a further change ends its voices. `--legacy-sound-change-cut` stops all voices instead. New parameters of the new program still apply to them ([program-change-voices](../research/program-change-voices.md)).

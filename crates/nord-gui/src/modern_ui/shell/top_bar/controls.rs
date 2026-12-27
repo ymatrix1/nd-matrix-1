@@ -1,0 +1,258 @@
+//! Master Clock pill, layout switcher and UI scale capsule.
+
+use crate::audio::{AudioCommand, AudioHandle, ProgramEdit};
+use crate::modern_ui::shell::program::tap_tempo;
+use crate::modern_ui::theme::{self, ACCENT_PIANO, TEXT_MUTED};
+use crate::modern_ui::{shortcuts, LayoutMode, ModernUiState};
+use crate::panel::Stage4PanelState;
+use egui::{Color32, CornerRadius, Stroke, Ui};
+
+pub(super) fn clock_group(
+    ui: &mut Ui,
+    state: &mut Stage4PanelState,
+    modern: &mut ModernUiState,
+    audio: &AudioHandle,
+    now: f64,
+) {
+    // Grouped Master Clock Pill (uniform 24px height, centered items — matches HTML)
+    egui::Frame::NONE
+        .fill(theme::bg_inset())
+        .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
+        .corner_radius(CornerRadius::same(6))
+        .inner_margin(egui::Margin::symmetric(6, 2))
+        .show(ui, |ui| {
+            ui.set_height(20.0);
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                ui.label(
+                    egui::RichText::new("CLK")
+                        .size(9.0)
+                        .strong()
+                        .color(TEXT_MUTED),
+                );
+                if ui
+                    .add(
+                        egui::DragValue::new(&mut modern.bpm)
+                            .range(30.0..=300.0)
+                            .speed(0.5)
+                            .fixed_decimals(1),
+                    )
+                    .on_hover_text("Master Clock BPM (drag to adjust)")
+                    .changed()
+                {
+                    audio.send_command(AudioCommand::Program(ProgramEdit::MasterBpm(modern.bpm)));
+                }
+                for (lbl, active, tip, kind) in [
+                    (
+                        "TAP",
+                        false,
+                        "Tap Tempo: tap at least four times (manual p.40)",
+                        0u8,
+                    ),
+                    ("PED", modern.pedal_tap, "Use Pedal for Tap Tempo", 2u8),
+                ] {
+                    let fill = if active {
+                        theme::dim_accent(ACCENT_PIANO, 44)
+                    } else {
+                        theme::bg_surface_2()
+                    };
+                    let stroke = if active {
+                        ACCENT_PIANO
+                    } else {
+                        theme::border_subtle()
+                    };
+                    let txt = if active {
+                        theme::text_primary()
+                    } else {
+                        theme::text_secondary()
+                    };
+                    if ui
+                        .add_sized(
+                            [0.0, 18.0],
+                            egui::Button::new(
+                                egui::RichText::new(lbl).size(9.5).strong().color(txt),
+                            )
+                            .fill(fill)
+                            .stroke(Stroke::new(1.0_f32, stroke))
+                            .corner_radius(CornerRadius::same(4)),
+                        )
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(tip)
+                        .clicked()
+                    {
+                        match kind {
+                            0 => tap_tempo(state, modern, audio, now),
+                            _ => {
+                                modern.pedal_tap = !modern.pedal_tap;
+                                audio.send_command(AudioCommand::Program(ProgramEdit::PedalTap(
+                                    modern.pedal_tap,
+                                )));
+                            }
+                        }
+                    }
+                }
+            });
+        });
+}
+
+pub(super) fn layout_group(ui: &mut Ui, modern: &mut ModernUiState) {
+    // Segmented Responsive Layout Switcher [ Auto | Inline | 2x2 | Tabs ] (exact 24px height)
+    egui::Frame::NONE
+        .fill(theme::bg_inset())
+        .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
+        .corner_radius(CornerRadius::same(6))
+        .inner_margin(egui::Margin::same(2))
+        .show(ui, |ui| {
+            ui.set_height(20.0);
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 2.0;
+                for (lbl, mode, tip) in [
+                    (
+                        "Auto",
+                        LayoutMode::Auto,
+                        "Automatic responsive layout (2x2 / Inline / Tabs)",
+                    ),
+                    (
+                        "Inline",
+                        LayoutMode::Inline,
+                        "All 4 engine bays side-by-side (horizontal scroll if narrow)",
+                    ),
+                    (
+                        "2×2",
+                        LayoutMode::Stacked,
+                        "2×2 studio console grid (Organ/Piano + Synth/Effects)",
+                    ),
+                    (
+                        "Tabs",
+                        LayoutMode::Compact,
+                        "Single focused bay with section tabs",
+                    ),
+                ] {
+                    let active = modern.layout == mode;
+                    let fill = if active {
+                        theme::bg_surface_3()
+                    } else {
+                        Color32::TRANSPARENT
+                    };
+                    let txt = if active {
+                        theme::text_primary()
+                    } else {
+                        TEXT_MUTED
+                    };
+                    if ui
+                        .add_sized(
+                            [0.0, 18.0],
+                            egui::Button::new(
+                                egui::RichText::new(lbl).size(9.5).strong().color(txt),
+                            )
+                            .fill(fill)
+                            .stroke(Stroke::NONE)
+                            .corner_radius(CornerRadius::same(4)),
+                        )
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(tip)
+                        .clicked()
+                    {
+                        modern.layout = mode;
+                    }
+                }
+            });
+        });
+}
+
+pub(super) fn scale_group(ui: &mut Ui, modern: &mut ModernUiState) {
+    // Grouped Font / UI Scale capsule [ A-  100%  A+ ] (uniform 24px height)
+    egui::Frame::NONE
+        .fill(theme::bg_inset())
+        .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
+        .corner_radius(CornerRadius::same(6))
+        .inner_margin(egui::Margin::symmetric(4, 2))
+        .show(ui, |ui| {
+            ui.set_height(20.0);
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 3.0;
+                if ui
+                    .add_sized(
+                        [22.0, 18.0],
+                        egui::Button::new(
+                            egui::RichText::new("A-")
+                                .size(9.5)
+                                .strong()
+                                .color(theme::text_secondary()),
+                        )
+                        .fill(Color32::TRANSPARENT)
+                        .stroke(Stroke::NONE)
+                        .corner_radius(CornerRadius::same(4)),
+                    )
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text("Decrease UI & font size")
+                    .clicked()
+                {
+                    modern.ui_scale = (modern.ui_scale - shortcuts::SCALE_STEP)
+                        .clamp(shortcuts::SCALE_RANGE.0, shortcuts::SCALE_RANGE.1);
+                }
+                ui.label(
+                    egui::RichText::new(format!("{}%", (modern.ui_scale * 100.0).round() as u32))
+                        .size(9.5)
+                        .monospace()
+                        .color(theme::text_primary()),
+                );
+                if ui
+                    .add_sized(
+                        [22.0, 18.0],
+                        egui::Button::new(
+                            egui::RichText::new("A+")
+                                .size(9.5)
+                                .strong()
+                                .color(theme::text_secondary()),
+                        )
+                        .fill(Color32::TRANSPARENT)
+                        .stroke(Stroke::NONE)
+                        .corner_radius(CornerRadius::same(4)),
+                    )
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text("Increase UI & font size")
+                    .clicked()
+                {
+                    modern.ui_scale = (modern.ui_scale + shortcuts::SCALE_STEP)
+                        .clamp(shortcuts::SCALE_RANGE.0, shortcuts::SCALE_RANGE.1);
+                }
+            });
+        });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn texts(draw: impl FnOnce(&mut Ui)) -> Vec<String> {
+        let ctx = egui::Context::default();
+        let mut draw = Some(draw);
+        let out = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                if let Some(draw) = draw.take() {
+                    draw(ui);
+                }
+            });
+        });
+        out.shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_groups_show_their_choices() {
+        let mut modern = ModernUiState::new(true);
+        let seen = texts(|ui| {
+            layout_group(ui, &mut modern);
+            scale_group(ui, &mut modern);
+        });
+        for label in ["Auto", "Inline", "2×2", "Tabs", "A-", "100%", "A+"] {
+            assert!(seen.iter().any(|t| t == label), "{label}");
+        }
+    }
+}
