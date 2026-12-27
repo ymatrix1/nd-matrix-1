@@ -4,6 +4,8 @@
 //! simulator (generator `gen_corefacts_probe.py`): single core facts such as STKY moves, the
 //! `SRCU` register files and stack overflow. The test runs the same machine code on a `Core`;
 //! `corefacts_names.json` names each output word.
+//!
+//! Check: `model_matches_the_simulator_except_the_documented_divergences`.
 use super::probe_fixture::{measured, Fixture};
 use super::Core;
 

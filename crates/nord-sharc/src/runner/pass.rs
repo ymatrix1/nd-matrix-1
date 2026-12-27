@@ -25,7 +25,8 @@ pub struct PassConfig {
 
 /// SEC core-interface source-id register that the P4I vector reads (`DM(0x3108945C)`, VERIFIED
 /// in the ORG Core1 listing at short-word `0x12003C`, see `docs/research/dsp-rx-protocol.md`).
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// Checked against the image by `the_tone_images_hold_the_output_pointer_and_voice_record_words`
+/// (`NS4_LLE_DIR`).
 pub const SEC_CSID: u32 = 0x3108_945C;
 
 /// Why a pass stopped.

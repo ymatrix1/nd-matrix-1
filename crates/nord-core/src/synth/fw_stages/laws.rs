@@ -10,16 +10,25 @@ use super::super::hw_saw::{SAW_A, SAW_B, SAW_C};
 /// VERIFIED: LCG multiplier `DM(0xE08C8)` of the image (`tools/synth_stage_noise.py`).
 const NOISE_MULT: i32 = 0x0BB3_8435;
 /// VERIFIED: LCG increment `DM(0xE08C9)`.
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words` and
+/// `tests::noise_matches_the_python_model_bit_for_bit`.
 const NOISE_INC: i32 = 0x3619_636B;
 /// VERIFIED (ORG core 2 image word `DM(0xB2EF9)`): initial generator state of lane x. The other
 /// synth voice DSPs differ (ORG core 1 holds 1 and 2, PNO core 2 holds 5 and 6); the engine uses
 /// the ORG core 2 seeds for every voice.
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words` and
+/// `tests::noise_matches_the_python_model_bit_for_bit`.
 pub const NOISE_SEED: u32 = 3;
 /// VERIFIED: the Shape Square helper amplitude `R6 = 0x3F333333`.
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words` and
+/// `tests::shape_square_matches_the_python_model_golden_grid`.
 const SQUARE_AMP: f32 = 0.7;
 /// VERIFIED: the Shape Square width closes as `1 - min(1, 5.5 a)` (`0x40B00000`).
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words` and
+/// `tests::shape_square_matches_the_python_model_golden_grid`.
 const SQUARE_FADE: f32 = 5.5;
 /// VERIFIED: spread law `u = 0.35 (t + 2 t^4)`, `t = s5 + 0.06`.
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words`.
 const SPREAD_OFFSET: f32 = 0.06;
 const SPREAD_SCALE: f32 = 0.35;
 /// ASSUMED: the SUPER voice ratios (P block, unknown): a symmetric spread `-1..1` around the pitch.
@@ -27,6 +36,7 @@ pub const SUPER_RATIOS: [f32; 8] = [-1.0, -0.714, -0.429, -0.143, 0.143, 0.429, 
 /// ASSUMED: spread word of SUPER at Osc Ctrl 0..1 is `0.1 ctrl` (the hardware scale is open).
 pub const SUPER_SPREAD_MAX: f32 = 0.1;
 /// VERIFIED (image words `DM(0xC1596..0xC1598)`): the idle MULTI voice multipliers (octaves).
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words`.
 pub const MULTI_OCTAVES: [f32; 3] = [1.0, 2.0, 0.5];
 
 /// One LCG step of the noise generator (32-bit wrap).
@@ -219,5 +229,33 @@ mod tests {
             (got, f32::from_bits(gold2::SQUARE_OUT[i]))
         }));
         assert!(w < 1e-6, "worst deviation {w}");
+    }
+    /// Width words of `tools/synth_stage_shapes.py` `square_offset` (bit exact against the
+    /// oracle): `(increment word, s17, s19, W)`, the room clipping `s17` only.
+    #[test]
+    fn square_width_takes_the_modulation_after_the_room_limit() {
+        for (inc, s17, s19, w) in [
+            (0x0800_0000u32, 0.9f32, 0.0f32, 0.65625f32),
+            (0x0800_0000, 0.9, 0.4, 1.0),
+            (0x1000_0000, 0.2, 0.9, 1.0),
+            (0x0800_0000, -0.9, -0.2, -0.85625),
+        ] {
+            let i_sy = inc as f32 / 4_294_967_296.0;
+            let g = SQUARE_AMP * fade(2.0 * i_sy);
+            for t in [0.1f32, 0.3, 0.55, 0.8] {
+                let want = g * (saw_diff(t + 0.5 * (1.0 - w), i_sy) - saw_diff(t, i_sy));
+                let got = square_wave_mod(t, i_sy, i_sy, s17, s19);
+                assert!((got - want).abs() < 1e-5, "{s17} {s19} {t}: {got} {want}");
+            }
+        }
+    }
+    #[test]
+    fn multi_voice_octaves_equal_the_image_words() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for (i, want) in MULTI_OCTAVES.iter().enumerate() {
+                assert_eq!(m.dm(0xC1596 + i as u32), want.to_bits(), "voice {i}");
+            }
+        });
     }
 }

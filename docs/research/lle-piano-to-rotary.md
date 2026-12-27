@@ -20,7 +20,7 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 
 The ARM's program recall decides what the Leslie does with the bus: the send gain `DM(0xB2FFA)` is 1 on Rotor Clav (rotary on) and 0 on Rotor EP (rotary off, the dry record `DM(0xB2FF6)` stays 1).
 
-## 2. Census (`NS4_LLE_TO_ROTARY=1`)
+## 2. Census (To Rotary loop; on by default since D1751, `NS4_LLE_TO_ROTARY=0` opts out)
 
 | Program | Before | With the switch: score / wet level dB / wet colour dB | Effects-off level / colour dB |
 |---|---|---|---|
@@ -86,7 +86,7 @@ done
 ## Implications
 
 - The two piano To Rotary programs can be compared. Their rows keep the `piano_to_rotary` flag, which `lle_census_native` writes for the configuration without the switch.
-- No default changes: census runs without the variable are configured as before.
+- D1751 (2026-12-26) made the loop the census default. `NS4_LLE_TO_ROTARY=0` gives the configuration without it; the `=1` in the commands above is now the default.
 - Synth and sample layers on To Rotary (no factory program) still lack the bus under the firmware routing.
 
 ## Follow-ups

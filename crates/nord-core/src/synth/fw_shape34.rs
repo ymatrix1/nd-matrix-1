@@ -19,15 +19,23 @@ use super::fw_shape::{parabola, signed_phase, FOUR_THIRDS};
 use super::fw_stages::fade;
 
 /// VERIFIED (listing `0x2429B6`, oracle 320 of 320): `0.66666` of the SHAPE 4 bias.
+/// Checked by `shape_stage_constants_are_the_image_words` and
+/// `tests::shape4_matches_the_python_model_golden_grid`.
 const BIAS_K: f32 = f32::from_bits(0x3F2A_AAAA);
 /// VERIFIED (listing `0x241F20`): `K0` of `w = K0 / a`.
+/// Checked by `shape_stage_constants_are_the_image_words` (load at `0x241F24`) and
+/// `tests::shape3_matches_the_python_model_golden_grid`.
 const WIDTH_K0: f32 = f32::from_bits(0x3E3A_2E7F);
 /// VERIFIED (listing `0x241F86`, `0x241F92`, `0x2420B8`): `2 / pi`, `-pi / 4`, `0.66666`.
+/// Checked by `shape_stage_constants_are_the_image_words` and
+/// `tests::shape3_matches_the_python_model_golden_grid`.
 const TWO_OVER_PI: f32 = f32::from_bits(0x3F22_F983);
 const NEG_PI_4: f32 = f32::from_bits(0xBF49_0FDB);
 const BUMP_K: f32 = f32::from_bits(0x3F2A_AA3B);
 /// VERIFIED (image words read by the helper `0x12522E`, `DM(0xC1E0E .. 0xC1E14)`): the odd
 /// polynomial `c12 u + c14 u^3 + c16 u^5 + c18 u^7` of `sin(pi u / 2)` with `u = |x| - 1`.
+/// Checked by `shape_stage_constants_are_the_image_words` and
+/// `tests::shape3_matches_the_python_model_golden_grid`.
 const C12: f32 = f32::from_bits(0x3FC9_0FAC);
 const C14: f32 = f32::from_bits(0xBF25_591E);
 const C16: f32 = f32::from_bits(0x3DA2_ACAA);

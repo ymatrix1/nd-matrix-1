@@ -1,8 +1,10 @@
 //! Conversions and exponent operations of the float ALU: `FLOAT`, `FIX`/`TRUNC`, `SCALB`, `RND`
 //! (programming reference rev 2.4, 11-3x). Same provenance as `float.rs`: FIX/TRUNC, FLOAT and RND
 //! VERIFIED by `float_measured.rs`. SCALB is EMPIRICAL:
-//! `assumed_probe.py --group scalb` (ADSP-21571, 320 cases; unreached by the five images; restore
-//! VERIFIED by committing its output and replaying it).
+//! `assumed_probe.py --group scalb` (ADSP-21571, 320 cases; unreached by the five images; to
+//! verify: commit its output and replay it).
+//!
+//! Check: `model_matches_every_measured_round_row`.
 use super::float::{overflow_value, repack, round_pack, unpack, Class, Mode, Out, Un};
 
 /// `Fn = FLOAT Rx BY scale`: the integer converted with the exponent shifted by `scale`. The
@@ -64,6 +66,7 @@ pub fn to_int(a: u64, scale: i32, toward_zero: bool, mode: Mode) -> Out {
         Out {
             v,
             // VERIFIED (simulator): the unsaturated all-ones result sets AV and AI but not AN
+            // (`model_matches_every_measured_round_row`)
             an: mode.sat && v >> 31 == 1,
             av: true,
             ai: !mode.sat,
@@ -74,7 +77,10 @@ pub fn to_int(a: u64, scale: i32, toward_zero: bool, mode: Mode) -> Out {
         Class::Nan => {
             return Out {
                 v: 0xFFFF_FFFF,
-                ai: true, // VERIFIED: AI only, no AN
+                // VERIFIED: AI only, no AN; the NaN operand rows of the captures
+                // (`model_matches_every_measured_fixed_point_row`,
+                // `model_matches_every_measured_row_of_the_second_probe_set`).
+                ai: true,
                 ..Out::default()
             };
         }
@@ -118,9 +124,10 @@ pub fn to_int(a: u64, scale: i32, toward_zero: bool, mode: Mode) -> Out {
         v: u64::from(v),
         az: v == 0,
         an: v >> 31 == 1,
-        av: false, // VERIFIED: the exact -2^31 result is not an overflow
+        av: false, // VERIFIED (`model_matches_every_measured_round_row`): -2^31 is no overflow
         // VERIFIED (simulator, 2 156 rows): a nonzero input whose scaled magnitude is below 1
         // (exponent + scale < 0), whatever the rounded result, latches STKY AUS
+        // (`model_matches_every_measured_row_of_the_second_probe_set`)
         au: e < 0,
         ..Out::default()
     }

@@ -2,7 +2,8 @@
 //!
 //! One row per (program, layer). The program fields are the decoded `kAmpEnvVel` setting, the filter
 //! envelope velocity flag and the oscillator-envelope velocity flag; the dB columns evaluate the
-//! firmware law of `nord_core::synth::fw_velocity` (VERIFIED against the oracle) and the engine's
+//! firmware law of `nord_core::synth::fw_velocity` (VERIFIED against the oracle,
+//! `tools/synth_velocity_law.py oracle`, `law_words_are_unchanged`) and the engine's
 //! default law between two velocities. Derived numbers only; no audio, no firmware content.
 
 use nord_core::synth::{fw_amp_velocity_gain, fw_filter_velocity_factor, key_velocity_g};

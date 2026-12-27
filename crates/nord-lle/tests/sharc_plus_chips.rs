@@ -6,6 +6,9 @@
 //!
 //! Needs the user's own flat SRAM images (`NS4_LLE_DIR`, layout of `nord_lle::load`); an image
 //! that is not there is skipped with a message, the test passes (D20, D128).
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 use nord_sharc::core::Core;
 use nord_sharc::runner::live_presets::{boot_core, preset_named};
 use nord_sharc::runner::pass_sched::{Engine, PassJob};
@@ -46,6 +49,7 @@ fn run(data: &[u8], preset: &str, plus: bool) -> (Vec<u64>, u32, u64, Vec<u32>) 
 /// the image stores `EMUCLK` at `0xB62A0`/`0xB62A1` (one extra cycle per pass so far) and the
 /// minimum and maximum of its differences at `0xB6294..=0xB629E` (one extra cycle in one pass),
 /// `sharc-disasm FX/core1_sram.bin 0x242480 0x242640`, `docs/research/fx-dsp-map.md`.
+/// Checked by `sharc_plus_changes_only_the_seci_return_cycle_on_the_real_images`.
 const FX1_CLOCK_WORDS: &[(u32, u32)] = &[
     (0xB_629C, 1),
     (0xB_629E, 1),

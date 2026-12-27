@@ -17,7 +17,8 @@ use nord_tools::sweep_load::{
     build_engine_at, flag, load_sounds, piano_of, PianoCache, SynthCache,
 };
 
-/// SMP audio interrupt rate, Hz. VERIFIED: D211, `docs/research/smp-interrupt-rate.md`.
+/// SMP audio interrupt rate, Hz. VERIFIED: D211, `docs/research/smp-interrupt-rate.md`; checked by
+/// `tests::the_smp_rate_is_the_firmware_frame_rate` and `tools/tests/test_audio_clock_firmware.py`.
 const SMP_RATE: f32 = 43_402.34;
 
 /// `frames` of one layer's voice output for a note held from frame 0, as `L R` f32 bytes.
@@ -128,5 +129,11 @@ mod tests {
         let pianos = PianoCache::new();
         assert!(require_sound(&pianos, &None).is_err());
         assert!(require_sound(&pianos, &Some("Piano/x.npno".into())).is_err());
+    }
+
+    #[test]
+    fn the_smp_rate_is_the_firmware_frame_rate() {
+        // the literal is the rate rounded to two decimals
+        assert!((f64::from(SMP_RATE) - nord_sharc::audio_clock::FRAME_RATE_HZ).abs() < 0.01);
     }
 }

@@ -10,6 +10,7 @@ use super::b3_bass_partials::Partial;
 use super::b3_bass_tables::{AllocTables, Entry, WHEELS};
 
 /// VERIFIED (research s1): DM addresses of the machine, layer A.
+/// Check: `the_fixed_script_writes_what_the_arm_writes`.
 pub(super) const GEN_BASE: u32 = 0x9_510A;
 pub(super) const WINDOW: [u32; 2] = [0x9_51F1, 0x9_5241];
 pub(super) const G_WORD: [u32; 2] = [0xB_44C9, 0xB_44CB];
@@ -24,6 +25,7 @@ pub(super) const VOICES: usize = 20;
 /// Float 1.0, the ramp word of a voice.
 const ONE: u32 = 0x3F80_0000;
 /// VERIFIED (`organ-b3-voice-alloc.md` s3): bus and level of the percussion trigger voice.
+/// Check: `the_fixed_script_writes_what_the_arm_writes`.
 const TRIGGER_BUS: u32 = 0xB_45B6;
 const TRIGGER_LEVEL: i32 = 1 << 16;
 

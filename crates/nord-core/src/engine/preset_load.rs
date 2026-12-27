@@ -6,6 +6,8 @@
 //!
 //! Real-time rule: these functions copy values into pre-built layers and may allocate (FX chain
 //! set-up); run them on the control thread or at a load boundary, never inside `process_block`.
+//! Checked by `tests::factory_headers_checksums_and_preset_blocks_are_as_documented` (factory
+//! bank).
 
 use super::*;
 use crate::cbin::{
@@ -70,7 +72,7 @@ impl Stage4Engine {
             organ.rotary_enabled = org.rotary_enabled;
             organ.rotary_speed = org.rotary_speed;
             // preset unit 0..10 (`(v / 127) * 10`) to the engine unit 0..1 = the firmware `v / 127`
-            // (VERIFIED, docs/research/fx-type-map.md section 9); `rotary.rs` takes the fraction.
+            // (EMPIRICAL, docs/research/fx-type-map.md section 9); `rotary.rs` takes the fraction.
             organ.rotary_drive = (org.rotary_drive / 10.0).clamp(0.0, 1.0);
         }
         self.load_vox_vibrato(org);

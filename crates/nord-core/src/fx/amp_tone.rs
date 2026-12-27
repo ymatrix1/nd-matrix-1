@@ -6,6 +6,8 @@
 //! 48 kHz host frame the tone stack's response sits `fs / F = 1.106` times higher in Hz and the
 //! gain computer's attack and release run as much faster. With `eq_comp_rate` the two stages run
 //! behind a [`RateMatch`] of their own, as the amp (D180) and reverb (D410) stages do.
+//!
+//! Check: `the_sample_rate_is_the_samples_per_millisecond_of_the_capture` (the frame rate).
 
 use super::*;
 

@@ -10,7 +10,7 @@ All figures are EMPIRICAL (runs; the scoring scripts are not tracked).
 
 | Item | Result | Change |
 |---|---|---|
-| Scanner | firmware sections close most of the vibrato / chorus gap | none: stays opt-in, the flip is an owner question (D1676) |
+| Scanner | firmware sections close most of the vibrato / chorus gap | default with an OS update file (D1827, section 7) |
 | Key click | the native burst is far above the firmware's transient | none: D136 keeps it opt-out (section 3) |
 | Lower 4' and 2 2/3' | default and processor path agree within 3.2 dB | none |
 | LLE and drawbars | it does follow a stored registration, but not reliably enough to judge balance | corrects the earlier note |
@@ -29,7 +29,7 @@ The chord figures of [organ-b3-scanner-only](organ-b3-scanner-only.md) section 3
 
 CPU, `ns4 bench --scenario organ-b3-vibrato` against `organ-b3-scanner-only`, p50 per 128 frame block, median of 5 runs on a shared host: 0.79 and 0.84 ms (budget 0.8 ms).
 
-With the switch on by default (tried, not kept), 14 of 384 factory programs change (notes 48, 64, 67, 72, 2.5 s): RMS -0.06 to +4.25 dB, no sample at full scale, no NaN.
+With the switch on by default (section 7), 14 of 384 factory programs change (notes 48, 64, 67, 72, 2.5 s): RMS -0.06 to +4.25 dB, no sample at full scale, no NaN.
 
 ## 3. Key click: the same programs, rotary off
 
@@ -82,12 +82,42 @@ The residual is closed on the opt-in path. It stays opt-in: it changes the tone 
 
 ## Implications
 
-- `--b3-scanner-only on` is much closer to the firmware than the default B3 with vibrato or chorus. It stays opt-in while its order in the chain is ASSUMED.
+- With the OS update file the default B3 with vibrato or chorus is much closer to the firmware (D1827). The order of the scanner in the chain stays ASSUMED.
 - The largest remaining default-path organ gap on single notes with the rotary off is the key transient.
 
 ## Follow-ups
 
-0. Settle the scanner / tail order against the LLE, and bring the vibrato scenario under 0.8 ms bit exact (D1676).
+0. Settle the scanner / tail order against the LLE, and bring the vibrato scenario under 0.8 ms bit exact (D1827).
 1. Owner: listen to the key click off on the clips of D345.
 2. Why the LLE's 4' and 2 2/3' sit far under the native paths with a stored registration.
 3. How OS v1.66 loads a `0x00C9` organ preset (vibrato type); not traced, the preset is not available here.
+
+## 7. The default flip over the whole bank (D1827)
+
+All 384 factory programs, `ns4 render-patch` with `NS4_WAVE_TABLES` set, notes 48, 64, 67, 72 (50 ms apart, velocity 90), released at 2.6 s; `--b3-scanner-only off` (before) against no flag (after), `main` of 2026-12-27. 370 renders are identical. No error, no NaN, no sample at full scale. EMPIRICAL (run).
+
+| Program | RMS before, dBFS | RMS after | Change | Peak before | Peak after |
+|---|---:|---:|---:|---:|---:|
+| `NS4 Palette` | -28.3 | -28.4 | -0.03 | 0.46 | 0.46 |
+| `B3 Synth Layer` | -24.4 | -24.1 | +0.31 | 0.31 | 0.32 |
+| `Vibra-Spin Whl` | -30.6 | -30.0 | +0.61 | 0.36 | 0.33 |
+| `Solo n Walk B3` | -14.6 | -14.0 | +0.63 | 0.67 | 0.72 |
+| `B3 Reggae` | -28.2 | -27.4 | +0.80 | 0.23 | 0.27 |
+| `B3 Dual Samba` | -26.1 | -25.2 | +0.83 | 0.25 | 0.28 |
+| `Church Layer 1` | -26.8 | -25.8 | +0.98 | 0.54 | 0.54 |
+| `B3 Praise Bass` | -22.2 | -20.6 | +1.60 | 0.34 | 0.43 |
+| `B3 Meditation II` | -26.6 | -24.8 | +1.83 | 0.23 | 0.28 |
+| `B3 Old Forest` | -24.3 | -22.0 | +2.30 | 0.59 | 0.61 |
+| `B3 Praise Split` | -28.8 | -26.2 | +2.65 | 0.23 | 0.29 |
+| `The Gospel II` | -27.1 | -23.6 | +3.50 | 0.28 | 0.37 |
+| `B3 Squabble` | -33.1 | -29.0 | +4.15 | 0.17 | 0.22 |
+| `B3 Chords n Solo` | -28.6 | -24.3 | +4.25 | 0.31 | 0.34 |
+
+One program before and after (files stay out of git, D20):
+
+```bash
+export NS4_WAVE_TABLES=<OS update file>
+printf '%s' '{"events":[{"midi":60,"onset_s":0.1,"offset_s":2.6,"velocity":90}],"pedal":[]}' > ev.json
+ns4 render-patch "Program/Bank A/The Gospel II.ns4p" --backup <bank.ns4b> --events ev.json --wav before.wav --b3-scanner-only off
+ns4 render-patch "Program/Bank A/The Gospel II.ns4p" --backup <bank.ns4b> --events ev.json --wav after.wav
+```

@@ -7,7 +7,7 @@
 //! included, once: it is not inside the feedback loop. The default engine path puts its own
 //! chorus on the repeats, inside the loop.
 //!
-//! Provenance: VERIFIED that the words the ARM writes equal those of Mod 2 `CHOR` at rate 32 and
+//! Provenance: EMPIRICAL (recorded runs, no test reads them) that the words the ARM writes equal those of Mod 2 `CHOR` at rate 32 and
 //! `CHOR` variation at rate 85 with [`amount`] (synth and piano units, `tools/fx_delay_chorus.py
 //! words`, 0 mismatches), and that the routine processes the delay output (`... wiring`, live
 //! oracle). ASSUMED: no hardware recording confirms that the first, dry note is coloured. The organ
@@ -17,7 +17,8 @@
 use super::fw_mod2::FwMod2Stage;
 use super::{DelayFeedbackFx, LayerFxChain};
 
-/// `kFx2Rate` value of the chorus words the delay installs: plain, variation. VERIFIED (words).
+/// `kFx2Rate` value of the chorus words the delay installs: plain, variation. EMPIRICAL (recorded
+/// words, no test reads this value against them).
 const RATE: [u32; 2] = [32, 85];
 /// `kFx2Amt` value at `kDlyFbkAmt` 0: plain, variation. It falls to [`AMOUNT_AT_FULL`] at 127.
 const AMOUNT_AT_ZERO: [u32; 2] = [64, 100];
@@ -26,7 +27,7 @@ const AMOUNT_AT_FULL: u32 = 32;
 
 /// The Mod 2 amount of the delay chorus for a delay `feedback` in `0..=1`:
 /// `hi - ceil((hi - 32) fb / 127)` of the 7 bit `kDlyFbkAmt` value `fb`.
-/// VERIFIED: all 128 values on the synth unit, 6 on the piano unit (`tools/fx_delay_chorus.py`).
+/// EMPIRICAL (recorded run): all 128 values on the synth unit, 6 on the piano unit (`tools/fx_delay_chorus.py`).
 pub(super) fn amount(variation: bool, feedback: f32) -> u32 {
     let fb = (feedback.clamp(0.0, 1.0) * 127.0).round() as u32;
     let hi = AMOUNT_AT_ZERO[usize::from(variation)];

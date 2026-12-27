@@ -13,6 +13,8 @@
 use super::fw_stages::{fade, saw_diff};
 
 /// VERIFIED (listing `0x243084`, oracle 320 of 320): level `1 - 0.3 s5`.
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words` and
+/// `tests::core_matches_the_python_model_golden_grid`.
 const SUB_MIX: f32 = f32::from_bits(0x3E99_999A);
 
 /// One sample from the sub phase `u` (cycles, advancing `dt / 2` per sample).

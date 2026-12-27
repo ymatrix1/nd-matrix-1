@@ -51,6 +51,7 @@ impl Core {
         let f = &mut self.flags;
         (f.az, f.an, f.av, f.ac, f.as_, f.ai) = (o.az, o.an, o.av, false, o.as_, o.ai);
         // VERIFIED (simulator): AV, AI and a flushed underflow set STKY AVS (bit 1), AIS (5), AUS (0)
+        // (`model_matches_the_simulator_on_every_census_regression_case`)
         self.note_float_exceptions(u32::from(o.au) | u32::from(o.av) << 1 | u32::from(o.ai) << 5);
     }
 
@@ -87,7 +88,7 @@ impl Core {
     pub(super) fn mul_result(&mut self, n: usize, o: Out) {
         self.set_f40(n, o.v);
         // VERIFIED (simulator): the multiplier sets MN, MV, MU, MI (ASTAT bits 6..9) and leaves
-        // the ALU flags alone.
+        // the ALU flags alone (`model_matches_the_simulator_on_every_census_regression_case`).
         let mult =
             u32::from(o.mn) | u32::from(o.mv) << 1 | u32::from(o.mu) << 2 | u32::from(o.mi) << 3;
         let extra = &mut self.sys.astat_extra[0];

@@ -13,6 +13,7 @@ Tag each item with exactly one status:
 Rules:
 
 - Format: `/// VERIFIED: <what> = <source file>@<offset>, checked by <test or command>, max err <x>.`
+- `python tools/check_verified.py` (CI) fails a `VERIFIED` comment that names no existing test function or `tools/` script and is not on a test. Existing violations are in `tools/verified-baseline.txt`, which may only shrink. It proves that a check exists, not that it runs, passes or tests the value: that stays with the author and the reviewer.
 - A `VERIFIED` tag needs a reproducible check. Prefer a unit test; if the source is a local-only file under `.reference/` or `target/fw_unpacked/`, cite the exact command or script and put the result in `docs/research/`.
 - Do not upgrade a tag without new evidence. Code that only matches its own design formula (e.g. a biquad hitting its target gain) proves the implementation, not the hardware: tag the underlying parameter `ASSUMED`.
 - When a constant is inherited from older code with no recorded source, tag it `ASSUMED` rather than leaving it untagged.

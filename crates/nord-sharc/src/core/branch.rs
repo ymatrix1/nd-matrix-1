@@ -153,8 +153,8 @@ impl Core {
             next = self.arith_loop_step(pc, kind, next);
         } else if let Some(frame) = self.loops.last_mut() {
             if pc == frame.end && kind != Kind::T12a {
-                // EMPIRICAL (ADSP-21571 simulator, `pcstk_step_probe.py` groups `loop-*`; restore
-                // VERIFIED
+                // EMPIRICAL (ADSP-21571 simulator, `pcstk_step_probe.py` groups `loop-*`; to
+                // upgrade
                 // by re-running it with CCES and replaying its committed output): with
                 // bit 24 (`ISCALL`) set in the top-of-loop entry the loop goes back and
                 // `CURLCNTR` does not count down, so it never ends; bits 25..31 change nothing.

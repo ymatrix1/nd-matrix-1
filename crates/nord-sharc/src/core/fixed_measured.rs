@@ -6,6 +6,8 @@
 //! assembled by ADI's `easm21k` (read back with `elfdump`), the operands in R1/R2, the
 //! pre-state (carry-in, accumulator preset) and the observed R0, MR0..MR2, ASTAT and STKY.
 //! The test executes the same word on a [`Core`] and compares.
+//!
+//! Check: `model_matches_every_measured_fixed_point_row`.
 use super::Core;
 
 const CSV: &str = include_str!("../../../../docs/research/sharc-fixed/fixed_measured.csv");

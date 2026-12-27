@@ -6,7 +6,9 @@
 //! `DM(0xB0BA2 + i)`. The table is a ramp: `R(i) = clamp(0.36083 + 0.0079301 i, 0, 1.0111)`.
 //! `R = tan(pi fc / fs)` feeds the filter stages of `fw_filter.rs`.
 //!
-//! VERIFIED: 19 oracle (word, R) pairs, max error below 5e-6 (test `matches_oracle_pairs`).
+//! VERIFIED: 19 oracle (word, R) pairs, max error below 5e-6 (test `matches_oracle_pairs`); the same
+//! pairs and the closed form are checked against the table words of the ORG core 2 image
+//! (`tests::the_ramp_is_the_table_of_the_image`, OS v1.66).
 //! EMPIRICAL: the closed form of the table (max error 1.0e-6 over the 152 entries from i = -50 to
 //! 105). Not covered: the other terms of the sum (`w5`, `w7`, LFO) and the ARM value that becomes
 //! the word for a given knob position (open: `docs/research/synth-adr-and-strip-law.md`).
@@ -39,7 +41,7 @@ pub fn fw_cutoff_cycles_per_sample(r: f32) -> f32 {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
     // (word as the pass sees it, R bits) from the oracle sweep (`tools/tests/test_synth_adr_model.py`).
@@ -64,6 +66,43 @@ mod tests {
         (0x7F5FFFFF, 0x3F816BB1),
         (0x7EC0C7FF, 0x3F816BB1),
     ];
+
+    /// `DM(0xB0BA2 + i)` of the second ORG core image, `None` without the OS v1.66 update file.
+    pub(in crate::synth) fn image_table() -> Option<impl Fn(i32) -> f32> {
+        let path = std::env::var("NS4_WAVE_TABLES").ok()?;
+        let (code, os) =
+            crate::dsp_image::bank0_code_and_version(std::path::Path::new(&path)).unwrap();
+        if os != Some(166) {
+            return None;
+        }
+        let org = crate::dsp_image::image_of(&code, 2).unwrap();
+        let sram = crate::dsp_image::ldr::core_sram(org, 1).unwrap();
+        Some(move |i: i32| {
+            f32::from_bits(crate::dsp_image::ldr::dm_word(
+                &sram,
+                0xB_0BA2_u32.wrapping_add_signed(i),
+            ))
+        })
+    }
+
+    #[test]
+    fn the_ramp_is_the_table_of_the_image() {
+        let Some(table) = image_table() else { return };
+        for i in -50..=105 {
+            let got = fw_strip_cutoff_r(i << 24);
+            assert!(
+                (got - table(i)).abs() < 1.1e-6,
+                "{i}: {got} vs {}",
+                table(i)
+            );
+        }
+        for (w, bits) in PAIRS {
+            let w = (w as i32).clamp(-FW_CUTOFF_CLIP, FW_CUTOFF_CLIP);
+            let (i, frac) = (w >> 24, (w & 0xFF_FFFF) as f32 / 16_777_216.0);
+            let r = table(i) + frac * (table(i + 1) - table(i));
+            assert!((r - f32::from_bits(bits)).abs() < 5e-6, "{w:08x}");
+        }
+    }
 
     #[test]
     fn matches_oracle_pairs() {

@@ -12,7 +12,7 @@
 //! The ArchDef XML (`ADSP-214xx-core.xml`, `ADSP-215xx-core.xml`, CCES 2.12.1) confirms the codes
 //! and the bit positions used here (`tools/check_cces_archdef.py`, `tools/check_cces_archdef_plus.py`,
 //! `docs/research/cces-archdef-check.md`). The XML lists fields, not what a write keeps; that is
-//! EMPIRICAL (restore VERIFIED by committing the probe output and replaying it), from the
+//! EMPIRICAL (to upgrade by committing the probe output and replaying it), from the
 //! ADSP-21571 simulator ([research](../../../../docs/research/sharc-mode-pcstk.md)):
 //! a SHARC+ write keeps only part of MODE1 and MODE2, a `PCSTK` call entry keeps all 32 bits, `RTS`
 //! uses bits 23:0, a `DO` entry reads with bit 31 set, and neither a `CALL` nor an interrupt entry
@@ -26,7 +26,7 @@ use super::{Core, Flags};
 /// Reset value of MMASK: only `PEYEN` is set (PRM A-44), so SIMD is switched off in the service
 /// routine of an `IRQ2-0` or timer interrupt.
 pub(super) const MMASK_RESET: u32 = 1 << 21;
-/// MODE2 bits a SHARC+ write keeps. EMPIRICAL (restore VERIFIED with the probe output committed
+/// MODE2 bits a SHARC+ write keeps. EMPIRICAL (to upgrade with the probe output committed
 /// and replayed): ADSP-21571 simulator, `mode_pcstk_probe.py`. The
 /// simulator also reads bits 25 and 30 set whatever is written; those are not modelled.
 const MODE2_WRITABLE_PLUS: u32 = 0x0038_01F9;
@@ -36,10 +36,11 @@ const ASTAT_EXTRA: u32 = 0x1F << 6 | 1 << 14 | 0xFF00_0000;
 ///
 /// VERIFIED (census diff, `docs/research/sharc-census-diff.md`): STKYx and STKYy both keep bits
 /// 0..=20 and 27..=31 of a random value written by `STKY = R0` (7 106 cases); bits 21..=26 are
-/// the read-only stack status bits.
+/// the read-only stack status bits. Check: `tests::model_matches_the_simulator_on_every_census_regression_case`.
 const STKY_WRITABLE: u32 = 0xF81F_FFFF;
 /// ASTATy bits kept besides the flag set: VERIFIED (same cases) every bit of a random write reads
 /// back, unlike ASTATx where bits 15..17 and 19..23 do not stick.
+/// Check: `tests::model_matches_the_simulator_on_every_census_regression_case`.
 const ASTAT_Y_EXTRA: u32 = !(0x3F | 7 << 11 | 1 << 18);
 /// SHARC+ (ADSP-21571 cycle-accurate simulator, 120 random write/read-back cases, `docs/research/sharc-plus.md`):
 /// ASTATx and ASTATy both keep bits 0..=13, 18 and 24..=31 (SF, bit 14, does not stick), STKYx keeps
@@ -177,6 +178,7 @@ impl Core {
         v |= if self.sys.status.is_empty() { SSEM } else { 0 };
         v |= if self.loops.is_empty() { LSEM } else { 0 };
         // VERIFIED (census diff, `census_diff.py`): STKYy shows the same stack status bits as STKYx
+        // (tests::simd_stky_moves_pair_with_stkyy)
         v
     }
 
@@ -195,6 +197,7 @@ impl Core {
                 5 => self.pc_depth() as u32,
                 6 => self.laddr(),
                 // VERIFIED: LADDR and CURLCNTR read all ones while the loop stack is empty
+                // (`tests::model_runs_the_stack_probe_like_the_simulator`)
                 7 | 8 => self.loops.last().map_or(u32::MAX, |f| f.remaining),
                 9 => self.cycles() as u32,
                 10 => (self.cycles() >> 32) as u32,
@@ -496,7 +499,7 @@ mod tests {
     /// The system register codes of `read_sys`/`write_sys` reach the state their names stand for.
     ///
     /// VERIFIED for the codes the simulator probes read (`stack_measured.rs`). EMPIRICAL for the rest
-    /// (restore VERIFIED by re-running the tool with CCES under a test): the names behind codes
+    /// (to upgrade by re-running the tool with CCES under a test): the names behind codes
     /// `0x60..=0x7F` (`visa::ureg_name`) equal the `index` of
     /// every `REG_TYPE_UNIV` entry of `ADSP-214xx-core.xml`, checked by
     /// `python tools/check_cces_archdef.py` (125 registers, 0 differences). This test ties the

@@ -11,6 +11,8 @@ pub const TEMPO_ENV: &str = "NS4_LLE_TEMPO_BPM";
 /// PNO comm index of the ARM's message ports.
 const PNO_COMM: u8 = 1;
 /// VERIFIED: the tempo word of PNO core 1, store `0xC023D7B4` (`pump-clock-writer.md` s1).
+/// Checked by
+/// `the_boot_messages_carry_the_tempo_word_to_pno_core_1` (`tests/fw_values_arm.rs`).
 const TEMPO_DM: u32 = 0xB_016E;
 const STORE_PC: u32 = 0xC023_D7B4;
 

@@ -146,34 +146,7 @@ impl Stage4Engine {
             fx.snap_delay_time(self.master_clock.bpm);
         }
 
-        // Scene / section masks (with fallback when synthetic tests leave scene_1_mask == 0)
-        let category_mask = match prog.category_id {
-            0x07 | 0x12 => 1 << 0,
-            0x09 | 0x16 | 0x17 | 0x18 | 0x19 => 1 << 2,
-            0x1E => (1 << 2) | (1 << 4),
-            0x2A..=0x2F | 0x06 | 0x0B | 0x0D | 0x34 => 1 << 4,
-            _ => (1 << 0) | (1 << 2) | (1 << 4),
-        };
-        let default_layer_mask = (prog.organ.layer_a_enabled as u8)
-            | ((prog.organ.layer_b_enabled as u8) << 1)
-            | ((prog.piano.layer_a.enabled as u8) << 2)
-            | ((prog.piano.layer_b.enabled as u8) << 3)
-            | ((prog.synth.layer_a.enabled as u8) << 4)
-            | ((prog.synth.layer_b.enabled as u8) << 5)
-            | ((prog.synth.layer_c.enabled as u8) << 6);
-
-        self.scene.scene_1_mask = if prog.global.scene_1_mask != 0 {
-            prog.global.scene_1_mask
-        } else if default_layer_mask != 0 && default_layer_mask != (1 << 2) {
-            default_layer_mask
-        } else {
-            category_mask
-        };
-        self.scene.scene_2_mask = if prog.global.scene_2_mask != 0 {
-            prog.global.scene_2_mask
-        } else {
-            self.scene.scene_1_mask
-        };
+        (self.scene.scene_1_mask, self.scene.scene_2_mask) = program_scene_masks(prog);
 
         let any_zone_flag = prog.global.split_zone_enabled.iter().any(|&e| e);
         for (i, &pt) in prog.global.split_points.iter().enumerate() {
@@ -190,9 +163,54 @@ impl Stage4Engine {
     }
 }
 
+/// Scene I and II layer masks a load of `prog` sets (with a fallback when a synthetic program
+/// leaves `scene_1_mask == 0`). Export inverts this ([`super::program_export_panel`]).
+pub(super) fn program_scene_masks(prog: &crate::cbin::ProgramDecoded) -> (u8, u8) {
+    let category_mask = match prog.category_id {
+        0x07 | 0x12 => 1 << 0,
+        0x09 | 0x16 | 0x17 | 0x18 | 0x19 => 1 << 2,
+        0x1E => (1 << 2) | (1 << 4),
+        0x2A..=0x2F | 0x06 | 0x0B | 0x0D | 0x34 => 1 << 4,
+        _ => (1 << 0) | (1 << 2) | (1 << 4),
+    };
+    let default_layer_mask = (prog.organ.layer_a_enabled as u8)
+        | ((prog.organ.layer_b_enabled as u8) << 1)
+        | ((prog.piano.layer_a.enabled as u8) << 2)
+        | ((prog.piano.layer_b.enabled as u8) << 3)
+        | ((prog.synth.layer_a.enabled as u8) << 4)
+        | ((prog.synth.layer_b.enabled as u8) << 5)
+        | ((prog.synth.layer_c.enabled as u8) << 6);
+
+    let first = if prog.global.scene_1_mask != 0 {
+        prog.global.scene_1_mask
+    } else if default_layer_mask != 0 && default_layer_mask != (1 << 2) {
+        default_layer_mask
+    } else {
+        category_mask
+    };
+    let second = if prog.global.scene_2_mask != 0 {
+        prog.global.scene_2_mask
+    } else {
+        first
+    };
+    (first, second)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_empty_scene_falls_back_and_scene_two_follows_scene_one() {
+        let mut prog = crate::cbin::ProgramDecoded::default();
+        prog.global.scene_1_mask = 0;
+        prog.global.scene_2_mask = 0;
+        prog.piano.layer_a.enabled = false;
+        prog.organ.layer_a_enabled = true;
+        let (one, two) = program_scene_masks(&prog);
+        assert_eq!(one, two);
+        assert_ne!(one, 0);
+    }
 
     #[test]
     fn loading_garbage_piano_bank_is_rejected() {

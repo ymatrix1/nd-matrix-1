@@ -2,7 +2,7 @@
 //! `FirmwareFx::mod1_rate_morph`, `--fx-mod1-rate-morph`).
 //!
 //! The morph dispatches a Q16.16 value and each Mod 1 type treats its fraction differently.
-//! VERIFIED (ARM run of v1.66, `docs/research/morph-census.md` s5): types 0 to 5, 10 and 11 send
+//! EMPIRICAL (recorded ARM run of v1.66, not repeated and read by no test; `docs/research/morph-census.md` s5): types 0 to 5, 10 and 11 send
 //! the word interpolated linearly between the two neighbouring steps (error 0.0004 of a step or
 //! less at 40.25, 64.75 and 100.5); types 6 to 9 (A-WAH, WAH) send the word of the nearest step.
 

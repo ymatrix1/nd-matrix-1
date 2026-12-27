@@ -11,6 +11,7 @@
 //!   (D331). The slew output is then only the envelope shape, so its hold gain is divided out.
 //!
 //! Evidence for the pairing: `docs/research/piano-optin-consumer-scales.md`.
+//! Checked by `tests::hold_gain_equals_the_oracle_note_on_gain`.
 
 use super::slew_voice::HOLD_GAIN;
 use super::PianoLayer;

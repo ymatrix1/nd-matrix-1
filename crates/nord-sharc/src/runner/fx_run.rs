@@ -3,9 +3,9 @@
 //! the pass input block and come out through the output pointer `DM(0xC03D7)`.
 //!
 //! Everything here is opt-in (`sharc-fxlive`); `sharc-sys` and the other runners do not use it.
-//! Provenance (`docs/research/fx-oracle-live.md`): the addresses are read from the Core2 listing
-//! (`VERIFIED`), the fixed ping-pong choice and the default stand-in counter are `ASSUMED`
-//! ([`PeerLaw`]).
+//! Provenance (`docs/research/fx-oracle-live.md`): the addresses are read from the listings and
+//! tagged per item ([`FxCore`], [`PING_VALUE`], [`FxPeer`]); the fixed ping-pong choice and the
+//! default stand-in counter are `ASSUMED` ([`PeerLaw`]).
 pub use super::fx_probe::{calls_at, regs_at};
 pub use super::fx_wav::read_wav;
 use super::msg::{deliver, Msg};
@@ -23,8 +23,11 @@ pub enum OutLoc {
     Fixed(u32),
 }
 
-/// One core of the FX chip: how it is booted, started, fed and read. Entry, poll loop, mailbox and
-/// gates are VERIFIED (`listing_checks`, `every_preset_boots_...`). EMPIRICAL: interrupt, ping
+/// One core of the FX chip: how it is booted, started, fed and read. VERIFIED: entry
+/// (`every_reset_vector_jumps_to_the_preset_entry`), poll loop and mailbox
+/// (`every_poll_loop_reads_its_mailbox_and_jumps_back`), gates except Core2's `0x3108D008`
+/// (`every_preset_boots_its_real_image_and_finishes_its_passes`). EMPIRICAL: that gate (removing it
+/// fails no test), interrupt, ping
 /// selector, input block and output addresses (listing reading, changing one fails no test; restore
 /// VERIFIED with a test on the FX images that reads or uses them)
 /// (`docs/research/fx-oracle-live.md` s2; the choice of one fixed ping buffer is `ASSUMED`).
@@ -57,8 +60,9 @@ pub struct FxCore {
 /// is Core 2's `DM(0xC02C0)` through the SHARC1 L1 window
 /// `0x28800000` (EMPIRICAL alias, from the CCES header, value ASSUMED); `PEER_COUNTER` `0x282C0504`
 /// is Core 1's `DM(0xB0141)`.
-/// The gate addresses are VERIFIED (each one removed fails `every_preset_boots_...`). Restore
-/// VERIFIED for the names and the alias by comparing the CCES headers under a test.
+/// The gate addresses are VERIFIED (each one removed fails
+/// `every_preset_boots_its_real_image_and_finishes_its_passes`). To upgrade the names and the
+/// alias: compare the CCES headers under a test.
 pub const FX1: FxCore = FxCore {
     name: "FX core 1",
     entry: 0x12_11E3,
@@ -95,12 +99,12 @@ pub const FX2: FxCore = FxCore {
     peer: true,
 };
 
-/// Word the ping-select cell is set to (VERIFIED, `0x12126B..` Core2 listing: equal selects the
-/// ping block). VERIFIED (`lle_handshake_checks`): on the chip each core's cell has one direct
-/// writer, a service routine that copies the start address of DMA channel 4 (`DM(0x31022204)`),
-/// so it follows the buffer the DMA holds. ASSUMED: writing the ping value before every pass (one
-/// buffer set, no alternation).
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// Word the ping-select cell is set to. VERIFIED: the Core2 listing (`0x12126B..`) compares with it,
+/// equal selects the ping block (`the_fx_images_hold_the_peer_hand_over_and_the_layer_sums`), and
+/// each core's cell has one direct writer, a service routine that copies the start address of DMA
+/// channel 4 (`DM(0x31022204)`), so it follows the buffer the DMA holds
+/// (`each_fx_ping_selector_has_one_writer_that_copies_the_dma_start_address`). ASSUMED: writing the
+/// ping value before every pass (one buffer set, no alternation).
 pub const PING_VALUE: u32 = 0x2830_0830;
 /// The pass counter of Core1 (alias of its `DM(0xB0141)`) and the copy Core2 keeps.
 pub const PEER_COUNTER: u32 = 0x282C_0504;
@@ -173,7 +177,7 @@ pub enum PeerLaw {
     #[default]
     StandIn,
     /// VERIFIED: what Core1 itself shows, `8 - pass % 8`, with Core2's counter left alone
-    /// (`cargo test -p nord-lle --test lle_image_checks` runs both FX cores of v1.66 against it).
+    /// (`fx_core2_follows_the_counter_of_the_real_core1` runs both FX cores of v1.66 against it).
     /// Opt-in (`NS4_LLE_FX_PEER=core1`) because it changes the output of long runs.
     Core1,
 }
@@ -191,7 +195,7 @@ impl PeerLaw {
 /// Plays the side of Core1 in the pass hand-over. VERIFIED from the Core2 listing (`0x1212E4`):
 /// Core2 waits until `DM(0x282C0504) & 7 == DM(0xB0141) - 1`, then copies the peer word to
 /// `DM(0xB0141)` and rebases its pointer triples when that word `& 7` is 0. The counter it
-/// presents is chosen by [`PeerLaw`].
+/// presents is chosen by [`PeerLaw`]. Checked by `the_fx_core2_hand_over_waits_for_the_peer_count`.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FxPeer {
     pass: u32,

@@ -303,6 +303,8 @@ const SHAPE_SINE: PBlock = row(0.5, 1.0, 3.0);
 /// that sat 8 dB too loud on `Leaky Stabs II` (A:46, a white-noise layer, `synth_leaky`). The
 /// cutoff factor stays 1.0 (ASSUMED, no clip of a filtered noise alone).
 /// `docs/research/synth-validation.md` section 14.
+/// The words are checked by `white_noise_has_the_saw_output_gain_word`, the row by
+/// `tests::noise_row_takes_the_saw_gain_like_the_arm_words`.
 const NOISE: PBlock = row(0.4, 0.5, 1.0);
 
 /// Rows in [`PWave`] order. SHAPE saw reuses the saw row and SHAPE SQUARE / SHAPE SINE / other
@@ -439,6 +441,8 @@ mod tests {
     fn rms(table: Option<PTable>, wave: PWave, stage: Option<super::super::FwStage>) -> f32 {
         use super::super::{SynthChain, SynthLayer, VaWaveform};
         let mut s = SynthLayer::new(48_000.0);
+        // the Drive stage (default on) would compress the level measured here
+        s.fw_filter_drive = false;
         s.chain = SynthChain::FirmwareStrip;
         s.filter_on = false;
         s.waveform = VaWaveform::Saw;

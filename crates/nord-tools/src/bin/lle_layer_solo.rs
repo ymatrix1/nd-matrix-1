@@ -26,7 +26,7 @@ const SYNTH_SCENE_BITS: [u8; 3] = [1 << 4, 1 << 5, 1 << 6];
 /// Organ bit of `section_enable_i` / `_ii` and the organ bits of a scene mask.
 const ORGAN_SECTION: u8 = 0b100;
 const ORGAN_SCENE_BITS: u8 = 0b11;
-/// Synth bit of `section_enable_i` / `_ii` (organ is `0b100`, piano `0b010`). VERIFIED:
+/// Synth bit of `section_enable_i` / `_ii` (organ is `0b100`, piano `0b010`). ASSUMED:
 /// `nord_core::engine::routing::default_layer_a`, checked by `a_part_sounds_only_its_layer`.
 const SYNTH_SECTION: u8 = 0b001;
 

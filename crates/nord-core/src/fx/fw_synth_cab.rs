@@ -8,7 +8,7 @@
 //!
 //! with `cascade` twelve biquads in series, at `2F = 86,804.69 Hz`. The routine itself computes the
 //! FIR in two halves (software, and the SHARC+ FIR0 accelerator for the older taps), which changes
-//! nothing in the sum. VERIFIED against the `sharc-fx` oracle for the six amp types
+//! nothing in the sum. EMPIRICAL (recorded run, the port is not compared by any test): against the `sharc-fx` oracle for the six amp types
 //! (`tools/fx_synth_cabinet.py verify`, `docs/research/fx-synth-cabinet.md`).
 //!
 //! The engine runs its amp stage at `F`, so the `2F` response is band limited and decimated once,

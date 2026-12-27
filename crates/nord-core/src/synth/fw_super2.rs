@@ -21,16 +21,18 @@ use super::p_stage_words::{spread_word, StageWords};
 const TABLE_TEXT: &str = include_str!("../../../../docs/research/data/synth-super24-tables.txt");
 
 /// VERIFIED (listing `0x249326..0x249348`, image words): spread law `v = 0.75 (t + 2 t^4)`,
-/// `t = s5 + 0.06`.
+/// `t = s5 + 0.06`; the two constants are checked by `the_stage_constants_are_the_listing_words`.
 const SPREAD_OFFSET: f32 = 0.06;
 const SPREAD_SCALE: f32 = 0.75;
 /// VERIFIED (image word `0x3F7FF972`): the doubled pitch is clipped here before the band index.
 const BAND_CLIP: f32 = 0.999_889_85;
 /// ASSUMED: the four voice ratios (P block, unknown): a narrow symmetric spread around the pitch.
 pub const SUPER24_RATIOS: [f32; 4] = [0.97, 0.99, 1.01, 1.03];
-/// VERIFIED (listing `0x249456`, `LCNTR = 4`): voices of the loop.
+/// VERIFIED (listing `0x249456`, `LCNTR = 4`): voices of the loop, checked by
+/// `the_stage_constants_are_the_listing_words`.
 pub const SUPER24_VOICES: usize = 4;
-/// VERIFIED (`R11 = 0x257`, `FEXT` 9 bits from bit 23): phases of the polyphase FIR.
+/// VERIFIED (`R11 = 0x257`, `FEXT` 9 bits from bit 23): phases of the polyphase FIR,
+/// checked by `the_stage_constants_are_the_listing_words`.
 const FIR_PHASES: u32 = 512;
 /// Sample offsets of the four taps of one multiplier register (lane x; lane y adds one).
 const TAP_OFFSETS: [usize; 4] = [0, 1, 4, 5];
@@ -163,6 +165,7 @@ pub(super) fn voice_value(t: &Super24Tables, phase: u32, offset: usize, count: u
     // VERIFIED: the int16 samples are sign-extended. The firmware sets `MODE1.SSE` at boot
     // (PNO core 2 `0x24B720`), and the LLE, which follows the bit, then gives a WAVE voice record
     // with no DC offset at the level of this port (`docs/research/wave-lle-p-words.md` section 4).
+    // Checked by `the_stage_sets_sign_extension_and_reads_int16_samples_signed`.
     let sum = fir_lane(&words, idx % 2, 8 * fir_phase, &t.fir, true);
     sum as f32 * (1.0 / 16_384.0)
 }
@@ -172,7 +175,8 @@ pub(super) fn voice_value(t: &Super24Tables, phase: u32, offset: usize, count: u
 ///
 /// VERIFIED (run, LLE, OS v1.66): with each wave selected the PM row table is that record's and the
 /// words the stage copies to `0xB6F80 / 0xB6F88` occur in that record only
-/// (`docs/research/synth-stage-unison.md`, "SUPER 2..4 inputs").
+/// (`docs/research/synth-stage-unison.md`, "SUPER 2..4 inputs"). The names are checked by
+/// `each_super_wave_names_its_own_registry_table`; that the LLE loads them is the recorded run.
 const SUPER24_TABLE_IDS: [usize; 3] = [8, 24, 25];
 
 /// The tables of ANALOG SUPER wave `wave` (2..=4): its registry table when the user's OS image was
@@ -192,7 +196,9 @@ pub fn super24_sample(st: &mut Super24State, wave: u8, dt: f32, i_sy: f32, ctrl:
 /// tables change what `super_table` returns).
 fn sample_on(t: &Super24Tables, st: &mut Super24State, dt: f32, i_sy: f32, ctrl: f32) -> f32 {
     if !st.second {
-        // VERIFIED (LLE): the stage pitch word `DM(-29, I2)` is the SY increment (C4: `0.0060203`)
+        // VERIFIED (image table, `the_pitch_word_table_of_the_image_holds_the_sy_increment`): the
+        // table the stage reads holds the SY increment `note Hz / F`. EMPIRICAL (one `sharc-org`
+        // probe of `0xC1F79`, no test): `DM(-29, I2)` is that word (C3, C4, C5 within 4e-9).
         let f = i_sy;
         let idx = band_index(f.min(0.5)).min(t.rows.len() / 4 - 1);
         let (offset, count) = (t.rows[4 * idx] as usize, t.rows[4 * idx + 1] as usize);
@@ -417,4 +423,33 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn the_band_follows_the_sy_increment_in_both_paths() {
+        // Consistency of the port with itself, not a firmware check: with the fixed ratios and
+        // equal weights the word-fed stage and the plain stage give the same samples.
+        let mut w = StageWords {
+            gain: 1.0,
+            ratios: [[1.0; 8]; 2],
+            own: [0.0; 8],
+            cross: [0.0; 8],
+            own_y: [0.0; 8],
+            cross_y: [0.0; 8],
+            octaves: [1.0; 3],
+        };
+        w.ratios[0][..4].copy_from_slice(&SUPER24_RATIOS);
+        w.own[..4].copy_from_slice(&[0.25; 4]);
+        let (t, dt) = (tables(), 0.004);
+        for i_sy in [0.0015f32, 0.006, 0.05] {
+            let (mut a, mut b) = (Super24State::default(), Super24State::default());
+            for n in 0..256 {
+                let one = sample_on(t, &mut a, dt, i_sy, 0.0);
+                let other = words_on(t, &mut b, dt, i_sy, 0.0, &w).0;
+                assert!((one - other).abs() < 1e-5, "{i_sy} {n}: {one} vs {other}");
+            }
+        }
+    }
 }
+
+#[cfg(test)]
+mod tests_image;

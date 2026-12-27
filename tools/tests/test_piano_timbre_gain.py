@@ -164,3 +164,8 @@ def test_the_filter_check_addresses_have_v168_translations() -> None:
     table = arm_layout.load_legacy_map()
     assert table[cap.FILTER_REQUEST] == 0xC00B2A3C
     assert table[cap.FILTER_ROM] == 0xC02AEBB8
+
+
+def test_generic_modes_are_the_four_modes_twice():
+    assert cap.generic_modes([0, 0x10, 0x11, 0x12] * 2)
+    assert not cap.generic_modes([0, 0x13, 0x14, 0x15] * 2)

@@ -10,9 +10,11 @@ use crate::synth::gain_dezip::SY_FRAME_RATE_HZ;
 
 /// VERIFIED (LLE pitch of the PNO core 2 synth tap, four amounts and zero, error below 0.03
 /// cent): one step of the depth parameter is `1/128` semitone.
+/// Checked against the recorded peaks by `vibrato_depth_matches_the_emulated_pitch_peaks`.
 const CENTS_PER_STEP: f32 = 100.0 / 128.0;
 /// VERIFIED (ARM listing and harness): the parameter is `floor(source * amount_raw / 50)`, the
 /// source `0..=127`, `amount_raw` the stored `0..=50`.
+/// Checked by `tests::depth_follows_the_arm_parameter`.
 const FULL_SOURCE: f32 = 127.0;
 /// Panel cents the engine stores for `amount_raw = 50` (`synth_params::VIBRATO_MAX_CENTS`); this
 /// only recovers the amount from the stored depth.
@@ -33,6 +35,7 @@ fn rate_word(knob: u32) -> u32 {
 /// reading of the stored knob): PNO core 1 adds the rate word to a 32 bit phase once per pass of
 /// two SY frames. VERIFIED (listing and LLE: the phase after 12,659 passes equals
 /// `word * passes mod 2^32` for both rate words of `Smooth Lead`, `synth-vibrato-law.md` s5).
+/// The rate words are checked by `tests::rate_words_match_the_arm`.
 pub(super) fn rate_hz(stored_hz: f32) -> f32 {
     let knob = crate::exact_round::round((stored_hz - 2.0) / 6.0 * 127.0).clamp(0.0, 127.0) as u32;
     let pass_hz = f64::from(SY_FRAME_RATE_HZ) / 2.0;
@@ -46,6 +49,7 @@ pub(super) fn rate_hz(stored_hz: f32) -> f32 {
 /// `A.T.` at the default aftertouch setting scales the pressure by the amount (VERIFIED). ASSUMED:
 /// `PED` scales the engine's pedal value the same way (the ARM path reads an on / off flag whose
 /// writer was not found).
+/// Checked by `tests::depth_follows_the_arm_parameter` and `tests::controllers_follow_the_harness`.
 pub(super) fn depth_cents(mode: VibratoMode, engine_cents: f32, ctrl: f32) -> f32 {
     let amount = (engine_cents / ENGINE_FULL_CENTS).clamp(0.0, 1.0);
     let controller = crate::exact_round::round(ctrl.clamp(0.0, 1.0) * FULL_SOURCE);
@@ -63,7 +67,8 @@ pub(super) fn depth_cents(mode: VibratoMode, engine_cents: f32, ctrl: f32) -> f3
 }
 
 /// Fade-in gain `0..=1` of a note `age_sec` old in `DLY` with the delay `delay_sec`
-/// (`0.1 ..= 3.0`, VERIFIED equal to `0.1 D`).
+/// (`0.1 ..= 3.0`; EMPIRICAL: equal to `0.1 D` for the stored delay `D`, measured on the LLE,
+/// `synth-vibrato-law.md` s2, with no committed data for a check to re-run).
 pub(super) fn delay_gain(age_sec: f32, delay_sec: f32) -> f32 {
     ((age_sec - delay_sec) / fade_seconds(delay_sec)).clamp(0.0, 1.0)
 }
@@ -93,6 +98,16 @@ mod tests {
             assert_eq!(got, depth_cents(VibratoMode::Delay, stored(raw), 0.0));
         }
         assert_eq!(depth_cents(VibratoMode::Off, stored(50), 1.0), 0.0);
+    }
+
+    #[test]
+    fn depth_matches_the_recorded_lle_peaks() {
+        // Peaks of the PNO core 2 synth tap for amounts 5, 10, 25 and 50
+        // (`docs/research/synth-vibrato-law.md` s1).
+        for (raw, cents) in [(5, 9.38), (10, 19.54), (25, 49.22), (50, 99.20)] {
+            let got = depth_cents(VibratoMode::On, stored(raw), 0.0);
+            assert!((got - cents).abs() < 0.03, "amount {raw}: {got} vs {cents}");
+        }
     }
 
     #[test]

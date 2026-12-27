@@ -1,7 +1,9 @@
 //! The delay filter opt-out (`--legacy-delay-fb-filter`, D1152) with the captured reverb words, ping-pong matrix, delay
 //! swing, EQ frame rate and compressor words off reproduces the render of the chain before the
 //! switches existed: the values below were taken from it (`origin/main` 37940c5). The hash was
-//! re-taken for D1232 (`FPACK` ties up; peak and RMS unchanged), from the Linux CI run.
+//! re-taken for D1232 (`FPACK` ties up; peak and RMS unchanged), from the Linux CI run, and again
+//! when the slow compressor attack and release became the ARM image words instead of 6 and 4 digit
+//! decimals (`fw_map::CMP_ATTACK`; peak and RMS unchanged, the old words still give the old hash).
 //! As in `tests/golden_render.rs`, peak and RMS are checked everywhere; the exact bits only on
 //! x86-64 Linux, where they were taken (other math libraries round differently).
 
@@ -60,6 +62,6 @@ fn the_delay_filter_opt_out_matches_the_chain_before_the_switches() {
     assert!(near(peak, PEAK), "peak {peak}");
     assert!(near(rms, RMS), "rms {rms}");
     if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
-        assert_eq!(hash, 0x190a_3701_3645_abb9);
+        assert_eq!(hash, 0xcb0e_aab4_aa1c_a9ef);
     }
 }

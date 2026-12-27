@@ -1,9 +1,13 @@
 """Unit tests of `tools/sample_unison_check.py` (synthetic map chunk, no vendor data)."""
 
 import math
+import re
 import struct
+from pathlib import Path
 
 import sample_unison_check as suc
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def chunk(width=(60, 70, 80), zones=((59, 59, 0), (60, 60, 60), (61, 127, 61))):
@@ -76,3 +80,27 @@ def test_held_voices_step_as_far_above_the_reference_as_the_pitch_moved():
     assert suc.pitched(reference, state(149_831, 299_662), 7) == "ok"
     assert "pitch of voice 1" in suc.pitched(reference, state(149_831, 200_000), 7)
     assert "voices" in suc.pitched(reference, state(149_831), 7)
+
+
+def test_rust_map_offsets_are_the_ones_the_lle_check_reads() -> None:
+    # `sample_unison_check.py` predicts the LLE's voices from these fields; the engine must read
+    # the same places.
+    src = (ROOT / "crates/nord-core/src/cbin/sample_unison.rs").read_text(encoding="utf-8")
+
+    def const(name: str) -> int:
+        value = re.search(rf"const {name}: \w+ = ([^;]+);", src).group(1)
+        return sum(int(part.strip(), 0) for part in value.split("+")) if "<<" not in value else 0
+
+    out = bytearray(const("BLOCK_END") + 2 + 16)
+    for k in range(128):
+        at = const("KEYS_AT") + const("KEY_STRIDE") * k
+        out[at : at + 4] = bytes([k, 1, 2, 3])
+    width_at, centre_at = const("WIDTH_AT"), const("CENTRE_AT")
+    out[width_at : width_at + 3] = bytes([11, 22, 33])
+    out[centre_at : centre_at + 3] = bytes.fromhex("080000")
+    out[const("BLOCK_END") + 1] = 1
+    got = suc.SampleMap(bytes(out))
+    assert got.keys == [(k, 1, 2, 3) for k in range(128)]
+    assert got.width == (11, 22, 33)
+    assert got.centre == 0.5 and len(got.zones) == 1
+    assert "const CENTRE_UNITY: u32 = 1 << 20;" in src

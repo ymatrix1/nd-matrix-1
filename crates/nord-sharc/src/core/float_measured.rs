@@ -5,6 +5,8 @@
 //! combinations of MODE1 TRUNC, RND32 and ALUSAT: `FIX`/`TRUNC` (with scale) with ASTAT, the
 //! 40-bit extension of add, multiply and `FLOAT` (observed by subtracting a reference), and how
 //! the extension survives moves, `PASS`, memory and `RND`. Procedure: `docs/research/sharc-float.md`.
+//!
+//! Check: `model_matches_every_measured_round_row`.
 use super::float::{self, Mode, MODE1_ALUSAT, MODE1_RND32, MODE1_TRUNC};
 use super::float_conv as conv;
 use super::float_misc as misc;

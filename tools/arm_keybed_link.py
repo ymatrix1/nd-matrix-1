@@ -21,7 +21,10 @@ import struct
 import sys
 from pathlib import Path
 
-import arm_layout as al
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))  # `python -I` drops it
+
+import arm_layout as al  # noqa: E402
 
 LOAD_BASE = 0xC0000000
 # VERIFIED (disassembly of v1.66): the UART2 branch of the driver constructor `0xC00677B0`.

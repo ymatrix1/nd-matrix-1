@@ -33,7 +33,7 @@ New `crates/nord-core/src/level_chain.rs` (10 tests), `engine/tests_level_chain.
 
 2026-12-26 sweep: left: Farfisa and other organ residuals against the LLE lane, and hardware clips at a known fader (OQ86).
 
-2026-12-26 (D1676, [organ-w4-accuracy](../docs/research/organ-w4-accuracy.md)): Farfisa re-measured against the LLE, the opt-in stage is within 0.1 dB and 2.0 dB colour; B3 firmware scanner stays opt-in (default is an owner question). Left: key click (owner listening), LLE drawbar balance, hardware clips (OQ86).
+2026-12-26 (D1676, [organ-w4-accuracy](../docs/research/organ-w4-accuracy.md)): Farfisa re-measured against the LLE, the opt-in stage is within 0.1 dB and 2.0 dB colour; B3 firmware scanner default with an OS update file (D1827). Left: key click (owner listening), LLE drawbar balance, hardware clips (OQ86).
 
 2026-12-26 web recordings ([web-recordings-piano-fx](../docs/research/web-recordings-piano-fx.md)): no recording states a level with the master setting; the Stage 4 has no USB audio, so an absolute level needs a calibrated interface.
 

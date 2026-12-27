@@ -13,6 +13,8 @@ fn boxxx_like(osc_pre_filter: bool) -> SynthLayer {
 
 fn boxxx_like_at(osc_pre_filter: bool, fs: f32) -> SynthLayer {
     let mut s = SynthLayer::new(fs);
+    // the Drive stage (default on) always puts the constant ahead of the filter
+    s.fw_filter_drive = false;
     s.chain = SynthChain::FirmwareStrip;
     // Boxxx layer A is PURE wave 6, white noise in the stage path, at the P table noise row.
     s.p_table = Some(PTableSpec::BUILTIN.table());

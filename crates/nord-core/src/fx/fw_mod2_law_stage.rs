@@ -336,7 +336,7 @@ impl FwLawStage {
     }
 
     /// `FLANG` only: `c[-3]`, the flag that gives the right channel its own LFO phase. With `on`
-    /// the variation (type 3) has 0: VERIFIED, the ARM harness leaves 0 there on the organ,
+    /// the variation (type 3) has 0: EMPIRICAL (recorded run), the ARM harness leaves 0 there on the organ,
     /// piano and synth units, both from power on and from type 2
     /// (`python tools/fx_mod2_variation.py words`). Without it type 3 keeps the 1 of type 2.
     pub(super) fn set_variation_words(&mut self, on: bool) {
@@ -359,6 +359,8 @@ impl FwLawStage {
         let joint: &[dn::JointLaw] = if self.ty == 0 { dn::JOINT_0 } else { &[] };
         for j in joint {
             // VERIFIED bilinear in the rate (every dense amount, 1.3e-7 of the range).
+            //
+            // Check: `the_shared_words_follow_the_joint_arm_words`.
             self.st.ctx[index(j.off)] = eval_joint(j, rate, amount).to_bits();
         }
         for law in sp.amt.iter().chain(sp.rate) {
@@ -387,6 +389,8 @@ impl FwLawStage {
         }
         if sp.routine == Routine::Flang {
             // Centre + swing is constant (VERIFIED at all samples): c[-15] = -100 - c[-16].
+            //
+            // Check: `the_flanger_centre_is_the_captured_word_at_every_knot`.
             let swing = f32::from_bits(self.st.ctx[index(-16)]);
             self.st.ctx[index(-15)] = (-100.0 - swing).to_bits();
         }
@@ -792,6 +796,18 @@ mod tests {
             let d0 = f32::from_bits(word(&base, off));
             let d1 = f32::from_bits(word(&doubled, off));
             assert!((d1 / d0 - 2.0).abs() < 1e-5, "c[{off}]: {d0} -> {d1}");
+        }
+    }
+
+    #[test]
+    fn the_flanger_centre_is_the_captured_word_at_every_knot() {
+        let law = dn::AMT_2.iter().find(|l| l.off == -15).unwrap();
+        let fs = crate::organ::FIRMWARE_FRAME_RATE_HZ as f32;
+        for (amount, want) in dn::KNOTS.into_iter().zip(law.words) {
+            let st = FwLawStage::new(2, 64, amount, fs).unwrap();
+            let got = f32::from_bits(word_of(&st, -15));
+            let want = f32::from_bits(want);
+            assert!((got - want).abs() < 2e-3, "{amount}: {got} {want}");
         }
     }
 }

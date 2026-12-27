@@ -88,6 +88,16 @@ fn the_cutoff_word_rises_with_the_strip_word() {
     assert!(rs.windows(2).all(|w| w[0] < w[1]));
 }
 
+/// `(ARM knob, pole frequency in Hz at 48 kHz)`.
+const KNOB_POLES_HZ: [(i32, f32); 6] = [
+    (40, 73.8),
+    (52, 149.2),
+    (64, 301.8),
+    (80, 772.1),
+    (100, 2534.8),
+    (117, 7843.5),
+];
+
 /// Section pole frequency in Hz at 48 kHz of the Ladder24 stage for an ARM knob 0..117
 /// (word top byte `knob - 52`, `docs/research/data/synth-filter-freq-law.csv`).
 fn pole_hz(knob: i32) -> f32 {
@@ -99,16 +109,24 @@ fn pole_hz(knob: i32) -> f32 {
 
 #[test]
 fn pole_frequency_follows_the_knob_exponentially() {
-    // VERIFIED (coefficient words of the oracle, knob law of the ARM): 74 Hz .. 7.8 kHz
-    for (knob, hz) in [
-        (40, 73.8),
-        (52, 149.2),
-        (64, 301.8),
-        (80, 772.1),
-        (100, 2534.8),
-        (117, 7843.5),
-    ] {
+    // VERIFIED (coefficient words of the oracle, knob law of the ARM, ramp words of the image in
+    // the test below): 74 Hz .. 7.8 kHz
+    for (knob, hz) in KNOB_POLES_HZ {
         let got = pole_hz(knob);
+        assert!((got - hz).abs() < 0.03 * hz, "knob {knob}: {got} vs {hz}");
+    }
+}
+
+#[test]
+fn the_pole_frequencies_follow_from_the_ramp_of_the_image() {
+    // `R` of each knob from the table words of the image, through the ladder coefficient law that
+    // `CASES` checks against the oracle words. Runs only with the OS v1.66 update file.
+    let Some(table) = super::fw_strip_cutoff::tests::image_table() else {
+        return;
+    };
+    for (knob, hz) in KNOB_POLES_HZ {
+        let co = LadderCoefs::from_strip_r(table(knob - 52), TablePos::from_word(0x4000_0000));
+        let got = -(-co.c).ln() / std::f32::consts::TAU * 48_000.0;
         assert!((got - hz).abs() < 0.03 * hz, "knob {knob}: {got} vs {hz}");
     }
 }

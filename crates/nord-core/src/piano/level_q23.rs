@@ -10,6 +10,8 @@
 //! `level_q23(n)` in 17 of 17 velocity runs; how velocity reaches `X` and the stroke offset
 //! `S.i16[0x5E]` is in [`super::velocity_level`]. This module only provides the table and the index
 //! to amplitude map.
+//! Checked by `tests::the_table_is_the_arm_table_word_for_word`,
+//! `tests::clavinet_sweep_reproduces_the_firmware_amplitudes`.
 
 use std::sync::OnceLock;
 
@@ -20,9 +22,11 @@ pub const STEPS_PER_OCTAVE: u32 = 60;
 /// Largest Q23 amplitude (`2^23 - 1`): the table entry 0 (`0x800000`) saturates to it at use.
 pub const Q23_MAX: u32 = 0x007F_FFFF;
 
-/// VERIFIED: `G[n] = round(2^23 * 2^(-n / 60))` for `n = 0..=60` equals the firmware table at
-/// `bank0_CODE@0xC02A1A08` (OS v1.66, 61 of 61 entries, max error 0), checked by
-/// `tools/arm_piano_path.py level` and by `table_matches_the_firmware_fingerprint`.
+/// VERIFIED: `G[n] = round(2^23 * 2^(-n / 60))` equals the firmware table at
+/// `bank0_CODE@0xC02A1A08` (OS v1.66) for `n = 1..=60`, max error 0; entry 0 is `0x800000` here
+/// and `0x7FFFFF` (saturated) in the image, which [`level_q23`] gives too. Checked by
+/// `map_equals_the_image_table_and_reduction` (needs the update file) and
+/// `tools/arm_piano_path.py level`.
 pub fn level_table() -> &'static [u32; TABLE_LEN] {
     static TABLE: OnceLock<[u32; TABLE_LEN]> = OnceLock::new();
     TABLE.get_or_init(|| {
@@ -38,6 +42,8 @@ pub fn level_table() -> &'static [u32; TABLE_LEN] {
 /// Clavinet D6 velocity runs at key 60, test `velocity_level::tests`; listing of `0xC00A1D5C`
 /// agrees): the Q23 amplitude for an attenuation `index`. Negative indices clamp to 0 (the ARM applies `max(0, ..)`), the index is
 /// reduced by 60 per octave, and the result saturates to [`Q23_MAX`].
+/// Checked by `tests::the_table_is_the_arm_table_word_for_word`,
+/// `tests::clavinet_sweep_reproduces_the_firmware_amplitudes`.
 pub fn level_q23(table: &[u32; TABLE_LEN], index: i32) -> u32 {
     let n = index.max(0) as u32;
     let octaves = n / STEPS_PER_OCTAVE;
@@ -112,6 +118,42 @@ mod tests {
         for (n, &word) in level_table().iter().enumerate() {
             let exact = 8_388_608.0 * (-(n as f64) / 60.0).exp2();
             assert!((f64::from(word) - exact).abs() <= 0.5, "entry {n}");
+        }
+    }
+
+    /// The 61 words `0xC02A1A08`; word 0 of the image is `0x7FFFFF`, the saturated unity. Skips without the v1.66 update file.
+    #[test]
+    fn the_table_is_the_arm_table_word_for_word() {
+        use crate::dsp_image::test_matrix::{arm_word, with_v166_code};
+        with_v166_code(|code| {
+            for (n, &ours) in level_table().iter().enumerate() {
+                let theirs = arm_word(code, 0xC02A_1A08 + 4 * n as u32);
+                assert_eq!(theirs, ours.min(Q23_MAX), "n {n}");
+            }
+        });
+    }
+
+    /// The 61 words of the ARM table, and the ARM's octave reduction (`0xC00A1D9C..0xC00A1DE0`:
+    /// subtract 60 while above 60, then shift). Returns early without the v1.66 update file.
+    #[test]
+    fn map_equals_the_image_table_and_reduction() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let rom = code.words(0xC02A_1A08, TABLE_LEN);
+        let table = level_table();
+        // Entry 0 is stored saturated; every other word is the table's.
+        assert_eq!(rom[0], Q23_MAX);
+        assert_eq!(rom[1..], table[1..]);
+        assert_eq!(code.immediate(0xC00A_1DBC), STEPS_PER_OCTAVE);
+        for index in 0..2_000i32 {
+            let (mut n, mut shift) = (index as u32, 0);
+            while n > STEPS_PER_OCTAVE {
+                n -= STEPS_PER_OCTAVE;
+                shift += 1;
+            }
+            let arm = rom[n as usize].checked_shr(shift).unwrap_or(0);
+            assert_eq!(level_q23(table, index), arm, "index {index}");
         }
     }
 }

@@ -1,15 +1,17 @@
-"""Opt-in To Rotary loop of the piano oracle in the full-sound census (`lle_full_census.py`).
+"""To Rotary loop of the piano oracle in the full-sound census (`lle_full_census.py`).
 
-A piano-only program with a piano layer on the amp type "To Rotary" is silent with effects on: the
-piano configuration loads no Leslie. `NS4_LLE_TO_ROTARY=1` loads PNO beside SMP and FX and passes
-`lle_engine_run --fx-to-rotary` for those programs
-(`docs/research/lle-piano-to-rotary.md`). Every other program, and every run without the variable,
-is configured as before.
+A piano-only program with a piano layer on the amp type "To Rotary" is silent with effects on
+without a Leslie. By default the census loads PNO beside SMP and FX and passes
+`lle_engine_run --fx-to-rotary` for those programs (`docs/research/lle-piano-to-rotary.md`);
+`NS4_LLE_TO_ROTARY=0` opts out. Every other program is not affected. The wire from the FX bus to
+PNO core 1 is ASSUMED (the board is not in the images).
 """
 
 from __future__ import annotations
 
 import os
+
+import lle_switches
 
 ENV = "NS4_LLE_TO_ROTARY"
 #: The flag `lle_census_native` writes to the index for such a program.
@@ -21,7 +23,7 @@ OPTION = "--fx-to-rotary"
 
 
 def enabled() -> bool:
-    return os.environ.get(ENV, "") not in ("", "0")
+    return lle_switches.switched_on(os.environ.get(ENV, ""))
 
 
 def wanted(row: dict) -> bool:

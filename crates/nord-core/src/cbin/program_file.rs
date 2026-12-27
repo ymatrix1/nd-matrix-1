@@ -32,6 +32,8 @@ impl ProgramDecoded {
         // The decoders collapse some raw values (OQ31): merge per field, so a field changes only
         // where the encoding of `self` differs from the encoding of the program decoded from the
         // template (AGENTS.md rule 5; same rule as `SectionPreset::to_file_like`).
+        // Checked by `tests::factory_headers_checksums_and_preset_blocks_are_as_documented`
+        // (factory bank).
         let (base, fields) = base.payload_with_fields()?;
         let (new, _) = self.payload_with_fields()?;
         if base.len() == template.payload.len() && new.len() == base.len() {
@@ -61,6 +63,13 @@ impl ProgramDecoded {
             fields.extend(written.into_iter().map(|(at, width)| (start + at, width)));
             payload.extend(block);
         }
+        // The zone codes sit inside the layer blocks; `to_cbin_file` writes them after the packs.
+        let (payload, zones) = record_fields(|| {
+            let mut out = payload.clone();
+            super::kb_zone::write_codes(&mut out, &self.global.kb_zone)?;
+            Ok(out)
+        })?;
+        fields.extend(zones);
         Ok((payload, fields))
     }
 

@@ -1,6 +1,6 @@
 ### D1520. The LLE runs the FX cores at the firmware pass rate as an opt-in
 
-- **Status:** accepted
+- **Status:** superseded by [D1742](D1742-lle-fx-firmware-pass-rate-default.md)
 - **Decided by:** the orchestrating session of the owner's task: opt-in first, default digests unchanged, a default change later with measurements.
 - **Context:** `lle_engine_run` runs one FX pass per two tone passes and reduces every FX input 2:1 to match ([fx-synth-input-rate](../research/fx-synth-input-rate.md)). The firmware runs one pass per tone pass, so corners, LFOs and delay times of the oracle's effects are off (bean `ns4-fxpr`, OQ89).
 - **Decision:** `NS4_LLE_FX_FW_RATE=1` with `--fx-routing firmware` runs each FX core every tick, copies the whole voice bus, organ pass and SMP ring half of one tone pass, and reduces the 4 output frames to 2 (every second sample).

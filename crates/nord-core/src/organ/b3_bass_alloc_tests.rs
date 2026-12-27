@@ -235,7 +235,7 @@ fn without_a_leak_mode_the_clock_writes_nothing() {
     assert!(out.is_empty());
 }
 
-/// VERIFIED: `tools/arm_bass_alloc_oracle.py --golden --leak --mode 1|2` (OS v1.66, the leakage
+/// VERIFIED: `tools/arm_bass_alloc_oracle.py --golden --leak --mode 0|1|2` (OS v1.66, the leakage
 /// routine running, every event 300 ticks apart): the ARM's writes hash to the constants below.
 /// Needs the user's OS update file (`NS4_WAVE_TABLES`).
 #[test]
@@ -244,6 +244,7 @@ fn the_port_writes_what_the_arm_writes_with_the_leakage_running() {
         return;
     };
     for (mode, writes, hash) in [
+        (TonewheelMode::Clean, 1_960, 0x97c9_376f_1aa2_bc46),
         (TonewheelMode::Vintage1, 2_522, 0x3913_2196_9f8f_b178),
         (TonewheelMode::Vintage2, 2_754, 0xa84e_7350_514e_a5da),
     ] {
@@ -267,4 +268,40 @@ fn the_port_writes_what_the_arm_writes_with_the_leakage_running() {
         assert_eq!(bytes.len() / 8, writes, "{mode:?}");
         assert_eq!(crate::firmware_setting::fnv1a64(&bytes), hash, "{mode:?}");
     }
+}
+
+/// The rewrites of `tools/arm_bass_alloc_oracle.py --drawbars` (OS v1.66): keys 36, 48, 67 held,
+/// the two drawbar edits of each step, key 48 struck again. The hash is of the ARM's rewrite
+/// writes of every edit that moves a position. Needs the OS update file.
+#[test]
+fn a_drawbar_change_writes_what_the_arm_writes() {
+    let Some(image) = super::super::b3_bass_fw::real_image() else {
+        return;
+    };
+    let mut a = BassAlloc::new(image.alloc.clone());
+    let mut now = 1 << 31;
+    let mut next = || {
+        now += 1_500;
+        now
+    };
+    for key in [36, 48, 67] {
+        a.key_on(key, next(), &mut |_, _| {});
+    }
+    let (mut held, mut bytes) = ((8, 8), Vec::new());
+    for (sixteen, eight) in [(5, 3), (0, 8), (8, 8)] {
+        for moved in [(sixteen, held.1), (sixteen, eight)] {
+            a.set_drawbars(moved.0, moved.1, &mut |at, v| {
+                bytes.extend_from_slice(&at.to_le_bytes());
+                bytes.extend_from_slice(&v.to_le_bytes());
+            });
+            held = moved;
+        }
+        a.key_off(48, next(), &mut |_, _| {});
+        a.key_on(48, next(), &mut |_, _| {});
+    }
+    assert_eq!(bytes.len() / 8, 630);
+    assert_eq!(
+        crate::firmware_setting::fnv1a64(&bytes),
+        0xf070_f49e_037d_3b90
+    );
 }

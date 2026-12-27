@@ -30,7 +30,11 @@ const SINK_ROUTED: [(&str, &str); 6] = [
 ];
 
 /// Commands the modern GUI sends that have no host parameter, and why.
-const UI_ONLY: [(&str, &str); 8] = [
+const UI_ONLY: [(&str, &str); 9] = [
+    (
+        "Program::Snapshot",
+        "STORE to file is only asked with a control thread (standalone); the DAW project holds the plugin's program",
+    ),
     (
         "Program::LayerInit",
         "Layer Init resets engine state (Init chip of the strips); no host parameter",

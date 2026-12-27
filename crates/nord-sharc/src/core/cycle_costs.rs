@@ -26,6 +26,10 @@
 //! `pop pcstk` = 6 bounds `call` at 6). Not
 //! modelled (pinned in `cycle_measured.rs`): the cold-pass extras, a flag read after `COMP`, loop
 //! set-up, mode and DAG latencies, IOP and L2 accesses.
+//!
+//! Checks: `with_the_costs_on_the_21489_differs_only_in_the_pinned_rows`,
+//! `with_the_costs_on_the_21571_differs_only_in_the_pinned_rows`,
+//! `with_the_costs_on_the_model_reproduces_the_dual_read_rows_on_both_targets`.
 use super::Core;
 
 /// Address bits below the memory block of a data address.

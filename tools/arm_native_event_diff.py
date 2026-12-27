@@ -84,7 +84,8 @@ CSV_COLUMNS = (
     "detail",
 )
 ARP_MODES = ("Up", "Down", "UpDown", "Random", "Poly")
-RANDOM_DIRECTION = 3  # VERIFIED (`synth/arp_step_law.rs` `RANDOM`): program direction field
+# EMPIRICAL (`docs/research/synth-arp-patterns.md` s8.4): the program direction names are ns4names'
+RANDOM_DIRECTION = 3
 TAGS = {
     "note_set": "VERIFIED (note bytes)",
     "velocity": "VERIFIED (velocity byte at 100)",

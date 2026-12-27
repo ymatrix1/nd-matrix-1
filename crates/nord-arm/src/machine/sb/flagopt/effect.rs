@@ -16,7 +16,7 @@
 //! The model is deliberately a superset of what the executor does (`exec_alu.rs`): a carry that
 //! may come from the old C is a read, and C is killed only by a form-0 immediate with a real
 //! rotation, so no shifter encoding can make the pass drop a flag somebody observes.
-//! VERIFIED against the executor arms themselves by
+//! ASSUMED to match the hardware; equal to our own executor arms (software equivalence) by
 //! `the_model_covers_what_the_executor_does_to_the_flags` (every generic and specialised id,
 //! six shifter encodings, 16 nibbles, 9 x 9 edge operand pairs: zero differences).
 

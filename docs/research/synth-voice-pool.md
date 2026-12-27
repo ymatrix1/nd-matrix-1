@@ -2,7 +2,7 @@
 
 - **Checked:** 2026-12-23, OS v1.66.
 - **Sources (local, never committed):** the ARM images, the EEPROM and factory programs "Smooth Lead" (layer A forced to Poly), "12dB Sweep" and "Aeon Pad Whl" (layers A, B and C); `tools/arm_voice_pool.py`.
-- **Question:** how many voices does a synth layer get, how do layers A, B and C share them, and which note is cut when none is free (audit G21)?
+- **Question:** how many voices does a synth layer get, how do layers A, B and C share them, and which note is cut when none is free (audit G21)? Sample layers: s2.4.
 
 ## 1. Result
 
@@ -20,7 +20,7 @@
 
 ## 2. The engine
 
-Default since [D1599](../decisions/D1599-synth-voice-pool-on-by-default.md) for Analog, Wave and FM layers; sample layers, and every layer under `--legacy-synth-voice-pool`, take the last column.
+Default since [D1599](../decisions/D1599-synth-voice-pool-on-by-default.md), for sample layers too since [D1689](../decisions/D1689-sample-layers-join-the-synth-voice-pool.md); every layer under `--legacy-synth-voice-pool` takes the last column.
 
 | | Default | Legacy |
 |---|---|---|
@@ -42,7 +42,7 @@ Full emulated machine (`lle_golden`, `NS4_LLE_SYNTH_TAP=1`, `NS4_LLE_KEYS`), "Sm
 
 The ARM harness with the sample layer programs "Grand Strings" and "Hot Brass" also gives 48 voices, but that harness has no sample storage, so no sample voice starts there: those runs say nothing about sample playback.
 
-## 2.2 Sample layers have 56 voices
+## 2.2 Sample layers start 56 records
 
 Full machine, `lle_golden --scenario sy-key` with "Grand Strings" (layer A forced to Poly) as `eeprom-sample.bin` and a stand-in sample bound (`arm/sample.nsmp4`). A voice start is the write of `0x001C07CD` to the state word `0x92414 + 0x38 k` of the `sy` chip.
 
@@ -51,7 +51,7 @@ Full machine, `lle_golden --scenario sy-key` with "Grand Strings" (layer A force
 | 64 keys 30..93 held, 24,000 ticks | records 0..55, then note 57 onwards reuses 1, 11, 12, 13, 16, 17, 18, 19 | VERIFIED (run) |
 | Key 60 struck three times with releases | records 0, 1, 2 | VERIFIED (run) |
 
-So a sample layer has 56 voices, matching Nord's update history for OS v1.30 (48 to 56). Open: the steal order (not oldest first here; the harness serves no release mask), whether it depends on the sample, and how sample voices count in a program that also has other layers. The engine leaves sample layers on 16 voices a layer.
+This run counted voice starts only. It was read as 56 voices per sample layer. s2.4 shows that 56 is the number of records and that the 49th key already cuts a voice.
 
 ## 2.3 Pedals and KB Hold in a full pool (2026-12-26)
 
@@ -67,6 +67,42 @@ ARM runs, "Smooth Lead" forced to Poly, 48 keys 24..71, then key 30 comes up and
 
 So a pedal does not protect a note whose key is up. The engine marks such voices (`SynthLayer::mark_key_up`). Under KB Hold it treats a lifted key as held, which differs from the second pick above.
 
+## 2.4 Sample voices: 48 voices and 56 records (2026-12-26)
+
+ARM runs (`tools/arm_sample_pool.py`) with one factory sample bound by the real loader. A record is started by `0x001C07CD` and cut by a lone `0x001C0794` on its state word. The harness has no SY chip, so the report the voice start waits for after a cut (`0xC01E2708..0xC01E27BC`, up to `0x258` ticks) is answered at once (ASSUMED). Without that, only the first key of a sample layer ever starts.
+
+| Run | Result | Status |
+|---|---|---|
+| "Grand Strings", layer A Poly, 70 keys held | keys 1 to 48 take records 0 to 47; key 49 cuts record 0 and takes 48; keys 57 and 58 take records 0 and 1 again | VERIFIED (ARM) |
+| Released keys, sustain, sostenuto, KB Hold, key struck again, velocity and pitch order | the same order as s1 and s2.3, KB Hold's second pick included | VERIFIED (ARM) |
+| "Hybrid Str Whl" (A and B sample, C analog) | the 17th key cuts (16 keys x 3 layers = 48); every layer's voice, sample or not, also has a voice word on PNO or ORG | VERIFIED (ARM) |
+| "Grand Strings", Unison 1 / 3 | 2 / 3 records a key; the first cut is on key 29 / 19 | VERIFIED (ARM) |
+| "Oo Pad Whl", A analog, B sample with Unison 3, C off | key 19 cuts the oldest sample voice and keeps the older analog one; later keys cut both | VERIFIED (ARM) |
+| A second sample ("Men+Women Mm", read whole: 5.8 MB) | 1 record a key, first cut on the 49th | VERIFIED (ARM) |
+
+The ARM keeps three free lists of 48, 48 and 56 entries (`[engine + 0xD0 / 0x2DC / 0x4E8]`, read at `0xC01E75F8`). A sample voice takes one entry of each, a sample record from the third per Unison voice.
+
+LLE (`lle_golden --scenario sy-key`, ARM and SY chip, `NS4_LLE_KEYS`, posts of the `sy` chip), with no stand-in for the report:
+
+| Run | Result | Status |
+|---|---|---|
+| "Grand Strings", 58 keys held | key 49 cuts record 0, key 50 record 1, to key 58 record 9; records 0 to 55 then 0, 1 | VERIFIED (LLE) |
+| Unison 3, 32 keys, and "Oo Pad Whl" as above | first cut on key 19 | VERIFIED (LLE) |
+
+Engine: sample layers join the pool (`SAMPLE_POOL_RECORDS = 56`, `synth/voice_pool.rs`, `engine/voice_pool.rs`). Past 48 voices the oldest released, else oldest held, voice of any layer goes; past 56 records only a sample voice goes. A note with no sample or zone takes no voice (D1759). ASSUMED: a cut voice stops without a fade; a change of Unison under held notes changes the records they take; Mono and Legato sample layers keep their voice as other layers do; when both limits are passed at once the 48 are applied first.
+
+## 2.5 Why one hardware clip scores worse with the pool (2026-12-26)
+
+[Pull request 1704](https://github.com/ymatrix1/nd-matrix-1/pull/1704) found that the `sine_pluck` clip ("Sine-Saw Plk Whl": one Poly layer, sine, low-pass at 185 Hz, long decay) has 6.7 dB less 1.5 to 3 kHz (presence) with the pool than under `--legacy-synth-voice-pool`. One key struck repeatedly, release still sounding, 1.5 to 3 kHz around each onset:
+
+| Render | First strike | Later strikes | Status |
+|---|---:|---:|---|
+| Engine, pool (`ns4 render-patch`, 10 strikes, total band dB) | -30.1 | -30.1 (median) | EMPIRICAL |
+| Engine, `--legacy-synth-voice-pool` | -30.1 | -9.1 (median) | EMPIRICAL |
+| LLE voice chip (`lle_golden --scenario pno-key`, `pno2`, synth tap, 6 strikes, dB over the 20 Hz to 1 kHz band) | -33.4 | -34.3 to -45.7 | VERIFIED (LLE) |
+
+With ten different keys the two engine renders measure the same. The legacy path reuses the sounding voice and restarts it (envelope to 0.01, phase to 0), which is a step in the signal: about 21 dB of extra presence on each restrike. The firmware gives the strike a new voice (s1) and the DSP code shows no such step, so the pool port stays. INFERRED: the clip preferred the legacy path because of this click; the clip is not available here to remove the clicks and score it again. The engine is far under the hardware in this band either way (PR 1704), so what the recording has there is still missing and not traced.
+
 ## 3. Reproduce
 
 ```bash
@@ -81,6 +117,12 @@ uv run --with unicorn python tools/arm_voice_pool.py $C/bank0_CODE.bin $C/bank0_
 uv run --with unicorn python tools/arm_voice_pool.py $C/bank0_CODE.bin $C/bank0_SRAM.bin --eeprom target/oled/eeprom.bin --program "target/programs/Program/Bank A/12dB Sweep.ns4p" --as-is
 ```
 
+Sample voices (s2.4); the program, sample and backup are local:
+
+```bash
+uv run --with unicorn --with numpy python tools/arm_sample_pool.py $C/bank0_CODE.bin $C/bank0_SRAM.bin --eeprom target/oled/eeprom.bin --program "factory_programs/Program/Bank D/Grand Strings.ns4p" --ns4b ".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b" --set release
+```
+
 ## Implications
 
 The legacy path cuts earlier than the hardware as soon as one layer needs more than 16 voices, and drops the release tail a second strike of a key should leave sounding.
@@ -89,4 +131,6 @@ The legacy path cuts earlier than the hardware as soon as one layer needs more t
 
 - The DSP's handling of `0x0c`, and any voice-finished report back to the ARM.
 - Stealing under the arpeggiator was not run.
+- Arpeggiator steps and Mono still restart a sounding voice as the legacy path does (s2.5); whether they click against the DSP code is not measured.
+- Whether a cut sample voice fades (the SY report that frees it) is not measured.
 - The rule that picks the second voice under KB Hold is open (s2.3).

@@ -6,8 +6,8 @@
 use super::audio_bus_node::{LAYER_B_INPUT_OFFSET, LAYER_C_INPUT_OFFSET};
 use super::audio_bus_voice::{VOICE_BASE, VOICE_STRIDE};
 use super::live_presets::preset_named;
-use super::{fx_run, live_smp, live_sy, pass, periph_run, sy_service_feed, system};
-use crate::core::periph::{epchain, smpflash};
+use super::{fx_run, live_bus, live_smp, live_sy, pass, periph_run, sy_service_feed, system};
+use crate::core::periph::{epchain, fir_accel, iir_accel, sec, smpflash};
 use crate::core::{IVT_BASE, VECTOR_PARCELS};
 use crate::visa::{listing_line, parcels_le, tile};
 
@@ -64,6 +64,10 @@ fn the_sy_image_holds_the_fifo_ring_service_loop_and_page_constants() {
         sw(sy_service_feed::CHECKSUM_TEST),
         &format!("R0 = DM(0x{:x})", sy_service_feed::CHECKSUM_GO),
     );
+    // the loop's exit on the stop word, and the checksum job's call
+    expect(&d, 0x38_10E2, "R0 = DM(0x93df6)");
+    expect(&d, 0x38_10EA, "IF EQ JUMP 0x1c08d2");
+    expect(&d, 0x38_1198, "IF NE CALL 0x1c09a9");
     expect(
         &d,
         sw(0x1C_0C46),
@@ -130,6 +134,8 @@ fn the_smp_page_routine_uses_the_bank_windows_and_directory_of_the_flash_model()
         expect(&d, latch + 8, &format!("R0 = 0x{:x}", smpflash::BANK1));
         expect(&d, latch + 18, &format!("R0 = 0x{:x}", smpflash::BANK2));
     }
+    // the refill chain's data bank
+    expect(&d, 0x38_1AA4, &format!("R0 = 0x{:x}", smpflash::BANK3));
 }
 
 #[test]
@@ -163,6 +169,32 @@ fn the_fx_images_hold_the_peer_hand_over_and_the_layer_sums() {
 }
 
 #[test]
+fn the_fx_core2_hand_over_waits_for_the_peer_count() {
+    let Some(d) = image("FX/core2_sram.bin") else {
+        return;
+    };
+    let mask = format!("R2 = 0x{:x}", fx_run::CORE1_PERIOD - 1);
+    for (at, text) in [
+        (0x24_25C8, mask.as_str()),
+        (0x24_25D2, "R1 = R1 - 1"),
+        (0x24_25DA, "R3 = R0 AND R2"),
+        (0x24_25DE, "COMP(R1, R3)"),
+        // back to the read of the peer counter
+        (0x24_25E0, "IF NE JUMP 0x1212ea"),
+        (0x24_25EC, "R0 = R0 AND R2"),
+        // skips the pointer rebase
+        (0x24_25EE, "IF NE JUMP 0x121338"),
+    ] {
+        expect(&d, at, text);
+    }
+    expect(
+        &d,
+        0x24_25E6,
+        &format!("DM(0x{:x}) = R0", fx_run::SELF_COUNTER),
+    );
+}
+
+#[test]
 fn the_tone_images_hold_the_output_pointer_and_voice_record_words() {
     let (Some(pno), Some(org)) = (image("PNO/core1_sram.bin"), image("ORG/core1_sram.bin")) else {
         return;
@@ -176,10 +208,16 @@ fn the_tone_images_hold_the_output_pointer_and_voice_record_words() {
         has(&pno, &format!("DM(0x{:x})", system::PNO_PING_PONG.0))
             || has(&pno, &format!("DM(0x{:x}) = R0", system::PNO_PING_PONG.0))
     );
-    assert!(
-        has(&pno, &format!("R0 = DM(0x{:x})", periph_run::OUT_POINTERS))
-            || has(&pno, &format!("DM(0x{:x}) = R0", periph_run::OUT_POINTERS))
-    );
+    // the start-up stores the six set pointers in consecutive words
+    for (k, at) in [
+        0x24_21FA, 0x24_2206, 0x24_2214, 0x24_2220, 0x24_222E, 0x24_223A,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let word = periph_run::OUT_POINTERS + k as u32;
+        expect(&pno, at, &format!("DM(0x{word:x}) = R0"));
+    }
     let record = VOICE_BASE + 13;
     expect(&org, 0x24_F53E, &format!("I2 = 0x{record:x}"));
     expect(
@@ -267,4 +305,112 @@ fn the_sy_start_up_stores_the_default_frame_buffer_pointer() {
         0x38_0B3A,
         &format!("DM(0x{:x}) = R0", live_sy::FRAME_POINTER),
     );
+}
+
+#[test]
+fn the_smp_post_stage_converts_the_bus_word_by_the_tap_scale() {
+    let Some(d) = image("SMP/core1_sram.bin") else {
+        return;
+    };
+    // `BUS_SCALE` is 2^n with n the shift of the firmware's `FLOAT R0 BY R11`
+    let shift = live_bus::BUS_SCALE.log2() as i32;
+    assert_eq!(live_bus::BUS_SCALE, 2f32.powi(shift));
+    expect(&d, sw(0x1C_0920), &format!("R11 = 0x{:x}", shift as u32));
+    expect(&d, sw(0x1C_0940), "F0 = FLOAT R0 BY R11");
+}
+
+#[test]
+fn the_sy_image_arms_external_port_channel_zero_at_the_modelled_registers() {
+    let Some(d) = image("SY/core1_sram.bin") else {
+        return;
+    };
+    expect(
+        &d,
+        sw(0x1C_0955),
+        &format!("DM(0x{:x}) = R0", epchain::CPEP0),
+    );
+    expect(
+        &d,
+        sw(0x1C_0958),
+        &format!("USTAT1 = DM(0x{:x})", epchain::DMAC0),
+    );
+    expect(&d, sw(0x1C_095B), "BIT SET USTAT1 0x125");
+    expect(
+        &d,
+        sw(0x1C_095E),
+        &format!("DM(0x{:x}) = USTAT1", epchain::DMAC0),
+    );
+}
+
+#[test]
+fn the_smp_image_programs_the_iir_accelerator_at_the_modelled_registers() {
+    let Some(d) = image("SMP/core1_sram.bin") else {
+        return;
+    };
+    expect(
+        &d,
+        sw(0x1C_11EF),
+        &format!("DM(0x{:x}) = R0", iir_accel::CHNPTR),
+    );
+    expect(
+        &d,
+        sw(0x1C_11F2),
+        &format!("USTAT3 = DM(0x{:x})", iir_accel::CTL1),
+    );
+}
+
+#[test]
+fn the_pno_image_programs_the_fir_accelerator_at_the_modelled_registers() {
+    let Some(d) = image("PNO/core1_sram.bin") else {
+        return;
+    };
+    expect(
+        &d,
+        sw(0x12_105E),
+        &format!("DM(0x{:x}) = R0", fir_accel::CHNPTR),
+    );
+    // every 8th pass: stop (DMA off), rebase the pointers out of the DMA view, restart
+    expect(&d, sw(0x12_1138), "USTAT1 = 0x7");
+    expect(
+        &d,
+        sw(0x12_113A),
+        &format!("DM(0x{:x}) = USTAT1", fir_accel::CTL1),
+    );
+    expect(
+        &d,
+        sw(0x12_1143),
+        &format!("R8 = 0x{:x}", fir_accel::DMA_BASE),
+    );
+    expect(&d, sw(0x12_1161), "USTAT1 = 0x107");
+}
+
+#[test]
+fn each_core1_image_stores_to_one_sec_source_register() {
+    // `SB[n].SCTL` is at `SCTL0 + 8 n`; the block ends with the SEC window
+    let block = sec::BASE + sec::SCTL0;
+    for (file, store, source) in [
+        ("FX/core1_sram.bin", 0x24_5E54, 94),
+        ("PNO/core1_sram.bin", 0x24_66F4, 94),
+        ("ORG/core1_sram.bin", 0x25_1724, 90),
+    ] {
+        let Some(d) = image(file) else {
+            continue;
+        };
+        let want = format!("DM(0x{:x}) = USTAT1", block + 8 * source);
+        expect(&d, store, &want);
+        // every direct store into the block, over the core 1 code region
+        let (insns, _) = tile(&parcels_le(&d[0x24_0000..0x26_0000]));
+        let stores: Vec<String> = insns
+            .iter()
+            .map(|i| listing_line(0x24_0000, i))
+            .filter(|l| {
+                l.split_once("DM(0x")
+                    .and_then(|(_, rest)| rest.split_once(") ="))
+                    .and_then(|(hex, _)| u32::from_str_radix(hex, 16).ok())
+                    .is_some_and(|a| (block..sec::BASE + sec::SIZE).contains(&a))
+            })
+            .collect();
+        assert_eq!(stores.len(), 1, "{file}: {stores:?}");
+        assert!(stores[0].trim_end().ends_with(&want), "{file}: {stores:?}");
+    }
 }

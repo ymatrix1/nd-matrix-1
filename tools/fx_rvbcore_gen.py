@@ -314,6 +314,8 @@ def words_rust() -> str:
         "/// VERIFIED: ARM capture (`docs/research/data/fx-reverb-spring-probe.csv`), equal on an organ",
         "/// and two synth units; oracle response in `tests_fw_rvb_golden_data.rs`",
         "/// (`docs/research/fx-reverb-spring-color.md`).",
+        "///",
+        "/// Check: `e40_port_reproduces_the_oracle_word_for_word`.",
         "#[rustfmt::skip]",
         "pub(super) const COLOUR_WORDS: [[&[(i8, u32)]; 2]; 2] = [",
         *[

@@ -7,12 +7,17 @@
 //!
 //! * VERIFIED (SY memory, checked at start-up by [`check_tx`]): six transmit channels, 40 words
 //!   each, at slices `0..6` of the frame at `DM(0x932CA)` and of its ping-pong twin.
+//!   Checked by `src/fw_values_dsp_tests.rs`.
 //! * VERIFIED (descriptors of the images, [`rx_rings`]): one 80 word receive ring per synth core.
+//!   Checked by `tests/fw_route_descriptors.rs`.
 //! * EMPIRICAL (firmware run, `lle-fx-routing.md` section 5.2): voice `v` of core `c` is at frame
 //!   word `80 c + 2 v`, with `c` = 0, 1, 2 for `pno2`, `org1`, `org2`.
 //! * ASSUMED: the timing. The frame the SY model last wrote is delivered to both ring halves before
 //!   each tone pass. The SY writes one (two samples) per pass, so none is lost; with
 //!   `--legacy-sy-two-isrs` it writes two and only the newer one is heard.
+//!
+//! Checks: `the_sy_keeps_its_frame_pointer_and_the_start_up_checks_accept_the_image`,
+//! `the_descriptors_of_the_images_say_what_the_research_note_says`.
 
 use super::desc::{Desc, CORE_SPAN};
 use super::levels::{Levels, SY_ROW};
@@ -20,14 +25,19 @@ use nord_sharc::core::Core;
 use nord_sharc::runner::audio_bus::BusNode;
 
 /// VERIFIED (`sharc_live` SY tap, `live_sy.rs`): the SY keeps the address of the frame it fills here.
-const FRAME_PTR: u32 = 0x9_3590;
+/// Check: `the_sy_keeps_its_frame_pointer_and_the_start_up_checks_accept_the_image`.
+pub(crate) const FRAME_PTR: u32 = 0x9_3590;
 /// VERIFIED (SY transmit descriptors, [`check_tx`]): the two frames the transmit channels send.
-const FRAMES: [u32; 2] = [0x9_32CA, 0x9_33BA];
+/// Check: `the_sy_keeps_its_frame_pointer_and_the_start_up_checks_accept_the_image`.
+pub(crate) const FRAMES: [u32; 2] = [0x9_32CA, 0x9_33BA];
 /// VERIFIED (same): the transfer descriptors `[next, count, modifier, index]` lie here.
+/// Check: `the_sy_keeps_its_frame_pointer_and_the_start_up_checks_accept_the_image`.
 const TCBS: std::ops::Range<u32> = 0x9_3592..0x9_35C2;
 /// VERIFIED (same): words one channel sends per frame.
+/// Check: `the_sy_keeps_its_frame_pointer_and_the_start_up_checks_accept_the_image`.
 pub const SLICE: u32 = 0x28;
 /// VERIFIED (same): words of one tone core receive unit, two slices.
+/// Check: `the_descriptors_of_the_images_say_what_the_research_note_says`.
 pub const RING_WORDS: u32 = 2 * SLICE;
 
 /// The synth voice cores in frame order (core `k` gets slices `2 k` and `2 k + 1`), with the image

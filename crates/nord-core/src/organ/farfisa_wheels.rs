@@ -36,6 +36,8 @@ pub const INC0: f64 = 3_236_192.0;
 /// Phase offset added after every doubling, as an unsigned word (`-0.6667` of a half cycle).
 ///
 /// VERIFIED: the single value of the 8 or 9 offset words of every pair in the stream.
+/// Checks: `tools/organ_farfisa_oracle.py tables` (phase offset error 0),
+/// `golden_rows_match_the_python_model`.
 pub const PHASE_OFFSET: u32 = 0xAAAA_AC11;
 /// Edge offset `OFF` of every row (float word `0xBF2AAAA7`).
 ///
@@ -387,5 +389,43 @@ mod tests {
         b.retune(48_000.0, 100.0);
         let ratio = f64::from(b.step[5]) / f64::from(a.step[5]);
         assert!((1200.0 * ratio.log2() - 100.0).abs() < 0.01);
+    }
+
+    /// The stream and row tables of the generator in the image (`DM 0xC2AD8`, `0xC2950`; row
+    /// counts `0xC2C1A`), PNO core 1 loader data of the user's OS update file.
+    #[test]
+    fn the_constants_are_the_image_words() {
+        let Some(sram) = super::super::vox_data::image_pno_sram() else {
+            return;
+        };
+        let word = |a: u32| crate::dsp_image::ldr::dm_word(&sram, a);
+        let (mut t, mut s) = (0xC_2950u32, 0xC_2AD8u32);
+        for pair in 0..6 {
+            let rows = word(0xC_2C1A + pair);
+            for lane in 0..2 {
+                let osc = (2 * pair + lane) as usize;
+                assert_eq!(rows as usize, rows_of(2 * pair as usize), "rows of {osc}");
+                assert!(word(s + lane).abs_diff(inc_word(osc)) <= 1, "inc {osc}");
+            }
+            if pair == 0 {
+                assert_eq!(f64::from(word(s)), INC0);
+            }
+            s += 4;
+            for r in 0..rows {
+                for lane in 0..2 {
+                    let osc = f64::from(2 * pair + lane);
+                    assert_eq!(word(s + lane), PHASE_OFFSET);
+                    assert_eq!(word(t + lane), EDGE_OFFSET.to_bits());
+                    let slope = f64::from(f32::from_bits(word(t + 2 + lane)));
+                    let want = SLOPE0 * (-f64::from(r)).exp2() * (-osc / 12.0).exp2();
+                    assert!(
+                        (want / slope - 1.0).abs() < 1.5e-7,
+                        "slope {osc} {r}: {slope}"
+                    );
+                }
+                s += 2;
+                t += 8;
+            }
+        }
     }
 }

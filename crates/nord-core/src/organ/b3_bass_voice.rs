@@ -124,6 +124,22 @@ mod tests {
         assert_eq!(t.third.len(), 169);
     }
 
+    /// Check values of the three files as regenerated from ARM key-downs (OS v1.66) with
+    /// `tools/organ_bass_voice.py capture` (groups of five keys, drawbars `888000000`, model 5,
+    /// model 5 with `--harmonic 1`, model 0), then `table` and `delta`: byte equal.
+    #[test]
+    fn the_record_files_are_the_regenerated_captures() {
+        let fnv = |s: &str| crate::firmware_setting::fnv1a64(s.replace('\r', "").as_bytes());
+        assert_eq!(
+            [fnv(CSV), fnv(CSV_THIRD), fnv(CSV_B3)],
+            [
+                0x832f_60b9_4df3_c95d,
+                0xa818_3b03_26fe_a4b9,
+                0xe5d1_036b_0c08_c94d,
+            ]
+        );
+    }
+
     #[test]
     fn table_covers_every_key_and_addresses_follow_the_slot_layout() {
         let t = VoiceTable::new();

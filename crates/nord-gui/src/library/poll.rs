@@ -144,6 +144,9 @@ impl BackupLibraryState {
                     if !from_program && !from_preset {
                         self.note_picked_bank(usize::from(slot_b), &key);
                     }
+                    if !from_program {
+                        self.note_sound_pick(usize::from(slot_b), &key);
+                    }
                     if let Some(prev) = self.piano_cache.insert(key, Arc::clone(&sound)) {
                         self.retired_pianos.push(prev);
                     }
@@ -217,6 +220,9 @@ impl BackupLibraryState {
                     }
                     if !from_program && !from_preset {
                         self.note_picked_bank(2 + layer_idx.min(2), &key);
+                    }
+                    if !from_program {
+                        self.note_sound_pick(2 + layer_idx.min(2), &key);
                     }
                     if let Some(prev) = self.sample_cache.insert(key, Arc::clone(&sound)) {
                         self.retired_samples.push(prev);

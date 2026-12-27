@@ -17,7 +17,9 @@
 //! | 67 | 2 | dynamic compressor |
 //! | 70 | 3 | EQ / timbre |
 //!
-//! VERIFIED by the firmware program recall (`tools/arm_program_load.py` boot of Felt Upright with
+//! VERIFIED (touch bits 63 / 64 only, against `data/piano-touch-recall.json` in
+//! `tests/real_bank_cbin.rs`). EMPIRICAL, the other positions: one recorded run of the firmware
+//! program recall (`tools/arm_program_load.py` boot of Felt Upright with
 //! single bits flipped, hooks on the store setter `0xC00D051C`, `docs/research/piano-touch-curves.md`
 //! s4 and s7): flipping rel 60 sets `kAcoustic` 1 to 3, rel 61 sets it to 0, rel 62 clears
 //! `kPedalNoise`, rel 63 and 64 are the touch value (0, 1, 2 reach `kKbdTouch` 0, 1, 2 for layer A,

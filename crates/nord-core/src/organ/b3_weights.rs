@@ -329,6 +329,19 @@ mod tests {
         h
     }
 
+    /// The dry gain word of the B3 install state the ARM leaves (`b3-fw-install-delta.csv` over
+    /// the DM image of the OS update file) is the constant. Needs that file.
+    #[test]
+    fn the_dry_gain_is_the_installed_word() {
+        use crate::organ::b3_bass_fw::{real_image, Machine, B3_INSTALL_DELTA};
+        let Some(image) = real_image() else { return };
+        let mut m = Machine::new();
+        m.load_image(&image.csv);
+        assert_eq!(m.rd(0xB_44C0), 0, "the Bass image has no dry gain");
+        m.load_image(B3_INSTALL_DELTA);
+        assert_eq!(m.rd(0xB_44C0), DRY_GAIN.to_bits());
+    }
+
     #[test]
     fn clearing_an_absent_wheel_law_leaves_a_new_bank_idle() {
         let mut w = B3Weights::new(48_000.0);
@@ -339,7 +352,7 @@ mod tests {
 
     #[test]
     fn single_key_weights_are_a_times_w_on_the_footage_wheels() {
-        // key 60, 16' 5 1/3' 8': wheels 24 (16'), 43, 36 with the captured A and W (VERIFIED rows)
+        // key 60, 16' 5 1/3' 8': wheels 24 (16'), 43, 36 with the captured A and W
         let t = B3Weights::targets(&held(&[60]), &ONES, &D888, 0, DrawbarLaw::Firmware);
         let want = |wheel: usize, w: f32| WHEEL_GAIN[wheel - 12] * w;
         assert!((t[24] - want(24, 0.031733)).abs() < 1e-7);

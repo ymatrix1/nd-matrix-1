@@ -6,6 +6,7 @@ use super::dialog_tests::{editor, frame};
 use super::draw::{draw_editor, DEFAULT_SIZE};
 use super::idle_probe::probe;
 use super::sink::test_support::Recorder;
+use egui_baseview::frame_cap::{FrameCap, MAX_RATE_HZ, PERIOD};
 use egui_baseview::pass_gate::{ChangeProbe, PassGate};
 use egui_baseview::repaint_filter::{RepaintFilter, Surface, HEARTBEAT};
 use nih_plug_egui::egui;
@@ -134,6 +135,43 @@ fn input_a_resize_a_requested_delay_and_the_first_tick_run_a_pass() {
     assert!(gate.needs_pass(t + Duration::from_millis(100), &resized, false));
     gate.passed(t, Duration::MAX);
     assert!(gate.needs_pass(t + HEARTBEAT, &resized, false), "heartbeat");
+}
+
+/// Input on every tick (`ns4-4ok5`): the window's cap holds 15 ms and 4 ms ticks at 60 passes a
+/// second, and owes no burst after an idle stretch.
+#[test]
+fn input_on_every_tick_runs_at_most_60_passes_a_second() {
+    for tick in [TICK, Duration::from_millis(4)] {
+        let mut cap = FrameCap::default();
+        let start = Instant::now();
+        let mut passes = 0u32;
+        let mut now = start;
+        while now < start + Duration::from_secs(10) {
+            if cap.ready(now) {
+                cap.passed(now);
+                passes += 1;
+            }
+            now += tick;
+        }
+        let max = 10 * MAX_RATE_HZ;
+        assert!((max - 20..=max + 1).contains(&passes), "{tick:?}: {passes}");
+
+        let later = now + Duration::from_secs(5);
+        assert!(cap.ready(later));
+        cap.passed(later);
+        cap.passed(later);
+        assert!(!cap.ready(later + PERIOD - Duration::from_nanos(1)));
+        assert!(cap.ready(later + PERIOD));
+    }
+}
+
+/// The window has to ask the cap before the change probe, so a skipped tick loses no change.
+#[test]
+fn the_window_asks_the_cap_before_the_probe() {
+    let src = include_str!("../../../../vendor/egui-baseview/src/window.rs");
+    let cap = src.find("self.frame_cap.ready(tick)").expect("cap");
+    assert!(cap < src.find("probe.changed()").expect("probe"));
+    assert!(src.contains("self.frame_cap.passed(tick);"));
 }
 
 /// An unconditional `request_repaint` in the window glue would make every tick due again, which

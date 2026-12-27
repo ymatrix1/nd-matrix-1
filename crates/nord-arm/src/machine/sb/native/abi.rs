@@ -9,7 +9,7 @@
 //!
 //! Provenance: all constants here are derived from the layout of `crate::mem` and
 //! `crate::cpu::Cpu` in this repository, checked by the tests below (no firmware involved).
-//! Each is tagged VERIFIED with the test that checks it; the native tests (`native_access`)
+//! Each is a software invariant (ASSUMED as far as firmware goes) with the test that checks it; the native tests (`native_access`)
 //! compile a load and a store with these masks and compare them with `Mem` on every page kind.
 
 use crate::cpu::Cpu;
@@ -19,18 +19,18 @@ use core::mem::offset_of;
 /// Entry mask of a load: keeps the arena index and `HOOK_R` (bit 31). With `- 1` and an unsigned
 /// compare against [`MASK_IDX`] it is true exactly for a mapped page without `HOOK_R`.
 ///
-/// VERIFIED: `HOOK_R | MASK_IDX` by `the_masks_are_the_hook_flags_of_the_page_table`, the
+/// ASSUMED (software invariant, no firmware evidence): `HOOK_R | MASK_IDX` by `the_masks_are_the_hook_flags_of_the_page_table`, the
 /// accept/reject rule by `the_mask_tests_accept_exactly_a_mapped_page_without_the_blocking_flag`
 /// and, run natively against `Mem` on six page kinds, by `native_access` (0 differences).
 pub const MASK_LOAD: u32 = 0x8FFF_FFFF;
 /// Entry mask of a store: keeps the index, `HOOK_W` (bit 30) and `HOOK_C` (bit 28).
 ///
-/// VERIFIED: same tests as [`MASK_LOAD`]; a `HOOK_X` page passes (a store there is allowed, the
+/// ASSUMED (software invariant, no firmware evidence): same tests as [`MASK_LOAD`]; a `HOOK_X` page passes (a store there is allowed, the
 /// stale-code logic only needs `HOOK_C`).
 pub const MASK_STORE: u32 = 0x5FFF_FFFF;
 /// The arena page index of a table entry.
 ///
-/// VERIFIED: `(1 << 28) - 1`, the bits below the four hook flags of `crate::mem`, by
+/// ASSUMED (software invariant, no firmware evidence): `(1 << 28) - 1`, the bits below the four hook flags of `crate::mem`, by
 /// `the_masks_are_the_hook_flags_of_the_page_table`.
 pub const MASK_IDX: u32 = 0x0FFF_FFFF;
 
@@ -72,13 +72,13 @@ impl NativeCtl {
 
 /// Offset of `Cpu::r[0]`; register `n` is at `OFF_R + 4 * n`.
 ///
-/// VERIFIED: `offset_of!`, compared with the address of a live `Cpu`'s fields by
+/// ASSUMED (software invariant, no firmware evidence): `offset_of!`, compared with the address of a live `Cpu`'s fields by
 /// `the_cpu_offsets_match_a_live_cpu` (all 16 registers).
 pub const OFF_R: usize = offset_of!(Cpu, r);
 /// Offsets of the flag bytes (`bool`, 0 or 1), indexed by the bit of the flag nibble
 /// (`n << 3 | z << 2 | c << 1 | v`): `[v, c, z, n]`.
 ///
-/// VERIFIED: by `the_cpu_offsets_match_a_live_cpu`; a flag stored as anything but 0 or 1 would
+/// ASSUMED (software invariant, no firmware evidence): by `the_cpu_offsets_match_a_live_cpu`; a flag stored as anything but 0 or 1 would
 /// be an invalid `bool`, so emitters store `uextend`ed comparisons only.
 pub const OFF_FLAG: [usize; 4] = [
     offset_of!(Cpu, v),
@@ -88,17 +88,17 @@ pub const OFF_FLAG: [usize; 4] = [
 ];
 /// Offset of `Cpu::insns` (a `u64`).
 ///
-/// VERIFIED: by `the_cpu_offsets_match_a_live_cpu`.
+/// ASSUMED (software invariant, no firmware evidence): by `the_cpu_offsets_match_a_live_cpu`.
 pub const OFF_INSNS: usize = offset_of!(Cpu, insns);
 /// Offset of `Cpu::thumb` (a `bool`): the `Indirect` exit of a `bx` writes it.
 ///
-/// VERIFIED: by `the_cpu_offsets_match_a_live_cpu` and, through the exit, by
+/// ASSUMED (software invariant, no firmware evidence): by `the_cpu_offsets_match_a_live_cpu` and, through the exit, by
 /// `register_target_exits_equal_the_tier2_executor_on_random_registers`.
 pub const OFF_THUMB: usize = offset_of!(Cpu, thumb);
 
 /// Offsets of the `NativeCtl` fields.
 ///
-/// VERIFIED: `offset_of!` of a `repr(C)` struct, pinned to `[0, 8, 16, 24, 28]` on 64-bit hosts
+/// ASSUMED (software invariant, no firmware evidence): `offset_of!` of a `repr(C)` struct, pinned to `[0, 8, 16, 24, 28]` on 64-bit hosts
 /// by `the_control_block_layout_is_the_documented_one`.
 pub const CTL_TABLE: usize = offset_of!(NativeCtl, table);
 pub const CTL_ARENA: usize = offset_of!(NativeCtl, arena);
@@ -108,13 +108,13 @@ pub const CTL_TARGET: usize = offset_of!(NativeCtl, target);
 /// Offset of `NativeCtl::pad`: zero in a product build; the access recorder of a test build
 /// (`accesslog`) puts its buffer address here as two little-endian words.
 ///
-/// VERIFIED: `offset_of!`, 32 on 64-bit hosts, by `the_control_block_layout_is_the_documented_one`.
+/// ASSUMED (software invariant, no firmware evidence): `offset_of!`, 32 on 64-bit hosts, by `the_control_block_layout_is_the_documented_one`.
 pub const CTL_PAD: usize = offset_of!(NativeCtl, pad);
 
 /// Exit index native code returns for "run this instruction through the interpreter": the state
 /// is exact before the instruction and `r15` is its address.
 ///
-/// VERIFIED: never a valid exit index (`uop::MAX_EXITS` is 64), checked by
+/// ASSUMED (software invariant, no firmware evidence): never a valid exit index (`uop::MAX_EXITS` is 64), checked by
 /// `the_generic_exit_value_is_not_an_exit_index`.
 pub const EXIT_GENERIC: u32 = u32::MAX;
 

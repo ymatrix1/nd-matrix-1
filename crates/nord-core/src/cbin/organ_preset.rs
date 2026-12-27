@@ -15,7 +15,7 @@ pub struct OrganPresetDecoded {
     pub model: OrganModel,
     pub model_b: OrganModel,
     /// Raw `Edt_Org_kModel` 5 (`B3 Bass`) on layer A: the model decodes to [`OrganModel::B3`] with this flag
-    /// (VERIFIED order, `docs/research/organ-model-paths.md`; 4 factory programs use it).
+    /// (EMPIRICAL order, `docs/research/organ-model-paths.md`; 4 factory programs use it).
     #[serde(default)]
     pub b3_bass_a: bool,
     /// Raw `Edt_Org_kModel` 5 (`B3 Bass`) on layer B (see [`Self::b3_bass_a`]).

@@ -13,6 +13,8 @@
 //!
 //! VERIFIED: `docs/research/fx-idle-skip.md`; the tests below compare the whole memory image,
 //! the registers and the output with a machine that ran every call, for every type and colour.
+//!
+//! Check: `a_skipped_start_equals_running_every_call_for_every_type_and_colour`.
 
 use super::{Fp, Frame, ReverbMulti};
 use crate::fx::fw_rvbm_words::ROW;

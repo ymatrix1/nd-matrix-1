@@ -24,7 +24,7 @@
 //! `bpm / 60 / 32` of a wrap per second: **one wrap per 32 beats** at every tempo. With
 //! `MasterClockKbdSync` = 0 no ARM write resets it (96,111 boot messages and 1,500 ticks of A:25: no
 //! store to `0xB0164..0xB016D`). With value 2 the ARM restarts it on the first key after all keys
-//! were released (VERIFIED in the LLE, `tools/lle_pump_clock.py`,
+//! were released (EMPIRICAL: recorded LLE run, no test reads it; `tools/lle_pump_clock.py`,
 //! `docs/research/pump-clock-boot-pools.md`); opt-in `FirmwareFx::pump_clock_kbd_restart`
 //! (`engine/clock_sync.rs`).
 //! VERIFIED: `R1` at five tempos (30, 90, 120, 126, 200 BPM) = ARM harness,
@@ -53,6 +53,8 @@ pub(super) const CLOCK_ADDRESS: u32 = CTX_I1 + CLOCK_WORD as u32;
 
 /// Span of the clock word in beats (one wrap of 2^32). VERIFIED by the ARM word law
 /// ([`arm_increment`]) and the PNO routine, see the module note.
+///
+/// Check: `the_arm_word_follows_the_law_at_five_tempos`.
 const SPAN_BEATS: f32 = 32.0;
 
 /// ARM word `R1` for `DM(0xB016E)` of PNO core 1 at `bpm`: `round(bpm * 2^40 / (960 F))`, 26,388.54
@@ -327,6 +329,20 @@ mod tests {
             let (v, n) = line.split_once(',').unwrap();
             let (v, n): (u32, f32) = (v.parse().unwrap(), n.parse().unwrap());
             assert_eq!(sync_beats(v), 32.0 / n, "v {v}");
+        }
+    }
+
+    #[test]
+    fn the_word_steps_as_the_lle_run_of_the_pno_routine_did() {
+        use super::super::fw_params::fx_verified_words::int;
+        for r1 in [
+            0x7F, 0x80, 0x17F, 0x180, 0x200, 0x32BC1C, 0x3051A1, 0x50880D, 0xC1468,
+        ] {
+            let mut clock = FwClock::default();
+            let fs = crate::organ::FIRMWARE_FRAME_RATE_HZ;
+            clock.advance(2.0, fs, r1);
+            let step = u64::from(clock.advance(2.0, fs, r1));
+            assert_eq!(step, int(&format!("pump_step_{r1:x}")), "{r1:#x}");
         }
     }
 }

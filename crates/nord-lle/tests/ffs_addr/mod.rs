@@ -4,10 +4,10 @@
 
 use nord_arm::machine::Machine;
 
-/// `(v1.66, v1.68)`. VERIFIED: `tools/fw_addr_map.py` on the two `bank0_CODE.bin` files (code rows
-/// by instruction window, the sample manager by the literal that loads it), and every FFS test that
-/// reads a row passes on both versions.
-const V168: [(u32, u32); 13] = [
+/// `(v1.66, v1.68)`. VERIFIED: the two `bank0_CODE.bin` files hold the same instruction window at
+/// both addresses of a code row and each sample manager pointer as a literal
+/// (`ffs_library_list.rs`, `the_v1_68_address_table_matches_the_two_images`).
+pub const V168: [(u32, u32); 13] = [
     (0xC009_6264, 0xC009_62B8), // file lookup
     (0xC009_6D84, 0xC009_6DD8), // return into the check after the re-class
     (0xC005_07A4, 0xC005_07EC), // record search

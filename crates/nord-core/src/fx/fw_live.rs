@@ -9,7 +9,7 @@
 //! is never called from the audio path.
 //!
 //! Provenance: the pcs are the core 2 pcs of the `Routine` table plus `0x974`
-//! (`docs/research/fx-type-map.md` s2, the core 1 column; VERIFIED there by the descriptor lists).
+//! (`docs/research/fx-type-map.md` s2, the core 1 column; EMPIRICAL: read from the descriptor lists and compared by hand).
 
 use super::fw_chorus::{CTX_I1, CTX_LO, RING_BASE};
 use super::fw_mod1::{FwMod1Stage, Mod1Shape};

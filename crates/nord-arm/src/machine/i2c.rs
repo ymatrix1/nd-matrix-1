@@ -19,7 +19,8 @@ pub const I2C_DRR: u32 = 0x18;
 pub const I2C_SAR: u32 = 0x1C;
 pub const I2C_DXR: u32 = 0x20;
 pub const I2C_MDR: u32 = 0x24;
-/// VERIFIED: `ICPDIN` (pin state) offset, same check; its model is in `regs.rs` (no bus object needed).
+/// VERIFIED: `ICPDIN` (pin state) offset, same check (`tools/check_am17x.py`); its model is
+/// in `regs.rs` (no bus object needed).
 pub const I2C_PDIN: u32 = 0x50;
 const STR_NACK: u32 = 0x02;
 const STR_ARDY: u32 = 0x04;

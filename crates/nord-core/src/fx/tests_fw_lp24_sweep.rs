@@ -12,6 +12,9 @@ const EDGES: [usize; 13] = [1, 2, 4, 6, 9, 14, 21, 32, 48, 72, 108, 160, 256];
 const CALLS: usize = 128;
 const SEED: u32 = 7000;
 /// Tolerance of the band gains, dB (VERIFIED against the oracle on all 54 scenarios, D234).
+///
+/// Check: `every_scenario_matches_the_oracle_over_24_calls`,
+/// `rust_block_matches_the_oracle_outputs`.
 const TOLERANCE_DB: f64 = 0.01;
 
 fn lcg_frames(seed: u32, n: usize) -> Vec<[f32; 2]> {

@@ -1,4 +1,4 @@
-# What reaches the FX cores: routing from the SPORT DMA descriptors (D482, D1106, opt-in)
+# What reaches the FX cores: routing from the SPORT DMA descriptors (D482, D1106, D1751)
 
 - **Checked:** 2026-12-22, OS v1.66, base `main` at `37940c5` plus PR #1035 (D455), bean `ns4-lle4`.
 - **Sources (local, never committed):** the DSP images (`{PNO,ORG,FX}/core1_l2.bin` and SRAM), the factory bank (`.npno`, `.nsmp4` entries), ARM0 images with per-program EEPROM. Listing and descriptor readings cited from [lle-fx-stage-install](lle-fx-stage-install.md) rounds 30 and 41, [oq36-pno-fx-transfer](oq36-pno-fx-transfer.md).
@@ -116,7 +116,7 @@ cargo run --release -p nord-tools --bin lle_engine_run -- --dir DIR --ticks 6000
 cargo test --release -p nord-lle --lib fw_route
 ```
 
-**Default unchanged:** with `--fx-routing assumed` (the default), these total digests were equal for binaries built from `4a78d2f` and from the change (part and node digests too; EMPIRICAL, local images):
+**Assumed wiring unchanged:** with `--fx-routing assumed` (the default when this was measured; D1751 made `firmware` the `lle_engine_run` default), these total digests were equal for binaries built from `4a78d2f` and from the change (part and node digests too; EMPIRICAL, local images):
 
 | Program | Digest, before and after | Host peak / RMS |
 |---|---|---|
@@ -264,7 +264,7 @@ NS4_LLE_FW_ROUTING=1 target/release/lle_golden --dir <dir with boot_log.jsonl> -
 
 ## Implications
 
-- Default off: the engine and its default digests are unchanged. `firmware` now carries organ, synth, sample and piano audio to FX core 1. It is not a complete oracle: FX core 2 runs only after a program change (s7), `--fx-reverb` does not reach the organ (its reverb is the program's, on PNO core 1, s8), and the SMP timing delivers only two of the four units of a pass (s6). The SY frames are no longer dropped (s5).
+- The library default and its digests are unchanged; `lle_engine_run` takes `firmware` by default since D1751. `firmware` now carries organ, synth, sample and piano audio to FX core 1. It is not a complete oracle: FX core 2 runs only after a program change (s7), `--fx-reverb` does not reach the organ (its reverb is the program's, on PNO core 1, s8), and the SMP timing delivers only two of the four units of a pass (s6). The SY frames are no longer dropped (s5).
 - Levels and spectra of the firmware route were not compared with a hardware reference (native comparison: section 10 and [native-vs-lle-full-sound](native-vs-lle-full-sound.md)). A native against LLE effect comparison should use gated programs (synth, sample) first.
 
 ## Follow-ups

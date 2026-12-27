@@ -26,6 +26,7 @@ pub fn ramp_time_us(code: u8) -> u32 {
 ///
 /// VERIFIED (listing `0xC00B6350..0xC00B6378` and runs): `(t / 100 * 2205) / 1000`, both
 /// divisions truncated; the written `F11` equals `-(L // n)` in Q23 on 9 runs of 3 sounds.
+/// Checked by `tests::times_and_update_counts_equal_the_arm`.
 pub fn ramp_updates(code: u8) -> u32 {
     let samples = u64::from(ramp_time_us(code) / 100) * 2205;
     (samples / 1000).max(1) as u32
@@ -68,5 +69,21 @@ mod tests {
         let step = step_per_sample(0.5, 0.010, 48_000.0);
         assert!((step * 480.0 - 0.5).abs() < 1e-6);
         assert!((ramp_seconds(23) - 310.0 / 21_701.17).abs() < 1e-7);
+    }
+
+    /// Every word of the ARM time table at `0xC0283C48`. Returns early without the v1.66 update
+    /// file.
+    #[test]
+    fn times_equal_the_image_table() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        for (c, us) in code
+            .words(0xC028_3C48, usize::from(CODE_MAX) + 1)
+            .into_iter()
+            .enumerate()
+        {
+            assert_eq!(ramp_time_us(c as u8), us, "code {c}");
+        }
     }
 }

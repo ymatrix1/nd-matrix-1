@@ -2,7 +2,8 @@
 //!
 //! VERIFIED (run, `docs/research/synth-fm-unison.md`): on an FM program the ARM writes the ratio
 //! pairs of `synth_tables::UNISON_VOICES` bit for bit, the pan weights 0.92388 / 0.38268, and a
-//! level word of 0.25 (2 voices) or 0.25 / sqrt(2) (4 voices) against 0.25 for one voice.
+//! level word of 0.25 (2 voices) or 0.25 / sqrt(2) (4 voices) against 0.25 for one voice. The values are checked against the committed LLE capture of the
+//! Unison words by `the_fm_unison_values_are_the_captured_unison_words`.
 //! ASSUMED: the copies are copies of the two-operator placeholder, not of the firmware FM stage,
 //! and they reuse the analog side assignment.
 //! EMPIRICAL: they start in phase (`voice_alloc.rs`); spread start phases read 12 to 23 dB wider
@@ -122,5 +123,50 @@ mod tests {
     fn four_voices_are_scaled_by_one_over_root_two() {
         assert_eq!(super::voice_gain(2), 1.0);
         assert!((super::voice_gain(4) - 0.5f32.sqrt()).abs() < 1e-7);
+    }
+
+    #[test]
+    fn the_fm_unison_values_are_the_captured_unison_words() {
+        use crate::synth::fw_wave_words::WaveWords;
+        use crate::synth_tables::UNISON_VOICES;
+        let one = WaveWords::for_unison(0).gain;
+        assert_eq!(one, 0.25);
+        for (unison, count) in [(1u8, 2usize), (2, 4), (3, 4)] {
+            let w = WaveWords::for_unison(unison);
+            let mut got: Vec<u32> = w.ratios[..count / 2]
+                .iter()
+                .flatten()
+                .map(|r| r.to_bits())
+                .collect();
+            let mut want: Vec<u32> = UNISON_VOICES[usize::from(unison)][..count]
+                .iter()
+                .map(|v| v.ratio.to_bits())
+                .collect();
+            got.sort_unstable();
+            want.sort_unstable();
+            assert_eq!(got, want, "unison {unison}");
+            assert!((super::voice_gain(count) * one - w.gain).abs() < 1e-7);
+            assert!((w.own[0] - 0.923_88).abs() < 5e-6 && (w.cross[0] - 0.382_68).abs() < 5e-6);
+        }
+    }
+    /// The ARM's words of FM strip type 49 (`synth-p-words.csv`, `p_unison.rs`): ratio pairs of
+    /// `UNISON_VOICES`, pan weights `cos` / `sin(pi / 8)`, level against one voice.
+    #[test]
+    fn ratios_weights_and_level_equal_the_arm_capture() {
+        let words = crate::synth::p_unison::stage_unison(49).expect("FM type");
+        for (unison, mix) in words.mix.iter().enumerate().skip(1) {
+            let count = crate::synth_tables::UNISON_VOICE_COUNT[unison];
+            let ratios: Vec<u32> = mix.ratios.iter().flatten().map(|r| r.to_bits()).collect();
+            for v in &crate::synth_tables::UNISON_VOICES[unison][..count] {
+                assert!(ratios.contains(&v.ratio.to_bits()), "unison {unison}");
+            }
+            let (cos, sin) = (0.923_879_5f32, 0.382_683_43f32);
+            assert!((mix.own[0][0] - cos).abs() < 2e-7);
+            assert!((mix.cross[0][0] - sin).abs() < 2e-7);
+            assert!(
+                (super::voice_gain(count) - mix.gain).abs() < 1e-6,
+                "unison {unison}"
+            );
+        }
     }
 }

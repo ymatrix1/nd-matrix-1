@@ -24,9 +24,11 @@ use super::lane_mix::FIRMWARE_FRAME_RATE_HZ;
 /// VERIFIED: fixed output scale of `0x1229B3` (`0x3DB8793E`, `tools/organ_post_ref.py` `K009008`).
 pub const OUTPUT_SCALE: f32 = 0.090_075;
 /// VERIFIED: smoothing step of both output gains per firmware frame (`0x3A83126F`).
-const GAIN_STEP: f64 = 0.001;
+/// Check: `the_vox_gain_step_is_the_immediate_of_the_output_stage`.
+pub(super) const GAIN_STEP: f64 = 0.001;
 /// VERIFIED: gain targets after the ARM install of model 1 (`G + 0 = 1.0`, `G + 1 = 0`,
 /// `docs/research/organ-model-paths.md` section 4).
+/// Checks: `tone_value_zero_is_the_install_state_and_the_table_is_the_arm_literal_pool`, `tools/arm_model_paths.py`.
 const GAIN_TARGETS: [f32; 2] = [1.0, 0.0];
 
 /// VERIFIED: gain targets `(G + 0, G + 1)` the ARM sends for the Vox tone / wave word (drawbar 9,
@@ -397,5 +399,40 @@ mod tests {
         }
         assert!(o.is_idle());
         assert_eq!(o.process(0.0), 0.0);
+    }
+
+    /// The nine cases at `0xC0228E58`: `r1` and `r3` of the first three instructions (`ldr` from
+    /// the literal pool or `mov` of a rotated immediate).
+    #[test]
+    fn the_tone_targets_are_the_arm_code() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        for (v, want) in TONE_TARGETS.iter().enumerate() {
+            let case = code_word(&code, 0x22_8E58 + 4 * v) as usize - 0xC000_0000;
+            let mut regs = [0u32; 16];
+            for at in (case..case + 12).step_by(4) {
+                let w = code_word(&code, at);
+                let rd = (w >> 12 & 0xF) as usize;
+                regs[rd] = if w & 0x0FFF_0000 == 0x059F_0000 {
+                    code_word(&code, at + 8 + (w & 0xFFF) as usize)
+                } else {
+                    assert_eq!(w & 0x0FFF_0000, 0x03A0_0000, "value {v}");
+                    (w & 0xFF).rotate_right(2 * (w >> 8 & 0xF))
+                };
+            }
+            let got = [regs[1] as f32 / 8_388_608.0, f32::from_bits(regs[3])];
+            assert_eq!(got.map(f32::to_bits), want.map(f32::to_bits), "value {v}");
+        }
+    }
+
+    /// The literals of the output stage `0x1229B3` (`0x122A71` ends it): the output scale and the
+    /// gain smoothing step, as 32 bit immediates of its instructions.
+    #[test]
+    fn the_scale_and_step_are_literals_of_the_routine() {
+        use super::super::vox_data::{image_pno_sram, immediate_in};
+        let Some(sram) = image_pno_sram() else { return };
+        let routine = 0x12_29B3..0x12_2A71;
+        assert!(immediate_in(&sram, routine.clone(), OUTPUT_SCALE.to_bits()));
+        assert!(immediate_in(&sram, routine, (GAIN_STEP as f32).to_bits()));
     }
 }

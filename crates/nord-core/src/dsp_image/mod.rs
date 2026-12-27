@@ -20,6 +20,8 @@ pub mod ldr;
 pub mod shared;
 pub mod support;
 #[cfg(test)]
+pub(crate) mod synth_words;
+#[cfg(test)]
 pub(crate) mod test_matrix;
 
 pub use support::{check_pno_support, FwSupport, VERIFIED_OS};
@@ -46,6 +48,7 @@ const WINDOW: usize = 2;
 /// VERIFIED for index 1: the Farfisa routine `0x122B85` decodes from it and runs bit exact against
 /// `sharc-chain` (`farfisa_fw::tests`); the names of the other indices stay ASSUMED
 /// (`docs/research/dsp-image-hunt.md` 5.12 and 5.13).
+/// Checked by `tests::decoded_processor_is_bit_exact_against_the_oracle_golden`.
 pub const PNO: usize = 1;
 
 fn text_like(head: &[u8]) -> bool {
@@ -172,6 +175,34 @@ pub fn bank0_code(path: &Path) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    /// `bank0_CODE` of the v1.66 update file `NS4_WAVE_TABLES` names, for tests that compare with
+    /// words at v1.66 addresses. `None` (the test skips and says so) without the file.
+    pub(crate) fn code_v166() -> Option<Vec<u8>> {
+        let read = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV)
+            .ok()
+            .map(|p| bank0_code_and_version(Path::new(p.trim())).unwrap());
+        match read {
+            Some((code, Some(166))) => Some(code),
+            _ => {
+                eprintln!("SKIPPED: NS4_WAVE_TABLES does not name the v1.66 update file");
+                None
+            }
+        }
+    }
+
+    /// The little endian word at ARM address `addr` of `bank0_CODE`.
+    pub(crate) fn arm_word(code: &[u8], addr: u32) -> u32 {
+        let at = (addr - LOAD_BASE) as usize;
+        u32::from_le_bytes(code[at..at + 4].try_into().unwrap())
+    }
+
+    /// The literal pool word the `ldr rd, [pc, #imm]` at `addr` loads.
+    pub(crate) fn arm_literal(code: &[u8], addr: u32, rd: u32) -> u32 {
+        let op = arm_word(code, addr);
+        assert_eq!(op & 0xFFFF_F000, 0xE59F_0000 | (rd << 12), "{addr:#x}");
+        arm_word(code, addr + 8 + (op & 0xFFF))
+    }
 
     /// A code image with a pool of `sizes.len()` chained images and a text tail.
     pub(crate) fn code_with_images(sizes: &[usize], fill: &[u8]) -> (Vec<u8>, Vec<(usize, usize)>) {

@@ -134,7 +134,8 @@ fn the_aot_shift_lowering_equals_the_interpreter_on_a_sharc_plus_core() {
 /// 33 nested `CALL`s (each to the next instruction), then 40 `RTS`: on a SHARC+ core the PC stack
 /// keeps the first 30 return addresses, latches `SOVFI` as `IRPTL` bit 7 when it becomes full, and
 /// the returns unwind from the 30th stored address (bean `ns4-nide`; the interpreter's rule is
-/// VERIFIED on the 21571 simulator, `corefacts_measured.rs`).
+/// VERIFIED on the 21571 simulator, `corefacts_measured.rs`,
+/// `sharc_plus_pc_stack_overflow_matches_the_21571_simulator`).
 fn overflow_program() -> Vec<u16> {
     let mut p = Vec::new();
     for _ in 0..33 {

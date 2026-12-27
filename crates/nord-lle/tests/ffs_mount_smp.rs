@@ -1,6 +1,9 @@
 //! Synthetic files laid out as SMP flash blocks, mounted by the ARM's own boot
 //! (`docs/research/ffs-mount.md`). No vendor bytes: the content is `ffs_image::synthetic_file`.
 //! Needs the local images (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 mod sy_flash_common;
 
@@ -76,6 +79,22 @@ fn a_two_block_smp_file_mounts_once_the_smp_service_and_go_word_are_answered() {
     let d = m.dsp_return.as_ref().unwrap();
     assert_eq!(d.cks_jobs, 1);
     assert!(d.served > 0);
+    // the ARM sends (halfword address = byte position / 2, word count = bytes / 4): the 16 byte
+    // stream head at byte 0x100 of the block, then the file bytes right behind it at byte 0x110
+    let smp: Vec<(u32, u32)> = m
+        .bus
+        .messages
+        .iter()
+        .filter(|x| x.comm == 4 && x.path == 1)
+        .map(|x| (x.word1, x.word2))
+        .collect();
+    for (halfword, words) in [(0x80, 4), (0x88, 0x2C)] {
+        let read = [(0xB637B, halfword), (0xB637C, words)];
+        assert!(
+            smp.windows(2).any(|w| w == read),
+            "no read of {words:#x} words at halfword {halfword:#x}"
+        );
+    }
     let lookup = m.layout.dir_lookup;
     let (r, stop) = m.call_preserving(lookup, &[dev, 1, OUT], 50_000_000);
     assert!(matches!(stop, Stop::Until), "{stop:?}");

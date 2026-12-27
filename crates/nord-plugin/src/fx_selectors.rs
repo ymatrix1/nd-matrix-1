@@ -101,7 +101,9 @@ pub struct LayerFxSelectors {
 
 /// Host range of `Mod 1 Carrier`, the Ring Mod pitch: the firmware table spans 2.33 Hz to 2.66 kHz
 /// (`nord_core::fx::RING_MOD_CARRIER_RANGE_HZ`, VERIFIED on the oracle-exact port,
-/// `docs/research/fx-ring-mod-carrier.md`), rounded outwards.
+/// `docs/research/fx-ring-mod-carrier.md`, checked by
+/// `ring_mod_carrier_follows_the_firmware_table_not_a_20_hz_to_2_khz_law` and
+/// `the_ring_mod_carrier_is_the_table_word_times_the_frame_rate_over_2_pow_32`), rounded outwards.
 const MOD1_CARRIER_RANGE_HZ: (f32, f32) = (2.0, 2700.0);
 /// ASSUMED: default carrier 440 Hz, a bell-like middle of the range. Only the Ring Mod type reads it.
 pub const MOD1_CARRIER_DEFAULT_HZ: f32 = 440.0;

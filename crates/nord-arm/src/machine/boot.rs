@@ -13,7 +13,8 @@ use super::{Hook, Machine, Stop, LOW_MEMORY, SENTINEL, STACK_TOP};
 /// container (v1.66 and v1.68, `ns4 inspect <container> --verify`), the EMIFB SDRAM base of data
 /// sheet table 3-2 (`tools/check_am17x.py`).
 pub const LOAD_BASE: u32 = 0xC000_0000;
-/// VERIFIED: `target_address` of the SRAM segment, the on-chip RAM base; same checks as `LOAD_BASE`.
+/// VERIFIED: `target_address` of the SRAM segment, the on-chip RAM base; same checks as `LOAD_BASE`
+/// (`tools/check_am17x.py`).
 pub const SRAM_BASE: u32 = 0x8000_0000;
 /// ASSUMED: 16 MB mapped over the code image (`tools/arm_emu.py`).
 const RAM_SIZE: u32 = 0x0100_0000;

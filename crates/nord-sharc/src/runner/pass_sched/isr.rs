@@ -10,10 +10,11 @@
 //! [`IsrStats`], so a benchmark run carries the output proof (finite, non-silent, digest) along
 //! with the latency.
 //!
-//! Provenance. An SY interrupt renders two output frames (VERIFIED, `sy-pitch-sport3.md` s6), an
+//! Provenance. An SY interrupt renders two output frames (VERIFIED,
+//! `the_packed_slice_holds_the_frame_halfway_to_the_next_interrupt`, `sy-pitch-sport3.md` s6), an
 //! SMP interrupt one (EMPIRICAL, `sy-smp-audio.md` s3, no test). A pass is
 //! `audio_clock::FRAMES_PER_PASS` = 2 frames
-//! (EMPIRICAL for PNO core 1, `audio-clock.md`, restore VERIFIED with a repeated `sharc-pass` run;
+//! (EMPIRICAL for PNO core 1, `audio-clock.md`, to upgrade: a repeated `sharc-pass` run;
 //! ASSUMED that SY1SY2 and SMP run for the same pass
 //! period). The step counts of an ISR are not in `sy-smp-audio.md` (it gives the ISR's structure,
 //! not its length): they are measured by `lle_sharc_bench` and recorded in

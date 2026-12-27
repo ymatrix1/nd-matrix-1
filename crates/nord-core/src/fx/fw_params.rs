@@ -26,12 +26,20 @@ pub const CMP_SLOPE: f32 = 0.05;
 /// [`compressor_for_amount_row`] null each other (`docs/research/fx-compressor-row.md`).
 pub const CMP_ROW_SLOPE: [f32; 2] = [0.75, 1.0];
 /// VERIFIED (see [`CMP_ROW_SLOPE`]): `REDUCTION_SCALE` word `c[-0x15]`.
+///
+/// Check: `response_words_null_against_the_oracle_compressor`.
 pub const CMP_ROW_REDUCTION_SCALE: u32 = 0x3C2A_AAAA;
 /// VERIFIED (see [`CMP_ROW_SLOPE`]): `TABLE1` word `c[-0x14]`.
+///
+/// Check: `response_words_null_against_the_oracle_compressor`.
 pub const CMP_ROW_TABLE1: u32 = 0x3780_0000;
 /// VERIFIED (see [`CMP_ROW_SLOPE`]): `LOG_GAIN` `c[-0x0B]`.
+///
+/// Check: `the_firmware_row_replaces_exactly_the_assumed_gain_law_words`.
 pub const CMP_ROW_LOG_GAIN: f32 = 6.0;
 /// VERIFIED (see [`CMP_ROW_SLOPE`]): `SMOOTH` word `c[-0x09]` (0.99078, the delay's `K`).
+///
+/// Check: `response_words_null_against_the_oracle_compressor`.
 pub const CMP_ROW_SMOOTH: u32 = 0x3F7D_A3C2;
 
 /// Sets `kDlyMix` and `kDlyFbkAmt` (UI values `0..=127`) on a delay context: send `c[-0x1B]`, dry
@@ -63,6 +71,8 @@ pub fn set_compressor_amount(stage: &mut FwCompressor, amount: f32, settle: bool
 /// VERIFIED (`docs/research/fx-compressor-limiter.md`): the threshold of the compressor's second
 /// detector, `c[-0x18]`, as the FX image holds it in every compressor row. Neither the ARM nor the
 /// routine writes it. In `log2` units times 6 it is 0 dBFS.
+///
+/// Check: `the_limiter_threshold_is_the_image_word`.
 pub const CMP_LIMITER_THRESHOLD: f32 = 0.0;
 
 /// Leaves the second detector's threshold at the image value (`firmware`), or writes the port's
@@ -140,6 +150,11 @@ pub fn set_tone_stack(stage: &mut FwToneStack2, treble: f32, bass: f32) {
     stage.set_value(-0x14, map::tone_bass_smoother(bass));
 }
 
+// declared here so the module list in `mod.rs` stays untouched
+#[cfg(test)]
+#[path = "fx_verified_words.rs"]
+pub(in crate::fx) mod fx_verified_words;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -185,11 +200,8 @@ mod tests {
         let mut c = compressor_for_amount_row(64.0);
         let right = (word(&c, cmp::ATTACK + 1), word(&c, cmp::RELEASE + 1));
         set_compressor_response(&mut c, false);
-        assert!(
-            (word(&c, cmp::ATTACK) - map::CMP_ATTACK[0]).abs() < 1e-6,
-            "response 0 = the old 6 digit constant"
-        );
-        assert!((word(&c, cmp::RELEASE) - map::CMP_RELEASE[0]).abs() < 1e-7);
+        assert_eq!(word(&c, cmp::ATTACK), map::CMP_ATTACK[0]);
+        assert_eq!(word(&c, cmp::RELEASE), map::CMP_RELEASE[0]);
         set_compressor_response(&mut c, true);
         assert!((word(&c, cmp::ATTACK) - 0.022_777).abs() < 1e-5);
         assert!((word(&c, cmp::RELEASE) - 2.3014e-3).abs() < 1e-6);
@@ -280,5 +292,23 @@ mod tests {
         assert_eq!(t.value(-0x1B), 0.0);
         assert!(t.value(-0x20) < -0.8);
         assert!(t.value(-0x14) > 0.07);
+    }
+
+    #[test]
+    fn the_limiter_threshold_is_the_image_word() {
+        let want = super::fx_verified_words::word("cmp_limiter_threshold");
+        assert_eq!(CMP_LIMITER_THRESHOLD.to_bits(), want);
+    }
+
+    #[test]
+    fn the_slow_words_are_the_image_words() {
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            return;
+        };
+        let (code, _) = crate::dsp_image::bank0_code_and_version(path.as_ref()).unwrap();
+        // the response 0 pair of the v1.66 ARM image: attack, then release
+        let at = |a: usize| u32::from_le_bytes(code[a..a + 4].try_into().unwrap());
+        assert_eq!(at(0x1_2788), map::CMP_ATTACK[0].to_bits());
+        assert_eq!(at(0x1_278C), map::CMP_RELEASE[0].to_bits());
     }
 }

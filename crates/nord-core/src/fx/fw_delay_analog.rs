@@ -31,6 +31,9 @@ impl DelayUnit {
 
     /// VERIFIED: the damping pole `a` (`c[1]`, with `b0 = b1 = (1 - a) / 2`) the ARM writes per
     /// unit; at [`Self::frame_rate_hz`] 4.92, 4.92 and 10.85 kHz.
+    ///
+    /// Check: `the_poles_are_the_words_the_arm_writes`,
+    /// `the_pru_time_pole_is_the_step_the_arm_writes`.
     const fn damping_pole(self) -> f32 {
         match self {
             Self::Synth => f32::from_bits(0x3F31_E8F4),
@@ -42,11 +45,14 @@ impl DelayUnit {
 
 /// VERIFIED: `0x3E99999A` (0.3) and `0x406429FB`, the input and output scales of the shaper in
 /// routine `0x1206B0`; `c[-0xC]`, the input clip bound of the delay context.
+///
+/// Check: `the_shaper_matches_the_routine_port_with_the_same_table`,
+/// `the_law_saturates_the_positive_side_first`.
 const INPUT_SCALE: f32 = f32::from_bits(0x3E99_999A);
 const OUTPUT_SCALE: f32 = f32::from_bits(0x4064_29FB);
 const BOUND: f32 = 0.99993;
 
-/// VERIFIED (fitted law): degree 7 fit of the 1025 entry table at `c[6]`, constant first, max
+/// EMPIRICAL (fitted law, checked by a tool that does not read these coefficients): degree 7 fit of the 1025 entry table at `c[6]`, constant first, max
 /// error 1.7e-6 (`python tools/fx_delay_analog.py check core1_sram.bin`).
 const LAW: [f32; 8] = [
     0.0, 0.919_995, -0.172_017, -0.092_643, 0.010_366, 0.011_907, -0.000_015, -0.000_925,
@@ -54,6 +60,8 @@ const LAW: [f32; 8] = [
 
 /// VERIFIED: the per-frame pole of the delay time (`c[0x19]`, `0x3F7FEBDF`), written by the ARM
 /// for the organ unit, so per organ frame: a time constant of 75 ms.
+///
+/// Check: `the_poles_are_the_words_the_arm_writes`, `the_pru_time_pole_is_the_step_the_arm_writes`.
 const TIME_POLE: f32 = f32::from_bits(0x3F7F_EBDF);
 /// VERIFIED: the piano and synth units get their time from the PRU0 program, which moves the read
 /// position by a one pole filter of `8190 / 8192` once a DSP frame: a time constant of 94 ms
@@ -343,5 +351,28 @@ mod tests {
             t = st.time(t, 1000.0);
         }
         assert!((t - 632.0).abs() < 8.0, "{t}");
+    }
+    #[test]
+    fn the_poles_are_the_words_the_arm_writes() {
+        use super::super::fw_params::fx_verified_words::value;
+        let near = |got: f32, name: &str| assert!((got - value(name)).abs() < 2e-6, "{name} {got}");
+        near(DelayUnit::Synth.damping_pole(), "analog_pole_synth");
+        near(DelayUnit::Piano.damping_pole(), "analog_pole_piano");
+        near(TIME_POLE, "analog_time_pole_organ");
+    }
+
+    #[test]
+    fn the_pru_time_pole_is_the_step_the_arm_writes() {
+        let step = super::super::fw_params::fx_verified_words::int("pru_time_pole");
+        assert_eq!(PRU_TIME_POLE, step as f64 / 8192.0);
+    }
+
+    #[test]
+    fn a_synth_unit_runs_its_block_count_times_the_frame_rate() {
+        let blocks = super::super::fw_params::fx_verified_words::int("blocks_synth") as f64;
+        assert_eq!(
+            DelayUnit::Synth.frame_rate_hz(),
+            blocks * FIRMWARE_FRAME_RATE_HZ
+        );
     }
 }

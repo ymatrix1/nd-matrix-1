@@ -136,7 +136,8 @@ pub fn ffix(a: F40, scale: i32, toward_zero: bool, mode: Mode, st: &mut FlagsOut
         az: v == 0,
         an: v >> 31 == 1,
         // a non-zero input whose scaled magnitude is below one latches AUS (VERIFIED, 2156 rows
-        // of `float_measured.rs`, as in the reference)
+        // of `float_measured.rs`,
+        // `model_matches_every_measured_row_of_the_second_probe_set`, as in the reference)
         au: e < 0,
         ..FlagsOut::default()
     };

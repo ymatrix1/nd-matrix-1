@@ -11,8 +11,8 @@
 //! The default engine feeds the ladder with the pole-matching `LadderCoefs::from_r` (host Hz =
 //! pole, ASSUMED) and multiplies the cutoff by the fitted type factor 0.8 (`p_type.rs`). This law
 //! replaces both: the Hz cutoff of the panel goes to the knob (`13.75 * 2^(knob / 12)`, VERIFIED
-//! within 0.6 % in `R`, `fw_cutoff_env.rs`), the knob to the ramp position, and the type factor is
-//! 1.0. Evidence and clip rescore: `docs/research/synth-filter-open-facts.md`.
+//! within 0.6 % in `R`, `base_coefficient_is_the_tan_of_the_semitone_cutoff`), the knob to the
+//! ramp position, and the type factor is 1.0. Evidence and clip rescore: `docs/research/synth-filter-open-facts.md`.
 
 use super::fw_cutoff_env::{fw_stage_r_of_knob, FW_CUTOFF_KNOB0_HZ, FW_STAGE_RATE_HZ};
 use super::fw_ladder_tables::ROW2;
@@ -22,7 +22,8 @@ pub const LADDER_KNOB_MAX: f32 = 117.0;
 
 /// Panel cutoff knob (semitones above 13.75 Hz) of a cutoff in Hz, clamped to `0..=117`.
 ///
-/// VERIFIED: inverse of `fw_cutoff_hz_of_knob` (17 oracle base knobs, `R` within 0.6 %).
+/// VERIFIED: inverse of `fw_cutoff_hz_of_knob` (oracle base knobs, test
+/// `ladder_knob_and_position_invert_the_oracle_coefficients`).
 #[inline]
 pub fn knob_of_hz(hz: f32) -> f32 {
     if !hz.is_finite() || hz <= FW_CUTOFF_KNOB0_HZ {
@@ -34,7 +35,7 @@ pub fn knob_of_hz(hz: f32) -> f32 {
 /// Cutoff position (`DM(-30)`, float `0..1`) the pass writes for a ladder layer at `hz`.
 ///
 /// VERIFIED (D207, 4 knobs on the 80s Sci-Fi ladder, `R` 0.186, 0.424, 0.591, 0.742 = the ramp at
-/// index `knob - 52`).
+/// index `knob - 52`; test `ladder_knob_and_position_invert_the_oracle_coefficients`).
 #[inline]
 pub fn ladder_position_of_hz(hz: f32) -> f32 {
     fw_stage_r_of_knob(knob_of_hz(hz), true)
@@ -51,7 +52,9 @@ pub fn ladder_position_of_word_hz(hz: f32) -> f32 {
 /// Section pole frequency in Hz (at the stage rate `2F`) of a cutoff position: `-c = exp(-2 pi
 /// f / 2F)` with `c` the row 2 coefficient interpolated at `p`.
 ///
-/// VERIFIED (arithmetic on the committed row 2 table, `synth-ladder-coef-table.csv`).
+/// ASSUMED: reading `-c` of row 2 as a one-pole coefficient is our analysis of the model, not a
+/// firmware readout; an oracle impulse response of the stage would confirm the pole. The row
+/// itself is VERIFIED against the image (`fw_ladder::tests::rows_and_shaper_equal_the_image_words`).
 pub fn pole_hz_of_position(p: f32) -> f32 {
     let x = p.clamp(0.0, 0.992) * 128.0;
     let i = x as usize;
@@ -136,5 +139,37 @@ mod tests {
             let ratio = pole_hz_of_position(ladder_position_of_hz(panel)) / panel;
             assert!((lo..=hi).contains(&ratio), "knob {knob}: {ratio}");
         }
+    }
+    /// Against the oracle: the panel knob of the base corner `2F atan(R) / pi` of the oracle tap
+    /// (`synth-cutoff-env-oracle.csv`), and the ladder position of the ladder rows
+    /// (`synth-cutoff-terms-oracle.csv`, kind `r_law`).
+    #[test]
+    fn knob_and_ladder_position_equal_the_oracle_rows() {
+        let base = include_str!("../../../../docs/research/data/synth-cutoff-env-oracle.csv");
+        let terms = include_str!("../../../../docs/research/data/synth-cutoff-terms-oracle.csv");
+        let mut n = 0;
+        for line in base.lines().filter(|l| l.starts_with("base,")) {
+            let f: Vec<&str> = line.split(',').collect();
+            let (knob, r): (f32, f32) = (f[1].parse().unwrap(), f[4].parse().unwrap());
+            if knob > 114.0 {
+                continue;
+            }
+            let got = knob_of_hz(crate::synth::fw_cutoff_env::fw_hz_of_r(r));
+            assert!((got - knob).abs() < 0.11, "{knob}: {got}");
+            n += 1;
+        }
+        let mut ladder = 0;
+        for line in terms.lines().filter(|l| l.starts_with("r_law,")) {
+            let f: Vec<&str> = line.split(',').collect();
+            if f[2] != "ladder" {
+                continue;
+            }
+            let knob: f32 = f[3].trim_start_matches("knob=").parse().unwrap();
+            let want: f32 = f[4].parse().unwrap();
+            let got = ladder_position_of_hz(FW_CUTOFF_KNOB0_HZ * (knob / 12.0).exp2());
+            assert!((got - want).abs() < 2e-4, "{knob}: {got} {want}");
+            ladder += 1;
+        }
+        assert!(n >= 17 && ladder == 4, "{n} {ladder}");
     }
 }

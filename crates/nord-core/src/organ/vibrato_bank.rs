@@ -44,6 +44,7 @@ pub const GAINS_EXACT: [u32; 4] = [0x7F_FFFF, 0, 0x7F_FFFF, 0];
 /// Bank-programming gains of the vibrato-enable-on case (level 1, flag 0).
 ///
 /// VERIFIED: `0x600000, 0x600000, 0x300000, 0x300000`, same run as [`GAINS_EXACT`].
+/// Check: `tools/organ_oracle_audio.py verify` (detuned set).
 pub const GAINS_DETUNED: [u32; 4] = [0x60_0000, 0x60_0000, 0x30_0000, 0x30_0000];
 
 /// Detune of every bank element in cents: `1200 log2(detuned_word / exact_12tet_word)`.
@@ -87,6 +88,7 @@ pub fn clamp_fine_tune(fine_cents: f32) -> f32 {
 ///
 /// VERIFIED ladder: the firmware exact table is 12-TET, copies identical, max deviation from
 /// `2^(w/12)` 0.055 cent (word quantisation of the source); ASSUMED anchor `A4_HZ`, `WHEEL0_MIDI`.
+/// Check: `ladder_is_exact_12_tet_with_a4_anchor`, `detune_table_equals_the_captured_increments`.
 pub fn wheel_hz(w: usize, fine_cents: f32) -> f64 {
     let semis = f64::from(WHEEL0_MIDI + w.min(NUM_TONEWHEELS - 1) as i32 - 69);
     A4_HZ * ((semis * 100.0 + f64::from(clamp_fine_tune(fine_cents))) / 1200.0).exp2()
@@ -108,6 +110,7 @@ pub fn copy_ratio(w: usize, c: usize, detuned: bool) -> f64 {
 /// `docs/research/organ-oracle-audio.md` section 3): weight index 0..=91 each add `x[2 i]` to
 /// lane x and `x[2 i + 1]` to lane y with weight 1.0; the old "91 pairs, the 92nd is a spare"
 /// reading came from a synthetic record whose scalar tail was zero.
+/// Check: `tools/organ_oracle_audio.py verify`.
 pub const BANK_WHEELS: usize = 92;
 
 /// Conversion of an ARM group gain (24-bit integer) to the float the mix stage multiplies by.
@@ -140,6 +143,7 @@ pub fn lane_matrix(gains: [u32; 4]) -> [[f32; 2]; 2] {
 /// `0.75 a + 0.375 b` and `0.375 a + 0.75 b`, so the detuned ensemble is 1.02 dB louder than the
 /// exact one for equal copies; the old normalised `[0.5, 0.5]` hid that). VERIFIED arithmetic
 /// ([`lane_matrix`]); the mono mean is the `Manual` link; the `Firmware` link routes both lanes (`lane_mix.rs`).
+/// Check: `lane_matrix_reproduces_the_oracle_steady_state`.
 pub fn copy_weights(detuned: bool) -> [f32; 2] {
     let g = if detuned { GAINS_DETUNED } else { GAINS_EXACT };
     let m = lane_matrix(g);
@@ -150,7 +154,8 @@ pub fn copy_weights(detuned: bool) -> [f32; 2] {
 ///
 /// VERIFIED: the constants `0x3C23D70A` (0.01) and `0x3F7D70A3` (0.99) sit at DM `0x959AB..0x959AE`
 /// and the states move exactly so per frame (oracle, one call with sentinel words); the steady
-/// level is 0.999983 of the target (float rounding of the fixed point).
+/// level is 0.999983 of the target (float rounding of the fixed point). `0.99_f32` is
+/// `0x3F7D70A4`, one ulp above the image word (`tests::the_constants_are_the_image_words`).
 pub const SMOOTH_KEEP: f32 = 0.99;
 
 /// Advances a mix-stage state one frame (`lane_mix::LaneMixer` applies the same law per engine sample) towards `target` (post-update value is the one used).
@@ -287,5 +292,46 @@ mod tests {
         }
         assert!((s - 1.0).abs() < 1e-4, "{s}");
         assert!((smooth(0.0, 1.0) - 0.01).abs() < 1e-6);
+    }
+
+    /// Image words behind the constants: the smoothing pair `DM 0x959AB..0x959AE` of PNO core 1,
+    /// the detuned and exact increment tables (`0x443EA8`, `0x444188`) and the ends of the Fine
+    /// Tune table `0xC027D9D8` (index `0x200` is unity).
+    #[test]
+    fn the_constants_are_the_image_words() {
+        use super::super::vox_data::{arm_code_v166, code_word, image_pno_sram};
+        if let Some(sram) = image_pno_sram() {
+            let word = |a: u32| crate::dsp_image::ldr::dm_word(&sram, a);
+            for a in [0x9_59AB, 0x9_59AC] {
+                assert_eq!(word(a), 0.01f32.to_bits());
+            }
+            // the image holds `0x3F7D70A3`, one ulp under `0.99_f32`
+            for a in [0x9_59AD, 0x9_59AE] {
+                assert!(word(a).abs_diff(SMOOTH_KEEP.to_bits()) <= 1);
+            }
+        }
+        let Some(code) = arm_code_v166() else { return };
+        for (e, &want) in DETUNE_CENTS.iter().enumerate() {
+            let detuned = f64::from(code_word(&code, 0x44_3EA8 + 4 * e));
+            let exact = f64::from(code_word(&code, 0x44_4188 + 4 * e));
+            let cents = 1200.0 * (detuned / exact).log2();
+            assert!(
+                (cents - f64::from(want)).abs() < 0.0051,
+                "element {e}: {cents}"
+            );
+        }
+        // the exact table is 12-TET within 0.055 cent, both copies of a wheel alike
+        let exact = |e: usize| f64::from(code_word(&code, 0x44_4188 + 4 * e));
+        for w in 0..BANK_WHEELS {
+            assert_eq!(exact(2 * w), exact(2 * w + 1), "wheel {w}");
+            let cents = 1200.0 * (exact(2 * w) / exact(0)).log2() - 100.0 * w as f64;
+            assert!(cents.abs() < 0.056, "wheel {w}: {cents}");
+        }
+        let tune = |i: usize| f64::from(code_word(&code, 0x27_D9D8 + 4 * i));
+        let (lo, hi) = FINE_TUNE_RANGE_CENTS;
+        for (i, want) in [(0, lo), (1000, hi)] {
+            let cents = 1200.0 * (tune(i) / tune(0x200)).log2();
+            assert!((cents - f64::from(want)).abs() < 1.0, "index {i}: {cents}");
+        }
     }
 }

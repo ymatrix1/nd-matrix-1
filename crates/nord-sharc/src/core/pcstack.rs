@@ -9,15 +9,15 @@
 //! save and restore sequence of the PRM (Listing 4-6, `POP LOOP; POP PCSTK` ... `PUSH LOOP;
 //! CURLCNTR = ...; LADDR = ...; PUSH PCSTK; PCSTK = ...`) works.
 //!
-//! Provenance: Type 20a push and pop bit positions VERIFIED by `stack_measured.rs` and
-//! `cycle_measured.rs` (`flush cache` is EMPIRICAL from ADI `elfdump`, restore VERIFIED with a
+//! Provenance: Type 20a push and pop bit positions VERIFIED by
+//! `tests::model_runs_the_stack_probe_like_the_simulator` and `cycle_measured.rs` (`flush cache` is EMPIRICAL from ADI `elfdump`, to upgrade with a
 //! capture that runs it) (`push loop` `1780`, `pop
 //! loop` `1740`, `push sts` `1720`, `pop sts` `1710`, `push pcstk` `1708`, `pop pcstk` `1704`,
 //! `flush cache` `1702`); the order of loop and PC stack entries is ASSUMED from PRM 4-75/4-76.
 use super::exec::Decoded;
 use super::stacks::{PCSTK_EMPTY, PCSTK_EMPTY_PLUS};
 
-/// Address bits of a PC stack entry. EMPIRICAL (restore VERIFIED with the probe output
+/// Address bits of a PC stack entry. EMPIRICAL (to upgrade with the probe output
 /// committed and replayed): `RTS` ignores bits 31:24 on the ADSP-21571
 /// simulator (`pcstk_step_probe.py`: each of 24, 25, 31 and `0xFF00_0000`).
 pub(super) const RTNADDR: u32 = 0xFF_FFFF;
@@ -25,8 +25,9 @@ use super::{Core, LoopFrame};
 use crate::visa::{bits, classify};
 
 /// LADDR termination code of a counter loop: `0x0F`, the `LCE` code (VERIFIED on the ADSP-21489,
-/// `stack_measured.txt`; EMPIRICAL on the ADSP-21571, `gen_stack_probe.py
-/// --plus`, restore VERIFIED with that output committed and replayed).
+/// `stack_measured.txt`, `tests::model_runs_the_stack_probe_like_the_simulator`;
+/// EMPIRICAL on the ADSP-21571, `gen_stack_probe.py
+/// --plus`, to upgrade with that output committed and replayed).
 const LADDR_LCE: u32 = 0x0F;
 
 impl Core {
@@ -70,7 +71,7 @@ impl Core {
     pub(super) fn set_pcstk(&mut self, v: u32) {
         if self.loop_on_top() {
             if let Some(f) = self.loops.last_mut() {
-                // EMPIRICAL (`pcstk_step_probe.py`; restore VERIFIED with its output committed and
+                // EMPIRICAL (`pcstk_step_probe.py`; to upgrade with its output committed and
                 // replayed): a written entry reads back as written; the
                 // loop goes back to bits 23:0.
                 f.start = v & RTNADDR;
@@ -79,22 +80,22 @@ impl Core {
             self.refresh_check();
         } else if let Some(top) = self.call_stack.last_mut() {
             // EMPIRICAL: a SHARC+ keeps all 32 bits (ADSP-21571 simulator, `pcstk_step_probe.py`;
-            // restore VERIFIED with its output committed and replayed).
+            // to upgrade with its output committed and replayed).
             *top = if self.sharc_plus { v } else { v & RTNADDR };
         }
     }
 
     /// LADDR: loop end address, termination code and loop type by length (`LCE` = `0x0F`).
     ///
-    /// VERIFIED on the ADSP-21489. The ADSP-21571 reports other type bits (31..29: 2, 3, 4, 5, 5
+    /// VERIFIED on the ADSP-21489 (`tests::model_runs_the_stack_probe_like_the_simulator`). The ADSP-21571 reports other type bits (31..29: 2, 3, 4, 5, 5
     /// for bodies of 1..5 instructions); not modelled, the five images never name `LADDR`
     /// (`docs/research/sharc-assumed-forms.md`, OQ37).
     pub(super) fn laddr(&self) -> u32 {
         let Some(f) = self.loops.last() else {
-            return u32::MAX; // VERIFIED: all ones with an empty loop stack
+            return u32::MAX; // VERIFIED: all ones with an empty loop stack (tests::model_runs_the_stack_probe_like_the_simulator)
         };
         if f.end == 0 {
-            return 0; // VERIFIED: a fresh `PUSH LOOP` entry reads 0
+            return 0; // VERIFIED: a fresh `PUSH LOOP` entry reads 0 (tests::model_runs_the_stack_probe_like_the_simulator)
         }
         let mut pc = f.start;
         let mut n = 0;
@@ -126,7 +127,7 @@ impl Core {
 
     /// `PUSH LOOP`: an empty loop frame whose registers the program then loads.
     fn push_loop_stack(&mut self) {
-        // VERIFIED: a fresh entry has CURLCNTR = 1
+        // VERIFIED: a fresh entry has CURLCNTR = 1 (tests::model_runs_the_stack_probe_like_the_simulator)
         self.push_loop(LoopFrame {
             detached: true,
             remaining: 1,
@@ -151,12 +152,12 @@ impl Core {
             *f = LoopFrame {
                 detached: false,
                 cs_depth: depth,
-                start: next, // VERIFIED: PUSH PCSTK stores the address of the next instruction
+                start: next, // VERIFIED: PUSH PCSTK stores the next address (tests::model_runs_the_stack_probe_like_the_simulator)
                 top_high: 0,
                 ..*f
             };
         } else {
-            self.push_return(next); // VERIFIED: the address of the next instruction
+            self.push_return(next); // VERIFIED: the next address (tests::model_runs_the_stack_probe_like_the_simulator)
         }
     }
 

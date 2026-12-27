@@ -105,15 +105,15 @@ const fn mutant(_id: u32) -> bool {
     false
 }
 
-/// VERIFIED: ARM condition field EQ = 0 (`uop::holds`, `COND_MASK`): the guard of `bne` exits on
+/// ASSUMED (ARM architecture, as `uop::holds` implements it): ARM condition field EQ = 0 (`uop::holds`, `COND_MASK`): the guard of `bne` exits on
 /// EQ. Checked by `subs_bne_is_a_falling_counter_to_zero` and the sweeps of `loopshape/diff.rs`.
 const EQ: u8 = 0;
-/// VERIFIED: ARM condition field CS = 2 (`uop::holds`, `COND_MASK`): the guard of `blo` exits on
+/// ASSUMED (ARM architecture, as `uop::holds` implements it): ARM condition field CS = 2 (`uop::holds`, `COND_MASK`): the guard of `blo` exits on
 /// CS (carry set, unsigned higher or same). Checked by
 /// `add_cmp_bne_and_blo_unfused_and_fused_are_rising_counters` and the `blo` cases of
 /// `loopshape/diff.rs`.
 const CS: u8 = 2;
-/// VERIFIED: generic data-processing ids `form * 32 + opcode * 2 + s` with SUB = 2, ADD = 4
+/// ASSUMED (our own uop numbering): generic data-processing ids `form * 32 + opcode * 2 + s` with SUB = 2, ADD = 4
 /// (`uop/k.rs`, `the_generic_dp_ids_match_the_predecode_handler_ids`), form 0 = rotated immediate.
 const SUBS_IMM: u8 = k::dp(0, 2, true);
 const ADDS_IMM: u8 = k::dp(0, 4, true);

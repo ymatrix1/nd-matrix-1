@@ -330,8 +330,9 @@ impl BackupLibraryState {
                 }
             }
         } else {
-            match CbinFile::parse(bytes).and_then(|c| c.decode_program()) {
-                Ok(prog) => {
+            match CbinFile::parse(bytes).and_then(|c| c.decode_program().map(|p| (c, p))) {
+                Ok((file, prog)) => {
+                    self.note_program_file(file);
                     // The program is queued now: a normal sample decode requested before this
                     // point must not overwrite it, one requested after it still brings its
                     // preset (request order, not poll order).

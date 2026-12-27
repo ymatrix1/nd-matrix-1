@@ -41,10 +41,18 @@ def test_ldr_words_map_through_the_system_address_of_the_core(tmp_path):
 def test_raw_blocks_carry_dm_words(tmp_path):
     (tmp_path / "dsp_image_3_SY1SY2.bin").write_bytes(raw_image())
     spans = w.spans_for(tmp_path, "sy")
-    assert w.outside({0x92000, 0x92001, 0x92002, 0x93003, 0x0800_0000}, *spans) == [
-        0x92002,
-        0x0800_0000,
-    ]
+    assert w.outside({0x92000, 0x92001, 0x92002, 0x93003}, *spans) == [0x92002]
+
+
+def test_pair_words_split_into_internal_external_and_commands():
+    words = {0x92000, 0x0400_0145, 0x0800_0080, 0x9000_0000, 0xA000_0000}
+    assert w.split_pair_words(words) == (
+        {0x92000},
+        {0x0400_0145, 0x0800_0080},
+        {0x9000_0000, 0xA000_0000},
+    )
+    assert w.checked("sy", words) == {0x92000}
+    assert w.checked("pno1", words) == words  # path 2 words carry no opcode
 
 
 def test_message_lines_give_the_word():

@@ -3,8 +3,8 @@
 //! Ported from the listing `0xC01CB0DC .. 0xC01CBF38` of the strip apply `0xC01CE7D8`
 //! (`docs/research/fm-banks-1-2.md` s8, `tools/synth_fm_generator.py`): VERIFIED bit exact against
 //! the ARM harness on 30 of 30 variants (5 types x `a4` in {0, 1} x `a8` in {0x20000, 0x80000,
-//! 0x180000}, 10,830 words, max 0 ulp in Python; this port within 1 ulp, measured by the golden
-//! test). Three curves of 129 floats are built per index `j` with `s = -132 + 2 j`:
+//! 0x180000}, 10,830 words, max 0 ulp in Python; this port within 1 ulp). The golden test holds 15
+//! of the 30 variants; all 30 were last captured and compared on the rebase of this file (0 ulp). Three curves of 129 floats are built per index `j` with `s = -132 + 2 j`:
 //!
 //! ```text
 //! Sc = float(a8) 1.2014794e-7 127              (a4 = 0)      = 2^((((a8 + 0x8000) >> 16) - 12) / 12)  (a4 != 0)
@@ -33,7 +33,8 @@ const LN2_12: f32 = f32::from_bits(0x3D6C_9820);
 const FADE_TOP: f64 = f64::from_bits(0x3FE6_1E69_6800_0000);
 const FADE_GAIN: f64 = f64::from_bits(0x4001_5C5D_6A14_2504);
 /// VERIFIED (run, firmware table `0xC02F9E88 + 44 t`, offsets `0xEC, 0xF8, 0x10C, 0x110, 0x114`):
-/// per-type words `c18, c1c, c20, c24, c28`.
+/// per-type words `c18, c1c, c20, c24, c28`,
+/// checked against OS v1.66 by `the_type_words_are_the_arm_table`.
 const TYPE_WORDS: [[u32; 5]; TYPES] = [
     [0x0, 0x4150_0000, 0x3F80_0000, 0x3F80_0000, 0x3F80_0000],
     [0x3EC7_AE14, 0x0, 0x3F80_0000, 0x3F80_0000, 0x3F80_0000],
@@ -201,5 +202,23 @@ mod tests {
         }
         assert_eq!(n, 5 * (25 + 61));
         assert!(partial_words(1, 25).is_none() && partial_words(2, 61).is_none());
+    }
+
+    #[test]
+    fn the_type_words_are_the_arm_table() {
+        crate::synth::tests_image::for_each_image(|img| {
+            if img.ver != 166 {
+                return; // the ARM table moved in other versions
+            }
+            for (t, row) in TYPE_WORDS.iter().enumerate() {
+                for (o, want) in [0xEC, 0xF8, 0x10C, 0x110, 0x114].into_iter().zip(row) {
+                    assert_eq!(
+                        img.arm(0xC02F_9E88 + 44 * t as u32 + o),
+                        *want,
+                        "{t} {o:#x}"
+                    );
+                }
+            }
+        });
     }
 }

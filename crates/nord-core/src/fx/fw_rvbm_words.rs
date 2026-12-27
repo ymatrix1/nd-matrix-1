@@ -219,6 +219,8 @@ pub(super) const TYPE_WORDS: [[(u32, u32); 64]; 10] = [
 
 /// VERIFIED: the list pointer words the firmware sends, per type in [`TYPES`] order and
 /// `kRvbColor` (`docs/research/data/fx-reverb-tapprobe-lines.csv`).
+///
+/// Check: `the_port_with_the_firmware_words_reproduces_the_oracle`.
 #[rustfmt::skip]
 pub(super) const RING_WORDS: [[[(u32, u32); 31]; 3]; 10] = [
     [

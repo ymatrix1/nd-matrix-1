@@ -55,6 +55,8 @@ impl Stage4PanelState {
                 self.organ_a_level = o.layer_a_level;
                 self.organ_b_level = o.layer_b_level;
                 self.mirror_organ(o);
+                // An organ preset shows the highest layer it switches on (ASSUMED).
+                self.organ_ui.focus_layer = usize::from(self.organ_b_active);
             }
             SectionPreset::Piano(p) => {
                 match single {

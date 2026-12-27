@@ -7,6 +7,8 @@ pub(super) const EQ_TREBLE_HZ: f32 = 4000.0;
 /// Shelf slope `Q` (Butterworth-like `1/sqrt(2)`). ASSUMED: textbook default; firmware shelf shape unknown.
 pub(super) const EQ_SHELF_Q: f32 = std::f32::consts::FRAC_1_SQRT_2;
 /// Mid peak `Q` index. ASSUMED: scale is VERIFIED (`firmware_q`), but index 64 (`Q~1.02`) is chosen to match the spec's `Q = 1.0`, not read from firmware.
+///
+/// Check: `the_ladder_step_is_the_mean_step_of_the_image_ladder`.
 pub(super) const EQ_MID_Q_IDX: usize = 64;
 
 /// EQ gain per preset count (dB) used to decode and encode the signed 7-bit `eq_*` fields.
@@ -16,6 +18,8 @@ pub(super) const EQ_MID_Q_IDX: usize = 64;
 /// indexes that ladder one to one is not (no ARM writer decoded, `docs/research/preset-dsp-map.md`
 /// section 4.2). Switching to the ladder step is a one-line change here (TD-10): +-60 counts move
 /// by 0.05 dB (15.00 to 15.05 dB), and tests that expect exact multiples of 0.25 dB change.
+///
+/// Check: `the_ladder_step_is_the_mean_step_of_the_image_ladder`.
 pub const EQ_GAIN_DB_PER_COUNT: f32 = 0.25;
 
 /// Step of the DSP gain ladder `2^((j - 353) / 24)` in dB: `20 log10(2) / 24 = 0.250858`.
@@ -180,5 +184,11 @@ mod tests {
         fx.delay_sync_beats = None;
         fx.delay_subdivision = DelaySubdivision::Quarter;
         assert!((fx.target_delay_samples(120.0) - 0.5 * 48_000.0).abs() < 1.0);
+    }
+
+    #[test]
+    fn the_ladder_step_is_the_mean_step_of_the_image_ladder() {
+        let want = super::super::fw_params::fx_verified_words::value("ladder_step_db");
+        assert!((EQ_GAIN_DB_PER_COUNT_LADDER - want).abs() < 3e-5, "{want}");
     }
 }

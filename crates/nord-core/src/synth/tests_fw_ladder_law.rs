@@ -145,3 +145,85 @@ fn pole_matching_level_does_not_depend_on_the_host_sample_rate() {
     let db = rate_gap_db(false, false, true);
     assert!(db.abs() < 1.5, "48 kHz vs 96 kHz: {db:.1} dB");
 }
+
+/// Level in dB of a `tone` through the ladder of `from_params` (or `co`) on a host of `fs`.
+fn open_ladder_db(co: &crate::synth::fw_filter::FwCoefs, tone: f32, fs: f32) -> f32 {
+    use crate::synth::fw_filter::{FwFilter, FwFilterType};
+    let mut f = FwFilter::default();
+    let (mut sum, n) = (0.0f64, fs as usize / 2);
+    for i in 0..2 * n {
+        let x = 0.05 * (std::f32::consts::TAU * tone * i as f32 / fs).sin();
+        let y = f.process(x, co, FwFilterType::Ladder);
+        if i >= n {
+            sum += f64::from(y) * f64::from(y);
+        }
+    }
+    10.0 * (sum / n as f64).log10() as f32
+}
+
+/// D1731: without the switch an open ladder has the words of the single step, bit for bit.
+#[test]
+fn without_the_oversample_switch_the_single_step_is_bit_for_bit() {
+    use crate::synth::fw_coef_memo::FwCoefMemo;
+    use crate::synth::fw_filter::{cutoff_to_r, FwFilterType, TablePos};
+    use crate::synth::fw_ladder::LadderCoefs;
+    let mut memo = FwCoefMemo::default();
+    let off = memo.get_with(FwFilterType::Ladder, 30_000.0, 0.5, 44_100.0, false);
+    let old = LadderCoefs::at_host_rate(
+        cutoff_to_r(30_000.0, 44_100.0),
+        TablePos::from_resonance(0.5),
+        44_100.0,
+    );
+    assert_eq!(off.ladder, old);
+    assert!(!off.ladder.oversample);
+    // the memo keys on the switch too
+    assert!(
+        memo.get_with(FwFilterType::Ladder, 30_000.0, 0.5, 44_100.0, true)
+            .ladder
+            .oversample
+    );
+    assert!(
+        !memo
+            .get(FwFilterType::Ladder, 30_000.0, 0.5, 44_100.0)
+            .ladder
+            .oversample
+    );
+    assert!(!SynthLayer::new(44_100.0).fw_ladder_oversample);
+}
+
+/// D1731: only a cutoff above the host's ceiling and below 48 kHz's runs the ladder twice per
+/// sample, at the 48 kHz host's corner; its mid resonance response is then nearer the 48 kHz one.
+#[test]
+fn an_open_ladder_above_the_host_ceiling_runs_at_twice_the_rate() {
+    use crate::synth::fw_filter::{cutoff_to_r, FwCoefs, FwFilterType, TablePos};
+    use crate::synth::fw_ladder::LadderCoefs;
+    let co = |cut, fs| FwCoefs::from_params_with(FwFilterType::Ladder, cut, 0.5, fs, true);
+    let open = co(30_000.0, 44_100.0);
+    assert!(open.ladder.oversample);
+    for (cut, fs) in [
+        (21_000.0, 44_100.0),
+        (30_000.0, 48_000.0),
+        (30_000.0, 96_000.0),
+    ] {
+        assert!(!co(cut, fs).ladder.oversample, "{cut} {fs}");
+    }
+    let r = cutoff_to_r(30_000.0, 88_200.0);
+    let corner = r.atan() * 88_200.0 / std::f32::consts::PI;
+    assert!((corner - 0.49 * 48_000.0).abs() < 1.0, "{corner}");
+
+    // control: the same open filter stepped once per 44.1 kHz sample
+    let mut single = open;
+    single.ladder = LadderCoefs::at_host_rate(
+        cutoff_to_r(30_000.0, 44_100.0),
+        TablePos::from_resonance(0.5),
+        44_100.0,
+    );
+    let native = open_ladder_db(&co(30_000.0, 48_000.0), 12_000.0, 48_000.0);
+    let gap = |c: &FwCoefs| (open_ladder_db(c, 12_000.0, 44_100.0) - native).abs();
+    assert!(
+        gap(&open) + 1.0 < gap(&single),
+        "{} {}",
+        gap(&open),
+        gap(&single)
+    );
+}

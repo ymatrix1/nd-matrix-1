@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-18T22:05:12Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T12:00:00Z
 parent: ns4-4qrk
 ---
 
@@ -16,7 +16,7 @@ parent: ns4-4qrk
 **Acceptance Criteria**
 - [x] Per-program bisect (default flag, FX port) for the 24 programs, table in docs/research/host-rate-census.md
 - [x] Stages whose recurrence follows the host rate fixed: the whole FX chain runs at 48 kHz behind `CanonRate` (D329); 48 kHz bit-identical
-- [ ] fw_parity_sweep --rates 44100,96000 shows no program over 3 dB or 500 Hz: 96 kHz 0 (D1600), 44.1 kHz 1 (F ScissorSplit Whl -3.03 dB, filter ceiling above that Nyquist)
+- [ ] fw_parity_sweep --rates 44100,96000 shows no program over 3 dB or 500 Hz: 96 kHz 0 (D1600), 44.1 kHz 1 by default (F ScissorSplit Whl), 0 with `--synth-ladder-oversample` (D1731)
 - [x] Re-run after PR 948 merges ([host-rate-census](../docs/research/host-rate-census.md) s6)
 - [x] Follow-up: Danceflr Peak MW synth strip (no longer over on current main)
 
@@ -31,3 +31,5 @@ parent: ns4-4qrk
 2026-12-26 sweep: left: the `fw_parity_sweep --rates 44100,96000` re-run after the Ladder24 changes (needs the local factory bank; no result recorded) and the Danceflr Peak MW synth strip follow-up.
 
 2026-12-26 (D1600, PR 1600): re-census done. Noise, SUPER 2..4 and the Ladder24 (DC blocker, lowest pole, cutoff ceiling) no longer follow the host rate; 48 kHz unchanged. Open: ScissorSplit Whl at 44.1 kHz (would need an oversampled Ladder24 on hosts under 48 kHz).
+
+2026-12-26 (D1731): the opt-in `--synth-ladder-oversample` brings the last 44.1 kHz program inside (ScissorSplit Whl -1.20 dB); it stays off because the response steps at the threshold. The 44.1 kHz re-run covered the 165 programs with a synth part; only synth filter code changed.

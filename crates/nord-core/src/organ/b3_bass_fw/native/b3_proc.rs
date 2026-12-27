@@ -25,6 +25,7 @@ use super::{b3_head, b3_mid, call_setup};
 ///
 /// VERIFIED: offsets, length and addresses = the rows of `0x121E2B` (OS v1.66), checked bit for
 /// bit against the interpreter by `native::tests_b3`.
+/// Check: `the_b3_stage_runs_native_bit_identically` (needs the OS file).
 pub(super) const B3_DELAY: Delay = Delay {
     off: -24,
     len: 0x3D,

@@ -1,5 +1,6 @@
 //! Reverb stage (FDN + chorale) of the per-layer FX chain.
 
+use super::fw_rvb_rate::RvbUnit;
 use super::*;
 use crate::phase_wrap::wrap_pos;
 
@@ -9,6 +10,7 @@ impl LayerFxChain {
     fn process_fw_reverb(&mut self, l: f32, r: f32) -> [f32; 2] {
         let rvb_type = usize::from(self.reverb_variation);
         let ui = fw_map::unit_to_ui(self.reverb_mix.clamp(0.0, 1.0));
+        let unit = self.call_rate_unit();
         let rv = self
             .fw_reverb
             .get_or_insert_with(|| Box::new(FwReverb::new(rvb_type)));
@@ -27,9 +29,33 @@ impl LayerFxChain {
         }
         let settle = rv.is_fresh();
         rv.set_amount(ui, settle);
+        let cr = &mut self.rvb_call_rate;
+        let mut stage = |f| match unit {
+            RvbUnit::Unmeasured => rv.process_frame(f),
+            RvbUnit::Synth => cr.doubled(f, |b| {
+                rv.process_block4(b);
+                rv.dry_gain()
+            }),
+            RvbUnit::Piano => cr.paired(f, |b| rv.process_block2(b)),
+        };
         match &mut self.fw_rate_match_rvb {
-            Some(rm) => rm.process_frame([l, r], |f| rv.process_frame(f)),
-            None => rv.process_frame([l, r]),
+            Some(rm) => rm.process_frame([l, r], stage),
+            None => stage([l, r]),
+        }
+    }
+
+    /// The routine the switches `firmware_fx.reverb_call_rate` (synth) and
+    /// `reverb_piano_routine` (piano) run this chain's reverb as.
+    fn call_rate_unit(&self) -> RvbUnit {
+        let on = match self.rvb_unit {
+            RvbUnit::Synth => self.firmware_fx.reverb_call_rate,
+            RvbUnit::Piano => self.firmware_fx.reverb_piano_routine,
+            RvbUnit::Unmeasured => false,
+        };
+        if on {
+            self.rvb_unit
+        } else {
+            RvbUnit::Unmeasured
         }
     }
 
@@ -82,6 +108,8 @@ impl LayerFxChain {
     /// firmware value-name list after the type names is `Normal, Dark, Bright`
     /// (`docs/research/fx-reverb-names.md`). `Chorale` is the engine's name of the type variation
     /// flag (`type & 1`, already part of the `kRvbType`), so it keeps colour 0.
+    ///
+    /// Check: `the_type_and_colour_values_index_the_arm_name_list`.
     pub(super) fn fw_multi_color(color: ReverbColor) -> usize {
         match color {
             ReverbColor::Normal | ReverbColor::Chorale => 0,
@@ -103,6 +131,7 @@ impl LayerFxChain {
             None => self.fw_reverb_multi = FwReverbMulti::new(rvb_type).map(Box::new),
         }
         let color = Self::fw_multi_color(self.reverb_color);
+        let unit = self.call_rate_unit();
         match &mut self.fw_reverb_multi {
             Some(rv) => {
                 rv.set_signed_bounds(self.firmware_fx.reverb_sharc_bounds);
@@ -112,9 +141,18 @@ impl LayerFxChain {
                 }
                 let settle = rv.is_fresh();
                 rv.set_amount(ui, settle);
+                let cr = &mut self.rvb_call_rate;
+                let mut stage = |f| match unit {
+                    RvbUnit::Unmeasured => rv.process_frame(f),
+                    RvbUnit::Synth => cr.doubled(f, |b| {
+                        rv.process_block4(b);
+                        rv.dry_gain()
+                    }),
+                    RvbUnit::Piano => cr.paired(f, |b| rv.process_block2(b)),
+                };
                 match &mut self.fw_rate_match_rvb {
-                    Some(rm) => rm.process_frame([l, r], |f| rv.process_frame(f)),
-                    None => rv.process_frame([l, r]),
+                    Some(rm) => rm.process_frame([l, r], stage),
+                    None => stage([l, r]),
                 }
             }
             None => [l, r],
@@ -251,5 +289,30 @@ mod tests {
             peak = peak.max(l.abs()).max(r.abs());
         }
         assert!(peak <= 4.0);
+    }
+
+    #[test]
+    fn the_type_and_colour_values_index_the_arm_name_list() {
+        use super::super::fw_params::fx_verified_words::text;
+        let name = |i: usize| text(&format!("reverb_name_{i}"));
+        for (model, base) in [
+            (ReverbModel::Booth, "Booth"),
+            (ReverbModel::Room, "Room"),
+            (ReverbModel::Stage, "Stage"),
+            (ReverbModel::Hall, "Hall"),
+            (ReverbModel::Cathedral, "Cathedral"),
+        ] {
+            let ty = LayerFxChain::fw_multi_type(model, false).unwrap();
+            assert_eq!(name(ty), base);
+            let varied = LayerFxChain::fw_multi_type(model, true).unwrap();
+            assert!(varied == ty + 1 && name(varied).starts_with(base));
+        }
+        for (colour, label) in [
+            (ReverbColor::Normal, "Normal"),
+            (ReverbColor::Dark, "Dark"),
+            (ReverbColor::Bright, "Bright"),
+        ] {
+            assert_eq!(name(12 + LayerFxChain::fw_multi_color(colour)), label);
+        }
     }
 }

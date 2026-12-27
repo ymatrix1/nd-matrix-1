@@ -45,3 +45,4 @@ Look for the synth excess in the sources (native oscillators and filters against
 ## Follow-ups
 
 - Compare one bare oscillator, per waveform, native against the LLE voice stream above 9 kHz.
+- Done 2026-12-26: [synth-osc-stage-rate](synth-osc-stage-rate.md). The native saw, pulse and triangle take twice the firmware's increment (opt-in fix).

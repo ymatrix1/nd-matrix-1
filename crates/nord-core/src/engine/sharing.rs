@@ -97,6 +97,15 @@ mod tests {
     use crate::fx::{Mod1Type, ReverbModel};
 
     #[test]
+    fn the_global_reverb_keeps_the_unmeasured_rate_under_a_synth_source() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.fx_sharing.reverb_global = Some(4);
+        e.apply_fx_sharing();
+        assert_eq!(e.fx_chains[4].rvb_unit, crate::fx::RvbUnit::Synth);
+        assert_eq!(e.global_reverb.rvb_unit, crate::fx::RvbUnit::Unmeasured);
+    }
+
+    #[test]
     fn default_sharing_is_off() {
         assert!(!FxSharing::default().any());
         assert!(!Stage4Engine::new(48_000.0).fx_sharing.any());

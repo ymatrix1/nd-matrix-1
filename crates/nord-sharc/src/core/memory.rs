@@ -179,7 +179,8 @@ impl Core {
             2 => self.m[n] = v,
             3 => self.l[n] = v,
             // VERIFIED (census diff on the ADI simulator): loading Bx also loads Ix with the same
-            // value; the SMP voice loop `0x1C07D8` relies on it (`B1 = DM(..)` then `R12 = DM(I1, M4)`).
+            // value (`tests::model_matches_the_simulator_on_every_census_regression_case`); the SMP voice loop
+            // `0x1C07D8` relies on it (`B1 = DM(..)` then `R12 = DM(I1, M4)`).
             4 => {
                 self.b[n] = v;
                 self.i[n] = v;

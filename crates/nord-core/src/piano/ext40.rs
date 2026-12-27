@@ -10,6 +10,7 @@
 //! positive floats and never hold them).
 //!
 //! Real-time safe: integer arithmetic only, no allocation.
+//! Checked by `tests::oracle_records_and_trajectory`, `tests::multiplier_set_against_the_oracle`.
 
 /// `value = (-1)^neg * m * 2^exp` with `m` normalised to 32 bits (`bit 31` set) or zero.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -171,6 +172,8 @@ impl Ext {
     /// `Rn = FIX Fx BY 31`: round to nearest even; out of the `i32` range the result is all ones
     /// (`-1`), since `ALUSAT` is clear. VERIFIED: `smp_slew.rs` tie cases, and the same rule in
     /// `nord-sharc` `float_conv::to_int` (ADI simulator).
+    /// Checked by `tests::oracle_records_and_trajectory`,
+    /// `tests::multiplier_set_against_the_oracle`.
     pub fn fix_q31(self) -> i32 {
         /// VERIFIED: `FIX` out of range with `ALUSAT` clear; the two saturated cases of
         /// `smp_slew::tests::multiplier_set_against_the_oracle`.

@@ -4,6 +4,8 @@
 //! (checked against the oracle) before they were removed, over the whole machine after each run
 //! or call: two boot contexts, other tap and section counts, random rotor words (both clamp
 //! branches) and random coefficients with loud input, single precision and 40 bit.
+//!
+//! Check: `the_cabinet_stays_as_recorded`, `it_stays_as_recorded_for_other_tap_and_section_counts`.
 
 use super::fw_ext40::{Fp, E40};
 use super::fw_leslie_core::Core;

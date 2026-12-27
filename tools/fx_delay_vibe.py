@@ -125,7 +125,8 @@ def words_report(rig, ns) -> int:  # pragma: no cover - needs the booted firmwar
         failed += bad + (not ok)
         print(
             f"unit {ns.unit} type {delay_type}: step 0x{step:x}, right offset 0x{offset:x}, "
-            f"step / offset / shape as expected: {ok}, depth differs at {bad} of 128 values"
+            f"step / offset / shape as expected: {ok}, depth differs at {bad} of 128 values, "
+            f"shape 0x{e.words.get(state - 22, 0):x}"
         )
     return failed
 

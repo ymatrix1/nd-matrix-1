@@ -11,6 +11,8 @@ once: it is not part of the key routines.
         target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin KEYDOWN.snap \
         --drawbars 888888888 803006040 --percussion off second third --seeds 1 2
     ... --golden   # the fixed script of the Rust test: event ticks and the FNV of the writes
+    ... --golden-change  # keys 48 60 64 held, drawbars to 868000004: FNV of the DSP words
+    ... --golden-all  # every key down then up: FNV of the writes and of the 20 voice records
 
 The addresses are OS v1.66. The snapshot path is a local cache of the booted harness (created
 when missing, never committed). Research: `docs/research/organ-b3-voice-alloc.md`.
@@ -231,6 +233,41 @@ SCRIPT: tuple[tuple[bool, int, int], ...] = (
 )
 
 
+# `(down, key, ticks to run after it)` of the all-keys golden: the soft clip, the top percussion
+# wheels, the contact delays and the voice stealing.
+ALL_KEYS: tuple[tuple[bool, int, int], ...] = tuple((True, k, 30) for k in KEYS) + tuple(
+    (False, k, 30) for k in KEYS
+)
+
+
+def voice_bytes(voices: Sequence[tuple], base: int) -> bytes:
+    """The 20 voice records as the Rust golden hashes them, times relative to `base`."""
+    out = b""
+    for owner, alloc, start, end, releasing, live in voices:
+        if owner is None:
+            out += bytes([254] * 3) + struct.pack("<qqq", 0, 0, 0)
+        else:
+            who = bytes([255] * 3) if owner == ob3.TRIGGER else bytes(owner)
+            out += who + struct.pack("<qqq", alloc - base, start - base, end - base)
+        out += bytes([int(releasing), int(live)])
+    return out
+
+
+def run_all(arm: Arm, model: ob3.B3) -> tuple[int, int, int]:  # pragma: no cover
+    """Plays `ALL_KEYS` on both; returns the write count and the two hashes of the ARM."""
+    stream, records, base = [], b"", None
+    for down, key, gap in ALL_KEYS:
+        ticks, got, _ = run(arm, model, [(down, key, 100, gap)])
+        base = ticks[0] if base is None else base
+        stream += got
+        records += voice_bytes(arm.voices(), base)
+        ALL_TICKS.append(ticks[0] - base)
+    return len(stream), bo.stream_hash(stream), bo.fnv1a(records)
+
+
+ALL_TICKS: list[int] = []
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     p.add_argument("code", type=Path)
@@ -241,6 +278,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--seeds", type=int, nargs="+", default=[1])
     p.add_argument("--length", type=int, default=100)
     p.add_argument("--golden", action="store_true")
+    p.add_argument("--golden-change", action="store_true")
+    p.add_argument("--golden-all", action="store_true")
     return p.parse_args(argv)
 
 
@@ -251,6 +290,24 @@ def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover - needs 
     for registration in a.drawbars:
         for percussion in a.percussion:
             name = f"drawbars {registration}, percussion {percussion}"
+            if a.golden_all:
+                arm.prepare(registration, percussion)
+                model = model_for(code, registration, percussion)
+                ALL_TICKS.clear()
+                count, writes, records = run_all(arm, model)
+                steps = sorted({b - a for a, b in zip(ALL_TICKS, ALL_TICKS[1:])})
+                print(f"{name}: {count} writes, FNV {writes:#018x}, voices {records:#018x}")
+                print(f"  gaps between events: {steps}")
+                continue
+            if a.golden_change:
+                arm.prepare(registration, percussion)
+                model = model_for(code, registration, percussion)
+                script = [(True, key, 100, 300) for key in (48, 60, 64)]
+                _, _, dsp = run(arm, model, script)
+                got = arm.change_drawbars("868000004")
+                words = sorted(state_after(got, dsp).items())
+                print(f"{name}: {len(words)} words, FNV {bo.stream_hash(words):#018x}")
+                continue
             if a.golden:
                 arm.prepare(registration, percussion)
                 model = model_for(code, registration, percussion)

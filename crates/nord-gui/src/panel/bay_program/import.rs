@@ -1,7 +1,10 @@
 //! The program list `Import into A:11`: the Program dial's browse list of the real unit.
 //!
-//! VERIFIED (ARM frames, research note s16.5 / s17.5): turning the Program dial on the home screen
-//! opens an inverted bar with the list icon and `Import into A:11`, four rows `A:26 <empty>` (the
+//! VERIFIED: the title is the firmware string `Import into %s` (`test_the_empty_name_and_the_import_title_are_firmware_strings`
+//! in `tools/tests/test_verified_fw_ui_values.py`).
+//!
+//! EMPIRICAL (rendered ARM frames, `docs/research/arm-oled-render.md` s16.5 / s17.5; no committed
+//! check compares the layout): turning the Program dial on the home screen opens an inverted bar with the list icon and `Import into A:11`, four rows `A:26 <empty>` (the
 //! selected one lit, second row), soft buttons `Ok` (first slot) and `Cancel` (fourth slot) and a
 //! blank display 1. The manual (OS v1.6x) does not describe importing, so what `Ok` does is
 //! ASSUMED: it loads the chosen program into the edit buffer of the location in the title (the

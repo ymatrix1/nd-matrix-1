@@ -2,6 +2,9 @@
 //! at `0x1C0C2D..0x1C0C70` turns them into `off = DM(0xB2000 + page) + position + 0x20`, pages are
 //! `0x3FE0` data words long (`docs/research/golden-audio.md` s19). Needs the local images
 //! (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 use nord_core::cbin::sample::parse_nsmp_chunks;
 use nord_core::lle_io::LleInput;
@@ -15,7 +18,8 @@ use nord_lle::tiers::EngineTiers;
 
 const TICKS: u64 = 9000;
 /// Data words per page and the page header the ISR skips (`r1 == 0x3FE0` test at `0x1C0C54`, the
-/// `+ 0x20` at `0x1C0C4E`): VERIFIED by the listing and by the jump below.
+/// `+ 0x20` at `0x1C0C4E`): VERIFIED by the listing and by
+/// `the_chain_follows_the_arm_page_and_position_words_through_the_page_table`.
 const PAGE_DATA: u32 = 0x3FE0;
 const PAGE_HEADER: u32 = 0x20;
 const TABLE: u32 = 0xB2000;

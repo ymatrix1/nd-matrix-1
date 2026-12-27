@@ -280,6 +280,9 @@ fn synced_arp_step_equals_the_clock_subdivision() {
 #[test]
 fn synced_lfo_period_is_the_subdivision() {
     let mut s = layer();
+    // the phase counted from 0 (the generator starts a quarter cycle in)
+    s.fw_lfo_gen = false;
+    s.lfo_phase = 0.0;
     s.lfo_rate_hz = 7.0;
     s.perf.lfo_clock_sync = true;
     s.perf.lfo_division = ClockDivision::Quarter;

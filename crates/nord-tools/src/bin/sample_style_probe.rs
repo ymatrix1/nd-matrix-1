@@ -12,7 +12,9 @@ use serde_json::json;
 use std::fs::File;
 
 /// First bit of the `0x2F` Sound block of layer `i` in the packed Synth block, and its stride.
-/// VERIFIED: `synth_usage/raw_bits.rs` (`SOUND_BASE`, `SOUND_STRIDE`, firmware order chain).
+/// EMPIRICAL: as `synth_usage/raw_bits.rs` (`SOUND_BASE`, `SOUND_STRIDE`). The field order and widths
+/// match the firmware name tables, the absolute offset comes from the ns4decode map
+/// (`docs/specs/cbin-and-presets.md`).
 const SOUND_BASE: usize = 1472;
 const SOUND_STRIDE: usize = 384;
 

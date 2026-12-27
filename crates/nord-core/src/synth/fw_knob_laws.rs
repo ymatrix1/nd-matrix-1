@@ -46,7 +46,8 @@ pub const CUTOFF_TOP: [u32; 10] = [
 ];
 /// Display time of a decay / release knob over the exponential time constant: the displayed time
 /// is the time to fall by 40 dB (`ln 100` time constants). VERIFIED against the display table:
-/// `1 / (1 - a) / (F / 2)` over `ENV_DECAY_MS_TABLE` is 0.217 at the first knob of each plateau.
+/// `1 / (1 - a) / (F / 2)` over `ENV_DECAY_MS_TABLE` is 0.217 at the first knob of each plateau
+/// (test `rate_tables_reproduce_the_displayed_times`).
 pub const DECAY_DISPLAY_TAU: f32 = 0.217_147_24;
 
 /// ADR knobs of one envelope (raw 0..=127 values of the stored program).
@@ -86,7 +87,9 @@ pub fn cutoff_word_for_knob(knob: u8) -> i32 {
     }
 }
 
-/// Common word the ARM writes for a `kFltRes` / `kOscCtrl` knob (`-0.5 + knob / 127`).
+/// Common word the ARM writes for a `kFltRes` / `kOscCtrl` knob (`-0.5 + knob / 127`). The ARM
+/// multiplies by the float32 `1 / 127`; this division differs from its word by up to 8 ulp at 5
+/// of 128 knobs (26, 36, 52, 72, 104; `tools/arm_edit_knobs.py` run, v1.66).
 #[inline]
 pub fn unit_word_for_knob(knob: u8) -> f32 {
     -0.5 + f32::from(knob.min(127)) / 127.0

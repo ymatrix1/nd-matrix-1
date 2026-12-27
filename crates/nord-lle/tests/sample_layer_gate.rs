@@ -27,7 +27,8 @@ const FX1_DELAY: usize = 4;
 /// master word `DM(0xB651A)` 0.1866 (VERIFIED, D39), synth layer fader `(v / 127)^2` (VERIFIED,
 /// D343) with v = 107 for the layer A of "Acoustic Guitar", and the synth bus words `0.25 x 3.25`
 /// (VERIFIED, D475), which only reach FX1 with `boot_log.jsonl` (the DSP image holds 1.0).
-/// Measured within 1e-4 relative both ways (`golden-audio.md` s27).
+/// Measured within 1e-4 relative both ways (`golden-audio.md` s27). Checked by
+/// `sy_key_plays_note_60_once_the_sample_stream_is_fed`.
 fn fx1_gain(boot_log: bool) -> f64 {
     let bus = if boot_log { 0.25 * 3.25 } else { 1.0 };
     0.1866 * (107.0_f64 / 127.0).powi(2) * bus

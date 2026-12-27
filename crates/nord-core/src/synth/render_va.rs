@@ -29,12 +29,19 @@ impl SynthLayer {
         pure: Option<PureWave>,
     ) -> f32 {
         // The firmware stage of the program's wave, while the waveform still is that wave's.
-        let i_sy = eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ;
+        // the increment the PURE stages take: per SY frame, or per stage sample (`FirmwareStage`)
+        let stage = saw_model == SawModel::FirmwareStage;
+        let (i_sy, dt_pulse) = if stage {
+            let i = eff_freq / super::fw_cutoff_env::FW_STAGE_RATE_HZ;
+            (i, i)
+        } else {
+            (eff_freq / super::gain_dezip::SY_FRAME_RATE_HZ, dt)
+        };
         match (pure, waveform) {
             (Some(PureWave::Sine), VaWaveform::Sine) => return pure_sine(t, i_sy),
             (Some(PureWave::Triangle), VaWaveform::Triangle) => return pure_triangle(t, i_sy),
             (Some(PureWave::Pulse(word)), VaWaveform::Pulse) => {
-                return pure_pulse(t, dt, i_sy, word)
+                return pure_pulse(t, dt_pulse, i_sy, word)
             }
             _ => {}
         }
@@ -124,6 +131,66 @@ mod tests {
             &mut ph,
             None,
         )
+    }
+
+    #[test]
+    fn the_pure_stages_take_the_stage_increment_under_the_stage_saw_model() {
+        let (fs, f, t) = (43_402.344f32, 6_000.0f32, 0.1f32);
+        let i = f / (2.0 * crate::synth::SY_FRAME_RATE_HZ);
+        let mut ph = [0.0f32; SUPERSAW_VOICES];
+        let mut play = |w, pure| {
+            SynthLayer::render_va(
+                w,
+                SawModel::FirmwareStage,
+                None,
+                None,
+                0.3,
+                false,
+                0.5,
+                LfoDestination::FilterCutoff,
+                0.0,
+                0.0,
+                t,
+                f / fs,
+                f,
+                1.0 / fs,
+                &mut ph,
+                Some(pure),
+            )
+        };
+        let word = 0x4000_0000;
+        assert_eq!(
+            play(VaWaveform::Pulse, PureWave::Pulse(word)),
+            pure_pulse(t, i, i, word)
+        );
+        assert_eq!(
+            play(VaWaveform::Triangle, PureWave::Triangle),
+            pure_triangle(t, i)
+        );
+        assert_eq!(play(VaWaveform::Sine, PureWave::Sine), pure_sine(t, i));
+    }
+
+    /// RMS of one second of a layer's strip saw at `note`, filter off.
+    fn layer_saw_rms(note: u8, stage_rate: bool) -> f32 {
+        let mut s = SynthLayer::new(43_402.344);
+        s.waveform = VaWaveform::Saw;
+        s.filter_on = false;
+        s.fw_osc_stage_rate = stage_rate;
+        s.note_on(note, 100);
+        let n = 43_402;
+        let sum: f32 = (0..n).map(|_| s.render_frame()[0].powi(2)).sum();
+        (sum / n as f32).sqrt()
+    }
+
+    #[test]
+    fn the_layer_render_follows_the_stage_rate_switch() {
+        // 8.4 kHz sits above the 5 kHz fade knee of the frame increment and below the 10 kHz one
+        // of the stage increment
+        let (off, on) = (layer_saw_rms(120, false), layer_saw_rms(120, true));
+        assert!(on > 2.0 * off, "{on} against {off}");
+        // a low note keeps its level: only the step width changes
+        let (off, on) = (layer_saw_rms(48, false), layer_saw_rms(48, true));
+        assert!((on / off - 1.0).abs() < 0.05, "{on} against {off}");
     }
 
     #[test]

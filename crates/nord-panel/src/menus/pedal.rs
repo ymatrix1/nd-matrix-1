@@ -1,7 +1,8 @@
 //! Pedal menu, 7 pages (manual OS v1.6x p.60-61). SHIFT + Program 6.
 //!
-//! Pedal "Type" entries describe the electrical behaviour of a physical jack; a plugin receives
-//! normalised CC values, so they are `UiOnly`.
+//! Most pedal "Type" entries describe the electrical behaviour of a physical jack; a plugin
+//! receives normalised CC values, so they are `UiOnly`. Control and Sustain Pedal Type are bound:
+//! one of their choices changes the value.
 
 use super::{Menu, MenuItem as I, MenuPage};
 use crate::types::Binding::{Bound, UiOnly};
@@ -81,6 +82,9 @@ const GAIN: (f32, f32, f32) = (1.0, 10.0, 0.1);
 const GAIN_NOTE: &str =
     "range 1-10 from manual; default 1 and the 0.1 step are ASSUMED (engine default)";
 const JACK: &str = "jack electrical type; the host sends normalised values";
+const SWELL_JACK: &str =
+    "jack wiring only: the firmware converts every listed type with the same law";
+const CTRL_TYPE_NOTE: &str = "only Nord SP-2 changes the value; the others differ in jack wiring";
 const TRIPLE: &str = "engine:pedals.triple.funcs";
 const SUSTAIN_NOTE: &str = "choices and default from manual p.60; the engine default is SP-2 (continuous) so half pedaling works, the hardware default SP-1 is not applied";
 const TP1: &str = "present only when Sustain Type is Nord TP-1";
@@ -91,7 +95,15 @@ pub(super) const PAGES: &[MenuPage] = &[
         page: 1,
         title: "Control Pedal",
         items: &[
-            I::choice("pedal.1.ctrl_type", "Type", CTRL_TYPE, 0, 60, UiOnly(JACK)),
+            I::choice(
+                "pedal.1.ctrl_type",
+                "Type",
+                CTRL_TYPE,
+                0,
+                60,
+                Bound("engine:pedals.control_type"),
+            )
+            .note(CTRL_TYPE_NOTE),
             I::choice(
                 "pedal.1.ctrl_func",
                 "Func",
@@ -109,7 +121,7 @@ pub(super) const PAGES: &[MenuPage] = &[
         page: 2,
         title: "Swell Pedal",
         items: &[
-            I::choice("pedal.2.swell_type", "Type", EXPR, 0, 60, UiOnly(JACK)),
+            I::choice("pedal.2.swell_type", "Type", EXPR, 0, 60, UiOnly(SWELL_JACK)),
             I::choice(
                 "pedal.2.swell_func",
                 "Func",

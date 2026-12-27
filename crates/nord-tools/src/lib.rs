@@ -32,6 +32,7 @@ pub mod reverb_measure;
 pub mod sample_pitch;
 pub mod smp_stream;
 pub mod spectral;
+pub mod stress;
 pub mod sweep_args;
 pub mod sweep_flags;
 pub mod sweep_load;

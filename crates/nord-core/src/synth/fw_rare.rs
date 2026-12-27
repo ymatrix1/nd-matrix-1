@@ -19,16 +19,23 @@ use super::fw_stages::{fade, saw_diff};
 use super::fw_sync::sync_ratio;
 
 /// VERIFIED (listing `0x24333C`, oracle): SUB OSC 1 falls as `1 - 0.15 s5`.
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words` and
+/// `tests::sub_oscillators_match_the_oracle_models`.
 const SUB1_MIX: f32 = f32::from_bits(0x3E19_999A);
 /// VERIFIED (listing `0x246226..0x246240`, oracle): SHAPE SINE 6 `k = s5 max(0, 0.98 - 8 a)`.
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words` and
+/// `sync_and_shape_sine_match_the_oracle_models`.
 const SS6_TOP: f32 = f32::from_bits(0x3F7A_E148);
 /// VERIFIED (listing `0x246226..0x246240`, oracle): the slope of that `k` against `a`, checked by
 /// `sync_and_shape_sine_match_the_oracle_models`.
 const SS6_SLOPE: f32 = 8.0;
 /// VERIFIED (listing `0x246246`, oracle): SHAPE SINE 6 falls as `1 - 0.7 k`.
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words` and
+/// `sync_and_shape_sine_match_the_oracle_models`.
 const SS6_DAMP: f32 = f32::from_bits(0x3F33_3333);
 /// VERIFIED (listing `0x244B9C`): the SYNC 0 offset is `1 / 4` where its denominator is zero, the
 /// limit of the formula at a ratio of 1. ASSUMED: the `1e-4` guard of the `f32` form.
+/// The quarter is checked by `tests::the_sync_zero_offset_is_a_quarter_at_ratio_one`.
 const SYNC0_FLAT: f32 = 1e-4;
 
 #[inline]
@@ -99,6 +106,12 @@ mod tests {
         (0..out.len())
             .map(|i| (core(f(phase[i]), f(dt[i]), f(shape[i])) - f(out[i])).abs())
             .fold(0.0, f32::max)
+    }
+
+    #[test]
+    fn the_sync_zero_offset_is_a_quarter_at_ratio_one() {
+        assert_eq!(sync0_offset(1.0), 0.25);
+        assert!((sync0_offset(1.001) - 0.25).abs() < 1e-3);
     }
 
     #[test]

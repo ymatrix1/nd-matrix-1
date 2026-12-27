@@ -26,6 +26,8 @@ const fn make_table() -> [u32; 256] {
 /// published check value `0xCBF43926` of `"123456789"`. Against the Factory Restore archive the
 /// CRC of every rewritten entry equals the stored one when the data is unchanged (see
 /// `docs/specs/cbin-and-presets.md` section 5.5).
+/// Checked by `tests::check_value` and the
+/// `tests::factory_headers_checksums_and_preset_blocks_are_as_documented` (factory bank).
 static TABLE: [u32; 256] = make_table();
 
 /// CRC-32 of `data`.

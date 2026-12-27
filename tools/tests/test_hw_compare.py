@@ -300,7 +300,7 @@ def test_render_lle_resamples_and_caches(tmp_path, monkeypatch):
     calls: list[list[str]] = []
     rate = core.LLE_FRAME_RATE_HZ
 
-    def fake(cmd, check=True):
+    def fake(cmd, check=True, env=None):
         calls.append([str(c) for c in cmd])
         raw = Path(cmd[cmd.index("--wav") + 1])
         t = np.arange(int(rate)) / rate
@@ -314,13 +314,14 @@ def test_render_lle_resamples_and_caches(tmp_path, monkeypatch):
 
     monkeypatch.setattr(hc, "run", fake)
     monkeypatch.setattr(hc, "exe", lambda name: Path(name))
+    monkeypatch.setattr(hc.lle, "program_dir", lambda *a: a[-1])  # tested in test_hw_compare_lle
     args = hc.build_parser().parse_args(
         ["--video", "v", "--backup", "b", "--workdir", str(tmp_path), "--lle-run", "lle"]
     )
     out = hc.render_lle(args, SEG, tmp_path)
     r, y = core.read_wav(out)
-    assert r == 48000 and abs(len(y) - 48000 * 43402 / 43402.34375) < 200
-    assert "--note-on" in calls[0] and calls[0][calls[0].index("--ticks") + 1] == "72000"
+    assert r == 48000 and abs(len(y) - 24000) < 200  # 1 s rendered, the 0.5 s lead cut off
+    assert "--note-on" in calls[0] and calls[0][calls[0].index("--ticks") + 1] == "84000"
     assert hc.render_lle(args, SEG, tmp_path) == out and len(calls) == 1  # cached
 
 

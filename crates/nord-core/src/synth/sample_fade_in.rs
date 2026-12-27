@@ -7,6 +7,7 @@
 //! max(1 - n k, 0)`, and multiplies the voice by `1 - x_n^2`.
 
 /// What the word goes down by each interrupt. VERIFIED: the word the SY sets at a voice start.
+/// Check: `the_gain_follows_the_words_of_the_sy` (words read in the LLE).
 const STEP_PER_PASS: f64 = f32::from_bits(0x3D3C_BACC) as f64;
 /// SY interrupts per second: one for two frames at 43,402.34375 Hz.
 const SY_PASS_HZ: f64 = 43_402.343_75 / 2.0;

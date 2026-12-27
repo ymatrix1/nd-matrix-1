@@ -52,6 +52,8 @@ CASES = {
 OFFSETS = {SYNTH_HANDLER: (0x90, 0xB0)}
 DEFAULT_OFFSETS = (0x8C, 0x98)
 MUTE = -0.05  # VERIFIED: sentinel `0xBD4CCCCD` stored for a level of 0
+# 25 and 67 are the faders of `piano/downstream.rs` `layer_gain_matches_the_lle_fx1_ratios`
+LEVELS = (0, 1, 2, 10, 25, 32, 63, 64, 67, 100, 126, 127)
 SCRATCH = 0x98000000
 
 
@@ -119,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     bad = 0
     for (handler, edit_id), _ in CASES.items():
         print(f"handler {handler:#x} id {edit_id:#x}")
-        for v in (0, 1, 2, 10, 32, 63, 64, 100, 126, 127):
+        for v in LEVELS:
             r = run_handler(emu, handler, edit_id, v)
             exp = expected_word(v)
             ok = r.stored is not None and abs(r.stored - exp) <= 1e-6 * max(1.0, abs(exp))

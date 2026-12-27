@@ -139,4 +139,31 @@ mod tests {
         }
         assert_eq!(PianoSize::from_token("Big"), None);
     }
+
+    /// The size token of every factory `.npno` header name (offset `0x48`) equals the one in its
+    /// entry name: 30 of 38 carry one. Returns early without the factory backup (D20).
+    #[test]
+    fn factory_header_sizes_equal_the_entry_names() {
+        let Some((archive, mut file)) = crate::fw_image_v166::factory_bank() else {
+            return;
+        };
+        let (mut files, mut sized) = (0, 0);
+        for entry in archive.entries() {
+            if !entry.name.ends_with(".npno") {
+                continue;
+            }
+            let bytes = archive.read_entry(&mut file, &entry.name).unwrap();
+            let header = crate::cbin::piano_sample::NpnoInstrument::parse(&bytes).unwrap();
+            let in_header = PianoLabel::parse(&header.name).size;
+            let in_entry = entry
+                .name
+                .trim_end_matches(".npno")
+                .split_whitespace()
+                .find_map(PianoSize::from_token);
+            assert_eq!(in_header, in_entry, "{}", entry.name);
+            files += 1;
+            sized += usize::from(in_header.is_some());
+        }
+        assert_eq!((files, sized), (38, 30));
+    }
 }

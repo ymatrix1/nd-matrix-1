@@ -5,7 +5,7 @@
 pub const VECTOR_COUNT: usize = 42;
 
 /// Mnemonics of the vectors in priority order (Table B-2); index 7 is reserved.
-/// EMPIRICAL (no test pins the names; restore VERIFIED by re-running the tool with CCES under a
+/// EMPIRICAL (no test pins the names; to upgrade by re-running the tool with CCES under a
 /// test): order and numbering equal the 42 four-word entries of ADI's ADSP-214xx vector table
 /// (`SHARC/lib/src/crt_src/int_vector_code_214xx.asm`, CCES 2.12.1), checked by
 /// `python tools/check_cces_vectors.py`.
@@ -54,7 +54,7 @@ pub enum Event {
 }
 
 /// Mnemonics of the ADSP-2157x vectors; the vector number is the `IRPTL` bit and the table slot
-/// (`""` = reserved). EMPIRICAL (restore VERIFIED as for [`NAMES`]): names and ids = the
+/// (`""` = reserved). EMPIRICAL (to upgrade as for [`NAMES`]): names and ids = the
 /// `ADI_CID_*` list of the `__ADSP215xx__` block
 /// of CCES 2.12.1 `SHARC/include/interrupt.h` (id byte 3 = vector), and the `0x04 * n` offsets of
 /// `SHARC/lib/src/crt_src/int_vector_code_SC5XX.asm`; `python tools/check_cces_vectors.py`.
@@ -88,7 +88,7 @@ impl VectorMap {
     }
 
     /// Where the latch of `v` lives. 2157x has no `LIRPTL`: vector = `IRPTL` bit (VERIFIED,
-    /// `corefacts_vec_measured.rs`).
+    /// `tests::the_vector_map_numbers_equal_the_measured_bits`).
     pub(super) fn slot(self, v: u8) -> Slot {
         match self {
             VectorMap::Sharc214 => slot(v),
@@ -99,7 +99,7 @@ impl VectorMap {
     /// Vectors whose entry pushes the status stack in hardware. 214xx: EMPIRICAL (ADI vector table
     /// reading). 2157x, measured
     /// with `irq_status_probe.py` on the ADSP-21571 simulator
-    /// (`docs/research/sharc-assumed-forms.md`): EMPIRICAL (restore VERIFIED with the probe output
+    /// (`docs/research/sharc-assumed-forms.md`): EMPIRICAL (to upgrade with the probe output
     /// committed and replayed) for `TMZHI`, `TMZLI`, `SFT0I` and
     /// `SFT3I`; EMPIRICAL for `SECI` (`seci_push_probe.py`, ADSP-21573 functional simulator, a
     /// sibling chip, with `SFT0I` as control); ASSUMED for `SFT1I`/`SFT2I` (same family, they do
@@ -136,7 +136,7 @@ pub(super) enum Slot {
     Lirptl(u32),
 }
 
-/// EMPIRICAL (PRM reading; restore VERIFIED with a committed ADI table and a test) from PRM
+/// EMPIRICAL (PRM reading; to upgrade with a committed ADI table and a test) from PRM
 /// Table A-12 / A-13: vectors 0-16 are IRPTL bits 0-16, 17-24 are `P6I-P13I`
 /// (LIRPTL 0-7), 25-27 are `P14I-P16I` (IRPTL 17-19), 28-29 are `P17I/P18I` (LIRPTL 8-9) and
 /// 30-41 are IRPTL bits 20-31.

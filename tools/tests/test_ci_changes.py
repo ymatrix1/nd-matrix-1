@@ -260,3 +260,59 @@ def test_job_names_match_ci_yml():
         assert f"name: {template.format('${{ matrix.os }}')}\n" in text
     for name in cc.SINGLE_JOBS.values():
         assert f"name: {name}\n" in text
+
+
+def history(tmp_path, monkeypatch) -> list[str]:
+    """Three commits on one branch; the middle one changes the Rust build."""
+    monkeypatch.chdir(tmp_path)
+
+    def git(*args):
+        cmd = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args]
+        return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout.strip()
+
+    git("init", "-q", "-b", "main")
+    shas = []
+    for name in ("a.txt", "crates/x/src/lib.rs", "b.txt"):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(name)
+        git("add", "-A")
+        git("commit", "-q", "-m", name)
+        shas.append(git("rev-parse", "HEAD"))
+    return shas
+
+
+def runs(*shas):
+    return lambda _path: {
+        "workflow_runs": [{"head_sha": sha, "conclusion": "success"} for sha in shas]
+    }
+
+
+def test_main_keeps_the_changes_of_a_cancelled_run_in_the_diff(tmp_path, monkeypatch):
+    first, _cancelled, last = history(tmp_path, monkeypatch)
+    base = cc.last_tested_main("o/r", last, api=runs(first))
+    assert base == first
+    assert cc.MACOS in json.loads(cc.plan_main(base, last)["rust_os"])
+
+
+def test_a_rerun_of_an_old_commit_does_not_diff_from_a_newer_one(tmp_path, monkeypatch):
+    first, middle, last = history(tmp_path, monkeypatch)
+    assert cc.last_tested_main("o/r", middle, api=runs(last, middle, first)) == first
+
+
+def test_main_without_a_passed_ancestor_runs_everything(tmp_path, monkeypatch):
+    _, _, last = history(tmp_path, monkeypatch)
+
+    def broken(_path):
+        raise ValueError("bad reply")
+
+    for api in (runs(), runs("0" * 40), broken):
+        assert cc.last_tested_main("o/r", last, api=api) is None
+    out = cc.plan_main(None, last)
+    assert json.loads(out["rust_os"]) == json.loads(out["bundle_os"]) == list(cc.ALL_OS)
+
+
+def test_main_mode_reads_the_earlier_runs(monkeypatch, capsys):
+    monkeypatch.setattr(cc, "last_tested_main", lambda repo, sha: None)
+    assert cc.main(["ci_changes.py", "main", "o/r", "abc"]) == 0
+    assert cc.MACOS in capsys.readouterr().out

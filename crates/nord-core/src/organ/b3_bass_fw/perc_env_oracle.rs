@@ -225,3 +225,16 @@ fn b44eb_is_a_flat_gain_of_1_447() {
         assert!((got - f64::from(SOFT_WORD_GAIN)).abs() < 0.015, "{k} {got}");
     }
 }
+
+/// The partial follows the square of the envelope word: frozen at `e = 0.5` it is a quarter of
+/// the full one.
+#[test]
+fn the_partial_follows_the_squared_envelope() {
+    let Some(image) = real_image() else { return };
+    let blk = (true, false, false);
+    let base = rms(&Case::frozen(blk, &[]).partial(&image, WEIGHT));
+    let half = rms(&Case::frozen(blk, &[(ENV, 0.5f32.to_bits())]).partial(&image, WEIGHT));
+    let got = half / base;
+    let want = f64::from(crate::organ::percussion_fw_env::gain_of(0.5));
+    assert!((got - want).abs() < 0.01, "{got} {want}");
+}

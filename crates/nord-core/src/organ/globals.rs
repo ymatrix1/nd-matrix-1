@@ -13,6 +13,7 @@ use crate::engine::TonewheelMode;
 /// non-default values below are not measured on hardware. The manual (p.58) names the
 /// menu entries and their choices, never the resulting gains or speeds. What would confirm them:
 /// a recording of the same B3 chord with each menu choice, compared against `render` output.
+/// Check: `tables_equal_the_committed_csv`, `tools/arm_leslie_settings.py`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OrganGlobals {
     /// Multiplier on `crosstalk_level` (B3 Tonewheel Mode: Clean 0.0, Vintage 1 1.0, Vintage 2 1.5).
@@ -26,6 +27,7 @@ pub struct OrganGlobals {
     /// Master Fine Tune in cents, added to the layer's `fine_tune_cents` (System menu 3).
     pub master_tune_cents: f32,
     /// Rotary Rotor Speed choice `0..=2` (Low / Normal / High), VERIFIED speeds in `rotor_choices`.
+    /// Check: `tables_equal_the_committed_csv`, `tools/arm_leslie_settings.py`.
     pub rotor_speed_choice: usize,
     /// Rotary Horn Speed choice `0..=2` (Low / Normal / High).
     pub horn_speed_choice: usize,

@@ -71,3 +71,43 @@ fn tone_interpolation_stays_between_neighbouring_nodes() {
         );
     }
 }
+
+/// The copied series are rows of the committed ARM capture.
+#[test]
+fn every_series_is_a_row_of_the_captured_csv() {
+    let csv = include_str!("../../../../docs/research/data/fx-param-fits.csv");
+    let rows: Vec<Vec<(i32, u32)>> = csv
+        .lines()
+        .skip(1)
+        .map(|l| {
+            let samples = l.split(',').nth(13).unwrap_or("");
+            samples
+                .split(';')
+                .filter_map(|p| p.split_once(':'))
+                .filter_map(|(v, w)| {
+                    Some((v.parse().ok()?, u32::from_str_radix(&w[2..], 16).ok()?))
+                })
+                .collect()
+        })
+        .collect();
+    for series in [
+        &s::DLY_SEND[..],
+        &s::DLY_DRY[..],
+        &s::DLY_FBK[..],
+        &s::CMP_MAKEUP[..],
+        &s::CMP_THRESHOLD[..],
+        &s::AMP_DRIVE[..],
+        &s::AP_RATE_T2[..],
+        &s::AP_RATE_T3[..],
+        &s::AP_WET_T2[..],
+        &s::AP_DRY_T2[..],
+        &s::AP_WET_T3[..],
+        &s::AP_DRY_T3[..],
+        &s::TONE_F[..],
+        &s::TONE_E[..],
+        &s::TONE_A[..],
+        &s::TONE_BASS_A[..],
+    ] {
+        assert!(rows.iter().any(|r| r == series), "{series:?}");
+    }
+}

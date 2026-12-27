@@ -37,7 +37,7 @@ pub(super) fn field(synth: &SynthLayer, k: usize) -> f32 {
 pub(super) fn write_field(synth: &mut SynthLayer, k: usize, norm: f32, pulse_base: f32) {
     match k {
         0 => crate::synth_params::set_osc_ctrl(synth, norm, pulse_base),
-        // VERIFIED: position law `128 knob / 127` (`synth::fw_filter_law`, idle-harness knob).
+        // EMPIRICAL: position law `128 knob / 127` (`synth::fw_filter_law`, idle-harness knob).
         // ASSUMED: the stored 7-bit field equals that knob (the decode of
         // `cbin/synth_preset.rs`) and a morphed resonance adds in knob units like the base; no
         // recalled program or morphed DSP word was captured.
@@ -52,9 +52,9 @@ pub(super) fn write_field(synth: &mut SynthLayer, k: usize, norm: f32, pulse_bas
         }
         3 => synth.lfo_amount = norm,
         4 => synth.filter_env_amount = norm,
-        // VERIFIED: setter word = `steps / 60` (`synth-knob-laws.md`), `steps = 120 norm - 60`.
+        // EMPIRICAL: setter word = `steps / 60` (`synth-knob-laws.md`), `steps = 120 norm - 60`.
         5 => synth.osc_env_amount = norm * 2.0 - 1.0,
-        // VERIFIED (ARM run, `morph-census.md` s6): a fraction of a step rounds half up.
+        // EMPIRICAL (ARM run, `morph-census.md` s6): a fraction of a step rounds half up.
         _ => synth.arp_range_morphed = Some((norm.clamp(0.0, 1.0) * 127.0).round() as u8),
     }
 }

@@ -20,7 +20,7 @@ impl DelayUnit {
     /// Gain from the delay's dry output to the DAC fraction: the word of the unit behind the
     /// delay, the master word `DM(0xB651A)` and the DAC doubling.
     ///
-    /// VERIFIED (LLE, `tools/lle_fx_delay_scale.py`): doubling the word in front of the delay
+    /// EMPIRICAL (recorded LLE run, `tools/lle_fx_delay_scale.py`, no test reads it): doubling the word in front of the delay
     /// doubles the delay's own input meter, doubling the word behind it leaves the meter
     /// bit-identical and doubles the output. Synth `3.25` (rows 7..9), piano `2.5` (rows 5, 6),
     /// organ `1.3` (PNO core 1 `DM(0xB2FF0)`). The master word and the doubling are D39.

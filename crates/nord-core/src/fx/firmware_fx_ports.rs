@@ -49,6 +49,7 @@ impl FirmwareFx {
         self.amp |= other.amp;
         self.pump |= other.pump;
         self.lp24 |= other.lp24;
+        self.lp24_unit_rate |= other.lp24_unit_rate;
         self.compressor_row |= other.compressor_row;
         self.compressor_limiter |= other.compressor_limiter;
         self.mod1_unit_calls |= other.mod1_unit_calls;
@@ -75,6 +76,8 @@ impl FirmwareFx {
         self.delay_fb_ens |= other.delay_fb_ens;
         self.delay_time_fade |= other.delay_time_fade;
         self.delay_fb_unit_rate |= other.delay_fb_unit_rate;
+        self.reverb_call_rate |= other.reverb_call_rate;
+        self.reverb_piano_routine |= other.reverb_piano_routine;
         self.delay_analog_fw |= other.delay_analog_fw;
         self.delay_ping_pong |= other.delay_ping_pong;
         self.delay_ping_pong_analog |= other.delay_ping_pong_analog;

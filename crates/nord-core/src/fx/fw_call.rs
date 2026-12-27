@@ -108,4 +108,27 @@ mod tests {
         assert_eq!((calls.len(), calls.pos), (2, 0));
         assert_eq!(calls.input, [[0.0; 2]; 4]);
     }
+
+    #[test]
+    fn the_call_lengths_are_two_frames_per_block_of_the_boot_counts() {
+        let blocks = |unit| super::super::fw_params::fx_verified_words::int(unit) as usize;
+        assert_eq!(SHORT, 2 * blocks("blocks_piano"));
+        assert_eq!(SHORT, 2 * blocks("blocks_organ"));
+        assert_eq!(LONG, 2 * blocks("blocks_synth"));
+    }
+
+    #[test]
+    fn the_unit_frame_counts_of_the_chains_are_two_per_boot_block() {
+        let blocks = |unit: &str| super::super::fw_params::fx_verified_words::int(unit) as usize;
+        let lone = super::super::LayerFxChain::new(48_000.0);
+        assert_eq!(lone.mod1_unit_frames, 2 * blocks("blocks_piano"));
+        let engine = crate::engine::Stage4Engine::new(48_000.0);
+        let want = [
+            "organ", "organ", "piano", "piano", "synth", "synth", "synth",
+        ];
+        for (chain, unit) in engine.fx_chains.iter().zip(want) {
+            let n = 2 * blocks(&format!("blocks_{unit}"));
+            assert_eq!(chain.mod1_unit_frames, n, "{unit}");
+        }
+    }
 }

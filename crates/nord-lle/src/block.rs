@@ -13,8 +13,9 @@ use crate::resample::Resampler;
 
 /// Largest DAC float.
 ///
-/// VERIFIED: `R = FIX CLIP(2 x, 0.999) BY 31` at `0x1C6E40..0x1C6E54` of FX Core1
-/// (`docs/research/piano-receiver-scale.md` s1, run of the image; the test below pins the words).
+/// VERIFIED: `R = FIX CLIP(2 x, 0.999) BY 31` at `0x121321..0x121343` of FX Core1
+/// (`docs/research/piano-receiver-scale.md` s1, run of the v1.66 image); the clip immediate at
+/// `0x121321` is read back by `the_dac_clip_is_the_immediate_of_the_fx_image` (`NS4_LLE_DIR`).
 pub const DAC_CLIP: f32 = 0.999;
 
 /// The DAC word of one host-buffer float, as a fraction of full scale (`word / 2^31`).
@@ -98,6 +99,20 @@ mod tests {
     use super::*;
     use crate::arm::FakeArm;
     use crate::engine::Precision;
+
+    #[test]
+    fn the_dac_clip_is_the_immediate_of_the_fx_image() {
+        let Some(dir) = std::env::var_os("NS4_LLE_DIR") else {
+            eprintln!("SKIPPED: NS4_LLE_DIR not set (firmware images)");
+            return;
+        };
+        let path = std::path::Path::new(&dir).join("FX/core1_sram.bin");
+        let image = std::fs::read(path).expect("FX Core1 image");
+        // 48-bit immediate load: opcode parcel, then the high and the low half of the value
+        let at = 2 * 0x12_1321;
+        let half = |i: usize| u32::from(u16::from_le_bytes([image[i], image[i + 1]]));
+        assert_eq!(half(at + 2) << 16 | half(at + 4), DAC_CLIP.to_bits());
+    }
 
     #[test]
     fn the_dac_word_is_twice_the_float_clipped_at_0_999() {

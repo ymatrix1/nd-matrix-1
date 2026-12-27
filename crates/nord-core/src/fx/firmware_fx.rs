@@ -64,6 +64,16 @@
 /// words) and the delay feedback effects. The 4-frame tone stack `FwToneStack4` is not wired: the
 /// organ unit installs the 2-frame stack (`org-system-load-pno1.script` writes `0x1250CF`, never
 /// `0x125172`), which `eq` already runs.
+///
+/// Check: `delay_laws_match_the_series`, `law_reproduces_the_captured_words`,
+/// `reverb_law_is_equal_power_and_hits_the_captured_words`,
+/// `e40_port_reproduces_the_oracle_word_for_word`,
+/// `matches_the_oracle_golden_vector_over_six_blocks`,
+/// `drive_plus_cabinet_matches_the_oracle_chain_on_broadband_input`,
+/// `tests::matches_the_firmware_model_over_three_calls`,
+/// `two_frame_routine_matches_the_firmware_model`, `the_shelf_laws_give_the_captured_series`,
+/// `closed_form_reproduces_the_captured_arm_words`,
+/// `ping_pong_matrix_nulls_against_the_oracle_sends`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FirmwareFx {
     /// Delay mix law of `kDlyMix`.
@@ -81,7 +91,7 @@ pub struct FirmwareFx {
     /// Opt-in: the synth layers run the synth units' own amp cabinet (routine `0x122B1D` at twice
     /// the DSP frame rate, [`super::fw_synth_cab`]) instead of the organ and piano one; about 6 dB
     /// louder. The words come from the user's OS update file (`NS4_WAVE_TABLES`, D128); without it
-    /// the switch changes nothing. Only read with `amp`. VERIFIED against the oracle
+    /// the switch changes nothing. Only read with `amp`. EMPIRICAL: recorded oracle run
     /// (`docs/research/fx-synth-cabinet.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
     pub synth_cab: bool,
     /// Firmware A-PAN (Fx1 types 0, 1) and TREM (types 2, 3) with the `kFx1Amt` /
@@ -104,7 +114,13 @@ pub struct FirmwareFx {
     /// off). Not in [`FX_PORT_NAMES`](super::FX_PORT_NAMES): it has its own opt-out. No hardware
     /// clip confirms it (`docs/research/amp-types-789.md`); routine, words and mappings VERIFIED.
     /// Latency 4 frames on an LP24 / HP24 layer.
+    ///
+    /// Check: `every_scenario_matches_the_oracle_over_24_calls`,
+    /// `rust_block_matches_the_oracle_outputs`.
     pub lp24: bool,
+    /// The `lp24` pair of a synth unit runs at `2F` (D1761, `fw_lp24_unit.rs`); off runs it at
+    /// `F` as before. `--legacy-lp24-unit-rate`.
+    pub lp24_unit_rate: bool,
     /// Default since D187: the compressor context carries the firmware's own gain-law words (SLOPE 0.75
     /// / 1.0, REDUCTION_SCALE 1/96, TABLE1 2^-16, LOG_GAIN 6.0, read from the FX image row and not
     /// written by the ARM or the routine) instead of the ASSUMED ones (`fw_params::CMP_SLOPE`).
@@ -117,6 +133,8 @@ pub struct FirmwareFx {
     /// and the port with 0.0 nulls the oracle (`docs/research/fx-compressor-limiter.md`). On by
     /// default since D1314b. Only read with `compressor` and `compressor_row`.
     /// Not in `FX_PORT_NAMES`; in `ALL`.
+    ///
+    /// Check: `the_limiter_threshold_is_the_image_word`.
     pub compressor_limiter: bool,
     /// Opt-in (D186): the firmware RM / A-WAH / WAH / PUMP stage runs the frames per call of the
     /// layer's unit (`LayerFxChain::mod1_unit_frames`: 2 for the organ and piano units, 4 for the
@@ -126,14 +144,15 @@ pub struct FirmwareFx {
     /// On by default since D1314 (`--legacy-eq-unit-calls`, `--legacy-fx-ports` and `--legacy-all`
     /// turn it off): the Amp EQ runs the tone stack routine of the layer's unit, `0x124497` (4 frames per
     /// call) on the synth chains and `0x1243F4` elsewhere (`LayerFxChain::mod1_unit_frames`),
-    /// instead of `LayerFxChain::eq_frames`. VERIFIED install rows (`tools/fx_tone_rows.py`). The
+    /// instead of `LayerFxChain::eq_frames`. EMPIRICAL: recorded install rows (`tools/fx_tone_rows.py`). The
     /// words stay the piano's (ASSUMED for the synth units: no synth unit oracle run). Only read
     /// with `eq`. Not in `FX_PORT_NAMES`; on in `ALL` and `PARITY`.
     pub eq_unit_calls: bool,
     /// Default since D1314a (D1179a, `--legacy-eq-word-laws`): the Amp EQ words come from the ARM's
     /// laws (`fw_eq_words`) instead of the 13-point
-    /// tables and the product form of mid gain and mid frequency. VERIFIED against a full ARM
-    /// capture (`tools/fx_eq_law.py`). Only read with `eq`. Not in `FX_PORT_NAMES`. In `ALL`.
+    /// tables and the product form of mid gain and mid frequency. VERIFIED: the shelf gains against
+    /// the captured series. EMPIRICAL (recorded ARM capture, not committed, `tools/fx_eq_law.py`):
+    /// the joint mid words. Only read with `eq`. Not in `FX_PORT_NAMES`. In `ALL`.
     pub eq_word_laws: bool,
     /// Opt-in (`--eq-synth-words`): the Amp EQ of the synth layer chains runs the synth unit's
     /// routine and words (`fw_eq_synth`: piano words redesigned for `2 F`) at twice the engine
@@ -145,6 +164,8 @@ pub struct FirmwareFx {
     /// `docs/research/fx-compressor-validate.md` s5). The synth chains' compressor then runs at the
     /// frame rate behind the rate converter like the others. Only read with `compressor`. Not in
     /// `FX_PORT_NAMES`; in `ALL`.
+    ///
+    /// Check: `the_call_lengths_are_two_frames_per_block_of_the_boot_counts`.
     pub compressor_call_rate: bool,
     /// Opt-in diagnostic (D214): the firmware compressor runs ahead of the amp / LP24 stage instead
     /// of after the EQ. **Not firmware behaviour** (D1288: the ARM links it after the amp / EQ,
@@ -167,7 +188,7 @@ pub struct FirmwareFx {
     /// with `pump`. Not in `FX_PORT_NAMES`. In `ALL` since D1314a (`--legacy-pump-clock-law`).
     pub pump_clock_law: bool,
     /// Opt-in: with `pump_clock_law`, a program whose `MasterClockKbdSync` is 2 restarts the clock
-    /// word on the first key after all keys were released, as the ARM does (VERIFIED in the LLE,
+    /// word on the first key after all keys were released, as the ARM does (EMPIRICAL: recorded LLE run,
     /// `docs/research/pump-clock-boot-pools.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
     pub pump_clock_kbd_restart: bool,
     /// Not a switch: set with `MasterClock::wide_range` (`Stage4Engine::set_clock_tempo`), so the
@@ -177,10 +198,14 @@ pub struct FirmwareFx {
     /// as `0x1206B0` does, so the repeats follow every `D + 2` frames (VERIFIED on the
     /// oracle-held port, `fw_delay_loop.rs`). Synth and organ units are left alone (not checked).
     /// Not in `FX_PORT_NAMES`; in `ALL`.
+    ///
+    /// Check: `the_extra_length_is_the_captured_number_of_blocks`.
     pub delay_loop_latency: bool,
     /// Opt-in: the same on the synth and organ units ([`super::fw_delay_loop`]): two frames of the
     /// unit's own rate. VERIFIED for the send lag of the routines
     /// (`docs/research/fx-delay-loop-units.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
+    ///
+    /// Check: `the_extra_length_is_the_captured_number_of_blocks`.
     pub delay_loop_latency_units: bool,
     /// On by default since D1314 (`--legacy-compressor-response`, `--legacy-fx-ports` and
     /// `--legacy-all` turn it off): `LayerFxChain::comp_fast` (`kCmpResponse`, 0 / 1) writes the
@@ -188,6 +213,9 @@ pub struct FirmwareFx {
     /// values of the Q16.16 capture, `fx::fw_map::CMP_RESPONSE_*`). VERIFIED words and bit polarity
     /// (D1288, `docs/research/fx-compressor-validate.md`). Only read with `compressor`. Not in
     /// `FX_PORT_NAMES`; on in `ALL` and `PARITY`.
+    ///
+    /// Check: `the_response_constants_equal_the_committed_csv_rows`,
+    /// `the_response_words_are_the_captured_pairs_and_leave_the_right_words`.
     pub compressor_response: bool,
     /// Opt-in (D365): the CHOR variation (Mod 2 type 5) runs on 40-bit extended-precision registers
     /// (`fw_chorus5x`), which the firmware has and the f32 port lacks; null against the live
@@ -200,13 +228,27 @@ pub struct FirmwareFx {
     /// too (5 Hz and 7.5 kHz). On in [`Self::ALL`] and [`Self::PARITY`] (opt-in D485;
     /// `--legacy-delay-fb-filter`, `--legacy-fx-ports` and `--legacy-all` turn it off). Not in
     /// `FX_PORT_NAMES`.
+    ///
+    /// Check: `closed_form_reproduces_the_captured_arm_words`.
     pub delay_fb_filter: bool,
     /// On by default since D1314 (`--legacy-delay-fb-rate`, `--legacy-fx-ports` and `--legacy-all`
     /// turn it off): the corners of the firmware feedback filter at the sample rate of the delay
     /// unit, an octave above those of `delay_fb_filter` alone (`fw_delay_fb::design_rate`;
     /// VERIFIED words and rates). Only where that filter runs. Not in `FX_PORT_NAMES`; on in `ALL`
     /// and `PARITY`.
+    ///
+    /// Check: `at_the_unit_rate_the_firmware_words_need_corners_an_octave_up`.
     pub delay_fb_unit_rate: bool,
+    /// On by default since D1725 (`--legacy-reverb-call-rate`, `--legacy-fx-ports` and
+    /// `--legacy-all` turn it off): the reverb of the synth layers runs as often as the firmware
+    /// calls it (`fw_rvb_rate`: the 4-frame routine at `2F`), which halves the tail. Organ and
+    /// piano layers and the GLOBAL reverb are unchanged. Not in
+    /// `FX_PORT_NAMES`; on in `ALL`.
+    pub reverb_call_rate: bool,
+    /// Opt-in (`--fx-reverb-piano-routine`): the piano layers' reverb runs the firmware's 2-frame
+    /// routine. Not in `FX_PORT_NAMES`, not in `ALL`: the routine and its call count are
+    /// verified, but no piano oracle render confirms the sound (`reverb-call-rate.md` s4).
+    pub reverb_piano_routine: bool,
     /// Opt-in: what the firmware routine does to the samples it writes into the delay line
     /// (`fw_delay_line`): the level ratio that makes up for the feedback filter's loss (up to
     /// +3.5 dB) and packed 16-bit float storage. Implies the `delay_fb_filter` all-passes. Not in
@@ -258,6 +300,8 @@ pub struct FirmwareFx {
     /// Default since D1314a (D486, `--legacy-delay-ping-pong`): a digital `kDlyFbkPingPong` delay uses the firmware send matrix (input to the left
     /// line, left to right at unity, right to left at the feedback; words VERIFIED). Not in
     /// `FX_PORT_NAMES`. The D22 guard scores it slightly worse (D1152, D1314a).
+    ///
+    /// Check: `ping_pong_matrix_nulls_against_the_oracle_sends`.
     pub delay_ping_pong: bool,
     /// `delay_ping_pong` also on an analog delay and on the organ units. Opt-in, in no preset
     /// (`--fx-delay-ping-pong` sets it): where the drive sits in the crossed analog loop is ASSUMED,
@@ -268,7 +312,7 @@ pub struct FirmwareFx {
     /// the `8/7` placeholders of `DELAY_SYNC_BEATS`. Not in `FX_PORT_NAMES`.
     pub delay_swing: bool,
     /// Opt-in: a layer on amp type 7 `To Rotary` skips the engine tube drive. The firmware type
-    /// switch installs no drive stage words for type 7 (VERIFIED, D148 / D195, `fw_amp_types`:
+    /// switch installs no drive stage words for type 7 (EMPIRICAL: recorded ARM observation, D148 / D195, `fw_amp_types`:
     /// `type_for(ToRotary) == None`); the engine drive adds +9.2 dB at drive 0.5 (D356). Whether
     /// the hardware drive knob does anything under type 7 is unconfirmed (ASSUMED). Not in
     /// `FX_PORT_NAMES`, not in `ALL`.
@@ -291,7 +335,7 @@ pub struct FirmwareFx {
     /// stages always run, so every layer carries that latency. Not in `FX_PORT_NAMES`.
     pub eq_comp_rate: bool,
     /// Default since D1314a (D1155, `--legacy-mod1-rate-morph`): the Morph depth of `kFx1RateClkDiv` reaches the firmware Mod 1 stages, with the
-    /// per type fraction law of `fx::mod1_rate_morph` (VERIFIED ARM run). Without it the stages
+    /// per type fraction law of `fx::mod1_rate_morph` (EMPIRICAL: recorded ARM run). Without it the stages
     /// keep the stored rate word and only the engine models follow the wheel. Only read with
     /// `mod1` or `pump`. Not in `FX_PORT_NAMES`.
     pub mod1_rate_morph: bool,
@@ -310,6 +354,8 @@ pub struct FirmwareFx {
     /// firmware's rate (VERIFIED, `docs/research/fx-mod-call-rate.md`), in place of one per 4. Their
     /// LFOs and per call smoothers then run twice as fast as before, and the stage latency is 2
     /// frames. Not in `FX_PORT_NAMES`; on in `ALL` and `PARITY`.
+    ///
+    /// Check: `the_call_lengths_are_two_frames_per_block_of_the_boot_counts`.
     pub mod_call_rate: bool,
     /// Default since D1467 (`--legacy-mod2-fw-rate`): the Mod 2 stages run at the DSP frame rate behind the rate converter, so their
     /// filters and all-passes sit where the firmware puts them (`fx/fw_mod2_rate.rs`). Only read
@@ -341,6 +387,8 @@ pub struct FirmwareFx {
     /// `--legacy-reverb-ring-words`, `--legacy-fx-ports` and `--legacy-all` restore the captured
     /// words. VERIFIED words against an emulated full boot (`lle_golden`); no hardware recording,
     /// and the ARM table `0xC02BB530` is a tap size multiplier, not T60. Not in `FX_PORT_NAMES`.
+    ///
+    /// Check: `the_port_with_the_firmware_words_reproduces_the_oracle`.
     pub reverb_ring_words: bool,
 }
 
@@ -387,6 +435,7 @@ impl FirmwareFx {
         eq: false,
         mod2: false,
         lp24: false,
+        lp24_unit_rate: false,
         compressor_row: false,
         compressor_limiter: false,
         mod1_unit_calls: false,
@@ -414,6 +463,8 @@ impl FirmwareFx {
         delay_fb_ens: false,
         delay_time_fade: false,
         delay_fb_unit_rate: false,
+        reverb_call_rate: false,
+        reverb_piano_routine: false,
         delay_analog_fw: false,
         delay_ping_pong: false,
         delay_ping_pong_analog: false,
@@ -461,6 +512,7 @@ impl FirmwareFx {
         eq: true,
         mod2: true,
         lp24: true,
+        lp24_unit_rate: true,
         compressor_row: true,
         compressor_limiter: true,
         mod1_unit_calls: false,
@@ -488,6 +540,8 @@ impl FirmwareFx {
         delay_fb_ens: true,
         delay_time_fade: false,
         delay_fb_unit_rate: true,
+        reverb_call_rate: true,
+        reverb_piano_routine: false,
         delay_analog_fw: false,
         delay_ping_pong: true,
         delay_ping_pong_analog: false,

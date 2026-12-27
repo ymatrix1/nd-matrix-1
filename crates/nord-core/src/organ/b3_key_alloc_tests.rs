@@ -181,6 +181,53 @@ fn silence_frees_every_voice() {
     assert!(a.pool.voices.iter().all(|v| v.owner.is_none()));
 }
 
+/// The window and gain words the processor ends up with after a drawbar change under held keys,
+/// against `tools/arm_b3_alloc_oracle.py --golden-change` (OS v1.66). Needs the OS update file.
+#[test]
+fn a_drawbar_change_under_held_keys_leaves_the_arm_words() {
+    let Some(image) = real_image() else { return };
+    let b3 = image
+        .key_alloc
+        .clone()
+        .expect("v1.66 and v1.68 hold the tables");
+    for (percussion, third, hash) in [
+        (false, false, 0x2f09_5e03_78e2_bb96),
+        (true, false, 0x9d75_47de_f168_5018),
+        (true, true, 0x1b93_f0f7_4495_f022_u64),
+    ] {
+        let mut a = B3Alloc::new(image.alloc.clone(), b3.clone(), &image.keys);
+        registration(&mut a, [8; 9], percussion, third);
+        let mut all: Writes = Vec::new();
+        for (i, key) in [48, 60, 64].into_iter().enumerate() {
+            all.extend(on(&mut a, key, (1 << 30) + 300 * i as u64));
+        }
+        all.extend(registration(
+            &mut a,
+            [8, 6, 8, 0, 0, 0, 0, 0, 4],
+            percussion,
+            third,
+        ));
+        let mut dsp = std::collections::BTreeMap::new();
+        for (at, word) in all {
+            let windows = WINDOW.iter().any(|&w| (w..w + WORDS as u32).contains(&at));
+            if windows || G_WORD.contains(&at) {
+                dsp.insert(at, word);
+            }
+        }
+        let bytes: Vec<u8> = dsp
+            .into_iter()
+            .filter(|w| w.1 != 0)
+            .flat_map(|(a, v)| [a.to_le_bytes(), v.to_le_bytes()])
+            .flatten()
+            .collect();
+        assert_eq!(
+            crate::firmware_setting::fnv1a64(&bytes),
+            hash,
+            "percussion {percussion} third {third}"
+        );
+    }
+}
+
 /// VERIFIED: the script of `tools/arm_b3_alloc_oracle.py --golden`, ticks and FNV-1a of the writes
 /// from that ARM run (drawbars 888888888, OS v1.66; the same with the v1.68 file). Needs the OS
 /// update file.
@@ -243,4 +290,91 @@ fn the_fixed_script_writes_what_the_arm_writes() {
             "percussion {percussion} third {third}"
         );
     }
+}
+
+/// Every key down and then up, against `tools/arm_b3_alloc_oracle.py --golden-all` (OS v1.66):
+/// the write count, the writes and the 20 voice records after every event. It reaches the soft
+/// clip, the top percussion wheels, the contact delays and voice stealing. Needs the OS update
+/// file.
+#[test]
+fn all_keys_down_and_up_write_and_hold_what_the_arm_does() {
+    let Some(image) = real_image() else { return };
+    let b3 = image
+        .key_alloc
+        .clone()
+        .expect("v1.66 and v1.68 hold the tables");
+    let golden: [(bool, bool, usize, u64, u64); 3] = [
+        (
+            false,
+            false,
+            18_530,
+            0xf327_31b2_af75_cc09,
+            0xc3d8_edb3_3d8d_0da6,
+        ),
+        (
+            true,
+            false,
+            20_922,
+            0x8520_1dd3_267e_4b15,
+            0x76ae_0d0d_9562_c5ee,
+        ),
+        (
+            true,
+            true,
+            20_922,
+            0xc481_a17b_96be_d037,
+            0xbeea_009f_c081_852f,
+        ),
+    ];
+    for (percussion, third, count, writes, records) in golden {
+        let mut a = B3Alloc::new(image.alloc.clone(), b3.clone(), &image.keys);
+        registration(&mut a, [8; 9], percussion, third);
+        let (mut bytes, mut voices) = (Vec::new(), Vec::new());
+        let events = (24..=108)
+            .map(|k| (true, k))
+            .chain((24..=108).map(|k| (false, k)));
+        for (i, (down, key)) in events.enumerate() {
+            // the ARM ticks of the oracle run alternate 28 and 32 apart
+            let now = (1 << 30) + 30 * i as u64 - 2 * (i as u64 % 2);
+            let w = if down {
+                on(&mut a, key, now)
+            } else {
+                off(&mut a, key, now)
+            };
+            for (at, v) in w {
+                bytes.extend_from_slice(&at.to_le_bytes());
+                bytes.extend_from_slice(&v.to_le_bytes());
+            }
+            for v in &a.pool.voices {
+                let (who, times) = match v.owner {
+                    Some(o) => ([o.0, o.1, o.2], [v.alloc, v.start, v.end]),
+                    None => ([254; 3], [1 << 30; 3]),
+                };
+                voices.extend_from_slice(&who);
+                for t in times {
+                    voices.extend((t as i64 - (1 << 30)).to_le_bytes());
+                }
+                voices.extend([u8::from(v.releasing), u8::from(v.live)]);
+            }
+        }
+        let fnv = crate::firmware_setting::fnv1a64;
+        assert_eq!(
+            (bytes.len() / 8, fnv(&bytes), fnv(&voices)),
+            (count, writes, records),
+            "percussion {percussion} third {third}"
+        );
+    }
+}
+
+/// The two clip literals in the pool of the gain routine `0xC00BAAE4` (v1.66 `0xC00BAC08`,
+/// `+0x54` in v1.68). Needs the OS update file.
+#[test]
+fn the_clip_values_are_the_literals_of_the_gain_routine() {
+    let Some(code) = crate::organ::b3_bass_fw::real_bank0() else {
+        return;
+    };
+    let word = |at: usize| u32::from_le_bytes(code[at..at + 4].try_into().unwrap());
+    assert!([0, 0x54]
+        .iter()
+        .any(|d| [word(0xB_AC08 + d), word(0xB_AC0C + d)] == CLIPPED));
 }

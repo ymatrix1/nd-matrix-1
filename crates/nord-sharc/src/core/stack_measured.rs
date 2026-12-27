@@ -4,7 +4,8 @@
 //! the CCES 2.12.1 ADSP-21489 simulator: PCSTKP, PCSTK, LADDR, CURLCNTR and STKY snapshots along a
 //! call chain of 30 levels, nested counter loops, 15 status-stack pushes and pops, `PUSH`/`POP`
 //! of the loop and PC stacks, and LADDR/CURLCNTR values inside loops of 1 to 5 instructions. The
-//! test runs the same machine code on a `Core`; `stack_names.json` names each output word.
+//! test runs the same machine code on a `Core`; `stack_names.json` names each output word
+//! (`tests::model_runs_the_stack_probe_like_the_simulator`).
 use super::probe_fixture::{measured, Fixture};
 use super::Core;
 

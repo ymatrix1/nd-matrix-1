@@ -401,7 +401,7 @@ Cross-track merge points: mutant id blocks (section 7), DECISIONS numbers (the S
 | The constants of section 3.3 | ASSUMED | G0 fixes them |
 | Gate thresholds of section 10 | ASSUMED | decision thresholds, not measurements |
 | Instruction budget per ms (200 k; bound 300 k to 456 k) | ASSUMED | G0 (e), follow-up F1 |
-| `abi.rs` masks and offsets | VERIFIED when the tests pass | derived from `mem.rs` and `Cpu`, no firmware involved |
+| `abi.rs` masks and offsets | ASSUMED (software invariant, tests check it; not firmware evidence) | derived from `mem.rs` and `Cpu`, no firmware involved |
 
 Policy:
 

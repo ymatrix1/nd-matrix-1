@@ -38,6 +38,8 @@ pub struct Wrap<F: Fp> {
 pub type FwRvbWrap = Wrap<f32>;
 
 /// ASSUMED naming only; VERIFIED words: PM `0x9437A` and `0x9437F` hold the same coefficients.
+///
+/// Check: `e40_wrapper_matches_the_wrapper_golden_words`.
 fn coef<F: Fp>() -> [F; 5] {
     FW_BUTTERWORTH_FS4_WORDS.map(F::from_word)
 }
@@ -92,6 +94,12 @@ fn mix_frame<F: Fp>(x: Frame, g: f32, w: Frame) -> Frame {
     let (x, w) = (to_f::<F>(x), to_f::<F>(w));
     let g = F::from_f32(g);
     [0, 1].map(|i| x[i].mul(g).add(w[i]).to_f32())
+}
+
+/// [`mix2`] on the register format `F`.
+pub fn mix2_as<F: Fp>(frames: &mut [Frame; 2], gain: f32, wet: (Frame, Frame)) {
+    frames[0] = mix_frame::<F>(frames[0], gain, wet.0);
+    frames[1] = mix_frame::<F>(frames[1], gain, wet.1);
 }
 
 /// `0x12435C`: two frames, `wet` is the core's `(R12, R14)`.

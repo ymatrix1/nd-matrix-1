@@ -37,11 +37,11 @@ pub(super) const IRPTEN: u32 = 1 << 12;
 /// VERIFIED: the images hold the reset jump of vector 1 in its second word, `0x120000 + 12 + 3`
 /// (`docs/research/dsp-image-hunt.md` 5.20), and `tools`' scan of the six images shows 32 vectors
 /// of 12 parcels each up to `0x12017F`.
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// Checked against the image by `tests::every_reset_vector_jumps_to_the_preset_entry` (`NS4_LLE_DIR`).
 pub(crate) const VECTOR_PARCELS: u32 = 12;
 /// Short-word address of the internal vector table. VERIFIED: in all six firmware images the
 /// reset vector (vector 1) at `0x12000C` jumps to the section entry value.
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// Checked against the image by `tests::every_reset_vector_jumps_to_the_preset_entry` (`NS4_LLE_DIR`).
 pub const IVT_BASE: u32 = 0x12_0000;
 /// Cycles without an instruction between the last instruction that ran before an interrupt that
 /// software latched (a write of `IRPTL`/`LIRPTL`) and the first instruction of its vector.
@@ -50,22 +50,27 @@ pub const IVT_BASE: u32 = 0x12_0000;
 /// instruction is 8 cycles apart whatever instructions follow the write, with two of them executed
 /// before the vector, so 8 - 1 (the write) - 2 - 1 = 4 idle cycles; the PRM 4-30 figure of "four
 /// instruction cycles" agrees.
+/// Check of this and the four figures below: `tests::model_takes_interrupts_like_the_simulator`.
 const ENTRY_STALL: u64 = 4;
 /// Instructions that still complete after a software write of `IRPTL`/`LIRPTL` latched a new
-/// interrupt (the probe's R5 counter reads `min(K, 2)` in the vector). VERIFIED, same probe.
+/// interrupt (the probe's R5 counter reads `min(K, 2)` in the vector). VERIFIED, same probe
+/// (`tests::model_takes_interrupts_like_the_simulator`).
 const SOFT_RUN_ON: u64 = 2;
 /// [`ENTRY_STALL`] of an interrupt latched by the core timer. VERIFIED, same probe: after `TCOUNT`
-/// reads 0 at cycle E one more instruction (cycle E) completes and the vector starts at E + 6.
+/// reads 0 at cycle E one more instruction (cycle E) completes and the vector starts at E + 6
+/// (`tests::model_takes_interrupts_like_the_simulator`).
 const TIMER_ENTRY_STALL: u64 = 5;
-/// Instructions that still complete after the timer expiry latches `TMZHI`/`TMZLI`. VERIFIED.
+/// Instructions that still complete after the timer expiry latches `TMZHI`/`TMZLI`. VERIFIED
+/// (`tests::model_takes_interrupts_like_the_simulator`).
 const TIMER_RUN_ON: u64 = 1;
 /// Cycles an `RTI` costs besides its own: the instruction after the vector's `RTI` runs 3 cycles
 /// late. VERIFIED, same probe (`TCOUNT` read after the return, 3 cycles more than the model's old
-/// zero-penalty return, in all 16 cases).
+/// zero-penalty return, in all 16 cases; `tests::model_takes_interrupts_like_the_simulator`).
 const RETURN_STALL: u64 = 3;
 /// One more cycle when the return restores the status stack (`TMZHI`, `IRQ2-0`, `TMZLI`).
 /// VERIFIED, same probe: after the `TMZHI` vector the next instruction runs 4 cycles late, after
-/// the `SFT0I` vector 3. Only `TMZHI` was measured; the other four are assumed to behave alike.
+/// the `SFT0I` vector 3. Only `TMZHI` was measured (`tests::model_takes_interrupts_like_the_simulator`);
+/// the other four are ASSUMED to behave alike.
 const STATUS_POP_STALL: u64 = 1;
 
 /// An interrupt whose service routine is running.

@@ -5,11 +5,14 @@
 //! core 1's and the second half FX core 2's. One FX ring half holds two units.
 //!
 //! * VERIFIED (FX descriptors, [`rx_slots`]): the addresses, the width and the alternation.
+//!   Checked by `tests/fw_route_descriptors.rs`.
 //! * EMPIRICAL (firmware run, `lle-fx-routing.md` section 6): words 0..1 carry piano layer A and
 //!   words 2..3 layer B.
 //! * At the firmware FX rate ([`super::rate`]) a pass has two units, so both are delivered.
 //! * ASSUMED: the timing. By default the harness runs more SMP interrupts per FX pass than the two units a
 //!   ring half holds (OQ89), so two evenly spaced units of the pass are delivered.
+//!
+//! Check: `the_descriptors_of_the_images_say_what_the_research_note_says`.
 
 use super::desc::Desc;
 use super::levels::{Levels, SMP_ROW};
@@ -18,6 +21,7 @@ use nord_sharc::runner::audio_bus::{BusNode, Frame};
 use nord_sharc::runner::audio_bus_sy::SMP_UNIT_PORT;
 
 /// VERIFIED (FX descriptors): words one receive descriptor takes, half a unit.
+/// Check: `the_descriptors_of_the_images_say_what_the_research_note_says`.
 const SLOT_WORDS: u32 = 10;
 
 /// The DM words of the two time slots of each FX ring half, the same on both FX cores.

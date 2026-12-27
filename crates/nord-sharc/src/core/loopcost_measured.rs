@@ -8,7 +8,7 @@
 //! NOPs), `I0` (executions of the innermost body) and `I2` (executions of extra outer-body
 //! instructions). The model counts one cycle per instruction (`timer.rs`), so the tables below are
 //! `simulator - model` cycles: what a cycle cost model for loops (bean ns4-f8ya) must add. Changing
-//! the model's timing must update them.
+//! the model's timing must update them (`tests::loops_pass_counts_match_the_model_in_every_loops_case`).
 use super::probe_fixture::{measured, Fixture};
 use super::Core;
 

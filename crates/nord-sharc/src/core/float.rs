@@ -9,10 +9,12 @@
 //!
 //! Provenance: the rounding, FIX/TRUNC and extension behaviours are VERIFIED against the CCES
 //! ADSP-21489 simulator by `float_measured.rs` (912 rows) and special values, flags and STKY by `float_flags.rs` (13 956 rows), 0 mismatches; Edge cases on the ADSP-21571
-//! (`assumed_probe.py`: RECIPS, RSQRTS, MANT, LOGB, SCALB, the dual forms) are EMPIRICAL (restore
-//! VERIFIED by committing the probe output and replaying it), `docs/research/sharc-assumed-forms.md`;
+//! (`assumed_probe.py`: RECIPS, RSQRTS, MANT, LOGB, SCALB, the dual forms) are EMPIRICAL (to
+//! verify: commit the probe output and replay it), `docs/research/sharc-assumed-forms.md`;
 //! the 21489 special values of the first four are in `float_flags.rs` and `float_seeds.rs`. The
 //! rest is ASSUMED, see `docs/research/sharc-float.md`.
+//!
+//! Checks: `model_matches_every_measured_round_row`, `model_matches_every_measured_flag_row`.
 
 /// MODE1 bit 13: ALU saturation.
 pub const MODE1_ALUSAT: u32 = 1 << 13;
@@ -135,7 +137,7 @@ impl Out {
     pub fn invalid() -> Out {
         Out {
             v: ALL_ONES,
-            ai: true, // VERIFIED (simulator): AI only, no AN
+            ai: true, // VERIFIED (`model_matches_every_measured_flag_row`): AI only, no AN
             ..Out::default()
         }
     }

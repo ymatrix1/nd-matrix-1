@@ -17,7 +17,8 @@ use nord_core::lle_io::{LleEvent, Pedal};
 /// VERIFIED: with no MIDI pedal the last key manager (`0xC00C73EC`) call up to tick 30,000 after
 /// `Arm0::boot` is at tick 20,185 and its level follows the jack samples (0 and `0x80` give 0,
 /// `0xFF` gives the level of CC 64 = 127), and a CC 64 sent at tick 14,000 is overwritten there.
-/// Checked by `tests/pedal_jack_fw.rs` (`NS4_LLE_DIR`), OS v1.66. The margin to 20,200 is a
+/// Checked by `tests::the_last_reading_follows_the_jack_samples` in
+/// `crates/nord-lle/tests/pedal_jack_fw.rs` (`NS4_LLE_DIR`), OS v1.66. The margin to 20,200 is a
 /// choice. ASSUMED for any other OS version.
 pub const JACK_SETTLE_TICKS: u64 = 20_200;
 

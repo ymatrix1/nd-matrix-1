@@ -11,7 +11,9 @@
 //! forms are shifter opcodes `0x50` (`Rn = BITEXT Ry`), `0x58` (with `(NU)`), `0x70`
 //! (`Rn = BFFWRP`), `0x74` (`BITDEP Rx BY Ry`) and `0x7C` (`BFFWRP = Ry`); the shift-immediate
 //! forms (opcode `0x02`, `SHIFTOP` 20, 22, 29, 31) pass `DATA12` where the register forms read
-//! `Ry`. The length is `Ry[5:0]` (`DATA12[5:0]`) and the `BFFWRP` value `Ry[6:0]`.
+//! `Ry`. The length is `Ry[5:0]` (`DATA12[5:0]`) and the `BFFWRP` value `Ry[6:0]`. Checks:
+//! `compute_adi::every_adi_compute_is_decoded_and_executed` (register forms) and
+//! `bitfifo::tests::immediate_words_match_the_adi_disassembly` (immediate forms).
 //!
 //! Cases the manual leaves undefined (a length above 32, more bits than the FIFO holds or
 //! has room for) set `SV` and are modelled as ASSUMED: see each method. Unreached by the five
@@ -20,7 +22,8 @@
 //! (`docs/research/sharc-assumed-forms.md`, OQ37).
 use super::Core;
 
-/// Shifter opcode of `Rn = BITEXT Ry` (VERIFIED, `docs/research/sharc-bitfifo.md`).
+/// Shifter opcode of `Rn = BITEXT Ry` (VERIFIED against ADI `elfdump`,
+/// `docs/research/sharc-bitfifo.md`; `compute_adi::every_adi_compute_is_decoded_and_executed`).
 pub(super) const BITEXT: u64 = 0x50;
 /// Shifter opcode of `Rn = BITEXT Ry (NU)`.
 pub(super) const BITEXT_NU: u64 = 0x58;
@@ -52,8 +55,8 @@ impl BitFifo {
         self.wrp >= MAX_LEN
     }
 
-    /// `BITDEP`: appends the low `len` bits of `x`; returns `SV`. EMPIRICAL semantics (restore VERIFIED
-    /// with a committed simulator capture of deposits): the manual
+    /// `BITDEP`: appends the low `len` bits of `x`; returns `SV`. EMPIRICAL semantics (to upgrade:
+    /// commit a simulator capture of deposits): the manual
     /// equation `BFF |= FDEP x BY (64 - (wrp + len)) : len`, `wrp += len`, for a register that is
     /// zero below the pointer. EMPIRICAL: what a lowered pointer left there does not reach the
     /// appended field. The SY unpacker does `BFFWRP = 0` and deposits over old bits at every

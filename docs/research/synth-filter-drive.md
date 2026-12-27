@@ -59,6 +59,18 @@ Six single-layer factory programs, each re-saved with Drive 0, 1, 2, 3 (nothing 
 - Where the steps differ, the level reaching the stage differs: `Scream Lead AT` is a SUPER wave whose default stand-in is far from the chip (mean band gap 36 dB with or without the switch), `Dramatic Opening` renders 34 dB low natively, and the SHAPE programs are louder or quieter at the stage than in the chip. None of this is the drive stage's own law.
 - The table and the bullets above were measured with the first port, which used the Ladder24 words on every type. With it, `Burning Lead` at Drive 0 moves away from the LLE spectrum (mean band gap 8.5 to 14.3 dB) and at Drive 3 toward it (26.5 to 5.4 dB).
 
+## Re-run (2026-12-26)
+
+`Scream Lead AT` with effects off (`lle_engine_run --fx-routing firmware --master-clock --wav`, C4, level 0.23 to 0.33 s after the onset). The LLE now zero-extends no short word, and the program no longer saturates the stage: the -4.3 / -7.2 / -9.2 dB row above is not reproduced.
+
+| Case | Drive 1 / 2 / 3 over Drive 0, dB |
+|---|---|
+| Velocity 100 | +0.05 / +1.35 / +2.94 held; +3.8 at 5 ms windows 0.36 to 0.40 s |
+| Amp velocity setting 3, velocity 30 | Drive 3: +3.77 |
+| Layer level 25, velocity setting 3 kept as stored | Drive 3: +2.95 |
+
+The order (envelope and velocity before the stage, layer level after) holds.
+
 ## Filter types, one program (2026-12-23)
 
 The pluck program of [synth-pluck-hardware-vs-lle-drive-envelope](synth-pluck-hardware-vs-lle-drive-envelope.md), LP24 knob 59, Unison off, with the filter type and Drive changed; key 56, velocity 100. Level of the first 8 to 28 ms in dB over Drive 0 (Drive 1 / 2 / 3), and 2nd harmonic over fundamental at Drive 0 / 1 / 2 / 3 (20 ms window, EMPIRICAL, one run each).

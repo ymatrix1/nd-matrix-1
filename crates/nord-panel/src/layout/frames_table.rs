@@ -262,7 +262,7 @@ pub const FRAMES: &[FrameDef] = &[
         ],
         [4.3, 16.9, 4.8, 10.2],
     ),
-    // Program area (the red central block). VERIFIED against the HA88 top-down render: the pads
+    // Program area (the red central block). EMPIRICAL: measured on the HA88 top-down render: the pads
     // reproduce the printed boxes (MORPH ASSIGN x 4905..5348 y 697..885 px, PRESET LIBRARY
     // x 5208..5655 y 925..1098, PROGRAM x 5130..5738 y 1478..1826; SPLIT / MST CLK / TRANSP are
     // title tabs over bare controls). The PROGRAM box holds only the eight buttons, not the OLED.

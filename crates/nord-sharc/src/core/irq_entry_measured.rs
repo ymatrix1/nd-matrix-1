@@ -6,7 +6,8 @@
 //! table at normal-word `0x8C000`, runs the core timer and counts instructions in R5. Per case it
 //! stores R3 (TCOUNT before the interrupt), R1 (TCOUNT in the vector's first instruction), R2 (R5
 //! there), R5 and R6 (TCOUNT at the end). The test runs the same machine code, with the vector
-//! words as ISA words, on a `Core`.
+//! words as ISA words, on a `Core`
+//! (`tests::model_takes_interrupts_like_the_simulator`).
 use super::probe_fixture::{measured, Fixture};
 use super::Core;
 

@@ -1,6 +1,6 @@
 ### D1599. The synth layers share the firmware's 48 voice pool by default
 
-- **Status:** accepted
+- **Status:** accepted; the sample layer part is replaced by [D1689](D1689-sample-layers-join-the-synth-voice-pool.md)
 - **Decided by:** agent, under the repo owner's approval: "pode ir dando flip no q for validado contra firmware".
 - **Context:** Audit gap G21. The default gave each layer 16 voices, reused the voice of a key struck again and cut the quietest voice: none of the three had firmware evidence. For Analog, Wave and FM layers the ARM shares 48 voices between layers A, B and C, takes a new voice on each strike (Mono and Legato keep theirs) and, when none is free, cuts the released voice with the oldest note-on, else the oldest held one ([synth-voice-pool](../research/synth-voice-pool.md)). A sustain or sostenuto pedal does not protect a note whose key is up (s2.3, VERIFIED run); the port first assumed it did, and no longer does. The port was opt-in (D1419). It is now also checked on the full emulated machine (s2.1). Sample layers are different: with a sample loaded the firmware starts 56 voices on the sample DSP before it reuses one (s2.2), as Nord's OS v1.30 history says.
 - **Decision:** the pool is the default for Analog, Wave and FM layers. Sample layers keep 16 voices a layer, one voice a key, quietest cut, and stay out of the pool. `--legacy-synth-voice-pool` and `--legacy-all` restore that for every layer. Arpeggiator steps keep reusing the voice of the same note: which step takes a new voice on the ARM is not settled.

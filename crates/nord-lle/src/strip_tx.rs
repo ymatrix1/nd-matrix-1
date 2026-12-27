@@ -9,10 +9,11 @@
 //! `NS4_LLE_DM_COPY` aid for this one job.
 //!
 //! VERIFIED: descriptor geometry from the L2 words (round 42 of
-//! `docs/research/lle-fx-stage-install.md`); `+0x68` is word 24 of block 2
+//! `docs/research/lle-fx-stage-install.md`; `the_fx_strip_descriptors_are_three_overlapping_blocks`); `+0x68` is word 24 of block 2
 //! (`docs/research/lle-core-alias.md`). ASSUMED: the receive blocks overlap (40 words apart,
 //! 80 long) and later blocks win; which source feeds which block (only PNO core 1 to block 2 is
 //! supported by a measurement); timing per tick, not per serial frame.
+//! Checked by `src/fw_values_dsp_tests.rs`.
 use crate::arm::ArmHost;
 use crate::engine::LleEngine;
 
@@ -21,8 +22,12 @@ pub const BLOCK_WORDS: u32 = 80;
 /// Word distance between the three receive blocks.
 pub const BLOCK_STRIDE: u32 = 0x28;
 /// DM word that holds the strip base address in FX core 1 (VERIFIED, round 41).
+/// Checked by
+/// `the_fx_cores_keep_the_strip_and_output_pointers_the_router_reads`.
 pub const STRIP_PTR: u32 = 0xC_02C5;
 /// Strip base when the pointer is still unset (VERIFIED value of B3 and Vox after boot).
+/// Checked by
+/// `the_fx_cores_keep_the_strip_and_output_pointers_the_router_reads`.
 pub const STRIP_DEFAULT: u32 = 0xC_01BC;
 
 /// One transmit.

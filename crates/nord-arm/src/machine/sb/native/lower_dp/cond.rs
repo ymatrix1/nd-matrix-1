@@ -13,7 +13,7 @@
 //! | 12, 13 | GT, LE | `!z & (n == v)`, `z \| (n != v)` |
 //! | 14, 15 | AL | 1 (15 is the "never" slot of ARMv4 and always holds here, as in `holds`) |
 //!
-//! Provenance: VERIFIED against `uop::holds` for all 16 conditions x 16 flag nibbles by
+//! Provenance: ASSUMED (software equivalence, not firmware evidence); compared against `uop::holds` for all 16 conditions x 16 flag nibbles by
 //! `every_condition_equals_holds_on_every_flag_nibble` (native, where available) and by the
 //! predicated differential tests of `lower_dp/diff.rs`; mutants 819 and 820 are killed by them.
 

@@ -7,6 +7,8 @@
 //! sticky and ASTAT writes, multifunction flags ...) with six random core states each, plus a sweep of
 //! every condition code over all combinations of AZ AV AN AC and AF. Every line is the dumped state
 //! (107 words) and the scratch words the instruction changed.
+//!
+//! Check: `model_matches_the_simulator_on_every_census_regression_case`.
 use super::census::{compact, run_cases, scratch_of};
 
 const FIXTURE: &str = include_str!("../../../../docs/research/sharc-seq/census_fixture.txt");

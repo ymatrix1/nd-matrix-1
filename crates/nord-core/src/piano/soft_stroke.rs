@@ -17,6 +17,7 @@ pub const SOFT_ACOUSTIC_MODE: u8 = 0x19;
 pub const SOFT_ACOUSTIC_WORD: u8 = 40;
 
 /// VERIFIED: `cmp lr, #0xC8` / `movge lr, #0xC8` (ARM `0xC00AA794..0xC00AA79C`).
+/// Checked by `tests::the_raised_position_limit_is_the_compare_of_the_arm`.
 const RAISED_MAX: u16 = 200;
 
 /// The position `T` raised by the mode word: `min(200, T + max(0, word - T / 2))`, unchanged for
@@ -151,5 +152,37 @@ mod tests {
                 assert_eq!(got, want, "velocity {velocity} {law:?}");
             }
         }
+    }
+
+    /// `cmp lr, #200` and `movge lr, #200` at `0xC00AA794`. Skips without the v1.66 update file.
+    #[test]
+    fn the_raised_position_limit_is_the_compare_of_the_arm() {
+        use crate::dsp_image::test_matrix::{arm_word, with_v166_code};
+        with_v166_code(|code| {
+            assert_eq!(
+                arm_word(code, 0xC00A_A794),
+                0xE35E_0000 | u32::from(RAISED_MAX)
+            );
+            assert_eq!(
+                arm_word(code, 0xC00A_A79C),
+                0xA3A0_E000 | u32::from(RAISED_MAX)
+            );
+        });
+    }
+
+    /// The word of each mode `0x10..=0x1A` at ARM `0xC02A1D5C` and the cap of `cmp` / `movge`
+    /// (`0xC00AA794`, `0xC00AA79C`). Returns early without the v1.66 update file.
+    #[test]
+    fn word_and_cap_equal_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let words = code.words(0xC02A_1D5C, 11);
+        for (k, &word) in words.iter().enumerate() {
+            let want = if k == 9 { SOFT_ACOUSTIC_WORD } else { 0 };
+            assert_eq!(word, u32::from(want), "mode {:#x}", 0x10 + k);
+        }
+        assert_eq!(code.immediate(0xC00A_A794), u32::from(RAISED_MAX));
+        assert_eq!(code.immediate(0xC00A_A79C), u32::from(RAISED_MAX));
     }
 }

@@ -4,6 +4,8 @@
 //! simulator: ASTAT after 19 single instructions with `AF` preset to 1, and `TCOUNT` after
 //! starting and stopping the core timer with 0 to 6 and 0 to 4 NOPs in between. The test runs
 //! the same machine code on a `Core`; `core_names.json` names each output word.
+//!
+//! Check: `model_runs_the_core_probe_like_the_simulator`.
 use super::probe_fixture::{measured, Fixture};
 use super::Core;
 

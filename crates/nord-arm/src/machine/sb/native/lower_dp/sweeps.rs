@@ -6,7 +6,7 @@
 //!
 //! Test inputs are ASSUMED (no hardware claim): edge values at the carry, overflow and shifter
 //! boundaries of 32-bit arithmetic and the register-shift cut-offs 0, 32, 33, 64, 256; the
-//! oracle is `exec_alu::exec_dp` through `exec::run_sb`, itself VERIFIED against
+//! oracle is `exec_alu::exec_dp` through `exec::run_sb`, itself tested against
 //! `Cpu::dp_exec` (`exec_alu/diff.rs`).
 
 use super::harness::{random_state, Rig, Tally, PC};

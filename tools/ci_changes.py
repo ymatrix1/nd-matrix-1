@@ -2,10 +2,15 @@
 """Decide which CI jobs a pull request needs, from the paths it changes (D272).
 
 Usage (writes `key=value` lines for $GITHUB_OUTPUT):
-  python tools/ci_changes.py pr|main BASE HEAD
-  python tools/ci_changes.py tag OWNER/REPO SHA     (needs `gh` and GH_TOKEN)
+  python tools/ci_changes.py pr BASE HEAD
+  python tools/ci_changes.py main|tag OWNER/REPO SHA    (needs `gh` and GH_TOKEN)
 
-`pr` is a pull request, `main` a push to `main` (BASE is the previous tip), `tag` a `v*` tag push.
+`pr` is a pull request, `main` a push to `main`, `tag` a `v*` tag push.
+
+A pending `main` run is cancelled when a newer push arrives, so `main` diffs from the newest
+ancestor whose `main` push run of CI succeeded, not from the previous tip: the changes of a
+cancelled or failed run stay in the diff. Without such a run (none found, API error) every job
+runs on all three.
 
 Decision D272 in docs/decisions/; measurements in docs/research/ci-speed.md.
 
@@ -179,6 +184,39 @@ def passed_on_main(repo: str, sha: str, api=gh_api) -> set[str]:
         return set()
 
 
+def is_strict_ancestor(old: str, new: str) -> bool:
+    """True when `old` is a commit of the history of `new`, other than `new` itself."""
+    if old == new:
+        return False
+    done = subprocess.run(["git", "merge-base", "--is-ancestor", old, new], capture_output=True)
+    return done.returncode == 0
+
+
+def last_tested_main(repo: str, sha: str, api=gh_api) -> str | None:
+    """The newest ancestor of `sha` with a successful `main` push run of CI, or None.
+
+    A re-run of an old commit must not diff from a newer one, hence the ancestor test.
+    """
+    try:
+        runs = api(
+            f"repos/{repo}/actions/workflows/ci.yml/runs"
+            "?branch=main&event=push&status=success&per_page=100"
+        )["workflow_runs"]
+        for run in runs:
+            if run["conclusion"] == "success" and is_strict_ancestor(run["head_sha"], sha):
+                return run["head_sha"]
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError, TypeError) as error:
+        print(f"cannot read the main runs, running everything: {error}", file=sys.stderr)
+    return None
+
+
+def plan_main(base: str | None, sha: str) -> dict[str, str]:
+    """The jobs of a `main` push, given the last commit that passed."""
+    if base is None:
+        return outputs(list(ALL_OS), list(ALL_OS), set(SINGLE_JOBS))
+    return classify(changed_paths(base, sha), "main")
+
+
 def changed_paths(base: str, head: str) -> list[str]:
     """List the paths changed between `base` and `head` (three-dot: the PR's own changes).
 
@@ -200,6 +238,8 @@ def main(argv: list[str]) -> int:
         return 2
     if argv[1] == "tag":
         result = plan_tag(passed_on_main(argv[2], argv[3]))
+    elif argv[1] == "main":
+        result = plan_main(last_tested_main(argv[2], argv[3]), argv[3])
     else:
         result = classify(changed_paths(argv[2], argv[3]), argv[1])
     for key, value in result.items():

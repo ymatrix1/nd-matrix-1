@@ -54,6 +54,8 @@ impl PatternPan {
 /// the selected lane(s) and 0.0 on the other: a lane switch at unity, no `sqrt(2)` boost
 /// (`docs/research/arp-pan-lanes.md`, D175). ASSUMED: the linear fade between the three
 /// hardware positions (patterns only use `-1`, `0`, `1`).
+/// Check: `pan_gains_switch_lanes_at_unity_like_the_voice_record`; `tools/arp_pan_lanes.py`
+/// reruns the replay.
 pub fn pan_gains(pan: f32) -> (f32, f32) {
     let p = pan.clamp(-1.0, 1.0);
     ((1.0 - p).min(1.0), (1.0 + p).min(1.0))
