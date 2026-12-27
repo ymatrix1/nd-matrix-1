@@ -16,7 +16,7 @@ use crate::machine::sb::testkit::Rng;
 /// (3 in 7), `swi #n` (2 in 7) or `wfi` (2 in 7). The interpreter reports them as
 /// `Fault::Undefined`, `Fault::Swi` and `Fault::Wfi`.
 ///
-/// VERIFIED: `UNDEFINED | imm12 << 8 | imm4` (`cond 0111 1111 imm12 1111 imm4`, the `UDF` space)
+/// ASSUMED (follows our interpreter, test-input only): `UNDEFINED | imm12 << 8 | imm4` (`cond 0111 1111 imm12 1111 imm4`, the `UDF` space)
 /// is `Fault::Undefined` with the word as `insn`, `SWI | n` is `Fault::Swi { imm: n }` and
 /// `WFI` is `Fault::Wfi` on `Cpu::step`, checked by `the_fault_words_fault_the_way_their_names_say`
 /// over 600 draws (no exception).

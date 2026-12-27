@@ -2,8 +2,9 @@
 //!
 //! For the FX, PNO and ORG chips the ARM writes three words per message (system address, 0, value;
 //! `docs/research/arm-param-messages.md` section 2) and the chip's Core1 stores the value by link
-//! port DMA with no interrupt and no instruction (VERIFIED on the core model,
-//! `docs/research/arm-dsp-wire.md` section 2). This runner has no link port model in its path, so a
+//! port DMA with no interrupt and no instruction (VERIFIED on the core model by
+//! `a_three_word_frame_lands_by_dma_without_an_interrupt`, `docs/research/arm-dsp-wire.md`
+//! section 2). This runner has no link port model in its path, so a
 //! message is applied by that effect: word 2 is stored at `base + word 1`, with word 1 a DM word
 //! offset the caller derived from the system address (the tool's own convention, default base
 //! [`STRIP_BASE`] = the channel strips). ASSUMED: it lands before the named pass, with no wire or

@@ -222,4 +222,36 @@ mod tests {
         std::fs::remove_dir_all(&root).ok();
         assert!(SoundFolder::scan(&root).is_err());
     }
+
+    /// Every `.npno` and `.nsmp4` entry of the factory backup starts `CBIN` with the tag of its
+    /// kind (`NS4_FACTORY_BACKUP` or `.reference/`; returns without the file).
+    #[test]
+    fn the_factory_sounds_carry_the_tag_of_their_kind() {
+        let path = std::env::var_os("NS4_FACTORY_BACKUP").map_or_else(
+            || {
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
+            },
+            PathBuf::from,
+        );
+        if !path.is_file() {
+            eprintln!("skipped: factory backup not found");
+            return;
+        }
+        let archive = crate::cbin::Ns4BackupArchive::open(&path).unwrap();
+        let mut file = std::io::BufReader::new(File::open(&path).unwrap());
+        let mut checked = 0;
+        for (i, e) in archive.entries().iter().enumerate() {
+            let Some(kind) = SoundKind::of_name(&e.name) else {
+                continue;
+            };
+            let head = archive
+                .read_entry_prefix_by_index(&mut file, i, 12)
+                .unwrap();
+            assert_eq!(&head[..4], b"CBIN", "{}", e.name);
+            assert_eq!(&head[8..12], kind.tag(), "{}", e.name);
+            checked += 1;
+        }
+        assert!(checked > 200, "{checked}");
+    }
 }

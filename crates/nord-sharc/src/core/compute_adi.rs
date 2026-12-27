@@ -7,6 +7,9 @@
 //! tests require that every compute ADI knows is decoded to the same text and is executed by
 //! [`Core::compute`] / [`Core::short_compute`], except the listed registers and cosmetic
 //! differences.
+//!
+//! Check: `every_adi_compute_is_decoded_and_executed`,
+//! `every_adi_short_compute_is_decoded_and_executed`.
 use super::Core;
 use crate::visa::{compute_text, short_compute_text};
 

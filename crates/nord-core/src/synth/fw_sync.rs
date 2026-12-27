@@ -17,7 +17,8 @@ use super::fw_sync_table::SYNC_TABLE;
 use super::hw_saw::{SAW_A, SAW_B, SAW_C};
 
 /// VERIFIED (listing `0x24549C..0x2454B0`): the index is `FEXT(FIX(s5, 30), 23:8)`, the
-/// fraction `FDEP(.., 8:23)`: 128 steps per unit of `s5`, 256 entries.
+/// fraction `FDEP(.., 8:23)`: 128 steps per unit of `s5`, 256 entries; checked by
+/// `the_index_fields_of_the_listing_give_128_steps`.
 const STEPS: f32 = 128.0;
 
 /// Sync ratio `h` of the spread word (table interpolation, clamped to the 256 entries).
@@ -105,5 +106,17 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_index_fields_of_the_listing_give_128_steps() {
+        super::super::tests_image::for_each_image(|img| {
+            // `FIX(s5, 30)`, index from bit 23 (8 bits, 256 entries), fraction below it
+            let fix = img.imm(0x245498);
+            assert!(img.insn(0x2454A0).ends_with("23:8"));
+            assert!(img.insn(0x2454AA).ends_with("8:23"));
+            assert_eq!(STEPS, (1u32 << (fix - 23)) as f32);
+            assert!(SYNC_TABLE.len() > 1 << 8);
+        });
     }
 }

@@ -12,10 +12,13 @@
 
 /// VERIFIED: key object defaults = `bank0_CODE.bin@0xC0083410` (`mov r2,#0x12C`, `mov r1,#0x50`),
 /// checked by `tools/arm_key_timing.py table` (`decode_defaults`) and a live read of the key object
-/// (`0x900434C0 + 0x24 / 0x28` hold 50 and 13 steps for keys outside the table), exact.
+/// (`0x900434C0 + 0x24 / 0x28` hold 50 and 13 steps for keys outside the table), exact; the Rust
+/// values are compared with the image by `test_the_key_timing_values_are_the_firmware_init_routine`
+/// (`tools/tests/test_verified_fw_ui_values.py`).
 /// Keys that are not in [`KEY_TIMINGS`] hold for this long ...
 pub const DEFAULT_HOLD_MS: u32 = 300;
-/// VERIFIED: same routine and check as [`DEFAULT_HOLD_MS`]: ... and then repeat at this interval.
+/// VERIFIED: same routine as [`DEFAULT_HOLD_MS`], checked by
+/// `test_the_key_timing_values_are_the_firmware_init_routine`: ... and then repeat at this interval.
 pub const DEFAULT_REPEAT_MS: u32 = 80;
 
 /// VERIFIED: `bank0_CODE.bin@0xC0083250..0xC008326C` (`umull` by `0xAAAAAAAB`, `lsr #2`), checked
@@ -110,7 +113,9 @@ pub fn steps(ms: u32) -> u32 {
 /// Hold threshold of the panel control `id`, or `None` when its firmware key is not mapped.
 ///
 /// VERIFIED for the five mapped controls: Master Clock (key 16) and Transpose (key 17) hold 500
-/// ms, the three Morph Assign buttons (keys 48, 49, 81) hold 1000 ms. Other controls are not
+/// ms, the three Morph Assign buttons (keys 48, 49, 81) hold 1000 ms (checked by
+/// `test_the_key_timing_values_are_the_firmware_init_routine`; the control to key map itself is
+/// from the screens of `arm-oled-render.md` s7). Other controls are not
 /// mapped: the control to key-id map is only known for the keys listed in
 /// `docs/research/arm-oled-render.md` s7.
 pub fn control_hold_ms(id: &str) -> Option<u32> {

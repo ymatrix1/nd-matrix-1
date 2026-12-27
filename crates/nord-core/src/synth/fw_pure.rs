@@ -20,6 +20,7 @@ use crate::phase_wrap::wrap_pos;
 /// checked by `pulse_words_match_the_arm_capture`). Types 3, 4, 5 (PURE square, pulse 33, 10).
 const PURE_PULSE_WORDS: [u32; 3] = [0x4000_0000, 0x2AAA_AAC0, 0x0CCC_CCD0];
 /// VERIFIED: as [`PURE_PULSE_WORDS`], types 31 and 32 (SYNC pulse 33, 10).
+/// Checked by `tests::pulse_words_match_the_arm_capture`.
 const SYNC_PULSE_WORDS: [u32; 2] = [0x5555_5580, 0x7333_3300];
 
 /// VERIFIED: polynomial of the sine helper `0x12522E` and fade constants of stage `0x120CD0`
@@ -30,6 +31,8 @@ const SINE_FADE_B: u32 = 0x3E6B_EF0F;
 const SINE_FADE_C: u32 = 0x400A_E2EB;
 /// VERIFIED: `FOUR_THIRDS` of the parabola helper `0x1251D4` (image word; stage `0x121183`,
 /// 320 of 320 words).
+/// Checked by `shape_stage_constants_are_the_image_words` and
+/// `tests::sine_and_triangle_match_the_stage_model_golden_grid`.
 const FOUR_THIRDS: u32 = 0x3FAA_AA8F;
 
 /// Firmware identity of a program's ANALOG wave where the stage or its pulse word is ported here.

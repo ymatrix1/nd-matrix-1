@@ -18,18 +18,24 @@ pub const NORMAL: usize = 1;
 /// `0xC0112F50`; checked against the CSV by `tests::tables_equal_the_committed_csv`, exact doubles.
 pub const HORN_SLOW: [f64; 3] = [0.74, 0.80, 0.86];
 /// VERIFIED: horn fast speed per choice, same blocks and check.
+/// Checks: `tables_equal_the_committed_csv`, `tools/arm_leslie_settings.py`.
 pub const HORN_FAST: [f64; 3] = [6.5, 7.0, 7.5];
 /// VERIFIED: rotor slow speed per choice, blocks `0xC0112CAC` / `0xC0112FCC` / `0xC0112FB0`.
+/// Checks: `tables_equal_the_committed_csv`, `tools/arm_leslie_settings.py`.
 pub const ROTOR_SLOW: [f64; 3] = [0.65, 0.73, 0.76];
 /// VERIFIED: rotor fast speed per choice, same blocks and check.
+/// Checks: `tables_equal_the_committed_csv`, `tools/arm_leslie_settings.py`.
 pub const ROTOR_FAST: [f64; 3] = [5.7, 6.4, 6.65];
 /// VERIFIED: horn speed step per update, accelerating and braking alike, blocks `0xC0112C44` /
 /// `0xC0112F0C` / `0xC0112F3C`.
+/// Checks: `tables_equal_the_committed_csv`, `tools/arm_leslie_settings.py`.
 pub const HORN_STEP: [f64; 3] = [0.03, 0.06, 0.12];
 /// VERIFIED: rotor step per update while accelerating, blocks `0xC0112CF8` / `0xC0112F9C` /
 /// `0xC0112F88`.
+/// Checks: `tables_equal_the_committed_csv`, `tools/arm_leslie_settings.py`.
 pub const ROTOR_UP: [f64; 3] = [0.006, 0.01, 0.02];
 /// VERIFIED: rotor step per update while braking (magnitude), same blocks.
+/// Checks: `tables_equal_the_committed_csv`, `tools/arm_leslie_settings.py`.
 pub const ROTOR_DOWN: [f64; 3] = [0.012, 0.0218, 0.024];
 
 fn at(table: &[f64; 3], choice: usize) -> f64 {

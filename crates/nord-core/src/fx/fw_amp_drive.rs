@@ -31,6 +31,8 @@ const BASE: i32 = -0x20;
 pub(super) const GOLDEN_TOLERANCE: f32 = 3.0e-5;
 
 /// Word offsets from `I1`. VERIFIED against the oracle; roles EMPIRICAL.
+///
+/// Check: `fw_amp_drive::tests::matches_the_firmware_model_over_three_calls`.
 pub mod ctx {
     /// Phase target (broadcast) and, at `+ 1`, the smoothed phase state (written back, both words).
     pub const PHASE_TARGET: i32 = -0x20;

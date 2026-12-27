@@ -138,6 +138,9 @@ pub struct UserPresetEntry {
     pub drawbars: [u8; 9],
     pub synth_cutoff: f32,
     pub synth_res: f32,
+    /// The whole program as a `.ns4p` file (`program_store.rs`); `None` for a preset stored
+    /// before that or by the plugin, which holds the three values above only.
+    pub file: Option<std::path::PathBuf>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -166,6 +169,8 @@ pub struct ModernUiState {
     pub scene_ii: bool,
     /// Layer ON mask of the active scene as last seen (`track_scene`); `None` after a load.
     pub scene_seen: Option<u8>,
+    /// Stored layer focus of the other Layer Scene (Organ, Piano, Synth), swapped on a scene switch.
+    pub focus_other: [usize; 3],
     pub transpose: i8,
     pub bpm: f32,
     /// `Stage4PanelState::program_seq` last mirrored by `program_mirror.rs`.
@@ -266,6 +271,8 @@ pub struct ModernUiState {
     pub pending_pick: Option<(PickTarget, PendingPick)>,
     /// Whether opening a library from Modern UI overlays/drop persists to user `config.json`.
     pub persist_paths: bool,
+    /// Programs waiting to be written by STORE.
+    pub store: super::program_store::ProgramStore,
     /// Whether Ctrl+K / Ctrl+S / Ctrl+Plus / Ctrl+Minus / Ctrl+0 act on this window. `false` in a
     /// DAW plugin editor: those chords belong to the host (Ctrl+S saves the project) and used to
     /// pop the Save modal or the Preset Browser over the UI.
@@ -302,6 +309,7 @@ impl ModernUiState {
             piano_unison: 0,
             synth_sus: true,
             scene_seen: None,
+            focus_other: [0; 3],
             kb: super::zones::LayerKb::default(),
             synth_view: [super::synth_view::SynthView::default(); 2],
             organ_view_b: super::layer_views::OrganView::default(),
@@ -356,6 +364,7 @@ impl ModernUiState {
             toast: None,
             pending_pick: None,
             persist_paths: true,
+            store: Default::default(),
             app_shortcuts: true,
         }
     }
@@ -495,6 +504,7 @@ impl ModernUiState {
                 drawbars,
                 synth_cutoff,
                 synth_res,
+                file: None,
             },
         );
         self.save_target_id = None;

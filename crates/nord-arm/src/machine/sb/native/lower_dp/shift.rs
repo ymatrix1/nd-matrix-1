@@ -12,7 +12,7 @@
 //! rule (amount 32 and above) explicitly. A carry of `None` means "unchanged": the caller writes
 //! no C flag. The carry is built only when `want_carry` is set (S forms of logic ops).
 //!
-//! Provenance: VERIFIED against `alu::shift` (through the tier-2 `exec_alu::exec_dp`) by the
+//! Provenance: ASSUMED (software equivalence, not firmware evidence); compared against `alu::shift` (through the tier-2 `exec_alu::exec_dp`) by the
 //! differential tests of `lower_dp/diff.rs`: every type x amount 0..=31 of form 1 and every
 //! amount 0..=300 with noise in the high bits of form 2, each on 13 edge values x 16 flag
 //! nibbles, zero differences; the mutants 804..=806, 810 and 815..=818, 825 of

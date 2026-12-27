@@ -3,23 +3,24 @@
 //! The code is a 4-bit field at the start of every layer block, right before the octave shift:
 //! Organ / Piano layers `+8`, Synth layers `+58` (block-relative bits). The enumeration has 12
 //! values (`0..=11`, firmware default 5, `docs/research/arm-edit-params.csv`). What a value means is
-//! decoded in [`crate::engine`]'s routing module; this file only reads the bits and keeps the
-//! round trip lossless (nothing is written back, the stored bits stay in the raw payload).
+//! decoded in [`crate::engine`]'s routing module; this file only reads and writes the bits, so a
+//! program encoded with the codes it was decoded from is bit identical.
 //!
 //! Spec: `docs/specs/cbin-and-presets.md` (layer blocks), `docs/specs/morph-and-zones.md` (zones).
 
-use super::bitstream::BitReader;
+use super::bitstream::{BitReader, BitWriter};
 use super::container::CbinError;
 
 /// Number of layers in dispatcher order: Organ A, B, Piano A, B, Synth A, B, C.
 pub const LAYER_COUNT: usize = 7;
 
 /// Firmware default of `Edt_*_kKbZone` (VERIFIED: `arm-edit-params.csv`, 234 of 384 factory organ A layers store it).
+/// Checked by `tests::default_codes_are_the_firmware_default`.
 pub const DEFAULT_CODE: u8 = 5;
 
 /// `(program payload byte offset of the section, bit offset of the layer block, bit offset of the field in the block)`.
 ///
-/// VERIFIED (order): the firmware field-name table of the layer buffers lists `KbZone` before
+/// EMPIRICAL (order): the firmware field-name table of the layer buffers lists `KbZone` before
 /// `OctaveShift` (`tools/ns4_fw_order_check.py`, 0 problems for the synth layer, `+58`; organ and
 /// piano: edit ids `0x161` / `0x162`, `0x14D` / `0x14E` in `arm-edit-params.csv`, the tool does not
 /// check those two buffers; their field is at `+8`, octave at `+12`). EMPIRICAL (offsets): 384 factory
@@ -54,6 +55,16 @@ pub fn read_codes(payload: &[u8]) -> Result<[u8; LAYER_COUNT], CbinError> {
     Ok(out)
 }
 
+/// Writes the seven layer codes into a 820-byte program payload (the inverse of [`read_codes`]).
+pub fn write_codes(payload: &mut [u8], codes: &[u8; LAYER_COUNT]) -> Result<(), CbinError> {
+    for (code, (section, block, field)) in codes.iter().zip(FIELDS) {
+        let mut w = BitWriter::new(payload);
+        w.set_bit_pos(section * 8 + block + field)?;
+        w.write_bits(u32::from(code & 0x0F), 4)?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,6 +85,33 @@ mod tests {
     #[test]
     fn default_codes_are_the_firmware_default() {
         assert_eq!(default_codes(), [5; 7]);
+        let csv = include_str!("../../../../docs/research/arm-edit-params.csv");
+        let default = |name: &str| -> u8 {
+            csv.lines()
+                .map(|l| l.split(',').collect::<Vec<_>>())
+                .find(|c| c.len() > 6 && c[3] == name)
+                .unwrap_or_else(|| panic!("{name}"))[6]
+                .parse()
+                .unwrap()
+        };
+        for name in ["Edt_Org_kKbZone", "Edt_Pno_kKbZone", "Edt_Syn_kKbZone"] {
+            assert_eq!(default(name), DEFAULT_CODE, "{name}");
+        }
+    }
+
+    #[test]
+    fn written_codes_read_back_and_leave_the_other_bits() {
+        let mut p = vec![0xFFu8; 820];
+        let codes = [0, 1, 2, 3, 4, 5, 10];
+        write_codes(&mut p, &codes).unwrap();
+        assert_eq!(read_codes(&p).unwrap(), codes);
+        let mut same = p.clone();
+        write_codes(&mut same, &codes).unwrap();
+        assert_eq!(same, p);
+        // 7 fields of 4 bits: nothing else moved
+        let cleared: u32 = p.iter().map(|b| b.count_zeros()).sum();
+        let want: u32 = codes.iter().map(|c| 4 - c.count_ones()).sum();
+        assert_eq!(cleared, want);
     }
 
     #[test]

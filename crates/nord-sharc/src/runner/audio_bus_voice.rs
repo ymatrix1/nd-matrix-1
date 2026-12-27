@@ -10,7 +10,7 @@
 //!
 //! * `VERIFIED`: record base `0xC1F96` and record stride `0x36` = the `I2` loads of the stage
 //!   calls in `ORG/core1_sram.bin` (v1.66, bytes `0x24F53E` and `0x24F560`), checked by
-//!   `listing_checks` (`NS4_LLE_DIR`).
+//!   `the_tone_images_hold_the_output_pointer_and_voice_record_words` (`NS4_LLE_DIR`).
 //! * `EMPIRICAL`: the stage output 13 words before the record (4 samples per pass at stage rate
 //!   86,804.69 Hz, every sample in an L/R pair) and 8 channels, recorded runs and listing reading
 //!   (`synth-e2e-oracle` s1, `org-stage-map` s2, `sharc-sys --tap 0xC1F89:8`), no test.
@@ -24,10 +24,12 @@ mod dump;
 use super::audio_bus::Frame;
 use crate::core::Core;
 
-/// First stage output word of channel 0: the record base (VERIFIED) minus 13 (EMPIRICAL), see the
-/// module note.
+/// First stage output word of channel 0: the record base (VERIFIED,
+/// `the_tone_images_hold_the_output_pointer_and_voice_record_words`) minus 13 (EMPIRICAL), see
+/// the module note.
 pub const VOICE_BASE: u32 = 0xC_1F89;
-/// Words between channel records (`0x36`). VERIFIED, see the module note.
+/// Words between channel records (`0x36`). VERIFIED
+/// (`the_tone_images_hold_the_output_pointer_and_voice_record_words`), see the module note.
 pub const VOICE_STRIDE: u32 = 0x36;
 /// Channels of the stage (4 slots, x and y of the SIMD pair). EMPIRICAL (`org-stage-map` s2
 /// listing reading, no test).

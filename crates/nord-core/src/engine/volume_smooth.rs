@@ -8,17 +8,20 @@
 //! (`sharc-fxlive --msg 0xC2893=f1.0 --dump 0xC2892:12`, `docs/research/master-stage-clamp.md`
 //! s8). Passes: 21,701 a second (`docs/research/fx-mod-call-rate.md`).
 //! ASSUMED: a Swell pedal in Volume function writes the same gates (as for its law).
+//! Checked by `tests::the_pole_is_the_gate_units_image_word` (the pole; the oracle state runs are
+//! not repeated).
 
 use super::Stage4Engine;
 use crate::organ::FIRMWARE_FRAME_RATE_HZ;
 
 /// VERIFIED: the coefficient of the CC7 gate units, image word `0x3F7EB851`.
+/// Checked by `tests::the_pole_is_the_gate_units_image_word`.
 const POLE: f32 = f32::from_bits(0x3F7E_B851);
 /// ASSUMED: not a firmware value. -120 dB, far under anything audible. The gain takes the target
 /// once it is this close: an `f32` one-pole would stall just short of
 /// it (or run into subnormals at zero). The test `it_reaches_the_target_after_a_move` pins it.
 const SETTLED: f32 = 1.0e-6;
-/// VERIFIED: DSP frames per FX pass on a piano unit (21,701 passes a second).
+/// EMPIRICAL: DSP frames per FX pass on a piano unit (21,701 passes a second).
 const FRAMES_PER_PASS: f32 = 2.0;
 
 /// One-pole toward the volume gain, stepped once per engine frame.
@@ -87,6 +90,22 @@ mod tests {
             let passes = (frames as f32 / fs) * (FIRMWARE_FRAME_RATE_HZ as f32 / 2.0);
             let want = 1.0 - 0.995f32.powf(passes);
             assert!((got - want).abs() < 1e-3, "{fs}: {got} vs {want}");
+        }
+    }
+
+    /// The coefficient words of the two CC7 gate units (`DM 0xC2892` and `0xC28A1`, words 5 and
+    /// 6) in FX core 1 of the OS update file (`NS4_WAVE_TABLES`; skips without it).
+    #[test]
+    fn the_pole_is_the_gate_units_image_word() {
+        use crate::dsp_image::{self, ldr};
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            eprintln!("NS4_WAVE_TABLES unset: skipping a test that needs the OS update file");
+            return;
+        };
+        let code = dsp_image::bank0_code(std::path::Path::new(path.trim())).unwrap();
+        let sram = ldr::core_sram(dsp_image::image_of(&code, 0).unwrap(), 0).unwrap();
+        for a in [0xC_2897, 0xC_2898, 0xC_28A6, 0xC_28A7] {
+            assert_eq!(ldr::dm_word(&sram, a), POLE.to_bits(), "DM {a:#x}");
         }
     }
 

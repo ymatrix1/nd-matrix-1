@@ -128,6 +128,8 @@ impl SynthLayer {
     ///
     /// VERIFIED (LLE census, `docs/research/sample-pitch-census.md`): the zone word the ARM sends
     /// is that of the key with the layer octave. ASSUMED: the clamp to `0..=127`.
+    /// Checks: `the_layer_octave_picks_the_zone_only_with_the_firmware_law` (zone) and
+    /// `firmware_law_takes_the_entry_of_the_key_with_the_octave` (same key, pitch).
     pub(super) fn sample_key(&self, note: u8, octave: i8) -> u8 {
         if self.sample_pitch_fw {
             (i16::from(note) + 12 * i16::from(octave)).clamp(0, 127) as u8

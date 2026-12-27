@@ -107,6 +107,7 @@ impl Core {
 
     /// Latches the overflow interrupts and sticky bits of the wraps seen by the last instruction.
     /// On SHARC+ the sticky bit is set in both STKYx and STKYy (VERIFIED, same cases).
+    /// Check: `the_sharc_plus_probe_cases_match_the_simulator`.
     pub(super) fn latch_cb_overflow(&mut self) {
         let wraps = self.cb_wrap.replace(0);
         for (bit, sticky, vector) in [(1, CB7S, Event::Cb7i), (2, CB15S, Event::Cb15i)] {

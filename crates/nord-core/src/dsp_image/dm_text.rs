@@ -45,6 +45,7 @@ pub struct Shift {
 ///
 /// VERIFIED: `+0x368` for `0x270000..0x2B6000` (51 ranges), `+0x3A0` from `0x2D8644` on (2 ranges:
 /// `0x442E0C`, `0x444187`).
+/// Checked by `tests::the_v168_shifts_find_the_same_bytes`.
 pub const OS_V168: &[Shift] = &[
     Shift {
         from: 0x27_0000,
@@ -364,5 +365,32 @@ mod tests {
         let (text, words) = dm_image_text_by_hash(&sram(), &code, &KEEP, &delta).unwrap();
         assert_eq!(words, 3);
         assert!(text.contains("M,c27e0,44332211 ddccbbaa"), "{text}");
+    }
+
+    /// Every `A` range of the Bass delta is byte for byte the same in the v1.68 image at the
+    /// [`OS_V168`] offset. Needs both update files (`NS4_OS_UPDATE_166`, `_168`); skips without.
+    #[test]
+    fn the_v168_shifts_find_the_same_bytes() {
+        let (Ok(a), Ok(b)) = (
+            std::env::var("NS4_OS_UPDATE_166"),
+            std::env::var("NS4_OS_UPDATE_168"),
+        ) else {
+            eprintln!("skipped: set NS4_OS_UPDATE_166 and NS4_OS_UPDATE_168");
+            return;
+        };
+        let code = |p: &str| crate::dsp_image::bank0_code(std::path::Path::new(p.trim())).unwrap();
+        let (old, new) = (code(&a), code(&b));
+        let delta = include_str!("../../../../docs/research/data/bass-fw-install-delta.csv");
+        let mut ranges = 0;
+        for line in delta.lines().filter(|l| l.starts_with("A,")) {
+            let f: Vec<&str> = line.split(',').collect();
+            let len = 4 * u32::from_str_radix(f[2], 16).unwrap();
+            let off = u32::from_str_radix(f[3], 16).unwrap();
+            let at = shifted(off, len, OS_V168).unwrap() as usize;
+            let (off, len) = (off as usize, len as usize);
+            assert_eq!(&old[off..off + len], &new[at..at + len], "{line}");
+            ranges += 1;
+        }
+        assert_eq!(ranges, 53);
     }
 }

@@ -9,17 +9,19 @@
 //! soft:V` against `plain:V`.
 
 /// Velocity the soft pedal takes off the struck velocity.
-/// VERIFIED: the rate words of a soft note equal the plain words of velocity - 15 at velocities
+/// EMPIRICAL: the rate words of a soft note equal the plain words of velocity - 15 at velocities
 /// 45, 60, 75, 90, 105 and 120 (ARM run, note 60, Velvet Grand Med 6.1, `soft:V` vs `plain:V`).
+/// Read from ARM runs that print values; no committed check compares them.
 pub const VELOCITY_SHIFT: u8 = 15;
 
 /// Level residual of a soft note against the plain note of `velocity - 15`, in steps of 1/60 octave
 /// (positive = quieter): `(struck velocity, steps)`.
-/// VERIFIED at these six points (mean of the two note voices, note 60): `-60 log2(soft(v) /
+/// EMPIRICAL at these six points (mean of the two note voices, note 60): `-60 log2(soft(v) /
 /// plain(v - 15))` = -7.96, -1.98, +2.02, +3.99, +5.99, +7.99, rounded to whole steps. Below 45
 /// and above 120 the end values are held, ASSUMED (the plain level of velocity 15 and of 112 was
 /// not measured); other notes differ (note 84 at velocity 90 reads 29 steps in total against 42
 /// at note 60), not modelled.
+/// Read from ARM runs that print values; no committed check compares them.
 pub const RESIDUAL_STEPS: [(u8, f32); 6] = [
     (45, -8.0),
     (60, -2.0),

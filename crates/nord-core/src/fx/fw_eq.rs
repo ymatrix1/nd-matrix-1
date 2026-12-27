@@ -232,7 +232,7 @@ pub(super) fn counts_of_db(db: f32) -> f32 {
 }
 
 /// Mid frequency index for the stage: `hint` (the file's exact index) while it still names `hz`,
-/// else the nearest display step ([`freq_index_of_hz`]). VERIFIED (D234): the file index is the
+/// else the nearest display step ([`freq_index_of_hz`]). EMPIRICAL (D234, recorded recall): the file index is the
 /// `kAmpMidFreq` cell the firmware recalls; Hz alone cannot tell the repeated display steps apart.
 pub(super) fn freq_index(hz: f32, hint: Option<u8>) -> f32 {
     match hint {

@@ -30,7 +30,8 @@ use crate::engine::TonewheelMode;
 /// Ticks of 24 kHz between two runs of the routine (10 ms).
 ///
 /// VERIFIED (run): the gaps between the ARM's runs have the common divisor 240
-/// (`tools/arm_bass_alloc_oracle.py --leak --mode 1 --seeds 1 --events 80`, `period_report`).
+/// (`tools/arm_bass_alloc_oracle.py --golden --leak --mode 1`; the run ticks are pinned in
+/// `tests::the_period_is_the_common_divisor_of_the_arm_run_ticks`).
 /// ASSUMED: the phase (runs at multiples of 240 of our clock).
 pub(super) const PERIOD: u64 = 240;
 /// First destination wheel.
@@ -175,6 +176,23 @@ mod tests {
         l.set_mode(TonewheelMode::Clean);
         assert_eq!(run(&mut l, &sums()), vec![(24, 1 << 14), (25, 0)]);
         assert_eq!(l.of(0, 25), 0);
+    }
+
+    /// The ticks of the ARM's leakage runs in `tools/arm_bass_alloc_oracle.py --golden --leak
+    /// --mode 1` (OS v1.66), relative to the first: their common divisor is the period.
+    #[test]
+    fn the_period_is_the_common_divisor_of_the_arm_run_ticks() {
+        const RUNS: [u64; 20] = [
+            0, 240, 480, 720, 1200, 1440, 1680, 1920, 2400, 2640, 2880, 3120, 3600, 3840, 4080,
+            4320, 4800, 5040, 5280, 5520,
+        ];
+        let gcd = |mut a: u64, mut b: u64| {
+            while b != 0 {
+                (a, b) = (b, a % b);
+            }
+            a
+        };
+        assert_eq!(RUNS.into_iter().fold(0, gcd), PERIOD);
     }
 
     #[test]

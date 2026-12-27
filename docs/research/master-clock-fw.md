@@ -24,6 +24,24 @@ Run 2026-12-26: `keyboard sync: 96 cases, 0 differ`, `external clock: 730 clocks
 | The clock handler sets those flags when it follows a clock | VERIFIED (run) |
 | A note held by a pedal moves the kept position to the pedal release | ASSUMED (the caller of the hook was not traced) |
 
+## What a `Hard` restart reaches (2026-12-27)
+
+`tools/arm_master_restart.py`, programs `Calling Whl` (synced LFO) and `Smooth Lead`, Synth A patched to an Up arpeggio from the Master Clock.
+
+| Fact | Status |
+|---|---|
+| The restart (`0xC0243F54`) calls `0xC023C690` on the master phase object and resets the objects registered there: the three arpeggiator pattern players and nothing else (`+0xEC` holds none) | VERIFIED (run: `listeners`; listing) |
+| Against sync Off, a first key adds three DSP messages that move the PNO position word to a fresh one (`0xB0162`, `0xB0166`, `0xB0167`). `Calling Whl` also differs in one PNO core 2 word, `0xC1DCD`, whose role is not identified | VERIFIED (run: `messages`) |
+| Nothing is sent to the synth chips or to the FX chip: no LFO and no delay is restarted | VERIFIED (run), for these two programs |
+| The arpeggio takes its first step at the key (0.08 to 0.38 ms after it); with sync Off it joins the running grid (6 to 88 ms) | VERIFIED (run; the fed position is restarted with the firmware's call, as the DSP word is ASSUMED to) |
+
+```bash
+uv run --with unicorn --with capstone --with pillow python tools/arm_master_restart.py target/fw_unpacked/bank0_CODE.bin \
+    target/fw_unpacked/bank0_SRAM.bin --eeprom target/oled/eeprom.bin --program CallingWhl.ns4p
+```
+
+The engine ports the arpeggiator part under the same opt-in as the clock word (`SynthLayer::master_clock_restarted`): a layer whose arpeggiator or Gate runs from the Master Clock goes to step 0; LFOs are left alone. The FX stages that read the position word (PUMP, the clocked Mod 1 types) follow the word itself.
+
 ## External clock tempo (`0xC023D914`)
 
 Intervals are in ticks of the 24 kHz counter; BPM = `60000 / average`.

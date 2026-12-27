@@ -54,7 +54,8 @@ pub fn aligned_null_db(a: &[f32], b: &[f32]) -> f64 {
 
 /// Frames of the compressor's block: `fw_compressor` measures one peak per 4 stereo frames and
 /// steps the gain per block, so it is not shift invariant for shifts that are not multiples of 4.
-/// VERIFIED: `fw_compressor.rs` module doc (oracle `sharc-fx`, 2,100 scenarios).
+/// VERIFIED: `fw_compressor.rs` module doc (oracle `sharc-fx`, 2,100 scenarios,
+/// `tools/fx_routine_models.py`; golden vector `matches_the_oracle_golden_vector_over_six_blocks`).
 const COMP_BLOCK: usize = 4;
 
 /// Best [`aligned_null_db`] of `y` against the model of `case`, rendered from `x` delayed by 0 to

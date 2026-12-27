@@ -89,7 +89,9 @@ impl Core {
             // VERIFIED: set by float ALU ops (`simd_measured.rs`, ASTAT after FADD/FSUB/FAVG and the
             // float dual forms) and untouched by the multiplier. VERIFIED (`core_measured.rs`, AF preset to 1
             // before each op): a fixed-point ALU op (14 forms) clears it; a multiply, a shift and a
-            // NOP leave it.
+            // NOP leave it. Checks:
+            // `model_runs_the_simd_probe_like_the_simulator`,
+            // `model_runs_the_core_probe_like_the_simulator`.
             let af = u32::from(is_float_alu) << 10;
             self.sys.astat_extra[0] = self.sys.astat_extra[0] & !(1 << 10) | af;
         }

@@ -8,7 +8,10 @@ word "exists" when a data or zero-fill block of the loader stream covers it:
 * FX, PNO, ORG (`tools/ns4_dsp_ldr.py`): DM word `w` is byte `0x28000000 + 4 w` of core 1 or
   `0x28800000 + 4 w` of core 2; a store into the L2 window is data word `byte >> 2`, checked
   against the blocks of both core sections;
-* SY, SMP (`tools/ns4_dsp_raw.py`): data and zero-fill blocks carry DM word addresses.
+* SY, SMP (`tools/ns4_dsp_raw.py`): data and zero-fill blocks carry DM word addresses. The
+  first word of a pair is `[opcode:4 | address:28]` (`docs/research/sy-smp-audio.md` s2): a
+  non-zero opcode calls a handler and names no word, and opcode 0 at `0x04000000` or above is a
+  store into an external bank, which no image holds. Both are counted, not checked.
 
     python tools/lle_msg_words.py --images .reference/dsp MSGDIR [MSGDIR ...]
     python tools/lle_msg_words.py --images .reference/dsp --matrix MSGDIR [MSGDIR ...]
@@ -47,6 +50,17 @@ L2_WORDS = range(0x2000_0000 >> 2, 0x2800_0000 >> 2)
 MSG = re.compile(r"--msg \d+:(0x[0-9a-fA-F]+)=")
 
 Spans = list[tuple[int, int]]
+
+#: First external bank of the SY and SMP address field. VERIFIED: `periph/smpflash.rs` `BANK1`.
+EXTERNAL_BASE = 0x0400_0000
+ADDRESS_MASK = 0x0FFF_FFFF
+
+
+def split_pair_words(words: set[int]) -> tuple[set[int], set[int], set[int]]:
+    """SY / SMP first words as `(internal DM words, external stores, commands)`."""
+    commands = {x for x in words if x >> 28}
+    external = {x for x in words - commands if x & ADDRESS_MASK >= EXTERNAL_BASE}
+    return words - commands - external, external, commands
 
 
 def raw_spans(blocks: list[raw.Block]) -> Spans:
@@ -100,12 +114,17 @@ def message_words(text: str) -> list[int]:
     return [int(m, 16) for m in MSG.findall(text)]
 
 
+def checked(node: str, words: set[int]) -> set[int]:
+    """The words of `node`'s messages that have to exist in its image."""
+    return split_pair_words(words)[0] if NODES[node][1] is None else words
+
+
 def matrix(words: dict[str, set[int]], spans: dict[str, tuple[Spans, Spans]]) -> list[str]:
     """One row per node with messages: its words outside each node's image."""
     rows = ["words\\image " + " ".join(f"{n:>6}" for n in spans)]
     for node, got in words.items():
         if got:
-            cells = " ".join(f"{len(outside(got, *s)):6}" for s in spans.values())
+            cells = " ".join(f"{len(outside(checked(node, got), *s)):6}" for s in spans.values())
             rows.append(f"{node:11} {cells}")
     return rows
 
@@ -133,11 +152,15 @@ def main(argv: list[str] | None = None) -> int:
         if not words:
             print(f"{node:5} {count:9} {0:6} {0:8}")
             continue
-        miss = outside(words, *spans[node])
+        miss = outside(checked(node, words), *spans[node])
         total += count
         bad += len(miss)
         shown = " ".join(f"0x{w:x}" for w in miss[:12])
         print(f"{node:5} {count:9} {len(words):6} {len(miss):8}  {shown}".rstrip())
+        if NODES[node][1] is None:
+            _, external, commands = split_pair_words(words)
+            ops = sorted({x >> 28 for x in commands})
+            print(f"      external stores {len(external)}, commands {len(commands)} opcodes {ops}")
     if total == 0:
         print("no messages found")
         return 2

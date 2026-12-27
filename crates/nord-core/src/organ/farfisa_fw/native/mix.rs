@@ -11,11 +11,13 @@
 //! Provenance (every address and the structure): VERIFIED against the oracle, the whole DM window
 //! after every call is equal (`native::tests`); the coefficient values are the user's own image
 //! words, nothing is stored here.
+//! Check: `native_equals_the_interpreter_on_random_keys_tabs_and_tables`.
 
 use super::lane::{add, add2, bc, lane_sum, mul, mul2, pass2, sub, sub2, Win, F, P};
 
 /// The `0.998` constant of the DC blocking steps (`0x3F7F6944`, an image word read from the
 /// routine's literal; VERIFIED: equals the 32 bit float of the oracle trace).
+/// Check: `native_equals_the_interpreter_on_the_oracle_goldens` (needs the OS file).
 const DC: F = (f32::from_bits(0x3F7F_6944) as f64).to_bits();
 
 /// What the mixing section hands to the rest: `m1` the two lane sums of the first two matrix

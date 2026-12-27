@@ -7,6 +7,7 @@ use std::f64::consts::PI;
 
 /// Window half-width in samples. VERIFIED: free fit gives 6.00001; the edge `d = +6` (tap 11,
 /// phase 0) is non-zero, so the support is `|d| <= 6`.
+/// Checked by `tests::the_model_is_the_whole_firmware_table`.
 const HALF_WIDTH: f64 = 6.0;
 /// Kaiser shape parameter. VERIFIED: `SY1SY2` image offset `0x76A8`, free fit 8.50002, golden-section
 /// fit 8.5000, model max error 5.9e-8 (one float32 ulp) over all 18,432 values, checked by
@@ -57,7 +58,8 @@ mod tests {
 
     /// Values read from the firmware table (v1.66 `SY1SY2` image): (kernel, tap, phase, value),
     /// six decimals as printed by `tools/ns4_synth_kernels.py`.
-    const FIRMWARE_GOLDEN: [(usize, usize, usize, f32); 9] = [
+    const FIRMWARE_GOLDEN: [(usize, usize, usize, f32); 10] = [
+        (0, 11, 0, 0.000067),
         (0, 5, 64, 0.874082),
         (0, 5, 128, 0.555968),
         (0, 6, 64, 0.189363),
@@ -119,7 +121,7 @@ mod tests {
 
     #[test]
     fn kernels_are_mirror_symmetric() {
-        // VERIFIED in firmware: h[t][p] = h[11 - t][256 - p], bit exact; the model agrees to 1 ulp.
+        // EMPIRICAL in firmware: h[t][p] = h[11 - t][256 - p], bit exact; the model agrees to 1 ulp.
         for fc in CUTOFFS {
             for tap in 0..TAPS {
                 for phase in 1..PHASES {
@@ -143,5 +145,27 @@ mod tests {
             })
             .count();
         assert!(differing > 100, "{differing}");
+    }
+
+    /// All 6 x 12 x 256 values of the v1.66 `SY1SY2` image at offset `0x76A8`. Skips without the
+    /// update file.
+    #[test]
+    fn the_model_is_the_whole_firmware_table() {
+        use crate::dsp_image::{self, test_matrix::with_v166_code};
+        with_v166_code(|code| {
+            let sy = dsp_image::image_of(code, 3).expect("SY1SY2");
+            let mut at = 0x76A8;
+            let mut worst = 0.0f32;
+            for fc in CUTOFFS {
+                for tap in 0..TAPS {
+                    for phase in 0..PHASES {
+                        let fw = f32::from_le_bytes(sy[at..at + 4].try_into().unwrap());
+                        worst = worst.max((kernel_value(fc, tap, phase) - fw).abs());
+                        at += 4;
+                    }
+                }
+            }
+            assert!(worst < 6.0e-8, "max error {worst:e}");
+        });
     }
 }

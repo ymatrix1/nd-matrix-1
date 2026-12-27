@@ -2,12 +2,12 @@
 
 use super::SettingsEdit;
 use nord_core::engine::{
-    foot_switch_b_func, ControlFunc, FootSwitchFunc, RightPedal, RotorFunc, Stage4Engine,
-    SustainPedalType, SwellFunc, TripleFunc, TriplePedal, TripleUnit,
+    foot_switch_b_func, ControlFunc, ControlPedalType, FootSwitchFunc, RightPedal, RotorFunc,
+    Stage4Engine, SustainPedalType, SwellFunc, TripleFunc, TriplePedal, TripleUnit,
 };
 
 /// Function order of the Left / Middle choice lists after their first entry (Una Corda /
-/// Sostenuto): Panel Assigned .. Control. VERIFIED against `menus/pedal.rs` (`LEFT`, `MIDDLE`),
+/// Sostenuto): Panel Assigned .. Control. EMPIRICAL against `menus/pedal.rs` (`LEFT`, `MIDDLE`),
 /// checked by `triple_pedal_choices_cover_the_whole_list`.
 const TRIPLE_TAIL: [TripleFunc; 11] = [
     TripleFunc::PanelAssigned,
@@ -60,6 +60,7 @@ pub(super) fn apply(e: &SettingsEdit, engine: &mut Stage4Engine) -> bool {
                 ControlFunc::Control
             }
         }
+        "pedal.1.ctrl_type" => p.control_type = ControlPedalType::from_index(idx),
         "pedal.1.ctrl_gain" => p.control_gain = e.float().clamp(1.0, 10.0),
         "pedal.2.swell_func" => {
             p.swell_func = match idx {
@@ -122,6 +123,15 @@ pub(super) fn apply(e: &SettingsEdit, engine: &mut Stage4Engine) -> bool {
 mod tests {
     use super::*;
     use nord_panel::menus::{find_item, ItemKind, Value};
+
+    #[test]
+    fn control_pedal_type_reaches_the_engine() {
+        let mut e = Stage4Engine::new(44_100.0);
+        run("pedal.1.ctrl_type", Value::Index(5), &mut e);
+        assert_eq!(e.pedals.control_type, ControlPedalType::NordSp2);
+        run("pedal.1.ctrl_type", Value::Index(0), &mut e);
+        assert_eq!(e.pedals.control_type, ControlPedalType::NordEp);
+    }
 
     fn run(id: &'static str, value: Value, e: &mut Stage4Engine) {
         assert!(SettingsEdit { id, value }.apply(e), "{id} not handled");

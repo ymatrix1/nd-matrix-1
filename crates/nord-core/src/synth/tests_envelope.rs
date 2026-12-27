@@ -202,7 +202,8 @@ fn fw_pitch_vel_semitones(velocity: u8) -> f32 {
 #[test]
 fn fw_pitch_velocity_scales_by_g_over_128_like_the_oracle() {
     // VERIFIED (D222): oracle Wooden Queen, key byte g 0 / 16 / 32 / 64 / 98 / 127 gives
-    // 0 / 2.76 / 5.52 / 11.03 / 16.9 / 22.07 st = `22.07 G / 128` (G = 128 at g = 127).
+    // 0 / 2.76 / 5.52 / 11.03 / 16.9 / 22.07 st = `22.07 G / 128` (G = 128 at g = 127). The
+    // render path is checked against that series in `rendered_pitch_velocity_follows_the_oracle_series`.
     let top = fw_pitch_vel_semitones(127);
     assert!(top > 1.0);
     let g = |vel: u8| {
@@ -262,6 +263,76 @@ fn a_short_decay_fades_within_one_arpeggio_step() {
         assert!(
             got.iter().zip(expect).all(|(g, e)| (g - e).abs() < 1.5),
             "settled {settled}, fw_adr_law {fw_adr_law}: {got:?}"
+        );
+    }
+}
+
+/// Pitch in semitones of a rendered sine over 0.1 to 0.6 s of a held note (rising zero crossings).
+fn rendered_env_pitch_semitones(velocity: u8, env_amount: f32) -> f32 {
+    let mut s = SynthLayer::legacy(48_000.0);
+    s.waveform = crate::synth_types::VaWaveform::Sine;
+    s.filter_on = false;
+    s.sustain_level = 1.0;
+    s.osc_env_to_pitch = true;
+    s.osc_env_velocity = true;
+    s.osc_env_amount = env_amount;
+    s.osc_env_fw_pitch = true;
+    s.osc_env_attack_sec = 0.0005;
+    s.osc_env_decay_sec = 60.0;
+    s.note_on(60, velocity);
+    let x: Vec<f32> = (0..28_800).map(|_| s.render_frame()[0]).collect();
+    let cross: Vec<f32> = (4_801..x.len())
+        .filter(|&i| x[i - 1] < 0.0 && x[i] >= 0.0)
+        .map(|i| i as f32 - x[i] / (x[i] - x[i - 1]))
+        .collect();
+    let period = (cross[cross.len() - 1] - cross[0]) / (cross.len() - 1) as f32;
+    12.0 * (48_000.0 / period / 261.625_56).log2()
+}
+
+/// The rendered pitch against the oracle series of `python tools/synth_osc_env_pitch.py velocity`
+/// (capture of Wooden Queen with `kOscEnvVel` patched on, re-run 2026-12-26).
+#[test]
+fn rendered_pitch_velocity_follows_the_oracle_series() {
+    let full = rendered_env_pitch_semitones(127, 0.5);
+    assert!(full > 5.0, "{full}");
+    for (g, oracle_st) in [(16u8, 2.76f32), (32, 5.517), (98, 16.896)] {
+        let velocity = (1..=127u8)
+            .find(|&v| crate::synth::key_velocity::key_velocity_g(v) == g)
+            .unwrap();
+        let got = rendered_env_pitch_semitones(velocity, 0.5) / full;
+        let want = oracle_st / 22.067;
+        assert!((got - want).abs() < 0.01, "g {g}: {got} vs {want}");
+    }
+}
+
+/// Per pass `a` of the osc envelope decay on the full machine (`lle_engine_run --probe
+/// pno2:0xC0DEC:4`, words `0x3F7FF2D0` and `0x3F7FCFC6`, threshold `0x36B70000`): the engine
+/// level after half a second is `a^passes`, with no stop at 0.5.
+#[test]
+fn osc_envelope_decay_matches_the_full_machine_words() {
+    for (decay_sec, a) in [(1.05f32, 0x3F7F_F2D0u32), (0.288, 0x3F7F_CFC6)] {
+        let mut s = SynthLayer::new(48_000.0);
+        s.osc_env_to_pitch = true;
+        s.osc_env_fw_pitch = true;
+        s.settled_rates = true;
+        s.osc_env_amount = 0.5;
+        s.osc_env_attack_sec = 0.0005;
+        s.osc_env_decay_sec = decay_sec;
+        s.note_on(36, 100);
+        let level = |s: &mut SynthLayer, n: u32| {
+            for _ in 0..n {
+                s.render_frame();
+            }
+            s.voices.iter().find(|v| v.active).unwrap().oenv
+        };
+        let early = level(&mut s, 2_400);
+        let late = level(&mut s, 12_000);
+        let passes = 12_000.0 / 48_000.0 * f64::from(crate::synth::SY_FRAME_RATE_HZ) / 2.0;
+        let want = f64::from(f32::from_bits(a)).powf(passes);
+        let got = f64::from(late / early);
+        assert!(
+            (got / want - 1.0).abs() < 0.02,
+            "{decay_sec}: {got} vs {want}"
         );
     }
 }

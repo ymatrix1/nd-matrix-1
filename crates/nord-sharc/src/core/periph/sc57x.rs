@@ -11,7 +11,7 @@ use super::Bus;
 use std::collections::HashMap;
 
 pub const SEC_VECTOR: u8 = 15;
-/// EMPIRICAL (restore VERIFIED with a test against the CCES header): `ADI_TRU0_BASE` and
+/// EMPIRICAL (to upgrade with a test against the CCES header): `ADI_TRU0_BASE` and
 /// `REG_TRU0_SSR0` of CCES 2.12.1 `ADSP_21571.h`; the slave select registers
 /// are consecutive words (`SSRn` at `+4n`). Channel bases, TRU master/slave ids and SEC ids below are
 /// checked against the header in `docs/research/periph-header-check.md`.

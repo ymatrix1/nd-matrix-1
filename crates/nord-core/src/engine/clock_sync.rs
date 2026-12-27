@@ -1,11 +1,11 @@
 //! `Edt_Com_kMasterClockKbdSync`: the firmware restarts the Master Clock position word on a key.
 //!
-//! VERIFIED (LLE, `tools/lle_pump_clock.py`, `docs/research/pump-clock-boot-pools.md`): with the
+//! EMPIRICAL (LLE, `tools/lle_pump_clock.py`, `docs/research/pump-clock-boot-pools.md`): with the
 //! stored value 2 the ARM zeroes the idle PNO position word and moves the live pointer to it on the
 //! first key after all keys were released; a key pressed while another is held does not, and the
 //! values 0 and 1 did not restart on a key at the start of a run. A released key that the sustain pedal holds (CC64 64 or 127
 //! until 0) counts as held, so does a key that sostenuto captured; a pedal that holds nothing does
-//! not block the restart (VERIFIED, ARM runs, `docs/research/pump-clock-boot-pools.md` s4).
+//! not block the restart (EMPIRICAL, ARM runs, `docs/research/pump-clock-boot-pools.md` s4).
 //! ASSUMED: the layer's SUSTPED does not matter, and a key that no layer receives does not count.
 //! The switch stays opt-in for these two.
 //!
@@ -18,8 +18,10 @@ use super::Stage4Engine;
 use crate::midi_clock::{CLOCK_BPM_MAX, CLOCK_BPM_MIN};
 
 /// The stored value `Soft`. VERIFIED (module note).
+/// Checked by `tools/arm_master_clock.py`.
 const SOFT: u8 = 1;
 /// The stored value `Hard`, which restarts the clock. VERIFIED (module note).
+/// Checked by `tools/arm_master_clock.py`.
 const RESTART: u8 = 2;
 /// One beat of the position word (32 beats in 24 bits). VERIFIED: the compare of the ARM `Soft`
 /// branch, `tools/arm_master_clock.py`.
@@ -126,10 +128,17 @@ impl Stage4Engine {
         }
     }
 
-    /// Restarts the PUMP clock word of every chain (`FirmwareFx::pump_clock_kbd_restart`).
+    /// Restarts the Master Clock position under `--pump-clock-kbd-restart`
+    /// (`FirmwareFx::pump_clock_kbd_restart`): the clock word of every FX chain and the
+    /// arpeggiators that run from it.
     pub(super) fn restart_master_clock(&mut self) {
         for fx in self.fx_chains.iter_mut() {
             fx.restart_pump_clock();
+        }
+        if self.fx_chains[0].firmware_fx.pump_clock_kbd_restart {
+            for layer in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c] {
+                layer.master_clock_restarted();
+            }
         }
     }
 }
@@ -345,5 +354,42 @@ mod tests {
         e.clock_kbd_sync = 0;
         e.swap_state(&mut state, crate::engine::StateMask::PROGRAM);
         assert_eq!(e.clock_kbd_sync, 2);
+    }
+
+    /// Frames until the master-clocked arpeggio of Synth A sounds its first note, when the key
+    /// comes half way through a step.
+    fn first_arp_note(value: u8, switch: bool, synced: bool) -> usize {
+        let mut e = engine(value, switch);
+        e.synth_a.arp_mode = crate::synth::ArpMode::Up;
+        e.synth_a.set_arp_step_law(true);
+        e.synth_a.perf.arp_clock_sync = synced;
+        let step = e.synth_a.arp_step_seconds();
+        for _ in 0..(step * 48_000.0 * 1.5) as usize {
+            e.render_frame();
+        }
+        key(&mut e, 60, true);
+        (0..96_000)
+            .find(|_| {
+                e.render_frame();
+                e.synth_a.active_voices().any(|(_, _, gate, _)| gate)
+            })
+            .expect("the arpeggio plays")
+    }
+
+    #[test]
+    fn a_hard_restart_plays_a_master_clocked_arpeggio_at_once() {
+        assert!(first_arp_note(RESTART, true, true) <= 1);
+        // the running grid is joined without the switch, with sync off, or on the layer's own clock
+        assert!(first_arp_note(RESTART, false, true) > 100);
+        assert!(first_arp_note(0, true, true) > 100);
+        assert!(first_arp_note(RESTART, true, false) > 100);
+    }
+
+    #[test]
+    fn the_restart_leaves_the_lfo_clock_alone() {
+        let mut s = crate::synth::SynthLayer::new(48_000.0);
+        s.perf.lfo_clock_sync = true;
+        s.master_clock_restarted();
+        assert!(!s.take_clock_reset());
     }
 }

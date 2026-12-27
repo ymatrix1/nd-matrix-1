@@ -17,7 +17,8 @@ use std::collections::HashMap;
 use std::fs::File;
 
 /// VERIFIED: hardware audio rate the LLE host frames run at (`docs/research/lle-fx-routing.md`,
-/// `lle-program-reverb.md`), here only so both WAVs share a time axis.
+/// `lle-program-reverb.md`; checked by `tests::the_host_rate_is_the_firmware_frame_rate` and
+/// `tools/tests/test_audio_clock_firmware.py`), here only so both WAVs share a time axis.
 const RATE: f32 = 43_402.34;
 
 /// The engine options: the default, changed by the switches named on the command line.
@@ -116,5 +117,11 @@ mod tests {
     fn seconds_map_to_host_frames() {
         assert_eq!(at(0.0), 0);
         assert_eq!(at(1.0), 43_402);
+    }
+
+    #[test]
+    fn the_host_rate_is_the_firmware_frame_rate() {
+        // the literal is the rate rounded to two decimals
+        assert!((f64::from(RATE) - nord_sharc::audio_clock::FRAME_RATE_HZ).abs() < 0.01);
     }
 }

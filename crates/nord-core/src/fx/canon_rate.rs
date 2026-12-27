@@ -23,6 +23,8 @@
 //!   and moving every stage to it is one constant here but a change of every 48 kHz render, so it
 //!   needs its own decision (D22). Kernel shape ASSUMED, checked by the tests below (flat to
 //!   16 kHz within 0.05 dB, rate independence of a per-frame one-pole).
+//!
+//! Check: `the_sample_rate_is_the_samples_per_millisecond_of_the_capture` (the frame rate).
 
 use std::sync::Arc;
 
@@ -159,6 +161,16 @@ impl CanonRate {
         Self {
             down: Stream::new(down),
             up: Stream::new(up),
+        }
+    }
+
+    /// Clears the stream state: the converter is as [`CanonRate::between`] built it. No
+    /// allocation or lock.
+    pub(super) fn reset(&mut self) {
+        for s in [&mut self.down, &mut self.up] {
+            s.ring = [[0.0; 2]; RING];
+            s.n_in = 0;
+            s.n_out = 0;
         }
     }
 

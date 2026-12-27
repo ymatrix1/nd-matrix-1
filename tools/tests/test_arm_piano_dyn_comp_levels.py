@@ -2,6 +2,7 @@ import struct
 from types import SimpleNamespace as W
 
 import arm_piano_dyn_comp_levels as dc
+import pytest
 
 
 def test_setting_byte_and_level_words():
@@ -14,3 +15,10 @@ def test_setting_byte_and_level_words():
         W(record=-1, field=0, word=half),
     ]
     assert dc.levels(writes) == [1 << 22]
+
+
+def test_parse_velocities_reads_the_list_and_refuses_out_of_range() -> None:
+    assert dc.parse_velocities("1,40,127") == (1, 40, 127)
+    for bad in ("0", "128"):
+        with pytest.raises(ValueError, match="1..127"):
+            dc.parse_velocities(bad)

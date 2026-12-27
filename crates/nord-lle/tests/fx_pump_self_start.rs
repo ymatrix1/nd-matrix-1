@@ -21,12 +21,15 @@ use std::path::{Path, PathBuf};
 
 /// VERIFIED (disassembly, `docs/research/lle-fx-stage-install.md` s1): the three writers of
 /// word 0 of a stage record, v1.66.
+/// Checked by `the_arm_starts_its_pump_and_only_the_empty_pools_keep_the_stages_unwritten`.
 const WRITERS: [u32; 3] = [0xC021_D928, 0xC021_DA80, 0xC021_DC14];
 /// VERIFIED (disassembly, `docs/research/fx-enable-gating.md` s1): the pump command setter
 /// `(pump, task, on)`, v1.66.
+/// Checked by `the_arm_starts_its_pump_and_only_the_empty_pools_keep_the_stages_unwritten`.
 const SETTER: u32 = 0xC021_EB80;
 /// VERIFIED (`docs/research/arm-edit-params.csv`): `Edt_Effects_kAmpEnable`, `kRvbEnable`,
 /// `kRvbType`.
+/// Checked by `the_arm_starts_its_pump_and_only_the_empty_pools_keep_the_stages_unwritten`.
 const AMP_ENABLE: u32 = 0x19E;
 const RVB_ENABLE: u32 = 0x1B8;
 const RVB_TYPE: u32 = 0x1BA;
@@ -35,12 +38,14 @@ const RVB_TYPE: u32 = 0x1BA;
 /// `0xC2F4A` (`docs/research/b3-leslie-pump-install.md` s1) and the FX end `0xB6520`
 /// (`docs/research/lle-fx-stage-install.md` s1). ASSUMED: the PNO end `0xC3040`, a margin above
 /// its 18 rows.
+/// Checked by `the_arm_starts_its_pump_and_only_the_empty_pools_keep_the_stages_unwritten`.
 const STAGES: [(u8, std::ops::Range<u32>); 2] = [(0, 0xB63EE..0xB6520), (1, 0xC2F4A..0xC3040)];
 /// ASSUMED: ARM ticks long enough for the boot recall, a program change or an edit to settle.
 const SETTLE: u64 = 1500;
 
 /// Cumulative `(pump entries, stage writer entries, setter entries)` after each step of
-/// [`STEPS`]. VERIFIED by this test on v1.66; `docs/research/lle-fx-pump-start.md` s2.
+/// [`STEPS`]. VERIFIED by
+/// `the_arm_starts_its_pump_and_only_the_empty_pools_keep_the_stages_unwritten` on v1.66; `docs/research/lle-fx-pump-start.md` s2.
 type Table = [(u64, u64, u64); 8];
 const STEPS: [&str; 8] = [
     "boot",
@@ -117,6 +122,13 @@ impl Run {
         let im = images.arm.as_ref().expect("ARM images");
         let dm = nord_lle::boot_pools::pool_dm(images);
         let arm = Arm0::boot_with(&im.code, &im.sram, im.eeprom.as_deref(), |m| {
+            for pc in WRITERS.into_iter().chain([SETTER]) {
+                assert_eq!(
+                    m.read32(pc) >> 16,
+                    0xE92D,
+                    "{pc:#x}: a function entry (`push`)"
+                );
+            }
             for pc in WRITERS.into_iter().chain([PUMP_FN, SETTER]) {
                 m.add_hook(pc, Hook::Count);
             }
@@ -174,6 +186,19 @@ impl Run {
     /// Posts into the stage window of each chip of [`STAGES`]; the ARM's `word1` is a DSP byte
     /// address (`0x2800_0000 + 4 * DM word`, bit 23 = core 2).
     fn stage_posts(&self) -> [usize; 2] {
+        for (comm, window) in STAGES {
+            // the lowest post of a served boot is the two words under the first row
+            let low = self
+                .msgs
+                .iter()
+                .filter(|m| m.comm == comm)
+                .map(|m| (m.word1.wrapping_sub(0x2800_0000) / 4) & 0x1F_FFFF)
+                .filter(|w| (window.start - 0x40..window.end).contains(w))
+                .min();
+            if let Some(low) = low {
+                assert_eq!(low, window.start - 2, "comm {comm}");
+            }
+        }
         STAGES.map(|(comm, window)| {
             self.msgs
                 .iter()

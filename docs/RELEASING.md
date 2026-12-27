@@ -50,7 +50,7 @@ Releases before this rename shipped `nord-plugin.clap` / `nord-plugin.vst3`. Upg
 The standalone plugin host binary was `nord-plugin-standalone` and is now `nd-matrix-1-standalone` (`ns4-b9rn`; the Cargo `[[bin]]` name in `crates/nord-plugin/Cargo.toml`, `STANDALONE_BIN` in `tools/release_package.py`). The Windows installer deletes the old `{app}\nord-plugin-standalone.exe`; `.deb` upgrades drop it through dpkg; the macOS `.pkg` and portable archives leave a stale copy in place that users delete by hand.
 `tools/release_verify.py` fails any archive whose name, top folder, or any shipped file, folder or bundle starts with the vendor trademark `nord-` (`ns4-9wq1`).
 
-Builds are unsigned (no Authenticode, no Apple notarization). The macOS README explains `xattr -dr com.apple.quarantine`.
+Windows and Linux builds are unsigned (no Authenticode). macOS builds are unsigned unless the signing secrets are set ([macOS signing and notarization](#macos-signing-and-notarization)). The macOS README explains `xattr -dr com.apple.quarantine`.
 The plugin is not verified in any DAW; every archive README and the release body say so. Remove that wording only
 after [HOST_COMPATIBILITY.md](HOST_COMPATIBILITY.md) records real host tests.
 
@@ -80,7 +80,7 @@ A tag with a hyphen is published as a GitHub pre-release.
 ## Pre-release checklist
 
 - [ ] Version bumped in both files above, `Cargo.lock` updated, merged to `main` through a PR.
-- [ ] CI is green on that exact `main` commit (Linux, Windows, Python job; macOS runs there only when the build can have changed). If the macOS jobs were skipped on that commit, run CI by hand on `main` (Actions, CI, Run workflow), check that the run's commit is the one you will tag (if `main` has moved, run it on a temporary branch at that commit) and wait for them: the release workflow does not wait for the tag CI, so it can publish before macOS has been tested. The release workflow does not repeat the test suite; CI also runs on `v*` tags and skips only the jobs that already passed on `main` for that commit.
+- [ ] CI is green on that exact `main` commit (Linux, Windows, Python job; macOS runs there only when the build can have changed). If the macOS jobs were skipped on that commit, or its run was cancelled because a newer push arrived while it was pending, run CI by hand on `main` (Actions, CI, Run workflow), check that the run's commit is the one you will tag (if `main` has moved, run it on a temporary branch at that commit) and wait for them: the release workflow does not wait for the tag CI, so it can publish before macOS has been tested. The release workflow does not repeat the test suite; CI also runs on `v*` tags and skips only the jobs that already passed on `main` for that commit.
 - [ ] Checks from `AGENTS.md` pass locally if the bump touched anything besides the version.
 - [ ] `python tools/check_licenses.py` passes (CI job `licenses`): no copyleft crate in the shipped `nord-plugin` tree, so the binaries can be distributed under PolyForm Noncommercial 1.0.0. The VST3 wrapper uses the MIT or Apache-2.0 `vst3` crate; bundling needs no extra tool (`cargo xtask bundle` as before, no libclang or VST3 SDK).
 - [ ] Dry run is green (next section) and the artifacts were downloaded and inspected at least once for this release.
@@ -125,6 +125,37 @@ not from a crate license, and does not change the output or the exit code.
 
 Each build job runs `tools/pgo_release.py` before it builds, so every released binary (CLI, GUI, standalone, CLAP, VST3) is compiled with `-Cprofile-use` ([research](research/release-lto-pgo.md)). The training runs synthetic programs only; the profile is made per job and per target and is never committed. It needs `rustup component add llvm-tools`. When a `cargo build -p <package>` step is added to `release.yml`, add the package to `GRAPHS` in the script (a test fails otherwise): a build with another dependency selection silently ignores the profile.
 
+## macOS signing and notarization
+
+Off until the repository has all seven secrets (Settings, Secrets and variables, Actions). With none, the release is built as before. With only some, the macOS job fails.
+
+| Secret | Value |
+|---|---|
+| `MACOS_CERT_APPLICATION_P12` | base64 of the "Developer ID Application" certificate with its private key (`.p12`) |
+| `MACOS_CERT_APPLICATION_PASSWORD` | export password of that `.p12` |
+| `MACOS_CERT_INSTALLER_P12` | base64 of the "Developer ID Installer" certificate with its private key (`.p12`) |
+| `MACOS_CERT_INSTALLER_PASSWORD` | export password of that `.p12` |
+| `APPLE_API_KEY_P8` | base64 of the App Store Connect team API key (`AuthKey_<id>.p8`) |
+| `APPLE_API_KEY_ID` | its Key ID |
+| `APPLE_API_ISSUER_ID` | the Issuer ID shown above the team keys |
+
+`tools/macos_sign.py` (tests: `tools/tests/test_macos_sign.py`) then:
+
+1. imports the certificates into a temporary keychain, after every `cargo` step;
+2. signs `ns4`, `nd-matrix-1`, `nd-matrix-1-standalone`, the CLAP and the VST3 with the hardened runtime and a secure timestamp, and notarizes them in one zip (covers the `.tar.gz`; bare files cannot be stapled, so Gatekeeper checks them online);
+3. signs `ND Matrix 1.app`, the `.dmg` and the `.pkg`, notarizes and staples the `.dmg` and `.pkg`;
+4. deletes the keychain and the key file.
+
+No entitlements are used. A shipped crate that enables a JIT (`sb-native`) or records audio needs one first. Re-publishing a tag older than the tool builds it unsigned. After setting the secrets, run a dry run and check the downloaded files on a Mac:
+
+```bash
+spctl -a -vv -t install nd-matrix-1-*.pkg   # source=Notarized Developer ID
+xcrun stapler validate nd-matrix-1-*.dmg
+codesign -dv --verbose=2 nd-matrix-1-*/nd-matrix-1.vst3
+```
+
+Not run yet: no signed build exists. `docs/RELEASE_README.txt` and the root `README.md` still say the builds are unsigned; update them with the first signed release.
+
 ## Dry run (publishes nothing)
 
 GitHub: Actions, Release, Run workflow, branch `main`, leave **tag empty**. This builds all three platforms, packages,
@@ -163,7 +194,7 @@ or it builds the outer checkout instead.
 
    Push the tag; do not create the release on the GitHub page. A release made there is public and empty at once: the workflow turns it back into a draft when it starts (`hold` job) and again just before the upload (`publish` job), but until then apps can see it.
 4. Open the release page and read the body. Release notes are generated by GitHub from merged PRs since the previous tag,
-   below a fixed header that states the plugin is not DAW-verified and the builds are unsigned. Edit the notes there if needed.
+   below a fixed header that states the plugin is not DAW-verified and which builds are signed. Edit the notes there if needed.
 
 To re-publish an existing tag (for example after a failed run): Actions, Release, Run workflow, enter the tag. The workflow
 checks out that tag, not the branch, and refuses a tag that does not exist (it never creates one).
@@ -201,7 +232,7 @@ Checksums protect against corruption, not against a compromised release: there i
 | README disclaimer | `README.txt` must say the plugin has not been verified in any DAW |
 | Checksum file | Matches the archive, LF line endings |
 
-Not checked by the pipeline: that a DAW loads the plugin, audio output, GUI start-up, macOS code signing, glibc floor of the Linux build
+Not checked by the pipeline: that a DAW loads the plugin, audio output, GUI start-up, the macOS signature on a real Mac, glibc floor of the Linux build
 (built on `ubuntu-22.04`, so it needs glibc 2.35 or newer).
 
 ## Cost per run

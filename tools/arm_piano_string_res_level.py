@@ -29,6 +29,8 @@ FILE_LEVEL_DB = 0x5CD  # signed byte of the `.npno` header
 # Scratch RAM for the two argument structs.
 SCRATCH = 0x90F00000
 MAX_TERMS = 15
+# The `1 / sqrt(n)` table the level sum reads (`[n]` at this address, built at boot).
+SQRT_TABLE = 0xC0599950 + 0x44
 
 
 def level_word(db: int) -> int:
@@ -42,6 +44,14 @@ def struck_gain(terms: list[int], level: int) -> int:
     inv = int(2**23 / math.sqrt(min(count, MAX_TERMS))) if count else 0
     scaled = ((sum(terms) & 0xFFFFFFFF) * inv >> 23) * 3 >> 4
     return min(scaled * level >> 23, 0x7FFFFF)
+
+
+def sqrt_table_terms(words: list[int]) -> int:
+    """Entries of the `1 / sqrt(n)` table: `words[n]` is `floor(2^23 / sqrt(n))` from `n = 1`."""
+    n = 1
+    while n < len(words) and words[n] == int((1 << 23) / math.sqrt(n)):
+        n += 1
+    return n - 1
 
 
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the local firmware
@@ -90,7 +100,10 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         got = ast.call_preserving(emu, LEVEL_SUM, SCRATCH, max_insns=100_000)
         differs += got != struck_gain(terms, level)
     print(f"level sum: {ns.runs - differs}/{ns.runs} equal the law")
-    return 1 if failed or differs else 0
+    table = [emu.read32(SQRT_TABLE + 4 * n) for n in range(MAX_TERMS + 2)]
+    found = sqrt_table_terms(table)
+    print(f"1/sqrt table: {found} entries equal floor(2^23 / sqrt(n)), expected {MAX_TERMS}")
+    return 1 if failed or differs or found != MAX_TERMS else 0
 
 
 if __name__ == "__main__":

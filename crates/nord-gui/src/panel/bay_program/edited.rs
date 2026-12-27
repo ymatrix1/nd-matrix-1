@@ -1,6 +1,6 @@
 //! The boxed `E` of the Program display: the program was edited since it was loaded or stored.
 //!
-//! VERIFIED: hardware shows a boxed `E` after the location once the sound is edited and clears
+//! EMPIRICAL: hardware shows a boxed `E` after the location once the sound is edited and clears
 //! it after STORE and on load (DSoundman course: Program Locations 5:30 vs 6:20 and 6:30, manual
 //! p.13; notes in `docs/research/dsoundman-course-findings.md`).
 //!

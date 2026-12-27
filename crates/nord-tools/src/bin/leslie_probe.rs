@@ -19,7 +19,8 @@ const SINES: [f64; 15] = [
     5000.0, 8000.0,
 ];
 
-/// Nominal ARM rates (VERIFIED, `docs/research/leslie-settings.md`): rotor / horn, slow and fast.
+/// Nominal ARM rates (VERIFIED, `docs/research/leslie-settings.md`, checked by
+/// `tests::the_speeds_are_the_normal_choice_of_the_firmware_settings`): rotor / horn, slow and fast.
 /// The two mixed rows (rotor fast with horn slow, and the reverse) show which speed word drives
 /// which band.
 const SPEEDS: [(&str, f64, f64); 4] = [
@@ -142,5 +143,26 @@ mod tests {
         assert_eq!(out[0].len(), out[1].len());
         assert!(out[0].iter().chain(&out[1]).all(|v| v.is_finite()));
         assert!(rms(&out[0]) > 0.0 || rms(&out[1]) > 0.0);
+    }
+
+    #[test]
+    fn the_speeds_are_the_normal_choice_of_the_firmware_settings() {
+        const CSV: &str = include_str!("../../../../docs/research/data/leslie-settings.csv");
+        let hz = |setting: &str, field: &str| {
+            let key = format!("{setting},1,{field},");
+            let row = CSV.lines().find_map(|l| l.strip_prefix(&key));
+            row.and_then(|v| v.parse::<f64>().ok()).expect("row")
+        };
+        let (rs, rf) = (hz("RotorSpeed", "slow_hz"), hz("RotorSpeed", "fast_hz"));
+        let (hs, hf) = (hz("HornSpeed", "slow_hz"), hz("HornSpeed", "fast_hz"));
+        for (name, rotor, horn) in SPEEDS {
+            let want = match name {
+                "slow" => (rs, hs),
+                "fast" => (rf, hf),
+                "rotorfast" => (rf, hs),
+                _ => (rs, hf),
+            };
+            assert_eq!((rotor, horn), want, "{name}");
+        }
     }
 }

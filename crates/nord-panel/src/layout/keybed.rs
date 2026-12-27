@@ -1,6 +1,6 @@
 //! Keybed and the row of split-point LEDs above it.
 //!
-//! VERIFIED (HA88 top-down render, see [`super::topdown`]): 52 white + 36 black keys counted;
+//! EMPIRICAL (HA88 top-down render, see [`super::topdown`]): 52 white + 36 black keys counted;
 //! white keys span x 667..10938 px = 1227.4 mm (pitch 23.63 mm) and y 2005..3235 px = 182.0..329.1
 //! mm (`python tools/layout_overlay.py keybed`, `data/photo_anchors_keybed.csv`).
 //! The split LEDs are **11** small LEDs on the red rim below the sections (y 1864 px = 165 mm,

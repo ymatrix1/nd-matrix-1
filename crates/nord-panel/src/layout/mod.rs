@@ -125,14 +125,14 @@ pub fn panel_rect() -> Rect {
 /// Top edge (mm) of the layer sections (Organ, Piano, Program, Synth, Effects): the red -> plate
 /// colour step of the header tab, 26 mm of printed connector strip above it.
 ///
-/// VERIFIED: HA88 straight-on render row 691 px, `(691 - 482) * 0.1195 = 25.0 mm`; the five
+/// EMPIRICAL: HA88 straight-on render row 691 px, `(691 - 482) * 0.1195 = 25.0 mm`; the five
 /// columns probed (Organ tab, Piano, Program, Effects tab) agree within 1 mm (blue-over-red mask,
 /// `python tools/layout_overlay.py` section dump); test `layer_sections_span_the_render_plate`.
 pub const SECTION_TOP_MM: f32 = 25.0;
 
 /// Bottom edge (mm) of the layer sections: the plate's lower edge above the 18 mm red lip.
 ///
-/// VERIFIED: render row 1838 px = `(1838 - 482) * 0.1195 = 162.1 mm` (Organ, Piano and Synth
+/// EMPIRICAL: render row 1838 px = `(1838 - 482) * 0.1195 = 162.1 mm` (Organ, Piano and Synth
 /// columns 161.3..162.3 mm, same mask); 162.3 mm is the Organ / Piano reading.
 pub const SECTION_BOTTOM_MM: f32 = 162.3;
 
@@ -142,7 +142,7 @@ pub const SECTION_BOTTOM_MM: f32 = 162.3;
 /// plate including the header tab). Master has no plate and keeps the full control height; Keybed
 /// is the strip below the control area.
 ///
-/// VERIFIED: Organ x 240.9..443.0 mm and Piano x 445.0..531.9 mm are plate edges on the HA88
+/// EMPIRICAL: Organ x 240.9..443.0 mm and Piano x 445.0..531.9 mm are plate edges on the HA88
 /// render (blue mask along rows 715 and 1828 px; Piano's right edge was 3.5 mm too wide when
 /// read from the 2000 px photo). ASSUMED: Program / Synth / Effects x edges, read from the photo
 /// (boundaries between the printed section boxes, whole photo pixels, +-2 mm).

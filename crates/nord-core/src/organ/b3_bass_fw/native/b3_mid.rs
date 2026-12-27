@@ -12,6 +12,7 @@ use super::proc_dot::Ptr;
 ///
 /// VERIFIED: this constant, the drive scale `0x3F333333` and the state offsets below = the rows of
 /// `0x121E2B` (OS v1.66), checked bit for bit against the interpreter by `native::tests_b3`.
+/// Check: `the_b3_stage_runs_native_bit_identically` (needs the OS file).
 const ONE: u32 = 0x3F80_0000;
 
 /// Both lanes of register `d` set to the register value `v`.

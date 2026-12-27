@@ -5,7 +5,8 @@
 //! the target is reached: `step = T(i) * (0.47 + 0.03 D)` semitones, `i = raw - 64` the Glide knob
 //! and `D` the distance in semitones from the pitch the voice has at that moment.
 
-use super::SynthLayer;
+use super::gain_dezip::SY_FRAME_RATE_HZ;
+use super::{SynthLayer, STRIP_PASS_FRAMES};
 use crate::synth_params::glide_knob;
 
 /// VERIFIED: `T(0)` and the ratio `T(i) / T(i + 1)` of the DSP rate table (word `0xB1259` of PNO
@@ -15,10 +16,14 @@ const RATE_AT_KNOB_64: f64 = 0.005_094_088;
 const RATE_RATIO: f64 = 1.035_048_33;
 /// VERIFIED: the distance weight is `0.03` (word `0xE0034`, a constant of the image) and the fixed
 /// part `0.5 - 0.03` (code at pc `0x1209e0`; measured movement in `data/synth-glide-law.csv`).
+/// Checked by `tests::the_law_moves_the_pitch_as_the_dsp_did` and, for the `0.03` word,
+/// `lfo_and_glide_words_are_the_image_words`.
 const BASE: f64 = 0.47;
 const PER_SEMITONE: f64 = 0.03;
-/// VERIFIED (D237): one pass is two frames at 43,402.34 Hz.
-const PASSES_PER_SEC: f64 = 43_402.343_75 / 2.0;
+/// VERIFIED (D237): one pass is [`STRIP_PASS_FRAMES`] = 2 frames at 43,402.34 Hz (test
+/// `tests_pass_period::settled_tables_fit_two_frames_per_pass_on_every_knob`: the oracle's settled
+/// envelope coefficients reproduce the firmware's displayed times with 2 frames a pass).
+const PASSES_PER_SEC: f64 = SY_FRAME_RATE_HZ as f64 / STRIP_PASS_FRAMES as f64;
 
 /// Glide speed in semitones per second for a knob value `raw` (`0..=127`) and a note that has
 /// `distance` semitones to go. `None` at `raw = 0`: the pitch jumps.
@@ -137,5 +142,16 @@ mod tests {
         assert!(two > one);
         let ratio = (24.0 / two) / (12.0 / one);
         assert!((ratio - 1.395).abs() < 0.01, "{ratio}");
+    }
+    /// Rate table and distance weight words of the user's update file (`T(0)`, `T(0) / T(1)`).
+    #[test]
+    fn rate_table_and_distance_weight_equal_the_image_words() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::PNO_CORE2, |m| {
+            let q31 = |a: u32| f64::from(m.dm(a) as i32) / 2_147_483_648.0;
+            assert!((q31(0xB1259) / RATE_AT_KNOB_64 - 1.0).abs() < 4e-7);
+            assert!((q31(0xB1259) / q31(0xB125A) / RATE_RATIO - 1.0).abs() < 4e-7);
+            assert!((q31(0xE0034) - PER_SEMITONE).abs() < 1e-8);
+        });
     }
 }

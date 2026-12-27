@@ -75,6 +75,8 @@ const _: () = assert!(STATE + STATE_LEN <= PM && PM + PM_LEN <= AP && AP + AP_LE
 /// One call's ring step: `Ii += Mm` honouring `Li` / `Bi`.
 ///
 /// VERIFIED (`core/dag.rs::dag_next`, oracle): the wrap is one buffer length; `L = 0` is a plain add.
+///
+/// Check: `dag_wraps_by_one_buffer_length`.
 fn dag_next(i: u32, m: u32, l: u32, b: u32) -> u32 {
     let nxt = i.wrapping_add(m);
     if l == 0 {
@@ -237,6 +239,8 @@ impl<F: Fp> Core<F> {
         self.b = [0; 16];
         self.i[1] = CTX;
         // VERIFIED (oracle, `fx_rvbreal.model_machine`): the modify registers at the call
+        //
+        // Check: `the_flat_core_leaves_every_word_of_the_generated_core`.
         for (k, v) in [
             (1, 1),
             (2, 2),

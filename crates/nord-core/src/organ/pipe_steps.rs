@@ -28,6 +28,7 @@ const TUNE_CENTRE: i32 = 0x1F3;
 ///
 /// VERIFIED: the three blocks have identical content in both images (fingerprints below), and the
 /// v1.66 increment blocks equal `docs/research/data/arm-bank-increments.csv`.
+/// Check: `the_arm_tables_are_found_in_both_os_versions`.
 const OFFSETS: [[usize; 3]; 2] = [
     [0x44_3EA8, 0x44_4188, 0x27_D9D8],
     [0x44_4248, 0x44_4528, 0x27_DD40],
@@ -59,7 +60,7 @@ fn words(block: &[u8]) -> Box<[u32]> {
 }
 
 impl PipeSteps {
-    fn from_code(code: &[u8]) -> Result<Self, String> {
+    pub(super) fn from_code(code: &[u8]) -> Result<Self, String> {
         for at in OFFSETS {
             let mut found = [None, None, None];
             for ((block, &start), (len, sum)) in found.iter_mut().zip(&at).zip(BLOCKS) {
@@ -246,6 +247,10 @@ mod tests {
             return;
         };
         let t = PipeSteps::from_file(Path::new(&path)).unwrap();
+        assert_eq!(
+            t.tune_word(0.0),
+            super::super::firmware_bank::ARM_DEFAULT_TUNE_WORD
+        );
         let fs = FIRMWARE_FRAME_RATE_HZ as f32;
         for wheel in 0..BANK_WHEELS {
             let hz = f64::from(t.step(wheel, 0, false, 0.0, fs)) * FIRMWARE_FRAME_RATE_HZ

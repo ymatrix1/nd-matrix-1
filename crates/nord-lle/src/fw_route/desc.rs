@@ -3,18 +3,22 @@
 //! embedded here, they are read from the user's own image at run time (D20, D128).
 
 /// VERIFIED (`docs/research/oq36-pno-fx-transfer.md`): the L2 image starts at byte `0x2000_0000`.
+/// Check: `the_descriptors_of_the_images_say_what_the_research_note_says`.
 pub const L2_BASE: u32 = 0x2000_0000;
 /// EMPIRICAL (same note): the descriptor tables of the FX, PNO and ORG images lie in
 /// `0x2000_4000..0x2001_0000`.
 const TABLE: std::ops::Range<u32> = 0x2000_4000..0x2001_0000;
 /// VERIFIED (`docs/research/lle-fx-stage-install.md`): byte address of `DM(0)` of core 1; core 2
 /// is [`CORE_SPAN`] above.
+/// Check: `the_descriptors_of_the_images_say_what_the_research_note_says`.
 const CORE1: u32 = 0x2800_0000;
 pub const CORE_SPAN: u32 = 0x0080_0000;
 
 /// VERIFIED (`BITP_DMA_CFG_*`, `nord-sharc/src/core/periph/dma.rs`): memory write (receive).
+/// Check: `the_descriptors_of_the_images_say_what_the_research_note_says`.
 const WNR: u32 = 1 << 1;
 /// VERIFIED (same): two-dimensional work unit.
+/// Check: `the_descriptors_of_the_images_say_what_the_research_note_says`.
 const TWOD: u32 = 1 << 26;
 
 /// One descriptor: `[next, ADDRSTART, CFG, XCNT, XMOD (, YCNT, YMOD)]`.

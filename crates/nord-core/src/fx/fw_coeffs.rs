@@ -267,4 +267,13 @@ pub(super) mod tests {
         assert_eq!(amp_fw_case_for(AmpCabinet::Small, true), None);
         assert_eq!(amp_fw_case_for(AmpCabinet::Twin, false), None);
     }
+    #[test]
+    fn every_amp_set_word_is_the_captured_one() {
+        use super::super::fw_params::fx_verified_words::{fnv, text};
+        let words = AMP_FW_WORDS.iter().take(6).flatten().flatten();
+        assert_eq!(
+            fnv(words.flat_map(|w| w.to_le_bytes())),
+            text("amp_iir_fnv")
+        );
+    }
 }

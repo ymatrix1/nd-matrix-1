@@ -4,7 +4,7 @@ title: Hardware vs emulation comparison workflow (fast and LLE vs clip)
 status: in-progress
 type: task
 created_at: 2026-11-28T23:07:53Z
-updated_at: 2026-12-26T21:00:00Z
+updated_at: 2026-12-27T01:00:00Z
 parent: ns4-trkb
 ---
 
@@ -33,3 +33,5 @@ The block reason in the last box is stale: the LLE engine now renders non-silent
 2026-12-26 sweep: left: score the LLE rows against the hardware clips; [hardware-comparison](../docs/research/hardware-comparison.md) still records them as silent.
 
 2026-12-26: re-run with boot log, volume, library and sample flags: `lead_note` LLE is scored (6.31 dB shape, fast 6.97); piano, pad and Farfisa renders are still silent, so the box stays open ([pc-bean-items](../docs/research/pc-bean-items.md) s7).
+
+2026-12-27: the piano, pad and Farfisa renders were silent because of the run setup: a key at tick 0 is lost, the piano needs its file as `--npno` flash and the IIR accelerator, and the tool booted no program ([lle-hw-compare-silence](../docs/research/lle-hw-compare-silence.md)). `hw_compare.py` passes these now and all four segments render sound. The 3.4e38 peak did not reproduce. Left: score the four LLE rows against the clip (needs the demo video).

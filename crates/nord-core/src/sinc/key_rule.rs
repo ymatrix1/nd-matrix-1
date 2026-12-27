@@ -27,6 +27,7 @@ pub const KEY_BOUNDS: [u8; 5] = [47, 59, 71, 83, 95];
 /// DM word address of kernel `k`. VERIFIED: `docs/research/sy-dsp-map.md` section 2 and the six
 /// channel records of the ARM static initialiser (`0xE3400`, `0xE4000`, `0xE4C00`, `0xE5800`,
 /// `0xE6400`, `0xE7000`).
+/// Checked by `tools/arm_sy_kernel_rule.py`.
 pub const fn kernel_dm_base(kernel: usize) -> u32 {
     0xE3400 + 0xC00 * kernel as u32
 }

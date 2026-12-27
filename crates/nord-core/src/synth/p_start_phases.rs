@@ -48,6 +48,8 @@ pub struct StartPhases([[u32; WORDS]; CHANNELS], Option<Lanes>);
 /// VERIFIED (run, LLE, OS v1.66, `docs/research/synth-lane-phases.md`): the frame of channel `c`
 /// holds its lane phases at `0xC1F81 + 0x36 c`; channel 0 is all zeros and channel `c` is `c`
 /// times channel 1. An image without that shape is refused.
+/// Checked by `lane_phase_frames_start_at_the_cited_word` (image words) and
+/// `tests::lane_phases_need_the_multiple_of_channel_one` (the refusal).
 fn lanes_from_sram(sram: &[u8]) -> Option<Lanes> {
     let lanes: Lanes = std::array::from_fn(|c| {
         std::array::from_fn(|i| ldr::dm_word(sram, LANE_BASE + LANE_STRIDE * c as u32 + i as u32))
@@ -247,5 +249,22 @@ pub(super) mod tests {
             assert_ne!(p.0[c], p.0[0], "channel {c}");
         }
         assert_eq!(p.lanes(0), Some([0.0; 4]));
+    }
+
+    #[test]
+    fn the_lane_words_start_at_the_lane_base() {
+        // The word before the lane words is the same in every channel: a base one word off would
+        // take it for a lane word, or lose the last lane.
+        let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            return;
+        };
+        let (code, _) = dsp_image::bank0_code_and_version(Path::new(&path)).unwrap();
+        let pno = dsp_image::image_of(&code, dsp_image::PNO).unwrap();
+        let sram = ldr::core_sram(pno, PNO_CORE2).unwrap();
+        let word = |c: u32, i: u32| ldr::dm_word(&sram, LANE_BASE + LANE_STRIDE * c + i - 1);
+        for c in 1..CHANNELS as u32 {
+            assert_eq!(word(c, 0), word(0, 0), "channel {c}");
+            assert_ne!(word(c, 1), word(0, 1), "channel {c}");
+        }
     }
 }

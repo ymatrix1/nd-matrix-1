@@ -388,7 +388,8 @@ fn consecutive_tone_passes_reach_fx_while_the_organ_half_ping_pongs() {
         core: Core::new(&[]),
         n: 0,
     });
-    e.set_fw_routing(plan()).unwrap();
+    // the half rate wiring (`NS4_LLE_FX_FW_RATE=0`); `rate_tests` covers the firmware rate
+    e.set_fw_routing_at(plan(), false).unwrap();
     run(&mut e);
     // both parities: the newest half is the voice half on one, the other half on the next
     for _ in 0..6 {

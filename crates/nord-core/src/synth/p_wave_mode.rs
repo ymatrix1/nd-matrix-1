@@ -26,6 +26,8 @@ mod tests {
     /// Steady RMS of a sine note, filter off, in the strip chain with the given table row.
     fn sine_rms(table: PTableSpec, wave: PWave) -> f32 {
         let mut s = SynthLayer::new(48_000.0);
+        // the Drive stage (default on) would compress the level measured here
+        s.fw_filter_drive = false;
         s.chain = SynthChain::FirmwareStrip;
         s.filter_on = false;
         s.waveform = VaWaveform::Sine;

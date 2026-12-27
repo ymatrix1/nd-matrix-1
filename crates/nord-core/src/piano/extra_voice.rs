@@ -7,6 +7,7 @@
 //! The voices are ordinary [`PianoVoice`](super::PianoVoice) slots, pre-allocated in the layer;
 //! nothing here allocates. Release treats them as one note (`extra` voices do not trigger a
 //! second release sample).
+//! Checked by `tests::clavinet_sweep_reproduces_the_firmware_amplitudes`.
 
 use super::npno_level::VoiceLevel;
 use super::sample_loop;

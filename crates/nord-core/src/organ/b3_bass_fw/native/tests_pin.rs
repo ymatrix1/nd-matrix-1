@@ -5,6 +5,7 @@
 //!
 //! VERIFIED: the values were recorded from the routines before the move to the host FPU
 //! (`main` at `2ee2f4a0c`), which the interpreter comparisons check on the real image.
+//! Check: `the_bass_and_b3_routines_write_the_pinned_words`.
 
 use super::super::Machine;
 use super::tests::{dm_hash, next, seeded};

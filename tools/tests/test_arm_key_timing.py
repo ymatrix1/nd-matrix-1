@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import re
 import struct
+from pathlib import Path
 
 import arm_key_timing as kt
 import arm_xref as ax
+import pytest
 
 
 def mov_imm(rd: int, value: int) -> int:
@@ -76,3 +79,45 @@ def test_rust_rows_formats_one_tuple_per_key() -> None:
 def test_decode_mov_reg_only_matches_plain_register_moves() -> None:
     assert kt.decode_mov_reg(0xE1A03005) == (3, 5)
     assert kt.decode_mov_reg(mov_imm(3, 4)) is None
+
+
+FIRMWARE_RS = Path(__file__).resolve().parents[2] / "crates/nord-panel/src/behaviour/firmware.rs"
+BANK0 = Path(__file__).resolve().parents[2] / "target/fw_unpacked/bank0_CODE.bin"
+
+
+@pytest.mark.skipif(not BANK0.is_file(), reason="local bank0_CODE.bin not present")
+def test_rust_key_timings_are_the_firmware_init_routine() -> None:
+    code = BANK0.read_bytes()
+    src = FIRMWARE_RS.read_text(encoding="utf-8")
+    body = src[src.index("pub const KEY_TIMINGS") :]
+    body = body[: body.index("];")]
+    rows = [tuple(map(int, r)) for r in re.findall(r"\((\d+), (\d+), (\d+)\)", body)]
+    assert rows == [(t.key, t.hold_ms, t.repeat_ms) for t in kt.decode_table(code)]
+
+    def const(name: str) -> int:
+        return int(re.search(rf"pub const {name}: u32 = (\d+);", src).group(1))
+
+    defaults = kt.decode_defaults(code)
+    assert const("DEFAULT_HOLD_MS") == defaults["hold_ms"]
+    assert const("DEFAULT_REPEAT_MS") == defaults["repeat_ms"]
+    assert const("POLL_STEP_MS") == kt.POLL_DIVISOR
+    # the setter divides by 6 with `umull` by 0xAAAAAAAB and a shift: the constant is in place
+    window = code[0xC0083250 - ax.LOAD_BASE : 0xC0083270 - ax.LOAD_BASE + 0x40]
+    assert struct.pack("<I", 0xAAAAAAAB) in window
+
+
+@pytest.mark.skipif(not BANK0.is_file(), reason="local bank0_CODE.bin not present")
+def test_rust_gesture_holds_are_the_table_values() -> None:
+    table = kt.decode_table(BANK0.read_bytes())
+    gesture = (FIRMWARE_RS.parent / "gesture.rs").read_text(encoding="utf-8")
+    firmware = FIRMWARE_RS.read_text(encoding="utf-8")
+
+    def const(name: str) -> int:
+        return int(re.search(rf"pub const {name}: u32 = (\d+);", gesture).group(1))
+
+    holds = [t.hold_ms for t in table]
+    assert holds.count(const("HOLD_MS")) == 35
+    morph = re.search(r"pub const MORPH_KEYS: \[u8; 3\] = \[([^\]]+)\];", firmware).group(1)
+    assert sorted(int(k) for k in morph.split(",")) == sorted(
+        t.key for t in table if t.hold_ms == const("HOLD_MS_MORPH")
+    )

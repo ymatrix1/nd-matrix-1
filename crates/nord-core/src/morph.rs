@@ -295,6 +295,35 @@ mod tests {
         assert_eq!(firmware_weight(2.0), 1.0);
     }
 
+    /// The ARM's own values: piano layer A level under a +127 wheel depth and a +64 aftertouch
+    /// depth (`tools/morph_test_program.py` `DEPTHS`), rows of the committed run.
+    #[test]
+    fn firmware_weight_reproduces_the_arm_run() {
+        let csv = include_str!("../../../docs/research/data/morph-fw-law.csv");
+        let mut checked = 0;
+        for line in csv
+            .lines()
+            .filter(|l| l.contains(",0x91050fe0,2,piano,0xb7,"))
+        {
+            let (scenario, value) = (line.split(',').next(), line.rsplit(',').next());
+            let Some((source, v)) = scenario.and_then(|s| s.split_once(':')) else {
+                continue;
+            };
+            let depth = match source {
+                "wheel" => 127.0,
+                "at" => 64.0,
+                _ => continue,
+            };
+            let v: f32 = v.parse().unwrap();
+            let arm: f32 = value.unwrap().parse().unwrap();
+            // the cell is Q16.16 printed with four decimals
+            let ours = depth * firmware_weight(v / 127.0);
+            assert!((ours - arm).abs() < 1e-3, "{source} {v}: {ours} vs {arm}");
+            checked += 1;
+        }
+        assert!(checked >= 30, "only {checked} rows");
+    }
+
     #[test]
     fn firmware_weighted_maps_all_three_sources() {
         let c = MorphControllers {

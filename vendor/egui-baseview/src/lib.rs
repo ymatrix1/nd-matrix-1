@@ -1,3 +1,4 @@
+pub mod frame_cap;
 mod renderer;
 pub mod pass_gate;
 pub mod repaint_filter;

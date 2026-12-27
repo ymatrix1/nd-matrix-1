@@ -2,7 +2,7 @@
 //! (`Stage4Engine::firmware_sustain_hold`, `--firmware-sustain-hold`): the half pedal holds, the
 //! sostenuto pedal holds, and sostenuto pressed on a fully pressed sustain pedal latches it.
 //!
-//! VERIFIED for synth and organ layers: ARM runs of OS v1.66 (`tools/arm_synth_sustain.py`,
+//! EMPIRICAL for synth and organ layers: ARM runs of OS v1.66 (`tools/arm_synth_sustain.py`,
 //! `docs/research/synth-sustped.md` s5 and s6). The firmware holds on the ARM and sends the key-off word at pedal up. Pianos hold
 //! by their own rules; Extern layers forward the pedal.
 
@@ -57,7 +57,7 @@ impl Stage4Engine {
     /// Releases what the pedals of `layer` deferred, once nothing holds it any more.
     /// `was_full`: the pedal, or the sostenuto latch on it, was fully down until now, which a Synth layer under the firmware
     /// rules releases differently (`SynthLayer::release_full_pedal`). SUSTPED switched off on a
-    /// full pedal counts as that lift (VERIFIED, ARM run, `synth-sustped.md` s6).
+    /// full pedal counts as that lift (EMPIRICAL, ARM run, `synth-sustped.md` s6).
     pub(super) fn release_lifted(&mut self, layer: LayerId, was_full: bool) {
         let synth = match layer {
             _ if !(was_full && self.firmware_sustain_hold) => return self.release_held(layer),
@@ -75,7 +75,7 @@ impl Stage4Engine {
     /// A press (`down`) or release edge of the sostenuto pedal for the organ and synth layers.
     /// SUSTPED gates it, as it gates sustain.
     ///
-    /// VERIFIED (`tools/arm_synth_sustain.py`, `synth-sustped.md` s5): a second press before a
+    /// EMPIRICAL (`tools/arm_synth_sustain.py`, `synth-sustped.md` s5): a second press before a
     /// release captures nothing, and one release ends the hold. ASSUMED: two pedals assigned
     /// Sostenuto reach the firmware as these same presses and releases (no pedal board harness).
     pub(super) fn set_sostenuto_hold(&mut self, down: bool) {
@@ -147,7 +147,7 @@ impl Stage4Engine {
     /// Returns whether a latch was dropped, which releases like a full pedal's lift, also after
     /// the pedal itself is up.
     ///
-    /// VERIFIED (ARM run, `synth-sustped.md` s6): Mono priority Off releases without returning.
+    /// EMPIRICAL (ARM run, `synth-sustped.md` s6): Mono priority Off releases without returning.
     pub(super) fn drop_sostenuto_without_sustped(&mut self, layer: LayerId) -> bool {
         let idx = layer as usize;
         if self.pedals.sustped[idx] {

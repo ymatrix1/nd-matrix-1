@@ -22,9 +22,11 @@ const REGISTRY_ADDR: u32 = 0xC02F_D4B0;
 const RECORD_BYTES: usize = 28;
 const ROWS_WORDS: usize = 0x200;
 const BANDS: usize = 128;
-/// VERIFIED (run): cyclic samples appended to every band.
+/// VERIFIED (run): cyclic samples appended to every band, checked by
+/// `record_0_of_the_image_rebuilds_the_boot_copy`.
 const GUARD: usize = 12;
 /// ASSUMED beyond record 0 (VERIFIED there): the last band's guard is two samples short.
+/// Record 0 is checked by `record_0_of_the_image_rebuilds_the_boot_copy`.
 const TAIL_TRIM: usize = 2;
 /// Number of WAVE tables (table ids `0..46`, `docs/research/data/synth-wave-categories.csv`).
 pub const WAVE_TABLES: usize = 46;
@@ -290,5 +292,38 @@ pub(crate) mod tests {
     fn a_missing_file_names_the_path() {
         let e = tables_from_file(std::path::Path::new("no/such/fw.bin"), &boot()).unwrap_err();
         assert!(e.contains("no/such/fw.bin"), "{e}");
+    }
+
+    /// The boot tables are the committed ARM boot copy of record 0 (`synth-super24-tables.txt`).
+    #[test]
+    fn record_0_of_the_image_rebuilds_the_boot_copy() {
+        let boot = super::super::fw_super2::tables();
+        crate::dsp_image::test_matrix::for_each_update(|ver, path| {
+            let t = tables_from_file(path, boot).expect("WAVE tables");
+            assert_eq!(t[0].rows, boot.rows[..ROWS_WORDS]);
+            assert_eq!(t[0].wave, boot.wave);
+            eprintln!(
+                "record 0 of OS {ver} equals the boot copy, {} words",
+                boot.wave.len()
+            );
+        });
+    }
+
+    #[test]
+    fn the_v166_address_holds_the_registry_and_record_zero_is_the_boot_table() {
+        // `find_registry` scans when the address is wrong, so the address is checked on its own.
+        let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            return;
+        };
+        let path = std::path::Path::new(&path);
+        let (code, os) = crate::dsp_image::bank0_code_and_version(path).unwrap();
+        if os != Some(166) {
+            return;
+        }
+        assert!((0..WAVE_TABLES).all(|k| record_ok(&code, REGISTRY_ADDR, k)));
+        let boot = crate::synth::fw_super2::tables();
+        let built = build(&code, REGISTRY_ADDR, 0, boot).unwrap();
+        assert_eq!(built.wave, boot.wave);
+        assert_eq!(built.rows[..512], boot.rows[..512]);
     }
 }

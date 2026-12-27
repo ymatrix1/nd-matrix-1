@@ -25,6 +25,8 @@
 //! * Provenance: the rate is VERIFIED (`dsp-frame-rate.md`); the kernel shape (length, window,
 //!   cut-off) is ASSUMED (chosen for passband flatness, checked by the tests below: gain within
 //!   0.05 dB to 16 kHz and 0.3 dB for a per-frame one-pole against its analytic response).
+//!
+//! Check: `the_sample_rate_is_the_samples_per_millisecond_of_the_capture` (the frame rate).
 
 use std::sync::Arc;
 

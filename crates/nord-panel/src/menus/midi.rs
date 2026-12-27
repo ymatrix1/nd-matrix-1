@@ -12,7 +12,8 @@ const CTRL_TYPE: &[&str] = &["CC", "CC & NRPN"];
 const TRANSPOSE_AT: &[&str] = &["In", "Out"];
 const ARROW: &str = "0 = Off; the Layer B/C arrow (use Layer A's channel) is not a value";
 
-/// Titles and the labels of page 7 use the firmware strings at `0x2C2690..0x2C27BC`. VERIFIED:
+/// Titles and the labels of page 7 use the firmware strings at `0x2C2690..0x2C27BC`. VERIFIED (page titles checked by
+/// `test_the_menu_page_titles_are_the_firmware_pool_strings`, `tools/tests/test_verified_fw_ui_values.py`):
 /// the Global Channel and Control Change Type page labels (rendered ARM frames,
 /// `docs/research/arm-oled-render.md` section 14). ASSUMED: that `Control Change Mode` and
 /// `Device Change Mode` label the Ctrl and Dev items (pool order, no frame seen).

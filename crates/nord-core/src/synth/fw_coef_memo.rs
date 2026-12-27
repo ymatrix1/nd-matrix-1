@@ -15,6 +15,7 @@ struct Key {
     cutoff: u32,
     resonance: u32,
     sample_rate: u32,
+    oversample: bool,
 }
 
 /// Last [`FwCoefs`] of a voice with the inputs that produced them. `Copy`, no heap.
@@ -48,18 +49,32 @@ impl FwCoefMemo {
         resonance: f32,
         sample_rate: f32,
     ) -> FwCoefs {
+        self.get_with(kind, cutoff_hz, resonance, sample_rate, false)
+    }
+
+    /// [`FwCoefs::from_params_with`] for these inputs, recomputed only when an input changed.
+    #[inline]
+    pub fn get_with(
+        &mut self,
+        kind: FwFilterType,
+        cutoff_hz: f32,
+        resonance: f32,
+        sample_rate: f32,
+        oversample: bool,
+    ) -> FwCoefs {
         let key = Key {
             kind,
             cutoff: cutoff_hz.to_bits(),
             resonance: resonance.to_bits(),
             sample_rate: sample_rate.to_bits(),
+            oversample,
         };
         if let Some((k, c)) = &self.last {
             if *k == key {
                 return *c;
             }
         }
-        let c = FwCoefs::from_params(kind, cutoff_hz, resonance, sample_rate);
+        let c = FwCoefs::from_params_with(kind, cutoff_hz, resonance, sample_rate, oversample);
         self.last = Some((key, c));
         c
     }

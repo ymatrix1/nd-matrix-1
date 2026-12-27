@@ -338,4 +338,21 @@ mod tests {
             assert_eq!(render(0), render(3), "{stage:?}");
         }
     }
+
+    #[test]
+    fn the_noise_lane_seeds_are_the_image_words() {
+        use crate::dsp_image::{self, ldr, tests::code_v166};
+        use crate::synth::{fw_stages::NOISE_SEED, SynthLayer};
+        let mut s = SynthLayer::new(48_000.0);
+        s.stage_unison = true;
+        s.note_on(60, 100);
+        let lanes = [s.voices[0].stage.noise, s.uni_stages[0][0].noise];
+        assert_eq!(lanes, [3, 4]);
+        assert_eq!(lanes[0], NOISE_SEED);
+        let Some(code) = code_v166() else { return };
+        // ORG, core 2: `DM(0xB2EF9 / 0xB2EFA)`
+        let org = dsp_image::image_of(&code, 2).unwrap();
+        let sram = ldr::core_sram(org, 1).unwrap();
+        assert_eq!([0xB2EF9, 0xB2EFA].map(|a| ldr::dm_word(&sram, a)), lanes);
+    }
 }

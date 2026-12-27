@@ -5,6 +5,9 @@
 //! these tests hold the model without it.
 //! The ARM, the SY and the stand-in sample bind are the golden's; only the ASSUMED entry
 //! is left out. Needs the local images (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 use nord_core::lle_io::LleInput;
 use nord_lle::engine::{LleEngine, Precision};

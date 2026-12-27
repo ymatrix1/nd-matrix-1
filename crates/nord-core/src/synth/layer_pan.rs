@@ -4,7 +4,7 @@
 use super::SynthLayer;
 
 /// Ends of the firmware pan range. VERIFIED: the range of `Edt_SynCom_kLayerPanSynA..C`
-/// (`docs/research/arm-edit-params.csv`).
+/// (`docs/research/arm-edit-params.csv`). Check: `the_pan_range_is_that_of_the_edit_table`.
 pub const LAYER_PAN_MAX: i8 = 60;
 
 /// The pan position of the stored 7-bit field: two's complement, held to the panel range.
@@ -12,6 +12,9 @@ pub const LAYER_PAN_MAX: i8 = 60;
 /// VERIFIED (run): raw 4 / 32 / 96 / 124 move the LLE output by +4 / +32 / -32 / -4 steps of the
 /// gain table (`docs/research/synth-layer-pan.md`). Values beyond +-60 are not written by the
 /// instrument (ASSUMED: held to the range).
+/// Checks: `the_stored_field_is_signed` (field to position) and
+/// `the_gains_equal_the_captured_arm_words` (position to gain); the LLE output itself is rerun by
+/// `tools/synth_layer_pan_probe.py`.
 pub fn layer_pan_position(raw: u8) -> i8 {
     let signed = if raw & 0x40 != 0 {
         i16::from(raw & 0x7F) - 128
@@ -126,5 +129,32 @@ mod tests {
         assert!(render(true, 60).iter().all(|f| f[0] == 0.0));
         assert!(render(true, -60).iter().all(|f| f[1] == 0.0));
         assert!(render(true, 60).iter().any(|f| f[1] != 0.0));
+    }
+
+    #[test]
+    fn the_pan_range_is_that_of_the_edit_table() {
+        let csv = include_str!("../../../../docs/research/arm-edit-params.csv");
+        for name in ["SynA", "SynB", "SynC"].map(|l| format!("Edt_SynCom_kLayerPan{l}")) {
+            let row = csv.lines().find(|r| r.split(',').nth(3) == Some(&name));
+            let mut range = row.expect("row").split(',').skip(4);
+            let max = i32::from(LAYER_PAN_MAX);
+            assert_eq!(range.next().unwrap().parse::<i32>(), Ok(-max), "{name}");
+            assert_eq!(range.next().unwrap().parse::<i32>(), Ok(max), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_range_is_the_firmware_edit_range() {
+        const PARAMS: &str = include_str!("../../../../docs/research/arm-edit-params.csv");
+        for name in ["A", "B", "C"] {
+            let name = format!(",Edt_SynCom_kLayerPanSyn{name},");
+            let row = PARAMS.lines().find(|l| l.contains(&name)).unwrap();
+            let cell = |k: usize| row.split(',').nth(k).unwrap().parse::<i8>().unwrap();
+            assert_eq!(
+                (cell(4), cell(5)),
+                (-LAYER_PAN_MAX, LAYER_PAN_MAX),
+                "{name}"
+            );
+        }
     }
 }

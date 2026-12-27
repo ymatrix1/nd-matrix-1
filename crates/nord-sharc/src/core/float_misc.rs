@@ -3,10 +3,13 @@
 //! to 11-44). Flag semantics are read from the reference's per-operation tables (the PDF text
 //! extraction scrambles the column order of several tables). VERIFIED for the special values of RECIPS,
 //! RSQRTS (`float_seeds.rs`), MANT and LOGB (`float_flags.rs`), ADSP-21489 captures. EMPIRICAL for
-//! the ADSP-21571 and both rounding widths (`assumed_probe.py --group floatmisc`, 160 cases; restore
-//! VERIFIED by committing its output and replaying it); ASSUMED for the other operations where the
+//! the ADSP-21571 and both rounding widths (`assumed_probe.py --group floatmisc`, 160 cases; to
+//! verify: commit its output and replay it); ASSUMED for the other operations where the
 //! table is not as clear as the one of
 //! `Fn = Fx + Fy`.
+//!
+//! Checks of the VERIFIED special values: `seed_tables_match_every_measured_row`,
+//! `measured_flags_of_the_special_inputs`, `model_matches_every_measured_flag_row`.
 use super::float::{unpack, Class, Mode, Out, Un, ALL_ONES};
 use super::float_seeds::{recip_seed, rsqrt_seed};
 
@@ -101,7 +104,8 @@ pub fn compare(a: u64, b: u64, mode: Mode) -> Out {
     }
 }
 
-/// `Rx > Ry` for the CACC history of `COMP` (a NaN operand counts as greater, VERIFIED).
+/// `Rx > Ry` for the CACC history of `COMP` (a NaN operand counts as greater, VERIFIED:
+/// `model_matches_the_simulator_on_every_census_regression_case`).
 pub fn greater(a: u64, b: u64, mode: Mode) -> bool {
     let (x, y) = (unpack(a, mode.r32), unpack(b, mode.r32));
     x.class == Class::Nan || y.class == Class::Nan || key(x) > key(y)
@@ -112,6 +116,7 @@ pub fn mant(a: u64, mode: Mode) -> Out {
     let x = unpack(a, mode.r32);
     match x.class {
         // VERIFIED (simulator): MANT of an infinity is 0x80000000, of a NaN all ones
+        // (`model_matches_every_measured_flag_row`)
         Class::Nan | Class::Inf => Out {
             v: if x.class == Class::Inf {
                 0x8000_0000
@@ -165,6 +170,7 @@ pub fn logb(a: u64, mode: Mode) -> Out {
 
 /// NaN input of `RECIPS`/`RSQRTS`: all ones with AI only (VERIFIED: ASTAT 0x...20 in
 /// `docs/research/sharc-seeds/seeds_specials_flags.csv`; the other ops' `invalid()` also sets AN).
+/// Check: `measured_flags_of_the_special_inputs`.
 fn nan_seed() -> Out {
     Out {
         v: ALL_ONES,
@@ -194,8 +200,8 @@ pub fn recips(a: u64, mode: Mode) -> Out {
             az: true,
             ..base
         },
-        // EMPIRICAL (both simulators, `assumed_probe.py`; restore VERIFIED with its committed
-        // output replayed): the flush also sets STKY AUS
+        // EMPIRICAL (both simulators, `assumed_probe.py`; to verify: commit its output and
+        // replay it): the flush also sets STKY AUS
         Class::Norm if x.exp > 125 => Out {
             v: sign,
             az: true,

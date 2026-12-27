@@ -40,6 +40,8 @@ pub(super) fn shelf_gain(counts: f32) -> f32 {
 /// the same size: `-(p + k) / (1 + k)` with `p = -E(0)` and `k = Fb (1 + p) / 2`.
 ///
 /// VERIFIED: 121 counts, within `3e-5` (same check).
+///
+/// Check: `the_shelf_laws_give_the_captured_series`.
 fn shelf_pole(counts: f32) -> f32 {
     shelf_pole_of(tone_shelf_pole(0.0), counts)
 }
@@ -58,6 +60,8 @@ pub(super) fn shelf_pole_of(e: f32, counts: f32) -> f32 {
 /// Bass smoother word. A boost keeps the word at 0; a cut is `a (1 + Fb) / (1 + Fb a / 2)`.
 ///
 /// VERIFIED: 121 counts, within `4e-6` (same check).
+///
+/// Check: `pole_smoother_and_gain_words_are_the_captured_synth_words`.
 fn bass_smoother(counts: f32) -> f32 {
     bass_smoother_of(tone_bass_smoother(0.0), counts)
 }
@@ -99,7 +103,7 @@ pub(super) fn freq_words(index: f32) -> (f32, f32) {
 /// `cf`; a cut is the inverse filter of the boost: with `G = 1 + F` and
 /// `r = 1 / sqrt(1 + bf cf (1/G - 1))`, `B = r bf` and `C = r cf / G`.
 ///
-/// VERIFIED: 121 gain counts and the 4 x 4 gain by frequency grid, within 0.3 % in every word
+/// EMPIRICAL (recorded ARM capture, not committed): 121 gain counts and the 4 x 4 gain by frequency grid, within 0.3 % in every word
 /// (`tools/fx_eq_law.py`).
 pub(super) fn mid_law(bf: f32, cf: f32, counts: f32) -> (f32, f32, f32) {
     let f = shelf_gain(counts);

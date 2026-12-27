@@ -8,7 +8,7 @@
 //! (below `1 << 20`); higher bits are ignored.
 
 /// Pages per leaf, and leaves in the top table.
-/// VERIFIED: `LEAF * TOP == 1 << (32 - mem::PAGE_SHIFT)`, the page count of the guest space in
+/// ASSUMED (software invariant, no firmware evidence): `LEAF * TOP == 1 << (32 - mem::PAGE_SHIFT)`, the page count of the guest space in
 /// `mem.rs`, checked by `the_directory_spans_the_whole_guest_space`.
 const LEAF: usize = 1 << 10;
 const TOP: usize = 1 << 10;

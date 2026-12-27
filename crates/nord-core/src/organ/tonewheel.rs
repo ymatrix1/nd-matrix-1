@@ -4,6 +4,7 @@
 //! Core1 bank arithmetic (`firmware_bank.rs`, algorithm VERIFIED, role = Pipe organ bank per
 //! `docs/research/organ-model-paths.md`); `B3` can opt in with [`ToneWheelSource::Firmware`] as an
 //! experiment (attribution disproved). Every other case keeps the float-phase sine path.
+//! Check: `rust_bank_matches_python_reference_model`, `tools/organ_bank_ref.py compare`.
 
 use super::types::{HAMMOND_GEAR_RATIOS, HAMMOND_MOTOR_HZ, NUM_TONEWHEELS};
 use super::vibrato_bank::{clamp_fine_tune, wheel_hz};
@@ -133,6 +134,7 @@ impl OrganLayer {
     /// Lane `x = m00 a + m01 b`, `y = m10 a + m11 b` with the smoothed matrix of
     /// [`LaneMixer`]; in steady state this is the oracle's mix stage (VERIFIED), the lane split
     /// before the linear pickup and crosstalk stages is equivalent to splitting after them.
+    /// Check: `detuned_table_lanes_match_the_model`, `tools/organ_oracle_audio.py verify`.
     #[cfg(test)]
     pub(super) fn render_tonewheel_lanes(
         &mut self,

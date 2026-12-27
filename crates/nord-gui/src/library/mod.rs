@@ -16,6 +16,8 @@ mod loaders;
 mod piano_bridge;
 mod piano_catalog;
 mod poll;
+mod program_save;
+pub use program_save::{build_program_file, SoundPicks, StoreSource};
 #[cfg(test)]
 mod poll_sample_mode_tests;
 mod preset_export;
@@ -131,6 +133,8 @@ pub struct BackupLibraryState {
     /// Entries of the banks picked by hand (Piano A / B, Synth A / B / C), until the host plugin
     /// takes them (`take_picked_banks`): the plugin saves them with the project.
     picked_banks: [Option<String>; 5],
+    /// What a STORE builds on (`program_save.rs`).
+    store_source: program_save::StoreSource,
     /// The same for the Preset Library: `(section, flat location, entry path)`.
     preset_slots: Vec<(PresetSection, u16, String)>,
     /// Banks merged after the primary one (`banks.rs`).
@@ -194,6 +198,7 @@ impl BackupLibraryState {
             program_slots: Vec::new(),
             loaded_slot: None,
             picked_banks: Default::default(),
+            store_source: Default::default(),
             preset_slots: Vec::new(),
             extra_banks: Vec::new(),
             origin: HashMap::new(),

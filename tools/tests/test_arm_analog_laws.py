@@ -32,3 +32,23 @@ def test_only_the_v166_image_is_accepted():
     al.require_v166(al.V166_IMAGE_LEN)
     with pytest.raises(SystemExit):
         al.require_v166(al.V166_IMAGE_LEN + 928)
+
+
+def test_every_pedal_type_but_sp2_gives_the_same_value():
+    for gain in (0, 9):
+        for raw in range(256):
+            plain = al.jack_value(raw, 0, gain)
+            assert all(al.jack_value(raw, m, gain) == plain for m in range(5))
+            assert all(al.jack_value(raw, m, gain, swell=True) == plain for m in range(5))
+    # at gain 0 and full reference that value is the 7 high bits of the sample
+    assert [al.jack_value(r, 0, 0) for r in range(256)] == [r >> 1 for r in range(256)]
+
+
+def test_sp2_control_pedal_is_inverted_with_a_heel_dead_zone():
+    assert al.jack_value(0, 5, 0) == 127
+    assert al.jack_value(240, 5, 0) == 0
+    assert al.jack_value(236, 5, 0) > 0
+
+
+def test_the_gain_setting_adds_at_most_nine_sixty_fourths():
+    assert al.jack_value(200, 0, 9) == (200 * 73 >> 6) >> 1

@@ -16,7 +16,7 @@
 //! | ADSP-2148x input (`CLKIN`) | 22.222 MHz | ASSUMED (codec ratio) |
 //! | ADSP-2157x `MSEL` | 20 | VERIFIED (`CGU0_CTL` store of FX, PNO, ORG) |
 //!
-//! To restore VERIFIED: frames per pass, a test that repeats the `sharc-pass --lane` run;
+//! To upgrade: frames per pass, a test that repeats the `sharc-pass --lane` run;
 //! bit names, a comparison with the CCES `def21489.h` under a test.
 
 /// Master clock the ARM firmware was written for, in Hz.
@@ -35,18 +35,21 @@ pub const MASTER_CLOCK_HZ: f64 = 44_444_000.0;
 
 /// Master clock cycles per audio frame, `MASTER_CLOCK_HZ / F`.
 ///
-/// VERIFIED: same literal as [`MASTER_CLOCK_HZ`] (the ARM writes `44.444 MHz / 1024`).
+/// VERIFIED: `MASTER_CLOCK_HZ / FRAME_DIVISOR` is the ARM literal
+/// (`test_the_frame_rate_is_the_float_literal_of_the_arm_image`). ASSUMED: the split into
+/// 44.444 MHz and 1024 (only the quotient is in the image).
 pub const FRAME_DIVISOR: f64 = 1024.0;
 
 /// Audio frame rate of the DSP images in Hz (`MASTER_CLOCK_HZ / FRAME_DIVISOR`).
 ///
-/// VERIFIED to the ARM literal, tag as [`MASTER_CLOCK_HZ`]. Equal to
-/// `nord_core::organ::FIRMWARE_FRAME_RATE_HZ` (cross-checked in `nord-tools`).
+/// VERIFIED to the ARM literal (`test_the_frame_rate_is_the_float_literal_of_the_arm_image`), tag
+/// as [`MASTER_CLOCK_HZ`]. Equal to `nord_core::organ::FIRMWARE_FRAME_RATE_HZ` (cross-checked in
+/// `nord-tools`).
 pub const FRAME_RATE_HZ: f64 = MASTER_CLOCK_HZ / FRAME_DIVISOR;
 
 /// Audio frames one pass of a tone chip (PNO, ORG) computes.
 ///
-/// EMPIRICAL for PNO core 1 (recorded run; restore VERIFIED with a test that repeats it): every
+/// EMPIRICAL for PNO core 1 (recorded run; to upgrade: a test that repeats it): every
 /// output set holds pairs of four words `[L0 R0 L1 R1]` and the
 /// pass starts from the P4I interrupt (`docs/research/pno-full-pass.md` section 1, `sharc-pass
 /// --lane`). ASSUMED for ORG Core2 (it produces no audio in any run) and for the SY and SMP
@@ -59,7 +62,7 @@ pub const PASS_PERIOD_S: f64 = FRAMES_PER_PASS as f64 / FRAME_RATE_HZ;
 
 /// The pass period the docs, benches and gates quote, in seconds: 46.08 us.
 ///
-/// ASSUMED (arithmetic, only as good as its inputs; VERIFIED would need a measured pass period):
+/// ASSUMED (arithmetic, only as good as its inputs; to upgrade: a measured pass period):
 /// `2 frames * 9,216 cycles / 400 MHz`, the 2148x pass at its grade limit
 /// ([`PLL2148X_CCLK_MAX_HZ`]); it is [`PASS_PERIOD_S`] rounded, 10 ppm (0.017 cent) shorter. The
 /// host budgets ([`pass_budget_host_cycles`]) keep reading it so that the figures every earlier
@@ -97,7 +100,7 @@ pub const PLL2148X_PLLM: u32 = 18;
 /// VERIFIED: the final PMCTL word `0x40212` has bits 7:6 clear (`PLLD2 = 0`, `PLLD4 = bit 6`,
 /// `PLLD8 = bit 7`), bit 8 `INDIV` clear and bit 9 `DIVEN` set (EMPIRICAL: the bit names are a
 /// reading of
-/// `def21489.h` in CCES 2.12.1, restore VERIFIED by comparing the header under a test;
+/// `def21489.h` in CCES 2.12.1, to upgrade: compare the header under a test;
 /// `docs/research/audio-clock.md` section 3, 2026-11-29). 2 is also the only
 /// divider that keeps `fVCO <= 800 MHz` and `fCCLK` at the 400 MHz grade for `PLLM = 18`.
 /// Checked against the OS image by `tools/tests/test_audio_clock_firmware.py`.
@@ -108,8 +111,8 @@ pub const PLL2148X_PLLD: u32 = 2;
 /// EMPIRICAL: the public datasheet (ADSP-21483/6/7/8/9 Rev. B, March 2013, Table 20 "Clock
 /// Input": `fVCO` 200 to 800 MHz for the 400 MHz grade; the 450 MHz grade allows 900 MHz). ASSUMED:
 /// the 400 MHz grade for the Stage 4 chips (the Nord Piano 4 board photo reads `ADSP-21489KSWZ-4B`).
-/// Read by hand (also in Rev. I); the unit tests only pin our copy. To restore VERIFIED: a test
-/// against a committed copy of the table.
+/// Read by hand (also in Rev. I); the unit tests only pin our copy. To upgrade: a test against a
+/// committed copy of the table.
 pub const PLL2148X_VCO_MAX_HZ: f64 = 800e6;
 
 /// Highest `fCCLK` of the ADSP-21489 `-4` (400 MHz) grade, in Hz (datasheet Table 20, `tCCLK` 2.5 ns).
@@ -137,15 +140,15 @@ pub const fn pll2148x_max_finput_hz(pllm: u32) -> f64 {
 
 /// PLL input of the ADSP-2148x chips: `512 F`, the half master clock.
 ///
-/// ASSUMED: `CLKIN = 22.222 MHz`, since `INDIV = 0` is VERIFIED (see [`PLL2148X_PLLD`]) and so
-/// `fINPUT = CLKIN`; the 44.444 MHz with `INDIV = 1` alternative is excluded. It is within 10 ppm of the largest input `PLLM = 18` allows
+/// ASSUMED: `CLKIN = 22.222 MHz`, since `INDIV = 0` is VERIFIED (see [`PLL2148X_PLLD`],
+/// `test_the_2148x_pll_fields_are_those_of_the_boot_kernels`) and so `fINPUT = CLKIN`; the 44.444 MHz with `INDIV = 1` alternative is excluded. It is within 10 ppm of the largest input `PLLM = 18` allows
 /// (`pll2148x_max_finput_hz(18)` = 22.2222 MHz) and puts the 2148x CCLK on the 400 MHz grade, a
 /// natural reason to program a multiplier of 18; a codec clocked at 512 fs would take the same
 /// oscillator. No firmware write confirms either statement.
 pub const MASTER_HALF_HZ: f64 = FRAME_RATE_HZ * 512.0;
 
 /// ADSP-2148x core clock under the [`MASTER_HALF_HZ`] assumption (399.996 MHz); `PLLM` and `PLLD`
-/// are VERIFIED.
+/// are VERIFIED (`test_the_2148x_pll_fields_are_those_of_the_boot_kernels`).
 pub const CCLK_2148X_HZ: f64 = pll2148x_cclk_hz(MASTER_HALF_HZ, PLL2148X_PLLM, PLL2148X_PLLD);
 
 /// `CGU0_CTL.MSEL` of the ADSP-2157x chips (FX, PNO, ORG; both cores).
@@ -154,7 +157,7 @@ pub const CCLK_2148X_HZ: f64 = pll2148x_cclk_hz(MASTER_HALF_HZ, PLL2148X_PLLM, P
 /// OS v1.66 and v1.68 (`python tools/audio_clock.py cgu`); field `CTL[14:8]` with `DF = 0` is
 /// EMPIRICAL, read from `BITP_CGU_CTL_MSEL` and `BITM_CGU_CTL_MSEL` (`0x7F00`) of CCES 2.12.1
 /// `ADSP_21571.h` by `python tools/check_cces_blocks.py`
-/// (`docs/research/cces-block-header-check.md`). To restore VERIFIED: re-run that tool with CCES.
+/// (`docs/research/cces-block-header-check.md`). To upgrade: re-run that tool with CCES.
 /// `CSEL = 1` (so `CCLK = VCO`) is from `docs/research/audio-clock.md`, not re-derived.
 /// Checked against the OS image by `tools/tests/test_audio_clock_firmware.py`.
 pub const CGU_MSEL_2157X: u32 = 20;

@@ -4,16 +4,20 @@
 use super::{half_name, Regs};
 use nord_lle::fw_route::desc::{core_dm, L2_BASE};
 
-/// VERIFIED (`docs/research/periph-header-check.md`): DMA0..7 = SPORT0A..3B at `0x3102_2000 + 0x80 n`.
+/// VERIFIED (`docs/research/periph-header-check.md`): DMA0..7 = SPORT0A..3B at `0x3102_2000 + 0x80 n`;
+/// the booted images set the channels up there (`the_booted_images_set_up_the_sport_rings_at_these_addresses`).
 const DMA: u32 = 0x3102_2000;
 /// EMPIRICAL (the census of the firmware's own writes; one block per half, `0x80` apart):
 /// `CTL +0x00`, `MCTL +0x08`, `CS0 +0x0C` of SPORT half `n` at `SPORT + 0x80 n`.
 const SPORT: u32 = 0x3100_2000;
-/// VERIFIED (`nord_sharc::core::periph::sec`): `SCTLn` of SEC0 at `BASE + 0x800 + 8 n`.
+/// VERIFIED (`nord_sharc::core::periph::sec`): `SCTLn` of SEC0 at `BASE + 0x800 + 8 n`; checked
+/// against the booted images by `the_booted_images_set_up_the_sport_rings_at_these_addresses`.
 const SCTL: std::ops::Range<u32> = 0x3108_9800..0x3108_A000;
-/// VERIFIED (`docs/research/sharc-chip-identity.md` section 1): DAI0 and PORTA..D windows.
+/// VERIFIED (`docs/research/sharc-chip-identity.md` section 2): DAI0 and PORTA..D windows,
+/// written by the booted images (`the_booted_images_set_up_the_sport_rings_at_these_addresses`).
 const PINS: [std::ops::Range<u32>; 2] = [0x3100_4000..0x3100_4200, 0x310C_90C0..0x310C_9318];
-/// VERIFIED (`nord_sharc::core::periph::dma`, `BITP_DMA_CFG_*`).
+/// VERIFIED (`nord_sharc::core::periph::dma`, `BITP_DMA_CFG_*`); direction, shape and interrupt of
+/// the image rings read with them (`the_booted_images_set_up_the_sport_rings_at_these_addresses`).
 const WNR: u32 = 1 << 1;
 const INT: u32 = 3 << 20;
 const TWOD: u32 = 1 << 26;

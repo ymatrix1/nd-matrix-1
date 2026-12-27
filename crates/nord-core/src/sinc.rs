@@ -24,6 +24,7 @@
 //! piano path of the hardware (SMP image) uses a different 6-tap x 256-phase Q31 kernel
 //! (`docs/research/pno-dsp-map.md` section 7, `piano/q31_kernel.rs`), so this module is the synth
 //! oscillator path only.
+//! Checked by `tests::the_model_is_the_whole_firmware_table`.
 
 pub mod ext40;
 pub mod key_rule;
@@ -36,8 +37,10 @@ pub use model::kernel_value;
 /// Number of taps per phase. VERIFIED: layout of the firmware table (`tools/ns4_synth_kernels.py`).
 pub const TAPS: usize = 12;
 /// Sub-sample phases per kernel. VERIFIED: layout of the firmware table.
+/// Checked by `tests::the_model_is_the_whole_firmware_table`.
 pub const PHASES: usize = 256;
 /// Tap whose distance to the output position is `0` at phase `0`. VERIFIED: the table peaks at tap 5.
+/// Checked by `tests::the_model_is_the_whole_firmware_table`.
 pub const CENTER_TAP: usize = 5;
 /// Cutoffs `fc` of the six kernels (argument scale of `sinc`, `1.0` = Nyquist).
 ///
@@ -101,6 +104,7 @@ impl SincKernel {
     /// VERIFIED: the hardware floors to the 8 phase bits (position bits 24..17) and ignores the
     /// bits below, `docs/research/oracle-vs-engine.md` section 3; rounding to nearest instead costs
     /// 3.4e-3 abs error (SNR 41 to 45 dB) on a 0.3-sample start. Negative positions clamp to 0.
+    /// Checked by `tests::engine_floors_the_phase_like_the_oracle`.
     fn split_position(pos: f64) -> (usize, usize) {
         let pos = pos.max(0.0);
         // `pos >= 0` here, so the truncating casts are `floor` without the library call
@@ -133,6 +137,7 @@ impl SincKernel {
     /// (see the module documentation). Indices outside `pcm` repeat the edge sample (ASSUMED; the
     /// hardware reads a circular ring). Plain sequential f32 accumulation, within 1 ulp of the
     /// hardware (`tests/oracle_stage_b.rs`). Allocation-free.
+    /// Checked by `tests::engine_floors_the_phase_like_the_oracle`.
     pub fn interpolate(&self, pcm: &[f32], pos: f64) -> f32 {
         let Some(last) = pcm.len().checked_sub(1) else {
             return 0.0;
@@ -217,7 +222,7 @@ mod tests {
 
     #[test]
     fn tap_sum_is_one_over_cutoff_for_every_phase() {
-        // VERIFIED in firmware to 1e-4 (0.90899..0.90907 for kernel 0, 1/fc = 0.90909).
+        // EMPIRICAL in firmware to 1e-4 (0.90899..0.90907 for kernel 0, 1/fc = 0.90909).
         for (i, fc) in CUTOFFS.iter().enumerate() {
             let kernel = SincKernel::hardware(i);
             for phase in 0..PHASES {

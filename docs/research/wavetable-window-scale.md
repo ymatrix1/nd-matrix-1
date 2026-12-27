@@ -6,6 +6,8 @@
 
 Tags: **EMPIRICAL** (3 live runs plus the census CSV, one note).
 
+**Superseded 2026-12-27.** The +14 dBFS was an emulator fault: the SHARC emulator zero-extended short-word loads although the firmware sets `MODE1.SSE` (fixed in `86bfa004a`). The same census now reads these programs between -13.7 and +2.4 dBFS ([host-scale-taps](host-scale-taps.md) section 6.1). The tables below describe the faulty emulator.
+
 ## 1. Short answer
 
 | Finding | Evidence | Tag |

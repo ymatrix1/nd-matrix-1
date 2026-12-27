@@ -17,6 +17,7 @@
 //! words after every call, for many key sets, tabs and both lattice tables.
 //!
 //! Real-time safety: `step` does not allocate, lock or do I/O.
+//! Check: `native_equals_the_interpreter_on_random_keys_tabs_and_tables`.
 
 mod chains;
 mod lane;
@@ -36,6 +37,7 @@ use sums::Weights;
 
 /// First weight word of the record. VERIFIED: `DM 0x95FFC`, research s4.1 (the key-down words
 /// land at `0x95FE4 + key + {0, 0x62, 0xD0}`).
+/// Check: `native_equals_the_interpreter_on_the_oracle_goldens` (needs the OS file).
 const WEIGHT_BASE: u32 = 0x9_5FFC;
 /// The lattice selection word (`0xC2C2C`): a non zero exponent selects table 1. VERIFIED: the
 /// jump condition of the routine (`AZ` of `PASS` of this word, research s16), both tables by
@@ -43,6 +45,7 @@ const WEIGHT_BASE: u32 = 0x9_5FFC;
 const FLAG_WORD: u32 = 0xC_2C2C;
 /// The record the routine reads its pointers from, and the values it must hold for these
 /// equations to apply (VERIFIED: image words, research s4.1 and the oracle trace).
+/// Check: `native_equals_the_interpreter_on_the_oracle_goldens` (needs the OS file).
 const LAYOUT: [(u32, u32); 12] = [
     (0xB_472C, 0xC_2D78),
     (0xB_472D, 0xC_2C40),

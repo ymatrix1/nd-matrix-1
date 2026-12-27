@@ -13,7 +13,7 @@
 //! instruction) or two (true by the second), a one instruction loop runs three more iterations.
 //! `FOREVER` (code 31) never terminates.
 //!
-//! Provenance: Type 13a layout EMPIRICAL (ADI `elfdump`, restore VERIFIED with a
+//! Provenance: Type 13a layout EMPIRICAL (ADI `elfdump`, to upgrade with a
 //! committed listing and a test) (`0e00 0000 0007` is `do (pc,0x7) until
 //! eq`, TERM bits 37..33 as the `IF` condition field, `0e3e` is `until forever`). The evaluation
 //! point and the extra passes are VERIFIED on the CCES ADSP-21489 simulator by
@@ -25,6 +25,9 @@
 //! their `NOT` forms are VERIFIED on both simulators (`loopcost_measured.rs`); FLAGn_IN (pin default),
 //! the 21489 `SF` and an arithmetic outer loop around an inner loop differ from the simulator and are
 //! pinned there (`docs/research/sharc-loops.md`, bean `ns4-gowd`, no firmware use).
+//! Checks: `tests::model_runs_the_loop_probe_like_the_simulator`,
+//! `tests::model_runs_the_entry_probe_like_the_simulator`, `tests::model_runs_simd_loops_like_the_simulator`,
+//! `tests::av_and_ac_loop_conditions_match_the_model_and_cost_the_constant`.
 use super::exec::Decoded;
 use super::{sign_extend, Core, Fault, LoopFrame};
 use crate::visa::{bits, Kind};
@@ -50,7 +53,8 @@ impl Core {
         });
         self.charge_loop_entry(None, next, end);
         self.refresh_check();
-        // VERIFIED (simulator, `loops_measured.txt`, `entry_measured.txt`): the termination
+        // VERIFIED (simulator, `loops_measured.txt`, `entry_measured.txt`,
+        // `tests::model_runs_the_entry_probe_like_the_simulator`): the termination
         // condition is sampled after the instructions at body index `(N - 4) mod N` of every
         // pass, and once more after the `DO` itself when that is the sample of the previous
         // pass, i.e. for bodies of 1 and 3 instructions: a condition that already holds when
@@ -136,7 +140,8 @@ impl Core {
             if f.exit_in == 1 {
                 self.loops.pop(); // the last body instruction ran: fall out of the loop
                 if f.skip_after {
-                    // VERIFIED (simulator): the instruction after such a loop does not execute
+                    // VERIFIED (simulator, `tests::model_runs_jumps_inside_the_loop_body_like_the_simulator`):
+                    // the instruction after such a loop does not execute
                     return next.wrapping_add(self.fetch(next).insn.len.max(1) as u32);
                 }
                 return next;

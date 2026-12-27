@@ -117,7 +117,7 @@ fn apply_oscillator(synth: &mut SynthLayer, dec: &SynthLayerDecoded) {
         .then(|| crate::synth::PureWave::from_category_wave(dec.osc_category, dec.osc_wave))
         .flatten();
     synth.wavetable_index = dec.wave_id % (NUM_WAVETABLES as u8);
-    // VERIFIED: tune word = `(coarse + fine / 100)` semitones in Q8.24 = the OS v1.66 ARM sender
+    // EMPIRICAL: tune word = `(coarse + fine / 100)` semitones in Q8.24 = the OS v1.66 ARM sender
     // `0xC01CEB84` at program recall, common word 0 (`DM 0xE02E8` / `0xE0308` / `0xE0328` for layers
     // A / B / C). Captured with `tools/arm_dsp_capture.py one` (`docs/research/synth-knob-laws.md`,
     // "Program recall of the tune word"), checked by `tune_matches_the_recalled_words`, max err 1 LSB.

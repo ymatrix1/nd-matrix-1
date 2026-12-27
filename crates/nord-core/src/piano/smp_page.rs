@@ -3,6 +3,7 @@
 //!
 //! Spec: `docs/research/smp-voice.md`. The file page needs no re-layout: its payload words are the
 //! LSB-first 16-bit units the loop reads (VERIFIED on the oracle, bit-exact), one per DM word.
+//! Checked by `tests::test_synthetic_pages_reproduce_the_oracle_bus_capture`.
 
 use super::q31_kernel::SmpKernel;
 use super::smp_unpack::FIXED_LPC_COEFFS;

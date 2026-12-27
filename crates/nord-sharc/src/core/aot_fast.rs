@@ -13,6 +13,9 @@
 //! classes x RND32 x TRUNC, every `Out` field compared) and by the real-firmware differential in
 //! `docs/research/sharc-aot-hot-block.md`. The reference kernels themselves are VERIFIED against
 //! the CCES simulator (see `float.rs`).
+//!
+//! Reference kernel checks: `model_matches_every_measured_round_row`,
+//! `model_matches_every_measured_flag_row`.
 use super::aot_fadd::add_normal;
 use super::aot_round::{add_with_zero, both_normal, exp_field, mul_with_zero, round_norm};
 use super::decode_cache::ComputeOp;

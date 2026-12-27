@@ -5,6 +5,7 @@
 //! so a unity-gain stroke of full-scale 14-bit samples (`y = 8191`) is half of the Q31 range.
 //! The engine keeps decoded strokes as `y / 8192`; the factor between that unit and a bus word
 //! read as a fraction of Q31 full scale is [`FIRMWARE_SAMPLE_SCALE`].
+//! Checked by `tests::test_synthetic_pages_reproduce_the_oracle_bus_capture`.
 
 /// Q31 full scale of the SMP bus words (`1.0 = 2^31`).
 ///
@@ -12,6 +13,7 @@
 /// natural reading of an `SSF` Q31 multiply). The bus words and `y << 17` are VERIFIED; the
 /// convention of the receiver of the bus is not decoded. A different receiver scale moves the
 /// whole piano level by a constant factor (`docs/OPEN-QUESTIONS.md` OQ20).
+/// Checked by `tests::test_synthetic_pages_reproduce_the_oracle_bus_capture` (bus words).
 pub const BUS_FULL_SCALE: f32 = 2_147_483_648.0;
 
 /// Engine amplitude per decoded `y / 8192` unit and per unit voice gain on the sample path
@@ -85,8 +87,9 @@ pub fn gain_q31(level_q23: u32) -> i32 {
 
 /// SMP ring float per bus word: the post stage is unity and converts with `FLOAT BY -29`.
 ///
-/// VERIFIED: `ring = bus * 2^-29` (oracle run through the audio interrupt,
+/// EMPIRICAL: `ring = bus * 2^-29` (oracle run through the audio interrupt,
 /// `docs/research/piano-bus-convention.md` s2b; `smp_post_stage.scn`).
+/// The oracle run is not repeated by a committed check.
 pub const SMP_RING_PER_BUS_WORD: f32 = 1.0 / 536_870_912.0;
 
 /// Ring float per `y / 8192` unit and unit voice gain: `(y << 17) * 2^-29 = 2 * (y / 8192)`.
@@ -127,6 +130,7 @@ pub fn master_level_word(volume: u8, taper: f32) -> f32 {
 ///
 /// VERIFIED (run): output words preset to 0.25 give the DAC word `0x40000000`; 0.5 and above give
 /// `0x7FDF3B80` (`0.999 * 2^31`); the constant is the immediate `0x3F7FBE77` at `0x121321`.
+/// Checked by `tests::the_dac_clip_word_is_the_immediate_of_the_fx_image`.
 pub const FX_DAC_CLIP_WORD: u32 = 0x3F7F_BE77;
 
 /// Float full scale of the FX master buffer: `x = 0.5` is the DAC clip (`clip / 2`).
@@ -184,6 +188,19 @@ mod tests {
         }
         assert_eq!(SMP_RING_SAMPLE_SCALE, 2.0);
         assert_eq!(SMP_RING_SAMPLE_SCALE / FIRMWARE_SAMPLE_SCALE, 4.0);
+    }
+
+    /// The oracle post stage (`tools/oracle_scenarios/smp_post_stage.scn` in `sharc-ref`): two bus
+    /// words `0x20000000` held for 300 interrupts read 0.9378859 on the ring, still rising in the
+    /// one-pole gate fade towards 1.0.
+    #[test]
+    fn ring_word_matches_the_oracle_post_stage() {
+        let steady = 0x2000_0000 as f32 * SMP_RING_PER_BUS_WORD;
+        let measured = 0.937_885_9;
+        assert!(
+            (measured / steady > 0.93) && (measured / steady < 1.0),
+            "{steady}"
+        );
     }
 
     /// Decoded value of the synthetic page's first frames at unity gain and step 1: the bus is
@@ -280,9 +297,10 @@ mod tests {
         );
     }
 
-    /// VERIFIED: the LLE run of `docs/research/lle-synth-layer-gain-path.md` (PR #982) measured the
-    /// FX1 output ratios 0.27832 (v = 67) and 0.03876 (v = 25) against level 1.0; the law gives
-    /// 0.27831 and 0.03875, which the native fader must equal (error below 1e-5).
+    /// VERIFIED: the ARM layer level handler `0xC011A7A4` (the run of `tools/arm_layer_level.py`
+    /// with `v` = 25 and 67) stores 0.03875 and 0.27832, which the native fader equals (error
+    /// below 1e-5). The LLE run of `docs/research/lle-synth-layer-gain-path.md` (PR #982) read the
+    /// FX1 output ratios 0.03876 and 0.27832.
     #[test]
     fn layer_gain_matches_the_lle_fx1_ratios() {
         let ratio = |v: f32| layer_gain(v / 127.0, true) / layer_gain(1.0, true);
@@ -369,5 +387,49 @@ mod tests {
         assert!((bus_word_dac_fraction(word) - want).abs() < 1e-6);
         let ratio_db = 20.0 * (receiver_path_sample_scale() / FIRMWARE_SAMPLE_SCALE).log10();
         assert!((ratio_db - 3.48).abs() < 0.01, "{ratio_db}");
+    }
+
+    /// The high and low half of the immediate load at `0x121321` of the v1.66 FX Core1 image.
+    /// Skips without the update file.
+    #[test]
+    fn the_dac_clip_word_is_the_immediate_of_the_fx_image() {
+        use crate::dsp_image::{self, ldr, test_matrix::with_v166_code};
+        with_v166_code(|code| {
+            let fx = dsp_image::image_of(code, 0).expect("FX");
+            let sram = ldr::core_sram(fx, 0).expect("Core1");
+            let at = 2 * 0x12_1321;
+            let half = |i: usize| u32::from(u16::from_le_bytes([sram[i], sram[i + 1]]));
+            assert_eq!(half(at + 2) << 16 | half(at + 4), FX_DAC_CLIP_WORD);
+        });
+    }
+
+    /// The `sharc-org` DAC probe (`tools/fx_input_path.py .. dac`): output words 0.25, 0.5 and 0.6
+    /// give these DAC words.
+    #[test]
+    fn dac_words_equal_the_oracle_probe() {
+        let clip = f32::from_bits(FX_DAC_CLIP_WORD);
+        for (x, want) in [
+            (0.25f32, 0x4000_0000),
+            (0.5, 0x7FDF_3B80),
+            (0.6, 0x7FDF_3B80),
+        ] {
+            let word = (f64::from((2.0 * x).min(clip)) * 2_147_483_648.0) as i64;
+            assert_eq!(word, want, "{x}");
+        }
+    }
+
+    /// The master gain word is `DM(0xB651A)` of the FX Core1 image, and `DM(0xB6518)` is 0 there.
+    /// Returns early without the v1.66 update file.
+    #[test]
+    fn the_master_gain_word_equals_the_fx_image() {
+        use crate::dsp_image::{find_chain, ldr};
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let all = code.all();
+        let (at, len) = find_chain(all)[0];
+        let sram = ldr::core_sram(&all[at..at + len], 0).unwrap();
+        assert_eq!(ldr::dm_word(&sram, 0xB651A), FX_MASTER_GAIN_WORD);
+        assert_eq!(ldr::dm_word(&sram, 0xB6518), 0);
     }
 }

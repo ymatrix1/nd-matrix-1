@@ -11,7 +11,8 @@ use nord_core::cbin::sample::{
 };
 use nord_core::sinc::pitch_law::zone_word;
 
-/// Offset of the first word after the 68-byte `\0stk` header (VERIFIED: `decode_nsmp_stk_payload`).
+/// Offset of the first word after the 68-byte `\0stk` header (EMPIRICAL: as
+/// `decode_nsmp_stk_payload`, from reading factory files; no check pins the header size).
 const HEADER_BYTES: usize = 0x44;
 
 /// Numbers describing the chosen stroke (no sample data).
@@ -116,7 +117,8 @@ pub struct ZoneRow {
     pub vel_high: u8,
     pub root_key: u8,
     pub rate_hz: u16,
-    /// Bits of `pitch_law::zone_word(root_key, rate_hz)` (VERIFIED 8 of 8 for Accordion, D65).
+    /// Bits of `pitch_law::zone_word(root_key, rate_hz)` (VERIFIED 8 of 8 for Accordion, D65,
+    /// `zone_word_matches_the_captured_pitch_words`).
     pub word_bits: u32,
 }
 

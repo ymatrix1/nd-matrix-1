@@ -15,7 +15,8 @@ impl Core {
                 let arith = op & 4 != 0;
                 let r = shift(rx, ry as i32, arith) | if op & 0x20 != 0 { old } else { 0 };
                 // VERIFIED (simulator): LSHIFT sets SV for any left shift, ASHIFT only when the
-                // shifted value no longer equals the operand (a significant bit was lost)
+                // shifted value no longer equals the operand (a significant bit was lost;
+                // `fixed_measured::model_matches_every_measured_fixed_point_row`)
                 let left = (ry as i32) > 0;
                 let sv = left
                     && (!arith
@@ -38,6 +39,7 @@ impl Core {
                     (true, _) => rx ^ (1 << bit),
                 };
                 // VERIFIED: SV for a position outside 0..31
+                // (`fixed_measured::model_matches_every_measured_fixed_point_row`)
                 self.set_shifter_flags(r == 0, !bit_ok, false);
                 r
             }

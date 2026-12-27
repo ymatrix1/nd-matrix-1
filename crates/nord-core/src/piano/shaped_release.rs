@@ -21,7 +21,7 @@ use std::sync::Arc;
 /// Number of codes the tables cover.
 pub(crate) const CODES: usize = 50;
 /// `bank0_CODE` byte offset of `A`, followed by `B` (OS v1.66, v1.68). VERIFIED: the fingerprint
-/// below matches both images.
+/// below matches both images (`both_os_images_hold_the_block_at_its_offset`).
 const TABLE_AT: [usize; 2] = [0x2A_E154, 0x2A_E4BC];
 const TABLE_BYTES: usize = 2 * CODES * 4;
 /// FNV-1a 64 of the two tables (a check value, not firmware content).
@@ -342,5 +342,35 @@ pub(crate) mod tests {
         let t = ShapedTables::from_file(path.as_ref()).expect("known OS");
         assert!((0..CODES).all(|i| t.a[i] > 1 << 23 && t.b[i] > t.a[i] - (1 << 23)));
         assert!((1..CODES).all(|i| t.b[i] < t.b[i - 1]));
+    }
+
+    /// `F14` and `F12` the ARM wrote at key-up for the per-key codes of EP1, Wurlitzer 1 and
+    /// Clavinet D6 (`tools/arm_piano_shaped_release.py`) are `A[code] / 2^23` and
+    /// `-B[code] / 2^23`: the hash is FNV-1a 64 of `A[code]`, `B[code]` for the codes below (a
+    /// check value, not firmware content). Runs only with an OS update file (`NS4_WAVE_TABLES`).
+    #[test]
+    fn table_entries_equal_the_arm_words() {
+        let Ok(path) = std::env::var(WAVE_TABLES_ENV) else {
+            return;
+        };
+        let t = ShapedTables::from_file(path.as_ref()).expect("known OS");
+        let words: Vec<u8> = [13, 19, 20, 23, 28]
+            .into_iter()
+            .flat_map(|c| [t.a[c], t.b[c]])
+            .flat_map(u32::to_le_bytes)
+            .collect();
+        assert_eq!(fnv1a64(&words), 0x223c_b8b5_69c0_36cf);
+    }
+
+    /// Both OS versions hold the checked bytes at their offset, once. Skips a version whose update
+    /// file is not named.
+    #[test]
+    fn both_os_images_hold_the_block_at_its_offset() {
+        crate::fw_image_v166::assert_block_in_both_versions(
+            TABLE_AT,
+            TABLE_BYTES,
+            TABLE_FNV,
+            fnv1a64,
+        );
     }
 }

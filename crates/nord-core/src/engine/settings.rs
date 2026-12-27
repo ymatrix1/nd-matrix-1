@@ -34,6 +34,7 @@ pub enum Level3 {
 impl Level3 {
     /// Firmware menu choice `0..=2` (Low, Normal, High): the index into the VERIFIED speed and
     /// acceleration tables of `organ::rotor_choices` (`docs/research/leslie-settings.md`).
+    /// Checked by `tests::tables_equal_the_committed_csv`.
     pub fn choice(self) -> usize {
         match self {
             Level3::Low => 0,
@@ -46,6 +47,7 @@ impl Level3 {
 /// B3 Organ Tonewheel Mode (manual p.58: level of tonewheel crosstalk and cable leakage).
 /// VERIFIED: the firmware leakage per mode is a wheel matrix, not one scale
 /// (`organ/b3_wheel_law.rs`).
+/// Checked by `tests::vintage_modes_leak_with_their_shift_and_reach`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TonewheelMode {
     Clean,

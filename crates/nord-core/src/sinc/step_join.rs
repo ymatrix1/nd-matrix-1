@@ -14,7 +14,7 @@ use crate::fx::fw_short_float::fpack;
 
 /// Output frames one SY audio interrupt renders.
 ///
-/// VERIFIED: on the SY oracle the second 40 word slice of the frame holds the source at
+/// EMPIRICAL: on the SY oracle the second 40 word slice of the frame holds the source at
 /// `pos + step`, halfway between the plain samples of successive interrupts
 /// (`sharc-ref` test `the_packed_slice_holds_the_frame_halfway_to_the_next_interrupt`,
 /// `docs/research/sy-pitch-sport3.md` section 5).

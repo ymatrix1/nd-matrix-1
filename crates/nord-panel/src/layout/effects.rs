@@ -1,7 +1,7 @@
 //! Layer Effects section: FX Focus column, Mod 1, Mod 2, Amp Sim/EQ on the left; Delay, Comp and
 //! Reverb on the right.
 //!
-//! VERIFIED (centres): placed from `.reference/crops/NS4-Panel-effects.max-2000x2000.format-png.png`
+//! EMPIRICAL (centres): placed from `.reference/crops/NS4-Panel-effects.max-2000x2000.format-png.png`
 //! (1799 x 1192 px, git-ignored) mapped ISOTROPICALLY to panel mm: 0.11743 mm per crop px on both
 //! axes, crop (0, 0) at panel (922.55, 22.85) mm. The mapping comes from registering the crop onto the
 //! straight-on HA88 render ([`super::topdown`], 0.119488 mm/px): FFT cross-correlation peak 0.76 at

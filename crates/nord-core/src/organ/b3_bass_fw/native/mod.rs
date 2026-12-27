@@ -64,6 +64,7 @@ pub(in crate::organ) use scanner_only::ScanPtr;
 pub(super) const GEN_FP: u64 = 0xadad_5119_d971_0a40;
 pub(super) const PROC_FP: u64 = 0x466e_db10_1536_318f;
 /// VERIFIED: the same for the B3 processor rows (1118 rows).
+/// Check: `the_fingerprints_match_the_v166_image`.
 pub(super) const B3_FP: u64 = 0x237b_7b30_9a5d_c1ba;
 
 /// FNV-1a over the words of decoded rows.

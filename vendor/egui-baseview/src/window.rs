@@ -9,6 +9,7 @@ use egui::{pos2, vec2, Pos2, Rect, Rgba, ViewportCommand};
 use keyboard_types::Modifiers;
 use raw_window_handle::HasRawWindowHandle;
 
+use crate::frame_cap::FrameCap;
 use crate::pass_gate::{ChangeProbe, PassGate};
 use crate::repaint_filter::{RepaintFilter, Surface};
 #[cfg(feature = "opengl")]
@@ -108,6 +109,7 @@ where
     bg_color: Rgba,
     close_requested: bool,
     repaint_after: Option<Instant>,
+    frame_cap: FrameCap,
     repaint_filter: RepaintFilter,
     pass_gate: PassGate,
 }
@@ -219,6 +221,7 @@ where
             bg_color,
             close_requested,
             repaint_after: Some(start_time),
+            frame_cap: FrameCap::default(),
             repaint_filter: RepaintFilter::default(),
             pass_gate: PassGate::default(),
         }
@@ -357,6 +360,12 @@ where
         }
         self.last_zoom = zoom;
 
+        // At most 60 passes a second; input and probe state wait for the next tick.
+        let tick = Instant::now();
+        if !self.frame_cap.ready(tick) {
+            return;
+        }
+
         // With a probe installed the pass itself is skipped while nothing can have changed
         // (D463); the input collected so far stays queued.
         let probe = ChangeProbe::of(&self.egui_ctx);
@@ -370,6 +379,7 @@ where
             }
         }
 
+        self.frame_cap.passed(tick);
         self.egui_ctx.begin_pass(self.egui_input.take());
 
         //let mut repaint_requested = false;

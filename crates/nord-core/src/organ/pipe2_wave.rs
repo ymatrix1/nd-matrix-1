@@ -19,11 +19,13 @@ use crate::render_opts_wave::WAVE_TABLES_ENV;
 /// DM address of the `(x, y)` pairs.
 ///
 /// VERIFIED: `docs/research/organ-tonewheel-bank.md` s2.1 (40 oracle calls, 0 differing words).
+/// Check: `the_users_os_file_holds_a_second_wave`.
 const WAVE_DM: u32 = 0xC_042B;
 /// Largest difference between the image's x entries and the synthesized x table that still counts
 /// as the same layout.
 ///
 /// VERIFIED: the v1.66 image differs by 7.8e-8 at most (`firmware_bank::X_HARMONIC_DB`).
+/// Check: `the_users_os_file_holds_a_second_wave`.
 const X_GUARD: f32 = 1e-6;
 
 /// The y table of a flat PNO core 1 SRAM image. The x entries beside it must be the x wave.

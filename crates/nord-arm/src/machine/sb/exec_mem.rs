@@ -43,14 +43,14 @@ use super::uop::{k, Uop};
 use crate::cpu::alu::shift;
 use crate::cpu::Cpu;
 
-/// VERIFIED: `Uop::rs` bit 0, add the offset (else subtract) = design note 3.1 table, checked by
+/// ASSUMED (our own uop encoding, no firmware evidence): `Uop::rs` bit 0, add the offset (else subtract) = design note 3.1 table, checked by
 /// `flag_bits_follow_the_design_table`.
 pub const F_U: u8 = 1;
-/// VERIFIED: `Uop::rs` bit 1, pre-indexed (access at base +/- offset, else at the base); same check.
+/// ASSUMED (our own uop encoding, no firmware evidence): `Uop::rs` bit 1, pre-indexed (access at base +/- offset, else at the base); same check.
 pub const F_P: u8 = 2;
-/// VERIFIED: `Uop::rs` bit 2, write the updated base back (`!P || W`; `W` for `LDM`/`STM`); same check.
+/// ASSUMED (our own uop encoding, no firmware evidence): `Uop::rs` bit 2, write the updated base back (`!P || W`; `W` for `LDM`/`STM`); same check.
 pub const F_WB: u8 = 4;
-/// VERIFIED: `Uop::rs` bit 3 of the half/double kinds, the offset is in `Rm` (else `imm`); same check.
+/// ASSUMED (our own uop encoding, no firmware evidence): `Uop::rs` bit 3 of the half/double kinds, the offset is in `Rm` (else `imm`); same check.
 pub const F_REG: u8 = 8;
 
 /// A mutation site (layer L5): always false outside tests, so the wrong branch is dead code there.

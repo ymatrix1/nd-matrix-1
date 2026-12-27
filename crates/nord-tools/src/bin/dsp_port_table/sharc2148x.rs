@@ -9,7 +9,9 @@ use nord_sharc::core::periph::sru::{decode, reg_at, route_text};
 const CPSP: [u32; 8] = [0xC43, 0xC47, 0xC4B, 0xC4F, 0x443, 0x447, 0x44B, 0x44F];
 /// EMPIRICAL (same): `SPCTL0..3`.
 const SPCTL: [u32; 4] = [0xC00, 0xC01, 0x400, 0x401];
-/// VERIFIED (`docs/research/sharc-sru-model.md` s6): `SPCTL` bit 25 is `SPTRAN`.
+/// VERIFIED (`docs/research/sharc-sru-model.md` s6): `SPCTL` bit 25 is `SPTRAN`; the booted SY image
+/// transmits on SPORT0..2 and receives on SPORT3 with it
+/// (`the_booted_images_set_up_the_sport_rings_at_these_addresses`).
 const SPTRAN: u32 = 1 << 25;
 /// Longest chain followed before it is reported as open.
 const MAX_CHAIN: usize = 16;

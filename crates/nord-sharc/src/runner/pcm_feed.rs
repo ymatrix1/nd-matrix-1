@@ -38,7 +38,7 @@ pub const DEFAULT_AHEAD: i64 = 96;
 const ZONE_BLOCK: u32 = 0x9219E;
 const ZONE_STRIDE: u32 = 22;
 /// The word the ARM boot writes to every voice (0.05): no zone yet. EMPIRICAL (same census;
-/// the ARM image holds the word, among 8 uses of 0.05; restore VERIFIED with a census test).
+/// the ARM image holds the word, among 8 uses of 0.05; to upgrade: a census test).
 const UNITY_WORD: u32 = 0x3D4C_CCCD;
 
 /// Record words of the stream address: block and word in the block.

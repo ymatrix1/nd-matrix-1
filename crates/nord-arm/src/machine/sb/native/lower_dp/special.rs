@@ -14,7 +14,7 @@
 //! A uop that names `r15` in a field it uses is [`Unsupported`] (I2), decided before anything
 //! is emitted.
 //!
-//! Provenance: VERIFIED against `exec_alu::exec_dp` by `lower_dp/diff.rs` (all 12 ids on random
+//! Provenance: ASSUMED (software equivalence, not firmware evidence); compared against `exec_alu::exec_dp` by `lower_dp/diff.rs` (all 12 ids on random
 //! states, per-id exercised counts) and against the generic id each replaces; the mutants 808,
 //! 811 to 813, 822 to 824 of `lower_dp/kill.rs` are killed by them.
 

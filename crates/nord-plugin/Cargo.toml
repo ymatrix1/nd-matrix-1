@@ -41,5 +41,11 @@ serde_json = "1.0"
 [dev-dependencies]
 # The host side of the VST3 ABI (`tests/vst3_abi.rs`); already in the tree through `nih_plug`.
 vst3 = "0.3.0"
+# The host side of the CLAP ABI (`tests/host_state_clap.rs`), at the revision `nih_plug` uses.
+clap-sys = { git = "https://github.com/micahrj/clap-sys.git", rev = "25d7f53fdb6363ad63fbd80049cb7a42a97ac156" }
 # Offline-versus-live equality test (`tests/lle_offline_live.rs`): the synthetic golden world.
 nord-lle = { path = "../nord-lle" }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# A parent window for the editor (`tests/host_editor.rs`); already in the tree through `baseview`.
+x11-dl = "2.21"

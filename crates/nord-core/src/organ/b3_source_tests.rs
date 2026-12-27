@@ -200,7 +200,9 @@ fn b3_keys_have_no_velocity_and_release_to_exact_silence() {
         });
         (0..9_600).map(|_| e.render_frame()[0]).collect::<Vec<_>>()
     };
-    assert_eq!(render(20), render(110)); // VERIFIED negative: keydown-zones.md section 4
+    // the organ layer never sees the velocity; that the ARM writes none is checked in
+    // `tools/arm_b3_alloc_oracle.py` (see `b3_keys.rs`)
+    assert_eq!(render(20), render(110));
     let mut o = b3_path();
     o.note_on(64);
     for _ in 0..4_800 {

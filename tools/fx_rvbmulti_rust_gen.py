@@ -192,6 +192,8 @@ def _ring_table() -> list[str]:
     out = [
         "/// VERIFIED: the list pointer words the firmware sends, per type in [`TYPES`] order and",
         "/// `kRvbColor` (`docs/research/data/fx-reverb-tapprobe-lines.csv`).",
+        "///",
+        "/// Check: `the_port_with_the_firmware_words_reproduces_the_oracle`.",
         "#[rustfmt::skip]",
         f"pub(super) const RING_WORDS: [[[(u32, u32); {n}]; 3]; {len(tables)}] = [",
     ]

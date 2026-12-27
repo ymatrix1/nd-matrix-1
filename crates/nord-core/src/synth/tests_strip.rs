@@ -5,6 +5,8 @@ use super::*;
 
 fn layer(chain: SynthChain) -> SynthLayer {
     let mut s = SynthLayer::new(48_000.0);
+    // the Drive stage (default on) would compress the level measured here
+    s.fw_filter_drive = false;
     s.chain = chain;
     s.waveform = VaWaveform::Saw;
     s.attack_sec = 0.002;

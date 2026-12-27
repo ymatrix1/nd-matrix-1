@@ -30,6 +30,8 @@ Agreement worth recording: Synth Wav80 (wavetable, analog and SuperSaw layers) h
 
 Not found: a difference that can be pinned on the piano engine. Its colour gaps are inside the velocity uncertainty (section 4).
 
+**Rank 1 is fixed (checked 2026-12-26):** [D1525](../decisions/D1525-pitch-envelope-falls-to-the-note.md) removed the 0.5 stop, so the default core falls to the note as the full LLE does (within 0.1 semitone, [synth-osc-env-pitch](synth-osc-env-pitch.md) section 7). The tables below describe the core before that change.
+
 ### 1.1 Rank 1 in numbers
 
 Pitch of the lowest note of the first chord (MIDI units), time from the onset:

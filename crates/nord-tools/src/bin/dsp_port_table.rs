@@ -115,4 +115,47 @@ mod tests {
         let e = run(Path::new("/no/such/dir")).unwrap_err();
         assert!(e.contains("core1_sram.bin"), "{e}");
     }
+
+    /// The set-up the constants of `sc57x.rs` and `sharc2148x.rs` decode, from the booted images.
+    /// Needs `NS4_LLE_DIR` (local only, D20); returns early without it.
+    #[test]
+    fn the_booted_images_set_up_the_sport_rings_at_these_addresses() {
+        let Some(dir) = std::env::var_os("NS4_LLE_DIR") else {
+            eprintln!("skipped: NS4_LLE_DIR is not set");
+            return;
+        };
+        let text = run(Path::new(&dir)).unwrap();
+        let section = |name: &str| {
+            let from = text.split(&format!("## {name}\n")).nth(1).expect("section");
+            from.split("\n## ").next().unwrap_or(from).to_string()
+        };
+        let fx = section("FX core1");
+        for half in ["0A", "0B", "1A", "1B", "2A", "2B", "3A", "3B"] {
+            assert!(fx.contains(&format!("| SPORT{half} |")), "{half}");
+        }
+        assert!(!text.contains("does not close"), "{text}");
+        assert!(
+            fx.contains("| transmit | 2 | core 1 DM(0xc0430) 16;"),
+            "{fx}"
+        );
+        assert!(fx.contains("core 1 DM(0xc01bc) 2x40;"), "{fx}");
+        assert!(fx.contains("core 2 DM(0xc0194) 12 int;"), "{fx}");
+        assert!(fx.contains("SEC sources written: 94 "), "{fx}");
+        assert!(section("ORG core1").contains("SEC sources written: 90 "));
+        assert!(fx.contains("`0x31004000` 0x200") && fx.contains("`0x310c9314` "));
+        let sy = section("SY core1");
+        for half in ["0A", "0B", "1A", "1B", "2A", "2B"] {
+            assert!(
+                sy.contains(&format!("| SPORT{half} | 0x23c21f0 | transmit |")),
+                "{half}"
+            );
+        }
+        for half in ["3A", "3B"] {
+            assert!(
+                sy.contains(&format!("| SPORT{half} | 0x3c21f0 | receive |")),
+                "{half}"
+            );
+        }
+        eprintln!("8 cores booted and checked");
+    }
 }

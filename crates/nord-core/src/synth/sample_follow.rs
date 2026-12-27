@@ -54,6 +54,8 @@ pub(super) struct SampleFollow {
     /// VERIFIED (run, `docs/research/synth-sample-kernel-rule.md` section 13): the ARM stores
     /// note + Octave Shift + transpose as the voice key and the kernel follows it. A Legato note
     /// sends the SY nothing new (`sample-pitch-census.md` section 8), so the kernel stays.
+    /// Checks: `the_kernel_follows_the_layer_octave_only_with_the_firmware_law`,
+    /// `a_legato_note_keeps_the_kernel_of_the_first_note`.
     key: Option<u8>,
     /// Mono / Legato only.
     pub ladder: Option<Ladder>,

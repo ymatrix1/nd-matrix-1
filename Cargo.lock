@@ -3090,6 +3090,7 @@ version = "0.1.18"
 name = "nord-plugin"
 version = "0.1.18"
 dependencies = [
+ "clap-sys",
  "crossbeam-channel",
  "egui-baseview",
  "nih_plug",
@@ -3101,6 +3102,7 @@ dependencies = [
  "serde",
  "serde_json",
  "vst3",
+ "x11-dl",
 ]
 
 [[package]]
@@ -3122,6 +3124,7 @@ dependencies = [
  "nord-core",
  "nord-lle",
  "nord-sharc",
+ "serde",
  "serde_json",
 ]
 

@@ -48,6 +48,8 @@ pub fn sanitize_stem(name: &str) -> String {
 ///
 /// VERIFIED: in the Factory Restore archive the `.ns4p` header holds `bank_index` (`0x0C`, `A` = 0)
 /// and `location_index` (`0x0E`, `0..63`); banks A-F are full (384 programs), G and H are empty.
+/// Checked by `tests::factory_headers_checksums_and_preset_blocks_are_as_documented` (factory
+/// bank).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SlotIndex {
     /// `(bank, location, entry path)` of every `.ns4p`.

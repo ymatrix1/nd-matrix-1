@@ -68,6 +68,8 @@ pub fn settled_decay_release_coeff(index: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::synth::fw_velocity::key_byte;
+    use crate::synth::{EnvKnobs, StripKnobs, SynthChain, SynthLayer, SY_FRAME_RATE_HZ};
 
     const CSV: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -129,5 +131,82 @@ mod tests {
         assert!(new < 0.6 * old, "decay rate {new} against the stale {old}");
         assert_eq!(settled_attack_coeff(f32::NAN), settled_attack_coeff(-64.0));
         assert_eq!(settled_attack_coeff(100.0), settled_attack_coeff(64.0));
+    }
+
+    /// Arm one amp chain as the engine does for a factory program's stored attack, decay and
+    /// release rate indexes.
+    fn amp_layer(attack: i32, decay: i32, release: i32, settled: bool) -> SynthLayer {
+        let knob = |i: i32| (i + 64) as u8;
+        let mut s = SynthLayer::new(SY_FRAME_RATE_HZ);
+        s.chain = SynthChain::FirmwareStrip;
+        s.settled_rates = settled;
+        s.sustain_level = 0.0;
+        let amp = EnvKnobs {
+            attack: knob(attack),
+            decay: knob(decay),
+            release: knob(release),
+        };
+        s.strip_knobs = Some(StripKnobs { amp, filter: amp });
+        s
+    }
+
+    /// The amp level after `frames` host frames (2 per chain pass at this host rate), with the key
+    /// released from frame `off` on.
+    fn amp_at(s: &mut SynthLayer, velocity: u8, frames: usize, off: usize) -> f32 {
+        let p = s.strip_params();
+        let mut v = s.new_strip_voice(key_byte(f32::from(velocity) / 127.0));
+        (0..frames).fold(0.0, |_, f| v.advance(&p, f < off).0)
+    }
+
+    /// The default engine's amp chain against the amp chain word of a full-machine run (ARM and
+    /// SHARC images, `tools/synth_amp_env_lle.py`): the linear attack at 18 rate indexes and two
+    /// velocities, the decay at 4 and the release at 3.
+    #[test]
+    fn default_amp_chain_equals_the_full_machine_reading() {
+        assert!(crate::render_opts::FirmwareOptions::default().synth_settled_rates);
+        // Chain passes per ARM tick: one pass is 2 frames of the 43,402 Hz unit, a tick 1/24000 s.
+        let per_tick = f64::from(SY_FRAME_RATE_HZ) / 2.0 / 24_000.0;
+        // The attack rows are read 70 passes after the chain starts (tick 1580, key at 1500).
+        const ATTACK_PASSES: usize = 70;
+        let csv = include_str!("../../../../docs/research/data/synth-amp-env-lle.csv");
+        let (mut attacks, mut rates, mut stale_attacks) = (0, 0, 0);
+        for line in csv.lines().skip(1) {
+            let c: Vec<&str> = line.split(',').collect();
+            let (kind, index, velocity): (&str, i32, u8) =
+                (c[0], c[2].parse().unwrap(), c[3].parse().unwrap());
+            let y0: f32 = c[5].parse().unwrap();
+            if kind == "attack" {
+                let frames = 2 * ATTACK_PASSES;
+                let got = amp_at(&mut amp_layer(index, 0, 0, true), velocity, frames, frames);
+                assert!((got - y0).abs() < 2e-6, "{line}: {got}");
+                let old = amp_at(&mut amp_layer(index, 0, 0, false), velocity, frames, frames);
+                stale_attacks += usize::from((old / y0 - 1.0).abs() > 0.05);
+                attacks += 1;
+                continue;
+            }
+            let (t0, t1): (f64, f64) = (c[4].parse().unwrap(), c[6].parse().unwrap());
+            let y1: f32 = c[7].parse().unwrap();
+            let passes = (t1 - t0) * per_tick;
+            let mut s = if kind == "decay" {
+                amp_layer(-64, index, 0, true)
+            } else {
+                amp_layer(-64, 63, index, true)
+            };
+            // Read two points well past the 11 pass attack of index -64.
+            let (a, n) = (200, passes.round() as usize);
+            let off = if kind == "decay" { usize::MAX } else { 2 * 100 };
+            let lo = amp_at(&mut s, velocity, 2 * a, off);
+            let hi = amp_at(&mut s, velocity, 2 * (a + n), off);
+            let native = 1.0 - f64::from(hi / lo).powf(1.0 / n as f64);
+            let machine = 1.0 - f64::from(y1 / y0).powf(1.0 / passes);
+            assert!(
+                (native / machine - 1.0).abs() < 0.005,
+                "{line}: {native} {machine}"
+            );
+            rates += 1;
+        }
+        assert_eq!((attacks, rates), (36, 7));
+        // The older table is off by more than 5 % on most of these indexes.
+        assert!(stale_attacks > attacks / 2, "{stale_attacks}");
     }
 }

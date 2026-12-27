@@ -14,6 +14,7 @@ pub const SMP_TAP_ENV: &str = "NS4_LLE_SMP_TAP";
 /// the words are floats. Checked by the descriptor table of `docs/research/smp-iir-accelerator.md`
 /// s2 and by the relative error of s5 (`tools/smp_iir_compare.py --rel`), which holds only on
 /// this pair.
+/// Checked by `src/fw_values_dsp_tests.rs` (the two addresses; that the words are floats is from the run).
 pub const SMP_FILTER_TAP: BusTap = BusTap {
     addr: 0xB_2053,
     float: true,

@@ -4,8 +4,9 @@
 //! four bus outputs and the per section / layer output or bus. `Mono Output` stays the mono
 //! downmix (`sys_mono`) of the Main pair, the emulator's form of "a bus on a single output".
 //!
-//! Page titles are the firmware's (VERIFIED on rendered ARM frames,
-//! `docs/research/arm-oled-render.md` section 14; strings at `0x2C21E0..0x2C22A8`). The firmware
+//! Page titles are the firmware's (VERIFIED: strings at `0x2C21CC..0x2C22D8`, checked by
+//! `test_the_menu_page_titles_are_the_firmware_pool_strings` in
+//! `tools/tests/test_verified_fw_ui_values.py`; frames in `docs/research/arm-oled-render.md` s14). The firmware
 //! has one item per source whose value follows the routing mode; this model keeps one item per
 //! mode so ids stay stable, and names it `<source> (<mode>)`.
 

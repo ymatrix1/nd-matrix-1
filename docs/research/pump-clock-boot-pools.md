@@ -73,7 +73,7 @@ VERIFIED (LLE, one program). Not run: a layer with SUSTPED off, and a key that n
 
 ## Follow-ups
 
-1. ~~Port the restart.~~ Done, opt-in `--pump-clock-kbd-restart` (D1591, `engine/clock_sync.rs`). The arpeggiator does not use it yet.
+1. ~~Port the restart.~~ Done, opt-in `--pump-clock-kbd-restart` (D1591, `engine/clock_sync.rs`). The arpeggiator uses it since 2026-12-27 ([master-clock-fw](master-clock-fw.md)).
 2. Value 1: what restarts it, if anything (clock start, program change).
 
 ## Reproduce

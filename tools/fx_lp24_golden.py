@@ -134,6 +134,21 @@ mod tests {
         assert_eq!(res_word(0.4), f32::from_bits(RES[60]));
         assert_eq!(gain_word(99.0), f32::from_bits(GAIN[120]));
     }
+
+    #[test]
+    fn the_tables_are_the_words_of_the_arm_capture() {
+        let csv = include_str!("../../../../docs/research/data/fx-lp24-words.csv");
+        let column = |id: &str, dm: &str| -> Vec<u32> {
+            csv.lines()
+                .map(|l| l.split(',').collect::<Vec<_>>())
+                .filter(|c| c.len() == 4 && c[0].ends_with(id) && c[2] == dm)
+                .map(|c| u32::from_str_radix(&c[3][2..], 16).unwrap())
+                .collect()
+        };
+        assert_eq!(column("kAmpMidFreq", "0xc1a08"), FREQ);
+        assert_eq!(column("kAmpMid", "0xc1a0b"), RES);
+        assert_eq!(column("kAmpMid", "0xc1a0c"), GAIN);
+    }
 }
 """
     return head + body + funcs

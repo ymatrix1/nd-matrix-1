@@ -34,10 +34,13 @@ pub(crate) use table::{apply, attach};
 pub use table::{load, TimbreFilterTable};
 
 /// `.npno` class byte (`+0x44`) of the Clavinet sounds (VERIFIED, `piano-timbre-gain.md` s4).
+/// Checked by `tools/arm_piano_half_pedal.py` (class of the Clavinet D6).
 pub const CLAV_CLASS: u8 = 4;
 /// Firmware timbre mode of each `kEq` value `0..=7` on a class 4 sound.
 ///
-/// VERIFIED: the control flow of the handler `0xC011EC2C` / `0xC00B281C`, read from the code.
+/// ASSUMED: read from the disassembly of the handler `0xC011EC2C` / `0xC00B281C`; no run or test compares
+/// these values with the image (the harness does not show the handler the file class). An ARM run of
+/// the handler on a Clav that shows the stored mode per `kEq` would confirm them.
 pub const CLAV_MODES: [u8; 8] = [0x0, 0x1, 0x4, 0x5, 0x8, 0x9, 0xC, 0xF];
 /// The Clav TIMBRE rocker of each `kEq` bit: a value is the sum of the rockers that are down, so
 /// `0` is none and `1..=7` are the seven combinations (manual p.26). Index [`CLAV_MODES`] with it.
@@ -234,5 +237,18 @@ mod tests {
         assert_eq!(l.process_timbre(0.5, 0.5, 1.0 / 48_000.0), [0.5, 0.5]);
         l.timbre = PianoTimbre::Soft;
         assert_eq!(l.process_timbre(1.0, 1.0, 1.0 / 48_000.0), first);
+    }
+
+    /// The class byte (`0x44`) of the factory Clavinet D6 is [`CLAV_CLASS`]. Returns early without
+    /// the factory backup (D20).
+    #[test]
+    fn the_factory_clavinet_has_the_clav_class() {
+        let Some((archive, mut file)) = crate::fw_image_v166::factory_bank() else {
+            return;
+        };
+        let bytes = archive
+            .read_entry(&mut file, "Piano/Clavinet/Clavinet D6  6.1.npno")
+            .unwrap();
+        assert_eq!(bytes[0x44], CLAV_CLASS);
     }
 }

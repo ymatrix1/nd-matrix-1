@@ -26,6 +26,7 @@ pub mod layout;
 pub mod library;
 pub mod metrics;
 pub mod micro;
+pub mod mmu_map;
 pub mod paced;
 pub mod panel;
 pub mod poll;

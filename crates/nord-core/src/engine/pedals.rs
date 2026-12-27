@@ -9,7 +9,7 @@ use crate::organ::OrganModel;
 
 /// Sustain pedal "down" threshold (`CC64 >= 64`), the MIDI convention the engine already used.
 pub(super) const SUSTAIN_DOWN: u8 = 64;
-/// The CC64 value of the half pedal position in the firmware law (VERIFIED, s3 of pedals-firmware).
+/// The CC64 value of the half pedal position in the firmware law (EMPIRICAL, s3 of pedals-firmware).
 const HALF_CC: u8 = 64;
 /// Half-pedal band lower edge as a pedal depth. ASSUMED: dampers start lifting at 20 % travel.
 /// The ARM harness cannot settle it (analog pedal jack); the MIDI path is separate (D279, D495).
@@ -89,6 +89,8 @@ pub struct PedalState {
     /// Pedal gain `1.0..=10.0` (Pedal menu "GAIN").
     pub swell_gain: f32,
     pub control_gain: f32,
+    /// Control Pedal Type (Pedal menu page 1 "TYPE"), see `pedal_jack.rs`.
+    pub control_type: super::pedal_jack::ControlPedalType,
     /// A Control Pedal value has arrived (`FirmwareFx::wah_ped_rest`).
     pub(super) control_seen: bool,
     /// Per-layer SUSTPED. Defaults keep the prior behaviour: only the pianos follow the pedal.
@@ -138,6 +140,7 @@ impl Default for PedalState {
             foot_switch_b: super::foot_switch::FootSwitchB::default(),
             swell_gain: 1.0,
             control_gain: 1.0,
+            control_type: Default::default(),
             control_seen: false,
             sustped: [false, false, true, true, true, true, true],
             pstick: [false, false, false, false, true, true, true],
@@ -196,6 +199,7 @@ impl Stage4Engine {
 
     /// Control pedal input (`CC11`): the Morph source, and Swell too for "Ctrl + Swell".
     pub fn set_control_pedal(&mut self, norm: f32) {
+        let norm = self.pedals.control_type.condition(norm);
         let v = scaled(norm, self.pedals.control_gain);
         self.morph_controllers.control_pedal = v;
         self.pedals.control_seen = true;
@@ -263,7 +267,7 @@ impl Stage4Engine {
     /// A CC64 message on the Global or Aux KB channel. With `firmware_cc64` (default, D279) the
     /// firmware law applies: only the exact values 0 (up), 64 (half) and 127 (full) change the
     /// pedal, every other value is ignored from up and from down; 64 is the half position (not
-    /// down, slow release). VERIFIED: `docs/research/pedals-firmware.md` s3, ARM run of the
+    /// down, slow release). EMPIRICAL: `docs/research/pedals-firmware.md` s3, ARM run of the
     /// values 1, 40, 63, 64, 65, 100, 126, 127. Without it the value is the continuous depth.
     pub fn set_sustain_cc(&mut self, source: PedalSource, value: u8) {
         self.observe_pedal_travel(source, value);

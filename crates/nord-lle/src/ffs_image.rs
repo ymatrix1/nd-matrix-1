@@ -7,11 +7,14 @@
 //!
 //! | Item | Value | Tag |
 //! |---|---|---|
-//! | block | `block_words` flash halfwords; header of `data_at` halfwords, data after it | VERIFIED (boot object dump: SY `0x10000` / `0xFF80` bytes, SMP `0x20000` / `0x1FF00`) |
+//! | block | `block_words` flash halfwords; header of `data_at` halfwords, data after it | VERIFIED (boot object dump: SY `0x10000` / `0xFF80` bytes, SMP `0x20000` / `0x1FF00`; `tests/ffs_mount_sy.rs`, `ffs_mount_smp.rs`) |
 //! | header | halfword 0 = file id `h0`, halfword 1 = sequence `h1`, both 16 bit and **byte swapped** in the array | VERIFIED (`sy_flash_mount.rs`; a file of more than 256 blocks mounts in `ffs_mount_smp.rs`) |
-//! | sequence | the first block of a file has `h1 = 0`, the next `1, 2, ...`; blocks sort by `h0 << 16 or h1` | VERIFIED |
+//! | sequence | the first block of a file has `h1 = 0`, the next `1, 2, ...`; blocks sort by `h0 << 16 or h1` | VERIFIED (`tests/sy_flash_ffs.rs`, `ffs_mount_smp.rs`) |
 //! | stream head | file length (u32 LE), then zero words: **two on the SY (12 bytes), three on the SMP (16 bytes)**, then the file; big endian halfwords from `data_at` of each block | VERIFIED: the boot's own requests read 16 bytes at the SMP data start and the file from `+0x10`, the SY file from `+12`; `tests/ffs_mount_smp.rs`. What the extra SMP word holds is not known (zero is accepted) |
-//! | checksum | `0xC0097B04` is a byte sum over sector reads, no CRC; the mount only runs the DSP job go word | VERIFIED (listing, `sy_flash_mount.rs`) |
+//! | checksum | `0xC0097B04` is a byte sum over sector reads, no CRC; the mount only runs the DSP job go word | VERIFIED (the go word, `sy_flash_mount.rs`); ASSUMED (listing reading): the byte sum without CRC |
+//!
+//! Checks: `a_two_block_smp_file_mounts_once_the_smp_service_and_go_word_are_answered`,
+//! `a_laid_out_sample_is_mounted_by_the_boot_and_known_to_the_sample_manager`.
 use nord_arm::machine::flash_dev::FlashDevice;
 use nord_arm::machine::library::device_image;
 
@@ -29,6 +32,7 @@ pub struct Geometry {
 }
 
 /// SY chip. VERIFIED: object dump `0x901B6510` (`0x10000`, `0xFF80`), scan stride `0x8000` words.
+/// Check: `a_laid_out_sample_is_mounted_by_the_boot_and_known_to_the_sample_manager`.
 pub const SY: Geometry = Geometry {
     block_words: 0x8000,
     data_at: 0x40,
@@ -36,6 +40,7 @@ pub const SY: Geometry = Geometry {
     head_bytes: 12,
 };
 /// SMP chip. VERIFIED: object dump `0x9018C150` (`0x20000`, `0x1FF00`), scan stride `0x10000` words.
+/// Check: `a_two_block_smp_file_mounts_once_the_smp_service_and_go_word_are_answered`.
 pub const SMP: Geometry = Geometry {
     block_words: 0x1_0000,
     data_at: 0x80,
@@ -46,14 +51,18 @@ pub const SMP: Geometry = Geometry {
 /// units: flash word `0x3F20_0000`. VERIFIED: the boot's SMP directory entry 8080 is `0x3F200080`
 /// (`docs/research/golden-audio.md` s21); base and both ends by run (`tests/ffs_mount_smp.rs`,
 /// OS v1.66 and v1.68).
+/// Checks: `a_file_in_the_second_smp_region_is_mounted_on_volume_1`,
+/// `the_second_smp_region_is_112_blocks_long`.
 pub const SMP_REGION1_FIRST: u32 = 0x3F20;
 /// Blocks of that table. VERIFIED: object dump after the boot (`golden-audio.md`), and a block laid
 /// out one past the end is not mounted (`tests/ffs_mount_smp.rs`).
+/// Check: `the_second_smp_region_is_112_blocks_long`.
 pub const SMP_REGION1_BLOCKS: u32 = 112;
 /// Piano file version the OS v1.66 validator accepts. VERIFIED: the local factory piano head has
 /// `0x0464` (big endian) at body offsets 4, `0x16` and `0x61C`; a body with only these three
 /// halfwords set (rest zero) gives slot state 0 ("Piano is ok", `tests/ffs_piano_valid.rs`), one
 /// with only offset 4 gives state 1 ("Unsupported version", probe). Written, never read from a file.
+/// Check: `a_piano_with_the_version_halfwords_is_ok_and_the_select_reaches_the_activation`.
 pub const PIANO_VERSION: u16 = 0x0464;
 /// Body offsets (from `CNSP`) holding [`PIANO_VERSION`]. See the constant above for the check.
 const VERSION_AT: [usize; 3] = [4, 0x16, 0x61C];

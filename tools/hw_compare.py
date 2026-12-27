@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -25,6 +26,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 import hw_compare_core as core
+import hw_compare_lle as lle
 import lle_tiers
 
 DEFAULT_SPEC = Path("docs/research/data/hw_compare_segments.json")
@@ -32,8 +34,16 @@ CODEC_HELP = "also score the clip against its own libopus re-encode (e.g. 128k 3
 ENGINES = ("fast", "lle", "codec_128k", "codec_32k")
 
 
-def run(cmd: Sequence[str], check: bool = True) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([str(c) for c in cmd], check=check, capture_output=True, text=True)
+def run(
+    cmd: Sequence[str], check: bool = True, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [str(c) for c in cmd],
+        check=check,
+        capture_output=True,
+        text=True,
+        env={**os.environ, **env} if env else None,
+    )
 
 
 def exe(name: str) -> Path:
@@ -79,25 +89,33 @@ def render_fast(args: argparse.Namespace, seg: dict[str, Any], work: Path) -> Pa
 def render_lle(args: argparse.Namespace, seg: dict[str, Any], work: Path) -> Path:
     """Exact engine, slower than real time (`docs/research/lle-engine-run.md`).
 
-    An existing ``lle.wav`` is reused without checking notes, program, binary or images; only
-    the SHARC tier is checked (``lle.tier``).
+    The engine boots the segment's program, gets its sound files and starts ``lle.LEAD_S``
+    before the clip; the lead is cut off again. An existing ``lle.wav`` is reused when the SHARC
+    tier and the command line (``lle.cmd``) are unchanged; the program, sounds, binary and
+    images are not checked.
     """
-    out, mark = work / "lle.wav", work / "lle.tier"
-    if out.exists() and lle_tiers.marker_current(
-        mark
-    ):  # a render takes minutes; delete the file to redo it
-        return out
+    out, mark, told = work / "lle.wav", work / "lle.tier", work / "lle.cmd"
     raw = work / "lle_raw.wav"
-    cmd = [exe(args.lle_run), "--dir", args.lle_dir, "--runs", 1]
-    cmd += ["--ticks", core.lle_ticks(seg, args.lle_tail_s), "--wav", raw]
-    cmd += core.lle_note_args(seg, seg.get("velocity", 100)) + lle_tiers.flags()
-    (work / "lle.log").write_text(run(cmd).stdout, encoding="utf-8")
+    flags, env = lle.sound_args(args.backup, seg, work / "sounds")
+    cmd = ["--dir", work / "lle_img", "--runs", 1]
+    cmd += ["--ticks", core.lle_ticks(seg, args.lle_tail_s + lle.LEAD_S), "--wav", raw]
+    cmd += core.lle_note_args(seg, seg.get("velocity", 100), lle.LEAD_S)
+    cmd += [*lle.BASE_FLAGS, *flags, *lle_tiers.flags()]
+    command = json.dumps([seg["entry"], env, [str(c) for c in cmd]])
+    if out.exists() and lle_tiers.marker_current(mark):  # a render takes minutes
+        if told.is_file() and told.read_text(encoding="utf-8") == command:
+            return out
+    lle.program_dir(args.lle_dir, args.backup, seg["entry"], work / "lle_img")
+    log = run([exe(args.lle_run), *cmd], env=env).stdout
+    (work / "lle.log").write_text(log, encoding="utf-8")
     rate, x = core.read_wav(raw)
     if abs(rate - core.LLE_FRAME_RATE_HZ) > 1:
         raise SystemExit(f"{raw}: header rate {rate}, expected {core.LLE_FRAME_RATE_HZ} Hz")
+    x = x[round(lle.LEAD_S * core.LLE_FRAME_RATE_HZ) :]
     # the header holds the truncated integer rate: resample from the exact one
     core.write_wav_f32(out, core.resample_to(x, core.LLE_FRAME_RATE_HZ, 48000), 48000)
     mark.write_text(lle_tiers.done_text(), encoding="utf-8")
+    told.write_text(command, encoding="utf-8")
     return out
 
 
@@ -212,7 +230,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ns4", default="target/release/ns4")
     p.add_argument("--audio-compare", default="target/release/audio_compare")
     p.add_argument("--lle-run", default="target/release/lle_engine_run")
-    p.add_argument("--lle-dir", default="target/lle_img", help="image dir of nord_lle::load")
+    p.add_argument(
+        "--lle-dir",
+        default="target/lle_img",
+        help="image dir of nord_lle::load (its eeprom*.bin is replaced per segment)",
+    )
     p.add_argument("--lle-tail-s", type=float, default=0.0, help="extra seconds after the clip")
     p.add_argument("--skip-lle", action="store_true", help="fast engine only")
     p.add_argument("--codec-floor", nargs="*", default=[], metavar="BITRATE", help=CODEC_HELP)
@@ -226,6 +248,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     spec = core.validate_spec(json.loads(Path(args.spec).read_text(encoding="utf-8")))
     segs = [s for s in spec["segments"] if not args.only or s["id"] in args.only]
+    for seg in segs:  # a typo in an `lle` block fails before the first long render
+        lle.check_sounds(seg)
     rows = [run_segment(args, s) for s in segs]
     if args.out:
         Path(args.out).write_text(json.dumps(rows, indent=1) + "\n", encoding="utf-8")

@@ -8,10 +8,12 @@
 //! (pc `0x120C20..0x120C67`). The chip oversamples around the table; this port applies the curve
 //! once per sample.
 //!
-//! VERIFIED (run, LLE audio, `docs/research/synth-filter-drive.md`, Ladder24): the amp envelope and
-//! the key velocity act on the signal before the stage and the layer level after it. The second
-//! word scales the output: on a fully saturated program the level steps of Drive `1..=3` are the
-//! ratios of the words (-4.3, -7.2, -9.2 dB).
+//! EMPIRICAL (LLE audio, `docs/research/synth-filter-drive.md`, Ladder24, re-run 2026-12-26; no
+//! test repeats it):
+//! the amp envelope and the key velocity act on the signal before the stage and the layer level
+//! after it. `Scream Lead AT`, effects off: Drive 3 over Drive 0 is +2.9 dB held and +3.8 dB once
+//! the note has decayed (the small signal ratio `4.0 * 0.16 / (0.9 * 0.46)` with the second word as
+//! the output scale), a softer note moves it to +3.8 dB, layer level 25 leaves it at +2.9 dB.
 
 use super::p_words::GAIN_PER_P16;
 use crate::synth_types::FilterModel;
@@ -23,7 +25,9 @@ use crate::synth_types::FilterModel;
 /// The chip feeds the stage `P[16]` times the oscillator; the native voice feeds it `row_gain`
 /// times `0.25` (`VOICE_OSC_SCALE`), and `lle_level` is `GAIN_PER_P16 * P[16]`.
 ///
-/// VERIFIED (run, LLE, `docs/research/synth-pluck-drive-units.md`): for the pure square the chip
+/// EMPIRICAL (one LLE probe run, `docs/research/synth-pluck-drive-units.md`; no test repeats it,
+/// `a_native_square_reaches_the_stage_at_the_chip_level` checks the arithmetic only): for the pure
+/// square the chip
 /// buffer in front of the stage `DM(0xC1F89)` holds `+-0.175 = P[16]` with the filter open and the
 /// native voice `+-0.070`, a ratio of 2.5. ASSUMED for the FM and WAVE stages (the same relation,
 /// not measured). Anything else (samples, placeholders) has no measured level and keeps the
@@ -45,11 +49,15 @@ pub(super) fn fw_voice_drive_at(x: f32, filter_drive: f32, model: FilterModel, u
 
 /// VERIFIED: `(gain, level)` for Drive `0..=3` on Ladder24, the f32 words `DM(0xE002A)` and
 /// `DM(0xE002C)` in the ARM's messages of a full-machine run, one program with only the two Drive
-/// bits changed (`docs/research/synth-filter-drive.md`), exact.
+/// bits changed (`docs/research/synth-filter-drive.md`), exact. The same pairs are the ARM table
+/// at `0xC02F72C4` (OS v1.66, 12-byte records), checked by
+/// `the_words_equal_the_arm_table_of_the_image`.
 const LADDER_WORDS: [(f32, f32); 4] = [(0.9, 0.46), (1.5, 0.28), (2.5, 0.2), (4.0, 0.16)];
 
 /// VERIFIED: the same words for LP12, LP24, HighPass and BandPass, Drive `1..=3` (the same run with
-/// the filter type changed). Drive `0` is `(0.5, 2.0)` with the flag word `0`, which makes the DSP
+/// the filter type changed; ARM table at `0xC02F72A0`,
+/// `the_words_equal_the_arm_table_of_the_image`). Drive `0` is `(0.5, 2.0)` with the flag word `0`,
+/// which makes the DSP
 /// read the three-word table `-1, 0, 1` at `DM(0xC08E0)`: an exact bypass.
 const WORDS: [(f32, f32); 3] = [(0.85, 1.0), (1.8, 0.6), (3.0, 0.4)];
 
@@ -260,6 +268,24 @@ mod tests {
     }
 
     #[test]
+    fn a_filter_off_layer_takes_the_stage_only_with_its_own_switch() {
+        use crate::synth::{SynthChain, SynthLayer};
+        let render = |stage: bool, filter_off: bool| {
+            let mut s = SynthLayer::new(48_000.0);
+            s.chain = SynthChain::FirmwareStrip;
+            s.filter_on = false;
+            s.filter_drive = 1.0;
+            s.fw_filter_drive = stage;
+            s.fw_drive_filter_off = filter_off;
+            s.note_on(48, 100);
+            (0..4_800).map(|_| s.render_frame()[0]).collect::<Vec<_>>()
+        };
+        assert_eq!(render(true, false), render(false, false));
+        assert_ne!(render(true, true), render(true, false));
+        assert!(!SynthLayer::new(48_000.0).fw_drive_filter_off);
+    }
+
+    #[test]
     fn a_native_square_reaches_the_stage_at_the_chip_level() {
         // pure square: chip 0.175 at the stage input, native `row gain * 0.25`
         for row_gain in [1.6 * 0.175, 0.27, 1.0] {
@@ -315,5 +341,58 @@ mod tests {
         };
         assert_eq!(render(0.28, false), render(1.6, false));
         assert_ne!(render(0.28, true), render(1.6, true));
+    }
+
+    #[test]
+    fn drive_words_equal_the_arm_records() {
+        let Some(arm) = crate::synth::tests_fw_image_words::arm_code() else {
+            return;
+        };
+        // 12 byte records `(flag, gain, level)`: four of the other types, then four of Ladder24.
+        let record = |k: usize| {
+            let at = 0x2F_7290 + 12 * k;
+            let word = |i: usize| u32::from_le_bytes(arm[at + 4 * i..][..4].try_into().unwrap());
+            (word(0), (f32::from_bits(word(1)), f32::from_bits(word(2))))
+        };
+        assert_eq!(record(0), (0, (0.5, 2.0)), "Drive 0 is the flagless bypass");
+        for (k, words) in WORDS.iter().enumerate() {
+            assert_eq!(record(1 + k), (1, *words), "other types, Drive {}", k + 1);
+        }
+        for (k, words) in LADDER_WORDS.iter().enumerate() {
+            assert_eq!(record(4 + k), (1, *words), "Ladder24, Drive {k}");
+        }
+    }
+
+    #[test]
+    fn saturated_drive_steps_are_the_level_word_ratios() {
+        // The -4.3, -7.2, -9.2 dB of `docs/research/synth-filter-drive.md`.
+        for (drive, db) in [(1, -4.3), (2, -7.2), (3, -9.2)] {
+            let got = 20.0 * (LADDER_WORDS[drive].1 / LADDER_WORDS[0].1).log10();
+            assert!((got - db).abs() < 0.05, "Drive {drive}: {got}");
+        }
+    }
+
+    #[test]
+    fn the_words_equal_the_arm_table_of_the_image() {
+        // OS v1.66: records of `(gain, level, 1)` words; runs only with the update file.
+        let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            return;
+        };
+        let path = std::path::Path::new(&path);
+        let (code, os) = crate::dsp_image::bank0_code_and_version(path).unwrap();
+        if os != Some(166) {
+            return;
+        }
+        let pair = |addr: u32| {
+            let at = (addr - 0xC000_0000) as usize;
+            let word = |i: usize| f32::from_le_bytes(code[at + 4 * i..][..4].try_into().unwrap());
+            (word(0), word(1))
+        };
+        for (k, want) in WORDS.iter().enumerate() {
+            assert_eq!(pair(0xC02F_72A0 + 12 * k as u32), *want, "drive {}", k + 1);
+        }
+        for (k, want) in LADDER_WORDS.iter().enumerate() {
+            assert_eq!(pair(0xC02F_72C4 + 12 * k as u32), *want, "ladder drive {k}");
+        }
     }
 }

@@ -91,6 +91,13 @@ impl Loaded {
         params: &Stage4Params,
         bin: &Bin,
     ) {
+        // A new sound owns the scene and rotor again; the next block sync writes the host's.
+        if matches!(
+            job,
+            LoadJob::Program(_) | LoadJob::Preset { .. } | LoadJob::Unload
+        ) {
+            params.shared.forget();
+        }
         match job {
             LoadJob::Program(prog) => {
                 engine.apply_program(&prog);
@@ -180,6 +187,7 @@ impl Loaded {
     pub fn restore(&self, engine: &mut Stage4Engine, params: &Stage4Params) {
         params.pedals.forget_pushed();
         params.pedal_assign.forget_pushed();
+        params.shared.forget();
         if let Some(prog) = &self.program {
             engine.apply_program(prog);
         }

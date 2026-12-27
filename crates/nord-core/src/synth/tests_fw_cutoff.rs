@@ -75,6 +75,8 @@ fn fw_cutoff_does_not_clip_the_lfo_before_key_tracking() {
         s.cutoff_knob = Some(60);
         s.kb_track = 3;
         s.fw_cutoff = true;
+        // the trough below the knob only exists with the centred LFO swing
+        s.fw_lfo_unipolar = false;
         s.lfo_dest = LfoDestination::FilterCutoff;
         s.lfo_shape = LfoShape::Square;
         s.lfo_amount = amount;

@@ -59,7 +59,7 @@ impl Install {
         }
     }
 
-    /// Release asset that updates this installation. VERIFIED: names = the patterns in
+    /// Release asset that updates this installation. ASSUMED (our own release setup): names = the patterns in
     /// `tools/release_installers.py`, checked by `asset_names_match_the_published_release`.
     pub fn asset_name(&self, version: Version) -> Option<String> {
         match self {
@@ -71,7 +71,7 @@ impl Install {
     }
 
     /// The file a user of this installation on `os` (`std::env::consts::OS`) downloads: the
-    /// updater's asset, or the portable archive for a copy updated by hand. VERIFIED: names =
+    /// updater's asset, or the portable archive for a copy updated by hand. ASSUMED (our own release setup): names =
     /// `tools/release_package.py`, checked by `asset_names_match_the_published_release`.
     fn download_name(&self, version: Version, os: &str) -> Option<String> {
         self.asset_name(version).or_else(|| {

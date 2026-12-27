@@ -53,6 +53,19 @@ mod tests {
         let f = |k: usize| f32::from_bits(PHAS_TABLE[k]);
         assert!((1..129).all(|k| f(k - 1) < f(k)));
     }
+
+    #[test]
+    fn the_tables_hash_like_the_image_words() {
+        use super::super::fw_params::fx_verified_words::{fnv, text};
+        for (name, table) in [("ens", &ENS_TABLE[..]), ("phas", &PHAS_TABLE[..])] {
+            let bytes = table.iter().flat_map(|w| w.to_le_bytes());
+            assert_eq!(
+                fnv(bytes),
+                text(&format!("mod2_table_{name}_fnv")),
+                "{name}"
+            );
+        }
+    }
 }
 """
 

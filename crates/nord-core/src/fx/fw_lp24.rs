@@ -19,11 +19,11 @@
 //!   (`tools/fx_model_lp24.py check --seeds 12`, 24 random cases, v1.66 FX core 2 image). The
 //!   delay's `K` `0x3F7DA3C2` is off by up to 616 ulp there; the golden test's `2e-5` tolerance
 //!   cannot tell the two apart.
-//! * VERIFIED (D234): the knob mapping. The file's signed Mid count equals the `kAmpMid` cell the
+//! * EMPIRICAL (D234, recorded recall): the knob mapping. The file's signed Mid count equals the `kAmpMid` cell the
 //!   booted firmware holds after recalling the program, and the file's Mid Freq index equals the
 //!   `kAmpMidFreq` cell (`tools/arm_program_amp_mid.py`, `docs/research/data/fx-lp24-recall.csv`);
 //!   the engine fields round trip to those indices exactly (`mid_counts_of_res`, `freq_index`;
-//!   `tests_fw_lp24_mapping.rs`). The response per Mid position equals the oracle's within
+//!   `tests_fw_lp24_mapping.rs`). VERIFIED: the response per Mid position equals the oracle's within
 //!   0.01 dB (`tests_fw_lp24_sweep.rs`, `docs/research/data/fx-lp24-mid-sweep.csv`).
 //! * VERIFIED (D314): the rate scale. The routine has no rate word: `x = 16 c[-31]` feeds a per-frame
 //!   recurrence and the ARM writes only the index, so corners are `F`-relative with
@@ -36,17 +36,26 @@ use super::fw_lp24_tables as tab;
 /// `kAmpMid` counts `-60..=60` of the engine's `0..=10` filter resonance (`FxDecoded::amp_filter_res`
 /// is the exact inverse of the file's signed count: `10 * (60 + count) / 120`).
 ///
-/// VERIFIED (D234): file count == recalled `kAmpMid` cell, round trip exact for all 121 counts
+/// EMPIRICAL (D234, recorded recall): file count == recalled `kAmpMid` cell, round trip exact for all 121 counts
 /// (`tests_fw_lp24_mapping.rs`).
 pub(super) fn mid_counts_of_res(res: f32) -> f32 {
     (res / 10.0).clamp(0.0, 1.0) * 120.0 - 60.0
 }
 
 /// VERIFIED: coefficient smoothing factor `0x3F7DA39E` (see the module note).
+///
+/// Check: `every_scenario_matches_the_oracle_over_24_calls`,
+/// `rust_block_matches_the_oracle_outputs`.
 const K: f32 = f32::from_bits(0x3F7D_A39E);
 /// VERIFIED: clip bound `L = c[-25]` of the unit template.
+///
+/// Check: `every_scenario_matches_the_oracle_over_24_calls`,
+/// `rust_block_matches_the_oracle_outputs`.
 const LIMIT: f32 = 1.0;
 /// VERIFIED: template constants `c[-24]`, `c[-23]` (HP gain term).
+///
+/// Check: `every_scenario_matches_the_oracle_over_24_calls`,
+/// `rust_block_matches_the_oracle_outputs`.
 const C24: f32 = 0.5;
 const C23: f32 = 0.25;
 

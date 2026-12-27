@@ -6,6 +6,8 @@ use super::{fw_stage, master_iir, FwCompressor};
 
 /// VERIFIED: the clip constant of the firmware DAC loop, 0.999 (`0x3F7FBE77`), in DAC fraction
 /// (`master-stage-clamp.md` s1). ASSUMED: the engine unit is the DAC fraction (D338).
+///
+/// Check: `the_clip_is_the_immediate_of_the_dac_loop`.
 pub const FIRMWARE_CLIP: f32 = f32::from_bits(0x3F7F_BE77);
 
 /// Global Master Compressor and Burr-Brown `PCM1791A` + JRC `NJM4580M` output reconstruction stage.
@@ -17,12 +19,12 @@ pub struct MasterBus {
     pub master_iir_enabled: bool,
     /// The firmware's end of the output path (D1081, `--firmware-master-stage`): the interpolation
     /// filter, no engine compressor, no DAC one-pole, hard clip at [`FIRMWARE_CLIP`]. Default
-    /// `false`. VERIFIED that the decoded firmware has no gain computer between the bus sum and the
+    /// `false`. ASSUMED (from reading the decoded firmware, no check) that the firmware has no gain computer between the bus sum and the
     /// DAC (`docs/research/master-stage-clamp.md` s6).
     pub firmware_output: bool,
     /// `--firmware-master-compressor` (D1081): `compressor_amount` drives the firmware gain
     /// computer with the row words, following later changes. Default `false`. The routine and its
-    /// words are VERIFIED; a compressor on the master bus is the engine's own control (ASSUMED).
+    /// words are EMPIRICAL (recorded); a compressor on the master bus is the engine's own control (ASSUMED).
     firmware_amount: Option<f32>,
     iir: master_iir::MasterIir,
     /// Opt-in firmware compressor gain computer (`fw_compressor`), 4-frame latency; replaces the
@@ -77,6 +79,8 @@ impl MasterBus {
     ///
     /// Adds a latency of 4 frames and restarts the stage. The compressor context is ASSUMED apart
     /// from the algorithm (VERIFIED, see `fw_compressor`); `compressor_amount` is not used.
+    ///
+    /// Check: `matches_the_oracle_golden_vector_over_six_blocks`.
     pub fn set_fw_compressor(&mut self, comp: Option<FwCompressor>) {
         self.fw_compressor = comp.map(fw_stage::FwCompressorStage::new);
     }
@@ -566,5 +570,10 @@ mod tests {
             bus.process_frame([0.5, 0.5]),
             fresh.process_frame([0.5, 0.5])
         );
+    }
+    #[test]
+    fn the_clip_is_the_immediate_of_the_dac_loop() {
+        let want = super::super::fw_params::fx_verified_words::word("master_clip");
+        assert_eq!(FIRMWARE_CLIP.to_bits(), want);
     }
 }

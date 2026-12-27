@@ -10,6 +10,11 @@ here boots the firmware, so it needs neither unicorn nor the unpacked images.
     python tools/make_program_eeprom.py target/oled/eeprom.bin \
         "factory_programs/Program/Bank A/Acoustic Guitar.ns4p" "$NS4_LLE_DIR/arm/eeprom-sample.bin"
 
+With `-` as the base image and as the program it writes the blank image itself, which the
+`fw_values_*` tests of `nord-lle` read:
+
+    python tools/make_program_eeprom.py - - "$NS4_LLE_DIR/arm/eeprom-blank.bin"
+
 With `-` as the base image no Store session is needed: the tool starts from a blank store that
 holds one record slot ([`blank_base`]). Such an image boots the firmware and plays the stored
 program (`docs/research/sharc-lle-realtime.md`, section "All eight cores together").
@@ -60,14 +65,16 @@ def make_image(eeprom: bytes, program: bytes, name: str) -> bytes:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("eeprom", type=Path, help="base image (`arm_store.py store` output), or -")
-    ap.add_argument("program", type=Path, help="the `.ns4p` to store")
+    ap.add_argument("program", type=Path, help="the `.ns4p` to store, or - for none")
     ap.add_argument("out", type=Path)
     ns = ap.parse_args(argv)
     base = blank_base() if str(ns.eeprom) == "-" else ns.eeprom.read_bytes()
-    image = make_image(base, ns.program.read_bytes(), ns.program.stem)
+    empty = str(ns.program) == "-"
+    image = base if empty else make_image(base, ns.program.read_bytes(), ns.program.stem)
     ns.out.parent.mkdir(parents=True, exist_ok=True)
     ns.out.write_bytes(image)
-    print(f"{ns.out}: {len(image)} bytes, program {ns.program.stem[:NAME_MAX]!r}")
+    stored = "none" if empty else repr(ns.program.stem[:NAME_MAX])
+    print(f"{ns.out}: {len(image)} bytes, program {stored}")
     return 0
 
 

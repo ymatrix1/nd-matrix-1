@@ -1,6 +1,7 @@
 //! The delay memory of the piano and synth FX units, which the ARM's PRU0 moves
-//! (`NS4_LLE_PRU_DELAY=1`, off by default; `docs/research/fx-delay-pru.md`,
-//! `docs/research/lle-pru-delay.md`).
+//! (`docs/research/fx-delay-pru.md`, `docs/research/lle-pru-delay.md`). `lle_engine_run` runs it
+//! by default with the firmware FX routing at the firmware pass rate and a booted ARM;
+//! `NS4_LLE_PRU_DELAY=0` opts out.
 //!
 //! Once per DSP frame (43,402 Hz, two frames a tone pass) the instrument moves two blocks over a
 //! serial port:
@@ -16,9 +17,12 @@
 //!
 //! VERIFIED: the block sizes and the ring base (the EDMA parameter sets the ARM writes), the
 //! frame layout (the program itself) and the DSP buffers (`lle_engine_run` probes and watches,
-//! the receive and transmit descriptors). The frame rate of the PRU follows from its records
+//! the receive and transmit descriptors;
+//! `the_booted_arm_sets_up_the_pru_the_model_stands_for` and
+//! `the_pru_buffers_are_the_fx_descriptors_and_line_pointers`). The frame rate of the PRU follows from its records
 //! (a slot is one piano sample). ASSUMED: the order of the blocks against a pass, and that FX
 //! core 2 reads its half from the start of its 21 word receive buffer.
+//! Checked by `src/fw_values_dsp_tests.rs`, `pru/tests.rs`.
 
 pub mod core;
 mod ring;
@@ -29,31 +33,44 @@ use crate::engine::LleEngine;
 use nord_sharc::core::Core;
 use ring::Ring;
 
-/// Environment switch (anything but `0`).
+/// Environment switch of the path.
 pub const ENV: &str = "NS4_LLE_PRU_DELAY";
 
-/// Whether a value of [`ENV`] turns the path on.
+/// Whether a value of [`ENV`] leaves the path on: on unless it is `0`, `false` or `off`.
 pub fn enabled(value: Option<&str>) -> bool {
-    value.is_some_and(|v| v != "0")
+    !matches!(
+        value.map(str::trim).map(str::to_ascii_lowercase).as_deref(),
+        Some("0" | "false" | "off")
+    )
 }
 
 /// VERIFIED (AM1808 map): PRU0 data and instruction RAM as the ARM writes them.
-const ARM_DATA: u32 = 0x01C3_0000;
-const ARM_CODE: u32 = 0x01C3_8000;
+/// Checked by
+/// `the_booted_arm_sets_up_the_pru_the_model_stands_for`.
+pub(crate) const ARM_DATA: u32 = 0x01C3_0000;
+pub(crate) const ARM_CODE: u32 = 0x01C3_8000;
 /// VERIFIED: the program is 1,228 bytes on v1.66 (`tools/pru_delay.py extract`).
-const CODE_WORDS: u32 = 307;
+/// Checked by `src/fw_values_dsp_tests.rs`, `pru/tests.rs`.
+pub(crate) const CODE_WORDS: u32 = 307;
 /// VERIFIED (`tools/pru_delay.py`, `LOOP`): the loop head, one iteration per DSP frame.
+/// Checked by `pru/tests.rs`.
 const LOOP: u32 = 108;
 /// Bytes of the ARM's header and the ten unit records; the program's own state follows.
 const RECORD_BYTES: usize = 0x80;
 const DRAM_BYTES: usize = 0x2000;
 /// VERIFIED (EDMA sets 2, 126, 127): two linked 2 MB halves.
-const RING_BYTES: usize = 0x40_0000;
+/// Checked by
+/// `the_booted_arm_sets_up_the_pru_the_model_stands_for`.
+pub(crate) const RING_BYTES: usize = 0x40_0000;
 /// VERIFIED (EDMA sets 3, 124, 125): the frame the PRU builds.
-const FRAME_BYTES: usize = 152;
-const HALF_WORDS: u32 = 19;
+/// Checked by
+/// `the_booted_arm_sets_up_the_pru_the_model_stands_for`.
+pub(crate) const FRAME_BYTES: usize = 152;
+pub(crate) const HALF_WORDS: u32 = 19;
 /// VERIFIED (EDMA): one 64 byte ring slot per frame, 8 words per FX core.
-const LINE_WORDS: u32 = 8;
+/// Checked by
+/// `the_booted_arm_sets_up_the_pru_the_model_stands_for`.
+pub(crate) const LINE_WORDS: u32 = 8;
 /// ASSUMED: frames (1 s) the program runs when the ARM changes a unit record while no sound has
 /// entered any delay. On the instrument a program is loaded long before a key, so an Analog
 /// delay's glide (94 ms time constant, `fx-delay-pru.md` s3) has settled; in a harness that
@@ -64,19 +81,30 @@ const SETTLE_FRAMES: u32 = 43_402;
 const INTC: u32 = 0x0002_0000;
 /// VERIFIED (`tools/pru_delay.py`, `machine`): the event number the loop waits for, at
 /// `INTC + 0x900`.
+/// Checked by `pru/tests.rs`.
 const EVENT: u32 = 7;
 
 /// VERIFIED (`FX` L2 receive descriptors, `tests/fw_route_descriptors.rs`): the 19 word (core 1)
 /// and 21 word (core 2) receive buffers of the two frames of a pass, ping and pong. Both ping and
 /// pong are written; the DMA of the instrument writes one of them a pass.
-const TAP_BUFFERS: [[u32; 2]; 2] = [[0x000C_0270, 0x000B_00F0], [0x000C_0298, 0x000B_0118]];
+/// Checked by
+/// `the_pru_buffers_are_the_fx_descriptors_and_line_pointers`.
+pub(crate) const TAP_BUFFERS: [[u32; 2]; 2] =
+    [[0x000C_0270, 0x000B_00F0], [0x000C_0298, 0x000B_0118]];
 /// VERIFIED (watch of `lle_engine_run`, FX core 1 `0x1212FE` and core 2 `0x1212CB`): the DM word
 /// each core's delay routines take their write pointer from.
-const LINE_POINTER: [u32; 2] = [0x000C_0451, 0x000C_03D4];
+/// Checked by
+/// `the_pru_buffers_are_the_fx_descriptors_and_line_pointers`.
+pub(crate) const LINE_POINTER: [u32; 2] = [0x000C_0451, 0x000C_03D4];
 /// VERIFIED (transmit descriptors): the first frame's line buffer, ping and pong; the second
 /// frame's is [`SECOND_LINE`] words on.
-const LINE_BUFFERS: [u32; 2] = [0x000C_0180, 0x000B_0000];
-const SECOND_LINE: u32 = 0x14;
+/// Checked by
+/// `the_pru_buffers_are_the_fx_descriptors_and_line_pointers`.
+pub(crate) const LINE_BUFFERS: [u32; 2] = [0x000C_0180, 0x000B_0000];
+pub(crate) const SECOND_LINE: u32 = 0x14;
+/// VERIFIED (`the_booted_arm_sets_up_the_pru_the_model_stands_for`, v1.66 boot): the flag halfword of the ten unit records.
+#[cfg(test)]
+pub(crate) const UNIT_FLAGS: [u32; 10] = [128, 130, 132, 6, 7, 136, 138, 140, 14, 15];
 
 /// The running PRU and its ring.
 pub struct PruDelay {
@@ -291,8 +319,8 @@ mod tests;
 #[cfg(test)]
 mod switch {
     #[test]
-    fn the_switch_is_off_without_a_value() {
-        assert!(!super::enabled(None) && !super::enabled(Some("0")));
-        assert!(super::enabled(Some("1")));
+    fn the_path_is_on_unless_opted_out() {
+        assert!(super::enabled(None) && super::enabled(Some("1")));
+        assert!(!super::enabled(Some("0")) && !super::enabled(Some(" Off ")));
     }
 }

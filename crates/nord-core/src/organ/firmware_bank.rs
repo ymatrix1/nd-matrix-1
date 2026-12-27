@@ -23,6 +23,7 @@ pub const TABLE_LEN: usize = 4096;
 /// Right shift from the u32 phase to the table index.
 ///
 /// VERIFIED: `idx = phase >> 20` (same oracle run as `TABLE_LEN`).
+/// Checks: `rust_bank_matches_python_reference_model`, `tools/organ_bank_ref.py compare` (0 mismatches).
 pub const INDEX_SHIFT: u32 = 20;
 
 /// Levels in dB of harmonics 2..=5 of the firmware x waveform relative to the fundamental.
@@ -70,6 +71,7 @@ pub fn fracmul(a: u32, b: u32) -> u32 {
 /// Phase step per frame for a wheel of `freq_hz` at `fs`: `round(f / fs * 2^32)`.
 ///
 /// VERIFIED relation: `f = fs * step / 2^32` (`docs/research/organ-tonewheel-bank.md` 2.1).
+/// Checks: `rust_bank_matches_python_reference_model`, `tools/organ_bank_ref.py compare` (0 mismatches).
 pub fn phase_step(freq_hz: f64, fs: f64) -> u32 {
     (freq_hz / fs * 4_294_967_296.0).round() as u64 as u32
 }
@@ -78,6 +80,7 @@ pub fn phase_step(freq_hz: f64, fs: f64) -> u32 {
 ///
 /// VERIFIED: image initial data (oracle boot, `sharc-bank --dump 0xC27C5:1`); the ARM rewrites it
 /// from the Fine Tune table (`organ-tonewheel-bank.md` section 1).
+/// Check: `the_pitch_ladder_and_tune_words_are_the_image_words`.
 pub const DEFAULT_TUNE_WORD: u32 = 0x4000_0000;
 
 /// Cycles per bank frame of an element with ARM increment word `inc` (`value << 8`) at rate
@@ -86,6 +89,7 @@ pub const DEFAULT_TUNE_WORD: u32 = 0x4000_0000;
 /// VERIFIED: `phase += fracmul(inc, tune)` per frame (oracle, 29,440 words); with a frame rate
 /// `fs` this is `f = fs * v / 2^25` for `inc = v << 8`. The frame rate itself is not known from
 /// the image; it is `FIRMWARE_FRAME_RATE_HZ` (`docs/research/dsp-frame-rate.md`).
+/// Checks: `rust_bank_matches_python_reference_model`, `tools/organ_bank_ref.py compare` (0 mismatches).
 pub fn cycles_per_frame(inc: u32, tune: u32) -> f64 {
     f64::from(fracmul(inc, tune) as i32) / 4_294_967_296.0
 }
@@ -246,6 +250,7 @@ impl ToneBank {
 
     /// Sets the step of an element from an ARM increment word and a rate factor, exactly as the
     /// firmware does (`fracmul(inc, tune)`, VERIFIED).
+    /// Checks: `rust_bank_matches_python_reference_model`, `tools/organ_bank_ref.py compare` (0 mismatches).
     pub fn set_increment(&mut self, copy: usize, wheel: usize, inc: u32, tune: u32) {
         self.steps[copy][wheel] = fracmul(inc, tune);
     }
@@ -253,6 +258,7 @@ impl ToneBank {
     /// Advances every accumulator one frame; `a` gets copy 0, `b` copy 1 (zero when the second
     /// copy is not running). The first output is already advanced by one step (VERIFIED:
     /// accumulate before the read).
+    /// Checks: `rust_bank_matches_python_reference_model`, `tools/organ_bank_ref.py compare` (0 mismatches).
     fn step_all(&mut self, a: &mut [f32; BANK_WHEELS], b: &mut [f32; BANK_WHEELS]) {
         let table = match &self.alt {
             Some(alt) if self.use_alt => alt,
@@ -508,5 +514,19 @@ mod tests {
         bank.retune(&freqs, 48_000.0, false);
         let want = phase_step(1000.0 * 2f64.powf(1.0 / 12.0), 48_000.0);
         assert_eq!(bank.steps[0][BANK_WHEELS - 1], want);
+    }
+
+    /// The image's default tune word (`DM 0xC27C5`) and the word the ARM writes at the default
+    /// Fine Tune (`table[0x1F3] << 8` of `0xC027D9D8`).
+    #[test]
+    fn the_tune_words_are_the_image_words() {
+        use super::super::vox_data::{arm_code_v166, code_word, image_pno_sram};
+        if let Some(sram) = image_pno_sram() {
+            let word = crate::dsp_image::ldr::dm_word(&sram, 0xC_27C5);
+            assert_eq!(word, DEFAULT_TUNE_WORD);
+        }
+        let Some(code) = arm_code_v166() else { return };
+        let word = code_word(&code, 0x27_D9D8 + 4 * 0x1F3) << 8;
+        assert_eq!(word, ARM_DEFAULT_TUNE_WORD);
     }
 }

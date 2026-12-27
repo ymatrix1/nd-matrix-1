@@ -205,4 +205,22 @@ mod tests {
         }
         assert_eq!((with_row.len(), layers, programs), (31, 315, 280));
     }
+
+    /// The five words `(b0, b1, a1, b2, a2)` of rows 1 and 2 at ARM `0xC02AE11C`. Returns early
+    /// without the v1.66 update file.
+    #[test]
+    fn rows_equal_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        for (row, (b0, a1)) in ROWS.into_iter().enumerate() {
+            let at = 0xC02A_E11C + 20 * row as u32;
+            assert_eq!(
+                code.words(at, 5),
+                [b0, 0, a1, 0, 0x8000_0000],
+                "row {}",
+                row + 1
+            );
+        }
+    }
 }

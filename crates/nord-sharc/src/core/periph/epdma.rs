@@ -28,9 +28,9 @@
 //! `--pre 0x3E021=1` stub supplied, the rule only ties it to the start. Confirm with a hardware
 //! read of `0x3E021` or a CCES simulator run.
 //!
-//! What the value can change (VERIFIED on the core model, `lle_handshake_checks`
-//! `the_completion_count_moves_only_a_few_words_on_org_core2`, 316 passes of the
-//! real image with messages): the loop body is one Type 20a word with no stack or flush bit, which
+//! What the value can change (EMPIRICAL, a run of the core model on the real image:
+//! `lle_handshake_checks` `the_completion_count_moves_only_a_few_words_on_org_core2`, 316 passes;
+//! to upgrade: a CCES or hardware read): the loop body is one Type 20a word with no stack or flush bit, which
 //! the model runs as a no-op, so counts 1 and 2 differ only in seven words of the pass's cycle
 //! statistics. Count 0 stops the model (a hardware loop loaded with 0).
 use std::collections::BTreeMap;

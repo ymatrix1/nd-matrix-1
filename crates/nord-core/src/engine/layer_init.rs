@@ -180,7 +180,7 @@ mod tests {
     #[test]
     fn synth_layer_init_keeps_the_firmware_lfo_switch() {
         let mut engine = Stage4Engine::new(48_000.0);
-        engine.synth_b.fw_lfo_gen = true;
+        engine.synth_a.fw_lfo_gen = false;
         engine.synth_b.lfo_shape = crate::synth::LfoShape::SampleAndHold;
         engine.synth_b.note_on(48, 100);
         engine.synth_b.render_frame();

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T09:00:00Z
+updated_at: 2026-12-27T04:00:00Z
 parent: ns4-lle1
 ---
 
@@ -21,7 +21,7 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 - [x] Census `(pc, register, value)` of every device read during boot, program load and 10 s of play (`SysBus::poll_sites`, `device_reads`), kept as addresses and counts only (D20, D128): `arm-poll-census`, [arm-poll-census](../docs/research/arm-poll-census.md) (boot, the 800-tick program-memory read-back, idle, key1, key8; 1,900 ticks = 1.9 s of play, not 10 s; a `.ns4p` load is not in the Rust phases)
 - [ ] Each register is named from the TI TRM (the blocks and the registers the code names are checked against the AM1705 data sheet and AM17x TRM since D460); those whose value is used as data get a model; the message stream digest is compared before and after and every difference explained: the 19 forced words were first named from the AM1808 map from memory; the value tags stay `ASSUMED` (OQ51), 5 get a model (`machine/regs.rs`), 5 stay boot-only breaker words, 9 are dropped; 192 of 15,311 FX words differ (D270). The rest of the device reads of the run (`device_reads` words the breaker never forced) are not named yet
 - [x] Every stub is listed with its real behaviour and whether any run reached the path it replaces
-- [ ] Peripheral layout tags (`cpu/arm.rs:5`, `cpu/mod.rs:59`, `mem.rs:8`, the `tools/` models) are retagged from a firmware access census against the TRM (2026-12-23: GPIO in `sysbus.rs` and `i2c.rs` are VERIFIED, D460; `arm_flash_model.py` is deliberately not retagged)
+- [x] Peripheral layout tags (`cpu/arm.rs:5`, `cpu/mod.rs:59`, `mem.rs:8`, the `tools/` models) are retagged from a firmware access census against the TRM (2026-12-23: GPIO in `sysbus.rs` and `i2c.rs` are VERIFIED, D460; `arm_flash_model.py` is deliberately not retagged)
 - [ ] Boot and layout constants (`boot.rs:13-34`, `layout.rs:12`) are retagged EMPIRICAL with the `arm-lle-bench` boot command as the check (2026-12-23: D461 retagged `boot.rs` as load addresses VERIFIED and harness sizes ASSUMED with a sensitivity each, [audit](../docs/research/lle-assumption-audit.md) s5.3; EMPIRICAL would be wrong for unfitted values, so the owner can accept that and tick)
 - [x] No firmware bytes enter the repository
 - [x] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
@@ -61,3 +61,5 @@ New device models the census does not call for. The keybed link (`ns4-lla2`). Ti
 2026-12-26 sweep: left: name and model the remaining device reads (D270 still `proposed`, OQ51), retag the peripheral layout tags from an access census, and the owner's acceptance of the D461 boot-constant tags in place of `EMPIRICAL`.
 
 2026-12-26 (package W12): every device word of the census is now named (90 words, same on v1.66 and v1.68; `machine/regnames.rs`, 90/90 in `tools/check_am17x.py`) and each hardware driven word has a two value sensitivity run ([arm-poll-census](../docs/research/arm-poll-census.md) s7). Criterion 2 stays open: the digest is unchanged (no model was added), but the boot waits on PRU `+0x10` / `+0xA8`, McASP1 `PDIN` / `XSTAT` and GPIO `IN_DATA23` are still answered by the poll breaker rather than a model, and GPIO `IN_DATA45` reads plain 0. All need the PRU program or the board schematic (OQ51). Criterion 4 stays open: `CP15_ID`, the cache type and the page permissions are not device registers and the census does not settle them. Criterion 5 waits for the owner.
+
+2026-12-27: criterion 4 ticked. `cpu/arm.rs`, `cpu/mod.rs` and `mem.rs` are retagged from a census of the firmware's CP15 use and translation table ([arm-mmu-map](../docs/research/arm-mmu-map.md), `crates/nord-lle/tests/arm_mmu_map.rs`); the `tools/` models were settled by D460 except the deliberately untagged flash model. Criteria 2 and 5 stay open.

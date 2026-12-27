@@ -57,7 +57,7 @@ impl Pedal {
 
 /// Front-panel edit, addressed by the firmware's own ids.
 ///
-/// VERIFIED: encoder `index` and key `id` are the ids the ARM0 scan decoder posts as UI events
+/// EMPIRICAL: encoder `index` and key `id` are the ids the ARM0 scan decoder posts as UI events
 /// (`{tag, source, encoder index, delta}` and `{tag, 0, key id, 1 / 0}`), source
 /// `tools/arm_events.py` module doc, `docs/research/arm-oled-render.md` s15 (Program dial = index
 /// 6, PIANO SELECT = 7, Synth dials = 15, 14, 13); checked by `tools/arm_events.py turn`, not by

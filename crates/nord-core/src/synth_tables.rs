@@ -49,7 +49,7 @@ pub const UNISON_WEAK_CHANNEL_GAIN: f32 = 0.43;
 /// [`UNISON_WEAK_CHANNEL_GAIN`] it leaves a channel 3 dB under one voice.
 ///
 /// `firmware = true` (`--synth-unison-weights`): `sqrt(2 / count)`, a channel keeps the power of one
-/// voice at every setting. VERIFIED (run, `docs/research/synth-unison-loudness.md`): the lane
+/// voice at every setting. EMPIRICAL (run, `docs/research/synth-unison-loudness.md`): the lane
 /// weights `cos` / `sin` of pi/8 are unit norm per oscillator, and at Unison 2 and 3 (two
 /// oscillator pairs) the ARM lowers the stage gain `P[16]` from 0.25 to 0.25 / sqrt(2); four LLE
 /// renders (Unison 0..3) lie within 1.0 dB of each other.
@@ -155,6 +155,37 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// The partner ratios are the `f32` rows of the OS update file (`NS4_WAVE_TABLES`; skips
+    /// without it): three rows at `0x2F9EE8` (v1.68 `+0x3A0`), one per setting 1..=3, padded with
+    /// unity. The order inside a row differs from ours, so rows are compared as sorted bit sets.
+    #[test]
+    fn unison_ratios_are_the_firmware_rows() {
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            eprintln!("NS4_WAVE_TABLES unset: skipping a test that needs the OS update file");
+            return;
+        };
+        let code = crate::dsp_image::bank0_code(std::path::Path::new(path.trim())).unwrap();
+        let mut ours = [[0u32; 4]; 3];
+        for (row, level) in ours.iter_mut().zip(&UNISON_VOICES[1..]) {
+            *row = std::array::from_fn(|k| level[k].ratio.to_bits());
+            row.sort_unstable();
+        }
+        let rows_at = |base: usize| -> [[u32; 4]; 3] {
+            std::array::from_fn(|r| {
+                let mut row: [u32; 4] = std::array::from_fn(|k| {
+                    let at = base + 16 * r + 4 * k;
+                    u32::from_le_bytes(code[at..at + 4].try_into().unwrap())
+                });
+                row.sort_unstable();
+                row
+            })
+        };
+        assert!(
+            [0x2F_9EE8, 0x2F_A288].map(rows_at).contains(&ours),
+            "no row match at either known address"
+        );
     }
 
     #[test]

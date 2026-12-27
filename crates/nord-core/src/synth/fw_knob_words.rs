@@ -9,9 +9,11 @@
 //! 1.99 (`fw_cutoff_env.rs`). Envelope, key tracking and LFO add semitones to the same index, so
 //! the host applies this map to the static cutoff and keeps its multipliers.
 //!
-//! VERIFIED: stored knob = the sender's value cell, 96 factory programs recalled by the real ARM
-//! (`docs/research/data/synth-knob-words-recall.csv`); word to `R` for all 128 knobs on the ORG
-//! core 2 pass, 2.8 cent after the harness offset (`synth-knob-words-oracle.csv`); tests below.
+//! EMPIRICAL (recorded ARM run, no test compares our decoder with it): stored knob = the sender's
+//! value cell, 96 factory programs recalled by the real ARM
+//! (`docs/research/data/synth-knob-words-recall.csv`, `tools/synth_knob_words.py recall`).
+//! VERIFIED: word to `R` for all 128 knobs on the ORG core 2 pass, 2.8 cent after the harness
+//! offset (`synth-knob-words-oracle.csv`); tests below.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -21,7 +23,7 @@ use crate::cbin::FILTER_CUTOFF_HZ_TABLE;
 /// VERIFIED: common word 1 counts `2^24` per semitone (`synth-knob-words-oracle.csv`, test
 /// `every_knob_word_gives_the_oracle_coefficient`, max err 2.8 cent).
 const WORD_UNIT: f32 = (1u32 << 24) as f32;
-/// VERIFIED: knob 52 is word 0 (same CSV and test).
+/// VERIFIED: knob 52 is word 0 (same CSV, test `every_knob_word_gives_the_oracle_coefficient`).
 const INDEX_OFFSET: f32 = 52.0;
 
 /// Semitone cutoff index of an integer knob: `word / 2^24 + 52` (equal to the knob up to 117).

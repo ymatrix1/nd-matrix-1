@@ -7,12 +7,16 @@
 //!   last loop frame with no cross-fade, so the interpolation taps wrap with the loop.
 //! * A stroke with a decay field `d > 0` loops too. From the loop start on, the voice level is
 //!   multiplied by `1 - d * 2^-23` once per SY control pass, every two output frames of the chip.
+//!
+//! Port checks: `the_ring_reads_the_loop_start_frames_after_the_loop_end`,
+//! `a_decaying_stroke_loops_and_fades_from_the_loop_start`; `tools/sample_loop_check.py` reruns
+//! the LLE side.
 
 use super::LoadedSynthSample;
 use crate::sinc::SincKernel;
 
 /// SY control passes per second. VERIFIED (LLE): one pass per audio interrupt of two frames at
-/// 43,402.34375 Hz.
+/// 43,402.34375 Hz. Check: `the_time_constant_is_386_seconds_over_the_decay_field`.
 const DECAY_PASS_HZ: f64 = 43_402.343_75 / 2.0;
 /// Level under which a decaying head is silent and stops. ASSUMED (-120 dB): the firmware's voice
 /// release of a faded loop was not traced.
@@ -169,6 +173,22 @@ mod tests {
         // the seam itself: the default reads past the loop end and differs there
         assert!((180..210).any(|i| (fw[i] - old[i]).abs() > 1e-3));
         assert_eq!(fw[..170], old[..170], "nothing differs before the seam");
+    }
+
+    #[test]
+    fn the_ring_reads_the_loop_start_frames_after_the_loop_end() {
+        // the loop is three periods of a sine, so a ring with no cross-fade plays what a long
+        // recording of the same sine plays
+        let sine = |frames: usize| {
+            let mut pcm = vec![0.0f32; 32];
+            pcm.extend((0..frames).map(|i| (i as f32 * std::f32::consts::TAU / 16.0).sin()));
+            pcm
+        };
+        let (ring, _) = play(&sound(&sine(64), Some((48, 96))), 500, true);
+        let (long, _) = play(&sound(&sine(512), None), 500, false);
+        for i in 0..500 {
+            assert!((ring[i] - long[i]).abs() < 1e-5, "frame {i}");
+        }
     }
 
     #[test]

@@ -33,12 +33,12 @@ import lle_full_census as fc
 SWITCHES: dict[str, list[str]] = {
     name: [f"--{name}"]
     for name in (
-        "synth-stage3 synth-knob-words synth-fm-unison synth-fixed-osc-ctrl "
+        "synth-knob-words synth-fm-unison synth-fixed-osc-ctrl "
         "synth-osc-ctrl-env-velocity synth-octave-limit synth-arp-range-law "
         "synth-arp-accent-law synth-glide-law synth-fw-voice-pool synth-stage-unison "
         "synth-unison-weights "
-        "synth-fw-env-law synth-lfo-unipolar synth-filter-drive synth-fw-adr-law "
-        "synth-settled-rates synth-fw-fm synth-filter-gain synth-fw-filter "
+        "synth-fw-env-law synth-fw-adr-law "
+        "synth-settled-rates synth-filter-gain synth-fw-filter "
         "synth-noise-row-oracle synth-sustain-pedal synth-fw-cutoff synth-fw-osc-ctrl "
         "synth-arp-step-law synth-mono-return-law synth-vibrato-law synth-fw-shape "
         "synth-fw-lfo-gen synth-pure-waves sample-deemphasis program-fx-global program-performance "
@@ -49,18 +49,20 @@ SWITCHES: dict[str, list[str]] = {
         "fx-defaults-firmware firmware-all"
     ).split()
 }
+# On by default, so the census ablates them with their opt-outs.
+SWITCHES |= {
+    f"legacy-synth-{n}": [f"--legacy-synth-{n}"]
+    for n in "stage3 lfo-unipolar filter-drive fw-fm".split()
+}
 SWITCHES |= {
     "sample-pitch-fw": ["--sample-pitch", "fw"],
     # the switches that each gained on their own, together
     "synth-combo": [
-        f"--synth-{n}"
-        for n in "stage3 filter-gain unison-weights filter-drive fw-env-law knob-words".split()
+        f"--synth-{n}" for n in "filter-gain unison-weights fw-env-law knob-words".split()
     ],
     "synth-combo-cutoff": [
         f"--synth-{n}"
-        for n in (
-            "stage3 filter-gain unison-weights filter-drive fw-env-law knob-words fw-cutoff".split()
-        )
+        for n in ("filter-gain unison-weights fw-env-law knob-words fw-cutoff".split())
     ],
     "b3-processor": ["--b3-processor", "on"],
     "b3-scanner": ["--b3-scanner", "on"],
@@ -123,6 +125,7 @@ def moved(base: dict, new: dict) -> bool:
 
 def engines_of(name: str) -> set[str]:
     """Engines whose programs switch `name` can change; empty means every program."""
+    name = name.removeprefix("legacy-")
     if name.startswith("synth-"):
         return {"synth", "sample"}
     if name.startswith("sample-"):

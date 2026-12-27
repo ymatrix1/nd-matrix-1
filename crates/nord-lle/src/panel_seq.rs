@@ -8,12 +8,14 @@ use std::collections::VecDeque;
 
 /// VERIFIED: strobe column of the encoder lines (`tools/arm_keys.py::ENCODER_STROBE`, the scan
 /// `0xC0082A9C` decodes them; research note s15 of `arm-oled-render.md`).
+/// Checked by `tests/fw_values_panel.rs`.
 pub const ENCODER_STROBE: u8 = 0x80;
 /// EMPIRICAL: ticks each Gray state is held, because the scan reads the column only once per
 /// about 10 ticks (`tools/arm_screens.py::Session.turn`, `dwell=30`).
 pub const DWELL_TICKS: u32 = 30;
 /// `(port, first bit)` of encoder pairs 0..4 (`tools/arm_keys.py::ENCODER_PAIRS`). VERIFIED by
 /// the Python harness (the dials answer to them).
+/// Checked by `tests/fw_values_panel.rs`.
 const PAIRS: [(u8, u8); 5] = [(0, 0), (0, 2), (1, 0), (1, 2), (1, 4)];
 /// Gray cycle of `(A, B)` levels of one detent, positive direction; EMPIRICAL (the step decoder
 /// adds +1 three times per cycle with this order, `arm_keys.GRAY_CYCLE`).
@@ -21,6 +23,7 @@ const GRAY: [(u8, u8); 4] = [(1, 1), (1, 0), (0, 0), (0, 1)];
 
 /// Encoder pair that posts events with firmware id `id`: PIANO SELECT 7, Program 6, synth dials
 /// 15, 14, 13 (`tools/arm_events.py::ENCODER_PAIR_OF_ID`, VERIFIED by hooks there).
+/// Checked by `tests/fw_values_panel.rs`.
 pub fn pair_of_id(id: u8) -> Option<usize> {
     match id {
         7 => Some(0),

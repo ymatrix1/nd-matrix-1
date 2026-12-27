@@ -28,7 +28,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Targets on which the ping-pong was run and passed, so chaining v2 may be switched on.
 ///
-/// VERIFIED for Windows x86_64: `the_ping_pong_alternates_and_never_grows_the_stack`, run by the
+/// EMPIRICAL (one run on Windows x86_64, not reproducible from this repository's checks): `the_ping_pong_alternates_and_never_grows_the_stack`, run by the
 /// work package on a Windows 11 x86_64 host (cranelift 0.116.1, 4,000,000 hops). Ubuntu x86_64
 /// and macOS (x86_64 and arm64) are ASSUMED to work (the same Cranelift tail-call lowering) and
 /// stay out of this list until the CI run of the same test is green on them; add a target here
@@ -43,7 +43,7 @@ pub const PROBE_ITERATIONS: u64 = 100_000;
 
 /// Exit value of a finished chain.
 ///
-/// VERIFIED: arbitrary tag, compared by `SpikeReport::is_clean` against the value the compiled
+/// ASSUMED (arbitrary value): arbitrary tag, compared by `SpikeReport::is_clean` against the value the compiled
 /// function stored in `ctl.exit` and returned.
 const DONE: u32 = 7;
 

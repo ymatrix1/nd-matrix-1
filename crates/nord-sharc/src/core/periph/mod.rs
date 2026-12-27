@@ -12,7 +12,7 @@
 //! `DM(0x3E000)` of the ORG Core2 image) and [`AccessLog`] (a census of every access outside SRAM).
 //!
 //! Peripheral register behaviour that was derived from CCES headers and image code is tagged
-//! VERIFIED in the submodules; everything about timing and side effects is ASSUMED until measured
+//! in the submodules; everything about timing and side effects is ASSUMED until measured
 //! on silicon or an ARM-side trace: the CCES 2157x simulator has no peripheral model (every system MMR
 //! read prints `Unimplemented MMR Read` and returns 0, `sharc-chip-identity.md` section 6 results).
 pub mod access_log;
