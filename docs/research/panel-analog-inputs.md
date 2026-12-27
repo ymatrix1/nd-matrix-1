@@ -48,6 +48,20 @@ Expression pedal (`0xC0071BE8`), `x = raw * (gain + 64)`:
 
 `level = 255` when `x >= 0x3FC0`, else `x >> 6`. `gain` is the pedal gain setting, `ref` a measured full-scale sample. Both pedal jacks are kind 3; the menu entry picks the sub-type (s8).
 
+### 4.1 What the pedal menu "Type" settings select (2026-12-27, static reading of v1.66)
+
+The manual (OS v1.6x p.60) offers Swell and Control pedal types `Nord EP`, `Roland`, `Yamaha`, `Korg`, `Fatar`, `Nord SP-2`, and Sustain types `Nord SP-1`, `Nord SP-2`, `Nord TP-1`, `Normally Open`, `Normally Closed`.
+
+| Observation | Where | Tag |
+|---|---|---|
+| Both expression pedal objects are built with category 3 (`+0x38`) and take the type index at `+0x3C` | `0xC0075AD0`, called from `0xC024CEBC` and `0xC024CF04` | disassembly only |
+| Type index 0 reads `(255 - clamp(level * 272 / ref, 0, 255)) >> 1`; other indices read `(level * 255 / ref) >> 1`, both linear in `level` | `0xC0071BE8` | `VERIFIED` (function, s4) |
+| The detection machine uses the index to choose how the jack is driven and how `ref` is sampled | `0xC0071CA4` | disassembly only |
+
+So no per-brand response curve was found: the types describe the wiring of the jack. The engine takes pedal positions as MIDI values, so there is nothing to port for them. Which menu entry is which index was not traced.
+
+The menu `GAIN` (1 to 10, stored 0 to 9) is a separate matter. The conversion multiplies the raw sample by `gain + 64`. If the stored value reaches that field unscaled, the whole range is 1.0 to 1.14, while the engine multiplies by 1 to 10 (`engine/pedals.rs`, `scaled`, `ASSUMED`). The writer of the field was not found, so the scale is **open** and the engine is unchanged.
+
 ## 5. Master Level
 
 - On a sweep of one raw step at a time, up and down, every word sent is `(v / 127)^2` with `v = raw >> 1` of the present sample, and a word is sent at least every third raw step, so the level trails `raw >> 1` by one step at most (`tests/panel_analog_fw.rs::a_one_step_sweep_sends_the_current_sample_at_least_every_third_step`). Why the pot skips samples is not traced.

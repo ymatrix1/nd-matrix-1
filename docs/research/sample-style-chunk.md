@@ -238,3 +238,20 @@ So in the DSP, No Dyn removes the velocity dependence of the sample's own `\0sty
 Zone choice is not settled. Every sample of the 103 measured has one velocity range per key. A copy of one map with a second range for the played zone sent the same stroke at velocity 30 and 127, with value 0 as with value 1, and a copy with every zone split sounded no note. Neither run says how the ARM picks a velocity layer.
 
 With `--sample-pitch fw` the engine therefore gives amp and filter velocity the key's velocity under every value, and picks the zone by the key under value 3 (`synth/sample_dyn.rs`). The zone under value 1 stays at velocity 100, and under value 2 it still follows the key although that value sets the No Dyn word too (both ASSUMED, unchanged). The engine has no model of the `\0sty` fields that No Dyn does change.
+
+## The 4.2 extension: the special string release (2026-12-27, OS v1.66)
+
+Checked with the real ARM loader and parser (`tools/sty_parse_map.py` machinery) on `Spitfire String Quintet 4.2.nsmp4`, one byte of the real payload changed per run. The script was a one-off and is not committed, so the rows are `EMPIRICAL`.
+
+| `sty` bytes | Meaning | Object fields (keys 40, 64, 88) |
+|---|---|---|
+| 94 and 95 | both needed: clearing either restores the plain release | |
+| 96, 99, 102 (`57, 68, 91`) | curve A | `+0x254, +0x258, +0x25C` |
+| 97, 100, 103 (`39, 34, 32`) | curve B | `+0x260, +0x264, +0x268` |
+| 98, 101, 104 (`53, 49, 43`) | curve C, **replaces the release** of bytes 79..81 (`49, 40, 34`) | `+0x224..+0x22C`, `+0x26C..+0x274` |
+
+- The 9 bytes are interleaved by key, not three consecutive triples.
+- 7 of 195 factory samples set byte 95, all Spitfire string quintets, with the same nine values.
+- The engine's extended record reads byte 98, which is curve C at key 40, as byte 79 is for other samples. It does not model the change with the key.
+- Curves A and B form the second stage: they reach the DSP table `0xB19C8`, which PNO core 2 reads at note-on (`0x240AAC`: the top byte goes to `DM(-24, I7)` as a float, the second byte indexes table `0xB090F` into `DM(-21, I7)`). What reads those two voice words was not traced, so the second stage is **not ported** (bean `ns4-srel`).
+
