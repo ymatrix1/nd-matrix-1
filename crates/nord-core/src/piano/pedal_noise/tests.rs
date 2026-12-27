@@ -5,6 +5,13 @@ use crate::piano::PianoLayer;
 
 const FS: f32 = 48_000.0;
 
+/// The model all voicings share, as the classic voicing plays it.
+fn classic(seed: u32) -> PedalNoise {
+    let mut m = PedalNoise::new(FS, seed);
+    m.set_voicing(Voicing::Classic);
+    m
+}
+
 fn render(model: &mut PedalNoise, frames: usize) -> Vec<[f32; 3]> {
     (0..frames).map(|_| model.next_frame()).collect()
 }
@@ -15,7 +22,7 @@ fn energy(x: &[[f32; 3]]) -> f32 {
 
 #[test]
 fn a_press_is_stereo_bounded_and_dies_away() {
-    let mut m = PedalNoise::new(FS, 11);
+    let mut m = classic(11);
     m.observe_damper(127);
     m.damper(true);
     let out = render(&mut m, 48_000);
@@ -45,7 +52,7 @@ fn same_seed_same_audio_and_each_press_varies() {
 #[test]
 fn releasing_the_pedal_ends_the_rumble() {
     let rumble_after = |release: bool| {
-        let mut m = PedalNoise::new(FS, 2);
+        let mut m = classic(2);
         m.damper(true);
         render(&mut m, 48_000);
         if release {
@@ -90,6 +97,7 @@ fn a_slow_midi_ramp_reaches_the_speed_through_the_engine() {
     let rumble = |ramp: &[u8]| {
         let mut e = Box::new(Stage4Engine::new(FS));
         assert!(e.firmware_cc64);
+        e.piano_a.set_classic_pedal_noise(true);
         for &value in ramp {
             cc64(&mut e, value);
             (0..2400).for_each(|_| {
@@ -226,13 +234,13 @@ fn level(voicing: Voicing, down: bool, from: usize, len: usize) -> f32 {
 fn the_salamander_voicing_has_the_recorded_balance() {
     for down in [true, false] {
         let drop =
-            level(Voicing::Default, down, 0, 14_400) - level(Voicing::Salamander, down, 0, 14_400);
+            level(Voicing::Classic, down, 0, 14_400) - level(Voicing::Salamander, down, 0, 14_400);
         assert!(drop > 10.0, "down {down}: {drop} dB quieter");
     }
     // Pedal down keeps ringing: the recordings lose only a few dB in the first two seconds.
     let fall = |v| level(v, true, 4800, 4800) - level(v, true, 96_000, 4800);
     assert!(fall(Voicing::Salamander) < 15.0);
-    assert!(fall(Voicing::Default) > 30.0);
+    assert!(fall(Voicing::Classic) > 30.0);
 }
 
 #[test]
@@ -252,30 +260,30 @@ fn the_video_voicing_takes_the_damper_and_switches_off_cleanly() {
         m.damper(true);
         render(m, 48_000)
     };
-    let mut default = PedalNoise::new(FS, 11);
-    let plain = press(&mut default);
     let mut m = PedalNoise::new(FS, 11);
-    m.switch_voicing(Voicing::Video, true);
+    assert_eq!(m.voicing(), Voicing::Video, "the default");
     let video = press(&mut m);
-    // The thud still rings after a second; the default knock is long over.
+    let mut classic = PedalNoise::new(FS, 11);
+    classic.switch_voicing(Voicing::Classic, true);
+    let plain = press(&mut classic);
+    // The thud still rings after a second; the classic knock is long over.
     assert!(energy(&video[36_000..]) > 100.0 * energy(&plain[36_000..]));
     assert!(video.iter().all(|f| f[2] == 0.0), "no send to the strings");
     // Turning another voicing off leaves this one; turning this one off restores the default.
-    m.switch_voicing(Voicing::Salamander, false);
-    assert_eq!(m.voicing(), Voicing::Video);
-    m.switch_voicing(Voicing::Video, false);
-    assert_eq!(m.voicing(), Voicing::Default);
-    assert!(!m.sounding());
-    m.observe_damper(0);
+    classic.switch_voicing(Voicing::Salamander, false);
+    assert_eq!(classic.voicing(), Voicing::Classic);
+    classic.switch_voicing(Voicing::Classic, false);
+    assert_eq!(classic.voicing(), Voicing::Video);
+    assert!(!classic.sounding());
+    classic.observe_damper(0);
     let mut fresh = PedalNoise::new(FS, 11);
-    assert_eq!(press(&mut fresh), plain);
+    assert_eq!(press(&mut fresh), video);
 }
 
 #[test]
 fn a_cc_ramp_through_the_engine_is_a_foot_and_a_jump_is_the_thud() {
     let run = |ramp: bool| {
         let mut e = Stage4Engine::new(FS);
-        e.piano_a.set_video_pedal_noise(true);
         if ramp {
             for value in [15u8, 30, 50, 70, 90, 110] {
                 e.set_sustain_cc(PedalSource::Global, value);

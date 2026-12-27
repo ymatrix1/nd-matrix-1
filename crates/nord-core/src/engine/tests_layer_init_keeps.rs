@@ -109,7 +109,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_osc_ctrl_env_velocity: true,
         piano_string_res: true,
         salamander_pedal_noise: true,
-        video_pedal_noise: true,
+        classic_pedal_noise: true,
         b3_wheel_law: Some(true),
         b3_key_weights: Some(true),
         b3_percussion_weights: Some(true),

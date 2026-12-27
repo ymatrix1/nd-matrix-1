@@ -690,9 +690,9 @@ pub struct FirmwareOptions {
     /// to CC BY recordings instead of the default voicing (not firmware). Opt-in, not part of
     /// `--firmware-all`.
     pub salamander_pedal_noise: bool,
-    /// `--video-pedal-noise`: `PianoLayer::set_video_pedal_noise`, the damper pedal noise fitted
-    /// to a phone video of a Stage 4. Opt-in; wins over `--salamander-pedal-noise`.
-    pub video_pedal_noise: bool,
+    /// `--classic-pedal-noise`: `PianoLayer::set_classic_pedal_noise`, the pedal noise the
+    /// default replaced (D1763). Wins over `--salamander-pedal-noise`.
+    pub classic_pedal_noise: bool,
     /// `--firmware-piano-chain`: `PianoLayer::receiver_chain_scale` (verified FX path 0.7464 per
     /// `y / 8192` and unit SMP gain, hold gain applied; opt-in, engine unit = DAC fraction
     /// ASSUMED).
@@ -1142,7 +1142,7 @@ impl Default for FirmwareOptions {
             piano_timbre_gain: false,
             piano_string_res: false,
             salamander_pedal_noise: false,
-            video_pedal_noise: false,
+            classic_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: true,
             piano_fx1_front: false,
@@ -1465,7 +1465,7 @@ impl FirmwareOptions {
             piano_timbre_gain: false,
             piano_string_res: false,
             salamander_pedal_noise: false,
-            video_pedal_noise: false,
+            classic_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: true,
             piano_fx1_front: false,
@@ -1920,7 +1920,7 @@ impl FirmwareOptions {
         o.piano_timbre_gain |= has("--firmware-piano-timbre");
         o.piano_string_res |= has("--firmware-piano-string-res");
         o.salamander_pedal_noise |= has("--salamander-pedal-noise");
-        o.video_pedal_noise |= has("--video-pedal-noise");
+        o.classic_pedal_noise |= has("--classic-pedal-noise");
         o.piano_fx1 |= has("--firmware-piano-fx1");
         o.piano_fx1_front |= has("--piano-fx1-front");
         o.piano_chain_scale |= has("--firmware-piano-chain");
@@ -2406,8 +2406,12 @@ impl FirmwareOptions {
         engine
             .piano_b
             .set_salamander_pedal_noise(self.salamander_pedal_noise);
-        engine.piano_a.set_video_pedal_noise(self.video_pedal_noise);
-        engine.piano_b.set_video_pedal_noise(self.video_pedal_noise);
+        engine
+            .piano_a
+            .set_classic_pedal_noise(self.classic_pedal_noise);
+        engine
+            .piano_b
+            .set_classic_pedal_noise(self.classic_pedal_noise);
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
@@ -2619,8 +2623,12 @@ impl FirmwareOptions {
         engine
             .piano_b
             .set_salamander_pedal_noise(self.salamander_pedal_noise);
-        engine.piano_a.set_video_pedal_noise(self.video_pedal_noise);
-        engine.piano_b.set_video_pedal_noise(self.video_pedal_noise);
+        engine
+            .piano_a
+            .set_classic_pedal_noise(self.classic_pedal_noise);
+        engine
+            .piano_b
+            .set_classic_pedal_noise(self.classic_pedal_noise);
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
@@ -3335,8 +3343,8 @@ impl FirmwareOptions {
         if self.salamander_pedal_noise {
             parts.push("salamander-pedal-noise".into());
         }
-        if self.video_pedal_noise {
-            parts.push("video-pedal-noise".into());
+        if self.classic_pedal_noise {
+            parts.push("classic-pedal-noise".into());
         }
         if self.piano_timbre_gain {
             parts.push("piano-timbre".into());
@@ -3920,14 +3928,20 @@ mod tests {
             "apply_exact switches back"
         );
 
-        assert!(!o.video_pedal_noise, "the video voicing is opt-in");
-        let video =
-            from_args_no_env(&args(&["--salamander-pedal-noise", "--video-pedal-noise"])).unwrap();
-        assert!(video.summary().contains("video-pedal-noise"));
-        video.apply_to(&mut e);
-        assert!(e.piano_a.video_pedal_noise() && e.piano_b.video_pedal_noise());
+        assert!(
+            !o.classic_pedal_noise,
+            "the fitted pedal noise is the default"
+        );
+        let classic = from_args_no_env(&args(&[
+            "--salamander-pedal-noise",
+            "--classic-pedal-noise",
+        ]))
+        .unwrap();
+        assert!(classic.summary().contains("classic-pedal-noise"));
+        classic.apply_to(&mut e);
+        assert!(e.piano_a.classic_pedal_noise() && e.piano_b.classic_pedal_noise());
         o.apply_exact(&mut e);
-        assert!(!e.piano_a.video_pedal_noise() && !e.piano_b.video_pedal_noise());
+        assert!(!e.piano_a.classic_pedal_noise() && !e.piano_b.classic_pedal_noise());
         let res = from_args_no_env(&args(&["--firmware-piano-string-res"])).unwrap();
         assert!(res.piano_string_res && res.summary().contains("piano-string-res"));
         let mut e = Stage4Engine::new(48_000.0);

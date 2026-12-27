@@ -69,6 +69,10 @@ mod tests {
         fresh.keep_run_switches(&old);
         assert!(!fresh.firmware_touch && fresh.smp_ring_scale);
         assert!(fresh.salamander_pedal_noise());
+        old.set_classic_pedal_noise(true);
+        fresh.keep_run_switches(&old);
+        fresh.set_pedal_noise_seed(old.pedal_model.seed() + 1);
+        assert!(fresh.classic_pedal_noise(), "a new seed keeps the voicing");
         assert_eq!(fresh.unison, unison);
     }
 }

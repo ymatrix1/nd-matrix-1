@@ -37,7 +37,8 @@ from pedal_noise_score import band_powers, db, line, score
 DEMO = {"hard": (284.418, 2.15), "soft": (273.036, 1.45)}
 DIRECT = {
     # Only stretches the narrator does not talk over (speech from 120.15 to 147 s).
-    "hard": [(148.88, 0.65), (150.58, 0.65)],
+    # The louder, more open of the two: averaging them dulled it.
+    "hard": [(150.58, 0.65)],
     "medium": [(117.86, 0.48)],
     "release": [(119.57, 0.42)],
     # The far louder release that follows a slammed pedal.

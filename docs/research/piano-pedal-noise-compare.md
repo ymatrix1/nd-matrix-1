@@ -139,7 +139,7 @@ Known misses of the fit:
 2. Measure a velocity-90 Salamander note to replace the third-party strike level (needs approval to download note samples).
 3. Get the instrument's pedal file ([piano-pedal-noise-resonance](piano-pedal-noise-resonance.md) s6); it replaces both voicings.
 
-## 5. Videos of a Stage 4 (opt-in voicing `--video-pedal-noise`, [D1763](../decisions/D1763-video-pedal-noise-voicing-is-opt-in.md))
+## 5. Videos of a Stage 4 (the default voicing, [D1763](../decisions/D1763-video-pedal-noise-is-the-default.md))
 
 - **Checked date:** 2026-12-26 and 27.
 - **Sources:** links, sizes and SHA-256 in [recording-sources-pedal-harpsichord](recording-sources-pedal-harpsichord.md) s1. Third party, never committed.
@@ -182,7 +182,7 @@ python tools/pedal_noise_fit.py fit demo.wav direct.wav --rust crates/nord-core/
 uv run --with torch python tools/pedal_noise_refine.py demo.wav direct.wav --table crates/nord-core/src/piano/pedal_noise/video_table.rs
 cargo fmt --all
 python tools/pedal_noise_fit.py floor demo.wav direct.wav
-ns4 render-patch "Program/Bank A/White Grand.ns4p" --backup BANK.ns4b --note 0 --velocity 1 --cc 64:127@24000 --frames 144000 --video-pedal-noise --wav render.wav
+ns4 render-patch "Program/Bank A/White Grand.ns4p" --backup BANK.ns4b --note 0 --velocity 1 --cc 64:127@24000 --frames 144000 --wav render.wav
 python tools/pedal_noise_fit.py compare demo.wav direct.wav render.wav hard
 ```
 
@@ -213,8 +213,8 @@ The medium and release plays overlap the sound before them, which raises their f
 
 | Sound | `ear` mean, mid / side, dB | Third-octave mean, mid / side, dB |
 |---|---|---|
-| Hard press | 1.6 / 1.6 | 0.8 / 1.2 |
-| Medium press | 1.7 / 1.8 | 1.6 / 1.8 |
+| Hard press | 1.3 / 2.8 | 0.8 / 1.8 |
+| Medium press | 1.7 / 1.9 | 1.6 / 1.9 |
 | Loud release | 1.0 / 0.8 | 0.8 / 0.8 |
 | Quiet release | 4.1 / 2.5 | 4.1 / 2.2 |
 | Soft press | 6.4 / 8.5 | 4.4 / 6.2 |
@@ -227,16 +227,18 @@ The same event times as `direct`, one gain for everything, mid channel:
 
 | Time, s | Event | Level, recording / render, dB | Third-octave mean, dB |
 |---|---|---|---|
-| 117.89 | medium press | -42.8 / -43.1 | 0.6 |
-| 118.39 | quiet release | -38.4 / -36.6 | 4.5 |
-| 119.09 | medium press | -44.8 / -43.1 | 1.1 |
-| 119.58 | quiet release | -37.0 / -37.2 | 3.5 |
-| 148.87 | hard press (a softer one) | -34.1 / -31.1 | 2.0 |
-| 149.69 | loud release | -26.7 / -26.1 | 2.1 |
-| 150.58 | hard press | -27.8 / -31.0 | 3.8 |
-| 151.39 | loud release | -28.6 / -28.7 | 2.0 |
+| 117.89 | medium press | -42.8 / -43.8 | 1.3 |
+| 118.39 | quiet release | -38.4 / -37.3 | 3.8 |
+| 119.09 | medium press | -44.8 / -43.8 | 0.9 |
+| 119.58 | quiet release | -37.0 / -37.8 | 3.6 |
+| 148.87 | hard press (a softer one, simulated with a 54 ms travel) | -34.1 / -31.4 | 1.8 |
+| 149.69 | loud release | -26.7 / -26.8 | 1.5 |
+| 150.58 | hard press | -27.8 / -28.4 | 1.5 |
+| 151.39 | loud release | -28.6 / -29.0 | 3.2 |
 
-Summed over these stretches the render is within 3.5 dB of the recording in each of 60-150, 150-400, 400-1500 and 1500-5000 Hz, and above 5 kHz both sit at the floor.
+Summed over these stretches the render is within 4 dB of the recording in each of 60-150, 150-400, 400-1500 and 1500-5000 Hz; below 60 Hz the two hard presses have up to 6 dB too much. Above 5 kHz both sit at the floor.
+
+**The hard press takes its tone from the more open take.** The owner heard the second hard press as "drier" than the recording. The two hard takes of `direct` differ: at 800 to 1600 Hz the render was 7 to 8 dB under the take at 150.58 s and about 5 dB over the one at 148.87 s, because the fit averaged them. It now uses 150.58 s only; in that band it is within 3 dB.
 
 **Inaudible it is not claimed to be.** The model has one strength of hard press, and the string lines above 400 Hz are partly noise.
 
@@ -250,11 +252,11 @@ One hard press with its release set the damping of a press: t60 2.5 s (EMPIRICAL
 - The level against a note comes from the phone video: chord velocity and notes unknown, phone microphone and gain control in it. A six-note reading of that chord would make the voicing 5 dB louder.
 - **The pedal travel of the medium press is ASSUMED** (90 ms, between hard and soft): `direct` does not show the pedal.
 - A few takes of each sound. Two piano sounds at most; whether the pedal samples differ by piano is not known.
-- A switch pedal sends a jump, so with this voicing every press is the hard one and every release the loud one.
+- A switch pedal sends a jump, so with the default voicing every press is the hard one and every release the loud one. `--classic-pedal-noise` restores the sound before D1763.
 - The blend between neighbouring presses is ASSUMED.
 - Louder releases than the fitted one, over a ringing hard press (`direct` 149.7 and 151.4 s), are not modelled.
 
 ### Follow-ups
 
-1. The owner compares the listening render and chooses.
+1. The owner hears the final render before the pull request merges.
 2. A line recording of the owner's Stage 4 with no speech and the pedal in view (or CC64 logged over MIDI), a chord at a known velocity, would settle the travel of each sound and the level.

@@ -82,8 +82,9 @@ const PRESSES: [usize; 3] = [HARD, MEDIUM, SOFT];
 #[derive(Debug, Clone)]
 pub(super) struct Video {
     sample_rate: f32,
-    /// Mid and side voice of each sound.
-    voices: [[Voice; 2]; 5],
+    /// Mid and side voice of each sound. On the heap from the start: as an array it would pass
+    /// through the stack of whoever builds a layer.
+    voices: Vec<[Voice; 2]>,
 }
 
 impl Video {
@@ -95,13 +96,15 @@ impl Video {
             [&table::RELEASE_MID, &table::RELEASE_SIDE],
             [&table::SLAM_MID, &table::SLAM_SIDE],
         ];
-        let voices = std::array::from_fn(|event| {
-            std::array::from_fn(|side| {
-                let word = (2 * event + side + 1) as u32;
-                let seed = seed.wrapping_add(word.wrapping_mul(0x6C07_8965));
-                Voice::new(sounds[event][side], table::BREAKPOINTS, sample_rate, seed)
+        let voices = (0..sounds.len())
+            .map(|event| {
+                std::array::from_fn(|side| {
+                    let word = (2 * event + side + 1) as u32;
+                    let seed = seed.wrapping_add(word.wrapping_mul(0x6C07_8965));
+                    Voice::new(sounds[event][side], table::BREAKPOINTS, sample_rate, seed)
+                })
             })
-        });
+            .collect();
         Self {
             sample_rate,
             voices,

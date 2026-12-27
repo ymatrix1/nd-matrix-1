@@ -96,6 +96,8 @@ def refine(target: np.ndarray, partials, bands, steps: int = STEPS):
         return torch.tensor(np.asarray(x), dtype=torch.float32)
 
     torch.manual_seed(1)
+    # One thread is several times faster here than a pool, and repeatable.
+    torch.set_num_threads(1)
     rate = RATE / DOWN
     x = decimate(target)
     n = len(x)

@@ -224,7 +224,7 @@ mod tests {
 
     fn run(kind: Kind, speed: f32, seed: u32) -> (usize, f32) {
         let mut e = Event::idle(kind);
-        e.start(speed, 48_000.0, &mut Rng::new(seed), Voicing::Default);
+        e.start(speed, 48_000.0, &mut Rng::new(seed), Voicing::Classic);
         let (mut first, mut area, mut n) = (None, 0.0, 0);
         while e.active() {
             let mut force = [0.0; MODES];

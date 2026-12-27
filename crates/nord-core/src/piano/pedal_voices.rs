@@ -188,10 +188,12 @@ mod tests {
     fn pedal_down_note_is_as_loud_as_pedal_up_note() {
         for vel in [20u8, 64, 110] {
             let mut up = layer(true);
+            up.set_classic_pedal_noise(true);
             settle(&mut up);
             up.note_on(60, vel);
             let (rms_up, peak_up) = level(&mut up, 100);
             let mut down = layer(true);
+            down.set_classic_pedal_noise(true);
             down.set_damper_pedal(true, 64);
             settle(&mut down);
             down.note_on(60, vel);

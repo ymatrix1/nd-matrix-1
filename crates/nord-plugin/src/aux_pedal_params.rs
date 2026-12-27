@@ -553,6 +553,9 @@ mod tests {
             }
             let mut organ = engine_after(&bank, &AuxKbParams::default());
             organ.scene.scene_1_mask = 0b0000_0001; // Organ A only
+                                                    // The piano's pedal noise is not what is measured.
+            organ.piano_a.pedal_noise_enabled = false;
+            organ.piano_b.pedal_noise_enabled = false;
             organ.handle_midi(MidiEvent::ControlChange {
                 channel: 0,
                 controller: 64,

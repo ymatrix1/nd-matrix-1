@@ -10,7 +10,7 @@
 //! also leaves a quiet low rumble while the dampers stay up, and a send into the freed strings.
 //! Everything is fixed-size: no allocation, lock or I/O, and one seed gives one rendering.
 //!
-//! The opt-in video voicing replaces the damper pedal part with [`video`].
+//! The default video voicing replaces the damper pedal part with [`video`].
 
 mod bank;
 mod event;
@@ -101,9 +101,9 @@ impl PedalNoise {
             sample_rate,
             noise_scale: (sample_rate / NOISE_REFERENCE_HZ).sqrt(),
             seed,
-            voicing: Voicing::Default,
+            voicing: Voicing::Video,
             bank,
-            video: None,
+            video: Some(Box::new(Video::new(sample_rate, seed))),
             rng,
             events: KINDS.map(Event::idle),
             travel: Travel::default(),
@@ -151,12 +151,12 @@ impl PedalNoise {
         self.rumble_steep = self.rumble_band;
     }
 
-    /// Turns an opt-in voicing on, or off if it is the one playing.
+    /// Turns a voicing on, or off (back to the default) if it is the one playing.
     pub(super) fn switch_voicing(&mut self, voicing: Voicing, on: bool) {
         if on {
             self.set_voicing(voicing);
         } else if self.voicing == voicing {
-            self.set_voicing(Voicing::Default);
+            self.set_voicing(Voicing::default());
         }
     }
 

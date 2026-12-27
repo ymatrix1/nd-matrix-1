@@ -225,8 +225,10 @@ fn render_hash(
 /// D1595 (four synth switches on by default) with D1588 moves it from `0x5ea4_bd1b_fe09_b2a9`.
 /// D1725: the synth reverb runs at the firmware call rate, from `0x5ea4_bd1b_fe09_b2a9`.
 /// D1595 (four synth switches on by default) on top of it moves it from `0xcee4_e824_be37_db94`.
+/// D1763: the pedal noise fitted to a Stage 4 is the default and the script moves the sustain
+/// pedal, from `0xf4d1_3a11_aeee_f4ae`.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const GOLDEN_HASH: u64 = 0xf4d1_3a11_aeee_f4ae;
+const GOLDEN_HASH: u64 = 0x3d8c_20d6_6429_d62a;
 
 /// Hash of the script with the bridge off, rendered here (the path without the bridge).
 fn baseline_hash() -> u64 {

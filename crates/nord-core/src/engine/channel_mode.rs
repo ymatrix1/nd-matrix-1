@@ -132,6 +132,8 @@ mod tests {
     fn all_notes_off_leaves_the_notes_to_the_sustain_pedal() {
         let mut e = engine();
         e.synth_a.release_sec = 0.01;
+        // The release of the pedal is heard: only the notes are measured here.
+        e.piano_a.pedal_noise_enabled = false;
         control(&mut e, 0, cc::SUSTAIN_PEDAL, 127);
         note_on(&mut e, 0, 60);
         control(&mut e, 0, cc::ALL_NOTES_OFF, 0);

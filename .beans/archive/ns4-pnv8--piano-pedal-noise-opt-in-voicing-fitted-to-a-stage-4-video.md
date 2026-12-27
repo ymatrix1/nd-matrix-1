@@ -19,14 +19,14 @@ A pedal noise the owner can compare with the default and the Salamander voicing 
 ## Acceptance Criteria
 
 - [x] Third voicing fitted to the video: level against a note, spectrum, envelope of press, release and hard press
-- [x] Opt-in; default renders unchanged
+- [x] Default since D1763 (the owner approved after listening); `--classic-pedal-noise` restores the old sound
 - [x] Tagged EMPIRICAL with the limits stated
 - [x] Listening render: video, default, Salamander, fitted
 
 ## Out of Scope
 
-Changing the default sound. Committing the video or its audio.
+Committing the video or its audio.
 
 ## Summary of Changes
 
-`--video-pedal-noise` in piano/pedal_noise/video.rs, video_voice.rs and video_table.rs (four stereo sounds: partials with phase and noise bands over time), derived by tools/pedal_noise_fit.py, pedal_noise_model.py and pedal_noise_score.py; research note section 5; piano engine spec; D1763. PR #1763. The inaudibility bar is not met for the hard and soft presses, so it stays opt-in.
+The damper pedal noise fitted to Stage 4 videos (piano/pedal_noise/video.rs, video_voice.rs, video_table.rs: five stereo sounds), derived by tools/pedal_noise_fit.py and tools/pedal_noise_refine.py, is the default; `--classic-pedal-noise` restores the D1424 sound. Research note section 5; piano engine spec; D1763. PR #1763.
