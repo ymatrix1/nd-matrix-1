@@ -18,26 +18,32 @@ ns4 render-patch "Program/Bank A/Velvet Grand.ns4p" --backup <bank> --events <sa
 python tools/lle_piano_check.py --lle lle --native native
 ```
 
-Velocity 80 for the key rows, key 60 for the velocity rows. Cents are against equal temperament; level is LLE minus native RMS over 0.55 to 1.35 s.
+Velocity 80 for the key rows, key 60 for the velocity rows. Cents are against equal temperament; level is LLE minus native RMS over 0.55 to 1.35 s, both at DAC scale (the LLE host WAV plus 6.02 dB, section 1.1).
 
 | File | Native cents | LLE cents | LLE minus native, cents | Level, dB |
 |---|---:|---:|---:|---:|
-| n28 | -13.8 | -14.2 | -0.4 | -6.1 |
-| n36 | -11.2 | -11.5 | -0.3 | -7.2 |
-| n48 | -9.3 | -9.9 | -0.6 | -6.7 |
-| n60 | -2.1 | -2.6 | -0.5 | -6.6 |
-| n67 | +2.9 | +2.4 | -0.5 | -6.4 |
-| n72 | +1.4 | +0.9 | -0.5 | -6.4 |
-| n84 | +5.8 | +5.4 | -0.5 | -6.4 |
-| n96 | +19.7 | +19.2 | -0.5 | -7.4 |
-| v20 | -2.2 | -2.7 | -0.5 | -6.6 |
-| v50 | -2.2 | -2.7 | -0.5 | -6.6 |
-| v110 | -1.9 | -2.4 | -0.5 | -6.6 |
-| v127 | -1.8 | -2.3 | -0.5 | -6.6 |
+| n28 | -13.8 | -14.2 | -0.4 | -0.1 |
+| n36 | -11.2 | -11.5 | -0.3 | -1.2 |
+| n48 | -9.3 | -9.9 | -0.6 | -0.7 |
+| n60 | -2.1 | -2.6 | -0.5 | -0.6 |
+| n67 | +2.9 | +2.4 | -0.5 | -0.4 |
+| n72 | +1.4 | +0.9 | -0.5 | -0.4 |
+| n84 | +5.8 | +5.4 | -0.5 | -0.4 |
+| n96 | +19.7 | +19.2 | -0.5 | -1.4 |
+| v20 | -2.2 | -2.7 | -0.5 | -0.6 |
+| v50 | -2.2 | -2.7 | -0.5 | -0.6 |
+| v110 | -1.9 | -2.4 | -0.5 | -0.6 |
+| v127 | -1.8 | -2.3 | -0.5 | -0.6 |
 
 - Pitch: the LLE and the native engine agree within 0.6 cents at all eight keys. The offsets from equal temperament are in both, so they come from the file (ASSUMED: stretch tuning).
-- Level: a constant offset of about -6.6 dB, equal to 0.1 dB over five velocities (31 dB of range) and within 0.8 dB over the keys. So the velocity layers follow the native engine. The offset itself is a gain convention between the two outputs (`--volume 127`, FX routing) and is not traced.
+- Level: the LLE is 0.4 to 0.7 dB under native at keys 48 to 84, the same within 0.1 dB over five velocities (31 dB of range), so the velocity layers follow the native engine. The outer keys read -0.1 (28), -1.2 (36) and -1.4 (96).
 - Not checked: other pianos, spectrum, envelope and release, and hardware. The native engine is not the instrument, so this is agreement, not correctness.
+
+### 1.1 The 6 dB of the first reading (2026-12-27)
+
+The first table gave a constant -6.6 dB. 6.02 dB of it is the unit of the two files: an LLE host WAV holds the FX core 1 master words `x`, the DAC word is `fix(clip(2x))`, and a native render is a DAC fraction ([lle-amp-stage](lle-amp-stage.md) addendum 6, VERIFIED). `tools/lle_piano_check.py` now adds it (`--lle-gain-db 0` restores the raw reading). The FX1 piano word is on by default in the native engine, so it is not part of the gap. The rest, about -0.6 dB, is in line with the +0.42 dB (native above) of [piano-organ-lle-balance](piano-organ-lle-balance.md) on three acoustic sounds. Its cause is not traced.
+
+Re-run on the same day (keys 48, 60, 72 and velocities 20, 127): the same raw figures.
 
 ## 2. The load op
 
@@ -50,9 +56,13 @@ Velocity 80 for the key rows, key 60 for the velocity rows. Cents are against eq
 
 So the earlier result stands ([ffs-mount](ffs-mount.md) s6, s7): the caller of the load op is not found. Without it the firmware's own select takes another stroke (s10.6); the harness bind (`--library`) is what gives the results of section 1.
 
+### 2.1 With the whole library served (2026-12-27)
+
+The stream heads were fixed on 2026-12-26 ([ffs-mount](ffs-mount.md) s10), so this was repeated with the factory library served as flash (`NS4_LLE_FLASH_IMAGE`, `Velvet Grand` laid out first) and an EEPROM of two programs: at the boot the load op runs 0 times, and a Program Change to `Velvet Grand` runs the select once and the load op 0 times (EMPIRICAL, one run of a temporary probe in `library_flash_boot`). So the gap of [ffs-mount](ffs-mount.md) s10.6 stands: the select without the load op takes another stroke.
+
 ## Implications
 
-- For listening and for parity work the harness bind is good enough for pitch and velocity on this piano.
+- For listening and for parity work the harness bind is good enough for pitch, velocity and level (within 1.5 dB) on this piano.
 - The `ns4-lle4` criterion "from the library the firmware loads itself" stays open.
 
 ## Follow-ups

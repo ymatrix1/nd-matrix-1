@@ -1,7 +1,7 @@
 ---
 title: SHARC SPORT audio DMA model and sharc-org --sc57x
-status: in-progress
-updated_at: 2026-12-26T23:30:00Z
+status: completed
+updated_at: 2026-12-27T15:00:00Z
 type: task
 ---
 
@@ -15,7 +15,7 @@ LLE and oracle move the audio words the firmware descriptors describe.
 - [x] Opt-in SPORT DMA (one unit per clock) with the global core memory view
 - [x] Tests with the D353 transmit and receive descriptors
 - [x] `sharc-org --sc57x CORE --sport-dma`
-- [ ] Chip to chip wire in the LLE engine, run on real images (open)
+- [x] Chip to chip wire in the LLE engine, run on real images
 
 ## Out of Scope
 Wire-clock pacing, DAI/SRU routing.
@@ -29,3 +29,6 @@ The engine now moves audio between chips along the DMA descriptors (`nord_lle::f
 2026-12-26 sweep: left: the chip to chip wire over the SPORT DMA model (only `sharc-org` calls `sc57x_sport_clock`), or an owner decision that D482 replaces it.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Drive sc57x_sport_clock from the LLE engine for the chip to chip wire on real images and compare with the D482 pass copy. Full remainder: Chip to chip wire over the SPORT DMA model in the LLE, or an owner decision that D482 replaces it.
+
+2026-12-27: `nord_lle::fw_route::wire` (opt-in `NS4_LLE_SPORT_WIRE=1`) drives the D364 model from the engine for the FX, PNO and ORG strips, run on v1.66 images: the pass copy's output, 4 frames later ([dsp-pass-phase](../docs/research/dsp-pass-phase.md) s6). The D482 copy stays the default. Not on the wire: FX to tone rings, DAC, the 21489 ports of SY and SMP (no model).
+

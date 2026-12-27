@@ -180,6 +180,10 @@ impl<N: BusNode + ?Sized> BusNode for Tap<N> {
         self.inner.set_voice_tap(on)
     }
 
+    fn set_dma_select(&mut self, on: bool) -> bool {
+        self.inner.set_dma_select(on)
+    }
+
     // the firmware routing asks for these two (`golden::fw_routing`)
     fn set_unit_port(&mut self, on: bool) -> bool {
         self.inner.set_unit_port(on)
@@ -317,6 +321,10 @@ impl<N: BusNode + ?Sized> BusNode for Replay<N> {
     fn set_voice_tap(&mut self, on: bool) -> bool {
         self.inner.set_voice_tap(on)
     }
+
+    fn set_dma_select(&mut self, on: bool) -> bool {
+        self.inner.set_dma_select(on)
+    }
 }
 
 #[cfg(test)]
@@ -366,6 +374,9 @@ mod tests {
         fn detach_input(&mut self) -> bool {
             true
         }
+        fn set_dma_select(&mut self, _: bool) -> bool {
+            true
+        }
     }
 
     #[test]
@@ -374,6 +385,8 @@ mod tests {
         assert_eq!(tap.port_frames(), 7);
         assert!(tap.set_unit_port(true));
         assert!(tap.detach_input());
+        assert!(tap.set_dma_select(true));
+        assert!(Replay::<dyn BusNode>::new(Box::new(Routable), vec![]).set_dma_select(true));
     }
 
     #[test]

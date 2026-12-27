@@ -235,6 +235,8 @@ impl FxPeer {
 pub struct FxDrive {
     pub core: FxCore,
     peer: FxPeer,
+    /// The ping selector is written by the caller, as the SPORT DMA moves (default off).
+    pub dma_select: bool,
 }
 
 impl FxDrive {
@@ -243,15 +245,19 @@ impl FxDrive {
         Self {
             core,
             peer: FxPeer::with_law(law),
+            dma_select: false,
         }
     }
 
-    /// Presents the peer counter (when the core has a peer) and the ping selector.
+    /// Presents the peer counter (when the core has a peer) and, unless the caller follows the DMA
+    /// ([`FxDrive::dma_select`]), the ping selector.
     pub fn before_pass(&mut self, core: &mut Core) {
         if self.core.peer {
             self.peer.before_pass(core);
         }
-        let _ = core.dm_write(self.core.ping_select, PING_VALUE);
+        if !self.dma_select {
+            let _ = core.dm_write(self.core.ping_select, PING_VALUE);
+        }
     }
 }
 

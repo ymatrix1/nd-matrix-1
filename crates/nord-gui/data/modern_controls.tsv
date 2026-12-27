@@ -295,8 +295,8 @@ dial:waveform.sample:2:SAMPLE	overlays/browser.rs	load_sample = Some(entry.clone
 dial:filter_type:0:TYPE	bays/synth/osc_filter.rs	("Ladder", FilterModel::Ladder24),
 dial:filter_type:2:DRIVE	bays/synth/osc_filter.rs	SynthParam::FilterDrive(v.drive),
 dial:arp.2:1:PRESET	bays/synth/arp.rs	edits = pattern.turn_preset(1);
-dial:arp.3:1:POSITION	bays/synth/arp.rs	edits = pattern.cycle_step(i);
-dial:arp.3:2:GATE	bays/synth/arp.rs	edits = pattern.cycle_step(i);
+dial:arp.3:1:POSITION	bays/synth/arp.rs	_ => pattern.cycle_step(i),
+dial:arp.3:2:GATE	bays/synth/arp.rs	_ => pattern.cycle_step(i),
 synth.extern	bays/synth/extern_row.rs	let chip = chip_button(ui, "Extern", layer.extern_on, ACCENT_SYNTH)
 dial:extern:0:CC VAL 1	bays/synth/extern_row.rs	const DIALS: [&str; 3] = ["CC VAL 1", "CC VAL 2", "PROGRAM"];
 dial:extern:1:CC VAL 2	bays/synth/extern_row.rs	const DIALS: [&str; 3] = ["CC VAL 1", "CC VAL 2", "PROGRAM"];
@@ -308,3 +308,31 @@ dial:filter_type:1:KBD TRK	bays/synth/filter_env.rs	send(modern, SynthParam::KbT
 synth.voice.mode	bays/synth/voice_row.rs	send(modern, SynthParam::Voice(voice.mode));
 synth.voice.glide	bays/synth/voice_row.rs	send(modern, SynthParam::Glide(glide_secs(voice.glide)));
 synth.unison	bays/synth/voice_row.rs	send(modern, SynthParam::Unison(voice.unison));
+synth.amp.velocity	bays/synth/env_lfo.rs	send(modern, SynthParam::AmpVelocity(amount));
+synth.osc.velocity	bays/synth/env_lfo.rs	send(modern, SynthParam::OscEnvVelocity(v.tabs.env.mod_velocity));
+synth.amp.envelope	bays/synth/env_lfo.rs	time_knob(ui, "Amp A", 0, &mut v.attack)
+synth.osc.envelope	bays/synth/env_lfo.rs	time_knob(ui, "Mod R", 2, &mut v.tabs.env.mod_rel)
+dial:env_osc:0:ATTACK	bays/synth/env_lfo.rs	time_knob(ui, "Mod A", 0,
+dial:env_osc:1:DECAY	bays/synth/env_lfo.rs	time_knob(ui, "Mod D", 1,
+dial:env_osc:2:RELEASE	bays/synth/env_lfo.rs	time_knob(ui, "Mod R", 2,
+dial:env_filter:0:ATTACK	bays/synth/filter_env.rs	("F.Env A", SynthParam::FilterEnvAttack),
+dial:env_filter:1:DECAY	bays/synth/filter_env.rs	("F.Env D", SynthParam::FilterEnvDecay),
+dial:env_filter:2:RELEASE	bays/synth/filter_env.rs	("F.Env R", SynthParam::FilterEnvRelease),
+dial:env_amp:0:ATTACK	bays/synth/env_lfo.rs	time_knob(ui, "Amp A", 0,
+dial:env_amp:1:DECAY	bays/synth/env_lfo.rs	time_knob(ui, "Amp D", 1,
+dial:env_amp:2:RELEASE	bays/synth/env_lfo.rs	time_knob(ui, "Amp R", 2,
+synth.arp.mode	bays/synth/arp_menu.rs	send(modern, SynthParam::ArpMode(mode));
+synth.arp.pattern	bays/synth/arp_menu.rs	send(modern, SynthParam::PatternOn(t.arp.pattern_on));
+synth.arp.rate	bays/synth/arp_menu.rs	send(modern, SynthParam::ArpRate(t.arp.rate_bpm));
+synth.arp.rate_mst_clk	bays/synth/arp_menu.rs	send(modern, SynthParam::ArpDivision(t.arp.division));
+synth.arp.range	bays/synth/arp_menu.rs	send(modern, SynthParam::GateEnv(t.arp.gate_env));
+synth.arp.menu	bays/synth/arp_menu.rs	SynthParam::Pattern(PatternParam::Zigzag(t.arp.zigzag)),
+synth.kb_hold_exclude	bays/synth/arp_menu.rs	send(modern, SynthParam::KbHoldExclude(t.arp.hold_exclude));
+synth.lfo.rate_mst_clk	bays/synth/env_lfo.rs	SynthParam::LfoDivision(division),
+dial:arp.1:1:DIRECTION	bays/synth/arp_menu.rs	send(modern, SynthParam::ArpDirection(d));
+dial:arp.1:2:ZIG ZAG	bays/synth/arp_menu.rs	SynthParam::Pattern(PatternParam::Zigzag(t.arp.zigzag)),
+dial:arp.2:2:LENGTH	bays/synth/arp.rs	edits = pattern.set_len(len + 1);
+dial:arp.4:1:POSITION	bays/synth/arp.rs	1 => pattern.toggle_accent(i),
+dial:arp.4:2:ACCENT	bays/synth/arp.rs	1 => pattern.toggle_accent(i),
+dial:arp.5:1:POSITION	bays/synth/arp.rs	2 => pattern.cycle_pan(i),
+dial:arp.5:2:PAN	bays/synth/arp.rs	2 => pattern.cycle_pan(i),

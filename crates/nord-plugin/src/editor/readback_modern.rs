@@ -6,6 +6,8 @@ use super::index::ParamIndex;
 use super::readback::osc_mode;
 use crate::synth_tone_params::filter_model_from_index;
 use nord_core::synth::{FilterModel, PATTERN_MAX_STEPS};
+use nord_gui::modern_ui::synth_arp::SynthArp;
+use nord_gui::modern_ui::synth_env::SynthEnv;
 use nord_gui::modern_ui::synth_filter::SynthFilter;
 use nord_gui::modern_ui::synth_voice::SynthVoiceView;
 use nord_gui::panel::Stage4PanelState;
@@ -178,19 +180,22 @@ fn sync_synth_tone(
         if let Some(v) = shown("filter_model", n) {
             *model = filter_model_from_index(v.round() as i32);
         }
-        // The Mod A / Mod D knobs span 0..1 s.
         if let Some(v) = shown("osc_env_attack", n) {
-            *attack = v.min(1.0);
+            *attack = v;
         }
         if let Some(v) = shown("osc_env_decay", n) {
-            *decay = v.min(1.0);
+            *decay = v;
         }
     }
     sync_synth_filter(idx, 1, &mut modern.synth_filter);
     sync_synth_voice(idx, 1, &mut modern.synth_voice);
+    sync_synth_env(idx, 1, &mut modern.synth_env);
+    sync_synth_arp(idx, 1, &mut modern.synth_arp);
     for (n, view) in (2u8..).zip(&mut modern.synth_view) {
         sync_synth_filter(idx, n, &mut view.tabs.filter);
         sync_synth_voice(idx, n, &mut view.tabs.voice);
+        sync_synth_env(idx, n, &mut view.tabs.env);
+        sync_synth_arp(idx, n, &mut view.tabs.arp);
     }
 }
 
@@ -247,6 +252,52 @@ fn sync_synth_voice(idx: &ParamIndex, n: u8, voice: &mut SynthVoiceView) {
     }
     if let Some(sec) = shown("glide") {
         voice.glide = SynthVoiceView::glide_knob(sec);
+    }
+}
+
+/// Mod release and velocity settings of one layer.
+fn sync_synth_env(idx: &ParamIndex, n: u8, env: &mut SynthEnv) {
+    let shown = |name: &str| idx.shown(&format!("syntht_{name}_{n}"));
+    if let Some(v) = shown("osc_env_release") {
+        env.mod_rel = v;
+    }
+    if let Some(v) = shown("osc_env_velocity") {
+        env.mod_velocity = v >= 0.5;
+    }
+    if let Some(v) = shown("amp_velocity") {
+        env.amp_velocity = v.round().clamp(0.0, 3.0) as u8;
+    }
+}
+
+/// Arpeggiator menu values and LFO division of one layer.
+fn sync_synth_arp(idx: &ParamIndex, n: u8, arp: &mut SynthArp) {
+    let shown = |name: &str| idx.shown(&format!("{name}_{n}"));
+    if let Some(v) = shown("syntht_arp_direction") {
+        arp.direction = v.round().clamp(0.0, 3.0) as u8;
+    }
+    if let Some(v) = shown("synthp_zigzag") {
+        arp.zigzag = v >= 0.5;
+    }
+    if let Some(v) = shown("synthp_range_frac") {
+        arp.range_extra = v.round().clamp(0.0, 2.0) as u8;
+    }
+    if let Some(v) = shown("synthm_arp_rate") {
+        arp.rate_bpm = v;
+    }
+    if let Some(v) = shown("synthg_arp_div") {
+        arp.division = v.round().clamp(0.0, 9.0) as u8;
+    }
+    if let Some(v) = shown("synthg_gate_env") {
+        arp.gate_env = v;
+    }
+    if let Some(v) = shown("synthg_pat_on") {
+        arp.pattern_on = v >= 0.5;
+    }
+    if let Some(v) = shown("synthg_hold_excl") {
+        arp.hold_exclude = v >= 0.5;
+    }
+    if let Some(v) = shown("synthg_lfo_div") {
+        arp.lfo_division = Some(v.round().clamp(0.0, 9.0) as u8);
     }
 }
 

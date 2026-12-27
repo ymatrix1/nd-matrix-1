@@ -6,6 +6,7 @@
 
 #![allow(dead_code)]
 
+mod bank_ref;
 mod banks;
 #[cfg(test)]
 mod bundle_tests;
@@ -14,6 +15,8 @@ mod export;
 mod init_load;
 mod loaders;
 mod loose_file;
+pub use bank_ref::BankRef;
+pub use loaders::decode_piano_file;
 pub use loose_file::Opened;
 mod piano_bridge;
 mod piano_catalog;

@@ -138,7 +138,7 @@ The value-to-choice order of each setting follows the program file decoders; onl
 
 **Plugin:** before a program load the host parameters are written on every block and replace a level set by CC, as they replace drawbar CCs; after a load it stays until the host moves a level.
 
-**Firmware map:** the ARM accepts many more controllers than this table, for example CC 45..58 and 68..81 (Synth parameters); the full measured list is [midi-cc-firmware](../research/midi-cc-firmware.md). The engine does not act on them.
+**Firmware map:** the ARM accepts many more controllers than this table, for example CC 45..58 and 68..81 (Synth parameters); the full measured list is [midi-cc-firmware](../research/midi-cc-firmware.md). Of the undocumented ones the engine acts on those of section 3.2 only.
 
 ### 3.1 Channel mode messages (`engine/channel_mode.rs`)
 
@@ -152,6 +152,22 @@ Both act on the channel they arrive on (Global, direct layer or Aux KB), ignore 
 The plugin's `MultitimbralPerLayer` route plays notes on channels 1 to 7 by calling the layers directly. The engine holds no key for them, so CC123 does not release them.
 
 `ASSUMED` (MIDI 1.0 channel mode messages): no hardware or firmware run.
+
+### 3.2 Controllers the firmware acts on and the manual does not describe (`engine/firmware_cc.rs`)
+
+Default on (D1836); `--legacy-midi-cc` and `--legacy-all` ignore them. They follow the Global channel and the MIDI menu's Ctrl filter. Evidence: [undocumented-midi-cc](../research/undocumented-midi-cc.md). `param = min + (v * (max - min + 1)) >> 7`.
+
+| CC | Behaviour | Status |
+|---:|---|---|
+| `10` | Balance of output pairs 1-2 and 3-4: left `min(127 - v, 63) / 63`, right `min(v, 64) / 64`, centre 64 = no change; smoothed like CC7 | law `VERIFIED` (ARM); output pairing and smoothing `ASSUMED` |
+| `45` | Synth vibrato rate, `2 + 6 v / 127` Hz | mapping `VERIFIED`; Hz scale is the program decoder's |
+| `46` | Synth vibrato amount `0..50` (amount 0..10) | mapping `VERIFIED`; cents law `EMPIRICAL` |
+| `58` | Synth Osc Envelope amount `-60..60` | `VERIFIED` |
+| `78` | Synth KB Hold, `>= 64` on; off releases latched notes | `VERIFIED` |
+| `106` | Amp drive of every rack | mapping `VERIFIED`; scale `ASSUMED` |
+| `111` | Organ rotary speaker, `>= 64` on | `VERIFIED` |
+
+`CC45`, `46`, `58` and `106` reach every layer; the firmware writes the focused one (`ASSUMED`). The plugin note above applies here too (`ASSUMED`, not tested in a host).
 
 ## 4. Audio Host and MIDI Event Delivery Specification
 

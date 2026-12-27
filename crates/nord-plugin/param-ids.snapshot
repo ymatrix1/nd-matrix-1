@@ -893,6 +893,12 @@ synthp_step_tie_9_3|1|0.000000
 synthp_zigzag_1|1|0.000000
 synthp_zigzag_2|1|0.000000
 synthp_zigzag_3|1|0.000000
+syntht_amp_velocity_1|3|1.000000
+syntht_amp_velocity_2|3|1.000000
+syntht_amp_velocity_3|3|1.000000
+syntht_arp_direction_1|3|0.000000
+syntht_arp_direction_2|3|0.000000
+syntht_arp_direction_3|3|0.000000
 syntht_detune_1|cont|0.300000
 syntht_detune_2|cont|0.300000
 syntht_detune_3|cont|0.300000
@@ -920,6 +926,12 @@ syntht_osc_env_attack_3|cont|0.305058
 syntht_osc_env_decay_1|cont|0.515562
 syntht_osc_env_decay_2|cont|0.515562
 syntht_osc_env_decay_3|cont|0.515562
+syntht_osc_env_release_1|cont|0.503924
+syntht_osc_env_release_2|cont|0.503924
+syntht_osc_env_release_3|cont|0.503924
+syntht_osc_env_velocity_1|1|0.000000
+syntht_osc_env_velocity_2|1|0.000000
+syntht_osc_env_velocity_3|1|0.000000
 synthx_filter_env_1|cont|0.500000
 synthx_filter_env_2|cont|0.500000
 synthx_filter_env_3|cont|0.500000

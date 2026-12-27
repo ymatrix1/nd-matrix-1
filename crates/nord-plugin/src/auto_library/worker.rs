@@ -4,11 +4,11 @@
 //! leaves this code running.
 
 use super::archive::{
-    bank_key, current_stamp, decode_program, index, read_entry, short_name, wanted_sounds, Indexed,
-    Wanted,
+    current_stamp, decode_program, index, short_name, wanted_sounds, Indexed, Wanted,
 };
 use super::handled::Handled;
 use super::restored::restored_sounds;
+use super::sources::MergedBanks;
 use super::{report, QUEUE_WAIT, RESTORE_BANKS, WAVE_TABLES_WAIT};
 use crate::library_select::{label, location};
 use crate::library_state::LibraryPersist;
@@ -58,6 +58,8 @@ pub(super) struct Worker {
     /// The project's library reference: the path to follow (restored late, or chosen in the
     /// editor) and where the status is reported (D264).
     pub(super) state: Option<Arc<LibraryPersist>>,
+    /// The banks the user merged into the editor's catalog, and their indexes once read.
+    pub(super) merged: MergedBanks,
     /// The request to try again because the library file was not there, with its generation.
     pub(super) retry: Option<(u64, i32)>,
     /// The last `not loaded` line reported, so a retry that fails the same way is not logged again.
@@ -77,6 +79,7 @@ impl Worker {
     ) -> Self {
         Self {
             state,
+            merged: MergedBanks::saved(),
             retry: None,
             last_failure: None,
             path,
@@ -235,7 +238,8 @@ impl Worker {
             .ok_or_else(|| "no program at that location in the library".to_string())?;
         let prog = decode_program(&self.path, &lib.archive, &entry)?;
         let name = prog.name.clone();
-        let (pianos, samples) = wanted_sounds(&lib.archive, &prog);
+        let (mut pianos, mut samples) = wanted_sounds(&lib.archive, &prog);
+        self.merged.fill_program(&prog, &mut pianos, &mut samples);
         let program = LoadJob::Program(Box::new(prog));
         self.queue_sounds(&lib, Some(program), pianos, samples, true)?;
         Ok(name)
@@ -253,13 +257,13 @@ impl Worker {
         let program = sound.program.as_ref().and_then(|p| p.decode());
         if let Some(prog) = &program {
             (pianos, samples) = wanted_sounds(&lib.archive, prog);
+            self.merged.fill_program(prog, &mut pianos, &mut samples);
         }
         let [a, b] = pianos;
         let [c, d, e] = samples;
+        let merged = &mut self.merged;
         let [a, b, c, d, e] = restored_sounds(&sound, [a, b, c, d, e], |preset| {
-            let refs = preset.resolve_sounds(&lib.archive);
-            let (a, b) = (refs.piano_a, refs.piano_b);
-            [a, b, refs.synth_a, refs.synth_b, refs.synth_c]
+            merged.resolve_preset(&lib.archive, preset)
         });
         let (pianos, samples) = ([a, b], [c, d, e]);
         // Without a saved program the slot program's banks stay where nothing else names one.
@@ -269,7 +273,7 @@ impl Worker {
     /// Decodes the banks and queues `first`, then them, then the WAVE stage.
     fn queue_sounds(
         &mut self,
-        lib: &Indexed,
+        lib: &Arc<Indexed>,
         first: Option<LoadJob>,
         pianos: [Wanted; 2],
         samples: [Wanted; 3],
@@ -314,18 +318,19 @@ impl Worker {
         Ok(())
     }
 
-    fn piano(&mut self, lib: &Indexed, entry: &str) -> Option<Arc<NpnoSound>> {
+    fn piano(&mut self, lib: &Arc<Indexed>, entry: &str) -> Option<Arc<NpnoSound>> {
         if let Some(s) = self.pianos.get(entry) {
             return Some(Arc::clone(s));
         }
-        let key = bank_key(&self.path, &lib.stamp, entry);
-        let decoded = PIANOS.get_or_decode(&key, || {
-            let mut sound = read_entry(&self.path, &lib.archive, entry)
-                .and_then(|b| NpnoSound::from_npno_bytes(&b))?;
-            if sound.name.is_empty() {
-                sound.name = short_name(entry).to_string();
-            }
-            Ok(sound)
+        let source = self.merged.source(&self.path, lib, entry);
+        let decoded = source.and_then(|source| {
+            PIANOS.get_or_decode(&source.key, || {
+                let mut sound = source.piano()?;
+                if sound.name.is_empty() {
+                    sound.name = short_name(entry).to_string();
+                }
+                Ok(sound)
+            })
         });
         match decoded {
             Ok(sound) => {
@@ -339,18 +344,21 @@ impl Worker {
         }
     }
 
-    fn sample(&mut self, lib: &Indexed, entry: &str) -> Option<Arc<SynthSampleSound>> {
+    fn sample(&mut self, lib: &Arc<Indexed>, entry: &str) -> Option<Arc<SynthSampleSound>> {
         if let Some(s) = self.samples.get(entry) {
             return Some(Arc::clone(s));
         }
-        let key = bank_key(&self.path, &lib.stamp, entry);
-        let decoded = SAMPLES.get_or_decode(&key, || {
-            let mut sound = read_entry(&self.path, &lib.archive, entry)
-                .and_then(|b| SynthSampleSound::from_nsmp4_bytes(&b).map_err(|e| e.to_string()))?;
-            if sound.name.is_empty() {
-                sound.name = short_name(entry).to_string();
-            }
-            Ok(sound)
+        let source = self.merged.source(&self.path, lib, entry);
+        let decoded = source.and_then(|source| {
+            SAMPLES.get_or_decode(&source.key, || {
+                let mut sound = source.bytes().and_then(|b| {
+                    SynthSampleSound::from_nsmp4_bytes(&b).map_err(|e| e.to_string())
+                })?;
+                if sound.name.is_empty() {
+                    sound.name = short_name(entry).to_string();
+                }
+                Ok(sound)
+            })
         });
         match decoded {
             Ok(sound) => {

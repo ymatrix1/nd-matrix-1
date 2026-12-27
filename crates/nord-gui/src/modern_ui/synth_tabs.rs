@@ -7,6 +7,8 @@
 
 use super::arp_pattern::ArpPattern;
 use super::state::ModernUiState;
+use super::synth_arp::SynthArp;
+use super::synth_env::SynthEnv;
 use super::synth_filter::SynthFilter;
 use super::synth_voice::SynthVoiceView;
 use nord_core::cbin::SynthLayerDecoded;
@@ -75,6 +77,8 @@ pub struct SynthTabs {
     pub priority_idx: usize,
     pub filter: SynthFilter,
     pub voice: SynthVoiceView,
+    pub env: SynthEnv,
+    pub arp: SynthArp,
 }
 
 impl Default for SynthTabs {
@@ -100,6 +104,8 @@ impl Default for SynthTabs {
             priority_idx: 0,
             filter: SynthFilter::default(),
             voice: SynthVoiceView::default(),
+            env: SynthEnv::default(),
+            arp: SynthArp::default(),
         }
     }
 }
@@ -127,6 +133,8 @@ impl SynthTabs {
             priority_idx: m.synth_priority_idx,
             filter: m.synth_filter,
             voice: m.synth_voice,
+            env: m.synth_env,
+            arp: m.synth_arp,
         }
     }
 
@@ -151,14 +159,16 @@ impl SynthTabs {
         m.synth_priority_idx = self.priority_idx;
         m.synth_filter = self.filter;
         m.synth_voice = self.voice;
+        m.synth_env = self.env;
+        m.synth_arp = self.arp;
     }
 
     /// The values a loaded program stores for one layer.
     pub fn from_decoded(l: &SynthLayerDecoded) -> Self {
         Self {
             osc_env_amt: l.osc_env_amount.clamp(-1.0, 1.0),
-            mod_atk: (l.osc_env_attack_ms / 1000.0).clamp(0.0, 1.0),
-            mod_dec: (l.osc_env_decay_ms / 1000.0).clamp(0.0, 1.0),
+            mod_atk: (l.osc_env_attack_ms / 1000.0).clamp(0.0005, 60.0),
+            mod_dec: (l.osc_env_decay_ms / 1000.0).clamp(0.0005, 60.0),
             mod_to_pitch: l.osc_env_to_pitch,
             lfo_shape_idx: lfo_shape_idx(l.lfo_shape),
             lfo_dest_idx: lfo_dest_idx(l.lfo_dest),
@@ -178,6 +188,8 @@ impl SynthTabs {
             priority_idx: usize::from(l.voice_priority.min(2)),
             filter: SynthFilter::from_decoded(l),
             voice: SynthVoiceView::from_decoded(l),
+            env: SynthEnv::from_decoded(l),
+            arp: SynthArp::from_decoded(l),
         }
     }
 }

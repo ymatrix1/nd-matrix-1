@@ -39,7 +39,7 @@ pub fn parse(args: &[String]) -> Result<BenchConfig, String> {
     }
     if let Some(name) = value("--scenario") {
         cfg.scenario = Scenario::parse(name).ok_or_else(|| {
-            format!("unknown scenario '{name}' (expected: worst | typical | idle | release | worst-fw-chorus | worst-fw-spin | organ-leslie)")
+            format!("unknown scenario '{name}' (expected: worst | typical | idle | release | worst-fw-chorus | worst-fw-chorus-var | worst-fw-chorus-exact | worst-fw-spin | organ-leslie)")
         })?;
     }
     Ok(cfg)
@@ -112,15 +112,21 @@ pub fn format_report(cfg: BenchConfig, r: &BenchReport) -> String {
                 "Farfisa"
             }
         ),
-        Scenario::FwChorus | Scenario::FwSpin => format!(
-            "7 layers (Scene II), {} keys held, 7 FX racks + master comp, firmware Mod 2 {}",
-            KEY_RANGE.count(),
-            if cfg.scenario == Scenario::FwChorus {
-                "CHOR"
-            } else {
-                "SPIN"
-            }
-        ),
+        Scenario::FwChorus | Scenario::FwChorusVar | Scenario::FwChorusExt40 | Scenario::FwSpin => {
+            format!(
+                "7 layers (Scene II), {} keys held, 7 FX racks + master comp, firmware Mod 2 {}",
+                KEY_RANGE.count(),
+                if cfg.scenario == Scenario::FwChorusVar {
+                    "CHOR var"
+                } else if cfg.scenario == Scenario::FwChorusExt40 {
+                    "CHOR var (40 bit)"
+                } else if cfg.scenario == Scenario::FwChorus {
+                    "CHOR"
+                } else {
+                    "SPIN"
+                }
+            )
+        }
     };
     format!(
         "ns4 bench: {workload}, {} @ {} Hz, {} frame blocks\n\

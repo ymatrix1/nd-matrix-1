@@ -129,6 +129,11 @@ impl ModernUiState {
             if state.program_performance || state.program_kb_hold {
                 // the Hold chip keeps its own flag
                 self.synth_kb_hold = prog.global.performance.kb_hold;
+                let follows = prog.global.performance.synth_hold_layer;
+                self.synth_arp.hold_exclude = !follows[0];
+                for (view, follows) in self.synth_view.iter_mut().zip(&follows[1..]) {
+                    view.tabs.arp.hold_exclude = !follows;
+                }
             }
         }
     }
@@ -414,10 +419,8 @@ mod tests {
         assert!((m.lfo_amt - 0.6).abs() < 1e-6);
         assert!(m.lfo_sync && m.mod_to_pitch && m.arp_run && m.arp_kb_sync && !m.arp_mst_clk);
         assert!((m.osc_env_amt + 0.4).abs() < 1e-6);
-        assert!(
-            (m.mod_atk - 0.25).abs() < 1e-6 && m.mod_dec == 1.0,
-            "decay clamps to 1"
-        );
+        assert!((m.mod_atk - 0.25).abs() < 1e-6);
+        assert_eq!(m.mod_dec, 2.5, "the stored time, past 1 s");
         assert_eq!(m.arp_range_oct, 4);
         assert_eq!((m.synth_vibrato_idx, m.synth_priority_idx), (2, 2));
     }

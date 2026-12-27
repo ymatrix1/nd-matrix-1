@@ -7,7 +7,7 @@
 
 use crate::audio::{PatternParam, SynthParam};
 use nord_core::cbin::SynthLayerDecoded;
-use nord_core::synth::{CustomPattern, PATTERN_PRESETS, PATTERN_PRESET_MAX};
+use nord_core::synth::{CustomPattern, PatternPan, PATTERN_PRESETS, PATTERN_PRESET_MAX};
 
 /// Pattern state of one layer.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -104,13 +104,83 @@ impl ArpPattern {
         };
         grid.gate[i] = gate;
         grid.tie[i] = tie;
+        let step = i as u8;
+        self.commit(
+            grid,
+            from_preset,
+            [
+                PatternParam::Gate {
+                    step,
+                    eighths: gate,
+                },
+                PatternParam::Tie { step, on: tie },
+            ],
+        )
+    }
+
+    /// Sets the pattern length, `2..=16` (ARP page 2).
+    pub fn set_len(&mut self, len: u8) -> Vec<SynthParam> {
+        let mut grid = self.shown();
+        let len = len.clamp(2, grid.gate.len() as u8);
+        if len == grid.len {
+            return Vec::new();
+        }
+        let from_preset = self.dial_value() > 0;
+        grid.len = len;
+        self.commit(grid, from_preset, [PatternParam::Len(len)])
+    }
+
+    /// Turns the accent of step `i` on or off (ARP page 4).
+    pub fn toggle_accent(&mut self, i: usize) -> Vec<SynthParam> {
+        let mut grid = self.shown();
+        if i >= usize::from(grid.len) {
+            return Vec::new();
+        }
+        let from_preset = self.dial_value() > 0;
+        grid.accent[i] = !grid.accent[i];
+        let on = grid.accent[i];
+        self.commit(
+            grid,
+            from_preset,
+            [PatternParam::Accent { step: i as u8, on }],
+        )
+    }
+
+    /// Moves step `i` Left -> Center -> Right (ARP page 5).
+    pub fn cycle_pan(&mut self, i: usize) -> Vec<SynthParam> {
+        let mut grid = self.shown();
+        if i >= usize::from(grid.len) {
+            return Vec::new();
+        }
+        let from_preset = self.dial_value() > 0;
+        grid.pan[i] = match grid.pan[i] {
+            PatternPan::Left => PatternPan::Center,
+            PatternPan::Center => PatternPan::Right,
+            PatternPan::Right => PatternPan::Left,
+        };
+        let pan = grid.pan[i];
+        self.commit(
+            grid,
+            from_preset,
+            [PatternParam::Pan { step: i as u8, pan }],
+        )
+    }
+
+    /// Stores an edited `grid` as the custom pattern and returns the writes: `changed`, or the
+    /// whole pattern when it was copied from a preset.
+    fn commit<const N: usize>(
+        &mut self,
+        grid: CustomPattern,
+        from_preset: bool,
+        changed: [PatternParam; N],
+    ) -> Vec<SynthParam> {
         self.custom = grid;
         self.edited |= from_preset;
 
         let p = SynthParam::Pattern;
         let mut out = Vec::new();
         if self.edited {
-            // First, so the gate writes below do not copy the preset over themselves.
+            // First, so the writes below do not copy the preset over themselves.
             out.push(p(PatternParam::Custom(true)));
         }
         if from_preset {
@@ -135,12 +205,7 @@ impl ArpPattern {
                 }));
             }
         } else {
-            let step = i as u8;
-            out.push(p(PatternParam::Gate {
-                step,
-                eighths: gate,
-            }));
-            out.push(p(PatternParam::Tie { step, on: tie }));
+            out.extend(changed.map(p));
         }
         out.push(SynthParam::PatternOn(true));
         out
@@ -216,5 +281,31 @@ mod tests {
             (0..4).map(|i| loaded.step_code(i)).collect::<String>(),
             "qQE."
         );
+    }
+
+    #[test]
+    fn length_accent_and_pan_edit_the_custom_pattern() {
+        let mut p = ArpPattern::default();
+        let len = p.shown().len;
+        assert!(p.set_len(len).is_empty());
+        assert!(!p.set_len(5).is_empty());
+        assert_eq!(p.shown().len, 5);
+        assert!(p.toggle_accent(5).is_empty(), "past the length");
+        let edits = p.toggle_accent(1);
+        assert!(edits.contains(&SynthParam::Pattern(PatternParam::Accent {
+            step: 1,
+            on: true
+        })));
+        p.cycle_pan(1);
+        assert_eq!(p.shown().pan[1], PatternPan::Right);
+    }
+
+    #[test]
+    fn an_edit_of_a_preset_sends_the_whole_copy() {
+        let mut p = ArpPattern::default();
+        p.turn_preset(3);
+        let edits = p.toggle_accent(0);
+        assert_eq!(p.dial_value(), 0);
+        assert!(edits.len() > 16 * 4);
     }
 }

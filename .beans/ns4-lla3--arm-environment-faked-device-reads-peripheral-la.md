@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-27T04:00:00Z
+updated_at: 2026-12-27T15:00:00Z
 parent: ns4-lle1
 ---
 
@@ -63,3 +63,6 @@ New device models the census does not call for. The keybed link (`ns4-lla2`). Ti
 2026-12-26 (package W12): every device word of the census is now named (90 words, same on v1.66 and v1.68; `machine/regnames.rs`, 90/90 in `tools/check_am17x.py`) and each hardware driven word has a two value sensitivity run ([arm-poll-census](../docs/research/arm-poll-census.md) s7). Criterion 2 stays open: the digest is unchanged (no model was added), but the boot waits on PRU `+0x10` / `+0xA8`, McASP1 `PDIN` / `XSTAT` and GPIO `IN_DATA23` are still answered by the poll breaker rather than a model, and GPIO `IN_DATA45` reads plain 0. All need the PRU program or the board schematic (OQ51). Criterion 4 stays open: `CP15_ID`, the cache type and the page permissions are not device registers and the census does not settle them. Criterion 5 waits for the owner.
 
 2026-12-27: criterion 4 ticked. `cpu/arm.rs`, `cpu/mod.rs` and `mem.rs` are retagged from a census of the firmware's CP15 use and translation table ([arm-mmu-map](../docs/research/arm-mmu-map.md), `crates/nord-lle/tests/arm_mmu_map.rs`); the `tools/` models were settled by D460 except the deliberately untagged flash model. Criteria 2 and 5 stay open.
+
+2026-12-27: McASP1 `XSTAT` answered by a model (`regs.rs`) in place of the breaker, message digests unchanged on v1.66 and v1.68 ([arm-poll-census](../docs/research/arm-poll-census.md) s8). Criterion 2 stays open for McASP1 `PDIN` (an external clock), GPIO `IN_DATA23` / `IN_DATA45` (board signals) and the PRU1 words `+0x10` (the PRU1 program answers it with the keybed attached, `ns4-lla2`) and `+0xA8` (needs the ADC). Criterion 5 still waits for the owner.
+

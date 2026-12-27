@@ -5,13 +5,13 @@ use crate::saved_sound::{preset_targets, SavedSound, BANKS};
 use nord_core::cbin::SectionPreset;
 
 /// Library entry per bank: piano A / B, synth A / B / C.
-type Banks = [Option<String>; BANKS];
+pub(super) type Banks = [Option<String>; BANKS];
 
 /// `base` is what the program names; `resolve` gives a preset's references in the same order.
 pub(crate) fn restored_sounds(
     sound: &SavedSound,
     mut banks: Banks,
-    resolve: impl Fn(&SectionPreset) -> Banks,
+    mut resolve: impl FnMut(&SectionPreset) -> Banks,
 ) -> Banks {
     let pick = |banks: &mut Banks, picked: &Banks| {
         for (slot, picked) in banks.iter_mut().zip(picked) {

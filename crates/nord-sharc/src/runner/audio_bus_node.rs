@@ -246,6 +246,17 @@ impl BusNode for CoreNode {
         fx
     }
 
+    fn set_dma_select(&mut self, on: bool) -> bool {
+        if let Some(drive) = self.job.fx.as_mut() {
+            drive.dma_select = on;
+        }
+        // PNO core 1's pointer is `PassJob::ping_pong`; once handed over it stays handed over
+        if on {
+            self.job.ping_pong = None;
+        }
+        true
+    }
+
     fn set_voice_tap(&mut self, on: bool) -> bool {
         self.voice = on.then(VoiceTap::default);
         true

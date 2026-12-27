@@ -259,12 +259,6 @@ pub const ALLOW: &[AllowEntry] = &[
         reason: "McASP1 PDIN (0x01D0401C): bit 26, the ACLKX1 pin level, sampled eight times into a byte array (0xC004EB88); without the rotation the boot takes 546 M instead of 233 M instructions",
     },
     AllowEntry {
-        lo: 0x01D0_40C0,
-        hi: 0x01D0_40C4,
-        when: When::Boot,
-        reason: "McASP1 XSTAT (0x01D040C0): the boot spins while bit 5 (XDATA) is set (0xC004EF04), nothing clears it",
-    },
-    AllowEntry {
         lo: 0x01E2_6048,
         hi: 0x01E2_604C,
         when: When::Boot,

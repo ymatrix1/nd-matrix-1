@@ -12,6 +12,8 @@ use crate::fx::Mod2Type;
 
 /// Raw `kFx2Type` of the chorus (`CHOR`, 4) and of the rotary (`SPIN`, 10).
 pub const RAW_CHORUS: u8 = 4;
+/// Raw `kFx2Type` of the chorus variation (`CHOR` var, 5), the routine of `--chorus-ext40`.
+pub const RAW_CHORUS_VAR: u8 = 5;
 pub const RAW_SPIN: u8 = 10;
 /// Raw 7 bit `kFx2RateClkDiv` of the bench: mid scale.
 /// ASSUMED: any rate gives the same cost per frame; mid scale keeps the stage in its normal range.
@@ -28,6 +30,15 @@ pub fn fw_mod2_engine(sample_rate: f32, ty: u8, kind: Mod2Type) -> Stage4Engine 
         chain.mod2_amount = 0.8;
     }
     press_all_keys(&mut e);
+    e
+}
+
+/// [`fw_mod2_engine`] with the `CHOR` variation on the 40 bit register port on every chain.
+pub fn fw_chorus_ext40_engine(sample_rate: f32) -> Stage4Engine {
+    let mut e = fw_mod2_engine(sample_rate, RAW_CHORUS_VAR, Mod2Type::Chorus);
+    for chain in e.fx_chains.iter_mut() {
+        chain.firmware_fx.chorus_ext40 = true;
+    }
     e
 }
 

@@ -102,7 +102,21 @@ impl MovedHandle {
     }
 }
 
+/// Parameters a loaded program did not hear when a project without the moved names was saved: the
+/// envelope times, which the stored knobs replaced until D1875. Cutoff, resonance and drive were
+/// heard, so such a project keeps them.
+fn silent_when_saved(id: &str) -> bool {
+    matches!(id, "synth_attack" | "synth_decay" | "synth_release")
+}
+
 impl ProgramHold {
+    /// `e` still reads its host default.
+    fn at_default(&self, e: &Entry) -> bool {
+        // SAFETY: see `Entry`.
+        let default = unsafe { e.ptr.default_normalized_value() };
+        self.read(e).to_bits() == default.to_bits()
+    }
+
     /// See [`MovedHandle::note_scene`].
     pub fn note_scene(&self, scene_2: bool) {
         self.moved.note_scene(scene_2);
@@ -118,12 +132,13 @@ impl ProgramHold {
         };
         let exact = self.moved.exact.load(Relaxed);
         for e in table.iter().filter(|e| mask & e.group.bit() != 0) {
-            // Without the names, the whole group, except `Levels` (D328, below) and the
-            // parameters such a project could not have had ([`added_later`](super::added_later)).
+            // Without the names, the whole group, except `Levels` (D328, below), the parameters
+            // such a project could not have had ([`added_later`](super::added_later)) and the
+            // envelope times left at their default (D1910, [`silent_when_saved`]).
             let moved = if exact {
                 e.restore.load(Relaxed)
             } else {
-                e.level == 0 && !e.added_later
+                e.level == 0 && !e.added_later && !(silent_when_saved(&e.id) && self.at_default(e))
             };
             if moved {
                 e.moved.store(true, Relaxed);

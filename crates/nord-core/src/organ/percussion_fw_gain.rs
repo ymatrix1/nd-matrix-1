@@ -29,8 +29,10 @@ impl OrganLayer {
     }
 
     /// Keeps the percussion partial to the B3 model, B3 Bass excluded, as the firmware does
-    /// (`--percussion-b3-only`, default off). VERIFIED (v1.66): with the percussion on, a key
-    /// writes no other word on Vox, Farfisa, Pipe or B3 Bass (`tools/arm_perc_models.py`), D1503.
+    /// On by default in the engine and in `FirmwareOptions` (`--percussion-b3-only off` and
+    /// `--legacy-all` play the partial on every model that sums drawbars). VERIFIED (v1.66): with
+    /// the percussion on, a key writes no other word on Vox, Farfisa, Pipe or B3 Bass
+    /// (`tools/arm_perc_models.py`), D1503.
     pub fn set_percussion_b3_only(&mut self, on: bool) {
         self.percussion_b3_only = on;
     }

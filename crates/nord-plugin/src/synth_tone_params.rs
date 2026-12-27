@@ -1,5 +1,6 @@
 //! Per-layer Synth Octave, Osc Env Attack / Decay, Detune, Filter Model (Phase 6b B9a,
-//! `ns4-4w9l`) and the filter envelope with its velocity switch (manual p.28-33).
+//! `ns4-4w9l`), the filter envelope with its velocity switch, the Mod release and the Osc Env and
+//! Amp velocity settings (manual p.28-33).
 //!
 //! IDs are additive: `syntht_<name>_1..3` for Synth A, B and C. Defaults equal
 //! `SynthLayer::new`, so an untouched host leaves sounds unchanged. The group is the
@@ -77,6 +78,18 @@ pub struct SynthToneParams {
     /// Velocity scales the filter envelope.
     #[id = "filter_env_velocity"]
     pub filter_env_velocity: BoolParam,
+    /// Oscillator (Mod) envelope release in seconds.
+    #[id = "osc_env_release"]
+    pub osc_env_release: FloatParam,
+    /// Velocity scales the oscillator envelope amount.
+    #[id = "osc_env_velocity"]
+    pub osc_env_velocity: BoolParam,
+    /// Amp velocity setting, 0 off.
+    #[id = "amp_velocity"]
+    pub amp_velocity: IntParam,
+    /// Arpeggiator direction: Up, Down, Up/Down, Random.
+    #[id = "arp_direction"]
+    pub arp_direction: IntParam,
 }
 
 impl Default for SynthToneParams {
@@ -120,6 +133,10 @@ impl Default for SynthToneParams {
             filter_env_decay: seconds("Filter Env Decay", 0.3),
             filter_env_release: seconds("Filter Env Release", 0.25),
             filter_env_velocity: BoolParam::new("Filter Env Velocity", false),
+            osc_env_release: seconds("Osc Env Release", 0.25),
+            osc_env_velocity: BoolParam::new("Osc Env Velocity", false),
+            amp_velocity: IntParam::new("Amp Velocity", 3, IntRange::Linear { min: 0, max: 3 }),
+            arp_direction: IntParam::new("Arp Direction", 0, IntRange::Linear { min: 0, max: 3 }),
         }
     }
 }
@@ -175,6 +192,12 @@ impl SynthToneBank {
                     }
                 });
             }
+            g.with(&p.osc_env_release, |v| t.osc_env_release_sec = v);
+            g.with(&p.osc_env_velocity, |v| t.osc_env_velocity = v);
+            g.with(&p.amp_velocity, |v| {
+                t.amp_velocity = v.clamp(0, 3) as f32 / 3.0;
+            });
+            g.with(&p.arp_direction, |v| t.arp_direction = v.clamp(0, 3) as u8);
             g.with(&p.filter_env_velocity, |v| {
                 t.filter_env_vel_amount = if v { 1.0 } else { 0.0 };
             });
@@ -265,6 +288,23 @@ mod tests {
     }
 
     #[test]
+    fn the_release_and_velocity_settings_reach_their_layer() {
+        let mut bank = SynthToneBank::default();
+        bank.layers[1].osc_env_release = float(1.5);
+        bank.layers[1].osc_env_velocity = BoolParam::new("t", true);
+        bank.layers[1].amp_velocity = int(0, 0, 3);
+        let mut e = Stage4Engine::new(44_100.0);
+        bank.sync_gated(&mut e, Gate::OPEN);
+        bank.layers[1].arp_direction = int(2, 0, 3);
+        bank.sync_gated(&mut e, Gate::OPEN);
+        assert_eq!(e.synth_b.arp_direction, 2);
+        let b = &e.synth_b;
+        assert_eq!((b.osc_env_release_sec, b.amp_velocity), (1.5, 0.0));
+        assert!(b.osc_env_velocity);
+        assert_eq!(e.synth_a.amp_velocity, 1.0);
+    }
+
+    #[test]
     fn an_unchanged_filter_type_keeps_the_bypass() {
         let mut e = Stage4Engine::new(44_100.0);
         e.synth_a.filter_on = false;
@@ -304,7 +344,9 @@ mod tests {
             .into_iter()
             .map(|(id, _, _)| id)
             .collect();
-        assert_eq!(ids.len(), 9 * SYNTH_LAYERS);
+        assert_eq!(ids.len(), 13 * SYNTH_LAYERS);
+        assert!(ids.contains(&"arp_direction_1".to_string()));
+        assert!(ids.contains(&"amp_velocity_1".to_string()));
         assert!(ids.contains(&"filter_env_release_2".to_string()));
         assert!(ids.contains(&"octave_1".to_string()));
         assert!(ids.contains(&"filter_model_3".to_string()));

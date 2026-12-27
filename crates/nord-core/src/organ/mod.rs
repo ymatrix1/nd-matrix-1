@@ -425,7 +425,7 @@ impl OrganLayer {
             zone_octave_limit: NO_ZONE_OCTAVE_LIMIT,
             drawbars: [8, 8, 8, 0, 0, 0, 0, 0, 0],
             percussion_enabled: true,
-            percussion_b3_only: false,
+            percussion_b3_only: true,
             percussion_soft_dry: false,
             legacy_rotor_period: false,
             percussion_third_harmonic: false,

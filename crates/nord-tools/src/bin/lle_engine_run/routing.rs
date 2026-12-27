@@ -58,6 +58,7 @@ mod tests {
             words: Vec::new(),
         };
         Ok(Plan {
+            l2: Default::default(),
             links: vec![Link {
                 source: "pno2",
                 block: 0,

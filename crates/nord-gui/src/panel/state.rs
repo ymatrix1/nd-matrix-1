@@ -393,9 +393,9 @@ impl Stage4PanelState {
             self.synth_cutoff = prog.synth.layer_a.filter_cutoff_hz.clamp(40.0, 15000.0);
             self.synth_resonance = prog.synth.layer_a.filter_resonance.clamp(0.0, 1.0);
             self.synth_drive = prog.synth.layer_a.filter_drive.clamp(0.0, 1.0);
-            self.synth_attack = (prog.synth.layer_a.env_attack_ms / 1000.0).clamp(0.001, 2.0);
-            self.synth_decay = (prog.synth.layer_a.env_decay_ms / 1000.0).clamp(0.01, 4.0);
-            self.synth_release = (prog.synth.layer_a.env_release_ms / 1000.0).clamp(0.01, 4.0);
+            self.synth_attack = (prog.synth.layer_a.env_attack_ms / 1000.0).clamp(0.0005, 60.0);
+            self.synth_decay = (prog.synth.layer_a.env_decay_ms / 1000.0).clamp(0.0005, 60.0);
+            self.synth_release = (prog.synth.layer_a.env_release_ms / 1000.0).clamp(0.0005, 60.0);
         }
     }
 }

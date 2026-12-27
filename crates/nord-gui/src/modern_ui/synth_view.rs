@@ -82,9 +82,9 @@ impl SynthView {
             cutoff: l.filter_cutoff_hz.clamp(40.0, 15000.0),
             resonance: l.filter_resonance.clamp(0.0, 1.0),
             drive: l.filter_drive.clamp(0.0, 1.0),
-            attack: (l.env_attack_ms / 1000.0).clamp(0.001, 2.0),
-            decay: (l.env_decay_ms / 1000.0).clamp(0.01, 4.0),
-            release: (l.env_release_ms / 1000.0).clamp(0.01, 4.0),
+            attack: (l.env_attack_ms / 1000.0).clamp(0.0005, 60.0),
+            decay: (l.env_decay_ms / 1000.0).clamp(0.0005, 60.0),
+            release: (l.env_release_ms / 1000.0).clamp(0.0005, 60.0),
             tabs: SynthTabs::from_decoded(l),
         }
     }

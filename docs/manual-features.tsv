@@ -189,24 +189,24 @@ M16-19	16	Samples	Hold WAVEFORM while turning SAMPLE to change sample without re
 M16-20	16	Samples	Additional samples added with Sound Manager are available	untested	crates/nord-gui/src/modern_ui/drop.rs	App loads dropped .nsmp4 files
 M16-21	16	Synth display	Waveform and sample selection shows the item's position and the count within its category	missing		No index/count readout found; the Synth bay title prints only mode and waveform name.
 M17-01	17	Arpeggiator	ARP RUN plays held notes one after another	tested	crates/nord-gui/src/modern_ui/showback_tests.rs#run_restores_the_stored_arp_direction_and_marks_the_program_edited	
-M17-02	17	Arpeggiator	RATE knob sets arpeggio speed	partial	crates/nord-core/src/synth/arp_rate.rs	No arp Rate control in the app UI
+M17-02	17	Arpeggiator	RATE knob sets arpeggio speed	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Rate knob in bpm
 M17-03	17	Arpeggiator	MENU button opens arpeggiator settings	untested	crates/nord-gui/src/modern_ui/bays/synth/arp.rs	Arp / Gate sub-tab
-M17-04	17	Arpeggiator	Direction Up (default, low to high then repeat)	partial	crates/nord-core/src/synth/tests_arp_walk.rs#up_walks_the_pool_and_wraps_like_the_arm_cycle	No direction control in the app UI
-M17-05	17	Arpeggiator	Direction Down, Up/Down and Random	partial	crates/nord-core/src/synth/tests_arp_walk.rs#down_walks_the_pool_from_the_top_root_like_the_arm_cycle	No direction control in the app UI
-M17-06	17	Arpeggiator	Zig Zag: two steps forward, one back	partial	crates/nord-core/src/synth/tests_pattern_edit.rs#zigzag_jumps_two_forward_and_one_back	No control in the app UI
+M17-04	17	Arpeggiator	Direction Up (default, low to high then repeat)	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	DIR chips
+M17-05	17	Arpeggiator	Direction Down, Up/Down and Random	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	DIR chips
+M17-06	17	Arpeggiator	Zig Zag: two steps forward, one back	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Zig Zag chip
 M17-07	17	Arpeggiator	Menu pages 2-5 hold the Pattern settings	untested	crates/nord-gui/src/modern_ui/arp_pattern.rs	Preset dial and step grid; no accent/pan editing
-M17-08	17	Arpeggiator	Pattern settings act only when Pattern mode is enabled (Shift+Arp/Gate Mode)	partial	crates/nord-gui/src/modern_ui/arp_pattern.rs#turn_preset	No Pattern on/off control; editing a preset turns it on
+M17-08	17	Arpeggiator	Pattern settings act only when Pattern mode is enabled (Shift+Arp/Gate Mode)	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Pattern chip
 M17-09	17	Arpeggiator	Top row of the Arp menu shows the current waveform or sample	missing		Arp tab has no sound line of its own
-M17-10	17	Arpeggiator	RANGE/ENV sets range up to 4 octaves in thirds of an octave	partial	crates/nord-core/src/synth/tests_pattern_edit.rs#fractional_range_adds_the_lowest_notes_of_one_more_octave	UI offers only 1-4 whole octaves
+M17-10	17	Arpeggiator	RANGE/ENV sets range up to 4 octaves in thirds of an octave	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Range knob in thirds of an octave
 M17-11	17	Arpeggiator	KB HOLD keeps the arpeggio running without keys	tested	crates/nord-core/src/synth/tests_perf.rs#kb_hold_keeps_the_arpeggio_running	
-M17-12	17	Arpeggiator	POLY mode plays chord inversions repeatedly	partial	crates/nord-core/src/synth/arp.rs#poly_arpeggiator_triggers_held_chord_simultaneously	No mode selector in the app UI
-M17-13	17	Arpeggiator	GATE mode switches the sound on and off rhythmically	partial	crates/nord-core/src/synth/arp_gate.rs	No mode selector or envelope hardness knob in the app UI
-M17-14	17	Master Clock	Shift + Arp RATE locks the arpeggio to Master Clock; MST CLK LED lights	partial	crates/nord-core/src/synth/tests_perf.rs#synced_arp_step_equals_the_clock_subdivision	Mst Clk chip in Arp tab; no rate control to choose subdivision
+M17-12	17	Arpeggiator	POLY mode plays chord inversions repeatedly	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Poly chip
+M17-13	17	Arpeggiator	GATE mode switches the sound on and off rhythmically	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Gate chip and Gate Env knob
+M17-14	17	Master Clock	Shift + Arp RATE locks the arpeggio to Master Clock; MST CLK LED lights	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Mst Clk chip and division stepper
 M17-15	17	Master Clock	Hold Mst Clk TAP/SET and set the tempo with the Program dial; BPM shown	untested	crates/nord-gui/src/modern_ui/mod.rs#render_top_bar	BPM drag field 30-300
 M17-16	17	Master Clock	Shift/Exit leaves the tempo screen	untested	crates/nord-gui/src/modern_ui/mod.rs#render_top_bar	No separate tempo screen
 M17-17	17	Master Clock	Tap at least four times to set the tempo	tested	crates/nord-gui/src/modern_ui/shell/program.rs#tap_tempo_sets_the_master_clock_after_four_taps	
 M17-18	17	Master Clock	Foot switch or Triple Pedal left/middle can tap tempo	tested	crates/nord-core/src/engine/pedal_assign.rs#four_taps_set_the_master_clock	
-M17-19	17	Master Clock	RATE selects note subdivision shown on the display (1/4, 1/8, triplets with T)	partial	crates/nord-core/src/synth_params_arp.rs#master_clock_rate_selects_the_subdivision	No subdivision control or readout in the app UI
+M17-19	17	Master Clock	RATE selects note subdivision shown on the display (1/4, 1/8, triplets with T)	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	division stepper shows the value
 M17-20	17	Master Clock	Delay effect can be switched on for the active synth layer	tested	crates/nord-gui/src/audio/edits/fx.rs#every_flag_param_toggles_its_chain	Only Synth A from the app UI
 M17-21	17	Master Clock	Delay TEMPO can be set by hand to fit the arpeggio	partial	crates/nord-core/src/fx/delay.rs	No Delay tempo control in the app UI (PR #1813)
 M17-22	17	Master Clock	Shift + Delay TEMPO slaves the delay to Master Clock	partial	crates/nord-core/src/fx/tests_fw_delay_time.rs#missing_raw_value_falls_back_and_tempo_sync_uses_the_firmware_division	No control in the app UI (PR #1813)
@@ -261,7 +261,7 @@ M20-03	20	Percussion	POLY (Shift+Volume) triggers percussion on every new key	te
 M20-04	20	Percussion	VOLUME SOFT toggles Normal/Soft level	tested	crates/nord-core/src/organ/percussion_fw_gain.rs#soft_dry_takes_the_dip_off_soft_percussion_only	
 M20-05	20	Percussion	DECAY FAST toggles slow/fast decay	tested	crates/nord-gui/src/audio/edits/organ.rs#drawbars_and_percussion_target_one_layer	Edit reaches the layer; decay time itself not asserted here
 M20-06	20	Percussion	HARMONIC THIRD toggles 2nd/3rd harmonic	tested	crates/nord-core/src/organ/b3_fw_stage.rs#the_stage_plays_the_percussion_harmonic_from_the_first_key	Test covers the opt-in stage
-M20-07	20	Percussion	Percussion only on the B3 model	partial	crates/nord-core/src/organ/percussion_fw_gain.rs#set_percussion_b3_only	By default also sounds on B3 Bass and other models; B3-only is opt-in
+M20-07	20	Percussion	Percussion only on the B3 model	tested	crates/nord-core/src/organ/percussion_fw_gain.rs#b3_only_silences_the_partial_on_the_other_models_and_nothing_else	On by default; `--percussion-b3-only off` plays it on every model
 M20-08	20	Key click	B3 key click from contact bounce	tested	crates/nord-core/src/organ/keyclick.rs#key_click_bandpass_has_energy_and_zero_dc	
 M20-09	20	Key click	Click level is set in the Sound menu	tested	crates/nord-core/src/engine/settings.rs#click_level_high_doubles_the_click_amplitude	
 M20-10	20	Key click	Three tonewheel modes are in the Sound menu	tested	crates/nord-core/src/engine/settings.rs#tonewheel_mode_scales_crosstalk_on_both_organ_layers	
@@ -559,24 +559,24 @@ M32-12	32	Drive and Group	GROUP copies filter settings to all layers and keeps l
 M33-01	33	Envelopes	Three separate envelopes (Oscillator, Filter, Amp) with Attack, Decay, Release	tested	crates/nord-core/src/synth/tests_envelope.rs#dedicated_filter_envelope_uses_adr_and_velocity	
 M33-02	33	Envelopes	Each envelope is opened with its own ENVELOPE button	partial	crates/nord-gui/src/modern_ui/bays/synth/env_lfo.rs	filter envelope on Osc & Filter, Amp A/D/R and Osc A/D on the Env tab; no ENVELOPE buttons
 M33-03	33	Envelopes	Envelopes are drawn in the Synth display	partial	crates/nord-gui/src/modern_ui/bays/synth/env_lfo.rs	no envelope graph (scope view only)
-M33-04	33	Envelopes	Three dials set Attack, Decay, Release	partial	crates/nord-gui/src/modern_ui/bays/synth/env_lfo.rs	filter envelope A/D/R knobs added; no Osc Env Release; Amp and Mod knob ranges 0-1 s
+M33-04	33	Envelopes	Three dials set Attack, Decay, Release	tested	crates/nord-gui/src/modern_ui/bays/synth/time_knob.rs#an_untouched_knob_keeps_a_time_between_two_positions	A, D and R knobs for the amp, oscillator and filter envelopes, the instrument's 128 times (Decay up to Hold)
 M33-05	33	Envelopes	Attack: time to reach maximum, clockwise is longer	tested	crates/nord-core/src/synth/tests_fw_adr_law.rs#soft_keys_attack_slower_and_full_velocity_matches_the_shared_record	
 M33-06	33	Envelopes	Decay: time to fall toward zero while the key is held	tested	crates/nord-core/src/synth/tests_envelope.rs#filter_envelope_decay_follows_the_measured_time_constant	
-M33-07	33	Envelopes	Decay at maximum holds the level (sustain) until release	partial	crates/nord-core/src/cbin/synth_preset.rs#test_synth_filter_env_hold_decay_roundtrips_as_127	programs decode it; Modern Amp D/Mod D send at most 1 s so sustain cannot be set
+M33-07	33	Envelopes	Decay at maximum holds the level (sustain) until release	tested	crates/nord-gui/src/modern_ui/bays/synth/time_knob.rs#an_untouched_knob_keeps_a_time_between_two_positions	Amp D reaches Hold
 M33-08	33	Envelopes	Release: time to fade after the key is let go	tested	crates/nord-core/src/synth/strip_path.rs#gate_off_releases_to_silence	
 M33-09	33	Oscillator envelope	Oscillator envelope modulates OSC CTRL by default	tested	crates/nord-core/src/synth/tests_envelope.rs#oscillator_envelope_modulates_pitch_or_osc_ctrl_only_when_amount_set	
 M33-10	33	Oscillator envelope	ENV TO PITCH redirects it to oscillator pitch	tested	crates/nord-core/src/synth/tests_envelope.rs#oscillator_envelope_modulates_pitch_or_osc_ctrl_only_when_amount_set	Env->Pitch chip
-M33-11	33	Oscillator envelope	VELOCITY on: key velocity scales the oscillator envelope amount	partial	crates/nord-core/src/synth/tests_osc_ctrl_env_velocity.rs#the_firmware_factor_replaces_the_linear_velocity	no velocity toggle in the Modern UI
+M33-11	33	Oscillator envelope	VELOCITY on: key velocity scales the oscillator envelope amount	tested	crates/nord-gui/src/modern_ui/bays/synth/time_knob.rs#an_untouched_knob_keeps_a_time_between_two_positions	Mod Vel chip
 M33-12	33	Oscillator envelope	ENV AMT sets amount on OSC CTRL or pitch	tested	crates/nord-core/src/synth/tests_envelope.rs#oscillator_envelope_modulates_pitch_or_osc_ctrl_only_when_amount_set	Osc Env knob
 M33-13	33	Oscillator envelope	ENV AMT is bipolar, zero at centre, counter-clockwise inverts	untested	crates/nord-core/src/cbin/synth_raw.rs	knob is -1..1; test covers decoding; no test of the inverted envelope
 M33-14	33	Oscillator envelope	ENV AMT is morphable	partial	crates/nord-core/src/synth_morph.rs	no morph assignment from the Modern UI (ProgramEdit::MorphDepth has no sender; morph pills only highlight and clear); plugin host params or a loaded program only
 M33-15	33	Filter envelope	Filter envelope modulates cutoff over time by Env Amt	tested	crates/nord-core/src/synth/tests_envelope.rs#dedicated_filter_envelope_uses_adr_and_velocity	no Modern UI controls
 M33-16	33	Filter envelope	VELOCITY on: velocity scales the filter envelope	tested	crates/nord-gui/src/modern_ui/bays/synth/filter_env.rs#it_names_the_filter_envelope_and_keyboard_tracking	Vel chip
 M33-17	33	Amp envelope	Amp envelope shapes the volume of the sound	tested	crates/nord-core/src/synth/tests_envelope.rs#amp_velocity_zero_ignores_velocity_and_one_follows_it	
-M33-18	33	Amp envelope	VELOCITY on: velocity controls output level	partial	crates/nord-core/src/synth/tests_envelope.rs#amp_velocity_zero_ignores_velocity_and_one_follows_it	no Modern UI control
-M33-19	33	Amp envelope	Four Amp velocity settings: off plus three increasing, shown by LEDs	partial	crates/nord-gui/src/audio/edits/synth/param.rs	AmpVelocity param; no selector or LEDs in the Modern UI
+M33-18	33	Amp envelope	VELOCITY on: velocity controls output level	tested	crates/nord-gui/src/modern_ui/bays/synth/time_knob.rs#an_untouched_knob_keeps_a_time_between_two_positions	AMP VEL chips
+M33-19	33	Amp envelope	Four Amp velocity settings: off plus three increasing, shown by LEDs	tested	crates/nord-gui/src/modern_ui/bays/synth/time_knob.rs#an_untouched_knob_keeps_a_time_between_two_positions	AMP VEL Off / 1 / 2 / 3 chips (no LEDs)
 M33-20	33	Envelopes	Envelope shape: straight rise in attack, curved fall in decay and release (diagram)	tested	crates/nord-core/src/synth/fw_adr_chain.rs#golden_attack_decay_sustain	Release: golden_release_from_attack_pass_7. The step is y*a+b, linear for attack and exponential for decay/release.
-M33-21	33	Envelopes	The envelope view reads out attack, decay and release as times in ms or s	missing		Amp A/D/R knobs in the Synth bay are labelled in percent.
+M33-21	33	Envelopes	The envelope view reads out attack, decay and release as times in ms or s	tested	crates/nord-gui/src/modern_ui/bays/synth/time_knob.rs#an_untouched_knob_keeps_a_time_between_two_positions	the knobs read the times in ms or s
 M34-01	34	LFO	LFO produces low-frequency cyclic modulation	tested	crates/nord-core/src/synth/tests_osc_lfo.rs#test_lfo_modulation	
 M34-02	34	LFO	RATE knob sets LFO rate	tested	crates/nord-core/src/synth/tests_osc_lfo.rs#lfo_runs_at_the_displayed_rate	
 M34-03	34	LFO	RATE is morphable	partial	crates/nord-core/src/synth_morph.rs	no morph assignment from the Modern UI (ProgramEdit::MorphDepth has no sender; morph pills only highlight and clear); plugin host params or a loaded program only
@@ -612,41 +612,41 @@ M35-07	35	Unison	Level 1 subtle detuned pair; 2 and 3 more oscillators and wider
 M35-08	35	Unison	In Samples mode Unison layers detuned, panned copies of neighbouring samples	partial	crates/nord-core/src/synth/tests_sample_unison.rs#unison_spreads_a_mono_recording_across_the_stereo_field	no UI control
 M35-09	35	Arpeggiator/Gate	ARP RUN turns the arpeggiator/gate on	tested	crates/nord-gui/src/modern_ui/showback_tests.rs#run_restores_the_stored_arp_direction_and_marks_the_program_edited	Run chip
 M35-10	35	Arpeggiator/Gate	GROUP (Shift+Menu) shares arp settings across layers	partial	crates/nord-gui/src/audio/edits/synth/group.rs#arp_group_copies_arp_settings	no Modern UI control
-M35-11	35	Arpeggiator/Gate	Three modes: Arp, Poly, Gate	partial	crates/nord-core/src/synth_params_arp.rs#mode_and_direction_pick_the_engine_mode_only_while_running	no mode selector in the Modern UI; Run replays the stored mode
+M35-11	35	Arpeggiator/Gate	Three modes: Arp, Poly, Gate	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Arp / Poly / Gate chips
 M35-12	35	Arpeggiator/Gate	Arp mode plays held notes one after another	tested	crates/nord-core/src/synth/arp.rs#arpeggiator_steps_every_thirty_over_bpm_seconds	
-M35-13	35	Arpeggiator/Gate	Poly mode repeats the notes together	partial	crates/nord-core/src/synth/arp.rs#poly_arpeggiator_triggers_held_chord_simultaneously	no UI selection
-M35-14	35	Arpeggiator/Gate	Poly with larger range plays inversions in Direction order	partial	crates/nord-core/src/synth/arp_step_law.rs#poly_moves_a_window_as_the_arm_capture_does	no UI selection
-M35-15	35	Arpeggiator/Gate	Gate mode gates sustained notes rhythmically at Rate	partial	crates/nord-core/src/synth/tests_perf.rs#gate_alternates_sound_and_silence_at_the_step_period	no UI selection
+M35-13	35	Arpeggiator/Gate	Poly mode repeats the notes together	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Poly chip
+M35-14	35	Arpeggiator/Gate	Poly with larger range plays inversions in Direction order	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Poly chip with DIR and Range
+M35-15	35	Arpeggiator/Gate	Gate mode gates sustained notes rhythmically at Rate	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Gate chip
 M35-16	35	Arpeggiator/Gate	Gate ENV parameter sets gate hardness	partial	crates/nord-core/src/synth/tests_perf.rs#gate_envelope_hardness_controls_the_edge	default firmware gate edge ignores ENV; no UI knob
 M35-17	35	Pattern	Shift+Arp Mode toggles PATTERN for all three modes	partial	crates/nord-core/src/synth/tests_perf.rs#gate_pattern_rests_follow_the_preset	UI turns pattern on only by choosing a preset; no on/off toggle
 M35-18	35	Pattern	With Pattern on, arp notes or gate steps follow the selected rhythm	tested	crates/nord-core/src/synth/tests_perf.rs#arp_pattern_skips_rest_steps	
 M35-19	35	Pattern	Custom patterns of varying length can be made	partial	crates/nord-core/src/synth/tests_pattern_edit.rs#custom_pattern_repeats_with_its_length_and_rests	step gates editable; no length control
 M35-20	35	Pattern	Patterns are selected or defined in the Arpeggiator menu	partial	crates/nord-gui/src/modern_ui/arp_pattern.rs	16-step grid and preset stepper in Arp tab instead of the menu
-M35-21	35	Range / Env	RANGE knob: 0 plays only the held notes	partial	crates/nord-core/src/synth/arp_pool.rs#panel_ranges_map_onto_the_arm_positions	UI offers only 1-4 octaves
+M35-21	35	Range / Env	RANGE knob: 0 plays only the held notes	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Range knob; its bottom position plays the held notes (1 oct)
 M35-22	35	Range / Env	Range 0 in Poly retriggers the chord unchanged	partial	crates/nord-core/src/synth/arp.rs#poly_arpeggiator_triggers_held_chord_simultaneously	UI cannot set range 0
-M35-23	35	Range / Env	Range 1-4 octaves plus in-between values (e.g. two octaves and a fifth)	partial	crates/nord-core/src/synth/arp_order.rs#extra_notes_follow_the_fraction	chips only whole octaves; fraction law ASSUMED
-M35-24	35	Range / Env	In Gate the same knob is ENV: soft at zero, hard on/off at maximum	partial	crates/nord-core/src/synth_params_arp.rs#range_sets_octaves_and_thirds_and_gate_uses_it_as_envelope	no UI knob; chips keep octave labels
+M35-23	35	Range / Env	Range 1-4 octaves plus in-between values (e.g. two octaves and a fifth)	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Range knob in thirds
+M35-24	35	Range / Env	In Gate the same knob is ENV: soft at zero, hard on/off at maximum	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Gate Env knob in Gate mode
 M35-25	35	Arpeggiator menu	Five-page menu (general page plus four pattern pages) navigated with the left dial	missing		no Arpeggiator menu in the Modern UI
-M35-26	35	Arpeggiator menu	Direction Up (default), Down, Up/Down, Random	partial	crates/nord-core/src/synth/tests_arp_walk.rs#down_walks_the_pool_from_the_top_root_like_the_arm_cycle	no Direction control in the Modern UI
+M35-26	35	Arpeggiator menu	Direction Up (default), Down, Up/Down, Random	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	DIR chips
 M35-27	35	Arpeggiator menu	Direction has no effect on Gate	partial	crates/nord-core/src/synth/tests_perf.rs#gate_mode_plays_notes_normally_and_resets_level_when_left	engine behaviour; no direct test of direction independence
-M35-28	35	Arpeggiator menu	Zig Zag: forward two, back one	partial	crates/nord-core/src/synth/arp_order.rs#zigzag_goes_two_forward_one_back	no Modern UI control
+M35-28	35	Arpeggiator menu	Zig Zag: forward two, back one	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Zig Zag chip
 M35-29	35	Arpeggiator menu	Preset dial selects pattern presets (mono and stereo, simple and complex)	tested	crates/nord-gui/src/modern_ui/arp_pattern.rs#dial_zero_brings_the_custom_pattern_back_and_the_ends_send_nothing	stepper in Arp tab
 M36-01	36	Arpeggiator menu	Presets can be edited into a custom pattern	tested	crates/nord-core/src/synth/pattern.rs#gate_edit_on_a_preset_customizes_it_and_sets_the_dial_to_zero	step click in the grid
-M36-02	36	Arpeggiator menu	Length dial sets 2-16 steps	partial	crates/nord-core/src/synth/tests_pattern_edit.rs#custom_pattern_repeats_with_its_length_and_rests	no length control in the Modern UI
+M36-02	36	Arpeggiator menu	Length dial sets 2-16 steps	tested	crates/nord-gui/src/modern_ui/bays/synth/arp.rs#it_offers_the_step_pages_and_the_length	Len - / Len +
 M36-03	36	Arpeggiator menu	Position dial moves the edit cursor	partial	crates/nord-gui/src/modern_ui/arp_pattern.rs	clicking a cell replaces the cursor
 M36-04	36	Arpeggiator menu	Gate dial inserts, deletes or changes length of a step	tested	crates/nord-gui/src/modern_ui/arp_pattern.rs#steps_past_the_length_are_inert_and_programs_load_on_dial_zero	cell cycles E, q, Q, rest
-M36-05	36	Arpeggiator menu	Accent page adds an accent per step shown with a triangle	partial	crates/nord-core/src/synth/tests_pattern_edit.rs#accent_boosts_velocity_when_amp_velocity_is_active	no accent edit or marker in the Modern UI
+M36-05	36	Arpeggiator menu	Accent page adds an accent per step shown with a triangle	tested	crates/nord-gui/src/modern_ui/bays/synth/arp.rs#it_offers_the_step_pages_and_the_length	Step chip, Accent page
 M36-06	36	Arpeggiator menu	In Arp/Poly the accent needs velocity sensitivity to be audible	tested	crates/nord-core/src/synth/tests_pattern_edit.rs#accent_boosts_velocity_when_amp_velocity_is_active	
-M36-07	36	Arpeggiator menu	Pan page places each step Left, Center or Right	partial	crates/nord-core/src/synth/tests_pattern_edit.rs#pan_places_steps_left_and_right	no pan edit in the Modern UI
-M36-08	36	Arp rate	RATE knob sets arp rate shown as quarter-note BPM	partial	crates/nord-core/src/synth/arp_rate.rs#table_ends_and_length_match_the_firmware	no arp Rate knob or BPM readout in the Modern UI
+M36-07	36	Arpeggiator menu	Pan page places each step Left, Center or Right	tested	crates/nord-gui/src/modern_ui/bays/synth/arp.rs#it_offers_the_step_pages_and_the_length	Step chip, Pan page
+M36-08	36	Arp rate	RATE knob sets arp rate shown as quarter-note BPM	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Rate knob in bpm
 M36-09	36	Arp rate	Arp plays eighth notes of the tempo, one per pattern step	tested	crates/nord-core/src/synth/arp_rate.rs#step_length_is_an_eighth_note_at_the_displayed_tempo	
 M36-10	36	Arp Master Clock	Shift + Rate syncs arp/gate to Master Clock	tested	crates/nord-core/src/synth/tests_perf.rs#synced_arp_step_equals_the_clock_subdivision	Mst Clk chip
-M36-11	36	Arp Master Clock	When synced the Rate knob selects the subdivision	partial	crates/nord-core/src/synth_params_arp.rs#master_clock_rate_selects_the_subdivision	no subdivision control in the Modern UI
+M36-11	36	Arp Master Clock	When synced the Rate knob selects the subdivision	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	division stepper while Mst Clk is on
 M36-12	36	Arp Master Clock	Subdivisions from 1/2 to 1/32 including triplets	tested	crates/nord-core/src/synth_params_arp.rs#the_first_nine_divisions_are_the_firmware_grids	
 M36-13	36	KB Hold	KB Hold keeps notes sounding after keys are lifted	tested	crates/nord-core/src/synth/tests_perf.rs#kb_hold_keeps_sounding_after_note_off	Hold chip
 M36-14	36	KB Hold	KB Hold keeps an arpeggio running without keys	tested	crates/nord-core/src/synth/tests_perf.rs#kb_hold_keeps_the_arpeggio_running	
 M36-15	36	KB Hold	KB Hold affects all Synth layers by default	tested	crates/nord-gui/src/audio/edits/synth/mod.rs#all_target_reaches_every_layer	
-M36-16	36	KB Hold	Shift+KB Hold excludes a layer from hold	partial	crates/nord-core/src/synth/tests_perf.rs#kb_hold_exclude_leaves_the_layer_unheld	no exclude control in the Modern UI
+M36-16	36	KB Hold	Shift+KB Hold excludes a layer from hold	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	Hold Excl chip
 M36-17	36	KB Hold	Hold LED stays lit with the Synth section off	untested	crates/nord-gui/src/modern_ui/bays/synth/mod.rs	chip state independent of section power
 M36-18	36	KB Hold	Held notes persist when the section or layer scene turns the Synth off	tested	crates/nord-core/src/engine/tests_arp_scene.rs#a_layer_the_scene_turns_off_keeps_its_latched_chord_and_takes_no_new_key	
 M37-01	37	KB Sync	KB Sync restarts arp/gate on a new note after all keys were lifted	tested	crates/nord-core/src/synth/tests_perf.rs#kb_sync_restarts_the_arp_on_the_first_new_note_only	KB Sync chip

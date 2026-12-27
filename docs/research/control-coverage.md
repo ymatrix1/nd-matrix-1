@@ -21,13 +21,13 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | Organ | 50 | 0 | 0 |
 | Piano | 24 | 5 | 3 |
 | Program | 22 | 11 | 23 |
-| Synth | 36 | 26 | 11 |
+| Synth | 48 | 19 | 6 |
 | Effects | 50 | 0 | 0 |
 | Keybed | 0 | 2 | 0 |
 | Menu | 103 | 30 | 0 |
-| Synth dial | 12 | 6 | 27 |
+| Synth dial | 28 | 1 | 16 |
 | Inventory gap | 0 | 0 | 14 |
-| **All** | 308 | 80 | 78 |
+| **All** | 336 | 68 | 62 |
 
 ## Master
 
@@ -240,9 +240,9 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.osc.ctrl` | OSC CTRL | partial | partly: "Detune" knob writes supersaw_detune only; SynthParam::OscCtrl (pulse width, FM amount) never sent; morph pills only highlight; dragging does not assign a morph | Bound("ui:synth.osc_ctrl") | Verified, p28 |
 | `synth.osc.pitch_smp` | PITCH/SMP | partial | partly: sample selection via browser only; no pitch/fine (SynthParam::PitchCents) or sample options | Bound("ui:synth.page.pitch_smp") | Verified, p28 |
 | `synth.osc.env_to_pitch` | ENV TO PITCH (Shift+Pitch/Smp) | full | yes | Bound("synthx_osc_env_pitch_{n}") | Verified, p33 |
-| `synth.osc.envelope` | OSC ENVELOPE | partial | partly: Mod A / Mod D knobs, capped at 1 s; no Release (SynthParam::OscEnvRelease) | Bound("ui:synth.page.env_osc") | Verified, p33 |
+| `synth.osc.envelope` | OSC ENVELOPE | full | yes: Mod A / D / R | Bound("ui:synth.page.env_osc") | Verified, p33 |
 | `synth.osc.env_amt` | OSC ENV AMT | full | yes | Bound("synthx_osc_env_{n}") | Verified, p33 |
-| `synth.osc.velocity` | OSC VELOCITY (Shift+Envelope) | missing | no: engine SynthParam::OscEnvVelocity | Bound("ui:synth.osc_velocity") | Verified, p33 |
+| `synth.osc.velocity` | OSC VELOCITY (Shift+Envelope) | full | yes: "Mod Vel" chip | Bound("ui:synth.osc_velocity") | Verified, p33 |
 | `synth.filter.type` | FILTER TYPE | partial | partly: five FilterModel chips and KBD TRK; no LP+HP chip, no filter Off (FilterOn) | Bound("ui:synth.page.filter_type") | Verified, p31 |
 | `synth.filter.freq` | FILTER FREQ | full | yes | Bound("synth_filter_cutoff") | Verified, p32 |
 | `synth.filter.res` | FILTER RES | full | yes | Bound("synth_filter_resonance") | Verified, p32 |
@@ -253,7 +253,7 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.lfo.waveform` | LFO WAVEFORM | partial | partly: 4 of 5 shapes; SawDown not offered | Bound("synthm_lfo_shape_{n}") | Verified, p34 |
 | `synth.lfo.dest` | LFO DESTINATION | partial | partly: Flt/Osc/Ctrl; cannot set Off (LfoDestination::Off) | Bound("synthm_lfo_dest_{n}") | Verified, p34 |
 | `synth.lfo.rate` | LFO RATE/TIME | full | yes | Bound("synthm_lfo_rate_{n}") | Verified, p34 |
-| `synth.lfo.rate_mst_clk` | LFO MST CLK (Shift+turn) | partial | partly: "Sync" toggle only; no division choice (SynthParam::LfoDivision, synthg_lfo_div) | Bound("synthg_lfo_sync_{n}") | Verified, p34 |
+| `synth.lfo.rate_mst_clk` | LFO MST CLK (Shift+turn) | full | yes: division stepper while Sync is on | Bound("synthg_lfo_sync_{n}") | Verified, p34 |
 | `synth.lfo.mod_amt` | LFO MOD AMT | full | yes | Bound("synthm_lfo_amount_{n}") | Verified, p34 |
 | `synth.lfo.group` | LFO GROUP (Shift+Waveform) | missing | no: engine SynthEdit::Group{Lfo} | Bound("ui:synth.group_lfo") | Verified, p35 |
 | `synth.voice.mode` | VOICE MONO/LEGATO | full | yes: Mono and Legato chips | Bound("synthx_voice_{n}") | Verified, p34 |
@@ -263,18 +263,18 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.vibrato.selector` | VIBRATO ON/DLY/WHL/A.T./PED | partial | partly: Off/Wheel/AT/Delay; ON and PED not offered (VibratoMode::On/Pedal) | Bound("synthm_vib_mode_{n}") | Verified, p37 |
 | `synth.vibrato.menu` | VIBRATO MENU | missing | no: engine SynthParam::VibratoRate/Depth/Delay, host synthm_vib_rate/depth/delay_{n} | Bound("ui:synth.page.vibrato") | Assumed, p37 |
 | `synth.arp.run` | ARP RUN | full | yes | Bound("ui:synth.arp_run") | Verified, p35 |
-| `synth.arp.mode` | ARP / POLY / GATE | missing | no: no ARP/POLY/GATE or direction choice (Run restores stored mode); engine SynthParam::ArpMode, host synthm_arp_mode_{n} | Bound("synthm_arp_mode_{n}") | Verified, p35 |
-| `synth.arp.pattern` | PATTERN (Shift+mode) | partial | partly: editing preset/steps turns pattern on; no way to turn it off (SynthParam::PatternOn, synthg_pat_on_{n}) | Bound("synthg_pat_on_{n}") | Verified, p35 |
+| `synth.arp.mode` | ARP / POLY / GATE | full | yes: Arp / Gate tab | Bound("synthm_arp_mode_{n}") | Verified, p35 |
+| `synth.arp.pattern` | PATTERN (Shift+mode) | full | yes: Arp / Gate tab | Bound("synthg_pat_on_{n}") | Verified, p35 |
 | `synth.arp.kb_sync` | KB SYNC (Shift+Arp Run) | full | yes | Bound("synthg_kb_sync_{n}") | Verified, p37 |
-| `synth.arp.rate` | ARP RATE/TIME | missing | no: no Rate knob; engine SynthParam::ArpRate, host synthm_arp_rate_{n} | Bound("synthm_arp_rate_{n}") | Verified, p36 |
-| `synth.arp.rate_mst_clk` | ARP MST CLK (Shift+turn) | partial | partly: "Mst Clk" toggle only; no division choice (SynthParam::ArpDivision) | Bound("synthg_arp_sync_{n}") | Verified, p36 |
-| `synth.arp.range` | ARP RANGE / GATE ENV | partial | partly: whole octaves 1-4 only; no range fractions (PatternParam range_frac) nor Gate envelope (SynthParam::GateEnv); morph pills only highlight; dragging does not assign a morph | Bound("synthm_arp_range_{n}") | Verified, p36 |
-| `synth.arp.menu` | ARP MENU | partial | partly: only preset and step gate/tie; no direction, zigzag, length, accent, pan | Bound("ui:synth.page.arp") | Verified, p36 |
+| `synth.arp.rate` | ARP RATE/TIME | full | yes: Arp / Gate tab | Bound("synthm_arp_rate_{n}") | Verified, p36 |
+| `synth.arp.rate_mst_clk` | ARP MST CLK (Shift+turn) | full | yes: Arp / Gate tab | Bound("synthg_arp_sync_{n}") | Verified, p36 |
+| `synth.arp.range` | ARP RANGE / GATE ENV | full | yes: Arp / Gate tab | Bound("synthm_arp_range_{n}") | Verified, p36 |
+| `synth.arp.menu` | ARP MENU | full | yes: Arp / Gate tab | Bound("ui:synth.page.arp") | Verified, p36 |
 | `synth.arp.group` | ARP GROUP (Shift+Menu) | missing | no: engine SynthEdit::Group{Arp} | Bound("ui:synth.group_arp") | Verified, p36 |
 | `synth.kb_hold` | KB HOLD | full | yes | Bound("synthg_kb_hold") | Verified, p36 |
-| `synth.kb_hold_exclude` | EXCLUDE (Shift+KB Hold) | missing | no: engine SynthParam::KbHoldExclude, host synthg_hold_excl_{n} | Bound("synthg_hold_excl_{n}") | Verified, p36 |
-| `synth.amp.envelope` | AMP ENVELOPE | partial | partly: Amp A/D/R knobs capped at 1 s (engine accepts up to 60 s) | Bound("ui:synth.page.env_amp") | Verified, p33 |
-| `synth.amp.velocity` | AMP VELOCITY (Shift+Envelope) | missing | no: engine SynthParam::AmpVelocity | Bound("ui:synth.amp_velocity") | Verified, p33 |
+| `synth.kb_hold_exclude` | EXCLUDE (Shift+KB Hold) | full | yes: Arp / Gate tab | Bound("synthg_hold_excl_{n}") | Verified, p36 |
+| `synth.amp.envelope` | AMP ENVELOPE | full | yes: Amp A / D / R, the 128 instrument times | Bound("ui:synth.page.env_amp") | Verified, p33 |
+| `synth.amp.velocity` | AMP VELOCITY (Shift+Envelope) | full | yes: AMP VEL Off / 1 / 2 / 3 | Bound("ui:synth.amp_velocity") | Verified, p33 |
 
 ## Effects
 
@@ -489,31 +489,31 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `dial:filter_type:0:TYPE` | TYPE | full | yes | synth_dials page filter_type dial 0 | Verified, p28-37, p46-47 |
 | `dial:filter_type:1:KBD TRK` | KBD TRK | full | yes: KBD TRK chips | synth_dials page filter_type dial 1 | Verified, p28-37, p46-47 |
 | `dial:filter_type:2:DRIVE` | DRIVE | full | yes | synth_dials page filter_type dial 2 | Verified, p28-37, p46-47 |
-| `dial:env_osc:0:ATTACK` | ATTACK | partial | partly: capped at 1 s | synth_dials page env_osc dial 0 | Verified, p28-37, p46-47 |
-| `dial:env_osc:1:DECAY` | DECAY | partial | partly: capped at 1 s | synth_dials page env_osc dial 1 | Verified, p28-37, p46-47 |
-| `dial:env_osc:2:RELEASE` | RELEASE | missing | no: engine SynthParam::OscEnvRelease | synth_dials page env_osc dial 2 | Verified, p28-37, p46-47 |
-| `dial:env_filter:0:ATTACK` | ATTACK | missing | no: engine SynthParam::FilterEnvAttack | synth_dials page env_filter dial 0 | Verified, p28-37, p46-47 |
-| `dial:env_filter:1:DECAY` | DECAY | missing | no: engine SynthParam::FilterEnvDecay | synth_dials page env_filter dial 1 | Verified, p28-37, p46-47 |
-| `dial:env_filter:2:RELEASE` | RELEASE | missing | no: engine SynthParam::FilterEnvRelease | synth_dials page env_filter dial 2 | Verified, p28-37, p46-47 |
-| `dial:env_amp:0:ATTACK` | ATTACK | partial | partly: capped at 1 s | synth_dials page env_amp dial 0 | Verified, p28-37, p46-47 |
-| `dial:env_amp:1:DECAY` | DECAY | partial | partly: capped at 1 s | synth_dials page env_amp dial 1 | Verified, p28-37, p46-47 |
-| `dial:env_amp:2:RELEASE` | RELEASE | partial | partly: capped at 1 s | synth_dials page env_amp dial 2 | Verified, p28-37, p46-47 |
+| `dial:env_osc:0:ATTACK` | ATTACK | full | yes: the envelope knob | synth_dials page env_osc dial 0 | Verified, p28-37, p46-47 |
+| `dial:env_osc:1:DECAY` | DECAY | full | yes: the envelope knob | synth_dials page env_osc dial 1 | Verified, p28-37, p46-47 |
+| `dial:env_osc:2:RELEASE` | RELEASE | full | yes: the envelope knob | synth_dials page env_osc dial 2 | Verified, p28-37, p46-47 |
+| `dial:env_filter:0:ATTACK` | ATTACK | full | yes: the envelope knob | synth_dials page env_filter dial 0 | Verified, p28-37, p46-47 |
+| `dial:env_filter:1:DECAY` | DECAY | full | yes: the envelope knob | synth_dials page env_filter dial 1 | Verified, p28-37, p46-47 |
+| `dial:env_filter:2:RELEASE` | RELEASE | full | yes: the envelope knob | synth_dials page env_filter dial 2 | Verified, p28-37, p46-47 |
+| `dial:env_amp:0:ATTACK` | ATTACK | full | yes: the envelope knob | synth_dials page env_amp dial 0 | Verified, p28-37, p46-47 |
+| `dial:env_amp:1:DECAY` | DECAY | full | yes: the envelope knob | synth_dials page env_amp dial 1 | Verified, p28-37, p46-47 |
+| `dial:env_amp:2:RELEASE` | RELEASE | full | yes: the envelope knob | synth_dials page env_amp dial 2 | Verified, p28-37, p46-47 |
 | `dial:lfo_wave:0:WAVE` | WAVE | partial | partly: SawDown not offered | synth_dials page lfo_wave dial 0 | Verified, p28-37, p46-47 |
 | `dial:arp.1:0:PAGE` | PAGE | missing | no: no arp menu pages (UI navigation only) | synth_dials page arp.1 dial 0 | Verified, p28-37, p46-47 |
-| `dial:arp.1:1:DIRECTION` | DIRECTION | missing | no: engine SynthParam::ArpMode/ArpDirection, host synthm_arp_mode_{n} | synth_dials page arp.1 dial 1 | Verified, p28-37, p46-47 |
-| `dial:arp.1:2:ZIG ZAG` | ZIG ZAG | missing | no: engine PatternParam::Zigzag, host synthp_zigzag | synth_dials page arp.1 dial 2 | Verified, p28-37, p46-47 |
+| `dial:arp.1:1:DIRECTION` | DIRECTION | full | yes: Arp / Gate tab | synth_dials page arp.1 dial 1 | Verified, p28-37, p46-47 |
+| `dial:arp.1:2:ZIG ZAG` | ZIG ZAG | full | yes: Arp / Gate tab | synth_dials page arp.1 dial 2 | Verified, p28-37, p46-47 |
 | `dial:arp.2:0:PAGE` | PAGE | missing | no: no arp menu pages (UI navigation only) | synth_dials page arp.2 dial 0 | Verified, p28-37, p46-47 |
 | `dial:arp.2:1:PRESET` | PRESET | full | yes | synth_dials page arp.2 dial 1 | Verified, p28-37, p46-47 |
-| `dial:arp.2:2:LENGTH` | LENGTH | missing | no: engine PatternParam::Len, host synthp_pat_len_{n}; steps past length disabled | synth_dials page arp.2 dial 2 | Verified, p28-37, p46-47 |
+| `dial:arp.2:2:LENGTH` | LENGTH | full | yes: Arp / Gate tab | synth_dials page arp.2 dial 2 | Verified, p28-37, p46-47 |
 | `dial:arp.3:0:PAGE` | PAGE | missing | no: no arp menu pages (UI navigation only) | synth_dials page arp.3 dial 0 | Verified, p28-37, p46-47 |
 | `dial:arp.3:1:POSITION` | POSITION | full | yes | synth_dials page arp.3 dial 1 | Verified, p28-37, p46-47 |
 | `dial:arp.3:2:GATE` | GATE | full | yes | synth_dials page arp.3 dial 2 | Verified, p28-37, p46-47 |
 | `dial:arp.4:0:PAGE` | PAGE | missing | no: no arp menu pages (UI navigation only) | synth_dials page arp.4 dial 0 | Verified, p28-37, p46-47 |
-| `dial:arp.4:1:POSITION` | POSITION | missing | no: no accent step editor | synth_dials page arp.4 dial 1 | Verified, p28-37, p46-47 |
-| `dial:arp.4:2:ACCENT` | ACCENT | missing | no: engine PatternParam::Accent, host synthp_step_accent_ | synth_dials page arp.4 dial 2 | Verified, p28-37, p46-47 |
+| `dial:arp.4:1:POSITION` | POSITION | full | yes: Arp / Gate tab | synth_dials page arp.4 dial 1 | Verified, p28-37, p46-47 |
+| `dial:arp.4:2:ACCENT` | ACCENT | full | yes: Arp / Gate tab | synth_dials page arp.4 dial 2 | Verified, p28-37, p46-47 |
 | `dial:arp.5:0:PAGE` | PAGE | missing | no: no arp menu pages (UI navigation only) | synth_dials page arp.5 dial 0 | Verified, p28-37, p46-47 |
-| `dial:arp.5:1:POSITION` | POSITION | missing | no: no pan step editor | synth_dials page arp.5 dial 1 | Verified, p28-37, p46-47 |
-| `dial:arp.5:2:PAN` | PAN | missing | no: engine PatternParam::Pan, host synthp_step_pan_ | synth_dials page arp.5 dial 2 | Verified, p28-37, p46-47 |
+| `dial:arp.5:1:POSITION` | POSITION | full | yes: Arp / Gate tab | synth_dials page arp.5 dial 1 | Verified, p28-37, p46-47 |
+| `dial:arp.5:2:PAN` | PAN | full | yes: Arp / Gate tab | synth_dials page arp.5 dial 2 | Verified, p28-37, p46-47 |
 | `dial:vibrato:0:RATE` | RATE | missing | no: engine SynthParam::VibratoRate, host synthm_vib_rate_{n} | synth_dials page vibrato dial 0 | Verified, p28-37, p46-47 |
 | `dial:vibrato:1:AMOUNT` | AMOUNT | missing | no: engine SynthParam::VibratoDepth, host synthm_vib_depth_{n} | synth_dials page vibrato dial 1 | Verified, p28-37, p46-47 |
 | `dial:vibrato:2:DLY TIME` | DLY TIME | missing | no: engine SynthParam::VibratoDelay, host synthm_vib_delay_{n} | synth_dials page vibrato dial 2 | Verified, p28-37, p46-47 |

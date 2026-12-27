@@ -56,7 +56,7 @@ uv run --with unicorn --with capstone python tools/arm_perc_models.py \
 
 End to end (VERIFIED (run), full ARM and SHARC, `lle_engine_run`): one factory program has percussion on a layer of another model, `Tiny Transistor` (Farfisa). Its organ-only copy re-packed with the percussion switches off renders sample for sample the same as with them on. The same edit changes the two B3 controls (`Solo n Walk B3` -35.26 to -36.54 dBFS, `B3 Chords n Solo` -33.24 to -38.30 dBFS).
 
-The native engine adds the partial on every model that sums drawbars (Farfisa and Pipe by default). `--percussion-b3-only on` keeps it to B3, B3 Bass excluded (D1503); the default is unchanged. No factory program has percussion on a B3 Bass layer, so that row rests on the ARM run alone.
+At the time of this run the native engine added the partial on every model that summed drawbars (Farfisa and Pipe by default). Keeping it to B3, B3 Bass excluded, was added as an opt-in (D1503) and is now the default; `--percussion-b3-only off` restores the older behaviour. No factory program has percussion on a B3 Bass layer, so that row rests on the ARM run alone.
 
 ## Implications
 

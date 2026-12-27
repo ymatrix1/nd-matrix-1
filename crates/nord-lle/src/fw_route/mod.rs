@@ -33,6 +33,7 @@ pub mod rate;
 pub mod smp;
 pub mod sy;
 mod voice;
+pub mod wire;
 
 pub use levels::{report, Levels};
 
@@ -77,22 +78,24 @@ pub struct Plan {
     pub sy: Vec<sy::Ring>,
     /// The FX receive slots of the SMP units.
     pub smp: smp::Slots,
+    /// The descriptor images, for the DMA wire ([`wire`]).
+    pub l2: wire::L2Images,
 }
 
 /// Reads the plan from the L2 images under `dir`.
 pub fn read_plan(dir: &Path) -> Result<Plan, String> {
-    let l2 = |chip: &str| {
+    let image = |chip: &str| {
         let p = dir.join(chip).join("core1_l2.bin");
-        std::fs::read(&p)
-            .map(|b| desc::parse(&b))
-            .map_err(|e| format!("{}: {e}", p.display()))
+        std::fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))
     };
-    let (pno, org, fx) = (l2("PNO")?, l2("ORG")?, l2("FX")?);
+    let l2 = [image("FX")?, image("PNO")?, image("ORG")?];
+    let [fx, pno, org] = [0, 1, 2].map(|k| desc::parse(&l2[k]));
     let tone = |d: &str| if d == "ORG" { org.clone() } else { pno.clone() };
     Ok(Plan {
         links: plan::links(&tone, &fx)?,
         sy: sy::rx_rings(&tone)?,
         smp: smp::rx_slots(&fx)?,
+        l2,
     })
 }
 
@@ -136,6 +139,10 @@ struct Hook {
     levels: Levels,
     /// One FX pass per tone pass ([`rate`]).
     fw_rate: bool,
+    /// The strips move over the SPORT DMA model instead of the pass copy ([`wire`]).
+    dma: Option<wire::SportWire>,
+    /// The last node `before` saw: a lower one starts the next tick.
+    last: Option<usize>,
 }
 
 fn core(nodes: &mut [Box<dyn BusNode>], i: usize) -> Option<&mut Core> {
@@ -155,6 +162,13 @@ fn half_of<'a>(c: &mut Core, rx: &'a [RxHalf; 2], block0: &[u32; 2]) -> &'a RxHa
 
 impl PassHook for Hook {
     fn before(&mut self, node: usize, nodes: &mut [Box<dyn BusNode>]) {
+        if let Some(dma) = &mut self.dma {
+            if self.last.is_none_or(|last| node <= last) {
+                let levels = self.levels.clone();
+                dma.period(nodes, |row, core, v| levels.note(row, core, v));
+            }
+            self.last = Some(node);
+        }
         if let Some(sy) = &self.sy {
             sy.feed(node, nodes, &self.levels);
         }
@@ -169,6 +183,9 @@ impl PassHook for Hook {
             let Some(c1) = core(nodes, fx1) else { return };
             let half = usize::from(c1.dm_read(STRIP_PTR) == Ok(block0[1]));
             smp.deliver(half, self.fx, nodes, &self.levels);
+        }
+        if self.dma.is_some() {
+            return;
         }
         for w in &self.wires {
             let is_organ = w.link.source == ORGAN_SOURCE;
@@ -197,6 +214,9 @@ impl PassHook for Hook {
     }
 
     fn before_touches(&self, node: usize) -> u64 {
+        if self.dma.is_some() {
+            return u64::MAX;
+        }
         self.reads_before(node)
     }
 
@@ -268,7 +288,7 @@ impl Hook {
         let out: Vec<u32> = (0..FX2_OUT_WORDS)
             .map(|k| c2.dm_read(ptr.wrapping_add(k)).unwrap_or(0))
             .collect();
-        let dm = ptr.wrapping_sub(CORE1_GLOBAL);
+        let dm = wire::fx1_word(ptr);
         // the half the pointer lies in: the nearest strip base below it
         let Some(base) = bases.iter().filter(|&&b| b <= dm).max() else {
             return;
@@ -278,14 +298,18 @@ impl Hook {
         if off > STRIP_WORDS - FX2_OUT_WORDS {
             return;
         }
+        let dma = self.dma.is_some();
         let Some(c1) = core(nodes, fx1) else { return };
         let read_base = if c1.dm_read(STRIP_PTR) == Ok(bases[1]) {
             bases[1]
         } else {
             bases[0]
         };
+        // with the DMA wire both cores follow the ring halves, so the store lands where FX core 2
+        // addresses it
+        let to = if dma { dm } else { read_base + off };
         for (k, v) in out.into_iter().enumerate() {
-            let _ = c1.dm_write(read_base + off + k as u32, v);
+            let _ = c1.dm_write(to + k as u32, v);
             self.levels.note(FX2_ROW, 0, v);
         }
     }
@@ -302,6 +326,17 @@ impl<A: ArmHost> LleEngine<A> {
 
     /// [`LleEngine::set_fw_routing`] with the FX pass rate given (`fw_rate`: the firmware's).
     pub fn set_fw_routing_at(&mut self, plan: Plan, fw_rate: bool) -> Result<Levels, String> {
+        let asked = std::env::var(wire::ENV).ok();
+        self.set_fw_routing_with(plan, fw_rate, crate::load::opt_in_value(asked.as_deref()))
+    }
+
+    /// [`LleEngine::set_fw_routing_at`] with the DMA wire given ([`wire`]).
+    pub fn set_fw_routing_with(
+        &mut self,
+        plan: Plan,
+        fw_rate: bool,
+        dma_wire: bool,
+    ) -> Result<Levels, String> {
         if !self.core_alias.is_empty() || !self.strip_tx.is_empty() {
             return Err("the firmware routing cannot be combined with core aliases".into());
         }
@@ -338,6 +373,20 @@ impl<A: ArmHost> LleEngine<A> {
                     pending: Vec::new(),
                 })
             }
+        };
+        if dma_wire && !fw_rate {
+            return Err(format!("{} needs the firmware FX pass rate", wire::ENV));
+        }
+        let dma = if dma_wire {
+            let w = wire::SportWire::new(self.bus.nodes_mut(), &names, &plan.l2, &plan.links)?;
+            for n in w.selected() {
+                if !self.bus.nodes_mut()[n].set_dma_select(true) {
+                    return Err(format!("{}: not a core node", names[n]));
+                }
+            }
+            Some(w)
+        } else {
+            None
         };
         let wires = plan
             .links
@@ -385,6 +434,8 @@ impl<A: ArmHost> LleEngine<A> {
             fx,
             levels: levels.clone(),
             fw_rate,
+            dma,
+            last: None,
         })));
         Ok(levels)
     }

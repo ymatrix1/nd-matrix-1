@@ -167,6 +167,12 @@ pub trait BusNode: Send {
     fn set_fx_fw_rate(&mut self, _on: bool) -> bool {
         false
     }
+    /// Leaves the half-selector word of a core node (the FX ping selector, PNO core 1's ping-pong
+    /// pointer) to the caller, who moves the rings over the SPORT DMA model; `false` when the node
+    /// has no core.
+    fn set_dma_select(&mut self, _on: bool) -> bool {
+        false
+    }
     /// Writes `words` into the node's `DM` from word `at` on, as a serial receive DMA of another
     /// chip would ([`AudioBus::set_link_hook`]); `false` when the node has no core.
     fn write_dm(&mut self, at: u32, words: &[u32]) -> bool {

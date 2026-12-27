@@ -136,6 +136,7 @@ mod tests {
                 return Err("no descriptor tables".into());
             }
             Ok(Some(Plan {
+                l2: Default::default(),
                 links: Vec::new(),
                 sy: Vec::new(),
                 smp: Slots([[0; 2]; 2]),

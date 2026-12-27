@@ -3,11 +3,13 @@
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget};
 use crate::modern_ui::bays::sub_panel;
 use crate::modern_ui::state::ModernUiState;
-use crate::modern_ui::synth_filter::{knob_label, knob_secs};
+use crate::modern_ui::synth_filter::knob_secs;
 use crate::modern_ui::synth_view::SynthView;
 use crate::modern_ui::theme::{ACCENT_SYNTH, TEXT_MUTED};
-use crate::modern_ui::widgets::{arc_knob, arc_knob_shown, chip_button};
+use crate::modern_ui::widgets::{arc_knob, chip_button};
 use egui::Ui;
+
+use super::time_knob::time_knob_position;
 
 /// KBD TRK chips in stored order (manual p.32).
 const KBD_TRACK: [&str; 4] = ["Off", "1/3", "2/3", "1:1"];
@@ -76,19 +78,7 @@ pub(super) fn show(
             }
             for (stage, (label, param)) in STAGES.into_iter().enumerate() {
                 let knob = &mut f.env_knobs[stage];
-                let shown = knob_label(stage, *knob);
-                let mut at = f32::from(*knob);
-                if arc_knob_shown(
-                    ui,
-                    label,
-                    &mut at,
-                    (0.0, 127.0, 0.0),
-                    ("", Some(&shown)),
-                    ACCENT_SYNTH,
-                    25.0,
-                    false,
-                ) {
-                    *knob = at.round().clamp(0.0, 127.0) as u8;
+                if time_knob_position(ui, label, stage, knob) {
                     send(modern, param(knob_secs(stage, *knob)));
                 }
             }

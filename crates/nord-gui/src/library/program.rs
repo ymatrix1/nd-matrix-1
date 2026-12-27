@@ -1,6 +1,7 @@
 //! Program-entry loading from an opened `.ns4b` archive.
 
 use super::BackupLibraryState;
+use super::BankRef;
 use crate::audio::{AudioCommand, AudioHandle};
 use crate::panel::FwMessage;
 use crate::panel::Stage4PanelState;
@@ -66,13 +67,18 @@ impl BackupLibraryState {
         self.loaded_slot.take()
     }
 
-    /// Records a bank picked by hand. Only the primary backup's entries: a merged bank's key
-    /// does not resolve after a restart.
-    pub(super) fn note_picked_bank(&mut self, slot: usize, entry: &str) {
-        if !self.origin.contains_key(entry) {
-            if let Some(picked) = self.picked_banks.get_mut(slot) {
-                *picked = Some(entry.to_string());
-            }
+    /// Records a bank picked by hand, in the form a restart can resolve ([`BankRef`]): a merged
+    /// bank's catalog key only means something while that bank is open here.
+    pub(super) fn note_picked_bank(&mut self, slot: usize, key: &str) {
+        let stored = match self.origin.get(key) {
+            Some((bank, real)) => match self.extra_banks.get(bank - 1) {
+                Some(extra) => BankRef::merged(&extra.path, real),
+                None => return,
+            },
+            None => key.to_string(),
+        };
+        if let Some(picked) = self.picked_banks.get_mut(slot) {
+            *picked = Some(stored);
         }
     }
 
@@ -395,6 +401,25 @@ mod tests {
             [None, Some("Pianos/b.npno".into()), None, None, None]
         );
         assert_eq!(lib.take_picked_banks(), <[Option<String>; 5]>::default());
+    }
+
+    /// Issue #1222: a sound picked from a merged bank is recorded with the bank it is in.
+    #[test]
+    fn a_pick_from_a_merged_bank_names_the_bank_file_and_entry() {
+        let dir = std::env::temp_dir().join(format!("ns4_merged_pick_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (main, extra) = (dir.join("main.ns4b"), dir.join("extra.ns4b"));
+        let zip = |name: &str| nord_core::cbin::stored_archive(&[(name, &b"x"[..])]).unwrap();
+        std::fs::write(&main, zip("Piano/Grand/A.npno")).unwrap();
+        std::fs::write(&extra, zip("Piano/Grand/B.npno")).unwrap();
+        let mut lib = BackupLibraryState::new();
+        lib.open_backup_path(&main).unwrap();
+        lib.add_backup_path(&extra).unwrap();
+        lib.note_picked_bank(0, "Piano/Grand/B.npno");
+        let picked = lib.take_picked_banks()[0].clone();
+        let _ = std::fs::remove_dir_all(&dir);
+        let want = format!("{}\nPiano/Grand/B.npno", extra.display());
+        assert_eq!(picked, Some(want));
     }
 
     #[test]
