@@ -167,7 +167,7 @@ All numbers are **EMPIRICAL**.
 
 ### Model
 
-Each sound is, for mid and side separately: 96 partials `(Hz, time to -60 dB, amplitude, phase)` (48 for side) and 26 third-octave noise bands from 50 Hz to 16 kHz with a level at 0, 0.02, 0.06, 0.15, 0.4, 1 and 3 s. That is 566 + 374 = 940 numbers a sound. No waveform or sample is kept.
+Each sound is, for mid and side separately: 160 partials `(Hz, time to -60 dB, amplitude, phase)` (80 for side) and 26 third-octave noise bands from 50 Hz to 16 kHz with a level at 0, 0.02, 0.06, 0.15, 0.4, 1 and 3 s. That is 822 + 502 = 1324 numbers a sound. No waveform or sample is kept. The partials rise over 3 ms (they start mid swing and clicked without it), and 40 % of them are kept for above 300 Hz, where the strings ring.
 
 ### Method
 
@@ -187,6 +187,10 @@ Partials come from the matrix pencil method in seven bands up to 2.1 kHz, three 
 
 **Held out** (no fit sees them): hard press `demo` 261.262 s (equalised as the fitted one), medium `direct` 119.05 s, soft `demo` 279.956 s, release `direct` 118.39 s.
 
+### The loud release
+
+The first A/B was wrong: it placed the events at other times than the recording's and compared the release after a slammed pedal with the quiet release. In `direct`, that release (149.685 and 151.39 s) is **louder than the press before it**, about 16 dB over the quiet release. It is a fifth sound, fitted on 151.39 and scored on 149.685.
+
 ### Floor: one real play against another
 
 | Sound | Third-octave mean, mid / side, dB | STFT distance, mid / side, dB | Waveform residual, mid / side, dB |
@@ -198,30 +202,30 @@ Partials come from the matrix pencil method in seven bands up to 2.1 kHz, three 
 
 The medium and release plays overlap the sound before them, which raises their floor.
 
-### Result: the engine's render against the held play
+### Held-out plays: the fitted sound against a play it never saw
 
-| Sound | Third-octave mean (max), mid | side | Envelope 0-100 ms / rest, mid, dB | STFT, mid / side | Residual, mid / side |
-|---|---|---|---|---|---|
-| Hard press | 1.2 (6.2) | 1.6 (6.4) | 0.7 / 1.0 | 5.1 / 6.4 | -13.0 / -6.1 |
-| Medium press | 1.7 (10.2) | 2.2 (9.8) | 0.3 / 1.2 | 5.5 / 6.2 | -11.8 / -3.5 |
-| Soft press | 0.7 (3.8) | 0.8 (2.8) | 1.5 / 0.7 | 5.7 / 5.8 | -3.9 / 0.4 |
-| Release | 2.8 (9.4) | 1.2 (6.3) | 0.4 / 0.8 | 4.0 / 5.6 | -16.8 / -7.0 |
+Third-octave mean, mid / side, dB: hard 1.2 / 1.3, medium 1.7 / 2.2, soft 0.5 / 0.6, loud release 1.3 / 1.9, quiet release 5.9 / 2.6 (its floor is 5.7 / 1.4).
 
-The renders are level matched (one gain within 0.3 dB for hard, medium and soft; the held release is 3.5 dB louder than the fitted ones). The voicing before this one (partials without phase, fitted on powers only) was 2.2 to 3.5 dB in third octaves.
+### The clean stretches, engine against recording
 
-**The floor is not reached.** Medium press and release are at or near it. The hard press is about 1 dB and the soft press about 0.6 dB from a floor of 0.1 to 0.3 dB, and the hard press's waveform is 16 dB further off than a second real play. What is left:
+The same event times as `direct`, one gain for everything, mid channel:
 
-- The part that is noise (above about 2 kHz, and most of the soft press) is new noise with the right level per third octave and time. It cannot equal one recorded play without storing that play.
-- The hard press's low ring holds more partials than the budget. About 1000 partials a sound reached 0.2 to 0.3 dB in a prototype; that is some 4000 numbers, close to a re-encoding of the instrument's sample, and was not used (D20, D128).
-- Side channels are weaker than mid: fewer partials and more noise.
+| Time, s | Event | Level, recording / render, dB | Third-octave mean, dB |
+|---|---|---|---|
+| 117.89 | medium press | -42.8 / -46.3 | 2.9 |
+| 118.39 | quiet release | -38.4 / -36.2 | 5.4 |
+| 119.09 | medium press | -44.8 / -46.4 | 2.0 |
+| 119.58 | quiet release | -37.0 / -36.4 | 1.5 |
+| 148.87 | hard press (a softer one) | -34.1 / -29.3 | 3.4 |
+| 149.69 | loud release | -26.7 / -26.8 | 2.2 |
+| 150.58 | hard press | -27.8 / -29.3 | 1.7 |
+| 151.39 | loud release | -28.6 / -29.4 | 2.2 |
 
-So the voicing is **not claimed inaudible**, and it is not the default.
+**Inaudible it is not claimed to be.** What is left: the string ring above 400 Hz is partly noise where the recording has steady lines; the model has one strength of hard press (148.87 s is 5 dB softer); above 5 kHz the render sits some 20 dB over the recording, about 55 dB under the sound itself.
 
 ### After a release
 
-One hard press with its release (`direct` 150.58 to 153.0 s) set the damping of a press: t60 2.5 s. The envelope from 0.3 s after the release is 7 dB off at 2.5 s and 24 dB or more at 1.2 s or less (EMPIRICAL, one sequence).
-
-Against a velocity-80 D3 F3 A3 chord in the model: hard press peak about -1 dB (phone video -2.0), medium about 21 dB under it, soft about 30 dB under by peak, release about 10 dB under by peak.
+One hard press with its release set the damping of a press: t60 2.5 s (EMPIRICAL, one sequence).
 
 ### Limits
 

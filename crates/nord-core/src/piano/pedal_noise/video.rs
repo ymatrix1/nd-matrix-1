@@ -1,5 +1,5 @@
-//! The damper pedal of the video voicing: four sounds of [`table`] (a hard, a medium and a soft
-//! press and a release), chosen by how fast the pedal moved.
+//! The damper pedal of the video voicing: five sounds of [`table`] (a hard, a medium and a soft
+//! press, a quiet and a loud release), chosen by how fast the pedal moved.
 //!
 //! EMPIRICAL: derived with `tools/pedal_noise_fit.py` from the audio of two Stage 4 Triple Pedal 2
 //! videos that play the same samples. The one with the pedal meter on screen tells the sounds
@@ -38,6 +38,13 @@ const SOFT_PRESS_S: f32 = 0.15;
 const RELEASE_LAW: [(f32, f32); 2] = [(0.08, 0.0), (0.14, -15.0)];
 const RELEASE_SILENT_S: f32 = 0.25;
 
+/// Release travel up to which the loud release plays, and from which only the quiet one does.
+/// EMPIRICAL sound: the line recording's releases after a slammed pedal are about 16 dB over its
+/// quiet ones. ASSUMED travels: that video does not show the pedal. Only what reads as a jump is
+/// loud, because a moving pedal is timed to the half position, where it releases.
+const SLAM_RELEASE_S: f32 = 0.005;
+const QUIET_RELEASE_S: f32 = 0.02;
+
 /// Time to -60 dB of a press once the dampers are back. EMPIRICAL: fitted to the 1.5 s after one
 /// hard press and release of the line recording (envelope error 7 dB at 2.5 s, 24 dB or more
 /// under 1.2 s).
@@ -66,6 +73,8 @@ const HARD: usize = 0;
 const MEDIUM: usize = 1;
 const SOFT: usize = 2;
 const RELEASE: usize = 3;
+/// The loud release of a slammed pedal.
+const SLAM: usize = 4;
 /// The sounds a press plays.
 const PRESSES: [usize; 3] = [HARD, MEDIUM, SOFT];
 
@@ -74,7 +83,7 @@ const PRESSES: [usize; 3] = [HARD, MEDIUM, SOFT];
 pub(super) struct Video {
     sample_rate: f32,
     /// Mid and side voice of each sound.
-    voices: [[Voice; 2]; 4],
+    voices: [[Voice; 2]; 5],
 }
 
 impl Video {
@@ -84,6 +93,7 @@ impl Video {
             [&table::MEDIUM_MID, &table::MEDIUM_SIDE],
             [&table::SOFT_MID, &table::SOFT_SIDE],
             [&table::RELEASE_MID, &table::RELEASE_SIDE],
+            [&table::SLAM_MID, &table::SLAM_SIDE],
         ];
         let voices = std::array::from_fn(|event| {
             std::array::from_fn(|side| {
@@ -120,8 +130,14 @@ impl Video {
         for event in PRESSES {
             self.voices[event].iter_mut().for_each(|v| v.damp(damping));
         }
-        let gain = release_gain(travel_s);
-        self.voices[RELEASE].iter_mut().for_each(|v| v.strike(gain));
+        let quiet =
+            ((travel_s - SLAM_RELEASE_S) / (QUIET_RELEASE_S - SLAM_RELEASE_S)).clamp(0.0, 1.0);
+        for (event, gain) in [
+            (SLAM, 1.0 - quiet),
+            (RELEASE, quiet * release_gain(travel_s)),
+        ] {
+            self.voices[event].iter_mut().for_each(|v| v.strike(gain));
+        }
     }
 
     /// One stereo frame. `noise_scale` keeps the noise level the same at every sample rate.
@@ -191,14 +207,16 @@ mod tests {
         assert!((20.0 * release_gain(0.14).log10() + 15.0).abs() < 0.01);
         assert!(release_gain(0.1) > release_gain(0.14));
         assert_eq!(release_gain(0.3), 0.0);
-        let under = 20.0 * (peak(&released(0.0)) / peak(&pressed(0.0))).log10();
-        assert!((-14.0..-4.0).contains(&under), "{under}");
+        let under = 20.0 * (peak(&released(0.06)) / peak(&pressed(0.0))).log10();
+        assert!((-18.0..-4.0).contains(&under), "{under}");
+        // A slammed release is far louder than a quick one.
+        assert!(peak(&released(0.0)) > 3.0 * peak(&released(0.06)));
         assert_eq!(peak(&released(0.5)), 0.0);
     }
 
     #[test]
     fn the_sounds_are_stereo_and_start_small() {
-        for out in [pressed(0.0), pressed(1.0), released(0.0)] {
+        for out in [pressed(0.0), pressed(1.0), released(0.0), released(0.06)] {
             let differ = out.iter().filter(|[l, r]| l != r).count();
             assert!(differ > out.len() / 4);
             assert!(peak(&out[..24]) < 0.3 * peak(&out), "no click");
@@ -274,6 +292,8 @@ mod tests {
             &table::SOFT_SIDE,
             &table::RELEASE_MID,
             &table::RELEASE_SIDE,
+            &table::SLAM_MID,
+            &table::SLAM_SIDE,
         ] {
             assert!(sound.partials.len() <= voice::MAX_PARTIALS);
             assert!(sound.bands.len() <= voice::MAX_BANDS);

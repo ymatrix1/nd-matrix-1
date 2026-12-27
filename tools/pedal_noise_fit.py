@@ -28,7 +28,7 @@ import wave
 
 import numpy as np
 import pedal_noise_model as model
-from pedal_noise_score import THIRD_OCTAVES, band_powers, db, line, score
+from pedal_noise_score import band_powers, db, line, score
 
 # The pedal sounds: `(start, seconds)` of the stretches the fit uses. In the demo the pedal meter
 # tells them apart (a jump down, a slow press, heard when the pedal arrives, and a jump up).
@@ -38,6 +38,8 @@ DIRECT = {
     "hard": [(130.48, 0.65), (150.58, 0.65)],
     "medium": [(123.69, 0.68), (117.86, 0.48)],
     "release": [(126.44, 0.42), (119.57, 0.42)],
+    # The far louder release that follows a slammed pedal.
+    "slam": [(151.39, 1.8)],
 }
 # Plays no fit sees: `(recording, start, seconds)`.
 HELD = {
@@ -45,6 +47,7 @@ HELD = {
     "medium": ("direct", 119.05, 0.48),
     "soft": ("demo", 279.956, 0.9),
     "release": ("direct", 118.39, 0.42),
+    "slam": ("direct", 149.685, 0.85),
 }
 # Two real plays of each sound, the cleanest pairs there are.
 PAIRS = {
@@ -52,10 +55,11 @@ PAIRS = {
     "medium": (("direct", 117.86, 0.48), ("direct", 119.05, 0.48)),
     "soft": (("demo", 273.036, 0.9), ("demo", 279.956, 0.9)),
     "release": (("direct", 119.57, 0.42), ("direct", 118.39, 0.42)),
+    "slam": (("direct", 151.39, 0.85), ("direct", 149.685, 0.85)),
 }
-EVENTS = ("hard", "medium", "soft", "release")
+EVENTS = ("hard", "medium", "soft", "release", "slam")
 # `(partials, mid and side)` of every sound.
-SIZES = {"mid": 96, "side": 48}
+SIZES = {"mid": 160, "side": 80}
 
 
 def read_wav(path: str) -> tuple[int, np.ndarray]:
@@ -145,7 +149,7 @@ def average(clips: list[dict[str, np.ndarray]], rate: int) -> dict[str, np.ndarr
 def equalise(x: np.ndarray, rate: int, gains_db: np.ndarray) -> np.ndarray:
     """`x` with a gain per third octave, interpolated over log frequency."""
     f = np.fft.rfftfreq(len(x) * 2, 1 / rate)
-    curve = np.interp(np.log(np.maximum(f, 1.0)), np.log(THIRD_OCTAVES), gains_db)
+    curve = np.interp(np.log(np.maximum(f, 1.0)), np.log(model.BAND_CENTRES), gains_db)
     return np.fft.irfft(np.fft.rfft(x, len(x) * 2) * 10 ** (curve / 20))[: len(x)]
 
 
@@ -163,7 +167,12 @@ def hard_tone(demo, direct, rate: int) -> dict[str, np.ndarray]:
     `direct`."""
     reference = clip_at_onset(demo, rate, DEMO["hard"][0], DIRECT["hard"][0][1])
     plays = average([clip_at_onset(direct, rate, *e) for e in DIRECT["hard"]], rate)
-    return {k: db(band_powers(plays[k], rate)) - db(band_powers(reference[k], rate)) for k in plays}
+    # Up to the top noise band: the demo's distortion reaches far above the scored bands.
+    bands = model.BAND_CENTRES
+    return {
+        k: db(band_powers(plays[k], rate, bands)) - db(band_powers(reference[k], rate, bands))
+        for k in plays
+    }
 
 
 def targets(demo, direct, rate: int) -> dict[str, dict[str, np.ndarray]]:
@@ -171,7 +180,7 @@ def targets(demo, direct, rate: int) -> dict[str, dict[str, np.ndarray]]:
     gains = hard_tone(demo, direct, rate)
     hard = clip_at_onset(demo, rate, *DEMO["hard"])
     out = {"hard": {k: equalise(v, rate, gains[k]) for k, v in hard.items()}}
-    for event in ("medium", "release"):
+    for event in ("medium", "release", "slam"):
         out[event] = average([clip_at_onset(direct, rate, *e) for e in DIRECT[event]], rate)
     # The soft press is only in the demo.
     soft = clip_at_onset(demo, rate, *DEMO["soft"])

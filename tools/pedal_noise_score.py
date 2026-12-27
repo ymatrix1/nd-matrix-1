@@ -32,13 +32,13 @@ def align(a: np.ndarray, b: np.ndarray, reach: int = 600) -> tuple[np.ndarray, n
     return a[:n], b[:n]
 
 
-def band_powers(x: np.ndarray, rate: int) -> np.ndarray:
+def band_powers(x: np.ndarray, rate: int, centres=THIRD_OCTAVES) -> np.ndarray:
     """Mean square of a segment in each third octave."""
     nfft = max(1 << 16, len(x))
     spec = np.abs(np.fft.rfft(x, nfft)) ** 2 * 2 / (nfft * max(len(x), 1))
     f = np.fft.rfftfreq(nfft, 1 / rate)
     return np.array(
-        [spec[(f >= c * 2 ** (-1 / 6)) & (f < c * 2 ** (1 / 6))].sum() for c in THIRD_OCTAVES]
+        [spec[(f >= c * 2 ** (-1 / 6)) & (f < c * 2 ** (1 / 6))].sum() for c in centres]
     )
 
 

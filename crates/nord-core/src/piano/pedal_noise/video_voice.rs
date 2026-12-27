@@ -4,7 +4,7 @@
 use super::super::noise::Rng;
 
 /// Room for the largest table sound.
-pub(super) const MAX_PARTIALS: usize = 96;
+pub(super) const MAX_PARTIALS: usize = 160;
 pub(super) const MAX_BANDS: usize = 26;
 /// Instants at which a noise band has its levels.
 pub(super) const POINTS: usize = 7;
@@ -25,6 +25,10 @@ pub(super) fn decay(t60_s: f32, sample_rate: f32) -> f32 {
 
 /// Q of each of the two band-pass stages of a noise band: together they pass a third octave.
 const STAGE_Q: f32 = 2.78;
+
+/// The partials of a strike rise over this long (raised cosine), as in the fit: they start mid
+/// swing and would click.
+const RISE_S: f32 = 0.003;
 
 /// One decaying sinusoid as a two-pole resonator.
 #[derive(Debug, Clone, Copy, Default)]
@@ -130,6 +134,12 @@ pub(super) struct Voice {
     segment: usize,
     /// Extra decay of the noise while the dampers are down.
     damping: f32,
+    /// Rise of the partials since the strike, `0..=1`, and its step per sample.
+    rise: f32,
+    rise_step: f32,
+    /// The jump a strike over a ringing voice made, taken out as the rise goes on. Zero for a
+    /// fresh strike, whose partials rise instead.
+    jump: f32,
     awake: bool,
 }
 
@@ -179,6 +189,9 @@ impl Voice {
             age: 0,
             segment: 0,
             damping: 1.0,
+            rise: 1.0,
+            rise_step: 1.0 / (RISE_S * sample_rate),
+            jump: 0.0,
             awake: false,
         }
     }
@@ -209,11 +222,15 @@ impl Voice {
             return;
         }
         self.damping = 1.0;
+        let mut jump = 0.0;
         for p in &mut self.partials[..self.partial_count] {
             p.set_radius(p.free);
             p.y1 += gain * p.now;
             p.y2 += gain * p.before;
+            jump += gain * p.now;
         }
+        self.jump = if self.awake { jump } else { 0.0 };
+        self.rise = 0.0;
         for b in &mut self.bands[..self.band_count] {
             b.level = gain * b.start;
         }
@@ -247,6 +264,15 @@ impl Voice {
             p.y2 = p.y1;
             p.y1 = next;
             ringing |= p.y1.abs() > 1e-6 || p.y2.abs() > 1e-6;
+        }
+        if self.rise < 1.0 {
+            let w = 0.5 - 0.5 * (std::f32::consts::PI * self.rise).cos();
+            y = if self.jump == 0.0 {
+                y * w
+            } else {
+                y - self.jump * (1.0 - w)
+            };
+            self.rise = (self.rise + self.rise_step).min(1.0);
         }
         // Past the last instant the last slope carries on.
         while self.segment < POINTS - 2 && self.age >= self.ends[self.segment] {
@@ -291,11 +317,26 @@ mod tests {
     }
 
     #[test]
+    fn a_strike_does_not_click() {
+        let mut v = Voice::new(&TONE, TIMES, FS, 1);
+        v.strike(1.0);
+        let first = run(&mut v, 4800);
+        assert_eq!(first[0], 0.0);
+        let smooth = |x: &[f32]| x.windows(2).all(|w| (w[1] - w[0]).abs() < 0.02);
+        assert!(smooth(&first));
+        // Again while it rings.
+        let last = first[first.len() - 1];
+        v.strike(1.0);
+        let again = run(&mut v, 480);
+        assert!((again[0] - last).abs() < 0.02 && smooth(&again));
+    }
+
+    #[test]
     fn a_partial_starts_at_its_phase_and_decays() {
         let mut v = Voice::new(&TONE, TIMES, FS, 1);
         v.strike(1.0);
         let out = run(&mut v, 48_000);
-        for n in [0usize, 100, 4000] {
+        for n in [200usize, 1000, 4000] {
             let t = n as f32 / FS;
             let want =
                 0.5 * 10f32.powf(-3.0 * t / 2.0) * (std::f32::consts::TAU * 100.0 * t + 1.0).sin();

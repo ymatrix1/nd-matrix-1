@@ -33,7 +33,7 @@ def test_repeated_plays_line_up_and_average():
 def test_equalise_applies_the_gain():
     t = np.arange(RATE) / RATE
     x = np.sin(2 * np.pi * 200 * t)
-    y = fit.equalise(x, RATE, np.full(len(fit.THIRD_OCTAVES), -6.0))
+    y = fit.equalise(x, RATE, np.full(len(fit.model.BAND_CENTRES), -6.0))
     assert np.abs(y[500:-500]).max() == pytest.approx(0.501, rel=0.02)
 
 
@@ -44,7 +44,7 @@ def test_the_targets_take_the_direct_tone_for_the_hard_press():
     direct = demo * 0.5
     assert fit.quiet_gain(demo, direct, RATE) == pytest.approx(-6.0, abs=0.3)
     assert fit.hard_tone(demo, direct, RATE)["mid"][
-        fit.THIRD_OCTAVES.index(198.4)
+        fit.model.BAND_CENTRES.index(198.4)
     ] == pytest.approx(-6.0, abs=0.3)
     every = fit.targets(demo, direct, RATE)
     assert tuple(every) == fit.EVENTS

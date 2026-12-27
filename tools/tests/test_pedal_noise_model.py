@@ -12,7 +12,8 @@ def decaying(t, partials):
 def test_partials_come_back_with_their_phases():
     want = [(120.0, 1.5, 0.3, 0.7), (430.0, 0.8, 0.2, -1.9)]
     x = model.synth_partials(want, RATE, RATE)
-    assert np.allclose(x, decaying(np.arange(RATE) / RATE, want))
+    assert np.allclose(x, decaying(np.arange(RATE) / RATE, want) * model.rise(RATE, RATE))
+    assert x[0] == 0.0
     found, rest = model.fit_partials(x, RATE, 2, passes=2, ridge=1e-6)
     assert np.sum(rest**2) < 1e-3 * np.sum(x**2)
     for got, expected in zip(found, want):
@@ -44,3 +45,11 @@ def test_noise_levels_follow_the_sound_and_fall_after_it():
     assert levels[-1] < levels[-3] * 0.01
     assert np.sqrt(np.mean(model.synth_noise([(1000.0, levels)], RATE, n) ** 2)) > 0.01
     assert model.numbers([(1, 1, 1, 1)], [(1000.0, levels)]) == 4 + len(model.BREAKPOINTS)
+
+
+def test_the_high_partials_keep_their_share():
+    found = [(100.0, 1.0)] * 6 + [(900.0, 1.0)] * 4
+    energy = [10, 9, 8, 7, 6, 5, 1, 1, 1, 1]
+    keep = model.strongest(found, energy, 5, 5)
+    assert sum(found[i][0] > model.HIGH_HZ for i in keep) == int(5 * model.HIGH_SHARE)
+    assert len(keep) == 5

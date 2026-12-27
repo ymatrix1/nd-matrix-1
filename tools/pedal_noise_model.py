@@ -21,6 +21,12 @@ ANALYSIS_BANDS = (
     (800, 1300, 10, 140),
     (1300, 2100, 8, 120),
 )
+# A sound rises over this long (raised cosine), so that partials caught mid swing do not click.
+RISE_S = 0.003
+# Share of the partials kept for those above `HIGH_HZ`, where the strings ring: chosen by energy
+# alone they would nearly all go to the low rumble.
+HIGH_HZ = 300.0
+HIGH_SHARE = 0.4
 # The fastest the noise may be left falling after its last measured level, dB per second.
 TAIL_DB_PER_S = -30.0
 
@@ -74,6 +80,11 @@ def candidates(x: np.ndarray, rate: int) -> list[tuple[float, float]]:
     return out
 
 
+def rise(rate: int, n: int) -> np.ndarray:
+    x = np.minimum(np.arange(n) / (RISE_S * rate), 1.0)
+    return 0.5 - 0.5 * np.cos(np.pi * x)
+
+
 def basis(found, rate: int, n: int) -> np.ndarray:
     """A decaying cosine and sine per partial, as columns."""
     t = np.arange(n) / rate
@@ -82,7 +93,7 @@ def basis(found, rate: int, n: int) -> np.ndarray:
         envelope = 10 ** (-3 * t / t60)
         out[:, 2 * i] = envelope * np.cos(2 * np.pi * hz * t)
         out[:, 2 * i + 1] = envelope * np.sin(2 * np.pi * hz * t)
-    return out
+    return out * rise(rate, n)[:, None].astype(np.float32)
 
 
 def solve(columns: np.ndarray, x: np.ndarray, ridge: float = 1e-5) -> np.ndarray:
@@ -91,6 +102,15 @@ def solve(columns: np.ndarray, x: np.ndarray, ridge: float = 1e-5) -> np.ndarray
     gram = a.T @ a
     gram[np.diag_indices_from(gram)] += ridge * np.trace(gram) / len(gram) + 1e-12
     return np.linalg.solve(gram, a.T @ x[::4])
+
+
+def strongest(found, energy, count: int, size: int) -> list[int]:
+    """The `size` partials to keep on the way to `count`: the strongest, but never fewer above
+    `HIGH_HZ` than their share of `count`."""
+    order = np.argsort(energy)[::-1]
+    high = [int(i) for i in order if found[i][0] > HIGH_HZ][: int(count * HIGH_SHARE)]
+    rest = [int(i) for i in order if int(i) not in set(high)]
+    return sorted(high + rest[: size - len(high)])
 
 
 def fit_partials(
@@ -115,7 +135,7 @@ def fit_partials(
             np.sum((columns[::8, 2 * i : 2 * i + 2] @ weights[2 * i : 2 * i + 2]) ** 2)
             for i in range(len(found))
         ]
-        keep = np.sort(np.argsort(energy)[::-1][: max(count, int(len(found) * 0.7))])
+        keep = strongest(found, energy, count, max(count, int(len(found) * 0.7)))
         found = [found[i] for i in keep]
         columns = basis(found, rate, len(x))
         weights = solve(columns, x, ridge)
@@ -131,7 +151,7 @@ def synth_partials(partials, rate: int, n: int) -> np.ndarray:
     y = np.zeros(n)
     for hz, t60, amp, phase in partials:
         y += amp * 10 ** (-3 * t / t60) * np.sin(2 * np.pi * hz * t + phase)
-    return y
+    return y * rise(rate, n)
 
 
 def third_octave(spectrum: np.ndarray, f: np.ndarray, hz: float) -> np.ndarray:
