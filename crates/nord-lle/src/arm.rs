@@ -385,6 +385,9 @@ impl ArmHost for Arm0 {
         };
         match stop {
             Stop::Budget => {
+                if let Some(e) = self.machine.keybed.as_ref().and_then(|k| k.error.as_ref()) {
+                    return Err(format!("ARM0 keybed scan: {e}"));
+                }
                 if let Some(w) = self.faults.check(&self.machine)? {
                     eprintln!("{w}");
                 }
@@ -422,8 +425,12 @@ impl ArmHost for Arm0 {
         self.machine.drain_messages_into(out);
     }
 
+    /// Notes go to the keybed when one is attached ([`Machine::attach_keybed`] in the boot
+    /// setup); everything else goes to the MIDI input.
     fn midi(&mut self, bytes: &[u8]) {
-        self.machine.send_midi(bytes);
+        if !self.machine.keybed_midi(bytes) {
+            self.machine.send_midi(bytes);
+        }
     }
 
     fn peek32(&mut self, addr: u32) -> Option<u32> {
@@ -523,6 +530,18 @@ pub use crate::fake_arm::FakeArm;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notes_reach_an_attached_keybed_and_the_rest_the_midi_input() {
+        let mut m = Machine::new();
+        m.attach_board();
+        m.attach_keybed();
+        let mut arm = Arm0::from_booted(m, 0);
+        arm.midi(&[0x90, 61, 100]);
+        arm.midi(&[0xB0, 64, 127]);
+        let queued = arm.machine.bus.uart2.as_ref().map(|u| u.queue.len());
+        assert_eq!(queued, Some(3), "the controller only");
+    }
 
     #[test]
     fn freed_sy_voices_reach_the_machine_through_every_wrapper() {

@@ -180,6 +180,12 @@ fn apply_leslie_rotor_period(engine: &mut Stage4Engine, on: bool) {
     }
 }
 
+/// `--legacy-b3-top-fold` turns it off: both organ layers.
+pub fn apply_b3_top_fold(engine: &mut Stage4Engine, on: bool) {
+    engine.organ_a.set_b3_top_fold(on);
+    engine.organ_b.set_b3_top_fold(on);
+}
+
 /// `--b3-percussion-soft-dry`: both organ layers.
 pub fn apply_b3_percussion_soft_dry(engine: &mut Stage4Engine, on: bool) {
     engine.organ_a.set_percussion_soft_dry(on);
@@ -482,6 +488,10 @@ pub struct FirmwareOptions {
     /// (`OrganLayer::set_percussion_soft_dry`). Default since D1598a;
     /// `--legacy-b3-percussion-soft-dry` and `--legacy-all` keep the 0.7 dip.
     pub b3_percussion_soft_dry: bool,
+    /// The top B3 drawbar and percussion partials fold as the ARM folds them
+    /// (`OrganLayer::set_b3_top_fold`, D1883). Default; `--legacy-b3-top-fold` and
+    /// `--legacy-all` keep the fold at wheel 88 and the silent top percussion keys.
+    pub b3_top_fold: bool,
     /// The Leslie rotor updates every 252 ARM ticks (D1616, default on).
     /// `--legacy-leslie-rotor-period` and `--legacy-all` keep 240.
     pub leslie_rotor_period: bool,
@@ -773,8 +783,8 @@ pub struct FirmwareOptions {
     /// on the strip chain; opt-in, voice ratios and weights ASSUMED).
     pub synth_stages: bool,
     /// `--synth-filter-law <scale>`: `SynthLayer::fw_filter_law` (derived filter laws, opt-in): one
-    /// cutoff factor on the display Hz for every type and the firmware resonance table position
-    /// (`synth::fw_filter_law`; `1.0147` is the `2 F` reading, `0.5074` the `F` reading).
+    /// cutoff factor on the display Hz for every type (`synth::fw_filter_law`; `1.0147` is the `2 F`
+    /// reading, `0.5074` the `F` reading). The resonance table position is `synth_fw_resonance`'s.
     pub synth_filter_law_milli: Option<u16>,
     /// `--synth-super-lp24 <factor>`: `SynthLayer::super_lp24_scale` (opt-in grid of the SUPER wave 0
     /// / LP24 type factor, default 4.4, D113). Stored in thousandths.
@@ -1072,6 +1082,7 @@ impl Default for FirmwareOptions {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: true,
+            b3_top_fold: true,
             leslie_rotor_period: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
@@ -1276,6 +1287,7 @@ impl FirmwareOptions {
             piano_octave_limit: false,
             synth_arp_range_law: false,
             b3_percussion_soft_dry: false,
+            b3_top_fold: false,
             leslie_rotor_period: false,
             synth_arp_step_law: false,
             synth_arp_late_key: false,
@@ -1389,6 +1401,7 @@ impl FirmwareOptions {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: true,
+            b3_top_fold: true,
             leslie_rotor_period: true,
             b3_percussion_gain: Some(true),
             b3_percussion_envelope: Some(true),
@@ -2444,6 +2457,7 @@ impl FirmwareOptions {
         apply_b3_bass_leak(engine, self.b3_bass_leak);
         apply_percussion_b3_only(engine, self.percussion_b3_only);
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
+        apply_b3_top_fold(engine, self.b3_top_fold);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         apply_b3_bass_processor(engine, self.b3_bass_processor);
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
@@ -2660,6 +2674,7 @@ impl FirmwareOptions {
         apply_b3_bass_leak(engine, Some(self.b3_bass_leak.unwrap_or(false)));
         apply_percussion_b3_only(engine, Some(self.percussion_b3_only.unwrap_or(false)));
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
+        apply_b3_top_fold(engine, self.b3_top_fold);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_voice_alloc(engine, Some(self.b3_voice_alloc.unwrap_or(false)));
@@ -4895,6 +4910,7 @@ mod tests {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: false,
+            b3_top_fold: false,
             leslie_rotor_period: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,
@@ -5077,6 +5093,7 @@ mod tests {
             b3_bass_leak: None,
             percussion_b3_only: None,
             b3_percussion_soft_dry: false,
+            b3_top_fold: false,
             leslie_rotor_period: false,
             b3_percussion_gain: None,
             b3_percussion_envelope: None,

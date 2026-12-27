@@ -13,8 +13,10 @@
 //! The tick is the 2-frame period of the tone chips and the FX pass takes 4 frames, so an FX core
 //! runs every second tick. EMPIRICAL (recorded runs; to upgrade: a test that repeats them):
 //! 4 frames per FX pass (`fx_run.rs`) and 2 frames per tone pass
-//! (`pno-full-pass.md` s1). ASSUMED: which tone chip feeds which FX input and that Core1 feeds
-//! Core2: the routes are the caller's (`A>B[:GAIN]`, `B` = `host`), nothing is wired by default.
+//! (`pno-full-pass.md` s1). ASSUMED: the routes are the caller's (`A>B[:GAIN]`, `B` = `host`) and
+//! nothing is wired by default. The images hold no `Core1 -> Core2` frame ring and split each tone
+//! chip's block over both FX cores (`docs/research/dsp-pass-phase.md` s4); stereo frame routes
+//! cannot express that, `nord_lle::fw_route` does.
 use super::audio_bus::{AudioBus, BusNode, Dest, PortRoute, Route};
 use super::audio_bus_node::{CoreNode, OutTap, LAYER_B_FX_PORT, LAYER_C_FX_PORT};
 use super::audio_bus_sy::{SyNode, SY_LAYER_B_PORT, SY_LAYER_C_PORT};

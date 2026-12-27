@@ -3,6 +3,7 @@
 //! * [`mem`]: sparse paged memory with per-page hook flags and auto-mapping.
 //! * [`cpu`]: ARMv5TE interpreter (ARM and Thumb state, CP15 stub).
 //! * [`machine`]: the firmware machine (boot stubs, timer interrupt, DSP ports, idle skipping).
+//! * [`pru`]: the PRU interpreter for the firmware's own PRU programs.
 //!
 //! No vendor bytes live in this crate: the firmware image is loaded at run time from the
 //! user's own OS update (D20, D128).
@@ -10,3 +11,4 @@
 pub mod cpu;
 pub mod machine;
 pub mod mem;
+pub mod pru;

@@ -52,11 +52,10 @@ def render_core(
     entries: list[str],
     jobs: int,
     flags: list[str],
-    mixed_piano: bool = False,
 ) -> bool:
     """Renders the core side unless the finished one still matches; True when it rendered. A new
     render starts from an empty directory: `lle_census_native` keeps programs it finds."""
-    stamp = core_stamp(exe, backup, entries, flags) + ("\nmixed-piano" if mixed_piano else "")
+    stamp = core_stamp(exe, backup, entries, flags)
     mark = work / "core.stamp"
     if mark.exists() and mark.read_text() == stamp and (work / "index.jsonl").exists():
         return False
@@ -117,17 +116,14 @@ def run(
     core_jobs: int,
     flags: list[str],
     limit: int | None = None,
-    mixed_piano: bool = False,
 ) -> tuple[list[dict], dict]:
     """Unranked census rows of this shard and what was done (counts and seconds)."""
     native = (bin_dir / "lle_census_native").resolve()
     oracle = (bin_dir / "lle_engine_run").resolve()
     entries = entries_of(bin_dir / "ns4", backup)[:limit][shard[0] - 1 :: shard[1]]
     start = time.monotonic()
-    rendered = render_core(native, backup, work, entries, core_jobs, flags, mixed_piano)
+    rendered = render_core(native, backup, work, entries, core_jobs, flags)
     core_s = time.monotonic() - start
-    if mixed_piano:
-        fc.mark_mixed_piano(work)
     index = fc.load_index(work)
     stamp = fc.oracle_stamp(lle_dir, oracle)
     start = time.monotonic()

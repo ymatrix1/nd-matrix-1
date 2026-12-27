@@ -18,6 +18,7 @@
 //! (`docs/research/organ-bass-key-tables.md`).
 
 use super::b3_fw_key_tables::KeyTables;
+use super::b3_perc_weights::ring_word;
 use super::drawbar::{drawbar_gain_law, DrawbarLaw};
 
 pub(super) const CSV: &str = include_str!("../../../../docs/research/data/b3-fw-keys.csv");
@@ -40,13 +41,11 @@ const FOOTAGES: usize = 9;
 const PERC_SECOND: usize = 9;
 #[cfg(test)]
 const PERC_THIRD: usize = 10;
-/// Words of window 2 the 3rd harmonic sits above the 2nd, and the last word it writes.
+/// Words of window 2 the 3rd harmonic sits above the 2nd, and the last window word.
 ///
-/// VERIFIED: ARM key-down with `kB3PercHarmonic = 1`, keys up to 95
-/// (`docs/research/organ-percussion-path.md`, `b3_key_alloc` golden with the 3rd harmonic).
-/// ASSUMED: this path writes nothing for keys 96 and up; the ARM folds those words down an octave
-/// (see `b3_perc_weights.rs`).
-/// Check: `the_b3_table_holds_the_percussion_weights_of_both_harmonics`.
+/// VERIFIED: ARM key-down with `kB3PercHarmonic = 1` (`b3_key_alloc` golden with the 3rd
+/// harmonic; keys 96 and up write their word an octave down,
+/// `tests::the_b3_table_holds_the_percussion_weights_of_both_harmonics`).
 const THIRD_SHIFT: usize = 7;
 const THIRD_LAST_WORD: usize = 78;
 /// Start of each segment of [`phi`]: `(S, G, slope)`. The slopes go 1, 1/2, 1/4, 1/8, then jump to
@@ -75,6 +74,8 @@ struct KeyRows {
     w2: Vec<(u8, f32)>,
     /// Window 2 rows with the percussion set to the 3rd harmonic (Bass table only).
     w2_third: Vec<(u8, f32)>,
+    /// The 3rd harmonic word of a key past the window, folded an octave down (`top_fold`).
+    w2_folded: Vec<(u8, f32)>,
 }
 
 /// Held keys, drawbars and the windows they produce.
@@ -83,6 +84,8 @@ pub(super) struct B3Keys {
     rows: Vec<KeyRows>,
     drawbars: [u8; FOOTAGES],
     third: bool,
+    /// Whether [`KeyRows::w2_folded`] words are written (`--legacy-b3-top-fold` turns it off).
+    top_fold: bool,
     order: [u8; 128],
     len: usize,
     w1: [f32; W1_WORDS],
@@ -104,7 +107,7 @@ pub(super) fn phi(s: f32) -> f32 {
 impl B3Keys {
     /// The B3 table: the window positions of `b3-fw-keys.csv` with the values of `tables` (setup
     /// time only). The capture has the 2nd harmonic only; a 3rd harmonic key writes the word
-    /// [`THIRD_SHIFT`] above, up to [`THIRD_LAST_WORD`].
+    /// [`THIRD_SHIFT`] above, folded down an octave past [`THIRD_LAST_WORD`].
     pub(super) fn new(tables: &KeyTables) -> Self {
         let mut rows = vec![KeyRows::default(); KEYS];
         for line in CSV.lines().skip(1) {
@@ -124,8 +127,11 @@ impl B3Keys {
                 debug_assert_eq!(foot, PERC_SECOND);
                 r.w2.push((idx, tables.percussion(key, false)));
                 let third = key - FIRST_KEY + THIRD_SHIFT;
+                let weight = tables.percussion(key, true);
                 if third <= THIRD_LAST_WORD {
-                    r.w2_third.push((third as u8, tables.percussion(key, true)));
+                    r.w2_third.push((third as u8, weight));
+                } else if let Some(word) = ring_word(key as i32, true, true) {
+                    r.w2_folded.push((word as u8, weight));
                 }
             }
         }
@@ -166,6 +172,7 @@ impl B3Keys {
             rows,
             drawbars: [8; FOOTAGES],
             third: false,
+            top_fold: true,
             order: [0; 128],
             len: 0,
             w1: [0.0; W1_WORDS],
@@ -198,6 +205,11 @@ impl B3Keys {
         for &(i, d) in if self.third { &r.w2_third } else { &r.w2 } {
             self.w2[usize::from(i)] += d;
         }
+        if self.third && self.top_fold {
+            for &(i, d) in &r.w2_folded {
+                self.w2[usize::from(i)] += d;
+            }
+        }
     }
 
     fn rebuild(&mut self) {
@@ -208,6 +220,16 @@ impl B3Keys {
         for &k in &order[..len] {
             self.apply(k);
         }
+    }
+
+    /// Writes (or not) the folded 3rd harmonic words; replays the held keys when it changed.
+    pub(super) fn set_top_fold(&mut self, on: bool) -> bool {
+        let changed = on != self.top_fold;
+        if changed {
+            self.top_fold = on;
+            self.rebuild();
+        }
+        changed
     }
 
     /// Key-down in press order (a held key is ignored).
@@ -298,10 +320,26 @@ mod tests {
         assert!(second > 0.0 && third > 0.0);
         assert_eq!(row.w2, vec![(36u8, second)]);
         assert_eq!(row.w2_third, vec![(43u8, third)]);
-        // the last key with its own word; the ARM folds the words of keys 96 and up down an
-        // octave, which this table does not do (see `THIRD_LAST_WORD`)
+        // the last key with its own word; keys 96 and up write it an octave down
         assert_eq!(b.rows[95 - FIRST_KEY].w2_third[0].0, 78);
         assert!(b.rows[96 - FIRST_KEY].w2_third.is_empty());
+        assert_eq!(
+            b.rows[96 - FIRST_KEY].w2_folded,
+            vec![(67u8, image.keys.percussion(96, true))]
+        );
+        assert_eq!(b.rows[108 - FIRST_KEY].w2_folded[0].0, 67);
+    }
+
+    #[test]
+    fn a_folded_third_harmonic_word_follows_the_switch() {
+        let mut b = B3Keys::new(&KeyTables::synthetic());
+        b.set_registration(&[0; 9], true);
+        b.key_down(96);
+        assert!(b.windows().1[67] > 0.0);
+        assert!(b.set_top_fold(false) && !b.set_top_fold(false));
+        assert!(b.windows().1.iter().all(|&w| w == 0.0));
+        assert!(b.set_top_fold(true));
+        assert!(b.windows().1[67] > 0.0);
     }
 
     #[test]

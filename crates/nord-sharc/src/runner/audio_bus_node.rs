@@ -4,8 +4,9 @@
 //!
 //! Sources need no input slot (the ORG/PNO lane, the SY/SMP ring half or any DM block is read with
 //! an [`OutTap`]); the FX cores take their frames at `FxCore::input_base` and put the master
-//! words out at `FxCore::out`. Provenance: the FX addresses carry their tags in `fx_run.rs`; that a tone chip's frames land in exactly that block is ASSUMED (the audio DMA
-//! destination was never captured), so the wiring is data of the caller, not hard-coded here.
+//! words out at `FxCore::out`. Provenance: the FX addresses carry their tags in `fx_run.rs`; that a tone chip's frames land in exactly that block is ASSUMED: the images'
+//! receive descriptors give three split blocks from that address on, but not which chip fills which
+//! (`docs/research/dsp-pass-phase.md` s4), so the wiring is data of the caller, not hard-coded here.
 use super::audio_bus::{BusNode, Frame};
 use super::audio_bus_voice::VoiceTap;
 use super::fx_run::{FxCore, OutLoc};

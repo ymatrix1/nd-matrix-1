@@ -29,9 +29,7 @@ impl SynthLayer {
 
         // Opt-in firmware pass smoother of the resonance position (runs while idle, like the strip).
         let smoothed_pos = match strip {
-            Some(p)
-                if self.fw_res_smooth && (self.fw_resonance || self.fw_filter_law.is_some()) =>
-            {
+            Some(p) if self.fw_res_smooth && self.fw_resonance => {
                 let target = self.resonance.clamp(0.0, 1.0) - 0.5;
                 self.res_smoother.advance(target, 1.0, p.period_frames);
                 self.res_smoother.position()
@@ -1057,9 +1055,7 @@ impl SynthLayer {
                         voice_cutoff
                     };
                     let res = if strip.is_some()
-                        && (self.fw_resonance
-                            || self.fw_filter_law.is_some()
-                            || fw_kind == FwFilterType::Stage3)
+                        && (self.fw_resonance || fw_kind == FwFilterType::Stage3)
                     {
                         match smoothed_pos {
                             Some(pos) => pos / 127.0,

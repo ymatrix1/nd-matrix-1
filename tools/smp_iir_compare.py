@@ -9,6 +9,10 @@ Inputs (local renders, never committed; `docs/research/smp-iir-accelerator.md` s
   (Clavinet, `kEq` 0..7), `gen1..3` (a class 1 sound, Soft, Mid, Bright) and `ep1..5` (a class 2
   sound, `kEq` 1..5).
 
+`--load-length` answers OQ95 from the rows alone (`load_length_rows`):
+
+    uv run python tools/smp_iir_compare.py --load-length --code target/fw_unpacked/bank0_CODE.bin
+
 Both filters are linear, so each one's response is the spectral ratio of its output to its own
 input. The script also evaluates the ROM row of the OS update as a third, independent response.
 
@@ -24,7 +28,14 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from arm_piano_timbre import CLAV_MODES, COEFFS, SECTIONS, rom_row
+from arm_piano_timbre import (
+    CLAV_MODES,
+    COEFFS,
+    FILTER_MODES,
+    SECTION_WORDS,
+    SECTIONS,
+    rom_row,
+)
 from smp_tap_report import read_wav_f32
 
 DSP_RATE = 43402.34
@@ -34,6 +45,10 @@ GRID = np.geomspace(100.0, 8000.0, 160)
 # A frequency is used only when the input holds this fraction of its strongest grid value: the
 # ratio of two near-zero spectra is noise.
 FLOOR = 1e-3
+# `CCIIR` of the SMP descriptors (`docs/research/smp-iir-accelerator.md` s2), half of 12 x 7.
+HALF_LOAD_WORDS = 0x2A
+UNITY = np.array([1.0, 0.0, 0.0, 0.0, 0.0], dtype="<f4")
+LOAD_GRID = np.geomspace(30.0, 16000.0, 200)
 POINTS = (100, 500, 1000, 3200, 8000)
 # `(case, firmware mode)`: the mode the native path picks for that sound class and `kEq` value
 # (`timbre_gain::mode_for_class`, `CLAV_MODES`).
@@ -68,6 +83,37 @@ def rom_response_db(row: list[int], freqs: np.ndarray, rate: float = DSP_RATE) -
     for b0, b1, a1, b2, a2 in words:
         h *= (b0 + b1 * z + b2 * z**2) / (1.0 - a1 * z - a2 * z**2)
     return 20.0 * np.log10(np.abs(h))
+
+
+def load_length_rows(code: bytes) -> list[dict[str, float | int]]:
+    """For each mode with a filter row, the response a shorter coefficient load would give (OQ95).
+
+    The accelerator holds 12 sections of 7 words: the fixed head (unity here), then the 11 ROM
+    sections. A load of `HALF_LOAD_WORDS` that wraps fills sections 6..11 with 0..5 again, so the
+    head and ROM sections 0..4 run twice. `used` counts the ROM sections that are not unity;
+    `full_*` and `wrap_*` are the extreme gains (dB) over `LOAD_GRID`.
+    """
+    rows = []
+    for mode in FILTER_MODES:
+        row = rom_row(code, mode)
+        words = np.array(row, dtype="<u4").view("<f4").reshape(SECTIONS, COEFFS)
+        used = int(sum(not np.array_equal(w, UNITY) for w in words))
+        head = HALF_LOAD_WORDS // SECTION_WORDS - 1
+        kept = words.copy()
+        kept[head:] = UNITY
+        full = rom_response_db(row, LOAD_GRID)
+        wrap = 2.0 * rom_response_db(kept.view("<u4").ravel().tolist(), LOAD_GRID)
+        rows.append(
+            {
+                "mode": mode,
+                "used": used,
+                "full_min": float(full.min()),
+                "full_max": float(full.max()),
+                "wrap_min": float(wrap.min()),
+                "wrap_max": float(wrap.max()),
+            }
+        )
+    return rows
 
 
 def cascade(x: np.ndarray, row: list[int]) -> np.ndarray:
@@ -148,12 +194,25 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--code", type=Path, required=True)
     ap.add_argument("--out", type=Path)
     ap.add_argument(
+        "--load-length",
+        action="store_true",
+        help="only print each row's gain with all 84 words loaded and with a wrapping 42 word load",
+    )
+    ap.add_argument(
         "--rel",
         nargs=3,
         metavar=("PRE", "POST", "MODE"),
         help="only print the relative RMS error of POST against the row of MODE applied to PRE",
     )
     ns = ap.parse_args(argv)
+    if ns.load_length:
+        for r in load_length_rows(ns.code.read_bytes()):
+            print(
+                f"mode {r['mode']:#04x}  sections {r['used']:2d}  "
+                f"84 words {r['full_min']:6.1f} {r['full_max']:6.1f} dB  "
+                f"42 wrap {r['wrap_min']:6.1f} {r['wrap_max']:6.1f} dB"
+            )
+        return 0
     if ns.rel:
         pre, post = (load(Path(p))[1] for p in ns.rel[:2])
         mode = int(ns.rel[2], 0)

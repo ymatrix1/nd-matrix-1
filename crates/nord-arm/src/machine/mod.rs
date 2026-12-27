@@ -22,6 +22,7 @@ mod hooks;
 pub mod i2c;
 pub mod idle;
 pub mod irq;
+pub mod keybed;
 pub mod layout;
 pub mod library;
 pub mod metrics;
@@ -156,6 +157,8 @@ pub struct Machine {
     pub layout_known: bool,
     /// Why a real-size image has no layout (`prepare` then stops with `Stop::UnknownImage`).
     pub layout_error: Option<layout::LayoutError>,
+    /// Optional keybed behind PRU1 (`keybed.rs`); `None` leaves PRU1 unmodelled.
+    pub keybed: Option<Box<keybed::Keybed>>,
 }
 
 impl Default for Machine {
@@ -201,6 +204,7 @@ impl Machine {
             layout: layout::Layout::V166,
             layout_known: false,
             layout_error: None,
+            keybed: None,
         }
     }
 

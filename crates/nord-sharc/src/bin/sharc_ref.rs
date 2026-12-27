@@ -12,6 +12,9 @@
 mod epchain_cmd;
 #[path = "sharc_ref/exec.rs"]
 mod exec;
+#[cfg(test)]
+#[path = "sharc_ref/goldens.rs"]
+mod goldens;
 #[path = "sharc_ref/isr.rs"]
 mod isr;
 #[path = "sharc_ref/out.rs"]

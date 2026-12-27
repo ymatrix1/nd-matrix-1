@@ -62,7 +62,9 @@ def test_report_compares_each_part_and_the_mix(tmp_path):
     parts = [("all", ["piano", "synth"]), ("syn_a", ["synth"]), ("piano", ["piano"])]
     for tag, engines in parts:
         slug = f"X__{tag}"
-        rows.append({"slug": slug, "engines": engines, "piano": "p.npno", "fx": ""})
+        rows.append(
+            {"slug": slug, "engines": engines, "piano": "p.npno", "fx": "", "piano_bus_tap": True}
+        )
         t = np.arange(8000)
         x = 0.1 * np.sin(t * 0.2)
         scale = 10 ** (p.OFFSET_DB["piano" if tag == "piano" else "synth"] / 20)
@@ -83,7 +85,7 @@ def test_a_firmware_routed_piano_part_counts_in_the_sum_and_is_not_mixed_again(t
     rows = []
     for tag, engines in [("all", ["piano", "synth"]), ("syn_a", ["synth"]), ("piano", ["piano"])]:
         slug = f"X__{tag}"
-        rows.append({"slug": slug, "engines": engines, "mixed_piano": "piano" in engines})
+        rows.append({"slug": slug, "engines": engines})
         x = 0.1 * np.sin(np.arange(8000) * 0.2)
         for variant in ["wet", "dry"]:
             write_wav(tmp_path / "lle" / f"{slug}.{variant}.wav", x)

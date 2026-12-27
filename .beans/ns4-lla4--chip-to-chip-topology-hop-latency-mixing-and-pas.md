@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-27T14:00:00Z
 parent: ns4-lle1
 ---
 
@@ -21,11 +21,11 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 - [ ] Table of every SPORT and DAI pin routing of the 7 DSP cores from the loader data: direction, buffer address, length, owner core (`0x310C90C0..0x310C9314`, PORTA..D `0x31004000..`, SPORT DMA descriptor lists), in `docs/research/`
 - [ ] Tone chip to FX input mapping, Core1 to Core2, the core that feeds the DAC and the gains are derived; `default_routes` follows from them or the difference is explained
 - [ ] The DMA-filled pass-input words are traced to their source buffers; the refresh stub is replaced or its error bounded
-- [ ] Hop latency and the phase of tone against FX passes follow from descriptor depth and the SEC source that starts each pass
-- [ ] Board wiring is checked against a schematic or photos where available, otherwise listed in `docs/OPEN-QUESTIONS.md`
-- [ ] Tags at `load.rs:127`, `lle_system.rs:15`, `audio_bus.rs:7`, `audio_bus_node.rs:8`, `system.rs:9,20`, `periph/mod.rs:44`, `sec.rs:9` follow the result
-- [ ] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
-- [ ] The row is removed from the audit note, or its target tag is recorded there
+- [x] Hop latency and the phase of tone against FX passes follow from descriptor depth and the SEC source that starts each pass
+- [x] Board wiring is checked against a schematic or photos where available, otherwise listed in `docs/OPEN-QUESTIONS.md`
+- [x] Tags at `load.rs:127`, `lle_system.rs:15`, `audio_bus.rs:7`, `audio_bus_node.rs:8`, `system.rs:9,20`, `periph/mod.rs:44`, `sec.rs:9` follow the result
+- [x] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
+- [x] The row is removed from the audit note, or its target tag is recorded there
 
 ## Out of Scope
 Moving the bus to real time or to the threaded scheduler. HLE routing. Analog stage (`ns4-lla8`).
@@ -40,3 +40,11 @@ Partial evidence, no box ticked: D482 ([lle-fx-routing](../docs/research/lle-fx-
 2026-12-26 port table ([dsp-port-topology](../docs/research/dsp-port-topology.md), `dsp_port_table`): every SPORT DMA ring of all cores (direction, buffer, length, depth), DAI/PORT registers and SEC sources are derived from OS v1.66. Criteria stay unticked, each partial: (1) DAI routing of FX, PNO, ORG is raw register values, not decoded pins; (2) pairs beyond the D482 ones match by word count only, no gain exists in the DMA, `default_routes` unchanged; (3) the two stub ranges are traced to ORG `SPORT1B` / `SPORT3B`, shorter than the DMA blocks, stub not replaced (`runner/system.rs`, another session's file); (4) SEC sources 94 / 90 and ring depth 2 derived, hop latency and pass phase open; (5) OQ105 added, no schematic; (6) `sec.rs` tag updated, `load/`, `runner/*` tags unchanged; (7), (8) done for what was touched, the audit rows stay.
 
 2026-12-27: the pin decode is blocked on the ADSP-SC57x/2157x Hardware Reference (part 82-100130-01): analog.com refused automated fetches. With a local copy of the PDF the SRU words of [dsp-port-topology](../docs/research/dsp-port-topology.md) s6 can be decoded. No box ticked.
+
+2026-12-27 pass phase ([dsp-pass-phase](../docs/research/dsp-pass-phase.md), `pass_phase_checks`): every strip core compares a DMA position sampled one pass earlier, read before it arms the timer (VERIFIED on the v1.66 listings). Hop latency is two periods per chip hop and three from a tone pass to the DAC, on one ASSUMED frame clock. `default_routes` is kept and the difference recorded (s4). Gains: no scale in any ring, no companding. `0xB0078` / `0xB00C8` traced (s5). Board wiring has no schematic or photos, listed in OQ105. Ticks: criteria 4 to 8.
+
+Still open: (1) DAI pins are raw register values (needs the ADSP-SC57x/2157x Hardware Reference); (2) which transmitter fills which FX block, and the FX to ORG / PNO pairs, rest on word counts (no schematic); (3) the content of the `SPORT3B` ring behind `0xB00C8` is not carried by the engine, zero in the run probed, not bounded with a layer on To Rotary; FX `SPORT3A` rate (OQ105).
+
+## Summary of Changes
+`docs/research/dsp-pass-phase.md`, `crates/nord-lle/tests/pass_phase_checks.rs`, tag comments at the listed sites, OQ105, the audit note and the LLE spec.
+

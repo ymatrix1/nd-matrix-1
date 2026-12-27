@@ -258,6 +258,16 @@ pub fn export_decoded_layer(s: &SynthLayer, cutoff: &MorphParameter, dec: &mut S
     if s.osc_mode == SynthOscMode::Fm && selection(&rf) != selection(s) {
         invert_fm_selection(s, dec);
     }
+    // LP+HP is a type of its own (3) that the engine keeps beside the model.
+    if rf.filter_raw3 != s.filter_raw3 {
+        if let Some(raw) = dec.raw.as_mut() {
+            raw.filter_type = if s.filter_raw3 {
+                3
+            } else {
+                crate::cbin::synth_raw::filter_type_bits(s.filter_model, None) as u8
+            };
+        }
+    }
     crate::synth_params_arp::sync_arp_modes(&rf, s, &inv, dec);
 }
 
@@ -318,6 +328,31 @@ mod tests {
                 assert_eq!(&out, dec, "seed {seed}");
             }
         }
+    }
+
+    #[test]
+    fn a_type_picked_over_lp_hp_is_stored_and_so_is_lp_hp() {
+        let lp_hp = SynthLayerDecoded {
+            filter_model: crate::synth::FilterModel::Lp12,
+            raw: Some(crate::cbin::synth_raw::SynthLayerRaw {
+                filter_type: 3,
+                ..Default::default()
+            }),
+            ..SynthLayerDecoded::default()
+        };
+        let stored = |s: &SynthLayer, m: &MorphParameter, base: &SynthLayerDecoded| {
+            let mut out = base.clone();
+            export_decoded_layer(s, m, &mut out);
+            out.raw.map(|r| r.filter_type)
+        };
+        let (mut s, m) = applied(&lp_hp);
+        s.select_filter_model(crate::synth::FilterModel::Lp12);
+        assert_eq!(stored(&s, &m, &lp_hp), Some(0), "plain LP12");
+        let mut lp12 = lp_hp.clone();
+        lp12.raw = Some(Default::default());
+        let (mut s, m) = applied(&lp12);
+        s.filter_raw3 = true;
+        assert_eq!(stored(&s, &m, &lp12), Some(3));
     }
 
     #[test]

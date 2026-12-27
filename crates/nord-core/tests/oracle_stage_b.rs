@@ -21,7 +21,8 @@ const ULP_HALF: f32 = 5.960_464_5e-8;
 /// Largest `|engine kernel - oracle table|` over the sampled table values: one ulp (5.96e-8 near
 /// 0.8). Over all 18,432 values the engine (decimal cutoffs kept in f64) is within 5.95e-8 of the
 /// firmware table (`ns4_oracle_compare.py` on the `sy_stage_b_kernel` dump, and `sy-dsp-map.md`);
-/// widening `1.1f32` to f64 before the fix gave 1.19e-7. VERIFIED.
+/// widening `1.1f32` to f64 before the fix gave 1.19e-7. EMPIRICAL: a test bound set from that
+/// measurement; no check fails when the bound is loosened.
 const KERNEL_TOL: f32 = ULP_HALF;
 
 /// Largest `|engine render - oracle|` over the 64 golden frames (both channels) with the engine
@@ -41,7 +42,8 @@ fn hash_ring(mul: u64, add: u64) -> Vec<f32> {
 }
 
 /// Position word of output frame `n`: start 0.3 frames (25 fraction bits), `+= 2 * step` per call,
-/// `step = ratio * 2^24` (VERIFIED against the oracle, see the document).
+/// `step = ratio * 2^24`. VERIFIED against the captured frames and weights: checked by
+/// `tests::stage_b_is_bit_exact_with_the_oracle_weights_and_40_bit_arithmetic`.
 fn pos_word(n: usize) -> u32 {
     let start = (0.3_f64 * f64::from(1u32 << 25)).round() as u32;
     let step = (0.5_f64 * f64::from(1u32 << 24)).round() as u32;

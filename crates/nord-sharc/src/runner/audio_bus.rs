@@ -13,7 +13,9 @@
 //!   produced;
 //! - frames produced in tick `t` reach their destination at the end of tick `t`, so a consumer
 //!   sees them from tick `t + 1` on: one pass of latency per hop, whatever the node order, which
-//!   keeps the result independent of how the nodes are scheduled (sequential here, threads later);
+//!   keeps the result independent of how the nodes are scheduled (sequential here, threads later).
+//!   ASSUMED simplification: the firmware's two half rings give a chip to chip hop two periods
+//!   (`docs/research/dsp-pass-phase.md` s2), a constant delay this bus does not model;
 //! - several routes into one destination add sample by sample, each times its `gain`;
 //! - [`Dest::Host`] appends to the host stereo buffer, which is the system output.
 //!

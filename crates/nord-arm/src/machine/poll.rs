@@ -244,7 +244,7 @@ pub const ALLOW: &[AllowEntry] = &[
         lo: 0x01C3_2010,
         hi: 0x01C3_2014,
         when: When::Boot,
-        reason: "PRU1 data RAM byte +0x10 (AM17x PRUSS map): the boot spins until it reads 0 (0xC0063704); only the PRU program, not emulated, clears it",
+        reason: "PRU1 data RAM byte +0x10 (AM17x PRUSS map): the boot spins until it reads 0 (0xC0063704); PRU1 counts it down, and `attach_keybed` runs PRU1 and drops this entry",
     },
     AllowEntry {
         lo: 0x01C3_20A8,

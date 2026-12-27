@@ -1,8 +1,8 @@
 """Piano note-off in the LLE against the native engine, program by program (bean `ns4-fsp1`).
 
 The census note with a tail of about 1 s after the note off. The LLE is `lle_engine_run` with the
-piano sound bound and the SMP bus tap (`SMP_BUS_TAP`, ASSUMED, a unity stand-in), so only levels
-relative to each side's own held level are compared.
+piano sound bound, through the SMP post stage (D1768; the runs recorded before it used the bus tap,
+a unity stand-in). Only levels relative to each side's own held level are compared.
 
     python tools/lle_piano_release.py --bin target/release --lle-dir DIR --backup BK.ns4b \
         --entries FILE --work W --json out.json

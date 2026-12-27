@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:30:00Z
-updated_at: 2026-12-26T19:00:00Z
+updated_at: 2026-12-27T13:00:00Z
 parent: ns4-lle1
 ---
 
@@ -22,7 +22,8 @@ No ASSUMED tag is left on a constant the LLE output depends on where firmware or
 - [x] One tested module holds the derived constants and formulas (`crates/nord-sharc/src/audio_clock.rs`); `system.rs`, `uop_report/model.rs`, the `nord-tools` bench tools and the `jit_diff` benchmarks read it, behaviour identical
 - [x] `tools/audio_clock.py` recomputes the firmware-derived inputs from the unpacked images (`python tools/audio_clock.py arm|pll|cgu|chain`)
 - [x] Decision D266 recorded (Context, Decision, Why, Alternatives, Impact, Status)
-- [ ] SPI1 users read (OQ45 b), then the ASSUMED tag of `MASTER_HALF_HZ` / `CLKIN` 22.222 MHz retired (OQ45 a, c). 2026-12-23: done and removed from this box: `PLLD = 2`, `INDIV = 0` are VERIFIED (`PLL2148X_PLLD`, [audio-clock](../docs/research/audio-clock.md) s3); the DAI/SRU start-up set-up is decoded with no PCG ([sharc-sru-routes](../docs/research/sharc-sru-routes.md))
+- [x] SPI1 users read (OQ45 b): the DSP links and one channel scanner, no converter set-up ([audio-clock](../docs/research/audio-clock.md) s11). 2026-12-23: done and removed from this box: `PLLD = 2`, `INDIV = 0` are VERIFIED (`PLL2148X_PLLD`, [audio-clock](../docs/research/audio-clock.md) s3); the DAI/SRU start-up set-up is decoded with no PCG ([sharc-sru-routes](../docs/research/sharc-sru-routes.md))
+- [ ] **Needs hardware:** the ASSUMED tag of `MASTER_HALF_HZ` / `CLKIN` 22.222 MHz retired (OQ45 a, c). 2026-12-27: kept ASSUMED (D1888); it needs a board reading or a measurement (also `ns4-cdes`)
 
 ## Out of Scope
 Measuring the oscillator on a board, resampling to the host rate (`ns4-lla8`), changing any engine constant in `nord-core`, the 48 kHz WAV header defaults of the `sharc-*` tools.
@@ -33,3 +34,5 @@ New `crates/nord-sharc/src/audio_clock.rs` (10 tests), `tools/audio_clock.py` (9
 2026-12-26 sweep: left: criterion 7. OQ45 is still open in [OPEN-QUESTIONS](../docs/OPEN-QUESTIONS.md): the SPI1 converter set-up, the oscillator and `MCLK / fs` (board reading), so the `CLKIN` tag stays `ASSUMED`.
 
 2026-12-26 (clock session): OQ45 b narrowed. The ARM configures no converter in the boot (I2C0: EEPROMs only; SPI0: no data words) and its McASP1 is a slave on the 20 slot, 32 bit TDM bus (`converter_census_tests.rs`, [audio-clock](../docs/research/audio-clock.md) s8). The board's audio clock is `F` within 500 ppm from the arp video (`tools/arp_clock.py`, s9). Criterion 7 stays open: a DSP side converter set-up is not excluded and the oscillator is not read, so `CLKIN` stays `ASSUMED`.
+
+2026-12-27: read the SPI1 users (`tools/arm_spi_users.py`, `audio_clock.py bus`, both OS versions). Criterion 7 split: the read is done, the tag stays `ASSUMED` (D1888). Left: the oscillator and the converter ratio, which need hardware.

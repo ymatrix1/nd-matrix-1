@@ -2,7 +2,9 @@
 //! `--synth-fw-filter`).
 //!
 //! Two derived facts replace the fitted per-type cutoff factors of [`super::p_type`] and the
-//! linear resonance to table position map of `TablePos::from_resonance`:
+//! linear resonance to table position map of `TablePos::from_resonance`. `--synth-filter-law`
+//! applies the cutoff fact only; the resonance position is `SynthLayer::fw_resonance`'s (default
+//! on, D223):
 //!
 //! * **Resonance word to table position (VERIFIED, run).** The ARM writes `kFltRes` as the float
 //!   word `w = knob / 127 - 0.5` to the common block word 7 (`docs/research/synth-knob-laws.md`

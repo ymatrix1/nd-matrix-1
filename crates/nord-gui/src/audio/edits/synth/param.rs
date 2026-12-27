@@ -142,7 +142,7 @@ impl SynthParam {
             P::OscEnvToPitch(b) => l.osc_env_to_pitch = b,
             P::OscEnvVelocity(b) => l.osc_env_velocity = b,
             P::FilterModel(m) => {
-                l.filter_model = m;
+                l.select_filter_model(m);
                 l.filter_on = true;
             }
             P::FilterOn(on) => l.filter_on = on,
@@ -405,6 +405,14 @@ mod tests {
         assert_eq!(l.cutoff_hz, 0.49 * 48_000.0);
         SynthParam::Cutoff(-5.0).apply(&mut l);
         assert_eq!(l.cutoff_hz, 10.0);
+    }
+
+    #[test]
+    fn a_picked_filter_type_leaves_the_lp_hp_stage_of_a_program() {
+        let mut l = fresh();
+        l.filter_raw3 = true;
+        SynthParam::FilterModel(FilterModel::Lp12).apply(&mut l);
+        assert!(!l.filter_raw3);
     }
 
     #[test]

@@ -11,6 +11,7 @@ use crate::synth_params::SYNTH_LAYERS;
 use nih_plug::prelude::*;
 use nord_core::engine::Stage4Engine;
 use nord_core::synth::FilterModel;
+use std::sync::atomic::{AtomicI32, Ordering::Relaxed};
 
 /// Host order of `syntht_filter_model` (the firmware filter type order). Append only.
 pub const FILTER_MODELS: [FilterModel; 5] = [
@@ -61,6 +62,9 @@ pub struct SynthToneParams {
     /// Filter type, index into [`FILTER_MODELS`]; default Ladder24 as `SynthLayer::new`.
     #[id = "filter_model"]
     pub filter_model: IntParam,
+    /// Last `filter_model` value the sync wrote; not a parameter and not saved. A program of the
+    /// LP+HP type loads with `FilterModel::Lp12`, so only the change shows a host picked LP12.
+    seen_filter_model: AtomicI32,
     /// Filter envelope attack in seconds, same range as the Osc Env times.
     #[id = "filter_env_attack"]
     pub filter_env_attack: FloatParam,
@@ -94,6 +98,7 @@ impl Default for SynthToneParams {
             osc_env_attack: seconds("Osc Env Attack", 0.005),
             osc_env_decay: seconds("Osc Env Decay", 0.3),
             detune: FloatParam::new("Detune", 0.3, FloatRange::Linear { min: 0.0, max: 1.0 }),
+            seen_filter_model: AtomicI32::new(filter_model_index(FilterModel::Ladder24)),
             filter_model: IntParam::new(
                 "Filter Model",
                 filter_model_index(FilterModel::Ladder24),
@@ -151,8 +156,9 @@ impl SynthToneBank {
                 // Picking a type turns the filter on, as on the panel. An unchanged type leaves
                 // the bypass alone: a sample preset switches the filter Off (manual p.29).
                 let model = filter_model_from_index(v);
-                if t.filter_model != model {
-                    t.filter_model = model;
+                let moved = p.seen_filter_model.swap(v, Relaxed) != v;
+                if moved || t.filter_model != model {
+                    t.select_filter_model(model);
                     t.filter_on = true;
                 }
             });
@@ -264,6 +270,22 @@ mod tests {
         e.synth_a.filter_on = false;
         SynthToneBank::default().sync_gated(&mut e, Gate::OPEN);
         assert!(!e.synth_a.filter_on);
+    }
+
+    #[test]
+    fn a_host_pick_of_lp12_leaves_lp_hp() {
+        let mut bank = SynthToneBank::default();
+        let mut e = Stage4Engine::new(44_100.0);
+        // A program of the LP+HP type, as `synth_params` loads it.
+        e.synth_a.filter_model = FilterModel::Lp12;
+        e.synth_a.filter_raw3 = true;
+        bank.layers[0].filter_model = int(0, 0, 4);
+        bank.sync_gated(&mut e, Gate::OPEN);
+        assert!(!e.synth_a.filter_raw3);
+        // An unmoved parameter leaves a later LP+HP (a program or NRPN load) alone.
+        e.synth_a.filter_raw3 = true;
+        bank.sync_gated(&mut e, Gate::OPEN);
+        assert!(e.synth_a.filter_raw3);
     }
 
     #[test]

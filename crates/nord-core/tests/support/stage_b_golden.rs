@@ -3,7 +3,9 @@
 //! Generated with `sharc-ref` on the SY1SY2 image, scenario `tools/oracle_scenarios/sy_stage_b_golden.scn`,
 //! plus 24 kernel-2 weights and 12 table samples of the kernel scenario (`sy_stage_b_kernel.scn`). Values are
 //! float32 bit patterns of derived results (about 150 numbers), not firmware code or tables in bulk.
-//! VERIFIED: regenerate with the commands in `docs/research/oracle-vs-engine.md` section 6.
+//! VERIFIED: a `sharc-ref` run of the SY image gives every word bit for bit, checked by
+//! `tests::the_stage_b_golden_frames_are_what_the_firmware_renders` and
+//! `tests::the_stage_b_golden_weights_are_the_firmware_table` (need `NS4_LLE_DIR`, skip without).
 
 pub const ORACLE_WEIGHTS_PHASE_76: [u32; 12] = [
     0xBA5001B3, 0x3BB471E9, 0xBCAC4773, 0x3D789BFD, 0xBE272E8E, 0x3F5A5279, 0x3EB035F3, 0xBDDD7DC3,

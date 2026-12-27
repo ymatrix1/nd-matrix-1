@@ -6,6 +6,8 @@ Sources: OS v1.66 images (`target/fw_unpacked/`, local only, container cut from 
 
 Question: can a UART2 key-event model (note, on/off, velocity 1..127, time in ticks) make the firmware itself generate the key-down DSP messages, which frame does the ARM expect, and does the velocity law it sends differ from the note-injection route used today?
 
+**2026-12-27:** the keybed was found: PRU1 scans it ([keybed-pru1](keybed-pru1.md)). R1's "keybed peripheral stays unidentified" is closed; the UART2 results stand.
+
 ## 1. Result
 
 | # | Result | Tag |

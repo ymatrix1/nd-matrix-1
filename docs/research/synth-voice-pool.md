@@ -91,6 +91,8 @@ LLE (`lle_golden --scenario sy-key`, ARM and SY chip, `NS4_LLE_KEYS`, posts of t
 
 Engine: sample layers join the pool (`SAMPLE_POOL_RECORDS = 56`, `synth/voice_pool.rs`, `engine/voice_pool.rs`). Past 48 voices the oldest released, else oldest held, voice of any layer goes; past 56 records only a sample voice goes. A note with no sample or zone takes no voice (D1759). ASSUMED: a cut voice stops without a fade; a change of Unison under held notes changes the records they take; Mono and Legato sample layers keep their voice as other layers do; when both limits are passed at once the 48 are applied first.
 
+Re-run of 2026-12-27 (`main` `a2d52f47`, `tools/arm_sample_pool.py`, "Grand Strings", sets `order` and `release`, then `order` with `--unison 2` and `--unison 3`): the 49th held key cuts record 0 and takes record 48, released notes go first by note-on age, and the first cut is on key 29 at setting 2 and key 19 at setting 3, as above. The port is in `main` by default since D1689; no engine change (VERIFIED (ARM)). The LLE rows were not re-run.
+
 ## 2.5 Why one hardware clip scores worse with the pool (2026-12-26)
 
 [Pull request 1704](https://github.com/ymatrix1/nd-matrix-1/pull/1704) found that the `sine_pluck` clip ("Sine-Saw Plk Whl": one Poly layer, sine, low-pass at 185 Hz, long decay) has 6.7 dB less 1.5 to 3 kHz (presence) with the pool than under `--legacy-synth-voice-pool`. One key struck repeatedly, release still sounding, 1.5 to 3 kHz around each onset:

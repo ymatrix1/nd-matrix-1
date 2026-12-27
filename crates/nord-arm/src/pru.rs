@@ -1,5 +1,6 @@
-//! The PRU instructions the FX delay program uses: a port of `tools/pru_emu.py`
-//! (`docs/research/fx-delay-pru.md`). The AM1808 PRU is a 32-bit core with byte and word register
+//! The PRU instructions the two firmware PRU programs use: PRU0's FX delay (a port of
+//! `tools/pru_emu.py`, `docs/research/fx-delay-pru.md`) and PRU1's panel, keybed and control scan
+//! (`docs/research/keybed-pru1.md`). The AM17x PRU is a 32-bit core with byte and word register
 //! fields. Encodings are those of TI's PRU assembly guide; anything else is an error.
 
 /// Registers of one PRU.
@@ -26,6 +27,7 @@ pub trait Memory {
 }
 
 /// Registers, program and program counter.
+#[derive(Clone)]
 pub struct Pru {
     pub regs: [u32; REGS],
     /// `r31` reads are the event inputs, not what was written to it.
@@ -37,6 +39,11 @@ pub struct Pru {
 }
 
 impl Pru {
+    /// The instruction at `pc`, `None` past the program.
+    pub fn insn(&self) -> Option<u32> {
+        self.code.get(self.pc as usize).copied()
+    }
+
     pub fn new(code: Vec<u32>) -> Self {
         Self {
             regs: [0; REGS],
@@ -156,6 +163,11 @@ impl Pru {
                 let imm = (insn >> 8) & 0xFFFF;
                 match (insn >> 25) & 15 {
                     0 => next = if immediate { imm } else { self.read_reg(rs2) },
+                    1 => {
+                        next = if immediate { imm } else { self.read_reg(rs2) };
+                        self.write_reg(rd, self.pc.wrapping_add(1));
+                    }
+                    5 => next = self.pc,
                     2 => self.write_reg(rd, imm),
                     3 => {
                         let want = (if immediate { rs2 } else { self.read_reg(rs2) }) & 1;
@@ -263,6 +275,22 @@ mod tests {
         );
         assert_eq!(mem.0.get(&0x100), Some(&0x05));
         assert_eq!(mem.0.get(&0x101), Some(&0x01));
+    }
+
+    #[test]
+    fn a_call_keeps_the_return_address_and_halt_stays() {
+        // jal r30.w0, 2 ; halt ; jmp r30.w0
+        let jal = (1 << 29) | (1 << 25) | (1 << 24) | (2 << 8) | 0x9E;
+        let halt = (1 << 29) | (5 << 25);
+        let ret = (1 << 29) | (0x9E << 16);
+        let mut pru = Pru::new(vec![jal, halt, ret]);
+        let mut mem = Sparse(BTreeMap::new());
+        pru.step(&mut mem).unwrap();
+        assert_eq!((pru.pc, pru.regs[30]), (2, 1));
+        pru.step(&mut mem).unwrap();
+        assert_eq!(pru.pc, 1);
+        pru.step(&mut mem).unwrap();
+        assert_eq!(pru.pc, 1);
     }
 
     #[test]

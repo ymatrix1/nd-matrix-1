@@ -192,3 +192,18 @@ def test_the_tool_and_the_rust_clock_module_agree_on_the_shared_constants():
     assert const("PLL2148X_VCO_MAX_HZ") == a.VCO_MAX_HZ
     assert const("PLL2148X_CCLK_MAX_HZ") == a.CCLK_MAX_HZ
     assert const("PLL2148X_PLLD") == a.EXPECTED_PLLD
+
+
+def test_serial_block_refs_finds_immediates_and_data_words_only_inside_the_windows(
+    tmp_path, capsys
+) -> None:
+    # `DM(0x31044004)` as parcels (high first), a TWI0 data word, and one address just past SPI0
+    store = bytes([0x70, 0x11, 0x04, 0x31, 0x04, 0x40])
+    image = store + bytes(2) + (0x31001400).to_bytes(4, "little")
+    image += bytes([0x04, 0x31, 0x00, 0x21])
+    refs = a.serial_block_refs(image)
+    assert refs == {"SPI2": {0x31044004}, "TWI0": {0x31001400}}
+    path = tmp_path / "core1.bin"
+    path.write_bytes(image)
+    assert a.main(["bus", str(path)]) == 0
+    assert "SPI2 1 address(es), TWI0 1 address(es)" in capsys.readouterr().out

@@ -128,6 +128,8 @@ cargo test -p nord-core --test oracle_stage_b
 
 The kernel scenario (18,432 calls) runs about 10.7 million core steps in half a second; the others are much shorter. Without the firmware only the embedded test and the unit tests run.
 
+The embedded golden words (`crates/nord-core/tests/support/{stage_b,sy_voice}_golden.rs`) are compared bit for bit with a fresh core run by `cargo test -p nord-sharc --bin sharc-ref goldens` when `NS4_LLE_DIR/SY/core1_sram.bin` exists (OS v1.66).
+
 ## 7. Scenario file format (for organ, piano and FX modules)
 
 One command per line; `#` starts a comment. Numbers are decimal or `0x` hex; a data word may also be `f1.5` (float bit pattern). `ADDR` is a sum of numbers and `rec(K,OFF)` (word `OFF` of SY voice record `K`). The harness knows nothing about the SY module except the `voice` command and `rec(...)`; a new module adds a `voice`-like field table (`sharc_ref/voice.rs`) and scenarios, not new machinery.

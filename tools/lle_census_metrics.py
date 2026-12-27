@@ -40,30 +40,39 @@ FIELDS = (
 LIMITS = {"level": 3.0, "colour": 4.0, "tail": 10.0, "width": 10.0}
 
 
+def ran_with(oracle: str, name: str) -> bool:
+    """Whether the `oracle.stamp` text `oracle` records the switch `name` as on."""
+    lines = [x for x in oracle.splitlines() if x.startswith(f"{name}=")]
+    return bool(lines) and lle_switches.switched_on(lines[0].split("=", 1)[1])
+
+
+def on_bus_tap(row: dict, oracle: str) -> bool:
+    """Whether the run read this program's piano at the SMP layer bus. Decided from the row and
+    the run's stamp, not from the environment of the measuring process."""
+    rotary = ran_with(oracle, "NS4_LLE_TO_ROTARY") and "piano_to_rotary" in row.get(
+        "oracle_limits", []
+    )
+    return fc.piano_only(row) and (rotary or bool(row.get("piano_bus_tap")))
+
+
 def flags_of(row: dict, oracle: str = "") -> str:
     """Flags of an index row; `oracle` is the `oracle.stamp` of the work directory."""
     keys = ("sample_stand_in", "sample_octave", "piano_one_of_two")
     flags = [k for k in keys if row.get(k)]
-    if fc.firmware_piano(row):
-        flags.append("smp_gates_stand_in")
-    elif "piano" in row["engines"] and not fc.piano_only(row):
+    if "piano" in row["engines"] and not fc.piano_only(row) and row.get("piano_bus_tap"):
         flags.append("piano_not_compared")
     if row.get("transpose"):
         flags.append("transpose")
     # settings the oracle cannot render (`oracle_limits` of `lle_census_native`)
     limits = row.get("oracle_limits", [])
 
-    def ran_with(name: str) -> bool:
-        lines = [x for x in oracle.splitlines() if x.startswith(f"{name}=")]
-        return bool(lines) and lle_switches.switched_on(lines[0].split("=", 1)[1])
-
-    if ran_with("NS4_LLE_FX_FIR"):
+    if ran_with(oracle, "NS4_LLE_FX_FIR"):
         # the oracle ran the synth cabinet with all its taps
         limits = [x for x in limits if x != "synth_amp_model"]
-    if ran_with("NS4_LLE_TO_ROTARY") and fc.tapped(row):
+    if ran_with(oracle, "NS4_LLE_TO_ROTARY") and on_bus_tap(row, oracle):
         # the piano bus tap configuration ran the Leslie
         limits = [x for x in limits if x != "piano_to_rotary"]
-    if ran_with("NS4_LLE_PRU_DELAY") and not fc.tapped(row):
+    if ran_with(oracle, "NS4_LLE_PRU_DELAY") and not on_bus_tap(row, oracle):
         # the delay memory ran (the piano bus tap configuration has no PRU path)
         limits = [x for x in limits if x != "delay_full_wet"]
     flags += limits
@@ -82,12 +91,15 @@ def oracle_stamp(work: Path) -> str:
 def measure_row(work: Path, row: dict) -> dict:
     """The CSV row of one index entry (gaps empty when a side is silent or missing)."""
     out = dict.fromkeys(FIELDS, "")
+    stamp = oracle_stamp(work)
+    piano = "piano" if fc.piano_only(row) else "fw"
     out.update(
         slug=row["slug"],
         engines="+".join(row["engines"]),
-        config="piano" if fc.tapped(row) else "fw",
+        # the tap, the post stage piano and everything else each have their own level median
+        config="tap" if on_bus_tap(row, stamp) else piano,
         fx=row.get("fx", ""),
-        flags=flags_of(row, oracle_stamp(work)),
+        flags=flags_of(row, stamp),
     )
     variants = ("wet", "dry")
     oracle, native = {}, {}

@@ -11,7 +11,7 @@ struct Flip {
 
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and summary
 /// tests below pin them.
-const FLIPS: [Flip; 14] = [
+const FLIPS: [Flip; 15] = [
     // Default by D1169; listed so the summary names the opt-out.
     Flip {
         name: "program-transpose",
@@ -73,6 +73,11 @@ const FLIPS: [Flip; 14] = [
         name: "b3-percussion-soft-dry",
         field: |o| &mut o.b3_percussion_soft_dry,
     },
+    // D1883: the ARM's fold of the top partials.
+    Flip {
+        name: "b3-top-fold",
+        field: |o| &mut o.b3_top_fold,
+    },
 ];
 
 impl FirmwareOptions {
@@ -125,7 +130,10 @@ mod tests {
             assert_eq!((on, off), (Some(true), Some(false)));
         }
         let mut e = Stage4Engine::new(48_000.0);
+        old.apply_to(&mut e);
+        assert!(!e.organ_a.b3_top_fold_on() && !e.organ_b.b3_top_fold_on());
         new.apply_to(&mut e);
+        assert!(e.organ_a.b3_top_fold_on() && e.organ_b.b3_top_fold_on());
         assert!(e.firmware_program_transpose);
         for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
             assert!(

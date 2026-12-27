@@ -43,6 +43,9 @@ pub struct BootOpts {
     pub library_layer_second: Option<PianoLayer>,
     /// Do not install the harness's ASSUMED immediate DSP-ready responses.
     pub no_dsp_ready: bool,
+    /// `--keybed`: notes of channel 1 are struck on the modelled keybed, which the firmware's
+    /// own PRU1 program scans (`nord_arm::machine::keybed`), in place of MIDI bytes.
+    pub keybed: bool,
     /// Capture the real EMIFA DSP port writes emitted during `Arm0` boot recall
     /// (`NS4_LLE_BOOT_PORTS=1`, default off).
     pub keep_boot_ports: bool,
@@ -82,6 +85,7 @@ impl BootOpts {
             }
             "--no-dsp-ready" => self.no_dsp_ready = true,
             "--keep-boot-ports" => self.keep_boot_ports = true,
+            "--keybed" => self.keybed = true,
             "--volume" => {
                 let v: u8 = value()?.parse().map_err(|e| format!("--volume: {e}"))?;
                 if v > 127 {
@@ -279,6 +283,8 @@ mod tests {
         assert_eq!(take(&mut o, "--no-dsp-ready", ""), Ok(true));
         assert_eq!(take(&mut o, "--keep-boot-ports", ""), Ok(true));
         assert!(o.keep_boot_ports);
+        assert_eq!(take(&mut o, "--keybed", ""), Ok(true));
+        assert!(o.keybed);
     }
 
     #[test]

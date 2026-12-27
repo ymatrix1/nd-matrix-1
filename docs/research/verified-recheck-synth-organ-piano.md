@@ -25,7 +25,7 @@ Line numbers are those of the commit each table was made at (near `0fefef30` or 
 | Organ | `research/verified-recheck-organ` | merged, #1781 |
 | Piano | `research/verified-recheck-piano` | merged, #1782 |
 | Synth | `research/verified-recheck-synth` | merged, #1786 |
-| B3 value fix | `fix/b3-fw-fold-and-perc` | pushed, no PR: it edits files that #1558, #1595 and #1726 change |
+| B3 value fix | `fix/b3-top-fold-perc` | #1883 (brought onto `main` from `fix/b3-fw-fold-and-perc`, 2026-12-27) |
 
 Held back from the PRs because a PR up to #1726 changes the file: `docs/specs/organ-engine.md`, `docs/specs/piano-engine.md`, `docs/specs/synth-engine.md`, `crates/nord-core/src/synth/voice_pool.rs`. A row marked CHECK FIXED in one of these files is not in a PR; it is on the `-held` branch of its area. PRs opened after the work was done (for example #1745) also touch some edited files.
 
@@ -35,8 +35,8 @@ Held back from the PRs because a PR up to #1726 changes the file: `docs/specs/or
 
 | Finding | Default output | State |
 |---|---|---|
-| B3 percussion is silent on some low and high keys where the ARM writes a weight | changes | fixed on `fix/b3-fw-fold-and-perc` with `--legacy-b3-top-fold` |
-| B3 drawbar partials fold at wheel 88, the ARM at 90 (28 key and footage pairs an octave low) | changes | same branch |
+| B3 percussion is silent on some low and high keys where the ARM writes a weight | changes | fixed in #1883 with `--legacy-b3-top-fold` |
+| B3 drawbar partials fold at wheel 88, the ARM at 90 (28 key and footage pairs an octave low) | changes | same PR |
 | Farfisa stage wrote two key words past the last key the ARM writes (`--farfisa-processor` only) | unchanged | fixed in #1781 |
 | Two piano comments named a wrong word (`level_q23` entry 0, felt upright level) | unchanged | fixed in #1782 |
 
@@ -602,7 +602,7 @@ No row is NOT CHECKED. Limits of what was run:
 4. b3_wheel_law real-file test skipped silently on a load error (fixed). Several goldens never reached the claimed branch (B3 gt, clip, top wheel, mute word, Farfisa row executor); fixed.
 5. tools/arm_bass_alloc_oracle.py --drawbars: the ARM also rewrites on an edit that moves nothing; the Rust port skips it (same words).
 
-#### Follow-up on branch fix/b3-fw-fold-and-perc
+#### Follow-up in #1883 (first on branch fix/b3-fw-fold-and-perc)
 - organ/b3_perc_weights.rs:34 (VALUE WRONG) is fixed: VERIFIED on ring_word, checked by every_key_writes_the_word_the_arm_writes and every_key_sends_the_weight_the_arm_sends; both fail without the fix.
 - organ/b3_keys.rs:38 (fold_wheel) is fixed: VERIFIED TOP_WHEEL = 90, checked by fold_matches_the_arm_positions_of_every_key_and_footage (765 pairs); fails at 88.
 

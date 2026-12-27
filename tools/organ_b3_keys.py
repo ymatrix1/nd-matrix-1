@@ -50,7 +50,10 @@ def f32(bits: str) -> float:
 
 
 def fold_wheel(wheel: int) -> int:
-    """Fold a wheel index into 12..88 by octaves (VERIFIED, keydown-zones.md s6.2)."""
+    """Fold a wheel index into 12..88 by octaves.
+
+    VERIFIED for the 24 captured keys and four footages of this tool (keydown-zones.md s6.2);
+    over all keys and footages the ARM folds at 90 (`b3_keys.rs`, `TOP_WHEEL`)."""
     while wheel < 12:
         wheel += 12
     while wheel > 88:

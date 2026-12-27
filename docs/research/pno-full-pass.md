@@ -79,6 +79,8 @@ C4 E4 G4 with weight 1.0 on oscillators 36, 40, 43 (`DM(0x95E6A)`, `0x95E6E`, `0
 | Pipe bank at the same notes | 0.0060625, 0.0076380, 0.0090828; Vox / Pipe = 0.99434 for all three |
 | Per-oscillator amplitude (unit weight) | 0.0543, 0.0525, 0.0441: falls with pitch (the low pass sections `0.9514`, `0.8348` of [organ-model-paths](organ-model-paths.md) s4 are in the signal path) |
 
+The firmware sends other weights and another level on a key press: [keybed-pru1](keybed-pru1.md) s6 (2026-12-27).
+
 Reading (ASSUMED): the Vox generator tunes its oscillators on the same 12-TET grid as the Pipe bank; the constant 0.99434 (-9.9 cents) is not explained (a different table constant of the Vox generator, or the LFO centre), and the absolute pitch needs the frame rate, still unknown.
 
 ## 5. What the DSP does not do (VERIFIED)

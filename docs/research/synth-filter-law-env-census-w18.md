@@ -40,7 +40,7 @@ The largest losses of `law + env` against D1595 are Mirror Image Pad (1.4), Rich
 
 ## Implications
 
-- No default changes ([D1712](../decisions/D1712-filter-law-and-env-law-stay-opt-in.md)).
+- No default changes ([synth-filter-clip-gap](synth-filter-clip-gap.md), [D1712](../decisions/D1712-filter-law-and-env-law-stay-opt-in.md)).
 
 ## Follow-ups
 
@@ -48,6 +48,8 @@ The largest losses of `law + env` against D1595 are Mirror Image Pad (1.4), Rich
 - Owner: score the 17 clips with that pair (`ns4-fcg1`).
 
 ## Reproduce
+
+Run at `aae1aef4`: `synth_filter_variants.py` has since been turned into the opt-out form.
 
 `DIR` and `BK` as in [synth-quiet-filter-w18](synth-quiet-filter-w18.md); `names.txt` holds the entry names of the rows with `engines` = `synth` in the census CSV.
 

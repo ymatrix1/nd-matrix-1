@@ -20,7 +20,7 @@ from pathlib import Path
 
 import audio_clock
 
-#: Frames of one DSP pass of PNO core 1 (VERIFIED, docs/research/pno-full-pass.md s1).
+#: Frames of one DSP pass of PNO core 1 (EMPIRICAL, docs/research/pno-full-pass.md s1).
 FRAMES_PER_PASS = 2
 #: Position units of one beat after the ARM's `>> 8` (VERIFIED, pump-clock-writer.md s1).
 UNITS_PER_BEAT = 1 << 19

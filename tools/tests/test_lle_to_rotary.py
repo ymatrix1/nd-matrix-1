@@ -17,7 +17,8 @@ def test_the_loop_is_on_by_default(monkeypatch):
 
 def test_opted_out_the_census_is_configured_as_without_the_loop(monkeypatch):
     monkeypatch.setenv(rotary.ENV, "0")
-    assert census.oracle_chips(ROW) == {"SMP": (1,), "FX": (1, 2)}
+    assert set(census.oracle_chips(ROW)) == {"SMP", "PNO", "ORG", "FX"}
+    assert not census.tapped(ROW), "without the loop it plays through the post stage"
     assert rotary.OPTION not in census.oracle_config(ROW, "wet")
     assert not rotary.enabled()
 

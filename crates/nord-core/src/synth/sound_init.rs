@@ -5,6 +5,13 @@
 use super::*;
 
 impl SynthLayer {
+    /// The panel picks a filter type: it also leaves the LP+HP type of a loaded program, which
+    /// `filter_raw3` selects whatever `filter_model` says.
+    pub fn select_filter_model(&mut self, model: FilterModel) {
+        self.filter_model = model;
+        self.filter_raw3 = false;
+    }
+
     /// Resets all parameters except the oscillator mode, waveform, wavetable and loaded sample.
     /// Sounding notes are dropped. Control thread only (rebuilds the layer).
     ///
@@ -33,6 +40,17 @@ impl SynthLayer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_picked_filter_type_leaves_lp_hp() {
+        let mut s = SynthLayer::new(48_000.0);
+        s.filter_raw3 = true;
+        s.select_filter_model(FilterModel::HighPass);
+        assert_eq!(
+            (s.filter_model, s.filter_raw3),
+            (FilterModel::HighPass, false)
+        );
+    }
 
     #[test]
     fn keeps_the_run_switches_and_the_selected_firmware_wave() {

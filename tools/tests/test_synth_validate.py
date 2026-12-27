@@ -168,3 +168,19 @@ def test_ag_extra_pairs_become_ag_synth_keys_and_reject_bare_words():
         sv.parse_ag_extra(["ladder_rate"])
     with pytest.raises(ValueError):
         sv.parse_ag_extra(["=1"])
+
+
+def test_the_part_a_replay_velocity_defaults_to_100_and_reaches_the_render(monkeypatch, tmp_path):
+    base = ["run", "--video", "v", "--backup", "b", "--workdir", str(tmp_path)]
+    assert sv.build_parser().parse_args(base).velocity == 100
+    args = sv.build_parser().parse_args([*base, "--velocity", "64"])
+    seen = []
+    monkeypatch.setattr(sv.ev, "load_spec", lambda _: {"segments": [{"id": "s", "entry": "e"}]})
+    monkeypatch.setattr(sv.ev, "prepare_segment", lambda *a: (tmp_path / "hw", tmp_path / "ev"))
+    monkeypatch.setattr(sv.ev, "note_onsets", lambda *a: [])
+    monkeypatch.setattr(sv.ev, "note_intervals", lambda *a: [])
+    monkeypatch.setattr(sv.ev, "run", seen.append)
+    monkeypatch.setattr(sv, "metrics_row", lambda *a: {})
+    sv.run_part_a({"segment": "s"}, args, [{"label": "x"}])
+    cmd = seen[0]
+    assert cmd[cmd.index("--velocity") + 1] == "64"

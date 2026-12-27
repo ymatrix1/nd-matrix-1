@@ -11,14 +11,15 @@
 //! | TCB order, lowest address first: `CPIIR, CCIIR, CMIIR, CIIIR, OBIIR, OCIIR, OMIIR, OIIIR, IBIIR, ICIIR, IMIIR, IIIIR, IIRCTL2`; the chain pointer names the highest word | EMPIRICAL (HRM table 2-19; the SMP data image ring of 8 descriptors reads consistently this way only; `two_channels_follow_their_own_difference_equations`) |
 //! | Section memory order `b0, b1, -a1, b2, -a2, dk2, dk1`, transposed direct form II, coefficients and states loaded once per enable, index write back after a window | EMPIRICAL (HRM; `coefficients_are_read_once_per_enable_and_states_stay_local`, `indices_are_written_back_and_wrap_in_their_buffer`) |
 //! | `y = b0 x + dk1`, `dk1 = b1 x + a1 y + dk2`, `dk2 = b2 x + a2 y`, each operation rounded to 32 bit float, subnormals flushed | ASSUMED (operation order inside the MAC is not documented) |
-//! | The coefficient load takes `(NBIQUADS + 1) * 7` words and ignores `CCIIR` (the SMP descriptors hold 0x2A = 42 with 12 biquads = 84 words) | ASSUMED (see the research note: a wrap at 42 words would run sections 0..5 twice) |
+//! | The coefficient load takes `(NBIQUADS + 1) * 7` words and ignores `CCIIR` (the SMP descriptors hold 0x2A = 42 with 12 biquads = 84 words) | EMPIRICAL (inferred from the firmware's rows, not from silicon: modes 0x16..0x18 use 8 to 10 sections and only make a usable response with all of them; `smp_iir_compare.py --load-length`, research note s7). Why `CCIIR` holds half is not known |
 //! | `IIR_SS` writes the states back into the `dk2, dk1` words of the coefficient buffer when the run it was set for ends, so a reload keeps them | ASSUMED (HRM: "Saving Updated Dk State in Internal Memory"; the SMP interrupt waits for it before it reloads) |
 //! | A run completes inside the register write (no cycle model) | ASSUMED |
 //!
 //! To upgrade (rows and registers tagged EMPIRICAL): a test against a committed ADI register
 //! file (CCES XML) and, for the layout, a run on the SMP image compared with a capture.
 //!
-//! Opt-in (`Core::enable_iir_accel`, `NS4_LLE_IIR_ACCEL=1`); off by default.
+//! Opt-in in the core (`Core::enable_iir_accel`) and the library (`NS4_LLE_IIR_ACCEL=1`);
+//! `lle_engine_run` turns it on unless `NS4_LLE_IIR_ACCEL=0` (D1768).
 
 use super::Bus;
 

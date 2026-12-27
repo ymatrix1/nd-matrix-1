@@ -23,6 +23,7 @@ This adds what [lle-program-census-384](lle-program-census-384.md) lacked: that 
 |---|---|
 | Note | 60, velocity 100, on at ARM tick 1,500 (62.5 ms), off at 9,500 (396 ms), 14,000 ticks (583 ms) |
 | Native | `lle_census_native`: the default `FirmwareOptions`, at the LLE host rate 43,402.34 Hz |
+| Since D1768 | the census plays pianos through the SMP post stage on the firmware routing; the two piano rows below describe the runs of this note (`--piano-bus-tap` gives that configuration) |
 | Oracle, piano only | assumed routing, chips SMP and FX, `--smp-bus-tap` (unity stand-in, **ASSUMED** level) |
 | Oracle, all others | `--fx-routing firmware --master-clock`, chips PNO, ORG, FX, plus SY for a sample layer; it carries no piano (`Felt Upright` reaches the host with peak 0) |
 | Mixed programs with a piano | compared with the native render without its piano |

@@ -23,7 +23,7 @@ The evidence decides it: the partial takes the percussion word, not the 4' drawb
 | Table | 128 keys x 2 harmonics, one `u32` each, only the low byte non zero | VERIFIED |
 | Unit | `W = 127 * value * 2^-19` | VERIFIED |
 | Check | all 79 captured 2nd and 75 captured 3rd harmonic weights, bit exact, v1.66 and v1.68 | VERIFIED |
-| Window | a word is written only for `0 <= n - 24 [+ 7] <= 78` (keys 24..102 2nd, 21..95 3rd, of 21..108) | VERIFIED (run, D284) |
+| Window | every key 21..108 writes a word at `n - 24 [+ 7]` folded by octaves into `0..=78` (the D284 reading that keys outside the range write none was wrong, [D1883](../decisions/D1883-b3-top-partials-fold-as-the-arm.md)) | VERIFIED (run, v1.66, `tools/arm_organ_perc.py --settle 300`) |
 | Window below key 21 and above 108 | same rule | ASSUMED |
 
 The runtime copy of the row (RAM) was located in the emulator; the image block was then found by searching for the captured values. No literal pointer to it was found, so the link from image block to RAM row rests on the value match (154 of 154).
