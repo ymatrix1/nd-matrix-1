@@ -123,6 +123,14 @@ def refine(target: np.ndarray, partials, bands, steps: int = STEPS):
         band = tensor(heard(np.fft.rfftfreq(w, 1 / rate)))[:, None]
         cell = band * (power[w] + floor[w]) ** 0.2
         weight[w] = cell / cell.sum()
+    # The power of each third octave too: one take's spectrum is jagged, and matching its log bin
+    # by bin alone leaves noise about 2 dB short.
+    thirds = {}
+    for w in WINDOWS[1:]:
+        f = np.fft.rfftfreq(w, 1 / rate)
+        thirds[w] = tensor(
+            [(f >= c * 2 ** (-1 / 6)) & (f < c * 2 ** (1 / 6)) for c in model.BAND_CENTRES]
+        )
     points = np.array(model.BREAKPOINTS)
 
     def envelope(times):
@@ -155,6 +163,11 @@ def refine(target: np.ndarray, partials, bands, steps: int = STEPS):
             apart = 0.5 * torch.abs(torch.log(made + floor[w]) - torch.log(power[w] + floor[w]))
             magnitude = torch.sqrt(power[w] + 1e-12)
             loss = loss + (apart * weight[w]).sum()
+            if w in thirds:
+                pooled, goal = thirds[w] @ made, thirds[w] @ power[w]
+                share = (goal + floor[w]) ** 0.25
+                off = torch.abs(torch.log(pooled + floor[w]) - torch.log(goal + floor[w]))
+                loss = loss + 0.5 * (off * share).sum() / share.sum()
             loss = loss + 0.5 * torch.linalg.norm(
                 torch.sqrt(made + 1e-12) - magnitude
             ) / torch.linalg.norm(magnitude)
@@ -172,10 +185,11 @@ def refine(target: np.ndarray, partials, bands, steps: int = STEPS):
         levels = np.exp(log_level.numpy())
     seen = int((points < n / rate).sum())
     levels = np.where(levels[:, :seen] < SILENT, 1e-7, levels[:, :seen])
-    return tones, [
+    fitted = [
         (centre, tuple(float(min(v, 0.99)) for v in model._extend(row)))
         for (centre, _), row in zip(bands, levels)
     ]
+    return tones, fitted
 
 
 def main(argv=None) -> None:

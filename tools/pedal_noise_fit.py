@@ -17,8 +17,8 @@ docs/research/recording-sources-pedal-harpsichord.md.
     python tools/pedal_noise_fit.py compare demo.wav direct.wav render.wav hard
 
 The two videos play the same samples. The demo's loudest one is distorted there (it had gain
-added), so the hard press takes its tone and level from `direct` and only its long tail from the
-demo, equalised to `direct`. One play of each sound is held out of the fit: `compare` scores a
+added) and its click is weaker, so the hard press is `direct` while its clean stretch lasts, then
+the demo's long tail, equalised to `direct`. One play of each sound is held out of the fit: `compare` scores a
 render on it, and `floor` says how far two real plays are from each other.
 """
 
@@ -180,11 +180,29 @@ def hard_tone(demo, direct, rate: int) -> dict[str, np.ndarray]:
     }
 
 
+def splice(head, tail, rate: int, fade: float = 0.1) -> dict[str, np.ndarray]:
+    """`head` while it lasts, then `tail`, lined up with it, over a crossfade of `fade` seconds.
+    Both channels move by the shift of the mid."""
+    reach = int(0.02 * rate)
+    n = len(head["mid"])
+    d = align(head["mid"], tail["mid"], reach)
+    share = np.clip((np.arange(n) - (n - fade * rate)) / (fade * rate), 0, 1)
+    out = {}
+    for k, v in tail.items():
+        v = np.roll(v, -d) if d >= 0 else np.concatenate([np.zeros(-d), v[:d]])
+        if d > 0:
+            v[-d:] = 0.0
+        out[k] = v.copy()
+        out[k][:n] = head[k] * (1 - share) + v[:n] * share
+    return out
+
+
 def targets(demo, direct, rate: int) -> dict[str, dict[str, np.ndarray]]:
     """Mid and side of every pedal sound, in the units of `direct`."""
     gains = hard_tone(demo, direct, rate)
     hard = clip_at_onset(demo, rate, *DEMO["hard"])
-    out = {"hard": {k: equalise(v, rate, gains[k]) for k, v in hard.items()}}
+    tail = {k: equalise(v, rate, gains[k]) for k, v in hard.items()}
+    out = {"hard": splice(average([clip_at_onset(direct, rate, *e) for e in DIRECT["hard"]], rate), tail, rate)}
     for event in ("medium", "release", "slam", "firm"):
         out[event] = average([clip_at_onset(direct, rate, *e) for e in DIRECT[event]], rate)
     # The soft press is only in the demo.

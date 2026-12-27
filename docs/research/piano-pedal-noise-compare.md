@@ -154,7 +154,7 @@ All numbers are **EMPIRICAL**.
 
 | Sound | Seen or heard | Fitted from |
 |---|---|---|
-| Hard press | `demo` 261.2, 265.4, 284.4 s (meter jumps to full within one frame); `direct` 130.5, 148.9, 150.6 s | tone and level `direct`, tail `demo` equalised to `direct` |
+| Hard press | `demo` 261.2, 265.4, 284.4 s (meter jumps to full within one frame); `direct` 130.5, 148.9, 150.6 s | `direct` 150.58 s for its 0.65 s, then the `demo` tail equalised to `direct` |
 | Firm press | `direct` 148.9 s: a lighter fast press, without the ring at 266 Hz of the hard one | `direct` |
 | Medium press | `direct` 117.9, 119.1, 123.7 s, each about half a second before a release | `direct` |
 | Soft press | `demo` 273.0, 280.0, 289.2 s (slow press, 0.45 to 1.9 s, heard when the pedal arrives) | `demo` |
@@ -191,7 +191,7 @@ python tools/pedal_noise_fit.py compare demo.wav direct.wav render.wav hard
 
 Fitted stretches the narrator talks over (123.69, 126.44 and 130.48 s) are not used. Partials come from the matrix pencil method in seven bands up to 2.1 kHz, three passes on what is left, a joint least-squares fit and stepwise pruning (`tools/pedal_noise_model.py`). No partial may decay slower than 1.5 times the whole sound, so none comes back after the stretch it was fitted on. The noise bands give what the partials leave. The distances are in `tools/pedal_noise_score.py`.
 
-**Refinement** (`tools/pedal_noise_refine.py`, needs PyTorch): every number of the table is then moved by gradient descent until the log magnitude spectra over time (windows of 256, 1024 and 4096 samples at 11,025 Hz, A-weighted) match the fit target. The table keeps its shape and size. On the held-out plays it lowered `ear` for the hard press from 1.8 / 2.8 to 1.6 / 1.6, the medium press from 3.0 / 2.0 to 1.7 / 1.8 and the loud release from 1.9 / 1.8 to 1.0 / 0.8 dB; the quiet release and the soft press moved little.
+**Refinement** (`tools/pedal_noise_refine.py`, needs PyTorch): every number of the table is then moved by gradient descent until the log magnitude spectra over time (windows of 256, 1024 and 4096 samples at 11,025 Hz, A-weighted) match the fit target, with the energy of each third octave as a second term (one take's spectrum is jagged, and matching its log bin by bin leaves noise short). The table keeps its shape and size. The held-out numbers are below.
 
 **Held out** (no fit sees them): hard press `demo` 261.262 s (equalised as the fitted one), medium `direct` 119.05 s, soft `demo` 279.956 s, release `direct` 118.39 s.
 
@@ -214,11 +214,11 @@ The medium and release plays overlap the sound before them, which raises their f
 
 | Sound | `ear` mean, mid / side, dB | Third-octave mean, mid / side, dB |
 |---|---|---|
-| Hard press | 1.3 / 2.8 | 0.8 / 1.8 |
-| Medium press | 1.7 / 1.9 | 1.6 / 1.9 |
-| Loud release | 1.0 / 0.8 | 0.8 / 0.8 |
-| Quiet release | 4.1 / 2.5 | 4.1 / 2.2 |
-| Soft press | 6.4 / 8.5 | 4.4 / 6.2 |
+| Hard press | 0.9 / 3.1 | 0.9 / 1.5 |
+| Medium press | 2.0 / 1.7 | 1.8 / 1.9 |
+| Loud release | 0.9 / 0.9 | 0.8 / 0.9 |
+| Quiet release | 3.6 / 1.3 | 4.1 / 1.4 |
+| Soft press | 6.6 / 8.5 | 4.6 / 6.5 |
 
 The soft press exists only in the demo, whose hiss above 3.2 kHz the model now leaves out; that is most of its number.
 
@@ -228,18 +228,18 @@ The same event times as `direct`, one gain for everything, mid channel:
 
 | Time, s | Event | Level, recording / render, dB | Third-octave mean, dB |
 |---|---|---|---|
-| 117.89 | medium press | -42.8 / -43.5 | 1.0 |
-| 118.39 | quiet release | -38.4 / -36.9 | 4.1 |
-| 119.09 | medium press | -44.8 / -43.4 | 1.0 |
-| 119.58 | quiet release | -37.0 / -37.4 | 3.5 |
-| 148.87 | firm press (fitted on this take) | -34.1 / -34.7 | 0.7 |
-| 149.69 | loud release | -26.7 / -26.5 | 1.4 |
-| 150.58 | hard press | -27.8 / -28.2 | 1.3 |
-| 151.39 | loud release | -28.6 / -28.6 | 2.9 |
+| 117.89 | medium press | -42.8 / -43.4 | 0.9 |
+| 118.39 | quiet release | -38.4 / -36.9 | 3.4 |
+| 119.09 | medium press | -44.8 / -43.5 | 1.1 |
+| 119.58 | quiet release | -37.0 / -37.3 | 3.4 |
+| 148.87 | firm press (fitted on this take) | -34.1 / -34.7 | 0.6 |
+| 149.69 | loud release | -26.7 / -26.5 | 1.2 |
+| 150.58 | hard press (its own start is fitted) | -27.8 / -28.3 | 0.9 |
+| 151.39 | loud release | -28.6 / -28.6 | 2.0 |
 
 The pedal moves of this comparison are 90 ms (medium), 55 ms (firm), a jump (hard and loud release) and 40 ms (quiet release), each ending at the event time.
 
-**The hard press takes its tone from the more open take.** The owner heard the second hard press as "drier" than the recording. The two hard takes of `direct` differ: at 800 to 1600 Hz the render was 7 to 8 dB under the take at 150.58 s and about 5 dB over the one at 148.87 s, because the fit averaged them. The hard press now uses 150.58 s only, and 148.87 s is the firm press.
+**The hard press takes its tone from the more open take.** The owner heard the second hard press as "drier" than the recording. The two hard takes of `direct` differ: at 800 to 1600 Hz the render was 7 to 8 dB under the take at 150.58 s and about 5 dB over the one at 148.87 s, because the fit averaged them. The hard press now uses 150.58 s only, and 148.87 s is the firm press. Its start is that take itself, not the demo equalised: the demo's click is about 8 dB weaker at 1.2 to 3 kHz. After that the render is within 1.3 dB of the take from 40 to 1600 Hz past the first 80 ms, and within 3.2 dB in every band.
 
 **Inaudible it is not claimed to be.** The model has one strength of hard press, and the string lines above 400 Hz are partly noise.
 

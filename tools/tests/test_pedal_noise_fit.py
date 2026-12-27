@@ -81,3 +81,13 @@ def test_the_rust_table_carries_the_numbers_and_a_test():
     assert "(992.1, [0.0010000, " in text
     assert "const BREAKPOINTS: [f32; 7]" in text
     assert "for sound in [HARD_MID, HARD_SIDE]" in text and "#[test]" in text
+
+
+def test_splice_keeps_the_head_and_carries_on_with_the_lined_up_tail():
+    x = np.random.default_rng(4).standard_normal(RATE)
+    head = {"mid": x[: RATE // 2], "side": x[: RATE // 2]}
+    late = np.concatenate([np.zeros(7), x[:-7]])
+    out = fit.splice(head, {"mid": late, "side": late}, RATE)["mid"]
+    assert len(out) == RATE
+    assert np.abs(out[: RATE // 4] - x[: RATE // 4]).max() < 1e-9
+    assert np.corrcoef(out[RATE // 2 : -100], x[RATE // 2 : -100])[0, 1] > 0.99
