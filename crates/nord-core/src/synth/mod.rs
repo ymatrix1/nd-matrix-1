@@ -1037,7 +1037,7 @@ impl SynthLayer {
             fw_ladder_oversample: false,
             fw_osc_pre_filter: false,
             fw_adr_law: false,
-            settled_rates: true,
+            settled_rates: false,
             fw_stage3: true,
             wave_bank: false,
             fw_fm_voice: true,

@@ -32,8 +32,8 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.783316,
-        0.159091,
+        0.775684,
+        0.159017,
         // D1725: the synth layer's reverb runs as often as the firmware calls it (peak 0.755850 to
         // 0.756225, rms 0.157078 to 0.156348).
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
@@ -42,17 +42,21 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
         // D1595 on top of these: the four synth switches.
         // D1764: the organ firmware words (peak and rms unchanged).
-        "b6fbaa15e1a57e9632122d85bf4664b7b7cac2d180e38e2ad4b69d6cbd1c11b3",
+        // Settled envelope rate tables back to opt-in (peak 0.783316 to 0.775684, rms 0.159091
+        // to 0.159017).
+        "d661cb423f7293a8fd72e3059effe0d6de0619257a58dec81ea0fa3150ec060f",
     ),
     (
         "synth",
         768000,
-        0.306639,
-        0.123332,
+        0.294922,
+        0.123135,
         // D1595: the Drive stage runs on the segment's synth layers (also at Drive 0).
         // D1769: firmware sample pitch and loop by default (the sample notes of this segment take
         // the SY pitch table step). Linux x86_64 release.
-        "a3a7d0c2c53550ece5b0ae12a0ee8aba3493d9c62cdc5d19da83157f14e6879a",
+        // Settled envelope rate tables back to opt-in (peak 0.306639 to 0.294922, rms 0.123332
+        // to 0.123135). Linux x86_64 release.
+        "7facd3f3f5609ae3a7d2ec75f181cf6a3dd9004770b11f33b5e83340c4499db7",
     ),
     (
         "organ",
@@ -94,8 +98,9 @@ const FX_WITHOUT_FILE: (f64, f64, &str) = (
 );
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for the output limiter, then for D1595 (the four synth switches), D1769 and D1764.
-const WHOLE: &str = "dab75e16e0a475d4ad640218e5d8ad764a396ef0ef2758e1bf71fa968faa9796";
+/// release for the output limiter, then for D1595 (the four synth switches), D1769, D1764 and the
+/// settled rate tables going back to opt-in.
+const WHOLE: &str = "a76ade8f4a497e92ecd73169212f59ee51232f55bc2c9e1beb2332cf35a1232c";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

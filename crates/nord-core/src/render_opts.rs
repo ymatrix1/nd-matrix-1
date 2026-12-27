@@ -975,8 +975,9 @@ pub struct FirmwareOptions {
     /// EMPIRICAL 0.4 of D22. Opt-in: it fails the 17-clip guard on `synth_leaky`.
     pub synth_noise_row_oracle: bool,
     /// `--synth-settled-rates`: `SynthLayer::settled_rates` (the settled envelope rate tables on the
-    /// default strip chain, D212 / D237). Strip chain only. On by default (D1314a;
-    /// `--legacy-synth-settled-rates`).
+    /// default strip chain, D212 / D237). Strip chain only. Off by default again (it was on from
+    /// D1314a); `--synth-settled-rates` turns it on and `--firmware-all` includes it.
+    /// `--legacy-synth-settled-rates` still parses.
     pub synth_settled_rates: bool,
     /// `--synth-osc-env-morph` / `--legacy-synth-osc-env-morph`: `Stage4Engine::synth_osc_env_morph`
     /// (the Osc Env Amount morph of the synth layers is played and Env To Pitch follows the firmware
@@ -1227,7 +1228,7 @@ impl Default for FirmwareOptions {
             synth_osc_pre_filter: true,
             synth_fw_adr_law: false,
             synth_noise_row_oracle: false,
-            synth_settled_rates: true,
+            synth_settled_rates: false,
             synth_osc_env_morph: true,
             synth_knob_laws: true,
             synth_wave_bank: false,
@@ -4468,10 +4469,15 @@ mod tests {
     #[test]
     fn settled_rates_flag_reaches_every_synth_layer() {
         let o = FirmwareOptions::from_args(&["--synth-settled-rates".into()]).unwrap();
-        assert!(o.synth_settled_rates && o == FirmwareOptions::from_args(&[]).unwrap());
+        assert!(o.synth_settled_rates && o.summary().contains("synth-settled-rates"));
+        let default = FirmwareOptions::from_args(&[]).unwrap();
+        assert!(!default.synth_settled_rates && default.summary() == "defaults");
+        assert!(FirmwareOptions::firmware_all().synth_settled_rates);
+        assert!(!FirmwareOptions::legacy_all().synth_settled_rates);
+        let new = Stage4Engine::new(48_000.0);
+        assert!(!new.synth_a.settled_rates && !new.synth_c.settled_rates);
         let off = FirmwareOptions::from_args(&["--legacy-synth-settled-rates".into()]).unwrap();
         assert!(!off.synth_settled_rates);
-        assert!(off.summary().contains("legacy-synth-settled-rates"));
         let mut e = Stage4Engine::new(48_000.0);
         off.apply_to(&mut e);
         assert!(!e.synth_a.settled_rates && !e.synth_c.settled_rates);
