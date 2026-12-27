@@ -1,0 +1,46 @@
+import numpy as np
+import pedal_noise_model as model
+import pytest
+
+RATE = 8000
+
+
+def decaying(t, partials):
+    return sum(a * 10 ** (-3 * t / d) * np.sin(2 * np.pi * f * t + p) for f, d, a, p in partials)
+
+
+def test_partials_come_back_with_their_phases():
+    want = [(120.0, 1.5, 0.3, 0.7), (430.0, 0.8, 0.2, -1.9)]
+    x = model.synth_partials(want, RATE, RATE)
+    assert np.allclose(x, decaying(np.arange(RATE) / RATE, want))
+    found, rest = model.fit_partials(x, RATE, 2, passes=2, ridge=1e-6)
+    assert np.sum(rest**2) < 1e-3 * np.sum(x**2)
+    for got, expected in zip(found, want):
+        assert got == pytest.approx(expected, rel=0.05)
+
+
+def test_no_partial_comes_back_up_after_the_sound():
+    rng = np.random.default_rng(2)
+    n = RATE // 2
+    x = rng.standard_normal(n) * 10 ** (-3 * np.arange(n) / RATE / 0.5) * 0.05
+    found, _ = model.fit_partials(x, RATE, 20)
+    after = model.synth_partials(found, RATE, 4 * n)[2 * n :]
+    assert np.abs(after).max() < np.abs(x).max()
+
+
+def test_decay_time_reads_the_slope():
+    t = np.arange(2 * RATE) / RATE
+    x = np.sin(2 * np.pi * 200 * t) * 10 ** (-3 * t / 1.5)
+    assert model.decay_time(x, RATE) == pytest.approx(1.5, rel=0.1)
+    assert model.decay_time(np.ones(100), RATE) == 6.0
+
+
+def test_noise_levels_follow_the_sound_and_fall_after_it():
+    n = RATE // 2
+    x = model.synth_noise([(1000.0, (0.1,) * len(model.BREAKPOINTS))], RATE, n)
+    bands = dict(model.fit_noise(x, RATE))
+    assert bands[1000.0][4] == pytest.approx(0.1, rel=0.3)
+    levels = bands[1000.0]
+    assert levels[-1] < levels[-3] * 0.01
+    assert np.sqrt(np.mean(model.synth_noise([(1000.0, levels)], RATE, n) ** 2)) > 0.01
+    assert model.numbers([(1, 1, 1, 1)], [(1000.0, levels)]) == 4 + len(model.BREAKPOINTS)

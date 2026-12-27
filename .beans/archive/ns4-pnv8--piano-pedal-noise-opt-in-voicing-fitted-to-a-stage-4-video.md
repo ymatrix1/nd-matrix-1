@@ -29,4 +29,4 @@ Changing the default sound. Committing the video or its audio.
 
 ## Summary of Changes
 
-`--video-pedal-noise` in piano/pedal_noise/video.rs and video_table.rs (hard, medium and soft press, release, stereo), derived by tools/pedal_noise_fit.py; research note section 5; piano engine spec; D1763. PR #1763.
+`--video-pedal-noise` in piano/pedal_noise/video.rs, video_voice.rs and video_table.rs (four stereo sounds: partials with phase and noise bands over time), derived by tools/pedal_noise_fit.py, pedal_noise_model.py and pedal_noise_score.py; research note section 5; piano engine spec; D1763. PR #1763. The inaudibility bar is not met for the hard and soft presses, so it stays opt-in.

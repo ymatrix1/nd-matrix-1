@@ -9,30 +9,20 @@
 //! `docs/research/piano-pedal-noise-compare.md` s5.
 //!
 //! Each sound has a mid and a side part, so left and right differ as recorded. The pedal's own
-//! mechanics are not modelled. Fixed size: no allocation, lock or I/O.
+//! mechanics are not modelled. A sound is decaying partials with their phases plus noise bands
+//! with a level over time (`voice`), a few hundred numbers, not audio. Fixed size: no allocation, lock or I/O.
 
 #[path = "video_table.rs"]
 mod table;
+#[path = "video_voice.rs"]
+mod voice;
 
-use super::noise::Rng;
-/// Room for the largest table sound.
-const MAX_PARTIALS: usize = 48;
-const MAX_BANDS: usize = 32;
-
-/// One sound of the table, for one of the two channels (mid or side).
-struct Sound {
-    /// Time the sound takes to rise from silence.
-    rise_s: f32,
-    /// `(frequency Hz, time to -60 dB s, amplitude)`.
-    partials: &'static [(f32, f32, f32)],
-    /// `(third-octave centre Hz, RMS at the start, time to -60 dB s)`.
-    bands: &'static [(f32, f32, f32)],
-}
-
-/// Output scale from the recording's units, set so that the hard press has the RMS against a
-/// velocity-80 D3 F3 A3 chord on the factory White Grand that the thud has against the chord of the
-/// phone video. EMPIRICAL, the chord's velocity and notes unknown.
-const VIDEO_LEVEL: f32 = 0.15;
+use voice::{decay, Sound, Voice};
+/// Output scale from the recording's units. EMPIRICAL: between the two readings of the phone
+/// video's thud against its chord on the factory White Grand (a velocity-80 D3 F3 A3, the chord's
+/// velocity and notes unknown): the hard press peaks about 1 dB under it (video 2 dB) and its
+/// 300 ms RMS is about 1.5 dB under the video's.
+const VIDEO_LEVEL: f32 = 0.18;
 
 /// Press travel up to which the hard sound plays alone, at which the medium one does, and from
 /// which the soft one does, with a crossfade between neighbours. EMPIRICAL ends: the meter video's
@@ -48,11 +38,10 @@ const SOFT_PRESS_S: f32 = 0.15;
 const RELEASE_LAW: [(f32, f32); 2] = [(0.08, 0.0), (0.14, -15.0)];
 const RELEASE_SILENT_S: f32 = 0.25;
 
-/// Time to -60 dB of a press once the dampers are back. ASSUMED.
-const DAMPED_T60_S: f32 = 0.25;
-
-/// Q of each of the two band-pass stages of a noise band: together they pass a third octave.
-const STAGE_Q: f32 = 2.78;
+/// Time to -60 dB of a press once the dampers are back. EMPIRICAL: fitted to the 1.5 s after one
+/// hard press and release of the line recording (envelope error 7 dB at 2.5 s, 24 dB or more
+/// under 1.2 s).
+const DAMPED_T60_S: f32 = 2.5;
 
 /// Gains of the hard, medium and soft sound for a press that travelled `travel_s` seconds.
 fn press_gains(travel_s: f32) -> [f32; 3] {
@@ -70,224 +59,6 @@ fn release_gain(travel_s: f32) -> f32 {
     }
     let share = ((travel_s - full_s) / (low_s - full_s)).clamp(0.0, 1.0);
     10.0f32.powf((full_db + share * (low_db - full_db)) / 20.0)
-}
-
-/// Factor per sample that falls 60 dB in `t60_s`.
-fn decay(t60_s: f32, sample_rate: f32) -> f32 {
-    (-6.907_755 / (t60_s * sample_rate)).exp()
-}
-
-/// One decaying sinusoid as a two-pole resonator.
-#[derive(Debug, Clone, Copy, Default)]
-struct Partial {
-    cos: f32,
-    free: f32,
-    a1: f32,
-    a2: f32,
-    drive: f32,
-    y1: f32,
-    y2: f32,
-}
-
-impl Partial {
-    fn set_radius(&mut self, r: f32) {
-        self.a1 = 2.0 * r * self.cos;
-        self.a2 = -r * r;
-    }
-}
-
-/// Two equal band-pass biquads (0 dB at the centre).
-#[derive(Debug, Clone, Copy, Default)]
-struct Pass {
-    b0: f32,
-    a1: f32,
-    a2: f32,
-    s: [[f32; 2]; 2],
-}
-
-impl Pass {
-    fn new(hz: f32, sample_rate: f32) -> Self {
-        let w = std::f32::consts::TAU * hz.min(0.45 * sample_rate) / sample_rate;
-        let alpha = w.sin() / (2.0 * STAGE_Q);
-        let a0 = 1.0 + alpha;
-        Self {
-            b0: alpha / a0,
-            a1: -2.0 * w.cos() / a0,
-            a2: (1.0 - alpha) / a0,
-            s: [[0.0; 2]; 2],
-        }
-    }
-
-    #[inline]
-    fn process(&mut self, mut x: f32) -> f32 {
-        for s in &mut self.s {
-            let y = self.b0 * x + s[0];
-            s[0] = s[1] - self.a1 * y;
-            s[1] = -self.b0 * x - self.a2 * y;
-            x = y;
-        }
-        x
-    }
-
-    /// Sum of the squared impulse response: the share of white noise power that passes.
-    fn energy(mut self, hz: f32, sample_rate: f32) -> f32 {
-        let frames = (40.0 * sample_rate / hz) as usize;
-        (0..frames)
-            .map(|i| self.process(if i == 0 { 1.0 } else { 0.0 }))
-            .map(|y| y * y)
-            .sum()
-    }
-}
-
-/// One noise band of a sound.
-#[derive(Debug, Clone, Copy)]
-struct Band {
-    rng: Rng,
-    pass: Pass,
-    /// Level of the white noise that gives the table's RMS out of the filter.
-    feed: f32,
-    decay: f32,
-    level: f32,
-}
-
-/// The resonators and noise bands that play one [`Sound`].
-#[derive(Debug, Clone)]
-struct Voice {
-    partials: [Partial; MAX_PARTIALS],
-    partial_count: usize,
-    bands: [Band; MAX_BANDS],
-    band_count: usize,
-    rise: f32,
-    ramp: f32,
-    /// Extra decay of the noise while the dampers are down.
-    damping: f32,
-    awake: bool,
-}
-
-impl Voice {
-    fn new(sound: &Sound, sample_rate: f32, seed: u32) -> Self {
-        let mut partials = [Partial::default(); MAX_PARTIALS];
-        for (i, (p, &(hz, t60, amp))) in partials.iter_mut().zip(sound.partials).enumerate() {
-            let w = std::f32::consts::TAU * hz.min(0.45 * sample_rate) / sample_rate;
-            let r = decay(t60, sample_rate);
-            // Every second partial inverted, as in the fit.
-            let sign = if i % 2 == 0 { 1.0 } else { -1.0 };
-            *p = Partial {
-                cos: w.cos(),
-                free: r,
-                drive: sign * amp * r * w.sin(),
-                ..Partial::default()
-            };
-            p.set_radius(r);
-        }
-        let silent = Band {
-            rng: Rng::new(seed),
-            pass: Pass::default(),
-            feed: 0.0,
-            decay: 0.0,
-            level: 0.0,
-        };
-        let mut bands = [silent; MAX_BANDS];
-        for (i, (b, &(hz, rms, t60))) in bands.iter_mut().zip(sound.bands).enumerate() {
-            let pass = Pass::new(hz, sample_rate);
-            *b = Band {
-                rng: Rng::new(seed.wrapping_add((i as u32 + 1).wrapping_mul(0x9E37_79B9))),
-                pass,
-                // Uniform noise in [-1, 1] has a mean square of 1/3.
-                feed: rms * (3.0 / pass.energy(hz, sample_rate)).sqrt(),
-                decay: decay(t60, sample_rate),
-                level: 0.0,
-            };
-        }
-        Self {
-            partials,
-            partial_count: sound.partials.len().min(MAX_PARTIALS),
-            bands,
-            band_count: sound.bands.len().min(MAX_BANDS),
-            rise: 1.0 / (sound.rise_s * sample_rate).max(1.0),
-            ramp: 0.0,
-            damping: 1.0,
-            awake: false,
-        }
-    }
-
-    fn silence(&mut self) {
-        if !self.awake {
-            return;
-        }
-        for p in &mut self.partials {
-            p.y1 = 0.0;
-            p.y2 = 0.0;
-        }
-        for b in &mut self.bands {
-            b.pass.s = [[0.0; 2]; 2];
-            b.level = 0.0;
-        }
-        self.awake = false;
-    }
-
-    fn strike(&mut self, gain: f32) {
-        if gain <= 0.0 {
-            return;
-        }
-        // A voice still ringing keeps its level: only a fresh one rises.
-        if !self.awake {
-            self.ramp = 0.0;
-        }
-        self.damping = 1.0;
-        for p in &mut self.partials[..self.partial_count] {
-            p.set_radius(p.free);
-            // An impulse into the resonator.
-            let y = p.a1 * p.y1 + p.a2 * p.y2 + p.drive * gain;
-            p.y2 = p.y1;
-            p.y1 = y;
-        }
-        for b in &mut self.bands[..self.band_count] {
-            b.level = gain;
-        }
-        self.awake = true;
-    }
-
-    fn damp(&mut self, damping: f32) {
-        self.damping = damping;
-        for p in &mut self.partials[..self.partial_count] {
-            p.set_radius(p.free.min(damping));
-        }
-    }
-
-    #[inline]
-    fn next(&mut self, noise_scale: f32) -> f32 {
-        if !self.awake {
-            return 0.0;
-        }
-        let mut y = 0.0f32;
-        let mut ringing = false;
-        for p in &mut self.partials[..self.partial_count] {
-            y += p.y1;
-            let mut next = p.a1 * p.y1 + p.a2 * p.y2;
-            if next.abs() < 1e-12 {
-                next = 0.0;
-            }
-            p.y2 = p.y1;
-            p.y1 = next;
-            ringing |= p.y1.abs() > 1e-6 || p.y2.abs() > 1e-6;
-        }
-        for b in &mut self.bands[..self.band_count] {
-            if b.level > 0.0 {
-                let white = b.rng.bipolar() * noise_scale;
-                y += b.pass.process(white * b.feed * b.level);
-                b.level *= b.decay * self.damping;
-                if b.level < 1e-4 {
-                    b.level = 0.0;
-                } else {
-                    ringing = true;
-                }
-            }
-        }
-        self.ramp = (self.ramp + self.rise).min(1.0);
-        self.awake = ringing;
-        y * self.ramp
-    }
 }
 
 /// Order of the sounds in [`Video::voices`].
@@ -318,7 +89,7 @@ impl Video {
             std::array::from_fn(|side| {
                 let word = (2 * event + side + 1) as u32;
                 let seed = seed.wrapping_add(word.wrapping_mul(0x6C07_8965));
-                Voice::new(sounds[event][side], sample_rate, seed)
+                Voice::new(sounds[event][side], table::BREAKPOINTS, sample_rate, seed)
             })
         });
         Self {
@@ -328,7 +99,7 @@ impl Video {
     }
 
     pub(super) fn sounding(&self) -> bool {
-        self.voices.iter().flatten().any(|v| v.awake)
+        self.voices.iter().flatten().any(Voice::awake)
     }
 
     /// Stops all sound at once.
@@ -426,43 +197,52 @@ mod tests {
     }
 
     #[test]
-    fn the_sounds_are_stereo_and_rise_from_silence() {
+    fn the_sounds_are_stereo_and_start_small() {
         for out in [pressed(0.0), pressed(1.0), released(0.0)] {
             let differ = out.iter().filter(|[l, r]| l != r).count();
             assert!(differ > out.len() / 4);
-            assert!(peak(&out[..24]) < 0.3 * peak(&out));
+            assert!(peak(&out[..24]) < 0.3 * peak(&out), "no click");
         }
     }
 
-    /// The recorded hard press falls about 14 dB in the second after its attack.
+    /// The recorded hard press holds for about a second, then falls.
     #[test]
     fn the_hard_press_rings() {
         let out = pressed(0.0);
-        let fall = db_rms(&out[48_000..52_800]) - db_rms(&out[2_400..7_200]);
-        assert!((-20.0..-4.0).contains(&fall), "{fall}");
+        let fall = db_rms(&out[67_200..72_000]) - db_rms(&out[..4800]);
+        assert!((-20.0..-6.0).contains(&fall), "{fall}");
     }
 
     #[test]
-    fn noise_bands_come_out_at_the_table_level() {
-        let hz = 1000.0;
-        let pass = Pass::new(hz, FS);
-        let feed = 0.5 * (3.0 / pass.energy(hz, FS)).sqrt();
-        let (mut band, mut rng) = (pass, Rng::new(5));
-        let out: Vec<[f32; 2]> = (0..96_000)
-            .map(|_| [band.process(rng.bipolar() * feed); 2])
-            .collect();
-        assert!((db_rms(&out) - 20.0 * 0.5f32.log10()).abs() < 0.7);
+    fn a_release_damps_the_ring_of_a_press() {
+        let level = |release: bool| {
+            let mut v = Video::new(FS, 7);
+            v.press(0.0);
+            render(&mut v, 4800);
+            if release {
+                v.release(1.0);
+            }
+            db_rms(&render(&mut v, 96_000)[72_000..])
+        };
+        assert!(level(true) < level(false) - 10.0);
     }
 
+    /// No sound comes back up after the stretch it was fitted on.
     #[test]
-    fn a_release_ends_the_ring_of_a_press() {
-        let mut v = Video::new(FS, 7);
-        v.press(0.0);
-        let thud = db_rms(&render(&mut v, 4800));
-        v.release(1.0);
-        let after = render(&mut v, 48_000);
-        assert!(db_rms(&after[14_400..19_200]) < thud - 45.0);
-        assert!(!v.sounding());
+    fn every_sound_dies_away() {
+        for travel in [0.0, MEDIUM_PRESS_S, 1.0] {
+            let out = {
+                let mut v = Video::new(FS, 7);
+                v.press(travel);
+                render(&mut v, 6 * 48_000)
+            };
+            let early = db_rms(&out[..24_000]);
+            for second in out[48_000..].chunks(48_000) {
+                assert!(db_rms(second) < early - 3.0, "travel {travel}");
+            }
+        }
+        let out = released(0.0);
+        assert!(db_rms(&out[19_200..]) < db_rms(&out[..19_200]) - 10.0);
     }
 
     #[test]
@@ -470,7 +250,7 @@ mod tests {
         let run = || {
             let mut v = Video::new(FS, 3);
             v.press(0.0);
-            let out = render(&mut v, 40 * 48_000);
+            let out = render(&mut v, 45 * 48_000);
             (out, v.sounding())
         };
         let (out, sounding) = run();
@@ -495,8 +275,8 @@ mod tests {
             &table::RELEASE_MID,
             &table::RELEASE_SIDE,
         ] {
-            assert!(sound.partials.len() <= MAX_PARTIALS && sound.bands.len() <= MAX_BANDS);
-            assert!((0.0..0.2).contains(&sound.rise_s));
+            assert!(sound.partials.len() <= voice::MAX_PARTIALS);
+            assert!(sound.bands.len() <= voice::MAX_BANDS);
         }
     }
 }

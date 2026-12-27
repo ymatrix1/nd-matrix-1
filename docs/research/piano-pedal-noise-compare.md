@@ -165,6 +165,10 @@ All numbers are **EMPIRICAL**.
 - The narrator of `direct` (116 to 147 s, read from its captions) says there are two noises, down and release, and that a hard press brings more resonance than a soft one. A forum report also speaks of two sounds ([piano-pedal-noise-resonance](piano-pedal-noise-resonance.md), topic 26511). The waveforms of hard, medium, soft and release differ (cross-correlation of the hard press against soft 0.26); whether some are one recording filtered or re-pitched by velocity is **not decided**.
 - The soft sound's lines (130, 261, 276 Hz) are the strongest in the foot presses of the phone video.
 
+### Model
+
+Each sound is, for mid and side separately: 96 partials `(Hz, time to -60 dB, amplitude, phase)` (48 for side) and 26 third-octave noise bands from 50 Hz to 16 kHz with a level at 0, 0.02, 0.06, 0.15, 0.4, 1 and 3 s. That is 566 + 374 = 940 numbers a sound. No waveform or sample is kept.
+
 ### Method
 
 ```bash
@@ -172,28 +176,52 @@ ffmpeg -i audio.m4a -vn -ar 44100 -c:a pcm_s16le demo.wav
 ffmpeg -i audio.webm -vn -ar 44100 -c:a pcm_s16le direct.wav
 python tools/pedal_noise_fit.py fit demo.wav direct.wav --rust crates/nord-core/src/piano/pedal_noise/video_table.rs
 cargo fmt --all
+python tools/pedal_noise_fit.py floor demo.wav direct.wav
 ns4 render-patch "Program/Bank A/White Grand.ns4p" --backup BANK.ns4b --note 0 --velocity 1 --cc 64:127@24000 --frames 144000 --video-pedal-noise --wav render.wav
 python tools/pedal_noise_fit.py compare demo.wav direct.wav render.wav hard
 ```
 
 `--note 0` keeps the render free of notes. The other renders: medium, an 11-step CC64 ramp 480 frames apart from frame 24000 (`--from 0.55`); soft, 16 steps 1600 frames apart (`--from 0.99`); release, CC64 127 at 24000 and 0 at 480000 (`--from 9.99`).
 
-For each sound and for mid and side separately: repeated plays are lined up and averaged; frequencies and decay times come from the matrix pencil method, levels from a non-negative fit of partials and third-octave noise bands to two power spectrograms (93 ms and 23 ms windows, for pitch and attack). The engine's render loses 1 to 13 dB against the model per third octave (most above 4 kHz); the targets are raised by that first (`CHAIN_LOSS_DB`). No phase and no sample data is kept.
+Partials come from the matrix pencil method in seven bands up to 2.1 kHz, three passes on what is left, a joint least-squares fit and stepwise pruning (`tools/pedal_noise_model.py`). No partial may decay slower than 1.5 times the whole sound, so none comes back after the stretch it was fitted on. The noise bands are what the partials leave. The distances are in `tools/pedal_noise_score.py`.
 
-### Result: renders against the recordings
+**Held out** (no fit sees them): hard press `demo` 261.262 s (equalised as the fitted one), medium `direct` 119.05 s, soft `demo` 279.956 s, release `direct` 118.39 s.
 
-| Sound | Mean third-octave error, mid / side, dB | Side against mid, recording / render, dB | Level against the other sounds, dB |
-|---|---|---|---:|
-| Hard press | 2.5 / 2.4 | -10.8 / -11.3 | 0.0 |
-| Medium press | 2.2 / 2.6 | -11.6 / -10.7 | -1.6 |
-| Soft press | 2.5 / 3.3 | -6.0 / -5.6 | -0.4 |
-| Release | 2.2 / 3.5 | -13.4 / -12.9 | -0.5 |
+### Floor: one real play against another
 
-The last column is how far each render's level is from the recordings' ratio to the hard press. The first fit, from the demo alone, had neither the medium press nor the hard press's low end.
+| Sound | Third-octave mean, mid / side, dB | STFT distance, mid / side, dB | Waveform residual, mid / side, dB |
+|---|---|---|---|
+| Hard press | 0.1 / 0.2 | 0.8 / 1.6 | -28.7 / -23.0 |
+| Medium press | 1.5 / 1.5 | 3.4 / 5.2 | -11.7 / -6.8 |
+| Soft press | 0.1 / 0.3 | 4.2 / 4.9 | -14.9 / -9.4 |
+| Release | 5.7 / 1.4 | 3.0 / 4.3 | -14.5 / -9.8 |
 
-Peak over RMS, recording / render, dB: hard 17.9 / 20.4, medium 13.4 / 13.5, soft 13.9 / 15.6, release 12.9 / 13.3. Largest misses: the hard press is up to 4 dB louder than the recording from 0.05 to 0.2 s, and envelopes elsewhere are mostly within 5 dB. More partials, bands, steps or a second time resolution no longer lower the mean error below about 2.5 dB.
+The medium and release plays overlap the sound before them, which raises their floor.
 
-Against a velocity-80 D3 F3 A3 chord in the model: the hard press has a 300 ms RMS of about -12.5 dB (phone video -12.6) and peaks about 2 dB over the chord (video 2 dB under: the model's attack is sharper); soft press about 26 dB under the hard one, medium about 18 dB under, release about 6 dB under.
+### Result: the engine's render against the held play
+
+| Sound | Third-octave mean (max), mid | side | Envelope 0-100 ms / rest, mid, dB | STFT, mid / side | Residual, mid / side |
+|---|---|---|---|---|---|
+| Hard press | 1.2 (6.2) | 1.6 (6.4) | 0.7 / 1.0 | 5.1 / 6.4 | -13.0 / -6.1 |
+| Medium press | 1.7 (10.2) | 2.2 (9.8) | 0.3 / 1.2 | 5.5 / 6.2 | -11.8 / -3.5 |
+| Soft press | 0.7 (3.8) | 0.8 (2.8) | 1.5 / 0.7 | 5.7 / 5.8 | -3.9 / 0.4 |
+| Release | 2.8 (9.4) | 1.2 (6.3) | 0.4 / 0.8 | 4.0 / 5.6 | -16.8 / -7.0 |
+
+The renders are level matched (one gain within 0.3 dB for hard, medium and soft; the held release is 3.5 dB louder than the fitted ones). The voicing before this one (partials without phase, fitted on powers only) was 2.2 to 3.5 dB in third octaves.
+
+**The floor is not reached.** Medium press and release are at or near it. The hard press is about 1 dB and the soft press about 0.6 dB from a floor of 0.1 to 0.3 dB, and the hard press's waveform is 16 dB further off than a second real play. What is left:
+
+- The part that is noise (above about 2 kHz, and most of the soft press) is new noise with the right level per third octave and time. It cannot equal one recorded play without storing that play.
+- The hard press's low ring holds more partials than the budget. About 1000 partials a sound reached 0.2 to 0.3 dB in a prototype; that is some 4000 numbers, close to a re-encoding of the instrument's sample, and was not used (D20, D128).
+- Side channels are weaker than mid: fewer partials and more noise.
+
+So the voicing is **not claimed inaudible**, and it is not the default.
+
+### After a release
+
+One hard press with its release (`direct` 150.58 to 153.0 s) set the damping of a press: t60 2.5 s. The envelope from 0.3 s after the release is 7 dB off at 2.5 s and 24 dB or more at 1.2 s or less (EMPIRICAL, one sequence).
+
+Against a velocity-80 D3 F3 A3 chord in the model: hard press peak about -1 dB (phone video -2.0), medium about 21 dB under it, soft about 30 dB under by peak, release about 10 dB under by peak.
 
 ### Limits
 
@@ -202,10 +230,10 @@ Against a velocity-80 D3 F3 A3 chord in the model: the hard press has a 300 ms R
 - **The pedal travel of the medium press is ASSUMED** (90 ms, between hard and soft): `direct` does not show the pedal.
 - A few takes of each sound. Two piano sounds at most; whether the pedal samples differ by piano is not known.
 - A switch pedal sends a jump, so with this voicing every press is the hard one and every release the loud one.
-- The blend between neighbouring presses, and the 0.25 s damping of a press on release, are ASSUMED.
+- The blend between neighbouring presses is ASSUMED.
 - Louder releases than the fitted one, over a ringing hard press (`direct` 149.7 and 151.4 s), are not modelled.
 
 ### Follow-ups
 
 1. The owner compares the listening render and chooses.
-2. A line recording of the owner's Stage 4 with the pedal in view (or CC64 logged over MIDI), a chord at a known velocity, would settle the travel of each sound and the level.
+2. A line recording of the owner's Stage 4 with no speech and the pedal in view (or CC64 logged over MIDI), a chord at a known velocity, would settle the travel of each sound and the level.
