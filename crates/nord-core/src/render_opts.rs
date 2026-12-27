@@ -701,7 +701,8 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-fx1`: the piano layers take the FX core 1 bus words `1.14 x 2.5` behind
     /// the receiver chain, which it turns on (`render_opts_piano_fx1`; default since D1486).
     pub piano_fx1: bool,
-    /// `--piano-fx1-front` (D1621, default off): the FX1 bus word in front of the insert effects.
+    /// `--piano-fx1-front` (D1621, on by default): the FX1 bus word in front of the insert
+    /// effects. `--legacy-piano-fx1-front` and `--legacy-all` put it behind the rack.
     pub piano_fx1_front: bool,
     /// `--piano-smp-ring`: `PianoLayer::smp_ring_scale`, the SMP ring float scale (OQ20 measurement
     /// mode, see `render_opts_piano_ring`; opt-in).
@@ -1146,7 +1147,7 @@ impl Default for FirmwareOptions {
             salamander_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: true,
-            piano_fx1_front: false,
+            piano_fx1_front: true,
             piano_smp_ring: false,
             sample_loop_fw: true,
             sample_string_release: false,
@@ -1469,7 +1470,7 @@ impl FirmwareOptions {
             salamander_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: true,
-            piano_fx1_front: false,
+            piano_fx1_front: true,
             piano_smp_ring: false,
             sample_loop_fw: true,
             sample_string_release: false,
@@ -3274,9 +3275,6 @@ impl FirmwareOptions {
         }
         if !self.leslie_rotor_period {
             parts.push("legacy-leslie-rotor-period".into());
-        }
-        if self.piano_fx1_front {
-            parts.push("piano-fx1-front".into());
         }
         if !self.output_limiter {
             parts.push("legacy-output-limiter".into());

@@ -22,9 +22,9 @@ impl Stage4Engine {
     /// FX1 bus gain of layer `i`: `1.0`, except with `--firmware-piano-fx1` on a piano layer that
     /// [`crate::piano::PianoLayer::takes_fx1_bus_word`]. It multiplies the whole layer, the
     /// engine's pedal noise included (the hardware's noise is a sample on the same bus; the native
-    /// level of it is not matched). ASSUMED placement by default: behind the rack, next to the
-    /// fader. EMPIRICAL placement with `--piano-fx1-front`: on the rack input (D1621, envelope
-    /// wah open).
+    /// level of it is not matched). EMPIRICAL placement by default: on the rack input (D1621,
+    /// envelope wah open). `--legacy-piano-fx1-front` keeps the ASSUMED placement behind the
+    /// rack, next to the fader.
     pub(super) fn layer_bus_gain(&self, i: usize) -> f32 {
         let on_bus = match i {
             2 => self.piano_a.takes_fx1_bus_word(),

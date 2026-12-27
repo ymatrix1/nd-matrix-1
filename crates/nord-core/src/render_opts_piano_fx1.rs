@@ -37,15 +37,24 @@ mod tests {
     }
 
     #[test]
-    fn the_front_placement_is_opt_in() {
-        assert!(!FirmwareOptions::default().piano_fx1_front);
-        let on = FirmwareOptions::from_args(&["--piano-fx1-front".to_string()]).unwrap();
-        assert!(on.piano_fx1_front && on.summary().contains("piano-fx1-front"));
-        let mut e = Stage4Engine::new(48_000.0);
-        on.apply_to(&mut e);
-        assert!(e.piano_fx1_front);
-        FirmwareOptions::default().apply_exact(&mut e);
-        assert!(!e.piano_fx1_front);
+    fn the_front_placement_is_the_default_and_has_an_opt_out() {
+        assert!(FirmwareOptions::default().piano_fx1_front);
+        assert!(FirmwareOptions::firmware_all().piano_fx1_front);
+        assert!(Stage4Engine::new(48_000.0).piano_fx1_front);
+        assert_eq!(
+            FirmwareOptions::from_args(&[]).unwrap().summary(),
+            "defaults"
+        );
+        for flag in ["--legacy-piano-fx1-front", "--legacy-all"] {
+            let off = FirmwareOptions::from_args(&[flag.to_string()]).unwrap();
+            assert!(!off.piano_fx1_front, "{flag}");
+            assert!(off.summary().contains("legacy-piano-fx1-front"), "{flag}");
+            let mut e = Stage4Engine::new(48_000.0);
+            off.apply_to(&mut e);
+            assert!(!e.piano_fx1_front, "{flag}");
+            FirmwareOptions::default().apply_exact(&mut e);
+            assert!(e.piano_fx1_front, "{flag}");
+        }
     }
 
     #[test]

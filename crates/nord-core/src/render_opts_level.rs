@@ -9,6 +9,8 @@ use crate::render_opts::FirmwareOptions;
 
 /// ASSUMED: project defined spellings (no hardware counterpart), pinned by the tests below.
 const PIANO_FX1_OPT_OUT: &str = "--legacy-piano-fx1";
+/// ASSUMED: see [`PIANO_FX1_OPT_OUT`].
+const PIANO_FX1_FRONT_OPT_OUT: &str = "--legacy-piano-fx1-front";
 /// ASSUMED: see [`PIANO_FX1_OPT_OUT`]. `--organ-level default` does the same.
 const ORGAN_LEVEL_OPT_OUT: &str = "--legacy-organ-level";
 /// ASSUMED: see [`PIANO_FX1_OPT_OUT`].
@@ -23,6 +25,9 @@ impl FirmwareOptions {
         let has = |name: &str| args.iter().any(|a| a == name);
         if has(PIANO_FX1_OPT_OUT) {
             self.piano_fx1 = false;
+        }
+        if has(PIANO_FX1_FRONT_OPT_OUT) {
+            self.piano_fx1_front = false;
         }
         if has(ORGAN_LEVEL_OPT_OUT) {
             self.organ_level = OutputLevel::ModelDefault;
@@ -44,6 +49,7 @@ pub(crate) fn summarize(opts: &FirmwareOptions, parts: &mut Vec<String>) {
         }
     };
     off(opts.piano_fx1, PIANO_FX1_OPT_OUT);
+    off(opts.piano_fx1_front, PIANO_FX1_FRONT_OPT_OUT);
     off(opts.pipe_velocity, PIPE_VELOCITY_OPT_OUT);
     off(opts.b3_chain_swell, B3_SWELL_OPT_OUT);
     match opts.organ_level {

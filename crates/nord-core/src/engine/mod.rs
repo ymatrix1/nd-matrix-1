@@ -301,8 +301,8 @@ pub struct Stage4Engine {
     /// Default since D1486 (`--legacy-piano-fx1`): a piano layer on the receiver chain also takes the FX core
     /// 1 bus words of its SMP pair (`level_chain::piano_fx1_bus_gain`).
     pub firmware_piano_fx1: bool,
-    /// `--piano-fx1-front` (D1621, default off): the FX1 bus word on the input of a piano layer's
-    /// rack instead of behind it.
+    /// On by default (`--legacy-piano-fx1-front` opts out): the FX1 bus word on the input of a
+    /// piano layer's rack instead of behind it (D1621).
     pub piano_fx1_front: bool,
     /// The firmware Leslie of Organ A, Organ B and the `TO ROTARY` bus while it is switched off,
     /// or built ahead of time, so
@@ -477,7 +477,7 @@ impl Stage4Engine {
             firmware_midi_cc: true,
             synth_layer_law: true,
             firmware_piano_fx1: true,
-            piano_fx1_front: false,
+            piano_fx1_front: true,
             leslie_parked: [None, None, None],
             organ_octave_limit: true,
             piano_octave_limit: true,

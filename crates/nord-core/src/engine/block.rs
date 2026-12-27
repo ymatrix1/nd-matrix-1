@@ -143,7 +143,7 @@ impl Stage4Engine {
     }
 
     /// Gain of layer `i` that the firmware applies in front of its delay: the level law on the
-    /// organ units, the FX1 bus word on a piano bus (`1.0` with `--piano-fx1-front`, where it is
+    /// organ units, the FX1 bus word on a piano bus (`1.0` by default (front placement), where it is
     /// already on the rack input); `1.0` on a synth unit, whose fader is behind the delay. With
     /// `FirmwareFx::delay_bus_scale` the rack applies it and the mix does not.
     fn pre_delay_gain(&self, i: usize, ctrl: &MorphControllers) -> f32 {
@@ -167,7 +167,7 @@ impl Stage4Engine {
         let bus: [f32; 7] =
             std::array::from_fn(|i| if front { self.layer_bus_gain(i) } else { 1.0 });
         let BlockScratch { layers, wet_share } = &mut *self.block;
-        // `--piano-fx1-front`: the FX1 bus word of a piano layer is in front of its insert effects,
+        // Default (D1621): the FX1 bus word of a piano layer is in front of its insert effects,
         // so the amp and compressor stages hear it (D1621).
         for (io, gain) in layers.iter_mut().zip(bus) {
             if gain != 1.0 {

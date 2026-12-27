@@ -97,6 +97,7 @@ fn a_block_hands_each_rack_the_gain_the_firmware_has_before_its_delay() {
     for (i, level) in e.layer_levels.iter_mut().enumerate() {
         *level = MorphParameter::new(if i == 1 { 0.25 } else { 0.5 });
     }
+    e.piano_fx1_front = false;
     e.render_frames(16, |_, _| {});
     let got: Vec<f32> = e.fx_chains.iter().map(|c| c.pre_delay_gain).collect();
     // organ A and B: their level law; piano B: the FX1 bus word; the rest: nothing
@@ -104,7 +105,7 @@ fn a_block_hands_each_rack_the_gain_the_firmware_has_before_its_delay() {
     assert_eq!(got[1], e.organ_b.level_law().layer_gain(0.25));
     assert_eq!(got[3], crate::level_chain::piano_fx1_bus_gain());
     assert_eq!([got[2], got[4], got[5], got[6]], [1.0; 4]);
-    // `--piano-fx1-front`: the piano word is on the rack input instead
+    // the default front placement: the piano word is on the rack input instead
     e.piano_fx1_front = true;
     e.render_frames(16, |_, _| {});
     assert_eq!(e.fx_chains[3].pre_delay_gain, 1.0);
