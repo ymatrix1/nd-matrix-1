@@ -1,7 +1,8 @@
 //! Dual data moves of [`Core`]: Types 1a and 1b, a data-memory access and a program-memory access
 //! in one instruction, 1a with a compute in parallel.
 //!
-//! Layout (ISA bit numbers), VERIFIED against ADI's `elfdump` on 587 instructions of the DSP
+//! Layout (ISA bit numbers), EMPIRICAL (restore VERIFIED with a committed listing and a test), from
+//! ADI's `elfdump` on 587 instructions of the DSP
 //! images (docs 5.34): bit 44 DM direction (1 = store), 43..41 DM index (DAG1), 40..38 DM modify,
 //! bit 37 PM direction, 36..33 DM data register, 32..30 PM index (`I8..I15`), 29..27 PM modify
 //! (`M8..M15`), 26..23 PM data register, 22..0 compute (Type 1a only). Both accesses use the

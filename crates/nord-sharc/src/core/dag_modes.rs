@@ -63,7 +63,8 @@ impl Core {
     /// + L)` is empty, and a step of zero or more that ends above `B + L`, or a negative step that
     /// ends below `B`, sets CB7S / CB15S. The ADSP-21489 simulator sets nothing here (its census
     /// agreed with the model, `L = 0` there is a plain linear index).
-    /// VERIFIED (ADSP-21571, `assumed_probe.py --group modify`, 120 cases): the two equality cases,
+    /// EMPIRICAL (ADSP-21571, `assumed_probe.py --group modify`, 120 cases; restore VERIFIED by
+    /// re-running it with CCES and replaying its committed output): the two equality cases,
     /// the end landing exactly on `B + L = B` (`new == B` counts as over for a step of zero or more
     /// and as inside for a negative step). Pinned by
     /// `length_zero_boundary_cases_follow_the_model_rule`.
@@ -87,8 +88,8 @@ impl Core {
     /// - VERIFIED for the register form (ADSP-21571 simulator, group `mod` of `plus_probe_gen1.py`,
     ///   replayed from `plus_probe_cases.txt`): `i7 = modify(i6, m4)` sets CB7S, the firmware forms
     ///   `i4 = modify(i7, m4)` and `i5 = modify(i7, m5)` do not.
-    /// - VERIFIED for the immediate form (Type 19, `exec_modify_imm`, which shares this function),
-    ///   `Id != Is` included (ADSP-21571, `assumed_probe.py --group modify`). Pinned by
+    /// - EMPIRICAL (restore VERIFIED as above) for the immediate form (Type 19, `exec_modify_imm`,
+    ///   which shares this function), `Id != Is` included (ADSP-21571, `assumed_probe.py --group modify`). Pinned by
     ///   `immediate_modify_to_another_register_flags_the_destination`.
     pub(super) fn modify_to(&mut self, src: usize, dst: usize, delta: u32) -> u32 {
         let saved = self.cb_wrap.get();

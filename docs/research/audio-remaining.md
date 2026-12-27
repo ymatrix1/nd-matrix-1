@@ -38,7 +38,7 @@ Not ported outside the audio engine: host parameters for synth, organ and piano 
 | Synth Amp Sim images; full-wet delay gives no echo | Wrong synth FX outliers | `NS4_LLE_FX_FIR=1` for the Amp images; PRU0 delay is opt-in `NS4_LLE_PRU_DELAY=1` (#1574, `ns4-orcl`). With it J3 Super Sawz sounds (score 2.4); RoomUpright Whl and DistantGrand stay silent (section 5) |
 | 9 to 18 kHz on the firmware routing: native synth 26 dB, sample 22 dB under | Unattributed | [native-vs-lle-full-sound](native-vs-lle-full-sound.md) |
 | One stand-in sample serves all sample layers | Sample rows unreliable | `ns4-jejc` |
-| Golden run drops a held sustain pedal near tick 20,190; the synth tap never releases | Pedal and release checks need care | [synth-sustped](synth-sustped.md) s6 |
+| The synth tap never releases (it reads ahead of the amp envelope, ASSUMED) | Release checks need the firmware routing. The dropped pedal near tick 20,190 is fixed (startup read of the pedal jack) | [lle-pedal-jack](lle-pedal-jack.md) |
 | Vox silent at the host without the opt-in FX route | Organ rows need the opt-in (`--fx-routing firmware`; `NS4_LLE_FW_ROUTING=1` in `lle_golden`) | `ns4-xic0`, [lle-piano-to-rotary](lle-piano-to-rotary.md) s3 |
 | Piano and synth in one LLE run needs `--smp-gates` (the ARM settle job closes the post stage gates) | Mixed programs compare only with the stand-in | `ns4-d83b` (the real reopening path) |
 | Piano To Rotary silent without `NS4_LLE_TO_ROTARY=1` | Rotor Clav, Rotor EP need the opt-in; the bus is not in the firmware routing | [lle-piano-to-rotary](lle-piano-to-rotary.md) |

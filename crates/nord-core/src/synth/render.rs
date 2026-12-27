@@ -870,6 +870,9 @@ impl SynthLayer {
                         } else {
                             (0.0, None)
                         }
+                    } else if self.sample_silence {
+                        // No sample or no zone: the firmware starts no voice (D1759).
+                        (0.0, None)
                     } else {
                         let va = Self::render_va(
                             waveform,

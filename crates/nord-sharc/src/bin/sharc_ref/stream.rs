@@ -10,10 +10,11 @@
 //!
 //! Provenance:
 //! - Staging buffer base `DM(rec + 0x2F)` (`0x93FF7` for voice 0 after prepare) and length
-//!   `L1 = 0x80`: `VERIFIED` from `sy2.lst` (`0x1C11AF`, `0x1C1228`: `r0=dm(0x9,i3)` with
-//!   `i3 = rec + 0x26`) and post-prepare record dump.
-//! - Read pointer `DM(rec + 0x1C)`: `VERIFIED` from `sy2.lst` (`0x1C1235`: `r0=dm(0xfffffff6,i3)`,
-//!   `0x1C2321`: `dm(0xfffffff6,i3)=r3`).
+//!   `L1 = 0x80`: `VERIFIED` on the SY image (`0x1C11AF`, `0x1C1228`: `r0=dm(0x9,i3)` with
+//!   `i3 = rec + 0x26`; test `the_sy_listing_holds_the_staging_buffer_fields`). The dumped value
+//!   `0x93FF7` is `EMPIRICAL` (recorded dump).
+//! - Read pointer `DM(rec + 0x1C)`: `VERIFIED` on the SY image (`0x1C1235`: `r0=dm(0xfffffff6,i3)`,
+//!   same test). The write at `0x1C2321` (`sy2.lst`) is `EMPIRICAL`, no test.
 //! - Ideal DMA refill policy (eagerly filling every consumed slot up to `read_idx` before each
 //!   `irq` and stopping at EOF): `ASSUMED` stand-in for the hardware external-port DMA TCBs
 //!   (`bank0_CODE` `0xC05038B0 ..`), ignoring SDRAM bus latency and IOP status registers.
@@ -23,8 +24,8 @@ use crate::script::{parse_number, Cmd, REC_BASE, REC_STRIDE};
 use crate::signal::Opts;
 use std::path::Path;
 
-/// Offset of the staging buffer read pointer in a voice record (`DM(rec + 0x1C)`, `VERIFIED` from
-/// `sy2.lst` `0x1C1235` / `0x1C2321`).
+/// Offset of the staging buffer read pointer in a voice record (`DM(rec + 0x1C)`, `VERIFIED` on the SY
+/// image at `0x1C1235`, test `the_sy_listing_holds_the_staging_buffer_fields`).
 const READ_PTR_FIELD: u32 = 0x1C;
 
 /// Per-voice state for the `stream` DMA model.

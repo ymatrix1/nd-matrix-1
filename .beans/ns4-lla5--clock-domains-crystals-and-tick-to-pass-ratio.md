@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T20:00:00Z
+updated_at: 2026-12-26T21:20:00Z
 parent: ns4-lle1
 ---
 
@@ -22,9 +22,9 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 - [ ] `F` is checked with the pitch of a held tone in an existing hardware clip (about 0.1 cent over 10 s) and recorded
 - [ ] The ARM tick against wall time is measured from the arpeggiator step period in the hardware arp video (`docs/research/data/arp-video-onsets.json`), with the error
 - [ ] `clock.rs:10-19`, `system.rs:12,24,26`, `tools/arm_dsp_link.py` are retagged: `F` VERIFIED with its source, frames per pass VERIFIED for the PNO lane pair (`pno-full-pass.md` s1), the crystal ratio EMPIRICAL or ASSUMED with a bound
-- [ ] A decision on drift between the two clocks is recorded (nominal ratio or not)
-- [ ] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
-- [ ] The row is removed from the audit note, or its target tag is recorded there
+- [x] A decision on drift between the two clocks is recorded (nominal ratio or not)
+- [x] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
+- [x] The row is removed from the audit note, or its target tag is recorded there
 
 ## Out of Scope
 The HLE sample rate. Resampling to the host rate (`ns4-lla8`).
@@ -34,3 +34,10 @@ The HLE sample rate. Resampling to the host rate (`ns4-lla8`).
 2026-12-26 web hunt: only Stage 3 board photos were found, no crystal frequency readable ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md) s3.3). Left: all criteria.
 
 2026-12-26: NS4, NP4 and NS3 board photos checked: no marking read with confidence ([pc-bean-items](../docs/research/pc-bean-items.md) s3; see [more-recordings](../docs/research/more-recordings.md) for the low-confidence `24.00x`). `hardware-architecture.md` is not corrected.
+
+## Summary of Changes
+2026-12-26: `clock.rs` tags each input of the ratio; D1709 keeps the nominal ratio; `F` bounded on the board to 500 ppm by the arp video (`tools/arp_clock.py`). The audit's plan to get the ARM tick from that video does not work: the program runs on the Master Clock word of PNO core 1.
+
+Open: box 1 (no board photo of the crystals in the repository), box 2 (needs a held tone clip for 0.1 cent; 0.9 cent is reached by the arp video), box 3 (needs a recording with MST CLK off), box 4 (`clock.rs` and `arm_dsp_link.py` retagged; `F` and frames per pass done, the crystal ratio stays `ASSUMED` without a measured bound).
+
+2026-12-26, box 2: measured on two official EP Classics demos against a render of the same samples (`tools/demo_pitch.py`, [audio-clock](../docs/research/audio-clock.md) s10): within 2 cent, not the 0.1 cent asked, so the box stays open.

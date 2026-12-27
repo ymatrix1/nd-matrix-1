@@ -16,6 +16,8 @@
 
 use super::fw_ext40::Fp;
 use super::fw_leslie_core::Core;
+#[cfg(target_arch = "x86_64")]
+use super::fw_rvb_core::wide_available;
 use super::fw_rvbm_words::CTX;
 
 /// VERIFIED: first PM word of the two coefficient banks, `[b0, b1, b2, a1, a2]` each, as the
@@ -103,9 +105,26 @@ fn bank<F: Fp>(
     x
 }
 
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,bmi1,bmi2,lzcnt")]
+unsafe fn wrapper_wide<F: Fp>(core: &mut Core<F>) {
+    core.rvbm_wrapper_portable();
+}
+
 impl<F: Fp> Core<F> {
     /// One call on the four frames at `I0`, in place, with the context at `I1`.
     pub(super) fn rvbm_wrapper_flat(&mut self) {
+        #[cfg(target_arch = "x86_64")]
+        if wide_available() {
+            // SAFETY: the CPU reports every feature `wrapper_wide` is compiled for.
+            return unsafe { wrapper_wide(self) };
+        }
+        self.rvbm_wrapper_portable();
+    }
+
+    /// The body of [`Self::rvbm_wrapper_flat`], inlined into each build.
+    #[inline(always)]
+    fn rvbm_wrapper_portable(&mut self) {
         // Looked up once: the context row and the frame buffer are each one window.
         let input = at(self, self.i[0]);
         let ctx = at(self, CTX - 32) + 32;
@@ -287,5 +306,38 @@ mod tests {
     fn the_flat_wrapper_leaves_every_word_of_the_generated_port() {
         same_as_generated::<super::super::fw_ext40::E40>(600);
         same_as_generated::<f32>(200);
+    }
+
+    #[test]
+    fn the_portable_build_gives_the_dispatched_bits() {
+        use super::super::fw_ext40::E40;
+        for rvb_type in ReverbMulti::<E40>::TYPES {
+            let Some(mut wide) = ReverbMulti::<E40>::new(rvb_type) else {
+                continue;
+            };
+            wide.set_amount_words(0.8, 0.5, true);
+            wide.never_skip();
+            let mut portable = wide.clone();
+            let mut seed = 0x0BAD_5EED;
+            for call in 0..2_000 {
+                let x = input(call, &mut seed);
+                let mut a = x;
+                wide.process_block4(&mut a);
+                let c = &mut portable.core;
+                for (k, v) in x.iter().flatten().enumerate() {
+                    c.wr(IN + k as u32, v.to_bits());
+                }
+                (c.i[0], c.i[1]) = (IN, CTX);
+                c.rvbm_wrapper_portable();
+                for (k, v) in a.iter().flatten().enumerate() {
+                    assert_eq!(
+                        v.to_bits(),
+                        c.rd(IN + k as u32),
+                        "type {rvb_type} call {call}"
+                    );
+                }
+            }
+            assert!(image(&wide) == image(&portable), "type {rvb_type}");
+        }
     }
 }

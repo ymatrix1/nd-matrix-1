@@ -9,8 +9,10 @@
 //!
 //! Provenance: the rounding, FIX/TRUNC and extension behaviours are VERIFIED against the CCES
 //! ADSP-21489 simulator by `float_measured.rs` (912 rows) and special values, flags and STKY by `float_flags.rs` (13 956 rows), 0 mismatches; Edge cases on the ADSP-21571
-//! (`assumed_probe.py`: RECIPS, RSQRTS, MANT, LOGB, SCALB, the dual forms) are VERIFIED,
-//! `docs/research/sharc-assumed-forms.md`. The rest is ASSUMED, see `docs/research/sharc-float.md`.
+//! (`assumed_probe.py`: RECIPS, RSQRTS, MANT, LOGB, SCALB, the dual forms) are EMPIRICAL (restore
+//! VERIFIED by committing the probe output and replaying it), `docs/research/sharc-assumed-forms.md`;
+//! the 21489 special values of the first four are in `float_flags.rs` and `float_seeds.rs`. The
+//! rest is ASSUMED, see `docs/research/sharc-float.md`.
 
 /// MODE1 bit 13: ALU saturation.
 pub const MODE1_ALUSAT: u32 = 1 << 13;
@@ -23,8 +25,9 @@ pub const ALL_ONES: u64 = 0xFF_FFFF_FFFF;
 
 /// Float-related MODE1 bits.
 ///
-/// VERIFIED: bit positions TRUNC 15, RND32 16, ALUSAT 13 = programming reference rev 2.4 MODE1
-/// table (A-5), checked by `mode_bits_follow_the_mode1_register` and by the firmware's
+/// VERIFIED: bit positions TRUNC 15, RND32 16, ALUSAT 13, checked by the simulator captures
+/// (`float_measured.rs`, `float_flags.rs`, `census_regress.rs`); they match programming reference
+/// rev 2.4 MODE1 table (A-5), `mode_bits_follow_the_mode1_register` and the firmware's
 /// `BIT SET/CLR MODE1 0x2000` (ALUSAT) toggles in the DSP image listings (research note 5.34).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Mode {

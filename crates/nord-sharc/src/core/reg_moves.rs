@@ -67,8 +67,9 @@ impl Core {
     /// also copies `Sm` to `Rn` (every data register has an opposite-element twin). VERIFIED
     /// (`simd_sysreg_probe.py`, `docs/research/sharc-fx-sim-diff.md`): a paired system register
     /// (USTAT1/2, USTAT3/4, ASTATx/y, STKYx/y) has its complement as twin, so `ASTATx = ASTATy`
-    /// swaps them; a source that is neither is broadcast; on SHARC+ (not on the 21489) a move within
-    /// the STKY pair leaves the complement with what the named register took.
+    /// swaps them; a source that is neither is broadcast. EMPIRICAL (`simd_sysreg_probe.py`, restore
+    /// VERIFIED with its output replayed): on SHARC+ (not on the 21489) a move within the STKY pair
+    /// leaves the complement with what the named register took.
     #[cfg(test)]
     pub(super) fn apply_move(&mut self, dst: u8, src: u8, cap: &MoveSrc) {
         self.apply_move_if(dst, src, cap, true, true);
@@ -101,7 +102,8 @@ impl Core {
         };
         if let Some(t) = twin {
             // SHARC+ moves within the STKY pair one register after the other: the complement
-            // takes what the named register holds by then (VERIFIED, `simd_sysreg_probe.py`)
+            // takes what the named register holds by then (EMPIRICAL, `simd_sysreg_probe.py`; restore
+            // VERIFIED with its output committed and replayed)
             let v = if self.sharc_plus && stky(dst) && stky(src) {
                 self.read_ureg(dst)
             } else {

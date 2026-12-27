@@ -44,3 +44,5 @@ left: tuner recording, the kernel key still uses the struck note (`synth/render.
 2026-12-26 web hunt: no dry, long sample note alone was found in public audio ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md)). Left: tuner recording, default flip (owner).
 
 2026-12-26 forum recordings ([forum-two-grands-reverb-smp](../docs/research/forum-two-grands-reverb-smp.md)): the sample layer of thread 27487 is not in the factory bank or vendor catalog, so it gives no tuner comparison.
+
+2026-12-26 forum recordings ([forum-threads-26947-26877-24461-24350-hardware](../docs/research/forum-threads-26947-26877-24461-24350-hardware.md) s6): a held sample cello chord on a real Stage 4 is pitched within 1 cent of the core, default and `--sample-pitch fw` alike (three roots, reverberant, not a tuner at A4). The hardware box stays open for a dry take; default flip stays with the owner.

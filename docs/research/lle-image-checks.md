@@ -96,6 +96,35 @@ The `every_slot_runs_under_the_access_census` test now replays each message at t
 
 One long run (`NS4 Palette`, 240,000 ticks = 10 s, 17 notes, two program changes, `--sample`): 150,944 ARM messages, SY 770, `skipped 0`, `counted (no chip) 0`, `bad SMP descriptors 0`.
 
+## 7. FX ping selectors, completion count, delay window (bean `ns4-lla9`)
+
+```bash
+NS4_LLE_DIR=<image dir> NS4_LLE_MSGS=<dump> cargo test --release -p nord-lle --test lle_handshake_checks -- --nocapture
+NS4_LLE_DIR=<image dir> NS4_LLE_MSGS=<dump> cargo test --release -p nord-lle --test lle_image_checks every_slot -- --nocapture
+```
+
+**Ping selectors (VERIFIED, listing test).** Each FX core's selector has one direct store, in a service routine: `R0 = DM(0x31022204); DM(selector) = R0` (Core1 `DM(0xC0450)`, Core2 `DM(0xC03D3)`). `0x31022204` is the start address register of DMA channel 4, and the value compared with, `0x28300830`, is the address of one receive block in the FX Core1 L2 descriptor list. So on the chip the selector follows the DMA. The harness writes the ping value before every pass, which stays ASSUMED. Stores through an index register are not excluded.
+
+**`DM(0x3E021)` (VERIFIED on the core model).** `R0 = DM(0x3E021); DO (PC,3) UNTIL LCE, LCNTR = R0` at `0x12717C..0x12717F`; the body is the one word at `0x127182`, a Type 20a instruction with no push, pop or flush bit. It names no register and no address. 316 ORG Core2 passes with the boot and note messages:
+
+| Count | Result |
+|---|---|
+| 1 | reads in passes 19, 49, 76 (with this message dump) |
+| 2 | 1 instruction more per read; 7 SRAM words differ, all in the cycle statistics `DM(0xC2C6C..0xC2C83)` |
+| 0 | the model faults at the loop (`LCNTR = 0`); what the chip does with it is not checked here |
+
+What the loop does on hardware (for example waiting on the transfers) is not known, because the model gives the Type 20a word no effect.
+
+**Delay window (EMPIRICAL).** The census now records every address above the internal memory. Sweep: 16 factory programs (every 24th of the bank by path), `--fx-reverb` cycling types 0 to 11, plus four runs with a program change after a note; 10,000 idle passes after the messages. FX, PNO and ORG cores reached only the window, the other core's L1 words (`0x0A......`) and the byte-addressed system space.
+
+| Core | Window words touched |
+|---|---|
+| FX core 1 | `0x0800_4000..=0x0801_CFFF` |
+| PNO core 1 | `0x0800_2000..=0x0801_119C` (2 of 16 programs) |
+| FX core 2, ORG cores, PNO core 2 | none |
+
+FX core 2's reverb lines (`0x0802_0000..`, loader constants in `sdram.rs`) were never driven, so their part of the bound rests on those constants. Three of the 16 runs with `--fx-reverb` stopped at tick 126 with `fx1: pass 63 did not return to the poll loop` (they run without the switch); their census used the dump without it.
+
 ## Implications
 
 - Long LLE runs with FX delay lines should be compared under both hand-over laws before any FX result is quoted from the default.
@@ -104,6 +133,6 @@ One long run (`NS4 Palette`, 240,000 ticks = 10 s, 17 notes, two program changes
 ## Follow-ups
 
 - Owner: make `core1` the default hand-over law (changes LLE output; the engine digest pins move).
-- A program load sweep for `router.skipped`, the SY census and the comm word test (`ns4-llab` criteria 1 and 4).
+- A bank wide program sweep for `router.skipped`, and the SY and SMP words above internal memory (`ns4-llab` criterion 1, s5).
 - A sounding SY voice for the release bit after go.
-- `ns4-lla6` (message latency) was not worked on.
+- Message latency (`ns4-lla6`): [arm-dsp-wire](arm-dsp-wire.md).

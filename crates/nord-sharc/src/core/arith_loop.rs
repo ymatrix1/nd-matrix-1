@@ -13,7 +13,8 @@
 //! instruction) or two (true by the second), a one instruction loop runs three more iterations.
 //! `FOREVER` (code 31) never terminates.
 //!
-//! Provenance: Type 13a layout VERIFIED against ADI (`0e00 0000 0007` is `do (pc,0x7) until
+//! Provenance: Type 13a layout EMPIRICAL (ADI `elfdump`, restore VERIFIED with a
+//! committed listing and a test) (`0e00 0000 0007` is `do (pc,0x7) until
 //! eq`, TERM bits 37..33 as the `IF` condition field, `0e3e` is `until forever`). The evaluation
 //! point and the extra passes are VERIFIED on the CCES ADSP-21489 simulator by
 //! `loops_measured.rs` (1 072 cases: conditions `eq ne lt ge gt le` and `LCE`, bodies of 1 to 6

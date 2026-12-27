@@ -110,3 +110,33 @@ fn sample_layer_levels_are_independent_per_layer() {
     assert!(energy(&muted) > 0.0, "layer C sounds");
     assert_eq!(muted, run(0.8), "layer B's fader does not touch layer C");
 }
+
+/// Main bus energy of a held note on a `SAMPLES` layer A that has no sample.
+fn without_a_sample(set: impl Fn(&mut crate::synth::SynthLayer)) -> f64 {
+    let mut e = Stage4Engine::new(48_000.0);
+    e.scene.scene_1_mask = 1 << LayerId::SynthA as u8;
+    e.synth_a.osc_mode = SynthOscMode::Sample;
+    set(&mut e.synth_a);
+    e.handle_midi(MidiEvent::NoteOn {
+        channel: 0,
+        note: 60,
+        velocity: 100,
+    });
+    let out: Vec<_> = (0..4096)
+        .map(|_| {
+            let f = e.render_frame_multi();
+            [f[0], f[1]]
+        })
+        .collect();
+    energy(&out)
+}
+
+#[test]
+fn a_sample_layer_without_its_sample_is_silent_as_the_firmware() {
+    assert_eq!(without_a_sample(|_| {}), 0.0);
+}
+
+#[test]
+fn the_legacy_switch_brings_the_stand_in_wave_back() {
+    assert!(without_a_sample(|s| s.sample_silence = false) > 0.0);
+}

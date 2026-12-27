@@ -343,6 +343,14 @@ fn load_synth_nsmp4_and_program_from_backup_helpers() {
         Some("Samp Lib/Guitar/Ac Guitar Finger_ST Mart 4.1.nsmp4")
     );
     assert_eq!(eng2.synth_b.loaded_sample_name(), Some("Pad1"));
+
+    // A program whose sample is not in the archive unloads the previous one.
+    let mut other = prog.clone();
+    other.synth.layer_b.sample_id ^= 1;
+    let bytes = other.to_cbin_file(0, 0).unwrap().to_bytes();
+    eng2.load_program_bytes_with_sounds_from_backup(&archive, &mut cursor, &bytes)
+        .expect("unresolved sample still loads the program");
+    assert_eq!(eng2.synth_b.loaded_sample_name(), None);
 }
 
 #[test]

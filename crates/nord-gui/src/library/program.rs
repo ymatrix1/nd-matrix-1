@@ -165,6 +165,8 @@ impl BackupLibraryState {
                             resolved_count += 1;
                             self.schedule_piano_entry(&entry, slot_b, true);
                         }
+                    } else if let Some(entry) = entry_opt {
+                        self.defer_sound(panel, usize::from(slot_b), entry);
                     }
                 }
                 for (layer_idx, enabled, bit, entry_opt) in synth_jobs {
@@ -174,6 +176,8 @@ impl BackupLibraryState {
                             resolved_count += 1;
                             self.schedule_sample_entry(&entry, layer_idx, true, false);
                         }
+                    } else if let Some(entry) = entry_opt {
+                        self.defer_sound(panel, 2 + layer_idx, entry);
                     }
                 }
 

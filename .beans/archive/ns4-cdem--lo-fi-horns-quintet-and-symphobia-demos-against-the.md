@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-26T14:30:00Z
-updated_at: 2026-12-26T16:00:00Z
+updated_at: 2026-12-26T22:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -16,8 +16,8 @@ parent: ns4-tg1t
 **Acceptance Criteria**
 - [x] Demos and Stage 4 downloads fetched outside the repository and deleted afterwards.
 - [x] Core renders scored with `tools/score.py`; one research note with derived numbers.
-- [ ] LLE comparison: not run, no OS update file or chip images in the session.
+- [x] LLE comparison with the OS v1.66 update and `--sample-sty`, port gaps listed (no constant changed).
 
-**Out of Scope**: Tuning any constant to a demo; downloading anything else.
+**Out of Scope**: Tuning any constant to a demo; porting the sample velocity blend.
 
-**Summary of Changes**: [collection-demos](../docs/research/collection-demos.md), `tools/demo_salience.py`, and a `score.py` pair id fix.
+**Summary of Changes**: [collection-demos](../docs/research/collection-demos.md), `tools/demo_salience.py`, and a `score.py` pair id fix. Second pass: core against LLE, [data](../docs/research/data/collection-demos-lle.csv).

@@ -57,3 +57,15 @@ No default changes. The chain moves 152 programs by a median 1.7 dB and gains 0.
 
 - The missing +13 dB between the SMP gain words and the DAC: trace the layer sender scale cell for the piano stream (2.5 with Reverb GLOBAL on) and the System default of Reverb GLOBAL; a single-note recording at a known velocity and level (OQ20).
 - Re-run the guard when a clip with a known recording level exists; add Midnight and Bright Imperial / Bright Felt slices.
+
+## Numbers on 2026-12-26 (after D1486 and the hold decay)
+
+`tools/lle_full_census.py run --piano-post-stage`, the 83 piano only factory programs, effects off, census note, native minus LLE (EMPIRICAL; the LLE host scale read as the DAC is ASSUMED, D1486):
+
+| Level gap, dB | Value |
+|---|---|
+| 10th / 25th / median / 75th / 90th percentile (79 scored) | +5.8 / +6.0 / +6.9 / +8.1 / +9.5 |
+| median before the hold decay | +7.4 |
+
+So the default piano is about 7 dB over the LLE through the SMP post stage. A level default change is the owner's call; none is made. The receiver scale itself (LLE host word to DAC) still has no hardware reference (OQ20, `ns4-i0c8`).
+

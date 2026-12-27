@@ -252,6 +252,15 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
             if let Some(b) = a.budget {
                 arm.set_tick_budget(b);
             }
+            // a scripted pedal waits for the firmware's startup read of the pedal jack
+            let settled =
+                nord_lle::pedal_settle::settle(&mut arm, a.events.iter().map(|(_, e)| e))?;
+            if settled > 0 {
+                let _ = writeln!(
+                    out,
+                    "pedal in the script: {settled} ARM ticks run before tick 0"
+                );
+            }
             let _ = writeln!(
                 out,
                 "ARM0 booted in {:.2}s ({} virtual insns), {} instructions per tick",

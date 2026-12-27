@@ -78,7 +78,8 @@ pub(super) fn shift_template(opcode: u64) -> Option<&'static str> {
         0x8C => "R{n} = LEFTO R{x}",
         0x90 => "R{n} = FPACK F{x}",
         0x94 => "F{n} = FUNPACK R{x}",
-        // bit FIFO, VERIFIED against ADI's elfdump (docs/research/sharc-bitfifo.md): the operand
+        // bit FIFO, EMPIRICAL (restore VERIFIED with a committed listing and a test) from ADI's
+        // elfdump (docs/research/sharc-bitfifo.md): the operand
         // register of BITEXT and BFFWRP is Ry (bits 3..0), not Rx
         0x74 => "BITDEP R{x} BY R{y}",
         0x50 => "R{n} = BITEXT R{y}",
@@ -90,7 +91,8 @@ pub(super) fn shift_template(opcode: u64) -> Option<&'static str> {
 }
 
 /// Table 12-12 (multiplier + ALU), opcode = compute bits 21..16.
-/// Text of a shift-immediate word (opcode `0x02`, no data move). Fields, VERIFIED against ADI's
+/// Text of a shift-immediate word (opcode `0x02`, no data move). Fields, EMPIRICAL (restore
+/// VERIFIED with a committed listing and a test), from ADI's
 /// `elfdump` disassembler on 834 instructions of the DSP images (`docs/research/dsp-image-hunt.md`
 /// 5.34): `SHIFTOP` bits 21..16, `DATA12` = bits 30..27 (high four) and 15..8 (low eight),
 /// `Rn` bits 7..4, `Rx` bits 3..0; `bit6 = DATA12[5:0]`, `len6 = DATA12[11:6]`.

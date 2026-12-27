@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T08:00:00Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T19:10:00Z
 parent: ns4-lle1
 ---
 
@@ -17,8 +17,8 @@ Keep the ARM0 thread well under one host core in steady state and every heavy ti
 
 ## Acceptance Criteria
 Gates of design section 13 (thresholds are ASSUMED decision thresholds; none has run). Wall-clock numbers come only from the single A/B of G2 and G3, valid below 25 % host load; every other check uses deterministic counters.
-- [ ] G0 counters (`arm-sb-bench`, no tier needed): per phase `probe_executed / executed`; fixed tick cost split (tick time minus executed instructions x 5.3 ns); executed instructions per tick at the 24 kHz framing; dynamic Thumb and plain-step share; budget calibration if a delay-loop reference exists. Rules: share >= 30 % in idle and key phases means idle v2 stage 1 is switched on first; share < 30 % means W3-LOOP waits for a diagnosis; share < 30 % with fixed cost < 10 us and a true budget <= 200 k means T2 and T3 stay built but off; Thumb > 3 % opens a Thumb front end follow-up
-- [ ] G1 exactness (blocks every other gate and every default-on decision): L0 >= 1 M words per family and L1 >= 2,000 programs locally with zero divergence; L2 golden firmware identical at 100/150/200/300/456 k for T2 on, off, `hot = 0`, cap 3 and idle v2 per tick (1,900 ticks); L3 lockstep clean over boot and 6 phases; L5 mutation kill rate >= 95 %. An unexplained divergence reverts its family to `GENERIC`; more than 3 reverted families, or one above 1 % of dynamic instructions, stops T2 and T3
+- [x] G0 counters (`arm-sb-bench`, no tier needed): per phase `probe_executed / executed`; fixed tick cost split (tick time minus executed instructions x 5.3 ns); executed instructions per tick at the 24 kHz framing; dynamic Thumb and plain-step share; budget calibration if a delay-loop reference exists. Rules: share >= 30 % in idle and key phases means idle v2 stage 1 is switched on first; share < 30 % means W3-LOOP waits for a diagnosis; share < 30 % with fixed cost < 10 us and a true budget <= 200 k means T2 and T3 stay built but off; Thumb > 3 % opens a Thumb front end follow-up
+- [x] G1 exactness (blocks every other gate and every default-on decision): L0 >= 1 M words per family and L1 >= 2,000 programs locally with zero divergence; L2 golden firmware identical at 100/150/200/300/456 k for T2 on, off, `hot = 0`, cap 3 and idle v2 per tick (1,900 ticks); L3 lockstep clean over boot and 6 phases; L5 mutation kill rate >= 95 %. An unexplained divergence reverts its family to `GENERIC`; more than 3 reverted families, or one above 1 % of dynamic instructions, stops T2 and T3
 - [ ] G2 tier 2 (after the seam): coverage >= 85 % of guest instructions in traces and `GENERIC` <= 8 % on the load phase; >= 15 guest instructions per trace entry (T1: 7.8); T1-slice share <= 15 %; A/B heavy ticks T2 >= 1.35x T1 with non-overlapping min..max ranges (below 1.25x T2 stays off and is fallback and oracle only)
 - [ ] G3 tier 3 (after G1 and the three-OS spike): native exits <= 1 % of dynamic instructions on the load phase; A/B T3 >= 2.5x T1 and >= 1.8x T2; heavy tick under 1 ms at 300 k instructions in the least disturbed run; synchronous compile of the heavy region <= 50 ms or hidden by background mode; `Machine: Send` and the `native::available()` fallback tested (exits > 3 %, or < 2.0x T1, or a spike failure on any CI OS without a clean cfg fallback keeps T3 off in releases)
 - [ ] G4 steady state (best enabled tier plus idle v2): steady tick thread CPU <= 10.4 us at the 24 kHz framing (0.25 core) and <= 25 us at the 1 ms framing (about 40 % of today's 63 to 72 us)
@@ -44,3 +44,6 @@ Gates of design section 13 (thresholds are ASSUMED decision thresholds; none has
 "Every lowerer a stub" is stale: lowering, executors, traces, idle v2 and native emitters exist under `crates/nord-arm/src/machine/sb/`, and `ns4-lle8` wired `run_sb_full` behind `EngineTiers` (opt-in). No gate G0 to G5 has a passing record, so all boxes stay open ([lle-realtime-gates](../docs/research/lle-realtime-gates.md): tiers exact on 3 budgets, G2 not measurable, loaded host).
 
 2026-12-26 sweep: left: every gate G0 to G5, the stop-rule review and the DECISIONS/ROADMAP entry. No new gate record; `sb-native` was unavailable and ARM0 G2 not measurable in [lle-realtime-gates](../docs/research/lle-realtime-gates.md).
+
+2026-12-26 (clock session): G0 run on v1.66 and v1.68 ([arm-sb-gates](../docs/research/arm-sb-gates.md) s1): probe share 92 to 93 % in idle and key phases, Thumb 0.00 %, plain steps up to 7.4 %. By the gate's rule idle v2 stage 1 is switched on first; not done here. `shadow.rs` (L3) is built, `firmware_gates.rs` runs L2 and L3 on real images.
+G1 passed for tier 2 and idle v2 on both versions ([arm-sb-gates](../docs/research/arm-sb-gates.md) s2): L0 1 M words per family, L1 3,000 programs, L2 and L3 at 100/150/200/300/456 k, L5 200 of 200 tier 2 mutants. The 76 native mutants (`sb-native`) were not run; they belong to G3.

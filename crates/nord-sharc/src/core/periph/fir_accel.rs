@@ -10,22 +10,28 @@
 //!
 //! | Fact | Tag |
 //! |---|---|
-//! | `FIR0_CTL1` (`0x310C_3000`: `EN` bit 0, `CH` bits 1..=5, `DMAEN` bit 8), `FIR0_DMASTAT` (`0x310C_3004`), `FIR0_CHNPTR` (`0x310C_3070`), `FIR0_CTL2` (`TAPLEN` bits 0..=11, `WINDOW` bits 14..=23) | VERIFIED (CCES 2.12.1 `ADSP-21571-registers.xml`) |
-//! | Init at `0x12105B..0x12105E` writes `DM(0x310C_3070) = 0x0A0E_31F2`; every 8th pass (`0x12112C..0x121168`) writes `0x7` (`DMAEN=0`), copies `DM(0xE31F1/ED)` & `DM(0xE35E9/E5)` minus `0x0A00_0000` into `c[-10]/c[-8]`, then writes `0x107` (`EN|CH=3|DMAEN`) | VERIFIED (`sharc-disasm` on `PNO/core1_sram.bin`) |
-//! | 13-word TCB word order (`CP, CC, CM, CI, OB, OL, OM, OI, IB, IL, IM, II, CTL2` at `top-12..=top`) and index save-back (`INIDX`, `OUTIDX`) | VERIFIED (TCB values in `PNO/core1_sram.bin` + `ADSP-21571-registers.xml` MMR offsets `0x310C_3070..=0x310C_3040`) |
+//! | `FIR0_CTL1` (`0x310C_3000`: `EN` bit 0, `CH` bits 1..=5, `DMAEN` bit 8), `FIR0_DMASTAT` (`0x310C_3004`), `FIR0_CHNPTR` (`0x310C_3070`), `FIR0_CTL2` (`TAPLEN` bits 0..=11, `WINDOW` bits 14..=23) | EMPIRICAL (CCES 2.12.1 `ADSP-21571-registers.xml`) |
+//! | Init at `0x12105B..0x12105E` writes `DM(0x310C_3070) = 0x0A0E_31F2`; every 8th pass (`0x12112C..0x121168`) writes `0x7` (`DMAEN=0`), copies `DM(0xE31F1/ED)` & `DM(0xE35E9/E5)` minus `0x0A00_0000` into `c[-10]/c[-8]`, then writes `0x107` (`EN|CH=3|DMAEN`) | EMPIRICAL (`sharc-disasm` on `PNO/core1_sram.bin`) |
+//! | 13-word TCB word order (`CP, CC, CM, CI, OB, OL, OM, OI, IB, IL, IM, II, CTL2` at `top-12..=top`) and index save-back (`INIDX`, `OUTIDX`) | EMPIRICAL (TCB values in `PNO/core1_sram.bin` + `ADSP-21571-registers.xml` MMR offsets `0x310C_3070..=0x310C_3040`) |
+//!
+//! To restore VERIFIED: re-read the registers from the CCES XML under a test, and a test that runs
+//! the accelerator set-up on `PNO/core1_sram.bin`.
 //!
 //! Opt-in (`Core::enable_fir_accel`, `sharc-sys --fir-accel`, `NS4_LLE_FIR_ACCEL=1`); off by default.
 
 use super::Bus;
 
-/// VERIFIED (`ADSP-21571-registers.xml`): `FIR0_CTL1` (`EN` @ 0, `CH` @ 1..=5, `DMAEN` @ 8).
+/// EMPIRICAL (`ADSP-21571-registers.xml`; restore VERIFIED as in the module note): `FIR0_CTL1`
+/// (`EN` @ 0, `CH` @ 1..=5, `DMAEN` @ 8).
 pub const CTL1: u32 = 0x310C_3000;
-/// VERIFIED (`ADSP-21571-registers.xml`): `FIR0_DMASTAT` (`ACDONE` @ 6).
+/// EMPIRICAL (`ADSP-21571-registers.xml`; restore VERIFIED as above): `FIR0_DMASTAT` (`ACDONE` @ 6).
 pub const DMASTAT: u32 = 0x310C_3004;
-/// VERIFIED (`ADSP-21571-registers.xml`): `FIR0_CHNPTR` (chain pointer to top word of TCB).
+/// EMPIRICAL (`ADSP-21571-registers.xml`; restore VERIFIED as above): `FIR0_CHNPTR` (chain pointer
+/// to top word of TCB).
 pub const CHNPTR: u32 = 0x310C_3070;
 
-/// VERIFIED (PNO core 1 TCBs): DMA view tag of internal L1 DM words (`0x0A00_0000 + dm`).
+/// EMPIRICAL (PNO core 1 TCBs, read by hand; restore VERIFIED with a test on that image): DMA view
+/// tag of internal L1 DM words (`0x0A00_0000 + dm`).
 pub const DMA_BASE: u32 = 0x0A00_0000;
 const DMA_TAG_MASK: u32 = 0xFF00_0000;
 const DMA_WORD_MASK: u32 = 0x00FF_FFFF;

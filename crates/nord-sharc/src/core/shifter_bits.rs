@@ -40,9 +40,10 @@ pub(super) fn shift(v: u32, s: i32, arithmetic: bool) -> u32 {
 /// followed by its three LSBs and the fraction is the upper 11 bits, rounded; 110..=120 a
 /// denormal `1.f * 2^(e - 110)` (gradual underflow, rounded); below 110 zero.
 ///
-/// VERIFIED (ADSP-21489 and ADSP-21571 simulators, `assumed_probe.py --group fpack`,
-/// `docs/research/sharc-assumed-forms.md`): rounding is to nearest with ties up, and a rounding
-/// carry increments the exponent.
+/// VERIFIED (`census_regress.rs`): rounding is to nearest and a rounding carry increments the
+/// exponent. EMPIRICAL: ties go up (ADSP-21489 and ADSP-21571 simulators, `assumed_probe.py
+/// --group fpack`, `docs/research/sharc-assumed-forms.md`; restore VERIFIED with a committed tie
+/// case, ties-to-even passes the captures).
 pub(super) fn fpack(x: u32) -> (u32, bool) {
     let sign = (x >> 31) << 15;
     let e = (x >> 23) & 0xFF;

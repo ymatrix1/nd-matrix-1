@@ -13,7 +13,7 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 | Does a factory stroke loop? | **Yes.** The ARM copies loop words from the `.npno` stroke record into the SMP voice record: loop start = `u32` at record byte `0x24`, loop length = `u32` at `0x28`, loop end `F-8` = start + length, stream end `F-9` = `total_frames` (`0x0E`). Key-up strokes carry zeros. | VERIFIED (2 of 2 strokes: 513 and 502 of Astoria Grand, s2); other sounds EMPIRICAL (s5) |
 | What happens at `F-8`? | The counter wraps by `F-7` (smp-slew s3). The counter never reaches `F-9` while looping: **a held note is never freed by the stream end**, it repeats the stroke's loop region (about 33 % of the two verified strokes) until the key-up | VERIFIED (run, s3) |
 | Level law in the loop | The record level `F15` keeps decaying by the rate word every slew update; once the counter is above `F-8 - F-7` the rate word is `F+6` (`d = 370`, 1.87 times the outside rate `F+7`, `d = 198` / `202`). In-loop decay is `exp(-d / 2^24 * 21,701 / s)` = **4.16 dB/s**, i.e. 6.5 dB per repetition of Astoria Grand stroke 513 | VERIFIED (run, s3) |
-| Source of `F+6` | `d = 2 * -i16` of the `i16` at record byte `0x38` (`-185` on both strokes). Pitch scaling unknown (both notes were at the root) | ASSUMED (2 points) |
+| Source of `F+6` | `d = 2 * -i16` of the `i16` at record byte `0x38` (`-185` on both strokes). Checked later on 60 voices over ten keys ([piano-hold-decay](piano-hold-decay.md) s3) | VERIFIED |
 
 ## 2. The stream words the ARM writes (`tools/smp_stream_end.py loop-words`)
 
@@ -56,7 +56,7 @@ Real time of stroke 513: 162,505 / 1.596 passes x 2 / 43,402.34 Hz = 4.69 s to t
 
 On the opt-in `--piano-slew-fw` path the slew record takes `F+6` in the loop in place of `F+7` (`SlewVoice::set_rate`, test `piano::loop_tests::slew_path_looped_voice_decays_with_the_loop_rate`), and the voice allocator scores a slew voice by its slew gain (`decayed_slew_looped_voice_is_stolen_first`). SFZ regions loop only for `loop_mode=loop_continuous` / `loop_sustain`, `loop_end` inclusive, without decay (`piano/sfz.rs`, ASSUMED default `no_loop`).
 
-Not modelled: the `F+7` decay (`d` about 200) of the hold before the loop (the default path plays the sample's own decay as recorded; the opt-in `--piano-slew-fw` chain applies it), predictor history continuity across the wrap (the engine reads the decoded PCM).
+Since 2026-12-26 the default path also applies the `F+7` decay of the hold before the loop ([piano-hold-decay](piano-hold-decay.md)). Not modelled: predictor history continuity across the wrap (the engine reads the decoded PCM).
 
 ## 5. Other sounds: library survey (EMPIRICAL, not reproduced here)
 
@@ -68,6 +68,8 @@ The two verified strokes loop about 33 % of their length, which is where the fir
 | Loop length | typically about 3.6k frames |
 | `total_frames - loop_end` | 1k to 3k frames |
 | Decay field `i16` at `0x38` | varies by sound |
+
+**Contradicted 2026-12-26:** a rerun over the 38 factory `.npno` files (14,460 looped stroke records) gives a loop share of 2.5 / 29.8 / 43.0 % (10th, median, 90th percentile), maximum 54.9 %, and the 60 ARM voices of [piano-hold-decay](piano-hold-decay.md) s3 loop 25 to 50 % (EMPIRICAL). The survey table above is kept as reported; do not rely on it.
 
 Tag: `EMPIRICAL` (read from the files, never checked on the SMP). Only strokes 513 and 502 of Astoria Grand are `VERIFIED` on the SMP, which also shows this survey's loop words are the ones the voice record gets. The engine plays each stroke's own loop region, so nothing in the code depends on the third.
 
@@ -87,5 +89,5 @@ Method (repeatable, local-only; the library and the output stay out of git, D20 
 ## Follow-ups
 
 1. A hardware recording of a 10 s held note (known velocity) to confirm the level at loop entry, the `F+7` hold decay and the audible loop seam (predictor history after the wrap).
-2. Verify the `i16` at `0x38` law (pitch scaling, other sounds): `tools/smp_stream_end.py loop-words` on a note 7 semitones above the root and on a second sound.
+2. ~~Verify the `i16` at `0x38` law~~ done, 60 voices ([piano-hold-decay](piano-hold-decay.md) s3).
 3. ~~Apply `F+6` inside `--piano-slew-fw`~~ done (D255, `SlewVoice::set_rate`).

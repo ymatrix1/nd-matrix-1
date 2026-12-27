@@ -113,7 +113,8 @@ pub fn decode_text(insn: &Insn) -> String {
     match kind {
         Kind::T3a | Kind::T3b | Kind::T4a | Kind::T4b => mem_move(w, kind, &iff),
         Kind::T5a | Kind::T5b => {
-            // Fields VERIFIED against ADI elfdump on 1,242 (5b) and 1,748 (5a) register moves and
+            // Fields EMPIRICAL (restore VERIFIED with a committed listing and a test), from ADI
+            // elfdump on 1,242 (5b) and 1,748 (5a) register moves and
             // 1,087 swaps (docs 5.34): source (bits 42..38, 32..31), destination bits 29..23;
             // swap `Rx <-> Sy` with Rx bits 26..23 and Sy bits 41..38.
             let swap = bits(w, 43, 43) == 1;
@@ -153,9 +154,11 @@ pub fn decode_text(insn: &Insn) -> String {
             }
         }
         Kind::T15b => {
-            // I 43..41, D 40, UREG 29..23, signed DATA7 22..16 (VERIFIED, docs 5.28)
+            // I 43..41, D 40, UREG 29..23, signed DATA7 22..16 (EMPIRICAL, docs 5.28; restore with a
+            // committed listing)
             let data = signed_field(bits(w, 22, 16), 7);
-            // G bit 37: program memory with the DAG2 index (`pm(0x8,i9)`), VERIFIED on 1,400 samples
+            // G bit 37: program memory with the DAG2 index (`pm(0x8,i9)`), EMPIRICAL (restore
+            // VERIFIED with a committed listing): 1,400 samples
             let (space, bank) = if bits(w, 37, 37) == 1 {
                 ("PM", 8)
             } else {
@@ -181,7 +184,8 @@ pub fn decode_text(insn: &Insn) -> String {
         Kind::T2b => compute_text(bits(w, 38, 16)),
         Kind::T2c => short_compute_text(bits(w, 43, 32)),
         Kind::T1a | Kind::T1b => {
-            // layout VERIFIED against ADI elfdump on 587 instructions (docs 5.34)
+            // layout EMPIRICAL (restore VERIFIED with a committed listing): ADI elfdump on 587
+            // instructions (docs 5.34)
             let dm = dual_half(
                 "DM",
                 bits(w, 44, 44) == 1,
@@ -341,7 +345,7 @@ pub fn decode_text(insn: &Insn) -> String {
 
 /// Whether the move instruction of type `kind` and 48-bit word `w` carries the `LW` flag (a long
 /// word transfer of the register pair). Bit 39 in types 14a, 15a and 15b, bit 30 in 3a and 3b;
-/// VERIFIED against ADI elfdump (`core/longword.rs`). [`decode_text`] does not print the flag.
+/// VERIFIED by `census_regress.rs` (see `core/longword.rs`). [`decode_text`] does not print the flag.
 pub fn lw_flag(kind: Kind, w: u64) -> bool {
     match kind {
         Kind::T14a | Kind::T15a | Kind::T15b => bits(w, 39, 39) == 1,

@@ -8,10 +8,9 @@
 //! `F+6` instead of `F+7`, a steeper decay: each repetition is quieter
 //! (`docs/research/piano-sample-end.md`, issue #640).
 //!
-//! The engine keeps its own envelope (the sample's natural decay plays as recorded), so only the
-//! in-loop decay `F+6` is applied, from 1.0 at the loop start. ASSUMED: starting from 1.0
-//! (the hardware level at loop entry also carries `F+7` of the whole hold, which the default path
-//! does not model; what would confirm it: a hardware recording of a 10 s held note).
+//! The engine envelope takes both: the hold rate `F+7` of the note-on from the strike on
+//! ([`hold_factor`], `docs/research/piano-hold-decay.md`) and `F+6` in the loop, so the level at
+//! loop entry is the SMP's (EMPIRICAL: envelope within 1.0 dB of the LLE over 9.5 s).
 
 use crate::organ::FIRMWARE_FRAME_RATE_HZ;
 
@@ -36,7 +35,7 @@ pub fn in_loop(pos: f64, loop_start: usize) -> bool {
     pos > loop_start as f64
 }
 
-/// `x = d / 2^24` of the in-loop rate word `F+6 = 1 - x`, `d = 2 * -decay` (ASSUMED law, see
+/// `x = d / 2^24` of the in-loop rate word `F+6 = 1 - x`, `d = 2 * -decay` (VERIFIED law, see
 /// `NpnoStroke::loop_decay`); `0` (no decay) for a non-negative field.
 #[inline]
 pub fn rate_x(decay: i16) -> f32 {
@@ -57,6 +56,15 @@ pub fn voice_rate_x(stroke: Option<&super::LoadedPianoStroke>, pos: f64) -> f32 
 #[inline]
 pub fn frame_factor(x: f32, sample_rate_hz: f32) -> f32 {
     (-f64::from(x) * UPDATES_PER_SECOND / f64::from(sample_rate_hz)).exp() as f32
+}
+
+/// Frame factor of the hold rate `F+7` of a note-on, from its Q23 rate word
+/// (`npno_level::VoiceLevel::rate_word`). VERIFIED: the word (D1383) and its use by the SMP
+/// (`smp-slew.md` s3); `None` when the word decays nothing.
+#[inline]
+pub fn hold_factor(rate_word: u32, sample_rate_hz: f32) -> Option<f32> {
+    let x = 1.0 - super::slew_voice::rate_from_word(rate_word);
+    (x > 0.0).then(|| frame_factor(x, sample_rate_hz))
 }
 
 #[cfg(test)]
@@ -121,5 +129,16 @@ mod tests {
         let db_per_s = 20.0 * f.log10() * 48_000.0;
         assert!((-4.4..-4.0).contains(&db_per_s), "{db_per_s}");
         assert_eq!(frame_factor(0.0, 48_000.0), 1.0);
+    }
+
+    /// The hold rate of a middle C is the SMP's `d = 198` of stroke 513 (2.2 dB/s).
+    #[test]
+    fn hold_factor_follows_the_rate_word() {
+        let word = (1.0_f64 - 198.0 / 16_777_216.0) * 8_388_608.0;
+        let f = hold_factor(word.round() as u32, 48_000.0).unwrap();
+        let db_per_s = 20.0 * f.log10() * 48_000.0;
+        assert!((-2.3..-2.1).contains(&db_per_s), "{db_per_s}");
+        assert_eq!(hold_factor(0, 48_000.0), None);
+        assert_eq!(hold_factor(0x80_0000, 48_000.0), None);
     }
 }

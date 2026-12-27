@@ -9,6 +9,7 @@
 //! second release sample).
 
 use super::npno_level::VoiceLevel;
+use super::sample_loop;
 use super::slew_voice::{rate_from_word, SlewVoice};
 use super::{unison, NpnoSound};
 use super::{PianoLayer, PianoVoice};
@@ -169,6 +170,10 @@ impl PianoLayer {
         } else {
             SlewVoice::default()
         };
+        // The slew carries its own rate word.
+        let hold_factor = (self.firmware_hold_decay && !slew.is_active())
+            .then(|| sample_loop::hold_factor(voice.rate_word, self.sample_rate))
+            .flatten();
         // The slew already carries the level; keep only the dynamics and soft pedal ratio.
         let amp = if slew.is_active() {
             compressed / level * self.una_corda_scale()
@@ -189,6 +194,7 @@ impl PianoLayer {
             slew,
             amp: amp.clamp(0.0, AMP_MAX),
             env: 1.0,
+            hold_factor,
             gain: start.gain.clamp(0.0, 1.0),
             stroke_idx: Some(usize::from(voice.record)),
             sample_step: step,
@@ -230,6 +236,38 @@ mod tests {
         let mut image = test_image(60, &[(0, 66, 0), (0, 56, 16), (0, 36, 46)], 40);
         image[0x44] = 5;
         image
+    }
+
+    /// The SMP's hold decay `F+7` (`sample_loop::hold_factor`) is on a held firmware voice by
+    /// default and follows the note's rate word; `--legacy-piano-hold-decay` and the slew path
+    /// (which has the rate in its record) leave the envelope alone.
+    #[test]
+    fn a_held_firmware_voice_decays_by_its_rate_word_before_the_loop() {
+        let mut image = two_voice_image();
+        // The rate table of each record, entry `root + 1 - note = 1`: `d = 198`, C4 of Astoria.
+        for k in 0..3 {
+            let at = 0x75E + 0x76 * k + 0x36 + 4;
+            image[at..at + 4].copy_from_slice(&0x007F_FF9Cu32.to_be_bytes());
+        }
+        let model = NpnoLevel::parse(&image).unwrap();
+        let word = model.voices(60, 64).last().unwrap().rate_word;
+        let factor = super::super::sample_loop::hold_factor(word, 48_000.0).unwrap();
+        for (on, slew) in [(true, false), (false, false), (true, true)] {
+            let mut layer = layer_with(&image, 3, true);
+            layer.firmware_extra_mute = true;
+            layer.firmware_hold_decay = on;
+            layer.firmware_slew = slew;
+            layer.note_on(60, 64);
+            for _ in 0..100 {
+                layer.render_frame();
+            }
+            let env = layer.voices.iter().find(|v| v.active).unwrap().env;
+            let want = if on && !slew { factor.powi(100) } else { 1.0 };
+            assert!(
+                (env - want).abs() < 1e-5,
+                "on {on} slew {slew}: {env} {want}"
+            );
+        }
     }
 
     #[test]

@@ -161,6 +161,8 @@ This disagrees with the drawbar sweep of [core-vs-lle-audio](core-vs-lle-audio.m
 - The OS version of the instrument.
 - Key velocity and exact release times.
 
+**Later (2026-12-26):** follow-up 1 is partly answered in [organ-w4-accuracy](organ-w4-accuracy.md) section 5 (the LLE does follow the stored drawbars of other programs), and whether the firmware scanner becomes the default is an owner question (D1676).
+
 ## Implications
 
 - The native key click and the default native scanner are both audible gaps against hardware here. Both already have opt-in alternatives (`--organ-key-click off`, `--b3-scanner-only on`).

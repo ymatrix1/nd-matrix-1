@@ -269,6 +269,11 @@ impl FirmwareWorld {
         } else {
             Arm0::boot(&a.code, &a.sram, eeprom)?
         };
+        // a scripted pedal waits for the firmware's startup read of the pedal jack
+        let mut arm = arm;
+        let extra = crate::golden::cc_inject::from_env()?;
+        let script = crate::golden::cc_inject::merge(sc.events(1), &extra);
+        crate::pedal_settle::settle(&mut arm, script.iter().map(|(_, e)| e))?;
         let mut chips: TieredChips = build_tiered_chips(&self.subset(sc), SharcTier::Interp)?;
         if let Some(sample) = self.sample_for(sc) {
             let pcm = ring_pcm(sample, NOTE, 100, RING_C0, RING_C1)?;

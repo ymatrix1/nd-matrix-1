@@ -35,7 +35,7 @@ Not covered:
 
 | # | Finding | Why not fixed | Suggested choice |
 |---|---|---|---|
-| 1 | A program with Piano A off keeps the previous program's piano loaded; switching the layer on shows (and by the code plays) that piano, while the browser inspector lists the program's own. Seen on screen and in `library/program.rs` (`needed`), not heard | Decode cost versus hardware behaviour | Decode on layer enable |
+| 1 | A layer that was off when a program loaded never got that program's piano or sample bank: switched on, it played what was there before, or nothing. Fixed in `library/deferred.rs`. Correction: the A:14 Piano A example first given here was wrong (White Grand is its own stored piano; the other name was seen while it was still decoding). Reproduced on A:14 Piano B: `No Piano Sample Loaded` before the fix | fixed | none |
 | 2 | `Split / Layer` pill covers the end of a long program name | `modern_ui/mod.rs` is in #1427 | Truncate the name before the pill |
 | 3 | At 720x520 `CLEAR` overlaps `LIVE`; the setup banner text runs under its button | same | Wrap the ribbon; truncate the banner |
 | 4 | Footer always reads `Zones: 4 (C3 / C4 / C5)` and `play MIDI`, also with no MIDI | `footer.rs` is in #1427 | Show the real split; name the MIDI port or say none |
@@ -48,9 +48,9 @@ Not covered:
 
 ## Implications
 
-The gaps that remain are mostly state the screen does not show (1, 4) and layout in `mod.rs` and `footer.rs` (2 to 4), which should wait for #1427.
+The gaps that remain are mostly state the screen does not show (4) and layout in `mod.rs` and `footer.rs` (2 to 4), which should wait for #1427.
 
 ## Follow-ups
 
-- Owner: run the manual checklist; pick on 1, 5, 7 and 8.
+- Owner: run the manual checklist; pick on 5, 7 and 8.
 - After #1427 merges: findings 2 to 4.

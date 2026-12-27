@@ -10,7 +10,8 @@ use super::Core;
 
 const SRCU: u32 = 1 << 2;
 /// Select bit and the register range it switches: `(bit, first, end)`.
-/// VERIFIED against PRM Table A-1: SRD1H = I/M/L/B4-7, SRD1L = 0-3, SRD2H = 12-15, SRD2L = 8-11.
+/// EMPIRICAL (PRM Table A-1 reading; restore VERIFIED with a simulator probe of the swaps,
+/// output committed): SRD1H = I/M/L/B4-7, SRD1L = 0-3, SRD2H = 12-15, SRD2L = 8-11.
 const DAG_SETS: [(u32, usize, usize); 4] = [
     (1 << 3, 4, 8),
     (1 << 4, 0, 4),
@@ -35,8 +36,9 @@ fn swap_range(live: &mut [u32; 16], hidden: &mut [u32; 16], lo: usize, hi: usize
     live[lo..hi].swap_with_slice(&mut hidden[lo..hi]);
 }
 
-/// MODE1 bits a SHARC+ write keeps; 8, 9, 19, 20, 25 and 26 read back 0. VERIFIED: ADSP-21571
-/// simulator, `mode_pcstk_probe.py` (each single bit and all ones).
+/// MODE1 bits a SHARC+ write keeps; 8, 9, 19, 20, 25 and 26 read back 0. EMPIRICAL:
+/// ADSP-21571 simulator, `mode_pcstk_probe.py` (each single bit and all ones). Restore VERIFIED:
+/// re-run the probe with CCES, commit its output and replay it.
 const MODE1_WRITABLE_PLUS: u32 = 0xF9E7_FCFF;
 
 impl Core {

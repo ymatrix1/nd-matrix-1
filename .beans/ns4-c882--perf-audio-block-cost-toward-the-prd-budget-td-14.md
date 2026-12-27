@@ -4,7 +4,7 @@ title: 'Perf: audio block cost toward the PRD budget (TD-14)'
 status: in-progress
 type: task
 created_at: 2026-11-14T20:14:18Z
-updated_at: 2026-12-26T08:00:00Z
+updated_at: 2026-12-26T20:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -53,3 +53,7 @@ No box ticked. Since the summary: FX workers (PR #1164, D1164) and parallel laye
 
 ## 2026-12-26
 No box ticked. Measured all 384 factory programs against `main` of 12-23 and made bit identical optimisations (effect step inlining, inline floor/round, shared converter FIR). Options that change bits are for the owner: [program-block-cost](../docs/research/program-block-cost.md). The unticked 1.6 / 2.6 ms box needs a re-measure on the original machine.
+
+## 2026-12-26 (W23)
+No box ticked. Profiled current `main`; two bit identical changes (#1703 piano kernel, #1722 AVX2 reverb kernels), gains of 0 to 3 % of a block. Left: synth, `piano.rs`, `fx/mod.rs` and organ hot spots, held by open pull requests ([program-block-cost](../docs/research/program-block-cost.md) section 6). The 0.8 ms figure still needs bit-changing options.
+

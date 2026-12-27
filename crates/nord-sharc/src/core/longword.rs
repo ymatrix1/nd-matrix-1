@@ -1,7 +1,8 @@
 //! Long-word (`LW`) data moves: `Rn = DM(...) (LW)` and `DM(...) = Rn (LW)` transfer two
 //! consecutive words, register `Rn` with the word at `addr` and register `Rn+1` with `addr+1`.
 //!
-//! VERIFIED against ADI elfdump of the SY1SY2 image (34 `(LW)` instructions, e.g. `5abe c000 0000`
+//! VERIFIED: the bit positions, checked by `census_regress.rs` (mutated positions fail); they
+//! were read from ADI elfdump of the SY1SY2 image (34 `(LW)` instructions, e.g. `5abe c000 0000`
 //! is `dm(i5,m2)=r0 (LW)`, `1180 0009 2196` is `dm(0x92196)=r0 (LW)`, `9688 0160` is
 //! `r2=dm(0xffffffe0,i3) (LW)`), and by use: the firmware zeroes `R0` and `R1` and then stores
 //! `R0 (LW)` to clear stereo pairs and the 64-bit voice masks. Bit position: bit 39 of the 48-bit

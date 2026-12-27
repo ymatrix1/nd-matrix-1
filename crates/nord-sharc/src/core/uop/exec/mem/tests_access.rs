@@ -31,17 +31,21 @@ fn periph_claims_disjoint_from_sram_windows() {
     assert!(c.periph_claims(0x1_0000), "the IOP window under the census");
     assert!(c.periph_claims(0x2000_0000) && c.periph_claims(0x31FF_FFFF));
     assert!(c.periph_claims(0x1080) && c.periph_claims(0x1084));
-    assert!(!c.periph_claims(0x3200_0000));
+    assert!(
+        c.periph_claims(0x3200_0000),
+        "the census sees every external word"
+    );
     let bare = core_with(&[0x0001]);
     assert!(!bare.periph_claims(0x1_0000), "no census, no claim");
     assert!(bare.periph_claims(0x2000_0000), "the range needs no model");
+    assert!(!bare.periph_claims(0x3200_0000) && !bare.periph_claims(SHORT_WORDS.end));
     // every address of both SRAM windows
     let start = SRAM_WORDS.start;
     let end = SHORT_WORDS.end;
     let claimed = (start..end).filter(|&a| c.periph_claims(a)).count();
     assert_eq!(claimed, 0, "claims inside {start:#x}..{end:#x}");
-    // and just outside them nothing changes either way
-    assert!(!c.periph_claims(start - 1) && !c.periph_claims(end));
+    // just below them nothing claims; just above them only the census does (external memory)
+    assert!(!c.periph_claims(start - 1) && c.periph_claims(end));
     // the other windows of the memory model keep clear of the SRAM windows
     assert!(IOP_WORDS as u32 <= SRAM_WORDS.start);
     assert!(!Sdram::contains(SRAM_WORDS.start) && !Sdram::contains(SHORT_WORDS.end - 1));

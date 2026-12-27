@@ -15,7 +15,7 @@
 //! multifunction forms by `dual_and_multifunction_words_equal_the_interpreter` (`diff_wide.rs`).
 //!
 //! ASSUMED (inherited from `multiplier.rs`): the active result register is always MRF (the MODE1
-//! SRCU swap is ignored) and the integer rounding formats use the fractional rounding stage.
+//! SRCU swap is ignored) and the integer rounding formats ignore the `R`, as `multiplier.rs`.
 use super::eff::{Eff, View, MULT_FLAGS, STKY_MOS, STKY_MUS, STKY_MVS};
 use super::kinds::{nxy, op8};
 

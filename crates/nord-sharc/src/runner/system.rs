@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 /// two ranges as DMA-filled inputs; the oracle has no DMA, the stub only rewrites them.
 pub const INPUT_RANGES: [(u32, u32); 2] = [(0xB_0078, 20), (0xB_00C8, 12)];
 
-/// Audio frames per pass: [`audio_clock::FRAMES_PER_PASS`] (VERIFIED for PNO core 1, ASSUMED for
+/// Audio frames per pass: [`audio_clock::FRAMES_PER_PASS`] (EMPIRICAL for PNO core 1, ASSUMED for
 /// the other chips, `docs/research/audio-clock.md`).
 pub const FRAMES_PER_PASS: f64 = audio_clock::FRAMES_PER_PASS as f64;
 /// Audio frame rate in Hz: [`audio_clock::FRAME_RATE_HZ`] (the rate the firmware was written for,
@@ -87,7 +87,9 @@ pub fn refresh_inputs(core: &mut Core) {
 }
 
 /// PNO core 1 ping-pong pointer `(word, ping, pong)`: the P0I ISR toggles it before every pass
-/// (`docs/research/pno-full-pass.md`, VERIFIED by `sharc-pass`, which does the same).
+/// (`docs/research/pno-full-pass.md`). The word `DM(0xB0158)` is VERIFIED by `listing_checks`; the
+/// two L1 alias addresses are EMPIRICAL (`sharc-pass` does the same; changing them fails no test;
+/// restore VERIFIED with a run test whose output depends on them).
 pub const PNO_PING_PONG: (u32, u32, u32) = (0xB_0158, 0x28AC_01E0, 0x28AC_0000);
 
 /// Toggles the ping-pong pointer for pass `p` (even passes ping).

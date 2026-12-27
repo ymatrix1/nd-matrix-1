@@ -11,7 +11,7 @@ struct Flip {
 
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and summary
 /// tests below pin them.
-const FLIPS: [Flip; 8] = [
+const FLIPS: [Flip; 9] = [
     // Default by D1169; listed so the summary names the opt-out.
     Flip {
         name: "program-transpose",
@@ -36,6 +36,10 @@ const FLIPS: [Flip; 8] = [
     Flip {
         name: "synth-voice-pool",
         field: |o| &mut o.synth_fw_voice_pool,
+    },
+    Flip {
+        name: "synth-sample-silence",
+        field: |o| &mut o.synth_sample_silence,
     },
     Flip {
         name: "synth-sample-zone-octave",
@@ -107,6 +111,7 @@ mod tests {
                     && s.knob_words
                     && s.arp_range_law
                     && s.fw_voice_pool
+                    && s.sample_silence
                     && s.sample_zone_octave
             );
         }

@@ -9,12 +9,15 @@
 //! | Quantity | Value | Tag |
 //! |---|---|---|
 //! | `F` | 43,402.34375 Hz = 44,444,000 / 1024 | VERIFIED as the rate the firmware was written for, ASSUMED for the oscillator |
-//! | frames per pass | 2 (PNO core 1) | VERIFIED for PNO core 1, ASSUMED for the other chips |
-//! | pass period | 46.0805 us exact, 46.08 us quoted | VERIFIED arithmetic, 10 ppm apart |
+//! | frames per pass | 2 (PNO core 1) | EMPIRICAL for PNO core 1 (recorded run), ASSUMED for the other chips |
+//! | pass period | 46.0805 us exact, 46.08 us quoted | ASSUMED (arithmetic on tagged inputs), 10 ppm apart |
 //! | ADSP-2148x `PLLM` | 18 | VERIFIED (boot kernel of SY1SY2 and SMP) |
-//! | ADSP-2148x `PLLD`, `INDIV` | 2, 0 | VERIFIED (`def21489.h` `PMCTL` bit names) |
+//! | ADSP-2148x `PLLD`, `INDIV` | 2, 0 | values VERIFIED (boot kernel bits); the `def21489.h` bit names EMPIRICAL |
 //! | ADSP-2148x input (`CLKIN`) | 22.222 MHz | ASSUMED (codec ratio) |
 //! | ADSP-2157x `MSEL` | 20 | VERIFIED (`CGU0_CTL` store of FX, PNO, ORG) |
+//!
+//! To restore VERIFIED: frames per pass, a test that repeats the `sharc-pass --lane` run;
+//! bit names, a comparison with the CCES `def21489.h` under a test.
 
 /// Master clock the ARM firmware was written for, in Hz.
 ///
@@ -26,6 +29,8 @@
 /// it and the service manual is not in the repository; an exact `400 / 9 MHz` would give `F` 10 ppm
 /// higher (0.017 cent), see [`IDEAL_FRAME_RATE_HZ`].
 /// Checked against the OS image by `tools/tests/test_audio_clock_firmware.py`.
+/// EMPIRICAL: the board runs at `F` within 500 ppm (`python tools/arp_clock.py`, one recording,
+/// `docs/research/audio-clock.md` s9).
 pub const MASTER_CLOCK_HZ: f64 = 44_444_000.0;
 
 /// Master clock cycles per audio frame, `MASTER_CLOCK_HZ / F`.
@@ -41,7 +46,8 @@ pub const FRAME_RATE_HZ: f64 = MASTER_CLOCK_HZ / FRAME_DIVISOR;
 
 /// Audio frames one pass of a tone chip (PNO, ORG) computes.
 ///
-/// VERIFIED for PNO core 1: every output set holds pairs of four words `[L0 R0 L1 R1]` and the
+/// EMPIRICAL for PNO core 1 (recorded run; restore VERIFIED with a test that repeats it): every
+/// output set holds pairs of four words `[L0 R0 L1 R1]` and the
 /// pass starts from the P4I interrupt (`docs/research/pno-full-pass.md` section 1, `sharc-pass
 /// --lane`). ASSUMED for ORG Core2 (it produces no audio in any run) and for the SY and SMP
 /// interrupts; the FX cores run 4 frames per pass (`runner::fx_run::FRAMES_PER_PASS`). What would
@@ -53,7 +59,8 @@ pub const PASS_PERIOD_S: f64 = FRAMES_PER_PASS as f64 / FRAME_RATE_HZ;
 
 /// The pass period the docs, benches and gates quote, in seconds: 46.08 us.
 ///
-/// VERIFIED arithmetic: `2 frames * 9,216 cycles / 400 MHz`, the 2148x pass at its grade limit
+/// ASSUMED (arithmetic, only as good as its inputs; VERIFIED would need a measured pass period):
+/// `2 frames * 9,216 cycles / 400 MHz`, the 2148x pass at its grade limit
 /// ([`PLL2148X_CCLK_MAX_HZ`]); it is [`PASS_PERIOD_S`] rounded, 10 ppm (0.017 cent) shorter. The
 /// host budgets ([`pass_budget_host_cycles`]) keep reading it so that the figures every earlier
 /// note quotes (207,360 host cycles at 4.5 GHz) stay the same numbers.
@@ -88,17 +95,21 @@ pub const PLL2148X_PLLM: u32 = 18;
 /// ADSP-2148x PLL divider (2, 4, 8 or 16; 2 at reset).
 ///
 /// VERIFIED: the final PMCTL word `0x40212` has bits 7:6 clear (`PLLD2 = 0`, `PLLD4 = bit 6`,
-/// `PLLD8 = bit 7`), bit 8 `INDIV` clear and bit 9 `DIVEN` set (names and values of `def21489.h`
-/// in CCES 2.12.1, `docs/research/audio-clock.md` section 3, 2026-11-29). 2 is also the only
+/// `PLLD8 = bit 7`), bit 8 `INDIV` clear and bit 9 `DIVEN` set (EMPIRICAL: the bit names are a
+/// reading of
+/// `def21489.h` in CCES 2.12.1, restore VERIFIED by comparing the header under a test;
+/// `docs/research/audio-clock.md` section 3, 2026-11-29). 2 is also the only
 /// divider that keeps `fVCO <= 800 MHz` and `fCCLK` at the 400 MHz grade for `PLLM = 18`.
 /// Checked against the OS image by `tools/tests/test_audio_clock_firmware.py`.
 pub const PLL2148X_PLLD: u32 = 2;
 
 /// Highest `fVCO` of the ADSP-21489 400 MHz grade, in Hz.
 ///
-/// VERIFIED against the public datasheet (ADSP-21483/6/7/8/9 Rev. B, March 2013, Table 20 "Clock
+/// EMPIRICAL: the public datasheet (ADSP-21483/6/7/8/9 Rev. B, March 2013, Table 20 "Clock
 /// Input": `fVCO` 200 to 800 MHz for the 400 MHz grade; the 450 MHz grade allows 900 MHz). ASSUMED:
 /// the 400 MHz grade for the Stage 4 chips (the Nord Piano 4 board photo reads `ADSP-21489KSWZ-4B`).
+/// Read by hand (also in Rev. I); the unit tests only pin our copy. To restore VERIFIED: a test
+/// against a committed copy of the table.
 pub const PLL2148X_VCO_MAX_HZ: f64 = 800e6;
 
 /// Highest `fCCLK` of the ADSP-21489 `-4` (400 MHz) grade, in Hz (datasheet Table 20, `tCCLK` 2.5 ns).
@@ -141,8 +152,9 @@ pub const CCLK_2148X_HZ: f64 = pll2148x_cclk_hz(MASTER_HALF_HZ, PLL2148X_PLLM, P
 ///
 /// VERIFIED: the `BIT SET USTAT1 0x1400; DM(0x3108D000) = USTAT1` pair in all six core images of
 /// OS v1.66 and v1.68 (`python tools/audio_clock.py cgu`); field `CTL[14:8]` with `DF = 0` is
-/// VERIFIED against `BITP_CGU_CTL_MSEL` and `BITM_CGU_CTL_MSEL` (`0x7F00`) of CCES 2.12.1
-/// `ADSP_21571.h` by `python tools/check_cces_blocks.py` (`docs/research/cces-block-header-check.md`).
+/// EMPIRICAL, read from `BITP_CGU_CTL_MSEL` and `BITM_CGU_CTL_MSEL` (`0x7F00`) of CCES 2.12.1
+/// `ADSP_21571.h` by `python tools/check_cces_blocks.py`
+/// (`docs/research/cces-block-header-check.md`). To restore VERIFIED: re-run that tool with CCES.
 /// `CSEL = 1` (so `CCLK = VCO`) is from `docs/research/audio-clock.md`, not re-derived.
 /// Checked against the OS image by `tools/tests/test_audio_clock_firmware.py`.
 pub const CGU_MSEL_2157X: u32 = 20;

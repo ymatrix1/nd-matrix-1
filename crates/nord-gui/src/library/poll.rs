@@ -93,6 +93,7 @@ impl BackupLibraryState {
     pub fn poll_results(&mut self, panel: &mut Stage4PanelState, audio: &AudioHandle) {
         self.poll_host_requests(panel, audio);
         self.sync_program_panel(panel, audio);
+        self.load_switched_on_sounds(panel);
         while let Ok(outcome) = self.result_rx.try_recv() {
             self.pending_jobs = self.pending_jobs.saturating_sub(1);
             match outcome {
@@ -119,7 +120,8 @@ impl BackupLibraryState {
                     {
                         continue;
                     }
-                    if from_program {
+                    // A layer switched on later is the user's edit, which stays marked.
+                    if from_program && !self.switched_on_tickets.contains(&ticket) {
                         panel.program_ui.mark_clean(); // follows a program load
                     }
                     let sound_name = sound.name.clone();
@@ -187,7 +189,7 @@ impl BackupLibraryState {
                         // the meantime must not answer a later request.
                         continue;
                     }
-                    if from_program {
+                    if from_program && !self.switched_on_tickets.contains(&ticket) {
                         panel.program_ui.mark_clean(); // follows a program load
                     }
                     let sound_name = sound.name.clone();

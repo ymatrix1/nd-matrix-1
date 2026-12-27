@@ -36,20 +36,13 @@ def summary(reads: int, builds: int, sums: int, starts: list[int]) -> str:
     )
 
 
-def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the local firmware
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("image", type=Path)
-    ap.add_argument("sram", type=Path)
-    ap.add_argument("--cache", type=Path)
-    ap.add_argument("--ns4b", type=Path, required=True)
-    ap.add_argument("--npno", required=True)
-    ap.add_argument("--held", type=int, nargs="+", default=[48, 52, 55])
-    ap.add_argument("--strike", type=int, default=72)
-    ap.add_argument("--level-word", type=lambda v: int(v, 0), default=QUIET_WORD)
-    ns = ap.parse_args(argv)
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+def prepare(ns: argparse.Namespace, level_word: int):  # noqa: ANN201  # pragma: no cover
+    """Booted rig with `ns.npno` loaded and the level read answered with `level_word`.
+
+    Returns `(rig, counts, restore)`: `counts` of jobs, reads, voice builds and level sums, and
+    `restore(snapshot, string_res)`, which goes back to a snapshot with String Res set.
+    """
     import arm_keydown as kd
-    import arm_piano_keyup as ku
     import arm_piano_load as pl
     import arm_steady as ast
     from unicorn import UC_HOOK_CODE
@@ -71,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
 
     def answer(*_) -> None:  # noqa: ANN002
         counts["reads"] += 1
-        emu.write32(emu.read32(emu.reg(13)), ns.level_word)
+        emu.write32(emu.read32(emu.reg(13)), level_word)
         emu.set_reg(15, READ_RETURN)
 
     emu.uc.hook_add(UC_HOOK_CODE, answer, begin=READ_CALL, end=READ_CALL)
@@ -79,13 +72,37 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     for key, address in (("jobs", JOB), ("builds", VOICE_BUILD), ("sums", LEVEL_SUM)):
         emu.uc.hook_add(UC_HOOK_CODE, count(key), begin=address, end=address)
     rig.tick(2)
-    blob = ast.snapshot(emu)
-    for string_res in (1, 0):
+
+    def restore(blob: bytes, string_res: int) -> None:
         ast.restore(emu, blob)
         emu.install_dsp_ports()
         ast.enable_real_timer(emu)
         for offset in STRING_RES_FLAGS:
             emu.uc.mem_write(pl.CORE0 + offset, bytes([string_res]))
+
+    return rig, counts, restore
+
+
+def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the local firmware
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    ap.add_argument("image", type=Path)
+    ap.add_argument("sram", type=Path)
+    ap.add_argument("--cache", type=Path)
+    ap.add_argument("--ns4b", type=Path, required=True)
+    ap.add_argument("--npno", required=True)
+    ap.add_argument("--held", type=int, nargs="+", default=[48, 52, 55])
+    ap.add_argument("--strike", type=int, default=72)
+    ap.add_argument("--level-word", type=lambda v: int(v, 0), default=QUIET_WORD)
+    ns = ap.parse_args(argv)
+    import arm_keydown as kd
+    import arm_piano_keyup as ku
+    import arm_steady as ast
+
+    rig, counts, restore = prepare(ns, ns.level_word)
+    emu = rig.emu
+    blob = ast.snapshot(emu)
+    for string_res in (1, 0):
+        restore(blob, string_res)
         for note in ns.held:
             rig.send(kd.note_on(note, 90))
             rig.tick(150)

@@ -27,9 +27,10 @@ impl Core {
     /// The values a store of `ureg` writes (PEx, and PEy for a data register), read before the
     /// instruction's compute runs: all halves of one instruction read the old registers.
     pub(super) fn capture(&self, ureg: u8) -> (u32, u32) {
-        // VERIFIED (census diff): in SIMD mode a store of any other universal register also writes
+        // EMPIRICAL (census diff and `simd_sysreg_probe.py`, not replayed; restore VERIFIED with
+        // their committed outputs): in SIMD mode a store of any other universal register also writes
         // its PEy complement to `addr + 1`; for a paired system register that is the other one of
-        // the pair (VERIFIED, `simd_sysreg_probe.py`), for the rest the same value (M0 stores).
+        // the pair (`simd_sysreg_probe.py`), for the rest the same value (M0 stores).
         let y = match ureg {
             0..=15 => self.s[ureg as usize],
             0x50..=0x5F => self.r[usize::from(ureg & 15)],

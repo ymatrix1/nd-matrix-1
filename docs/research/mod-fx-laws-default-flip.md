@@ -69,3 +69,27 @@ The laws change the Mod 1 `RM` and `A-WAH` rate words (128-entry table, `(v / 25
 
 1. Hardware clips for ENS, SPIN, RM and A-WAH programs (none exists; the only one in the 17 is `mega_line`).
 2. `--chorus-ext40` (D365) and `--pump-clock-law` (D316) stay opt-in; they are separate decisions.
+
+## Ranked program score against the LLE (2026-12-26)
+
+The score D380 did not wait for. `lle_census_native` over all 384 factory programs, default and `--legacy-mod-fx-laws`: only 14 render differently. Those 14 were rendered in the LLE (`lle_full_census.run_oracle`, `NS4_LLE_FX_FW_RATE=1`; it installs the program's Mod 1 stage, checked by the wah routine `0x12480f` in `--dump-msgs` of `Classic Wah Clav`). Score 1 is one census limit ([native-vs-lle-full-sound](native-vs-lle-full-sound.md)); level is taken against the 2026-12-24 median of its oracle configuration. EMPIRICAL, one run each, on the branch of D1725.
+
+| Program | score new / old | colour dB new / old | level dB new / old |
+|---|---:|---:|---:|
+| `B3 Old Forest` | 2.56 / 2.42 | 10.3 / 9.7 | -5.7 / -5.5 |
+| `Classic Wah Clav` | 4.64 / 4.62 | 3.9 / 3.9 | -13.9 / -13.9 |
+| `Spin EP Whl` | 2.16 / 2.24 | 7.3 / 7.3 | -6.5 / -6.7 |
+| `Stereo Wah Clav` | 5.69 / 5.68 | 7.2 / 7.2 | -17.1 / -17.0 |
+| `Roto EP Ondre J` | 4.02 / 4.31 | 3.8 / 3.0 | -12.1 / -12.9 |
+| `Bounce Clav` | 1.86 / 1.86 | 5.5 / 5.5 | -4.2 / -4.2 |
+| `Glow Chords Whl` | 11.21 / 11.22 | 20.8 / 20.7 | -33.6 / -33.7 |
+| `Mirror Image Pad` | 4.52 / 4.51 | 11.6 / 11.6 | -13.6 / -13.5 |
+| `Spin Wurly II` | 5.92 / 5.90 | 4.1 / 3.2 | -17.7 / -17.7 |
+| `Vibra Spin Whl` | 2.74 / 2.73 | 3.7 / 3.8 | -8.2 / -8.2 |
+| `Necklace Upright` | 3.18 / 2.67 | 10.4 / 10.7 | +9.5 / +7.7 |
+| `Time Warp Saw` | 5.34 / 4.31 | 17.2 / 17.2 | -16.0 / -12.3 |
+| `Unclocked Pad` | 5.86 / 6.01 | 17.2 / 17.6 | +17.6 / +18.0 |
+| `Wooden Queen` | 1.24 / 1.12 | 2.9 / 4.5 | -3.7 / -3.1 |
+
+Mean score 4.35 with the laws against 4.26 without, median 4.27 against 4.31; 3 programs better by more than 0.05, 4 worse, 7 the same. Mean colour gap 8.98 against 8.99 dB. **The score does not tell the two apart:** every program is over a limit for other reasons (level above all), and the two that move most (`Time Warp Saw`, `Necklace Upright`) move in level. No default changes.
+

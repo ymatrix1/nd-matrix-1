@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-24T03:00:00Z
-updated_at: 2026-12-26T20:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 ---
 
 ## Context
@@ -30,3 +30,5 @@ Fitting new per type factors.
 2026-12-26 (W18), without clips: the LLE supports the cutoff factor together with the envelope law on the factory programs behind the clips, except Leaky Stabs II, which neither switch moves ([synth-filter-law-env-census-w18](../docs/research/synth-filter-law-env-census-w18.md)). Why the Mega Line clip prefers the fitted value stays unexplained; all three boxes need the clips.
 
 2026-12-26: the 17 clips ran on the owner's computer with and without `--synth-filter-law 1.0` (mean 3.948 to 4.878, lower is better). The loss sits in six LP12 / LP24 clips; Ladder24 and band-pass clips move by 0.22 or less ([pc-bean-items](../docs/research/pc-bean-items.md) s1). The cause is not established: `mega_line` (no filter envelope) is the clearest case left.
+
+2026-12-26 forum pair ([forum-synth-pairs-law-hall-unison](../docs/research/forum-synth-pairs-law-hall-unison.md) s3): on an LP12 pad drone the hardware agrees with the LLE (2.6 and 2.0 dB per harmonic) and with `--synth-filter-law 1.0` (5.2 and 1.9), not with the default (16.9 and 15.8). One layer, one filter type; the 17 clips above disagree on six LP12 / LP24 clips, so it does not settle the cause. Left: boxes 2 and 3; flip is the owner's call (D1712).

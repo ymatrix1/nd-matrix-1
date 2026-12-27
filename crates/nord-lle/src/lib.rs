@@ -53,6 +53,7 @@ pub mod node;
 pub mod panel_analog;
 pub mod panel_keys;
 pub mod panel_seq;
+pub mod pedal_settle;
 pub mod piano_bind_at;
 pub mod program_store;
 pub mod pru;

@@ -66,6 +66,18 @@ uv run --with unicorn python tools/arm_piano_string_res_voices.py \
     --ns4b "<backup>.ns4b" --npno "Piano/Grand/Velvet Grand Med 6.1.npno"
 ```
 
+## 6. No DSP-side resonance (2026-12-26)
+
+`tools/arm_piano_string_res_dsp.py` holds three keys, strikes and releases a fourth and presses and lifts the pedal, with String Res on and off, and lists every ARM to DSP message (the level read answered as in s5).
+
+| Sound | Chips that differ | Differing words outside the per voice arrays | Tag |
+|---|---|---|---|
+| Velvet Grand | sample DSP (SMP) only; the PNO DSP gets the same 15 messages | none | VERIFIED (run) |
+| Astoria Grand | the same | none | VERIFIED (run) |
+| Amber Upright | the same | none | VERIFIED (run) |
+
+FX, ORG and SY get no message either way. The menu handlers of both settings only write ARM memory (`0xC011A9B4`, `0xC011C890`, VERIFIED listing). So String Res is sample voices alone: there is no DSP resonance to port.
+
 ## Implications
 
 - With the switch, an A/B of String Res on and off compares the firmware's two stroke choices.
@@ -73,4 +85,4 @@ uv run --with unicorn python tools/arm_piano_string_res_voices.py \
 ## Follow-ups
 
 1. The resonance voices are ported opt-in: [piano-resonance-voices](piano-resonance-voices.md). The DSP levels only steer the reuse of quiet voices.
-2. Whether a DSP adds a sympathetic resonance (`pno-module-chain.md`, `0x121E2B`) was not checked.
+2. ~~Whether a DSP adds a sympathetic resonance~~ None that String Res switches or feeds (s6).

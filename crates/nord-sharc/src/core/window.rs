@@ -2,7 +2,8 @@
 //!
 //! On the ADSP-21571 a core reaches the other core's L1 through the global map: word address
 //! `0x0A200000 + w` (byte `0x28800000 + 4 * w`) is the other core's `DM(w)`.
-//! VERIFIED: `docs/research/lle-fx-stage-install.md` round 42/43: the PNO core 1 transmit
+//! EMPIRICAL (recorded run; restore VERIFIED with a test that repeats it):
+//! `docs/research/lle-fx-stage-install.md` round 42/43: the PNO core 1 transmit
 //! descriptors read byte `0x28AC0000` / `0x28B00000` (= `DM 0xB0000` / `0xC0000` of the other
 //! core) and its lane buffer `DM(0xB0159)` holds `0x0A2C00C8`, byte `0x28B00320`.
 //! ASSUMED: the base `0x0A200000` is the same for every core pair (only the PNO pair is checked).

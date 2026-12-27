@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T18:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -37,3 +37,5 @@ Opt-in `--synth-filter-drive` ([synth-filter-drive](../docs/research/synth-filte
 2026-12-26 sweep: left: the hardware comparison at Drive 0 and 3. The [pluck recording](../docs/research/synth-pluck-hardware-vs-lle-drive-envelope.md) is a Drive 1 program only, and [synth-filter-drive](../docs/research/synth-filter-drive.md) says hardware comparison was not done.
 
 2026-12-26 web hunt: no public Drive 0 against 3 pair was found ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md)); the new material with Drive is mixed with other layers. Left: hardware recording.
+
+2026-12-26 forum pairs ([forum-synth-pairs-law-hall-unison](../docs/research/forum-synth-pairs-law-hall-unison.md) s6): the Drive 1 and 2 layers are not isolated and their pairs are not confirmed or depend on aftertouch. Left: hardware recording at Drive 0 and 3.

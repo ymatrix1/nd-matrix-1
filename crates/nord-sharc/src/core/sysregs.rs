@@ -2,7 +2,9 @@
 //! status stacks with their depth limits and the sticky status that feeds the arithmetic
 //! exception interrupts.
 //!
-//! Provenance: register codes are PRM Table 10-2 (VERIFIED against the firmware: `0x76be 0x82bf`
+//! Provenance: register codes are PRM Table 10-2 (the codes the simulator probes use are VERIFIED by
+//! `core_measured.rs`, `corefacts_measured.rs` and `stack_measured.rs`; the rest EMPIRICAL: `0x76be
+//! 0x82bf`
 //! is `R5 = EMUCLK` in ADI's listing, `BIT SET MODE2 0x20` after loading `TCOUNT` starts the
 //! timer, `IMASK` is code `0x7B`). Stack depths are PRM 4-12, 4-37 and 6-86: PC stack 30, status
 //! stack 15, loop stack 6.
@@ -10,7 +12,8 @@
 //! The ArchDef XML (`ADSP-214xx-core.xml`, `ADSP-215xx-core.xml`, CCES 2.12.1) confirms the codes
 //! and the bit positions used here (`tools/check_cces_archdef.py`, `tools/check_cces_archdef_plus.py`,
 //! `docs/research/cces-archdef-check.md`). The XML lists fields, not what a write keeps; that is
-//! VERIFIED on the ADSP-21571 simulator ([research](../../../../docs/research/sharc-mode-pcstk.md)):
+//! EMPIRICAL (restore VERIFIED by committing the probe output and replaying it), from the
+//! ADSP-21571 simulator ([research](../../../../docs/research/sharc-mode-pcstk.md)):
 //! a SHARC+ write keeps only part of MODE1 and MODE2, a `PCSTK` call entry keeps all 32 bits, `RTS`
 //! uses bits 23:0, a `DO` entry reads with bit 31 set, and neither a `CALL` nor an interrupt entry
 //! sets `ISCALL` or `ISINT`.
@@ -23,7 +26,8 @@ use super::{Core, Flags};
 /// Reset value of MMASK: only `PEYEN` is set (PRM A-44), so SIMD is switched off in the service
 /// routine of an `IRQ2-0` or timer interrupt.
 pub(super) const MMASK_RESET: u32 = 1 << 21;
-/// MODE2 bits a SHARC+ write keeps. VERIFIED: ADSP-21571 simulator, `mode_pcstk_probe.py`. The
+/// MODE2 bits a SHARC+ write keeps. EMPIRICAL (restore VERIFIED with the probe output committed
+/// and replayed): ADSP-21571 simulator, `mode_pcstk_probe.py`. The
 /// simulator also reads bits 25 and 30 set whatever is written; those are not modelled.
 const MODE2_WRITABLE_PLUS: u32 = 0x0038_01F9;
 /// ASTAT bits the flag set does not model: AS, AI, MN, MV, MU, MI, AF (4-10), SF (14), CACC (24-31).
@@ -491,7 +495,9 @@ mod tests {
 
     /// The system register codes of `read_sys`/`write_sys` reach the state their names stand for.
     ///
-    /// VERIFIED: the names behind codes `0x60..=0x7F` (`visa::ureg_name`) equal the `index` of
+    /// VERIFIED for the codes the simulator probes read (`stack_measured.rs`). EMPIRICAL for the rest
+    /// (restore VERIFIED by re-running the tool with CCES under a test): the names behind codes
+    /// `0x60..=0x7F` (`visa::ureg_name`) equal the `index` of
     /// every `REG_TYPE_UNIV` entry of `ADSP-214xx-core.xml`, checked by
     /// `python tools/check_cces_archdef.py` (125 registers, 0 differences). This test ties the
     /// dispatch of the model to those names, not to literal codes.

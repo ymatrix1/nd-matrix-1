@@ -88,6 +88,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_gate_pattern_start: true,
         synth_glide_law: true,
         synth_fw_voice_pool: true,
+        synth_sample_silence: false,
         synth_sample_zone_octave: false,
         synth_restrike: true,
         sustain_hold: true,

@@ -9,20 +9,24 @@
 //! save and restore sequence of the PRM (Listing 4-6, `POP LOOP; POP PCSTK` ... `PUSH LOOP;
 //! CURLCNTR = ...; LADDR = ...; PUSH PCSTK; PCSTK = ...`) works.
 //!
-//! Provenance: Type 20a bit positions VERIFIED against ADI `elfdump` (`push loop` `1780`, `pop
+//! Provenance: Type 20a push and pop bit positions VERIFIED by `stack_measured.rs` and
+//! `cycle_measured.rs` (`flush cache` is EMPIRICAL from ADI `elfdump`, restore VERIFIED with a
+//! capture that runs it) (`push loop` `1780`, `pop
 //! loop` `1740`, `push sts` `1720`, `pop sts` `1710`, `push pcstk` `1708`, `pop pcstk` `1704`,
 //! `flush cache` `1702`); the order of loop and PC stack entries is ASSUMED from PRM 4-75/4-76.
 use super::exec::Decoded;
 use super::stacks::{PCSTK_EMPTY, PCSTK_EMPTY_PLUS};
 
-/// Address bits of a PC stack entry. VERIFIED: `RTS` ignores bits 31:24 on the ADSP-21571
+/// Address bits of a PC stack entry. EMPIRICAL (restore VERIFIED with the probe output
+/// committed and replayed): `RTS` ignores bits 31:24 on the ADSP-21571
 /// simulator (`pcstk_step_probe.py`: each of 24, 25, 31 and `0xFF00_0000`).
 pub(super) const RTNADDR: u32 = 0xFF_FFFF;
 use super::{Core, LoopFrame};
 use crate::visa::{bits, classify};
 
 /// LADDR termination code of a counter loop: `0x0F`, the `LCE` code (VERIFIED on the ADSP-21489,
-/// `stack_measured.txt`, and the ADSP-21571, `gen_stack_probe.py --plus`).
+/// `stack_measured.txt`; EMPIRICAL on the ADSP-21571, `gen_stack_probe.py
+/// --plus`, restore VERIFIED with that output committed and replayed).
 const LADDR_LCE: u32 = 0x0F;
 
 impl Core {
@@ -66,14 +70,16 @@ impl Core {
     pub(super) fn set_pcstk(&mut self, v: u32) {
         if self.loop_on_top() {
             if let Some(f) = self.loops.last_mut() {
-                // VERIFIED: a written entry reads back as written (`pcstk_step_probe.py`); the
+                // EMPIRICAL (`pcstk_step_probe.py`; restore VERIFIED with its output committed and
+                // replayed): a written entry reads back as written; the
                 // loop goes back to bits 23:0.
                 f.start = v & RTNADDR;
                 f.top_high = if self.sharc_plus { (v >> 24) as u8 } else { 0 };
             }
             self.refresh_check();
         } else if let Some(top) = self.call_stack.last_mut() {
-            // VERIFIED: a SHARC+ keeps all 32 bits (ADSP-21571 simulator, `pcstk_step_probe.py`).
+            // EMPIRICAL: a SHARC+ keeps all 32 bits (ADSP-21571 simulator, `pcstk_step_probe.py`;
+            // restore VERIFIED with its output committed and replayed).
             *top = if self.sharc_plus { v } else { v & RTNADDR };
         }
     }

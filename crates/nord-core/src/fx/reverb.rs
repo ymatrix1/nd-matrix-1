@@ -133,6 +133,9 @@ impl LayerFxChain {
                 return self.process_fw_reverb_multi(t, l, r);
             }
         }
+        // ASSUMED: every constant of this engine FDN (decay, room scale, damping, modulation,
+        // diffuser gain, taps and mix) is hand-tuned; the firmware routines above replace it by
+        // default and `--legacy-reverb` restores it.
         let (decay_gain, room_scale) = match self.reverb_model {
             ReverbModel::Off => (0.0, 1.0),
             ReverbModel::Booth => (0.52, 0.58),

@@ -21,7 +21,8 @@
 //! the `IDLE` wake-up (the simulator takes 6 or 7 cycles from the expiry, depending on state not
 //! identified) and the `JUMP (CI)` self-nesting form.
 /// Interrupts of the ADSP-214xx table that push the status stack: `TMZHI`, `IRQ2I`, `IRQ1I`, `IRQ0I`,
-/// `TMZLI` (PRM 4-14). VERIFIED: these are exactly the `INT_IRQ` entries of ADI's vector table (the
+/// `TMZLI` (PRM 4-14). EMPIRICAL (restore VERIFIED by re-running the tool with CCES under a
+/// test): these are exactly the `INT_IRQ` entries of ADI's vector table (the
 /// others execute `PUSH STS` in the vector), `tools/check_cces_vectors.py`.
 pub(super) const PUSHES_STATUS: [u8; 5] = [4, 8, 9, 10, 32];
 

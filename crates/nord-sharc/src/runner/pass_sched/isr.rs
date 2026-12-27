@@ -11,8 +11,10 @@
 //! with the latency.
 //!
 //! Provenance. An SY interrupt renders two output frames (VERIFIED, `sy-pitch-sport3.md` s6), an
-//! SMP interrupt one (`sy-smp-audio.md` s3). A pass is `audio_clock::FRAMES_PER_PASS` = 2 frames
-//! (VERIFIED for PNO core 1, `audio-clock.md`; ASSUMED that SY1SY2 and SMP run for the same pass
+//! SMP interrupt one (EMPIRICAL, `sy-smp-audio.md` s3, no test). A pass is
+//! `audio_clock::FRAMES_PER_PASS` = 2 frames
+//! (EMPIRICAL for PNO core 1, `audio-clock.md`, restore VERIFIED with a repeated `sharc-pass` run;
+//! ASSUMED that SY1SY2 and SMP run for the same pass
 //! period). The step counts of an ISR are not in `sy-smp-audio.md` (it gives the ISR's structure,
 //! not its length): they are measured by `lle_sharc_bench` and recorded in
 //! `docs/research/sharc-lle-realtime.md`.
@@ -40,10 +42,12 @@ pub struct IsrStats {
     pub digest: u64,
 }
 
-/// VERIFIED: the standard FNV-1a 64 offset basis, checked by `fnv_matches_the_published_vector`
+/// EMPIRICAL (published vectors typed into the test; VERIFIED needs them from a file): the
+/// standard FNV-1a 64 offset basis, checked by `fnv_matches_the_published_vector`
 /// (the known value of the empty input and of `"a"` over bytes).
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
-/// VERIFIED: the standard FNV-1a 64 prime, same test. The digest folds whole 32-bit words
+/// EMPIRICAL (as the offset basis): the standard FNV-1a 64 prime, same test. The digest folds whole
+/// 32-bit words
 /// instead of bytes (EMPIRICAL choice: one multiply per sample word, no claim beyond equality
 /// of two runs).
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;

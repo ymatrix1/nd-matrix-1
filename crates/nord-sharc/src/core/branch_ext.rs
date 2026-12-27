@@ -1,6 +1,7 @@
 //! Jump modifiers `(LA)` and `(CI)` and the compiler instructions of Type 25 (`CJUMP`, `RFRAME`).
 //!
-//! Provenance: bit positions VERIFIED against ADI `elfdump` of probes assembled with `easm21k
+//! Provenance: bit positions EMPIRICAL (restore VERIFIED with a committed listing and a test),
+//! from ADI `elfdump` of probes assembled with `easm21k
 //! -proc ADSP-21489` (`jump (pc,4)(la,ci)` is `077e 0100 0004`, `jump (m8,i8)(ci)` `083e 013f`,
 //! `cjump (pc,0x10)(db)` `1844 0000 0010`, `cjump 0x1234(db)` `1804 0000 1234`, `rframe` `1900
 //! 0000 0000` / `1901`). The register transfers are the ones listed in PRM Table 9-2 (`CJUMP`:

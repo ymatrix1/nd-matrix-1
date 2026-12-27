@@ -69,7 +69,7 @@ Not known: which key sounds like what (press, release, which pedal), what the ve
 
 **Update 2026-12-23:** [piano-string-res](piano-string-res.md) shows the `0xC00AD8D4` path is the extra voice, and corrects an earlier reading: the builder's fourth argument (`0x1A0`, `0x200`) is a velocity word, not voice flags.
 
-**Unreconciled (first pass).** The path at `0xC00AD8D4` may be the builder of the extra voice above (ASSUMED). The stroke kind it looked up read 0 in the harness, while the extra voice of a grand is kind 1; the field read may not be the kind. No DSP-side sympathetic resonance was traced.
+**Unreconciled (first pass).** The path at `0xC00AD8D4` may be the builder of the extra voice above (ASSUMED). The stroke kind it looked up read 0 in the harness, while the extra voice of a grand is kind 1; the field read may not be the kind. No DSP-side sympathetic resonance was traced. **Update 2026-12-26:** none is switched or fed by String Res ([piano-string-res](piano-string-res.md) s6).
 
 ## 5. What is missing
 

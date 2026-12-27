@@ -6,9 +6,13 @@
 //!
 //! | Step | Code | Tag |
 //! |---|---|---|
-//! | page address `R7 = DM(0xB237B + rec[-11] + (rec[-10] >> g)) + (rec[-10] & (2^g - 1)) * s`, `(g, s) = (6, 0x3FE)` for a stereo stroke (`rec[-21] != 0`), `(7, 0x1FF)` for mono | `0x3818C2..0x3818FC`, `0x3819A8..0x3819E2` | VERIFIED (listing) |
+//! | page address `R7 = DM(0xB237B + rec[-11] + (rec[-10] >> g)) + (rec[-10] & (2^g - 1)) * s`, `(g, s) = (6, 0x3FE)` for a stereo stroke (`rec[-21] != 0`), `(7, 0x1FF)` for mono | `0x3818C2..0x3818FC`, `0x3819A8..0x3819E2` | VERIFIED: directory base and strides (`listing_checks`); EMPIRICAL: shifts and record offsets |
 //! | latch `R9 = R7 >> 24`, `R7 &= 0xFFFFFF`; `DM(0x8000000 + R7) = R9`; the header word is `DM(0x4000000 + R7)` | `0x3818FE..0x381928`, `0x3819E4..0x381A10` | VERIFIED (listing) |
-//! | the DMA chain reads bank 3 at `0xC000000 + R7 + position` into the ring (`rec[-14]`), the latch address in bank 2 first | `0x381AA4..0x381AB4`, `0x381B00..0x381CCA`; `data/smp-page-refill-replay.txt` | VERIFIED (run) |
+//! | the DMA chain reads bank 3 at `0xC000000 + R7 + position` into the ring (`rec[-14]`), the latch address in bank 2 first | `0x381AA4..0x381AB4`, `0x381B00..0x381CCA`; `data/smp-page-refill-replay.txt` | EMPIRICAL (run) |
+//!
+//! To restore VERIFIED (shifts and record offsets): a listing test on those instructions.
+//! To restore VERIFIED (bank 3 row): a test that runs the refill on the SMP image and fails on a
+//! changed bank 3 base.
 //!
 //! So all three banks are one 16-bit-word flash: the **flash word address** is
 //! `latch << 24 | (ext & 0xFFFFFF)`, bank 1 returns the word at it (the page header), bank 2 takes

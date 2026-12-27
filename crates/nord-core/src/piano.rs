@@ -742,6 +742,9 @@ struct PianoVoice {
     /// Gain step per sample of a timed-ramp release (`ramp_release.rs`), set on the first
     /// frame that may ramp (`Some(None)`: the sound has no ramp).
     ramp_step: Option<Option<f32>>,
+    /// Factor per output frame of the hold decay `F+7` (`sample_loop`), set at note-on for a
+    /// voice of the firmware level law under `firmware_hold_decay`; `None`: no decay.
+    hold_factor: Option<f32>,
     /// Set for a String Res voice of the firmware (`resonance_voices`).
     resonance: Option<resonance_voices::Resonance>,
     is_release_sample: bool,
@@ -915,6 +918,11 @@ pub struct PianoLayer {
     /// instead of `0.30 * level`, and time constant 0.2426 s instead of 1.15 s. No effect with
     /// `firmware_slew` (that path already plays the record). Default `false` (D22).
     pub firmware_key_up: bool,
+    /// The SMP's hold decay `F+7` on a held `.npno` voice of the firmware level law, before its
+    /// loop region (inside it `F+6` replaces it). Default `true`: VERIFIED SMP law; EMPIRICAL
+    /// envelope within 1.0 dB of the LLE (D1726, `docs/research/piano-hold-decay.md`). The slew path
+    /// (`firmware_slew`) has it already. `--legacy-piano-hold-decay` turns it off.
+    pub firmware_hold_decay: bool,
     /// At the edges of a `.npno` stroke the SMP kernel reads the samples the hardware voice has
     /// there (`stream_edge`): the record's history before the start and the loop start after the
     /// loop end, instead of repeating the edge sample and reading past the loop. A voice of such a
@@ -1071,6 +1079,7 @@ impl PianoLayer {
             strike_gain: [1.0; 128],
             shaped_tables_tried: false,
             firmware_key_up: true,
+            firmware_hold_decay: true,
             firmware_stream_edges: true,
             firmware_unison: false,
             firmware_pedal_voices: true,
@@ -1284,6 +1293,7 @@ impl PianoLayer {
             shaped: None,
             own_release_dec: None,
             ramp_step: None,
+            hold_factor: None,
             resonance: None,
             is_release_sample: false,
             record_key_up: false,
@@ -1422,6 +1432,7 @@ impl PianoLayer {
             shaped: None,
             own_release_dec: None,
             ramp_step: None,
+            hold_factor: None,
             resonance: None,
             is_release_sample: true,
             record_key_up: record_level.is_some(),
@@ -2003,10 +2014,13 @@ impl PianoLayer {
             } else if v.stroke_idx.is_none() {
                 v.env *= *dec_sustain.get_or_insert_with(|| (-inv_fs / 1.8).exp());
             } else if loop_x > 0.0 {
+                // In the loop `F+6` replaces the hold rate.
                 let (x, f) = *dec_loop.filter(|c| c.0 == loop_x).get_or_insert_with(|| {
                     (loop_x, sample_loop::frame_factor(loop_x, self.sample_rate))
                 });
                 dec_loop = Some((x, f));
+                v.env *= f;
+            } else if let Some(f) = v.hold_factor {
                 v.env *= f;
             }
             if v.env < 1e-4 {

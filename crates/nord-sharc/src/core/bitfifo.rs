@@ -52,7 +52,8 @@ impl BitFifo {
         self.wrp >= MAX_LEN
     }
 
-    /// `BITDEP`: appends the low `len` bits of `x`; returns `SV`. VERIFIED semantics: the manual
+    /// `BITDEP`: appends the low `len` bits of `x`; returns `SV`. EMPIRICAL semantics (restore VERIFIED
+    /// with a committed simulator capture of deposits): the manual
     /// equation `BFF |= FDEP x BY (64 - (wrp + len)) : len`, `wrp += len`, for a register that is
     /// zero below the pointer. EMPIRICAL: what a lowered pointer left there does not reach the
     /// appended field. The SY unpacker does `BFFWRP = 0` and deposits over old bits at every

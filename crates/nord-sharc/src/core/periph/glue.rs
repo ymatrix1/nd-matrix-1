@@ -11,6 +11,9 @@ use super::spi_boot::{self, SpiBoot};
 use super::{AccessLog, Bus};
 use crate::core::Core;
 
+/// First normal-word address above the internal memory spaces (SRAM words and short words).
+const EXTERNAL_BASE: u32 = 0x20_0000;
+
 /// [`Bus`] onto the data memory of a core (SRAM, device store).
 struct CoreBus<'a>(&'a mut Core);
 
@@ -226,7 +229,8 @@ impl Core {
     }
 
     /// Whether a model or the census looks at `addr`: the system range, plus the IOP window when
-    /// the range-transfer model or the census is on.
+    /// the range-transfer model or the census is on, plus every address above the internal memory
+    /// (the delay window among them) when the census is on.
     #[inline]
     pub(in crate::core) fn periph_claims(&self, addr: u32) -> bool {
         Self::periph_range(addr)
@@ -238,6 +242,7 @@ impl Core {
                         || p.epchain.is_some()
                         || p.iir_accel.is_some()
                 }))
+            || (addr >= EXTERNAL_BASE && self.periph.as_ref().is_some_and(|p| p.log.is_some()))
     }
 
     /// Register read through the models (`None` = not modelled or scripted by `--dev`).
@@ -412,6 +417,17 @@ mod tests {
         }
         assert_eq!(c.dm_read(0x2000_7004), Ok(6));
         assert_eq!(c.dm_read(0x3108_945C), Ok(79));
+    }
+
+    #[test]
+    fn the_census_records_the_delay_window_without_changing_it() {
+        let mut c = Core::new(&[]);
+        c.enable_access_log();
+        c.dm_write(0x0800_4000, 7).unwrap();
+        assert_eq!(c.dm_read(0x0800_4000), Ok(7));
+        let log = c.access_log().unwrap();
+        let (addr, a) = log.entries().next().unwrap();
+        assert_eq!((addr, a.reads, a.writes), (0x0800_4000, 1, 1));
     }
 
     #[test]

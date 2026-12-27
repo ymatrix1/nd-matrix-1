@@ -3,7 +3,8 @@
 //! Port of `tools/sharc_visa.py` (same output, so both can be diffed on the real DSP images).
 //! Layouts come from the SHARC Processor Programming Reference rev 2.4, chapters 9 to 12; the
 //! parcel order (16-bit little-endian parcels, most significant parcel first) and the type
-//! lengths are VERIFIED on the DSP images (`docs/research/dsp-image-hunt.md` 5.5 and 5.6). Field
+//! lengths are EMPIRICAL (restore VERIFIED with a test that tiles the images), from the DSP images
+//! (`docs/research/dsp-image-hunt.md` 5.5 and 5.6). Field
 //! positions not confirmed by the data are tagged ASSUMED in the Python tool and here.
 //!
 //! Layout: `types` holds [`Kind`] and [`Insn`], `classify` the parcel level (type and length,

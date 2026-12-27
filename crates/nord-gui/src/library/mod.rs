@@ -9,6 +9,7 @@
 mod banks;
 #[cfg(test)]
 mod bundle_tests;
+mod deferred;
 mod export;
 mod init_load;
 mod loaders;
@@ -104,6 +105,8 @@ pub struct BackupLibraryState {
     preset_sample_ticket: [u64; 3],
     /// The newest piano request of Piano A / B.
     piano_ticket: [u64; 2],
+    /// Tickets of the decodes started by switching a layer on (see `deferred`).
+    switched_on_tickets: [u64; 5],
     /// Keep the running program when a Pianos / Samples tab sound is loaded (default off: the
     /// load starts from an Init Program, see `init_load`).
     pub merge_into_program: bool,
@@ -178,6 +181,7 @@ impl BackupLibraryState {
             piano_slot_b: false,
             preset_sample_ticket: [0; 3],
             piano_ticket: [0; 2],
+            switched_on_tickets: [0; 5],
             synth_layer_idx: 0,
             merge_into_program: false,
             pending_jobs: 0,

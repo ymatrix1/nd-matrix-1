@@ -27,3 +27,5 @@ E40 mul/add fast paths and inlining, paired window access, tests_fw_reverb_pinne
 2026-12-26 sweep: left: the 2x target on the reverb port; [fw-reverb-speed](../docs/research/fw-reverb-speed.md) records about 1.3x, and the 2026-12-21 inlining gain is small. No 2x result is recorded.
 
 2026-12-26 (W8): flat kernels for the Spring core and the multi-tap core, bit identical (generated ports kept as test references). Figures in [fw-reverb-speed](../docs/research/fw-reverb-speed.md). Multi-tap types stay under 2x: what is left is 40-bit arithmetic.
+
+2026-12-26 (atf2 session): not attempted further, to leave the kernels to the open pull request 1722 (W23). `fx_reverb_speed` sum on one 4 vCPU host, min of 3, all hashes equal: main 3.32 ms per 480 frame block, with 1722 3.12 ms (1.06x). What is left is 40-bit arithmetic (`fw_ext40.rs`) or the release profile (owner decision), see [fw-reverb-speed](../docs/research/fw-reverb-speed.md). D1725 (pull request 1725) runs the synth layers' reverb core twice as often, so the target matters more once it merges.

@@ -346,10 +346,15 @@ const FDN_SIZE: usize = 4;
 /// Fixed FDN circular buffer capacity (8192 samples ≈ 170 ms at 48 kHz; zero runtime allocs).
 const FDN_BUF_LEN: usize = 8192;
 
-/// Base prime sample delay lengths for the 4 FDN delay lines (calibrated for Room @ 48 kHz).
+/// Base prime sample delay lengths for the 4 FDN delay lines (Room @ 48 kHz).
+///
+/// ASSUMED: tuned by hand, no firmware or recording source. Used only by the engine FDN
+/// (`--legacy-reverb`, D410); the firmware routines replace it by default.
 const FDN_DELAYS: [usize; FDN_SIZE] = [1399, 1747, 2113, 2551];
 
 /// Prime stereo input-diffuser allpass lengths (`[L0, L1, R0, R1]`) to eliminate metallic slapback.
+///
+/// ASSUMED: chosen by hand, engine FDN only, like [`FDN_DELAYS`].
 const REV_AP_DELAYS: [usize; FDN_SIZE] = [149, 331, 179, 389];
 
 /// Reads a linearly interpolated delayed sample from a circular buffer.

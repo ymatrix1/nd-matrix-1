@@ -1,6 +1,7 @@
 //! SPI2 of the ADSP-2157x (`0x3104_4000`), the link to the ARM host in slave mode.
 //!
-//! Offsets VERIFIED against `ADI_SPI_TypeDef` (CCES 2.12.1 `ADSP_21571_device.h`): `CTL +0x04, RXCTL
+//! Offsets EMPIRICAL (restore VERIFIED with a test against the header), from `ADI_SPI_TypeDef`
+//! (CCES 2.12.1 `ADSP_21571_device.h`): `CTL +0x04, RXCTL
 //! +0x08, TXCTL +0x0C, CLK +0x10, DLY +0x14, SLVSEL +0x18, RWC +0x1C, RWCR +0x20, TWC +0x24, TWCR
 //! +0x28, IMSK +0x30, STAT +0x40, RFIFO +0x50, TFIFO +0x58`. The ORG/FX Core1 init writes
 //! `CTL = 0x6510` (slave, 32-bit, MISO on, flow control on TX), `RXCTL = 0x10`, `TXCTL = 0x110`,
@@ -8,7 +9,7 @@
 //!
 //! CTL `0x6510` decodes with the header's `BITP_SPI_CTL_*`/`ENUM_SPI_CTL_*` as: slave (`MSTR` 0, disabled
 //! until `0x6511`), `SIZE32`, `EMISO`, `CPHA`, flow control enabled on the TX buffer (`FCEN`, `FCCH` = TX);
-//! `RXCTL = 0x10` is `RDR` not-empty with `REN` off; `STAT.RFE` is bit 22 (VERIFIED,
+//! `RXCTL = 0x10` is `RDR` not-empty with `REN` off; `STAT.RFE` is bit 22 (EMPIRICAL,
 //! `docs/research/periph-header-check.md`).
 //!
 //! ASSUMED: the ARM master side is a word queue, words are delivered to RX DMA only while

@@ -171,10 +171,18 @@ pub(crate) fn uops_vs_step_run(
 /// The oracle's run `t` without the loads the trace `sb` replaced by a constant: a literal load
 /// folds to `MOV_IMM` (design note 4.2), so the trace performs no bus access for it, while the
 /// interpreter reads the word. The folded words are `sb.words` after the instruction itself
-/// ([`lower_single`]); a load is dropped when its word is one of them. Everything else stays in
-/// the log, so a trace that skips a real access is still caught.
+/// ([`lower_single`]); a load is dropped when its word is one of them. A literal that lies in the
+/// instruction's own word is listed only once, as the instruction, so it is added back for a
+/// pc based load that lowered to a constant. Everything else stays in the log, so a trace that
+/// skips a real access is still caught.
 fn without_folded_loads(mut t: TraceRun, sb: &Sb) -> TraceRun {
-    let folded: Vec<u32> = sb.words.iter().skip(1).map(|w| w.0 & !3).collect();
+    let mut folded: Vec<u32> = sb.words.iter().skip(1).map(|w| w.0 & !3).collect();
+    if let Some(&(pc, word)) = sb.words.first() {
+        let pc_based_load = word >> 16 & 15 == 15 && word >> 20 & 1 == 1;
+        if pc_based_load && sb.uops.iter().any(|u| u.kind == k::MOV_IMM) {
+            folded.push(pc & !3);
+        }
+    }
     if !folded.is_empty() {
         t.bus
             .log
@@ -308,6 +316,17 @@ mod tests {
                 ..Need::default()
             },
         );
+    }
+
+    /// `ldrb r0, [pc, #-6]` reads a byte of its own word: the trace folds it, the oracle's load
+    /// must not count as a difference (found by the 1 M word L0 run).
+    #[test]
+    fn a_literal_inside_the_instruction_itself_is_a_folded_load() {
+        let mut rng = Rng::new(3);
+        for word in [0xE55F_0006u32, 0xE51F_0008, 0xE15F_00B6] {
+            let cpu = random_cpu(&mut rng, 0x1EDC);
+            lowered_vs_step(word, &cpu, 1).unwrap_or_else(|e| panic!("{word:08x}: {e}"));
+        }
     }
 
     #[test]

@@ -27,6 +27,11 @@
 //! the unit of the count and "one range, count 1" are not documented; the count is what the old
 //! `--pre 0x3E021=1` stub supplied, the rule only ties it to the start. Confirm with a hardware
 //! read of `0x3E021` or a CCES simulator run.
+//!
+//! What the value can change (VERIFIED on the core model, `lle_handshake_checks`, 316 passes of the
+//! real image with messages): the loop body is one Type 20a word with no stack or flush bit, which
+//! the model runs as a no-op, so counts 1 and 2 differ only in seven words of the pass's cycle
+//! statistics. Count 0 stops the model (a hardware loop loaded with 0).
 use std::collections::BTreeMap;
 
 pub const BASE: u32 = 0x3_E000;

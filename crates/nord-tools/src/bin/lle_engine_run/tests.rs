@@ -154,3 +154,18 @@ fn the_pru_delay_path_needs_the_firmware_rate() {
     assert!(pru_wanted(Some("1"), None, true).is_err());
     assert!(pru_wanted(Some("1"), Some("1"), false).is_err());
 }
+
+/// The binary runs the pedal settle for a `--cc` hold pedal and for nothing else. Needs the local
+/// images (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+#[test]
+fn a_scripted_hold_pedal_settles_the_arm_before_tick_0() {
+    let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
+        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        return;
+    };
+    let base = ["--dir", &dir, "--ticks", "1", "--runs", "1"];
+    let said = |extra: &[&str]| run(&v(&[&base[..], extra].concat())).unwrap();
+    let line = "pedal in the script: 20200 ARM ticks run before tick 0";
+    assert!(said(&["--cc", "0:64:127"]).contains(line));
+    assert!(!said(&["--cc", "0:4:127"]).contains("pedal in the script"));
+}

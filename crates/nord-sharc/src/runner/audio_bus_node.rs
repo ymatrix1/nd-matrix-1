@@ -48,7 +48,7 @@ pub enum OutTap {
     /// The same behind the pointer held in data word `cell` (FX Core2 `DM(0xC03D7)`).
     Pointer { cell: u32, frames: u32, sign: f32 },
     /// Output pointer set `set` (0..5) pair `pair` (0..2) of the pass buffers `DM(0xB0159 + set)`:
-    /// 2 frames per pass (VERIFIED, `pno-full-pass.md` s1).
+    /// 2 frames per pass (EMPIRICAL, `pno-full-pass.md` s1; VERIFIED needs a test of the run).
     Lane { set: u32, pair: u32 },
 }
 

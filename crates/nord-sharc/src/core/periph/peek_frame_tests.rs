@@ -3,8 +3,9 @@
 //!
 //! Provenance of the typed-in words: EMPIRICAL (local image), read from `core1_l2.bin` of
 //! `python tools/ns4_dsp_ldr.py ORG.bin --sram DIR` at `0x20004160..0x2000418C` (command in
-//! `docs/research/sharc-spi2-peek-chain.md`); register offsets and CFG bits VERIFIED against the
-//! CCES header (see `spi2.rs`, `dma.rs`). The 3-word frame size is ASSUMED from `dsp-rx-protocol.md`
+//! `docs/research/sharc-spi2-peek-chain.md`); register offsets and CFG bits EMPIRICAL (read from the
+//! CCES header; restore VERIFIED with a test against it; (see `spi2.rs`, `dma.rs`). The 3-word
+//! frame size is ASSUMED from `dsp-rx-protocol.md`
 //! (3 RX units per reply). This test is a pin that passed on its first run, not a failing-first
 //! test; it fails if descriptor 2 or 3 gets `TRIG` back (left 6, right 3 words).
 use crate::core::Core;

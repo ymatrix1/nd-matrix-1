@@ -309,7 +309,11 @@ def translate_value(value: object, table: dict[int, int | None]) -> object:
         new = table.get(value)
         return value if new is None else new
     if isinstance(value, (tuple, list, set, frozenset)):
-        return type(value)(translate_value(v, table) for v in value)
+        items = (translate_value(v, table) for v in value)
+        # a named tuple takes its fields one by one, not one iterable
+        if isinstance(value, tuple) and hasattr(value, "_make"):
+            return value._make(items)
+        return type(value)(items)
     if isinstance(value, dict):
         return {translate_value(k, table): translate_value(v, table) for k, v in value.items()}
     return value

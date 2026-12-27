@@ -1,7 +1,8 @@
 //! SPI-slave DMA of the ADSP-2148x family as used by the ADI boot kernel in the SY1SY2 and SMP
 //! images (`docs/research/sharc-sy1sy2-smp.md` section 3).
 //!
-//! VERIFIED: IOP registers `IISPI 0x1080, IMSPI 0x1081, CSPI 0x1082, CPSPI 0x1083, SPIDMAC 0x1084`
+//! EMPIRICAL (HRM reading; restore VERIFIED with a test on the boot kernel writes): IOP registers
+//! `IISPI 0x1080, IMSPI 0x1081, CSPI 0x1082, CPSPI 0x1083, SPIDMAC 0x1084`
 //! (`.reference/sharc/ADSP-214xx_hwr_rev1.1.pdf` register table A-116 and the SPI-slave boot
 //! table 24-10: reset `SPIDMAC = 7`, `IISPI = 0x92000`, `IMSPI = 1`, `CSPI = 0x180`; `SPIDMAC`
 //! bit 15 = DMA in progress, bit 2 = interrupt on completion; the completion interrupt is SPIHI =
@@ -12,7 +13,8 @@
 //! ASSUMED: the host stream is always ready, and a transfer started by a `CSPI` write completes
 //! when the program waits for it: at the next read of `SPIDMAC` (the kernel polls bit 15) or when
 //! the core enters `IDLE`. It must not complete earlier because the last block of the stream
-//! overwrites the kernel's own code (VERIFIED: the 256-word interrupt table at the end of the
+//! overwrites the kernel's own code (EMPIRICAL, restore VERIFIED with a test on the images: the
+//! 256-word interrupt table at the end of the
 //! SY1SY2 and SMP images covers `0x8C000..0x8C0FF`, the whole kernel, and its word `0x8C08E` is
 //! `jump (pc, 0)`), so the kernel only survives the transfer because it sleeps in `IDLE`.
 //! A starved stream leaves the DMA in progress until the next [`SpiBoot::feed`] and wait.
@@ -25,7 +27,8 @@ pub const IMSPI: u32 = 0x1081;
 pub const CSPI: u32 = 0x1082;
 pub const CPSPI: u32 = 0x1083;
 pub const SPIDMAC: u32 = 0x1084;
-/// VERIFIED: the five addresses above and the `SPIDMAC` bits below (`SPIDEN` 0, `SPIRCV` 1,
+/// EMPIRICAL (restore VERIFIED by re-running the tool with CCES under a test): the five addresses
+/// above and the `SPIDMAC` bits below (`SPIDEN` 0, `SPIRCV` 1,
 /// `INTEN` 2, `SPIDMAS` 15) equal `ADSP-2148x-extended.xml`, and `SPIHI_VECTOR` is the
 /// `IRPTL_P1I` bit of `ADSP-214xx-core.xml` (`python tools/check_cces_archdef_plus.py`).
 /// Interrupt vector number of SPIHI (`P1I`).

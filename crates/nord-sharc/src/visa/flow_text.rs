@@ -1,5 +1,6 @@
 //! Text of the program-flow modifiers and of the stack, `DO UNTIL` and compiler (Type 25)
-//! instructions. Every layout is VERIFIED against ADI `elfdump` on instructions assembled with
+//! instructions. Every layout is EMPIRICAL (restore VERIFIED with committed listings and tests),
+//! from ADI `elfdump` on instructions assembled with
 //! `easm21k -proc ADSP-21489` (probe list in `docs/research/sharc-leftovers.md`).
 use super::classify::bits;
 use super::regs::COND;

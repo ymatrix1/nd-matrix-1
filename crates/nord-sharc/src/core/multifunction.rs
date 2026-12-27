@@ -136,9 +136,9 @@ impl Core {
         self.fx.take(&sum_fx, ra as usize);
         self.fx.take(&diff_fx, rs as usize);
         // VERIFIED (`simd_measured.rs`, 64 operand pairs of the fixed dual form on PEx, ASTAT bits
-        // AZ AV AN AC): the flags are the OR of the sum's and the difference's. VERIFIED for all
-        // ASTAT bits, fixed and float (ADSP-21571, `assumed_probe.py --group dualfix dualfloat`,
-        // 480 cases).
+        // AZ AV AN AC): the flags are the OR of the sum's and the difference's. EMPIRICAL for the
+        // other ASTAT bits and the float form (ADSP-21571, `assumed_probe.py --group dualfix
+        // dualfloat`, 480 cases; restore VERIFIED with its committed output replayed).
         self.flags = Self::or_flags(sum_flags, diff_flags);
         true
     }

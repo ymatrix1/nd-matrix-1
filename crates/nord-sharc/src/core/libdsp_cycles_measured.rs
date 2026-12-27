@@ -1,6 +1,8 @@
 //! ADI libdsp routines: documented cycle counts, the CCES simulator and the model (bean `ns4-vhdf`).
 //!
-//! VERIFIED: `LIBDSP` pins, for seven libdsp routines built from the CCES 2.12.1 sources
+//! EMPIRICAL (the simulator columns are typed literals; restore VERIFIED by committing the
+//! `sim_run.py` output and comparing it in a test): `LIBDSP` pins, for seven libdsp routines built
+//! from the CCES 2.12.1 sources
 //! (`docs/research/sharc-seq/libdsp_cycles/`), the `EMUCLK` difference around one call on the
 //! CCES ADSP-21489 simulator (pass 1 cold, pass 2 warm, `sim_run.py`, output of the same `.dxe`),
 //! next to the figure ADI prints in the routine's own header (`SHARC/lib/src/libdsp_src/*.asm`,
@@ -26,7 +28,8 @@ struct Row {
     model_costed: u32,
 }
 
-/// VERIFIED: sim columns = `sim_run.py libdsp_cycles.dxe --count 14` on CCES 2.12.1 (ADSP-21489
+/// EMPIRICAL (restore VERIFIED as in the module note): sim columns = `sim_run.py libdsp_cycles.dxe
+/// --count 14` on CCES 2.12.1 (ADSP-21489
 /// simulator), `model` = this module's fixture run, `documented` = ADI header, as above. N = 100
 /// samples, `firf` 16 taps, `biquad` 2 sections, `cfft` 64 points.
 const LIBDSP: [Row; 7] = [

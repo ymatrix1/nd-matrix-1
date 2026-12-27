@@ -8,14 +8,26 @@
 /// Numerator of passes per ARM tick (`F / 2 / 24,000` with `F = 1,388,875 / 32` Hz and 2 frames
 /// per pass, `dsp-frame-rate.md`).
 ///
-/// ASSUMED: the inputs `MASTER_CLOCK_HZ` (`audio_clock.rs`), `FRAMES_PER_PASS` (`audio_clock.rs`),
-/// and `TIMER_HZ` (`tick_budget.rs`, 24 MHz input clock behind `PRD34 = 1,000`) are themselves
-/// ASSUMED until measured on the unit. The integer arithmetic is cross-checked by
+/// The ratio is the nominal one. Its inputs, with their tags:
+///
+/// * VERIFIED: `F = 44,444,000 / 1024` is the frame rate the firmware was written for
+///   (`nord_sharc::audio_clock::MASTER_CLOCK_HZ`, `python tools/audio_clock.py arm`).
+///   EMPIRICAL: the board runs at it within 500 ppm (`python tools/arp_clock.py`, the arpeggiator
+///   step of one hardware recording, +202 +/- 200 ppm, `docs/research/audio-clock.md` s9).
+/// * VERIFIED for PNO core 1: 2 frames per pass (`audio_clock::FRAMES_PER_PASS`). ASSUMED for the
+///   other chips.
+/// * VERIFIED as declared by the firmware: the ARM timer counts a 24 MHz input
+///   (`tick_budget::TIMER_HZ`). EMPIRICAL, low confidence: the ARM crystal `Y1` reads `24.00x` in
+///   board photos (`docs/research/more-recordings.md`). ASSUMED: its tolerance; not measured.
+/// * ASSUMED: the two crystals do not drift against each other (D1709). They are independent, so
+///   the hardware's long-run ratio differs from this one by their tolerances.
+///
+/// The integer arithmetic is cross-checked by
 /// `the_ratio_is_the_derived_audio_clock_over_the_arm_tick` and
 /// `assumption_cross_checks.rs::pass_ratio_matches_exact_master_clock_arithmetic`.
 pub const PASS_NUM: u64 = 1_388_875;
 /// Denominator of passes per ARM tick (`tools/arm_dsp_link.py` `PASS_DEN`); provenance as
-/// [`PASS_NUM`] (ASSUMED).
+/// [`PASS_NUM`].
 pub const PASS_DEN: u64 = 1_536_000;
 
 /// Passes elapsed after `ticks` ARM timer ticks.

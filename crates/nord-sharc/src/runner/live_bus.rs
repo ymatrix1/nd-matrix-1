@@ -4,7 +4,7 @@
 //! The ring tap of D200 carries only the bus the post stage sums (`0x9404E`, `0x9403E`); the
 //! voices of piano layer B write `0x9405A` (D230), which no ring carries. `B ADDR [f]` taps the
 //! words `ADDR` (left) and `ADDR + 1` (right) of the bus. A bus word is an integer sample that the
-//! post stage converts with `FLOAT BY -29` (VERIFIED, `piano-bus-convention.md` s2b: ring =
+//! post stage converts with `FLOAT BY -29` (EMPIRICAL, `piano-bus-convention.md` s2b: ring =
 //! bus * 2^-29, post stage unity), so the default mode scales the signed word by `2^-29` to a float
 //! frame (full-scale stroke `2^30` = 2.0) and the captured file reads like the ring tap; the `f`
 //! mode passes a word that already holds float bits through.
@@ -14,7 +14,8 @@
 use crate::core::Core;
 
 /// Scale of an integer bus word to the float frame of the ring tap.
-/// VERIFIED: `piano-bus-convention.md` s2b (post stage `FLOAT BY -29`, unity, 300 interrupt run).
+/// EMPIRICAL (recorded run; restore VERIFIED with a test that repeats it):
+/// `piano-bus-convention.md` s2b (post stage `FLOAT BY -29`, unity, 300 interrupt run).
 pub const BUS_SCALE: f32 = 1.0 / 536_870_912.0; // 2^-29
 
 /// A bus pair to tap.

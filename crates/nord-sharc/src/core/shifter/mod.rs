@@ -107,7 +107,9 @@ impl Core {
 
     /// Type 6a: `[IF cond] <shift immediate>, DM|PM(Ii, Mm) <-> Rn` with the shift fields of the
     /// `0x02` form and a post-modify data move: PM select bit 32 (DAG2), index 43..41, modify
-    /// 40..38, direction bit 31 (1 = store), register 26..23. VERIFIED against ADI's `elfdump`
+    /// 40..38, direction bit 31 (1 = store), register 26..23. EMPIRICAL (no test covers the
+    /// register field; restore VERIFIED with a committed
+    /// simulator case), from ADI's `elfdump`
     /// on 24 shift-and-move instructions (docs 5.36). The store reads its register before the
     /// shift writes.
     pub(super) fn exec_shift_move(&mut self, d: &Decoded) -> Result<(), Fault> {

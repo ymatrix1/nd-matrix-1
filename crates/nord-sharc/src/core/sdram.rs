@@ -4,19 +4,24 @@
 //! Mapping (`ns4-lle4`, `docs/research/sharc-sdram-window.md`):
 //! `loader byte address = 0x2000_0000 + 4 * (word address - 0x0800_0000)`.
 //!
-//! - VERIFIED: the FX loader streams zero-fill exactly 409,600 B = 5 lines x 0x5000 words x 4 B at
-//!   `0x2001_0000` (Core1 section) and `0x2008_0000` (Core2 section) (`python tools/ns4_dsp_ldr.py
+//! - EMPIRICAL (the unit tests compare our constants with typed-in ones; restore VERIFIED with a
+//!   test on the FX image): the FX loader streams zero-fill exactly 409,600 B = 5 lines x 0x5000
+//!   words x 4 B at `0x2001_0000` (Core1 section) and `0x2008_0000` (Core2 section) (`python tools/ns4_dsp_ldr.py
 //!   target/DSP/dsp_image_0_FX.bin`), and the reverb instances point their lines at the word
 //!   addresses `0x0800_4000 + 0x5000 k` (Core1) and `0x0802_0000 + 0x5000 k` (Core2)
 //!   (`fx-reverb-leslie.md` s11): `0x0800_4000` maps to `0x2001_0000`, `0x0802_0000` to
 //!   `0x2008_0000`. Checked by the unit tests below against those constants.
-//! - VERIFIED: the window is the normal-word view of the ADSP-2157x L2 RAM. `ADSP-21571-memory.xml`
+//! - EMPIRICAL (restore VERIFIED by re-running the tool with CCES under a test): the window is the
+//!   normal-word view of the ADSP-2157x L2 RAM. `ADSP-21571-memory.xml`
 //!   (CCES 2.12.1 ArchDef) lists `L2 RAM 32-bit (NW)` at `0x08000000..0x0803FFFF` (`0x40000` words)
 //!   next to `L2 RAM 8-bit (BW)` at `0x20000000..0x200FFFFF` (1 MiB), so the loader mapping above is
 //!   the NW/BW alias of one memory. Checked by `python tools/check_cces_archdef_plus.py`
 //!   (`BASE`, `WORDS`, `LOADER_BASE`, 0 differences; `docs/research/cces-archdef-check.md`).
 //! - ASSUMED: the model is plain read/write memory with no latency, as the sparse store was; the
 //!   ArchDef gives no timing.
+//! - EMPIRICAL: the window bounds what the chips use: an access census over 16 factory programs
+//!   (`lle_image_checks`) saw `0x0800_2000..=0x0801_CFFF` (FX core 1 and PNO core 1) and no other
+//!   external address; FX core 2 and the ORG cores never touched it in that sweep.
 //!
 //! The words are allocated on first write so cores that never touch the window pay nothing.
 
@@ -91,7 +96,7 @@ mod tests {
         assert_eq!(s.read(0x0800_4000), 0);
     }
 
-    /// The loader mapping against the VERIFIED FX constants (see the module docs).
+    /// The loader mapping against the EMPIRICAL FX constants (see the module docs).
     #[test]
     fn the_fx_line_bases_map_onto_the_loader_zero_blocks() {
         const LINE: u32 = 0x5000;

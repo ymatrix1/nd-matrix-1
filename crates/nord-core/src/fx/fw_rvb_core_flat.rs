@@ -27,6 +27,25 @@ fn cross<T: Copy>(a: &mut [T; 2], b: &mut [T; 2]) {
     std::mem::swap(&mut a[1], &mut b[0]);
 }
 
+/// Whether this CPU runs the wide builds of the reverb kernels. The portable x86-64 build is
+/// SSE2 without BMI; the same Rust source compiled for AVX2 and BMI2 spends fewer instructions on
+/// the 40-bit format. Rust never fuses a multiply with an add, so both builds give the same bits
+/// (tests beside each kernel). One cached load after the first call, no allocation.
+#[cfg(target_arch = "x86_64")]
+#[inline]
+pub(in crate::fx) fn wide_available() -> bool {
+    std::arch::is_x86_feature_detected!("avx2")
+        && std::arch::is_x86_feature_detected!("bmi1")
+        && std::arch::is_x86_feature_detected!("bmi2")
+        && std::arch::is_x86_feature_detected!("lzcnt")
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,bmi1,bmi2,lzcnt")]
+unsafe fn run_wide<F: Fp>(core: &mut Core<F>, f0: [u32; 2], f2: [u32; 2]) -> [[u32; 2]; 2] {
+    core.run_portable(f0, f2)
+}
+
 impl<F: Fp> Core<F> {
     #[inline(always)]
     fn pair(&self, a: u32) -> [u32; 2] {
@@ -68,6 +87,16 @@ impl<F: Fp> Core<F> {
     /// One call of the core on frames 0 and 2 of the low-passed block; returns the two frames of
     /// `R12`, `R14` as words.
     pub(super) fn run_flat(&mut self, f0: [u32; 2], f2: [u32; 2]) -> [[u32; 2]; 2] {
+        #[cfg(target_arch = "x86_64")]
+        if wide_available() {
+            // SAFETY: the CPU reports every feature `run_wide` is compiled for.
+            return unsafe { run_wide(self, f0, f2) };
+        }
+        self.run_portable(f0, f2)
+    }
+
+    #[inline(always)]
+    fn run_portable(&mut self, f0: [u32; 2], f2: [u32; 2]) -> [[u32; 2]; 2] {
         let c = |k: i32| CTX.wrapping_add(k as u32);
         let (add, sub, mul) = (F::add2, F::sub2, F::mul2);
 
@@ -456,5 +485,26 @@ mod tests {
     fn the_flat_core_leaves_every_word_of_the_generated_core() {
         same_as_generated::<E40>(8_000);
         same_as_generated::<f32>(2_000);
+    }
+
+    #[test]
+    fn the_portable_build_gives_the_dispatched_bits() {
+        for rvb_type in 0..2 {
+            let mut wide = Core::<E40>::new(rvb_type);
+            let mut portable = Core::<E40>::new(rvb_type);
+            for core in [&mut wide, &mut portable] {
+                core.set_colour(rvb_type, 1);
+                core.set_ctx(0x12, 0.3f32.to_bits());
+                core.set_ctx(0x13, 0.7f32.to_bits());
+            }
+            let mut seed = 0x0BAD_5EED;
+            for call in 0..4_000 {
+                let x = input(call, &mut seed).map(|f| f.map(f32::to_bits));
+                let a = wide.run_flat(x[0], x[1]);
+                let b = portable.run_portable(x[0], x[1]);
+                assert_eq!(a, b, "type {rvb_type} call {call}");
+            }
+            assert!(wide.mem == portable.mem, "type {rvb_type}");
+        }
     }
 }

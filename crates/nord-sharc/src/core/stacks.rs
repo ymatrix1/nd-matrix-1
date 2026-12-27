@@ -14,7 +14,9 @@ pub(super) const PCSTK_EMPTY: u32 = 0xFF_FFFF;
 /// value is [`PCSTK_EMPTY`].
 pub(super) const PCSTK_EMPTY_PLUS: u32 = 0x7FFF_FFFF;
 
-/// VERIFIED: bit positions of the STKYx stack bits below equal the `ADSP-214xx-core.xml` and
+/// VERIFIED (simulator captures): `PCFL` 21, `PCEM` 22, `SSEM` 24, `LSEM` 26. EMPIRICAL: `SSOV` 23
+/// and `LSOV` 25 (no capture fails on a change; restore VERIFIED with an overflow capture). The
+/// positions of the STKYx stack bits below equal the `ADSP-214xx-core.xml` and
 /// `ADSP-215xx-core.xml` fields `PCFL` 21, `PCEM` 22, `SSOV` 23, `SSEM` 24, `LSOV` 25, `LSEM` 26
 /// (`python tools/check_cces_archdef_plus.py`, 0 differences).
 ///
@@ -71,7 +73,8 @@ impl Core {
     /// is kept so execution stays well defined).
     pub(super) fn push_loop(&mut self, mut frame: LoopFrame) {
         frame.cs_depth = self.call_stack.len();
-        // VERIFIED: the entry a `DO` pushes on a SHARC+ reads with bit 31 set (ADSP-21571
+        // EMPIRICAL (restore VERIFIED with the probe output committed and replayed): the entry a `DO`
+        // pushes on a SHARC+ reads with bit 31 set (ADSP-21571
         // simulator, `pcstk_step_probe.py`, group `loop-read`).
         frame.top_high = if self.sharc_plus { 0x80 } else { 0 };
         self.loops.push(frame);

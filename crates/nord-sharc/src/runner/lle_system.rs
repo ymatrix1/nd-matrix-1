@@ -6,12 +6,13 @@
 //!
 //! | Preset | Node | Frames per pass | Runs |
 //! |---|---|---|---|
-//! | `org`, `pno` | [`CoreNode`], output pointer set 2 pair 0 (`OutTap::Lane`, VERIFIED `pno-full-pass.md` s1) | 2 out | every tick |
+//! | `org`, `pno` | [`CoreNode`], output pointer set 2 pair 0 (`OutTap::Lane`, EMPIRICAL `pno-full-pass.md` s1) | 2 out | every tick |
 //! | `sy`, `smp` | [`SyNode`] (audio interrupts per pass: `sy_rate`) | 2 out | every tick |
 //! | `fx1`, `fx2` | [`CoreNode`], input at `FxCore::input_base`, master words out | 4 in, 4 out | every 2nd tick |
 //!
 //! The tick is the 2-frame period of the tone chips and the FX pass takes 4 frames, so an FX core
-//! runs every second tick. VERIFIED: 4 frames per FX pass (`fx_run.rs`) and 2 frames per tone pass
+//! runs every second tick. EMPIRICAL (recorded runs; restore VERIFIED with a test that repeats them):
+//! 4 frames per FX pass (`fx_run.rs`) and 2 frames per tone pass
 //! (`pno-full-pass.md` s1). ASSUMED: which tone chip feeds which FX input and that Core1 feeds
 //! Core2: the routes are the caller's (`A>B[:GAIN]`, `B` = `host`), nothing is wired by default.
 use super::audio_bus::{AudioBus, BusNode, Dest, PortRoute, Route};
@@ -156,7 +157,8 @@ pub fn wrap_node(
 }
 
 /// The output tap of a tone chip (org, pno, sy, smp presets): lane set 2 pair 0, `DM(0xB015B)`
-/// (VERIFIED, `pno-full-pass.md` s1). The first version tapped set 0 and read silence; this shared
+/// (EMPIRICAL, `pno-full-pass.md` s1; restore VERIFIED with a test that repeats the
+/// `sharc-pass` run). The first version tapped set 0 and read silence; this shared
 /// path also serves `lle_sharc_bus`.
 pub fn tone_tap() -> OutTap {
     OutTap::Lane { set: 2, pair: 0 }

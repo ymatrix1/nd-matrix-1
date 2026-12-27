@@ -23,8 +23,11 @@ pub enum OutLoc {
     Fixed(u32),
 }
 
-/// One core of the FX chip: how it is booted, started, fed and read (VERIFIED from the listings,
-/// `docs/research/fx-oracle-live.md` s2; the choice of one fixed ping buffer is `ASSUMED`).
+/// One core of the FX chip: how it is booted, started, fed and read. Entry, poll loop, mailbox and
+/// gates are VERIFIED (`listing_checks`, `every_preset_boots_...`). EMPIRICAL: interrupt, ping
+/// selector, input block and output addresses (listing reading, changing one fails no test; restore
+/// VERIFIED with a test on the FX images that reads or uses them)
+/// (`docs/research/fx-oracle-live.md` s2; the choice of one fixed ping buffer is `ASSUMED`).
 #[derive(Clone, Copy, Debug)]
 pub struct FxCore {
     pub name: &'static str,
@@ -50,8 +53,12 @@ pub struct FxCore {
 
 /// FX Core1 (`DM(0xC02C1)` mailbox, P4I vector 15 with SEC source `0x41`). `devs`: `RCU0_MSG`
 /// `C2IDLE`, `RCU0_CRSTAT` `CR2`, `CGU0_STAT` `PLLEN | PLOCK` are named in
-/// `docs/research/dsp-boot-gate-registers.md` (VERIFIED bits); `0x28B00B00` is Core 2's `DM(0xC02C0)` through the SHARC1 L1 window
-/// `0x28800000` (VERIFIED alias, value ASSUMED); `PEER_COUNTER` `0x282C0504` is Core 1's `DM(0xB0141)`.
+/// `docs/research/dsp-boot-gate-registers.md` (EMPIRICAL names, from the CCES header); `0x28B00B00`
+/// is Core 2's `DM(0xC02C0)` through the SHARC1 L1 window
+/// `0x28800000` (EMPIRICAL alias, from the CCES header, value ASSUMED); `PEER_COUNTER` `0x282C0504`
+/// is Core 1's `DM(0xB0141)`.
+/// The gate addresses are VERIFIED (each one removed fails `every_preset_boots_...`). Restore
+/// VERIFIED for the names and the alias by comparing the CCES headers under a test.
 pub const FX1: FxCore = FxCore {
     name: "FX core 1",
     entry: 0x12_11E3,
@@ -89,7 +96,10 @@ pub const FX2: FxCore = FxCore {
 };
 
 /// Word the ping-select cell is set to (VERIFIED, `0x12126B..` Core2 listing: equal selects the
-/// ping block).
+/// ping block). VERIFIED (`lle_handshake_checks`): on the chip each core's cell has one direct
+/// writer, a service routine that copies the start address of DMA channel 4 (`DM(0x31022204)`),
+/// so it follows the buffer the DMA holds. ASSUMED: writing the ping value before every pass (one
+/// buffer set, no alternation).
 /// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const PING_VALUE: u32 = 0x2830_0830;
 /// The pass counter of Core1 (alias of its `DM(0xB0141)`) and the copy Core2 keeps.

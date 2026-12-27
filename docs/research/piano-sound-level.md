@@ -89,6 +89,55 @@ python tools/piano_sound_bus.py --ns4b B.ns4b --census sweep.jsonl
 
 Both are off by default and in no bundle (D22); the default render is byte-identical (checked on the Velvet Grand, French Harpsichord and Marimba runs).
 
+### 4.1 Both switches on, over the factory bank (2026-12-24)
+
+Measured before [D1486](../decisions/D1486-piano-and-organ-level-as-the-firmware-sets-them.md) made the muted extra voice the default through the receiver chain, so "old" and "default" below mean the engine of that date, and these numbers are not what a switch changes today. `--firmware-piano-harpsichord-touch` is still opt-in ([D1496](../decisions/D1496-harpsichord-touch-stays-opt-in.md)).
+
+Factory programs, four notes (48, 55, 64, 72) at velocity 100, both switches off against both on (`optin_sweep`):
+
+| Figure | Value |
+|---|---|
+| Programs whose render changes | 135 of 384 |
+| Whole-mix RMS, new minus old, over those 135 | median -3.95 dB, range -6.39 to +3.41 |
+| Louder by more than 0.5 dB | 1 (`French Harpsi`, +3.41) |
+| Programs with clipped samples | 5 before, 0 after |
+| NaN, Inf, silent or panic | 0 |
+| `render_hash` | identical (`d6ca2efe...`): no `.npno` level model in its renders |
+
+The sweep renders scene I only, so a piano that plays only in scene II does not move in it.
+
+**Against the hardware clips (estimate, the guard was not run).** `tools/piano_level_guard.py` (D331) needs the clip audio, which was not available. Adding each program's whole-mix change to the default's clip error of [piano-level-decomposition](piano-level-decomposition.md) gives:
+
+| Clip | Default error, dB | Change, dB | Estimated new error, dB |
+|---|---:|---:|---:|
+| Velvet Grand | -2.2 | -5.7 | -7.9 |
+| Felt Upright | -3.4 | -5.4 | -8.8 |
+| White Grand | 0.0 | -5.8 | -5.8 |
+| Pearl Upright | -3.2 | -5.0 | -8.2 |
+| Shimmer Upright | +0.2 | -3.7 | -3.5 |
+| Grand Pad | -0.2 | -5.0 | -5.2 |
+| Mean absolute | 1.5 | | 6.6 |
+
+The guard fails a change whose mean absolute RMS error gets worse, so this one is expected to fail it. Section 4.2 checks the same programs against the firmware. The voice list is the firmware's; the engine's level unit (0.55) was judged against these clips with the extra voice sounding (D331). The level unit is not changed here.
+
+### 4.2 Hardware-clip programs on the voice bus (2026-12-24)
+
+The program bytes as stored (piano layer A only), note 60: `piano_layer_bus.lle_command` (bus `0x9404E`) against `piano_layer_dry`, aligned and measured with `piano_sound_bus.fit`. LLE minus native, dB, at 0-10 ms / 10-30 ms; correlation 0.98 to 1.00.
+
+| Program | Default | Both switches |
+|---|---|---|
+| Velvet Grand | -7.93 / -8.01 | -1.99 / -2.04 |
+| Felt Upright | -7.64 / -7.47 | -2.00 / -2.05 |
+| White Grand | -8.25 / -8.21 | -2.00 / -2.03 |
+| Pearl Upright | -7.93 / -8.04 | -1.94 / -2.00 |
+| Astoria Grand, Grand Pad | -8.19 / -7.91 | -1.98 / -2.03 |
+| French Harpsi | +1.41 / +1.36 | -2.00 / -2.06 |
+| Shimmer Upright | -14.04 / -12.83 | -8.46 / -8.11 |
+
+- With both switches the engine is 2.0 dB louder than the firmware at this tap, which is the level unit (0.55 against 2 x 0.21875). No switch is applied twice and no other level term is missing, except on Shimmer Upright.
+- Shimmer Upright (Timbre Soft, Dyn Comp on; same sound as Felt Upright), with both switches: with Dyn Comp removed from the program -6.47, with Timbre removed -3.98, with both removed -2.00. `--firmware-piano-dyn-comp-law` covers the Dyn Comp part. `--firmware-piano-timbre` moves it by 0.14 dB only, so the firmware's Soft attenuation here (about 4.5 dB) is not ported (**open**).
+- **Reading of the clips.** [piano-level-decomposition](piano-level-decomposition.md) has the default within 3.4 dB of six hardware clips. These switches take about 6 dB off the two-voice programs, so the estimate against the clips gets worse, while the voice bus gets closer to the firmware. The shortfall is therefore after this tap (DSP receiver, FX, master) or in the clips' unknown recording gain (D72); the extra voice was covering about 6 dB of it. This is the gain stage D331 left open (OQ20). It is not fitted here.
+
 ## 5. Reproduce
 
 ```bash

@@ -788,6 +788,12 @@ pub struct SynthLayer {
     /// [`SYNTH_POOL_VOICES`] slots, of which [`Self::voice_limit`] are used (heap: see
     /// `uni_stages`).
     voices: Vec<SynthVoice>,
+    /// A `SAMPLES` layer with no sample sounds nothing, as the firmware (D1759). `false` is the
+    /// old sawtooth stand-in (`--legacy-synth-sample-silence`).
+    ///
+    /// VERIFIED (run): the ARM posts no sample voice when the program's sample is not on flash,
+    /// `crates/nord-lle/tests/sample_voice_fw.rs` (`sample-sy-slots.md` s4b).
+    pub sample_silence: bool,
     /// A new `SAMPLES` voice picks its zone by the key with the layer Octave Shift (D1766).
     /// `false` picks by the struck key (`--legacy-synth-sample-zone-octave`). The pitch is the
     /// same either way; `sample_pitch_fw` always takes the shifted key.
@@ -851,6 +857,7 @@ impl SynthLayer {
             arp_firmware_walk: false,
             arp_range_law: false,
             fw_voice_pool: false,
+            sample_silence: false,
             sample_zone_octave: false,
             knob_words: false,
             arp_accent_law: false,
@@ -1048,6 +1055,7 @@ impl SynthLayer {
 
             voices: vec![SynthVoice::default(); SYNTH_POOL_VOICES],
             fw_voice_pool: true,
+            sample_silence: true,
             sample_zone_octave: true,
             age_frame: 0,
             age_in_render: false,

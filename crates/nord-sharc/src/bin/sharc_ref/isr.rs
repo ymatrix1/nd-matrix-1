@@ -31,8 +31,8 @@ pub const FIFO_RESET_VECTOR: u8 = 13;
 /// DMA write index register of the FIFO (an IOP address, read by the ISR as `DM(0x2400)`).
 pub const FIFO_INDEX: u32 = 0x2400;
 /// The ISR adds `R3 = 0x80000` to the index word, so the word holds the write address minus this
-/// offset; one constant for SMP and SY1SY2 (VERIFIED, `docs/research/smp-interrupt-rate.md` s4 and
-/// [`INDEX_BIAS`] of the SMP model).
+/// offset; one constant for SMP and SY1SY2: the value and tag of [`INDEX_BIAS`] of the SMP model
+/// (`docs/research/smp-interrupt-rate.md` s4).
 pub const FIFO_INDEX_BIAS: u32 = INDEX_BIAS;
 
 /// Parses `irq` and `msg`; `None` when `cmd` is not one of them.

@@ -30,13 +30,15 @@ The **ARM timer tick** (24 kHz, 41.67 us, D130) is the master clock. One `LleEng
 
 1. `ArmHost::tick`: ARM0 runs `Arm0::tick_insns` instructions with idle skipping, then the timer interrupt. The budget is a `TickBudget` ([`tick_budget.rs`](../../crates/nord-lle/src/tick_budget.rs), D268, `lle_engine_run --tick-budget`; `--delivery` prints the delivery digests): `Legacy` 200,000 per tick (default, ASSUMED: 4.8 G instructions per second, 10.5 x the ceiling), `Hardware` 19,000 (456 MHz / 24 kHz at CPI 1, the ceiling; the clock is a firmware constant, OQ47). Idle and key handling need a median 4.7 k per tick, so the budget is a cap there and changes nothing; the program load is one 6.5 M instruction stretch that the budget cuts into 33 (legacy) or 384 (ceiling) ticks, which moves the last decile of its messages to a later pass (2.4 x at the ceiling) and changes the digest of five of seven cores ([arm-tick-budget](../research/arm-tick-budget.md) s4). The 24 kHz tick rate is VERIFIED as the firmware declares it, the 456 MHz core clock is ASSUMED (D460).
 2. Messages completed in that tick are drained, each routed and `post`ed to its node.
-3. `clock.tick()` returns the DSP passes owed: `floor(t * 1,388,875 / 1,536,000)` cumulative (0.9042 per tick, integer, `tools/arm_dsp_link.py`). Each is one `AudioBus::run_tick` (one pass period = 2 frames at `FRAME_RATE` 43,402.34375 Hz; FX cores every 2nd tick).
+3. `clock.tick()` returns the DSP passes owed: `floor(t * 1,388,875 / 1,536,000)` cumulative (0.9042 per tick, integer, `tools/arm_dsp_link.py`). Each is one `AudioBus::run_tick` (one pass period = 2 frames at `FRAME_RATE` 43,402.34375 Hz; FX cores every 2nd tick). The ratio is nominal: the ARM and audio crystals are independent on hardware, and no drift between them is modelled ([D1709](../decisions/D1709-the-arm-to-dsp-clock-ratio-stays-nominal.md)). `F` is VERIFIED as the firmware's rate and EMPIRICAL on the board within 500 ppm ([audio-clock](../research/audio-clock.md) s9).
 
 Messages posted in step 2 are delivered before the node's next pass (`before_pass`). A node that runs every pass sees a message within that tick's pass; an FX node (`every = 2`) can wait for its next pass, up to two ticks. A message's pass number is the node's own pass counter, not a wall clock.
 
 Delivery time (D1673, [arm-dsp-wire](../research/arm-dsp-wire.md)): VERIFIED that the DSP stores a FX, PNO or ORG word by link port DMA with no interrupt and no SHARC instruction, and that the ARM does not gate those writes. ASSUMED: board logic, link port and DMA time are zero (no source holds them), and the flow control that can hold back SY and SMP writes is not modelled (it returns 1).
 
 The host buffer is at the **DSP frame rate**, not 48 kHz; resampling is not implemented.
+
+DSP side stand-ins ([lle-image-checks](../research/lle-image-checks.md) s7): on the chip a service routine copies the start address of DMA channel 4 into the FX ping selector (VERIFIED writers), and the harness holds it at the ping value (ASSUMED); `DM(0x3E021)` reads as the opened range count (ASSUMED; EMPIRICAL: 1 or 2 changes no state but cycle statistics); the delay window is plain memory with no latency (ASSUMED), 1 MiB (EMPIRICAL: nothing outside it in a 16 program census).
 
 ## Message routing
 
@@ -86,6 +88,8 @@ The one-word read routine moves with the OS: `0xC0011B60` (v1.66), `0xC0011BCC` 
 ## Input and telemetry
 
 `LleInput::handle_event`: note, CC, pedal, pitch bend, aftertouch, program change become raw MIDI bytes on ARM UART2 (`ArmHost::midi`). Panel events go to `ArmHost::panel`, which `Arm0` does not model (control id to key-matrix table not ported): counted as `events_unmodelled`. `LleTelemetry::fill_telemetry` fills the frame counter and ARM milliseconds only; OLED and LEDs stay zero (stub, `ns4-lle6`).
+
+**Scripted hold pedals.** A run whose script sets sustain or sostenuto (CC 64, CC 66) runs the booted ARM 20,200 ticks before engine tick 0 (`nord_lle::pedal_settle`), so the firmware's one startup read of the pedal jack cannot clear the scripted pedal ([lle-pedal-jack](../research/lle-pedal-jack.md)). Used by `lle_golden` and `lle_engine_run`. Runs without such a pedal are unchanged. The live path (`LleInput`) does not do it.
 
 ## Tiers (`ns4-lle8`)
 

@@ -31,8 +31,10 @@ pub struct Preset {
 /// `ADSP_21571.h` in `docs/research/dsp-boot-gate-registers.md`: `0x3108D008` = `CGU0_STAT` 5
 /// (`PLLEN | PLOCK`, the value the firmware compares with), `0x3108C06C` = `RCU0_MSG` `0x400`
 /// (`C2IDLE`), `0x3108C00C` = `RCU0_CRSTAT` 4 (`CR2`); `0x28AC0380` is Core 2's `DM(0xB00E0)` seen
-/// through the SHARC1 L1 window `0x28800000` (CCES `address_translation.h`; VERIFIED alias, the
-/// value 1 stands in for the peer's store, ASSUMED).
+/// through the SHARC1 L1 window `0x28800000`. The gate address and value are VERIFIED by the run
+/// test below; the gate names and the alias meaning are EMPIRICAL (read from CCES `ADSP_21571.h`
+/// and `address_translation.h`; restore VERIFIED by comparing the headers under a test). The value
+/// 1 stands in for the peer's store, ASSUMED.
 /// Entry, poll loop, mailbox and gates are checked on the images by `runner::listing_checks` and
 /// `every_preset_boots_its_real_image_and_finishes_its_passes` (`NS4_LLE_DIR`).
 pub fn pno_preset() -> Preset {
@@ -57,9 +59,11 @@ pub fn pno_preset() -> Preset {
 }
 
 /// The organ-program start-up, shared with `sharc-sys` (its defaults are built from this value, so
-/// the two cannot drift). VERIFIED: ORG core 2 runs 16,575 idle passes under it (`org-system-run.md`,
-/// `synth-e2e-oracle-vs-native.md`): entry `0x125C88`, poll loop `0x125DDF`, mailbox `0xB00E2`,
-/// boot 100,000 instructions, gates `0x282C0380 = 1` and `0x3108D008 = 5`. EMPIRICAL: PNO core 2
+/// the two cannot drift). VERIFIED (`listing_checks`, `every_preset_boots_...`): entry `0x125C88`,
+/// poll loop `0x125DDF`, mailbox `0xB00E2`,
+/// boot 100,000 instructions, gate `0x282C0380 = 1`. EMPIRICAL (recorded runs, restore VERIFIED with a
+/// test that repeats them): the gate `0x3108D008 = 5` (removing it fails no test) and the 16,575
+/// idle passes (`org-system-run.md`, `synth-e2e-oracle-vs-native.md`). EMPIRICAL: PNO core 2
 /// has the same loader entry `0x125C88` and idles every pass under it (`pno-jit-arm-profile.md`
 /// s5, `arm-dsp-live-link-synth.md`: 2,441 of 2,441 passes); that it is the same program is
 /// inferred from the entry and the block sizes (`dsp-image-hunt.md` s5.17).
@@ -80,14 +84,15 @@ pub fn org_preset() -> Preset {
 }
 
 /// ORG core 1: the organ program of [`org_preset`] under the Core1 board gates (those of
-/// [`pno_preset`]), with its own mailbox and poll loop. VERIFIED: `docs/research/org-dsp-map.md`
-/// s2 (`sharc-org core1_sram.bin --flag 1=1 --boot 3000000 --trigger 0xB00E1 --idle-pc 0x125DF3`,
-/// 4,264 to 4,265 steps per pass, back in the poll loop) and the firmware-gated test
-/// `org1_preset_returns_to_its_poll_loop_on_a_real_image` (20 of 20 passes idle, 4,265 steps,
-/// recorded in `docs/research/lle4-live-audio.md`).
+/// [`pno_preset`]), with its own mailbox and poll loop. VERIFIED: the firmware-gated test
+/// `org1_preset_returns_to_its_poll_loop_on_a_real_image` (20 of 20 passes idle, 4,200 to 4,400
+/// steps). EMPIRICAL (recorded runs): 4,264 to 4,265 steps per pass (`docs/research/org-dsp-map.md`
+/// s2, `docs/research/lle4-live-audio.md`; restore VERIFIED by asserting the exact count).
 /// Under [`org_preset`] this core never returns to a poll loop: it spins on the Core1 gate word
-/// `DM(0x3108C06C)` (732,904 reads in 2,000,000 steps) because that gate is missing there. VERIFIED
-/// (`docs/research/dsp-boot-gate-registers.md`): that word is `RCU0_MSG` and the tested bit is 10,
+/// `DM(0x3108C06C)` (732,904 reads in 2,000,000 steps) because that gate is missing there. That the core
+/// needs the gate is VERIFIED (`org1_preset_returns_to_its_poll_loop_on_a_real_image`). EMPIRICAL
+/// (`docs/research/dsp-boot-gate-registers.md`, CCES header; restore VERIFIED by comparing the
+/// header under a test): that word is `RCU0_MSG` and the tested bit is 10,
 /// `C2IDLE`, which Core 2 raises on the real chip when its start-up is done.
 /// EMPIRICAL: a pass is started through the mailbox like Core2; `--irq 15:1` (the P4I receive
 /// interrupt of Core1) runs 4,276 steps and is also idle, the difference is the interrupt
@@ -114,8 +119,10 @@ pub fn org1_preset() -> Preset {
 }
 
 /// The SY1SY2 start-up of the `sharc-ref` scenarios (`sy_isr_refill.scn`): `warmup 0x1c0b2d
-/// 100000 flag12=1`. VERIFIED: the image reaches its idle loop and runs 400 audio interrupts
-/// under it (`sy-smp-audio.md` s2); it has no poll loop, so `idle_pc` and `trigger` are unused.
+/// 100000 flag12=1`. VERIFIED: the image boots and finishes its passes under it
+/// (`every_preset_boots_...`, reset vector in `listing_checks`). EMPIRICAL: 400 audio interrupts
+/// (`sy-smp-audio.md` s2, recorded run; restore VERIFIED with a test that runs them); it has no
+/// poll loop, so `idle_pc` and `trigger` are unused.
 pub fn sy_preset() -> Preset {
     Preset {
         entry: 0x1C_0B2D,
@@ -133,7 +140,10 @@ pub fn sy_preset() -> Preset {
 }
 
 /// The SMP start-up of the `smp_voice_ref` scenarios (`warmup 0x1c11e0 100000 flag12=1`,
-/// `poke 0x5201 0x40`, `fifo 0x92196`), VERIFIED against the oracle runs of `smp-voice.md` s5.
+/// `poke 0x5201 0x40`, `fifo 0x92196`), VERIFIED by `every_preset_boots_...` (entry and status
+/// word). EMPIRICAL:
+/// agreement with the oracle runs of `smp-voice.md` s5 (restore VERIFIED with a test that repeats
+/// them).
 /// ASSUMED: the ARM-driven image needs nothing more than the scenarios gave it.
 pub fn smp_preset() -> Preset {
     Preset {
@@ -190,7 +200,8 @@ pub fn preset_named(name: &str) -> Option<Preset> {
 /// Boots `data` with `preset` (peripheral models attached first, as `sharc-sys` does).
 pub fn boot_core(data: &[u8], preset: &Preset, periph: &PeriphOpts) -> Result<Core, String> {
     let mut core = Core::new(data);
-    // ADSP-2148x: the SRU registers start at their hardware reset routing (VERIFIED: `docs/research/sharc-sru-model.md` s4).
+    // ADSP-2148x: the SRU registers start at their hardware reset routing (EMPIRICAL: from the CCES
+    // XML, `docs/research/sharc-sru-model.md` s4; restore VERIFIED by regenerating with CCES).
     // Seeded before `attach`, so a census does not count it as firmware writes.
     if preset.sy {
         core.seed_sru_reset();

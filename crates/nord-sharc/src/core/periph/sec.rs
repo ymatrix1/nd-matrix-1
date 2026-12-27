@@ -1,6 +1,7 @@
 //! System Event Controller (SEC0) of the ADSP-2157x at `0x3108_9000`, core-interface part only.
 //!
-//! Register map VERIFIED against `ADI_SEC_TypeDef` in CCES 2.12.1 `SHARC/include/sys/ADSP_21571_device.h`:
+//! Register map EMPIRICAL (restore VERIFIED with a test against the header), read from
+//! `ADI_SEC_TypeDef` in CCES 2.12.1 `SHARC/include/sys/ADSP_21571_device.h`:
 //! `GCTL +0x00, GSTAT +0x04, RAISE +0x08, END +0x0C`, `CCTL1 +0x440 .. CSID1 +0x45C`,
 //! `CCTL2 +0x480 .. CSID2 +0x49C`, `SB[n].SCTL +0x800 + 8n`. The ORG Core1 ISR reads
 //! `DM(0x3108945C)` (CSID1) and writes the id to `DM(0x3108900C)` (END) (`docs/research/dsp-rx-protocol.md`
@@ -24,7 +25,9 @@ pub const SIZE: u32 = 0x1000;
 pub const END: u32 = 0x0C;
 /// Offset of `SEC_CSID1`; core 2 is `CSID1 + 0x40`.
 pub const CSID1: u32 = 0x45C;
-/// Offset of `SEC_SCTL0`; source `n` is at `SCTL0 + 8 n` (`SCTL69 = 0xA28`, VERIFIED against the CCES header).
+/// Offset of `SEC_SCTL0`; source `n` is at `SCTL0 + 8 n` (`SCTL69 = 0xA28`, EMPIRICAL from the CCES
+/// header;
+/// restore VERIFIED as in the module note).
 const SCTL0: u32 = 0x800;
 /// Distance between the core interfaces of core 1 and core 2.
 pub const CORE_STRIDE: u32 = 0x40;

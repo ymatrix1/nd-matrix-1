@@ -33,6 +33,8 @@ def code() -> bytes:
     [
         ("live_sy.rs", "STATE_IDLE"),
         ("live_sy.rs", "STATE_RESET"),
+        ("live_sy.rs", "STATE_PREPARE"),
+        ("live_sy.rs", "STATE_GO"),
         ("pcm_feed.rs", "UNITY_WORD"),
         ("pcm_feed.rs", "ZONE_BLOCK"),
     ],

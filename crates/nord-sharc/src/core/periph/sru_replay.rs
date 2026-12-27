@@ -7,7 +7,8 @@
 //! prints the events, the routing the registers end in and the fields the firmware never changed
 //! from the chip's reset routing.
 //!
-//! Provenance: the decoding is VERIFIED (see [`super::sru`]). Whether a replay starts from the
+//! Provenance: the decoding is EMPIRICAL (tag and restore condition in [`super::sru`]). Whether a
+//! replay starts from the
 //! hardware reset value (`Core::seed_sru_reset`) or from 0 depends on how the run was made and is
 //! stated by [`Start`]: with `Zero` an untouched field decodes as `DAI_PB01_O` (code 0).
 use super::sru::{decode, label, reg_at, route_text, Route};

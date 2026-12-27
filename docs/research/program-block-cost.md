@@ -103,3 +103,33 @@ The `--legacy-*` switches give up firmware matches; their errors are distances f
 
 - Not measured: Windows, macOS, aarch64, a DAW, the FX workers per program, block rate control updates.
 - The Leslie routine and the B3 were left alone (other sessions own them).
+
+## 6. Second round (2026-12-26, W23)
+
+- **Sources:** `main` @ `be066b4c`, factory backup and OS v1.66 update file (local), `callgrind` toggled on `process_block`, `ns4 bench`, `program_cost`. Same kind of guest as above.
+- **Baseline here:** `ns4 bench`, 1500 blocks, 128 frames, mean / p99 ms: `worst` 2.87 / 4.23 on one thread and 1.02 / 1.53 with 3 FX workers; `typical` 0.89 / 1.50 and 0.52 / 1.05; `worst-fw-spin` 3.58 / 5.58 and 1.35 / 2.05. With workers this host meets 1.6 / 2.6 ms; `worst` does not meet 0.8 ms.
+
+### Applied, bit identical (384 of 384 program hashes)
+
+| Change | PR | Gain |
+|---|---|---|
+| SMP piano kernel: the six taps rounded in vector form, no per tap clamp inside the recording | #1703 | kernel -33 % instructions, block -3 % on a piano program |
+| Firmware reverb kernels also built for AVX2 and BMI2, chosen at run time | #1722 | block 0 to -3 % (`worst`, one thread: 2.92 to 2.85 ms median mean) |
+
+`callgrind` 3.22 stops with SIGILL in the wide multi-tap wrapper (an encoding it does not decode).
+
+### Hot spots left for later
+
+Share of `process_block` instructions in `ns4 bench --scenario worst` on one thread. These files were changed by open pull requests or other sessions.
+
+| Hot spot | Share | Blocked by |
+|---|---|---|
+| `synth`: `SynthLayer::render_voices` (with `FwStageState::sample_at`, 12 % on Calling Whl) | 24 % | #1706, #1678, #1595, #1558, #1541 |
+| `piano.rs`: `render_frame`, `sample_stroke_stereo_at` | 14 % | #1444 |
+| `fx/mod.rs`: `LayerFxChain::process_frame_stages`, `apply_morph` | 11 % | #1723, #1717, #1371 |
+| `organ`: tonewheel render | 7 % | organ sessions |
+
+### Bit-changing option, re-measured with both changes' reverb kernels
+
+Reverb in `f32` (`FwReverb = Reverb<f32>`, `FwReverbMulti = ReverbMulti<f32>`), against the AVX2 build of this round, nine heavy programs, one thread, median of 3: block mean **-9 % median, -4 to -14 %**. Level and sample error are those of section 5 (0.00 dB, -102 dB), not measured again. The other rows of section 5 were not re-measured. Not applied: the owner decides.
+

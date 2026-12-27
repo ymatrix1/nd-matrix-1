@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T18:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -41,3 +41,5 @@ None yet: audit entry only. Related: `ns4-jc3j`, `docs/research/synth-unison-lev
 2026-12-26 (W15): `a = b = Unison` and the block words are VERIFIED for all 74 types ([w15-synth-probes](../docs/research/w15-synth-probes.md) s2). No separate LLE trace needed: the words are what the ARM sends, and the stage sweep at Unison 0..3 exists. Left: hardware recording.
 
 2026-12-26 web hunt: no public Unison 0 against N pair on one note was found ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md)); new amazona program and audio pairs are mixed. Left: hardware recording; video leads are listed for the owner.
+
+2026-12-26 forum pairs ([forum-synth-pairs-law-hall-unison](../docs/research/forum-synth-pairs-law-hall-unison.md) s5): with stage unison on the core is 3 to 3.5 dB wider than off, towards the hardware; no Unison 0 take and no Super Saw, so level is still unmeasured. Left: hardware recording of Unison 0 to 3.

@@ -7,10 +7,11 @@
 //!
 //! Provenance: the register addresses, field positions, output codes and reset values are
 //! generated from CCES 2.12.1 (`tools/sru_table.py`, `sru_table.rs`), `ADSP-21489-sru.xml` crossed
-//! with `def21489.h` and the macro header `sru21489.h`: VERIFIED (the generator fails on any
+//! with `def21489.h` and the macro header `sru21489.h`: EMPIRICAL (the generator fails on any
 //! disagreement of register, shift, group or code). What a routing means for the board (which pin
 //! carries which converter) is not in these files and stays with the research note
 //! (`docs/research/sharc-sru-model.md`).
+//! To restore VERIFIED: re-run `tools/sru_table.py` with CCES in a test that compares `sru_table.rs`.
 use super::sru_table::{REGS, SOURCES};
 use crate::core::Core;
 
@@ -140,7 +141,8 @@ mod tests {
 
     #[test]
     fn registers_sit_at_the_def21489_addresses() {
-        // VERIFIED: `def21489.h` (SRU_CLK0 0x2430, SRU_DAT0 0x2440, SRU_FS0 0x2450,
+        // EMPIRICAL (restore VERIFIED as in the module note): `def21489.h` (SRU_CLK0 0x2430,
+        // SRU_DAT0 0x2440, SRU_FS0 0x2450,
         // SRU_PIN0 0x2460, SRU_EXT_MISCA 0x2470, SRU_PBEN0 0x2478, SRU2_INPUT0 0x1C00)
         for (name, addr) in [
             ("SRU_CLK0", 0x2430),
@@ -213,7 +215,8 @@ mod tests {
 
     #[test]
     fn every_reset_value_decodes_to_defined_signals_only() {
-        // VERIFIED against the XML: the reset routing of the chip uses no undefined code
+        // EMPIRICAL (table generated from the XML; restore VERIFIED as in the module note): the
+        // reset routing of the chip uses no undefined code
         for r in REGS {
             for route in decode(r, r.reset) {
                 assert!(

@@ -94,6 +94,8 @@ fn dag_next(i: u32, m: u32, l: u32, b: u32) -> u32 {
 
 #[path = "fw_rvb_core_flat.rs"]
 mod flat;
+#[cfg(target_arch = "x86_64")]
+pub(super) use flat::wide_available;
 
 /// The core's memory (and, in tests, the registers of the generated reference).
 #[derive(Clone, Debug)]

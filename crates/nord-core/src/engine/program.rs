@@ -101,9 +101,16 @@ impl Stage4Engine {
         for (layer_idx, enabled, entry_opt, bit) in synth_slots {
             let needed = enabled || active_mask == 0 || (active_mask & (1 << bit)) != 0;
             if needed {
-                if let Some(entry_name) = entry_opt {
-                    if let Ok(nsmp_bytes) = archive.read_entry(reader, entry_name) {
-                        let _ = self.load_synth_nsmp4_bytes(layer_idx, &nsmp_bytes);
+                let loaded = entry_opt.as_ref().is_some_and(|entry_name| {
+                    archive
+                        .read_entry(reader, entry_name)
+                        .is_ok_and(|b| self.load_synth_nsmp4_bytes(layer_idx, &b).is_ok())
+                });
+                // A sample that does not resolve must not leave the last program's one playing.
+                if !loaded {
+                    let layers = [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c];
+                    if let Some(layer) = layers.into_iter().nth(layer_idx) {
+                        layer.load_sample(None);
                     }
                 }
             }

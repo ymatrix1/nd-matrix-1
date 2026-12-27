@@ -51,6 +51,9 @@ pub struct Stage4PanelState {
     pub loaded_piano_name: Option<String>,
     /// Sound of Piano B (`loaded_piano_name` is Piano A).
     pub loaded_piano_b_name: Option<String>,
+    /// Program sounds of layers that were off at the load (Piano A, B, Synth A, B, C): archive
+    /// entry and the load ticket it was noted at. The library decodes one when its layer goes on.
+    pub deferred_sounds: [Option<(String, u64)>; 5],
 
     // Program / Morph Section (Bay 4)
     pub prog_id: String,
@@ -169,6 +172,7 @@ impl Default for Stage4PanelState {
             piano_octave: 0,
             loaded_piano_name: None,
             loaded_piano_b_name: None,
+            deferred_sounds: Default::default(),
 
             prog_id: "A:11".to_string(),
             prog_title: crate::branding::DEFAULT_PROGRAM_TITLE.to_string(),
@@ -242,6 +246,7 @@ impl Stage4PanelState {
         self.synth_sample_picks = [false; 2]; // the program's oscillator modes win
         self.loaded_program = Some(Box::new(prog.clone()));
         self.pending_preset = None;
+        self.deferred_sounds = Default::default(); // they belong to the program being replaced
         if !prog.name.is_empty() {
             self.prog_title = prog.name.clone();
         }
