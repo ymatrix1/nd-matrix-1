@@ -102,6 +102,8 @@ const FIXED_OSC_CTRL_OPT_OUT: &str = "--legacy-fixed-osc-ctrl";
 
 /// ASSUMED: the opt-out spelling of the `Pipe2` wave; `--pipe2-wave off` does the same.
 pub(crate) const PIPE2_OPT_OUT: &str = "--legacy-pipe2-wave";
+/// ASSUMED: the opt-out spelling of the Pipe wheel steps; `--pipe-steps off` does the same.
+pub(crate) const PIPE_STEPS_OPT_OUT: &str = "--legacy-pipe-steps";
 
 impl FirmwareOptions {
     /// Applies the `--legacy-*` opt-outs; they win over presets and opt-in spellings. Public so
@@ -119,6 +121,9 @@ impl FirmwareOptions {
         }
         if has(PIPE2_OPT_OUT) {
             self.pipe2_wave = Some(false);
+        }
+        if has(PIPE_STEPS_OPT_OUT) {
+            self.pipe_steps = Some(false);
         }
     }
 }
@@ -244,6 +249,36 @@ mod tests {
         assert!(!o.synth_fixed_osc_ctrl && !o.synth_fw_osc_ctrl);
         let o = parse(&["--legacy-synth-fw-osc-ctrl"]);
         assert!(o.synth_fixed_osc_ctrl && !o.synth_fw_osc_ctrl);
+    }
+
+    #[test]
+    fn the_pipe_steps_opt_out_is_off_and_wins() {
+        for args in [&["--legacy-pipe-steps"][..], &["--legacy-all"]] {
+            let o = parse(args);
+            assert_eq!(o.pipe_steps, Some(false), "{args:?}");
+            assert!(o.summary().contains("pipe-steps=off"), "{}", o.summary());
+        }
+    }
+
+    #[test]
+    fn a_readable_update_file_turns_the_pipe_steps_on_by_default() {
+        let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
+            return;
+        };
+        let parsed = |a: &[&str]| {
+            let a: Vec<String> = a.iter().map(|s| (*s).to_string()).collect();
+            FirmwareOptions::from_args_with_env(&a, Some(&path)).unwrap()
+        };
+        assert_eq!(parsed(&[]).pipe_steps, Some(true));
+        assert_eq!(parsed(&["--firmware-all"]).pipe_steps, Some(true));
+        assert_eq!(parsed(&["--legacy-pipe-steps"]).pipe_steps, Some(false));
+        assert_eq!(parsed(&["--pipe-steps", "off"]).pipe_steps, Some(false));
+        let preset = FirmwareOptions::firmware_all().with_organ_tables_of(Some(&path));
+        assert_eq!(preset.pipe_steps, Some(true));
+        let mut e = Stage4Engine::new(48_000.0);
+        parsed(&[]).apply_to(&mut e);
+        assert!(e.organ_a.pipe_steps_loaded() && e.organ_b.pipe_steps_loaded());
     }
 
     #[test]

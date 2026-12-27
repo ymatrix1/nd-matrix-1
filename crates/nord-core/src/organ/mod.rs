@@ -67,6 +67,7 @@ mod percussion_poly;
 mod pipe2_wave;
 mod pipe_steps;
 pub use pipe_steps::firmware_status as pipe_steps_status;
+pub use pipe_steps::firmware_status_of as pipe_steps_status_of;
 mod preset_live;
 mod rotary;
 pub mod rotary_cabinet;

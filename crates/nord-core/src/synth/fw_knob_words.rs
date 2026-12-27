@@ -9,9 +9,10 @@
 //! 1.99 (`fw_cutoff_env.rs`). Envelope, key tracking and LFO add semitones to the same index, so
 //! the host applies this map to the static cutoff and keeps its multipliers.
 //!
-//! EMPIRICAL (recorded ARM run, no test compares our decoder with it): stored knob = the sender's
-//! value cell, 96 factory programs recalled by the real ARM
-//! (`docs/research/data/synth-knob-words-recall.csv`, `tools/synth_knob_words.py recall`).
+//! VERIFIED: stored knob = the value cell the firmware hands its cutoff sender, on 225 layers of 96
+//! factory programs recalled by the ARM (`docs/research/data/synth-knob-words-recall.csv`,
+//! `tools/synth_knob_words.py recall`); the decoder's knob of each factory file equals that cell
+//! (`the_decoded_cutoff_knobs_equal_the_cells_of_the_firmware_recall`, needs the factory bank).
 //! VERIFIED: word to `R` for all 128 knobs on the ORG core 2 pass, 2.8 cent after the harness
 //! offset (`synth-knob-words-oracle.csv`); tests below.
 
@@ -182,6 +183,42 @@ mod tests {
             n += 1;
         }
         assert!(n >= 96, "{n}");
+    }
+
+    /// What [`SynthLayer::knob_words`] starts from: the knob our decoder reads from each factory
+    /// file, against the cell the ARM handed its cutoff sender when it recalled that program.
+    #[test]
+    fn the_decoded_cutoff_knobs_equal_the_cells_of_the_firmware_recall() {
+        let Some((archive, mut file)) = crate::fw_image_v166::factory_bank() else {
+            return;
+        };
+        let names: Vec<String> = archive.entries().iter().map(|e| e.name.clone()).collect();
+        let mut programs = std::collections::BTreeMap::new();
+        let mut layers = 0;
+        for line in RECALL.lines().skip(1) {
+            let f: Vec<&str> = line.split(',').collect();
+            let synth = programs.entry(f[0]).or_insert_with(|| {
+                let tail = format!("/{}.ns4p", f[0]);
+                let mut hits = names.iter().filter(|n| n.ends_with(&tail));
+                let entry = hits.next().unwrap_or_else(|| panic!("no program {}", f[0]));
+                assert!(hits.next().is_none(), "two programs named {}", f[0]);
+                let bytes = archive.read_entry(&mut file, entry).unwrap();
+                let parsed = crate::cbin::CbinFile::parse(&bytes).unwrap();
+                parsed.decode_program().unwrap().synth
+            });
+            let layer =
+                [&synth.layer_a, &synth.layer_b, &synth.layer_c][f[1].parse::<usize>().unwrap()];
+            let cell: u8 = f[11].parse().unwrap();
+            assert_eq!(
+                layer.filter_cutoff_knob,
+                Some(cell),
+                "{} layer {}",
+                f[0],
+                f[1]
+            );
+            layers += 1;
+        }
+        assert_eq!((programs.len(), layers), (96, 225));
     }
 
     #[test]

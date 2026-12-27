@@ -56,6 +56,7 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         o.fx.reverb = d.fx.reverb;
         o.fx.spring_color = d.fx.spring_color;
         o.fx.reverb_ring_words = d.fx.reverb_ring_words;
+        o.fx.reverb_f32 = d.fx.reverb_f32;
         o.fx.reverb_call_rate = d.fx.reverb_call_rate;
     }),
     ("fx_eq", |o, d| {
@@ -370,6 +371,7 @@ mod tests {
                 chorus_ext40: false,      // outside the Mod 2 group
                 spring_color: false,      // part of `fx_reverb`, the group left out
                 reverb_ring_words: false, // part of `fx_reverb` too
+                reverb_f32: false,        // and this one
                 reverb_call_rate: false,  // part of `fx_reverb` too
                 ..FirmwareFx::PARITY
             }

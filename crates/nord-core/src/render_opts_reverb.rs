@@ -1,6 +1,7 @@
 //! The multi-tap reverb's pointer words of the shared firmware options. The firmware's words are
 //! the engine default, so they have the `--legacy-reverb-ring-words` opt-out; the old opt-in
-//! spelling `--fx-reverb-ring-words` stays accepted.
+//! spelling `--fx-reverb-ring-words` stays accepted. The reverb's `f32` format (on by default) has
+//! the same pair: `--fx-reverb-f32` and `--legacy-reverb-f32`.
 
 use crate::fx::FirmwareFx;
 use crate::render_opts::FirmwareOptions;
@@ -10,6 +11,10 @@ use crate::render_opts::FirmwareOptions;
 const OPT_IN: &str = "--fx-reverb-ring-words";
 /// ASSUMED: project-defined like `OPT_IN`, pinned by the same tests.
 const OPT_OUT: &str = "--legacy-reverb-ring-words";
+/// ASSUMED: project-defined like `OPT_IN` (`FirmwareFx::reverb_f32`, on by default).
+const F32: &str = "--fx-reverb-f32";
+/// ASSUMED: project-defined like `OPT_IN`, the opt-out to the 40-bit path (it wins).
+const F32_OUT: &str = "--legacy-reverb-f32";
 
 /// ASSUMED: project-defined like `OPT_IN` (`FirmwareFx::reverb_call_rate`, on by default).
 const CALL_RATE: &str = "--fx-reverb-call-rate";
@@ -31,6 +36,10 @@ impl FirmwareOptions {
         }
         if has(OPT_OUT) {
             self.fx.reverb_ring_words = false;
+        }
+        self.fx.reverb_f32 |= has(F32);
+        if has(F32_OUT) {
+            self.fx.reverb_f32 = false;
         }
     }
 }
@@ -66,6 +75,10 @@ pub(crate) fn summarize(opts: &FirmwareFx, parts: &mut Vec<String>) {
         };
         parts.push(name.trim_start_matches("--").into());
     }
+    if opts.reverb_f32 != implied {
+        let name = if opts.reverb_f32 { F32 } else { F32_OUT };
+        parts.push(name.trim_start_matches("--").into());
+    }
 }
 
 #[cfg(test)]
@@ -98,6 +111,26 @@ mod tests {
         assert!(!FirmwareOptions::legacy_all().fx.reverb_ring_words);
         assert!(!parse(&["--legacy-all"]).fx.reverb_ring_words);
         assert!(!parse(&["--legacy-fx-ports"]).fx.reverb_ring_words);
+    }
+
+    #[test]
+    fn f32_reverb_is_the_default_and_its_opt_out_restores_the_40_bits() {
+        let all =
+            |e: &Stage4Engine, on: bool| e.fx_chains.iter().all(|c| c.firmware_fx.reverb_f32 == on);
+        assert!(all(&Stage4Engine::new(48_000.0), true));
+        assert!(parse(&[]).fx.reverb_f32);
+        for args in ["--legacy-all", "--legacy-fx-ports"] {
+            assert!(!parse(&[args]).fx.reverb_f32, "{args}");
+        }
+        for args in [&[F32_OUT][..], &["--firmware-fx", F32, F32_OUT]] {
+            let o = parse(args);
+            assert!(!o.fx.reverb_f32);
+            assert!(o.summary().contains("legacy-reverb-f32"), "{}", o.summary());
+            let mut e = Stage4Engine::new(48_000.0);
+            e.reserve_audio_stages();
+            o.apply_to(&mut e);
+            assert!(all(&e, false));
+        }
     }
 
     #[test]

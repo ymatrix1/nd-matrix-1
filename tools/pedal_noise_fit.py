@@ -18,8 +18,8 @@ docs/research/recording-sources-pedal-harpsichord.md.
 
 The two videos play the same samples. The demo's loudest one is distorted there (it had gain
 added) and its click is weaker, so the hard press is `direct` while its clean stretch lasts, then
-the demo's long tail, equalised to `direct`. One play of each sound is held out of the fit: `compare` scores a
-render on it, and `floor` says how far two real plays are from each other.
+the demo's long tail, equalised to `direct`. One play of each sound is held out of the fit:
+`compare` scores a render on it, and `floor` says how far two real plays are from each other.
 """
 
 from __future__ import annotations
@@ -202,7 +202,8 @@ def targets(demo, direct, rate: int) -> dict[str, dict[str, np.ndarray]]:
     gains = hard_tone(demo, direct, rate)
     hard = clip_at_onset(demo, rate, *DEMO["hard"])
     tail = {k: equalise(v, rate, gains[k]) for k, v in hard.items()}
-    out = {"hard": splice(average([clip_at_onset(direct, rate, *e) for e in DIRECT["hard"]], rate), tail, rate)}
+    start = average([clip_at_onset(direct, rate, *e) for e in DIRECT["hard"]], rate)
+    out = {"hard": splice(start, tail, rate)}
     for event in ("medium", "release", "slam", "firm"):
         out[event] = average([clip_at_onset(direct, rate, *e) for e in DIRECT[event]], rate)
     # The soft press is only in the demo.

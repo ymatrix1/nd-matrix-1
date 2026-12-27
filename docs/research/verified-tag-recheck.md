@@ -18,13 +18,25 @@ One row per tag line, with check, mutation result and verdict:
 
 16 further core rows are `removed`: `main` deleted their files (f8bc5d57) after the check, so they are in no other column. No constant value was found wrong. "Wrong claim" is a false statement in a comment, corrected there.
 
+## Report-only rows, followed up
+
+On `main` at a2d52f47 (2026-12-27) most of the 63 rows had already lost the tag or gained a named check (#1783 and later). The rest:
+
+| Claim | Outcome |
+|---|---|
+| `level_chain.rs` post-delay word and the two bus row pairs | EMPIRICAL: the cited runs print, nothing compares |
+| Program change writes no voice word, pedal-down voice list, pedal re-strike, SMP hold decay | EMPIRICAL: same reason |
+| `measured_tick`, `sample_kernel_key` | still VERIFIED, now naming Rust tests that fail when the value changes |
+| `nord-plugin` name pin | tag dropped: a regression pin on our own history |
+
+The CSVs keep the verdicts of the second pass.
+
 ## Not checked
 
 - `nord-core/src/{synth,organ,piano}/` (another session).
 - 30 lines that say `VERIFIED` outside comments: GUI help strings (`nord-gui/src/firmware_panel/info.rs`), parity variant labels (`nord-tools/src/parity_variants.rs`), an identifier and an assert message. The GUI strings and labels may now disagree with retagged source comments.
 - Tags in `docs/` and `tools/`.
 - Tags added to `main` after `4c90019c`.
-- The 63 report-only rows still say `VERIFIED`.
 
 ## Limits
 
@@ -37,6 +49,5 @@ A `VERIFIED` tag that was not re-checked here should not be trusted more than th
 
 ## Follow-ups
 
-- Resolve the report-only rows once the open PRs that block them have merged.
 - Re-check the GUI strings and parity labels against the retags.
 - Run the image-gated tests on a machine that has the images, and fail on any skip.

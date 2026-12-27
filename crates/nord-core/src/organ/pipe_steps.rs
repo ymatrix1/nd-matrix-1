@@ -1,4 +1,5 @@
-//! The firmware's own Pipe wheel steps (`--pipe-steps on`, off by default).
+//! The firmware's own Pipe wheel steps (`--pipe-steps`, on by default with a readable OS update
+//! file; `--pipe-steps off`, `--legacy-pipe-steps` and `--legacy-all` keep the 12-TET ladder).
 //!
 //! The default bank steps a 12-TET ladder from A4 = 440 Hz with the detune table of
 //! `vibrato_bank`. The ARM instead writes one increment word per element (`0xC022D9F0`, an exact
@@ -138,8 +139,13 @@ pub fn firmware_status() -> Result<bool, String> {
     from_env().map(|t| t.is_some())
 }
 
+/// [`firmware_status`] for a given value of `NS4_WAVE_TABLES`.
+pub fn firmware_status_of(value: Option<&str>) -> Result<bool, String> {
+    CACHE.get(value, PipeSteps::from_file).map(|t| t.is_some())
+}
+
 impl OrganLayer {
-    /// Steps a Pipe layer's bank with the firmware's increment words (`--pipe-steps on`). Without
+    /// Steps a Pipe layer's bank with the firmware's increment words (`--pipe-steps`). Without
     /// an OS update file the option stays off. On a layer that was not reserved this reads the
     /// file (setup time).
     pub fn set_pipe_steps(&mut self, on: bool) {
@@ -233,6 +239,12 @@ mod tests {
         let mut fresh = OrganLayer::new(48_000.0);
         fresh.keep_run_switches(&mut new);
         assert!(fresh.pipe_steps_loaded(), "Layer Init keeps it");
+    }
+
+    #[test]
+    fn the_status_of_an_unset_or_missing_file() {
+        assert_eq!(firmware_status_of(None), Ok(false));
+        assert!(firmware_status_of(Some("no/such/os.zip")).is_err());
     }
 
     #[test]

@@ -45,6 +45,16 @@ impl Stage4Engine {
         self.piano_b.preload_shaped_release();
     }
 
+    /// Sets the register format of the program reverb on every chain, the shared reverb
+    /// included. Allocation free on an engine with reserved stages
+    /// ([`Self::reserve_audio_stages`]).
+    pub(crate) fn set_reverb_format(&mut self, f32_format: bool) {
+        for fx in self.fx_chains.iter_mut() {
+            fx.set_reverb_format(f32_format);
+        }
+        self.global_reverb.set_reverb_format(f32_format);
+    }
+
     /// Applies a decoded program FX block to a layer chain, exactly as a program load does
     /// (public for the offline measurement tools, `nord-tools` `fx_engine_vs_fw`).
     pub fn apply_fx_chain(fx: &mut LayerFxChain, dec: &crate::cbin::FxDecoded) {
