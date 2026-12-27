@@ -1,6 +1,6 @@
 # Modern layout proposal (v2)
 
-Status: **proposed**, waiting for the owner. Mockup: [layout-v2.html](../mockups/layout-v2.html) (`?v=overview`, `organ`, `effects`). It is a static drawing of our own UI; nothing in it runs.
+Status: **rejected** (2026-12-27, [D1814](../decisions/D1814-modern-layout.md)): the owner wants the current Modern UI improved, not replaced. Kept as a record. Mockup: [layout-v2.html](../mockups/layout-v2.html) (`?v=overview`, `organ`, `effects`). It is a static drawing of our own UI; nothing in it runs.
 
 Goal (owner, 2026-12-27): every control of the instrument, in a better and modern layout, not a copy of the hardware panel.
 
