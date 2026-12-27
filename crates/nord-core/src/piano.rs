@@ -1591,9 +1591,7 @@ impl PianoLayer {
     /// Noise seed of the modelled pedal noise; the engine gives each layer its own.
     pub(crate) fn set_pedal_noise_seed(&mut self, seed: u32) {
         if seed != self.pedal_model.seed() {
-            let voicing = self.pedal_model.voicing();
-            self.pedal_model = pedal_noise::PedalNoise::new(self.sample_rate, seed);
-            self.pedal_model.set_voicing(voicing);
+            self.pedal_model.reseed(seed);
         }
     }
 

@@ -10,7 +10,8 @@
 //! also leaves a quiet low rumble while the dampers stay up, and a send into the freed strings.
 //! Everything is fixed-size: no allocation, lock or I/O, and one seed gives one rendering.
 //!
-//! The default video voicing replaces the damper pedal part with [`video`].
+//! The default video voicing replaces the damper pedal part with [`video`]. Its voices are built
+//! with every model, so switching the voicing on the audio thread only resets them.
 
 mod bank;
 mod event;
@@ -74,9 +75,10 @@ pub(super) struct PedalNoise {
     voicing: Voicing,
     rng: Rng,
     bank: Bank,
-    /// The damper pedal of the video voicing. Built when that voicing is switched on, so the
-    /// others pay nothing for it; boxed to keep the layer small on the stack.
-    video: Option<Box<Video>>,
+    /// The damper pedal of the video voicing, silent unless that voicing is on. Built with the
+    /// layer, because switching the voicing runs on the audio thread and must not allocate or
+    /// free.
+    video: Video,
     events: [Event; 4],
     travel: Travel,
     now: u64,
@@ -94,7 +96,23 @@ pub(super) struct PedalNoise {
 }
 
 impl PedalNoise {
+    /// Allocates: construct off the audio thread.
     pub(super) fn new(sample_rate: f32, seed: u32) -> Self {
+        Self::with_video(sample_rate, seed, Video::new(sample_rate, seed))
+    }
+
+    /// Becomes what [`PedalNoise::new`] with `seed` builds, in the voicing it has now, without
+    /// touching the heap.
+    pub(super) fn reseed(&mut self, seed: u32) {
+        let voicing = self.voicing;
+        // The empty stand-in holds no heap memory.
+        let mut video = std::mem::take(&mut self.video);
+        video.reset(seed);
+        *self = Self::with_video(self.sample_rate, seed, video);
+        self.set_voicing(voicing);
+    }
+
+    fn with_video(sample_rate: f32, seed: u32, video: Video) -> Self {
         let mut rng = Rng::new(seed);
         let bank = Bank::new(sample_rate, &mut rng);
         Self {
@@ -103,7 +121,7 @@ impl PedalNoise {
             seed,
             voicing: Voicing::Video,
             bank,
-            video: Some(Box::new(Video::new(sample_rate, seed))),
+            video,
             rng,
             events: KINDS.map(Event::idle),
             travel: Travel::default(),
@@ -124,7 +142,7 @@ impl PedalNoise {
     /// `true` while any part of the noise is still sounding.
     #[cfg(test)]
     pub(super) fn sounding(&self) -> bool {
-        self.awake || self.video.as_ref().is_some_and(|v| v.sounding())
+        self.awake || self.video.sounding()
     }
 
     pub(super) fn seed(&self) -> u32 {
@@ -142,8 +160,9 @@ impl PedalNoise {
         }
         self.silence();
         self.voicing = voicing;
-        self.video =
-            (voicing == Voicing::Video).then(|| Box::new(Video::new(self.sample_rate, self.seed)));
+        if voicing == Voicing::Video {
+            self.video.reset(self.seed);
+        }
         let bands = voicing.bands();
         self.rustle_bands = [band(bands.rustle_hz, self.sample_rate); 2];
         self.rumble_band = [band(bands.rumble_hz, self.sample_rate); 2];
@@ -162,9 +181,7 @@ impl PedalNoise {
 
     /// Stops all sound at once (PANIC, Pedal Noise switched off).
     pub(super) fn silence(&mut self) {
-        if let Some(video) = &mut self.video {
-            video.silence();
-        }
+        self.video.silence();
         if !self.awake {
             return;
         }
@@ -192,11 +209,11 @@ impl PedalNoise {
 
     /// The dampers left (`down`) or returned to the strings.
     pub(super) fn damper(&mut self, down: bool) {
-        if let Some(video) = &mut self.video {
+        if self.voicing == Voicing::Video {
             if down {
-                video.press(self.travel.seconds(self.sample_rate));
+                self.video.press(self.travel.seconds(self.sample_rate));
             } else {
-                video.release(self.travel.seconds(self.sample_rate));
+                self.video.release(self.travel.seconds(self.sample_rate));
             }
             return;
         }
@@ -239,13 +256,12 @@ impl PedalNoise {
     pub(super) fn next_frame(&mut self) -> [f32; 3] {
         self.now += 1;
         let [l, r, send] = self.model_frame();
-        match &mut self.video {
-            Some(video) if video.sounding() => {
-                let [video_l, video_r] = video.next_frame(self.noise_scale);
-                [l + video_l, r + video_r, send]
-            }
-            _ => [l, r, send],
+        // Silent unless the video voicing is on: `set_voicing` silences it.
+        if !self.video.sounding() {
+            return [l, r, send];
         }
+        let [video_l, video_r] = self.video.next_frame(self.noise_scale);
+        [l + video_l, r + video_r, send]
     }
 
     /// The knock, felt, click and rumble model that all voicings share.
