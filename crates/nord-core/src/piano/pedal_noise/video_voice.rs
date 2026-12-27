@@ -3,6 +3,11 @@
 
 use super::super::noise::Rng;
 
+#[path = "video_filter.rs"]
+mod filter;
+
+use filter::{Low, Pass, LOWPASS_Q, STAGES};
+
 /// Room for the largest table sound.
 pub(super) const MAX_PARTIALS: usize = 160;
 pub(super) const MAX_BANDS: usize = 19;
@@ -21,50 +26,6 @@ pub(super) struct Sound {
 /// Factor per sample that falls 60 dB in `t60_s`.
 pub(super) fn decay(t60_s: f32, sample_rate: f32) -> f32 {
     (-6.907_755 / (t60_s * sample_rate)).exp()
-}
-
-/// Band-pass stages of a noise band and the Q of each: together they pass a third octave.
-/// EMPIRICAL: the filters `tools/pedal_noise_model.py` fits the band levels through.
-const STAGES: usize = 4;
-const STAGE_Q: f32 = 2.35;
-
-/// Low pass over a voice's noise: sixth order Butterworth. EMPIRICAL: the recording falls about
-/// 30 dB from 2.5 to 4 kHz, which the bands alone smear into hiss.
-const LOWPASS_HZ: f32 = 2800.0;
-const LOWPASS_Q: [f32; 3] = [0.5176, std::f32::consts::FRAC_1_SQRT_2, 1.9319];
-
-/// One low-pass biquad.
-#[derive(Debug, Clone, Copy, Default)]
-struct Low {
-    b0: f32,
-    a1: f32,
-    a2: f32,
-    s: [f32; 2],
-}
-
-impl Low {
-    fn new(q: f32, sample_rate: f32) -> Self {
-        let w = std::f32::consts::TAU * LOWPASS_HZ.min(0.45 * sample_rate) / sample_rate;
-        let alpha = w.sin() / (2.0 * q);
-        let a0 = 1.0 + alpha;
-        Self {
-            b0: (1.0 - w.cos()) / (2.0 * a0),
-            a1: -2.0 * w.cos() / a0,
-            a2: (1.0 - alpha) / a0,
-            s: [0.0; 2],
-        }
-    }
-
-    #[inline]
-    fn process(&mut self, x: f32) -> f32 {
-        let y = self.b0 * x + self.s[0];
-        self.s[0] = self.s[1] + 2.0 * self.b0 * x - self.a1 * y;
-        self.s[1] = self.b0 * x - self.a2 * y;
-        if self.s[0].abs() < 1e-20 {
-            self.s = [0.0; 2];
-        }
-        y
-    }
 }
 
 /// The partials of a strike rise over this long (raised cosine), as in the fit: they start mid
@@ -106,49 +67,6 @@ impl Partial {
     }
 }
 
-/// Equal band-pass biquads (0 dB at the centre).
-#[derive(Debug, Clone, Copy, Default)]
-struct Pass {
-    b0: f32,
-    a1: f32,
-    a2: f32,
-    s: [[f32; 2]; STAGES],
-}
-
-impl Pass {
-    fn new(hz: f32, sample_rate: f32) -> Self {
-        let w = std::f32::consts::TAU * hz.min(0.45 * sample_rate) / sample_rate;
-        let alpha = w.sin() / (2.0 * STAGE_Q);
-        let a0 = 1.0 + alpha;
-        Self {
-            b0: alpha / a0,
-            a1: -2.0 * w.cos() / a0,
-            a2: (1.0 - alpha) / a0,
-            s: [[0.0; 2]; STAGES],
-        }
-    }
-
-    #[inline]
-    fn process(&mut self, mut x: f32) -> f32 {
-        for s in &mut self.s {
-            let y = self.b0 * x + s[0];
-            s[0] = s[1] - self.a1 * y;
-            s[1] = -self.b0 * x - self.a2 * y;
-            x = y;
-        }
-        x
-    }
-
-    /// Sum of the squared impulse response: the share of white noise power that passes.
-    fn energy(mut self, hz: f32, sample_rate: f32) -> f32 {
-        let frames = (40.0 * sample_rate / hz) as usize;
-        (0..frames)
-            .map(|i| self.process(if i == 0 { 1.0 } else { 0.0 }))
-            .map(|y| y * y)
-            .sum()
-    }
-}
-
 /// One noise band of a sound.
 #[derive(Debug, Clone, Copy)]
 struct Band {
@@ -160,6 +78,22 @@ struct Band {
     start: f32,
     step: [f32; POINTS - 1],
     level: f32,
+}
+
+/// [`Pass::energy`] of every band centre seen so far: the sounds share their centres and the
+/// energy takes many filter steps, so building the voices of one rate computes each only once.
+#[derive(Default)]
+pub(super) struct Energies(Vec<(f32, f32)>);
+
+impl Energies {
+    fn of(&mut self, pass: Pass, hz: f32, sample_rate: f32) -> f32 {
+        if let Some(&(_, energy)) = self.0.iter().find(|(seen, _)| *seen == hz) {
+            return energy;
+        }
+        let energy = pass.energy(hz, sample_rate);
+        self.0.push((hz, energy));
+        energy
+    }
 }
 
 /// The resonators and noise bands that play one [`Sound`].
@@ -192,7 +126,7 @@ impl Voice {
         sound: &Sound,
         breakpoints: [f32; POINTS],
         sample_rate: f32,
-        seed: u32,
+        energies: &mut Energies,
     ) -> Self {
         let mut partials = [Partial::default(); MAX_PARTIALS];
         for (p, &spec) in partials.iter_mut().zip(sound.partials) {
@@ -200,7 +134,7 @@ impl Voice {
         }
         let ends = std::array::from_fn(|i| (breakpoints[i + 1] * sample_rate) as u32);
         let silent = Band {
-            rng: Rng::new(seed),
+            rng: Rng::new(0),
             pass: Pass::default(),
             feed: 0.0,
             start: 0.0,
@@ -208,14 +142,14 @@ impl Voice {
             level: 0.0,
         };
         let mut bands = [silent; MAX_BANDS];
-        for (i, (b, &(hz, levels))) in bands.iter_mut().zip(sound.bands).enumerate() {
+        for (b, &(hz, levels)) in bands.iter_mut().zip(sound.bands) {
             let pass = Pass::new(hz, sample_rate);
             let levels = levels.map(|v| v.max(1e-9));
             *b = Band {
-                rng: Rng::new(seed.wrapping_add((i as u32 + 1).wrapping_mul(0x9E37_79B9))),
+                rng: Rng::new(0),
                 pass,
                 // Uniform noise in [-1, 1] has a mean square of 1/3.
-                feed: (3.0 / pass.energy(hz, sample_rate)).sqrt(),
+                feed: (3.0 / energies.of(pass, hz, sample_rate)).sqrt(),
                 start: levels[0],
                 step: std::array::from_fn(|s| {
                     let frames = (breakpoints[s + 1] - breakpoints[s]) * sample_rate;
@@ -240,6 +174,37 @@ impl Voice {
             jump: 0.0,
             awake: false,
         }
+    }
+
+    /// Puts a built voice back to its unplayed state with the noise of `seed`. Plain writes: no
+    /// allocation, safe on the audio thread.
+    pub(super) fn reset(&mut self, seed: u32) {
+        for p in &mut self.partials {
+            p.set_radius(p.free);
+            p.y1 = 0.0;
+            p.y2 = 0.0;
+        }
+        for (i, b) in self.bands.iter_mut().enumerate() {
+            // Each band in use has its own noise.
+            let own = if i < self.band_count {
+                (i as u32 + 1).wrapping_mul(0x9E37_79B9)
+            } else {
+                0
+            };
+            b.rng = Rng::new(seed.wrapping_add(own));
+            b.pass.s = [[0.0; 2]; STAGES];
+            b.level = 0.0;
+        }
+        for low in &mut self.low {
+            low.s = [0.0; 2];
+        }
+        self.low_tail = 0;
+        self.age = 0;
+        self.segment = 0;
+        self.damping = 1.0;
+        self.rise = 1.0;
+        self.jump = 0.0;
+        self.awake = false;
     }
 
     pub(super) fn awake(&self) -> bool {
@@ -369,13 +334,19 @@ mod tests {
         bands: &[(1000.0, [0.1, 0.1, 0.1, 0.1, 0.01, 0.001, 0.000_001])],
     };
 
+    fn voice(sound: &Sound) -> Voice {
+        let mut v = Voice::new(sound, TIMES, FS, &mut Energies::default());
+        v.reset(1);
+        v
+    }
+
     fn run(v: &mut Voice, n: usize) -> Vec<f32> {
         (0..n).map(|_| v.next(1.0)).collect()
     }
 
     #[test]
     fn a_strike_does_not_click() {
-        let mut v = Voice::new(&TONE, TIMES, FS, 1);
+        let mut v = voice(&TONE);
         v.strike(1.0);
         let first = run(&mut v, 4800);
         assert_eq!(first[0], 0.0);
@@ -390,7 +361,7 @@ mod tests {
 
     #[test]
     fn a_partial_starts_at_its_phase_and_decays() {
-        let mut v = Voice::new(&TONE, TIMES, FS, 1);
+        let mut v = voice(&TONE);
         v.strike(1.0);
         let out = run(&mut v, 48_000);
         for n in [200usize, 1000, 4000] {
@@ -403,7 +374,7 @@ mod tests {
 
     #[test]
     fn a_noise_band_follows_its_levels() {
-        let mut v = Voice::new(&HISS, TIMES, FS, 1);
+        let mut v = voice(&HISS);
         v.strike(1.0);
         let out = run(&mut v, 96_000);
         let rms = |a: usize, b: usize| {
@@ -416,7 +387,7 @@ mod tests {
 
     #[test]
     fn damping_and_silence_end_it() {
-        let mut v = Voice::new(&TONE, TIMES, FS, 1);
+        let mut v = voice(&TONE);
         v.strike(0.0);
         assert!(!v.awake());
         v.strike(1.0);
@@ -426,5 +397,20 @@ mod tests {
         v.strike(1.0);
         v.silence();
         assert_eq!(v.next(1.0), 0.0);
+    }
+
+    #[test]
+    fn a_reset_voice_is_a_fresh_one() {
+        for sound in [&TONE, &HISS] {
+            let fresh = voice(sound);
+            let mut used = voice(sound);
+            used.strike(1.0);
+            run(&mut used, 4800);
+            used.damp(decay(0.1, FS));
+            used.strike(0.5);
+            run(&mut used, 10);
+            used.reset(1);
+            assert_eq!(format!("{used:?}"), format!("{fresh:?}"));
+        }
     }
 }

@@ -299,3 +299,27 @@ fn a_cc_ramp_through_the_engine_is_a_foot_and_a_jump_is_the_thud() {
     };
     assert!(run(false) > 10.0 * run(true));
 }
+
+#[test]
+fn a_reseeded_model_is_a_new_one() {
+    let mut used = PedalNoise::new(FS, 11);
+    used.set_voicing(Voicing::Video);
+    used.observe_damper(127);
+    used.damper(true);
+    render(&mut used, 4800);
+    used.reseed(SECOND_LAYER_SEED);
+    let fresh = PedalNoise::new(FS, SECOND_LAYER_SEED);
+    assert_eq!(format!("{used:?}"), format!("{fresh:?}"));
+}
+
+#[test]
+fn a_reseeded_model_keeps_its_voicing() {
+    for voicing in [Voicing::Classic, Voicing::Salamander] {
+        let mut used = PedalNoise::new(FS, 11);
+        used.set_voicing(voicing);
+        used.reseed(SECOND_LAYER_SEED);
+        let mut fresh = PedalNoise::new(FS, SECOND_LAYER_SEED);
+        fresh.set_voicing(voicing);
+        assert_eq!(format!("{used:?}"), format!("{fresh:?}"));
+    }
+}

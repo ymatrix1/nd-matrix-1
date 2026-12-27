@@ -17,7 +17,8 @@ mod table;
 #[path = "video_voice.rs"]
 mod voice;
 
-use voice::{decay, Sound, Voice};
+use crate::per_rate::PerRate;
+use voice::{decay, Energies, Sound, Voice};
 /// Output scale from the recording's units. EMPIRICAL: between the two readings of the phone
 /// video's thud against its chord on the factory White Grand (a velocity-80 D3 F3 A3, the chord's
 /// velocity and notes unknown): the hard press peaks about 1 dB under it (video 2 dB) and its
@@ -88,16 +89,29 @@ const FIRM: usize = 5;
 const PRESSES: [usize; 4] = [HARD, FIRM, MEDIUM, SOFT];
 
 /// State of the video voicing's damper pedal.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub(super) struct Video {
     sample_rate: f32,
-    /// Mid and side voice of each sound. On the heap from the start: as an array it would pass
-    /// through the stack of whoever builds a layer.
+    /// Mid and side voice of each sound. On the heap: together they are too big to copy over a
+    /// small stack.
     voices: Vec<[Voice; 2]>,
 }
 
 impl Video {
+    /// The voices of one rate are built once and copied, so only the first one pays for the noise
+    /// band energies. Constructor only: it allocates.
     pub(super) fn new(sample_rate: f32, seed: u32) -> Self {
+        static BUILT: PerRate<Video> = PerRate::new();
+        let built = BUILT.get(u64::from(sample_rate.to_bits()), || {
+            Self::build(sample_rate)
+        });
+        let mut video = Self::clone(&built);
+        video.reset(seed);
+        video
+    }
+
+    /// The voices of `sample_rate`, without their seeds.
+    fn build(sample_rate: f32) -> Self {
         let sounds = [
             [&table::HARD_MID, &table::HARD_SIDE],
             [&table::MEDIUM_MID, &table::MEDIUM_SIDE],
@@ -106,18 +120,23 @@ impl Video {
             [&table::SLAM_MID, &table::SLAM_SIDE],
             [&table::FIRM_MID, &table::FIRM_SIDE],
         ];
-        let voices = (0..sounds.len())
-            .map(|event| {
-                std::array::from_fn(|side| {
-                    let word = (2 * event + side + 1) as u32;
-                    let seed = seed.wrapping_add(word.wrapping_mul(0x6C07_8965));
-                    Voice::new(sounds[event][side], table::BREAKPOINTS, sample_rate, seed)
-                })
+        let mut energies = Energies::default();
+        let voices = sounds
+            .into_iter()
+            .map(|sides| {
+                sides.map(|sound| Voice::new(sound, table::BREAKPOINTS, sample_rate, &mut energies))
             })
             .collect();
         Self {
             sample_rate,
             voices,
+        }
+    }
+
+    /// Back to the state of [`Video::new`] with `seed`. No allocation: safe on the audio thread.
+    pub(super) fn reset(&mut self, seed: u32) {
+        for (word, voice) in (1u32..).zip(self.voices.iter_mut().flatten()) {
+            voice.reset(seed.wrapping_add(word.wrapping_mul(0x6C07_8965)));
         }
     }
 
@@ -315,5 +334,18 @@ mod tests {
             assert!(sound.partials.len() <= voice::MAX_PARTIALS);
             assert!(sound.bands.len() <= voice::MAX_BANDS);
         }
+    }
+
+    /// Switching the voicing back on reuses the voices; they must play as new ones do.
+    #[test]
+    fn a_reset_video_is_a_fresh_one() {
+        let mut used = Video::new(FS, 7);
+        used.press(0.0);
+        render(&mut used, 4800);
+        used.release(0.0);
+        render(&mut used, 100);
+        used.reset(9);
+        let fresh = Video::new(FS, 9);
+        assert_eq!(format!("{used:?}"), format!("{fresh:?}"));
     }
 }
