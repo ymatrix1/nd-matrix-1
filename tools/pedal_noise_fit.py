@@ -17,9 +17,10 @@ docs/research/recording-sources-pedal-harpsichord.md.
     python tools/pedal_noise_fit.py compare demo.wav direct.wav render.wav hard
 
 The two videos play the same samples. The demo's loudest one is distorted there (it had gain
-added) and its click is weaker, so the hard press is `direct` while its clean stretch lasts, then
-the demo's long tail, equalised to `direct`. One play of each sound is held out of the fit:
-`compare` scores a render on it, and `floor` says how far two real plays are from each other.
+added) and its click is weaker, so the hard press is `direct` while its clean stretch lasts,
+then the demo's long tail, equalised to `direct`. One play of each sound is held out of the
+fit: `compare` scores a render on it, and `floor` says how far two real plays are from each
+other.
 """
 
 from __future__ import annotations
