@@ -13,7 +13,7 @@ pub struct Drawbar<'a> {
     pub footage: &'a str,
     pub is_white: bool,
     pub height: f32,
-    /// Lit LEDs (0..=8) of the ladder beside the bar.
+    /// LED mask of the ladder beside the bar (`ladders::drawbar_ladder`).
     pub leds: u8,
     /// Stable control id (nord-panel inventory id), recorded by [`tag`].
     pub id: Option<&'static str>,
@@ -151,7 +151,7 @@ mod tests {
                 footage: "8'",
                 is_white: true,
                 height: 70.0,
-                leds: 3,
+                leds: 0b111,
                 id: None,
             };
             edit = bar.show(ui).event.or(edit);

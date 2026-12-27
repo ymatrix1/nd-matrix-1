@@ -37,6 +37,8 @@ impl Stage4Engine {
         self.organ_b.b3_bass_mode = org.b3_bass_b;
         self.organ_a.drawbars = org.drawbars_a;
         self.organ_b.drawbars = org.drawbars_b;
+        self.organ_a.drawbar_morph = org.drawbars_a_morph;
+        self.organ_b.drawbar_morph = org.drawbars_b_morph;
         self.organ_a.octave_shift = org.layer_a_octave.clamp(-2, 2);
         self.organ_b.octave_shift = org.layer_b_octave.clamp(-2, 2);
         // Each layer has its own percussion set (the panel shows the focused layer's LEDs).

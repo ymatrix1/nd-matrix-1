@@ -225,3 +225,19 @@ fn sync_writes_the_physical_positions_into_both_presets() {
         assert!(bay.sent.contains(&OrganEdit::Drawbars { layer, bars }));
     }
 }
+
+#[test]
+fn the_bars_are_named_for_the_model() {
+    let mut bay = Bay::new();
+    bay.at("5⅓'");
+    bay.click("Vox");
+    for name in ["II", "III", "IV", "Tone"] {
+        bay.at(name);
+    }
+    bay.click("Farf");
+    for name in ["BS16", "ST16", "OB8", "ST4"] {
+        bay.at(name);
+    }
+    // every Farfisa ladder lights one half
+    assert_eq!(bay.drawbar_leds(), (36, 72));
+}

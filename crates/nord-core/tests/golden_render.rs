@@ -42,7 +42,8 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
         // D1595 on top of these: the four synth switches.
         // D1764: the organ firmware words (peak and rms unchanged).
-        "b6fbaa15e1a57e9632122d85bf4664b7b7cac2d180e38e2ad4b69d6cbd1c11b3",
+        // D1775: the program reverb runs in f32 (peak 0.783316 to 0.783320, rms 0.159091 to 0.159092).
+        "b2a5a7789d35f86a5ed068c05697d3b9b786d1d56c68069492667f1a0efec56b",
     ),
     (
         "synth",
@@ -75,12 +76,13 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         "fx",
         800000,
         0.997823,
-        0.202510,
+        0.202511,
+        // D1775: the program reverb runs in f32 (rms 0.202510 to 0.202511).
         // D1592: the firmware delay feedback effects (rms 0.201054 to 0.202510, FLAM opt-in).
         // D1314, D1330 and D1314b (compressor Fast words, firmware reverb words, the compressor's
         // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release. The output
         // limiter (on by default) acts in this sweep, the only segment that goes over full scale.
-        "1d143191be21e0114492ea858d8e064823745f009e102b641fd35f787495674d",
+        "2fba3b82f6e6d5c792bd1fa5b6ea3419bc18516857f59c220a1cefc437845125",
     ),
 ];
 
@@ -94,8 +96,8 @@ const FX_WITHOUT_FILE: (f64, f64, &str) = (
 );
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for the output limiter, then for D1595 (the four synth switches), D1769 and D1764.
-const WHOLE: &str = "dab75e16e0a475d4ad640218e5d8ad764a396ef0ef2758e1bf71fa968faa9796";
+/// release for the output limiter, then for D1595 (the four synth switches), D1769, D1764 and D1775.
+const WHOLE: &str = "4c2f0e8d1a1037d6825132be2312b5142076ae8c79dc749d65e715fadf07caae";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

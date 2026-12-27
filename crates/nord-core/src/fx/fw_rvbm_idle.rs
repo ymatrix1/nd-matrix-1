@@ -289,10 +289,11 @@ mod tests {
             c
         };
         let (mut skip, mut full) = (chain(), chain());
-        full.fw_reverb_multi
-            .as_mut()
-            .expect("Hall is multi-tap")
-            .never_skip();
+        use crate::fx::reverb_format::MultiReverb;
+        let Some(MultiReverb::F32(multi)) = full.fw_reverb_multi.as_mut() else {
+            panic!("Hall is multi-tap, in the default format");
+        };
+        multi.never_skip();
         let mut slept = 0;
         for n in 0..300_000usize {
             let note = (20_000..22_000).contains(&n) || (280_000..282_000).contains(&n);
@@ -304,7 +305,10 @@ mod tests {
             let a = skip.process_frame([x, x]).map(f32::to_bits);
             let b = full.process_frame([x, x]).map(f32::to_bits);
             assert_eq!(a, b, "frame {n}");
-            let idle = skip.fw_reverb_multi.as_ref().expect("built").idle;
+            let Some(MultiReverb::F32(multi)) = skip.fw_reverb_multi.as_ref() else {
+                panic!("built");
+            };
+            let idle = multi.idle;
             slept = slept.max(idle.pending);
             if n >= 25_000 {
                 assert_eq!(idle.pending, 0, "a tail is never skipped, frame {n}");

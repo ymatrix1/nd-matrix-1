@@ -341,3 +341,41 @@ fn the_wired_delay_and_response_words_never_touch_the_heap() {
     assert_eq!(calls, 0, "{calls} allocator calls");
     assert!(peak.is_finite() && peak > 0.0);
 }
+
+/// D1775: `apply_exact` runs on the audio thread and moves the program reverb between its two
+/// register formats; both are reserved, so the change and the blocks after it allocate nothing.
+#[test]
+fn a_reverb_format_change_through_apply_exact_does_not_allocate() {
+    use nord_core::fx::ReverbModel;
+    use nord_core::render_opts::FirmwareOptions;
+
+    let fast = FirmwareOptions::default();
+    let mut exact = fast;
+    exact.fx.reverb_f32 = false;
+    let mut engine = Stage4Engine::new(48_000.0);
+    for (chain, model) in engine
+        .fx_chains
+        .iter_mut()
+        .zip([ReverbModel::Spring, ReverbModel::Hall].into_iter().cycle())
+    {
+        chain.reverb_model = model;
+        chain.reverb_mix = 0.5;
+    }
+    engine.reserve_audio_stages();
+    fast.apply_exact(&mut engine);
+    let (mut l, mut r) = ([0.0f32; 128], [0.0f32; 128]);
+    engine.handle_midi(note(true, 60));
+    engine.process_block(&mut l, &mut r);
+    // what `apply_exact` itself costs with no change of format
+    let still = count_allocator_calls(|| fast.apply_exact(&mut engine));
+    for options in [&exact, &fast, &exact] {
+        let n = count_allocator_calls(|| options.apply_exact(&mut engine));
+        assert_eq!(n, still, "the change of format");
+        let n = count_allocator_calls(|| {
+            for _ in 0..16 {
+                engine.process_block(&mut l, &mut r);
+            }
+        });
+        assert_eq!(n, 0, "the blocks after it");
+    }
+}

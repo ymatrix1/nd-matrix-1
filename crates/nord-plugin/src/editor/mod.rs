@@ -59,6 +59,7 @@ pub mod readback;
 pub mod readback_menu;
 pub mod readback_modern;
 mod readback_organ;
+mod readback_split;
 #[cfg(test)]
 mod restore_view_tests;
 #[cfg(test)]

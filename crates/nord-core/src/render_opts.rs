@@ -500,8 +500,10 @@ pub struct FirmwareOptions {
     /// The Leslie rotor updates every 252 ARM ticks (D1616, default on).
     /// `--legacy-leslie-rotor-period` and `--legacy-all` keep 240.
     pub leslie_rotor_period: bool,
-    /// `--pipe-steps on|off` (`None` = off): a Pipe layer steps its bank with the ARM increment
-    /// words and Fine Tune table (`organ/pipe_steps.rs`; needs `NS4_WAVE_TABLES`).
+    /// `--pipe-steps on|off` (on by default with a readable OS update file, `None` = leave the
+    /// layer alone): a Pipe layer steps its bank with the ARM increment words and Fine Tune table
+    /// (`organ/pipe_steps.rs`; needs `NS4_WAVE_TABLES`). `--legacy-pipe-steps` and
+    /// `--legacy-all` keep the 12-TET ladder.
     pub pipe_steps: Option<bool>,
     /// `--b3-percussion-gain on|off` (on by default, D1314a): the firmware percussion dry gain 0.7 (`DM
     /// 0xB44C0`, D289) instead of the legacy Normal-only 0.708 dip.
@@ -627,8 +629,8 @@ pub struct FirmwareOptions {
     /// engine envelope path, opt-in; D226; default from D1594 until issue #1721).
     pub piano_key_up: bool,
     /// `PianoLayer::firmware_hold_decay`, the SMP's hold decay on a held piano voice (default,
-    /// VERIFIED SMP law, D1726; `--legacy-piano-hold-decay` turns it off). The law is checked by
-    /// `tools/smp_slew_scn.py edges`.
+    /// EMPIRICAL SMP law, D1726, see `PianoLayer::firmware_hold_decay`;
+    /// `--legacy-piano-hold-decay` turns it off).
     pub piano_hold_decay: bool,
     /// `--piano-stream-edges`: `PianoLayer::firmware_stream_edges`, the hardware's samples at the
     /// start (four positions early) and loop seam of a `.npno` stroke (on by default since D1314b, see
@@ -704,6 +706,8 @@ pub struct FirmwareOptions {
     /// `--piano-fx1-front` (D1621, on by default): the FX1 bus word in front of the insert
     /// effects. `--legacy-piano-fx1-front` and `--legacy-all` put it behind the rack.
     pub piano_fx1_front: bool,
+    /// `--organ-drawbar-morph` (default off): play the program's Morph depths on the organ drawbars.
+    pub organ_drawbar_morph: bool,
     /// `--piano-smp-ring`: `PianoLayer::smp_ring_scale`, the SMP ring float scale (OQ20 measurement
     /// mode, see `render_opts_piano_ring`; opt-in).
     pub piano_smp_ring: bool,
@@ -741,7 +745,8 @@ pub struct FirmwareOptions {
     /// (default on, VERIFIED: `docs/research/arm-tick-timers.md`, D131);
     /// `--legacy-1khz-tick` restores the 1 ms tick. The arp gate (`--no-arp-gate`, D168) and PUMP
     /// (OQ36) are not part of this switch.
-    /// Checked by `tools/arm_tick_probe.py` (`timers`).
+    /// Checked by `tests::measured_delays_match_the_keydelay_table` (Vox) and
+    /// `tests::the_control_tick_is_the_rate_the_arm_gives_the_timer_set_up` (de-zipper).
     pub measured_tick: bool,
     /// The sustain pedal (CC 64) also holds the three synth layers (`PedalState::sustped`), on by
     /// default since D1314: the firmware default of the SUSTPED bit is on and each program carries
@@ -1003,7 +1008,7 @@ pub struct FirmwareOptions {
     /// `--sample-kernel key|ratio`: the `SAMPLES` oscillator picks its 12-tap kernel with the
     /// firmware key rule (`sinc::key_rule`; VERIFIED run and key field, D40) instead of the
     /// ASSUMED ratio rule. On by default; `ratio` (and `--legacy-all`) selects the old rule.
-    /// Checked by `tools/arm_sy_kernel_rule.py`.
+    /// Checked by `tests::rule_matches_the_firmware_runs_for_every_key`.
     pub sample_kernel_key: bool,
     /// `--sample-pitch fw|equal`: the `SAMPLES` oscillator takes its zone, step, kernel key,
     /// fine tune, Fast Atk start and glide / vibrato / Legato pitch from the firmware (VERIFIED,
@@ -1148,6 +1153,7 @@ impl Default for FirmwareOptions {
             piano_chain_scale: false,
             piano_fx1: true,
             piano_fx1_front: true,
+            organ_drawbar_morph: false,
             piano_smp_ring: false,
             sample_loop_fw: true,
             sample_string_release: false,
@@ -1290,6 +1296,7 @@ impl FirmwareOptions {
             pipe_velocity: false,
             piano_fx1: false,
             piano_fx1_front: false,
+            organ_drawbar_morph: false,
             organ_level: OutputLevel::ModelDefault,
             b3_chain_swell: false,
             piano_octave_limit: false,
@@ -1379,6 +1386,7 @@ impl FirmwareOptions {
             sample_pitch_fw: false,
             sample_loop_fw: false,
             pipe2_wave: Some(false),
+            pipe_steps: Some(false),
             sample_kernel_key: false,
             firmware_routing: false,
             fx: FirmwareFx::LEGACY,
@@ -1471,6 +1479,7 @@ impl FirmwareOptions {
             piano_chain_scale: false,
             piano_fx1: true,
             piano_fx1_front: true,
+            organ_drawbar_morph: false,
             piano_smp_ring: false,
             sample_loop_fw: true,
             sample_string_release: false,
@@ -1639,6 +1648,19 @@ impl FirmwareOptions {
                 || {
                     matches!(
                         crate::organ::b3_key_weights_status_of(wave_tables_env),
+                        Ok(true)
+                    )
+                },
+            );
+        }
+        // The Pipe wheel steps follow the same rule; `--legacy-pipe-steps` is applied later.
+        if o.pipe_steps.is_none() {
+            o.pipe_steps = crate::render_opts_organ_click::default_with_image(
+                has("--legacy-all"),
+                wave_tables_env,
+                || {
+                    matches!(
+                        crate::organ::pipe_steps_status_of(wave_tables_env),
                         Ok(true)
                     )
                 },
@@ -1946,6 +1968,7 @@ impl FirmwareOptions {
         o.salamander_pedal_noise |= has("--salamander-pedal-noise");
         o.piano_fx1 |= has("--firmware-piano-fx1");
         o.piano_fx1_front |= has("--piano-fx1-front");
+        o.organ_drawbar_morph |= has("--organ-drawbar-morph");
         o.piano_chain_scale |= has("--firmware-piano-chain");
         o.piano_smp_ring |= has("--piano-smp-ring");
         o.sample_loop_fw |= has("--sample-loop-fw");
@@ -2332,6 +2355,9 @@ impl FirmwareOptions {
     /// used before this struct existed).
     pub fn apply_to(&self, engine: &mut Stage4Engine) {
         apply_firmware_options(engine, self.tone_source, self.filter_engine, false);
+        // On in the engine default: `--legacy-reverb-f32` has to switch it off, on the shared
+        // reverb too.
+        engine.set_reverb_format(self.fx.reverb_f32);
         for c in engine.fx_chains.iter_mut() {
             c.firmware_fx.merge_on(&self.fx);
             // On in the engine default (D1314): the opt-outs have to switch them off.
@@ -2440,6 +2466,7 @@ impl FirmwareOptions {
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
+        engine.organ_drawbar_morph = self.organ_drawbar_morph;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
         crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
@@ -2587,6 +2614,7 @@ impl FirmwareOptions {
             // after a program load: take its Mod 1 clock division, or drop it
             c.apply_mod1_clock();
         }
+        engine.set_reverb_format(fx.reverb_f32);
         engine.piano_a.firmware_velocity_level = self.piano_firmware_level;
         engine.piano_b.firmware_velocity_level = self.piano_firmware_level;
         engine.piano_a.firmware_bus_scale = self.piano_bus_scale;
@@ -2652,6 +2680,7 @@ impl FirmwareOptions {
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
+        engine.organ_drawbar_morph = self.organ_drawbar_morph;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
         crate::render_opts_sample_loop::apply_sample_loop(engine, self.sample_loop_fw);
         crate::render_opts_sample_eq::apply_sample_voice_eq(engine, self.sample_voice_eq);
@@ -3275,6 +3304,9 @@ impl FirmwareOptions {
         }
         if !self.leslie_rotor_period {
             parts.push("legacy-leslie-rotor-period".into());
+        }
+        if self.organ_drawbar_morph {
+            parts.push("organ-drawbar-morph".into());
         }
         if !self.output_limiter {
             parts.push("legacy-output-limiter".into());

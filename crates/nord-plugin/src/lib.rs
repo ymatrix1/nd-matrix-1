@@ -631,7 +631,7 @@ mod tests {
         assert_eq!(NdMatrix1Plugin::EMAIL, "");
         assert_eq!(env!("CARGO_PKG_AUTHORS"), "ymatrix1");
         assert!(!env!("CARGO_PKG_AUTHORS").contains('@'));
-        // VERIFIED: unchanged from the pre-rename release (D16), checked by this test.
+        // Unchanged from the pre-rename release (D16): a regression pin on our own history.
         assert_eq!(NdMatrix1Plugin::NAME, "ND Matrix 1");
         assert_eq!(
             <NdMatrix1Plugin as ClapPlugin>::CLAP_ID,

@@ -7,6 +7,7 @@ pub(super) mod header;
 pub mod layer_clipboard;
 mod layer_controls;
 mod organ;
+mod organ_bars;
 mod organ_leds;
 mod organ_rotary;
 mod piano;

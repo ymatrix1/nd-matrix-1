@@ -130,10 +130,27 @@ Not traced: the order of the walked list, which decides which voice stops it. Wi
 | Each voice whose set of held keys shrinks is moved to the s2 gain of the keys that remain (`sum / sqrt(n)` again); a voice with none left moves to 0 | VERIFIED (run: 11 releases, 11 match within 0.1 %, on Velvet Grand and Felt Upright) |
 | The move takes 100 ms, also for partials whose rise is 200 ms (partial 12) | VERIFIED (run) |
 | The move is linear from the current gain | VERIFIED (listing: `0xC00B5C98` writes a constant step and bounds) |
-| Releasing the struck key writes nothing to these voices | ASSUMED: seen in an uncommitted run, the tool never releases the struck key |
-| With the damper pedal down nothing is written until the lift; a sostenuto-held key counts as held | ASSUMED: seen in an uncommitted run, the tool sends no CC64 or CC66 |
+| Releasing the struck key writes nothing to these voices | VERIFIED (run: 2 release scenarios) |
+| With the damper pedal down nothing is written until the lift; a sostenuto-held key counts as held | VERIFIED (run: 4 pedal scenarios, CC64 and CC66) |
 
 Port (`piano/resonance_voices`): `retarget_struck_resonance` runs on a key release, a damper lift and a sostenuto lift. Before, the engine ended a struck key's voice only when all its keys were up, with a 22 ms exponential.
+
+## 9. Strikes under the damper pedal (2026-12-27)
+
+The job is an entry of a deferred queue (`0xC00AF178` adds it, the timer callback `0xC00BD33C` runs it). While the damper pedal is down the entry waits.
+
+| Finding | Tag |
+|---|---|
+| The job of a strike made under the pedal runs at the lift; several run in strike order, one per key (the latest strike) | VERIFIED (run, listing `0xC00AF200..0xC00AF224`) |
+| It builds the struck key's voices only. No held key gets a voice of its own. It builds also when the struck key is already up | VERIFIED (run) |
+| The keys it counts are those held at the strike: the queue also holds the releases, in order, so a key let go after the strike moves the voice as in s8, even when pressed again before the lift, and one struck after it does not count | VERIFIED (run) |
+| Gains as in s2; the rise takes the fourth word of the partial table (100 ms for partial 0, 600 ms for partial 12) | VERIFIED (run) |
+| The stroke level is multiplied by `(rate_word / (2^23 + 256))^(1.8375 ms)`, `ms` the time the strike waited (request word `0x88`, code `0xC00A9C34..0xC00A9CC4`) | VERIFIED (run: 105, 1005 and 4005 ms) |
+| With CC64 = 64 the job runs at the strike | EMPIRICAL (one run) |
+
+`tools/arm_piano_resonance_voices.py` runs eight such scenarios, a restrike among them, and checks the job order. Port: `piano/resonance_voices/lift.rs`; before, a strike under the pedal got no voices, and a half pedal blocked them too.
+
+ASSUMED: a change from full to half pedal runs the queue.
 
 ## Implications
 
@@ -142,11 +159,11 @@ Port (`piano/resonance_voices`): `retarget_struck_resonance` runs on a key relea
 
 ## Follow-ups
 
-1. The rebuild of the voices when the pedal is lifted (seen in one run: the job runs at CC64 = 0).
+1. ~~The rebuild at the pedal lift~~ Ported (s9). Whether a sounding voice then decays at its rate word is not traced: the engine holds it.
 2. The reuse of quiet voices (s1) and the order of the walked list (s7). Both are needed before `--firmware-piano-resonance-voices` can be a default.
 3. The release of a held key's own voice: the port uses the key's ordinary release.
 4. A/B by ear or against a recording before any default change.
-5. Add damper lift, sostenuto and struck-key release scenarios to `tools/arm_piano_resonance_voices.py` (s8, ASSUMED until then).
+5. ~~Add damper lift, sostenuto and struck-key release scenarios to the tool~~ Done (s8).
 
 ## 7. The LLE as oracle (2026-12-27)
 
