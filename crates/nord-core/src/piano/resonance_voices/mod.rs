@@ -10,14 +10,22 @@
 //!   firmware's table): the stroke of key `S + partial` at position `T - T/3 + 75`, gain
 //!   `3/16 * level / sqrt(n) * sum(weight * 10^((H - 60) / 80))`, `level` as in `level.rs`.
 //!
-//! VERIFIED (ARM runs, `tools/arm_piano_resonance_voices.py`): keys, positions and gain words.
+//! When a held key is let go, each voice of a struck key moves to the gain of the keys still held,
+//! linearly over 100 ms, and ends at zero.
+//!
+//! VERIFIED (ARM runs, `tools/arm_piano_resonance_voices.py`): keys, positions, gain words, and
+//! the gains and time of the move after a held key's release.
 //! EMPIRICAL: the rise times (the tables' milliseconds). They matched the ARM's rise argument in
-//! one uncommitted run on Velvet Grand (35 voices); the tool does not compare them. ASSUMED: a voice ends with its held key(s) by the normal release (the struck
-//! key's voice with a 22 ms time constant, measured on one case); a new strike replaces the
-//! voice of the same key; only free voice slots are used; the firmware's rebuild at pedal up and
-//! its reuse of quiet voices by the DSP levels are not ported.
+//! one uncommitted run on Velvet Grand (35 voices); the tool does not compare them.
+//! ASSUMED: a damper or sostenuto lift moves the voices as a key release does, a sostenuto-held
+//! key counts as held, nothing moves under the damper pedal and the struck key's own release
+//! moves nothing (the tool checks none of these); a held key's own voice ends with its key by the
+//! normal release; a new strike replaces the voice of the same key (a replaced struck key voice
+//! fades over the same 100 ms); only free voice slots are used; the firmware's rebuild at pedal
+//! up and its reuse of quiet voices by the DSP levels are not ported.
 
 mod level;
+mod release;
 pub(crate) mod tables;
 
 pub use tables::resonance_voices_status;
@@ -33,8 +41,6 @@ const HELD_POSITION: u16 = 210;
 /// VERIFIED: the gain of a held key's voice at full velocity (Q23 `0x200000`).
 /// Checked by `tools/arm_piano_resonance_voices.py`.
 const HELD_GAIN: f32 = 0.25;
-/// EMPIRICAL: release time constant of the struck key's voices (one ARM run).
-const STRUCK_RELEASE_TAU_S: f32 = 0.0221;
 /// VERIFIED: a held key gets its own voice below the struck key or below this key (ARM runs
 /// with keys 60 to 72 around the boundary).
 /// Checked by `tools/arm_piano_resonance_voices.py`.
@@ -52,22 +58,22 @@ pub(crate) struct Resonance {
     partial: Option<u8>,
     /// Played notes of the held keys the voice belongs to.
     keys: u128,
-    /// Gain the voice rises to, and the rise per sample.
+    /// Gain the voice moves to, and the move per sample (negative: downwards).
     target: f32,
     step: f32,
+    /// Played note of the strike a struck key's voice belongs to.
+    struck: u8,
 }
 
 impl Resonance {
     /// The voice's gain one sample later.
     #[inline]
-    pub(crate) fn rise(&self, gain: f32) -> f32 {
-        (gain + self.step).min(self.target)
-    }
-
-    /// Release factor per sample of a struck key's voice, `None` for the normal release.
-    #[inline]
-    pub(crate) fn release_factor(&self, inv_fs: f32) -> Option<f32> {
-        self.partial.map(|_| (-inv_fs / STRUCK_RELEASE_TAU_S).exp())
+    pub(crate) fn advance(&self, gain: f32) -> f32 {
+        if self.step < 0.0 {
+            (gain + self.step).max(self.target)
+        } else {
+            (gain + self.step).min(self.target)
+        }
     }
 
     /// `true` for a voice of the struck key, which no note-off of a single key ends.
@@ -200,6 +206,7 @@ impl PianoLayer {
             keys,
             target,
             step: target / samples,
+            struck: 0,
         }
     }
 
@@ -219,23 +226,14 @@ impl PianoLayer {
             let Some((partial, weight)) = tables.interval(interval) else {
                 continue;
             };
-            // VERIFIED: 0.25 dB per key, 0 dB at key 60 (table built at boot).
-            // Checked by `tools/arm_piano_resonance_voices.py`.
-            let by_key = 10.0f64.powf((f64::from(key) - 60.0) / 80.0);
             let sum = &mut sums[partial];
-            sum.0 = sum.0.saturating_add((f64::from(weight) * by_key) as u32);
+            sum.0 = sum.0.saturating_add(by_key_weight(weight, key));
             sum.1 += 1;
             sum.2 |= 1 << n;
         }
         let t = u16::from(self.touch_curve_for(note).velocity_position(velocity));
         let position = struck_position(t);
-        // The firmware retargets `[core + 0x35C]` on the timbre mode (`0xC00C07D8`).
-        let soft =
-            timbre_gain::mode_for_class(Some(model.class()), timbre_gain::raw_of(self.timbre))
-                == Some(soft_stroke::SOFT_ACOUSTIC_MODE);
-        let offset =
-            i32::from(model.res_level_db()) + if soft { level::SOFT_ACOUSTIC_DB } else { 0 };
-        let word = level::level_word(self.string_res_gain, offset);
+        let word = self.partial_level_word(model);
         for (index, &(sum, n, keys)) in sums.iter().enumerate() {
             let partial = tables.partials[index];
             let key = i32::from(struck) + partial.semitones;
@@ -257,10 +255,25 @@ impl PianoLayer {
                     record,
                     q23,
                     cents: f32::from(sound.tuning_cents[usize::from(key)]) + partial.cents as f32,
-                    resonance: self.resonance(Some(index as u8), keys, gain, partial.struck_ms),
+                    resonance: Resonance {
+                        struck: note,
+                        ..self.resonance(Some(index as u8), keys, gain, partial.struck_ms)
+                    },
                 },
             );
         }
+    }
+
+    /// The level word of the struck key's voices (`level.rs`), from the menu, the sound's byte
+    /// and the Soft timbre as they are now.
+    fn partial_level_word(&self, model: &NpnoLevel) -> u32 {
+        // The firmware retargets `[core + 0x35C]` on the timbre mode (`0xC00C07D8`).
+        let soft =
+            timbre_gain::mode_for_class(Some(model.class()), timbre_gain::raw_of(self.timbre))
+                == Some(soft_stroke::SOFT_ACOUSTIC_MODE);
+        let offset =
+            i32::from(model.res_level_db()) + if soft { level::SOFT_ACOUSTIC_DB } else { 0 };
+        level::level_word(self.string_res_gain, offset)
     }
 
     /// Starts one voice in a free slot, replacing the older voice of the same role.
@@ -303,26 +316,12 @@ impl PianoLayer {
             ..PianoVoice::default()
         };
     }
+}
 
-    /// Releases the struck key's voices whose held keys are all up (to the pedal if it is down).
-    pub(super) fn release_struck_resonance(&mut self) {
-        let mut down = 0u128;
-        for (n, &held) in self.undamped_keys.iter().enumerate() {
-            down |= u128::from(held) << n;
-        }
-        for v in &mut self.voices {
-            let orphan = v
-                .resonance
-                .is_some_and(|r| r.is_struck() && r.keys & down == 0);
-            if v.active && orphan && !v.releasing {
-                if self.damper_pedal_down {
-                    v.sustained = true;
-                } else {
-                    v.releasing = true;
-                }
-            }
-        }
-    }
+/// The weight of a held key: its interval's weight, 0.25 dB per key, 0 dB at key 60.
+fn by_key_weight(weight: u32, key: u8) -> u32 {
+    // VERIFIED: table built at boot. Checked by `tools/arm_piano_resonance_voices.py`.
+    (f64::from(weight) * 10.0f64.powf((f64::from(key) - 60.0) / 80.0)) as u32
 }
 
 #[cfg(test)]
@@ -341,4 +340,4 @@ mod position_tests {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

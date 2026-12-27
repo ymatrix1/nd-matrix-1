@@ -7,7 +7,7 @@ use super::*;
 const TOP: u8 = 89;
 
 /// Synthetic tables: the octave below the struck key is partial 0, the octave above partial 1.
-fn tables() -> Arc<ResonanceTables> {
+pub(super) fn tables() -> Arc<ResonanceTables> {
     let mut intervals = [(1000, 0, 0); INTERVALS];
     intervals[0] = (-12, 0, 4 << 21);
     intervals[1] = (12, 1, 2 << 21);
@@ -30,7 +30,7 @@ fn tables() -> Arc<ResonanceTables> {
     })
 }
 
-fn layer(level_db: i8) -> PianoLayer {
+pub(super) fn layer(level_db: i8) -> PianoLayer {
     layer_of_class(level_db, 0)
 }
 
@@ -162,7 +162,7 @@ fn the_menu_level_and_the_soft_timbre_move_only_the_partial_voices() {
 }
 
 /// The risen gains of the held key's voice and of the partial voice.
-fn gains(p: &mut PianoLayer) -> (f32, f32) {
+pub(super) fn gains(p: &mut PianoLayer) -> (f32, f32) {
     for _ in 0..96 {
         p.render_frame();
     }

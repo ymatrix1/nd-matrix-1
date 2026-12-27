@@ -29,6 +29,7 @@ mod live_sy_tests;
 mod live_tests;
 pub mod lle_system;
 pub mod msg;
+pub mod output_aa;
 pub mod pass;
 mod pass_mem;
 pub mod pass_sched;

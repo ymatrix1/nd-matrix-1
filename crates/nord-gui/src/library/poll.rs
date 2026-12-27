@@ -590,6 +590,7 @@ mod tests {
         sound.style = Some(nord_core::cbin::SampleStyle {
             eq: Default::default(),
             string_release: None,
+            vel_filter: Default::default(),
             amp_velocity: 1,
             release_knob: 23,
             vibrato_rate_raw: 43,

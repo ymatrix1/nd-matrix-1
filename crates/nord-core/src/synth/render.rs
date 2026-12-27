@@ -300,11 +300,12 @@ impl SynthLayer {
         };
 
         let host_rate = fw_stages::HostRate::of(self.sample_rate);
-        for ((v, uni_stage), rings) in self
+        for (((v, uni_stage), rings), vel_state) in self
             .voices
             .iter_mut()
             .zip(&mut self.uni_stages)
             .zip(&mut self.stage_rings)
+            .zip(&mut self.sample_vel_state)
         {
             if !v.active {
                 continue;
@@ -879,6 +880,13 @@ impl SynthLayer {
                                 self.sample_loop_fw.then_some(self.sample_rate),
                             );
                             let (sl, sr) = v.sample_fade_in.apply((sl, sr), self.sample_rate);
+                            let (sl, sr) = match &v.sample_vel {
+                                Some(f) => (
+                                    f.process(vel_state, 0, sl),
+                                    sr.map(|r| f.process(vel_state, 1, r)),
+                                ),
+                                None => (sl, sr),
+                            };
                             let (sl, sr) = match &mut v.sample_eq {
                                 Some(eq) => (eq.process(0, sl), sr.map(|r| eq.process(1, r))),
                                 None => (sl, sr),

@@ -167,6 +167,10 @@ pub struct ModernUiState {
 
     // Morph / Scene / Live / Transpose
     pub morph_assign_source: Option<u8>,
+    /// The morph source last copied from a pill's menu (`shell/morph_clipboard.rs`).
+    pub morph_clip: Option<nord_core::morph::MorphSource>,
+    /// UI time of the last tempo taken from an external MIDI clock (`external_clock`).
+    pub ext_clock_at: Option<f64>,
     pub scene_ii: bool,
     /// Layer ON mask of the active scene as last seen (`track_scene`); `None` after a load.
     pub scene_seen: Option<u8>,
@@ -311,6 +315,8 @@ impl ModernUiState {
             follow_midi_clock: false,
             extern_arp: false,
             morph_assign_source: None,
+            morph_clip: None,
+            ext_clock_at: None,
             scene_ii: false,
             transpose: 0,
             bpm: 120.0,

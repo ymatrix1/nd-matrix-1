@@ -44,3 +44,13 @@ def test_level_word_takes_hex_and_refuses_more_than_32_bits():
     assert rv.level_word("0") == 0
     with pytest.raises(argparse.ArgumentTypeError):
         rv.level_word("0x100000000")
+
+
+def test_release_moves_only_the_changed_voices():
+    intervals = {-12: (0, rv.UNITY), 12: (1, rv.UNITY)}
+    partials = [0, 12] + [0] * 9
+    before = rv.partial_gains([48, 72], 60, intervals, partials, 89, 0)
+    assert sorted(before) == [60, 72]
+    after = rv.partial_gains([48], 60, intervals, partials, 89, 0)
+    assert rv.release_writes(before, after) == {72: 0.0}
+    assert rv.release_writes(before, before) == {}

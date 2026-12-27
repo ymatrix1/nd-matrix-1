@@ -6,7 +6,7 @@ use crate::cbin::SampleEqCurve;
 
 /// EMPIRICAL: the DSP frame rate the firmware coefficients are made for
 /// (`docs/research/dsp-frame-rate.md`).
-const FRAME_RATE: f32 = 43_402.34;
+pub(crate) const FRAME_RATE: f32 = 43_402.34;
 /// EMPIRICAL: the DSP reads the tables four entries above the key: the running PNO core 2 loads
 /// entry `key + 4` for 14 factory samples at keys 48, 60 and 72 (`lle_engine_run --rwatch`,
 /// `fx-swept-bank-eq.md` s5). An older run read `key + 3` (`sample-style-chunk.md`); the cause of

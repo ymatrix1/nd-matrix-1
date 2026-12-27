@@ -142,7 +142,7 @@ No engine change. The velocity gap (5.2) is confirmed by the LLE but needs a por
 
 ## Follow-ups
 
-- Port the sample `\0sty` velocity blend to the core, checked against the LLE with `--sample-sty` (5.2).
+- Ported 2026-12-27: the sample `\0sty` velocity low-pass ([sample-vel-filter](sample-vel-filter.md)). The demos were not rendered again.
 - Pass `--sample-sty` for sample rows in `lle_full_census.py` and rerun the committed sample results.
 - Find why a long `lle_engine_run` sample render breaks after about 26 s (Spitfire Soft).
 - Rerun the Lo-Fi windows with Transkun notes.

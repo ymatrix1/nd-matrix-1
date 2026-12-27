@@ -6,6 +6,7 @@
 //! edit Piano B and `Glb` (3) Synth A.
 
 use crate::audio::FX_SLOTS;
+use crate::modern_ui::zones::Section;
 
 /// FX slot (`0` Organ, `1..=2` Piano A/B, `3..=5` Synth A/B/C) the modern tab edits.
 ///
@@ -23,6 +24,31 @@ pub fn modern_fx_slot(fx_focus: usize, piano_b: bool, synth_layer: u8) -> u8 {
         _ => 0,
     };
     slot.min(FX_SLOTS as u8 - 1)
+}
+
+/// The FX focus follows a layer button (manual p.48): the pressed layer becomes the one the
+/// `Pno` / `Syn` tabs edit, and the bay shows its section. On `Glb`, `Grp P` and `Grp S` the tab
+/// stays, because leaving it would end the GLOBAL or GROUP mode it stands for.
+pub fn follow_layer(
+    fx_focus: &mut usize,
+    piano_b: &mut bool,
+    synth_layer: &mut u8,
+    (section, layer): (Section, usize),
+) {
+    let tab = match section {
+        Section::Organ => 0,
+        Section::Piano => {
+            *piano_b = layer == 1;
+            1
+        }
+        Section::Synth => {
+            *synth_layer = layer.min(2) as u8;
+            2
+        }
+    };
+    if *fx_focus <= 2 {
+        *fx_focus = tab;
+    }
 }
 
 /// Press of a Piano FX chip: focus the Piano, and a second press steps to Layer B when it is
@@ -51,6 +77,20 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_layer_press_moves_the_focus_but_keeps_a_mode_tab() {
+        let (mut tab, mut b, mut syn) = (0, false, 0);
+        follow_layer(&mut tab, &mut b, &mut syn, (Section::Piano, 1));
+        assert_eq!((tab, b), (1, true));
+        follow_layer(&mut tab, &mut b, &mut syn, (Section::Synth, 2));
+        assert_eq!((tab, syn), (2, 2));
+        follow_layer(&mut tab, &mut b, &mut syn, (Section::Organ, 1));
+        assert_eq!(tab, 0, "both Organ layers share one chain");
+        tab = 3;
+        follow_layer(&mut tab, &mut b, &mut syn, (Section::Synth, 1));
+        assert_eq!((tab, syn), (3, 1), "Glb stays, the layer is remembered");
+    }
 
     #[test]
     fn tabs_address_the_slot_of_their_section() {

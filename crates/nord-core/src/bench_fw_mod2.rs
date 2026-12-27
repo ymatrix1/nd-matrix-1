@@ -33,6 +33,16 @@ pub fn fw_mod2_engine(sample_rate: f32, ty: u8, kind: Mod2Type) -> Stage4Engine 
     e
 }
 
+/// [`fw_mod2_engine`] with the `CHOR` variation on the f32 port (`--legacy-chorus-ext40`) on every
+/// chain.
+pub fn fw_chorus_f32_engine(sample_rate: f32) -> Stage4Engine {
+    let mut e = fw_mod2_engine(sample_rate, RAW_CHORUS_VAR, Mod2Type::Chorus);
+    for chain in e.fx_chains.iter_mut() {
+        chain.firmware_fx.chorus_ext40 = false;
+    }
+    e
+}
+
 /// [`fw_mod2_engine`] with the `CHOR` variation on the 40 bit register port on every chain.
 pub fn fw_chorus_ext40_engine(sample_rate: f32) -> Stage4Engine {
     let mut e = fw_mod2_engine(sample_rate, RAW_CHORUS_VAR, Mod2Type::Chorus);

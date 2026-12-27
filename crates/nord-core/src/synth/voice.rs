@@ -83,6 +83,8 @@ pub struct SynthVoice {
     pub sample_lp_state_right: f32,
     /// The sample's peaking band (`sample_eq`), set at note-on.
     pub(super) sample_eq: Option<super::sample_eq::VoiceEq>,
+    /// The sample's velocity low-pass (`sample_vel`), set at note-on.
+    pub(super) sample_vel: Option<super::sample_vel::VoiceVelFilter>,
     /// `Fm` oscillator, opt-in `fw_fm_voice`: the firmware voice and its resampler
     /// (`fw_fm::FmVoiceStream`). `None` outside that path, or when the layer's `(bank, category,
     /// wave)` do not name a captured FM type.
@@ -143,6 +145,7 @@ impl Default for SynthVoice {
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
             sample_eq: None,
+            sample_vel: None,
             fw_fm: None,
         }
     }

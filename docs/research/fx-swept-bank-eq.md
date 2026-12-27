@@ -55,7 +55,7 @@ Reading the selector as wide / medium / narrow is EMPIRICAL (from the numbers). 
 
 The ARM sender `0xC01BE108` is one of the `\0sty` sample senders, and PNO core 2 loads the tables once at note-on only when a sample's tables are filled ([sample-style-chunk](sample-style-chunk.md)). By `tools/sty_send_map.py`, bytes 43, 55, 67 and 89 change the float words and bytes 47 to 75 the gain words. So the reading is: bytes 43, 55, 67 the frequency at keys 40, 64, 88; bytes 47, 59, 71 the gain at zero velocity; 51, 63, 75 at full velocity; byte 89 the width. The byte to object field join was not run (EMPIRICAL).
 
-The note-on turns the band on by bit 3 of a flag word (`DM(8, I4)`). The bit is set in every run (s5).
+The note-on turns the band on by bit 3 of a flag word (`DM(8, I4)`). The bit is set in every run of s5. (Corrected 2026-12-27, [sample-vel-filter](sample-vel-filter.md): `sty` byte `+4` picks the flag word, and bit 3 is clear for modes 0, 1, 2 and 6.)
 
 ## 5. Port: the enable bit, the index and the velocity weight (2026-12-27, OS v1.66, bean ns4-sq7e)
 

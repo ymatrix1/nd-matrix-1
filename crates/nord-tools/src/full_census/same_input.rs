@@ -15,14 +15,14 @@ const SETTLE_FRAMES: usize = 48_000;
 /// The changes to the default `FirmwareFx` this harness can apply: the off-by-default switches of
 /// `docs/research/fx-same-input.md` s4 by field name, and `no_<field>` to take a default away
 /// (`no_clean_drive`: the `tanh` drive of before D1208; `no_delay_fb_filter`: before D1152;
-/// `no_reverb_ring_words`: the captured reverb words; `no_mod1_clock`: before D1314b; the others: before D1314 and D1314a). The names the D1314 ones had while off are still accepted and
+/// `no_reverb_ring_words`: the captured reverb words; `no_chorus_ext40`: the f32 CHOR variation; `no_mod1_clock`: before D1314b; the others: before D1314 and D1314a). The names the D1314 ones had while off are still accepted and
 /// change nothing. `pump_clock_kbd_restart` is not offered: it acts on a key
 /// press and this harness sends none.
 pub const FX_SWITCHES: [&str; 31] = [
     "mod1_unit_calls",
     "compressor_first",
     "no_pump_clock_law",
-    "chorus_ext40",
+    "no_chorus_ext40",
     "no_delay_fb_filter",
     "no_reverb_ring_words",
     "delay_line",
@@ -66,7 +66,8 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             | "mod1_clock"
             | "delay_loop_latency"
             | "mod2_fw_rate"
-            | "compressor_call_rate" => continue,
+            | "compressor_call_rate"
+            | "chorus_ext40" => continue,
             "delay_fb_chorus" => continue,
             "delay_fb_vibe" => continue,
             "delay_fb_flam" => &mut fx.delay_fb_flam,
@@ -80,7 +81,10 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 continue;
             }
             "compressor_response" => &mut fx.compressor_response,
-            "chorus_ext40" => &mut fx.chorus_ext40,
+            "no_chorus_ext40" => {
+                fx.chorus_ext40 = false;
+                continue;
+            }
             "no_reverb_ring_words" => {
                 fx.reverb_ring_words = false;
                 continue;

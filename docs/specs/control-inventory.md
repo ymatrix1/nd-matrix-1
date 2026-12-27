@@ -260,6 +260,7 @@ All 50 Layer Effects entries have a widget. Shift functions are chips and lists 
 | Control | Widget, range and steps | Law source |
 |---|---|---|
 | Mod 1 VAR / PED, MST CLK; Mod 2 VAR | `Var 1` or `Ped` chip (Wah, Pump), `Clk` list (A-Pan, Trem, Wah, Pump), `Var` | manual p.49-50; divisions `DELAY_SYNC_BEATS` |
+| Synced RATE and TEMPO | under MST CLK the Mod 1 RATE knob and the TEMPO knob show the division | manual p.49-50 |
 | Delay TEMPO | 128 steps, 1500 to 20 ms (up is a higher tempo, so a shorter time) | `EMPIRICAL` display values (`fx/tables.rs`, `DELAY_TIME_MS`); not found as a table in the firmware |
 | Delay MST CLK, effect, variation, filter, PING PONG, ANALOG | lists and chips; filter values are the 4 of `kDlyFbkFilt` (0..3) | [arm-edit-params.csv](../research/arm-edit-params.csv), manual p.50-51 |
 | TAP/SET | mean interval of the last presses (2 to 4), leaves MST CLK; a 2 s pause starts over | manual p.51; the 2 s and the 2 press minimum are `ASSUMED` |
@@ -268,6 +269,9 @@ All 50 Layer Effects entries have a widget. Shift functions are chips and lists 
 | Mid FREQ (filter cutoff) | 128 steps, 200 Hz to 8 kHz | `kAmpMidFreq` 0..127 (firmware); Hz values `EMPIRICAL` (`EQ_FREQ_HZ`) |
 | Filter RES | replaces Mid while LP 24 or HP 24 is selected | manual p.52 |
 | Delay, Comp, Reverb GLOBAL | `Glob` chip per unit, source is the edited layer | manual p.48 |
+| DRIVE LED | a dot on the `Drv` knob while the unit is on and DRIVE is above zero | manual p.51; the condition is `ASSUMED` |
+| FX focus follows the layer buttons | a layer letter in the Organ, Piano or Synth bay selects that section's tab and layer. On `Glb`, `Grp P`, `Grp S` the tab stays and only the layer is remembered | manual p.48 |
+| LAYER FX OFF | Shift + click on the `Org` focus segment: every unit of every layer off, TO ROTARY removed, GROUP and GLOBAL ended (as `Stage4Engine::all_fx_off`); knob settings stay. Not an engine undo step | manual p.48 (panel legend), D1891 |
 | FX Focus Synth A, B, C | a second press on `Syn` steps to the next Synth layer | `ASSUMED` gesture (hardware has a focus LED per layer) |
 
 Not checked against the LLE in this change: the response of each control was tested on the native engine only (`effects_tests.rs`). The knobs that existed before (rates, amounts, feedback, mix, drive) stay continuous, while the firmware parameters are `0..127`.

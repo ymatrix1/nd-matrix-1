@@ -1,9 +1,10 @@
-//! Opt-in exact port of the FX routine `0x122F77` (`kFx2Type` 5, `CHOR` variation) on the 40-bit
+//! Exact port of the FX routine `0x122F77` (`kFx2Type` 5, `CHOR` variation) on the 40-bit
 //! register machine [`super::fw_pe40`]: the same instruction sequence as [`super::fw_chorus5`]
 //! (generated from it by a mechanical replacement of the machine type), with the 8 extension
 //! bits of every float register kept. The f32 port differs from the firmware by rounding that the
 //! delay smoother (`1/(1-k)` = 620 steps) amplifies; this port is the one that the live oracle
-//! equals (`docs/research/fx-chor5-ext40.md`). Opt in with `FirmwareFx::chorus_ext40`.
+//! equals (`docs/research/fx-chor5-ext40.md`). On by default
+//! (`FirmwareFx::chorus_ext40`, `--legacy-chorus-ext40` restores the f32 port).
 
 use super::fw_chorus::ChorusMem;
 use super::fw_pe40::{

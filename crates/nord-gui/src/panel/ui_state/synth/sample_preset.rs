@@ -88,6 +88,7 @@ mod tests {
         let style = SampleStyle {
             eq: Default::default(),
             string_release: None,
+            vel_filter: Default::default(),
             amp_velocity: 1,
             release_knob: 100,
             vibrato_rate_raw: 64,

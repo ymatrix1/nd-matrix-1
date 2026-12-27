@@ -266,6 +266,7 @@ mod tests {
         sound.style = Some(SampleStyle {
             eq: Default::default(),
             string_release: None,
+            vel_filter: Default::default(),
             amp_velocity,
             release_knob,
             vibrato_rate_raw,

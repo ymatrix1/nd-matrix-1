@@ -6,7 +6,7 @@
 use super::effects_units as units;
 use super::{bay_card, spaced_knob_row};
 use crate::audio::{AudioHandle, FxEdit};
-use crate::modern_ui::fx_focus::modern_fx_slot;
+use crate::modern_ui::fx_focus::{follow_layer, modern_fx_slot};
 use crate::modern_ui::fx_modes;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::ACCENT_FX;
@@ -70,6 +70,15 @@ pub fn render_effects_bay(
     audio: &AudioHandle,
 ) {
     fx_modes::flush(state, audio);
+    if let Some(pressed) = modern.kb.take_pressed() {
+        let ui = &mut state.fx_ui;
+        follow_layer(
+            &mut state.fx_focus,
+            &mut ui.piano_b,
+            &mut ui.synth_layer,
+            pressed,
+        );
+    }
     let morph = modern.morph_assign_source.is_some();
     bay_card(ui, ACCENT_FX, |ui| {
         ui.horizontal(|ui| {
@@ -165,7 +174,18 @@ pub fn render_effects_bay(
                         egui::FontId::proportional(9.5),
                         txt,
                     );
+                    let resp = if idx == 0 {
+                        resp.on_hover_text("Shift + click: LAYER FX OFF (all layer effects off)")
+                    } else {
+                        resp
+                    };
                     if resp.clicked() {
+                        if idx == 0 && ui.input(|i| i.modifiers.shift) {
+                            let edits = fx_modes::layer_fx_off(state);
+                            fx_modes::send_edits(state, audio, edits);
+                            modern.dirty = true;
+                            continue;
+                        }
                         if idx == 2 && state.fx_focus == 2 {
                             state.fx_ui.synth_layer = (state.fx_ui.synth_layer + 1) % 3;
                         }
@@ -270,18 +290,7 @@ pub fn render_effects_bay(
                         });
                         ui.add_space(4.0);
                         spaced_knob_row(ui, 2, 50.0, |ui| {
-                            arc_knob(
-                                ui,
-                                "Rate",
-                                &mut c.mod1_rate,
-                                0.1,
-                                10.0,
-                                2.0,
-                                "Hz",
-                                ACCENT_FX,
-                                24.0,
-                                morph,
-                            );
+                            units::mod1_rate_knob(ui, &mut c, morph);
                             arc_knob(
                                 ui,
                                 "Amt",
@@ -467,18 +476,7 @@ pub fn render_effects_bay(
                         };
                         let drive = |ui: &mut Ui, c: &mut ChainUi| {
                             let t = units::freq_knob(ui, c, morph);
-                            t | arc_knob(
-                                ui,
-                                "Drv",
-                                &mut c.drive,
-                                0.0,
-                                1.0,
-                                0.0,
-                                "%",
-                                ACCENT_FX,
-                                20.0,
-                                morph,
-                            )
+                            t | units::drive_knob(ui, c, morph)
                         };
                         if ui.available_width() >= 280.0 {
                             spaced_knob_row(ui, 5, 50.0, |ui| {

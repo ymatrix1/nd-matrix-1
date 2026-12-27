@@ -1,6 +1,7 @@
 //! The ribbon under the top bar: morph sources, then Live, Scene, Split and Transpose.
 
 use crate::audio::{AudioCommand, AudioHandle, ProgramEdit};
+use crate::modern_ui::shell::morph_clipboard;
 use crate::modern_ui::theme::{self, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_WARN, TEXT_MUTED};
 use crate::modern_ui::widgets::{chip_button, morph_capsule_pill};
 use crate::modern_ui::ModernUiState;
@@ -37,6 +38,15 @@ pub(in crate::modern_ui) fn render_morph_ribbon(
     });
 }
 
+/// Source of pill `idx` (`ModernUiState::morph_assign_source`).
+fn source(idx: u8) -> MorphSource {
+    match idx {
+        0 => MorphSource::ModWheel,
+        1 => MorphSource::Aftertouch,
+        _ => MorphSource::ControlPedal,
+    }
+}
+
 /// MORPH, the three source pills and CLEAR.
 fn morph_group(
     ui: &mut Ui,
@@ -61,12 +71,11 @@ fn morph_group(
         (2u8, "Ctrl Pedal", levels[1]),
     ] {
         let active = modern.morph_assign_source == Some(idx);
-        if morph_capsule_pill(ui, lbl, active || lvl > 0.05, active, lvl)
-            .on_hover_text(format!(
-                "Morph Assign: {lbl} (click to highlight morph targets)"
-            ))
-            .clicked()
-        {
+        let pill = morph_capsule_pill(ui, lbl, active || lvl > 0.05, active, lvl).on_hover_text(
+            format!("Morph Assign: {lbl} (click to highlight morph targets)"),
+        );
+        morph_clipboard::menu(&pill, source(idx), state, modern, audio);
+        if pill.clicked() {
             modern.morph_assign_source = if active { None } else { Some(idx) };
             state.morph_wheel_active = modern.morph_assign_source == Some(0);
             state.morph_at_active = modern.morph_assign_source == Some(1);
@@ -78,11 +87,7 @@ fn morph_group(
         .clicked()
     {
         if let Some(src_idx) = modern.morph_assign_source {
-            let src = match src_idx {
-                0 => MorphSource::ModWheel,
-                1 => MorphSource::Aftertouch,
-                _ => MorphSource::ControlPedal,
-            };
+            let src = source(src_idx);
             audio.send_command(AudioCommand::Program(ProgramEdit::ClearMorph(src)));
         }
         modern.morph_assign_source = None;

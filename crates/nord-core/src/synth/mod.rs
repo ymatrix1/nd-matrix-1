@@ -111,6 +111,7 @@ mod sample_loop;
 mod sample_osc;
 pub mod sample_preset;
 mod sample_unison;
+mod sample_vel;
 mod sound_init;
 mod string_release;
 mod strip_map;
@@ -199,6 +200,8 @@ pub use perf::{
 pub(crate) use sample_eq::sample_eq_status_of;
 pub use sample_eq::{sample_eq_status, SampleEqTables};
 pub use sample_osc::{SampleInterpolation, SAMPLE_INTERPOLATION};
+pub(crate) use sample_vel::sample_vel_status_of;
+pub use sample_vel::{sample_vel_status, SampleVelTable};
 pub use strip_map::{
     attack_index, attack_seconds, cutoff_hz_from_word, decay_index, decay_seconds,
     strip_word_for_cutoff, STRIP_PASS_FRAMES,
@@ -655,6 +658,9 @@ pub struct SynthLayer {
     /// Rows of the firmware's per-voice sample EQ ([`Self::set_sample_voice_eq`]); `None` plays
     /// samples without the band.
     sample_eq: Option<Arc<SampleEqTables>>,
+    /// Table of the firmware's velocity low-pass of samples ([`Self::set_sample_vel_filter`]);
+    /// `None` plays samples without it.
+    sample_vel: Option<Arc<SampleVelTable>>,
     /// The String samples' special release of OS v1.30 (`string_release.rs`). Off by default.
     pub sample_string_release: bool,
     strip_cache: Option<(StripKey, StripParams)>,
@@ -895,6 +901,8 @@ pub struct SynthLayer {
     /// Per voice, the host rate converters of `stage` and `uni_stages` (heap, as `uni_stages`:
     /// kept off the voice value, TD-05).
     stage_rings: Vec<[fw_stages::HostRing; 4]>,
+    /// Section outputs of the velocity low-pass, one per voice slot (`sample_vel`).
+    sample_vel_state: Vec<sample_vel::VelState>,
     /// Frames rendered so far: the clock the idle stage lanes run on (`lane_phases.rs`).
     lane_clock: u64,
 }
@@ -960,6 +968,7 @@ impl SynthLayer {
             sample_pitch_fw: false,
             sample_loop_fw: false,
             sample_eq: None,
+            sample_vel: None,
             sample_string_release: false,
             fw_fm_voice: false,
             ..Self::new(sample_rate)
@@ -1049,6 +1058,7 @@ impl SynthLayer {
             sample_deemphasis: true,
             sample_loop_fw: true,
             sample_eq: None,
+            sample_vel: None,
             sample_string_release: false,
             osc_shape_category: false,
             strip_cache: None,
@@ -1168,6 +1178,7 @@ impl SynthLayer {
             age_in_render: false,
             uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],
             stage_rings: vec![Default::default(); SYNTH_POOL_VOICES],
+            sample_vel_state: vec![Default::default(); SYNTH_POOL_VOICES],
             lane_clock: 0,
         };
         // The generator starts where a program load puts it.

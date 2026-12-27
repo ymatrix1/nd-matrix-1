@@ -64,6 +64,7 @@ mod render_opts_pure_waves;
 mod render_opts_reverb;
 mod render_opts_sample_eq;
 mod render_opts_sample_loop;
+mod render_opts_sample_vel;
 mod render_opts_string_release;
 mod render_opts_synth_cab;
 mod render_opts_tick;

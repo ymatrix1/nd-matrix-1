@@ -64,16 +64,38 @@ def expected(
     keys = [k for k in held if k != strike and k < first_undamped]
     # A held key has a voice of its own below the struck key or below key 64.
     out = [(k, held_gain(internal_velocity)) for k in keys if k < max(strike, HELD_VOICE_KEY)]
+    gains = partial_gains(keys, strike, intervals, partials, first_undamped, level_db)
+    return sorted(out + list(gains.items()))
+
+
+def partial_gains(
+    keys: list[int],
+    strike: int,
+    intervals: dict[int, tuple[int, int]],
+    partials: list[int],
+    first_undamped: int,
+    level_db: int,
+) -> dict[int, float]:
+    """`key: gain` of the struck key's voices for the held `keys`."""
     by_partial: dict[int, list[tuple[int, int]]] = {}
     for k in keys:
         if k - strike in intervals:
             partial, weight = intervals[k - strike]
             by_partial.setdefault(partial, []).append((weight, k))
-    for partial, terms in by_partial.items():
-        key = strike + partials[partial]
-        if key < first_undamped:
-            out.append((key, struck_gain(terms, level_db)))
-    return sorted(out)
+    return {
+        strike + partials[partial]: struck_gain(terms, level_db)
+        for partial, terms in by_partial.items()
+        if strike + partials[partial] < first_undamped
+    }
+
+
+def release_writes(before: dict[int, float], after: dict[int, float]) -> dict[int, float]:
+    """The voices a release moves: `key: new gain`, zero for a voice with no held key left."""
+    return {
+        key: after.get(key, 0.0)
+        for key, gain in before.items()
+        if not math.isclose(after.get(key, 0.0), gain, rel_tol=1e-3)
+    }
 
 
 def tables(code: bytes) -> tuple[dict[int, tuple[int, int]], list[int]]:
@@ -109,6 +131,19 @@ SCENARIOS = [
     ([67], 68),
     ([75], 63),
 ]
+
+
+# (keys held, key struck, order in which the held keys are then let go).
+RELEASE_SCENARIOS = [
+    ([48], 72, [48]),
+    ([48, 36], 72, [36, 48]),
+    ([48, 36], 60, [48, 36]),
+    ([48, 36], 60, [36, 48]),
+    ([48, 36, 24], 72, [24, 36, 48]),
+    ([67], 55, [67]),
+]
+# The ramp time of every gain the ARM writes at a release.
+RELEASE_MS = 100
 
 
 def level_word(text: str) -> int:
@@ -151,6 +186,9 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     first_undamped = npno[FIRST_UNDAMPED]
     voices: list[tuple[int, int, int]] = []
     request = [0, 0, 0]
+    # Every ramped gain write, as `(voice slot, gain, ms)`, and the key of each partial voice.
+    writes: list[tuple[int, int, int]] = []
+    slots: dict[int, int] = {}
 
     def answer(*_) -> None:  # noqa: ANN002
         emu.write32(emu.read32(emu.reg(13)), ns.level_word)
@@ -165,6 +203,10 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         if emu.reg(2):
             key, position, partial = request
             voices.append((key + partial, position, emu.reg(1)))
+            slot = emu.read32(emu.reg(0))
+            writes.append((slot, emu.reg(1), emu.reg(2)))
+            if position != HELD_POSITION:
+                slots[slot] = key + partial
 
     emu.uc.hook_add(UC_HOOK_CODE, answer, begin=READ_CALL, end=READ_CALL)
     emu.skip_instruction(QUEUE_TAKE)
@@ -195,7 +237,42 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         verdict = "ok" if ok else "DIFFERS"
         print(f"held {held} strike {strike}: {verdict}, (key, position, gain) {voices}")
     print(f"{len(SCENARIOS) - failed}/{len(SCENARIOS)} scenarios ok")
-    return 1 if failed else 0
+    release_failed = 0
+    for held, strike, order in RELEASE_SCENARIOS:
+        ast.restore(emu, blob)
+        emu.install_dsp_ports()
+        ast.enable_real_timer(emu)
+        for offset in STRING_RES_FLAGS:
+            emu.uc.mem_write(pl.CORE0 + offset, b"\x01")
+        for note in held:
+            rig.send(kd.note_on(note, 90))
+            rig.tick(150)
+        slots.clear()
+        rig.send(kd.note_on(strike, 100))
+        rig.tick(400)
+        partial_slots = dict(slots)
+        law = (strike, intervals, partials, first_undamped, level_db)
+        down = list(held)
+        ok = bool(partial_slots)
+        for note in order:
+            before = partial_gains(down, *law)
+            down.remove(note)
+            want_moves = release_writes(before, partial_gains(down, *law))
+            writes.clear()
+            rig.send(kd.note_off(note))
+            rig.tick(400)
+            moves = {partial_slots[s]: (g / UNITY, ms) for s, g, ms in writes if s in partial_slots}
+            same = sorted(moves) == sorted(want_moves) and all(
+                ms == RELEASE_MS and math.isclose(g, want_moves[k], rel_tol=1e-3)
+                for k, (g, ms) in moves.items()
+            )
+            ok &= same
+            verdict = "ok" if same else f"DIFFERS from {want_moves}"
+            print(f"held {held} strike {strike} off {note}: {verdict}, {moves}")
+        release_failed += not ok
+    total = len(RELEASE_SCENARIOS)
+    print(f"{total - release_failed}/{total} release scenarios ok")
+    return 1 if failed or release_failed else 0
 
 
 if __name__ == "__main__":

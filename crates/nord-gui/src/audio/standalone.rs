@@ -36,6 +36,7 @@ pub fn standalone_options(args: &[String]) -> Result<FirmwareOptions, String> {
         options.b3_key_weights.get_or_insert(false);
         options.b3_percussion_weights.get_or_insert(false);
         options.sample_voice_eq.get_or_insert(false);
+        options.sample_vel_filter.get_or_insert(false);
     }
     Ok(options)
 }

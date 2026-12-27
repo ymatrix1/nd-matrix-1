@@ -14,12 +14,13 @@ const COUNT_FLAGS: [&str; 3] = ["--frames", "--limit", "--skip"];
 const MIDI_FLAGS: [&str; 4] = ["--velocity", "--wheel", "--aftertouch", "--pedal"];
 
 /// Switches that are on by default and opt out with `off` (D1314a).
-pub(crate) const ON_OFF_FLAGS: [&str; 5] = [
+pub(crate) const ON_OFF_FLAGS: [&str; 6] = [
     "--b3-percussion-gain",
     "--b3-percussion-envelope",
     "--vox-vibrato-program",
     "--b3-percussion-weights",
     "--sample-voice-eq",
+    "--sample-vel-filter",
 ];
 
 /// Whether the tool reads `value` of the flag `name` as written; `None` for a switch. The rules

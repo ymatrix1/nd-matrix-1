@@ -14,9 +14,10 @@ mod law;
 mod tables;
 mod voice;
 
+pub(crate) use law::weight as velocity_weight;
 pub(crate) use tables::sample_eq_status_of;
 pub use tables::{sample_eq_status, SampleEqTables};
-pub(crate) use voice::VoiceEq;
+pub(crate) use voice::{VoiceEq, FRAME_RATE};
 
 use super::SynthLayer;
 
@@ -44,6 +45,9 @@ impl SynthLayer {
     /// The band of a new `SAMPLES` voice of `note`.
     pub(super) fn sample_voice_eq(&self, note: i32, velocity: u8) -> Option<VoiceEq> {
         let tables = self.sample_eq.as_deref()?;
+        if !self.sample_eq_band_enabled() {
+            return None;
+        }
         let style = self.sample_sound.as_ref()?.style.as_ref()?;
         VoiceEq::new(
             tables,

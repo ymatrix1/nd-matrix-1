@@ -124,6 +124,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.sample_loop_fw = src.sample_loop_fw;
             dst.sample_deemphasis = src.sample_deemphasis;
             dst.sample_voice_eq = src.sample_voice_eq;
+            dst.sample_vel_filter = src.sample_vel_filter;
             dst.synth_fw_osc_ctrl = src.synth_fw_osc_ctrl;
             dst.synth_osc_ctrl_env_velocity = src.synth_osc_ctrl_env_velocity;
             dst.synth_mono_return_law = src.synth_mono_return_law;

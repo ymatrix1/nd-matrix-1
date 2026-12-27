@@ -258,6 +258,18 @@ mod tests {
     }
 
     #[test]
+    fn an_organ_preset_ignores_the_single_layer_and_loads_the_whole_section() {
+        let mut whole = Stage4Engine::new(48_000.0);
+        let mut single = Stage4Engine::new(48_000.0);
+        whole.load_section_preset(&organ_preset(), None);
+        single.load_section_preset(&organ_preset(), Some(LayerId::OrganB));
+        assert_eq!(single.organ_a.drawbars, [1, 2, 3, 4, 5, 6, 7, 8, 0]);
+        assert_eq!(single.organ_b.drawbars, whole.organ_b.drawbars);
+        assert_eq!(single.organ_b.model, whole.organ_b.model);
+        assert_eq!(single.scene.scene_1_mask, whole.scene.scene_1_mask);
+    }
+
+    #[test]
     fn single_layer_piano_goes_to_the_chosen_layer_and_keeps_the_rest() {
         let mut p = PianoPresetDecoded::default();
         p.layer_a.category = PianoCategory::Clav;

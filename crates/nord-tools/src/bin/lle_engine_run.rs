@@ -295,7 +295,8 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
                 arm.boot_insns,
                 arm.tick_insns
             );
-            if bound.is_none() {
+            // with the library served as flash the firmware names its own samples
+            if bound.is_none() && flash.is_none() {
                 let has_sy = names.iter().any(|n| n == "sy");
                 let (found, notes) = a.sample.for_program(
                     &mut arm.machine,
@@ -348,6 +349,10 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     };
     if let Some(files) = &bound {
         a.sample.attach(&mut chips, files)?;
+    }
+    // the SY's chain reads the same flash (`docs/research/sy-library-flash.md`)
+    if let Some(p) = nord_lle::library_flash::path_from_env().filter(|_| !a.no_arm) {
+        nord_lle::sy_library::attach_archive(&mut chips, &p)?;
     }
     let arm: Box<dyn ArmHost> = if a.dsp_messages.is_empty() {
         arm
@@ -417,8 +422,10 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
             return Err("--smp-bus-tap requires an SMP image".into());
         }
     }
-    if a.sy_service_feed {
-        let sy = e.node_names().iter().position(|n| n == "sy");
+    // the served library makes the ARM claim the SY flash, which needs the feed
+    let flash_served = !a.no_arm && nord_lle::library_flash::path_from_env().is_some();
+    let sy = e.node_names().iter().position(|n| n == "sy");
+    if nord_lle::sy_library::service_feed(a.sy_service_feed, flash_served, sy.is_some())? {
         let set = sy.is_some_and(|i| e.bus.nodes_mut()[i].set_service_feed(true));
         if !set {
             return Err("--sy-service-feed requires an SY image".into());

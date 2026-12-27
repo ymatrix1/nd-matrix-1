@@ -277,6 +277,7 @@ ORACLE_SWITCHES = {
     "NS4_LLE_FX_FIR": "1",
     "NS4_LLE_PRU_DELAY": "1",
     "NS4_LLE_IIR_ACCEL": "1",
+    "NS4_LLE_OUTPUT_AA": "",
 }
 
 

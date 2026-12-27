@@ -1,7 +1,8 @@
 //! Window-level keyboard shortcuts of the Modern UI.
 //!
 //! Ctrl+K Preset Browser, Ctrl+S Save Preset, Ctrl+Plus / Ctrl+Minus / Ctrl+0 text size and Escape
-//! (closes overlays). The Ctrl chords only act when [`ModernUiState::app_shortcuts`] is set: a DAW
+//! (closes overlays, else leaves
+//! morph assign). The Ctrl chords only act when [`ModernUiState::app_shortcuts`] is set: a DAW
 //! plugin editor leaves them to the host.
 
 use super::{ModernUiState, Stage4PanelState};
@@ -50,6 +51,14 @@ pub fn handle(
         modern.ui_scale = 1.0;
     }
     if escape {
+        // EXIT leaves morph assign (manual p.39). An open overlay is what Escape closes first.
+        let overlay = modern.browser_open
+            || modern.save_modal_open
+            || modern.settings_open
+            || modern.setup_wizard_open;
+        if !overlay {
+            modern.morph_assign_source = None;
+        }
         modern.browser_open = false;
         modern.save_modal_open = false;
         modern.settings_open = false;
@@ -81,6 +90,41 @@ mod tests {
         };
         let _ = ctx.run(raw, |ctx| handle(ctx, &state, &mut modern, true));
         modern
+    }
+
+    #[test]
+    fn escape_closes_an_overlay_first_and_then_leaves_morph_assign() {
+        let state = Stage4PanelState::default();
+        let ctx = egui::Context::default();
+        let escape = |modern: &mut ModernUiState| {
+            let raw = egui::RawInput {
+                events: vec![egui::Event::Key {
+                    key: egui::Key::Escape,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: egui::Modifiers::NONE,
+                }],
+                ..Default::default()
+            };
+            let _ = ctx.run(raw, |ctx| handle(ctx, &state, modern, true));
+        };
+        // Cancel a store (the Save window), leave the preset library, leave the menus.
+        let overlays: [fn(&mut ModernUiState) -> &mut bool; 3] = [
+            |m| &mut m.save_modal_open,
+            |m| &mut m.browser_open,
+            |m| &mut m.settings_open,
+        ];
+        for open in overlays {
+            let mut modern = ModernUiState::new(false);
+            modern.morph_assign_source = Some(1);
+            *open(&mut modern) = true;
+            escape(&mut modern);
+            assert!(!*open(&mut modern));
+            assert_eq!(modern.morph_assign_source, Some(1), "first the overlay");
+            escape(&mut modern);
+            assert_eq!(modern.morph_assign_source, None);
+        }
     }
 
     #[test]

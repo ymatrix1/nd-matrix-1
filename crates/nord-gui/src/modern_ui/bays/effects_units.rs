@@ -82,6 +82,55 @@ pub(super) fn tempo_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) {
     );
 }
 
+/// Mod 1 RATE. Under MST CLK it shows the clock subdivision, as TEMPO does (manual p.49).
+pub(super) fn mod1_rate_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) {
+    let shown = (c.mod1_mst != 0 && c.mod1_has_clock())
+        .then(|| MST_LABELS[c.mod1_mst.min(MST_LABELS.len() - 1)]);
+    arc_knob_shown(
+        ui,
+        "Rate",
+        &mut c.mod1_rate,
+        (0.1, 10.0, 2.0),
+        ("Hz", shown),
+        ACCENT_FX,
+        24.0,
+        morph,
+    );
+}
+
+/// DRIVE with its LED (manual p.51), lit while the unit drives the signal.
+pub(super) fn drive_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) -> bool {
+    let lit = drive_led_lit(c);
+    let knob = ui.scope(|ui| {
+        arc_knob(
+            ui,
+            "Drv",
+            &mut c.drive,
+            0.0,
+            1.0,
+            0.0,
+            "%",
+            ACCENT_FX,
+            20.0,
+            morph,
+        )
+    });
+    if lit {
+        let at = knob.response.rect.right_top() + egui::vec2(-3.0, 3.0);
+        ui.painter().circle_filled(at, DRIVE_LED_RADIUS, ACCENT_FX);
+    }
+    knob.inner
+}
+
+/// Radius of the Drive LED.
+pub(super) const DRIVE_LED_RADIUS: f32 = 2.5;
+
+/// ASSUMED: the manual says the LED shows that the overdrive is active, with no threshold; here
+/// that is the section's effects on, the unit on and DRIVE above zero.
+fn drive_led_lit(c: &ChainUi) -> bool {
+    c.rack_on && c.all_on && c.amp_on && c.drive > 0.0
+}
+
 /// The Amp Sim / EQ frequency knob (MID FREQ, or the cutoff of the LP24 / HP24 filters).
 pub(super) fn freq_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) -> bool {
     table_knob(
@@ -259,6 +308,21 @@ mod tests {
         let third = tap(&mut taps, 1.9).unwrap();
         assert!((third - 450.0).abs() < 0.01);
         assert_eq!(tap(&mut taps, 10.0), None, "a new run");
+    }
+
+    #[test]
+    fn the_drive_led_needs_the_unit_on_and_some_drive() {
+        let mut c = ChainUi::default();
+        assert!(!drive_led_lit(&c));
+        c.drive = 0.4;
+        assert!(!drive_led_lit(&c), "unit off");
+        c.amp_on = true;
+        assert!(drive_led_lit(&c));
+        c.rack_on = false;
+        assert!(!drive_led_lit(&c), "section off");
+        c.rack_on = true;
+        c.drive = 0.0;
+        assert!(!drive_led_lit(&c));
     }
 
     #[test]

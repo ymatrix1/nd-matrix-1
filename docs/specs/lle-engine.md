@@ -60,6 +60,10 @@ Nodes are registered by `(comm, core)`; a missing image just leaves its messages
 
 The three SPI read routines are answered inside `Machine` (`install_dsp_return`, installed by `Arm0`): layer 1 the SY idle voice mask, layer 2 the shadow of every word the ARM itself sent (`DspReturn::observe`, fed by `drain_messages_into`), else 0. The live-chip layer is opt-in and one tick late (below). **Not ported:** the initial-image layer, and a synchronous read from inside the ARM hook (the engine runs the ARM first and the DSP afterwards).
 
+### SY sample chain from the library flash (opt-in)
+
+With `NS4_LLE_FLASH_IMAGE` the chain's reads are answered by the flash the ARM reads (`EpChain::backing`, `nord_lle::sy_library`), no sample is bound and the SY service feed is on. The voices equal the harness bind's bit for bit on six programs ([sy-library-flash](../research/sy-library-flash.md), [D1911](../decisions/D1911-the-sy-chain-reads-the-arm-library-flash.md)). Leave the SMP image out of such a run.
+
 ### SY sample chain (default)
 
 The SY reads its samples from its flash through its own external-port chain and unpacks them itself ([sy-chain-sample-file](../research/sy-chain-sample-file.md), [D1870](../decisions/D1870-the-lle-sy-reads-each-programs-samples-by-default.md)). Its frame words are compared with the native decoder and resampler by `nord_lle::sy_frames` and the command `sy_frame_compare` ([sy-frames-native](../research/sy-frames-native.md), [D1885](../decisions/D1885-sy-frames-compared-at-the-chips-positions.md)).
@@ -326,8 +330,9 @@ With `--fx-routing firmware`, the FX cores run at the firmware pass rate. `NS4_L
 | Organ words | first frame of each of 2 passes | both frames of 1 pass |
 | SMP units | 2 of 4 | both units of the ring half |
 | FX core 1 output | 4 frames per 2 ticks | 4 frames per tick at `2 F`, every second one to the host (ASSUMED) |
+| Host step 2:1 | none | unfiltered: content above `F / 2` folds down. `NS4_LLE_OUTPUT_AA=1` (opt-in) low passes first (`runner/output_aa.rs`, ASSUMED filter) |
 
-The run report says `fx cores at the firmware pass rate` when it applies. Code: `fw_route/rate.rs`, `BusNode::set_fx_fw_rate`. The default routing ignores the switch. Evidence: [fx-synth-input-rate](../research/fx-synth-input-rate.md), [lle-fx-defaults](../research/lle-fx-defaults.md).
+The run report says `fx cores at the firmware pass rate` when it applies. Code: `fw_route/rate.rs`, `BusNode::set_fx_fw_rate`. The default routing ignores the switch. Evidence: [fx-synth-input-rate](../research/fx-synth-input-rate.md), [lle-fx-defaults](../research/lle-fx-defaults.md), [lle-output-alias](../research/lle-output-alias.md).
 
 ## Delay memory of the piano and synth FX units
 

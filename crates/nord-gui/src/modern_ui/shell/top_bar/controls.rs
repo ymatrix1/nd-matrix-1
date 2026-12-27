@@ -6,6 +6,28 @@ use crate::modern_ui::theme::{self, ACCENT_PIANO, TEXT_MUTED};
 use crate::modern_ui::{shortcuts, LayoutMode, ModernUiState};
 use crate::panel::Stage4PanelState;
 use egui::{Color32, CornerRadius, Stroke, Ui};
+use std::time::Duration;
+
+/// How long after its last tempo the external clock still counts as running.
+/// ASSUMED: `MidiClockFollower` reports every quarter beat, 0.5 s at 30 BPM, so 1 s spans a
+/// missed report. A stopped clock on the hardware would give the real hold time.
+const EXT_CLOCK_HOLD_S: f64 = 1.0;
+
+impl ModernUiState {
+    /// A tempo from the external MIDI clock at UI time `now`.
+    pub(in crate::modern_ui) fn follow_external_tempo(&mut self, bpm: f32, now: f64) {
+        self.bpm = bpm;
+        self.ext_clock_at = Some(now);
+    }
+
+    /// The Master Clock is following an external MIDI clock at UI time `now`.
+    fn external_clock(&self, now: f64) -> bool {
+        self.follow_midi_clock
+            && self
+                .ext_clock_at
+                .is_some_and(|at| now - at < EXT_CLOCK_HOLD_S)
+    }
+}
 
 pub(super) fn clock_group(
     ui: &mut Ui,
@@ -24,12 +46,25 @@ pub(super) fn clock_group(
             ui.set_height(20.0);
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
-                ui.label(
-                    egui::RichText::new("CLK")
-                        .size(9.0)
-                        .strong()
-                        .color(TEXT_MUTED),
-                );
+                // Same place and width as "CLK", so the bar does not move (manual p.40).
+                if modern.external_clock(now) {
+                    ui.label(
+                        egui::RichText::new("EXT")
+                            .size(9.0)
+                            .strong()
+                            .color(ACCENT_PIANO),
+                    )
+                    .on_hover_text("Following an external MIDI clock");
+                    ui.ctx()
+                        .request_repaint_after(Duration::from_secs_f64(EXT_CLOCK_HOLD_S));
+                } else {
+                    ui.label(
+                        egui::RichText::new("CLK")
+                            .size(9.0)
+                            .strong()
+                            .color(TEXT_MUTED),
+                    );
+                }
                 if ui
                     .add(
                         egui::DragValue::new(&mut modern.bpm)
@@ -253,6 +288,41 @@ mod tests {
         });
         for label in ["Auto", "Inline", "2×2", "Tabs", "A-", "100%", "A+"] {
             assert!(seen.iter().any(|t| t == label), "{label}");
+        }
+    }
+
+    #[test]
+    fn the_clock_reads_external_only_while_tempos_arrive_and_the_setting_is_on() {
+        let mut modern = ModernUiState::new(false);
+        modern.follow_midi_clock = true;
+        assert!(!modern.external_clock(0.0));
+        modern.follow_external_tempo(98.0, 10.0);
+        assert_eq!(modern.bpm, 98.0);
+        assert!(modern.external_clock(10.9));
+        assert!(!modern.external_clock(11.1), "the clock stopped");
+        modern.follow_midi_clock = false;
+        assert!(!modern.external_clock(10.1));
+    }
+
+    #[test]
+    fn the_pill_is_labelled_ext_while_following() {
+        let (audio, _rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(false);
+        modern.follow_midi_clock = true;
+        for (label, at) in [("CLK", None), ("EXT", Some(0.0))] {
+            modern.ext_clock_at = at;
+            let ctx = egui::Context::default();
+            let out = ctx.run(Default::default(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    clock_group(ui, &mut state, &mut modern, &audio, 0.0)
+                });
+            });
+            let shown = out
+                .shapes
+                .iter()
+                .any(|s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text() == label));
+            assert!(shown, "{label}");
         }
     }
 }

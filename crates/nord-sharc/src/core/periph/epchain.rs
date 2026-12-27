@@ -108,11 +108,19 @@ impl Transfer {
     }
 }
 
+/// Read-only external words behind [`EpChain::ext`], for a memory too large to load (a whole
+/// sample flash). The address is the external word address of a transfer, bank included.
+pub trait ExtBacking: std::fmt::Debug + Send + Sync {
+    fn word(&self, addr: u32) -> Option<u32>;
+}
+
 /// The channel, its sparse external memory and the run totals.
 #[derive(Debug, Default)]
 pub struct EpChain {
     /// External word memory (a read of a missing word leaves the destination and counts in `unmapped_reads`).
     pub ext: BTreeMap<u32, u32>,
+    /// Opt-in: answers the reads `ext` does not hold.
+    pub backing: Option<std::sync::Arc<dyn ExtBacking>>,
     /// Executed TCBs, first [`LOG_CAP`].
     pub log: Vec<Transfer>,
     pub chains: u64,
@@ -153,7 +161,10 @@ impl EpChain {
 
     /// The external word at `addr`, if one was loaded or written.
     pub fn read_ext(&self, addr: u32) -> Option<u32> {
-        self.ext.get(&addr).copied()
+        self.ext
+            .get(&addr)
+            .copied()
+            .or_else(|| self.backing.as_ref()?.word(addr))
     }
 
     pub fn contains(addr: u32) -> bool {
@@ -231,8 +242,8 @@ impl EpChain {
                     READ_BANK => e.wrapping_add(self.latch << OFFSET_BITS),
                     _ => e,
                 };
-                match self.ext.get(&e) {
-                    Some(&w) => dm.write32(i, w),
+                match self.read_ext(e) {
+                    Some(w) => dm.write32(i, w),
                     None => self.unmapped_reads += 1,
                 }
                 self.words_in += 1;
@@ -300,6 +311,33 @@ mod tests {
         ep.write(CPEP0, 0x3_6000 | CPDR, &mut m);
         ep.write(DMAC0, DEN, &mut m);
         assert_eq!(m.0.get(&0x200), Some(&0xBAD));
+    }
+
+    #[derive(Debug)]
+    struct Behind;
+
+    impl ExtBacking for Behind {
+        fn word(&self, addr: u32) -> Option<u32> {
+            (addr == 0x0C00_0001 || addr == 0x0C00_0002).then_some(addr & 0xFF)
+        }
+    }
+
+    #[test]
+    fn the_backing_answers_only_what_the_sparse_words_do_not_hold() {
+        let mut ep = EpChain {
+            backing: Some(std::sync::Arc::new(Behind)),
+            ..EpChain::default()
+        };
+        ep.load_words(0x0C00_0002, &[0x77]);
+        let mut m = Mem::default();
+        // three words from 0x0C000001 into DM 0x200..0x202
+        tcb(&mut m, 0x3_6000, [0, 1, 0x0C00_0001, 3, 1, 0x200]);
+        ep.write(CPEP0, 0x3_6000, &mut m);
+        ep.write(DMAC0, DEN, &mut m);
+        assert_eq!(m.0.get(&0x200), Some(&1));
+        assert_eq!(m.0.get(&0x201), Some(&0x77), "a loaded word wins");
+        assert_eq!(m.0.get(&0x202), None);
+        assert_eq!(ep.unmapped_reads, 1);
     }
 
     #[test]

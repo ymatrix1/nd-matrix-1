@@ -26,7 +26,7 @@ pub(super) fn layer_controls(
         layer_button(ui, label, focused, accent).on_hover_text(format!("Select layer {label}"));
     layer_menu(&letter, section, layer);
     if letter.clicked() {
-        kb.select_layer(section, layer);
+        kb.press_layer(section, layer);
     }
     widgets::mini_power_button(ui, on, accent)
         .on_hover_text(format!("Turn layer {label} on/off"))

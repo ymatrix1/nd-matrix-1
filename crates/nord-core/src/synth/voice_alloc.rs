@@ -286,6 +286,7 @@ impl SynthLayer {
             UNISON_START_PHASES
         };
         self.stage_rings[idx] = Default::default();
+        self.sample_vel_state[idx] = Default::default();
         // With the OS update file the stage lanes keep the channel's phases instead
         // (`lane_phases.rs`), whatever `unison_sync` says.
         let mut lane_run = self.voices[idx].lane_run;
@@ -356,6 +357,8 @@ impl SynthLayer {
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
             sample_eq: self.sample_voice_eq(i32::from(note) + 12 * i32::from(octave), key_velocity),
+            sample_vel: self
+                .sample_voice_vel_filter(i32::from(note) + 12 * i32::from(octave), key_velocity),
             fw_fm,
         };
     }

@@ -238,3 +238,7 @@ So in the DSP, No Dyn removes the velocity dependence of the sample's own `\0sty
 Zone choice is not settled. Every sample of the 103 measured has one velocity range per key. A copy of one map with a second range for the played zone sent the same stroke at velocity 30 and 127, with value 0 as with value 1, and a copy with every zone split sounded no note. Neither run says how the ARM picks a velocity layer.
 
 With `--sample-pitch fw` the engine therefore gives amp and filter velocity the key's velocity under every value, and picks the zone by the key under value 3 (`synth/sample_dyn.rs`). The zone under value 1 stays at velocity 100, and under value 2 it still follows the key although that value sets the No Dyn word too (both ASSUMED, unchanged). The engine has no model of the `\0sty` fields that No Dyn does change.
+
+## Byte `+4` and bytes `+85..+87`: the velocity low-pass
+
+Answered 2026-12-27 in [sample-vel-filter](sample-vel-filter.md): byte `+4` picks the DSP flag word of the voice and bytes `+85..+87` the cutoff floor of a low-pass that velocity opens. Ported.

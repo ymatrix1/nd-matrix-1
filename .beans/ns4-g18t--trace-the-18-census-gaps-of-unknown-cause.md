@@ -67,3 +67,4 @@ So the LLE stage behaves as position 0 although its frame holds 127.999. Manual 
 
 Amped Phase Clav, Clean Marimba AT, Wah EP Ondre J, Bubbles Mk I (effects side), Solo n Walk B3 (organ).
 
+Still to run: the factory census with `NS4_LLE_OUTPUT_AA=1` ([lle-output-alias](../docs/research/lle-output-alias.md)).

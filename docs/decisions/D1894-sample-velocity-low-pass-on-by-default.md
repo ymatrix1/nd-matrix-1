@@ -1,0 +1,13 @@
+### D1894. The firmware's velocity low-pass of samples is on by default
+
+- **Status:** accepted
+- **Decided by:** the owner's rule, "you can go on flipping what is validated against firmware" (translated from Portuguese), applied by the agent of pull request 1894 with an opt-out and the D22 guard numbers that can be run. The merge of the pull request applies it.
+- **Context:** PNO core 2 low-passes each sample voice with a section count and a cutoff floor taken from the sample's `\0sty` chunk, and velocity opens it (bean `ns4-vtbr`, [sample-vel-filter](../research/sample-vel-filter.md)). The engine did not model it, so samples sounded the same soft and hard.
+- **Decision:** `SAMPLES` voices run the low-pass (`synth/sample_vel/`) when the OS update file named by `NS4_WAVE_TABLES` is readable. With it on, the peaking band of D1843 runs only for the filter modes whose DSP flag word has bit 3 (3, 4, 5). `--sample-vel-filter off` and `--legacy-all` render as before. Without the file the render is unchanged.
+- **Why:**
+  - D22 (1), algorithm: the firmware's audio loop equals the model for all six flag words (`tools/sample_vel_lle.py verify`, 3,600 words, max `5.5e-6`).
+  - D22 (2), mapping: in the running LLE the flag word equals the model for 195 of 195 factory samples and the coefficients are bit exact for 114 of 114 filtered ones, at three key and velocity settings (`census`). The ARM routines that turn `sty` into DSP words are the firmware's, but the harness calls them (`--sample-sty`): what schedules them on the board is not traced.
+  - D22 (3): `render_hash` is unchanged (`golden_render` passes).
+  - Over 63 factory programs the median gap to the LLE in the soft against hard move falls from 17.8 to 2.0 dB (4.5 to 18 kHz) and from 8.6 to 1.0 dB (2.25 to 4.5 kHz).
+- **Alternatives:** opt-in until a hardware recording of one sample played soft and hard is compared. A separate fix for the EQ band gate (rejected: tying it to the same switch keeps `off` byte identical to before).
+- **Impact:** 61 of 384 factory programs change in the sweep at velocity 100 (median RMS change 0.02 dB, max 0.41 dB, none clipped or silent); soft notes change much more. Some programs stay far from the LLE and were not traced. The default covers the CLI and the standalone app: the plugin does not load the table yet (`new_plugin_engine`), as with D1843. Not run: the 17 clip mean (the video is not in this environment), the sound collection demos, any hardware comparison, a CPU benchmark. Keeping the time constant at other host rates and the law for stereo channels are `ASSUMED`. Spec [synth-engine](../specs/synth-engine.md).

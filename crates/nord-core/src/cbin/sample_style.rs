@@ -27,6 +27,7 @@
 
 use super::presets::{ENV_ATTACK_MS_TABLE, ENV_DECAY_MS_TABLE, ENV_RELEASE_MS_TABLE};
 use super::sample_string_release::StringRelease;
+use super::sample_vel_filter::SampleVelFilter;
 use serde::{Deserialize, Serialize};
 
 /// Shortest chunk that holds every decoded byte (`RELEASE + 3`).
@@ -134,6 +135,9 @@ pub struct SampleStyle {
     /// Special release of a String sample (OS v1.30), `None` for every other sample.
     #[serde(default)]
     pub string_release: Option<StringRelease>,
+    /// Velocity low-pass (`sample_vel_filter.rs`).
+    #[serde(default)]
+    pub vel_filter: SampleVelFilter,
 }
 
 impl SampleStyle {
@@ -159,6 +163,7 @@ impl SampleStyle {
             },
             eq: SampleEqCurve::parse(payload),
             string_release: StringRelease::parse(payload),
+            vel_filter: SampleVelFilter::parse(payload),
         })
     }
 

@@ -121,6 +121,20 @@ lle_engine_run --dir WORLD --runs 1 --ticks 11000 --keep-boot-ports --volume 127
 
 Not traced: the order of the walked list, which decides which voice stops it. Without it the engine cannot reproduce the rule.
 
+## 8. The voices when a held key is let go (2026-12-27)
+
+`tools/arm_piano_resonance_voices.py` lets the held keys go one at a time after the strike and reads every ramped gain write (`0xC00B5C98`) of the partial voices.
+
+| Finding | Tag |
+|---|---|
+| Each voice whose set of held keys shrinks is moved to the s2 gain of the keys that remain (`sum / sqrt(n)` again); a voice with none left moves to 0 | VERIFIED (run: 11 releases, 11 match within 0.1 %, on Velvet Grand and Felt Upright) |
+| The move takes 100 ms, also for partials whose rise is 200 ms (partial 12) | VERIFIED (run) |
+| The move is linear from the current gain | VERIFIED (listing: `0xC00B5C98` writes a constant step and bounds) |
+| Releasing the struck key writes nothing to these voices | ASSUMED: seen in an uncommitted run, the tool never releases the struck key |
+| With the damper pedal down nothing is written until the lift; a sostenuto-held key counts as held | ASSUMED: seen in an uncommitted run, the tool sends no CC64 or CC66 |
+
+Port (`piano/resonance_voices`): `retarget_struck_resonance` runs on a key release, a damper lift and a sostenuto lift. Before, the engine ended a struck key's voice only when all its keys were up, with a 22 ms exponential.
+
 ## Implications
 
 - `--firmware-piano-resonance-voices` plays these voices; the 12 modal resonators are then silent. Default off.
@@ -130,8 +144,9 @@ Not traced: the order of the walked list, which decides which voice stops it. Wi
 
 1. The rebuild of the voices when the pedal is lifted (seen in one run: the job runs at CC64 = 0).
 2. The reuse of quiet voices (s1) and the order of the walked list (s7). Both are needed before `--firmware-piano-resonance-voices` can be a default.
-3. The release of the voices: the port ends them with the held key; only one ARM run was read (22 ms for the partial voice).
+3. The release of a held key's own voice: the port uses the key's ordinary release.
 4. A/B by ear or against a recording before any default change.
+5. Add damper lift, sostenuto and struck-key release scenarios to `tools/arm_piano_resonance_voices.py` (s8, ASSUMED until then).
 
 ## 7. The LLE as oracle (2026-12-27)
 

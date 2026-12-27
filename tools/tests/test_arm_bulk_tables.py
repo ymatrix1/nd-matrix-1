@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import multiprocessing
 import os
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import arm_bulk_tables as bt
@@ -160,6 +162,28 @@ def test_find_bulk_sender_refuses_missing_image() -> None:
         bt.find_bulk_sender(b"\x00" * 256)
 
 
+def in_child(fn, *args):
+    """`fn(*args)` in a fresh interpreter, so that what it rebinds does not outlive it."""
+    with ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn")) as pool:
+        return pool.submit(fn, *args).result()
+
+
+def boot_messages(code: Path, sram: Path) -> list:
+    """The boot capture without its emulator, which cannot leave the process that made it."""
+    return bt.capture_boot(code, sram, windows=4)[0].messages
+
+
+def rebind_a_constant() -> int:
+    bt.DSP_DOWNLOAD += 1
+    return bt.DSP_DOWNLOAD
+
+
+def test_in_child_leaves_the_modules_of_this_process_alone() -> None:
+    before = bt.DSP_DOWNLOAD
+    assert in_child(rebind_a_constant) == before + 1
+    assert before == bt.DSP_DOWNLOAD
+
+
 def test_v166_and_v168_boot_equal_final_state_and_boot_order() -> None:
     envs = ("NS4_ARM_CODE_166", "NS4_ARM_SRAM_166", "NS4_ARM_CODE_168", "NS4_ARM_SRAM_168")
     paths = [os.environ.get(k) for k in envs]
@@ -167,19 +191,21 @@ def test_v166_and_v168_boot_equal_final_state_and_boot_order() -> None:
         testskip.skip("NS4_ARM_CODE_166/168 and NS4_ARM_SRAM_166/168 not set")
     pytest.importorskip("unicorn")
     c66, s66, c68, s68 = (Path(p) for p in paths)
-    log66, _ = bt.capture_boot(c66, s66, windows=4)
-    log68, _ = bt.capture_boot(c68, s68, windows=4)
-    m66 = [pm.message for pm in log66.messages]
-    m68 = [pm.message for pm in log68.messages]
+    # `capture_boot` rebinds the addresses of every loaded `arm_*` module to the image it boots:
+    # booted here, the v1.68 one would break every later v1.66 test of the run
+    log66 = in_child(boot_messages, c66, s66)
+    log68 = in_child(boot_messages, c68, s68)
+    m66 = [pm.message for pm in log66]
+    m68 = [pm.message for pm in log68]
     assert bt.final_state(m66) == bt.final_state(m68)
     boot66 = [
         (pm.message.chip, pm.message.core, pm.message.path, pm.message.dm_word, pm.message.word2)
-        for pm in log66.messages
+        for pm in log66
         if pm.phase == "boot" and bt.is_dsp_word(pm.message)
     ]
     boot68 = [
         (pm.message.chip, pm.message.core, pm.message.path, pm.message.dm_word, pm.message.word2)
-        for pm in log68.messages
+        for pm in log68
         if pm.phase == "boot" and bt.is_dsp_word(pm.message)
     ]
     assert boot66 == boot68

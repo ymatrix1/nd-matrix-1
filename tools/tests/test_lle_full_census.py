@@ -177,6 +177,15 @@ def test_the_oracle_stamp_names_the_fir_as_on_by_default(tmp_path, monkeypatch):
     assert "NS4_LLE_FX_FIR=off" in fc.oracle_stamp(tmp_path, exe).splitlines()
 
 
+def test_the_oracle_stamp_names_the_output_filter_only_when_set(tmp_path, monkeypatch):
+    exe = tmp_path / "exe"
+    exe.write_bytes(b"x")
+    monkeypatch.delenv("NS4_LLE_OUTPUT_AA", raising=False)
+    assert "NS4_LLE_OUTPUT_AA" not in fc.oracle_stamp(tmp_path, exe)
+    monkeypatch.setenv("NS4_LLE_OUTPUT_AA", "1")
+    assert "NS4_LLE_OUTPUT_AA=1" in fc.oracle_stamp(tmp_path, exe).splitlines()
+
+
 def test_the_oracle_stamp_drops_the_pru_path_at_the_half_rate(tmp_path, monkeypatch):
     exe = tmp_path / "exe"
     exe.write_bytes(b"x")

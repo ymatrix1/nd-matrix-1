@@ -75,6 +75,7 @@ pub mod sound_bind;
 pub mod strip_tx;
 pub mod sy_flash;
 pub mod sy_frames;
+pub mod sy_library;
 pub mod sy_pitch;
 pub mod sy_voice_free;
 pub mod telemetry;

@@ -34,7 +34,7 @@ fn the_laws_are_on_in_parity_all_and_a_new_engine_and_off_in_the_older_sets() {
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.mod_fx_laws));
     // of the other two modulation paths of D365 the pump clock is on since D1314a
     let d = bb(FirmwareFx::DEFAULT);
-    assert!(d.pump_clock_law && !d.chorus_ext40);
+    assert!(d.pump_clock_law && d.chorus_ext40);
 }
 
 #[test]

@@ -145,7 +145,7 @@ fx.focus.group_synth	bays/effects.rs	send_tab(state, audio, fx_modes::TAB_GRP_S)
 mod1.on	bays/effects.rs	c.mod1_on = kind != Mod1Type::Off;
 mod1.selector	bays/effects.rs	"modern_mod1",
 mod1.variation	bays/effects_units.rs	chip_button(ui, "Var 1", c.mod1_variation
-mod1.rate	bays/effects.rs	&mut c.mod1_rate,
+mod1.rate	bays/effects_units.rs	&mut c.mod1_rate,
 mod1.mst_clk	bays/effects_units.rs	clock_select(ui, "modern_mod1_clk"
 mod1.amount	bays/effects.rs	&mut c.mod1_amount,
 mod2.on	bays/effects.rs	c.mod2_on = kind != Mod2Type::Off;
@@ -166,7 +166,7 @@ delay.ping_pong	bays/effects.rs	if chip_button(ui, "PP", c.ping_pong, ACCENT_FX)
 delay.tap_set	bays/effects.rs	units::tap_button(ui, &mut c, &mut taps)
 delay.analog	bays/effects.rs	if chip_button(ui, "Ana", c.analog, ACCENT_FX).clicked() {
 amp.on	bays/effects.rs	chip_button(ui, "AMP / EQ", c.amp_on
-amp.drive	bays/effects.rs	&mut c.drive,
+amp.drive	bays/effects_units.rs	&mut c.drive,
 amp.model	bays/effects_units.rs	"modern_amp"
 amp.variation	bays/effects_units.rs	chip_button(ui, "Var 3", c.amp_variation
 amp.bass	bays/effects.rs	units::eq_knob(ui, "Low", &mut c.bass)

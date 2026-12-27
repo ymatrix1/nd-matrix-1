@@ -110,7 +110,7 @@ fn blend(zero: f32, full: f32, weight: u32) -> f32 {
 ///
 /// EMPIRICAL: `g / 128` with 127 as full scale reproduces the 8 positions measured in the running
 /// DSP (`sample-style-chunk.md`, velocity 1 to 126), test `the_weight_reproduces_the_positions`.
-pub(super) fn weight(g: u8, full: bool) -> u32 {
+pub(crate) fn weight(g: u8, full: bool) -> u32 {
     if full || g >= 127 {
         0x7FFF_FFFF
     } else {

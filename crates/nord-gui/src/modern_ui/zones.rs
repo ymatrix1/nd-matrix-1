@@ -53,6 +53,8 @@ pub struct LayerKb {
     aux: [bool; 7],
     /// Focused layer of each section (0 = A).
     focus: [usize; 3],
+    /// Layer button pressed since the Effects bay last looked ([`Self::take_pressed`]).
+    pressed: Option<(Section, usize)>,
 }
 
 impl Default for LayerKb {
@@ -62,6 +64,7 @@ impl Default for LayerKb {
             zones: [0b1111; 7],
             aux: [false; 7],
             focus: [0; 3],
+            pressed: None,
         }
     }
 }
@@ -119,6 +122,18 @@ impl LayerKb {
     /// the power button under the layer letter (issue #969).
     pub fn select_layer(&mut self, section: Section, layer: usize) {
         self.focus[section.index()] = layer.min(section.layers() - 1);
+    }
+
+    /// A press of a layer button: [`Self::select_layer`], and the FX focus follows (manual p.48).
+    /// Program loads and other focus changes call `select_layer` and leave the FX focus.
+    pub fn press_layer(&mut self, section: Section, layer: usize) {
+        self.select_layer(section, layer);
+        self.pressed = Some((section, self.focus(section)));
+    }
+
+    /// The layer button pressed since the last call.
+    pub fn take_pressed(&mut self) -> Option<(Section, usize)> {
+        self.pressed.take()
     }
 
     fn slot(&self, section: Section) -> usize {
