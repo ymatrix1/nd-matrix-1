@@ -36,15 +36,26 @@ def test_decay_time_reads_the_slope():
     assert model.decay_time(np.ones(100), RATE) == 6.0
 
 
-def test_noise_levels_follow_the_sound_and_fall_after_it():
-    n = RATE // 2
-    x = model.synth_noise([(1000.0, (0.1,) * len(model.BREAKPOINTS))], RATE, n)
-    bands = dict(model.fit_noise(x, RATE))
-    assert bands[1000.0][4] == pytest.approx(0.1, rel=0.3)
-    levels = bands[1000.0]
-    assert levels[-1] < levels[-3] * 0.01
-    assert np.sqrt(np.mean(model.synth_noise([(1000.0, levels)], RATE, n) ** 2)) > 0.01
+def test_the_noise_fit_gives_the_target_its_power_back():
+    n = RATE
+    levels = (0.1,) * len(model.BREAKPOINTS)
+    target = model.synth_noise([(1000.0, levels)], RATE, n)
+    bands = dict(model.fit_noise(target, np.zeros(n), RATE))
+    made = model.synth_noise(list(bands.items()), RATE, n, seed=7)
+    assert np.sqrt(np.mean(made**2)) == pytest.approx(np.sqrt(np.mean(target**2)), rel=0.25)
+    assert bands[1000.0][3] == pytest.approx(0.1, rel=0.4)
+    assert bands[125.0][3] < 0.01
+    # Past the end it keeps falling.
+    assert bands[1000.0][-1] < bands[1000.0][-3] * 0.01
     assert model.numbers([(1, 1, 1, 1)], [(1000.0, levels)]) == 4 + len(model.BREAKPOINTS)
+
+
+def test_the_noise_filters_cut_the_top():
+    f = np.array([1000.0, 5000.0])
+    low = np.abs(model.lowpass_response(f, RATE * 4))
+    assert low[0] > 0.99 and low[1] < 0.04
+    band = np.abs(model.band_response(1000.0, f, RATE * 4))
+    assert band[1] < 0.001 * band[0]
 
 
 def test_the_high_partials_keep_their_share():

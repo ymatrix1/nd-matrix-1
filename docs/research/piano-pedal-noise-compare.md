@@ -167,7 +167,11 @@ All numbers are **EMPIRICAL**.
 
 ### Model
 
-Each sound is, for mid and side separately: 160 partials `(Hz, time to -60 dB, amplitude, phase)` (80 for side) and 26 third-octave noise bands from 50 Hz to 16 kHz with a level at 0, 0.02, 0.06, 0.15, 0.4, 1 and 3 s. That is 822 + 502 = 1324 numbers a sound. No waveform or sample is kept. The partials rise over 3 ms (they start mid swing and clicked without it), and 40 % of them are kept for above 300 Hz, where the strings ring.
+Each sound is, for mid and side separately: 160 partials `(Hz, time to -60 dB, amplitude, phase)` (80 for side) and 19 third-octave noise bands from 50 Hz to 3.2 kHz with a level at 0, 0.02, 0.06, 0.15, 0.4, 1 and 3 s, under a sixth order 2.8 kHz low pass. That is some 1200 numbers a sound. No waveform or sample is kept. The partials rise over 3 ms, and 40 % of them are kept for above 300 Hz. The noise levels are fitted through a copy of the engine's filters.
+
+### Dark, not hissy
+
+The owner heard the fit as "hissy and open" against a "closed, dark" recording. Measured, it was up to 26 dB over the recording above 5 kHz and 14 dB over from 1.5 to 5 kHz, which the third-octave score (bands within 40 dB of the loudest) did not see. Causes: three fitted stretches had the narrator talking over them; the noise estimate and the engine's filters leaked the rumble into the top. The score now also reports an A-weighted third-octave error (`ear`, bands within 45 dB of the loudest after weighting).
 
 ### Method
 
@@ -183,7 +187,7 @@ python tools/pedal_noise_fit.py compare demo.wav direct.wav render.wav hard
 
 `--note 0` keeps the render free of notes. The other renders: medium, an 11-step CC64 ramp 480 frames apart from frame 24000 (`--from 0.55`); soft, 16 steps 1600 frames apart (`--from 0.99`); release, CC64 127 at 24000 and 0 at 480000 (`--from 9.99`).
 
-Partials come from the matrix pencil method in seven bands up to 2.1 kHz, three passes on what is left, a joint least-squares fit and stepwise pruning (`tools/pedal_noise_model.py`). No partial may decay slower than 1.5 times the whole sound, so none comes back after the stretch it was fitted on. The noise bands are what the partials leave. The distances are in `tools/pedal_noise_score.py`.
+Fitted stretches the narrator talks over (123.69, 126.44 and 130.48 s) are not used. Partials come from the matrix pencil method in seven bands up to 2.1 kHz, three passes on what is left, a joint least-squares fit and stepwise pruning (`tools/pedal_noise_model.py`). No partial may decay slower than 1.5 times the whole sound, so none comes back after the stretch it was fitted on. The noise bands give what the partials leave. The distances are in `tools/pedal_noise_score.py`.
 
 **Held out** (no fit sees them): hard press `demo` 261.262 s (equalised as the fitted one), medium `direct` 119.05 s, soft `demo` 279.956 s, release `direct` 118.39 s.
 
@@ -204,7 +208,15 @@ The medium and release plays overlap the sound before them, which raises their f
 
 ### Held-out plays: the fitted sound against a play it never saw
 
-Third-octave mean, mid / side, dB: hard 1.2 / 1.3, medium 1.7 / 2.2, soft 0.5 / 0.6, loud release 1.3 / 1.9, quiet release 5.9 / 2.6 (its floor is 5.7 / 1.4).
+| Sound | `ear` mean, mid / side, dB | Third-octave mean, mid / side, dB |
+|---|---|---|
+| Hard press | 1.8 / 2.8 | 1.1 / 2.1 |
+| Medium press | 3.0 / 2.0 | 2.8 / 2.3 |
+| Loud release | 1.9 / 1.8 | 1.9 / 2.0 |
+| Quiet release | 4.2 / 2.1 | 4.4 / 2.0 |
+| Soft press | 7.1 / 8.8 | 6.6 / 7.6 |
+
+The soft press exists only in the demo, whose hiss above 3.2 kHz the model now leaves out; that is most of its number.
 
 ### The clean stretches, engine against recording
 
@@ -212,16 +224,18 @@ The same event times as `direct`, one gain for everything, mid channel:
 
 | Time, s | Event | Level, recording / render, dB | Third-octave mean, dB |
 |---|---|---|---|
-| 117.89 | medium press | -42.8 / -46.3 | 2.9 |
-| 118.39 | quiet release | -38.4 / -36.2 | 5.4 |
-| 119.09 | medium press | -44.8 / -46.4 | 2.0 |
-| 119.58 | quiet release | -37.0 / -36.4 | 1.5 |
-| 148.87 | hard press (a softer one) | -34.1 / -29.3 | 3.4 |
-| 149.69 | loud release | -26.7 / -26.8 | 2.2 |
-| 150.58 | hard press | -27.8 / -29.3 | 1.7 |
-| 151.39 | loud release | -28.6 / -29.4 | 2.2 |
+| 117.89 | medium press | -42.8 / -43.0 | 0.9 |
+| 118.39 | quiet release | -38.4 / -36.6 | 3.9 |
+| 119.09 | medium press | -44.8 / -43.0 | 1.5 |
+| 119.58 | quiet release | -37.0 / -37.0 | 4.1 |
+| 148.87 | hard press (a softer one) | -34.1 / -30.7 | 2.0 |
+| 149.69 | loud release | -26.7 / -26.3 | 2.3 |
+| 150.58 | hard press | -27.8 / -30.8 | 4.2 |
+| 151.39 | loud release | -28.6 / -28.7 | 2.6 |
 
-**Inaudible it is not claimed to be.** What is left: the string ring above 400 Hz is partly noise where the recording has steady lines; the model has one strength of hard press (148.87 s is 5 dB softer); above 5 kHz the render sits some 20 dB over the recording, about 55 dB under the sound itself.
+Summed over these stretches the render is within 3.5 dB of the recording in each of 60-150, 150-400, 400-1500 and 1500-5000 Hz, and above 5 kHz both sit at the floor. The low beating follows the recording (40-200 Hz envelope correlation 0.79 to 0.99, one stretch 0.49).
+
+**Inaudible it is not claimed to be.** The model has one strength of hard press, and the string lines above 400 Hz are partly noise.
 
 ### After a release
 

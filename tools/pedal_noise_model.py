@@ -10,7 +10,8 @@ import numpy as np
 
 # Instants at which each noise band has a level, seconds.
 BREAKPOINTS = (0.0, 0.02, 0.06, 0.15, 0.4, 1.0, 3.0)
-BAND_CENTRES = tuple(round(1000 * 2 ** (k / 3), 1) for k in range(-13, 13))
+# Up to 3.2 kHz: above it the recording holds only its own floor.
+BAND_CENTRES = tuple(round(1000 * 2 ** (k / 3), 1) for k in range(-13, 6))
 # `(low Hz, high Hz, decimation at 44.1 kHz, poles)` of each analysis band.
 ANALYSIS_BANDS = (
     (30, 110, 64, 60),
@@ -154,52 +155,108 @@ def synth_partials(partials, rate: int, n: int) -> np.ndarray:
     return y * rise(rate, n)
 
 
-def third_octave(spectrum: np.ndarray, f: np.ndarray, hz: float) -> np.ndarray:
-    return spectrum * ((f >= hz * 2 ** (-1 / 6)) & (f < hz * 2 ** (1 / 6)))
+# The engine's noise filters, emulated here so that the fit matches what plays: `STAGES` equal
+# band-pass biquads of `STAGE_Q` per third octave (together a third octave), then a low pass on the
+# whole noise, because the recording falls off a cliff near 3 kHz that the bands alone smear.
+STAGES = 4
+STAGE_Q = 2.35
+LOWPASS_HZ = 2800.0
+LOWPASS_Q = (0.5176, 0.7071, 1.9319)
 
 
-def fit_noise(rest: np.ndarray, rate: int) -> list[tuple[float, tuple[float, ...]]]:
-    """`(centre Hz, RMS at each breakpoint)` of the noise in `rest`. Breakpoints past its end
-    carry on with the fall seen before it, at least `TAIL_DB_PER_S`."""
-    n = len(rest)
-    f = np.fft.rfftfreq(n, 1 / rate)
-    spectrum = np.fft.rfft(rest)
-    seconds = n / rate
-    bands = []
-    for hz in BAND_CENTRES:
-        y = np.fft.irfft(third_octave(spectrum, f, hz), n)
-        levels: list[float] = []
-        times: list[float] = []
-        for i, at in enumerate(BREAKPOINTS):
-            low = (BREAKPOINTS[i - 1] + at) / 2 if i else 0.0
-            high = (at + BREAKPOINTS[i + 1]) / 2 if i + 1 < len(BREAKPOINTS) else at + 1.0
-            a, b = int(low * rate), min(int(high * rate) + 1, n)
-            if at <= seconds and b - a > 10:
-                levels.append(float(np.sqrt(np.mean(y[a:b] ** 2))))
-                times.append(at)
-        while len(levels) < len(BREAKPOINTS):
-            at = BREAKPOINTS[len(levels)]
-            slope = TAIL_DB_PER_S
-            if len(levels) > 1:
-                seen = 20 * np.log10((levels[-1] + 1e-12) / (levels[-2] + 1e-12))
-                slope = min(seen / (times[-1] - times[-2]), TAIL_DB_PER_S)
-            levels.append(levels[-1] * 10 ** (slope * (at - times[-1]) / 20))
-            times.append(at)
-        bands.append((hz, tuple(levels)))
-    return bands
+def biquad(b, a, f: np.ndarray, rate: int) -> np.ndarray:
+    z = np.exp(-2j * np.pi * f / rate)
+    return (b[0] + b[1] * z + b[2] * z**2) / (a[0] + a[1] * z + a[2] * z**2)
+
+
+def band_response(hz: float, f: np.ndarray, rate: int) -> np.ndarray:
+    """The band filter at `f`, scaled so that unit white noise leaves it with unit RMS."""
+    w = 2 * np.pi * min(hz, 0.45 * rate) / rate
+    alpha = np.sin(w) / (2 * STAGE_Q)
+    b, a = (alpha, 0.0, -alpha), (1 + alpha, -2 * np.cos(w), 1 - alpha)
+    full = np.linspace(0, rate / 2, 1 << 15)
+    power = np.mean(np.abs(biquad(b, a, full, rate) ** STAGES) ** 2)
+    return biquad(b, a, f, rate) ** STAGES / np.sqrt(power)
+
+
+def lowpass_response(f: np.ndarray, rate: int) -> np.ndarray:
+    w = 2 * np.pi * LOWPASS_HZ / rate
+    out = np.ones(len(f), complex)
+    for q in LOWPASS_Q:
+        alpha = np.sin(w) / (2 * q)
+        low = (1 - np.cos(w)) / 2
+        out *= biquad((low, 2 * low, low), (1 + alpha, -2 * np.cos(w), 1 - alpha), f, rate)
+    return out
+
+
+def band_noise(hz: float, levels, rate: int, n: int, seed: int) -> np.ndarray:
+    """One band as the engine makes it: white noise times the envelope, filtered."""
+    t = np.arange(n) / rate
+    envelope = 10 ** (np.interp(t, BREAKPOINTS, 20 * np.log10(np.array(levels) + 1e-12)) / 20)
+    white = np.random.default_rng(seed).standard_normal(n) * envelope
+    size = 2 * n
+    f = np.fft.rfftfreq(size, 1 / rate)
+    response = band_response(hz, f, rate) * lowpass_response(f, rate)
+    return np.fft.irfft(np.fft.rfft(white, size) * response, size)[:n]
 
 
 def synth_noise(bands, rate: int, n: int, seed: int = 1) -> np.ndarray:
-    rng = np.random.default_rng(seed)
-    f = np.fft.rfftfreq(n, 1 / rate)
-    t = np.arange(n) / rate
     y = np.zeros(n)
-    for hz, levels in bands:
-        white = np.fft.irfft(third_octave(np.fft.rfft(rng.standard_normal(n)), f, hz), n)
-        white /= np.sqrt(np.mean(white**2)) + 1e-20
-        level_db = np.interp(t, BREAKPOINTS, 20 * np.log10(np.array(levels) + 1e-12))
-        y += white * 10 ** (level_db / 20)
+    for i, (hz, levels) in enumerate(bands):
+        y += band_noise(hz, levels, rate, n, seed * 100 + i)
     return y
+
+
+def breakpoint_powers(x: np.ndarray, rate: int, size: int = 2048) -> np.ndarray:
+    """Power of each third octave (bands x breakpoints) in a Hann window at each breakpoint that
+    falls inside `x`."""
+    f = np.fft.rfftfreq(size, 1 / rate)
+    masks = np.array([(f >= hz * 2 ** (-1 / 6)) & (f < hz * 2 ** (1 / 6)) for hz in BAND_CENTRES])
+    window = np.hanning(size)
+    columns = []
+    for at in BREAKPOINTS:
+        if at * rate >= len(x) - size // 4:
+            break
+        start = min(max(int(at * rate) - size // 4, 0), max(len(x) - size, 0))
+        part = x[start : start + size]
+        part = np.pad(part, (0, size - len(part)))
+        power = np.abs(np.fft.rfft(part * window)) ** 2
+        columns.append(masks @ power)
+    return np.array(columns).T
+
+
+def fit_noise(
+    target: np.ndarray, partials: np.ndarray, rate: int, rounds: int = 12
+) -> list[tuple[float, tuple[float, ...]]]:
+    """`(centre Hz, RMS at each breakpoint)` of the noise that, on top of `partials`, gives
+    `target` its power in every third octave and instant. Corrected in rounds through the same
+    filters the engine uses. Breakpoints past the end carry on falling, at least `TAIL_DB_PER_S`."""
+    n = len(target)
+    wanted = breakpoint_powers(target, rate)
+    missing = np.maximum(wanted - breakpoint_powers(partials, rate), 0.0)
+    # What lies 70 dB under the sound's strongest band is the recording's floor, not the sound.
+    missing[wanted < wanted.max() * 1e-7] = 0.0
+    seen = wanted.shape[1]
+    rms = np.sqrt(np.mean(target**2))
+    levels = np.full((len(BAND_CENTRES), seen), rms * 0.05)
+    for _ in range(rounds):
+        bands = [(hz, tuple(_extend(v))) for hz, v in zip(BAND_CENTRES, levels)]
+        made = breakpoint_powers(synth_noise(bands, rate, n, seed=2), rate)
+        levels *= np.clip(np.sqrt(missing / (made + 1e-30)), 0.2, 3.0) ** 0.8
+        levels = np.minimum(levels, 2 * rms)
+    return [(hz, tuple(float(x) for x in _extend(v))) for hz, v in zip(BAND_CENTRES, levels)]
+
+
+def _extend(seen: np.ndarray) -> list[float]:
+    levels = [float(v) for v in seen]
+    while len(levels) < len(BREAKPOINTS):
+        i = len(levels)
+        slope = TAIL_DB_PER_S
+        if i > 1:
+            fall = 20 * np.log10((levels[-1] + 1e-12) / (levels[-2] + 1e-12))
+            slope = min(fall / (BREAKPOINTS[i - 1] - BREAKPOINTS[i - 2]), TAIL_DB_PER_S)
+        levels.append(levels[-1] * 10 ** (slope * (BREAKPOINTS[i] - BREAKPOINTS[i - 1]) / 20))
+    return levels
 
 
 def numbers(partials, bands) -> int:

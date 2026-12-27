@@ -5,7 +5,7 @@ use super::super::noise::Rng;
 
 /// Room for the largest table sound.
 pub(super) const MAX_PARTIALS: usize = 160;
-pub(super) const MAX_BANDS: usize = 26;
+pub(super) const MAX_BANDS: usize = 19;
 /// Instants at which a noise band has its levels.
 pub(super) const POINTS: usize = 7;
 
@@ -23,8 +23,49 @@ pub(super) fn decay(t60_s: f32, sample_rate: f32) -> f32 {
     (-6.907_755 / (t60_s * sample_rate)).exp()
 }
 
-/// Q of each of the two band-pass stages of a noise band: together they pass a third octave.
-const STAGE_Q: f32 = 2.78;
+/// Band-pass stages of a noise band and the Q of each: together they pass a third octave.
+/// EMPIRICAL: the filters `tools/pedal_noise_model.py` fits the band levels through.
+const STAGES: usize = 4;
+const STAGE_Q: f32 = 2.35;
+
+/// Low pass over a voice's noise: sixth order Butterworth. EMPIRICAL: the recording falls about
+/// 30 dB from 2.5 to 4 kHz, which the bands alone smear into hiss.
+const LOWPASS_HZ: f32 = 2800.0;
+const LOWPASS_Q: [f32; 3] = [0.5176, std::f32::consts::FRAC_1_SQRT_2, 1.9319];
+
+/// One low-pass biquad.
+#[derive(Debug, Clone, Copy, Default)]
+struct Low {
+    b0: f32,
+    a1: f32,
+    a2: f32,
+    s: [f32; 2],
+}
+
+impl Low {
+    fn new(q: f32, sample_rate: f32) -> Self {
+        let w = std::f32::consts::TAU * LOWPASS_HZ.min(0.45 * sample_rate) / sample_rate;
+        let alpha = w.sin() / (2.0 * q);
+        let a0 = 1.0 + alpha;
+        Self {
+            b0: (1.0 - w.cos()) / (2.0 * a0),
+            a1: -2.0 * w.cos() / a0,
+            a2: (1.0 - alpha) / a0,
+            s: [0.0; 2],
+        }
+    }
+
+    #[inline]
+    fn process(&mut self, x: f32) -> f32 {
+        let y = self.b0 * x + self.s[0];
+        self.s[0] = self.s[1] + 2.0 * self.b0 * x - self.a1 * y;
+        self.s[1] = self.b0 * x - self.a2 * y;
+        if self.s[0].abs() < 1e-20 {
+            self.s = [0.0; 2];
+        }
+        y
+    }
+}
 
 /// The partials of a strike rise over this long (raised cosine), as in the fit: they start mid
 /// swing and would click.
@@ -65,13 +106,13 @@ impl Partial {
     }
 }
 
-/// Two equal band-pass biquads (0 dB at the centre).
+/// Equal band-pass biquads (0 dB at the centre).
 #[derive(Debug, Clone, Copy, Default)]
 struct Pass {
     b0: f32,
     a1: f32,
     a2: f32,
-    s: [[f32; 2]; 2],
+    s: [[f32; 2]; STAGES],
 }
 
 impl Pass {
@@ -83,7 +124,7 @@ impl Pass {
             b0: alpha / a0,
             a1: -2.0 * w.cos() / a0,
             a2: (1.0 - alpha) / a0,
-            s: [[0.0; 2]; 2],
+            s: [[0.0; 2]; STAGES],
         }
     }
 
@@ -128,6 +169,9 @@ pub(super) struct Voice {
     partial_count: usize,
     bands: [Band; MAX_BANDS],
     band_count: usize,
+    low: [Low; 3],
+    /// Samples the low pass still rings after the last band ended.
+    low_tail: u32,
     /// Sample at which each segment of the noise envelopes ends.
     ends: [u32; POINTS - 1],
     age: u32,
@@ -185,6 +229,8 @@ impl Voice {
             partial_count: sound.partials.len().min(MAX_PARTIALS),
             bands,
             band_count: sound.bands.len().min(MAX_BANDS),
+            low: LOWPASS_Q.map(|q| Low::new(q, sample_rate)),
+            low_tail: 0,
             ends,
             age: 0,
             segment: 0,
@@ -210,8 +256,11 @@ impl Voice {
             p.y2 = 0.0;
         }
         for b in &mut self.bands {
-            b.pass.s = [[0.0; 2]; 2];
+            b.pass.s = [[0.0; 2]; STAGES];
             b.level = 0.0;
+        }
+        for low in &mut self.low {
+            low.s = [0.0; 2];
         }
         self.awake = false;
     }
@@ -279,18 +328,26 @@ impl Voice {
             self.segment += 1;
         }
         self.age = self.age.saturating_add(1);
+        let mut noise = 0.0f32;
         for b in &mut self.bands[..self.band_count] {
             if b.level > 0.0 {
                 let white = b.rng.bipolar() * noise_scale;
-                y += b.pass.process(white * b.feed * b.level);
+                noise += b.pass.process(white * b.feed * b.level);
                 b.level *= b.step[self.segment] * self.damping;
                 if b.level < 1e-7 {
                     b.level = 0.0;
                 } else {
                     ringing = true;
+                    self.low_tail = 2048;
                 }
             }
         }
+        for low in &mut self.low {
+            noise = low.process(noise);
+        }
+        y += noise;
+        ringing |= self.low_tail > 0;
+        self.low_tail = self.low_tail.saturating_sub(1);
         self.awake = ringing;
         y
     }
