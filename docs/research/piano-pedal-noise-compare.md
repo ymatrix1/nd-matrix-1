@@ -161,7 +161,7 @@ All numbers are **EMPIRICAL**.
 | 290.3 | Release over 0.25 s or more | Nothing | release law |
 
 - The soft sound's lines (130, 261, 276 Hz) are the strongest in the foot presses of the phone video, so those hold it too.
-- A forum user report says all pianos share **two** pedal sounds ([piano-pedal-noise-resonance](piano-pedal-noise-resonance.md), topic 26511). This fit plays three. Best cross-correlation over plus or minus 12 semitones: two hard thuds 0.88, thud and release 0.65 (at +8.4 semitones), thud and soft 0.26, soft and release 0.28. So the soft sound reads as another recording than the thud; whether the release is one of the two, played at another pitch, is **not decided**.
+- A forum user report says all pianos share **two** pedal sounds ([piano-pedal-noise-resonance](piano-pedal-noise-resonance.md), topic 26511). This fit plays three, and a fourth is heard below. Best cross-correlation over plus or minus 12 semitones: two hard thuds 0.88, thud and release 0.65 (at +8.4 semitones), thud and soft 0.26, soft and release 0.28. So the soft sound reads as another recording than the thud; whether the release is one of the two, played at another pitch, is **not decided**.
 - The narration is mono, so it cancels in `(L - R) / 2`. The windows fitted have no narration.
 
 ### Method
@@ -190,6 +190,21 @@ Envelopes follow within about 6 dB, within 3 dB at most points. Largest misses: 
 
 Levels against a velocity-80 D3 F3 A3 chord in the model: hard press peak -0.2 dB and 300 ms RMS -14.2 dB (phone video -2.0 and -12.6), soft press about 26 dB under the hard one, release about 8 dB under.
 
+### Check against a second video (not used for the fit)
+
+Audio of a second Triple Pedal 2 video, 110 to 160 s, resampled to 44.1 kHz. Only the audio was available, so pedal positions are not known. Events were matched by normalised cross-correlation of the waveform (35 to 3000 Hz) against the fitted windows of the first demo, then the model's renders were scored against them, level matched.
+
+| Events, s | Matches | Correlation, mid | Model render: third-octave error, mid / side, dB |
+|---|---|---|---|
+| 118.4, 119.6, 126.4, 138.2 | release | 0.96 (138.2: 0.49, under speech) | 3.1 to 4.1 / 5.2 to 5.3 (first three) |
+| 130.5, 148.9, 150.6 | hard press | 0.89 to 0.93 | 3.6 to 5.0 / 4.6 to 6.0 |
+| 117.9, 119.1, 123.7 | none of the three | 0.95 to 0.98 among themselves | not modelled |
+
+- The same recordings play on another instrument and upload, so the hard press and the release are not artefacts of one video.
+- Both also play at lower levels here (up to about 8 dB apart between events), so pedal speed likely scales them in steps this model does not have.
+- The unmatched events are a **fourth sound**: partials 66, 75, 82, 93, 105 Hz, about 10 dB under the release that follows it by half a second. It reads as another quiet press (ASSUMED). It is not modelled: without the picture, the pedal speed that plays it is not known.
+- The soft press of the first demo does not occur in the stretch checked.
+
 ### Limits
 
 - The demo's audio is a compressed upload; its editor may have applied gain or limiting. A caption says 6 dB of gain was added to the pedal noise, which keeps the ratios between the pedal sounds.
@@ -206,4 +221,5 @@ Levels against a velocity-80 D3 F3 A3 chord in the model: hard press peak -0.2 d
 ### Follow-ups
 
 1. The owner compares the listening render and chooses.
-2. A line recording of the owner's Stage 4 (a chord at a known velocity, slow and fast presses and releases, no speech) would replace the guesses above. The `.npdl` file itself would settle how many sounds there are.
+2. The picture of the second video from 2:00 to 2:40 would place the fourth sound and the in-between levels on a pedal speed.
+3. A line recording of the owner's Stage 4 (a chord at a known velocity, slow and fast presses and releases, no speech) would replace the guesses above. The `.npdl` file itself would settle how many sounds there are.

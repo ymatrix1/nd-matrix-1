@@ -13,6 +13,7 @@ Links only: no usernames, post text or attachments. Never commit the files or an
 | `IMG_0158.mov` | Attachment `id=17768` of the forum thread <https://www.norduserforum.com/viewtopic.php?t=24421> ("Nord Stage 4 - Pedal Noise"), link `https://www.norduserforum.com/download/file.php?id=17768`, downloaded by the owner in a browser | 48,994,337 | `1bd136fc0860a461b4c4a107562d4bb59e9c20216e8299a9c29bfc7f45c79a3a` | 25.8 s, H.264 1080p, AAC mono 44.1 kHz |
 | `audio.m4a` (Triple Pedal 2 demo, audio) | <https://www.youtube.com/watch?v=NHSKScLaIco>, fetched on the owner's PC with the owner's approval | 7,530,145 | `7ba553b90dc9bdad6938cd08099021ec94494e10395b9ecd127adf89ecb19029` | AAC stereo 44.1 kHz, 465.5 s |
 | `video.webm` (same demo, picture) | The same link | 14,925,623 | `12701cede96e4b3e78b0874bbe7d3594174888a5ecca2d106112f274e8e56f17` | 640x360; only the pedal meter is read from it |
+| `audio.webm` (second Triple Pedal 2 video, audio; pedal noise from 2:04) | <https://www.youtube.com/watch?v=SJROyyBeUI0>, fetched on the owner's PC; link from the owner | 13,187,399 | `b9d2fc764f0b7c1005672e0bb892a6921d0a1c4a4e3541524a0d94f9783fca16` | Opus stereo 48 kHz, 822.3 s |
 | `French4.mp3` | Demo on <https://www.nordkeyboards.com/sounds/piano-library/french-harpsichord-1d/> | 1,341,566 | `cd1a235ae2e7be3ab55593c97aebf7d8f76aaa7e179770e39050c866bb395e44` | MP3, 33.4 s |
 | `Clav_Key_Off.mp3` | Attachment in <https://www.norduserforum.com/viewtopic.php?t=5278> (Nord Stage 2, Italian harpsichord key-off layered with Clavinet) | 728,361 | `ff9f0b80b42f0749dfd8544946fc2dc24ffebdc1126d3595cdc7c4052473857a` | MP3, 36.3 s |
 
@@ -68,7 +69,6 @@ With an instant CC64 jump instead of the ramp the default press is -7 to -5 dB a
 
 | Link | Subject | State |
 |---|---|---|
-| <https://www.youtube.com/watch?v=SJROyyBeUI0> | Stage 4 Triple Pedal 2 (title only) | Not opened |
 | <https://www.youtube.com/watch?v=G2PasWd3o-k> | Stage 2 EX string resonance and pedal noise | Not opened |
 | <https://www.norduserforum.com/viewtopic.php?t=24520> | Which pedals give pedal noise | Not opened |
 | <https://www.norduserforum.com/viewtopic.php?t=14012&start=30> | Sustain pedal with pedal noise | Not opened |
