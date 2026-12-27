@@ -12,7 +12,7 @@
 //!   position is `128 knob / 127` (clipped at `127.999`): within one table index of the engine default
 //!   `TablePos::from_resonance` (`127 r`). The earlier span `33.25` was the transient at pass 59
 //!   (`128 (1 - 0.995^60)`), not the steady state (`docs/research/synth-filter-links.md` s2).
-//! * **One nominal cutoff for every type (VERIFIED, derived).** The ARM cutoff word is type
+//! * **One nominal cutoff for every type (EMPIRICAL, derived from captures; no test compares it).** The ARM cutoff word is type
 //!   independent and every stage of the family takes the same coefficient `R` with the nominal
 //!   cutoff `atan(R) / pi` cycles per sample (`docs/research/synth-filter-type-corners.md`), so
 //!   there is no per-type cutoff factor; the shape differences between the types live in the

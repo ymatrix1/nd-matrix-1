@@ -161,8 +161,10 @@ impl FmVoice {
         let mut v = Self::new(ty)?;
         v.table = fm_table_for(ty, a4, a8)?;
         // VERIFIED: the strip apply `0xC01CE7D8` writes the wave ratio `Sc` of the table
-        // generator to `DM(0xC1599)` = `arm[0]` and changes no other stage word (ARM harness, all
-        // 5 x 86 waves, 2 ulp; LLE on four programs; `docs/research/fm-banks-1-2.md` s11).
+        // generator to `DM(0xC1599)` = `arm[0]` (test
+        // `a_selected_wave_writes_the_ratio_word_of_the_arm_capture`). EMPIRICAL (recorded ARM and
+        // LLE runs, no test): for all 5 x 86 waves it is within 2 ulp and apart from the table and
+        // note phase words no other word changes (`docs/research/fm-banks-1-2.md` s11).
         v.inp.arm[0] = scale(a4, a8);
         Some(v)
     }
@@ -308,5 +310,53 @@ mod tests {
             let want = u32::from_str_radix(word, 16).unwrap();
             assert_eq!(v.inp.arm[0].to_bits(), want, "category {category}");
         }
+    }
+    /// `P[index]` of a strip type under Unison 0 in the ARM capture.
+    fn p_word(ty: u8, index: i32) -> Option<u32> {
+        let csv = include_str!("../../../../../docs/research/data/synth-p-words.csv");
+        let head = format!("{ty},0,0,");
+        csv.lines()
+            .filter(|l| l.starts_with(&head))
+            .find(|l| l.split(',').nth(4).and_then(|p| p.parse().ok()) == Some(index))
+            .and_then(|l| u32::from_str_radix(&l.split(',').nth(5)?[2..], 16).ok())
+    }
+
+    #[test]
+    fn stage_inputs_equal_the_words_of_the_arm_capture() {
+        for ty in 49..=53u8 {
+            let inp = inputs_for(ty).expect("captured type");
+            let got = (inp.ratio.iter().flatten().enumerate())
+                .map(|(k, v)| (-32 + k as i32, v))
+                .chain(
+                    inp.weights
+                        .iter()
+                        .enumerate()
+                        .map(|(k, v)| (-16 + k as i32, v)),
+                )
+                .chain(inp.gain.iter().enumerate().map(|(k, v)| (16 + k as i32, v)))
+                .chain(
+                    inp.arm
+                        .iter()
+                        .enumerate()
+                        .map(|(k, v)| (ARM_FIRST + k as i32, v)),
+                );
+            for (index, v) in got {
+                let want = p_word(ty, index).unwrap_or(0);
+                assert_eq!(v.to_bits(), want, "type {ty} P[{index}]");
+            }
+        }
+    }
+
+    /// The pitch table of the image: two entries a semitone, MIDI 60 at `DM(0xB069B)`.
+    #[test]
+    fn pitch_term_equals_the_pitch_table_of_the_image() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for k in -24..=24i32 {
+                let want = m.dmf((0xB069B + k) as u32);
+                let got = pitch_term(60.0 + k as f32 / 2.0);
+                assert!((got / want - 1.0).abs() < 2e-6, "{k}: {got} {want}");
+            }
+        });
     }
 }

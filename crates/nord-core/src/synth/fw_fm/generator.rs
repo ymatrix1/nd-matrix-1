@@ -3,8 +3,8 @@
 //! Ported from the listing `0xC01CB0DC .. 0xC01CBF38` of the strip apply `0xC01CE7D8`
 //! (`docs/research/fm-banks-1-2.md` s8, `tools/synth_fm_generator.py`): VERIFIED bit exact against
 //! the ARM harness on 30 of 30 variants (5 types x `a4` in {0, 1} x `a8` in {0x20000, 0x80000,
-//! 0x180000}, 10,830 words, max 0 ulp in Python; this port within 1 ulp, measured by the golden
-//! test). Three curves of 129 floats are built per index `j` with `s = -132 + 2 j`:
+//! 0x180000}, 10,830 words, max 0 ulp in Python; this port within 1 ulp). The golden test holds 15
+//! of the 30 variants; all 30 were last captured and compared on the rebase of this file (0 ulp). Three curves of 129 floats are built per index `j` with `s = -132 + 2 j`:
 //!
 //! ```text
 //! Sc = float(a8) 1.2014794e-7 127              (a4 = 0)      = 2^((((a8 + 0x8000) >> 16) - 12) / 12)  (a4 != 0)

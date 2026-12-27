@@ -117,4 +117,14 @@ mod tests {
         }
         assert_eq!(captured(0, 16), ONE_VOICE_LEVEL);
     }
+    #[test]
+    fn detune_ratios_equal_the_arm_capture() {
+        for u in 1..4u8 {
+            let words = WaveWords::for_unison(u);
+            for (k, r) in words.ratios.iter().flatten().enumerate() {
+                let want = captured(u, -32 + k as i32);
+                assert_eq!(r.to_bits(), want.to_bits(), "unison {u} word {k}");
+            }
+        }
+    }
 }
