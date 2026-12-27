@@ -40,6 +40,8 @@ DIRECT = {
     # The louder, more open of the two: averaging them dulled it.
     "hard": [(150.58, 0.65)],
     "medium": [(117.86, 0.48)],
+    # A lighter fast press: quieter than "hard" and without its ring at 266 Hz.
+    "firm": [(148.87, 0.75)],
     "release": [(119.57, 0.42)],
     # The far louder release that follows a slammed pedal.
     "slam": [(151.39, 1.8)],
@@ -60,7 +62,7 @@ PAIRS = {
     "release": (("direct", 119.57, 0.42), ("direct", 118.39, 0.42)),
     "slam": (("direct", 151.39, 0.85), ("direct", 149.685, 0.85)),
 }
-EVENTS = ("hard", "medium", "soft", "release", "slam")
+EVENTS = ("hard", "medium", "soft", "release", "slam", "firm")
 # `(partials, mid and side)` of every sound.
 SIZES = {"mid": 160, "side": 80}
 
@@ -183,7 +185,7 @@ def targets(demo, direct, rate: int) -> dict[str, dict[str, np.ndarray]]:
     gains = hard_tone(demo, direct, rate)
     hard = clip_at_onset(demo, rate, *DEMO["hard"])
     out = {"hard": {k: equalise(v, rate, gains[k]) for k, v in hard.items()}}
-    for event in ("medium", "release", "slam"):
+    for event in ("medium", "release", "slam", "firm"):
         out[event] = average([clip_at_onset(direct, rate, *e) for e in DIRECT[event]], rate)
     # The soft press is only in the demo.
     soft = clip_at_onset(demo, rate, *DEMO["soft"])
@@ -302,8 +304,9 @@ def cmd_fit(args) -> None:
             print(f"{event} {channel}: {model.numbers(partials, bands)} numbers")
         fitted = stereo(made)
         print(line(f"{event}: model on its target", score(stereo(every[event]), fitted, rate)))
-        held = real_play(demo, direct, rate, HELD[event], event == "hard")
-        print(line(f"{event}: model on the held play", score(held, fitted, rate)))
+        if event in HELD:
+            held = real_play(demo, direct, rate, HELD[event], event == "hard")
+            print(line(f"{event}: model on the held play", score(held, fitted, rate)))
     if args.rust:
         with open(args.rust, "w", encoding="utf-8") as f:
             f.write(rust_table(tables))
@@ -357,7 +360,7 @@ def main(argv=None) -> None:
     cmp_.add_argument("demo")
     cmp_.add_argument("direct")
     cmp_.add_argument("render")
-    cmp_.add_argument("event", choices=list(EVENTS))
+    cmp_.add_argument("event", choices=list(HELD))
     cmp_.add_argument("--from", dest="start", type=float, default=0.0)
     args = ap.parse_args(argv)
     {"fit": cmd_fit, "floor": cmd_floor, "compare": cmd_compare}[args.cmd](args)

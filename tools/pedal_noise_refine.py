@@ -200,8 +200,9 @@ def main(argv=None) -> None:
             made[channel] = model.synth_partials(partials, rate, n) + model.synth_noise(
                 bands, rate, n, seed=2
             )
-        held = fit.real_play(demo, direct, rate, fit.HELD[event], event == "hard")
-        print(line(f"{event}: refined on the held play", score(held, fit.stereo(made), rate)))
+        if event in fit.HELD:
+            held = fit.real_play(demo, direct, rate, fit.HELD[event], event == "hard")
+            print(line(f"{event}: refined on the held play", score(held, fit.stereo(made), rate)))
     with open(args.table, "w", encoding="utf-8") as f:
         f.write(fit.rust_table(table))
 

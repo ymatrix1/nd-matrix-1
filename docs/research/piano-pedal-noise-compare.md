@@ -155,6 +155,7 @@ All numbers are **EMPIRICAL**.
 | Sound | Seen or heard | Fitted from |
 |---|---|---|
 | Hard press | `demo` 261.2, 265.4, 284.4 s (meter jumps to full within one frame); `direct` 130.5, 148.9, 150.6 s | tone and level `direct`, tail `demo` equalised to `direct` |
+| Firm press | `direct` 148.9 s: a lighter fast press, without the ring at 266 Hz of the hard one | `direct` |
 | Medium press | `direct` 117.9, 119.1, 123.7 s, each about half a second before a release | `direct` |
 | Soft press | `demo` 273.0, 280.0, 289.2 s (slow press, 0.45 to 1.9 s, heard when the pedal arrives) | `demo` |
 | Release | `demo` 263.9, 268.5, 286.6 s (80 ms or less); `direct` 118.4, 119.6, 126.4 s | `direct` |
@@ -227,18 +228,18 @@ The same event times as `direct`, one gain for everything, mid channel:
 
 | Time, s | Event | Level, recording / render, dB | Third-octave mean, dB |
 |---|---|---|---|
-| 117.89 | medium press | -42.8 / -43.8 | 1.3 |
-| 118.39 | quiet release | -38.4 / -37.3 | 3.8 |
-| 119.09 | medium press | -44.8 / -43.8 | 0.9 |
-| 119.58 | quiet release | -37.0 / -37.8 | 3.6 |
-| 148.87 | hard press (a softer one, simulated with a 54 ms travel) | -34.1 / -31.4 | 1.8 |
-| 149.69 | loud release | -26.7 / -26.8 | 1.5 |
-| 150.58 | hard press | -27.8 / -28.4 | 1.5 |
-| 151.39 | loud release | -28.6 / -29.0 | 3.2 |
+| 117.89 | medium press | -42.8 / -43.5 | 1.0 |
+| 118.39 | quiet release | -38.4 / -36.9 | 4.1 |
+| 119.09 | medium press | -44.8 / -43.4 | 1.0 |
+| 119.58 | quiet release | -37.0 / -37.4 | 3.5 |
+| 148.87 | firm press (fitted on this take) | -34.1 / -34.7 | 0.7 |
+| 149.69 | loud release | -26.7 / -26.5 | 1.4 |
+| 150.58 | hard press | -27.8 / -28.2 | 1.3 |
+| 151.39 | loud release | -28.6 / -28.6 | 2.9 |
 
-Summed over these stretches the render is within 4 dB of the recording in each of 60-150, 150-400, 400-1500 and 1500-5000 Hz; below 60 Hz the two hard presses have up to 6 dB too much. Above 5 kHz both sit at the floor.
+The pedal moves of this comparison are 90 ms (medium), 55 ms (firm), a jump (hard and loud release) and 40 ms (quiet release), each ending at the event time.
 
-**The hard press takes its tone from the more open take.** The owner heard the second hard press as "drier" than the recording. The two hard takes of `direct` differ: at 800 to 1600 Hz the render was 7 to 8 dB under the take at 150.58 s and about 5 dB over the one at 148.87 s, because the fit averaged them. It now uses 150.58 s only; in that band it is within 3 dB.
+**The hard press takes its tone from the more open take.** The owner heard the second hard press as "drier" than the recording. The two hard takes of `direct` differ: at 800 to 1600 Hz the render was 7 to 8 dB under the take at 150.58 s and about 5 dB over the one at 148.87 s, because the fit averaged them. The hard press now uses 150.58 s only, and 148.87 s is the firm press.
 
 **Inaudible it is not claimed to be.** The model has one strength of hard press, and the string lines above 400 Hz are partly noise.
 

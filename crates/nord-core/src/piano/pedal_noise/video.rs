@@ -1,5 +1,5 @@
-//! The damper pedal of the video voicing: five sounds of [`table`] (a hard, a medium and a soft
-//! press, a quiet and a loud release), chosen by how fast the pedal moved.
+//! The damper pedal of the video voicing: six sounds of [`table`] (a hard, a firm, a medium and
+//! a soft press, a quiet and a loud release), chosen by how fast the pedal moved.
 //!
 //! EMPIRICAL: derived with `tools/pedal_noise_fit.py` from the audio of two Stage 4 Triple Pedal 2
 //! videos that play the same samples. The one with the pedal meter on screen tells the sounds
@@ -24,12 +24,13 @@ use voice::{decay, Sound, Voice};
 /// 300 ms RMS is about 1.5 dB under the video's.
 const VIDEO_LEVEL: f32 = 0.18;
 
-/// Press travel up to which the hard sound plays alone, at which the medium one does, and from
-/// which the soft one does, with a crossfade between neighbours. EMPIRICAL ends: the meter video's
+/// Press travel up to which the hard sound plays alone, at which the firm and the medium one do,
+/// and from which the soft one does, with a crossfade between neighbours. EMPIRICAL ends: the meter video's
 /// loud presses take under one video frame (33 ms) and a foot press of the phone video, about
-/// 0.15 s, gives the soft sound's lines (130, 261, 276 Hz). ASSUMED: the travel of the medium
-/// sound, heard in a video that does not show the pedal.
+/// 0.15 s, gives the soft sound's lines (130, 261, 276 Hz). ASSUMED: the travels of the firm and
+/// medium sounds, heard in a video that does not show the pedal.
 const HARD_PRESS_S: f32 = 0.033;
+const FIRM_PRESS_S: f32 = 0.055;
 const MEDIUM_PRESS_S: f32 = 0.09;
 const SOFT_PRESS_S: f32 = 0.15;
 
@@ -50,12 +51,18 @@ const QUIET_RELEASE_S: f32 = 0.02;
 /// under 1.2 s).
 const DAMPED_T60_S: f32 = 2.5;
 
-/// Gains of the hard, medium and soft sound for a press that travelled `travel_s` seconds.
-fn press_gains(travel_s: f32) -> [f32; 3] {
+/// Gains of the hard, firm, medium and soft sound for a press that travelled `travel_s` seconds.
+fn press_gains(travel_s: f32) -> [f32; 4] {
     let share = |from: f32, to: f32| ((travel_s - from) / (to - from)).clamp(0.0, 1.0);
-    let past_hard = share(HARD_PRESS_S, MEDIUM_PRESS_S);
+    let past_hard = share(HARD_PRESS_S, FIRM_PRESS_S);
+    let past_firm = share(FIRM_PRESS_S, MEDIUM_PRESS_S);
     let past_medium = share(MEDIUM_PRESS_S, SOFT_PRESS_S);
-    [1.0 - past_hard, past_hard - past_medium, past_medium]
+    [
+        1.0 - past_hard,
+        past_hard - past_firm,
+        past_firm - past_medium,
+        past_medium,
+    ]
 }
 
 /// Gain of a release that travelled `travel_s` seconds.
@@ -75,8 +82,10 @@ const SOFT: usize = 2;
 const RELEASE: usize = 3;
 /// The loud release of a slammed pedal.
 const SLAM: usize = 4;
+/// A lighter fast press than [`HARD`].
+const FIRM: usize = 5;
 /// The sounds a press plays.
-const PRESSES: [usize; 3] = [HARD, MEDIUM, SOFT];
+const PRESSES: [usize; 4] = [HARD, FIRM, MEDIUM, SOFT];
 
 /// State of the video voicing's damper pedal.
 #[derive(Debug, Clone)]
@@ -95,6 +104,7 @@ impl Video {
             [&table::SOFT_MID, &table::SOFT_SIDE],
             [&table::RELEASE_MID, &table::RELEASE_SIDE],
             [&table::SLAM_MID, &table::SLAM_SIDE],
+            [&table::FIRM_MID, &table::FIRM_SIDE],
         ];
         let voices = (0..sounds.len())
             .map(|event| {
@@ -190,17 +200,19 @@ mod tests {
     fn a_slow_press_is_another_far_quieter_sound() {
         let under = 20.0 * (peak(&pressed(1.0)) / peak(&pressed(0.0))).log10();
         assert!((-38.0..-18.0).contains(&under), "{under}");
-        assert_eq!(press_gains(0.0), [1.0, 0.0, 0.0]);
-        assert_eq!(press_gains(MEDIUM_PRESS_S), [0.0, 1.0, 0.0]);
-        assert_eq!(press_gains(0.2), [0.0, 0.0, 1.0]);
-        let [hard, medium, soft] = press_gains(0.06);
-        assert!(hard > 0.0 && medium > 0.0 && soft == 0.0);
+        assert_eq!(press_gains(0.0), [1.0, 0.0, 0.0, 0.0]);
+        assert_eq!(press_gains(FIRM_PRESS_S), [0.0, 1.0, 0.0, 0.0]);
+        assert_eq!(press_gains(MEDIUM_PRESS_S), [0.0, 0.0, 1.0, 0.0]);
+        assert_eq!(press_gains(0.2), [0.0, 0.0, 0.0, 1.0]);
+        let [hard, firm, medium, soft] = press_gains(0.06);
+        assert!(hard == 0.0 && firm > 0.0 && medium > 0.0 && soft == 0.0);
     }
 
     #[test]
     fn a_medium_press_sits_between_the_hard_and_the_soft_one() {
         let level = |travel| peak(&pressed(travel));
-        assert!(level(0.0) > level(MEDIUM_PRESS_S));
+        assert!(level(0.0) > level(FIRM_PRESS_S));
+        assert!(level(FIRM_PRESS_S) > level(MEDIUM_PRESS_S));
         assert!(level(MEDIUM_PRESS_S) > level(1.0));
     }
 
@@ -297,6 +309,8 @@ mod tests {
             &table::RELEASE_SIDE,
             &table::SLAM_MID,
             &table::SLAM_SIDE,
+            &table::FIRM_MID,
+            &table::FIRM_SIDE,
         ] {
             assert!(sound.partials.len() <= voice::MAX_PARTIALS);
             assert!(sound.bands.len() <= voice::MAX_BANDS);
