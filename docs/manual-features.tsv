@@ -3,25 +3,25 @@
 # pages without behaviour: 1 4 5 6 70 71 72 73 74 75 76
 id	page	section	behaviour	status	evidence	note
 M02-01	2	Safety	Electrical safety, placement, power plug and care instructions	hardware		
-M03-01	3	Resources	Nord Piano and Sample Library sounds can be loaded to replace instrument sounds	partial	crates/nord-gui/src/library/loaders.rs	The app loads .npno/.nsmp4/.ns4b files for playing; it does not replace sounds inside an instrument image from the UI
-M03-02	3	Resources	Sound Manager: backup, transfer and organise sounds	partial	crates/nord-manager/Cargo.toml	Separate nord-manager crate, not part of the app UI; PR #1811 adds sound memory/folder view
+M03-01	3	Resources	Nord Piano and Sample Library sounds can be loaded to replace instrument sounds	partial	crates/nord-gui/src/library/loaders.rs	A loaded .npno or .nsmp4 file replaces the sound of a layer for playing; nothing replaces a sound in instrument memory or in a backup
+M03-02	3	Resources	Sound Manager: backup, transfer and organise sounds	partial	crates/nord-manager/src/plan.rs	nord-manager moves programs (with their sounds) between backups and the Library tab reports memory and duplicates; no sound add or remove and no transfer to an instrument
 M03-03	3	Resources	Sample Editor: create custom sample instruments (drag and drop audio, auto mapping, pitch detection, looping, transfer)	missing		No sample editor
 M07-01	7	Features	Six organ models: B3, B3 Bass, Vox, Farfisa, Pipe 1, Pipe 2	tested	crates/nord-core/src/organ/mod.rs#model_default_source_and_all_sources_render_bounded_audio	
-M07-02	7	Features	Physical drawbars with LED graphs	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	On-screen drawbars with a number; no LED ladder (PR #1820)
-M07-03	7	Features	Volume faders with LED graph for each Organ, Piano and Synth layer	untested	crates/nord-gui/src/modern_ui/widgets.rs#vertical_fader	
+M07-02	7	Features	Physical drawbars with LED graphs	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#the_drawbar_ladders_show_the_preset_and_are_dark_in_drawbar_live	
+M07-03	7	Features	Volume faders with LED graph for each Organ, Piano and Synth layer	tested	crates/nord-gui/src/modern_ui/bays/layer_fader.rs#each_synth_layer_has_a_level_ladder	Organ and Piano ladders: organ_tests.rs, layer_fader.rs
 M07-04	7	Features	Piano section has two independent layers	tested	crates/nord-core/src/engine/section_edit.rs#piano_edit_copies_between_piano_layers	
 M07-05	7	Features	Synth section has three independent layers with sample, analog, FM and wave sources	tested	crates/nord-core/src/engine/tests_sample_layers.rs#sample_on_layer_b_and_c_renders_bit_identical_to_layer_a	
 M07-06	7	Features	Dedicated OLED display for the Synth section	partial	crates/nord-gui/src/modern_ui/widgets.rs#synth_scope	A response scope and tabs stand in; no OLED pages or three display dials
-M07-07	7	Features	Own effects per Piano and Synth layer, one shared set for both Organ layers	partial	crates/nord-gui/src/modern_ui/fx_focus.rs#modern_fx_slot	Engine has six chains; app UI cannot address Synth B or C chains on their own (PR #1813)
+M07-07	7	Features	Own effects per Piano and Synth layer, one shared set for both Organ layers	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#a_second_press_on_syn_steps_to_the_next_synth_layer	Shared Organ set: audio/edits/fx.rs organ_slot_drives_both_organ_chains
 M07-08	7	Features	Organ, Piano and Synth preset banks whose presets include effects	tested	crates/nord-gui/src/library/preset_load_tests.rs#an_organ_preset_loads_into_the_engine_and_the_panel	
-M07-09	7	Features	Seamless transitions: sustaining notes continue through a program change	partial	crates/nord-core/src/engine/tests_pedals.rs#a_program_load_keeps_the_note_the_half_pedal_holds	Voices are not reset, but a sounding voice can lose its sound bank on the change (PR #1826)
-M07-10	7	Features	Extern mode in the Synth section controls external MIDI instruments	partial	crates/nord-core/src/engine/extern_out.rs	Engine sends Extern output; the Synth bay has no Extern mode (only Settings menu items)
+M07-09	7	Features	Seamless transitions: sustaining notes continue through a program change	tested	crates/nord-core/src/engine/tests_manual_intro.rs#a_held_note_sustains_through_a_program_change	Sounding piano and sample voices keep their bank: piano/sound_change_tests.rs, synth/tests_sound_change.rs
+M07-10	7	Features	Extern mode in the Synth section controls external MIDI instruments	tested	crates/nord-gui/src/modern_ui/bays/synth/extern_row.rs#the_dials_show_only_for_an_extern_layer	MIDI output: engine/tests_extern.rs
 M07-11	7	Features	Morph: several parameters changed from one physical controller	partial	crates/nord-core/src/morph.rs	Engine applies morphs from programs; no assign gesture in the app UI (plugin has depth host parameters for levels and cutoff only)
 M07-12	7	Features	Four keyboard zones with adjustable split cross-fade	tested	crates/nord-core/src/engine/zone_table.rs#four_zone_codes_follow_the_firmware_table	Editing points/cross-fade has no app control, see p.14-15
 M07-13	7	Features	Two Layer Scenes per program	tested	crates/nord-core/src/engine/tests_program.rs#test_7_layer_engine_render_morph_and_scene_ii	
 M07-14	7	Features	Support for Triple Pedal 2 and Sustain Pedal 2	tested	crates/nord-core/src/engine/pedal_assign.rs#tp1_is_sustain_only_when_not_selected_or_when_a_tp2_is_attached	
 M07-15	7	Features	HA88/HA73 weighted triple-sensor keybeds and Compact 73-note semi-weighted keybed	hardware		
-M08-01	8	Restore and updates	Factory programs, presets, samples and pianos can be restored from backup files	partial	crates/nord-gui/src/library/mod.rs#open_backup_path	App opens a .ns4b backup for playing; there is no restore-to-factory action
+M08-01	8	Restore and updates	Factory programs, presets, samples and pianos can be restored from backup files	partial	crates/nord-manager/src/plan.rs	The app opens a .ns4b for playing and nord-manager copies programs from it into another backup; no restore of presets, samples or pianos and nothing writes to an instrument
 M08-02	8	Restore and updates	OS updates are downloaded from the vendor and installed on the instrument	hardware		App only reads an OS update file as a data source
 M09-01	9	Overview organ	B3 modelled from 91 tonewheels	tested	crates/nord-core/src/organ/b3_wheels.rs#steps_match_the_oracle_fits	
 M09-02	9	Overview organ	B3 foldback	tested	crates/nord-core/src/organ/drawbar.rs#foldback_ranges	
@@ -45,20 +45,20 @@ M10-08	10	Overview program and synth	Super Wave category of multi-oscillator sou
 M10-09	10	Overview program and synth	FM, digital Waves and analog waveforms with single or dual oscillators and waveshaping	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	Only oscillator mode chips; no waveform, wave or algorithm selection
 M10-10	10	Overview program and synth	Display shows waveform or sample selection and filter/envelope settings	partial	crates/nord-gui/src/modern_ui/bays/synth/mod.rs#sound_title	One title line; no waveform/sample dials
 M10-11	10	Overview program and synth	Sample Library sounds play in the Synth section, including user samples	tested	crates/nord-core/src/synth/sample_osc.rs#test_from_nsmp4_bytes_loads_and_renders_stereo_looped_sample	
-M10-12	10	Overview program and synth	Low-pass 12 and 24 dB filters	untested	crates/nord-core/src/synth/filter_gain.rs	cited test checks gain, not the slope
-M10-13	10	Overview program and synth	12 dB high-pass and band-pass filters	untested	crates/nord-core/src/synth/filter_gain.rs	cited test checks gain, not the slope; the manual gives both 12 and 24 dB for the high-pass
+M10-12	10	Overview program and synth	Low-pass 12 and 24 dB filters	tested	crates/nord-core/src/synth/dsp.rs#low_pass_slopes_are_12_and_24_db_per_octave	
+M10-13	10	Overview program and synth	12 dB high-pass and band-pass filters	tested	crates/nord-core/src/synth/dsp.rs#high_pass_falls_12_db_per_octave_and_band_pass_6_on_each_side	Default ZDF filter; the manual also gives a 24 dB high-pass, which only the opt-in firmware filter has
 M10-14	10	Overview program and synth	Emulated transistor ladder low-pass filter	tested	crates/nord-core/src/synth/dsp.rs#test_zdf_ladder24_attenuates_high_frequencies	
 M10-15	10	Overview program and synth	Combined low-pass/high-pass filter	partial	crates/nord-core/src/synth/fw_stage3.rs	Opt-in firmware stage only; FilterModel and app UI lack LP+HP
 M10-16	10	Overview program and synth	Arpeggiator with Poly, Gate and Pattern modes across layers	partial	crates/nord-core/src/synth/arp.rs	Engine has all; app UI has no Poly or Gate mode selector
-M10-17	10	Overview program and synth	Dedicated Amp, Filter and Oscillator envelopes	partial	crates/nord-gui/src/modern_ui/bays/synth/env_lfo.rs	UI has Amp and Osc (Mod) envelope; no filter envelope controls
-M10-18	10	Overview program and synth	LFO and unison control	partial	crates/nord-gui/src/modern_ui/bays/synth/env_lfo.rs	LFO present; no synth Unison control in the app UI
-M10-19	10	Overview program and synth	Extern can be assigned to keyboard zones and drives external gear over MIDI	tested	crates/nord-core/src/engine/tests_extern.rs#extern_notes_respect_zones_and_range	No Extern mode control in the Synth bay
-M10-20	10	Overview effects	Mod 1 and Mod 2 modulation effects per Piano/Synth layer and for Organ	untested	crates/nord-gui/src/modern_ui/bays/effects.rs	
-M10-21	10	Overview effects	Each effect has a Variation setting	partial	crates/nord-core/src/fx/mod.rs	No Variation control for Mod 1, Mod 2 or Amp in the app UI (PR #1813)
-M10-22	10	Overview effects	Delay with Analog mode, feedback effects with Variations and filters	partial	crates/nord-gui/src/modern_ui/bays/effects.rs	Analog and Ping Pong only; feedback effects, variation and filter have no control (PR #1813)
-M10-23	10	Overview effects	Amp simulations with Variations, EQ and resonant filters	partial	crates/nord-gui/src/modern_ui/bays/effects.rs	EQ and Drive only; no amp model, variation or filter list (PR #1813)
-M10-24	10	Overview effects	Compressor with a Fast mode	untested	crates/nord-gui/src/modern_ui/bays/effects.rs	
-M10-25	10	Overview effects	Reverb rooms from Booth to Cathedral plus Spring, with Variations and Chorale, per layer	partial	crates/nord-gui/src/modern_ui/bays/effects.rs	Rooms, Bright/Dark, Chorale present; Synth B/C not individually reachable
+M10-17	10	Overview program and synth	Dedicated Amp, Filter and Oscillator envelopes	partial	crates/nord-gui/src/modern_ui/bays/synth/filter_env.rs	Amp, Filter and Mod (Oscillator) envelopes have controls; the Mod envelope has no Release control (PR #1887)
+M10-18	10	Overview program and synth	LFO and unison control	tested	crates/nord-gui/src/modern_ui/bays/overview_synth_tests.rs#the_unison_chips_and_the_lfo_controls_reach_the_engine	Unison chips and LFO shape/destination chips clicked in the Synth bay; LFO knobs and Sync are not clicked there
+M10-19	10	Overview program and synth	Extern can be assigned to keyboard zones and drives external gear over MIDI	tested	crates/nord-core/src/engine/tests_extern.rs#extern_notes_respect_zones_and_range	
+M10-20	10	Overview effects	Mod 1 and Mod 2 modulation effects per Piano/Synth layer and for Organ	tested	crates/nord-core/src/engine/tests_overview.rs#mod_1_and_mod_2_of_a_chain_change_only_its_layer	
+M10-21	10	Overview effects	Each effect has a Variation setting	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#the_shift_functions_reach_the_engine	Reverb voicings: overview_tests.rs
+M10-22	10	Overview effects	Delay with Analog mode, feedback effects with Variations and filters	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#delay_tempo_effect_filter_and_clock_reach_the_engine	Analog mode: bays/overview_tests.rs
+M10-23	10	Overview effects	Amp simulations with Variations, EQ and resonant filters	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#the_amp_unit_has_an_on_button_a_model_and_a_frequency_knob	Resonant filters and Variation: effects_tests.rs
+M10-24	10	Overview effects	Compressor with a Fast mode	tested	crates/nord-gui/src/modern_ui/bays/overview_tests.rs#the_compressor_fast_mode_reaches_the_engine	Fast in the engine: fx/tests_wired_words_chain.rs
+M10-25	10	Overview effects	Reverb rooms from Booth to Cathedral plus Spring, with Variations and Chorale, per layer	tested	crates/nord-gui/src/modern_ui/bays/overview_tests.rs#every_reverb_room_and_voicing_reaches_the_engine	Layer chains: effects_tests.rs a_second_press_on_syn_steps_to_the_next_synth_layer
 M10-26	10	Overview effects	Many effect parameters can be morphed by wheel, pedal or aftertouch	partial	crates/nord-core/src/engine/tests_firmware_morph.rs#fx_delay_rate_morph_is_played_clipped_and_copied	Engine only; app UI cannot assign
 M11-01	11	Hooking up	Connect power, sustain pedal, headphones or sound system	hardware		
 M11-02	11	Hooking up	Power the instrument before the sound system	hardware		
@@ -147,7 +147,7 @@ M15-01	15	Split	Fresh split is a single Mid point at C4	partial	crates/nord-gui/
 M15-02	15	Split	Hold SPLIT ON/SET to edit split point positions	partial	crates/nord-gui/src/panel/bay_program/split.rs	No split screen in the app UI although the chip tooltip mentions one
 M15-03	15	Split	Each split point has a Note and an xFade row chosen with Program button 1	partial	crates/nord-core/src/engine/split_edit.rs#set_split_drives_the_legacy_points_and_the_firmware_flags	Engine edit only; no app control
 M15-04	15	Split	Low and High split points can be set Off	partial	crates/nord-core/src/engine/routing.rs#inactive_low_point_joins_zones_one_and_two	No app control
-M15-05	15	Split	Green LED above the keyboard marks the split point	partial	crates/nord-gui/src/modern_ui/footer.rs#render_zone_rail	Zone rail shows four equal blocks, not the split keys
+M15-05	15	Split	Green LED above the keyboard marks the split point	tested	crates/nord-gui/src/modern_ui/zone_rail.rs#boundaries_sit_on_the_left_edge_of_the_split_keys	Zone rail boundary on the split key (not a green LED)
 M15-06	15	Split	LMH LEDs above SPLIT show split on and which points are active	partial	crates/nord-gui/src/panel/bay_program/split.rs#chip_label_names_the_active_points	Chip text shows point note names instead
 M15-07	15	Split	Shift+Octave KB ZONE assigns a layer to the upper zone	tested	crates/nord-core/src/engine/zone_assign.rs#a_split_makes_the_assignment_audible_in_both_modes	Zone buttons 1-4 in the strip
 M15-08	15	Split	Zone LEDs show the zones a layer is assigned to (two right or left LEDs)	tested	crates/nord-gui/src/panel/kb_zone.rs#the_mask_lights_its_zones_only_while_split_is_on	
@@ -176,9 +176,9 @@ M16-06	16	Synthesizer	Three display dials set TYPE, CAT and WAVE (e.g. Analog, P
 M16-07	16	Synthesizer	OSC CTRL has no effect on a single (Pure) oscillator	partial	crates/nord-core/src/synth/fw_knob_laws.rs#resonance_and_osc_ctrl_words_are_minus_half_plus_knob_over_127	No Osc Ctrl knob in the app UI; no-effect rule for Pure not asserted
 M16-08	16	Synthesizer	Multi category provides multi-saw waves (e.g. two saws an octave apart)	partial	crates/nord-core/src/synth/p_unison.rs	Not selectable in the app UI
 M16-09	16	Synthesizer	OSC CTRL sets detune for Multi waves and the display shows the value	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	A separate Detune knob; no Osc Ctrl control
-M16-10	16	Synthesizer	Filter ON button	partial	crates/nord-core/src/synth/tests_envelope.rs#filter_off_bypasses_a_closed_filter	No Filter ON control in the app UI
+M16-10	16	Synthesizer	Filter ON button	tested	crates/nord-gui/src/modern_ui/bays/synth/filter_tests.rs#the_filter_on_chip_bypasses_the_engine_filter	Filter On chip
 M16-11	16	Synthesizer	Filter ENV AMT sets envelope depth on the filter	partial	crates/nord-core/src/synth/tests_envelope.rs#dedicated_filter_envelope_uses_adr_and_velocity	Knob shown is Osc Env; no filter Env Amt
-M16-12	16	Synthesizer	Filter TYPE button and TYPE dial step through filter types	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	Five chips; LP+HP absent
+M16-12	16	Synthesizer	Filter TYPE button and TYPE dial step through filter types	tested	crates/nord-gui/src/modern_ui/bays/synth/filter_tests.rs#the_lp_hp_chip_selects_the_stage_and_a_type_chip_leaves_it	five type chips and an LP+HP chip; no TYPE dial
 M16-13	16	Synthesizer	Filter FREQ darkens or brightens the sound according to type	tested	crates/nord-core/src/synth/dsp.rs#test_zdf_ladder24_attenuates_high_frequencies	
 M16-14	16	Samples	CAT dial selects a sample category and SAMPLE dial a sound	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs	Browser categories
 M16-15	16	Samples	AMP ENVELOPE button opens amp envelope controls	partial	crates/nord-gui/src/modern_ui/bays/synth/env_lfo.rs	Env & LFO sub-tab
@@ -238,10 +238,10 @@ M18-20	18	Master Level	Master Level knob sets the overall output volume	untested
 M19-01	19	Model	B3 manual with B3 Bass as split or with one layer played over MIDI	tested	crates/nord-core/src/engine/aux_kb.rs#aux_layer_ignores_keybed_and_follows_aux_channel	
 M19-02	19	Organ presets	Organ presets (with effects) browsed and loaded from the Preset Library Organ button	tested	crates/nord-gui/src/library/preset_load_tests.rs#an_organ_preset_loads_into_the_engine_and_the_panel	
 M19-03	19	Organ presets	User organ sounds can be stored to the Preset Library	partial	crates/nord-gui/src/panel/bay_program/preset_store.rs	App Save makes a whole-program user preset; no organ section preset store
-M19-04	19	Drawbars	LED graphs show the stored drawbar preset after program load	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	Slider positions show it; no LED graphs (PR #1820)
+M19-04	19	Drawbars	LED graphs show the stored drawbar preset after program load	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#the_drawbar_ladders_show_the_preset_and_are_dark_in_drawbar_live	
 M19-05	19	Drawbars	Preset off means Drawbar Live: physical drawbar positions play	tested	crates/nord-core/src/organ/preset_live.rs#live_mode_uses_the_physical_positions	Live uses a separate on-screen bar set
-M19-06	19	Drawbars	Drawbar LEDs are unlit in Drawbar Live	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	No LEDs (PR #1820)
-M19-07	19	Drawbars	Drawbars are morph destinations in Preset mode	missing		Engine has no drawbar morph (stored deltas are decoded only)
+M19-06	19	Drawbars	Drawbar LEDs are unlit in Drawbar Live	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#the_drawbar_ladders_show_the_preset_and_are_dark_in_drawbar_live	
+M19-07	19	Drawbars	Drawbars are morph destinations in Preset mode	partial	crates/nord-core/src/engine/organ_morph.rs#the_wheel_moves_the_drawbar_only_with_the_switch	Program depths play with --organ-drawbar-morph (off by default, law ASSUMED); not assignable on the panel
 M19-08	19	B3 model	Accurate chorus and vibrato scanner model	partial	crates/nord-core/src/organ/scanner.rs#scanner_off_is_transparent_and_chorus_mixes	Default is own ASSUMED model; firmware scanner opt-in (PR #1827)
 M19-09	19	B3 model	Individual contact bounce per harmonic	partial	crates/nord-core/src/organ/b3_bass_alloc.rs	Default path uses one band-pass key click; contact delays only in opt-in stages
 M19-10	19	B3 model	Frequency character of the built-in preamp	tested	crates/nord-core/src/organ/b3_tail.rs#table_matches_the_derived_csv	
@@ -250,7 +250,7 @@ M19-12	19	B3 model	Original tonewheel tuning	tested	crates/nord-core/src/organ/b
 M19-13	19	B3 model	Very fast keyboard response	tested	crates/nord-core/src/engine/organ_trigger.rs#high_is_the_default_and_renders_bit_identically	
 M19-14	19	B3 model	Full polyphony	tested	crates/nord-core/src/organ/b3_weights.rs#chords_add_on_shared_wheels_and_drawbar_levels_scale_by_the_curve	
 M19-15	19	B3 model	Nine drawbars at 16, 5 1/3, 8, 4, 2 2/3, 2, 1 3/5, 1 1/3, 1 ft	tested	crates/nord-core/src/organ/drawbar.rs#every_note_matches_the_firmware_wheel_map	
-M19-16	19	B3 model	Footages are printed below the drawbars	untested	crates/nord-gui/src/modern_ui/bays/organ.rs	
+M19-16	19	B3 model	Footages are printed below the drawbars	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#the_bars_are_named_for_the_model	
 M19-17	19	B3 model	Vibrato V1-V3 and chorus C1-C3	tested	crates/nord-core/src/organ/b3_scanner_tests.rs#each_type_sends_its_depth_taps_and_its_vibrato_or_chorus_sections	
 M19-18	19	B3 model	Vibrato shifts phase; chorus mixes the modulated signal with the dry	tested	crates/nord-core/src/organ/scanner.rs#scanner_off_is_transparent_and_chorus_mixes	
 M19-19	19	B3 model	Vibrato/Chorus selector picks the type	tested	crates/nord-gui/src/modern_ui/bays/organ.rs#scanner_command_carries_mode_off_and_the_c3_default	Six chips
@@ -265,17 +265,17 @@ M20-07	20	Percussion	Percussion only on the B3 model	tested	crates/nord-core/src
 M20-08	20	Key click	B3 key click from contact bounce	tested	crates/nord-core/src/organ/keyclick.rs#key_click_bandpass_has_energy_and_zero_dc	
 M20-09	20	Key click	Click level is set in the Sound menu	tested	crates/nord-core/src/engine/settings.rs#click_level_high_doubles_the_click_amplitude	
 M20-10	20	Key click	Three tonewheel modes are in the Sound menu	tested	crates/nord-core/src/engine/settings.rs#tonewheel_mode_scales_crosstalk_on_both_organ_layers	
-M20-11	20	Vox	Vox drawbar labels printed above the drawbar LEDs	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	B3 footage labels shown for every model
+M20-11	20	Vox	Vox drawbar labels printed above the drawbar LEDs	partial	crates/nord-gui/src/modern_ui/bays/organ_bars.rs#each_family_has_its_own_names	Names are printed below the bars, not above the LEDs; short names ASSUMED
 M20-12	20	Vox	Seven left drawbars set partial levels	tested	crates/nord-core/src/organ/vox_keys.rs#drawbars_fill_the_slots_of_their_group_with_the_firmware_levels	
 M20-13	20	Vox	Rightmost drawbar mixes filtered soft/dark with unfiltered bright signal	tested	crates/nord-core/src/organ/vox_layer.rs#drawbar_9_is_the_tone_word_and_brightens_the_vox_without_changing_the_footages	
-M20-14	20	Vox	Eighth drawbar has no function (seven levels plus tone mix)	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	UI shows nine active sliders for Vox
+M20-14	20	Vox	Eighth drawbar has no function (seven levels plus tone mix)	tested	crates/nord-gui/src/modern_ui/bays/organ_bars.rs#only_the_eighth_vox_bar_is_unused	
 M20-15	20	Vox	Same pitch intervals on upper and lower manual	tested	crates/nord-core/src/organ/vox_layer.rs#drawbars_add_footages_and_the_attack_is_the_weight_timeline_not_a_click	
 M20-16	20	Vox	Several vibrato/chorus types, switched by the Vibrato ON button	tested	crates/nord-core/src/organ/vox_layer.rs#octave_shift_moves_the_oscillator_and_vibrato_follows_the_scanner_setting	C1-C3 depths are ASSUMED
 M20-17	20	Vox	V3 is modelled on the original	tested	crates/nord-core/src/organ/vox_bank.rs#vibrato_depth_is_the_peak_pitch_deviation	
 M20-18	20	Vox	Vox vibrato type and on/off shared by layers A and B	partial	crates/nord-core/src/engine/organ_modes.rs#vox_and_farf_layers_share_the_vibrato_of_layer_a	Sharing is opt-in and off by default
-M20-19	20	Farfisa	Voice names are printed above the drawbars	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	No Farfisa register labels
+M20-19	20	Farfisa	Voice names are printed above the drawbars	partial	crates/nord-gui/src/modern_ui/bays/organ_bars.rs#each_family_has_its_own_names	Short names below the bars, not above; abbreviations ASSUMED
 M20-20	20	Farfisa	Drawbars act as on/off register switches	partial	crates/nord-core/src/organ/farfisa_tabs.rs#a_tab_is_on_from_position_four	Only in the opt-in Farfisa processor; default treats bars as continuous levels
-M20-21	20	Farfisa	LEDs 5-8 lit for an active voice, LEDs 1-4 for an inactive one	missing		No drawbar LEDs for Farfisa
+M20-21	20	Farfisa	LEDs 5-8 lit for an active voice, LEDs 1-4 for an inactive one	tested	crates/nord-gui/src/modern_ui/bays/organ_bars.rs#farfisa_ladders_show_the_switch_and_live_is_dark	
 M20-22	20	Farfisa	Several vibrato types, activated with the Vibrato ON button	tested	crates/nord-core/src/organ/farfisa_lfo.rs#the_layer_takes_the_lfo_on_a_farfisa_divider_only	Firmware LFO is opt-in
 M21-01	21	Farfisa	Pulling a drawbar more than half out activates the register	partial	crates/nord-core/src/organ/farfisa_tabs.rs#a_tab_is_on_from_position_four	Opt-in processor only
 M21-02	21	Farfisa	Program display shows drawbar settings depending on Prog View mode	partial	crates/nord-gui/src/panel/bay_program/model.rs#ProgView	Each bar shows a number; no Prog View display
@@ -290,7 +290,7 @@ M21-10	21	B3 Bass	B3 Bass has only the 16 ft and 8 ft bass drawbars	partial	crat
 M21-11	21	B3 Bass	Bass used alone, on the left of a split, or from external keyboard/pedals via Aux KB	tested	crates/nord-core/src/engine/aux_kb.rs#aux_notes_bypass_zones_and_apply_the_curve	
 M21-12	21	Preset and Drawbar Live	Preset on (default) uses stored drawbars, percussion and chorus/vibrato on-off	partial	crates/nord-core/src/organ/preset_live.rs#preset_mode_ignores_the_live_positions	Drawbars only; percussion and vibrato have no separate live state
 M21-13	21	Preset and Drawbar Live	Preset off (Drawbar Live) uses the actual drawbar positions	tested	crates/nord-gui/src/modern_ui/bays/organ.rs#drawbar_command_sends_live_positions_only_in_live_mode	
-M21-14	21	Preset and Drawbar Live	All drawbar LEDs unlit in Drawbar Live	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	No drawbar LEDs (PR #1820)
+M21-14	21	Preset and Drawbar Live	All drawbar LEDs unlit in Drawbar Live	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#the_drawbar_ladders_show_the_preset_and_are_dark_in_drawbar_live	
 M21-15	21	Preset and Drawbar Live	SYNC (Shift+Preset) copies the drawbar positions into the preset	tested	crates/nord-gui/src/modern_ui/showback_tests.rs#sync_shows_the_live_drawbars_in_the_preset	Sync chip
 M21-16	21	Preset and Drawbar Live	Press-and-hold PRESET also syncs	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	No hold gesture
 M21-17	21	Swell	Continuous Swell pedal controls organ level	tested	crates/nord-core/src/engine/tests_pedals.rs#swell_scales_the_organ_frames_exactly	
@@ -299,7 +299,7 @@ M21-19	21	Swell	Swell pedal jack assigned in the Pedal menu	tested	crates/nord-g
 M21-20	21	Swell	Swell pedal works for all organ models	tested	crates/nord-core/src/engine/control_laws.rs#other_organ_models_take_the_swell_word	
 M21-21	21	Swell	B3 and B3 Bass never reach silence; other models go to zero	tested	crates/nord-core/src/engine/pedals.rs#swell_floors_b3_but_silences_other_models	
 M22-01	22	Swell	One expression pedal on the Control Pedal jack can serve both Morph and Swell (Pedal menu)	tested	crates/nord-core/src/engine/tests_pedals.rs#swell_function_volume_and_wheel_morph_and_ctrl_swell	
-M22-02	22	Rotary	Rotary speaker settings (detailed in the effects chapter)	untested	crates/nord-gui/src/modern_ui/bays/organ.rs	Slow/Fast/Stop, Close and Drive chips; see effects pages and PR #1820
+M22-02	22	Rotary	Rotary speaker settings (detailed in the effects chapter)	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#stop_mode_stays_on_while_the_speed_changes	Speed and stop controls; the speaker itself is in the effects chapter
 M23-01	23	Piano On/Level	Section ON button turns the Piano section on or off	untested	crates/nord-gui/src/modern_ui/bays/mod.rs	power button calls SetLayerActive for layers 2 and 3; section on restores layer A only; the only test checks that the bay renders
 M23-02	23	Piano On/Level	Per-layer faders set each Piano layer output level	tested	crates/nord-gui/src/audio/edits/piano.rs#level_targets_the_piano_layer_slots_and_clamps	
 M23-03	23	Piano On/Level	Piano level faders are morph destinations	partial	crates/nord-core/src/morph.rs	no morph assignment from the Modern UI (ProgramEdit::MorphDepth has no sender; morph pills only highlight and clear); plugin host params or a loaded program only; faders show no morph state
@@ -536,8 +536,8 @@ M31-08	31	Filter section	Filter is modulated by the LFO	tested	crates/nord-core/
 M31-09	31	Filter section	FREQ sets cutoff and RES resonance	tested	crates/nord-core/src/synth/tests_resonance.rs#full_resonance_renders_finite_on_every_filter_type	
 M31-10	31	Filter section	Filter TYPE button plus three display dials set Type, KBD Track and Drive	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	type chips and a Drive knob; no KBD Track control
 M31-11	31	Filter section	LP M transistor ladder emulation, 24 dB resonant, keeps more low end	tested	crates/nord-core/src/synth/dsp.rs#test_zdf_ladder24_attenuates_high_frequencies	Ladder chip; low-end retention not asserted
-M31-12	31	Filter section	LP+HP: parallel 12 dB low-pass and high-pass	partial	crates/nord-core/src/synth/tests_strip.rs#stage3_reads_the_chip_cutoff_not_the_fitted_lp12_factor	stage is the default since D1595 (--legacy-synth-stage3 plays LP12); no UI chip
-M31-13	31	Filter section	With LP+HP the FREQ knob is the LP cutoff and RES the HP cutoff	partial	crates/nord-core/src/synth/fw_stage3.rs	stage is the default since D1595; no test of the RES role; no UI relabel
+M31-12	31	Filter section	LP+HP: parallel 12 dB low-pass and high-pass	tested	crates/nord-gui/src/modern_ui/bays/synth/filter_tests.rs#the_lp_hp_chip_selects_the_stage_and_a_type_chip_leaves_it	LP+HP chip selects the stage (default since D1595); parallel response not asserted by this test
+M31-13	31	Filter section	With LP+HP the FREQ knob is the LP cutoff and RES the HP cutoff	partial	crates/nord-core/src/synth/fw_stage3.rs	stage is the default since D1595; the Res knob reads Freq HP (bays/synth/filter_tests.rs); no test of the RES role in the stage
 M31-14	31	Filter section	LP12: 12 dB/oct low-pass keeping more harmonics	untested	crates/nord-core/src/synth/fw_filter.rs	chip and engine model; no LP12-specific response test found
 M31-15	31	Filter section	LP24: 24 dB/oct steeper low-pass	untested	crates/nord-core/src/synth/fw_filter.rs	no LP24-specific slope test found
 M31-16	31	Filter section	Resonance on LP filters emphasizes around cutoff and thins the sound	untested	crates/nord-core/src/synth/fw_filter.rs	test covers stability rather than the response; no test of the emphasis itself
@@ -551,7 +551,7 @@ M32-04	32	Keyboard tracking	1: cutoff follows the note 1:1	tested	crates/nord-co
 M32-05	32	Filter frequency and resonance	FREQ knob is morphable	partial	crates/nord-core/src/morph.rs	no morph assignment from the Modern UI (ProgramEdit::MorphDepth has no sender; morph pills only highlight and clear); plugin host params or a loaded program only
 M32-06	32	Filter frequency and resonance	RES knob is morphable	partial	crates/nord-core/src/synth_morph.rs	no morph assignment from the Modern UI (ProgramEdit::MorphDepth has no sender; morph pills only highlight and clear); plugin host params or a loaded program only
 M32-07	32	Filter frequency and resonance	High resonance self-oscillates with a pitch set by FREQ	partial	crates/nord-core/src/synth/fw_ladder.rs	not asserted by a test; depends on filter model, ladder only in part (ASSUMED)
-M32-08	32	Filter frequency and resonance	In LP+HP the display says FREQ HP for the RES knob	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	no LP+HP chip or relabel
+M32-08	32	Filter frequency and resonance	In LP+HP the display says FREQ HP for the RES knob	tested	crates/nord-gui/src/modern_ui/bays/synth/filter_tests.rs#the_lp_hp_chip_selects_the_stage_and_a_type_chip_leaves_it	the Res knob reads Freq HP while LP+HP is on
 M32-09	32	Filter Env Amt	ENV AMT sets how much the filter envelope moves the cutoff	tested	crates/nord-gui/src/modern_ui/bays/synth/filter_env.rs#it_names_the_filter_envelope_and_keyboard_tracking	Env Amt knob below the filter knobs
 M32-10	32	Drive and Group	DRIVE adds distortion in the filter stage	tested	crates/nord-core/src/synth/fw_voice_drive.rs#more_drive_compresses_a_loud_sample_and_lifts_a_quiet_one	firmware drive stage is opt-in (--synth-filter-drive); default is the native drive
 M32-11	32	Drive and Group	Drive steps off, 1, 2, 3 (low, medium, high)	partial	crates/nord-gui/src/modern_ui/bays/synth/osc_filter.rs	continuous percentage knob instead of steps
@@ -722,7 +722,7 @@ M39-38	39	Split	Each of the three split points can be set to a key position	part
 M39-39	39	Split	A split point can be deactivated individually	partial	crates/nord-core/src/engine/split_edit.rs#set_split	No app control
 M39-40	39	Split	11 split positions from C2 to C7	partial	crates/nord-core/src/engine/zone_table.rs#split_setting_of_inverts_the_note_table	Engine table only; no app selector
 M39-41	39	Split	Split page: Note and xFade rows toggled by soft button, point picked by soft button, dial edits	partial	crates/nord-gui/src/panel/bay_program/split.rs	No split page in app
-M39-42	39	Split	LEDs above the keyboard always show which split points are active	partial	crates/nord-gui/src/modern_ui/footer.rs#render_zone_rail	Rail shows four equal zones, not the real key positions
+M39-42	39	Split	LEDs above the keyboard always show which split points are active	tested	crates/nord-gui/src/modern_ui/zone_rail.rs#boundaries_sit_on_the_left_edge_of_the_split_keys	Zone rail over the keybed; hidden with the keys
 M39-43	39	Split	xFade off: immediate transition between zones	tested	crates/nord-core/src/engine/zone_table.rs#without_a_split_every_code_spans_the_keybed	hard edge for width 0, zone table tests
 M39-44	39	Split	xFade +/-6: fades 6 semitones each side of the point	tested	crates/nord-core/src/morph.rs#crossfade_half_widths_are_six_and_twelve_semitones	
 M39-45	39	Split	xFade +/-12: fades 12 semitones each side	tested	crates/nord-core/src/morph.rs#crossfade_half_widths_are_six_and_twelve_semitones	
@@ -901,33 +901,33 @@ M45-08	45	Organize	Organising with Nord Sound Manager	hardware		vendor tool
 M45-09	45	Program Levels	Program level offset adjusts all layers of all sections equally	tested	crates/nord-core/src/engine/program_ops.rs#program_level_scales_output_by_db	
 M45-10	45	Program Levels	Found on page 1 of the Sound menu, adjusted with the dial	tested	crates/nord-gui/src/audio/edits/settings/global.rs#program_levels_reach_the_engine	app: Settings Sound tab drag value, +/-12 dB assumed
 M45-11	45	Program Levels	Level offset belongs to the program	partial	crates/nord-core/src/engine/program_ops.rs#set_program_level_db	Not decoded from or written to program files; app-wide setting
-M46-01	46	Extern mode	Extern mode in the Synth section controls external MIDI gear from a layer	partial	crates/nord-core/src/engine/tests_extern.rs#extern_layer_emits_transposed_notes_and_is_silent	No app control; plugin host params only; programs do not enable it
-M46-02	46	Extern mode	Extern layer is on/off, zoned and given pedal/stick like any layer	partial	crates/nord-core/src/engine/tests_extern.rs#extern_notes_respect_zones_and_range	Unreachable in standalone app
+M46-01	46	Extern mode	Extern mode in the Synth section controls external MIDI gear from a layer	tested	crates/nord-gui/src/audio/edits/synth/mod.rs#extern_edits_enable_the_layer_and_transmit	Extern chip in the Synth bay; per program storage is M46-06
+M46-02	46	Extern mode	Extern layer is on/off, zoned and given pedal/stick like any layer	tested	crates/nord-core/src/engine/tests_extern_panel.rs#a_powered_off_extern_layer_sends_no_note	Zones: M46-12; pedal and stick: M46-14
 M46-03	46	Extern mode	Extern MIDI channel per layer set in MIDI menu	tested	crates/nord-gui/src/audio/edits/settings/channels.rs#extern_items_write_their_layer	
-M46-04	46	Extern mode	Program change, CC and other Extern settings set in the Extern menu	partial	crates/nord-gui/src/audio/edits/settings/channels.rs#extern_items_write_their_layer	Menu works but Extern mode cannot be enabled in the app
-M46-05	46	Extern mode	Those settings send automatically when programs change	partial	crates/nord-core/src/engine/tests_extern.rs#loading_a_program_sends_extern_on_load	Needs an enabled Extern layer
-M46-06	46	Extern mode	Extern channels are global, Extern menu settings are per program	partial	crates/nord-gui/src/modern_ui/menu_persist.rs	Both kept as app prefs; none per program
+M46-04	46	Extern mode	Program change, CC and other Extern settings set in the Extern menu	tested	crates/nord-gui/src/audio/edits/settings/channels.rs#extern_items_write_their_layer	
+M46-05	46	Extern mode	Those settings send automatically when programs change	partial	crates/nord-core/src/engine/tests_extern.rs#loading_a_program_sends_extern_on_load	Sends with Send On Load on, but the values are app settings, not the program's own
+M46-06	46	Extern mode	Extern channels are global, Extern menu settings are per program	partial	crates/nord-gui/src/modern_ui/menu_persist.rs	Both kept as app prefs; no per program Extern storage (bit positions unverified)
 M46-07	46	Extern mode	Connect MIDI Out to the external device and set its receive channel	hardware		cabling
-M46-08	46	Extern mode	Activate: Synth on, pick layer A/B/C, Shift+Synth Mode (EXTERN)	partial	crates/nord-gui/src/audio/edits/synth/mod.rs#Extern	Edit exists, no Modern UI control
-M46-09	46	Extern mode	Extern channel page: soft buttons pick layer, dial picks channel 1-16	partial	crates/nord-gui/src/audio/edits/settings/channels.rs#midi_channels_are_zero_off_and_stored_zero_based	Menu field, default channels per layer; soft buttons n/a
-M46-10	46	Extern mode	Octave shift transposes the MIDI notes sent by an Extern layer	partial	crates/nord-core/src/engine/extern_out.rs#octave_shift	Engine field only set in tests; synth octave chips do not drive it
-M46-11	46	Extern mode	Shift range depends on the external range and zone	partial	crates/nord-core/src/engine/extern_out.rs#extern_note_on	Notes past 0-127 dropped; no range limit on the control
-M46-12	46	Extern mode	Extern layer only sends notes played in its zones	partial	crates/nord-core/src/engine/tests_extern.rs#extern_notes_respect_zones_and_range	Unreachable in standalone app
-M46-13	46	Extern mode	Up to three Extern layers; Extern layers make no internal sound	partial	crates/nord-core/src/engine/tests_extern.rs#set_layer_extern_switches_audio_for_midi_out_and_back	No app control
-M46-14	46	Extern mode	SUSTPED/PSTICK per Extern layer decide whether sustain and bend are sent, with LEDs	partial	crates/nord-core/src/engine/tests_extern.rs#sustain_and_bend_forward_only_with_the_layer_flags	Sus/PB chips exist but Extern cannot be enabled in app
+M46-08	46	Extern mode	Activate: Synth on, pick layer A/B/C, Shift+Synth Mode (EXTERN)	tested	crates/nord-gui/src/modern_ui/bays/synth/extern_row.rs#a_click_on_the_chip_switches_the_layer_into_extern	Chip in place of Shift+Synth Mode
+M46-09	46	Extern mode	Extern channel page: soft buttons pick layer, dial picks channel 1-16	tested	crates/nord-gui/src/audio/edits/settings/channels.rs#extern_items_write_their_layer	MIDI menu fields per layer in place of soft buttons and dial
+M46-10	46	Extern mode	Octave shift transposes the MIDI notes sent by an Extern layer	partial	crates/nord-core/src/engine/tests_extern_panel.rs#the_panel_octave_shift_moves_extern_notes_only_when_opted_in	Opt-in (--extern-octave-shift), default off (D1929)
+M46-11	46	Extern mode	Shift range depends on the external range and zone	partial	crates/nord-core/src/engine/tests_extern.rs#extern_notes_respect_zones_and_range	Notes past 0-127 are dropped; the control is not limited by the external range or zone, and the manual gives no table
+M46-12	46	Extern mode	Extern layer only sends notes played in its zones	tested	crates/nord-core/src/engine/tests_extern.rs#extern_notes_respect_zones_and_range	
+M46-13	46	Extern mode	Up to three Extern layers; Extern layers make no internal sound	tested	crates/nord-core/src/engine/tests_extern.rs#panic_with_every_note_down_on_all_outputs_loses_no_note_off	Silence: tests_extern.rs#set_layer_extern_switches_audio_for_midi_out_and_back
+M46-14	46	Extern mode	SUSTPED/PSTICK per Extern layer decide whether sustain and bend are sent, with LEDs	partial	crates/nord-core/src/engine/tests_extern.rs#sustain_and_bend_forward_only_with_the_layer_flags	Engine flags are per layer; the Synth bay SUS and PB chips set all three layers
 M46-15	46	Extern channel page	Extern Channel page has a fourth soft button labelled Thru	missing		Shown only in the page figure, function not described; no Thru item in the MIDI menu
-M47-01	47	Extern parameters	Synth display dials give CC VAL 1, CC VAL 2 and Program	partial	crates/nord-gui/src/audio/edits/synth/mod.rs#ExternCc	No app dials; plugin host params only
-M47-02	47	Extern parameters	CC VAL dials send CC messages	partial	crates/nord-core/src/engine/tests_extern.rs#cc_program_and_send_on_load	No app dials
-M47-03	47	Extern parameters	CC numbers 1 and 2 (0-119) chosen in Extern menu page	partial	crates/nord-gui/src/audio/edits/settings/channels.rs#extern_items_write_their_layer	Menu only; nothing in app sends them
-M47-04	47	Extern parameters	CC VAL dials set the initial values sent when the program loads	partial	crates/nord-core/src/engine/extern_out.rs#extern_send_on_load	Values not stored per program; no dials
-M47-05	47	Extern parameters	PROGRAM dial sends Program Change to the external unit	partial	crates/nord-core/src/engine/extern_out.rs#extern_set_program	No app dial
+M47-01	47	Extern parameters	Synth display dials give CC VAL 1, CC VAL 2 and Program	tested	crates/nord-gui/src/modern_ui/bays/synth/extern_row.rs#the_dials_show_only_for_an_extern_layer	
+M47-02	47	Extern parameters	CC VAL dials send CC messages	tested	crates/nord-gui/src/audio/edits/synth/mod.rs#extern_edits_enable_the_layer_and_transmit	
+M47-03	47	Extern parameters	CC numbers 1 and 2 (0-119) chosen in Extern menu page	tested	crates/nord-gui/src/audio/edits/settings/channels.rs#extern_items_write_their_layer	
+M47-04	47	Extern parameters	CC VAL dials set the initial values sent when the program loads	partial	crates/nord-core/src/engine/extern_out.rs#extern_send_on_load	Initial values are not stored per program (bit positions unverified)
+M47-05	47	Extern parameters	PROGRAM dial sends Program Change to the external unit	tested	crates/nord-gui/src/audio/edits/synth/mod.rs#extern_edits_enable_the_layer_and_transmit	
 M47-06	47	Extern parameters	Program Change on the Global channel is sent when a program is selected	tested	crates/nord-core/src/engine/tests_midix.rs#program_change_send_emits_bank_select_and_pc_on_the_global_channel	settings in MIDI menu
-M47-07	47	Extern parameters	Optional Bank Select messages defined in the Extern menu	partial	crates/nord-core/src/engine/tests_extern.rs#cc_program_and_send_on_load	Menu only; needs Extern layer
-M47-08	47	Extern parameters	Send On Load transmits CC/program when a program loads	partial	crates/nord-core/src/engine/tests_extern.rs#loading_a_program_sends_extern_on_load	Toggle in menu; Extern cannot be enabled in app
-M47-09	47	Extern parameters	Layer fader sends CC7 volume 0-127 in Extern mode	partial	crates/nord-core/src/engine/tests_extern.rs#fader_sends_volume_cc7_on_change_only	Unreachable in standalone app
-M47-10	47	Extern parameters	Arpeggiator with all controls and Pattern generates outgoing MIDI	partial	crates/nord-core/src/engine/tests_extern.rs#the_arpeggiator_drives_the_extern_output	Opt-in checkbox and no Extern control
-M47-11	47	Extern parameters	Gate setting has no effect in Extern mode	untested	crates/nord-core/src/engine/extern_arp.rs#extern_arp	
-M47-12	47	Extern parameters	Notes received on the Global channel are echoed to the Extern channels	partial	crates/nord-core/src/engine/extern_menu.rs#echo_off_keeps_midi_in_notes_off_the_extern_layers_but_not_the_keyboard	Needs an Extern layer, not settable in app
+M47-07	47	Extern parameters	Optional Bank Select messages defined in the Extern menu	tested	crates/nord-core/src/engine/tests_extern.rs#cc_program_and_send_on_load	
+M47-08	47	Extern parameters	Send On Load transmits CC/program when a program loads	tested	crates/nord-core/src/engine/tests_extern.rs#loading_a_program_sends_extern_on_load	Values sent are the app settings, see M47-04
+M47-09	47	Extern parameters	Layer fader sends CC7 volume 0-127 in Extern mode	tested	crates/nord-core/src/engine/tests_extern_panel.rs#a_fader_move_is_sent_without_a_block_start	
+M47-10	47	Extern parameters	Arpeggiator with all controls and Pattern generates outgoing MIDI	partial	crates/nord-core/src/engine/tests_extern.rs#the_arpeggiator_drives_the_extern_output	Opt-in (Settings, MIDI), default off (D1573)
+M47-11	47	Extern parameters	Gate setting has no effect in Extern mode	tested	crates/nord-core/src/engine/tests_extern_panel.rs#gate_mode_does_not_change_what_an_extern_layer_sends	
+M47-12	47	Extern parameters	Notes received on the Global channel are echoed to the Extern channels	tested	crates/nord-core/src/engine/tests_extern.rs#extern_layer_emits_transposed_notes_and_is_silent	
 M47-13	47	Extern parameters	Extern menu 'Echo Global To Extern Channel' gates the echo (hardware default Off)	partial	crates/nord-core/src/engine/extern_menu.rs#echo_global	Menu exists; default On, differs from manual
 M48-01	48	Effects overview	Each layer has its own effect set	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#a_knob_edits_only_the_chain_of_the_selected_tab	
 M48-02	48	Effects overview	Organ A and B share one effects chain	tested	crates/nord-gui/src/audio/edits/fx.rs#organ_slot_drives_both_organ_chains	

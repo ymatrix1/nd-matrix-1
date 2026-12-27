@@ -66,10 +66,10 @@ piano.solo	bays/piano.rs	super::apply_solo(state, audio, Section::Piano);
 piano.fx_focus_led	bays/piano.rs	chip_button(ui, "FX", state.fx_focus == 1, ACCENT_FX)
 piano.layer.a	bays/piano.rs	&mut state.piano_a_active,
 piano.focus_led.a	bays/layer_controls.rs	let focused = kb.focus(section) == layer;
-piano.fader.a	bays/piano.rs	vertical_fader(ui, &mut state.piano_a_level
+piano.fader.a	bays/piano.rs	layer_fader(ui, audio, 2, state.piano_a_active
 piano.layer.b	bays/piano.rs	&mut state.piano_b_active,
 piano.focus_led.b	bays/layer_controls.rs	let focused = kb.focus(section) == layer;
-piano.fader.b	bays/piano.rs	vertical_fader(ui, &mut state.piano_b_level
+piano.fader.b	bays/piano.rs	layer_fader(ui, audio, 3, state.piano_b_active
 piano.octave_down	bays/piano.rs	PianoEdit::OctaveShift {
 piano.octave_up	bays/piano.rs	PianoEdit::OctaveShift {
 piano.kb_zone_down	bays/piano.rs	PianoEdit::Zone {
@@ -336,3 +336,5 @@ dial:arp.4:1:POSITION	bays/synth/arp.rs	1 => pattern.toggle_accent(i),
 dial:arp.4:2:ACCENT	bays/synth/arp.rs	1 => pattern.toggle_accent(i),
 dial:arp.5:1:POSITION	bays/synth/arp.rs	2 => pattern.cycle_pan(i),
 dial:arp.5:2:PAN	bays/synth/arp.rs	2 => pattern.cycle_pan(i),
+gap:synth.filter.on	bays/synth/filter_env.rs	send(modern, SynthParam::FilterOn(f.on));
+synth.filter.type	bays/synth/filter_env.rs	send(modern, SynthParam::FilterLpHp(f.lp_hp));

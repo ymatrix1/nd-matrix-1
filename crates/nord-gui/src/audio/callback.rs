@@ -254,6 +254,36 @@ mod tests {
     }
 
     #[test]
+    fn an_extern_layer_takes_its_octave_and_fader_from_the_panel() {
+        use crate::audio::{SynthEdit, SynthParam, SynthTarget};
+        use nord_core::engine::MidiOut;
+        let (mut cb, tx) = callback(2);
+        let (out, messages) = super::super::midi_out::midi_out_queue();
+        cb = cb.with_midi_out(Some(out));
+        cb.engine.extern_out.panel_octave = true;
+        let extern_on = SynthEdit::Extern { layer: 0, on: true };
+        let octave = SynthEdit::Param(SynthTarget::Layer(0), SynthParam::Octave(1));
+        for edit in [extern_on, octave] {
+            tx.send(AudioCommand::Synth(edit)).unwrap();
+        }
+        let mut data = [0.0f32; 64];
+        cb.run(&mut data, render_frame_to_f32);
+        cb.engine.handle_midi(nord_core::midi::MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 90,
+        });
+        tx.send(AudioCommand::SetSynthLevel(0.5)).unwrap();
+        cb.run(&mut data, render_frame_to_f32);
+        let sent: Vec<_> = messages.try_iter().collect();
+        assert!(sent.contains(&MidiOut::note_on(12, 72, 90)), "{sent:?}");
+        assert!(
+            sent.contains(&MidiOut::control_change(12, 7, 64)),
+            "{sent:?}"
+        );
+    }
+
+    #[test]
     fn older_queued_switches_cannot_undo_the_restored_ones() {
         let spring = |cb: &AudioCallback| cb.engine.fx_chains[0].firmware_fx.spring_color;
         let older = FirmwareOptions::default();

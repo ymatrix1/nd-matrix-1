@@ -1,10 +1,10 @@
 //! Collapsible Performance Footer: ergonomic Pitch/Mod/AT Wheels, 2D XY Pad,
-//! 4-zone Split Rail, and velocity-sensitive on-screen Keybed.
+//! split zone rail (`zone_rail`), and velocity-sensitive on-screen Keybed.
 
+use super::keybed_geometry::{is_black_note, KeyGeometry, FIRST, LAST};
 use super::state::{ExprMode, ModernUiState};
-use super::theme::{
-    self, dim_accent, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, TEXT_MUTED,
-};
+use super::theme::{self, dim_accent, ACCENT_MORPH, ACCENT_PIANO, ACCENT_SYNTH, TEXT_MUTED};
+use super::zone_rail::render_zone_rail;
 use super::zones::Section;
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit};
 use crate::panel::Stage4PanelState;
@@ -217,7 +217,7 @@ pub fn render_footer(
                 });
             });
 
-        // Right: 4-Zone Split Rail + Interactive Keybed (C2..C6)
+        // Right: Split zone rail + Interactive Keybed (C2..C6)
         ui.vertical(|ui| {
             let w = ui.available_width().max(200.0);
             render_zone_rail(ui, state, modern, w);
@@ -536,98 +536,6 @@ fn render_xy_pad(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHandle,
     );
 }
 
-fn render_zone_rail(ui: &mut Ui, state: &Stage4PanelState, modern: &ModernUiState, width: f32) {
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, 13.0), Sense::hover());
-    let p = ui.painter();
-    let org_on = state.organ_a_active || state.organ_b_active;
-    let pno_on = state.piano_a_active || state.piano_b_active;
-    let syn_on = state.synth_a_active || state.synth_b_active || state.synth_c_active;
-
-    if !state.split_active {
-        let mut parts: Vec<&str> = Vec::new();
-        if org_on {
-            parts.push("ORGAN");
-        }
-        if pno_on {
-            parts.push("PIANO");
-        }
-        if syn_on {
-            parts.push("SYNTH");
-        }
-        let lbl = if parts.is_empty() {
-            "FULL KEYBED · NO ACTIVE LAYERS".to_string()
-        } else {
-            format!("FULL KEYBED · {}", parts.join(" + "))
-        };
-        let col = if pno_on {
-            ACCENT_PIANO
-        } else if org_on {
-            ACCENT_ORGAN
-        } else if syn_on {
-            ACCENT_SYNTH
-        } else {
-            theme::border_strong()
-        };
-        p.rect_filled(rect, CornerRadius::same(2), col);
-        p.text(
-            rect.center(),
-            Align2::CENTER_CENTER,
-            lbl,
-            FontId::proportional(8.0),
-            Color32::from_rgb(9, 11, 16),
-        );
-        return;
-    }
-
-    let sw = rect.width() / 4.0;
-    for z in 0..4u8 {
-        let bit = 1u8 << z;
-        let has_org = org_on && (modern.kb.section_zones(Section::Organ) & bit) != 0;
-        let has_pno = pno_on && (modern.kb.section_zones(Section::Piano) & bit) != 0;
-        let has_syn = syn_on && (modern.kb.section_zones(Section::Synth) & bit) != 0;
-        let mut parts: Vec<&str> = Vec::new();
-        if has_pno {
-            parts.push("PNO");
-        }
-        if has_syn {
-            parts.push("SYN");
-        }
-        if has_org {
-            parts.push("ORG");
-        }
-        let (lbl, col) = if parts.is_empty() {
-            (format!("Z{} · OFF", z + 1), theme::border_strong())
-        } else {
-            let col = match (has_pno, has_syn, has_org) {
-                (true, true, _) => ACCENT_PIANO,
-                (true, false, true) => ACCENT_MORPH,
-                (true, false, false) => ACCENT_PIANO,
-                (false, true, false) => ACCENT_SYNTH,
-                (false, false, true) => ACCENT_ORGAN,
-                (false, true, true) => ACCENT_MORPH,
-                (false, false, false) => theme::border_strong(),
-            };
-            (format!("Z{} · {}", z + 1, parts.join("+")), col)
-        };
-        let r = Rect::from_min_max(
-            Pos2::new(rect.left() + z as f32 * sw, rect.top()),
-            Pos2::new(rect.left() + (z + 1) as f32 * sw, rect.bottom()),
-        );
-        p.rect_filled(r, CornerRadius::same(2), col);
-        p.text(
-            r.center(),
-            Align2::CENTER_CENTER,
-            lbl,
-            FontId::proportional(8.0),
-            Color32::from_rgb(9, 11, 16),
-        );
-    }
-}
-
-fn is_black_note(midi: u8) -> bool {
-    matches!(midi % 12, 1 | 3 | 6 | 8 | 10)
-}
-
 fn render_keybed(
     ui: &mut Ui,
     state: &mut Stage4PanelState,
@@ -635,13 +543,11 @@ fn render_keybed(
     width: f32,
     height: f32,
 ) {
-    const FIRST: u8 = 36; // C2
-    const LAST: u8 = 84; // C6
-    const WHITES: usize = 29;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click_and_drag());
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-    let white_w = rect.width() / WHITES as f32;
-    let black_w = white_w * 0.60;
+    let geo = KeyGeometry::new(rect.left(), rect.width());
+    let white_w = geo.white_w();
+    let black_w = geo.black_w();
     let black_h = rect.height() * 0.60;
 
     let hit_note = |pos: Pos2| -> Option<(u8, u8)> {
@@ -650,16 +556,11 @@ fn render_keybed(
         if rx < 0.0 || ry < 0.0 || rx > rect.width() || ry > rect.height() {
             return None;
         }
-        let mut wi = 0usize;
-        for m in FIRST..=LAST {
-            if is_black_note(m) {
-                let kx = wi as f32 * white_w - black_w * 0.5;
-                if rx >= kx && rx <= kx + black_w && ry <= black_h {
-                    let vel = (20.0 + (ry / black_h).clamp(0.0, 1.0) * 107.0).round() as u8;
-                    return Some((m, vel));
-                }
-            } else {
-                wi += 1;
+        for m in (FIRST..=LAST).filter(|&m| is_black_note(m)) {
+            let kx = geo.key_left(m);
+            if pos.x >= kx && pos.x <= kx + black_w && ry <= black_h {
+                let vel = (20.0 + (ry / black_h).clamp(0.0, 1.0) * 107.0).round() as u8;
+                return Some((m, vel));
             }
         }
         let idx = (rx / white_w).floor() as usize;
@@ -718,15 +619,12 @@ fn render_keybed(
 
     // White keys (3D ivory bevel, soft top shadow, tactile front lip, luminous pressed state)
     let key_top = rect.top() + 3.0;
-    let mut wi = 0usize;
     for m in FIRST..=LAST {
         if !is_black_note(m) {
+            let x = geo.key_left(m);
             let kr = Rect::from_min_max(
-                Pos2::new(rect.left() + wi as f32 * white_w + 0.6, key_top),
-                Pos2::new(
-                    rect.left() + (wi + 1) as f32 * white_w - 0.6,
-                    rect.bottom() - 1.5,
-                ),
+                Pos2::new(x + 0.6, key_top),
+                Pos2::new(x + white_w - 0.6, rect.bottom() - 1.5),
             );
             let active = state.mouse_held_note == Some(m)
                 || state.midi_active_keys[usize::from(m)]
@@ -798,7 +696,6 @@ fn render_keybed(
                     },
                 );
             }
-            wi += 1;
         }
     }
 
@@ -818,10 +715,9 @@ fn render_keybed(
     );
 
     // Black keys on top (realistic ebony casing, drop shadow, raised glossy top face & sloped front bevel)
-    wi = 0;
     for m in FIRST..=LAST {
         if is_black_note(m) {
-            let kx = rect.left() + wi as f32 * white_w - black_w * 0.5;
+            let kx = geo.key_left(m);
             let kr = Rect::from_min_max(
                 Pos2::new(kx, key_top),
                 Pos2::new(kx + black_w, rect.top() + black_h),
@@ -900,8 +796,6 @@ fn render_keybed(
                     Stroke::new(0.8_f32, Color32::from_white_alpha(24)),
                 );
             }
-        } else {
-            wi += 1;
         }
     }
 

@@ -376,6 +376,9 @@ pub fn render_settings_drawer(
                                                 render_panel_menu_items(ui, PanelMenu::Sound, menu_ui, audio);
                                             }
                                             SettingsTab::Output => {
+                                                settings_card(ui, "OUTPUT TRIM (EMULATOR)", None, |ui| {
+                                                    super::output_trim::controls(ui, modern, audio);
+                                                });
                                                 render_panel_menu_items(ui, PanelMenu::Output, menu_ui, audio);
                                             }
                                             SettingsTab::Pedal => {

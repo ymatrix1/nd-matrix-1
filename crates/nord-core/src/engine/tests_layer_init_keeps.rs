@@ -13,6 +13,7 @@ use crate::synth::{FilterEngine, PSpec, SawModel};
 pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
     FirmwareOptions {
         piano_fx1_front: true,
+        organ_drawbar_morph: true,
         tone_source: Some(ToneWheelSource::Legacy),
         filter_engine: Some(FilterEngine::Firmware),
         organ_key_click: Some(false),
@@ -103,6 +104,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         synth_sample_silence: false,
         synth_restrike: true,
         pedal_follows_panel: true,
+        extern_octave: true,
         sustain_hold: true,
         velocity_curves: true,
         synth_mono_return_law: true,

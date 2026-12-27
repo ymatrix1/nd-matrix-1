@@ -8,6 +8,7 @@ use crate::modern_ui::synth_view::SynthView;
 use crate::modern_ui::theme::{ACCENT_SYNTH, TEXT_MUTED};
 use crate::modern_ui::widgets::{arc_knob, chip_button};
 use egui::Ui;
+use nord_core::synth::FilterModel;
 
 use super::time_knob::time_knob_position;
 
@@ -40,6 +41,21 @@ pub(super) fn show(
     let f = &mut v.tabs.filter;
     sub_panel(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
+            if chip_button(ui, "Filter On", f.on, ACCENT_SYNTH).clicked() {
+                f.on = !f.on;
+                send(modern, SynthParam::FilterOn(f.on));
+            }
+            if chip_button(ui, "LP+HP", f.lp_hp, ACCENT_SYNTH)
+                .on_hover_text("Cutoff is the low pass, Res is the high pass frequency")
+                .clicked()
+            {
+                f.lp_hp = !f.lp_hp;
+                f.on |= f.lp_hp;
+                if f.lp_hp {
+                    v.filter_model = FilterModel::Lp12;
+                }
+                send(modern, SynthParam::FilterLpHp(f.lp_hp));
+            }
             ui.label(
                 egui::RichText::new("KBD TRK")
                     .size(9.0)
@@ -95,7 +111,15 @@ mod tests {
     fn it_names_the_filter_envelope_and_keyboard_tracking() {
         let text = paints(show);
         for label in [
-            "KBD TRK", "Vel", "Env Amt", "F.Env A", "F.Env D", "F.Env R", "2/3",
+            "Filter On",
+            "LP+HP",
+            "KBD TRK",
+            "Vel",
+            "Env Amt",
+            "F.Env A",
+            "F.Env D",
+            "F.Env R",
+            "2/3",
         ] {
             assert!(text.iter().any(|t| t == label), "{label}: {text:?}");
         }

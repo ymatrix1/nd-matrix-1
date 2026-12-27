@@ -4,9 +4,11 @@
 //! 3. 10-Section Settings Sidebar (wired to AudioDevices #739, MidiPorts, OsUpdatePanel, Library)
 //! 4. Auto-Opening First-Run Quick Setup Wizard
 
+pub use output_trim::OUTPUT_TRIM_ID;
 mod browser;
 mod fw_message;
 mod inspector_layers;
+mod output_trim;
 mod pedal_meter;
 mod save;
 mod settings;

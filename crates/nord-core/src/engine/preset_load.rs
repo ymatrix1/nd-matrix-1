@@ -27,6 +27,9 @@ impl Stage4Engine {
         slot.delta_wheel = morph.wheel;
         slot.delta_aftertouch = morph.aftertouch;
         slot.delta_pedal = morph.ctrl_pedal;
+        if let Some(i) = idx.checked_sub(LayerId::SynthA as usize) {
+            self.extern_rebase_volume(i);
+        }
     }
 
     /// Organ section: both layers, the shared effect chain on both Organ chains, the levels.
@@ -37,6 +40,8 @@ impl Stage4Engine {
         self.organ_b.b3_bass_mode = org.b3_bass_b;
         self.organ_a.drawbars = org.drawbars_a;
         self.organ_b.drawbars = org.drawbars_b;
+        self.organ_a.drawbar_morph = org.drawbars_a_morph;
+        self.organ_b.drawbar_morph = org.drawbars_b_morph;
         self.organ_a.octave_shift = org.layer_a_octave.clamp(-2, 2);
         self.organ_b.octave_shift = org.layer_b_octave.clamp(-2, 2);
         // Each layer has its own percussion set (the panel shows the focused layer's LEDs).

@@ -224,6 +224,10 @@ pub struct OrganLayer {
     /// Drawbar Live mode (manual p.21, Preset off): the physical drawbar positions
     /// (`live_drawbars`) drive the sound instead of the stored `drawbars`. Default `false`.
     pub drawbar_live: bool,
+    /// Stored Morph depths of the nine drawbars (the program's; fraction of the 0..8 travel).
+    pub drawbar_morph: [crate::cbin::MorphDeltas; 9],
+    /// Morphed preset positions while the engine plays drawbar Morph (`preset_live.rs`).
+    pub(crate) morphed_drawbars: Option<[u8; 9]>,
     /// Physical drawbar positions (`0..=8`), used while `drawbar_live`; `88 8000 000` by default.
     pub live_drawbars: [u8; 9],
     /// Transformer compartment crosstalk intensity (`1.0` = nominal -42 dB B3 bleed).
@@ -434,6 +438,8 @@ impl OrganLayer {
             percussion_soft: false,
             percussion_poly: false,
             drawbar_live: false,
+            drawbar_morph: Default::default(),
+            morphed_drawbars: None,
             live_drawbars: [8, 8, 8, 0, 0, 0, 0, 0, 0],
             crosstalk_level: 1.0,
             rotary_enabled: true,

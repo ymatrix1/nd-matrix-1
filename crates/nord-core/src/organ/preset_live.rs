@@ -12,15 +12,41 @@
 //! see `docs/specs/organ-engine.md`).
 
 use super::OrganLayer;
+use crate::morph::MorphControllers;
 
 impl OrganLayer {
-    /// Drawbar positions in force: the physical ones in Live mode, else the stored preset.
+    /// Drawbar positions in force: the physical ones in Live mode, else the stored preset, after
+    /// Morph when the engine plays it.
     pub fn active_drawbars(&self) -> &[u8; 9] {
         if self.drawbar_live {
             &self.live_drawbars
         } else {
-            &self.drawbars
+            self.morphed_drawbars.as_ref().unwrap_or(&self.drawbars)
         }
+    }
+
+    /// Moves the preset drawbars by their Morph depths at `ctrl`; `None` (no Morph) restores the
+    /// stored preset, as does Drawbar Live. Allocation free.
+    ///
+    /// ASSUMED: the controllers add linearly and the sum rounds to the nearest of the nine
+    /// positions. The ARM harness does not apply a stored drawbar depth
+    /// (`docs/research/morph-fw-vs-native.md`); a hardware recording of a morphed drawbar would
+    /// confirm it.
+    pub(crate) fn set_drawbar_morph(&mut self, ctrl: Option<&MorphControllers>) {
+        let applies = self.drawbar_morph_applicable();
+        self.morphed_drawbars = ctrl
+            .filter(|_| applies && self.drawbar_morph.iter().any(|d| !d.is_zero()))
+            .map(|c| {
+                std::array::from_fn(|i| {
+                    let d = self.drawbar_morph[i];
+                    let moved = c.mod_wheel * d.wheel
+                        + c.control_pedal * d.ctrl_pedal
+                        + c.aftertouch * d.aftertouch;
+                    (f32::from(self.drawbars[i]) + moved * 8.0)
+                        .round()
+                        .clamp(0.0, 8.0) as u8
+                })
+            });
     }
 
     /// Moves physical drawbar `index` (`0..9`) to `value` (clamped to `0..=8`).
@@ -76,6 +102,28 @@ mod tests {
         assert!(l.iter().any(|v| v.abs() > 1e-4) && l.iter().all(|v| v.is_finite()));
         assert_eq!(live.active_drawbars(), &live.live_drawbars);
         assert!(!live.drawbar_morph_applicable() && preset.drawbar_morph_applicable());
+    }
+
+    #[test]
+    fn drawbar_morph_moves_the_preset_and_not_the_live_bars() {
+        let mut o = OrganLayer::new(48_000.0);
+        o.drawbars = [8, 0, 4, 0, 0, 0, 0, 0, 0];
+        o.drawbar_morph[0].wheel = -1.0;
+        o.drawbar_morph[1].aftertouch = 0.5;
+        o.drawbar_morph[2].ctrl_pedal = 1.0;
+        let ctrl = MorphControllers {
+            mod_wheel: 0.5,
+            control_pedal: 1.0,
+            aftertouch: 1.0,
+        };
+        o.set_drawbar_morph(Some(&ctrl));
+        assert_eq!(o.active_drawbars(), &[4, 4, 8, 0, 0, 0, 0, 0, 0]);
+        o.drawbar_live = true;
+        o.set_drawbar_morph(Some(&ctrl));
+        assert_eq!(o.active_drawbars(), &o.live_drawbars);
+        o.drawbar_live = false;
+        o.set_drawbar_morph(None);
+        assert_eq!(o.active_drawbars(), &o.drawbars);
     }
 
     #[test]

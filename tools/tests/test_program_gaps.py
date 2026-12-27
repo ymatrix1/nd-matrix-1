@@ -321,6 +321,7 @@ def test_no_rule_names_a_switch_that_is_on_by_default():
         "mod2_unit_words",
         "mod2_variation_words",
         "mod_call_rate",
+        "piano_key_up",
         "piano_stream_edges",
         "pump_clock_law",
         "settled_rates",

@@ -63,6 +63,7 @@ pub use block::{FxJob, BLOCK_MAX};
 mod mix;
 mod morph_clip;
 mod organ_modes;
+mod organ_morph;
 mod organ_trigger;
 mod output_routing;
 mod pedal_assign;
@@ -102,9 +103,13 @@ mod tests_firmware_morph;
 #[cfg(test)]
 mod tests_firmware_routing;
 #[cfg(test)]
+mod tests_manual_intro;
+#[cfg(test)]
 mod tests_midix;
 #[cfg(test)]
 mod tests_mod2_default;
+#[cfg(test)]
+mod tests_overview;
 #[cfg(test)]
 mod tests_pedal_mono;
 #[cfg(test)]
@@ -218,6 +223,9 @@ pub struct Stage4Engine {
     /// Checked by `tests::pitch_law_matches_every_oracle_row`.
     pub synth_osc_env_morph: bool,
     pub morph_controllers: MorphControllers,
+    /// Opt-in (`--organ-drawbar-morph`, D1919): play the program's Morph depths on the organ
+    /// drawbars (`engine/organ_morph.rs`).
+    pub organ_drawbar_morph: bool,
     pub scene: LayerSceneState,
     pub split_router: KeybedSplitRouter,
     /// Opt-in firmware layer routing mode (default `Off`) and the routing facts of the applied program.
@@ -435,6 +443,7 @@ impl Stage4Engine {
             firmware_morph: true,
             synth_osc_env_morph: true,
             morph_controllers: MorphControllers::default(),
+            organ_drawbar_morph: false,
             scene: LayerSceneState::default(),
             split_router: KeybedSplitRouter::default(),
             firmware_routing: FirmwareRouting::default(),
@@ -522,7 +531,6 @@ impl Stage4Engine {
 
     /// Per-block control work shared by `process_block` and `process_block_multi`.
     pub(super) fn begin_block(&mut self) {
-        self.extern_sync_volume();
         self.apply_fx_sharing();
         self.apply_organ_sharing();
     }

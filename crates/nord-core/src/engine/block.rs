@@ -204,8 +204,10 @@ impl Stage4Engine {
     /// One pass of the three stages over `out`.
     fn render_pass(&mut self, out: &mut [[f32; 4]]) {
         // here and not in `begin_block`: `render_frames` (GUI, plugin) has no block start
+        self.extern_sync_volume();
         self.apply_zone_octave_limits();
         self.limit_synth_pool();
+        self.apply_organ_drawbar_morph();
         self.run_generate_stage(out.len());
         self.stamp_synth_frame(out.len());
         self.run_fx_stage(out.len());

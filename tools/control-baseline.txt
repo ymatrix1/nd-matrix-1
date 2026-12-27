@@ -59,7 +59,6 @@ synth.waveform
 synth.sound_init
 synth.osc.ctrl
 synth.osc.pitch_smp
-synth.filter.type
 synth.filter.group
 synth.lfo.waveform
 synth.lfo.dest
@@ -116,7 +115,6 @@ dial:pitch_smp.analog:1:FINE
 dial:pitch_smp.sample:0:PITCH
 dial:pitch_smp.sample:1:FINE
 dial:pitch_smp.sample:2:SAMPLE OPT
-gap:synth.filter.on
 gap:mst_clk.kb_sync
 gap:mst_clk.tempo_page
 gap:split.page
