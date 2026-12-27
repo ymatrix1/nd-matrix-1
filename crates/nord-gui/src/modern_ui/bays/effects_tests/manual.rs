@@ -1,7 +1,12 @@
 //! Manual p.48-53 behaviours of the Effects bay (`docs/manual-features.tsv`, rows M48 to M53).
 
+use super::super::effects::render_effects_bay;
+use super::super::layer_controls::layer_controls;
 use super::Bay;
+use crate::audio::AudioHandle;
+use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::zones::Section;
+use crate::panel::Stage4PanelState;
 use egui::{Event, Modifiers, PointerButton};
 use nord_core::fx::{AmpCabinet, Mod1Type, Mod2Type, ReverbModel};
 
@@ -193,4 +198,110 @@ fn the_drive_led_is_painted_only_while_driving() {
     bay.turn("Drv", 0, 20.0);
     assert!(bay.engine.fx_chains[0].drive_amount > 0.0);
     assert_eq!(leds(&mut bay), off + 1);
+}
+
+/// Clicks the letter of `layer` of `section` above the Effects bay, in one window.
+fn click_letter(
+    state: &mut Stage4PanelState,
+    modern: &mut ModernUiState,
+    section: Section,
+    layer: usize,
+) {
+    let (audio, _rx) = AudioHandle::new();
+    let ctx = egui::Context::default();
+    let mut letter = egui::Pos2::ZERO;
+    let mut frame = |events: Vec<Event>, letter: &mut egui::Pos2| {
+        let input = egui::RawInput {
+            events,
+            ..Default::default()
+        };
+        let _ = ctx.run(input, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                // the letter button is the first item of the column
+                *letter = ui.cursor().min + egui::vec2(8.0, 8.0);
+                let mut on = false;
+                ui.vertical(|ui| {
+                    let kb = &mut modern.kb;
+                    layer_controls(ui, "X", &mut on, kb, section, layer, egui::Color32::WHITE);
+                });
+                render_effects_bay(ui, state, modern, &audio);
+            });
+        });
+    };
+    frame(vec![], &mut letter);
+    let pos = letter;
+    frame(vec![Event::PointerMoved(pos)], &mut letter);
+    frame(vec![Bay::button(pos, true)], &mut letter);
+    frame(vec![Bay::button(pos, false)], &mut letter);
+    frame(vec![], &mut letter);
+}
+
+#[test]
+fn clicking_a_layer_letter_moves_the_fx_focus() {
+    let mut state = Stage4PanelState::default();
+    let mut modern = ModernUiState::new(true);
+    click_letter(&mut state, &mut modern, Section::Piano, 1);
+    assert_eq!((state.fx_focus, state.fx_ui.piano_b), (1, true));
+    click_letter(&mut state, &mut modern, Section::Synth, 2);
+    assert_eq!((state.fx_focus, state.fx_ui.synth_layer), (2, 2));
+    click_letter(&mut state, &mut modern, Section::Organ, 1);
+    assert_eq!(state.fx_focus, 0);
+}
+
+#[test]
+fn every_piano_and_synth_layer_can_be_sent_to_the_rotary() {
+    let mut bay = Bay::new();
+    let layers = [
+        (Section::Piano, 0),
+        (Section::Piano, 1),
+        (Section::Synth, 0),
+        (Section::Synth, 1),
+        (Section::Synth, 2),
+    ];
+    for (i, (section, layer)) in layers.into_iter().enumerate() {
+        bay.modern.kb.press_layer(section, layer);
+        bay.frame(vec![]);
+        bay.click("EQ only");
+        bay.click("TO ROTARY");
+        assert_eq!(
+            bay.engine.fx_chains[2 + i].amp_cabinet,
+            AmpCabinet::ToRotary
+        );
+    }
+}
+
+#[test]
+fn layer_fx_off_keeps_the_amp_model_for_the_next_switch_on() {
+    let mut bay = Bay::new();
+    bay.click("EQ only");
+    bay.click("JC");
+    shift_click(&mut bay, "Org");
+    assert_eq!(bay.engine.fx_chains[0].amp_cabinet, AmpCabinet::Off);
+    bay.click("AMP / EQ");
+    assert_eq!(bay.engine.fx_chains[0].amp_cabinet, AmpCabinet::Jc);
+}
+
+#[test]
+fn a_synced_knob_picks_the_division_and_keeps_the_free_value() {
+    let mut bay = Bay::new();
+    bay.click("Off");
+    bay.click("Tremolo");
+    bay.click("Clk");
+    bay.click("1/8");
+    let rate = bay.state.fx_ui.chains[0].mod1_rate;
+    let beats = bay.engine.fx_chains[0].mod1_sync_beats;
+    for _ in 0..3 {
+        bay.turn("Rate", 0, 20.0);
+    }
+    assert_eq!(bay.state.fx_ui.chains[0].mod1_rate, rate);
+    assert!(
+        bay.engine.fx_chains[0].mod1_sync_beats < beats,
+        "a faster division"
+    );
+    bay.click("Clk");
+    bay.click("1/4");
+    let ms = bay.state.fx_ui.chains[0].tempo_ms;
+    bay.turn("Tempo", 0, -30.0);
+    assert_eq!(bay.state.fx_ui.chains[0].tempo_ms, ms);
+    assert!(bay.state.fx_ui.chains[0].mst < 5, "a slower division");
 }

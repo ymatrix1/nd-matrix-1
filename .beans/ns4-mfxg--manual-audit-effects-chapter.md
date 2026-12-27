@@ -31,6 +31,8 @@ Synth chapter, MIDI chapter, a new skin or layout.
 | M48-10 | partial | No separate yellow FX FOCUS LED; the FX chip is lit in the accent colour. A change of the bay strips, which PR 1833 is reworking |
 | M48-13 | partial | In Group mode only the tab lights, not the FX chip of the section. Same files as PR 1833 |
 | M49-16 | partial | A Rate morph does not move a PED wah. What the ARM does with a morphed PED wah was not run |
+| M49-12 | partial | A Wah picked in the app runs the engine band-pass; the firmware low-pass runs only from a loaded program |
+| M50-03, M51-23, M52-03, M52-14 | partial | The app cannot assign a morph to an FX parameter (`MorphTarget`) |
 | M50-11 | untested | The 50 percent threshold lives inside the chorus firmware port; a test needs the second delay line observed on its own |
 | M50-26 | partial | Delay TAP in Analog mode bends the repeats. The firmware behaviour of a delay tap was not run |
 | M51-13 | partial | The filter difference of Analog mode is opt-in (`--fx-delay-analog`); making it default needs a firmware or LLE validation |
@@ -43,4 +45,4 @@ Synth chapter, MIDI chapter, a new skin or layout.
 ## Summary of Changes
 - `fx_focus::follow_layer` and `LayerKb::press_layer`; `fx_modes::layer_fx_off` on Shift + click of `Org`.
 - Drive LED and synced Mod 1 Rate readout in the Effects bay.
-- Tests in `bays/effects_tests/manual.rs`, `fx/tests_chain/manual.rs`, `organ/leslie_tests.rs`; 44 rows now tested.
+- Tests in `bays/effects_tests/manual.rs`, `fx/tests_chain/manual.rs`, `organ/leslie_tests.rs`; 39 rows newly tested.

@@ -62,40 +62,67 @@ fn table_knob(
 /// Delay TEMPO: the 128 display values of the knob. Turning it up raises the tempo, so the time
 /// gets shorter (the table starts at 1500 ms).
 pub(super) fn tempo_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) {
-    let synced = c.mst != 0;
-    let label = MST_LABELS[c.mst.min(MST_LABELS.len() - 1)];
+    if c.mst != 0 {
+        division_knob(ui, "Tempo", &mut c.mst, morph);
+        return;
+    }
     table_knob(
         ui,
         "Tempo",
         &mut c.tempo_ms,
         250.0,
         delay_time_ms_from_index,
-        |ms| {
-            if synced {
-                label.to_string()
-            } else {
-                format!("{ms:.0}ms")
-            }
-        },
+        |ms| format!("{ms:.0}ms"),
         24.0,
         morph,
     );
 }
 
 /// Mod 1 RATE. Under MST CLK it shows the clock subdivision, as TEMPO does (manual p.49).
+/// Turning it then picks the division and leaves the free Rate as it was.
 pub(super) fn mod1_rate_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) {
-    let shown = (c.mod1_mst != 0 && c.mod1_has_clock())
-        .then(|| MST_LABELS[c.mod1_mst.min(MST_LABELS.len() - 1)]);
-    arc_knob_shown(
+    if c.mod1_mst != 0 && c.mod1_has_clock() {
+        division_knob(ui, "Rate", &mut c.mod1_mst, morph);
+    } else {
+        arc_knob_shown(
+            ui,
+            "Rate",
+            &mut c.mod1_rate,
+            (0.1, 10.0, 2.0),
+            ("Hz", None),
+            ACCENT_FX,
+            24.0,
+            morph,
+        );
+    }
+}
+
+/// Double click on a synced knob: the 1/4 step of [`MST_LABELS`].
+const DIVISION_DEFAULT: f32 = 5.0;
+
+/// A knob over the MST CLK divisions (`1..=17`), in place of RATE or TEMPO while synced.
+fn division_knob(ui: &mut Ui, label: &str, step: &mut usize, morph: bool) {
+    let last = MST_LABELS.len() - 1;
+    let id = ui.make_persistent_id(("fx_division", label));
+    // a drag moves less than one step a frame: keep the fraction between frames
+    let mut pos = ui
+        .data(|d| d.get_temp::<f32>(id))
+        .filter(|p| p.round() as usize == *step)
+        .unwrap_or(*step as f32);
+    let shown = MST_LABELS[(*step).min(last)];
+    if arc_knob_shown(
         ui,
-        "Rate",
-        &mut c.mod1_rate,
-        (0.1, 10.0, 2.0),
-        ("Hz", shown),
+        label,
+        &mut pos,
+        (1.0, last as f32, DIVISION_DEFAULT),
+        ("", Some(shown)),
         ACCENT_FX,
         24.0,
         morph,
-    );
+    ) {
+        *step = pos.round() as usize;
+        ui.data_mut(|d| d.insert_temp(id, pos));
+    }
 }
 
 /// DRIVE with its LED (manual p.51), lit while the unit drives the signal.
@@ -126,9 +153,9 @@ pub(super) fn drive_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) -> bool {
 pub(super) const DRIVE_LED_RADIUS: f32 = 2.5;
 
 /// ASSUMED: the manual says the LED shows that the overdrive is active, with no threshold; here
-/// that is the unit on and DRIVE above zero.
+/// that is the rack and the unit on and DRIVE above zero.
 fn drive_led_lit(c: &ChainUi) -> bool {
-    c.all_on && c.amp_on && c.drive > 0.0
+    c.rack_on && c.all_on && c.amp_on && c.drive > 0.0
 }
 
 /// The Amp Sim / EQ frequency knob (MID FREQ, or the cutoff of the LP24 / HP24 filters).
@@ -318,6 +345,9 @@ mod tests {
         assert!(!drive_led_lit(&c), "unit off");
         c.amp_on = true;
         assert!(drive_led_lit(&c));
+        c.rack_on = false;
+        assert!(!drive_led_lit(&c), "Layer Effects off");
+        c.rack_on = true;
         c.drive = 0.0;
         assert!(!drive_led_lit(&c));
     }

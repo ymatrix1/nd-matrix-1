@@ -933,9 +933,9 @@ M48-01	48	Effects overview	Each layer has its own effect set	tested	crates/nord-
 M48-02	48	Effects overview	Organ A and B share one effects chain	tested	crates/nord-gui/src/audio/edits/fx.rs#organ_slot_drives_both_organ_chains	
 M48-03	48	Effects overview	Six instances of every effect per program	tested	crates/nord-gui/src/audio/edits/fx.rs#slot_to_chain_mapping	
 M48-04	48	Effects overview	One Rotary Speaker per program; speed and drive common to all routed layers	tested	crates/nord-core/src/engine/tests_sharing.rs#rotary_speed_of_the_organ_section_controls_the_routed_layer	
-M48-05	48	Effects overview	Any layer can be routed to the Rotary Speaker	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#one_amp_selector_holds_one_model_filter_or_to_rotary	app: TO ROTARY in the Amp list, Organ chip in the Rotary row
+M48-05	48	Effects overview	Any layer can be routed to the Rotary Speaker	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#every_piano_and_synth_layer_can_be_sent_to_the_rotary	app: TO ROTARY per Piano and Synth layer, Organ chip (organ_tests.rs)
 M48-06	48	Effects overview	Layer Effects ON turns all effects on/off	tested	crates/nord-gui/src/modern_ui/fx_modes.rs#power_button_bypasses_every_rack_whatever_the_tab	
-M48-07	48	FX Focus	FX focus follows the layer button pressed in Organ/Piano/Synth	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#a_pressed_layer_button_moves_the_fx_focus	D1891: Glb and Grp tabs stay
+M48-07	48	FX Focus	FX focus follows the layer button pressed in Organ/Piano/Synth	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#clicking_a_layer_letter_moves_the_fx_focus	D1891: Glb and Grp tabs stay
 M48-08	48	FX Focus	ORGAN/PIANO/SYNTH FX focus buttons select the section to edit	tested	crates/nord-gui/src/modern_ui/fx_focus.rs#tabs_address_the_slot_of_their_section	
 M48-09	48	FX Focus	Focus reaches every layer of a section	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#a_second_press_on_syn_steps_to_the_next_synth_layer	app: Syn pressed again steps A, B, C
 M48-10	48	FX Focus	Yellow FX FOCUS LED by each section ON button and in the FX section	partial	crates/nord-gui/src/modern_ui/bays/piano.rs#piano_fx_press	FX chip and focus tab lit in the accent colour; no separate yellow LED
@@ -960,7 +960,7 @@ M49-08	49	Mod 1	RM variation is stereo	tested	crates/nord-core/src/fx/modulation
 M49-09	49	Mod 1	A-Wah envelope follower drives the filter (velocity sensitive)	tested	crates/nord-core/src/fx/mod1_dynamic.rs#awah_louder_input_opens_the_filter_further	
 M49-10	49	Mod 1	A-Wah SENS on Rate knob and wet/dry on Amount	tested	crates/nord-core/src/fx/mod1_dynamic.rs#awah_sens_knob_raises_the_sweep_and_amount_zero_is_transparent	
 M49-11	49	Mod 1	A-Wah variation uses a different model	tested	crates/nord-core/src/fx/mod1_dynamic.rs#awah_variation_is_a_different_finite_model	
-M49-12	49	Mod 1	Wah: swept resonant low-pass whose character changes over the sweep	tested	crates/nord-core/src/fx/fw_mod2_run.rs#the_wah_routine_matches_the_firmware_model	firmware routine; a Wah picked in the app runs the engine band-pass until a program is loaded
+M49-12	49	Mod 1	Wah: swept resonant low-pass whose character changes over the sweep	partial	crates/nord-core/src/fx/fw_mod2_run.rs#the_wah_routine_matches_the_firmware_model	The firmware low-pass wah runs only from a loaded program; a Wah picked in the app runs the engine band-pass
 M49-13	49	Mod 1	Wah default: LFO at Rate, dry/wet from Amount	tested	crates/nord-core/src/fx/tests_chain/manual.rs#the_default_wah_sweeps_at_its_rate_and_amount_is_the_dry_wet_balance	
 M49-14	49	Mod 1	Wah PED: expression pedal on Ctrl Ped controls the filter	tested	crates/nord-core/src/engine/tests_wah_pedal.rs#the_ped_wah_output_follows_cc11_through_the_engine	app: Ped chip; also loaded programs and host parameter
 M49-15	49	Mod 1	Wah PED without pedal: Rate knob sets the static position	tested	crates/nord-core/src/engine/tests_wah_pedal.rs#a_load_rests_a_ped_wah_at_the_rate_knob_and_a_pedal_move_wins	
@@ -974,7 +974,7 @@ M49-22	49	Mod 1	Synced Rate shown as clock subdivisions	tested	crates/nord-gui/s
 M49-23	49	Mod 1	RM and A-Wah are not Master Clock syncable (only A-Pan, Trem, LFO-Wah and Pump are)	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#a_ring_modulator_has_no_clock_and_wah_has_a_pedal_switch	
 M50-01	50	Mod 2	Mod 2 selector offers six effects	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#after_a_load_a_knob_starts_from_the_program_and_keeps_the_type	app dropdown
 M50-02	50	Mod 2	Shift+Selector gives each effect a VARIATION	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#the_shift_functions_reach_the_engine	app: Var chip
-M50-03	50	Mod 2	Rate and morphable Amount knobs	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#mod2_has_a_rate_and_an_amount_knob	
+M50-03	50	Mod 2	Rate and morphable Amount knobs	partial	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#mod2_has_a_rate_and_an_amount_knob	Knobs work; the app cannot assign a morph to an FX parameter (MorphTarget has LayerLevel and SynthCutoff only); a loaded program morph plays
 M50-04	50	Mod 2	Phaser: Small Stone style, zero feedback at minimum, Amount adds feedback/colour	tested	crates/nord-core/src/fx/fw_mod2_run.rs#the_first_phaser_routine_matches_the_firmware_model	
 M50-05	50	Mod 2	Phaser variation: Bi-Phase	tested	crates/nord-core/src/fx/fw_mod2_run.rs#the_second_phaser_routine_matches_the_firmware_model	
 M50-06	50	Mod 2	Flanger comb sweep; static resonances at zero amount	tested	crates/nord-core/src/fx/fw_mod2_run.rs#the_flanger_routine_matches_the_firmware_model	
@@ -1022,7 +1022,7 @@ M51-19	51	Amp Sim / EQ	No model or filter selected: neutral EQ with tube-style o
 M51-20	51	Amp Sim / EQ	DRIVE is overdrive, or amp model drive when a model is selected	tested	crates/nord-core/src/fx/fw_amp_types.rs#modes_map_to_types_and_the_rest_has_no_drive_stage	app Drv knob
 M51-21	51	Amp Sim / EQ	Drive LED shows overdrive active	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#the_drive_led_is_painted_only_while_driving	app: dot on the Drv knob; lit condition ASSUMED
 M51-22	51	Amp Sim / EQ	EQ: Bass 100 Hz, Treble 4 kHz, +/-15 dB	tested	crates/nord-core/src/fx/tests_chain/manual.rs#eq_bass_and_treble_are_shelves_at_100_hz_and_4_khz_of_15_db	
-M51-23	51	Amp Sim / EQ	Mid sweepable 200 Hz to 8 kHz with morphable FREQ knob	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#the_amp_unit_has_an_on_button_a_model_and_a_frequency_knob	app: Freq knob; morph playback in fx/tests_chain.rs
+M51-23	51	Amp Sim / EQ	Mid sweepable 200 Hz to 8 kHz with morphable FREQ knob	partial	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#the_amp_unit_has_an_on_button_a_model_and_a_frequency_knob	Freq knob works; the app cannot assign a morph to an FX parameter (MorphTarget has LayerLevel and SynthCutoff only); a loaded program morph plays
 M51-24	51	Amp Sim / EQ	Three amp models picked with the Amp Model selector	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#the_amp_unit_has_an_on_button_a_model_and_a_frequency_knob	app: Amp list
 M51-25	51	Amp Sim / EQ	Twin model with variation (less treble, other mids)	tested	crates/nord-core/src/fx/tests_chain.rs#test_cabinet_variation_switch_redesigns_filters	
 M51-26	51	Amp Sim / EQ	JC model with variation	tested	crates/nord-core/src/fx/tests_chain.rs#test_cabinet_variation_switch_redesigns_filters	
@@ -1031,7 +1031,7 @@ M51-28	51	Amp Sim / EQ	Twin and JC boost treble strongly in non-variation mode	t
 M51-29	51	Amp Sim/EQ	One selector: Twin, JC, Small, To Rotary, LP24, HP24 or none are mutually exclusive	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#one_amp_selector_holds_one_model_filter_or_to_rotary	
 M52-01	52	To Rotary	TO ROTARY sends the focused layer to the Rotary Speaker	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#one_amp_selector_holds_one_model_filter_or_to_rotary	app: TO ROTARY in the Amp list (Piano, Synth)
 M52-02	52	To Rotary	Other effects still apply before the Rotary, which is last	tested	crates/nord-core/src/engine/tests_global_reverb_bypass.rs#a_to_rotary_layer_changes_power_without_a_click	order per chain code and sharing tests
-M52-03	52	LP24 / HP24	LP24 resonant low-pass with morphable FREQ and RES	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#a_filter_model_turns_the_mid_knob_into_res	app: Amp list, Freq and Res knobs
+M52-03	52	LP24 / HP24	LP24 resonant low-pass with morphable FREQ and RES	partial	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#a_filter_model_turns_the_mid_knob_into_res	Freq and Res knobs work; the app cannot assign a morph to an FX parameter (MorphTarget has LayerLevel and SynthCutoff only); a loaded program morph plays
 M52-04	52	LP24 / HP24	LP24 usable as pedal wah by morphing cutoff with control pedal	partial	crates/nord-core/src/fx/mod.rs#apply_morph	Playback only; no morph assign for the Freq knob in app
 M52-05	52	LP24 / HP24	HP24 resonant high-pass with FREQ and RES	tested	crates/nord-core/src/fx/tests_chain.rs#test_lp24_hp24_slope_and_passband	app: HP 24 in the Amp list, Freq and Res knobs
 M52-06	52	LP24 / HP24	Bass, Treble and Drive remain available with LP24/HP24	tested	crates/nord-core/src/fx/tests_chain/manual.rs#bass_treble_and_drive_still_work_with_the_lp24_filter	
@@ -1042,7 +1042,7 @@ M52-10	52	Compressor	Compressor Global (Shift+On)	tested	crates/nord-gui/src/mod
 M52-11	52	Compressor	FAST mode (Shift+Amount) recovers quicker	tested	crates/nord-core/src/fx/tests_fw_eq_chain.rs#opt_in_response_follows_a_live_flag_change_and_a_rebuilt_stage	app Fast chip
 M52-12	52	Reverb	Six reverb types with selector LEDs	tested	crates/nord-core/src/fx/reverb.rs#the_type_and_colour_values_index_the_arm_name_list	app 3x2 grid
 M52-13	52	Reverb	Spring/Booth/Room have VARIATION; Stage/Hall/Cathedral have CHORALE (Shift+Selector)	tested	crates/nord-core/src/fx/reverb_variation.rs#stage_hall_cathedral_variation_is_chorale_and_combines_with_bright_and_dark	app Chor chip serves both
-M52-14	52	Reverb	Morphable DRY/WET balance	tested	crates/nord-core/src/fx/tests_chain/manual.rs#reverb_dry_wet_follows_its_morph	knob: effects_tests/manual.rs
+M52-14	52	Reverb	Morphable DRY/WET balance	partial	crates/nord-core/src/fx/tests_chain/manual.rs#reverb_dry_wet_follows_its_morph	Mix knob works; the app cannot assign a morph to an FX parameter (MorphTarget has LayerLevel and SynthCutoff only); a loaded program morph plays
 M52-15	52	Reverb	Fully wet at maximum Dry/Wet	tested	crates/nord-core/src/fx/tests_fw_reverb_mix.rs#full_mix_removes_the_dry_signal_and_zero_mix_is_untouched	
 M52-16	52	Reverb	Reverb Global (Shift+On) applies to all layers	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#glob_is_set_for_the_compressor_and_the_reverb_on_their_own	app: Glob chip on Reverb
 M52-17	52	Reverb	Global reverb sits after Rotary and layer faders	tested	crates/nord-core/src/engine/tests_sharing.rs#global_reverb_moves_the_reverb_after_the_mix_and_fader	

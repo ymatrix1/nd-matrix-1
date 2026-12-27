@@ -62,7 +62,8 @@ pub fn set_racks(state: &mut Stage4PanelState, on: bool) -> Vec<FxEdit> {
 
 /// LAYER FX OFF, Shift + the Organ FX FOCUS button (manual p.48): every unit of every layer goes
 /// off, as `Stage4Engine::all_fx_off` does (TO ROTARY too), GROUP and GLOBAL end, and the bay
-/// shows the Organ tab. Knob settings stay, so switching a unit on brings them back.
+/// shows the Organ tab. Knob settings and the amp model or filter stay, so switching a unit on brings
+/// them back.
 pub fn layer_fx_off(state: &mut Stage4PanelState) -> Vec<FxEdit> {
     let ui = &mut state.fx_ui;
     ui.piano_group = None;
@@ -75,7 +76,10 @@ pub fn layer_fx_off(state: &mut Stage4PanelState) -> Vec<FxEdit> {
         c.mod1_on = false;
         c.mod2_on = false;
         c.amp_on = false;
-        c.cabinet = AmpCabinet::Off;
+        // the unit off silences a model or filter; TO ROTARY is a routing and has to go
+        if c.cabinet == AmpCabinet::ToRotary {
+            c.cabinet = AmpCabinet::Off;
+        }
         c.comp_on = false;
         c.delay_on = false;
         c.reverb_on = false;

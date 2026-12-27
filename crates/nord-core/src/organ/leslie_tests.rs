@@ -205,8 +205,8 @@ fn the_legacy_rotor_period_updates_every_240_ticks() {
     }
 }
 
-/// Manual p.53: a horn and a bass rotor, each with its own speed and inertia (and the amp's drive,
-/// `the_program_drive_saturates_the_firmware_leslie_and_boot_drive_does_not`).
+/// Manual p.53: a horn and a bass rotor, each with its own speed and inertia, and the built-in
+/// amp's drive.
 #[test]
 fn the_horn_and_the_bass_rotor_turn_on_their_own() {
     use super::RotarySpeed;
@@ -221,4 +221,18 @@ fn the_horn_and_the_bass_rotor_turn_on_their_own() {
     );
     assert!(o.drum_rate_hz > 0.0);
     assert!((o.horn_phase - o.drum_phase).abs() > 1e-3);
+    // the amp: with DRIVE up a loud input is compressed against a quiet one
+    let gain = |level: f32| {
+        let mut o = OrganLayer::new(FS);
+        o.rotary_drive = 1.0;
+        o.rotary_stop_mode = true;
+        let peak = (0..4800)
+            .map(|n| {
+                let x = level * (n as f32 * 0.05).sin();
+                o.process_rotary(x, 1.0 / FS)[0].abs()
+            })
+            .fold(0.0f32, f32::max);
+        peak / level
+    };
+    assert!(gain(0.8) < 0.5 * gain(0.02), "{} {}", gain(0.8), gain(0.02));
 }
