@@ -135,20 +135,35 @@ impl Fader {
             );
         } else {
             p.rect_filled(cap, CornerRadius::same(tokens::R_CAP), theme::TEXT_PRIMARY);
-            p.line_segment(
-                [
-                    Pos2::new(cap.left() + 1.0, cap.top() + 1.0),
-                    Pos2::new(cap.right() - 1.0, cap.top() + 1.0),
-                ],
-                Stroke::new(1.0_f32, Color32::WHITE),
-            );
         }
+        p.line_segment(
+            grip_segment(cap),
+            Stroke::new(1.0_f32, grip_color(theme::is_light_mode())),
+        );
         tag(ui, &resp, id);
         Shown {
             response: resp,
             event: changed.then_some(current),
         }
     }
+}
+
+const GRIP_INSET: f32 = 3.0;
+
+fn grip_color(light_mode: bool) -> Color32 {
+    if light_mode {
+        Color32::from_black_alpha(140)
+    } else {
+        Color32::from_white_alpha(140)
+    }
+}
+
+fn grip_segment(cap: Rect) -> [Pos2; 2] {
+    let y = cap.center().y.floor() + 0.5;
+    [
+        Pos2::new(cap.left() + GRIP_INSET, y),
+        Pos2::new(cap.right() - GRIP_INSET, y),
+    ]
 }
 
 #[cfg(test)]
@@ -169,5 +184,68 @@ mod tests {
             edit = fader.show(ui).event.or(edit);
         });
         assert_eq!(edit, Some(0.0));
+    }
+
+    #[test]
+    fn grip_color_uses_translucent_white_in_dark_and_dark_tint_in_light() {
+        assert_eq!(grip_color(false), Color32::from_white_alpha(140));
+        assert_eq!(grip_color(true), Color32::from_black_alpha(140));
+    }
+
+    #[test]
+    fn grip_segment_is_centered_inset_and_pixel_aligned() {
+        let cap = Rect::from_center_size(Pos2::new(18.0, 53.0), Vec2::new(17.0, 6.0));
+        let [a, b] = grip_segment(cap);
+        assert_eq!(a.y, 53.5);
+        assert_eq!(b.y, 53.5);
+        assert_eq!(a.x, cap.left() + GRIP_INSET);
+        assert_eq!(b.x, cap.right() - GRIP_INSET);
+
+        let cap_half = Rect::from_center_size(Pos2::new(18.0, 12.5), Vec2::new(17.0, 6.0));
+        let [a, b] = grip_segment(cap_half);
+        assert_eq!(a.y, 12.5);
+        assert_eq!(b.y, 12.5);
+    }
+
+    #[test]
+    fn cap_draws_centered_inset_pixel_aligned_grip_line() {
+        let ctx = egui::Context::default();
+        let out = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                Fader {
+                    value: 0.5,
+                    accent: Color32::WHITE,
+                    height: 90.0,
+                    id: None,
+                }
+                .show(ui);
+            });
+        });
+        let cap = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if (r.rect.height() - 6.0).abs() < 0.01 => Some(r.rect),
+                _ => None,
+            })
+            .last()
+            .expect("cap rect");
+        let lines: Vec<([Pos2; 2], Stroke)> = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::LineSegment { points, stroke } => Some((*points, *stroke)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(lines.len(), 1);
+        let ([a, b], stroke) = lines[0];
+        assert_eq!(a.y, b.y);
+        assert_eq!(a.y.fract(), 0.5);
+        assert!((a.y - cap.center().y).abs() <= 0.5);
+        assert!(a.x > cap.left() && b.x < cap.right());
+        assert!((a.x - cap.left() - (cap.right() - b.x)).abs() < 1e-4);
+        assert_eq!(stroke.width, 1.0);
+        assert_eq!(stroke.color, grip_color(theme::is_light_mode()));
     }
 }
