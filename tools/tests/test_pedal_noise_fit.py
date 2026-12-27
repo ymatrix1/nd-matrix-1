@@ -69,7 +69,8 @@ def test_real_plays_keep_or_equalise_the_demo():
         play = fit.real_play(demo, direct, RATE, ("demo", 261.262, 0.5), equalised)
         assert np.abs(play[:, 0]).max() == pytest.approx(0.5, rel=0.1)
     assert fit.real_play(demo, direct, RATE, ("direct", 100.0, 0.5)).shape == (4000, 2)
-    assert set(fit.HELD) == set(fit.PAIRS) == set(fit.EVENTS)
+    # The firm press has a single clean take, so none is held out for it.
+    assert set(fit.HELD) == set(fit.PAIRS) == set(fit.EVENTS) - {"firm"}
 
 
 def test_the_rust_table_carries_the_numbers_and_a_test():
