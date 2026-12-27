@@ -34,7 +34,7 @@ def test_the_level_fit_recovers_partial_and_noise_levels():
     n = 2 * RATE
     target = fit.synth_partials([(400.0, 1.5, 0.3)], RATE, n)
     target += fit.synth_noise([(1000.0, 0.05, 4.0)], RATE, n)
-    floor = np.full(750, 1e-12)
+    floor = fit.floor_features(np.zeros(RATE), n) + 1e-12
     partials, bands = fit.fit_model(
         target,
         RATE,
@@ -137,3 +137,8 @@ def test_the_chain_loss_covers_every_band():
     assert len(fit.CHAIN_LOSS_DB) == len(fit.THIRD_OCTAVES)
     assert all(0 <= v <= 15 for v in fit.CHAIN_LOSS_DB)
     assert tuple(fit.LEVEL_TRIM_DB) == fit.EVENTS
+
+
+def test_features_hold_both_resolutions_and_their_floor():
+    x = np.random.default_rng(1).standard_normal(RATE)
+    assert fit.features(x).shape == fit.floor_features(x, RATE).shape

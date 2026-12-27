@@ -171,6 +171,25 @@ def stft_power(x: np.ndarray, size: int = 4096, hop: int = 1024, bins: int = 750
     return (np.abs(np.fft.rfft(frames * w, axis=1)[:, :bins]) / w.sum()) ** 2
 
 
+# `(window, hop, bins)` of the two spectrograms the levels are fitted on: long windows resolve
+# the low partials, short ones the attack.
+RESOLUTIONS = ((4096, 1024, 750), (1024, 256, 190))
+
+
+def features(x: np.ndarray) -> np.ndarray:
+    """Both spectrograms of a signal, flat."""
+    return np.concatenate([stft_power(x, *r).ravel() for r in RESOLUTIONS])
+
+
+def floor_features(quiet: np.ndarray, n: int) -> np.ndarray:
+    """What `features` of an `n` sample signal hold of the noise in `quiet`."""
+    out = []
+    for r in RESOLUTIONS:
+        level = stft_power(quiet, *r)[4:-1].mean(axis=0)
+        out.append(np.tile(level, len(stft_power(np.zeros(n), *r))))
+    return np.concatenate(out)
+
+
 def noise_atom(hz: float, t60: float, rate: int, n: int, seed: int = 1) -> np.ndarray:
     """One third octave of noise with unit RMS at the start, decaying 60 dB in `t60`."""
     f = np.fft.rfftfreq(n, 1 / rate)
@@ -196,13 +215,11 @@ def fit_model(
     """Picks the `count` partials and `bands` noise bands that carry most energy, then solves
     their levels together. Returns `(partials, bands)`."""
     n = len(target)
-    spec = stft_power(target).ravel()
-    floor = np.tile(floor_spec, len(spec) // len(floor_spec))
+    spec = features(target)
+    floor = floor_spec
     ramp = attack(n, rate, rise_s)
-    atoms = [
-        stft_power(ramp * synth_partials([(hz, t60, 1.0)], rate, n)).ravel() for hz, t60 in modes
-    ]
-    atoms += [stft_power(ramp * noise_atom(hz, t60, rate, n)).ravel() for hz, t60 in noise]
+    atoms = [features(ramp * synth_partials([(hz, t60, 1.0)], rate, n)) for hz, t60 in modes]
+    atoms += [features(ramp * noise_atom(hz, t60, rate, n)) for hz, t60 in noise]
     atoms = np.array(atoms)
     weights = nonnegative(atoms, spec, floor, steps)
     energy = weights * atoms.sum(axis=1)
@@ -422,7 +439,7 @@ def cmd_fit(args) -> None:
         print(f"{event}: rise {rise_s * 1000:.0f} ms")
         for channel, target in signals.items():
             floor = band_powers(quiet[channel], rate)
-            floor_spec = stft_power(quiet[channel])[4:-1].mean(axis=0)
+            floor_spec = floor_features(quiet[channel], len(target))
             partials, bands, model, err = fit_channel(
                 target, rate, floor, floor_spec, SIZES[channel], rise_s, args.order, args.steps
             )
@@ -491,7 +508,7 @@ def main(argv=None) -> None:
     fit.add_argument("direct")
     fit.add_argument("--rust")
     fit.add_argument("--order", type=int, default=120)
-    fit.add_argument("--steps", type=int, default=150)
+    fit.add_argument("--steps", type=int, default=300)
     cmp_ = sub.add_parser("compare")
     cmp_.add_argument("demo")
     cmp_.add_argument("direct")

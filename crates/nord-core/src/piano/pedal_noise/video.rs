@@ -29,10 +29,10 @@ struct Sound {
     bands: &'static [(f32, f32, f32)],
 }
 
-/// Output scale from the recording's units, set so that the hard press stands about 2 dB under a
-/// velocity-80 D3 F3 A3 chord on the factory White Grand, as the thud does to the chord of the
+/// Output scale from the recording's units, set so that the hard press has the RMS against a
+/// velocity-80 D3 F3 A3 chord on the factory White Grand that the thud has against the chord of the
 /// phone video. EMPIRICAL, the chord's velocity and notes unknown.
-const VIDEO_LEVEL: f32 = 0.18;
+const VIDEO_LEVEL: f32 = 0.15;
 
 /// Press travel up to which the hard sound plays alone, at which the medium one does, and from
 /// which the soft one does, with a crossfade between neighbours. EMPIRICAL ends: the meter video's

@@ -178,22 +178,22 @@ python tools/pedal_noise_fit.py compare demo.wav direct.wav render.wav hard
 
 `--note 0` keeps the render free of notes. The other renders: medium, an 11-step CC64 ramp 480 frames apart from frame 24000 (`--from 0.55`); soft, 16 steps 1600 frames apart (`--from 0.99`); release, CC64 127 at 24000 and 0 at 480000 (`--from 9.99`).
 
-For each sound and for mid and side separately: repeated plays are lined up and averaged; frequencies and decay times come from the matrix pencil method, levels from a non-negative fit of partials and third-octave noise bands to the power spectrogram. The engine's render loses 1 to 13 dB against the model per third octave (most above 4 kHz); the targets are raised by that first (`CHAIN_LOSS_DB`). No phase and no sample data is kept.
+For each sound and for mid and side separately: repeated plays are lined up and averaged; frequencies and decay times come from the matrix pencil method, levels from a non-negative fit of partials and third-octave noise bands to two power spectrograms (93 ms and 23 ms windows, for pitch and attack). The engine's render loses 1 to 13 dB against the model per third octave (most above 4 kHz); the targets are raised by that first (`CHAIN_LOSS_DB`). No phase and no sample data is kept.
 
 ### Result: renders against the recordings
 
 | Sound | Mean third-octave error, mid / side, dB | Side against mid, recording / render, dB | Level against the other sounds, dB |
 |---|---|---|---:|
-| Hard press | 3.4 / 2.2 | -10.8 / -11.1 | 0.0 |
-| Medium press | 2.2 / 2.5 | -11.6 / -11.4 | -0.8 |
-| Soft press | 2.4 / 2.8 | -6.0 / -5.7 | -0.2 |
-| Release | 2.8 / 2.7 | -13.4 / -13.3 | 0.0 |
+| Hard press | 2.5 / 2.4 | -10.8 / -11.3 | 0.0 |
+| Medium press | 2.2 / 2.6 | -11.6 / -10.7 | -1.6 |
+| Soft press | 2.5 / 3.3 | -6.0 / -5.6 | -0.4 |
+| Release | 2.2 / 3.5 | -13.4 / -12.9 | -0.5 |
 
 The last column is how far each render's level is from the recordings' ratio to the hard press. The first fit, from the demo alone, had neither the medium press nor the hard press's low end.
 
-Largest misses: the hard press is up to 8 dB louder than the recording from 0.05 to 0.2 s; envelopes elsewhere are mostly within 5 dB.
+Peak over RMS, recording / render, dB: hard 17.9 / 20.4, medium 13.4 / 13.5, soft 13.9 / 15.6, release 12.9 / 13.3. Largest misses: the hard press is up to 4 dB louder than the recording from 0.05 to 0.2 s, and envelopes elsewhere are mostly within 5 dB. More partials, bands, steps or a second time resolution no longer lower the mean error below about 2.5 dB.
 
-Against a velocity-80 D3 F3 A3 chord in the model: hard press peak -1.2 dB and 300 ms RMS about -11 dB (phone video -2.0 and -12.6), soft press about 26 dB under the hard one, medium about 17 dB under, release about 6 dB under.
+Against a velocity-80 D3 F3 A3 chord in the model: the hard press has a 300 ms RMS of about -12.5 dB (phone video -12.6) and peaks about 2 dB over the chord (video 2 dB under: the model's attack is sharper); soft press about 26 dB under the hard one, medium about 18 dB under, release about 6 dB under.
 
 ### Limits
 
