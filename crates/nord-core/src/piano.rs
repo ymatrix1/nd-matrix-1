@@ -216,6 +216,16 @@ impl NpnoSound {
     /// Creates a playable `NpnoSound` from parsed `NpnoInstrument` and raw file bytes.
     pub fn from_npno_bytes(bytes: &[u8]) -> Result<Self, String> {
         let inst = NpnoInstrument::parse(bytes)?;
+        // Stroke records are untrusted: many pointing at the same pages would decode the file over
+        // and over. EMPIRICAL: on the 38 factory pianos the strokes' page bytes are at most 0.999
+        // of the file; ASSUMED: the factor 2 of margin.
+        let paged: u64 = inst.strokes.iter().map(|s| s.data_size as u64).sum();
+        if paged > 2 * bytes.len() as u64 {
+            return Err(format!(
+                "npno strokes claim {paged} page bytes in a {} byte file",
+                bytes.len()
+            ));
+        }
         let mut strokes = Vec::with_capacity(inst.strokes.len());
         let mut meta = Vec::with_capacity(inst.strokes.len());
         for s in &inst.strokes {

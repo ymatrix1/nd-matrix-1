@@ -463,6 +463,26 @@ impl SynthLayer {
 
     /// KB Sync: restart the arpeggio / gate (first step fires at once) and the synced LFO.
     fn sync_reset(&mut self) {
+        self.restart_step_grid();
+        if self.lfo_is_synced() {
+            self.reset_lfo_clock();
+        }
+        self.perf.clock_reset_pending = self.perf.arp_clock_sync || self.lfo_is_synced();
+    }
+
+    /// The Master Clock keyboard sync restarted the position: an arpeggiator or Gate that runs
+    /// from it takes its first step at once. LFOs are left alone.
+    ///
+    /// VERIFIED (ARM, `tools/arm_master_restart.py`, `docs/research/master-clock-fw.md`): the
+    /// restart reaches the three arpeggiator pattern players and the position word only.
+    pub(crate) fn master_clock_restarted(&mut self) {
+        if self.perf.arp_clock_sync && self.arp_mode != ArpMode::Off {
+            self.restart_step_grid();
+        }
+    }
+
+    /// The arpeggiator and Gate back at step 0, which the next frame plays.
+    fn restart_step_grid(&mut self) {
         self.arp_sample_counter = self.step_seconds();
         self.arp_step = 0;
         // The reset point is a grid point of its own: nothing is left to take at time 0.
@@ -479,10 +499,6 @@ impl SynthLayer {
         if !(self.arp_step_law && self.arp_consumes_notes()) {
             self.perf.cur_len = self.step_len();
         }
-        if self.lfo_is_synced() {
-            self.reset_lfo_clock();
-        }
-        self.perf.clock_reset_pending = self.perf.arp_clock_sync || self.lfo_is_synced();
     }
 
     /// Takes the pending Master Clock reset request (called by the engine).

@@ -108,4 +108,12 @@ mod tests {
         assert_eq!((calls.len(), calls.pos), (2, 0));
         assert_eq!(calls.input, [[0.0; 2]; 4]);
     }
+
+    #[test]
+    fn the_call_lengths_are_two_frames_per_block_of_the_boot_counts() {
+        let blocks = |unit| super::super::fw_params::fx_verified_words::int(unit) as usize;
+        assert_eq!(SHORT, 2 * blocks("blocks_piano"));
+        assert_eq!(SHORT, 2 * blocks("blocks_organ"));
+        assert_eq!(LONG, 2 * blocks("blocks_synth"));
+    }
 }

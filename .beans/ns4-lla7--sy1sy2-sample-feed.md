@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T09:00:00Z
+updated_at: 2026-12-26T22:00:00Z
 parent: ns4-lle1
 ---
 
@@ -36,3 +36,5 @@ The SMP piano path (done in `ns4-pnoc`). Shipping sample data.
 2026-12-26: `SMP_ISRS_PER_PASS` retagged EMPIRICAL (D211); the SY rate is VERIFIED in `sy_rate.rs` since D1213. The other criteria (external port chain model, `STAGING_FILL`) were not worked on.
 
 2026-12-26: criterion 4 met by the second branch: no comparison is made, so it is listed as OQ104 in `docs/OPEN-QUESTIONS.md`. The other open boxes are unchanged.
+
+2026-12-26: `lle_engine_run --sample FILE --sy-chain` (opt-in) reads the file through the SY's own external-port chain with no PCM feed and no `STAGING_FILL`, and matches the decoded stroke feed within 1e-6 until the stroke ends ([sy-chain-sample-file](../docs/research/sy-chain-sample-file.md)). Left: the chain as the default, several sample files from the library, and the comparison with the native sample engine.

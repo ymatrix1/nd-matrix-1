@@ -217,7 +217,7 @@ mod tests {
 
     #[test]
     fn tap_sum_is_one_over_cutoff_for_every_phase() {
-        // VERIFIED in firmware to 1e-4 (0.90899..0.90907 for kernel 0, 1/fc = 0.90909).
+        // EMPIRICAL in firmware to 1e-4 (0.90899..0.90907 for kernel 0, 1/fc = 0.90909).
         for (i, fc) in CUTOFFS.iter().enumerate() {
             let kernel = SincKernel::hardware(i);
             for phase in 0..PHASES {

@@ -28,7 +28,7 @@ use std::sync::OnceLock;
 /// One stereo frame.
 pub type Frame = [f32; 2];
 
-/// VERIFIED (`tools/fx_rvbmulti.py`, oracle harness): the 4 frames of a call sit in place at `IN`.
+/// EMPIRICAL (`tools/fx_rvbmulti.py`, oracle harness): the 4 frames of a call sit in place at `IN`.
 const IN: u32 = 0xB1000;
 /// First PM word of the stage coefficients (`0x9437A`, `0x9437F`) and the type list behind them.
 const PM: (u32, u32) = (0x94370, 0x90);
@@ -250,6 +250,11 @@ impl<F: Fp> ReverbMulti<F> {
         if settle {
             self.core.wr(words::CTX - 29, send.to_bits());
         }
+    }
+
+    /// The core state, for the 2-frame routine (`fw_rvb_rate.rs`).
+    pub(super) fn core_mut(&mut self) -> &mut Core<F> {
+        &mut self.core
     }
 
     /// One call of the routine `0x120FDB` on 4 frames, in place (no latency beyond the block).

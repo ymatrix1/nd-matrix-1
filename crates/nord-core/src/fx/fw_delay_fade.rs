@@ -13,7 +13,8 @@
 //! write lands about 450 ms after it (`tools/pru_delay.py record`, `fx-delay-pru.md` s5). The fade
 //! lasts 50 ms, so no change reaches a fade in flight.
 //!
-//! VERIFIED: the spacing and the retry (ARM run, organ, synth and piano units). ASSUMED: a Master
+//! VERIFIED: the spacing (ARM run, organ, synth and piano units). EMPIRICAL (the same recorded
+//! run, no test reads it against firmware): the retry. ASSUMED: a Master
 //! Clock tap is limited the same way.
 
 use super::fw_delay_analog::DelayUnit;
@@ -244,5 +245,22 @@ mod tests {
             assert_eq!(off[20_000..], on[20_000..]);
             assert_eq!(run(true, unit, true), run(false, unit, true), "analog");
         }
+    }
+
+    #[test]
+    fn the_steps_and_spacing_are_the_captured_ones() {
+        use super::super::fw_params::fx_verified_words::int;
+        assert_eq!(ORGAN_STEP, int("fade_organ_step"));
+        assert_eq!(PRU_STEP, int("fade_pru_step"));
+        assert_eq!(FULL, int("fade_full"));
+        let ticks = int("fade_spacing_ticks") as f64;
+        assert_eq!(WRITE_SPACING_S, ticks / 24_000.0);
+    }
+
+    #[test]
+    fn a_call_covers_the_frames_of_the_boot_block_count() {
+        let n = super::super::fw_params::fx_verified_words::int("blocks_piano") as f64;
+        let calls = crate::organ::FIRMWARE_FRAME_RATE_HZ / (2.0 * n);
+        assert_eq!(CALLS_PER_SECOND, calls);
     }
 }

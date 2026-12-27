@@ -4,10 +4,10 @@
 
 use nord_arm::machine::system::Message;
 
-/// VERIFIED: the four SMP gate words the ARM's post-recall settle job writes `0.0` to
+/// EMPIRICAL: the four SMP gate words the ARM's post-recall settle job writes `0.0` to
 /// (`0xC00ABBE8..0xC00ABC18`, `docs/research/golden-audio.md` s22).
 const GATE_WORDS: [u32; 4] = [0x9_403E, 0x9_4042, 0x9_4046, 0x9_404A];
-/// VERIFIED: the value the ARM's boot writes to the same words before tick 0 (`golden-audio.md`
+/// EMPIRICAL: the value the ARM's boot writes to the same words before tick 0 (`golden-audio.md`
 /// s22). ASSUMED: that the instrument has them at this value again when a key sounds; no firmware
 /// path that writes it back was found.
 const OPEN_BITS: u32 = 1.0f32.to_bits();

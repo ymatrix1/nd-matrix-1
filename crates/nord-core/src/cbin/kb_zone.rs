@@ -19,7 +19,7 @@ pub const DEFAULT_CODE: u8 = 5;
 
 /// `(program payload byte offset of the section, bit offset of the layer block, bit offset of the field in the block)`.
 ///
-/// VERIFIED (order): the firmware field-name table of the layer buffers lists `KbZone` before
+/// EMPIRICAL (order): the firmware field-name table of the layer buffers lists `KbZone` before
 /// `OctaveShift` (`tools/ns4_fw_order_check.py`, 0 problems for the synth layer, `+58`; organ and
 /// piano: edit ids `0x161` / `0x162`, `0x14D` / `0x14E` in `arm-edit-params.csv`, the tool does not
 /// check those two buffers; their field is at `+8`, octave at `+12`). EMPIRICAL (offsets): 384 factory
@@ -74,6 +74,18 @@ mod tests {
     #[test]
     fn default_codes_are_the_firmware_default() {
         assert_eq!(default_codes(), [5; 7]);
+        let csv = include_str!("../../../../docs/research/arm-edit-params.csv");
+        let default = |name: &str| -> u8 {
+            csv.lines()
+                .map(|l| l.split(',').collect::<Vec<_>>())
+                .find(|c| c.len() > 6 && c[3] == name)
+                .unwrap_or_else(|| panic!("{name}"))[6]
+                .parse()
+                .unwrap()
+        };
+        for name in ["Edt_Org_kKbZone", "Edt_Pno_kKbZone", "Edt_Syn_kKbZone"] {
+            assert_eq!(default(name), DEFAULT_CODE, "{name}");
+        }
     }
 
     #[test]

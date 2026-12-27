@@ -157,7 +157,9 @@ impl NpnoLevel {
         let mut list = Vec::new();
         for root in roots {
             let count = usize::from(be16(bytes, COUNTS + 2 * (3 + usize::from(root)))?);
-            let mut strokes = Vec::with_capacity(count);
+            // `count` is an untrusted word: the records left in the file bound the reservation.
+            let held = bytes.len().saturating_sub(RECORDS) / RECORD_LEN;
+            let mut strokes = Vec::with_capacity(count.min(held));
             for index in next..next + count {
                 if index >= total {
                     return None;

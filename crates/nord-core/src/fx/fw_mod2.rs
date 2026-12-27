@@ -59,7 +59,7 @@ const MIX_MAX: f32 = f32::from_bits(0x3F34_FDF4);
 /// Longest delay the 256 frame ring holds (a pair of taps and the interpolation need a margin).
 const MAX_DELAY_FRAMES: f64 = 250.0;
 /// The same for the synth unit, whose delays reach 480 frames: the routine's `L6 = 0x200` words
-/// hold 512 frames per channel (VERIFIED: the routine; the margin of 12 frames is ASSUMED).
+/// hold 512 frames per channel (EMPIRICAL: read from the routine; the margin of 12 frames is ASSUMED).
 const MAX_SYNTH_DELAY_FRAMES: f64 = 500.0;
 
 /// Mod 2 chorus firmware stage plus the 4-frame buffers.
@@ -405,6 +405,10 @@ mod tests {
                 // `settle` copies targets to the smoothed words, so compare the target words.
                 let e = rel(st.core.word(off), word, float);
                 assert!(e < 5e-5, "type {ty} {kind} c[{off}] v {v}: {e}");
+                if kind == "Amt" && (off == -3 || off == -2) {
+                    let diff = f32::from_bits(st.core.word(off)) - f32::from_bits(word);
+                    assert!(diff.abs() <= 1.5e-7, "mix c[{off}] v {v}: {diff}");
+                }
                 worst = worst.max(e);
             }
         }
@@ -452,5 +456,11 @@ mod tests {
             f[2] & 0xFF == 0,
             "the f32 fraction has no low bits: the 8 extension bits are lost"
         );
+    }
+    #[test]
+    fn the_smoothing_pole_is_the_image_row_word() {
+        let csv = include_str!("../../../../docs/research/data/fx-mod2-rows.csv");
+        let row = csv.lines().find(|l| l.starts_with("phas0,25,")).unwrap();
+        assert_eq!(row, format!("phas0,25,0x{K:08x}"));
     }
 }

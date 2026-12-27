@@ -1,8 +1,13 @@
+import re
+from pathlib import Path
+
 import arm_vibrato_types as avt
 import ns4_inspect
 import pytest
 
 PROGRAM = bytes(48 + 820)
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def organ(data: bytes) -> dict:
@@ -24,3 +29,13 @@ def test_patch_touches_only_the_seven_type_bits():
 def test_value_that_does_not_fit_is_refused():
     with pytest.raises(ValueError, match="does not fit"):
         avt.patch_types(PROGRAM, (0, 4, 0))
+
+
+def test_rust_vox_and_farfisa_bits_are_the_ones_the_arm_recall_checks() -> None:
+    # the run of `arm_vibrato_types.py` shows the firmware holds what is patched at `FIELDS`
+    src = (ROOT / "crates/nord-core/src/cbin/organ_vibrato_types.rs").read_text(encoding="utf-8")
+    bits = tuple(
+        int(re.search(rf"const {name}: usize = (\d+);", src).group(1))
+        for name in ("VOX_BIT", "FARFISA_BIT")
+    )
+    assert bits == (avt.FIELDS[1][0], avt.FIELDS[2][0])

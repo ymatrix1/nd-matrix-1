@@ -69,21 +69,35 @@ def note_events(seg: dict[str, Any]) -> dict[str, Any]:
     return doc
 
 
-def lle_note_args(seg: dict[str, Any], velocity: int) -> list[str]:
-    """``--note-on TICK:NOTE:VEL`` / ``--note-off TICK:NOTE`` arguments of ``lle_engine_run``.
+def lle_tick(t_s: float, lead_s: float = 0.0) -> int:
+    """Engine tick of clip time ``t_s`` when the engine starts ``lead_s`` before the clip."""
+    return round((t_s + lead_s) * LLE_TICK_HZ)
 
-    ASSUMED: tick 0 of the engine is clip time 0 (the host buffer starts with the first tick).
-    Sustain pedal events are not forwarded: the binary has no pedal option.
+
+def pedal_cc(value: int) -> int:
+    """CC 64 value the firmware acts on: only 0, 64 and 127 (`docs/research/pedals-firmware.md`
+    s3). ASSUMED: the two cut points 32 and 96 between them."""
+    return 0 if value < 32 else 64 if value < 96 else 127
+
+
+def lle_note_args(seg: dict[str, Any], velocity: int, lead_s: float = 0.0) -> list[str]:
+    """``--note-on TICK:NOTE:VEL``, ``--note-off TICK:NOTE`` and ``--cc TICK:64:VALUE``
+    arguments of ``lle_engine_run``.
+
+    ASSUMED: tick ``lead_s * 24000`` of the engine is clip time 0 (the host buffer starts with
+    the first tick).
     """
     args: list[str] = []
     for n in seg["notes"]:
         vel = int(n.get("velocity", velocity))
         args += [
             "--note-on",
-            f"{round(n['onset_s'] * LLE_TICK_HZ)}:{n['midi']}:{vel}",
+            f"{lle_tick(n['onset_s'], lead_s)}:{n['midi']}:{vel}",
             "--note-off",
-            f"{round(n['offset_s'] * LLE_TICK_HZ)}:{n['midi']}",
+            f"{lle_tick(n['offset_s'], lead_s)}:{n['midi']}",
         ]
+    for p in seg.get("pedal", []):
+        args += ["--cc", f"{lle_tick(p['t'], lead_s)}:64:{pedal_cc(p['value'])}"]
     return args
 
 

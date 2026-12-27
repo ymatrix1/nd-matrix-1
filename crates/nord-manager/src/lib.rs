@@ -19,7 +19,7 @@ pub mod sounds;
 pub mod ui;
 
 /// Banks of a Nord Stage 4 program library (`A..H`).
-/// VERIFIED: `bank_index` `0..7` in the `.ns4p` header; the Factory Restore fills A-F, G-H empty
+/// EMPIRICAL: `bank_index` `0..7` in the `.ns4p` header; the Factory Restore fills A-F, G-H empty
 /// (`docs/specs/cbin-and-presets.md` section 2, `SlotIndex` tests in `nord-core`).
 pub const BANKS: u16 = 8;
 
@@ -47,5 +47,36 @@ mod tests {
         assert_eq!(slot_label(0, 8), "A:21");
         assert_eq!(slot_label(7, 63), "H:88");
         assert_eq!(bank_letter(9), 'H');
+    }
+
+    /// The program headers of the factory backup use `location_index` up to `PER_BANK - 1`
+    /// (`NS4_FACTORY_BACKUP` or `.reference/`; returns without the file).
+    #[test]
+    fn factory_locations_fill_a_bank_exactly() {
+        let path = std::env::var_os("NS4_FACTORY_BACKUP").map_or_else(
+            || {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
+            },
+            std::path::PathBuf::from,
+        );
+        if !path.is_file() {
+            eprintln!("skipped: factory backup not found");
+            return;
+        }
+        let archive = nord_core::cbin::Ns4BackupArchive::open(&path).unwrap();
+        let mut file = std::io::BufReader::new(std::fs::File::open(&path).unwrap());
+        let locations: std::collections::BTreeSet<u16> = archive
+            .entries_with_ext(".ns4p")
+            .iter()
+            .map(|e| {
+                let bytes = archive.read_entry(&mut file, &e.name).unwrap();
+                nord_core::cbin::CbinFile::parse(&bytes)
+                    .unwrap()
+                    .header
+                    .location_index
+            })
+            .collect();
+        assert_eq!(locations, (0..PER_BANK).collect());
     }
 }

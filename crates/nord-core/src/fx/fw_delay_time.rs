@@ -26,7 +26,7 @@ pub const SAMPLES_PER_INDEX: f64 = 43.402_339;
 /// Longest time word. VERIFIED: every `v <= 150` captured `61438` (1.416 s at the 43.4 kHz frame
 /// rate; the earlier 48 kHz reading, 1.28 s, was wrong).
 pub const MAX_SAMPLES: f64 = 61_438.0;
-/// Samples from an input to its first echo beyond the tap word. VERIFIED in the `sharc-fx` oracle
+/// Samples from an input to its first echo beyond the tap word. EMPIRICAL: recorded probe of the `sharc-fx` oracle
 /// (impulse at tap words 2 to 2000, always `trunc(c[0x15]) + 2`).
 pub const ECHO_LATENCY: f32 = 2.0;
 /// Rate the time words are counted at. VERIFIED: the ARM converts a time in ms with `K = F / 1000`
@@ -176,5 +176,11 @@ mod tests {
         let f = FW_SAMPLE_RATE;
         assert_eq!(echo_samples_at(1024, 2.0 * f), 93_000.0);
         assert_eq!(echo_samples_at(1024, f), echo_samples(1024));
+    }
+
+    #[test]
+    fn the_sample_rate_is_the_samples_per_millisecond_of_the_capture() {
+        let per_ms = f64::from(FW_SAMPLE_RATE) / 1000.0;
+        assert!((per_ms - SAMPLES_PER_INDEX).abs() < 1e-4, "{per_ms}");
     }
 }

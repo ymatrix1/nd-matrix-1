@@ -162,6 +162,16 @@ impl CanonRate {
         }
     }
 
+    /// Clears the stream state: the converter is as [`CanonRate::between`] built it. No
+    /// allocation or lock.
+    pub(super) fn reset(&mut self) {
+        for s in [&mut self.down, &mut self.up] {
+            s.ring = [[0.0; 2]; RING];
+            s.n_in = 0;
+            s.n_out = 0;
+        }
+    }
+
     /// One host frame in, one out; `stage` runs once per inner frame (zero, one or several
     /// times per host frame). The first outputs are silence (the kernel latency).
     #[inline]

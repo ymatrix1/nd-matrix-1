@@ -14,8 +14,9 @@
 use crate::core::Core;
 
 /// Scale of an integer bus word to the float frame of the ring tap.
-/// EMPIRICAL (recorded run; restore VERIFIED with a test that repeats it):
-/// `piano-bus-convention.md` s2b (post stage `FLOAT BY -29`, unity, 300 interrupt run).
+/// VERIFIED: the SMP post stage converts with `FLOAT R0 BY R11`, `R11 = -29`
+/// (`runner::listing_checks`, `NS4_LLE_DIR`, v1.66). EMPIRICAL (unity gain after it,
+/// `piano-bus-convention.md` s2b, 300 interrupt run).
 pub const BUS_SCALE: f32 = 1.0 / 536_870_912.0; // 2^-29
 
 /// A bus pair to tap.

@@ -27,8 +27,8 @@ use super::smpflash::SmpFlash;
 use super::Bus;
 use std::collections::BTreeMap;
 
-/// Channel 0 control and chain pointer registers (EMPIRICAL, HRM; restore VERIFIED with a test
-/// on the ISR writes in the SY image).
+/// Channel 0 control and chain pointer registers. VERIFIED (the addresses): the SY start-up writes
+/// both, `runner::listing_checks` (`NS4_LLE_DIR`, v1.66). EMPIRICAL (the register names, HRM).
 pub const DMAC0: u32 = 0x180B;
 pub const CPEP0: u32 = 0x1826;
 /// Control bit that arms the channel (`DEN`, EMPIRICAL: the ISR sets `0x125` after writing `CPEP0`;

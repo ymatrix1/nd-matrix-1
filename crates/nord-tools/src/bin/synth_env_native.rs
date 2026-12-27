@@ -70,7 +70,7 @@ pub fn native_r(cutoff_hz: f32, amount: f32, level: f32) -> f32 {
 }
 
 /// Key tracking factor of a note offset from the reference note 60 (`kb_track` 0..=3 is
-/// `{0, 1/3, 2/3, 1}` semitone per semitone, VERIFIED `synth-cutoff-voice-law.md`).
+/// `{0, 1/3, 2/3, 1}` semitone per semitone, EMPIRICAL `synth-cutoff-voice-law.md`).
 pub fn kb_scale(kb_track: u8, note_offset: f32) -> f32 {
     2.0f32.powf(note_offset / 12.0 * f32::from(kb_track.min(3)) / 3.0)
 }

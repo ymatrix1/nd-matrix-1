@@ -94,6 +94,12 @@ fn mix_frame<F: Fp>(x: Frame, g: f32, w: Frame) -> Frame {
     [0, 1].map(|i| x[i].mul(g).add(w[i]).to_f32())
 }
 
+/// [`mix2`] on the register format `F`.
+pub fn mix2_as<F: Fp>(frames: &mut [Frame; 2], gain: f32, wet: (Frame, Frame)) {
+    frames[0] = mix_frame::<F>(frames[0], gain, wet.0);
+    frames[1] = mix_frame::<F>(frames[1], gain, wet.1);
+}
+
 /// `0x12435C`: two frames, `wet` is the core's `(R12, R14)`.
 pub fn mix2(frames: &mut [Frame; 2], gain: f32, wet: (Frame, Frame)) {
     frames[0] = mix_frame::<f32>(frames[0], gain, wet.0);

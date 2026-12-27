@@ -33,11 +33,14 @@ pub fn render_footer(
                 .monospace()
                 .color(ACCENT_PIANO),
         );
-        ui.label(
-            egui::RichText::new("Zones: 4 (C3 / C4 / C5) · Ctrl+K Presets · Ctrl+S Save")
-                .size(9.0)
-                .color(TEXT_MUTED),
-        );
+        // The zones are on the rail above the keys. A plugin editor leaves the chords to its host.
+        if modern.app_shortcuts {
+            ui.label(
+                egui::RichText::new("Ctrl+K Presets · Ctrl+S Save")
+                    .size(9.0)
+                    .color(TEXT_MUTED),
+            );
+        }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let lbl = if modern.keybed_collapsed {
                 "SHOW KEYS"
@@ -932,6 +935,29 @@ mod tests {
                 semitones: 7
             }))
         ));
+    }
+
+    #[test]
+    fn the_status_line_claims_no_zones_and_offers_only_working_shortcuts() {
+        for app_shortcuts in [true, false] {
+            let ctx = egui::Context::default();
+            let (audio, _rx) = AudioHandle::new();
+            let mut state = Stage4PanelState::default();
+            let mut modern = ModernUiState::new(true);
+            modern.app_shortcuts = app_shortcuts;
+            let out = ctx.run(egui::RawInput::default(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    render_footer(ui, &mut state, &mut modern, &audio);
+                });
+            });
+            let painted = |part: &str| {
+                out.shapes.iter().any(
+                    |s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text().contains(part)),
+                )
+            };
+            assert!(!painted("Zones: 4"));
+            assert_eq!(painted("Ctrl+K"), app_shortcuts);
+        }
     }
 
     #[test]

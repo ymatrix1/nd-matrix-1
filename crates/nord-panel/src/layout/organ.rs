@@ -2,13 +2,13 @@
 //! (crop `NS4-Panel-organ.max-2000x2000.format-png.png`). Drawbar `n` sits at crop
 //! `x = 655 + 146.81 * (n - 1)`, its LED ladder 76 crop px to the right of the slot.
 //!
-//! VERIFIED: every control centre listed in `data/photo_anchors_organ.csv` (crop px, read by eye,
+//! EMPIRICAL: every control centre listed in `data/photo_anchors_organ.csv` (crop px, read by eye,
 //! about +-4 crop px = 0.5 mm) is the centre of the rectangle here, checked by
 //! [`tests::centres_match_the_photo_anchor_csv`] and `python tools/layout_overlay.py organ`
 //! (max error 0.0x mm before the GUI nudges); the absolute position follows the HA88 render,
 //! see [`super::crop`]. The old affine placement put these up to 18 mm too low.
 //! Sizes: the faders, level LED ladders, drawbar slots and drawbar ladders take their heights
-//! from the crop (VERIFIED +-1 mm); the other sizes are the old photo reads (ASSUMED).
+//! from the crop (EMPIRICAL +-1 mm); the other sizes are the old photo reads (ASSUMED).
 
 use super::crop::ORGAN as C;
 use super::Rect;

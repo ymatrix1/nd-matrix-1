@@ -1,7 +1,7 @@
 //! Placement from the straight-on HA88 top-down render (`.reference/NS4_HA88_TopDown-01_241008.jpg`,
 //! 11600 x 3866 px, git-ignored).
 //!
-//! VERIFIED: body x 400..11196 px = 1290 mm gives 0.1195 mm/px on both axes (white-key pitch
+//! EMPIRICAL: body x 400..11196 px = 1290 mm gives 0.1195 mm/px on both axes (white-key pitch
 //! 197.7 px = 23.63 mm against the standard 23.5 mm, 52 white + 36 black keys counted);
 //! the panel top edge is at y 482 px (rail edge 476..504 px along the width, so the absolute
 //! y origin is uncertain by about +-1.5 mm; relative positions are exact to ~0.3 mm).

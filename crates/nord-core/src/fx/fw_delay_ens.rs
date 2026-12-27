@@ -6,7 +6,7 @@
 //! table at another address, so the whole delay output, dry signal included, goes once through
 //! the ensemble. It is not inside the feedback loop.
 //!
-//! VERIFIED: the code differs from the Mod 2 routine in the table address only and the table holds
+//! EMPIRICAL (recorded runs of `tools/fx_delay_ens.py`, no test reads them): the code differs from the Mod 2 routine in the table address only and the table holds
 //! the same words (`tools/fx_delay_ens.py code`); the ARM writes the words of the Mod 2 `ENS` of
 //! the same unit at rate 64 (variation 96) and an amount that falls with `kDlyFbkAmt`
 //! (`... words`); the stage processes the delay output (`... wiring`, live oracle),
@@ -18,7 +18,8 @@ use super::{DelayFeedbackFx, DelayUnit, LayerFxChain};
 
 /// `kFx2Type` of the Mod 2 `ENS`: the words of both delay types are its words.
 const MOD2_TYPE: u8 = 8;
-/// `kFx2Rate` of the words the delay installs: plain, variation. VERIFIED (words).
+/// `kFx2Rate` of the words the delay installs: plain, variation. EMPIRICAL (recorded ARM words,
+/// no test reads this value against them).
 const RATE: [u32; 2] = [64, 96];
 /// Amount at `kDlyFbkAmt` 0 and at 127: plain, variation. VERIFIED (words).
 const AMOUNT_AT_ZERO: [u32; 2] = [32, 60];
@@ -42,7 +43,7 @@ type Params = (bool, u32);
 
 /// Writes the words of the delay install into `st`. The level word is the Mod 2 one at the
 /// amount. A synth unit runs at twice the frame rate and gets the depth words of twice the amount
-/// (VERIFIED, words), which keeps the delays in time; here the depth follows the chain rate.
+/// (EMPIRICAL, recorded words), which keeps the delays in time; here the depth follows the chain rate.
 fn set_words(st: &mut FwLawStage, unit: DelayUnit, (variation, amount): Params, fs: f32) {
     let depth = match unit {
         DelayUnit::Synth => 2 * amount,

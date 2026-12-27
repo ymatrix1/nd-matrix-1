@@ -30,7 +30,9 @@ pub(crate) fn verified_container_version(path: &Path) -> u32 {
         .unwrap_or_else(|e| panic!("{}: failed to read update file: {e}", path.display()));
     let container = crate::os_update::extract_firmware_container(&raw)
         .unwrap_or_else(|e| panic!("{}: failed to extract container: {e}", path.display()));
-    check_container_fnv(&container, path)
+    let version = check_container_fnv(&container, path);
+    assert_eq!(crate::firmware::os_version(&container), Some(version));
+    version
 }
 
 fn collect_update_paths() -> Vec<PathBuf> {
@@ -96,7 +98,7 @@ mod tests {
             let pno = crate::dsp_image::image_of(&code, crate::dsp_image::PNO).expect("PNO");
             assert_eq!(
                 crate::firmware_setting::fnv1a64(pno),
-                0x93a9_0987_406b_56b3,
+                crate::dsp_image::support::PNO_IMAGE_FNV[0],
                 "v1.{} PNO mismatch",
                 ver % 100
             );

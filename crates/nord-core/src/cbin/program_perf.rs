@@ -124,4 +124,29 @@ mod tests {
     fn a_short_payload_is_an_error() {
         assert!(PerformanceFlags::read(&[0u8; 100]).is_err());
     }
+
+    /// The defaults are the `default` column of the firmware edit table.
+    #[test]
+    fn defaults_are_the_firmware_edit_table_defaults() {
+        let csv = include_str!("../../../../docs/research/arm-edit-params.csv");
+        let default = |name: &str| -> u8 {
+            let row = csv
+                .lines()
+                .map(|l| l.split(',').collect::<Vec<_>>())
+                .find(|c| c.len() > 6 && c[3] == name)
+                .unwrap_or_else(|| panic!("{name}"));
+            row[6].parse().unwrap()
+        };
+        let d = PerformanceFlags::default();
+        let on = |name: &str| default(name) != 0;
+        assert_eq!(d.organ_pstick, on("Edt_OrgCom_kOrgPStickEnable"));
+        assert_eq!(d.piano_pstick, [on("Edt_Pno_kPStickEnable"); 2]);
+        assert_eq!(d.synth_pstick, [on("Edt_Syn_kPStickEnable"); 3]);
+        assert_eq!(
+            d.synth_range_index,
+            [default("Edt_Syn_kPitchStickRange"); 3]
+        );
+        assert_eq!(d.kb_hold, on("Edt_SynCom_kKbdHoldEnableCommon"));
+        assert_eq!(d.synth_hold_layer, [on("Edt_Syn_kKbdHoldEnableLayer"); 3]);
+    }
 }

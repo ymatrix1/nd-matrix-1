@@ -127,6 +127,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.arp_firmware = src.arp_firmware;
             dst.arp_firmware_gate = src.arp_firmware_gate;
             dst.synth_arp_step_law = src.synth_arp_step_law;
+            dst.synth_arp_late_key = src.synth_arp_late_key;
             dst.synth_knob_words = src.synth_knob_words;
             dst.synth_arp_range_law = src.synth_arp_range_law;
             dst.synth_fw_voice_pool = src.synth_fw_voice_pool;
@@ -134,6 +135,11 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_unison_weights = src.synth_unison_weights;
             dst.synth_settled_rates = src.synth_settled_rates;
             dst.synth_vibrato_law = src.synth_vibrato_law;
+            dst.synth_fw_fm = src.synth_fw_fm;
+            dst.synth_filter_drive = src.synth_filter_drive;
+            dst.synth_drive_filter_off = src.synth_drive_filter_off;
+            dst.synth_lfo_unipolar = src.synth_lfo_unipolar;
+            dst.synth_stage3 = src.synth_stage3;
             dst.synth_stage_unison = src.synth_stage_unison;
             dst.legacy_synth_stage_unison = src.legacy_synth_stage_unison;
         }

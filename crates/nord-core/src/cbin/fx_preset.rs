@@ -602,6 +602,60 @@ mod tests {
         assert!((unpacked.reverb_amount_morph.aftertouch + 0.1).abs() < 0.02);
     }
 
+    /// The UI strings behind the `VERIFIED (order)` notes, read from the OS update file
+    /// (`NS4_WAVE_TABLES`; skips without it). v1.68 holds the same blocks `0x398` later.
+    #[test]
+    fn the_type_orders_follow_the_firmware_strings() {
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            eprintln!("NS4_WAVE_TABLES unset: skipping a test that needs the OS update file");
+            return;
+        };
+        let code = crate::dsp_image::bank0_code(std::path::Path::new(path.trim())).unwrap();
+        let strings = |at: usize, n: usize| -> Vec<String> {
+            code[at..]
+                .split(|&b| b == 0)
+                .filter(|s| !s.is_empty())
+                .take(n)
+                .map(|s| String::from_utf8_lossy(s).into_owned())
+                .collect()
+        };
+        let shift = if code[0x2C_C89C..].starts_with(b"Spring\0") {
+            0
+        } else {
+            0x398
+        };
+        let reverb = strings(0x2C_C89C + shift, 12);
+        let mut fx = FxDecoded {
+            reverb_enabled: true,
+            mod2_enabled: true,
+            ..FxDecoded::default()
+        };
+        for (i, name) in reverb.iter().enumerate() {
+            fx.reverb_type_raw = i as u8 >> 1;
+            fx.amp_type_new = u16::from(i as u8 & 1) << 8;
+            let model = format!("{:?}", fx.reverb_model());
+            assert!(name.starts_with(&model), "reverb {i}: {name} vs {model}");
+            let varied =
+                name.ends_with('2') || name.contains("Predelay") || name.contains("Chorale");
+            assert_eq!(fx.reverb_variation(), varied, "{name}");
+        }
+        assert_eq!(
+            strings(0x2C_C7F8 + shift, 4),
+            ["Bypass", "Low-pass", "High-pass", "Band-pass"]
+        );
+        // one Chorus string is shared with another menu: the block holds eleven of the twelve
+        let mod2 = strings(0x2C_C5D4 + shift, 11);
+        for (raw, name) in [0u8, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11].into_iter().zip(&mod2) {
+            fx.mod2_type_raw = raw;
+            let want = match name.split(' ').next().unwrap() {
+                "Ensemble" => "Chorus".to_string(), // ASSUMED: no Ensemble DSP
+                "Spin" => "Vibe".to_string(),       // ASSUMED: no Spin DSP
+                family => family.to_string(),
+            };
+            assert_eq!(format!("{:?}", fx.mod2_type()), want, "raw {raw}: {name}");
+        }
+    }
+
     #[test]
     fn test_fx_enum_helpers_follow_hardware_tables() {
         let mut fx = FxDecoded {

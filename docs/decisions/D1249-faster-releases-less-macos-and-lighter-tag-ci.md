@@ -7,3 +7,4 @@
 - **Why:** macOS slots are the scarce resource, and a result already obtained for the same commit adds nothing.
 - **Alternatives:** caching `cargo-about` from `main` (rejected: a lookup job would use a macOS slot, and caches get evicted); cancelling superseded `main` runs (not adopted: commits would lose all results); a self-hosted Mac (rejected: unsafe on a public repository); Blacksmith (rejected: not available to personal accounts).
 - **Impact:** `.github/workflows/ci.yml` (job `changes` reads Actions runs with `actions: read`), `release.yml`, `tools/ci_changes.py` and tests, `docs/RELEASING.md`, `AGENTS.md`. Replaces part of [D272](D272-ci-runs-dependencies-at-opt-level-2-with-line-tables-only.md). A macOS break now shows after merge. The tag skip helps only when the tag is pushed after the `main` run finished.
+- **Amended:** pending `main` runs are now cancelled by newer pushes ([D1756](D1756-ci-keeps-only-the-newest-pending-main-run.md)).

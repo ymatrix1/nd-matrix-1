@@ -7,7 +7,8 @@
 //! second channel passes untouched. No feedback, no mix.
 //!
 //! VERIFIED: the delays and gains are the words of the booted firmware
-//! (`tools/fx_delay_flam.py words`) and the structure matches the routine run alone on the live
+//! (`tools/fx_delay_flam.py words`). EMPIRICAL (recorded run): the structure matches the routine run
+//! alone on the live
 //! oracle (`tools/fx_delay_flam.py compare`, `docs/research/fx-delay-flam.md`). ASSUMED on
 //! hardware: that the dry note is late too, and that the first channel is the left one. The
 //! firmware names the types 20 and 40 ms; the words give twice that.
@@ -253,5 +254,16 @@ mod tests {
             .map(|_| c.delay_flam.process(c.delay_unit, false, FS, [0.0; 2])[0])
             .collect();
         assert!(first.iter().all(|&x| x == 0.0));
+    }
+
+    #[test]
+    fn the_tap_lengths_are_the_firmware_words() {
+        use super::super::fw_params::fx_verified_words::int;
+        for (unit, n) in [(DelayUnit::Synth, 0), (DelayUnit::Piano, 4)] {
+            for (k, ty) in [8, 9].into_iter().enumerate() {
+                let want = int(&format!("flam_frames_{n}_{ty}"));
+                assert_eq!(u64::from(unit_frames(unit)[k]), want);
+            }
+        }
     }
 }

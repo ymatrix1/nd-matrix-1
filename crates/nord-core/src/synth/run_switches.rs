@@ -14,6 +14,7 @@ impl SynthLayer {
         self.gain_dezipper = old.gain_dezipper;
         self.strip_key_velocity = old.strip_key_velocity;
         self.saw_model = old.saw_model;
+        self.fw_osc_stage_rate = old.fw_osc_stage_rate;
         self.filter_engine = old.filter_engine;
         self.chain = old.chain;
         self.measured_tick = old.measured_tick;
@@ -50,6 +51,7 @@ impl SynthLayer {
         // filter
         self.fw_filter_law = old.fw_filter_law;
         self.fw_filter_drive = old.fw_filter_drive;
+        self.fw_drive_filter_off = old.fw_drive_filter_off;
         self.ladder_makeup.clone_from(&old.ladder_makeup);
         self.super_lp24_scale = old.super_lp24_scale;
         self.fw_resonance = old.fw_resonance;
@@ -82,6 +84,7 @@ impl SynthLayer {
         self.arp_accent_law = old.arp_accent_law;
         self.set_arp_range_law(old.arp_range_law);
         self.set_arp_step_law(old.arp_step_law);
+        self.arp_late_key = old.arp_late_key;
         // samples and velocity
         self.sample_kernel_by_key = old.sample_kernel_by_key;
         self.sample_zone_fw = old.sample_zone_fw;

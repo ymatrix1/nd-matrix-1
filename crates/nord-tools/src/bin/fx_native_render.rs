@@ -16,7 +16,7 @@ use nord_tools::wav_io::write_wav;
 use std::collections::HashMap;
 use std::fs::File;
 
-/// VERIFIED: hardware audio rate the LLE host frames run at (`docs/research/lle-fx-routing.md`,
+/// EMPIRICAL: hardware audio rate the LLE host frames run at (`docs/research/lle-fx-routing.md`,
 /// `lle-program-reverb.md`), here only so both WAVs share a time axis.
 const RATE: f32 = 43_402.34;
 

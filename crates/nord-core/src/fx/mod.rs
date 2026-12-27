@@ -41,6 +41,7 @@ mod fw_delay_fade;
 mod fw_delay_fb;
 mod fw_delay_flam;
 pub(crate) use fw_delay_analog::DelayUnit;
+pub(crate) use fw_rvb_rate::RvbUnit;
 mod fw_call;
 mod fw_delay_line;
 mod fw_delay_loop;
@@ -79,6 +80,7 @@ pub mod fw_leslie_tail;
 mod fw_live;
 mod fw_lp24;
 mod fw_lp24_tables;
+mod fw_lp24_unit;
 pub mod fw_map;
 mod fw_mod1;
 mod fw_mod1_data;
@@ -107,6 +109,7 @@ pub(crate) use fw_pump_clock::sync_beats as pump_sync_beats;
 mod fw_reverb;
 mod fw_rm;
 mod fw_rvb_core;
+mod fw_rvb_rate;
 #[cfg(test)]
 mod fw_rvb_steps;
 mod fw_rvb_words;
@@ -259,6 +262,8 @@ mod tests_fw_rvbm_levels;
 mod tests_fw_rvbm_long;
 #[cfg(test)]
 mod tests_fw_rvbm_long_data;
+#[cfg(test)]
+mod tests_fw_rvbm_piano;
 #[cfg(test)]
 mod tests_fw_rvbm_ring;
 #[cfg(test)]
@@ -541,11 +546,17 @@ pub struct LayerFxChain {
     fw_clean_drive: Option<fw_clean_drive_stage::FwCleanDriveStage>,
     /// Firmware Amp LP24 / HP24 (`FirmwareFx::lp24`), built on first use.
     fw_lp24: Option<fw_lp24::FwLp24>,
+    /// Converter to the synth unit's `2F` for the LP24 / HP24 pair (`fw_lp24_unit.rs`).
+    fw_lp24_rate: Option<Box<canon_rate::CanonRate>>,
     /// The firmware Spring reverb (`firmware_fx.reverb`), built when first needed.
     fw_reverb: Option<Box<FwReverb>>,
     /// The firmware multi-tap reverb (`firmware_fx.reverb`, `kRvbType` 2..11), built when first
     /// needed and retyped in place afterwards.
     fw_reverb_multi: Option<Box<FwReverbMulti>>,
+    /// The unit whose reverb routine this chain runs (`firmware_fx.reverb_call_rate`).
+    pub(crate) rvb_unit: fw_rvb_rate::RvbUnit,
+    /// The converters of that routine's rate.
+    rvb_call_rate: fw_rvb_rate::CallRate,
     fw_comp_amount: f32,
     /// `kCmpResponse` last written to the firmware compressor (opt-in `compressor_response`).
     fw_comp_fast: bool,
@@ -739,8 +750,11 @@ impl LayerFxChain {
             fw_eq: None,
             fw_clean_drive: None,
             fw_lp24: None,
+            fw_lp24_rate: None,
             fw_reverb: None,
             fw_reverb_multi: None,
+            rvb_unit: fw_rvb_rate::RvbUnit::default(),
+            rvb_call_rate: fw_rvb_rate::CallRate::default(),
             fw_comp_amount: 0.0,
             fw_comp_fast: false,
             fw_comp_limiter: false,

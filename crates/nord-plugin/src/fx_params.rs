@@ -2,7 +2,7 @@
 //!
 //! One `LayerFxParams` per layer (Organ A/B, Piano A/B, Synth A/B/C) mapped onto
 //! `Stage4Engine::fx_chains[i]` (`nord_core::fx::LayerFxChain`).
-//! Ranges: EQ +-16 dB = VERIFIED against the 7-bit signed field x 0.25 dB in
+//! Ranges: EQ +-16 dB = EMPIRICAL, taken from the 7-bit signed field x 0.25 dB in
 //! `nord_core::cbin::fx_preset` (`eq_bass_db`); delay 20..1500 ms = the hardware table
 //! documented on `FxPreset::delay_time_ms`. Defaults equal `LayerFxChain::new` (EMPIRICAL: same
 //! constants as the engine). Selector enums (cabinet, mod types, reverb model) are not yet exposed.

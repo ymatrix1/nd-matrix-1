@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-22T12:00:00Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T22:00:00Z
 parent: ns4-lle1
 ---
 
@@ -53,3 +53,5 @@ None yet.
 2026-12-25 audit: causes partly named; census re-run open (#1567).
 
 2026-12-26 sweep: left: named causes for all quiet and colour outliers and the `tools/lle_full_census.py` rerun on the touched programs showing the gap closing.
+
+2026-12-26: one cause of the colour gap above 9 kHz: saw, PURE pulse and PURE triangle take twice the firmware's increment natively; opt-in `--synth-osc-stage-rate` ([synth-osc-stage-rate](../docs/research/synth-osc-stage-rate.md)).

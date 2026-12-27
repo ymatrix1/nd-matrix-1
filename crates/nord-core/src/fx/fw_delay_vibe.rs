@@ -9,7 +9,8 @@
 //! `kDlyFbkAmt` sets the sweep depth; the delay mix changes none of its words.
 //!
 //! VERIFIED: the words are those the ARM writes and the boot script holds
-//! (`tools/fx_delay_vibe.py words`), and the structure matches the routine run alone on the live
+//! (`tools/fx_delay_vibe.py words`). EMPIRICAL (recorded run): the structure matches the routine
+//! run alone on the live
 //! oracle (`tools/fx_delay_vibe.py compare`, `docs/research/fx-delay-vibe.md`). ASSUMED on
 //! hardware: that the dry note is swept too. Synth and piano units have their own sweep gain,
 //! centre and damping words; both run here at the engine rate.
@@ -53,8 +54,8 @@ const SYNTH: Words = Words {
     rate: 2.0 * UNIT_RATE,
 };
 
-/// Sweep depth `c[-27]` of `kDlyFbkAmt`: `(70 - ceil(30 v / 127)) / 128`. VERIFIED at all 128
-/// values.
+/// Sweep depth `c[-27]` of `kDlyFbkAmt`: `(70 - ceil(30 v / 127)) / 128`. EMPIRICAL: equal to the ARM words at all
+/// 128 values in a recorded run (`tools/fx_delay_vibe.py words`); no test reads them.
 fn depth(feedback: f32) -> f32 {
     let v = (feedback.clamp(0.0, 1.0) * 127.0).round() as u32;
     (70 - (30 * v).div_ceil(127)) as f32 / 128.0
@@ -356,5 +357,26 @@ mod tests {
             assert_eq!(c.process_delay_vibe([0.3, -0.3]), [0.3, -0.3]);
         }
         assert!(LayerFxChain::new_native(48_000.0).firmware_fx.delay_fb_vibe);
+    }
+
+    #[test]
+    fn the_words_are_the_ones_of_the_boot_script_and_the_arm() {
+        use super::super::fw_params::fx_verified_words::{int, word};
+        for (k, ty) in [4, 5].into_iter().enumerate() {
+            assert_eq!(u64::from(STEP[k]), int(&format!("vibe_step_{ty}")));
+            assert_eq!(u64::from(OFFSET[k]), int(&format!("vibe_offset_{ty}")));
+        }
+        assert_eq!(SHAPE.to_bits(), word("vibe_shape"));
+        for (name, w) in [("synth", SYNTH), ("piano", PIANO)] {
+            assert_eq!(w.gain.to_bits(), word(&format!("vibe_{name}_gain")));
+            assert_eq!(w.centre.to_bits(), word(&format!("vibe_{name}_centre")));
+            assert_eq!(w.damping.to_bits(), word(&format!("vibe_{name}_damping")));
+        }
+    }
+
+    #[test]
+    fn the_call_rate_is_one_call_per_block_of_the_boot_count() {
+        let n = super::super::fw_params::fx_verified_words::int("blocks_piano") as f32;
+        assert_eq!(CALL_RATE, UNIT_RATE / (2.0 * n));
     }
 }

@@ -3122,6 +3122,7 @@ dependencies = [
  "nord-core",
  "nord-lle",
  "nord-sharc",
+ "serde",
  "serde_json",
 ]
 

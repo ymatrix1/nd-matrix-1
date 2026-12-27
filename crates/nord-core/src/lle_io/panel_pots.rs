@@ -8,7 +8,7 @@ pub const ANALOG_BASE: u16 = 0x8000;
 
 /// Pot names, indexed by the firmware's logical input, which is also the id of the event the
 /// firmware posts when the pot moves (tag `0xC053F9C8`).
-/// VERIFIED (OS v1.66, `tools/arm_panel_controls.py check`): the event id of all 43 inputs; the
+/// EMPIRICAL (OS v1.66, `tools/arm_panel_controls.py check`): the event id of all 43 inputs; the
 /// name of 1 to 14 and 16 to 42 by the popup title or, for the drawbars 6 to 14, by the 8 LED bar
 /// that follows the pot. 0 (Master Level) by its DSP word (`tests/panel_analog_fw.rs`). The
 /// names are the labels of the service image's control table. Input 15 has no entry there and

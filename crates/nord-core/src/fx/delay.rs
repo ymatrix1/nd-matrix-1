@@ -9,8 +9,8 @@ use crate::phase_wrap::wrap_pos;
 impl LayerFxChain {
     pub(crate) fn target_delay_samples(&self, bpm: f32) -> f32 {
         // Firmware time law of `kDlyRateClkDiv` (opt-in): free running (VERIFIED, `fw_delay_time`)
-        // or tempo synced (division table and ms law VERIFIED, `fw_delay_sync`; the hand-off of the
-        // sync time to the unit is ASSUMED). The firmware range is 20 ms to 1.416 s.
+        // or tempo synced (division table VERIFIED, ms law EMPIRICAL from a recorded run, `fw_delay_sync`;
+        // the hand-off of the sync time to the unit is ASSUMED). The firmware range is 20 ms to 1.416 s.
         if let (true, Some(raw)) = (self.firmware_fx.delay_time, self.delay_rate_raw) {
             let raw = raw.min(fw_delay_time::MAX_RATE);
             let samples = if self.delay_clock_sync {

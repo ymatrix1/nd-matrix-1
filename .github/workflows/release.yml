@@ -123,7 +123,9 @@ jobs:
     name: Build (${{ matrix.target }})
     needs: plan
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60 # the PGO training build roughly doubles the compile time (D1127)
+    timeout-minutes: 90 # PGO roughly doubles the compile time (D1127); signed macOS waits on Apple
+    outputs:
+      macos_signed: ${{ steps.macsign.outputs.signed }} # set by the macOS job only
     strategy:
       fail-fast: false
       matrix:
@@ -231,6 +233,32 @@ jobs:
           cargo build --release --locked --target "${{ matrix.target }}" -p nord-plugin --bin nd-matrix-1-standalone
           cargo xtask bundle nord-plugin --release --locked --target "${{ matrix.target }}"
 
+      # Inactive without the secrets (docs/RELEASING.md, "macOS signing and notarization"). They
+      # are read here only, after every cargo build, so build scripts never see them.
+      - name: Set up macOS signing (only with the secrets)
+        id: macsign
+        if: runner.os == 'macOS'
+        env:
+          MACOS_CERT_APPLICATION_P12: ${{ secrets.MACOS_CERT_APPLICATION_P12 }}
+          MACOS_CERT_APPLICATION_PASSWORD: ${{ secrets.MACOS_CERT_APPLICATION_PASSWORD }}
+          MACOS_CERT_INSTALLER_P12: ${{ secrets.MACOS_CERT_INSTALLER_P12 }}
+          MACOS_CERT_INSTALLER_PASSWORD: ${{ secrets.MACOS_CERT_INSTALLER_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          # A tag older than the signing tool is re-published unsigned, as it was.
+          if [ ! -f tools/macos_sign.py ]; then exit 0; fi
+          python tools/macos_sign.py setup
+
+      - name: Sign and notarize the macOS programs and plugins
+        if: steps.macsign.outputs.signed == 'true'
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: python tools/macos_sign.py binaries --target "${{ matrix.target }}"
+
       - name: Smoke test the CLI
         shell: bash
         run: target/${{ matrix.target }}/release/ns4${{ matrix.exe }} info
@@ -287,12 +315,20 @@ jobs:
         shell: bash
         env:
           TAG: ${{ needs.plan.outputs.tag }}
+          # Used by the macOS installers only when the signing step ran.
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: |
           set -euo pipefail
           args=(--target "${{ matrix.target }}" --out dist)
           if [ -n "$TAG" ]; then args+=(--tag "$TAG"); fi
           if [ "${{ runner.os }}" = "Linux" ]; then args+=(--appimagetool /tmp/appimagetool --appimage-runtime /tmp/appimage-runtime); fi
           python tools/release_installers.py "${args[@]}"
+
+      - name: Delete the macOS signing keychain and key
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        run: if [ -f tools/macos_sign.py ]; then python tools/macos_sign.py cleanup; fi
 
       - name: Upload release artifact
         uses: actions/upload-artifact@v7
@@ -362,7 +398,7 @@ jobs:
           body: |
             Early release. **Provided AS IS, without warranty or support of any kind.**
             The CLAP/VST3 plugin has not been verified in any DAW yet (see `docs/HOST_COMPATIBILITY.md`).
-            Builds are unsigned. Verify downloads against `SHA256SUMS.txt`.
+            ${{ needs.build.outputs.macos_signed == 'true' && 'The macOS builds are signed and notarized by Apple; the Windows and Linux builds are unsigned.' || 'Builds are unsigned.' }} Verify downloads against `SHA256SUMS.txt`.
 
             **Distribution formats included:**
             - **Windows (x86_64):** `-setup.exe` installer (GUI, CLI, selectable VST3 & CLAP) and portable `.zip`

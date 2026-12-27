@@ -10,7 +10,7 @@ use super::fw_rvbm::{Frame, ReverbMulti};
 use super::tests_fw_rvbm_golden_data::{Golden, GOLDEN};
 
 /// Seed of the xorshift32 noise of `tools/fx_rvbcore_golden.py`.
-const SEED: u32 = 0x2545_F491;
+pub(super) const SEED: u32 = 0x2545_F491;
 /// Captured `kRvbAmt` words `(send, dry)` of 127 and 63 (`docs/research/data/fx-param-fits.csv`).
 const AMT_127: (u32, u32) = (0x3F80_0000, 0);
 const AMT_63: (u32, u32) = (0x3EBB_0410, 0x3F6E_4FB0);
@@ -27,13 +27,13 @@ pub(super) fn fnv(words: impl IntoIterator<Item = u32>) -> u64 {
 }
 
 /// The 8 input words of call `k` (an impulse on the first frame, or xorshift32 noise).
-struct Input {
-    noise: bool,
-    s: u32,
+pub(super) struct Input {
+    pub(super) noise: bool,
+    pub(super) s: u32,
 }
 
 impl Input {
-    fn next(&mut self, k: usize) -> [Frame; 4] {
+    pub(super) fn next(&mut self, k: usize) -> [Frame; 4] {
         let mut f = [[0.0f32; 2]; 4];
         for (i, v) in f.iter_mut().flatten().enumerate() {
             *v = if self.noise {

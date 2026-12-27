@@ -15,7 +15,7 @@ use super::container::CbinError;
 pub const SYNTH_LAYERS: usize = 3;
 
 /// Block offset of the SUSTPED bit inside a Synth layer block.
-/// VERIFIED (order and width): `tools/ns4_fw_order_check.py` (`Edt_Syn_kSustainEnable`, 71, 1).
+/// EMPIRICAL (order and width): `tools/ns4_fw_order_check.py` (`Edt_Syn_kSustainEnable`, 71, 1).
 /// EMPIRICAL (position): 381 / 383 / 383 of the 384 factory programs store 1 there, the firmware
 /// default, `tools/synth_sustped.py`.
 pub(super) const SUSTAIN_BIT: usize = 71;
@@ -59,6 +59,16 @@ mod tests {
     #[test]
     fn default_is_the_firmware_default_on() {
         assert_eq!(default_flags(), [true; 3]);
+        let csv = include_str!("../../../../docs/research/arm-edit-params.csv");
+        let default = |name: &str| -> u8 {
+            csv.lines()
+                .map(|l| l.split(',').collect::<Vec<_>>())
+                .find(|c| c.len() > 6 && c[3] == name)
+                .unwrap_or_else(|| panic!("{name}"))[6]
+                .parse()
+                .unwrap()
+        };
+        assert_eq!(default("Edt_Syn_kSustainEnable"), u8::from(DEFAULT_ON));
     }
 
     #[test]

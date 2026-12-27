@@ -1,7 +1,7 @@
 //! Piano section, placed from the piano crop with the isotropic mapping of [`super::crop`]
 //! (crop `NS4-Panel-piano.max-2000x2000.format-png.png`).
 //!
-//! VERIFIED: every control centre listed in `data/photo_anchors_piano.csv` (crop px, read by eye,
+//! EMPIRICAL: every control centre listed in `data/photo_anchors_piano.csv` (crop px, read by eye,
 //! about +-4 crop px = 0.5 mm) is the centre of the rectangle here, checked by
 //! [`tests::centres_match_the_photo_anchor_csv`] and `python tools/layout_overlay.py piano`;
 //! the absolute position follows the HA88 render, see [`super::crop`]. The old affine placement

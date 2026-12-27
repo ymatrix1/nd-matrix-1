@@ -19,7 +19,7 @@ const SINES: [f64; 15] = [
     5000.0, 8000.0,
 ];
 
-/// Nominal ARM rates (VERIFIED, `docs/research/leslie-settings.md`): rotor / horn, slow and fast.
+/// Nominal ARM rates (EMPIRICAL, `docs/research/leslie-settings.md`): rotor / horn, slow and fast.
 /// The two mixed rows (rotor fast with horn slow, and the reverse) show which speed word drives
 /// which band.
 const SPEEDS: [(&str, f64, f64); 4] = [

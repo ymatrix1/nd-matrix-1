@@ -8,6 +8,8 @@ use super::*;
 /// RMS of a held note 60, filter off, in the strip chain with `table`, after `setup`.
 fn steady_rms(table: PTableSpec, setup: impl Fn(&mut SynthLayer)) -> f32 {
     let mut s = SynthLayer::new(48_000.0);
+    // the Drive stage (default on) would compress the level measured here
+    s.fw_filter_drive = false;
     s.chain = SynthChain::FirmwareStrip;
     s.filter_on = false;
     s.p_table = Some(table.table());

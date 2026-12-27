@@ -57,7 +57,8 @@ mod tests {
 
     /// Values read from the firmware table (v1.66 `SY1SY2` image): (kernel, tap, phase, value),
     /// six decimals as printed by `tools/ns4_synth_kernels.py`.
-    const FIRMWARE_GOLDEN: [(usize, usize, usize, f32); 9] = [
+    const FIRMWARE_GOLDEN: [(usize, usize, usize, f32); 10] = [
+        (0, 11, 0, 0.000067),
         (0, 5, 64, 0.874082),
         (0, 5, 128, 0.555968),
         (0, 6, 64, 0.189363),
@@ -119,7 +120,7 @@ mod tests {
 
     #[test]
     fn kernels_are_mirror_symmetric() {
-        // VERIFIED in firmware: h[t][p] = h[11 - t][256 - p], bit exact; the model agrees to 1 ulp.
+        // EMPIRICAL in firmware: h[t][p] = h[11 - t][256 - p], bit exact; the model agrees to 1 ulp.
         for fc in CUTOFFS {
             for tap in 0..TAPS {
                 for phase in 1..PHASES {

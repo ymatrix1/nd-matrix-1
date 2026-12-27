@@ -374,4 +374,35 @@ mod tests {
         let st = FwMod1Stage::new(Mod1Shape::Tremolo, true, 10, 10, 44_100.0);
         assert!(st.hard() && st.shape() == Mod1Shape::Tremolo);
     }
+    #[test]
+    fn the_static_words_are_the_image_words() {
+        use super::super::fw_params::fx_verified_words::word;
+        for (k, w) in POLY.iter().enumerate() {
+            assert_eq!(*w, word(&format!("mod1_poly_{k}")));
+        }
+        assert_eq!(K_WORD, word("mod1_k"));
+    }
+
+    #[test]
+    fn the_depth_words_are_the_captured_series_of_every_type() {
+        let csv = include_str!("../../../../docs/research/data/fx-param-fits.csv");
+        for (ty, offset, shape, hard) in [
+            (0, -24, Mod1Shape::AutoPan, false),
+            (1, -24, Mod1Shape::AutoPan, true),
+            (2, -26, Mod1Shape::Tremolo, false),
+            (3, -26, Mod1Shape::Tremolo, true),
+        ] {
+            let head = format!("Fx1,{ty},Edt_Effects_kFx1Amt,");
+            let row = csv
+                .lines()
+                .find(|l| l.starts_with(&head) && l.split(',').nth(5) == Some(&offset.to_string()))
+                .unwrap();
+            for sample in row.split(',').nth(13).unwrap().split(';') {
+                let (v, w) = sample.split_once(':').unwrap();
+                let want = u32::from_str_radix(&w[2..], 16).unwrap();
+                let got = depth_word(shape, hard, v.parse().unwrap()).to_bits();
+                assert_eq!(got, want, "type {ty} v {v}");
+            }
+        }
+    }
 }

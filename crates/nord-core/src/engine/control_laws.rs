@@ -101,7 +101,7 @@ pub fn b3_swell_gain(w: f32) -> f32 {
 ///
 /// VERIFIED: the ARM writes `520 v^2 / 2^23` ([`swell_word`]) to an organ swell word for `CC4`
 /// = v, all 128 values bit exact (`tools/arm_control_laws.py swell`, `DM 0xB450D`). The B3
-/// processor adds a bleed on top ([`b3_swell_gain`]). VERIFIED for B3 (LLE run): `CC4 = 127`
+/// processor adds a bleed on top ([`b3_swell_gain`]). EMPIRICAL (LLE run) for B3: `CC4 = 127`
 /// writes 1.0 to the word that processor reads (`DM 0xB44CD`, 0.6199 at boot;
 /// `docs/research/organ-pipe-b3-chain.md`).
 pub fn organ_swell_gain(model: OrganModel, position: f32) -> f32 {

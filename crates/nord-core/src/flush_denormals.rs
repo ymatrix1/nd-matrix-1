@@ -10,13 +10,13 @@ use std::marker::PhantomData;
 
 /// MXCSR flush-to-zero (bit 15). DAZ stays off, as in nih-plug, so the standalone and the plugin
 /// render under the same float mode.
-/// VERIFIED: Intel SDM vol. 1 section 10.2.3; checked by `a_guard_flushes_and_then_restores`.
+/// EMPIRICAL: Intel SDM vol. 1 section 10.2.3; measured on the host CPU by `a_guard_flushes_and_then_restores`.
 #[cfg(all(target_arch = "x86_64", target_feature = "sse"))]
 const FLUSH_BIT: u64 = 1 << 15;
 
 /// FPCR flush-to-zero (bit 24). Unlike the x86 mode above it also reads subnormal inputs as zero;
 /// nih-plug sets the same bit for the plugin.
-/// VERIFIED: Arm ARM, FPCR.FZ; checked by `a_guard_flushes_and_then_restores` on aarch64.
+/// EMPIRICAL: Arm ARM, FPCR.FZ; measured by `a_guard_flushes_and_then_restores` on aarch64.
 #[cfg(target_arch = "aarch64")]
 const FLUSH_BIT: u64 = 1 << 24;
 

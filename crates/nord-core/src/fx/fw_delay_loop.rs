@@ -197,4 +197,10 @@ mod tests {
         c.process_delay(0.0, 0.0, 120.0, 1.0 / 48_000.0);
         assert_eq!(c.fw_delay_loop, FwDelayLoop::default());
     }
+
+    #[test]
+    fn the_extra_length_is_the_captured_number_of_blocks() {
+        let blocks = super::super::fw_params::fx_verified_words::int("delay_loop_blocks");
+        assert_eq!(LOOP_FRAMES, 2.0 * blocks as f64);
+    }
 }

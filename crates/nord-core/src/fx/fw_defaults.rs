@@ -165,4 +165,18 @@ mod tests {
             assert_eq!(*a.default_field(f), *b.default_field(f));
         }
     }
+
+    #[test]
+    fn the_mod_rates_are_the_words_of_the_boot_types() {
+        let csv = include_str!("../../../../docs/research/data/fx-type-words.csv");
+        for (head, hz) in [
+            ("Fx1,0,0xc02baf54,1,-32,", FW_MOD1_RATE_HZ),
+            ("Fx2,0,0xc02bb1e8,1,-32,", FW_MOD2_RATE_HZ),
+        ] {
+            let row = csv.lines().find(|l| l.starts_with(head)).unwrap();
+            let word = row.split(',').nth(6).unwrap();
+            let word = u32::from_str_radix(&word[2..], 16).unwrap();
+            assert_eq!(hz, mod_word_hz(word), "{head}");
+        }
+    }
 }

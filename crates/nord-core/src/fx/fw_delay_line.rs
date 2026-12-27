@@ -273,4 +273,20 @@ mod tests {
         }
         assert_ne!(packed(0.123_456_7), 0.123_456_7);
     }
+    #[test]
+    fn the_meter_words_and_ratio_clamps_are_the_image_words() {
+        use super::super::fw_params::fx_verified_words::word;
+        assert_eq!(METER_DECAY.to_bits(), word("delay_meter_decay"));
+        assert_eq!(RATIO_K.to_bits(), word("delay_ratio_k"));
+        assert_eq!(RATIO_HI.to_bits(), word("delay_ratio_hi"));
+        assert_eq!(RATIO_LO.to_bits(), word("delay_ratio_lo"));
+    }
+
+    #[test]
+    fn a_block_and_a_call_are_the_frames_of_the_boot_block_count() {
+        let n = super::super::fw_params::fx_verified_words::int("blocks_piano") as f64;
+        assert_eq!(FRAMES_PER_BLOCK, 2.0 * n);
+        let calls = crate::organ::FIRMWARE_FRAME_RATE_HZ / (2.0 * n);
+        assert_eq!(CALLS_PER_SECOND, calls);
+    }
 }

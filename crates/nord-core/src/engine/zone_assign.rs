@@ -11,7 +11,7 @@ use super::*;
 
 /// `kKbZone` code whose LED zone set is exactly `leds` (inverse of [`zone_leds`]), if there is one.
 ///
-/// VERIFIED: searches the firmware case table (`zone_leds`); the first code of a duplicate wins
+/// ASSUMED (our rule): searches the firmware case table (`zone_leds`); the first code of a duplicate wins
 /// (codes 3 and 7 both cover zones 2-3, codes 10 and 11 both zone 4). A set with no code (for
 /// example `0b0101`) is still honoured by the legacy router.
 pub const fn zone_code(leds: u8) -> Option<u8> {

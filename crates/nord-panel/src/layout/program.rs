@@ -1,7 +1,7 @@
 //! Central Program area: OLED, Program buttons, Morph Assign, Split, Mst Clk, Transpose,
 //! Preset Library, the right-hand Solo / Section Edit / Mon-Copy column and the two SHIFT rockers.
 //!
-//! VERIFIED (centres): every entry is placed from the HA88 top-down render, see [`super::topdown`];
+//! EMPIRICAL (centres): every entry is placed from the HA88 top-down render, see [`super::topdown`];
 //! the pixel centres are the ones in `data/photo_anchors_program.csv`, checked by
 //! `python tools/layout_overlay.py program --source layout` (centre error 0 mm by construction,
 //! origin uncertainty +-1.5 mm in y). Sizes are the older hero-photo reads (`ASSUMED`, +-1 mm),

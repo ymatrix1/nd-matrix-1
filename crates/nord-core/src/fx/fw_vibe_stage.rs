@@ -348,4 +348,27 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn the_image_row_words_are_the_image_words() {
+        use super::super::fw_params::fx_verified_words::word;
+        for (off, w) in IMAGE {
+            assert_eq!(w, word(&format!("vibe_image_{off}")), "c[{off}]");
+        }
+        assert_eq!(GAIN_WORD, word("vibe_image_2"));
+        assert_eq!(DELAY_WORD, word("vibe_image_-32"));
+    }
+
+    #[test]
+    fn the_type_words_are_the_captured_words_of_the_piano_unit() {
+        let csv = include_str!("../../../../docs/research/data/fx-type-words.csv");
+        for (off, word) in TYPE_WORDS {
+            let tail = format!("0x{word:08x},piano");
+            let found = csv.lines().any(|l| {
+                let c: Vec<&str> = l.split(',').collect();
+                c[..2] == ["Fx2", "6"] && c[4] == off.to_string() && l.ends_with(&tail)
+            });
+            assert!(found, "c[{off}] = {word:#010x}");
+        }
+    }
 }

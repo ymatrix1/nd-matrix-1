@@ -30,38 +30,6 @@ impl LayerFxChain {
         }
     }
 
-    /// Runs the firmware LP24 / HP24 pair on `(l, r)` when `firmware_fx.lp24` is on and the amp is
-    /// one of them; returns whether it did (the caller then skips the engine biquads).
-    fn process_fw_lp24(&mut self, l: &mut f32, r: &mut f32) -> bool {
-        let mode = match self.amp_cabinet {
-            AmpCabinet::LpFilter => fw_lp24::Lp24Mode::Low,
-            AmpCabinet::HpFilter => fw_lp24::Lp24Mode::High,
-            _ => {
-                self.fw_lp24 = None;
-                return false;
-            }
-        };
-        if !self.firmware_fx.lp24 {
-            self.fw_lp24 = None;
-            return false;
-        }
-        let freq = fw_eq::freq_index(self.eq_mid_freq_hz, self.eq_mid_freq_index);
-        let mid = fw_lp24::mid_counts_of_res(self.eq_filter_res);
-        match &mut self.fw_lp24 {
-            Some(st) if st.mode() == mode => st.set(freq, mid, false),
-            slot => *slot = Some(fw_lp24::FwLp24::new(mode, freq, mid)),
-        }
-        if let Some(st) = &mut self.fw_lp24 {
-            // The routine has no rate word: its cutoff word is a per-frame coefficient, so the stage
-            // must run once per DSP frame at `F` like the drive stage (D314, rate scale).
-            [*l, *r] = match &mut self.fw_rate_match {
-                Some(rm) => rm.process_frame([*l, *r], |f| st.process_frame(f)),
-                None => st.process_frame([*l, *r]),
-            };
-        }
-        true
-    }
-
     pub(super) fn process_amp_eq_comp(&mut self, mut l: f32, mut r: f32, inv_fs: f32) -> [f32; 2] {
         // Opt-in `compressor_first` (D214): the firmware gain computer runs ahead of the amp, so its
         // block-rate gain steps meet the amp / LP24 low-pass instead of the output.

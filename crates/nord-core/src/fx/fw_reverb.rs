@@ -108,6 +108,11 @@ impl<F: Fp> Reverb<F> {
         }
     }
 
+    /// The reverb core, for the 2-frame routine (`fw_rvb_rate.rs`).
+    pub(super) fn core_mut(&mut self) -> &mut Core<F> {
+        &mut self.core
+    }
+
     /// One call of the routine `0x12417E` on 4 frames, in place (no latency beyond the block).
     pub fn process_block4(&mut self, frames: &mut [Frame; 4]) {
         let core = &mut self.core;

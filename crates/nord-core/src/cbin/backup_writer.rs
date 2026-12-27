@@ -249,6 +249,13 @@ pub fn rewrite_backup<R: Read + Seek, W: Write>(
         archive.central_directory_offset(),
         archive.central_directory_size(),
     );
+    // Entry offsets are untrusted words; the copy lengths below subtract them from each other.
+    if let Some(e) = entries.iter().find(|e| e.local_header_offset >= cd_off) {
+        return Err(err(format!(
+            "'{}' starts at or after the central directory",
+            e.name
+        )));
+    }
 
     let mut cd = vec![0u8; cd_size as usize];
     reader

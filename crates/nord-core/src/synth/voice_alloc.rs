@@ -13,6 +13,8 @@ impl SynthLayer {
     pub fn note_on_with_gain(&mut self, note: u8, velocity: u8, gain: f32) {
         let note_idx = (note as usize).min(127);
         self.on_key_down(note_idx);
+        // after `on_key_down`: KB Hold has dropped the latched chord a new key replaces
+        let first_of_chord = !self.held_keys.contains(&true);
         self.held_keys[note_idx] = true;
         self.held_velocities[note_idx] = velocity.clamp(1, 127);
         self.held_gains[note_idx] = gain.clamp(0.0, 1.0);
@@ -20,6 +22,9 @@ impl SynthLayer {
             .press(note_idx, velocity.clamp(1, 127), self.age_frame);
 
         if self.arp_consumes_notes() {
+            if first_of_chord {
+                self.play_late_key(note_idx as u8);
+            }
             return;
         }
 
@@ -118,6 +123,15 @@ impl SynthLayer {
                 }
                 return;
             }
+        }
+
+        // Nothing to play: no voice, so nothing of the shared pool is taken or cut. A Mono voice
+        // this note would have taken over ends.
+        if self.starts_no_voice(self.sample_key(note, octave), zone_velocity) {
+            if let Some(i) = mono_idx {
+                self.kill_voice(i);
+            }
+            return;
         }
 
         // Find existing note voice to re-trigger, or first inactive voice, or steal oldest/quietest
@@ -457,6 +471,8 @@ mod tests {
         let f0 = 1760.0f32; // MIDI 93
         for level in 1..=3u8 {
             let mut s = SynthLayer::new(rate);
+            // the Drive stage (default on) would mix the partials measured here
+            s.fw_filter_drive = false;
             s.osc_mode = SynthOscMode::Analog;
             s.waveform = VaWaveform::Sine;
             s.filter_on = false;

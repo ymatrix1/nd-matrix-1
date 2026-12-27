@@ -1,8 +1,9 @@
 //! Predecode cache and the cached run loop (`ns4-lle2` follow-up 1).
 //!
-//! [`CodeCache`] keeps one decoded page ([`ArmPage`]) per 4 KiB page of guest code that the
-//! ARM-state loop has executed. A page is decoded as a whole when it is first run, together with
-//! the length of the straight-line run at every word (`Entry::run`). The page is flagged `HOOK_C`
+//! [`CodeCache`] keeps one decoded page ([`crate::cpu::predecode::ArmPage`]) per 4 KiB page of
+//! guest code that the ARM-state loop has executed. A page is decoded as a whole when it is first
+//! run, together with the length of the straight-line run at every word (`Entry::run`). The page
+//! is flagged `HOOK_C`
 //! in [`crate::mem::Mem`]; a store to it (or a code hook added on it) queues the page in
 //! `Mem::stale_code` and the loop drops the decode before it fetches again, so self-modifying code
 //! and late hooks stay exact. A page that has a decode is never hooked (hooking drops it).
@@ -12,46 +13,13 @@
 //! protocol. Thumb state, hooked pages (stubs, the null-call guard), misaligned `pc` and pages
 //! without a decode yet go back to [`Machine::run`], which keeps the plain [`Cpu::step`] path.
 
+mod code_cache;
+
+pub use code_cache::CodeCache;
+
 use super::Machine;
-use crate::cpu::predecode::{build_page, op, ArmPage, ENTRIES, MASK_ALWAYS};
+use crate::cpu::predecode::{op, ENTRIES, MASK_ALWAYS};
 use crate::cpu::Fault;
-
-/// Decoded pages by guest page number.
-#[derive(Clone)]
-pub struct CodeCache {
-    pages: Vec<Option<Box<ArmPage>>>,
-    /// Pages decoded (including re-decodes after a change).
-    pub decoded_pages: u64,
-    /// Pages dropped because their code changed or got a hook.
-    pub invalidated: u64,
-}
-
-impl Default for CodeCache {
-    fn default() -> Self {
-        Self {
-            pages: vec![None; 1 << 20],
-            decoded_pages: 0,
-            invalidated: 0,
-        }
-    }
-}
-
-impl CodeCache {
-    /// Pages currently holding decoded code.
-    pub fn live_pages(&self) -> usize {
-        self.pages.iter().filter(|p| p.is_some()).count()
-    }
-
-    fn drop_page(&mut self, page: u32) {
-        if self.pages[page as usize].take().is_some() {
-            self.invalidated += 1;
-        }
-    }
-
-    fn has(&self, page: u32) -> bool {
-        self.pages[page as usize].is_some()
-    }
-}
 
 impl Machine {
     /// Drop the decode of every page whose code was written or hooked since the last call.
@@ -72,8 +40,7 @@ impl Machine {
             *w = self.bus.mem.read32((page_no << 12) + 4 * i as u32);
         }
         self.bus.mem.mark_code(page_no << 12);
-        self.code.pages[page_no as usize] = Some(build_page(&words));
-        self.code.decoded_pages += 1;
+        self.code.decode(page_no, &words);
     }
 
     /// Execute one ARM instruction at `pc` from the cache (decoding its page if needed); the
@@ -83,7 +50,7 @@ impl Machine {
         if !self.code.has(pc >> 12) {
             self.decode_page(pc >> 12);
         }
-        let table = self.code.pages[(pc >> 12) as usize].as_deref().unwrap();
+        let table = self.code.get(pc >> 12).unwrap();
         let e = table[(pc >> 2) as usize & (ENTRIES - 1)];
         self.cpu.insns += 1;
         if self.cpu.exec_decoded(&mut self.bus, e, pc) {
@@ -105,7 +72,7 @@ impl Machine {
         }
         let start = self.cpu.insns;
         let mut left = limit - start;
-        let mut table = self.code.pages[page_no as usize].as_deref().unwrap();
+        let mut table = self.code.get(page_no).unwrap();
         let mut guard = until >> 12 == page_no || stop >> 12 == page_no;
         let (cpu, bus, stats) = (&mut self.cpu, &mut self.bus, &mut self.stats);
         stats.cached_entries += 1;
@@ -176,7 +143,7 @@ impl Machine {
             if next >> 12 != page_no {
                 // follow a jump into another decoded page without leaving the loop
                 let target = next >> 12;
-                match self.code.pages[target as usize].as_deref() {
+                match self.code.get(target) {
                     Some(t) => {
                         stats.page_follows += 1;
                         table = t;

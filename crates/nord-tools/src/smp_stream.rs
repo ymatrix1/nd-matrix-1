@@ -11,7 +11,7 @@ use nord_core::cbin::sample::{
 };
 use nord_core::sinc::pitch_law::zone_word;
 
-/// Offset of the first word after the 68-byte `\0stk` header (VERIFIED: `decode_nsmp_stk_payload`).
+/// Offset of the first word after the 68-byte `\0stk` header (EMPIRICAL: `decode_nsmp_stk_payload`).
 const HEADER_BYTES: usize = 0x44;
 
 /// Numbers describing the chosen stroke (no sample data).

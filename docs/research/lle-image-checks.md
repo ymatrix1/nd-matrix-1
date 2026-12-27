@@ -80,7 +80,7 @@ A word exists when a data or zero-fill block of the image's loader stream covers
 | `smp` | 23 | 101 | 25 | 7 | 7 | 7 | 7 | **7** |
 
 * Comm 0, 1 and 2 (FX, PNO, ORG): no word of 609,000 routed messages (all nodes, repeats included) lies outside its own image. The PNO core 1 and FX Core1 words do not fit the other chips. PNO core 2 and ORG share a layout, so the table does not tell comm 1 core 2 from comm 2.
-* SY and SMP: the only words outside their image are at `0x0400_0000` and above: `0x4000000`, `0x4000145` (SY), `0x4000285` (SMP), `0x8000000`, `0x8000040`, `0x8000140` (SY), `0x8000080`, `0x8000280` (SMP), and once each `0x90000000`, `0xA0000000` (SMP, only in the run with a bound library). They are outside internal memory, so no image can hold them. Whether the ARM means external memory or a command there is not established. All their internal words are inside the image, but those do not discriminate between chips.
+* SY and SMP: the words at `0x0400_0000` and above are not image words. The first word of an SY or SMP pair is `[opcode:4 | address:28]` ([sy-smp-audio](sy-smp-audio.md) s2): `0x0400_xxxx` and `0x0800_xxxx` are opcode 0 stores into the external banks (bank 1 and bank 2 of `periph/smpflash.rs`), which no loader stream holds, and `0x9000_0000` and `0xA000_0000` are commands 9 and 10 that call a handler and name no word. **2026-12-27:** `tools/lle_msg_words.py` decodes this and checks only the internal words. On three runs (Velvet Grand bound, Oo Pad Whl with its choir sample, B3 with eight keys) every checked word of all eight nodes lies in its image (0 outside; SY 5 external stores, SMP 5 external stores and commands 9 and 10), and the SMP refill reports `descriptors 3, law ok 3`.
 
 Flow control (`lle_engine_run --flow-comm`, `machine/flow.rs`; run without `--boot-log`, so every message comes from this ARM). `Astoria Grand`, library bound, one note, 6,000 ticks:
 
@@ -133,6 +133,6 @@ FX core 2's reverb lines (`0x0802_0000..`, loader constants in `sdram.rs`) were 
 ## Follow-ups
 
 - Owner: make `core1` the default hand-over law (changes LLE output; the engine digest pins move).
-- A bank wide program sweep for `router.skipped`, and the SY and SMP words above internal memory (`ns4-llab` criterion 1, s5).
+- A bank wide program sweep for `router.skipped`.
 - A sounding SY voice for the release bit after go.
 - Message latency (`ns4-lla6`): [arm-dsp-wire](arm-dsp-wire.md).

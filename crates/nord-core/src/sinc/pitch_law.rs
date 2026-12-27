@@ -277,4 +277,22 @@ mod tests {
         assert_eq!(pitch_q16(60, 0, 100, 0, 0), -(1 << 16));
         assert_eq!(pitch_q16(60, 0, 0, 4, 1), -256 - 4);
     }
+
+    /// Both tables against the OS update file (`NS4_WAVE_TABLES`; skips without it): all 256
+    /// mantissa words at `0x2FA744` and the 257 fine words at `0x2FA340` (v1.68: `+0x3A0`).
+    #[test]
+    fn the_tables_are_the_firmware_words() {
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            eprintln!("NS4_WAVE_TABLES unset: skipping a test that needs the OS update file");
+            return;
+        };
+        let code = crate::dsp_image::bank0_code(std::path::Path::new(path.trim())).unwrap();
+        let word = |at: usize| u32::from_le_bytes(code[at..at + 4].try_into().unwrap()) as u64;
+        let fine = fine_table();
+        let same = |shift: usize| {
+            (0..256).all(|i| word(0x2F_A744 + shift + 4 * i) == MANTISSA[i % 12] as u64)
+                && (0..257).all(|i| word(0x2F_A340 + shift + 4 * i) == fine[i] as u64)
+        };
+        assert!(same(0) || same(0x3A0), "table mismatch");
+    }
 }

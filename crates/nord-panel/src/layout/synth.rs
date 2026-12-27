@@ -2,7 +2,7 @@
 //! dials, then the Arpeggiator/Gate, Voice, Vibrato, LFO, Oscillators,
 //! Filter, Amp and Unison areas.
 //!
-//! VERIFIED: every control centre is the real centre listed in `data/photo_anchors_synth.csv`
+//! EMPIRICAL: every control centre is the real centre listed in `data/photo_anchors_synth.csv`
 //! (crop `NS4-Panel-synth.max-2000x2000.format-png.png`, read by eye, +-3 crop px = +-0.4 mm),
 //! mapped with the isotropic registration [`super::crop::SYNTH`] (crop outline x 12..1988 onto the
 //! section's left/right edges, outline top y = 12 on the plate's top edge at 25.0 mm, the same mm

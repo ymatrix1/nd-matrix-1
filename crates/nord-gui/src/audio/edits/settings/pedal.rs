@@ -7,7 +7,7 @@ use nord_core::engine::{
 };
 
 /// Function order of the Left / Middle choice lists after their first entry (Una Corda /
-/// Sostenuto): Panel Assigned .. Control. VERIFIED against `menus/pedal.rs` (`LEFT`, `MIDDLE`),
+/// Sostenuto): Panel Assigned .. Control. EMPIRICAL against `menus/pedal.rs` (`LEFT`, `MIDDLE`),
 /// checked by `triple_pedal_choices_cover_the_whole_list`.
 const TRIPLE_TAIL: [TripleFunc; 11] = [
     TripleFunc::PanelAssigned,

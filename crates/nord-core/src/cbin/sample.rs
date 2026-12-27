@@ -121,7 +121,7 @@ pub struct Nsmp4Instrument {
     pub name: String,
     /// Author / sound designer name.
     pub author: String,
-    /// Byte 6 of every key's entry in the map table. VERIFIED (LLE): it is the first of the key's
+    /// Byte 6 of every key's entry in the map table. EMPIRICAL (LLE): it is the first of the key's
     /// Unison neighbour keys ([`Self::unison`]), not its root; a table of zeros is filled with the
     /// zones' roots. Nothing plays from it.
     pub key_map: Vec<u8>,
@@ -133,12 +133,12 @@ pub struct Nsmp4Instrument {
     pub style: Option<SampleStyle>,
     /// Unison fields of the `\0map` chunk ([`super::sample_unison`]).
     pub unison: Option<SampleUnison>,
-    /// The `\0sty` chunk begins `00 01`: Fast Atk keeps the start of this sample. VERIFIED (LLE,
+    /// The `\0sty` chunk begins `00 01`: Fast Atk keeps the start of this sample. EMPIRICAL (LLE,
     /// [synth-sample-loop-words](../../../../docs/research/synth-sample-loop-words.md)).
     pub fast_atk_keeps_start: bool,
     /// Fine tune of the whole multisample, `\0map` bytes 3..6 as a signed 24-bit number in units
     /// of 1/3072 octave (1/256 semitone), positive = sharper. The ARM adds it to every zone's
-    /// tune. VERIFIED (LLE, `tools/sample_pitch_census.py` with patched values -200, -40, -25, 0,
+    /// tune. EMPIRICAL (LLE, `tools/sample_pitch_census.py` with patched values -200, -40, -25, 0,
     /// 7, 40 and 200: the zone word moves by that many units within 0.05); 4 of the 195 factory
     /// samples set it (+40, +7, -25, -40). ASSUMED: the width (bytes above 3 were not patched).
     pub fine_tune: i32,

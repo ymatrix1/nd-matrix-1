@@ -34,7 +34,7 @@ pub enum Mod2Type {
 
 /// Amp simulation modes (`Amp Sim / EQ`).
 ///
-/// VERIFIED (names/order): UI strings at `0x2cc6cc` in OS v1.66 `bank0_CODE.bin` read
+/// EMPIRICAL (names/order, read by hand, no Rust value holds them): UI strings at `0x2cc6cc` in OS v1.66 `bank0_CODE.bin` read
 /// `Twin Type I/II`, `JC Type I/II`, `Small Speaker`, `Very Small Speaker`, `To Rotary`, `LP24`, `HP24`.
 /// EMPIRICAL (numeric index 0..9 = off, Twin, Twin II, JC, JC II, Small, Small II, To Rotary, LP, HP):
 /// third-party `ns4decode` (MIT, Randy 2024) `ns4names.AmpEQmode`, cross-checked on factory programs.
@@ -62,7 +62,7 @@ pub enum DelayFilterMode {
 
 /// Delay feedback effect (`Delay Feedback Effect`): `Off` = Bypass.
 ///
-/// VERIFIED (names, order): UI strings `Ensemble Deep`, `Vibe`, `Flam 20 ms`, `Flam 40 ms`,
+/// EMPIRICAL (names, order, read by hand, no Rust value holds them): UI strings `Ensemble Deep`, `Vibe`, `Flam 20 ms`, `Flam 40 ms`,
 /// `Space 50 Wet`, `Space 100 Wet` at `0x2cc790..0x2cc7e0` of OS v1.66 `bank0_CODE.bin`.
 /// EMPIRICAL (behaviour, vendor manual v1.6X pp. 50-51, not checked against firmware here):
 /// ENS/VIBE/CHOR are the Mod 2 counterparts; FLAM = ping-pong with offset L/R channels (variation: 40 ms instead of

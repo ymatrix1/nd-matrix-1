@@ -621,6 +621,13 @@ impl ProgramDecoded {
 mod tests {
     use super::*;
 
+    /// The engine's table is the one `tools/arm_zone_map.py --check` reads back from the ARM
+    /// (`tools/tests/test_arm_zone_map.py` ties `zone_table` to that model).
+    #[test]
+    fn split_keys_are_the_zone_table() {
+        assert_eq!(SPLIT_NOTE_TABLE, crate::engine::zone_table::SPLIT_NOTES);
+    }
+
     #[test]
     fn the_keyboard_sync_value_is_read_from_bits_43_to_45_alone() {
         let mut payload = vec![0u8; GlobalProgramDecoded::PAYLOAD_LEN];

@@ -4,7 +4,7 @@
 
 use crate::fx::{
     AmpCabinet, DelayFilterMode, DelayUnit, FxMorphSet, LayerFxChain, MasterBus, MasterClock,
-    ReverbColor,
+    ReverbColor, RvbUnit,
 };
 use crate::midi::{cc, MidiEvent};
 use crate::morph::{
@@ -365,6 +365,11 @@ fn boxed_fx_chains(fs: f32) -> Box<[LayerFxChain]> {
                 0 | 1 => DelayUnit::Organ,
                 2 | 3 => DelayUnit::Piano,
                 _ => DelayUnit::Synth,
+            };
+            chain.rvb_unit = match i {
+                0 | 1 => RvbUnit::Unmeasured,
+                2 | 3 => RvbUnit::Piano,
+                _ => RvbUnit::Synth,
             };
             chain
         })

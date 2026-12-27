@@ -366,5 +366,13 @@ mod tests {
                 [1, 32, 64, 100, 127].map(|v| c.extern_out(setting, NoteRoute::Global, soft, v));
             assert_eq!(got, want, "{setting:?}");
         }
+        // Aux notes: T_6[C_k[v]] with k = 2 (Medium) and 1 (Hard), the curve numbers
+        // `tools/arm_velocity_curves.py` matched on 127 of 127 velocities.
+        for (setting, want) in [
+            (AuxVelocityCurve::Medium, [1, 33, 64, 95, 117]),
+            (AuxVelocityCurve::Hard, [1, 17, 50, 83, 108]),
+        ] {
+            assert_eq!([1, 32, 64, 100, 127].map(|v| c.aux(setting, v)), want);
+        }
     }
 }

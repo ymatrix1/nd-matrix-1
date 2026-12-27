@@ -9,7 +9,7 @@
 use nih_plug::prelude::*;
 use std::sync::Arc;
 
-/// Banks, pages per bank and slots per page of the Program area (VERIFIED: the display labels
+/// Banks, pages per bank and slots per page of the Program area (EMPIRICAL: the display labels
 /// `A:11`..`H:88`, `nord_gui::panel::bay_program::store`).
 const BANKS: i32 = 8;
 const PER_BANK: i32 = 64;

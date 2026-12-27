@@ -265,6 +265,24 @@ mod tests {
     }
 
     #[test]
+    fn a_filter_off_layer_takes_the_stage_only_with_its_own_switch() {
+        use crate::synth::{SynthChain, SynthLayer};
+        let render = |stage: bool, filter_off: bool| {
+            let mut s = SynthLayer::new(48_000.0);
+            s.chain = SynthChain::FirmwareStrip;
+            s.filter_on = false;
+            s.filter_drive = 1.0;
+            s.fw_filter_drive = stage;
+            s.fw_drive_filter_off = filter_off;
+            s.note_on(48, 100);
+            (0..4_800).map(|_| s.render_frame()[0]).collect::<Vec<_>>()
+        };
+        assert_eq!(render(true, false), render(false, false));
+        assert_ne!(render(true, true), render(true, false));
+        assert!(!SynthLayer::new(48_000.0).fw_drive_filter_off);
+    }
+
+    #[test]
     fn a_native_square_reaches_the_stage_at_the_chip_level() {
         // pure square: chip 0.175 at the stage input, native `row gain * 0.25`
         for row_gain in [1.6 * 0.175, 0.27, 1.0] {

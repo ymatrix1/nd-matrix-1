@@ -135,6 +135,24 @@ mod tests {
         assert_eq!(out[8], 60.0, "{out:?}");
     }
 
+    /// The range test of the handler, run at its two edges on the booted ARM
+    /// (`tools/arm_master_clock.py` objects): from the boot state one interval of 150 or 2500
+    /// ticks leaves the average at 500, 151 gives 486.04 and 2499 gives 579.96.
+    #[test]
+    fn the_interval_range_and_tick_rate_are_the_arm_ones() {
+        let after = |micros: u64| {
+            let mut law = FwTempo::default();
+            assert_eq!(law.tick(0), None);
+            law.tick(micros).map(|_| law.average)
+        };
+        // 24 kHz ticks: 6,292 us is 151 ticks, 6,291 us is 150
+        assert_eq!(after(6_291), None);
+        assert!((after(6_292).unwrap() - 486.04).abs() < 1e-9);
+        // 104,125 us is 2499 ticks, 104,167 us is 2500
+        assert!((after(104_125).unwrap() - 579.96).abs() < 1e-9);
+        assert_eq!(after(104_167), None);
+    }
+
     #[test]
     fn only_the_firmware_intervals_report() {
         let mut law = FwTempo::default();

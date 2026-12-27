@@ -32,7 +32,8 @@ pub const FONT_COUNT: usize = 17;
 pub const BAR_FONT: u32 = 0xC02C_3BA8;
 /// Index of the bar font in [`font`] (after the [`FONT_COUNT`] UI fonts).
 pub const BAR_FONT_INDEX: usize = FONT_COUNT;
-/// Display width in pixels (VERIFIED: SSD1309 init `A8 3F`, 128 columns, `arm-oled-render.md` s2.3).
+/// Display width in pixels (VERIFIED: the frame buffer is `page * 128 + x`, `arm-oled-render.md`
+/// s2.3; checked against firmware frames by `the_pinned_addresses_and_the_raster_match_the_firmware`).
 pub const WIDTH: usize = 128;
 /// Display height in pixels (same source).
 pub const HEIGHT: usize = 64;

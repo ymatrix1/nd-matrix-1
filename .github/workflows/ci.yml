@@ -8,10 +8,11 @@ on:
   pull_request:
   workflow_dispatch:
 
-# A new push to a PR supersedes its in-flight run. main pushes and v* tags are
-# never cancelled so every main commit and release tag gets a complete result.
+# A new push to a PR supersedes its in-flight run. Pushes to main share one group: the run that
+# has started is never cancelled, and only the newest pending one waits behind it (GitHub cancels
+# the older pending run). v* tags, manual runs and re-runs have their own group each.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && 'main-push' || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -37,7 +38,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: read # a v* tag reads which jobs already passed on main
+      actions: read # main pushes and v* tags read the earlier main runs
     outputs:
       rust: ${{ steps.classify.outputs.rust }}
       bundle: ${{ steps.classify.outputs.bundle }}
@@ -59,7 +60,6 @@ jobs:
           REF: ${{ github.ref }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-          BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
@@ -71,9 +71,8 @@ jobs:
         run: |
           if [ "$EVENT" = "pull_request" ]; then
             python3 tools/ci_changes.py pr "$BASE" "$HEAD" > "$RUNNER_TEMP/changes.out"
-          elif [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/main" ] \
-            && git cat-file -e "$BEFORE^{commit}" 2> /dev/null; then
-            python3 tools/ci_changes.py main "$BEFORE" "$AFTER" > "$RUNNER_TEMP/changes.out"
+          elif [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/main" ]; then
+            python3 tools/ci_changes.py main "$REPO" "$AFTER" > "$RUNNER_TEMP/changes.out"
           elif [ "$EVENT" = "push" ] && [[ "$REF" == refs/tags/v* ]]; then
             python3 tools/ci_changes.py tag "$REPO" "$AFTER" > "$RUNNER_TEMP/changes.out"
           else
@@ -128,6 +127,9 @@ jobs:
     name: Bundle CLAP & VST3 (${{ matrix.os }})
     env:
       CLAP_VALIDATOR_REV: 1ca4c22f3214089d8c422a8df096d977adfe7ce7 # 0.4.1
+      PLUGINVAL_VERSION: v1.0.4
+      # sha256 of pluginval_Linux.zip of that release
+      PLUGINVAL_SHA256: c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352
     needs: changes
     if: needs.changes.outputs.bundle != 'false'
     runs-on: ${{ matrix.os }}
@@ -176,6 +178,28 @@ jobs:
         run: |
           clap-validator validate --json target/bundled/nd-matrix-1.clap > clap-report.json || true
           python3 tools/check_clap_validator.py clap-report.json
+
+      # Host contract check of the VST3 bundle, editor included (docs/HOST_COMPATIBILITY.md 7.13).
+      # The seed is fixed and the order is not shuffled: shuffled, pluginval 1.0.4 compares a
+      # discrete parameter with the unsnapped value an earlier test set, and fails at random.
+      - name: Validate the VST3 bundle (pluginval)
+        if: runner.os == 'Linux'
+        timeout-minutes: 8
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          cd "$RUNNER_TEMP"
+          curl -sSfL --retry 3 -o pluginval.zip \
+            "https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL_VERSION/pluginval_Linux.zip"
+          echo "$PLUGINVAL_SHA256  pluginval.zip" | sha256sum -c -
+          unzip -o pluginval.zip
+          status=0
+          xvfb-run -a -s "-screen 0 1920x1080x24" ./pluginval --strictness-level 10 \
+            --random-seed 1 --validate "$GITHUB_WORKSPACE/target/bundled/nd-matrix-1.vst3" \
+            > pluginval.log 2>&1 || status=$?
+          # The full log holds thousands of trace lines; show the tail and the failures.
+          grep -E '!!!|^Starting tests|panicked' pluginval.log || true
+          tail -n 40 pluginval.log
+          exit "$status"
 
   python:
     name: Python Tools & Unit-Test Ratchet

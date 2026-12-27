@@ -153,7 +153,9 @@ impl Ns4BackupArchive {
             .read_exact(&mut cd)
             .map_err(|e| CbinError::BitstreamError(format!("read CD failed: {e}")))?;
 
-        let mut entries = Vec::with_capacity(total_entries.min(65_536) as usize);
+        // The count is an untrusted header word: the directory bytes bound it too (46 per record).
+        let capacity = total_entries.min((cd.len() / 46) as u64);
+        let mut entries = Vec::with_capacity(capacity as usize);
         let mut p = 0usize;
         while p + 46 <= cd.len() {
             if cd[p..p + 4] != CDH_SIG {

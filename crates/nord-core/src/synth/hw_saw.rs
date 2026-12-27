@@ -28,6 +28,15 @@ pub enum SawModel {
     /// (`inc * fs / F`), so the 5 kHz knee sits at 5 kHz in Hz at any engine rate. Used by
     /// `SynthChain::FirmwareStrip`.
     FirmwareSy,
+    /// `FirmwareSy` with the increment the chip's stage gives the helper: cycles per stage sample
+    /// `f / 2F` (`--synth-osc-stage-rate`). The wrap step and the fade knee then sit where the
+    /// firmware puts them in Hz: 10 kHz knee, half the step width of `FirmwareSy` at 43.4 kHz.
+    ///
+    /// EMPIRICAL: a bare saw of `lle_engine_run` (OS v1.66; 0.26, 2.1, 5.6, 6.6 and 8.4 kHz)
+    /// against this model, harmonics below 17 kHz within 0.3 dB, no fade; `tools/synth_osc_stage_rate.py
+    /// probe`, `docs/research/data/synth-osc-stage-rate-probes.csv`
+    /// (`docs/research/synth-osc-stage-rate.md`).
+    FirmwareStage,
 }
 
 /// VERIFIED: `A = 0x3EB0F34D` of the helper prologue (`0x125023`), checked by
@@ -98,6 +107,13 @@ pub(super) fn saw_wave(model: SawModel, phase: f32, inc: f32, inv_fs: f32) -> f3
             let sy_inc = inc * super::SY_FRAME_RATE_HZ.recip() * inv_fs.recip();
             firmware_saw_fade(sy_inc) * firmware_saw_core(phase, inc)
         }
+        SawModel::FirmwareStage => {
+            if inc <= 0.0 {
+                return 0.0;
+            }
+            let stage_inc = inc * inv_fs.recip() / super::fw_cutoff_env::FW_STAGE_RATE_HZ;
+            firmware_saw(phase, stage_inc)
+        }
     }
 }
 
@@ -105,6 +121,30 @@ pub(super) fn saw_wave(model: SawModel, phase: f32, inc: f32, inv_fs: f32) -> f3
 mod tests {
     use super::super::SynthLayer;
     use super::*;
+
+    #[test]
+    fn the_stage_model_gives_the_helper_the_increment_per_stage_sample_at_any_host_rate() {
+        for fs in [43_402.344f32, 48_000.0, 96_000.0] {
+            for f in [261.63f32, 2_093.0, 8_372.0] {
+                for p in [0.001f32, 0.02, 0.3, 0.75, 0.999] {
+                    let got = saw_wave(SawModel::FirmwareStage, p, f / fs, 1.0 / fs);
+                    let want = firmware_saw(p, f / (2.0 * super::super::SY_FRAME_RATE_HZ));
+                    assert!((got - want).abs() < 1e-5, "{fs} {f} {p}: {got} {want}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_stage_model_has_no_fade_at_8_khz_where_the_frame_increment_has() {
+        let fs = 43_402.344f32;
+        let inc = 8_372.0 / fs;
+        let sy = saw_wave(SawModel::FirmwareSy, 0.25, inc, 1.0 / fs);
+        let stage = saw_wave(SawModel::FirmwareStage, 0.25, inc, 1.0 / fs);
+        // at phase 0.25 the wrap step is out of reach: the value is the fade times 0.5
+        assert!((stage - 0.5).abs() < 1e-5, "{stage}");
+        assert!(sy < 0.35, "{sy}");
+    }
 
     #[test]
     fn constants_match_image_words() {

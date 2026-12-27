@@ -192,9 +192,9 @@ impl NpnoInstrument {
             for key in 0..MIDI_NOTE_TABLE_SIZE {
                 let off = NPNO_KEY_COUNTS_OFFSET + key * 2;
                 let count = u16::from_be_bytes([bytes[off], bytes[off + 1]]) as usize;
-                for _ in 0..count {
-                    key_for_idx.push(key as u8);
-                }
+                // Only `nstrokes` records are read: 128 counts of 65,535 must not grow this.
+                let count = count.min(nstrokes - key_for_idx.len());
+                key_for_idx.resize(key_for_idx.len() + count, key as u8);
             }
 
             let page_bytes = 1022usize * usize::from(channels);
@@ -896,5 +896,36 @@ mod tests {
         raw[base + 0x28..base + 0x2C].copy_from_slice(&0u32.to_be_bytes());
         let s = &NpnoInstrument::parse(&raw).unwrap().strokes[0];
         assert_eq!(s.loop_end, None);
+    }
+
+    /// The loop words of two Astoria Grand strokes against the SMP voice record the ARM filled
+    /// (`tools/smp_stream_end.py loop-words`, `piano-sample-end.md` s2): `F-8` `0x27AC9`,
+    /// `F-7` `0xB385`, `F-9` `0x27AE4`. Returns without the factory backup.
+    #[test]
+    fn factory_loop_words_equal_the_voice_record() {
+        let path = std::env::var_os("NS4_FACTORY_BACKUP").map_or_else(
+            || {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
+            },
+            std::path::PathBuf::from,
+        );
+        if !path.is_file() {
+            eprintln!("skipped: factory backup not found");
+            return;
+        }
+        let archive = crate::cbin::Ns4BackupArchive::open(&path).unwrap();
+        let mut file = std::io::BufReader::new(std::fs::File::open(&path).unwrap());
+        let entry = archive
+            .entries_with_ext(".npno")
+            .into_iter()
+            .find(|e| e.name.contains("Astoria Grand Lrg"))
+            .expect("Astoria Grand");
+        let bytes = archive.read_entry(&mut file, &entry.name).unwrap();
+        let npno = NpnoInstrument::parse(&bytes).unwrap();
+        let hit = npno.strokes.iter().any(|s| {
+            (s.loop_start, s.loop_end, s.total_frames) == (Some(108_356), Some(0x2_7AC9), 0x2_7AE4)
+        });
+        assert!(hit, "no stroke with the recorded loop words");
     }
 }

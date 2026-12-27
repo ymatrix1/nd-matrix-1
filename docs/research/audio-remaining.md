@@ -36,7 +36,7 @@ Not ported outside the audio engine: host parameters for synth, organ and piano 
 | Piano tap is a unity stand-in before the SMP post stage | Piano release, Wah, comp and amp cannot be judged; four SMP gate words never re-open | `ns4-d83b`; `--smp-gates` / `--piano-post-stage` hold the gates open |
 | FX cores run at half the firmware rate by default | FX comparisons skewed | `NS4_LLE_FX_FW_RATE=1` (D1520); some programs get worse |
 | Synth Amp Sim images; full-wet delay gives no echo | Wrong synth FX outliers | `NS4_LLE_FX_FIR=1` for the Amp images; PRU0 delay is opt-in `NS4_LLE_PRU_DELAY=1` (#1574, `ns4-orcl`). With it J3 Super Sawz sounds (score 2.4); RoomUpright Whl and DistantGrand stay silent (section 5) |
-| 9 to 18 kHz on the firmware routing: native synth 26 dB, sample 22 dB under | Unattributed | [native-vs-lle-full-sound](native-vs-lle-full-sound.md) |
+| 9 to 18 kHz on the firmware routing (was: native synth 26 dB, sample 22 dB under) | Mostly harness, fixed. Saw, pulse and triangle: native takes twice the firmware's increment, opt-in `--synth-osc-stage-rate`. Other waves and the organ not attributed | [synth-osc-stage-rate](synth-osc-stage-rate.md) |
 | One stand-in sample serves all sample layers | Sample rows unreliable | `ns4-jejc` |
 | The synth tap never releases (it reads ahead of the amp envelope, ASSUMED) | Release checks need the firmware routing. The dropped pedal near tick 20,190 is fixed (startup read of the pedal jack) | [lle-pedal-jack](lle-pedal-jack.md) |
 | Vox silent at the host without the opt-in FX route | Organ rows need the opt-in (`--fx-routing firmware`; `NS4_LLE_FW_ROUTING=1` in `lle_golden`) | `ns4-xic0`, [lle-piano-to-rotary](lle-piano-to-rotary.md) s3 |

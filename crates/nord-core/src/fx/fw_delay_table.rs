@@ -136,4 +136,11 @@ mod tests {
         }
         assert_eq!(h, FW_DELAY_TABLE_FNV);
     }
+
+    #[test]
+    fn the_table_hashes_like_the_arm_list() {
+        use super::super::fw_params::fx_verified_words::{fnv, text};
+        let bytes = FW_DELAY_TABLE.iter().flat_map(|v| v.to_le_bytes());
+        assert_eq!(fnv(bytes), text("delay_time_table_fnv"));
+    }
 }

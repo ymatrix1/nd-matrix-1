@@ -92,9 +92,10 @@ impl<F: Fp> Core<F> {
     }
 
     /// One call of the core: `r12`, `r14` are frames 0 and 2 of the filtered block as words, the
-    /// context is at `I1` and `M9` steps the tap tables. Returns the two output pairs.
+    /// context is at `I1` and `M9` steps the tap tables. Returns the two output pairs as registers
+    /// (a store keeps [`Fp::to_word`] of them).
     #[inline(always)]
-    pub(in crate::fx) fn rvbm_core_flat(&mut self, r12: [u32; 2], r14: [u32; 2]) -> [[u32; 2]; 2] {
+    pub(in crate::fx) fn rvbm_core_flat(&mut self, r12: [u32; 2], r14: [u32; 2]) -> [[F; 2]; 2] {
         // The windows in the order `ReverbMulti::new` lays them out.
         // The tap tables `I4` and `I1` point into the row, `I10` and `I11` into the PM block.
         let (row, pm) = (self.win[0], self.win[2]);
@@ -375,7 +376,7 @@ impl<F: Fp> Core<F> {
             out11 = [out11[1], out11[0]];
         }
         let p = [F::from_word(self.word_in(row, c(-29))); 2];
-        [words(F::mul2(out11, p)), words(F::mul2(out10, p))]
+        [F::mul2(out11, p), F::mul2(out10, p)]
     }
 }
 
@@ -402,7 +403,7 @@ mod tests {
                         ((seed as i32 as f32) * 2e-10).to_bits()
                     })
                 });
-                let y = a.core.rvbm_core_flat(x[0], x[1]);
+                let y = a.core.rvbm_core_flat(x[0], x[1]).map(words);
                 b.core.rg[12] = [V::W(x[0][0]), V::W(x[0][1])];
                 b.core.rg[14] = [V::W(x[1][0]), V::W(x[1][1])];
                 b.core.rvbm_core();

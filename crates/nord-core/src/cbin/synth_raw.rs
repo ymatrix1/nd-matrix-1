@@ -199,4 +199,23 @@ mod tests {
             assert_eq!(filter_type_bits(m, Some(raw as u8)), raw);
         }
     }
+
+    /// The decoded word covers exactly the range of the firmware edit table.
+    #[test]
+    fn smp_dynamic_spans_the_firmware_edit_range() {
+        let csv = include_str!("../../../../docs/research/arm-edit-params.csv");
+        let row: Vec<&str> = csv
+            .lines()
+            .map(|l| l.split(',').collect::<Vec<_>>())
+            .find(|c| c.len() > 6 && c[3] == "Edt_Syn_kSmpDynamic")
+            .expect("row");
+        let mut bytes = SynthPresetDecoded::default().pack().unwrap();
+        put(&mut bytes, 1472 + 125, 2, 3);
+        let raw = SynthPresetDecoded::unpack(&bytes)
+            .unwrap()
+            .layer_a
+            .raw
+            .unwrap();
+        assert_eq!((row[4], raw.smp_dynamic), ("0", row[5].parse().unwrap()));
+    }
 }

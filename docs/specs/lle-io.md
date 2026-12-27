@@ -1,6 +1,6 @@
 # LLE live I/O (engine-neutral half of `ns4-lle6`)
 
-Status: v1.5, 2026-12-26 (opt-in live backend). Before that: v1.4, 2026-12-24 (firmware pot ids in the plugin bridge, 640 LED positions). Before that: v1.3, 2026-12-23 (adds the ARM0 side: panel buttons, OLED mirror, program store). Before that: v1.2 (plugin bridge). Code: `crates/nord-core/src/lle_io/`, `crates/nord-plugin/src/lle_bridge/`. Epic `ns4-lle1`, bean `ns4-lle6`.
+Status: v1.6, 2026-12-27 (live backend program store from the `.ns4b`). Before that: v1.5, 2026-12-26 (opt-in live backend). Before that: v1.4, 2026-12-24 (firmware pot ids in the plugin bridge, 640 LED positions). Before that: v1.3, 2026-12-23 (adds the ARM0 side: panel buttons, OLED mirror, program store). Before that: v1.2 (plugin bridge). Code: `crates/nord-core/src/lle_io/`, `crates/nord-plugin/src/lle_bridge/`. Epic `ns4-lle1`, bean `ns4-lle6`.
 
 Everything `LleEngine` (`ns4-lle5`, offline) needs to be played and watched, with no dependency on ARM0 (`ns4-lle2`) or SHARC (`ns4-lle3`) in this module. `crates/nord-lle` wires it to ARM0 (next section); the live plugin backend is in the last section.
 
@@ -168,6 +168,41 @@ Opt-in three times over: a plugin built with the cargo feature `lle` (off by def
 
 Dropping the bridge joins the worker, which can wait for the ARM boot; this happens in `initialize`, not on the audio thread.
 
+## Live program store (`lle_bridge/live_store.rs`)
+
+The live backend fills the ARM program store from the user's sound library when all three are there; otherwise (logged when something is wrong) it boots `DIR/arm/eeprom.bin` as before.
+
+| Needed | From |
+|---|---|
+| Template | `DIR/arm/eeprom.bin`, made locally with `tools/arm_store.py store` (above). Firmware-derived, never committed |
+| Library | the `.ns4b` the instance opens (`resolve_library`: `NS4_LIBRARY`, the project's path, the user's setting) |
+| Program | the `library_program` value at `initialize`, not Off |
+
+```
+initialize: StoreSource { library, location } --> worker: bank_store(template, source) --> Arm0::boot(image)
+  --> (slot > 0) render 6000 ARM ticks, MIDI Program Change <slot>, render 1500 ticks, both discarded --> Running
+host MIDI Program Change k --> ARM0 --> store slot k = location k of the booted bank
+```
+
+| Item | Behaviour | Tag |
+|---|---|---|
+| Store content | the whole bank of the wanted program (64 locations, up to the last usable one); slot `k` = location `k` | |
+| Unfilled or unusable location | a copy of the wanted program named `Not in backup` (the store can not leave a gap) | |
+| Wanted program unusable (missing, other size, bad checksum) or no valid template | store not filled, template booted unchanged | |
+| Program Change | the recall uses MIDI channel 1; a host Program Change keeps its channel, so only the firmware's channel is expected to act | channel 1 ASSUMED |
+| Waits before and after the recall | 6000 and 1500 ARM ticks (about 9 s of extra start-up at the measured 28x) | EMPIRICAL, the waits of `tests/panel_display_fw.rs` |
+| Screen labels | every bank shows as `A:..`: where the instrument stores a location is not decoded | |
+| Changing `library_program` or the library while running | not followed until the next `initialize` | |
+
+The image is built in memory on the worker thread; nothing is written and the audio thread does no I/O.
+
+| Test | Proves |
+|---|---|
+| `lle_bridge::live_store::tests`, `bank_tests` | source from path and parameter; records equal `program_store::with_programs` with each program at its location; unusable and missing locations; recall sends one Program Change after the wait (synthetic fixtures) |
+| `lle_bridge::live_engine::tests::the_real_engine_plays_the_backup_program_and_a_program_change_selects_another` | run on OS v1.66 with the factory backup (needs `NS4_LLE_DIR` with `arm/eeprom.bin` and `NS4_FACTORY_BACKUP`, else returns early): the name line of the live engine booted for location 9 equals an ARM-only boot of that one program; after `ProgramChange 16` it equals location 16 |
+
+Only the program name on the OLED was compared. The loaded section parameters and the sound were not checked, and piano and sample banks are not supplied to the engine by this path.
+
 ## Not covered
 
-No program from a `.ns4b` is loaded by the live backend (it boots `DIR/arm/eeprom.bin` if present; `program_store` is called only by tests). The editor draws neither OLED / LEDs nor a live status line (`initialize` only logs), LEDs stay zero, and the engine status panel still reads `LleBackend::probe`, which says unavailable even in a `lle` build. No sound from the live path was checked on real firmware: the run had no stored program. Not run: a real DAW, Windows, macOS.
+The editor draws neither OLED / LEDs nor a live status line (`initialize` only logs), LEDs stay zero, and the engine status panel still reads `LleBackend::probe`, which says unavailable even in a `lle` build. No sound from the live path was checked on real firmware. Not run: a real DAW, Windows, macOS.

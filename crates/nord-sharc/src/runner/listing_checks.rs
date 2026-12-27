@@ -6,8 +6,8 @@
 use super::audio_bus_node::{LAYER_B_INPUT_OFFSET, LAYER_C_INPUT_OFFSET};
 use super::audio_bus_voice::{VOICE_BASE, VOICE_STRIDE};
 use super::live_presets::preset_named;
-use super::{fx_run, live_smp, live_sy, pass, periph_run, sy_service_feed, system};
-use crate::core::periph::{epchain, smpflash};
+use super::{fx_run, live_bus, live_smp, live_sy, pass, periph_run, sy_service_feed, system};
+use crate::core::periph::{epchain, fir_accel, iir_accel, smpflash};
 use crate::core::{IVT_BASE, VECTOR_PARCELS};
 use crate::visa::{listing_line, parcels_le, tile};
 
@@ -267,4 +267,81 @@ fn the_sy_start_up_stores_the_default_frame_buffer_pointer() {
         0x38_0B3A,
         &format!("DM(0x{:x}) = R0", live_sy::FRAME_POINTER),
     );
+}
+
+#[test]
+fn the_smp_post_stage_converts_the_bus_word_by_the_tap_scale() {
+    let Some(d) = image("SMP/core1_sram.bin") else {
+        return;
+    };
+    // `BUS_SCALE` is 2^n with n the shift of the firmware's `FLOAT R0 BY R11`
+    let shift = live_bus::BUS_SCALE.log2() as i32;
+    assert_eq!(live_bus::BUS_SCALE, 2f32.powi(shift));
+    expect(&d, sw(0x1C_0920), &format!("R11 = 0x{:x}", shift as u32));
+    expect(&d, sw(0x1C_0940), "F0 = FLOAT R0 BY R11");
+}
+
+#[test]
+fn the_sy_image_arms_external_port_channel_zero_at_the_modelled_registers() {
+    let Some(d) = image("SY/core1_sram.bin") else {
+        return;
+    };
+    expect(
+        &d,
+        sw(0x1C_0955),
+        &format!("DM(0x{:x}) = R0", epchain::CPEP0),
+    );
+    expect(
+        &d,
+        sw(0x1C_0958),
+        &format!("USTAT1 = DM(0x{:x})", epchain::DMAC0),
+    );
+    expect(&d, sw(0x1C_095B), "BIT SET USTAT1 0x125");
+    expect(
+        &d,
+        sw(0x1C_095E),
+        &format!("DM(0x{:x}) = USTAT1", epchain::DMAC0),
+    );
+}
+
+#[test]
+fn the_smp_image_programs_the_iir_accelerator_at_the_modelled_registers() {
+    let Some(d) = image("SMP/core1_sram.bin") else {
+        return;
+    };
+    expect(
+        &d,
+        sw(0x1C_11EF),
+        &format!("DM(0x{:x}) = R0", iir_accel::CHNPTR),
+    );
+    expect(
+        &d,
+        sw(0x1C_11F2),
+        &format!("USTAT3 = DM(0x{:x})", iir_accel::CTL1),
+    );
+}
+
+#[test]
+fn the_pno_image_programs_the_fir_accelerator_at_the_modelled_registers() {
+    let Some(d) = image("PNO/core1_sram.bin") else {
+        return;
+    };
+    expect(
+        &d,
+        sw(0x12_105E),
+        &format!("DM(0x{:x}) = R0", fir_accel::CHNPTR),
+    );
+    // every 8th pass: stop (DMA off), rebase the pointers out of the DMA view, restart
+    expect(&d, sw(0x12_1138), "USTAT1 = 0x7");
+    expect(
+        &d,
+        sw(0x12_113A),
+        &format!("DM(0x{:x}) = USTAT1", fir_accel::CTL1),
+    );
+    expect(
+        &d,
+        sw(0x12_1143),
+        &format!("R8 = 0x{:x}", fir_accel::DMA_BASE),
+    );
+    expect(&d, sw(0x12_1161), "USTAT1 = 0x107");
 }

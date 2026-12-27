@@ -438,4 +438,11 @@ mod tests {
         let (p, s) = (echoes_ms(6, false), echoes_ms(6, true));
         assert!((s.0 / p.0 - 0.5).abs() < 0.1, "{p:?} {s:?}");
     }
+
+    #[test]
+    fn the_synth_unit_rate_is_its_block_count_times_the_frame_rate() {
+        let blocks = super::super::fw_params::fx_verified_words::int("blocks_synth") as f64;
+        let want = blocks * crate::organ::FIRMWARE_FRAME_RATE_HZ;
+        assert!((f64::from(UNIT_RATE_HZ) - want).abs() < 0.01, "{want}");
+    }
 }

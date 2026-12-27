@@ -13,7 +13,7 @@ mod tests {
     use nih_plug::prelude::*;
 
     /// nih-plug's `hash_param_id`: `h = h * 31 + byte` (wrapping u32), top bit cleared.
-    /// VERIFIED: copy of nih-plug `src/wrapper/util.rs::hash_param_id` at rev 95034d5, checked by
+    /// EMPIRICAL: copy of nih-plug `src/wrapper/util.rs::hash_param_id` at rev 95034d5, checked by
     /// `hash_matches_pinned_values` (values computed independently with a Python one-liner).
     fn vst3_param_hash(id: &str) -> u32 {
         let mut hash: u32 = 0;

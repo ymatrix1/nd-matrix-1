@@ -9,7 +9,7 @@ use crate::organ::OrganModel;
 
 /// Sustain pedal "down" threshold (`CC64 >= 64`), the MIDI convention the engine already used.
 pub(super) const SUSTAIN_DOWN: u8 = 64;
-/// The CC64 value of the half pedal position in the firmware law (VERIFIED, s3 of pedals-firmware).
+/// The CC64 value of the half pedal position in the firmware law (EMPIRICAL, s3 of pedals-firmware).
 const HALF_CC: u8 = 64;
 /// Half-pedal band lower edge as a pedal depth. ASSUMED: dampers start lifting at 20 % travel.
 /// The ARM harness cannot settle it (analog pedal jack); the MIDI path is separate (D279, D495).
@@ -263,7 +263,7 @@ impl Stage4Engine {
     /// A CC64 message on the Global or Aux KB channel. With `firmware_cc64` (default, D279) the
     /// firmware law applies: only the exact values 0 (up), 64 (half) and 127 (full) change the
     /// pedal, every other value is ignored from up and from down; 64 is the half position (not
-    /// down, slow release). VERIFIED: `docs/research/pedals-firmware.md` s3, ARM run of the
+    /// down, slow release). EMPIRICAL: `docs/research/pedals-firmware.md` s3, ARM run of the
     /// values 1, 40, 63, 64, 65, 100, 126, 127. Without it the value is the continuous depth.
     pub fn set_sustain_cc(&mut self, source: PedalSource, value: u8) {
         self.observe_pedal_travel(source, value);

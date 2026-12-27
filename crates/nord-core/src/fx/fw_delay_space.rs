@@ -7,8 +7,8 @@
 //! fixed mix. It processes the whole delay output once, outside the feedback loop: dry plus
 //! repeats. Feedback and delay mix change none of its words.
 //!
-//! VERIFIED: the constants are the words the ARM writes (`tools/fx_delay_space.py words`) and the
-//! structure matches the routine run alone on the live oracle (`tools/fx_delay_space.py compare`,
+//! VERIFIED: the constants are the words the ARM writes (`tools/fx_delay_space.py words`).
+//! EMPIRICAL (recorded run): the structure matches the routine run alone on the live oracle (`tools/fx_delay_space.py compare`,
 //! `docs/research/fx-delay-space.md`). ASSUMED on hardware: that the dry note is diffused too.
 
 use super::{DelayFeedbackFx, LayerFxChain};
@@ -233,5 +233,19 @@ mod tests {
         let again = c.delay_space.process(false, FS, [0.25, 0.25]);
         assert_eq!(again, fresh.process(false, [0.25, 0.25]));
         assert!(first.iter().flatten().all(|x| x.is_finite()));
+    }
+    #[test]
+    fn the_words_are_the_ones_the_arm_writes() {
+        use super::super::fw_params::fx_verified_words::value;
+        for (side, d) in ["l", "r"].iter().zip(DELAYS) {
+            for (k, n) in d.iter().enumerate() {
+                assert_eq!(*n as f32, value(&format!("space_delay_{side}{k}")));
+            }
+        }
+        assert_eq!(G, value("space_gain"));
+        for (ty, (wet, dry)) in MIX.iter().enumerate() {
+            assert_eq!(*wet, value(&format!("space_wet_{ty}")));
+            assert_eq!(*dry, value(&format!("space_dry_{ty}")));
+        }
     }
 }

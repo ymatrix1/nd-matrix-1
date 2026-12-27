@@ -119,12 +119,19 @@ fn pool_note(index: usize, chord: &[u8]) -> u8 {
 impl SynthLayer {
     /// Plays one step of the selector over the ascending held keys `chord` (not empty).
     pub(super) fn trigger_step_law(&mut self, chord: &[u8]) {
+        let step = self.arp_step;
+        self.arp_step = step.wrapping_add(1);
+        self.note_step_fired(step);
+        self.play_step_law(chord, step, true);
+    }
+
+    /// The selector on step `step`, without moving the count. `patterned` gives the notes the
+    /// step's pattern accent and pan.
+    pub(super) fn play_step_law(&mut self, chord: &[u8], step: usize, patterned: bool) {
         let keys = chord.len();
         let (octaves, extra) = range_steps(self.firmware_range_raw());
         let pool = keys * usize::from(octaves) + extra.min(keys);
         let zig = self.perf.zigzag;
-        let step = self.arp_step;
-        self.arp_step = step.wrapping_add(1);
 
         if self.arp_mode == ArpMode::Poly {
             // The offset walks the windows that fit the pool.
@@ -144,7 +151,8 @@ impl SynthLayer {
             // Check: `a_mono_poly_arp_plays_the_first_slot`.
             let slots = if self.mono { 1 } else { keys };
             for slot in 0..slots.min(MAX_SYNTH_VOICES) {
-                self.trigger_pool_note(slot, window_position(slot, offset, keys), chord);
+                let index = window_position(slot, offset, keys);
+                self.trigger_pool_note(slot, index, chord, patterned);
             }
             return;
         }
@@ -157,15 +165,18 @@ impl SynthLayer {
             _ => 0,
         };
         let index = position(self.arp_direction, zig, step, pool, &mut self.arp_law_rng);
-        self.trigger_pool_note(0, index, chord);
+        self.trigger_pool_note(0, index, chord, patterned);
     }
 
-    fn trigger_pool_note(&mut self, slot: usize, index: usize, chord: &[u8]) {
+    fn trigger_pool_note(&mut self, slot: usize, index: usize, chord: &[u8], patterned: bool) {
         let note = pool_note(index, chord);
         let source = usize::from(chord[index % chord.len()]);
         self.arp_active_notes[slot] = Some(note);
-        let velocity = self.accent_velocity(self.held_velocities[source]);
-        self.perf.voice_pan = self.step_pan();
+        let mut velocity = self.held_velocities[source];
+        if patterned {
+            velocity = self.accent_velocity(velocity);
+            self.perf.voice_pan = self.step_pan();
+        }
         self.trigger_voice(note, velocity, self.held_gains[source]);
         self.perf.voice_pan = 0.0;
     }
@@ -208,6 +219,7 @@ impl SynthLayer {
         if self.arp_sample_counter >= step_sec {
             self.arp_sample_counter -= step_sec;
             if !self.pattern_rest() {
+                self.note_step_fired(self.arp_step);
                 self.arp_step = self.arp_step.wrapping_add(1);
             }
         }

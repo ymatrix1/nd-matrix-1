@@ -99,7 +99,7 @@ pub(super) fn freq_words(index: f32) -> (f32, f32) {
 /// `cf`; a cut is the inverse filter of the boost: with `G = 1 + F` and
 /// `r = 1 / sqrt(1 + bf cf (1/G - 1))`, `B = r bf` and `C = r cf / G`.
 ///
-/// VERIFIED: 121 gain counts and the 4 x 4 gain by frequency grid, within 0.3 % in every word
+/// EMPIRICAL (recorded ARM capture, not committed): 121 gain counts and the 4 x 4 gain by frequency grid, within 0.3 % in every word
 /// (`tools/fx_eq_law.py`).
 pub(super) fn mid_law(bf: f32, cf: f32, counts: f32) -> (f32, f32, f32) {
     let f = shelf_gain(counts);

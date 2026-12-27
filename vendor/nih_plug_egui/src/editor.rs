@@ -234,7 +234,10 @@ where
                     depth_bits: 24,
                     stencil_bits: 8,
                     samples: None,
-                    srgb: true,
+                    // NOTE (nd matrix 1): Linux asks for no sRGB framebuffer. egui does not use one,
+                    // and where GLX offers none (Xvfb, some remote X servers) the failed window
+                    // aborted the whole host from `IPlugView::attached`.
+                    srgb: !cfg!(target_os = "linux"),
                     double_buffer: true,
                     vsync: true,
                     ..Default::default()

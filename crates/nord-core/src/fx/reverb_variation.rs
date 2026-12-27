@@ -247,4 +247,15 @@ mod tests {
         p.process(0.5, 0.5, 0);
         p.process(0.5, 0.5, usize::MAX);
     }
+    #[test]
+    fn the_predelays_are_the_differences_of_the_captured_type_words() {
+        use super::super::fw_rvbm_words::{TYPES, TYPE_WORDS};
+        let word = |ty: usize| {
+            let at = TYPES.iter().position(|&t| t == ty).unwrap();
+            TYPE_WORDS[at].iter().find(|w| w.0 == 0x9438d).unwrap().1
+        };
+        let calls = crate::organ::FIRMWARE_FRAME_RATE_HZ as f32 / 4.0;
+        assert_eq!(FW_BOOTH_PREDELAY_SEC, (word(3) - word(2)) as f32 / calls);
+        assert_eq!(FW_ROOM_PREDELAY_SEC, (word(5) - word(4)) as f32 / calls);
+    }
 }

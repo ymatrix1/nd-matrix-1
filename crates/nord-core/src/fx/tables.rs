@@ -181,4 +181,10 @@ mod tests {
         fx.delay_subdivision = DelaySubdivision::Quarter;
         assert!((fx.target_delay_samples(120.0) - 0.5 * 48_000.0).abs() < 1.0);
     }
+
+    #[test]
+    fn the_ladder_step_is_the_mean_step_of_the_image_ladder() {
+        let want = super::super::fw_params::fx_verified_words::value("ladder_step_db");
+        assert!((EQ_GAIN_DB_PER_COUNT_LADDER - want).abs() < 3e-5, "{want}");
+    }
 }

@@ -17,7 +17,7 @@ use nord_tools::sweep_load::{
     build_engine_at, flag, load_sounds, piano_of, PianoCache, SynthCache,
 };
 
-/// SMP audio interrupt rate, Hz. VERIFIED: D211, `docs/research/smp-interrupt-rate.md`.
+/// SMP audio interrupt rate, Hz. EMPIRICAL: D211, `docs/research/smp-interrupt-rate.md`.
 const SMP_RATE: f32 = 43_402.34;
 
 /// `frames` of one layer's voice output for a note held from frame 0, as `L R` f32 bytes.

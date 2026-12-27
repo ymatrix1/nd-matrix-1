@@ -7,7 +7,7 @@
 //! or replaces each one. Everything not listed here is placed from visible
 //! control outlines (about +-3 px).
 //!
-//! VERIFIED against the real-panel crops (and so removed from the list): the Master / Rotary,
+//! EMPIRICAL against the real-panel crops (and so removed from the list): the Master / Rotary,
 //! Organ, Piano and Synth layer-strip LEDs and the Layer Effects controls (all but the
 //! amp halves), see `docs/specs/control-inventory.md` section 7 (photo anchors in
 //! `crates/nord-panel/data/photo_anchors_{master,organ,piano,synth,effects}.csv`).

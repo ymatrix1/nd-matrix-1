@@ -171,6 +171,71 @@ mod tests {
         assert!(find_bar(&code).is_none());
     }
 
+    /// `(height, TEXT_MEASURE width, FNV-1a 64 of the frame)` of each UI font, then the bar
+    /// font, drawing [`SAMPLE`] (characters the font lacks left out) at `(0, 0)`: values returned
+    /// by the OS v1.66 routines `0xC001B9D0` and `0xC004064C` in the ARM emulator
+    /// (`tools/arm_panel.py` `firmware_width` / `firmware_draw`). Check values, not glyph data.
+    const FIRMWARE_DRAW: [(u32, usize, u64); 18] = [
+        (13, 59, 0xbea5_92af_5a19_4506),
+        (13, 50, 0xb99a_c997_01b3_045c),
+        (10, 62, 0x01d5_c61b_9216_e587),
+        (8, 45, 0x7b18_a64d_dfe4_bf6e),
+        (8, 35, 0xbe7f_80e7_83e8_c399),
+        (8, 64, 0x5548_a2a8_6694_5403),
+        (11, 55, 0xf973_8a20_5e73_b2b5),
+        (11, 46, 0x354b_8a91_964d_6eae),
+        (5, 37, 0xd724_2942_e5c4_357c),
+        (8, 35, 0x8d7d_ac02_1ce8_4989),
+        (7, 263, 0x62fc_4c08_eba0_b0e2),
+        (32, 220, 0x5f75_5106_d407_0186),
+        (17, 31, 0x470a_aacb_884f_55e3),
+        (6, 66, 0xd11f_cfc6_5957_a2d9),
+        (2, 72, 0x7176_0b3e_6e85_647b),
+        (3, 98, 0x6394_46eb_c519_376d),
+        (9, 253, 0x8d7a_385a_3207_4db1),
+        (9, 34, 0x2193_3498_6956_8d7b),
+    ];
+    const SAMPLE: &str = "Nd A:1 09";
+
+    fn draw(f: &Font) -> (u32, usize, u64) {
+        let text: String = SAMPLE.chars().filter(|&c| f.has(u32::from(c))).collect();
+        let mut frame = [0u8; 1024];
+        let width = crate::oled_font::WIDTH as i32;
+        f.for_each_pixel(&text, 0, 0, |x, y| {
+            if (0..width).contains(&x) && (0..64).contains(&y) {
+                frame[(y as usize / 8) * width as usize + x as usize] |= 1 << (y % 8);
+            }
+        });
+        let fnv = frame.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| {
+            (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+        });
+        (f.height, f.text_width(&text), fnv)
+    }
+
+    /// The pinned addresses are the objects of the two known OS versions (no scan), and widths and
+    /// pixels equal the firmware's own. Skips without the update file.
+    #[test]
+    fn the_pinned_addresses_and_the_raster_match_the_firmware() {
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            eprintln!("NS4_WAVE_TABLES unset: skipping a test that needs the OS update file");
+            return;
+        };
+        let code = crate::dsp_image::bank0_code(std::path::Path::new(path.trim())).unwrap();
+        // v1.66 addresses, then v1.68 (`docs/research/os-1-68-vs-1-66.md`)
+        let mut fonts = [0, 0x368]
+            .into_iter()
+            .find_map(|shift| table_at(&code, FONT_TABLE + shift).ok())
+            .expect("FONT_TABLE");
+        let bar = [0, 0x398]
+            .into_iter()
+            .map(|shift| BAR_FONT + shift)
+            .find(|&a| is_bar(&code, a))
+            .expect("BAR_FONT");
+        fonts.push(parse_font(&code, bar).unwrap());
+        let got: Vec<_> = fonts.iter().map(draw).collect();
+        assert_eq!(got, FIRMWARE_DRAW);
+    }
+
     /// VERIFIED (run, `NS4_WAVE_TABLES` = the OS v1.66 and the v1.68 update file): 17 UI fonts of
     /// heights 13, 13, 10, 8 first and the bar font of height 9. Skips without the file.
     #[test]

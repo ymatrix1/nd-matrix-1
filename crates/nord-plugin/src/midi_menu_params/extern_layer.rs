@@ -51,7 +51,7 @@ pub struct ExternOutParams {
 impl ExternOutParams {
     /// Parameters of layer `i` (`0..3`).
     ///
-    /// VERIFIED: channel defaults 13/14/15, Bank Select Off and CC number 2 equal
+    /// EMPIRICAL: channel defaults 13/14/15, Bank Select Off and CC number 2 equal
     /// `ExternState::default()`, checked by `defaults_equal_the_engine_state`.
     pub fn new(i: usize) -> Self {
         Self {

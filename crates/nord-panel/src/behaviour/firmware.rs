@@ -109,7 +109,7 @@ pub fn steps(ms: u32) -> u32 {
 
 /// Hold threshold of the panel control `id`, or `None` when its firmware key is not mapped.
 ///
-/// VERIFIED for the five mapped controls: Master Clock (key 16) and Transpose (key 17) hold 500
+/// EMPIRICAL for the five mapped controls: Master Clock (key 16) and Transpose (key 17) hold 500
 /// ms, the three Morph Assign buttons (keys 48, 49, 81) hold 1000 ms. Other controls are not
 /// mapped: the control to key-id map is only known for the keys listed in
 /// `docs/research/arm-oled-render.md` s7.
