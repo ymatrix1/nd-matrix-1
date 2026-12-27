@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>ND Matrix 1 layout proposal</title>
+<style>
+:root{--bg:#0f121a;--card:#171b26;--inset:#0f121a;--line:#2a3142;--txt:#e6eaf2;--mut:#8b94a8;
+--org:#f59e0b;--pno:#38bdf8;--syn:#a78bfa;--fx:#10b981;--ext:#f472b6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1512px;height:945px;overflow:hidden;background:var(--bg);color:var(--txt);font:13px system-ui,sans-serif;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);height:52px}
+.pill,button,.sel{background:#1f2533;border:1px solid var(--line);border-radius:7px;color:var(--txt);padding:5px 11px;font:inherit;white-space:nowrap}
+.on{border-color:var(--a,#38bdf8);color:var(--a,#38bdf8);background:color-mix(in srgb,var(--a,#38bdf8) 14%,#171b26)}
+.grow{flex:1}
+.mut{color:var(--mut);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.tabs{display:flex;gap:4px;padding:8px 14px 0}
+.tab{padding:8px 18px;border-radius:9px 9px 0 0;border:1px solid var(--line);border-bottom:0;color:var(--mut)}
+.tab.on{color:var(--a);background:var(--card);border-top:3px solid var(--a)}
+main{flex:1;display:flex;gap:10px;padding:10px 14px;min-height:0}
+.rail{width:300px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;gap:8px}
+.ch{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.fader{width:20px;flex:1;background:var(--inset);border:1px solid var(--line);border-radius:6px;position:relative}
+.fader i{position:absolute;bottom:0;left:0;right:0;background:var(--a);opacity:.55;border-radius:5px}
+.dot{width:6px;height:6px;border-radius:3px;background:var(--a)}
+.stage{flex:1;display:grid;gap:10px;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.head{display:flex;align-items:center;gap:8px}
+.head b{color:var(--a);letter-spacing:.05em}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.knobs{display:flex;justify-content:space-around;align-items:flex-start}
+.k{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:64px}
+.k u{width:46px;height:46px;border-radius:23px;text-decoration:none;background:conic-gradient(from 225deg,var(--a) calc(var(--v)*270deg),var(--line) 0 270deg,transparent 0);display:grid;place-items:center}
+.k u::after{content:"";width:34px;height:34px;border-radius:17px;background:#1c2331}
+.k span{font-weight:600;font-size:12px}.k em{font:11px ui-monospace,monospace;color:var(--mut);font-style:normal}
+.shift::after{content:"\21E7";font-size:9px;color:var(--mut);margin-left:5px;vertical-align:top}
+.bars{display:flex;gap:14px;justify-content:center;flex:1;min-height:150px}
+.bar9{display:flex;flex-direction:column;align-items:center;gap:4px;width:44px}
+.bar9 div{flex:1;width:22px;background:var(--inset);border:1px solid var(--line);border-radius:6px;position:relative}
+.bar9 div i{position:absolute;top:0;left:0;right:0;background:var(--org);opacity:.6;border-radius:5px}
+footer{border-top:1px solid var(--line);height:132px;padding:8px 14px;display:flex;gap:10px}
+.keys{flex:1;border-radius:6px;background:repeating-linear-gradient(90deg,#e8ecf4 0 27px,#444 27px 28px);position:relative}
+.keys::after{content:"";position:absolute;left:18px;right:0;top:0;height:58%;background:repeating-linear-gradient(90deg,#10131a 0 18px,transparent 18px 28px,#10131a 28px 46px,transparent 46px 84px,#10131a 84px 102px,transparent 102px 112px,#10131a 112px 130px,transparent 130px 140px,#10131a 140px 158px,transparent 158px 196px)}
+[data-view]{display:none}
+body[data-v=overview] [data-view=overview],body[data-v=organ] [data-view=organ],body[data-v=effects] [data-view=effects]{display:grid}
+</style></head><body>
+<div class="bar"><b>ND MATRIX 1</b><button>&#9664;</button><span class="pill">A:11 &nbsp; Program name</span><button>&#9654;</button><button>Store</button><button>Undo</button>
+<span class="mut">Scene</span><button class="on">I</button><button>II</button><span class="mut">Split</span><button>Off</button><span class="mut">Transp</span><button>+0</button><span class="mut">Clock</span><button>120 Tap</button>
+<span class="mut">Morph</span><button>Wheel</button><button>A.T.</button><button>Pedal</button><span class="grow"></span><button class="shiftbtn">&#8679; Shift</button><button>Menus</button><button>Panic</button></div>
+<div class="tabs" id="tabs"></div>
+<main>
+<div class="rail" id="rail"></div>
+
+<div class="stage" data-view="overview" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr">
+<section class="card" style="--a:var(--org)"><div class="head"><b>ORGAN</b><span class="sel grow">B3</span><button class="on">Perc</button><button>Vib C3</button></div><div class="bars" data-bars></div></section>
+<section class="card" style="--a:var(--pno)"><div class="head"><b>PIANO</b><span class="sel grow">Grand</span><button>Unison</button></div><div class="knobs" data-k="Touch:.6:Med|Timbre:.5:Neutral|Dyn comp:.0:Off"></div></section>
+<section class="card" style="--a:var(--syn)"><div class="head"><b>SYNTH</b><span class="sel grow">Analog Saw</span><button>Arp</button><button>Hold</button></div><div class="knobs" data-k="Cutoff:.7:2.4k|Res:.3:30%|Env amt:.1:0%|Attack:.0:0 ms|Release:.4:0.4 s"></div></section>
+<section class="card" style="--a:var(--fx)"><div class="head"><b>EFFECTS</b><span class="grow"></span><button class="on">Org</button><button>Pno</button><button>Syn</button></div><div class="knobs" data-k="Mod 1:.5:Off|Mod 2:.5:Off|Delay:.5:250 ms|Drive:.0:0%|Comp:.7:75%|Reverb:.3:2.9"></div></section>
+</div>
+
+<div class="stage" data-view="organ" style="grid-template-columns:1fr 320px;grid-template-rows:auto 1fr auto;--a:var(--org)">
+<section class="card" style="grid-column:1/3"><div class="row"><b style="color:var(--org)">ORGAN</b><span class="mut">Layer</span><button class="on">A</button><button>B</button><span class="mut">Model</span><button class="on">B3</button><button>B3 Bass</button><button>Vox</button><button>Farf</button><button>Pipe 1</button><button>Pipe 2</button><span class="grow"></span><button class="shift">Octave 0</button><button class="shift">Kb zone 1 2 3 4</button><button class="shift">Sustain ped</button><button class="shift">Pitch stick</button><button>Aux KB</button></div></section>
+<section class="card"><div class="head"><b>DRAWBARS</b><span class="grow"></span><button class="on">Preset</button><button>Live</button><button class="shift">Sync</button></div><div class="bars" data-bars></div></section>
+<section class="card"><div class="head"><b>ROTARY</b><span class="grow"></span><button class="on">Organ to rotary</button></div><div class="row"><button class="on">Slow</button><button>Fast</button><button class="shift">Stop mode</button></div><div class="knobs" data-k="Drive:.25:2.5|Mic angle:.8:Wide"></div><div class="row"><span class="mut">Stop angle</span><span class="sel">Free</span><button class="shift">Close mic</button></div></section>
+<section class="card"><div class="row"><b style="color:var(--org)">VIB / CHORUS</b><button class="on">On</button><button>V1</button><button>V2</button><button>V3</button><button>C1</button><button>C2</button><button class="on">C3</button></div></section>
+<section class="card"><div class="row"><b style="color:var(--org)">PERC</b><button class="on">On</button><button>3rd</button><button class="on">Fast</button><button>Soft</button><button class="shift">Poly</button></div></section>
+</div>
+
+<div class="stage" data-view="effects" style="grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto 1fr 1fr;--a:var(--fx)">
+<section class="card" style="grid-column:1/4"><div class="row"><b style="color:var(--fx)">EFFECTS</b><span class="mut">Chain</span><button class="on">Organ</button><button>Piano A</button><button>Piano B</button><button>Synth A</button><button>Synth B</button><button>Synth C</button><span class="grow"></span><button class="shift">Group piano</button><button class="shift">Group synth</button><button class="on">All effects on</button></div></section>
+<section class="card"><div class="head"><b>MOD 1</b><span class="grow"></span><button class="shift">Var</button><button class="shift">Clock</button><span class="sel">Tremolo</span></div><div class="knobs" data-k="Rate:.4:4 Hz|Amount:.5:5.0"></div></section>
+<section class="card"><div class="head"><b>MOD 2</b><span class="grow"></span><button class="shift">Var</button><span class="sel">Chorus</span></div><div class="knobs" data-k="Rate:.1:0.8 Hz|Amount:.5:5.0"></div></section>
+<section class="card"><div class="head"><b>AMP / EQ</b><button>On</button><span class="grow"></span><button class="shift">Var</button><span class="sel">Twin</span></div><div class="knobs" data-k="Bass:.5:0 dB|Mid:.5:0 dB|Freq:.5:999 Hz|Treble:.5:0 dB|Drive:.0:0%"></div></section>
+<section class="card"><div class="head"><b>DELAY</b><button>On</button><span class="grow"></span><button class="shift">Global</button><button>Tap</button></div><div class="knobs" data-k="Tempo:.6:250 ms|Feedback:.5:50%|Dry/wet:.5:50%"></div><div class="row"><span class="sel">Effect: none</span><span class="sel">Filter: off</span><button class="shift">Ping pong</button><button class="shift">Analog</button><button class="shift">Clock</button><button class="shift">Effect var</button></div></section>
+<section class="card"><div class="head"><b>COMP</b><button>On</button><span class="grow"></span><button class="shift">Global</button></div><div class="knobs" data-k="Amount:.75:75%"></div><div class="row"><button class="shift">Fast</button></div></section>
+<section class="card"><div class="head"><b>REVERB</b><button class="on">On</button><span class="grow"></span><button class="shift">Global</button></div><div class="knobs" data-k="Dry/wet:.3:2.9"></div><div class="row"><button>Spring</button><button>Booth</button><button>Room</button><button class="on">Stage</button><button>Hall</button><button>Cath</button><button>Bright</button><button>Dark</button><button class="shift">Chorale</button></div></section>
+</div>
+</main>
+<footer><div class="card" style="width:230px"><span class="mut">Pitch stick / Mod wheel / Pedals</span></div><div class="keys"></div></footer>
+<script>
+const v=new URLSearchParams(location.search).get('v')||'overview';document.body.dataset.v=v;
+const col={overview:'#e6eaf2',organ:'var(--org)',piano:'var(--pno)',synth:'var(--syn)',effects:'var(--fx)',program:'#e6eaf2',extern:'var(--ext)'};
+tabs.innerHTML=[['overview','Perform'],['organ','Organ'],['piano','Piano'],['synth','Synth'],['effects','Effects'],['program','Program, Split, Morph'],['extern','Extern']].map((t,i)=>`<div class="tab${t[0]==v?' on':''}" style="--a:${col[t[0]]}">${t[1]} <span class="mut">${i+1}</span></div>`).join('');
+rail.innerHTML=[['Org A','org',80],['Org B','org',0],['Pno A','pno',70],['Pno B','pno',0],['Syn A','syn',60],['Syn B','syn',0],['Syn C','syn',0],['Master','fx',75]].map(([n,c,h])=>`<div class="ch" style="--a:var(--${c})"><i class="dot" style="opacity:${h?1:.2}"></i><div class="fader"><i style="height:${h}%"></i></div><span class="mut">${n.replace(' ','<br>')}</span></div>`).join('');
+document.querySelectorAll('[data-k]').forEach(e=>e.innerHTML=e.dataset.k.split('|').map(s=>{const[n,x,t]=s.split(':');return`<div class="k" style="--v:${x}"><u></u><span>${n}</span><em>${t}</em></div>`}).join(''));
+document.querySelectorAll('[data-bars]').forEach(e=>e.innerHTML=["16'","5 1/3'","8'","4'","2 2/3'","2'","1 3/5'","1 1/3'","1'"].map((n,i)=>`<div class="bar9"><b>${i<3?8:0}</b><div><i style="height:${i<3?100:4}%"></i></div><span class="mut">${n}</span></div>`).join(''));
+</script></body></html>
