@@ -119,3 +119,35 @@ fn the_knob_comes_from_the_release_time() {
         assert_eq!(s.string_release_knob(), knob, "{sec}");
     }
 }
+
+#[test]
+fn the_memoised_knob_follows_every_input() {
+    use crate::synth::{EnvKnobs, StripKnobs};
+    let knobs = EnvKnobs {
+        attack: 0,
+        decay: 127,
+        release: 40,
+    };
+    let mut s = SynthLayer::new(48_000.0);
+    let check = |s: &mut SynthLayer| {
+        let want = s.string_release_knob();
+        assert_eq!(s.string_release_knob_memo(), want);
+        assert_eq!(s.release_knob_memo.map(|(_, k)| k), Some(want));
+        want
+    };
+    s.release_sec = 0.683;
+    assert_eq!(check(&mut s), 53);
+    s.strip_knobs = Some(StripKnobs {
+        amp: knobs,
+        filter: knobs,
+    });
+    assert_eq!(check(&mut s), 40);
+    s.mark_envelopes_loaded();
+    assert_eq!(check(&mut s), 40);
+    s.release_sec = 45.0;
+    assert_eq!(check(&mut s), 127, "an edited release moves the knob");
+    s.mark_envelopes_loaded();
+    assert_eq!(check(&mut s), 40, "a load takes the stored knob again");
+    s.knob_laws = false;
+    assert_eq!(check(&mut s), 127);
+}

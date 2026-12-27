@@ -55,6 +55,8 @@ impl Machine {
                 break Stop::Budget;
             }
             let s = self.run_idle_skip(CHUNK, stats);
+            // a chunk is about 1 ms: 96 scan events (the boot waits on PRU1's start countdown)
+            self.keybed_elapse(96);
             self.bus.mem.zero(0, super::LOW_MEMORY as usize);
             if !matches!(s, Stop::Budget) {
                 break s;

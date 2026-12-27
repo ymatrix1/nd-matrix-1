@@ -32,6 +32,8 @@ SCENARIOS = (
     "idle",
     "release",
     "worst-fw-chorus",
+    "worst-fw-chorus-var",
+    "worst-fw-chorus-exact",
     "worst-fw-spin",
     "organ-bass",
     "organ-bass-fast",

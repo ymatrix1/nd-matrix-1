@@ -1,0 +1,9 @@
+### D1743. The cutoff factor and the envelope law stay opt-in until the clips' playing inputs are known
+
+- **Status:** accepted 2026-12-27. Follows [D1712](D1712-filter-law-and-env-law-stay-opt-in.md) and D136 point 3 (a clip gets worse, the flag stays opt-in).
+- **Decided by:** the orchestrating session, as relayed: the owner's rule "whatever seems to be regressing, the session tries to explain and fix" (translated from Portuguese), and the factor stays off unless the cause is found or the owner approves it naming the clip loss (after "batch 2 without the filter", translated from Portuguese, [D1467](D1467-the-native-default-follows-the-firmware-flip-batch-2.md)).
+- **Context:** pull request 1743 first turned `--synth-filter-law 1.0` and `--synth-fw-env-law` on. Against the LLE the pair is closer; on the 17 clips it scores 4.611 against 3.948 ([pc-bean-items](../research/pc-bean-items.md) s1).
+- **Decision:** both stay opt-in. No default changes.
+- **Why:** the port follows the LLE with the mod wheel down and up, so the loss is not traced to the port. The harness replays unobserved inputs (velocity 100, wheel and aftertouch 0) that move brightness by as much as the loss. That explains it but does not confirm it ([synth-filter-clip-gap](../research/synth-filter-clip-gap.md)).
+- **Alternatives:** flip on the LLE evidence alone (rejected: no owner approval naming the loss); pick the wheel and velocity that score best (rejected: tuning inputs to clips).
+- **Impact:** `tools/synth_validate.py --velocity`, `tools/synth_filter_variants.py`, docs. The one engine change in the pull request is a fix: `--legacy-synth-resonance` is heard again with the filter law on. To flip later, bring back the default change of commit `8d48ce2c` (reverted in `2d6cc10f`, which also holds the resonance fix, so keep the fix) and quote the owner.

@@ -11,7 +11,7 @@ Tags follow `.agents/rules/provenance-in-code.md`: **VERIFIED** = reproduced by 
 | Item | Result | Tag |
 |---|---|---|
 | Frame rate `F` | **43,402.34375 Hz = 44,444,000 / 1024** stays. The ARM image of v1.66 and v1.68 holds it as the float32 `0x47298A58` in three pool words each (v1.68: `0xC01BF404`, `0xC02221C4`, `0xC027AA28`). No integer or float clock constant (44.444 MHz, 22.222 MHz, 400 MHz, 24.576 MHz, ... 16 candidates) is in the ARM image besides the 24 MHz timer clock | VERIFIED (`python tools/audio_clock.py arm`), as the rate the firmware was written for |
-| What programs the audio clock | **No write sets a sample rate.** No SPORT of FX, PNO or ORG has a divider word, the SPORT control words of SMP leave clock and sync external, and the images program only their own core PLL. Not decoded: the DAI/PCG writes of SMP and SY1SY2 and any converter set-up over SPI1 (sections 4 and 6) | VERIFIED (census) for the SPORT dividers, rest open |
+| What programs the audio clock | **No write sets a sample rate.** No SPORT of FX, PNO or ORG has a divider word, the SPORT control words of SMP leave clock and sync external, and the images program only their own core PLL. The DAI routes of SMP and SY1SY2 take clock and sync from pins ([sharc-sru-routes](sharc-sru-routes.md)); no converter set-up over a serial control bus was found (section 11) | VERIFIED (census) for the SPORT dividers, rest open |
 | ADSP-2148x PLL (SY1SY2, SMP) | The boot kernel (byte identical in both images and in v1.66 and v1.68) writes `PMCTL` six times and ends with **`PLLM = 18`**, `0x40212`, after two 4,096 cycle lock waits | VERIFIED (`python tools/audio_clock.py pll`) |
 | ADSP-2148x core clock | `fCCLK = 2 * PLLM * fINPUT / PLLD` with `fVCO = 2 * PLLM * fINPUT <= 800 MHz` (400 MHz grade) gives `fINPUT <= 22.2222 MHz`. At `fINPUT = 512 F = 22.222 MHz` and `PLLD = 2`: **399.996 MHz = 9,216 cycles per frame** | formulas VERIFIED (datasheet, EE-290), `PLLD = 2` and `INDIV = 0` VERIFIED (`def21489.h` bit table, section 3), the input frequency ASSUMED |
 | ADSP-2157x core clock | `CGU0_CTL = 0x1400` (`MSEL = 20`) in all six core images: `CCLK = 20 * CLKIN`; at `CLKIN = 22.222 MHz`: 444.44 MHz = 10,240 cycles per frame | `MSEL` VERIFIED (`python tools/audio_clock.py cgu`), `CLKIN` ASSUMED |
@@ -88,7 +88,7 @@ CCLK of an ADSP-2157x is `CLKIN * 20`. If those chips share the 22.222 MHz input
 ## 6. ARM side
 
 - **24 MHz** (`0x016E3600`) is the only clock integer in the ARM image: three pool words (v1.68 `0xC0050370`, `0xC00698F4`, `0xC029EE84`), the timer divisor of the 24 kHz tick ([arm-tick-timers](arm-tick-timers.md), D130). The board's 24 MHz input stays ASSUMED.
-- The ARM image holds the AM1705 peripheral literals of its board support code (PLL0 `0x01C11000` at `0xC0067170` and `0xC006D20C`, PSC0, PSC1, SYSCFG0, SPI0, SPI1, I2C0, GPIO, UART1, UART2); `bank1` holds PLL0 and the 24 MHz constant too. A scan for McASP (`0x01D00000`) finds no base literal. SPI1 is the DSP link ([arm-dsp-protocol](arm-dsp-protocol.md)). The converter routes through the ARM's other buses and its own audio port are section 8. The converters' `MCLK / fs` ratio (the 512 above) stays ASSUMED.
+- The ARM image holds the AM1705 peripheral literals of its board support code (PLL0 `0x01C11000` at `0xC0067170` and `0xC006D20C`, PSC0, PSC1, SYSCFG0, SPI0, SPI1, I2C0, GPIO, UART1, UART2); `bank1` holds PLL0 and the 24 MHz constant too. A scan for McASP (`0x01D00000`) finds no base literal. SPI1 is the DSP link ([arm-dsp-protocol](arm-dsp-protocol.md)) and a channel scanner (section 11). The converter routes through the ARM's other buses and its own audio port are section 8. The converters' `MCLK / fs` ratio (the 512 above) stays ASSUMED.
 - **The ARM does not hold `MASTER` as a number**: it holds `F` and `F / 2`, `2 F` only. `44.444 MHz` is the reading `F * 1024`.
 
 ## 7. Comparison and consumers
@@ -159,6 +159,42 @@ python tools/demo_pitch.py 74.wav --pair w1.wav=1.2:3.7 --pair w2.wav=7:8.7 --pa
 - What is inside that number, not separable: the board's audio clock against `F`, the recorder's clock (ASSUMED within 0.2 cent), the instrument's master tune (ASSUMED 0; it is a system setting, not stored in the program), the velocity layer played (the demos do not give the velocity; the two renders differ by 0.7 cent) and the error of our piano pitch law. The two demos share one performance, so they are not independent.
 - It confirms that the frame rate is not 48 kHz or 44.1 kHz. It does not improve on the arpeggiator bound of section 9 (500 ppm), agrees with it within its own error, and says nothing about `CLKIN` or the 10 ppm between 44.444 MHz and 400 / 9 MHz. A dry tone from a synth oscillator on a known program would be needed for 0.1 cent.
 - A separate check of other recordings, made the same day, agrees within about 1 cent ([more-recordings](more-recordings.md)). The same note reads the ARM crystal as `24.00x` MHz from board photos (EMPIRICAL, low confidence); the audio crystal stays unread.
+
+## 11. The SPI1 users and the converter set-up (2026-12-27, OQ45 b)
+
+```bash
+python tools/arm_spi_users.py target/fw_unpacked/bank0_CODE.bin      # and target/fw_unpacked168
+python tools/audio_clock.py bus FX/core1_sram.bin FX/core2_sram.bin PNO/core1_sram.bin PNO/core2_sram.bin ORG/core1_sram.bin ORG/core2_sram.bin
+uv run pytest tools/tests/test_audio_clock_firmware.py
+```
+
+**ARM (`bank0`, v1.66 and v1.68).** One function, the port constructor (v1.66 `0xC00655D4`), is the only code that loads the SPI1 base. Four classes call it:
+
+| User (v1.66) | What it is | Data format set-up |
+|---|---|---|
+| `0xC0067950` | SY and SMP objects (path 1 of [arm-dsp-wire](arm-dsp-wire.md)) | `0xC00114E0` (`SPIFMT0`) |
+| `0xC0067D40` | FX, PNO and ORG objects (path 2); reads go through `0xC00117E8`, `0xC00119A4`, `0xC0011B60` | `0xC0011660` |
+| `0xC0068138` | DSP boot download (`0xC0064E7C`) | both of the above |
+| `0xC00686F8` | **channel scanner**, not a DSP | `0xC0011660`, or inline `SPIFMT1` |
+
+The scanner (VERIFIED, disassembly):
+
+- It sends 16-bit words. Each word is the port's format and chip-select word OR `(index & 0x1F) << 11`, and it reads `SPIBUF` back (methods `0xC005B320` and `0xC00639C0` for its two variants).
+- It asks for 970,000 Hz (`0xECD10`) in one variant and writes prescale 235 (966 kHz from 228 MHz) in the other. 228 MHz is ASSUMED for the board (OQ47).
+- Board init builds it only when two board option flags are set. The harness leaves them zero, so no boot census sees it.
+- **ASSUMED:** it reads the analog controls through an ADC. It walks an index and reads a reply each time, and nothing in the words writes a register value. A board photo, the service manual or a logic analyzer would confirm it. It may also be the analogue path that [firmware-gesture-timings](firmware-gesture-timings.md) did not find in the panel matrix.
+
+The reads at `0xC00119A4` that [sample-voice-gate](sample-voice-gate.md) takes for a panel or pedal chip are the DSP read routine of path 2 (the harness layout calls it `spi_read4`).
+
+**ADSP-2157x (FX, PNO, ORG).** The only SPI or TWI block any of the six core images addresses is SPI2 (`0x31044000`), the ARM link, set up as a slave ([periph-header-check](periph-header-check.md): `CTL.MSTR = 0`). No image addresses SPI0, SPI1 or TWI0..2 (VERIFIED for immediates and aligned data words; a computed address would be missed; the TWI base addresses are ASSUMED from the public SC5xx map).
+
+**ADSP-2148x (SY1SY2, SMP).** The start-up routes connect only `SPI_MISO` of the SPI, as a slave output, and no TWI signal ([sharc-sru-routes](sharc-sru-routes.md) s3.3). VERIFIED for the start-up path.
+
+**Result.** No converter is set up over I2C, SPI or the ARM's audio port by any processor in the paths read. So the converters run on pin straps or reset values, or are driven by GPIO bit-banging, which is not excluded (ARM GPIO and DSP port writes are not decoded signal by signal). **No firmware byte states a converter `MCLK / fs`, so `MASTER_HALF_HZ` and `CLKIN = 22.222 MHz` stay ASSUMED** ([D1888](../decisions/D1888-clkin-and-the-half-master-stay-assumed.md)).
+
+**What the hardware data can and cannot test.** The arpeggiator step (s9, rerun 2026-12-27: +202 ppm, window half spread 200 ppm) and the demo chords (s10, within 2 cent; not rerun, the recordings are not in the repository) both measure the audio frame rate. The frame rate comes from the SPORT clock pins, not from the core PLL, so neither says anything about `CLKIN`. The 512 in `MASTER_HALF_HZ` also has less support than it looks: a 20 slot, 32 bit frame needs a 640 F bit clock (27.778 MHz), which neither 512 F nor 1,024 F divides into.
+
+**Not read.** `bank1` (the second ARM program in the update) has its own port constructor with two callers; it was not traced. Calls through vtables are not followed by the tool.
 
 ## Implications
 

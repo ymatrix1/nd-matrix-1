@@ -72,13 +72,12 @@ fn the_leslie_ring_words_are_the_image_words() {
 
 #[test]
 fn the_drive_tables_hash_like_the_image_words() {
-    use super::super::fw_drive_tables::{A_WORDS, B_WORDS, C_WORDS};
-    for (name, table) in [
-        ("a", &A_WORDS[..]),
-        ("b", &B_WORDS[..]),
-        ("c", &C_WORDS[..]),
-    ] {
-        let bytes = table.iter().flat_map(|w| w.to_le_bytes());
+    // Needs the OS update file (`NS4_WAVE_TABLES`, D1371): the tables are not in the repository.
+    let Some(t) = super::super::drive_image::real_tables() else {
+        return;
+    };
+    for (name, table) in [("a", &t.a[..]), ("b", &t.b[..]), ("c", &t.c[..])] {
+        let bytes = table.iter().flat_map(|v| v.to_bits().to_le_bytes());
         assert_eq!(
             fnv(bytes),
             text(&format!("drive_table_{name}_fnv")),

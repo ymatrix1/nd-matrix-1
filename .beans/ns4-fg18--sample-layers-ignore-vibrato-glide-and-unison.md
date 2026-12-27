@@ -5,7 +5,7 @@ status: todo
 type: bug
 priority: normal
 created_at: 2026-12-27T04:00:00Z
-updated_at: 2026-12-27T04:00:00Z
+updated_at: 2026-12-27T12:00:00Z
 ---
 
 ## Context
@@ -21,4 +21,4 @@ Sample layers respond to pitch controls.
 Zone pitch and tune (ns4-xndm).
 
 ## Summary of Changes
-None yet.
+2026-12-27: vibrato, glide and legato pitch are default since [D1769](../docs/decisions/D1769-firmware-sample-pitch-and-loop-default.md). Left: Unison on neighbouring zones (`--sample-unison-fw`), opt-in because its output side, slot fade and read position are ASSUMED (OQ80).

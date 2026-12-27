@@ -127,7 +127,9 @@ def run_part_a(clip: dict[str, Any], args: argparse.Namespace, variants: list[di
     for var in variants:
         emu = work / seg["id"] / f"emu_v_{var['label']}.wav"
         flags = [*variant_flags(var, args.p_table), *args.extra, "--confirmed-only"]
-        ev.run(ev.render_cmd(args.ns4, seg["entry"], args.backup, events, emu, 100, flags))
+        ev.run(
+            ev.render_cmd(args.ns4, seg["entry"], args.backup, events, emu, args.velocity, flags)
+        )
         rows.append({"variant": var["label"], **metrics_row(hw, emu, onsets, intervals)})
     return rows
 
@@ -256,6 +258,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         help="one key=value for ag_synth per use, added to every AG clip variant "
         "(--ag-extra ladder_rate=1 --ag-extra osc_pre_filter=1 measures the D363 default)",
+    )
+    r.add_argument(
+        "--velocity",
+        type=int,
+        default=100,
+        help="replay velocity of the Part A notes; the video does not show it (ASSUMED 100)",
     )
     r.add_argument("--out")
     s = sub.add_parser("summary", help="summarise a result JSON")

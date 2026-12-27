@@ -8,7 +8,7 @@
 
 | Step | Fact | Tag |
 |---|---|---|
-| Table index | top byte of `FIX(phase) by 31`; tables A and B hold 129 entries | VERIFIED (listing, `fw_drive_tables.rs`) |
+| Table index | top byte of `FIX(phase) by 31`; tables A and B hold 129 entries | VERIFIED (listing, `fx/drive_image.rs`) |
 | `FIX` overflow | phase 1.0 gives `2^31`; with `ALUSAT` clear the result is all ones, so index 255 | VERIFIED (CCES measurement, [sharc-float](sharc-float.md)) |
 | Mode at the call | the FX pass clears `ALUSAT` and no `BIT SET` of it is in the pass range `0x120000..0x129000` | VERIFIED for the listing |
 | State | the ARM writes the target `c[-0x20]` only; the routine glides `c[-0x1F]` toward it | VERIFIED words |

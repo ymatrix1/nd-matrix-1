@@ -31,7 +31,9 @@ SETS, PAIRS, WORDS_PER_PAIR = 6, 3, 4
 PASS_WORDS = SETS * PAIRS * WORDS_PER_PAIR
 # VERIFIED (run, pipe chord): the final audio is in pointer set 2, pair 0.
 DEFAULT_SET, DEFAULT_PAIR = 2, 0
-# ASSUMED: level target `DM(0x95B42)`, no captured ARM message sets it (organ-oracle-audio.md s4).
+# ASSUMED: level target `DM(0x95B42)` 1.0 (organ-oracle-audio.md s4). The ARM sends 0x3F1EB100
+# (about 0.62) at program recall of two factory Vox programs (`keybed-pru1.md` s6); 1.0 is kept so
+# the committed comparisons stay comparable.
 LEVEL_WORD, ONE = 0x95B42, 0x3F800000
 
 

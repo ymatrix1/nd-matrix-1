@@ -99,16 +99,16 @@ pub(crate) fn apply_merge_bank_path(
 }
 
 /// Polls any off-thread native file dialog in `modern.pending_pick` and applies its result.
+/// A single file ([`crate::file_picker::LOOSE_EXTS`]) is returned instead: the caller opens it
+/// like a dropped one (`drop::open_loose_file`), which needs the panel and the engine.
 pub(crate) fn poll_pending_file_pick(
     ctx: &egui::Context,
     modern: &mut ModernUiState,
     library: &mut BackupLibraryState,
     os_update: &mut OsUpdatePanel,
     now: f64,
-) {
-    let Some((target, pick)) = modern.pending_pick.as_ref() else {
-        return;
-    };
+) -> Option<std::path::PathBuf> {
+    let (target, pick) = modern.pending_pick.as_ref()?;
     let target = *target;
     match pick.poll() {
         PickPoll::Pending => {
@@ -117,10 +117,11 @@ pub(crate) fn poll_pending_file_pick(
         PickPoll::Done(chosen) => {
             modern.pending_pick = None;
             if let Some(path) = chosen {
-                if crate::file_picker::is_piano_path(&path) {
-                    library.request_piano_file(path, library.piano_slot_b);
-                    modern.show_toast("Loading Piano...", now);
-                    return;
+                let bank_target = matches!(target, PickTarget::PrimaryBank | PickTarget::MergeBank);
+                if crate::file_picker::is_piano_path(&path)
+                    || bank_target && crate::file_picker::is_loose_path(&path)
+                {
+                    return Some(path);
                 }
                 match target {
                     PickTarget::SoundFolder => {
@@ -140,6 +141,7 @@ pub(crate) fn poll_pending_file_pick(
             }
         }
     }
+    None
 }
 
 pub(super) fn paint_backdrop(
@@ -282,6 +284,22 @@ mod tests {
         assert!(modern.pending_pick.is_none());
         assert_eq!(library.programs.len(), 2);
         assert_eq!(modern.extra_bank_paths, vec![merged.display().to_string()]);
+
+        // Single files come back to the caller, which opens them like dropped ones; the open
+        // backup stays.
+        for name in ["a.ns4y", "a.ns4p", "a.NSMP4", "a.npno"] {
+            let target = PickTarget::PrimaryBank;
+            let pick = PendingPick::spawn_with(move || Some(PathBuf::from(name))).expect("thread");
+            modern.pending_pick = Some((target, pick));
+            let start = Instant::now();
+            let mut got = None;
+            while modern.pending_pick.is_some() && start.elapsed() < Duration::from_secs(5) {
+                got = poll_pending_file_pick(&ctx, &mut modern, &mut library, &mut os_update, 3.5);
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            assert_eq!(got, Some(PathBuf::from(name)));
+            assert_eq!(library.programs.len(), 2);
+        }
 
         // 4. Firmware selection applies path and sets status toast.
         modern.pending_pick = Some((

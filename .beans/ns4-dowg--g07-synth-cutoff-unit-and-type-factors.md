@@ -43,3 +43,5 @@ None yet: audit entry only. Related: `ns4-jfym`, `docs/research/synth-filter-typ
 2026-12-26 forum pair ([forum-synth-pairs-law-hall-unison](../docs/research/forum-synth-pairs-law-hall-unison.md) s3, s6): hardware LP12 pad backs factor 1.0 over the default 1.4. The HighPass lead of the same program matches neither core nor LLE with aftertouch unknown, so it says nothing about HighPass.
 
 2026-12-26 forum recordings ([forum-threads-26947-26877-24461-24350-hardware](../docs/research/forum-threads-26947-26877-24461-24350-hardware.md) s3): two isolated Ladder24 sounds of a real Stage 4 (233 Hz and 1 kHz) match the default core within 1.4 to 4.6 dB rms over the harmonics, velocity fitted per note. Not a white noise sweep, no default change. Left: unchanged.
+
+2026-12-27 (D1743): both laws stay opt-in. The clip loss is explained, not proven, by velocity, mod wheel and aftertouch the harness assumes ([synth-filter-clip-gap](../docs/research/synth-filter-clip-gap.md)).

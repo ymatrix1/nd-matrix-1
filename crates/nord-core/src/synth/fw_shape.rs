@@ -20,8 +20,9 @@
 use super::gain_dezip::SY_FRAME_RATE_HZ;
 use super::hw_saw::{SAW_A, SAW_B, SAW_C};
 
-/// VERIFIED: `0x3FAAAA8F` of the helper `0x1251D4` (`F6 = F6 * F11`), 4/3 to float32.
-pub(super) const FOUR_THIRDS: f32 = 1.333_333_4;
+/// VERIFIED: the immediate `0x3FAAAA8F` of the helper `0x1251D4` (`F6 = F6 * F11`) in ORG Core2,
+/// 28 ulp under 4/3; read by `four_thirds_is_the_immediate_of_the_helper` (`NS4_WAVE_TABLES`).
+pub(super) const FOUR_THIRDS: f32 = f32::from_bits(0x3FAA_AA8F);
 
 /// Signed phase `x` of the helper (`FLOAT R0 BY -31`, -1..1) for a phase in cycles.
 #[inline]
@@ -102,5 +103,20 @@ mod tests {
                 assert!(y.is_finite() && y.abs() < 8.0, "shape {shape} k {k}: {y}");
             }
         }
+    }
+
+    #[test]
+    fn four_thirds_is_the_immediate_of_the_helper() {
+        use crate::dsp_image::{self, ldr};
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            return;
+        };
+        let (code, _) = dsp_image::bank0_code_and_version(path.as_ref()).unwrap();
+        let org = dsp_image::image_of(&code, 2).unwrap(); // 2: ORG
+        let sram = ldr::core_sram(org, 1).unwrap();
+        // 48-bit immediate load at short word 0x1251D4: opcode, high half, low half
+        let half = |a: usize| u32::from(u16::from_le_bytes([sram[a], sram[a + 1]]));
+        let at = 2 * 0x12_51D4;
+        assert_eq!(half(at + 2) << 16 | half(at + 4), FOUR_THIRDS.to_bits());
     }
 }

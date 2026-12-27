@@ -290,6 +290,13 @@ impl BusNode for TierNode {
         }
     }
 
+    fn set_dma_select(&mut self, on: bool) -> bool {
+        match &mut self.body {
+            Body::Pass(n) => n.set_dma_select(on),
+            Body::Other(n) => n.set_dma_select(on),
+        }
+    }
+
     fn set_voice_tap(&mut self, on: bool) -> bool {
         match &mut self.body {
             Body::Pass(n) => n.set_voice_tap(on),
@@ -453,6 +460,8 @@ mod tests {
         assert_eq!(fx.every(), 2);
         assert!(fx.set_fx_fw_rate(true));
         assert_eq!(fx.every(), 1);
+        // the DMA wire (`fw_route::wire`) asks the wrapped node too
+        assert!(fx.set_dma_select(true));
     }
 
     #[test]

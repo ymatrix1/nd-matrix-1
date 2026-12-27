@@ -244,7 +244,7 @@ pub const ALLOW: &[AllowEntry] = &[
         lo: 0x01C3_2010,
         hi: 0x01C3_2014,
         when: When::Boot,
-        reason: "PRU1 data RAM byte +0x10 (AM17x PRUSS map): the boot spins until it reads 0 (0xC0063704); only the PRU program, not emulated, clears it",
+        reason: "PRU1 data RAM byte +0x10 (AM17x PRUSS map): the boot spins until it reads 0 (0xC0063704); PRU1 counts it down, and `attach_keybed` runs PRU1 and drops this entry",
     },
     AllowEntry {
         lo: 0x01C3_20A8,
@@ -257,12 +257,6 @@ pub const ALLOW: &[AllowEntry] = &[
         hi: 0x01D0_4020,
         when: When::Boot,
         reason: "McASP1 PDIN (0x01D0401C): bit 26, the ACLKX1 pin level, sampled eight times into a byte array (0xC004EB88); without the rotation the boot takes 546 M instead of 233 M instructions",
-    },
-    AllowEntry {
-        lo: 0x01D0_40C0,
-        hi: 0x01D0_40C4,
-        when: When::Boot,
-        reason: "McASP1 XSTAT (0x01D040C0): the boot spins while bit 5 (XDATA) is set (0xC004EF04), nothing clears it",
     },
     AllowEntry {
         lo: 0x01E2_6048,

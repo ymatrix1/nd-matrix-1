@@ -13,6 +13,8 @@ pub mod auto_library;
 pub mod aux_pedal_params;
 mod core_sync;
 pub mod editor;
+#[cfg(test)]
+mod env_rearm_tests;
 pub mod firmware_params;
 pub mod fx_extra_params;
 pub mod fx_params;
@@ -58,6 +60,8 @@ pub mod program_params;
 mod reset_ped_pos_tests;
 #[cfg(test)]
 mod reset_tests;
+#[cfg(test)]
+mod restored_source_tests;
 pub mod saved_sound;
 pub mod settings_params;
 pub mod shared_sounds;
@@ -291,8 +295,9 @@ impl Plugin for NdMatrix1Plugin {
         self.bin = spawn_reaper();
         // The saved Nord OS update's WAVE tables, parsed off-thread and installed once per process.
         wave_tables::install_saved_in_background();
-        // The Vox bank is a default source: its words must be there before the engine is built.
-        wave_tables::install_saved_vox();
+        // The Vox bank and the Amp drive are on by default: their words must be there before the
+        // engine is built.
+        wave_tables::install_saved_engine_tables();
         // The saved sound library: the wanted program is decoded off-thread, queued, and
         // applied before the first block (the host may render at once).
         let library = self.resolve_library();

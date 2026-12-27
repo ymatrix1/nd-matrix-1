@@ -13,7 +13,7 @@
 //! | pass period | 46.0805 us exact, 46.08 us quoted | ASSUMED (arithmetic on tagged inputs), 10 ppm apart |
 //! | ADSP-2148x `PLLM` | 18 | VERIFIED (boot kernel of SY1SY2 and SMP) |
 //! | ADSP-2148x `PLLD`, `INDIV` | 2, 0 | values VERIFIED (boot kernel bits); the `def21489.h` bit names EMPIRICAL |
-//! | ADSP-2148x input (`CLKIN`) | 22.222 MHz | ASSUMED (codec ratio) |
+//! | ADSP-2148x input (`CLKIN`) | 22.222 MHz | ASSUMED (PLL grade limit; no converter set-up in the firmware) |
 //! | ADSP-2157x `MSEL` | 20 | VERIFIED (`CGU0_CTL` store of FX, PNO, ORG) |
 //!
 //! To upgrade: frames per pass, a test that repeats the `sharc-pass --lane` run;
@@ -140,11 +140,17 @@ pub const fn pll2148x_max_finput_hz(pllm: u32) -> f64 {
 
 /// PLL input of the ADSP-2148x chips: `512 F`, the half master clock.
 ///
-/// ASSUMED: `CLKIN = 22.222 MHz`, since `INDIV = 0` is VERIFIED (see [`PLL2148X_PLLD`],
-/// `test_the_2148x_pll_fields_are_those_of_the_boot_kernels`) and so `fINPUT = CLKIN`; the 44.444 MHz with `INDIV = 1` alternative is excluded. It is within 10 ppm of the largest input `PLLM = 18` allows
-/// (`pll2148x_max_finput_hz(18)` = 22.2222 MHz) and puts the 2148x CCLK on the 400 MHz grade, a
-/// natural reason to program a multiplier of 18; a codec clocked at 512 fs would take the same
-/// oscillator. No firmware write confirms either statement.
+/// ASSUMED: `CLKIN = 22.222 MHz`. `INDIV = 0` is VERIFIED (see [`PLL2148X_PLLD`],
+/// `test_the_2148x_pll_fields_are_those_of_the_boot_kernels`), so `fINPUT = CLKIN`, and the
+/// 44.444 MHz with `INDIV = 1` alternative is excluded. The value is within 10 ppm of the largest
+/// input `PLLM = 18` allows on the 400 MHz grade (`pll2148x_max_finput_hz(18)`); the chip grade is
+/// not read.
+///
+/// The factor 512 has no evidence of its own. No converter set-up was found over any serial control
+/// bus (`docs/research/audio-clock.md` section 11), so no firmware byte states `MCLK / fs`, and the
+/// 640 F bit clock of the 20 slot frame divides from neither 512 F nor 1,024 F. The hardware
+/// recordings (sections 9 and 10) measure `F`, which comes from the SPORT pins, and do not test this.
+/// To upgrade: read or measure the oscillator of a SY1SY2 or SMP chip (OQ45 a).
 pub const MASTER_HALF_HZ: f64 = FRAME_RATE_HZ * 512.0;
 
 /// ADSP-2148x core clock under the [`MASTER_HALF_HZ`] assumption (399.996 MHz); `PLLM` and `PLLD`
@@ -164,8 +170,9 @@ pub const CGU_MSEL_2157X: u32 = 20;
 
 /// ADSP-2157x core clock if its `CLKIN` is [`MASTER_HALF_HZ`] (444.44 MHz, 10,240 cycles per frame).
 ///
-/// ASSUMED: the shared 22.222 MHz input. The chip's own `CLKIN` is not read anywhere in the
-/// firmware; any `CLKIN` would scale this and the cycles per frame with it.
+/// ASSUMED: the shared 22.222 MHz input ([`MASTER_HALF_HZ`]). The chip's own `CLKIN` is not read
+/// anywhere in the firmware; any `CLKIN` would scale this and the cycles per frame with it. No
+/// recording in the repository depends on it (`docs/research/audio-clock.md` section 11).
 pub const CCLK_2157X_HZ: f64 = CGU_MSEL_2157X as f64 * MASTER_HALF_HZ;
 
 /// Frame rate that an exact 400 MHz ADSP-2148x core clock gives at 9,216 cycles per frame.

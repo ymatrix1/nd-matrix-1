@@ -53,6 +53,14 @@ const USB0_RESET: u32 = 1;
 /// (like `Hook::SpiTransfer`). Capturing the DSP's real replies would confirm it (OQ51).
 const SPI1_SPIBUF: u32 = 0x01E1_2040;
 
+/// VERIFIED (address only): McASP1 `XSTAT`, data sheet McASP register table,
+/// `tools/check_am17x.py`. ASSUMED (the value): the model reads 0. TRM SPRUH94D table 25-41:
+/// every flag is cleared by writing 1, `XDATA` (bit 5) is set when the serializers leave reset and
+/// clears once `XBUF` is written, which the DMA does; the boot writes `0xFFFF` and then spins while
+/// `XDATA` is set (`0xC004EF04`). So 0 is "the DMA has filled the buffer, no error". No McASP
+/// clock or DMA is modelled; a transmitter that stalls would read differently (OQ51).
+const MCASP1_XSTAT: u32 = 0x01D0_40C0;
+
 /// The value a register model answers for a read of `word`, given the content `held` and a reader
 /// of memory words; `None` when no model owns the word.
 pub fn read(word: u32, held: u32, mut peek: impl FnMut(u32) -> u32) -> Option<u32> {
@@ -69,6 +77,7 @@ pub fn read(word: u32, held: u32, mut peek: impl FnMut(u32) -> u32) -> Option<u3
         I2C0_PDIN => Some(PDIN_IDLE),
         USB0_CTRLR => Some(held & !USB0_RESET),
         SPI1_SPIBUF => Some(0),
+        MCASP1_XSTAT => Some(0),
         _ => None,
     }
 }
@@ -108,5 +117,8 @@ mod tests {
         assert_eq!(read(USB0_CTRLR, 0x1F, |_| 0), Some(0x1E));
         assert_eq!(read(SPI1_SPIBUF, 0xFFFF_FFFF, |_| 0), Some(0));
         assert_eq!(read(SPI1_SPIBUF + 4, 5, |_| 0), None);
+        // the ones the boot writes to clear the flags must not read back
+        assert_eq!(read(MCASP1_XSTAT, 0xFFFF, |_| 0), Some(0));
+        assert_eq!(read(MCASP1_XSTAT - 0x40, 0xFFFF, |_| 0), None);
     }
 }

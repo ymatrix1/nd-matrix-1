@@ -36,6 +36,7 @@ impl Machine {
         if self.cpu.irq_off {
             self.irq_while_masked += 1;
         }
+        self.keybed_tick(irq);
         let handler = self.handler_of(irq);
         if handler == 0 {
             return handler;

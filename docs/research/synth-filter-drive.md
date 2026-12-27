@@ -85,6 +85,44 @@ The pluck program of [synth-pluck-hardware-vs-lle-drive-envelope](synth-pluck-ha
 
 LP12 and LP24 follow the LLE within 1.8 dB in level and 4 dB in the 2nd harmonic. HighPass and BandPass levels follow within 0.4 dB, but at Drive 1 to 3 the LLE has 16 to 23 dB more 2nd harmonic relative to the fundamental: the native filter output or the scale into the table differs there. At high Drive the native level rises more than the LLE (LP, Ladder24).
 
+This table is the state of 2026-12-23, before the stage input was fed in chip units. The 2nd harmonic gap is closed (next section).
+
+### Re-check of the HighPass / BandPass gap (2026-12-26)
+
+`main` at `9cdbb32f`. One factory layer patched to PURE square, Unison off, cutoff knob 59, no resonance, envelope or tracking, key 56; h2 - h1 in dB over 80 to 180 ms (EMPIRICAL, one run each). Drive 0 / 1 / 2 / 3.
+
+| Filter | LLE | Native, `main` default | `--synth-filter-drive` | plus `--synth-filter-law 1.0` |
+|---|---|---|---|---|
+| LP12 | -89 / -24 / -18 / -15 | -89 at every step | -89 / -25 / -18 / -15 | -89 / -24 / -18 / -15 |
+| LP24 | -89 / -25 / -18 / -14 | -89 at every step | -89 / -26 / -19 / -15 | -89 / -25 / -18 / -14 |
+| HighPass | -76 / -9 / -5 / -4 | -80 at every step | -80 / -12 / -8 / -6 | -77 / -9 / -5 / -4 |
+| BandPass | -89 / -27 / -21 / -17 | -88 at every step | -88 / -28 / -22 / -18 | -88 / -27 / -21 / -16 |
+
+The 16 to 23 dB gap above came from the first port and is closed by the stage input unit ([synth-pluck-drive-units](synth-pluck-drive-units.md)): nothing is left to port. The default has no Drive harmonics until `--synth-filter-drive` is on by default (pull request 1595).
+
+## Re-run of the HighPass and BandPass 2nd harmonic (2026-12-27)
+
+`main` `a2d52f47`, v1.66 images, default options (Filter Drive on since D1595). The program is the factory "Smooth Lead" with layer A patched (`tools/lle_level_patch.py`): ANALOG PURE square, OSC CTRL 0, Unison off, poly, cutoff knob 59, resonance 8, KB track off, amp envelope 0 / 127 / 20, no velocity, LFO, vibrato or effects; filter type and Drive changed. Key 56, velocity 100. LLE: `lle_engine_run --fx-routing firmware --master-clock`; native: `lle_census_native`. EMPIRICAL, one run each.
+
+Static (filter envelope amount 0): `h2 - h1` in dB, 40 ms Hann window at 100 ms.
+
+| Filter | LLE, Drive 0 / 1 / 2 / 3 | Native, Drive 0 / 1 / 2 / 3 |
+|---|---|---|
+| LP24 | -65.7 / -23.8 / -17.4 / -14.0 | -65.6 / -23.9 / -17.3 / -14.0 |
+| HighPass | -52.4 / -9.5 / -5.7 / -4.6 | -53.1 / -9.8 / -5.7 / -4.0 |
+| BandPass | -65.1 / -28.3 / -22.0 / -18.0 | -64.8 / -28.4 / -22.3 / -18.1 |
+
+Level over Drive 0 agrees within 0.3 dB. Control: with `--legacy-synth-filter-drive` the native 2nd harmonic stays at the Drive 0 value.
+
+Pluck (filter envelope amount 83, A / D / R 0 / 37 / 18, KB track 1, filter velocity on, amp envelope 0 / 57 / 31). The fundamental is far down in the HighPass stopband during the sweep, so the 2nd harmonic is compared alone: native minus LLE in dB minus the run's constant 16.5 dB level offset, 20 ms Hann windows from 15 / 60 / 120 ms after the onset, Drive 1 to 3.
+
+| Filter | Default | `--synth-fw-cutoff` |
+|---|---|---|
+| HighPass | +3.6 to +4.0 / +0.9 to +1.1 / -0.6 to -0.4 | -3.9 to -3.6 / -0.6 to -0.3 / -0.8 to -0.6 |
+| BandPass | +3.8 to +4.0 / +1.3 to +1.8 / -1.3 to +0.6 | +3.0 to +3.3 / +1.2 to +1.6 / +1.2 to +3.3 |
+
+No window shows the native core 16 to 23 dB weaker. Follows from [synth-pluck-drive-units](synth-pluck-drive-units.md) (D1448). Not traced: the HighPass fundamental in the pluck attack differs also at Drive 0, where the stage is bypassed. No hardware recording.
+
 ## Factory use
 
 Programs with a sounding synth layer: 278, with 554 layers. Drive 1 to 3: **77 programs, 106 layers** (Drive 1: 75, 2: 19, 3: 12 layers). Measured with the first port (Ladder24 words on every type), not re-run: every strip-chain layer changed, and in every fourth factory program, pianos muted, all 72 with a synth layer changed, -0.3 to +4.4 dB RMS (median +1.0), no NaN, Inf or new clipping. Default `render_hash` unchanged.

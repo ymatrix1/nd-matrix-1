@@ -16,6 +16,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
+import arm_spi_users as spi  # noqa: E402
 import audio_clock as a  # noqa: E402
 import dsp_frame_rate as d  # noqa: E402
 import ns4_dsp_images as images  # noqa: E402
@@ -88,3 +89,32 @@ def test_the_pass_timer_count_is_the_tcount_load_of_four_cores(dsp: list[bytes])
     fx, pno, org = (sram(image) for image in dsp[:3])
     for core in (fx[0], pno[0], pno[1], org[0]):
         assert any(core[i : i + 4] == word for i in range(0x240000, 0x2A0000, 2))
+
+
+def test_every_spi_port_user_and_format_set_up_is_a_dsp_link_or_the_scanner(code: bytes) -> None:
+    """OQ45 b (docs/research/audio-clock.md s11), v1.66 addresses or their v1.68 counterparts."""
+    u = spi.spi_users(code)
+    by_version = {
+        # ctor: port users (path 1 DSPs, path 2 DSPs, DSP download, scanner)
+        0xC00655D4: [0xC0067950, 0xC0067D40, 0xC0068138, 0xC00686F8],
+        0xC0065620: [0xC006799C, 0xC0067D8C, 0xC0068184, 0xC0068744],
+    }
+    assert u.port_users == by_version[u.port_ctor]
+    path1, _, _, scanner = u.port_users
+    assert len(u.formats) == 3
+    # the download routine is a method, reached through a vtable; the DSP reads are 0xC00117E8..
+    reads = {0xC00117E8, 0xC00119A4, 0xC0011B60, 0xC0064E7C}
+    reads_168 = {0xC0011854, 0xC0011A10, 0xC0011BCC, 0xC0064EC8}
+    dsp_link = reads if u.port_ctor == 0xC00655D4 else reads_168
+    board_init = {0xC024B484, 0xC024B7EC}
+    for setter, users in u.formats.items():
+        assert set(users) <= dsp_link | {path1, scanner} | board_init, hex(setter)
+
+
+def test_no_tone_chip_image_addresses_a_twi_or_a_master_capable_spi0_or_spi1(
+    dsp: list[bytes],
+) -> None:
+    for image in dsp[:3]:
+        cores = sram(image)
+        found = [a.serial_block_refs(bytes(c)) for c in cores]
+        assert {name for refs in found for name in refs} == {"SPI2"}

@@ -11,8 +11,8 @@
 
 use super::b3_bass_gen::GenWeights;
 use super::b3_bass_tables::AllocTables;
-use super::b3_keys::{fold_wheel, WHEEL_GAIN};
-use super::b3_perc_weights::B3PercWeights;
+use super::b3_keys::{fold_wheel, LEGACY_TOP_WHEEL, TOP_WHEEL, WHEEL_GAIN};
+use super::b3_perc_weights::{ring_word, B3PercWeights};
 use super::b3_tail::tail_gain;
 use super::types::NUM_TONEWHEELS;
 use super::OrganLayer;
@@ -25,12 +25,6 @@ use super::OrganLayer;
 const RESPONSE_CSV: &str = include_str!("../../../../docs/research/data/b3-perc-response.csv");
 /// Ring words the percussion weights reach.
 const WORDS: usize = 79;
-
-/// Ring word of the partial of `key`: `key - 24`, plus a fifth for the 3rd harmonic.
-fn ring_word(key: i32, third: bool) -> Option<usize> {
-    let k = key - 24 + if third { 7 } else { 0 };
-    usize::try_from(k).ok().filter(|&k| k < WORDS)
-}
 
 /// The path gain of every ring word, built at setup time.
 #[derive(Debug)]
@@ -64,11 +58,11 @@ impl PercPath {
         Self { gain, untailed }
     }
 
-    /// Path gain of the partial of `key` (the transposed key); 0 outside the window.
+    /// Path gain of the partial of `key` (the transposed key); 0 where no window word takes it.
     #[inline]
-    pub(super) fn gain(&self, key: i32, third: bool, tail: bool) -> f32 {
+    pub(super) fn gain(&self, key: i32, third: bool, tail: bool, top_fold: bool) -> f32 {
         let table = if tail { &self.gain } else { &self.untailed };
-        ring_word(key, third).map_or(0.0, |k| table[k])
+        ring_word(key, third, top_fold).map_or(0.0, |k| table[k])
     }
 }
 
@@ -85,15 +79,21 @@ impl OrganLayer {
         let third = self.percussion_third_harmonic;
         let off = if third { 19 } else { 12 };
         let level = self.percussion_level_ratio();
+        let top_fold = self.b3_top_fold_on();
+        let top = if top_fold {
+            TOP_WHEEL
+        } else {
+            LEGACY_TOP_WHEEL
+        };
         let mut sum = 0.0;
         for (note, _) in self.held_notes.iter().enumerate().filter(|(_, &h)| h) {
             let key = note as i32 + shift;
-            let wheel = fold_wheel(key - 24 + off);
+            let wheel = fold_wheel(key - 24 + off, top);
             sum += self.note_gains[note]
                 * self.perc_env_for(note)
                 * level
-                * table.weight(key, third)
-                * table.path().gain(key, third, self.b3_tail)
+                * table.weight(key, third, top_fold)
+                * table.path().gain(key, third, self.b3_tail, top_fold)
                 * WHEEL_GAIN[wheel - 12]
                 * bus[wheel];
         }
@@ -126,20 +126,36 @@ mod tests {
         let ratio = GenWeights::new(&AllocTables::synthetic()).repeat_ratio(72);
         assert!(ratio < 1.0);
         let want = 4.265_41 * ratio;
-        assert!((p.gain(60, false, true) / want - 1.0).abs() < 2e-3);
+        assert!((p.gain(60, false, true, true) / want - 1.0).abs() < 2e-3);
         // the 3rd harmonic of a key is the ring word of the key a fifth up
-        assert_eq!(p.gain(60, true, true), p.gain(67, false, true));
+        assert_eq!(p.gain(60, true, true, true), p.gain(67, false, true, true));
         // outside the 79 ring words
         for (key, third) in [(23, false), (103, false), (16, true), (96, true)] {
-            assert_eq!(p.gain(key, third, true), 0.0, "{key} {third}");
+            assert_eq!(p.gain(key, third, true, false), 0.0, "{key} {third}");
         }
+    }
+
+    /// Key 103 with the 3rd harmonic sits past the window: it sounds an octave down, and not at
+    /// all with `--legacy-b3-top-fold`.
+    #[test]
+    fn a_top_key_partial_follows_the_fold_switch() {
+        let table = B3PercWeights::new(&[100; 256], &AllocTables::synthetic());
+        let mut o = OrganLayer::new(48_000.0);
+        o.tonewheel_source = crate::organ::ToneWheelSource::B3Wheels;
+        o.percussion_enabled = true;
+        o.percussion_third_harmonic = true;
+        o.note_on(103);
+        let bus = [1.0; NUM_TONEWHEELS];
+        assert!(o.sum_b3_perc_partial(&table, 0, &bus) > 0.0);
+        o.set_b3_top_fold(false);
+        assert_eq!(o.sum_b3_perc_partial(&table, 0, &bus), 0.0);
     }
 
     #[test]
     fn without_the_tail_the_partial_takes_the_tail_gain_of_its_wheel() {
         let p = path();
         // key 60, 2nd harmonic: note 72, 523.25 Hz
-        let ratio = p.gain(60, false, false) / p.gain(60, false, true);
+        let ratio = p.gain(60, false, false, true) / p.gain(60, false, true, true);
         assert!((ratio - tail_gain(523.251_1)).abs() < 1e-4, "{ratio}");
     }
 
@@ -167,7 +183,7 @@ mod tests {
         };
         let (got, bus_gain) = partial(false, false);
         let weight = 100.0 * 127.0 / 524_288.0;
-        let want = bus_gain * weight * path().gain(60, false, true) * WHEEL_GAIN[36];
+        let want = bus_gain * weight * path().gain(60, false, true, true) * WHEEL_GAIN[36];
         assert!((got / want - 1.0).abs() < 1e-5, "{got} {want}");
         for ((fast, soft), ratio) in [
             ((true, false), 1.45),

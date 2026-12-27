@@ -1,5 +1,5 @@
-//! Per-layer Synth Octave, Osc Env Attack / Decay, Detune and Filter Model (Phase 6b B9a,
-//! `ns4-4w9l`; manual p.28-33).
+//! Per-layer Synth Octave, Osc Env Attack / Decay, Detune, Filter Model (Phase 6b B9a,
+//! `ns4-4w9l`) and the filter envelope with its velocity switch (manual p.28-33).
 //!
 //! IDs are additive: `syntht_<name>_1..3` for Synth A, B and C. Defaults equal
 //! `SynthLayer::new`, so an untouched host leaves sounds unchanged. The group is the
@@ -11,6 +11,7 @@ use crate::synth_params::SYNTH_LAYERS;
 use nih_plug::prelude::*;
 use nord_core::engine::Stage4Engine;
 use nord_core::synth::FilterModel;
+use std::sync::atomic::{AtomicI32, Ordering::Relaxed};
 
 /// Host order of `syntht_filter_model` (the firmware filter type order). Append only.
 pub const FILTER_MODELS: [FilterModel; 5] = [
@@ -61,6 +62,21 @@ pub struct SynthToneParams {
     /// Filter type, index into [`FILTER_MODELS`]; default Ladder24 as `SynthLayer::new`.
     #[id = "filter_model"]
     pub filter_model: IntParam,
+    /// Last `filter_model` value the sync wrote; not a parameter and not saved. A program of the
+    /// LP+HP type loads with `FilterModel::Lp12`, so only the change shows a host picked LP12.
+    seen_filter_model: AtomicI32,
+    /// Filter envelope attack in seconds, same range as the Osc Env times.
+    #[id = "filter_env_attack"]
+    pub filter_env_attack: FloatParam,
+    /// Filter envelope decay in seconds.
+    #[id = "filter_env_decay"]
+    pub filter_env_decay: FloatParam,
+    /// Filter envelope release in seconds.
+    #[id = "filter_env_release"]
+    pub filter_env_release: FloatParam,
+    /// Velocity scales the filter envelope.
+    #[id = "filter_env_velocity"]
+    pub filter_env_velocity: BoolParam,
 }
 
 impl Default for SynthToneParams {
@@ -82,6 +98,7 @@ impl Default for SynthToneParams {
             osc_env_attack: seconds("Osc Env Attack", 0.005),
             osc_env_decay: seconds("Osc Env Decay", 0.3),
             detune: FloatParam::new("Detune", 0.3, FloatRange::Linear { min: 0.0, max: 1.0 }),
+            seen_filter_model: AtomicI32::new(filter_model_index(FilterModel::Ladder24)),
             filter_model: IntParam::new(
                 "Filter Model",
                 filter_model_index(FilterModel::Ladder24),
@@ -99,6 +116,10 @@ impl Default for SynthToneParams {
                     .position(|m| filter_model_name(*m).eq_ignore_ascii_case(text.trim()))
                     .map(|i| i as i32)
             })),
+            filter_env_attack: seconds("Filter Env Attack", 0.005),
+            filter_env_decay: seconds("Filter Env Decay", 0.3),
+            filter_env_release: seconds("Filter Env Release", 0.25),
+            filter_env_velocity: BoolParam::new("Filter Env Velocity", false),
         }
     }
 }
@@ -135,10 +156,27 @@ impl SynthToneBank {
                 // Picking a type turns the filter on, as on the panel. An unchanged type leaves
                 // the bypass alone: a sample preset switches the filter Off (manual p.29).
                 let model = filter_model_from_index(v);
-                if t.filter_model != model {
-                    t.filter_model = model;
+                let moved = p.seen_filter_model.swap(v, Relaxed) != v;
+                if moved || t.filter_model != model {
+                    t.select_filter_model(model);
                     t.filter_on = true;
                 }
+            });
+            // A moved time gives the layer its own filter envelope, as the panel edit does.
+            for (param, slot) in [
+                (&p.filter_env_attack, &mut t.filter_env_attack_sec),
+                (&p.filter_env_decay, &mut t.filter_env_decay_sec),
+                (&p.filter_env_release, &mut t.filter_env_release_sec),
+            ] {
+                g.with(param, |v| {
+                    if *slot != v {
+                        *slot = v;
+                        t.filter_env_dedicated = true;
+                    }
+                });
+            }
+            g.with(&p.filter_env_velocity, |v| {
+                t.filter_env_vel_amount = if v { 1.0 } else { 0.0 };
             });
         }
     }
@@ -203,11 +241,51 @@ mod tests {
     }
 
     #[test]
+    fn the_filter_envelope_reaches_its_layer() {
+        let mut bank = SynthToneBank::default();
+        bank.layers[2].filter_env_attack = float(0.5);
+        bank.layers[2].filter_env_decay = float(2.0);
+        bank.layers[2].filter_env_release = float(1.0);
+        bank.layers[2].filter_env_velocity = BoolParam::new("t", true);
+        let mut e = Stage4Engine::new(44_100.0);
+        e.synth_c.filter_env_dedicated = false;
+        bank.sync_gated(&mut e, Gate::OPEN);
+        let c = &e.synth_c;
+        assert_eq!(
+            (
+                c.filter_env_attack_sec,
+                c.filter_env_decay_sec,
+                c.filter_env_release_sec
+            ),
+            (0.5, 2.0, 1.0)
+        );
+        assert!(c.filter_env_dedicated);
+        assert_eq!(c.filter_env_vel_amount, 1.0);
+        assert_eq!(e.synth_a.filter_env_vel_amount, 0.0);
+    }
+
+    #[test]
     fn an_unchanged_filter_type_keeps_the_bypass() {
         let mut e = Stage4Engine::new(44_100.0);
         e.synth_a.filter_on = false;
         SynthToneBank::default().sync_gated(&mut e, Gate::OPEN);
         assert!(!e.synth_a.filter_on);
+    }
+
+    #[test]
+    fn a_host_pick_of_lp12_leaves_lp_hp() {
+        let mut bank = SynthToneBank::default();
+        let mut e = Stage4Engine::new(44_100.0);
+        // A program of the LP+HP type, as `synth_params` loads it.
+        e.synth_a.filter_model = FilterModel::Lp12;
+        e.synth_a.filter_raw3 = true;
+        bank.layers[0].filter_model = int(0, 0, 4);
+        bank.sync_gated(&mut e, Gate::OPEN);
+        assert!(!e.synth_a.filter_raw3);
+        // An unmoved parameter leaves a later LP+HP (a program or NRPN load) alone.
+        e.synth_a.filter_raw3 = true;
+        bank.sync_gated(&mut e, Gate::OPEN);
+        assert!(e.synth_a.filter_raw3);
     }
 
     #[test]
@@ -226,7 +304,8 @@ mod tests {
             .into_iter()
             .map(|(id, _, _)| id)
             .collect();
-        assert_eq!(ids.len(), 5 * SYNTH_LAYERS);
+        assert_eq!(ids.len(), 9 * SYNTH_LAYERS);
+        assert!(ids.contains(&"filter_env_release_2".to_string()));
         assert!(ids.contains(&"octave_1".to_string()));
         assert!(ids.contains(&"filter_model_3".to_string()));
     }

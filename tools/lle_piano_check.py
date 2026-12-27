@@ -3,7 +3,8 @@
 
 Both directories hold one WAV per key, `n<midi>.wav`, or per velocity at key 60, `v<vel>.wav`,
 each with one note held over the measured window. Each file is read at the rate in its own header
-(the LLE writes 43,402 Hz, `ns4 render-patch` 48,000 Hz). Procedure and results:
+(the LLE writes 43,402 Hz, `ns4 render-patch` 48,000 Hz). The level column is in DAC terms: the
+LLE host WAV is 6.02 dB under the DAC word. Procedure and results:
 `docs/research/lle-piano-pitch-level.md`.
 
     python tools/lle_piano_check.py --lle DIR --native DIR [--from 0.55] [--to 1.35]
@@ -27,6 +28,10 @@ FIRST_PEAK = 0.9
 NEAR = 0.03
 NFFT = 1 << 20
 NAME = re.compile(r"^([nv])(\d+)\.wav$")
+# VERIFIED: an LLE host WAV holds the FX core 1 master words `x`, the DAC word is `fix(clip(2x))`,
+# and a native render is already a DAC fraction (`lle-amp-stage.md` addendum 6, s19). Checked by
+# `test_the_lle_host_is_read_in_dac_terms`.
+HOST_TO_DAC_DB = 20.0 * math.log10(2.0)
 
 
 def fundamental(x: np.ndarray, rate: float, expect: float) -> float:
@@ -63,8 +68,12 @@ def measure(path: Path, key: int, start: float, end: float) -> tuple[float, floa
     return cents, 20.0 * math.log10(float(np.sqrt(np.mean(x * x))))
 
 
-def compare(lle: Path, native: Path, start: float, end: float) -> list[dict]:
-    """One row per `n<key>.wav` / `v<velocity>.wav` present in both directories."""
+def compare(
+    lle: Path, native: Path, start: float, end: float, gain_db: float = HOST_TO_DAC_DB
+) -> list[dict]:
+    """One row per `n<key>.wav` / `v<velocity>.wav` present in both directories.
+
+    `gain_db` is added to the LLE level (host WAV to DAC by default)."""
     rows = []
     names = [m for p in lle.iterdir() if (m := NAME.match(p.name)) and (native / p.name).is_file()]
     for m in sorted(names, key=lambda m: (m[1], int(m[2]))):
@@ -73,7 +82,7 @@ def compare(lle: Path, native: Path, start: float, end: float) -> list[dict]:
         b = measure(native / m.string, key, start, end)
         row = {"name": m.string[:-4], "lle": a, "native": b, "cents": None, "level_db": None}
         if a and b:
-            row.update(cents=a[0] - b[0], level_db=a[1] - b[1])
+            row.update(cents=a[0] - b[0], level_db=a[1] + gain_db - b[1])
         rows.append(row)
     return rows
 
@@ -98,8 +107,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--native", type=Path, required=True)
     ap.add_argument("--from", dest="start", type=float, default=0.55, help="window start, s")
     ap.add_argument("--to", dest="end", type=float, default=1.35, help="window end, s")
+    ap.add_argument(
+        "--lle-gain-db",
+        type=float,
+        default=HOST_TO_DAC_DB,
+        help="added to the LLE level; 0 compares the raw files",
+    )
     args = ap.parse_args(argv)
-    rows = compare(args.lle, args.native, args.start, args.end)
+    rows = compare(args.lle, args.native, args.start, args.end, args.lle_gain_db)
     if not rows:
         raise SystemExit("no matching n<key>.wav or v<velocity>.wav files")
     print(markdown(rows))

@@ -92,7 +92,7 @@ pub fn apply_audio_command(cmd: AudioCommand, engine: &mut Stage4Engine, master_
         AudioCommand::SetSynthOscMode(m) => engine.synth_a.osc_mode = m,
         AudioCommand::SetSynthWaveform(w) => engine.synth_a.waveform = w,
         AudioCommand::SetSynthDetune(d) => engine.synth_a.supersaw_detune = d,
-        AudioCommand::SetSynthFilterModel(fm) => engine.synth_a.filter_model = fm,
+        AudioCommand::SetSynthFilterModel(fm) => engine.synth_a.select_filter_model(fm),
         AudioCommand::SetSynthCutoff(co) => engine.synth_a.cutoff_hz = co,
         AudioCommand::SetSynthResonance(res) => engine.synth_a.resonance = res,
         AudioCommand::SetSynthDrive(drv) => engine.synth_a.filter_drive = drv,

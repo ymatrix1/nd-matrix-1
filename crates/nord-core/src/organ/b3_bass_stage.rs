@@ -17,8 +17,7 @@
 //!
 //! Tags: routines VERIFIED (bit exact against `sharc-chain` for the recorded states); the Bass key
 //! writes VERIFIED against the ARM (`b3_bass_alloc`); B3 stage drawbar and percussion harmonic
-//! tables VERIFIED (ARM runs, D466; 3rd harmonic up to key 95, the ARM folds higher keys), its
-//! voice record jitter, slot reuse, voice records of other
+//! tables VERIFIED (ARM runs, D466), its voice record jitter, slot reuse, voice records of other
 //! drawbar groups and the `G` resync after a key-up ASSUMED. ASSUMED: the voice clock counts
 //! firmware calls and stands still while the stage idles.
 //! Checks: `single_key_and_chord_lines_follow_the_oracle_goldens`, `a_mixed_registration_equals_the_arm_run`.
@@ -165,6 +164,14 @@ impl B3BassStage {
             pending: 0,
             hist: [0.0; 4],
             pos: 0.0,
+        }
+    }
+
+    /// Folded 3rd harmonic percussion words of the top keys on or off; rewrites the state words
+    /// when it changed.
+    pub(super) fn set_top_fold(&mut self, on: bool) {
+        if self.tables.set_top_fold(on) {
+            self.push_state();
         }
     }
 

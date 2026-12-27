@@ -54,6 +54,7 @@ def test_a_shifted_sample_layer_is_grouped_by_its_gaps_like_any_other() -> None:
 
 def test_flags_name_what_is_not_compared() -> None:
     row = {"engines": ["piano", "synth"], "sample_stand_in": True, "transpose": 2}
+    row["piano_bus_tap"] = True
     assert cm.flags_of(row) == "sample_stand_in piano_not_compared transpose"
     assert cm.flags_of({"engines": ["piano"]}) == ""
 
@@ -120,17 +121,28 @@ def test_the_delay_limit_is_lifted_only_where_the_pru_path_ran() -> None:
     row = {"engines": ["synth"], "oracle_limits": ["delay_full_wet"]}
     assert cm.flags_of(row, "NS4_LLE_PRU_DELAY=1") == ""
     piano = {"engines": ["piano"], "oracle_limits": ["delay_full_wet"]}
-    assert cm.flags_of(piano, "NS4_LLE_PRU_DELAY=1") == "delay_full_wet"
+    assert cm.flags_of(piano, "NS4_LLE_PRU_DELAY=1") == "", "the post stage run has the path"
+    tapped = piano | {"piano_bus_tap": True}
+    assert cm.flags_of(tapped, "NS4_LLE_PRU_DELAY=1") == "delay_full_wet"
 
 
-def test_a_mixed_program_with_its_piano_is_flagged_as_the_gate_stand_in() -> None:
-    row = {"engines": ["piano", "synth"], "mixed_piano": True}
-    assert cm.flags_of(row) == "smp_gates_stand_in"
+def test_a_mixed_program_is_flagged_only_when_its_piano_is_left_out() -> None:
+    row = {"engines": ["piano", "synth"]}
+    assert cm.flags_of(row) == ""
+    assert cm.flags_of(row | {"piano_bus_tap": True}) == "piano_not_compared"
 
 
 def test_the_rotary_limit_is_lifted_only_where_the_loop_ran() -> None:
     piano = {"engines": ["piano"], "oracle_limits": ["piano_to_rotary"]}
     assert cm.flags_of(piano, "NS4_LLE_TO_ROTARY=1") == ""
     assert cm.flags_of(piano) == "piano_to_rotary"
-    post_stage = piano | {"mixed_piano": True}
-    assert "piano_to_rotary" in cm.flags_of(post_stage, "NS4_LLE_TO_ROTARY=1")
+    mixed = piano | {"engines": ["piano", "synth"]}
+    assert "piano_to_rotary" in cm.flags_of(mixed, "NS4_LLE_TO_ROTARY=1")
+
+
+def test_the_bus_tap_is_read_from_the_row_and_the_stamp() -> None:
+    piano = {"engines": ["piano"], "oracle_limits": []}
+    assert not cm.on_bus_tap(piano, "NS4_LLE_TO_ROTARY=1")
+    assert cm.on_bus_tap(piano | {"piano_bus_tap": True}, "")
+    rotary = piano | {"oracle_limits": ["piano_to_rotary"]}
+    assert cm.on_bus_tap(rotary, "NS4_LLE_TO_ROTARY=1") and not cm.on_bus_tap(rotary, "")

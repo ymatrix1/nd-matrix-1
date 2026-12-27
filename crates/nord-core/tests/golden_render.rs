@@ -8,7 +8,7 @@
 //!   recorded values. A real behaviour change moves them; platform `libm` last-bit differences
 //!   (the CI runs Linux, Windows and macOS) do not.
 //! * SHA-256 (exact; set `NS4_GOLDEN_EXACT=1` and run with `--release`): the byte-for-byte
-//!   golden. Recorded on Windows x86_64 in a release build; a debug build gives other FX bits
+//!   golden. Recorded on Linux x86_64 in a release build; a debug build gives other FX bits
 //!   (segment `fx`), so the exact check belongs to release only. Other operating systems are not
 //!   verified (platform `libm`), hence opt-in.
 //!
@@ -37,11 +37,12 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         // D1725: the synth layer's reverb runs as often as the firmware calls it (peak 0.755850 to
         // 0.756225, rms 0.157078 to 0.156348).
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
-        // x86_64 release; not yet re-run on Windows, so `WHOLE` below is stale too. D1424: the
+        // x86_64 release; not yet re-run on Windows. D1424: the
         // sustain pedal of this segment plays the modelled pedal noise. Then the piano and organ level
         // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
         // D1595 on top of these: the four synth switches.
-        "058d42a3966c3d5cb16f85c8d5520284364b2f9f0559b9dde8bbfda91bbdfcd4",
+        // D1764: the organ firmware words (peak and rms unchanged).
+        "b6fbaa15e1a57e9632122d85bf4664b7b7cac2d180e38e2ad4b69d6cbd1c11b3",
     ),
     (
         "synth",
@@ -60,7 +61,8 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         0.140001,
         // Organ and piano: the recorded hashes were already stale on Linux x86_64 (`main` gives these
         // too); re-recorded with D1595, fingerprints unchanged.
-        "d195fa305a3b31c776ee6315ababeb1772056fab316d900174f2962da0cca3ce",
+        // D1764: the organ firmware words (peak and rms unchanged).
+        "9be92cd3870517c90d368c22343cec3390da2bab839ce382c36076d5cba7e457",
     ),
     (
         "piano",
@@ -82,9 +84,18 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     ),
 ];
 
+/// `(peak, rms, sha256)` of the `fx` segment without the OS update file (`NS4_WAVE_TABLES` unset,
+/// the CI case): the Amp has no firmware drive tables and takes the level matched stand-in with its
+/// filters (D1371). `GOLDEN` above is the render with the file.
+const FX_WITHOUT_FILE: (f64, f64, &str) = (
+    0.999990,
+    0.210223,
+    "1d79c137242bf77c668f58f0315155c20a04411be952563671749be5bfb30877",
+);
+
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for the output limiter, then for D1595 (the four synth switches) and D1769.
-const WHOLE: &str = "a961fef2c21b3e9abc925effce5d51ec958b180020d5b7874cd1074c4d0663ae";
+/// release for the output limiter, then for D1595 (the four synth switches), D1769 and D1764.
+const WHOLE: &str = "dab75e16e0a475d4ad640218e5d8ad764a396ef0ef2758e1bf71fa968faa9796";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {
@@ -134,6 +145,12 @@ fn every_engine_segment_matches_its_golden_fingerprint() {
             continue; // re-baseline mode: print only
         }
         whole.extend_from_slice(bytes);
+        let without_file = !nord_core::fx::amp_drive_firmware_loaded();
+        let (gpeak, grms, ghash) = if gname == "fx" && without_file {
+            FX_WITHOUT_FILE
+        } else {
+            (gpeak, grms, ghash)
+        };
         assert_eq!(*name, gname);
         assert_eq!(bytes.len(), glen, "{name}: length");
         assert!(near(peak, gpeak), "{name}: peak {peak} vs {gpeak}");
@@ -149,7 +166,8 @@ fn every_engine_segment_matches_its_golden_fingerprint() {
         println!("GOLDEN whole {}", sha256_hex(&whole));
         return;
     }
-    if exact {
+    // `WHOLE` is the render with the file
+    if exact && nord_core::fx::amp_drive_firmware_loaded() {
         assert_eq!(sha256_hex(&whole), WHOLE, "whole render_hash");
     }
 }

@@ -6,7 +6,7 @@
 //! | Component | What is timed |
 //! |---|---|
 //! | `msg` | delivering the ARM messages due before the pass ([`super::msg::deliver`]) |
-//! | `stub` | the audio-input refresh stub ([`refresh_inputs`]): the pass-input words that the hardware DMA writes are re-stored with their current value, so the cost of "a DMA touches the buffers" is paid but no data changes (no DMA model, ASSUMED) |
+//! | `stub` | the audio-input refresh stub ([`refresh_inputs`]): the pass-input words that the hardware DMA writes are re-stored with their current value, so the cost of "a DMA touches the buffers" is paid but no data changes (no DMA model, ASSUMED). The rings that fill them: `docs/research/dsp-pass-phase.md` s5 |
 //! | `sharc` | the interpreter steps from the trigger write to the poll loop |
 //!
 //! The pass period in audio time is `FRAMES_PER_PASS / frame_rate` seconds, from the one module
@@ -20,7 +20,9 @@ use std::time::{Duration, Instant};
 
 /// Pass-input words the audio DMA fills (`DM(0xB0078)`, 20 words, and the LFO phases
 /// `DM(0xB00C8)`, 12 words). ASSUMED: `docs/research/dsp-rx-protocol.md` section 6 lists the
-/// two ranges as DMA-filled inputs; the oracle has no DMA, the stub only rewrites them.
+/// two ranges as DMA-filled inputs; the oracle has no DMA, the stub only rewrites them. Both are
+/// shorter than the ring halves behind them: `0xB0078` is the SY frame ring, `0xB00C8` pairs by
+/// word count with the FX To Rotary bus (`docs/research/dsp-pass-phase.md` s5).
 pub const INPUT_RANGES: [(u32, u32); 2] = [(0xB_0078, 20), (0xB_00C8, 12)];
 
 /// Audio frames per pass: [`audio_clock::FRAMES_PER_PASS`] (EMPIRICAL for PNO core 1, ASSUMED for

@@ -154,9 +154,9 @@ pub fn copy_weights(detuned: bool) -> [f32; 2] {
 ///
 /// VERIFIED: the constants `0x3C23D70A` (0.01) and `0x3F7D70A3` (0.99) sit at DM `0x959AB..0x959AE`
 /// and the states move exactly so per frame (oracle, one call with sentinel words); the steady
-/// level is 0.999983 of the target (float rounding of the fixed point). `0.99_f32` is
-/// `0x3F7D70A4`, one ulp above the image word (`tests::the_constants_are_the_image_words`).
-pub const SMOOTH_KEEP: f32 = 0.99;
+/// level is 0.999983 of the target (float rounding of the fixed point). The keep words are one ulp
+/// under `0.99`; `the_keep_factor_is_the_image_word` reads them (`NS4_WAVE_TABLES`).
+pub const SMOOTH_KEEP: f32 = f32::from_bits(0x3F7D_70A3);
 
 /// Advances a mix-stage state one frame (`lane_mix::LaneMixer` applies the same law per engine sample) towards `target` (post-update value is the one used).
 pub fn smooth(state: f32, target: f32) -> f32 {
@@ -332,6 +332,20 @@ mod tests {
         for (i, want) in [(0, lo), (1000, hi)] {
             let cents = 1200.0 * (tune(i) / tune(0x200)).log2();
             assert!((cents - f64::from(want)).abs() < 1.0, "index {i}: {cents}");
+        }
+    }
+
+    #[test]
+    fn the_keep_factor_is_the_image_word() {
+        use crate::dsp_image::{self, ldr};
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            return;
+        };
+        let (code, _) = dsp_image::bank0_code_and_version(path.as_ref()).unwrap();
+        let pno = dsp_image::image_of(&code, dsp_image::PNO).unwrap();
+        let sram = ldr::core_sram(pno, 0).unwrap();
+        for dm in [0x9_59AD, 0x9_59AE] {
+            assert_eq!(ldr::dm_word(&sram, dm), SMOOTH_KEEP.to_bits(), "DM {dm:#x}");
         }
     }
 }

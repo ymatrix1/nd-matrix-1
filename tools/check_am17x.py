@@ -92,6 +92,7 @@ ROWS: tuple[Row, ...] = (
         base=0x01E2_6010),
     _reg("CFGCHIP2", "CFGCHIP2", REGS, "CFGCHIP2", 0),
     _reg("SPI1 SPIBUF", "SPIBUF", REGS, "SPI1_SPIBUF", 0, inst=1),
+    _reg("McASP1 XSTAT", "XSTAT", REGS, "MCASP1_XSTAT", 0, inst=1),
     _reg("USB0 CTRLR", "CTRLR", REGS, "USB0_CTRLR", 0),
     _reg("I2C ICSTR", "ICSTR", I2C, "I2C_STR", 0x01C2_2000),
     _reg("I2C ICCNT", "ICCNT", I2C, "I2C_CNT", 0x01C2_2000),

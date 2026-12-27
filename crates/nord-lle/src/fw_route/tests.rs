@@ -111,6 +111,7 @@ pub(super) fn plan() -> Plan {
     };
     let rings = |d: &str| parse(&rx_l2(if d == "ORG" { &[0, 1] } else { &[1] }));
     Plan {
+        l2: Default::default(),
         links: plan::links(&strips, &parse(&fx_l2())).unwrap(),
         sy: sy::rx_rings(&rings).unwrap(),
         smp: smp::Slots([[0x500, 0x50A], [0x600, 0x60A]]),

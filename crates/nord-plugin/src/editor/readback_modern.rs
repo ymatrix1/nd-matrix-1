@@ -6,6 +6,8 @@ use super::index::ParamIndex;
 use super::readback::osc_mode;
 use crate::synth_tone_params::filter_model_from_index;
 use nord_core::synth::{FilterModel, PATTERN_MAX_STEPS};
+use nord_gui::modern_ui::synth_filter::SynthFilter;
+use nord_gui::modern_ui::synth_voice::SynthVoiceView;
 use nord_gui::panel::Stage4PanelState;
 
 /// Host values of the controls only the modern GUI keeps (TRANSP, LAYER SCENE, SPLIT): without
@@ -184,6 +186,12 @@ fn sync_synth_tone(
             *decay = v.min(1.0);
         }
     }
+    sync_synth_filter(idx, 1, &mut modern.synth_filter);
+    sync_synth_voice(idx, 1, &mut modern.synth_voice);
+    for (n, view) in (2u8..).zip(&mut modern.synth_view) {
+        sync_synth_filter(idx, n, &mut view.tabs.filter);
+        sync_synth_voice(idx, n, &mut view.tabs.voice);
+    }
 }
 
 type ToneSlots<'a> = (
@@ -202,6 +210,44 @@ fn tone_slots(v: &mut nord_gui::modern_ui::synth_view::SynthView) -> ToneSlots<'
         &mut v.tabs.mod_atk,
         &mut v.tabs.mod_dec,
     )
+}
+
+/// Filter envelope amount, knobs, velocity and KBD TRK of one layer.
+fn sync_synth_filter(idx: &ParamIndex, n: u8, f: &mut SynthFilter) {
+    let shown = |name: &str| idx.shown(&format!("{name}_{n}"));
+    if let Some(v) = shown("synthx_filter_env") {
+        f.env_amt = v.clamp(0.0, 1.0);
+    }
+    if let Some(v) = shown("synthx_kb_track") {
+        f.kb_track = v.round().clamp(0.0, 3.0) as u8;
+    }
+    if let Some(v) = shown("syntht_filter_env_velocity") {
+        f.velocity = v >= 0.5;
+    }
+    let times = [
+        "syntht_filter_env_attack",
+        "syntht_filter_env_decay",
+        "syntht_filter_env_release",
+    ];
+    for (stage, name) in times.into_iter().enumerate() {
+        if let Some(sec) = shown(name) {
+            f.env_knobs[stage] = SynthFilter::knob_for_secs(stage, sec);
+        }
+    }
+}
+
+/// VOICE, GLIDE and UNISON of one layer.
+fn sync_synth_voice(idx: &ParamIndex, n: u8, voice: &mut SynthVoiceView) {
+    let shown = |name: &str| idx.shown(&format!("synthx_{name}_{n}"));
+    if let Some(v) = shown("voice") {
+        voice.mode = v.round().clamp(0.0, 2.0) as u8;
+    }
+    if let Some(v) = shown("unison") {
+        voice.unison = v.round().clamp(0.0, 3.0) as u8;
+    }
+    if let Some(sec) = shown("glide") {
+        voice.glide = SynthVoiceView::glide_knob(sec);
+    }
 }
 
 /// Hold, arpeggiator and LFO chips of every Synth layer.

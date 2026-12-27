@@ -168,8 +168,11 @@ def best_offset(demo: dict, render, hw: np.ndarray) -> tuple[int, float]:
 
 
 def mixed(row: dict) -> bool:
-    """A program with a piano and another engine: the LLE renders everything but the piano."""
-    return "piano" in row["engines"] and row["engines"] != ["piano"]
+    """Whether the LLE run of this program leaves its piano out: a mixed program read with the
+    piano bus tap configuration. By default the oracle plays the piano too (D1768)."""
+    import lle_full_census as fc
+
+    return fc.native_variant(row, "wet") == "wet-np"
 
 
 def compare_demo(

@@ -166,6 +166,16 @@ impl FirmwareWorld {
         }
     }
 
+    /// Uses `file` as the sample of `sc` in place of the one read from the image directory.
+    pub fn replace_sample(&mut self, sc: &Scenario, file: Vec<u8>) -> Result<(), String> {
+        let name = sc.sample.ok_or("the scenario plays no sample")?;
+        match self.samples.iter_mut().find(|(n, _)| *n == name) {
+            Some((_, bytes)) => *bytes = file,
+            None => self.samples.push((name, file)),
+        }
+        Ok(())
+    }
+
     pub(super) fn sample_for(&self, sc: &Scenario) -> Option<&[u8]> {
         let f = sc.sample?;
         self.samples

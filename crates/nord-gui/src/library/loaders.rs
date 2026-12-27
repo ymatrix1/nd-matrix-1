@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 /// Decodes a piano file by extension: `.sfz` through `NpnoSound::from_sfz_path` (the WAV or
 /// FLAC samples it names are read from beside it), anything else as a `.npno`.
-fn decode_piano_file(path: &std::path::Path) -> Result<NpnoSound, String> {
+pub fn decode_piano_file(path: &std::path::Path) -> Result<NpnoSound, String> {
     let is_sfz = path
         .extension()
         .and_then(|e| e.to_str())

@@ -1,8 +1,8 @@
 //! Shared drag-and-drop handler for both standalone `nd-matrix-1` and DAW plugin editors.
 
-use crate::audio::{AudioCommand, AudioHandle};
+use crate::audio::AudioHandle;
 use crate::file_picker;
-use crate::library::BackupLibraryState;
+use crate::library::{BackupLibraryState, Opened};
 use crate::modern_ui::overlays::{apply_firmware_path, apply_merge_bank_path};
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::{dim_accent, ACCENT_PIANO};
@@ -11,8 +11,8 @@ use crate::panel::Stage4PanelState;
 use egui::{Align2, Color32, CornerRadius, FontId, Order, Stroke, Vec2};
 use std::path::Path;
 
-/// Handles files dropped onto the window (`.ns4b`/bundles, `.npno`, `.sfz`, `.nsmp4`, `.ns4p`, and OS
-/// updates `.exe`/`.dmg`/`.bin`/`.zip`) and paints a subtle drop hint while hovering files.
+/// Handles files dropped onto the window (`.ns4b`/bundles, the single files of
+/// [`file_picker::LOOSE_EXTS`], and OS updates `.exe`/`.dmg`/`.bin`/`.zip`) and paints a subtle drop hint while hovering files.
 pub fn handle_dropped_files(
     ctx: &egui::Context,
     state: &mut Stage4PanelState,
@@ -46,30 +46,17 @@ fn handle_dropped_path(
     os_update: &mut OsUpdatePanel,
     now: f64,
 ) {
-    super::layer_ops::sync_load_targets(&modern.kb, library);
     let ext = path
         .extension()
         .and_then(|s| s.to_str())
         .map(str::to_ascii_lowercase);
     match ext.as_deref() {
         Some(e) if file_picker::is_library_ext(e) => {
+            super::layer_ops::sync_load_targets(&modern.kb, library);
             apply_merge_bank_path(path, modern, library, now);
         }
-        Some("npno") | Some("sfz") => {
-            library.request_piano_file(path.to_path_buf(), library.piano_slot_b);
-            modern.show_toast("Loading Piano...", now);
-        }
-        Some("nsmp4") => {
-            library.request_sample_file(path.to_path_buf(), library.synth_layer_idx);
-            modern.show_toast("Loading Sample (.nsmp4)...", now);
-        }
-        Some("ns4p") => {
-            if let Ok(bytes) = std::fs::read(path) {
-                let stem = path.file_stem().and_then(|s| s.to_str());
-                load_program_from_bytes(&bytes, stem, state, modern, audio, now);
-            } else {
-                modern.show_toast("Error: could not read .ns4p file", now);
-            }
+        _ if file_picker::is_loose_path(path) => {
+            open_loose_file(path, state, modern, audio, library, now);
         }
         Some("exe") | Some("dmg") | Some("bin") | Some("zip") => {
             let s = path.display().to_string();
@@ -79,33 +66,46 @@ fn handle_dropped_path(
     }
 }
 
-fn load_program_from_bytes(
-    bytes: &[u8],
-    title_override: Option<&str>,
+/// How long the notice about an ignored settings file stays (longer than a normal toast: it
+/// has to be read).
+const IGNORED_TOAST_SECS: f64 = 6.0;
+
+/// Opens one single file ([`file_picker::LOOSE_EXTS`]), dropped or picked. Pianos and samples go
+/// to the focused layer; a CBIN file goes where its header tag says.
+pub(super) fn open_loose_file(
+    path: &Path,
     state: &mut Stage4PanelState,
     modern: &mut ModernUiState,
     audio: &AudioHandle,
+    library: &mut BackupLibraryState,
     now: f64,
 ) {
-    let decoded = nord_core::cbin::CbinFile::parse(bytes)
-        .and_then(|cbin| nord_core::cbin::ProgramDecoded::from_cbin_file(&cbin));
-    match decoded {
-        Ok(mut prog) => {
-            if let Some(title) = title_override {
-                if !title.is_empty() {
-                    prog.name = title.to_string();
-                }
+    super::layer_ops::sync_load_targets(&modern.kb, library);
+    let ext = path
+        .extension()
+        .and_then(|s| s.to_str())
+        .map(str::to_ascii_lowercase);
+    match ext.as_deref() {
+        Some("npno") | Some("sfz") => {
+            library.request_piano_file(path.to_path_buf(), library.piano_slot_b);
+            modern.show_toast("Loading Piano...", now);
+        }
+        Some("nsmp4") => {
+            library.request_sample_file(path.to_path_buf(), library.synth_layer_idx);
+            modern.show_toast("Loading Sample (.nsmp4)...", now);
+        }
+        _ => match library.open_cbin_file(path, state, audio) {
+            Ok(Opened::Program(name)) => modern.show_toast(format!("Loaded program: {name}"), now),
+            Ok(Opened::Preset(section, name)) => {
+                modern.show_toast(format!("Loaded {section:?} preset: {name}"), now);
             }
-            let name = prog.name.clone();
-            // A sample decode requested before this drop must not land after the program.
-            state.program_ui.recall_seq = crate::panel::ui_state::next_order();
-            state.apply_program(&prog);
-            audio.send_command(AudioCommand::LoadProgram(Box::new(prog)));
-            modern.show_toast(format!("Loaded program: {name}"), now);
-        }
-        Err(e) => {
-            modern.show_toast(format!("Invalid .ns4p program: {e:?}"), now);
-        }
+            Ok(Opened::SettingsIgnored) => {
+                let msg = "Settings file (.ns4t) not applied: all of its system, pedal and MIDI \
+                           settings are ignored";
+                modern.toast = Some((msg.to_string(), now + IGNORED_TOAST_SECS));
+            }
+            Err(e) => modern.show_toast(format!("Error: {e}"), now),
+        },
     }
 }
 
@@ -226,26 +226,61 @@ mod tests {
     }
 
     #[test]
-    fn a_dropped_program_supersedes_a_sample_decode_requested_before_it() {
-        let (audio, _rx) = AudioHandle::new();
+    fn single_files_drop_into_the_engine_and_a_settings_file_names_what_it_ignores() {
+        use nord_core::cbin::{PresetSection, SectionPreset};
+        let preset = temp_path("Drop Organ.ns4o");
+        let file = SectionPreset::init(PresetSection::Organ)
+            .to_file(0, 0, 0)
+            .unwrap();
+        std::fs::write(&preset, file.to_bytes()).unwrap();
+        // A `.ns4t` of the right size and schema; no field of it is read.
+        let mut bytes = file.to_bytes()[..48].to_vec();
+        bytes[8..12].copy_from_slice(b"ns4t");
+        bytes[20..24].copy_from_slice(&0x6Cu32.to_le_bytes());
+        bytes[46..48].copy_from_slice(&0x6Cu16.to_be_bytes());
+        bytes.resize(124, 0);
+        let settings = temp_path("Settings.ns4t");
+        std::fs::write(&settings, bytes).unwrap();
+
+        let ctx = egui::Context::default();
+        let (audio, rx) = AudioHandle::new();
         let mut state = Stage4PanelState::default();
         let mut modern = ModernUiState::new(true);
-        modern.persist_paths = false;
-        // sample tickets are stamps of the same counter
-        let ticket = crate::panel::ui_state::next_order();
-        let bytes = nord_core::cbin::ProgramDecoded::default()
-            .to_cbin_file(0, 0)
-            .expect("to_cbin_file")
-            .to_bytes();
-        load_program_from_bytes(&bytes, None, &mut state, &mut modern, &audio, 0.0);
+        let mut library = BackupLibraryState::new();
+        let mut os_update = OsUpdatePanel::new(None, None);
+        let mut drop = |path: &std::path::Path, modern: &mut ModernUiState| {
+            let raw = egui::RawInput {
+                dropped_files: vec![egui::DroppedFile {
+                    path: Some(path.to_path_buf()),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            };
+            let _ = ctx.run(raw, |ctx| {
+                handle_dropped_files(
+                    ctx,
+                    &mut state,
+                    modern,
+                    &audio,
+                    &mut library,
+                    &mut os_update,
+                );
+            });
+        };
+        drop(&preset, &mut modern);
+        assert!(modern
+            .active_toast(0.0)
+            .is_some_and(|t| t.starts_with("Loaded Organ preset: ")));
+        assert!(rx.try_iter().count() > 0);
+        drop(&settings, &mut modern);
+        let toast = modern.active_toast(4.0).expect("stays long enough to read");
         assert!(
-            ticket < state.program_ui.recall_seq,
-            "the earlier decode is older than the drop"
+            toast.contains("system, pedal and MIDI settings are ignored"),
+            "{toast}"
         );
-        let after = crate::panel::ui_state::next_order();
-        assert!(
-            after > state.program_ui.recall_seq,
-            "a later request stays valid"
-        );
+        assert_eq!(rx.try_iter().count(), 0);
+
+        let _ = std::fs::remove_file(&preset);
+        let _ = std::fs::remove_file(&settings);
     }
 }

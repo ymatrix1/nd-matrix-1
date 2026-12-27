@@ -54,7 +54,7 @@ fn every_new_parameter_is_marked_as_added_later() {
         .into_iter()
         .filter(|(id, _, _)| added_later(id))
         .count();
-    assert_eq!(new, 5 * 3 + 7 + 4);
+    assert_eq!(new, 9 * 3 + 7 + 4);
 }
 
 /// What a program leaves in the engine that the new parameters could write.

@@ -3,7 +3,9 @@
 //! Generated with `sharc-ref` on the SY1SY2 image, scenario `tools/oracle_scenarios/sy_voice_hash.scn`
 //! (real command sequence and audio ISR, see `docs/research/sy-smp-audio.md`). Values are float32
 //! bit patterns of derived results: the 48 output frames, the per-frame gain and step words the
-//! firmware computed. VERIFIED: regenerate with the commands in the document, section 7.
+//! firmware computed. VERIFIED: a `sharc-ref` run of the SY image gives every word bit for bit,
+//! checked by `tests::the_sy_voice_golden_words_are_what_the_firmware_computes` (needs
+//! `NS4_LLE_DIR`, skips without).
 
 pub const ORACLE_L: [u32; 48] = [
     0x3D87714D, 0x3EDD6DA2, 0x3E264FBB, 0xBE8C17FF, 0xBEE2E9D7, 0x3C98BD3F, 0x3E05B0C5, 0xBEACF75C,

@@ -39,7 +39,6 @@ def test_the_core_renders_again_only_when_something_changed(tmp_path, monkeypatc
     assert sf.render_core(*args, ["--flag"])
     assert calls[-1][-1] == "--flag"
     assert not stale.exists()
-    assert sf.render_core(*args, ["--flag"], mixed_piano=True)
     exe.write_text("#!/bin/sh\nexit 0\n# rebuilt\n")
     os.utime(exe, ns=(1, 1))
     assert sf.render_core(*args, ["--flag"])

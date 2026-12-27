@@ -24,7 +24,8 @@
 //! core 2 reads its half from the start of its 21 word receive buffer.
 //! Checked by `src/fw_values_dsp_tests.rs`, `pru/tests.rs`.
 
-pub mod core;
+/// The interpreter, shared with the ARM harness's PRU1 (`nord_arm::pru`).
+pub use nord_arm::pru as core;
 mod ring;
 
 use self::core::Pru;

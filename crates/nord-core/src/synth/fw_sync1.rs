@@ -11,13 +11,10 @@
 //! `fw_sine_hp.rs`. `t` is the phase in cycles, `i_sy` the increment in cycles per SY frame
 //! (`f = 2 i_sy`, ASSUMED ratio word 1), `shape` the spread word `s5`.
 
-use super::fw_shape::signed_phase;
+use super::fw_shape::{signed_phase, FOUR_THIRDS};
 use super::fw_sine_warps::sine_poly;
 use super::fw_sync::sync_ratio;
 use super::hw_saw::{SAW_A, SAW_B, SAW_C};
-
-/// VERIFIED: `0x3FAAAA8F` of the helper `0x1251D4`, 4/3 to float32 (`fw_shape.rs`).
-const FOUR_THIRDS: f32 = 1.333_333_4;
 
 /// One helper sample: `xo^2 - w^3 k` with `w = 1 - min(1, |x| r7)`.
 #[inline]

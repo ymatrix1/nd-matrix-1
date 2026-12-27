@@ -54,6 +54,7 @@ mod gating;
 mod half_pedal;
 #[cfg(test)]
 mod interp_switch;
+mod key_up_level;
 #[cfg(test)]
 mod keyup_unit_tests;
 #[cfg(test)]
@@ -760,6 +761,8 @@ struct PianoVoice {
     /// Factor per output frame of the hold decay `F+7` (`sample_loop`), set at note-on for a
     /// voice of the firmware level law under `firmware_hold_decay`; `None`: no decay.
     hold_factor: Option<f32>,
+    /// Level of this voice's own output, for the key-up cap (`key_up_level.rs`).
+    meter: key_up_level::Meter,
     /// Set for a String Res voice of the firmware (`resonance_voices`).
     resonance: Option<resonance_voices::Resonance>,
     is_release_sample: bool,
@@ -1360,6 +1363,7 @@ impl PianoLayer {
             own_release_dec: None,
             ramp_step: None,
             hold_factor: None,
+            meter: Default::default(),
             resonance: None,
             is_release_sample: false,
             record_key_up: false,
@@ -1403,16 +1407,6 @@ impl PianoLayer {
             .filter(|v| v.active && v.releasing && !v.is_release_sample && v.note == note)
             .max_by_key(|v| v.serial)
             .map_or(now, |v| v.sounding_key)
-    }
-
-    /// The envelope of the latest voice of `note` that is being released (1.0 without one).
-    fn released_env(&self, note: u8) -> f32 {
-        self.voices
-            .iter()
-            .filter(|v| v.active && v.releasing && !v.is_release_sample && !v.extra)
-            .filter(|v| v.note == note)
-            .max_by_key(|v| v.serial)
-            .map_or(1.0, |v| v.env)
     }
 
     fn spawn_release_sample(
@@ -1480,12 +1474,15 @@ impl PianoLayer {
         let record_level = firmware
             .filter(|_| self.firmware_key_up && !slewed && amp > 1e-6)
             .map(|(_, level)| level);
-        // The engine key-up is a fraction of the note, so it takes the fade the note has had while
-        // held (`env`: hold and loop decay). ASSUMED (issue #1721, D1760): no firmware word does
-        // this; a recording of a long held note would confirm it. The record level is absolute:
-        // not limited by the note's amplitude.
-        let rel_scale =
-            record_level.map_or_else(|| rel_scale * self.released_env(note), |level| level / amp);
+        // The record level is absolute: not limited by the note's amplitude. The engine key-up is
+        // held under what the note has faded to (`key_up_level.rs`).
+        let rel_scale = match record_level {
+            Some(level) => level / amp,
+            None if amp > 1e-6 => {
+                self.capped_key_up_amp(amp * rel_scale, note, rel_idx, rel_start) / amp
+            }
+            None => rel_scale,
+        };
         let (rel_scale, rel_slew) = if slewed {
             (
                 1.0,
@@ -1514,6 +1511,7 @@ impl PianoLayer {
             own_release_dec: None,
             ramp_step: None,
             hold_factor: None,
+            meter: Default::default(),
             resonance: None,
             is_release_sample: true,
             record_key_up: record_level.is_some(),
@@ -1993,6 +1991,10 @@ impl PianoLayer {
             } else {
                 (1.0, 1.0)
             };
+            if !v.is_release_sample {
+                let level = v.amp * v.env;
+                v.meter.push(sig_l * level, sig_r * level, sample_rate);
+            }
             let [pan_l, pan_r] = v.firmware_pan.unwrap_or([1.0; 2]);
             sum_l += sig_l * voice_gain * slew_l * pan_l;
             sum_r += sig_r * voice_gain * slew_r * pan_r;

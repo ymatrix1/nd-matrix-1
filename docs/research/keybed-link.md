@@ -6,6 +6,8 @@ Sources: `target/fw_unpacked/bank0_CODE.bin` and `bank0_SRAM.bin` (OS v1.66, loc
 
 Question: what does the link between the keybed and the main CPU look like, which of it is read from the firmware, and does the emulator's input (UART2 MIDI bytes pushed at once) change the ARM-to-DSP messages compared with what the hardware sends?
 
+**Superseded in part 2026-12-27** ([keybed-pru1](keybed-pru1.md)): the keybed is scanned by PRU1 through EMIFA CS3 and the ARM computes velocity from the contact times. Items 2, F7 to F9 and A3, A4 below were written before that; UART2 as the MIDI input stands.
+
 ## 1. Result
 
 1. **UART2 is a MIDI-rate UART with a full MIDI parser; no keybed route was found.** The firmware sets UART2 up with divisor 456 and 8N1 (baud 31250 only if the 228 MHz clock holds, ASSUMED A1) and the only consumer of its ring is a complete MIDI parser (running status, real-time bytes, sysex, channel messages). There is exactly one receive UART on this board; the UART1 branch of the same driver is not set up.

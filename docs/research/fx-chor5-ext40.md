@@ -48,3 +48,22 @@ S="--sharc target/release/sharc-fxlive --native target/release/fx_live_native"
 uv run python -I tools/fx_oracle_live.py chor5 --image <FX>/core1_sram.bin --signal noise --seconds 1.0 $S           # -89.48 dB
 uv run python -I tools/fx_oracle_live.py chor5 --image <FX>/core1_sram.bin --signal noise --seconds 1.0 $S --ext40   # -156.68 dB
 ```
+
+## Cost of the 40-bit port (2026-12-27)
+
+- **Sources (local):** `fx/fw_pe40.rs`, `ns4 bench --scenario worst-fw-chorus-var` and `worst-fw-chorus-exact` (the worst case with the variation on all 7 chains), `tools/fx_oracle_live.py`, the OS v1.66 FX image.
+- **Question:** why did the 40-bit port cost so much more than the f32 port, and can that be removed without changing a bit?
+
+**Cause.** Every float operand went through `2f64.powi` and a branch on the sign, every result through a branchy round, and neither the two-element `array::map` calls nor `Pe40::apply` were inlined (callgrind: the run spent most of its instructions there). A 40-bit register differs from an f64 only by the exponent bias and the position of the fraction, so both conversions are now bit moves (the `FLOAT ... BY` scale too); the two lanes are written out and `apply` takes a fixed size array.
+
+**Equal bits:** `a_register_converts_as_the_arithmetic_reference` compares both conversions with the previous arithmetic form (every exponent with edge fractions, 300,000 random and tie values); the `ns4 bench` hash of `worst-fw-chorus-exact` is `0x965837e35a367ea7` before and after; the live oracle nulls (noise -156.68 dB, impulse -162.00 dB, burst -149.71 dB) equal the values above.
+
+**Measurements** (release, 4 vCPU Xeon 2.1 GHz cloud VM, shared; 9 runs of each, interleaved, 2,000 blocks of 128 frames, no FX workers; ms per block, median of the runs, lowest run in brackets). EMPIRICAL.
+
+| `worst` with the variation on all 7 chains | mean | p50 |
+|---|---:|---:|
+| f32 port (`worst-fw-chorus-var`) | 3.57 (3.11) | 3.17 (3.07) |
+| 40-bit port before | 6.77 (6.22) | 6.31 (6.16) |
+| 40-bit port now (`worst-fw-chorus-exact`) | **3.73 (3.56)** | **3.58 (3.51)** |
+
+Against the f32 port the 40-bit one now costs about 0.4 ms per block with 7 chains (lowest and median p50), about 0.06 ms per chain, against about 3.1 ms (0.45 ms per chain) before. The absolute numbers of this scenario are far over 0.8 ms because of the 88 keys on 7 layers (TD-14), not because of this routine.

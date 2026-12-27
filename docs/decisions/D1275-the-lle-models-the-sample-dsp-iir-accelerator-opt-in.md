@@ -1,6 +1,6 @@
 ### D1275. The LLE models the sample DSP's IIR accelerator, opt-in
 
-- **Status:** accepted 2026-12-23.
+- **Status:** accepted 2026-12-23. The default in `lle_engine_run` is changed by [D1768](D1768-lle-piano-through-the-post-stage-by-default.md).
 - **Decided by:** task from the repository owner (an audio comparison for the piano filters).
 - **Context:** The piano rocker filters run on the IIR accelerator of the sample DSP (ADSP-2148x). The LLE did not model it, so the native filter (D1259b) had no audio comparison.
 - **Decision:** `core::periph::IirAccel` implements the registers, chain DMA and transposed direct form II of the ADSP-214xx hardware reference. It is off by default (`NS4_LLE_IIR_ACCEL=1`, `--iir-accel`). With it on, the golden harness reads the filtered pair `DM(0xB2053)` in place of the voice bus `DM(0x9404E)`.

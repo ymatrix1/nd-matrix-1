@@ -1,0 +1,403 @@
+program,mode,rms_change_db,clipped_before,clipped_after
+Bank A/12dB Sweep,default,0.03,0,0
+Bank A/4 Osc Funk Bass,default,0.05,0,0
+Bank A/80s Sci-Fi,default,0.68,0,0
+Bank A/Aeon Pad Whl,default,-0.32,0,0
+Bank A/Believer,default,-0.74,0,0
+Bank A/Boxxx,default,0.01,0,0
+Bank A/Crunch Synth,default,0.28,0,0
+Bank A/Digi Keys Pad,default,-0.04,0,0
+Bank A/Dual Gates,default,-0.72,0,0
+Bank A/Filter Bank Ld,default,-0.24,0,0
+Bank A/Grand Pad,default,0.42,0,0
+Bank A/Horizon Whl,default,-0.40,0,0
+Bank A/Hybrid Str Whl,default,0.68,0,0
+Bank A/Intense Score,default,0.17,0,0
+Bank A/J3 Open Sky,default,0.27,0,0
+Bank A/Leaky Stabs II,default,0.09,0,0
+Bank A/M Lead Pad Split,default,-1.23,0,0
+Bank A/Mega Line Whl,default,-0.30,0,0
+Bank A/Momentum Whl,default,0.03,0,0
+Bank A/NS4 Palette,default,0.15,0,0
+Bank A/Oo Pad Whl,default,3.08,0,0
+Bank A/Phat 3 Osc MiniM,default,0.06,0,0
+Bank A/Pinky Lead,default,-0.01,0,0
+Bank A/Shimmer Upright,default,0.07,0,0
+Bank A/Shoreline Whl,default,0.13,0,0
+Bank A/Sidechain Whl II,default,-0.07,0,0
+Bank A/Silk Pad,default,1.22,0,0
+Bank A/Sine-Saw Plk Whl,default,-2.18,0,0
+Bank A/Smooth Lead,default,0.41,0,0
+Bank A/Soft Padding Whl,default,0.11,0,0
+Bank A/Space Drama II,default,0.28,0,0
+Bank A/The Long Dark Whl,default,-0.00,0,0
+Bank A/Tines Layer,default,0.03,0,0
+Bank B/12 Strings Pad,default,0.83,0,0
+Bank B/Choral Pad,default,-0.25,0,0
+Bank B/Chrome Layer,default,-0.12,0,0
+Bank B/Cinematic Grand,default,-0.05,0,0
+Bank B/Coral Whl,default,0.04,0,0
+Bank B/Dark Matter Mk I,default,0.16,0,0
+Bank B/Detuned Fanfare,default,0.05,0,0
+Bank B/Dyn FM Keys,default,-0.09,0,0
+Bank B/Favorite Video,default,-2.79,0,0
+Bank B/FM Cloud Whl,default,0.70,0,0
+Bank B/Funk Hit Split,default,-0.14,0,0
+Bank B/Gradient Whl,default,-0.08,0,0
+Bank B/Heart Strings II,default,-0.04,0,0
+Bank B/Hybrid Strings 2,default,0.03,0,0
+Bank B/J3 80 Underscore,default,1.07,0,0
+Bank B/Lush 12db Pad,default,-0.21,0,0
+Bank B/Newschool Old J3,default,-0.32,0,0
+Bank B/PWM Pan Pad,default,-0.04,0,0
+Bank B/Replica Lead,default,0.03,0,0
+Bank B/Snappy Syn Brass,default,-0.29,0,0
+Bank B/Sync Pulse Whl,default,-0.06,0,0
+Bank B/Unity Whl,default,-1.21,0,0
+Bank B/Warm Syn Brass,default,-0.08,0,0
+Bank C/Allround Lead,default,0.01,0,0
+Bank C/Andromeda,default,-0.43,0,0
+Bank C/Bounce Clav,default,0.19,0,0
+Bank C/Chord N Melody,default,-0.39,0,0
+Bank C/Clean OB Sawz,default,0.21,0,0
+Bank C/Crackle n Pd Whl,default,-0.01,0,0
+Bank C/Daft Lead,default,4.89,0,0
+Bank C/Dance Lead,default,-0.38,0,0
+Bank C/Digi Heaven,default,0.04,0,0
+Bank C/Distorted Whl II,default,0.14,0,0
+Bank C/Dyn Octave Pad,default,-1.12,0,0
+Bank C/Flautando Pad,default,1.28,0,0
+Bank C/Gravity Pattern,default,0.21,0,0
+Bank C/Gray Pad Whl,default,1.15,0,0
+Bank C/Hangar Choir,default,-1.29,0,0
+Bank C/Ice Pad,default,-0.66,10,0
+Bank C/J3 Warm 80s Brs,default,2.05,0,0
+Bank C/Lush Pluck Whl,default,-1.60,0,0
+Bank C/Lyle Lead J3,default,-0.10,0,0
+Bank C/Melody Pearls,default,0.03,0,0
+Bank C/Night Gaunts Whl,default,-0.67,0,0
+Bank C/OB Fanfare,default,-0.03,0,0
+Bank C/Orchestra Pd Whl,default,0.38,0,0
+Bank C/Paisley Synth,default,-0.00,0,0
+Bank C/Piano Soft Orch,default,-0.00,0,0
+Bank C/Piano Str Pad,default,0.09,0,0
+Bank C/PWM Strings,default,0.01,0,0
+Bank C/Rising Sun,default,0.01,0,0
+Bank C/Santoor Pluck,default,-1.69,0,0
+Bank C/Saw Horn,default,0.37,0,0
+Bank C/Stereo AnaStr II,default,-0.09,0,0
+Bank C/Superior Sequel,default,-0.06,0,0
+Bank C/Sweet Bells,default,0.08,0,0
+Bank C/Syn Flute,default,0.01,0,0
+Bank C/Synth Saga,default,0.16,0,0
+Bank C/TapePiano AT,default,-0.00,0,0
+Bank C/Vintage OB Pad,default,-0.30,0,0
+Bank C/Vista Layer Whl,default,0.90,0,0
+Bank C/Winter Breeze Db,default,1.78,0,0
+Bank D/16th Note Bass,default,-0.28,0,0
+Bank D/70s CP Strings,default,-0.02,0,0
+Bank D/Arctic Choir Whl,default,-2.03,0,0
+Bank D/Big Analog Pluck,default,-0.02,0,0
+Bank D/Broken Chip,default,0.25,0,0
+Bank D/Calling Whl,default,-0.83,0,0
+Bank D/Chip Bass,default,0.18,0,0
+Bank D/Danceflr Peak MW,default,-0.00,0,0
+Bank D/Dramatic Opening,default,0.98,0,0
+Bank D/Glow Chords Whl,default,0.75,0,0
+Bank D/Hera Pad Whl,default,1.04,0,0
+Bank D/HP Splash Whl,default,1.03,0,0
+Bank D/Innocense,default,0.48,0,0
+Bank D/Lush Synth Str,default,1.95,0,0
+Bank D/Marimba Pad Whl,default,-0.07,0,0
+Bank D/Melody Pad,default,0.02,0,0
+Bank D/Memory Glitch,default,0.05,0,0
+Bank D/Mirror Image Pad,default,-4.84,0,0
+Bank D/Phil Pad,default,0.21,0,0
+Bank D/Pno Brass Punch,default,0.02,0,0
+Bank D/PWM and Noise,default,-0.24,0,0
+Bank D/Rich FM Pad Whl,default,-0.22,0,0
+Bank D/Sidechain String,default,1.05,0,0
+Bank D/Soft Vocal,default,0.05,0,0
+Bank D/Space Bass,default,0.00,0,0
+Bank D/Sundae Lead,default,0.03,0,0
+Bank D/Sunrise Mello,default,-0.20,0,0
+Bank D/Super Org Punch,default,1.69,0,0
+Bank D/Sweet EP Pad,default,-0.04,0,0
+Bank D/Trumpet Synth,default,-0.29,0,0
+Bank D/Upright Bass,default,0.02,0,0
+Bank E/24 Frames J3,default,0.27,0,0
+Bank E/Americana II,default,-0.07,0,0
+Bank E/B3 Synth Layer,default,-0.60,0,0
+Bank E/Big Band Saws,default,0.26,0,0
+Bank E/Big Felt Pad Whl,default,-0.43,0,0
+Bank E/Big White Scape,default,1.36,0,0
+Bank E/Breath Pad,default,0.01,0,0
+Bank E/Calm Before Whl,default,0.62,0,0
+Bank E/Church Layer 1,default,1.13,0,0
+Bank E/Cinema Rise,default,-0.14,0,0
+Bank E/Classic Syn Bass,default,0.05,0,0
+Bank E/Gospel 1993,default,0.05,0,0
+Bank E/Helium Whl,default,-0.05,0,0
+Bank E/Hybrid Knock EP,default,0.03,0,0
+Bank E/J3 E Pno Pad,default,0.41,5,7
+Bank E/J3 Soul Lead,default,1.93,0,0
+Bank E/J3 Split Special,default,-0.94,0,0
+Bank E/J3 Super Sawz,default,-0.00,0,0
+Bank E/Modern Descender,default,-0.51,0,0
+Bank E/Pillow Fight,default,1.36,0,0
+Bank E/PineScape Synth,default,-5.02,0,0
+Bank E/Short Chords,default,9.65,0,0
+Bank E/Simple Tune,default,0.04,0,0
+Bank E/Sine Rain Pad,default,0.40,0,0
+Bank E/Slow Octaves,default,-0.00,0,0
+Bank E/Square Shape Pad,default,-0.59,0,0
+Bank E/Statement Syn Bs,default,1.93,0,0
+Bank E/Steam Piano,default,0.07,0,0
+Bank E/Sub Surface,default,0.91,0,0
+Bank E/Swell Saws,default,-0.72,0,0
+Bank E/Topliner,default,0.42,0,0
+Bank E/Wet Funk Syn Bs,default,0.88,0,0
+Bank E/Widthh,default,0.91,0,0
+Bank E/Worn Out Poly,default,-0.06,0,0
+Bank F/5th Poly Arp,default,-0.36,0,0
+Bank F/Aerial Gaze,default,-0.00,0,0
+Bank F/Analog Creature,default,0.59,0,0
+Bank F/Atmos Lead Whl,default,0.13,0,0
+Bank F/B3 Meditation II,default,0.56,0,0
+Bank F/Bell Pad,default,0.09,0,0
+Bank F/Bell Strings,default,0.24,0,0
+Bank F/Big Synth Whl,default,0.30,0,0
+Bank F/Cassette Pad AT,default,-0.16,0,0
+Bank F/Chop Sync Whl,default,0.00,0,0
+Bank F/Circus Box,default,-0.38,0,0
+Bank F/Dreamy Syn Tines,default,0.24,0,0
+Bank F/Dynamic Trumpet,default,1.58,0,0
+Bank F/Eddie OB,default,-0.00,0,0
+Bank F/EP Steps,default,-0.00,0,0
+Bank F/Fat Wheel,default,-0.55,0,0
+Bank F/FM Harpies,default,-0.16,0,0
+Bank F/FM Keys Pad Whl,default,-0.00,0,0
+Bank F/Forever Split,default,0.51,0,0
+Bank F/Fresh Air Keys,default,0.67,0,0
+Bank F/Gravity Whl,default,-0.14,0,0
+Bank F/Hip split,default,-0.09,0,0
+Bank F/Moving Chords,default,-0.38,0,0
+Bank F/Ostinato Whl,default,-0.69,0,0
+Bank F/Patch Fields,default,-0.84,0,0
+Bank F/Plucked EP,default,0.07,0,0
+Bank F/Resonant Peaks,default,0.27,0,0
+Bank F/Rudiments,default,-0.28,0,0
+Bank F/ScissorSplit Whl,default,0.96,0,0
+Bank F/Scream Lead AT,default,-0.01,0,0
+Bank F/Shiny Synth Keys,default,0.14,0,0
+Bank F/Silent Upright,default,0.00,0,0
+Bank F/Slow Motion Pad,default,-0.20,0,0
+Bank F/Strings and Saws,default,-0.00,0,0
+Bank F/Synth Engine,default,0.98,0,0
+Bank F/Synth Orchestra,default,1.50,0,0
+Bank F/Time Warp Saw,default,1.35,0,0
+Bank F/Unclocked Pad,default,-14.41,17,0
+Bank F/Vintage Strings,default,0.02,0,0
+Bank F/Wooden Queen,default,0.22,0,0
+Bank F/ZigZag Arp J3,default,1.28,0,0
+Bank A/12dB Sweep,firmware,0.03,0,0
+Bank A/4 Osc Funk Bass,firmware,0.05,0,0
+Bank A/80s Sci-Fi,firmware,0.68,0,0
+Bank A/Aeon Pad Whl,firmware,-0.32,0,0
+Bank A/Believer,firmware,-0.74,0,0
+Bank A/Boxxx,firmware,0.01,0,0
+Bank A/Crunch Synth,firmware,0.28,0,0
+Bank A/Digi Keys Pad,firmware,-0.04,0,0
+Bank A/Dual Gates,firmware,-0.72,0,0
+Bank A/Filter Bank Ld,firmware,-0.24,0,0
+Bank A/Grand Pad,firmware,0.42,0,0
+Bank A/Horizon Whl,firmware,-0.40,0,0
+Bank A/Hybrid Str Whl,firmware,0.68,0,0
+Bank A/Intense Score,firmware,0.17,0,0
+Bank A/J3 Open Sky,firmware,0.27,0,0
+Bank A/Leaky Stabs II,firmware,0.09,0,0
+Bank A/M Lead Pad Split,firmware,-1.23,0,0
+Bank A/Mega Line Whl,firmware,-0.30,0,0
+Bank A/Momentum Whl,firmware,0.03,0,0
+Bank A/NS4 Palette,firmware,0.16,0,0
+Bank A/Oo Pad Whl,firmware,3.08,0,0
+Bank A/Phat 3 Osc MiniM,firmware,0.06,0,0
+Bank A/Pinky Lead,firmware,-0.01,0,0
+Bank A/Shimmer Upright,firmware,0.07,0,0
+Bank A/Shoreline Whl,firmware,0.13,0,0
+Bank A/Sidechain Whl II,firmware,-0.07,0,0
+Bank A/Silk Pad,firmware,1.22,0,0
+Bank A/Sine-Saw Plk Whl,firmware,-2.18,0,0
+Bank A/Smooth Lead,firmware,0.41,0,0
+Bank A/Soft Padding Whl,firmware,0.11,0,0
+Bank A/Space Drama II,firmware,0.28,0,0
+Bank A/The Long Dark Whl,firmware,-0.00,0,0
+Bank A/Tines Layer,firmware,0.03,0,0
+Bank B/12 Strings Pad,firmware,0.83,0,0
+Bank B/Choral Pad,firmware,-0.25,0,0
+Bank B/Chrome Layer,firmware,-0.12,0,0
+Bank B/Cinematic Grand,firmware,-0.05,0,0
+Bank B/Coral Whl,firmware,0.04,0,0
+Bank B/Dark Matter Mk I,firmware,0.16,0,0
+Bank B/Detuned Fanfare,firmware,0.05,0,0
+Bank B/Dyn FM Keys,firmware,-0.09,0,0
+Bank B/Favorite Video,firmware,-2.79,0,0
+Bank B/FM Cloud Whl,firmware,0.70,0,0
+Bank B/Funk Hit Split,firmware,-0.14,0,0
+Bank B/Gradient Whl,firmware,-0.08,0,0
+Bank B/Heart Strings II,firmware,-0.04,0,0
+Bank B/Hybrid Strings 2,firmware,0.03,0,0
+Bank B/J3 80 Underscore,firmware,1.07,0,0
+Bank B/Lush 12db Pad,firmware,-0.21,0,0
+Bank B/Newschool Old J3,firmware,-0.32,0,0
+Bank B/PWM Pan Pad,firmware,-0.04,0,0
+Bank B/Replica Lead,firmware,0.03,0,0
+Bank B/Snappy Syn Brass,firmware,-0.29,0,0
+Bank B/Sync Pulse Whl,firmware,-0.06,0,0
+Bank B/Unity Whl,firmware,-1.21,0,0
+Bank B/Warm Syn Brass,firmware,-0.08,0,0
+Bank C/Allround Lead,firmware,0.01,0,0
+Bank C/Andromeda,firmware,-0.43,0,0
+Bank C/Bounce Clav,firmware,0.19,0,0
+Bank C/Chord N Melody,firmware,-0.39,0,0
+Bank C/Clean OB Sawz,firmware,0.21,0,0
+Bank C/Crackle n Pd Whl,firmware,-0.01,0,0
+Bank C/Daft Lead,firmware,4.89,0,0
+Bank C/Dance Lead,firmware,-0.38,0,0
+Bank C/Digi Heaven,firmware,0.04,0,0
+Bank C/Distorted Whl II,firmware,0.14,0,0
+Bank C/Dyn Octave Pad,firmware,-1.12,0,0
+Bank C/Flautando Pad,firmware,1.28,0,0
+Bank C/Gravity Pattern,firmware,0.21,0,0
+Bank C/Gray Pad Whl,firmware,1.15,0,0
+Bank C/Hangar Choir,firmware,-1.29,0,0
+Bank C/Ice Pad,firmware,-0.66,10,0
+Bank C/J3 Warm 80s Brs,firmware,2.05,0,0
+Bank C/Lush Pluck Whl,firmware,-1.60,0,0
+Bank C/Lyle Lead J3,firmware,-0.10,0,0
+Bank C/Melody Pearls,firmware,0.03,0,0
+Bank C/Night Gaunts Whl,firmware,-0.67,0,0
+Bank C/OB Fanfare,firmware,-0.03,0,0
+Bank C/Orchestra Pd Whl,firmware,0.38,0,0
+Bank C/Paisley Synth,firmware,-0.00,0,0
+Bank C/Piano Soft Orch,firmware,-0.00,0,0
+Bank C/Piano Str Pad,firmware,0.09,0,0
+Bank C/PWM Strings,firmware,0.01,0,0
+Bank C/Rising Sun,firmware,0.01,0,0
+Bank C/Santoor Pluck,firmware,-1.69,0,0
+Bank C/Saw Horn,firmware,0.37,0,0
+Bank C/Stereo AnaStr II,firmware,-0.09,0,0
+Bank C/Superior Sequel,firmware,-0.06,0,0
+Bank C/Sweet Bells,firmware,0.08,0,0
+Bank C/Syn Flute,firmware,0.01,0,0
+Bank C/Synth Saga,firmware,0.16,0,0
+Bank C/TapePiano AT,firmware,-0.00,0,0
+Bank C/Vintage OB Pad,firmware,-0.30,0,0
+Bank C/Vista Layer Whl,firmware,0.90,0,0
+Bank C/Winter Breeze Db,firmware,1.78,0,0
+Bank D/16th Note Bass,firmware,-0.28,0,0
+Bank D/70s CP Strings,firmware,-0.02,0,0
+Bank D/Arctic Choir Whl,firmware,-2.03,0,0
+Bank D/Big Analog Pluck,firmware,-0.02,0,0
+Bank D/Broken Chip,firmware,0.25,0,0
+Bank D/Calling Whl,firmware,-0.83,0,0
+Bank D/Chip Bass,firmware,0.18,0,0
+Bank D/Danceflr Peak MW,firmware,-0.00,0,0
+Bank D/Dramatic Opening,firmware,0.98,0,0
+Bank D/Glow Chords Whl,firmware,0.75,0,0
+Bank D/Hera Pad Whl,firmware,1.04,0,0
+Bank D/HP Splash Whl,firmware,1.03,0,0
+Bank D/Innocense,firmware,0.48,0,0
+Bank D/Lush Synth Str,firmware,1.95,0,0
+Bank D/Marimba Pad Whl,firmware,-0.07,0,0
+Bank D/Melody Pad,firmware,0.02,0,0
+Bank D/Memory Glitch,firmware,0.05,0,0
+Bank D/Mirror Image Pad,firmware,-4.84,0,0
+Bank D/Phil Pad,firmware,0.21,0,0
+Bank D/Pno Brass Punch,firmware,0.02,0,0
+Bank D/PWM and Noise,firmware,-0.24,0,0
+Bank D/Rich FM Pad Whl,firmware,-0.22,0,0
+Bank D/Sidechain String,firmware,1.05,0,0
+Bank D/Soft Vocal,firmware,0.05,0,0
+Bank D/Space Bass,firmware,0.00,0,0
+Bank D/Sundae Lead,firmware,0.03,0,0
+Bank D/Sunrise Mello,firmware,-0.20,0,0
+Bank D/Super Org Punch,firmware,1.69,0,0
+Bank D/Sweet EP Pad,firmware,-0.04,0,0
+Bank D/Trumpet Synth,firmware,-0.29,0,0
+Bank D/Upright Bass,firmware,0.02,0,0
+Bank E/24 Frames J3,firmware,0.27,0,0
+Bank E/Americana II,firmware,-0.07,0,0
+Bank E/B3 Synth Layer,firmware,-0.14,0,0
+Bank E/Big Band Saws,firmware,0.26,0,0
+Bank E/Big Felt Pad Whl,firmware,-0.43,0,0
+Bank E/Big White Scape,firmware,1.36,0,0
+Bank E/Breath Pad,firmware,0.01,0,0
+Bank E/Calm Before Whl,firmware,0.62,0,0
+Bank E/Church Layer 1,firmware,0.62,0,0
+Bank E/Cinema Rise,firmware,-0.14,0,0
+Bank E/Classic Syn Bass,firmware,0.05,0,0
+Bank E/Gospel 1993,firmware,0.05,0,0
+Bank E/Helium Whl,firmware,-0.05,0,0
+Bank E/Hybrid Knock EP,firmware,0.03,0,0
+Bank E/J3 E Pno Pad,firmware,0.41,5,7
+Bank E/J3 Soul Lead,firmware,1.93,0,0
+Bank E/J3 Split Special,firmware,-0.94,0,0
+Bank E/J3 Super Sawz,firmware,-0.00,0,0
+Bank E/Modern Descender,firmware,-0.51,0,0
+Bank E/Pillow Fight,firmware,1.36,0,0
+Bank E/PineScape Synth,firmware,-5.02,0,0
+Bank E/Short Chords,firmware,9.65,0,0
+Bank E/Simple Tune,firmware,0.04,0,0
+Bank E/Sine Rain Pad,firmware,0.40,0,0
+Bank E/Slow Octaves,firmware,-0.00,0,0
+Bank E/Square Shape Pad,firmware,-0.59,0,0
+Bank E/Statement Syn Bs,firmware,1.93,0,0
+Bank E/Steam Piano,firmware,0.07,0,0
+Bank E/Sub Surface,firmware,0.91,0,0
+Bank E/Swell Saws,firmware,-0.72,0,0
+Bank E/Topliner,firmware,0.42,0,0
+Bank E/Wet Funk Syn Bs,firmware,0.88,0,0
+Bank E/Widthh,firmware,0.91,0,0
+Bank E/Worn Out Poly,firmware,-0.06,0,0
+Bank F/5th Poly Arp,firmware,-0.36,0,0
+Bank F/Aerial Gaze,firmware,-0.00,0,0
+Bank F/Analog Creature,firmware,0.59,0,0
+Bank F/Atmos Lead Whl,firmware,0.13,0,0
+Bank F/B3 Meditation II,firmware,0.21,0,0
+Bank F/Bell Pad,firmware,0.09,0,0
+Bank F/Bell Strings,firmware,0.24,0,0
+Bank F/Big Synth Whl,firmware,0.30,0,0
+Bank F/Cassette Pad AT,firmware,-0.16,0,0
+Bank F/Chop Sync Whl,firmware,0.00,0,0
+Bank F/Circus Box,firmware,-0.38,0,0
+Bank F/Dreamy Syn Tines,firmware,0.24,0,0
+Bank F/Dynamic Trumpet,firmware,1.58,0,0
+Bank F/Eddie OB,firmware,-0.00,0,0
+Bank F/EP Steps,firmware,-0.00,0,0
+Bank F/Fat Wheel,firmware,-0.55,0,0
+Bank F/FM Harpies,firmware,-0.16,0,0
+Bank F/FM Keys Pad Whl,firmware,-0.00,0,0
+Bank F/Forever Split,firmware,0.51,0,0
+Bank F/Fresh Air Keys,firmware,0.67,0,0
+Bank F/Gravity Whl,firmware,-0.14,0,0
+Bank F/Hip split,firmware,-0.09,0,0
+Bank F/Moving Chords,firmware,-0.38,0,0
+Bank F/Ostinato Whl,firmware,-0.69,0,0
+Bank F/Patch Fields,firmware,-0.84,0,0
+Bank F/Plucked EP,firmware,0.07,0,0
+Bank F/Resonant Peaks,firmware,0.27,0,0
+Bank F/Rudiments,firmware,-0.28,0,0
+Bank F/ScissorSplit Whl,firmware,0.96,0,0
+Bank F/Scream Lead AT,firmware,-0.01,0,0
+Bank F/Shiny Synth Keys,firmware,0.14,0,0
+Bank F/Silent Upright,firmware,0.00,0,0
+Bank F/Slow Motion Pad,firmware,-0.20,0,0
+Bank F/Strings and Saws,firmware,-0.00,0,0
+Bank F/Synth Engine,firmware,0.98,0,0
+Bank F/Synth Orchestra,firmware,1.50,0,0
+Bank F/Time Warp Saw,firmware,1.35,0,0
+Bank F/Unclocked Pad,firmware,-14.41,17,0
+Bank F/Vintage Strings,firmware,0.02,0,0
+Bank F/Wooden Queen,firmware,0.22,0,0
+Bank F/ZigZag Arp J3,firmware,1.28,0,0

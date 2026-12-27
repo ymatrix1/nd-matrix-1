@@ -31,14 +31,27 @@ const BYTES: usize = KEYS * HARMONICS * 4;
 pub(super) const UNIT: f32 = 127.0 / 524_288.0;
 
 /// Words of the window `DM 0x95241 +` that a percussion key-down writes.
-///
-/// ASSUMED (kept as the engine's rule): a partial sounds only when `key - 24 [+ 7]` is in range.
-/// The ARM does not do this: a rerun of `tools/arm_organ_perc.py --settle 300` over keys 21..=108
-/// (OS v1.66) writes a window word for every key and both harmonics, at that index folded by
-/// octaves into the window (`b3_key_alloc::fold` does the same and equals the ARM). Keys below
-/// 24, above 102 (2nd) and above 95 (3rd) are therefore silent here although the ARM sounds them;
-/// changing it changes the default sound and is left to a decision.
 const WINDOW: std::ops::RangeInclusive<i32> = 0..=78;
+
+/// Window word of the percussion partial of `key` (the transposed key): `key - 24`, a fifth
+/// higher for the 3rd harmonic, folded by octaves into the window. With `top_fold` off a word
+/// outside the window is none (the partial is silent).
+///
+/// VERIFIED: keys 21..=108, both harmonics, write this word on the ARM
+/// (`tools/arm_organ_perc.py --settle 300`, OS v1.66; `tests::every_key_writes_the_word_the_arm_writes`).
+/// ASSUMED: the same rule below key 21 and above key 108; the silent rule of `top_fold` off.
+pub(super) fn ring_word(key: i32, third: bool, top_fold: bool) -> Option<usize> {
+    let mut k = key - 24 + if third { 7 } else { 0 };
+    if top_fold {
+        while k < *WINDOW.start() {
+            k += 12;
+        }
+        while k > *WINDOW.end() {
+            k -= 12;
+        }
+    }
+    WINDOW.contains(&k).then_some(k as usize)
+}
 
 /// `bank0_CODE` byte offsets of the table for OS v1.66 and v1.68.
 ///
@@ -108,12 +121,11 @@ impl B3PercWeights {
         Self::from_code(&dsp_image::bank0_code(path)?)
     }
 
-    /// Weight of the percussion partial of `key` (clamped to 0..=127); 0 where the ARM writes no
-    /// window word.
+    /// Weight of the percussion partial of `key` (clamped to 0..=127); 0 where no window word
+    /// takes it ([`ring_word`]).
     #[inline]
-    pub(super) fn weight(&self, key: i32, third: bool) -> f32 {
-        let window = key - 24 + if third { 7 } else { 0 };
-        if !WINDOW.contains(&window) {
+    pub(super) fn weight(&self, key: i32, third: bool, top_fold: bool) -> f32 {
+        if ring_word(key, third, top_fold).is_none() {
             return 0.0;
         }
         let k = key.clamp(0, KEYS as i32 - 1) as usize;
@@ -181,8 +193,8 @@ mod tests {
     #[test]
     fn weight_reads_key_by_harmonic_inside_the_window() {
         let t = flat(100, 50);
-        assert_eq!(t.weight(60, false), 100.0 * UNIT);
-        assert_eq!(t.weight(60, true), 50.0 * UNIT);
+        assert_eq!(t.weight(60, false, true), 100.0 * UNIT);
+        assert_eq!(t.weight(60, true, true), 50.0 * UNIT);
         for (key, second, third) in [
             (16, false, false),
             (17, false, true),
@@ -195,9 +207,52 @@ mod tests {
             (-30, false, false),
             (300, false, false),
         ] {
-            assert_eq!(t.weight(key, false) > 0.0, second, "2nd {key}");
-            assert_eq!(t.weight(key, true) > 0.0, third, "3rd {key}");
+            assert_eq!(t.weight(key, false, false) > 0.0, second, "2nd {key}");
+            assert!(t.weight(key, false, true) > 0.0, "2nd {key}");
+            assert_eq!(t.weight(key, true, false) > 0.0, third, "3rd {key}");
+            assert!(t.weight(key, true, true) > 0.0, "3rd {key}");
         }
+    }
+
+    /// The ARM's key-down of every key 21..=108, both harmonics (positions in
+    /// `organ-percussion-keys*.csv`, the words hashed): the code writes the same word of the
+    /// window with the same weight. The earlier rule misses the keys outside the window.
+    #[test]
+    fn every_key_writes_the_word_the_arm_writes() {
+        let csvs = [
+            include_str!("../../../../docs/research/data/organ-percussion-keys-compact.csv"),
+            include_str!("../../../../docs/research/data/organ-percussion-keys-3rd.csv"),
+        ];
+        let mut silent_before = 0;
+        for (third, csv) in [false, true].into_iter().zip(csvs) {
+            let mut seen = 0;
+            for line in csv.lines().skip(1) {
+                let f: Vec<&str> = line.split(',').collect();
+                let key: i32 = f[0].parse().unwrap();
+                let word = usize::from_str_radix(&f[1][2..], 16).unwrap() - 0x9_5241;
+                assert_eq!(ring_word(key, third, true), Some(word), "{key} {third}");
+                silent_before += usize::from(ring_word(key, third, false).is_none());
+                seen += 1;
+            }
+            assert_eq!(seen, 88);
+        }
+        assert_eq!(silent_before, 22);
+    }
+
+    /// The weight words of those key-downs, hashed (key order, 2nd then 3rd). Needs the OS update
+    /// file.
+    #[test]
+    fn every_key_sends_the_weight_the_arm_sends() {
+        let Some(code) = crate::organ::b3_bass_fw::real_bank0() else {
+            return;
+        };
+        let t = B3PercWeights::from_code(&code).unwrap();
+        let bytes: Vec<u8> = [false, true]
+            .into_iter()
+            .flat_map(|third| (21..=108).map(move |k| (k, third)))
+            .flat_map(|(k, third)| t.weight(k, third, true).to_bits().to_le_bytes())
+            .collect();
+        assert_eq!(fnv1a64(&bytes), 0xb9ed_5361_d4cc_a02c);
     }
 
     #[test]
@@ -254,8 +309,8 @@ mod tests {
         let t = || Some(flat(40, 80));
         let ratio = partial(t(), 60, true) / partial(t(), 60, false);
         assert!(ratio > 1.0, "{ratio}");
-        // no window word: silent with the table, the 4' column sounds without it
-        assert_eq!(partial(Some(flat(200, 200)), 108, false), 0.0);
+        // past the window: the partial sounds folded, the 4' column sounds without the table
+        assert!(partial(Some(flat(200, 200)), 108, false) > 0.0);
         assert!(partial(None, 108, false) > 0.0);
     }
 
@@ -285,7 +340,7 @@ mod tests {
                 let from = if third { key } else { key.clamp(24, 102) };
                 let value = t.values[from as usize * HARMONICS + usize::from(third)];
                 let weight = if written.contains(&key) {
-                    t.weight(key, third)
+                    t.weight(key, third, true)
                 } else {
                     0.0
                 };

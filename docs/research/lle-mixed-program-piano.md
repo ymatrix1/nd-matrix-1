@@ -6,6 +6,8 @@
 
 Tags per `.agents/rules/provenance-in-code.md`. No default changed and no engine code touched.
 
+**Superseded 2026-12-26** ([lle-piano-post-stage](lle-piano-post-stage.md), D1768): nothing has to re-open the gates, and `--smp-gates`, `--mixed-piano` and `--piano-post-stage` are removed. The commands below need the older tree.
+
 ## 1. Cause
 
 | # | Finding | Tag |

@@ -32,7 +32,7 @@ Per call (4 frames on synth units, 2 on piano and organ units, `c[-0xB]`):
 | shaper | `v = clip(g2 C(clip(g1 y, c[-0x15])), 3)` |
 | mix | `out = x + m (v - x)` |
 
-- `A`, `B`, `C` are word for word the tables of the amp drive stage already in `fw_drive_tables.rs` (129, 129 and 1025 words; compared with the image).
+- `A`, `B`, `C` are word for word the tables of the amp drive stage of `fx/drive_image.rs` (read from the OS update file since bean `ns4-u8o2`) (129, 129 and 1025 words; compared with the image).
 - `128`, `16`, `8`, `3.0` and the block count are ARM boot writes (`boot_log.jsonl`), not image words.
 - At `s = 0` the mix is 0: the output is the input bit for bit.
 

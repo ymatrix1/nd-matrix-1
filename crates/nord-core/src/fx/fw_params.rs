@@ -295,12 +295,6 @@ mod tests {
     }
 
     #[test]
-    fn the_limiter_threshold_is_the_image_word() {
-        let want = super::fx_verified_words::word("cmp_limiter_threshold");
-        assert_eq!(CMP_LIMITER_THRESHOLD.to_bits(), want);
-    }
-
-    #[test]
     fn the_slow_words_are_the_image_words() {
         let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
             nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
@@ -311,5 +305,11 @@ mod tests {
         let at = |a: usize| u32::from_le_bytes(code[a..a + 4].try_into().unwrap());
         assert_eq!(at(0x1_2788), map::CMP_ATTACK[0].to_bits());
         assert_eq!(at(0x1_278C), map::CMP_RELEASE[0].to_bits());
+    }
+
+    #[test]
+    fn the_limiter_threshold_is_the_image_word() {
+        let want = super::fx_verified_words::word("cmp_limiter_threshold");
+        assert_eq!(CMP_LIMITER_THRESHOLD.to_bits(), want);
     }
 }

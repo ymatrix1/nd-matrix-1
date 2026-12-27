@@ -131,9 +131,11 @@ Bridge tests:
 | `tests/lle_bridge.rs` `requested_without_an_engine_...`, `an_active_bridge_does_not_change_the_audio_...` | same hash with the bridge unavailable or active; script offsets `[0, 37, 90, 5, 20, 20, 1, 50, 127, 0]` reach the backend in order |
 | `tests/lle_bridge.rs` `a_flooded_ring_...`, `process_with_an_active_bridge_...allocates_nothing` | 64 events into 4 slots: 60 counted, `process()` returns; 300 blocks with an attached backend and telemetry polling make 0 allocator calls |
 
+Key events can instead take the keybed's own path (PRU1 scan and ARM velocity law): [arm0-runtime](arm0-runtime.md) "Keybed", off by default.
+
 ## ARM input timing (`nord-lle/src/keybed.rs`, D271, proposed)
 
-`input::apply` hands MIDI-class events to `ArmHost::midi`. UART2 is a **MIDI-rate UART with a full MIDI parser** (divisor 456, 8N1; no keybed route was found, [keybed-link](../research/keybed-link.md)), not the keybed link. `InputMode` selects how the bytes reach it; `PacedHost<A: ArmHost>` wraps any host and forwards everything but `midi` / `tick`.
+`input::apply` hands MIDI-class events to `ArmHost::midi`. UART2 is a **MIDI-rate UART with a full MIDI parser** (divisor 456, 8N1, [keybed-link](../research/keybed-link.md)), not the keybed link ([keybed-pru1](../research/keybed-pru1.md)). `InputMode` selects how the bytes reach it; `PacedHost<A: ArmHost>` wraps any host and forwards everything but `midi` / `tick`.
 
 | Mode | Behaviour | Flag |
 |---|---|---|

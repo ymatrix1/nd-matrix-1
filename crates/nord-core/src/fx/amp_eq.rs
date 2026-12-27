@@ -8,7 +8,7 @@ impl LayerFxChain {
     /// returns whether it did (the caller then skips the engine drive and cabinet).
     fn process_fw_amp(&mut self, l: &mut f32, r: &mut f32) -> bool {
         let kind = fw_amp_types::type_for(self.amp_cabinet, self.amp_variation);
-        let (Some(kind), true) = (kind, self.firmware_fx.amp) else {
+        let (Some(kind), Some(tables), true) = (kind, self.amp_tables, self.firmware_fx.amp) else {
             self.fw_amp = None;
             return false;
         };
@@ -16,7 +16,7 @@ impl LayerFxChain {
         let cab = self.synth_cab_taps(kind);
         match &mut self.fw_amp {
             Some(st) if st.matches(kind, cab) => st.set_drive(drive_ui),
-            slot => *slot = fw_amp_stage::FwAmpStage::with_cabinet(kind, drive_ui, cab),
+            slot => *slot = fw_amp_stage::FwAmpStage::with_cabinet(kind, drive_ui, cab, tables),
         }
         match &mut self.fw_amp {
             Some(st) => {
@@ -42,13 +42,17 @@ impl LayerFxChain {
         // voicing below for the amps whose type switch installs drive stage words.
         let fw_amp = self.process_fw_amp(&mut l, &mut r);
 
+        // Without the OS update file: the level matched stand-in for the drive stage and the
+        // cabinet (D1371).
+        let fallback = self.process_amp_fallback(&mut l, &mut r);
+
         // Soft-clipping tube drive
         let to_rotary_bypass =
             self.firmware_fx.to_rotary_no_drive && self.amp_cabinet == AmpCabinet::ToRotary;
         // Opt-in `clean_drive`: the firmware's own drive for these amp types runs after the EQ
-        // (`process_fw_tone` below).
-        let clean_drive = self.clean_drive_active();
-        if !fw_amp && !to_rotary_bypass && !clean_drive && self.drive_amount > 0.001 {
+        // (`process_fw_tone` below, with or without the file).
+        let clean_drive = self.clean_drive_wanted();
+        if !fw_amp && !fallback && !to_rotary_bypass && !clean_drive && self.drive_amount > 0.001 {
             let drv = 1.0 + 4.0 * self.drive_amount.clamp(0.0, 1.0);
             l = (drv * l).tanh();
             r = (drv * r).tanh();
@@ -62,7 +66,7 @@ impl LayerFxChain {
         // see docs/research/hardware-audio-reference-fx.md).
         // Optional firmware path: the two cascaded biquad sets of the ARM Amp type switch replace the
         // RBJ voicing for the modes `fw_coeffs::amp_fw_case_for` maps (default off, output unchanged).
-        let fw = if self.amp_fw_coeffs && !fw_amp {
+        let fw = if self.amp_fw_coeffs && !fw_amp && !fallback {
             amp_fw_case_for(self.amp_cabinet, self.amp_variation).and_then(amp_fw_sets)
         } else {
             None
@@ -77,6 +81,7 @@ impl LayerFxChain {
         }
         let cab = fw.is_none()
             && !fw_amp
+            && !fallback
             && matches!(
                 self.amp_cabinet,
                 AmpCabinet::Small | AmpCabinet::Jc | AmpCabinet::Twin

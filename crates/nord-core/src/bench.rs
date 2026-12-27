@@ -8,7 +8,9 @@
 //! optimisation left the sound bit-identical. Timing is wall clock and therefore machine
 //! dependent; only the hash is deterministic.
 
-use crate::bench_fw_mod2::{fw_mod2_engine, RAW_CHORUS, RAW_SPIN};
+use crate::bench_fw_mod2::{
+    fw_chorus_ext40_engine, fw_mod2_engine, RAW_CHORUS, RAW_CHORUS_VAR, RAW_SPIN,
+};
 use crate::bench_organ_fw::{
     organ_b3_fw_engine, organ_b3_vibrato_engine, organ_bass_off_engine, organ_fw_engine, B3Path,
 };
@@ -55,6 +57,10 @@ pub enum Scenario {
     Release,
     /// `worst` with the firmware Mod 2 chorus (raw type 4) on every chain (D163).
     FwChorus,
+    /// `worst` with the firmware Mod 2 `CHOR` variation (raw type 5) on every chain.
+    FwChorusVar,
+    /// [`Self::FwChorusVar`] on the 40 bit register port (`--chorus-ext40`, D365).
+    FwChorusExt40,
     /// `worst` with the firmware Mod 2 SPIN (raw type 10) on every chain (D163).
     FwSpin,
     /// `typical` with the firmware B3 Bass organ stage on Organ A (D71, TD-15).
@@ -88,6 +94,8 @@ impl Scenario {
             Self::Idle => "idle",
             Self::Release => "release",
             Self::FwChorus => "worst-fw-chorus",
+            Self::FwChorusVar => "worst-fw-chorus-var",
+            Self::FwChorusExt40 => "worst-fw-chorus-exact",
             Self::FwSpin => "worst-fw-spin",
             Self::OrganBass => "organ-bass",
             Self::OrganBassFast => "organ-bass-fast",
@@ -110,6 +118,8 @@ impl Scenario {
             Self::Idle,
             Self::Release,
             Self::FwChorus,
+            Self::FwChorusVar,
+            Self::FwChorusExt40,
             Self::FwSpin,
             Self::OrganBass,
             Self::OrganBassFast,
@@ -138,6 +148,8 @@ impl Scenario {
             Self::Idle => worst_case_engine(sample_rate),
             Self::Release => released_engine(sample_rate),
             Self::FwChorus => fw_mod2_engine(sample_rate, RAW_CHORUS, Mod2Type::Chorus),
+            Self::FwChorusVar => fw_mod2_engine(sample_rate, RAW_CHORUS_VAR, Mod2Type::Chorus),
+            Self::FwChorusExt40 => fw_chorus_ext40_engine(sample_rate),
             Self::FwSpin => fw_mod2_engine(sample_rate, RAW_SPIN, Mod2Type::Spin),
             Self::OrganBass => organ_fw_engine(sample_rate, true, true),
             Self::OrganBassFast => organ_fw_engine(sample_rate, true, false),
@@ -560,6 +572,8 @@ mod tests {
             Scenario::Typical,
             Scenario::Idle,
             Scenario::FwChorus,
+            Scenario::FwChorusVar,
+            Scenario::FwChorusExt40,
             Scenario::FwSpin,
             Scenario::OrganBass,
             Scenario::OrganBassFast,

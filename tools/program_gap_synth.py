@@ -1,7 +1,7 @@
 """Synth rules of the feature gap census (`program_gaps.py`).
 
 Context: `s` (the layer block), `loaded` (its sample loaded), `sustain` (its SUSTPED bit),
-`hold` (program KB Hold on this layer), `pstick` (program stick routing or range differs).
+`pstick` (program stick routing or range differs).
 `ref` paths are under `crates/nord-core/src/` or `docs/`.
 """
 
@@ -144,9 +144,9 @@ SYNTH_RULES = (
     ),
     _rule(
         "synth.envelope.attack", A,
-        "Amp envelope (every synth layer): no velocity on the attack",
-        "docs/decisions/D1380",
-        lambda s: True, "synth_fw_adr_law",
+        "Amp envelope on a sample or FM layer: not compared with the full machine",
+        "docs/research/synth-amp-env-lle.md",
+        lambda s: mode(s, "Sample", "Fm"),
     ),
     _rule(
         "synth.osc_env.pitch_sample", N, "Osc envelope to pitch on a sample layer: no effect",
@@ -155,12 +155,8 @@ SYNTH_RULES = (
     ),
     # LFO and vibrato
     _rule(
-        "synth.lfo.shape", A, "LFO: analytic shapes, one free phase per layer, stand-in S&H",
-        "synth/render.rs", lfo, "synth_fw_lfo_gen",
-    ),
-    _rule(
-        "synth.lfo.clock", N, "LFO Master Clock sync: ignored on load", "synth_params.rs",
-        lambda s: s["lfo_mst_clk"] and lfo(s), "synth_fw_lfo_gen",
+        "synth.lfo.smoother", A, "LFO: firmware generator, smoother rate assumed",
+        "docs/decisions/D1678a", lfo,
     ),
     # Performance and pan
     _rule(
@@ -170,10 +166,6 @@ SYNTH_RULES = (
     _rule(
         "synth.filter.drive_off", A, "Filter drive with the filter off: ignored", "synth/render.rs",
         lambda s: not s["filter_on"] and s["filter_drive"] > 0, "synth_drive_filter_off",
-    ),
-    Rule(
-        "synth.kb_hold", N, "Program KB Hold: ignored", "engine/program_perf.rs",
-        lambda c: bool(c.get("hold")), "program_performance",
     ),
     Rule(
         "synth.pstick", N, "Program pitch stick off or bend range other than 2: ignored",

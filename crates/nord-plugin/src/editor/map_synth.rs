@@ -215,9 +215,13 @@ pub(super) fn map_synth(e: &SynthEdit, out: &mut Vec<W>) {
         P::OscEnvAttack(s) => per_layer(out, "syntht_osc_env_attack", s),
         P::OscEnvDecay(s) => per_layer(out, "syntht_osc_env_decay", s),
         P::Detune(d) => per_layer(out, "syntht_detune", d),
+        P::FilterEnvAttack(s) => per_layer(out, "syntht_filter_env_attack", s),
+        P::FilterEnvDecay(s) => per_layer(out, "syntht_filter_env_decay", s),
+        P::FilterEnvRelease(s) => per_layer(out, "syntht_filter_env_release", s),
+        P::FilterEnvVelocity(v) => per_layer(out, "syntht_filter_env_velocity", flag(v > 0.0)),
         P::FilterModel(m) => per_layer(out, "syntht_filter_model", filter_model_index(m) as f32),
-        // The remaining synth controls (oscillator shapes, wavetable/FM/sample selectors, the
-        // dedicated filter envelope) have no host parameter.
+        // The remaining synth controls (oscillator shapes, wavetable/FM/sample selectors) have no
+        // host parameter.
         _ => {}
     }
 }

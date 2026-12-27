@@ -4,12 +4,14 @@
     python tools/audio_clock.py arm   target/fw_unpacked/bank0_CODE.bin
     python tools/audio_clock.py pll   DSP/dsp_image_3_SY1SY2.bin DSP/dsp_image_4_SMP.bin
     python tools/audio_clock.py cgu   FX/core1_sram.bin PNO/core1_sram.bin ORG/core1_sram.bin
+    python tools/audio_clock.py bus   FX/core1_sram.bin PNO/core1_sram.bin ORG/core1_sram.bin
     python tools/audio_clock.py chain
 
 `arm` lists the pool words of the DSP frame rate in the ARM image (reusing `dsp_frame_rate.py`),
 `pll` replays the PLL block of the ADSP-2148x boot kernel (the first 0x600 bytes of the SY1SY2 and
 SMP images) and prints every PMCTL write with its wait loop, `cgu` finds the stores to `CGU0_CTL`
-in flat SRAM images of the ADSP-2157x chips (FX, PNO, ORG) and `chain` prints the derived numbers
+in flat SRAM images of the ADSP-2157x chips (FX, PNO, ORG), `bus` lists the TWI and SPI blocks
+those images address and `chain` prints the derived numbers
 next to the assumed ones. Only derived numbers are printed or stored, never firmware bytes (D20,
 D128). Every rule that decodes a firmware word is strict: an unknown word raises `ValueError`.
 """
@@ -217,6 +219,40 @@ def cgu_ctl_values(sram: bytes) -> list[tuple[int, int | None]]:
     return out
 
 
+#: Serial blocks of the ADSP-2157x that could program an audio converter (`base`, size). SPI2 is the
+#: CCES `ADI_SPI2_BASE` (docs/research/periph-header-check.md); SPI0 and SPI1 are the addresses of
+#: docs/research/sharc-periph-probes-21573.md; the TWI bases are ASSUMED from the public SC5xx map.
+SERIAL_BLOCKS = {
+    "TWI0": 0x31001400,
+    "TWI1": 0x31001500,
+    "TWI2": 0x31001600,
+    "SPI0": 0x31042000,
+    "SPI1": 0x31043000,
+    "SPI2": 0x31044000,
+}
+SERIAL_BLOCK_BYTES = 0x100
+
+
+def serial_block_refs(sram: bytes) -> dict[str, set[int]]:
+    """Addresses inside [`SERIAL_BLOCKS`] written as an immediate (high parcel first) anywhere in a
+    flat SRAM image, or as an aligned little-endian data word. An address the code computes from a
+    base outside the windows is not seen.
+    """
+    found: dict[str, set[int]] = {}
+    imm = (
+        int.from_bytes(sram[o : o + 2], "little") << 16
+        | int.from_bytes(sram[o + 2 : o + 4], "little")
+        for o in range(0, len(sram) - 3, 2)
+    )
+    data = (int.from_bytes(sram[o : o + 4], "little") for o in range(0, len(sram) - 3, 4))
+    for values in (imm, data):
+        for v in values:
+            for name, base in SERIAL_BLOCKS.items():
+                if base <= v < base + SERIAL_BLOCK_BYTES:
+                    found.setdefault(name, set()).add(v)
+    return found
+
+
 def msel(ctl: int) -> int:
     """`MSEL` of a `CGU0_CTL` word (bits 14:8, ASSUMED layout of the ADSP-2157x HRM)."""
     return (ctl >> 8) & 0x7F
@@ -298,6 +334,14 @@ def _cmd_cgu(args: argparse.Namespace) -> int:
     return status
 
 
+def _cmd_bus(args: argparse.Namespace) -> int:
+    for p in args.images:
+        refs = serial_block_refs(Path(p).read_bytes())
+        text = ", ".join(f"{n} {len(v)} address(es)" for n, v in sorted(refs.items()))
+        print(f"{p}: {text or 'no serial block address'}")
+    return 0
+
+
 def _cmd_chain(_: argparse.Namespace) -> int:
     c = chain()
     print(f"frame rate F            {c.frame_rate:.5f} Hz (ARM literal, MASTER / 1024)")
@@ -323,6 +367,9 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("cgu")
     p.add_argument("images", nargs="+")
     p.set_defaults(fn=_cmd_cgu)
+    p = sub.add_parser("bus")
+    p.add_argument("images", nargs="+")
+    p.set_defaults(fn=_cmd_bus)
     p = sub.add_parser("chain")
     p.set_defaults(fn=_cmd_chain)
     args = ap.parse_args(argv)

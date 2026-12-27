@@ -9,7 +9,8 @@
 
 use super::b3_key_taper::B3KeyTaper;
 use super::b3_keys::{
-    fold_wheel, footage_column, key_footage_weights, upper_footage_ratio, WHEEL_GAIN,
+    fold_wheel, footage_column, key_footage_weights, upper_footage_ratio, LEGACY_TOP_WHEEL,
+    TOP_WHEEL, WHEEL_GAIN,
 };
 use super::b3_perc_weights::B3PercWeights;
 use super::b3_wheel_law::B3WheelLaw;
@@ -54,6 +55,8 @@ pub(super) struct B3Weights {
     /// Firmware percussion key weights (`b3_perc_weights.rs`), on by default with an OS update file
     /// (D1314a).
     perc_weights: Option<Arc<B3PercWeights>>,
+    /// Highest wheel a partial folds to ([`TOP_WHEEL`], or [`LEGACY_TOP_WHEEL`]).
+    top_wheel: i32,
 }
 
 impl B3Weights {
@@ -73,6 +76,7 @@ impl B3Weights {
             wheel_options: (TonewheelMode::Vintage1, false),
             key_taper: None,
             perc_weights: None,
+            top_wheel: TOP_WHEEL,
         }
     }
 
@@ -88,6 +92,17 @@ impl B3Weights {
         // Exchanging tables that were never installed must not wake an idle bank.
         self.dirty |= changed;
         other.dirty |= changed;
+    }
+
+    /// Where the top partials fold (`false`: the earlier rule).
+    pub(super) fn set_top_fold(&mut self, on: bool) {
+        let top = if on { TOP_WHEEL } else { LEGACY_TOP_WHEEL };
+        self.dirty |= top != self.top_wheel;
+        self.top_wheel = top;
+    }
+
+    pub(super) fn top_fold(&self) -> bool {
+        self.top_wheel == TOP_WHEEL
     }
 
     pub(super) fn set_taper(&mut self, taper: Option<Arc<B3KeyTaper>>) {
@@ -165,12 +180,13 @@ impl B3Weights {
         octave_shift: i32,
         law: DrawbarLaw,
     ) -> [f32; NUM_TONEWHEELS] {
-        Self::targets_with(None, held, gains, drawbars, octave_shift, law)
+        Self::targets_with(None, TOP_WHEEL, held, gains, drawbars, octave_shift, law)
     }
 
     /// [`Self::targets`] with the firmware key taper in place of the captured rows.
     fn targets_with(
         taper: Option<&B3KeyTaper>,
+        top: i32,
         held: &[bool; 128],
         gains: &[f32; 128],
         drawbars: &[u8; 9],
@@ -186,7 +202,7 @@ impl B3Weights {
                 if level == 0 {
                     continue;
                 }
-                let wheel = fold_wheel(key - 24 + off);
+                let wheel = fold_wheel(key - 24 + off, top);
                 // the default product keeps its order: a regroup would move the last bit
                 let weighted = match taper {
                     Some(table) => key_gain * WHEEL_GAIN[wheel - 12] * table.weight(key, j),
@@ -224,7 +240,15 @@ impl B3Weights {
             self.seen_octave = octave;
             self.seen_law = law;
             let taper = self.key_taper.as_deref();
-            self.target = Self::targets_with(taper, held, gains, drawbars, octave_shift, law);
+            self.target = Self::targets_with(
+                taper,
+                self.top_wheel,
+                held,
+                gains,
+                drawbars,
+                octave_shift,
+                law,
+            );
             if let Some(l) = &self.wheel_law {
                 let (mode, high) = self.wheel_options;
                 l.apply(&mut self.target, mode, high);
@@ -292,7 +316,7 @@ impl OrganLayer {
             let gain = self.percussion_level() / 0.08;
             for (note, _) in self.held_notes.iter().enumerate().filter(|(_, &h)| h) {
                 let key = note as i32 + shift;
-                let wheel = fold_wheel(key - 24 + off);
+                let wheel = fold_wheel(key - 24 + off, self.b3_weights.top_wheel);
                 let a = WHEEL_GAIN[wheel - 12] * key_footage_weights(key)[3];
                 sum += self.note_gains[note] * self.perc_env_for(note) * gain * a * bus[wheel];
             }
@@ -314,6 +338,21 @@ impl OrganLayer {
     }
 }
 
+impl OrganLayer {
+    /// Folds the top drawbar and percussion partials as the ARM does (the default of a new
+    /// layer): wheels up to 90 and a percussion word for every key. `false`
+    /// (`--legacy-b3-top-fold`) folds the drawbars at wheel 88 and leaves percussion keys outside
+    /// the window silent. Both the weight path and the processor stage follow it.
+    pub fn set_b3_top_fold(&mut self, on: bool) {
+        self.b3_weights.set_top_fold(on);
+    }
+
+    /// Whether [`Self::set_b3_top_fold`] is on.
+    pub fn b3_top_fold_on(&self) -> bool {
+        self.b3_weights.top_fold()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -327,6 +366,28 @@ mod tests {
             h[n] = true;
         }
         h
+    }
+
+    /// Key 106 on the 5 1/3' drawbar: the ARM keeps wheel 89, the earlier rule took 77.
+    #[test]
+    fn the_top_fold_switch_moves_the_top_partials_an_octave() {
+        let mut bars = [0u8; 9];
+        bars[1] = 8;
+        let settled = |on| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.set_b3_top_fold(on);
+            assert_eq!(o.b3_top_fold_on(), on);
+            let mut t = [0.0; NUM_TONEWHEELS];
+            for _ in 0..200 {
+                t = *o
+                    .b3_weights
+                    .step(&held(&[106]), &ONES, &bars, 0, DrawbarLaw::Firmware);
+            }
+            t
+        };
+        let (new, old) = (settled(true), settled(false));
+        assert!(new[89] > 0.0 && new[77] == 0.0);
+        assert!(old[77] > 0.0 && old[89] == 0.0);
     }
 
     /// The dry gain word of the B3 install state the ARM leaves (`b3-fw-install-delta.csv` over
@@ -389,10 +450,10 @@ mod tests {
     }
 
     #[test]
-    fn keyboard_ends_fold_footages_onto_wheels_12_to_88() {
+    fn keyboard_ends_fold_footages_onto_wheels_12_to_90() {
         let t = B3Weights::targets(&held(&[24]), &ONES, &[8; 9], 0, DrawbarLaw::Firmware);
         assert!(t[..12].iter().all(|&x| x == 0.0));
-        assert!(t[89..].iter().all(|&x| x == 0.0));
+        assert!(t[91..].iter().all(|&x| x == 0.0));
         assert!(t[12] > 0.0);
     }
 

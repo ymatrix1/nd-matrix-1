@@ -71,7 +71,6 @@ def run_tiers(ns: argparse.Namespace) -> dict:
             core_jobs=core_jobs,
             flags=ns.core_flag,
             limit=ns.limit,
-            mixed_piano=ns.mixed_piano,
         )
     if ns.sweep:
         start = time.monotonic()
@@ -151,7 +150,6 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     run.add_argument("--shard", type=parse_shard, default=(1, 1), help="K/N")
     run.add_argument("--limit", type=int, help="first N programs only (factory and sweep)")
-    run.add_argument("--mixed-piano", action="store_true", help="as lle_full_census.py")
     run.add_argument(
         "--core-flag",
         action="append",

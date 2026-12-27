@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import struct
 
+import arm_piano_timbre
 import numpy as np
 import pytest
 import smp_iir_compare as m
@@ -26,6 +27,19 @@ def test_rom_response_matches_the_measured_response_of_the_same_filter() -> None
     got = m.response_db(x, y, rate, freqs)
     want = m.rom_response_db(row_words((1.0, 0.0, 0.5, 0.0, 0.0)), freqs, rate)
     assert np.allclose(got, want, atol=1e-6)
+
+
+def test_a_wrapping_load_doubles_the_first_sections_and_loses_the_rest() -> None:
+    # synthetic table: every row has a gain of 2 in ROM section 0 and 1/4 in ROM section 5
+    values = [1.0, 0.0, 0.0, 0.0, 0.0] * 11
+    values[0], values[5 * 5] = 2.0, 0.25
+    row = b"".join(struct.pack("<f", v) for v in values)
+    at = arm_piano_timbre.FILTER_ROM - arm_piano_timbre.ARM_BASE
+    code = bytes(at) + row * (max(m.FILTER_MODES) + 1)
+    first = m.load_length_rows(code)[0]
+    assert first["used"] == 2
+    assert first["full_max"] == pytest.approx(20 * np.log10(0.5))
+    assert first["wrap_min"] == pytest.approx(40 * np.log10(2.0))
 
 
 def test_frequencies_without_input_energy_are_dropped() -> None:

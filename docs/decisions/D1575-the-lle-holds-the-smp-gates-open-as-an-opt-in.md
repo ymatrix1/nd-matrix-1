@@ -1,6 +1,6 @@
 ### D1575. The LLE holds the SMP post stage gates open as an opt-in stand-in
 
-- **Status:** accepted
+- **Status:** superseded by [D1768](D1768-lle-piano-through-the-post-stage-by-default.md)
 - **Decided by:** the agent of this task, under the orchestrator's instruction to record real decisions and change no default.
 - **Context:** On the firmware routing the piano reaches FX through the SMP transmit ring. The ARM's settle job writes 0.0 to the four post stage gates before any key, so mixed programs rendered without their piano ([lle-mixed-program-piano](../research/lle-mixed-program-piano.md)).
 - **Decision:** `lle_engine_run --smp-gates TICK` writes 1.0 to `0x9403E`, `0x94042`, `0x94046` and `0x9404A` at `TICK`. The census and layer tools use it only with `--mixed-piano`. Default off.

@@ -147,7 +147,10 @@ mod tests {
             for (drive, gain, level) in [(1.0, 0.85, 1.0), (2.0, 1.8, 0.6), (3.0, 3.0, 0.4)] {
                 for x in [-0.4, 0.05, 0.3] {
                     let want = level * saturate(&CURVE, gain * x);
-                    assert_eq!(fw_voice_drive(x, drive / 3.0, model), want, "{model:?}");
+                    let got = fw_voice_drive(x, drive / 3.0, model);
+                    // not `==`: a release build may fold `tanh` here and differ by 1 ulp
+                    let tol = 2.0 * f32::EPSILON * want.abs();
+                    assert!((got - want).abs() <= tol, "{model:?}: {got} vs {want}");
                 }
             }
         }

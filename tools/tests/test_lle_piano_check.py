@@ -46,10 +46,21 @@ def test_compare_reads_each_rate_and_reports_level_and_silence(tmp_path, capsys)
     rows = chk.compare(lle, nat, 0.2, 1.2)
     assert [r["name"] for r in rows] == ["n60", "n72", "v20"]
     assert rows[0]["cents"] == pytest.approx(0.0, abs=0.5)
-    assert rows[0]["level_db"] == pytest.approx(-6.02, abs=0.05)
+    assert rows[0]["level_db"] == pytest.approx(0.0, abs=0.05)
     assert rows[1]["cents"] is None
     assert chk.main(["--lle", str(lle), "--native", str(nat), "--from", "0.2"]) == 0
     assert "| n72 | silent |" in capsys.readouterr().out
+
+
+def test_the_lle_host_is_read_in_dac_terms(tmp_path):
+    lle, nat = tmp_path / "lle", tmp_path / "nat"
+    lle.mkdir(), nat.mkdir()
+    tone(lle / "n60.wav", 261.63, 0.05, 43402)
+    tone(nat / "n60.wav", 261.63, 0.1, 48000)
+    assert chk.HOST_TO_DAC_DB == pytest.approx(6.0206, abs=1e-4)
+    raw = chk.compare(lle, nat, 0.2, 1.2, 0.0)
+    assert raw[0]["level_db"] == pytest.approx(-6.02, abs=0.05)
+    assert chk.compare(lle, nat, 0.2, 1.2)[0]["level_db"] == pytest.approx(0.0, abs=0.05)
 
 
 def test_no_matching_files_is_an_error(tmp_path):

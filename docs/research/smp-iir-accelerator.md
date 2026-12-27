@@ -112,11 +112,33 @@ uv run python tools/smp_iir_compare.py --code target/fw_unpacked/bank0_CODE.bin 
 
 | Assumption | Why plausible | If wrong |
 |---|---|---|
-| The coefficient load takes `(NBIQUADS + 1) * 7 = 84` words, although `CCIIR` is `0x2A = 42` | Rows `0x16..0x18` use up to 11 biquads, which a 42 word load could not hold | A load that wraps at 42 words would run sections 0..5 twice: every response of a row with at most five biquads would double in dB, and neither LLE nor native would be right. A hardware clip of one rocker setting decides it |
 | Operation order and rounding inside the MAC (32 bit float, subnormals flushed) | HRM: 32 bit operations give 32 bit results | Differences at the last bits |
 | `IIR_SS` saves the states into the `dk2, dk1` words of the coefficient buffer | HRM status bit "Saving Updated Dk State in Internal Memory"; the interrupt waits for it before the reload | Only the transient at a rocker change differs (not compared here) |
 | A run finishes inside the register write | The interrupt polls "done" one frame later | Timing only |
 | The post stage takes `0xB2053..` as the layer output | Descriptors name them; the post stage was not traced to the sum | The tap would not be what reaches the output |
+
+## 8. The coefficient load length (OQ95, 2026-12-27)
+
+The manual text that would fix the meaning of `CCIIR` was not reachable (analog.com refused or timed out, the mirror served an error page), so the length is inferred from what the firmware itself does.
+
+| Fact | Tag |
+|---|---|
+| The eight coefficient buffers are `0x54` = 84 words apart (12 sections x 7 words), and the ARM writes sections 1..11 of each layer and copy at stride 7 | VERIFIED (ARM run, s2 and `tools/arm_piano_timbre.py filter`) |
+| Every descriptor holds `IIRCTL2 = 0xB` (12 biquads) and `CCIIR = 0x2A` = 42 | VERIFIED (SMP data image) |
+| The SMP image has one IIR ring and no other IIR user was seen in the FX images (their 13 word blocks with a count of 66 read as FIR transfers), so `CCIIR` cannot be calibrated on a second descriptor | EMPIRICAL (pattern scan of the data images) |
+| Rows `0x16`, `0x17`, `0x18` (class 2 `kEq` 4 and 5, and one more) fill 10, 9 and 8 of the 11 ROM sections | VERIFIED (ROM rows) |
+
+A 42 word load holds the fixed head and ROM sections 0..4. If it wrapped, those would run twice and sections 5..9 would never load. With 42 words and nothing else loaded, sections 6..11 would hold zeros and the output would be silent, which the piano is not. Gain over 30 Hz to 16 kHz (`uv run python tools/smp_iir_compare.py --load-length --code target/fw_unpacked/bank0_CODE.bin`, OS v1.66):
+
+| Mode | ROM sections used | All 84 words, min to max dB | 42 words wrapped, min to max dB |
+|---|---:|---|---|
+| `0x16` | 10 | -7.0 to +19.0 | -31.1 to +23.0 |
+| `0x17` | 9 | -6.0 to +20.8 | -31.4 to +42.0 |
+| `0x18` | 8 | -22.3 to +20.7 | -45.5 to +35.1 |
+
+The three rows are built so that later sections undo part of the first five: sections 5 to 8 carry gains of 5.6 to 10.4 where the earlier ones are below 1. Cut at section 4, mode `0x17` rises 20 dB near 100 Hz and falls 16 dB above 3 kHz, then doubles when wrapped. Nobody designs and sends 8 to 10 sections of which 3 to 5 never run.
+
+**Conclusion (EMPIRICAL):** the accelerator loads all 84 words, so the rows with five sections or fewer are not doubled either. This rests on the firmware authors having tuned their filters on the real part. It is not a measurement of the chip: a manual quote or a hardware clip of one rocker setting would make it firmer. Why `CCIIR` holds 42 stays open (a count in 64 bit units would fit; ASSUMED).
 
 ## Implications
 

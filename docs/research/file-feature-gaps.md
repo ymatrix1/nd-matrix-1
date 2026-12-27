@@ -17,7 +17,7 @@ How to read the counts:
 | Rank | Gap | Programs | Bean |
 |---|---|---|---|
 | 1 | `.npno` header tables and stroke fields not read | up to 294 | `ns4-fg25` |
-| 2 | Default synth amp attack has no velocity | 289 | `ns4-fg04` |
+| 2 | ~~Default synth amp attack has no velocity~~ Not a gap: the full machine does not scale it ([synth-amp-env-lle](synth-amp-env-lle.md)) | 0 | `ns4-fg04` (scrapped) |
 | 3 | Piano key release codes and tables off by default | 272 | `ns4-fg01` |
 | 4 | Piano level slew | 272 | `ns4-gf6r` |
 | 5 | Piano extra first voice played although the SMP mutes it | 250 | `ns4-fg01` |
@@ -27,7 +27,7 @@ How to read the counts:
 | 9 | Delay line, Analog, ping pong, FLAM | 155, 49, 17, 11 | `ns4-fg20` |
 | 10 | Output routing bus per layer (values unchecked) | 126 | `ns4-fg11` |
 | 11 | Sample pitch, loops | 119 | `ns4-xndm` |
-| 12 | Synth LFO shapes, clock sync | 105, 8 | `ns4-fg16` |
+| 12 | ~~Synth LFO shapes, clock sync~~ Default since [D1678a](../decisions/D1678a-firmware-lfo-generator-by-default.md) | 0 | `ns4-fg16` (done) |
 | 13 | Unison on stage waves (without an OS update file) | 95 | `ns4-om1b` |
 | 14 | Piano Timbre, Unison, Clav variation | 80, 14, 6 | `ns4-fg02` |
 | 15 | Synth Filter Drive fitted curves | 80 | `ns4-96r4` |
@@ -40,7 +40,7 @@ How to read the counts:
 | 22 | Sample `sty` peaking EQ | about 34 | `ns4-sq7e` |
 | 23 | FM, SHAPE saw, WAVE stand-ins | 25, 20, 12 | `ns4-fg17` |
 | 24 | Pitch stick routing and bend range ignored | 21 (synth), 14 (piano) | `ns4-fg06` |
-| 25 | Sample Unison, vibrato, glide, legato | 17, 14, 1, 1 | `ns4-fg18` |
+| 25 | Sample Unison (vibrato, glide and legato are default since [D1769](../decisions/D1769-firmware-sample-pitch-and-loop-default.md)) | 17 | `ns4-fg18` |
 | 26 | Organ SUSTPED not decoded | 11 (sounding layers) | `ns4-fg09` |
 | 27 | Leslie stop mode, angles, mic distance, stop preset | 9, 9, 4, 3 | `ns4-fg10` |
 | 28 | Amp cabinet on synth layers, To Rotary | 7, 2 | `ns4-fg21` |

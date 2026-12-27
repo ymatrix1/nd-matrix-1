@@ -5,7 +5,7 @@ status: in-progress
 type: bug
 priority: high
 created_at: 2026-12-26T09:00:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-27T17:30:00Z
 parent: ns4-lle1
 ---
 
@@ -19,7 +19,7 @@ Arpeggio and gate rhythms match the firmware.
 - [x] A test that fails without the change
 - [x] Pattern (step law) and Gate mode take position 0 at the first grid point
 - [ ] Check power-on against program load, and KB Sync on (KB Sync on covered; power-on against load not determinable in the harness)
-- [ ] Kick pitch of A:29 layer A (36 Hz native, 42 Hz LLE) and the level of layer B have a named cause
+- [x] Kick pitch of A:29 layer A (36 Hz native, 42 Hz LLE) and the level of layer B have a named cause
 
 ## Out of Scope
 Making `--synth-arp-step-law` the default.
@@ -30,3 +30,5 @@ Time 0 is a grid point for Gate patterns (default, `--legacy-gate-pattern-start`
 2026-12-26 check: the position fix is on `main` (`synth/arp.rs`, `synth/perf.rs`, [sequencer-first-position](../docs/research/sequencer-first-position.md)). Still open: power-on against program load (the harness cannot tell them apart) and the named causes of the A:29 kick pitch and layer B level. Not investigated further in PR 1706.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Trace A:29 layer A and B (factory bank, OS v1.66, LLE) against native to name the cause of the 36 vs 42 Hz kick pitch and the layer B level. Full remainder: Power-on against program load cannot be told apart in the harness, and the A:29 kick pitch and layer B level have no named cause.
+
+2026-12-27 ([boxxx-kick-layer-b](../docs/research/boxxx-kick-layer-b.md)): layer B level is the BandPass cutoff law (closed by `--synth-fw-cutoff`). The kick reads 40.1 Hz native against 41.7 Hz in the LLE: ring frequency of the Ladder24 stage (pole reading ASSUMED). New: the native ladder ring also dies far slower (+7 to +25 dB over 250 ms), filter off agrees. Rhythm still matches (correlation 0.94 for A:29, 0.89 for A:17). No default changed. Left: power-on against program load, and the ladder loop itself.

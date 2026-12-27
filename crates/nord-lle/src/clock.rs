@@ -8,14 +8,16 @@
 /// Numerator of passes per ARM tick (`F / 2 / 24,000` with `F = 1,388,875 / 32` Hz and 2 frames
 /// per pass, `dsp-frame-rate.md`).
 ///
-/// The ratio is the nominal one. Its inputs, with their tags:
+/// The ratio is the nominal one. The ADSP `CLKIN` assumption (`audio_clock::MASTER_HALF_HZ`) is not
+/// an input of it. Its inputs, with their tags:
 ///
 /// * VERIFIED: `F = 44,444,000 / 1024` is the frame rate the firmware was written for
 ///   (`nord_sharc::audio_clock::MASTER_CLOCK_HZ`, `python tools/audio_clock.py arm`).
 ///   EMPIRICAL: the board runs at it within 500 ppm (`python tools/arp_clock.py`, the arpeggiator
 ///   step of one hardware recording, +202 +/- 200 ppm, `docs/research/audio-clock.md` s9).
-/// * VERIFIED for PNO core 1: 2 frames per pass (`audio_clock::FRAMES_PER_PASS`). ASSUMED for the
-///   other chips.
+/// * EMPIRICAL for PNO core 1: 2 frames per pass (`audio_clock::FRAMES_PER_PASS`, a recorded run
+///   that no test repeats; the arpeggiator step above agrees, 1 frame would halve it). ASSUMED for
+///   the other chips.
 /// * VERIFIED as declared by the firmware: the ARM timer counts a 24 MHz input
 ///   (`tick_budget::TIMER_HZ`). EMPIRICAL, low confidence: the ARM crystal `Y1` reads `24.00x` in
 ///   board photos (`docs/research/more-recordings.md`). ASSUMED: its tolerance; not measured.

@@ -13,7 +13,9 @@
 //!   produced;
 //! - frames produced in tick `t` reach their destination at the end of tick `t`, so a consumer
 //!   sees them from tick `t + 1` on: one pass of latency per hop, whatever the node order, which
-//!   keeps the result independent of how the nodes are scheduled (sequential here, threads later);
+//!   keeps the result independent of how the nodes are scheduled (sequential here, threads later).
+//!   ASSUMED simplification: the firmware's two half rings give a chip to chip hop two periods
+//!   (`docs/research/dsp-pass-phase.md` s2), a constant delay this bus does not model;
 //! - several routes into one destination add sample by sample, each times its `gain`;
 //! - [`Dest::Host`] appends to the host stereo buffer, which is the system output.
 //!
@@ -163,6 +165,12 @@ pub trait BusNode: Send {
     /// output frames, which are at twice the frame rate, reduced to the 2 of the tick. `false` when
     /// the node is not an FX core node.
     fn set_fx_fw_rate(&mut self, _on: bool) -> bool {
+        false
+    }
+    /// Leaves the half-selector word of a core node (the FX ping selector, PNO core 1's ping-pong
+    /// pointer) to the caller, who moves the rings over the SPORT DMA model; `false` when the node
+    /// has no core.
+    fn set_dma_select(&mut self, _on: bool) -> bool {
         false
     }
     /// Writes `words` into the node's `DM` from word `at` on, as a serial receive DMA of another

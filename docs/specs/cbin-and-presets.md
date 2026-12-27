@@ -56,6 +56,18 @@ Nord Sound Manager ships sound banks as **bundles**: one file holding programs p
 
 The GUI opens every extension above like a `.ns4b` (`nord-gui/src/file_picker.rs` `LIBRARY_EXTS`: file dialog, drag and drop, Settings window, command line) and lists entries by extension, so the folder names and the `<bundle>` root need no special case; `read_manifest` fails on `<bundle>` and the library shows no version line. A bundle added next to an open backup merges like a second backup (`library/banks.rs`). Tests: `library/bundle_tests.rs`, `file_picker.rs` `nord_bundles_open_as_libraries_and_single_files_do_not`.
 
+#### 2.4 Single files (drop and file dialog)
+
+`nord-gui/src/file_picker.rs` `LOOSE_EXTS` (`ns4p`, `ns4l`, `ns4y`, `ns4o`, `ns4n`, `ns4t`, `npno`, `sfz`, `nsmp4`) open without a library. A dropped file and a picked one take the same path (`modern_ui/drop.rs` `open_loose_file`); a CBIN file then goes by its header tag, not its extension (`library/loose_file.rs`).
+
+| Tag | Effect |
+|---|---|
+| `ns4p`, `ns4l` | Becomes the running program, named after the file. A `.ns4l` does not go into a Live slot. |
+| `ns4o`, `ns4n`, `ns4y` | Loads into its whole section (undoable); the other sections stay. |
+| `ns4t` | Validated (size, schema), nothing applied: no field is decoded (bean `ns4-fg13`). The app says that all system, pedal and MIDI settings are ignored. |
+
+Piano and sample names resolve against the open banks; a missing one raises `Piano not found` / `Sample not found`, as for a backup entry. A file that does not parse changes nothing and is reported by name. Tests: `library/loose_file_tests.rs`, `modern_ui/drop.rs`, `modern_ui/overlays/mod.rs`, `file_picker.rs`.
+
 ASSUMED: `.ns4pbundle` uses the same `Program/`, `Piano/` and `Samp Lib/` layout with `.ns4p` and `.nsmp4` entries (the Stage 4 bundles at hand are 0.7 to 1.3 GB and were not opened in this check); confirm by opening one in the GUI. Not supported: programs of other instruments (`.np4p`, `.nw2p`, `.ns3f`, ...) and Sample Library 3 (`.nsmp3`) entries, whose formats this project does not decode.
 
 ### Archive Directory Structure (Factory Restore RevK v1.66)

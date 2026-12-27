@@ -17,18 +17,16 @@ repository (D20, D128).
 
 Oracle configuration per program (`oracle_config`, always with `ORACLE_ENV` for the Leslie):
 
-- piano only: the assumed routing with the piano chip read at its layer bus (`--smp-bus-tap`,
-  a unity stand-in, so only piano programs are comparable in level among themselves), chips SMP
-  and FX. A "To Rotary" program also gets the Leslie, unless `NS4_LLE_TO_ROTARY=0`
-  (`lle_to_rotary.py`).
-- anything else: the firmware routing (`--fx-routing firmware`), chips PNO, ORG and FX, plus SY
-  for a sample layer. It carries no piano, so a program with a piano and another engine is
-  compared against the native render without its piano (`*-np.wav`).
-- `--mixed-piano` (opt-in, `docs/research/lle-mixed-program-piano.md`): a mixed program also boots
-  chip SMP, binds its piano and opens the SMP post stage gates (`--smp-gates`, a stand-in), and is
-  compared with the full native render.
-- `--piano-post-stage` (opt-in): the same for piano-only programs, in place of the bus tap, so the
-  release and the effect drive come from the post stage.
+- every program: the firmware routing (`--fx-routing firmware`), chips PNO, ORG and FX, plus SY
+  for a sample layer. A program with a piano also boots chip SMP and binds its piano: it plays
+  through the SMP post stage, where `lle_engine_run` runs the sample DSP's IIR accelerator
+  (`docs/research/lle-piano-post-stage.md` s2).
+- a piano-only "To Rotary" program: the assumed routing with the piano chip read at its layer bus
+  (`--smp-bus-tap`, a unity stand-in), chips SMP, FX and PNO with the Leslie, because the firmware
+  routing has no rotary bus (`lle_to_rotary.py`; `NS4_LLE_TO_ROTARY=0` opts out).
+- `--piano-bus-tap` (opt-in, the configuration before the post stage): piano-only programs are read
+  at the layer bus, and a mixed program carries no piano, so it is compared with the native render
+  without its piano (`*-np.wav`).
 """
 
 from __future__ import annotations
@@ -56,9 +54,6 @@ NOTE_OFF = 9500
 TICKS = 14000
 TIMEOUT_S = 900
 PIANO_BIND_TICK = 200
-#: `lle_engine_run --smp-gates`: ASSUMED tick, after the ARM settle job that closes the SMP post
-#: stage gates (ticks 315 to 490, `golden-audio.md` s22) and before the census note.
-SMP_GATE_TICK = 1000
 #: The oracle boots with the swell pedal at 100 (`lle-amp-stage.md`), the native engine at 127, so
 #: organ programs get `CC4 = 127` before the note unless a script moves the pedal itself.
 SWELL_TICK = 1200
@@ -95,8 +90,10 @@ def piano_only(row: dict) -> bool:
 
 
 def firmware_piano(row: dict) -> bool:
-    """Whether the run plays the piano through the firmware routing (`--mixed-piano`)."""
-    return bool(row.get("mixed_piano")) and "piano" in row["engines"]
+    """Whether the run plays the piano through the SMP post stage and the firmware routing."""
+    if "piano" not in row["engines"] or row.get("piano_bus_tap"):
+        return False
+    return not lle_to_rotary.wanted(row)
 
 
 def tapped(row: dict) -> bool:
@@ -104,13 +101,12 @@ def tapped(row: dict) -> bool:
     return piano_only(row) and not firmware_piano(row)
 
 
-def mark_mixed_piano(work: Path, every_piano: bool = False) -> None:
-    """Writes `mixed_piano` into the index rows of mixed programs with a piano; `every_piano` marks
-    the piano parts of a program split by `lle_layer_solo` too."""
+def mark_piano_bus_tap(work: Path) -> None:
+    """Writes `piano_bus_tap` into the index rows with a piano (`--piano-bus-tap`)."""
     rows = load_index(work)
     for row in rows:
-        if "piano" in row.get("engines", []) and (every_piano or not piano_only(row)):
-            row["mixed_piano"] = True
+        if "piano" in row.get("engines", []):
+            row["piano_bus_tap"] = True
     text = "".join(json.dumps(row) + "\n" for row in rows)
     (work / "index.jsonl").write_text(text)
 
@@ -170,7 +166,7 @@ def oracle_config(row: dict, variant: str, script: list[str] | None = None) -> l
         for layer, sample in sorted(row.get("layer_samples", {}).items()):
             args += ["--sample-layer", f"{layer}={sample}"]
     if firmware_piano(row):
-        args += [*piano_options(row), "--smp-gates", str(SMP_GATE_TICK)]
+        args += piano_options(row)
     return args
 
 
@@ -276,7 +272,12 @@ def has_no_effects(row: dict) -> bool:
 
 #: Environment switches that change what the same harness binary renders, with the value the
 #: harness takes when unset (`""`: off, left out of the stamp).
-ORACLE_SWITCHES = {"NS4_LLE_FX_FW_RATE": "1", "NS4_LLE_FX_FIR": "1", "NS4_LLE_PRU_DELAY": "1"}
+ORACLE_SWITCHES = {
+    "NS4_LLE_FX_FW_RATE": "1",
+    "NS4_LLE_FX_FIR": "1",
+    "NS4_LLE_PRU_DELAY": "1",
+    "NS4_LLE_IIR_ACCEL": "1",
+}
 
 
 def oracle_stamp(lle_dir: Path, exe: Path) -> str:
@@ -312,13 +313,11 @@ def cmd_run(ns: argparse.Namespace) -> int:
         subprocess.run(cmd, check=True)
     exe = (ns.bin / "lle_engine_run").resolve()
     stamp = oracle_stamp(ns.lle_dir, exe)
-    if ns.piano_post_stage:
-        stamp += "\npiano-post-stage"
-    elif ns.mixed_piano:
-        stamp += "\nmixed-piano"
+    if ns.piano_bus_tap:
+        stamp += "\npiano-bus-tap"
     claim_work(work, stamp)
-    if ns.mixed_piano or ns.piano_post_stage:
-        mark_mixed_piano(work, every_piano=ns.piano_post_stage)
+    if ns.piano_bus_tap:
+        mark_piano_bus_tap(work)
     pending = jobs_of(load_index(work), work)
     print(f"{len(pending)} oracle runs pending", flush=True)
     failed = 0
@@ -342,14 +341,9 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--jobs", type=int, default=4)
     run.add_argument("--only-file", type=Path, help="backup entry names, one per line")
     run.add_argument(
-        "--mixed-piano",
+        "--piano-bus-tap",
         action="store_true",
-        help="play the piano of a mixed program on the firmware routing (--smp-gates)",
-    )
-    run.add_argument(
-        "--piano-post-stage",
-        action="store_true",
-        help="play every piano, piano-only programs too, through the SMP post stage (--smp-gates)",
+        help="read pianos at the SMP layer bus, before the post stage (the old stand-in)",
     )
     run.set_defaults(func=cmd_run)
     return ap

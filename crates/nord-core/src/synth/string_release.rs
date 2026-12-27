@@ -197,7 +197,30 @@ impl SynthLayer {
         let nearer_below = ms - ENV_RELEASE_MS_TABLE[below] < ENV_RELEASE_MS_TABLE[at] - ms;
         (if nearer_below { below } else { at }) as u8
     }
+
+    /// [`Self::string_release_knob`] for the per-frame path, computed again only when one of its
+    /// inputs changed: an edited release is a logarithmic search of the whole table.
+    pub(super) fn string_release_knob_memo(&mut self) -> u8 {
+        let key = (
+            self.release_sec.to_bits(),
+            self.loaded_env_secs.map(|l| l[2].to_bits()),
+            self.strip_knobs
+                .filter(|_| self.knob_laws)
+                .map(|k| k.amp.release),
+        );
+        match self.release_knob_memo {
+            Some((k, knob)) if k == key => knob,
+            _ => {
+                let knob = self.string_release_knob();
+                self.release_knob_memo = Some((key, knob));
+                knob
+            }
+        }
+    }
 }
+
+/// Inputs of `string_release_knob`: release time, loaded release time, stored release knob.
+pub(super) type ReleaseKnobKey = (u32, Option<u32>, Option<u8>);
 
 #[cfg(test)]
 #[path = "string_release_tests.rs"]

@@ -17,7 +17,9 @@ use nord_core::sinc::ext40;
 use nord_core::sinc::{SincKernelSet, TAPS};
 
 /// Position word after the firmware's prepare state (`0x1C07CD`: `DM(rec+0x2B) = 0xFB000000`).
-/// VERIFIED: read back from the oracle record after the prepare ISR.
+/// VERIFIED: read back from the oracle record after the prepare ISR, checked by
+/// `tests::the_sy_voice_golden_words_are_what_the_firmware_computes` (`sharc-ref` tests, needs
+/// the SY image).
 const START_POS: u32 = 0xFB00_0000;
 const FRAMES: usize = 48;
 /// One float32 ulp in [0.25, 0.5): 2^-25. The bound allows two (engine kernel 1 ulp off the table).

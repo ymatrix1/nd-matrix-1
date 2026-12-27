@@ -62,17 +62,11 @@ synth.osc.pitch_smp
 synth.osc.envelope
 synth.osc.velocity
 synth.filter.type
-synth.filter.env_amt
-synth.filter.envelope
-synth.filter.velocity
 synth.filter.group
 synth.lfo.waveform
 synth.lfo.dest
 synth.lfo.rate_mst_clk
 synth.lfo.group
-synth.voice.mode
-synth.voice.glide
-synth.unison
 synth.vibrato.selector
 synth.vibrato.menu
 synth.arp.mode
@@ -120,7 +114,6 @@ menu:midi.10.focus
 dial:waveform.analog:1:CAT
 dial:waveform.analog:2:WAVE
 dial:waveform.sample:0:BRIGHT
-dial:filter_type:1:KBD TRK
 dial:env_osc:0:ATTACK
 dial:env_osc:1:DECAY
 dial:env_osc:2:RELEASE

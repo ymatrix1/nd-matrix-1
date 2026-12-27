@@ -24,9 +24,9 @@ use super::vox_sines::{VoxSines, BUCKETS};
 /// the default pedal value `Fnc_Swell = 100`: sender `0xC0223B90` writes `520 v^2 * 2^-23`
 /// (`output_level::swell_word`, `docs/research/organ-output-law.md` section 2), not the layer
 /// level. The engine's own pedal (neutral = full) replaces it under `OutputLevel::Firmware`.
-/// This decimal is within 2e-6 of the word:
-/// `the_vox_output_level_is_within_2e_6_of_the_captured_boot_word`.
-pub(super) const OUTPUT_LEVEL: f32 = 0.619_89;
+/// `the_output_level_is_the_boot_word_of_the_arm` reads the word from a boot log
+/// (`NS4_LLE_DIR/boot_log.jsonl`, `tools/arm_bulk_tables.py capture`).
+pub(super) const OUTPUT_LEVEL: f32 = f32::from_bits(0x3F1E_B100);
 
 /// Vox tone source state (all arrays preallocated).
 ///
@@ -254,5 +254,22 @@ mod tests {
         assert!((e / c - 2.0f64.powf(4.0 / 12.0)).abs() < 2e-3, "{}", e / c);
         assert!((g / c - 2.0f64.powf(7.0 / 12.0)).abs() < 2e-3, "{}", g / c);
         assert!(out.iter().all(|v| v.is_finite() && v.abs() < 1.0));
+    }
+
+    #[test]
+    fn the_output_level_is_the_boot_word_of_the_arm() {
+        let Some(dir) = std::env::var_os("NS4_LLE_DIR") else {
+            return;
+        };
+        let Ok(log) = std::fs::read_to_string(std::path::Path::new(&dir).join("boot_log.jsonl"))
+        else {
+            return;
+        };
+        let line = log
+            .lines()
+            .find(|l| l.contains("\"comm\": 1,") && l.contains("\"dm\": \"0x95fd1\""))
+            .expect("the boot writes the Vox gain word");
+        let want = format!("\"w2\": \"0x{:08x}\"", OUTPUT_LEVEL.to_bits());
+        assert!(line.contains(&want), "{line}");
     }
 }

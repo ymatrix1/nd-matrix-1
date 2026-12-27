@@ -92,7 +92,9 @@ def test_compare_demo_rows_cover_both_references(tmp_path):
 
 
 def test_mixed_program_compares_the_lle_only_with_the_muted_core(tmp_path):
-    assert dc.mixed({"engines": ["piano", "synth"]})
+    assert dc.mixed({"engines": ["piano", "synth"], "piano_bus_tap": True})
+    # the default oracle carries the piano, so the whole render is compared (D1768)
+    assert not dc.mixed({"engines": ["piano", "synth"]})
     assert not dc.mixed({"engines": ["piano"]})
     assert not dc.mixed({"engines": ["synth"]})
     d = demo(tmp_path)

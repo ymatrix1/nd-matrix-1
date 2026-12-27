@@ -249,13 +249,13 @@ def test_arp_gate_mode_is_the_only_arp_row_left():
 def test_analyze_ranks_by_programs_then_uses():
     recs = [
         record("synth_a", synth_a=synth(osc_mode="Fm")),
-        record("synth_a", "synth_b"),
+        record("synth_a", "synth_b", synth_a=synth(osc_mode="Sample")),
         record("piano_a"),
     ]
     out = pg.analyze(recs)
     rows = {r["key"]: r for r in out["rules"]}
     assert rows["synth.envelope.attack"]["programs"] == 2
-    assert rows["synth.envelope.attack"]["uses"] == 3
+    assert rows["synth.envelope.attack"]["uses"] == 2
     assert rows["synth.osc.fm"]["programs"] == 1
     counts = [(r["programs"], r["uses"]) for r in out["rules"]]
     assert counts == sorted(counts, key=lambda x: (-x[0], -x[1]))
@@ -286,8 +286,12 @@ def test_dyno_timbres_name_the_firmware_timbre_switch():
 def test_rules_for_behaviour_already_checked_against_the_firmware_are_gone():
     # Tune: D1304. SHAPE triangle word: synth-shape-saw.md s2. Gate hardness: the DSP edge is
     # fixed and no Range word reaches it (gate-float-consumer.md s3).
-    keys = {r.key for r in program_gap_synth.SYNTH_RULES}
-    assert keys.isdisjoint({"synth.tune", "synth.osc.shape_tri", "synth.arp.gate_hardness"})
+    rule_ids = {r.key for r in program_gap_synth.SYNTH_RULES}
+    assert rule_ids.isdisjoint({"synth.tune", "synth.osc.shape_tri", "synth.arp.gate_hardness"})
+    # Program clock sync (D1678a) and KB Hold (D1678) are applied by default.
+    assert rule_ids.isdisjoint({"synth.lfo.clock", "synth.lfo.shape", "synth.kb_hold"})
+    # The full machine does not scale the amp attack by velocity (synth-amp-env-lle.md).
+    assert "synth.envelope.attack" not in keys(record("synth_a"))
 
 
 def test_delay_feedback_lists_flam_only():
@@ -355,10 +359,9 @@ def test_performance_switches_are_read_per_layer():
     }
     found = keys(rec)
     assert {"organ.pstick", "piano.pstick", "fx.global_flags"} <= found
-    assert not {"synth.pstick", "synth.kb_hold"} & found
-    rec["program"]["global"]["performance"]["synth_hold_layer"][0] = True
+    assert "synth.pstick" not in found
     rec["program"]["global"]["performance"]["synth_range_index"][0] = 4
-    assert {"synth.pstick", "synth.kb_hold"} <= keys(rec)
+    assert "synth.pstick" in keys(rec)
 
 
 def test_pan_drive_and_extra_voice_rules():

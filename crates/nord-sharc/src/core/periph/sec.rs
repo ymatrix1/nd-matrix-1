@@ -13,6 +13,9 @@
 //! sources 94 (`SPORT3A` DMA) and 90 (`SPORT2A` DMA). Stores through an index register are not
 //! covered.
 //!
+//! Each of these interrupts marks the end of a half of the chip's own transmit ring, which is what
+//! starts a pass (`docs/research/dsp-pass-phase.md` s2).
+//!
 //! ASSUMED (not measurable on the CCES simulator, which has no SEC model: `docs/research/sharc-chip-identity.md`
 //! section 6 results; needs silicon or an ARM-side trace):
 //! a read of CSIDn returns the lowest pending source id and makes it active, 0 when nothing is

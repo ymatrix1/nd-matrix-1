@@ -15,7 +15,7 @@ use super::{OrganLayer, OrganModel};
 /// `0.7_f32` (`organ/b3_perc_fw.rs::perc_block`, `tests::the_dry_gain_is_the_arm_word`, oracle
 /// ratio 0.700000 in `perc_oracle.rs`).
 /// Using it for Soft too is the legacy behaviour (`--legacy-b3-percussion-soft-dry`).
-pub(super) const PERC_ON_DRY_GAIN: f32 = 0.7;
+pub(super) const PERC_ON_DRY_GAIN: f32 = f32::from_bits(0x3F33_3332);
 
 impl OrganLayer {
     /// Switches the firmware percussion dry gain (`--b3-percussion-gain`); default on.
@@ -233,5 +233,19 @@ mod tests {
         let block = crate::organ::b3_perc_fw::perc_block(true, false, false);
         let word = block.iter().find(|w| w.0 == 0xB44C0).unwrap().1;
         assert!(word.abs_diff(PERC_ON_DRY_GAIN.to_bits()) <= 1, "{word:#x}");
+    }
+
+    #[test]
+    fn the_dry_gain_is_the_word_of_the_arm_edit_capture() {
+        let csv = include_str!("../../../../docs/research/data/arm-edit-capture-detail.csv");
+        let row = csv
+            .lines()
+            .find(|l| l.contains("Edt_Org_Preset_kB3PercEnable,1,") && l.contains(",0xb44c0,"))
+            .expect("the capture of percussion on");
+        let word = row.rsplit(',').next().unwrap().trim_start_matches("0x");
+        assert_eq!(
+            u32::from_str_radix(word, 16).unwrap(),
+            PERC_ON_DRY_GAIN.to_bits()
+        );
     }
 }

@@ -38,12 +38,11 @@ FX_BLOCKS = (
 
 
 def synth_perf(perf: dict, i: int) -> dict:
-    """What the program's performance switches change on synth layer `i` (default engine: no KB
-    Hold, stick on, range index 1 = 2 semitones)."""
+    """What the program's pitch stick switches change on synth layer `i` (default engine: stick
+    on, range index 1 = 2 semitones; KB Hold is applied by default, D1678)."""
     if not perf:
-        return {"hold": False, "pstick": False}
+        return {"pstick": False}
     return {
-        "hold": perf["kb_hold"] and perf["synth_hold_layer"][i],
         "pstick": not perf["synth_pstick"][i] or perf["synth_range_index"][i] != 1,
     }
 

@@ -73,6 +73,9 @@ fn input_mode_defaults_to_the_old_path_and_rejects_unknown_values() {
     assert_eq!(a.input, InputMode::Paced);
     assert!(parse(&v(&["--dir", "d", "--input-mode", "fast"])).is_err());
     assert!(parse(&v(&["--dir", "d", "--input-mode"])).is_err());
+    let k = parse(&v(&["--dir", "d", "--keybed"])).unwrap();
+    assert!(k.boot.keybed);
+    assert!(parse(&v(&["--dir", "d", "--keybed", "--input-mode", "paced"])).is_err());
 }
 
 #[test]

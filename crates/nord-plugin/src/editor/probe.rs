@@ -228,6 +228,10 @@ pub fn probe_commands() -> Vec<C> {
         sp(SynthParam::Octave(1)),
         sp(SynthParam::OscEnvAttack(0.1)),
         sp(SynthParam::OscEnvDecay(0.2)),
+        sp(SynthParam::FilterEnvAttack(0.1)),
+        sp(SynthParam::FilterEnvDecay(0.2)),
+        sp(SynthParam::FilterEnvRelease(0.3)),
+        sp(SynthParam::FilterEnvVelocity(1.0)),
         sp(SynthParam::Detune(0.6)),
         sp(SynthParam::FilterModel(FilterModel::HighPass)),
         C::Organ(OrganEdit::Zone {

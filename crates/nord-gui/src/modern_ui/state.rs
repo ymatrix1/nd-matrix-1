@@ -219,6 +219,10 @@ pub struct ModernUiState {
     pub synth_kb_hold: bool,
     pub synth_vibrato_idx: usize,
     pub synth_priority_idx: usize,
+    /// Layer A filter envelope, velocity and KBD TRK.
+    pub synth_filter: super::synth_filter::SynthFilter,
+    /// Layer A voice mode, glide and unison.
+    pub synth_voice: super::synth_voice::SynthVoiceView,
 
     // Live menu item values for all 8 hardware Settings menus
 
@@ -341,6 +345,8 @@ impl ModernUiState {
             synth_kb_hold: false,
             synth_vibrato_idx: 0,
             synth_priority_idx: 0,
+            synth_filter: Default::default(),
+            synth_voice: Default::default(),
             browser_open: false,
             browser_scope: BrowserScope::All,
             browser_query: String::new(),

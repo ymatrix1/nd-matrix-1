@@ -16,6 +16,7 @@ mod follow;
 mod handled;
 mod log;
 mod restored;
+mod sources;
 pub(crate) use restored::restored_sounds;
 #[cfg(test)]
 pub(crate) mod support;

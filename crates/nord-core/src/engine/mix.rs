@@ -118,6 +118,13 @@ impl Stage4Engine {
                 *a *= volume;
             }
         }
+        // CC10 balance on both output pairs (`firmware_cc.rs`).
+        let pan = self.next_pan_gains();
+        if pan != [1.0, 1.0] {
+            for (i, a) in acc.iter_mut().enumerate() {
+                *a *= pan[i % 2];
+            }
+        }
         // The master bus (compressor, EQ) and Mono Output act on the Main pair (ASSUMED).
         let trim = self.output_routing.trim_gains();
         // Mono Output puts the mid of both channels on each, so either boost applies to it.

@@ -142,8 +142,8 @@ def test_the_value_formatter_truncates_to_tenths(code: bytes) -> None:
 
 
 def test_the_smp_gate_words_are_the_settle_job_literals(code: bytes) -> None:
-    src = source("nord-tools/src/bin/lle_engine_run/smp_gates.rs")
-    words = re.search(r"GATE_WORDS: \[u32; 4\] = \[([^\]]+)\]", src)
+    src = source("nord-tools/src/bin/arm_sound_probe/watch.rs")
+    words = re.search(r"SMP_GATE_WORDS: \[u32; 4\] = \[([^\]]+)\]", src)
     assert words
     want = {int(w.strip().replace("_", ""), 0) for w in words[1].split(",")}
     literals = set()

@@ -14,7 +14,7 @@ Silence came from what the tool passed to the engine, not from a missing part of
 |---|---|---|
 | A key at tick 0 is lost. Both the pad and the Farfisa segment start their notes at 0.0 s | Tiny Transistor, one note: at tick 1, 24 and 240 the host buffer is all zero; at tick 1,200, 2,400 and 4,800 it sounds (peak 0.0379). Oo Pad Whl with its sample at tick 0 is all zero too | EMPIRICAL (run); the threshold lies between tick 240 and 1,200, what the firmware is doing there is not traced |
 | The piano needs its file twice. `--library` binds it on the ARM; `--npno` is the sample DSP's flash | Velvet Grand with `--library` alone: `smp` out 0. With `--npno` and `NS4_LLE_IIR_ACCEL=1`: `smp` out peak 0.198, host peak 0.106 | EMPIRICAL (run) |
-| The piano's post stage is silent without the IIR accelerator (OQ95) | with `NS4_LLE_IIR_ACCEL=0` the piano reaches the host only through `--smp-bus-tap` | EMPIRICAL (run); PR #1768 makes the accelerator the default |
+| The piano's post stage is silent without the IIR accelerator (OQ95) | with `NS4_LLE_IIR_ACCEL=0` the piano reaches the host only through `--smp-bus-tap` | EMPIRICAL (run); D1768 makes the accelerator the default of `lle_engine_run` |
 | The tool booted the image directory's EEPROM, not the segment's program | `hw_compare.py` had no per-segment EEPROM | VERIFIED (code) |
 
 With a program EEPROM, `--keep-boot-ports`, `--volume 127`, `--fx-routing firmware` and a key after tick 12,000, the Farfisa (host RMS 0.012) and the pad (0.0048 without its sample, 0.0075 with a choir sample) sound on `main`.

@@ -119,8 +119,10 @@ impl LayerFxChain {
     pub(super) fn process_fw_tone(&mut self, x: [f32; 2], eq: bool, comp: bool) -> [f32; 2] {
         let matched = self.firmware_fx.eq_comp_rate && self.fw_rate_match.is_some();
         let target = self.prepare_clean_drive(!matched);
+        // Without the OS update file the clean drive is a memoryless stand-in (D1371).
+        let fallback = self.clean_drive_fallback();
         if !eq && !comp && target.is_none() {
-            return x;
+            return fallback.map_or(x, |st| st.apply(x));
         }
         // the engine gives the synth chains 4-frame units (`mod1_unit_frames`)
         let comp_after =
@@ -133,6 +135,8 @@ impl LayerFxChain {
             }
             if let (Some(t), Some(st)) = (target, drive_st.as_mut()) {
                 f = st.process_frame(t, f);
+            } else if let Some(st) = fallback {
+                f = st.apply(f);
             }
             if let (true, Some(st)) = (comp && !comp_after, comp_st.as_mut()) {
                 f = st.process_frame(f);

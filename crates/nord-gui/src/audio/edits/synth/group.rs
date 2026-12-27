@@ -23,6 +23,7 @@ impl SynthGroup {
         match self {
             Self::Filter => {
                 dst.filter_model = src.filter_model;
+                dst.filter_raw3 = src.filter_raw3;
                 dst.kb_track = src.kb_track;
                 dst.filter_drive = src.filter_drive;
                 dst.cutoff_hz = src.cutoff_hz;
@@ -72,10 +73,20 @@ mod tests {
     use nord_core::synth_types::{ArpMode, LfoShape};
 
     #[test]
+    fn filter_group_copies_the_lp_hp_type() {
+        let (mut a, mut b) = (SynthLayer::new(48_000.0), SynthLayer::new(48_000.0));
+        a.filter_raw3 = true;
+        SynthGroup::Filter.copy(&a, &mut b);
+        assert!(b.filter_raw3);
+    }
+
+    #[test]
     fn filter_group_copies_filter_settings_only() {
         let mut a = SynthLayer::new(48_000.0);
         let mut b = SynthLayer::new(48_000.0);
         a.filter_model = FilterModel::HighPass;
+        a.filter_raw3 = true;
+        b.filter_raw3 = false;
         a.cutoff_hz = 777.0;
         a.filter_env_dedicated = true;
         a.lfo_amount = 0.9;

@@ -458,3 +458,19 @@ fn fw_lfo_law_is_the_default_and_moves_only_the_cutoff_lfo() {
     let osc = LfoDestination::OscPitch;
     assert_eq!(render(false, osc, 0.25), render(true, osc, 0.25));
 }
+
+/// `--legacy-synth-resonance` clears `fw_resonance` only, so the position must not come back with
+/// the filter law (`--synth-filter-law`).
+#[test]
+fn the_resonance_opt_out_is_heard_with_the_filter_law_on() {
+    let render = |fw_resonance: bool| {
+        let mut s = layer(SynthChain::FirmwareStrip);
+        s.cutoff_hz = 800.0;
+        s.resonance = 0.8;
+        s.fw_filter_law = Some(1.0);
+        s.fw_resonance = fw_resonance;
+        s.note_on(45, 100);
+        render_n(&mut s, 4_800)
+    };
+    assert_ne!(render(true), render(false));
+}
