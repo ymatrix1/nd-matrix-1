@@ -228,7 +228,7 @@ mod tests {
                 egui::Shape::Rect(r) if (r.rect.height() - 6.0).abs() < 0.01 => Some(r.rect),
                 _ => None,
             })
-            .last()
+            .next_back()
             .expect("cap rect");
         let lines: Vec<([Pos2; 2], Stroke)> = out
             .shapes
