@@ -18,6 +18,8 @@ pub struct Knob<'a> {
     pub max: f32,
     pub default: f32,
     pub unit: &'a str,
+    /// Readout in place of the formatted value, for knobs whose position is a step of a table.
+    pub shown: Option<&'a str>,
     pub accent: Color32,
     pub diameter: f32,
     pub morph_highlight: bool,
@@ -34,11 +36,16 @@ impl Knob<'_> {
             max,
             default,
             unit,
+            shown,
             accent,
             diameter,
             morph_highlight,
             id,
         } = self;
+        let text = |v: f32| match shown {
+            Some(s) => s.to_string(),
+            None => format_knob_value(v, min, max, unit),
+        };
         let mut current = value;
         let value = &mut current;
         let mut changed = false;
@@ -71,12 +78,12 @@ impl Knob<'_> {
                 let tip = if label.is_empty() {
                     format!(
                         "Master Level: {}\nDrag vertically · Double-click to reset",
-                        format_knob_value(*value, min, max, unit)
+                        text(*value)
                     )
                 } else {
                     format!(
                         "{label}: {}\nDrag vertically · Double-click to reset",
-                        format_knob_value(*value, min, max, unit)
+                        text(*value)
                     )
                 };
                 let resp = resp
@@ -180,7 +187,7 @@ impl Knob<'_> {
                             .strong()
                             .color(theme::text_secondary()),
                     );
-                    let val_str = format_knob_value(*value, min, max, unit);
+                    let val_str = text(*value);
                     ui.label(
                         egui::RichText::new(val_str)
                             .size(tokens::F_SMALL)
@@ -232,6 +239,7 @@ mod tests {
                 max: 1.0,
                 default: 0.5,
                 unit: "%",
+                shown: None,
                 accent: Color32::WHITE,
                 diameter: 30.0,
                 morph_highlight: false,

@@ -1,6 +1,6 @@
 ### D1496. The harpsichord touch stays opt-in (flip batch 3 flips nothing)
 
-- **Status:** proposed 2026-12-24 (decided when pull request 1496 is merged)
+- **Status:** proposed 2026-12-24 (decided when pull request 1496 is merged) Superseded by [D1757](D1757-harpsichord-touch-is-default.md).
 - **Decided by:** not decided; the merge decides. The task was the repo owner's "Start both new PRs" (a third flip batch of validated switches). The coordinating session's review asked to apply D1314a here.
 - **Context:** an audit of the switches still off found one candidate, `--firmware-piano-harpsichord-touch` ([D1403](D1403-muted-extra-voice-and-harpsichord-x-are-opt-in.md)). The `X >> 2` shift is VERIFIED, but turning it on by default also turns on two unverified things that shape the sound.
 - **Decision:** keep it opt-in. No default changes in batch 3.

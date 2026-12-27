@@ -4,7 +4,7 @@ title: 'Plugin: the host project keeps the library path and the edits over the p
 status: in-progress
 type: task
 created_at: 2026-11-28T14:00:00Z
-updated_at: 2026-11-28T19:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 ---
 
 ## Context
@@ -29,3 +29,5 @@ A host project is self-contained: it reopens with its library, program and edits
 `nord-plugin`: `library_state.rs`, `library_host.rs`, `auto_library/{follow,worker}.rs`, `loader.rs`, `program_hold/{mod,group}.rs`, `program_overrides.rs`, `editor/library_sync.rs`; `nord-gui` `take_loaded_slot`. Docs: D264, `docs/specs/daw-plugin.md`. PR #701.
 
 2026-12-26 sweep: left: Logic Pro 11 / AUv2 check. The reporter still saw the program revert on 2026-12-17 (issue #669 comment, closed issue); PR #1115 (2026-12-22) changed restore handling afterwards and no Logic retest is recorded. The same comment reports the firmware path not remembered, not checked in this sweep.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Retest in Logic Pro 11 / AUv2 on macOS.

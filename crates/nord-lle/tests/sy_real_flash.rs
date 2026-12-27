@@ -228,7 +228,7 @@ fn the_flash_pages_hold_the_stand_ins_stream_word_for_word_at_the_arms_start_wor
     // `CHAIN_STREAM_START + CHAIN_BLOCK_OFFSET` on, with zeros before; so the flat word index the
     // ARM names (page 12, position `0x2C60`) is the right place in the real flash, no shift.
     let Some(i) = inputs() else {
-        eprintln!("SKIPPED: images or arm/sample.nsmp4 missing");
+        nord_testskip::skip("images or arm/sample.nsmp4 missing");
         return;
     };
     let image = sample_device_image(&i.sample, "Sample");
@@ -250,7 +250,7 @@ fn with_the_flash_as_the_sys_external_memory_the_stand_in_arm_plays_as_before() 
     // pages (identity table) give a run with no error and the same output peak as the plain golden.
     // Control for the next test: the flash content and packing are not what breaks it.
     let Some(i) = inputs() else {
-        eprintln!("SKIPPED: images or arm/sample.nsmp4 missing");
+        nord_testskip::skip("images or arm/sample.nsmp4 missing");
         return;
     };
     let (flash, _) = run(&i, false);
@@ -267,7 +267,7 @@ fn the_sy_on_the_real_flash_and_the_arms_own_page_table_still_has_nobody_writing
     // builder over zeros (`0x1C0C8D`), the 160 words of `e` end as they began (the SY's own list
     // nodes from its init) and the step word stays 0.
     let Some(i) = inputs() else {
-        eprintln!("SKIPPED: images or arm/sample.nsmp4 missing");
+        nord_testskip::skip("images or arm/sample.nsmp4 missing");
         return;
     };
     let (real, _) = run(&i, true);

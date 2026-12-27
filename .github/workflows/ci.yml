@@ -245,7 +245,7 @@ jobs:
         run: uv run ruff format --check tools/
 
       - name: Pytest suite
-        run: uv run pytest -v
+        run: uv run pytest -v -rs
 
       - name: Every source file has a unit test (ratchet)
         run: uv run python tools/check_tests.py
@@ -267,6 +267,9 @@ jobs:
         run: |
           uv run python tools/check_decisions.py
           uv run python tools/check_beans.py
+
+      - name: Manual feature matrix cites real tests and files
+        run: uv run python tools/check_manual_features.py
 
       - name: New decision files carry the PR number
         if: github.event_name == 'pull_request'

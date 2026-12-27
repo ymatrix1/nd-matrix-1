@@ -263,6 +263,9 @@ mod tests {
                 var("NS4_ARM_CODE"),
                 var("NS4_ARM_SRAM"),
             ) else {
+                nord_testskip::skip(format_args!(
+                    "NS4_ARM_UPDATE_{v} / NS4_ARM_CODE_{v} / NS4_ARM_SRAM_{v} unset"
+                ));
                 continue;
             };
             let (c, s) = load_arm_images(Path::new(&up), Path::new("-")).unwrap();

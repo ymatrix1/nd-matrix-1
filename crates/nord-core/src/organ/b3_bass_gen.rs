@@ -27,7 +27,7 @@ const CSV: &str = include_str!("../../../../docs/research/data/bass-gen-weights.
 const FIRST_NOTE: usize = 36;
 const NOTES: usize = 79; // notes 36..=114
 const FIRST_KEY: usize = 24;
-const KEYS: usize = 85; // keys 24..=108Check: `the_file_gives_the_captured_words`.
+const KEYS: usize = 85; // keys 24..=108. Check: `the_file_gives_the_captured_words`.
 /// VERIFIED (the same test): wheel of a note in the generator weight routine is `note - 12`.
 const WHEEL_BELOW_NOTE: usize = 12;
 
@@ -188,6 +188,7 @@ mod tests {
     #[test]
     fn the_file_gives_the_captured_words() {
         let Some(image) = super::super::b3_bass_fw::from_env().expect("usable file") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let bytes: Vec<u8> = GenWeights::new(&image.alloc)

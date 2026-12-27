@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: low
 created_at: 2026-12-18T22:05:14Z
-updated_at: 2026-12-18T22:05:30Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-4qrk
 ---
 
@@ -28,3 +28,5 @@ No code defect: 78 and 67 programs are a deliberate level change; both flags fai
 [synth-cutoff-factors-vs-lle](../docs/research/synth-cutoff-factors-vs-lle.md) section 3: `--synth-filter-gain` adds 3.4 to 5.2 dB the full emulation does not have; `--synth-p coupled` is closer than the default on four of seven oscillator row levels. No hardware clip in that comparison; on the committed clips `--synth-oracle` still fails the D22 bar, so the emulation and the clips disagree.
 
 2026-12-26 sweep: left: a hardware clip that separates the flags from the default, or retiring them ([synth-p-rows-clip-separation](../docs/research/synth-p-rows-clip-separation.md), follow-ups).
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Needs the 16-clip guard re-run with the local Part A video (then flip or retire) or a new hardware clip.

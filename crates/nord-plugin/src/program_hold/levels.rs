@@ -10,13 +10,14 @@ use super::{Entry, Group, ProgramHold};
 use std::sync::atomic::Ordering::Relaxed;
 
 impl ProgramHold {
-    /// `Levels` parameters the host moved since the load (bits of `level_bit`), or `None` when the
-    /// program does not hold the group and the sync writes every level from the host.
+    /// `Levels` parameters the host moved or a controller drives since the load (bits of
+    /// `level_bit`), or `None` when the program does not hold the group and the sync writes every
+    /// level from the host.
     pub fn levels_moved(&self) -> Option<u32> {
         if self.held.load(Relaxed) & Group::Levels.bit() == 0 {
             return None;
         }
-        Some(self.moved_levels.load(Relaxed))
+        Some(self.moved_levels.load(Relaxed) | self.controller_levels.load(Relaxed))
     }
 
     /// [`Self::hold`] for a load that writes only the layer levels in `written` (engine layer

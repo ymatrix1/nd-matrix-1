@@ -62,6 +62,7 @@ fn the_b3_processor_keeps_the_note_sounding() {
     // the stage exists only once the processor is switched on
     probe.organ_a.set_b3_processor(true);
     if !probe.organ_a.b3_firmware_loaded() {
+        nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
         return;
     }
     let processor = FirmwareOptions {

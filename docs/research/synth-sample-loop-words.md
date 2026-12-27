@@ -6,7 +6,7 @@
 
 ## 1. Short answer
 
-They are the start, the loop start and the loop end of the stroke. The ARM sends a loop for **every** stroke. A stroke with a decay field `d > 0` loops too and fades: from the loop start on, the voice level is multiplied by `1 - d * 2^-23` once per SY control pass, 21,701.17 times a second (answered 2026-12-24, sections "Loop decay" and "The loop seam" below). The default engine loops only the strokes with `d = 0`; `--sample-loop-fw` ports the decay and the seam.
+They are the start, the loop start and the loop end of the stroke. The ARM sends a loop for **every** stroke. A stroke with a decay field `d > 0` loops too and fades: from the loop start on, the voice level is multiplied by `1 - d * 2^-23` once per SY control pass, 21,701.17 times a second (answered 2026-12-24, sections "Loop decay" and "The loop seam" below). The engine loops the decaying strokes too, with the decay and the seam (default since [D1769](../decisions/D1769-firmware-sample-pitch-and-loop-default.md)); `--legacy-sample-loop` loops only the strokes with `d = 0`.
 
 ## 2. The words
 
@@ -61,8 +61,8 @@ So the LLE cannot time the decay. `d * 2^-23` per SY frame would give a time con
 
 | Case | Engine | Firmware |
 |---|---|---|
-| `d > 0` | plays to the end of the recording and stops (`--sample-loop-fw`: as the firmware) | loops `[w3, end)` with a decay |
-| taps over the loop end | read past the end of the recording (`--sample-loop-fw`: wrap) | the ring is continuous |
+| `d > 0` | as the firmware (default since D1769; `--legacy-sample-loop`: plays to the end of the recording and stops) | loops `[w3, end)` with a decay |
+| taps over the loop end | wrap (default since D1769; `--legacy-sample-loop`: read past the end of the recording) | the ring is continuous |
 | Fast Atk, without `--sample-pitch fw` | starts 40 ms in | starts at `w2` |
 
 On 103 factory samples, 808 strokes with `d > 0` have a loop; its level is above -50 dB of the stroke's peak on 713 of them.
@@ -121,8 +121,8 @@ It is a 1 ms fade-in with gain `1 - x^2`, which the ARM starts by writing `1.0` 
 
 ## Implications
 
-- `--sample-loop-fw` (opt-in) loops the `d > 0` strokes with the decay and wraps the taps (`synth/sample_loop.rs`).
-- The Fast Atk start is ported under `--sample-pitch fw`.
+- The engine loops the `d > 0` strokes with the decay and wraps the taps (`synth/sample_loop.rs`), by default since [D1769](../decisions/D1769-firmware-sample-pitch-and-loop-default.md).
+- The Fast Atk start is ported under `--sample-pitch fw`, also the default since D1769.
 - Release needs no engine change (section 6).
 
 ## Follow-ups

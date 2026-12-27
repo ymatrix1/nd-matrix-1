@@ -441,6 +441,7 @@ pub fn render_piano_bay(
     } else {
         modern.piano_view_b = pv;
     }
+    super::layer_clipboard::run_pending(ui.ctx(), state, modern, audio);
 }
 
 #[cfg(test)]

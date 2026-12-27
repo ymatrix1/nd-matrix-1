@@ -30,7 +30,7 @@ fn the_cp15_id_pattern_matches_the_two_identification_reads_only() {
 #[test]
 fn the_firmware_maps_what_mmu_map_lists() {
     let Some(d) = std::env::var_os("NS4_LLE_DIR").map(std::path::PathBuf::from) else {
-        eprintln!("skipped: NS4_LLE_DIR is not set (local files, never in git)");
+        nord_testskip::skip("NS4_LLE_DIR is not set (local files, never in git)");
         return;
     };
     let code = std::fs::read(d.join("arm/bank0_CODE.bin")).unwrap();

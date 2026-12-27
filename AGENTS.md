@@ -21,6 +21,7 @@ Canonical instructions for every AI coding agent (Claude Code, Google Antigravit
 | Technical debt | [docs/TECH_DEBT.md](docs/TECH_DEBT.md) |
 | Glossary | [docs/GLOSSARY.md](docs/GLOSSARY.md) |
 | Reverse-engineering findings | [docs/research/](docs/research/) |
+| Status of every manual behaviour | [docs/manual-features.tsv](docs/manual-features.tsv) (checked by `tools/check_manual_features.py`) |
 
 If code and docs disagree, raise it; don't silently pick one.
 
@@ -98,6 +99,7 @@ python tools/check_verified.py
 python tools/check_controls.py
 python tools/check_decisions.py
 python tools/check_beans.py
+python tools/check_manual_features.py
 ```
 
 CI (`.github/workflows/ci.yml`) runs the same checks. A draft pull request runs no CI job; marking it ready for review starts the run, and `main` runs as before. A pull request that changes only Markdown under `docs/` (except the two files Rust tests read) or at the root skips the Rust jobs (`tools/ci_changes.py`, D272). Pull requests run no macOS job, and a push to `main` runs macOS only for paths that can change its build, so a macOS break shows after merge; a pending `main` run is cancelled by a newer push, so not every commit gets a result; a `v*` tag skips only the jobs that already passed on `main` for that commit. If branch protection is enabled, require only the `CI result` check. Measurements: [docs/research/ci-speed.md](docs/research/ci-speed.md).

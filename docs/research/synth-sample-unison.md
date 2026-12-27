@@ -60,7 +60,7 @@ The word the ARM sends for a voice's zone carries the detune (a smaller word pla
 
 ## 4. What the engine does
 
-With `--sample-pitch fw` (`synth/sample_unison.rs`, fields read by `cbin/sample_unison.rs`): the table of section 1, per voice its own zone, step and read position. A sample without the fields keeps the old copies, and so does the default engine.
+With `--sample-unison-fw` (on top of the default firmware pitch; `synth/sample_unison.rs`, fields read by `cbin/sample_unison.rs`): the table of section 1, per voice its own zone, step and read position. A sample without the fields keeps the old copies, and so does the default engine.
 
 | ASSUMED | Why |
 |---|---|

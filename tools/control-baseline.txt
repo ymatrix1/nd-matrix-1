@@ -1,36 +1,5 @@
 # Controls with no complete Modern UI binding. This list may only shrink
 # (tools/check_controls.py --base). Details: docs/research/control-coverage.md
-rotary.stop_mode
-rotary.stop_angle
-rotary.angle
-rotary.organ
-organ.ladder.a
-organ.aux_led.a
-organ.ladder.b
-organ.aux_led.b
-organ.sync
-organ.drawbar.1
-organ.drawbar_ladder.1
-organ.drawbar.2
-organ.drawbar_ladder.2
-organ.drawbar.3
-organ.drawbar_ladder.3
-organ.drawbar.4
-organ.drawbar_ladder.4
-organ.drawbar.5
-organ.drawbar_ladder.5
-organ.drawbar.6
-organ.drawbar_ladder.6
-organ.drawbar.7
-organ.drawbar_ladder.7
-organ.drawbar.8
-organ.drawbar_ladder.8
-organ.drawbar.9
-organ.drawbar_ladder.9
-organ.perc_on
-organ.perc_volume
-organ.perc_decay
-organ.perc_third
 piano.ladder.a
 piano.aux_led.a
 piano.ladder.b
@@ -86,7 +55,6 @@ synth.dial.middle
 synth.dial.right
 synth.dial_info
 synth.dial_list
-synth.extern
 synth.waveform
 synth.sound_init
 synth.osc.ctrl
@@ -94,17 +62,11 @@ synth.osc.pitch_smp
 synth.osc.envelope
 synth.osc.velocity
 synth.filter.type
-synth.filter.env_amt
-synth.filter.envelope
-synth.filter.velocity
 synth.filter.group
 synth.lfo.waveform
 synth.lfo.dest
 synth.lfo.rate_mst_clk
 synth.lfo.group
-synth.voice.mode
-synth.voice.glide
-synth.unison
 synth.vibrato.selector
 synth.vibrato.menu
 synth.arp.mode
@@ -117,26 +79,6 @@ synth.arp.group
 synth.kb_hold_exclude
 synth.amp.envelope
 synth.amp.velocity
-fx.focus.synth
-mod1.variation
-mod1.mst_clk
-mod2.variation
-delay.global
-delay.tempo
-delay.mst_clk
-delay.effects
-delay.effects_variation
-delay.filter
-delay.tap_set
-amp.on
-amp.model
-amp.variation
-amp.mid_freq
-amp.res
-amp.filter
-amp.to_rotary
-comp.global
-reverb.global
 keybed.keys
 keybed.split_leds
 menu:system.1.memory_protect
@@ -172,7 +114,6 @@ menu:midi.10.focus
 dial:waveform.analog:1:CAT
 dial:waveform.analog:2:WAVE
 dial:waveform.sample:0:BRIGHT
-dial:filter_type:1:KBD TRK
 dial:env_osc:0:ATTACK
 dial:env_osc:1:DECAY
 dial:env_osc:2:RELEASE
@@ -203,9 +144,6 @@ dial:pitch_smp.analog:1:FINE
 dial:pitch_smp.sample:0:PITCH
 dial:pitch_smp.sample:1:FINE
 dial:pitch_smp.sample:2:SAMPLE OPT
-dial:extern:0:CC VAL 1
-dial:extern:1:CC VAL 2
-dial:extern:2:PROGRAM
 gap:synth.filter.on
 gap:mst_clk.kb_sync
 gap:mst_clk.tempo_page

@@ -376,7 +376,7 @@ mod tests {
     #[test]
     fn factory_bank_tallies_are_consistent_when_the_bank_is_present() {
         let Some(path) = backup_path() else {
-            eprintln!("skipped: factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
+            nord_testskip::skip("factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
             return;
         };
         let archive = nord_core::cbin::Ns4BackupArchive::open(&path).expect("open backup");

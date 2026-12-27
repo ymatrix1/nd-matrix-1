@@ -54,6 +54,7 @@ mod gating;
 mod half_pedal;
 #[cfg(test)]
 mod interp_switch;
+mod key_up_level;
 #[cfg(test)]
 mod keyup_unit_tests;
 #[cfg(test)]
@@ -760,6 +761,8 @@ struct PianoVoice {
     /// Factor per output frame of the hold decay `F+7` (`sample_loop`), set at note-on for a
     /// voice of the firmware level law under `firmware_hold_decay`; `None`: no decay.
     hold_factor: Option<f32>,
+    /// Level of this voice's own output, for the key-up cap (`key_up_level.rs`).
+    meter: key_up_level::Meter,
     /// Set for a String Res voice of the firmware (`resonance_voices`).
     resonance: Option<resonance_voices::Resonance>,
     is_release_sample: bool,
@@ -888,10 +891,13 @@ pub struct PianoLayer {
     /// 10 / 11 / 13, VERIFIED against the ARM): `.npno` sounds with a level model play the
     /// curve of `touch` (stroke layer and level), other sounds scale the Medium response by the
     /// verified level difference of the curve. Default `true` since D165 (the file bits are
-    /// VERIFIED by recall of every factory program); `false` (`--legacy-piano-touch`): Medium for
-    /// every `.npno` note and the ASSUMED power curves for the others.
-    /// Checked by `tools/arm_touch_curves.py` (`arm-check`) and
-    /// `test_committed_recall_equals_the_decoder_census_for_every_factory_program`.
+    /// VERIFIED on 12 factory program recalls; EMPIRICAL for all 384, one recorded batch run);
+    /// `false` (`--legacy-piano-touch`): Medium for every `.npno` note and the ASSUMED power
+    /// curves for the others.
+    /// The curves are checked by `tools/arm_touch_curves.py` (`arm-check`), the recalls by
+    /// `tools/arm_program_touch_bits.py`, and
+    /// `test_committed_recall_equals_the_decoder_census_for_every_factory_program` compares the
+    /// recorded run with the decoder.
     pub firmware_touch: bool,
     /// Voice gain follows the SMP slew of the real firmware (`piano/slew_voice.rs`,
     /// `docs/research/smp-slew.md`): hold gain `0.21875 * level` with the velocity dependent
@@ -913,7 +919,10 @@ pub struct PianoLayer {
     /// ramp as 0, so the SMP mutes it (`smp-slew.md` s6). The slew and SMP-unit paths already
     /// skip it. Default `false` (D22).
     pub firmware_extra_mute: bool,
-    /// Harpsichord velocity response: `X >> 2` (`npno_level::XLaw`). Default `false` (D22).
+    /// Harpsichord velocity response: `X >> 2` (`npno_level::XLaw`), the ARM's law for class 7
+    /// (VERIFIED: test `harpsichord_words_equal_the_arm`, `docs/research/piano-harpsichord.md`).
+    /// Default `true` (D1757);
+    /// `--legacy-piano-harpsichord-touch` turns it off.
     pub firmware_harpsichord_touch: bool,
     /// Soft Release from the sound's own data: key-up level table and release codes, nothing on
     /// sounds without them (`piano/fw_laws.rs`). Default `false` (D22, D1293).
@@ -925,6 +934,11 @@ pub struct PianoLayer {
     pub firmware_half_pedal: bool,
     /// Shaped-release sounds fall as the firmware drives them (`shaped_release.rs`).
     pub firmware_shaped_release: bool,
+    /// The shaped release on Clavinet sounds (class 4) alone: the firmware silences a released
+    /// Clavinet within about 10 ms (VERIFIED words, `tools/arm_piano_shaped_release.py`;
+    /// EMPIRICAL: LLE envelope within 0.6 dB). Needs the user's OS update file. Default `true`
+    /// (D1862); `--legacy-piano-clav-release` turns it off.
+    pub firmware_clav_release: bool,
     /// The sound's own section 0 filter (`deemphasis.rs`).
     pub firmware_deemphasis: bool,
     deemphasis: deemphasis::Deemphasis,
@@ -1098,11 +1112,12 @@ impl PianoLayer {
             firmware_dyn_comp: false,
             firmware_dyn_comp_law: true,
             firmware_extra_mute: false,
-            firmware_harpsichord_touch: false,
+            firmware_harpsichord_touch: true,
             firmware_soft_release: false,
             firmware_release_time: false,
             firmware_half_pedal: false,
             firmware_shaped_release: false,
+            firmware_clav_release: true,
             firmware_deemphasis: false,
             deemphasis: deemphasis::Deemphasis::default(),
             shaped_tables: None,
@@ -1348,6 +1363,7 @@ impl PianoLayer {
             own_release_dec: None,
             ramp_step: None,
             hold_factor: None,
+            meter: Default::default(),
             resonance: None,
             is_release_sample: false,
             record_key_up: false,
@@ -1393,16 +1409,6 @@ impl PianoLayer {
             .map_or(now, |v| v.sounding_key)
     }
 
-    /// The envelope of the latest voice of `note` that is being released (1.0 without one).
-    fn released_env(&self, note: u8) -> f32 {
-        self.voices
-            .iter()
-            .filter(|v| v.active && v.releasing && !v.is_release_sample && !v.extra)
-            .filter(|v| v.note == note)
-            .max_by_key(|v| v.serial)
-            .map_or(1.0, |v| v.env)
-    }
-
     fn spawn_release_sample(
         &mut self,
         note: u8,
@@ -1420,7 +1426,7 @@ impl PianoLayer {
                 let model = snd.firmware_level.as_ref()?;
                 let soft = self.soft_key_up();
                 let res = self.struck_string_res(note);
-                let law = self.level_dyn_comp();
+                let law = self.level_x_law();
                 let (record, q23) =
                     model.key_up_dyn(effective_note, velocity, touch, soft, res, law)?;
                 snd.strokes.get(usize::from(record))?;
@@ -1468,12 +1474,15 @@ impl PianoLayer {
         let record_level = firmware
             .filter(|_| self.firmware_key_up && !slewed && amp > 1e-6)
             .map(|(_, level)| level);
-        // The engine key-up is a fraction of the note, so it takes the fade the note has had while
-        // held (`env`: hold and loop decay). ASSUMED (issue #1721, D1760): no firmware word does
-        // this; a recording of a long held note would confirm it. The record level is absolute:
-        // not limited by the note's amplitude.
-        let rel_scale =
-            record_level.map_or_else(|| rel_scale * self.released_env(note), |level| level / amp);
+        // The record level is absolute: not limited by the note's amplitude. The engine key-up is
+        // held under what the note has faded to (`key_up_level.rs`).
+        let rel_scale = match record_level {
+            Some(level) => level / amp,
+            None if amp > 1e-6 => {
+                self.capped_key_up_amp(amp * rel_scale, note, rel_idx, rel_start) / amp
+            }
+            None => rel_scale,
+        };
         let (rel_scale, rel_slew) = if slewed {
             (
                 1.0,
@@ -1502,6 +1511,7 @@ impl PianoLayer {
             own_release_dec: None,
             ramp_step: None,
             hold_factor: None,
+            meter: Default::default(),
             resonance: None,
             is_release_sample: true,
             record_key_up: record_level.is_some(),
@@ -1884,7 +1894,7 @@ impl PianoLayer {
         let shaped = self
             .shaped_tables
             .as_deref()
-            .filter(|_| self.firmware_shaped_release);
+            .filter(|_| self.shaped_release_applies());
         let sample_rate = self.sample_rate;
         for v in &mut self.voices {
             if !v.active {
@@ -1990,6 +2000,10 @@ impl PianoLayer {
             } else {
                 (1.0, 1.0)
             };
+            if !v.is_release_sample {
+                let level = v.amp * v.env;
+                v.meter.push(sig_l * level, sig_r * level, sample_rate);
+            }
             let [pan_l, pan_r] = v.firmware_pan.unwrap_or([1.0; 2]);
             sum_l += sig_l * voice_gain * slew_l * pan_l;
             sum_r += sig_r * voice_gain * slew_r * pan_r;

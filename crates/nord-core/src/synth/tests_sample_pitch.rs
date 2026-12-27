@@ -1,4 +1,4 @@
-//! `sample_pitch_fw`: the note-to-step ratio of the `SAMPLES` oscillator (opt-in firmware join of
+//! `sample_pitch_fw`: the note-to-step ratio of the `SAMPLES` oscillator (the firmware join of
 //! the zone word and the firmware table entry, `sinc::step_join`).
 
 use super::*;
@@ -23,8 +23,8 @@ fn step(fw: bool, note: u8) -> f64 {
 }
 
 #[test]
-fn firmware_pitch_law_is_off_by_default_and_near_native_at_the_root_key() {
-    assert!(!SynthLayer::new(48_000.0).sample_pitch_fw);
+fn firmware_pitch_law_is_on_by_default_and_near_native_at_the_root_key() {
+    assert!(SynthLayer::new(48_000.0).sample_pitch_fw);
     assert!((step(false, 36) - 0.25).abs() < 1e-12);
     // One Q8 tune count (0.23 %) plus the 11-bit entry rounding bound the root-key error.
     assert!((step(true, 60) - 1.0).abs() < 3e-3, "{}", step(true, 60));
@@ -129,6 +129,7 @@ fn fine_and_coarse_tune_move_the_sample_step_g28() {
         ));
         let mut s = SynthLayer::new(48_000.0);
         s.osc_mode = SynthOscMode::Sample;
+        s.sample_pitch_fw = false; // the exact ratios of the legacy law
         s.pitch_cents = cents;
         s.load_sample(Some(sound));
         s.note_on(60, 100);

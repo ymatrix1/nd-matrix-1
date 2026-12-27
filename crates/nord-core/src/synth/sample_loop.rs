@@ -1,4 +1,5 @@
-//! The loop of a `SAMPLES` stroke as the SY chip plays it (`--sample-loop-fw`, opt-in).
+//! The loop of a `SAMPLES` stroke as the SY chip plays it (default since D1769;
+//! `--legacy-sample-loop` turns it off).
 //!
 //! VERIFIED (LLE, OS v1.66,
 //! [synth-sample-loop-words](../../../../docs/research/synth-sample-loop-words.md) sections 6, 7):

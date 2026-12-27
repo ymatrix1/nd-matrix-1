@@ -1,7 +1,7 @@
 //! DSP side handshakes on the real images (bean `ns4-lla9`): who writes the FX ping selectors, and
 //! what the range completion count `DM(0x3E021)` changes on ORG Core2. Local data only
 //! (`NS4_LLE_DIR`, layout of `nord_lle::load`; `NS4_LLE_MSGS` for the message dumps of
-//! `lle_engine_run --dump-msgs`); each test prints `skipped` and passes without it.
+//! `lle_engine_run --dump-msgs`); each test reports a skip (`nord-testskip`) without it.
 
 use nord_lle::load::periph_for;
 use nord_sharc::runner::live_presets::{boot_core, preset_named};
@@ -14,14 +14,15 @@ const COUNT: u32 = 0x3_E021;
 /// SRAM words of the four L1 blocks and what lies between them.
 const SRAM: std::ops::Range<u32> = 0x9_0000..0xE_4000;
 
+#[track_caller]
 fn image(file: &str) -> Option<Vec<u8>> {
     let Some(root) = std::env::var_os("NS4_LLE_DIR").map(PathBuf::from) else {
-        eprintln!("skipped: NS4_LLE_DIR is not set (local files, never in git)");
+        nord_testskip::skip("NS4_LLE_DIR is not set (local files, never in git)");
         return None;
     };
     let data = std::fs::read(root.join(file)).ok();
     if data.is_none() {
-        eprintln!("skipped: {file} is not readable");
+        nord_testskip::skip(format_args!("{file} is not readable"));
     }
     data
 }
@@ -110,7 +111,7 @@ fn the_completion_count_moves_only_a_few_words_on_org_core2() {
         return;
     };
     let Some(dir) = std::env::var_os("NS4_LLE_MSGS").map(PathBuf::from) else {
-        eprintln!("skipped: NS4_LLE_MSGS is not set (without messages the word is never read)");
+        nord_testskip::skip("NS4_LLE_MSGS is not set (without messages the word is never read)");
         return;
     };
     let text = std::fs::read_to_string(dir.join("org2.msgs")).unwrap();

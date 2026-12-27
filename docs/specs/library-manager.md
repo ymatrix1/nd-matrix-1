@@ -39,7 +39,7 @@ Programs of other instruments (`.ns3f`, `.np4p`, `.nw2p`, ...) are not converted
 
 ## 7. Sound folder, memory meters and duplicates
 
-Core: `nord_core::cbin::{sound_folder, sound_memory, sound_duplicates}`. All three only read; nothing deletes a sound or a program.
+Core: `nord_core::cbin::{sound_folder, sound_memory, sound_duplicates, sound_report}`. All only read; nothing deletes a sound or a program.
 
 ### 7.1 Sound folder
 
@@ -68,6 +68,10 @@ The factory set is over 2e9 and 1e9 bytes, so decimal gigabytes could not hold i
 
 The v1.66 factory set has none of the three (233 sounds, 384 programs).
 
-### 7.4 Not taken
+### 7.4 Modern UI
+
+The emulator shows the same in Settings, Library, SOUND MEMORY (`modern_ui/overlays/sound_library.rs`, standalone and plugin). It has no save that copies sounds, so the meters show the backup alone and a folder file is only "in the backup", "backup has another version" or "not in the backup". Meters follow the primary backup (not merged banks). "Scan" reads the folder and the backup's programs on a worker thread; program use and duplicate programs are those of the backup as opened. Lists stop at 100 entries.
+
+### 7.5 Not taken
 
 Pack banks `I..Z` and "a folder as installed packs" are not modelled. ASSUMED: the manager keeps the banks `A..H` of the `.ns4p` header, as `modern_ui` does.

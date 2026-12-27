@@ -11,15 +11,16 @@ use crate::core::periph::{epchain, fir_accel, iir_accel, sec, smpflash};
 use crate::core::{IVT_BASE, VECTOR_PARCELS};
 use crate::visa::{listing_line, parcels_le, tile};
 
+#[track_caller]
 fn image(file: &str) -> Option<Vec<u8>> {
     let Some(dir) = std::env::var_os("NS4_LLE_DIR") else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set (firmware images)");
+        nord_testskip::skip("NS4_LLE_DIR not set (firmware images)");
         return None;
     };
     let path = std::path::Path::new(&dir).join(file);
     let data = std::fs::read(&path).ok();
     if data.is_none() {
-        eprintln!("SKIPPED: {} missing", path.display());
+        nord_testskip::skip(format_args!("{} missing", path.display()));
     }
     data
 }

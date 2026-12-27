@@ -229,11 +229,13 @@ mod tests {
         // `R5 = 0x3F000000` at `0x248F70` of the PNO core 2 image, ahead of `F4 = CLIP F4 BY F5`
         // (`sharc-disasm IMAGE 0x248f6c 0x248f7a`). Runs only with the OS v1.66 update file.
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let path = std::path::Path::new(&path);
         let (code, os) = crate::dsp_image::bank0_code_and_version(path).unwrap();
         if os != Some(166) {
+            nord_testskip::skip("NS4_WAVE_TABLES does not name the v1.66 update file");
             return;
         }
         let pno = crate::dsp_image::image_of(&code, crate::dsp_image::PNO).unwrap();

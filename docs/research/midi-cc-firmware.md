@@ -22,6 +22,8 @@ Each controller is sent on UART2, channel 1, to the settled firmware. Every edit
 | NRPN value: `min + floor(v * (max - min + 1) / 128)` for ranges of at most 128 steps, 238 observations, 0 differ | VERIFIED (run) |
 | NRPN 3:4 (sample id) and 3:3 (waveform) take the raw value | VERIFIED (run) |
 | NRPN data is 14 bit: `CC6 * 128 + CC38` (sample id 384 from CC6 = 3) | VERIFIED (run, one case) |
+| The value is written once CC6 and CC38 have both arrived, in either order; the selection is then used up | VERIFIED (run, `RULES` in the tool) |
+| NRPN 3:16: 0 Poly, 1 Mono, 2 Legato (the legato DSP word `0xE0024`) | VERIFIED (run, one layer, `LEGATO_WORDS` in the tool) |
 
 ## 3. Limits
 
@@ -32,7 +34,7 @@ Each controller is sent on UART2, channel 1, to the settled firmware. Every edit
 
 ## Implications
 
-The engine acts on the level CCs. It ignores most other numbers the firmware accepts.
+The engine acts on the level CCs and on the NRPNs that have an engine setting (`engine/midi_nrpn.rs`). Not applied: vibrato type and enable (2:19, 2:20, 2:24, 2:25), piano selection (2:32..34), effects (2:64, 2:65, 2:80, 2:81), oscillator selection (3:0..4, 3:8), vibrato delay (3:20), arpeggiator mode and direction (3:72, 3:74), and most other CC rows.
 
 ## Follow-ups
 

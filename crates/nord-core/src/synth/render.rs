@@ -15,6 +15,7 @@ impl SynthLayer {
     /// The voice sum of one frame; `render_frame` (`layer_pan.rs`) adds the layer pan.
     pub(super) fn render_voices(&mut self) -> [f32; 2] {
         let inv_fs = 1.0 / self.sample_rate;
+        let string_release_knob = self.string_release_knob_memo();
         let strip = if self.strip_chain() {
             Some(self.strip_params())
         } else {
@@ -291,6 +292,14 @@ impl SynthLayer {
 
         self.lane_clock += 1;
         let lane_clock = self.lane_clock;
+        let channel_clock = self.takes_channels();
+        let channel_now = self.age_frame;
+        // With shared channels the lanes run on the clock the three layers have in common.
+        let lane_clock = if channel_clock {
+            channel_now
+        } else {
+            lane_clock
+        };
 
         let host_rate = fw_stages::HostRate::of(self.sample_rate);
         for ((v, uni_stage), rings) in self
@@ -872,6 +881,15 @@ impl SynthLayer {
                                 self.sample_loop_fw.then_some(self.sample_rate),
                             );
                             let (sl, sr) = v.sample_fade_in.apply((sl, sr), self.sample_rate);
+                            let (sl, sr) = match &mut v.sample_eq {
+                                Some(eq) => (eq.process(0, sl), sr.map(|r| eq.process(1, r))),
+                                None => (sl, sr),
+                            };
+                            let (sl, sr) = super::string_release::VoiceStringRelease::apply(
+                                v,
+                                (sl, sr),
+                                string_release_knob,
+                            );
                             let fl = Self::apply_sample_timbre(
                                 self.sample_timbre,
                                 sl,
@@ -918,6 +936,15 @@ impl SynthLayer {
             let raw_osc_l = raw_osc_l * table_gain;
             let raw_osc_r = raw_osc_r.map(|r| r * table_gain);
             v.phase = wrap_pos(t + dt, 1.0);
+            // A channel's next note goes on from here, whatever layer plays it: on the engine's
+            // frame clock, and with lane 0 following the main oscillator when no Unison lane does.
+            if channel_clock {
+                if uni_count == 0 && v.lane_run.at != channel_now {
+                    v.uni_phase[0] = v.phase;
+                    v.lane_run.inc[0] = dt;
+                }
+                v.lane_run.at = channel_now;
+            }
             v.mod_phase = wrap_pos(v.mod_phase + fm_ratio * dt, 1.0);
             v.op3_phase = wrap_pos(v.op3_phase + fm_sub_ratio * dt, 1.0);
 
@@ -1041,7 +1068,18 @@ impl SynthLayer {
                     } else {
                         self.resonance
                     };
-                    if ladder_law && (self.fw_ladder_rate || self.fw_ladder_host_rate) {
+                    let stage_rate = self.fw_filter_2f
+                        && strip.is_some()
+                        && matches!(
+                            fw_kind,
+                            FwFilterType::Lp2
+                                | FwFilterType::Lp4
+                                | FwFilterType::Bp4
+                                | FwFilterType::Hp4
+                        );
+                    if stage_rate {
+                        FwCoefs::at_stage_rate(fw_kind, fc, res, self.sample_rate)
+                    } else if ladder_law && (self.fw_ladder_rate || self.fw_ladder_host_rate) {
                         // Pole of the firmware position (Hz at the stage rate), matched at the host
                         // rate; the default keeps the 48 kHz cutoff of the D276 fit (D337).
                         let scale = if self.fw_ladder_rate {

@@ -1,72 +1,14 @@
 //! The "Duplicates" view: repeated sounds in the base backup and in the sound folder, and banks
 //! slots holding the same program. It reports only; removing stays with the user.
 
-use super::text::{count, megabytes};
+use super::text::count;
 use super::{ManagerApp, View};
-use crate::library::{stem, Library};
+use crate::library::Library;
 use crate::plan::{Plan, SlotId};
 use crate::slot_label;
-use crate::sounds::library_sounds;
 use eframe::egui::{self, RichText};
-use nord_core::cbin::sound_duplicates::{DuplicateReason, SoundIdentity};
-use nord_core::cbin::{duplicate_sets, sound_duplicates, SoundFolder};
-
-/// One duplicate group as text: a headline and the files.
-#[derive(Debug, PartialEq, Eq)]
-struct Group {
-    title: String,
-    members: Vec<String>,
-}
-
-fn groups(names: &[String], items: &[SoundIdentity]) -> Vec<Group> {
-    sound_duplicates(items)
-        .into_iter()
-        .map(|d| Group {
-            title: match d.reason {
-                DuplicateReason::SameContent => format!(
-                    "Same content: {} more than needed",
-                    megabytes(d.extra_bytes)
-                ),
-                DuplicateReason::SameName => {
-                    "Same name, different content: a program cannot tell them apart".into()
-                }
-            },
-            members: d.members.iter().map(|&i| names[i].clone()).collect(),
-        })
-        .collect()
-}
-
-fn base_groups(base: &Library) -> Vec<Group> {
-    let entries: Vec<_> = library_sounds(base)
-        .map(|(kind, e)| (kind, e, stem(&e.name)))
-        .collect();
-    let names: Vec<String> = entries.iter().map(|(_, e, _)| e.name.clone()).collect();
-    let items: Vec<_> = entries
-        .iter()
-        .map(|(kind, e, stem)| SoundIdentity {
-            kind: *kind,
-            stem,
-            size: e.uncompressed_size,
-            crc32: e.crc32,
-        })
-        .collect();
-    groups(&names, &items)
-}
-
-fn folder_groups(folder: &SoundFolder) -> Vec<Group> {
-    let names: Vec<String> = folder.sounds.iter().map(|f| f.relative.clone()).collect();
-    let items: Vec<_> = folder
-        .sounds
-        .iter()
-        .map(|f| SoundIdentity {
-            kind: f.kind,
-            stem: f.stem(),
-            size: f.size,
-            crc32: f.crc32,
-        })
-        .collect();
-    groups(&names, &items)
-}
+use nord_core::cbin::duplicate_sets;
+use nord_core::cbin::sound_report::{archive_duplicates, folder_duplicates, DuplicateGroup};
 
 /// Slots (with their names) holding the same program, ignoring the slot itself and the name.
 fn program_groups(plan: &Plan, libs: &[Library]) -> Vec<Vec<(SlotId, String)>> {
@@ -87,7 +29,7 @@ fn program_groups(plan: &Plan, libs: &[Library]) -> Vec<Vec<(SlotId, String)>> {
         .collect()
 }
 
-fn sound_section(ui: &mut egui::Ui, title: &str, groups: &[Group]) {
+fn sound_section(ui: &mut egui::Ui, title: &str, groups: &[DuplicateGroup]) {
     ui.heading(title);
     if groups.is_empty() {
         ui.label("No duplicates.");
@@ -112,11 +54,11 @@ impl ManagerApp {
             sound_section(
                 ui,
                 "Sounds in the backup",
-                &base_groups(&self.libs[plan.base]),
+                &archive_duplicates(&self.libs[plan.base].archive),
             );
         }
         if let Some(folder) = &self.folder {
-            sound_section(ui, "Sounds in the sound folder", &folder_groups(folder));
+            sound_section(ui, "Sounds in the sound folder", &folder_duplicates(folder));
         }
         if let Some(plan) = &self.plan {
             ui.heading("Programs in the banks");
@@ -178,7 +120,7 @@ mod tests {
             ]),
         )
         .unwrap();
-        let sounds = base_groups(&lib);
+        let sounds = archive_duplicates(&lib.archive);
         assert_eq!(sounds.len(), 1);
         assert_eq!(
             sounds[0].members,
@@ -197,7 +139,7 @@ mod tests {
         use crate::sounds::fixtures::{folder, sound};
         let (a, b) = (sound("npno", b"a"), sound("npno", b"bb"));
         let (root, f) = folder("dups", &[("x/Grand.npno", &a), ("y/Grand.npno", &b)]);
-        let g = folder_groups(&f);
+        let g = folder_duplicates(&f);
         assert_eq!(g.len(), 1);
         assert!(g[0].title.starts_with("Same name"));
         std::fs::remove_dir_all(root).ok();

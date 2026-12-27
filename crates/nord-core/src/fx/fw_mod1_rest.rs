@@ -28,6 +28,8 @@ use super::fw_pump_clock::{multiplier, ClockWord, CLOCK_ADDRESS, CLOCK_WORD};
 
 /// PUMP position pointer `c[-29]` and phase multiplier `c[-28]` (rewritten by the ARM under MST CLK).
 const PUMP_POINTER: i32 = -29;
+/// `c[-0x15]`, the restart counter of the PUMP routine (`fx-mod-types` s7).
+const PUMP_RESTART: i32 = -21;
 const PUMP_MULTIPLIER: i32 = -28;
 
 /// One wired type: routine, instance row (and its `I1`), type words, laws, phase words.
@@ -300,6 +302,15 @@ impl FwMod1Rest {
                 CTX_I1 - 31
             };
             self.st.ctx[index(PUMP_MULTIPLIER)] = self.clock_n;
+        }
+    }
+
+    /// The pump pedal press count in `c[-0x15]` of a PED Pump (type 11): the routine restarts its
+    /// phase when it changes. VERIFIED: the ARM writes it once per press
+    /// (`tools/arm_pump_ped.py`); other types keep their word.
+    pub(super) fn set_restart_counter(&mut self, presses: u32) {
+        if self.ty == 11 {
+            self.st.ctx[index(PUMP_RESTART)] = presses;
         }
     }
 

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -55,3 +55,5 @@ Criterion 2: presets and ISR jobs now exist for all eight cores, each measured o
 2026-12-26 sweep: left: a simultaneous multi-core run of all cores (boxes 2 and 3 stay partial); real time not reached.
 
 2026-12-26: all eight cores ran together, loaded, 300 passes under `uop-checked` with no difference ([sharc-lle-realtime](../docs/research/sharc-lle-realtime.md), "All eight cores together"). Not measured: per-core latency, p99 jitter and CPU use of that run (4 vCPUs for 8 threads), so criterion 3 stays partial and the bean stays in progress. Needs a quiet host with 8 or more physical cores.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Per-core latency, p99 and CPU use need a quiet host with 8 or more physical cores.

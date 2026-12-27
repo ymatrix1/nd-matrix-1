@@ -36,9 +36,10 @@ const AWAH_B_GAIN: f32 = 1.0;
 /// (https://en.wikipedia.org/wiki/Dynamic_range_compression, side-chaining). Capped to 10 % of the period so fast
 /// rates keep a recovery. Confirm by recording Pump on a Stage 4 and measuring the duck edge.
 const PUMP_ATTACK_S: f32 = 0.004;
-/// ASSUMED: foot-switch / pedal threshold (rising edge) and re-arm hysteresis for PED mode.
-const PUMP_PED_ON: f32 = 0.5;
-const PUMP_PED_OFF: f32 = 0.4;
+/// VERIFIED: the pedal presses on a rise to CC 87 = 64 and re-arms below it (ARM,
+/// `tools/arm_pump_ped.py`).
+const PUMP_PED_ON: f32 = 64.0 / 127.0;
+const PUMP_PED_OFF: f32 = PUMP_PED_ON;
 
 /// DSP state of the `A-Wah` and `Pump` types (preallocated, `Copy`).
 #[derive(Debug, Clone, Copy)]

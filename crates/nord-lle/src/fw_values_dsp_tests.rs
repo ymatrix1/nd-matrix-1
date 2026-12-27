@@ -16,9 +16,10 @@ use nord_sharc::runner::live_presets::{boot_core, preset_named};
 use nord_sharc::runner::pass_sched::{Engine, PassJob};
 use std::collections::BTreeSet;
 
+#[track_caller]
 fn read(file: &str) -> Option<Vec<u8>> {
     let Some(dir) = std::env::var_os("NS4_LLE_DIR") else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return None;
     };
     let path = std::path::Path::new(&dir).join(file);

@@ -569,6 +569,7 @@ mod tests {
     #[test]
     fn the_chain_laws_fx_word_is_the_image_word() {
         let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let (code, _) = crate::dsp_image::bank0_code_and_version(path.as_ref()).unwrap();

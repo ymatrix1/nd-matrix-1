@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-12T01:46:46Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-trkb
 ---
 
@@ -43,3 +43,5 @@ Sample-accurate waveform match (live performance, room, different samples).
 2026-12-24: `filter_on` is on `main` (`crates/nord-core/src/synth/mod.rs:670`), so the Jazz Guitar II item no longer waits for that branch; no re-run is recorded here.
 
 2026-12-26 sweep: left: delay and compressor programs ([emulator-vs-hardware-audio](../docs/research/emulator-vs-hardware-audio.md) Follow-ups), the Jazz Guitar II re-run, and a tag update from hardware audio. Needs the demo video.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Delay and compressor programs, Jazz Guitar II re-run and tag updates need the hardware demo video.

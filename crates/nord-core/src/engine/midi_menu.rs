@@ -121,13 +121,36 @@ pub(super) struct MidiRuntime {
     bank_lsb: u8,
     bank_selected: bool,
     pending_program: Option<ProgramRequest>,
-    nrpn_param: [u8; 2],
-    nrpn_data_msb: u8,
+    /// Selected NRPN (CC99, CC98) and the data bytes received for it (CC6, CC38).
+    nrpn_param: [Option<u8>; 2],
+    nrpn_data: [Option<u8>; 2],
     last_nrpn: Option<(u16, u16)>,
     /// A keyboard event is being dispatched (see `handle_keyboard_midi`).
     pub(super) keyboard: bool,
     /// Note transmitted for each keyboard key still down.
     pub(super) sent_note: [u8; 128],
+}
+
+impl MidiRuntime {
+    /// One NRPN byte. VERIFIED (run, `tools/arm_midi_cc.py` harness, see
+    /// `docs/research/midi-cc-firmware.md`): the value acts once both data bytes have arrived, in
+    /// either order, and that ends the selection. Returns the number and the 14-bit data.
+    fn nrpn_byte(&mut self, controller: u8, value: u8) -> Option<(u16, u16)> {
+        match controller {
+            NRPN_MSB | NRPN_LSB => {
+                self.nrpn_param[usize::from(controller == NRPN_LSB)] = Some(value);
+                self.nrpn_data = [None; 2];
+            }
+            _ => self.nrpn_data[usize::from(controller == DATA_LSB)] = Some(value),
+        }
+        let ([Some(msb), Some(lsb)], [Some(high), Some(low)]) = (self.nrpn_param, self.nrpn_data)
+        else {
+            return None;
+        };
+        (self.nrpn_param, self.nrpn_data) = ([None; 2], [None; 2]);
+        let param = u16::from(msb) << 7 | u16::from(lsb);
+        Some((param, u16::from(high) << 7 | u16::from(low)))
+    }
 }
 
 impl Default for MidiRuntime {
@@ -137,8 +160,8 @@ impl Default for MidiRuntime {
             bank_lsb: 0,
             bank_selected: false,
             pending_program: None,
-            nrpn_param: [0; 2],
-            nrpn_data_msb: 0,
+            nrpn_param: [None; 2],
+            nrpn_data: [None; 2],
             last_nrpn: None,
             keyboard: false,
             sent_note: [NO_NOTE; 128],
@@ -180,17 +203,9 @@ impl Stage4Engine {
             }
             NRPN_MSB | NRPN_LSB | DATA_MSB | DATA_LSB => {
                 if m.nrpn && m.ctrl.receives() {
-                    match controller {
-                        NRPN_MSB => rt.nrpn_param[0] = value,
-                        NRPN_LSB => rt.nrpn_param[1] = value,
-                        DATA_MSB => {
-                            rt.nrpn_data_msb = value;
-                            rt.last_nrpn = Some((nrpn_param(rt), u16::from(value) << 7));
-                        }
-                        _ => {
-                            let data = u16::from(rt.nrpn_data_msb) << 7 | u16::from(value);
-                            rt.last_nrpn = Some((nrpn_param(rt), data));
-                        }
+                    if let Some((param, data)) = rt.nrpn_byte(controller, value) {
+                        rt.last_nrpn = Some((param, data));
+                        self.apply_nrpn(param, data);
                     }
                 }
                 false
@@ -270,10 +285,6 @@ impl Stage4Engine {
             && !self.extern_menu.echo_global
             && self.extern_index(layer).is_some()
     }
-}
-
-fn nrpn_param(rt: &MidiRuntime) -> u16 {
-    u16::from(rt.nrpn_param[0]) << 7 | u16::from(rt.nrpn_param[1])
 }
 
 #[cfg(test)]

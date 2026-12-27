@@ -303,7 +303,7 @@ mod tests {
         assert_eq!((o.mode.as_str(), o.vibrato), ("vox", 3));
         assert!(parse(&strings(&["--vibrato", "4"])).is_err());
         if !has_vox_bank() {
-            eprintln!("NS4_WAVE_TABLES unset: skipping the Vox render");
+            nord_testskip::skip("NS4_WAVE_TABLES unset: skipping the Vox render");
             return;
         }
         o.frames = 4000;

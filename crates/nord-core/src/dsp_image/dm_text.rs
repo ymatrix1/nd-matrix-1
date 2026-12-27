@@ -375,7 +375,7 @@ mod tests {
             std::env::var("NS4_OS_UPDATE_166"),
             std::env::var("NS4_OS_UPDATE_168"),
         ) else {
-            eprintln!("skipped: set NS4_OS_UPDATE_166 and NS4_OS_UPDATE_168");
+            nord_testskip::skip("set NS4_OS_UPDATE_166 and NS4_OS_UPDATE_168");
             return;
         };
         let code = |p: &str| crate::dsp_image::bank0_code(std::path::Path::new(p.trim())).unwrap();

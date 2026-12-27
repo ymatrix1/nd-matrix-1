@@ -106,7 +106,7 @@ macro_rules! run_or_skip {
         match run($img, $note, $ticks) {
             Some(r) => r,
             None => {
-                eprintln!("SKIPPED: NS4_LLE_DIR or eeprom-piano.bin missing");
+                nord_testskip::skip("NS4_LLE_DIR or eeprom-piano.bin missing");
                 return;
             }
         }
@@ -180,10 +180,11 @@ fn a_whole_real_piano_mounts_and_a_note_starts_one_voice_without_the_load_op() {
     // word `DM(0x92529)`. The load op is not called and no `0x9240A..` pair arrives. This voice is
     // NOT shown to be the one the harness bind starts (ffs-mount s10).
     let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
+        nord_testskip::skip("NS4_LLE_DIR unset");
         return;
     };
     let Ok(npno) = std::fs::read(format!("{dir}/arm/piano.npno")) else {
-        eprintln!("SKIPPED: arm/piano.npno missing");
+        nord_testskip::skip("arm/piano.npno missing");
         return;
     };
     let mut r = run_or_skip!(&device_image(&npno, "Real Piano.npno"), true, 1000);

@@ -73,6 +73,7 @@ mod tests {
         use super::super::{Machine, Stop};
         let read = |v: &str| std::env::var_os(v).and_then(|p| std::fs::read(p).ok());
         let (Some(code), Some(sram)) = (read("NS4_ARM_CODE_166"), read("NS4_ARM_SRAM_166")) else {
+            nord_testskip::skip("NS4_ARM_CODE_166 / NS4_ARM_SRAM_166 unset");
             return;
         };
         for mode in [PollMode::Legacy, PollMode::PerAddress] {

@@ -11,10 +11,11 @@ members = [
     "crates/nord-panel",
     "crates/nord-manager",
     "crates/xtask",
+    "crates/nord-testskip",
 ]
 
 [workspace.package]
-version = "0.1.18"
+version = "0.1.19"
 edition = "2021"
 license = "PolyForm-Noncommercial-1.0.0"
 publish = false

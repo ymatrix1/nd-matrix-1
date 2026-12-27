@@ -52,9 +52,11 @@ Each needs the owner's explicit acceptance. The measured deltas are from an earl
 
 | Switch (opt-in) | What it moves | Why it is off |
 |---|---|---|
-| `--sample-pitch fw` | 110 programs, 5 by 3 dB or more (largest +5.2, E/Wind Section 2) | crossfade, zone position, Unison pan and coarse/fine split of `sample_follow` are ASSUMED; the D1158 hardware segments were not measured again |
+| `--sample-unison-fw` | factory count below in [sample-pitch-census](sample-pitch-census.md) section 14 | output side, slot fade and a Unison change on a held note are ASSUMED |
+| `--sample-octave-slots-fw` | 0 of 384 under the sweep's chord | crossfade shape and position after a change are ASSUMED |
 | `--fx-synth-cab` | 7 programs, about +6 dB (largest +5.9, E/J3 Soul Lead) | the `2F` to `F` step and the accelerator kick stand-in are ASSUMED |
 | `--synth-unison-sync` | 25 programs, 5 by 3 dB or more (largest +14.7, F/ZigZag Arp J3) | EMPIRICAL (LLE, pure square and saw only). On the hardware clips it takes `leaky_stabs` from 1.61 to 2.74 (lower is better, [guard-17-states](guard-17-states.md)); against the LLE the same program reads 3.00 dB with it and 6.08 dB without ([flip-batch-2-clips-vs-lle](flip-batch-2-clips-vs-lle.md)). Why the clip and the LLE disagree is not traced; no hardware recording of the onset |
+| `--synth-voice-channels` | 37 of 94 layered programs ([synth-voice-channels](synth-voice-channels.md)); not swept over 384 | channel = voice number mod 16 and the run-on of a reused channel are ASSUMED; D22 guard not run |
 | `--synth-layer-pan` | 32 programs, largest -0.8 dB | placement ahead of the layer effects is ASSUMED |
 | `--fx-delay-time-fade` | only a delay time change | a Master Clock tap being limited the same way is ASSUMED |
 | `--pump-clock-kbd-restart` | only a key after all keys are up | pedal and sostenuto rules match the ARM (D1591); a layer with SUSTPED off and a key no layer receives are not run |

@@ -55,3 +55,6 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png"]
 # `accesskit` feature on, so eframe's glue has to be built with it too.
 egui_kittest = "0.31"
 eframe = { version = "0.31", default-features = false, features = ["accesskit", "x11"] }
+
+[dev-dependencies]
+nord-testskip = { path = "../nord-testskip" }

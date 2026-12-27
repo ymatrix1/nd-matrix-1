@@ -225,6 +225,7 @@ mod tests {
             "/../../target/fw_unpacked/bank0_CODE.bin"
         );
         let Ok(code) = std::fs::read(path) else {
+            nord_testskip::skip("needs the unpacked OS v1.66 images (target/fw_unpacked)");
             return;
         };
         let t = B3KeyTaper::from_code(&code).expect("known image");

@@ -62,6 +62,12 @@ impl SampleDynamics {
         matches!(self, Self::NoDyn | Self::NoDynFastAtk)
     }
 
+    /// The DSP's No Dyn word is set, which forces the velocity weight of the sample's own `\0sty`
+    /// fields to full. VERIFIED (run, `tools/sample_dyn_check.py`): stored words 1 and 2 only.
+    pub fn no_dyn_word(self) -> bool {
+        matches!(self, Self::NoDyn | Self::FastAtk)
+    }
+
     /// The recorded attack is skipped.
     pub fn fast_atk(self) -> bool {
         matches!(self, Self::FastAtk | Self::NoDynFastAtk)
@@ -153,14 +159,23 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_no_dyn_word_is_set_by_stored_words_1_and_2() {
+        let set: Vec<bool> = (0..4)
+            .map(|v| SampleDynamics::from_stored(v).no_dyn_word())
+            .collect();
+        assert_eq!(set, [false, true, true, false]);
+    }
+
     fn layer(dynamics: SampleDynamics) -> SynthLayer {
         let sound = SynthSampleSound::from_zones("L", vec![zone(0.1, 1, 64), zone(0.4, 65, 127)]);
         let mut s = SynthLayer::new(48_000.0);
         s.osc_mode = SynthOscMode::Sample;
         s.load_sample(Some(Arc::new(sound)));
         s.sample_dynamics = dynamics;
-        // the velocity layers these tests tell the options apart by
+        // the velocity layers these tests tell the options apart by, under the legacy pitch
         s.sample_zone_fw = false;
+        s.sample_pitch_fw = false;
         s
     }
 
@@ -246,7 +261,12 @@ mod tests {
         z.fast_start = Some(30_000);
         let mut s = SynthLayer::new(48_000.0);
         s.sample_dynamics = SampleDynamics::FastAtk;
-        assert_eq!(s.sample_dyn_start(&z), 1920.0, "the default keeps its skip");
+        s.sample_pitch_fw = false;
+        assert_eq!(
+            s.sample_dyn_start(&z),
+            1920.0,
+            "the legacy law keeps its skip"
+        );
         s.sample_pitch_fw = true;
         assert_eq!(s.sample_dyn_start(&z), 30_000.0);
         s.sample_dynamics = SampleDynamics::Natural;

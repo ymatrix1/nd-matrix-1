@@ -1,6 +1,7 @@
 """Synth rules of the feature gap census (`program_gaps.py`).
 
-Context: `s` (the layer block), `loaded` (its sample loaded), `sustain` (its SUSTPED bit).
+Context: `s` (the layer block), `loaded` (its sample loaded), `sustain` (its SUSTPED bit),
+`pstick` (program stick routing or range differs).
 `ref` paths are under `crates/nord-core/src/` or `docs/`.
 """
 
@@ -69,7 +70,7 @@ SYNTH_RULES = (
         lambda s: mode(s, "Wavetable"), "synth_wave_bank",
     ),
     _rule(
-        "synth.osc.fm", A, "FM oscillator: firmware voice, level and x assumed",
+        "synth.osc.fm", A, "FM oscillator: default firmware voice, level and x assumed",
         "synth/fw_fm/voice.rs",
         lambda s: mode(s, "Fm"),
     ),
@@ -81,45 +82,39 @@ SYNTH_RULES = (
         "synth.osc.fallback", N, "SUB OSC 1-2, SYNC 0, SHAPE SINE 6: fallback wave",
         "cbin/synth_osc.rs",
         lambda s: analog(s, 1, 1, 2) or analog(s, 2, 0) or analog(s, 4, 6),
+        "synth_fw_rare_waves",
     ),
     # Osc Ctrl
     # Voices and pitch
     _rule(
-        "synth.unison.level", A, "Unison: assumed voice count and pan", "synth/render.rs",
+        "synth.unison.level", A,
+        "Unison off the stage waves and FM: pan and side from a recording, free phases",
+        "synth_tables.rs",
         lambda s: s["unison"] > 0 and not stage(s) and not mode(s, "Fm") and not mode(s, "Sample"),
     ),
     _rule(
         "synth.unison.sample", N, "Unison on a sample layer: copies of one zone", "synth/render.rs",
-        lambda s: s["unison"] > 0 and mode(s, "Sample"), "sample_pitch_fw",
+        lambda s: s["unison"] > 0 and mode(s, "Sample"), "sample_unison_fw",
     ),
     _rule(
-        "synth.unison.stage", N, "Unison ignored on ported stage waves", "synth/render.rs",
+        "synth.unison.stage", N, "Unison ignored on stage waves without an OS update file",
+        "docs/decisions/D1666",
         lambda s: s["unison"] > 0 and stage(s),
-        "synth_stage_unison",
+        "synth_stage_unison (on with an OS file)",
     ),
     _rule(
-        "synth.mono", A, "Mono/Legato: engine voice logic", "synth/voice_alloc.rs",
-        mono_or_legato,
+        "synth.mono", A, "Plain Mono: envelope restart on an overlapping key not settled",
+        "docs/research/synth-voice-mode.md", lambda s: s["mono"] and not s["legato"],
     ),
     _rule(
-        "synth.glide.sample", N, "Glide on a sample layer: no effect", "synth/render.rs",
-        lambda s: s["glide"] > 0 and mono_or_legato(s) and mode(s, "Sample"),
-        "sample_pitch_fw",
-    ),
-    _rule(
-        "synth.legato.sample", N, "Legato on a sample layer: pitch not updated",
-        "synth/voice_alloc.rs",
-        lambda s: s["legato"] and mode(s, "Sample"),
-        "sample_pitch_fw",
+        "synth.slots.sample", N, "Mono/Legato on a sample layer: no octave zone change",
+        "synth/sample_follow.rs",
+        lambda s: mono_or_legato(s) and mode(s, "Sample"),
+        "sample_slots_fw",
     ),
     # Samples
     _rule(
-        "synth.sample.pitch", A, "Sample playback (every sample layer): 12-TET step, assumed loops",
-        "synth/voice_alloc.rs",
-        lambda s: mode(s, "Sample"), "sample_pitch_fw",
-    ),
-    _rule(
-        "synth.sample.dynamics", A, "Sample No Dyn / Fast Attack: assumed values",
+        "synth.sample.dynamics", A, "Sample No Dyn / Fast Atk: velocity override and fixed skip",
         "synth/sample_dyn.rs",
         lambda s: mode(s, "Sample") and s["raw"]["smp_dynamic"] > 0,
     ),
@@ -149,9 +144,9 @@ SYNTH_RULES = (
     ),
     _rule(
         "synth.envelope.attack", A,
-        "Amp envelope (every synth layer): no velocity on the attack, 0.5 s decay floor",
-        "docs/decisions/D1380",
-        lambda s: True, "synth_fw_adr_law",
+        "Amp envelope on a sample or FM layer: not compared with the full machine",
+        "docs/research/synth-amp-env-lle.md",
+        lambda s: mode(s, "Sample", "Fm"),
     ),
     _rule(
         "synth.osc_env.pitch_sample", N, "Osc envelope to pitch on a sample layer: no effect",
@@ -160,29 +155,25 @@ SYNTH_RULES = (
     ),
     # LFO and vibrato
     _rule(
-        "synth.lfo.shape", A, "LFO: analytic shapes, one free phase per layer, stand-in S&H",
-        "synth/render.rs", lfo, "synth_fw_lfo_gen",
+        "synth.lfo.smoother", A, "LFO: firmware generator, smoother rate assumed",
+        "docs/decisions/D1678a", lfo,
+    ),
+    # Performance and pan
+    _rule(
+        "synth.layer_pan", N, "Synth layer pan: stored, ignored", "synth/layer_pan.rs",
+        lambda s: s["pan"] != 0, "synth_layer_pan",
     ),
     _rule(
-        "synth.lfo.clock", N, "LFO Master Clock sync: ignored on load", "synth_params.rs",
-        lambda s: s["lfo_mst_clk"] and lfo(s), "synth_fw_lfo_gen",
+        "synth.filter.drive_off", A, "Filter drive with the filter off: ignored", "synth/render.rs",
+        lambda s: not s["filter_on"] and s["filter_drive"] > 0, "synth_drive_filter_off",
     ),
-    _rule(
-        "synth.vibrato.sample", N, "Vibrato on a sample layer: no effect", "synth/render.rs",
-        lambda s: s["vibrato_mode"] > 0 and s["vibrato_amount"] > 0 and mode(s, "Sample"),
-        "sample_pitch_fw",
+    Rule(
+        "synth.pstick", N, "Program pitch stick off or bend range other than 2: ignored",
+        "engine/program_perf.rs", lambda c: bool(c.get("pstick")), "program_performance",
     ),
     # Arpeggiator
     _rule(
-        "synth.arp.walk", A, "Arp Random, ZigZag, Poly, Gate or KB Sync: engine logic",
-        "synth/arp.rs",
-        lambda s: arp(s)
-        and (
-            s["arp"]["mode"] != 0
-            or s["arp"]["direction"] == 3
-            or s["arp"]["zigzag"]
-            or s["arp"]["kb_sync"]
-        ),
-        "synth_arp_step_law (Arp and Poly only)",
+        "synth.arp.walk", A, "Arp Gate mode: open time from the LLE, ENV/RANGE hardness ignored",
+        "synth/perf.rs", lambda s: arp(s) and s["arp"]["mode"] == 2,
     ),
 )  # fmt: skip

@@ -142,7 +142,7 @@ pub(crate) fn attach(engine: &mut Stage4Engine, env: Option<&str>) {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::synth::{PTable, StageWords, SynthLayer};
 
@@ -160,7 +160,7 @@ pub(super) mod tests {
     }
 
     /// Tables of made-up words, with the lane phases of `lanes_from_sram`'s layout.
-    pub(in crate::synth) fn made_up() -> StartPhases {
+    pub(crate) fn made_up() -> StartPhases {
         let mut m = sram();
         for c in 0..CHANNELS as u32 {
             for i in 0..LANE_WORDS as u32 {
@@ -242,6 +242,7 @@ pub(super) mod tests {
     fn the_update_file_has_a_table_per_channel() {
         // Needs the OS update file, like the other file-gated tests here.
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let p = load(Some(&path)).unwrap().unwrap();
@@ -256,6 +257,7 @@ pub(super) mod tests {
         // The word before the lane words is the same in every channel: a base one word off would
         // take it for a lane word, or lose the last lane.
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let (code, _) = dsp_image::bank0_code_and_version(Path::new(&path)).unwrap();

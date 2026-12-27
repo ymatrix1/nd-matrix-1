@@ -41,6 +41,9 @@ mod fw_delay_fade;
 mod fw_delay_fb;
 mod fw_delay_flam;
 pub(crate) use fw_delay_analog::DelayUnit;
+mod drive_fallback;
+mod drive_fallback_eq;
+mod drive_image;
 pub(crate) use fw_rvb_rate::RvbUnit;
 mod fw_call;
 mod fw_delay_line;
@@ -51,7 +54,9 @@ pub mod fw_delay_sync;
 mod fw_delay_table;
 pub mod fw_delay_time;
 mod fw_delay_vibe;
-mod fw_drive_tables;
+pub use drive_image::{
+    install_from as install_amp_drive_firmware, loaded as amp_drive_firmware_loaded,
+};
 mod fw_ens;
 mod fw_eq;
 mod fw_eq_stack;
@@ -398,6 +403,9 @@ pub struct LayerFxChain {
     /// The loaded program's unit is a Pump PED (`kFx1Type` 11). Kept apart from the firmware words,
     /// which a rate edit clears.
     pub pump_ped_unit: bool,
+    /// Pump pedal presses so far: the restart counter the ARM writes to a PED Pump
+    /// (`FirmwareFx::pump_ped`).
+    pub(crate) pump_restarts: u32,
     /// Master Clock sync of the Mod 1 rate (A-Pan / Trem / Wah / Pump, manual p.50): beats per cycle; `Some` overrides
     /// `mod1_rate_hz` with `bpm / 60 / beats` Hz. Not used by Ring Mod (pitch). Default `None`.
     pub mod1_sync_beats: Option<f32>,
@@ -550,6 +558,10 @@ pub struct LayerFxChain {
     fw_eq: Option<fw_eq::FwEqStage>,
     /// The firmware drive of a layer with no amp model (`firmware_fx.clean_drive`).
     fw_clean_drive: Option<fw_clean_drive_stage::FwCleanDriveStage>,
+    /// Drive stage tables of the OS update file (`drive_image`); `None`: the engine drive.
+    amp_tables: Option<&'static drive_image::DriveImage>,
+    /// Filters of the Amp stand-in that runs without them (`drive_fallback`), built on first use.
+    fallback_eq: Option<drive_fallback_eq::FallbackEq>,
     /// Firmware Amp LP24 / HP24 (`FirmwareFx::lp24`), built on first use.
     fw_lp24: Option<fw_lp24::FwLp24>,
     /// Converter to the synth unit's `2F` for the LP24 / HP24 pair (`fw_lp24_unit.rs`).
@@ -684,6 +696,7 @@ impl LayerFxChain {
             mod1_ped: false,
             mod1_ped_pos: 0.5,
             pump_ped_unit: false,
+            pump_restarts: 0,
             mod1_sync_beats: None,
             mod1_program_beats: None,
             mod2_type: Mod2Type::Off,
@@ -759,6 +772,8 @@ impl LayerFxChain {
             eq_frames: 2,
             fw_eq: None,
             fw_clean_drive: None,
+            amp_tables: drive_image::for_new_chain(),
+            fallback_eq: None,
             fw_lp24: None,
             fw_lp24_rate: None,
             fw_reverb: None,

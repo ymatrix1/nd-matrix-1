@@ -8,9 +8,12 @@ use super::b3_bass_fw::B3_INSTALL_DELTA;
 use crate::dsp_image::{self, ldr};
 use std::path::Path;
 
+#[track_caller]
 fn update(env: &str) -> Option<Vec<u8>> {
     let Ok(path) = std::env::var(env) else {
-        eprintln!("{env} unset: skipping a test that needs the OS update file");
+        nord_testskip::skip(format_args!(
+            "{env} unset: skipping a test that needs the OS update file"
+        ));
         return None;
     };
     Some(dsp_image::bank0_code(Path::new(&path)).expect("readable update file"))

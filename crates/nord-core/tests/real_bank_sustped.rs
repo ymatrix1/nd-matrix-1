@@ -36,7 +36,7 @@ const EXCEPTIONS: [(&str, usize); 5] = [
 #[test]
 fn factory_program_bits_reach_pedals_sustped_on_load() {
     let Some(path) = backup_path() else {
-        eprintln!("skipped: factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
+        nord_testskip::skip("factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
         return;
     };
     let archive = Ns4BackupArchive::open(&path).expect("open backup");

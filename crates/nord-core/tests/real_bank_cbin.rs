@@ -32,7 +32,7 @@ fn backup_path() -> Option<PathBuf> {
 #[test]
 fn factory_headers_checksums_and_preset_blocks_are_as_documented() {
     let Some(path) = backup_path() else {
-        eprintln!("skipped: factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
+        nord_testskip::skip("factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
         return;
     };
     let archive = Ns4BackupArchive::open(&path).expect("open backup");
@@ -117,7 +117,7 @@ fn factory_headers_checksums_and_preset_blocks_are_as_documented() {
 #[test]
 fn decoded_cutoff_and_resonance_knobs_equal_the_arm_recall() {
     let Some(path) = backup_path() else {
-        eprintln!("skipped: factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
+        nord_testskip::skip("factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
         return;
     };
     let archive = Ns4BackupArchive::open(&path).expect("open backup");
@@ -162,7 +162,7 @@ fn decoded_cutoff_and_resonance_knobs_equal_the_arm_recall() {
 #[test]
 fn decoded_switches_equal_the_arm_recall() {
     let Some(path) = backup_path() else {
-        eprintln!("skipped: factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
+        nord_testskip::skip("factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
         return;
     };
     let archive = Ns4BackupArchive::open(&path).expect("open backup");
@@ -270,7 +270,7 @@ fn decoded_switches_equal_the_arm_recall() {
 #[test]
 fn scene_masks_equal_the_arm_zone_bytes() {
     let Some(path) = backup_path() else {
-        eprintln!("skipped: factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
+        nord_testskip::skip("factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
         return;
     };
     let archive = Ns4BackupArchive::open(&path).expect("open backup");
@@ -305,7 +305,7 @@ fn scene_masks_equal_the_arm_zone_bytes() {
 #[test]
 fn fm_harpies_arp_range_morph_equals_the_arm_cells() {
     let Some(path) = backup_path() else {
-        eprintln!("skipped: factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
+        nord_testskip::skip("factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
         return;
     };
     let archive = Ns4BackupArchive::open(&path).expect("open backup");

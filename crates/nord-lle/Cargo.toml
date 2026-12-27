@@ -16,3 +16,6 @@ uop-native = ["nord-sharc/uop-native"]
 nord-arm = { path = "../nord-arm" }
 nord-core = { path = "../nord-core" }
 nord-sharc = { path = "../nord-sharc" }
+
+[dev-dependencies]
+nord-testskip = { path = "../nord-testskip" }

@@ -172,6 +172,7 @@ mod tests {
             "/../../target/fw_unpacked/bank0_CODE.bin"
         );
         let Ok(code) = std::fs::read(path) else {
+            nord_testskip::skip("needs the unpacked OS v1.66 images (target/fw_unpacked)");
             return;
         };
         for (i, &want) in FIRMWARE_DRAWBAR_CURVE.iter().enumerate() {

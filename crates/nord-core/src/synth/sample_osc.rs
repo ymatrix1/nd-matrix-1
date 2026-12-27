@@ -297,6 +297,7 @@ mod tests {
         s_soft.osc_mode = SynthOscMode::Sample;
         s_soft.sample_timbre = SampleTimbre::Soft;
         s_soft.cutoff_hz = 16_000.0;
+        s_soft.sample_pitch_fw = false; // an exact 2.0 step
         s_soft.load_sample(Some(sound.clone()));
         assert_eq!(s_soft.loaded_sample_name(), Some("TestHarmonicSample"));
         s_soft.note_on(72, 110); // +12 semitones => 2.0x playback speed

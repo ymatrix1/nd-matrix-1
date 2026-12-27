@@ -244,6 +244,7 @@ mod tests {
     #[test]
     fn the_users_os_file_holds_a_ladder_within_a_cent_of_the_default() {
         let Some(path) = std::env::var_os(WAVE_TABLES_ENV) else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let t = PipeSteps::from_file(Path::new(&path)).unwrap();

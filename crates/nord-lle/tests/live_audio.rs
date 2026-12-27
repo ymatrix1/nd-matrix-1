@@ -138,8 +138,8 @@ fn run(d: &Path, keys: bool) -> Run {
 #[test]
 fn a_key_through_arm_dsp_and_the_fx_chain_gives_a_deterministic_non_silent_host_buffer() {
     let Some(d) = dir() else {
-        eprintln!(
-            "SKIPPED: NS4_LLE_DIR unset or incomplete (see docs/research/lle4-live-audio.md)"
+        nord_testskip::skip(
+            "NS4_LLE_DIR unset or incomplete (see docs/research/lle4-live-audio.md)",
         );
         return;
     };

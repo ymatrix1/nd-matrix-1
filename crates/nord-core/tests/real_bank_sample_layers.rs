@@ -93,7 +93,7 @@ fn render(prog: &ProgramDecoded, slot: usize, sample: &[u8]) -> Vec<[f32; 2]> {
 #[test]
 fn a_factory_sample_layer_sounds_the_same_on_a_b_and_c() {
     let Some(path) = backup_path() else {
-        eprintln!("skipped: factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
+        nord_testskip::skip("factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
         return;
     };
     let archive = Ns4BackupArchive::open(&path).expect("open backup");
@@ -146,7 +146,7 @@ fn a_factory_sample_layer_sounds_the_same_on_a_b_and_c() {
 #[test]
 fn no_factory_sample_has_velocity_layers() {
     let Some(path) = backup_path() else {
-        eprintln!("skipped: factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
+        nord_testskip::skip("factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
         return;
     };
     let archive = Ns4BackupArchive::open(&path).expect("open backup");

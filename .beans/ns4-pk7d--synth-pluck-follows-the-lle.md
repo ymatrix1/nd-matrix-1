@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T02:00:00Z
-updated_at: 2026-12-26T18:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -30,3 +30,5 @@ Default flips; the Ladder24 output gain of PR 1417.
 2026-12-26 sweep: left: comparison of the pluck with a hardware recording; none is recorded in [synth-pluck-drive-units](../docs/research/synth-pluck-drive-units.md). The owner may choose to drop this box or supply a clip. PR #1448 is merged.
 
 2026-12-26 web hunt: amazona example 6 has Drive 1 lead plucks, but the Drive cannot be separated ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md) s3.2). Left: hardware comparison.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Comparison of the pluck with a hardware recording; none isolates Drive, owner may drop the box.

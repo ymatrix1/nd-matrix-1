@@ -86,3 +86,6 @@ path = "src/bin/sharc_sys.rs"
 [[bin]]
 name = "sharc-ring"
 path = "src/bin/sharc_ring.rs"
+
+[dev-dependencies]
+nord-testskip = { path = "../nord-testskip" }

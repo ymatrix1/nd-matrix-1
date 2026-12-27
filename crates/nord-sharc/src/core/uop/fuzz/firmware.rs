@@ -96,10 +96,13 @@ fn a_wrong_handler_is_named_by_the_pass_lockstep() {
 }
 
 /// The directory of the local images, or the reason the test skips.
+#[track_caller]
 fn firmware() -> Option<std::path::PathBuf> {
     let dir = std::env::var_os(FIRMWARE_ENV).map(std::path::PathBuf::from);
     if dir.is_none() {
-        eprintln!("skipped: {FIRMWARE_ENV} is not set (local firmware images, never in git)");
+        nord_testskip::skip(format_args!(
+            "{FIRMWARE_ENV} is not set (local firmware images, never in git)"
+        ));
     }
     dir
 }
@@ -120,7 +123,7 @@ fn the_real_org_and_pno_core2_passes_equal_the_interpreter_in_lockstep() {
             // the engine ran the firmware, not the interpreter (ORG Core2: 5,584 of 5,953 steps)
             assert!(c.fast_steps * 2 > c.steps, "{c:?}");
         }
-        Ok(Outcome::Skipped(why)) => eprintln!("skipped: {why}"),
+        Ok(Outcome::Skipped(why)) => nord_testskip::skip(format_args!("{why}")),
         Err(f) => panic!("firmware lockstep: {f}"),
     }
 }
@@ -130,7 +133,7 @@ fn the_real_passes_hold_for_other_chunk_sizes_and_short_blocks() {
     let Some(dir) = firmware() else { return };
     for slot in &SLOTS {
         let Ok(image) = std::fs::read(dir.join(slot.file)) else {
-            eprintln!("skipped: {} is not readable", slot.file);
+            nord_testskip::skip(format_args!("{} is not readable", slot.file));
             return;
         };
         for (chunk, max_block_steps) in [(1_000, 64), (31, 3), (7, 5)] {
@@ -150,7 +153,7 @@ fn a_wrong_handler_in_the_real_engine_core_is_found_by_the_firmware_lockstep() {
     let Some(dir) = firmware() else { return };
     for slot in &SLOTS {
         let Ok(image) = std::fs::read(dir.join(slot.file)) else {
-            eprintln!("skipped: {} is not readable", slot.file);
+            nord_testskip::skip(format_args!("{} is not readable", slot.file));
             return;
         };
         for m in [Mutant::ResultBit, Mutant::SramWord, Mutant::Stky] {

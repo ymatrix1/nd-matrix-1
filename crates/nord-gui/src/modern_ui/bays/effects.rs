@@ -3,6 +3,7 @@
 //! Every control shows and edits the chain of the selected tab (`fx_ui.chains[slot]`) and sends
 //! only the `FxEdit`s it changes (`commit`).
 
+use super::effects_units as units;
 use super::{bay_card, spaced_knob_row};
 use crate::audio::{AudioHandle, FxEdit};
 use crate::modern_ui::fx_focus::modern_fx_slot;
@@ -13,7 +14,7 @@ use crate::modern_ui::widgets::{arc_knob, chip_button, led_dot, modern_select, p
 use crate::panel::ui_state::fx::{ChainUi, Tone, Unit, MOD1, MOD2, REVERB};
 use crate::panel::Stage4PanelState;
 use egui::{Ui, Vec2};
-use nord_core::fx::{Mod1Type, Mod2Type, ReverbModel};
+use nord_core::fx::{AmpCabinet, Mod1Type, Mod2Type, ReverbModel};
 
 /// A tab press: GROUP / GLOBAL mode changes of the tab go to the engine (and the host).
 fn send_tab(state: &mut Stage4PanelState, audio: &AudioHandle, tab: usize) {
@@ -156,11 +157,18 @@ pub fn render_effects_bay(
                     ui.painter().text(
                         seg.center(),
                         egui::Align2::CENTER_CENTER,
-                        lbl,
+                        if idx == 2 && active {
+                            ["Syn A", "Syn B", "Syn C"][usize::from(state.fx_ui.synth_layer.min(2))]
+                        } else {
+                            lbl
+                        },
                         egui::FontId::proportional(9.5),
                         txt,
                     );
                     if resp.clicked() {
+                        if idx == 2 && state.fx_focus == 2 {
+                            state.fx_ui.synth_layer = (state.fx_ui.synth_layer + 1) % 3;
+                        }
                         send_tab(state, audio, idx);
                     }
                 }
@@ -171,13 +179,18 @@ pub fn render_effects_bay(
         // Greyed and not editable while bypassed: an edit then would be lost when the saved
         // Delay / Reverb values come back on switch-on.
         let racks_on = fx_modes::racks_on(state);
-        let fx_slot = modern_fx_slot(state.fx_focus, state.fx_ui.piano_b);
+        let fx_slot = modern_fx_slot(state.fx_focus, state.fx_ui.piano_b, state.fx_ui.synth_layer);
+        let mut taps = std::mem::take(&mut state.fx_ui.delay_taps);
+        let global = [Unit::Delay, Unit::Comp, Unit::Reverb].map(|u| state.fx_ui.global_of(u));
+        // GLOBAL presses apply after `commit`, which owns the chain being edited.
+        let mut toggle_global: Option<Unit> = None;
         let mut c = state.fx_ui.chains[usize::from(fx_slot)].clone();
         ui.add_enabled_ui(racks_on, |ui| {
             let gap = 8.0_f32;
             let card_w = ((ui.available_width() - gap) * 0.5).max(228.0);
             let inner_w = (card_w - 16.0).max(212.0);
-            let fx_card = |ui: &mut Ui, min_h: f32, body: Box<dyn FnOnce(&mut Ui) + '_>| {
+            // Returns the height of the body alone, without the row's minimum.
+            let fx_card = |ui: &mut Ui, min_h: f32, body: Box<dyn FnOnce(&mut Ui) + '_>| -> f32 {
                 let fill = if crate::modern_ui::theme::is_light_mode() {
                     egui::Color32::from_rgb(241, 245, 249)
                 } else {
@@ -194,18 +207,23 @@ pub fn render_effects_bay(
                     .show(ui, |ui| {
                         ui.vertical(|ui| {
                             ui.set_width(inner_w);
+                            let top = ui.cursor().top();
                             ui.set_min_height(min_h);
                             body(ui);
-                        });
-                    });
+                            ui.cursor().top() - top - ui.spacing().item_spacing.y
+                        })
+                        .inner
+                    })
+                    .inner
             };
 
             // Row 1: Mod 1 & Mod 2
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
-                fx_card(
+                let min_h = units::row_height(ui, 1, 78.0);
+                let left = fx_card(
                     ui,
-                    78.0,
+                    min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             led_dot(ui, c.mod1_on, ACCENT_FX);
@@ -246,6 +264,7 @@ pub fn render_effects_bay(
                                             c.mod1_sel = i;
                                         }
                                     }
+                                    units::mod1_shift(ui, &mut c);
                                 },
                             );
                         });
@@ -279,9 +298,9 @@ pub fn render_effects_bay(
                     }),
                 );
 
-                fx_card(
+                let right = fx_card(
                     ui,
-                    78.0,
+                    min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             led_dot(ui, c.mod2_on, ACCENT_FX);
@@ -322,6 +341,10 @@ pub fn render_effects_bay(
                                             c.mod2_sel = i;
                                         }
                                     }
+                                    if chip_button(ui, "Var", c.mod2_variation, ACCENT_FX).clicked()
+                                    {
+                                        c.mod2_variation = !c.mod2_variation;
+                                    }
                                 },
                             );
                         });
@@ -354,14 +377,16 @@ pub fn render_effects_bay(
                         });
                     }),
                 );
+                units::keep_row_height(ui, 1, left.max(right));
             });
             ui.add_space(6.0);
             // Row 2: Delay & Amp/EQ
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
-                fx_card(
+                let min_h = units::row_height(ui, 2, 78.0);
+                let left = fx_card(
                     ui,
-                    78.0,
+                    min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             led_dot(ui, c.delay_on, ACCENT_FX);
@@ -374,9 +399,15 @@ pub fn render_effects_bay(
                             if chip_button(ui, "Ana", c.analog, ACCENT_FX).clicked() {
                                 c.analog = !c.analog;
                             }
+                            if chip_button(ui, "Glob", global[0].is_some(), ACCENT_FX).clicked() {
+                                toggle_global = Some(Unit::Delay);
+                            }
+                            units::tap_button(ui, &mut c, &mut taps);
                         });
+                        units::delay_shift_row(ui, &mut c);
                         ui.add_space(4.0);
-                        spaced_knob_row(ui, 2, 50.0, |ui| {
+                        spaced_knob_row(ui, 3, 50.0, |ui| {
+                            units::tempo_knob(ui, &mut c, morph);
                             arc_knob(
                                 ui,
                                 "Fdbk",
@@ -405,52 +436,38 @@ pub fn render_effects_bay(
                     }),
                 );
 
-                fx_card(
+                let right = fx_card(
                     ui,
-                    78.0,
+                    min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             ui.set_height(20.0);
                             led_dot(ui, c.amp_on, ACCENT_FX);
-                            ui.label(
-                                egui::RichText::new("AMP / EQ")
-                                    .size(9.5)
-                                    .strong()
-                                    .color(ACCENT_FX),
-                            );
+                            if chip_button(ui, "AMP / EQ", c.amp_on, ACCENT_FX).clicked() {
+                                c.amp_on = !c.amp_on;
+                            }
+                            units::amp_model_row(ui, &mut c, fx_slot == 0);
                         });
                         ui.add_space(4.0);
-                        spaced_knob_row(ui, 4, 50.0, |ui| {
-                            let mut turned = false;
-                            turned |= arc_knob(
-                                ui,
-                                "Low",
-                                &mut c.bass,
-                                -15.0,
-                                15.0,
-                                0.0,
-                                "dB",
-                                ACCENT_FX,
-                                22.0,
-                                false,
-                            );
-                            turned |= arc_knob(
-                                ui, "Mid", &mut c.mid, -15.0, 15.0, 0.0, "dB", ACCENT_FX, 22.0,
-                                false,
-                            );
-                            turned |= arc_knob(
-                                ui,
-                                "High",
-                                &mut c.treble,
-                                -15.0,
-                                15.0,
-                                0.0,
-                                "dB",
-                                ACCENT_FX,
-                                22.0,
-                                false,
-                            );
-                            turned |= arc_knob(
+                        // LP 24 / HP 24 take the Mid knob as RES and FREQ as the cutoff (p.52).
+                        let filter =
+                            matches!(c.cabinet, AmpCabinet::LpFilter | AmpCabinet::HpFilter);
+                        let mut turned = false;
+                        let tone = |ui: &mut Ui, c: &mut ChainUi| {
+                            let mut t = units::eq_knob(ui, "Low", &mut c.bass);
+                            t |= if filter {
+                                arc_knob(
+                                    ui, "Res", &mut c.res, 0.0, 1.0, 0.0, "ten", ACCENT_FX, 20.0,
+                                    false,
+                                )
+                            } else {
+                                units::eq_knob(ui, "Mid", &mut c.mid)
+                            };
+                            t | units::eq_knob(ui, "High", &mut c.treble)
+                        };
+                        let drive = |ui: &mut Ui, c: &mut ChainUi| {
+                            let t = units::freq_knob(ui, c, morph);
+                            t | arc_knob(
                                 ui,
                                 "Drv",
                                 &mut c.drive,
@@ -459,22 +476,33 @@ pub fn render_effects_bay(
                                 0.0,
                                 "%",
                                 ACCENT_FX,
-                                22.0,
+                                20.0,
                                 morph,
-                            );
-                            // the bay has no Amp ON button: turning a knob switches the unit on
-                            c.amp_on |= turned;
-                        });
+                            )
+                        };
+                        if ui.available_width() >= 280.0 {
+                            spaced_knob_row(ui, 5, 50.0, |ui| {
+                                turned |= tone(ui, &mut c);
+                                turned |= drive(ui, &mut c);
+                            });
+                        } else {
+                            spaced_knob_row(ui, 3, 50.0, |ui| turned |= tone(ui, &mut c));
+                            spaced_knob_row(ui, 2, 50.0, |ui| turned |= drive(ui, &mut c));
+                        }
+                        // turning a knob switches the unit on, so it is heard
+                        c.amp_on |= turned;
                     }),
                 );
+                units::keep_row_height(ui, 2, left.max(right));
             });
             ui.add_space(6.0);
             // Row 3: Comp (with GR Meter) & Reverb (with 3x2 Room Grid)
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
-                fx_card(
+                let min_h = units::row_height(ui, 3, 90.0);
+                let left = fx_card(
                     ui,
-                    90.0,
+                    min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             led_dot(ui, c.comp_on, ACCENT_FX);
@@ -483,6 +511,9 @@ pub fn render_effects_bay(
                             }
                             if chip_button(ui, "Fast", c.comp_fast, ACCENT_FX).clicked() {
                                 c.comp_fast = !c.comp_fast;
+                            }
+                            if chip_button(ui, "Glob", global[1].is_some(), ACCENT_FX).clicked() {
+                                toggle_global = Some(Unit::Comp);
                             }
                         });
                         ui.horizontal(|ui| {
@@ -502,9 +533,9 @@ pub fn render_effects_bay(
                     }),
                 );
 
-                fx_card(
+                let right = fx_card(
                     ui,
-                    90.0,
+                    min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
                             led_dot(ui, c.reverb_on, ACCENT_FX);
@@ -527,6 +558,11 @@ pub fn render_effects_bay(
                                     }
                                     if chip_button(ui, "Chor", c.rev_alt, ACCENT_FX).clicked() {
                                         c.rev_alt = !c.rev_alt;
+                                    }
+                                    if chip_button(ui, "Glob", global[2].is_some(), ACCENT_FX)
+                                        .clicked()
+                                    {
+                                        toggle_global = Some(Unit::Reverb);
                                     }
                                 },
                             );
@@ -624,9 +660,16 @@ pub fn render_effects_bay(
                         );
                     }),
                 );
+                units::keep_row_height(ui, 3, left.max(right));
             });
         });
+        state.fx_ui.delay_taps = taps;
         if commit(state, audio, fx_slot, c) {
+            modern.dirty = true;
+        }
+        if let Some(unit) = toggle_global {
+            let edits = state.fx_ui.toggle_global(unit, usize::from(fx_slot));
+            fx_modes::send_edits(state, audio, edits);
             modern.dirty = true;
         }
     });
@@ -635,6 +678,51 @@ pub fn render_effects_bay(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The bottom edge of each effect card, in painting order.
+    fn card_bottoms(width: f32) -> Vec<f32> {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let card = egui::Color32::from_rgba_unmultiplied(11, 14, 20, 185);
+        let input = || egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                Vec2::new(width, 900.0),
+            )),
+            ..Default::default()
+        };
+        let mut frame = || {
+            ctx.run(input(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    render_effects_bay(ui, &mut state, &mut modern, &audio);
+                });
+            })
+        };
+        frame();
+        frame();
+        frame()
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if r.fill == card => Some(r.rect.bottom()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_two_cards_of_a_row_end_on_one_line() {
+        // Wide: Amp / EQ in one knob row. Narrow: in two, so it is the taller card.
+        for width in [800.0, 500.0] {
+            let bottoms = card_bottoms(width);
+            assert_eq!(bottoms.len(), 6, "{width}");
+            for row in bottoms.chunks(2) {
+                assert!((row[0] - row[1]).abs() < 0.5, "{width}: {bottoms:?}");
+            }
+        }
+    }
 
     #[test]
     fn effects_bay_renders_cleanly() {

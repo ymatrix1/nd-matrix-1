@@ -98,3 +98,47 @@ fn switching_the_bounds_back_restores_the_default_rule() {
         assert_eq!(a, b, "call {k}");
     }
 }
+
+/// Output words of `calls` calls of seeded noise under one bounds rule and word set.
+fn noise_hash(rvb_type: usize, color: usize, ring: bool, signed: bool, calls: usize) -> u64 {
+    let mut r = FwReverbMultiF32::new(rvb_type).expect("a captured type");
+    r.set_ring_words(ring);
+    r.set_color(color);
+    r.set_signed_bounds(signed);
+    let mut s = 0x2545_F491u32;
+    let mut words = Vec::with_capacity(calls * 8);
+    for _ in 0..calls {
+        let mut f = [[0.0f32; 2]; 4];
+        for v in f.iter_mut().flatten() {
+            s ^= s << 13;
+            s ^= s >> 17;
+            s ^= s << 5;
+            *v = ((s >> 8) as f32 - 8_388_608.0) / 33_554_432.0;
+        }
+        r.process_block4(&mut f);
+        words.extend(f.iter().flatten().map(|v| v.to_bits()));
+    }
+    fnv(words)
+}
+
+/// With the words the firmware sends (`set_ring_words`, the default) no tap steps out of the
+/// line, so the compare rule cannot matter. With the captured words it does.
+#[test]
+fn the_bounds_rule_is_inert_under_the_firmware_words() {
+    // the captured words first diverge within this many calls
+    const CALLS: usize = 14_000;
+    for rvb_type in FwReverbMultiF32::TYPES {
+        for color in 0..3 {
+            assert_eq!(
+                noise_hash(rvb_type, color, true, false, CALLS),
+                noise_hash(rvb_type, color, true, true, CALLS),
+                "type {rvb_type} colour {color}"
+            );
+        }
+        assert_ne!(
+            noise_hash(rvb_type, 0, false, false, CALLS),
+            noise_hash(rvb_type, 0, false, true, CALLS),
+            "control, captured words: type {rvb_type}"
+        );
+    }
+}

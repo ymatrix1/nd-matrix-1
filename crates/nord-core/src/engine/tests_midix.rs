@@ -171,7 +171,7 @@ fn nrpn_registers_need_cc_and_nrpn_type_and_ctrl_receive() {
     cc_in(&mut e, 0, 99, 1);
     cc_in(&mut e, 0, 98, 2);
     cc_in(&mut e, 0, 6, 3);
-    assert_eq!(e.take_nrpn(), Some(((1 << 7) | 2, 3 << 7)));
+    assert_eq!(e.take_nrpn(), None, "the data LSB is still missing");
     cc_in(&mut e, 0, 38, 5);
     assert_eq!(e.take_nrpn(), Some(((1 << 7) | 2, (3 << 7) | 5)));
     assert_eq!(e.take_nrpn(), None, "reading clears it");

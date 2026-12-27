@@ -160,11 +160,14 @@ pub(super) mod tests {
 
     /// The image of the user's OS update file named by `NS4_WAVE_TABLES`, or `None` with a note
     /// (tests that need the real routine skip by absence, never `#[ignore]`).
+    #[track_caller]
     pub(in crate::organ) fn real_image() -> Option<Arc<FarfisaImage>> {
         match from_env() {
             Ok(Some(i)) => Some(i),
             Ok(None) => {
-                eprintln!("{WAVE_TABLES_ENV} unset: skipping a test that needs the OS update file");
+                nord_testskip::skip(format_args!(
+                    "{WAVE_TABLES_ENV} unset: needs the OS update file"
+                ));
                 None
             }
             Err(e) => panic!("{e}"),

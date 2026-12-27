@@ -1,7 +1,8 @@
 """Organ and piano rules of the feature gap census (`program_gaps.py`).
 
-Organ context: `o` (the program's organ block), `ab` (`a`/`b`), `model`, `bass`, `perc`, `vib`.
-Piano context: `p` (the layer block), `loaded`, `cls` (piano sound class or `None`).
+Organ context: `o` (the program's organ block), `ab` (`a`/`b`), `model`, `bass`, `perc`, `vib`,
+`pstick`.
+Piano context: `p` (the layer block), `loaded`, `cls` (piano sound class or `None`), `pstick`.
 `ref` paths are under `crates/nord-core/src/` or `docs/`.
 """
 
@@ -12,6 +13,7 @@ from program_gap_rule import UNMODELLED as N
 from program_gap_rule import Rule, morphed
 
 CHECKED_CLASSES = {1, 2, 3, 4, 5, 6, 7, 14, 15, 16}
+EXTRA_VOICE_CLASSES = {1, 2, 3, 5, 6}
 
 
 def _b3(c: dict) -> bool:
@@ -24,13 +26,11 @@ ORGAN_RULES = (
         lambda c: c["o"]["rotary_enabled"], "leslie_firmware",
     ),
     Rule(
-        "organ.vibrato", A, "Vibrato/chorus (B3, Farfisa, Pipe): assumed scanner",
-        "organ/scanner.rs",
-        lambda c: c["vib"] and c["model"] != "Vox", "b3_scanner (B3 only)",
-    ),
-    Rule(
-        "organ.vox.key_order", A, "Vox: key queue order of the weights", "docs/decisions/D1104",
-        lambda c: c["model"] == "Vox", "vox_key_queue",
+        "organ.vibrato", A,
+        "Vibrato/chorus (B3, Farfisa, Pipe): assumed scanner without an OS update file",
+        "docs/decisions/D1827",
+        lambda c: c["vib"] and c["model"] != "Vox",
+        "b3_scanner_only (on with an OS file), farfisa_vibrato, pipe_vibrato",
     ),
     Rule(
         "organ.percussion.other_model", A,
@@ -48,14 +48,22 @@ ORGAN_RULES = (
         lambda c: c["model"] == "Farfisa", "farfisa_processor",
     ),
     Rule(
-        "organ.pipe2", A, "Pipe2: its one word of difference from Pipe1",
+        "organ.pipe2", A, "Pipe2 without an OS update file: its one word of difference from Pipe1",
         "docs/specs/organ-engine.md s3.1.1",
-        lambda c: c["model"] == "Pipe2",
+        lambda c: c["model"] == "Pipe2", "pipe2_wave (on with an OS file)",
     ),
     Rule(
         "organ.drawbar_morph", N, "Drawbar morphs: decoded, never applied",
         "cbin/organ_preset.rs",
         lambda c: any(morphed(m) for m in c["o"][f"drawbars_{c['ab']}_morph"]),
+    ),
+    Rule(
+        "organ.key_click", A, "Key click (every organ layer): synthetic noise burst",
+        "organ/keyclick.rs", lambda c: True, "b3_processor (B3 only)",
+    ),
+    Rule(
+        "organ.pstick", N, "Program routes the pitch stick to Organ: ignored",
+        "engine/program_perf.rs", lambda c: bool(c.get("pstick")), "program_performance",
     ),
 )  # fmt: skip
 
@@ -72,9 +80,9 @@ PIANO_RULES = (
         lambda c: not c["loaded"],
     ),
     Rule(
-        "piano.release", A, "Key release of the main voice (every piano layer): engine decay",
-        "docs/decisions/D1594",
-        lambda c: True, "piano_release_time, piano_shaped_release",
+        "piano.release", A, "Key release of the main voice (every piano layer): engine key-up",
+        "docs/decisions/D1760",
+        lambda c: True, "piano_key_up, piano_release_time, piano_shaped_release",
     ),
     Rule(
         "piano.level_slew", A, "Piano voice gain ramp: engine envelope, not the SMP slew",
@@ -98,6 +106,7 @@ PIANO_RULES = (
         "piano.timbre.clav", A, "Clav pickup/EQ rockers: generic contours",
         "cbin/piano_preset.rs",
         lambda c: c["p"]["category"] == "Clav" and c["p"]["timbre_raw"] not in (None, 0),
+        "piano_timbre_gain",
     ),
     Rule(
         "piano.unison", A, "Piano Unison: assumed detunes", "piano.rs",
@@ -109,10 +118,33 @@ PIANO_RULES = (
     ),
     Rule(
         "piano.soft_release", A, "Soft Release: assumed decay time", "piano.rs",
-        lambda c: c["p"]["soft_release"],
+        lambda c: c["p"]["soft_release"], "piano_soft_release",
     ),
     Rule(
-        "piano.pedal_noise", A, "Pedal Noise: synthetic noise (heard on pedal edges)", "piano.rs",
-        lambda c: c["p"]["pedal_noise"],
+        "piano.pedal_noise", A, "Pedal Noise: modelled noise, by ear (heard on pedal edges)",
+        "docs/decisions/D1726a", lambda c: c["p"]["pedal_noise"], "salamander_pedal_noise",
+    ),
+    Rule(
+        "piano.extra_voice", A,
+        "Extra first voice on classes 1, 2, 3, 5, 6: played, the SMP mutes it",
+        "piano/extra_voice.rs",
+        lambda c: c["loaded"] and c["cls"] in EXTRA_VOICE_CLASSES, "piano_extra_mute",
+    ),
+    Rule(
+        "piano.harpsichord_touch", A, "Harpsichord touch: engine velocity rule",
+        "docs/decisions/D1403",
+        lambda c: c["loaded"] and c["cls"] == 7, "piano_harpsichord_touch",
+    ),
+    Rule(
+        "piano.type_gating", A,
+        "String Res on Electric, Soft Release on Clav: not gated by piano type",
+        "piano/gating.rs",
+        lambda c: (c["p"]["string_res"] and c["p"]["category"] == "Electric")
+        or (c["p"]["soft_release"] and c["p"]["category"] == "Clav"),
+        "piano_type_gating",
+    ),
+    Rule(
+        "piano.pstick", N, "Program routes the pitch stick to a Piano layer: ignored",
+        "engine/program_perf.rs", lambda c: bool(c.get("pstick")), "program_performance",
     ),
 )  # fmt: skip

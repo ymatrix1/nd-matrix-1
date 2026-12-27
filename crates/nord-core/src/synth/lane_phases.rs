@@ -23,7 +23,7 @@ pub(super) struct LaneRun {
 }
 
 /// `phase` moved on by `frames` frames of `inc` cycles each.
-fn run_on(phase: f32, inc: f32, frames: u64) -> f32 {
+pub(super) fn run_on(phase: f32, inc: f32, frames: u64) -> f32 {
     // the product in `f64`: an `f32` loses the fraction after a few seconds of idle
     let p = (f64::from(phase) + f64::from(inc) * frames as f64).fract() as f32;
     // `fract` of a value just under 1 can round up to 1.0 in `f32`

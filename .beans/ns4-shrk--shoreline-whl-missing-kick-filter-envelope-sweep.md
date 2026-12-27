@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-23T00:00:00Z
-updated_at: 2026-12-26T20:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 ---
 
 ## Context
@@ -32,3 +32,5 @@ The D210 sustain law and the LP12 / LP24 filters.
 2026-12-26 sweep: left: root cause of the LP12 / LP24 regressions. [D1326](../docs/decisions/D1326-synth-env-law-stays-opt-in-after-lle-census.md) blames the fitted cutoff factors only in part and OQ57 still lists it as open.
 
 2026-12-26: 17 clips with the chip factor and the full envelope law ([pc-bean-items](../docs/research/pc-bean-items.md) s1). The law alone makes `lead_smooth`, `pad_silk` and `horizon_whl` worse; with the chip factor it recovers most of `lead_smooth` and `horizon_whl` and overshoots on `pad_silk`. Root cause still open.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Root cause of the LP12 / LP24 clip regressions, which needs the 17 hardware clips; draft PR 1743 keeps both laws opt-in and has not confirmed the cause.

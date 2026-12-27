@@ -121,7 +121,7 @@ mod tests {
     #[test]
     fn the_booted_images_set_up_the_sport_rings_at_these_addresses() {
         let Some(dir) = std::env::var_os("NS4_LLE_DIR") else {
-            eprintln!("skipped: NS4_LLE_DIR is not set");
+            nord_testskip::skip("NS4_LLE_DIR is not set");
             return;
         };
         let text = run(Path::new(&dir)).unwrap();

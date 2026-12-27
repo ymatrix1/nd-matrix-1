@@ -27,19 +27,21 @@ use nord_sharc::runner::pass_sched::{Engine, IsrStats, PassJob};
 use nord_sharc::runner::periph_run::PeriphOpts;
 use std::path::PathBuf;
 
+#[track_caller]
 fn dir() -> Option<PathBuf> {
     let d = std::env::var_os("NS4_LLE_DIR").map(PathBuf::from);
     if d.is_none() {
-        eprintln!("skipped: NS4_LLE_DIR is not set (local firmware images, never in git)");
+        nord_testskip::skip("NS4_LLE_DIR is not set (local firmware images, never in git)");
     }
     d
 }
 
 /// The booted core of `file` below `NS4_LLE_DIR` under `preset`, or `None` (skip).
+#[track_caller]
 fn image(file: &str, preset: &Preset) -> Option<Core> {
     let path = dir()?.join(file);
     let Ok(data) = std::fs::read(&path) else {
-        eprintln!("skipped: {} is not readable", path.display());
+        nord_testskip::skip(format_args!("{} is not readable", path.display()));
         return None;
     };
     Some(boot_core(&data, preset, &PeriphOpts::default()).expect("the image boots"))
@@ -163,7 +165,7 @@ fn sy1sy2_plays_the_sine_voice_the_arm_would_start() {
 #[test]
 fn sy1sy2_takes_the_real_boot_messages_of_the_arm() {
     let Some(msgs) = script("sy") else {
-        eprintln!("skipped: no scripts/sy.flat.script (tools/lle_core_scripts.py)");
+        nord_testskip::skip("no scripts/sy.flat.script (tools/lle_core_scripts.py)");
         return;
     };
     let n = msgs.len();
@@ -273,7 +275,7 @@ fn smp_plays_a_synthetic_piano_page_through_the_post_stage() {
 #[test]
 fn smp_takes_the_real_boot_and_load_messages_of_the_arm() {
     let Some(msgs) = script("smp") else {
-        eprintln!("skipped: no scripts/smp.flat.script (tools/lle_core_scripts.py)");
+        nord_testskip::skip("no scripts/smp.flat.script (tools/lle_core_scripts.py)");
         return;
     };
     let n = msgs.len();
@@ -303,7 +305,7 @@ fn run_poll(core: Core, preset: &Preset, msgs: Vec<Msg>, passes: u32) -> (Vec<u6
 #[test]
 fn pno_core2_runs_the_loaded_pass_of_a_real_arm_run_deterministically() {
     let Some(msgs) = script("pno2") else {
-        eprintln!("skipped: no scripts/pno2.flat.script (tools/lle_core_scripts.py)");
+        nord_testskip::skip("no scripts/pno2.flat.script (tools/lle_core_scripts.py)");
         return;
     };
     let preset = preset_named("org").unwrap();

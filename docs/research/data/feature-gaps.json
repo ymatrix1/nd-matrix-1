@@ -3,45 +3,35 @@
  "areas": {
   "organ": {
    "programs_using": 44,
-   "with_gap": 39,
+   "with_gap": 44,
    "with_unmodelled": 0
   },
   "piano": {
    "programs_using": 272,
    "with_gap": 272,
-   "with_unmodelled": 0
+   "with_unmodelled": 14
   },
   "synth": {
    "programs_using": 289,
    "with_gap": 289,
-   "with_unmodelled": 196
+   "with_unmodelled": 167
   },
   "fx": {
    "programs_using": 384,
-   "with_gap": 358,
-   "with_unmodelled": 0
+   "with_gap": 260,
+   "with_unmodelled": 45
   }
  },
  "with_gap": 384,
- "with_unmodelled": 196,
+ "with_unmodelled": 202,
  "rules": [
-  {
-   "key": "fx.reverb.multi_bounds",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 325,
-   "uses": 709,
-   "label": "Booth to Cathedral: delay-line bounds rule undecided",
-   "optin": "reverb_sharc_bounds",
-   "ref": "docs/decisions/D1243"
-  },
   {
    "key": "synth.envelope.attack",
    "area": "synth",
    "status": "assumed",
    "programs": 289,
    "uses": 581,
-   "label": "Amp envelope (every synth layer): no velocity on the attack, 0.5 s decay floor",
+   "label": "Amp envelope (every synth layer): no velocity on the attack",
    "optin": "synth_fw_adr_law",
    "ref": "docs/decisions/D1380"
   },
@@ -61,9 +51,19 @@
    "status": "assumed",
    "programs": 272,
    "uses": 311,
-   "label": "Key release of the main voice (every piano layer): engine decay",
-   "optin": "piano_release_time, piano_shaped_release",
-   "ref": "docs/decisions/D1594"
+   "label": "Key release of the main voice (every piano layer): engine key-up",
+   "optin": "piano_key_up, piano_release_time, piano_shaped_release",
+   "ref": "docs/decisions/D1760"
+  },
+  {
+   "key": "piano.extra_voice",
+   "area": "piano",
+   "status": "assumed",
+   "programs": 250,
+   "uses": 276,
+   "label": "Extra first voice on classes 1, 2, 3, 5, 6: played, the SMP mutes it",
+   "optin": "piano_extra_mute",
+   "ref": "piano/extra_voice.rs"
   },
   {
    "key": "piano.pedal_noise",
@@ -71,9 +71,9 @@
    "status": "assumed",
    "programs": 240,
    "uses": 258,
-   "label": "Pedal Noise: synthetic noise (heard on pedal edges)",
-   "optin": "",
-   "ref": "piano.rs"
+   "label": "Pedal Noise: modelled noise, by ear (heard on pedal edges)",
+   "optin": "salamander_pedal_noise",
+   "ref": "docs/decisions/D1726a"
   },
   {
    "key": "synth.filter.cutoff",
@@ -106,6 +106,16 @@
    "ref": "docs/decisions/D1302"
   },
   {
+   "key": "fx.reverb.piano_routine",
+   "area": "fx",
+   "status": "assumed",
+   "programs": 159,
+   "uses": 192,
+   "label": "Piano reverb: the engine's shared reverb routine",
+   "optin": "reverb_piano_routine",
+   "ref": "docs/decisions/D1725"
+  },
+  {
    "key": "fx.delay.line",
    "area": "fx",
    "status": "assumed",
@@ -122,18 +132,18 @@
    "programs": 119,
    "uses": 215,
    "label": "Sample playback (every sample layer): 12-TET step, assumed loops",
-   "optin": "sample_pitch_fw",
+   "optin": "sample_pitch_fw, sample_loop_fw",
    "ref": "synth/voice_alloc.rs"
   },
   {
-   "key": "fx.comp.order",
+   "key": "fx.piano_fx1_place",
    "area": "fx",
    "status": "assumed",
-   "programs": 117,
-   "uses": 204,
-   "label": "Compressor: assumed position (synth units also at the host rate)",
-   "optin": "compressor_first",
-   "ref": "fx/amp_tone.rs"
+   "programs": 108,
+   "uses": 135,
+   "label": "Piano insert effects hear about 9 dB under the firmware level",
+   "optin": "piano_fx1_front",
+   "ref": "docs/decisions/D1621"
   },
   {
    "key": "synth.lfo.shape",
@@ -151,19 +161,19 @@
    "status": "unmodelled",
    "programs": 95,
    "uses": 127,
-   "label": "Unison ignored on ported stage waves",
-   "optin": "synth_stage_unison",
-   "ref": "synth/render.rs"
+   "label": "Unison ignored on stage waves without an OS update file",
+   "optin": "synth_stage_unison (on with an OS file)",
+   "ref": "docs/decisions/D1666"
   },
   {
    "key": "synth.filter.drive",
    "area": "synth",
-   "status": "unmodelled",
+   "status": "assumed",
    "programs": 80,
    "uses": 110,
-   "label": "Filter drive: ignored",
-   "optin": "synth_filter_drive",
-   "ref": "docs/decisions/D1271"
+   "label": "Filter drive: fitted table curves, one sample per table read",
+   "optin": "",
+   "ref": "synth/fw_voice_drive.rs"
   },
   {
    "key": "piano.timbre",
@@ -176,16 +186,6 @@
    "ref": "piano.rs"
   },
   {
-   "key": "synth.mono",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 59,
-   "uses": 84,
-   "label": "Mono/Legato: engine voice logic",
-   "optin": "",
-   "ref": "synth/voice_alloc.rs"
-  },
-  {
    "key": "fx.delay.analog",
    "area": "fx",
    "status": "assumed",
@@ -196,14 +196,34 @@
    "ref": "docs/decisions/D1177"
   },
   {
+   "key": "fx.global_flags",
+   "area": "fx",
+   "status": "unmodelled",
+   "programs": 45,
+   "uses": 142,
+   "label": "Program stores a Compressor/Delay/Reverb GLOBAL flag: ignored",
+   "optin": "program_fx_global",
+   "ref": "docs/research/program-globals.md"
+  },
+  {
+   "key": "organ.key_click",
+   "area": "organ",
+   "status": "assumed",
+   "programs": 44,
+   "uses": 60,
+   "label": "Key click (every organ layer): synthetic noise burst",
+   "optin": "b3_processor (B3 only)",
+   "ref": "organ/keyclick.rs"
+  },
+  {
    "key": "synth.filter.lp_hp",
    "area": "synth",
-   "status": "unmodelled",
+   "status": "assumed",
    "programs": 40,
    "uses": 52,
-   "label": "LP+HP filter: plays as LP12",
-   "optin": "synth_stage3",
-   "ref": "cbin/synth_raw.rs"
+   "label": "LP+HP filter: modelled stage 0x1257B2, host rate mapping",
+   "optin": "",
+   "ref": "synth/fw_stage3.rs"
   },
   {
    "key": "synth.unison.level",
@@ -211,29 +231,49 @@
    "status": "assumed",
    "programs": 36,
    "uses": 45,
-   "label": "Unison: assumed voice count and pan",
+   "label": "Unison off the stage waves and FM: pan and side from a recording, free phases",
    "optin": "",
-   "ref": "synth/render.rs"
+   "ref": "synth_tables.rs"
   },
   {
-   "key": "synth.lfo.unipolar",
+   "key": "synth.layer_pan",
+   "area": "synth",
+   "status": "unmodelled",
+   "programs": 35,
+   "uses": 67,
+   "label": "Synth layer pan: stored, ignored",
+   "optin": "synth_layer_pan",
+   "ref": "synth/layer_pan.rs"
+  },
+  {
+   "key": "synth.mono",
    "area": "synth",
    "status": "assumed",
+   "programs": 34,
+   "uses": 48,
+   "label": "Plain Mono: envelope restart on an overlapping key not settled",
+   "optin": "",
+   "ref": "docs/research/synth-voice-mode.md"
+  },
+  {
+   "key": "piano.type_gating",
+   "area": "piano",
+   "status": "assumed",
    "programs": 33,
-   "uses": 43,
-   "label": "Cutoff LFO: swing centred on the knob, the DSP's is unipolar",
-   "optin": "synth_lfo_unipolar",
-   "ref": "docs/decisions/D1242"
+   "uses": 36,
+   "label": "String Res on Electric, Soft Release on Clav: not gated by piano type",
+   "optin": "piano_type_gating",
+   "ref": "piano/gating.rs"
   },
   {
    "key": "synth.osc.fm",
    "area": "synth",
-   "status": "unmodelled",
+   "status": "assumed",
    "programs": 25,
    "uses": 38,
-   "label": "FM oscillator: placeholder two-operator voice",
-   "optin": "synth_fw_fm",
-   "ref": "synth/render.rs"
+   "label": "FM oscillator: default firmware voice, level and x assumed",
+   "optin": "",
+   "ref": "synth/fw_fm/voice.rs"
   },
   {
    "key": "organ.rotary",
@@ -246,14 +286,14 @@
    "ref": "organ/rotary.rs"
   },
   {
-   "key": "synth.arp.walk",
+   "key": "synth.pstick",
    "area": "synth",
-   "status": "assumed",
+   "status": "unmodelled",
    "programs": 21,
-   "uses": 29,
-   "label": "Arp Random, ZigZag, Poly, Gate or KB Sync: engine logic",
-   "optin": "synth_arp_step_law (Arp and Poly only)",
-   "ref": "synth/arp.rs"
+   "uses": 36,
+   "label": "Program pitch stick off or bend range other than 2: ignored",
+   "optin": "program_performance",
+   "ref": "engine/program_perf.rs"
   },
   {
    "key": "synth.osc.shape_saw",
@@ -271,9 +311,19 @@
    "status": "assumed",
    "programs": 19,
    "uses": 23,
-   "label": "Vibrato/chorus (B3, Farfisa, Pipe): assumed scanner",
-   "optin": "b3_scanner (B3 only)",
-   "ref": "organ/scanner.rs"
+   "label": "Vibrato/chorus (B3, Farfisa, Pipe): assumed scanner without an OS update file",
+   "optin": "b3_scanner_only (on with an OS file), farfisa_vibrato, pipe_vibrato",
+   "ref": "docs/decisions/D1827"
+  },
+  {
+   "key": "fx.delay.ping_pong",
+   "area": "fx",
+   "status": "assumed",
+   "programs": 17,
+   "uses": 24,
+   "label": "Ping pong on organ units and Analog delay: engine matrix",
+   "optin": "delay_ping_pong_analog",
+   "ref": "fx/delay.rs"
   },
   {
    "key": "synth.unison.sample",
@@ -283,16 +333,6 @@
    "uses": 22,
    "label": "Unison on a sample layer: copies of one zone",
    "optin": "sample_pitch_fw",
-   "ref": "synth/render.rs"
-  },
-  {
-   "key": "synth.unison.fm",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 16,
-   "uses": 24,
-   "label": "Unison ignored on FM",
-   "optin": "synth_fm_unison",
    "ref": "synth/render.rs"
   },
   {
@@ -314,6 +354,16 @@
    "label": "Piano Unison: assumed detunes",
    "optin": "piano_unison",
    "ref": "piano.rs"
+  },
+  {
+   "key": "piano.pstick",
+   "area": "piano",
+   "status": "unmodelled",
+   "programs": 14,
+   "uses": 14,
+   "label": "Program routes the pitch stick to a Piano layer: ignored",
+   "optin": "program_performance",
+   "ref": "engine/program_perf.rs"
   },
   {
    "key": "synth.osc.wavetable",
@@ -341,8 +391,8 @@
    "status": "assumed",
    "programs": 10,
    "uses": 18,
-   "label": "Sample No Dyn / Fast Attack: assumed values",
-   "optin": "",
+   "label": "Sample No Dyn / Fast Atk: velocity override and fixed skip",
+   "optin": "sample_pitch_fw",
    "ref": "synth/sample_dyn.rs"
   },
   {
@@ -376,14 +426,14 @@
    "ref": "docs/decisions/D1248"
   },
   {
-   "key": "organ.vox.key_order",
-   "area": "organ",
+   "key": "synth.arp.walk",
+   "area": "synth",
    "status": "assumed",
-   "programs": 7,
-   "uses": 8,
-   "label": "Vox: key queue order of the weights",
-   "optin": "vox_key_queue",
-   "ref": "docs/decisions/D1104"
+   "programs": 5,
+   "uses": 6,
+   "label": "Arp Gate mode: open time from the LLE, ENV/RANGE hardness ignored",
+   "optin": "",
+   "ref": "synth/perf.rs"
   },
   {
    "key": "piano.soft_release",
@@ -392,7 +442,7 @@
    "programs": 5,
    "uses": 5,
    "label": "Soft Release: assumed decay time",
-   "optin": "",
+   "optin": "piano_soft_release",
    "ref": "piano.rs"
   },
   {
@@ -402,7 +452,7 @@
    "programs": 5,
    "uses": 5,
    "label": "Clav pickup/EQ rockers: generic contours",
-   "optin": "",
+   "optin": "piano_timbre_gain",
    "ref": "cbin/piano_preset.rs"
   },
   {
@@ -411,8 +461,8 @@
    "status": "assumed",
    "programs": 4,
    "uses": 5,
-   "label": "Pipe2: its one word of difference from Pipe1",
-   "optin": "",
+   "label": "Pipe2 without an OS update file: its one word of difference from Pipe1",
+   "optin": "pipe2_wave (on with an OS file)",
    "ref": "docs/specs/organ-engine.md s3.1.1"
   },
   {
@@ -424,6 +474,26 @@
    "label": "B3 Bass: legacy float path",
    "optin": "b3_bass_processor",
    "ref": "docs/specs/organ-engine.md"
+  },
+  {
+   "key": "synth.kb_hold",
+   "area": "synth",
+   "status": "unmodelled",
+   "programs": 3,
+   "uses": 5,
+   "label": "Program KB Hold: ignored",
+   "optin": "program_performance",
+   "ref": "engine/program_perf.rs"
+  },
+  {
+   "key": "piano.harpsichord_touch",
+   "area": "piano",
+   "status": "assumed",
+   "programs": 3,
+   "uses": 3,
+   "label": "Harpsichord touch: engine velocity rule",
+   "optin": "piano_harpsichord_touch",
+   "ref": "docs/decisions/D1403"
   },
   {
    "key": "organ.farfisa",
@@ -442,7 +512,7 @@
    "programs": 2,
    "uses": 2,
    "label": "To Rotary on piano/synth: engine rotary and drive",
-   "optin": "leslie_bus",
+   "optin": "leslie_bus, to_rotary_no_drive",
    "ref": "fx/amp_eq.rs, engine/mix.rs"
   },
   {
@@ -454,6 +524,16 @@
    "label": "Percussion on a non-B3 model: played, the manual gives none",
    "optin": "percussion_b3_only",
    "ref": "docs/specs/organ-engine.md s3.3.1"
+  },
+  {
+   "key": "synth.filter.drive_off",
+   "area": "synth",
+   "status": "assumed",
+   "programs": 1,
+   "uses": 1,
+   "label": "Filter drive with the filter off: ignored",
+   "optin": "synth_drive_filter_off",
+   "ref": "synth/render.rs"
   },
   {
    "key": "synth.glide.sample",
@@ -476,14 +556,24 @@
    "ref": "synth/voice_alloc.rs"
   },
   {
+   "key": "fx.mod1.pump_ped",
+   "area": "fx",
+   "status": "assumed",
+   "programs": 0,
+   "uses": 0,
+   "label": "Pump PED: runs from the rate, not the pedal",
+   "optin": "pump_ped",
+   "ref": "engine/program_fx.rs"
+  },
+  {
    "key": "fx.mod1.wah_pedal",
    "area": "fx",
    "status": "assumed",
    "programs": 0,
    "uses": 0,
-   "label": "Wah pedal: assumed control pedal routing",
-   "optin": "",
-   "ref": "fx/pedals.rs"
+   "label": "Wah PED at program load: Control Pedal value, not the Rate knob",
+   "optin": "wah_ped_rest",
+   "ref": "engine/pedals.rs"
   },
   {
    "key": "fx.mod1.wah_sync",
@@ -504,6 +594,16 @@
    "label": "Drawbar morphs: decoded, never applied",
    "optin": "",
    "ref": "cbin/organ_preset.rs"
+  },
+  {
+   "key": "organ.pstick",
+   "area": "organ",
+   "status": "unmodelled",
+   "programs": 0,
+   "uses": 0,
+   "label": "Program routes the pitch stick to Organ: ignored",
+   "optin": "program_performance",
+   "ref": "engine/program_perf.rs"
   },
   {
    "key": "piano.class_unchecked",
@@ -532,7 +632,7 @@
    "programs": 0,
    "uses": 0,
    "label": "SUB OSC 1-2, SYNC 0, SHAPE SINE 6: fallback wave",
-   "optin": "",
+   "optin": "synth_fw_rare_waves",
    "ref": "cbin/synth_osc.rs"
   },
   {

@@ -86,7 +86,7 @@ macro_rules! run_or_skip {
         match run($listed, $program) {
             Some(r) => r,
             None => {
-                eprintln!("SKIPPED: NS4_LLE_DIR or eeprom-piano.bin missing");
+                nord_testskip::skip("NS4_LLE_DIR or eeprom-piano.bin missing");
                 return;
             }
         }

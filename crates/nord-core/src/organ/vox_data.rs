@@ -151,10 +151,13 @@ pub fn firmware_status() -> Result<bool, String> {
 /// The words of the user's file, or `None` with a note (tests that compare against the firmware
 /// skip by absence, never `#[ignore]`).
 #[cfg(test)]
+#[track_caller]
 pub(super) fn real_data() -> Option<Arc<VoxData>> {
     let data = current().unwrap();
     if data.is_none() {
-        eprintln!("{WAVE_TABLES_ENV} unset: skipping a test that needs the OS update file");
+        nord_testskip::skip(format_args!(
+            "{WAVE_TABLES_ENV} unset: needs the OS update file"
+        ));
     }
     data
 }
@@ -162,9 +165,12 @@ pub(super) fn real_data() -> Option<Arc<VoxData>> {
 /// PNO core 1 SRAM of the OS update file `NS4_WAVE_TABLES` names, for tests that compare
 /// constants with the image; `None` (with a note) when it is unset.
 #[cfg(test)]
+#[track_caller]
 pub(super) fn image_pno_sram() -> Option<Vec<u8>> {
     let Ok(path) = std::env::var(WAVE_TABLES_ENV) else {
-        eprintln!("{WAVE_TABLES_ENV} unset: skipping a test that needs the OS update file");
+        nord_testskip::skip(format_args!(
+            "{WAVE_TABLES_ENV} unset: skipping a test that needs the OS update file"
+        ));
         return None;
     };
     let (code, _) = dsp_image::bank0_code_and_version(path.as_ref()).unwrap();
@@ -185,6 +191,7 @@ pub(super) fn immediate_in(sram: &[u8], routine: std::ops::Range<usize>, word: u
 /// The unpacked v1.66 ARM `bank0_CODE` (`NS4_ARM_CODE_166`, else `target/fw_unpacked`), for
 /// tests that read tables at their v1.66 offsets; `None` (with a note) when it is absent.
 #[cfg(test)]
+#[track_caller]
 pub(super) fn arm_code_v166() -> Option<Vec<u8>> {
     let path = std::env::var("NS4_ARM_CODE_166").unwrap_or_else(|_| {
         concat!(
@@ -195,7 +202,7 @@ pub(super) fn arm_code_v166() -> Option<Vec<u8>> {
     });
     let code = std::fs::read(path).ok();
     if code.is_none() {
-        eprintln!("no v1.66 bank0_CODE: skipping a test that needs it");
+        nord_testskip::skip("no v1.66 bank0_CODE: skipping a test that needs it");
     }
     code
 }

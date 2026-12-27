@@ -164,8 +164,8 @@ Add `--native-flag=--firmware-piano-extra-mute` (and so on) for the other column
 
 ## Follow-ups
 
-1. Which code sets `P[0x44]`. The link to class 7 is ASSUMED from the six sounds above (and the third harpsichord, `Ital Harpsich 1D Lute`, giving the same +4.42 dB).
-2. Dyn Comp on a harpsichord: the shift is applied after the pair; not run (the firmware gates Dyn Comp off for harpsichords).
-3. Whether the ARM shifts the key-up level's `X = 5` on a harpsichord: not probed.
+1. ~~Which code sets `P[0x44]`~~ the loader stores `class == 7` ([piano-harpsichord](piano-harpsichord.md) s1).
+2. Dyn Comp on a harpsichord: the shift is applied after the pair. The ARM level words of French Harpsi change with the setting and match (`dyn_comp_levels_equal_the_arm`, [piano-harpsichord](piano-harpsichord.md)).
+3. ~~Whether the ARM shifts the key-up level's `X = 5`~~ it does not; its key-up record selector differs ([piano-harpsichord](piano-harpsichord.md) s2).
 4. The level of program settings (the rest of the spread in [piano-layer-b-bus](piano-layer-b-bus.md)), and the later windows under the engine envelope.
-5. The harpsichord waveform correlation in the held window.
+5. ~~The harpsichord waveform correlation in the held window~~ one fixed lag and a 0.5 cent pitch offset ([piano-harpsichord](piano-harpsichord.md) s3).

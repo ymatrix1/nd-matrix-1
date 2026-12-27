@@ -5,14 +5,25 @@
 //! The Rust boot has no storage model: a recalled SAMPLE program sets the layer's sample flag but
 //! the layer's sample slot list stays empty, so the synth voice event ends before any SY message
 //! (`docs/research/golden-audio.md` s7). [`bind_samples`] stands in for the missing sample
-//! library: it serves one `.nsmp4` as library entry 1, runs the firmware's own sample loader and
+//! library: it serves each `.nsmp4` as a library entry, runs the firmware's own sample loader and
 //! puts the loaded pool object in slot 0 of each flagged layer. The **caller** triggers it
-//! (D20: file data is read at run time, never embedded); which sample the program asked for is not
-//! known, so every layer gets the same stand-in (ASSUMED id 1, as in the Python harness).
+//! (D20: file data is read at run time, never embedded) and chooses the files;
+//! [`crate::sample_resolve`] names the ones the recalled program asks for. The pool ids (1 on)
+//! stand in for the program's own (ASSUMED, as in the Python harness).
+//!
+//! The device directory is the firmware's block table: one pointer per flash block, to the entry
+//! of the file that holds it. The stream address the ARM gives a voice is `(block, position)`
+//! with `block` = the file's first table slot plus the block inside the file, so each file takes
+//! [`flash_blocks`] slots and no two files share a flash word. EMPIRICAL (OS v1.66, `Soul Bass
+//! Split`, three samples): each voice's `(block, position, read offset)` is exactly the data
+//! start of a stroke of its own file, 32 words on; a file moved `n` slots up moves its voices'
+//! blocks by `n` (`docs/research/sy-chain-sample-file.md`).
 
 use nord_arm::machine::{Machine, Stop};
 
+use crate::library_flash::SY_BLOCKS;
 use crate::sound_bind::CALL_BUDGET;
+use nord_sharc::core::periph::epchain::PAGE_DATA;
 
 /// Per-layer synth object table, slot list offset, flag word offset. EMPIRICAL:
 /// `tools/arm_sample_probe.py` `SYNTH_LAYER_TABLE`, `SLOT_LIST_OFFSET`, `STATUS_OFFSET` (Python
@@ -50,6 +61,8 @@ const DIR_VECTOR: u32 = 0x2C;
 /// Scratch RAM above the settled heap for the directory entry and the key pair. ASSUMED free
 /// (the Python harness uses the same addresses).
 const DIR_SCRATCH: u32 = 0x90FE_0000;
+/// The entries behind the block table, which takes up to [`SY_BLOCKS`] pointers.
+const ENTRY_SCRATCH: u32 = DIR_SCRATCH + 4 * SY_BLOCKS;
 const PAIR_SCRATCH: u32 = 0x90FF_0000;
 
 /// What [`bind_samples`] did.
@@ -73,6 +86,26 @@ pub fn sample_device_image(nsmp: &[u8], name: &str) -> Vec<u8> {
         .copy_from_slice(&SAMPLE_TYPE_WORD.to_le_bytes());
     head.extend_from_slice(nsmp.get(NSMP_OFFSET..).unwrap_or(&[]));
     head
+}
+
+/// Flash blocks the laid out file of `nsmp` takes: the words of
+/// [`crate::sample_pcm::flash_words`] in pages of [`PAGE_DATA`].
+pub fn flash_blocks(nsmp: &[u8]) -> u32 {
+    let bytes =
+        crate::ffs_image::SY.head_bytes + SAMPLE_HEADER + nsmp.len() - NSMP_OFFSET.min(nsmp.len());
+    bytes.div_ceil(4).div_ceil(PAGE_DATA as usize) as u32
+}
+
+/// The first block of each of `files` when they lie one after another from block 0.
+pub fn block_bases(files: &[&[u8]]) -> Vec<u32> {
+    files
+        .iter()
+        .scan(0, |next, f| {
+            let base = *next;
+            *next += flash_blocks(f);
+            Some(base)
+        })
+        .collect()
 }
 
 /// Layers of the table whose sample flag byte is 1.
@@ -123,7 +156,7 @@ impl<'a> LayerSamples<'a> {
 
 impl<'a> LayerSamples<'a> {
     /// The distinct files, in library entry order: the default, then layers A, B and C. Entry
-    /// `i` is [`SAMPLE_ID`] `+ i`; the stream address of its strokes moves `i` blocks on.
+    /// `i` is [`SAMPLE_ID`] `+ i`; its blocks start at [`block_bases`]`[i]`.
     pub fn files(&self) -> Vec<&'a [u8]> {
         let mut files: Vec<&'a [u8]> = Vec::new();
         for f in std::iter::once(self.default).chain(self.layers).flatten() {
@@ -182,21 +215,27 @@ pub fn bind_layer_samples(
     if directory == 0 {
         return Err("no sample manager or device directory (is the boot settled?)".into());
     }
-    let block = m.read32(device + 0x10).max(1);
+    let blocks: u32 = files.iter().map(|f| flash_blocks(f)).sum();
+    if blocks > SY_BLOCKS {
+        return Err(format!(
+            "samples of {blocks} flash blocks exceed the {SY_BLOCKS} of the SY volume"
+        ));
+    }
     let mut lib = m.library.take().unwrap_or_default();
     lib.kind = 0;
     lib.sample_descriptor = true;
-    // directory entry: u16 blocks, u16 0, u16 id (`0xC00961B0` reads it), vector[0] -> entry list
-    for (i, file) in (0u32..).zip(&files) {
+    // directory entry: u16 blocks, u16 0, u16 id (`0xC00961B0` reads it); vector[0] -> the block
+    // table, one entry pointer per flash block
+    for ((i, file), base) in (0u32..).zip(&files).zip(block_bases(&files)) {
         let id = SAMPLE_ID + i;
         let image = sample_device_image(file, "Sample");
         let mut entry = [0u8; 0x40];
-        entry[0..2].copy_from_slice(&(image.len().div_ceil(block as usize) as u16).to_le_bytes());
+        entry[0..2].copy_from_slice(&(flash_blocks(file) as u16).to_le_bytes());
         entry[4..6].copy_from_slice(&(id as u16).to_le_bytes());
-        m.write32(DIR_SCRATCH + 4 * i, DIR_SCRATCH + 0x100 + 0x40 * i);
-        m.bus
-            .mem
-            .write_bytes(DIR_SCRATCH + 0x100 + 0x40 * i, &entry);
+        for b in base..base + flash_blocks(file) {
+            m.write32(DIR_SCRATCH + 4 * b, ENTRY_SCRATCH + 0x40 * i);
+        }
+        m.bus.mem.write_bytes(ENTRY_SCRATCH + 0x40 * i, &entry);
         lib.files.insert(id, image);
     }
     m.install_library_hooks(m.layout.file_read, m.layout.dir_lookup);
@@ -204,7 +243,7 @@ pub fn bind_layer_samples(
     let vector = m.read32(directory + DIR_VECTOR);
     m.write32(vector, DIR_SCRATCH);
     m.write32(directory + DIR_START, 0);
-    m.write32(directory + DIR_COUNT, files.len() as u32);
+    m.write32(directory + DIR_COUNT, blocks);
     let mut load_status = 0;
     for i in 0..files.len() as u32 {
         // key pair `{0, id}` and skip pair `{0xFFFF, 0xFFFF}`
@@ -311,6 +350,34 @@ mod tests {
     }
 
     #[test]
+    fn a_file_takes_one_table_slot_per_flash_block() {
+        // head 12 + header 0x74 + body: one block holds 0x3FE0 words
+        let sized = |bytes: usize| {
+            let mut d = vec![0u8; bytes];
+            d[NSMP_OFFSET..NSMP_OFFSET + 4].copy_from_slice(b"NSMP");
+            d
+        };
+        let fill = 4 * PAGE_DATA as usize - 12 - SAMPLE_HEADER + NSMP_OFFSET;
+        assert_eq!(flash_blocks(&sized(fill)), 1);
+        assert_eq!(flash_blocks(&sized(fill + 1)), 2);
+        assert_eq!(
+            flash_blocks(&sized(fill + 1)) as usize,
+            crate::sample_pcm::flash_words(&sized(fill + 1))
+                .len()
+                .div_ceil(PAGE_DATA as usize)
+        );
+        let (big, small) = (sized(3 * fill), sized(0x60));
+        assert_eq!(block_bases(&[&big, &small, &big]), [0, 3, 4]);
+
+        let mut m = machine(1);
+        bind_samples(&mut m, &big).unwrap();
+        assert_eq!(m.read32(0x9000_5000 + DIR_COUNT), 3);
+        for b in 0..3 {
+            assert_eq!(m.read32(DIR_SCRATCH + 4 * b), ENTRY_SCRATCH);
+        }
+    }
+
+    #[test]
     fn layers_with_their_own_files_get_their_own_entries_and_a_shared_file_one() {
         let mut m = machine(1);
         // layers B and C next to A, each with its own slot list
@@ -335,7 +402,8 @@ mod tests {
         assert_eq!(r.layers, vec![0, 2, 4]);
         assert_eq!(r.slot0, vec![SAMPLE_ID, SAMPLE_ID + 1, SAMPLE_ID]);
         assert_eq!(m.read32(0x9000_5000 + DIR_COUNT), 2);
-        assert_eq!(m.read32(DIR_SCRATCH + 4), DIR_SCRATCH + 0x140);
+        // one block each: table slot 1 points at the second entry
+        assert_eq!(m.read32(DIR_SCRATCH + 4), ENTRY_SCRATCH + 0x40);
         assert_eq!(m.library.as_ref().unwrap().files.len(), 2);
 
         // no file for a layer: it stays unbound

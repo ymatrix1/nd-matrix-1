@@ -50,6 +50,8 @@ impl FirmwareWorld {
             parts.extend([&b"sample"[..], b]);
             // the stand-ins around the bind change the run as much as the bytes do
             parts.push(&STAND_IN_TIMES);
+            // the SY reads the file through its flash chain, not from a decoded PCM feed
+            parts.push(b"sy flash chain");
         }
         if let Some(b) = self.piano_for(sc) {
             // a pin made with a piano bound is not comparable with one made without it
@@ -125,8 +127,9 @@ impl FirmwareWorld {
             parts.push(b"boot_ports");
         }
         if synth_tap {
-            // a pin made with the synth voice tap (unity-gain stand-in) is another run
-            parts.push(b"synth_tap");
+            // a pin made with the synth voice tap is another run; the tag names the read point
+            // (the strip buses behind the amp; pins of the older record tap do not compare)
+            parts.push(b"synth_tap bus");
         }
         if master_clock {
             // a fed Master Clock position lets an arpeggiator step: another run

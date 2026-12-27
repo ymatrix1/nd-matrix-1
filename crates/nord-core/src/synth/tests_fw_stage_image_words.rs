@@ -13,13 +13,14 @@ const ORG2: Core = (2, 1);
 const PNO1: Core = (1, 0);
 const PNO2: Core = (1, 1);
 
+#[track_caller]
 fn sram(core: Core) -> Option<Vec<u8>> {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../target/fw_unpacked/bank0_CODE.bin"
     );
     let Ok(code) = std::fs::read(path) else {
-        eprintln!("SKIP: {path} is absent, no image word was compared");
+        nord_testskip::skip(format_args!("{path} is absent, no image word was compared"));
         return None;
     };
     let image = dsp_image::image_of(&code, core.0).expect("five DSP images");

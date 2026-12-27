@@ -371,6 +371,7 @@ mod tests {
     fn the_firmware_boots_and_reports_one_budget() {
         let rd = |v: &str| std::env::var_os(v).and_then(|p| std::fs::read(p).ok());
         let (Some(code), Some(sram)) = (rd("NS4_ARM_CODE_166"), rd("NS4_ARM_SRAM_166")) else {
+            nord_testskip::skip("NS4_ARM_CODE_166 / NS4_ARM_SRAM_166 unset");
             return;
         };
         let t = run(&code, &sram, &Eeprom::Blank, &[19_000], 1, None).unwrap();

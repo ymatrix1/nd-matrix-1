@@ -50,7 +50,7 @@ fn boot_with(setup: impl FnOnce(&mut FlashDevice)) -> Option<Machine> {
 #[test]
 fn the_arm_boots_against_the_flash_and_uploads_both_tables_itself() {
     let Some(m) = boot() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert!(
@@ -113,7 +113,7 @@ fn the_arm_boots_against_the_flash_and_uploads_both_tables_itself() {
 #[test]
 fn the_driver_only_uses_reset_query_and_autoselect_commands_and_scans_block_headers() {
     let Some(m) = boot() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let dsp = m.dsp_return.as_ref().unwrap();
@@ -136,7 +136,7 @@ fn the_driver_only_uses_reset_query_and_autoselect_commands_and_scans_block_head
 #[test]
 fn the_block_scan_reads_words_0_and_1_then_word_0x40_of_8188_of_the_8192_blocks_of_0x8000_words() {
     let Some(m) = boot() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let reads = &m.dsp_return.as_ref().unwrap().flash[&3].array_reads;
@@ -176,7 +176,7 @@ fn sy_table(m: &Machine) -> Vec<u32> {
 #[test]
 fn the_uploaded_page_table_is_the_block_order_sorted_by_the_header_key() {
     if std::env::var("NS4_LLE_DIR").is_err() {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return;
     }
     // key = h0 << 16 | h1, ascending; entry k = (k-th block in key order) * 0x4000 (VERIFIED by run)

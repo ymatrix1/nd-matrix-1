@@ -35,6 +35,7 @@ pub fn standalone_options(args: &[String]) -> Result<FirmwareOptions, String> {
         options.b3_wheel_law.get_or_insert(false);
         options.b3_key_weights.get_or_insert(false);
         options.b3_percussion_weights.get_or_insert(false);
+        options.sample_voice_eq.get_or_insert(false);
     }
     Ok(options)
 }
@@ -49,6 +50,7 @@ mod tests {
     #[test]
     fn the_synth_cabinet_switch_changes_the_standalone_sound() {
         if std::env::var("NS4_WAVE_TABLES").is_err() {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         }
         let render = |args: &[&str]| {

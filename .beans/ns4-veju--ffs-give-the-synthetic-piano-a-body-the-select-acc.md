@@ -4,7 +4,7 @@ title: 'FFS: give the synthetic piano a body the select accepts, find the pairs 
 status: in-progress
 type: task
 created_at: 2026-12-07T21:23:49Z
-updated_at: 2026-12-26T19:30:00Z
+updated_at: 2026-12-26T23:30:00Z
 ---
 
 **Context**
@@ -33,3 +33,5 @@ Second pass (ffs-mount.md s7): opt-in `SysBus::watch_reads`; managers are never 
 2026-12-26 (later): the 8 to 40 MB limit was our builder (`seq << 8`), and the SMP stream head is 16 bytes, not 12; a whole factory piano now mounts and a note starts a voice with no load op. A piano gets no `0x9240A..` pairs. The gate close after 906 ticks is the job of [smp-gate-job](../docs/research/smp-gate-job.md). Left: render the first SMP output, and explain why the firmware-select voice differs from the harness bind ([ffs-mount](../docs/research/ffs-mount.md) s10.5).
 
 2026-12-26 (later): the difference is explained: without the load op the select's voice takes stroke 2 and counts pages in mono units, the bind takes stroke 513 ([ffs-mount](../docs/research/ffs-mount.md) s10.6). The gate close is the filter engaging ([smp-gate-job](../docs/research/smp-gate-job.md) s7). Still open: the first SMP audio of the firmware path (not rendered), and what runs the load op.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Using a factory piano mounted in the FFS image, find what runs load op 0xC00C0444 or fills the stroke map and channel count (ffs-mount s10.6). Full remainder: First SMP audio and (page, position) pairs of the firmware path, and what runs the load op.

@@ -27,6 +27,7 @@ impl PianoLayer {
         self.resonance_tables = old.resonance_tables.clone();
         self.resonance_tables_tried = old.resonance_tables_tried;
         self.firmware_shaped_release = old.firmware_shaped_release;
+        self.firmware_clav_release = old.firmware_clav_release;
         self.shaped_tables = old.shaped_tables.clone();
         self.shaped_tables_tried = old.shaped_tables_tried;
         self.firmware_key_up = old.firmware_key_up;

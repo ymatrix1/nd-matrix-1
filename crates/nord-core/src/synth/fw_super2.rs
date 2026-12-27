@@ -24,8 +24,9 @@ const TABLE_TEXT: &str = include_str!("../../../../docs/research/data/synth-supe
 /// `t = s5 + 0.06`; the two constants are checked by `the_stage_constants_are_the_listing_words`.
 const SPREAD_OFFSET: f32 = 0.06;
 const SPREAD_SCALE: f32 = 0.75;
-/// VERIFIED (image word `0x3F7FF972`): the doubled pitch is clipped here before the band index.
-const BAND_CLIP: f32 = 0.999_889_85;
+/// VERIFIED (ORG Core2 immediate `0x3F7FF972`, read by `the_band_clip_is_an_immediate_of_the_image`,
+/// `NS4_WAVE_TABLES`): the doubled pitch is clipped here before the band index.
+const BAND_CLIP: f32 = f32::from_bits(0x3F7F_F972);
 /// ASSUMED: the four voice ratios (P block, unknown): a narrow symmetric spread around the pitch.
 pub const SUPER24_RATIOS: [f32; 4] = [0.97, 0.99, 1.01, 1.03];
 /// VERIFIED (listing `0x249456`, `LCNTR = 4`): voices of the loop, checked by
@@ -448,6 +449,21 @@ mod tests {
                 assert!((one - other).abs() < 1e-5, "{i_sy} {n}: {one} vs {other}");
             }
         }
+    }
+
+    #[test]
+    fn the_band_clip_is_an_immediate_of_the_image() {
+        use crate::dsp_image::{self, ldr};
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            return;
+        };
+        let (code, _) = dsp_image::bank0_code_and_version(path.as_ref()).unwrap();
+        let org = dsp_image::image_of(&code, 2).unwrap(); // 2: ORG
+        let sram = ldr::core_sram(org, 1).unwrap();
+        let half = |a: usize| u32::from(u16::from_le_bytes([sram[a], sram[a + 1]]));
+        // the high and low half parcels of the immediate load at byte 0x248FDC
+        let at = 0x24_8FDE;
+        assert_eq!(half(at) << 16 | half(at + 2), BAND_CLIP.to_bits());
     }
 }
 

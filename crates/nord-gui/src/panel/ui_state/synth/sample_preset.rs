@@ -86,6 +86,8 @@ mod tests {
     #[test]
     fn a_styled_load_reaches_its_own_layer_only() {
         let style = SampleStyle {
+            eq: Default::default(),
+            string_release: None,
             amp_velocity: 1,
             release_knob: 100,
             vibrato_rate_raw: 64,

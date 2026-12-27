@@ -95,3 +95,24 @@ Checked 2026-12-23. The SHARC+ Core Programming Reference (rev 1.5) does not def
 
 The video tails are longer than the emulator's in most of these segments, so any longer reverb moves closer. It is a performance with overlapping notes, lossy audio and unknown knob moves. The result does not contradict the firmware words and does not prove them. No default changes (D22). Individual rows disagree: "Smooth Lead" measures 1.4 s on the video, 0.9 s with the captured words and 3.3 s with the firmware words.
 
+## Size over the factory programs, and which rule is right (2026-12-27)
+
+Sources (local): OS v1.66 update file, its images, the factory bank, `lle_golden`, `lle_census_native`. EMPIRICAL where a level is given.
+
+**Which rule.** The signed compare. The FX chips are SHARC+ parts and the rule matches the ADSP-21571 simulator in 400 of 400 probes ([D1110](../decisions/D1110-sharc-plus-circular-buffer-bounds-are-signed-compares.md)); the LLE runs its FX cores with it (`sharc_plus`, `crates/nord-lle/src/load/mod.rs`). Unsigned was what the model did before D1110.
+
+**It does not matter under the words the firmware sends.** The two rules differ only when a tap steps out of the line, which only the captured words do.
+
+| Check | Result |
+|---|---|
+| Port, all 10 types x 3 colours, 14,000 calls of noise, firmware words | signed and unsigned output identical (`the_bounds_rule_is_inert_under_the_firmware_words`; the captured words differ on every type) |
+| LLE, type edit 2 to 11, tap block of all five FX core 1 units (`lle_golden`, `NS4_LLE_DM_DUMP=fx1:94384:215`, boot pools served) | the 31 pointer words equal the port's Normal colour words on every type and unit; no flagged word |
+| Native, 384 factory programs, note 60, 2 s, `--fx-reverb-sharc-bounds` against the default | **384 byte identical** |
+| The same with `--legacy-reverb-ring-words` on both sides | 317 differ, 67 identical: difference RMS against the render median -33.2 dB, above -30 dB on 99, above -20 dB on 13, above -10 dB on 1 (`Sine Rain Pad`, -6.6 dB); level moves 0.55 dB at most |
+
+So the "size" of the rule is zero in the default sound. The census figure of 325 programs counts the programs with a multi-tap reverb, not programs the rule changes today. Against the LLE, which has the chip's rule and the firmware's words, turning the switch on can neither close nor open a gap.
+
+**Recommendation: do not flip.** It would change no default render. Its only effect would be on `--legacy-reverb-ring-words`, an opt-out that should keep restoring the old sound. The switch can stay as it is, and the item can leave the list of open differences.
+
+Limits: native renders use the Normal and program colours as stored; the LLE dump covered the Normal colour only; no hardware capture.
+

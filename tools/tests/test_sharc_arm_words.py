@@ -14,6 +14,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
+import testskip  # noqa: E402
 from check_sy_return import arm_holds, rust_const  # noqa: E402
 
 RUNNER = ROOT / "crates/nord-sharc/src/runner"
@@ -24,7 +25,7 @@ def code() -> bytes:
     root = Path(os.environ.get("NS4_FW_DIR", ROOT / "target/fw_unpacked"))
     path = root / "bank0_CODE.bin"
     if not path.exists():
-        pytest.skip(f"{path} is not there (local firmware only)")
+        testskip.skip(f"{path} is not there (local firmware only)")
     return path.read_bytes()
 
 

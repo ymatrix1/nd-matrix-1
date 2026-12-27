@@ -116,6 +116,9 @@ impl LayerFxChain {
                 st.set_exact_laws(self.firmware_fx.mod_fx_laws);
                 st.set_exact_clock(self.firmware_fx.pump_clock_law);
                 st.set_clock_word(self.pump_clock_word);
+                if self.firmware_fx.pump_ped {
+                    st.set_restart_counter(self.pump_restarts);
+                }
                 st.set_clock_period(clock_period);
                 st.set_rate_fraction(frac);
                 st.set_params(rate, amount);
@@ -133,6 +136,9 @@ impl LayerFxChain {
                     st.set_exact_laws(self.firmware_fx.mod_fx_laws);
                     st.set_exact_clock(self.firmware_fx.pump_clock_law);
                     st.set_clock_word(self.pump_clock_word);
+                    if self.firmware_fx.pump_ped {
+                        st.set_restart_counter(self.pump_restarts);
+                    }
                     st.set_clock_period(clock_period);
                     st.set_rate_fraction(frac);
                     st.set_params(rate, amount);
@@ -194,10 +200,16 @@ impl LayerFxChain {
         })
     }
 
-    /// Whether this chain is a Pump PED (`kFx1Type` 11) that the pump pedal drives
-    /// ([`super::FirmwareFx::pump_ped`]). The engine names types 10 and 11 `Tremolo`.
+    /// Whether the engine pump model stands in for a loaded Pump PED (`kFx1Type` 11): the pedal
+    /// drives it ([`super::FirmwareFx::pump_ped`]) and the firmware routine, which takes the press
+    /// as a restart counter, is not running. The engine names types 10 and 11 `Tremolo`.
     pub(crate) fn pedal_pump(&self) -> bool {
-        self.firmware_fx.pump_ped && self.pump_ped_unit && self.mod1_type == Mod1Type::Tremolo
+        let firmware =
+            self.firmware_fx.pump && self.mod1_type_raw == Some(11) && self.mod1_rate_raw.is_some();
+        self.firmware_fx.pump_ped
+            && self.pump_ped_unit
+            && self.mod1_type == Mod1Type::Tremolo
+            && !firmware
     }
 
     #[cfg(test)]

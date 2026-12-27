@@ -1,5 +1,5 @@
-//! Per-layer Synth Octave, Osc Env Attack / Decay, Detune and Filter Model (Phase 6b B9a,
-//! `ns4-4w9l`; manual p.28-33).
+//! Per-layer Synth Octave, Osc Env Attack / Decay, Detune, Filter Model (Phase 6b B9a,
+//! `ns4-4w9l`) and the filter envelope with its velocity switch (manual p.28-33).
 //!
 //! IDs are additive: `syntht_<name>_1..3` for Synth A, B and C. Defaults equal
 //! `SynthLayer::new`, so an untouched host leaves sounds unchanged. The group is the
@@ -61,6 +61,18 @@ pub struct SynthToneParams {
     /// Filter type, index into [`FILTER_MODELS`]; default Ladder24 as `SynthLayer::new`.
     #[id = "filter_model"]
     pub filter_model: IntParam,
+    /// Filter envelope attack in seconds, same range as the Osc Env times.
+    #[id = "filter_env_attack"]
+    pub filter_env_attack: FloatParam,
+    /// Filter envelope decay in seconds.
+    #[id = "filter_env_decay"]
+    pub filter_env_decay: FloatParam,
+    /// Filter envelope release in seconds.
+    #[id = "filter_env_release"]
+    pub filter_env_release: FloatParam,
+    /// Velocity scales the filter envelope.
+    #[id = "filter_env_velocity"]
+    pub filter_env_velocity: BoolParam,
 }
 
 impl Default for SynthToneParams {
@@ -99,6 +111,10 @@ impl Default for SynthToneParams {
                     .position(|m| filter_model_name(*m).eq_ignore_ascii_case(text.trim()))
                     .map(|i| i as i32)
             })),
+            filter_env_attack: seconds("Filter Env Attack", 0.005),
+            filter_env_decay: seconds("Filter Env Decay", 0.3),
+            filter_env_release: seconds("Filter Env Release", 0.25),
+            filter_env_velocity: BoolParam::new("Filter Env Velocity", false),
         }
     }
 }
@@ -139,6 +155,22 @@ impl SynthToneBank {
                     t.filter_model = model;
                     t.filter_on = true;
                 }
+            });
+            // A moved time gives the layer its own filter envelope, as the panel edit does.
+            for (param, slot) in [
+                (&p.filter_env_attack, &mut t.filter_env_attack_sec),
+                (&p.filter_env_decay, &mut t.filter_env_decay_sec),
+                (&p.filter_env_release, &mut t.filter_env_release_sec),
+            ] {
+                g.with(param, |v| {
+                    if *slot != v {
+                        *slot = v;
+                        t.filter_env_dedicated = true;
+                    }
+                });
+            }
+            g.with(&p.filter_env_velocity, |v| {
+                t.filter_env_vel_amount = if v { 1.0 } else { 0.0 };
             });
         }
     }
@@ -203,6 +235,30 @@ mod tests {
     }
 
     #[test]
+    fn the_filter_envelope_reaches_its_layer() {
+        let mut bank = SynthToneBank::default();
+        bank.layers[2].filter_env_attack = float(0.5);
+        bank.layers[2].filter_env_decay = float(2.0);
+        bank.layers[2].filter_env_release = float(1.0);
+        bank.layers[2].filter_env_velocity = BoolParam::new("t", true);
+        let mut e = Stage4Engine::new(44_100.0);
+        e.synth_c.filter_env_dedicated = false;
+        bank.sync_gated(&mut e, Gate::OPEN);
+        let c = &e.synth_c;
+        assert_eq!(
+            (
+                c.filter_env_attack_sec,
+                c.filter_env_decay_sec,
+                c.filter_env_release_sec
+            ),
+            (0.5, 2.0, 1.0)
+        );
+        assert!(c.filter_env_dedicated);
+        assert_eq!(c.filter_env_vel_amount, 1.0);
+        assert_eq!(e.synth_a.filter_env_vel_amount, 0.0);
+    }
+
+    #[test]
     fn an_unchanged_filter_type_keeps_the_bypass() {
         let mut e = Stage4Engine::new(44_100.0);
         e.synth_a.filter_on = false;
@@ -226,7 +282,8 @@ mod tests {
             .into_iter()
             .map(|(id, _, _)| id)
             .collect();
-        assert_eq!(ids.len(), 5 * SYNTH_LAYERS);
+        assert_eq!(ids.len(), 9 * SYNTH_LAYERS);
+        assert!(ids.contains(&"filter_env_release_2".to_string()));
         assert!(ids.contains(&"octave_1".to_string()));
         assert!(ids.contains(&"filter_model_3".to_string()));
     }

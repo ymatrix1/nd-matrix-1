@@ -50,6 +50,10 @@ impl ParamIndex {
             // SAFETY: as in [`Self::plain`], the caller keeps the params alive.
             h.write_u32(unsafe { ptr.unmodulated_normalized_value() }.to_bits());
         }
+        // A bound controller moves a position before any parameter changes.
+        if let Some(params) = &self.hold {
+            params.midi_learn.learned.hash(h);
+        }
     }
 
     /// Makes [`Self::shown`] hide the host values of the groups a loaded program owns.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-11-24T12:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -50,3 +50,5 @@ Wiring live GUI controls (`ns4-lle6`); multi-chip SHARC audio routing (`ns4-lle4
 2026-12-24: `docs/ROADMAP.md` marks Gate 1a core done and tracks the 1 ms tick as a separate open item; the heavy tick under 1 ms is also gate G3 of `ns4-arm-sb`. Whether to close this bean and keep the gate there is open.
 
 2026-12-26 sweep: left: only the every-tick-under-1-ms box; the latest loaded-host run has max ticks of 7 to 94 ms ([lle-realtime-gates](../docs/research/lle-realtime-gates.md)). Owner may choose to close this bean and keep that gate in `ns4-arm-sb` (G3).
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Every tick under 1 ms is not met; needs a quiet host, or the owner closes the bean and keeps the gate in ns4-arm-sb G3.

@@ -35,7 +35,7 @@ For FM, the flags row alone changes nothing (four probes at -30 against -17.8). 
 | Item | Numbers | State |
 |---|---|---|
 | `--synth-fm-unison` (copies of the placeholder FM voice) | +2.8 against LLE -17.8 | Too wide. **ASSUMED** cause: `--synth-unison-sync` covers ANALOG only, so the copies start spread. Extending it to FM was not tried |
-| Three identical saw layers | -13.5 against -8.8 | **ASSUMED**: the firmware layers do not share start phases. Not traced |
+| Three identical saw layers | -13.5 against -8.8 | Traced 2026-12-27: each layer takes its own voice channel ([synth-voice-channels](synth-voice-channels.md)); this probe was not rerun |
 | SUPER waves 2 and 4 | +0.5 against -3.0 and -2.1 | Under the limit, not traced |
 | SYNC wave 0, MISC wave 1 | 2.8 dB and 3.1 dB apart | Under the limit, not traced |
 | The factory programs themselves | not rerun | The count of section 3.1 under the switches is **not** measured. [synth-layer-pan](synth-layer-pan.md) section 3 measured 58 to 37 (33 with `--synth-layer-pan`) over 191 programs on an earlier build, without `--synth-fw-fm` |

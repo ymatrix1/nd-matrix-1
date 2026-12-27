@@ -28,3 +28,6 @@ wayland-sys = { version = "0.31", features = ["dlopen"], optional = true }
 nord-core = { path = "../nord-core" }
 eframe = { optional = true, version = "0.31", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
 rfd = { version = "0.15", optional = true }
+
+[dev-dependencies]
+nord-testskip = { path = "../nord-testskip" }

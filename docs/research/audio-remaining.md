@@ -1,7 +1,7 @@
 # Audio parity: what is still open (consolidated list)
 
-- **Checked:** 2026-12-26 (section 5 and the rows that cite it; the rest 2026-12-25)
-- **Sources:** [data/census-2026-12-26.csv](data/census-2026-12-26.csv), [data/census-2026-12-26-gaps.csv](data/census-2026-12-26-gaps.csv) (section 5); `main` at `65cecb62` (merged PRs past #1569) and the open PRs named below; code under `crates/`; `.beans/`; [data/census-2026-12-24.csv](data/census-2026-12-24.csv) (run at `d89ca1f5`, before some later merges), [synth-census-1224-causes](synth-census-1224-causes.md), [census-worst-programs-1224](census-worst-programs-1224.md), [feature-gap-census](feature-gap-census.md), [synth-unison-width](synth-unison-width.md). Nothing was built or rendered for this pass.
+- **Checked:** 2026-12-27 (section 5, the rows that cite it and the completed app items; the rest 2026-12-25 and 2026-12-26)
+- **Sources:** [data/census-2026-12-27.csv](data/census-2026-12-27.csv), [data/census-2026-12-27-gaps.csv](data/census-2026-12-27-gaps.csv), [data/census-2026-12-27-switches.csv](data/census-2026-12-27-switches.csv) (section 5); `main` at `3332c278` for the census, and the open PRs named below; code under `crates/`; `.beans/`; [data/census-2026-12-24.csv](data/census-2026-12-24.csv) (run at `d89ca1f5`, before some later merges), [synth-census-1224-causes](synth-census-1224-causes.md), [census-worst-programs-1224](census-worst-programs-1224.md), [feature-gap-census](feature-gap-census.md), [synth-unison-width](synth-unison-width.md). Section 5 was built and rendered for this pass; the other sections were not re-measured.
 - **Question:** what is still left to port, and what is wrong or missing in the LLE?
 
 **Cat:** **a** not ported, **b** ported but opt-in, **c** LLE / oracle fault, **d** real-time cost, **e** needs a hardware recording, **f** needs the owner.
@@ -12,22 +12,22 @@ All dB figures are native against the LLE, not against hardware, unless said oth
 
 | Rank | # | Item | Cat | Programs, size | What is open |
 |---|---|---|---|---|---|
-| 1 | 10, 13, 18, 22 | Synth switch set: `--synth-fw-fm`, `--synth-unison-sync`, `--synth-filter-drive`, `--synth-fw-cutoff`, `--synth-lfo-unipolar`, `--synth-stage3` (LP+HP) | b, f, e | 115 synth-only: 69 closer, 10 further; median colour 5.9 to 3.6 dB, level 3.9 to 2.7. LP+HP 40, FM 25 (up to about 30 dB per program) | Explain the regressions (#1567: default oscillator level rows up to 12 dB high; cutoff switch and the four PR 1558 programs: [synth-fw-cutoff-clips](synth-fw-cutoff-clips.md)), then flip |
-| 2 | 3, 25 | Piano and organ level as the firmware sets them | b, f, e | 185 change; piano and B3 about 7 dB quieter; piano median +7.9 to +0.8 dB. Organ moves further from the hardware clips | Default since D1486 (#1486 merged). Against the 2026-12-26 census the organ-level opt-outs close B3 gaps (section 5). Farfisa +7 to +10 dB (not ported); clips at a known fader |
-| 3 | SUPER | Synth Unison width: `--synth-stage-unison`, `--synth-unison-sync`, `--synth-fw-fm`; SUPER 2..4 wavetables | b | 95 ignore Unison on stage waves; 66 over 10 dB in width; probe median 17 to 0.4 dB | #1452 covers SUPER 2..4 (section 4); factory census with the three switches and CPU cost not run; layer start phases of stacked saws untraced |
+| 1 | 10, 13, 18, 22 | Synth switches still opt-in: `--synth-fw-cutoff`, `--synth-unison-sync`, `--synth-drive-filter-off` | b, f, e | Cutoff: 86 programs closer and 26 further on 2026-12-27; unison sync moves nothing with the OS update file (section 5.3) | `fw-fm`, `filter-drive`, `lfo-unipolar` and `stage3` are default since [D1595](../decisions/D1595-five-synth-switches-default.md). Cutoff: [synth-fw-cutoff-clips](synth-fw-cutoff-clips.md) |
+| 2 | 3, 25 | Piano and organ level as the firmware sets them | b, f, e | 185 change; piano and B3 about 7 dB quieter; piano median +7.9 to +0.8 dB. Organ moves further from the hardware clips | Default since D1486 (#1486 merged). Against the 2026-12-27 census the organ opt-outs move 25 programs closer and 5 further, the piano FX1 opt-out 9 closer and 63 further (section 5.3): the LLE supports the piano part and not the organ part. Farfisa +7 to +10 dB (not ported); clips at a known fader |
+| 3 | SUPER | Synth Unison width: `--synth-stage-unison`, `--synth-unison-sync`, `--synth-fw-fm`; SUPER 2..4 wavetables | b | 95 ignore Unison on stage waves; 66 over 10 dB in width; probe median 17 to 0.4 dB | #1452 covers SUPER 2..4 (section 4); factory census with the three switches and CPU cost not run; layer start phases of stacked saws untraced; layer start phases of stacked layers traced and ported opt-in, `--synth-voice-channels`, and with the OS update file 10 of 43 (of the 44) stay over 10 dB, two of them by the layer pan ([synth-voice-channels](synth-voice-channels.md)) |
 | 4 | 12, 26 | Piano release, key-up, Soft Release, Dyn Comp, Unison, String Res | b, a, c, e | 272 piano; 45 of 79 piano-only over 10 dB in tail; String Res 223; Dyn Comp 71 | Dyn Comp law is default; the key-up level is opt-in again since D1760 ([piano-keyup-release-swell](piano-keyup-release-swell.md), [piano-release-flips](piano-release-flips.md); 5 effect programs clamp a few samples). Release time, shaped release, Soft Release and Unison stay opt-in (not validated); resonance voices opt-in (A/B open); 2026-12-26: the shaped release takes Clav LFO Wah 6.8 to 0.4 and Amped Phase Clav 3.8 to 0.8 |
-| 5 | 2 | Sample pitch, zone and loop: `--sample-pitch fw`, `--sample-loop-fw` | b, f | 119; wrong zone on about 26 % of voices by default; level median 0.09 dB | Flips. Loop decay and seam (#1556) and the release check (#1445) are merged |
-| 6 | 9 | B3 processor, scanner, Leslie | b, d, e | B3 24: level -3.7 to -1.4 dB median, colour 7.4 to 4.6 dB with processor and scanner | Flips; firmware Leslie over the 0.8 ms block; hand written equations for the generated Leslie files; single-note and percussion recordings; percussion step 12 to 14 dB over the LLE |
-| 7 | 7 | Reverb | b, e, f | 325 under the SHARC bounds rule, size not measured | `--fx-reverb-sharc-bounds` (D1243) undecided; tail and wet level need hardware. Firmware reverb, ring words and Spring colour are default |
-| 8 | 6 | Mod 2 words and rate | b | 158; corner frequencies 1.106x high at 48 kHz | The two Mod 2 switches and the vibrato law are default (D1467); `--chorus-ext40` costs CPU |
+| 5 | 2 | Sample Unison neighbours and Mono / Legato octave slots: `--sample-unison-fw`, `--sample-octave-slots-fw` | b, f, e | zone, pitch and loop are default ([D1769](../decisions/D1769-firmware-sample-pitch-and-loop-default.md)); Unison on a sample layer in 17 programs of the census | Output side, slot fade, read position and crossfade shape are ASSUMED (OQ80) |
+| 6 | 9 | B3 processor, scanner, Leslie | b, d, e | B3 24: level -3.7 to -1.4 dB median, colour 7.4 to 4.6 dB with processor and scanner | B3 processor and Leslie flips (CPU: +0.52 and +0.15 ms per block); percussion harmonic line against the LLE; single-note and percussion recordings. Scanner default done (D1827), Leslie equations done ([organ-row9-status](organ-row9-status.md)) |
+| 7 | 7 | Reverb | b, e, f | SHARC bounds rule: 0 at the default | `--fx-reverb-sharc-bounds` (D1243) changes no default render under the firmware words ([fx-rvbmulti-bounds](fx-rvbmulti-bounds.md)); tail and wet level need hardware. Firmware reverb, ring words and Spring colour are default |
+| 8 | 6 | Mod 2 words and rate | b | 158; rate done | The 1.106x corner error at 48 kHz is closed: the Mod 2 frame rate switch is default, as are the Mod 2 unit words switch and the synth vibrato law (D1467; the rate is checked by `at_48_khz_the_response_in_hertz_is_the_one_at_the_frame_rate`). Left: `--chorus-ext40` costs CPU |
 | 9 | 8, 19 | Sustain hold and re-strike, arpeggiator step law | b, f, e | CC64: 288 synth; arp about 21 (timing correlation 0.38 to 0.72) | Re-strike and the 48 voice pool are default on all but sample layers (D1599). The hold switch stays opt-in: untested corners ([synth-sustped](synth-sustped.md) s6). `--synth-arp-step-law` (#1568); release and gate recordings. The sustain pedal itself is default |
 | 10 | 17, 20 | PUMP restart, wavetable bank | b, f | 2; 12 (without the OS file) | FX defaults are all default (D308, D410); the compressor position is the firmware's (D1288) and its call rate is default (D1588). D127 is `proposed` |
 | 11 | 16, 27 | Real time: B3 Bass and Farfisa stages; LLE as a live engine | d, f | 6; LLE NO-GO | Fast Bass at 0.81 ms paced is accepted (D1489, owner 2026-12-25: no new thread, no added latency). Exact Bass and one core still over; Phase 8 gates |
 | 12 | 4, 5, 11 | Aux KB / Extern velocity curves; mouse velocity | b, e, f | no factory size | `--firmware-velocity-curves`; D084 is `proposed` |
 
-Also open, not sized: the 56 voice pool of sample layers ([synth-voice-pool](synth-voice-pool.md) s2.2); program LFO on the Master Clock (#1558, 7 programs); HighPass / BandPass Drive 2nd harmonic (LLE has 16 to 23 dB more, [synth-filter-drive](synth-filter-drive.md)); Twin / JC / Small cabinet voicings (`ns4-4p0s`, e); delay feedback effects (`ENS`, `VIBE`, `CHOR`, `SPACE` default since D1592, `FLAM` opt-in until OQ92; a hardware note would confirm that the dry note is processed, and the delay's feedback all-pass words per type are not ported, a, e); quiet native programs on arp holds (`ns4-vxq7`).
+Also open, not sized: the 56 voice pool of sample layers ([synth-voice-pool](synth-voice-pool.md) s2.2); HighPass / BandPass Drive 2nd harmonic (LLE has 16 to 23 dB more, [synth-filter-drive](synth-filter-drive.md)); delay feedback effects (`ENS`, `VIBE`, `CHOR`, `SPACE` default since D1592, `FLAM` opt-in until OQ92; a hardware note would confirm that the dry note is processed, and the delay's feedback all-pass words per type are not ported, a, e).
 
-Not ported outside the audio engine: host parameters for synth, organ and piano (`ns4-4w9l`, `ns4-h7he`), Clav rocker in the Modern UI (`ns4-r0ck`), MIDI and menu gaps (`ns4-m1dv`).
+Not ported outside the audio engine: MIDI and menu gaps (`ns4-m1dv`, in progress). Host parameters for synth, organ and piano (`ns4-4w9l`, `ns4-h7he`) and the Clav rocker in the Modern UI (`ns4-r0ck`) are done.
 
 ## 2. LLE and oracle faults (they limit every comparison above)
 
@@ -37,9 +37,9 @@ Not ported outside the audio engine: host parameters for synth, organ and piano 
 | Native LP24 / HP24 amp on synth units is an octave low (found by the oracle at the firmware FX rate, now its default; `NS4_LLE_FX_FW_RATE=0` opts out) | HP24 / LP24 synth programs read 7 to 10 dB apart | Native port runs the pair at `F`, synth units run at `2F` ([lle-fx-defaults](lle-fx-defaults.md)); not fixed |
 | Synth Amp Sim images; full-wet delay gives no echo | Wrong synth FX outliers | the Amp images run by default (`NS4_LLE_FX_FIR=0` opts out, [lle-fx-defaults](lle-fx-defaults.md) s2); the PRU0 delay path runs by default (`NS4_LLE_PRU_DELAY=0` opts out, `ns4-orcl`) and J3 Super Sawz sounds (score 2.4); RoomUpright Whl and DistantGrand (piano) stay silent unless run with `--piano-post-stage` (stand-in, opt-in) |
 | 9 to 18 kHz on the firmware routing (was: native synth 26 dB, sample 22 dB under) | Mostly harness, fixed. Saw, pulse and triangle: native takes twice the firmware's increment, opt-in `--synth-osc-stage-rate`. Other waves and the organ not attributed | [synth-osc-stage-rate](synth-osc-stage-rate.md) |
-| One stand-in sample serves all sample layers | Sample rows unreliable | `ns4-jejc` |
-| The synth tap never releases (it reads ahead of the amp envelope, ASSUMED) | Release checks need the firmware routing. The dropped pedal near tick 20,190 is fixed (startup read of the pedal jack) | [lle-pedal-jack](lle-pedal-jack.md) |
-| Vox silent in `lle_golden` without `NS4_LLE_FW_ROUTING=1` (`lle_engine_run` takes the firmware routing by default, `--fx-routing assumed` opts out) | Golden organ rows need the opt-in | `ns4-xic0`, [lle-fx-defaults](lle-fx-defaults.md) s4 |
+| SY samples: the census rows for sample layers predate the chain that reads each program's own files ([sy-chain-sample-file](sy-chain-sample-file.md)) and were not re-measured | Sample rows unreliable until re-run | `ns4-lla7` |
+| The synth tap reads the strip bus behind the amp stage since 2026-12-27 and releases; it has no layer level, pan or effects. `org1` / `org2` voices render nothing | Release checks work with the tap or the routing; large chords are short of voices | [synth-voice-output-stage](synth-voice-output-stage.md) s3 |
+| Vox silent in `lle_golden` without `NS4_LLE_FW_ROUTING=1`: `pno1` renders it, the assumed routes do not carry it through the FX cores (not a tap fault; `lle_engine_run` takes the firmware routing by default) | Golden organ rows need the opt-in | `ns4-xic0`, [lle-fx-defaults](lle-fx-defaults.md) s4 |
 | Piano and synth in one LLE run needs `--smp-gates` (the ARM settle job closes the post stage gates) | Mixed programs compare only with the stand-in | `ns4-d83b` (the real reopening path) |
 | Piano To Rotary plays in the census by default (`NS4_LLE_TO_ROTARY=0` opts out); the FX to PNO wire is ASSUMED and the firmware routing has no rotary bus | Rotor Clav, Rotor EP | [lle-fx-defaults](lle-fx-defaults.md) s4, [lle-piano-to-rotary](lle-piano-to-rotary.md) |
 | SMP ring: all units reach FX at the firmware FX rate, the default (2 of 4 a pass with `NS4_LLE_FX_FW_RATE=0`; the SY ring drops nothing since D1213); host scale unknown; the three-zone program's 1.7 semitones are most likely a 48 kHz read of a 43,402 Hz WAV | Levels are relative only | OQ89, OQ98, `ns4-7d2q` |
@@ -62,121 +62,154 @@ Rows 6 (Mod 1 laws and call rate), 8 (sustain pedal), 17 (PUMP clock law) and 19
 
 SUPER 2..4 stereo width (2026-12-24): **closed by #1452.** The port read the boot wavetable for all three waves and picked its band one octave high; with the wave's own registry table (from the user's OS image) and the right pitch, level and width at Unison 1 and 3 match the LLE within 0.1 dB and 1 dB when rendered with `--synth-stage-unison --synth-unison-weights --synth-unison-sync` (the first and last are off by default; no LLE level or width comparison at default options is recorded, so the default table and pitch change rests on the input tracing) ([synth-stage-unison](synth-stage-unison.md), "SUPER 2..4 inputs"). Still open: the SUPER 4 layer of Lush Pluck showed no stage run in the LLE. Also open: the WAVE bank (`synth/fw_wave.rs`) passes `2 i_sy` to its band index and fade; not checked for the same octave error. Needs N.
 
-## 5. Census of 2026-12-26
+## 5. Census of 2026-12-27
 
 Native core against the LLE over the 384 factory programs, v1.66, MIDI 60 velocity 100, `tools/lle_full_census.py` and `tools/lle_census_metrics.py`.
 
 | Setting | Value |
 |---|---|
-| Code | `4a39194d` with PRs #1576 (`6f7abce4`), #1582 (`a51aab6b`) and #1584 (`c96c0331`) merged locally. All three have merged since, with a few later commits, and `main` has moved (`12a81fa5` when this was written; #1594 and D1598 among others change native defaults). Not re-run on it |
+| Code | `main` `3332c278`. [D1595](../decisions/D1595-five-synth-switches-default.md) (four synth switches default) merged after it and is **not** in these numbers; section 5.3 shows what each of the four moves |
 | Oracle | `NS4_LLE_FX_FW_RATE=1`, `NS4_LLE_FX_FIR=1`, `NS4_LLE_TO_ROTARY=1`; `NS4_LLE_PRU_DELAY` off |
-| Main run | `--piano-post-stage` for piano-only programs (their own level median); mixed programs in the default configuration |
+| After this run | `main` made the FX rate, FX FIR, PRU delay and firmware routing LLE defaults ([lle-fx-defaults](lle-fx-defaults.md)) set the piano key-up level back to opt-in (D1760) and made firmware sample pitch and loop default (D1769). None of this is in these numbers; the PRU delay was off here |
 | Like-for-like run | every piano program in the default configuration, as on 2026-12-24 |
+| Main run | the like-for-like run with piano-only programs replaced by a `--piano-post-stage` run (their own level median) |
 | Score | worst of level/3, colour/4, tail/10, width/10 dB after the level offset; 1 or under is inside every limit; "large gap" is 3 or more |
 
 ### 5.1 Against the old numbers
 
-| | 2026-12-24 (`d89ca1f5`) | 2026-12-26 main | 2026-12-26 like-for-like |
-|---|---|---|---|
-| Scored | 373 | 374 | 376 |
-| Inside the threshold (score 1 or under) | 51 | **84** | 67 |
-| 1 to 3 | 234 | 214 | 231 |
-| 3 to 6 | 76 | 67 | 69 |
-| 6 or more | 12 | 9 | 9 |
-| Median score | 1.88 | 1.62 | 1.75 |
-| Level over 3 dB (effects on) | 177 | 180 | 193 |
-| Colour over 4 dB | 243 | 199 | 220 |
-| Tail over 10 dB | 56 | 49 | 57 |
-| Width over 10 dB | 66 | 60 | 61 |
-| Oracle silent / both silent | 6 / 5 | 5 / 5 | 3 / 5 |
+| | 12-24 | 12-26 main | 12-27 main | 12-26 like-for-like | 12-27 like-for-like |
+|---|---|---|---|---|---|
+| Scored | 373 | 374 | 374 | 376 | 376 |
+| Inside the threshold (score 1 or under) | 51 | 84 | **114** | 67 | **89** |
+| 1 to 3 | 234 | 214 | 191 | 231 | 215 |
+| 3 to 6 | 76 | 67 | 60 | 69 | 63 |
+| 6 or more | 12 | 9 | 9 | 9 | 9 |
+| Median score | 1.88 | 1.62 | 1.57 | 1.75 | 1.65 |
+| Level over 3 dB (effects on) | 177 | 180 | 176 | 193 | 191 |
+| Colour over 4 dB | 243 | 199 | 194 | 220 | 215 |
+| Tail over 10 dB | 56 | 49 | 16 | 57 | 18 |
+| Width over 10 dB | 66 | 60 | 44 | 61 | 46 |
 
-Of the 373 programs scored in both, the main run has 132 better and 61 worse by more than 0.25. Best: Wooden Queen 7.7 to 1.0, Vintage Strings 5.7 to 1.3, Soul Bass Split 4.8 to 0.7, OD Rock Bass 6.3 to 2.5. Worst: Crackle n Pd Whl 1.6 to 4.8, Unclocked Pad 3.1 to 6.1, Church Layer 1 2.5 to 5.1, EP Steps 1.7 to 4.1, B3 Squabble 2.2 to 4.1. The regressions were not traced to a commit.
+The level limit is relative to the median native-minus-LLE gap of each run, and the LLE host scale is unknown.
 
-The level limit is relative to the median native-minus-LLE gap of the run (10.1 dB; 8.4 dB for piano-only through the post stage). The LLE host scale is unknown. Organ-only programs moved from 12.8 to 6.0 dB over the LLE (native 7.0 dB quieter, LLE unchanged, consistent with D1486), so they now sit below the synth-led median. In absolute terms they are closer to the LLE than synth is. The B3 rows below say that organ and synth are out of balance against the LLE, not which level is right: the hardware clips had the organ 11 dB low (D1486).
+### 5.2 Regressions since 2026-12-24
 
-### 5.2 Causes of the large gaps (76 programs)
+69 programs of the like-for-like run score worse than on 2026-12-24 by more than 0.25. Each was rendered again with the native build of 2026-12-24 (`d89ca1f5`) against the oracle renders of this run, which separates native changes from LLE changes.
 
-The 76 large programs were re-rendered natively with each opt-in switch against the same LLE renders. A switch "closes" a gap when the score ends under 3 and improves by at least 1. Each program is counted once: the OS update file alone first, then the single switch with the lowest score, then a switch set, then the P tables.
+| Group | Programs | What moved | Verdict |
+|---|---:|---|---|
+| Organ | 15 | Native level about 7 dB lower ([D1486](../decisions/D1486-piano-and-organ-level-as-the-firmware-sets-them.md)); the organ opt-outs bring most back | Intended default. The LLE disagrees with it; D1486 rests on the firmware and hardware clips |
+| Piano only | 14 | Native level changed (D1486); the LLE renders are at the same level as on 2026-12-24 | Intended default: `--legacy-piano-fx1` scores further on 63 programs and closer on 9 (5.3) |
+| LLE side | 33 | The old native build scores as badly against the new LLE renders as the new one does | Not a native change. The oracle switches and the mixed-program renders differ between the runs; the single commit on the LLE side was not traced |
+| Synth, native | 7 | See below | |
+
+Of the 7 synth cases, `Dance Lead` was bisected (`d89ca1f5..main`): the dry colour gap first grows at `5e448d15` ("SUPER 2..4 load their own table at the stage pitch", [#1452 row in section 4](#4-closed-since-the-previous-list)), 16.9 to 19.8 dB, and is 22.2 dB on `3332c278` (the later step was not bisected). That port reads the wave's table from the user's OS update file. With the file named, `main` is better than 2026-12-24: `Dance Lead` 9.3 dB, `Super Org Punch` 11.6 dB (17.9 before). Without it, which is how the census runs, both are worse. `5th Poly Arp` moves 1.6 dB either way. `Shoreline Whl` has the same dry colour on both builds, so its change is on the wet or LLE side. `Calling Whl`, `Big Felt Pad Whl` and `Rehearsal Pipes` also changed native level and were not traced further.
+
+No port bug was found and no constant was changed.
+
+### 5.3 Each closing switch over every program that uses it
+
+One switch at a time against the like-for-like run, with the OS update file named (`tools/lle_census_variants.py --wave-tables`). "Closer" and "further" count programs whose summed excess over the four limits moves by more than 0.1. "Excess" is the net excess removed, in limit units. Data: [census-2026-12-27-switches.csv](data/census-2026-12-27-switches.csv).
+
+| Switch | Moved | Closer | Further | Excess | State |
+|---|---:|---:|---:|---:|---|
+| Synth set of 6 | 197 | 122 | 29 | 203.5 | four of them default since D1595 |
+| `--synth-fw-cutoff` | 170 | 86 | 26 | 78.7 | opt-in |
+| OS update file alone | 135 | 78 | 28 | 64.1 | needs the user's file |
+| `--synth-stage3` | 35 | 24 | 2 | 54.1 | default since D1595 |
+| `--synth-fw-fm` | 22 | 19 | 0 | 43.8 | default since D1595 |
+| `--synth-p oracle` | 64 | 44 | 13 | 39.0 | diagnostic, not a flip candidate |
+| `--legacy-organ-level`, pipe velocity, chain swell | 31 | 25 | 5 | 20.8 | opt-out of D1486 |
+| `--organ-level firmware` | 31 | 23 | 8 | 18.3 | opt-in |
+| `--synth-lfo-unipolar` | 20 | 10 | 6 | 18.2 | default since D1595 |
+| `--b3-processor on --b3-scanner on` | 19 | 14 | 5 | 16.8 | opt-in |
+| `--synth-filter-drive` | 79 | 32 | 26 | 10.4 | default since D1595 |
+| `--firmware-piano-shaped-release` | 33 | 6 | 1 | 10.0 | opt-in |
+| `--fx-synth-cab` | 7 | 6 | 1 | 6.2 | opt-in |
+| `--fx-delay-fb-flam` | 6 | 3 | 2 | 1.9 | opt-in (OQ92) |
+| `--synth-unison-sync` | 0 | 0 | 0 | 0 | opt-in |
+| `--synth-p verified` | 99 | 28 | 42 | -0.9 | diagnostic |
+| `--legacy-piano-fx1` | 81 | 9 | 63 | -97.6 | opt-out of D1486: the default is right |
+
+Closing a census gap is not hardware evidence.
+
+### 5.4 Causes of the large gaps (72 programs, like-for-like)
+
+A switch "closes" a gap when the score ends under 3 and improves by at least 1. Each program is counted once: the OS update file alone first, then the single switch with the lowest score, then the set of 6, then the P tables. All are in [census-2026-12-27-gaps.csv](data/census-2026-12-27-gaps.csv).
 
 | Cause | Programs |
-|---|---|
-| Core opt-in closes it | **55** (13 of them end at 1 or under) |
-| P table rows (`--synth-p oracle` / `verified`, diagnostic, not a flip candidate) | **7** |
-| LLE fault, shown | **0** of the 76 (the oracle-silent programs are in 5.4) |
-| Core not ported, shown | **0** |
-| Unknown | **14** |
+|---|---:|
+| A ported switch closes it | 49 |
+| P table rows (diagnostic) | 5 |
+| Unknown | 18 |
 
 | Closing switch (counted once) | Programs |
-|---|---|
+|---|---:|
 | `--synth-fw-cutoff` | 11 |
-| `--synth-stage3` | 9 |
-| `--synth-fw-fm` | 8 |
-| OS update file (`NS4_WAVE_TABLES`) alone | 5 |
-| `--organ-level firmware` | 4 |
-| `--b3-processor on --b3-scanner on` | 3 |
-| Synth set of 6 (row 1), no single switch | 3 |
-| `--firmware-piano-shaped-release` | 2 |
+| `--synth-fw-fm` | 9 |
+| OS update file (NS4_WAVE_TABLES) alone | 8 |
+| `--synth-stage3` | 6 |
+| `--synth-filter-drive` | 3 |
+| synth set of 6 | 3 |
 | `--fx-synth-cab` | 2 |
-| `--fx-delay-fb-*` | 2 |
-| `--synth-filter-drive` | 2 |
-| `--legacy-piano-fx1` (opt-out of D1486) | 2 |
-| `--synth-unison-sync` | 1 |
+| `--legacy-organ-level (and pipe velocity, chain swell)` | 2 |
+| `--b3-processor on --b3-scanner on` | 2 |
+| `--firmware-piano-shaped-release` | 1 |
 | `--synth-lfo-unipolar` | 1 |
+| `--legacy-piano-fx1` | 1 |
 
-Counted with overlap: the synth set of 6 closes 40 by itself, `--synth-fw-cutoff` 17, `--synth-stage3` 14, `--synth-fw-fm` 13, the organ opt-outs (`--legacy-organ-level --legacy-pipe-velocity --legacy-b3-chain-swell`) 10.
+The 18 unknown, split by whether the gap is already there with every effect off:
 
-Limits of this table: it counts the large programs only, so a switch's regressions elsewhere are not in it; the switch runs had `NS4_WAVE_TABLES` set (the main run did not), which alone changes renders; closing a census gap is not hardware evidence.
+- **Source side** (dry colour in dB): Dramatic Opening (D) 24, TapePiano AT (C) 31, Unclocked Pad (F) 18, Silent Upright (F) 9, Boxxx (A) 8, Favorite Video (B) 22, EP Steps (F) 20, Gray Pad Whl (C) 17, Steam Piano (E) 20, Helium Whl (E) 7, Rose Synth Piano (D) 12, PineScape Synth (E) 8, Solo n Walk B3 (B) 13.
+- **Effects side** (dry colour under 5 dB): Amped Phase Clav (D), Clean Marimba AT (F), PWM Pan Pad (B), Wah EP Ondre J (E), Bubbles Mk I (A).
 
-### 5.3 Worst 25 (main run)
+This narrows each one to a half of the chain; none is traced to a firmware path. Dramatic Opening and TapePiano AT drop to about 3 and 4.3 with their best switch.
 
-Level, colour, tail and width are native minus LLE in dB with effects on. All 76 and the closing switch of each are in [census-2026-12-26-gaps.csv](data/census-2026-12-26-gaps.csv).
+### 5.5 Worst 25
+
+Level, colour, tail and width are native minus LLE in dB with effects on.
 
 | Rank | Program (bank) | Engines | Score | Level | Colour | Tail | Width | Cause |
-|---|---|---|---|---|---|---|---|---|
-| 1 | Dramatic Opening (D) | synth | 14.1 | -42.3 | 24.6 | +5.1 | -0.3 | unknown |
-| 2 | Glow Chords Whl (D) | synth | 11.0 | -33.0 | 20.9 | +3.8 | +4.1 | `--synth-stage3` (to 1.5) |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| 1 | Glow Chords Whl (D) | synth | 11.0 | -33.0 | 20.9 | +3.8 | +4.1 | `--synth-stage3` (to 1.9) |
+| 2 | Dramatic Opening (D) | synth | 9.3 | -27.8 | 25.0 | +3.9 | -0.3 | unknown |
 | 3 | Synth Clarinet (F) | synth | 9.0 | +5.4 | 35.9 | +1.3 | +9.4 | `--synth-fw-fm` (to 0.9) |
-| 4 | TapePiano AT (C) | piano+synth | 8.4 | -25.2 | 31.6 | -5.3 | +0.0 | unknown |
-| 5 | Short Chords (E) | synth | 6.8 | -20.3 | 7.9 | +5.0 | +15.6 | synth set of 6 (to 0.6) |
-| 6 | Clav LFO Wah Whl (B) | piano | 6.8 | +0.0 | 1.4 | +67.6 | +0.4 | `--firmware-piano-shaped-release` (to 0.3) |
-| 7 | Danceflr Peak MW (D) | synth | 6.5 | -19.4 | 2.3 | +3.6 | -21.2 | `--synth-stage3` (to 2.1) |
-| 8 | Unclocked Pad (F) | synth+sample | 6.1 | +18.2 | 15.5 | +1.0 | -10.1 | unknown |
-| 9 | ZigZag Arp J3 (F) | synth | 6.0 | -18.0 | 5.1 | +5.1 | -3.3 | `--synth-unison-sync` (to 2.4) |
-| 10 | Flammable AT (E) | synth | 5.8 | +5.6 | 23.2 | -9.8 | -39.6 | unknown |
-| 11 | Time Warp Saw (F) | synth | 5.6 | -16.9 | 18.9 | +12.9 | -0.1 | synth set of 6 (to 2.4) |
-| 12 | Super Org Punch (D) | synth | 5.5 | -2.5 | 22.2 | +0.0 | +3.3 | `--synth-stage3` (to 1.1) |
-| 13 | Boxxx (A) | piano+synth | 5.5 | +10.3 | 8.2 | -55.3 | -31.0 | unknown |
-| 14 | Tines Layer (A) | piano+synth | 5.5 | +5.2 | 21.9 | +4.4 | -3.9 | `--synth-fw-fm` (to 0.4) |
-| 15 | ScissorSplit Whl (F) | synth | 5.1 | -15.4 | 10.9 | +6.6 | -27.4 | `--synth-fw-cutoff` (to 2.7) |
-| 16 | Church Layer 1 (E) | organ+piano+synth | 5.1 | -15.3 | 9.9 | +3.5 | +4.6 | `--synth-stage3` (to 2.3) |
-| 17 | Silent Upright (F) | piano+synth | 5.1 | +15.2 | 6.1 | -0.8 | +0.0 | unknown |
-| 18 | Coral Whl (B) | synth | 5.0 | +0.8 | 19.9 | +1.7 | -2.2 | `--synth-fw-fm` (to 0.8) |
-| 19 | Digi Keys Pad (A) | piano+synth | 5.0 | +3.1 | 19.8 | -1.8 | +4.9 | `--synth-fw-fm` (to 1.9) |
-| 20 | Shoreline Whl (A) | piano+synth | 4.8 | +1.6 | 19.3 | -2.0 | -16.6 | `--synth-fw-cutoff` (to 2.8) |
-| 21 | Crackle n Pd Whl (C) | piano+synth | 4.8 | +14.4 | 7.5 | -12.8 | -5.6 | P table rows: `--synth-p oracle` (to 2.1) |
-| 22 | J3 Soul Lead (E) | synth | 4.7 | -14.2 | 6.6 | -9.3 | -11.6 | `--fx-synth-cab` (to 2.6) |
-| 23 | Dance Lead (C) | synth | 4.7 | +1.6 | 18.8 | +0.6 | -19.2 | `--synth-fw-cutoff` (to 2.8) |
+| 4 | TapePiano AT (C) | piano+synth | 8.0 | -20.2 | 32.0 | +6.0 | +0.0 | unknown |
+| 5 | Short Chords (E) | synth | 6.8 | -20.3 | 7.9 | +5.0 | +15.6 | `--synth-fw-cutoff` (to 1.2) |
+| 6 | Clav LFO Wah Whl (B) | piano | 6.8 | -2.6 | 9.9 | +67.6 | +0.7 | `--firmware-piano-shaped-release` (to 2.5) |
+| 7 | Danceflr Peak MW (D) | synth | 6.5 | -19.4 | 2.3 | +3.6 | -21.2 | `--synth-stage3` (to 0.9) |
+| 8 | Unclocked Pad (F) | synth+sample | 6.1 | +18.3 | 17.3 | +1.1 | -4.4 | unknown |
+| 9 | ZigZag Arp J3 (F) | synth | 6.1 | -18.3 | 6.1 | -10.7 | +1.1 | `--synth-filter-drive` (to 1.4) |
+| 10 | Super Org Punch (D) | synth | 5.8 | -2.5 | 23.4 | +0.0 | +3.3 | OS update file (NS4_WAVE_TABLES) alone (to 2.9) |
+| 11 | Flammable AT (E) | synth | 5.8 | +4.4 | 23.2 | -0.5 | -9.2 | `--synth-filter-drive` (to 2.2) |
+| 12 | Time Warp Saw (F) | synth | 5.6 | -16.9 | 18.9 | +12.9 | -0.1 | synth set of 6 (to 2.4) |
+| 13 | Tines Layer (A) | piano+synth | 5.5 | +5.4 | 21.9 | +4.5 | -3.9 | `--synth-fw-fm` (to 0.5) |
+| 14 | ScissorSplit Whl (F) | synth | 5.1 | -15.4 | 10.9 | +6.6 | -27.4 | `--synth-fw-cutoff` (to 1.1) |
+| 15 | Church Layer 1 (E) | organ+piano+synth | 5.1 | -15.3 | 9.9 | +3.5 | +4.6 | `--synth-stage3` (to 1.6) |
+| 16 | Silent Upright (F) | piano+synth | 5.1 | +15.2 | 6.2 | -1.2 | +0.0 | unknown |
+| 17 | J3 Soul Lead (E) | synth | 5.0 | -15.1 | 7.0 | +1.9 | +0.9 | `--fx-synth-cab` (to 2.9) |
+| 18 | Shoreline Whl (A) | piano+synth | 5.0 | +1.6 | 19.9 | -2.0 | -16.6 | `--synth-fw-cutoff` (to 2.3) |
+| 19 | Coral Whl (B) | synth | 5.0 | +0.8 | 19.9 | +1.7 | -2.2 | `--synth-fw-fm` (to 1.0) |
+| 20 | Dance Lead (C) | synth | 5.0 | +1.6 | 19.9 | +0.6 | -19.2 | OS update file (NS4_WAVE_TABLES) alone (to 2.6) |
+| 21 | Digi Keys Pad (A) | piano+synth | 5.0 | +3.1 | 19.8 | -1.8 | +4.9 | `--synth-fw-fm` (to 2.0) |
+| 22 | Crackle n Pd Whl (C) | piano+synth | 4.9 | +14.7 | 7.4 | -13.3 | -5.0 | P table rows: `--synth-p oracle` (to 2.3) |
+| 23 | Boxxx (A) | piano+synth | 4.8 | +5.1 | 6.6 | -48.4 | +0.1 | unknown |
 | 24 | Dreamy Syn Tines (F) | synth | 4.6 | +5.5 | 18.4 | +0.2 | -5.9 | OS update file (NS4_WAVE_TABLES) alone (to 1.1) |
-| 25 | Wah EP Ondre J (E) | piano | 4.5 | -13.4 | 10.1 | -9.1 | -12.5 | `--legacy-piano-fx1` (to 2.1) |
+| 25 | Sine Saw Plk Whl (A) | synth | 4.4 | -2.8 | 17.7 | +2.4 | -1.0 | `--synth-filter-drive` (to 0.3) |
 
-The 14 unknown: Dramatic Opening (the synth set takes 14.1 to 3.3; free-running arp and LFO start phase suspected, not shown), TapePiano AT (8.4 to 4.2 with the set), Unclocked Pad (6.1 to 3.1), Flammable AT, Boxxx, Silent Upright (gap in the synth source), Favorite Video and PineScape Synth (full-wet delay flag, unchanged with the PRU0 path), EP Steps (dry matches, so effects), Gray Pad Whl, Steam Piano, FM Harpies, PWM Pan Pad, Synth Engine.
+### 5.6 Not scored: oracle silent
 
-### 5.4 Not scored: oracle silent
-
-| Program | Cause |
-|---|---|
-| Rotor Clav, Rotor EP | LLE configuration: the post-stage run has no To Rotary. In the like-for-like run they score 1.5 and 1.3 |
-| J3 Super Sawz | LLE: the PRU0 path was off in this run. It is on by default since D1748 (then 2.4) |
-| RoomUpright Whl, DistantGrand | LLE: full-wet delay of a piano; the piano bus tap configuration has no PRU path. With `--piano-post-stage` they score 1.80 and 1.23 ([lle-fx-defaults](lle-fx-defaults.md) s3) |
+The main run has 5 programs with a silent LLE render and 5 silent on both sides; the like-for-like run 3 and 5. The causes were not traced again. On 2026-12-26 they were: no To Rotary in the post-stage run (Rotor Clav, Rotor EP), the PRU delay path being off (J3 Super Sawz) and the full-wet delay of two pianos in the bus tap configuration ([lle-fx-defaults](lle-fx-defaults.md) s3).
 
 ## Implications
 
-- The audio is not done. The census of 2026-12-26 has 84 of 374 comparisons inside the threshold (was 51 of 373) and 76 large gaps (was 88).
-- Most large gaps (55 of 76) close with something already ported. The next step is checking each switch over all the programs it touches and deciding flips, not porting.
+- The audio is not done: 89 of 376 like-for-like comparisons are inside the threshold (51 of 373 on 2026-12-24) and 72 are large gaps (88).
+- Most large gaps close with something already ported. `--synth-fw-cutoff` is the largest one still opt-in.
+- The organ level of D1486 moves away from the LLE. It was set from the firmware and checked against clips, so it needs a hardware recording at a known fader, not a constant fitted to the census.
 
 ## Follow-ups
 
-1. Explain the 14 unknown gaps and the regressions since 2026-12-24 (section 5).
-2. Run each closing switch of 5.2 over every program that uses its feature, not only the large ones.
-3. Refresh the native side on current `main` (the LLE renders can be reused).
+1. Trace the unknown gaps of section 5.4 to a firmware path, one program at a time (per-layer LLE renders, `tools/lle_layer_probe.py` and `tools/lle_census_tap.py`).
+2. Re-run the census with D1595 and the later `main` defaults (the LLE renders can be reused).
+3. Decide the switches of section 5.3 that move more programs closer than further: each needs its provenance checked against the firmware first.
 4. Keep this table current in the same PR that changes an item.

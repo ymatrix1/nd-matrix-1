@@ -133,7 +133,7 @@ pub fn group_of(id: &str) -> Option<Group> {
 /// their untouched defaults would replace its values. All 32 group bits are taken, so a new
 /// parameter cannot get a group of its own.
 pub fn added_later(id: &str) -> bool {
-    id.starts_with("syntht_") || id.starts_with("zone_")
+    id.starts_with("syntht_") || id.starts_with("zone_") || id.starts_with("organ_b_perc_")
 }
 
 /// Bit of a `Levels` parameter in the per-parameter moved mask (D328): master level, master

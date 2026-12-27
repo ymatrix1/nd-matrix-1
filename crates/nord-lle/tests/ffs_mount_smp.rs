@@ -33,7 +33,7 @@ fn a_one_block_smp_file_is_mounted_and_the_lookup_serves_it() {
     let image = piano_image(0x2000);
     let mut blocks = 0;
     let Some(mut m) = boot_both(|_| {}, |d| blocks = lay_out(d, SMP, 0, 1, &image)) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert_eq!(blocks, 1);
@@ -64,7 +64,7 @@ fn a_two_block_smp_file_mounts_once_the_smp_service_and_go_word_are_answered() {
     let image = piano_image(0x30000);
     let mut blocks = 0;
     let Some(mut m) = boot_both(|_| {}, |d| blocks = lay_out(d, SMP, 0, 1, &image)) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert_eq!(blocks, blocks_for(SMP, image.len()));
@@ -136,7 +136,7 @@ fn a_file_in_the_second_smp_region_is_mounted_on_volume_1() {
     // on the first table.
     for body in [0x2000, 0x30000] {
         let Some((counts, (r, id, len), size)) = mount_at(SMP_REGION1_FIRST, body) else {
-            eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+            nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
             return;
         };
         assert_eq!(counts, [0, blocks_for(SMP, size)]);
@@ -150,7 +150,7 @@ fn the_second_smp_region_is_112_blocks_long() {
     // block before the base and the block after the end belong to neither table (lookup code 6).
     let last = SMP_REGION1_FIRST + SMP_REGION1_BLOCKS - 1;
     let Some((counts, (r, _, _), _)) = mount_at(last, 0x2000) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert_eq!((counts, r), ([0, 1], 0), "last block");
@@ -188,7 +188,7 @@ fn the_library_walk_lists_a_piano_from_the_second_region() {
     // VERIFIED (this test, run, OS v1.66 and v1.68): a `piano_file` on the second table gets one
     // entry in the same piano list, state "Piano is ok", with sound id `0x4001` (`1` on the first).
     let Some(second) = listed_id(SMP_REGION1_FIRST) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert_eq!(listed_id(0).expect("boot"), 1);
@@ -221,7 +221,7 @@ fn the_block_count_check_counts_a_sixteen_byte_smp_stream_head() {
         piano_file("Synth Piano.npno", SMP.data_bytes - short - header)
     };
     let Some(one) = mount_with_extra(&piano(SMP.head_bytes), 0) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert_eq!(one, (1, false));
@@ -238,7 +238,7 @@ fn a_file_of_more_than_256_blocks_mounts() {
     // so block 256 and later keep their order. A `seq << 8` header lost the whole file here.
     let image = piano_image(256 * SMP.data_bytes);
     let Some(got) = mount_with_extra(&image, 0) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert_eq!(got, (blocks_for(SMP, image.len()), false));
@@ -264,7 +264,7 @@ fn the_firmware_reads_the_mounted_smp_file_itself_at_boot() {
             lay_out(d, SMP, 0, 1, &image);
         },
     ) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let without = boot_both(|_| {}, |_| {}).expect("boot");
@@ -288,11 +288,11 @@ fn the_ffs_entry_points_are_found_by_their_code_signature() {
     // VERIFIED (this test, run): each signature is unique in the v1.66 and v1.68 images and gives the
     // address the format notes use (translated for v1.68); another OS version fails with a message that names the entry point.
     let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return;
     };
     let Ok(code) = std::fs::read(format!("{dir}/arm/bank0_CODE.bin")) else {
-        eprintln!("SKIPPED: bank0_CODE.bin missing");
+        nord_testskip::skip("bank0_CODE.bin missing");
         return;
     };
     let found = locate_all(&code, 0xC000_0000).expect("signatures");

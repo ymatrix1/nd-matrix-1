@@ -27,7 +27,7 @@ y     = x + (g - 1) * K * band
 - `g` is the linear gain. The note-on blends the two gain words of the key by the velocity weight, on the raw float bits (`g0 + (g1 - g0) w` on the 32-bit patterns, [sample-style-chunk](sample-style-chunk.md)). The low half of the word is the zero velocity value, the high half the full velocity value.
 - `K` is about `q` in every row set, so the peak gain is about `g`.
 - One pass runs two frames.
-- The dry gain (`x` above, taken as 1) is a voice word copied from `DM(9, I4)` at note-on. Its source was not traced.
+- The dry gain is a voice word copied from `DM(9, I4)` at note-on. It reads 1.0 (s5).
 
 ## 2. Evidence
 
@@ -55,16 +55,34 @@ Reading the selector as wide / medium / narrow is EMPIRICAL (from the numbers). 
 
 The ARM sender `0xC01BE108` is one of the `\0sty` sample senders, and PNO core 2 loads the tables once at note-on only when a sample's tables are filled ([sample-style-chunk](sample-style-chunk.md)). By `tools/sty_send_map.py`, bytes 43, 55, 67 and 89 change the float words and bytes 47 to 75 the gain words. So the reading is: bytes 43, 55, 67 the frequency at keys 40, 64, 88; bytes 47, 59, 71 the gain at zero velocity; 51, 63, 75 at full velocity; byte 89 the width. The byte to object field join was not run (EMPIRICAL).
 
-The note-on turns the band on by bit 3 of a voice flag word (`DM(8, I4)`). What sets that bit is not traced.
+The note-on turns the band on by bit 3 of a flag word (`DM(8, I4)`). The bit is set in every run (s5).
+
+## 5. Port: the enable bit, the index and the velocity weight (2026-12-27, OS v1.66, bean ns4-sq7e)
+
+`I4` is strip word 32 of the voice's slot (`0xE0020 + 62 s` on PNO core 2), so the flag word is strip word 40 and the dry gain strip word 41.
+
+| Item | Observed | How | Tag |
+|---|---|---|---|
+| Flag word `0xE0028` | image default `0xFFFFFFFF`; `0xA` (bit 1) then `0xE` in running voices: bit 3 set | `sharc-run --dump` of the image; `lle_engine_run --probe pno2:0xe0028` | VERIFIED (run) |
+| Dry gain `0xE0029` | 1.0 | same | VERIFIED (run) |
+| Table base | `DM(-9, I1) = 0xB1CCE + 64`; `M4` is the signed pitch word | image dump | static |
+| Table index | **`key + 4`** for 14 factory samples at keys 48, 60, 72 (programs "Mellotron Voices", "3 Vlns Mellotron", "Acoustic Guitar") | `--rwatch pno2:0xB1CCE:129` | EMPIRICAL (run) |
+| Velocity weight `w` | `g / 128`, `g` the ARM key byte (`synth/key_velocity.rs`), 127 = full scale; reproduces the 8 positions of [sample-style-chunk](sample-style-chunk.md) | test `the_weight_reproduces_the_positions` | EMPIRICAL |
+| Coefficient words `f`, `-q`, `(g - 1) K` (`0xE06EB`, `0xE06EC`, `0xE06EF`) | equal to the engine's law for "Brass Section Pop 3" (velocity 40 and 100) and "Muted Brass Legato" (keys 48, 60, 72) | tests `the_coefficients_equal_the_words_of_the_running_dsp`, `a_curve_that_moves_with_the_key_equals_the_dsp_words` | VERIFIED (run) |
+
+The sample words join was already run: `sty` `u32` at `43 + 12 g` is the frequency in Hz, at `47 + 12 g` the gain at zero velocity and at `51 + 12 g` the gain at full velocity, both signed tenths of a dB, and byte 89 the width ([sample-style-chunk](sample-style-chunk.md), "What the ARM does with the parsed fields"). Factory bank: 56 of 195 samples have a gain other than 0 dB, -17 to +14 dB, 65 to 8000 Hz.
+
+`sample-style-chunk.md` recorded `key + 3` in an older run; this run does not reproduce it and the cause of the offset is not traced.
+
+The audio of the band was not compared: PNO core 2 is silent for a sample voice in this harness. The recurrence itself is checked in the interpreter (s2).
 
 ## Implications
 
-- The engine's sample playback does not model this band. A port goes into the sample voice, not into `fx/`.
+- The engine models this band in the sample voice (`synth/sample_eq/`).
 - The "LP24 / HP24 sections" reading of the row groups is rejected.
 
 ## Follow-ups
 
-1. Trace the flag word (bit 3) and the dry gain `DM(9, I4)`.
-2. Join bytes to object fields by running the `\0sty` parser.
-3. Port the band into the sample voice, with the factory `\0sty` values as the test set.
-4. The same ORG cores 1 and 2 receive the tables; no load was seen there ([sample-style-chunk](sample-style-chunk.md)).
+1. Trace what sets the pitch offset of the table index (`key + 4`).
+2. A recording of a sample with a strong band (for example "Muted Brass Legato") against the engine.
+3. The same ORG cores 1 and 2 receive the tables; no load was seen there ([sample-style-chunk](sample-style-chunk.md)).

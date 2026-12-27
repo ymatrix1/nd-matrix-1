@@ -1,0 +1,10 @@
+[package]
+name = "nord-testskip"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+description = "The one way a test reports a check it did not run for lack of local firmware data."
+
+[dependencies]

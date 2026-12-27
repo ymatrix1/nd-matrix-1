@@ -75,3 +75,6 @@ path = "src/bin/arm_keybed_link.rs"
 [[bin]]
 name = "arm-poll-census"
 path = "src/bin/arm_poll_census.rs"
+
+[dev-dependencies]
+nord-testskip = { path = "../nord-testskip" }

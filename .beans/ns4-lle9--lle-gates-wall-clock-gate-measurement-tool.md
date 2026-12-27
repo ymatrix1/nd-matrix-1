@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T15:00:00Z
-updated_at: 2026-12-26T20:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -38,3 +38,5 @@ Tool and how-to added in PR #706; see the how-to for the protocol and the exit c
 2026-12-26: seam closed in `nord-tools`: `sb` runs `nord_lle::arm_tier::tick` (idle skipping), `noskip`, `arm_sb.rs` and `arm_sb_ab.rs` removed, G2 compares `sb` with `predecode` over the same build-free ticks, and a run with no such tick gives `n/a` (was `xinf`). The `Machine::run` seam of `arm0-superblocks.md` s6 (W4-SEAM) is still not built and is not needed by this tool. Exact on v1.66 at all three budgets; no timing (host loaded). Left: the quiet-host run on the owner's machine ([lle-realtime-gates](../docs/research/lle-realtime-gates.md)).
 
 2026-12-26: indicative run on the owner's machine, recorded in [pc-bean-items](../docs/research/pc-bean-items.md) s2. 40 quiet-host attempts were refused for load, so the quiet-host numbers stay open.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Quiet-host timing run on the owner's machine.

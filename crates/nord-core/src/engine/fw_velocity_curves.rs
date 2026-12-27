@@ -352,6 +352,7 @@ mod tests {
     #[test]
     fn the_os_file_reproduces_the_arm_velocities() {
         let Ok(path) = std::env::var(WAVE_TABLES_ENV) else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let c = VelocityCurves::from_file(Path::new(path.trim())).unwrap();

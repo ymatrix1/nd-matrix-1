@@ -296,7 +296,7 @@ pub(super) mod tests {
     #[test]
     fn the_law_reproduces_the_captured_arm_words() {
         let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
-            eprintln!("skipping: needs the OS update file");
+            nord_testskip::skip("needs the OS update file");
             return;
         };
         let (code, _) =

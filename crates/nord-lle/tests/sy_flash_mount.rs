@@ -47,7 +47,7 @@ fn live_blocks_without_a_file_header_are_re_classed_and_the_lookup_misses() {
     // `0x29` (3 each; `FlashDevice` ignores them, so the array keeps the old word). The firmware
     // lookup of id 5 returns 6 (not found).
     let Some(mut m) = boot_with(three_blocks_without_a_file_header) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let (device, dir) = dir_of(&mut m);
@@ -91,7 +91,7 @@ fn a_block_with_h1_zero_and_a_zero_file_header_passes_the_check_and_the_lookup_s
     // with a descriptor whose first word is `id << 16`. A two block file (length `0x10000`) is
     // the next test.
     let Some(mut m) = boot_with(one_block_with_a_file_header) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let (device, dir) = dir_of(&mut m);
@@ -116,7 +116,7 @@ fn a_two_block_file_boots_once_the_checksum_go_word_is_answered_and_the_lookup_s
     // in word 1 of the descriptor and the block count 2 in word 4. The job's result is not modelled
     // and the ARM does not re-class the blocks.
     let Some(mut m) = boot_with(two_blocks) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let (device, dir) = dir_of(&mut m);

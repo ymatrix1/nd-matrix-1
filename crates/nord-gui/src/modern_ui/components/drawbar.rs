@@ -13,6 +13,8 @@ pub struct Drawbar<'a> {
     pub footage: &'a str,
     pub is_white: bool,
     pub height: f32,
+    /// Lit LEDs (0..=8) of the ladder beside the bar.
+    pub leds: u8,
     /// Stable control id (nord-panel inventory id), recorded by [`tag`].
     pub id: Option<&'static str>,
 }
@@ -24,6 +26,7 @@ impl Drawbar<'_> {
             footage,
             is_white,
             height,
+            leds,
             id,
         } = self;
         let mut current = value;
@@ -73,6 +76,7 @@ impl Drawbar<'_> {
                     Stroke::new(1.0_f32, theme::border_subtle()),
                     egui::StrokeKind::Inside,
                 );
+                crate::modern_ui::ladders::drawbar_ladder(p, rect, leds);
                 let norm = (*value as f32) / 8.0;
                 let cap_y = (rect.top() + 6.0 + norm * (rect.height() - 12.0))
                     .clamp(rect.top() + 6.0, rect.bottom() - 6.0);
@@ -147,6 +151,7 @@ mod tests {
                 footage: "8'",
                 is_white: true,
                 height: 70.0,
+                leds: 3,
                 id: None,
             };
             edit = bar.show(ui).event.or(edit);

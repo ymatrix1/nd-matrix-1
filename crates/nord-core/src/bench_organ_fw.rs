@@ -126,7 +126,9 @@ mod tests {
             };
             if !matches!(status, Ok(true)) {
                 // the stages need the user's OS update file (`NS4_WAVE_TABLES`, D128)
-                eprintln!("no OS update file: skipping the firmware stage workload (bass {bass})");
+                nord_testskip::skip(format_args!(
+                    "no OS update file: skipping the firmware stage workload (bass {bass})"
+                ));
                 continue;
             }
             let r = run_engine(cfg(), organ_fw_engine(48_000.0, bass, true));
@@ -180,7 +182,7 @@ mod tests {
     #[test]
     fn the_bass_stage_renders_the_same_on_workers_and_at_any_block_size() {
         if !matches!(crate::organ::b3_bass_firmware_status(), Ok(true)) {
-            eprintln!("no OS update file: skipping the Bass worker comparison");
+            nord_testskip::skip("no OS update file: skipping the Bass worker comparison");
             return;
         }
         let _flush = crate::flush_denormals::FlushDenormals::enable();
@@ -207,7 +209,7 @@ mod tests {
     #[test]
     fn the_b3_processor_workload_runs_its_stage() {
         if !matches!(crate::organ::b3_bass_firmware_status(), Ok(true)) {
-            eprintln!("no OS update file: skipping the B3 processor workload");
+            nord_testskip::skip("no OS update file: skipping the B3 processor workload");
             return;
         }
         let e = organ_b3_fw_engine(48_000.0, false);
@@ -223,7 +225,7 @@ mod tests {
     #[test]
     fn the_three_vibrato_workloads_differ_with_the_update_file() {
         if !matches!(crate::organ::b3_bass_firmware_status(), Ok(true)) {
-            eprintln!("no OS update file: skipping the B3 vibrato workloads");
+            nord_testskip::skip("no OS update file: skipping the B3 vibrato workloads");
             return;
         }
         let hashes = [B3Path::Default, B3Path::ScanOnly, B3Path::Exact].map(|path| {

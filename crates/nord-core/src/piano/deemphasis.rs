@@ -167,6 +167,7 @@ mod tests {
                     .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
             });
         if !path.is_file() {
+            nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
             return;
         }
         let archive = crate::cbin::Ns4BackupArchive::open(&path).unwrap();

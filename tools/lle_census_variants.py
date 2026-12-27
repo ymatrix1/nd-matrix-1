@@ -9,6 +9,7 @@ are kept; the audio is deleted after each switch.
 
 Run it in the environment of the census (`NS4_WAVE_TABLES` turns defaults on): it first renders
 with no switch and stops unless that gives the census audio back, so a row holds one switch only.
+`--wave-tables` then moves the baseline to the engine with the user's OS update file.
 
 One CSV row per (switch, program) the switch changes, `status` `ok`; a program whose render is
 `missing` or `silent` gets a row without gaps. Gaps are native minus oracle; `level` is relative
@@ -20,6 +21,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import os
 import shutil
 import subprocess
 import sys
@@ -33,7 +35,7 @@ import lle_full_census as fc
 SWITCHES: dict[str, list[str]] = {
     name: [f"--{name}"]
     for name in (
-        "synth-knob-words synth-fm-unison synth-fixed-osc-ctrl "
+        "synth-filter-2f synth-knob-words synth-fm-unison synth-fixed-osc-ctrl "
         "synth-osc-ctrl-env-velocity synth-octave-limit synth-arp-range-law "
         "synth-arp-accent-law synth-glide-law synth-fw-voice-pool synth-stage-unison "
         "synth-unison-weights "
@@ -41,7 +43,8 @@ SWITCHES: dict[str, list[str]] = {
         "synth-settled-rates synth-filter-gain synth-fw-filter "
         "synth-noise-row-oracle synth-sustain-pedal synth-fw-cutoff synth-fw-osc-ctrl "
         "synth-arp-step-law synth-mono-return-law synth-vibrato-law synth-fw-shape "
-        "synth-fw-lfo-gen synth-pure-waves sample-deemphasis program-fx-global program-performance "
+        "synth-fw-lfo-gen synth-pure-waves synth-unison-sync firmware-piano-shaped-release "
+        "fx-synth-cab fx-delay-fb-flam sample-deemphasis program-fx-global program-performance "
         "firmware-piano-bus piano-slew-fw "
         "firmware-piano-dyn-comp piano-keyup-fw piano-unison-fw piano-stream-edges "
         "firmware-piano-timbre firmware-piano-string-res firmware-piano-chain piano-smp-ring "
@@ -55,7 +58,22 @@ SWITCHES |= {
     for n in "stage3 lfo-unipolar filter-drive fw-fm".split()
 }
 SWITCHES |= {
-    "sample-pitch-fw": ["--sample-pitch", "fw"],
+    # `audio-remaining.md` s1 row 1 (the set of 6) and the five of pull request 1595
+    "synth-set6": [
+        f"--synth-{n}"
+        for n in "fw-fm unison-sync filter-drive fw-cutoff lfo-unipolar stage3".split()
+    ],
+    "synth-set5": [
+        f"--synth-{n}" for n in "fw-fm unison-sync filter-drive lfo-unipolar stage3".split()
+    ],
+    # opt-outs of D1486 (a default, so a gap they close argues against the default)
+    "legacy-piano-fx1": ["--legacy-piano-fx1"],
+    "legacy-organ": [f"--legacy-{n}" for n in "organ-level pipe-velocity b3-chain-swell".split()],
+    # diagnostic only, not flip candidates
+    "synth-p-oracle": ["--synth-p", "oracle"],
+    "synth-p-verified": ["--synth-p", "verified"],
+    "sample-unison-fw": ["--sample-unison-fw"],
+    "sample-octave-slots-fw": ["--sample-octave-slots-fw"],
     # the switches that each gained on their own, together
     "synth-combo": [
         f"--synth-{n}" for n in "filter-gain unison-weights fw-env-law knob-words".split()
@@ -193,6 +211,25 @@ def compare_render(name: str, slug: str, wav: Path, base: dict) -> dict | None:
     return row | {f"new_{m}": f"{new[m]:.1f}" for m in METRICS}
 
 
+def rebase(ns: argparse.Namespace, base: dict[str, dict]) -> list[dict]:
+    """Takes the no-switch render in this environment (`--wave-tables`) as the new baseline of
+    `base`; returns the rows of what the environment alone changes."""
+    out = render(ns, "no-switch", [], base)
+    rows = []
+    try:
+        for slug, b in base.items():
+            wav = out / "native" / b["name"]
+            row = compare_render("wave-tables", slug, wav, b)
+            if row:
+                rows.append(row)
+            if wav.exists():
+                b["gaps"] = gaps(wav, b["oracle"], b["median"])
+                b["hash"] = hashlib.sha256(wav.read_bytes()).digest()
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+    return rows
+
+
 def run_switch(ns: argparse.Namespace, name: str, base: dict[str, dict]) -> list[dict]:
     """Rows of the programs whose gaps switch `name` moves or whose render fails."""
     base = programs_of(name, base)
@@ -239,11 +276,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bin", type=Path, default=Path("target/release"))
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--only", action="append", choices=sorted(SWITCHES))
+    ap.add_argument(
+        "--wave-tables",
+        type=Path,
+        help="the OS update file (`NS4_WAVE_TABLES`): switches that read it then act; its own "
+        "effect is reported as the switch `wave-tables`",
+    )
     ns = ap.parse_args(argv)
     ns.work = ns.work.resolve()
     base = baselines(ns.work, [r for r in fc.load_index(ns.work) if "error" not in r])
     check_baseline(ns, base)
     rows: list[dict] = []
+    if ns.wave_tables:
+        os.environ["NS4_WAVE_TABLES"] = str(ns.wave_tables.resolve())
+        rows = rebase(ns, base)
     failures = []
     write_rows(ns.out, rows)
     for name in ns.only or SWITCHES:

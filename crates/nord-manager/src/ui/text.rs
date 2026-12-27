@@ -88,10 +88,7 @@ pub(super) fn export_message(r: &BundleReport, dst: &Path) -> String {
     msg
 }
 
-/// A size in binary megabytes, the unit of the memory meters.
-pub(super) fn megabytes(bytes: u64) -> String {
-    format!("{:.1} MB", bytes as f64 / f64::from(1 << 20))
-}
+pub(super) use nord_core::cbin::sound_report::megabytes;
 
 /// One line about a listed sound folder.
 pub(super) fn scan_message(f: &SoundFolder) -> String {
@@ -142,7 +139,6 @@ mod tests {
 
     #[test]
     fn sizes_and_folder_scans_are_worded() {
-        assert_eq!(megabytes(3 << 19), "1.5 MB");
         let f = SoundFolder {
             root: "s".into(),
             skipped: 1,

@@ -308,6 +308,9 @@ mod tests {
             Some(t) => t,
             None => {
                 let Ok(code) = std::fs::read(unpacked) else {
+                    nord_testskip::skip(
+                        "needs the OS update file (NS4_WAVE_TABLES) or target/fw_unpacked",
+                    );
                     return;
                 };
                 Arc::new(B3PercWeights::from_code(&code).expect("known image"))

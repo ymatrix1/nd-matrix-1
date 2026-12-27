@@ -1,0 +1,88 @@
+//! LED ladders and indicator LEDs of the Organ strip (manual p.18, p.21, p.45).
+//!
+//! All of them are painted into space the widgets already leave free, so the bay keeps its height.
+
+use super::theme::{self, ACCENT_ORGAN};
+use egui::{Color32, CornerRadius, Painter, Pos2, Rect, Ui, Vec2};
+
+/// LEDs of a drawbar ladder (manual p.21).
+pub const DRAWBAR_LEDS: usize = 8;
+
+/// Segments of a layer level ladder.
+///
+/// ASSUMED: 11 (`docs/specs/visual-style-and-panel.md` 4.1); the manual only says "LED graph"
+/// (p.18). A panel photo count would confirm it.
+pub const LEVEL_LEDS: usize = 11;
+
+/// Lit segments of a level ladder for `level` in `0..=1`.
+///
+/// ASSUMED: any level above zero lights the first segment, then equal steps of the fader travel.
+/// A hardware recording of the ladder against the fader would confirm it.
+pub fn level_segments(level: f32) -> usize {
+    (level.clamp(0.0, 1.0) * LEVEL_LEDS as f32).ceil() as usize
+}
+
+fn unlit() -> Color32 {
+    theme::border_subtle()
+}
+
+/// The ladder left of a drawbar track: LED 1 at the top, the first `value` lit.
+pub fn drawbar_ladder(painter: &Painter, track: Rect, value: u8) {
+    let step = track.height() / DRAWBAR_LEDS as f32;
+    for i in 0..DRAWBAR_LEDS {
+        let led = Rect::from_min_size(
+            Pos2::new(track.left() - 4.5, track.top() + i as f32 * step + 1.0),
+            Vec2::new(3.0, step - 2.0),
+        );
+        let fill = if i < usize::from(value) {
+            ACCENT_ORGAN
+        } else {
+            unlit()
+        };
+        painter.rect_filled(led, CornerRadius::same(1), fill);
+    }
+}
+
+/// The ladder right of a layer fader, filled from the bottom.
+pub fn level_ladder(ui: &Ui, fader: Rect, level: f32) {
+    let lit = level_segments(level);
+    let step = fader.height() / LEVEL_LEDS as f32;
+    for i in 0..LEVEL_LEDS {
+        let led = Rect::from_min_size(
+            Pos2::new(
+                fader.right() + 2.5,
+                fader.bottom() - (i + 1) as f32 * step + 0.75,
+            ),
+            Vec2::new(4.0, step - 1.5),
+        );
+        let fill = if i < lit { ACCENT_ORGAN } else { unlit() };
+        ui.painter().rect_filled(led, CornerRadius::same(1), fill);
+    }
+}
+
+/// The AUX KB LED of one layer, above its level ladder.
+pub fn aux_led(ui: &mut Ui, fader: Rect, name: &str, on: bool) {
+    let centre = Pos2::new(fader.right() + 4.5, fader.top() - 11.0);
+    let rect = Rect::from_center_size(centre, Vec2::splat(7.0));
+    ui.interact(rect, ui.id().with(name), egui::Sense::hover())
+        .on_hover_text(format!(
+            "Layer {name} AUX KB: {}",
+            if on { "on" } else { "off" }
+        ));
+    let fill = if on { theme::ACCENT_PIANO } else { unlit() };
+    ui.painter().circle_filled(centre, 2.8, fill);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn level_segments_cover_the_fader_travel() {
+        assert_eq!(level_segments(0.0), 0);
+        assert_eq!(level_segments(0.01), 1);
+        assert_eq!(level_segments(0.5), 6);
+        assert_eq!(level_segments(1.0), LEVEL_LEDS);
+        assert_eq!(level_segments(2.0), LEVEL_LEDS);
+    }
+}

@@ -20,16 +20,16 @@ const FIRST_READ: u32 = 0x0C00_0000 + 12 * 0x4000 + 0x20 + 0x2C60;
 #[test]
 fn the_chain_reads_the_stream_in_order_and_fills_the_staging_buffer() {
     let Some(dir) = dir_from_env() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return;
     };
     let Ok(w) = FirmwareWorld::open(&dir) else {
-        eprintln!("SKIPPED: firmware world not complete");
+        nord_testskip::skip("firmware world not complete");
         return;
     };
     let sc = find("sy-key").unwrap();
     let Ok(sample) = std::fs::read(dir.join("arm/sample.nsmp4")) else {
-        eprintln!("SKIPPED: no sample.nsmp4");
+        nord_testskip::skip("no sample.nsmp4");
         return;
     };
     let words = chain_image(&stream_words(&sample, 60, 100).expect("stream"));

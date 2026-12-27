@@ -163,7 +163,9 @@ mod tests {
     #[test]
     fn unison_ratios_are_the_firmware_rows() {
         let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
-            eprintln!("NS4_WAVE_TABLES unset: skipping a test that needs the OS update file");
+            nord_testskip::skip(
+                "NS4_WAVE_TABLES unset: skipping a test that needs the OS update file",
+            );
             return;
         };
         let code = crate::dsp_image::bank0_code(std::path::Path::new(path.trim())).unwrap();

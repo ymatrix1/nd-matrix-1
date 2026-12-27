@@ -69,7 +69,7 @@ macro_rules! voices_or_skip {
         match voices($at, $samples, $ticks) {
             Some(v) => v,
             None => {
-                eprintln!("SKIPPED: NS4_LLE_DIR or NS4_LLE_FLASH_IMAGE missing");
+                nord_testskip::skip("NS4_LLE_DIR or NS4_LLE_FLASH_IMAGE missing");
                 return;
             }
         }

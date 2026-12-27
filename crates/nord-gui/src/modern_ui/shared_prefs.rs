@@ -140,6 +140,7 @@ pub fn save_app_prefs(path: &Path, old: &ModernUiPrefs, new: ModernUiPrefs) -> R
         file.window_pos = new.window_pos;
         file.keybed_hidden = new.keybed_hidden;
         file.midi_input = new.midi_input.clone();
+        file.midi_output = new.midi_output.clone();
         file.menu = new.menu.clone();
         file.midi_map = new.midi_map.clone();
         file.firmware_path = new.firmware_path.clone();
@@ -305,5 +306,21 @@ mod tests {
         ids.sort_unstable();
         assert_eq!(ids, ["U:01", "U:02"]);
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn the_midi_output_port_survives_the_app_save() {
+        let path = temp("midiout");
+        let app = ModernUiState::new(true);
+        let old = snapshot(&app, None);
+        let mut new = old.clone();
+        new.midi_output = Some(crate::modern_ui::menu_persist::StoredMidiInput::Port(
+            "Synth".into(),
+        ));
+        save_app_prefs(&path, &old, new.clone()).unwrap();
+        let loaded: ModernUiPrefs =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(loaded.midi_output, new.midi_output);
+        let _ = std::fs::remove_file(&path);
     }
 }

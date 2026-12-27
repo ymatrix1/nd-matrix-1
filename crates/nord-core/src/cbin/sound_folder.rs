@@ -235,7 +235,7 @@ mod tests {
             PathBuf::from,
         );
         if !path.is_file() {
-            eprintln!("skipped: factory backup not found");
+            nord_testskip::skip("factory backup not found");
             return;
         }
         let archive = crate::cbin::Ns4BackupArchive::open(&path).unwrap();

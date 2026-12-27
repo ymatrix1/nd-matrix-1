@@ -27,17 +27,17 @@ fn a_laid_out_sample_is_mounted_by_the_boot_and_known_to_the_sample_manager() {
     // proves nothing about the file read; the boot's own read of the file is the 64 word service
     // reads over every block (checksum job).
     let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return;
     };
     let Ok(sample) = std::fs::read(format!("{dir}/arm/sample.nsmp4")) else {
-        eprintln!("SKIPPED: arm/sample.nsmp4 missing");
+        nord_testskip::skip("arm/sample.nsmp4 missing");
         return;
     };
     let image = sample_device_image(&sample, "Sample");
     let mut blocks = 0;
     let Some(mut m) = boot_with(|d| blocks = lay_out(d, 3, SAMPLE_ID, &image)) else {
-        eprintln!("SKIPPED: boot images incomplete");
+        nord_testskip::skip("boot images incomplete");
         return;
     };
     let (device, directory) = dir_of(&mut m);
@@ -101,7 +101,7 @@ fn the_flash_route_sends_the_sy_the_same_voice_words_as_the_library_stand_in() {
     // The count was 17 until ARM0 let a handler stuck on the frozen tick word finish (f65928da,
     // 2026-12-24); most likely the older runs cut that handler off (inferred, not traced).
     let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return;
     };
     let rd = |f: &str| std::fs::read(format!("{dir}/arm/{f}")).ok();
@@ -111,7 +111,7 @@ fn the_flash_route_sends_the_sy_the_same_voice_words_as_the_library_stand_in() {
         rd("eeprom-sample.bin"),
         rd("sample.nsmp4"),
     ) else {
-        eprintln!("SKIPPED: images or arm/sample.nsmp4 missing");
+        nord_testskip::skip("images or arm/sample.nsmp4 missing");
         return;
     };
     let image = sample_device_image(&sample, "Sample");

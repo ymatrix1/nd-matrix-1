@@ -16,11 +16,16 @@ fn root(p: &str) -> PathBuf {
         .join(p)
 }
 
+#[track_caller]
 fn images() -> Option<(Vec<u8>, Vec<u8>)> {
     let dir =
         std::env::var("NS4_FW_DIR").map_or_else(|_| root("target/fw_unpacked"), PathBuf::from);
     let read = |n: &str| std::fs::read(dir.join(n)).ok();
-    Some((read("bank0_CODE.bin")?, read("bank0_SRAM.bin")?))
+    let images = read("bank0_CODE.bin").zip(read("bank0_SRAM.bin"));
+    if images.is_none() {
+        nord_testskip::skip("needs bank0_CODE.bin and bank0_SRAM.bin (NS4_FW_DIR)");
+    }
+    images
 }
 
 fn run(arm: &mut Arm0, ticks: u32) -> Words {
@@ -96,13 +101,22 @@ fn a_one_step_sweep_sends_the_current_sample_at_least_every_third_step() {
 }
 
 /// Template and factory backup of the store, when both are there.
+#[track_caller]
 fn store() -> Option<(Vec<u8>, PathBuf)> {
-    let template = std::fs::read(std::env::var("NS4_STORE_TEMPLATE").ok()?).expect("template");
+    let Ok(template) = std::env::var("NS4_STORE_TEMPLATE") else {
+        nord_testskip::skip("NS4_STORE_TEMPLATE unset");
+        return None;
+    };
+    let template = std::fs::read(template).expect("template");
     let backup = std::env::var("NS4_FACTORY_BACKUP").map_or_else(
         |_| root(".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b"),
         PathBuf::from,
     );
-    backup.exists().then_some((template, backup))
+    if !backup.exists() {
+        nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
+        return None;
+    }
+    Some((template, backup))
 }
 
 fn boot_program(code: &[u8], sram: &[u8], image: &[u8]) -> Arm0 {

@@ -278,6 +278,7 @@ mod tests {
             ("NS4_ARM_CODE_168", Layout::V168),
         ] {
             let Some(code) = std::env::var_os(var).and_then(|p| std::fs::read(p).ok()) else {
+                nord_testskip::skip(format_args!("{var} unset or unreadable"));
                 continue;
             };
             let mut m = Machine::new();

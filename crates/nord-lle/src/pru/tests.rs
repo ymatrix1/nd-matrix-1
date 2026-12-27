@@ -46,7 +46,7 @@ fn line_words_go_to_the_slot_of_their_frame_and_end_the_settling() {
 #[test]
 fn the_firmware_program_reads_the_taps_at_their_times() {
     let Some(path) = std::env::var_os("NS4_PRU0") else {
-        println!("SKIPPED: set NS4_PRU0");
+        nord_testskip::skip("set NS4_PRU0");
         return;
     };
     let program = std::fs::read(path).unwrap();

@@ -58,6 +58,7 @@ pub mod probe;
 pub mod readback;
 pub mod readback_menu;
 pub mod readback_modern;
+mod readback_organ;
 #[cfg(test)]
 mod restore_view_tests;
 #[cfg(test)]
@@ -81,6 +82,7 @@ mod vendored_present_plan;
 #[allow(dead_code)]
 #[path = "../../../../vendor/egui-baseview/src/renderer/opengl/target_slot.rs"]
 mod vendored_target_slot;
+pub mod window_scale;
 #[cfg(test)]
 mod window_state_tests;
 pub mod write;
@@ -132,6 +134,10 @@ pub fn create_with_meter(
     let keep_alive = params;
     let mut st = EditorState::with_library(index, notes, loads, telemetry, library);
     st.handle.set_meter(meter);
+    let hub = keep_alive.midi_learn.hub.clone();
+    // A Learn left waiting by the last window would bind the next stray movement.
+    hub.cancel();
+    st.handle.set_midi_learn(hub);
     let size_state = egui_state.clone();
     create_egui_editor(
         egui_state,
@@ -144,6 +150,11 @@ pub fn create_with_meter(
                 index: &index,
             };
             library_sync::frame(ctx, &size_state, &mut st.0, &st.1, writer);
+            let mut writer = GuiParamWriter {
+                ctx: setter.raw_context,
+                index: &index,
+            };
+            crate::midi_learn::write_to_host(&st.1.midi_learn, &index, &mut writer);
             library_sync::sync(&mut st.0, &st.1, setter);
         },
     )

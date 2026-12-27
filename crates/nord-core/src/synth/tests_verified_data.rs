@@ -53,8 +53,10 @@ fn the_glide_pass_is_two_sy_frames() {
         .find(|l| l.starts_with("const PASSES_PER_SEC"))
         .expect("PASSES_PER_SEC");
     let expr = line.split(['=', ';']).nth(1).expect("value");
-    let (rate, frames) = expr.split_once('/').expect("rate / frames");
-    let value = |s: &str| s.trim().replace('_', "").parse::<f64>().expect("number");
-    assert_eq!(value(frames), 2.0);
-    assert!((value(rate) - f64::from(SY_FRAME_RATE_HZ)).abs() < 0.01);
+    assert_eq!(
+        expr.trim(),
+        "SY_FRAME_RATE_HZ as f64 / STRIP_PASS_FRAMES as f64"
+    );
+    assert_eq!(super::strip_map::STRIP_PASS_FRAMES, 2.0);
+    assert!((f64::from(SY_FRAME_RATE_HZ) - 43_402.343_75).abs() < 0.01);
 }

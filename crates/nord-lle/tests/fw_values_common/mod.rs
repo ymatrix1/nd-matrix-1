@@ -5,9 +5,10 @@ use nord_lle::arm::Arm0;
 /// Built by `python tools/make_program_eeprom.py - - "$NS4_LLE_DIR/arm/eeprom-blank.bin"`.
 const BLANK_EEPROM: &str = "arm/eeprom-blank.bin";
 
+#[track_caller]
 pub fn read(file: &str) -> Option<Vec<u8>> {
     let Some(dir) = std::env::var_os("NS4_LLE_DIR") else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return None;
     };
     let path = std::path::Path::new(&dir).join(file);

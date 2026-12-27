@@ -39,3 +39,5 @@ Opt-in `--synth-filter-drive` ([synth-filter-drive](../docs/research/synth-filte
 2026-12-26 web hunt: no public Drive 0 against 3 pair was found ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md)); the new material with Drive is mixed with other layers. Left: hardware recording.
 
 2026-12-26 forum pairs ([forum-synth-pairs-law-hall-unison](../docs/research/forum-synth-pairs-law-hall-unison.md) s6): the Drive 1 and 2 layers are not isolated and their pairs are not confirmed or depend on aftertouch. Left: hardware recording at Drive 0 and 3.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Drive 0 against 3 recording; the owner could instead accept the web search as not available (synth-recordings-web-hunt Implications), which would finish the bean.

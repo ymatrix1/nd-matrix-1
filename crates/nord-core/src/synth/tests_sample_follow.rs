@@ -29,6 +29,9 @@ fn layer(fw: bool) -> SynthLayer {
     let mut s = SynthLayer::new(SR);
     s.osc_mode = SynthOscMode::Sample;
     s.sample_pitch_fw = fw;
+    // the opt-in octave slots and neighbour Unison, which most tests here are about
+    s.sample_slots_fw = true;
+    s.sample_unison_fw = true;
     s.load_sample(Some(octaves()));
     s
 }
@@ -247,4 +250,18 @@ fn the_fine_tune_of_the_sample_raises_the_step_only_with_the_firmware_law() {
         let got = step(40) / step(0);
         assert!((got - factor).abs() < 5e-4, "fw {fw}: {got}");
     }
+}
+
+/// The default (no `--sample-octave-slots-fw`) keeps a Legato voice on its zone and moves its pitch.
+#[test]
+fn without_the_slots_switch_a_legato_note_keeps_its_zone_and_moves_the_step() {
+    let mut s = legato(true);
+    s.sample_slots_fw = false;
+    s.note_on(48, 100);
+    render(&mut s, 100);
+    let (zone, pos) = (s.voices[0].sample_zone_idx, s.voices[0].sample_pos);
+    s.note_on(60, 100);
+    render(&mut s, 2_000);
+    assert_eq!(s.voices[0].sample_zone_idx, zone, "no slot change");
+    assert!(s.voices[0].sample_pos - pos > 1.5 * 2_000.0 * s.voices[0].sample_step);
 }

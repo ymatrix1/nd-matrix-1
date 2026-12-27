@@ -37,6 +37,7 @@ const KEYS: [u8; 8] = [60, 62, 64, 65, 67, 69, 71, 72];
 const BOOT_CHUNK: u64 = 200_000;
 
 /// An OS image set up and at the boot entry, per available OS version.
+#[track_caller]
 fn prepared() -> Vec<(&'static str, Machine)> {
     ["168", "166"]
         .into_iter()
@@ -46,7 +47,10 @@ fn prepared() -> Vec<(&'static str, Machine)> {
                 std::env::var_os(&name)
                     .map(|p| std::fs::read(&p).unwrap_or_else(|e| panic!("{name}={p:?}: {e}")))
             };
-            let (code, sram) = (read("NS4_ARM_CODE")?, read("NS4_ARM_SRAM")?);
+            let (Some(code), Some(sram)) = (read("NS4_ARM_CODE"), read("NS4_ARM_SRAM")) else {
+                nord_testskip::skip(format_args!("NS4_ARM_CODE_{v} / NS4_ARM_SRAM_{v} unset"));
+                return None;
+            };
             let mut m = Machine::new();
             m.prepare_system(&code, &sram).expect("init array");
             if let Some(i2c) = m.bus.i2c.as_mut() {
@@ -58,6 +62,7 @@ fn prepared() -> Vec<(&'static str, Machine)> {
 }
 
 /// The booted machine, ready for ticks, per available OS version.
+#[track_caller]
 fn booted() -> Vec<(&'static str, Machine)> {
     prepared()
         .into_iter()

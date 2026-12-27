@@ -24,7 +24,6 @@ use super::pin::{default_path, diff, key, Pins};
 use super::run::run_engine;
 use super::scenario::SCENARIOS;
 use crate::tiers::EngineTiers;
-use std::io::Write as _;
 use std::path::PathBuf;
 
 /// `NS4_LLE_GOLDEN_REQUIRE=1`: a skip is a failure.
@@ -32,14 +31,23 @@ fn require() -> bool {
     std::env::var_os("NS4_LLE_GOLDEN_REQUIRE").is_some_and(|v| v == "1")
 }
 
+/// Why a golden check does not run without images.
+const NO_DIR: &str = "NS4_LLE_DIR is not set (no firmware images), golden digests not checked";
+
 /// Reports a skip where a run without `--nocapture` still shows it (`eprintln!` is captured, a
 /// write to the stderr handle is not), or fails under [`require`].
+#[track_caller]
 fn skip(why: &str) {
+    refuse_if_required(require(), why);
+    nord_testskip::skip(why);
+}
+
+#[track_caller]
+fn refuse_if_required(required: bool, why: &str) {
     assert!(
-        !require(),
+        !required,
         "NS4_LLE_GOLDEN_REQUIRE=1 but the test would be skipped: {why}"
     );
-    let _ = writeln!(std::io::stderr(), "SKIPPED: {why}");
 }
 
 #[test]
@@ -75,17 +83,21 @@ fn env_num(name: &str, default: u64) -> u64 {
         .unwrap_or(default)
 }
 
+/// The world of the named image directory, or `None` with a skip line when none is named.
+#[track_caller]
 fn world() -> Option<FirmwareWorld> {
-    world_from(dir_from_env())
+    let world = world_from(dir_from_env());
+    if world.is_none() {
+        skip(NO_DIR);
+    }
+    world
 }
 
-/// `None` (a skip) only when no directory is named; a named directory that cannot be opened is a
-/// failure, not a skip.
+/// `None` only when no directory is named; a named directory that cannot be opened is a failure,
+/// not a skip. It reports nothing itself, so the tests of this function are not listed as skips.
+#[track_caller]
 fn world_from(dir: Option<PathBuf>) -> Option<FirmwareWorld> {
-    let Some(dir) = dir else {
-        skip("NS4_LLE_DIR is not set (no firmware images), golden digests not checked");
-        return None;
-    };
+    let dir = dir?;
     match FirmwareWorld::open(&dir) {
         Ok(w) => Some(w),
         Err(e) => panic!("{DIR_ENV} is set but unusable: {e}"),
@@ -172,13 +184,11 @@ fn a_named_but_unusable_image_directory_fails_instead_of_skipping() {
 }
 
 #[test]
-fn no_directory_named_is_a_visible_skip_and_a_failure_when_required() {
-    // `world_from(None)` is what a machine without images sees: no world and a SKIPPED line,
-    // or a failure under NS4_LLE_GOLDEN_REQUIRE=1 (the contract, not the environment, is tested)
-    if require() {
-        assert!(std::panic::catch_unwind(|| world_from(None)).is_err());
-    } else {
-        assert!(world_from(None).is_none());
-    }
+fn no_directory_named_is_no_world_and_a_failure_when_required() {
+    // What a machine without images sees: no world. [`world`] then calls [`skip`], which fails
+    // first under NS4_LLE_GOLDEN_REQUIRE=1 (the contract, not the environment, is tested here)
+    assert!(world_from(None).is_none());
+    assert!(std::panic::catch_unwind(|| refuse_if_required(true, NO_DIR)).is_err());
+    refuse_if_required(false, NO_DIR);
     assert_eq!(env_num("NS4_LLE_DOES_NOT_EXIST", 7), 7);
 }

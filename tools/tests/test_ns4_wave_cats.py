@@ -8,6 +8,7 @@ from pathlib import Path
 
 import ns4_wave_cats as wc
 import pytest
+import testskip
 
 ROOT = Path(__file__).resolve().parents[2]
 CATS_CSV = ROOT / "docs/research/data/synth-wave-categories.csv"
@@ -116,7 +117,7 @@ def test_firmware_walk_reproduces_the_committed_table() -> None:
     """Needs the local firmware and capstone; CI skips it."""
     pytest.importorskip("capstone")
     if not FW.exists():
-        pytest.skip("firmware image not available")
+        testskip.skip("firmware image not available")
     rows = wc.rows_from_nodes(wc.walk(FW.read_bytes()))
     assert wc.to_csv(rows) == CATS_CSV.read_text(encoding="utf-8")
     shape = wc.fm_shape(FW.read_bytes())

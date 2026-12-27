@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -41,3 +41,5 @@ Changing HLE engines. Queue sizing of the real-time producer (`consumer.rs:90`).
 - 2026-12-21 (D460): `TIMER_HZ` retagged `VERIFIED` (firmware-declared 24 MHz `AUXCLK`); `CPU_HZ` stays `ASSUMED`. Budget ladder rerun on OS v1.68: order and content move, six of eight core digests move ([audit s5](../docs/research/lle-assumption-audit.md)). The open box is the owner's D268 decision.
 
 2026-12-26 sweep: left: the owner's decision on D268 (still `proposed`; `DEFAULT_TICK_BUDGET` is `Legacy` in `crates/nord-lle/src/arm.rs`).
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Owner accepts or rejects D268 (default tick budget).

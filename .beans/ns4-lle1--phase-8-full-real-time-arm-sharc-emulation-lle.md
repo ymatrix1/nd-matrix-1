@@ -41,3 +41,11 @@ Shipping vendor firmware, samples, or presets; bypassing any encryption or DRM; 
 2026-12-25 audit: children are in progress; no gate box is met.
 
 2026-12-26 sweep: left: all gate boxes; `ns4-lle2` to `ns4-lle7` are still open and `ns4-lle3` is NO-GO for real time.
+
+## Priority (2026-12-27)
+Owner, translated from Portuguese: "From the LLE, anything that helps improve the app and core we can give priority to; I think only running in real time we leave to the core."
+
+The order below is the orchestrating session's reading of that sentence ([D1851](../docs/decisions/D1851-lle-work-that-serves-the-core-comes-first.md)).
+
+1. Faults that distort the comparisons the core is ported against: piano post stage (PR 1768), synth tap that never releases, sample layers fed by one stand-in (`ns4-lla7`, `ns4-jejc`).
+2. Not pursued now: a real-time LLE (`ns4-lle3`, `ns4-lle6`, `ns4-lle7` stay open).

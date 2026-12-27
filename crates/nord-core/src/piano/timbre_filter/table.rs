@@ -139,6 +139,7 @@ mod tests {
     #[test]
     fn a_reserved_engine_takes_the_switch_from_apply_exact() {
         if std::env::var_os(WAVE_TABLES_ENV).is_none() {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         }
         let mut e = Stage4Engine::new(48_000.0);
@@ -159,7 +160,9 @@ mod tests {
     #[test]
     fn the_os_table_has_the_recorded_response() {
         let Ok(file) = std::env::var(WAVE_TABLES_ENV) else {
-            eprintln!("NS4_WAVE_TABLES unset: skipping a test that needs the OS update file");
+            nord_testskip::skip(
+                "NS4_WAVE_TABLES unset: skipping a test that needs the OS update file",
+            );
             return;
         };
         let table = load(Some(&file)).unwrap().unwrap();

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-03T03:05:00Z
-updated_at: 2026-12-05T11:45:39Z
+updated_at: 2026-12-26T23:30:00Z
 ---
 
 
@@ -33,3 +33,5 @@ From kalvinviana/nd-4- PRs 1 and 2 (author kalvinviana, sign-offs kept). Later f
 New crate `crates/nord-manager` (`library.rs`, `plan.rs`, `save.rs`, `bundle.rs`, `main.rs`), workspace member, spec and index entries, ARCHITECTURE layout line.
 
 2026-12-26 sweep: left: restore a saved backup on the keyboard (`ns4-ktpw`); child `ns4-3l0e` is also open.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Restore a saved backup on the keyboard (ns4-ktpw).

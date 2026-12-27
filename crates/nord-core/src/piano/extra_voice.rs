@@ -445,9 +445,11 @@ mod tests {
     #[test]
     fn record_index_equals_stroke_index_on_real_files() {
         let Ok(dir) = std::env::var("NS4_NPNO_DIR") else {
+            nord_testskip::skip("NS4_NPNO_DIR unset");
             return;
         };
         let Ok(entries) = std::fs::read_dir(dir) else {
+            nord_testskip::skip("NS4_NPNO_DIR unreadable");
             return;
         };
         for entry in entries.flatten() {

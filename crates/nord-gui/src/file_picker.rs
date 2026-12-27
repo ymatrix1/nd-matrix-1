@@ -26,8 +26,14 @@ pub const LIBRARY_EXTS: &[&str] = &[
     "nw2pbundle",
 ];
 
+/// Single files that open on their own, without a library: program, Live slot, the three
+/// Preset Library sections, the settings file, pianos and samples.
+pub const LOOSE_EXTS: &[&str] = &[
+    "ns4p", "ns4l", "ns4y", "ns4o", "ns4n", "ns4t", "npno", "sfz", "nsmp4",
+];
+
 /// Allowed extensions for the Backup & Sound Library file picker: the libraries, then the
-/// single program, piano and sample files.
+/// single files ([`LOOSE_EXTS`]).
 pub const BACKUP_AND_SOUND_EXTS: &[&str] = &[
     "ns4b",
     "ns4pbundle",
@@ -38,6 +44,11 @@ pub const BACKUP_AND_SOUND_EXTS: &[&str] = &[
     "ng2pbundle",
     "nw2pbundle",
     "ns4p",
+    "ns4l",
+    "ns4y",
+    "ns4o",
+    "ns4n",
+    "ns4t",
     "npno",
     "sfz",
     "nsmp4",
@@ -46,6 +57,13 @@ pub const BACKUP_AND_SOUND_EXTS: &[&str] = &[
 /// `true` when `ext` (without the dot, any case) names a file opened as a sound library.
 pub fn is_library_ext(ext: &str) -> bool {
     LIBRARY_EXTS.iter().any(|e| e.eq_ignore_ascii_case(ext))
+}
+
+/// `true` when `path` ends in a single-file extension ([`LOOSE_EXTS`]).
+pub fn is_loose_path(path: &std::path::Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| LOOSE_EXTS.iter().any(|l| l.eq_ignore_ascii_case(e)))
 }
 
 /// `true` when `path` is a single piano file: a pre-decoded `.npno` or an open `.sfz` library
@@ -69,10 +87,12 @@ pub const OS_UPDATE_EXTS: &[&str] = &["zip", "exe", "dmg", "bin"];
 /// Which dialog to show.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PickKind {
-    /// A `.ns4b` backup, `.ns4p` program, `.npno` or `.sfz` piano, or `.nsmp4` sample file.
+    /// A `.ns4b` backup or bundle, or one of the single files of [`LOOSE_EXTS`].
     BackupOrSound,
     /// A Nord Stage 4 OS update (`.zip`, `.exe`, `.dmg`, `.bin`).
     OsUpdate,
+    /// A folder of `.npno` / `.nsmp4` files.
+    SoundFolder,
 }
 
 /// Answer of a pick that may still be open.
@@ -152,6 +172,7 @@ pub fn filter_for(kind: PickKind) -> (&'static str, &'static [&'static str]) {
             BACKUP_AND_SOUND_EXTS,
         ),
         PickKind::OsUpdate => ("Nord OS Update", OS_UPDATE_EXTS),
+        PickKind::SoundFolder => ("Folder", &[]),
     }
 }
 
@@ -164,6 +185,9 @@ fn pick_blocking(kind: PickKind) -> Option<PathBuf> {
             .add_filter(filter_for(kind).0, filter_for(kind).1)
             .add_filter("All Files", &["*"])
             .pick_file(),
+        PickKind::SoundFolder => rfd::FileDialog::new()
+            .set_title("Select a Sound Folder")
+            .pick_folder(),
         PickKind::OsUpdate => rfd::FileDialog::new()
             .set_title("Select Nord Stage 4 OS Update")
             .add_filter("Nord OS Update", OS_UPDATE_EXTS)
@@ -218,6 +242,19 @@ mod tests {
         // The dialog offers every library type plus the single files.
         for ext in LIBRARY_EXTS {
             assert!(BACKUP_AND_SOUND_EXTS.contains(ext), "{ext}");
+        }
+    }
+
+    #[test]
+    fn the_dialog_offers_every_single_file_type() {
+        for ext in LOOSE_EXTS {
+            assert!(BACKUP_AND_SOUND_EXTS.contains(ext), "{ext}");
+            assert!(!is_library_ext(ext), "{ext}");
+            let path = PathBuf::from(format!("dir/A.{}", ext.to_uppercase()));
+            assert!(is_loose_path(&path), "{ext}");
+        }
+        for no in ["a.ns4b", "a.exe", "a.txt", "ns4y"] {
+            assert!(!is_loose_path(std::path::Path::new(no)), "{no}");
         }
     }
 

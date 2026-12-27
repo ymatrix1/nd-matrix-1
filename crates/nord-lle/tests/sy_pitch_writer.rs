@@ -4,7 +4,9 @@
 //! loads no voice core, so the engine installs no link here (`docs/research/sy-pitch-sport3.md`) and
 //! these tests hold the model without it.
 //! The ARM, the SY and the stand-in sample bind are the golden's; only the ASSUMED entry
-//! is left out. Needs the local images (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//! is left out. Needs the local images (`NS4_LLE_DIR`) with the factory program "Acoustic Guitar"
+//! as `arm/eeprom-sample.bin` and its sample (`Ac Guitar Finger_ST Mart 4.1`) as
+//! `arm/sample.nsmp4`; prints `SKIPPED` without the images.
 //!
 //! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
 //! that no assertion reads are context from listings, not verified by the test.
@@ -87,7 +89,7 @@ fn nothing_writes_a_pitch_entry_in_the_live_run() {
         |c| store_watch(c, WINDOW.0, WINDOW.1),
         |c, _| (stores(c), c.dm_read(VOICE0).unwrap()),
     ) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert_eq!(voice, PLAYING, "voice 0 reached the playing state");
@@ -104,7 +106,7 @@ fn the_step_word_is_recomputed_every_pass_and_stays_zero() {
     // word`, `sy-pitch-entry-writer.md`); with `e` = 0 it is 0 every time. It is the SY's own code,
     // not an external writer.
     let Some(hits) = run(|c| store_watch(c, STEP_WORD, 1), |c, _| stores(c)) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert!(hits.len() > 2000, "one store per interrupt: {}", hits.len());
@@ -115,15 +117,18 @@ fn the_step_word_is_recomputed_every_pass_and_stays_zero() {
 }
 
 #[test]
-fn the_sy_starts_one_external_port_chain_and_no_chain_word_lands_in_a_slot_entry() {
-    // VERIFIED (this test, the epchain model switched on for the SY, which the golden does not do):
-    // the SY writes `DMAC0` twice (clear, then start `0x125`) with `CPEP0` = `0x1139E5` once in
-    // 2,500 ticks: 16 slots x 3 TCBs = 48, 144 words read from unmapped external memory, 16 written
-    // out. The destinations are `DM(0x935D3)` (X) and the staging ring `0x93FF7..` (B): no transfer
-    // reaches `DM(0x93500..0x935A0)` and `e` stays 0.
+fn the_sy_port_chains_read_the_bound_sample_and_no_chain_word_lands_in_a_slot_entry() {
+    // VERIFIED (this test, 2,500 ticks, with "Acoustic Guitar" and its sample, see the header):
+    // the SY starts two chains (`DMAC0` cleared, then `0x125`, cleared to `0x124`, `0x125` again):
+    // 60 TCBs, 20 words read from unmapped external memory, the rest from the sample on the flash
+    // the builder loads. No transfer reaches `DM(0x93500..0x935A0)` and `e` stays 0.
     let Some((chains, tcbs, unmapped, window_hits, e, dmac)) = run(
         |c| {
-            c.enable_epchain();
+            // the builder has switched the model on and loaded the sample: enabling it again
+            // would start a model with an empty flash
+            if c.epchain().is_none() {
+                c.enable_epchain();
+            }
             store_watch(c, DMAC0, 1);
         },
         |c, _| {
@@ -140,15 +145,15 @@ fn the_sy_starts_one_external_port_chain_and_no_chain_word_lands_in_a_slot_entry
             )
         },
     ) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert_eq!(
         dmac.iter().map(|d| d.2).collect::<Vec<_>>(),
-        [0, 0x125],
+        [0, 0x125, 0x124, 0x125],
         "{dmac:x?}"
     );
-    assert_eq!((chains, tcbs, unmapped, window_hits, e), (1, 48, 144, 0, 0));
+    assert_eq!((chains, tcbs, unmapped, window_hits, e), (2, 60, 20, 0, 0));
 }
 
 #[test]
@@ -165,7 +170,7 @@ fn without_the_entry_the_voice_is_a_dc_level() {
             (lo, hi, l.iter().position(|x| x.abs() > 1e-4))
         },
     ) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     assert!(first.is_some(), "the voice sounds a level");

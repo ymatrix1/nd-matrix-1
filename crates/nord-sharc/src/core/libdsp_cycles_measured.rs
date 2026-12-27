@@ -191,7 +191,7 @@ fn the_model_counts_fewer_cycles_than_the_simulator_on_every_routine() {
 #[test]
 fn the_model_reproduces_its_pinned_counts_when_the_local_fixture_exists() {
     let Some(words) = model_words() else {
-        eprintln!("libdsp fixture not present, skipped");
+        nord_testskip::skip("libdsp fixture not present, skipped");
         return;
     };
     assert_eq!(words.len(), 2 * LIBDSP.len());
@@ -226,7 +226,7 @@ fn the_costed_model_is_at_least_as_close_to_the_simulator_on_every_routine() {
 #[test]
 fn the_costed_model_reproduces_its_pinned_counts_when_the_local_fixture_exists() {
     let Some(words) = model_words_with(true) else {
-        eprintln!("libdsp fixture not present, skipped");
+        nord_testskip::skip("libdsp fixture not present, skipped");
         return;
     };
     for (i, r) in LIBDSP.iter().enumerate() {

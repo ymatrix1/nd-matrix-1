@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T00:00:00Z
-updated_at: 2026-12-24T00:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 ---
 
 ## Context
@@ -30,3 +30,5 @@ Cold memory fallbacks of the typed port out of line, float-register flush, `ns4 
 2026-12-26: whole main body as equations, 5.64 to 3.40 us per call; paced `organ-leslie` still above 0.8 ms on the cloud VM.
 
 2026-12-26 sweep: left: the 0.8 ms preset budget is still not met ([fw-leslie-speed](../docs/research/fw-leslie-speed.md), Result).
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Profile the organ-leslie preset on current main and cut the largest remaining cost with bit-identical output. Full remainder: The 0.8 ms per 128 frame preset budget is not met.

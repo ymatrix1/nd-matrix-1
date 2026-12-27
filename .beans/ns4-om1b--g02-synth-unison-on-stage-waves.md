@@ -43,3 +43,5 @@ None yet: audit entry only. Related: `ns4-jc3j`, `docs/research/synth-unison-lev
 2026-12-26 web hunt: no public Unison 0 against N pair on one note was found ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md)); new amazona program and audio pairs are mixed. Left: hardware recording; video leads are listed for the owner.
 
 2026-12-26 forum pairs ([forum-synth-pairs-law-hall-unison](../docs/research/forum-synth-pairs-law-hall-unison.md) s5): with stage unison on the core is 3 to 3.5 dB wider than off, towards the hardware; no Unison 0 take and no Super Saw, so level is still unmeasured. Left: hardware recording of Unison 0 to 3.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Unison 0 to 3 recording on Super Saw and a SHAPE wave; public hunts found none, so the owner could close the box under its 'recorded as not available' clause.

@@ -230,6 +230,7 @@ pub fn apply_decoded_layer(
     apply_oscillator(synth, dec);
     apply_filter(synth, cutoff_morph, dec);
     apply_envelopes(synth, dec);
+    synth.mark_envelopes_loaded();
     apply_modulation(synth, dec);
     apply_voice_mode(synth, dec);
     // `dec.pan` is the raw 7-bit field over 127.

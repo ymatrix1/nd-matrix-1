@@ -7,6 +7,7 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 
 /// The factory backup of `.reference/` or `NS4_FACTORY_BACKUP`, `None` when absent (D20).
+#[track_caller]
 pub(crate) fn factory_bank() -> Option<(Ns4BackupArchive, File)> {
     let path = std::env::var_os("NS4_FACTORY_BACKUP").map_or_else(
         || {
@@ -16,6 +17,7 @@ pub(crate) fn factory_bank() -> Option<(Ns4BackupArchive, File)> {
         PathBuf::from,
     );
     if !path.is_file() {
+        nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
         return None;
     }
     let archive = Ns4BackupArchive::open(&path).unwrap();
@@ -28,9 +30,10 @@ const BASE: u32 = 0xC000_0000;
 
 /// The image, or `None` (with a note) when `NS4_OS_UPDATE_166` is unset. A named file that cannot
 /// be read, or holds another OS version, fails the test.
+#[track_caller]
 pub(crate) fn code() -> Option<Code> {
     let Some(path) = std::env::var_os("NS4_OS_UPDATE_166") else {
-        eprintln!("NS4_OS_UPDATE_166 unset: skipping a test that needs the OS v1.66 update file");
+        nord_testskip::skip("NS4_OS_UPDATE_166 unset: needs the OS v1.66 update file");
         return None;
     };
     let (code, version) = crate::dsp_image::bank0_code_and_version(Path::new(&path)).unwrap();
@@ -40,6 +43,7 @@ pub(crate) fn code() -> Option<Code> {
 
 /// For each of the OS v1.66 and v1.68 update files that is named (`NS4_OS_UPDATE_166`, `_168`):
 /// the `len` bytes at that version's `offsets` entry hash to `check` and occur once in the image.
+#[track_caller]
 pub(crate) fn assert_block_in_both_versions(
     offsets: [usize; 2],
     len: usize,
@@ -51,7 +55,7 @@ pub(crate) fn assert_block_in_both_versions(
         .zip(offsets)
     {
         let Some(path) = std::env::var_os(var) else {
-            eprintln!("{var} unset: that version is not checked");
+            nord_testskip::skip(format_args!("{var} unset: that version is not checked"));
             continue;
         };
         let code = crate::dsp_image::bank0_code(Path::new(&path)).unwrap();

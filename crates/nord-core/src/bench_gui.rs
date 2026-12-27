@@ -297,6 +297,7 @@ mod tests {
     fn the_bench_engine_gets_the_piano_filter_table_of_a_named_file() {
         let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV);
         if env.map_or(true, |path| path.trim().is_empty()) {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         }
         let e = engine(&quick());

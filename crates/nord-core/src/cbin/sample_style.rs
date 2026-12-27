@@ -1,10 +1,12 @@
 //! `\0sty` chunk of an `.nsmp4`: the per-sample preset a normal sample load writes into the Synth
 //! layer (manual p.29, p.37: "Amp Env and Velocity are set to values defined in the Sample").
 //!
-//! The chunk is 92 bytes (library 4.1) or 108 bytes (4.2, 13 factory samples carry an extension
-//! table). Only the bytes below are decoded; the rest (the 12-byte groups at `+45..+80`, the
+//! The chunk is 92 bytes (library 4.1) or 108 bytes (4.2, 23 factory samples carry an extension
+//! table; the String special release inside it is `sample_string_release.rs`). Only the bytes below are decoded; the rest (the 12-byte groups at `+45..+80`, the
 //! triplets at `+14..+24` and `+82..+88`) is not understood and stays open
 //! ([sample-style-chunk](../../../../docs/research/sample-style-chunk.md) s5).
+//!
+//! The per-voice peaking EQ curve ([`SampleEqCurve`]) is read from `+43..+78` and `+89`.
 //!
 //! | Byte | Field | Law |
 //! |---|---|---|
@@ -24,6 +26,7 @@
 //! was not traced, so a layer with a single edit is the only error model.
 
 use super::presets::{ENV_ATTACK_MS_TABLE, ENV_DECAY_MS_TABLE, ENV_RELEASE_MS_TABLE};
+use super::sample_string_release::StringRelease;
 use serde::{Deserialize, Serialize};
 
 /// Shortest chunk that holds every decoded byte (`RELEASE + 3`).
@@ -70,6 +73,52 @@ pub const PRESET_ATTACK_KNOB: usize = 0;
 /// EMPIRICAL: 203 of 213 layers (95.3 %) store decay Hold; the chunk has no byte for it.
 pub const PRESET_DECAY_KNOB: usize = 127;
 
+/// First byte of the three 12-byte EQ groups (keys 40, 64, 88): `frequency`, `gain at zero
+/// velocity`, `gain at full velocity`, each a big-endian `i32`.
+///
+/// VERIFIED (ARM runs, OS v1.66): parser offsets (`tools/sty_parse_map.py`) and the object fields
+/// the table builder reads (`tools/sty_apply_map.py`, `tools/arm_swept_bank_law.py`):
+/// frequency in Hz, gains in tenths of a dB.
+const EQ_GROUPS: usize = 43;
+/// EQ width selector byte. VERIFIED: it reaches object field `+0x1C8` (`tools/sty_apply_map.py`).
+const EQ_WIDTH: usize = 89;
+
+/// The three point curve of the per-voice peaking EQ, as stored.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SampleEqCurve {
+    /// Centre frequency in Hz at keys 40, 64 and 88.
+    pub freq_hz: [i32; 3],
+    /// Gain at zero velocity, tenths of a dB.
+    pub gain_zero: [i32; 3],
+    /// Gain at full velocity, tenths of a dB.
+    pub gain_full: [i32; 3],
+    /// Width selector (`0`, `1`, `2`).
+    pub width: u8,
+}
+
+impl SampleEqCurve {
+    /// Every gain is 0 dB: the band changes nothing.
+    pub fn is_flat(&self) -> bool {
+        self.gain_zero == [0; 3] && self.gain_full == [0; 3]
+    }
+
+    fn parse(payload: &[u8]) -> Self {
+        let word = |at: usize| {
+            payload
+                .get(at..at + 4)
+                .and_then(|b| b.try_into().ok())
+                .map_or(0, i32::from_be_bytes)
+        };
+        let column = |field: usize| std::array::from_fn(|g| word(EQ_GROUPS + 12 * g + 4 * field));
+        Self {
+            freq_hz: column(0),
+            gain_zero: column(1),
+            gain_full: column(2),
+            width: payload.get(EQ_WIDTH).copied().unwrap_or(0),
+        }
+    }
+}
+
 /// Per-sample preset decoded from the `\0sty` chunk.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SampleStyle {
@@ -79,6 +128,12 @@ pub struct SampleStyle {
     pub release_knob: u8,
     /// Vibrato rate raw `0..=127` (`2 + 6 * raw / 127` Hz).
     pub vibrato_rate_raw: u8,
+    /// Per-voice peaking EQ curve.
+    #[serde(default)]
+    pub eq: SampleEqCurve,
+    /// Special release of a String sample (OS v1.30), `None` for every other sample.
+    #[serde(default)]
+    pub string_release: Option<StringRelease>,
 }
 
 impl SampleStyle {
@@ -102,6 +157,8 @@ impl SampleStyle {
             } else {
                 (vib - 1).min(127)
             },
+            eq: SampleEqCurve::parse(payload),
+            string_release: StringRelease::parse(payload),
         })
     }
 
@@ -177,6 +234,24 @@ mod tests {
         let s = SampleStyle::parse(&chunk(92)).unwrap();
         assert_eq!(s.attack_sec(), 0.0005);
         assert_eq!(s.decay_sec(), 45.0, "Hold");
+    }
+
+    #[test]
+    fn the_eq_curve_is_three_signed_groups_and_a_width() {
+        let mut c = chunk(92);
+        assert!(SampleStyle::parse(&c).unwrap().eq.is_flat());
+        for g in 0..3 {
+            let at = 43 + 12 * g;
+            c[at..at + 4].copy_from_slice(&(1000 * (g as i32 + 1)).to_be_bytes());
+            c[at + 4..at + 8].copy_from_slice(&(-80i32).to_be_bytes());
+            c[at + 8..at + 12].copy_from_slice(&(60i32).to_be_bytes());
+        }
+        c[89] = 2;
+        let eq = SampleStyle::parse(&c).unwrap().eq;
+        assert_eq!(eq.freq_hz, [1000, 2000, 3000]);
+        assert_eq!((eq.gain_zero, eq.gain_full), ([-80; 3], [60; 3]));
+        assert_eq!(eq.width, 2);
+        assert!(!eq.is_flat());
     }
 
     #[test]

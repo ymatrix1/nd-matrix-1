@@ -315,3 +315,22 @@ The default render of this tree equals that of `main` on 384 of 384 programs (au
 - The sample by sample comparison of `--sample-loop-fw` renders with the LLE, and the 36 voices of section 5 that the LLE does not sound.
 - Scene II sample layers and other velocities.
 - The oscillator envelope to pitch on a sample layer.
+
+## 14. The default flip (2026-12-27, D1769)
+
+[D1769](../decisions/D1769-firmware-sample-pitch-and-loop-default.md) splits `sample_pitch_fw`. The verified parts and the loop are the default; Unison on neighbouring zones (`--sample-unison-fw`) and the Mono / Legato octave slots (`--sample-octave-slots-fw`) stay opt-in. Sections 9, 11 and 13 describe the switches before this split, when `--sample-pitch fw` carried all of them.
+
+| Part | Rests on | Default |
+|---|---|---|
+| Zone by the key with the layer octave; table step; coarse and fine tune; kernel key | LLE census and patched programs, VERIFIED; the split of exactly +-50 cents ASSUMED, no factory program has it | yes |
+| Sample fine tune | patched values on the LLE, VERIFIED; field width ASSUMED, the 4 factory values fit | yes |
+| Fast Atk start and fade-in; No Dyn velocity | run, VERIFIED | yes |
+| Vibrato, glide, Legato move the step | LLE, one program, VERIFIED | yes |
+| Loop words, seam, decay law and rate | LLE, VERIFIED; level stepped per output sample and the -120 dB stop ASSUMED, both inaudible | yes |
+| Unison neighbours, width, detune | LLE VERIFIED; output side, slot fade and read position ASSUMED (OQ80) | no |
+| Mono / Legato octave slots | slot rule VERIFIED; crossfade shape and position after a change ASSUMED | no |
+
+The census of section 1, same LLE runs, old default against new default: without Unison 890 voices closer, 32 unchanged, 0 further; with Unison 103 closer, 14 unchanged, 18 further (all on LLE neighbour zones the default does not play; the list is in the decision).
+
+**Loop against the SY ring** (new, `cargo test --release -p nord-lle --test sy_sample_loop` with the images of section 10, `arm/sample.nsmp4` and `arm/eeprom-sample.bin` of the factory program "Acoustic Guitar"): the filtered stroke the engine reads, looped `[loop start, loop end)`, equals the SY ring times 64 within 1.2e-7 before the loop end and 1.7e-8 over the three turns after it (110,738 frames). VERIFIED for one stroke. The 1/64 scale is EMPIRICAL.
+

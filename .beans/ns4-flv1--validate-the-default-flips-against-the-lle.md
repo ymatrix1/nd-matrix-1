@@ -4,7 +4,7 @@ title: Validate the default flips against the LLE
 status: in-progress
 type: task
 created_at: 2026-12-24T17:00:00Z
-updated_at: 2026-12-24T17:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 ---
 
 ## Context
@@ -26,3 +26,5 @@ Changing a constant or a default.
 
 ## Summary of Changes
 `docs/research/flip-validation-vs-lle.md`, its CSV, `tools/lle_flip_compare.py`. The A35 / A36 note was redone with committed commands after review.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Owner decides on the Osc Ctrl pair and settled rates; the PR 1511 pitch defect needs that forum program file.

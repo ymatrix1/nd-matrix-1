@@ -69,6 +69,8 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         o.fx.mod1 = d.fx.mod1;
         o.fx.mod1_rate_morph = d.fx.mod1_rate_morph;
         o.fx.pump_clock_law = d.fx.pump_clock_law;
+        // the pump pedal press since D1792
+        o.fx.pump_ped = d.fx.pump_ped;
         // A-PAN / TREM under the Master Clock since D1314b
         o.fx.mod1_clock = d.fx.mod1_clock;
     }),

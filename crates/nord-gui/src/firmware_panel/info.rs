@@ -313,7 +313,7 @@ pub const SAMPLE_PITCH: SwitchInfo = sw(
     "--sample-pitch",
     "Sample pitch",
     Mixed,
-    "SAMPLES oscillator step: ARM exponent tables (law, zone root and rate VERIFIED vs LLE) or exact 2^(n/12).",
+    "SAMPLES oscillator zone and step as the firmware (default; VERIFIED vs LLE) or exact 2^(n/12) (--sample-pitch equal).",
 );
 /// Firmware FX port: delay laws.
 pub const FX_DELAY_LAWS: SwitchInfo = sw(

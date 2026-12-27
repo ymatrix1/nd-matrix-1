@@ -16,7 +16,7 @@ use super::meter::AudioMeter;
 use super::{standalone_engine, AudioCommand};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use crossbeam_channel::{Receiver, Sender};
-use nord_core::engine::TelemetryCell;
+use nord_core::engine::{MidiOut, TelemetryCell};
 use std::sync::Arc;
 
 struct Active {
@@ -35,6 +35,8 @@ pub(super) struct Output {
     pub boost: bool,
     pub bin: Bin,
     pub worker: AudioDevicesWorker,
+    /// Every callback sends the engine's outgoing MIDI here.
+    pub midi_out: Option<Sender<MidiOut>>,
     choice: AudioDeviceChoice,
     buffer: BufferView,
     active: Option<Active>,
@@ -63,6 +65,7 @@ impl Output {
             boost,
             bin: super::garbage::spawn_reaper(),
             worker,
+            midi_out: None,
             choice: AudioDeviceChoice::SystemDefault,
             buffer: BufferView {
                 requested: buffer_frames,
@@ -310,6 +313,7 @@ impl Output {
             AudioCallback::new(engine, self.rx.clone(), channels, Arc::clone(&self.meter))
                 .with_thread_boost(self.boost)
                 .with_restore(restore)
+                .with_midi_out(self.midi_out.clone())
                 .with_garbage(self.bin.clone()),
         )
     }

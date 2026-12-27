@@ -147,7 +147,10 @@ mod tests {
             for (drive, gain, level) in [(1.0, 0.85, 1.0), (2.0, 1.8, 0.6), (3.0, 3.0, 0.4)] {
                 for x in [-0.4, 0.05, 0.3] {
                     let want = level * saturate(&CURVE, gain * x);
-                    assert_eq!(fw_voice_drive(x, drive / 3.0, model), want, "{model:?}");
+                    let got = fw_voice_drive(x, drive / 3.0, model);
+                    // not `==`: a release build may fold `tanh` here and differ by 1 ulp
+                    let tol = 2.0 * f32::EPSILON * want.abs();
+                    assert!((got - want).abs() <= tol, "{model:?}: {got} vs {want}");
                 }
             }
         }
@@ -376,11 +379,13 @@ mod tests {
     fn the_words_equal_the_arm_table_of_the_image() {
         // OS v1.66: records of `(gain, level, 1)` words; runs only with the update file.
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let path = std::path::Path::new(&path);
         let (code, os) = crate::dsp_image::bank0_code_and_version(path).unwrap();
         if os != Some(166) {
+            nord_testskip::skip("NS4_WAVE_TABLES does not name the v1.66 update file");
             return;
         }
         let pair = |addr: u32| {

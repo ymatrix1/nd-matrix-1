@@ -128,7 +128,7 @@ fn run(d: &Path, effect: FxEffect) -> Run {
 #[test]
 fn a_reverb_in_fx_core1_adds_a_tail_and_leaves_the_tone_chip_as_it_was() {
     let Some(d) = dir() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR unset or incomplete (see the module docs)");
+        nord_testskip::skip("NS4_LLE_DIR unset or incomplete (see the module docs)");
         return;
     };
     let dry = run(&d, FxEffect { reverb_type: None });

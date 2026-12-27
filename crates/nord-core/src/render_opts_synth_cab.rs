@@ -140,6 +140,7 @@ mod tests {
     #[test]
     fn a_reserved_engine_takes_the_switch_from_apply_exact() {
         if std::env::var("NS4_WAVE_TABLES").is_err() {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         }
         let mut e = Stage4Engine::new(48_000.0);
@@ -157,6 +158,7 @@ mod tests {
     #[test]
     fn the_gui_bench_engine_runs_the_cabinet_it_names() {
         if std::env::var("NS4_WAVE_TABLES").is_err() {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         }
         let mut cfg = crate::bench_gui::GuiBenchConfig::default();
@@ -171,6 +173,7 @@ mod tests {
     #[test]
     fn with_an_update_file_the_flag_parses_describes_and_reaches_the_synth_chains() {
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let o = FirmwareOptions::from_args_with_env(&args(&[FLAG]), Some(&path)).unwrap();

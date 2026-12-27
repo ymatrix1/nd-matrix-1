@@ -68,6 +68,9 @@ pub struct Telemetry {
     pub undo: Option<UndoOp>,
     /// Operation a REDO would restore.
     pub redo: Option<UndoOp>,
+    /// Left, Middle and Right pedal positions, `0..=255` (up to full): the Pedal menu diagram.
+    /// Left and Middle are on/off; Right is the sustain value, half at CC64 = 64.
+    pub pedals: [u8; 3],
 }
 
 impl Default for Telemetry {
@@ -95,6 +98,7 @@ impl Default for Telemetry {
             arp_step: 0,
             undo: None,
             redo: None,
+            pedals: [0; 3],
         }
     }
 }
@@ -185,7 +189,8 @@ impl Telemetry {
         o.bytes(&self.organ_drawbars[0]);
         o.bytes(&self.organ_drawbars[1]);
         o.float(self.bpm);
-        o.bytes(&[undo_code(self.redo)]);
+        let [left, middle, right] = self.pedals;
+        o.bytes(&[undo_code(self.redo), left, middle, right]);
         debug_assert_eq!(o.1, WORDS, "wire layout and WORDS disagree");
         o.0
     }
@@ -206,7 +211,7 @@ impl Telemetry {
         let midi_out_pending = i.word();
         let organ_drawbars = [i.bytes::<9>(), i.bytes::<9>()];
         let bpm = i.float();
-        let [redo] = i.bytes::<1>();
+        let [redo, left, middle, right] = i.bytes::<4>();
         Self {
             layer_level,
             active_mask,
@@ -234,6 +239,7 @@ impl Telemetry {
             arp_step,
             undo: undo_from_code(undo),
             redo: undo_from_code(redo),
+            pedals: [left, middle, right],
         }
     }
 
@@ -281,6 +287,7 @@ impl Stage4Engine {
     pub fn telemetry(&self) -> Telemetry {
         let ctrl = &self.morph_controllers;
         let mut t = Telemetry {
+            pedals: self.pedal_positions(),
             morph: [ctrl.mod_wheel, ctrl.control_pedal, ctrl.aftertouch],
             midi_in_count: self.midi_in_count,
             midi_out_count: self.extern_out.queue.pushed(),

@@ -19,6 +19,9 @@
 //!
 //! An external read of an unmapped word leaves the destination unchanged (counted).
 //!
+//! Bank 3 reads carry only [`OFFSET_BITS`] of the flash word address; the ISR writes the bits above
+//! them to a bank 2 latch before each read, and the read takes them from there.
+//!
 //! Not modelled (ASSUMED complete at once): bus timing, `DMAC0` status bits (a `DMAC0` read returns
 //! the last written value, so `DEN` never clears and a program that polls for completion would spin), the completion
 //! interrupt (`PCI`/`CPDR` interrupt reading of table 3-13 is not used by the traced paths), and
@@ -64,6 +67,15 @@ pub const PAGE_TABLE: u32 = 0xB_2000;
 pub const PAGE_TABLE_LEN: u32 = 0x4000;
 /// Longest chain the model follows. ASSUMED limit, only there to cut loops (the image chain has 204 TCBs).
 pub const MAX_TCBS: usize = 1024;
+/// Flash address bits of a bank 3 read; the rest come from the latch. VERIFIED (listing
+/// `0x1C0C2D..0x1C0C70`: `off = r2 & 0x7FFFFF`, the upper bits stored for the bank 2 write,
+/// `dsp-flash-dma-model.md`), and by running: without the latch a voice whose sample lies past
+/// page 511 reads another file, checked by
+/// `a_bank_two_write_latches_the_upper_bits_of_the_bank_three_reads` (the model).
+pub const OFFSET_BITS: u32 = 23;
+/// Bank of an external address (`address >> 24`): 2 takes the latch, 3 is the read window.
+const LATCH_BANK: u32 = 0x08;
+const READ_BANK: u32 = 0x0C;
 /// Largest transfer the model accepts per TCB. ASSUMED limit (the image uses 1 and 8 words).
 pub const MAX_COUNT: u32 = 0x1000;
 /// DM window of the SY sample pitch table `DM(0x9354A + index)` (EMPIRICAL,
@@ -114,6 +126,8 @@ pub struct EpChain {
     pub aborted: u64,
     /// The SMP sample flash behind banks 1 to 3 (opt-in, `sharc-live --smp` page refill, D191).
     pub flash: Option<SmpFlash>,
+    /// Upper flash address bits last written to the bank 2 latch.
+    latch: u32,
     cp: u32,
     dmac: u32,
 }
@@ -213,6 +227,10 @@ impl EpChain {
                 }
                 // ASSUMED: a read of an address no device answers leaves the destination as it
                 // is (the harness keeps the staging data a `refill` or `stream` model put there)
+                let e = match e >> 24 {
+                    READ_BANK => e.wrapping_add(self.latch << OFFSET_BITS),
+                    _ => e,
+                };
                 match self.ext.get(&e) {
                     Some(&w) => dm.write32(i, w),
                     None => self.unmapped_reads += 1,
@@ -221,6 +239,9 @@ impl EpChain {
             } else {
                 let w = dm.read32(i);
                 if !self.flash.as_mut().is_some_and(|f| f.write(e, w)) {
+                    if e >> 24 == LATCH_BANK {
+                        self.latch = w & 0x7F;
+                    }
                     self.ext.insert(e, w);
                 }
                 self.words_out += 1;
@@ -253,6 +274,32 @@ mod tests {
         for (k, v) in words.into_iter().rev().enumerate() {
             m.0.insert(TCB_ALIAS + p - k as u32, v);
         }
+    }
+
+    #[test]
+    fn a_bank_two_write_latches_the_upper_bits_of_the_bank_three_reads() {
+        let mut ep = EpChain::default();
+        // page 516 lies past the 23 address bits of bank 3, as `load_pages` lays it out
+        let at = 516 * PAGE_STRIDE + PAGE_HEADER;
+        ep.load_words(0x0C00_0000 + at, &[0x5AFE]);
+        ep.load_words(0x0C00_0000 + (at & 0x7F_FFFF), &[0xBAD]);
+        let mut m = Mem::default();
+        m.0.insert(0x100, 1); // the latch value
+                              // latch write (internal to external), then the read of the low 23 bits
+        tcb(&mut m, 0x3_6000, [0x3_6008, 1, 0x0800_0000, 1, 1, 0x100]);
+        tcb(
+            &mut m,
+            0x3_6008,
+            [0, 1, 0x0C00_0000 + (at & 0x7F_FFFF), 1, 1, 0x200],
+        );
+        ep.write(CPEP0, 0x3_6000 | CPDR, &mut m);
+        ep.write(DMAC0, DEN, &mut m);
+        assert_eq!(m.0.get(&0x200), Some(&0x5AFE));
+        // latch 0 reads the address as it is
+        m.0.insert(0x100, 0);
+        ep.write(CPEP0, 0x3_6000 | CPDR, &mut m);
+        ep.write(DMAC0, DEN, &mut m);
+        assert_eq!(m.0.get(&0x200), Some(&0xBAD));
     }
 
     #[test]

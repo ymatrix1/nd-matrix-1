@@ -173,12 +173,18 @@ fn field_names_round_trip_through_get_and_set() {
 }
 
 /// `bank0_CODE.bin` of a real OS from the environment variable `var` (a path), if set.
+#[track_caller]
 fn real(var: &str) -> Option<Vec<u8>> {
-    std::env::var_os(var).and_then(|p| std::fs::read(p).ok())
+    let data = std::env::var_os(var).and_then(|p| std::fs::read(p).ok());
+    if data.is_none() {
+        nord_testskip::skip(format_args!("{var} unset or unreadable"));
+    }
+    data
 }
 
 /// Real images (`NS4_ARM_CODE_166`, `NS4_ARM_CODE_168`: paths of `bank0_CODE.bin`); each test
 /// returns early when either is absent.
+#[track_caller]
 fn real_pair() -> Option<(Vec<u8>, Vec<u8>)> {
     Some((real("NS4_ARM_CODE_166")?, real("NS4_ARM_CODE_168")?))
 }

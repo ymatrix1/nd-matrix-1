@@ -53,6 +53,10 @@ pub struct FxUi {
     pub chains: [ChainUi; FX_SLOTS],
     /// Piano focus is on Layer B (the legacy `fx_focus` has one Piano value).
     pub piano_b: bool,
+    /// Synth layer the modern bay's `Syn` tab edits (`0..=2` for A, B, C).
+    pub synth_layer: u8,
+    /// Times (seconds) of the delay TAP/SET presses of the current run.
+    pub delay_taps: Vec<f64>,
     /// GROUP source slot per section (`None` = Layer mode, manual p.48).
     pub piano_group: Option<u8>,
     pub synth_group: Option<u8>,

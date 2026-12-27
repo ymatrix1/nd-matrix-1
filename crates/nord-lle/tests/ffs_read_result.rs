@@ -25,7 +25,7 @@ fn zero_is_success_and_the_bytes_come_through_the_smp_flash_read_service() {
             lay_out(d, SMP, 0, 1, &image);
         },
     ) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let dev = find_devices(&mut m, 0x2_0000, 0x1_FF00)[0].0;

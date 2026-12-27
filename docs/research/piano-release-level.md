@@ -25,6 +25,8 @@ Note-off velocities 1 and 127 give identical words.
 
 Check: 70 of 70 measured words on the five sounds above (note 60; Velvet Grand at 27 velocities from 101 to 127 and 7 from 1 to 99). `npno_level::key_up::tests::factory_sounds_reproduce_the_arm_key_up_words` repeats 8 of them from the bank.
 
+Harpsichords (`P[0x44] != 0`) take another position in step 1 and 2: `clamp(X - (60 - b1 - b2 - b3) / 2, 0, 249)` with no retry ([piano-harpsichord](piano-harpsichord.md) s2).
+
 ASSUMED: `X` is 5 in every run, but what writes it is not traced. The selector also has a position offset from record byte `0x5A` that stayed zero in every run and is not ported.
 
 ## Reproduce

@@ -132,3 +132,24 @@ Not traced: the order of the walked list, which decides which voice stops it. Wi
 2. The reuse of quiet voices (s1) and the order of the walked list (s7). Both are needed before `--firmware-piano-resonance-voices` can be a default.
 3. The release of the voices: the port ends them with the held key; only one ARM run was read (22 ms for the partial voice).
 4. A/B by ear or against a recording before any default change.
+
+## 7. The LLE as oracle (2026-12-27)
+
+- **The LLE only runs the job with `--live-return`.** Without it the DSP level read `0xC00B6BB0` gets no answer and `0xC00AEA94` is called 0 times; with it, 3 times (`--arm-count`, Astoria Grand, keys 48 52 55 held, 72 struck). So the factory censuses never exercised String Res. VERIFIED (run).
+- **Method:** the resonance signal is (held and strike) minus (held only) minus (strike only), the strike-only render shifted by the best whole lag, in the 180 ms after the strike. Level in dB under the strike.
+
+| Sound (factory program, effects off) | LLE | `--firmware-piano-resonance-voices` | 12 resonators (default) |
+|---|---:|---:|---:|
+| Astoria Grand | -35.4 | -32.8 | -97 |
+| Amber Upright | -46.6 | -39.9 | -108 |
+| Felt Upright | -49.9 | -35.6 | -96 |
+
+EMPIRICAL (one chord, three sounds).
+
+| Finding | Tag |
+|---|---|
+| The default resonators add about nothing to this chord: String Res is close to inaudible by default | EMPIRICAL |
+| The LLE signal carries the held keys' harmonics (C3, E3, G3). The native one is led by C5, the struck key's voice. The ARM harness builds that voice for this chord (key 72, position 93, gain word 788296, equal to the engine's law), so why the LLE output lacks it is **not found** | EMPIRICAL |
+| So the voices are not validated against the LLE and stay opt-in | decision |
+
+Next: log the SMP voice records of the four started voices in the LLE (ramp, level, key) and compare them with the engine's amplitude `level word x gain`.

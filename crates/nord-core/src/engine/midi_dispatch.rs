@@ -278,9 +278,9 @@ impl Stage4Engine {
             LayerId::OrganB => self.organ_b.note_on_with_gain(note, gain),
             LayerId::PianoA => self.piano_a.note_on_with_gain(note, velocity, gain),
             LayerId::PianoB => self.piano_b.note_on_with_gain(note, velocity, gain),
-            LayerId::SynthA => self.synth_a.note_on_with_gain(note, velocity, gain),
-            LayerId::SynthB => self.synth_b.note_on_with_gain(note, velocity, gain),
-            LayerId::SynthC => self.synth_c.note_on_with_gain(note, velocity, gain),
+            LayerId::SynthA => self.synth_note_on(0, note, velocity, gain),
+            LayerId::SynthB => self.synth_note_on(1, note, velocity, gain),
+            LayerId::SynthC => self.synth_note_on(2, note, velocity, gain),
         }
         if matches!(layer, LayerId::SynthA | LayerId::SynthB | LayerId::SynthC) {
             self.limit_synth_pool();

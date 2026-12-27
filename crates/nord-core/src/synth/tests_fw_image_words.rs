@@ -19,13 +19,14 @@ pub(super) const PNO_IMAGE: usize = dsp_image::PNO;
 pub(super) const ORG_IMAGE: usize = 2;
 
 /// `bank0_CODE` of OS v1.66, `None` (with a skip line) when it is not there or is another version.
+#[track_caller]
 pub(super) fn arm_code() -> Option<Vec<u8>> {
     let Ok(code) = std::fs::read(CODE) else {
-        eprintln!("skip: no {CODE}");
+        nord_testskip::skip(format_args!("no {CODE}"));
         return None;
     };
     if code.len() != 5_499_504 {
-        eprintln!("skip: {CODE} is not the OS v1.66 segment");
+        nord_testskip::skip(format_args!("{CODE} is not the OS v1.66 segment"));
         return None;
     }
     eprintln!("checked against {CODE}");

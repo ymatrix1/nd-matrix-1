@@ -11,7 +11,7 @@
 //! | Step | What | Source |
 //! |---|---|---|
 //! | 1 | up to `DM(0x92180)` queued ARM messages go into the FIFO ring behind a vector-13 interrupt | the DMA that fills the ring: ASSUMED one reset per batch (`sy-smp-audio.md` s3) |
-//! | 2 | the 128-word staging buffer of every prepared voice is refilled | stand-in for the external-port DMA chain, D111 `refill`, ASSUMED policy |
+//! | 2 | the decoded PCM feeds, if any, write their voices' source rings | opt-out of the default, the external-port chain run by the ISR itself (`core/periph/epchain.rs`) |
 //! | 3 | vector 17 is raised and run to its `RTI` | VERIFIED: one ISR is two stereo frames (`the_packed_slice_holds_the_frame_halfway_to_the_next_interrupt`) |
 //!
 //! The frame is read back from the frame buffer word `DM(0x93590)` points at (default `0x932CA`).
@@ -70,21 +70,21 @@ pub const VOICES: u32 = 56;
 /// VERIFIED: `python tools/check_sy_return.py`.
 pub const STATE_WORD: u32 = REC_BASE + 0x14;
 /// Stage A states the ARM sends (`sy-smp-audio.md` s3). VERIFIED: each is a word of the ARM image
-/// (`python tools/check_sy_return.py`), and `the_sy_voice_masks_follow_the_state_messages` sends
-/// them to the SY image.
+/// (`python tools/check_sy_return.py`, which also requires them to equal
+/// `nord_arm::machine::dsp_return::{IDLE_STATES, BUSY_STATES}`, the copy that
+/// `the_sy_voice_masks_follow_the_state_messages` sends to the SY image).
 pub const STATE_IDLE: u32 = 0x1C_07B0;
 pub const STATE_RESET: u32 = 0x1C_0794;
 pub const STATE_PREPARE: u32 = 0x1C_07CD;
 pub const STATE_GO: u32 = 0x1C_084C;
-/// Staging buffer base field of a voice record and its length.
+/// Staging buffer base field of a voice record and its length. The external-port chain the ISR
+/// builds fills the buffer (`core/periph/epchain.rs`); with no flash loaded it stays as it was.
 ///
 /// VERIFIED: `SY/core1_sram.bin` (v1.66) loads `L1 = 0x80` at `0x1C11AF` and reads `DM(9, I3)` =
 /// `record + 0x2F` at `0x1C1228`, checked by
 /// `the_sy_unpacker_addresses_the_staging_buffer_of_a_record` (`NS4_LLE_DIR`).
-pub(crate) const STAGING_FIELD: u32 = 0x2F;
-pub(crate) const STAGING_WORDS: u32 = 0x80;
-/// ASSUMED (D111): a header word the unpacker accepts, so the ring is fed with control flow only.
-pub const STAGING_FILL: u32 = (14 << 19) | 0x40;
+pub const STAGING_FIELD: u32 = 0x2F;
+pub const STAGING_WORDS: u32 = 0x80;
 /// Frame buffer pointer of the SY image and its first-half address (`sy-smp-audio.md` s4, VERIFIED
 /// by `the_sy_start_up_stores_the_default_frame_buffer_pointer`).
 pub const FRAME_POINTER: u32 = 0x9_3590;
@@ -98,7 +98,6 @@ pub struct SyStats {
     pub isrs: u64,
     pub resets: u64,
     pub pairs: u64,
-    pub refills: u64,
 }
 
 /// State of the SY chip model beside the core.
@@ -110,8 +109,8 @@ pub struct SyModel {
     pub probe_hits: Vec<u64>,
     /// Register snapshots (`r0..7`, `i0..7`, `l0..1`) taken whenever the first probe pc is reached.
     pub snaps: Vec<String>,
-    /// Command FIFO base: `FIFO_BASE` (SY1SY2) or `live_smp::FIFO_BASE` (SMP, no state words,
-    /// no staging refill, output read from the post stage ring).
+    /// Command FIFO base: `FIFO_BASE` (SY1SY2) or `live_smp::FIFO_BASE` (SMP, output read from
+    /// the post stage ring).
     fifo_base: u32,
     /// Offset the ISR adds to `DM(0x2400)` (`R3`): the index word holds `write address - bias`.
     index_bias: u32,
@@ -150,12 +149,8 @@ pub struct SyModel {
     /// Checksum jobs the service feed dropped (`sy_service_feed::skip_checksum`).
     pub checksum_skipped: u64,
     queue: VecDeque<(u32, u32)>,
-    staged: [bool; VOICES as usize],
     /// Decoded PCM feeds of the source rings (the unpacker bypassed, `pcm_feed.rs`).
     pub pcm_feeds: Vec<super::pcm_feed::PcmFeed>,
-    /// The synthetic header fill of the staging buffers (D111 `refill`). Off when an external-port
-    /// chain with a loaded image delivers them (`SyNode::bind_chain_stream`).
-    pub staging_refill: bool,
     pub stats: SyStats,
     frames: Vec<[u32; 2]>,
     layer_frames: [Vec<[u32; 2]>; 2],
@@ -260,9 +255,7 @@ impl SyModel {
             service_feed: false,
             checksum_skipped: 0,
             queue: VecDeque::new(),
-            staged: [false; VOICES as usize],
             pcm_feeds: Vec::new(),
-            staging_refill: true,
             stats: SyStats::default(),
             frames: Vec::new(),
             layer_frames: [Vec::new(), Vec::new()],
@@ -347,32 +340,14 @@ impl SyModel {
         self
     }
 
-    /// Queues one ARM message (an opcode 0 pair: store `value` at DM `addr`). A Stage A state
-    /// message also switches the ring refill of its voice (prepare and go on, idle and reset off).
+    /// Queues one ARM message (an opcode 0 pair: store `value` at DM `addr`).
     pub fn send(&mut self, addr: u32, value: u32) {
-        if let Some(k) = addr
-            .checked_sub(STATE_WORD)
-            .filter(|_| !self.smp)
-            .filter(|o| o % REC_STRIDE == 0 && o / REC_STRIDE < VOICES)
-            .map(|o| o / REC_STRIDE)
-        {
-            match value {
-                STATE_PREPARE | STATE_GO => self.staged[k as usize] = true,
-                STATE_IDLE | STATE_RESET => self.staged[k as usize] = false,
-                _ => {}
-            }
-        }
         self.queue.push_back((addr & 0x0FFF_FFFF, value));
     }
 
     /// Messages not yet in the FIFO.
     pub fn queued(&self) -> usize {
         self.queue.len()
-    }
-
-    /// Voices whose staging buffer is refilled.
-    pub fn staged_voices(&self) -> usize {
-        self.staged.iter().filter(|s| **s).count()
     }
 
     /// The first error of the last pass (taken).
@@ -413,31 +388,18 @@ impl SyModel {
         Ok(steps)
     }
 
-    /// Refills the staging buffers of the prepared voices (step 2).
-    pub(crate) fn refill(&mut self, core: &mut Core) -> Result<(), String> {
-        for k in (0..VOICES).filter(|k| self.staging_refill && self.staged[*k as usize]) {
-            let base = core
-                .dm_read(REC_BASE + REC_STRIDE * k + STAGING_FIELD)
-                .unwrap_or(0);
-            if base == 0 {
-                continue; // before the prepare state ran: no buffer yet
-            }
-            for w in 0..STAGING_WORDS {
-                core.dm_write(base + w, STAGING_FILL)
-                    .map_err(|a| format!("refill: bad address {a:#x}"))?;
-            }
-            self.stats.refills += 1;
-        }
+    /// Writes the decoded PCM feeds into their rings (step 2).
+    pub(crate) fn apply_feeds(&mut self, core: &mut Core) -> Result<(), String> {
         for f in &mut self.pcm_feeds {
             f.apply(core)?;
         }
         Ok(())
     }
 
-    /// One audio frame: FIFO batch, refill, the audio interrupt, the frame read back.
+    /// One audio frame: FIFO batch, PCM feeds, the audio interrupt, the frame read back.
     fn frame(&mut self, core: &mut Core) -> Result<u64, String> {
         let mut steps = self.feed_fifo(core)?;
-        self.refill(core)?;
+        self.apply_feeds(core)?;
         let mut half = live_smp::ring_half(core);
         if self.smp && self.other_half {
             half = live_smp::other_half(half);
@@ -554,13 +516,11 @@ impl SyModel {
     pub fn report(&self) -> String {
         let s = self.stats;
         let mut out = format!(
-            "sy=isrs:{},resets:{},pairs:{},queued:{},refills:{},staged:{}",
+            "sy=isrs:{},resets:{},pairs:{},queued:{}",
             s.isrs,
             s.resets,
             s.pairs,
-            self.queue.len(),
-            s.refills,
-            self.staged_voices()
+            self.queue.len()
         );
         if self.service_feed {
             out.push_str(&format!(",cks_skipped:{}", self.checksum_skipped));

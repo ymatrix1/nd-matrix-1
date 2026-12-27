@@ -9,6 +9,9 @@ use crate::organ::OrganModel;
 
 /// Sustain pedal "down" threshold (`CC64 >= 64`), the MIDI convention the engine already used.
 pub(super) const SUSTAIN_DOWN: u8 = 64;
+/// A pump pedal position from which it is down: CC 87 = 64 of 127. VERIFIED: the ARM's press
+/// threshold (`tools/arm_pump_ped.py`).
+const PUMP_PRESS: f32 = 64.0 / 127.0;
 /// The CC64 value of the half pedal position in the firmware law (EMPIRICAL, s3 of pedals-firmware).
 const HALF_CC: u8 = 64;
 /// Half-pedal band lower edge as a pedal depth. ASSUMED: dampers start lifting at 20 % travel.
@@ -247,11 +250,28 @@ impl Stage4Engine {
         self.route_pump_pedal_chain(idx);
     }
 
-    /// Pump pedal value `0..=1` (CC 87): the position of every Pump PED unit. No Wah moves.
+    /// Pump pedal value `0..=1` (CC 87): the position of every Pump PED unit, a loaded one or one
+    /// set up on the panel (Mod 1 Pump with PED). No Wah moves.
+    ///
+    /// With `FirmwareFx::pump_ped` (default, D1792) each press counts: VERIFIED, on the ARM a CC 87
+    /// value of 64 or more after one below increments the restart counter once
+    /// (`tools/arm_pump_ped.py`).
     pub fn set_pump_pedal(&mut self, norm: f32) {
+        let was_down = self.pedals.triple.pump_value() >= PUMP_PRESS;
         self.pedals.triple.set_pump(norm);
+        if !was_down && self.pedals.triple.pump_value() >= PUMP_PRESS {
+            for fx in self.fx_chains.iter_mut() {
+                fx.pump_restarts = fx.pump_restarts.wrapping_add(1);
+            }
+        }
         for idx in 0..self.fx_chains.len() {
             self.route_pump_pedal_chain(idx);
+            // Only on a pedal move: a CC11 pass must not overwrite the PED POS of the panel unit.
+            let pump = self.pedals.triple.pump_value();
+            let fx = &mut self.fx_chains[idx];
+            if fx.firmware_fx.pump_ped && fx.mod1_ped && fx.mod1_type == crate::fx::Mod1Type::Pump {
+                fx.mod1_ped_pos = pump;
+            }
         }
     }
 

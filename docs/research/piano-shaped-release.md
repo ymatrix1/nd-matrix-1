@@ -17,9 +17,24 @@
 
 ## Port
 
-`--firmware-piano-shaped-release` (`PianoLayer::firmware_shaped_release`, default off), with the tables read at setup from the OS update file named by `NS4_WAVE_TABLES` (D128). A released voice of a shaped sound falls by the recursion, with Soft Release off or on (the ARM sends the same words). A half pedal release keeps the engine's time while the pedal stays half down. Codes from 50 on, sounds without a level model and the `--piano-slew-fw` envelope keep the engine's release.
+`--firmware-piano-shaped-release` (`PianoLayer::firmware_shaped_release`, default off; Clavinet sounds take it by default, `firmware_clav_release`, D1862), with the tables read at setup from the OS update file named by `NS4_WAVE_TABLES` (D128). A released voice of a shaped sound falls by the recursion, with Soft Release off or on (the ARM sends the same words). A half pedal release keeps the engine's time while the pedal stays half down. Codes from 50 on, sounds without a level model and the `--piano-slew-fw` envelope keep the engine's release.
 
 On `Classic Wurly`, note 60, the first 100 ms to 200 ms after the key release is 14 dB quieter than the engine's 80 ms fall (one render).
+
+## Against the LLE (2026-12-27)
+
+83 piano only factory programs, `tools/lle_full_census.py` (bus tap, note 60, key up after 0.33 s), effects off. EMPIRICAL.
+
+| Native | Tail over 10 dB | Mean absolute tail gap, dB |
+|---|---:|---:|
+| default before | 66 of 81 | 15.8 |
+| default with the Clavinet release | 60 | 10.6 (6 programs closer, none further) |
+| `--piano-keyup-fw` | 6, all Clavinet | 6.3 |
+| `--piano-keyup-fw` and shaped release, all sounds | 0 | 1.0 |
+
+With the key-up level matched (`--piano-keyup-fw`), the release curve of the 39 programs the shaped release changes (10 ms windows over 180 ms) is a median 0.63 dB from the LLE against 12.9 dB without it. A released Clavinet is silent within about 10 ms in the LLE.
+
+**Why only Clavinet is the default.** Under the default engine key-up (D1760) the shaped release moves 32 electric piano programs further from the LLE in the tail (6 closer), because the engine lacks the firmware's key-up energy there, and earlier EP demo recordings agree with the slower engine tail within 1 to 7 dB ([ep-classics-demos](ep-classics-demos.md)). The Clavinet does not involve the key-up level. Revisit the other shaped sounds when the key-up level is settled (issue 1721).
 
 ## Reproduce
 

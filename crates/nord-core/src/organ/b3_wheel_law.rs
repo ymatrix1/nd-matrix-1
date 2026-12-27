@@ -420,6 +420,7 @@ mod tests {
     #[test]
     fn the_real_update_file_yields_the_verified_levels() {
         let Some(law) = from_env().expect("the wheel law tables of the OS update file") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let db = |x: f32| 20.0 * x.log10();

@@ -18,7 +18,7 @@ const FX2_OUT: std::ops::Range<u32> = 0xB_00C8..0xB_00D0;
 #[test]
 fn the_descriptors_of_the_images_say_what_the_research_note_says() {
     let Some(dir) = std::env::var_os("NS4_LLE_DIR").map(PathBuf::from) else {
-        println!("SKIPPED: set NS4_LLE_DIR");
+        nord_testskip::skip("set NS4_LLE_DIR");
         return;
     };
     let read = |chip: &str| -> Option<Vec<Desc>> {
@@ -26,7 +26,7 @@ fn the_descriptors_of_the_images_say_what_the_research_note_says() {
         Some(parse(&l2))
     };
     let (Some(pno), Some(org), Some(fx)) = (read("PNO"), read("ORG"), read("FX")) else {
-        println!("SKIPPED: {} lacks a core1_l2.bin", dir.display());
+        nord_testskip::skip(format_args!("{} lacks a core1_l2.bin", dir.display()));
         return;
     };
     for (name, table) in [("PNO", &pno), ("ORG", &org), ("FX", &fx)] {

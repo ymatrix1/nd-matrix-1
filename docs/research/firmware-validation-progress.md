@@ -17,7 +17,7 @@ Status:
 
 | # | Census id | Programs | Status | Note |
 |---|---|---|---|---|
-| 1 | `fx.reverb.multi_bounds` | 325 | not decidable | what the chip reads past the flagged addresses is not decidable on the simulator ([D1243](../decisions/D1243-reverb-signed-bounds-opt-in.md)); also on hold at the owner's request (D1314b) |
+| 1 | `fx.reverb.multi_bounds` | 325 | checked here | the default matches: under the firmware words the bounds rule is inert (384 factory renders byte identical with the switch); no flip ([fx-rvbmulti-bounds](fx-rvbmulti-bounds.md)) |
 | 2 | `synth.envelope.attack` | 289 | checked here | the default matches; no flip ([synth-amp-env-lle](synth-amp-env-lle.md)) |
 | 3 | `piano.level_slew` | 272 | held | the owner listened on 2026-11-15 and preferred the default |
 | 4 | `piano.release` | 272 | open PR | #1760, piano release session |

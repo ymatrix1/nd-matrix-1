@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-24T11:55:00Z
-updated_at: 2026-12-26T20:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-lle1
 ---
 
@@ -28,3 +28,5 @@ Real time. Splitting the PNO core 1 window dependency.
 2026-12-26 sweep: left: all five criteria; [threaded-bus](../docs/research/threaded-bus.md) s6.2 has 4 vCPU runs only. Needs a host with 8 or more physical cores.
 
 2026-12-26: 1, 2, 4 and 8 threads timed on a 16-core host, both engines and both routings, with side-by-side processes and the node-time ceiling ([pc-bean-items](../docs/research/pc-bean-items.md) s4). Digests identical. The host was loaded, so the dedicated-host criterion and the verdict stay open.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Timing matrix and verdict need a dedicated, unloaded host with 8 or more physical cores (cloud container has 4).

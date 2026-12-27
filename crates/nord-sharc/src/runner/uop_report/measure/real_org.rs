@@ -17,7 +17,7 @@ mod tests {
     #[test]
     fn the_real_org_pass_is_exact_and_stores_on_no_translated_page_when_the_ranges_are_probed() {
         let Some(path) = std::env::var_os("NORD_SHARC_ORG_IMAGE") else {
-            eprintln!("skipped: NORD_SHARC_ORG_IMAGE is not set (local firmware image)");
+            nord_testskip::skip("NORD_SHARC_ORG_IMAGE is not set (local firmware image)");
             return;
         };
         let image = std::fs::read(path).unwrap();

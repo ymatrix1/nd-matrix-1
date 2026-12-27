@@ -89,7 +89,7 @@ fn the_unpacker_decodes_the_chain_stream_to_the_note() {
     // to 100 chunks = 3,207 frames gave max err 9.3e-10): with the first block header at the
     // read pointer the ring equals `ring_pcm` (the decoded stroke through the tail 1-pole).
     let Some((errs, ..)) = run(CHUNKS, true) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or images incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or images incomplete");
         return;
     };
     assert_eq!(errs.len(), CHUNKS);
@@ -103,7 +103,7 @@ fn the_read_pointer_starts_seven_words_into_the_first_slot() {
     // VERIFIED: the ARM word `DM(0x92413)` is `CHAIN_BLOCK_OFFSET`, `pc 0x1C07D6` adds it to the
     // buffer base `0x93FF7`, and the pointer is `0x93FFE` when the unpacker first runs.
     let Some((_, off, _)) = run(1, true) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or images incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or images incomplete");
         return;
     };
     assert_eq!(off, CHAIN_BLOCK_OFFSET);
@@ -114,7 +114,7 @@ fn the_stream_at_the_bare_start_word_is_not_decoded() {
     // Negative control (the s18 state): the same chain with the stream at the ARM's start word
     // lets the pointer land 7 words inside block 1; the first chunk is garbage 1e-3 high.
     let Some((errs, ..)) = run(1, false) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or images incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or images incomplete");
         return;
     };
     assert!(errs[0] > 1e-4, "first chunk error {:e}", errs[0]);

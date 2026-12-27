@@ -10,7 +10,7 @@ The chain runs at 48 kHz (D329). The Mod 2 stages rescale their delays and LFO i
 
 ## 2. Switch
 
-`FirmwareFx::mod2_fw_rate` (`--fx-mod2-fw-rate`, opt-in, only read with `mod2`) builds the stages for `F` and runs them behind the converter the amp already uses. Every word then runs as the firmware holds it. The stages at `F` are the ones their golden tests compare with the SHARC routines word for word.
+`FirmwareFx::mod2_fw_rate` (only read with `mod2`; opt-in when this note was written, default since D1467, `--legacy-mod2-fw-rate` opts out) builds the stages for `F` and runs them behind the converter the amp already uses. Every word then runs as the firmware holds it. The stages at `F` are the ones their golden tests compare with the SHARC routines word for word.
 
 ## 3. Measured
 
@@ -36,9 +36,9 @@ The test `fx::fw_mod2_rate::tests::at_48_khz_the_response_in_hertz_is_the_one_at
 ## Implications
 
 - 183 factory programs select a Mod 2 type ([fx-native-census](fx-native-census.md)). The error is largest near deep notches; for `VIBE` and `CHOR` at these points it stays under 0.6 dB.
-- The default is unchanged.
+- The default was unchanged by this note; D1467 made the switch the default later (`--legacy-mod2-fw-rate` opts out).
 
 ## Follow-ups
 
 1. A hardware recording of `PHAS 0` would show whether the notch sits where the switch puts it.
-2. Flip decision: the owner's, after listening; the added latency is the price.
+2. Flip decision: taken in D1467.

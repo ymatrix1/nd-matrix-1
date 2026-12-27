@@ -63,7 +63,7 @@ mod tests {
             std::path::PathBuf::from,
         );
         let Ok(mut file) = std::fs::File::open(&path) else {
-            eprintln!("skipped: factory backup not found");
+            nord_testskip::skip("factory backup not found");
             return;
         };
         let archive = nord_core::cbin::Ns4BackupArchive::parse(&mut file).expect("archive");
@@ -90,7 +90,7 @@ mod tests {
             std::path::PathBuf::from,
         );
         if !path.is_file() {
-            eprintln!("skipped: factory backup not found");
+            nord_testskip::skip("factory backup not found");
             return;
         }
         let archive = nord_core::cbin::Ns4BackupArchive::open(&path).unwrap();

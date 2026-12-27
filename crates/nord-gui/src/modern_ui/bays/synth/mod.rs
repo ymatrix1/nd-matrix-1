@@ -2,8 +2,11 @@
 
 mod arp;
 mod env_lfo;
+mod extern_row;
+mod filter_env;
 mod osc_filter;
 mod strip;
+mod voice_row;
 
 use super::{bay_card, header};
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget};
@@ -126,6 +129,8 @@ pub fn render_synth_bay(
                                 modern.synth_sub_tab = tab;
                             }
                         }
+                        ui.separator();
+                        extern_row::show(ui, state, modern, audio, sf);
                     });
 
                     let tab = match modern.synth_sub_tab {
@@ -134,6 +139,10 @@ pub fn render_synth_bay(
                         SynthSubTab::ArpGate => arp::show,
                     };
                     tab(ui, modern, audio, &mut v, sf, morph);
+                    if modern.synth_sub_tab == SynthSubTab::OscFilter {
+                        filter_env::show(ui, modern, audio, &mut v, sf, morph);
+                        voice_row::show(ui, modern, audio, &mut v, sf);
+                    }
                 });
             });
         });
@@ -143,6 +152,7 @@ pub fn render_synth_bay(
     } else {
         modern.synth_view[sf - 1] = v;
     }
+    super::layer_clipboard::run_pending(ui.ctx(), state, modern, audio);
 }
 
 #[cfg(test)]

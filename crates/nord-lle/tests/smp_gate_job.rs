@@ -130,7 +130,7 @@ fn channel_pressure_is_sent_with_one_data_byte() {
 #[test]
 fn a_select_opens_the_gate_the_job_closes_it_and_playing_does_not_reopen_it() {
     let Some((w, played)) = run() else {
-        println!("SKIPPED: NS4_LLE_DIR images not found");
+        nord_testskip::skip("NS4_LLE_DIR images not found");
         return;
     };
     println!("gate writes: {w:x?}; other SMP writes while playing: {played}");

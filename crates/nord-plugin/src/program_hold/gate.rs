@@ -108,7 +108,9 @@ impl ProgramHold {
         let table = self.moved.table.get().into_iter().flat_map(|t| t.iter());
         for (i, e) in table.enumerate() {
             let bit = e.group.bit();
-            let drives = self.held.load(Relaxed) & bit == 0 || e.moved.load(Relaxed);
+            let drives = self.held.load(Relaxed) & bit == 0
+                || e.moved.load(Relaxed)
+                || e.controller.load(Relaxed);
             if mask & bit != 0 && drives {
                 if let Some(w) = set.0.get_mut(i / 64) {
                     *w |= 1 << (i % 64);
@@ -126,7 +128,39 @@ impl ProgramHold {
         let Some(e) = self.entry(ptr) else {
             return true;
         };
-        self.held.load(Relaxed) & e.group.bit() == 0 || e.moved.load(Relaxed)
+        self.held.load(Relaxed) & e.group.bit() == 0
+            || e.moved.load(Relaxed)
+            || e.controller.load(Relaxed)
+    }
+
+    /// A bound controller drives `id` until [`Self::release_controllers`]. Unlike
+    /// [`Self::arm_param`] this is not an edit the project saves: the position is not saved, so
+    /// saving the parameter as moved would put its own value over the program's. Allocates
+    /// nothing.
+    pub fn arm_controller(&self, id: &str) {
+        let Some(e) = self
+            .moved
+            .table
+            .get()
+            .and_then(|t| t.iter().find(|e| e.id == id))
+        else {
+            return;
+        };
+        if self.held.load(Relaxed) & e.group.bit() == 0 {
+            return;
+        }
+        e.controller.store(true, Relaxed);
+        self.controller_armed.fetch_or(e.group.bit(), Relaxed);
+        self.controller_levels.fetch_or(e.level, Relaxed);
+    }
+
+    /// Drops what [`Self::arm_controller`] armed. Allocates nothing.
+    pub fn release_controllers(&self) {
+        for e in self.moved.table.get().into_iter().flat_map(|t| t.iter()) {
+            e.controller.store(false, Relaxed);
+        }
+        self.controller_armed.store(0, Relaxed);
+        self.controller_levels.store(0, Relaxed);
     }
 
     /// The editor wrote `id`: the host drives it from now on, even when the value equals the one

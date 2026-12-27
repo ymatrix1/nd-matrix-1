@@ -221,11 +221,13 @@ mod tests {
     fn pole_and_frame_rate_are_the_words_of_the_images() {
         // OS v1.66; runs only with the update file.
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let path = std::path::Path::new(&path);
         let (code, os) = crate::dsp_image::bank0_code_and_version(path).unwrap();
         if os != Some(166) {
+            nord_testskip::skip("NS4_WAVE_TABLES does not name the v1.66 update file");
             return;
         }
         // `b[10]` of the first voice pair, `DM(0x921B2)` of the SY image (image index 3). It is

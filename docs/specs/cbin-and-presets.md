@@ -56,6 +56,18 @@ Nord Sound Manager ships sound banks as **bundles**: one file holding programs p
 
 The GUI opens every extension above like a `.ns4b` (`nord-gui/src/file_picker.rs` `LIBRARY_EXTS`: file dialog, drag and drop, Settings window, command line) and lists entries by extension, so the folder names and the `<bundle>` root need no special case; `read_manifest` fails on `<bundle>` and the library shows no version line. A bundle added next to an open backup merges like a second backup (`library/banks.rs`). Tests: `library/bundle_tests.rs`, `file_picker.rs` `nord_bundles_open_as_libraries_and_single_files_do_not`.
 
+#### 2.4 Single files (drop and file dialog)
+
+`nord-gui/src/file_picker.rs` `LOOSE_EXTS` (`ns4p`, `ns4l`, `ns4y`, `ns4o`, `ns4n`, `ns4t`, `npno`, `sfz`, `nsmp4`) open without a library. A dropped file and a picked one take the same path (`modern_ui/drop.rs` `open_loose_file`); a CBIN file then goes by its header tag, not its extension (`library/loose_file.rs`).
+
+| Tag | Effect |
+|---|---|
+| `ns4p`, `ns4l` | Becomes the running program, named after the file. A `.ns4l` does not go into a Live slot. |
+| `ns4o`, `ns4n`, `ns4y` | Loads into its whole section (undoable); the other sections stay. |
+| `ns4t` | Validated (size, schema), nothing applied: no field is decoded (bean `ns4-fg13`). The app says that all system, pedal and MIDI settings are ignored. |
+
+Piano and sample names resolve against the open banks; a missing one raises `Piano not found` / `Sample not found`, as for a backup entry. A file that does not parse changes nothing and is reported by name. Tests: `library/loose_file_tests.rs`, `modern_ui/drop.rs`, `modern_ui/overlays/mod.rs`, `file_picker.rs`.
+
 ASSUMED: `.ns4pbundle` uses the same `Program/`, `Piano/` and `Samp Lib/` layout with `.ns4p` and `.nsmp4` entries (the Stage 4 bundles at hand are 0.7 to 1.3 GB and were not opened in this check); confirm by opening one in the GUI. Not supported: programs of other instruments (`.np4p`, `.nw2p`, `.ns3f`, ...) and Sample Library 3 (`.nsmp3`) entries, whose formats this project does not decode.
 
 ### Archive Directory Structure (Factory Restore RevK v1.66)
@@ -315,7 +327,7 @@ The `.nsmp4`/`nsmp` assets store the `NSMP` marker at offset `0x2C`, a 12-byte p
 Recognized chunks and layout:
 - `\0hdr`: instrument name at payload offset `10` (up to 32 bytes) and author at `74` (up to 32 bytes).
 - `\0map`: a 128-entry table of 10-byte records starting at offset `6`, a `u16 BE` zone record count at `0x524` and that many 16-byte records from `0x526` (`root_key`, `key_high`, `key_low`, `00 00 00 00 01`, `u32 BE` `stroke_id`, `00`, `vel_min`, `00`, `vel_max`). Stroke id `0` is a zone like any other. VERIFIED ([sample-pitch-census](../research/sample-pitch-census.md)). Version 21 also holds the Unison fields (`cbin/sample_unison.rs`): in the 10-byte record of key `k`, the neighbour keys `a, b, c, d` at `12 + 10 k`; at `0x510` three width bytes (percent, one per setting); at `0x51D` the centre gain of setting 3, `u24 BE`, `2^20` = 1.0. VERIFIED ([synth-sample-unison](../research/synth-sample-unison.md)).
-- `\0sty` (92 bytes in library 4.1, 108 in 4.2): the per-sample preset a normal load writes into the layer (`cbin/sample_style.rs`, `SampleStyle`): `+3` amp velocity setting `0..=3`, `+7` vibrato rate (`0` = none / the 5.5 Hz default, else raw = byte - 1, `2 + 6 raw / 127` Hz), `+79` Amp release knob (first of three values; in 108-byte records with `+95 == 1` the byte at `+98`). EMPIRICAL: fitted against the stored values of the 213 factory SAMPLES layers (velocity 178, vibrato 202, release 149 match; [sample-style-chunk](../research/sample-style-chunk.md)); the other bytes are not decoded (OQ77). `\0cat` (8 bytes) and `meta` (12 bytes) are skipped.
+- `\0sty` (92 bytes in library 4.1, 108 in 4.2): the per-sample preset a normal load writes into the layer (`cbin/sample_style.rs`, `SampleStyle`): `+3` amp velocity setting `0..=3`, `+7` vibrato rate (`0` = none / the 5.5 Hz default, else raw = byte - 1, `2 + 6 raw / 127` Hz), `+79` Amp release knob (first of three values; in 108-byte records with `+95 == 1` the byte at `+98`). EMPIRICAL: fitted against the stored values of the 213 factory SAMPLES layers (velocity 178, vibrato 202, release 149 match; [sample-style-chunk](../research/sample-style-chunk.md)); the other bytes are not decoded (OQ77). A 108-byte record with `+94 != 0` and `+95 == 1` also holds the special release of a String sample, three curves at `+96..+104` (`cbin/sample_string_release.rs`, **VERIFIED** run of the ARM loader, [sample-string-release](../research/sample-string-release.md)). `\0cat` (8 bytes) and `meta` (12 bytes) are skipped.
 - `\0stk`: 68-byte header (`stroke_id` at `+0x00`, `root_key` at `+0x05`, `u16 BE` `sample_rate` in Hz at `+0x06`, `channels` (`1`/`2`) at `+0x08`, `u32` flash-word boundaries `w1..w4` at `+0x12/+0x1B/+0x24/+0x2D`, one-shot flags at `+0x29..+0x2B`, gain dB at `+0x39`), zero-word padding to the first non-zero 32-bit BE frame header `w`, and variable-length fixed-LPC frames (`ns = w & 0x3FFF`, `order = (w >> 14) & 7`, `loop_mark = (w >> 18) & 1`, `nbits = ((w >> 19) & 0xF) + 1`, `fl = (w >> 23) & 1`) packing `wpc = (spc * nbits + 31) / 32` MSB-first `u32 BE` words per channel (word-interleaved L/R pairs for stereo). Sustained sounds (`payload[0x29..0x2B] == [0, 0]`) loop seamlessly across `[s3, total_frames]`. See [`cbin::sample`](../../crates/nord-core/src/cbin/sample.rs).
 
 ### 5.4 `.ns4b` Backup Archive Reader (`crates/nord-core/src/cbin/backup.rs`)

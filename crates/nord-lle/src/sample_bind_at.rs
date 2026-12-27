@@ -27,7 +27,7 @@ fn pitch_entry_for(key: u8, legacy: bool) -> u16 {
 /// Runs `inner`, calling [`bind_layer_samples`] once before tick number `at` (0 = before the first).
 pub struct BindAtArm {
     pub inner: Arm0,
-    sample: Vec<u8>,
+    sample: Option<Vec<u8>>,
     /// Files of single layers, over `sample` ([`LayerSamples`]).
     layer_samples: Vec<(usize, Vec<u8>)>,
     at: u64,
@@ -67,7 +67,7 @@ impl BindAtArm {
     pub fn new(inner: Arm0, sample: Vec<u8>, at: u64) -> Self {
         Self {
             inner,
-            sample,
+            sample: Some(sample),
             layer_samples: Vec::new(),
             at,
             ticks: 0,
@@ -77,6 +77,14 @@ impl BindAtArm {
             key: None,
             pitch_entry: false,
             sty: false,
+        }
+    }
+
+    /// No common sample: only the layers given [`BindAtArm::with_layer_sample`] are bound.
+    pub fn layers_only(inner: Arm0, at: u64) -> Self {
+        Self {
+            sample: None,
+            ..Self::new(inner, Vec::new(), at)
         }
     }
 
@@ -147,7 +155,7 @@ impl ArmHost for BindAtArm {
             let sty = self.sty;
             let machine = &mut self.inner.machine;
             let mut samples = LayerSamples {
-                default: Some(&self.sample),
+                default: self.sample.as_deref(),
                 ..LayerSamples::default()
             };
             for (layer, file) in &self.layer_samples {

@@ -213,6 +213,13 @@ impl BusNode for TierNode {
         }
     }
 
+    fn add_chain_stream(&mut self, base: u32, words: &[u32]) -> bool {
+        match &mut self.body {
+            Body::Pass(n) => n.add_chain_stream(base, words),
+            Body::Other(n) => n.add_chain_stream(base, words),
+        }
+    }
+
     fn load_ext(&mut self, base: u32, words: &[u32]) -> bool {
         match &mut self.body {
             Body::Pass(n) => n.load_ext(base, words),

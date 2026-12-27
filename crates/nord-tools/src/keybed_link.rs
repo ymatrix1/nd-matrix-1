@@ -206,6 +206,7 @@ mod tests {
             get("NS4_ARM_SRAM"),
             get("NS4_ARM_EEPROM"),
         ) else {
+            nord_testskip::skip("NS4_ARM_CODE / NS4_ARM_SRAM / NS4_ARM_EEPROM unset");
             return;
         };
         // the variables are set: unreadable images are an error, not a skip

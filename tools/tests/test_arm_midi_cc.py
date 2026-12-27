@@ -1,4 +1,4 @@
-from arm_midi_cc import Hit, merge, nrpn_bytes, scaled, signed, write_csv
+from arm_midi_cc import RULES, Hit, merge, nrpn_bytes, scaled, signed, write_csv
 
 
 def test_scaled_matches_the_thresholds_seen_on_the_firmware():
@@ -27,3 +27,8 @@ def test_rows_merge_without_duplicates_and_write_as_csv(tmp_path):
         "cc,13,0xb1 Edt_OrgCom_kLayerLevelOrgA",
         "nrpn,2:16,0x166 Edt_Org_kModel",
     ]
+
+
+def test_data_entry_rules_cover_both_orders():
+    order = [[c for c, _ in messages if c in (6, 38)] for _, messages, want in RULES if want]
+    assert order == [[38], [6]]

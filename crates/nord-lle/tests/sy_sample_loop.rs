@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use nord_core::cbin::sample::{decode_nsmp_stk_payload, parse_nsmp_chunks};
 use nord_core::lle_io::LleInput;
+use nord_core::synth::SynthSampleSound;
 use nord_lle::engine::{LleEngine, Precision};
 use nord_lle::golden::fw::{dir_from_env, FirmwareWorld};
 use nord_lle::golden::scenario::find;
@@ -193,7 +194,7 @@ fn images() -> Option<(PathBuf, Vec<u8>)> {
 #[test]
 fn the_voice_level_decays_by_the_latched_factor_once_per_control_pass() {
     let Some((dir, sample)) = images() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or images incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or images incomplete");
         return;
     };
     const DECAY: u16 = 1000;
@@ -217,7 +218,7 @@ fn the_voice_level_decays_by_the_latched_factor_once_per_control_pass() {
 #[test]
 fn the_ring_runs_over_the_loop_end_without_a_cross_fade() {
     let Some((dir, sample)) = images() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or images incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or images incomplete");
         return;
     };
     // no decay, the stroke's own loop
@@ -251,4 +252,44 @@ fn the_ring_runs_over_the_loop_end_without_a_cross_fade() {
         let diff = (frame - played).abs();
         assert!(diff < 1e-8, "frame {n}: {diff:e}");
     }
+}
+
+/// The ring holds a stroke at 1/64 of the engine's full scale. EMPIRICAL (this test, one stroke).
+const RING_SCALE: f32 = 64.0;
+
+/// The data the engine loops over (the default since D1769) is the data in the SY ring: the stroke
+/// after its tail filter, `[loop start, loop end)` again and again. The indexing is redone here and
+/// the engine does not run, so this checks the decoded sound and its loop points, not the reader.
+#[test]
+fn the_loop_the_engine_reads_is_the_one_in_the_sy_ring() {
+    let Some((dir, sample)) = images() else {
+        nord_testskip::skip("NS4_LLE_DIR not set or images incomplete");
+        return;
+    };
+    let sample = patched(&sample, 0, None);
+    let sound = SynthSampleSound::from_nsmp4_bytes(&sample).unwrap();
+    let zone = sound
+        .zones
+        .iter()
+        .find(|z| (z.key_low..=z.key_high).contains(&KEY))
+        .expect("zone");
+    let (ls, le) = (zone.loop_start.unwrap(), zone.loop_end.unwrap());
+    let pcm = zone.deemphasis.as_ref().map_or(&zone.pcm, |d| &d.0);
+    let dir = copy_dir(&dir, &sample, "native");
+    let turns = le + 3 * (le - ls);
+    let r = run(&dir, &sample, 400_000, turns);
+    std::fs::remove_dir_all(&dir).ok();
+
+    assert!(r.ring.len() >= turns, "{} frames", r.ring.len());
+    let mut worst = (0.0f32, 0.0f32);
+    for (n, &frame) in r.ring.iter().enumerate().take(turns) {
+        let from = if n < le { n } else { ls + (n - le) % (le - ls) };
+        let part = if n < le { &mut worst.0 } else { &mut worst.1 };
+        *part = part.max((frame * RING_SCALE - pcm[from]).abs());
+    }
+    eprintln!(
+        "native against ring, {} frames, loop {ls}..{le}: worst {:e} before the loop end, {:e} after",
+        turns, worst.0, worst.1
+    );
+    assert!(worst.0 < 1e-6 && worst.1 < 1e-6, "{worst:?}");
 }

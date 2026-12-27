@@ -383,11 +383,11 @@ mod tests {
         for (code_env, sram_env) in cases {
             let (Ok(code_p), Ok(sram_p)) = (std::env::var(code_env), std::env::var(sram_env))
             else {
-                eprintln!("SKIPPED: {code_env} / {sram_env} not set");
+                nord_testskip::skip(format_args!("{code_env} / {sram_env} not set"));
                 continue;
             };
             let (Ok(code), Ok(sram)) = (std::fs::read(&code_p), std::fs::read(&sram_p)) else {
-                eprintln!("SKIPPED: {code_p} or {sram_p} unreadable");
+                nord_testskip::skip(format_args!("{code_p} or {sram_p} unreadable"));
                 continue;
             };
             let mut m = Machine::new();

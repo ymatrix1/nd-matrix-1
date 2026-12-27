@@ -55,7 +55,7 @@ fn the_packed_slice_holds_the_frame_halfway_to_the_next_interrupt() {
     let image = std::env::var_os("NS4_LLE_DIR")
         .map(|d| std::path::PathBuf::from(d).join("SY/core1_sram.bin"));
     let Some(data) = image.and_then(|p| std::fs::read(p).ok()) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or without SY/core1_sram.bin");
+        nord_testskip::skip("NS4_LLE_DIR not set or without SY/core1_sram.bin");
         return;
     };
     // the two frames per interrupt shown below make one interrupt one pass

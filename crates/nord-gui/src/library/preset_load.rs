@@ -77,16 +77,30 @@ impl BackupLibraryState {
                 return;
             }
         };
-        let refs = self.resolve_refs(self.bank_of(entry), |a| preset.resolve_sounds(a));
-        self.notices.extend(missing_sounds(&preset, single, &refs));
-        panel.apply_section_preset(&preset, single);
+        let name = crate::panel::bay_program::catalog::display_name(entry);
+        self.apply_preset(&preset, single, self.bank_of(entry), &name, panel, audio);
+    }
+
+    /// Applies a decoded preset to the panel and the engine and schedules its sounds, taken
+    /// from the open banks (`owner` first).
+    pub(super) fn apply_preset(
+        &mut self,
+        preset: &SectionPreset,
+        single: Option<LayerId>,
+        owner: usize,
+        name: &str,
+        panel: &mut Stage4PanelState,
+        audio: &AudioHandle,
+    ) {
+        let refs = self.resolve_refs(owner, |a| preset.resolve_sounds(a));
+        self.notices.extend(missing_sounds(preset, single, &refs));
+        panel.apply_section_preset(preset, single);
         audio.send_command(AudioCommand::Program(ProgramEdit::LoadPreset {
             preset: Box::new(preset.clone()),
             single,
         }));
         panel.seal_preset_undo(audio.edit_count());
-        self.schedule_preset_sounds(&preset, single, &refs);
-        let name = crate::panel::bay_program::catalog::display_name(entry);
+        self.schedule_preset_sounds(preset, single, &refs);
         self.error_message = None;
         self.status_message = format!("Preset: {name}");
     }

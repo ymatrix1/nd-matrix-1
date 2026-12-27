@@ -83,6 +83,7 @@ mod tests {
     #[test]
     fn the_os_file_gives_the_engine_tables_on_the_global_curve() {
         let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let curves = super::super::fw_velocity_curves::VelocityCurves::from_file(path.as_ref())

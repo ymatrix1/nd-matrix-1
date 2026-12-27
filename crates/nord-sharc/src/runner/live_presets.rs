@@ -278,11 +278,11 @@ mod tests {
     fn org1_preset_returns_to_its_poll_loop_on_a_real_image() {
         use super::super::pass::{run_pass, PassConfig, PassEnd};
         let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
-            eprintln!("SKIPPED: NS4_LLE_DIR not set (ORG core 1 image)");
+            nord_testskip::skip("NS4_LLE_DIR not set (ORG core 1 image)");
             return;
         };
         let Ok(data) = std::fs::read(std::path::Path::new(&dir).join("ORG/core1_sram.bin")) else {
-            eprintln!("SKIPPED: {dir}/ORG/core1_sram.bin missing");
+            nord_testskip::skip(format_args!("{dir}/ORG/core1_sram.bin missing"));
             return;
         };
         let p = org1_preset();
@@ -324,7 +324,7 @@ mod tests {
     fn every_preset_boots_its_real_image_and_finishes_its_passes() {
         use super::super::pass_sched::{Engine, PassJob};
         let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
-            eprintln!("SKIPPED: NS4_LLE_DIR not set (firmware images)");
+            nord_testskip::skip("NS4_LLE_DIR not set (firmware images)");
             return;
         };
         for (name, file) in [
@@ -337,7 +337,7 @@ mod tests {
             ("smp", "SMP/core1_sram.bin"),
         ] {
             let Ok(data) = std::fs::read(std::path::Path::new(&dir).join(file)) else {
-                eprintln!("SKIPPED: {dir}/{file} missing");
+                nord_testskip::skip(format_args!("{dir}/{file} missing"));
                 continue;
             };
             let p = preset_named(name).unwrap();

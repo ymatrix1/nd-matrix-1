@@ -20,9 +20,10 @@ const FULL: u32 = 4;
 /// Long enough to show that nothing follows the two readings.
 const WATCH: u64 = 30_000;
 
+#[track_caller]
 fn boot() -> Option<Arm0> {
     let Some(dir) = dir_from_env() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return None;
     };
     let arm_dir = dir.join("arm");
@@ -118,7 +119,7 @@ fn a_midi_pedal_is_overwritten_by_the_reading_unless_the_arm_settles_first() {
 }
 
 /// The dropped note itself. Needs `arm/eeprom.bin` to hold a program whose synth layer plays note
-/// 60 with SUSTPED on (the factory program `Smooth Lead`); prints `SKIPPED` otherwise.
+/// 60 with SUSTPED on (the factory program `Smooth Lead`); reports a skip otherwise.
 #[test]
 fn a_held_synth_note_is_released_at_the_reading_only_without_the_settle() {
     let script = [
@@ -155,7 +156,7 @@ fn a_held_synth_note_is_released_at_the_reading_only_without_the_settle() {
         let mut out = Vec::new();
         levels(&mut arm, WATCH, &script, &mut out);
         if key_ticks(&out, 0x0B).is_empty() {
-            eprintln!("SKIPPED: arm/eeprom.bin has no synth voice for note 60");
+            nord_testskip::skip("arm/eeprom.bin has no synth voice for note 60");
             return;
         }
         let off = key_ticks(&out, 0x08);
@@ -172,7 +173,7 @@ fn a_held_synth_note_is_released_at_the_reading_only_without_the_settle() {
 #[test]
 fn the_golden_world_settles_a_scenario_with_the_pedal() {
     let Some(world) = dir_from_env().and_then(|d| FirmwareWorld::open(&d).ok()) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR without a firmware world");
+        nord_testskip::skip("NS4_LLE_DIR without a firmware world");
         return;
     };
     let scenario = find("pno-key").expect("scenario");

@@ -4,7 +4,7 @@ title: 'nord-manager: restore a saved .ns4b on the keyboard via Nord Sound Manag
 status: todo
 type: task
 created_at: 2026-12-05T11:45:40Z
-updated_at: 2026-12-05T11:45:40Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-ndmg
 ---
 
@@ -27,3 +27,5 @@ GUI work.
 (pending)
 
 2026-12-26 sweep: left: all four criteria; each needs a `nord-manager` output restored or imported with Nord Sound Manager on a real Stage 4. No result recorded; `docs/specs/library-manager.md` still tags sound folder and `meta.xml` as ASSUMED.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Restore and import nord-manager output with Nord Sound Manager on a real Stage 4.

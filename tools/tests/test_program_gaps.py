@@ -57,6 +57,7 @@ def synth(**kw):
         "legato": False,
         "glide": 0.0,
         "raw": {"smp_dynamic": 0, "filter_type": 0},
+        "pan": 0.0,
         "filter_on": False,
         "filter_drive": 0.0,
         "filter_env_amount": 0.0,
@@ -168,7 +169,7 @@ def test_silent_layers_are_not_counted():
 def test_organ_rules_use_the_layer_flags():
     rec = record("organ_b", organ={"percussion_on": True, "vibrato_on_b": True})
     found = keys(rec)
-    assert "organ.vox.key_order" in found and "organ.percussion.other_model" not in found
+    assert "organ.key_click" in found and "organ.percussion.other_model" not in found
     rec = record("organ_a", organ={"percussion_on": True, "drawbars_a_morph": [MOVED] * 9})
     assert "organ.drawbar_morph" in keys(rec)
 
@@ -183,23 +184,30 @@ def test_synth_stage_waves_drop_unison_and_others_keep_it():
     assert not program_gap_synth.stage(synth(osc_category=3, osc_wave=1))
 
 
-def test_unison_on_a_sample_layer_is_its_own_gap_closed_by_the_firmware_pitch():
+def test_unison_on_a_sample_layer_is_its_own_gap_closed_by_its_switch():
     sample = synth(osc_mode="Sample", unison=2)
     found = keys(record("synth_a", synth_a=sample))
     assert "synth.unison.sample" in found and "synth.unison.level" not in found
     assert "synth.unison.sample" not in keys(record("synth_a", synth_a=synth(osc_mode="Sample")))
     rule = next(r for r in program_gap_synth.SYNTH_RULES if r.key == "synth.unison.sample")
-    assert rule.optin == "sample_pitch_fw"
+    assert rule.optin == "sample_unison_fw"
 
 
-def test_sample_layers_ignore_glide_vibrato_and_legato():
+def test_a_mono_sample_layer_only_lacks_the_octave_slots():
+    # glide, vibrato, Legato and the pitch law are the firmware's by default
     s = synth(osc_mode="Sample", glide=3.0, legato=True, vibrato_mode=1)
-    assert {
-        "synth.glide.sample",
-        "synth.vibrato.sample",
-        "synth.legato.sample",
-        "synth.sample.pitch",
-    } <= keys(record("synth_a", synth_a=s))
+    found = keys(record("synth_a", synth_a=s))
+    assert "synth.slots.sample" in found
+    assert (
+        not {
+            "synth.glide.sample",
+            "synth.vibrato.sample",
+            "synth.legato.sample",
+            "synth.sample.pitch",
+        }
+        & found
+    )
+    assert "synth.slots.sample" not in keys(record("synth_a", synth_a=synth(osc_mode="Sample")))
 
 
 def test_fx_rules_follow_the_block_of_a_sounding_layer():
@@ -208,6 +216,7 @@ def test_fx_rules_follow_the_block_of_a_sounding_layer():
     assert {
         "fx.delay.line",
         "fx.delay.analog",
+        "fx.delay.ping_pong",
         "fx.amp.to_rotary",
     } <= found
     assert "fx.delay.line" not in keys(record("piano_a", synth_fx=block))
@@ -229,27 +238,24 @@ def test_borrowed_fx_rows_count_synth_blocks_only():
     assert not borrowed & keys(record("organ_a", organ={"fx": block}))
 
 
-def test_labels_and_opt_ins_match_what_main_ships():
-    rules = {rule.key: rule for area in pg.AREAS.values() for rule in area}
-    assert rules["synth.arp.walk"].optin.startswith("synth_arp_step_law")
-
-
-def test_arp_kb_sync_is_engine_logic():
-    arp = {"mode": 0, "direction": 0, "zigzag": False, "kb_sync": True, "range": 0}
-    s = synth(arp_enabled=True, arp=arp)
-    assert "synth.arp.walk" in keys(record("synth_a", synth_a=s))
+def test_arp_gate_mode_is_the_only_arp_row_left():
+    # The step law (default since D1668) covers Random, ZigZag, Poly and KB Sync.
+    for mode, kb_sync, expected in ((0, True, False), (1, False, False), (2, False, True)):
+        arp = {"mode": mode, "direction": 3, "zigzag": True, "kb_sync": kb_sync, "range": 0}
+        s = synth(arp_enabled=True, arp=arp)
+        assert ("synth.arp.walk" in keys(record("synth_a", synth_a=s))) is expected
 
 
 def test_analyze_ranks_by_programs_then_uses():
     recs = [
         record("synth_a", synth_a=synth(osc_mode="Fm")),
-        record("synth_a", "synth_b"),
+        record("synth_a", "synth_b", synth_a=synth(osc_mode="Sample")),
         record("piano_a"),
     ]
     out = pg.analyze(recs)
     rows = {r["key"]: r for r in out["rules"]}
     assert rows["synth.envelope.attack"]["programs"] == 2
-    assert rows["synth.envelope.attack"]["uses"] == 3
+    assert rows["synth.envelope.attack"]["uses"] == 2
     assert rows["synth.osc.fm"]["programs"] == 1
     counts = [(r["programs"], r["uses"]) for r in out["rules"]]
     assert counts == sorted(counts, key=lambda x: (-x[0], -x[1]))
@@ -280,8 +286,12 @@ def test_dyno_timbres_name_the_firmware_timbre_switch():
 def test_rules_for_behaviour_already_checked_against_the_firmware_are_gone():
     # Tune: D1304. SHAPE triangle word: synth-shape-saw.md s2. Gate hardness: the DSP edge is
     # fixed and no Range word reaches it (gate-float-consumer.md s3).
-    keys = {r.key for r in program_gap_synth.SYNTH_RULES}
-    assert keys.isdisjoint({"synth.tune", "synth.osc.shape_tri", "synth.arp.gate_hardness"})
+    rule_ids = {r.key for r in program_gap_synth.SYNTH_RULES}
+    assert rule_ids.isdisjoint({"synth.tune", "synth.osc.shape_tri", "synth.arp.gate_hardness"})
+    # Program clock sync (D1678a) and KB Hold (D1678) are applied by default.
+    assert rule_ids.isdisjoint({"synth.lfo.clock", "synth.lfo.shape", "synth.kb_hold"})
+    # The full machine does not scale the amp attack by velocity (synth-amp-env-lle.md).
+    assert "synth.envelope.attack" not in keys(record("synth_a"))
 
 
 def test_delay_feedback_lists_flam_only():
@@ -294,6 +304,8 @@ def test_no_rule_names_a_switch_that_is_on_by_default():
     # Flipped with D1314*, D1319, D1467, D1592 and D1594.
     on = {
         "compressor_response",
+        "reverb_ring_words",
+        "synth_arp_step_law",
         "delay_fb_chorus",
         "delay_fb_ens",
         "delay_fb_space",
@@ -322,9 +334,40 @@ def test_no_rule_names_a_switch_that_is_on_by_default():
         "synth_pure_waves",
         "synth_sustain_pedal",
         "synth_unison_weights",
+        "vox_key_queue",
         "synth_vibrato_law",
         "vox_vibrato_program",
     }
     for area in pg.AREAS.values():
         for rule in area:
             assert not on & set(rule.optin.replace(",", " ").split()), rule.key
+
+
+def test_performance_switches_are_read_per_layer():
+    rec = record("organ_a", "piano_a", "synth_a")
+    assert not {"organ.pstick", "piano.pstick", "synth.pstick", "synth.kb_hold"} & keys(rec)
+    rec["program"]["global"] |= {
+        "performance": {
+            "organ_pstick": True,
+            "piano_pstick": [True, False],
+            "synth_pstick": [True, True, True],
+            "synth_range_index": [1, 1, 1],
+            "kb_hold": True,
+            "synth_hold_layer": [False, True, True],
+        },
+        "global_fx": {"compressor": False, "delay": True, "reverb": False},
+    }
+    found = keys(rec)
+    assert {"organ.pstick", "piano.pstick", "fx.global_flags"} <= found
+    assert "synth.pstick" not in found
+    rec["program"]["global"]["performance"]["synth_range_index"][0] = 4
+    assert "synth.pstick" in keys(rec)
+
+
+def test_pan_drive_and_extra_voice_rules():
+    s = synth(pan=-4.0, filter_drive=3.0)
+    assert {"synth.layer_pan", "synth.filter.drive_off"} <= keys(record("synth_a", synth_a=s))
+    rec = record("piano_a", piano_a=piano(category="Electric", string_res=True))
+    assert {"piano.extra_voice", "piano.type_gating"} <= keys(rec)
+    rec["sounds"]["piano_a_class"] = 7
+    assert "piano.harpsichord_touch" in keys(rec) and "piano.extra_voice" not in keys(rec)

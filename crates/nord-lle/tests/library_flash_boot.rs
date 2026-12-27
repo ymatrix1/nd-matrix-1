@@ -29,14 +29,14 @@ const DISPATCH_PC: u32 = 0xC00A_0334;
 #[test]
 fn the_arm_boots_with_the_library_served_as_flash_and_the_counters_are_reported() {
     let Some(dir) = std::env::var_os("NS4_LLE_DIR") else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return;
     };
     // without `NS4_LLE_FLASH_IMAGE` the run is the zeros baseline (a blank flash behind both chips)
     let path = library_flash::path_from_env();
     let rd = |f: &str| std::fs::read(std::path::Path::new(&dir).join("arm").join(f)).ok();
     let (Some(code), Some(sram)) = (rd("bank0_CODE.bin"), rd("bank0_SRAM.bin")) else {
-        eprintln!("SKIPPED: images incomplete");
+        nord_testskip::skip("images incomplete");
         return;
     };
     let mut m = nord_arm::machine::Machine::new();

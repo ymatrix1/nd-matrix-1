@@ -210,6 +210,11 @@ impl Stage4App {
                 ports.select(nord_gui::modern_ui::menu_persist::midi_choice(choice));
             }
         }
+        if let Some(choice) = prefs.as_ref().and_then(|p| p.midi_output.as_ref()) {
+            if let Some(ports) = audio_handle.midi_out_ports() {
+                ports.select(nord_gui::modern_ui::menu_persist::midi_choice(choice));
+            }
+        }
         if let Some(prefs) = prefs {
             audio_handle.midi_learn().set_map(prefs.midi_map.clone());
             let saved_audio = nord_gui::modern_ui::persist::apply(&prefs, &mut modern);
@@ -427,6 +432,9 @@ impl eframe::App for Stage4App {
                     nord_gui::modern_ui::menu_persist::menu_snapshot(&self.state.program_ui.menu);
                 prefs.midi_map = self.audio_handle.midi_learn().map();
                 prefs.midi_input = self.audio_handle.midi_ports().and_then(|p| {
+                    nord_gui::modern_ui::menu_persist::stored_midi(&p.snapshot().choice)
+                });
+                prefs.midi_output = self.audio_handle.midi_out_ports().and_then(|p| {
                     nord_gui::modern_ui::menu_persist::stored_midi(&p.snapshot().choice)
                 });
                 let _ = nord_gui::modern_ui::shared_prefs::save_app_prefs(

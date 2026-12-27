@@ -13,7 +13,7 @@ use std::path::Path;
 #[test]
 fn the_images_wire_one_fx_bus_of_two_blocks_to_one_pno_block() {
     let Some(dir) = std::env::var_os("NS4_LLE_DIR") else {
-        eprintln!("SKIPPED: NS4_LLE_DIR is not set");
+        nord_testskip::skip("NS4_LLE_DIR is not set");
         return;
     };
     let plan = read_plan(Path::new(&dir)).expect("plan");

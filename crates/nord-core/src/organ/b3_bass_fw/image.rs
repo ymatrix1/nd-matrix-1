@@ -280,11 +280,14 @@ pub(in crate::organ) mod tests {
 
     /// The image of the user's OS update file named by `NS4_WAVE_TABLES`, or `None` with a note
     /// (tests that need the real routines skip by absence, never `#[ignore]`).
+    #[track_caller]
     pub(in crate::organ) fn real_image() -> Option<Arc<BassImage>> {
         match from_env() {
             Ok(Some(i)) => Some(i),
             Ok(None) => {
-                eprintln!("{WAVE_TABLES_ENV} unset: skipping a test that needs the OS update file");
+                nord_testskip::skip(format_args!(
+                    "{WAVE_TABLES_ENV} unset: needs the OS update file"
+                ));
                 None
             }
             Err(e) => panic!("{e}"),
@@ -292,6 +295,7 @@ pub(in crate::organ) mod tests {
     }
 
     /// `bank0_CODE` of the same file, for tests that read ARM literals; `None` without it.
+    #[track_caller]
     pub(in crate::organ) fn real_bank0() -> Option<Vec<u8>> {
         real_image()?;
         let path = std::env::var(WAVE_TABLES_ENV).unwrap();

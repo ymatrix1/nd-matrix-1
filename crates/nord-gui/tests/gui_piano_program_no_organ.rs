@@ -160,7 +160,7 @@ fn factory_piano_programs_have_zero_organ_energy() {
         std::path::PathBuf::from,
     );
     let Ok(arch) = Ns4BackupArchive::open(&path) else {
-        eprintln!("skipped: {} not present", path.display());
+        nord_testskip::skip(format_args!("{} not present", path.display()));
         return;
     };
     let mut r = BufReader::new(std::fs::File::open(&path).unwrap());

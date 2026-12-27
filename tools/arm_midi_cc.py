@@ -48,6 +48,22 @@ def scaled(value: int, lo: int, hi: int) -> int:
     return lo + value * (hi - lo + 1) // 128
 
 
+# Data entry rules, checked on waveform NRPN 3:3 (raw value): `(bytes, value written or None)`.
+RULES: tuple[tuple[str, tuple[tuple[int, int], ...], int | None], ...] = (
+    ("data MSB alone", ((99, 3), (98, 3), (6, 0)), None),
+    ("then the LSB", ((38, 9),), 9),
+    ("selection is used up", ((38, 11), (6, 0), (38, 13)), None),
+    ("LSB alone", ((99, 3), (98, 3), (38, 15)), None),
+    ("then the MSB", ((6, 0),), 15),
+)
+
+
+# Voice mode NRPN 3:16 values and the legato word `DM(0xE0024)` the DSP gets for each
+# (`synth-voice-mode.md`): Poly and Mono 0, Legato 1, so the order is Poly, Mono, Legato.
+LEGATO_DM = 0xE0024
+LEGATO_WORDS = ((64, 0), (127, 1), (0, 0))
+
+
 def signed(word: int) -> int:
     """A 32-bit cell word as a signed number."""
     return word - (1 << 32) if word & 0x80000000 else word
@@ -143,9 +159,24 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - booted fir
                     if h.value != scaled(value, lo, hi):
                         mismatched += 1
                         print(f"nrpn {msb}:{lsb}={value} {h.name}: {h.value}")
+    reset()
+    broken = 0
+    for label, messages, expected in RULES:
+        hits = send(b"".join(bytes([0xB0, c, v]) for c, v in messages))
+        got = next((h.value for h in hits if h.name == "Edt_Syn_kOscWave"), None)
+        if got != expected:
+            broken += 1
+        print(f"rule {label}: {got} (expected {expected})")
+    reset()
+    for value, expected in LEGATO_WORDS:
+        rig.send(nrpn_bytes(3, 16, value))
+        words = [m.word2 for _, m in rig.tick(8) if m.dm_word == LEGATO_DM]
+        got = words[-1] if words else None
+        broken += got != expected
+        print(f"voice mode {value}: legato word {got} (expected {expected})")
     write_csv(args.csv, rows)
     print(f"{len(rows)} controllers, scaling checked {checked}, mismatched {mismatched}")
-    return 0
+    return 1 if mismatched or broken else 0
 
 
 if __name__ == "__main__":  # pragma: no cover

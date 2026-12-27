@@ -109,7 +109,7 @@ fn a_piano_is_listed_by_its_type_word_or_by_the_npno_extension() {
     // the piano word or the name ends in `.npno`; with neither there is no call. The whole name
     // reaches the list entry at `[slot + 0x6428]`.
     let Some((mut m, _)) = run(Some(&untyped("Synth Piano.npno")), 0, 600) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR or eeprom-piano.bin missing");
+        nord_testskip::skip("NS4_LLE_DIR or eeprom-piano.bin missing");
         return;
     };
     let list_add = at(&m, LIST_ADD);
@@ -146,7 +146,7 @@ fn three_piano_select_detents_make_the_firmware_select_and_open_the_smp_gate() {
     // real piano, and no (page, position) pair reaches the SMP.
     let img = piano("Synth Piano.npno");
     let Some((m, with)) = run(Some(&img), 3, 1000) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR or eeprom-piano.bin missing");
+        nord_testskip::skip("NS4_LLE_DIR or eeprom-piano.bin missing");
         return;
     };
     assert_eq!(calls(&m, m.layout.sound_select), 1);
@@ -166,10 +166,11 @@ fn a_real_npno_header_is_ok_and_the_select_runs_without_the_load_op() {
     // called and no `0x9240A..` pair reaches the SMP. CORRECTION (ffs-mount s10): the earlier
     // "Piano is broken" here came from the 12 byte SMP stream head of `ffs_image`.
     let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
+        nord_testskip::skip("NS4_LLE_DIR unset");
         return;
     };
     let Ok(npno) = std::fs::read(format!("{dir}/arm/piano.npno")) else {
-        eprintln!("SKIPPED: arm/piano.npno missing");
+        nord_testskip::skip("arm/piano.npno missing");
         return;
     };
     let img = device_image(&npno[..100_000.min(npno.len())], "Real Piano.npno");
@@ -207,7 +208,7 @@ fn naming_the_file_after_the_programs_piano_does_not_make_the_firmware_load_it()
     // (if the assumption holds) a name mismatch is not what withholds the load (docs/research/ffs-mount.md s6).
     for name in ["Astoria Grand.npno", "Astoria Grand Stw O Lrg.npno"] {
         let Some((m, _)) = run(Some(&piano(name)), 3, 1000) else {
-            eprintln!("SKIPPED: NS4_LLE_DIR or eeprom-piano.bin missing");
+            nord_testskip::skip("NS4_LLE_DIR or eeprom-piano.bin missing");
             return;
         };
         assert_eq!(
@@ -231,7 +232,7 @@ fn the_selected_entry_is_the_list_index_and_the_load_op_stays_uncalled() {
     let files: Vec<Vec<u8>> = (1..=4).map(|i| piano(&format!("Piano {i}.npno"))).collect();
     let refs: Vec<&[u8]> = files.iter().map(Vec::as_slice).collect();
     let Some((m, _)) = run_files(&refs, 3, 1000) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR or eeprom-piano.bin missing");
+        nord_testskip::skip("NS4_LLE_DIR or eeprom-piano.bin missing");
         return;
     };
     let entries: Vec<u32> = m.call_captures[&m.layout.sound_select]
@@ -260,7 +261,7 @@ fn the_v1_68_address_table_matches_the_two_images() {
         Some(std::fs::read(path).expect("image"))
     };
     let (Some(old), Some(new)) = (read("166"), read("168")) else {
-        eprintln!("SKIPPED: NS4_ARM_CODE_166 and _168 not set");
+        nord_testskip::skip("NS4_ARM_CODE_166 and _168 not set");
         return;
     };
     let word =

@@ -26,13 +26,13 @@ pub const TAB_GRP_P: usize = 4;
 pub const TAB_GRP_S: usize = 5;
 
 /// FX slots (`0` Organ, `1..=2` Piano, `3..=5` Synth) whose rack power the tab's button drives.
-pub fn rack_slots(fx_focus: usize, piano_b: bool) -> std::ops::Range<usize> {
+pub fn rack_slots(fx_focus: usize, piano_b: bool, synth_layer: u8) -> std::ops::Range<usize> {
     match fx_focus {
         TAB_GLB => 0..6,
         TAB_GRP_P => 1..3,
         TAB_GRP_S => 3..6,
         f => {
-            let s = usize::from(modern_fx_slot(f, piano_b));
+            let s = usize::from(modern_fx_slot(f, piano_b, synth_layer));
             s..s + 1
         }
     }
@@ -282,7 +282,7 @@ mod tests {
     fn rack_slots_are_valid_chains() {
         for f in 0..8 {
             for b in [false, true] {
-                assert!(rack_slots(f, b).all(|s| s < crate::audio::FX_SLOTS));
+                assert!(rack_slots(f, b, 0).all(|s| s < crate::audio::FX_SLOTS));
             }
         }
     }

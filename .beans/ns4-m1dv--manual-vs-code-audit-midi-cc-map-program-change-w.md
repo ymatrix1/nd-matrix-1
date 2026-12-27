@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-19T12:00:00Z
-updated_at: 2026-12-19T12:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 ---
 
 ## Context
@@ -39,3 +39,5 @@ Split / routing, Synth / FX work and the Modern UI layer focus (other sessions).
 2026-12-26 sweep: left: items 9 and 10 (Modern UI has no Cancel revert, Store audition or Live Mode; it says Live Mode is not available, OQ66) and 11 (KBS Off / On and tempo range need hardware, OQ65).
 
 2026-12-26 (W20): 9 and 10 not done. Open PR #1427 changes `modern_ui/mod.rs` (the LIVE chip) and `state.rs`, so they were left alone. 9 also needs an answer to OQ66 (does Cancel restore the sound banks) and the plugin has no engine snapshot.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Wire the Modern UI LIVE chip and eight slots to the existing LiveSlots model per manual p.13 and p.44 (item 10). Full remainder: Items 9 and 10 (Modern UI Cancel/Store audition and Live Mode) and the hardware parts of 11. Correction: 'Open PR #1427 changes modern_ui' is false: #1427 was closed unmerged on 2026-12-26.

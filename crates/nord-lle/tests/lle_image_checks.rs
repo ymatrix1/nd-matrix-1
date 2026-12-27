@@ -10,6 +10,7 @@ use nord_lle::smp_refill::{parse_strokes, stroke_page};
 use nord_sharc::core::sdram::Sdram;
 use nord_sharc::runner::fx_run::{FxPeer, PeerLaw, FX2, PEER_COUNTER, SELF_COUNTER};
 use nord_sharc::runner::live_presets::{boot_core, preset_named};
+use nord_sharc::runner::live_sy::{REC_BASE, REC_STRIDE, STAGING_FIELD, STAGING_WORDS};
 use nord_sharc::runner::msg::{parse_msg_text, Msg};
 use nord_sharc::runner::pass::run_pass;
 use nord_sharc::runner::pass_sched::{Engine, PassJob};
@@ -24,19 +25,21 @@ const SYSTEM: std::ops::Range<u32> = 0x2000_0000..0x3200_0000;
 /// SY release mask (`dsp_return.rs` keeps it private).
 const RELEASE_MASK: u32 = 0x9219A;
 
+#[track_caller]
 fn dir(var: &str) -> Option<PathBuf> {
     let d = std::env::var_os(var).map(PathBuf::from);
     if d.is_none() {
-        eprintln!("skipped: {var} is not set (local files, never in git)");
+        nord_testskip::skip(format_args!("{var} is not set (local files, never in git)"));
     }
     d
 }
 
+#[track_caller]
 fn image(file: &str) -> Option<Vec<u8>> {
     let path = dir("NS4_LLE_DIR")?.join(file);
     let data = std::fs::read(&path).ok();
     if data.is_none() {
-        eprintln!("skipped: {} is not readable", path.display());
+        nord_testskip::skip(format_args!("{} is not readable", path.display()));
     }
     data
 }
@@ -47,10 +50,28 @@ fn job(data: &[u8], preset: &str, msgs: Vec<Msg>) -> PassJob {
     PassJob::from_preset(preset, core, &p, msgs, Engine::Interp)
 }
 
+/// Puts a header word the unpacker accepts into the staging buffer of voice `k`, once the prepare
+/// state has given it one. This test loads no sample flash, and on a buffer of zeros the unpacker
+/// never returns from the audio interrupt.
+///
+/// ASSUMED (D111): the word is control flow only, the former `STAGING_FILL` of the live model.
+fn feed_staging(j: &mut PassJob, k: u32) {
+    let base = j
+        .core
+        .dm_read(REC_BASE + REC_STRIDE * k + STAGING_FIELD)
+        .unwrap();
+    if base != 0 {
+        for w in 0..STAGING_WORDS {
+            j.core.dm_write(base + w, (14 << 19) | 0x40).unwrap();
+        }
+    }
+}
+
 /// `(idle, release)` bit of voice `k` after `passes` more passes.
 fn bits(j: &mut PassJob, next: &mut usize, pass: &mut u32, passes: u32, k: u32) -> (u32, u32) {
     for _ in 0..passes {
         j.before_pass(*pass, next).unwrap();
+        feed_staging(j, k);
         assert!(j.run_pass().1, "pass {pass}");
         *pass += 1;
     }
@@ -151,7 +172,7 @@ fn every_slot_runs_under_the_access_census() {
     let msgs = std::env::var_os("NS4_LLE_MSGS").map(PathBuf::from);
     for (_, _, chip, file, preset, name) in SLOTS {
         let Ok(data) = std::fs::read(root.join(chip).join(file)) else {
-            eprintln!("skipped: {name}");
+            nord_testskip::skip(format_args!("{name}"));
             continue;
         };
         let p = preset_named(preset).unwrap();

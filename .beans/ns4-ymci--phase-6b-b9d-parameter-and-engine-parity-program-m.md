@@ -4,7 +4,7 @@ title: 'Phase 6b B9d: parameter and engine parity - program, menus and Extern'
 status: in-progress
 type: task
 created_at: 2026-11-12T21:36:10Z
-updated_at: 2026-12-26T12:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-xc5n
 blocked_by:
     - ns4-xhbf
@@ -35,3 +35,5 @@ Part 2 (branch `feat/aux-pedals-extern`): `MidiEvent::PitchBend`; engine Aux KB 
 2026-12-26 sweep: left: Extern layer host params (bank, program, CC, send-on-load are listed as UI only in `menu_ui_only::UI_ONLY`) and a plugin MIDI output port (`MIDI_OUTPUT` is not set in `nord-plugin/src/lib.rs`). Echo Global To Extern and the Extern device filters now have host params (`midi_menu_params.rs`).
 
 2026-12-26 (W19): Extern layer host parameters (`midix_xon` .. `midix_sol`), menu and editor mapping with read-back, and the MIDI output encoder (`nord-plugin/src/midi/out.rs`) are in. Left: connect it in `nord-plugin/src/lib.rs` (`MIDI_OUTPUT = MidiConfig::MidiCCs`, `midi::send_midi_out` per segment in `process()`); not edited while open PR #1371 changes that file. Also `MultitimbralPerLayer` channels 4..6 call the Synth layers directly and skip Extern.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** The plugin sends the engine MIDI output since a4edf83c (2026-12-27). Full remainder: MultitimbralPerLayer channels 4..6 skip Extern, and the three criteria are not rechecked.

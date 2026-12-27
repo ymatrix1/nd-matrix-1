@@ -189,7 +189,7 @@ fn pump_chain(e: &Stage4Engine) -> &LayerFxChain {
 }
 
 #[test]
-fn cc87_presses_a_ped_pump_only_with_the_switch() {
+fn cc87_counts_one_press_per_rise_to_64() {
     let cc87 = |e: &mut Stage4Engine, value| {
         e.handle_midi(MidiEvent::ControlChange {
             channel: 0,
@@ -197,38 +197,94 @@ fn cc87_presses_a_ped_pump_only_with_the_switch() {
             value,
         })
     };
-    let mut plain = engine_with(&[], 11);
-    assert!(!pump_chain(&plain).pedal_pump());
-    cc87(&mut plain, 127);
-    assert_eq!(plain.pedals.pump_value(), 1.0);
+    let mut e = engine_with(&[], 11);
+    // the values of `tools/arm_pump_ped.py` and the counter the ARM holds after each
+    for (value, presses) in [
+        (63, 0),
+        (64, 1),
+        (127, 1),
+        (63, 1),
+        (100, 2),
+        (0, 2),
+        (1, 2),
+        (127, 3),
+    ] {
+        cc87(&mut e, value);
+        assert_eq!(pump_chain(&e).pump_restarts, presses, "cc87 {value}");
+    }
+}
 
-    let mut e = engine_with(&["--fx-pump-ped"], 11);
-    assert!(pump_chain(&e).pedal_pump());
-    assert_eq!(pump_chain(&e).mod1_ped_pos, 0.0);
-    cc87(&mut e, 127);
-    assert_eq!(pump_chain(&e).mod1_ped_pos, 1.0);
-    cc87(&mut e, 0);
-    assert_eq!(pump_chain(&e).mod1_ped_pos, 0.0);
-    // the LFO variation keeps running from its rate
-    assert!(!pump_chain(&engine_with(&["--fx-pump-ped"], 10)).pedal_pump());
+/// Lowest level of a loaded pump over 0.1 s, after it has run for `skip` samples.
+fn lowest(e: &mut Stage4Engine, skip: usize) -> f32 {
+    let fx = e
+        .fx_chains
+        .iter_mut()
+        .find(|c| c.pump_ped_unit)
+        .expect("the pump chain");
+    for _ in 0..skip {
+        fx.process_mod1_for_test(0.5, 0.5);
+    }
+    (0..4_800)
+        .map(|_| fx.process_mod1_for_test(0.5, 0.5)[0])
+        .fold(f32::MAX, f32::min)
 }
 
 #[test]
-fn a_ped_pump_ducks_on_the_press_and_not_without_it() {
-    let level = |e: &mut Stage4Engine| {
-        let fx = e
-            .fx_chains
-            .iter_mut()
-            .find(|c| c.pump_ped_unit)
-            .expect("the pump chain");
+fn a_press_restarts_the_firmware_routine_of_a_loaded_ped_pump() {
+    let mut e = engine_with(&[], 11);
+    assert!(!pump_chain(&e).pedal_pump(), "the firmware routine runs");
+    assert!(lowest(&mut e, 480_000) > 0.45, "held at its cap: no duck");
+    e.set_pump_pedal(1.0);
+    assert!(lowest(&mut e, 0) < 0.25, "the press ducks");
+    assert!(lowest(&mut e, 480_000) > 0.45, "one duck for a held pedal");
+    let mut off = engine_with(&["--legacy-pump-pedal"], 11);
+    lowest(&mut off, 480_000);
+    off.set_pump_pedal(1.0);
+    assert!(lowest(&mut off, 0) > 0.45, "opted out");
+}
+
+#[test]
+fn the_engine_pump_model_takes_the_pedal_without_the_firmware_routine() {
+    let mut e = engine_with(&["--legacy-pump"], 11);
+    assert!(pump_chain(&e).pedal_pump());
+    assert!(lowest(&mut e, 0) > 0.45, "no press, no duck");
+    e.set_pump_pedal(1.0);
+    assert!(lowest(&mut e, 0) < 0.25, "the press ducks");
+    // the LFO variation keeps running from its rate
+    assert!(!pump_chain(&engine_with(&["--legacy-pump"], 10)).pedal_pump());
+}
+
+/// Issue: Mod 1 set to Pump with PED on the panel (no program) never heard the pedal.
+#[test]
+fn a_panel_pump_ped_follows_the_pedal_unless_opted_out() {
+    let run = |flags: &[&str]| {
+        let args: Vec<String> = flags.iter().map(|f| f.to_string()).collect();
+        let mut e = Stage4Engine::new(48_000.0);
+        crate::render_opts::FirmwareOptions::from_args(&args)
+            .unwrap()
+            .apply_to(&mut e);
+        let fx = &mut e.fx_chains[2];
+        fx.mod1_type = crate::fx::Mod1Type::Pump;
+        fx.mod1_ped = true;
+        fx.mod1_amount = 1.0;
+        fx.mod1_rate_hz = 2.0;
+        fx.mod1_ped_pos = 0.0;
+        e.triple_pedal(TripleUnit::Tp2, TriplePedal::Left, 127); // Una Corda: not the pump
+        let fx = &mut e.fx_chains[2];
+        assert_eq!(fx.mod1_ped_pos, 0.0);
+        e.pedals
+            .triple
+            .set_func(TripleUnit::Tp2, TriplePedal::Middle, TripleFunc::Pump);
+        e.triple_pedal(TripleUnit::Tp2, TriplePedal::Middle, 127);
         (0..4_800)
-            .map(|_| fx.process_mod1_for_test(0.5, 0.5)[0])
+            .map(|_| e.fx_chains[2].process_mod1_for_test(0.5, 0.5)[0])
             .fold(f32::MAX, f32::min)
     };
-    let mut e = engine_with(&["--fx-pump-ped"], 11);
-    assert!(level(&mut e) > 0.49, "no press, no duck");
-    e.set_pump_pedal(1.0);
-    assert!(level(&mut e) < 0.25, "the press ducks");
+    assert!(
+        run(&["--legacy-pump-pedal"]) > 0.49,
+        "opted out: the pedal does not reach a panel pump"
+    );
+    assert!(run(&[]) < 0.25, "the press ducks");
 }
 
 #[test]
@@ -252,7 +308,8 @@ fn the_switches_work_when_set_after_the_program_load() {
     assert_eq!(wah_chain(&wah).mod1_ped_pos, 64.0 / 127.0);
 
     let mut pump = engine_with(&[], 11);
-    opts(&["--fx-pump-ped"]).apply_to(&mut pump);
+    // without the firmware routine the engine model takes the pedal
+    opts(&["--legacy-pump"]).apply_to(&mut pump);
     assert!(pump_chain(&pump).pedal_pump());
     pump.set_pump_pedal(1.0);
     assert_eq!(pump_chain(&pump).mod1_ped_pos, 1.0);

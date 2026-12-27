@@ -39,6 +39,7 @@ impl ModernUiState {
     /// Call before sending UNDO, with the handle's `edit_count`. Does nothing unless the preset
     /// load is still the last edit, which is the one UNDO (a single level) reverts.
     pub fn undo_preset_views(&mut self, state: &mut Stage4PanelState, edits: u32) {
+        self.undo_layer_views(state, edits);
         if !state.undo_preset_names(edits) {
             return;
         }

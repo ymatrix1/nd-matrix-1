@@ -129,6 +129,7 @@ mod tests {
     #[test]
     fn a_named_os_update_file_gives_the_boot_log_taps() {
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let code = crate::dsp_image::bank0_code(std::path::Path::new(path.trim())).unwrap();

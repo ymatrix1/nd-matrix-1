@@ -5,7 +5,7 @@
 //! (`Ns4BackupArchive::resolve_program_sounds`, `docs/specs/cbin-and-presets.md` section 4.1).
 
 use crate::error::ManagerError;
-use nord_core::cbin::{program_fingerprint, CbinFile, Ns4BackupArchive, ProgramDecoded};
+use nord_core::cbin::{program_fingerprint, CbinFile, Ns4BackupArchive};
 use std::fs::File;
 use std::io::{BufReader, Read, Seek};
 use std::path::{Path, PathBuf};
@@ -31,45 +31,7 @@ pub struct ProgramEntry {
     pub fingerprint: u32,
 }
 
-/// Name hashes of the pianos (`.npno`) and samples (`.nsmp4`) a program uses.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct SoundHashes {
-    pub pianos: Vec<u32>,
-    pub samples: Vec<u32>,
-}
-
-impl SoundHashes {
-    /// Piano layers A/B with a model hash, Synth layers A/B/C in Sample mode.
-    pub fn of(prog: &ProgramDecoded) -> Self {
-        let mut pianos: Vec<u32> = [prog.piano.layer_a.name_hash, prog.piano.layer_b.name_hash]
-            .into_iter()
-            .filter(|&h| h != 0)
-            .collect();
-        pianos.dedup();
-        let mut samples = Vec::new();
-        for l in [
-            &prog.synth.layer_a,
-            &prog.synth.layer_b,
-            &prog.synth.layer_c,
-        ] {
-            if l.osc_mode == nord_core::synth::SynthOscMode::Sample
-                && l.sample_id != 0
-                && !samples.contains(&l.sample_id)
-            {
-                samples.push(l.sample_id);
-            }
-        }
-        Self { pianos, samples }
-    }
-
-    /// Hashes of a raw `.ns4p` (empty when it does not decode).
-    pub fn of_bytes(bytes: &[u8]) -> Self {
-        CbinFile::parse(bytes)
-            .and_then(|f| ProgramDecoded::from_cbin_file(&f))
-            .map(|p| Self::of(&p))
-            .unwrap_or_default()
-    }
-}
+pub use nord_core::cbin::sound_report::SoundHashes;
 
 /// Where the archive bytes come from.
 #[derive(Debug, Clone)]
@@ -292,7 +254,7 @@ pub(crate) mod fixtures {
 
     /// A program at `(bank, loc)` using piano `piano` on layer A and sample `sample` on synth A.
     pub fn program(bank: u16, loc: u16, piano: Option<&str>, sample: Option<&str>) -> Vec<u8> {
-        let mut p = ProgramDecoded::default();
+        let mut p = nord_core::cbin::ProgramDecoded::default();
         if let Some(stem) = piano {
             p.piano.layer_a.name_hash = nord_name_hash(stem);
         }

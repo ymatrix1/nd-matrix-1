@@ -56,6 +56,7 @@ mod layer_init;
 mod live_slots;
 mod midi_dispatch;
 mod midi_menu;
+mod midi_nrpn;
 mod midi_out;
 pub use block::{FxJob, BLOCK_MAX};
 mod mix;
@@ -65,6 +66,7 @@ mod organ_trigger;
 mod output_routing;
 mod pedal_assign;
 mod pedal_jack;
+mod pedal_panel;
 mod pedals;
 mod preset_capture;
 mod preset_load;
@@ -121,10 +123,13 @@ mod tests_run_switches_survive;
 #[cfg(test)]
 mod tests_sample_layers;
 #[cfg(test)]
+mod tests_triple_pedal;
+#[cfg(test)]
 mod tests_wah_pedal;
 mod undo;
 mod undo_ops;
 mod vibrato_ctrl;
+mod voice_channels;
 mod voice_pool;
 mod volume_smooth;
 mod vox_vibrato;
@@ -277,6 +282,8 @@ pub struct Stage4Engine {
     clock_hold: clock_sync::ClockHold,
     /// Audio frames rendered, the age base of the synth voice pool (`voice_pool.rs`).
     synth_pool_frame: u64,
+    /// The last note of each firmware voice channel (`voice_channels.rs`).
+    synth_channels: voice_channels::Channels,
     program_gain: f32,
     /// Master volume gain as applied, smoothed toward the pedal / MIDI Volume value.
     volume_smoother: volume_smooth::VolumeSmoother,
@@ -456,6 +463,7 @@ impl Stage4Engine {
             clock_kbd_sync: 0,
             clock_hold: Default::default(),
             synth_pool_frame: 0,
+            synth_channels: voice_channels::NO_CHANNELS,
             program_gain: 1.0,
             volume_smoother: volume_smooth::VolumeSmoother::new(fs),
             synth_layer_law: true,

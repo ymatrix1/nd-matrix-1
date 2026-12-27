@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-26T06:00:00Z
-updated_at: 2026-12-26T06:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-4qrk
 ---
 
@@ -25,3 +25,5 @@ Reverting defaults, tuning constants.
 
 ## Summary of Changes
 `docs/research/flip-integration-check-2026-12-26.md`.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** PR #1595 merged on 2026-12-27 (D1595); rerun the integration check on current `main` (box 3). No rerun is recorded at `d6517707`.

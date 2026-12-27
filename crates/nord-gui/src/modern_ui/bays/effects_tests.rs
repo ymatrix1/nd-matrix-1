@@ -7,7 +7,7 @@ use crate::panel::Stage4PanelState;
 use egui::{Event, Modifiers, Pos2, Rect, Vec2};
 use nord_core::cbin::ProgramDecoded;
 use nord_core::engine::Stage4Engine;
-use nord_core::fx::{Mod2Type, ReverbModel};
+use nord_core::fx::{AmpCabinet, DelayFeedbackFx, DelayFilterMode, Mod2Type, ReverbModel};
 
 struct Bay {
     ctx: egui::Context,
@@ -202,4 +202,94 @@ fn nothing_is_editable_while_the_racks_are_off() {
     bay.turn("Mix", 0, 30.0);
     assert!(!bay.engine.fx_chains[0].delay_enabled);
     assert_eq!(bay.engine.fx_chains[0].delay_mix, mix);
+}
+
+#[test]
+fn the_shift_functions_reach_the_engine() {
+    let mut bay = Bay::new();
+    bay.click("Var 1");
+    bay.click("Var");
+    bay.click("Var 2");
+    bay.click("Var 3");
+    let c = &bay.engine.fx_chains[0];
+    assert!(c.mod1_variation && c.mod2_variation);
+    assert!(c.delay_fx_variation && c.amp_variation);
+}
+
+#[test]
+fn the_amp_unit_has_an_on_button_a_model_and_a_frequency_knob() {
+    let mut bay = Bay::new();
+    bay.click("EQ only");
+    bay.click("JC");
+    assert_eq!(bay.engine.fx_chains[0].amp_cabinet, AmpCabinet::Jc);
+    bay.click("AMP / EQ");
+    assert_eq!(bay.engine.fx_chains[0].amp_cabinet, AmpCabinet::Off);
+    let before = bay.engine.fx_chains[0].eq_mid_freq_hz;
+    bay.turn("Freq", 0, 20.0);
+    let after = bay.engine.fx_chains[0].eq_mid_freq_hz;
+    assert!(after > before, "{after} Hz after turning up from {before}");
+    assert!(
+        (0..128).any(|i| nord_core::fx::eq_freq_hz_from_norm(i as f32 / 127.0) == after),
+        "{after} is a step of the knob"
+    );
+}
+
+#[test]
+fn a_filter_model_turns_the_mid_knob_into_res() {
+    let mut bay = Bay::new();
+    bay.click("EQ only");
+    bay.click("LP 24");
+    bay.turn("Res", 0, 40.0);
+    assert_eq!(bay.engine.fx_chains[0].amp_cabinet, AmpCabinet::LpFilter);
+    assert!(bay.engine.fx_chains[0].eq_filter_res > 0.0);
+}
+
+#[test]
+fn delay_tempo_effect_filter_and_clock_reach_the_engine() {
+    let mut bay = Bay::new();
+    // the harness loses a drag that is the first gesture: click the current tab first
+    bay.click("Org");
+    bay.turn("Tempo", 0, 20.0);
+    let ms = bay.engine.fx_chains[0].delay_time_ms;
+    assert!(ms < 250.0, "a higher tempo is a shorter time, got {ms}");
+    assert!((0..128).any(|i| nord_core::fx::delay_time_ms_from_index(i) == ms));
+    bay.click("BYP");
+    bay.click("FLAM");
+    bay.click("Flt");
+    bay.click("HP");
+    bay.click("Clk");
+    bay.click("1/8");
+    let c = &bay.engine.fx_chains[0];
+    assert_eq!(c.delay_fx, DelayFeedbackFx::Flam);
+    assert_eq!(c.delay_filter, DelayFilterMode::Hp);
+    assert!(c.mod1_sync_beats.is_some(), "the first Clk box is Mod 1");
+}
+
+#[test]
+fn tap_set_takes_the_time_between_presses() {
+    let mut bay = Bay::new();
+    bay.click("Tap");
+    bay.click("Tap");
+    // `Bay::frame` advances half a second a frame and a click takes four frames
+    assert_eq!(bay.engine.fx_chains[0].delay_time_ms, 1500.0);
+}
+
+#[test]
+fn glob_shares_one_unit_from_the_edited_layer() {
+    let mut bay = Bay::new();
+    bay.click("Glob");
+    assert_eq!(bay.engine.fx_sharing.delay_global, Some(0));
+    assert_eq!(bay.engine.fx_sharing.comp_global, None);
+    bay.click("Glob");
+    assert_eq!(bay.engine.fx_sharing.delay_global, None);
+}
+
+#[test]
+fn a_second_press_on_syn_steps_to_the_next_synth_layer() {
+    let mut bay = Bay::new();
+    bay.click("Syn");
+    bay.click("Syn A");
+    bay.click("PP");
+    assert!(bay.engine.fx_chains[5].delay_ping_pong, "Synth B");
+    assert!(!bay.engine.fx_chains[4].delay_ping_pong);
 }

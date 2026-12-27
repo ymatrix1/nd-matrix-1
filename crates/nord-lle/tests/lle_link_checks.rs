@@ -20,7 +20,7 @@ const FRAME_VALUE: u32 = 0x3F80_0000;
 #[test]
 fn a_three_word_frame_lands_by_dma_without_an_interrupt() {
     let Some(root) = std::env::var_os("NS4_LLE_DIR").map(PathBuf::from) else {
-        eprintln!("skipped: NS4_LLE_DIR is not set (local files, never in git)");
+        nord_testskip::skip("NS4_LLE_DIR is not set (local files, never in git)");
         return;
     };
     let mut checked = 0;
@@ -32,7 +32,7 @@ fn a_three_word_frame_lands_by_dma_without_an_interrupt() {
             std::fs::read(root.join(chip).join(file)),
             std::fs::read(root.join(chip).join("core1_l2.bin")),
         ) else {
-            eprintln!("skipped: {name}");
+            nord_testskip::skip(format_args!("{name}"));
             continue;
         };
         let p = preset_named(preset_name).unwrap();

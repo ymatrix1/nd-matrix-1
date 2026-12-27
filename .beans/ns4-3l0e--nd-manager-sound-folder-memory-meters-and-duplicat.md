@@ -18,12 +18,14 @@ Plan the physical keyboard within its memory.
 - [ ] Review #3 core part (nord-core cbin/sound_folder.rs, sound_names.rs) separately from UI (not done: the fork was not readable from the session; written from the bean title instead)
 - [ ] Confirm memory unit (binary GB) against Nord Sound Manager
 - [ ] Decide pack banks I..Z against the modern_ui bank model
-- [ ] Port on top of the modern_ui, renumber decisions (fork used D277, main is past D281)
+- [x] Port on top of the modern_ui, renumber decisions (fork used D277, main is past D281)
 
 ## Out of Scope
 3D panel view (fork #5) and framed window / settings (fork #7): they overlap modern_ui.
 
 ## Summary of Changes
+
+2026-12-27: the sound folder view, memory meters and duplicate finder are in the Modern UI (Settings, Library, SOUND MEMORY; `docs/specs/library-manager.md` 7.4); the shared logic moved to `cbin/sound_report.rs`. No third-party fork was used or contacted. Left: the fork review box, the memory unit check in Nord Sound Manager and the pack bank decision.
 - Sound folder view, piano and sample memory meters, duplicate finder in `nord-manager`; core in `cbin/sound_{folder,memory,duplicates}.rs` (`docs/specs/library-manager.md` s7).
 - Memory units and pack banks stay ASSUMED (OQ101); the Factory Restore sizes rule out decimal gigabytes.
 - Ported to the manager window, not to `modern_ui`.

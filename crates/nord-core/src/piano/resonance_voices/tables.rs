@@ -155,7 +155,10 @@ mod tests {
     /// Runs only with an OS update file (`NS4_WAVE_TABLES`, local, never committed).
     #[test]
     fn the_os_image_holds_the_tables() {
-        let Ok(Some(t)) = from_env() else { return };
+        let Ok(Some(t)) = from_env() else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
+            return;
+        };
         assert_eq!(t.partials[0].semitones, 0);
         assert!(t.interval(-12).is_some_and(|(partial, _)| partial == 0));
     }

@@ -9,6 +9,8 @@ use nord_core::organ::RotarySpeed;
 pub struct Target {
     /// Host parameter id.
     pub id: &'static str,
+    /// Name in the list of bindings.
+    pub name: &'static str,
     /// What the control's own widget would send for a normalized position.
     pub command: fn(f32) -> AudioCommand,
     /// Moves the on-screen control to match.
@@ -24,9 +26,10 @@ fn speed(position: f32) -> RotarySpeed {
 }
 
 macro_rules! level {
-    ($id:literal, $command:ident, $field:ident) => {
+    ($id:literal, $name:literal, $command:ident, $field:ident) => {
         Target {
             id: $id,
+            name: $name,
             command: AudioCommand::$command,
             show: |state, v| state.$field = v,
         }
@@ -35,17 +38,58 @@ macro_rules! level {
 
 /// Every bindable control. The index is the number the compiled table carries.
 pub const TARGETS: &[Target] = &[
-    level!("master_level", SetMasterVolume, master_volume),
-    level!("organ_a_level", SetOrganLevel, organ_a_level),
-    level!("organ_b_level", SetOrganBLevel, organ_b_level),
-    level!("piano_a_level", SetPianoLevel, piano_a_level),
-    level!("piano_b_level", SetPianoBLevel, piano_b_level),
-    level!("synth_a_level", SetSynthLevel, synth_a_level),
-    level!("synth_b_level", SetSynthBLevel, synth_b_level),
-    level!("synth_c_level", SetSynthCLevel, synth_c_level),
-    level!("rotary_drive", SetRotaryDrive, rotary_drive),
+    level!(
+        "master_level",
+        "Master level",
+        SetMasterVolume,
+        master_volume
+    ),
+    level!(
+        "organ_a_level",
+        "Organ A level",
+        SetOrganLevel,
+        organ_a_level
+    ),
+    level!(
+        "organ_b_level",
+        "Organ B level",
+        SetOrganBLevel,
+        organ_b_level
+    ),
+    level!(
+        "piano_a_level",
+        "Piano A level",
+        SetPianoLevel,
+        piano_a_level
+    ),
+    level!(
+        "piano_b_level",
+        "Piano B level",
+        SetPianoBLevel,
+        piano_b_level
+    ),
+    level!(
+        "synth_a_level",
+        "Synth A level",
+        SetSynthLevel,
+        synth_a_level
+    ),
+    level!(
+        "synth_b_level",
+        "Synth B level",
+        SetSynthBLevel,
+        synth_b_level
+    ),
+    level!(
+        "synth_c_level",
+        "Synth C level",
+        SetSynthCLevel,
+        synth_c_level
+    ),
+    level!("rotary_drive", "Rotary drive", SetRotaryDrive, rotary_drive),
     Target {
         id: "rotary_speed_fast",
+        name: "Rotary speed",
         command: |v| AudioCommand::SetRotarySpeed(speed(v)),
         show: |state, v| state.rotary_speed = speed(v),
     },

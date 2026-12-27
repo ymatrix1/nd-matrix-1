@@ -13,6 +13,7 @@ import fx_model_mod2 as mm
 import fx_model_mod2_gen as gen
 import fx_models
 import fx_oracle as fo
+import testskip
 from fx_pe import M32
 
 LISTING = """\
@@ -84,8 +85,9 @@ def test_scenarios_are_deterministic_and_finite():
 
 def test_the_generated_model_is_current_when_the_listing_is_available():
     listing = Path("core2.txt")
-    if listing.exists():  # the listing is local-only (firmware)
-        assert lgen.render(listing) == lgen.OUT.read_text(encoding="utf-8")
+    if not listing.exists():  # the listing is local-only (firmware)
+        testskip.skip("local SHARC listing core2.txt not there")
+    assert lgen.render(listing) == lgen.OUT.read_text(encoding="utf-8")
 
 
 def test_the_rust_generator_output_covers_the_routines_and_is_syntax_valid_python_ast():

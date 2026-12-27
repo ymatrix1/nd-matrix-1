@@ -180,6 +180,10 @@ pub struct Stage4Params {
     #[persist = "library-state"]
     pub library_state: std::sync::Arc<crate::library_state::LibraryPersist>,
 
+    /// MIDI learn bindings, saved with the project (not a host parameter).
+    #[persist = "midi-learn"]
+    pub midi_learn: std::sync::Arc<crate::midi_learn::PluginLearn>,
+
     /// Editor window size, persisted with the plugin state (not a host parameter).
     #[persist = "editor-state"]
     pub editor_state: std::sync::Arc<nih_plug_egui::EguiState>,
@@ -265,6 +269,10 @@ pub struct Stage4Params {
 
     #[id = "organ_perc_third"]
     pub organ_perc_third: BoolParam,
+
+    /// Percussion buttons of Organ B (the ids above are Organ A's).
+    #[nested(group = "Organ B Percussion")]
+    pub organ_b_perc: crate::organ_b_perc_params::OrganBPercParams,
 
     #[id = "rotary_speed_fast"]
     pub rotary_speed_fast: BoolParam,
@@ -443,6 +451,7 @@ impl Default for Stage4Params {
             layer_fx_extra: crate::fx_extra_params::LayerFxExtraBank::default(),
             layer_fx_sharing: crate::fx_sharing_params::LayerFxSharingBank::default(),
             firmware: crate::firmware_params::FirmwareFlagParams::default(),
+            midi_learn: Default::default(),
             library_state: {
                 let hold_moved = hold.moved_handle();
                 let (hold, overrides) = (hold.armed_handle(), overrides.armed_handle());
@@ -554,6 +563,7 @@ impl Default for Stage4Params {
             organ_perc_soft: BoolParam::new("Percussion Soft", false),
             organ_perc_fast: BoolParam::new("Percussion Fast", true),
             organ_perc_third: BoolParam::new("Percussion 3rd", true),
+            organ_b_perc: Default::default(),
             rotary_speed_fast: BoolParam::new("Rotary Fast", false),
             rotary_drive: FloatParam::new(
                 "Rotary Drive",

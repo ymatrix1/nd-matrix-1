@@ -213,6 +213,7 @@ mod tests {
         let mut s = SynthLayer::new(48_000.0);
         s.osc_mode = SynthOscMode::Sample;
         assert!(s.sample_voice_steps().is_empty(), "no sound, no voice");
+        s.sample_pitch_fw = false; // an exact 1.0 step
         s.load_sample(Some(sound));
         assert!(s.sample_voice_steps().is_empty(), "no note yet");
         s.note_on(72, 100);
@@ -263,6 +264,8 @@ mod tests {
         let mut sound =
             SynthSampleSound::new_synthetic("Styled", 60, &[0.0; 64], 48_000.0, None, 0);
         sound.style = Some(SampleStyle {
+            eq: Default::default(),
+            string_release: None,
             amp_velocity,
             release_knob,
             vibrato_rate_raw,

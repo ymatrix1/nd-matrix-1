@@ -1,32 +1,12 @@
 //! Piano and sample memory of the backup a save would write.
 
-use super::text::megabytes;
 use super::{ManagerApp, ERROR};
 use crate::sounds;
 use eframe::egui::{self, RichText};
-use nord_core::cbin::{MemoryMeter, SoundKind};
+use nord_core::cbin::sound_report::meter_text;
 
 /// Width of one memory bar.
 const BAR_W: f32 = 420.0;
-
-/// Text inside a meter: used of capacity, what a save adds and what is left or missing.
-fn meter_text(m: &MemoryMeter) -> String {
-    let name = match m.kind {
-        SoundKind::Piano => "Piano",
-        SoundKind::Sample => "Sample",
-    };
-    let gb = |b: u64| b as f64 / f64::from(1 << 30);
-    let mut text = format!("{name} {:.2} of {:.0} GB", gb(m.total()), gb(m.capacity()));
-    if m.added > 0 {
-        text.push_str(&format!(" · +{}", megabytes(m.added)));
-    }
-    if m.over() > 0 {
-        text.push_str(&format!(" · {} over", megabytes(m.over())));
-    } else {
-        text.push_str(&format!(" · {} free", megabytes(m.free())));
-    }
-    text
-}
 
 impl ManagerApp {
     /// The two bars under the buttons, once a base backup is open.
@@ -67,16 +47,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_meter_says_what_is_free_or_over() {
-        let mut m = MemoryMeter::new(SoundKind::Piano);
-        m.used = 1 << 30;
-        assert_eq!(meter_text(&m), "Piano 1.00 of 2 GB · 1024.0 MB free");
-        let mut s = MemoryMeter::new(SoundKind::Sample);
-        s.used = 1 << 30;
-        s.added = 1 << 20;
-        assert_eq!(
-            meter_text(&s),
-            "Sample 1.00 of 1 GB · +1.0 MB · 1.0 MB over"
-        );
+    fn the_meters_draw_without_a_backup() {
+        let app = ManagerApp::new();
+        let ctx = egui::Context::default();
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| app.memory_meters(ui));
+        });
     }
 }

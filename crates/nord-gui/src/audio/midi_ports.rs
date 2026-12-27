@@ -111,6 +111,26 @@ impl MidiPortsWorker {
     }
 }
 
+/// The padded Rescan button of the MIDI port rows.
+pub(super) fn rescan_button(ui: &mut egui::Ui, hover: &str) -> egui::Response {
+    ui.add_sized(
+        [74.0, 24.0],
+        egui::Button::new(
+            egui::RichText::new("Rescan")
+                .size(10.5)
+                .color(crate::modern_ui::theme::TEXT_PRIMARY),
+        )
+        .fill(crate::modern_ui::theme::BG_SURFACE_2)
+        .stroke(egui::Stroke::new(
+            1.0_f32,
+            crate::modern_ui::theme::BORDER_STRONG,
+        ))
+        .corner_radius(egui::CornerRadius::same(5)),
+    )
+    .on_hover_cursor(egui::CursorIcon::PointingHand)
+    .on_hover_text(hover)
+}
+
 /// "MIDI input" control group: sleek `modern_select` dropdown, padded Rescan button, and status line.
 pub fn show(ui: &mut egui::Ui, ports: &MidiPorts) {
     let v = ports.snapshot();
@@ -159,25 +179,7 @@ pub fn show(ui: &mut egui::Ui, ports: &MidiPorts) {
             };
             ports.select(pick);
         }
-        if ui
-            .add_sized(
-                [74.0, 24.0],
-                egui::Button::new(
-                    egui::RichText::new("Rescan")
-                        .size(10.5)
-                        .color(crate::modern_ui::theme::TEXT_PRIMARY),
-                )
-                .fill(crate::modern_ui::theme::BG_SURFACE_2)
-                .stroke(egui::Stroke::new(
-                    1.0_f32,
-                    crate::modern_ui::theme::BORDER_STRONG,
-                ))
-                .corner_radius(egui::CornerRadius::same(5)),
-            )
-            .on_hover_cursor(egui::CursorIcon::PointingHand)
-            .on_hover_text("Look for MIDI keyboards plugged in after the start")
-            .clicked()
-        {
+        if rescan_button(ui, "Look for MIDI keyboards plugged in after the start").clicked() {
             ports.rescan();
         }
     });

@@ -88,15 +88,19 @@ pub trait BusNode: Send {
     }
     /// Gives an SY node an external memory image behind its external-port DMA chain: `words` as the
     /// logical sample flash words from `logical_start` on, in pages behind an identity page table
-    /// (`periph::epchain::load_pages`, ASSUMED table), the staging refill stand-in off and no PCM
-    /// feed (the chain delivers the packed stream to the unpacker). `false` when the node is not
-    /// an SY.
+    /// (`periph::epchain::load_pages`, ASSUMED table) and no PCM feed (the chain delivers the
+    /// packed stream to the unpacker). It replaces what was loaded before. `false` when the node
+    /// is not an SY.
     fn set_chain_stream(&mut self, _logical_start: u32, _words: &[u32]) -> bool {
+        false
+    }
+    /// [`BusNode::set_chain_stream`] that keeps what is loaded, for a further file.
+    fn add_chain_stream(&mut self, _logical_start: u32, _words: &[u32]) -> bool {
         false
     }
     /// Loads `words` into the external-port memory of an SY node at word address `base` (the bank 3
     /// window, `0x0C00_0000`, plus a physical page offset), leaving its page table to the ARM, and
-    /// switches the staging refill and PCM feeds off (the chain delivers the data). `false` when
+    /// switches the PCM feeds off (the chain delivers the data). `false` when
     /// the node is not an SY.
     fn load_ext(&mut self, _base: u32, _words: &[u32]) -> bool {
         false

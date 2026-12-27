@@ -29,15 +29,15 @@ const PAGE_STRIDE: u32 = 0x4000;
 #[test]
 fn the_chain_follows_the_arm_page_and_position_words_through_the_page_table() {
     let Some(dir) = dir_from_env() else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return;
     };
     let Ok(w) = FirmwareWorld::open(&dir) else {
-        eprintln!("SKIPPED: firmware world not complete");
+        nord_testskip::skip("firmware world not complete");
         return;
     };
     let Ok(sample) = std::fs::read(dir.join("arm/sample.nsmp4")) else {
-        eprintln!("SKIPPED: no sample.nsmp4");
+        nord_testskip::skip("no sample.nsmp4");
         return;
     };
     let sc = find("sy-key").unwrap();

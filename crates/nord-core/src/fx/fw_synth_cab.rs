@@ -211,6 +211,7 @@ pub(crate) mod tests {
     #[test]
     fn with_an_update_file_the_real_cabinets_keep_their_response_at_f() {
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let code = crate::dsp_image::bank0_code(Path::new(&path)).unwrap();

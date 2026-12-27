@@ -1,7 +1,7 @@
 ---
 title: SHARC SPORT audio DMA model and sharc-org --sc57x
 status: in-progress
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 type: task
 ---
 
@@ -27,3 +27,5 @@ Wire-clock pacing, DAI/SRU routing.
 The engine now moves audio between chips along the DMA descriptors (`nord_lle::fw_route`, opt-in `--fx-routing firmware`, D482, run on real images), by copying transmit halves at pass granularity. It does not use this SPORT DMA model (D364 follow-up), so the box stays open for that or for a decision that D482 replaces it.
 
 2026-12-26 sweep: left: the chip to chip wire over the SPORT DMA model (only `sharc-org` calls `sc57x_sport_clock`), or an owner decision that D482 replaces it.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Drive sc57x_sport_clock from the LLE engine for the chip to chip wire on real images and compare with the D482 pass copy. Full remainder: Chip to chip wire over the SPORT DMA model in the LLE, or an owner decision that D482 replaces it.

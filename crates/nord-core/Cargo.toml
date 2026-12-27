@@ -21,3 +21,6 @@ claxon = "0.4"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
+
+[dev-dependencies]
+nord-testskip = { path = "../nord-testskip" }

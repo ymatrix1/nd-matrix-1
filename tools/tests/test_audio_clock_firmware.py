@@ -20,6 +20,7 @@ import audio_clock as a  # noqa: E402
 import dsp_frame_rate as d  # noqa: E402
 import ns4_dsp_images as images  # noqa: E402
 import ns4_dsp_ldr as ldr  # noqa: E402
+import testskip  # noqa: E402
 
 SOURCE = (ROOT / "crates/nord-sharc/src/audio_clock.rs").read_text(encoding="utf-8")
 
@@ -36,7 +37,7 @@ def code() -> bytes:
     root = Path(os.environ.get("NS4_FW_DIR", ROOT / "target/fw_unpacked"))
     path = root / "bank0_CODE.bin"
     if not path.exists():
-        pytest.skip(f"{path} is not there (local firmware only)")
+        testskip.skip(f"{path} is not there (local firmware only)")
     return path.read_bytes()
 
 

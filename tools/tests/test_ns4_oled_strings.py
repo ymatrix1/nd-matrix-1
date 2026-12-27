@@ -7,6 +7,7 @@ from pathlib import Path
 
 import ns4_oled_strings as os_
 import pytest
+import testskip
 
 ROOT = Path(__file__).resolve().parents[2]
 NAME_RS = ROOT / "crates/nord-gui/src/panel/bay_program/name.rs"
@@ -147,7 +148,14 @@ def test_main_check_and_dump_on_a_synthetic_image(
 # --- local firmware (skipped without it) ---------------------------------------------------------
 
 
-def firmware() -> Path | None:
+def firmware_image() -> Path:
+    found = find_firmware()
+    if found is None:
+        testskip.skip("local bank0_CODE.bin not present (NS4_BANK0_CODE)")
+    return found
+
+
+def find_firmware() -> Path | None:
     candidates = [
         os.environ.get("NS4_BANK0_CODE", ""),
         str(ROOT / "target/fw_unpacked/bank0_CODE.bin"),
@@ -158,17 +166,13 @@ def firmware() -> Path | None:
     return None
 
 
-needs_fw = pytest.mark.skipif(firmware() is None, reason="local bank0_CODE.bin not present")
-
 # Lower-case enum tokens of the pedal / MIDI source lists (firmware `ctrl`, `swell`, ...) that our
 # menus keep in title case; the firmware copies live outside the menu string pool.
 CASE_ALLOWED = {"Aftertouch", "Ctrl", "Swell", "Sustain", "Sostenuto"}
 
 
-@needs_fw
 def test_program_category_table_matches_our_names() -> None:
-    fw = firmware()
-    assert fw is not None
+    fw = firmware_image()
     table = os_.pointer_table(fw.read_bytes(), 0x2BF3C8, 52)
     src = NAME_RS.read_text(encoding="utf-8")
 
@@ -180,10 +184,8 @@ def test_program_category_table_matches_our_names() -> None:
     assert rust_list("CATEGORIES") == table[0::2]
 
 
-@needs_fw
 def test_menu_surface_has_no_unexpected_case_or_missing_titles() -> None:
-    fw = firmware()
-    assert fw is not None
+    fw = firmware_image()
     pool = os_.Pool(os_.fw_strings(fw.read_bytes()))
     rows = os_.check(pool, os_.our_literals(ROOT))
     bad = [
@@ -194,10 +196,8 @@ def test_menu_surface_has_no_unexpected_case_or_missing_titles() -> None:
     assert bad == []
 
 
-@needs_fw
 def test_fixed_wording_is_in_the_firmware() -> None:
-    fw = firmware()
-    assert fw is not None
+    fw = firmware_image()
     pool = os_.Pool(os_.fw_strings(fw.read_bytes()))
     for text in (
         "OUTPUT OVERVIEW",
@@ -239,10 +239,8 @@ def test_message_table_lists_the_firmware_messages_of_the_bean() -> None:
     } <= texts
 
 
-@needs_fw
 def test_message_strings_are_in_the_firmware() -> None:
-    fw = firmware()
-    assert fw is not None
+    fw = firmware_image()
     data = fw.read_bytes()
     for text, off in fw_message_table():
         end = data.index(b"\0", off)
@@ -255,7 +253,6 @@ def test_message_strings_are_in_the_firmware() -> None:
         assert found in (text, f"%c {text}") or first_line == text, (text, hex(off), found)
 
 
-PARAM_HINT_RS = ROOT / "crates/nord-gui/src/panel/param_hint/table.rs"
 PANEL_MENU_TESTS_RS = ROOT / "crates/nord-panel/src/menus/tests.rs"
 PANEL_MIDI_RS = ROOT / "crates/nord-panel/src/menus/midi.rs"
 
@@ -268,32 +265,8 @@ def rust_list_after(path: Path, marker: str) -> list[str]:
     return re.findall(r'"([^"]*)"', body.group(1))
 
 
-@needs_fw
-def test_param_hint_offsets_and_rust_texts() -> None:
-    """The offsets the Rust doc comments cite hold those words, and they are the table's words."""
-    fw = firmware()
-    assert fw is not None
-    code = fw.read_bytes()
-    src = PARAM_HINT_RS.read_text(encoding="utf-8")
-    comments = " ".join(
-        line.strip().removeprefix("///").strip() for line in src.splitlines() if "///" in line
-    )
-    cited = re.findall(r"`([A-Z][A-Za-z ]+)` (0x2C[0-9A-F]{4})", comments)
-    assert len(cited) == 14
-    for word, offset in cited:
-        at = int(offset, 16)
-        assert code[at : at + len(word) + 1] == word.encode() + b"\0", (word, offset)
-    words = {word for word, _ in cited}
-    labels = set(re.findall(r'e\(\s*"[^"]+",\s*"([^"]+)"', src))
-    assert words - {"Filter", "Osc Pitch", "OscCtrl"} <= labels
-    hints = rust_list_after(PARAM_HINT_RS, "pub const LFO_DEST_HINT: [&str; 4] = ")
-    assert hints == ["Filter", "Osc Pitch", "OscCtrl", "Off"]
-
-
-@needs_fw
 def test_wording_the_rust_tests_pin_is_in_the_firmware() -> None:
-    fw = firmware()
-    assert fw is not None
+    fw = firmware_image()
     pool = os_.Pool(os_.fw_strings(fw.read_bytes()))
     titles = rust_list_after(PANEL_MENU_TESTS_RS, "for want in ")
     midi = PANEL_MIDI_RS.read_text(encoding="utf-8")
@@ -304,10 +277,8 @@ def test_wording_the_rust_tests_pin_is_in_the_firmware() -> None:
         assert text in pool.exact, text
 
 
-@needs_fw
 def test_memory_protected_glyph_is_the_argument_the_firmware_passes() -> None:
-    fw = firmware()
-    assert fw is not None
+    fw = firmware_image()
     code = fw.read_bytes()
     src = FW_MESSAGES_RS.read_text(encoding="utf-8")
     glyph = int(re.search(r"MEMORY_PROTECTED_GLYPH: u8 = (0x[0-9A-Fa-f]+);", src).group(1), 16)

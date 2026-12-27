@@ -236,9 +236,15 @@ fn a_wav_over_the_decoded_frame_cap_is_rejected_before_allocating() {
     assert!(err.contains("decoded size cap"), "{err}");
 }
 
+#[track_caller]
 fn salamander_sfz() -> Option<std::path::PathBuf> {
-    let dir = std::env::var("NS4_SALAMANDER_SFZ").ok()?;
-    Path::new(&dir).is_file().then(|| dir.into())
+    let file = std::env::var("NS4_SALAMANDER_SFZ")
+        .ok()
+        .filter(|p| Path::new(p).is_file());
+    if file.is_none() {
+        nord_testskip::skip("NS4_SALAMANDER_SFZ unset or not a file");
+    }
+    file.map(Into::into)
 }
 
 /// Loads a real Accurate Salamander SFZ (`NS4_SALAMANDER_SFZ=<file.sfz>`), WAV or FLAC.

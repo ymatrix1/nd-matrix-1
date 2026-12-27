@@ -22,7 +22,7 @@ fn a_synthetic_sample_is_mounted_and_known_to_the_sample_manager() {
     let image = sample_device_image(&synthetic_file(150_000, 9), "Synth Sample");
     let mut blocks = 0;
     let Some(mut m) = boot_with(|d| blocks = lay_out(d, SY, 3, SAMPLE_ID, &image)) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or incomplete");
+        nord_testskip::skip("NS4_LLE_DIR not set or incomplete");
         return;
     };
     let (device, dir) = dir_of(&mut m);

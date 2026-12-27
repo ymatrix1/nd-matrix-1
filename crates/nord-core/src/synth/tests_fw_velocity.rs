@@ -62,8 +62,9 @@ fn filter_envelope_depth_follows_the_key_byte_factor() {
     assert!(filter_factor(key_byte(40.0 / 127.0)) < 0.2);
 }
 
-/// `V` multiplies the voice behind the filter (`tools/synth_velocity_apply.py amp`): even a driven
-/// ladder gives the soft note as a scaled copy of the loud one.
+/// `V` multiplies the voice behind the filter (`tools/synth_velocity_apply.py amp`): even a
+/// saturating ladder gives the soft note as a scaled copy of the loud one. The Filter Drive stage
+/// (default since D1595) takes the velocity before its non-linearity, so it is off here.
 #[test]
 fn the_amp_gain_scales_the_voice_behind_a_saturating_ladder() {
     let render = |velocity: u8| {
@@ -73,6 +74,7 @@ fn the_amp_gain_scales_the_voice_behind_a_saturating_ladder() {
         s.resonance = 0.95;
         s.filter_env_vel_amount = 0.0;
         s.amp_velocity = 1.0;
+        s.fw_filter_drive = false;
         s.note_on(36, velocity);
         (0..4_800).map(|_| s.render_frame()[0]).collect::<Vec<_>>()
     };

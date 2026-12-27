@@ -152,7 +152,7 @@ fn layer_swap_leaves_the_run_options_in_place() {
     let mut e = Box::new(Stage4Engine::new(48_000.0));
     e.organ_a.legacy_b3 = true;
     e.piano_a.firmware_slew = true;
-    e.synth_a.sample_pitch_fw = true;
+    e.synth_a.sample_pitch_fw = false;
     e.organ_a.drawbars[0] = 3;
     e.piano_a.unison = 3;
     e.synth_a.cutoff_hz = 777.0;
@@ -168,7 +168,7 @@ fn layer_swap_leaves_the_run_options_in_place() {
     assert_eq!(e.synth_b.cutoff_hz, 777.0);
     assert!(e.organ_a.legacy_b3 && !e.organ_b.legacy_b3);
     assert!(e.piano_a.firmware_slew && !e.piano_b.firmware_slew);
-    assert!(e.synth_a.sample_pitch_fw && !e.synth_b.sample_pitch_fw);
+    assert!(!e.synth_a.sample_pitch_fw && e.synth_b.sample_pitch_fw);
 }
 
 /// Rotary mic and stop angle edits of the panel, and the plugin's crosstalk and detuned copies,

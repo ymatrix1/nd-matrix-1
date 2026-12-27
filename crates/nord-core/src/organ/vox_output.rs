@@ -283,6 +283,7 @@ mod tests {
     fn the_sections_are_the_image_words() {
         use crate::dsp_image::{self, ldr};
         let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let (code, _) = dsp_image::bank0_code_and_version(path.as_ref()).unwrap();

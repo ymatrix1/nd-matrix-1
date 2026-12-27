@@ -57,6 +57,7 @@ impl SynthLayer {
             return;
         }
         // Sample No Dyn: the zone and the level may see different velocities (`sample_dyn.rs`).
+        let key_velocity = velocity;
         let (velocity, zone_velocity) = if self.osc_mode == SynthOscMode::Sample {
             (
                 self.sample_dyn_velocity(velocity),
@@ -196,7 +197,7 @@ impl SynthLayer {
         // Glide, legato and vibrato follow the voice (`sample_follow.rs`); Mono and Legato start
         // on the octave slot of the pitch they start from.
         let sample_follow = if self.sample_pitch_fw {
-            let ladder = self.mono.then_some(sample_follow::Ladder {
+            let ladder = (self.mono && self.sample_slots_fw).then_some(sample_follow::Ladder {
                 key,
                 semis,
                 cents,
@@ -251,9 +252,17 @@ impl SynthLayer {
             sample_start,
         );
 
+        // The engine's channel for this note (`voice_channels.rs`), else the slot is the channel.
+        let channel = self.next_channel.take();
+        let at_channel = channel.map_or(idx, |c| c.channel);
+        let channel_phases = channel.and_then(|c| self.channel_phases(c));
+        if channel.is_some() {
+            self.channel_slot = Some(idx);
+        }
+
         if self.stage_unison {
             self.uni_stages[idx] = std::array::from_fn(|k| {
-                let mut state = self.new_stage_state(idx);
+                let mut state = self.new_stage_state(at_channel);
                 // Each lane and oscillator runs its own noise generator. VERIFIED (run): lane x
                 // starts at 3 and lane y at 4 (`DM(0xB2EF9 / 0xB2EFA)`); ASSUMED for the second
                 // oscillator (`synth-stage-unison.md`, "Noise stages").
@@ -280,9 +289,17 @@ impl SynthLayer {
         // With the OS update file the stage lanes keep the channel's phases instead
         // (`lane_phases.rs`), whatever `unison_sync` says.
         let mut lane_run = self.voices[idx].lane_run;
-        let uni_phase = match self.lane_start(idx) {
+        let start = match channel_phases {
+            Some(phases) => Some(phases),
+            None => self.lane_start(idx),
+        };
+        let uni_phase = match start {
             Some(phases) => {
-                lane_run.at = self.lane_clock;
+                lane_run.at = if channel.is_some() {
+                    self.age_frame
+                } else {
+                    self.lane_clock
+                };
                 phases
             }
             None => uni_phase,
@@ -312,14 +329,14 @@ impl SynthLayer {
             uni_phase,
             lane_run,
             uni_supersaw: [SUPERSAW_PHASE_INITS; 4],
-            phase: 0.0,
+            phase: channel_phases.map_or(0.0, |p| p[0]),
             mod_phase: 0.0,
             op3_phase: 0.0,
             mod_feedback_state: 0.0,
             fm_uni: Default::default(),
             mod_env: 1.0,
             supersaw_phases: SUPERSAW_PHASE_INITS,
-            stage: self.new_stage_state(idx),
+            stage: self.new_stage_state(at_channel),
             amp_env: 0.01,
             filter: self.voices[idx].filter,
             filter_right: self.voices[idx].filter_right,
@@ -332,11 +349,13 @@ impl SynthLayer {
             uni_sample_pos,
             loop_heads: Default::default(),
             sample_fade_in: self.sample_fade_in(sample_zone_idx),
+            string_release: self.string_release(note, octave),
             sample_step,
             sample_follow,
             sample_unison,
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
+            sample_eq: self.sample_voice_eq(i32::from(note) + 12 * i32::from(octave), key_velocity),
             fw_fm,
         };
     }

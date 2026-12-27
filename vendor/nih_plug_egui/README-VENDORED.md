@@ -21,3 +21,4 @@ Copy of `nih_plug_egui` from https://github.com/robbert-vdh/nih-plug (rev de4210
 13. `dpi.rs` + `editor.rs`: a VST3 view attached again without a new scale factor is found by the size of the host's window after a resize request, so closing the window can forget the factor without doubling that view's size (issue #994).
 14. `dpi.rs` + `editor.rs` + `lib.rs`: `use_host_scale_factor()`, called by the stand-alone app, keeps its `--dpi-scale` as it is on Windows.
 15. `editor.rs`: on Linux the GL config asks for no sRGB framebuffer (egui does not use one). Where GLX offers none (Xvfb with llvmpipe, seen with pluginval) baseview panicked and the panic in `IPlugView::attached` aborted the host.
+16. `lib.rs`: `EguiState::shown_size()` returns the window on screen, so the editor scales that and not a stored size larger than the screen (issue #1779).

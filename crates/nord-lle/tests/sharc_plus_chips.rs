@@ -60,7 +60,7 @@ const FX1_CLOCK_WORDS: &[(u32, u32)] = &[
 #[test]
 fn sharc_plus_changes_only_the_seci_return_cycle_on_the_real_images() {
     let Some(dir) = std::env::var_os("NS4_LLE_DIR").map(PathBuf::from) else {
-        eprintln!("skipped: NS4_LLE_DIR is not set (local firmware images, never in git)");
+        nord_testskip::skip("NS4_LLE_DIR is not set (local firmware images, never in git)");
         return;
     };
     // (image, preset, extra cycles per pass, data words that differ)
@@ -72,7 +72,7 @@ fn sharc_plus_changes_only_the_seci_return_cycle_on_the_real_images() {
         ("FX/core2_sram.bin", "fx2", 0, &[]),
     ] {
         let Ok(data) = std::fs::read(dir.join(file)) else {
-            eprintln!("skipped: {file} is not readable");
+            nord_testskip::skip(format_args!("{file} is not readable"));
             continue;
         };
         let (plain, plus) = (run(&data, preset, false), run(&data, preset, true));

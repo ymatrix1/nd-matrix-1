@@ -148,6 +148,7 @@ pub enum PickTarget {
     Firmware,
     PrimaryBank,
     MergeBank,
+    SoundFolder,
 }
 
 /// Complete state of the Modern VST UI shell (responsive layout, overlays, onboarding, presets).
@@ -193,6 +194,9 @@ pub struct ModernUiState {
     /// The B / C views before the last preset, for an Undo of it (`preset_undo.rs`).
     pub views_before_preset: Option<super::preset_undo::ViewsBefore>,
     pub piano_view_b: super::layer_views::PianoView,
+    /// The copied layer, and the layers before the last Paste or Swap (`layer_clipboard`).
+    pub layer_clip: Option<super::bays::layer_clipboard::LayerClipboard>,
+    pub layer_undo: Option<super::bays::layer_clipboard::LayerUndo>,
 
     // Synth Env / LFO / Arp extras
     /// Layer A's pattern; B and C keep theirs in `synth_view`.
@@ -215,6 +219,10 @@ pub struct ModernUiState {
     pub synth_kb_hold: bool,
     pub synth_vibrato_idx: usize,
     pub synth_priority_idx: usize,
+    /// Layer A filter envelope, velocity and KBD TRK.
+    pub synth_filter: super::synth_filter::SynthFilter,
+    /// Layer A voice mode, glide and unison.
+    pub synth_voice: super::synth_voice::SynthVoiceView,
 
     // Live menu item values for all 8 hardware Settings menus
 
@@ -277,6 +285,8 @@ pub struct ModernUiState {
     /// DAW plugin editor: those chords belong to the host (Ctrl+S saves the project) and used to
     /// pop the Save modal or the Preset Browser over the UI.
     pub app_shortcuts: bool,
+    /// SOUND MEMORY of the Library tab.
+    pub sound_library: super::overlays::SoundLibraryUi,
 }
 
 impl ModernUiState {
@@ -315,6 +325,8 @@ impl ModernUiState {
             organ_view_b: super::layer_views::OrganView::default(),
             views_before_preset: None,
             piano_view_b: super::layer_views::PianoView::default(),
+            layer_clip: None,
+            layer_undo: None,
             arp_pattern: Default::default(),
             arp_run: false,
             arp_mode: nord_core::synth_types::ArpMode::Up,
@@ -333,6 +345,8 @@ impl ModernUiState {
             synth_kb_hold: false,
             synth_vibrato_idx: 0,
             synth_priority_idx: 0,
+            synth_filter: Default::default(),
+            synth_voice: Default::default(),
             browser_open: false,
             browser_scope: BrowserScope::All,
             browser_query: String::new(),
@@ -366,6 +380,7 @@ impl ModernUiState {
             persist_paths: true,
             store: Default::default(),
             app_shortcuts: true,
+            sound_library: Default::default(),
         }
     }
 
@@ -377,6 +392,7 @@ impl ModernUiState {
         let kind = match target {
             PickTarget::Firmware => PickKind::OsUpdate,
             PickTarget::PrimaryBank | PickTarget::MergeBank => PickKind::BackupOrSound,
+            PickTarget::SoundFolder => PickKind::SoundFolder,
         };
         if let Some(pick) = PendingPick::open(kind) {
             self.pending_pick = Some((target, pick));

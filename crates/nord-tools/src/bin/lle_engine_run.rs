@@ -13,7 +13,7 @@
 //!                [--library FILE.npno [--library-entry N]] [--library-bind-after TICK] [--library-layer A|B]
 //!                [--library-second FILE.npno [--library-entry-second N] [--library-layer-second A|B]]
 //!                [--no-dsp-ready] [--trace-smp-voice] [--irq-tick-step N] [--trace-sy-store ADDR:LEN] [--sy-service-feed] [--boot-gpio-ready] [--boot-budget N]
-//!                [--sample FILE.nsmp4 [--sy-chain] [--sample-layer a|b|c=FILE]... [--sample-bind-after TICK]]
+//!                [--sample FILE.nsmp4 [--sy-pcm-feed] [--sample-layer a|b|c=FILE]... [--sample-bind-after TICK]]
 //!                [--dsp-message TICK:PATH:COMM:WORD:VALUE]... [--flow-comm]
 //!                [--fx-reverb off|0..=11] [--fx-routing assumed|firmware] [--smp-bus-tap] [--smp-gates TICK] [--fx-to-rotary] [--legacy-sy-two-isrs]
 //!   --fx-routing  `firmware` (D482, D1106) wires the tone chips to the FX cores as the images'
@@ -88,11 +88,13 @@
 //!            event (`boot.rs`); without them every program renders digital silence
 //!   --keep-boot-ports  opt-in (`NS4_LLE_BOOT_PORTS=1|true|yes`): capture real EMIFA DSP port
 //!            writes during `Arm0` boot recall without `--boot-log` (cannot combine with `--boot-log`)
-//!   --sample  binds one `.nsmp4` to every SAMPLE layer (A, B, C) of the recalled program and
-//!            feeds the SY rings with its strokes (`sample.rs`, the golden `sy-key` stand-in)
-//!   --sy-chain  with --sample: the SY reads the file from its flash through its external-port
-//!            chain and unpacks it itself (no PCM feed, no staging fill;
-//!            `docs/research/sy-chain-sample-file.md`)
+//!   --sample  binds one `.nsmp4` to every SAMPLE layer (A, B, C) of the recalled program
+//!            (`sample.rs`, the golden `sy-key` stand-in)
+//!   Without --sample, a program with SAMPLE layers takes their files from the user's sound
+//!            library (`NS4_LIBRARY`, `ns4 library set`), by the sample ids the booted ARM holds.
+//!   The SY reads the files from its flash through its external-port chain and unpacks them
+//!            itself (`docs/research/sy-chain-sample-file.md`)
+//!   --sy-pcm-feed  opt-out: the decoded stroke of each voice goes straight into its ring
 //!   --sample-layer  with --sample, the `.nsmp4` of one synth layer, repeatable
 //!   --sample-sty  with --sample, also sends the sample's `sty` DSP tables to ORG and PNO
 //!   a fault in any run exits non-zero; data bytes (note, velocity) must be 0..=127
@@ -199,17 +201,13 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     let t = Instant::now();
     // tier-capable chips only when a SHARC tier or the timing is asked for: the default run
     // builds exactly the chips it always did
-    let sample = a.sample.read()?;
-    let layer_samples = a.sample.read_layers()?;
+    let mut bound = a.sample.read()?;
     let (mut chips, handles) = if tiers.sharc != SharcTier::Interp || a.tier.telemetry.is_some() {
         let t = build_tiered_chips(&images, tiers.sharc)?;
         (t.chips, Some(t.handles))
     } else {
         (build_chips(&images)?, None)
     };
-    if let Some(smp) = &sample {
-        a.sample.attach(&mut chips, smp, &layer_samples)?;
-    }
     let names: Vec<String> = chips.iter().map(|c| c.name.clone()).collect();
     let _ = writeln!(
         out,
@@ -291,12 +289,27 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
                 arm.boot_insns,
                 arm.tick_insns
             );
-            let host: Box<dyn ArmHost> = match (&sample, a.input) {
-                (Some(smp), mode) => {
-                    let mut bound =
-                        BindAtArm::new(arm, smp.clone(), a.sample.tick()).with_irq_delay();
-                    for (layer, file) in layer_samples {
-                        bound = bound.with_layer_sample(layer, file);
+            if bound.is_none() {
+                let has_sy = names.iter().any(|n| n == "sy");
+                let (found, notes) = a.sample.for_program(
+                    &mut arm.machine,
+                    sample::user_library().as_deref(),
+                    has_sy,
+                )?;
+                for note in notes {
+                    let _ = writeln!(out, "{note}");
+                }
+                bound = found;
+            }
+            let host: Box<dyn ArmHost> = match (&bound, a.input) {
+                (Some(files), mode) => {
+                    let mut bound = match &files.default {
+                        Some(f) => BindAtArm::new(arm, f.clone(), a.sample.tick()),
+                        None => BindAtArm::layers_only(arm, a.sample.tick()),
+                    }
+                    .with_irq_delay();
+                    for (layer, file) in &files.layers {
+                        bound = bound.with_layer_sample(*layer, file.clone());
                     }
                     if a.sample.sty {
                         bound = bound.with_sty();
@@ -327,6 +340,9 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         ),
         (_, true) => Box::new(FakeArm::default()),
     };
+    if let Some(files) = &bound {
+        a.sample.attach(&mut chips, files)?;
+    }
     let arm: Box<dyn ArmHost> = if a.dsp_messages.is_empty() {
         arm
     } else {

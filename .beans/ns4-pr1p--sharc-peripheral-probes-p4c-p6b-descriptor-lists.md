@@ -22,3 +22,5 @@ SPI2 silicon behaviour, 21571 simulator (no peripheral model).
 Probes P4c and P6b, research note update, D372.
 
 2026-12-26 sweep: left: peek-port fetch timing is still not measured (model rule stays ASSUMED, `sharc-periph-probes-21573.md` P6b); needs silicon or an ARM trace.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Peek-port fetch timing needs silicon; the simulator could not measure it.

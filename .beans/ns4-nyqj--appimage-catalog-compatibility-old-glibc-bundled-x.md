@@ -4,7 +4,7 @@ title: 'AppImage catalog compatibility: old glibc, bundled xkbcommon, catalog fi
 status: in-progress
 type: task
 created_at: 2026-11-24T23:30:12Z
-updated_at: 2026-12-26T20:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-9wq1
 ---
 
@@ -33,3 +33,5 @@ See D248 in `docs/DECISIONS.md`: `tools/release_bundle_libs.py` (new), `tools/re
 2026-12-26 sweep: left: `/retest` on appimage.github.io PR 12432 (owner; that repository was not readable from this session) and a bare Ubuntu 22.04 Xvfb run (`release.yml` has no such step).
 
 2026-12-26: the published `nd-matrix-1-0.1.18-x86_64.AppImage` (SHA-256 checked against its release file) ran in a fresh `ubuntu:22.04` container (glibc 2.35) under Xvfb with `--appimage-extract-and-run` (no FUSE in the container). With `xvfb` and `xauth` (`--no-install-recommends`) it needed three more distro packages: `libasound2`, `libxcursor1`, `libxi6`. Then the window opened, drew the setup dialog and the keyboard (checked by framebuffer screenshot) and ran until the 30 s timeout with no panic; `--cli` also ran. Audio and MIDI reported that there is no device, as expected. The three libraries are not bundled: a desktop Ubuntu has them, a server or container image may not. Left: the owner's `/retest` (first acceptance box; a release with the fix exists).
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Owner comments /retest on appimage.github.io PR 12432.

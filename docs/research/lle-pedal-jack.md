@@ -38,7 +38,7 @@ NS4_LLE_SYNTH_TAP=1 NS4_LLE_KEYS="60:100:12000:16000" NS4_LLE_CC="64:127:14000,6
 awk '$2=="0xC1DCC"' OUT/pno-key_42000_pno2_posts.txt
 ```
 
-## 2. The synth tap never releases
+## 2. The synth tap never released (fixed 2026-12-27)
 
 This is a second, separate thing. The tap (`NS4_LLE_SYNTH_TAP`, `--synth-tap`) reads the voice stage records of PNO core 2, ahead of the amp envelope. Both rows use the command above with `--wav OUT`, no `NS4_LLE_CC`, and read `OUT/pno-key_42000.wav` in 100 ms RMS windows.
 
@@ -47,11 +47,11 @@ This is a second, separate thing. The tap (`NS4_LLE_SYNTH_TAP`, `--synth-tap`) r
 | `NS4_LLE_SYNTH_TAP=1`, `NS4_LLE_KEYS="60:100:12000:16000"` | stays about -34 dB after the key-off | EMPIRICAL |
 | `NS4_LLE_FW_ROUTING=1` instead of the tap, `NS4_LLE_KEYS="60:100:2000:9500"` | -39 dB held, falls to -92 dB | EMPIRICAL |
 
-The tap's reading point as the reason is **ASSUMED** from that contrast; the DSP code between the stage records and the amp was not traced. Nothing changed in the tap.
+The reason was the tap's reading point, ahead of the amp stage. The tap now reads the bus behind it and releases ([synth-voice-output-stage](synth-voice-output-stage.md) s3). The first row above is the old tap.
 
 ## Implications
 
-- Gate, release and pedal checks on the LLE must use the firmware routing (`NS4_LLE_FW_ROUTING=1`, `lle_engine_run --fx-routing firmware`), not the tap.
+- Gate and release checks on the LLE can use either the firmware routing or the tap; the tap has no layer level, pan or effects.
 - The rows of [synth-sustped](synth-sustped.md) s6 that avoided tick 20,190 stand.
 
 ## Follow-ups

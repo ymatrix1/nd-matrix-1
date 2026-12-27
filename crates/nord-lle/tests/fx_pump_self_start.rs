@@ -241,7 +241,7 @@ fn check(d: &Path, name: &str, empty_want: Table, served_want: Table) {
 #[test]
 fn the_arm_starts_its_pump_and_only_the_empty_pools_keep_the_stages_unwritten() {
     let Some(d) = dir("NS4_LLE_DIR") else {
-        println!("SKIPPED: NS4_LLE_DIR with the v1.66 images is not set");
+        nord_testskip::skip("NS4_LLE_DIR with the v1.66 images is not set");
         return;
     };
     check(&d, "B3 Old Forest", OLD_FOREST_EMPTY, OLD_FOREST_SERVED);
@@ -250,7 +250,7 @@ fn the_arm_starts_its_pump_and_only_the_empty_pools_keep_the_stages_unwritten() 
 #[test]
 fn a_vox_program_drives_the_pump_the_same_way() {
     let Some(d) = dir("NS4_LLE_VOX_DIR") else {
-        println!("SKIPPED: NS4_LLE_VOX_DIR with the Vintage Vox J3 images is not set");
+        nord_testskip::skip("NS4_LLE_VOX_DIR with the Vintage Vox J3 images is not set");
         return;
     };
     check(&d, "Vintage Vox J3", VOX_EMPTY, VOX_SERVED);

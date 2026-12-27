@@ -4,6 +4,7 @@
 use nord_core::midi::MidiEvent;
 use nord_core::render::TimedEvent;
 use nord_core::render_opts::FirmwareOptions;
+use nord_core::synth::PSpec;
 
 /// Controller messages sent before the notes: Mod Wheel (CC 1), the Control Pedal (CC 11) and
 /// channel aftertouch, each only when its value is given.
@@ -37,6 +38,18 @@ pub fn controller_events(
 /// `--no-arp-gate` turns the 2/3 gate (default since D168) off; `--legacy-arp` turns it off too.
 pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     let has = |name: &str| args.iter().any(|a| a == name);
+    // the engine's parser reads it: `off`, a table name or five numbers
+    if let Some(v) = args
+        .iter()
+        .position(|a| a == "--synth-p")
+        .and_then(|i| args.get(i + 1))
+    {
+        o.synth_p = if v.eq_ignore_ascii_case("off") {
+            None
+        } else {
+            PSpec::parse(v).ok().or(o.synth_p)
+        };
+    }
     if has("--legacy-output-limiter") {
         o.output_limiter = false;
     }
@@ -82,6 +95,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     if has("--synth-stage-unison") {
         o.synth_stage_unison = true;
+    }
+    if has("--synth-filter-2f") {
+        o.synth_filter_2f = true;
     }
     if has("--synth-drive-filter-off") {
         o.synth_drive_filter_off = true;
@@ -207,7 +223,7 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     o.apply_fx_flip_args(args);
     o.apply_flip_args(args);
     // the switches that opt out with a value; `check_args` has already refused a bad one
-    let [gain, envelope, vox, weights] = crate::sweep_args::ON_OFF_FLAGS.map(|name| {
+    let [gain, envelope, vox, weights, sample_eq] = crate::sweep_args::ON_OFF_FLAGS.map(|name| {
         args.windows(2)
             .find(|w| w[0] == name)
             .and_then(|w| nord_core::render_opts::parse_on_off(name, &w[1]).ok())
@@ -216,6 +232,7 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     o.b3_percussion_envelope = envelope.or(o.b3_percussion_envelope);
     o.vox_vibrato_program = vox.or(o.vox_vibrato_program);
     o.b3_percussion_weights = weights.or(o.b3_percussion_weights);
+    o.sample_voice_eq = sample_eq.or(o.sample_voice_eq);
     o.apply_ported_args(args);
     o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
     o.fx.compressor_limiter |= has("--fx-compressor-limiter");
@@ -722,5 +739,15 @@ mod tests {
         assert!(o.synth_fw_voice_pool);
         apply_legacy_flags(&mut o, &["--legacy-synth-voice-pool".to_string()]);
         assert!(!o.synth_fw_voice_pool);
+    }
+
+    #[test]
+    fn the_p_block_flag_reaches_the_options() {
+        let args = ["--synth-p", "oracle-rows"].map(String::from);
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &args);
+        assert_eq!(o.synth_p, PSpec::parse("oracle-rows").ok());
+        apply_legacy_flags(&mut o, &["--synth-p".to_string(), "off".to_string()]);
+        assert_eq!(o.synth_p, None);
     }
 }

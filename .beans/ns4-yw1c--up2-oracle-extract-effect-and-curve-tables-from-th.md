@@ -4,7 +4,7 @@ title: 'Tools: UP2 oracle effect and curve tables from the KSP script'
 status: in-progress
 type: task
 created_at: 2026-11-15T00:40:00Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 ---
 
 ## Context
@@ -29,3 +29,5 @@ Redistributing the tables as data files in the repo; running Kontakt.
 2026-12-23: D60 is superseded for the default by D163, so the knob positions of its clip no longer gate a default. Both open criteria stand.
 
 2026-12-26 sweep: left: the Kontakt rate to Hz mapping (needs a Kontakt measurement) and the D60 clip knob positions.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Kontakt rate to Hz measurement and the D60 clip knob positions.

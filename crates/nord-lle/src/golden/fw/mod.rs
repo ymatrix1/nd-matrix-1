@@ -23,8 +23,9 @@ use crate::load::{
     Images, SLOTS,
 };
 use crate::piano_bind_at::PianoBindAtArm;
+use crate::sample_bind::LayerSamples;
 use crate::sample_bind_at::{BindAtArm, IRQ_TICK_STEP};
-use crate::sample_pcm::{ring_pcm, stream_words};
+use crate::sample_pcm::stream_words;
 use crate::tier_chips::{build_tiered_chips, TieredChips};
 use crate::tiers::SharcTier;
 use nord_core::lle_io::LleEvent;
@@ -36,7 +37,6 @@ use nord_sharc::runner::live_presets::{boot_core, preset_named};
 use nord_sharc::runner::live_sy::SyModel;
 use nord_sharc::runner::lle_system::{tone_tap, FX_EVERY, FX_FRAMES};
 use nord_sharc::runner::pass_sched::{Engine, PassJob};
-use nord_sharc::runner::pcm_feed::PcmFeed;
 use nord_sharc::runner::sy_rate::{sy_isrs, SMP_ISRS_PER_PASS};
 use std::path::{Path, PathBuf};
 
@@ -69,8 +69,6 @@ pub fn chain_image(stream: &[u32]) -> Vec<u32> {
 /// Words the SY's read pointer starts into the first staging slot: `DM(0x92413)` = 7 from the ARM
 /// note-on messages (`tests/sy_unpacker.rs`, `golden-audio.md` s20).
 pub const CHAIN_BLOCK_OFFSET: u32 = 7;
-pub const RING_C0: f32 = f32::from_bits(0x3f12_8f5c);
-pub const RING_C1: f32 = f32::from_bits(0xbeda_e148);
 pub const SAMPLE_BIND_TICK: u64 = 200;
 /// Piano bind tick as bytes, for the fingerprint of a scenario with a piano.
 pub(super) const PIANO_TICK_BYTES: [u8; 8] = PIANO_BIND_TICK.to_le_bytes();
@@ -276,15 +274,19 @@ impl FirmwareWorld {
         crate::pedal_settle::settle(&mut arm, script.iter().map(|(_, e)| e))?;
         let mut chips: TieredChips = build_tiered_chips(&self.subset(sc), SharcTier::Interp)?;
         if let Some(sample) = self.sample_for(sc) {
-            let pcm = ring_pcm(sample, NOTE, 100, RING_C0, RING_C1)?;
-            let words = stream_words(sample, NOTE, 100)?;
-            for c in chips.chips.iter_mut().filter(|c| c.name == "sy") {
-                if chain_stream {
+            if chain_stream {
+                let words = stream_words(sample, NOTE, 100)?;
+                for c in chips.chips.iter_mut().filter(|c| c.name == "sy") {
                     c.node
                         .set_chain_stream(CHAIN_STREAM_START, &chain_image(&words));
-                } else {
-                    c.node.set_pcm_feeds(vec![PcmFeed::new(0, pcm.clone())]);
                 }
+            } else {
+                // the file as it lies on flash: the SY's chain reads what the ARM names
+                let samples = LayerSamples {
+                    default: Some(sample),
+                    ..LayerSamples::default()
+                };
+                crate::sy_flash::load(&mut chips.chips, &samples);
             }
         }
         if self.piano_for(sc).is_some() {
@@ -416,14 +418,17 @@ impl World for FirmwareWorld {
                             model = model.with_pace_after(at, n);
                         }
                     }
+                    let mut node = SyNode::new(name, core, model, vec![], 1);
                     if !p.smp {
                         if let Some(sample) = self.sample_for(sc) {
-                            let pcm = ring_pcm(sample, NOTE, 100, RING_C0, RING_C1)?;
-                            model.pcm_feeds.push(PcmFeed::new(0, pcm));
+                            let samples = LayerSamples {
+                                default: Some(sample),
+                                ..LayerSamples::default()
+                            };
+                            crate::sy_flash::load_node(&mut node, &samples);
                         }
                     }
-                    return Ok(Box::new(SyNode::new(name, core, model, vec![], 1))
-                        as Box<dyn BusNode + Send>);
+                    return Ok(Box::new(node) as Box<dyn BusNode + Send>);
                 }
                 let job = PassJob::from_preset(name, core, &p, vec![], Engine::Interp);
                 Ok(Box::new(match p.fx {

@@ -139,7 +139,7 @@ pub const VARIANTS: &[Variant] = &[
         "piano_harpsichord_touch",
         "piano",
         &["--firmware-piano-harpsichord-touch"],
-        "MIXED",
+        "VERIFIED",
     ),
     v(
         "piano_soft_release",
@@ -301,9 +301,9 @@ pub const VARIANTS: &[Variant] = &[
     ),
     v("measured_laws", "synth", &["--measured-laws"], "EMPIRICAL"),
     v(
-        "sample_pitch_fw",
+        "sample_unison_fw",
         "sample",
-        &["--sample-pitch", "fw"],
+        &["--sample-unison-fw"],
         "ASSUMED",
     ),
     v(
@@ -433,6 +433,7 @@ mod tests {
                     | "piano_stream_edges"
                     // piano release batch
                     | "piano_dyn_comp_law"
+                    | "piano_harpsichord_touch"
                     | "fx_compressor_limiter"
                     // piano and organ level set
                     | "pipe_velocity"

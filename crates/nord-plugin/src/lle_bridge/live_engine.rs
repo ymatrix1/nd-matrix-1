@@ -155,7 +155,7 @@ mod tests {
     #[test]
     fn the_real_engine_fills_blocks_and_reports_its_speed() {
         let Some(dir) = image_dir(std::env::var(DIR_ENV).ok().as_deref()) else {
-            eprintln!("skipped: {DIR_ENV} not set");
+            nord_testskip::skip(format_args!("{DIR_ENV} not set"));
             return;
         };
         let mut e = build(&dir, 48_000, None).unwrap();
@@ -209,7 +209,9 @@ mod tests {
             .filter(|d| d.join("arm/eeprom.bin").is_file());
         let library = std::env::var("NS4_FACTORY_BACKUP").map(PathBuf::from);
         let (Some(dir), Ok(library)) = (dir, library) else {
-            eprintln!("skipped: {DIR_ENV} (with arm/eeprom.bin) or NS4_FACTORY_BACKUP not set");
+            nord_testskip::skip(format_args!(
+                "{DIR_ENV} (with arm/eeprom.bin) or NS4_FACTORY_BACKUP not set"
+            ));
             return;
         };
         let source = StoreSource {

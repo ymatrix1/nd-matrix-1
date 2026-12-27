@@ -100,15 +100,16 @@ impl Stage4Params {
     /// everything else keeps the program's value.
     pub(crate) fn sync_levels(&self, engine: &mut Stage4Engine) {
         use crate::program_hold::{level_layer_bit, LEVEL_COMPRESSOR, LEVEL_MASTER};
-        let master_gain = self.master_level.value();
+        let learn = &self.midi_learn;
+        let master_gain = learn.value("master_level", &self.master_level);
         let levels = [
-            self.organ_a_level.value(),
-            self.organ_b_level.value(),
-            self.piano_a_level.value(),
-            self.piano_b_level.value(),
-            self.synth_a_level.value(),
-            self.synth_b_level.value(),
-            self.synth_c_level.value(),
+            learn.value("organ_a_level", &self.organ_a_level),
+            learn.value("organ_b_level", &self.organ_b_level),
+            learn.value("piano_a_level", &self.piano_a_level),
+            learn.value("piano_b_level", &self.piano_b_level),
+            learn.value("synth_a_level", &self.synth_a_level),
+            learn.value("synth_b_level", &self.synth_b_level),
+            learn.value("synth_c_level", &self.synth_c_level),
         ];
         let Some(moved) = self.program_hold.levels_moved() else {
             engine.master_bus.compressor_amount = self.master_compressor.value();
@@ -185,11 +186,15 @@ impl Stage4Params {
         g.with(&self.organ_perc_soft, |v| a.percussion_soft = v);
         g.with(&self.organ_perc_fast, |v| a.percussion_fast_decay = v);
         g.with(&self.organ_perc_third, |v| a.percussion_third_harmonic = v);
+        self.organ_b_perc.sync_gated(&mut engine.organ_b, g);
 
         let organs = [&mut engine.organ_a, &mut engine.organ_b];
         for (organ, shared) in organs.into_iter().zip(&self.shared.rotary) {
-            g.with(&self.rotary_speed_fast, |v| {
-                let speed = if v {
+            g.with(&self.rotary_speed_fast, |_| {
+                let speed = if self
+                    .midi_learn
+                    .value("rotary_speed_fast", &self.rotary_speed_fast)
+                {
                     RotarySpeed::Fast
                 } else {
                     RotarySpeed::Slow
@@ -198,7 +203,9 @@ impl Stage4Params {
                     organ.rotary_speed = speed;
                 }
             });
-            g.with(&self.rotary_drive, |v| organ.rotary_drive = v);
+            g.with(&self.rotary_drive, |_| {
+                organ.rotary_drive = self.midi_learn.value("rotary_drive", &self.rotary_drive);
+            });
         }
     }
 

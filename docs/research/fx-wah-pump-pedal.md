@@ -13,30 +13,32 @@
 | Program load | Not run. The engine's switch takes it to be a type select | ASSUMED |
 | Wah routine | Type 9 reads the position word `c[-16]`, the value of the rate id ([fx-mod-types](fx-mod-types.md) s7) | VERIFIED routine |
 | Engine before | A program load wrote the Control Pedal value, 0 when no pedal had moved | VERIFIED (code) |
-| Pump PED pedals | Triple Pedal Left or Middle, or the Foot Switch jack, set to Pump; CC 87 "Mod 1 Pump Pedal" (manual p.49, p.60) | ASSUMED for the ARM: not run |
+| Pump PED pedals | Triple Pedal Left or Middle, or the Foot Switch jack, set to Pump; CC 87 "Mod 1 Pump Pedal" (manual p.49, p.60) | VERIFIED for CC 87 (2026-12-27); the jacks are not emulated, ASSUMED |
+| CC 87 on the ARM | A value of 64 or more after one below increments `c[-0x15]` of a type 11 unit (the PUMP restart counter); 63 or less re-arms; nothing on release or hold; no write on a type 10 unit (LFO) | VERIFIED (`tools/arm_pump_ped.py`, units 0 and 3) |
 | Engine before | CC 87 was not handled and no chain read the pedal value | VERIFIED (code) |
-| What a press does | Type 11 caps the PUMP phase below full (`0x7F000000`) and the phase restarts when a counter changes: one duck per press fits that | ASSUMED |
+| What a press does | Type 11 caps the PUMP phase below full (`0x7F000000`); the counter change restarts it: one duck per press | VERIFIED (ARM counter, routine s7) |
 
 ## Engine
 
-| Switch (off by default) | Behaviour |
+| Switch | Behaviour (`--fx-wah-ped-rest` is off by default) |
 |---|---|
 | `--fx-wah-ped-rest` | A program or preset load puts a PED wah at the Rate knob, also after the pedal has moved; the next pedal movement wins |
-| `--fx-pump-ped` | A loaded type 11 is a PED unit: it ducks once per rising edge of the pump pedal, through the engine pump model (duck length from the stored rate) instead of the firmware stage |
+| `--legacy-pump-pedal` | Turns off the default ([D1792](../decisions/D1792-pump-pedal-reaches-a-ped-pump-by-default.md)): each press writes the restart counter of a loaded type 11 firmware stage; a panel Mod 1 Pump with PED ducks once per press through the engine model (duck shape ASSUMED) |
 
-CC 87 is now read with or without the switch; only a PED Pump uses it. Both work whether the switch is set before or after the program load, and a rate edit keeps the Pump PED unit. The switches are not in the census list: they need pedal events.
+CC 87 is read with or without the switches; only a PED Pump uses it. Both work whether the switch is set before or after the program load, and a rate edit keeps the Pump PED unit. Neither is in the census list: they need pedal events.
 
 ## Implications
 
-The Wah PED words are checked on the ARM, the load itself is not. The Pump PED switch has no committed check. The Wah switch stays off until a load is run. No factory program has Mod 1 on with type 9, so no factory render changes either way.
+The Wah PED words are checked on the ARM, the load itself is not. The Pump PED press is checked on the ARM and on by default. The Wah switch stays off until a load is run. No factory program has Mod 1 on with type 9, so no factory render changes either way.
 
 ## Follow-ups
 
 - ARM run of a program load on a type 9 program, then flip `--fx-wah-ped-rest`.
-- A committed check for CC 87 on type 11.
+- The pump jack path (no pedal board in the harness).
 
 ## Reproduce
 
 ```bash
 uv run --with unicorn python -I tools/arm_wah_ped.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/settled.snap
+uv run --with unicorn python -I tools/arm_pump_ped.py target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/settled.snap
 ```

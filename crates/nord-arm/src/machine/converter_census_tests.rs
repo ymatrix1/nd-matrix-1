@@ -50,6 +50,7 @@ fn the_boot_sets_no_converter_and_makes_mcasp1_a_tdm_slave() {
                 .map(|p| std::fs::read(&p).unwrap_or_else(|e| panic!("{name}={p:?}: {e}")))
         };
         let (Some(code), Some(sram)) = (read("NS4_ARM_CODE"), read("NS4_ARM_SRAM")) else {
+            nord_testskip::skip(format_args!("NS4_ARM_CODE_{v} / NS4_ARM_SRAM_{v} unset"));
             continue;
         };
         let mut m = Machine::new();

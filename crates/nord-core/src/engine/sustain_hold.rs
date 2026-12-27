@@ -440,7 +440,7 @@ mod tests {
         pedal(&mut e, 66, 127);
         key(&mut e, 60, false);
         assert!(gated(&e, 60));
-        crate::render_opts_pedal_hold::apply_pedal_hold(&mut e, false, false);
+        crate::render_opts_pedal_hold::apply_pedal_hold(&mut e, false, false, false);
         assert!(!gated(&e, 60), "no capture survives the switch");
     }
 

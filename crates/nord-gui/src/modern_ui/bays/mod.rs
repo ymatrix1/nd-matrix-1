@@ -2,9 +2,13 @@
 //! Organ (Amber), Piano (Sky), Synth (Violet with 3 sub-tabs), and Effects (Emerald).
 
 mod effects;
+mod effects_units;
 pub(super) mod header;
+pub mod layer_clipboard;
 mod layer_controls;
 mod organ;
+mod organ_leds;
+mod organ_rotary;
 mod piano;
 mod synth;
 
@@ -163,6 +167,8 @@ pub(super) fn apply_solo(
 
 #[cfg(test)]
 mod effects_tests;
+#[cfg(test)]
+mod organ_tests;
 #[cfg(test)]
 mod solo_tests;
 

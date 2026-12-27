@@ -1,13 +1,13 @@
 //! Organ engine bay (Amber): 9 harmonic drawbars, model selector, percussion, vibrato, rotary.
 
-use super::{bay_card, header, layer_controls, sub_panel, zone_and_flags_strip};
+use super::{
+    bay_card, header, layer_controls, organ_leds, organ_rotary, sub_panel, zone_and_flags_strip,
+};
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::modern_ui::layer_views::OrganView;
 use crate::modern_ui::state::{BrowserScope, ModernUiState};
 use crate::modern_ui::theme::{ACCENT_FX, ACCENT_ORGAN, TEXT_MUTED};
-use crate::modern_ui::widgets::{
-    arc_knob, chip_button, drawbar_slider, power_button, vertical_fader,
-};
+use crate::modern_ui::widgets::{chip_button, drawbar_slider, power_button, vertical_fader};
 use crate::modern_ui::zones::Section;
 use crate::panel::Stage4PanelState;
 use egui::Ui;
@@ -72,6 +72,9 @@ fn after_organ_init(state: &mut Stage4PanelState) {
     // `OrganLayer::new`
     state.rotary_drive = 0.2;
     state.organ_ui.close_mic = false;
+    state.organ_ui.rotary_organ = true;
+    state.organ_ui.rotary_stop_angle = 0;
+    state.organ_ui.rotary_angle_wide = true;
     state.organ_ui.perc_poly = false;
     state.organ_ui.drawbar_live = false;
 }
@@ -82,7 +85,6 @@ pub fn render_organ_bay(
     modern: &mut ModernUiState,
     audio: &AudioHandle,
 ) {
-    let morph = modern.morph_assign_source.is_some();
     let of = modern.kb.focus(Section::Organ);
     let mut ovs = [OrganView::from_state(state), modern.organ_view_b];
     bay_card(ui, ACCENT_ORGAN, |ui| {
@@ -157,11 +159,15 @@ pub fn render_organ_bay(
                                     state.organ_a_active,
                                 ));
                             }
-                            if vertical_fader(ui, &mut state.organ_a_level, ACCENT_ORGAN, 142.0) {
+                            let top = ui.cursor().min;
+                            let height = organ_leds::FADER.y;
+                            if vertical_fader(ui, &mut state.organ_a_level, ACCENT_ORGAN, height) {
                                 audio
                                     .send_command(AudioCommand::SetOrganLevel(state.organ_a_level));
                                 modern.dirty = true;
                             }
+                            let level = (state.organ_a_level, state.organ_a_active);
+                            organ_leds::layer_leds(ui, top, audio, modern, 0, level);
                         });
                         ui.vertical(|ui| {
                             if layer_controls(
@@ -178,12 +184,16 @@ pub fn render_organ_bay(
                                     state.organ_b_active,
                                 ));
                             }
-                            if vertical_fader(ui, &mut state.organ_b_level, ACCENT_ORGAN, 142.0) {
+                            let top = ui.cursor().min;
+                            let height = organ_leds::FADER.y;
+                            if vertical_fader(ui, &mut state.organ_b_level, ACCENT_ORGAN, height) {
                                 audio.send_command(AudioCommand::SetOrganBLevel(
                                     state.organ_b_level,
                                 ));
                                 modern.dirty = true;
                             }
+                            let level = (state.organ_b_level, state.organ_b_active);
+                            organ_leds::layer_leds(ui, top, audio, modern, 1, level);
                         });
                     });
                     let focus = modern.kb.focus(Section::Organ) as u8;
@@ -273,61 +283,7 @@ pub fn render_organ_bay(
                                 }
                             }
                         });
-                        ui.horizontal(|ui| {
-                            ui.label(
-                                egui::RichText::new("ROTARY")
-                                    .size(8.5)
-                                    .strong()
-                                    .color(TEXT_MUTED),
-                            );
-                            for (lbl, spd, stop) in [
-                                ("Slow", RotarySpeed::Slow, false),
-                                ("Fast", RotarySpeed::Fast, false),
-                                ("Stop", RotarySpeed::Slow, true),
-                            ] {
-                                let act = state.rotary_stop == stop
-                                    && (stop || state.rotary_speed == spd);
-                                if chip_button(ui, lbl, act, ACCENT_ORGAN).clicked() {
-                                    state.rotary_speed = spd;
-                                    state.rotary_stop = stop;
-                                    audio.send_command(AudioCommand::Organ(OrganEdit::Rotary {
-                                        fast: spd == RotarySpeed::Fast,
-                                        stop_mode: stop,
-                                    }));
-                                    modern.dirty = true;
-                                }
-                            }
-                            if chip_button(ui, "Close", state.organ_ui.close_mic, ACCENT_ORGAN)
-                                .clicked()
-                            {
-                                state.organ_ui.close_mic = !state.organ_ui.close_mic;
-                                audio.send_command(AudioCommand::Organ(OrganEdit::CloseMic(
-                                    state.organ_ui.close_mic,
-                                )));
-                            }
-                            ui.with_layout(
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    if arc_knob(
-                                        ui,
-                                        "Drive",
-                                        &mut state.rotary_drive,
-                                        0.0,
-                                        1.0,
-                                        0.25,
-                                        "%",
-                                        ACCENT_ORGAN,
-                                        24.0,
-                                        morph,
-                                    ) {
-                                        audio.send_command(AudioCommand::SetRotaryDrive(
-                                            state.rotary_drive,
-                                        ));
-                                        modern.dirty = true;
-                                    }
-                                },
-                            );
-                        });
+                        organ_rotary::rotary_row(ui, state, modern, audio);
                     });
 
                     // 9 Harmonic Drawbars
@@ -350,6 +306,16 @@ pub fn render_organ_bay(
                                             v.drawbars = state.organ_ui.live_bars;
                                         }
                                         state.organ_ui.drawbars_b = state.organ_ui.live_bars;
+                                        // SYNC has no host value: writing both presets
+                                        // reaches the plugin's drawbar parameters.
+                                        for layer in 0..2 {
+                                            audio.send_command(AudioCommand::Organ(
+                                                OrganEdit::Drawbars {
+                                                    layer,
+                                                    bars: state.organ_ui.live_bars,
+                                                },
+                                            ));
+                                        }
                                         modern.dirty = true;
                                     }
                                     if chip_button(
@@ -386,13 +352,21 @@ pub fn render_organ_bay(
                             ui.spacing_mut().item_spacing.x = gap;
                             let live = state.organ_ui.drawbar_live;
                             let mut changed = false;
+                            // The ladders show the stored preset as the engine plays it (Morph
+                            // included) and are dark in Drawbar Live (manual p.21).
+                            let telemetry = audio.telemetry().latest();
                             for (i, (foot, is_w)) in DRAWBAR_META.iter().enumerate() {
                                 let bar = if live {
                                     &mut state.organ_ui.live_bars[i]
                                 } else {
                                     &mut ovs[of].drawbars[i]
                                 };
-                                if drawbar_slider(ui, bar, foot, *is_w, 58.0) {
+                                let leds = if live {
+                                    0
+                                } else {
+                                    telemetry.drawbar(of == 1, i, *bar)
+                                };
+                                if drawbar_slider(ui, bar, foot, *is_w, 58.0, leds) {
                                     changed = true;
                                 }
                             }
@@ -528,6 +502,7 @@ pub fn render_organ_bay(
     });
     ovs[0].store(state);
     modern.organ_view_b = ovs[1];
+    super::layer_clipboard::run_pending(ui.ctx(), state, modern, audio);
 }
 
 #[cfg(test)]

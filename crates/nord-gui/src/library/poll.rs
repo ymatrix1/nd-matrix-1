@@ -588,6 +588,8 @@ mod tests {
             "S", 60, &[0.0; 8], 48_000.0, None, 0,
         );
         sound.style = Some(nord_core::cbin::SampleStyle {
+            eq: Default::default(),
+            string_release: None,
             amp_velocity: 1,
             release_knob: 23,
             vibrato_rate_raw: 43,

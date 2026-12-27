@@ -10,6 +10,7 @@ use super::index::ParamIndex;
 use super::notes::NoteSender;
 use super::readback::sync_panel_from_params;
 use super::sink::{pump, ParamSink};
+use super::window_scale::WindowFollow;
 use super::write::ParamWriter;
 use crate::loader::LoadSender;
 use crate::saved_sound::SavedSound;
@@ -63,6 +64,8 @@ pub struct EditorState {
     pub(super) followed: Option<std::path::PathBuf>,
     /// The library's `layout_rev` last written to the project.
     pub(super) recorded_rev: u32,
+    /// Makes the window follow a text size below 100 % (`window_scale.rs`).
+    window: WindowFollow,
     /// Restore count, saved sound and library layout the panel was last brought up to
     /// (`library_sync::show_saved_sound`).
     /// The last flag: the sound names on screen follow the saved sound.
@@ -143,6 +146,7 @@ impl EditorState {
             resized: false,
             followed: None,
             recorded_rev: 0,
+            window: Default::default(),
             shown_sound: None,
             stretch_dismissed: false,
             visuals_initialized: false,
@@ -257,7 +261,15 @@ pub fn draw_editor<W: ParamWriter>(
         ctx.request_repaint_after(std::time::Duration::from_millis(50));
     }
 
-    st.resized |= resize_handle(ctx, egui_state, ctx.screen_rect());
+    if st.window.frame(st.modern.ui_scale, egui_state) {
+        // Stored at once: no input may follow before the window closes.
+        st.resized = true;
+        super::prefs::write_changes(st, egui_state);
+    }
+    if resize_handle(ctx, egui_state, ctx.screen_rect()) {
+        st.window.dragged();
+        st.resized = true;
+    }
     super::prefs::save(st, ctx, egui_state);
 
     let mut sink = ParamSink::new(writer, &st.notes).with_loads(&st.loads);
@@ -340,6 +352,25 @@ mod tests {
             missing.error_message.is_some(),
             "a missing library is reported"
         );
+    }
+
+    #[test]
+    fn making_the_ui_smaller_asks_for_a_smaller_window() {
+        let (_params, mut st, _rx) = state();
+        let ctx = Context::default();
+        let egui_state = EguiState::from_size(1280, 820);
+        let frame = |st: &mut EditorState| {
+            let _ = ctx.run(Default::default(), |ctx| {
+                draw_editor(ctx, &egui_state, st, Recorder::default());
+            });
+            egui_state.requested_size()
+        };
+        st.modern.ui_scale = 1.0;
+        assert_eq!(frame(&mut st), None, "opening changes no size");
+        st.modern.ui_scale = 1.16;
+        assert_eq!(frame(&mut st), None, "larger text stays in the window");
+        st.modern.ui_scale = 0.85;
+        assert_eq!(frame(&mut st), Some((1088, 697)));
     }
 
     #[test]

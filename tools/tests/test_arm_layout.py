@@ -12,6 +12,7 @@ from typing import NamedTuple
 import arm_layout as al
 import numpy as np
 import pytest
+import testskip
 
 WORDS = 8000
 # Cross-check tables: the addresses found by hand for v1.66 and mapped to v1.68 with
@@ -254,7 +255,7 @@ def test_main_prints_a_table_and_reports_an_unreadable_image(tmp_path: Path, cap
 def test_real_images_give_the_reference_addresses(var, expected):
     path = os.environ.get(var)
     if not path or not Path(path).is_file():
-        pytest.skip(f"{var} not set")
+        testskip.skip(f"{var} not set")
     assert al.resolve(Path(path).read_bytes()).fields == expected
 
 

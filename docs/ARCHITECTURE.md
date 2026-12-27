@@ -93,6 +93,7 @@ nord-stage-4-emulator/
 │   ├── nord-arm/               # Native ARM926EJ-S interpreter and ARM0 machine model (D245)
 │   ├── nord-lle/               # Unified offline LLE engine: ARM0 (nord-arm) + the SHARC cores on one virtual clock, routing, return path, SMP refill (specs/lle-engine.md, D253)
 │   ├── nord-tools/             # Evaluation harness binaries (publish = false): render_hash, program_sweep, ag_synth, synth_strip_e2e, organ_ref, farfisa_ref, sinc_ref, smp_voice_ref, sample_dump (D57)
+│   ├── nord-testskip/          # The one `SKIPPED:` report of a data-gated test (`NS4_REQUIRE_IMAGES=1` fails it)
 │   ├── nord-gui/               # Standalone egui app (Phase 6)
 │   ├── nord-plugin/            # nih-plug CLAP / VST3 / Standalone wrapper
 │   ├── nord-panel/             # Front-panel control inventory and behaviour, shared by the standalone GUI and the plugin (specs/control-inventory.md)

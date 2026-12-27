@@ -198,13 +198,13 @@ fn the_real_boot_is_identical_across_tiers_when_the_images_are_present() {
     use crate::load::{read_dir, SLOTS};
     use crate::tier_chips::build_tiered_chips;
     let Some(dir) = std::env::var_os("NS4_LLE_DIR") else {
-        eprintln!("skipped: NS4_LLE_DIR is not set (no firmware images)");
+        nord_testskip::skip("NS4_LLE_DIR is not set (no firmware images)");
         return;
     };
     let images = match read_dir(std::path::Path::new(&dir)) {
         Ok(i) if i.arm.is_some() && !i.chips.is_empty() => i,
         _ => {
-            eprintln!("skipped: {dir:?} has no ARM images and DSP images");
+            nord_testskip::skip(format_args!("{dir:?} has no ARM images and DSP images"));
             return;
         }
     };

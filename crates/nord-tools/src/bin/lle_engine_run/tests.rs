@@ -101,7 +101,7 @@ fn with_the_link_the_voice_core_writes_the_sy_pitch_entry_of_the_struck_key() {
         std::env::var("NS4_LLE_DIR"),
         std::env::var("NS4_LLE_SAMPLE"),
     ) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR and NS4_LLE_SAMPLE are not both set");
+        nord_testskip::skip("NS4_LLE_DIR and NS4_LLE_SAMPLE are not both set");
         return;
     };
     let report = run(&v(&[
@@ -169,7 +169,7 @@ fn the_pru_delay_path_is_the_default_where_it_can_run() {
 #[test]
 fn a_scripted_hold_pedal_settles_the_arm_before_tick_0() {
     let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        nord_testskip::skip("NS4_LLE_DIR not set");
         return;
     };
     let base = ["--dir", &dir, "--ticks", "1", "--runs", "1"];

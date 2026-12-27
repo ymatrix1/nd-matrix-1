@@ -212,6 +212,8 @@ The Synth strip now matches Organ and Piano: `synth.on`, `synth.kb_zone_down/up`
 | `synth.aux_led.a/b/c` | `auxkb_synth` | LED click sends `SynthEdit::AuxKb` -> `Stage4Engine::set_layer_aux` (enable-on-switch `ASSUMED`, same as Organ / Piano); the LED shows the engine read-back when telemetry is live | `ASSUMED` |
 | `synth.extern` | `engine:set_layer_extern` | Shift+Mode toggles Extern on the focused layer: `SynthEdit::Extern` -> `Stage4Engine::set_layer_extern` (internal voices released on entry, Extern notes released on exit) and opens the EXTERN page. The page dials are CC VAL 1, CC VAL 2, PROGRAM (manual p.47) and send `ExternCc` / `ExternProgram` -> `extern_set_cc_value` / `extern_set_program` | manual p.46-47 |
 
+The Modern UI has an `Extern` chip at the end of the Synth sub-tab row (`modern_ui/bays/synth/extern_row.rs`); while the focused layer is Extern it shows CC VAL 1, CC VAL 2 and PROGRAM. In the plugin they write `midix_xon_n`, `midix_cv1_n`, `midix_cv2_n` and `midix_prg_n` and follow them back.
+
 The Synth page selectors, VELOCITY and GROUP shifts, ARP RUN, OSC CTRL and the octave buttons were `Unsupported` here and are `Bound("ui:synth.*")` since `ns4-lu50` (section 10).
 
 ### 9b.1 The three Synth OLED dials (`ns4-4w9l`)
@@ -250,6 +252,44 @@ Host mapping (`nord-plugin`): `LayerModel` writes the per-layer override `organy
 A Preset Library load leaves `pending_preset`, from which `sync_program` also refreshes Organ B, Piano B and Synth B / C (a single-layer load only its target). A Synth Layer Init forgets the focused layer's sample name, since the engine drops the sample; the Modern UI's Undo brings the name back while that Init is still the last edit. The preset inspector's off markers follow the engine's current Layer Scene. Undo right after a preset load also puts back the B / C views and sound names (standalone only: the plugin has no engine Undo).
 
 A program load now fills every layer the Modern UI shows (`ns4-gavg`): the Synth tabs and knobs of A (flat fields, panel state), B and C (`synth_view`, knobs only while `sync_knobs_on_program_load` is on, like layer A), Organ B (`organ_view_b`) and Piano B (`piano_view_b`); the shared Piano type, timbre and touch of the panel are pointed at layer A. The FX chips mirror the chain `apply_program` mirrors. The 16 arp step chips stay visual: they send only `PatternOn`. Since the GUI audit (`ns4-gua1`) the load also fills Piano A's octave, unison, dyn comp, soft release, String Res and Pedal Noise, the KB Zone sets, Synth SUSTPED, octave and Detune; the layer buttons follow the Layer Scene; a strip click sends only the clicked value. Tests: `modern_ui::showback_tests`. Tests: `modern_ui::program_mirror::tests`, `modern_ui::tests::tap_tempo_sets_the_master_clock_after_four_taps`, `modern_ui::footer::tests::a_bend_range_chip_sets_the_synth_pitch_stick_range`.
+
+### 9b.4 Modern UI Layer Effects (`modern_ui/bays/effects.rs`, `effects_units.rs`)
+
+All 50 Layer Effects entries have a widget. Shift functions are chips and lists in the card headers. Every edit is an `FxEdit` with a host parameter (`nord-plugin` `map_fx.rs`).
+
+| Control | Widget, range and steps | Law source |
+|---|---|---|
+| Mod 1 VAR / PED, MST CLK; Mod 2 VAR | `Var 1` or `Ped` chip (Wah, Pump), `Clk` list (A-Pan, Trem, Wah, Pump), `Var` | manual p.49-50; divisions `DELAY_SYNC_BEATS` |
+| Delay TEMPO | 128 steps, 1500 to 20 ms (up is a higher tempo, so a shorter time) | `EMPIRICAL` display values (`fx/tables.rs`, `DELAY_TIME_MS`); not found as a table in the firmware |
+| Delay MST CLK, effect, variation, filter, PING PONG, ANALOG | lists and chips; filter values are the 4 of `kDlyFbkFilt` (0..3) | [arm-edit-params.csv](../research/arm-edit-params.csv), manual p.50-51 |
+| TAP/SET | mean interval of the last presses (2 to 4), leaves MST CLK; a 2 s pause starts over | manual p.51; the 2 s and the 2 press minimum are `ASSUMED` |
+| Amp ON, model / filter, VAR | `AMP / EQ` chip, list (EQ only, SMALL, JC, TWIN, LP 24, HP 24, TO ROTARY; TO ROTARY not on the Organ), `Var 3` | manual p.51-52 |
+| EQ Bass, Mid, Treble | -15..15 dB in 0.25 dB steps | `kAmpBass` / `Mid` / `Treble` -60..60 ([arm-edit-params.csv](../research/arm-edit-params.csv)), manual p.51 |
+| Mid FREQ (filter cutoff) | 128 steps, 200 Hz to 8 kHz | `kAmpMidFreq` 0..127 (firmware); Hz values `EMPIRICAL` (`EQ_FREQ_HZ`) |
+| Filter RES | replaces Mid while LP 24 or HP 24 is selected | manual p.52 |
+| Delay, Comp, Reverb GLOBAL | `Glob` chip per unit, source is the edited layer | manual p.48 |
+| FX Focus Synth A, B, C | a second press on `Syn` steps to the next Synth layer | `ASSUMED` gesture (hardware has a focus LED per layer) |
+
+Not checked against the LLE in this change: the response of each control was tested on the native engine only (`effects_tests.rs`). The knobs that existed before (rates, amounts, feedback, mix, drive) stay continuous, while the firmware parameters are `0..127`.
+
+### 9b.5 Modern UI Organ and Rotary (`modern_ui/bays/organ.rs`, `organ_rotary.rs`, `organ_leds.rs`, `modern_ui/ladders.rs`)
+
+All 50 Organ entries and 11 Master entries (with the Rotary box) have a widget.
+
+| Control | Widget, range and steps | Law source |
+|---|---|---|
+| Rotary speed, STOP MODE | `Slow` / `Fast` chips and a `Stop Mode` chip that stays on across speed changes; the slow chip reads `Stop` while it is on | manual p.53 |
+| Stop ANGLE | list `Free`, `1: Front Center` .. `6: Back Center`, always selectable (hardware: Shift + STOP MODE) | firmware `kLeslieStopPreset` and names ([organ-rotor-stop](../research/organ-rotor-stop.md)); value 7 (`All`) is not modelled |
+| Mic ANGLE | `Mic Wide` / `Mic Narrow` chip | `ASSUMED` (120 and 60 degrees; the manual has no such control) |
+| ORGAN (route to rotary) | `Organ` chip, both layers | manual p.53 |
+| Drawbar LEDs | 8 LEDs left of each drawbar, top to bottom; value of the focused layer's preset as the engine plays it (telemetry, Morph included); dark in Drawbar Live | manual p.21 |
+| Level LEDs | ladder right of each fader, level after fader and Morph (telemetry), dark while the layer is off | manual p.18; 11 segments and the step law `ceil(level * 11)` are `ASSUMED` |
+| AUX KB LEDs | one per layer above its level ladder; the `Aux` chip switches the focused layer | manual p.45 |
+| SYNC | `Sync` chip; also sends both layers' `Drawbars`, so the plugin records it in `drawbar_*` / `drawbar_b_*` | manual p.21 |
+
+Plugin: layer B preset edits write `drawbar_b_*`, layer B percussion writes the new `organ_b_perc_*` ([daw-plugin](daw-plugin.md)); the editor reads both back, with the rotary ORGAN, stop angle and mic angle (`editor/readback_organ.rs`).
+
+Not checked against the LLE or firmware in this change: behaviour was tested on the native engine only (`bays/organ_tests.rs`). The Organ faders, drawbars and rotary controls have no Morph assign from their widgets.
 
 ## 10. Classification of the former `Unsupported` controls (`ns4-lu50`)
 
@@ -317,4 +357,4 @@ The bindings of sections 3 and 10 name a behaviour; they do not show that a user
 | Baseline | `tools/control-baseline.txt` holds every control without a complete binding; `tools/check_controls.py --base` fails when it gains a line |
 | Limit | The test proves the text is in the non-test source, not that the control behaves like the hardware. Each new control still needs its own behaviour test |
 
-Decision: [D1804](../decisions/D1804-control-coverage-ratchet.md). The table of all controls is [research/control-coverage.md](../research/control-coverage.md) (2026-12-27: 466 controls, 246 full, 220 in the baseline).
+Decision: [D1804](../decisions/D1804-control-coverage-ratchet.md). The table of all controls is [research/control-coverage.md](../research/control-coverage.md) (2026-12-27: 466 controls, 301 full, 165 in the baseline; all Organ, Rotary and Layer Effects controls full).

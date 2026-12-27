@@ -1,0 +1,25 @@
+---
+# ns4-fg01
+title: 'Piano: default voice start and release differ from the firmware (extra voice, harpsichord touch, release codes)'
+status: todo
+type: bug
+priority: high
+created_at: 2026-12-27T04:00:00Z
+updated_at: 2026-12-27T04:00:00Z
+---
+
+## Context
+[Census](../docs/research/feature-gap-census.md): the extra first voice plays on 250 programs although the SMP mutes it; release time and shape codes, de-emphasis (header 0xB5, 280) and harpsichord touch (3) apply only behind opt-ins.
+
+## Higher Goal
+A default piano note starts and ends as on the hardware.
+
+## Acceptance Criteria
+- [ ] Each of `piano_extra_mute`, release codes, de-emphasis, harpsichord touch measured against the LLE
+- [ ] Each one default on, or the reason recorded
+
+## Out of Scope
+Key-up after a long hold (ns4-m2rq), level slew (ns4-gf6r), String Res and pedal noise (ns4-pdnr).
+
+## Summary of Changes
+None yet.

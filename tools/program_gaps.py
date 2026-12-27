@@ -37,10 +37,22 @@ FX_BLOCKS = (
 )
 
 
+def synth_perf(perf: dict, i: int) -> dict:
+    """What the program's pitch stick switches change on synth layer `i` (default engine: stick
+    on, range index 1 = 2 semitones; KB Hold is applied by default, D1678)."""
+    if not perf:
+        return {"pstick": False}
+    return {
+        "pstick": not perf["synth_pstick"][i] or perf["synth_range_index"][i] != 1,
+    }
+
+
 def units(rec: dict) -> list[tuple[str, dict]]:
     """`(area, context)` of every sounding layer (scene I or II) and every FX block it uses."""
     prog, snd = rec["program"], rec["sounds"]
     used = used_layers(rec)
+    perf = prog["global"].get("performance", {})
+    gfx = any(prog["global"].get("global_fx", {}).values())
     out: list[tuple[str, dict]] = []
     for i in used:
         name = LAYERS[i]
@@ -58,6 +70,7 @@ def units(rec: dict) -> list[tuple[str, dict]]:
                         "bass": o[f"b3_bass_{ab}"],
                         "perc": o["percussion_on_b" if b else "percussion_on"],
                         "vib": o["vibrato_on_b" if b else "vibrato_on"],
+                        "pstick": perf.get("organ_pstick", False),
                     },
                 )
             )
@@ -66,6 +79,7 @@ def units(rec: dict) -> list[tuple[str, dict]]:
                 "p": prog["piano"][f"layer_{ab}"],
                 "loaded": snd[name]["loaded"],
                 "cls": snd.get(f"{name}_class"),
+                "pstick": perf.get("piano_pstick", [False, False])["ab".index(ab)],
             }
             out.append(("piano", ctx))
         else:
@@ -73,11 +87,12 @@ def units(rec: dict) -> list[tuple[str, dict]]:
                 "s": prog["synth"][f"layer_{ab}"],
                 "loaded": snd[name]["loaded"],
                 "sustain": prog["global"]["synth_sustain"]["abc".index(ab)],
+                **synth_perf(perf, "abc".index(ab)),
             }
             out.append(("synth", ctx))
     for kind, engine, block, owners in FX_BLOCKS:
         if set(owners) & set(used):
-            out.append(("fx", {"f": prog[engine][block], "kind": kind}))
+            out.append(("fx", {"f": prog[engine][block], "kind": kind, "global": gfx}))
     return out
 
 
@@ -196,9 +211,10 @@ def markdown(result: dict, checked: str) -> str:
         "",
         "- A layer counts when the program's scene I or scene II mask sounds it; an FX block "
         "counts when one of its layers does.",
-        "- Default engine options (`FirmwareOptions::default()`, no `--firmware-all`, no OS file "
-        "switches). A feature whose algorithm is the firmware's is not listed, even when a level "
-        "row or parameter inside it is fitted.",
+        "- Default engine options (`FirmwareOptions::default()`, no `--firmware-all`, "
+        "`NS4_WAVE_TABLES` unset, so none of the switches an OS update file turns on). A "
+        "feature whose algorithm is the firmware's is not listed, even when a level row or "
+        "parameter inside it is fitted.",
         "- A stored setting counts whether or not a controller or pedal is moved (morphs, sustain "
         "pedal, pedal noise).",
         "",
@@ -206,18 +222,16 @@ def markdown(result: dict, checked: str) -> str:
         "",
         "- Static reading of the code; no row was rendered or compared with hardware. A count is "
         "how many programs use the feature, not how audible the difference is.",
-        "- Not counted: the Compressor / Delay / Reverb GLOBAL flags (45 of 384 factory programs "
-        "store one), KB Hold and the pitch stick. D1295 decodes them and applies them only with "
-        "`--program-fx-global` / `--program-performance`; the census input predates that decode "
-        "([program-globals](program-globals.md)). GROUP is not stored, there is no master "
-        "compressor program value, and the KB zone per sound comes with the firmware routing "
-        "(D73).",
+        "- Not counted: piano de-emphasis (`piano_deemphasis`, needs header byte 0xB5, which the "
+        "sweep does not report). Fields the rules do not cover are in "
+        "[file-feature-gaps](file-feature-gaps.md).",
         "",
         "## Implications and follow-ups",
         "",
-        "- The broad rows (envelope times, cutoff mapping, piano release and level slew, delay "
-        "line and filter, Mod 2 rate) touch the most programs; several already have an opt-in, so "
-        "the next step for them is a listening or guard run and a default decision.",
+        "- The broad rows (piano release and level slew, velocity on the synth attack, cutoff "
+        "mapping, delay line, KB Hold and stick routing) touch the most programs; several already "
+        "have an opt-in, so the next step for them is a listening or guard run and a default "
+        "decision.",
         "- Rows without an opt-in need new modelling first.",
         "",
         "## Reproduce",

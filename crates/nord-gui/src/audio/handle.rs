@@ -37,6 +37,7 @@ pub struct AudioHandle {
     midi_learn: LearnHub,
     /// MIDI input port list and selection (standalone only).
     midi_ports: Option<MidiPorts>,
+    midi_out_ports: Option<MidiPorts>,
     /// Audio output device list and independent per-app selection (#739, standalone only).
     audio_devices: Option<AudioDevices>,
 }
@@ -60,6 +61,7 @@ impl AudioHandle {
                 extern_arp: Arc::default(),
                 midi_learn: LearnHub::default(),
                 midi_ports: None,
+                midi_out_ports: None,
                 audio_devices: None,
             },
             rx,
@@ -87,6 +89,21 @@ impl AudioHandle {
     /// The MIDI learn bindings.
     pub fn midi_learn(&self) -> &LearnHub {
         &self.midi_learn
+    }
+
+    /// Attaches the MIDI output port list (standalone only).
+    pub fn set_midi_out_ports(&mut self, ports: MidiPorts) {
+        self.midi_out_ports = Some(ports);
+    }
+
+    /// The MIDI output ports; `None` in the plugin, whose host owns the output.
+    pub fn midi_out_ports(&self) -> Option<&MidiPorts> {
+        self.midi_out_ports.as_ref()
+    }
+
+    /// Shares bindings owned elsewhere (the plugin keeps them with its state).
+    pub fn set_midi_learn(&mut self, hub: LearnHub) {
+        self.midi_learn = hub;
     }
 
     /// Attaches the MIDI input port list (the standalone start-up does this once).

@@ -40,6 +40,9 @@ impl Stage4Engine {
         crate::piano::timbre_filter::attach(self, wave_tables_env.as_deref());
         // the WAVE stage tables are parsed once per process, here and not on the first switch
         crate::synth::prepare_wave_bank();
+        // the shaped release tables of a Clavinet (D1862): the first `apply_exact` would read them
+        self.piano_a.preload_shaped_release();
+        self.piano_b.preload_shaped_release();
     }
 
     /// Applies a decoded program FX block to a layer chain, exactly as a program load does

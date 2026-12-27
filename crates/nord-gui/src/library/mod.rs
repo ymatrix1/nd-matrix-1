@@ -13,6 +13,8 @@ mod deferred;
 mod export;
 mod init_load;
 mod loaders;
+mod loose_file;
+pub use loose_file::Opened;
 mod piano_bridge;
 mod piano_catalog;
 mod poll;

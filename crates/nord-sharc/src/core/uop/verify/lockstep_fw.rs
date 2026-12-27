@@ -189,7 +189,7 @@ mod tests {
     #[test]
     fn both_slots_boot_and_idle_in_lockstep_on_the_real_images() {
         match firmware_lockstep(64) {
-            Ok(Outcome::Skipped(why)) => eprintln!("SKIPPED: {why}"),
+            Ok(Outcome::Skipped(why)) => nord_testskip::skip(format_args!("{why}")),
             Ok(Outcome::Done(done)) => assert_eq!(done.passes, PASSES * SLOTS.len() as u32),
             Err(e) => panic!("{e:?}"),
         }

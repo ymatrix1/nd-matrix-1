@@ -178,6 +178,7 @@ pub(crate) mod tests {
 
     /// `bank0_CODE` of the v1.66 update file `NS4_WAVE_TABLES` names, for tests that compare with
     /// words at v1.66 addresses. `None` (the test skips and says so) without the file.
+    #[track_caller]
     pub(crate) fn code_v166() -> Option<Vec<u8>> {
         let read = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV)
             .ok()
@@ -185,7 +186,7 @@ pub(crate) mod tests {
         match read {
             Some((code, Some(166))) => Some(code),
             _ => {
-                eprintln!("SKIPPED: NS4_WAVE_TABLES does not name the v1.66 update file");
+                nord_testskip::skip("NS4_WAVE_TABLES does not name the v1.66 update file");
                 None
             }
         }

@@ -1,6 +1,6 @@
 //! Opt-in synth voice tap for the golden path (`NS4_LLE_SYNTH_TAP=1`, default OFF).
 //!
-//! `lle_golden` never adds the synth voice channel records `DM(0xC1F89 + 0x36 c)` of PNO core 2
+//! `lle_golden` never adds the synth voice buses `DM(0xB135C + 8 s)` of PNO core 2
 //! to a lane, so 187 of the 351 silent census programs are digital silence there
 //! (`docs/research/lle-silent-programs.md`). `lle_engine_run --synth-tap` already adds them
 //! (`LleEngine::set_synth_voice_tap`); this module lets a [`World`] ask the golden run for the
@@ -12,9 +12,8 @@
 //!   firmware's own path is `lle_engine_run --fx-routing firmware`, which needs no tap
 //!   (`docs/research/lle-fx-routing.md` section 10). `lle_golden` does not have that routing, so
 //!   the stand-in stays for the golden lanes.
-//! * `EMPIRICAL`: the tap does not release after key-off, while the firmware routing does; it
-//!   reads ahead of the amp envelope (ASSUMED). Do not judge gate or release with it
-//!   (`docs/research/lle-pedal-jack.md` s2).
+//! * `EMPIRICAL`: the tap reads the bus behind the amp stage, so it releases with the key
+//!   (`docs/research/synth-voice-output-stage.md` s3).
 //! * The pins, fingerprints and every default digest are unchanged when the flag is off: the
 //!   flag adds one part to the firmware fingerprint only when set (D22).
 
@@ -27,7 +26,7 @@ use nord_sharc::runner::audio_bus::BusNode;
 /// `NS4_LLE_BOOT_PORTS`).
 pub const SYNTH_TAP_ENV: &str = "NS4_LLE_SYNTH_TAP";
 
-/// The tone chips whose voice records the tap adds (the same pair as `lle_engine_run`).
+/// The tone chips whose voice buses the tap adds (the same pair as `lle_engine_run`).
 pub const TONE_NODES: [&str; 2] = ["pno2", "org2"];
 
 /// Strict parser for [`SYNTH_TAP_ENV`]: `1`, `true` or `yes` (ASCII case-insensitive, trimmed).
@@ -78,10 +77,10 @@ mod tests {
     use crate::golden::world::Built;
     use crate::tiers::EngineTiers;
     use nord_arm::machine::system::Message;
-    use nord_sharc::runner::audio_bus_voice::{VOICE_BASE, VOICE_STRIDE};
+    use nord_sharc::runner::audio_bus_voice::BUS_BASE;
 
-    /// Writes one voice channel record (8 words of 0.25) into the DM of every tone core on the
-    /// first note: the stand-in for a synth voice that ends in `DM(0xC1F89..)` and not in a lane.
+    /// Writes one strip bus (8 words of 0.25) into the DM of every tone core on the first note:
+    /// the stand-in for a synth voice that ends in `DM(0xB135C..)` and not in a lane.
     #[derive(Default)]
     struct VoiceArm {
         pending: Vec<Message>,
@@ -102,7 +101,7 @@ mod tests {
                             path: 2,
                             comm,
                             word1: [0x2800_0000u32, 0x2880_0000][usize::from(comm) - 1]
-                                + 4 * (VOICE_BASE + VOICE_STRIDE + k),
+                                + 4 * (BUS_BASE + k),
                             word2: 0.25f32.to_bits(),
                             pc: 0,
                             age: 0,

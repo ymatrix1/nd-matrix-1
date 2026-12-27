@@ -568,6 +568,17 @@ fn decay_idx(ms: f32, hint: Option<u8>) -> u32 {
     }
 }
 
+/// The stored envelope knob a Store would write for `ms`: `stage` 0 attack, 1 decay, 2 release;
+/// `stored` is kept while it still holds the time.
+pub(crate) fn env_knob_for(stage: usize, ms: f32, stored: u8) -> u8 {
+    let knob = match stage {
+        0 => hinted_idx(&ENV_ATTACK_MS_TABLE, ms, Some(stored)),
+        1 => decay_idx(ms, Some(stored)),
+        _ => hinted_idx(&ENV_RELEASE_MS_TABLE, ms, Some(stored)),
+    };
+    knob as u8
+}
+
 fn pack_synth_layer_pair(
     w: &mut BitWriter,
     layer_base: usize,
@@ -1013,7 +1024,9 @@ mod tests {
     #[test]
     fn vibrato_delay_equals_the_firmware_strings() {
         let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
-            eprintln!("NS4_WAVE_TABLES unset: skipping a test that needs the OS update file");
+            nord_testskip::skip(
+                "NS4_WAVE_TABLES unset: skipping a test that needs the OS update file",
+            );
             return;
         };
         let code = crate::dsp_image::bank0_code(std::path::Path::new(path.trim())).unwrap();

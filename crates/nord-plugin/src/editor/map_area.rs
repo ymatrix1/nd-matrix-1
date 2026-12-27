@@ -62,6 +62,35 @@ const LIVE_DRAWBARS: [&str; 9] = [
     "organz_live9",
 ];
 
+/// Host ids of layer B's stored drawbar preset, 16' first.
+const DRAWBARS_B: [&str; 9] = [
+    "drawbar_b_1_16",
+    "drawbar_b_2_5_1_3",
+    "drawbar_b_3_8",
+    "drawbar_b_4_4",
+    "drawbar_b_5_2_2_3",
+    "drawbar_b_6_2",
+    "drawbar_b_7_1_3_5",
+    "drawbar_b_8_1_1_3",
+    "drawbar_b_9_1",
+];
+
+/// Host ids of percussion ON, VOLUME SOFT, DECAY FAST and HARMONIC THIRD of layers A and B.
+const PERCUSSION: [[&str; 4]; 2] = [
+    [
+        "organ_perc_enable",
+        "organ_perc_soft",
+        "organ_perc_fast",
+        "organ_perc_third",
+    ],
+    [
+        "organ_b_perc_enable",
+        "organ_b_perc_soft",
+        "organ_b_perc_fast",
+        "organ_b_perc_third",
+    ],
+];
+
 /// Write `family` for both organ layers.
 fn both_organ(out: &mut Vec<W>, family: &'static str, plain: f32) {
     for n in [ORGAN_FIRST, ORGAN_FIRST + 1] {
@@ -128,30 +157,31 @@ pub(super) fn map_organ(e: &OrganEdit, out: &mut Vec<W>) {
                 ANGLE_NARROW_DEG
             },
         ),
-        // Layer A drawbars and percussion are the host's global `drawbar_*` / `organ_perc_*`
-        // parameters, as for the legacy `SetDrawbars` / `SetPercussion` commands; layer B has no
-        // host parameter and stays engine-only.
-        OrganEdit::Drawbars { layer: 0, bars } => {
-            for (id, v) in DRAWBARS_A.iter().zip(bars) {
+        // Layer A and layer B have their own `drawbar_*` and percussion parameters (layer A's
+        // are also written by the legacy `SetDrawbars` / `SetPercussion` commands).
+        OrganEdit::Drawbars { layer, bars } => {
+            let ids = if layer == 0 { &DRAWBARS_A } else { &DRAWBARS_B };
+            for (id, v) in ids.iter().zip(bars) {
                 out.push(W::global(id, f32::from(v)));
             }
         }
         OrganEdit::Percussion {
-            layer: 0,
+            layer,
             on,
             soft,
             fast,
             third,
         } => {
-            out.push(W::global("organ_perc_enable", flag(on)));
-            out.push(W::global("organ_perc_soft", flag(soft)));
-            out.push(W::global("organ_perc_fast", flag(fast)));
-            out.push(W::global("organ_perc_third", flag(third)));
+            let ids = PERCUSSION[usize::from(layer.min(1))];
+            for (id, v) in ids.into_iter().zip([on, soft, fast, third]) {
+                out.push(W::global(id, flag(v)));
+            }
         }
         OrganEdit::Zone { layer, leds } => zone(out, ORGAN_SLOT + layer.min(1), leds),
         OrganEdit::AuxKb { layer, on } => aux_kb(out, ORGAN_SLOT + layer.min(1), on),
-        // SYNC is a momentary trigger (`organz_sync_{n}`): no writable host value.
-        OrganEdit::SyncPreset | OrganEdit::Drawbars { .. } | OrganEdit::Percussion { .. } => {}
+        // SYNC is a momentary trigger (`organz_sync_{n}`): no writable host value. The bay
+        // writes both layers' drawbar parameters next to it.
+        OrganEdit::SyncPreset => {}
         OrganEdit::Pstick { layer, on } => {
             out.push(W::layer("ped_pstick", ORGAN_FIRST + layer.min(1), flag(on)))
         }
@@ -269,6 +299,33 @@ mod tests {
         let mut v = Vec::new();
         map_organ(&e, &mut v);
         v
+    }
+
+    #[test]
+    fn layer_b_presets_and_percussion_have_their_own_parameters() {
+        let bars = organ(OrganEdit::Drawbars {
+            layer: 1,
+            bars: [1; 9],
+        });
+        assert_eq!(bars.len(), 9);
+        assert_eq!(bars[0], W::global("drawbar_b_1_16", 1.0));
+        assert_eq!(bars[8], W::global("drawbar_b_9_1", 1.0));
+        let perc = organ(OrganEdit::Percussion {
+            layer: 1,
+            on: true,
+            soft: false,
+            fast: false,
+            third: true,
+        });
+        assert_eq!(
+            perc,
+            vec![
+                W::global("organ_b_perc_enable", 1.0),
+                W::global("organ_b_perc_soft", 0.0),
+                W::global("organ_b_perc_fast", 0.0),
+                W::global("organ_b_perc_third", 1.0),
+            ]
+        );
     }
 
     #[test]

@@ -116,20 +116,20 @@ fn apply_exact_round_trips_farfisa_sample_and_piano_law_switches() {
         farfisa_processor: Some(true),
         piano_layer_law: false,
         sample_kernel_key: false,
-        sample_pitch_fw: true,
+        sample_pitch_fw: false,
         ..Default::default()
     };
     o.apply_exact(&mut e);
     assert!(e.organ_a.farfisa_processor && e.organ_b.farfisa_processor);
     assert!(!e.piano_a.firmware_layer_law && !e.piano_b.firmware_layer_law);
-    assert!(!e.synth_c.sample_kernel_by_key && e.synth_a.sample_pitch_fw);
+    assert!(!e.synth_c.sample_kernel_by_key && !e.synth_a.sample_pitch_fw);
     FirmwareOptions {
         farfisa_processor: Some(false),
         ..Default::default()
     }
     .apply_exact(&mut e);
     assert!(!e.organ_a.farfisa_processor && e.piano_a.firmware_layer_law);
-    assert!(e.synth_c.sample_kernel_by_key && !e.synth_a.sample_pitch_fw);
+    assert!(e.synth_c.sample_kernel_by_key && e.synth_a.sample_pitch_fw);
 }
 
 #[test]
@@ -876,11 +876,17 @@ fn percussion_b3_only_flag_parses_describes_and_switches_both_organ_layers() {
 }
 
 #[test]
-fn the_pedal_switches_are_off_by_default_and_reach_every_fx_chain() {
+fn the_pedal_switches_reach_every_fx_chain() {
     let d = FirmwareOptions::default();
-    assert!(!d.fx.wah_ped_rest && !d.fx.pump_ped);
-    let o = FirmwareOptions::from_args(&args(&["--fx-wah-ped-rest", "--fx-pump-ped"])).unwrap();
-    assert!(o.summary().contains("fx-wah-ped-rest") && o.summary().contains("fx-pump-ped"));
+    assert!(!d.fx.wah_ped_rest && d.fx.pump_ped, "D1792");
+    assert!(!FirmwareOptions::legacy_all().fx.pump_ped);
+    let off = FirmwareOptions::from_args(&args(&["--legacy-pump-pedal"])).unwrap();
+    assert!(!off.fx.pump_ped && off.summary().contains("legacy-pump-pedal"));
+    let mut e = Stage4Engine::new(48_000.0);
+    off.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.pump_ped));
+    let o = FirmwareOptions::from_args(&args(&["--fx-wah-ped-rest"])).unwrap();
+    assert!(o.summary().contains("fx-wah-ped-rest"));
     let mut e = Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
     assert!(e

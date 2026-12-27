@@ -68,11 +68,16 @@ pub(super) mod tests {
     ];
 
     /// `DM(0xB0BA2 + i)` of the second ORG core image, `None` without the OS v1.66 update file.
+    #[track_caller]
     pub(in crate::synth) fn image_table() -> Option<impl Fn(i32) -> f32> {
-        let path = std::env::var("NS4_WAVE_TABLES").ok()?;
+        let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
+            return None;
+        };
         let (code, os) =
             crate::dsp_image::bank0_code_and_version(std::path::Path::new(&path)).unwrap();
         if os != Some(166) {
+            nord_testskip::skip("NS4_WAVE_TABLES does not name the v1.66 update file");
             return None;
         }
         let org = crate::dsp_image::image_of(&code, 2).unwrap();

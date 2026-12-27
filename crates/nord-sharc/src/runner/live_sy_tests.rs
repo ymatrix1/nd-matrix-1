@@ -24,20 +24,6 @@ pub(crate) fn core_with_rti_vectors() -> Core {
 }
 
 #[test]
-fn state_messages_switch_the_refill_per_voice() {
-    let mut m = SyModel::new(2);
-    m.send(STATE_WORD + 3 * REC_STRIDE, STATE_PREPARE);
-    assert_eq!(m.staged_voices(), 1);
-    m.send(STATE_WORD + 3 * REC_STRIDE, STATE_GO);
-    assert_eq!(m.staged_voices(), 1);
-    m.send(STATE_WORD + 3 * REC_STRIDE, STATE_RESET);
-    assert_eq!(m.staged_voices(), 0);
-    m.send(STATE_WORD + 1, STATE_PREPARE); // not a state word
-    m.send(STATE_WORD + VOICES * REC_STRIDE, STATE_PREPARE); // voice 56 does not exist
-    assert_eq!((m.staged_voices(), m.queued()), (0, 5));
-}
-
-#[test]
 fn a_batch_is_capped_by_the_isr_pair_limit_and_resets_the_fifo() {
     let mut c = core_with_rti_vectors();
     c.dm_write(FIFO_CAP, 2).unwrap();
@@ -123,18 +109,17 @@ fn no_cap_or_no_message_means_no_fifo_interrupt() {
 }
 
 #[test]
-fn refill_fills_only_prepared_voices_with_a_buffer() {
+fn a_prepared_voice_gets_no_made_up_staging_data() {
     let mut c = core_with_rti_vectors();
+    c.dm_write(FIFO_CAP, 4).unwrap();
+    c.dm_write(REC_BASE + STAGING_FIELD, 0x9_3FF7).unwrap();
     let mut m = SyModel::new(1);
     m.send(STATE_WORD, STATE_PREPARE);
-    m.send(STATE_WORD + REC_STRIDE, STATE_PREPARE);
-    c.dm_write(REC_BASE + STAGING_FIELD, 0x9_3FF7).unwrap();
-    // voice 1 has no staging base yet: skipped
-    m.refill(&mut c).unwrap();
-    assert_eq!(c.dm_read(0x9_3FF7), Ok(STAGING_FILL));
-    assert_eq!(c.dm_read(0x9_3FF7 + 0x7F), Ok(STAGING_FILL));
-    assert_eq!(c.dm_read(0x9_3FF7 + 0x80), Ok(0));
-    assert_eq!(m.stats.refills, 1);
+    let (_, ok) = m.pass(&mut c);
+    assert!(ok, "{:?}", m.take_error());
+    // only the external-port chain writes the buffer, and none ran
+    let staged = (0..STAGING_WORDS).map(|k| c.dm_read(0x9_3FF7 + k).unwrap());
+    assert!(staged.into_iter().all(|w| w == 0));
 }
 
 #[test]
@@ -151,7 +136,7 @@ fn a_pass_runs_isrs_per_pass_audio_interrupts_and_reads_the_frame() {
     assert_eq!(f32::from_bits(m.level_words()[0]), 0.5);
     assert!(m
         .report()
-        .starts_with("sy=isrs:2,resets:0,pairs:0,queued:0,"));
+        .starts_with("sy=isrs:2,resets:0,pairs:0,queued:0"));
 }
 
 #[test]
@@ -216,7 +201,7 @@ fn the_live_protocol_queues_messages_and_reports_frames_and_counters() {
         r.contains("cnt=4") && r.contains("peak=7.500000000e-1"),
         "{r}"
     );
-    assert!(r.contains("sy=isrs:2,resets:1,pairs:1,queued:0,"), "{r}");
+    assert!(r.contains("sy=isrs:2,resets:1,pairs:1,queued:0"), "{r}");
     assert!(!r.contains("error="), "{r}");
     assert_eq!(
         l.exec("D 0x93046 2").unwrap().unwrap(),
@@ -225,7 +210,7 @@ fn the_live_protocol_queues_messages_and_reports_frames_and_counters() {
 }
 
 #[test]
-fn the_smp_model_uses_its_own_fifo_never_stages_and_taps_the_ring() {
+fn the_smp_model_uses_its_own_fifo_and_taps_the_ring() {
     let mut c = core_with_rti_vectors();
     c.dm_write(live_smp::FIFO_CAP, 4).unwrap();
     c.dm_write(live_smp::RING_POINTER, live_smp::RING_HALVES[1])
@@ -241,7 +226,6 @@ fn the_smp_model_uses_its_own_fifo_never_stages_and_taps_the_ring() {
     m.pace = 0; // both messages in one interrupt (the default pace 1 would take one)
     m.send(STATE_WORD, STATE_PREPARE); // an SY state word is a plain store on the SMP
     m.send(0x9_3936, 0x3F80_0000);
-    assert_eq!(m.staged_voices(), 0);
     let (steps, ok) = m.pass(&mut c);
     assert!(ok && steps > 0, "{:?}", m.take_error());
     assert_eq!(c.dm_read(live_smp::FIFO_BASE + 2), Ok(0x9_3936));

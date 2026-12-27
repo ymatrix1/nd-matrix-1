@@ -21,6 +21,7 @@ fn image(name: &str, path: Option<std::ffi::OsString>) -> Option<Vec<u8>> {
 }
 
 /// One prepared machine per available OS version.
+#[track_caller]
 fn machines() -> Vec<(&'static str, Machine)> {
     ["166", "168"]
         .into_iter()
@@ -30,7 +31,10 @@ fn machines() -> Vec<(&'static str, Machine)> {
                 image(&name, std::env::var_os(&name))
             };
             let (code, sram) = (read("NS4_ARM_CODE"), read("NS4_ARM_SRAM"));
-            let (code, sram) = (code?, sram?);
+            let (Some(code), Some(sram)) = (code, sram) else {
+                nord_testskip::skip(format_args!("NS4_ARM_CODE_{v} / NS4_ARM_SRAM_{v} unset"));
+                return None;
+            };
             let mut m = Machine::new();
             m.prepare_system(&code, &sram).expect("init array");
             Some((v, m))
@@ -187,6 +191,7 @@ fn after_boot(m: &mut Machine) -> Vec<(u8, u8, u32, u32)> {
 #[test]
 fn after_the_boot_a_5000_step_sends_the_timer_driven_set_and_1000_sends_28_more() {
     let Some(eeprom) = image("NS4_ARM_EEPROM", std::env::var_os("NS4_ARM_EEPROM")) else {
+        nord_testskip::skip("NS4_ARM_EEPROM unset");
         return;
     };
     let new = || {

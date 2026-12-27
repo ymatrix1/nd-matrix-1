@@ -23,6 +23,7 @@ fn the_firmware_declares_a_24_mhz_auxclk_and_divides_it_by_1000() {
         let read =
             |k: &str| std::env::var_os(format!("{k}_{v}")).and_then(|p| std::fs::read(p).ok());
         let (Some(code), Some(sram)) = (read("NS4_ARM_CODE"), read("NS4_ARM_SRAM")) else {
+            nord_testskip::skip(format_args!("NS4_ARM_CODE_{v} / NS4_ARM_SRAM_{v} unset"));
             continue;
         };
         let mut m = Machine::new();

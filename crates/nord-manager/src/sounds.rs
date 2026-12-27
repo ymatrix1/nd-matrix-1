@@ -1,9 +1,10 @@
 //! Which pianos and samples a plan needs: the ones a save copies, the memory the result takes
 //! and the programs that use a sound (`docs/specs/library-manager.md` section 7).
 
-use crate::library::{stem, Library, SoundHashes};
+use crate::library::{Library, SoundHashes};
 use crate::plan::Plan;
 use crate::save::{dest_path, IMPORTED_PIANO_DIR, IMPORTED_SAMPLE_DIR};
+use nord_core::cbin::sound_report::{archive_match, archive_sounds, sound_users, NameMatch};
 use nord_core::cbin::{Ns4BackupEntry, SoundFolder, SoundKind, SoundMemory};
 use std::collections::HashSet;
 
@@ -36,10 +37,7 @@ pub struct SoundNeeds {
 
 /// The `.npno` / `.nsmp4` entries of a library.
 pub fn library_sounds(lib: &Library) -> impl Iterator<Item = (SoundKind, &Ns4BackupEntry)> {
-    lib.archive
-        .entries()
-        .iter()
-        .filter_map(|e| SoundKind::of_name(&e.name).map(|k| (k, e)))
+    archive_sounds(&lib.archive)
 }
 
 fn entry_of(lib: &Library, kind: SoundKind, hash: u32) -> Option<&str> {
@@ -47,11 +45,6 @@ fn entry_of(lib: &Library, kind: SoundKind, hash: u32) -> Option<&str> {
         SoundKind::Piano => lib.piano_entry(hash),
         SoundKind::Sample => lib.sample_entry(hash),
     }
-}
-
-fn hashes_of(h: &SoundHashes) -> impl Iterator<Item = (SoundKind, u32)> + '_ {
-    let pianos = h.pianos.iter().map(|&x| (SoundKind::Piano, x));
-    pianos.chain(h.samples.iter().map(|&x| (SoundKind::Sample, x)))
 }
 
 /// The sounds the programs placed from other libraries need and the base lacks. The program's
@@ -75,7 +68,7 @@ pub fn needs(plan: &Plan, libs: &[Library], folder: Option<&SoundFolder>) -> Sou
         let Some(program) = libs.get(slot.lib).and_then(|l| l.program(&slot.entry)) else {
             continue;
         };
-        for (kind, hash) in hashes_of(&program.hashes) {
+        for (kind, hash) in program.hashes.iter() {
             if entry_of(base, kind, hash).is_some() {
                 continue;
             }
@@ -159,33 +152,19 @@ pub fn folder_status(plan: &Plan, libs: &[Library], folder: &SoundFolder) -> Vec
             SoundSource::Library { .. } => None,
         })
         .collect();
-    let in_base: Vec<_> = libs
-        .get(plan.base)
-        .into_iter()
-        .flat_map(library_sounds)
-        .map(|(kind, e)| (kind, stem(&e.name), e))
-        .collect();
+    let base = libs.get(plan.base);
     folder
         .sounds
         .iter()
         .enumerate()
-        .map(|(i, f)| {
-            let mut same_name = in_base
-                .iter()
-                .filter(|(k, s, _)| *k == f.kind && s.eq_ignore_ascii_case(f.stem()))
-                .peekable();
-            if same_name.peek().is_some() {
-                if same_name.any(|(_, _, e)| (e.uncompressed_size, e.crc32) == (f.size, f.crc32)) {
-                    FolderStatus::InBase
-                } else {
-                    FolderStatus::Differs
-                }
-            } else if added.contains(&i) {
-                FolderStatus::WillBeAdded
-            } else {
-                FolderStatus::NotInBase
-            }
-        })
+        .map(
+            |(i, f)| match base.map_or(NameMatch::Absent, |l| archive_match(&l.archive, f)) {
+                NameMatch::Same => FolderStatus::InBase,
+                NameMatch::OtherContent => FolderStatus::Differs,
+                NameMatch::Absent if added.contains(&i) => FolderStatus::WillBeAdded,
+                NameMatch::Absent => FolderStatus::NotInBase,
+            },
+        )
         .collect()
 }
 
@@ -196,15 +175,7 @@ pub fn folder_users(plan: &Plan, libs: &[Library], folder: &SoundFolder) -> Vec<
         .filter_map(|(_, s)| libs.get(s.lib)?.program(&s.entry))
         .map(|p| p.hashes.clone())
         .collect();
-    folder
-        .sounds
-        .iter()
-        .map(|f| {
-            used.iter()
-                .filter(|h| hashes_of(h).any(|(k, x)| k == f.kind && f.matches_hash(x)))
-                .count()
-        })
-        .collect()
+    sound_users(&used, folder)
 }
 
 #[cfg(test)]
@@ -320,6 +291,7 @@ mod tests {
             std::path::PathBuf::from,
         );
         if !path.is_file() {
+            nord_testskip::skip("factory bank not found (.reference/ or NS4_FACTORY_BACKUP)");
             return;
         }
         let libs = vec![Library::open(&path).unwrap()];

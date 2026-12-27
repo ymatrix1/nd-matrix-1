@@ -262,9 +262,14 @@ pub struct FirmwareFx {
     /// moved (manual p.49); off, a load writes the pedal value, 0 with no pedal. Not in
     /// `FX_PORT_NAMES`, not in `ALL`, off by default.
     pub wah_ped_rest: bool,
-    /// Opt-in: the Pump PED variation (`kFx1Type` 11) ducks once per press of the pump pedal
-    /// (CC 87, Triple Pedal or Foot Switch set to Pump) instead of running from its rate. Runs the
-    /// engine pump model. ASSUMED. Not in `FX_PORT_NAMES`, not in `ALL`, off by default.
+    /// The pump pedal (CC 87, Triple Pedal or Foot Switch set to Pump) reaches a PED Pump: each
+    /// press restarts the firmware routine of a loaded `kFx1Type` 11, and ducks a PED Pump chosen on
+    /// the panel. On by default since D1792 (`--legacy-pump-pedal` turns it off).
+    ///
+    /// VERIFIED: a press (a CC 87 value of 64 or more after one below) increments the restart
+    /// counter of a type 11 unit set through the edit buffer (ARM, `tools/arm_pump_ped.py`). The
+    /// jack path and the duck of a panel unit (engine model) are ASSUMED.
+    /// In `ALL`, not in `FX_PORT_NAMES`.
     pub pump_ped: bool,
     /// `SPACE`, `VIBE`, `ENS` and `CHOR` below are on by default since D1592 (`FLAM` is opt-in)
     /// (`--legacy-delay-fb-<name>`, `--legacy-fx-ports` and `--legacy-all` turn them off).
@@ -533,7 +538,7 @@ impl FirmwareFx {
         delay_line: false,
         delay_bus_scale: false,
         wah_ped_rest: false,
-        pump_ped: false,
+        pump_ped: true,
         delay_fb_space: true,
         delay_fb_vibe: true,
         delay_fb_flam: false,

@@ -146,7 +146,7 @@ impl SynthLayer {
         let found = self
             .sample_sound
             .as_ref()
-            .filter(|_| self.sample_pitch_fw)
+            .filter(|_| self.sample_pitch_fw && self.sample_unison_fw)
             .and_then(|sound| plan(sound, note).map(|p| (sound, p)));
         let Some((sound, found)) = found else {
             return (None, positions);

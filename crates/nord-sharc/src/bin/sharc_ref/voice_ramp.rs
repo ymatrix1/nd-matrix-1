@@ -42,7 +42,7 @@ fn a_negative_entry_fades_the_voice_out_over_215_interrupts() {
     let image = std::env::var_os("NS4_LLE_DIR")
         .map(|d| std::path::PathBuf::from(d).join("SY/core1_sram.bin"));
     let Some(data) = image.and_then(|p| std::fs::read(p).ok()) else {
-        eprintln!("SKIPPED: NS4_LLE_DIR not set or without SY/core1_sram.bin");
+        nord_testskip::skip("NS4_LLE_DIR not set or without SY/core1_sram.bin");
         return;
     };
     let (ramp, left) = run_with(&data, 0x8800);

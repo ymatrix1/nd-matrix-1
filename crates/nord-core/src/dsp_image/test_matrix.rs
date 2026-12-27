@@ -68,17 +68,25 @@ fn collect_update_paths() -> Vec<PathBuf> {
 }
 
 /// Run `f(os_version, path)` for every OS update file configured via `NS4_OS_UPDATES` or
-/// `NS4_OS_UPDATE_166` / `NS4_OS_UPDATE_168`. Prints `skipped: no file` and returns early when
-/// none are set; panics if a configured file is unreadable or not a supported container.
+/// `NS4_OS_UPDATE_166` / `NS4_OS_UPDATE_168`. Reports a skip
+/// for each of v1.66 and v1.68 that has no file; panics if a configured file is unreadable or not a supported container.
+#[track_caller]
 pub(crate) fn for_each_update(mut f: impl FnMut(u32, &Path)) {
     let paths = collect_update_paths();
     if paths.is_empty() {
-        eprintln!("skipped: no file (set NS4_OS_UPDATES or NS4_OS_UPDATE_166/_168)");
+        nord_testskip::skip("no OS update file (set NS4_OS_UPDATES or NS4_OS_UPDATE_166/_168)");
         return;
     }
+    let mut seen = Vec::new();
     for path in paths {
         let ver = verified_container_version(&path);
+        seen.push(ver);
         f(ver, &path);
+    }
+    for ver in [166, 168] {
+        if !seen.contains(&ver) {
+            nord_testskip::skip(format_args!("no OS update file of v1.{}", ver % 100));
+        }
     }
 }
 

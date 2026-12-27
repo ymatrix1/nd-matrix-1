@@ -144,7 +144,7 @@ mod tests {
         let Some(data) = std::env::var_os("NS4_LLE_DIR")
             .and_then(|d| std::fs::read(std::path::Path::new(&d).join("SY/core1_sram.bin")).ok())
         else {
-            eprintln!("SKIPPED: NS4_LLE_DIR not set or without SY/core1_sram.bin");
+            nord_testskip::skip("NS4_LLE_DIR not set or without SY/core1_sram.bin");
             return;
         };
         let at = |sw: usize| {

@@ -32,6 +32,9 @@ pub struct AudioCallback {
     bin: Bin,
     /// Switches to apply again once this many queued commands were taken (a rebuilt engine).
     restore: Option<(usize, FirmwareOptions)>,
+    /// Where the engine's outgoing MIDI goes; `None` leaves it in the engine.
+    #[cfg(feature = "app")]
+    midi_out: Option<crossbeam_channel::Sender<nord_core::engine::MidiOut>>,
 }
 
 impl AudioCallback {
@@ -52,6 +55,8 @@ impl AudioCallback {
             last_start: None,
             bin: Bin::inline(),
             restore: None,
+            #[cfg(feature = "app")]
+            midi_out: None,
         }
     }
 
@@ -87,6 +92,16 @@ impl AudioCallback {
             opts.apply_exact(&mut self.engine);
             self.restore = None;
         }
+    }
+
+    /// Sends the engine's outgoing MIDI to the MIDI-out thread.
+    #[cfg(feature = "app")]
+    pub fn with_midi_out(
+        mut self,
+        tx: Option<crossbeam_channel::Sender<nord_core::engine::MidiOut>>,
+    ) -> Self {
+        self.midi_out = tx;
+        self
     }
 
     /// Switches the one-time thread boost off (`--no-thread-boost`).
@@ -141,6 +156,10 @@ impl AudioCallback {
         self.engine.publish_telemetry();
         // Program Change in and Program Up / Down presses go to the UI thread (host-owned list).
         self.engine.forward_host_requests();
+        #[cfg(feature = "app")]
+        if let Some(tx) = &self.midi_out {
+            super::midi_out::forward_midi_out(&mut self.engine, tx);
+        }
         let t3 = Instant::now();
         let ns = |a: Instant, b: Instant| b.duration_since(a).as_nanos() as u64;
         self.meter.record(BlockSample {
@@ -215,6 +234,23 @@ mod tests {
             AudioCallback::new(standalone_engine(48_000.0), rx, channels, meter),
             tx,
         )
+    }
+
+    #[cfg(feature = "app")]
+    #[test]
+    fn a_block_sends_what_the_engine_queued() {
+        let (mut cb, tx) = callback(2);
+        let (out, messages) = super::super::midi_out::midi_out_queue();
+        cb.engine.set_layer_extern(0, true);
+        cb = cb.with_midi_out(Some(out));
+        tx.send(AudioCommand::Midi(MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 90,
+        }))
+        .unwrap();
+        cb.run(&mut [0.0f32; 64], render_frame_to_f32);
+        assert_eq!(messages.try_recv().map(|m| m.bytes()), Ok([0x9C, 60, 90]));
     }
 
     #[test]

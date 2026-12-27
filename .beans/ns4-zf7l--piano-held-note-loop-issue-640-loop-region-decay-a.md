@@ -4,7 +4,7 @@ title: 'Piano held-note loop (issue #640): loop region, decay and review follow-
 status: in-progress
 type: task
 created_at: 2026-11-27T23:10:42Z
-updated_at: 2026-12-26T23:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-trkb
 ---
 
@@ -36,3 +36,5 @@ Predictor history after the wrap, `one_shot` ignoring the key-up, file-embedded 
 2026-12-26 web recordings ([web-recordings-piano-fx](../docs/research/web-recordings-piano-fx.md) s2): two piano library demos hold a note 7.0 s (Pearl Upright F1) and 9.75 s (Silver Grand chord) past the stroke end, so the loop exists on hardware; core, LLE and recording agree within 1 dB on F1. Left: a hold of 10 s or more and the loop seam (criterion stays open); the Silver Grand LLE run decays early (not attributed).
 
 2026-12-26 (later): 60 ARM voices confirm the loop words and the `F+6` law; the held envelope matches the LLE within 1.0 dB with `F+7` on by default ([piano-hold-decay](../docs/research/piano-hold-decay.md), D1726, PR #1726). Left: the two owner / hardware items above.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** A 10 s or longer held note from hardware (OQ20) and owner confirmation of the D243 reversal.

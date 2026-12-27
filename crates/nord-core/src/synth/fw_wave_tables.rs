@@ -313,11 +313,13 @@ pub(crate) mod tests {
     fn the_v166_address_holds_the_registry_and_record_zero_is_the_boot_table() {
         // `find_registry` scans when the address is wrong, so the address is checked on its own.
         let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
             return;
         };
         let path = std::path::Path::new(&path);
         let (code, os) = crate::dsp_image::bank0_code_and_version(path).unwrap();
         if os != Some(166) {
+            nord_testskip::skip("NS4_WAVE_TABLES does not name the v1.66 update file");
             return;
         }
         assert!((0..WAVE_TABLES).all(|k| record_ok(&code, REGISTRY_ADDR, k)));

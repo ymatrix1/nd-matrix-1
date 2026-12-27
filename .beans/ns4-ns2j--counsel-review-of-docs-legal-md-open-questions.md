@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: low
 created_at: 2026-11-23T16:00:00Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-26T23:30:00Z
 parent: ns4-9wq1
 ---
 
@@ -27,3 +27,5 @@ An IP lawyer has reviewed the project's legal posture before wider public distri
 Litigation.
 
 2026-12-26 sweep: left: all criteria. Deferred under the $0 legal budget; the owner decides whether to engage counsel.
+
+2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Owner decides whether to engage counsel.

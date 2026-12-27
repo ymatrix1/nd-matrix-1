@@ -103,7 +103,7 @@ mod tests {
     #[test]
     fn the_dac_clip_is_the_immediate_of_the_fx_image() {
         let Some(dir) = std::env::var_os("NS4_LLE_DIR") else {
-            eprintln!("SKIPPED: NS4_LLE_DIR not set (firmware images)");
+            nord_testskip::skip("NS4_LLE_DIR not set (firmware images)");
             return;
         };
         let path = std::path::Path::new(&dir).join("FX/core1_sram.bin");

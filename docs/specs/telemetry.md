@@ -34,6 +34,7 @@ The panel LEDs must show what the engine does (morphed levels, real Aux flags, r
 | `scene_2`, `transpose`, `bpm` | scene state, `transpose()`, `master_clock.bpm` | OLED / LEDs |
 | `arp_step` | `floor(master_clock.beat_phase * 4)` | clock step |
 | `undo`, `redo` | `undo_status()` | UNDO soft button enabled, REDO offered |
+| `pedals[3]` | triple pedal down state (Left, Middle) and the Global sustain input (Right, half at `CC64` = 64), packed in the word of `redo` | the three bars of the Pedal menu (`modern_ui/overlays/pedal_meter.rs`, manual p.60; size ASSUMED) |
 
 Provenance:
 

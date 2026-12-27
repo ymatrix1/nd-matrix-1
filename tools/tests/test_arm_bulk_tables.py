@@ -10,6 +10,7 @@ import arm_bulk_tables as bt
 import arm_emu as ae
 import arm_layout as al
 import pytest
+import testskip
 
 PNO2 = ae.PORT2_BASE + 0x10  # path 2 port of comm 1 (PNO, pad byte 1)
 SMP1 = ae.PORT1_BASE + 0x40  # path 1 port of comm 4 (SMP)
@@ -163,7 +164,7 @@ def test_v166_and_v168_boot_equal_final_state_and_boot_order() -> None:
     envs = ("NS4_ARM_CODE_166", "NS4_ARM_SRAM_166", "NS4_ARM_CODE_168", "NS4_ARM_SRAM_168")
     paths = [os.environ.get(k) for k in envs]
     if not all(paths):
-        pytest.skip("NS4_ARM_CODE_166/168 and NS4_ARM_SRAM_166/168 not set")
+        testskip.skip("NS4_ARM_CODE_166/168 and NS4_ARM_SRAM_166/168 not set")
     pytest.importorskip("unicorn")
     c66, s66, c68, s68 = (Path(p) for p in paths)
     log66, _ = bt.capture_boot(c66, s66, windows=4)
@@ -223,7 +224,7 @@ def test_optional_boot_traffic_gate_on_real_images() -> None:
     envs = ("NS4_ARM_CODE_166", "NS4_ARM_SRAM_166")
     paths = [os.environ.get(k) for k in envs]
     if not all(paths):
-        pytest.skip("NS4_ARM_CODE_166 / NS4_ARM_SRAM_166 not set")
+        testskip.skip("NS4_ARM_CODE_166 / NS4_ARM_SRAM_166 not set")
     pytest.importorskip("unicorn")
     log, _ = bt.capture_boot(Path(paths[0]), Path(paths[1]), windows=12)
     mismatches = bt.verify_boot_traffic([p.message for p in log.messages])

@@ -56,6 +56,73 @@ The previous key-up also jumps after a long hold. The fade scaling takes out wha
 
 The one untraced input of the key-up level is `X` of `F15 = level_q23(rec[0x5E] + 2 X - 2 b)` ([piano-release-level](piano-release-level.md)). At note-off the selector `0xC00A22B0` returns it from its object's field `+0x24`, which the voice method copies (`0xC00A8BD4`) from field `+0x24` of the voice parameter object. It read 5 at strike velocities 20 and 127 (ARM run, Velvet Grand, note 60). What writes that field is not traced. No ARM word seen here depends on the hold time (section 2), and the harness has no SMP or post stage replies, so a readback from a DSP cannot be ruled out. The SMP record handler and the output stages are still open.
 
+## 5. Route to a fix: firmware exhausted, law on the measured output (D1847)
+
+Checked 2026-12-27.
+
+| Candidate | Finding |
+|---|---|
+| ARM level words | Same for every hold (section 2) |
+| ARM traffic during a hold (note 60, velocity 90, Velvet Grand) | Writes in the first ticks after the strike and to the post stage (`0xB2xxx`); after about 0.3 s only three addresses, none a piano voice record. No time-dependent input found. EMPIRICAL (ARM run) |
+| ARM reading the voice level back from the DSP | The DSP link has a 3-word read port ([dsp-rx-protocol](dsp-rx-protocol.md)); no key-up word depends on anything that changes with the hold. The harness gives no DSP replies, so this stays open |
+| SMP record and post stage | The LLE runs the SMP code and swells (section 2); the post stage is linear for note and key-up alike |
+
+**What blocks the firmware law:** every emulated path gives the key-up at full level. Settling it needs an observation of the instrument that separates the key-up: a dry recording of one key let go after 1, 4 and 16 s, or a read of the SMP voice gains on hardware.
+
+## 6. Before and after (D1847)
+
+155 factory programs with a piano layer, note 60, velocity 100, 48 kHz, holds of 1, 4, 8 and 16 s, the key let go directly or held by the sustain or sostenuto pedal and lifted. Value: loudest 20 ms in the first 140 ms after the lift over the 50 ms before it, dB (median / 90th percentile / max). `n` leaves out programs silent at the lift. Pedal Noise is off in all three builds (below). EMPIRICAL.
+
+Builds: `main` at `e82bfb46` (envelope scaling, D1760), the capped law, and the same commit as the capped law with no key-up sample at all.
+
+83 piano-only programs:
+
+| Case | n | `main` (D1760) | Capped (D1847) | No key-up sample |
+|---|---|---|---|---|
+| Key 1 s | 83 | +0.5 / +6.0 / +12.3 | -0.9 / +1.0 / +5.3 | -1.1 / -0.1 / +3.6 |
+| Key 4 s | 81 | +8.9 / +15.5 / +22.2 | -0.6 / +1.5 / +11.5 | -0.8 / +0.7 / +6.3 |
+| Key 8 s | 77 | +9.2 / +15.6 / +22.0 | -0.8 / +1.3 / +7.3 | -1.0 / -0.0 / +7.6 |
+| Key 16 s | 4 | -0.3 / +4.4 / +6.3 | -0.9 / +4.5 / +6.6 | -0.8 / +4.5 / +6.7 |
+| Sustain lift 1 s | 83 | +1.2 / +5.6 / +11.5 | -0.7 / +1.7 / +3.6 | -1.1 / +0.5 / +3.4 |
+| Sustain lift 4 s | 82 | +8.9 / +15.2 / +22.2 | -0.6 / +1.0 / +7.6 | -0.9 / +0.6 / +6.7 |
+| Sustain lift 8 s | 75 | +8.7 / +17.4 / +22.0 | -0.6 / +1.1 / +9.8 | -0.9 / +0.5 / +6.5 |
+| Sustain lift 16 s | 4 | +0.3 / +5.0 / +7.0 | +0.4 / +4.9 / +6.5 | -0.2 / +4.7 / +6.7 |
+| Sostenuto lift 1 s | 83 | +0.6 / +6.7 / +9.6 | -0.9 / +1.1 / +6.2 | -1.2 / +0.3 / +4.6 |
+| Sostenuto lift 4 s | 81 | +9.0 / +15.2 / +24.6 | -0.5 / +1.4 / +7.5 | -0.8 / +1.0 / +4.7 |
+| Sostenuto lift 8 s | 75 | +9.3 / +17.0 / +21.9 | -0.9 / +2.5 / +6.6 | -1.0 / +1.3 / +6.9 |
+| Sostenuto lift 16 s | 4 | -0.1 / +1.0 / +1.4 | -0.8 / +0.2 / +0.4 | -0.8 / -0.0 / +0.2 |
+
+All 155. The `main` column is left out: synth code changed between the two commits, and mixed programs carry their synth layers into the measure.
+
+| Case | n | Capped (D1847) | No key-up sample |
+|---|---|---|---|
+| Key 1 s | 155 | -0.8 / +1.4 / +12.3 | -1.1 / +0.6 / +12.3 |
+| Key 4 s | 153 | -0.6 / +1.6 / +11.5 | -0.8 / +1.7 / +10.3 |
+| Key 8 s | 148 | -0.7 / +1.8 / +7.3 | -1.0 / +1.6 / +7.6 |
+| Key 16 s | 59 | -0.7 / +2.8 / +6.6 | -0.7 / +2.8 / +6.7 |
+| Sustain lift 1 s | 155 | -0.7 / +1.3 / +4.1 | -1.0 / +0.6 / +3.9 |
+| Sustain lift 4 s | 154 | -0.7 / +1.6 / +22.5 | -0.8 / +1.6 / +22.5 |
+| Sustain lift 8 s | 146 | -0.7 / +2.0 / +21.3 | -0.9 / +1.6 / +21.3 |
+| Sustain lift 16 s | 59 | -0.3 / +3.2 / +35.8 | -0.3 / +3.2 / +35.8 |
+| Sostenuto lift 1 s | 155 | -0.8 / +1.1 / +9.9 | -1.1 / +0.8 / +9.9 |
+| Sostenuto lift 4 s | 148 | -0.5 / +2.0 / +7.5 | -0.8 / +1.5 / +7.0 |
+| Sostenuto lift 8 s | 136 | -0.9 / +2.4 / +7.5 | -1.0 / +1.6 / +7.5 |
+| Sostenuto lift 16 s | 13 | +0.0 / +1.0 / +1.1 | +0.2 / +1.1 / +1.1 |
+
+Counts over 1,481 program, hold and lift cases:
+
+| Rise above | Cases (programs) | Of which the key-up adds over 1 dB |
+|---|---|---|
+| 0 dB | 461 (110) | 119 (46) |
+| 1 dB | 250 (78) | 65 (27) |
+| 3 dB | 85 (38) | 27 (13) |
+| 6 dB | 24 (11) | 10 (5) |
+
+- The range of the recordings (about 0 to -4 dB) is not met by every program. Most rises over it are there with no key-up sample: effects on a faded tail, and synth layers in mixed programs (`Boxxx`: up to +36 dB with no piano key-up).
+- What the key-up still adds is mostly on tails 60 to 85 dB down, through effects. Largest: `Spin Wurly II`, +11.5 dB against +6.3 at 4 s.
+- **Pedal Noise** is a separate modelled sound and is left on by programs that set it. At a lift over a faded note it reads far louder than the note: `French Harpsi`, sustain lift after 4 s, -30 dB over -85 dB. It is not part of this change.
+- Not run: the 17 clip guard (D22) renders synth clips only and the clips are local to the owner. No recording was compared again.
+
 ## Reproduce
 
 ```bash
@@ -66,7 +133,7 @@ ARM: add `[("on", 90, hold), ("off", 0, 2000)]` to `arm_piano_keyup.SCENARIOS`. 
 
 ## Implications
 
-- The default key-up also follows the note's fade (ASSUMED, test `after_a_long_hold_the_key_up_does_not_swell`).
+- The default key-up is capped against the note's measured output (D1847, ASSUMED, test `after_a_long_hold_the_key_up_does_not_swell`).
 - The key-up level is opt-in again ([D1760](../decisions/D1760-piano-key-up-level-is-opt-in-again.md)).
 - An LLE bus tap match does not show that the instrument sounds that way.
 
@@ -74,4 +141,5 @@ ARM: add `[("on", 90, hold), ("off", 0, 2000)]` to `arm_piano_keyup.SCENARIOS`. 
 
 1. Find what attenuates the key-up on the instrument (SMP record or a later stage).
 2. A dry recording of one note held long and let go.
-3. A rise remains after long holds (section 3, bean `ns4-m2rq`).
+3. The programs still above the range (section 6, bean `ns4-m2rq`).
+4. Pedal Noise level at a lift over a faded note, and whether a sostenuto lift makes noise on the instrument.

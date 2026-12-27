@@ -9,16 +9,17 @@ use crate::audio::FX_SLOTS;
 
 /// FX slot (`0` Organ, `1..=2` Piano A/B, `3..=5` Synth A/B/C) the modern tab edits.
 ///
-/// - `Org`, `Pno`, `Syn`: Organ, the Piano layer in focus (`piano_b`), Synth A.
+/// - `Org`, `Pno`, `Syn`: Organ, the Piano layer in focus (`piano_b`), the Synth layer in focus
+///   (`synth_layer`, 0..=2 for A, B, C).
 /// - `Glb`: Organ chain. ASSUMED: the manual has no "global" chain; GLOBAL (p.48) shares Delay,
 ///   Comp and Reverb from a source layer, and the tab's first slot is the natural source. Confirm
 ///   with the tab's intended behaviour.
 /// - `Grp P` / `Grp S`: the first layer of the Piano / Synth section, where a GROUP edit starts.
-pub fn modern_fx_slot(fx_focus: usize, piano_b: bool) -> u8 {
+pub fn modern_fx_slot(fx_focus: usize, piano_b: bool, synth_layer: u8) -> u8 {
     let piano = 1 + u8::from(piano_b);
     let slot = match fx_focus {
         1 | 4 => piano,
-        2 | 5 => 3,
+        2 | 5 => 3 + synth_layer.min(2),
         _ => 0,
     };
     slot.min(FX_SLOTS as u8 - 1)
@@ -44,7 +45,7 @@ mod tests {
         assert_eq!((focus, b), (1, false));
         super::piano_fx_press(&mut focus, &mut b, true);
         assert!(b, "second press steps to Layer B");
-        assert_eq!(super::modern_fx_slot(focus, b), 2);
+        assert_eq!(super::modern_fx_slot(focus, b, 0), 2);
         super::piano_fx_press(&mut focus, &mut b, false);
         assert!(!b, "B inactive: back on A");
     }
@@ -53,20 +54,25 @@ mod tests {
 
     #[test]
     fn tabs_address_the_slot_of_their_section() {
-        assert_eq!(modern_fx_slot(0, false), 0, "Org");
-        assert_eq!(modern_fx_slot(1, false), 1, "Pno = Piano A");
-        assert_eq!(modern_fx_slot(1, true), 2, "Pno with Layer B in focus");
-        assert_eq!(modern_fx_slot(2, false), 3, "Syn = Synth A, not Piano B");
-        assert_eq!(modern_fx_slot(3, false), 0, "Glb");
-        assert_eq!(modern_fx_slot(4, true), 2, "Grp P follows the Piano layer");
-        assert_eq!(modern_fx_slot(5, false), 3, "Grp S = first Synth layer");
+        assert_eq!(modern_fx_slot(0, false, 0), 0, "Org");
+        assert_eq!(modern_fx_slot(1, false, 0), 1, "Pno = Piano A");
+        assert_eq!(modern_fx_slot(1, true, 0), 2, "Pno with Layer B in focus");
+        assert_eq!(modern_fx_slot(2, false, 0), 3, "Syn = Synth A, not Piano B");
+        assert_eq!(modern_fx_slot(3, false, 0), 0, "Glb");
+        assert_eq!(
+            modern_fx_slot(4, true, 0),
+            2,
+            "Grp P follows the Piano layer"
+        );
+        assert_eq!(modern_fx_slot(5, false, 0), 3, "Grp S = first Synth layer");
+        assert_eq!(modern_fx_slot(2, false, 2), 5, "Syn with Layer C in focus");
     }
 
     #[test]
     fn every_focus_value_is_a_valid_slot() {
         for f in 0..10 {
             for b in [false, true] {
-                assert!((modern_fx_slot(f, b) as usize) < FX_SLOTS);
+                assert!((modern_fx_slot(f, b, 0) as usize) < FX_SLOTS);
             }
         }
     }

@@ -17,17 +17,17 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 
 | Section | full | partial | missing |
 |---|---|---|---|
-| Master | 7 | 1 | 3 |
-| Organ | 23 | 25 | 2 |
+| Master | 11 | 0 | 0 |
+| Organ | 50 | 0 | 0 |
 | Piano | 24 | 5 | 3 |
 | Program | 22 | 11 | 23 |
-| Synth | 29 | 26 | 18 |
-| Effects | 30 | 5 | 15 |
+| Synth | 36 | 26 | 11 |
+| Effects | 50 | 0 | 0 |
 | Keybed | 0 | 2 | 0 |
 | Menu | 103 | 30 | 0 |
-| Synth dial | 8 | 6 | 31 |
+| Synth dial | 12 | 6 | 27 |
 | Inventory gap | 0 | 0 | 14 |
-| **All** | 246 | 111 | 109 |
+| **All** | 308 | 80 | 78 |
 
 ## Master
 
@@ -38,10 +38,10 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `master.pitch_stick` | PITCH STICK | full | yes | UiOnly("MIDI pitch bend through the keyboard path (Local Control gate), no host parameter; range: Synth PSTICK/RNG list, Organ and Piano fixed at 2 semitones") | Verified, p18 |
 | `rotary.drive` | ROTARY DRIVE | full | yes | Bound("rotary_drive") | Verified, p53 |
 | `rotary.speed` | SLOW/STOP - FAST | full | yes | Bound("rotary_speed_fast") | Verified, p53 |
-| `rotary.stop_mode` | STOP MODE | partial | partly: Only a Stop chip (slow + stop mode). Clicking Slow or Fast sends stop_mode=false, so STOP MODE cannot stay on while toggling speed. | Bound("organx_stop_mode") | Verified, p53 |
-| `rotary.stop_angle` | ANGLE (rotor stop position) | missing | no: No Modern UI element. Engine supports it: OrganEdit::RotaryStopAngle, rotary_stop_angle, host organy_stop_angle_{n}. | Bound("organy_stop_angle_{n}") | Verified, p53 |
-| `rotary.angle` | ANGLE (mic separation) | missing | no: No Modern UI element. Engine supports it: OrganEdit::RotaryAngle, rotary_mic_angle_deg, host organy_mic_angle_{n}. | Bound("organy_mic_angle_{n}") | Assumed, p53 |
-| `rotary.organ` | ORGAN (route to rotary) | missing | no: No rotary routing button. Engine supports it: OrganEdit::RotaryOrgan, host organy_rotary_on_{n}. | Bound("organy_rotary_on_{n}") | Verified, p53 |
+| `rotary.stop_mode` | STOP MODE | full | yes | Bound("organx_stop_mode") | Verified, p53 |
+| `rotary.stop_angle` | ANGLE (rotor stop position) | full | yes | Bound("organy_stop_angle_{n}") | Verified, p53 |
+| `rotary.angle` | ANGLE (mic separation) | full | yes | Bound("organy_mic_angle_{n}") | Assumed, p53 |
+| `rotary.organ` | ORGAN (route to rotary) | full | yes | Bound("organy_rotary_on_{n}") | Verified, p53 |
 | `rotary.close_mic` | CLOSE MIC | full | yes | Bound("organx_close_mic") | Verified, p53 |
 | `rotary.speed_leds` | SLOW / FAST LEDs | full | yes | UiOnly("derived from the speed state") | Assumed, p53 |
 
@@ -55,13 +55,13 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `organ.layer.a` | LAYER | full | yes | Bound("organ_a_enabled") | Verified, p18 |
 | `organ.focus_led.a` | LAYER FOCUS | full | yes | UiOnly("blinking LED shows the focused layer") | Verified, p18 |
 | `organ.fader.a` | LEVEL | full | yes | Bound("organ_a_level") | Verified, p18 |
-| `organ.ladder.a` | LEVEL LEDs | missing | no: No LED ladder; fader fill shows the set value only, not the morphed level. Engine publishes Telemetry::layer_level, unused by Modern UI. | UiOnly("shows the morphed level (telemetry, B10)") | Assumed, p18 |
-| `organ.aux_led.a` | AUX KB | partial | partly: Single Aux chip (interactive) shows only the focused layer; no per-layer A/B LEDs. Telemetry::aux_mask unused. | Bound("auxkb_organ") | Verified, p45 |
+| `organ.ladder.a` | LEVEL LEDs | full | yes | UiOnly("shows the morphed level (telemetry, B10)") | Assumed, p18 |
+| `organ.aux_led.a` | AUX KB | full | yes | Bound("auxkb_organ") | Verified, p45 |
 | `organ.layer.b` | LAYER | full | yes | Bound("organ_b_enabled") | Verified, p18 |
 | `organ.focus_led.b` | LAYER FOCUS | full | yes | UiOnly("blinking LED shows the focused layer") | Verified, p18 |
 | `organ.fader.b` | LEVEL | full | yes | Bound("organ_b_level") | Verified, p18 |
-| `organ.ladder.b` | LEVEL LEDs | missing | no: No LED ladder; fader fill shows the set value only, not the morphed level. Engine publishes Telemetry::layer_level, unused by Modern UI. | UiOnly("shows the morphed level (telemetry, B10)") | Assumed, p18 |
-| `organ.aux_led.b` | AUX KB | partial | partly: Single Aux chip (interactive) shows only the focused layer; no per-layer A/B LEDs. Telemetry::aux_mask unused. | Bound("auxkb_organ") | Verified, p45 |
+| `organ.ladder.b` | LEVEL LEDs | full | yes | UiOnly("shows the morphed level (telemetry, B10)") | Assumed, p18 |
+| `organ.aux_led.b` | AUX KB | full | yes | Bound("auxkb_organ") | Verified, p45 |
 | `organ.octave_down` | OCTAVE SHIFT - | full | yes | Bound("organx_octave_{n}") | Verified, p18 |
 | `organ.octave_up` | OCTAVE SHIFT + | full | yes | Bound("organx_octave_{n}") | Verified, p18 |
 | `organ.kb_zone_down` | KB ZONE - | full | yes | Bound("engine:split_router.layer_zone_masks") | Verified, p18 |
@@ -72,32 +72,32 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `organ.model` | ORGAN MODEL | full | yes | Bound("organ_model") | Verified, p18 |
 | `organ.model_leds` | MODEL LEDs (6) | full | yes | UiOnly("six models: B3, B3 Bass, Vox, Farf, Pipe 1, Pipe 2") | Verified, p18 |
 | `organ.preset` | PRESET | full | yes | Bound("organz_drawbar_live_{n}") | Verified, p21 |
-| `organ.sync` | SYNC | partial | partly: Sync chip works in standalone; plugin map_organ writes nothing for SyncPreset (organz_sync_{n} not writable), so only the UI copy changes. | Bound("organz_sync_{n}") | Verified, p21 |
-| `organ.drawbar.1` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_1_16") | Verified, p19 |
-| `organ.drawbar_ladder.1` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.2` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_2_5_1_3") | Verified, p19 |
-| `organ.drawbar_ladder.2` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.3` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_3_8") | Verified, p19 |
-| `organ.drawbar_ladder.3` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.4` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_4_4") | Verified, p19 |
-| `organ.drawbar_ladder.4` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.5` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_5_2_2_3") | Verified, p19 |
-| `organ.drawbar_ladder.5` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.6` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_6_2") | Verified, p19 |
-| `organ.drawbar_ladder.6` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.7` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_7_1_3_5") | Verified, p19 |
-| `organ.drawbar_ladder.7` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.8` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_8_1_1_3") | Verified, p19 |
-| `organ.drawbar_ladder.8` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
-| `organ.drawbar.9` | DRAWBAR | partial | partly: Live positions and layer A preset work; in plugin a layer B preset edit writes no parameter (engine unchanged). Standalone OK. No morph assign. | Bound("drawbar_9_1") | Verified, p19 |
-| `organ.drawbar_ladder.9` | DRAWBAR LEDs (1-8) | partial | partly: Only continuous fill bar plus number; no 8 LEDs, stays lit in Drawbar Live (hardware unlit). | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.sync` | SYNC | full | yes | Bound("organz_sync_{n}") | Verified, p21 |
+| `organ.drawbar.1` | DRAWBAR | full | yes | Bound("drawbar_1_16") | Verified, p19 |
+| `organ.drawbar_ladder.1` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.2` | DRAWBAR | full | yes | Bound("drawbar_2_5_1_3") | Verified, p19 |
+| `organ.drawbar_ladder.2` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.3` | DRAWBAR | full | yes | Bound("drawbar_3_8") | Verified, p19 |
+| `organ.drawbar_ladder.3` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.4` | DRAWBAR | full | yes | Bound("drawbar_4_4") | Verified, p19 |
+| `organ.drawbar_ladder.4` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.5` | DRAWBAR | full | yes | Bound("drawbar_5_2_2_3") | Verified, p19 |
+| `organ.drawbar_ladder.5` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.6` | DRAWBAR | full | yes | Bound("drawbar_6_2") | Verified, p19 |
+| `organ.drawbar_ladder.6` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.7` | DRAWBAR | full | yes | Bound("drawbar_7_1_3_5") | Verified, p19 |
+| `organ.drawbar_ladder.7` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.8` | DRAWBAR | full | yes | Bound("drawbar_8_1_1_3") | Verified, p19 |
+| `organ.drawbar_ladder.8` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
+| `organ.drawbar.9` | DRAWBAR | full | yes | Bound("drawbar_9_1") | Verified, p19 |
+| `organ.drawbar_ladder.9` | DRAWBAR LEDs (1-8) | full | yes | UiOnly("shows the stored preset value, unlit in Drawbar Live") | Verified, p21 |
 | `organ.vibrato_selector` | VIB/CHORUS V1-C3 | full | yes | Bound("organx_scanner_{n}") | Verified, p19 |
 | `organ.vibrato_on.a` | VIB/CHORUS ON A | full | yes | Bound("organx_scanner_{n}") | Verified, p19 |
 | `organ.vibrato_on.b` | VIB/CHORUS ON B | full | yes | Bound("organx_scanner_{n}") | Verified, p19 |
-| `organ.perc_on` | PERCUSSION ON | partial | partly: Layer A works; in plugin layer B percussion edit writes no parameter (engine unchanged). Standalone OK. | Bound("organ_perc_enable") | Verified, p20 |
-| `organ.perc_volume` | VOLUME SOFT | partial | partly: Layer A works; in plugin layer B percussion edit writes no parameter (engine unchanged). Standalone OK. | Bound("organ_perc_soft") | Verified, p20 |
-| `organ.perc_decay` | DECAY FAST | partial | partly: Layer A works; in plugin layer B percussion edit writes no parameter (engine unchanged). Standalone OK. | Bound("organ_perc_fast") | Verified, p20 |
-| `organ.perc_third` | HARMONIC THIRD | partial | partly: Layer A works; in plugin layer B percussion edit writes no parameter (engine unchanged). Standalone OK. | Bound("organ_perc_third") | Verified, p20 |
+| `organ.perc_on` | PERCUSSION ON | full | yes | Bound("organ_perc_enable") | Verified, p20 |
+| `organ.perc_volume` | VOLUME SOFT | full | yes | Bound("organ_perc_soft") | Verified, p20 |
+| `organ.perc_decay` | DECAY FAST | full | yes | Bound("organ_perc_fast") | Verified, p20 |
+| `organ.perc_third` | HARMONIC THIRD | full | yes | Bound("organ_perc_third") | Verified, p20 |
 | `organ.perc_poly` | POLY (Shift+Volume) | full | yes | Bound("organz_poly_perc_{n}") | Verified, p20 |
 
 ## Piano
@@ -234,7 +234,7 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.dial_info` | INFO (Shift+left dial) | missing | no: no sample info screen in Modern UI (display only, no engine command) | UiOnly("sample info screen") | Verified, p29 |
 | `synth.dial_list` | LIST (Shift+dial) | partial | partly: sound field opens a list of samples/presets; no waveform list | UiOnly("list view of waveforms or samples") | Verified, p29 |
 | `synth.mode` | MODE (Samples/Analog) | full | yes | Bound("synth_osc_mode") | Verified, p28 |
-| `synth.extern` | EXTERN (Shift+Mode) | missing | no: engine supports SynthEdit::Extern{layer,on} -> set_layer_extern, host midix_xon_{n}; Settings Extern tab only configures the menu | Bound("engine:set_layer_extern") | Verified, p46 |
+| `synth.extern` | EXTERN (Shift+Mode) | full | yes | Bound("engine:set_layer_extern") | Verified, p46 |
 | `synth.waveform` | WAVEFORM | missing | no: no waveform selector (name shown only); engine SynthParam::Waveform/PureWave/WavetableIndex/FmRatio/FmWave | Bound("ui:synth.page.waveform") | Verified, p29 |
 | `synth.sound_init` | SOUND INIT (Shift+Waveform) | partial | partly: Init chip is Layer Init (drops sample/waveform), not Sound Init; engine SynthEdit::SoundInit is never sent | Bound("engine:synth_a.sound_init") | Verified, p37 |
 | `synth.osc.ctrl` | OSC CTRL | partial | partly: "Detune" knob writes supersaw_detune only; SynthParam::OscCtrl (pulse width, FM amount) never sent; morph pills only highlight; dragging does not assign a morph | Bound("ui:synth.osc_ctrl") | Verified, p28 |
@@ -243,12 +243,12 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.osc.envelope` | OSC ENVELOPE | partial | partly: Mod A / Mod D knobs, capped at 1 s; no Release (SynthParam::OscEnvRelease) | Bound("ui:synth.page.env_osc") | Verified, p33 |
 | `synth.osc.env_amt` | OSC ENV AMT | full | yes | Bound("synthx_osc_env_{n}") | Verified, p33 |
 | `synth.osc.velocity` | OSC VELOCITY (Shift+Envelope) | missing | no: engine SynthParam::OscEnvVelocity | Bound("ui:synth.osc_velocity") | Verified, p33 |
-| `synth.filter.type` | FILTER TYPE | partial | partly: five FilterModel chips; no KBD TRK (SynthParam::KbTrack, synthx_kb_track_{n}) page; no filter Off (FilterOn) | Bound("ui:synth.page.filter_type") | Verified, p31 |
+| `synth.filter.type` | FILTER TYPE | partial | partly: five FilterModel chips and KBD TRK; no LP+HP chip, no filter Off (FilterOn) | Bound("ui:synth.page.filter_type") | Verified, p31 |
 | `synth.filter.freq` | FILTER FREQ | full | yes | Bound("synth_filter_cutoff") | Verified, p32 |
 | `synth.filter.res` | FILTER RES | full | yes | Bound("synth_filter_resonance") | Verified, p32 |
-| `synth.filter.env_amt` | FILTER ENV AMT | missing | no: engine SynthParam::FilterEnvAmount, host synthx_filter_env_{n}; the "Osc Env" knob is the osc amount | Bound("synthx_filter_env_{n}") | Verified, p32 |
-| `synth.filter.envelope` | FILTER ENVELOPE | missing | no: engine SynthParam::FilterEnvAttack/Decay/Release | Bound("ui:synth.page.env_filter") | Verified, p33 |
-| `synth.filter.velocity` | FILTER VELOCITY (Shift+Envelope) | missing | no: engine SynthParam::FilterEnvVelocity | Bound("ui:synth.filter_velocity") | Verified, p33 |
+| `synth.filter.env_amt` | FILTER ENV AMT | full | yes: "Env Amt" knob below the filter knobs | Bound("synthx_filter_env_{n}") | Verified, p32 |
+| `synth.filter.envelope` | FILTER ENVELOPE | full | yes: F.Env A / D / R knobs, the instrument's 128 times | Bound("ui:synth.page.env_filter") | Verified, p33 |
+| `synth.filter.velocity` | FILTER VELOCITY (Shift+Envelope) | full | yes: "Vel" chip below the filter knobs | Bound("ui:synth.filter_velocity") | Verified, p33 |
 | `synth.filter.group` | FILTER GROUP (Shift+Type) | missing | no: engine SynthEdit::Group{Filter} | Bound("ui:synth.group_filter") | Verified, p32 |
 | `synth.lfo.waveform` | LFO WAVEFORM | partial | partly: 4 of 5 shapes; SawDown not offered | Bound("synthm_lfo_shape_{n}") | Verified, p34 |
 | `synth.lfo.dest` | LFO DESTINATION | partial | partly: Flt/Osc/Ctrl; cannot set Off (LfoDestination::Off) | Bound("synthm_lfo_dest_{n}") | Verified, p34 |
@@ -256,10 +256,10 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `synth.lfo.rate_mst_clk` | LFO MST CLK (Shift+turn) | partial | partly: "Sync" toggle only; no division choice (SynthParam::LfoDivision, synthg_lfo_div) | Bound("synthg_lfo_sync_{n}") | Verified, p34 |
 | `synth.lfo.mod_amt` | LFO MOD AMT | full | yes | Bound("synthm_lfo_amount_{n}") | Verified, p34 |
 | `synth.lfo.group` | LFO GROUP (Shift+Waveform) | missing | no: engine SynthEdit::Group{Lfo} | Bound("ui:synth.group_lfo") | Verified, p35 |
-| `synth.voice.mode` | VOICE MONO/LEGATO | missing | no: engine SynthParam::Voice, host synthx_voice_{n} | Bound("synthx_voice_{n}") | Verified, p34 |
+| `synth.voice.mode` | VOICE MONO/LEGATO | full | yes: Mono and Legato chips | Bound("synthx_voice_{n}") | Verified, p34 |
 | `synth.voice.priority` | LO / HI PRIORITY | full | yes | Bound("synthx_priority_{n}") | Assumed, p34 |
-| `synth.voice.glide` | GLIDE | missing | no: engine SynthParam::Glide, host synthx_glide_{n} | Bound("synthx_glide_{n}") | Verified, p35 |
-| `synth.unison` | UNISON 1/2/3 | missing | no: Synth unison: engine SynthParam::Unison, host synthx_unison_{n} (only Piano has unison chips) | Bound("synthx_unison_{n}") | Verified, p35 |
+| `synth.voice.glide` | GLIDE | full | yes: Glide knob 0..10 | Bound("synthx_glide_{n}") | Verified, p35 |
+| `synth.unison` | UNISON 1/2/3 | full | yes: UNISON 1 / 2 / 3 chips | Bound("synthx_unison_{n}") | Verified, p35 |
 | `synth.vibrato.selector` | VIBRATO ON/DLY/WHL/A.T./PED | partial | partly: Off/Wheel/AT/Delay; ON and PED not offered (VibratoMode::On/Pedal) | Bound("synthm_vib_mode_{n}") | Verified, p37 |
 | `synth.vibrato.menu` | VIBRATO MENU | missing | no: engine SynthParam::VibratoRate/Depth/Delay, host synthm_vib_rate/depth/delay_{n} | Bound("ui:synth.page.vibrato") | Assumed, p37 |
 | `synth.arp.run` | ARP RUN | full | yes | Bound("ui:synth.arp_run") | Verified, p35 |
@@ -283,49 +283,49 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `fx.layer_effects_on` | LAYER EFFECTS ON | full | yes | Bound("ui:fx.layer_effects_on") | Verified, p48 |
 | `fx.focus.organ` | FX FOCUS ORGAN | full | yes | UiOnly("selects which Layer's effects chain the Layer Effects knobs address; no sound parameter of its own") | Verified, p48 |
 | `fx.focus.piano` | FX FOCUS PIANO | full | yes | UiOnly("selects which Layer's effects chain the Layer Effects knobs address; no sound parameter of its own") | Verified, p48 |
-| `fx.focus.synth` | FX FOCUS SYNTH | partial | partly: Always Synth A chain (slot 3); Synth B/C chains cannot be focused | UiOnly("selects which Layer's effects chain the Layer Effects knobs address; no sound parameter of its own") | Verified, p48 |
+| `fx.focus.synth` | FX FOCUS SYNTH | full | yes | UiOnly("selects which Layer's effects chain the Layer Effects knobs address; no sound parameter of its own") | Verified, p48 |
 | `fx.focus.group_piano` | GROUP PIANO (Shift+Piano) | full | yes | Bound("fxy_group_{n}") | Verified, p48 |
 | `fx.focus.group_synth` | GROUP SYNTH (Shift+Synth) | full | yes | Bound("fxy_group_{n}") | Verified, p48 |
 | `mod1.on` | MOD 1 ON | full | yes | Bound("ui:fx.mod1_on") | Verified, p49 |
 | `mod1.selector` | MOD 1 TYPE (6) | full | yes | Bound("mod1_type") | Verified, p49 |
-| `mod1.variation` | VARIATION / PED (Shift+Selector) | missing | no: FxFlag::Mod1Variation / Mod1Ped; host fxy_mod1_var_* | Bound("fxy_mod1_var_{n}") | Verified, p49 |
+| `mod1.variation` | VARIATION / PED (Shift+Selector) | full | yes | Bound("fxy_mod1_var_{n}") | Verified, p49 |
 | `mod1.rate` | MOD 1 RATE | full | yes | Bound("mod1_rate") | Verified, p49 |
-| `mod1.mst_clk` | MOD 1 MST CLK (Shift+turn Rate) | missing | no: FxEdit::Mod1Sync; host fxz_mod1_beats_* | Bound("fxz_mod1_beats_{n}") | Verified, p50 |
+| `mod1.mst_clk` | MOD 1 MST CLK (Shift+turn Rate) | full | yes | Bound("fxz_mod1_beats_{n}") | Verified, p50 |
 | `mod1.amount` | MOD 1 AMOUNT | full | yes | Bound("fxx_mod1_amount_{n}") | Verified, p49 |
 | `mod2.on` | MOD 2 ON | full | yes | Bound("ui:fx.mod2_on") | Verified, p50 |
 | `mod2.selector` | MOD 2 TYPE (6) | full | yes | Bound("mod2_type") | Verified, p50 |
-| `mod2.variation` | VARIATION (Shift+Selector) | missing | no: FxFlag::Mod2Variation; host fxy_mod2_var_* | Bound("fxy_mod2_var_{n}") | Verified, p50 |
+| `mod2.variation` | VARIATION (Shift+Selector) | full | yes | Bound("fxy_mod2_var_{n}") | Verified, p50 |
 | `mod2.rate` | MOD 2 RATE | full | yes | Bound("mod2_rate") | Verified, p50 |
 | `mod2.amount` | MOD 2 AMOUNT | full | yes | Bound("fxx_mod2_amount_{n}") | Verified, p50 |
 | `delay.on` | DELAY ON | full | yes | Bound("delay_on") | Verified, p50 |
-| `delay.global` | GLOBAL (Shift+On) | partial | partly: Only via Glb tab: Delay+Comp+Reverb together, source Organ, off on leaving tab | Bound("fxy_glob_delay_{n}") | Verified, p48 |
-| `delay.tempo` | DELAY TEMPO | missing | no: No time knob; FxFloat::DelayTime, host delay_ms | Bound("delay_ms") | Verified, p50 |
-| `delay.mst_clk` | MST CLK (Shift+Tempo) | missing | no: FxEdit::DelaySync; host delay_sync | Bound("delay_sync") | Verified, p51 |
+| `delay.global` | GLOBAL (Shift+On) | full | yes | Bound("fxy_glob_delay_{n}") | Verified, p48 |
+| `delay.tempo` | DELAY TEMPO | full | yes | Bound("delay_ms") | Verified, p50 |
+| `delay.mst_clk` | MST CLK (Shift+Tempo) | full | yes | Bound("delay_sync") | Verified, p51 |
 | `delay.feedback` | DELAY FEEDBACK | full | yes | Bound("delay_fb") | Verified, p50 |
 | `delay.dry_wet` | DELAY DRY/WET | full | yes | Bound("delay_mix") | Verified, p50 |
-| `delay.effects` | DELAY EFFECTS (6) | missing | no: FxEdit::DelayFx; host delay_fx | Bound("delay_fx") | Verified, p50 |
-| `delay.effects_variation` | DELAY EFFECT VARIATION | missing | no: FxFlag::DelayFxVariation; host fxx_delay_fx_variation_* | Bound("fxx_delay_fx_variation_{n}") | Verified, p51 |
-| `delay.filter` | DELAY FILTER LP/HP/BP | missing | no: FxEdit::DelayFilter; host delay_flt | Bound("delay_flt") | Verified, p51 |
+| `delay.effects` | DELAY EFFECTS (6) | full | yes | Bound("delay_fx") | Verified, p50 |
+| `delay.effects_variation` | DELAY EFFECT VARIATION | full | yes | Bound("fxx_delay_fx_variation_{n}") | Verified, p51 |
+| `delay.filter` | DELAY FILTER LP/HP/BP | full | yes | Bound("delay_flt") | Verified, p51 |
 | `delay.ping_pong` | PING PONG (Shift+Filter) | full | yes | Bound("delay_pp") | Verified, p50 |
-| `delay.tap_set` | TAP/SET | missing | no: Top-bar TAP sets only Master Clock; FxFloat::DelayTime, host delay_ms | Bound("delay_ms") | Verified, p50 |
+| `delay.tap_set` | TAP/SET | full | yes | Bound("delay_ms") | Verified, p50 |
 | `delay.analog` | ANALOG (Shift+Tap/Set) | full | yes | Bound("fxx_delay_analog_{n}") | Verified, p51 |
-| `amp.on` | AMP SIM/EQ ON | partial | partly: No button: turning Low/Mid/High/Drv switches on, cannot switch off; LED shows state | Bound("ui:fx.amp_on") | Verified, p51 |
+| `amp.on` | AMP SIM/EQ ON | full | yes | Bound("ui:fx.amp_on") | Verified, p51 |
 | `amp.drive` | DRIVE | full | yes | Bound("drive") | Verified, p51 |
-| `amp.model` | AMP MODEL (Twin/JC/Small) | missing | no: FxEdit::Cabinet; host cabinet | Bound("cabinet") | Verified, p51 |
-| `amp.variation` | AMP VARIATION (Shift+Selector) | missing | no: FxFlag::AmpVariation; host fxx_amp_variation_* | Bound("fxx_amp_variation_{n}") | Verified, p51 |
+| `amp.model` | AMP MODEL (Twin/JC/Small) | full | yes | Bound("cabinet") | Verified, p51 |
+| `amp.variation` | AMP VARIATION (Shift+Selector) | full | yes | Bound("fxx_amp_variation_{n}") | Verified, p51 |
 | `amp.bass` | EQ BASS | full | yes | Bound("eq_bass") | Verified, p51 |
 | `amp.mid` | EQ MID | full | yes | Bound("eq_mid") | Verified, p51 |
-| `amp.mid_freq` | EQ MID FREQ | missing | no: FxFloat::EqMidFreq; host fxx_eq_mid_freq_* | Bound("fxx_eq_mid_freq_{n}") | Verified, p51 |
+| `amp.mid_freq` | EQ MID FREQ | full | yes | Bound("fxx_eq_mid_freq_{n}") | Verified, p51 |
 | `amp.treble` | EQ TREBLE | full | yes | Bound("eq_treble") | Verified, p51 |
-| `amp.res` | FILTER RES | missing | no: FxFloat::FilterRes; host fxx_filter_res_* | Bound("fxx_filter_res_{n}") | Assumed, p52 |
-| `amp.filter` | FILTER LP24/HP24 | missing | no: FxEdit::Cabinet (LP24/HP24); host fxsel_cabinet_* | Bound("fxsel_cabinet_{n}") | Verified, p52 |
-| `amp.to_rotary` | TO ROTARY | missing | no: FxEdit::Cabinet (ToRotary); host fxsel_cabinet_* | Bound("fxsel_cabinet_{n}") | Verified, p52 |
+| `amp.res` | FILTER RES | full | yes | Bound("fxx_filter_res_{n}") | Assumed, p52 |
+| `amp.filter` | FILTER LP24/HP24 | full | yes | Bound("fxsel_cabinet_{n}") | Verified, p52 |
+| `amp.to_rotary` | TO ROTARY | full | yes | Bound("fxsel_cabinet_{n}") | Verified, p52 |
 | `comp.on` | COMP ON | full | yes | Bound("comp_on") | Verified, p52 |
-| `comp.global` | GLOBAL (Shift+On) | partial | partly: Only via Glb tab (all three units together) | Bound("fxy_glob_comp_{n}") | Verified, p48 |
+| `comp.global` | GLOBAL (Shift+On) | full | yes | Bound("fxy_glob_comp_{n}") | Verified, p48 |
 | `comp.amount` | COMP AMOUNT | full | yes | Bound("comp_amt") | Verified, p52 |
 | `comp.fast` | FAST (Shift+Amount) | full | yes | Bound("comp_fast") | Verified, p52 |
 | `reverb.on` | REVERB ON | full | yes | Bound("ui:fx.reverb_on") | Verified, p52 |
-| `reverb.global` | GLOBAL (Shift+On) | partial | partly: Only via Glb tab (all three units together) | Bound("fxy_glob_rev_{n}") | Verified, p52 |
+| `reverb.global` | GLOBAL (Shift+On) | full | yes | Bound("fxy_glob_rev_{n}") | Verified, p52 |
 | `reverb.type` | REVERB TYPE (6) | full | yes | Bound("rev_model") | Verified, p52 |
 | `reverb.variation` | VARIATION / CHORALE (Shift+Selector) | full | yes | Bound("fxz_rev_var_{n}") | Verified, p52 |
 | `reverb.dry_wet` | REVERB DRY/WET | full | yes | Bound("rev_mix") | Verified, p52 |
@@ -487,7 +487,7 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `dial:waveform.sample:1:CAT` | CAT | full | yes | synth_dials page waveform.sample dial 1 | Verified, p28-37, p46-47 |
 | `dial:waveform.sample:2:SAMPLE` | SAMPLE | full | yes | synth_dials page waveform.sample dial 2 | Verified, p28-37, p46-47 |
 | `dial:filter_type:0:TYPE` | TYPE | full | yes | synth_dials page filter_type dial 0 | Verified, p28-37, p46-47 |
-| `dial:filter_type:1:KBD TRK` | KBD TRK | missing | no: engine SynthParam::KbTrack, host synthx_kb_track_{n} | synth_dials page filter_type dial 1 | Verified, p28-37, p46-47 |
+| `dial:filter_type:1:KBD TRK` | KBD TRK | full | yes: KBD TRK chips | synth_dials page filter_type dial 1 | Verified, p28-37, p46-47 |
 | `dial:filter_type:2:DRIVE` | DRIVE | full | yes | synth_dials page filter_type dial 2 | Verified, p28-37, p46-47 |
 | `dial:env_osc:0:ATTACK` | ATTACK | partial | partly: capped at 1 s | synth_dials page env_osc dial 0 | Verified, p28-37, p46-47 |
 | `dial:env_osc:1:DECAY` | DECAY | partial | partly: capped at 1 s | synth_dials page env_osc dial 1 | Verified, p28-37, p46-47 |
@@ -522,9 +522,9 @@ Question: does every control of the hardware exist in the Modern UI, reach the e
 | `dial:pitch_smp.sample:0:PITCH` | PITCH | missing | no: engine SynthParam::PitchCents | synth_dials page pitch_smp.sample dial 0 | Verified, p28-37, p46-47 |
 | `dial:pitch_smp.sample:1:FINE` | FINE | missing | no: engine SynthParam::PitchCents | synth_dials page pitch_smp.sample dial 1 | Verified, p28-37, p46-47 |
 | `dial:pitch_smp.sample:2:SAMPLE OPT` | SAMPLE OPT | missing | no: engine SynthParam::SampleDynamics | synth_dials page pitch_smp.sample dial 2 | Verified, p28-37, p46-47 |
-| `dial:extern:0:CC VAL 1` | CC VAL 1 | missing | no: engine SynthEdit::ExternCc, host midix_cv1_{n} | synth_dials page extern dial 0 | Verified, p28-37, p46-47 |
-| `dial:extern:1:CC VAL 2` | CC VAL 2 | missing | no: engine SynthEdit::ExternCc, host midix_cv2_{n} | synth_dials page extern dial 1 | Verified, p28-37, p46-47 |
-| `dial:extern:2:PROGRAM` | PROGRAM | missing | no: engine SynthEdit::ExternProgram, host midix_prg_{n} | synth_dials page extern dial 2 | Verified, p28-37, p46-47 |
+| `dial:extern:0:CC VAL 1` | CC VAL 1 | full | yes | synth_dials page extern dial 0 | Verified, p28-37, p46-47 |
+| `dial:extern:1:CC VAL 2` | CC VAL 2 | full | yes | synth_dials page extern dial 1 | Verified, p28-37, p46-47 |
+| `dial:extern:2:PROGRAM` | PROGRAM | full | yes | synth_dials page extern dial 2 | Verified, p28-37, p46-47 |
 
 ## Inventory gap
 
