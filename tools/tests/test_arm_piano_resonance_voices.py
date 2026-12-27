@@ -1,6 +1,8 @@
+import argparse
 import struct
 
 import arm_piano_resonance_voices as rv
+import pytest
 
 
 def test_struck_position_matches_the_requests():
@@ -35,3 +37,10 @@ def test_tables_and_compare():
     assert rv.compare([(1, 0.5)], [(1, 0.500001)])
     assert not rv.compare([(1, 0.5)], [(2, 0.5)])
     assert not rv.compare([(1, 0.5)], [])
+
+
+def test_level_word_takes_hex_and_refuses_more_than_32_bits():
+    assert rv.level_word("0x009C009C") == rv.QUIET_WORD
+    assert rv.level_word("0") == 0
+    with pytest.raises(argparse.ArgumentTypeError):
+        rv.level_word("0x100000000")

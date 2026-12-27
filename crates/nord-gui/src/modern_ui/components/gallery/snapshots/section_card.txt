@@ -1,0 +1,4 @@
+# organ [8,8 224x320]
+rect fill=161a24ff stroke=1 232a3aff [8,8 224x320]
+text "content" size=13 edf2f7ff [17,17 48x11]
+rect fill=f59e0bff stroke=0 00000000 [16,8.5 208x2]

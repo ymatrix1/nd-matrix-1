@@ -11,9 +11,9 @@
 ///   60, `ROTARY_SPEED` 108, `MOD1_AMOUNT` 85, `LAYER_SCENE` 8, `ORGAN_FOCUS_SCENE_1` 82,
 ///   `SYNTH_FOCUS_SCENE_1` 115, `MASTER_COMPRESSOR` 117 (Compressor Amount, p.69), the drawbars
 ///   16..24. The Dev group and Bank Select numbers follow p.57 and p.62.
-/// - Layer levels are plain CCs, not NRPN: Organ A 13 / B 14, Piano A 34 / B 63, Synth A 43 /
-///   B 37 / C 39 (`EMPIRICAL`, p.68-70, constants below; not yet wired into the dispatcher). Only
-///   the Organ and Piano models are NRPN (2:16, 2:32-34).
+/// - `VERIFIED` (ARM run, OS v1.66, `tools/arm_midi_cc.py`): the layer levels are plain CCs,
+///   Organ A 13 / B 14, Piano A 34 / B 63, Synth A 43 / B 37 / C 39, each writing its
+///   `kLayerLevel` edit parameter with the raw value.
 /// - Legacy numbers of older code (Synth attack / release 71 / 72, Piano timbre 42, string
 ///   resonance / pedal noise 44 / 45, Synth osc mode / shape 50 / 51, Organ vibrato / percussion
 ///   26..31, Reverb wet 91, Delay mix 94) contradict the manual and were removed.

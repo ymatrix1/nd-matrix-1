@@ -1,0 +1,6 @@
+# previous [8,8 24x24]
+rect fill=1c2230ff stroke=1 232a3aff [8,8 24x24]
+path points=3 fill=94a3b8ff width=0 [16.5,16 6x8]
+# next [8,8 24x24]
+rect fill=1c2230ff stroke=1 232a3aff [8,8 24x24]
+path points=3 fill=94a3b8ff width=0 [17.5,16 6x8]

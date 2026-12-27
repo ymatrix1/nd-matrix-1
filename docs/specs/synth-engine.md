@@ -500,3 +500,7 @@ An Extern layer renders nothing: `layer_note_on` routes to the Extern queue befo
 Not modelled here: the Extern channel and Extern menu settings (already in `engine/settings`), per-program storage of the Extern flag (the loaded program does not set `extern_out.layers[i].enabled`; `ASSUMED` that programs store it, the CBIN field is not located: open item).
 
 Resonance pass smoother (D317, default since D327): the resonance table position follows `w9 <- 0.995 w9 + 0.005 w` per pass (`fw_res_smoother`, VERIFIED against the oracle); `--legacy-synth-res-smooth` restores the stepping position. 17 hardware segments and 384 programs are unchanged with constant knobs ([firmware-laws-parity-audit](../research/firmware-laws-parity-audit.md)).
+
+## Sample change under held notes
+
+As for the piano: sounding sample voices keep their multisample (`SynthLayer::replace_sample`) and stay sample voices if the layer turns to another oscillator type, while voices that play no sample still end at a sample change; `--legacy-sound-change-cut` restores the cut ([program-change-voices](../research/program-change-voices.md)).

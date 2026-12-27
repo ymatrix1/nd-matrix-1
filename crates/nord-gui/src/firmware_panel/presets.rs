@@ -122,6 +122,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_mono_return_law = src.synth_mono_return_law;
             dst.synth_mono_hold_window = src.synth_mono_hold_window;
             dst.sample_zone_fw = src.sample_zone_fw;
+            dst.seamless_sound_change = src.seamless_sound_change;
             dst.synth_layer_law = src.synth_layer_law;
             dst.measured_tick = src.measured_tick;
             dst.synth_sustain_pedal = src.synth_sustain_pedal;

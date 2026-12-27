@@ -5,6 +5,11 @@ use super::*;
 /// Individual polyphonic synth voice.
 #[derive(Debug, Clone, Copy)]
 pub struct SynthVoice {
+    /// A sample voice whose bank was replaced: it reads `SynthLayer::retired_sample` and stays a
+    /// sample voice whatever the layer now plays.
+    pub(super) retired: bool,
+    /// The voice started on a sample layer, so it plays the multisample.
+    pub(super) reads_bank: bool,
     /// Age of this voice's note-on (`voice_pool.rs`).
     pub(super) born: voice_pool::NoteAge,
     /// The key is up and only a pedal keeps the gate open (`voice_pool.rs`).
@@ -83,6 +88,8 @@ pub struct SynthVoice {
 impl Default for SynthVoice {
     fn default() -> Self {
         Self {
+            retired: false,
+            reads_bank: false,
             born: (0, 0),
             key_up: false,
             active: false,

@@ -85,7 +85,9 @@ impl SynthLayer {
                     v.gate = false;
                 }
             }
-            legato_hit = self.legato && keep.is_some_and(|i| self.voices[i].gate);
+            // A voice that still reads a replaced bank cannot take the new note.
+            legato_hit =
+                self.legato && keep.is_some_and(|i| self.voices[i].gate && !self.voices[i].retired);
             keep
         } else {
             None
@@ -288,6 +290,8 @@ impl SynthLayer {
         self.voices[idx] = SynthVoice {
             born,
             key_up: false,
+            retired: false,
+            reads_bank: self.osc_mode == SynthOscMode::Sample && sample_zone_idx.is_some(),
             active: true,
             gate: true,
             note,

@@ -1,0 +1,7 @@
+# off [8,8 24x24]
+rect fill=1c2230ff stroke=1 232a3aff [8,8 24x24]
+path points=11 fill=00000000 width=1.2 [13.5,13 13x12.5]
+# on [8,8 24x24]
+rect fill=5f46071e stroke=1 fbbf24ff [8,8 24x24]
+path points=10 fill=fbbf24ff width=0 [14,14 12x11]
+path points=11 fill=00000000 width=1.2 [13.5,13 13x12.5]

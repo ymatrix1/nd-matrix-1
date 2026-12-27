@@ -90,6 +90,7 @@ impl SynthLayer {
         // samples and velocity
         self.sample_kernel_by_key = old.sample_kernel_by_key;
         self.sample_zone_fw = old.sample_zone_fw;
+        self.cut_on_sound_change = old.cut_on_sound_change;
         self.sample_pitch_fw = old.sample_pitch_fw;
         self.sample_deemphasis = old.sample_deemphasis;
         self.sample_loop_fw = old.sample_loop_fw;

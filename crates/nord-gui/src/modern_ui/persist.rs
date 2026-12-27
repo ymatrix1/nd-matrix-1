@@ -4,6 +4,7 @@
 use super::menu_persist::{StoredMidiInput, StoredValue};
 use super::state::{LayoutMode, ModernUiState, UserPresetEntry};
 use crate::audio::audio_devices::AudioDeviceChoice;
+use nord_core::midi_learn::MidiMap;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -74,6 +75,9 @@ pub struct ModernUiPrefs {
     /// plugin's settings are host parameters).
     #[serde(default)]
     pub menu: BTreeMap<String, StoredValue>,
+    /// MIDI learn bindings (standalone; a plugin keeps its own with its state).
+    #[serde(default)]
+    pub midi_map: MidiMap,
     pub favorites: Vec<String>,
     pub user_presets: Vec<StoredPreset>,
     pub next_user_seq: u32,
@@ -189,6 +193,7 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
         follow_midi_clock: modern.follow_midi_clock,
         extern_arp: modern.extern_arp,
         menu: BTreeMap::new(),
+        midi_map: MidiMap::default(),
         favorites,
         user_presets,
         next_user_seq: modern.next_user_seq.max(1),

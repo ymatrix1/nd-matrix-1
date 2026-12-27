@@ -14,52 +14,17 @@ pub use organ::render_organ_bay;
 pub use piano::render_piano_bay;
 pub use synth::render_synth_bay;
 
-use super::theme::{dim_accent, TEXT_MUTED};
-use egui::{Color32, CornerRadius, Stroke, Ui};
+use super::components::{
+    LayerButton, OctaveStepper, Panel, PedalFlags, SectionCard, SoundField, SpacedRow, ZoneButtons,
+};
+use egui::{Color32, Ui};
 
 pub(super) fn bay_card(ui: &mut Ui, accent: Color32, add_contents: impl FnOnce(&mut Ui)) {
-    let target_h = ui
-        .ctx()
-        .data(|d| d.get_temp::<f32>(egui::Id::new("ndm1_bay_row_height")))
-        .unwrap_or(306.0)
-        .max(306.0);
-    let target_w = (ui.available_width() - 18.0).max(200.0);
-    let resp = module_card_frame(accent).show(ui, |ui| {
-        ui.set_width(target_w);
-        ui.set_min_height(target_h);
-        add_contents(ui);
-    });
-    let r = resp.response.rect;
-    let bar = egui::Rect::from_min_max(
-        egui::Pos2::new(r.left() + 8.0, r.top() + 0.5),
-        egui::Pos2::new(r.right() - 8.0, r.top() + 2.5),
-    );
-    ui.painter().rect_filled(bar, CornerRadius::same(2), accent);
-}
-
-pub(super) fn module_card_frame(_accent: Color32) -> egui::Frame {
-    egui::Frame::NONE
-        .fill(super::theme::bg_surface())
-        .stroke(Stroke::new(1.0_f32, super::theme::border_subtle()))
-        .corner_radius(CornerRadius::same(9))
-        .inner_margin(egui::Margin::symmetric(8, 6))
+    SectionCard { accent }.show(ui, add_contents);
 }
 
 pub(super) fn sub_panel(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
-    let fill = if super::theme::is_light_mode() {
-        Color32::from_rgb(241, 245, 249)
-    } else {
-        Color32::from_rgba_unmultiplied(11, 14, 20, 185)
-    };
-    egui::Frame::NONE
-        .fill(fill)
-        .stroke(Stroke::new(1.0_f32, super::theme::border_subtle()))
-        .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(8, 5))
-        .show(ui, |ui| {
-            ui.set_min_width(ui.available_width());
-            add_contents(ui);
-        });
+    Panel.show(ui, add_contents);
 }
 
 /// Crisp HTML-matched square-ish chip button (`A`, `B`, `C`), lit when `active`.
@@ -69,46 +34,28 @@ pub(super) fn layer_button(
     active: bool,
     accent: Color32,
 ) -> egui::Response {
-    let fill = if active {
-        dim_accent(accent, 32)
-    } else {
-        super::theme::bg_inset()
-    };
-    let border = if active {
-        accent
-    } else {
-        super::theme::border_subtle()
-    };
-    let txt = if active {
-        super::theme::text_primary()
-    } else {
-        TEXT_MUTED
-    };
-    ui.add_sized(
-        [20.0, 18.0],
-        egui::Button::new(egui::RichText::new(label).size(9.5).strong().color(txt))
-            .fill(fill)
-            .stroke(Stroke::new(1.0_f32, border))
-            .corner_radius(CornerRadius::same(4)),
-    )
-    .on_hover_cursor(egui::CursorIcon::PointingHand)
+    LayerButton {
+        label,
+        active,
+        accent,
+        id: None,
+    }
+    .show(ui)
+    .response
 }
 
-/// Distributes `count` knobs evenly across the full card width (`justify-content: space-around`),
-/// matching the HTML mockup's centered knob rows in Filter, Mod 1/2, Delay, and Amp/EQ.
+/// Distributes `count` knobs evenly across the full card width.
 pub(super) fn spaced_knob_row(
     ui: &mut Ui,
     count: usize,
     knob_box_w: f32,
     body: impl FnOnce(&mut Ui),
 ) {
-    let avail = ui.available_width();
-    let gap = ((avail - count as f32 * knob_box_w) / (count as f32 + 1.0)).max(6.0);
-    ui.horizontal(|ui| {
-        ui.add_space(gap);
-        ui.spacing_mut().item_spacing.x = gap;
-        body(ui);
-    });
+    SpacedRow {
+        count,
+        box_width: knob_box_w,
+    }
+    .show(ui, body);
 }
 
 /// HTML-matched sound selector pill (the chips are laid out first by `header::sound_header`).
@@ -118,47 +65,14 @@ pub(super) fn sound_pill_button(
     accent: Color32,
     w: f32,
 ) -> (bool, egui::Rect) {
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 22.0), egui::Sense::click());
-    crate::modern_ui::widgets::name_button(ui, &resp, label, None);
-    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-    let p = ui.painter();
-    let fill = if resp.hovered() {
-        super::theme::bg_surface_2()
-    } else {
-        super::theme::bg_inset()
-    };
-    let border = if resp.hovered() {
-        accent
-    } else {
-        dim_accent(accent, 115)
-    };
-    p.rect(
-        rect,
-        CornerRadius::same(5),
-        fill,
-        Stroke::new(1.0_f32, border),
-        egui::StrokeKind::Inside,
-    );
-    p.text(
-        egui::Pos2::new(rect.left() + 9.0, rect.center().y),
-        egui::Align2::LEFT_CENTER,
+    let shown = SoundField {
         label,
-        egui::FontId::proportional(11.0),
-        super::theme::text_primary(),
-    );
-    // Crisp right-aligned vector down-chevron (never a literal letter 'v')
-    let cx = rect.right() - 10.0;
-    let cy = rect.center().y;
-    let chev = [
-        egui::Pos2::new(cx - 3.2, cy - 1.4),
-        egui::Pos2::new(cx, cy + 1.8),
-        egui::Pos2::new(cx + 3.2, cy - 1.4),
-    ];
-    p.add(egui::Shape::line(
-        chev.to_vec(),
-        Stroke::new(1.3_f32, TEXT_MUTED),
-    ));
-    (resp.clicked(), rect)
+        accent,
+        width: w,
+        id: None,
+    }
+    .show(ui);
+    (shown.event.is_some(), shown.response.rect)
 }
 
 #[allow(clippy::too_many_arguments)] // one strip, each argument is a distinct control state
@@ -172,154 +86,43 @@ pub(super) fn zone_and_flags_strip(
     zones: &mut u8,
     split_on: bool,
 ) -> (bool, bool) {
-    let mut oct_changed = false;
     let mut flags_changed = false;
-    // Row 1: 4 pixel-aligned Zone buttons (1 2 3 4). The zone LEDs are dark without a split
-    // (`kb_zone::shown`, manual p.39) and a click keeps the set one the firmware can store.
+    // The zone LEDs are dark without a split (`kb_zone::shown`, manual p.39) and a click keeps
+    // the set one the firmware can store.
     let lit = crate::panel::kb_zone::shown(crate::panel::kb_zone::lits_of(*zones), split_on);
-    ui.allocate_ui_with_layout(
-        egui::vec2(66.0, 16.0),
-        egui::Layout::left_to_right(egui::Align::Center),
-        |ui| {
-            ui.spacing_mut().item_spacing.x = 2.0;
-            for z in 0..4u8 {
-                let on = lit[z as usize];
-                let (rect, resp) =
-                    ui.allocate_exact_size(egui::vec2(15.0, 16.0), egui::Sense::click());
-                let zone = format!("Zone {}", z + 1);
-                crate::modern_ui::widgets::name_button(ui, &resp, &zone, Some(on));
-                let resp = resp
-                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .on_hover_text(if split_on {
-                        "KB Zone of the focused layer"
-                    } else {
-                        "KB Zone of the focused layer (zones apply once a Split is on)"
-                    });
-                let fill = if on { accent } else { super::theme::bg_inset() };
-                let border = if on {
-                    accent
-                } else {
-                    super::theme::border_subtle()
-                };
-                let txt = if on {
-                    Color32::from_rgb(9, 11, 16)
-                } else {
-                    TEXT_MUTED
-                };
-                let p = ui.painter();
-                p.rect(
-                    rect,
-                    CornerRadius::same(3),
-                    fill,
-                    Stroke::new(1.0_f32, border),
-                    egui::StrokeKind::Inside,
-                );
-                p.text(
-                    rect.center(),
-                    egui::Align2::CENTER_CENTER,
-                    format!("{}", z + 1),
-                    egui::FontId::proportional(9.0),
-                    txt,
-                );
-                if resp.clicked() {
-                    *zones = super::zones::toggle_zone(*zones, z);
-                    flags_changed = true;
-                }
-            }
-        },
-    );
-    // Row 2: 3 pixel-aligned Pedal / Routing buttons (Sus PB Aux)
-    ui.allocate_ui_with_layout(
-        egui::vec2(66.0, 16.0),
-        egui::Layout::left_to_right(egui::Align::Center),
-        |ui| {
-            ui.spacing_mut().item_spacing.x = 2.0;
-            for (lbl, flag) in [("Sus", sustped), ("PB", pstick), ("Aux", aux)] {
-                let active = *flag;
-                let (rect, resp) =
-                    ui.allocate_exact_size(egui::vec2(20.6, 16.0), egui::Sense::click());
-                crate::modern_ui::widgets::name_button(ui, &resp, lbl, Some(active));
-                let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-                let fill = if active {
-                    dim_accent(accent, 48)
-                } else {
-                    super::theme::bg_surface_2()
-                };
-                let border = if active {
-                    accent
-                } else {
-                    super::theme::border_subtle()
-                };
-                let txt = if active {
-                    super::theme::text_primary()
-                } else {
-                    super::theme::text_secondary()
-                };
-                let p = ui.painter();
-                p.rect(
-                    rect,
-                    CornerRadius::same(3),
-                    fill,
-                    Stroke::new(1.0_f32, border),
-                    egui::StrokeKind::Inside,
-                );
-                p.text(
-                    rect.center(),
-                    egui::Align2::CENTER_CENTER,
-                    lbl,
-                    egui::FontId::proportional(8.5),
-                    txt,
-                );
-                if resp.clicked() {
-                    *flag = !*flag;
-                    flags_changed = true;
-                }
-            }
-        },
-    );
-    ui.allocate_ui_with_layout(
-        egui::vec2(66.0, 18.0),
-        egui::Layout::left_to_right(egui::Align::Center),
-        |ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            if ui
-                .add_sized(
-                    [18.0, 16.0],
-                    egui::Button::new(egui::RichText::new("-").size(9.5).strong())
-                        .fill(super::theme::bg_surface_2())
-                        .corner_radius(CornerRadius::same(3)),
-                )
-                .on_hover_cursor(egui::CursorIcon::PointingHand)
-                .clicked()
-            {
-                *octave = (*octave - 1).clamp(-2, 2);
-                oct_changed = true;
-            }
-            let (oct_rect, _) =
-                ui.allocate_exact_size(egui::vec2(30.0, 16.0), egui::Sense::hover());
-            ui.painter().text(
-                oct_rect.center(),
-                egui::Align2::CENTER_CENTER,
-                format!("{:+}", *octave),
-                egui::FontId::monospace(9.5),
-                super::theme::text_primary(),
-            );
-            if ui
-                .add_sized(
-                    [18.0, 16.0],
-                    egui::Button::new(egui::RichText::new("+").size(9.5).strong())
-                        .fill(super::theme::bg_surface_2())
-                        .corner_radius(CornerRadius::same(3)),
-                )
-                .on_hover_cursor(egui::CursorIcon::PointingHand)
-                .clicked()
-            {
-                *octave = (*octave + 1).clamp(-2, 2);
-                oct_changed = true;
-            }
-        },
-    );
-    (oct_changed, flags_changed)
+    let zone = ZoneButtons {
+        lit,
+        accent,
+        split_on,
+        id: None,
+    }
+    .show(ui);
+    if let Some(z) = zone {
+        *zones = super::zones::toggle_zone(*zones, z);
+        flags_changed = true;
+    }
+    let flag = PedalFlags {
+        on: [*sustped, *pstick, *aux],
+        accent,
+        id: None,
+    }
+    .show(ui);
+    if let Some(i) = flag {
+        let flag = [sustped, pstick, aux].into_iter().nth(i);
+        if let Some(flag) = flag {
+            *flag = !*flag;
+            flags_changed = true;
+        }
+    }
+    let step = OctaveStepper {
+        value: *octave,
+        id: None,
+    }
+    .show(ui);
+    if let Some(next) = step {
+        *octave = next;
+    }
+    (step.is_some(), flags_changed)
 }
 
 /// SOLO click on `section`: turns the other sections' layers off (or back on) and tells the engine

@@ -97,11 +97,11 @@ Source: manual OS v1.6x Appendix II (p.68-70), Bank Select p.57, Dev group p.62.
 | `7` | Volume pedal (Dev group) | `0..127` | `pedals.volume` (master gain) | EMPIRICAL number p.62; gain law `ASSUMED`; a change goes through the one-pole the firmware has on the CC7 gate words, 0.005 per DSP pass, about 9 ms (`VERIFIED`, `engine/volume_smooth.rs`; `--legacy-master-volume-step` steps it) |
 | `8` | Layer Scene | `0..63` Scene I, `64..127` Scene II | `scene.scene_2_active` | EMPIRICAL p.68 |
 | `11` | Control / Expression Pedal (Morph Source 2) | `0..127` | morph | EMPIRICAL p.62 |
-| `13`, `14` | Organ Layer A / B level | `0..127` | not wired | EMPIRICAL number p.68-70 (plain CCs, not NRPN) |
+| `13`, `14` | Organ Layer A / B level | `0..127` | `layer_levels` base of that layer (morph offsets stay) | VERIFIED number and raw value ([midi-cc-firmware](../research/midi-cc-firmware.md)) |
 | `16`..`24` | Organ Drawbars 1-9 (`16'` .. `1'`) | `0..127` (quantized `0..8`) | organ | EMPIRICAL p.68 |
 | `32` | Bank Select LSB: Program (Bank A..D) and Synth presets `0..3`, Live / Piano / Organ presets `0` | `0..3` | tracked, see 2b | EMPIRICAL p.57 (the previous table said `0..7`) |
-| `34`, `63` | Piano Layer A / B level | `0..127` | not wired | EMPIRICAL number p.68-70 |
-| `37`, `39`, `43` | Synth Layer B / C / A level | `0..127` | not wired | EMPIRICAL number p.68-70 |
+| `34`, `63` | Piano Layer A / B level | `0..127` | as above | VERIFIED, as above |
+| `37`, `39`, `43` | Synth Layer B / C / A level | `0..127` | as above | VERIFIED, as above |
 | `59` | Synth Filter Frequency | `0..127` | `synth_cutoff_morph[*].base` of all Synth layers | EMPIRICAL p.69 |
 | `60` | Synth Filter Resonance | `0..127` | `synth_morph[*].resonance.base` and the layers | EMPIRICAL p.69 |
 | `64` | Damper / Sustain Pedal | `0..127` | pedal | EMPIRICAL p.62 |
@@ -117,6 +117,10 @@ Source: manual OS v1.6x Appendix II (p.68-70), Bank Select p.57, Dev group p.62.
 Removed from the table because the manual contradicts them: `25` Organ Model (an NRPN, `2:16`), `40` Piano Model, `59` Filter Type, `100`..`106` layer levels, the old numbers `60` cutoff, `61` resonance, `82` rotary, `85` Scene II, `115` compressor, and the legacy `26`..`31` Organ Vibrato / Percussion, `42` / `44` / `45` Piano, `50` / `51` Synth osc, `71` / `72` Synth amp envelope, `91` / `94` Reverb / Delay numbers (Attack is 68, Release 71, Reverb Amount 113, Delay Dry/Wet 93). Only the Organ / Piano models are NRPN (`2:16`, `2:32-34`); the NRPN parameters are not decoded yet (`docs/OPEN-QUESTIONS.md`).
 
 ---
+
+**Plugin:** before a program load the host parameters are written on every block and replace a level set by CC, as they replace drawbar CCs; after a load it stays until the host moves a level.
+
+**Firmware map:** the ARM accepts many more controllers than this table, for example CC 45..58 and 68..81 (Synth parameters); the full measured list is [midi-cc-firmware](../research/midi-cc-firmware.md). The engine does not act on them.
 
 ### 3.1 Channel mode messages (`engine/channel_mode.rs`)
 
@@ -256,4 +260,13 @@ For generic controllers: a user binds any control to a physical one. Code: `nord
 | Learn | The first CC (not Bank Select 0 / 32, not 120..127), pitch bend at least 1024 steps off centre, aftertouch at least 32, or Program Change. Thresholds `ASSUMED`. Notes never bind. The learned source carries its channel |
 | Real time | `MidiMap` (editable, saved as JSON) compiles to `BindingTable`, a fixed-size `Copy` value: `apply` neither allocates nor locks |
 
-Not yet wired: the standalone, the plugin, their saved state and the UI (bean `ns4-mlrn`).
+### 6.1 Standalone (`nord-gui/src/midi_learn/`)
+
+| Item | Behaviour |
+|---|---|
+| Where it runs | The MIDI input thread, before the engine. A binding sends the `AudioCommand` the on-screen control sends, so nothing changes on the audio thread |
+| Screen | The UI moves the control on its next frame |
+| Saved | `midi_map` in `modern_ui.json`, written on exit, restored at start-up. The plugin's writes keep it |
+| Bindable controls | `master_level`, `organ_a/b_level`, `piano_a/b_level`, `synth_a/b/c_level`, `rotary_drive`, `rotary_speed_fast` (`midi_learn/targets.rs`; ids are host parameter ids) |
+
+Not yet built: the plugin and its saved state, the learn / list / clear UI, and the other controls (bean `ns4-mlrn`).

@@ -1,0 +1,8 @@
+# off [8,8 22x22]
+circle fill=0b0e14ff stroke=1.2 323c52ff [8.5,8.5 21x21]
+path points=19 fill=00000000 width=1.6 [13.5,15 11x10]
+line width=1.7 64748bff [18,12.5 1.5x6.5]
+# on [8,8 22x22]
+circle fill=6c43022a stroke=1.2 f59e0bff [8.5,8.5 21x21]
+path points=19 fill=00000000 width=1.6 [13.5,15 11x10]
+line width=1.7 f59e0bff [18,12.5 1.5x6.5]
