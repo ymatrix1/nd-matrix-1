@@ -76,36 +76,70 @@ fn note(ui: &mut Ui, text: impl Into<String>) {
     ui.label(RichText::new(text).size(10.5).color(TEXT_MUTED));
 }
 
+/// Height and corner radius of a sound memory meter track (points).
+const METER_H: f32 = 8.0;
+const METER_RADIUS: u8 = 4;
+const METER_TOOLTIP: &str =
+    "Every sound of the backup, by file size. 1 GB = 1024 MB. The instrument's own count \
+     may differ slightly.";
+
+fn meter_track_color() -> egui::Color32 {
+    if theme::is_light_mode() {
+        theme::bg_surface_3()
+    } else {
+        theme::bg_surface_2()
+    }
+}
+
 fn meters(ui: &mut Ui, library: &BackupLibraryState) {
     let Some(archive) = &library.archive else {
         note(ui, "Open a .ns4b backup to see the memory its sounds take.");
         return;
     };
     let m = archive_memory(archive);
-    for meter in [m.piano, m.sample] {
+    let width = ui.available_width().max(0.0);
+    let track_bg = meter_track_color();
+    let track_stroke = egui::Stroke::new(1.0_f32, theme::border_subtle());
+    let radius = egui::CornerRadius::same(METER_RADIUS);
+    for (idx, meter) in [m.piano, m.sample].into_iter().enumerate() {
+        if idx > 0 {
+            ui.add_space(4.0);
+        }
         let over = meter.over() > 0;
         let fill = if over {
             ACCENT_ORGAN
         } else {
             theme::border_strong()
         };
-        ui.add(
-            egui::ProgressBar::new(meter.fraction().min(1.0))
-                .desired_width(ui.available_width())
-                .fill(fill)
-                .text(
-                    RichText::new(meter_text(&meter))
-                        .size(10.5)
-                        .color(theme::text_primary()),
-                ),
-        )
-        .on_hover_text(
-            "Every sound of the backup, by file size. 1 GB = 1024 MB. The instrument's own count \
-             may differ slightly.",
-        );
-        if over {
-            note(ui, "Does not fit.");
-        }
+        let frac = meter.fraction().clamp(0.0, 1.0);
+        ui.scope(|ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.label(
+                RichText::new(meter_text(&meter))
+                    .size(10.5)
+                    .color(theme::text_primary()),
+            )
+            .on_hover_text(METER_TOOLTIP);
+            let (track, resp) =
+                ui.allocate_exact_size(egui::vec2(width, METER_H), egui::Sense::hover());
+            let painter = ui.painter();
+            painter.rect(
+                track,
+                radius,
+                track_bg,
+                track_stroke,
+                egui::StrokeKind::Inside,
+            );
+            if frac > 0.0 {
+                let mut filled = track;
+                filled.max.x = track.left() + track.width() * frac;
+                painter.rect_filled(filled, radius, fill);
+            }
+            resp.on_hover_text(METER_TOOLTIP);
+            if over {
+                note(ui, "Does not fit.");
+            }
+        });
     }
 }
 
@@ -344,6 +378,151 @@ mod tests {
         for r in &row {
             assert!((r.height() - row[0].height()).abs() < 1.5, "{row:?}");
             assert!((r.center().y - row[0].center().y).abs() < 1.0, "{row:?}");
+        }
+    }
+
+    fn library_with_sounds() -> BackupLibraryState {
+        let bytes = nord_core::cbin::stored_archive(&[
+            ("Piano/Grand/Grand.npno", [0u8; 4096].as_slice()),
+            ("Samp Lib/Flute.nsmp4", [0u8; 256].as_slice()),
+        ])
+        .unwrap();
+        let mut library = BackupLibraryState::new();
+        library.archive = Some(Arc::new(
+            nord_core::cbin::Ns4BackupArchive::from_bytes(&bytes).unwrap(),
+        ));
+        library
+    }
+
+    #[test]
+    fn the_memory_meters_share_one_full_width_track_aligned_with_the_folder_row() {
+        let mut modern = ModernUiState::new(true);
+        let library = library_with_sounds();
+        let ctx = egui::Context::default();
+        let out = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| render(ui, &mut modern, &library));
+        });
+        let tracks: Vec<&egui::epaint::RectShape> = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r)
+                    if (r.rect.height() - METER_H).abs() < 0.5 && r.stroke.width > 0.0 =>
+                {
+                    Some(r)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(tracks.len(), 2, "{tracks:?}");
+        assert!((tracks[0].rect.width() - tracks[1].rect.width()).abs() < 0.5);
+        assert!((tracks[0].rect.left() - tracks[1].rect.left()).abs() < 0.5);
+        assert_ne!(tracks[0].fill, egui::Color32::TRANSPARENT);
+        assert_ne!(tracks[0].fill, theme::bg_inset());
+
+        let scan = out
+            .shapes
+            .iter()
+            .find_map(|s| match &s.shape {
+                egui::Shape::Text(t) if t.galley.text() == "Scan" => Some(t.visual_bounding_rect()),
+                _ => None,
+            })
+            .expect("the Scan button");
+        let row_left = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r)
+                    if r.rect.y_range().contains(scan.center().y) && r.rect.height() < 40.0 =>
+                {
+                    Some(r.rect.left())
+                }
+                _ => None,
+            })
+            .fold(f32::INFINITY, f32::min);
+        assert!(
+            (tracks[0].rect.left() - row_left).abs() < 1.0,
+            "track left {} != row left {row_left}",
+            tracks[0].rect.left()
+        );
+
+        let labels: Vec<&egui::epaint::TextShape> = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Text(t)
+                    if t.galley.text().starts_with("Piano ")
+                        || t.galley.text().starts_with("Sample ") =>
+                {
+                    Some(t)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(labels.len(), 2, "expected Piano and Sample labels");
+        let text_color = theme::text_primary();
+        for (label, track) in labels.iter().zip(&tracks) {
+            let lrect = label.visual_bounding_rect();
+            assert!(
+                lrect.bottom() <= track.rect.top() + 0.5,
+                "label {lrect:?} should sit above track {:?}",
+                track.rect
+            );
+            assert!(
+                lrect.left() >= track.rect.left() - 0.5
+                    && lrect.right() <= track.rect.right() + 0.5,
+                "label {lrect:?} clipped outside track {:?}",
+                track.rect
+            );
+            assert!(
+                label
+                    .galley
+                    .job
+                    .sections
+                    .iter()
+                    .all(|sec| sec.format.color == text_color),
+                "label should use theme::text_primary()"
+            );
+        }
+    }
+
+    #[test]
+    fn the_memory_meter_fills_stay_within_their_tracks() {
+        let mut modern = ModernUiState::new(true);
+        let library = library_with_sounds();
+        let ctx = egui::Context::default();
+        let out = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| render(ui, &mut modern, &library));
+        });
+        let tracks: Vec<egui::Rect> = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r)
+                    if (r.rect.height() - METER_H).abs() < 0.5 && r.stroke.width > 0.0 =>
+                {
+                    Some(r.rect)
+                }
+                _ => None,
+            })
+            .collect();
+        let fills: Vec<egui::Rect> = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r)
+                    if (r.rect.height() - METER_H).abs() < 0.5 && r.stroke.width == 0.0 =>
+                {
+                    Some(r.rect)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!((tracks.len(), fills.len()), (2, 2));
+        for (track, fill) in tracks.iter().zip(&fills) {
+            assert!((fill.left() - track.left()).abs() < 0.5);
+            assert!(fill.right() <= track.right() + 0.5);
+            assert!(fill.width() > 0.0 && fill.width() < track.width());
         }
     }
 }
