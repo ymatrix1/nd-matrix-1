@@ -16,7 +16,7 @@
 | B3 percussion envelope and levels | D465 | `--b3-percussion-envelope off` |
 | Vox vibrato from the Vox type | D1089 | `--vox-vibrato-program off` |
 | Unison loudness of one voice | D1151 | `--legacy-synth-unison-weights` |
-| Settled envelope rate tables | D212, D237 | `--legacy-synth-settled-rates` |
+| Settled envelope rate tables (off again, [D1949](D1949-settled-envelope-rates-are-opt-in-again.md)) | D212, D237 | `--legacy-synth-settled-rates` |
 | Cutoff knob words | D490 | `--legacy-synth-knob-words` |
 | Arpeggiator RANGE law | D1083, D1125 (captured from the ARM, OQ71 answered; only where a panel edit's thirds land is `ASSUMED`, in place of the old 4 semitones per third) | `--legacy-synth-arp-range-law` |
 | Amp EQ words from the ARM's laws | D1179a (full ARM capture; the old tables' product form was `ASSUMED`, up to 12.5 dB off) | `--legacy-eq-word-laws` |
