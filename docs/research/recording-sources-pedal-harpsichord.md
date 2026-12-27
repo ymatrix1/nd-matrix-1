@@ -14,6 +14,8 @@ Links only: no usernames, post text or attachments. Never commit the files or an
 | `audio.m4a` (Triple Pedal 2 demo, audio) | <https://www.youtube.com/watch?v=NHSKScLaIco>, fetched on the owner's PC with the owner's approval | 7,530,145 | `7ba553b90dc9bdad6938cd08099021ec94494e10395b9ecd127adf89ecb19029` | AAC stereo 44.1 kHz, 465.5 s |
 | `video.webm` (same demo, picture) | The same link | 14,925,623 | `12701cede96e4b3e78b0874bbe7d3594174888a5ecca2d106112f274e8e56f17` | 640x360; only the pedal meter is read from it |
 | `audio.webm` (second Triple Pedal 2 video, audio; pedal noise from 2:04) | <https://www.youtube.com/watch?v=SJROyyBeUI0>, fetched on the owner's PC; link from the owner | 13,187,399 | `b9d2fc764f0b7c1005672e0bb892a6921d0a1c4a4e3541524a0d94f9783fca16` | Opus stereo 48 kHz, 822.3 s |
+| `triple_pedal_2_max.webm` (second video, picture) | <https://www.youtube.com/watch?v=SJROyyBeUI0>, fetched on the owner's PC | 808,876,170 | `1a0238bfd545616ec9dc20bd61f7b131002af095a9c65355a9f4bb65fffbf3aa` | AV1 3840x2160, Opus audio identical to `audio.webm`; pedals not in view |
+| Captions of that video (SubRip) | The same video | 22,007 | `9a6cb20ea827a5d403cc3e5a066a0d16813f6a6dcbe751a3904db9636f02ecf6` | Read for when the narrator demonstrates the pedal (116 to 147 s); no text is committed |
 | `French4.mp3` | Demo on <https://www.nordkeyboards.com/sounds/piano-library/french-harpsichord-1d/> | 1,341,566 | `cd1a235ae2e7be3ab55593c97aebf7d8f76aaa7e179770e39050c866bb395e44` | MP3, 33.4 s |
 | `Clav_Key_Off.mp3` | Attachment in <https://www.norduserforum.com/viewtopic.php?t=5278> (Nord Stage 2, Italian harpsichord key-off layered with Clavinet) | 728,361 | `ff9f0b80b42f0749dfd8544946fc2dc24ffebdc1126d3595cdc7c4052473857a` | MP3, 36.3 s |
 

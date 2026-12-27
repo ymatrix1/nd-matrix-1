@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
-"""Derive the constants of the video pedal noise voicing from a recording (D1763).
+"""Derive the constants of the video pedal noise voicing from recordings (D1763).
 
-The recording is third party and never committed; only the numbers printed here go into the
+The recordings are third party and never committed; only the numbers printed here go into the
 repository (D20), as `crates/nord-core/src/piano/pedal_noise/video_table.rs`.
-The input is the audio of the Stage 4 Triple Pedal 2 demo. Source link, size and SHA-256:
+The inputs are the audio of two Stage 4 Triple Pedal 2 videos: the `demo` with the pedal meter on
+screen and the `direct` line recording of a second one. Links, sizes and SHA-256:
 docs/research/recording-sources-pedal-harpsichord.md.
 
-    ffmpeg -i audio.m4a -vn -c:a pcm_s16le tp2.wav
+    ffmpeg -i audio.m4a -vn -ar 44100 -c:a pcm_s16le demo.wav
+    ffmpeg -i audio.webm -vn -ar 44100 -c:a pcm_s16le direct.wav
     T=crates/nord-core/src/piano/pedal_noise/video_table.rs
-    python tools/pedal_noise_fit.py fit tp2.wav --rust $T
+    python tools/pedal_noise_fit.py fit demo.wav direct.wav --rust $T
     cargo fmt --all
-    python tools/pedal_noise_fit.py compare tp2.wav render.wav hard
+    python tools/pedal_noise_fit.py compare demo.wav direct.wav render.wav hard
 
-`fit` models each pedal sound as decaying partials, found with the matrix pencil method, plus
-third-octave noise bands for what the partials leave, for the mid and the side channel on their
-own. `compare` prints third-octave levels, envelope and stereo width of a render that holds one
-such pedal movement, scaled so that both peak alike.
+The two videos play the same samples. The demo's loudest one is distorted there (it had gain
+added), so the hard press takes its tone and level from `direct` and only its long tail from the
+demo, equalised to `direct`. `fit` models each pedal sound as decaying partials, found with the
+matrix pencil method, plus third-octave noise bands for what the partials leave, for the mid and
+the side channel on their own. `compare` prints third-octave levels, envelope and stereo width of
+a render that holds one such pedal movement, scaled so that both have the same RMS.
 """
 
 from __future__ import annotations
@@ -25,15 +29,27 @@ import wave
 
 import numpy as np
 
-# The pedal sounds in the Triple Pedal 2 demo: start and clean length in seconds (the narration
-# starts after it). The pedal position on screen tells them apart: a jump down, a slow press
-# (heard when the pedal arrives) and a jump up.
-EVENTS = {"hard": (284.418, 2.15), "soft": (273.036, 1.45), "release": (286.665, 0.48)}
+# The pedal sounds: `(start, seconds)` of the clean stretches of each recording. In the demo the
+# pedal meter tells them apart (a jump down, a slow press, heard when the pedal arrives, and a
+# jump up). `direct` has no meter: the medium press precedes a release by half a second.
+DEMO = {"hard": (284.418, 2.15), "soft": (273.036, 1.45), "release": (286.665, 0.48)}
+DIRECT = {
+    "hard": [(130.48, 0.65), (148.88, 0.65), (150.58, 0.65)],
+    "medium": [(123.69, 0.68), (117.86, 0.48), (119.05, 0.48)],
+    "release": [(126.44, 0.42), (118.39, 0.42), (119.57, 0.42)],
+}
+EVENTS = ("hard", "medium", "soft", "release")
 QUIET = (271.3, 272.9)
 # `(partials, noise bands)` of each channel.
 SIZES = {"mid": (48, 32), "side": (32, 24)}
 # Where the envelopes are printed, seconds.
 AT = (0, 0.05, 0.1, 0.2, 0.3, 0.45, 1, 1.4)
+# What the engine's render loses against the model in each third octave from 50 Hz up, in dB
+# (piano chain and the slopes of the noise filters; EMPIRICAL, the median of `compare` over the
+# four sounds). Added to the targets before the fit, so that the render lands on the recording.
+CHAIN_LOSS_DB = (1, 2, 2, 3, 2, 3, 2, 1, 2, 1, 2, 1, 3, 4, 4, 3, 4, 5, 4, 5, 7, 10, 13)
+# What is left of each sound's level after that, the same way (RMS, dB).
+LEVEL_TRIM_DB = {"hard": 1.0, "medium": 0.0, "soft": 0.5, "release": 0.5}
 THIRD_OCTAVES = tuple(round(1000 * 2 ** (k / 3), 1) for k in range(-13, 10))
 
 
@@ -255,8 +271,8 @@ def rust_table(events) -> str:
     out = [
         "//! Constants of the video voicing, printed by `tools/pedal_noise_fit.py fit` (D1763).",
         "//!",
-        "//! EMPIRICAL: derived from three pedal sounds in the audio of a Stage 4 Triple Pedal 2",
-        "//! demo (source, size and SHA-256:",
+        "//! EMPIRICAL: derived from four pedal sounds in the audio of two Stage 4 Triple Pedal 2",
+        "//! videos (sources, sizes and SHA-256:",
         "//! `docs/research/recording-sources-pedal-harpsichord.md`). Derived numbers only, no",
         "//! audio. Amplitudes are in full scale units of the recording; `side` is `(L - R) / 2`.",
         "",
@@ -310,17 +326,98 @@ def fit_channel(target, rate: int, floor, floor_spec, sizes, rise_s, order, step
     return chosen, noisy, model, table_error(target, model, rate, floor)
 
 
-def event_signals(x: np.ndarray, rate: int, event: str) -> dict[str, np.ndarray]:
-    start, seconds = EVENTS[event]
-    return mid_side(x[int(start * rate) : int((start + seconds) * rate)])
+def clip_at_onset(x: np.ndarray, rate: int, start: float, seconds: float) -> dict[str, np.ndarray]:
+    """Mid and side of the sound that begins near `start`, cut at its onset."""
+    signals = mid_side(x[int((start - 0.05) * rate) : int((start + seconds + 0.1) * rate)])
+    # Looked for near the start only: what follows the sound may be louder (narration).
+    cut = onset(signals["mid"][: int(0.3 * rate)])
+    return {k: v[cut : cut + int(seconds * rate)] for k, v in signals.items()}
+
+
+def align(reference: np.ndarray, x: np.ndarray, reach: int) -> int:
+    """The shift of `x` within `reach` samples that best matches `reference`."""
+    n = min(len(reference), len(x)) - 2 * reach
+    scores = [
+        np.dot(reference[reach : reach + n], x[reach + d : reach + d + n])
+        for d in range(-reach, reach + 1)
+    ]
+    return int(np.argmax(scores)) - reach
+
+
+def average(clips: list[dict[str, np.ndarray]], rate: int) -> dict[str, np.ndarray]:
+    """Several plays of one sample: lined up, brought to their median level and averaged, each
+    for as long as it lasts."""
+    reach = int(0.004 * rate)
+    levels = [np.sqrt(np.mean(c["mid"][: len(clips[-1]["mid"])] ** 2)) for c in clips]
+    level = float(np.median(levels))
+    n = max(len(c["mid"]) for c in clips)
+    total = {k: np.zeros(n) for k in clips[0]}
+    count = np.zeros(n)
+    for clip, own in zip(clips, levels):
+        d = align(clips[0]["mid"], clip["mid"], reach)
+        for k, v in clip.items():
+            v = np.roll(v, -d)[: len(v) - max(d, 0)] * level / own
+            total[k][: len(v)] += v
+        count[: len(v)] += 1
+    return {k: v / np.maximum(count, 1) for k, v in total.items()}
+
+
+def equalise(x: np.ndarray, rate: int, gains_db: np.ndarray) -> np.ndarray:
+    """`x` with a gain per third octave, interpolated over log frequency."""
+    f = np.fft.rfftfreq(len(x) * 2, 1 / rate)
+    curve = np.interp(np.log(np.maximum(f, 1.0)), np.log(THIRD_OCTAVES), gains_db)
+    return np.fft.irfft(np.fft.rfft(x, len(x) * 2) * 10 ** (curve / 20))[: len(x)]
+
+
+def quiet_gain(demo, direct, rate: int) -> float:
+    """The level of `direct` against the demo in dB, from the release: a quiet sound, so free of
+    the distortion of the demo's loudest one."""
+    reference = clip_at_onset(demo, rate, *DEMO["release"])["mid"]
+    plays = average([clip_at_onset(direct, rate, *e) for e in DIRECT["release"]], rate)["mid"]
+    n = min(len(reference), len(plays))
+    return float(db(np.mean(plays[:n] ** 2)) - db(np.mean(reference[:n] ** 2)))
+
+
+def hard_tone(demo, direct, rate: int) -> dict[str, np.ndarray]:
+    """Per channel, the gain per third octave that turns the demo's hard press into the one of
+    `direct`."""
+    reference = clip_at_onset(demo, rate, DEMO["hard"][0], DIRECT["hard"][0][1])
+    plays = average([clip_at_onset(direct, rate, *e) for e in DIRECT["hard"]], rate)
+    return {k: db(band_powers(plays[k], rate)) - db(band_powers(reference[k], rate)) for k in plays}
+
+
+def targets(demo, direct, rate: int) -> dict[str, dict[str, np.ndarray]]:
+    """Mid and side of every pedal sound, in the units of `direct`."""
+    out = {}
+    gains = hard_tone(demo, direct, rate)
+    hard = clip_at_onset(demo, rate, *DEMO["hard"])
+    out["hard"] = {k: equalise(v, rate, gains[k]) for k, v in hard.items()}
+    for event in ("medium", "release"):
+        out[event] = average([clip_at_onset(direct, rate, *e) for e in DIRECT[event]], rate)
+    # The soft press is only in the demo.
+    soft = clip_at_onset(demo, rate, *DEMO["soft"])
+    out["soft"] = {k: v * 10 ** (quiet_gain(demo, direct, rate) / 20) for k, v in soft.items()}
+    return {event: out[event] for event in EVENTS}
+
+
+def load(demo: str, direct: str):
+    rate, x = read_wav(demo)
+    other, y = read_wav(direct)
+    if other != rate:
+        raise ValueError("both recordings need the same sample rate")
+    return rate, x, y
 
 
 def cmd_fit(args) -> None:
-    rate, x = read_wav(args.recording)
-    quiet = mid_side(x[int(QUIET[0] * rate) : int(QUIET[1] * rate)])
+    rate, demo, direct = load(args.demo, args.direct)
+    level = quiet_gain(demo, direct, rate)
+    print(f"direct against demo: {level:.1f} dB")
+    quiet = mid_side(demo[int(QUIET[0] * rate) : int(QUIET[1] * rate)] * 10 ** (level / 20))
+    every = targets(demo, direct, rate)
     tables = {}
     for event in EVENTS:
-        signals = event_signals(x, rate, event)
+        gains = np.array(CHAIN_LOSS_DB) + LEVEL_TRIM_DB[event]
+        signals = {k: equalise(v, rate, gains) for k, v in every[event].items()}
         rise_s = rise_time(signals["mid"], rate)
         print(f"{event}: rise {rise_s * 1000:.0f} ms")
         for channel, target in signals.items():
@@ -354,8 +451,8 @@ def width_db(signals) -> float:
 
 
 def cmd_compare(args) -> None:
-    rate, x = read_wav(args.recording)
-    target = event_signals(x, rate, args.event)
+    rate, demo, direct = load(args.demo, args.direct)
+    target = targets(demo, direct, rate)[args.event]
     render_rate, y = read_wav(args.render)
     y = np.stack([resample(y[:, i], render_rate, rate) for i in (0, -1)], axis=1)
     # The sound of this movement: from its onset after `--from` seconds.
@@ -366,10 +463,11 @@ def cmd_compare(args) -> None:
     n = len(target["mid"])
     y = y[onset(mid_side(y)["mid"]) :][:n]
     model = {k: np.pad(v, (0, n - len(v))) for k, v in mid_side(y).items()}
-    gain_db = db(np.abs(target["mid"]).max() ** 2) - db(np.abs(model["mid"]).max() ** 2)
+    gain_db = db(np.mean(target["mid"] ** 2)) - db(np.mean(model["mid"] ** 2))
     model = {k: v * 10 ** (gain_db / 20) for k, v in model.items()}
     print(f"render scaled by {gain_db:.1f} dB")
-    quiet = mid_side(x[int(QUIET[0] * rate) : int(QUIET[1] * rate)])
+    level = quiet_gain(demo, direct, rate)
+    quiet = mid_side(demo[int(QUIET[0] * rate) : int(QUIET[1] * rate)] * 10 ** (level / 20))
     print("third octave Hz " + " ".join(f"{h:6.0f}" for h in THIRD_OCTAVES))
     for lo, hi in windows(n / rate):
         s = slice(int(lo * rate), int(hi * rate))
@@ -389,12 +487,14 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     fit = sub.add_parser("fit")
-    fit.add_argument("recording")
+    fit.add_argument("demo")
+    fit.add_argument("direct")
     fit.add_argument("--rust")
     fit.add_argument("--order", type=int, default=120)
     fit.add_argument("--steps", type=int, default=150)
     cmp_ = sub.add_parser("compare")
-    cmp_.add_argument("recording")
+    cmp_.add_argument("demo")
+    cmp_.add_argument("direct")
     cmp_.add_argument("render")
     cmp_.add_argument("event", choices=list(EVENTS))
     cmp_.add_argument("--from", dest="start", type=float, default=0.0)

@@ -100,3 +100,40 @@ def test_the_rise_time_follows_the_onset():
     slow = x * fit.attack(RATE, RATE, 0.08)
     assert 0.05 <= fit.rise_time(slow, RATE) <= 0.09
     assert fit.attack(4, 1000, 0.0).tolist() == [1.0] * 4
+
+
+def test_repeated_plays_line_up_and_average():
+    rng = np.random.default_rng(3)
+    x = rng.standard_normal(2000)
+    late = np.concatenate([np.zeros(5), x[:-5]])
+    assert fit.align(x, late, 10) == 5
+    out = fit.average([{"mid": x}, {"mid": late * 2}], RATE)["mid"]
+    assert np.corrcoef(out[100:1900], x[100:1900])[0, 1] > 0.99
+
+
+def test_equalise_applies_the_gain():
+    t = np.arange(RATE) / RATE
+    x = np.sin(2 * np.pi * 200 * t)
+    y = fit.equalise(x, RATE, np.full(len(fit.THIRD_OCTAVES), -6.0))
+    assert np.abs(y[500:-500]).max() == pytest.approx(0.501, rel=0.02)
+
+
+def test_the_targets_take_the_direct_tone_for_the_hard_press():
+    n = 290 * RATE
+    t = np.arange(n) / RATE
+    demo = np.sin(2 * np.pi * 200 * t)[:, None] * [1.0, 0.8]
+    direct = demo * 0.5
+    assert fit.quiet_gain(demo, direct, RATE) == pytest.approx(-6.0, abs=0.3)
+    assert fit.hard_tone(demo, direct, RATE)["mid"][
+        fit.THIRD_OCTAVES.index(198.4)
+    ] == pytest.approx(-6.0, abs=0.3)
+    every = fit.targets(demo, direct, RATE)
+    assert tuple(every) == fit.EVENTS
+    for event in ("hard", "soft"):
+        assert np.abs(every[event]["mid"]).max() == pytest.approx(0.45, rel=0.1)
+
+
+def test_the_chain_loss_covers_every_band():
+    assert len(fit.CHAIN_LOSS_DB) == len(fit.THIRD_OCTAVES)
+    assert all(0 <= v <= 15 for v in fit.CHAIN_LOSS_DB)
+    assert tuple(fit.LEVEL_TRIM_DB) == fit.EVENTS
