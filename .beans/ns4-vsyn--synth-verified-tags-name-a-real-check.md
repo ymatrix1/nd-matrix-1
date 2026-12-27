@@ -16,7 +16,7 @@ Every VERIFIED tag is true and testable.
 
 ## Acceptance Criteria
 - [x] Each entry has a named check, or is downgraded, or is reported wrong or left with the reason.
-- [ ] Zero synth lines in the baseline (9 wait for #1764, #1753, #1769 and #1689).
+- [ ] Zero synth lines in the baseline (3 wrong values wait for #1764).
 
 ## Out of Scope
 Behaviour changes; other directories.
