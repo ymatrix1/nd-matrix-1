@@ -140,17 +140,41 @@ fn with_the_link_the_voice_core_writes_the_sy_pitch_entry_of_the_struck_key() {
 }
 
 #[test]
-fn the_fx_fir_switch_reads_the_golden_variable_and_refuses_threads() {
-    assert_eq!(fx_fir_wanted(None, 1), Ok(false));
-    assert_eq!(fx_fir_wanted(Some("0"), 4), Ok(false));
-    assert_eq!(fx_fir_wanted(Some("1"), 1), Ok(true));
-    assert!(fx_fir_wanted(Some("1"), 2).is_err());
+fn the_fx_fir_is_on_by_default_when_both_fx_cores_are_loaded() {
+    let both = ["fx1", "fx2"].map(String::from);
+    let one = ["pno1", "fx1"].map(String::from);
+    assert!(fx_fir_wanted(None, &both));
+    assert!(!fx_fir_wanted(None, &one));
+    assert!(!fx_fir_wanted(Some("0"), &both));
+    // by name it is asked for anyway, and `set_fx_fir` then reports the missing chip
+    assert!(fx_fir_wanted(Some("1"), &one));
 }
 
 #[test]
-fn the_pru_delay_path_needs_the_firmware_rate() {
-    assert_eq!(pru_wanted(None, None, false), Ok(false));
-    assert_eq!(pru_wanted(Some("1"), Some("1"), true), Ok(true));
-    assert!(pru_wanted(Some("1"), None, true).is_err());
-    assert!(pru_wanted(Some("1"), Some("1"), false).is_err());
+fn the_pru_delay_path_is_the_default_where_it_can_run() {
+    assert_eq!(pru_wanted(None, None, true, true), Ok(true));
+    // the default stays off where the path cannot run, without an error
+    assert_eq!(pru_wanted(None, None, false, true), Ok(false));
+    assert_eq!(pru_wanted(None, Some("0"), true, true), Ok(false));
+    assert_eq!(pru_wanted(None, None, true, false), Ok(false));
+    assert_eq!(pru_wanted(Some("0"), None, true, true), Ok(false));
+    // by name it is refused without the routing and rate
+    assert_eq!(pru_wanted(Some("1"), None, true, false), Ok(true));
+    assert!(pru_wanted(Some("1"), Some("0"), true, true).is_err());
+    assert!(pru_wanted(Some("1"), None, false, true).is_err());
+}
+
+/// The binary runs the pedal settle for a `--cc` hold pedal and for nothing else. Needs the local
+/// images (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+#[test]
+fn a_scripted_hold_pedal_settles_the_arm_before_tick_0() {
+    let Ok(dir) = std::env::var("NS4_LLE_DIR") else {
+        eprintln!("SKIPPED: NS4_LLE_DIR not set");
+        return;
+    };
+    let base = ["--dir", &dir, "--ticks", "1", "--runs", "1"];
+    let said = |extra: &[&str]| run(&v(&[&base[..], extra].concat())).unwrap();
+    let line = "pedal in the script: 20200 ARM ticks run before tick 0";
+    assert!(said(&["--cc", "0:64:127"]).contains(line));
+    assert!(!said(&["--cc", "0:4:127"]).contains("pedal in the script"));
 }

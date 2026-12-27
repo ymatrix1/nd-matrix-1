@@ -1,0 +1,44 @@
+kind,program,index,velocity,tick0,y0,tick1,y1,velocity_gain
+attack,Bank A/Grand Pad,-41,127,1580,0.172457963,,,1
+attack,Bank A/Grand Pad,-41,20,1580,0.172457963,,,1
+attack,Bank A/Smooth Lead,-42,127,1580,0.195941776,,,1
+attack,Bank A/Smooth Lead,-42,20,1580,0.195941776,,,1
+attack,Bank B/Ballad Layer Whl,-32,127,1580,0.0594152324,,,1
+attack,Bank B/Ballad Layer Whl,-32,20,1580,0.0594152324,,,1
+attack,Bank B/Lush 12db Pad,-24,127,1580,0.0256234612,,,1
+attack,Bank B/Lush 12db Pad,-24,20,1580,0.0256234612,,,1
+attack,Bank B/Replica Lead,-11,127,1580,0.00770068681,,,1
+attack,Bank B/Replica Lead,-11,20,1580,0.00770068681,,,1
+attack,Bank C/Dyn Octave Pad,-29,127,1580,0.0428931601,,,1
+attack,Bank C/Dyn Octave Pad,-29,20,1580,0.0428931601,,,1
+attack,Bank C/OB Fanfare,-38,127,1580,0.118980244,,,1.25892544
+attack,Bank C/OB Fanfare,-38,20,1580,0.118980244,,,0.520820796
+attack,Bank C/PWM Strings,-17,127,1580,0.0131158996,,,1.25892544
+attack,Bank C/PWM Strings,-17,20,1580,0.0131158996,,,0.520820796
+attack,Bank C/Saw Horn,-18,127,1580,0.0143842874,,,1
+attack,Bank C/Saw Horn,-18,20,1580,0.0143842874,,,1
+attack,Bank D/Glow Chords Whl,-34,127,1580,0.074395217,,,1
+attack,Bank D/Glow Chords Whl,-34,20,1580,0.074395217,,,1
+attack,Bank D/Phil Pad,-33,127,1580,0.0664320216,,,1
+attack,Bank D/Phil Pad,-33,20,1580,0.0664320216,,,1
+attack,Bank E/Church Layer 1,-36,127,1580,0.0937591568,,,1.25892544
+attack,Bank E/Church Layer 1,-36,20,1580,0.0937591568,,,0.520820796
+attack,Bank E/Felt Clouds,-23,127,1580,0.023204267,,,1.58489323
+attack,Bank E/Felt Clouds,-23,20,1580,0.023204267,,,0.271345973
+attack,Bank E/Singing Upright,-45,127,1580,0.291051179,,,1
+attack,Bank E/Singing Upright,-45,20,1580,0.291051179,,,1
+attack,Bank E/Square Shape Pad,-27,127,1580,0.0347661674,,,1
+attack,Bank E/Square Shape Pad,-27,20,1580,0.0347661674,,,1
+attack,Bank E/Widthh,-44,127,1580,0.254529893,,,1.25892544
+attack,Bank E/Widthh,-44,20,1580,0.254529893,,,0.520820796
+attack,Bank F/Patch Fields,-35,127,1580,0.0834475905,,,1
+attack,Bank F/Patch Fields,-35,20,1580,0.0834475905,,,1
+attack,Bank F/Synth Clarinet,-37,127,1580,0.105525561,,,1.58489323
+attack,Bank F/Synth Clarinet,-37,20,1580,0.105525561,,,0.271345973
+decay,Bank A/Sine-Saw Plk Whl,28,100,1700,0.997018635,2700,0.973684669,1
+decay,Bank E/Simple Tune,19,100,1700,0.992721736,2300,0.969599009,0.982210636
+decay,Bank E/Hybrid Knock EP,31,100,1700,0.997458696,3000,0.971637249,0.990086615
+decay,Bank C/Rising Sun,5,100,1600,0.992138922,2000,0.956001699,0.982210636
+release,Bank C/Andromeda,20,100,3200,0.992634892,3900,0.967180789,1
+release,Bank B/Warm Syn Brass,-17,100,3200,0.915310204,3900,0.670538902,0.982210636
+release,Bank A/80s Sci-Fi,-16,100,3200,0.921431899,3900,0.69103384,1

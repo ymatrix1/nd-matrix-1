@@ -2,14 +2,14 @@
 //! delay memory of the firmware delay routine (`fw_delay`): sign 15, exponent 14..11, fraction
 //! 10..0, two lanes per 32-bit word.
 //!
-//! VERIFIED: ported from `crates/nord-sharc/src/core/shifter_bits.rs` (census diff on 600+ shifter
+//! EMPIRICAL (simulator measurements, not repeated): ported from `crates/nord-sharc/src/core/shifter_bits.rs` (census diff on 600+ shifter
 //! cases of the ADI simulator) through `tools/fx_pe.py`, which the delay model uses against the
 //! `sharc-fx` oracle. `FPACK` rounds ties up (D1232).
 
 /// `FPACK`: an IEEE single to the 16-bit short float (sign 15, exponent 14..11, fraction 10..0).
 /// Source exponent above 135 gives the largest magnitude; 121 ..= 135 keeps the MSB and three LSBs
 /// of the exponent and rounds the fraction (ties up); 110 ..= 120 is a denormal; below 110 zero.
-/// VERIFIED: `crates/nord-sharc/src/core/shifter_bits.rs::fpack` (census diff on 600+ shifter cases;
+/// EMPIRICAL (simulator measurements): `crates/nord-sharc/src/core/shifter_bits.rs::fpack` (census diff on 600+ shifter cases;
 /// ties: `docs/research/sharc-seq/assumed_probe.py --group fpack`, ADSP-21489 and 21571, D1232).
 pub fn fpack(x: u32) -> u32 {
     let sign = (x >> 31) << 15;

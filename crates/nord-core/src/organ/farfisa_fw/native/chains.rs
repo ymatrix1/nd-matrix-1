@@ -40,6 +40,7 @@ fn chain(w: &mut Win, mut x: P, cb: u32, sb: u32, n: u32) -> P {
 /// The lattice table of a frame: `(coefficients, states, sections, gain word)` of chain 1.
 /// VERIFIED: the two tables of the image (`0xC27E8` / `0xC2860` and `0xC2810` / `0xC2870`), the
 /// section counts from the stores of the oracle trace (4 and 5), the gains `0xC27E2` / `0xC27E4`.
+/// Check: `second_lattice_table_is_bit_exact_too`.
 const fn table(flag: bool) -> (u32, u32, u32, u32) {
     if flag {
         (0xC_2810, 0xC_2870, 5, 0xC_27E4)
@@ -51,6 +52,7 @@ const fn table(flag: bool) -> (u32, u32, u32, u32) {
 /// Chain 1 and chain 2 on the stage output `o`; their outputs are stored (`0xC2C30`, `0xC2C32`) and
 /// read back by [`output`] from memory, so they reach it as 32 bit words (the firmware reloads
 /// them: the 8 extension bits of the registers are lost, VERIFIED by the one frame oracle test).
+/// Check: `one_frame_equals_the_interpreter_with_a_single_pass`.
 pub(super) fn chains(w: &mut Win, o: P, flag: bool) {
     let (cb, sb, n, gain) = table(flag);
     let c1 = chain(w, pass2(o), cb, sb, n);

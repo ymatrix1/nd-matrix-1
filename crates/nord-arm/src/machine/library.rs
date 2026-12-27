@@ -8,8 +8,9 @@
 //! reads at run time (D20: no sound data in the repository); the two hooks record every call and
 //! its return value in [`Library::calls`].
 //!
-//! Return convention (EMPIRICAL, `LibraryStub`, loader accepted the result): 0 = served, 1 = no
-//! such entry.
+//! Return convention: 0 = served. VERIFIED: the firmware's own lookup and read return 0 on success,
+//! `crates/nord-lle/tests/ffs_read_result.rs` (`NS4_LLE_DIR`). ASSUMED: the stub's 1 for no such
+//! entry; the firmware returns 6 there, and any non zero value is an error to the loader.
 
 use super::Machine;
 use std::collections::BTreeMap;

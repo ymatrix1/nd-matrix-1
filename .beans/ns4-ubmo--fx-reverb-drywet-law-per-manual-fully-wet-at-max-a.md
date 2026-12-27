@@ -15,7 +15,7 @@ Manual p.52: the reverb Dry/Wet control provides a fully wet signal at its maxim
 ## Acceptance Criteria
 - [x] True dry/wet crossfade, fully wet at amount 10
 - [ ] Wet level calibrated against a reverb-dominated hardware clip
-- [ ] Constants tagged per provenance rule
+- [x] Constants tagged per provenance rule
 
 
 ## Findings (2026-11-12)
@@ -39,3 +39,5 @@ Correction 2026-12-23 ([reverb-lle-double](../docs/research/reverb-lle-double.md
 [reverb-wet-level-lle](../docs/research/reverb-wet-level-lle.md): the port's held wet level is within 0.5 dB of the LLE on types 0..11, and the send law is linear. Nothing to port. The hardware recording criterion stays open.
 
 2026-12-26 sweep: left: wet level against a hardware clip, and provenance tags on the legacy FDN constants (`FDN_DELAYS` in `crates/nord-core/src/fx/mod.rs` and `AP_G` in `fx/reverb.rs` carry no tag).
+
+2026-12-26: the legacy FDN constants are tagged `ASSUMED`. Against the LLE the wet level is closed (within 0.5 dB, [reverb-wet-level-lle](../docs/research/reverb-wet-level-lle.md)). Left, owner only: the hardware clip calibration needs a recording of a single held note with a long reverb (there is no keyboard), or drop that criterion.

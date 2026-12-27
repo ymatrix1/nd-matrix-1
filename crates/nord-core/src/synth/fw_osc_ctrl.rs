@@ -22,13 +22,16 @@ use super::gain_dezip::SY_FRAME_RATE_HZ;
 use super::StageWords;
 
 /// VERIFIED: for the stages that read `s5` the LFO reaches the control word as `wave + 1`: the
-/// recall writes the offset word `DM(0xC13A9) = 1.0` for them and 0 for the Shape triangle and
-/// square stages (`docs/research/synth-osc-ctrl-law.md` s2).
+/// ARM writes the offset word `DM(0xC13A9) = 1.0` with the destination Osc Ctrl
+/// (`synth-lfo-arm-words.csv`, test `lfo_offset_and_depth_equal_the_arm_words`). EMPIRICAL
+/// (recorded recall, no test): it writes 0 for the Shape triangle and square stages
+/// (`docs/research/synth-osc-ctrl-law.md` s2).
 const LFO_OFFSET: f32 = 1.0;
 
-/// VERIFIED: the ARM's depth word for the stages that read `s5` is `A / 254`, half the word of
-/// the Shape triangle and square stages (`A / 127`), from the recall of 20 factory programs
-/// (`docs/research/synth-osc-ctrl-law.md` s2).
+/// VERIFIED: the ARM's depth word for destination Osc Ctrl is `A / 254` (`synth-lfo-arm-words.csv`,
+/// `lfo_offset_and_depth_equal_the_arm_words`).
+/// EMPIRICAL (recorded recall of 20 factory programs, no test): the Shape triangle and square
+/// stages get `A / 127` instead, twice as much (`docs/research/synth-osc-ctrl-law.md` s2).
 const SPREAD_DEPTH_SCALE: f32 = 0.5;
 
 /// Envelope term of both control words for the Osc Env Amount `a` (`Env Amt / 60`, `-1..=1`) and the
@@ -152,5 +155,45 @@ mod tests {
         assert_eq!(ctrl_words(0.0, 1.0, 1.0, 1.0).shape_mod, 1.0);
         assert_eq!(shape_word(0.5, 1.0), 1.0);
         assert_eq!(shape_word(0.2, -0.7), 0.2 - 0.7);
+    }
+    /// Envelope readings of `tools/synth_osc_ctrl_law.py` at level 0.01136: both signs, and the
+    /// key byte 64 and 127 of the velocity factor `G / 128`.
+    #[test]
+    fn env_term_equals_the_oracle_readings_of_both_signs() {
+        for (amount, factor, want) in [
+            (-0.5, 1.0, 0.494_31),
+            (-0.5, 0.5, 0.247_16),
+            (-0.5, 1.0, 0.494_32),
+            (0.5, 0.5, 0.002_84),
+            (-0.15, 1.0, 0.148_29),
+            (0.15, 0.5, 0.000_85),
+        ] {
+            let got = factor * env_term(amount, 0.011_36);
+            assert!(close(got, want), "{amount} {factor}: {got}");
+        }
+    }
+    /// ARM words of destination Osc Ctrl (`synth-lfo-arm-words.csv`, destination 1): the offset
+    /// word `DM(0xC13A9)` and the depth word `DM(0xE02F0) = A / 254`.
+    #[test]
+    fn lfo_offset_and_depth_equal_the_arm_words() {
+        let csv = include_str!("../../../../docs/research/data/synth-lfo-arm-words.csv");
+        let mut rows = 0;
+        for line in csv.lines().filter(|l| l.starts_with("1,")) {
+            let f: Vec<&str> = line.split(',').collect();
+            let amount: f32 = f[1].parse().unwrap();
+            let word = f32::from_bits(u32::from_str_radix(&f[3][2..], 16).unwrap());
+            match f[2] {
+                "0xc13a9" => assert_eq!(word, LFO_OFFSET),
+                "0xe02f0" => {
+                    assert!(
+                        (word - SPREAD_DEPTH_SCALE * amount / 127.0).abs() < 1e-7,
+                        "{line}"
+                    );
+                }
+                _ => continue,
+            }
+            rows += 1;
+        }
+        assert!(rows >= 8, "{rows}");
     }
 }

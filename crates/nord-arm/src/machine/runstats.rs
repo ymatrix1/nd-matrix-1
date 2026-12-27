@@ -20,6 +20,8 @@ pub struct RunStats {
     /// Instructions run through `Cpu::step` by `Machine::run` (Thumb, hooked page, misaligned,
     /// cache off).
     pub plain_steps: u64,
+    /// Those of `plain_steps` that were Thumb instructions.
+    pub thumb_steps: u64,
     /// Code hooks (stubs, null-call guard) executed.
     pub hook_runs: u64,
 }
@@ -35,6 +37,7 @@ impl RunStats {
             stale_exits: self.stale_exits - earlier.stale_exits,
             page_follows: self.page_follows - earlier.page_follows,
             plain_steps: self.plain_steps - earlier.plain_steps,
+            thumb_steps: self.thumb_steps - earlier.thumb_steps,
             hook_runs: self.hook_runs - earlier.hook_runs,
         }
     }
@@ -50,11 +53,13 @@ mod tests {
         let a = RunStats {
             blocks: 5,
             plain_steps: 2,
+            thumb_steps: 1,
             ..Default::default()
         };
         let b = RunStats {
             blocks: 9,
             plain_steps: 2,
+            thumb_steps: 1,
             hook_runs: 1,
             ..Default::default()
         };

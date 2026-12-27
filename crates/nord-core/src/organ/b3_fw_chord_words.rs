@@ -3,6 +3,7 @@
 //! `b3-fw-chord-delta.csv` holds the other captured words only (D128).
 //!
 //! VERIFIED: the 13 words equal the former captured ones bit for bit (`CHORD_FNV`).
+//! Check: `the_chord_words_equal_the_capture`.
 
 use super::b3_bass_fw::Machine;
 use super::b3_fw_key_tables::KeyTables;

@@ -22,6 +22,8 @@
 //! Type 7 (variation): the firmware replaces both filters of the output loop by constants
 //! ([`VARIATION_WORDS`], `FirmwareFx::mod2_variation_words`, default since D1314b). Without the switch
 //! type 7 plays the words of type 6. `docs/research/fx-mod2-variations.md`.
+//!
+//! Check: `the_type_words_are_the_captured_words_of_the_piano_unit`.
 
 use super::fw_call::CallFrames;
 use super::fw_chorus::{CTX_I1, RING_BASE};
@@ -29,6 +31,8 @@ use super::fw_mod2_run::{process, Mod2State, Routine, CTX_N};
 use super::fw_mod2_unit;
 
 /// Image row words (VERIFIED by dump, synth and piano unit rows agree): offset, word.
+///
+/// Check: `the_image_row_words_are_the_image_words`.
 const IMAGE: [(i32, u32); 4] = [
     (-5, 0x3F80_0000),
     (-4, 0xBF80_0000),
@@ -100,6 +104,8 @@ impl FwVibeStage {
 
 /// `c[-2]`, the depth: `v / 128`, the captured word `0x3F7FFFFE` at `v = 127` (VERIFIED at the 11
 /// samples of `fx-param-fits.csv`).
+///
+/// Check: `the_closed_forms_equal_the_arm_words_at_every_dense_value`.
 fn depth_word(amount: u32) -> u32 {
     if amount >= 127 {
         0x3F7F_FFFE
@@ -109,6 +115,8 @@ fn depth_word(amount: u32) -> u32 {
 }
 
 /// `c[-23]`: `0x3200 + 512 floor(v^2 / 4)` (VERIFIED at the 11 samples, exact integers).
+///
+/// Check: `the_closed_forms_equal_the_arm_words_at_every_dense_value`.
 fn rate_word(rate: u32) -> u32 {
     0x3200 + 512 * ((rate * rate) >> 2)
 }
@@ -346,6 +354,29 @@ mod tests {
                 };
                 assert_eq!(got, word, "type {ty} {kind} v {v}");
             }
+        }
+    }
+
+    #[test]
+    fn the_image_row_words_are_the_image_words() {
+        use super::super::fw_params::fx_verified_words::word;
+        for (off, w) in IMAGE {
+            assert_eq!(w, word(&format!("vibe_image_{off}")), "c[{off}]");
+        }
+        assert_eq!(GAIN_WORD, word("vibe_image_2"));
+        assert_eq!(DELAY_WORD, word("vibe_image_-32"));
+    }
+
+    #[test]
+    fn the_type_words_are_the_captured_words_of_the_piano_unit() {
+        let csv = include_str!("../../../../docs/research/data/fx-type-words.csv");
+        for (off, word) in TYPE_WORDS {
+            let tail = format!("0x{word:08x},piano");
+            let found = csv.lines().any(|l| {
+                let c: Vec<&str> = l.split(',').collect();
+                c[..2] == ["Fx2", "6"] && c[4] == off.to_string() && l.ends_with(&tail)
+            });
+            assert!(found, "c[{off}] = {word:#010x}");
         }
     }
 }

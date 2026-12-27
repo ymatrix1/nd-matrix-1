@@ -19,12 +19,18 @@ use super::fw_short_float::{fpack, funpack};
 
 /// VERIFIED: peak meter decay per call (`c[0xB]`) and ratio smoothing (`c[0xE]`) of the delay
 /// context in the FX core 1 image; both are `0x3F7FF2E4`.
+///
+/// Check: `the_meter_words_and_ratio_clamps_are_the_image_words`.
 const METER_DECAY: f32 = f32::from_bits(0x3F7F_F2E4);
 const RATIO_K: f32 = f32::from_bits(0x3F7F_F2E4);
 /// VERIFIED: ratio clamps, the ARM's boot words `c[0x25]` and `c[0x24]`.
+///
+/// Check: `the_meter_words_and_ratio_clamps_are_the_image_words`.
 const RATIO_LO: f32 = 0.25;
 const RATIO_HI: f32 = 1.5;
 /// VERIFIED: lower clamp of both level estimates, an immediate of the routine.
+///
+/// Check: `fw_delay_line::tests::matches_the_routine_port`.
 const FLOOR: f32 = 0.01;
 /// VERIFIED: the peak meters update once per block of this many stereo frames, at the sample rate
 /// of the unit: piano `0x1206B0` and organ `0x1208D9` run one block a call, synth `0x1208AF` two
@@ -33,6 +39,8 @@ const FLOOR: f32 = 0.01;
 const FRAMES_PER_BLOCK: f64 = 2.0;
 /// VERIFIED: the ratio smoother runs once a call and every unit makes one call a DSP pass,
 /// 21,701 a second (`docs/research/fx-unit-rates.md`).
+///
+/// Check: `a_block_and_a_call_are_the_frames_of_the_boot_block_count`.
 const CALLS_PER_SECOND: f64 = crate::organ::FIRMWARE_FRAME_RATE_HZ / 2.0;
 
 /// The packed storage round trip of one sample.
@@ -272,5 +280,21 @@ mod tests {
             assert!((p - v).abs() <= v.abs() / 4000.0, "{v} -> {p}");
         }
         assert_ne!(packed(0.123_456_7), 0.123_456_7);
+    }
+    #[test]
+    fn the_meter_words_and_ratio_clamps_are_the_image_words() {
+        use super::super::fw_params::fx_verified_words::word;
+        assert_eq!(METER_DECAY.to_bits(), word("delay_meter_decay"));
+        assert_eq!(RATIO_K.to_bits(), word("delay_ratio_k"));
+        assert_eq!(RATIO_HI.to_bits(), word("delay_ratio_hi"));
+        assert_eq!(RATIO_LO.to_bits(), word("delay_ratio_lo"));
+    }
+
+    #[test]
+    fn a_block_and_a_call_are_the_frames_of_the_boot_block_count() {
+        let n = super::super::fw_params::fx_verified_words::int("blocks_piano") as f64;
+        assert_eq!(FRAMES_PER_BLOCK, 2.0 * n);
+        let calls = crate::organ::FIRMWARE_FRAME_RATE_HZ / (2.0 * n);
+        assert_eq!(CALLS_PER_SECOND, calls);
     }
 }

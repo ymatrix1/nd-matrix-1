@@ -6,6 +6,8 @@
 mod board;
 pub mod boot;
 pub mod consumer;
+#[cfg(test)]
+mod converter_census_tests;
 pub mod dsp_live;
 pub mod dsp_return;
 mod fastrun;
@@ -24,6 +26,7 @@ pub mod layout;
 pub mod library;
 pub mod metrics;
 pub mod micro;
+pub mod mmu_map;
 pub mod paced;
 pub mod panel;
 pub mod poll;
@@ -295,6 +298,7 @@ impl Machine {
             }
             self.bus.pc = pc;
             self.stats.plain_steps += 1;
+            self.stats.thumb_steps += u64::from(self.cpu.thumb);
             if let Err(f) = self.cpu.step(&mut self.bus) {
                 // a pending interrupt wakes a WFI, masked or not (ARM926 TRM)
                 if f == Fault::Wfi && step_only {

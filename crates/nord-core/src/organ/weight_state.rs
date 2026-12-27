@@ -10,9 +10,11 @@ use super::weights::{targets, wheel_of, WheelWeights};
 /// Velocity `1..=127` of a `0.0..=1.0` engine key gain (`gain * 127`, rounded).
 ///
 /// ASSUMED: the engine's note gain is `velocity / 127`, and this opt-in mode scales by it like
-/// the direct key-down handler (`docs/research/organ-weights.md` section 2). VERIFIED that the
+/// the direct key-down handler (`docs/research/organ-weights.md` section 2). EMPIRICAL (run,
+/// no check in the tree) that the
 /// MIDI key path of the firmware does not: the B3, Vox and Pipe1 organ words are identical for
 /// velocity 1, 32, 64, 100 and 127 (`docs/research/keydown-zones.md` section 4).
+/// Check of the firmware side: `tools/arm_zone_capture.py organ` (same words at every velocity).
 pub fn velocity_for_gain(gain: f32) -> u8 {
     (gain.clamp(0.0, 1.0) * 127.0).round().clamp(1.0, 127.0) as u8
 }

@@ -15,24 +15,25 @@
 //! | `IIR_SS` writes the states back into the `dk2, dk1` words of the coefficient buffer when the run it was set for ends, so a reload keeps them | ASSUMED (HRM: "Saving Updated Dk State in Internal Memory"; the SMP interrupt waits for it before it reloads) |
 //! | A run completes inside the register write (no cycle model) | ASSUMED |
 //!
-//! To restore VERIFIED (rows and registers tagged EMPIRICAL): a test against a committed ADI register
+//! To upgrade (rows and registers tagged EMPIRICAL): a test against a committed ADI register
 //! file (CCES XML) and, for the layout, a run on the SMP image compared with a capture.
 //!
 //! Opt-in (`Core::enable_iir_accel`, `NS4_LLE_IIR_ACCEL=1`); off by default.
 
 use super::Bus;
 
-/// EMPIRICAL (restore VERIFIED as in the module note; HRM p. A-293; the SMP code writes or polls
-/// it, `smp-iir-accelerator.md` s3): `IIRCTL1`.
+/// `IIRCTL1`. VERIFIED (the address the SMP code programs,
+/// `the_smp_image_programs_the_iir_accelerator_at_the_modelled_registers`, `NS4_LLE_DIR`). EMPIRICAL (the name and bits, HRM p. A-293).
 pub const CTL1: u32 = 0x5200;
-/// EMPIRICAL (restore VERIFIED as in the module note; HRM p. A-293; the SMP code writes or polls
+/// EMPIRICAL (to upgrade as in the module note; HRM p. A-293; the SMP code writes or polls
 /// it, `smp-iir-accelerator.md` s3): `IIRDMASTAT`.
 pub const DMASTAT: u32 = 0x5201;
-/// EMPIRICAL (restore VERIFIED as in the module note; HRM p. A-293): `IIRMACSTAT` (reads 0,
+/// EMPIRICAL (to upgrade as in the module note; HRM p. A-293): `IIRMACSTAT` (reads 0,
 /// exceptions are not modelled).
 pub const MACSTAT: u32 = 0x5202;
-/// EMPIRICAL (restore VERIFIED as in the module note; HRM p. A-293; the SMP code writes or polls
-/// it, `smp-iir-accelerator.md` s3): `CPIIR`.
+/// `CPIIR`. VERIFIED (the address the SMP code writes its chain pointer to,
+/// `the_smp_image_programs_the_iir_accelerator_at_the_modelled_registers`, `NS4_LLE_DIR`).
+/// EMPIRICAL (the name, HRM p. A-293).
 pub const CHNPTR: u32 = 0x521C;
 
 const CTL1_EN: u32 = 1 << 0;

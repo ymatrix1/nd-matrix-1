@@ -12,7 +12,7 @@
 //! |---|---|---|
 //! | 1 | up to `DM(0x92180)` queued ARM messages go into the FIFO ring behind a vector-13 interrupt | the DMA that fills the ring: ASSUMED one reset per batch (`sy-smp-audio.md` s3) |
 //! | 2 | the 128-word staging buffer of every prepared voice is refilled | stand-in for the external-port DMA chain, D111 `refill`, ASSUMED policy |
-//! | 3 | vector 17 is raised and run to its `RTI` | VERIFIED: one ISR is two stereo frames (`sharc-ref` `two_frames`) |
+//! | 3 | vector 17 is raised and run to its `RTI` | VERIFIED: one ISR is two stereo frames (`the_packed_slice_holds_the_frame_halfway_to_the_next_interrupt`) |
 //!
 //! The frame is read back from the frame buffer word `DM(0x93590)` points at (default `0x932CA`).
 use super::live_bus::BusTap;
@@ -29,7 +29,7 @@ pub const AUDIO_VECTOR: u8 = 17;
 /// First word of the command FIFO ring.
 ///
 /// VERIFIED: the SY start-up loads `B0 = 0x93046` at `0x1C0DA0` of `SY/core1_sram.bin` (v1.66),
-/// checked by `listing_checks` (`NS4_LLE_DIR`).
+/// checked by `the_sy_image_holds_the_fifo_ring_service_loop_and_page_constants` (`NS4_LLE_DIR`).
 pub const FIFO_BASE: u32 = 0x9_3046;
 /// DMA write index of the FIFO (`DM(0x2400)`, read by the ISR at `0x1C0638`).
 pub const FIFO_INDEX: u32 = 0x2400;
@@ -59,7 +59,9 @@ pub fn legacy_unpaced() -> bool {
 }
 /// Maximum pairs the ISR takes per interrupt (`DM(0x92180)`, set by the start-up code).
 pub const FIFO_CAP: u32 = 0x9_2180;
-/// Voice records: word 0 of voice 0 (VERIFIED `sharc-ref` `script.rs`: the state word is `+0x14`), stride.
+/// Voice records: word 0 of voice 0, stride. VERIFIED: the state word `REC_BASE + 0x14` and the
+/// stride (`python tools/check_sy_return.py`); the split into base and offset follows `sharc-ref`
+/// `script.rs`.
 pub const REC_BASE: u32 = 0x9_2400;
 pub const REC_STRIDE: u32 = 0x38;
 /// Voice count. VERIFIED: the frame loop's `LCNTR` (`python tools/check_sy_return.py`).
@@ -67,7 +69,9 @@ pub const VOICES: u32 = 56;
 /// ARM message address of the Stage A state of voice `k`: `REC_BASE + 0x14 + 0x38 k` (`0x92414`).
 /// VERIFIED: `python tools/check_sy_return.py`.
 pub const STATE_WORD: u32 = REC_BASE + 0x14;
-/// Stage A states the ARM sends (VERIFIED `sy-smp-audio.md` s3).
+/// Stage A states the ARM sends (`sy-smp-audio.md` s3). VERIFIED: each is a word of the ARM image
+/// (`python tools/check_sy_return.py`), and `the_sy_voice_masks_follow_the_state_messages` sends
+/// them to the SY image.
 pub const STATE_IDLE: u32 = 0x1C_07B0;
 pub const STATE_RESET: u32 = 0x1C_0794;
 pub const STATE_PREPARE: u32 = 0x1C_07CD;
@@ -75,12 +79,14 @@ pub const STATE_GO: u32 = 0x1C_084C;
 /// Staging buffer base field of a voice record and its length.
 ///
 /// VERIFIED: `SY/core1_sram.bin` (v1.66) loads `L1 = 0x80` at `0x1C11AF` and reads `DM(9, I3)` =
-/// `record + 0x2F` at `0x1C1228`, checked by `listing_checks` (`NS4_LLE_DIR`).
+/// `record + 0x2F` at `0x1C1228`, checked by
+/// `the_sy_unpacker_addresses_the_staging_buffer_of_a_record` (`NS4_LLE_DIR`).
 pub(crate) const STAGING_FIELD: u32 = 0x2F;
 pub(crate) const STAGING_WORDS: u32 = 0x80;
 /// ASSUMED (D111): a header word the unpacker accepts, so the ring is fed with control flow only.
 pub const STAGING_FILL: u32 = (14 << 19) | 0x40;
-/// Frame buffer pointer of the SY image and its first-half address (VERIFIED `sy-smp-audio.md` s4).
+/// Frame buffer pointer of the SY image and its first-half address (`sy-smp-audio.md` s4, VERIFIED
+/// by `the_sy_start_up_stores_the_default_frame_buffer_pointer`).
 pub const FRAME_POINTER: u32 = 0x9_3590;
 pub const FRAME_DEFAULT: u32 = 0x9_32CA;
 /// Instruction limit of one interrupt (a 56 voice frame is well below).
@@ -331,10 +337,11 @@ impl SyModel {
 
     /// Sets the offset the ISR adds to `DM(0x2400)` (`--index-bias`; `0` restores the plain address
     /// the SY model stored until the SRU decode, `sharc-sru-model.md` s5).
-    /// VERIFIED: the SY1SY2 start-up sets `R3 = 0x80000` (2 of 2 snapshots of `sharc-live --sy --probe 0x1c062c`,
-    /// 256 of 256 in `smp-interrupt-rate.md` s4) and (EMPIRICAL, a manual reading; restore
-    /// VERIFIED with a committed ADI file) `IDP_DMA_I0` is based on the `0x80000` internal-memory
-    /// offset (ADSP-214xx HRM section 3, Table 3-2 note; `sharc-sru-model.md` s5).
+    /// VERIFIED: the SY1SY2 start-up sets `R3 = 0x80000`
+    /// (`the_sy_image_holds_the_fifo_ring_service_loop_and_page_constants`; seen in 2 of 2 snapshots
+    /// of `sharc-live --sy --probe 0x1c062c`, 256 of 256 in `smp-interrupt-rate.md` s4). EMPIRICAL
+    /// (manual reading, to upgrade: a committed ADI file): `IDP_DMA_I0` is based on the `0x80000`
+    /// internal-memory offset (ADSP-214xx HRM section 3, Table 3-2 note; `sharc-sru-model.md` s5).
     pub fn with_index_bias(mut self, bias: u32) -> Self {
         self.index_bias = bias;
         self

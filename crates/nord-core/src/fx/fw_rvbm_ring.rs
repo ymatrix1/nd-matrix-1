@@ -16,6 +16,8 @@ impl<F: Fp> ReverbMulti<F> {
     /// VERIFIED for the words (full boot, types 2, 7, 10) and word for word against the oracle
     /// run on them (`tests_fw_rvbm_ring.rs`). ASSUMED for the sound of the hardware: no hardware
     /// tail clip was compared.
+    ///
+    /// Check: `the_port_with_the_firmware_words_reproduces_the_oracle`.
     pub fn set_ring_words(&mut self, on: bool) {
         if self.ring_words == on {
             return;

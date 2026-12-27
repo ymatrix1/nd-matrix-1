@@ -69,6 +69,8 @@ Reading of the census: a range is opened by `DM(0x3E010) = start` while both low
 | `--epdma` vs `--pre 0x3e021=1`, state compare over all SRAM regions | `sharc-sys $ORG2 --passes 300 --warmup 16 --epdma --script-flat $S/org-system-load-core2.script --state-out a.state` and the same with `--pre 0x3e021=1 --state-out b.state`, then `--state-cmp` | 0 words differ, steps first 4309 / min 3171 / max 6377 in both | VERIFIED |
 | Flags off | `sharc-sys` without `--epdma/--census/--sec-id` | identical to the D119 numbers (hashes in [org-system-run](org-system-run.md)) | VERIFIED |
 
+The loop on the count and what counts 0, 1 and 2 change: [lle-image-checks](lle-image-checks.md) section 7.
+
 ## 3. Runs
 
 300 passes after 16 warm-up, interpreter, all passes return to the poll loop (no fault). `peak` / `rms` are over the output lane `2:0` (pointer set 2, pair 0 of `DM(0xB0159 + set)`, 2 frames per pass, float words). Boot log: `target/bulk/pno_core1.script`, then the load stream, then the key stream at pass 16.

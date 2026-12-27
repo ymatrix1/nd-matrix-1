@@ -1,8 +1,9 @@
 //! The sample loop switch of the shared firmware options (`--sample-loop-fw`).
 //!
 //! The SY's loop (`synth/sample_loop.rs`): the interpolation taps wrap over the loop end and a
-//! stroke with a decay field loops and fades. VERIFIED against the LLE
+//! stroke with a decay field loops and fades. EMPIRICAL against the LLE
 //! (`docs/research/synth-sample-loop-words.md`); opt-in until a render sweep flips it.
+//! The LLE comparison is not repeated by a committed check.
 
 use crate::engine::Stage4Engine;
 

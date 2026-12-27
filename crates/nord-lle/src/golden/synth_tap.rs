@@ -12,6 +12,9 @@
 //!   firmware's own path is `lle_engine_run --fx-routing firmware`, which needs no tap
 //!   (`docs/research/lle-fx-routing.md` section 10). `lle_golden` does not have that routing, so
 //!   the stand-in stays for the golden lanes.
+//! * `EMPIRICAL`: the tap does not release after key-off, while the firmware routing does; it
+//!   reads ahead of the amp envelope (ASSUMED). Do not judge gate or release with it
+//!   (`docs/research/lle-pedal-jack.md` s2).
 //! * The pins, fingerprints and every default digest are unchanged when the flag is off: the
 //!   flag adds one part to the firmware fingerprint only when set (D22).
 

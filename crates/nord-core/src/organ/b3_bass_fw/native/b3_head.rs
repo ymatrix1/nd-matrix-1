@@ -11,8 +11,10 @@ use super::proc_dot::Ptr;
 ///
 /// VERIFIED: address and [`PAIRS`] = the rows of `0x121E2B` (OS v1.66), checked bit for bit
 /// against the interpreter by `native::tests_b3`.
+/// Check: `the_b3_stage_runs_native_bit_identically` (needs the OS file).
 pub(super) const RING: u32 = 0xB_3300;
 /// Pairs of one ring dot product (VERIFIED, see [`RING`]).
+/// Check: `the_b3_stage_runs_native_bit_identically` (needs the OS file).
 pub(super) const PAIRS: u32 = 40;
 
 /// The two lane sums of the ring at `DM(0xB33BA)` against the weights at `y0`.

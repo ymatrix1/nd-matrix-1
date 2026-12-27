@@ -30,6 +30,7 @@ impl PianoLayer {
         self.shaped_tables = old.shaped_tables.clone();
         self.shaped_tables_tried = old.shaped_tables_tried;
         self.firmware_key_up = old.firmware_key_up;
+        self.firmware_hold_decay = old.firmware_hold_decay;
         self.firmware_stream_edges = old.firmware_stream_edges;
         self.firmware_unison = old.firmware_unison;
         self.firmware_pedal_voices = old.firmware_pedal_voices;

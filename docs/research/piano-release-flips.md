@@ -79,6 +79,7 @@ The guard (`tools/synth_validate.py`) renders synth clips, so the two piano swit
 
 ## Implications
 
+- The key-up row of section 2 is reversed: opt-in again since [D1760](../decisions/D1760-piano-key-up-level-is-opt-in-again.md) ([piano-keyup-release-swell](piano-keyup-release-swell.md)).
 - The piano tail now agrees with the LLE on most piano programs without a switch.
 - Nothing here was compared with a recording of the instrument.
 

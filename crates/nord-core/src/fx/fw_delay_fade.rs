@@ -13,13 +13,16 @@
 //! write lands about 450 ms after it (`tools/pru_delay.py record`, `fx-delay-pru.md` s5). The fade
 //! lasts 50 ms, so no change reaches a fade in flight.
 //!
-//! VERIFIED: the spacing and the retry (ARM run, organ, synth and piano units). ASSUMED: a Master
+//! VERIFIED: the spacing (ARM run, organ, synth and piano units). EMPIRICAL (the same recorded
+//! run, no test reads it against firmware): the retry. ASSUMED: a Master
 //! Clock tap is limited the same way.
 
 use super::fw_delay_analog::DelayUnit;
 
 /// VERIFIED: the weight step of one organ call, `trunc(30.199293)`; saturates on call 1093
 /// (`sharc-fx` run of `0x1208D9`, `fx-delay-fade.md` s3).
+///
+/// Check: `the_steps_and_spacing_are_the_captured_ones`.
 const ORGAN_STEP: u64 = 30;
 /// VERIFIED: the step the ARM writes into the PRU record of a piano or synth unit
 /// (`tools/pru_delay.py record`), added once a DSP frame; the PRU program saturates on frame 2185
@@ -27,10 +30,16 @@ const ORGAN_STEP: u64 = 30;
 const PRU_STEP: u64 = 15;
 /// VERIFIED: the ARM's shortest time between two time writes, and the delay of its retry: 6,000
 /// ticks of its 24 kHz timer.
+///
+/// Check: `the_steps_and_spacing_are_the_captured_ones`.
 const WRITE_SPACING_S: f64 = 6_000.0 / 24_000.0;
 /// VERIFIED: full scale of the weight.
+///
+/// Check: `the_steps_and_spacing_are_the_captured_ones`.
 const FULL: u64 = 32_768;
 /// VERIFIED: a DSP unit makes one call a pass of two frames (`fx-unit-rates.md`).
+///
+/// Check: `a_call_covers_the_frames_of_the_boot_block_count`.
 const CALLS_PER_SECOND: f64 = crate::organ::FIRMWARE_FRAME_RATE_HZ / 2.0;
 
 /// `(weight step, steps a second)` of a unit.
@@ -244,5 +253,22 @@ mod tests {
             assert_eq!(off[20_000..], on[20_000..]);
             assert_eq!(run(true, unit, true), run(false, unit, true), "analog");
         }
+    }
+
+    #[test]
+    fn the_steps_and_spacing_are_the_captured_ones() {
+        use super::super::fw_params::fx_verified_words::int;
+        assert_eq!(ORGAN_STEP, int("fade_organ_step"));
+        assert_eq!(PRU_STEP, int("fade_pru_step"));
+        assert_eq!(FULL, int("fade_full"));
+        let ticks = int("fade_spacing_ticks") as f64;
+        assert_eq!(WRITE_SPACING_S, ticks / 24_000.0);
+    }
+
+    #[test]
+    fn a_call_covers_the_frames_of_the_boot_block_count() {
+        let n = super::super::fw_params::fx_verified_words::int("blocks_piano") as f64;
+        let calls = crate::organ::FIRMWARE_FRAME_RATE_HZ / (2.0 * n);
+        assert_eq!(CALLS_PER_SECOND, calls);
     }
 }

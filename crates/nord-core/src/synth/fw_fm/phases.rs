@@ -40,7 +40,8 @@ pub struct NotePhases {
 /// The first `rand()` results of the boot (newlib, seed 1); the groups take 48 each, in order.
 ///
 /// VERIFIED: the generator `0xC024DF24` and this order reproduce the emulated boot's records
-/// (same test, exact). ASSUMED: the hardware boot makes no earlier `rand()` call.
+/// (`flags_and_offsets_keep_the_fingerprint_of_the_arm_run`,
+/// exact). ASSUMED: the hardware boot makes no earlier `rand()` call.
 const DRAWS: [u32; GROUPS * RECORDS] = {
     let mut out = [0; GROUPS * RECORDS];
     let mut state: u64 = 1;
@@ -146,7 +147,9 @@ pub fn note_phases(ty: u8, bank: u8, wave: u8, voice: usize) -> NotePhases {
 impl FmState {
     /// The DSP's note-on: first pass accumulators take `phases`, the second pass starts at zero.
     ///
-    /// VERIFIED (listing `0x240D00..0x240E3A`): the order and the zeroed second set. ASSUMED:
+    /// VERIFIED (listing `0x240E16..0x240E3A`,
+    /// `the_note_on_listing_zeroes_the_second_accumulator_set`): the second set starts at zero.
+    /// ASSUMED (read from listing `0x240D00..0x240E3A`, not executed): the order. ASSUMED:
     /// operator `k` of the block is accumulator slot `k`, both lanes alike.
     pub fn note_on(&mut self, phases: &NotePhases) {
         let mut first = 0;
@@ -212,6 +215,22 @@ mod tests {
         });
         assert_eq!(s.acc[0], [[0; 2], [105; 2], [7; 2], [109; 2]]);
         assert_eq!(s.acc[1], [[0; 2]; 4]);
+    }
+
+    /// The DSP clears one register and stores it to the eight second pass words after the four
+    /// first pass operators.
+    #[test]
+    fn the_note_on_listing_zeroes_the_second_accumulator_set() {
+        crate::synth::tests_image::for_each_image(|img| {
+            assert_eq!(img.imm(0x240E16), 0);
+            let zero = |a| img.insn(a).ends_with("= R0");
+            for at in [0x240E1A, 0x240E1E, 0x240E22, 0x240E26] {
+                assert!(zero(at), "{at:#x}");
+            }
+            for at in [0x240E2E, 0x240E32, 0x240E36, 0x240E3A] {
+                assert!(zero(at), "{at:#x}");
+            }
+        });
     }
 }
 

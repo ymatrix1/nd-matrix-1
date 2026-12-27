@@ -14,7 +14,9 @@ pub(super) fn cmd(e: ProgramEdit) -> AudioCommand {
 
 /// Name the display shows for an unused program location.
 ///
-/// VERIFIED: `G:82` shows `<empty>` in the DSoundman beginners video (`9OQdETpuIE8`, 19:35).
+/// VERIFIED: the firmware holds this string (`test_the_empty_name_and_the_import_title_are_firmware_strings`
+/// in `tools/tests/test_verified_fw_ui_values.py`).
+/// EMPIRICAL: `G:82` shows it in the DSoundman beginners video (`9OQdETpuIE8`, 19:35).
 pub const EMPTY_NAME: &str = "<empty>";
 
 impl ProgramUi {

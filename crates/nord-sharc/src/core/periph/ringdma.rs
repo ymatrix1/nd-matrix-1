@@ -11,7 +11,7 @@
 //! | The chain heads hold the records `1, 0xA096634, 0xA0E31A6, 0x40` (left) and `1, 0xA0967FE, 0xA0E359E, 0x40` (right): modify 1, a table address, the second-buffer address `c[-8]` of the Leslie context, count 0x40 | EMPIRICAL (dump) |
 //! | The record reads as "copy the 0x40 words of the table into the second buffer" (the table is 0x0A000000 plus a PNO data address) | ASSUMED (SHARC TCB layout not decoded) |
 //!
-//! To restore VERIFIED: a test that repeats the census on `PNO/core1_sram.bin` (superseded model,
+//! To upgrade: a test that repeats the census on `PNO/core1_sram.bin` (superseded model,
 //! see below).
 //!
 //! **Superseded (D304, D360):** `DM(0x310C3000)` is the SHARC+ FIR0 accelerator, modelled by
@@ -22,17 +22,17 @@
 //! `0x1256AD` runs in 0 of 76 passes) nothing reads the second buffer, so the lane is unchanged.
 use super::Bus;
 
-/// Restart register (EMPIRICAL, census; restore VERIFIED with a repeated census test).
+/// Restart register (EMPIRICAL, census; to upgrade with a repeated census test).
 pub const RESTART: u32 = 0x310C_3000;
-/// First write of a restart and the write that starts the chain (EMPIRICAL, census; restore
-/// VERIFIED as for [`RESTART`]).
+/// First write of a restart and the write that starts the chain (EMPIRICAL, census; to
+/// upgrade as for [`RESTART`]).
 pub const ARM_WORD: u32 = 0x7;
 pub const GO_WORD: u32 = 0x107;
 /// Chain heads of the two Leslie contexts in the PNO core 1 image (EMPIRICAL: image layout of
 /// OS v1.66, `0xE31E8` left, `0xE35E0` right).
 pub const CHAINS: [u32; 2] = [0xE_31E8, 0xE_35E0];
 /// DMA view of internal data memory: word address + this offset (EMPIRICAL, dump of the chain;
-/// restore VERIFIED as for [`RESTART`]).
+/// to upgrade as for [`RESTART`]).
 pub const DMA_BASE: u32 = 0x0A00_0000;
 /// Longest copy the model accepts (the records use 0x40).
 pub const MAX_COUNT: u32 = 0x400;

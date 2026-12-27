@@ -40,6 +40,8 @@ pub mod exec;
 pub mod exec_alu;
 pub mod exec_flow;
 pub mod exec_mem;
+#[cfg(test)]
+mod firmware_gates;
 pub mod flagopt;
 pub mod fuse;
 pub mod hot;
@@ -56,7 +58,8 @@ mod mutants;
 pub mod native;
 pub mod pred;
 pub mod run;
-pub mod shadow;
+#[cfg(test)]
+mod shadow;
 pub mod stale;
 pub mod stats;
 #[cfg(test)]

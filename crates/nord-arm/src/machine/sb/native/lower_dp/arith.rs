@@ -14,7 +14,7 @@
 //! Subtraction is `a + !b + 1` (carry is "no borrow"); `adc`, `sbc` and `rsc` use the carry
 //! flag as it was before the instruction (read once, before any flag is written).
 //!
-//! Provenance: VERIFIED against `alu::add_c` (through the tier-2 `exec_alu::exec_dp`) by the
+//! Provenance: ASSUMED (software equivalence, not firmware evidence); compared against `alu::add_c` (through the tier-2 `exec_alu::exec_dp`) by the
 //! differential tests of `lower_dp/diff.rs` (every arithmetic opcode on 13 x 13 edge operand
 //! pairs x 16 flag nibbles, and random states per id); mutants 800..=802, 808, 814, 821 and
 //! 827 of `lower_dp/kill.rs` are killed by them.

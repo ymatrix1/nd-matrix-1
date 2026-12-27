@@ -33,6 +33,8 @@ const DONE_GAIN: f32 = 1e-6;
 /// `npno_level/rate_table.rs`). A zero word (synthetic test data only) gives no decay. A word
 /// above `2^23` (not in any factory file) is held at no decay, so a crafted `.npno` cannot make
 /// the gain grow (ASSUMED: the firmware's own handling is not known).
+/// Checked by `tests::factory_words_match_the_arm_runs`,
+/// `tests::felt_upright_note_on_gains_follow_the_oracle`.
 pub(super) fn rate_from_word(word: u32) -> f32 {
     if word == 0 {
         1.0
@@ -44,9 +46,11 @@ pub(super) fn rate_from_word(word: u32) -> f32 {
 /// VERIFIED (ARM note-off message list, `docs/research/smp-slew.md` s6): the key-up sample record
 /// gets the rate word `F17 = 0x3F7FF38E` (time constant 0.24 s at 43,402.34 / 2 updates per
 /// second; the doc's 0.23 s is the same word read at 43.4 kHz) for every velocity and sound.
+/// Checked by `tests::key_up_record_equals_the_oracle_trajectory`.
 const RELEASE_SAMPLE_RATE: u32 = 0x3F7F_F38E;
 /// VERIFIED (same list): the key-up record's level word `F15` is `0x3F7FFFFE` (1.0) at velocities
 /// 20, 64 and 100 and `0x3F6C1CEA` (0.922) at velocity 127.
+/// Checked by `tests::key_up_record_equals_the_oracle_trajectory`.
 const RELEASE_SAMPLE_LEVEL: u32 = 0x3F7F_FFFE;
 const RELEASE_SAMPLE_LEVEL_127: u32 = 0x3F6C_1CEA;
 
@@ -158,6 +162,7 @@ impl SlewVoice {
     /// Loads the rate word `F17`: inside the sample loop the SMP takes it from `F+6` instead of
     /// `F+7` (`super::sample_loop`, `docs/research/smp-slew.md` s3, VERIFIED both branches).
     /// Ignored once the voice is released or for a key-up record, whose rate is its own.
+    /// Checked by `tests::oracle_records_and_trajectory`.
     pub(super) fn set_rate(&mut self, rate: f32) {
         if self.released || self.finite {
             return;
@@ -258,7 +263,8 @@ mod tests {
     }
 
     /// Oracle (`sharc-ref`, SMP image) replay of the real ARM note-on messages of Felt Upright,
-    /// note 57, velocity 100 (`arm_smp_slew_init.py capture` / `replay`): level word `0x3EF74664`,
+    /// note 57, velocity 100 (`arm_smp_slew_init.py capture` / `replay`): `F15` after the handler's
+    /// update 0 is `0x3EF74664` (the ARM writes `0x3EF74798`),
     /// rate word `0x3F7FFEC2` (`d = 318`, record word `0x7FFF61`), left gain `F0` after updates 1..5 (the first oracle row, 226875779, is the handler's own
     /// update 0).
     /// The rate word is the one `rate_from_word` derives from the stroke record.
@@ -385,6 +391,9 @@ mod tests {
             release_sample_level(127).to_bits(),
             RELEASE_SAMPLE_LEVEL_127
         );
+        // The words of the ARM note-off list, `F15` of the key-up record.
+        assert_eq!(release_sample_level(20).to_bits(), 0x3F7F_FFFE);
+        assert_eq!(release_sample_level(127).to_bits(), 0x3F6C_1CEA);
         let mid = release_sample_level(114);
         assert!(mid < 1.0 && mid > 0.922);
     }

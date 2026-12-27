@@ -13,7 +13,7 @@ pub fn lits_of(mask: u8) -> [bool; 4] {
 
 /// What the zone LEDs show: with the keyboard split off there are no zones, so every LED is dark.
 ///
-/// VERIFIED against the demo video: the KB ZONE LEDs of the Organ and Piano are dark on every
+/// EMPIRICAL, from the demo video: the KB ZONE LEDs of the Organ and Piano are dark on every
 /// program without a split (A:13, A:38, A:77) and light the focused layer's zones on those with one
 /// (A:14: zones 3-4, A:34: zones 1-2).
 pub fn shown(lits: [bool; 4], split_on: bool) -> [bool; 4] {

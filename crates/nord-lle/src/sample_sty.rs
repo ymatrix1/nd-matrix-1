@@ -13,11 +13,13 @@ use crate::sound_bind::CALL_BUDGET;
 
 /// VERIFIED (run, `tools/sty_apply_map.py`, v1.66): the apply routine `(block, struct)`, the offset
 /// of the parameter block in the synth layer object and of the parsed struct in the sample object.
+/// Checked by `tests/fw_values_arm.rs`.
 pub const APPLY: u32 = 0xC01C_1ACC;
 pub const BLOCK: u32 = 0x238;
 pub const STRUCT: u32 = 0xFC;
 /// VERIFIED (run, `tools/sty_send_map.py`, v1.66): the `+4` word of the eight group objects of the
 /// block, each a routine taking the block address and sending host-to-DSP words.
+/// Checked by `tests/fw_values_arm.rs`.
 pub const SENDERS: [u32; 8] = [
     0xC01B_D218,
     0xC01B_D084,

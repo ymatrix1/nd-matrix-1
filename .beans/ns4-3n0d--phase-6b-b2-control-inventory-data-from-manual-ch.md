@@ -28,6 +28,9 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 - Renaming or removing host parameter IDs shipped by the DAW plugin (stable contract)
 
 ## Summary of Changes
+
+2026-12-27 (render count): physical controls counted on the public HA88 top-down render and pinned (`inventory/photo_counts.rs`, [control-inventory](../docs/specs/control-inventory.md) 5.1). Counts match apart from listed shared controls. The second criterion stays open: the Synth `FILTER ON` button has no inventory entry, `synth.voice.priority` is a Shift function on the render, and LED positions were not compared one by one.
+
 - New crate `crates/nord-panel` (types + `inventory/`, 12 files, all under 400 lines) with 273 `ControlEntry` records: 66 `Bound`, 49 `UiOnly`, 158 `Unsupported` (each tied to an existing bean).
 - Tests check unique ids, pages 11-53, `Bound` ids against `nord-plugin` sources, bean existence, and pinned counts.
 - `docs/specs/control-inventory.md` §2/§4/§5 and the gap list rewritten; `visual-style-and-panel.md` §4.6 gains the green split LEDs and unknown fader LED count.

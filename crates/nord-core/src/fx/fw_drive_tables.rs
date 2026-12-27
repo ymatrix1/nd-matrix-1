@@ -8,6 +8,8 @@
 //! +0.27 .. +0.44 dB per step), `B` falls 0.126 to 0.0033 irregularly, `C` is an odd-looking
 //! waveshaper that saturates at +0.31 on the positive half and reaches -1.0 on the negative half
 //! (asymmetric, tube-like). The roles are EMPIRICAL (position in the routine).
+//!
+//! Check: `the_drive_tables_hash_like_the_image_words`.
 
 /// Drive gain table `A`: 129 entries (`index = phase >> 24`, phase `<= 1.0` gives `0 ..= 128`).
 pub(super) const A_WORDS: [u32; 129] = [

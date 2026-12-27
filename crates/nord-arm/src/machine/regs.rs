@@ -12,12 +12,14 @@ use super::i2c::{I2C_BASE, I2C_PDIN};
 
 /// VERIFIED: TI PSC0 base = data sheet SPRS657F table 3-2, checked by `tools/check_am17x.py`.
 pub const PSC0_BASE: u32 = 0x01C1_0000;
-/// VERIFIED: TI PSC1 base, same source and check as `PSC0_BASE`.
+/// VERIFIED: TI PSC1 base, same source and check as `PSC0_BASE`
+/// (`tools/check_am17x.py`).
 pub const PSC1_BASE: u32 = 0x01E2_7000;
 /// VERIFIED: `MDSTAT0..` offset (one word per module), data sheet table 6-87, `tools/check_am17x.py`; the firmware
 /// wait at `0xC0069CCC` reads `base + 0x834` = module 13, the PRUSS (table 6-88).
 const MDSTAT: u32 = 0x800;
-/// VERIFIED: `MDCTL0..` offset, same source and check as `MDSTAT`.
+/// VERIFIED: `MDCTL0..` offset, same source and check as `MDSTAT`
+/// (`tools/check_am17x.py`).
 const MDCTL: u32 = 0xA00;
 /// ASSUMED: span of both arrays the model answers (32 modules). PSC0 has 16 modules and PSC1 32
 /// (data sheet table 6-87); the extra PSC0 words are reserved and the census shows no read of them.

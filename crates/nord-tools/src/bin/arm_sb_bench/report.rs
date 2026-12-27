@@ -11,7 +11,7 @@ use super::rows::{BootInfo, Row};
 pub fn table(title: &str, rows: &[Row], hz: u64, timed: bool) -> String {
     let mut out = format!("{title}\n");
     out += &format!(
-        "{:<9} {:>7} {:>13} {:>12} {:>7} {:>10} {:>9} {:>9} {:>9} {:>10}",
+        "{:<9} {:>7} {:>13} {:>12} {:>7} {:>10} {:>9} {:>9} {:>9} {:>10} {:>7} {:>7}",
         "phase",
         "ticks",
         "executed",
@@ -21,12 +21,14 @@ pub fn table(title: &str, rows: &[Row], hz: u64, timed: bool) -> String {
         "max/tick",
         "probe/tk",
         "irq/tick",
-        "Minsn/s"
+        "Minsn/s",
+        "plain %",
+        "thumb %"
     );
     out += if timed { "  tick us  fixed us\n" } else { "\n" };
     for r in rows {
         out += &format!(
-            "{:<9} {:>7} {:>13} {:>12} {:>6.1}% {:>10.1} {:>9} {:>9.2} {:>9.1} {:>10.2}",
+            "{:<9} {:>7} {:>13} {:>12} {:>6.1}% {:>10.1} {:>9} {:>9.2} {:>9.1} {:>10.2} {:>6.2}% {:>6.2}%",
             r.name,
             r.ticks,
             r.stats.executed,
@@ -36,7 +38,9 @@ pub fn table(title: &str, rows: &[Row], hz: u64, timed: bool) -> String {
             r.max_tick_executed,
             r.probes_per_tick(),
             r.irq_per_tick(),
-            r.minsn_per_s(hz)
+            r.minsn_per_s(hz),
+            r.plain_share(),
+            r.thumb_share()
         );
         if let (Some(t), Some(f)) = (r.tick_us(), r.fixed_us()) {
             out += &format!(" {t:>8.1} {f:>9.1}");
@@ -136,9 +140,9 @@ mod tests {
         let rows = [sample_row("idle", 1, 3_384, 0)];
         let at_1k = table("a", &rows, 1_000, false);
         let at_24k = table("b", &rows, 24_000, false);
-        assert!(at_1k.lines().nth(2).unwrap().ends_with("3.38"), "{at_1k}");
+        assert!(at_1k.lines().nth(2).unwrap().contains(" 3.38 "), "{at_1k}");
         assert!(
-            at_24k.lines().nth(2).unwrap().ends_with("81.22"),
+            at_24k.lines().nth(2).unwrap().contains(" 81.22 "),
             "{at_24k}"
         );
     }

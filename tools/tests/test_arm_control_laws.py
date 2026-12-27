@@ -98,3 +98,16 @@ def test_sweeps_collect_one_word_per_value():
     bend = cl.sweep_bend(FakeRig())
     assert set(bend) == set(cl.bend_values())
     assert cl.bend_error_cents(bend) < cl.BEND_TOLERANCE_CENTS
+
+
+def test_the_rust_taper_knots_are_the_tool_knots() -> None:
+    # `volume` compares `TAPER_KNOTS` with the ARM; the engine's copy must be the same.
+    rust = Path(__file__).parents[2] / "crates/nord-core/src/engine/control_laws.rs"
+    src = rust.read_text(encoding="utf-8")
+
+    def body(name: str) -> list[float]:
+        text = re.search(rf"{name}: \[[^=]*?= \[(.*?)\];", src, re.S).group(1)
+        return [float(x.replace("_", "")) for x in text.split(",") if x.strip()]
+
+    assert body("TAPER_KNOT_AT") == [a for a, _ in cl.TAPER_KNOTS]
+    assert body("TAPER_KNOT_GAIN") == [g for _, g in cl.TAPER_KNOTS]

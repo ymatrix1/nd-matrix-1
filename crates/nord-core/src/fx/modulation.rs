@@ -398,6 +398,7 @@ impl LayerFxChain {
         if self.mod1_unit_frames == 4 && fw_mod2_unit::supports(fs) && self.fw_mod2_rate.is_none() {
             self.fw_mod2_rate = Some(Box::new(fw_mod2_unit::converter(fs)));
         }
+        self.reserve_fw_lp24_rate();
         if self.fw_mod2.is_none() {
             self.fw_mod2 = Some(Box::new(fw_mod2::FwMod2Stage::new(false, 0, 0, fs)));
         }

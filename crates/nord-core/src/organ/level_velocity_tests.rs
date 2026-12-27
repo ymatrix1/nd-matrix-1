@@ -2,11 +2,12 @@
 //!
 //! The firmware organ weights carry no velocity: the key handler `0xC00BF890` receives the curve
 //! value (416 at velocity 100) but no sender uses it, and the ARM messages for velocity 1, 32, 64
-//! and 127 equal those of velocity 100 for B3, Vox and Pipe1 (VERIFIED negative, run,
-//! `docs/research/keydown-zones.md` section 4). Farfisa and Pipe2 were not part of that run; their
+//! and 127 equal those of velocity 100 for B3, Vox and Pipe1 (EMPIRICAL: ARM runs,
+//! `docs/research/keydown-zones.md` section 4; no check compares them). Farfisa and Pipe2 were not part of that run; their
 //! native default also ignores the velocity, checked here. The piano follows velocity (about
 //! 10 dB between velocity 40 and 127), so an organ that followed it would change the organ minus
 //! piano balance: `docs/research/organ-level-hardware-balance.md` section 5.
+//! Checks: `default_organ_level_ignores_the_velocity_on_every_engine`, `tools/arm_zone_capture.py organ`.
 
 use super::OrganModel;
 use crate::engine::Stage4Engine;

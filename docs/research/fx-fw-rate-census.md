@@ -82,6 +82,8 @@ uv run python tools/lle_census_metrics.py measure --work D --out default.csv   #
 uv run python tools/lle_fx_same_input.py --work D --out-dir O --exe target/release/fx_same_input --csv same.csv   # and F
 ```
 
+Since D1742 the firmware rate is the default: the first of the two `run` commands above needs `NS4_LLE_FX_FW_RATE=0` to render the half rate side.
+
 ## Implications
 
 - The effects now run at the rate the firmware runs them, so the same-input census under the switch is the better reference for corners and times. It does not show that the oracle is closer to the instrument.

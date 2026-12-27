@@ -107,9 +107,9 @@ Source: three public reviewer clips of a player alternating the Nord and Ultimat
 
 | Observation (clip time) | Meaning for the oracle |
 |---|---|
-| "same sound" in direct A/B, one clip says "tá igualzinho" (clip 3, 0:52) | The sample set and tone are close to the hardware, as the 1 dB band agreement of `L.wav` / `R.wav` also shows. |
+| "same sound" in direct A/B, one clip says "it's just the same" (translated from Portuguese) (clip 3, 0:52) | The sample set and tone are close to the hardware, as the 1 dB band agreement of `L.wav` / `R.wav` also shows. |
 | Above about F5 to F6 the Nord rings on after key release without the pedal (undamped treble, as on a grand), below that the notes cut off; the player then plays the UP2 and says its author even modelled "this small detail" (clip 3, 0:25 to 0:50) | The UP2 reproduces the undamped treble, so it is a valid reference for that behaviour; the boundary key is only approximate (F5 to F6 from a listening pass, not measured). |
-| In the demo the UP2 has a lowered release ("release baixo"); the Nord has no release control (clip 3, 0:56 to 1:07) | A UP2 setting, not an inherent difference. The UP2 `on release` law (section "What the script shows") is still a Kontakt addition, so UP2 release tails are only a Nord reference at the default release. |
+| In the demo the UP2 has a lowered release ("low release" (translated from Portuguese)); the Nord has no release control (clip 3, 0:56 to 1:07) | A UP2 setting, not an inherent difference. The UP2 `on release` law (section "What the script shows") is still a Kontakt addition, so UP2 release tails are only a Nord reference at the default release. |
 | The clips are not all the Stage 4: clip 3 (`DaMGni-pgPb`) compares with a Nord Stage 3 (0:06) and clip 2 (`DcmqHBcJCs1`) with a Nord Piano 6 (user, 2026-11-15) | Those clips are weaker references for the Stage 4 piano and its effects. |
 
 ## Implications

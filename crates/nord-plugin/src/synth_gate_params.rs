@@ -118,10 +118,17 @@ impl SynthGateBank {
             g.with(&p.arp_div, |v| {
                 perf.arp_division = ClockDivision::from_index(v);
             });
-            g.with(&p.lfo_sync, |v| perf.lfo_clock_sync = v);
+            let mut lfo_free = false;
+            g.with(&p.lfo_sync, |v| {
+                perf.lfo_clock_sync = v;
+                lfo_free = !v;
+            });
             g.with(&p.lfo_div, |v| {
                 perf.lfo_division = ClockDivision::from_index(v);
             });
+            if lfo_free {
+                t.lfo_clock_bin = None;
+            }
         }
     }
 }
@@ -168,6 +175,18 @@ mod tests {
             assert_eq!(a.perf.lfo_clock_sync, b.perf.lfo_clock_sync);
             assert_eq!(a.perf.lfo_division, b.perf.lfo_division);
         }
+    }
+
+    #[test]
+    fn lfo_sync_off_frees_a_program_synced_lfo() {
+        let mut bank = SynthGateBank::default();
+        bank.layers[0].lfo_sync = on();
+        let mut e = Stage4Engine::new(44100.0);
+        e.synth_a.lfo_clock_bin = Some(8);
+        e.synth_b.lfo_clock_bin = Some(8);
+        bank.sync_to_engine(&mut e);
+        assert_eq!(e.synth_a.lfo_clock_bin, Some(8));
+        assert_eq!(e.synth_b.lfo_clock_bin, None);
     }
 
     #[test]
@@ -236,6 +255,24 @@ mod tests {
             .all(|f| f[0].is_finite() && f[1].is_finite()));
         assert!(gated.iter().any(|f| f[0].abs() > 1e-4), "gate is silent");
         assert!(arp != gated, "gate renders identically to the arpeggio");
+    }
+
+    /// A program's KB Hold is released by the editor's Hold chip, although the chip writes the
+    /// value the parameter already has (false).
+    #[test]
+    fn the_editor_releases_a_program_kb_hold() {
+        use crate::params::Stage4Params;
+        use crate::program_hold::{Gate, Group};
+        let p = std::sync::Arc::new(Stage4Params::default());
+        p.program_hold.bind(&p);
+        let mut e = Stage4Engine::new(44100.0);
+        e.synth_a.perf.kb_hold = true; // what the program load sets
+        p.program_hold.hold(Group::PROGRAM);
+        p.synth_gate.sync_gated(&mut e, Gate::new(&p.program_hold));
+        assert!(e.synth_a.perf.kb_hold, "an untouched host keeps the hold");
+        p.program_hold.arm_param("synthg_kb_hold");
+        p.synth_gate.sync_gated(&mut e, Gate::new(&p.program_hold));
+        assert!(!e.synth_a.perf.kb_hold);
     }
 
     #[test]

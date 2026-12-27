@@ -205,6 +205,24 @@ fn half_pedal_band_slows_piano_release() {
 #[test]
 fn pstick_defaults_follow_the_firmware() {
     let mut e = Stage4Engine::new(48_000.0);
+    let csv = include_str!("../../../../docs/research/arm-edit-params.csv");
+    let default = |name: &str| {
+        let row = csv
+            .lines()
+            .map(|l| l.split(',').collect::<Vec<_>>())
+            .find(|c| c.len() > 6 && c[3] == name)
+            .unwrap_or_else(|| panic!("{name}"));
+        row[6] == "1"
+    };
+    let (organ, piano, synth) = (
+        default("Edt_OrgCom_kOrgPStickEnable"),
+        default("Edt_Pno_kPStickEnable"),
+        default("Edt_Syn_kPStickEnable"),
+    );
+    assert_eq!(
+        e.pedals.pstick,
+        [organ, organ, piano, piano, synth, synth, synth]
+    );
     assert_eq!(
         e.pedals.pstick,
         [false, false, false, false, true, true, true]

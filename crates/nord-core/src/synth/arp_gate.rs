@@ -11,11 +11,11 @@ use super::*;
 
 /// Gate fraction of an `E` step and of the plain arpeggio.
 ///
-/// VERIFIED: ARM replay of A:16 Horizon Whl layers A and C, four key sets, gate 100.0 ms of a
-/// 150.0 ms step = 0.667 (`docs/research/data/arp-fw-events-a16.json`, `tools/arp_fw_compare.py`,
-/// re-run 2026-11-18) and the boot grid points of the pattern compiler
-/// (`tools/ns4_arp_player.py gates`, `docs/research/arm-tick-timers.md` s6). Not seen on
-/// hardware. D168 ([arp-gate-flag-trace](../../../../docs/research/arp-gate-flag-trace.md),
+/// VERIFIED: the boot grid points of the pattern compiler (`0xC02BC1A0`, `0` and `0x55555` of a
+/// `0x80000` step; test `e_fraction_equals_the_boot_grid_of_the_image`,
+/// `docs/research/arm-tick-timers.md` s6). Not seen on hardware. EMPIRICAL (recorded ARM runs, no
+/// test): replay of A:16 Horizon Whl layers A and C, four key sets, gate 100.0 ms of a 150.0 ms
+/// step (`docs/research/data/arp-fw-events-a16.json`, `tools/arp_fw_compare.py`). D168 ([arp-gate-flag-trace](../../../../docs/research/arp-gate-flag-trace.md),
 /// `tools/arm_arp_flag_trace.py`, `tools/arp_flag_census.py`): the flag `[obj + 0xC]` is written
 /// only by the constructor (6 calls in boot, 0 after, 0 stores in 41 runs), and 53 ARM-played
 /// layers of 30 of the 32 arpeggiator programs give 2/3 of their grid step.
@@ -157,5 +157,17 @@ mod tests {
             "E gate {} frames",
             off - on
         );
+    }
+    /// The boot grid of the pattern objects (`0xC02BC1A0`: count, then 64-bit phases) in the
+    /// user's update file: an `E` step ends at the second point, the step at the third.
+    #[test]
+    fn e_fraction_equals_the_boot_grid_of_the_image() {
+        crate::dsp_image::synth_words::with_code(|code| {
+            let word = |at: usize| u32::from_le_bytes(code[at..at + 4].try_into().unwrap());
+            let point = |k: usize| word(0x2B_C1A0 + 8 + 8 * k) as f32;
+            assert_eq!((word(0x2B_C1A0), point(0)), (8, 0.0));
+            let fraction = point(1) / point(2);
+            assert!((fraction - FIRMWARE_E_FRACTION).abs() < 1e-5, "{fraction}");
+        });
     }
 }

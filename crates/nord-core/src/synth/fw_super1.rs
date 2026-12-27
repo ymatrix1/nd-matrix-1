@@ -12,7 +12,8 @@ use super::fw_shape::signed_phase;
 use super::fw_stages::{fade, spread_u, SUPER_RATIOS, SUPER_SPREAD_MAX};
 use crate::phase_wrap::wrap_pos;
 
-/// VERIFIED (listing `0x243E52`, `LCNTR = 7`): voices of the loop.
+/// VERIFIED (listing `0x243E52`, `LCNTR = 7`): voices of the loop, checked by
+/// `the_loop_of_the_stage_runs_seven_voices`.
 pub const SUPER1_VOICES: usize = 7;
 
 /// The inline square of the loop for the phase `p` (cycles) and increment `dt` (cycles per
@@ -74,5 +75,13 @@ mod tests {
         assert!(y.is_finite() && y.abs() < 2.0);
         assert!(ph[..7].iter().all(|&p| p != 0.1));
         assert_eq!(ph[7], 0.1);
+    }
+
+    #[test]
+    fn the_loop_of_the_stage_runs_seven_voices() {
+        super::super::tests_image::for_each_image(|img| {
+            let want = format!("LCNTR = {SUPER1_VOICES}");
+            assert!(img.insn(0x243E52).ends_with(&want));
+        });
     }
 }

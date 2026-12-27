@@ -26,13 +26,18 @@ def step_script() -> str:
     "event,ref,before",
     [
         ("workflow_dispatch", "refs/heads/main", ""),
-        ("push", "refs/heads/main", "0" * 40),  # no previous tip to diff against
+        ("push", "refs/heads/main", ""),  # the earlier main runs cannot be read
     ],
 )
 def test_manual_runs_and_unknown_bases_run_all_three(tmp_path, event, ref, before):
     output = tmp_path / "output"
+    gh = tmp_path / "gh"
+    gh.write_text("#!/bin/sh\nexit 1\n")
+    gh.chmod(0o755)
     env = {
         **os.environ,
+        "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+        "REPO": "owner/repo",
         "EVENT": event,
         "REF": ref,
         "BEFORE": before,
@@ -47,3 +52,14 @@ def test_manual_runs_and_unknown_bases_run_all_three(tmp_path, event, ref, befor
     assert [values[k] for k in ("rust", "bundle", "python", "licenses", "notices")] == ["true"] * 5
     for key in ("rust_os", "bundle_os"):
         assert json.loads(values[key]) == ["ubuntu-24.04", "windows-latest", "macos-latest"]
+
+
+def test_only_pull_requests_cancel_a_started_run_and_main_pushes_share_a_group():
+    block = CI_YML.read_text(encoding="utf-8").split("\nconcurrency:\n", 1)[1]
+    group, cancel = block.split("\n\n", 1)[0].splitlines()
+    assert cancel.strip() == "cancel-in-progress: ${{ github.event_name == 'pull_request' }}"
+    main_push = (
+        "github.event_name == 'push' && github.ref == 'refs/heads/main' "
+        "&& github.run_attempt == 1 && 'main-push' || github.run_id"
+    )
+    assert main_push in group  # tags, manual runs and re-runs fall through to their run id

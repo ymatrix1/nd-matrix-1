@@ -30,6 +30,23 @@ impl OrganPresetDecoded {
         self.two_bits(VOX_BIT).map(|v| v.min(2))
     }
 
+    /// Stores the Vox vibrato type `0..=2` (V1, V2, V3); a payload that already reads as `kind`
+    /// is left as it is.
+    pub fn set_vox_vibrato_type(&mut self, kind: u8) {
+        let kind = kind.min(2);
+        if self.vox_vibrato_type() == Some(kind) {
+            return;
+        }
+        if self.raw_payload.len() < Self::PAYLOAD_LEN {
+            self.raw_payload.resize(Self::PAYLOAD_LEN, 0);
+        }
+        let mut w = BitWriter::new(&mut self.raw_payload);
+        if w.set_bit_pos(VOX_BIT).is_ok() {
+            // cannot fail: the payload was just sized past the field
+            let _ = w.write_bits(u32::from(kind), 2);
+        }
+    }
+
     /// Stored Farfisa vibrato type `0..=3` (bit 0 fast, bit 1 deep,
     /// `docs/research/organ-farfisa-vibrato.md`); `None` without a stored payload. Used with
     /// `--farfisa-vibrato on`.

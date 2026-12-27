@@ -5,7 +5,7 @@ use super::{Core, LoopFrame};
 pub(super) const PC_STACK_DEPTH: usize = 30;
 pub(super) const STATUS_STACK_DEPTH: usize = 15;
 const LOOP_STACK_DEPTH: usize = 6;
-/// Value of PCSTK while the PC stack is empty. VERIFIED on the simulator (`stack_measured.rs`):
+/// Value of PCSTK while the PC stack is empty. VERIFIED on the simulator (`tests::model_runs_the_stack_probe_like_the_simulator`):
 /// 24 bits of ones (the PRM text suggests 26).
 pub(super) const PCSTK_EMPTY: u32 = 0xFF_FFFF;
 /// Value of PCSTK while the PC stack is empty on SHARC+. VERIFIED: ADSP-21571 cycle-accurate
@@ -15,7 +15,7 @@ pub(super) const PCSTK_EMPTY: u32 = 0xFF_FFFF;
 pub(super) const PCSTK_EMPTY_PLUS: u32 = 0x7FFF_FFFF;
 
 /// VERIFIED (simulator captures): `PCFL` 21, `PCEM` 22, `SSEM` 24, `LSEM` 26. EMPIRICAL: `SSOV` 23
-/// and `LSOV` 25 (no capture fails on a change; restore VERIFIED with an overflow capture). The
+/// and `LSOV` 25 (no capture fails on a change; to upgrade with an overflow capture). The
 /// positions of the STKYx stack bits below equal the `ADSP-214xx-core.xml` and
 /// `ADSP-215xx-core.xml` fields `PCFL` 21, `PCEM` 22, `SSOV` 23, `SSEM` 24, `LSOV` 25, `LSEM` 26
 /// (`python tools/check_cces_archdef_plus.py`, 0 differences).
@@ -73,7 +73,7 @@ impl Core {
     /// is kept so execution stays well defined).
     pub(super) fn push_loop(&mut self, mut frame: LoopFrame) {
         frame.cs_depth = self.call_stack.len();
-        // EMPIRICAL (restore VERIFIED with the probe output committed and replayed): the entry a `DO`
+        // EMPIRICAL (to upgrade with the probe output committed and replayed): the entry a `DO`
         // pushes on a SHARC+ reads with bit 31 set (ADSP-21571
         // simulator, `pcstk_step_probe.py`, group `loop-read`).
         frame.top_high = if self.sharc_plus { 0x80 } else { 0 };

@@ -24,7 +24,7 @@ pub struct SavedProgram {
 }
 
 impl SavedProgram {
-    fn of(prog: &ProgramDecoded) -> Option<Self> {
+    pub(crate) fn of(prog: &ProgramDecoded) -> Option<Self> {
         let file = prog
             .to_cbin_file(prog.bank_index, prog.location_index)
             .ok()?;

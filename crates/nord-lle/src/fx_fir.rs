@@ -1,5 +1,6 @@
-//! The FX chip's one FIR0 accelerator, shared by both SHARC cores (`NS4_LLE_FX_FIR=1`, off by
-//! default).
+//! The FX chip's one FIR0 accelerator, shared by both SHARC cores. `lle_engine_run` runs it by
+//! default when both FX cores are loaded (`NS4_LLE_FX_FIR=0` opts out); `lle_golden` only with
+//! `NS4_LLE_FX_FIR=1`, so that its pins do not move.
 //!
 //! The synth cabinets compute the older half of their 130 taps on it
 //! (`docs/research/fx-synth-cabinet.md`). Core 1 writes `FIR0_CHNPTR` once, with the head of its own
@@ -12,6 +13,8 @@
 //! VERIFIED: the values, from the listing of the FX images (`sharc-disasm core1_sram.bin 0x242462
 //! 0x2424c0`, `core2_sram.bin 0x242420 0x242450`) and their static `DM(0xB0D15)` words.
 //! ASSUMED: the chain finishes before the next pass of either core.
+//!
+//! Check: `the_fx_images_hold_the_fir_chain_heads_and_core_2_reads_core_1s_counter`.
 
 use crate::arm::ArmHost;
 use crate::engine::LleEngine;
@@ -20,26 +23,39 @@ use nord_sharc::core::periph::Bus;
 use nord_sharc::core::Core;
 use nord_sharc::runner::audio_bus::{BusNode, PassHook};
 
-/// The variable that turns the shared FIR0 on.
+/// The variable of the shared FIR0.
 pub const ENV: &str = "NS4_LLE_FX_FIR";
+
+/// Whether a value of [`ENV`] leaves the shared FIR0 on for `lle_engine_run`: on unless it is
+/// `0`, `false` or `off`.
+pub fn enabled(value: Option<&str>) -> bool {
+    !matches!(
+        value.map(str::trim).map(str::to_ascii_lowercase).as_deref(),
+        Some("0" | "false" | "off")
+    )
+}
 
 /// The fingerprint part of a run with `ENV` set to `value`: none when it is off, so that pins made
 /// with and without the model are not compared with each other.
 pub fn fingerprint_tag(value: Option<&str>) -> Option<&'static [u8]> {
-    value.is_some_and(|v| v != "0").then_some(b"fx fir0 shared")
+    value
+        .is_some_and(|v| !v.trim().is_empty() && enabled(Some(v)))
+        .then_some(b"fx fir0 shared")
 }
 
 /// VERIFIED (core 1 `0x2424AA`): the chain head core 1 writes to `FIR0_CHNPTR`.
-const HEAD_CORE1: u32 = DMA_BASE | 0x0B_08F4;
+/// Check: `the_fx_images_hold_the_fir_chain_heads_and_core_2_reads_core_1s_counter`.
+pub(crate) const HEAD_CORE1: u32 = DMA_BASE | 0x0B_08F4;
 /// The same TCB of core 2, in the DMA view core 2 publishes (its static `DM(0xB0D15)`).
-const HEAD_CORE2: u32 = DMA_BASE | 0x2B_08F4;
+pub(crate) const HEAD_CORE2: u32 = DMA_BASE | 0x2B_08F4;
 /// DM word of the last TCB's chain pointer on either core.
 const LINK: u32 = 0x0B_0D15;
 /// VERIFIED (core 2 `0x2425CC..0x2425EE`): core 2 kicks only while its pass counter minus one equals
 /// the low bits of core 1's, read through the core window at this byte address...
-const PEER_COUNT: u32 = 0x282C_0504;
+/// Check: `the_fx_images_hold_the_fir_chain_heads_and_core_2_reads_core_1s_counter`.
+pub(crate) const PEER_COUNT: u32 = 0x282C_0504;
 /// ...which is this DM word of core 1 (`0x282C0000 + 4o` is `DM(0xB0000 + o)`).
-const PASS_COUNT: u32 = 0x0B_0141;
+pub(crate) const PASS_COUNT: u32 = 0x0B_0141;
 /// The bit of a DMA word address that selects core 2's memory (`0x0A2x_xxxx` against `0x0A0x_xxxx`).
 const CORE2: u32 = 0x20_0000;
 
@@ -140,7 +156,24 @@ fn pair(nodes: &mut [Box<dyn BusNode>], fx1: usize, fx2: usize) -> Option<(&mut 
     Some((one.core_mut()?, two.core_mut()?))
 }
 
+/// The other core of the pair, as a node bit, when the hook runs at node `i`.
+fn partner(i: usize, fx1: usize, fx2: usize) -> u64 {
+    match i == fx2 {
+        true => 1u64.checked_shl(fx1 as u32).unwrap_or(u64::MAX),
+        false => 0,
+    }
+}
+
 impl PassHook for Hook {
+    // the hook acts around FX core 2 alone, so other passes may run side by side
+    fn before_touches(&self, i: usize) -> u64 {
+        partner(i, self.fx1, self.fx2)
+    }
+
+    fn after_writes(&self, i: usize) -> u64 {
+        partner(i, self.fx1, self.fx2)
+    }
+
     fn before(&mut self, i: usize, nodes: &mut [Box<dyn BusNode>]) {
         if i != self.fx2 {
             return;
@@ -168,7 +201,7 @@ impl<A: ArmHost> LleEngine<A> {
         Some((f.runs, f.outputs))
     }
 
-    /// Shares one FIR0 between the chips named `fx1` and `fx2` (sequential bus only).
+    /// Shares one FIR0 between the chips named `fx1` and `fx2`.
     pub fn set_fx_fir(&mut self) -> Result<(), String> {
         let find = |n: &str| {
             self.node_names()
@@ -238,9 +271,24 @@ mod tests {
     }
 
     #[test]
+    fn the_model_is_on_unless_opted_out() {
+        assert!(enabled(None) && enabled(Some("1")));
+        assert!(!enabled(Some("0")) && !enabled(Some(" OFF ")) && !enabled(Some("false")));
+    }
+
+    #[test]
+    fn only_fx_core_2_ties_the_pair_on_a_threaded_bus() {
+        let hook = Hook { fx1: 6, fx2: 7 };
+        assert_eq!((hook.before_touches(7), hook.after_writes(7)), (64, 64));
+        assert_eq!((hook.before_touches(6), hook.after_writes(0)), (0, 0));
+    }
+
+    #[test]
     fn the_tag_marks_only_runs_with_the_model() {
         assert_eq!(fingerprint_tag(None), None);
-        assert_eq!(fingerprint_tag(Some("0")), None);
+        for off in ["0", "false", " Off ", ""] {
+            assert_eq!(fingerprint_tag(Some(off)), None, "{off:?}");
+        }
         assert!(fingerprint_tag(Some("1")).is_some());
     }
 

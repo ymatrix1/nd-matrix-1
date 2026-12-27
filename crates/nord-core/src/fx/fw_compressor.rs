@@ -20,6 +20,8 @@ pub const CTX_WORDS: usize = 26;
 const BASE: i32 = 0x20;
 
 /// Word offsets from `I1` (index = offset + 0x20). VERIFIED against the oracle; roles EMPIRICAL.
+///
+/// Check: `matches_the_oracle_golden_vector_over_six_blocks`.
 pub mod ctx {
     /// `M3`: offset of frame 2 (4 in the firmware pass).
     pub const M3: i32 = -0x13;

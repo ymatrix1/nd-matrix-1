@@ -46,6 +46,8 @@ Seven FX chains with a Mod 2 effect on, 10 s of audio, release, one core, one ru
 
 ## Not flipped, for the owner to decide
 
+`--synth-unison-sync` in the table below stays opt-in after [D1595](../decisions/D1595-five-synth-switches-default.md): the chip starts in phase only on the first note ([synth-lane-phases](synth-lane-phases.md)).
+
 Each needs the owner's explicit acceptance. The measured deltas are from an earlier sweep on 2026-12-24, when they were on together with the rest of the batch.
 
 | Switch (opt-in) | What it moves | Why it is off |
@@ -56,7 +58,7 @@ Each needs the owner's explicit acceptance. The measured deltas are from an earl
 | `--synth-layer-pan` | 32 programs, largest -0.8 dB | placement ahead of the layer effects is ASSUMED |
 | `--fx-delay-time-fade` | only a delay time change | a Master Clock tap being limited the same way is ASSUMED |
 | `--pump-clock-kbd-restart` | only a key after all keys are up | pedal and sostenuto rules match the ARM (D1591); a layer with SUSTPED off and a key no layer receives are not run |
-| `--synth-filter-law 1.0` | 191 programs | the owner's decision, "Lote 2 sem o filtro" |
+| `--synth-filter-law 1.0` | 191 programs | the owner's decision, "Batch 2 without the filter" (translated from Portuguese) |
 | `--firmware-piano-harpsichord-touch` | `French Harpsi` +3.4 dB, `Continuo` +0.02 dB, `Forlorn Whl` unchanged | two unverified parts shape the sound ([D1496](../decisions/D1496-harpsichord-touch-stays-opt-in.md)) |
 
 ## 6. Flip batch 1 (#1314)

@@ -123,6 +123,7 @@ pub(crate) fn l0_sweep(cases: u64, seed: u64) -> Result<(), String> {
 mod tests {
     use super::*;
     use crate::machine::sb::testgen::tiny_loop;
+    use crate::machine::sb::testgen::words::{random_of, Family};
 
     /// The proof that the skeleton changes nothing: the synthetic program (calls, a conditional
     /// loop, stores and loads) on every tier equals the interpreter, for every budget that
@@ -155,6 +156,27 @@ mod tests {
         let (_, n, why) = run_tier(Tier::Full, &words, 3, 100, CODE + 28, None);
         assert_eq!(why, Stop::Until);
         assert!(n > 0 && n < 100);
+    }
+
+    /// L0 per instruction family: `NS4_FUZZ_CASES` (default 60) times 334 words per family, so
+    /// 3000 is the 1 M words of gate G1.
+    #[test]
+    fn every_family_lowers_to_what_the_interpreter_does() {
+        let n = fuzz_cases(60) * 334;
+        let n = if std::env::var_os("NS4_FUZZ_CASES").is_some() {
+            n
+        } else {
+            200
+        };
+        for family in Family::ALL {
+            let mut rng = Rng::new(fuzz_seed() ^ (0x10_0000 + family as u64));
+            for i in 0..n {
+                let pc = 0x1000 + 4 * rng.below(0x400);
+                let word = random_of(&mut rng, family);
+                let cpu = random_cpu(&mut rng, pc);
+                l0_case(word, &cpu, i).unwrap_or_else(|e| panic!("{family:?} case {i}: {e}"));
+            }
+        }
     }
 
     #[test]

@@ -13,7 +13,7 @@
 //! sections are IIR) is not transliterated. The response was measured with the organ unit's context
 //! (PNO image, `I1 = 0xE376A`).
 //!
-//! VERIFIED: a piano unit gets the same cabinet words on a type switch as the organ unit, so the
+//! EMPIRICAL (recorded captures): a piano unit gets the same cabinet words on a type switch as the organ unit, so the
 //! response stands for piano layers. Check: `python tools/fx_amp_cabinet.py units` on the amp type
 //! captures of units 3 and 4 (OS v1.66), all six types word equal (`fx-type-map.md` s10).
 //!

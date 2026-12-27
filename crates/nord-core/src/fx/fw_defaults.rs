@@ -27,6 +27,8 @@ const fn mod_word_hz(word: u32) -> f32 {
 const FW_MOD1_RATE_HZ: f32 = mod_word_hz(0x0010_3200);
 /// VERIFIED (see [`FW_MOD1_RATE_HZ`]): Mod 2 rate of a fresh layer, `kFx2Rate` 64 on the boot type
 /// PHAS, word `0x28E62`, 0.846 Hz.
+///
+/// Check: `the_mod_rates_are_the_words_of_the_boot_types`.
 const FW_MOD2_RATE_HZ: f32 = mod_word_hz(0x0002_8E62);
 
 impl LayerFxChain {
@@ -163,6 +165,20 @@ mod tests {
         b.apply_firmware_defaults();
         for &(f, _) in FW_DEFAULTS.iter() {
             assert_eq!(*a.default_field(f), *b.default_field(f));
+        }
+    }
+
+    #[test]
+    fn the_mod_rates_are_the_words_of_the_boot_types() {
+        let csv = include_str!("../../../../docs/research/data/fx-type-words.csv");
+        for (head, hz) in [
+            ("Fx1,0,0xc02baf54,1,-32,", FW_MOD1_RATE_HZ),
+            ("Fx2,0,0xc02bb1e8,1,-32,", FW_MOD2_RATE_HZ),
+        ] {
+            let row = csv.lines().find(|l| l.starts_with(head)).unwrap();
+            let word = row.split(',').nth(6).unwrap();
+            let word = u32::from_str_radix(&word[2..], 16).unwrap();
+            assert_eq!(hz, mod_word_hz(word), "{head}");
         }
     }
 }

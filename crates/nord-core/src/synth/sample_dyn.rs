@@ -93,6 +93,7 @@ impl SynthLayer {
         }
         // The stored word 3 leaves the No Dyn word clear (VERIFIED, run), so with the firmware's
         // rule it picks like Natural (ASSUMED: no zone choice was measured).
+        // Check: `with_the_firmware_pitch_no_dyn_keeps_the_program_velocity`.
         let fixed = match self.sample_dynamics {
             SampleDynamics::NoDyn => true,
             SampleDynamics::NoDynFastAtk => !self.sample_pitch_fw,
@@ -114,6 +115,7 @@ pub(super) fn start_in(zone: &LoadedSynthSample, fast_atk: bool, fw: bool) -> f6
         return 0.0;
     }
     // The firmware's start is the stroke's own (VERIFIED, `synth-sample-loop-words.md`).
+    // Check: `with_the_firmware_pitch_fast_attack_starts_where_the_stroke_says`.
     if let Some(frame) = zone.fast_start.filter(|_| fw) {
         return frame as f64;
     }

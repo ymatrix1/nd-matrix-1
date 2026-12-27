@@ -1,7 +1,7 @@
 //! Tempo sync law of the delay (`kDlyClkEnable = 1`): `kDlyRateClkDiv` to a note division of the
 //! Master Clock and the delay time word `c[0x15]` (`docs/research/fx-delay-tempo.md`).
 //!
-//! ARM half, handler `0xC010C514` branch `0xC010C828` (VERIFIED: listing, harness run, hook on the
+//! ARM half, handler `0xC010C514` branch `0xC010C828` (EMPIRICAL: listing, recorded harness run, hook on the
 //! clock object `0xC0024CC8`): with the enable flag set, `v` selects a division `n = DIVISION[v >> 7]`
 //! (0..=16, table `0xC02B8B40 + 0xCC0`), the note length is `RATIO[n]` of a whole note (table
 //! `+ 0xEC0`, `f32`), and the time in milliseconds is, in `f64`,
@@ -9,7 +9,7 @@
 //! captured at 120 bpm: `1000.0` ms for `n = 0`, `0x4084D55560000000` = `666.667` for `n = 2`).
 //! DSP word: the delay unit method `0xC01FF70C` turns a time in ms into `c[0x15]` exactly as for the
 //! free running path ([`super::fw_delay_time::word_from_ms`]); called directly with `ms * 5555.4993`
-//! it wrote `floor(43.402339 * ms)` for 8 times in sync and in free mode alike (VERIFIED).
+//! it wrote `floor(43.402339 * ms)` for 8 times in sync and in free mode alike (EMPIRICAL, recorded run).
 //! ASSUMED: the clock object passes the same scaled `ms` to the unit in sync mode (the notification
 //! is rate limited by a time stamp in the harness and was not observed after a rate write).
 
@@ -21,6 +21,8 @@ pub const BPM_MIN: f64 = 30.0;
 pub const BPM_MAX: f64 = 240.0;
 
 /// Division index of `v >> 7`. VERIFIED: ARM table `0xC02B8B40 + 0xCC0`, 128 `u32` entries.
+///
+/// Check: `the_division_and_ratio_tables_are_the_arm_ones`.
 #[rustfmt::skip]
 const DIVISION: [u8; 128] = [
     0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -36,6 +38,8 @@ const DIVISION: [u8; 128] = [
 /// Note length in whole notes per division, `f32` bit patterns. VERIFIED: ARM table
 /// `0xC02B8B40 + 0xEC0`. Entries 3, 7, 11 are the swing lengths `0.29`, `0.145`, `0.0725` (the
 /// engine's `8/7` beat placeholder, `0.2857`, is replaced by them).
+///
+/// Check: `the_division_and_ratio_tables_are_the_arm_ones`.
 const RATIO_BITS: [u32; 17] = [
     0x3f000000, 0x3ec00000, 0x3eaaaaab, 0x3e947ae1, 0x3e800000, 0x3e400000, 0x3e2aaaab, 0x3e147ae1,
     0x3e000000, 0x3dc00000, 0x3daaaaab, 0x3d947ae1, 0x3d800000, 0x3d2aaaab, 0x3d000000, 0x3caaaaab,
@@ -56,6 +60,8 @@ pub fn beats(n: usize) -> f32 {
 /// (`DELAY_SYNC_BEATS` entries 3, 7, 11); any other value is returned as is.
 ///
 /// VERIFIED: the three lengths are `4 *` the ARM ratio entries 3, 7, 11 (see `RATIO_BITS`).
+///
+/// Check: `the_division_and_ratio_tables_are_the_arm_ones`.
 pub fn swing_beats(b: f32) -> f32 {
     [3, 7, 11]
         .into_iter()
@@ -64,8 +70,8 @@ pub fn swing_beats(b: f32) -> f32 {
 }
 
 /// Delay time in ms at `bpm`: `f64` arithmetic (ratio, `* 4`, `* 60000`, `/ bpm`) and a round trip
-/// through `f32` (the handler ends with `d2f` `0xC025D11C` and `f2d` `0xC025CA38`; VERIFIED by the
-/// captured low word `0x60000000` of 666.667).
+/// through `f32` (the handler ends with `d2f` `0xC025D11C` and `f2d` `0xC025CA38`; EMPIRICAL: from the
+/// recorded low word `0x60000000` of 666.667).
 pub fn sync_ms(v: u16, bpm: f64) -> f64 {
     let ratio = f64::from(f32::from_bits(RATIO_BITS[division(v)]));
     f64::from((ratio * 4.0 * 60_000.0 / bpm.clamp(BPM_MIN, BPM_MAX)) as f32)
@@ -172,6 +178,30 @@ mod tests {
             };
             let got = fx.target_delay_samples(bpm) / 24_000.0;
             assert!((got - want).abs() < 1e-6, "{n}: {got} {want}");
+        }
+    }
+
+    #[test]
+    fn the_division_and_ratio_tables_are_the_arm_ones() {
+        use super::super::fw_params::fx_verified_words::{fnv, text};
+        let bytes = DIVISION.iter().flat_map(|&d| u32::from(d).to_le_bytes());
+        assert_eq!(fnv(bytes), text("sync_division_fnv"));
+        let bytes = RATIO_BITS.iter().flat_map(|w| w.to_le_bytes());
+        assert_eq!(fnv(bytes), text("sync_ratio_fnv"));
+        for n in [3, 7, 11] {
+            let want = 4.0 * f32::from_bits(RATIO_BITS[n]);
+            let straight = crate::fx::DELAY_SYNC_BEATS[n];
+            assert_eq!(swing_beats(straight), want, "{n}");
+        }
+    }
+
+    #[test]
+    fn the_straight_note_lengths_are_four_times_the_arm_ratios() {
+        for (n, &beats) in crate::fx::DELAY_SYNC_BEATS.iter().enumerate() {
+            if ![3, 7, 11].contains(&n) {
+                let ratio = f32::from_bits(RATIO_BITS[n]);
+                assert!((beats - 4.0 * ratio).abs() < 1e-6, "{n}: {beats} {ratio}");
+            }
         }
     }
 }

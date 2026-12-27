@@ -9,25 +9,31 @@ use crate::engine::Stage4Engine;
 
 /// Filter rows of the table: modes `0..=0x1A`.
 ///
-/// VERIFIED: `0x1A` is the highest timbre mode the handler selects (`piano-timbre-gain.md` s2, s7.1).
+/// VERIFIED: the filter requests of modes `0x10..=0x1A` send their rows (`tools/arm_piano_timbre.py
+/// filter`). ASSUMED: that no mode above `0x1A` is selected (disassembly, `piano-timbre-gain.md` s2).
 pub(super) const MODES: usize = 0x1B;
 /// VERIFIED: sections `1..=11` of the DSP block come from the row (`piano-timbre-gain.md` s7.1,
 /// `tools/arm_piano_timbre.py filter`: 0 words differ).
 pub(super) const SECTIONS: usize = 11;
 /// VERIFIED: coefficient words of one section in the row (same check as [`SECTIONS`]).
+/// Checked by `tests::the_os_table_has_the_recorded_response`, `tools/arm_piano_timbre.py`
+/// (`filter`).
 const WORDS: usize = 5;
 /// VERIFIED: 55 words per mode (`tools/arm_piano_timbre.py filter`).
 const ROW_BYTES: usize = SECTIONS * WORDS * 4;
 /// VERIFIED: size of the whole table, derived from [`MODES`] and [`ROW_BYTES`].
+/// Checked by `tests::the_os_table_has_the_recorded_response`, `tools/arm_piano_timbre.py`
+/// (`filter`).
 pub(super) const BYTES: usize = MODES * ROW_BYTES;
 /// `bank0_CODE` byte offsets of the table for OS v1.66 and v1.68.
 ///
-/// VERIFIED: located in both images, content identical (fingerprint below).
+/// VERIFIED: located in both images, content identical (fingerprint below), checked by
+/// `both_os_images_hold_the_block_at_its_offset`.
 pub(super) const OFFSETS: [usize; 2] = [0x2A_E850, 0x2A_EBB8];
 /// FNV-1a 64 of the 27 rows (a check value, not firmware content).
 ///
-/// VERIFIED: equal for the v1.66 and v1.68 rows; `a_reserved_engine_takes_the_switch_from_apply_exact`
-/// loads a named OS update file only when it matches.
+/// VERIFIED: equal for the v1.66 and v1.68 rows, checked by
+/// `both_os_images_hold_the_block_at_its_offset`.
 const TABLE_FNV: u64 = 0x3633_eb46_ad78_94cd;
 
 /// Firmware words of one biquad section, `b0, b1, a1, b2, a2`.
@@ -186,5 +192,12 @@ mod tests {
             rows += 1;
         }
         assert_eq!(rows, CLAV_MODES.len() + MODES - 0x10);
+    }
+
+    /// Both OS versions hold the checked bytes at their offset, once. Skips a version whose update
+    /// file is not named.
+    #[test]
+    fn both_os_images_hold_the_block_at_its_offset() {
+        crate::fw_image_v166::assert_block_in_both_versions(OFFSETS, BYTES, TABLE_FNV, fnv1a64);
     }
 }

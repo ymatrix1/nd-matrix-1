@@ -57,6 +57,8 @@ pub(super) struct FwMod1Stage {
 /// `kFx1Amt` word of the depth: soft types `v / 254` (tremolo) or `v / 508` (auto-pan); hard types
 /// `v / 127` (auto-pan) or `8 v / 254` (tremolo). VERIFIED series, `v = 1` is the captured value
 /// (`1 / 508` or `1 / 254`) and equals the linear law for the soft types.
+///
+/// Check: `the_depth_words_are_the_captured_series_of_every_type`.
 fn depth_word(shape: Mod1Shape, hard: bool, v: u32) -> f32 {
     let x = v as f32;
     match (shape, hard) {
@@ -265,8 +267,12 @@ impl FwMod1Stage {
 
 /// VERIFIED: sine polynomial `a1 a3 a5` of the FX image (static DM, core 1 `0xC151D..0xC151F`,
 /// one of many copies): 1.57033, -0.641942, 0.0716143.
+///
+/// Check: `the_static_words_are_the_image_words`.
 const POLY: [u32; 3] = [0x3FC9_0069, 0xBF24_5655, 0x3D92_AA8A];
 /// VERIFIED: smoothing coefficient 0.99078 = `0x3F7DA3C2`, the same word as the delay's `K`.
+///
+/// Check: `the_static_words_are_the_image_words`.
 const K_WORD: u32 = 0x3F7D_A3C2;
 
 #[cfg(test)]
@@ -373,5 +379,36 @@ mod tests {
     fn the_stage_reports_its_shape_and_type() {
         let st = FwMod1Stage::new(Mod1Shape::Tremolo, true, 10, 10, 44_100.0);
         assert!(st.hard() && st.shape() == Mod1Shape::Tremolo);
+    }
+    #[test]
+    fn the_static_words_are_the_image_words() {
+        use super::super::fw_params::fx_verified_words::word;
+        for (k, w) in POLY.iter().enumerate() {
+            assert_eq!(*w, word(&format!("mod1_poly_{k}")));
+        }
+        assert_eq!(K_WORD, word("mod1_k"));
+    }
+
+    #[test]
+    fn the_depth_words_are_the_captured_series_of_every_type() {
+        let csv = include_str!("../../../../docs/research/data/fx-param-fits.csv");
+        for (ty, offset, shape, hard) in [
+            (0, -24, Mod1Shape::AutoPan, false),
+            (1, -24, Mod1Shape::AutoPan, true),
+            (2, -26, Mod1Shape::Tremolo, false),
+            (3, -26, Mod1Shape::Tremolo, true),
+        ] {
+            let head = format!("Fx1,{ty},Edt_Effects_kFx1Amt,");
+            let row = csv
+                .lines()
+                .find(|l| l.starts_with(&head) && l.split(',').nth(5) == Some(&offset.to_string()))
+                .unwrap();
+            for sample in row.split(',').nth(13).unwrap().split(';') {
+                let (v, w) = sample.split_once(':').unwrap();
+                let want = u32::from_str_radix(&w[2..], 16).unwrap();
+                let got = depth_word(shape, hard, v.parse().unwrap()).to_bits();
+                assert_eq!(got, want, "type {ty} v {v}");
+            }
+        }
     }
 }

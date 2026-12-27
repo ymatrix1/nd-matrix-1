@@ -47,6 +47,7 @@ impl ProgramState {
         self.export_organ(prog);
         self.export_piano(prog);
         self.export_synth(prog);
+        self.export_panel(prog);
     }
 
     fn export_global(&self, prog: &mut ProgramDecoded) {
@@ -202,6 +203,8 @@ impl LiveSlots {
 
     /// Loads a Live slot file (`.ns4l`) back into the slot its header names (`location_index`,
     /// VERIFIED `0..7` in the Factory Restore archive). Returns the slot.
+    /// Checked by `tests::factory_headers_checksums_and_preset_blocks_are_as_documented` (factory
+    /// bank).
     pub fn import_live_file(
         &mut self,
         file: &CbinFile,

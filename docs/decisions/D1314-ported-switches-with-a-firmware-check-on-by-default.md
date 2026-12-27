@@ -1,7 +1,7 @@
 ### D1314. Ported switches with a firmware check are on by default
 
 - **Status:** proposed 2026-12-23
-- **Decided by:** the repo owner (2026-12-22: "pode ligar por padrao o que ja esta portado", limited by an earlier rule of the same owner to what is validated against the firmware or the LLE). The list below is the implementing agent's and the owner reviews it with the pull request.
+- **Decided by:** the repo owner (2026-12-22: "you can turn on by default what is already ported" (translated from Portuguese), limited by an earlier rule of the same owner to what is validated against the firmware or the LLE). The list below is the implementing agent's and the owner reviews it with the pull request.
 - **Context:** several ports were opt-in only because no owner approval existed when they were written. Others are opt-in because evidence is missing. The third batch ([D1314a](D1314a-every-verified-switch-is-the-default.md), 15 switches) is carried by the same pull request, which replaces pull request 1284; this record covers the switches added on top of it and the fixes from its review.
 - **Decision:** the nine switches below are on by default. Each has its own opt-out and `--legacy-all` covers all of them (`render_opts_ported.rs`).
 

@@ -20,6 +20,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from macos_sign import installer_sign_args, notarize_and_staple, sign_code, sign_disk_image
 from release_bundle_libs import DEFAULT_DOC_ROOT, DEFAULT_LIB_DIRS, bundle_libs
 from release_icons import APP_SVG_ICON, build_icns_bytes, build_ico_bytes
 from release_package import (
@@ -675,6 +676,7 @@ def create_macos_app_bundle(
     }
     with (dest_app / "Contents" / "Info.plist").open("wb") as handle:
         plistlib.dump(plist, handle)
+    sign_code(dest_app)
     return dest_app
 
 
@@ -873,6 +875,8 @@ def build_macos_dmg(
         ],
         check=True,
     )
+    sign_disk_image(dmg_path)
+    notarize_and_staple(dmg_path)
     write_sha256(dmg_path)
     return dmg_path
 
@@ -918,10 +922,12 @@ def build_macos_pkg(
             str(paths["resources"]),
             "--package-path",
             str(pkg_work),
+            *installer_sign_args(),
             str(paths["pkg_path"]),
         ],
         check=True,
     )
+    notarize_and_staple(paths["pkg_path"])
     write_sha256(paths["pkg_path"])
     return paths["pkg_path"]
 

@@ -49,6 +49,7 @@ Not run: Hold on a layer that plays without the arpeggiator, and the pitch stick
 
 ## Implications
 
+- 2026-12-26: KB Hold is applied by default ([D1678](../decisions/D1678-program-kb-hold-by-default.md)). The pitch stick part below stays opt-in.
 - Opt-in `--program-performance` applies them. The KB Hold part is now compared with the firmware for arpeggiator layers (section 4). The switch also carries the pitch stick switches and ranges, whose behaviour is not compared, so a default flip has to cover or split those.
 - The KB zone per sound listed by the census was already decoded and applied by default (`--firmware-routing`, D73).
 

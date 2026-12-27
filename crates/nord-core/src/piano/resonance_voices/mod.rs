@@ -28,13 +28,16 @@ use std::sync::Arc;
 use tables::{ResonanceTables, PARTIALS};
 
 /// VERIFIED: the stroke position of a held key's voice (ARM word `0xD2`).
+/// Checked by `tools/arm_piano_resonance_voices.py`.
 const HELD_POSITION: u16 = 210;
 /// VERIFIED: the gain of a held key's voice at full velocity (Q23 `0x200000`).
+/// Checked by `tools/arm_piano_resonance_voices.py`.
 const HELD_GAIN: f32 = 0.25;
 /// EMPIRICAL: release time constant of the struck key's voices (one ARM run).
 const STRUCK_RELEASE_TAU_S: f32 = 0.0221;
 /// VERIFIED: a held key gets its own voice below the struck key or below this key (ARM runs
 /// with keys 60 to 72 around the boundary).
+/// Checked by `tools/arm_piano_resonance_voices.py`.
 const HELD_VOICE_KEY: u8 = 64;
 /// Last key of the keyboard range a partial may reach (MIDI 108).
 /// ASSUMED: the top of an 88 key piano. No scenario of `tools/arm_piano_resonance_voices.py`
@@ -217,6 +220,7 @@ impl PianoLayer {
                 continue;
             };
             // VERIFIED: 0.25 dB per key, 0 dB at key 60 (table built at boot).
+            // Checked by `tools/arm_piano_resonance_voices.py`.
             let by_key = 10.0f64.powf((f64::from(key) - 60.0) / 80.0);
             let sum = &mut sums[partial];
             sum.0 = sum.0.saturating_add((f64::from(weight) * by_key) as u32);

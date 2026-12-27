@@ -12,6 +12,7 @@ use super::readback::sync_panel_from_params;
 use super::sink::{pump, ParamSink};
 use super::write::ParamWriter;
 use crate::loader::LoadSender;
+use crate::saved_sound::SavedSound;
 use crossbeam_channel::Receiver;
 use nih_plug_egui::egui::{Area, Context, Id, Order, Pos2, Rect, Sense, Vec2};
 use nih_plug_egui::resizable_window::paint_resize_corner;
@@ -62,6 +63,10 @@ pub struct EditorState {
     pub(super) followed: Option<std::path::PathBuf>,
     /// The library's `layout_rev` last written to the project.
     pub(super) recorded_rev: u32,
+    /// Restore count, saved sound and library layout the panel was last brought up to
+    /// (`library_sync::show_saved_sound`).
+    /// The last flag: the sound names on screen follow the saved sound.
+    pub(super) shown_sound: Option<(u32, Option<SavedSound>, u32, bool)>,
     /// Whether the user closed the blurry-window notice (`stretch_notice.rs`).
     pub(super) stretch_dismissed: bool,
     /// Whether `apply_modern_visuals` has been applied to the `egui::Context` yet.
@@ -117,7 +122,11 @@ impl EditorState {
         }
         let saved = persist::snapshot(&modern, None);
         let mut st = Self {
-            panel: Stage4PanelState::default(),
+            // The knobs have no physical position: they show a loaded program's values.
+            panel: Stage4PanelState {
+                sync_knobs_on_program_load: true,
+                ..Default::default()
+            },
             modern,
             handle,
             rx,
@@ -134,6 +143,7 @@ impl EditorState {
             resized: false,
             followed: None,
             recorded_rev: 0,
+            shown_sound: None,
             stretch_dismissed: false,
             visuals_initialized: false,
         };

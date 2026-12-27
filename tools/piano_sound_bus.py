@@ -18,7 +18,7 @@ unchanged; the native side is rendered again on every run, so engine flags can b
     uv run --with unicorn --with capstone python tools/piano_sound_bus.py \
         --base "factory_programs/Program/Bank A/Astoria Grand.ns4p" --ns4b B.ns4b \
         --fw-dir target/fw_unpacked --eeprom target/oled/eeprom.bin --smp target/oracle/smp.bin \
-        --out target/sound-bus --native-flag=--firmware-piano-extra-mute
+        --out target/sound-bus --native-flag=--firmware-piano-harpsichord-touch
 
 How many factory programs each class reaches:
 

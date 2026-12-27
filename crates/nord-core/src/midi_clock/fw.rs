@@ -7,17 +7,25 @@
 //! stale timestamp and the hold-off the handler has before it starts to average.
 
 /// Ticks per second of the timer the handler reads. VERIFIED: `docs/research/arm-tick-timers.md`.
+/// Checked by `tests::the_interval_range_and_tick_rate_are_the_arm_ones`.
 const TICK_HZ: u64 = 24_000;
 /// Shortest and longest accepted interval in ticks. VERIFIED: the handler's range test.
+/// Checked by `tests::the_interval_range_and_tick_rate_are_the_arm_ones`.
 const MIN_TICKS: u64 = 151;
 const MAX_TICKS: u64 = 2499;
 /// Weight of the new interval and of the old average. VERIFIED: the handler object after boot.
+/// Checked by `tests::the_average_follows_the_arm_run`,
+/// `tests::eight_steady_clocks_snap_the_average`.
 const NEW: f64 = 0.04;
 const OLD: f64 = 0.96;
 /// State after boot: the average (120 BPM) and the three kept intervals. VERIFIED (same object).
+/// Checked by `tests::the_average_follows_the_arm_run`,
+/// `tests::eight_steady_clocks_snap_the_average`.
 const BOOT_AVERAGE: f64 = 500.0;
 const BOOT_RING: [u32; 3] = [0, 150, 2500];
 /// Consecutive steady clocks before the average may jump. VERIFIED (handler).
+/// Checked by `tests::the_average_follows_the_arm_run`,
+/// `tests::eight_steady_clocks_snap_the_average`.
 const SNAP_AFTER: u32 = 8;
 
 /// Beats per minute of an interval of one tick: `TICK_HZ * 60 / 24` clocks.
@@ -133,6 +141,24 @@ mod tests {
         let out: Vec<f32> = (0..10).map(|_| law.interval(1000)).collect();
         assert!(out[7] < 100.0 && out[7] > 60.0, "{out:?}");
         assert_eq!(out[8], 60.0, "{out:?}");
+    }
+
+    /// The range test of the handler, run at its two edges on the booted ARM
+    /// (`tools/arm_master_clock.py` objects): from the boot state one interval of 150 or 2500
+    /// ticks leaves the average at 500, 151 gives 486.04 and 2499 gives 579.96.
+    #[test]
+    fn the_interval_range_and_tick_rate_are_the_arm_ones() {
+        let after = |micros: u64| {
+            let mut law = FwTempo::default();
+            assert_eq!(law.tick(0), None);
+            law.tick(micros).map(|_| law.average)
+        };
+        // 24 kHz ticks: 6,292 us is 151 ticks, 6,291 us is 150
+        assert_eq!(after(6_291), None);
+        assert!((after(6_292).unwrap() - 486.04).abs() < 1e-9);
+        // 104,125 us is 2499 ticks, 104,167 us is 2500
+        assert!((after(104_125).unwrap() - 579.96).abs() < 1e-9);
+        assert_eq!(after(104_167), None);
     }
 
     #[test]

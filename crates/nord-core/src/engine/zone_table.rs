@@ -44,6 +44,7 @@ enum Kind {
 }
 
 /// VERIFIED (jump tables `0xC01B0E20` lower, `0xC01B0C9C` upper): bound kind per case 0..=10.
+/// Checked by `tools/arm_zone_map.py` (`--check`) and `test_rust_tables_are_the_model_tables`.
 #[rustfmt::skip]
 const LOWER: [Kind; 11] = [
     Kind::Edge, Kind::Point(0), Kind::Point(1), Kind::Point(2), Kind::Edge, Kind::Point(0), Kind::Point(1), Kind::Edge, Kind::Point(0), Kind::Edge, Kind::Empty,
@@ -54,20 +55,25 @@ const UPPER: [Kind; 11] = [
 ];
 
 /// VERIFIED (ARM data `0xC02D8370`, 11 words): split key per position setting `0..=10`.
+/// Checked by `tools/arm_zone_map.py` (`--check`) and `test_rust_tables_are_the_model_tables`.
 pub const SPLIT_NOTES: [u8; 11] = [36, 41, 48, 53, 60, 65, 72, 77, 84, 89, 96];
 /// VERIFIED (ARM data `0xC02D839C`): crossfade half width in keys per width setting.
+/// Checked by `tools/arm_zone_map.py` (`--check`) and `test_rust_tables_are_the_model_tables`.
 pub const FADE_KEYS: [u8; 3] = [0, 6, 12];
 /// VERIFIED (split state object `+0xEC` / `+0xF0`): lowest and highest key of the keybed.
+/// Checked by `tools/arm_zone_map.py` (`--check`) and `test_rust_tables_are_the_model_tables`.
 pub const LOWEST_KEY: u8 = 21;
 pub const HIGHEST_KEY: u8 = 108;
 /// Full level of the 16.16 gains.
 pub const UNITY: u32 = 0x10000;
 /// VERIFIED (ARM data `0xC0569018`): crossfade curve of width setting 1 (16.16 gains).
+/// Checked by `tools/arm_zone_map.py` (`--check`) and `test_rust_tables_are_the_model_tables`.
 #[rustfmt::skip]
 pub const FADE_12: [u32; 12] = [
     0x72B, 0xC8B, 0x15C2, 0x24DD, 0x3BE7, 0x5B22, 0x8000, 0xB810, 0xDE35, 0xF1A9, 0xFA1C, 0xFDB2,
 ];
 /// VERIFIED (ARM data `0xC0569048`): crossfade curve of width setting 2.
+/// Checked by `tools/arm_zone_map.py` (`--check`) and `test_rust_tables_are_the_model_tables`.
 #[rustfmt::skip]
 pub const FADE_24: [u32; 24] = [
     0x560, 0x76C, 0x9FB, 0xD91, 0x126E, 0x1893, 0x20C4, 0x2B02, 0x37CE, 0x46E9, 0x5851, 0x6BC6, 0x8000, 0x9FBE, 0xBBE7, 0xD22D, 0xE24D, 0xED4F, 0xF439, 0xF8D4, 0xFBA5, 0xFD70, 0xFE76, 0xFEF9,

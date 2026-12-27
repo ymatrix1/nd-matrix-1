@@ -30,6 +30,8 @@ pub fn all_controls() -> Vec<ControlEntry> {
 }
 
 #[cfg(test)]
+mod photo_counts;
+#[cfg(test)]
 mod tests;
 
 #[cfg(test)]

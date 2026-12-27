@@ -31,6 +31,7 @@ Refs #
 - [ ] `uv run pytest`
 - [ ] `python tools/check_tests.py`
 - [ ] `python tools/check_fw_derived.py`
+- [ ] `python tools/check_verified.py`
 - [ ] Every commit is signed off (`git commit -s`, DCO)
 - [ ] Specs, `docs/decisions/` and `docs/ROADMAP.md` checkboxes updated, or not needed
 - [ ] No firmware bytes, `.ns4b` data, samples or vendor art (D20, D128)

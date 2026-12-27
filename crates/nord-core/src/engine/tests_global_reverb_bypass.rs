@@ -141,6 +141,8 @@ fn global_reverb_sounds_like_the_layer_reverb_at_a_fixed_fader() {
         let mut e = engine(&[], global);
         e.layer_levels[4].base = level;
         e.fx_chains[4].reverb_mix = mix;
+        // the GLOBAL reverb keeps the old call rate (D1725), so compare like with like
+        e.fx_chains[4].firmware_fx.reverb_call_rate = false;
         e.fx_sharing.reverb_global = global.then_some(4);
         settle(&mut e);
         e.synth_a.note_on(60, 100);
@@ -153,6 +155,8 @@ fn global_reverb_sounds_like_the_layer_reverb_at_a_fixed_fader() {
         let mut e = engine(&[], global);
         e.layer_levels[4].base = level;
         e.fx_chains[4].reverb_mix = mix;
+        // the GLOBAL reverb keeps the old call rate (D1725), so compare like with like
+        e.fx_chains[4].firmware_fx.reverb_call_rate = false;
         e.fx_sharing.reverb_global = global.then_some(4);
         settle(&mut e);
         e.synth_a.note_on(60, 100);

@@ -9,7 +9,8 @@
 //! `kDlyFbkAmt` sets the sweep depth; the delay mix changes none of its words.
 //!
 //! VERIFIED: the words are those the ARM writes and the boot script holds
-//! (`tools/fx_delay_vibe.py words`), and the structure matches the routine run alone on the live
+//! (`tools/fx_delay_vibe.py words`). EMPIRICAL (recorded run): the structure matches the routine
+//! run alone on the live
 //! oracle (`tools/fx_delay_vibe.py compare`, `docs/research/fx-delay-vibe.md`). ASSUMED on
 //! hardware: that the dry note is swept too. Synth and piano units have their own sweep gain,
 //! centre and damping words; both run here at the engine rate.
@@ -20,12 +21,20 @@ use super::{DelayFeedbackFx, LayerFxChain};
 /// Frame rate the piano unit words belong to.
 const UNIT_RATE: f32 = 43_402.344;
 /// Calls per second: one per 2 piano frames (and per 4 synth frames). VERIFIED (D197).
+///
+/// Check: `the_call_rate_is_one_call_per_block_of_the_boot_count`.
 const CALL_RATE: f32 = 0.5 * UNIT_RATE;
 /// LFO phase step per call of the two types, `c[-30]`. VERIFIED.
+///
+/// Check: `the_words_are_the_ones_of_the_boot_script_and_the_arm`.
 const STEP: [u32; 2] = [0x0009_C400, 0x0005_1400];
 /// Phase of the right channel against the left, `c[-28]`. VERIFIED.
+///
+/// Check: `the_words_are_the_ones_of_the_boot_script_and_the_arm`.
 const OFFSET: [u32; 2] = [0, 0x8000_0000];
 /// Gain of the squared phase ahead of the clip, `c[-22]`. VERIFIED.
+///
+/// Check: `the_words_are_the_ones_of_the_boot_script_and_the_arm`.
 const SHAPE: f32 = f32::from_bits(0x3FC9_006A);
 /// Sweep gain `c[-26]`, centre `c[-25]` and damping `c[-23]` of the sections with the frame rate
 /// they belong to (`c[-24]`, the damping slope, is 0).
@@ -46,6 +55,8 @@ const PIANO: Words = Words {
 };
 
 /// VERIFIED: the boot script of the synth unit (`STATIC[0]`), at twice the DSP frame rate.
+///
+/// Check: `the_words_are_the_ones_of_the_boot_script_and_the_arm`.
 const SYNTH: Words = Words {
     gain: f32::from_bits(0x3D03_E426),
     centre: f32::from_bits(0x3D24_3FE6),
@@ -53,8 +64,8 @@ const SYNTH: Words = Words {
     rate: 2.0 * UNIT_RATE,
 };
 
-/// Sweep depth `c[-27]` of `kDlyFbkAmt`: `(70 - ceil(30 v / 127)) / 128`. VERIFIED at all 128
-/// values.
+/// Sweep depth `c[-27]` of `kDlyFbkAmt`: `(70 - ceil(30 v / 127)) / 128`. EMPIRICAL: equal to the ARM words at all
+/// 128 values in a recorded run (`tools/fx_delay_vibe.py words`); no test reads them.
 fn depth(feedback: f32) -> f32 {
     let v = (feedback.clamp(0.0, 1.0) * 127.0).round() as u32;
     (70 - (30 * v).div_ceil(127)) as f32 / 128.0
@@ -356,5 +367,26 @@ mod tests {
             assert_eq!(c.process_delay_vibe([0.3, -0.3]), [0.3, -0.3]);
         }
         assert!(LayerFxChain::new_native(48_000.0).firmware_fx.delay_fb_vibe);
+    }
+
+    #[test]
+    fn the_words_are_the_ones_of_the_boot_script_and_the_arm() {
+        use super::super::fw_params::fx_verified_words::{int, word};
+        for (k, ty) in [4, 5].into_iter().enumerate() {
+            assert_eq!(u64::from(STEP[k]), int(&format!("vibe_step_{ty}")));
+            assert_eq!(u64::from(OFFSET[k]), int(&format!("vibe_offset_{ty}")));
+        }
+        assert_eq!(SHAPE.to_bits(), word("vibe_shape"));
+        for (name, w) in [("synth", SYNTH), ("piano", PIANO)] {
+            assert_eq!(w.gain.to_bits(), word(&format!("vibe_{name}_gain")));
+            assert_eq!(w.centre.to_bits(), word(&format!("vibe_{name}_centre")));
+            assert_eq!(w.damping.to_bits(), word(&format!("vibe_{name}_damping")));
+        }
+    }
+
+    #[test]
+    fn the_call_rate_is_one_call_per_block_of_the_boot_count() {
+        let n = super::super::fw_params::fx_verified_words::int("blocks_piano") as f32;
+        assert_eq!(CALL_RATE, UNIT_RATE / (2.0 * n));
     }
 }

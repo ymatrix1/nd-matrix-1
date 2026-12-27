@@ -21,7 +21,7 @@ Technical specifications and component-level verification for the Clavia Nord St
 | **Audio DSP** | **SHARC ADSP-21489 KSWZ-4B** | Analog Devices | 176-lead LQFP_EP (`SW-176-2`, 24×24 mm body) | 4th-gen 32/40-bit SIMD floating-point SHARC® DSP (`-4` = 400 MHz core clock, 5 Mbit SRAM, no user/decoder ROM; NP4 marking confirmed `#1823`). Executes the Stage 4 firmware partitions: `DSPO` (Organ), `DSPS` (Synth), `DSPF` (Piano/FX). |
 | **Audio DACs** | **PCM1791ADB** (`U44`, `U45`) | Burr-Brown / TI | 28-pin SSOP | 24-bit 192 kHz Advanced Segment Stereo DAC with 113 dB dynamic range, 8x oversampling digital filter, differential current outputs. Drives Outputs 1..4. |
 | **Output Buffers** | **NJM4580M** | JRC / Nisshinbo | 8-pin DMP/SOIC | Ultra-low noise (0.8 µVrms), low distortion (0.0005%), high gain-bandwidth (15 MHz) dual op-amps. Configured as I/V converter + Sallen-Key 2nd-order reconstruction LP. |
-| **Master Clock** | **24.576 MHz Crystal** | Citizen / TXC | Metal Can / SMD | Native master audio clock. $24.576\text{ MHz} / 512 = 48.000\text{ kHz}$ internal sampling rate. |
+| **Master Clock** | **24.576 MHz Crystal** (not supported by the firmware, see 3.3) | Citizen / TXC | Metal Can / SMD | The DSP images run at 43,402.34 Hz, not at $24.576\text{ MHz} / 512$ ([audio-clock](audio-clock.md)). |
 | **Sample Flash** | **NAND Flash Array** | Micron / Macronix | TSOP-48 / BGA | Non-volatile sample storage partitioned into dedicated 2 GB Piano Library and 1 GB Sample/Synth memory pools. |
 | **Working SDRAM** | **Mobile SDRAM / DDR** | ISSI / Winbond | TSOP-54 / BGA | High-speed working memory for real-time sample playback buffers, delay/reverb delay lines, and system OS execution. |
 | **Power Regulators** | **U43 / U46** | Texas Instruments | DFN / TO-252 | `U43`: Clean +5V analog rail for DACs and op-amps. `U46`: +1.8V switching/LDO core rail for AM1705 MPU and SHARC DSP cores. |
@@ -41,7 +41,7 @@ Technical specifications and component-level verification for the Clavia Nord St
 
 ### 3.2 Digital-to-Analog Conversion (DAC) & Analog Output Stage
 - **DAC Chips (`U44`, `U45`):** Burr-Brown / TI **PCM1791A**.
-  - Operates in 24-bit $I^2S$ / McASP audio serial format at $f_s = 48\text{ kHz}$.
+  - The bus format seen from the ARM is TDM with 20 slots of 32 bits at the frame rate of 43,402.34 Hz, not 48 kHz ([audio-clock](audio-clock.md) s8).
   - Internal 8x oversampling filter with sharp roll-off characteristics:
     - Passband: $0 \text{ to } 0.454 \cdot f_s$ ($0 \text{ to } 21.8\text{ kHz}$) with $\pm 0.002\text{ dB}$ ripple.
     - Stopband: $0.546 \cdot f_s$ ($26.2\text{ kHz}$) with $-82\text{ dB}$ attenuation.

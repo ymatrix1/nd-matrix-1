@@ -41,25 +41,29 @@ pub const FW_STAGE_RATE_HZ: f32 = 2.0 * SY_FRAME_RATE_HZ;
 /// Clip of the cutoff coefficient.
 ///
 /// VERIFIED: the oracle tap saturates at `0x3FFEB852` = 1.99 (amount knob 96 / 127 at level
-/// 0.99, cutoff knob 127; `synth-cutoff-env-oracle.csv`).
+/// 0.99, cutoff knob 127; `synth-cutoff-env-oracle.csv`, test
+/// `clip_is_the_saturation_value_of_the_oracle_tap`).
 pub const FW_R_CLIP: f32 = 1.99;
 /// Semitones of the cutoff per amount knob step at full envelope level.
 ///
 /// VERIFIED: 8 oracle points, `R` within 0.5 % (test `env_rows_follow_one_semitone_per_knob_step`).
 pub const FW_ENV_SEMITONES_PER_KNOB: f32 = 1.0;
-/// Cutoff at knob 0, `A0 / 2`: VERIFIED (17 base knobs, `R` within 0.6 %).
+/// Cutoff at knob 0, `A0 / 2`: VERIFIED (17 base knobs, `R` within 0.6 %, test
+/// `base_coefficient_is_the_tan_of_the_semitone_cutoff`).
 pub const FW_CUTOFF_KNOB0_HZ: f32 = 13.75;
 
 /// Semitones of the cutoff at full filter envelope amount and level (`w7 = 0x7F000000`).
 ///
 /// VERIFIED: the envelope term is `128 * w7 * F-4` index units with `w7 = 127/128` (image default
 /// of strip word 7) and `F-4 = level * amount` (float): 6 oracle rows, `w7` and `F-4` varied, within
-/// 0.01 semitone (`synth-cutoff-terms-oracle.csv`, kind `env`, tests below).
+/// 0.01 semitone (`synth-cutoff-terms-oracle.csv`, kind `env`, test
+/// `every_env_row_follows_the_full_scale_semitones_times_w7`).
 pub const FW_ENV_FULL_SEMITONES: f32 = 127.0;
 /// Semitones per unit product of the Q31 LFO depth word and the Q31 LFO word.
 ///
 /// VERIFIED: `(w5 + m1) * lfo << 2` in index units of `2^24`, 12 oracle rows within 0.01 semitone
-/// (kind `lfo`); the depth is the strip word 5 steady state, the LFO word `DM(0xC1E37)`.
+/// (kind `lfo`, test `lfo_rows_follow_512_depth_lfo`); the depth is the strip word 5 steady state,
+/// the LFO word `DM(0xC1E37)`.
 pub const FW_LFO_SEMITONES_PER_UNIT: f32 = 512.0;
 /// Depth word of `kLFOAmt = 127` with the destination on the cutoff, as a Q31 fraction (0.5).
 ///
@@ -129,6 +133,7 @@ pub fn fw_lfo_cutoff_hz(hz: f32, amount: f32, lfo: f32) -> f32 {
 /// law (`tan(pi fc / 2F)`); the ladder stage `0x12549D` reads the linear ramp table
 /// (`fw_strip_cutoff_r` at word `(knob - 52) << 24`) as its cutoff position, so its tap sits at
 /// 0.59 for knob 81 where the exponential law gives 0.054. The two laws share the index sum.
+/// Test `stage_law_is_exponential_except_for_the_ladder_ramp`.
 pub fn fw_stage_r_of_knob(knob: f32, ladder: bool) -> f32 {
     if ladder {
         super::fw_strip_cutoff_r(((knob - 52.0) * (1 << 24) as f32).round() as i32)

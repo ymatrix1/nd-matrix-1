@@ -4,6 +4,7 @@
 //! 0 is the word at an even address, element 1 the next word. Registers hold the `f64` image
 //! of a 40 bit value and every operation is [`crate::organ::b3_bass_fw::exact`] (bit exact,
 //! VERIFIED against the SHARC by the oracle tests of `farfisa_fw`), applied per lane.
+//! Check: `native_equals_the_interpreter_on_the_oracle_goldens` (needs the OS file).
 
 use crate::organ::b3_bass_fw::exact;
 
@@ -16,6 +17,7 @@ pub(super) type P = [F; 2];
 ///
 /// VERIFIED: the words the oracle trace touches lie in `0xC27E0..0xC2E20` (the KEEP range of
 /// `image.rs`), checked by the whole window comparison of `native::tests` after every call.
+/// Check: `native_equals_the_interpreter_on_random_keys_tabs_and_tables`.
 pub(super) const BASE: u32 = 0xC_27E0;
 /// Words of the window (`0xC27E0..0xC2E20`).
 pub(super) const LEN: usize = 0x640;

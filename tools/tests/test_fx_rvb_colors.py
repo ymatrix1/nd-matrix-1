@@ -37,3 +37,9 @@ def test_table_words_are_rebased_on_the_committed_words():
     out = rc.reduce_rows(r, {7: {0x9438E: 0xC0001452}})
     assert (7, 1, 0x9438E, 0xC0001420) in out
     assert (7, 1, 0xC1A2D, 7) in out
+
+
+def test_the_committed_rust_table_is_the_committed_capture() -> None:
+    import fx_rvb_colors
+
+    assert fx_rvb_colors.main(["--check"]) == 0

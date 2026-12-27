@@ -1,7 +1,7 @@
 ### D1330. The firmware reverb pointer words are on by default
 
 - **Status:** accepted on merge.
-- **Decided by:** repo owner ("Entra no flip": the reverb ring words of PR 1268 join the default flips after review), relayed by the orchestrating session.
+- **Decided by:** repo owner ("It goes into the flip" (translated from Portuguese): the reverb ring words of PR 1268 join the default flips after review), relayed by the orchestrating session.
 - **Context:** PR 1268 added `--fx-reverb-ring-words` as opt-in: the 18 list pointer words per type that the ARM computes for the installed line lengths, in place of a capture taken with the length 0 ([fx-rvbmulti-bounds](../research/fx-rvbmulti-bounds.md), [reverb-lle-double](../research/reverb-lle-double.md)).
 - **Decision:** `FirmwareFx::reverb_ring_words` is on in the engine default. `--legacy-reverb-ring-words`, `--legacy-fx-ports` and `--legacy-all` restore the captured words. `--fx-reverb-sharc-bounds` stays off. No other switch changes.
 - **Why:** the words equal an emulated full boot, and against one reverb in the LLE they hold the wet level within 0.5 dB on all ten types, where the captured words are 6 to 18 dB low.

@@ -51,8 +51,11 @@ pub struct ExternOutParams {
 impl ExternOutParams {
     /// Parameters of layer `i` (`0..3`).
     ///
-    /// VERIFIED: channel defaults 13/14/15, Bank Select Off and CC number 2 equal
-    /// `ExternState::default()`, checked by `defaults_equal_the_engine_state`.
+    /// VERIFIED: channel defaults 13/14/15 are the firmware's parameter table
+    /// (`Edt_Sys_kMIDIExtA..C` in `docs/research/arm-edit-params.csv`, read by
+    /// `channel_defaults_are_the_firmware_parameter_table`).
+    /// ASSUMED: Bank Select Off and CC number 2. The table holds the CC number default 3; that 0
+    /// means Off in that parameter is not confirmed.
     pub fn new(i: usize) -> Self {
         Self {
             enabled: BoolParam::new("Extern Mode", false),
@@ -207,5 +210,20 @@ mod tests {
         p.channel = int("c", 0, 16, 0);
         p.sync_to_engine(&mut e, 2);
         assert_eq!(e.extern_out.layers[2].channel, None);
+    }
+
+    #[test]
+    fn channel_defaults_are_the_firmware_parameter_table() {
+        let table = include_str!("../../../../docs/research/arm-edit-params.csv");
+        for (i, name) in ["A", "B", "C"].into_iter().enumerate() {
+            let name = format!("Edt_Sys_kMIDIExt{name}");
+            let row = table
+                .lines()
+                .map(|l| l.split(',').collect::<Vec<_>>())
+                .find(|c| c.get(3) == Some(&name.as_str()))
+                .expect("the parameter is in the table");
+            let default: i32 = row[6].parse().unwrap();
+            assert_eq!(ExternOutParams::new(i).channel.value(), default, "{name}");
+        }
     }
 }

@@ -35,7 +35,7 @@ Because CI runners do not require a physical Nord Stage 4 connected via USB or a
 ### 4.1 Continuous Integration (`.github/workflows/ci.yml`)
 
 Triggered on every push to `main`, `v*` tags, `pull_request`, and `workflow_dispatch`:
-- **Smart Concurrency:** Cancels superseded runs on PR pushes while never cancelling `main` or `v*` tag runs.
+- **Smart Concurrency:** Cancels superseded runs on PR pushes. Pushes to `main` share one group: a started run is never cancelled, and of the pending ones only the newest stays. `v*` tag runs, manual runs and re-runs are never cancelled. The `main` job selection diffs from the newest ancestor with a successful `main` run.
 - **Job `changes`:** decides which jobs and runners a change needs (`tools/ci_changes.py`, D272).
 - **Job `rust` (one per runner chosen by `changes`):**
   - `cargo fmt --all -- --check`

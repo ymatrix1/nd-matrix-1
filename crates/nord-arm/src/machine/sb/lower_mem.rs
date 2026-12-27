@@ -60,7 +60,7 @@ mod words;
 
 /// Bit 0 of `Uop::rs` of a memory uop: the offset is added (`U`, bit 23 of the word).
 ///
-/// VERIFIED: U is the word's bit 23 copied unchanged, and the interpreter adds the offset when it
+/// ASSUMED (ARM architecture as our interpreter implements it, not firmware evidence): U is the word's bit 23 copied unchanged, and the interpreter adds the offset when it
 /// is set (`cpu/arm_mem.rs` `ldst_exec` line 51, `arm_ldst_half` line 103, `arm_ldm` line 172 for
 /// the block direction), checked by
 /// `semantics::lowered_memory_uops_equal_the_interpreter_on_random_states` (1,800 random cases
@@ -70,7 +70,7 @@ pub const FLAG_U: u8 = 1;
 /// Bit 1 of `Uop::rs` of a memory uop: pre-indexed (`P`, bit 24 of the word), the transfer address
 /// includes the offset; clear, the access uses the old base.
 ///
-/// VERIFIED: P is the word's bit 24 copied unchanged for all four families, and the interpreter
+/// ASSUMED (ARM architecture as our interpreter implements it, not firmware evidence): P is the word's bit 24 copied unchanged for all four families, and the interpreter
 /// takes `addr = if p { moved } else { base }` (`cpu/arm_mem.rs` `ldst_exec` line 56,
 /// `arm_ldst_half` line 108; `arm_ldm` picks the low address of the block from `(u, p)` at lines
 /// 172 to 177), checked by `decisions::word_and_byte_forms_pack_kind_flags_offset_and_raw_shift`
@@ -81,7 +81,7 @@ pub const FLAG_P: u8 = 1 << 1;
 /// Bit 2 of `Uop::rs` of a memory uop: the base register is written back (see the module docs
 /// for the two rules).
 ///
-/// VERIFIED: for single and half transfers `WB = !P || W` (`cpu/arm_mem.rs` `ldst_exec` line 57
+/// ASSUMED (ARM architecture as our interpreter implements it, not firmware evidence): for single and half transfers `WB = !P || W` (`cpu/arm_mem.rs` `ldst_exec` line 57
 /// and `arm_ldst_half` line 109: `let wb = !p || w;`), for `LDM`/`STM` `WB = W` alone (`arm_ldm`
 /// lines 197 and 215: `if w ...`, with `P` and `U` only choosing the addresses), checked by
 /// `tests::the_flag_bits_are_the_documented_ones_and_write_back_follows_p_and_w` (the four
@@ -93,7 +93,7 @@ pub const FLAG_WB: u8 = 1 << 2;
 /// of the word clear). The word/byte kinds say the same through their `_REG` kind ids instead and
 /// never carry this bit; `LDM`/`STM` leave it clear.
 ///
-/// VERIFIED: `arm_ldst_half` reads the offset from `r[insn & 0xF]` when bit 22 is clear and from
+/// ASSUMED (ARM architecture as our interpreter implements it, not firmware evidence): `arm_ldst_half` reads the offset from `r[insn & 0xF]` when bit 22 is clear and from
 /// the split 8-bit immediate otherwise (`cpu/arm_mem.rs` lines 97 to 101), checked by
 /// `decisions::half_signed_and_double_forms_pack_kind_flags_and_offset` (both forms, 300 random
 /// words per kind, the expected `rs` built from the chosen fields), the random-state test of

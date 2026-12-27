@@ -160,6 +160,9 @@ pub struct Stage4Params {
     #[nested(id_prefix = "menx", group = "Menu Extras")]
     pub menu_extra: crate::menu_extra_params::MenuExtraParams,
 
+    /// Memory of the fields a pedal or CC also moves (`performed.rs`); not a parameter.
+    pub(crate) shared: crate::performed::SharedControls,
+
     /// Firmware-law switches (`fwx_*`, D169).
     #[nested(group = "Firmware")]
     pub firmware: crate::firmware_params::FirmwareFlagParams,
@@ -430,6 +433,7 @@ impl Default for Stage4Params {
             midi_menu: crate::midi_menu_params::MidiMenuParams::default(),
             output: crate::output_params::OutputParams::default(),
             menu_extra: crate::menu_extra_params::MenuExtraParams::default(),
+            shared: Default::default(),
             synth_gate: crate::synth_gate_params::SynthGateBank::default(),
             synth_pattern: crate::synth_pattern_params::SynthPatternBank::default(),
             organ_layers: crate::organ_params::OrganLayerBank::default(),
@@ -770,9 +774,17 @@ impl Stage4Params {
             self.layer_fx_variation.sync_gated(engine, gate);
         }
         // Morph controllers
-        engine.morph_controllers.mod_wheel = self.mod_wheel.value();
-        engine.morph_controllers.control_pedal = self.control_pedal.value();
-        engine.morph_controllers.aftertouch = self.aftertouch.value();
+        let morph = &mut engine.morph_controllers;
+        let shared = &self.shared;
+        shared
+            .mod_wheel
+            .write_f32(self.mod_wheel.value(), &mut morph.mod_wheel);
+        shared
+            .control_pedal
+            .write_f32(self.control_pedal.value(), &mut morph.control_pedal);
+        shared
+            .aftertouch
+            .write_f32(self.aftertouch.value(), &mut morph.aftertouch);
 
         if run(G::Levels) {
             self.sync_levels(engine);

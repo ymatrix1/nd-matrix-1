@@ -49,9 +49,11 @@ pub fn prepare_fm() {
 }
 
 /// VERIFIED (interpreter equal): the table base the ARM stores at `DM(0xC15A8)` is `0xE0926`; the
-/// curve index `sext7(W >> 25)` is added to it.
+/// curve index `sext7(W >> 25)` is added to it. The word is in the loader data, checked by
+/// `the_curve_base_and_the_increment_ceiling_are_in_the_image`.
 pub const CURVE_BASE: u32 = 0xE0926;
-/// VERIFIED (listing `0x24864A`, `R12 = 0x3f7fbe77`): ceiling of an operator increment.
+/// VERIFIED (listing `0x24864A`, `R12 = 0x3f7fbe77`): ceiling of an operator increment, checked by
+/// `the_curve_base_and_the_increment_ceiling_are_in_the_image`.
 const INC_CEIL: f32 = f32::from_bits(0x3F7F_BE77);
 
 /// DM words the stage reads; a lane pair is `[PEx, PEy]`.
@@ -282,5 +284,20 @@ mod tests {
         inp.arm = std::array::from_fn(|k| k as f32);
         assert_eq!(inp.arm_at(-29), 0.0);
         assert_eq!(inp.arm_pair(-27), [2.0, 3.0]);
+    }
+
+    #[test]
+    fn the_curve_base_and_the_increment_ceiling_are_in_the_image() {
+        crate::synth::tests_image::for_each_image(|img| {
+            assert_eq!(img.dm(0xC15A8), CURVE_BASE);
+            assert_eq!(img.imm(0x24864A), INC_CEIL.to_bits());
+        });
+    }
+    #[test]
+    fn increment_ceiling_equals_the_listing_immediate() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::ORG_CORE2, |m| {
+            assert_eq!(m.imm(0x24_864A), INC_CEIL.to_bits());
+        });
     }
 }

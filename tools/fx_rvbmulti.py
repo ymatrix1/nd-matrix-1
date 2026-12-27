@@ -17,6 +17,7 @@ amount words, and runs the wrapper `0x120FDB` (4 frames per call, in place at `I
 
     python tools/fx_rvbmulti.py layout SRAM/core2_sram.bin
     python tools/fx_rvbmulti.py responses SRAM/core2_sram.bin --calls 6000
+    python tools/fx_rvbmulti.py golden-piano SRAM/core2_sram.bin --calls 3000
 """
 
 from __future__ import annotations
@@ -48,6 +49,7 @@ ORACLE_FLAGS = ("--cb-unsigned32",)
 # `--sharc-plus`: the rules of the chip instead, the reference of `set_signed_bounds`.
 SHARC_PLUS_FLAGS = ("--sharc-plus",)
 PC = 0x120FDB  # wrapper: three fs/4 biquads, hold, core 0x120D8A, mix (fx-reverb-leslie s11)
+PIANO_PC = 0x1211C1  # 2-frame routine: the core on frames 0 and 1, the same mix, no filter banks
 END = 0x1FFFFF  # never reached: the routine's RTS returns here
 IN_ADDR = chk.IN_ADDR
 DATA = Path(__file__).resolve().parents[1] / "docs/research/data"
@@ -114,11 +116,12 @@ def layout(image: str, rvb_type: int, amount: int = 127, lines: bool = False) ->
     return mem
 
 
-def run_oracle(image: str, binary: Path, frames, mem0, flags=ORACLE_FLAGS):
-    """Oracle text for `0x120FDB` on `frames` (8 words per call at `IN_ADDR`)."""
+def run_oracle(image: str, binary: Path, frames, mem0, flags=ORACLE_FLAGS, pc: int = PC):
+    """Oracle text for `pc` on `frames` (words per call at `IN_ADDR`: 8 for `0x120FDB`, 4 for
+    `0x1211C1`)."""
     sets = {"I0": IN_ADDR, "I1": CTX, "M0": 0, "M1": 1, "M2": 2, "M9": 1, "M10": 2}
-    rt = fo.Routine("rvbmulti", PC, END, sets, lambda *_: None, lambda *_: {}, mem0, flags)
-    dumps = {IN_ADDR + k for k in range(8)}
+    rt = fo.Routine("rvbmulti", pc, END, sets, lambda *_: None, lambda *_: {}, mem0, flags)
+    dumps = {IN_ADDR + k for k in range(len(frames[0]))}
     cases = [{IN_ADDR + k: w for k, w in enumerate(f)} for f in frames]
     return fo.run_oracle(image, binary, rt, cases, dumps)
 
@@ -173,20 +176,28 @@ def instance_rows(image: str, core: int) -> list[tuple[int, int, int, int]]:
 
 
 def golden_rows(
-    image: str, binary: Path, calls: int = 3000, flags=ORACLE_FLAGS, lines: bool = False
+    image: str,
+    binary: Path,
+    calls: int = 3000,
+    flags=ORACLE_FLAGS,
+    lines: bool = False,
+    piano: bool = False,
 ) -> list[dict]:
     """Derived numbers of the oracle output for every type: impulse at amount 127 and noise at
-    amount 63 (hash of the output words, non-zero count, first call with output)."""
+    amount 63 (hash of the output words, non-zero count, first call with output). `piano` runs
+    the 2-frame routine on the first 4 input words of each call."""
     import fx_rvbcore_golden as gold
 
     rows = []
     for t in TYPES:
         for kind, amount in (("impulse", 127), ("noise", 63)):
             frames = (gold.impulse_words if kind == "impulse" else gold.noise_words)(calls)
+            n, pc = (4, PIANO_PC) if piano else (8, PC)
+            frames = [f[:n] for f in frames]
             mem = layout(image, t, amount, lines)
-            got = fb.parse_dumps(run_oracle(image, binary, frames, mem, flags))
-            flat = [w for k in range(calls) for w in (got[k][IN_ADDR + j] for j in range(8))]
-            live = [any(got[k][IN_ADDR + j] & 0x7FFFFFFF for j in range(8)) for k in range(calls)]
+            got = fb.parse_dumps(run_oracle(image, binary, frames, mem, flags, pc))
+            flat = [w for k in range(calls) for w in (got[k][IN_ADDR + j] for j in range(n))]
+            live = [any(got[k][IN_ADDR + j] & 0x7FFFFFFF for j in range(n)) for k in range(calls)]
             nz = [k for k, on in enumerate(live) if on]
             rows.append({
                 "type": t, "kind": kind, "amount": amount, "calls": calls,
@@ -215,7 +226,7 @@ def responses_row(image: str, binary: Path, t: int, calls: int) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    p.add_argument("cmd", choices=["layout", "responses", "golden", "instance"])
+    p.add_argument("cmd", choices=["layout", "responses", "golden", "golden-piano", "instance"])
     p.add_argument("image")
     p.add_argument("--calls", type=int, default=6000)
     p.add_argument("--type", type=int, action="append", help="restrict `responses` to a type")
@@ -235,12 +246,13 @@ def main(argv: list[str] | None = None) -> int:
         print(" ".join(f"{c}:{w:#x}" for c, w in row_report(a.image)))
         return 0
     binary = fb.find_binary(a.bin)
-    if a.cmd == "golden":
+    if a.cmd in ("golden", "golden-piano"):
         cols = ["type", "kind", "amount", "calls", "hash", "nonzero", "first"]
         w = csv.DictWriter(sys.stdout, cols)
         w.writeheader()
         flags = SHARC_PLUS_FLAGS if a.sharc_plus else ORACLE_FLAGS
-        w.writerows(golden_rows(a.image, binary, a.calls, flags, a.line_words))
+        piano = a.cmd == "golden-piano"
+        w.writerows(golden_rows(a.image, binary, a.calls, flags, a.line_words, piano))
         return 0
     print("type   first    T60     EDT   echo density 0.1/0.2/0.4/0.8 s   wet/in dB per band")
     for t in a.type or TYPES:

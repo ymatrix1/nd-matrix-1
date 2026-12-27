@@ -21,6 +21,7 @@ use super::OrganLayer;
 /// weight and ring word (dry gain 1, gain word `G = 0`, percussion block normal slow with a full
 /// envelope), measured on the bit exact processor `0x121E2B`
 /// (`b3_bass_fw::perc_response_oracle`, OS v1.66, max error 2e-3 re-run).
+/// Check: `the_committed_response_table_matches_the_processor`.
 const RESPONSE_CSV: &str = include_str!("../../../../docs/research/data/b3-perc-response.csv");
 /// Ring words the percussion weights reach.
 const WORDS: usize = 79;
@@ -74,6 +75,7 @@ impl PercPath {
 impl OrganLayer {
     /// Sum of the firmware partials of the held keys over the wheel bus, envelope and level words
     /// included. It does not take the dry dip (VERIFIED, D465).
+    /// Check: `b44be_scales_the_partial_linearly_and_b44c0_does_not_touch_it`.
     pub(super) fn sum_b3_perc_partial(
         &self,
         table: &B3PercWeights,

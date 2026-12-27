@@ -18,6 +18,8 @@ pub struct StoredPreset {
     drawbars: [u8; 9],
     synth_cutoff: f32,
     synth_res: f32,
+    #[serde(default)]
+    file: Option<PathBuf>,
 }
 
 fn default_ui_scale() -> f32 {
@@ -157,6 +159,7 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
             drawbars: p.drawbars,
             synth_cutoff: p.synth_cutoff,
             synth_res: p.synth_res,
+            file: p.file.clone(),
         })
         .collect();
     let non_empty = |s: &str| {
@@ -207,6 +210,7 @@ pub fn apply_lists(prefs: &ModernUiPrefs, modern: &mut ModernUiState) {
             drawbars: p.drawbars,
             synth_cutoff: p.synth_cutoff,
             synth_res: p.synth_res,
+            file: p.file.clone(),
         })
         .collect();
     modern.next_user_seq = prefs.next_user_seq.max(1);

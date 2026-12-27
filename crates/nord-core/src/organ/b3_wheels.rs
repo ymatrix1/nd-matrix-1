@@ -18,9 +18,11 @@ pub const WHEEL0_NOTE: usize = 24;
 
 /// One octave of phase steps of the generator.
 ///
-/// VERIFIED: `DM 0x95172..0x9517D` of the PNO core 1 image; the products with
-/// [`FINE_WORD`] reproduce 81 oracle-fitted ring frequencies to 2.5e-11 relative
-/// (`python tools/organ_b3_gen.py scan`, `docs/research/data/b3-generator-gains.csv`).
+/// VERIFIED: `DM 0x95172..0x9517D` of the PNO core 1 image
+/// (`tests::steps_fine_word_and_waves_are_those_of_the_dm_image`).
+/// EMPIRICAL: the products with [`FINE_WORD`] reproduced 81 oracle-fitted ring frequencies to
+/// 2.5e-11 relative (`docs/research/data/b3-generator-gains.csv`); `tools/organ_b3_gen.py scan`
+/// now fails in `sharc-chain` ("bad address"), so the fit was not re-run.
 pub const PHASE_INC: [u32; 12] = [
     0x31AD21, 0x34A01A, 0x37BD05, 0x3B0C45, 0x3E8DDA, 0x424A27, 0x4638C9, 0x4A6A87, 0x4ED6FD,
     0x53868F, 0x58793D, 0x5DBFCE,
@@ -32,6 +34,7 @@ pub const PHASE_INC: [u32; 12] = [
 /// ARM writes Fine Tune); `round` instead of `floor` in [`base_step`] is what the oracle frequencies
 /// require (5.9e-7 relative difference on pitch classes 1, 3, 5, 6, 9, 11). Read with this word and
 /// note 60 = C4 the frame rate would be 43,829 Hz, the old b3-generator figure.
+/// Check: `the_pitch_ladder_and_tune_words_are_the_image_words`.
 pub const FINE_WORD: u64 = 0x3F00_0000;
 
 /// Fine tune word the ARM writes to `DM(0xB33B8)` at the default Fine Tune: `table[0x1F3] << 8`
@@ -48,6 +51,7 @@ pub const ARM_FINE_WORD: u64 = 0x3FA0_2A00;
 /// VERIFIED by agreement: only with 2 frames per call does the 8' of key 60 sound at C4 for the
 /// frame rate that the ARM literal, the SY constants, the FX delays and the Pipe bank give (one
 /// frame would put it an octave up).
+/// Check: `frame_rate_follows_from_the_arm_fine_tune_word`.
 pub const FRAMES_PER_CALL: f64 = 2.0;
 
 /// Wheel-table length (128 points plus the repeated first point).
@@ -60,6 +64,7 @@ const HARMONICS: usize = 12;
 ///
 /// VERIFIED (derived): FFT of the 128 table points, reconstruction error 4.2e-3 (max, the table
 /// has a kink), `python` fit in `docs/research/b3-generator.md` section 1.
+/// Check: `the_wheel_table_harmonics_rebuild_the_image_tables`.
 const AMP_T1: [f64; HARMONICS] = [
     0.902800, 0.148024, 0.024071, 0.005588, 0.000974, 0.000255, 0.000484, 0.001271, 0.000140,
     0.000125, 0.000001, 0.000046,
@@ -106,6 +111,7 @@ pub const fn base_step_at(pitch_class: usize, fine_word: u64) -> u32 {
 ///
 /// VERIFIED (note 60 = C4 +0.18 cent, the ladder at most 1.3 cent from 12-TET); [`note_hz`] keeps
 /// the engine's exact-C anchor.
+/// Check: `frame_rate_follows_from_the_arm_fine_tune_word`.
 pub fn firmware_note_hz(note: usize) -> f64 {
     let step = base_step_at(note % 12, ARM_FINE_WORD) << (note / 12);
     f64::from(step) / 4_294_967_296.0 * FIRMWARE_FRAME_RATE_HZ / FRAMES_PER_CALL
@@ -122,6 +128,7 @@ pub const fn note_step(note: usize) -> u32 {
 /// The absolute anchor is the engine's exact C: [`firmware_note_hz`] (frame rate and Fine Tune word
 /// VERIFIED, `docs/research/dsp-frame-rate.md`) differs from it by 0.18 cent at note 60 and by at
 /// most 1.3 cent over 24..115; the ladder ratios are VERIFIED.
+/// Check: `frame_rate_follows_from_the_arm_fine_tune_word`.
 pub fn note_hz(note: usize) -> f64 {
     let c4 = 440.0 * (-9.0f64 / 12.0).exp2();
     c4 * f64::from(note_step(note)) / f64::from(note_step(60))
@@ -199,7 +206,7 @@ fn shared_wheel_tables(tail: bool) -> Arc<[[f32; TABLE_POINTS]]> {
 #[derive(Debug, Clone)]
 pub struct B3Wheels {
     #[cfg(test)]
-    tables: [[f32; TABLE_POINTS]; 3],
+    pub(super) tables: [[f32; TABLE_POINTS]; 3],
     /// Per-wheel tables: the class table with every harmonic scaled by the processor tail's
     /// gain at its frequency ([`super::b3_tail`]), or the plain class table without the tail.
     wheel_tables: Arc<[[f32; TABLE_POINTS]]>,
@@ -343,6 +350,66 @@ mod tests {
             let c = cents(firmware_note_hz(note), ideal);
             assert!(c.abs() < 1.3, "note {note}: {c} cent");
         }
+    }
+
+    /// The phase steps, the image fine tune word and the three wave tables against the DM image of
+    /// the user's OS update file. Needs that file.
+    #[test]
+    fn steps_fine_word_and_waves_are_those_of_the_dm_image() {
+        use crate::organ::b3_bass_fw::{real_image, Machine};
+        let Some(image) = real_image() else { return };
+        let mut m = Machine::new();
+        m.load_image(&image.csv);
+        assert_eq!(
+            PHASE_INC,
+            std::array::from_fn(|i| m.rd(0x9_5172 + i as u32))
+        );
+        // the loader data holds the image's own fine tune word, the ARM's table the one it writes
+        let code = crate::organ::b3_bass_fw::real_bank0().unwrap();
+        let pno = crate::dsp_image::image_of(&code, crate::dsp_image::PNO).unwrap();
+        let sram = crate::dsp_image::ldr::core_sram(pno, 0).unwrap();
+        let word = |b: &[u8], at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap());
+        assert_eq!(FINE_WORD, u64::from(word(&sram, 4 * 0xB_33B8)));
+        // the ARM's tune table (`0xC027D9D8`, `+0x368` in v1.68), index of the default Fine Tune
+        assert!([0, 0x368].iter().any(|shift| {
+            ARM_FINE_WORD == u64::from(word(&code, 0x27_D9D8 + shift + 4 * 0x1F3) << 8)
+        }));
+        for ((amp, phase), (base, limit)) in class_sets().into_iter().zip([
+            (0xB_314B_u32, 4.3e-3_f32),
+            (0xB_31CC, 4.3e-3),
+            (0xB_324D, 2e-6),
+        ]) {
+            let ours = build_table(amp, phase);
+            let worst = (0..TABLE_POINTS).fold(0.0f32, |w, i| {
+                w.max((ours[i] - m.rd_f(base + i as u32)).abs())
+            });
+            assert!(worst < limit, "{base:x}: {worst}");
+        }
+    }
+
+    /// Two samples per generator call: the C4 key of the bit exact processor, 8' drawbar only,
+    /// repeats every `2^32 / step * 2` samples. Needs the OS update file.
+    #[test]
+    fn the_processor_emits_two_frames_per_call() {
+        use crate::organ::b3_bass_fw::real_image;
+        use crate::organ::b3_bass_stage::B3BassStage;
+        let Some(image) = real_image() else { return };
+        let mut stage = B3BassStage::new_b3(&image);
+        stage.set_registration(&[0, 0, 8, 0, 0, 0, 0, 0, 0], false);
+        stage.note_on(60, 60);
+        let fine = u64::from(stage.machine().rd(0xB_33B8));
+        let step = base_step_at(0, fine) << 5;
+        let x = stage.dsp_block(20_000);
+        let up: Vec<f64> = (10_001..x.len())
+            .filter(|&i| x[i - 1] <= 0.0 && x[i] > 0.0)
+            .map(|i| i as f64 - f64::from(x[i] / (x[i] - x[i - 1])))
+            .collect();
+        let per_sample = (up.len() - 1) as f64 / (up[up.len() - 1] - up[0]);
+        let want = f64::from(step) / 4_294_967_296.0 / FRAMES_PER_CALL;
+        assert!(
+            (per_sample / want - 1.0).abs() < 2e-3,
+            "{per_sample} {want}"
+        );
     }
 
     #[test]

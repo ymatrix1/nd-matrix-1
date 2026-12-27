@@ -126,7 +126,8 @@ impl Default for ChainUi {
             rev_sel: tables::REVERB_DEFAULT,
             rev_tone: Tone::Normal,
             rev_alt: false,
-            // VERIFIED boot word `kRvbAmt` 38 (D308, D410): the engine default
+            // VERIFIED: firmware default `kRvbAmt` 38 (D308, D410), the engine default; checked
+            // by `tests::the_reverb_mix_default_is_the_firmware_parameter_table`
             reverb_mix: 38.0 / 127.0,
         }
     }
@@ -333,5 +334,17 @@ mod tests {
             assert_eq!(c.mod1_has_ped(), ped, "ped {sel}");
             assert_eq!(c.mod1_has_clock(), clock, "clock {sel}");
         }
+    }
+
+    #[test]
+    fn the_reverb_mix_default_is_the_firmware_parameter_table() {
+        const CSV: &str = include_str!("../../../../../../docs/research/arm-edit-params.csv");
+        let row = CSV
+            .lines()
+            .map(|l| l.split(',').collect::<Vec<_>>())
+            .find(|c| c.get(3) == Some(&"Edt_Effects_kRvbAmt"))
+            .expect("the parameter is in the table");
+        let default: f32 = row[6].parse().expect("default");
+        assert_eq!(ChainUi::default().reverb_mix, default / 127.0);
     }
 }

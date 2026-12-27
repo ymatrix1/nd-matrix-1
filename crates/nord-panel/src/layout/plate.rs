@@ -2,7 +2,7 @@
 //! Organ and Layer Effects, a raised header tab above it that carries the title, FX FOCUS, ON and
 //! SOLO (Piano and Program have the tab across the full width, Synth has none).
 //!
-//! VERIFIED on the straight-on HA88 render (`.reference/NS4_HA88_TopDown-01_241008.jpg`, blue-over-red
+//! EMPIRICAL on the straight-on HA88 render (`.reference/NS4_HA88_TopDown-01_241008.jpg`, blue-over-red
 //! colour mask, 0.1195 mm/px): tab top 25.0 mm (row 691 px); plate top (the step beside the tab)
 //! 30.2..31.2 mm in the Organ, Synth and Layer Effects columns; slate body starts about 35.1 mm
 //! (rim 4.3 mm); Organ tab x 240.0..324.7 mm (row 715 px), Layer Effects tab x 924.7..1008.8 mm.

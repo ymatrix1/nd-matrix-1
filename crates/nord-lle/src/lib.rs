@@ -3,7 +3,8 @@
 //! * [`clock`]: the virtual-time scheduler (ARM timer ticks to DSP passes, integer exact).
 //! * [`arm`]: the ARM0 side behind the [`arm::ArmHost`] trait (real [`arm::Arm0`] or a test fake).
 //! * [`fx_effect`]: opt-in program effect (reverb) in the engine, default off (D455).
-//! * [`fw_route`]: opt-in tone chip to FX routing from the images' DMA descriptors (D482).
+//! * [`fw_route`]: tone chip to FX routing from the images' DMA descriptors (D482), set by the
+//!   caller; `lle_engine_run` sets it by default (D1751).
 //! * [`tick_budget`]: the ARM instruction budget of a 24 kHz tick, derived from the firmware clocks.
 //! * [`route`]: ARM message to chip/core routing.
 //! * [`smp_refill`]: SMP `.npno` page refill (descriptor detection, flash placement).
@@ -38,6 +39,8 @@ mod engine_tiers;
 pub mod fake_arm;
 pub mod ffs_image;
 pub mod fw_route;
+#[cfg(test)]
+mod fw_values_dsp_tests;
 pub mod fx_effect;
 pub mod fx_fir;
 pub mod fx_install_at;
@@ -53,6 +56,7 @@ pub mod node;
 pub mod panel_analog;
 pub mod panel_keys;
 pub mod panel_seq;
+pub mod pedal_settle;
 pub mod piano_bind_at;
 pub mod program_store;
 pub mod pru;

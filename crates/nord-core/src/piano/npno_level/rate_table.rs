@@ -21,6 +21,7 @@
 const TABLE: usize = 0x36;
 /// Entries of the table. VERIFIED: the loader's loop count (`cmp r5, #0xE`) and the reader's
 /// clamp at 13 (`0xC00A90D4`), listing of OS v1.66.
+/// Checked by `tests::the_entry_count_is_the_clamp_of_the_arm_reader`.
 pub(super) const ENTRIES: usize = 14;
 
 /// The table of one stroke record (at least `0x6E` bytes).
@@ -163,5 +164,30 @@ mod tests {
             }
         }
         assert_eq!(strokes, 14_461);
+    }
+
+    /// The reader `0xC00A90D4` clamps the index to 13. Skips without the v1.66 update file.
+    #[test]
+    fn the_entry_count_is_the_clamp_of_the_arm_reader() {
+        use crate::dsp_image::test_matrix::{arm_word, with_v166_code};
+        with_v166_code(|code| {
+            let last = ENTRIES as u32 - 1;
+            assert_eq!(arm_word(code, 0xC00A_90D4), 0xE351_0000 | last);
+            assert_eq!(arm_word(code, 0xC00A_90D8), 0xA3A0_1000 | last);
+        });
+    }
+
+    /// The loader reads bytes `(r5 + 0xC) * 4 + 6` of the record (`0xC00AB244`, `0xC00AB24C`)
+    /// for `r5` up to 14 (`0xC00AB284`); the reader clamps at 13 (`0xC00A90D4`). Returns early
+    /// without the v1.66 update file.
+    #[test]
+    fn table_offset_and_length_equal_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let first = code.immediate(0xC00A_B244) * 4 + (code.instruction(0xC00A_B24C) & 0xFFF);
+        assert_eq!(first as usize, TABLE);
+        assert_eq!(code.immediate(0xC00A_B284) as usize, ENTRIES);
+        assert_eq!(code.immediate(0xC00A_90D4) as usize, ENTRIES - 1);
     }
 }

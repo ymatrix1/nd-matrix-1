@@ -79,7 +79,7 @@ Skills live in `.agents/skills/`; `.claude/skills` points there.
 
 ## Layout
 
-`crates/nord-core/` Rust DSP & `CBIN`/firmware parser + `ns4` CLI · `crates/nord-sharc/` SHARC VISA decoder (Track B oracle) · `crates/nord-tools/` evaluation harness binaries (`render_hash`, `program_sweep`, `ag_synth`, oracle references; `cargo run --release -p nord-tools --bin <name>`, never examples: D57) · `tools/` Python inspection CLI (`ns4_inspect.py`), test ratchet (`check_tests.py`) & scoring (`score.py`, [score-tool](docs/research/score-tool.md)) · `docs/` PRD, ROADMAP, ARCHITECTURE, `decisions/`, `specs/`, `research/` · `.agents/` rules & skills · `.beans/` tracked tasks
+`crates/nord-core/` Rust DSP & `CBIN`/firmware parser + `ns4` CLI · `crates/nord-sharc/` SHARC VISA decoder (Track B oracle) · `crates/nord-tools/` evaluation harness binaries (`render_hash`, `program_sweep`, `stress_sweep`, `ag_synth`, oracle references; `cargo run --release -p nord-tools --bin <name>`, never examples: D57) · `tools/` Python inspection CLI (`ns4_inspect.py`), test ratchet (`check_tests.py`) & scoring (`score.py`, [score-tool](docs/research/score-tool.md)) · `docs/` PRD, ROADMAP, ARCHITECTURE, `decisions/`, `specs/`, `research/` · `.agents/` rules & skills · `.beans/` tracked tasks
 
 ## Checks before pushing
 
@@ -94,11 +94,13 @@ uv run ruff format --check tools/
 uv run pytest
 python tools/check_tests.py
 python tools/check_fw_derived.py
+python tools/check_verified.py
+python tools/check_controls.py
 python tools/check_decisions.py
 python tools/check_beans.py
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same checks. A pull request that changes only Markdown under `docs/` (except the two files Rust tests read) or at the root skips the Rust jobs (`tools/ci_changes.py`, D272). Pull requests run no macOS job, and a push to `main` runs macOS only for paths that can change its build, so a macOS break shows after merge; a `v*` tag skips only the jobs that already passed on `main` for that commit. If branch protection is enabled, require only the `CI result` check. Measurements: [docs/research/ci-speed.md](docs/research/ci-speed.md).
+CI (`.github/workflows/ci.yml`) runs the same checks. A draft pull request runs no CI job; marking it ready for review starts the run, and `main` runs as before. A pull request that changes only Markdown under `docs/` (except the two files Rust tests read) or at the root skips the Rust jobs (`tools/ci_changes.py`, D272). Pull requests run no macOS job, and a push to `main` runs macOS only for paths that can change its build, so a macOS break shows after merge; a pending `main` run is cancelled by a newer push, so not every commit gets a result; a `v*` tag skips only the jobs that already passed on `main` for that commit. If branch protection is enabled, require only the `CI result` check. Measurements: [docs/research/ci-speed.md](docs/research/ci-speed.md).
 
 ## Landing the Plane (Session Completion)
 

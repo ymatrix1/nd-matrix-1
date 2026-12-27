@@ -65,7 +65,7 @@ Both ranges of the stub are therefore shorter than the DMA blocks and cover only
 
 | Item | State |
 |---|---|
-| DAI pin routing of FX, PNO, ORG | Raw register values only (section 6). The SRU field codes of the ADSP-2157x are not in the repository; the 21489 table must not be applied to them |
+| DAI pin routing of FX, PNO, ORG | Raw register values only (section 6). The SRU field codes of the ADSP-2157x are not in the repository; the 21489 table must not be applied to them. 2026-12-27: the public source is the ADSP-SC57x/2157x Hardware Reference (part 82-100130-01, `adsp-sc57x-2157x_hwr.pdf` on analog.com); the site refused automated fetches (HTTP 503), so it needs a local copy. VERIFIED from section 6 without it: the 12 PORT registers at `0x31004000` are equal on the three core 1 images, so the three chips set up their DAI pins' GPIO side alike; the SRU words at `0x310C9xxx` differ, and only FX core 1 sets `0x310C90C0` (`0x1EF7BDFC`), where PNO and ORG write 0 (the meaning of these words is not decoded) |
 | Board wiring (which pin reaches which chip) | No schematic; OQ105 |
 | Hop latency | Ring depth is two halves on every ring. Whether a hop costs one or two passes depends on the DMA start phase and which half a pass reads: not derived. `AudioBus` keeps one tick (ASSUMED) |
 | Phase of FX against tone passes | Each chip is started by its own transmit ring; the clock that drives the rings is outside the chips |

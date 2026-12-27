@@ -7,8 +7,8 @@
 //! fixed mix. It processes the whole delay output once, outside the feedback loop: dry plus
 //! repeats. Feedback and delay mix change none of its words.
 //!
-//! VERIFIED: the constants are the words the ARM writes (`tools/fx_delay_space.py words`) and the
-//! structure matches the routine run alone on the live oracle (`tools/fx_delay_space.py compare`,
+//! VERIFIED: the constants are the words the ARM writes (`tools/fx_delay_space.py words`).
+//! EMPIRICAL (recorded run): the structure matches the routine run alone on the live oracle (`tools/fx_delay_space.py compare`,
 //! `docs/research/fx-delay-space.md`). ASSUMED on hardware: that the dry note is diffused too.
 
 use super::{DelayFeedbackFx, LayerFxChain};
@@ -18,10 +18,16 @@ use crate::fx::fw_short_float::{fpack, funpack};
 const UNIT_RATE: f32 = 86_804.69;
 /// All-pass delays per channel in synth unit frames. VERIFIED: twice the differences of the read
 /// offsets `c[-32 .. -25]` the ARM writes; a piano unit writes half of them.
+///
+/// Check: `the_words_are_the_ones_the_arm_writes`.
 const DELAYS: [[u32; 4]; 2] = [[456, 1112, 880, 688], [488, 1152, 856, 640]];
 /// All-pass gain, `c[-13]` (`c[-14]` is its negative). VERIFIED.
+///
+/// Check: `the_words_are_the_ones_the_arm_writes`.
 const G: f32 = 0.7;
 /// `(wet, dry)` of the two types, `c[-16]` and `c[-18]`. VERIFIED.
+///
+/// Check: `the_first_type_keeps_the_dry_signal_and_the_variation_is_all_wet`.
 const MIX: [(f32, f32); 2] = [(0.707, 0.707), (1.0, 0.0)];
 
 /// One all-pass on a packed line.
@@ -233,5 +239,19 @@ mod tests {
         let again = c.delay_space.process(false, FS, [0.25, 0.25]);
         assert_eq!(again, fresh.process(false, [0.25, 0.25]));
         assert!(first.iter().flatten().all(|x| x.is_finite()));
+    }
+    #[test]
+    fn the_words_are_the_ones_the_arm_writes() {
+        use super::super::fw_params::fx_verified_words::value;
+        for (side, d) in ["l", "r"].iter().zip(DELAYS) {
+            for (k, n) in d.iter().enumerate() {
+                assert_eq!(*n as f32, value(&format!("space_delay_{side}{k}")));
+            }
+        }
+        assert_eq!(G, value("space_gain"));
+        for (ty, (wet, dry)) in MIX.iter().enumerate() {
+            assert_eq!(*wet, value(&format!("space_wet_{ty}")));
+            assert_eq!(*dry, value(&format!("space_dry_{ty}")));
+        }
     }
 }

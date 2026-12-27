@@ -4,6 +4,9 @@
 //! VERIFIED (run, LLE, OS v1.66): the lane phases belong to the voice channel. A channel starts
 //! from the words of the DSP image (read from the user's OS update file, `p_start_phases.rs`),
 //! runs on after the release, and a later note on it does not restart them.
+//! Checks: the image words by `the_update_file_has_a_table_per_channel` (needs `NS4_WAVE_TABLES`);
+//! the port of the run-on by `a_slot_starts_from_its_words_and_runs_on_after_the_note`. The LLE
+//! runs themselves are recorded in the research note.
 //!
 //! ASSUMED: engine voice slot `c` of every layer is channel `c`, and an idle channel runs on at
 //! the increments of its last frame.

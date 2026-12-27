@@ -45,6 +45,7 @@ pub mod params;
 pub mod pedal_assign_params;
 #[cfg(test)]
 mod per_layer_params_tests;
+mod performed;
 pub mod piano_extra_params;
 pub mod piano_params;
 mod plugin_ids;
@@ -188,6 +189,7 @@ impl NdMatrix1Plugin {
     /// Puts what was loaded and the host parameters into an engine that has never rendered.
     fn prepare_fresh_engine(&mut self) {
         self.engine_dirty = false;
+        self.params.shared.forget();
         // Settings no program stores (and every parameter, before a load) reach the fresh engine
         // first; the loaded sound and the host's edits go on top.
         let (params, engine) = (&self.params, &mut self.engine);
@@ -247,6 +249,8 @@ impl Plugin for NdMatrix1Plugin {
     const AUDIO_IO_LAYOUTS: &'static [AudioIOLayout] = audio_out::LAYOUTS;
 
     const MIDI_INPUT: MidiConfig = MidiConfig::MidiCCs;
+    // Extern layers and the keyboard transmit settings (MIDI menu) send from here.
+    const MIDI_OUTPUT: MidiConfig = MidiConfig::MidiCCs;
     const SAMPLE_ACCURATE_AUTOMATION: bool = true;
 
     type SysExMessage = ();
@@ -283,6 +287,9 @@ impl Plugin for NdMatrix1Plugin {
         // The saved sound library: the wanted program is decoded off-thread, queued, and
         // applied before the first block (the host may render at once).
         let library = self.resolve_library();
+        // The same library and program for the opt-in LLE engine's program store.
+        let lle_store =
+            lle_bridge::StoreSource::new(library.clone(), self.params.library_program.value());
         if let Some(sound) = self.params.library_state.take_restored_sound() {
             self.restore_saved_sound(library, &sound);
         } else if self.start_library(library) {
@@ -313,7 +320,7 @@ impl Plugin for NdMatrix1Plugin {
         // Opt-in LLE live I/O (`NS4_ENGINE=lle` or the saved engine setting); off otherwise.
         self.lle = lle_bridge::LleBridge::from_process_settings();
         self.lle.bind_params(&self.params);
-        self.lle.start_engine(self.sample_rate);
+        self.lle.start_engine(self.sample_rate, lle_store);
         if let Some(text) = self.lle.status_text() {
             nih_log!("{text}");
         }
@@ -419,6 +426,7 @@ impl Plugin for NdMatrix1Plugin {
                 audio_out::render_mono(&mut self.engine, &mut channels[0][range]);
             }
 
+            midi::send_midi_out(&mut self.engine, context, sample_idx as u32);
             sample_idx = block_end;
         }
 
@@ -492,6 +500,7 @@ mod tests {
 
     struct MockProcessContext {
         transport: Transport,
+        sent: Vec<NoteEvent<()>>,
     }
 
     impl ProcessContext<NdMatrix1Plugin> for MockProcessContext {
@@ -506,7 +515,9 @@ mod tests {
         fn next_event(&mut self) -> Option<NoteEvent<()>> {
             None
         }
-        fn send_event(&mut self, _event: NoteEvent<()>) {}
+        fn send_event(&mut self, event: NoteEvent<()>) {
+            self.sent.push(event);
+        }
         fn set_latency_samples(&self, _samples: u32) {}
         fn set_current_voice_capacity(&self, _capacity: u32) {}
     }
@@ -535,7 +546,10 @@ mod tests {
         let mut peak = 0.0f32;
         let mut transport: Transport = unsafe { MaybeUninit::zeroed().assume_init() };
         transport.sample_rate = 48000.0;
-        let mut context = MockProcessContext { transport };
+        let mut context = MockProcessContext {
+            transport,
+            sent: Vec::new(),
+        };
         for _ in 0..32 {
             let mut left_buf = [0.0f32; 128];
             let mut right_buf = [0.0f32; 128];
@@ -614,6 +628,59 @@ mod tests {
     }
 
     #[test]
+    fn test_keys_leave_on_the_midi_output() {
+        let mut plugin = NdMatrix1Plugin::default();
+        let mut init_ctx = MockInitContext;
+        plugin.library_source = crate::auto_library::LibrarySource::None;
+        plugin.initialize(
+            &NdMatrix1Plugin::AUDIO_IO_LAYOUTS[0],
+            &BufferConfig {
+                sample_rate: 48000.0,
+                min_buffer_size: None,
+                max_buffer_size: 512,
+                process_mode: ProcessMode::Realtime,
+            },
+            &mut init_ctx,
+        );
+        // Local Control Off (not a host parameter): the on-screen keys only transmit.
+        plugin.engine.midi_menu.local_control = false;
+        let channel_out = plugin
+            .engine
+            .global_midi_channel
+            .expect("default Global channel");
+        assert!(plugin.note_tx.push(nord_core::midi::MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 100,
+        }));
+        let mut transport: Transport = unsafe { MaybeUninit::zeroed().assume_init() };
+        transport.sample_rate = 48000.0;
+        let mut context = MockProcessContext {
+            transport,
+            sent: Vec::new(),
+        };
+        let mut left = [0.0f32; 64];
+        let mut right = [0.0f32; 64];
+        let mut buffer = Buffer::default();
+        unsafe {
+            buffer.set_slices(64, |output| *output = vec![&mut left[..], &mut right[..]]);
+        }
+        let mut aux = AuxiliaryBuffers {
+            inputs: &mut [],
+            outputs: &mut [],
+        };
+        plugin.process(&mut buffer, &mut aux, &mut context);
+        assert!(
+            context.sent.iter().any(|e| matches!(
+                e,
+                NoteEvent::NoteOn { channel, note: 60, .. } if *channel == channel_out
+            )),
+            "{:?}",
+            context.sent
+        );
+    }
+
+    #[test]
     fn test_plugin_instantiation_and_reset() {
         let mut plugin = NdMatrix1Plugin::default();
         assert_eq!(plugin.sample_rate, 44100.0);
@@ -656,7 +723,10 @@ mod tests {
         transport.sample_rate = 48000.0;
         transport.tempo = Some(132.0);
 
-        let mut context = MockProcessContext { transport };
+        let mut context = MockProcessContext {
+            transport,
+            sent: Vec::new(),
+        };
         let status = plugin.process(&mut buffer, &mut aux, &mut context);
         assert_eq!(status, ProcessStatus::Normal);
         assert_eq!(plugin.engine.master_clock.bpm, 132.0);

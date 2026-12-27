@@ -1,6 +1,6 @@
 # LLE live I/O (engine-neutral half of `ns4-lle6`)
 
-Status: v1.5, 2026-12-26 (opt-in live backend). Before that: v1.4, 2026-12-24 (firmware pot ids in the plugin bridge, 640 LED positions). Before that: v1.3, 2026-12-23 (adds the ARM0 side: panel buttons, OLED mirror, program store). Before that: v1.2 (plugin bridge). Code: `crates/nord-core/src/lle_io/`, `crates/nord-plugin/src/lle_bridge/`. Epic `ns4-lle1`, bean `ns4-lle6`.
+Status: v1.6, 2026-12-27 (live backend program store from the `.ns4b`). Before that: v1.5, 2026-12-26 (opt-in live backend). Before that: v1.4, 2026-12-24 (firmware pot ids in the plugin bridge, 640 LED positions). Before that: v1.3, 2026-12-23 (adds the ARM0 side: panel buttons, OLED mirror, program store). Before that: v1.2 (plugin bridge). Code: `crates/nord-core/src/lle_io/`, `crates/nord-plugin/src/lle_bridge/`. Epic `ns4-lle1`, bean `ns4-lle6`.
 
 Everything `LleEngine` (`ns4-lle5`, offline) needs to be played and watched, with no dependency on ARM0 (`ns4-lle2`) or SHARC (`ns4-lle3`) in this module. `crates/nord-lle` wires it to ARM0 (next section); the live plugin backend is in the last section.
 
@@ -71,8 +71,8 @@ Firmware check (returns early without images): `NS4_STORE_TEMPLATE=$PWD/target/o
 | Encoder index / key id as firmware UI event ids | `VERIFIED` | `tools/arm_events.py` (`turn`), research note s15; not covered by a Rust test |
 | Framebuffer layout: byte `page * 128 + x`, bit `i` = row `page * 8 + i` | `VERIFIED` | flush `0xC0076924` and the draw routines, [arm-oled-render](../research/arm-oled-render.md) s2.3, `tools/arm_panel.py capture` (the Rust test only proves our accessor matches it) |
 | Glass shows RAM upright | `ASSUMED` | the RAM is upright in the ARM render (home screen text, `tools/arm_screens.py boot`); how the glass is mounted cannot come from the firmware: a video frame would confirm (OQ100) |
-| CC 64 / 66 / 67 to `Pedal::Sustain` / `Sostenuto` / `Soft` | `VERIFIED` | the firmware's MIDI controller dispatch `0xC0085780` posts them as pedal event subtypes 0 / 1 / 2 and the piano voices react (`tools/arm_pedal_probe.py`, [pedals-firmware](../research/pedals-firmware.md) s2 to s5); unit test `input::tests::pedals_are_the_firmware_controller_numbers_and_values_pass_unchanged` pins the numbers |
-| CC 11 to `Pedal::Control` (CC 11 is Expression in standard MIDI, named control pedal by `midi::cc`) | `VERIFIED` for the MIDI path, jack `ASSUMED` | CC 11 changes 12 to 15 DSP words (value 100/128), no piano voice write ([keybed-link](../research/keybed-link.md) s4, [pedals-firmware](../research/pedals-firmware.md) s4); whether the pedal jacks reach the same signals is OQ52 |
+| CC 64 / 66 / 67 to `Pedal::Sustain` / `Sostenuto` / `Soft` | `VERIFIED` that the dispatch `0xC0085780` compares 64 / 66 / 67 (`tests/fw_values_panel.rs`); the event subtypes and voice reaction `EMPIRICAL` (harness runs) | the firmware's MIDI controller dispatch `0xC0085780` posts them as pedal event subtypes 0 / 1 / 2 and the piano voices react (`tools/arm_pedal_probe.py`, [pedals-firmware](../research/pedals-firmware.md) s2 to s5); unit test `input::tests::pedals_are_the_firmware_controller_numbers_and_values_pass_unchanged` pins the numbers |
+| CC 11 to `Pedal::Control` (CC 11 is Expression in standard MIDI, named control pedal by `midi::cc`) | `VERIFIED` that CC 11 makes the ARM send DSP words (`tests/fw_values_panel.rs`); which words `EMPIRICAL`, jack `ASSUMED` | CC 11 changes 12 to 15 DSP words (value 100/128), no piano voice write ([keybed-link](../research/keybed-link.md) s4, [pedals-firmware](../research/pedals-firmware.md) s4); whether the pedal jacks reach the same signals is OQ52 |
 | Sustain depth as CC 64 values | `VERIFIED` (the firmware side) | the firmware acts only on 0, 64 and 127 ([pedals-firmware](../research/pedals-firmware.md) s3); `lle_io::Pedal` values pass through `input.rs` unchanged, so the live wiring (`ns4-lle6`) must reduce a continuous depth to those three, thresholds `ASSUMED` |
 | 640 LED positions (`LED_WORDS = 20`) | `VERIFIED` (scan) | SRAM scan `0x800015A8`: 8 strobes x (32 + 8 + 32 + 8) columns ([panel-analog-inputs](../research/panel-analog-inputs.md) s7.3). How many positions carry an LED is not known; the bit order of `leds` is `ASSUMED` (no writer) |
 | Analog `u16` scale, `MAX_EVENTS_PER_DRAIN = 256`, 64 reader retries | `ASSUMED` | the firmware keeps the top 8 bits of an analog value and uses 7; sizes only for the rest |
@@ -168,6 +168,41 @@ Opt-in three times over: a plugin built with the cargo feature `lle` (off by def
 
 Dropping the bridge joins the worker, which can wait for the ARM boot; this happens in `initialize`, not on the audio thread.
 
+## Live program store (`lle_bridge/live_store.rs`)
+
+The live backend fills the ARM program store from the user's sound library when all three are there; otherwise (logged when something is wrong) it boots `DIR/arm/eeprom.bin` as before.
+
+| Needed | From |
+|---|---|
+| Template | `DIR/arm/eeprom.bin`, made locally with `tools/arm_store.py store` (above). Firmware-derived, never committed |
+| Library | the `.ns4b` the instance opens (`resolve_library`: `NS4_LIBRARY`, the project's path, the user's setting) |
+| Program | the `library_program` value at `initialize`, not Off |
+
+```
+initialize: StoreSource { library, location } --> worker: bank_store(template, source) --> Arm0::boot(image)
+  --> (slot > 0) render 6000 ARM ticks, MIDI Program Change <slot>, render 1500 ticks, both discarded --> Running
+host MIDI Program Change k --> ARM0 --> store slot k = location k of the booted bank
+```
+
+| Item | Behaviour | Tag |
+|---|---|---|
+| Store content | the whole bank of the wanted program (64 locations, up to the last usable one); slot `k` = location `k` | |
+| Unfilled or unusable location | a copy of the wanted program named `Not in backup` (the store can not leave a gap) | |
+| Wanted program unusable (missing, other size, bad checksum) or no valid template | store not filled, template booted unchanged | |
+| Program Change | the recall uses MIDI channel 1; a host Program Change keeps its channel, so only the firmware's channel is expected to act | channel 1 ASSUMED |
+| Waits before and after the recall | 6000 and 1500 ARM ticks (about 9 s of extra start-up at the measured 28x) | EMPIRICAL, the waits of `tests/panel_display_fw.rs` |
+| Screen labels | every bank shows as `A:..`: where the instrument stores a location is not decoded | |
+| Changing `library_program` or the library while running | not followed until the next `initialize` | |
+
+The image is built in memory on the worker thread; nothing is written and the audio thread does no I/O.
+
+| Test | Proves |
+|---|---|
+| `lle_bridge::live_store::tests`, `bank_tests` | source from path and parameter; records equal `program_store::with_programs` with each program at its location; unusable and missing locations; recall sends one Program Change after the wait (synthetic fixtures) |
+| `lle_bridge::live_engine::tests::the_real_engine_plays_the_backup_program_and_a_program_change_selects_another` | run on OS v1.66 with the factory backup (needs `NS4_LLE_DIR` with `arm/eeprom.bin` and `NS4_FACTORY_BACKUP`, else returns early): the name line of the live engine booted for location 9 equals an ARM-only boot of that one program; after `ProgramChange 16` it equals location 16 |
+
+Only the program name on the OLED was compared. The loaded section parameters and the sound were not checked, and piano and sample banks are not supplied to the engine by this path.
+
 ## Not covered
 
-No program from a `.ns4b` is loaded by the live backend (it boots `DIR/arm/eeprom.bin` if present; `program_store` is called only by tests). The editor draws neither OLED / LEDs nor a live status line (`initialize` only logs), LEDs stay zero, and the engine status panel still reads `LleBackend::probe`, which says unavailable even in a `lle` build. No sound from the live path was checked on real firmware: the run had no stored program. Not run: a real DAW, Windows, macOS.
+The editor draws neither OLED / LEDs nor a live status line (`initialize` only logs), LEDs stay zero, and the engine status panel still reads `LleBackend::probe`, which says unavailable even in a `lle` build. No sound from the live path was checked on real firmware. Not run: a real DAW, Windows, macOS.

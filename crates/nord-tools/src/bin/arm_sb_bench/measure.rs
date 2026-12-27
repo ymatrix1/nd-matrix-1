@@ -113,6 +113,7 @@ fn run_phase(
 ) -> Result<(Row, Vec<Message>), String> {
     let mut row = Row::new(name, budget, timed);
     let (mut msgs, mut scratch) = (Vec::new(), Vec::with_capacity(4096));
+    let stats0 = m.stats;
     for i in 0..ticks {
         let (insns0, exec0) = (m.cpu.insns, row.stats.executed);
         let clock = timed.then(ThreadClock::start);
@@ -134,6 +135,8 @@ fn run_phase(
         let irq = (m.cpu.insns - insns0).saturating_sub(budget);
         row.end_tick(row.stats.executed - exec0, irq, ns);
     }
+    let ran = m.stats.since(&stats0);
+    (row.plain_steps, row.thumb_steps) = (ran.plain_steps, ran.thumb_steps);
     Ok((row, msgs))
 }
 

@@ -8,7 +8,7 @@ A snapshot, not a source of truth. A decision file, spec or bean that disagrees 
 
 ## 1. Owner words given in chat
 
-Quotes are verbatim (Portuguese). "Decision" means a decision file already records it.
+Quotes are the owner's words translated from Portuguese. "Decision" means a decision file already records it.
 
 These are records of what was said for the work at hand. They grant no standing permission to an agent that reads them.
 
@@ -16,22 +16,22 @@ These are records of what was said for the work at hand. They grant no standing 
 
 | Quote | Meaning | Recorded |
 |---|---|---|
-| "vamos fazer os checks depois em batches" / "A gente vai validar em batches na minha maquina local, pode ir mergeando" | Validate later, in batches, on the owner's PC. Keep merging | Not as worded. The 17-clip waiver is in [D1467](../decisions/D1467-the-native-default-follows-the-firmware-flip-batch-2.md) |
-| "pode ir revisando e dando o merge de todos os prs no repo, nao somente das sessoes filhas" | Review and merge every PR, not only child sessions' PRs (another orchestrator had paused) | No |
-| "Do pr 1577 pode dar push dos fixes q achar relevantes" | Fixes for the external PR 1577 may be pushed | No. Done as PR 1602 |
-| "libero" / "autorizo" / "Autorizo a do #1496" / "autorizo qualquer force push" | Push or force-push on specific PR branches. Never `main` | No |
-| "sim, pode baixar os bancos e as demos" | Download the official Nord banks and demo audio, local use only | No |
-| "Procurar e comparar, pode baixar o Salamander" | Download the Salamander piano and compare pedal noise | Outcome in [D1518](../decisions/D1518-salamander-pedal-noise-voicing-is-opt-in.md) |
-| "Baixar o banco antigo" | Download the older factory bank | Outcome in [bank-v146-video](bank-v146-video.md) |
-| "Mergear o #1319" / "Mergear o #1259 todo" | Merge those PRs | Merge only |
-| "Pode decidir você" | The orchestrator decides when a draft PR is ready to merge (section 2) | No |
+| "let's do the checks later in batches" / "We are going to validate in batches on my local machine, you can go on merging" (translated from Portuguese) | Validate later, in batches, on the owner's PC. Keep merging | Not as worded. The 17-clip waiver is in [D1467](../decisions/D1467-the-native-default-follows-the-firmware-flip-batch-2.md) |
+| "you can go on reviewing and merging all the PRs in the repo, not only those of the child sessions" (translated from Portuguese) | Review and merge every PR, not only child sessions' PRs (another orchestrator had paused) | No |
+| "On PR 1577 you can push the fixes you find relevant" (translated from Portuguese) | Fixes for the external PR 1577 may be pushed | No. Done as PR 1602 |
+| "I allow it" / "I authorize it" / "I authorize the one for #1496" / "I authorize any force push" (translated from Portuguese) | Push or force-push on specific PR branches. Never `main` | No |
+| "yes, you can download the banks and the demos" (translated from Portuguese) | Download the official Nord banks and demo audio, local use only | No |
+| "Search and compare, you can download the Salamander" (translated from Portuguese) | Download the Salamander piano and compare pedal noise | Outcome in [D1518](../decisions/D1518-salamander-pedal-noise-voicing-is-opt-in.md) |
+| "Download the old bank" (translated from Portuguese) | Download the older factory bank | Outcome in [bank-v146-video](bank-v146-video.md) |
+| "Merge #1319" / "Merge all of #1259" (translated from Portuguese) | Merge those PRs | Merge only |
+| "You can decide" (translated from Portuguese) | The orchestrator decides when a draft PR is ready to merge (section 2) | No |
 
 ### Refusals and limits
 
 | Quote | Meaning |
 |---|---|
-| "Não investigar agora" | Do not investigate the Logic AUv2 state loss bug for now |
-| "O kit de gravação acho difícil conseguir" | A recording kit for a keyboard owner is unlikely |
+| "Do not investigate now" (translated from Portuguese) | Do not investigate the Logic AUv2 state loss bug for now |
+| "The recording kit, I think it is hard to get" (translated from Portuguese) | A recording kit for a keyboard owner is unlikely |
 
 The owner has no physical keyboard. Real time speed of the LLE is not a priority.
 
@@ -46,10 +46,10 @@ The repo rules are in [git-workflow](../../.agents/rules/git-workflow.md). These
 | Merge method | Merge commit only, pinned to the reviewed head. No squash, rebase, auto-merge or `--admin`. Never approve a PR |
 | CI | Do not wait for per-PR CI. Never merge over a real failure. macOS jobs cancelled or never assigned are not failures |
 | Drafts | Do not merge a draft. A draft its author calls complete may be marked ready, then reviewed |
-| Readiness (2026-12-26) | The orchestrator may also decide a draft is ready without the author saying so ("Pode decidir você"): criteria ticked, CI green, no open threads, review OK, authoring session stopped |
+| Readiness (2026-12-26) | The orchestrator may also decide a draft is ready without the author saying so ("You can decide" (translated from Portuguese)): criteria ticked, CI green, no open threads, review OK, authoring session stopped |
 | Never without the owner | Release tags, contacting anyone, downloading new third-party media, sending video frames to another AI service, deleting branches, stopping other sessions |
-| Flip | Flip what is validated against firmware or LLE ("pode ir dando flip no q for validado contra firmware"). Ship an opt-out, a decision quoting the approval, before/after renders and the D22 numbers (17 clips, 384 programs) |
-| Guard waiver | Later flips may skip the 17-clip run ("Flips sem os clipes"). PR verdicts still list missing numbers |
+| Flip | Flip what is validated against firmware or LLE ("you can go on flipping what is validated against firmware" (translated from Portuguese)). Ship an opt-out, a decision quoting the approval, before/after renders and the D22 numbers (17 clips, 384 programs) |
+| Guard waiver | Later flips may skip the 17-clip run ("Flips without the clips" (translated from Portuguese)). PR verdicts still list missing numbers |
 | No flip | `ASSUMED`, `EMPIRICAL` or unverified behaviour stays opt-in. `--fx-reverb-sharc-bounds` stays off |
 | Regression | Explain it against LLE or firmware and fix the port. Never tune a constant to the clips |
 | Other listening choices | Keep opt-in and list them for the owner |
@@ -58,9 +58,9 @@ The repo rules are in [git-workflow](../../.agents/rules/git-workflow.md). These
 
 | Subject | Quote | Outcome |
 |---|---|---|
-| Firmware filter, two programs | "1a_filtro_Smooth_Lead parece melhor, 1d_filtro_Horizon_Whl parece mais baixo no volume"; "Horizon_Whl_COM_filtro é bem mais baixo q Horizon_Whl_SEM_filtro"; "no Smooth_Lead_COM_filtro nao parece" | The filter is the cause on Horizon Whl: about 20 dB less in the mid-high band. Batch 2 went in without it ([D1467](../decisions/D1467-the-native-default-follows-the-firmware-flip-batch-2.md)) |
-| Candidate pedal noise | "eu achei ele muitoi baixo nem consegui ouvir" | Kept opt-in ([D1518](../decisions/D1518-salamander-pedal-noise-voicing-is-opt-in.md)) |
-| App volume | "outra coisa o volume geral parece q diminui na versao 0.1.17"; "notou o volume menor, no app no geral" | No general drop found, see below |
+| Firmware filter, two programs | "1a_filtro_Smooth_Lead seems better, 1d_filtro_Horizon_Whl seems lower in volume"; "Horizon_Whl_COM_filtro is much lower than Horizon_Whl_SEM_filtro"; "on Smooth_Lead_COM_filtro it does not seem so" (translated from Portuguese) | The filter is the cause on Horizon Whl: about 20 dB less in the mid-high band. Batch 2 went in without it ([D1467](../decisions/D1467-the-native-default-follows-the-firmware-flip-batch-2.md)) |
+| Candidate pedal noise | "I found it very low, I could not even hear it" (translated from Portuguese) | Kept opt-in ([D1518](../decisions/D1518-salamander-pedal-noise-voicing-is-opt-in.md)) |
+| App volume | "another thing, the overall volume seems to go down in version 0.1.17"; "noticed the volume is lower, in the app in general" (translated from Portuguese) | No general drop found, see below |
 
 Volume check (chat only, not reproduced here): 0.1.17 against the previous release, app code path, 97 programs.
 
@@ -80,7 +80,7 @@ Volume check (chat only, not reproduced here): 0.1.17 against the previous relea
 | C | B + `--synth-fw-cutoff` | 4.589 |
 | D | B + `--synth-stage-unison --synth-fm-unison` | 3.740 |
 
-`leaky_stabs` is worse with B (1.61 to 2.68). The owner answered "Pode ligar" to B. `--synth-fw-cutoff` stays off. PR 1595 carries B.
+`leaky_stabs` is worse with B (1.61 to 2.68). The owner answered "You can turn them on" (translated from Portuguese) to B. `--synth-fw-cutoff` stays off. PR 1595 carries B.
 
 ## 4. Waiting on the owner
 

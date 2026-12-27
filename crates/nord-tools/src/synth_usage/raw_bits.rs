@@ -1,7 +1,7 @@
 //! Firmware fields of a Synth layer that `SynthLayerDecoded` does not decode, read straight from
 //! the packed Synth block (`SynthPresetDecoded::pack` keeps every undecoded bit of the stored
 //! payload). Offsets are the firmware order chain of `tools/ns4_fw_order_check.py`
-//! (`Buffer_kSynLay` / `Buffer_kSynSnd`, VERIFIED order and width, 0 problems), relative to the
+//! (`Buffer_kSynLay` / `Buffer_kSynSnd`, EMPIRICAL order and width, 0 problems), relative to the
 //! `0x32` Layer block (`248 + 408 i`) and the `0x2F` Sound block (`1472 + 384 i`).
 
 use super::facts::Fact;
@@ -18,7 +18,7 @@ pub const SOUND_BASE: usize = 1472;
 pub const SOUND_STRIDE: usize = 384;
 
 /// `(key, block, bit offset, width)` of the undecoded fields; `block` is `L` (layer) or `S` (sound).
-/// VERIFIED: names, order and widths = firmware name tables (`tools/ns4_fw_order_check.py`);
+/// EMPIRICAL: names, order and widths = firmware name tables (`tools/ns4_fw_order_check.py`);
 /// `kSmpTimbre` is 1 bit in the firmware edit table (`arm-edit-params.csv` row 384), 2 bits are
 /// read here so a stray bit shows up.
 const FIELDS: [(&str, char, usize, usize, bool); 5] = [

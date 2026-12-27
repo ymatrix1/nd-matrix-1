@@ -50,6 +50,14 @@ fn the_firmware_program_reads_the_taps_at_their_times() {
         return;
     };
     let program = std::fs::read(path).unwrap();
+    assert_eq!(program.len(), 4 * super::CODE_WORDS as usize);
+    // the program's last `JMP` (opcode byte `0x21`, target in bits 23..8) closes its frame loop
+    let last_jump = (0..super::CODE_WORDS as usize)
+        .rev()
+        .map(|i| words(&program, 4 * i))
+        .find(|w| w >> 24 == 0x21)
+        .expect("a jump");
+    assert_eq!((last_jump >> 8) & 0xFFFF, super::LOOP);
     let mut arm = |address: u32| -> Option<u32> {
         if let Some(at) = address.checked_sub(ARM_CODE) {
             return Some(
@@ -59,9 +67,6 @@ fn the_firmware_program_reads_the_taps_at_their_times() {
             );
         }
         let at = address - ARM_DATA;
-        // VERIFIED (ARM run): the flags the ARM gives the ten units; they place each unit's
-        // words in the frame
-        const FLAGS: [u32; 10] = [128, 130, 132, 6, 7, 136, 138, 140, 14, 15];
         if at < 8 {
             return Some([0xC1C0_0000, 0xD0][at as usize / 4]);
         }
@@ -74,7 +79,7 @@ fn the_firmware_program_reads_the_taps_at_their_times() {
         };
         Some(match (unit, field) {
             (10.., _) => 0,
-            (_, 2) => FLAGS[unit as usize] << 16,
+            (_, 2) => super::UNIT_FLAGS[unit as usize] << 16,
             _ => time,
         })
     };

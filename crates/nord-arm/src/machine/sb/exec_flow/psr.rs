@@ -15,7 +15,7 @@
 //! A conditional `msr`/`mrs` is wrapped in a `PRED` by the builder; the arms are unconditional.
 //! `rd` and `rn` are `0..=14` (I2).
 //!
-//! VERIFIED: equal to the interpreter on 16 flag nibbles x random registers, CPSR and SPSR reads,
+//! ASSUMED to match the AM1705; equal to our interpreter on 16 flag nibbles x random registers, CPSR and SPSR reads,
 //! register and immediate writes, mode changes and no changes, by `the_mrs_and_msr_arms_equal_the_
 //! interpreter_on_random_states` (a few thousand cases, zero differences).
 
@@ -23,7 +23,7 @@ use super::mutant;
 use crate::cpu::Cpu;
 use crate::machine::sb::uop::Uop;
 
-/// VERIFIED: the bits an `msr cpsr_c, ..` writes: I (7), F (6) and the mode (4..0). It is the
+/// ASSUMED (follows our interpreter, no firmware or manual check): the bits an `msr cpsr_c, ..` writes: I (7), F (6) and the mode (4..0). It is the
 /// `0x0000_00DF` of `Cpu::msr` for the field mask bit 16 (`c`): bit 5 (T) is not part of it, as
 /// the interpreter never writes the T bit from an `msr` either (`keep_t`). Checked by `the_t_bit_
 /// is_not_written_and_the_flags_are_untouched`.

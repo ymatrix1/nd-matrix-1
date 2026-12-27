@@ -9,10 +9,12 @@
 use super::bitstream::{BitReader, BitWriter};
 use super::container::{CbinError, CbinFile};
 use super::presets::ProgramDecoded;
-use super::{kb_zone, program_perf as perf, synth_sustain as sustain};
+use super::{kb_zone, layer_focus, program_perf as perf, synth_sustain as sustain};
 
 /// Bit position of `Edt_Com_kMasterClockKbdSync` in the payload.
-/// VERIFIED: the two value bits the reader takes (`presets.rs` test, bits 43..45).
+/// VERIFIED: the two value bits, 43..45 half open (body byte 5 bits 4..3). Patching them in a `.ns4p` changes
+/// where the v1.66 ARM restarts the pump word (LLE, `tools/lle_pump_clock.py`,
+/// `docs/research/pump-clock-boot-pools.md` s2).
 const KBD_SYNC_BIT: usize = 43;
 
 /// Writes `width` bits at `at` unless they already decode to `value` under `limit` (a stored
@@ -47,6 +49,12 @@ impl ProgramDecoded {
         put(p, KBD_SYNC_BIT, 2, u32::from(g.master_clock_kbd_sync), 3)?;
         for ((section, block, field), code) in kb_zone::FIELDS.into_iter().zip(g.kb_zone) {
             put(p, section * 8 + block + field, 4, u32::from(code), 15)?;
+        }
+        for (section, (byte, width, bits)) in layer_focus::FIELDS.into_iter().enumerate() {
+            for (scene, bit) in bits.into_iter().enumerate() {
+                let value = u32::from(g.layer_focus.0[scene][section]);
+                put(p, byte * 8 + bit, width, value, (1 << width) - 1)?;
+            }
         }
         for (block, flag) in sustain::BLOCKS.into_iter().zip(g.synth_sustain) {
             on(p, sustain::SECTION, block + sustain::SUSTAIN_BIT, flag)?;
@@ -114,6 +122,7 @@ mod tests {
         p.global.performance.synth_range_index = [9, 0, 5];
         p.global.performance.kb_hold = true;
         p.global.performance.synth_hold_layer = [false, true, false];
+        p.global.layer_focus.0 = [[1, 0, 2], [0, 1, 1]];
         p
     }
 
@@ -132,6 +141,7 @@ mod tests {
         assert_eq!(got.synth_sustain, p.global.synth_sustain);
         assert_eq!(got.master_clock_kbd_sync, 2);
         assert_eq!(got.performance, p.global.performance);
+        assert_eq!(got.layer_focus, p.global.layer_focus);
     }
 
     #[test]

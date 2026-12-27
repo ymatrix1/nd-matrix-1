@@ -41,6 +41,15 @@ pub struct ProgramState {
 }
 
 impl ProgramState {
+    /// Synth layer `0..3` (A, B, C) is set to play a sample. The export keeps the stored
+    /// oscillator mode, so a STORE after picking a sample writes it from this.
+    pub fn synth_plays_sample(&self, layer: usize) -> bool {
+        let layers = [&self.synth_a, &self.synth_b, &self.synth_c];
+        layers
+            .get(layer)
+            .is_some_and(|s| s.osc_mode == crate::synth::SynthOscMode::Sample)
+    }
+
     /// Active organ models of this stored state (falls back to layer A when neither layer is
     /// active).
     pub fn organ_models(

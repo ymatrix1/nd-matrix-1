@@ -21,10 +21,12 @@ pub mod fake;
 pub mod live;
 #[cfg(feature = "lle")]
 pub mod live_engine;
+pub mod live_store;
 pub mod stamped;
 
 use crate::midi::to_core_midi_event;
 use crate::params::Stage4Params;
+pub use live_store::StoreSource;
 use nih_plug::prelude::{NoteEvent, ParamPtr, Params};
 use nord_core::engine_select::{self, EngineKind, LleAvailability, LleBackend};
 use nord_core::lle_io::ring::channel;
@@ -147,18 +149,19 @@ impl LleBridge {
     }
 
     /// Starts the real engine on its worker thread when the bridge is active (nothing in a build
-    /// without the feature `lle`). Allocates and spawns: call it from `initialize`.
-    pub fn start_engine(&mut self, host_rate: f32) {
+    /// without the feature `lle`), with `store`'s backup program in its program store.
+    /// Allocates and spawns: call it from `initialize`.
+    pub fn start_engine(&mut self, host_rate: f32, store: Option<StoreSource>) {
         #[cfg(feature = "lle")]
         {
             let dir = std::env::var(live_engine::DIR_ENV).ok();
             if let Some(dir) = live_engine::image_dir(dir.as_deref()) {
                 let rate = host_rate.round() as u32;
-                self.start_live(rate, move || live_engine::build(&dir, rate));
+                self.start_live(rate, move || live_engine::build(&dir, rate, store.as_ref()));
             }
         }
         #[cfg(not(feature = "lle"))]
-        let _ = host_rate;
+        let _ = (host_rate, store);
     }
 
     /// Runs the engine `build` makes on a worker thread. `false` unless the bridge is active and

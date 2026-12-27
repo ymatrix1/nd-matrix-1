@@ -1,7 +1,7 @@
 //! Release metadata: version order, the latest-release JSON and `SHA256SUMS.txt`
 //! (`docs/specs/app-updater.md`).
 
-/// VERIFIED: the repository that publishes releases = `APP_URL` in `tools/release_installers.py`,
+/// ASSUMED (our own release setup): the repository that publishes releases = `APP_URL` in `tools/release_installers.py`,
 /// checked by `asset_names_match_the_published_release`.
 pub const REPO: &str = "ymatrix1/nd-matrix-1";
 

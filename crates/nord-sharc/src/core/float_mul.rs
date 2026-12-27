@@ -8,10 +8,12 @@
 //! flushes to zero (a denormal or zero operand gives a plain zero), MI an invalid operation
 //! (NaN operand, infinity times zero or denormal). An invalid result is 0x7FFFFFFF, except
 //! infinity times zero whose result takes the sign of the product (0xFFFFFFFF when negative).
+//!
+//! Check: `model_matches_every_measured_flag_row`.
 use super::float::{repack, round_pack, unpack, Class, Mode, Out, Un};
 
-/// 40-bit invalid-operation result of the multiplier: sign cleared . EMPIRICAL (restore
-/// VERIFIED with the probe output committed and a test that reads all 40 bits): the
+/// 40-bit invalid-operation result of the multiplier: sign cleared . EMPIRICAL (to verify:
+/// commit the probe output and add a test that reads all 40 bits): the
 /// extension byte is all ones (ADSP-21571 simulator, read through `PX1`, `assumed_probe.py
 /// --group invalid40`).
 const INVALID: u64 = 0x7F_FFFF_FFFF;
@@ -30,7 +32,8 @@ pub fn mul(a: u64, b: u64, mode: Mode) -> Out {
     let neg = x.neg ^ y.neg;
     match (x.class, y.class) {
         // VERIFIED (`simd_measured.rs`, 5 NaN operand pairs per element): a NaN operand gives an
-        // all-ones NaN with the sign of the first NaN operand (x before y).
+        // all-ones NaN with the sign of the first NaN operand (x before y). Check:
+        // `model_runs_the_simd_probe_like_the_simulator`.
         (Class::Nan, _) => invalid(x.neg),
         (_, Class::Nan) => invalid(y.neg),
         (Class::Inf, Class::Zero) | (Class::Zero, Class::Inf) => invalid(neg),
@@ -65,6 +68,7 @@ pub fn mul(a: u64, b: u64, mode: Mode) -> Out {
 
 /// `Fx * Fy` on the ADSP-2157x (SHARC+).
 ///
+/// Check: `the_sharc_plus_probe_cases_match_the_simulator`.
 /// VERIFIED (ADSP-21571 simulator, group `nan` of `plus_probe_gen1.py`, replayed from
 /// `plus_probe_cases.txt`: 13 x 13 special-value pairs, scalar and SIMD, 344 cases): when both
 /// operands are NaN the result is the all-ones NaN, negative when either operand is negative (x

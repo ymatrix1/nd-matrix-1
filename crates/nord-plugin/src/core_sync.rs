@@ -32,7 +32,12 @@ impl Stage4Params {
 
     /// Scene switch, layer enables of the active scene, and the split points.
     pub(crate) fn sync_layers_and_splits(&self, engine: &mut Stage4Engine, g: Gate) {
-        g.with(&self.layer_scene_ii, |v| engine.scene.scene_2_active = v);
+        g.with(&self.layer_scene_ii, |v| {
+            let now = engine.scene.scene_2_active;
+            if self.shared.scene.takes(v.into(), now.into()) {
+                engine.scene.scene_2_active = v;
+            }
+        });
 
         // Layer mask sync
         let target_mask = if self.layer_scene_ii.value() {
@@ -181,13 +186,17 @@ impl Stage4Params {
         g.with(&self.organ_perc_fast, |v| a.percussion_fast_decay = v);
         g.with(&self.organ_perc_third, |v| a.percussion_third_harmonic = v);
 
-        for organ in [&mut engine.organ_a, &mut engine.organ_b] {
+        let organs = [&mut engine.organ_a, &mut engine.organ_b];
+        for (organ, shared) in organs.into_iter().zip(&self.shared.rotary) {
             g.with(&self.rotary_speed_fast, |v| {
-                organ.rotary_speed = if v {
+                let speed = if v {
                     RotarySpeed::Fast
                 } else {
                     RotarySpeed::Slow
                 };
+                if shared.takes(speed as u32, organ.rotary_speed as u32) {
+                    organ.rotary_speed = speed;
+                }
             });
             g.with(&self.rotary_drive, |v| organ.rotary_drive = v);
         }

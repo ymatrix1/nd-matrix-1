@@ -4,6 +4,8 @@
 //! (checked against the oracle, `tests_fw_leslie_golden`) before that port was removed: the same
 //! inputs, folded over the whole machine after every call (every register with its kind,
 //! pointer, flag and memory word) and every output word.
+//!
+//! Check: `every_ring_and_drive_word_stays_as_recorded`, `close_mic_states_stay_as_recorded`.
 
 use super::fw_ext40::{Fp, E40};
 use super::fw_leslie_core::{Core, V};

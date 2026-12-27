@@ -6,8 +6,9 @@ synthetic inputs (no boot needed).
     uv run --with unicorn python tools/arm_analog_laws.py check target/fw_unpacked/bank0_CODE.bin \
         target/fw_unpacked/bank0_SRAM.bin
 
-The expression pedal needs a detected pedal to run inside the firmware, which the harness does not
-have, so only the function is checked. The addresses are OS v1.66 only (not in
+The control and swell pedal types are checked by running the firmware's two setting handlers and
+then the converter. The expression pedal needs a detected pedal to run inside the firmware, which
+the harness does not have, so only the function is checked. The addresses are OS v1.66 only (not in
 `docs/research/data/arm-addr-v166-v168.csv`): another image is refused.
 Evidence: `docs/research/panel-analog-inputs.md`.
 """
@@ -30,8 +31,19 @@ PEDAL_TYPE, PEDAL_SUBTYPE, PEDAL_GAIN, PEDAL_REFERENCE = 0x38, 0x3C, 0x40, 0x4C
 TOUCH_TABLES = (0x38, 0x238)
 # VERIFIED (`nord-arm` `Layout::V166.image_len`): size of the v1.66 `bank0_CODE.bin`.
 V166_IMAGE_LEN = 5_499_504
+# VERIFIED (run by `check`): the setting handlers of `Edt_Sys_kPedalExpressionType` (control pedal)
+# and `Edt_Sys_kPedalSwellType`, as (entry, first address after the store, settings object field
+# that points at the pedal). The menu value is in r5, the settings object in r4.
+TYPE_HANDLERS = {
+    "control": (0xC0107C20, 0xC0107C48, 0xF4),
+    "swell": (0xC0107AF4, 0xC0107B14, 0xF8),
+}
+# Menu entries: Nord EP, Roland EV7, Yamaha FC7, Korg, Fatar SL, and (control only) Nord SP-2.
+CONTROL_SUBTYPES = (6, 2, 3, 4, 6, 0)
+SWELL_SUBTYPES = (6, 2, 3, 4, 6)
 # Scratch RAM past the firmware's BSS (the same window as `arm_panel.py`).
 OBJECT, SAMPLE = 0xC0F10000, 0xC0F11000
+SETTINGS = 0xC0F12000
 
 
 def require_v166(image_len: int) -> None:
@@ -61,6 +73,12 @@ def expression(raw: int, kind: int, subtype: int, gain: int, reference: int) -> 
         else:
             level = level * 255 // reference
     return min(level >> 1, 127)
+
+
+def jack_value(raw: int, menu: int, gain: int, reference: int = 255, swell: bool = False) -> int:
+    """Control or swell pedal value for menu entry `menu`: both pedals are built as kind 3."""
+    subtype = (SWELL_SUBTYPES if swell else CONTROL_SUBTYPES)[menu]
+    return expression(raw, 3, subtype, gain, reference)
 
 
 def aftertouch(first: int, second: int, table_a: list[int], table_b: list[int]) -> int:
@@ -101,6 +119,28 @@ def check(code: Path, sram: Path | None) -> int:  # pragma: no cover - needs fir
                         got = emu.call(EXPRESSION_CONVERT, OBJECT, SAMPLE)
                         bad += got != expression(raw, kind, subtype, gain, reference)
     print(f"expression: {total} inputs, {bad} differ")
+    failed, bad, total = failed + bad, 0, 0
+    from unicorn.arm_const import UC_ARM_REG_R4, UC_ARM_REG_R5  # type: ignore
+
+    for name, (entry, end, field) in TYPE_HANDLERS.items():
+        swell = name == "swell"
+        for menu in range(len(SWELL_SUBTYPES if swell else CONTROL_SUBTYPES)):
+            emu.write32(SETTINGS + field, OBJECT)
+            emu.write32(OBJECT + PEDAL_TYPE, 3)
+            emu.write32(OBJECT + PEDAL_SUBTYPE, 9)  # the constructor's value
+            emu.uc.reg_write(UC_ARM_REG_R4, SETTINGS)
+            emu.uc.reg_write(UC_ARM_REG_R5, menu)
+            emu.uc.emu_start(entry, end, count=100)
+            for gain in range(10):
+                emu.write32(OBJECT + PEDAL_GAIN, gain)
+                for reference in (192, 224, 255):
+                    emu.write32(OBJECT + PEDAL_REFERENCE, reference)
+                    for raw in range(256):
+                        put(raw)
+                        total += 1
+                        got = emu.call(EXPRESSION_CONVERT, OBJECT, SAMPLE)
+                        bad += got != jack_value(raw, menu, gain, reference, swell)
+    print(f"pedal types: {total} inputs, {bad} differ")
     failed, bad, total = failed + bad, 0, 0
     # Synthetic calibration tables. The first pair stays below 127, so the result shows which
     # sensor and table were read (each sensor wins part of the cases); the second only clips.

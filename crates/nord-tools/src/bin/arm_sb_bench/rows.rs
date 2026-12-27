@@ -22,6 +22,10 @@ pub struct Row {
     /// Instructions run by the injected handlers (timer interrupt, UART ISR of the MIDI send):
     /// the `cpu.insns` advance of a tick minus its budget. Not part of `stats.executed`.
     pub irq_insns: u64,
+    /// Instructions run through `Cpu::step` (Thumb, hooked page, misaligned), handlers included.
+    pub plain_steps: u64,
+    /// Thumb instructions among them.
+    pub thumb_steps: u64,
     /// Largest `stats.executed` advance of a single tick.
     pub max_tick_executed: u64,
     /// Thread CPU time of all ticks in ns (`--time` only; `None` keeps the output deterministic).
@@ -36,6 +40,8 @@ impl Row {
             budget,
             stats: IdleStats::default(),
             irq_insns: 0,
+            plain_steps: 0,
+            thumb_steps: 0,
             max_tick_executed: 0,
             time_ns: timed.then_some(0),
         }
@@ -57,6 +63,25 @@ impl Row {
             0.0
         } else {
             100.0 * self.stats.probe_executed as f64 / self.stats.executed as f64
+        }
+    }
+
+    /// Plain steps over all instructions run (tick work plus handlers) in percent, gate G0 (d).
+    pub fn plain_share(&self) -> f64 {
+        self.share_of_run(self.plain_steps)
+    }
+
+    /// Thumb instructions over all instructions run, in percent: gate G0 (d).
+    pub fn thumb_share(&self) -> f64 {
+        self.share_of_run(self.thumb_steps)
+    }
+
+    fn share_of_run(&self, n: u64) -> f64 {
+        let ran = self.stats.executed + self.irq_insns;
+        if ran == 0 {
+            0.0
+        } else {
+            100.0 * n as f64 / ran as f64
         }
     }
 
@@ -175,6 +200,16 @@ mod tests {
             state: 0,
         };
         assert_eq!(b.probe_share(), 0.0);
+    }
+
+    #[test]
+    fn the_plain_share_covers_tick_work_and_handlers() {
+        let mut r = sample_row("idle", 1, 900, 0);
+        r.irq_insns = 100;
+        r.plain_steps = 25;
+        r.thumb_steps = 10;
+        assert_eq!((r.plain_share(), r.thumb_share()), (2.5, 1.0));
+        assert_eq!(Row::new("none", 1, false).plain_share(), 0.0);
     }
 
     #[test]

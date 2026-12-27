@@ -8,7 +8,7 @@
 //! input index the table, for `RSQRTS` the exponent LSB and the 6 fraction MSBs.
 
 /// `RECIPS` seed fraction (8 bits, mantissa bits 22..15 of the result) by the 7 fraction MSBs.
-/// VERIFIED: simulator measurement, see the module header.
+/// VERIFIED: simulator measurement (`seed_tables_match_every_measured_row`).
 pub const RECIPS_SEED: [u8; 128] = [
     0xFF, 0xFC, 0xF8, 0xF4, 0xF0, 0xEC, 0xE8, 0xE4, 0xE0, 0xDE, 0xDA, 0xD6, 0xD4, 0xD0, 0xCC, 0xCA,
     0xC6, 0xC2, 0xC0, 0xBC, 0xBA, 0xB6, 0xB4, 0xB2, 0xAE, 0xAC, 0xA8, 0xA6, 0xA4, 0xA0, 0x9E, 0x9C,
@@ -21,7 +21,7 @@ pub const RECIPS_SEED: [u8; 128] = [
 ];
 
 /// `RSQRTS` seed fraction (8 bits) by `[exponent LSB][6 fraction MSBs]`.
-/// VERIFIED: simulator measurement, see the module header.
+/// VERIFIED: simulator measurement (`seed_tables_match_every_measured_row`).
 pub const RSQRTS_SEED: [[u8; 64]; 2] = [
     [
         0xFF, 0xFC, 0xF8, 0xF4, 0xF0, 0xEC, 0xE8, 0xE6, 0xE2, 0xDE, 0xDC, 0xD8, 0xD4, 0xD2, 0xCE,

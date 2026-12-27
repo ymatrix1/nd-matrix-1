@@ -202,10 +202,14 @@ pub fn ends_block(e: &Entry) -> bool {
     }
 }
 
-/// Decode a whole page of ARM code and fill the `run` lengths. The last word of a page is always
-/// an ender (the next word lies on another page).
-pub fn build_page(words: &[u32; ENTRIES]) -> Box<ArmPage> {
-    let mut page = Box::new([Entry::default(); ENTRIES]);
+/// A blank page buffer on the heap, for [`fill_page`].
+pub fn new_page() -> Box<ArmPage> {
+    Box::new([Entry::default(); ENTRIES])
+}
+
+/// Decode a whole page of ARM code into `page` (every entry is overwritten) and fill the `run`
+/// lengths. The last word of a page is always an ender (the next word lies on another page).
+pub fn fill_page(words: &[u32; ENTRIES], page: &mut ArmPage) {
     for (slot, w) in page.iter_mut().zip(words) {
         *slot = decode_arm(*w);
     }
@@ -215,7 +219,6 @@ pub fn build_page(words: &[u32; ENTRIES]) -> Box<ArmPage> {
         page[i].run = if ender { 0 } else { next_run.saturating_add(1) };
         next_run = page[i].run;
     }
-    page
 }
 
 impl Cpu {
@@ -416,6 +419,19 @@ mod tests {
             }
         }
         assert_eq!(COND_MASK[14], MASK_ALWAYS);
+    }
+
+    #[test]
+    fn filling_a_used_page_gives_the_same_decode_as_a_blank_one() {
+        let mut rng = Rng(0x2545_F491_4F6C_DD1D);
+        let mut random = || [(); ENTRIES].map(|()| rng.next() ^ (rng.next() << 16));
+        let (old, new) = (random(), random());
+        let (mut used, mut blank) = (new_page(), new_page());
+        fill_page(&old, &mut used);
+        fill_page(&new, &mut used);
+        fill_page(&new, &mut blank);
+        assert_eq!(used, blank);
+        assert_eq!(used[ENTRIES - 1].run, 0, "the last word is an ender");
     }
 
     #[test]

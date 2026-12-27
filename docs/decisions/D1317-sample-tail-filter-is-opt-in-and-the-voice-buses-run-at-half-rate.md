@@ -1,7 +1,7 @@
 ### D1317. The sample tail filter is opt-in and the LLE voice buses run at half rate
 
 - **Status:** accepted
-- **Decided by:** the agent of this task, under the owner's delegation. The owner's approval for flips is "pode ir dando flip no q for validado contra firmware"; the task keeps a flip opt-in while the D22 clip guard cannot run, which is the case here.
+- **Decided by:** the agent of this task, under the owner's delegation. The owner's approval for flips is "you can go on flipping what is validated against firmware" (translated from Portuguese); the task keeps a flip opt-in while the D22 clip guard cannot run, which is the case here.
 - **Context:** SAMPLE programs were over the dry colour limit against the LLE. The firmware routing played synth voices with 4 of every 8 samples, and the SY unpacker runs a per-stroke 1-pole filter that the native core did not have ([sample-deemphasis](../research/sample-deemphasis.md)).
 - **Decision:**
   1. The firmware routing takes every second sample of both voice-core passes on the three layer buses. It is the oracle's behaviour with no switch back.

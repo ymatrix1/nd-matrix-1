@@ -29,6 +29,7 @@ With the same program loaded, every LED and control that depends on state shows 
 LED spacing, rotary layout, model LED order (branch `fix/led-spacing-rotary-order`), layout overlay tooling (`feat/layout-overlay-validation`). Sound comparison of layers with different percussion sets.
 
 ## Summary of Changes
+- 2026-12-27: stored layer focus bits decoded (organ and piano block bits 8 and 11, synth 8..10 and 13..15), 30 of 30 ARM recalls agree; the Modern UI shows the stored focus per Layer Scene ([layer-focus](../docs/research/layer-focus.md), `cbin/layer_focus.rs`). The other points of the open box are not done, so it stays unticked.
 - `headless_load.rs`, `main.rs`, `tools/gui_shots.py`: `--program A:14` with `--backup`.
 - `panel/organ_layer.rs` (new), `ui_state/organ.rs`, `organ_drawbars.rs`, `bay_organ.rs`, `organ_strip.rs`, `organ_preset.rs`, `kb_zone.rs`: per-layer Organ state and mirror.
 - `panel/piano_mirror.rs` (new), `piano_logic.rs`, `bay_piano_select.rs`, `bay_piano.rs`, `bay_synth/strip.rs`: Piano mirror, ACOUSTICS gating, layer LED blink.

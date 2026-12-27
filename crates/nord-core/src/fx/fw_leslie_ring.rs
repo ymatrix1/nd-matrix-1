@@ -17,8 +17,12 @@
 /// words, `tools/fx_leslie_ir.py words`).
 pub(super) const RINGS: [(u32, u32); 2] = [(0xE3594, 0xE3200), (0xE319C, 0xE2E08)];
 /// Second buffer pointer words `c[-8]` and bases `c[-20]` (VERIFIED, same source).
+///
+/// Check: `the_leslie_ring_words_are_the_image_words`.
 pub(super) const SECOND: [(u32, u32); 2] = [(0xE3596, 0xE359E), (0xE319E, 0xE31A6)];
 /// Ring length `c[-28]` and second buffer length `c[-19]` (VERIFIED, same source).
+///
+/// Check: `the_leslie_ring_words_are_the_image_words`.
 pub(super) const RING_LEN: u32 = 0x32A;
 pub(super) const SECOND_LEN: u32 = 0x40;
 
@@ -42,6 +46,8 @@ impl RingAdvance {
     /// shows the pointer at `0xE3200 + 4 (n mod 8)` in pass `n` (`0xE3200, 0xE3204, .. 0xE321C,
     /// 0xE3200`); the hardware clip contradicts it (`fx-leslie.md` s10), so the ARM probably
     /// changes `DM(0xC00DC)` at run time (not in the boot log).
+    ///
+    /// Check: `the_pass_routine_ring_matches_the_oracle_for_2000_calls`.
     pub const PASS_RESET8: Self = Self {
         stride: 4,
         period: 8,

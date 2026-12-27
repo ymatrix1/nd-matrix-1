@@ -7,7 +7,7 @@
 //! core 1 after the firmware's own output stage
 //! (`docs/research/synth-voice-output-stage.md`).
 //!
-//! * `VERIFIED` / `ASSUMED`: those of `crate::fw_route` (addresses from the image descriptors,
+//! * The provenance tags are those of `crate::fw_route` (addresses from the image descriptors,
 //!   pairing and timing assumed; `docs/research/lle-fx-routing.md`).
 //! * The routing is a pass hook, which the bus replays do not run, so a routed world supplies no
 //!   replay nodes and the matrix lists the replay rows as skipped.
@@ -17,6 +17,7 @@ use super::world::{fingerprint, Built, World};
 use crate::arm::ArmHost;
 use crate::engine::LleEngine;
 use crate::fw_route::plan::Link;
+use crate::fw_route::rate;
 
 /// Environment variable that turns the routing on (strict parse, like `NS4_LLE_BOOT_PORTS`).
 pub const FW_ROUTING_ENV: &str = "NS4_LLE_FW_ROUTING";
@@ -58,7 +59,10 @@ pub fn apply<A: ArmHost>(world: &dyn World, e: &mut LleEngine<A>) -> Result<(), 
             left_out.join(", ")
         );
     }
-    e.set_fw_routing(plan).map(drop)
+    // the golden pins keep the half rate unless the variable names the firmware's
+    let rate = std::env::var(rate::FX_FW_RATE_ENV).ok();
+    e.set_fw_routing_at(plan, rate::requested(rate.as_deref()))
+        .map(drop)
 }
 
 /// Keeps the links whose transmitter is among `names`; returns the transmitters left out.

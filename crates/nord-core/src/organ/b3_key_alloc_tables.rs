@@ -19,6 +19,7 @@ pub(super) const PERC_SEGMENTS: usize = 15;
 /// gain), OS v1.66, address - `0xC0000000`; the hashes are fingerprints of those bytes, found by
 /// content in v1.68 too (`b3_key_alloc_tests.rs`, golden run with that file). ASSUMED: other OS
 /// versions (a changed table is not found and the record path stays).
+/// Check: `the_arm_tables_are_found_in_both_os_versions`.
 const LOCATE: [(u32, usize, u64); 2] = [
     (
         0x2B_0EE8,
@@ -79,6 +80,21 @@ impl KeyAllocTables {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every table lies at its hinted offset (`+0x368` in v1.68). Needs the OS update file.
+    #[test]
+    fn the_tables_lie_at_their_hinted_offsets() {
+        let Some(code) = crate::organ::b3_bass_fw::real_bank0() else {
+            return;
+        };
+        let at = locate_tables(&code, &LOCATE).unwrap();
+        for ((hint, _, _), at) in LOCATE.iter().zip(at) {
+            assert!(
+                [0, 0x368].contains(&(at - *hint as usize)),
+                "{hint:x} {at:x}"
+            );
+        }
+    }
 
     #[test]
     fn the_tables_are_read_from_their_offsets_and_the_order_is_bounded() {

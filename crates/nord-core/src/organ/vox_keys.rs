@@ -4,7 +4,7 @@
 //! section 5 (captured Vox key-down flags and weight messages, 24 keys 21..108, table
 //! `docs/research/data/keydown-vox-flags.csv`). A key-down sets one flag per footage slot `s` at
 //! row `fold(key - 36 + SLOT_OFFSETS[s])` and sends `DM(0x95E46 + row) = sum of the level slots of
-//! the flagged slots`; there is no velocity (VERIFIED negative, `keydown-zones.md` section 4).
+//! the flagged slots`; there is no velocity (EMPIRICAL: ARM run, `keydown-zones.md` section 4).
 
 /// Semitone offset of each of the 20 footage slots (slot 2, the 8', lands on row `key - 24`).
 ///
@@ -19,6 +19,8 @@ pub(super) const SLOT_OFFSETS: [i32; 20] = [
 /// VERIFIED: the level slots read after boot (`keydown-zones.md` section 5, "Level slots in the
 /// default program"); the other 16 slots hold 0. The drawbar to slot mapping is
 /// [`DRAWBAR_SLOTS`].
+/// Checks: `the_default_slots_are_those_of_the_first_four_drawbars`,
+/// `tools/arm_vox_flags.py verify`.
 #[cfg(test)]
 pub(super) const DEFAULT_SLOTS: [usize; 4] = [0, 2, 5, 10];
 
@@ -27,6 +29,7 @@ pub(super) const DEFAULT_SLOTS: [usize; 4] = [0, 2, 5, 10];
 /// VERIFIED: the weight message of a key row with one flagged slot is `0x3E7D70A0` = 0.24749994
 /// (capture of model 1, 24 notes, at the positions of `keydown-organ-keys.csv`); two folded slots
 /// send `0x3EFD70A0` (twice).
+/// Checks: `tools/arm_zone_capture.py organ --models 1`, `tools/arm_vox_flags.py verify`.
 #[cfg(test)]
 pub(super) const SLOT_LEVEL: f32 = 2_076_180.0 / 8_388_608.0;
 
@@ -46,6 +49,7 @@ pub(super) const DRAWBAR_LEVEL_FIXED: [u32; 9] = [
 /// Level slots written by drawbar index 0..8 (`0xC0228E00` jump table, VERIFIED listing,
 /// `docs/research/organ-vox-start-state.md` section 4); index 7 writes none and index 8 is the
 /// tone word, not a level.
+/// Check: `tools/arm_vox_slots.py` (slots of the 9 jump table cases).
 pub(super) const DRAWBAR_SLOTS: [&[usize]; 9] = [
     &[0],
     &[2],
@@ -124,6 +128,8 @@ mod tests {
     #[test]
     fn the_8_foot_slot_lands_on_note_minus_24_and_levels_add_when_rows_fold() {
         let levels = default_levels();
+        let lit: Vec<usize> = (0..20).filter(|&s| levels[s] != 0.0).collect();
+        assert_eq!(lit, DEFAULT_SLOTS);
         assert_eq!(slot_row(60, 2), 36);
         let mut t = [0.0f32; ROWS];
         add_key(&mut t, 60, &levels); // rows 24, 36, 48, 60
@@ -175,5 +181,42 @@ mod tests {
         let mut u = [0.0f32; ROWS];
         add_key(&mut u, 60, &one);
         assert_eq!(u[84], 0.5);
+    }
+
+    #[test]
+    fn the_default_slots_are_those_of_the_first_four_drawbars() {
+        let slots: Vec<usize> = DRAWBAR_SLOTS[..4].concat();
+        assert_eq!(slots, DEFAULT_SLOTS);
+    }
+
+    /// The level table at `0xC0443AF4 + 0x278` and the jump table of the setter `0xC0228E00`
+    /// (each case stores `r2` to `[r0, #0xD18 + 8 slot]` until it leaves).
+    #[test]
+    fn the_levels_and_slot_groups_are_the_arm_code() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        for (v, &want) in DRAWBAR_LEVEL_FIXED.iter().enumerate() {
+            assert_eq!(code_word(&code, 0x44_3D6C + 4 * v), want, "value {v}");
+        }
+        for (i, &want) in DRAWBAR_SLOTS.iter().enumerate() {
+            let mut at = code_word(&code, 0x22_8E28 + 4 * i) as usize - 0xC000_0000;
+            let mut slots = Vec::new();
+            for _ in 0..40 {
+                let w = code_word(&code, at);
+                if w & 0xFFFF_F000 == 0xE580_2000 {
+                    let offset = (w & 0xFFF) as usize;
+                    if (0xD18..0xD18 + 8 * 20).contains(&offset) {
+                        slots.push((offset - 0xD18) / 8);
+                    }
+                }
+                // `b 0xC0224468` (the weight sender) or `pop` ends the case
+                let target = at as i64 + 8 + i64::from(((w << 8) as i32) >> 6);
+                if (w >> 24 == 0xEA && target == 0x22_4468) || w >> 16 == 0xE8BD {
+                    break;
+                }
+                at += 4;
+            }
+            assert_eq!(slots, want, "drawbar {i}");
+        }
     }
 }

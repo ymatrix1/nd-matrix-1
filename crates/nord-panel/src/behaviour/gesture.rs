@@ -15,7 +15,8 @@ use super::firmware;
 /// second". The Morph Assign buttons use [`HOLD_MS_MORPH`]; see `firmware::control_hold_ms`.
 pub const HOLD_MS: u32 = 500;
 /// Hold threshold of the Morph Assign buttons. VERIFIED: key ids 48, 49 and 81 hold 1000 ms in the
-/// firmware table (`firmware::MORPH_KEYS`, same source and check as [`HOLD_MS`]).
+/// firmware table (`firmware::MORPH_KEYS`), checked by
+/// `test_the_key_timing_values_are_the_firmware_init_routine`.
 pub const HOLD_MS_MORPH: u32 = 1000;
 /// Maximum gap between a release and the next press that counts as a double tap.
 /// ASSUMED: 300 ms is a common UI default. The firmware key object stores a double-press word 300

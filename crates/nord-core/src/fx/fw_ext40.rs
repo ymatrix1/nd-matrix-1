@@ -13,6 +13,9 @@
 //!   truncate). Same data flow, error against the 40-bit path measured in `tests_fw_rvb_golden.rs`.
 //!
 //! Allocation free, no state.
+//!
+//! Check: `flush_float_keeps_the_bits_of_the_word_flush`,
+//! `e40_port_reproduces_the_oracle_word_for_word`.
 
 /// A register-file number: operations, and the conversion to and from a 32-bit data word.
 pub trait Fp: Copy + Default + std::fmt::Debug + FpPair {
@@ -51,6 +54,9 @@ pub trait Fp: Copy + Default + std::fmt::Debug + FpPair {
 
 /// Smallest normal single: smaller results flush to zero (VERIFIED: oracle, 60 calls); the
 /// exponent test in `pack` is the same limit.
+///
+/// Check: `flush_float_keeps_the_bits_of_the_word_flush`,
+/// `e40_port_reproduces_the_oracle_word_for_word`.
 fn flush32(w: u32) -> u32 {
     if (w >> 23) & 0xFF == 0 {
         0

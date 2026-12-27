@@ -16,6 +16,7 @@ use super::{OrganLayer, ToneWheelSource};
 /// VERIFIED: the three vibrato depth words the ARM writes to `DM(0xE20E3)` for the Vox vibrato
 /// types, `0xE464 << 8`, `0x1782D << 8`, `0x240B7 << 8` as fractions of `2^31`: 0.70 %, 1.15 %,
 /// 1.76 % peak pitch deviation (`docs/research/organ-post-stage.md` section 3.1).
+/// Check: `the_vox_depth_words_are_literals_of_the_type_handler`.
 pub(super) const VOX_DEPTHS: [f32; 3] = [
     (0xE464u32 << 8) as f32 / 2_147_483_648.0,
     (0x1782Du32 << 8) as f32 / 2_147_483_648.0,
@@ -29,6 +30,7 @@ pub(super) const VOX_DEPTHS: [f32; 3] = [
 /// ASSUMED: C1..C3 use the same three depths. They only arise because the engine carries the six
 /// B3 types (the default takes the B3 type of the program; `--vox-vibrato-program on` takes the
 /// Vox type).
+/// Check of the depth words: `the_vox_depth_words_are_literals_of_the_type_handler`.
 pub(super) fn vox_depth(mode: ScannerMode) -> f32 {
     match mode {
         ScannerMode::Off => 0.0,
@@ -53,7 +55,7 @@ impl OrganLayer {
             .set_fine_cents(clamp_fine_tune(self.effective_fine_cents()));
         self.vox.set_tone(self.drawbars[8]);
         // a key drives the rows `fold(key - 36 + SLOT_OFFSETS[slot])` of the default footage
-        // slots with their level and no velocity (`vox_keys`, VERIFIED, keydown-zones.md s5)
+        // slots with their level and no velocity (`vox_keys`; EMPIRICAL for the velocity, keydown-zones.md s4)
         let shift = i32::from(self.octave_steps()) * 12;
         let levels = vox_keys::levels_from_drawbars(&self.drawbars);
         let mut targets =
@@ -97,6 +99,7 @@ mod tests {
         assert!((VOX_DEPTHS[1] - 0.01148).abs() < 1e-5);
         assert!((VOX_DEPTHS[2] - 0.01760).abs() < 1e-5);
         assert_eq!(vox_depth(ScannerMode::Off), 0.0);
+        assert_eq!(vox_depth(ScannerMode::V1), VOX_DEPTHS[0]);
         assert_eq!(vox_depth(ScannerMode::C2), VOX_DEPTHS[1]);
         assert_eq!(vox_depth(ScannerMode::V3), VOX_DEPTHS[2]);
     }
@@ -254,31 +257,32 @@ mod tests {
         10.0 * ms.log10()
     }
 
-    /// VERIFIED (run): the real firmware lane of PNO core 1. Scenario: `lle_golden --dir <dir>
-    /// --scenario pno-key --ticks 12000 --wav <out>` with no `NS4_LLE_*` route variable, the
-    /// Vintage Vox J3 EEPROM (`tools/make_program_eeprom.py`), real ARM and SHARC images; the
-    /// golden plays note 60 velocity 100, on at tick 1500, off at 7500 (24,000 ticks = 1 s), first
-    /// sound at 0.0625 s. File `pno-key_12000_pno1.wav` (43,402 Hz, L = R), RMS over 0.0875 to
-    /// 0.2375 s after the first sound (0.15 to 0.3 s of the file): -33.45 dBFS; the same file read
-    /// over 0.0 to 0.5 s (silent pre-roll and release included) is -36.60 dBFS, peak -24.25 dBFS
-    /// (`docs/research/organ-vox-level.md` s2). The lane is not committed (derived, local run).
-    const LLE_LANE_RMS_DB: f64 = -33.45;
+    /// VERIFIED (run): the real firmware lane of PNO core 1. `lle_golden --dir <dir> --scenario
+    /// pno-key --ticks 12000 --wav <out>`, `<dir>/arm/eeprom-organ.bin` the Vintage Vox J3
+    /// EEPROM (`tools/make_program_eeprom.py`), real ARM and SHARC images; note 60 velocity 100.
+    /// File `pno-key_12000_pno1.wav` (43,402 Hz, L = R), RMS over 0.0875 to 0.2375 s after the
+    /// first sound: -29.34 dBFS (2026-12-26). This run keeps no boot port words, so the swell
+    /// word of the lane is 1.0 (`lle_engine_run --probe pno1:0x95fd1:1` without
+    /// `--keep-boot-ports`). The lane is not committed (derived, local run).
+    const LLE_LANE_RMS_DB: f64 = -29.34;
 
     #[test]
-    fn the_vox_bank_times_the_arm_chain_words_and_boot_swell_is_the_real_firmware_lane() {
+    fn the_vox_bank_times_the_arm_chain_words_is_the_real_firmware_lane() {
         // the LLE lane is the chord of the image start phases
         if super::super::vox_data::real_data().is_none() {
             return;
         }
-        // lane = bank * swell word (0.6199, pedal 100) * 1.6 * 1.3; `Legacy` is the bank times
-        // the baked swell word, so the lane is `Legacy` plus the two chain words
+        // lane = bank * 1.6 * 1.3; `Legacy` is the bank times the baked swell word, so the
+        // lane is `Legacy` plus the two chain words less that word. The word cancels here:
+        // `swell_word_is_the_boot_word_at_the_default_pedal` pins it, not this test.
         let words_db = 20.0
             * f64::from(
                 crate::organ::output_level::ORGAN_CHAIN_GAIN_WORD
                     * crate::organ::output_level::ORGAN_SECOND_GAIN_WORD,
             )
             .log10();
-        let native = held_rms_db(crate::organ::OutputLevel::Legacy) + words_db;
+        let swell_db = 20.0 * f64::from(super::super::vox_source::OUTPUT_LEVEL).log10();
+        let native = held_rms_db(crate::organ::OutputLevel::Legacy) + words_db - swell_db;
         assert!(
             (native - LLE_LANE_RMS_DB).abs() < 0.05,
             "{native} vs {LLE_LANE_RMS_DB}"
@@ -297,7 +301,7 @@ mod tests {
             o.note_on_with_gain(60, gain);
             (0..12_000).map(|_| o.render_frame()[0]).collect::<Vec<_>>()
         };
-        // VERIFIED (keydown-zones.md s4): the Vox key-down carries no velocity
+        // EMPIRICAL (ARM run, keydown-zones.md s4): the Vox key-down carries no velocity
         assert_eq!(render(0.3), render(1.0));
     }
 
@@ -366,5 +370,20 @@ mod tests {
         }
         println!("held RMS gap max {rms:.3} dB, peak gap {low:.2} to {high:.2} dB");
         assert!(rms < 0.35, "{rms}");
+    }
+
+    /// The three literals the handler of edit `0x169` loads for the Vox types 0, 1, 2
+    /// (`0xC0120BDC`, `0xC0121520`, `0xC01214F0`); the ARM writes them `<< 8`.
+    #[test]
+    fn the_vibrato_depths_are_the_arm_literals() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        for (at, want) in [0x12_0F90, 0x12_0FEC, 0x12_0FE4]
+            .into_iter()
+            .zip(VOX_DEPTHS)
+        {
+            let got = (code_word(&code, at) << 8) as f32 / 2_147_483_648.0;
+            assert_eq!(got.to_bits(), want.to_bits(), "literal {at:#x}");
+        }
     }
 }

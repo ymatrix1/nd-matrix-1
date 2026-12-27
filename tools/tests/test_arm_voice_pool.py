@@ -39,3 +39,10 @@ def test_every_pedal_event_has_a_midi_controller():
         assert any(e[0] in vm.PEDAL_CC for e in sequence), name
         for event in sequence:
             assert len(vm.midi(event)) == 3, name
+
+
+def test_the_voice_count_and_the_rust_constant_are_read():
+    word = vm.KeyWord(voice=3, status=0x2B, note=36, velocity=0x5A, code=0)
+    result = [(("on", 36, 90), [("PNO2", word)]), (("on", 37, 90), [("ORG1", word)])]
+    assert vp.voices_taken(result + result) == 2
+    assert vp.rust_pool_size(vp.RUST_POOL.read_text(encoding="utf-8")) == 48

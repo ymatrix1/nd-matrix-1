@@ -8,6 +8,9 @@
 //! AV, AC and AS. With ALUSAT set an overflowing add, subtract, `ABS`, negate, increment or
 //! decrement saturates to the largest or smallest value. `(x+y)/2` rounds half to even and its AC
 //! is the carry of `x + y + 1` when the tie rounded up, of `x + y` otherwise.
+//!
+//! Checks: `model_matches_every_measured_fixed_point_row`,
+//! `model_matches_the_simulator_on_every_census_regression_case`.
 use super::Core;
 
 pub(in crate::core) const STKY_AOS: u32 = 1 << 2;
@@ -20,6 +23,7 @@ impl Core {
         let f = &mut self.flags;
         (f.az, f.an, f.av, f.ac, f.as_) = (r == 0, (r as i32) < 0, av, ac, as_);
         // VERIFIED (census diff, 11 cases): a fixed-point ALU operation clears AI
+        // (`model_matches_the_simulator_on_every_census_regression_case`)
         f.ai = false;
         if av {
             self.note_arith_exception(false, STKY_AOS);
@@ -51,7 +55,9 @@ impl Core {
 
     /// Shifts the result of a compare into CACC (ASTAT bits 24..31, newest at bit 31).
     /// VERIFIED (simulator, 9 212 compare/other-op transitions): COMP and COMPU, fixed or float,
-    /// shift in `Rx > Ry` (1 for a NaN operand); no other operation changes CACC.
+    /// shift in `Rx > Ry` (1 for a NaN operand); no other operation changes CACC. Checks:
+    /// `model_matches_every_measured_fixed_point_row`, NaN operand:
+    /// `model_matches_the_simulator_on_every_census_regression_case`.
     pub(super) fn shift_cacc(&mut self, greater: bool) {
         let extra = &mut self.sys.astat_extra[0];
         let cacc = (*extra >> 24 >> 1) | u32::from(greater) << 7;
@@ -87,6 +93,7 @@ impl Core {
                 let f = &mut self.flags;
                 (f.az, f.an, f.av, f.ac, f.as_) = (rx == ry, less, false, false, false);
                 f.ai = false; // VERIFIED (census diff, 67 cases): a fixed compare clears AI
+                              // (`model_matches_the_simulator_on_every_census_regression_case`)
             }
             0x21 => self.fixed_plain(n, rx),
             0x22 => self.fixed_sub(n, 0, rx, 1),

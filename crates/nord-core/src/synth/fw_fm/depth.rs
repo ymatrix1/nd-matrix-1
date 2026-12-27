@@ -1,9 +1,11 @@
 //! The modulation depth `x = DM(I2-5)` of the firmware FM stage: the Osc Ctrl spread word `s5`.
 //!
 //! Knob and LFO follow [`crate::synth::fw_osc_ctrl`] (`docs/research/synth-osc-ctrl-law.md`; the
-//! stage reads `DM(-5, I2)`). VERIFIED (LLE `pno2:0xC1F91`, `docs/research/fm-wave-lle-compare.md`
-//! s3) on top of it: a negative Osc Env Amount reads inverted, `|amount| * (1 - level)`, and with
-//! Osc Env velocity the whole envelope term is scaled by the key byte factor.
+//! stage reads `DM(-5, I2)`). VERIFIED (oracle readings of `tools/synth_osc_ctrl_law.py`, test
+//! `negative_amount_and_velocity_equal_the_oracle_readings`) on top of it: a negative Osc Env
+//! Amount reads inverted, `|amount| * (1 - level)`, and with Osc Env velocity the whole envelope
+//! term is scaled by the key byte factor. The LLE readings of `pno2:0xC1F91`
+//! (`docs/research/fm-wave-lle-compare.md` s3) are recorded numbers, not re-run.
 
 use crate::synth::fw_osc_ctrl::{ctrl_words, env_term};
 use crate::synth::fw_velocity::{filter_factor, key_byte};
@@ -138,5 +140,33 @@ mod tests {
     fn the_engine_plays_unison_in_stereo() {
         assert!(layer(0.5, 0).iter().all(|f| f[0] == f[1]));
         assert!(layer(0.5, 2).iter().any(|f| (f[0] - f[1]).abs() > 1e-4));
+    }
+    /// Envelope readings of `tools/synth_osc_ctrl_law.py` (oracle, level 0.01136): a negative
+    /// amount reads `|a| (1 - L)`; key byte 127 leaves it, a lower byte scales it by `G / 128`
+    /// (the oracle reading at byte 64 is 0.24716, scaled here to byte 63 which a key can send).
+    #[test]
+    fn negative_amount_and_velocity_equal_the_oracle_readings() {
+        let at = |g: u8| {
+            (1..=127u8)
+                .map(|v| f32::from(v) / 127.0)
+                .find(|v| key_byte(*v) == g)
+                .expect("key byte")
+        };
+        for (velocity, want) in [
+            (None, 0.494_31),
+            (Some(at(63)), 0.247_16 * 63.0 / 64.0),
+            (Some(at(127)), 0.494_32),
+        ] {
+            let got = Depth {
+                knob: 0.0,
+                lfo_amount: 0.0,
+                lfo_val: 0.0,
+                env_amount: -0.5,
+                env_level: 0.011_36,
+                velocity,
+            }
+            .value();
+            assert!((got - want).abs() < 2e-5, "{velocity:?}: {got} {want}");
+        }
     }
 }

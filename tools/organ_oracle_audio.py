@@ -264,6 +264,10 @@ def cmd_render(a: argparse.Namespace) -> int:
     return 0
 
 
+# Ramp check of `verify`: a pre-update model is 4.7e-2 off here, the post-update one 1.6e-6.
+RAMP_FRAMES, RAMP_TOLERANCE = 64, 1e-4
+
+
 def cmd_verify(a: argparse.Namespace) -> int:
     """Oracle against the Python model for the exact and the detuned bank."""
     notes = [int(n) for n in a.notes.split(",")]
@@ -281,6 +285,11 @@ def cmd_verify(a: argparse.Namespace) -> int:
             f"max abs err {err.max():.2e}, rel rms {rel:.2e}"
         )
         status |= int(rel > 1e-3)
+        # the gain ramp of the first frames: the output uses the post-update smoother states
+        ramp = min(RAMP_FRAMES, len(mdl))
+        rel = np.sqrt((err[:ramp] ** 2).mean() / (mdl[:ramp] ** 2).mean())
+        print(f"detuned={detuned}: ramp of {ramp} frames, rel rms {rel:.2e}")
+        status |= int(rel > RAMP_TOLERANCE)
     return status
 
 

@@ -18,6 +18,8 @@
 
 use super::biquad::FW_BUTTERWORTH_FS4_WORDS;
 use super::fw_ext40::Fp;
+#[cfg(target_arch = "x86_64")]
+use super::fw_rvb_core::wide_available;
 
 const STAGES: usize = 3;
 /// `[s1, s2]` per stage and channel.
@@ -36,6 +38,8 @@ pub struct Wrap<F: Fp> {
 pub type FwRvbWrap = Wrap<f32>;
 
 /// ASSUMED naming only; VERIFIED words: PM `0x9437A` and `0x9437F` hold the same coefficients.
+///
+/// Check: `e40_wrapper_matches_the_wrapper_golden_words`.
 fn coef<F: Fp>() -> [F; 5] {
     FW_BUTTERWORTH_FS4_WORDS.map(F::from_word)
 }
@@ -46,6 +50,22 @@ fn coef<F: Fp>() -> [F; 5] {
 /// `y = b0 x + s1`, `s1 = (b1 x + s2) - a1 y`, `s2 = b2 x - a2 y`; outputs and the final states are
 /// stored (truncated) once per block.
 fn cascade<F: Fp>(c: &[F; 5], st: &mut Cascade<F>, x: &mut [[F; 2]; 4]) {
+    #[cfg(target_arch = "x86_64")]
+    if wide_available() {
+        // SAFETY: the CPU reports every feature `cascade_wide` is compiled for.
+        return unsafe { cascade_wide(c, st, x) };
+    }
+    cascade_portable(c, st, x);
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,bmi1,bmi2,lzcnt")]
+unsafe fn cascade_wide<F: Fp>(c: &[F; 5], st: &mut Cascade<F>, x: &mut [[F; 2]; 4]) {
+    cascade_portable(c, st, x);
+}
+
+#[inline(always)]
+fn cascade_portable<F: Fp>(c: &[F; 5], st: &mut Cascade<F>, x: &mut [[F; 2]; 4]) {
     let [b0, b1, b2, a1, a2] = c.map(|w| [w; 2]);
     for stage in st.iter_mut() {
         // The two channels advance together, as the two processing elements of the DSP do.
@@ -74,6 +94,12 @@ fn mix_frame<F: Fp>(x: Frame, g: f32, w: Frame) -> Frame {
     let (x, w) = (to_f::<F>(x), to_f::<F>(w));
     let g = F::from_f32(g);
     [0, 1].map(|i| x[i].mul(g).add(w[i]).to_f32())
+}
+
+/// [`mix2`] on the register format `F`.
+pub fn mix2_as<F: Fp>(frames: &mut [Frame; 2], gain: f32, wet: (Frame, Frame)) {
+    frames[0] = mix_frame::<F>(frames[0], gain, wet.0);
+    frames[1] = mix_frame::<F>(frames[1], gain, wet.1);
 }
 
 /// `0x12435C`: two frames, `wet` is the core's `(R12, R14)`.
@@ -192,5 +218,29 @@ mod tests {
         let s = w.state_words();
         assert_eq!(&s[0..4], &[1.0, 3.0, 2.0, 4.0]);
         assert_eq!(&s[20..24], &[5.0, 7.0, 6.0, 8.0]);
+    }
+
+    #[test]
+    fn the_portable_cascade_gives_the_dispatched_bits() {
+        use crate::fx::fw_ext40::E40;
+        let c = [0.29f32, 0.57, 0.28, -0.11, 0.17].map(E40::from_f32);
+        let mut wide = Cascade::<E40>::default();
+        let mut portable = Cascade::<E40>::default();
+        let mut seed = 0x0BAD_5EEDu32;
+        for block in 0..4_000 {
+            let mut x: [[E40; 2]; 4] = std::array::from_fn(|_| {
+                [0, 1].map(|_| {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 17;
+                    seed ^= seed << 5;
+                    E40::from_f32((seed as i32 as f32) * 2e-10)
+                })
+            });
+            let mut y = x;
+            cascade(&c, &mut wide, &mut x);
+            cascade_portable(&c, &mut portable, &mut y);
+            assert_eq!(x, y, "block {block}");
+        }
+        assert_eq!(wide, portable);
     }
 }

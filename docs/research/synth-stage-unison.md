@@ -89,6 +89,8 @@ Checked 2026-12-24, OS v1.66, LLE. One program per wave (`Smooth Lead` edited as
 
 The probe of `DM(0xB2EF9)` on a booted LLE reads 3 and `DM(0xB2EFA)` 4 before the first note (the same words on the PNO core 2 image read 5 and 6).
 
+Re-run 2026-12-26: the three voice DSPs differ. Before the first note the booted LLE reads 5 and 6 on `pno2` (image words; `--wwatch` shows the noise stage storing there), 3 and 4 on `org2`, 1 and 2 on `org1`. The engine starts every slot from 3 / 4.
+
 SUPER 2..4 stayed apart here (1.2 dB, 3 dB wider at Unison 3); closed below, "SUPER 2..4 inputs".
 
 ### SUPER 2..4 whole-stage check

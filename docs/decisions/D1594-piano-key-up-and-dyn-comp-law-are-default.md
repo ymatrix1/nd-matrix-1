@@ -1,7 +1,7 @@
 ### D1594. The firmware key-up level and Dyn Comp law are the piano default
 
-- **Status:** proposed 2026-12-26 (decided when pull request 1594 is merged).
-- **Decided by:** the owner, 2026-12-25, as relayed by the coordinating session: "pode ir dando flip no q for validado contra firmware" (go ahead and flip what is validated against the firmware). The merge of pull request 1594 applies it.
+- **Status:** proposed 2026-12-26 (decided when pull request 1594 is merged). The key-up half is replaced by [D1760](D1760-piano-key-up-level-is-opt-in-again.md).
+- **Decided by:** the owner, 2026-12-25, as relayed by the coordinating session: "you can go on flipping what is validated against firmware" (translated from Portuguese). The merge of pull request 1594 applies it.
 - **Context:** Row 4 of the audio list: the piano tail was more than 10 dB from the LLE on most piano-only programs, and Dyn Comp played an invented power law and compressor ([piano-release-flips](../research/piano-release-flips.md)).
 - **Decision:** Make `--piano-keyup-fw` and the Dyn Comp law default, with `--legacy-piano-keyup` and `--legacy-piano-dyn-comp-law` (both in `--legacy-all`). Under the law the key-up takes the ARM's Dyn Comp term. What is not verified keeps the engine behaviour: sounds without a key-up record (level and decay), libraries older than version 6 and harpsichords without their `X >> 2` shift (Dyn Comp).
 - **Why:** The words match the ARM, and against the LLE the tail over 10 dB goes from 59 to 5 of 79 programs.

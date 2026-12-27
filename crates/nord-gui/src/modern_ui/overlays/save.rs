@@ -1,6 +1,9 @@
 //! In-window Save / Create Preset modal overlay.
 
 use super::paint_backdrop;
+use crate::audio::AudioHandle;
+use crate::library::BackupLibraryState;
+use crate::modern_ui::program_store;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::{self, ACCENT_PIANO, TEXT_MUTED};
 use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, modern_select};
@@ -11,9 +14,12 @@ pub fn render_save_modal(
     ctx: &egui::Context,
     state: &mut Stage4PanelState,
     modern: &mut ModernUiState,
+    audio: &AudioHandle,
+    library: &BackupLibraryState,
 ) {
     // Runs every frame, open or not, before the footer toast is painted.
     super::show_program_message(state, modern, ctx.input(|i| i.time));
+    program_store::poll(modern, ctx.input(|i| i.time));
     if !modern.save_modal_open {
         return;
     }
@@ -183,6 +189,7 @@ pub fn render_save_modal(
                                     state.prog_title = name;
                                     modern.browser_selected = Some(target_id.clone());
                                     modern.show_toast(format!("Updated preset {target_id}"), now);
+                                    program_store::request(modern, &target_id, state, audio, library);
                                     open = false;
                                 }
                             } else if let Some(name) = modern.update_user_preset_metadata(&target_id)
@@ -217,6 +224,7 @@ pub fn render_save_modal(
                             state.prog_id = id.clone();
                             state.prog_title = modern.user_presets[0].name.clone();
                             modern.show_toast(format!("Saved new preset {id}"), now);
+                            program_store::request(modern, &id, state, audio, library);
                             open = false;
                         }
                     } else if gradient_primary_button(ui, "Save as New Preset", 136.0, 26.0)
@@ -230,6 +238,7 @@ pub fn render_save_modal(
                         state.prog_id = id.clone();
                         state.prog_title = modern.user_presets[0].name.clone();
                         modern.show_toast(format!("Saved new preset {id}"), now);
+                        program_store::request(modern, &id, state, audio, library);
                         open = false;
                     }
                 });
@@ -249,12 +258,14 @@ mod tests {
         let mut state = Stage4PanelState::default();
         let mut modern = ModernUiState::new(true);
         modern.save_modal_open = true;
+        let (audio, _rx) = AudioHandle::new();
+        let library = BackupLibraryState::new();
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            render_save_modal(ctx, &mut state, &mut modern);
+            render_save_modal(ctx, &mut state, &mut modern, &audio, &library);
         });
         modern.save_target_id = Some("U:01".to_string());
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            render_save_modal(ctx, &mut state, &mut modern);
+            render_save_modal(ctx, &mut state, &mut modern, &audio, &library);
         });
     }
 }

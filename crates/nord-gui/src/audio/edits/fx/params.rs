@@ -50,7 +50,7 @@ impl FxFloat {
     /// Clamped write into `fx`.
     ///
     /// ASSUMED: LFO rate ranges follow the plugin (`fx_selectors.rs`: 0.1..20 Hz Mod 1, 0.1..10 Hz Mod 2); Mod 1 Ring Mod is a 20 Hz..2 kHz carrier (`fx::mod1_rate`);
-    /// EQ +-15 dB (manual p.51, `fx/amp_eq.rs`) and Mid 200..8000 Hz follow `fx_params.rs` / `fx_extra_params.rs` (VERIFIED there);
+    /// EQ +-15 dB (manual p.51, `fx/amp_eq.rs`) and Mid 200..8000 Hz follow `fx_params.rs` / `fx_extra_params.rs` (provenance there);
     /// delay feedback uses the engine's own `0..0.95` stability bound.
     pub(super) fn set(self, fx: &mut LayerFxChain, v: f32) {
         match self {

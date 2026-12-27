@@ -22,7 +22,8 @@ from dataclasses import dataclass, field
 
 # F = 43402.34375 Hz is the audio frame rate of `docs/research/dsp-frame-rate.md`; only the identity
 # F = 1,388,875 / 32 (exact) is arithmetic here, the value of F keeps that note's tag. Passes/s =
-# F / 2 (two frames per pass), ticks/s = 24,000 (D130).
+# F / 2 (two frames per pass), ticks/s = 24,000 (D130). Tags of the inputs: see `PASS_NUM` in
+# `crates/nord-lle/src/clock.rs`.
 PASS_NUM, PASS_DEN = 1_388_875, 1_536_000
 
 

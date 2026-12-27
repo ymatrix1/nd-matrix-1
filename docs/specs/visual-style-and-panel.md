@@ -116,7 +116,7 @@ Ground truth: frames of `NEW NORD STAGE 4 - PROGRAMAS PRESETS DEMO (PART A)` (St
 
 | Rule | Evidence | Tag |
 |---|---|---|
-| The Organ ladders, percussion LEDs, model, vibrato ON and KB ZONE LEDs show the **focused layer**; with both layers on a load focuses B, with only A on it focuses A | A:14, A:24, A:34 show the stored layer B values; A:77 (A only) shows A | VERIFIED (4 programs); the firmware stores the focus (`engine-routing.md`: `B3 Chords n Solo` focus 1), its bits are not decoded: Open |
+| The Organ ladders, percussion LEDs, model, vibrato ON and KB ZONE LEDs show the **focused layer**. The program stores the focus of each section and Layer Scene; a stored layer that is off gives the lowest layer that is on ([cbin-and-presets](cbin-and-presets.md) 4.1, `modern_ui/program_mirror.rs`) | A:14, A:24, A:34 show layer B, A:38 Synth shows A; 30 firmware recalls ([layer-focus](../research/layer-focus.md)) | VERIFIED (scene II view: disassembly) |
 | Drawbar ladder `n` = `n` LEDs lit from the top (`1..n`), `0` = none, `8` = all | A:14 layer B `8 8 8 6 3 3 1 5 0` counted on the frame at 3:56 | VERIFIED |
 | The 9 sliders are physical: a program load never moves them (all caps sit at value 8 in every frame); a slider edit in Preset mode writes the focused layer's preset | every frame of the video | VERIFIED |
 | Percussion ON / SOFT / FAST / THIRD are stored **per layer** (the engine plays both sets) | A:14: layer B `on, 3rd` lit, layer A stores `off, soft, fast, 3rd` | VERIFIED |
@@ -125,7 +125,7 @@ Ground truth: frames of `NEW NORD STAGE 4 - PROGRAMAS PRESETS DEMO (PART A)` (St
 | STRING RES / PED NOISE / SOFT REL LEDs only on Grand and Upright | A:13 lit; A:22 (Electric) dark although the flags are stored on | VERIFIED for Electric, ASSUMED for the rest |
 | Rotary: speed, stop, drive, ORGAN routing follow the program | decoded; the video user switches speed live, not compared | ASSUMED |
 
-Open (not matched yet): Piano TIMBRE of `Felt Upright` shows SOFT while the stored `kEq` is 0 (`Off`); UNISON / DYN COMP LEDs of A:13 show lit points that the stored 0 does not explain; SUSTPED / PSTICK LEDs per layer (A:38, A:13) are not decoded; the stored organ focus bits; Piano and Synth focus rules (A:38 Synth focuses A with A and B on, so "highest layer" is Organ only).
+Open (not matched yet): Piano TIMBRE of `Felt Upright` shows SOFT while the stored `kEq` is 0 (`Off`); UNISON / DYN COMP LEDs of A:13 show lit points that the stored 0 does not explain; SUSTPED / PSTICK LEDs per layer (A:38, A:13) are not shown as on the hardware.
 
 ### 4.3 Dual-Column Triangle Matrix Selector (`TriangleSelectorWidget`)
 - Used in `ORGAN MODEL` (`FARF / VOX / B3` vs `PIPE1 / PIPE2 / B3 BASS`), `VIB/CHORUS` (`C2 V3 C3 / V2 C1 V1`), and `PIANO SELECT` (`ELECTRIC / UPRIGHT / GRAND` vs `CLAV / DIGITAL / MISC`).
@@ -153,26 +153,9 @@ Open (not matched yet): Piano TIMBRE of `Felt Upright` shows SOFT while the stor
 | Mod 1 / Mod 2 amount, reverb amount | `0.0` to `10.0`, cut to one decimal | VERIFIED formatter `0xC00D9CA4` truncates; EMPIRICAL that these knobs use it ([forum-three-programs-hardware-vs-models](../research/forum-three-programs-hardware-vs-models.md) s4) |
 | EQ low / mid / high | `-15.0dB` to `+15.0dB`, cut to one decimal from the low end (`-3.75` reads `-3.8`) | same; range [fx-eq-words](../research/fx-eq-words.md) |
 
-#### Parameter hint line (`ns4-wxly`)
+#### Parameter hint line (`ns4-wxly`, not implemented)
 
-While a knob moves, both OLEDs show `<label> <value>` (`LFO Rate 0.08 Hz`, `LFO Amount 7.1`, `Filter Frequency 1.2 kHz`) for 1.5 s after the last movement (hold time `ASSUMED`, no timing measured).
-
-| Display | Where the hint goes | Source |
-|---|---|---|
-| Synth OLED | replaces the page title in the header row (right-hand layer letter stays) | LFO course video 0:27-0:45 (EMPIRICAL) |
-| Program OLED | replaces the rows below the separator on the home screen; menus, STORE, LIST and split screens keep their text | manual p.42 (VERIFIED) |
-
-Data: `panel/param_hint/table.rs` maps an inventory control id to label and value formatter (`fmt.rs`); every `widgets::knob` drag records `(id, position)` in the egui context (`param_hint::touch`), owners with a non-linear value (Master Clock divisions, stored layer value, per-type mod rate) refine it with `touch_value`. The LFO DEST button taps raise `LFO Destination <Filter|Osc Pitch|OscCtrl|Off>`.
-
-| Item | Status |
-|---|---|
-| Labels `Oscillator Ctrl`, `Oscillator Env Amount`, `Filter Frequency`, `Filter Resonance`, `Filter Env Amount`, `LFO Destination`, `LFO Rate`, `LFO Amount`, `Glide Rate`, `Arpeggiator Rate`, `Arpeggiator Range`, `Filter`, `Osc Pitch`, `OscCtrl` | VERIFIED in the firmware pool, `tools/tests/test_ns4_oled_strings.py::test_param_hint_labels_are_in_the_firmware` |
-| Effects and Master labels (`Amp Bass`, `Delay Feedback`, `Master Level`, ...), `Off` | ASSUMED: not firmware strings; built from the panel silkscreen |
-| Hz precision (2 decimals below 1 Hz, 1 below 10 Hz, 0 above) | EMPIRICAL: LFO clip overlay readings, [dsoundman-synth-lfo](../research/dsoundman-synth-lfo.md) section 2 |
-| `dB` with one decimal, `bpm` integer | VERIFIED unit strings (`%.1f dB`, `%d bpm`, `0x2CA110..`) |
-| Panel-unit scale `0..10` (osc ctrl, resonance, LFO amount), `-10..10` (env amounts) | EMPIRICAL for LFO amount (`7.1`, one reading); ASSUMED for the others |
-| Knob laws (log or linear sweeps and their ranges) | ASSUMED, as in `ui_state/synth/pots.rs` |
-| Open | The hardware LFO RATE table (`LFO_RATE_HZ_TABLE`, 128 steps) is not used for the hint: it shows the emulator's own rate (log 0.05..40 Hz); moving the knob law to the table is a separate change |
+The hardware shows `<label> <value>` on an OLED while a knob moves (LFO course video 0:27-0:45, manual p.42). No build of the app draws this line: the code for it (`panel/param_hint/`) was left undeclared when the classic panel was removed, was never compiled, and has been deleted. The Modern UI prints knob values on its own widgets (`modern_ui/widgets.rs`), formatted as in the table above.
 
 #### 4.5.1 Firmware messages and toasts (`bay_program/fw_messages.rs`, bean `ns4-0u5u`)
 
@@ -200,7 +183,7 @@ Mechanism: `ProgramUi::set_message` / `show(FwMessage)` store `(text, end_ms)` a
 | Item | This spec says | Manual / evidence | Status |
 |---|---|---|---|
 | Morph target display (§4.4) | Amber glowing arc around the knob | Manual p.11: green Morph LEDs at the bottom-left of the knob show morph assignment | Spec wrong; renderer to follow the manual (B8, [D15](../decisions/D015-hybrid-blender-baked-sprite-egui-painter-25d-rendering.md)) |
-| Fader LED ladder (§4.1) | 11 segments | Manual text does not state the LED count (p.18, 23, 27 only say "LED graph"); the drawbar ladders are 8 LEDs (p.21) | `ASSUMED`; needs a panel-photo count ([control inventory](control-inventory.md)) |
+| Fader LED ladder (§4.1) | 11 segments | Manual text does not state the LED count (p.18, 23, 27 only say "LED graph"); the drawbar ladders are 8 LEDs (p.21) | Spec wrong: 12 segments on the public HA88 render (`EMPIRICAL`, [control inventory](control-inventory.md) 5.1). §4.1 still says 11 |
 | Split-point LEDs (§3, keybed) | 3 red LEDs | Manual p.15: green LEDs above the keyboard, plus L/M/H LEDs above the SPLIT ON/SET button | Spec wrong; inventory records both (`keybed.split_leds`, `split.leds`) |
 
 ---

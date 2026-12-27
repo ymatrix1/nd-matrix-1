@@ -211,7 +211,8 @@ impl FwStageState {
                 self.noise = noise_step(self.noise);
                 noise_sample(self.noise)
             }
-            // VERIFIED: the word is `s5 = knob / 127` (`docs/research/synth-shape-saw.md` s3).
+            // VERIFIED: the word is `s5 = knob / 127` (`tools/synth_shape_knob.py`, 128 knobs on the
+            // ORG oracle, `docs/research/synth-shape-saw.md` s3).
             FwStage::ShapeSaw => shape_saw(t, dt, i_sy, ctrl),
             // ASSUMED: shape word = Osc Ctrl scaled to the idle 0.5 at 0.5 (the knob scale is open).
             FwStage::ShapeSquare => square_wave(t, dt, i_sy, ctrl),
@@ -407,5 +408,20 @@ mod tests {
         m.sample(FwStage::Multi, 0.0, 0.01, 220.0, 0.0);
         assert!((m.phases[1] - 2.0 * m.phases[0]).abs() < 1e-7);
         assert!((m.phases[2] - 0.5 * m.phases[0]).abs() < 1e-7);
+    }
+
+    #[test]
+    fn the_shape_saw_word_is_the_osc_ctrl_value() {
+        // `s5 = knob / 127` (`tools/synth_shape_knob.py`), and `ctrl` is `knob / 127`: the stage
+        // takes it unscaled.
+        for knob in [0u8, 20, 64, 100, 127] {
+            let ctrl = f32::from(knob) / 127.0;
+            for k in 0..64 {
+                let (t, dt, hz) = (k as f32 / 64.0, 0.005, 220.0);
+                let got = FwStageState::default().sample(FwStage::ShapeSaw, t, dt, hz, ctrl);
+                let want = shape_saw(t, dt, hz / SY_FRAME_RATE_HZ, ctrl);
+                assert_eq!(got.to_bits(), want.to_bits(), "knob {knob}, {t}");
+            }
+        }
     }
 }

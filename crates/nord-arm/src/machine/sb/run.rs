@@ -233,6 +233,7 @@ pub fn run_sb_full(
         }
         m.bus.pc = pc;
         m.stats.plain_steps += 1;
+        m.stats.thumb_steps += u64::from(m.cpu.thumb);
         let stepped = m.cpu.step(&mut m.bus);
         drain_stale(m, sb);
         if let Err(f) = stepped {

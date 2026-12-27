@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-11-23T21:40:00Z
+updated_at: 2026-12-27T01:30:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-lle5
@@ -20,7 +20,7 @@ A musician can play the LLE engine live from a MIDI keyboard and the ND Matrix 1
 ## Acceptance Criteria
 - [x] Inject live MIDI (note on/off, velocity, channel aftertouch, CC, pitch bend, program change) into ARM0 input queues with lock-free ring buffers (live worker, `lle_bridge/live.rs`; feature `lle`)
 - [ ] Map ND Matrix 1 panel knob/button/drawbar edits to ARM0 panel input events (only the 20 host parameters that are pots are forwarded, `lle_bridge/controls.rs`; buttons are not)
-- [ ] Populate the ARM0 program store from the user's `.ns4b` backup (`ns4-pyqg`)
+- [x] Populate the ARM0 program store from the user's `.ns4b` backup (`ns4-pyqg`) (live backend, `lle_bridge/live_store.rs`; needs a locally built template `arm/eeprom.bin`; program names checked on v1.66, parameters and sound not)
 - [ ] (neutral half and plugin read side done: `TelemetrySnapshot` seqlock channel, `LleTelemetry`, `LleBridge::poll_telemetry`; editor drawing and real data blocked on `ns4-lle5`) Stream real firmware OLED framebuffers (`ns4-2gdc`) and LED states back to the GUI via lock-free telemetry
 - [x] Unit tests for MIDI/panel event translation and telemetry snapshots (neutral layer: `crates/nord-core/src/lle_io/`, `tests/no_alloc_lle_io.rs`)
 - [x] Plugin bridge behind an opt-in switch (off by default; `NS4_ENGINE=lle` or saved `engine = "lle"`), deterministic loopback fake backend, tests for order and sample offsets, overflow counting, zero allocation in `process()`, and byte-identical audio with the bridge off (`crates/nord-plugin/src/lle_bridge/`, `crates/nord-plugin/tests/lle_bridge.rs`)
@@ -50,3 +50,10 @@ Default backend switch (`ns4-lle7`).
 - Measured 28x slower than real time through the plugin path ([lle-live-backend](../docs/research/lle-live-backend.md)); no audible check, no DAW run.
 - Left: boxes 2 (buttons), 3 (`.ns4b` program store) and 4 (editor drawing, LEDs).
 
+
+## 2026-12-27: program store in the live backend
+
+- `lle_bridge/live_store.rs`: the bank of the saved `library_program` from the saved `.ns4b` goes into the template store, the program is recalled with a MIDI Program Change before the engine runs, and a host Program Change selects another program of that bank. Default engine unchanged (all behind the cargo feature `lle`).
+- Run on v1.66 with the factory backup: OLED name line after boot (location 9) and after `ProgramChange 16` equals an ARM-only boot of that program.
+- Still open (program side): following `library_program` changes while running, other banks without a reload, hardware bank letters (location not decoded, `ns4-pyqg`), piano and sample banks of the program, checking the recalled parameters and sound, host channels other than 1.
+- Still open (boxes 2 and 4): button mapping from the GUI, remaining key ids, editor drawing of OLED and LEDs, LED decode.

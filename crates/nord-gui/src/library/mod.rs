@@ -9,17 +9,21 @@
 mod banks;
 #[cfg(test)]
 mod bundle_tests;
+mod deferred;
 mod export;
 mod init_load;
 mod loaders;
 mod piano_bridge;
 mod piano_catalog;
 mod poll;
+mod program_save;
+pub use program_save::{build_program_file, SoundPicks, StoreSource};
 #[cfg(test)]
 mod poll_sample_mode_tests;
 mod preset_export;
 mod preset_load;
 mod program;
+mod shown_names;
 #[cfg(test)]
 pub(crate) mod support;
 
@@ -104,6 +108,8 @@ pub struct BackupLibraryState {
     preset_sample_ticket: [u64; 3],
     /// The newest piano request of Piano A / B.
     piano_ticket: [u64; 2],
+    /// Tickets of the decodes started by switching a layer on (see `deferred`).
+    switched_on_tickets: [u64; 5],
     /// Keep the running program when a Pianos / Samples tab sound is loaded (default off: the
     /// load starts from an Init Program, see `init_load`).
     pub merge_into_program: bool,
@@ -128,6 +134,8 @@ pub struct BackupLibraryState {
     /// Entries of the banks picked by hand (Piano A / B, Synth A / B / C), until the host plugin
     /// takes them (`take_picked_banks`): the plugin saves them with the project.
     picked_banks: [Option<String>; 5],
+    /// What a STORE builds on (`program_save.rs`).
+    store_source: program_save::StoreSource,
     /// The same for the Preset Library: `(section, flat location, entry path)`.
     preset_slots: Vec<(PresetSection, u16, String)>,
     /// Banks merged after the primary one (`banks.rs`).
@@ -178,6 +186,7 @@ impl BackupLibraryState {
             piano_slot_b: false,
             preset_sample_ticket: [0; 3],
             piano_ticket: [0; 2],
+            switched_on_tickets: [0; 5],
             synth_layer_idx: 0,
             merge_into_program: false,
             pending_jobs: 0,
@@ -190,6 +199,7 @@ impl BackupLibraryState {
             program_slots: Vec::new(),
             loaded_slot: None,
             picked_banks: Default::default(),
+            store_source: Default::default(),
             preset_slots: Vec::new(),
             extra_banks: Vec::new(),
             origin: HashMap::new(),

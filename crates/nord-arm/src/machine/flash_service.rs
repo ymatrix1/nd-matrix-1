@@ -3,17 +3,20 @@
 //!
 //! | Chip | claim | address | count | staging | Source | Tag |
 //! |---|---|---|---|---|---|---|
-//! | SY | `DM(0x93DF6)` | `DM(0xB6000)` | `DM(0xB6001)` | `DM(0x93FF7..)` | SY listing `0x1C08DB` | VERIFIED |
-//! | SMP | none | `DM(0xB637B)` | `DM(0xB637C)` | `DM(0x96000..)` | SMP image `dsp_image_4_SMP.bin`: handler at `0x9BEE` reads `0xB637B`/`0xB637C`, clears the count first thing (`DM(0xB637C) = M0`), stages at `R7 = 0x96000`; dispatched by `IF NE CALL 0x1C0F9B` on a non-zero count (`0x9B9A..0x9BA2`) | VERIFIED (listing); the order of the two halfwords in a staged word ASSUMED equal to the SY's |
+//! | SY | `DM(0x93DF6)` | `DM(0xB6000)` | `DM(0xB6001)` | `DM(0x93FF7..)` | SY listing `0x1C08DB`, `tests/sy_flash_mount.rs` | VERIFIED |
+//! | SMP | none | `DM(0xB637B)` | `DM(0xB637C)` | `DM(0x96000..)` | SMP image `dsp_image_4_SMP.bin`: handler at `0x9BEE` reads `0xB637B`/`0xB637C`, clears the count first thing (`DM(0xB637C) = M0`), stages at `R7 = 0x96000`; dispatched by `IF NE CALL 0x1C0F9B` on a non-zero count (`0x9B9A..0x9BA2`) | VERIFIED (listing, `tests/ffs_mount_smp.rs`); the order of the two halfwords in a staged word ASSUMED equal to the SY's |
 //!
 //! The checksum job go word (the ARM writes a non-zero count, the DSP clears it before it reads the
 //! list): SY `DM(0xB6510)` (listing `0x1C08C8`, clear at `0x1C09BF`), SMP `DM(0x9409F)` (SMP image:
 //! `R0 = DM(0x9409F)` then `DM(0x9409F) = M0` at `0x9D96..0x9D9C`, list pointer `DM(0x940A0)`; the
-//! caller `IF NE CALL 0x1C105C` at `0x9BA8` polls the same word). VERIFIED (listing); the ARM wrote
+//! caller `IF NE CALL 0x1C105C` at `0x9BA8` polls the same word). VERIFIED (listing;
+//! `tests/sy_flash_mount.rs`, `tests/ffs_mount_smp.rs`); the ARM wrote
 //! `DM(0x9409F) = 1` and stalled at pc `0xC0248958` until the clear existed (run).
 //!
 //! The ARM side sends `(halfword address = byte position / 2, count = bytes / 4)`: VERIFIED by
-//! `tests/ffs_mount_smp.rs` (a read at byte `0xFC` sends `0xB637B = 0x7E`, `0xB637C = 3`).
+//! `tests/ffs_mount_smp.rs`
+//! (`a_two_block_smp_file_mounts_once_the_smp_service_and_go_word_are_answered`; the 16 byte
+//! stream head at byte `0x100` of a block sends `0xB637B = 0x80`, `0xB637C = 4`).
 
 /// Mailbox of one chip's read service.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

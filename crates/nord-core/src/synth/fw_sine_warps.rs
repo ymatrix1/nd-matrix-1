@@ -13,22 +13,31 @@
 use super::fw_shape::signed_phase;
 
 /// VERIFIED (image words of the sine helper `0x12522E`): `t (c12 + q (c14 + q (c16 + q c18)))`.
+/// Checked by `sine_stage_constants_are_the_image_words` and
+/// `tests::wave_0_matches_the_python_model_golden_grid`.
 const SINE_C12: f32 = 1.570_790_8;
 const SINE_C14: f32 = -0.645_891_1;
 const SINE_C16: f32 = 0.079_430_89;
 const SINE_C18: f32 = -0.004_331_1;
 /// VERIFIED (listing `0x2468AE..0x2468DC`): the warp width closes as `1 - min(1, 5.5 a)`.
+/// Checked by `sine_stage_constants_are_the_image_words`.
 const WIDTH_FADE: f32 = 5.5;
 /// VERIFIED: fade of the sine stages `C (B + clip(A - a, +-B))` (`0x3F30F34B`, `0x3E6BEF0F`,
 /// `0x400AE2EB`).
+/// Checked by `sine_stage_constants_are_the_image_words` and
+/// `tests::waves_1_2_5_match_the_python_model_golden_grids`.
 const FADE_A: f32 = 0.691_212_36;
 const FADE_B: f32 = 0.230_404_12;
 const FADE_C: f32 = 2.170_1;
 /// VERIFIED (listing `0x2465AA..0x246602`): gain ceiling `1 + 15 s5^2` and numerator `0.1818 / a`.
+/// Checked by `sine_stage_constants_are_the_image_words` and
+/// `tests::waves_1_2_5_match_the_python_model_golden_grids`.
 const GAIN_CEIL: f32 = 15.0;
 const GAIN_NUM: f32 = 0.181_818;
 /// VERIFIED (listing `0x245EA6..0x245EDE`, immediates `0x3F7CAC08`, `0x40800000`, `0x3F59999A`):
 /// resonance `k = max(0.987 - 4 a, 0) s5`, level `1 - 0.85 k`.
+/// Checked by `sine_stage_constants_are_the_image_words` and
+/// `tests::waves_1_2_5_match_the_python_model_golden_grids`.
 const RES_TOP: f32 = 0.987;
 const RES_DAMP: f32 = 0.85;
 
@@ -168,5 +177,27 @@ mod tests {
                 }
             }
         }
+    }
+    #[test]
+    fn constants_equal_the_listing_immediates_and_image_words() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for (at, c) in [
+                (0x24_68C6, WIDTH_FADE),
+                (0x24_688A, FADE_A),
+                (0x24_6894, FADE_B),
+                (0x24_68A0, FADE_C),
+                (0x24_65B0, GAIN_CEIL),
+                (0x24_65D0, GAIN_NUM),
+                (0x24_5EAE, RES_TOP),
+                (0x24_5EC6, RES_DAMP),
+            ] {
+                assert_eq!(m.imm(at), c.to_bits(), "{at:#x}");
+            }
+            // the sine polynomial, one word per SIMD lane
+            for (i, c) in [SINE_C12, SINE_C14, SINE_C16, SINE_C18].iter().enumerate() {
+                assert_eq!(m.dm(0xC1E0E + 2 * i as u32), c.to_bits(), "c1{}", 2 * i + 2);
+            }
+        });
     }
 }

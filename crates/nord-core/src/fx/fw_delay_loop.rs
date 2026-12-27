@@ -13,6 +13,8 @@
 use super::fw_delay_analog::DelayUnit;
 
 /// Frames of the unit's rate the loop is longer than the first echo: one block. VERIFIED (above).
+///
+/// Check: `the_extra_length_is_the_captured_number_of_blocks`.
 const LOOP_FRAMES: f64 = 2.0;
 /// History kept, in host frames: enough for two piano unit frames at 384 kHz (17.7).
 const LEN: usize = 24;
@@ -196,5 +198,11 @@ mod tests {
         c.delay_enabled = false;
         c.process_delay(0.0, 0.0, 120.0, 1.0 / 48_000.0);
         assert_eq!(c.fw_delay_loop, FwDelayLoop::default());
+    }
+
+    #[test]
+    fn the_extra_length_is_the_captured_number_of_blocks() {
+        let blocks = super::super::fw_params::fx_verified_words::int("delay_loop_blocks");
+        assert_eq!(LOOP_FRAMES, 2.0 * blocks as f64);
     }
 }

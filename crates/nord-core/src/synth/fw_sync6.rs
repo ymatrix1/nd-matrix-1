@@ -26,7 +26,7 @@ fn fade(x: f32) -> f32 {
 }
 
 /// `sg - copysign(u^2, sg)` with `sg = sgn(d)`, `u = 1 - min(1, |d q|)`, `d = |x| - c`
-/// (VERIFIED, `fw_sync3.rs`).
+/// (VERIFIED, `fw_sync3.rs`); checked here by `sync6_matches_the_python_model_golden_grid`.
 #[inline]
 fn edge(abs_x: f32, c: f32, q: f32) -> f32 {
     let d = abs_x - c;
@@ -44,7 +44,8 @@ fn constants(i_sy: f32, shape: f32, wave8: bool) -> (f32, f32, f32, f32, f32, f3
         sync_ratio(shape)
     };
     let ah = a * h;
-    // VERIFIED (listing `0x2474A0`): SYNC 8 loads `R1 = 0`, so `c2` is 0.5 and `k` is 1.
+    // VERIFIED (listing `0x2480E2`): SYNC 8 loads `R1 = 0`, so `c2` is 0.5 and `k` is 1.
+    // Checked by `sync8_loads_zero_where_sync6_loads_minus_one`.
     let c2 = if wave8 {
         0.5
     } else {
@@ -182,5 +183,16 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn sync8_loads_zero_where_sync6_loads_minus_one() {
+        super::super::tests_image::for_each_image(|img| {
+            // `c2 = 0.5 + 0.5 clip(R1, 1 - min(1, 4 a))`: `R1` is -1 in SYNC 6 and 0 in SYNC 8
+            assert_eq!(img.imm(0x247482), (-1.0f32).to_bits());
+            assert_eq!(img.imm(0x2480E2), 0);
+            let (.., c2, k) = constants(0.003, 0.5, true);
+            assert_eq!((c2, k), (0.5, 1.0));
+        });
     }
 }

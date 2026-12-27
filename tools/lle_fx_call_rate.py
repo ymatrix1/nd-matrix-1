@@ -9,9 +9,9 @@ program is rendered twice, a few ticks apart, and the Spin rotor phase is read f
 after each run. The phase moves by the speed word once per call, so the two readings give the
 number of calls, and the frame counts give the frames between calls. The block word says how many
 frames one call handles. The firmware calls each FX unit once per 2 frames and a piano unit
-handles 2 (`docs/research/fx-unit-rates.md`), so anything above 2 means skipped frames. The oracle
-runs at that rate with `NS4_LLE_FX_FW_RATE=1` and the firmware routing (D1520); piano-only census
-rows use the assumed routing, where the switch has no effect.
+handles 2 (`docs/research/fx-unit-rates.md`), so anything above 2 means skipped frames. With the
+firmware routing the oracle runs at that rate by default (D1742; `NS4_LLE_FX_FW_RATE=0` selects the
+former half rate); piano-only census rows use the assumed routing, where the switch has no effect.
 """
 
 from __future__ import annotations

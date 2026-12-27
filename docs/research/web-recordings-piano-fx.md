@@ -73,6 +73,8 @@ The synth layers of these programs release in 3 ms, so the straight fall after t
 - [D1330](../decisions/D1330-reverb-ring-words-on-by-default.md) turned the default words on with no hardware tail recording. These are the first clean ones found. They do not say which word or length is wrong, and [reverb-lle-double](reverb-lle-double.md) warns that a missing ARM input would be wrong in the port and the LLE alike.
 - **Against over-reading:** a producer can shorten a tail with a fade or a gate. Three authors end the same way, each tail is a straight line to digital silence (fit residual about 1 dB) and follows a release step, but a fade cannot be excluded. A change of default is the owner's call, and the next step is firmware work (which line lengths the ARM sends), not tuning.
 
+**2026-12-26, later:** the LLE figures above ran one FX pass per two tone passes. At the firmware rate the tail halves and the native synth reverb now follows it ([reverb-call-rate](reverb-call-rate.md), D1725). The table was not re-rendered.
+
 **Hall (type 8 and 9).** `Poly_Pulse` and `Ocean_Pad` (Alexander) end near T60 2.7 to 2.8 s against 7 to 8 s in the LLE table, but they mix types and delay, so they are not used.
 
 ## 4. Velocities and level (`ns4-i0c8`, `ns4-lvc1`)

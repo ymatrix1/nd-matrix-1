@@ -9,7 +9,9 @@ use nord_core::cbin::{FxDecoded, MorphDeltas, SynthLayerDecoded};
 use nord_core::synth::SynthOscMode;
 
 /// ANALOG categories in the `0x2F +15` field order (VERIFIED: ARM list builder `0xC01ADBC0`,
-/// `docs/research/synth-wave-categories.md`).
+/// `docs/research/synth-wave-categories.md`; checked by
+/// `tests::the_analog_categories_are_the_firmware_tree` and
+/// `test_firmware_walk_reproduces_the_committed_table` in `tools/tests/test_ns4_wave_cats.py`).
 pub const ANALOG_CATEGORIES: [&str; 8] = [
     "PURE",
     "SUB OSC",
@@ -378,5 +380,40 @@ mod tests {
         assert_eq!(value(&f, "lfo.dest"), Some("OscPitch"));
         assert_eq!(value(&f, "lfo.rate_hz"), Some("2..8"));
         assert_eq!(value(&f, "filter.cutoff.morph"), Some("wheel"));
+    }
+
+    #[test]
+    fn the_analog_categories_are_the_firmware_tree() {
+        const CSV: &str = include_str!("../../../../docs/research/data/synth-wave-categories.csv");
+        let mut names: Vec<(usize, String)> = Vec::new();
+        let header: Vec<&str> = CSV.lines().next().expect("header").split(',').collect();
+        let column = |n: &str| header.iter().position(|h| *h == n).expect("column");
+        let (ty, index, name) = (column("type"), column("cat_index"), column("category"));
+        for row in CSV.lines().skip(1) {
+            let c: Vec<&str> = row.split(',').collect();
+            if c[ty] == "Analog" {
+                let i: usize = c[index].parse().expect("index");
+                if !names.iter().any(|n| n.0 == i) {
+                    names.push((i, c[name].to_uppercase()));
+                }
+            }
+        }
+        names.sort();
+        let got: Vec<String> = names.into_iter().map(|n| n.1).collect();
+        assert_eq!(got, ANALOG_CATEGORIES);
+    }
+
+    #[test]
+    fn the_analog_categories_are_those_of_the_arm_list_builder() {
+        let csv = include_str!("../../../../docs/research/data/synth-wave-categories.csv");
+        let mut names: Vec<String> = Vec::new();
+        for row in csv.lines().filter(|r| r.starts_with("Analog,")) {
+            let f: Vec<&str> = row.split(',').collect();
+            if f[1].parse::<usize>().unwrap() == names.len() {
+                names.push(f[2].to_uppercase());
+            }
+            assert_eq!(names[f[1].parse::<usize>().unwrap()], f[2].to_uppercase());
+        }
+        assert_eq!(names, ANALOG_CATEGORIES);
     }
 }

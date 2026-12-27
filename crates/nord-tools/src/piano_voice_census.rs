@@ -2,8 +2,8 @@
 //! voices the engine starts with the damper pedal up, down on the legacy path
 //! (`firmware_pedal_voices = false`) and down with the firmware voices (the default since D262).
 //!
-//! The firmware list is `NpnoLevel::voices` (VERIFIED against the ARM level calls, 96 of 96
-//! notes, `docs/research/piano-sound-load.md` s10); with CC64 = 127 the firmware runs the same
+//! The firmware list is `NpnoLevel::voices` (EMPIRICAL here: compared with the ARM level calls, 96
+//! of 96 notes, `docs/research/piano-sound-load.md` s10, with no committed check of that list); with CC64 = 127 the firmware runs the same
 //! level calls on 38 of 38 factory sounds (`docs/research/piano-extra-voices.md` s2). The census
 //! asks which engine path reproduces that list. Derived numbers only; no audio.
 

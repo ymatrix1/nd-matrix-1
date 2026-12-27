@@ -884,10 +884,9 @@ pub fn arc_knob(
 ///
 /// VERIFIED: the firmware value formatter `0xC00D9CA4` (v1.66 `bank0_CODE.bin`) maps a raw value
 /// to tenths with an integer division from the low end of the display range, then prints `%d.%d`,
-/// so it truncates. Check: `python -c "import capstone; d=open('bank0_CODE.bin','rb').read();
-/// [print(hex(i.address), i.mnemonic, i.op_str) for i in capstone.Cs(capstone.CS_ARCH_ARM,
-/// capstone.CS_MODE_ARM).disasm(d[0xD9CA4:0xD9DD4], 0xC00D9CA4)]"`: the `bl 0xC025C4F0` divides
-/// `(raw - in_min) * (out_max - out_min) * 10` by `in_max - in_min` and adds `out_min * 10`.
+/// so it truncates: the `bl 0xC025C4F0` divides `(raw - in_min) * (out_max - out_min) * 10` by
+/// `in_max - in_min` and adds `out_min * 10`. Checked by running the routine on all 128 raw values
+/// (`test_the_value_formatter_truncates_to_tenths` in `tools/tests/test_verified_fw_ui_values.py`).
 /// EMPIRICAL: that these knobs use this routine (four values read off one panel). The `1e-3` only
 /// absorbs `f32` error.
 fn truncate_tenths(steps: f32) -> f32 {

@@ -17,14 +17,16 @@
 /// `docs/research/data/synth-res-step.csv`, `tools/synth_filter_links.py res-step`), max err 0.
 pub const RES_SMOOTH_POLE: f32 = 0.995;
 /// VERIFIED: smoother input gain, float word `0x3BA3D70A` (`R14`, listing `0x24C190`, address `0x1260C8`), `= 0.005f32`;
-/// same golden, max err 0.
+/// same golden (`native_smoother_equals_the_oracle_step_traces`), max err 0.
 pub const RES_SMOOTH_GAIN: f32 = 0.005;
 /// VERIFIED: the registers are 40-bit extended floats (32-bit significand, round to nearest even
-/// between operations) and the store to the 32-bit DM word truncates; same golden, max err 0.
+/// between operations) and the store to the 32-bit DM word truncates; same golden
+/// (`native_smoother_equals_the_oracle_step_traces`), max err 0.
 /// Round to nearest per float32 operation fails 1 pass in 2.
 const REG_SIGNIFICAND_BITS: u32 = 32;
 /// VERIFIED: `W28 = FIX((w9 + 0.5) * 0.5 * 2^32)`: the sum rounds to 32 bits, `FIX` rounds half to
-/// even; `W28` equals the oracle word on all 1800 passes. ASSUMED: the `0.5` LFO factor is the idle
+/// even; `W28` equals the oracle word on all 1800 passes
+/// (`native_smoother_equals_the_oracle_step_traces`). ASSUMED: the `0.5` LFO factor is the idle
 /// value (`docs/research/synth-stage-equations.md` s4).
 const W28_SCALE: f64 = 2_147_483_648.0; // 2^31 = 0.5 (LFO) * 2^32 (FIX scale)
 

@@ -93,6 +93,7 @@ impl BackupLibraryState {
     pub fn poll_results(&mut self, panel: &mut Stage4PanelState, audio: &AudioHandle) {
         self.poll_host_requests(panel, audio);
         self.sync_program_panel(panel, audio);
+        self.load_switched_on_sounds(panel);
         while let Ok(outcome) = self.result_rx.try_recv() {
             self.pending_jobs = self.pending_jobs.saturating_sub(1);
             match outcome {
@@ -119,7 +120,8 @@ impl BackupLibraryState {
                     {
                         continue;
                     }
-                    if from_program {
+                    // A layer switched on later is the user's edit, which stays marked.
+                    if from_program && !self.switched_on_tickets.contains(&ticket) {
                         panel.program_ui.mark_clean(); // follows a program load
                     }
                     let sound_name = sound.name.clone();
@@ -141,6 +143,9 @@ impl BackupLibraryState {
                     }
                     if !from_program && !from_preset {
                         self.note_picked_bank(usize::from(slot_b), &key);
+                    }
+                    if !from_program {
+                        self.note_sound_pick(usize::from(slot_b), &key);
                     }
                     if let Some(prev) = self.piano_cache.insert(key, Arc::clone(&sound)) {
                         self.retired_pianos.push(prev);
@@ -187,7 +192,7 @@ impl BackupLibraryState {
                         // the meantime must not answer a later request.
                         continue;
                     }
-                    if from_program {
+                    if from_program && !self.switched_on_tickets.contains(&ticket) {
                         panel.program_ui.mark_clean(); // follows a program load
                     }
                     let sound_name = sound.name.clone();
@@ -215,6 +220,9 @@ impl BackupLibraryState {
                     }
                     if !from_program && !from_preset {
                         self.note_picked_bank(2 + layer_idx.min(2), &key);
+                    }
+                    if !from_program {
+                        self.note_sound_pick(2 + layer_idx.min(2), &key);
                     }
                     if let Some(prev) = self.sample_cache.insert(key, Arc::clone(&sound)) {
                         self.retired_samples.push(prev);

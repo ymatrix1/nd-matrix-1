@@ -1,7 +1,7 @@
 ### D1616. The Leslie rotor updates every 252 ARM ticks
 
 - **Status:** accepted
-- **Decided by:** the repository owner, 2026-12-26, in the orchestrating session: asked whether to merge PR 1616 and PR 1617 as default behaviour, answered "Aprovo #1616 e #1617".
+- **Decided by:** the repository owner, 2026-12-26, in the orchestrating session: asked whether to merge PR 1616 and PR 1617 as default behaviour, answered "I approve #1616 and #1617" (translated from Portuguese).
 - **Context:** the rotor's timer entry has the period 240 ticks and the port used it as the update period. The firmware's list walker looks at one entry every 4 ticks and re-arms it from the time it ran; the booted list has 21 entries ([leslie-rotor-period](../research/leslie-rotor-period.md)).
 - **Decision:** `organ/rotor_arm.rs` updates the rotor every 252 ticks (10.5 ms), derived from the period word, the walk rate and the list length. `--legacy-leslie-rotor-period` (and `--legacy-all`) keeps 240.
 - **Why:** the full LLE delivers the speed words at that spacing, the settled panel-model boot also holds 21 entries, and a hardware recording of the ramps agrees. The list length depends on the state (20 as the boot returns, 18 in a Vox setup), so 252 is the value of the settled organ state, not a firmware constant.

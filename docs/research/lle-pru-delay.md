@@ -17,12 +17,12 @@
 
 The LLE ran none of it: a delay wrote its line words and never got a tap.
 
-## 2. What the LLE runs (`NS4_LLE_PRU_DELAY=1`, `nord_lle::pru`)
+## 2. What the LLE runs (`nord_lle::pru`)
 
 - The PRU0 program and the unit records are read from the booted ARM's memory at run time (`0x01C38000`, `0x01C30000`). Nothing is committed (D128).
 - The interpreter is a port of `tools/pru_emu.py`. Once a frame it builds the 38 words; both ping and pong receive buffers are written. After the pass the 8 line words of each core go into the ring slot of their frame.
 - The program's initialisation clears the unit records, so the ARM's words are copied after it and again every frame.
-- Needs `--fx-routing firmware` and `NS4_LLE_FX_FW_RATE=1` (one FX pass a tone pass); refused otherwise.
+- Needs `--fx-routing firmware` at the firmware FX pass rate (one FX pass a tone pass). `lle_engine_run` runs it by default there (D1748); `NS4_LLE_PRU_DELAY=0` opts out, and `=1` without the routing and rate is refused.
 
 **ASSUMED:**
 
@@ -61,7 +61,7 @@ Rotor Clav and Rotor EP stay silent this way too: To Rotary is still not played.
 
 ## Implications
 
-- Delay programs on synth units can be judged by the LLE with the three switches.
+- Delay programs on synth units can be judged by the LLE with its default settings (D1742, D1744, D1748).
 - Piano programs reach the path only on the firmware routing (`--smp-gates`). The census default still runs a piano-only program on the bus tap, where its delay returns no echo.
 
 ## Follow-ups

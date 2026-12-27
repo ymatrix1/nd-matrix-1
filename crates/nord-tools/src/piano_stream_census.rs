@@ -5,7 +5,8 @@ use nord_core::organ::FIRMWARE_FRAME_RATE_HZ;
 use nord_core::piano::q31_kernel::{SmpKernel, PHASES, Y_PER_UNIT};
 use nord_core::piano::stream_edge::{HwStream, HISTORY};
 
-/// VERIFIED: decoded samples per second of a factory `.npno` stroke (`NPNO_SAMPLE_RATE_HZ`).
+/// EMPIRICAL: decoded samples per second of a factory `.npno` stroke (`NPNO_SAMPLE_RATE_HZ`,
+/// autocorrelation of decoded fundamentals, `docs/research/nsmp4-and-npno-cnsp-codec.md`).
 const STROKE_RATE_HZ: f64 = nord_core::cbin::piano_sample::NPNO_SAMPLE_RATE_HZ as f64;
 
 /// One channel of a decoded stroke.

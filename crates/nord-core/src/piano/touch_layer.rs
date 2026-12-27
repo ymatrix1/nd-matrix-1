@@ -4,6 +4,7 @@
 //! [`super::touch_curve`] for the layer's `touch` setting; off (`--legacy-piano-touch`), every
 //! `.npno` note plays the Medium curve (the factory default, VERIFIED) and the other sounds the
 //! ASSUMED power curves of `VelocityTouch::map_velocity`.
+//! Checked by `tools/arm_touch_curves.py` (`arm-check`).
 
 use super::touch_curve::TouchCurve;
 use super::PianoLayer;

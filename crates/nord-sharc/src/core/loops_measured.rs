@@ -6,7 +6,9 @@
 //! counter decremented once per pass (the number of passes), stored by two instructions right
 //! after the loop (an unexecuted one leaves its zero-initialised word). `entry_measured.txt` does
 //! the same for conditions that already hold at loop entry with six stores after the loop. The
-//! tests run the same machine code on a `Core`.
+//! tests run the same machine code on a `Core`
+//! (`tests::model_runs_the_loop_probe_like_the_simulator`,
+//! `tests::model_runs_the_entry_probe_like_the_simulator`).
 use super::probe_fixture::{measured, Fixture};
 use super::uop::config::UopConfig;
 use super::uop::verify::compare::exact_diff;

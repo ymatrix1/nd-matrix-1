@@ -57,6 +57,7 @@ pub fn drawbar_gain_law(level: u8, law: DrawbarLaw) -> f32 {
 /// VERIFIED: tonewheel 0 = MIDI 24, wheels below 0 move up and wheels above 90 move down by whole
 /// octaves; identical to the firmware key tables for all 128 x 9 entries (`FOLD_TOP = 90` is the
 /// only threshold that fits, `docs/research/organ-weights.md` section 3). Wheel 91 is never used.
+/// Check: `every_note_matches_the_firmware_wheel_map`.
 pub(super) fn foldback_tonewheel(target_midi: i32) -> usize {
     let idx = target_midi + FOLD_BIAS;
     if (0..FOLD_LEN as i32).contains(&idx) {

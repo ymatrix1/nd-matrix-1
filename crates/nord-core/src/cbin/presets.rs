@@ -303,7 +303,7 @@ pub struct GlobalProgramDecoded {
     pub scene_2_mask: u8,
     /// Raw `Edt_*_kKbZone` code (4 bits) of the 7 layers in dispatcher order: Organ A, B, Piano A,
     /// B, Synth A, B, C (see [`super::kb_zone`]). Filled by [`ProgramDecoded::from_cbin_file`];
-    /// read-only (`pack` keeps the stored bits).
+    /// written by [`ProgramDecoded::to_cbin_file`] (the section `pack`s keep the stored bits).
     #[serde(default = "super::kb_zone::default_codes")]
     pub kb_zone: [u8; 7],
     /// SUSTPED bit of the Synth layers A, B, C (`Edt_Syn_kSustainEnable`, firmware default on, see
@@ -316,12 +316,17 @@ pub struct GlobalProgramDecoded {
     /// `Edt_Com_kMasterClockKbdSync`, the stored value 0..=2 (header bits 43..45); read-only
     /// (`pack` keeps the stored bits). VERIFIED: value 2 restarts the clock on a key
     /// (`docs/research/pump-clock-boot-pools.md`).
+    /// Checked by `tools/arm_master_clock.py` (keyboard sync, 96 cases).
     #[serde(default)]
     pub master_clock_kbd_sync: u8,
     /// KB Hold and pitch stick switches (see [`super::program_perf`]). Filled by
     /// [`ProgramDecoded::from_cbin_file`]; read-only.
     #[serde(default)]
     pub performance: super::program_perf::PerformanceFlags,
+    /// Stored layer focus per scene and section (see [`super::layer_focus`]). Filled by
+    /// [`ProgramDecoded::from_cbin_file`]; `pack` keeps the stored bits.
+    #[serde(default)]
+    pub layer_focus: super::layer_focus::LayerFocus,
     #[serde(skip)]
     raw_payload: Vec<u8>,
 }
@@ -350,6 +355,7 @@ impl Default for GlobalProgramDecoded {
             global_fx: Default::default(),
             master_clock_kbd_sync: 0,
             performance: Default::default(),
+            layer_focus: Default::default(),
             raw_payload: Vec::new(),
         }
     }
@@ -372,6 +378,7 @@ impl PartialEq for GlobalProgramDecoded {
             && self.kb_zone == other.kb_zone
             && self.global_fx == other.global_fx
             && self.performance == other.performance
+            && self.layer_focus == other.layer_focus
     }
 }
 
@@ -439,6 +446,7 @@ impl GlobalProgramDecoded {
             global_fx: super::program_flags::GlobalFxFlags::read(slice)?,
             master_clock_kbd_sync: slice[5] >> 3 & 3,
             performance: Default::default(),
+            layer_focus: Default::default(),
             raw_payload: slice[..Self::PAYLOAD_LEN].to_vec(),
         })
     }
@@ -560,6 +568,7 @@ impl ProgramDecoded {
 
         global.kb_zone = super::kb_zone::read_codes(&cbin.payload)?;
         global.synth_sustain = super::synth_sustain::read_flags(&cbin.payload)?;
+        global.layer_focus = super::layer_focus::LayerFocus::read(&cbin.payload)?;
         global.performance = super::program_perf::PerformanceFlags::read(&cbin.payload)?;
 
         let bank_letter = (b'A' + (cbin.header.bank_index as u8).min(7)) as char;
@@ -587,6 +596,7 @@ impl ProgramDecoded {
         payload.extend_from_slice(&self.organ.pack()?);
         payload.extend_from_slice(&self.piano.pack()?);
         payload.extend_from_slice(&self.synth.pack()?);
+        super::kb_zone::write_codes(&mut payload, &self.global.kb_zone)?;
 
         let mut file = CbinFile {
             header: CbinHeader {
@@ -620,6 +630,13 @@ impl ProgramDecoded {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The engine's table is the one `tools/arm_zone_map.py --check` reads back from the ARM
+    /// (`tools/tests/test_arm_zone_map.py` ties `zone_table` to that model).
+    #[test]
+    fn split_keys_are_the_zone_table() {
+        assert_eq!(SPLIT_NOTE_TABLE, crate::engine::zone_table::SPLIT_NOTES);
+    }
 
     #[test]
     fn the_keyboard_sync_value_is_read_from_bits_43_to_45_alone() {

@@ -1,6 +1,6 @@
 //! SPI2 of the ADSP-2157x (`0x3104_4000`), the link to the ARM host in slave mode.
 //!
-//! Offsets EMPIRICAL (restore VERIFIED with a test against the header), from `ADI_SPI_TypeDef`
+//! Offsets EMPIRICAL (to upgrade with a test against the header), from `ADI_SPI_TypeDef`
 //! (CCES 2.12.1 `ADSP_21571_device.h`): `CTL +0x04, RXCTL
 //! +0x08, TXCTL +0x0C, CLK +0x10, DLY +0x14, SLVSEL +0x18, RWC +0x1C, RWCR +0x20, TWC +0x24, TWCR
 //! +0x28, IMSK +0x30, STAT +0x40, RFIFO +0x50, TFIFO +0x58`. The ORG/FX Core1 init writes

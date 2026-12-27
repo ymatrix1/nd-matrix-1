@@ -80,7 +80,7 @@ A word exists when a data or zero-fill block of the image's loader stream covers
 | `smp` | 23 | 101 | 25 | 7 | 7 | 7 | 7 | **7** |
 
 * Comm 0, 1 and 2 (FX, PNO, ORG): no word of 609,000 routed messages (all nodes, repeats included) lies outside its own image. The PNO core 1 and FX Core1 words do not fit the other chips. PNO core 2 and ORG share a layout, so the table does not tell comm 1 core 2 from comm 2.
-* SY and SMP: the only words outside their image are at `0x0400_0000` and above: `0x4000000`, `0x4000145` (SY), `0x4000285` (SMP), `0x8000000`, `0x8000040`, `0x8000140` (SY), `0x8000080`, `0x8000280` (SMP), and once each `0x90000000`, `0xA0000000` (SMP, only in the run with a bound library). They are outside internal memory, so no image can hold them. Whether the ARM means external memory or a command there is not established. All their internal words are inside the image, but those do not discriminate between chips.
+* SY and SMP: the words at `0x0400_0000` and above are not image words. The first word of an SY or SMP pair is `[opcode:4 | address:28]` ([sy-smp-audio](sy-smp-audio.md) s2): `0x0400_xxxx` and `0x0800_xxxx` are opcode 0 stores into the external banks (bank 1 and bank 2 of `periph/smpflash.rs`), which no loader stream holds, and `0x9000_0000` and `0xA000_0000` are commands 9 and 10 that call a handler and name no word. **2026-12-27:** `tools/lle_msg_words.py` decodes this and checks only the internal words. On three runs (Velvet Grand bound, Oo Pad Whl with its choir sample, B3 with eight keys) every checked word of all eight nodes lies in its image (0 outside; SY 5 external stores, SMP 5 external stores and commands 9 and 10), and the SMP refill reports `descriptors 3, law ok 3`.
 
 Flow control (`lle_engine_run --flow-comm`, `machine/flow.rs`; run without `--boot-log`, so every message comes from this ARM). `Astoria Grand`, library bound, one note, 6,000 ticks:
 
@@ -96,6 +96,35 @@ The `every_slot_runs_under_the_access_census` test now replays each message at t
 
 One long run (`NS4 Palette`, 240,000 ticks = 10 s, 17 notes, two program changes, `--sample`): 150,944 ARM messages, SY 770, `skipped 0`, `counted (no chip) 0`, `bad SMP descriptors 0`.
 
+## 7. FX ping selectors, completion count, delay window (bean `ns4-lla9`)
+
+```bash
+NS4_LLE_DIR=<image dir> NS4_LLE_MSGS=<dump> cargo test --release -p nord-lle --test lle_handshake_checks -- --nocapture
+NS4_LLE_DIR=<image dir> NS4_LLE_MSGS=<dump> cargo test --release -p nord-lle --test lle_image_checks every_slot -- --nocapture
+```
+
+**Ping selectors (VERIFIED, listing test).** Each FX core's selector has one direct store, in a service routine: `R0 = DM(0x31022204); DM(selector) = R0` (Core1 `DM(0xC0450)`, Core2 `DM(0xC03D3)`). `0x31022204` is the start address register of DMA channel 4, and the value compared with, `0x28300830`, is the address of one receive block in the FX Core1 L2 descriptor list. So on the chip the selector follows the DMA. The harness writes the ping value before every pass, which stays ASSUMED. Stores through an index register are not excluded.
+
+**`DM(0x3E021)` (VERIFIED on the core model).** `R0 = DM(0x3E021); DO (PC,3) UNTIL LCE, LCNTR = R0` at `0x12717C..0x12717F`; the body is the one word at `0x127182`, a Type 20a instruction with no push, pop or flush bit. It names no register and no address. 316 ORG Core2 passes with the boot and note messages:
+
+| Count | Result |
+|---|---|
+| 1 | reads in passes 19, 49, 76 (with this message dump) |
+| 2 | 1 instruction more per read; 7 SRAM words differ, all in the cycle statistics `DM(0xC2C6C..0xC2C83)` |
+| 0 | the model faults at the loop (`LCNTR = 0`); what the chip does with it is not checked here |
+
+What the loop does on hardware (for example waiting on the transfers) is not known, because the model gives the Type 20a word no effect.
+
+**Delay window (EMPIRICAL).** The census now records every address above the internal memory. Sweep: 16 factory programs (every 24th of the bank by path), `--fx-reverb` cycling types 0 to 11, plus four runs with a program change after a note; 10,000 idle passes after the messages. FX, PNO and ORG cores reached only the window, the other core's L1 words (`0x0A......`) and the byte-addressed system space.
+
+| Core | Window words touched |
+|---|---|
+| FX core 1 | `0x0800_4000..=0x0801_CFFF` |
+| PNO core 1 | `0x0800_2000..=0x0801_119C` (2 of 16 programs) |
+| FX core 2, ORG cores, PNO core 2 | none |
+
+FX core 2's reverb lines (`0x0802_0000..`, loader constants in `sdram.rs`) were never driven, so their part of the bound rests on those constants. Three of the 16 runs with `--fx-reverb` stopped at tick 126 with `fx1: pass 63 did not return to the poll loop` (they run without the switch); their census used the dump without it.
+
 ## Implications
 
 - Long LLE runs with FX delay lines should be compared under both hand-over laws before any FX result is quoted from the default.
@@ -104,6 +133,6 @@ One long run (`NS4 Palette`, 240,000 ticks = 10 s, 17 notes, two program changes
 ## Follow-ups
 
 - Owner: make `core1` the default hand-over law (changes LLE output; the engine digest pins move).
-- A program load sweep for `router.skipped`, the SY census and the comm word test (`ns4-llab` criteria 1 and 4).
+- A bank wide program sweep for `router.skipped`.
 - A sounding SY voice for the release bit after go.
-- `ns4-lla6` (message latency) was not worked on.
+- Message latency (`ns4-lla6`): [arm-dsp-wire](arm-dsp-wire.md).

@@ -11,7 +11,7 @@ use super::Core;
 use crate::visa::{bits, classify_isa, word48, Insn, Kind};
 
 /// 48-bit address of the first word of block 0 (the interrupt vector table, reset at +5 in the
-/// kernel images). EMPIRICAL (kernel listing reading; restore VERIFIED with a
+/// kernel images). EMPIRICAL (kernel listing reading; to upgrade with a
 /// test on the SY image): the kernel's direct calls and jumps target `0x8C0xx`.
 pub const ISA_BASE: u32 = 0x8_C000;
 
@@ -32,7 +32,7 @@ impl Core {
     /// Rebuilds the ISA words covering normal-word address `addr` from the flat SRAM image after
     /// a DMA wrote there. Block 0 holds the 48-bit space from [`ISA_BASE`] at normal-word
     /// `0x92000` (EMPIRICAL: `0x80000 + (0x8C000 - 0x80000) * 6 / 4`, the datasheet block 0 map read by
-    /// hand; restore VERIFIED with a test on a booted image).
+    /// hand; to upgrade with a test on a booted image).
     pub(super) fn isa_resync(&mut self, addr: u32) {
         const NW_BASE: u32 = 0x9_2000;
         if self.isa_code.is_empty() || !(NW_BASE..NW_BASE + 0x1_0000).contains(&addr) {

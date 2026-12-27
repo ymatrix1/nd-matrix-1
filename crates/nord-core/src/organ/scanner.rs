@@ -69,7 +69,8 @@ impl OrganLayer {
 
     /// `true` when the bank is the whole Pipe vibrato / chorus of this layer.
     ///
-    /// VERIFIED: the organ apply passes the vibrato enable to the bank programming
+    /// ASSUMED (listing read, no repeatable check): the organ apply passes the vibrato enable to the
+    /// bank programming
     /// (`0xC022D9F0`, detuned copies) and the Pipe path has no stage behind the mix stage
     /// (`docs/research/pipe-video-gap.md`, "Post stage"). The scanner the default adds on top is
     /// ours (ASSUMED).

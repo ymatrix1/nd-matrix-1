@@ -10,9 +10,14 @@
 
 /// VERIFIED (listing and run, v1.66, `synth-voice-mode.md` section 2.1): the key release handler
 /// (`0xC01DBD20` Low, `0xC01DBDFC` High) plays the key it found only if `now - press < 0x780`.
+/// Checked by `tools/arm_voice_mode.py hold` (firmware run, prints a table: returns at 70 ms,
+/// releases at 90 ms; the exact count is from the listing) and by `the_hold_window_ends_at_80_ms`
+/// (the port against this count).
 const HOLD_WINDOW_TICKS: u64 = 0x780;
 
 /// VERIFIED (same listing): the press time and `now` come from the 24 kHz counter `0x80001DC0`.
+/// Checked on a local image by `the_timer_handler_adds_one_to_the_tick_word` (the counter) and
+/// `the_firmware_declares_a_24_mhz_auxclk_and_divides_it_by_1000` (its rate).
 const HOLD_TICKS_PER_SEC: u64 = 24_000;
 
 /// Press order of the keys of one layer. Fixed size: no allocation on the note path.

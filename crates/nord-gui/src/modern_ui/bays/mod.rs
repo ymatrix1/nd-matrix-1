@@ -338,7 +338,10 @@ pub(super) fn apply_solo(
         state.synth_b_active,
         state.synth_c_active,
     ];
-    let on = super::layer_ops::solo_flags(cur, section, !super::layer_ops::is_solo(cur, section));
+    let solo_on = !super::layer_ops::is_solo(cur, section);
+    let on = super::layer_ops::solo_flags(cur, section, solo_on);
+    // STORE leaves the program's layer switches alone while SOLO is on.
+    state.program_ui.solo = solo_on;
     [
         state.organ_a_active,
         state.organ_b_active,

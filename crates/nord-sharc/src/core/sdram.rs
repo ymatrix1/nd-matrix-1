@@ -19,6 +19,9 @@
 //!   (`BASE`, `WORDS`, `LOADER_BASE`, 0 differences; `docs/research/cces-archdef-check.md`).
 //! - ASSUMED: the model is plain read/write memory with no latency, as the sparse store was; the
 //!   ArchDef gives no timing.
+//! - EMPIRICAL: the window bounds what the chips use: an access census over 16 factory programs
+//!   (`lle_image_checks`) saw `0x0800_2000..=0x0801_CFFF` (FX core 1 and PNO core 1) and no other
+//!   external address; FX core 2 and the ORG cores never touched it in that sweep.
 //!
 //! The words are allocated on first write so cores that never touch the window pay nothing.
 

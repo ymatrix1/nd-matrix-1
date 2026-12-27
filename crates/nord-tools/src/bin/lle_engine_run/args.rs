@@ -68,9 +68,9 @@ pub struct Args {
     /// `--fx-reverb off|0..=11`: opt-in effect install (`nord_lle::fx_effect`, D455), default
     /// none.
     pub fx: Option<FxEffect>,
-    /// `--fx-routing firmware`: opt-in wiring from the images' DMA descriptors
-    /// (`nord_lle::fw_route`, D482), default the assumed `default_routes`.
-    pub fw_routing: bool,
+    /// `--fx-routing`: `firmware` (wiring from the images' DMA descriptors, `nord_lle::fw_route`),
+    /// `assumed` (`default_routes`) or not given (`routing.rs` picks).
+    pub fx_routing: Option<bool>,
     /// `--smp-bus-tap`: reads the piano chip at its layer bus (`golden::fw::SMP_BUS_TAP`, a unity
     /// stand-in) instead of its post stage ring, which stays silent in this engine; default off.
     pub smp_bus_tap: bool,
@@ -120,7 +120,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
         arm_peeks: Vec::new(),
         input: InputMode::default(),
         fx: None,
-        fw_routing: false,
+        fx_routing: None,
         smp_bus_tap: false,
         to_rotary: false,
         legacy_sy_two_isrs: false,
@@ -144,8 +144,8 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
                 a.fx = Some(FxEffect::parse(&val()?).map_err(|e| format!("--fx-reverb {e}"))?)
             }
             "--fx-routing" => match val()?.as_str() {
-                "firmware" => a.fw_routing = true,
-                "assumed" => a.fw_routing = false,
+                "firmware" => a.fx_routing = Some(true),
+                "assumed" => a.fx_routing = Some(false),
                 v => return Err(format!("--fx-routing {v:?}: expected firmware or assumed")),
             },
             "--tick-budget" => a.budget = Some(val()?.parse()?),
@@ -217,10 +217,10 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
                 .into(),
         );
     }
-    if a.to_rotary && a.fw_routing {
+    if a.to_rotary && a.fx_routing == Some(true) {
         return Err("--fx-to-rotary needs --fx-routing assumed: both own the pass hook".into());
     }
-    if a.smp_bus_tap && a.fw_routing {
+    if a.smp_bus_tap && a.fx_routing == Some(true) {
         return Err("--smp-bus-tap needs --fx-routing assumed: the firmware wiring takes the SMP transmit units, not the node output".into());
     }
     a.tier.check()?;
@@ -298,11 +298,13 @@ mod tests {
     }
 
     #[test]
-    fn the_firmware_routing_is_off_unless_asked() {
+    fn the_routing_is_left_to_the_run_unless_named() {
         let v = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
-        assert!(!parse(&v(&["--dir", "d"])).unwrap().fw_routing);
-        let on = parse(&v(&["--dir", "d", "--fx-routing", "firmware"])).unwrap();
-        assert!(on.fw_routing);
+        assert_eq!(parse(&v(&["--dir", "d"])).unwrap().fx_routing, None);
+        for (name, want) in [("firmware", true), ("assumed", false)] {
+            let a = parse(&v(&["--dir", "d", "--fx-routing", name])).unwrap();
+            assert_eq!(a.fx_routing, Some(want), "{name}");
+        }
         assert!(parse(&v(&["--dir", "d", "--fx-routing", "x"])).is_err());
     }
 

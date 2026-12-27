@@ -48,8 +48,8 @@ const ENGINE: [Verified; 11] = [
         field: |o| &mut o.piano_octave_limit,
     },
     Verified {
-        opt_out: "--legacy-piano-keyup",
-        field: |o| &mut o.piano_key_up,
+        opt_out: "--legacy-piano-hold-decay",
+        field: |o| &mut o.piano_hold_decay,
     },
     Verified {
         opt_out: "--legacy-piano-dyn-comp-law",
@@ -170,7 +170,7 @@ mod tests {
             fx(|f| f.mod1_clock),
             e.organ_octave_limit,
             e.piano_octave_limit,
-            e.piano_a.firmware_key_up && e.piano_b.firmware_key_up,
+            e.piano_a.firmware_hold_decay && e.piano_b.firmware_hold_decay,
             e.piano_a.firmware_dyn_comp_law && e.piano_b.firmware_dyn_comp_law,
             e.piano_a.firmware_stream_edges && e.piano_b.firmware_stream_edges,
             synth(|s| s.fw_osc_ctrl),

@@ -24,6 +24,7 @@ pub(super) struct Delay {
 ///
 /// VERIFIED: offsets, length and addresses = the rows of `0x122296` (OS v1.66), checked bit for
 /// bit against the interpreter by `native::tests`.
+/// Check: `native_equals_the_interpreter_on_the_oracle_chord_every_call`.
 pub(super) const BASS_DELAY: Delay = Delay {
     off: -32,
     len: 0x21,

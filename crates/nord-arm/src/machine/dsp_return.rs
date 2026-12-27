@@ -33,9 +33,9 @@ const RELEASE_MASK: u32 = 0x9219A;
 /// `0x1C07B0` to `0x1C083C`), and the ARM then polls the release bit.
 const PREPARE_STATE: u32 = 0x1C07CD;
 /// VERIFIED: the voice state words that leave the release state (go, reset, idle): each clears the
-/// release bit of a prepared voice on the v1.66 SY image (`lle_image_checks`; voice with no bound
-/// sample).
-const LEAVE_RELEASE_STATES: [u32; 3] = [0x1C084C, 0x1C0794, 0x1C07B0];
+/// release bit of a prepared voice on the v1.66 SY image (`nord-lle` `tests/lle_image_checks.rs`,
+/// `the_sy_voice_masks_follow_the_state_messages`; voice with no bound sample).
+pub const LEAVE_RELEASE_STATES: [u32; 3] = [0x1C084C, 0x1C0794, 0x1C07B0];
 /// VERIFIED: SY voice count, the frame loop's `LCNTR` (`0x1C071F`). Check:
 /// `python tools/check_sy_return.py`.
 pub const VOICES: u32 = 56;
@@ -47,9 +47,10 @@ pub const STATE_BASE: u32 = 0x92414;
 pub const STATE_STRIDE: u32 = 0x38;
 /// VERIFIED: the states that set the idle bit (idle `0x1C07B0` and reset), on the v1.66 SY image:
 /// after PREPARE each of them sets the voice's bit again (`cargo test -p nord-lle --test
-/// lle_image_checks`, voices 0, 33 and 55).
+/// lle_image_checks the_sy_voice_masks_follow_the_state_messages`, voices 0, 33 and 55).
 pub const IDLE_STATES: [u32; 2] = [0x1C07B0, 0x1C0794];
-/// VERIFIED: PREPARE and go leave the idle bit clear (same test).
+/// VERIFIED: PREPARE and go leave the idle bit clear
+/// (`the_sy_voice_masks_follow_the_state_messages`).
 pub const BUSY_STATES: [u32; 2] = [0x1C07CD, 0x1C084C];
 
 /// One read the ARM made (kept only while [`DspReturn::log_cap`] is non-zero).
@@ -90,15 +91,18 @@ pub struct DspReturn {
     seen: usize,
 }
 
-/// DM words of the DSP flash read service (SY listing `0x1C08DB`): claim, address, count, staging.
-/// VERIFIED (listing, `docs/research/sy-flash-bus-hunt.md` s1).
-pub const SVC_CLAIM: u32 = 0x93DF6;
-pub const SVC_ADDR: u32 = 0xB6000;
-pub const SVC_COUNT: u32 = 0xB6001;
-pub const SVC_STAGING: u32 = 0x93FF7;
-/// DM word of the DSP checksum job (`0x1C08C8`: a non-zero word calls `0x1C09A9`, which writes 0 back
-/// at `0x1C09BF` before it reads the list at `DM(0xB6511)`). VERIFIED: SY listing `sy2.lst`.
-pub const CKS_GO: u32 = 0xB6510;
+/// DM words of the DSP flash read service: claim, address, count, staging. The SY row of
+/// [`flash_service`], which carries the provenance.
+pub const SVC_CLAIM: u32 = match flash_service::SY.claim {
+    Some(claim) => claim,
+    None => panic!("the SY service has a claim word"),
+};
+pub const SVC_ADDR: u32 = flash_service::SY.addr;
+pub const SVC_COUNT: u32 = flash_service::SY.count;
+pub const SVC_STAGING: u32 = flash_service::SY.staging;
+/// DM word of the DSP checksum job (a non-zero word starts it; the DSP writes 0 back before it
+/// reads the list at `DM(0xB6511)`). The SY row of [`flash_service`], which carries the provenance.
+pub const CKS_GO: u32 = flash_service::SY.cks_go;
 /// Largest count one service request stages. ASSUMED limit (the staging ring is 128 words).
 pub const SVC_MAX: u32 = 128;
 /// Words one flash window read may ask for. ASSUMED limit.
@@ -320,8 +324,8 @@ impl Machine {
 
     /// Address of the one-word SPI read in the loaded OS, `None` for a layout that is neither.
     ///
-    /// VERIFIED: `0xC0011B60` (v1.66), `0xC0011BCC` (v1.68, `tools/fw_addr_map.py`); the ARM
-    /// calls it on both (`the_word_read_routine_is_the_one_the_arm_calls`).
+    /// VERIFIED: `0xC0011B60` (v1.66), `0xC0011BCC` (v1.68); on both the ARM enters it by a `bl`
+    /// to that address (`the_word_read_routine_is_the_one_the_arm_calls`).
     pub fn dsp_word_read_address(&self) -> Option<u32> {
         if self.layout == Layout::V166 {
             Some(0xC001_1B60)
@@ -335,8 +339,8 @@ impl Machine {
     /// Opt-in: also answer the one-word SPI read at `pc` (`0xC0011B60` in OS v1.66) from
     /// [`DspReturn`]. Without it that routine reads the raw SPI model, which holds no DSP state:
     /// the Master Clock position the arpeggiator reads (`pump-clock-writer.md`) never moves.
-    /// VERIFIED (run): `lle_engine_run --arm-count 0xC0011B60` counts 1,000 calls in 4,000 ticks
-    /// with `DspReturn::reads` 0. Needs `install_dsp_return` first (returns `false` otherwise).
+    /// EMPIRICAL (one run): `lle_engine_run --arm-count 0xC0011B60` counts 1,000 calls in 4,000
+    /// ticks, and `DspReturn::reads` stays 0 without the hook. Needs `install_dsp_return` first (returns `false` otherwise).
     pub fn install_dsp_word_read(&mut self, pc: u32) -> bool {
         if self.dsp_return.is_none() {
             return false;

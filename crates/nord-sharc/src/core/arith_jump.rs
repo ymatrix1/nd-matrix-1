@@ -4,13 +4,15 @@
 //! `DO ... UNTIL cond` loop early when such a jump, or one that is the first body instruction,
 //! executes while the termination condition holds. VERIFIED on the CCES ADSP-21489 simulator by
 //! `loops_measured.rs` (`branch_measured.txt`, 440 cases; `trace_measured.txt`, 60 cases, bodies of
-//! 2 to 6 instructions, conditions `eq ne lt le`):
+//! 2 to 6 instructions, conditions `eq ne lt le`; `tests::model_runs_jumps_inside_the_loop_body_like_the_simulator`,
+//! `tests::model_runs_the_same_body_instructions_as_the_trace_probe`):
 //!
 //! * jump at body index 0: the loop ends at once. Nothing more of the body runs and the instruction
 //!   after the loop does not execute.
 //! * jump at body index `N - 2` of a loop that is not yet leaving: the loop ends after the last body
 //!   instruction of this pass. VERIFIED: that instruction still runs
-//!   (`gen_loops_probe.py exit`, 160 cases, `exit_measured.txt`). The ADSP-21571 behaves
+//!   (`gen_loops_probe.py exit`, 160 cases, `exit_measured.txt`,
+//!   `tests::model_runs_the_last_instruction_when_the_jump_decides_the_exit`). The ADSP-21571 behaves
 //!   differently (one more pass); not modelled, unreached by the five images on SHARC+
 //!   (`docs/research/sharc-assumed-forms.md`, OQ37).
 //!

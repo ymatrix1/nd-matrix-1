@@ -83,7 +83,8 @@ impl Core {
             self.fx.take(&sum_fx, ra as usize);
             self.fx.take(&diff_fx, rs as usize);
             // like the dual add/subtract: the flags are the OR of the sum's and the difference's
-            // (VERIFIED, census diff, 5 triple-operation cases)
+            // (VERIFIED, census diff, 5 triple-operation cases:
+            // `model_matches_the_simulator_on_every_census_regression_case`)
             let diff_flags = self.flags;
             self.flags = Self::or_flags(sum_flags, diff_flags);
             return true;
@@ -136,9 +137,10 @@ impl Core {
         self.fx.take(&sum_fx, ra as usize);
         self.fx.take(&diff_fx, rs as usize);
         // VERIFIED (`simd_measured.rs`, 64 operand pairs of the fixed dual form on PEx, ASTAT bits
-        // AZ AV AN AC): the flags are the OR of the sum's and the difference's. EMPIRICAL for the
+        // AZ AV AN AC): the flags are the OR of the sum's and the difference's. Check:
+        // `model_runs_the_simd_probe_like_the_simulator`. EMPIRICAL for the
         // other ASTAT bits and the float form (ADSP-21571, `assumed_probe.py --group dualfix
-        // dualfloat`, 480 cases; restore VERIFIED with its committed output replayed).
+        // dualfloat`, 480 cases; to verify: commit its output and replay it).
         self.flags = Self::or_flags(sum_flags, diff_flags);
         true
     }

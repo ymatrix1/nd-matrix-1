@@ -6,6 +6,7 @@
    "id": "piano_chord",
    "program": "A:61 Velvet Grand",
    "entry": "Program/Bank A/Velvet Grand.ns4p",
+   "lle": {"library": "Piano/Grand/Velvet Grand Med 6.1.npno"},
    "at_s": 1708.0,
    "duration_s": 2.35,
    "window_s": [
@@ -99,6 +100,7 @@
    "id": "pad_chord",
    "program": "A:76 Oo Pad Whl",
    "entry": "Program/Bank A/Oo Pad Whl.ns4p",
+   "lle": {"sample": "Samp Lib/Choir/Men+Boys Oo Soft_SI 4.1.nsmp4"},
    "at_s": 2156.5,
    "duration_s": 9.7,
    "window_s": [

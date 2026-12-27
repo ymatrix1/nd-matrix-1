@@ -12,9 +12,11 @@ pub(super) fn sreg_complement(code: u8) -> Option<u8> {
 
 /// The second register an immediate load of `code` writes in SIMD mode.
 ///
-/// VERIFIED: data registers both ways (census diff); every paired system register both ways
-/// (`simd_sysreg_probe.py` on the ADSP-21571 and 21489 simulators,
-/// `docs/research/sharc-fx-sim-diff.md`).
+/// VERIFIED: data registers both ways
+/// (`simd_measured::model_runs_the_simd_probe_like_the_simulator`); paired system registers
+/// (`census_regress::model_matches_the_simulator_on_every_census_regression_case`,
+/// ADSP-21489). EMPIRICAL: the same on the ADSP-21571 (`simd_sysreg_probe.py`, output not
+/// committed).
 pub(super) fn simd_load_twin(code: u8) -> Option<u8> {
     match code {
         0..=15 => Some(0x50 | code),
@@ -27,7 +29,7 @@ impl Core {
     /// The values a store of `ureg` writes (PEx, and PEy for a data register), read before the
     /// instruction's compute runs: all halves of one instruction read the old registers.
     pub(super) fn capture(&self, ureg: u8) -> (u32, u32) {
-        // EMPIRICAL (census diff and `simd_sysreg_probe.py`, not replayed; restore VERIFIED with
+        // EMPIRICAL (census diff and `simd_sysreg_probe.py`, not replayed; upgrade needs
         // their committed outputs): in SIMD mode a store of any other universal register also writes
         // its PEy complement to `addr + 1`; for a paired system register that is the other one of
         // the pair (`simd_sysreg_probe.py`), for the rest the same value (M0 stores).
@@ -41,7 +43,8 @@ impl Core {
 
     /// Moves universal register `ureg` to or from data memory at `addr`. In SIMD mode a data
     /// register transfer also moves the PEy register to or from `addr + 1` (VERIFIED by
-    /// the SIMD states of the ADSP-21571 census, `docs/research/sharc-plus-census.md`).
+    /// the SIMD states of the ADSP-21571 census, `docs/research/sharc-plus-census.md`;
+    /// `census_regress::the_sharc_plus_census_differences_are_closed`).
     pub(super) fn mem_transfer(
         &mut self,
         d: &Decoded,
@@ -70,7 +73,9 @@ impl Core {
             // open). ASTATx/y and STKYx/y have no pair: VERIFIED (ADSP-21489 simulator,
             // `census_extra_cases.txt`, `STKYx = DM(a) (LW)` 6 cases and the 0x76..0x79 sweep):
             // both words load the named register in turn, so it ends with the word at `addr + 1`
-            // and its partner is untouched.
+            // and its partner is untouched. Checks:
+            // `census_regress::model_matches_the_simulator_on_every_census_regression_case` and
+            // `census_regress::model_matches_the_simulator_on_the_closed_census_diffs`.
             let partner = if (0x76..=0x79).contains(&ureg) {
                 ureg
             } else {
@@ -83,7 +88,8 @@ impl Core {
                 // `plus_probe_cases.txt`: 64 cases of ASTATx/y and STKYx/y, LW and plain, SIMD and
                 // not): on SHARC+ the system register takes the word at `addr & !1` and, in SIMD
                 // mode, its x/y twin takes the next word (21489: both words go to the named
-                // register).
+                // register). Check:
+                // `census_regress::the_sharc_plus_probe_cases_match_the_simulator`.
                 let v = self.dm_read(a).map_err(bad)?;
                 self.write_ureg(ureg, v);
                 if self.simd() {
@@ -109,7 +115,8 @@ impl Core {
         // VERIFIED (census diff): the condition of a conditional move is evaluated per element (the
         // word at `addr` follows PEx's condition, the one at `addr + 1` PEy's), and an S register
         // transfers like an R register with the roles swapped (`S4 = DM(a)` also loads R4 from
-        // `a + 1`).
+        // `a + 1`). Check:
+        // `census_regress::model_matches_the_simulator_on_every_census_regression_case`.
         let (x_ok, y_ok) = match d.kind() {
             Kind::T3a | Kind::T3b | Kind::T4a | Kind::T4b => (d.cond_ok, !self.simd() || d.cond_y),
             _ => (true, true),
@@ -128,6 +135,7 @@ impl Core {
             // VERIFIED (ADSP-21489 simulator, `census_extra_cases.txt`, `IF cc M12 = DM(I0, M0)`
             // over 10 conditions x SIMD states): a register that is not a data register has no PEy
             // twin, so in SIMD mode the load happens when either element's condition holds
+            // (`census_regress::model_matches_the_simulator_on_the_closed_census_diffs`)
             if x_ok || (self.simd() && !data && y_ok) {
                 let v = self.dm_read(addr).map_err(bad)?;
                 self.write_ureg(ureg, v);
@@ -137,8 +145,10 @@ impl Core {
                 self.write_ureg(twin, v);
             }
             if let (true, Some(twin), true) = (self.simd(), sreg_complement(ureg), y_ok) {
-                // VERIFIED (ADSP-21571 and 21489 simulators, `simd_sysreg_probe.py`): a paired
-                // system register takes the next word into its complement
+                // VERIFIED (ADSP-21571 simulator,
+                // `census_regress::the_sharc_plus_probe_cases_match_the_simulator`): a paired
+                // system register takes the next word into its complement. EMPIRICAL: the same
+                // on the 21489 (`simd_sysreg_probe.py`, output not committed).
                 let v = self.dm_read(addr.wrapping_add(1)).map_err(bad)?;
                 self.write_ureg(twin, v);
             }

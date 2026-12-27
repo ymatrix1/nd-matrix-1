@@ -12,7 +12,7 @@
 //!   position is `128 knob / 127` (clipped at `127.999`): within one table index of the engine default
 //!   `TablePos::from_resonance` (`127 r`). The earlier span `33.25` was the transient at pass 59
 //!   (`128 (1 - 0.995^60)`), not the steady state (`docs/research/synth-filter-links.md` s2).
-//! * **One nominal cutoff for every type (VERIFIED, derived).** The ARM cutoff word is type
+//! * **One nominal cutoff for every type (EMPIRICAL, derived from captures; no test compares it).** The ARM cutoff word is type
 //!   independent and every stage of the family takes the same coefficient `R` with the nominal
 //!   cutoff `atan(R) / pi` cycles per sample (`docs/research/synth-filter-type-corners.md`), so
 //!   there is no per-type cutoff factor; the shape differences between the types live in the
@@ -31,7 +31,8 @@
 /// VERIFIED: the settled table position is `128 w` above the centre (`w = knob / 127 - 0.5`),
 /// i.e. `128 knob / 127` (`tools/synth_filter_links.py res`, passes up to 6000, error < 0.01).
 pub const RES_POSITION_SPAN: f32 = 128.0;
-/// VERIFIED: table position at the neutral word `w = 0` (`W28 = 0x40000000`, idle).
+/// VERIFIED: table position at the neutral word `w = 0` (`W28 = 0x40000000`, idle; test
+/// `native_damping_equals_the_oracle_for_all_128_knobs`).
 pub const RES_POSITION_CENTRE: f32 = 64.0;
 
 /// EMPIRICAL: display Hz over the natural frequency `F atan(R) / pi` of the stage (mean 1.971,
@@ -43,11 +44,13 @@ pub const DISPLAY_OVER_NATURAL: f32 = 1.971;
 pub const UNIT_F: f32 = 1.0 / DISPLAY_OVER_NATURAL;
 /// EMPIRICAL: `2 / 1.971` of the display, the value of the old probe, which carries a 25 cent offset
 /// (D276); [`UNIT_2F_BASE`] is the derived one. VERIFIED is only the stage rate `2 F` behind the
-/// factor 2 (16 calls per pass, D276; pass = 2 frames, D237).
+/// factor 2 (16 calls per pass, D276; pass = 2 frames, D237; test
+/// `base_coefficient_is_the_tan_of_the_semitone_cutoff`).
 pub const UNIT_2F: f32 = 2.0 / DISPLAY_OVER_NATURAL;
 /// VERIFIED (D276): panel cutoff over the stage corner `2 F atan(R) / pi` of the oracle base rows
 /// (`docs/research/data/synth-cutoff-env-oracle.csv`, kind `base`, knobs 0..=114): 1.0 within 0.003 %.
 /// `--synth-filter-law 1.0` is the derived unit; `UNIT_2F` carries a 25 cent offset of the old probe.
+/// Test `oracle_base_rows_give_the_unit_one_at_two_f`.
 pub const UNIT_2F_BASE: f32 = 1.0;
 
 /// Table position (`0..=127.999`) of the firmware resonance word for a panel resonance `0..=1`

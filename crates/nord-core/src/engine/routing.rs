@@ -40,6 +40,7 @@ pub struct ProgramRouting {
     /// Scene I / II masks as the firmware routing uses them (bit `i` = layer `i`): the decoded
     /// masks, except that an enabled section with no layer on plays layer A ([`default_layer_a`],
     /// VERIFIED OQ25). Zero means silent (no section enabled).
+    /// Checked by `tools/arm_program_routing.py`.
     pub exact_masks: [u8; 2],
     /// Scene I / II masks of the legacy path (with the default-mask fallbacks).
     pub legacy_masks: [u8; 2],

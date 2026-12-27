@@ -11,8 +11,9 @@
 //! ([`super::b3_bass_alloc::gen_weight`], wheel `note - 12`, held writes 0 for `n = 0`, else
 //! `n + 1`; D128). The committed CSV holds only which wheels a key writes, and how often.
 //!
-//! VERIFIED: the computed words equal the 935 captured `T` words on OS v1.66 and v1.68
-//! (`tests::the_file_gives_the_captured_words`).
+//! VERIFIED: the words computed from the v1.66 and the v1.68 update file equal the 935 `T`
+//! words captured on OS v1.66 (`tests::the_file_gives_the_captured_words`;
+//! `tools/organ_bass_gen.py capture`).
 //!
 //! A key-up removes the writes of the key one by one and leaves `T[note][held - 1]` (`T[note][0]`
 //! when no other key holds the wheel, the window weights are then zero).
@@ -21,11 +22,12 @@ use super::b3_bass_alloc::gen_weight;
 use super::b3_bass_tables::AllocTables;
 
 const CSV: &str = include_str!("../../../../docs/research/data/bass-gen-weights.csv");
-/// First wheel note of the table (`DM 0x95122`); words below are zero in the image (VERIFIED).
+/// First wheel note of the table (`DM 0x95122`); the words of notes 24..36 are zero in the image
+/// (VERIFIED, `tests::the_words_below_the_first_note_are_zero_in_the_image`).
 const FIRST_NOTE: usize = 36;
 const NOTES: usize = 79; // notes 36..=114
 const FIRST_KEY: usize = 24;
-const KEYS: usize = 85; // keys 24..=108
+const KEYS: usize = 85; // keys 24..=108Check: `the_file_gives_the_captured_words`.
 /// VERIFIED (the same test): wheel of a note in the generator weight routine is `note - 12`.
 const WHEEL_BELOW_NOTE: usize = 12;
 
@@ -195,5 +197,17 @@ mod tests {
             .flat_map(|w| w.to_bits().to_le_bytes())
             .collect();
         assert_eq!(crate::firmware_setting::fnv1a64(&bytes), CAPTURE_FNV);
+    }
+
+    /// The image holds zero below the first note of the table (notes 24..36).
+    #[test]
+    fn the_words_below_the_first_note_are_zero_in_the_image() {
+        let Some(sram) = super::super::vox_data::image_pno_sram() else {
+            return;
+        };
+        for note in FIRST_KEY..FIRST_NOTE {
+            let at = 0x9_5122 - (FIRST_NOTE - note) as u32;
+            assert_eq!(crate::dsp_image::ldr::dm_word(&sram, at), 0, "note {note}");
+        }
     }
 }

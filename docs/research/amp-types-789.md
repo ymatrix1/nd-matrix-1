@@ -152,3 +152,35 @@ python tools/fx_lp24_capture.py golden --image C:/tmp/h/img_0_FX/core2_sram.bin
 cargo run --release -p nord-tools --bin program_rank -- <backup.ns4b> --amp-filters --flip fx_amp_lp24 > rank_amp.jsonl
 python tools/program_rank_amp.py rank_amp.jsonl --csv docs/research/data/program-ranking-amp-lp24.csv
 ```
+
+## 11. The pair on synth units (D1761)
+
+- **Checked:** 2026-12-26, OS v1.66, factory bank, release builds. LLE: `lle_engine_run --fx-routing firmware` with `NS4_LLE_FX_FW_RATE=1` (D1520).
+- **Cause:** the routine has no rate word, so its corners follow the unit. A synth unit hands it 4 frames a call at `2F` ([fx-unit-rates](fx-unit-rates.md), VERIFIED). The native port ran it at `F` (D314).
+- **Fix:** `fx/fw_lp24_unit.rs`. Tests there fail without it: at 300 Hz the synth `HP24` reads +7.8 dB where the stage at `2F` gives -15.6 dB.
+
+Same input into both chains, amp alone, native minus LLE in dB (EMPIRICAL, one run each):
+
+| Amp alone | Level before / after | Colour before / after |
+|---|---:|---:|
+| Crackle n Pd Whl, layer A | 9.5 / 0.0 | 10.9 / 0.1 |
+| Dance Lead, layer A | -2.4 / 0.0 | 2.6 / 0.0 |
+| Dance Lead, layer B | 3.7 / 0.0 | 4.0 / 0.0 |
+| Dance Lead, layer C | -0.7 / 0.0 | 2.0 / 0.1 |
+
+Full sound, the 17 factory programs that render differently (`lle_full_census.py`, note 60):
+
+| Measure | Before | After |
+|---|---:|---:|
+| Mean score | 3.64 | 3.03 |
+| Median score | 3.63 | 2.42 |
+| Mean absolute colour gap dB | 11.49 | 9.50 |
+| Mean absolute level gap dB | 13.8 | 13.6 |
+
+The level gap that remains is in the effects-off renders too (dry gap), not in this stage. Dance Lead's score rises from 4.97 to 5.15 although its three amps now match. Crackle n Pd Whl: score 3.63 to 1.62, level gap 24.8 to 18.5 dB against a dry gap of 13.7 dB, not attributed further.
+
+D22 guard:
+
+- `program_sweep`, 384 programs, both modes: 17 change. No NaN or Inf, no silent render. Clipped samples 422 to 388, clamped frames 7,694 to 7,526 (sums over programs and modes).
+- `render_hash`: identical.
+- 17 clip `synth_validate.py`: not runnable, the hardware video and lesson audio are not in this session. None of its 11 Part A programs is among the 17 that change, and the 6 lesson renders use no amp effect.

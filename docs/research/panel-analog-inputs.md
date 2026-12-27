@@ -46,7 +46,7 @@ Expression pedal (`0xC0071BE8`), `x = raw * (gain + 64)`:
 | 3, sub 0 | `(255 - clamp(level * 272 / ref, 0, 255)) >> 1` |
 | 3, sub 1 | `min(127, (level * 255 / ref) >> 1)` |
 
-`level = 255` when `x >= 0x3FC0`, else `x >> 6`. `gain` is the pedal gain setting, `ref` a measured full-scale sample. Which menu entry gives which kind is not traced.
+`level = 255` when `x >= 0x3FC0`, else `x >> 6`. `gain` is the pedal gain setting, `ref` a measured full-scale sample. Both pedal jacks are kind 3; the menu entry picks the sub-type (s8).
 
 ## 5. Master Level
 
@@ -95,6 +95,32 @@ The SRAM scan `0x800015A8..0x800016BC` drives 8 row strobes (`0x60000016`) and l
 | `0x60000024` | 8 | `0x8000C120` |
 
 640 positions, address `port << 8 | row << 5 | column`. A 0 bit is lit: switching Delay, Reverb, Mod 1, Mod 2 or the compressor on only clears bits.
+
+## 8. Control and Swell Pedal Type (checked 2026-12-27, OS v1.66)
+
+Question: which curve does each Pedal menu TYPE entry select (manual p.60)? Answer: none but SP-2's. There is no per-brand table.
+
+The handlers of `Edt_Sys_kPedalExpressionType` (`0xC0107C20`) and `Edt_Sys_kPedalSwellType` (`0xC0107AF4`) write a sub-type into the pedal object; the converter of s4 reads only `sub == 0` or not (`VERIFIED`: the `check` command runs both handlers and then the converter for all 256 samples, 10 gains and 3 references: 84,480 inputs, 0 differ from the model).
+
+| Menu entry | Sub-type (control / swell) | Converter law |
+|---|---|---|
+| Nord EP | 6 / 6 | `level * 255 / ref` |
+| Roland EV7 | 2 / 2 | same |
+| Yamaha FC7 | 3 / 3 | same |
+| Korg | 4 / 4 | same |
+| Fatar SL | 6 / 6 | same |
+| Nord SP-2 (control only) | 0 / none | inverted, scaled by 272 |
+
+| Finding | Tag |
+|---|---|
+| Both jacks are built as kind 3 (constructor `0xC0075AD0`, calls at `0xC024CEBC` and `0xC024CF04`) | read from the listing |
+| The sub-types 2, 3, 4 and 6 differ in the detection step (`0xC0071CA4`): it passes different codes to the jack's driver object, so the pedals are wired differently | read from the listing; the codes are not decoded |
+| SP-2: with the sample falling as the pedal is pressed, output 0 over the first 1/16 of travel, then linear to 127 | `VERIFIED` (function); the direction of the sample is `ASSUMED` from the inversion |
+| GAIN is an integer 0 to 9 (menu 1 to 10) and multiplies the sample by `(64 + gain) / 64`, at most 1.14 | `VERIFIED` (function and handler `0xC0107C4C`, `0xC01072DC`) |
+
+Port: `engine/pedal_jack.rs`. A host sends the travel as `CC11`, so only SP-2 changes it; Swell Pedal Type stays without effect, as on the instrument apart from the wiring.
+
+**Open:** the engine applies GAIN as `value * gain` with gain 1 to 10 (`engine/pedals.rs`), up to 10 times, against the firmware's 1.14. Gain 1, the default, is the identity in both. Not changed here (bean `ns4-pgan`).
 
 ## Implications
 

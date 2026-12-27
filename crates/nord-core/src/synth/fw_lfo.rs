@@ -8,12 +8,15 @@ use crate::phase_wrap::wrap_pos;
 use std::f32::consts::TAU;
 
 /// VERIFIED: S&H multiplier and increment of the PNO core 1 pass, the noise stage's generator.
+/// Checked by `lfo_and_glide_words_are_the_image_words` (PNO core 1 immediates `0x242432`,
+/// `0x242438`) and `tests::each_layer_draws_first_from_its_image_word`.
 const SH_MULT: u32 = 0x0BB3_8435;
 const SH_INC: u32 = 0x3619_636B;
 /// VERIFIED (image words `DM(0xB0110)`, `DM(0xB0112)`, `DM(0xB0114)`, checked by
 /// `tools/synth_lfo_law.py dsp`): the S&H state of the three layers before their first draw.
 pub const SH_SEEDS: [u32; 3] = [0x1267, 0x1269, 0x126B];
 /// VERIFIED (image word, record word 4 of the ORG core 2 LFO pass): the smoothing coefficient.
+/// Checked by `lfo_and_glide_words_are_the_image_words` (`DM(0xC13AA)` of ORG core 2).
 const SMOOTH_COEF: u32 = 0x3F7D_A3C2;
 /// ASSUMED: the smoother of the ORG core 2 LFO pass runs once per two SY frames. That is the rate
 /// at which the ARM's increment words give the displayed free-running Hz of the PNO core 1
@@ -53,6 +56,7 @@ impl Default for FwLfoState {
 
 /// The wave of a phase `t` in cycles `0..1` and an S&H state, before smoothing. VERIFIED against
 /// the five routines `0x12538C..0x1253BA` of ORG core 2.
+/// Checked by `tests::waves_follow_the_firmware_phases`.
 #[inline]
 fn wave(shape: LfoShape, t: f32, sh: u32) -> f32 {
     match shape {
@@ -113,11 +117,14 @@ impl SynthLayer {
     }
 
     /// Switches the firmware generator. Turning it on puts the phase where a program load does,
-    /// as tools and the plugin load a program first and set their options afterwards.
+    /// as tools and the plugin load a program first and set their options afterwards. Turning it
+    /// off puts the engine's LFO back at phase 0, where its layers started before D1678a.
     pub(crate) fn set_fw_lfo_gen(&mut self, on: bool) {
         let was = std::mem::replace(&mut self.fw_lfo_gen, on);
         if !was {
             self.restart_lfo_on_load();
+        } else if !on {
+            self.lfo_phase = 0.0;
         }
     }
 
@@ -139,6 +146,7 @@ impl SynthLayer {
     /// multiplier` mod one cycle (`docs/research/synth-lfo-law.md` s1), so a new division lands
     /// on the clock grid at once. ASSUMED: the layer counts that clock itself from the last clock
     /// start, as the engine shares no clock phase between layers.
+    /// Checked by `tests::a_new_division_lands_on_the_clock_grid`.
     #[inline]
     pub(super) fn advance_lfo_phase(&mut self, hz: f32, inv_fs: f32) {
         if self.fw_lfo_gen {
@@ -147,8 +155,8 @@ impl SynthLayer {
             self.fw_lfo_state.clock = (self.fw_lfo_state.clock + step).fract();
         }
         match self.program_lfo_division() {
-            // the host control still wins
-            Some(bin) if !self.perf.lfo_clock_sync => {
+            // the host control still wins; without the generator only the rate follows the clock
+            Some(bin) if self.fw_lfo_gen && !self.perf.lfo_clock_sync => {
                 let turns = self.fw_lfo_state.clock * f64::from(multiplier(bin));
                 self.lfo_phase = turns.fract() as f32 * TAU;
             }
@@ -251,6 +259,7 @@ mod tests {
     #[test]
     fn a_synced_program_runs_its_division_only_with_the_switch() {
         let mut s = SynthLayer::new(48_000.0);
+        s.fw_lfo_gen = false;
         s.lfo_rate_hz = 5.0;
         s.lfo_clock_bin = Some(8);
         s.perf.master_bpm = 90.0;
@@ -281,6 +290,7 @@ mod tests {
         let run = |on: bool| {
             let mut s = SynthLayer::new(48_000.0);
             s.fw_lfo_gen = on;
+            s.lfo_program_clock = on;
             s.lfo_clock_bin = Some(8);
             s.perf.kb_sync = true;
             s.lfo_phase = 2.0;
@@ -318,10 +328,18 @@ mod tests {
     }
 
     #[test]
-    fn a_new_layer_keeps_the_engine_wave_until_switched() {
+    fn switching_the_generator_off_starts_the_engine_lfo_at_zero() {
+        let mut s = SynthLayer::new(48_000.0);
+        s.set_fw_lfo_gen(false);
+        assert_eq!(s.lfo_phase, 0.0);
+        assert_eq!(SynthLayer::legacy(48_000.0).lfo_phase, 0.0);
+    }
+
+    #[test]
+    fn a_new_layer_runs_the_firmware_generator_unless_switched_off() {
         let render = |on: bool| {
             let mut s = SynthLayer::new(48_000.0);
-            assert!(!s.fw_lfo_gen);
+            assert!(s.fw_lfo_gen && close(s.lfo_phase, std::f32::consts::FRAC_PI_2));
             s.fw_lfo_gen = on;
             s.lfo_dest = crate::synth::LfoDestination::FilterCutoff;
             s.lfo_amount = 1.0;
@@ -343,5 +361,28 @@ mod tests {
         let want = 1.0 - f32::from_bits(SMOOTH_COEF).powf(passes);
         assert!((y - want).abs() < 1e-3, "{y} {want}");
         assert!(y > 0.8 && y < 0.9, "about two time constants: {y}");
+    }
+
+    #[test]
+    fn a_synced_program_runs_its_division_without_the_generator() {
+        let cycles = |program_clock: bool| {
+            let fs = 48_000.0;
+            let mut s = SynthLayer::new(fs);
+            assert!(!s.lfo_program_clock);
+            s.fw_lfo_gen = false;
+            s.lfo_program_clock = program_clock;
+            s.perf.master_bpm = 120.0;
+            s.lfo_rate_hz = 4.8;
+            // stored raw 66: division 8, one cycle per quarter note
+            s.lfo_clock_bin = Some(clock_bin(66));
+            s.lfo_hz()
+        };
+        assert_eq!(cycles(true), 2.0);
+        assert_eq!(cycles(false), 4.8);
+    }
+
+    #[test]
+    fn legacy_layers_keep_the_free_rate() {
+        assert!(!SynthLayer::legacy(48_000.0).lfo_program_clock);
     }
 }

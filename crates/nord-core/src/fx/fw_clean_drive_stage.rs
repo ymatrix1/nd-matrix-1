@@ -75,7 +75,7 @@ impl LayerFxChain {
     /// `LP24` or `HP24` (the amp models run their own stage) and the drive is up. At drive 0 the
     /// routine is the identity, so leaving it out changes only the latency.
     ///
-    /// VERIFIED: an organ unit also runs the routine under amp type 7, `To Rotary` (`0x125371`,
+    /// EMPIRICAL (an ARM harness run that no test reads): an organ unit also runs the routine under amp type 7, `To Rotary` (`0x125371`,
     /// ARM harness, `docs/research/fx-clean-drive.md` s1); synth and piano units install the no
     /// drive `0x125142` there.
     pub(super) fn clean_drive_active(&self) -> bool {
