@@ -113,11 +113,14 @@ impl SynthLayer {
     }
 
     /// Switches the firmware generator. Turning it on puts the phase where a program load does,
-    /// as tools and the plugin load a program first and set their options afterwards.
+    /// as tools and the plugin load a program first and set their options afterwards. Turning it
+    /// off puts the engine's LFO back at phase 0, where its layers started before D1678a.
     pub(crate) fn set_fw_lfo_gen(&mut self, on: bool) {
         let was = std::mem::replace(&mut self.fw_lfo_gen, on);
         if !was {
             self.restart_lfo_on_load();
+        } else if !on {
+            self.lfo_phase = 0.0;
         }
     }
 
@@ -251,6 +254,7 @@ mod tests {
     #[test]
     fn a_synced_program_runs_its_division_only_with_the_switch() {
         let mut s = SynthLayer::new(48_000.0);
+        s.fw_lfo_gen = false;
         s.lfo_rate_hz = 5.0;
         s.lfo_clock_bin = Some(8);
         s.perf.master_bpm = 90.0;
@@ -318,10 +322,18 @@ mod tests {
     }
 
     #[test]
-    fn a_new_layer_keeps_the_engine_wave_until_switched() {
+    fn switching_the_generator_off_starts_the_engine_lfo_at_zero() {
+        let mut s = SynthLayer::new(48_000.0);
+        s.set_fw_lfo_gen(false);
+        assert_eq!(s.lfo_phase, 0.0);
+        assert_eq!(SynthLayer::legacy(48_000.0).lfo_phase, 0.0);
+    }
+
+    #[test]
+    fn a_new_layer_runs_the_firmware_generator_unless_switched_off() {
         let render = |on: bool| {
             let mut s = SynthLayer::new(48_000.0);
-            assert!(!s.fw_lfo_gen);
+            assert!(s.fw_lfo_gen && close(s.lfo_phase, std::f32::consts::FRAC_PI_2));
             s.fw_lfo_gen = on;
             s.lfo_dest = crate::synth::LfoDestination::FilterCutoff;
             s.lfo_amount = 1.0;

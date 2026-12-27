@@ -133,6 +133,7 @@ pub const ROWS: &[Row] = &[
     l("output.5.synth_b_bus", "outx_bus", 6),
     l("output.5.synth_c_out", "outx_global", 7),
     l("output.5.synth_c_bus", "outx_bus", 7),
+    d("pedal.1.ctrl_type", "pedx_ctrl_type"),
     d("pedal.1.ctrl_func", "ped_ctrl_func"),
     d("pedal.1.ctrl_gain", "ped_ctrl_gain"),
     d("pedal.2.swell_func", "ped_swell_func"),

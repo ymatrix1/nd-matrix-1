@@ -91,4 +91,40 @@ mod tests {
             );
         }
     }
+    /// `P[index]` of FM strip type 49 under Unison `u` in the ARM capture (base rows with the
+    /// `a = u` or `b = u` rows laid over them).
+    fn captured(u: u8, index: i32) -> f32 {
+        let csv = include_str!("../../../../../docs/research/data/synth-p-words.csv");
+        let mut bits = None;
+        for line in csv.lines().skip(1) {
+            let f: Vec<&str> = line.split(',').collect();
+            let (a, b): (u8, u8) = (f[1].parse().unwrap(), f[2].parse().unwrap());
+            let over = (a == 0 && b == 0) || (a == u && b == 0) || (a == 0 && b == u);
+            if f[0] == "49" && f[4].parse() == Ok(index) && over {
+                bits = Some(u32::from_str_radix(&f[5][2..], 16).unwrap());
+            }
+        }
+        f32::from_bits(bits.expect("captured word"))
+    }
+
+    #[test]
+    fn pan_words_and_level_equal_the_arm_capture() {
+        for (u, weights) in [(1u8, PAIR), (2, QUAD), (3, QUAD)] {
+            for (k, w) in weights.iter().enumerate() {
+                let want = captured(u, -16 + k as i32);
+                assert!((w - want).abs() < 2e-7, "unison {u} word {k}: {w} {want}");
+            }
+        }
+        assert_eq!(captured(0, 16), ONE_VOICE_LEVEL);
+    }
+    #[test]
+    fn detune_ratios_equal_the_arm_capture() {
+        for u in 1..4u8 {
+            let words = WaveWords::for_unison(u);
+            for (k, r) in words.ratios.iter().flatten().enumerate() {
+                let want = captured(u, -32 + k as i32);
+                assert_eq!(r.to_bits(), want.to_bits(), "unison {u} word {k}");
+            }
+        }
+    }
 }

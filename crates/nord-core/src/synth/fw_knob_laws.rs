@@ -86,7 +86,9 @@ pub fn cutoff_word_for_knob(knob: u8) -> i32 {
     }
 }
 
-/// Common word the ARM writes for a `kFltRes` / `kOscCtrl` knob (`-0.5 + knob / 127`).
+/// Common word the ARM writes for a `kFltRes` / `kOscCtrl` knob (`-0.5 + knob / 127`). The ARM
+/// multiplies by the float32 `1 / 127`; this division differs from its word by up to 8 ulp at 5
+/// of 128 knobs (26, 36, 52, 72, 104; `tools/arm_edit_knobs.py` run, v1.66).
 #[inline]
 pub fn unit_word_for_knob(knob: u8) -> f32 {
     -0.5 + f32::from(knob.min(127)) / 127.0

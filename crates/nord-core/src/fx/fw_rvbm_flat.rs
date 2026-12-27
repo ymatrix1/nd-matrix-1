@@ -13,6 +13,8 @@
 //!
 //! VERIFIED: `tests` compare every memory word with the generated port; the oracle checks are
 //! `tests_fw_rvbm_golden.rs`.
+//!
+//! Check: `the_flat_wrapper_leaves_every_word_of_the_generated_port`.
 
 use super::fw_ext40::Fp;
 use super::fw_leslie_core::Core;
@@ -22,12 +24,18 @@ use super::fw_rvbm_words::CTX;
 
 /// VERIFIED: first PM word of the two coefficient banks, `[b0, b1, b2, a1, a2]` each, as the
 /// `I9` loads of the generated port (`fw_rvbm_steps_wrap.rs`); checked by the tests below.
+///
+/// Check: `the_flat_wrapper_leaves_every_word_of_the_generated_port`.
 const BANK: [u32; 2] = [0x9437A, 0x9437F];
 /// VERIFIED: offset from `CTX` of the four stereo frames between the stages (same source and
 /// check).
+///
+/// Check: `the_flat_wrapper_leaves_every_word_of_the_generated_port`.
 const WORK: usize = 10;
 /// VERIFIED: offsets from `CTX` of the states `[s1 L, s1 R, s2 L, s2 R]` of the three stages of
 /// each bank (same source and check).
+///
+/// Check: `the_flat_wrapper_leaves_every_word_of_the_generated_port`.
 const STATE: [[usize; 3]; 2] = [[18, 22, 26], [30, 34, 38]];
 
 /// Four stereo frames as data words.

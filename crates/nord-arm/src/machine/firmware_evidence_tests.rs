@@ -217,13 +217,40 @@ fn after_the_boot_a_5000_step_sends_the_timer_driven_set_and_1000_sends_28_more(
 fn the_word_read_routine_is_the_one_the_arm_calls() {
     for (v, mut m) in machines() {
         let at = m.dsp_word_read_address().expect("a known OS");
-        m.add_hook(at, Hook::Count);
+        m.add_hook(at, Hook::CaptureCall);
         boot(&mut m);
         m.install_dsp_ports();
         m.enable_real_timer();
         for _ in 0..2_000 {
             m.run_tick(200_000);
         }
-        assert!(m.hit_counts.get(&at).is_some_and(|h| h.0 > 0), "v{v}");
+        let lr = m.call_captures.get(&at).expect("called")[0][3];
+        // the caller's `bl`, just before the return address, targets exactly this address
+        let word = m.read32(lr - 4);
+        assert_eq!(word >> 24, 0xEB, "v{v}: not called by `bl`");
+        let target = (lr + 4).wrapping_add(((word << 8) as i32 >> 6) as u32);
+        assert_eq!(target, at, "v{v}");
+    }
+}
+
+/// `REAL_PORTS`: the firmware's own device objects store to these registers, so a capture of
+/// them during the boot holds the messages of every one of the five DSP chips.
+#[test]
+fn the_boot_stores_to_every_real_dsp_port() {
+    for (v, mut m) in machines() {
+        let messages = boot_stepped(&mut m, 1_000);
+        let count = |path: u8, comm: u32| {
+            messages
+                .iter()
+                .filter(|x| x.path == path && u32::from(x.comm) == comm)
+                .count()
+        };
+        let counts: Vec<usize> = super::sysbus::REAL_PORTS
+            .iter()
+            .map(|&(_, path, comm)| count(path, comm))
+            .collect();
+        eprintln!("v{v}: messages per real port {counts:?}");
+        // boot messages of FX, PNO, ORG, SY and SMP, in comm order: a swapped pair changes the list
+        assert_eq!(counts, [2475, 40956, 37014, 290, 24], "v{v}");
     }
 }

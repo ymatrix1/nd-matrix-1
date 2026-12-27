@@ -110,7 +110,8 @@ fn order_by_pitch(pool: &mut [PoolNote]) {
 /// the ARM: the top note for every raw `0..=127` with a chromatic octave
 /// (`docs/research/data/arp-range-span.csv`, `tools/arm_arp_range.py`, test
 /// `the_counted_pool_has_the_arm_top_note_for_every_raw`; those runs saw only the first notes of
-/// the walk), and the whole set of played notes for 18 chord and key cases.
+/// the walk), and the whole set of played notes for the ten chord and key cases of
+/// `the_counted_pool_matches_the_arm_chords` (`arm_arp_range.py run --keys --raw --seconds 2`).
 pub(super) fn range_steps(raw: f32) -> (u16, usize) {
     let k = (raw.clamp(0.0, 127.0).round() as u16 / 8).min(12);
     (k / 4 + 1, usize::from(k % 4))

@@ -116,7 +116,7 @@ Ground truth: frames of `NEW NORD STAGE 4 - PROGRAMAS PRESETS DEMO (PART A)` (St
 
 | Rule | Evidence | Tag |
 |---|---|---|
-| The Organ ladders, percussion LEDs, model, vibrato ON and KB ZONE LEDs show the **focused layer**; with both layers on a load focuses B, with only A on it focuses A | A:14, A:24, A:34 show the stored layer B values; A:77 (A only) shows A | VERIFIED (4 programs); the firmware stores the focus (`engine-routing.md`: `B3 Chords n Solo` focus 1), its bits are not decoded: Open |
+| The Organ ladders, percussion LEDs, model, vibrato ON and KB ZONE LEDs show the **focused layer**. The program stores the focus of each section and Layer Scene; a stored layer that is off gives the lowest layer that is on ([cbin-and-presets](cbin-and-presets.md) 4.1, `modern_ui/program_mirror.rs`) | A:14, A:24, A:34 show layer B, A:38 Synth shows A; 30 firmware recalls ([layer-focus](../research/layer-focus.md)) | VERIFIED (scene II view: disassembly) |
 | Drawbar ladder `n` = `n` LEDs lit from the top (`1..n`), `0` = none, `8` = all | A:14 layer B `8 8 8 6 3 3 1 5 0` counted on the frame at 3:56 | VERIFIED |
 | The 9 sliders are physical: a program load never moves them (all caps sit at value 8 in every frame); a slider edit in Preset mode writes the focused layer's preset | every frame of the video | VERIFIED |
 | Percussion ON / SOFT / FAST / THIRD are stored **per layer** (the engine plays both sets) | A:14: layer B `on, 3rd` lit, layer A stores `off, soft, fast, 3rd` | VERIFIED |
@@ -125,7 +125,7 @@ Ground truth: frames of `NEW NORD STAGE 4 - PROGRAMAS PRESETS DEMO (PART A)` (St
 | STRING RES / PED NOISE / SOFT REL LEDs only on Grand and Upright | A:13 lit; A:22 (Electric) dark although the flags are stored on | VERIFIED for Electric, ASSUMED for the rest |
 | Rotary: speed, stop, drive, ORGAN routing follow the program | decoded; the video user switches speed live, not compared | ASSUMED |
 
-Open (not matched yet): Piano TIMBRE of `Felt Upright` shows SOFT while the stored `kEq` is 0 (`Off`); UNISON / DYN COMP LEDs of A:13 show lit points that the stored 0 does not explain; SUSTPED / PSTICK LEDs per layer (A:38, A:13) are not decoded; the stored organ focus bits; Piano and Synth focus rules (A:38 Synth focuses A with A and B on, so "highest layer" is Organ only).
+Open (not matched yet): Piano TIMBRE of `Felt Upright` shows SOFT while the stored `kEq` is 0 (`Off`); UNISON / DYN COMP LEDs of A:13 show lit points that the stored 0 does not explain; SUSTPED / PSTICK LEDs per layer (A:38, A:13) are not shown as on the hardware.
 
 ### 4.3 Dual-Column Triangle Matrix Selector (`TriangleSelectorWidget`)
 - Used in `ORGAN MODEL` (`FARF / VOX / B3` vs `PIPE1 / PIPE2 / B3 BASS`), `VIB/CHORUS` (`C2 V3 C3 / V2 C1 V1`), and `PIANO SELECT` (`ELECTRIC / UPRIGHT / GRAND` vs `CLAV / DIGITAL / MISC`).

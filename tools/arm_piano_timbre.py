@@ -51,6 +51,10 @@ ARM_BASE = 0xC0000000
 CLAV_MODES = (0x0, 0x1, 0x4, 0x5, 0x8, 0x9, 0xC, 0xF)
 # Every mode with a filter row: the Clav values, then the generic and Electric modes.
 FILTER_MODES = CLAV_MODES + MODES
+# The stored mode per `kEq` 0..7 when the handler does not see a file class (the generic path).
+GENERIC_MODES = (0, 0x10, 0x11, 0x12) * 2
+# Offset of the stored mode in the sound settings object `[[core + 0x390]]`.
+STORED_MODE = 0x5C
 SECTIONS, COEFFS, SECTION_WORDS = 11, 5, 7
 # Sample DSP words of layer 0: left copy, the distance to the right copy and to the next layer.
 FILTER_BASE, COPY_STRIDE, LAYER_STRIDE = 0xB2073, 0x54, 0xA8
@@ -107,6 +111,11 @@ def mismatches(code: bytes, mode: int, layer: int, words: list[tuple[int, int]])
     )
 
 
+def generic_modes(stored: list[int]) -> bool:
+    """The stored modes of `kEq` 0..7 are the generic path's."""
+    return tuple(stored) == GENERIC_MODES
+
+
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - drives the firmware
     import arm_edit_capture as ec
     import arm_keydown as kd
@@ -115,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - drives the
     from unicorn import UC_HOOK_CODE
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("command", choices=["capture", "filter", "messages"])
+    ap.add_argument("command", choices=["capture", "filter", "messages", "modes"])
     ap.add_argument("image", type=Path)
     ap.add_argument("sram", type=Path)
     ap.add_argument("--cache", type=Path)
@@ -161,6 +170,17 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - drives the
         ns.out.write_text(message_lines(words, ns.tick), encoding="utf-8")
         print(f"mode {ns.mode:#x}: {len(words)} messages")
         return 0
+    if ns.command == "modes":
+        store = next(s for s in ec.find_stores(emu) if s.kind == "piano")
+        stored = []
+        for value in range(8):
+            ast.restore(emu, blob)
+            emu.install_dsp_ports()
+            ast.enable_real_timer(emu)
+            ec.apply_value(emu, store.address, EDIT_KEQ, value, window=1000)
+            stored.append(emu.read32(emu.read32(pl.CORE0 + 0x390) + STORED_MODE))
+        print(f"kEq 0..7 stored modes {[hex(m) for m in stored]}")
+        return 0 if generic_modes(stored) else 1
     if ns.command == "filter":
         code = ns.image.read_bytes()
         bad = 0

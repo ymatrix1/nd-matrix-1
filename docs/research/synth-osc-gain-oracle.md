@@ -18,6 +18,20 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 | Which native constants are wrong? | Rows `Other`, `Fm`, SHAPE square (idle `1.0` against `0.4`): fix behind `--synth-p oracle`. Only SHAPE square has a hardware clip, and it improves in level (section 6). Unison level law: wrong against the oracle, **not fixed here** because the only clip (Crunch) goes the other way | VERIFIED + decision |
 | What is incomplete on the oracle side? | The ARM stream has no envelope words (D132), no output stage, and three of the 49 programs run silent in the oracle (`FM Harpies`, `Scream Lead AT`, SUPER 1..4, `Shoreline Whl`, noise: the key lane does not start; cause not diagnosed). WAVE (wavetable / sample) is not measurable here | open |
 
+## Re-run (2026-12-26)
+
+`tools/synth_osc_gain.py run` on new ARM captures. The oracle levels (RMS) repeat; the needed row gain is relative to today's native oscillator.
+
+| Program | Row | Needed gain then | Needed gain now |
+|---|---|---:|---:|
+| Glow Chords Whl | SUPER | 4.591 | 4.591 |
+| Horizon Whl | SUPER | 4.918 | 5.057 |
+| PWM Pan Pad | SHAPE square | 1.006 | 1.129 |
+| Allround Lead | SHAPE square | 1.006 | 0.867 |
+| Flammable AT | other | 1.001 | 1.001 |
+
+The 0.1 dB match no longer holds for the two SHAPE square programs, and the SUPER median gives a row of 1.93 against the constant 1.9. No value was changed.
+
 ## 2. Method
 
 1. **Programs.** From the 384 captures, those with ORG core 2 key words for key 60 and an enabled ANALOG or FM layer A: 46 runs, 43 with sound. Layer A only; unison 0 in the file for the baseline of each wave (31 programs), unison 1 .. 3 for the confound (12 programs). Waves covered (`PWave` rows): PURE saw, pulse, noise, sine ("other"), SHAPE triangle, saw, square, SHAPE SINE, MULTI, SUPER wave 0, FM (3 programs with sound).

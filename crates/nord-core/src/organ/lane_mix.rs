@@ -94,8 +94,8 @@ impl LaneMixer {
 
     /// Advances one engine sample and returns the matrix `[[x<-copy0, x<-copy1],
     /// [y<-copy0, y<-copy1]]` scaled by the smoothed level. Post-update values are used, as in
-    /// the firmware (VERIFIED: sentinel-word run).
-    /// Check: `tools/organ_oracle_audio.py verify` (both gain sets).
+    /// the firmware (VERIFIED: the ramp of the mix stage in the oracle,
+    /// `python tools/organ_oracle_audio.py verify`, rel rms 1.6e-6; pre-update is 4.7e-2 off).
     pub fn step(&mut self) -> [[f32; 2]; 2] {
         if !self.settled {
             let k = self.keep;
@@ -181,6 +181,23 @@ mod tests {
         assert_eq!(gains_for(VibratoLevel(1)), GAINS_DETUNED);
         for l in [0, 2, 3, 7] {
             assert_eq!(gains_for(VibratoLevel(l)), GAINS_EXACT);
+        }
+    }
+
+    /// The sample-rate literals `fs`, `fs / 2`, `2 fs` of the ARM image (`0xC01BF74C`,
+    /// `0xC027A6BC..`).
+    #[test]
+    fn the_frame_rate_is_the_arm_sample_rate_literal() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        let fs = FIRMWARE_FRAME_RATE_HZ as f32;
+        for (at, want) in [
+            (0x1B_F74C, fs),
+            (0x27_A6BC, fs / 2.0),
+            (0x27_A6C0, fs),
+            (0x27_A6C4, 2.0 * fs),
+        ] {
+            assert_eq!(code_word(&code, at), want.to_bits(), "literal {at:#x}");
         }
     }
 }

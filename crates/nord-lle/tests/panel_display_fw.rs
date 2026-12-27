@@ -1,6 +1,9 @@
 //! Panel buttons, OLED mirror and program store on the user's own firmware images. Returns early
 //! when `target/fw_unpacked` (or `NS4_FW_DIR`) is absent. Frames are firmware output: they are
 //! written only when `NS4_OLED_OUT` names a local directory (keep it under `target/`).
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 use nord_core::cbin::{Ns4BackupArchive, SlotIndex};
 use nord_core::lle_io::telemetry::OLED_BYTES;

@@ -41,6 +41,8 @@ Native minus emulated, dB, relative to PURE saw.
 - Rows never fitted (idle gain 1.0) sit 8 dB above the saw, as [synth-osc-gain-oracle](synth-osc-gain-oracle.md) found on the oscillator stage alone.
 - The three pulse widths need three gains (`P[16]` 0.175, 0.2, 0.25); one row cannot hold them.
 
+Re-run 2026-12-26 (same method, 32 waves): the table repeats except PURE white noise (-0.7 / -0.7) and SHAPE square under `--synth-p lle` (0.0). Section 3 repeats within 0.1 dB except High pass at 2000 Hz under `--synth-p lle` (-17.4).
+
 ## 3. Filter
 
 Level removed by the filter (filtered minus open), resonance 0, no envelope, saw unless noted.

@@ -26,6 +26,8 @@ const BASE: i32 = -0x20;
 pub(super) const GOLDEN_TOLERANCE: f32 = 5.0e-6;
 
 /// Word offsets from `I1`. VERIFIED against the oracle; roles EMPIRICAL.
+///
+/// Check: `fw_autopan::tests::matches_the_firmware_model_over_three_calls`.
 pub mod ctx {
     /// Integer phase increment per call (`kFx1RateClkDiv`: `12800 + 16384 v`).
     pub const RATE: i32 = -0x20;

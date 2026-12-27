@@ -11,13 +11,17 @@ use nord_arm::machine::Machine;
 
 /// VERIFIED (`tools/fx_clients.py`, `docs/research/fx-contexts.md` s2): vtable of the FX unit
 /// objects (`0xC01155EC` constructor), the unit index at `+0x10`.
+/// Checked by `tests/fx_pump_self_start.rs`.
 pub const UNIT_VTABLE: u32 = 0xC02B_AD68;
 /// VERIFIED (`tools/arm_edit_capture.py` `DISPATCH`): the edit dispatch `(store, 0, id, &value)`.
+/// Checked by `tests/fx_pump_self_start.rs`, `tests/fx_effect.rs`.
 const DISPATCH: u32 = 0xC00C_C4F0;
 /// VERIFIED (same file): the store's parent at `+0x14`, the value table pointer at
 /// `parent - 0x9C`, value cells at `[[[[P] + 4 id]]]`.
+/// Checked by `tests/fx_pump_self_start.rs`.
 const PARENT: u32 = 0x14;
 /// VERIFIED (`docs/research/fx-contexts.md` s2): the unit index `L` of a unit object.
+/// Checked by `tests/fw_values_arm.rs`.
 pub const UNIT_INDEX: u32 = 0x10;
 const TABLE: u32 = 0x9C;
 /// Heap window scanned for the units (`fx_install_at::UNIT_SCAN`).

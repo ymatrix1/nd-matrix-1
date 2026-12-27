@@ -16,8 +16,8 @@
 //! `(c, d) = (0x13, 0)` reproduces all 79 swept `X` values of [`super::velocity_level::X_SWEEP`]
 //! exactly. The stroke record of a key is the one with the largest threshold not above `T` in the
 //! key's `(record, threshold)` list ([`select_stroke`]) and its level offset is the big-endian
-//! halfword at `+0x34` of the 118-byte `.npno` stroke record ([`record_level_offset`], VERIFIED on
-//! 38 of 38 Clavinet D6 records against the in-memory records).
+//! halfword at `+0x34` of the 118-byte `.npno` stroke record ([`record_level_offset`], VERIFIED: the
+//! level words of ARM note-on runs come out of it, `npno_level`).
 
 /// `T(v)` for `v = 1..=127` (index `v - 1`). VERIFIED: composed from the two firmware tables above.
 pub const T_BY_VELOCITY: [u8; 127] = [

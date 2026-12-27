@@ -9,12 +9,12 @@
 //!
 //! | Item | Value | Source | Tag |
 //! |---|---|---|---|
-//! | bank bases `0x0400_0000`, `0x0800_0000`, `0x0C00_0000`, 24 address bits | SY listing `0x1C08E9`, `0x1C08F1`; ARM bus routines `0xC004AD04`, `0xC004AE74` | boot message log | VERIFIED |
+//! | bank bases `0x0400_0000`, `0x0800_0000`, `0x0C00_0000`, 24 address bits | SY listing `0x1C08E9`, `0x1C08F1`; ARM bus routines `0xC004AD04`, `0xC004AE74` | boot message log, `tests/sy_flash_ffs.rs`, `tests/sample_layer_gate.rs` | VERIFIED |
 //! | commands `0xF0` reset, `0x90` autoselect, `0x98` CFI query, `0xAA` / `0x55` unlock | boot log of both chips | `flash_dev` tests, `tests/sy_flash_ffs.rs` | VERIFIED |
 //! | `0xFF` reset, `0xA0` program | standard AMD / Intel codes, never sent by the boot | none | ASSUMED |
 //! | index to address: `a = (i & 15) \| (lane << 4) \| ((i & !15) << shift)`, shift 2 SY, 3 SMP, lanes `1 << shift` | boot reads of index `0x10..0x14` at `0x40..0x44`, `0x1F` at `0x4F`, `0x20..0x2B` at `0x80..0x8B`; lane probes `0x10` apart (SY 4, SMP 8) | `tests/sy_flash_ffs.rs` | VERIFIED (addresses); lanes are chips: ASSUMED |
-//! | autoselect words by plain offset `0, 1, 0xE, 0xF` | ARM probe `0xC0023588` (listing `0xC0023814..0xC0023A44`) | listing | VERIFIED (offsets, accepted sets); the chip's own values ASSUMED |
-//! | flash word address = `latch << 24 \| (a & 0xFFFFFF)` | SMP page routine (`SmpFlash`) | listing | VERIFIED for the SMP, ASSUMED for the SY |
+//! | autoselect words by plain offset `0, 1, 0xE, 0xF` | ARM probe `0xC0023588` (listing `0xC0023814..0xC0023A44`) | listing, `tests/sy_flash_ffs.rs` | VERIFIED (offsets; the one combination below passes); the other accepted sets (listing only) and the chip's own values ASSUMED |
+//! | flash word address = `latch << 24 \| (a & 0xFFFFFF)` | SMP page routine (`SmpFlash`) | listing, `tests/sy_flash_ffs.rs`, `tests/sample_layer_gate.rs` | VERIFIED for the SMP, ASSUMED for the SY |
 //! | CFI geometry (size, erase blocks, timings) | JEDEC layout, no data sheet locally | none | ASSUMED |
 use super::flash_backing::FlashBacking;
 use std::collections::HashMap;
@@ -28,7 +28,8 @@ pub const BANK_WORDS: u32 = 0x0100_0000;
 /// `0xF`; it accepts manufacturer `0x89`, `0x01` or `0xC2`, then device byte `0x7E`, `0x4F` or
 /// `0xD7`, and for `0x7E` a family byte at `0xE` of `0x12, 0x13, 0x21, 0x22, 0x23, 0x28` or `0x48`
 /// (listing). Any other family byte selects an unsupported-device class whose init returns 1
-/// ("Sample Flash Error / Init fail", run). VERIFIED: the accepted sets. ASSUMED: the real chip's
+/// ("Sample Flash Error / Init fail", run). VERIFIED (`tests/sy_flash_ffs.rs`): the combination
+/// below passes the probe. ASSUMED: the other accepted values (listing reading) and the real chip's
 /// values; `0x01 / 0x7E / 0x22 / 0x01` is the first accepted combination tried, and the driver
 /// then sizes the flash from the CFI table.
 pub const AUTOSELECT: [(u32, u32); 4] = [(0, 0x01), (1, 0x7E), (0xE, 0x22), (0xF, 0x01)];
@@ -154,7 +155,7 @@ impl FlashDevice {
 
     /// Index of the ARM driver's CFI word at window offset `a`, or `None` when `a` is in no chip
     /// lane. The driver maps index `i` of lane `n` to `a = (i & 15) | (n << 4) | ((i & !15) << shift)`
-    /// (`shift` 2 SY, 3 SMP); this is its inverse. VERIFIED (run): the reads `0x40..0x44` (index
+    /// (`shift` 2 SY, 3 SMP); this is its inverse. VERIFIED (`tests/sy_flash_ffs.rs`): the reads `0x40..0x44` (index
     /// `0x10..0x14`), `0x4F` (index `0x1F`), `0x80..0x8B` (index `0x20..0x2B`) and the probe of lane
     /// bases `0x10` apart (SY 4, SMP 8 lanes); that the lanes are chips is ASSUMED.
     pub fn decode(&self, a: u32) -> Option<u32> {
@@ -192,7 +193,7 @@ impl FlashDevice {
             Mode::Autoselect => {
                 self.reads[2] += 1;
                 self.note(3, a, 0);
-                // plain word offsets 0, 1, 0xE, 0xF (VERIFIED: run, no interleave shift)
+                // plain word offsets 0, 1, 0xE, 0xF (VERIFIED: `tests/sy_flash_ffs.rs`, no interleave)
                 AUTOSELECT
                     .iter()
                     .find(|(k, _)| *k == a & 0xF)

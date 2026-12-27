@@ -515,4 +515,18 @@ mod tests {
         let want = phase_step(1000.0 * 2f64.powf(1.0 / 12.0), 48_000.0);
         assert_eq!(bank.steps[0][BANK_WHEELS - 1], want);
     }
+
+    /// The image's default tune word (`DM 0xC27C5`) and the word the ARM writes at the default
+    /// Fine Tune (`table[0x1F3] << 8` of `0xC027D9D8`).
+    #[test]
+    fn the_tune_words_are_the_image_words() {
+        use super::super::vox_data::{arm_code_v166, code_word, image_pno_sram};
+        if let Some(sram) = image_pno_sram() {
+            let word = crate::dsp_image::ldr::dm_word(&sram, 0xC_27C5);
+            assert_eq!(word, DEFAULT_TUNE_WORD);
+        }
+        let Some(code) = arm_code_v166() else { return };
+        let word = code_word(&code, 0x27_D9D8 + 4 * 0x1F3) << 8;
+        assert_eq!(word, ARM_DEFAULT_TUNE_WORD);
+    }
 }

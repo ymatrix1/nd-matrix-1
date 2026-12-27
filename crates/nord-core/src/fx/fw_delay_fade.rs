@@ -21,6 +21,8 @@ use super::fw_delay_analog::DelayUnit;
 
 /// VERIFIED: the weight step of one organ call, `trunc(30.199293)`; saturates on call 1093
 /// (`sharc-fx` run of `0x1208D9`, `fx-delay-fade.md` s3).
+///
+/// Check: `the_steps_and_spacing_are_the_captured_ones`.
 const ORGAN_STEP: u64 = 30;
 /// VERIFIED: the step the ARM writes into the PRU record of a piano or synth unit
 /// (`tools/pru_delay.py record`), added once a DSP frame; the PRU program saturates on frame 2185
@@ -28,10 +30,16 @@ const ORGAN_STEP: u64 = 30;
 const PRU_STEP: u64 = 15;
 /// VERIFIED: the ARM's shortest time between two time writes, and the delay of its retry: 6,000
 /// ticks of its 24 kHz timer.
+///
+/// Check: `the_steps_and_spacing_are_the_captured_ones`.
 const WRITE_SPACING_S: f64 = 6_000.0 / 24_000.0;
 /// VERIFIED: full scale of the weight.
+///
+/// Check: `the_steps_and_spacing_are_the_captured_ones`.
 const FULL: u64 = 32_768;
 /// VERIFIED: a DSP unit makes one call a pass of two frames (`fx-unit-rates.md`).
+///
+/// Check: `a_call_covers_the_frames_of_the_boot_block_count`.
 const CALLS_PER_SECOND: f64 = crate::organ::FIRMWARE_FRAME_RATE_HZ / 2.0;
 
 /// `(weight step, steps a second)` of a unit.

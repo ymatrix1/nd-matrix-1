@@ -15,6 +15,8 @@ fn fnv(words: &[u32]) -> u64 {
 }
 
 /// FNV-1a 64 of windows 0..15 in order (`fx_leslie_words.py` output, VERIFIED on OS v1.66).
+///
+/// Check: `the_data_windows_match_their_fingerprints`.
 #[rustfmt::skip]
 const FNV: [u64; 15] = [
     0xb9b23f3a46fd0825, 0xe8dcf635e9892f75, 0xb4b9f844bf11bfcb, 0x0243cfa845185aa5,

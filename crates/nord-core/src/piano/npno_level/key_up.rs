@@ -2,7 +2,8 @@
 //! note-off.
 //!
 //! VERIFIED (D1107): ARM runs of OS v1.66 (`tools/arm_piano_keyup.py --scenario plain --velocity v`),
-//! 70 of 70 `F15` words on five factory sounds; routine `0xC00A1E00` (level) and the selector
+//! the `F15` words of note 60 on five factory sounds at velocities 100, 105, 110, 116, 117 and 127
+//! (`key_up_words_by_velocity_equal_the_arm`); routine `0xC00A1E00` (level) and the selector
 //! `0xC00A22B0`. `docs/research/piano-release-level.md`.
 //!
 //! 1. `p` is stored per voice at note-on: `max(selection position, record byte 0x05)`. The key-up
@@ -488,6 +489,56 @@ mod tests {
                 .unwrap();
             let got = q23 as f32 / 8_388_608.0;
             assert!((got - word).abs() < 1e-6, "{note} {velocity}: {got} {word}");
+        }
+    }
+
+    /// `add r1, r1, #5` and `cmp r1, #0xF9` of the retry loop. Returns early without the v1.66
+    /// update file.
+    #[test]
+    fn retry_step_and_limit_equal_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        assert_eq!(code.immediate(0xC00A_2664), u32::from(RETRY_STEP));
+        assert_eq!(code.immediate(0xC00A_2670), u32::from(POSITION_MAX));
+    }
+
+    /// `F15` (Q23) the ARM writes at note-off of note 60 at velocities 100, 105, 110, 116, 117 and
+    /// 127, each from a fresh boot (`tools/arm_piano_keyup.py --scenario plain`). Returns early
+    /// without the factory bank (D20).
+    #[test]
+    fn key_up_words_by_velocity_equal_the_arm() {
+        let Some((archive, mut file)) = factory_bank() else {
+            return;
+        };
+        const FULL: u32 = 8_388_607;
+        const VELOCITIES: [u8; 6] = [100, 105, 110, 116, 117, 127];
+        for (name, words) in [
+            (
+                "Grand/Velvet Grand Med 6.1",
+                [FULL, FULL, FULL, FULL, 7_736_949, 7_736_949],
+            ),
+            (
+                "Grand/Astoria Grand Lrg 6.1",
+                [FULL, FULL, 7_826_848, 7_826_848, 7_826_848, 7_826_848],
+            ),
+            (
+                "Upright/Black Upright Med 6.1",
+                [
+                    7_053_950, 6_284_355, 6_284_355, 5_729_588, 5_729_588, 5_729_588,
+                ],
+            ),
+            ("Electric/Wurlitzer 1  6.3", [FULL; 6]),
+            ("Upright/Felt Upright Lrg 6.2", [FULL; 6]),
+        ] {
+            let member = format!("Piano/{name}.npno");
+            let m = NpnoLevel::parse(&archive.read_entry(&mut file, &member).unwrap()).unwrap();
+            for (velocity, want) in VELOCITIES.into_iter().zip(words) {
+                let (_, got) = m
+                    .key_up(60, velocity, TouchCurve::Medium, false, true)
+                    .unwrap();
+                assert_eq!(got, want, "{name} {velocity}");
+            }
         }
     }
 }

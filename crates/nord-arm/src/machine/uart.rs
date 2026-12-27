@@ -11,13 +11,15 @@ pub const UART2_BASE: u32 = 0x01D0_D000;
 pub const UART2_IRQ: u32 = 61;
 /// VERIFIED: the receive ISR `0x80000434` reads only `LSR` (`+0x14`, bit 0 = data ready) and `RBR`
 /// (`+0`); the driver set-up writes `DLL` `+0x20`, `DLH` `+0x24`, `FCR` `+8`, `LCR` `+0xC`
-/// (`tools/arm_keybed_link.py`). ASSUMED: the `IIR` offset (`+8`, TI UART TRM) and every `LSR` / `IIR`
+/// (`tools/arm_keybed_link.py`); `nord-lle`
+/// `tests/fw_values_panel.rs` runs the ISR against this model (v1.66). ASSUMED: the `IIR` offset (`+8`, TI UART TRM) and every `LSR` / `IIR`
 /// bit other than bit 0: no firmware read of them was found, so they only keep the model plausible.
 const LSR: u32 = 0x14;
 const IIR: u32 = 0x08;
 const RBR: u32 = 0x00;
 /// ASSUMED beyond bit 0 of `LSR`: `LSR` `0x60` idle (THRE, TEMT) / `0x61` data ready; `IIR` `0x01`
-/// idle / `0x04` rx data (TI UART TRM). Bit 0 is what the ISR tests (VERIFIED, `keybed-link.md` F3).
+/// idle / `0x04` rx data (TI UART TRM). Bit 0 is what the ISR tests (VERIFIED,
+/// `keybed-link.md` F3, `nord-lle` `tests/fw_values_panel.rs`).
 const LSR_IDLE: u32 = 0x60;
 const LSR_READY: u32 = 0x61;
 const IIR_IDLE: u32 = 0x01;

@@ -3,7 +3,7 @@
 //! Spec (design note 9, WP W1-NCORE): [`Mem::raw_parts`] returns the page table and the arena as
 //! raw pointers, which is safe to do (nothing is dereferenced here). The native code reads
 //! `table[addr >> 12]`; an entry is `flags | arena page index`, index 0 meaning unmapped, and the
-//! host address of a mapped byte is `arena - 4096 + (index << 12) + (addr & 0xFFF)` (VERIFIED:
+//! host address of a mapped byte is `arena - 4096 + (index << 12) + (addr & 0xFFF)` (ASSUMED as far as firmware goes, a software invariant:
 //! native loads and stores of this formula equal `Mem` on six page kinds and across an arena
 //! reallocation, `native::abi::native_access`). Only Rust
 //! code can map a page, which can move the arena, so the pointers are valid only until the next

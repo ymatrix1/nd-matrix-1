@@ -101,7 +101,8 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 
 - [x] `crates/nord-core/src/piano.rs`: Multisample voice state, `KB TOUCH` velocity curves (`Light`, `Med`, `Heavy`), `TIMBRE` spectral presets (`Soft`, `Mid`, `Bright`, `Dyno1`, `Dyno2`), `Sustain` damper logic, and 12-band Modal Sympathetic String Resonance bank
 - [x] Firmware String Res resonance voices, opt-in `--firmware-piano-resonance-voices` ([piano-resonance-voices](research/piano-resonance-voices.md))
-- [x] Firmware key-up level and Dyn Comp law by default ([piano-release-flips](research/piano-release-flips.md))
+- [x] Firmware Dyn Comp law by default ([piano-release-flips](research/piano-release-flips.md))
+- [ ] Firmware key-up level by default: opt-in again, the piano swelled back at release ([piano-keyup-release-swell](research/piano-keyup-release-swell.md), D1760)
 - [x] Pre-decoded **NPNO / Multisample playback engine** in `crates/nord-core/src/piano.rs` (`NpnoSound`, `LoadedPianoStroke`) with root-key zone mapping, micro-cent detuning, linear fractional interpolation, and zero-allocation real-time safety
 - [x] Streaming / RAM-cached open **SFZ / WAV multisample loader** supporting multi-velocity layers and key-off release samples (`SOFT REL`)
 - [x] FLAC samples, `<master>` headers, CC-gated regions, per-stroke `offset` / `volume`, and `.sfz` in the GUI: Accurate Salamander V6.3 FLAC and V6.2e WAV load ([D339](decisions/D339-accurate-salamander-loads-through-the-sfz-loader-flac-decode.md), issue #941)
@@ -328,7 +329,7 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [ ] Key-click transient and B3 scanner V1..C3: need hardware audio ([organ-bleed-click](research/organ-bleed-click.md) s1)
 - [x] B3 stage: the firmware vibrato / chorus scanner per program type, opt-in `--b3-scanner on`, bit exact against `sharc-chain` (D1261, [organ-scanner-firmware](research/organ-scanner-firmware.md)); default and hardware comparison stay open in the line above
 - [x] B3 scanner without the processor stage, opt-in `--b3-scanner-only on`: firmware scanner sections on the default drawbar sum, rotary off 0.31 dB median colour gap against the LLE (default 3.82, exact path 0.91), about 0.04 ms per block (D1580, [organ-b3-scanner-only](research/organ-b3-scanner-only.md)); the default is the owner's listening call
-- [ ] Scanner sections by default: needs the scanner / tail order settled against the LLE and the B3 vibrato scenario under 0.8 ms (D1676, [organ-w4-accuracy](research/organ-w4-accuracy.md))
+- [x] Scanner sections by default in `ns4` and the standalone with an OS update file, opt-out `--b3-scanner-only off` (D1827, [organ-w4-accuracy](research/organ-w4-accuracy.md))
 - [x] Fine Tune menu value is cents (`tools/arm_fine_tune.py`, D504 update)
 - [x] Percussion path (second engine family `0xC00BF890`, `0xC00BE348`), key-up and velocity source: decoded on the real ARM (per-key weight table, carrier `0xB44CB`, speed / level block, no velocity, key-up reset; `organ/b3_perc_fw.rs`, `tools/arm_organ_perc.py`, [organ-percussion-path](research/organ-percussion-path.md), D284)
 - [x] Percussion oracle render: the processor ignores the block, key weight and carrier; enable = dry gain 0.7 exactly; default since D1314a (`--b3-percussion-gain off` opts out) ([organ-percussion-oracle](research/organ-percussion-oracle.md), D289)

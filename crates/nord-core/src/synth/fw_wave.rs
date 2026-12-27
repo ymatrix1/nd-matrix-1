@@ -214,4 +214,25 @@ mod tests {
         assert!(hi.iter().all(|x| x.is_finite() && x.abs() < 8.0));
         assert_ne!(lo[1500].to_bits(), hi[1500].to_bits());
     }
+
+    #[test]
+    fn the_pitch_clip_is_the_immediate_of_the_stage() {
+        // `R5 = 0x3F000000` at `0x248F70` of the PNO core 2 image, ahead of `F4 = CLIP F4 BY F5`
+        // (`sharc-disasm IMAGE 0x248f6c 0x248f7a`). Runs only with the OS v1.66 update file.
+        let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            return;
+        };
+        let path = std::path::Path::new(&path);
+        let (code, os) = crate::dsp_image::bank0_code_and_version(path).unwrap();
+        if os != Some(166) {
+            return;
+        }
+        let pno = crate::dsp_image::image_of(&code, crate::dsp_image::PNO).unwrap();
+        let sram = crate::dsp_image::ldr::core_sram(pno, 1).unwrap();
+        // the immediate follows the 16-bit opcode parcel: high half, then low half
+        let parcel =
+            |k: usize| u16::from_le_bytes([sram[0x24_8F70 + 2 * k], sram[0x24_8F71 + 2 * k]]);
+        let imm = (u32::from(parcel(1)) << 16) | u32::from(parcel(2));
+        assert_eq!(f32::from_bits(imm), PITCH_CLIP);
+    }
 }

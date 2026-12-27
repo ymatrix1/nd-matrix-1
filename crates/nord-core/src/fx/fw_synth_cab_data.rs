@@ -13,6 +13,9 @@ use crate::dsp_image::resolve_hashed;
 ///
 /// VERIFIED: the pointers beside the gains equal `LOAD_BASE + bank offset` in OS v1.66 and v1.68,
 /// checked by `NS4_WAVE_TABLES=<update file> cargo test -p nord-core synth_cab`, exact.
+///
+/// Check: `with_an_update_file_the_real_cabinets_keep_their_response_at_f` (needs
+/// `NS4_WAVE_TABLES`).
 const LOAD_BASE: u32 = 0xC000_0000;
 /// Biquad sections of one cabinet.
 ///

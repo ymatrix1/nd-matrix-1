@@ -53,6 +53,8 @@ pub(super) const CLOCK_ADDRESS: u32 = CTX_I1 + CLOCK_WORD as u32;
 
 /// Span of the clock word in beats (one wrap of 2^32). VERIFIED by the ARM word law
 /// ([`arm_increment`]) and the PNO routine, see the module note.
+///
+/// Check: `the_arm_word_follows_the_law_at_five_tempos`.
 const SPAN_BEATS: f32 = 32.0;
 
 /// ARM word `R1` for `DM(0xB016E)` of PNO core 1 at `bpm`: `round(bpm * 2^40 / (960 F))`, 26,388.54

@@ -32,8 +32,8 @@ pub const RATE_BASE: f64 = 0x62C2E7 as f64;
 /// VERIFIED: LFO phase increment per frame, `DM(0xE21F0)` update `+= 0x905A3`
 /// (`tools/organ_post_ref.py` `LFO_STEP`, bit-exact against the oracle).
 pub const LFO_STEP: f64 = 0x0009_05A3 as f64;
-/// VERIFIED: note steepness `coef_k = 128.8 * 2^(-k/12)` (`DM(0x95CC6)`, fit to the image).
-/// Check: `the_vox_note_steepness_is_the_fit_of_the_image`.
+/// VERIFIED: note steepness `coef_k = 128.8 * 2^(-k/12)` (`DM(0x95CC6)`, fit to the image,
+/// max relative error 1.8e-6, `tests::the_rates_and_steepness_are_the_image_words`).
 pub(super) const COEF_BASE: f64 = 128.8;
 /// VERIFIED: first and last note oscillator with the negative-half asymmetry (`LCNTR = 8` loop of
 /// pc `0x122853`, notes 12..47).
@@ -350,5 +350,32 @@ mod tests {
             bank.step(0.0176, 1.0, &mut out);
             assert!(out.iter().all(|v| v.is_finite() && v.abs() < 1.5));
         }
+    }
+
+    /// The rate words `DM 0xE22B2..` and the steepness floats `DM 0x95CC6..` of the image.
+    #[test]
+    fn the_rates_and_steepness_are_the_image_words() {
+        let Some(sram) = super::super::vox_data::image_pno_sram() else {
+            return;
+        };
+        let word = |a: u32| crate::dsp_image::ldr::dm_word(&sram, a);
+        assert_eq!(f64::from(word(0xE_22B2)), RATE_BASE);
+        for k in 0..NOTES as u32 {
+            let semis = f64::from(k) / 12.0;
+            let rate = f64::from(word(0xE_22B2 + k));
+            let err = (RATE_BASE * semis.exp2() / rate - 1.0).abs();
+            assert!(err < 2e-6, "rate {k}: {err:e}");
+            let coef = f64::from(f32::from_bits(word(0x9_5CC6 + k)));
+            let err = (COEF_BASE * (-semis).exp2() / coef - 1.0).abs();
+            assert!(err < 2e-6, "steepness {k}: {err:e}");
+        }
+    }
+
+    /// The LFO step is a 32 bit immediate of the post stage `0x12272D`.
+    #[test]
+    fn the_lfo_step_is_a_literal_of_the_routine() {
+        use super::super::vox_data::{image_pno_sram, immediate_in};
+        let Some(sram) = image_pno_sram() else { return };
+        assert!(immediate_in(&sram, 0x12_272D..0x12_29B3, LFO_STEP as u32));
     }
 }

@@ -411,6 +411,8 @@ pub struct LayerFxChain {
     pub amp_cabinet: AmpCabinet,
     /// `Type II` / `Very Small Speaker` variation flag. It selects the II amp type of the firmware stage
     /// (`fw_amp_types::type_for`, VERIFIED words per type, `tests_amp_golden.rs`).
+    ///
+    /// Check: `every_type_word_is_the_word_of_the_committed_type_switch_capture`.
     pub amp_variation: bool,
     /// Use the firmware biquad sets of the ARM Amp type switch where a mode is mapped to one
     /// (`fw_coeffs::amp_fw_case_for`, ASSUMED: `Small Speaker` only). Default `false`: RBJ voicing.
@@ -461,6 +463,8 @@ pub struct LayerFxChain {
     /// `VERIFIED` `0x9438d` delta words (`fw_rvbm_words.rs`, measured on `FwReverbMulti` oracle:
     /// Booth +88.6 ms / Room +124.7 ms at 48 kHz = +97.99 / +137.91 ms at 43,402.34 Hz).
     /// Note: `PREDELAY_LEN` (8192) clamps Room's 137.9 ms above ~59.4 kHz (96 kHz needs 13,236).
+    ///
+    /// Check: `the_predelays_are_the_differences_of_the_captured_type_words`.
     pub fw_reverb_predelay: bool,
     /// Skips this chain's reverb (the engine sets it while Reverb GLOBAL mode is active, manual p.52).
     pub bypass_reverb: bool,
@@ -500,6 +504,8 @@ pub struct LayerFxChain {
     /// synth units; a call processes exactly `2 x count` frames, `docs/research/fx-mod1-call-count.md`).
     /// 2 here; the engine sets 4 on the synth chains. Used only with `firmware_fx.mod1_unit_calls`
     /// and `firmware_fx.eq_unit_calls`.
+    ///
+    /// Check: `the_unit_frame_counts_of_the_chains_are_two_per_boot_block`.
     pub mod1_unit_frames: usize,
     /// This chain belongs to an organ layer, whose unit differs from the synth and piano ones (it
     /// keeps a drive stage under amp type 7, `clean_drive_active`). Set by the engine, never copied.
@@ -663,6 +669,8 @@ impl LayerFxChain {
         // VERIFIED (D101, D203, D308): 7 of 8 firmware chain defaults (64/127, 95/127, 250 ms, 999 Hz);
         // D410: reverb_mix is the boot word `kRvbAmt` 38 / 127 too, since the reverb is the
         // firmware routine (VERIFIED boot word, D308 `fx-defaults-flip.md`).
+        //
+        // Check: `seven_words_match_engine_defaults_and_reverb_mix_stays_opt_in`.
         let default_delay_ms = 250.0;
         // one set of converter tables, shared by the two converters of the chain
         let rate_match = RateMatch::supports(fs).then(|| RateMatch::new(fs));
@@ -713,6 +721,8 @@ impl LayerFxChain {
             reverb_variation: false,
             fw_reverb_predelay: false,
             // VERIFIED: ARM boot word `kRvbAmt` 38 (D308); was 0.15 (ASSUMED) before D410.
+            //
+            // Check: `seven_words_match_engine_defaults_and_reverb_mix_stays_opt_in`.
             reverb_mix: 38.0 / 127.0,
             program_loaded: false,
             bypass_reverb: false,
@@ -865,7 +875,7 @@ impl LayerFxChain {
             self.reverb_mix = m.reverb_amount.evaluate(ctrl);
         }
         if morph_active(&m.delay_rate) && self.delay_rate_raw.is_some() {
-            // VERIFIED (ARM run, `docs/research/morph-fw-vs-native.md` s7): the firmware sums the
+            // EMPIRICAL (ARM run recorded in `docs/research/morph-fw-vs-native.md` s7): the firmware sums the
             // depths in 14 bit steps, clamps to 0..16383 and the handler `0xC010C514` rounds the
             // Q16.16 value to the nearest integer before the time table.
             self.delay_rate_raw = Some((m.delay_rate.evaluate(ctrl) * 16_383.0).round() as u16);
@@ -971,7 +981,7 @@ impl LayerFxChain {
     }
 
     /// Zeroes the PUMP clock word (opt-in `FirmwareFx::pump_clock_kbd_restart`; only the word of
-    /// `pump_clock_law` is affected). VERIFIED in the LLE: `docs/research/pump-clock-boot-pools.md`.
+    /// `pump_clock_law` is affected). EMPIRICAL, from an LLE run no test reads: `docs/research/pump-clock-boot-pools.md`.
     pub(crate) fn restart_pump_clock(&mut self) {
         if self.firmware_fx.pump_clock_kbd_restart {
             self.pump_clock = fw_pump_clock::FwClock::default();

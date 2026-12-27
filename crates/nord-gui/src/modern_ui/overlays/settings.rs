@@ -221,6 +221,15 @@ pub fn render_settings_drawer(
                                                 render_panel_menu_items(ui, PanelMenu::Midi, menu_ui, audio);
                                             }
                                             SettingsTab::System => {
+                                                settings_card(ui, "ABOUT", None, |ui| {
+                                                    ui.label(
+                                                        egui::RichText::new(
+                                                            crate::branding::VERSION_LINE,
+                                                        )
+                                                        .size(11.0)
+                                                        .color(theme::text_primary()),
+                                                    );
+                                                });
                                                 if let Some(updater) = &mut modern.updater {
                                                     settings_card(ui, "APP UPDATES", None, |ui| {
                                                         updater.show_settings(ui)
@@ -1332,6 +1341,37 @@ mod tests {
             });
         });
         assert!(used <= room + 0.5, "row is {used} px in {room} px");
+    }
+
+    #[test]
+    fn the_system_tab_shows_the_version() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        // No updater, as in the plugin editor.
+        let mut modern = ModernUiState::new(true);
+        modern.settings_open = true;
+        modern.settings_tab = SettingsTab::System;
+        let mut library = BackupLibraryState::new();
+        let mut os_update = OsUpdatePanel::new(None, None);
+        let mut menu = MenuUi::default();
+        let mut painted = false;
+        for _ in 0..3 {
+            let out = ctx.run(egui::RawInput::default(), |ctx| {
+                render_settings_drawer(
+                    ctx,
+                    &mut modern,
+                    &mut menu,
+                    &audio,
+                    &mut library,
+                    &mut os_update,
+                );
+            });
+            let version = env!("CARGO_PKG_VERSION");
+            painted = out.shapes.iter().any(
+                |s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text().ends_with(version)),
+            );
+        }
+        assert!(painted, "no version on the System tab");
     }
 
     #[test]

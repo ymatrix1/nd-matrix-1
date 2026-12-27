@@ -220,4 +220,32 @@ mod tests {
         }));
         assert!(w < 1e-6, "worst deviation {w}");
     }
+    /// Width words of `tools/synth_stage_shapes.py` `square_offset` (bit exact against the
+    /// oracle): `(increment word, s17, s19, W)`, the room clipping `s17` only.
+    #[test]
+    fn square_width_takes_the_modulation_after_the_room_limit() {
+        for (inc, s17, s19, w) in [
+            (0x0800_0000u32, 0.9f32, 0.0f32, 0.65625f32),
+            (0x0800_0000, 0.9, 0.4, 1.0),
+            (0x1000_0000, 0.2, 0.9, 1.0),
+            (0x0800_0000, -0.9, -0.2, -0.85625),
+        ] {
+            let i_sy = inc as f32 / 4_294_967_296.0;
+            let g = SQUARE_AMP * fade(2.0 * i_sy);
+            for t in [0.1f32, 0.3, 0.55, 0.8] {
+                let want = g * (saw_diff(t + 0.5 * (1.0 - w), i_sy) - saw_diff(t, i_sy));
+                let got = square_wave_mod(t, i_sy, i_sy, s17, s19);
+                assert!((got - want).abs() < 1e-5, "{s17} {s19} {t}: {got} {want}");
+            }
+        }
+    }
+    #[test]
+    fn multi_voice_octaves_equal_the_image_words() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for (i, want) in MULTI_OCTAVES.iter().enumerate() {
+                assert_eq!(m.dm(0xC1596 + i as u32), want.to_bits(), "voice {i}");
+            }
+        });
+    }
 }

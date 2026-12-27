@@ -11,9 +11,9 @@
 //!
 //! | Item | Value | Tag |
 //! |---|---|---|
-//! | `.npno` pianos go to the SMP chip (4), `.nsmp4` samples to the SY chip (3) | the chips' sound managers (`ffs-mount.md` s1) | VERIFIED (object dump, `ffs-mount.md`) |
+//! | `.npno` pianos go to the SMP chip (4), `.nsmp4` samples to the SY chip (3) | the chips' sound managers (`ffs-mount.md` s1) | VERIFIED: samples to SY (`tests/sample_voice_fw.rs`), the firmware lists pianos from the SMP (`tests/ffs_library_list.rs`). ASSUMED: that this backend's piano placement is served (unit tests only) |
 //! | file id = 1 + index among the files of that chip, in archive order | placeholder: the real id allocation is not known | ASSUMED |
-//! | block capacity SMP 8080, SY 8192 | block table objects after the boot (`golden-audio.md` s23) | VERIFIED (object dump) |
+//! | block capacity SMP 8080, SY 8192 | block table objects after the boot (`golden-audio.md` s23) | VERIFIED (object dump; `tests/sy_flash_ffs.rs`) |
 //! | header halfwords are the id / sequence with the two bytes swapped | `ffs_image::header` (`sy_flash_mount.rs`, `ffs_mount_smp.rs`) | VERIFIED |
 //!
 //! The chunk cache sits behind a `Mutex`. This is the ARM bus model, not a render path
@@ -35,8 +35,10 @@ use std::sync::{Arc, Mutex};
 /// flash reads as erased, digests unchanged).
 pub const ENV: &str = "NS4_LLE_FLASH_IMAGE";
 /// Block capacity of the SMP volume 0 table. VERIFIED: `golden-audio.md` s23 (object dump).
+/// Checked by `tests/sy_flash_ffs.rs`.
 pub const SMP_BLOCKS: u32 = 8080;
 /// Block capacity of the SY table. VERIFIED: `golden-audio.md` s23 (object dump).
+/// Checked by `tests/sy_flash_ffs.rs`.
 pub const SY_BLOCKS: u32 = 8192;
 /// Cache chunk of the archive reads. ASSUMED: any size works, this one keeps sector scans cheap.
 const CHUNK: u64 = 64 * 1024;

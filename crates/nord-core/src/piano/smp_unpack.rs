@@ -4,7 +4,9 @@
 //! `docs/research/smp-kernel-fit.md` section "Unpacker". Source: ADI `elfdump` listing of SMP
 //! `0x1C07D8..0x1C08E3` (`python tools/adi_dis.py smp.bin 0x380FB0 0x3811D0`, CCES 2.12.1).
 //!
-//! What the loop does per output sample (VERIFIED, instruction forms):
+//! What the loop does per output sample (VERIFIED for the Model column, bit exact against the
+//! `sharc-ref` oracle through `smp_voice`; the Instructions column is transcribed from the ADI
+//! listing, which has not been regenerated):
 //!
 //! | Step | Instructions | Model |
 //! |---|---|---|

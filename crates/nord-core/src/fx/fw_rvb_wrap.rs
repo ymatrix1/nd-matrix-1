@@ -38,6 +38,8 @@ pub struct Wrap<F: Fp> {
 pub type FwRvbWrap = Wrap<f32>;
 
 /// ASSUMED naming only; VERIFIED words: PM `0x9437A` and `0x9437F` hold the same coefficients.
+///
+/// Check: `e40_wrapper_matches_the_wrapper_golden_words`.
 fn coef<F: Fp>() -> [F; 5] {
     FW_BUTTERWORTH_FS4_WORDS.map(F::from_word)
 }

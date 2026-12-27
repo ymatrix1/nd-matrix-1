@@ -4,6 +4,10 @@
 - **Sources (local, never committed):** OS v1.66 and v1.68 update files; `bank0_CODE` / `bank0_SRAM` of v1.66; the PNO core 1 SRAM image (`tools/ns4_dsp_images.py`, `tools/ns4_dsp_ldr.py`).
 - **Question:** does every `VERIFIED` tag under `crates/nord-core/src/organ` name a check that compares the value with firmware evidence?
 
+## After the `main` merges of 2026-12-27
+
+Other re-check pull requests merged while this one was open and settled many of the same tags. Where `main` had already fixed a tag, its text was kept. The tables below record the runs as made before those merges, so a count or a tag here can differ from the source.
+
 ## Tool runs (all passed, OS v1.66)
 
 | Command | Result |

@@ -51,7 +51,9 @@ pub fn ladder_position_of_word_hz(hz: f32) -> f32 {
 /// Section pole frequency in Hz (at the stage rate `2F`) of a cutoff position: `-c = exp(-2 pi
 /// f / 2F)` with `c` the row 2 coefficient interpolated at `p`.
 ///
-/// VERIFIED (arithmetic on the committed row 2 table, `synth-ladder-coef-table.csv`).
+/// ASSUMED: reading `-c` of row 2 as a one-pole coefficient is our analysis of the model, not a
+/// firmware readout; an oracle impulse response of the stage would confirm the pole. The row
+/// itself is VERIFIED against the image (`fw_ladder::tests::rows_and_shaper_equal_the_image_words`).
 pub fn pole_hz_of_position(p: f32) -> f32 {
     let x = p.clamp(0.0, 0.992) * 128.0;
     let i = x as usize;
@@ -136,5 +138,37 @@ mod tests {
             let ratio = pole_hz_of_position(ladder_position_of_hz(panel)) / panel;
             assert!((lo..=hi).contains(&ratio), "knob {knob}: {ratio}");
         }
+    }
+    /// Against the oracle: the panel knob of the base corner `2F atan(R) / pi` of the oracle tap
+    /// (`synth-cutoff-env-oracle.csv`), and the ladder position of the ladder rows
+    /// (`synth-cutoff-terms-oracle.csv`, kind `r_law`).
+    #[test]
+    fn knob_and_ladder_position_equal_the_oracle_rows() {
+        let base = include_str!("../../../../docs/research/data/synth-cutoff-env-oracle.csv");
+        let terms = include_str!("../../../../docs/research/data/synth-cutoff-terms-oracle.csv");
+        let mut n = 0;
+        for line in base.lines().filter(|l| l.starts_with("base,")) {
+            let f: Vec<&str> = line.split(',').collect();
+            let (knob, r): (f32, f32) = (f[1].parse().unwrap(), f[4].parse().unwrap());
+            if knob > 114.0 {
+                continue;
+            }
+            let got = knob_of_hz(crate::synth::fw_cutoff_env::fw_hz_of_r(r));
+            assert!((got - knob).abs() < 0.11, "{knob}: {got}");
+            n += 1;
+        }
+        let mut ladder = 0;
+        for line in terms.lines().filter(|l| l.starts_with("r_law,")) {
+            let f: Vec<&str> = line.split(',').collect();
+            if f[2] != "ladder" {
+                continue;
+            }
+            let knob: f32 = f[3].trim_start_matches("knob=").parse().unwrap();
+            let want: f32 = f[4].parse().unwrap();
+            let got = ladder_position_of_hz(FW_CUTOFF_KNOB0_HZ * (knob / 12.0).exp2());
+            assert!((got - want).abs() < 2e-4, "{knob}: {got} {want}");
+            ladder += 1;
+        }
+        assert!(n >= 17 && ladder == 4, "{n} {ladder}");
     }
 }

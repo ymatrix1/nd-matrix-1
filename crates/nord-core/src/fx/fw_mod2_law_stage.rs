@@ -359,6 +359,8 @@ impl FwLawStage {
         let joint: &[dn::JointLaw] = if self.ty == 0 { dn::JOINT_0 } else { &[] };
         for j in joint {
             // VERIFIED bilinear in the rate (every dense amount, 1.3e-7 of the range).
+            //
+            // Check: `the_shared_words_follow_the_joint_arm_words`.
             self.st.ctx[index(j.off)] = eval_joint(j, rate, amount).to_bits();
         }
         for law in sp.amt.iter().chain(sp.rate) {
@@ -387,6 +389,8 @@ impl FwLawStage {
         }
         if sp.routine == Routine::Flang {
             // Centre + swing is constant (VERIFIED at all samples): c[-15] = -100 - c[-16].
+            //
+            // Check: `the_flanger_centre_is_the_captured_word_at_every_knot`.
             let swing = f32::from_bits(self.st.ctx[index(-16)]);
             self.st.ctx[index(-15)] = (-100.0 - swing).to_bits();
         }

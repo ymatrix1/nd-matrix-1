@@ -15,7 +15,7 @@
 //! on random and edge states, with every condition and every flag nibble; the mutation sites
 //! `670..=684` are killed by it (`fast_arms_kill_every_mutant`).
 //!
-//! Provenance: the arms are VERIFIED equal to `Cpu::step` (the oracle of the tier design) by the
+//! Provenance: the arms are tested equal to `Cpu::step` (the oracle of the tier design) by the
 //! suites named above; the class masks and the arms are therefore tagged ASSUMED with respect to
 //! the AM1705 core, as everything that rests on the interpreter in `cpu/`.
 

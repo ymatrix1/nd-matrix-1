@@ -107,6 +107,7 @@ struct Stage4App {
     /// Wakes the UI when MIDI keys, the output level or MIDI input change (D462). `None` only if
     /// the thread could not start; the app then keeps the fixed frame timer.
     watcher: Option<nord_gui::idle_repaint::Watcher>,
+    frame_limiter: nord_gui::idle_repaint::FrameLimiter,
 }
 
 /// The backups the app opens at start: the `--backup` files win (several merge, D239), else the
@@ -227,6 +228,7 @@ impl Stage4App {
         let mut state = Stage4PanelState {
             program_fx_global: cli.firmware.program_fx_global,
             program_performance: cli.firmware.program_performance,
+            program_kb_hold: cli.firmware.program_kb_hold,
             ..standalone_panel()
         };
         state.program_ui.clock.legacy_tap = !cli.firmware.tap_tempo;
@@ -268,6 +270,7 @@ impl Stage4App {
             os_update,
             modern,
             watcher,
+            frame_limiter: Default::default(),
             prefs_at_start,
         };
         app.firmware.push(&app.audio_handle);
@@ -435,6 +438,8 @@ impl eframe::App for Stage4App {
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // At most 60 frames a second, also under input and animation (`ns4-4ok5`).
+        std::thread::sleep(self.frame_limiter.delay(std::time::Instant::now()));
         self.frame_count += 1;
         // Track live window size & position for Issue #767 persistence on close
         if self.modern_shot_target.is_none() {

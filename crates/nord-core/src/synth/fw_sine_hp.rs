@@ -139,4 +139,24 @@ mod tests {
         let half = coef_at(0.5);
         assert!((half * half - HP_COEF).abs() < 1e-6, "{half}");
     }
+    #[test]
+    fn constants_equal_the_listing_immediates_and_image_word() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for (at, c) in [
+                (0x24_1BD4, EPS),
+                (0x24_1BB6, TEN),
+                (0x24_1BEC, POLY[0]),
+                (0x24_1BF6, POLY[1]),
+                (0x24_1C04, POLY[2]),
+                (0x24_1C12, POLY[3]),
+                (0x24_1C2E, INV_TWO_PI),
+                (0x24_1C5A, PI),
+                (0x24_1CF8, TWO_THIRDS),
+            ] {
+                assert_eq!(m.imm(at), c.to_bits(), "{at:#x}");
+            }
+            assert_eq!(m.dm(0xC22DA), HP_COEF.to_bits());
+        });
+    }
 }

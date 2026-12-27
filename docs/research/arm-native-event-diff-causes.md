@@ -58,7 +58,11 @@ Poly notes. `arp_notes` is 0 of 384 programs and 0 of the 48 split programs.
 No engine cause is left. Why the ARM's one-key step reads the position before the one native's grid
 would give it is not traced; it falls in the window PR #1568 covers for Arp without a Pattern.
 
-## Why no engine fix is in this change
+## KB Hold fixed (2026-12-26)
+
+Applied by default since [D1678](../decisions/D1678-program-kb-hold-by-default.md). Same 384 programs, `native_event_trace` with `--legacy-program-kb-hold` against the default, then `tools/arm_native_event_diff.py`: the one `key_off` layer (`Crackle n Pd Whl` A) is gone and no other row changes.
+
+## Why no engine fix was in this change
 
 KB Hold is applied by `engine/program_perf.rs` behind `FirmwareOptions::program_performance`
 (`render_opts.rs`). The fix needs an opt-out flag there, and open PRs change that file. The fix is to apply KB

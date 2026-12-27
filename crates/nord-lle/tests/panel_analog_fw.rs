@@ -53,6 +53,10 @@ fn master_level_is_the_square_of_the_seven_bit_sample() {
         let sent = run(&mut arm, 100)[&word];
         let v = f32::from(raw >> 1) / 127.0;
         assert!((f32::from_bits(sent) - v * v).abs() < 1e-6, "raw {raw}");
+        // the boot-log stand-in sends the same message, bit for bit
+        let stand_in = nord_lle::load::master_volume_message(raw >> 1);
+        assert_eq!((stand_in.path, stand_in.comm, stand_in.word1), word);
+        assert_eq!(stand_in.word2, sent, "raw {raw}");
     }
 }
 

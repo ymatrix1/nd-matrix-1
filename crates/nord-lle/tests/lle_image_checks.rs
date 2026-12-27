@@ -67,6 +67,7 @@ fn the_sy_voice_masks_follow_the_state_messages() {
     assert!(IDLE_STATES.iter().all(|s| LEAVE_RELEASE_STATES.contains(s)));
     assert!(LEAVE_RELEASE_STATES.contains(&go));
     for k in [0, 33, 55] {
+        // every state the model treats as leaving the release state: go, reset, idle
         for second in LEAVE_RELEASE_STATES {
             let word1 = STATE_BASE + STATE_STRIDE * k;
             let msg = |pass, word2| Msg { pass, word1, word2 };

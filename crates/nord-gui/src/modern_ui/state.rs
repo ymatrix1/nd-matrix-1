@@ -166,6 +166,8 @@ pub struct ModernUiState {
     pub scene_ii: bool,
     /// Layer ON mask of the active scene as last seen (`track_scene`); `None` after a load.
     pub scene_seen: Option<u8>,
+    /// Stored layer focus of the other Layer Scene (Organ, Piano, Synth), swapped on a scene switch.
+    pub focus_other: [usize; 3],
     pub transpose: i8,
     pub bpm: f32,
     /// `Stage4PanelState::program_seq` last mirrored by `program_mirror.rs`.
@@ -302,6 +304,7 @@ impl ModernUiState {
             piano_unison: 0,
             synth_sus: true,
             scene_seen: None,
+            focus_other: [0; 3],
             kb: super::zones::LayerKb::default(),
             synth_view: [super::synth_view::SynthView::default(); 2],
             organ_view_b: super::layer_views::OrganView::default(),

@@ -4,6 +4,8 @@
 //! VERIFIED: as the parent module (`tests_fw_leslie_eq.rs`).
 //!
 //! Allocation free.
+//!
+//! Check: `the_cabinet_stays_as_recorded`, `it_stays_as_recorded_for_other_tap_and_section_counts`.
 
 use super::fw_ext40::Fp;
 use super::fw_leslie_core::{Core, V};
@@ -11,6 +13,8 @@ use super::fw_leslie_eq_cabinet::{add, both, mul, pair, sub, words, Context, Fir
 
 /// VERIFIED: the output scale `128`, the word the routine loads at `0x123903`
 /// (`tests_fw_leslie_eq.rs`).
+///
+/// Check: `the_cabinet_stays_as_recorded`, `it_stays_as_recorded_for_other_tap_and_section_counts`.
 const OUTPUT_SCALE: u32 = 0x4300_0000;
 
 /// What the last stage leaves in the registers.

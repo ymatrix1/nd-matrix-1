@@ -5,8 +5,9 @@
 //! keybed route was found (`docs/research/keybed-link.md`); wrap the host in `keybed::PacedHost` to deliver the
 //! bytes at the 31250 baud line rate instead of all at once. Pedals go in as their CC numbers
 //! (`pedal_cc`): CC 64, 66 and 67 are the three pedal events of the firmware's MIDI controller
-//! dispatch and CC 11 reaches the control-pedal DSP words (VERIFIED, `docs/research/pedals-firmware.md`
-//! s2); the firmware acts on CC 64 only for the exact values 0, 64 and 127 (s3), so a continuous
+//! dispatch (VERIFIED: the compared numbers, and that CC 11 makes the ARM send DSP words,
+//! `tests/fw_values_panel.rs`). EMPIRICAL (`docs/research/pedals-firmware.md` s2, s3, harness runs):
+//! CC 11 writes the control-pedal words and the firmware acts on CC 64 only for the exact values 0, 64 and 127 (s3), so a continuous
 //! pedal depth must be reduced to those before it is sent. The pedal jack path is not observable
 //! (s7). Panel events go to
 //! [`ArmHost::panel`]: the real ARM0 takes encoder turns and the buttons of
@@ -27,13 +28,13 @@ pub enum Applied {
 
 /// CC number of a pedal (`midi::cc`: 64, 66, 67, 11).
 ///
-/// VERIFIED: the firmware's MIDI controller dispatch `0xC0085780` (OS v1.66, `bank0_CODE.bin`)
-/// compares the controller number with 0x40 (64), 0x42 (66), 0x43 (67) and 0x72 (114) and posts
-/// one pedal event of class `0xC0576030` with subtype 0, 1, 2 and 3; the harness shows CC 64, 66
-/// and 67 acting on the piano voices (`tools/arm_pedal_probe.py`) and CC 11 writing 15 DSP
-/// words (`tools/arm_piano_keyup.py` rig, `pedals-firmware.md` s2 and s4), max err none (exact
-/// match of every observed effect). CC 11 as the jack's control pedal is not verified: the jack
-/// is not modelled.
+/// VERIFIED (`tests/fw_values_panel.rs`, OS v1.66): the firmware's MIDI controller dispatch
+/// `0xC0085780` compares the controller number with 64, 66 and 67, and CC 11 makes the ARM send
+/// DSP words.
+/// EMPIRICAL (harness runs, `pedals-firmware.md` s2 and s4; `tools/arm_pedal_probe.py`,
+/// `tools/arm_piano_keyup.py`): the pedal events posted, CC 64, 66 and 67 acting on the piano
+/// voices and CC 11 writing 15 DSP words. CC 11 as the jack's control pedal is not verified: the
+/// jack is not modelled.
 pub fn pedal_cc(p: Pedal) -> u8 {
     match p {
         Pedal::Sustain => 64,

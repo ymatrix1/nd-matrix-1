@@ -1,6 +1,9 @@
 //! A synthetic sample file (no vendor bytes) laid out as SY blocks with `ffs_image` is mounted by
 //! the ARM's boot and enters the sample manager pool (`docs/research/ffs-mount.md`). Needs the local
 //! images (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 mod sy_flash_common;
 

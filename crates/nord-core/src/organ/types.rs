@@ -35,10 +35,17 @@ pub const HAMMOND_GEAR_RATIOS: [(u32, u32); 12] = [
     (108, 70),  // B (54/35)
 ];
 
-/// Hardware 800 Hz rotary bass/horn crossover verified from NS4 OS v1.66 (`ARM0 @ 0x0db130`).
+/// Rotary bass/horn crossover.
+///
+/// VERIFIED: the 800.0 literal at `0xC00DB130` of the v1.66 ARM code
+/// (`tests::the_crossover_and_balance_steps_are_the_arm_literals`). ASSUMED: that the literal
+/// is the crossover of the rotary.
 pub const ROTARY_CROSSOVER_HZ: f32 = 800.0;
 
-/// Hardware Rotary Bass/Horn balance menu steps (`70/30 .. 30/70`) verified from OS v1.66 (`0x2c20d8`).
+/// Rotary Bass/Horn balance menu steps (`70/30 .. 30/70`).
+///
+/// VERIFIED: the five menu names at `0xC02C20D8` of the v1.66 ARM code
+/// (`tests::the_crossover_and_balance_steps_are_the_arm_literals`).
 pub const ROTARY_BASS_HORN_BALANCES: [(f32, f32); 5] = [
     (0.70, 0.30),
     (0.60, 0.40),
@@ -237,5 +244,64 @@ mod tests {
             ToneWheelSource::Firmware.resolve(Farfisa),
             ToneWheelSource::Legacy
         );
+    }
+
+    /// `docs/research/data/organ-model-paths.csv` (`tools/arm_model_paths.py`): the routine each
+    /// `Edt_Org_kModel` value installs, rows `layer, model value, name, event, generator slot,
+    /// generator, ...`.
+    #[test]
+    fn model_values_and_default_sources_follow_the_installed_routines() {
+        let csv = include_str!("../../../../docs/research/data/organ-model-paths.csv");
+        let models = [
+            (OrganModel::B3, "B3"),
+            (OrganModel::Vox, "Vox"),
+            (OrganModel::Farfisa, "Farfisa"),
+            (OrganModel::Pipe1, "Pipe1"),
+            (OrganModel::Pipe2, "Pipe2"),
+        ];
+        for (model, name) in models {
+            let row: Vec<&str> = csv
+                .lines()
+                .map(|l| l.split(',').collect::<Vec<_>>())
+                .find(|f| f[0] == "0" && f[2] == name)
+                .unwrap();
+            assert_eq!(row[1], model.firmware_value().to_string(), "{name}");
+            let bank = row[5] == "0x122620";
+            let source = model.default_tone_source();
+            assert_eq!(bank, source == ToneWheelSource::Firmware, "{name}");
+            assert_eq!(
+                row[5] == "0x12272d",
+                source == ToneWheelSource::Vox,
+                "{name}"
+            );
+        }
+    }
+
+    /// The 800 Hz literal (`0xC00DB130`) and the balance names (`0xC02C20D8`, 8 bytes each) of
+    /// the v1.66 ARM code.
+    #[test]
+    fn the_crossover_and_balance_steps_are_the_arm_literals() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        assert_eq!(code_word(&code, 0x0D_B130), ROTARY_CROSSOVER_HZ.to_bits());
+        for (i, (bass, horn)) in ROTARY_BASS_HORN_BALANCES.iter().enumerate() {
+            let at = 0x2C_20D8 + 8 * i;
+            let name = code[at..at + 8].split(|&b| b == 0).next().unwrap();
+            let want = format!("{:.0}/{:.0}", bass * 100.0, horn * 100.0);
+            assert_eq!(std::str::from_utf8(name).unwrap(), want);
+        }
+    }
+
+    /// The ladder of the B3 generator `0x121BBE` is the image's twelve words at `DM 0x95172`
+    /// (`tools/organ_b3_gen.py scan` fits the oracle's ring to it within 2.5e-11).
+    #[test]
+    fn the_b3_ladder_is_the_image_words() {
+        let Some(sram) = super::super::vox_data::image_pno_sram() else {
+            return;
+        };
+        for (k, &want) in crate::organ::b3_wheels::PHASE_INC.iter().enumerate() {
+            let word = crate::dsp_image::ldr::dm_word(&sram, 0x9_5172 + k as u32);
+            assert_eq!(word, want, "pitch class {k}");
+        }
     }
 }

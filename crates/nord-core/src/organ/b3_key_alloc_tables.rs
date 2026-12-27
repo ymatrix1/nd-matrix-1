@@ -81,6 +81,21 @@ impl KeyAllocTables {
 mod tests {
     use super::*;
 
+    /// Every table lies at its hinted offset (`+0x368` in v1.68). Needs the OS update file.
+    #[test]
+    fn the_tables_lie_at_their_hinted_offsets() {
+        let Some(code) = crate::organ::b3_bass_fw::real_bank0() else {
+            return;
+        };
+        let at = locate_tables(&code, &LOCATE).unwrap();
+        for ((hint, _, _), at) in LOCATE.iter().zip(at) {
+            assert!(
+                [0, 0x368].contains(&(at - *hint as usize)),
+                "{hint:x} {at:x}"
+            );
+        }
+    }
+
     #[test]
     fn the_tables_are_read_from_their_offsets_and_the_order_is_bounded() {
         let mut code = vec![0u8; 0x400];

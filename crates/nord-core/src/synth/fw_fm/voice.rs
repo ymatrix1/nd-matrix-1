@@ -12,7 +12,7 @@
 //! | `ratio`, `weights`, `gain` | P words `P[-32..-29]`, `P[-16..-9]`, `P[16..17]` of the type (`p_words.rs`) | VERIFIED (run) |
 //! | `arm[12]` | ARM words `DM(0xC1599 ..)` = `P[-257 ..= -246]` of the type (`synth-p-words.csv`); `arm[0]` is the wave's ratio (`generator::scale`, set by [`FmVoice::select`]) | VERIFIED (run, `fm-banks-1-2.md` s11) |
 //! | `p0` | `f / F_SY`, `f = 440 2^((midi - 69) / 12)` (0.0060277 at MIDI 60) | VERIFIED (note term `DM(0xC2716) = 0` gives 0.006028, run) |
-//! | `pos` (W) | `semi 2^24` clipped to `+-0x58000000` (`DM(0xC1478)`), `semi = midi - 60` (zero at MIDI 60; the DSP writes `DM(0xC2716) = (midi - 60) 2^24` from the controller word, run) | VERIFIED |
+//! | `pos` (W) | `semi 2^24` clipped to `+-0x58000000` (`DM(0xC1478)`), `semi = midi - 60` (zero at MIDI 60; the DSP writes `DM(0xC2716) = (midi - 60) 2^24` from the controller word, run) | VERIFIED (clip, image word); EMPIRICAL (`2^24` per semitone, see `W_PER_SEMITONE`) |
 //! | `x` | `P[-5]` (`DM(I2-5)`, same P-block indexing as `ratio`/`weights`/`gain`); the FM apply never writes it (`data/synth-p-words.csv`) and a fresh LLE boot reads `0`, not `0.2` | ASSUMED, re-examined (D305, see [`X_DEFAULT`]): kept at `0.2` (no reproducible alternative, see the constant's doc) |
 //! | band table | `fm_table_for(type, a4, a8)` of the wave (`generator.rs`, bit exact); `FmVoice::select(bank, category, wave)` | VERIFIED (run, 30 of 30 variants) |
 
@@ -30,7 +30,10 @@ pub const F_SY: f64 = 43_402.343_75;
 /// peak `0.4975`) while `DM(0xC1695) = 0.0`. `X_DEFAULT` stays `0.2` for standalone callers until
 /// the live ARM/DSP writer of `DM(0xC1F91)` is traced (defaults unchanged).
 pub const X_DEFAULT: f32 = 0.2;
-/// VERIFIED (pitch stage listing `0x24C4FC`): one semitone in the position word.
+/// EMPIRICAL: one semitone in the position word. Read from `sharc-org` and LLE runs (the pitch
+/// word `DM(0xC2716)` moves by `2^24` per semitone, `docs/research/fm-banks-1-2.md`); no test of
+/// this repository compares it with firmware. A test that replays two keys and reads that word
+/// would confirm it.
 pub const W_PER_SEMITONE: f64 = 16_777_216.0;
 /// VERIFIED (`docs/research/synth-stage-equations.md` s pitch sum, `DM(0xC1478)`): clip of the pitch sum.
 pub const W_CLIP: i64 = 0x5800_0000;
@@ -158,8 +161,10 @@ impl FmVoice {
         let mut v = Self::new(ty)?;
         v.table = fm_table_for(ty, a4, a8)?;
         // VERIFIED: the strip apply `0xC01CE7D8` writes the wave ratio `Sc` of the table
-        // generator to `DM(0xC1599)` = `arm[0]` and changes no other stage word (ARM harness, all
-        // 5 x 86 waves, 2 ulp; LLE on four programs; `docs/research/fm-banks-1-2.md` s11).
+        // generator to `DM(0xC1599)` = `arm[0]` (test
+        // `a_selected_wave_writes_the_ratio_word_of_the_arm_capture`). EMPIRICAL (recorded ARM and
+        // LLE runs, no test): for all 5 x 86 waves it is within 2 ulp and apart from the table and
+        // note phase words no other word changes (`docs/research/fm-banks-1-2.md` s11).
         v.inp.arm[0] = scale(a4, a8);
         Some(v)
     }
@@ -278,5 +283,80 @@ mod tests {
             (0..16).flat_map(|_| v.render4()).collect::<Vec<_>>()
         };
         assert_ne!(run(2), run(9));
+    }
+    #[test]
+    fn frame_rate_and_pitch_clip_equal_the_firmware_words() {
+        use crate::dsp_image::synth_words as fw;
+        // the ARM's sample-rate literal
+        fw::with_code(|code| {
+            let at = 0x1B_F74C;
+            let word = u32::from_le_bytes(code[at..at + 4].try_into().unwrap());
+            assert_eq!(f64::from(f32::from_bits(word)), F_SY);
+        });
+        fw::with_core(fw::ORG_CORE2, |m| {
+            assert_eq!(i64::from(m.dm(0xC1478)), W_CLIP);
+        });
+    }
+
+    #[test]
+    fn a_selected_wave_writes_the_ratio_word_of_the_arm_capture() {
+        let csv = include_str!("../../../../../docs/research/data/synth-p-words.csv");
+        for category in 0..5u8 {
+            let row = format!("{},0,0,0xc1599,", 49 + category);
+            let line = csv.lines().find(|l| l.starts_with(&row)).expect("row");
+            let word = line.split(',').nth(5).unwrap().trim_start_matches("0x");
+            // FM-H wave 8 is the default strip word `a8 = 0x80000` of the capture
+            let v = FmVoice::select(1, category, 8).expect("FM-H 8");
+            let want = u32::from_str_radix(word, 16).unwrap();
+            assert_eq!(v.inp.arm[0].to_bits(), want, "category {category}");
+        }
+    }
+    /// `P[index]` of a strip type under Unison 0 in the ARM capture.
+    fn p_word(ty: u8, index: i32) -> Option<u32> {
+        let csv = include_str!("../../../../../docs/research/data/synth-p-words.csv");
+        let head = format!("{ty},0,0,");
+        csv.lines()
+            .filter(|l| l.starts_with(&head))
+            .find(|l| l.split(',').nth(4).and_then(|p| p.parse().ok()) == Some(index))
+            .and_then(|l| u32::from_str_radix(&l.split(',').nth(5)?[2..], 16).ok())
+    }
+
+    #[test]
+    fn stage_inputs_equal_the_words_of_the_arm_capture() {
+        for ty in 49..=53u8 {
+            let inp = inputs_for(ty).expect("captured type");
+            let got = (inp.ratio.iter().flatten().enumerate())
+                .map(|(k, v)| (-32 + k as i32, v))
+                .chain(
+                    inp.weights
+                        .iter()
+                        .enumerate()
+                        .map(|(k, v)| (-16 + k as i32, v)),
+                )
+                .chain(inp.gain.iter().enumerate().map(|(k, v)| (16 + k as i32, v)))
+                .chain(
+                    inp.arm
+                        .iter()
+                        .enumerate()
+                        .map(|(k, v)| (ARM_FIRST + k as i32, v)),
+                );
+            for (index, v) in got {
+                let want = p_word(ty, index).unwrap_or(0);
+                assert_eq!(v.to_bits(), want, "type {ty} P[{index}]");
+            }
+        }
+    }
+
+    /// The pitch table of the image: two entries a semitone, MIDI 60 at `DM(0xB069B)`.
+    #[test]
+    fn pitch_term_equals_the_pitch_table_of_the_image() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for k in -24..=24i32 {
+                let want = m.dmf((0xB069B + k) as u32);
+                let got = pitch_term(60.0 + k as f32 / 2.0);
+                assert!((got / want - 1.0).abs() < 2e-6, "{k}: {got} {want}");
+            }
+        });
     }
 }

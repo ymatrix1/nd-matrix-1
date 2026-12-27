@@ -21,7 +21,7 @@ pub enum SampleInterpolation {
 
 /// Active `SAMPLES` interpolator (TD-08).
 ///
-/// ASSUMED: the hardware reads these kernels in the SY1SY2 resampler (kernel values VERIFIED in
+/// ASSUMED: the hardware reads these kernels in the SY1SY2 resampler (kernel values: see the tags in
 /// `crate::sinc`), but which kernel the ARM selects for a pitch is not decoded
 /// (`SincKernelSet::select`, ASSUMED nearest `fc` to `min(1, 1/ratio)`). Flip to
 /// `SampleInterpolation::Cubic` to restore the previous behaviour; no other code changes.

@@ -39,7 +39,8 @@ Source: manual OS v1.6x p.21-22, p.26-28, p.43-47, p.55-56, p.59-64. Code: `engi
 | Synth Vibrato pedal | Writes `SynthLayer::vibrato_ctrl` of all Synth layers (audible in vibrato mode PED) | Manual p.60 |
 | Program Up/Down | The engine does not own the program list: `take_program_step()` returns the net presses (`+1` / `-1`) since the last call. `forward_host_requests()` (once per block, GUI callback and plugin `process`) moves them into the `HostRequests` mailbox of the `TelemetryCell`; `BackupLibraryState::poll_results` takes them and `ProgramUi::step_program` loads the neighbouring location (wraps over the 512 locations). Tests `engine_forwards_program_change_and_pedal_steps_to_the_cell`, `host_requests_move_the_program_area_and_send_the_commands` | Manual p.60-61 |
 | Mst Clk Tap | `tap_tempo()` (`engine/tap_tempo.rs`): four taps make a tempo, the mean of the last four intervals, at most 240 BPM (`VERIFIED`, ARM; D1617), and retune delay times (an opt-in time cross-fade or Analog glide carries the change, `retune_delay_time`). A gap over 2 s starts again (`ASSUMED`). `--legacy-tap-tempo` (`triple.tap.legacy`) restores the older rule (second tap, last interval, 30..300; panel: seven intervals, 300). Sample-counted, no allocation | Manual p.40, p.60; [master-clock-tap](../research/master-clock-tap.md) |
-| Sustain Pedal Type | `SustainPedalType { Sp1, Sp2, Tp1, NormallyOpen, NormallyClosed }` conditions the jack value (Global source only, never Aux KB): `Sp1` / `NormallyOpen` binary, `NormallyClosed` inverted, `Sp2` / `Tp1` continuous. The hardware default is SP-1, but the engine default is `Sp2` so continuous `CC64` half pedaling keeps working and existing renders stay identical. Control / Swell pedal brand ranges (Roland, Yamaha, ...) are analog calibrations with no MIDI equivalent: not modelled | Manual p.26, p.60 |
+| Sustain Pedal Type | `SustainPedalType { Sp1, Sp2, Tp1, NormallyOpen, NormallyClosed }` conditions the jack value (Global source only, never Aux KB): `Sp1` / `NormallyOpen` binary, `NormallyClosed` inverted, `Sp2` / `Tp1` continuous. The hardware default is SP-1, but the engine default is `Sp2` so continuous `CC64` half pedaling keeps working and existing renders stay identical. Control / Swell pedal types: next row | Manual p.26, p.60 |
+| Control / Swell Pedal Type | `ControlPedalType` (`engine/pedal_jack.rs`, default Nord EP) conditions `CC11` before GAIN. Only Nord SP-2 changes it: `clamp((272 t - 17) / 255, 0, 1)`, 0 over the first 1/16 of travel. Every other Control type and every Swell type converts with one linear law in the firmware and differs only in jack wiring, so they have no effect (`VERIFIED`, `tools/arm_analog_laws.py check`, [panel-analog-inputs](../research/panel-analog-inputs.md) s8; `CC11` as travel is `ASSUMED`). GAIN differs from the firmware at settings above 1 (same note, open) | Manual p.60 |
 | Control pedal | `CC11` is the Morph source; `Ctrl + Swell` also drives Swell; gain 1-10. A Wah in PED mode follows it; with the opt-in `--fx-wah-ped-rest` a load puts it at the Rate knob position until the pedal moves again | Manual p.60 |
 | Swell | `CC4` scales the Organ layers. B3 floor 0.1 (-20 dB, `ASSUMED`); other models reach 0 (linear). Opt-in `--firmware-swell-law` (D495): word `520 v^2 / 2^23` (`VERIFIED`, `CC4`), B3 adds its processor bleed of -20.8 dB (`EMPIRICAL`). Function `Volume` scales the master mix, `Wheel Morph` mirrors the mod wheel | Manual p.22, p.60 |
 | Rotor pedal, foot switch | `rotor_pedal(down)` and `foot_switch(down)`; Toggle/Hold; foot switch SW A can run every Pedal menu choice (`FootSwitchFunc::Triple(func)` through `apply_pedal_func`, like SW B; the standalone menu maps all ten choices; the plugin carries them in two parameters: `ped_foot_func` (0 Off, 1-2 Layer Scene Hold / Toggle, 3-4 Rotor Hold / Toggle, range unchanged because widening it would rescale saved automation, `param-ids.snapshot`) and the additive `ped_foot_func_ext` (0..5: none, Pump, Mst Clk Tap, Synth Vibrato, Program Up, Program Down), read only while `ped_foot_func` is 0; the editor row (`menu_table::Conv::FootA`) writes both, setting `ped_foot_func` to 0 for choices 3..7 and clearing the extension for the other choices, and reads both back; menu choice 0, User Assigned, is `Triple(PanelAssigned)` in the standalone but stays Off in the host (`ped_foot_func` 0 with no extension is the default of every saved session), `ASSUMED`); Sustain+Rotor Hold/Toggle on the sustain jack. No MIDI CC exists for these jacks in the manual, so they are API/host-parameter inputs only | Manual p.53, p.61 |
@@ -54,7 +55,9 @@ Source: manual OS v1.6x p.21-22, p.26-28, p.43-47, p.55-56, p.59-64. Code: `engi
 
 Not modelled: TP-2 jack detection, a MIDI output port in the standalone app. The Extern menu filters and the MIDI menu are in section 2b.
 
-**Program performance state** (opt-in `--program-performance`, `Stage4Engine::set_program_performance`, `engine/program_perf.rs`): a loaded program sets the PSTICK switches (organ layers share one), the Synth bend ranges, and `kb_hold` / `kb_hold_exclude` of each Synth layer (KB Hold on the program, excluded when the layer switch is off). PANIC and stored snapshots release KB Hold's latched notes. Setting the switch again keeps panel edits (only off to on applies the loaded program). Under the switch, Undo / Redo and Live recall restore the PSTICK switches and ranges with the program. Off by default. Bits VERIFIED by firmware recall; the engine's KB Hold latching is not compared with the firmware ([program-performance](../research/program-performance.md)).
+**Program KB Hold** (default since [D1678](../decisions/D1678-program-kb-hold-by-default.md), `Stage4Engine::set_program_kb_hold`, `--legacy-program-kb-hold` turns it off, `engine/program_perf.rs`): a loaded program sets `kb_hold` / `kb_hold_exclude` of each Synth layer (KB Hold on the program, excluded when the layer switch is off). A program without it releases the latched notes.
+
+**Program performance state** (opt-in `--program-performance`, `Stage4Engine::set_program_performance`): a loaded program also sets the PSTICK switches (organ layers share one), the Synth bend ranges, and the KB Hold above even under `--legacy-program-kb-hold`. PANIC and stored snapshots release KB Hold's latched notes. Setting the switch again keeps panel edits (only off to on applies the loaded program). Under the switch, Undo / Redo and Live recall restore the PSTICK switches and ranges with the program. Off by default. Bits VERIFIED by firmware recall; KB Hold on an arpeggiator layer and on a sustained mono layer is compared with the ARM ([program-performance](../research/program-performance.md)).
 
 ## 2b. MIDI menu, Extern menu, Output routing, trigger point, SW B (`ns4-zb9o`)
 
@@ -162,7 +165,7 @@ Manual OS v1.6x ch. 11 (p.57-63) plus Organize (p.45-46) is modelled as toolkit-
 | MIDI (7) | 10 | 23 | channels, Local Control, Sect On, Type / Ctrl / Dev, PC / PC Ext and Transpose At bound to `engine:midi_menu.*` |
 | Extern (8) | 13 | 37 | all bound (`engine:extern_out.*`, `engine:extern_menu.*`) |
 
-Totals: 58 pages, 133 items; 111 bound, 22 `UiOnly`, 0 `Unsupported` (the last two, Preset Organize, became `UiOnly` with section 5.3; bean `ns4-zb9o`). Tests (`menus/tests.rs`): unique ids, pages `1..n` per menu, defaults match the kind and lie in range, every `Bound` host id or engine path exists in the sources, every `Unsupported` bean exists in `.beans/`.
+Totals: 58 pages, 133 items; 112 bound, 21 `UiOnly`, 0 `Unsupported` (the last two, Preset Organize, became `UiOnly` with section 5.3; bean `ns4-zb9o`). Tests (`menus/tests.rs`): unique ids, pages `1..n` per menu, defaults match the kind and lie in range, every `Bound` host id or engine path exists in the sources, every `Unsupported` bean exists in `.beans/`.
 
 Provenance: names, ranges, defaults and page numbers come from the manual text (`EMPIRICAL`, not compared with firmware). `ASSUMED`: Program Levels range, 0.5 dB step of the two piano levels, pedal gain default/step, foot switch defaults, Device page order, Preset Organize ranges, section choice and location text. Web sources (names only, no values copied): Stage 3 Sound menu <https://manualshive.com/en/manual/nord/stage-3/1701214?page=20>, Stage 4 user forum <https://www.norduserforum.com/viewtopic.php?p=183703>; they did not change any value.
 
@@ -235,3 +238,22 @@ Storing a new preset and loading presets into the engine are section 5.4.
 | Export | Export backup writes each stored preset as a file at its location (`library/preset_export.rs`, `PresetPut`); other entries stay byte-identical (`library/export_presets_tests.rs`) | hardware acceptance open (OQ31) |
 
 Not built: "Cancel" reverting to the previous sound, and sorting by Cat. The Synth sound and the effect chains of a stored preset follow the panel ([cbin-and-presets](cbin-and-presets.md) section 5.7; the fields left with the base are in OQ30).
+
+---
+
+## 6. MIDI learn (user bindings)
+
+For generic controllers: a user binds any control to a physical one. Code: `nord_core::midi_learn`. No firmware equivalent: everything here is a design of this project.
+
+| Item | Behaviour |
+|---|---|
+| Sources | CC (not 120..127), pitch bend, channel aftertouch, one Program Change number. Each on one channel or any |
+| Target | A control id string (the host parameter id); the core does not interpret it |
+| Range and invert | Position `p` is `0..1` (bend centre exactly 0.5); inverted `p' = 1 - p`; value `= min + p' * (max - min)` |
+| Program Change | A button: each receipt flips between `min` and `max` (start at `min`, or `max` when inverted). The flip state restarts when the table is rebuilt |
+| Cardinality | One binding per control; one source may drive several. At most 128 (`ASSUMED`) |
+| Precedence | A message that matches a binding is not passed to the engine, so it overrides the firmware CC map (section 3). Bindings of unknown ids, and invalid ones from a hand-edited file, are ignored and the message keeps its firmware meaning |
+| Learn | The first CC (not Bank Select 0 / 32, not 120..127), pitch bend at least 1024 steps off centre, aftertouch at least 32, or Program Change. Thresholds `ASSUMED`. Notes never bind. The learned source carries its channel |
+| Real time | `MidiMap` (editable, saved as JSON) compiles to `BindingTable`, a fixed-size `Copy` value: `apply` neither allocates nor locks |
+
+Not yet wired: the standalone, the plugin, their saved state and the UI (bean `ns4-mlrn`).

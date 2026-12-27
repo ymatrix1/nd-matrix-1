@@ -147,6 +147,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--legacy-synth-fw-env-law-ladder") {
         o.synth_fw_env_law_ladder = false;
     }
+    if has("--synth-ladder-oversample") {
+        o.synth_ladder_oversample = true;
+    }
     if has("--synth-noise-row-oracle") {
         o.synth_noise_row_oracle = true;
     }
@@ -605,9 +608,11 @@ mod tests {
     }
 
     #[test]
-    fn the_firmware_lfo_generator_flag_is_opt_in() {
+    fn the_firmware_lfo_generator_has_an_opt_out() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
+        assert!(o.synth_fw_lfo_gen);
+        apply_legacy_flags(&mut o, &["--legacy-synth-fw-lfo-gen".to_string()]);
         assert!(!o.synth_fw_lfo_gen);
         apply_legacy_flags(&mut o, &["--synth-fw-lfo-gen".to_string()]);
         assert!(o.synth_fw_lfo_gen);

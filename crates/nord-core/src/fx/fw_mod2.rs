@@ -213,6 +213,8 @@ impl FwMod2Stage {
             ChorusKind::Soft => {
                 // VERIFIED series words: rate `12800 + 4096 v`; mix ramps and delay ramps are
                 // EMPIRICAL between the 11 captured amounts (knee at 63.5).
+                //
+                // Check: `the_closed_forms_follow_the_arm_words_at_every_dense_value`.
                 self.core
                     .set_word(-0x20, scaled(f64::from(12_800 + 4096 * rate)));
                 let ramp = ((vf - 63.5) / 63.5).clamp(0.0, 1.0);

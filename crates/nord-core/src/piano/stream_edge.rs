@@ -27,7 +27,8 @@
 use super::q31_kernel::{SmpKernel, TAPS, Y_PER_UNIT};
 use super::{LoadedPianoStroke, SampleInterp};
 
-/// VERIFIED: history samples of a stroke record, `h[-4..-1]` at bytes `+0x14` (left) and `+0x1C`
+/// VERIFIED (`record_history_equals_the_arm_history_ring`): history samples of a stroke record,
+/// `h[-4..-1]` at bytes `+0x14` (left) and `+0x1C`
 /// (right); decoding from them matches the 64-frame page overlap bit for bit
 /// (`docs/research/nsmp4-and-npno-cnsp-codec.md`, 190 strokes).
 pub const HISTORY: usize = 4;
@@ -124,6 +125,10 @@ impl HwStream<'_> {
 
 #[cfg(test)]
 mod tests {
+    /// Check values of the two ARM history rings of `record_history_equals_the_arm_history_ring`.
+    const VOICE_0_HISTORY: u64 = 0x222d_dc8a_d6a3_4a2b;
+    const VOICE_1_HISTORY: u64 = 0xac7f_9d32_5587_29d6;
+
     use super::*;
 
     fn pcm() -> Vec<f32> {
@@ -339,5 +344,61 @@ mod tests {
             seam += usize::from(n + 3 >= le);
         }
         assert!(wrapped >= 2 * (le - ls) && seam > 2, "{wrapped} {seam}");
+    }
+
+    /// The history ring the ARM writes for the two voices of Velvet Grand note 60, velocity 100
+    /// (`tools/arm_smp_slew_init.py capture`, DM `0xC0500 + 16 v`) is the four words at `+0x14`
+    /// and `+0x1C` of two stroke records. Only check values of those words are kept. Returns early
+    /// without the factory backup (D20).
+    #[test]
+    fn record_history_equals_the_arm_history_ring() {
+        let Some((archive, mut file)) = crate::fw_image_v166::factory_bank() else {
+            return;
+        };
+        let bytes = archive
+            .read_entry(&mut file, "Piano/Grand/Velvet Grand Med 6.1.npno")
+            .unwrap();
+        let instrument = crate::cbin::piano_sample::NpnoInstrument::parse(&bytes).unwrap();
+        let checks: Vec<u64> = instrument
+            .strokes
+            .iter()
+            .map(|s| {
+                (s.init_left.iter().chain(&s.init_right))
+                    .flat_map(|w| w.to_le_bytes())
+                    .fold(0xcbf2_9ce4_8422_2325, |h, b| {
+                        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+                    })
+            })
+            .collect();
+        for want in [VOICE_0_HISTORY, VOICE_1_HISTORY] {
+            assert!(checks.contains(&want), "{want:#x}");
+        }
+    }
+
+    /// The data property the loop seam rests on, on Velvet Grand: the four samples before the loop
+    /// end equal the four before the loop start (the whole bank is `piano_stream_census`). Returns
+    /// early without the factory backup (D20).
+    #[test]
+    fn factory_loops_repeat_the_history_samples() {
+        use crate::cbin::piano_sample::{decode_npno_stroke, NpnoInstrument};
+        let Some((archive, mut file)) = crate::fw_image_v166::factory_bank() else {
+            return;
+        };
+        let bytes = archive
+            .read_entry(&mut file, "Piano/Grand/Velvet Grand Med 6.1.npno")
+            .unwrap();
+        let mut looped = 0;
+        for stroke in &NpnoInstrument::parse(&bytes).unwrap().strokes {
+            let (Some(start), Some(end)) = (stroke.loop_start, stroke.loop_end) else {
+                continue;
+            };
+            let (left, right) = decode_npno_stroke(stroke, &bytes).unwrap();
+            for pcm in std::iter::once(left).chain(right) {
+                let [a, b] = [start, end].map(|at| &pcm[at as usize - HISTORY..at as usize]);
+                assert_eq!(a, b);
+                looped += 1;
+            }
+        }
+        assert_eq!(looped, 978);
     }
 }

@@ -6,6 +6,8 @@ use super::{fw_stage, master_iir, FwCompressor};
 
 /// VERIFIED: the clip constant of the firmware DAC loop, 0.999 (`0x3F7FBE77`), in DAC fraction
 /// (`master-stage-clamp.md` s1). ASSUMED: the engine unit is the DAC fraction (D338).
+///
+/// Check: `the_clip_is_the_immediate_of_the_dac_loop`.
 pub const FIRMWARE_CLIP: f32 = f32::from_bits(0x3F7F_BE77);
 
 /// Global Master Compressor and Burr-Brown `PCM1791A` + JRC `NJM4580M` output reconstruction stage.
@@ -77,6 +79,8 @@ impl MasterBus {
     ///
     /// Adds a latency of 4 frames and restarts the stage. The compressor context is ASSUMED apart
     /// from the algorithm (VERIFIED, see `fw_compressor`); `compressor_amount` is not used.
+    ///
+    /// Check: `matches_the_oracle_golden_vector_over_six_blocks`.
     pub fn set_fw_compressor(&mut self, comp: Option<FwCompressor>) {
         self.fw_compressor = comp.map(fw_stage::FwCompressorStage::new);
     }

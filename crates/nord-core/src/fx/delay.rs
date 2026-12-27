@@ -11,6 +11,9 @@ impl LayerFxChain {
         // Firmware time law of `kDlyRateClkDiv` (opt-in): free running (VERIFIED, `fw_delay_time`)
         // or tempo synced (division table VERIFIED, ms law EMPIRICAL from a recorded run, `fw_delay_sync`;
         // the hand-off of the sync time to the unit is ASSUMED). The firmware range is 20 ms to 1.416 s.
+        //
+        // Check: `law_reproduces_the_captured_words`,
+        // `the_division_and_ratio_tables_are_the_arm_ones`.
         if let (true, Some(raw)) = (self.firmware_fx.delay_time, self.delay_rate_raw) {
             let raw = raw.min(fw_delay_time::MAX_RATE);
             let samples = if self.delay_clock_sync {

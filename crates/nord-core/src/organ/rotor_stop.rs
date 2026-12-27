@@ -106,4 +106,23 @@ mod tests {
         }
         assert!((p - 3.0).abs() < 1e-3);
     }
+
+    /// The name pointers at `0xC02C01C4` and the angle pairs at `0xC02C01EC` of the image.
+    #[test]
+    fn labels_and_angles_are_the_arm_tables() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        for (p, want) in STOP_ANGLE_LABELS.iter().enumerate().skip(1) {
+            let at = code_word(&code, 0x2C_01C4 + 4 * (p - 1)) as usize - 0xC000_0000;
+            let name = code[at..].split(|&b| b == 0).next().unwrap();
+            let name = std::str::from_utf8(name).unwrap();
+            assert_eq!(format!("{p}: {name}"), *want);
+        }
+        let front = code_word(&code, 0x2C_01EC) as i32;
+        for (p, &want) in STOP_ANGLE_UNITS.iter().enumerate() {
+            let horn = code_word(&code, 0x2C_01EC + 8 * p);
+            assert_eq!(horn, code_word(&code, 0x2C_01F0 + 8 * p), "horn = rotor");
+            assert_eq!(horn as i32 - front, i32::from(want), "position {p}");
+        }
+    }
 }

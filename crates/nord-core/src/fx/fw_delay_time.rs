@@ -22,20 +22,28 @@ use super::fw_delay_table::{FW_DELAY_TABLE, FW_DELAY_TABLE_LEN};
 /// `docs/research/dsp-frame-rate.md`) to 2e-7 relative: the ARM scales `k` by `5555.4993`
 /// (`= 128 K`, listener argument `8333249` at `k = 1500`, hook on `0xC01FF70C`) and the unit
 /// shifts it right by 7, so two words (`v = 164, 896`) sit one count below `floor(F / 1000 * k)`.
+///
+/// Check: `law_reproduces_the_captured_words`.
 pub const SAMPLES_PER_INDEX: f64 = 43.402_339;
 /// Longest time word. VERIFIED: every `v <= 150` captured `61438` (1.416 s at the 43.4 kHz frame
 /// rate; the earlier 48 kHz reading, 1.28 s, was wrong).
+///
+/// Check: `law_reproduces_the_captured_words`.
 pub const MAX_SAMPLES: f64 = 61_438.0;
 /// Samples from an input to its first echo beyond the tap word. EMPIRICAL: recorded probe of the `sharc-fx` oracle
 /// (impulse at tap words 2 to 2000, always `trunc(c[0x15]) + 2`).
 pub const ECHO_LATENCY: f32 = 2.0;
 /// Rate the time words are counted at. VERIFIED: the ARM converts a time in ms with `K = F / 1000`
 /// (hook on the delay unit method `0xC01FF70C`, `docs/research/fx-delay-tempo.md`).
+///
+/// Check: `the_sample_rate_is_the_samples_per_millisecond_of_the_capture`.
 pub const FW_SAMPLE_RATE: f32 = crate::organ::FIRMWARE_FRAME_RATE_HZ as f32;
 /// Highest 14-bit UI value.
 pub const MAX_RATE: u16 = 16_383;
 
 /// First UI value of the top plateau. VERIFIED: handler branch `0xC010C914` for `v >= 0x3F80`.
+///
+/// Check: `law_reproduces_the_captured_words`.
 const V_TOP: u32 = 16_256;
 /// Index at the top plateau (double literal `20.0` of the branch) and at `v <= 0` (`1500.0`).
 const K_TOP: f64 = 20.0;
@@ -47,6 +55,8 @@ const COARSE_FLOOR: usize = 28;
 /// Fractional table index `k` of the 14-bit UI value `v` (`0xC010C514`, `f64` arithmetic).
 ///
 /// VERIFIED word for word against the ARM harness for 264 values (`tests` below).
+///
+/// Check: `law_reproduces_the_captured_words`.
 pub fn delay_index(v: u16) -> f64 {
     let v = i32::from(v);
     if v >= V_TOP as i32 {

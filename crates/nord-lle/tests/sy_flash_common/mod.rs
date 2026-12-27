@@ -48,10 +48,12 @@ pub fn boot_hooked(
     captures: &[u32],
 ) -> Option<Machine> {
     let dir = std::env::var("NS4_LLE_DIR").ok()?;
+    // `None` means an input file is missing (the test skips). A boot that fails or stalls with
+    // the files present is a failure, never a skip.
     let rd = |f: &str| std::fs::read(format!("{dir}/arm/{f}")).ok();
     let mut m = Machine::new();
     m.prepare_system(&rd("bank0_CODE.bin")?, &rd("bank0_SRAM.bin")?)
-        .ok()?;
+        .expect("init array");
     m.bus.i2c.as_mut()?.load_image(&rd("eeprom-sample.bin")?);
     m.bus.capture_real_ports();
     m.install_dsp_return();
@@ -82,7 +84,7 @@ pub fn boot_hooked(
         if std::env::var("FFS_KEEP").is_ok() {
             return Some(m);
         }
-        return None;
+        panic!("the boot did not reach the main loop: {stop:?}");
     }
     assert_eq!(m.cpu.pc(), m.layout.main_loop);
     Some(m)

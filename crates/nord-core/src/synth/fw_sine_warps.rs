@@ -169,4 +169,26 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn constants_equal_the_listing_immediates_and_image_words() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for (at, c) in [
+                (0x24_68C6, WIDTH_FADE),
+                (0x24_688A, FADE_A),
+                (0x24_6894, FADE_B),
+                (0x24_68A0, FADE_C),
+                (0x24_65B0, GAIN_CEIL),
+                (0x24_65D0, GAIN_NUM),
+                (0x24_5EAE, RES_TOP),
+                (0x24_5EC6, RES_DAMP),
+            ] {
+                assert_eq!(m.imm(at), c.to_bits(), "{at:#x}");
+            }
+            // the sine polynomial, one word per SIMD lane
+            for (i, c) in [SINE_C12, SINE_C14, SINE_C16, SINE_C18].iter().enumerate() {
+                assert_eq!(m.dm(0xC1E0E + 2 * i as u32), c.to_bits(), "c1{}", 2 * i + 2);
+            }
+        });
+    }
 }

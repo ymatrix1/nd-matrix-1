@@ -66,7 +66,7 @@ mod support;
 
 /// The data-processing opcode field (bits 24..21) of the instructions this file names.
 ///
-/// VERIFIED: `AND 0, EOR 1, SUB 2, RSB 3, ADD 4, ADC 5, SBC 6, RSC 7, TST 8, TEQ 9, CMP 10,
+/// ASSUMED (ARM architecture, as our interpreter implements it): `AND 0, EOR 1, SUB 2, RSB 3, ADD 4, ADC 5, SBC 6, RSC 7, TST 8, TEQ 9, CMP 10,
 /// CMN 11, ORR 12, MOV 13, BIC 14, MVN 15` = the match arms of `Cpu::dp_exec`
 /// (`cpu/arm_dp.rs`) and the ids of `predecode::op::dp`, checked by
 /// `tests::the_opcode_constants_are_the_ones_the_predecoder_dispatches_on` (max err 0).
@@ -86,7 +86,7 @@ const PC: u8 = 15;
 
 /// How far ahead of its own address an ARM-state instruction reads `r15`.
 ///
-/// VERIFIED: `Cpu::step` and `Cpu::exec_decoded` set `r[15] = pc + 8` before the handler runs
+/// ASSUMED (ARM architecture, as our interpreter implements it): `Cpu::step` and `Cpu::exec_decoded` set `r[15] = pc + 8` before the handler runs
 /// (`cpu/mod.rs`, `cpu/predecode.rs`), checked by
 /// `classes::folded_constants_equal_what_the_interpreter_writes` over 600 random words and the
 /// wrap-around addresses, max err 0. A register-shifted operand reads 12:

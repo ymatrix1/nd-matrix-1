@@ -10,6 +10,7 @@ const PRD34: u32 = TIMER0 + 0x1C;
 const TCR: u32 = TIMER0 + 0x20;
 const CFGCHIP2: u32 = 0x01C1_4184;
 /// VERIFIED: AM17x TRM SPRUH94D, `CFGCHIP2.USB0REF_FREQ` = 2h is 24 MHz (`tools/check_am17x.py`).
+/// Checked by `the_firmware_declares_a_24_mhz_auxclk_and_divides_it_by_1000` (v1.68).
 const REF_24_MHZ: u32 = 2;
 /// `CFGCHIP2.USB0PHYCLKMUX` (bit 11): the USB PHY reference is `PLL0_AUXCLK`.
 const PHY_FROM_AUXCLK: u32 = 1 << 11;

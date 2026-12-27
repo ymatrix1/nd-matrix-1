@@ -21,7 +21,7 @@ use super::uop::{Sb, SbId, NO_SB};
 use pagetable::PageTable;
 
 /// Instruction words per 4 KiB page, the size of a per-page word table.
-/// VERIFIED: `mem::PAGE_SIZE / 4`, checked by `a_page_has_one_table_slot_per_word`.
+/// ASSUMED (software invariant, no firmware evidence): `mem::PAGE_SIZE / 4`, checked by `a_page_has_one_table_slot_per_word`.
 const WORDS: usize = 1 << 10;
 
 /// Arena slots (live and dead) after which [`SbCache::over_cap`] asks for a flush, so slots of

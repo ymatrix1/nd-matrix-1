@@ -1,6 +1,9 @@
 //! The piano library list from a synthetic file, and the firmware's own select
 //! (`docs/research/ffs-mount.md` s4). Needs the local images (`NS4_LLE_DIR`, with
 //! `arm/eeprom-piano.bin`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 mod ffs_addr;
 
@@ -63,7 +66,7 @@ fn run_files(images: &[&[u8]], detents: i32, ticks: u32) -> Option<(Machine, Vec
             m.add_hook(pc, Hook::CaptureCall);
         }
     })
-    .ok()?;
+    .expect("boot with the images present");
     let (mut got, mut out) = (Vec::new(), Vec::new());
     for t in 0..ticks {
         if t == TURN_TICK && detents != 0 {
@@ -191,10 +194,10 @@ fn a_real_npno_header_is_ok_and_the_select_runs_without_the_load_op() {
 
 #[test]
 fn naming_the_file_after_the_programs_piano_does_not_make_the_firmware_load_it() {
-    // VERIFIED (this test, run; local oracle only): `eeprom-piano.bin` stores the piano name
-    // "Astoria Grand". A library file with that name (and a suffix form of the real header) is
+    // ASSUMED: the program in `eeprom-piano.bin` (stored record name "Astoria Grand") names its piano
+    // that way. VERIFIED (this test, run; local oracle only): a library file with that name (and a suffix form of the real header) is
     // listed and selected after the +3 turn, but the load op `0xC00C0444` is still not called, so
-    // a name mismatch is not what withholds the load (docs/research/ffs-mount.md s6).
+    // (if the assumption holds) a name mismatch is not what withholds the load (docs/research/ffs-mount.md s6).
     for name in ["Astoria Grand.npno", "Astoria Grand Stw O Lrg.npno"] {
         let Some((m, _)) = run(Some(&piano(name)), 3, 1000) else {
             eprintln!("SKIPPED: NS4_LLE_DIR or eeprom-piano.bin missing");
@@ -230,4 +233,42 @@ fn the_selected_entry_is_the_list_index_and_the_load_op_stays_uncalled() {
         .collect();
     assert_eq!(entries, [1, 3]);
     assert_eq!(calls(&m, m.layout.sound_loader), 0);
+}
+
+/// Instruction word with its pc relative offsets cleared, so that moved code compares equal.
+fn shape(w: u32) -> u32 {
+    if w & 0x0E00_0000 == 0x0A00_0000 {
+        w & 0xFF00_0000
+    } else if w & 0x0F7F_0000 == 0x051F_0000 {
+        w & 0xFF7F_F000
+    } else {
+        w
+    }
+}
+
+#[test]
+fn the_v1_68_address_table_matches_the_two_images() {
+    let read = |v: &str| {
+        let path = std::env::var_os(format!("NS4_ARM_CODE_{v}"))?;
+        Some(std::fs::read(path).expect("image"))
+    };
+    let (Some(old), Some(new)) = (read("166"), read("168")) else {
+        eprintln!("SKIPPED: NS4_ARM_CODE_166 and _168 not set");
+        return;
+    };
+    let word =
+        |code: &[u8], at: usize| u32::from_le_bytes(code[at..at + 4].try_into().expect("word"));
+    let holds = |code: &[u8], value: u32| (0..code.len() / 4).any(|i| word(code, 4 * i) == value);
+    for (a, b) in ffs_addr::V168 {
+        // the sample manager pointer is data, not code
+        if a > 0xC055_0000 {
+            assert!(holds(&old, a) && holds(&new, b), "{a:#x} {b:#x}");
+            continue;
+        }
+        let window = |code: &[u8], at: u32| -> Vec<u32> {
+            let at = (at - 0xC000_0000) as usize;
+            (0..8).map(|i| shape(word(code, at + 4 * i))).collect()
+        };
+        assert_eq!(window(&old, a), window(&new, b), "{a:#x} {b:#x}");
+    }
 }

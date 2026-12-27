@@ -21,13 +21,21 @@ use super::fw_drive_tables::{A, B, C, C_CENTER};
 use super::fw_words::{clip, fix_by, smooth};
 
 /// VERIFIED: smoothing factor per block, an immediate of the routine.
+///
+/// Check: `matches_the_oracle_on_a_settled_setting_a_ramp_and_the_two_frame_block`.
 const K: f32 = f32::from_bits(0x3F7A_233A);
 /// VERIFIED: pole distance of the DC blocker ahead of the shaper, an immediate of the routine.
+///
+/// Check: `matches_the_oracle_on_a_settled_setting_a_ramp_and_the_two_frame_block`.
 const R: f32 = f32::from_bits(0x39BD_B6AF);
 /// VERIFIED: shaper input bound, image word `c[-0x15]`.
+///
+/// Check: `matches_the_oracle_on_a_settled_setting_a_ramp_and_the_two_frame_block`.
 const INPUT_BOUND: f32 = f32::from_bits(0x3F7F_FFFE);
 /// VERIFIED: shaper output bound and the `g1` scale, `g2` slope and `g2` offset the ARM sends at
 /// boot (`c[-0x11]`, `c[-0x10]`, `c[-0x0F]`, `c[-0x0E]`).
+///
+/// Check: `the_private_scale_words_are_the_boot_words`.
 const OUTPUT_BOUND: f32 = 3.0;
 const G1_SCALE: f32 = 128.0;
 const G2_SLOPE: f32 = 16.0;
@@ -164,5 +172,14 @@ mod tests {
             }
         }
         assert!(st.state[0] < 1.0 && peak > 0.01, "{:?} {peak}", st.state);
+    }
+
+    #[test]
+    fn the_private_scale_words_are_the_boot_words() {
+        use super::super::fw_params::fx_verified_words::word;
+        assert_eq!(OUTPUT_BOUND.to_bits(), word("clean_output_bound"));
+        assert_eq!(G1_SCALE.to_bits(), word("clean_g1_scale"));
+        assert_eq!(G2_SLOPE.to_bits(), word("clean_g2_slope"));
+        assert_eq!(G2_OFFSET.to_bits(), word("clean_g2_offset"));
     }
 }

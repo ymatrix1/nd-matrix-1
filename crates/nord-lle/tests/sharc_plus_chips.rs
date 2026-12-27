@@ -6,6 +6,9 @@
 //!
 //! Needs the user's own flat SRAM images (`NS4_LLE_DIR`, layout of `nord_lle::load`); an image
 //! that is not there is skipped with a message, the test passes (D20, D128).
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 use nord_sharc::core::Core;
 use nord_sharc::runner::live_presets::{boot_core, preset_named};
 use nord_sharc::runner::pass_sched::{Engine, PassJob};

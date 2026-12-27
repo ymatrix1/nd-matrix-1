@@ -322,6 +322,10 @@ pub struct GlobalProgramDecoded {
     /// [`ProgramDecoded::from_cbin_file`]; read-only.
     #[serde(default)]
     pub performance: super::program_perf::PerformanceFlags,
+    /// Stored layer focus per scene and section (see [`super::layer_focus`]). Filled by
+    /// [`ProgramDecoded::from_cbin_file`]; `pack` keeps the stored bits.
+    #[serde(default)]
+    pub layer_focus: super::layer_focus::LayerFocus,
     #[serde(skip)]
     raw_payload: Vec<u8>,
 }
@@ -350,6 +354,7 @@ impl Default for GlobalProgramDecoded {
             global_fx: Default::default(),
             master_clock_kbd_sync: 0,
             performance: Default::default(),
+            layer_focus: Default::default(),
             raw_payload: Vec::new(),
         }
     }
@@ -372,6 +377,7 @@ impl PartialEq for GlobalProgramDecoded {
             && self.kb_zone == other.kb_zone
             && self.global_fx == other.global_fx
             && self.performance == other.performance
+            && self.layer_focus == other.layer_focus
     }
 }
 
@@ -439,6 +445,7 @@ impl GlobalProgramDecoded {
             global_fx: super::program_flags::GlobalFxFlags::read(slice)?,
             master_clock_kbd_sync: slice[5] >> 3 & 3,
             performance: Default::default(),
+            layer_focus: Default::default(),
             raw_payload: slice[..Self::PAYLOAD_LEN].to_vec(),
         })
     }
@@ -560,6 +567,7 @@ impl ProgramDecoded {
 
         global.kb_zone = super::kb_zone::read_codes(&cbin.payload)?;
         global.synth_sustain = super::synth_sustain::read_flags(&cbin.payload)?;
+        global.layer_focus = super::layer_focus::LayerFocus::read(&cbin.payload)?;
         global.performance = super::program_perf::PerformanceFlags::read(&cbin.payload)?;
 
         let bank_letter = (b'A' + (cbin.header.bank_index as u8).min(7)) as char;

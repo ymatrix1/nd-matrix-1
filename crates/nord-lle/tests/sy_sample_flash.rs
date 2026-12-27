@@ -1,6 +1,9 @@
 //! A real `.nsmp4` laid out as SY flash blocks and mounted by the firmware's own boot, with no
 //! library hooks (`docs/research/sy-pitch-ffs-route.md`, follow-up 2). Needs the local images and
 //! `arm/sample.nsmp4` in `NS4_LLE_DIR` (never committed, D20); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 mod sy_flash_common;
 

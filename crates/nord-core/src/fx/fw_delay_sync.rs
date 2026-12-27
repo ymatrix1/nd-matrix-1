@@ -21,6 +21,8 @@ pub const BPM_MIN: f64 = 30.0;
 pub const BPM_MAX: f64 = 240.0;
 
 /// Division index of `v >> 7`. VERIFIED: ARM table `0xC02B8B40 + 0xCC0`, 128 `u32` entries.
+///
+/// Check: `the_division_and_ratio_tables_are_the_arm_ones`.
 #[rustfmt::skip]
 const DIVISION: [u8; 128] = [
     0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -36,6 +38,8 @@ const DIVISION: [u8; 128] = [
 /// Note length in whole notes per division, `f32` bit patterns. VERIFIED: ARM table
 /// `0xC02B8B40 + 0xEC0`. Entries 3, 7, 11 are the swing lengths `0.29`, `0.145`, `0.0725` (the
 /// engine's `8/7` beat placeholder, `0.2857`, is replaced by them).
+///
+/// Check: `the_division_and_ratio_tables_are_the_arm_ones`.
 const RATIO_BITS: [u32; 17] = [
     0x3f000000, 0x3ec00000, 0x3eaaaaab, 0x3e947ae1, 0x3e800000, 0x3e400000, 0x3e2aaaab, 0x3e147ae1,
     0x3e000000, 0x3dc00000, 0x3daaaaab, 0x3d947ae1, 0x3d800000, 0x3d2aaaab, 0x3d000000, 0x3caaaaab,
@@ -56,6 +60,8 @@ pub fn beats(n: usize) -> f32 {
 /// (`DELAY_SYNC_BEATS` entries 3, 7, 11); any other value is returned as is.
 ///
 /// VERIFIED: the three lengths are `4 *` the ARM ratio entries 3, 7, 11 (see `RATIO_BITS`).
+///
+/// Check: `the_division_and_ratio_tables_are_the_arm_ones`.
 pub fn swing_beats(b: f32) -> f32 {
     [3, 7, 11]
         .into_iter()

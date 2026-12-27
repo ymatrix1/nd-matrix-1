@@ -31,6 +31,8 @@ pub fn db_to_counts(db: f32) -> f32 {
 
 /// Delay input (send) gain `c[-0x1B]` of `kDlyMix`: `min(1, (v / 64)^2)`. VERIFIED words (11
 /// values, series `Dly,0,kDlyMix,0xC0279098,0,-27`), EMPIRICAL role (`g_in`).
+///
+/// Check: `delay_laws_match_the_series`, `every_series_is_a_row_of_the_captured_csv`.
 #[inline]
 pub fn delay_send(v: f32) -> f32 {
     ((v / 64.0) * (v / 64.0)).min(1.0)
@@ -38,6 +40,8 @@ pub fn delay_send(v: f32) -> f32 {
 
 /// Delay dry gain `c[4]` of `kDlyMix`: `min(1, (2 - v / 64)^2)`. VERIFIED words (series
 /// `Dly,0,kDlyMix,0xC0279098,0,4`), EMPIRICAL role (`g_d`).
+///
+/// Check: `delay_laws_match_the_series`, `every_series_is_a_row_of_the_captured_csv`.
 #[inline]
 pub fn delay_dry(v: f32) -> f32 {
     let d = 2.0 - v / 64.0;
@@ -46,6 +50,8 @@ pub fn delay_dry(v: f32) -> f32 {
 
 /// Delay feedback matrix diagonal `c[-0x1A]`, `c[-0x19]` of `kDlyFbkAmt`: `v / 127`. VERIFIED
 /// words, EMPIRICAL role (`m_ll`, `m_rr`).
+///
+/// Check: `delay_laws_match_the_series`, `every_series_is_a_row_of_the_captured_csv`.
 #[inline]
 pub fn delay_feedback(v: f32) -> f32 {
     v / 127.0
@@ -55,6 +61,8 @@ pub fn delay_feedback(v: f32) -> f32 {
 /// VERIFIED words (all 128 values of `docs/research/data/fx-reverb-amt.csv`, max abs error 1.2e-7;
 /// module `0xC02BB44C` words `-0x1F` and the same pair at `0xC02BB54C` word 18), EMPIRICAL role
 /// (send / dry of the reverb crossfade).
+///
+/// Check: `reverb_law_is_equal_power_and_hits_the_captured_words`.
 #[inline]
 pub fn reverb_send(v: f32) -> f32 {
     if v >= 127.0 {
@@ -66,6 +74,8 @@ pub fn reverb_send(v: f32) -> f32 {
 
 /// Reverb dry word of `kRvbAmt`: the equal-power partner of [`reverb_send`], `sqrt(1 - wet^2)`
 /// (0 at `v = 127`). VERIFIED words (same series), EMPIRICAL role.
+///
+/// Check: `reverb_law_is_equal_power_and_hits_the_captured_words`.
 #[inline]
 pub fn reverb_dry(v: f32) -> f32 {
     let w = reverb_send(v);
@@ -75,6 +85,8 @@ pub fn reverb_dry(v: f32) -> f32 {
 /// Compressor threshold word `c[-0x1B]` of `kCmpAmt` (log2 level units): `-36 v / 127`. VERIFIED
 /// words (series `Cmp,,kCmpAmt,0xC0441558,0,-27`), EMPIRICAL role (it becomes the threshold word
 /// through the makeup smoother, `fw_compressor` overlap).
+///
+/// Check: `compressor_laws_match_the_series`, `every_series_is_a_row_of_the_captured_csv`.
 #[inline]
 pub fn cmp_threshold(v: f32) -> f32 {
     -36.0 * v / 127.0
@@ -82,6 +94,8 @@ pub fn cmp_threshold(v: f32) -> f32 {
 
 /// Compressor makeup target `c[-0x1C]` of `kCmpAmt`: `1 + 5.72 (v / 127)^2` (1.0 to 6.72). VERIFIED
 /// words (series `Cmp,,kCmpAmt,0xC0441558,0,-28`), EMPIRICAL role.
+///
+/// Check: `compressor_laws_match_the_series`, `every_series_is_a_row_of_the_captured_csv`.
 #[inline]
 pub fn cmp_makeup(v: f32) -> f32 {
     let u = v / 127.0;
@@ -89,8 +103,10 @@ pub fn cmp_makeup(v: f32) -> f32 {
 }
 
 /// Attack pair of the compressor (`c[-0x20]`, `c[-0x1F]`), the same for every `kCmpAmt` value; at
-/// `kCmpResponse` 0 (see [`CMP_RESPONSE_ATTACK_WORDS`] for 1). VERIFIED words, EMPIRICAL roles (position only).
-pub const CMP_ATTACK: [f32; 2] = [0.102_071, 1.0];
+/// `kCmpResponse` 0 (see [`CMP_RESPONSE_ATTACK_WORDS`] for 1). VERIFIED words (the left one is the
+/// response 0 word, read from the image by `fx::fw_params` test `the_slow_words_are_the_image_words`),
+/// EMPIRICAL roles (position only).
+pub const CMP_ATTACK: [f32; 2] = [f32::from_bits(CMP_RESPONSE_ATTACK_WORDS[0]), 1.0];
 /// `kCmpResponse` (0, 1) written to the left attack word `c[-0x20]` (`DM(0xB0148)`): `f32` bit
 /// patterns of the Q16.16 capture. VERIFIED words: `docs/research/data/fx-small-id-laws.csv` rows
 /// `0x1ab ... 0xb0148 ... q16` (made by `tools/arm_edit_knobs.py capture --small`; checked against the
@@ -102,11 +118,16 @@ pub const CMP_RESPONSE_ATTACK_WORDS: [u32; 2] = [0x3DD1_0AC8, 0x3CBA_9680];
 /// [`CMP_RESPONSE_ATTACK_WORDS`], the right word `c[-0x1D]` stays `0.04`.
 pub const CMP_RESPONSE_RELEASE_WORDS: [u32; 2] = [0x39F1_8800, 0x3B16_D300];
 
-/// Release pair of the compressor (`c[-0x1E]`, `c[-0x1D]`). VERIFIED words, EMPIRICAL roles.
-pub const CMP_RELEASE: [f32; 2] = [4.607e-4, 0.04];
+/// Release pair of the compressor (`c[-0x1E]`, `c[-0x1D]`). VERIFIED words (same check as
+/// [`CMP_ATTACK`]), EMPIRICAL roles.
+///
+/// Check: `the_response_constants_equal_the_committed_csv_rows`.
+pub const CMP_RELEASE: [f32; 2] = [f32::from_bits(CMP_RESPONSE_RELEASE_WORDS[0]), 0.04];
 
 /// Amp drive stage phase target `c[-0x20]` of `kAmpDrive` (module `0xC04438D8#0`): `v / 127`.
 /// VERIFIED words (all ten Amp types), EMPIRICAL role (drive amount, not an oscillator phase).
+///
+/// Check: `drive_and_allpass_laws_match_the_series`, `every_series_is_a_row_of_the_captured_csv`.
 #[inline]
 pub fn amp_drive_target(v: f32) -> f32 {
     v / 127.0
@@ -123,18 +144,24 @@ pub enum AllpassType {
 
 /// All-pass LFO phase increment `c[-0x20]` of `kFx1RateClkDiv` (integer word): `12800 + 16384 v`.
 /// VERIFIED (both types, exact integers).
+///
+/// Check: `drive_and_allpass_laws_match_the_series`, `every_series_is_a_row_of_the_captured_csv`.
 #[inline]
 pub fn allpass_rate(v: u32) -> u32 {
     12_800 + 16_384 * v
 }
 
 /// All-pass wet word of `kFx1Amt`: `v / 254` (peaks at 0.5). VERIFIED words (both types).
+///
+/// Check: `drive_and_allpass_laws_match_the_series`, `every_series_is_a_row_of_the_captured_csv`.
 #[inline]
 pub fn allpass_wet(v: f32) -> f32 {
     v / 254.0
 }
 
 /// All-pass dry word of `kFx1Amt`: `1 - v / 254`. VERIFIED words (both types).
+///
+/// Check: `drive_and_allpass_laws_match_the_series`, `every_series_is_a_row_of_the_captured_csv`.
 #[inline]
 pub fn allpass_dry(v: f32) -> f32 {
     1.0 - v / 254.0
@@ -147,6 +174,9 @@ pub(super) const TONE_COUNTS: [i32; 13] = [-60, -59, -58, -45, -30, -15, -1, 0, 
 /// Shelf gain word of `kAmpTreble` (`c[-0x1B]`, `F`) and of `kAmpBass` (`c[-0x20]`, `A`): the same
 /// curve for both ids and all three units (series `Amp,7,kAmpTreble,..,-27`, `kAmpBass,..,-32`).
 /// VERIFIED words at the 13 counts.
+///
+/// Check: `tone_tables_reproduce_their_captured_nodes_exactly`,
+/// `every_series_is_a_row_of_the_captured_csv`.
 const TONE_SHELF_GAIN: [f32; 13] = [
     f32::from_bits(0xBF5279D0),
     f32::from_bits(0xBF512560),
@@ -214,6 +244,9 @@ pub(super) fn tone_table(table: &[f32; 13], counts: f32) -> f32 {
 
 /// `F` / `A` shelf gain word for a treble or bass count. EMPIRICAL interpolation between the 13
 /// VERIFIED points (linear in the word between them).
+///
+/// Check: `tone_tables_reproduce_their_captured_nodes_exactly`,
+/// `every_series_is_a_row_of_the_captured_csv`.
 pub fn tone_shelf_gain(counts: f32) -> f32 {
     tone_table(&TONE_SHELF_GAIN, counts)
 }

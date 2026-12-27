@@ -96,9 +96,15 @@ impl FwPercEnv {
     }
 
     pub(super) fn gain(&self) -> f32 {
-        let e = self.e.max(0.0) as f32;
-        e * e
+        gain_of(self.e)
     }
+}
+
+/// The partial's gain for the envelope word `e`: its square, negative values muted
+/// (`b3_bass_fw::perc_env_oracle::the_partial_follows_the_squared_envelope`).
+pub(in crate::organ) fn gain_of(e: f64) -> f32 {
+    let e = e.max(0.0) as f32;
+    e * e
 }
 
 impl OrganLayer {
@@ -257,6 +263,35 @@ mod tests {
         o.percussion_poly = false;
         o.model = OrganModel::Vox;
         assert!(!o.percussion_fw_env_active());
+    }
+
+    /// The constants equal the words of [`perc_block`], which are the ARM's
+    /// (`tools/arm_organ_perc.py` regenerates every one of them).
+    #[test]
+    fn the_constants_are_the_captured_arm_words() {
+        use crate::organ::b3_perc_fw::perc_block;
+        let word = |fast, soft, at| {
+            let block = perc_block(true, fast, soft);
+            block.iter().find(|w| w.0 == at).unwrap().1
+        };
+        assert_eq!(
+            (word(false, false, 0xB44B6), word(false, false, 0xB44BA)),
+            CHARGE
+        );
+        for (fast, pole) in [(false, DECAY_SLOW), (true, DECAY_FAST)] {
+            assert_eq!(
+                (word(fast, false, 0xB44B8), word(fast, false, 0xB44BC)),
+                pole
+            );
+        }
+        for (fast, soft, level) in [
+            (false, false, LEVEL_NORMAL),
+            (true, false, LEVEL_FAST),
+            (false, true, LEVEL_SOFT),
+            (true, true, LEVEL_FAST_SOFT),
+        ] {
+            assert_eq!(word(fast, soft, 0xB44BE), level);
+        }
     }
 
     #[test]

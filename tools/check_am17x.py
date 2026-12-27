@@ -102,6 +102,7 @@ ROWS: tuple[Row, ...] = (
     _reg("I2C ICPDIN", "ICPDIN", I2C, "I2C_PDIN", 0x01C2_2000),
     _reg("UART IIR", "IIR", UART, "IIR", 0x01D0_D000, inst=2),
     _reg("UART LSR", "LSR", UART, "LSR", 0x01D0_D000, inst=2),
+    _reg("I2C0 ICPDIN address in the register models", "ICPDIN", REGS, "I2C0_PDIN", 0),
     _bit("CFGCHIP2 USB0PHYCLKGD is bit 17", r"\n\s+17\s+USB0PHYCLKGD\b", 1 << 17, REGS,
          "PHYCLKGD"),
     _bit("USB0 CTRLR RESET is bit 0", r"\n\s+0\s+RESET\s+Soft reset", 1, REGS, "USB0_RESET"),
@@ -192,6 +193,13 @@ ROWS += tuple(
 )
 
 
+def read_consts(root: Path, file: str) -> dict[str, int]:
+    """The constants of `file`; the register models also build addresses from `i2c.rs` names."""
+    if file != REGS:
+        return source_consts(root / file)
+    return rust_consts("".join((root / f).read_text(encoding="utf-8") for f in (I2C, REGS)))
+
+
 def check(row: Row, text: str, consts: dict[str, int]) -> str | None:
     """`None` when the manual and the source agree, else what differs."""
     found = re.search(row.pattern, text)
@@ -267,7 +275,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"note: {name} sha256 {got} differs from the revision read for the audit")
         text[name] = pdf_text(a.dir / name)
     sources = {r.file for r in ROWS if r.file}
-    consts = {f: source_consts(ROOT / f) for f in sources}
+    consts = {f: read_consts(ROOT, f) for f in sources}
     bad = 0
     for row in ROWS:
         why = check(row, text[row.doc], consts.get(row.file, {}))

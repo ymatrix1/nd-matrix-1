@@ -13,9 +13,11 @@ use nord_core::cbin::{CbinFile, CbinKind, Ns4BackupArchive, SlotIndex, CHECKSUM_
 use std::path::Path;
 
 /// VERIFIED (`tools/arm_store.py`, `docs/research/arm-oled-render.md` s13): four 64 KB devices.
+/// Checked by `tests/panel_display_fw.rs`.
 pub const IMAGE_BYTES: usize = 0x4_0000;
 /// VERIFIED (same source): volume magic, first record cluster, cluster size, cluster header
 /// `01 00 <index> 00`.
+/// Checked by `tests/panel_display_fw.rs`.
 const VOLUME_MAGIC: u32 = 0x99F8_B879;
 const FIRST: usize = 0x40;
 const CLUSTER: usize = 0x80;
@@ -23,8 +25,9 @@ const HEADER: usize = 4;
 const PAYLOAD: usize = CLUSTER - HEADER;
 /// VERIFIED (same source): record stream `size u32`, `crc u32`, name (24), tag `p4sn`, 4 bytes,
 /// 4 bytes, body (824); `size` counts from the name to the end of the body.
+/// Checked by `tests/panel_display_fw.rs`.
 const NAME: usize = 8;
-const NAME_BYTES: usize = 24;
+const NAME_BYTES: usize = TAG - NAME;
 const TAG: usize = 32;
 /// ASSUMED: the word at stream `+40` is the program category (`0x11` in the stored default
 /// program, the header field `0x10` of a `.ns4p`). A Store of a program with another category

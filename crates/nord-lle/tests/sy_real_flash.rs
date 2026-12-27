@@ -2,6 +2,9 @@
 //! blocks, its page table is the one the ARM uploads itself, no `with_pitch_entry` stand-in
 //! (`docs/research/sy-pitch-ffs-route.md`, follow-up 3). Needs the local images and
 //! `arm/sample.nsmp4` in `NS4_LLE_DIR`; prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 mod sy_flash_common;
 

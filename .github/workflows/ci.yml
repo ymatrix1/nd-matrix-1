@@ -121,6 +121,17 @@ jobs:
       - name: cargo test
         run: cargo test --workspace --all-targets --all-features
 
+      # The editor needs an X server: the run above skips it, this one must not (same build).
+      - name: Editor host test under Xvfb
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        env:
+          NS4_REQUIRE_DISPLAY: '1'
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          xvfb-run -a -s "-screen 0 1920x1080x24" \
+            cargo test --workspace --all-features --test host_editor
+
   # The CLAP/VST3 bundle is its own job so it can never eat the test job's timeout and runs in
   # parallel with it. The runners come from tools/ci_changes.py; v* tags bundle on all three.
   bundle:

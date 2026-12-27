@@ -7,7 +7,7 @@ use crate::synth_types::FilterModel;
 /// cutoff word of the displayed value is multiplied by it).
 ///
 /// EMPIRICAL (`docs/research/synth-validation.md` sections 7 and 9; the Hz law of the stages
-/// themselves, `R = tan(pi fc / F)`, is VERIFIED against the oracle, the displayed cutoff to
+/// themselves, `R = tan(pi fc / F)`, has its own tags in `fw_strip_cutoff.rs`, the displayed cutoff to
 /// word map is not, `docs/research/synth-knob-laws.md` s6):
 ///
 /// LP12 1.4 (grid 0.7 to 1.7 on `sweep_12db`, `mega_line`, `sine_pluck`, `lead_crunch`,

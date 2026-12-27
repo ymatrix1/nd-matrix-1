@@ -23,6 +23,8 @@ use super::fw_leslie_ring::{RINGS, RING_LEN, SECOND, SECOND_LEN};
 /// Taps per cabinet in the accelerator (`CFIR = 0x172`, `TAPLEN = 0x171`).
 ///
 /// VERIFIED: `docs/research/b3-leslie-fir-accel.md` s2 (CCES ArchDef, TCB words in the boot log).
+///
+/// Check: `a_named_os_update_file_gives_the_boot_log_taps` (needs `NS4_WAVE_TABLES`).
 pub const TAPS: usize = 370;
 /// The 32 newest taps are the routine's own FIR; the tail starts at lag 32.
 pub const SW_TAPS: usize = 32;

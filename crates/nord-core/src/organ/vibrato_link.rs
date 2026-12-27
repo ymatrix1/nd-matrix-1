@@ -82,4 +82,39 @@ mod tests {
         }
         assert_eq!(VibratoLink::default(), VibratoLink::Firmware);
     }
+
+    /// The two calls of the bank programmer `0xC022D9F0` in the organ apply (`0xC01209C4`,
+    /// `0xC0120C60`) are `bl` instructions to it.
+    #[test]
+    fn the_organ_apply_calls_the_bank_programmer() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        for at in [0x12_09C4, 0x12_0C60] {
+            let w = code_word(&code, at);
+            assert_eq!(w >> 24, 0xEB, "bl at {at:#x}");
+            let target = at as i64 + 8 + i64::from(((w << 8) as i32) >> 6);
+            assert_eq!(target, 0x22_D9F0);
+        }
+    }
+
+    /// The handler of `Edt_Org_Preset_kVibratoEnable` stores `value == 1`
+    /// (`0xC011CBA8..0xC011CBB4`: `sub r2, r2, #1`, `clz r2, r2`, `lsr r2, r2, #5`).
+    #[test]
+    fn the_vibrato_enable_byte_is_value_equals_one() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        let value = level_for_scanner(ScannerMode::V1).0;
+        let sub = code_word(&code, 0x11_CBA8);
+        assert_eq!(sub, 0xE242_2000 | u32::from(value), "sub r2, r2, #1");
+        assert_eq!(
+            code_word(&code, 0x11_CBB0) & 0x0FFF_0FF0,
+            0x016F_0F10,
+            "clz"
+        );
+        assert_eq!(
+            code_word(&code, 0x11_CBB4) & 0x0FEF_0FF0,
+            0x01A0_02A0,
+            "lsr #5"
+        );
+    }
 }

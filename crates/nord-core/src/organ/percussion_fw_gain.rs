@@ -11,8 +11,9 @@
 
 use super::{OrganLayer, OrganModel};
 
-/// VERIFIED (within 1 ulp; `the_dry_gain_is_within_one_ulp_of_the_arm_edit_capture`): 0.7, the word
-/// `0x3F333332` at `DM 0xB44C0` the ARM sends with Normal percussion on (`organ/b3_perc_fw.rs::perc_block`, oracle ratio 0.700000 in `perc_oracle.rs`).
+/// VERIFIED: the ARM sends `DM 0xB44C0 = 0x3F333332` with Normal percussion on, one ulp under
+/// `0.7_f32` (`organ/b3_perc_fw.rs::perc_block`, `tests::the_dry_gain_is_the_arm_word`, oracle
+/// ratio 0.700000 in `perc_oracle.rs`).
 /// Using it for Soft too is the legacy behaviour (`--legacy-b3-percussion-soft-dry`).
 pub(super) const PERC_ON_DRY_GAIN: f32 = 0.7;
 
@@ -42,10 +43,10 @@ impl OrganLayer {
 
     /// Leaves the drawbars at full level with Soft percussion. On in the engine and in
     /// `FirmwareOptions` by default (D1598a, `--legacy-b3-percussion-soft-dry`); off in a bare
-    /// layer. VERIFIED (v1.66, run): the ARM ends a Soft level edit, and a program recall
-    /// with Soft, with `DM 0xB44C0 = 1.0`; only Normal leaves 0.7
+    /// layer. VERIFIED (v1.66, run): the ARM ends a Soft level edit with `DM 0xB44C0 = 1.0`
+    /// (`tools/arm_organ_perc.py`); only Normal leaves 0.7. EMPIRICAL (run, not repeated): a
+    /// program recall with Soft ends the same way
     /// (`docs/research/organ-percussion-soft-dry.md`).
-    /// Check: `tools/arm_organ_perc.py` (Soft ends at `0xB44C0 = 1.0`).
     pub fn set_percussion_soft_dry(&mut self, on: bool) {
         self.percussion_soft_dry = on;
     }
@@ -222,5 +223,14 @@ mod tests {
         let b3 = |b3_only| partial(OrganModel::B3, false, b3_only);
         assert!(b3(true) > 0.01);
         assert_eq!(b3(true), b3(false));
+    }
+
+    /// `DM 0xB44C0` of the ARM's block with the percussion on (`tools/arm_organ_perc.py`
+    /// regenerates it); the constant is that word within one ulp.
+    #[test]
+    fn the_dry_gain_is_the_arm_word() {
+        let block = crate::organ::b3_perc_fw::perc_block(true, false, false);
+        let word = block.iter().find(|w| w.0 == 0xB44C0).unwrap().1;
+        assert!(word.abs_diff(PERC_ON_DRY_GAIN.to_bits()) <= 1, "{word:#x}");
     }
 }

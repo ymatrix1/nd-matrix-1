@@ -15,9 +15,9 @@ const SY_TABLE: u32 = 0xB2000;
 const SMP_TABLE: u32 = 0xB237B;
 const SVC_WORDS: std::ops::Range<u32> = 0xB6000..0xB6002;
 /// Entries the ARM uploads: one per 0x4000-word page of the SY (8192), one per SMP erase block.
-const TABLE_ENTRIES: usize = 8192;
+const TABLE_ENTRIES: usize = nord_lle::library_flash::SY_BLOCKS as usize;
 /// First SMP entries are `0x80 + 0x10000 * k`; entry 8080 jumps to the second flash region.
-const SMP_LINEAR: usize = 8080;
+const SMP_LINEAR: usize = nord_lle::library_flash::SMP_BLOCKS as usize;
 
 fn boot() -> Option<Machine> {
     boot_with(|_| {})
@@ -132,13 +132,15 @@ fn the_block_scan_reads_words_0_and_1_then_word_0x40_of_8188_of_the_8192_blocks_
     };
     let reads = &m.dsp_return.as_ref().unwrap().flash[&3].array_reads;
     // pass 1: two halfwords per block, in flash word order over 8192 blocks (0x8000 words each)
-    let pass1: Vec<u32> = (0..8192u32)
+    let pass1: Vec<u32> = (0..TABLE_ENTRIES as u32)
         .flat_map(|b| [b * 0x8000, b * 0x8000 + 1])
         .collect();
-    assert_eq!(&reads[..2 * 8192], &pass1[..]);
+    assert_eq!(&reads[..2 * TABLE_ENTRIES], &pass1[..]);
     // pass 2: word 0x40 of blocks 0..8188 (the last four blocks are not read)
-    let pass2: Vec<u32> = (0..8188u32).map(|b| b * 0x8000 + 0x40).collect();
-    assert_eq!(&reads[2 * 8192..], &pass2[..]);
+    let pass2: Vec<u32> = (0..TABLE_ENTRIES as u32 - 4)
+        .map(|b| b * 0x8000 + 0x40)
+        .collect();
+    assert_eq!(&reads[2 * TABLE_ENTRIES..], &pass2[..]);
 }
 
 /// Headers `(h0, h1)` of blocks (0x8000 words each) written into an erased SY flash.

@@ -22,6 +22,7 @@ use nord_arm::machine::Machine;
 
 /// VERIFIED (`docs/research/arm-edit-params.csv`, `Edt_Effects_kRvbType`; delivery run in
 /// `docs/research/lle-program-reverb.md` s1).
+/// Checked by `tests/fx_effect.rs`.
 pub const RVB_TYPE_ID: u32 = 0x1BA;
 /// ASSUMED: highest `kRvbType` accepted; `docs/research/fx-contexts.md` s4 lists types 0..=11.
 pub const RVB_TYPE_MAX: u32 = 11;
@@ -33,6 +34,7 @@ pub const PUMP_EVERY: u64 = 50;
 
 /// VERIFIED (`docs/research/fx-contexts.md` s2): the unit indices `L` whose state rows are on FX
 /// core 1. L3 and L9 are the organ units (PNO core 1), L6, L7, L8, L10 and L11 are FX core 2.
+/// Checked by `tests/fx_effect.rs`.
 pub const FX1_UNITS: [u32; 5] = [0, 1, 2, 4, 5];
 
 /// What the opt-in effect does: `None` installs and runs the pumps only (the dry reference),

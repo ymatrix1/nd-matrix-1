@@ -1,6 +1,6 @@
 ### D1676. The firmware B3 scanner stays opt-in; making it the default is an owner question
 
-- **Status:** proposed 2026-12-26
+- **Status:** superseded by [D1827](D1827-b3-firmware-scanner-by-default-with-an-os-update-file.md) (2026-12-27, when that PR is merged)
 - **Decided by:** open. The owner decides whether to flip.
 - **Context:** D1580 added `--b3-scanner-only on`: the firmware's scanner sections on the default B3 drawbar sum. It was re-measured against the LLE ([organ-w4-accuracy](../research/organ-w4-accuracy.md)). Two things block a flip: the order (scanner after the tail response) is ASSUMED, and ASSUMED paths stay opt-in (D136 point 4); and the B3 vibrato scenario goes over the 0.8 ms block budget.
 - **Decision:** the switch stays off by default. No render changes.

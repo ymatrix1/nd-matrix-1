@@ -90,15 +90,18 @@ pub struct DspReturn {
     seen: usize,
 }
 
-/// DM words of the DSP flash read service (SY listing `0x1C08DB`): claim, address, count, staging.
-/// VERIFIED (listing, `docs/research/sy-flash-bus-hunt.md` s1).
-pub const SVC_CLAIM: u32 = 0x93DF6;
-pub const SVC_ADDR: u32 = 0xB6000;
-pub const SVC_COUNT: u32 = 0xB6001;
-pub const SVC_STAGING: u32 = 0x93FF7;
-/// DM word of the DSP checksum job (`0x1C08C8`: a non-zero word calls `0x1C09A9`, which writes 0 back
-/// at `0x1C09BF` before it reads the list at `DM(0xB6511)`). VERIFIED: SY listing `sy2.lst`.
-pub const CKS_GO: u32 = 0xB6510;
+/// DM words of the DSP flash read service: claim, address, count, staging. The SY row of
+/// [`flash_service`], which carries the provenance.
+pub const SVC_CLAIM: u32 = match flash_service::SY.claim {
+    Some(claim) => claim,
+    None => panic!("the SY service has a claim word"),
+};
+pub const SVC_ADDR: u32 = flash_service::SY.addr;
+pub const SVC_COUNT: u32 = flash_service::SY.count;
+pub const SVC_STAGING: u32 = flash_service::SY.staging;
+/// DM word of the DSP checksum job (a non-zero word starts it; the DSP writes 0 back before it
+/// reads the list at `DM(0xB6511)`). The SY row of [`flash_service`], which carries the provenance.
+pub const CKS_GO: u32 = flash_service::SY.cks_go;
 /// Largest count one service request stages. ASSUMED limit (the staging ring is 128 words).
 pub const SVC_MAX: u32 = 128;
 /// Words one flash window read may ask for. ASSUMED limit.
@@ -320,8 +323,8 @@ impl Machine {
 
     /// Address of the one-word SPI read in the loaded OS, `None` for a layout that is neither.
     ///
-    /// VERIFIED: `0xC0011B60` (v1.66), `0xC0011BCC` (v1.68, `tools/fw_addr_map.py`); the ARM
-    /// calls it on both (`the_word_read_routine_is_the_one_the_arm_calls`).
+    /// VERIFIED: `0xC0011B60` (v1.66), `0xC0011BCC` (v1.68); on both the ARM enters it by a `bl`
+    /// to that address (`the_word_read_routine_is_the_one_the_arm_calls`).
     pub fn dsp_word_read_address(&self) -> Option<u32> {
         if self.layout == Layout::V166 {
             Some(0xC001_1B60)
@@ -335,8 +338,8 @@ impl Machine {
     /// Opt-in: also answer the one-word SPI read at `pc` (`0xC0011B60` in OS v1.66) from
     /// [`DspReturn`]. Without it that routine reads the raw SPI model, which holds no DSP state:
     /// the Master Clock position the arpeggiator reads (`pump-clock-writer.md`) never moves.
-    /// VERIFIED (run): `lle_engine_run --arm-count 0xC0011B60` counts 1,000 calls in 4,000 ticks
-    /// with `DspReturn::reads` 0. Needs `install_dsp_return` first (returns `false` otherwise).
+    /// EMPIRICAL (one run): `lle_engine_run --arm-count 0xC0011B60` counts 1,000 calls in 4,000
+    /// ticks, and `DspReturn::reads` stays 0 without the hook. Needs `install_dsp_return` first (returns `false` otherwise).
     pub fn install_dsp_word_read(&mut self, pc: u32) -> bool {
         if self.dsp_return.is_none() {
             return false;

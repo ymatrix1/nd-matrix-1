@@ -2,6 +2,9 @@
 //! at `0x1C0C2D..0x1C0C70` turns them into `off = DM(0xB2000 + page) + position + 0x20`, pages are
 //! `0x3FE0` data words long (`docs/research/golden-audio.md` s19). Needs the local images
 //! (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 use nord_core::cbin::sample::parse_nsmp_chunks;
 use nord_core::lle_io::LleInput;

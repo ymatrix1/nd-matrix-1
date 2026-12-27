@@ -155,6 +155,18 @@ mod tests {
         assert_eq!(t.weight(-3, 0), 0.0);
     }
 
+    /// The pointer the ARM holds to the table (`0xC00227A8`, v1.66). Needs the OS update file.
+    #[test]
+    fn the_arm_holds_a_pointer_to_the_table() {
+        let Some(code) = crate::organ::b3_bass_fw::real_bank0() else {
+            return;
+        };
+        let word = |at: usize| u32::from_le_bytes(code[at..at + 4].try_into().unwrap());
+        let at = 0xC000_0000 + OFFSETS[0] as u32;
+        // v1.68 holds the same pointer 0x70 bytes later, to its own offset
+        assert!(word(0x2_27A8) == at || word(0x2_2818) == 0xC000_0000 + OFFSETS[1] as u32);
+    }
+
     #[test]
     fn a_foreign_image_is_rejected() {
         assert!(B3KeyTaper::from_code(&vec![0; 0x30_0000]).is_err());

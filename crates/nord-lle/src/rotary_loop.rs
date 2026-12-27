@@ -11,7 +11,7 @@
 //!
 //! * VERIFIED (descriptors of the images, `tests/rotary_loop.rs`): the FX cores share one
 //!   transmit ring of 20 word units, core 1 then core 2, and PNO core 1 receives 40 word units.
-//! * VERIFIED (listing): the PNO core 1 rotary input routine adds word `k` and word `k + 20` of
+//! * ASSUMED (listing reading, no check in the repository): the PNO core 1 rotary input routine adds word `k` and word `k + 20` of
 //!   that block, so the order of the two FX cores does not change the sum.
 //! * ASSUMED: that this transmitter and this receiver are wired together (the board is not in
 //!   the images); the timing (the half that last changed, copied before the PNO core 1 pass).
@@ -31,9 +31,8 @@ const RX_WORDS: u32 = 2 * TX_WORDS;
 /// The other core's `DM` window (`nord_sharc::core::window`).
 const WINDOW: std::ops::Range<u32> = 0x0A20_0000..0x0A30_0000;
 
-/// VERIFIED (`docs/research/lle-fx-stage-install.md` round 41): FX cores keep the strip base of the
-/// pass in `DM(0xC02C5)`.
-const STRIP_PTR: u32 = 0xC_02C5;
+/// The strip base pointer of the FX cores (provenance at the definition).
+const STRIP_PTR: u32 = crate::strip_tx::STRIP_PTR;
 
 /// The two halves of a ring, as `DM` words in wire order.
 type Halves = [Vec<u32>; 2];

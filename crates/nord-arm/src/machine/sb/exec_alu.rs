@@ -25,7 +25,7 @@
 //!
 //! Registered statically in `exec::run_sb` (family `k::Family::Dp`). The signature is frozen.
 //!
-//! Provenance: VERIFIED equal to `Cpu::dp_exec` / `Cpu::arm_mul` (the interpreter, the exactness
+//! Provenance: tested (software equivalence, not firmware evidence) equal to `Cpu::dp_exec` / `Cpu::arm_mul` (the interpreter, the exactness
 //! oracle of the design) by `diff::*`, `kill::*` and `mul::tests::*`: 2,000 random states per
 //! `(op, S, form)`, every opcode on 13 x 13 edge operand pairs x 16 flag nibbles, the shifter on
 //! every type x amount (and 17 register amounts) x 13 values x 16 nibbles, the 12 specialised ids

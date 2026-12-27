@@ -26,6 +26,8 @@ pub(super) const PREDELAY_VARIATION_SEC: f32 = 0.035;
 /// `FIRMWARE_FRAME_RATE_HZ / 4` = 10,850.586 Hz; measured by `reverb_lle_compare` on the
 /// oracle-checked port `FwReverbMulti`: first echo 81.0 -> 169.6 ms, +88.6 ms at 48 kHz =
 /// +97.99 ms at 43,402.34 Hz): Booth VARIATION added pre-delay (97.875 ms).
+///
+/// Check: `the_predelays_are_the_differences_of_the_captured_type_words`.
 pub(super) const FW_BOOTH_PREDELAY_SEC: f32 =
     1062.0 / (crate::organ::FIRMWARE_FRAME_RATE_HZ as f32 / 4.0);
 
@@ -33,6 +35,8 @@ pub(super) const FW_BOOTH_PREDELAY_SEC: f32 =
 /// `FIRMWARE_FRAME_RATE_HZ / 4` = 10,850.586 Hz; measured by `reverb_lle_compare` on the
 /// oracle-checked port `FwReverbMulti`: first echo 102.2 -> 226.9 ms, +124.7 ms at 48 kHz =
 /// +137.91 ms at 43,402.34 Hz): Room VARIATION added pre-delay (137.873 ms).
+///
+/// Check: `the_predelays_are_the_differences_of_the_captured_type_words`.
 pub(super) const FW_ROOM_PREDELAY_SEC: f32 =
     1496.0 / (crate::organ::FIRMWARE_FRAME_RATE_HZ as f32 / 4.0);
 

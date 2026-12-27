@@ -96,8 +96,11 @@ pub fn raw_of(timbre: PianoTimbre) -> u8 {
 /// `0x44`; `None` for a sound without a level model, which takes the generic path), `None` when the mode has
 /// no gain tables (mode 0, or a mode below `0x10`).
 ///
-/// VERIFIED: the table is the control flow of the handler `0xC011EC2C` / `0xC00B281C`, read from the code
-/// and run for the generic path (`kEq` 0..=7 gave `0, 0x10, 0x11, 0x12, 0, 0x10, 0x11, 0x12`).
+/// VERIFIED (`tools/arm_piano_timbre.py modes`, Velvet Grand and EP1, OS v1.66): the generic path of the
+/// handler `0xC011EC2C` stores `0, 0x10, 0x11, 0x12, 0, 0x10, 0x11, 0x12` for `kEq` 0..=7.
+/// ASSUMED: the class branches (Electric, `0x19` on classes 5 and 6, Clav) are read from the disassembly
+/// only. The harness does not show the handler the file class, so no run or test checks them; an ARM run
+/// of the handler with the class visible would.
 /// The family of the Electric classes 2 and 3 depends on `[sound + 0x64B8]`, the major version of
 /// the `.npno` (the u32 at header offset `0x14` divided by 100): above 5 the five modes
 /// `0x13..=0x17`, else three. VERIFIED (ARM run, `tools/arm_piano_family_field.py`,
@@ -277,8 +280,9 @@ mod tests {
         assert_eq!(layer.firmware_timbre_mode(), None);
     }
 
-    /// VERIFIED: the version word of every Electric `.npno` of the factory backup is above 599, so the
-    /// firmware takes the five-mode family for them. Returns early without the backup (D20).
+    /// The version word of every Electric `.npno` of the factory backup is above 599. Returns early
+    /// without the backup (D20). The firmware's side is
+    /// `factory_electric_files_pass_the_image_version_test`.
     #[test]
     fn factory_electric_files_take_five_modes() {
         let path = std::env::var_os("NS4_FACTORY_BACKUP")
@@ -302,6 +306,33 @@ mod tests {
                 .unwrap();
             let version = u32::from_le_bytes(head[0x14..0x18].try_into().unwrap());
             assert!(version / 100 > 5, "{}: {version}", entry.name);
+            seen += 1;
+        }
+        assert_eq!(seen, 11);
+    }
+
+    /// The family getter takes five modes above this major version (`cmp r3, #5` at ARM
+    /// `0xC00B2898`), and the version word of every factory Electric `.npno` is above it. Returns
+    /// early without the v1.66 update file or the factory backup (D20).
+    #[test]
+    fn factory_electric_files_pass_the_image_version_test() {
+        let (Some(code), Some((archive, mut file))) = (
+            crate::fw_image_v166::code(),
+            crate::fw_image_v166::factory_bank(),
+        ) else {
+            return;
+        };
+        let above = code.immediate(0xC00B_2898);
+        let mut seen = 0;
+        for (idx, entry) in archive.entries().iter().enumerate() {
+            if !(entry.name.starts_with("Piano/Electric/") && entry.name.ends_with(".npno")) {
+                continue;
+            }
+            let head = archive
+                .read_entry_prefix_by_index(&mut file, idx, 0x18)
+                .unwrap();
+            let version = u32::from_le_bytes(head[0x14..0x18].try_into().unwrap());
+            assert!(version / 100 > above, "{}: {version}", entry.name);
             seen += 1;
         }
         assert_eq!(seen, 11);

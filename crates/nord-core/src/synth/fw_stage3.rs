@@ -330,4 +330,19 @@ mod tests {
         }
         assert!(f.process(f32::NAN, &co).is_finite());
     }
+    #[test]
+    fn tables_and_constants_equal_the_image_words() {
+        use crate::dsp_image::synth_words as fw;
+        use crate::synth::fw_stage3_tables::{T0, T1, T2};
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for (base, table) in [(0xB0A9F, T0), (0xB0C0D, T1), (0xB0C8E, T2)] {
+                for (i, w) in table.iter().enumerate() {
+                    assert_eq!(m.dm(base + i as u32), *w, "{base:#x} word {i}");
+                }
+            }
+            assert_eq!(m.dm(0xC28E6), K_GAIN.to_bits());
+            assert_eq!(m.dm(0xC28DA), QUARTER.to_bits());
+            assert_eq!(m.dm(0xC28DE), CLIP.to_bits());
+        });
+    }
 }

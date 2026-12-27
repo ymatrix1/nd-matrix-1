@@ -20,14 +20,14 @@
 //! `docs/research/piano-touch-curves.md`). The table fingerprint is a unit test.
 //!
 //! VERIFIED: the program file bits equal the edit value: file bit `1991..1992` (layer A, layer B
-//! `+96`) set to 0 / 1 / 2 reaches the Touch handler `0xC011AA2C` with the same index in 6 of 6
-//! program recalls (`tools/arm_program_load.py`, D99, `docs/research/piano-touch-curves.md` s4);
-//! layer A of the factory set reads 156 / 208 / 20 for 0 / 1 / 2 (`piano_touch_census`, no value 3).
+//! `+96`). In 12 factory program recalls (the first ten of Bank A, `Bubbles Mk I`, `Classic Wah
+//! Clav`; `tools/arm_program_touch_bits.py`) the firmware holds the decoded value 0, 1 or 2 and the
+//! Touch handler stores `curveId` 10, 11 or 13. Layer A of the factory set reads 156 / 208 / 20 for
+//! 0 / 1 / 2 (`piano_touch_census`, no value 3).
 //!
-//! VERIFIED: the firmware recall of every factory program holds the Touch the decoder reads, both
-//! layers: 384 of 384 programs, 768 of 768 layer values (332 / 414 / 22 for 0 / 1 / 2),
-//! `tools/arm_program_touch_bits.py batch` (data `docs/research/data/piano-touch-recall.json`,
-//! unit test `test_committed_recall_equals_the_decoder_census_for_every_factory_program`), D165.
+//! EMPIRICAL: the same holds for all 384 factory programs, both layers. One batch run recorded in
+//! `docs/research/data/piano-touch-recall.json` (D165), of which only the 12 recalls above were
+//! repeated. `factory_programs_decode_the_recalled_touch` compares the decoder with that file.
 //!
 //! EMPIRICAL: the name of each edit value follows the monotone order of the curves (value 0 needs
 //! the most force: `T` is largest) and the `ns4decode` map (`0 heavy, 1 med, 2 light`).
@@ -218,5 +218,62 @@ mod tests {
         assert_eq!(TouchCurve::Medium.x(64), 66);
         assert_eq!(TouchCurve::Light.x(64), 57);
         assert_eq!(TouchCurve::Heavy.x(64), 74);
+    }
+
+    /// Curve ids and `T(v) = byte[0xC0532664 + (id << 10) + r8(v)]` for every velocity. Returns
+    /// early without the v1.66 update file.
+    #[test]
+    fn curves_equal_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let ids = code.words(0xC02B_BF98 + 0x678, 3);
+        assert_eq!(ids, CURVE_ID.map(u32::from));
+        for (curve, id) in [TouchCurve::Heavy, TouchCurve::Medium, TouchCurve::Light]
+            .into_iter()
+            .zip(CURVE_ID)
+        {
+            for velocity in 1..=127u8 {
+                let r8 = crate::piano::timbre_gain::internal_velocity(velocity);
+                let at = 0xC053_2664 + (u32::from(id) << 10) + u32::from(r8);
+                assert_eq!(
+                    curve.velocity_position(velocity),
+                    code.bytes(at, 1)[0],
+                    "curve {id} velocity {velocity}"
+                );
+            }
+        }
+    }
+
+    /// The decoded Touch of both layers of every factory program equals the value the firmware
+    /// holds after it recalls the program (`docs/research/data/piano-touch-recall.json`, written
+    /// by `tools/arm_program_touch_bits.py batch`). Returns early without the factory backup (D20).
+    #[test]
+    fn factory_programs_decode_the_recalled_touch() {
+        use crate::cbin::CbinFile;
+        let Some((archive, mut file)) = crate::fw_image_v166::factory_bank() else {
+            return;
+        };
+        let recall: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../docs/research/data/piano-touch-recall.json"
+        ))
+        .unwrap();
+        let programs = recall["programs"].as_object().unwrap();
+        assert_eq!(programs.len(), 384);
+        for (name, row) in programs {
+            let bytes = archive.read_entry(&mut file, name).unwrap();
+            let program = CbinFile::parse(&bytes).unwrap().decode_program().unwrap();
+            for (layer, touch) in [
+                ("A", program.piano.layer_a.touch),
+                ("B", program.piano.layer_b.touch),
+            ] {
+                let got = TouchCurve::from(touch).edit_value();
+                assert_eq!(
+                    u64::from(got),
+                    row[layer].as_u64().unwrap(),
+                    "{name} {layer}"
+                );
+            }
+        }
     }
 }

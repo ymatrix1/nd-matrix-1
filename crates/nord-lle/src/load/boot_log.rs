@@ -59,6 +59,7 @@ pub fn parse_boot_log(text: &str) -> Vec<Message> {
 /// `tools/arm_master_level.py` (`0xC01897A4`, `(v * 2^16 * 0x34010204)^2`). The image word is 0
 /// (muted) and the boot never writes it (`docs/research/piano-receiver-scale.md` s2), so without
 /// a volume event the FX chain outputs exact zero whatever its input is.
+/// Checked by `tests/panel_analog_fw.rs` (same message, bit for bit).
 pub fn master_volume_message(v: u8) -> Message {
     // the firmware's own arithmetic: int to float of `v << 16`, times the literal, squared
     let x = ((u32::from(v.min(127)) << 16) as f32) * f32::from_bits(0x3401_0204);

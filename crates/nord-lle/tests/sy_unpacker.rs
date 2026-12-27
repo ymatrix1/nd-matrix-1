@@ -2,6 +2,9 @@
 //! (`docs/research/golden-audio.md` s20): the ring `DM(0xC0000 ..)` equals `ring_pcm` frame for
 //! frame for the first chunks, when the first block header sits where the SY's read pointer starts
 //! (`CHAIN_BLOCK_OFFSET`). Needs the local images (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 use nord_core::lle_io::LleInput;
 use nord_lle::engine::{LleEngine, Precision};

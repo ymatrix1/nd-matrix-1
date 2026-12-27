@@ -16,6 +16,7 @@ use crate::engine::LleEngine;
 use nord_arm::machine::Machine;
 
 /// ARM comm index of PNO (`comm 1`, VERIFIED `pump-clock-writer.md` s1).
+/// Checked by `tests/fw_values_arm.rs`.
 pub const PNO_COMM: u32 = 1;
 /// PNO core 1 (`core 1` of the `0x28xxxxxx` alias).
 /// EMPIRICAL: `docs/research/pump-clock-writer.md` s1 names PNO core 1 as the writer of the
@@ -26,6 +27,7 @@ pub const PNO_CORE1: u32 = 1;
 /// DM words of the four Master Clock position entries read by `0xC023DE74`.
 /// VERIFIED: table `0xC0549DE8` of the booted image, `docs/research/pump-clock-writer.md` s1 (byte
 /// addresses `0x282C0590 + 8 k`); the writer is the PNO core 1 accumulator at `0x242368`.
+/// Checked by `tests/fw_values_arm.rs`.
 pub const MASTER_CLOCK_WORDS: [u32; 4] = [0xB_0164, 0xB_0166, 0xB_0168, 0xB_016A];
 
 /// One feed: `node` DM words copied to the ARM shadow of `(chip, core)`.

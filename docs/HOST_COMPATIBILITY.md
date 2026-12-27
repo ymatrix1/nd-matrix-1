@@ -353,13 +353,34 @@ Repaint sources (standalone and editor):
 | Editor change probe | at most one pass per baseview tick |
 | Toast, parameter hint, file picker, library decode | delayed wake-ups of 50 ms or more |
 | Idle | standalone 1 s heartbeat, editor 250 ms |
-| Pointer and key input, egui animations | **not capped by us**: display refresh (standalone vsync) or the 15 ms baseview tick (editor, about 66 Hz) |
+| Pointer and key input, egui animations: standalone | at most 60 Hz: the UI thread sleeps to the next slot (`FrameLimiter`, `nord-gui/src/idle_repaint.rs`) |
+| Pointer and key input, egui animations: editor | at most 60 passes a second on the 15 ms baseview tick (`FrameCap`, `vendor/egui-baseview/src/frame_cap.rs`) |
 
-So "only on change" holds, and "at most 60 Hz" holds for the frames the application asks for but not for input-driven frames.
+So "only on change" and "at most 60 Hz" both hold in code. Checked with simulated clocks, not on a display:
+
+```bash
+cargo test -p nord-gui --lib input_driven_frames_stay_at_60_hz
+cargo test -p nord-plugin --lib editor::idle_repaint_tests
+```
 
 ### 7.13 Linux editor without an sRGB framebuffer (2026-12-26)
 
 Found with `pluginval` 1.0.4 on the Linux debug VST3 under `xvfb-run` (Mesa 25.2.8 llvmpipe, `glxinfo` lists no sRGB capable framebuffer config): opening the editor failed with `Could not fetch framebuffer config: CreationFailed(InvalidFBConfig)` in baseview, then a second panic in `IPlugView::attached` aborted the host process (exit 134). The vendored `nih_plug_egui` now asks for `srgb: false` on Linux (`vendor/nih_plug_egui/README-VENDORED.md` item 15), and the same run passes strictness 10. Not checked: the editor's look on a Linux desktop. Still open: any other failure to create the GL context still aborts the host (upstream baseview `expect` / `unwrap`), and one shuffled run logged an upstream `BadDrawable` panic in `baseview` `gl/x11.rs` while closing the editor.
 
 CI runs it on every change that bundles the plugin (`bundle` job, Linux): `pluginval` 1.0.4 from the Tracktion release, sha256 pinned, strictness 10, seed 1, default test order, under `xvfb-run`. With `--randomise --repeat 2`, 3 of 3 runs failed `MIDI Mode not restored on setStateInformation` (once per repetition): the test reads the value the host last set, unsnapped, and compares it with the snapped value after restore. Not covered: the Steinberg validator pass inside `pluginval` (needs `--vst3validator`; see 7.10).
+
+### 7.14 Host ABI tests: project state, automation, editor (2026-12-27)
+
+`crates/nord-plugin/tests/`, run by CI `cargo test`. The test is the host: no DAW, and the wrappers are linked into the test binary, not loaded from the bundle.
+
+| Check | VST3 (`host_state_vst3.rs`) | CLAP (`host_state_clap.rs`) |
+|---|---|---|
+| Every writable parameter moved, saved, restored into a fresh instance; a second save is byte identical | passed | passed |
+| Every parameter automated in one `process` call, values read back and saved | passed | passed |
+| A loaded program and Organ preset (`library-state`) survive restore, activate, save, restore | passed | passed |
+| Editor opened and closed 5 times in an X11 parent window (`host_editor.rs`, Linux) | passed | passed |
+| Editor reopens at the size stored in the project | passed | not checked |
+| Host-driven resize | refused (`canResize`), nih-plug does not implement it | refused |
+
+The CLAP rows cover the value round trip that `clap-validator` cannot (7.4). `host_editor.rs` needs an X server: it skips without one, and CI runs it again under `xvfb-run` with `NS4_REQUIRE_DISPLAY=1`. Not covered: AU (needs macOS and `clap-wrapper`), what the editor draws after a reload (issue #1779), hand-picked sound banks, a real DAW.
 

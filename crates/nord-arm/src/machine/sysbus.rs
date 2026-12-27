@@ -30,8 +30,9 @@ pub const PORT1_BASE: u32 = 0xA001_1000;
 pub const COMM_COUNT: u32 = 5;
 const PORT_END: u32 = PORT1_BASE + 0x10 * COMM_COUNT;
 /// The DSP ports the firmware's own device objects write (the boot objects of `0xC024C284`, not
-/// the harness fake ports): `(address, path, comm)`. VERIFIED: `tools/arm_bulk_tables.REAL_PORTS`
-/// (the Python boot capture groups the same stores into the 290 SY / 24 SMP boot messages).
+/// the harness fake ports): `(address, path, comm)`. VERIFIED: the boot of OS v1.66 and v1.68
+/// stores messages to all five, 290 to the SY port and 24 to the SMP port
+/// (`the_boot_stores_to_every_real_dsp_port`).
 pub const REAL_PORTS: [(u32, u8, u32); 5] = [
     (0x6200_401C, 2, 0),
     (0x6200_4014, 2, 1),

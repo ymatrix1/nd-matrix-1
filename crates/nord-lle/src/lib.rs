@@ -38,6 +38,8 @@ mod engine_tiers;
 pub mod fake_arm;
 pub mod ffs_image;
 pub mod fw_route;
+#[cfg(test)]
+mod fw_values_dsp_tests;
 pub mod fx_effect;
 pub mod fx_fir;
 pub mod fx_install_at;

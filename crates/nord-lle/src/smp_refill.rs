@@ -12,6 +12,7 @@ use nord_sharc::core::Core;
 use std::collections::BTreeMap;
 
 /// VERIFIED (`nsmp4-and-npno-cnsp-codec.md` s3.2): file byte = `0x2C` + u32 at stroke `+8`.
+/// Checked by `tests/lle_image_checks.rs`.
 pub const CNSP_BASE: u32 = 0x2C;
 /// Stroke table offset, record size, channel count and stroke count offsets in a `.npno`.
 ///
@@ -19,14 +20,17 @@ pub const CNSP_BASE: u32 = 0x2C;
 /// v1.66.ns4b`) by `uv run python tools/check_npno_strokes.py` (`files=38 max_strokes=2196
 /// total_strokes=20008 grid_aligned=20008 non_monotonic=0 oob=0 bad_ch=0`;
 /// `docs/research/lle-assumption-audit.md`). Unit tests use synthetic [`tests::fake_npno`].
+/// Checked by `tests/lle_image_checks.rs`.
 pub const STROKE_TABLE: usize = 0x756;
 pub const STROKE_SIZE: usize = 0x76;
 pub const CHANNELS_AT: usize = 0x64A;
 pub const NSTROKES_AT: usize = 0x64C;
 /// VERIFIED (`nsmp4-and-npno-cnsp-codec.md` s3.2): page bytes per channel.
+/// Checked by `tests/lle_image_checks.rs`.
 pub const PAGE_BYTES: u32 = 1022;
 /// VERIFIED (run, `smp-page-refill.md` s2, Astoria Grand strokes 513 and 502): the page grid of
 /// `rec[-10]` starts 148 bytes before the file.
+/// Checked by `tests/lle_image_checks.rs`.
 pub const GRID_ORIGIN: i64 = -148;
 
 /// One stroke record of a `.npno`.

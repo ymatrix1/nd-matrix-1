@@ -8,8 +8,10 @@
 //! words from slot 0 and discards 24, port A keeps 32 from slot 16 and discards 8.
 //!
 //! * VERIFIED (SY memory, checked at start-up by [`check_rx`]): the two receive rings.
+//!   Checked by `src/fw_values_dsp_tests.rs`.
 //! * VERIFIED (transmit descriptors of the images): 40 words from `pno2`, 16 from `org1` and 24
 //!   from `org2`, at `DM(0xB0050)` / `DM(0xC0050)`.
+//!   Checked by `src/fw_values_dsp_tests.rs`.
 //! * EMPIRICAL (word counts 40 + 40 and an LLE chord that lands in key order): `pno2` feeds port
 //!   B, `org1` then `org2` feed port A.
 //! * ASSUMED: the timing. The buffers are copied before each SY pass, with no serial delay.
@@ -20,14 +22,19 @@ use nord_sharc::runner::audio_bus::{AudioBus, BusNode, PassHook};
 use nord_sharc::runner::sy_rate::legacy_sy_two_isrs;
 
 /// VERIFIED (SY audio interrupt, `0x1C0679`): the pitch table, one word per voice.
+/// Checked by `src/fw_values_dsp_tests.rs`.
 pub const TABLE: u32 = 0x9_354A;
 /// VERIFIED (voice code of the three cores): the pointer to this pass's pitch transmit words.
+/// Checked by `src/fw_values_dsp_tests.rs`.
 pub const TX_BUFFER_PTR: u32 = 0xB_2EF4;
 /// VERIFIED (transmit descriptors): the two halves of the voice cores' transmit ring.
+/// Checked by `src/fw_values_dsp_tests.rs`.
 pub const TX_BUFFERS: [u32; 2] = [0xB_0050, 0xC_0050];
 /// VERIFIED (SY start-up, writes to `CPSP3A` / `CPSP3B`): the first descriptor of each port.
+/// Checked by `src/fw_values_dsp_tests.rs`.
 const HEADS: [u32; 2] = [0x9_35C5, 0x9_35CD];
 /// VERIFIED (same memory): `(index, modifier, count)` of the two descriptors of each ring.
+/// Checked by `src/fw_values_dsp_tests.rs`.
 const RINGS: [[(u32, u32, u32); 2]; 2] = [
     [(0x9_355A, 1, 32), (0x9_3582, 0, 8)],
     [(TABLE, 1, 16), (0x9_3583, 0, 24)],

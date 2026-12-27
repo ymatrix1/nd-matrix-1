@@ -4,7 +4,8 @@
 //! `docs/research/smp-voice.md` (every field was poked on the oracle and observed).
 //!
 //! One call produces one stereo frame of one voice. Record fields are the signed word offsets from
-//! `I3` (VERIFIED, `smp_voice_ref` against `sharc-ref` on the SMP image, 0 differences):
+//! `I3` (VERIFIED, `smp_voice_ref` against `sharc-ref` on the SMP image; the one difference seen is
+//! an exact rounding tie, [`SmpKernel::mac_q31`]):
 //!
 //! | Offset | Field | Used as |
 //! |---|---|---|

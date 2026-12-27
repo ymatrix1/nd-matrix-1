@@ -213,4 +213,30 @@ mod tests {
         assert_eq!(p.pan[4], PatternPan::Right);
         assert_eq!(p.pan[15], PatternPan::Center);
     }
+
+    #[test]
+    fn every_preset_equals_the_table_the_firmware_routine_wrote() {
+        // `python tools/ns4_arp_presets.py table <bank0_CODE.bin>` writes these rows.
+        const CSV: &str = include_str!("../../../../docs/research/arp-preset-table.csv");
+        let rows: Vec<Vec<&str>> = CSV
+            .lines()
+            .filter(|l| l.starts_with(|c: char| c.is_ascii_digit()))
+            .map(|l| l.trim().split(',').collect())
+            .collect();
+        assert_eq!(rows.len(), PATTERN_PRESET_COUNT);
+        for (i, (row, got)) in rows.iter().zip(&PATTERN_PRESETS).enumerate() {
+            assert_eq!(*got, preset(row[2], row[3]), "preset {i}");
+        }
+    }
+
+    #[test]
+    fn the_dial_range_is_the_firmware_edit_range() {
+        const PARAMS: &str = include_str!("../../../../docs/research/arm-edit-params.csv");
+        let row = PARAMS
+            .lines()
+            .find(|l| l.contains(",Edt_Syn_kArpPtnPreset,"))
+            .unwrap();
+        let max: u8 = row.split(',').nth(5).unwrap().parse().unwrap();
+        assert_eq!(PATTERN_PRESET_MAX, max);
+    }
 }

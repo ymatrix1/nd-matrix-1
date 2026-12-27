@@ -13,15 +13,19 @@ pub const BASE: u16 = ANALOG_BASE;
 /// ASSUMED: id of the mod wheel (a choice of this crate).
 pub const WHEEL: u16 = BASE + 0x100;
 /// VERIFIED: Master Level is the firmware's logical input 0.
+/// Checked by `tests/panel_analog_fw.rs`.
 pub const MASTER_LEVEL: u16 = BASE;
 /// The sample of channel `n` of group `g` is byte `g * 8 + n`. VERIFIED for group 1, channels 0
 /// (Master Level) and 7 (mod wheel) on OS v1.66 (`tests/panel_analog_fw.rs`) and for the 43 pots
 /// by `tools/arm_panel_controls.py check`.
+/// Checked by `tests/fw_values_panel.rs`, `tests/panel_analog_fw.rs`.
 const BUFFER: u32 = 0x8000_F800;
 /// VERIFIED (OS v1.66, `tools/arm_panel_controls.py check`): the 43 panel pots fill groups 1 to
 /// 7 in order with these counts; a sample written at input `n` posts the event of id `n`.
+/// Checked by `tests/fw_values_panel.rs`.
 const POTS_PER_GROUP: [u16; 7] = [6, 8, 2, 6, 6, 7, 8];
 /// VERIFIED (`the_panel_wheel_sends_what_midi_cc1_sends`): `(group, channel)` of the mod wheel.
+/// Checked by `tests/panel_analog_fw.rs`.
 const WHEEL_AT: (u32, u32) = (1, 7);
 
 /// Address of the sample byte of input `id`, `None` for an id that is not mapped.

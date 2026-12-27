@@ -13,6 +13,7 @@
 //! (`docs/research/lle-core-alias.md`). ASSUMED: the receive blocks overlap (40 words apart,
 //! 80 long) and later blocks win; which source feeds which block (only PNO core 1 to block 2 is
 //! supported by a measurement); timing per tick, not per serial frame.
+//! Checked by `src/fw_values_dsp_tests.rs`.
 use crate::arm::ArmHost;
 use crate::engine::LleEngine;
 
@@ -21,8 +22,10 @@ pub const BLOCK_WORDS: u32 = 80;
 /// Word distance between the three receive blocks.
 pub const BLOCK_STRIDE: u32 = 0x28;
 /// DM word that holds the strip base address in FX core 1 (VERIFIED, round 41).
+/// Checked by `src/fw_values_dsp_tests.rs`.
 pub const STRIP_PTR: u32 = 0xC_02C5;
 /// Strip base when the pointer is still unset (VERIFIED value of B3 and Vox after boot).
+/// Checked by `src/fw_values_dsp_tests.rs` (the FX1 and FX2 images after boot).
 pub const STRIP_DEFAULT: u32 = 0xC_01BC;
 
 /// One transmit.

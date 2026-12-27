@@ -4,8 +4,7 @@
 //! section 5 (captured Vox key-down flags and weight messages, 24 keys 21..108, table
 //! `docs/research/data/keydown-vox-flags.csv`). A key-down sets one flag per footage slot `s` at
 //! row `fold(key - 36 + SLOT_OFFSETS[s])` and sends `DM(0x95E46 + row) = sum of the level slots of
-//! the flagged slots`; there is no velocity (VERIFIED negative, `keydown-zones.md` section 4).
-//! Checks: `flag_table_matches_the_capture`, `tools/arm_vox_flags.py verify`.
+//! the flagged slots`; there is no velocity (EMPIRICAL: ARM run, `keydown-zones.md` section 4).
 
 /// Semitone offset of each of the 20 footage slots (slot 2, the 8', lands on row `key - 24`).
 ///
@@ -129,6 +128,8 @@ mod tests {
     #[test]
     fn the_8_foot_slot_lands_on_note_minus_24_and_levels_add_when_rows_fold() {
         let levels = default_levels();
+        let lit: Vec<usize> = (0..20).filter(|&s| levels[s] != 0.0).collect();
+        assert_eq!(lit, DEFAULT_SLOTS);
         assert_eq!(slot_row(60, 2), 36);
         let mut t = [0.0f32; ROWS];
         add_key(&mut t, 60, &levels); // rows 24, 36, 48, 60
@@ -180,6 +181,37 @@ mod tests {
         let mut u = [0.0f32; ROWS];
         add_key(&mut u, 60, &one);
         assert_eq!(u[84], 0.5);
+    }
+
+    /// The level table at `0xC0443AF4 + 0x278` and the jump table of the setter `0xC0228E00`
+    /// (each case stores `r2` to `[r0, #0xD18 + 8 slot]` until it leaves).
+    #[test]
+    fn the_levels_and_slot_groups_are_the_arm_code() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        for (v, &want) in DRAWBAR_LEVEL_FIXED.iter().enumerate() {
+            assert_eq!(code_word(&code, 0x44_3D6C + 4 * v), want, "value {v}");
+        }
+        for (i, &want) in DRAWBAR_SLOTS.iter().enumerate() {
+            let mut at = code_word(&code, 0x22_8E28 + 4 * i) as usize - 0xC000_0000;
+            let mut slots = Vec::new();
+            for _ in 0..40 {
+                let w = code_word(&code, at);
+                if w & 0xFFFF_F000 == 0xE580_2000 {
+                    let offset = (w & 0xFFF) as usize;
+                    if (0xD18..0xD18 + 8 * 20).contains(&offset) {
+                        slots.push((offset - 0xD18) / 8);
+                    }
+                }
+                // `b 0xC0224468` (the weight sender) or `pop` ends the case
+                let target = at as i64 + 8 + i64::from(((w << 8) as i32) >> 6);
+                if (w >> 24 == 0xEA && target == 0x22_4468) || w >> 16 == 0xE8BD {
+                    break;
+                }
+                at += 4;
+            }
+            assert_eq!(slots, want, "drawbar {i}");
+        }
     }
 
     #[test]

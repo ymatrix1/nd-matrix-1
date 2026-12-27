@@ -156,11 +156,16 @@ fn scrolled_into_view(h: &mut Harness<'_, App>, tab: Option<SettingsTab>, c: &Co
         return c.clone();
     }
     let same = |k: &Control| k.role == c.role && k.label == c.label && k.center.x == c.center.x;
+    // Nearest rather than equal: two fresh instances can lay a row out a few points apart.
     let nth = controls(h)
         .iter()
         .filter(|k| same(k))
-        .position(|k| k == c)
-        .expect("the control is there before scrolling");
+        .map(|k| (k.center.y - c.center.y).abs())
+        .enumerate()
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .filter(|(_, apart)| *apart < 8.0)
+        .expect("the control is there before scrolling")
+        .0;
     pointer(h, SIZE.to_pos2() * 0.5, None);
     h.input_mut().events.push(Event::MouseWheel {
         unit: egui::MouseWheelUnit::Point,

@@ -8,6 +8,7 @@
 //! The copy is taken between ticks, so it can show a half drawn frame: the glass gets the buffer
 //! only at the flush (ASSUMED to be rare enough for a 30 Hz panel; no capture of the controller
 //! bytes exists here, the CS2 data writes are only counted by `nord-arm`).
+//! Checked by `tests/panel_display_fw.rs`.
 
 use nord_arm::machine::{Hook, Machine};
 use nord_core::lle_io::telemetry::OLED_BYTES;

@@ -20,11 +20,12 @@ use super::{PTable, PWave};
 ///
 /// VERIFIED (ratios against the pure saw): `GAIN_PER_P16 * P[16]` of the wave's type
 /// (`docs/research/data/synth-p-words.csv`; square 0.7, pulse 33 0.8, pulse 10 1.0 of the saw),
-/// and `GAIN_PER_P16` for the MULTI and SUPER stages, which apply their own `P[16]`. LLE, filter
-/// off, one note: within 0.2 dB for PURE, SUB OSC, SYNC 2:1 to 2:8, SHAPE triangle and saw, SHAPE
-/// SINE and SUPER wave 0; MULTI within 2.7 dB; SHAPE square 1.3 dB; SYNC sine and SUPER wave 1
-/// 3.3 dB (`docs/research/synth-osc-level-lle.md` s2). `GAIN_PER_P16` itself is the EMPIRICAL saw
-/// anchor.
+/// and `GAIN_PER_P16` for the MULTI and SUPER stages, which apply their own `P[16]`; checked by
+/// `tests::levels_follow_the_arm_words`. EMPIRICAL (LLE renders, no check re-runs them), filter
+/// off, one note: within 0.2 dB for PURE (white noise 0.7 dB), SUB OSC, SYNC 2:1 to 2:8, SHAPE
+/// triangle, saw and square, SHAPE SINE and SUPER wave 0; MULTI within 2.7 dB; SYNC sine and SUPER
+/// wave 1 3.3 dB (`docs/research/synth-osc-level-lle.md` s2, re-run 2026-12-26). `GAIN_PER_P16`
+/// itself is the EMPIRICAL saw anchor.
 pub fn lle_level(category: u8, wave: u8) -> Option<f32> {
     if StageWords::for_wave(category, wave).is_some() {
         return Some(GAIN_PER_P16);

@@ -173,4 +173,30 @@ mod tests {
             assert_eq!(piano.struck_string_res(60), res, "{switch} {half}");
         }
     }
+
+    /// `cmp r3, #0x64` at ARM `0xC00B7288`. Returns early without the v1.66 update file.
+    #[test]
+    fn the_last_code_equals_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        assert_eq!(code.immediate(0xC00B_7288), u32::from(MAX_CODE));
+    }
+
+    /// The image's decay table at ARM `0xC052B8C8` (entry `code`, negated Q23 `F16`) against the
+    /// release law: within 2.22 % at codes 13..=83. Returns early without the v1.66 update file.
+    #[test]
+    fn the_decay_table_follows_the_release_law() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let image = super::super::npno_level::test_image(60, &[(0, 0, 0)], 0);
+        let model = NpnoLevel::parse(&image).unwrap();
+        for (k, word) in code.words(0xC052_B8C8 + 4 * 13, 71).into_iter().enumerate() {
+            let f16 = -f64::from(word as i32) / 8_388_608.0;
+            let tau = -2.0 / (f16.ln() * 43_402.34);
+            let law = f64::from(model.tau_s_of_code(13 + k as u8));
+            assert!((law / tau - 1.0).abs() < 0.0222, "code {}", 13 + k);
+        }
+    }
 }

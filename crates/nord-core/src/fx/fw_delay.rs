@@ -36,6 +36,8 @@ const FLOOR: f32 = f32::from_bits(0x3C23_D70A);
 
 /// Word offsets from `I1` of the fields the stage reads. VERIFIED against the oracle; roles
 /// EMPIRICAL.
+///
+/// Check: `fw_delay::tests::matches_the_firmware_model_over_three_calls`.
 pub mod ctx {
     /// Pair: smoothed level ratio state (written back).
     pub const RATIO: i32 = 0xC;

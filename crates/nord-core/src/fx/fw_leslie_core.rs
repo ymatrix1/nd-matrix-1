@@ -57,9 +57,13 @@ pub(super) const STATE: u32 = 0xB2F2A;
 pub(super) const LIMIT: u32 = 0xB2F21;
 pub(super) const SPEED_WORDS: [u32; 3] = [0xB2F25, 0xB2F26, 0xB2FA1];
 /// VERIFIED (ARM capture, `docs/research/organ-preamp-search.md` s10): drive words, all `v / 127`.
+///
+/// Check: `the_leslie_word_addresses_are_the_captured_ones`.
 pub(super) const DRIVE_WORDS: [u32; 4] = [0xB2F2D, 0xB2F2E, 0xB2F31, 0xB2F32];
 /// VERIFIED (ARM capture, `docs/research/leslie-close-mic.md`): the two Mic Distance words,
 /// `Edt_OrgCom_kLeslieMicDistance_revB` (`0xE0`) as `f32`, 0.0 or 1.0.
+///
+/// Check: `the_leslie_word_addresses_are_the_captured_ones`.
 pub(super) const MIC_WORDS: [u32; 2] = [0xB2F8A, 0xB2F8B];
 pub(super) const MAX_WINDOWS: usize = 24;
 /// Marks a word outside every window in the direct address table.
@@ -95,6 +99,8 @@ fn build_fast(win: &[(u32, u32, u32)]) -> (Box<[u32]>, u32) {
 }
 
 /// `Ii += Mm` honouring `Li` / `Bi` (`core/dag.rs::dag_next`, VERIFIED by the oracle).
+///
+/// Check: `a_plain_four_word_advance_matches_the_oracle_for_2000_calls`.
 #[inline(always)]
 pub(super) fn dag_next(i: u32, m: u32, l: u32, b: u32) -> u32 {
     let nxt = i.wrapping_add(m);
@@ -115,7 +121,8 @@ pub(super) fn dag_next(i: u32, m: u32, l: u32, b: u32) -> u32 {
 
 /// [`dag_next`] as a SHARC+ does it: `B` and `B + L` compared as signed words.
 ///
-/// VERIFIED: the ADSP-21571 simulator, 400 of 400 probe cases (D1110, `dag_probe.py`); the same
+/// EMPIRICAL: the ADSP-21571 simulator, 400 of 400 probe cases (D1110, `dag_probe.py`, not rerun
+/// by any test); the same
 /// rule as `nord-sharc` `dag_next_plus`.
 #[inline]
 pub(super) fn dag_next_signed(i: u32, m: u32, l: u32, b: u32) -> u32 {

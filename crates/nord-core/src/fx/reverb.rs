@@ -108,6 +108,8 @@ impl LayerFxChain {
     /// firmware value-name list after the type names is `Normal, Dark, Bright`
     /// (`docs/research/fx-reverb-names.md`). `Chorale` is the engine's name of the type variation
     /// flag (`type & 1`, already part of the `kRvbType`), so it keeps colour 0.
+    ///
+    /// Check: `the_type_and_colour_values_index_the_arm_name_list`.
     pub(super) fn fw_multi_color(color: ReverbColor) -> usize {
         match color {
             ReverbColor::Normal | ReverbColor::Chorale => 0,

@@ -247,6 +247,10 @@ mod tests {
             return;
         };
         let t = PipeSteps::from_file(Path::new(&path)).unwrap();
+        assert_eq!(
+            t.tune_word(0.0),
+            super::super::firmware_bank::ARM_DEFAULT_TUNE_WORD
+        );
         let fs = FIRMWARE_FRAME_RATE_HZ as f32;
         for wheel in 0..BANK_WHEELS {
             let hz = f64::from(t.step(wheel, 0, false, 0.0, fs)) * FIRMWARE_FRAME_RATE_HZ

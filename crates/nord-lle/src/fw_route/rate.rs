@@ -5,8 +5,9 @@
 //! twice the frame rate), both organ frames and both SMP units of a ring half, and the 4 output
 //! frames of the core are at twice the frame rate.
 //!
-//! * VERIFIED: the call rate ([`docs/research/fx-unit-rates.md`]) and the core passing all 4 frames
-//!   of a voice bus to its 4 output frames (`tools/fx_input_path.py synth`).
+//! * EMPIRICAL: the call rate ([`docs/research/fx-unit-rates.md`]) and the core passing all 4
+//!   frames of a voice bus to its 4 output frames (one run of `tools/fx_input_path.py synth` on the
+//!   v1.66 FX core 1 image: 8 distinct words in, the same ratios out; no test asserts it).
 //! * ASSUMED: the timing between the cores (the newest tone pass, one tick behind) and the 2:1 step
 //!   of the output (`audio_bus_node::halve_output`).
 

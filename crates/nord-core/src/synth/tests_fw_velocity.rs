@@ -61,3 +61,25 @@ fn filter_envelope_depth_follows_the_key_byte_factor() {
     assert_eq!(filter_factor(key_byte(1.0)), 1.0);
     assert!(filter_factor(key_byte(40.0 / 127.0)) < 0.2);
 }
+
+/// `V` multiplies the voice behind the filter (`tools/synth_velocity_apply.py amp`): even a driven
+/// ladder gives the soft note as a scaled copy of the loud one.
+#[test]
+fn the_amp_gain_scales_the_voice_behind_a_saturating_ladder() {
+    let render = |velocity: u8| {
+        let mut s = SynthLayer::new(48_000.0);
+        s.filter_model = crate::synth_types::FilterModel::Ladder24;
+        s.cutoff_hz = 800.0;
+        s.resonance = 0.95;
+        s.filter_env_vel_amount = 0.0;
+        s.amp_velocity = 1.0;
+        s.note_on(36, velocity);
+        (0..4_800).map(|_| s.render_frame()[0]).collect::<Vec<_>>()
+    };
+    let (soft, loud) = (render(40), render(127));
+    let ratio = amp_gain(3, key_byte(40.0 / 127.0)) / amp_gain(3, key_byte(1.0));
+    let peak = loud.iter().fold(0.0_f32, |m, v| m.max(v.abs()));
+    for (a, b) in soft.iter().zip(&loud) {
+        assert!((a - ratio * b).abs() < 1e-4 * peak, "{a} vs {}", ratio * b);
+    }
+}
