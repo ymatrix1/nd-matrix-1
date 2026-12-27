@@ -37,9 +37,11 @@ use super::fw_stage3_tables::{T0, T1, T2};
 /// VERIFIED: image word `DM(0xC28E6) = 0x40900000`, operand of the listing `0x24AF64..`; the
 /// gain of `g` in `kc`. Checked by the oracle (words equal, `tools/synth_filter_t3.py`).
 const K_GAIN: f32 = 4.5;
-/// VERIFIED: image word `DM(0xC28DA) = 0.25` (offset of `kc`).
+/// VERIFIED: image word `DM(0xC28DA) = 0.25` (offset of `kc`), test
+/// `prologue_constants_equal_the_org_image_words`.
 const QUARTER: f32 = 0.25;
-/// VERIFIED: image word `DM(0xC28DE) = 1.0`, the clip limit of `kc` and of the states `a`, `c`.
+/// VERIFIED: image word `DM(0xC28DE) = 1.0`, the clip limit of `kc` and of the states `a`, `c`
+/// (test `prologue_constants_equal_the_org_image_words`).
 const CLIP: f32 = 1.0;
 /// Highest table index (the tables have 129 entries).
 const IDX_MAX: usize = 127;
@@ -329,5 +331,32 @@ mod tests {
             assert!(y.is_finite() && y.abs() < 50.0, "{n}: {y}");
         }
         assert!(f.process(f32::NAN, &co).is_finite());
+    }
+
+    #[test]
+    fn prologue_constants_equal_the_org_image_words() {
+        use crate::synth::tests_fw_image_words::{core2, ORG_IMAGE};
+        let Some(org) = core2(ORG_IMAGE) else {
+            return;
+        };
+        let word = |a| crate::dsp_image::ldr::dm_word(&org, a);
+        assert_eq!(K_GAIN.to_bits(), word(0xC28E6));
+        assert_eq!(QUARTER.to_bits(), word(0xC28DA));
+        assert_eq!(CLIP.to_bits(), word(0xC28DE));
+    }
+    #[test]
+    fn tables_and_constants_equal_the_image_words() {
+        use crate::dsp_image::synth_words as fw;
+        use crate::synth::fw_stage3_tables::{T0, T1, T2};
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for (base, table) in [(0xB0A9F, T0), (0xB0C0D, T1), (0xB0C8E, T2)] {
+                for (i, w) in table.iter().enumerate() {
+                    assert_eq!(m.dm(base + i as u32), *w, "{base:#x} word {i}");
+                }
+            }
+            assert_eq!(m.dm(0xC28E6), K_GAIN.to_bits());
+            assert_eq!(m.dm(0xC28DA), QUARTER.to_bits());
+            assert_eq!(m.dm(0xC28DE), CLIP.to_bits());
+        });
     }
 }

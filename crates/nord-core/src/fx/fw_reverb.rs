@@ -10,6 +10,9 @@
 //! (`-2658` and `-4068` words for type 0) and the diffusion constants. VERIFIED against the
 //! `sharc-fx` oracle with the [`E40`] arithmetic (`tests_fw_rvb_golden.rs`); `f32` is the fast
 //! path. All memory is allocated in [`Reverb::new`], none while processing.
+//!
+//! Check: `e40_wrapper_matches_the_wrapper_golden_words`,
+//! `e40_port_reproduces_the_oracle_word_for_word`.
 
 use super::fw_ext40::{Fp, E40};
 use super::fw_map;

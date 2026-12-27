@@ -1,7 +1,7 @@
 //! Model 122 rotary speaker: tube drive, 800 Hz crossover, Doppler delays and cabinet reflections.
 //!
 //! Spec: `docs/specs/organ-engine.md` section 4. Crossover and balance steps are VERIFIED
-//! (`types.rs`); rotor speeds, excursions and reflections are ASSUMED.
+//! (`types.rs`, `the_rotary_crossover_and_balance_steps_are_in_the_arm_image`); rotor speeds, excursions and reflections are ASSUMED.
 
 use super::rotor_choices::{horn_section, rotor_section};
 use super::rotor_stop::{clamp_stop_angle, ease_phase, STOP_ANGLE_RAD};
@@ -103,6 +103,7 @@ impl OrganLayer {
         };
         // VERIFIED ARM speeds and linear ramp, one update every 10.5 ms (`rotor_arm`); the System
         // menu Low / Normal / High choices pick other sections (`rotor_choices`).
+        // Checks: `the_speed_words_are_the_words_the_arm_writes`, `tools/arm_leslie_speeds.py`.
         let g = &self.globals;
         let horn = horn_section(g.horn_speed_choice, g.horn_acc_choice);
         let rotor = rotor_section(g.rotor_speed_choice, g.rotor_acc_choice);

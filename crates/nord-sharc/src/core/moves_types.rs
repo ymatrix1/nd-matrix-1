@@ -35,7 +35,8 @@ impl Core {
                 self.broadcast_load(ii, ureg, write_bit(40));
             }
             Kind::T15b => {
-                // UREG 29..23, signed DATA7 22..16 (VERIFIED, docs 5.28)
+                // UREG 29..23, signed DATA7 22..16 (VERIFIED, docs 5.28;
+                // `census_regress::model_matches_the_simulator_on_every_census_regression_case`)
                 let offset = sign_extend(bits(w, 22, 16) as u32, 7);
                 // G bit 37 selects program memory with the DAG2 index (ADI `i5=pm(0x8,i9)`)
                 let ii = bits(w, 43, 41) as usize + Self::dag_bank(bits(w, 37, 37));
@@ -55,6 +56,7 @@ impl Core {
                 self.dm_write(addr, bits(w, 31, 0) as u32).map_err(bad)?;
                 if self.simd() {
                     // VERIFIED (census diff): an immediate store also fills the next word
+                    // (`census_regress::model_matches_the_simulator_on_every_census_regression_case`)
                     self.dm_write(addr.wrapping_add(1), bits(w, 31, 0) as u32)
                         .map_err(bad)?;
                 }
@@ -79,7 +81,7 @@ impl Core {
             Kind::T5a | Kind::T5b if d.cond_ok || self.simd() && d.cond_y => {
                 if bits(w, 43, 43) == 1 {
                     // `Rx <-> Sy` [, compute]: Rx bits 26..23, Sy bits 41..38 (EMPIRICAL, no test
-                    // covers this field; restore VERIFIED with a committed swap case in the census; from
+                    // covers this field; upgrade needs a committed swap case in the census; from
                     // ADI elfdump on 1,087 swaps, docs 5.34). In SIMD mode the swap is the same
                     // exchange (the PEy file is the S file).
                     let (s, r) = (bits(w, 41, 38) as usize, bits(w, 26, 23) as usize);
@@ -132,7 +134,7 @@ impl Core {
             Kind::T7a | Kind::T7b if d.cond_ok => {
                 // [IF cond] [compute,] [Id =] MODIFY(Is, M): G bit 38 selects DAG2, the
                 // destination is Is XOR bits 26..24 (stays in the bank), the modify always
-                // honours L/B (circular). EMPIRICAL (restore VERIFIED with a committed simulator case
+                // honours L/B (circular). EMPIRICAL (upgrade needs a committed simulator case
                 // whose two registers differ): ADI elfdump on 51 samples (docs 5.34).
                 let bank = Self::dag_bank(bits(w, 38, 38));
                 let src = bits(w, 32, 30) as usize + bank;
@@ -145,7 +147,8 @@ impl Core {
                 let ii = bits(w, 43, 41) as usize + Self::dag_bank(bits(w, 40, 40));
                 // DATA6 is a signed offset; the U bit (38) selects post-modify with update
                 // (`dm(i6,2)`: access at I, then I += DATA6) instead of the pre-modify offset
-                // `dm(2,i6)` (VERIFIED against ADI elfdump, 220 post and 1,576 pre samples, docs 5.34)
+                // `dm(2,i6)` (VERIFIED: ADI elfdump, 220 post and 1,576 pre samples, docs 5.34;
+                // `census_regress::model_matches_the_simulator_on_every_census_regression_case`)
                 let data = sign_extend(bits(w, 32, 27) as u32, 6);
                 let (addr, update) = if bits(w, 38, 38) == 1 {
                     (
@@ -190,7 +193,7 @@ impl Core {
 
     /// Type 18a: `BIT SET|CLR|TGL|TST|XOR sreg, <data32>`.
     ///
-    /// EMPIRICAL (ADSP-21571 simulator, `docs/research/sharc-fx-sim-diff.md`; restore VERIFIED by
+    /// EMPIRICAL (ADSP-21571 simulator, `docs/research/sharc-fx-sim-diff.md`; upgrade needs
     /// committing the probe output and replaying it): in SIMD mode SET,
     /// CLR and TGL also apply to the complement register, and TST and XOR give PEy's BTF the
     /// test of the complement (of `sreg` itself when it has none).

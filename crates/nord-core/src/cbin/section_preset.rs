@@ -8,6 +8,8 @@
 //! (`OrganPresetDecoded`, `PianoPresetDecoded`, `SynthPresetDecoded`) decode presets unchanged.
 //! Check: `ns4 preset-check <backup>` decodes and re-packs all 544 presets of the Factory
 //! Restore backup and compares the payload bytes (see the spec for the output).
+//! Checked by `tests::factory_headers_checksums_and_preset_blocks_are_as_documented` (factory
+//! bank).
 
 use super::backup::{Ns4BackupArchive, ProgramSoundRefs};
 use super::backup_presets::PresetSection;

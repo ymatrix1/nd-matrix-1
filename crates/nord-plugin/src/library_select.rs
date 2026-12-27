@@ -9,8 +9,11 @@
 use nih_plug::prelude::*;
 use std::sync::Arc;
 
-/// Banks, pages per bank and slots per page of the Program area (VERIFIED: the display labels
-/// `A:11`..`H:88`, `nord_gui::panel::bay_program::store`).
+/// Banks, pages per bank and slots per page of the Program area (VERIFIED: the `.ns4p` header
+/// locations of the Factory Restore, checked by
+/// `the_factory_restore_fills_banks_a_to_f_with_64_programs_each` in `nord-manager`;
+/// `tests::labels_follow_the_display_and_round_trip` pins `TOTAL` to `H:88`).
+/// EMPIRICAL: the display labels `A:11`..`H:88` (`nord_gui::panel::bay_program::store`).
 const BANKS: i32 = 8;
 const PER_BANK: i32 = 64;
 /// Program locations the parameter can address.

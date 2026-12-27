@@ -87,9 +87,10 @@ pub fn refresh_inputs(core: &mut Core) {
 }
 
 /// PNO core 1 ping-pong pointer `(word, ping, pong)`: the P0I ISR toggles it before every pass
-/// (`docs/research/pno-full-pass.md`). The word `DM(0xB0158)` is VERIFIED by `listing_checks`; the
+/// (`docs/research/pno-full-pass.md`). The word `DM(0xB0158)` is VERIFIED by
+/// `the_tone_images_hold_the_output_pointer_and_voice_record_words`; the
 /// two L1 alias addresses are EMPIRICAL (`sharc-pass` does the same; changing them fails no test;
-/// restore VERIFIED with a run test whose output depends on them).
+/// to upgrade: a run test whose output depends on them).
 pub const PNO_PING_PONG: (u32, u32, u32) = (0xB_0158, 0x28AC_01E0, 0x28AC_0000);
 
 /// Toggles the ping-pong pointer for pass `p` (even passes ping).

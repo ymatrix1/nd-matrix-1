@@ -7,6 +7,7 @@
 //! the ARM key-down adds `taper * 127 / 2^19` to a window 1 word and a quarter of it to the step
 //! `S`; its percussion item adds `percussion * 127 / 2^19` to window 2. Both are bit exact with
 //! the former captured values.
+//! Checks: `the_tables_give_the_captured_window_words`, `the_chord_words_equal_the_capture`.
 
 #[cfg(test)]
 use super::b3_key_taper;
@@ -16,6 +17,7 @@ use super::b3_perc_weights;
 /// Step of `S` per unit of window 1 weight.
 ///
 /// VERIFIED: exact in all 765 (key, footage) cells of the model 0 capture.
+/// Check of the step law through `G`: `the_chord_words_equal_the_capture`.
 const STEP_PER_WEIGHT: f32 = 0.25;
 
 /// Window word of the Bass model for one table byte.
@@ -83,6 +85,7 @@ impl KeyTables {
     /// Window 2 increment of the Bass model for `key`, 2nd or 3rd harmonic.
     ///
     /// VERIFIED: the same law over the percussion bytes, all 132 captured words bit exact.
+    /// Check: `the_tables_give_the_captured_window_words` (window 2 rows).
     #[cfg(test)]
     pub(in crate::organ) fn bass_percussion(&self, key: usize, third: bool) -> f32 {
         bass_word((self.percussion(key, third) / b3_perc_weights::UNIT) as u32)

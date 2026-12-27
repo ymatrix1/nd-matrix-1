@@ -56,7 +56,7 @@ use std::sync::OnceLock;
 
 /// Targets on which the native tier is proven, so [`available`] may be true there.
 ///
-/// VERIFIED for Windows x86_64: the whole `machine::sb::native` suite (module, executable memory,
+/// EMPIRICAL (one run on Windows x86_64, not reproducible from this repository's checks): the whole `machine::sb::native` suite (module, executable memory,
 /// C-ABI call, exits, `Send`, the tail-call spike) ran on a Windows 11 x86_64 host (cranelift
 /// 0.116.1). Ubuntu x86_64 and macOS (x86_64 and arm64) are ASSUMED to work (the same
 /// Cranelift code path) and stay out until the CI run of the same suite is green on them; the

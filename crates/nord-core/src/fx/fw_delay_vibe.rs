@@ -21,12 +21,20 @@ use super::{DelayFeedbackFx, LayerFxChain};
 /// Frame rate the piano unit words belong to.
 const UNIT_RATE: f32 = 43_402.344;
 /// Calls per second: one per 2 piano frames (and per 4 synth frames). VERIFIED (D197).
+///
+/// Check: `the_call_rate_is_one_call_per_block_of_the_boot_count`.
 const CALL_RATE: f32 = 0.5 * UNIT_RATE;
 /// LFO phase step per call of the two types, `c[-30]`. VERIFIED.
+///
+/// Check: `the_words_are_the_ones_of_the_boot_script_and_the_arm`.
 const STEP: [u32; 2] = [0x0009_C400, 0x0005_1400];
 /// Phase of the right channel against the left, `c[-28]`. VERIFIED.
+///
+/// Check: `the_words_are_the_ones_of_the_boot_script_and_the_arm`.
 const OFFSET: [u32; 2] = [0, 0x8000_0000];
 /// Gain of the squared phase ahead of the clip, `c[-22]`. VERIFIED.
+///
+/// Check: `the_words_are_the_ones_of_the_boot_script_and_the_arm`.
 const SHAPE: f32 = f32::from_bits(0x3FC9_006A);
 /// Sweep gain `c[-26]`, centre `c[-25]` and damping `c[-23]` of the sections with the frame rate
 /// they belong to (`c[-24]`, the damping slope, is 0).
@@ -47,6 +55,8 @@ const PIANO: Words = Words {
 };
 
 /// VERIFIED: the boot script of the synth unit (`STATIC[0]`), at twice the DSP frame rate.
+///
+/// Check: `the_words_are_the_ones_of_the_boot_script_and_the_arm`.
 const SYNTH: Words = Words {
     gain: f32::from_bits(0x3D03_E426),
     centre: f32::from_bits(0x3D24_3FE6),

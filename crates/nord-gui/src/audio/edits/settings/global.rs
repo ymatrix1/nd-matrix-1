@@ -4,7 +4,7 @@ use super::SettingsEdit;
 use nord_core::engine::{AuxVelocityCurve, Level3, Stage4Engine, TonewheelMode};
 
 /// Aux KB synth choice index (`---`, `A--`, `-B-`, `--C`, `AB-`, `A-C`, `-BC`, `ABC`) to the
-/// layer bitmask (bit 0 = A). VERIFIED against the labels in `menus/aux_kb.rs` (the choice order
+/// layer bitmask (bit 0 = A). EMPIRICAL against the labels in `menus/aux_kb.rs` (the choice order
 /// is not a plain bitmask), checked by `aux_synth_choices_map_to_their_layers`.
 const SYNTH_MASK: [u8; 8] = [0, 0b001, 0b010, 0b100, 0b011, 0b101, 0b110, 0b111];
 

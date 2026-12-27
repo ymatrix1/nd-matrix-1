@@ -79,3 +79,25 @@ Local inputs needed for the SY tests: `SY/core1_sram.bin` and `SMP/core1_sram.bi
 A tag can therefore pass the gate and be false. The gate stops a new tag with no check at all and a check that disappears.
 
 Not counted as a check: a research note, a `.rs` file name without a test name, a `cargo` or `ns4` command, a script name without `tools/`. Most baseline lines cite one of the first two.
+
+## 7. Baseline entries outside `nord-core` and `nord-sharc` (2026-12-27)
+
+184 baseline lines in `nord-arm`, `nord-lle`, `nord-gui`, `nord-manager`, `nord-panel`, `nord-plugin` and `nord-tools`, run with the v1.66 images and factory bank. Tests and wording for `nord-lle` and `nord-arm` build on PRs 1734 and 1755.
+
+| Outcome | Lines |
+|---|---|
+| Names an existing check | 71 |
+| Names a new or strengthened test | 72 |
+| Retagged `EMPIRICAL` or `ASSUMED` | 38 |
+| Comment only pointed at another tag or was a legend (reworded) | 3 |
+| Tagged value wrong | 0 |
+
+False statements next to correct values, now corrected: the DAC clip code address (`lle/block.rs`), the FX unit post size for types 6 to 9 (`fx_install_at.rs`, [lle-fx-stage-install](lle-fx-stage-install.md)), the SMP read example (`flash_service.rs`, [ffs-mount](ffs-mount.md)) and the Output menu title range (`nord-panel`).
+
+The gate does not scan `tools/`. [verified-mentions-tools.csv](data/verified-mentions-tools.csv) lists the files there that mention `VERIFIED` (a text search, so it includes prose and the gate's own code); none of them were audited here.
+
+Limits:
+
+- The image tests return early without local images, so CI does not run their comparisons.
+- Mutation checks were not repeated for every line; some ported tests rest on the mutation column of PR 1734.
+- A retag to `EMPIRICAL` or `ASSUMED` means no check was found here, not that the value is wrong.

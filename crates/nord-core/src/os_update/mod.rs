@@ -12,10 +12,12 @@
 //!
 //! Container header (big endian, `docs/research/ns4-firmware-teardown.md`): `0x20`, image 0 size,
 //! image 1 start (`0x20 + image 0 size`), image 1 size; the container is `0x20 + size0 + size1`
-//! bytes. VERIFIED (2026-11-17, real v1.66 files, numbers in `docs/research/os-update-input.md`):
+//! bytes. VERIFIED (`.exe` of v1.66; `dsp_image::test_matrix` checks the container fingerprint)
+//! and EMPIRICAL (`.dmg`, one run of 2026-11-17, `docs/research/os-update-input.md`):
 //! the container read from the `.exe` (RCDATA 101 at file offset `0x79CB30`) and from the `.dmg`
 //! (offset `0x1CC1000` of the decoded image) is byte-identical to the unpacked `fw_v1.66.bin`,
 //! 4,037,080 B. The USB driver installer (RCDATA 105) has no such header, so the scan skips it.
+//! Checked by `tests::matrix_checks_every_configured_update_file` (`.exe` input).
 
 mod dmg;
 mod zip;

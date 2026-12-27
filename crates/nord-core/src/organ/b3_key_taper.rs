@@ -33,6 +33,7 @@ pub(super) const UNIT: f32 = 127.0 / 524_288.0;
 ///
 /// VERIFIED: located in both images, content identical (fingerprint below); v1.66 holds a literal
 /// pointer to it at `0xC00227A8`.
+/// Check: `the_arm_tables_are_found_in_both_os_versions`.
 const OFFSETS: [usize; 2] = [0x28_09DC, 0x28_0D44];
 /// FNV-1a 64 of the block (a check value, not firmware content).
 const TABLE_FNV: u64 = 0x99f0_e638_465a_178c;
@@ -152,6 +153,18 @@ mod tests {
         assert_eq!(t.weight(60, 4), 100.0 * UNIT);
         assert_eq!(t.weight(500, 0), 7.0 * UNIT);
         assert_eq!(t.weight(-3, 0), 0.0);
+    }
+
+    /// The pointer the ARM holds to the table (`0xC00227A8`, v1.66). Needs the OS update file.
+    #[test]
+    fn the_arm_holds_a_pointer_to_the_table() {
+        let Some(code) = crate::organ::b3_bass_fw::real_bank0() else {
+            return;
+        };
+        let word = |at: usize| u32::from_le_bytes(code[at..at + 4].try_into().unwrap());
+        let at = 0xC000_0000 + OFFSETS[0] as u32;
+        // v1.68 holds the same pointer 0x70 bytes later, to its own offset
+        assert!(word(0x2_27A8) == at || word(0x2_2818) == 0xC000_0000 + OFFSETS[1] as u32);
     }
 
     #[test]

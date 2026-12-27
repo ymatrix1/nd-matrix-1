@@ -10,15 +10,21 @@ and runs the order sequences; `--as-is` keeps the program's layers and holds 30 
     uv run --with unicorn python tools/arm_voice_pool.py $C/bank0_CODE.bin $C/bank0_SRAM.bin \
         --eeprom target/oled/eeprom.bin --program "target/programs/Program/Bank A/Smooth Lead.ns4p"
 
+The default run also compares the number of voices the held sequence takes with
+`SYNTH_POOL_VOICES` of `synth/voice_pool.rs` and exits 1 when they differ.
+
 Needs `unicorn` and the unpacked v1.66 images; nothing vendor-derived is written.
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 
 import arm_voice_mode as vm
+
+RUST_POOL = Path(__file__).resolve().parents[1] / "crates/nord-core/src/synth/voice_pool.rs"
 
 
 def _on(note: int) -> tuple:
@@ -70,6 +76,16 @@ def format_events(result) -> str:
         text = " ".join(f"{dsp}.{word.text()}" for dsp, word in words)
         out.append(f"{event[0]}{event[1]}[{text}]")
     return "  ".join(out)
+
+
+def voices_taken(result) -> int:
+    """How many different `(dsp, voice)` pairs the key words of `result` name."""
+    return len({(dsp, word.voice) for _, words in result for dsp, word in words})
+
+
+def rust_pool_size(source: str) -> int:
+    """`SYNTH_POOL_VOICES` of the Rust source."""
+    return int(re.search(r"const SYNTH_POOL_VOICES: usize = (\d+);", source).group(1))
 
 
 def play(session, rig, sequence, ticks: int = 4):  # pragma: no cover - firmware
@@ -127,9 +143,16 @@ def main(argv: list[str] | None = None) -> int:
 
         program = pc.hs.set_kb_hold(program, True)
     session, rig = vm.boot(ns.image, ns.sram, ns.eeprom.read_bytes(), program)  # pragma: no cover
+    status = 0  # pragma: no cover
     for name, sequence in sequences(ns).items():  # pragma: no cover
-        print(f"{name}: {format_events(play(session, rig, sequence))}", flush=True)
-    return 0  # pragma: no cover
+        result = play(session, rig, sequence)
+        print(f"{name}: {format_events(result)}", flush=True)
+        if name == "held":
+            want = rust_pool_size(RUST_POOL.read_text(encoding="utf-8"))
+            taken = voices_taken(result)
+            print(f"held: {taken} voices, SYNTH_POOL_VOICES {want}", flush=True)
+            status = int(taken != want)
+    return status  # pragma: no cover
 
 
 if __name__ == "__main__":

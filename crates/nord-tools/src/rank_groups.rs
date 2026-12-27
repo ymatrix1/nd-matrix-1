@@ -96,7 +96,11 @@ pub const SUBGROUPS: [(&str, Revert); 7] = [
     // LP24 / HP24 port (D188, default since D325): the all-firmware reference carries it, so a
     // flip against a `--legacy-lp24` (or older) baseline switches the firmware stage on for the
     // two filters.
-    ("fx_amp_lp24", |o, d| o.fx.lp24 = d.fx.lp24),
+    // Its synth unit rate (D1761) travels with it.
+    ("fx_amp_lp24", |o, d| {
+        o.fx.lp24 = d.fx.lp24;
+        o.fx.lp24_unit_rate = d.fx.lp24_unit_rate;
+    }),
     // The clean drive (default since D1208): a change only against a `--legacy-clean-drive`
     // (or older) baseline, like `fx_amp_lp24`.
     ("fx_clean_drive", |o, d| o.fx.clean_drive = d.fx.clean_drive),
@@ -127,6 +131,7 @@ pub fn firmware_options() -> FirmwareOptions {
     o.fx.mod1_unit_calls = true;
     // The firmware LP24 / HP24 pair (D188).
     o.fx.lp24 = true;
+    o.fx.lp24_unit_rate = true;
     o
 }
 
@@ -242,6 +247,7 @@ mod tests {
         o.fx.compressor_row = true;
         o.fx.mod1_unit_calls = true;
         o.fx.lp24 = true;
+        o.fx.lp24_unit_rate = true;
         o.fx.mod_fx_laws = true;
         o.fx.clean_drive = true;
         o.fx.mod_call_rate = true; // shared by Mod 1 and Mod 2, like `mod_fx_laws`
@@ -325,6 +331,7 @@ mod tests {
                 f.fx.compressor_row = false;
                 f.fx.mod1_unit_calls = false;
                 f.fx.lp24 = false;
+                f.fx.lp24_unit_rate = false;
                 f.fx.mod_fx_laws = false;
                 f.fx.clean_drive = false;
                 f.fx.mod_call_rate = false;
@@ -349,6 +356,7 @@ mod tests {
             FirmwareFx {
                 compressor_row: false,
                 lp24: false, // a subgroup too (D188, D325): the flip from `pre()` leaves it off
+                lp24_unit_rate: false, // with `lp24` (D1761)
                 mod_fx_laws: false, // a subgroup too (D380): the flip from `pre()` leaves it off
                 clean_drive: false, // a subgroup too (D1208)
                 mod_call_rate: false, // a refinement shared by Mod 1 and Mod 2 (D1314)
@@ -476,6 +484,7 @@ mod tests {
         assert_eq!(
             nord_core::fx::FirmwareFx {
                 lp24: false,
+                lp24_unit_rate: false,
                 ..o.fx
             },
             base.fx

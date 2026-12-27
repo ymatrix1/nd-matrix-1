@@ -49,7 +49,7 @@ pub const CODE_CAP: usize = 32 << 20;
 
 /// The value the probe function returns and stores in `ctl.exit`.
 ///
-/// VERIFIED: arbitrary tag below `i32::MAX`, returned and stored in `ctl.exit`, both compared by
+/// ASSUMED (arbitrary value): arbitrary tag below `i32::MAX`, returned and stored in `ctl.exit`, both compared by
 /// `probe_once` and `the_probe_is_deterministic_and_its_tag_fits_an_i32_constant`.
 const PROBE_TAG: u32 = 0x2A5A_5A2A;
 

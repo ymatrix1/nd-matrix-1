@@ -32,6 +32,7 @@ fn fine_table() -> &'static [u32; 257] {
     static T: OnceLock<[u32; 257]> = OnceLock::new();
     T.get_or_init(|| {
         // VERIFIED: bank0_CODE@0x2FA340 equals floor(2^23 * 2^(i/3072)) for all 257 entries.
+        // Checked by `tests::the_table_is_the_arm_table_word_for_word`.
         let mut t = [0u32; 257];
         for (i, v) in t.iter_mut().enumerate() {
             *v = (8_388_608.0_f64 * (i as f64 / 3072.0).exp2()).floor() as u32;
@@ -87,6 +88,7 @@ pub fn pitch_word(x: i32) -> f32 {
 ///
 /// VERIFIED: the law (`pitch_word`, golden vectors). ASSUMED: that the sample root key enters as
 /// a plain key offset; the ARM fields that carry the root and the sample rate are not decoded.
+/// Checked by `tools/arm_sy_pitch_law.py`.
 pub fn key_ratio(key: i32, root_key: i32) -> f64 {
     let at = |k: i32| f64::from(pitch_word(pitch_q16(k, 0, 0, 0, 0)));
     at(key - root_key + 60) / at(60)
@@ -96,6 +98,7 @@ pub fn key_ratio(key: i32, root_key: i32) -> f64 {
 ///
 /// VERIFIED: `43402.34375 = 44,444,000 / 1024` (ARM literal `0x47298A58`, see `organ/lane_mix.rs`);
 /// as the reference of `zone_tune_q8` it reproduces 9 of 9 captured `[zone + 0x10]` values.
+/// Checked by `tests::root_key_plays_at_the_native_rate_within_the_tune_truncation`.
 pub const SY_FRAME_RATE_HZ: f64 = 43_402.343_75;
 
 /// Pair-block pitch word the DSP treats as unity (`0x3D4CCCCD` = 0.05, the value the ARM boot
@@ -103,6 +106,8 @@ pub const SY_FRAME_RATE_HZ: f64 = 43_402.343_75;
 ///
 /// VERIFIED: boot log `target/bulk/boot_log.jsonl` (all 56 voices), and the step join of
 /// `dsp_step` on the SY oracle (8 `(e, word)` points).
+/// Checked by `tests::dsp_step_matches_the_oracle_points`,
+/// `tests::step_join_matches_the_oracle_for_the_nine_notes`.
 pub const UNITY_WORD: f32 = 0.05;
 
 /// Per-zone tune `[zone + 0x10]` (Q8 semitones) of a sample stroke of native rate `rate_hz`:
@@ -120,6 +125,7 @@ pub fn zone_tune_q8(rate_hz: f64) -> i32 {
 /// not enter this word (mode 0), only the zone choice does.
 ///
 /// VERIFIED: bit-identical to the captured word for 8 of 8 notes of `Carina Accordion 1`.
+/// Checked by `tests::zone_word_matches_the_captured_pitch_words`.
 pub fn zone_word(root_key: i32, rate_hz: f64) -> f32 {
     pitch_word(pitch_q16(root_key, 0, 0, 0, zone_tune_q8(rate_hz)))
 }
@@ -131,6 +137,8 @@ pub fn zone_word(root_key: i32, rate_hz: f64) -> f32 {
 /// VERIFIED: 8 `(e, word)` points on the SY oracle agree within 5e-5 relative (the DSP divides
 /// with `recips` plus Newton steps). `e` is written by the SY's serial receive DMA from the voice
 /// cores (`docs/research/sy-pitch-sport3.md`).
+/// Checked by `tests::dsp_step_matches_the_oracle_points`,
+/// `tests::step_join_matches_the_oracle_for_the_nine_notes`.
 pub fn dsp_step(table_ratio: f64, word: f32) -> f64 {
     table_ratio * f64::from(UNITY_WORD) / f64::from(word)
 }
@@ -276,5 +284,34 @@ mod tests {
         assert_eq!(pitch_q16(60, 2, 0, 0, 0), 2 << 16);
         assert_eq!(pitch_q16(60, 0, 100, 0, 0), -(1 << 16));
         assert_eq!(pitch_q16(60, 0, 0, 4, 1), -256 - 4);
+    }
+
+    /// Both tables against the OS update file (`NS4_WAVE_TABLES`; skips without it): all 256
+    /// mantissa words at `0x2FA744` and the 257 fine words at `0x2FA340` (v1.68: `+0x3A0`).
+    #[test]
+    fn the_tables_are_the_firmware_words() {
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            eprintln!("NS4_WAVE_TABLES unset: skipping a test that needs the OS update file");
+            return;
+        };
+        let code = crate::dsp_image::bank0_code(std::path::Path::new(path.trim())).unwrap();
+        let word = |at: usize| u32::from_le_bytes(code[at..at + 4].try_into().unwrap()) as u64;
+        let fine = fine_table();
+        let same = |shift: usize| {
+            (0..256).all(|i| word(0x2F_A744 + shift + 4 * i) == MANTISSA[i % 12] as u64)
+                && (0..257).all(|i| word(0x2F_A340 + shift + 4 * i) == fine[i] as u64)
+        };
+        assert!(same(0) || same(0x3A0), "table mismatch");
+    }
+
+    /// The 257 words at `0xC02FA340`. Skips without the v1.66 update file.
+    #[test]
+    fn the_table_is_the_arm_table_word_for_word() {
+        use crate::dsp_image::test_matrix::{arm_word, with_v166_code};
+        with_v166_code(|code| {
+            for (i, &ours) in fine_table().iter().enumerate() {
+                assert_eq!(arm_word(code, 0xC02F_A340 + 4 * i as u32), ours, "i {i}");
+            }
+        });
     }
 }

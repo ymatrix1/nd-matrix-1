@@ -22,6 +22,7 @@ pub mod overlays;
 pub mod persist;
 pub mod preset_undo;
 mod program_mirror;
+mod program_store;
 pub mod shared_prefs;
 pub mod shortcuts;
 pub mod state;
@@ -362,7 +363,7 @@ pub fn render_modern_ui(
 
     // 5. In-Window Overlays
     overlays::render_preset_browser(ctx, state, modern, audio, library);
-    overlays::render_save_modal(ctx, state, modern);
+    overlays::render_save_modal(ctx, state, modern, audio, library);
     overlays::render_settings_drawer(
         ctx,
         modern,

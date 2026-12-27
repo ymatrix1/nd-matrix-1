@@ -30,6 +30,14 @@ def core_byte(setting: int) -> int:
     return setting + 1
 
 
+def parse_velocities(text: str) -> tuple[int, ...]:
+    """`1,40,127` as MIDI note-on velocities."""
+    values = tuple(int(v) for v in text.split(","))
+    if any(not 1 <= v <= 127 for v in values):
+        raise ValueError(f"velocities are 1..127, not {text}")
+    return values
+
+
 def q23(word: int) -> int:
     """The Q23 level of a float word."""
     return round(struct.unpack("<f", struct.pack("<I", word & 0xFFFFFFFF))[0] * (1 << 23))
@@ -48,6 +56,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     ap.add_argument("--ns4b", type=Path, required=True)
     ap.add_argument("--npno", required=True)
     ap.add_argument("--note", type=int, default=60)
+    ap.add_argument("--velocities", type=parse_velocities, default=VELOCITIES)
     ns = ap.parse_args(argv)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import arm_keydown as kd
@@ -64,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     pl.install_dsp_ready(emu)
     rig.tick(2)
     blob = ast.snapshot(emu)
-    for velocity in VELOCITIES:
+    for velocity in ns.velocities:
         on_row, off_row = [], []
         for setting in range(4):
             ast.restore(emu, blob)

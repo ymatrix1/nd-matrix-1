@@ -44,9 +44,8 @@ impl Stage4Engine {
 
 impl crate::render_opts::FirmwareOptions {
     /// Sets the file backed organ tables that are on by default with a readable OS update file
-    /// (the wheel law, the key taper, the percussion key weights and the `Pipe2` wave) where the
-    /// options leave them
-    /// unset, as `from_args` does. For presets built from [`Self::firmware_all`], which
+    /// (the wheel law, the key taper, the percussion key weights, the `Pipe2` wave and the B3
+    /// scanner sections) where the options leave them unset, as `from_args` does. For presets built from [`Self::firmware_all`], which
     /// `apply_exact` would otherwise turn off. Setup-time call: it reads the file.
     pub fn with_default_organ_tables(self) -> Self {
         self.with_organ_tables_of(std::env::var("NS4_WAVE_TABLES").ok().as_deref())
@@ -73,6 +72,9 @@ impl crate::render_opts::FirmwareOptions {
             matches!(crate::synth::load_start_phases(env), Ok(Some(_)))
         })
         .is_some();
+        self.b3_scanner_only = self
+            .b3_scanner_only
+            .or_else(|| on(crate::organ::b3_bass_firmware_status_of));
         self
     }
 }
@@ -446,5 +448,34 @@ mod tests {
         apply_b3_percussion_weights(&mut e, Some(false));
         assert!(!e.organ_a.b3_percussion_weights_loaded());
         assert!(!e.organ_b.b3_percussion_weights_loaded());
+    }
+    /// D1827: unset options take the scanner sections only with a readable file, never under
+    /// `--legacy-all`, and an explicit `off` wins.
+    #[test]
+    fn the_scanner_sections_default_follows_the_update_file_and_keeps_the_opt_outs() {
+        let parse = |a: &[&str], env: Option<&str>| {
+            FirmwareOptions::from_args_with_env(&args(a), env).unwrap()
+        };
+        assert_eq!(parse(&[], None).b3_scanner_only, None);
+        let Ok(file) = std::env::var("NS4_WAVE_TABLES") else {
+            return;
+        };
+        let env = Some(file.as_str());
+        assert_eq!(parse(&[], env).b3_scanner_only, Some(true));
+        assert_eq!(parse(&["--legacy-all"], env).b3_scanner_only, None);
+        let off = parse(&["--b3-scanner-only", "off"], env);
+        assert_eq!(off.b3_scanner_only, Some(false));
+        assert_eq!(
+            FirmwareOptions::default()
+                .with_organ_tables_of(env)
+                .b3_scanner_only,
+            Some(true)
+        );
+        let mut e = Stage4Engine::new(48_000.0);
+        e.reserve_audio_stages();
+        parse(&[], env).apply_exact(&mut e);
+        assert!(e.organ_a.b3_scanner_only_on() && e.organ_b.b3_scanner_only_on());
+        off.apply_exact(&mut e);
+        assert!(!e.organ_a.b3_scanner_only_on());
     }
 }

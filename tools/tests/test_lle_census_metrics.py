@@ -126,3 +126,11 @@ def test_the_delay_limit_is_lifted_only_where_the_pru_path_ran() -> None:
 def test_a_mixed_program_with_its_piano_is_flagged_as_the_gate_stand_in() -> None:
     row = {"engines": ["piano", "synth"], "mixed_piano": True}
     assert cm.flags_of(row) == "smp_gates_stand_in"
+
+
+def test_the_rotary_limit_is_lifted_only_where_the_loop_ran() -> None:
+    piano = {"engines": ["piano"], "oracle_limits": ["piano_to_rotary"]}
+    assert cm.flags_of(piano, "NS4_LLE_TO_ROTARY=1") == ""
+    assert cm.flags_of(piano) == "piano_to_rotary"
+    post_stage = piano | {"mixed_piano": True}
+    assert "piano_to_rotary" in cm.flags_of(post_stage, "NS4_LLE_TO_ROTARY=1")

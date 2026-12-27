@@ -5,6 +5,8 @@
 //! VERIFIED: `docs/research/sharc-fixed/fixed2_measured.csv`, produced by `gen_fixed_probe2.py`
 //! (builds `or`, `fix0`/`fix1`, `mrb`, `srcu`) on the CCES 2.12.1 simulator; every row is
 //! executed as the assembled compute word like in `fixed_measured.rs`.
+//!
+//! Check: `model_matches_every_measured_row_of_the_second_probe_set`.
 use super::fixed_measured::{hex, mr_value, ASTAT_MASK, STKY_MASK};
 use super::Core;
 

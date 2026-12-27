@@ -1,6 +1,9 @@
 //! A file laid out as SY flash blocks, looked up by the firmware's own directory lookup
 //! `0xC0096264` with no library hooks (`docs/research/sy-pitch-ffs-route.md`, ninth hunt of the SY
 //! pitch entry). Needs the local images (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 mod sy_flash_common;
 
@@ -59,6 +62,11 @@ fn live_blocks_without_a_file_header_are_re_classed_and_the_lookup_misses() {
         assert_eq!(m.read32(rec) & 0xFFFF, b, "record index");
         assert_eq!(m.read32(rec + 4) & 0xFFFF, 0, "class field of block {b}");
     }
+    assert_eq!(
+        m.read32(at(&m, RETIRE)) >> 16,
+        0xE92D,
+        "a function entry (`push`)"
+    );
     let calls = m
         .call_captures
         .get(&at(&m, RETIRE))

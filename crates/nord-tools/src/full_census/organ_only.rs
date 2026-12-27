@@ -5,7 +5,7 @@ use nord_core::cbin::{CbinFile, ProgramDecoded};
 use serde_json::{json, Value};
 
 /// Synth bit of `section_enable_i` / `_ii` (piano is `0b010`, organ `0b100`).
-/// VERIFIED: `nord_core::engine::routing::default_layer_a`, checked by
+/// ASSUMED: `nord_core::engine::routing::default_layer_a`, checked by
 /// `the_copy_sounds_the_organ_alone`.
 const SYNTH_SECTION: u8 = 0b001;
 

@@ -15,7 +15,7 @@ use std::sync::OnceLock;
 /// Aux KB synth choice index (`---`, `A--`, `-B-`, `--C`, `AB-`, `A-C`, `-BC`, `ABC`, manual p.58)
 /// to the host layer bitmask (bit 0 = A, 1 = B, 2 = C).
 ///
-/// VERIFIED: equals the table the engine edit uses (`audio/edits/settings/global.rs`), checked
+/// EMPIRICAL: equals the table the engine edit uses (`audio/edits/settings/global.rs`), checked
 /// by `map_settings::tests::aux_synth_mask_matches_the_engine_edit`.
 pub const AUX_SYNTH_MASK: [u8; 8] = [0, 0b001, 0b010, 0b100, 0b011, 0b101, 0b110, 0b111];
 
@@ -133,6 +133,7 @@ pub const ROWS: &[Row] = &[
     l("output.5.synth_b_bus", "outx_bus", 6),
     l("output.5.synth_c_out", "outx_global", 7),
     l("output.5.synth_c_bus", "outx_bus", 7),
+    d("pedal.1.ctrl_type", "pedx_ctrl_type"),
     d("pedal.1.ctrl_func", "ped_ctrl_func"),
     d("pedal.1.ctrl_gain", "ped_ctrl_gain"),
     d("pedal.2.swell_func", "ped_swell_func"),

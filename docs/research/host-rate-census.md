@@ -122,3 +122,14 @@ What is left:
 
 - ScissorSplit Whl at 44.1 kHz (-3.03 dB): the filter is wide open and the resonance peak of the 48 kHz render (about 23 kHz) lies above the 44.1 kHz Nyquist. Part of the difference is also below 20 kHz (solo layer A: 3.8 dB), because the lower ceiling changes the shape of the open filter.
 - 96 kHz programs outside the tolerance but under 3 dB and 500 Hz: mostly centroid, with the `air` band up by 2 to 5 dB.
+
+## 7. The open Ladder24 at 44.1 kHz (D1731, opt-in, 2026-12-26)
+
+The 165 programs with a synth part, velocity 100, `fw_parity_sweep --variants none --rates 44100`, before and after. 48 kHz base metrics are identical. Data: [synth-ladder-44k1-w18.csv](data/synth-ladder-44k1-w18.csv).
+
+| | Over (>3 dB or >500 Hz) | Flagged (>1 dB or >250 Hz) | Outside 0.5 dB or 100 Hz |
+|---|---|---|---|
+| Before | 1 | 1 | 2 |
+| After | 0 | 1 | 2 |
+
+ScissorSplit Whl: level -3.00 to -1.20 dB, worst band 2.37 to 0.68 dB, centroid +128 to +32 Hz. 8 programs change. "After" is with `--synth-ladder-oversample`; without it all 165 give the "before" numbers, which stay the default (the response steps at the threshold, D1731). 96 kHz does not take the new path, so section 6 stands there.

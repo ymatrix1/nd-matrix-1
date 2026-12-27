@@ -31,6 +31,9 @@ impl DelayUnit {
 
     /// VERIFIED: the damping pole `a` (`c[1]`, with `b0 = b1 = (1 - a) / 2`) the ARM writes per
     /// unit; at [`Self::frame_rate_hz`] 4.92, 4.92 and 10.85 kHz.
+    ///
+    /// Check: `the_poles_are_the_words_the_arm_writes`,
+    /// `the_pru_time_pole_is_the_step_the_arm_writes`.
     const fn damping_pole(self) -> f32 {
         match self {
             Self::Synth => f32::from_bits(0x3F31_E8F4),
@@ -42,6 +45,9 @@ impl DelayUnit {
 
 /// VERIFIED: `0x3E99999A` (0.3) and `0x406429FB`, the input and output scales of the shaper in
 /// routine `0x1206B0`; `c[-0xC]`, the input clip bound of the delay context.
+///
+/// Check: `the_shaper_matches_the_routine_port_with_the_same_table`,
+/// `the_law_saturates_the_positive_side_first`.
 const INPUT_SCALE: f32 = f32::from_bits(0x3E99_999A);
 const OUTPUT_SCALE: f32 = f32::from_bits(0x4064_29FB);
 const BOUND: f32 = 0.99993;
@@ -54,6 +60,8 @@ const LAW: [f32; 8] = [
 
 /// VERIFIED: the per-frame pole of the delay time (`c[0x19]`, `0x3F7FEBDF`), written by the ARM
 /// for the organ unit, so per organ frame: a time constant of 75 ms.
+///
+/// Check: `the_poles_are_the_words_the_arm_writes`, `the_pru_time_pole_is_the_step_the_arm_writes`.
 const TIME_POLE: f32 = f32::from_bits(0x3F7F_EBDF);
 /// VERIFIED: the piano and synth units get their time from the PRU0 program, which moves the read
 /// position by a one pole filter of `8190 / 8192` once a DSP frame: a time constant of 94 ms

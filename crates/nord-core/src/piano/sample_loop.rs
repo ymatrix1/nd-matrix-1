@@ -11,11 +11,15 @@
 //! The engine envelope takes both: the hold rate `F+7` of the note-on from the strike on
 //! ([`hold_factor`], `docs/research/piano-hold-decay.md`) and `F+6` in the loop, so the level at
 //! loop entry is the SMP's (EMPIRICAL: envelope within 1.0 dB of the LLE over 9.5 s).
+//! Checked by `tests::wrap_equals_the_oracle_edge_case`, `tests::rate_word_matches_the_oracle`,
+//! `tests::key_up_record_equals_the_oracle_trajectory`.
 
 use crate::organ::FIRMWARE_FRAME_RATE_HZ;
 
 /// One slew update per second interrupt (VERIFIED: `slew_voice::key_up_decay_tau_s`, oracle
 /// trajectory of the key-up record, max error 1 LSB).
+/// Checked by `tests::wrap_equals_the_oracle_edge_case`, `tests::rate_word_matches_the_oracle`,
+/// `tests::key_up_record_equals_the_oracle_trajectory`.
 const UPDATES_PER_SECOND: f64 = FIRMWARE_FRAME_RATE_HZ / 2.0;
 const TWO_POW_24: f32 = 16_777_216.0;
 
@@ -30,6 +34,8 @@ pub fn wrap(pos: f64, loop_start: usize, loop_end: usize) -> f64 {
 }
 
 /// `true` once the counter is inside the loop region (`counter > F-8 - F-7`, VERIFIED).
+/// Checked by `tests::wrap_equals_the_oracle_edge_case`, `tests::rate_word_matches_the_oracle`,
+/// `tests::key_up_record_equals_the_oracle_trajectory`.
 #[inline]
 pub fn in_loop(pos: f64, loop_start: usize) -> bool {
     pos > loop_start as f64

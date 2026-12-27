@@ -7,6 +7,8 @@
 //!
 //! VERIFIED: `tests` compare every memory word and both output pairs with the generated port;
 //! the oracle checks are `tests_fw_rvbm_golden.rs`.
+//!
+//! Check: `e40_port_reproduces_the_oracle_fingerprints`.
 
 use crate::fx::fw_ext40::Fp;
 use crate::fx::fw_leslie_core::{dag_next, dag_next_signed, Core, V};

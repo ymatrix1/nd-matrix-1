@@ -19,6 +19,9 @@ use super::fw_sync::sync_ratio;
 pub const PINK_ROWS: usize = 10;
 /// VERIFIED (listing `0x2441CE`, `0x244546`, `0x2444EC`; oracle 320 of 320): pink scale 0.2,
 /// low-pass coefficient 0.0005 and gain 64.
+/// Checked by `sub_noise_and_saw_constants_are_the_image_words`,
+/// `tests::pink_sequence_matches_the_python_model` and
+/// `tests::lowpass_sequence_matches_the_python_model`.
 const PINK_SCALE: f32 = f32::from_bits(0x3E4C_CCCD);
 const LP_COEF: f32 = f32::from_bits(0x3A03_126F);
 const LP_GAIN: f32 = 64.0;

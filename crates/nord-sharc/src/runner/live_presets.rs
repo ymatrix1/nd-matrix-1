@@ -59,14 +59,16 @@ pub fn pno_preset() -> Preset {
 }
 
 /// The organ-program start-up, shared with `sharc-sys` (its defaults are built from this value, so
-/// the two cannot drift). VERIFIED (`listing_checks`, `every_preset_boots_...`): entry `0x125C88`,
-/// poll loop `0x125DDF`, mailbox `0xB00E2`,
-/// boot 100,000 instructions, gate `0x282C0380 = 1`. EMPIRICAL (recorded runs, restore VERIFIED with a
-/// test that repeats them): the gate `0x3108D008 = 5` (removing it fails no test) and the 16,575
-/// idle passes (`org-system-run.md`, `synth-e2e-oracle-vs-native.md`). EMPIRICAL: PNO core 2
-/// has the same loader entry `0x125C88` and idles every pass under it (`pno-jit-arm-profile.md`
-/// s5, `arm-dsp-live-link-synth.md`: 2,441 of 2,441 passes); that it is the same program is
-/// inferred from the entry and the block sizes (`dsp-image-hunt.md` s5.17).
+/// the two cannot drift). VERIFIED: entry `0x125C88`
+/// (`every_reset_vector_jumps_to_the_preset_entry`), poll loop `0x125DDF` and mailbox `0xB00E2`
+/// (`every_poll_loop_reads_its_mailbox_and_jumps_back`), gate `0x282C0380 = 1` (removing it fails
+/// `every_preset_boots_its_real_image_and_finishes_its_passes`). ASSUMED: the boot length of
+/// 100,000 instructions (5,000 passes the same test). EMPIRICAL (recorded runs, to upgrade: a test
+/// that repeats them): the gate `0x3108D008 = 5` (removing it fails no test) and the 16,575 idle
+/// passes (`org-system-run.md`, `synth-e2e-oracle-vs-native.md`). EMPIRICAL: PNO core 2 has the
+/// same loader entry `0x125C88` and idles every pass under it (`pno-jit-arm-profile.md` s5,
+/// `arm-dsp-live-link-synth.md`: 2,441 of 2,441 passes); that it is the same program is inferred
+/// from the entry and the block sizes (`dsp-image-hunt.md` s5.17).
 pub fn org_preset() -> Preset {
     Preset {
         entry: 0x12_5C88,
@@ -120,9 +122,10 @@ pub fn org1_preset() -> Preset {
 
 /// The SY1SY2 start-up of the `sharc-ref` scenarios (`sy_isr_refill.scn`): `warmup 0x1c0b2d
 /// 100000 flag12=1`. VERIFIED: the image boots and finishes its passes under it
-/// (`every_preset_boots_...`, reset vector in `listing_checks`). EMPIRICAL: 400 audio interrupts
-/// (`sy-smp-audio.md` s2, recorded run; restore VERIFIED with a test that runs them); it has no
-/// poll loop, so `idle_pc` and `trigger` are unused.
+/// (`every_preset_boots_its_real_image_and_finishes_its_passes`, entry in
+/// `every_reset_vector_jumps_to_the_preset_entry`). EMPIRICAL: 400 audio interrupts
+/// (`sy-smp-audio.md` s2, recorded run; to upgrade: a test that runs them); it has no poll loop, so
+/// `idle_pc` and `trigger` are unused.
 pub fn sy_preset() -> Preset {
     Preset {
         entry: 0x1C_0B2D,
@@ -140,11 +143,11 @@ pub fn sy_preset() -> Preset {
 }
 
 /// The SMP start-up of the `smp_voice_ref` scenarios (`warmup 0x1c11e0 100000 flag12=1`,
-/// `poke 0x5201 0x40`, `fifo 0x92196`), VERIFIED by `every_preset_boots_...` (entry and status
-/// word). EMPIRICAL:
-/// agreement with the oracle runs of `smp-voice.md` s5 (restore VERIFIED with a test that repeats
-/// them).
-/// ASSUMED: the ARM-driven image needs nothing more than the scenarios gave it.
+/// `poke 0x5201 0x40`, `fifo 0x92196`). VERIFIED: entry
+/// (`every_reset_vector_jumps_to_the_preset_entry`) and status word (a zero fails
+/// `every_preset_boots_its_real_image_and_finishes_its_passes`). EMPIRICAL: agreement with the
+/// oracle runs of `smp-voice.md` s5 (to upgrade: a test that repeats them). ASSUMED: the ARM-driven
+/// image needs nothing more than the scenarios gave it.
 pub fn smp_preset() -> Preset {
     Preset {
         entry: super::live_smp::ENTRY,
@@ -155,8 +158,8 @@ pub fn smp_preset() -> Preset {
 }
 
 /// Preset of one FX core from its descriptor (entry, poll loop, mailbox, gates, FLAG1, receive
-/// interrupt), the values `sharc-fxlive` boots with (`fx-oracle-live.md` s2, VERIFIED from the
-/// listings). The boot length is the `sharc-fxlive` default; ASSUMED enough for both cores.
+/// interrupt), the values `sharc-fxlive` boots with (`fx-oracle-live.md` s2; tags per field in
+/// [`FxCore`]). The boot length is the `sharc-fxlive` default; ASSUMED enough for both cores.
 fn fx_preset(fx: FxCore) -> Preset {
     Preset {
         entry: fx.entry,
@@ -201,7 +204,7 @@ pub fn preset_named(name: &str) -> Option<Preset> {
 pub fn boot_core(data: &[u8], preset: &Preset, periph: &PeriphOpts) -> Result<Core, String> {
     let mut core = Core::new(data);
     // ADSP-2148x: the SRU registers start at their hardware reset routing (EMPIRICAL: from the CCES
-    // XML, `docs/research/sharc-sru-model.md` s4; restore VERIFIED by regenerating with CCES).
+    // XML, `docs/research/sharc-sru-model.md` s4; to upgrade: regenerate with CCES).
     // Seeded before `attach`, so a census does not count it as firmware writes.
     if preset.sy {
         core.seed_sru_reset();

@@ -46,6 +46,8 @@ const TAPER_KNOT_AT: [u8; 9] = [1, 16, 32, 48, 64, 80, 96, 112, 127];
 /// Linear gain at [`TAPER_KNOT_AT`].
 ///
 /// VERIFIED: as [`TAPER_KNOT_AT`]; max error of the law over `v = 1..=127` is 2e-6 dB.
+/// Checked by `tools/arm_control_laws.py` (`volume`) and
+/// `test_the_rust_taper_knots_are_the_tool_knots`.
 const TAPER_KNOT_GAIN: [f32; 9] = [
     0.002_312_397_6,
     0.021_134_89,
@@ -101,7 +103,7 @@ pub fn b3_swell_gain(w: f32) -> f32 {
 ///
 /// VERIFIED: the ARM writes `520 v^2 / 2^23` ([`swell_word`]) to an organ swell word for `CC4`
 /// = v, all 128 values bit exact (`tools/arm_control_laws.py swell`, `DM 0xB450D`). The B3
-/// processor adds a bleed on top ([`b3_swell_gain`]). VERIFIED for B3 (LLE run): `CC4 = 127`
+/// processor adds a bleed on top ([`b3_swell_gain`]). EMPIRICAL (LLE run) for B3: `CC4 = 127`
 /// writes 1.0 to the word that processor reads (`DM 0xB44CD`, 0.6199 at boot;
 /// `docs/research/organ-pipe-b3-chain.md`).
 pub fn organ_swell_gain(model: OrganModel, position: f32) -> f32 {

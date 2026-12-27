@@ -10,11 +10,11 @@ use std::collections::VecDeque;
 
 /// First instruction of one turn of the service loop (VERIFIED, `sy.lst` of the v1.66 SY image:
 /// `R0 = DM(0x93E20)` at `0x1C0869`, `IF EQ JUMP` out on `DM(0x93DF6)` at `0x1C0875`).
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// Checked against the image by `the_sy_image_holds_the_fifo_ring_service_loop_and_page_constants` (`NS4_LLE_DIR`).
 pub const SERVICE_LOOP_TOP: u32 = 0x1C_0869;
 /// The service loop's read of the checksum job word `DM(0xB6510)` (VERIFIED, `sy.lst`:
 /// `R0 = DM(0xB6510)` at `0x1C08C8`, `IF NE CALL 0x1C09A9`).
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// Checked against the image by `the_sy_image_holds_the_fifo_ring_service_loop_and_page_constants` (`NS4_LLE_DIR`).
 pub const CHECKSUM_TEST: u32 = 0x1C_08C8;
 /// The checksum job word.
 pub const CHECKSUM_GO: u32 = 0xB6510;

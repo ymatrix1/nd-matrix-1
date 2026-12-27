@@ -19,6 +19,8 @@ use super::canon_rate::CanonRate;
 
 /// Frame rate of the synth unit, `2 x FIRMWARE_FRAME_RATE_HZ`. VERIFIED: 4 frames per call at the
 /// call rate of the 2 frame units (`docs/research/fx-mod-call-rate.md`).
+///
+/// Check: `the_synth_unit_rate_is_its_block_count_times_the_frame_rate`.
 pub(super) const UNIT_RATE_HZ: f32 = 86_804.69;
 
 /// Delay and swing words of the synth unit over those of the piano unit, where they differ.
@@ -28,6 +30,8 @@ pub(super) const DELAY_FACTOR: f32 = 2.0;
 
 /// The law written delay words of `kFx2Type` `ty` that the synth unit doubles. `CHOR` (4, 5) is
 /// not listed: its stage scales all six delay words. VERIFIED: as [`DELAY_FACTOR`].
+///
+/// Check: `tools/fx_mod2_unit_port.py words` (needs the ARM and SHARC images).
 pub(super) const fn doubled_laws(ty: u8) -> &'static [i32] {
     match ty {
         2 | 3 => &[-16, -15],
@@ -42,6 +46,8 @@ pub(super) const fn doubled_laws(ty: u8) -> &'static [i32] {
 pub(super) const PHAS_TABLE_START: u32 = 129;
 
 /// `PHAS` variation (`kFx2Type` 1). VERIFIED: image row and boot log.
+///
+/// Check: `tools/fx_mod2_unit_port.py words` (needs the ARM and SHARC images).
 const PHAS1: &[(i32, u32)] = &[
     (-26, 0x3E20_0000),
     (-25, 0x3E80_0000),
@@ -51,6 +57,8 @@ const PHAS1: &[(i32, u32)] = &[
 
 /// The two biquads of the `CHOR` variation (`kFx2Type` 5), redesigned for twice the frame rate.
 /// VERIFIED: ARM words.
+///
+/// Check: `tools/fx_mod2_unit_port.py words` (needs the ARM and SHARC images).
 pub(super) const CHOR5_FILTERS: [(i32, u32); 8] = [
     (7, 0x3F7D_4010),
     (8, 0x3D38_2ED0),
@@ -63,6 +71,8 @@ pub(super) const CHOR5_FILTERS: [(i32, u32); 8] = [
 ];
 
 /// The same two biquads at the offsets of `VIBE` (`kFx2Type` 6). VERIFIED: ARM words.
+///
+/// Check: `tools/fx_mod2_unit_port.py words` (needs the ARM and SHARC images).
 pub(super) const VIBE_FILTERS: [(i32, u32); 8] = [
     (-21, 0x3F7D_4010),
     (-20, 0x3D38_2ED0),
@@ -75,10 +85,14 @@ pub(super) const VIBE_FILTERS: [(i32, u32); 8] = [
 ];
 
 /// `VIBE` words of the synth unit for both types. VERIFIED: boot log.
+///
+/// Check: `tools/fx_mod2_unit_port.py words` (needs the ARM and SHARC images).
 pub(super) const VIBE_BOOT: [(i32, u32); 3] =
     [(-1, 0x3D03_E426), (0, 0x3D24_3FE6), (2, 0x3FC0_EF35)];
 
 /// `SPIN` (`kFx2Type` 10): tap offsets, crossover and tap word. VERIFIED: image row and boot log.
+///
+/// Check: `tools/fx_mod2_unit_port.py words` (needs the ARM and SHARC images).
 const SPIN: &[(i32, u32)] = &[
     (-5, 0xC248_0000),
     (-4, 0xC2B4_0000),
@@ -92,6 +106,8 @@ const SPIN: &[(i32, u32)] = &[
 ];
 
 /// `SPIN` variation (11). VERIFIED: ARM words.
+///
+/// Check: `tools/fx_mod2_unit_port.py words` (needs the ARM and SHARC images).
 const SPIN_VARIATION: &[(i32, u32)] = &[
     (-5, 0xC248_0000),
     (-4, 0xC2B4_0000),

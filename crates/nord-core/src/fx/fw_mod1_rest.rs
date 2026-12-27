@@ -13,6 +13,11 @@
 //! ([`super::fw_mod1_data`]), then the words the type switch writes, then the 11 samples of the
 //! `kFx1Amt` / `kFx1RateClkDiv` laws (VERIFIED at the samples, EMPIRICAL between them). Self
 //! pointers of the row are relocated to the context of the port.
+//!
+//! Check: `test_the_committed_rows_and_rust_are_current`,
+//! `rm_and_awah_exact_laws_match_arm_between_knots`,
+//! `matches_the_oracle_golden_vector_over_six_blocks`, and the RM / PUMP routine goldens
+//! (`tests_mod1_golden.rs`).
 
 use super::fw_chorus::CTX_I1;
 use super::fw_mod1_data as d;
@@ -344,6 +349,8 @@ impl FwMod1Rest {
         // they have 44 knots (`fw_mod1_dense`, VERIFIED at the knots, D100). With
         // `exact_laws` (`FirmwareFx::mod_fx_laws`), RM uses the 128-entry ARM table and
         // A-WAH uses `(v / 256)^2` (VERIFIED at all 0..=127 values).
+        //
+        // Check: `rm_and_awah_exact_laws_match_arm_between_knots`.
         if is_rate && self.exact_laws && matches!(self.ty, 4 | 5) && law.off == -32 {
             RM_RATE_128[v.min(127) as usize] as i32 as f32
         } else if is_rate && self.exact_laws && matches!(self.ty, 6 | 7) && law.off == -20 {

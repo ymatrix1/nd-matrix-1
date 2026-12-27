@@ -1,8 +1,9 @@
 //! The SMP ring scale switch of the shared firmware options (`--piano-smp-ring`).
 //!
-//! Reads the piano sample path as the SMP ring float (`2.0` per `y / 8192`, VERIFIED derivation
+//! Reads the piano sample path as the SMP ring float (`2.0` per `y / 8192`, EMPIRICAL derivation
 //! in `piano/downstream.rs`) so a `--piano-slew-fw` render lands on the LLE SMP lane
 //! (`docs/research/piano-slew-ring-gap.md`, OQ20). Opt-in; plain field writes, safe between blocks.
+//! No committed check compares it with the LLE.
 
 use crate::engine::Stage4Engine;
 

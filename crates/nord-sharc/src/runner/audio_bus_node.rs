@@ -4,8 +4,7 @@
 //!
 //! Sources need no input slot (the ORG/PNO lane, the SY/SMP ring half or any DM block is read with
 //! an [`OutTap`]); the FX cores take their frames at `FxCore::input_base` and put the master
-//! words out at `FxCore::out`. Provenance: the FX addresses are VERIFIED from the listings
-//! (`fx_run.rs`); that a tone chip's frames land in exactly that block is ASSUMED (the audio DMA
+//! words out at `FxCore::out`. Provenance: the FX addresses carry their tags in `fx_run.rs`; that a tone chip's frames land in exactly that block is ASSUMED (the audio DMA
 //! destination was never captured), so the wiring is data of the caller, not hard-coded here.
 use super::audio_bus::{BusNode, Frame};
 use super::audio_bus_voice::VoiceTap;
@@ -18,26 +17,30 @@ use crate::core::Core;
 /// Bus port that feeds the SMP serial receive frames of FX Core1.
 pub const SMP_FX_PORT: u32 = 1;
 /// Bus port that feeds synth/layer B frames into FX Core1 (`base + 0x08`, summed into `DM(0xC0460)`,
-/// VERIFIED in `FX/core1_sram.bin` `0x121394..0x121694`).
+/// VERIFIED in `FX/core1_sram.bin` `0x121394..0x121694`,
+/// `the_fx_images_hold_the_peer_hand_over_and_the_layer_sums`).
 pub const LAYER_B_FX_PORT: u32 = 2;
 /// Bus port that feeds synth/layer C frames into FX Core1 (`base + 0x10`, summed into `DM(0xC0468)`,
-/// VERIFIED in `FX/core1_sram.bin` `0x121394..0x121694`).
+/// VERIFIED in `FX/core1_sram.bin` `0x121394..0x121694`,
+/// `the_fx_images_hold_the_peer_hand_over_and_the_layer_sums`).
 pub const LAYER_C_FX_PORT: u32 = 3;
 /// Offset of the layer B block inside the FX Core1 input block.
 ///
 /// VERIFIED: `FX/core1_sram.bin` byte `0x242B0C` loads `M4 = 0x8` before the sum into
-/// `DM(0xC0460)`, checked by `listing_checks` (v1.66, `NS4_LLE_DIR`).
+/// `DM(0xC0460)`, checked by `the_fx_images_hold_the_peer_hand_over_and_the_layer_sums` (v1.66,
+/// `NS4_LLE_DIR`).
 pub const LAYER_B_INPUT_OFFSET: u32 = 0x08;
 /// Offset of the layer C block, as [`LAYER_B_INPUT_OFFSET`].
 ///
-/// VERIFIED: byte `0x242C8C` loads `M4 = 0x10` before the sum into `DM(0xC0468)`, same test.
+/// VERIFIED: byte `0x242C8C` loads `M4 = 0x10` before the sum into `DM(0xC0468)`,
+/// `the_fx_images_hold_the_peer_hand_over_and_the_layer_sums`.
 pub const LAYER_C_INPUT_OFFSET: u32 = 0x10;
 
 /// First word of the FX1 SPORT receive block that `SMP_FX_PORT` frames are written to.
 ///
 /// ASSUMED: `DM(0xC0234)` is taken from `piano-receiver-scale.md` s1; no test reads the firmware
-/// listing, so it is a document cross-reference. It would become VERIFIED with a test that reads
-/// the receive-block address from the local image; a wrong value leaves the SMP input silent.
+/// listing, so it is a document cross-reference. To upgrade: a test that reads the receive-block
+/// address from the local image; a wrong value leaves the SMP input silent.
 pub const FX1_SMP_RECEIVE_BASE: u32 = 0xC_0234;
 
 /// Where the frames a pass produced are read.
@@ -48,7 +51,7 @@ pub enum OutTap {
     /// The same behind the pointer held in data word `cell` (FX Core2 `DM(0xC03D7)`).
     Pointer { cell: u32, frames: u32, sign: f32 },
     /// Output pointer set `set` (0..5) pair `pair` (0..2) of the pass buffers `DM(0xB0159 + set)`:
-    /// 2 frames per pass (EMPIRICAL, `pno-full-pass.md` s1; VERIFIED needs a test of the run).
+    /// 2 frames per pass (EMPIRICAL, `pno-full-pass.md` s1; to upgrade: a test of the run).
     Lane { set: u32, pair: u32 },
 }
 
@@ -146,8 +149,8 @@ fn env_dup_offsets() -> &'static [u32] {
 ///
 /// ASSUMED: the FX1 receive block addresses `DM(0xC0234)` / `DM(0xC023E)` and the 10-word block
 /// width are taken from `piano-receiver-scale.md` s1; no test here reads the firmware listing, so
-/// this is a document cross-reference, not a verification (it would become VERIFIED with a test
-/// that reads them from the local image). ASSUMED as well: chronological bus frames occupy the
+/// this is a document cross-reference, not a verification (to upgrade: a test that reads them from
+/// the local image). ASSUMED as well: chronological bus frames occupy the
 /// first four sample slots; the hardware DMA slot order has not been captured. Confirm with a
 /// hardware trace.
 pub fn write_smp_tdm_frames(core: &mut Core, base: u32, frames: &[Frame]) {

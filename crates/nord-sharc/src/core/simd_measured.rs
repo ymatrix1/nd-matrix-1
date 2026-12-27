@@ -5,6 +5,8 @@
 //! (ordinary, tie-prone, extreme, NaN/Inf) through float and fixed add, subtract, multiply,
 //! average, multiply-accumulate and the dual-compute forms with SIMD on, RND32 set. Every result register
 //! and ASTAT is stored as a (PEx, PEy) pair; `simd_names.json` gives the operations in order.
+//!
+//! Check: `model_runs_the_simd_probe_like_the_simulator`.
 use super::probe_fixture::{measured, Fixture};
 use super::Core;
 

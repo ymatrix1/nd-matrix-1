@@ -7,6 +7,8 @@
 //!
 //! VERIFIED: `tests` compare every memory word and both output frames with the generated port;
 //! the oracle checks are `tests_fw_rvb_golden.rs`.
+//!
+//! Check: `the_flat_core_leaves_every_word_of_the_generated_core`.
 
 use super::{dag_next, Core, CTX};
 use crate::fx::fw_ext40::Fp;

@@ -8,7 +8,7 @@
 //! Provenance: ASSUMED. The constants are the documented Win32 values, typed from memory of the
 //! headers; the Windows CI job compiles and links this file and runs the pure tests below, but
 //! no test reads the values back from the OS. A cross-check against
-//! `windows_sys::Win32::System::Threading` would justify VERIFIED (not done: the crate is not a
+//! `windows_sys::Win32::System::Threading` would justify an upgrade (not done: the crate is not a
 //! direct dependency). The Win32 calls were never exercised on Windows.
 use super::{PriorityClass, SchedError, ThreadPriority};
 

@@ -29,6 +29,7 @@ pub use output_routing::{
 pub use pedal_assign::{
     PanelFunc, SustainPedalType, TripleFunc, TriplePedal, TripleState, TripleUnit,
 };
+pub use pedal_jack::ControlPedalType;
 pub use pedals::{
     ControlFunc, FootSwitchFunc, PedalSource, PedalState, RightPedal, RotorFunc, SwellFunc,
     B3_SWELL_FLOOR, HALF_PEDAL_MIN,
@@ -63,11 +64,13 @@ mod organ_modes;
 mod organ_trigger;
 mod output_routing;
 mod pedal_assign;
+mod pedal_jack;
 mod pedals;
 mod preset_capture;
 mod preset_load;
 mod program;
 mod program_export;
+mod program_export_panel;
 mod program_fx;
 mod program_fx_export;
 mod program_globals;
@@ -206,6 +209,7 @@ pub struct Stage4Engine {
     /// D206, `--legacy-synth-osc-env-morph` and `--legacy-all` turn it off): play the Osc Env Amount
     /// morph slot of the synth layers (`synth_morph.rs`) and the firmware Env To Pitch law
     /// (`48 word level` semitones; VERIFIED against the ORG core 2 oracle, D217 / D222 / D311, ablation 2026-12-17: no hardware clip). Needs `firmware_morph`.
+    /// Checked by `tests::pitch_law_matches_every_oracle_row`.
     pub synth_osc_env_morph: bool,
     pub morph_controllers: MorphControllers,
     pub scene: LayerSceneState,
@@ -307,6 +311,9 @@ pub struct Stage4Engine {
     /// Opt-in (`--program-performance`): a loaded program sets the pitch stick routing and Synth
     /// ranges and the Synth KB Hold (`cbin::program_perf`). Set with `set_program_performance`.
     pub program_performance: bool,
+    /// A loaded program applies its KB Hold (on by default, D1678). Set with
+    /// `set_program_kb_hold`.
+    pub program_kb_hold: bool,
     /// Copy/Paste buffer; survives program changes. Control thread only.
     pub clipboard: Option<Clip>,
     /// Single-level Undo snapshot. Control thread only.
@@ -460,6 +467,7 @@ impl Stage4Engine {
             synth_sustain_program: true,
             program_fx_global: false,
             program_performance: false,
+            program_kb_hold: true,
             clipboard: None,
             undo: undo::UndoSlot::default(),
             undo_hint: UndoHint::default(),

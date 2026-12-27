@@ -128,7 +128,7 @@ mod tests {
     }
 
     /// VERIFIED: the level words of ARM note-on runs under Dyn Comp Off, 1, 2 and 3
-    /// (`tools/arm_piano_dyn_comp.py`): a grand, an upright, a Wurlitzer, a Clavinet and a
+    /// (`tools/arm_piano_dyn_comp_levels.py`): a grand, an upright, a Wurlitzer, a Clavinet and a
     /// harpsichord. Returns early without the factory backup (D20).
     #[test]
     fn dyn_comp_levels_equal_the_arm() {

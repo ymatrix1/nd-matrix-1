@@ -11,8 +11,12 @@ use super::{sign_extend, Core, Fault};
 use crate::visa::bits;
 
 /// Register-form shifter opcode of a shift-immediate operation code (bits 21..16 of the `0x02`
-/// word), VERIFIED against ADI's disassembler for all 64 codes (docs 5.34); `bitext`, `bitdep`
-/// and `bffwrp` (bit FIFO) are not modelled.
+/// word). VERIFIED: codes 0, 1, 2, 8, 9, 16..19, 25, 49 and 50 against the simulator
+/// (`census_regress::model_matches_the_simulator_on_the_closed_census_diffs` and
+/// `census_regress::model_matches_the_simulator_on_every_census_regression_case`), and the bit FIFO
+/// codes 20, 22, 29, 31 against ADI texts
+/// (`bitfifo::tests::immediate_words_match_the_adi_disassembly`). EMPIRICAL: codes 27, 48, 51
+/// and the list of unmodelled codes, from ADI's disassembler (docs 5.34, listing not committed).
 fn immediate_to_register_op(op6: u64) -> Option<u64> {
     Some(match op6 {
         0 => 0x00,
@@ -66,6 +70,7 @@ pub(super) fn shift_imm_plus_differs(w: u64) -> bool {
 /// (`0x1FF` is -1) and when the high nibble is clear; a positive low byte with a high nibble set
 /// (`0x100`, `0x201` ...) gives a count of 32 or more, so the result is 0 (ASHIFT left, same). The
 /// 21489 rule (signed low byte always, `BY 256` shifts by 0) stays for `plus = false`.
+/// Check: `census_regress::the_sharc_plus_probe_cases_match_the_simulator`.
 pub(super) fn shift_imm_params_for(w: u64, plus: bool) -> Option<(u64, usize, usize, u32)> {
     let data = ((bits(w, 30, 27) << 8) | bits(w, 15, 8)) as u32;
     let (n, x) = (bits(w, 7, 4) as usize, bits(w, 3, 0) as usize);
@@ -73,7 +78,8 @@ pub(super) fn shift_imm_params_for(w: u64, plus: bool) -> Option<(u64, usize, us
     let ry = if matches!(op, 0x00 | 0x04 | 0x08 | 0x20 | 0x24) {
         // VERIFIED (CCES 2.12.1 ADSP-21489 simulator, `census_probe.py` on 75 shift-immediate
         // shapes x 3 states, `census_extra_cases.txt`): LSHIFT, ASHIFT, ROT and their OR forms take
-        // an 8-bit signed count; bits 11..8 of the immediate are ignored (`BY 256` shifts by 0).
+        // an 8-bit signed count; bits 11..8 of the immediate are ignored (`BY 256` shifts by 0;
+        // `census_regress::model_matches_the_simulator_on_the_closed_census_diffs`).
         if plus && data > 0x7F && data & 0x80 == 0 {
             0x100 // high bits set with a positive low byte: a count of 32 or more (result 0)
         } else {
@@ -93,7 +99,8 @@ impl Core {
         // and FEXT with word bits 26..22 = 0 .. 31; the replay keeps 40 of them: 0, 1, 22, 23): a
         // plain `0x02` shift-immediate word with bit 22 set writes no register and leaves SZ, SV,
         // SS alone on SHARC+ (the firmware's `IF EQ R0 = FEXT R12 BY 0:4` is such a word). The
-        // 21489 model executes it. Bits 26..23 do not matter.
+        // 21489 model executes it. Bits 26..23 do not matter. Check:
+        // `census_regress::the_sharc_plus_probe_cases_match_the_simulator`.
         if self.sharc_plus && d.kind() == crate::visa::Kind::T6n && bits(d.w, 22, 22) == 1 {
             return Ok(());
         }
@@ -108,7 +115,7 @@ impl Core {
     /// Type 6a: `[IF cond] <shift immediate>, DM|PM(Ii, Mm) <-> Rn` with the shift fields of the
     /// `0x02` form and a post-modify data move: PM select bit 32 (DAG2), index 43..41, modify
     /// 40..38, direction bit 31 (1 = store), register 26..23. EMPIRICAL (no test covers the
-    /// register field; restore VERIFIED with a committed
+    /// register field; upgrade needs a committed
     /// simulator case), from ADI's `elfdump`
     /// on 24 shift-and-move instructions (docs 5.36). The store reads its register before the
     /// shift writes.
@@ -143,7 +150,8 @@ impl Core {
     /// [`Core::shifter`] with the operand values given (register or immediate form).
     ///
     /// VERIFIED (census diff, 600+ cases of ASHIFT, LSHIFT, FEXT, FDEP, BTGL, BCLR, FPACK, FUNPACK,
-    /// EXP ...): every shifter operation clears SF (ASTAT bit 14).
+    /// EXP ...): every shifter operation clears SF (ASTAT bit 14;
+    /// `census_regress::model_matches_the_simulator_on_every_census_regression_case`).
     pub(super) fn shifter_op(&mut self, op: u64, n: usize, rx: u32, ry: u32) -> bool {
         let ok = self.shifter_unit(op, n, rx, ry);
         if ok {

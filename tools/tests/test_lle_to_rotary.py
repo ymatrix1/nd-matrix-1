@@ -10,11 +10,15 @@ ROW = {
 }
 
 
-def test_without_the_variable_the_census_is_configured_as_before(monkeypatch):
+def test_the_loop_is_on_by_default(monkeypatch):
     monkeypatch.delenv(rotary.ENV, raising=False)
+    assert rotary.enabled() and rotary.OPTION in census.oracle_config(ROW, "wet")
+
+
+def test_opted_out_the_census_is_configured_as_without_the_loop(monkeypatch):
+    monkeypatch.setenv(rotary.ENV, "0")
     assert census.oracle_chips(ROW) == {"SMP": (1,), "FX": (1, 2)}
     assert rotary.OPTION not in census.oracle_config(ROW, "wet")
-    monkeypatch.setenv(rotary.ENV, "0")
     assert not rotary.enabled()
 
 
@@ -37,7 +41,7 @@ def test_only_a_piano_only_to_rotary_program_takes_the_loop(monkeypatch):
 def test_the_work_directory_stamp_names_the_loop(monkeypatch, tmp_path):
     exe = tmp_path / "lle_engine_run"
     exe.write_bytes(b"x")
-    monkeypatch.delenv(rotary.ENV, raising=False)
+    monkeypatch.setenv(rotary.ENV, "0")
     plain = census.oracle_stamp(tmp_path, exe)
     monkeypatch.setenv(rotary.ENV, "1")
     assert f"{rotary.ENV}=1" in census.oracle_stamp(tmp_path, exe)

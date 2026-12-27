@@ -1,10 +1,14 @@
 """Unit tests of `tools/sample_loop_check.py` (synthetic chunks, no vendor data)."""
 
 import json
+import re
 import struct
+from pathlib import Path
 
 import pytest
 import sample_loop_check as slc
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def stroke_payload(w1=1000, w2=1500, w3=1064, decay=149, frames=2):
@@ -187,3 +191,21 @@ def test_writes_on_pno_core_1_are_counted_and_allowed():
     line = slc.release_line("s", held, released)
     assert line.endswith("at release only pno2:0xc1dcc, 1 words on PNO core 1")
     assert ": ok," in line
+
+
+def test_rust_stroke_offsets_are_the_ones_the_lle_check_reads() -> None:
+    # `sample_loop_check.py` compares the LLE's loop words with its own reading of the stroke
+    # header; the engine must read the same places.
+    src = (ROOT / "crates/nord-core/src/cbin/sample.rs").read_text(encoding="utf-8")
+
+    def offset(name: str) -> int:
+        return int(
+            re.search(rf"let {name} = \w+::from_be_bytes\(\[payload\[(0x\w+)\]", src).group(1), 16
+        )
+
+    payload = bytearray(stroke_payload(w1=0, w2=0, w3=0, decay=0))
+    for name, value in (("w1", 1000), ("w2", 1500), ("w3", 1064)):
+        payload[offset(name) : offset(name) + 4] = value.to_bytes(4, "big")
+    payload[offset("decay") : offset("decay") + 2] = (149).to_bytes(2, "big")
+    got = slc.stroke(bytes(payload))
+    assert (got.w1, got.w2, got.w3, got.decay) == (1000, 1500, 1064, 149)

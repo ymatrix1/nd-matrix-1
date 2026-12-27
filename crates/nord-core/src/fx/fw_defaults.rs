@@ -27,6 +27,8 @@ const fn mod_word_hz(word: u32) -> f32 {
 const FW_MOD1_RATE_HZ: f32 = mod_word_hz(0x0010_3200);
 /// VERIFIED (see [`FW_MOD1_RATE_HZ`]): Mod 2 rate of a fresh layer, `kFx2Rate` 64 on the boot type
 /// PHAS, word `0x28E62`, 0.846 Hz.
+///
+/// Check: `the_mod_rates_are_the_words_of_the_boot_types`.
 const FW_MOD2_RATE_HZ: f32 = mod_word_hz(0x0002_8E62);
 
 impl LayerFxChain {

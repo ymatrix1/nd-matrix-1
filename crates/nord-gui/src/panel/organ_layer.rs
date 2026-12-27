@@ -1,10 +1,9 @@
 //! Per-layer Organ panel state: the drawbar ladders, percussion LEDs, model and vibrato LEDs show
 //! the layer in focus, and a program load fills both layers (`mirror_organ`).
 //!
-//! VERIFIED against the demo video (`NEW NORD STAGE 4 - PROGRAMAS PRESETS DEMO (PART A)`,
-//! tests `a14_*` below): with both Organ layers on, the panel shows layer B (`B3 Chords n Solo`
-//! A:14 at 3:56, `B3 Jazz Split` A:24, `B3 Praise Split` A:34); with only layer A on (`The Gospel
-//! II`, A:77) it shows layer A. So a load focuses the highest enabled layer.
+//! The layer in focus is stored in the program (`nord_core::cbin::layer_focus`). It agrees with
+//! the demo video (`NEW NORD STAGE 4 - PROGRAMAS PRESETS DEMO (PART A)`): `B3 Chords n Solo` A:14,
+//! `B3 Jazz Split` A:24 and `B3 Praise Split` A:34 show layer B, `The Gospel II` A:77 shows A.
 
 use super::prelude::*;
 use super::ui_state::{OrganPerc, ALL_ZONES};
@@ -22,8 +21,9 @@ impl Stage4PanelState {
     }
 
     /// Mirrors a decoded Organ block onto the panel: both layers' presets, the vibrato and
-    /// percussion LEDs, the rotary, and the focus (highest enabled layer). The layer ON flags
-    /// (`organ_a_active`, `organ_b_active`) are the caller's: they depend on the scene.
+    /// percussion LEDs and the rotary. The layer ON flags (`organ_a_active`, `organ_b_active`)
+    /// are the caller's (they depend on the scene), and so is the focus, which the program stores
+    /// (`nord_core::cbin::layer_focus`).
     pub(super) fn mirror_organ(&mut self, o: &OrganPresetDecoded) {
         self.organ_model = o.model;
         self.organ_ui.b3_bass = o.b3_bass_a;
@@ -65,7 +65,6 @@ impl Stage4PanelState {
         };
         // A program is a stored preset: back to Preset mode.
         self.organ_ui.drawbar_live = false;
-        self.organ_ui.focus_layer = usize::from(self.organ_b_active);
     }
 
     pub(super) fn set_organ_vib(&mut self, layer: usize, mode: ScannerMode, on: bool) {

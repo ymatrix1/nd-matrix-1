@@ -1,6 +1,9 @@
 //! A piano file the firmware's own validator accepts: the select proceeds, a note reaches the SMP
 //! (`docs/research/ffs-mount.md` s8, bean ns4-veju, OQ49). Needs the local images (`NS4_LLE_DIR`
 //! with `arm/bank0_CODE.bin`, `bank0_SRAM.bin`, `eeprom-piano.bin`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 mod ffs_addr;
 
@@ -59,7 +62,7 @@ fn run(img: &[u8], note: bool, ticks: u32) -> Option<Run> {
             m.add_hook(at(m, pc), Hook::CaptureEvent);
         }
     })
-    .ok()?;
+    .expect("boot with the images present");
     let (mut out, mut smp) = (Vec::new(), Vec::new());
     for t in 0..ticks {
         if t == TURN_TICK {

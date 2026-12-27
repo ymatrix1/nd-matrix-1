@@ -1,10 +1,12 @@
-//! Opt-in routing of the tone chips into the FX cores as the firmware's own SPORT DMA descriptors
-//! lay it out (D482, `lle_engine_run --fx-routing firmware`, `docs/research/lle-fx-routing.md`).
-//! Default off: the engine keeps `load::default_routes` and its digests.
+//! Routing of the tone chips into the FX cores as the firmware's own SPORT DMA descriptors lay it
+//! out (D482, `lle_engine_run --fx-routing firmware`, `docs/research/lle-fx-routing.md`). It is the
+//! default of `lle_engine_run` where it can run (D1751). The library keeps `load::default_routes`
+//! and its digests unless a caller sets the plan.
 //!
 //! Per FX pass, each tone chip's newest transmit half is copied word for word into its receive
 //! block (even wire words to FX core 1, odd to FX core 2, as the receive descriptors say; the voice
-//! buses take both passes since the last FX pass at half rate, [`voice`]), and
+//! buses take both passes since the last FX pass at the opt-out half rate, [`voice`]; by default
+//! the FX cores run at the firmware pass rate, [`rate`]), and
 //! FX core 2's output goes to the FX core 1 strip words it addresses. The host is FX core 1 alone.
 //! The SY frame goes to the three synth cores before their passes ([`sy`], D1106), and the SMP's
 //! transmit units into both FX cores ([`smp`]). The voice cores' pitch words reach the SY through
@@ -14,9 +16,13 @@
 //! * VERIFIED (descriptors of the images): buffer addresses, word order, the split over the two FX
 //!   cores. VERIFIED (`oq36-pno-fx-transfer.md`): PNO core 1 writes into PNO core 2's buffers
 //!   through the `0x0A2xxxxx` window, delivered here right after the PNO core 1 pass.
+//!   Checked by `tests/fw_route_descriptors.rs`, `src/fw_values_dsp_tests.rs` (the window writes).
 //! * ASSUMED: the pairing of transmitter and receive block ([`plan::SOURCES`]); the timing (the
 //!   transmit half that last changed, copied before the FX pass, so a tone chip that ran twice
 //!   since keeps only its newer half); FX core 2's output reaching FX core 1 one pass later.
+//!
+//! Checks: `the_descriptors_of_the_images_say_what_the_research_note_says`,
+//! `pno_core_1_writes_the_other_core_through_the_window`.
 
 pub mod desc;
 mod footprint;
@@ -46,17 +52,21 @@ const ORGAN_SOURCE: &str = "pno2";
 
 /// VERIFIED (`docs/research/lle-fx-stage-install.md` round 41): FX cores keep the strip base of the
 /// pass in `DM(0xC02C5)`.
-const STRIP_PTR: u32 = 0xC_02C5;
+/// Check: `the_fx_cores_keep_the_strip_and_output_pointers_the_router_reads`.
+pub(crate) const STRIP_PTR: u32 = 0xC_02C5;
 /// VERIFIED (`nord_sharc::runner::fx_run::FX2`): FX core 2 keeps its output pointer here.
-const FX2_OUT_PTR: u32 = 0xC_03D7;
+/// Check: `the_fx_cores_keep_the_strip_and_output_pointers_the_router_reads`.
+pub(crate) const FX2_OUT_PTR: u32 = 0xC_03D7;
 /// Words of one FX core 2 output block: 4 stereo frames (`fx_run::FX2`).
-const FX2_OUT_WORDS: u32 = 8;
+pub(crate) const FX2_OUT_WORDS: u32 = 8;
 /// VERIFIED (`docs/research/lle-fx-stage-install.md` round 24): an FX strip half is 260 words.
-const STRIP_WORDS: u32 = 0x104;
+/// Check: `the_fx_cores_keep_the_strip_and_output_pointers_the_router_reads`.
+pub(crate) const STRIP_WORDS: u32 = 0x104;
 /// VERIFIED (`nord_sharc::core::periph::sport` and its tests): global word address of `DM(0)` of core 1.
-const CORE1_GLOBAL: u32 = 0x0A00_0000;
+/// Check: `the_fx_cores_keep_the_strip_and_output_pointers_the_router_reads`.
+pub(crate) const CORE1_GLOBAL: u32 = 0x0A00_0000;
 /// The other core's `DM` window (`nord_sharc::core::window`).
-const WINDOW: std::ops::Range<u32> = 0x0A20_0000..0x0A30_0000;
+pub(crate) const WINDOW: std::ops::Range<u32> = 0x0A20_0000..0x0A30_0000;
 
 /// The descriptor plan of an image directory.
 #[derive(Clone, Debug, PartialEq, Eq)]

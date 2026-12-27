@@ -32,14 +32,17 @@ pub(super) const WORDS: usize = 21;
 /// `tools/arm_farfisa_tabs.py`, `docs/research/organ-farfisa-tab-law.md`).
 const TAB_ON: u8 = 4;
 /// VERIFIED: the weight of an enabled tab, `0x600000` in Q23 (literal of `0xC022C6A8`).
+/// Check: `the_law_reproduces_the_captured_arm_words`.
 const TAB_WEIGHT: u32 = 0x60_0000;
 /// Scale of the ARM's integer to float sender `0xC001FF18` (VERIFIED: every captured word).
+/// Check: `the_law_reproduces_the_captured_arm_words`.
 const Q23: f32 = 8_388_608.0;
 
 /// `bank0_CODE` offsets of the 18 word block (four filter rows of three, six group gains) for OS
 /// v1.66 and v1.68, and of the coefficient initialiser.
 ///
 /// VERIFIED: the block and the initialiser are found in both images with identical content.
+/// Check: `the_arm_tables_are_found_in_both_os_versions`.
 const BLOCK_AT: [usize; 2] = [0x44_3E60, 0x44_4200];
 const INIT_AT: [usize; 2] = [0x2_C5BC, 0x2_C544];
 const BLOCK: usize = 18;

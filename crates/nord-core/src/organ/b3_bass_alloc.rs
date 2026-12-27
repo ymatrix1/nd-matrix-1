@@ -92,6 +92,7 @@ impl BassAlloc {
     /// and gains with the new levels and starts no voice.
     ///
     /// VERIFIED (run, research s3): the ARM level update rewrites the sums of held keys that way.
+    /// Check: `tools/arm_bass_alloc_oracle.py --drawbars` (6 rewrites under held keys equal).
     pub(super) fn set_drawbars(
         &mut self,
         sixteen: u8,

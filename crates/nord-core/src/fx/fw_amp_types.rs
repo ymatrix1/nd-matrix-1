@@ -51,6 +51,9 @@ pub(super) const TYPE_WORDS: [[u32; 13]; 6] = [
 /// initialisation, read through `sharc-fx` after the boot): `(offset from I1, word)`. VERIFIED
 /// (same dump as the tables). Roles: high-pass `p`, `q` (a DC blocker, `0.99822`, `-0.99644`), the
 /// `FIX` scale 31 (Q31), the bound of the dry/wet mix and of the shaper input (`1.0`, `0.99999994`).
+///
+/// Check: `drive_plus_cabinet_matches_the_oracle_chain_on_broadband_input`,
+/// `full_drive_sounds_like_the_oracle`.
 const STATIC_WORDS: [(i32, u32); 6] = [
     (ctx::HP[0], 0x3f7f_8b58),
     (ctx::HP[1], 0xbf7f_16b1),
@@ -138,5 +141,22 @@ mod tests {
         );
         let w = context_words(1, 100.0).unwrap();
         assert_eq!(w[0], w[1], "below full drive the state is the target");
+    }
+
+    #[test]
+    fn every_type_word_is_the_word_of_the_committed_type_switch_capture() {
+        let csv = include_str!("../../../../docs/research/data/fx-amp-types.csv");
+        let captured = |kind: usize, off: i32| {
+            let key = format!("{kind},{off},");
+            let row = csv.lines().find(|l| l.starts_with(&key)).expect("row");
+            let word = row.rsplit(',').next().unwrap().trim_start_matches("0x");
+            u32::from_str_radix(word, 16).expect("word")
+        };
+        let offsets = [-13, -12, -11, 7, 8, 9, 10, 11, 16, 17, 18, 19, 20];
+        for (k, words) in TYPE_WORDS.iter().enumerate() {
+            for (&off, &want) in offsets.iter().zip(words) {
+                assert_eq!(want, captured(k + 1, off), "type {} c[{off}]", k + 1);
+            }
+        }
     }
 }

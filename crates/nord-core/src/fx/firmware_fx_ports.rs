@@ -49,6 +49,7 @@ impl FirmwareFx {
         self.amp |= other.amp;
         self.pump |= other.pump;
         self.lp24 |= other.lp24;
+        self.lp24_unit_rate |= other.lp24_unit_rate;
         self.compressor_row |= other.compressor_row;
         self.compressor_limiter |= other.compressor_limiter;
         self.mod1_unit_calls |= other.mod1_unit_calls;

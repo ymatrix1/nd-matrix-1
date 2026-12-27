@@ -25,6 +25,7 @@ pub const WORD_VOICES: usize = 8;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct StageWords {
     /// `P[16]`, stage output gain (VERIFIED words; times `GAIN_PER_P16` it is the engine level).
+    /// Checked by `tests::super_zero_carries_sixteen_ratios_and_equal_weights`.
     pub gain: f32,
     /// `ratios[lane][j]`: `P[-32 + 2 j + lane]`.
     pub ratios: [[f32; WORD_VOICES]; 2],

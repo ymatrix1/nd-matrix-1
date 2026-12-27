@@ -4,7 +4,7 @@ Code: `crates/nord-core/src/engine/clock_sync.rs`, `midi_clock.rs`, `midi_clock/
 
 ## Keyboard sync (`MasterClockKbdSync`)
 
-Opt-in `--pump-clock-kbd-restart` (`FirmwareFx::pump_clock_kbd_restart`). Restarts the position word of the PUMP clock.
+Opt-in `--pump-clock-kbd-restart` (`FirmwareFx::pump_clock_kbd_restart`). Restarts the position word of the PUMP clock and, since 2026-12-27, the arpeggiator or Gate of every Synth layer that runs from the Master Clock (step 0 at once). It does not restart an LFO or a delay, as the firmware does not ([master-clock-fw](../research/master-clock-fw.md)).
 
 | Stored value | On the first key after nothing is held | Status |
 |---|---|---|

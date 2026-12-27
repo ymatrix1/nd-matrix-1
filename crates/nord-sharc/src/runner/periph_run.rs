@@ -29,7 +29,7 @@ pub struct PeriphOpts {
     pub epchain: bool,
     /// Runs the core as a SHARC+ (ADSP-2157x: FX, PNO and ORG images): `Core::sharc_plus`, so the
     /// 2157x vector numbering, PC stack and register behaviour apply and the JIT/AOT stay off.
-    /// EMPIRICAL chip identity: `docs/research/sharc-chip-identity.md`. To restore VERIFIED: a test
+    /// EMPIRICAL chip identity: `docs/research/sharc-chip-identity.md`. To upgrade: a test
     /// that reads an identifying access from each image.
     pub sharc_plus: bool,
 }
@@ -191,11 +191,10 @@ pub fn census_run(
     Ok(out)
 }
 
-/// Output pointer words `DM(0xB0159 + k)`, `k` = 0..5 (the address VERIFIED by `listing_checks`;
-/// the layout EMPIRICAL from
-/// `docs/research/pno-full-pass.md`
-/// section 1: one pass renders 2 frames per pointer set, 3 pairs of `[L0 R0 L1 R1]`).
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// Output pointer words `DM(0xB0159 + k)`, `k` = 0..5. VERIFIED: the address
+/// (`the_tone_images_hold_the_output_pointer_and_voice_record_words`). EMPIRICAL: the layout, from
+/// `docs/research/pno-full-pass.md` section 1 (one pass renders 2 frames per pointer set, 3 pairs
+/// of `[L0 R0 L1 R1]`).
 pub const OUT_POINTERS: u32 = 0xB_0159;
 
 /// The 12 words behind output pointer `set` (0..5): three pairs `[L0 R0 L1 R1]`.

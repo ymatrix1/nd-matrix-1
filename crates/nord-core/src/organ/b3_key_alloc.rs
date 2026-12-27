@@ -22,6 +22,7 @@ use super::drawbar::FIRMWARE_DRAWBAR_CURVE;
 /// Keys with partials, `24..=108`.
 ///
 /// VERIFIED: wheels and tapers of keys 24..=108 equal the booted ARM item (research s2).
+/// Checks: `the_fixed_script_writes_what_the_arm_writes`, `tools/arm_b3_alloc_oracle.py`.
 const FIRST_KEY: usize = 24;
 const KEY_COUNT: usize = 85;
 /// Words of each window; word 0 is wheel 24.
@@ -29,32 +30,38 @@ const KEY_COUNT: usize = 85;
 /// VERIFIED: the window writes equal the ARM's (`the_fixed_script_writes_what_the_arm_writes`).
 const WORDS: usize = W1_WORDS;
 /// VERIFIED: the range the ARM folds the percussion wheels into, as [`fold`].
+/// Checks: `the_fixed_script_writes_what_the_arm_writes`, `tools/arm_b3_alloc_oracle.py`.
 const FIRST_WHEEL: i32 = 24;
 /// VERIFIED: as [`FIRST_WHEEL`].
+/// Checks: `the_fixed_script_writes_what_the_arm_writes`, `tools/arm_b3_alloc_oracle.py`.
 const TOP_WHEEL: i32 = 102;
 /// Semitones of the 3rd harmonic above the 2nd.
 ///
-/// VERIFIED: the percussion wheels of the booted ARM item, all 128 keys (research s2).
+/// VERIFIED: the percussion wheels of the ARM for keys 24..=108
+/// (`key_tests::all_keys_down_and_up_write_and_hold_what_the_arm_does`); research s2 read all 128.
 const THIRD: i32 = 7;
 /// Level of the selected percussion partial.
 ///
 /// VERIFIED: percussion levels `[127, 0]` or `[0, 127]` (research s2, `tools/arm_b3_alloc_oracle.py`).
 const PERC_LEVEL: u32 = 127;
 /// VERIFIED (research s3): the percussion item's contact delays come this many ticks later.
-const PERC_DELAY: u32 = 100;
+/// Check: `the_percussion_contact_delay_is_the_immediate_of_the_key_down`.
+pub(super) const PERC_DELAY: u32 = 100;
 /// VERIFIED (research s3): gain above the soft clip of the drawbar item and of the percussion one.
-const CLIPPED: [u32; 2] = [0x7F_C000, 0x75_FE00];
+/// Check: `the_soft_clip_gains_are_literals_of_the_gain_routine`.
+pub(super) const CLIPPED: [u32; 2] = [0x7F_C000, 0x75_FE00];
 /// Percussion gate (`DM 0xB44C2`): 0 from the first key, this word after the last key-up (D465).
 ///
 /// VERIFIED: the gate writes equal the ARM's (`tools/arm_b3_alloc_oracle.py`).
-const GATE: u32 = 0xB_44C2;
+pub(super) const GATE: u32 = 0xB_44C2;
 /// VERIFIED: as [`GATE`].
-const GATE_RELEASED: u32 = 0x3400_0000;
+/// Check: `the_fixed_script_writes_what_the_arm_writes`.
+pub(super) const GATE_RELEASED: u32 = 0x3400_0000;
 
 /// A percussion wheel folded by octaves into `24..=102`.
 ///
-/// VERIFIED: the 2nd (`key`) and 3rd (`key + 7`) harmonic wheels of all 128 keys of the booted
-/// ARM item (research s2).
+/// VERIFIED: the 2nd (`key`) and 3rd (`key + 7`) harmonic wheels of keys 24..=108 equal the ARM's
+/// (`key_tests::all_keys_down_and_up_write_and_hold_what_the_arm_does`); research s2 read all 128.
 fn fold(mut wheel: i32) -> u8 {
     while wheel < FIRST_WHEEL {
         wheel += 12;
@@ -193,7 +200,8 @@ impl B3Alloc {
     /// and gains with the new levels and starts no voice.
     ///
     /// VERIFIED for a drawbar change: the windows and gains equal the ARM's level update
-    /// (`tools/arm_b3_alloc_oracle.py`). ASSUMED for the percussion: a harmonic change does the
+    /// (`tools/arm_b3_alloc_oracle.py --golden-change`,
+    /// `key_tests::a_drawbar_change_under_held_keys_leaves_the_arm_words`). ASSUMED for the percussion: a harmonic change does the
     /// same, switching it off releases its item and wheel counts with no voice, and switching it on takes effect at
     /// the next key-down.
     pub(super) fn set_registration(

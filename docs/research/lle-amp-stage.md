@@ -228,7 +228,7 @@ Findings:
 
 | Step | B3 Old Forest | Vox J3 | Tag |
 |---|---|---|---|
-| LLE lane (PNO1 held RMS) | -20.5 | -33.5 (= native chain lane -33.45) | VERIFIED (run, organ-vox-level test) |
+| LLE lane (PNO1 held RMS) | -20.5 | -33.5 (= native chain lane -33.45) | VERIFIED (run, [organ-vox-level](organ-vox-level.md); the test now pins the lane at swell 1.0, s2.1 there) |
 | lane to host `x` (master 0.1866, route + install) | -9.3 | -14.5 (unity otherwise) | VERIFIED |
 | host `x` to DAC word (`fix(clip(2 x))`) | +6.02 | +6.02 | VERIFIED (listing and run) |
 | LLE host in DAC terms | -23.8 | -42.0 | EMPIRICAL |

@@ -27,7 +27,7 @@ pub(super) const OSC_ENV_AMT_MORPH_MAX: u32 = 120;
 
 /// Decoded single Synth layer configuration (`0x32` Layer + `0x2F` Sound).
 ///
-/// Field offsets (block-relative bits): VERIFIED for order/widths: field order and widths chain = firmware `Buffer_kSynLay` @0x2d70b8 / `Buffer_kSynSnd` @0x2d751c (bank0_CODE.bin) name tables, checked by `python tools/ns4_fw_order_check.py target/fw_unpacked/bank0_CODE.bin`, 0 problems over 50 fields. Absolute anchors are EMPIRICAL (ns4decode + corpus); value scales are ASSUMED unless stated.
+/// Field offsets (block-relative bits): EMPIRICAL for order/widths: field order and widths chain = firmware `Buffer_kSynLay` @0x2d70b8 / `Buffer_kSynSnd` @0x2d751c (bank0_CODE.bin) name tables, checked by `python tools/ns4_fw_order_check.py target/fw_unpacked/bank0_CODE.bin`, 0 problems over 50 fields. Absolute anchors are EMPIRICAL (ns4decode + corpus); value scales are ASSUMED unless stated.
 /// Offsets come from the third-party ns4decode map (MIT, `.reference/ns4decode_pkg`),
 /// cross-checked by `python tools/ns4_crosscheck.py` (see `docs/research/synth-0x2f-ns4decode-crosscheck.md`).
 /// `0x32` Layer: octave `+62` (4b signed), legato `+77`, mono `+78`, voice priority `+79` (2b),
@@ -125,6 +125,7 @@ pub struct SynthLayerDecoded {
     pub knobs: Option<StripKnobs>,
     /// Stored cutoff knob (`0..=127`) of a decoded program, the value the ARM hands its cutoff
     /// sender (VERIFIED, `docs/research/synth-knob-words.md`). `None` for a layer built in code.
+    /// Checked by `tests::decoded_cutoff_and_resonance_knobs_equal_the_arm_recall`.
     pub filter_cutoff_knob: Option<u8>,
     /// Filter envelope depth follows velocity (on/off on the panel).
     pub filter_velocity: bool,
@@ -1005,6 +1006,30 @@ mod tests {
             assert!((vibrato_delay_for_raw(raw) - shown).abs() < 2e-6, "{raw}");
         }
         assert!((vibrato_delay_for_raw(6) - 0.7).abs() < 2e-6);
+    }
+
+    /// The same list read from the OS update file (`NS4_WAVE_TABLES`; skips without it): the
+    /// `D.D s` strings in front of the `Vibrato Delay` label, as `tools/ns4_fw_choices.py` does.
+    #[test]
+    fn vibrato_delay_equals_the_firmware_strings() {
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            eprintln!("NS4_WAVE_TABLES unset: skipping a test that needs the OS update file");
+            return;
+        };
+        let code = crate::dsp_image::bank0_code(std::path::Path::new(path.trim())).unwrap();
+        let label = b"Vibrato Delay\0";
+        let at = code.windows(label.len()).position(|w| w == label).unwrap();
+        let shown: Vec<f32> = code[at - 0x200..at]
+            .split(|&b| b == 0)
+            .filter_map(|s| s.strip_suffix(b" s"))
+            .filter(|s| s.len() >= 3 && s[s.len() - 2] == b'.')
+            .filter_map(|s| std::str::from_utf8(&s[s.len() - 3..]).ok()?.parse().ok())
+            .collect();
+        assert_eq!(shown.len(), 30);
+        for (raw, shown) in shown.into_iter().enumerate() {
+            let ours = vibrato_delay_for_raw(raw as u32);
+            assert!((ours - shown).abs() < 2e-6, "{raw}: {ours} vs {shown}");
+        }
     }
 
     #[test]

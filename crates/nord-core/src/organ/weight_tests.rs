@@ -9,6 +9,7 @@ use super::weights::{wheel_of, UNIT_WEIGHT};
 use super::{vibrato_bank::wheel_hz, OrganLayer, OrganModel, ToneWheelSource, WeightMode};
 
 /// DSP frame rate (VERIFIED, `docs/research/dsp-frame-rate.md`): weight smoothing is per frame.
+/// Check: `frame_rate_follows_from_the_arm_fine_tune_word`.
 const FRAME_RATE: f32 = super::FIRMWARE_FRAME_RATE_HZ as f32;
 
 /// Layer with everything but the tonewheel drawbar path off.

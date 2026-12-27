@@ -29,9 +29,10 @@ pub(super) const TAPER_PARTIALS: usize = 8;
 /// `(v1.66 byte offset in bank0_CODE, length, FNV-1a style rolling hash)` of each table, in the
 /// order [`AllocTables::read`] uses them.
 ///
-/// VERIFIED: offsets = the literal pools of `0xC00BEA08`, `0xC00BF890`, `0xC00BF610` and
-/// `0xC00BAAE4` (OS v1.66, address - `0xC0000000`), research s2; the hashes are fingerprints of
-/// those bytes and the first nine are found `+0x368` later in v1.68 (`locate_tables`). The ninth
+/// VERIFIED: with the bytes at these offsets (OS v1.66, address - `0xC0000000`) the key routines
+/// write what the ARM writes (`b3_bass_alloc` goldens, research s2); the hashes are fingerprints
+/// of those bytes, each table is found at its offset in v1.66 or `+0x368` later in v1.68
+/// (`tests::the_tables_lie_at_their_hinted_offsets`). The ninth
 /// is the matrix of the leakage routine `0xC00BD9E0` (research s5). The tenth is the partial
 /// taper of keys 24..=108 (table of 32 byte rows from key 0 at `0x27E9DC`), checked by
 /// `b3_bass_partials::tests::the_tapers_of_the_file_give_the_captured_weights`.
@@ -147,6 +148,21 @@ impl AllocTables {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every table lies at its hinted offset (`+0x368` in v1.68). Needs the OS update file.
+    #[test]
+    fn the_tables_lie_at_their_hinted_offsets() {
+        let Some(code) = crate::organ::b3_bass_fw::real_bank0() else {
+            return;
+        };
+        let at = locate_tables(&code, &LOCATE).unwrap();
+        for ((hint, _, _), at) in LOCATE.iter().zip(at) {
+            assert!(
+                [0, 0x368].contains(&(at - *hint as usize)),
+                "{hint:x} {at:x}"
+            );
+        }
+    }
 
     #[test]
     fn the_tables_are_read_from_their_offsets() {

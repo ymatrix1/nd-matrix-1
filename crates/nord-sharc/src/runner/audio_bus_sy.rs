@@ -4,9 +4,11 @@
 //! [`SyModel`] (D153), each of which taps one stereo frame (the SMP post-stage ring, or the SY
 //! frame buffer, `live_sy.rs`). The node feeds ARM messages into the model's FIFO queue before the
 //! pass and returns the tapped frames. Provenance: the model and its taps are those of
-//! `sharc-live` (start-up VERIFIED by `every_preset_boots_...`; EMPIRICAL: agreement with the oracle
-//! runs of `sy-smp-audio.md`, restore VERIFIED with a test that repeats them); the number of interrupts
-//! per bus tick is set per chip in `sy_rate.rs` (SY VERIFIED, SMP EMPIRICAL, D211).
+//! `sharc-live` (start-up VERIFIED by
+//! `every_preset_boots_its_real_image_and_finishes_its_passes`; EMPIRICAL: agreement with the
+//! oracle runs of `sy-smp-audio.md`, to upgrade: a test that repeats them); the number of
+//! interrupts per bus tick is set per chip in `sy_rate.rs` (SY VERIFIED by
+//! `the_packed_slice_holds_the_frame_halfway_to_the_next_interrupt`, SMP EMPIRICAL, D211).
 use super::audio_bus::{BusNode, Frame};
 use super::live_sy::SyModel;
 use super::msg::Msg;

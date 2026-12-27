@@ -18,10 +18,16 @@ use crate::fx::fw_short_float::{fpack, funpack};
 const UNIT_RATE: f32 = 86_804.69;
 /// All-pass delays per channel in synth unit frames. VERIFIED: twice the differences of the read
 /// offsets `c[-32 .. -25]` the ARM writes; a piano unit writes half of them.
+///
+/// Check: `the_words_are_the_ones_the_arm_writes`.
 const DELAYS: [[u32; 4]; 2] = [[456, 1112, 880, 688], [488, 1152, 856, 640]];
 /// All-pass gain, `c[-13]` (`c[-14]` is its negative). VERIFIED.
+///
+/// Check: `the_words_are_the_ones_the_arm_writes`.
 const G: f32 = 0.7;
 /// `(wet, dry)` of the two types, `c[-16]` and `c[-18]`. VERIFIED.
+///
+/// Check: `the_first_type_keeps_the_dry_signal_and_the_variation_is_all_wet`.
 const MIX: [(f32, f32); 2] = [(0.707, 0.707), (1.0, 0.0)];
 
 /// One all-pass on a packed line.

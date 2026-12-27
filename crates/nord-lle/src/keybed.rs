@@ -17,6 +17,7 @@ use std::collections::VecDeque;
 /// VERIFIED: UART2 divisor `0x1C8` = 456 (DLL `0xC8`, DLH `1`; stores at `0xC0067840` /
 /// `0xC006784C`, `python -I tools/arm_keybed_link.py`). 16x oversampling is the TI default (MDR is
 /// not written by the firmware).
+/// Checked by `tests/fw_values_panel.rs`.
 pub const UART_DIVISOR: u64 = 456;
 /// ASSUMED: UART clock = PLL0 SYSCLK2 = 228 MHz (half of the 456 MHz ARM speed grade). Nothing in
 /// the image fixes it; the exact MIDI rate it gives is the only evidence. Settles it: a scope on
@@ -27,6 +28,7 @@ pub const UART_BAUD: u64 = UART_CLOCK_HZ / (16 * UART_DIVISOR);
 /// VERIFIED: line control `3` (8 data bits, no parity, 1 stop bit) at `0xC0067874`, plus the start
 /// bit: 10 bit times per byte; `FCR` 7 gives a receive trigger of 1 byte, so one interrupt per
 /// byte (`tools/arm_keybed_link.py`).
+/// Checked by `tests/fw_values_panel.rs`.
 pub const BITS_PER_BYTE: u64 = 10;
 /// ASSUMED: ARM timer ticks per second (24 MHz input, audit row A05; `clock.rs`).
 pub const TICK_HZ: u64 = 24_000;

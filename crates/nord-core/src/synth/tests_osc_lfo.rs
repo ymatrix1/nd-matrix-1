@@ -171,6 +171,7 @@ fn test_three_operator_fm_with_feedback_and_mod_env() {
 
 /// Rates the hardware OLED showed in the DSoundman LFO lesson (`docs/research/dsoundman-synth-lfo.md`).
 /// VERIFIED: every value read from the clip frames is an entry of the firmware rate table.
+/// Check: `lfo_rate_table_contains_every_rate_read_off_the_hardware_oled`.
 const DSOUNDMAN_LFO_RATES_HZ: [f32; 26] = [
     0.15, 0.16, 0.51, 0.55, 0.95, 1.0, 1.5, 2.2, 3.0, 4.1, 4.4, 5.6, 7.6, 8.2, 10.0, 13.0, 16.0,
     21.0, 24.0, 30.0, 38.0, 45.0, 48.0, 56.0, 82.0, 305.0,

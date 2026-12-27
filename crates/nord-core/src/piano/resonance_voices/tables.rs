@@ -18,7 +18,8 @@ const INTERVAL_BYTES: usize = 12;
 const PARTIAL_BYTES: usize = 16;
 const BLOCK_BYTES: usize = INTERVALS * INTERVAL_BYTES + PARTIALS * PARTIAL_BYTES;
 /// `bank0_CODE` byte offset of the block in OS v1.66 and v1.68. VERIFIED: the check value below
-/// matches each image at its offset and nowhere else.
+/// matches each image at its offset and the block occurs once, checked by
+/// `both_os_images_hold_the_block_at_its_offset`.
 const TABLE_AT: [usize; 2] = [0x2A_7438, 0x2A_77A0];
 /// FNV-1a 64 of the block (a check value, not firmware content).
 const BLOCK_FNV: u64 = 0x3dd5_d7a9_f75d_6e26;
@@ -157,5 +158,17 @@ mod tests {
         let Ok(Some(t)) = from_env() else { return };
         assert_eq!(t.partials[0].semitones, 0);
         assert!(t.interval(-12).is_some_and(|(partial, _)| partial == 0));
+    }
+
+    /// Both OS versions hold the checked bytes at their offset, once. Skips a version whose update
+    /// file is not named.
+    #[test]
+    fn both_os_images_hold_the_block_at_its_offset() {
+        crate::fw_image_v166::assert_block_in_both_versions(
+            TABLE_AT,
+            BLOCK_BYTES,
+            BLOCK_FNV,
+            fnv1a64,
+        );
     }
 }

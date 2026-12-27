@@ -12,7 +12,7 @@ use crate::audio::meter::AudioMeter;
 use crate::telemetry::TelemetryHandle;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How often the watcher samples the other threads' state.
 ///
@@ -121,6 +121,28 @@ pub fn watch(sources: Sources, ctx: egui::Context) -> Option<Watcher> {
         })
         .ok()?;
     Some(Watcher { stop })
+}
+
+/// Shortest spacing of standalone frames: 60 Hz (`ns4-4ok5`).
+pub const MIN_FRAME: Duration = Duration::from_nanos(1_000_000_000 / 60);
+
+/// Caps the standalone app at 60 frames a second.
+///
+/// eframe draws at the display refresh while input arrives or egui animates, and offers no way to
+/// skip a frame, so the UI thread sleeps to the next slot instead. A schedule rather than a minimum
+/// spacing, so a 75 Hz display is held at 60 Hz and not halved.
+#[derive(Debug, Default)]
+pub struct FrameLimiter {
+    next: Option<Instant>,
+}
+
+impl FrameLimiter {
+    /// How long a frame starting at `now` has to sleep first; books its slot.
+    pub fn delay(&mut self, now: Instant) -> Duration {
+        let slot = self.next.map_or(now, |next| next.max(now));
+        self.next = Some(slot + MIN_FRAME);
+        slot.saturating_duration_since(now)
+    }
 }
 
 /// What the frame just drawn still has to wait for.
@@ -235,5 +257,34 @@ mod tests {
             ..busy
         };
         assert_eq!(next_wake(shot), WATCH_PERIOD);
+    }
+
+    /// Runs frames that arrive every `tick` for 10 s through the limiter; returns their rate.
+    fn frame_rate(tick: Duration) -> f64 {
+        let mut cap = FrameLimiter::default();
+        let start = Instant::now();
+        let (mut now, mut frames) = (start, 0_u32);
+        while now < start + Duration::from_secs(10) {
+            now += cap.delay(now);
+            frames += 1;
+            now += tick;
+        }
+        f64::from(frames) / (now - start).as_secs_f64()
+    }
+
+    #[test]
+    fn input_driven_frames_stay_at_60_hz() {
+        // 240 Hz and 75 Hz displays, and unthrottled.
+        for micros in [4_167, 13_333, 0] {
+            let rate = frame_rate(Duration::from_micros(micros));
+            assert!((59.0..=60.1).contains(&rate), "{micros} us: {rate}");
+        }
+        // Slower than the cap: never delayed.
+        assert_eq!(
+            FrameLimiter::default().delay(Instant::now()),
+            Duration::ZERO
+        );
+        let rate = frame_rate(Duration::from_millis(33));
+        assert!((30.0..30.5).contains(&rate), "{rate}");
     }
 }

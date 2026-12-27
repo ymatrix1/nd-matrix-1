@@ -18,11 +18,12 @@ use super::Core;
 /// MODE2 bit 5: core timer enable (PRM Table A-2; the firmware sets `0x20` after loading TCOUNT).
 pub(super) const TIMEN: u32 = 1 << 5;
 /// Cycles between setting `TIMEN` and the first decrement. VERIFIED on the CCES ADSP-21489
-/// simulator (`core_measured.rs`, `TCOUNT` read after 0 to 6 NOPs: 1 000 - k).
+/// simulator (`tests::model_runs_the_core_probe_like_the_simulator`, `TCOUNT` read after 0 to 6 NOPs:
+/// 1 000 - k).
 const START_LATENCY: u64 = 1;
 /// Cycles between clearing `TIMEN` and the count stopping. VERIFIED on the same simulator
 /// probe (the count falls 4 below the value read just before a `BIT CLR MODE2`, whatever the
-/// delay before the next read).
+/// delay before the next read; `tests::model_runs_the_core_probe_like_the_simulator`).
 const STOP_LATENCY: u64 = 2;
 
 /// Core timer registers and the lazily evaluated count.

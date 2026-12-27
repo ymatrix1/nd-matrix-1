@@ -43,8 +43,10 @@ pub enum SawModel {
 /// `tools/synth_saw_model.py check` (512 pairs, max err 5.9e-8) and `tools/tests/test_synth_saw_model.py`.
 pub const SAW_A: f32 = 0.345_606_24;
 /// VERIFIED: `B = 0x3DEBEF11` (`0x125028`), same check as [`SAW_A`].
+/// Checked by `tests::constants_match_image_words` and `sub_noise_and_saw_constants_are_the_image_words`.
 pub const SAW_B: f32 = 0.115_202_08;
 /// VERIFIED: `C = 0x408AE2EA` (`0x12502E`), same check as [`SAW_A`]; `2 B C = 1`.
+/// Checked by `tests::constants_match_image_words` and `sub_noise_and_saw_constants_are_the_image_words`.
 pub const SAW_C: f32 = 4.340_199_5;
 
 /// High-pitch fade `g(i)` for an increment of `inc` cycles per sample.
@@ -82,6 +84,7 @@ pub(super) fn firmware_saw_core(phase: f32, inc: f32) -> f32 {
 ///
 /// VERIFIED against the SHARC oracle through the Python closed form (grid golden
 /// `tests_hw_saw_golden.rs`, tolerance 2e-6 from float32 arithmetic).
+/// Checked by `rust_saw_matches_the_golden_grid_within_float32_rounding`.
 #[inline]
 pub fn firmware_saw(phase: f32, inc: f32) -> f32 {
     if inc <= 0.0 {

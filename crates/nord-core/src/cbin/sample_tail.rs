@@ -2,7 +2,7 @@
 //! `y[n] = -c1 x[n] + c0 y[n-1]`, per channel and at the stroke's own sample rate
 //! (`docs/research/sample-deemphasis.md`, D1317).
 //!
-//! VERIFIED (selector): `\0stk` payload byte `+0x37` is the stroke field the ARM compares at
+//! EMPIRICAL (selector): `\0stk` payload byte `+0x37` is the stroke field the ARM compares at
 //! `0xC01E0D38..0xC01E0D50` (OS v1.66); `0`, `1`, `2` load the pairs of the literal pool
 //! `0xC01E23B8..0xC01E23C8` and the ARM sends them to the SY voice record (`rec + 0x20 / 0x21`).
 //! The messages of 194 factory multisamples agree with the byte on all 194
@@ -19,6 +19,7 @@ pub const STK_TAIL_OFFSET: usize = 0x37;
 ///
 /// VERIFIED: the bit patterns of the ARM literal pool (module note). ASSUMED: an unknown `mode`
 /// passes through (the ARM compares only 0, 1 and 2; no factory stroke holds another value).
+/// Checked by `tests::the_pairs_are_the_arm_literal_pool`.
 #[must_use]
 pub fn tail_coefficients(mode: u8) -> Option<(f32, f32)> {
     match mode {
@@ -65,5 +66,27 @@ mod tests {
         let k = tail_coefficients(2).unwrap();
         assert_eq!(apply_tail(&[2.0], k), vec![-k.1 * 2.0]);
         assert!(apply_tail(&[], k).is_empty());
+    }
+
+    /// The literal pool of the OS update file (`NS4_WAVE_TABLES`; skips without it): the words
+    /// `c1(2), c0(2), c0(1), c1(1)` at `0x1E23B8` (v1.68: `0x1E2378`).
+    #[test]
+    fn the_pairs_are_the_arm_literal_pool() {
+        let Ok(path) = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV) else {
+            eprintln!("NS4_WAVE_TABLES unset: skipping a test that needs the OS update file");
+            return;
+        };
+        let code = crate::dsp_image::bank0_code(std::path::Path::new(path.trim())).unwrap();
+        let ((a0, a1), (b0, b1)) = (tail_coefficients(1).unwrap(), tail_coefficients(2).unwrap());
+        let ours: Vec<u8> = [b1, b0, a0, a1]
+            .iter()
+            .flat_map(|x| x.to_bits().to_le_bytes())
+            .collect();
+        assert!(
+            [0x1E_23B8, 0x1E_2378]
+                .into_iter()
+                .any(|at| code[at..at + 16] == ours[..]),
+            "pool mismatch"
+        );
     }
 }

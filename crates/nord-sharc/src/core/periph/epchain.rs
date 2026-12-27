@@ -14,7 +14,7 @@
 //! | The static chain (68 slots x 3 TCBs, 18 words per slot from `DM(0xB6003)`) comes from the ARM init script record at `bank0_CODE@0xC05038BC` (type 4, 1224 words) | `tools/ns4_arm_init_script.py --tcb` | EMPIRICAL |
 //! | A TCB at IOP address `p` sits in normal word DM at `0x80000 + p` | the ISR writes the TCB fields at `0xB6005..` while the chain pointers hold `0x36008..` | EMPIRICAL (consistent for all 204 TCBs) |
 //!
-//! To restore VERIFIED (rows tagged EMPIRICAL): tests that read these from the firmware (the
+//! To upgrade (rows tagged EMPIRICAL): tests that read these from the firmware (the
 //! `DMAC0` writes of the ISR, the init-script record) or from a committed ADI register file.
 //!
 //! An external read of an unmapped word leaves the destination unchanged (counted).
@@ -28,36 +28,38 @@ use super::Bus;
 use std::collections::BTreeMap;
 
 /// Channel 0 control and chain pointer registers. VERIFIED (the addresses): the SY start-up writes
-/// both, `runner::listing_checks` (`NS4_LLE_DIR`, v1.66). EMPIRICAL (the register names, HRM).
+/// both, `the_sy_image_arms_external_port_channel_zero_at_the_modelled_registers`
+/// (`NS4_LLE_DIR`, v1.66). EMPIRICAL (the register names, HRM).
 pub const DMAC0: u32 = 0x180B;
 pub const CPEP0: u32 = 0x1826;
 /// Control bit that arms the channel (`DEN`, EMPIRICAL: the ISR sets `0x125` after writing `CPEP0`;
-/// restore VERIFIED with a test on that listing).
+/// to upgrade with a test on that listing).
 pub const DEN: u32 = 1;
 /// EMPIRICAL: bits 18:0 of a chain pointer are the `II` address, bit 19 PCI, bit 20 CPDR (HRM
-/// table 3-13; restore VERIFIED with a committed ADI register file or a traced transfer test).
+/// table 3-13; to upgrade with a committed ADI register file or a traced transfer test).
 const ADDR_MASK: u32 = 0x7_FFFF;
 const CPDR: u32 = 1 << 20;
 /// Normal word DM alias of a TCB IOP address (EMPIRICAL, see the module table).
 pub const TCB_ALIAS: u32 = 0x8_0000;
 /// Data words of one sample flash page: the ISR advances the position by `0x20` per slot call and
-/// moves to the next page at `0x3FE0` (listing `0x1C0C51..0x1C0C55`). VERIFIED: listing, and the
-/// live run where the read address leaves page 12 after `0x3FE0 - 0x2C60` words
-/// (`crates/nord-lle/tests/sy_bank_pages.rs`, EMPIRICAL: not run for this check).
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// moves to the next page at `0x3FE0` (listing `0x1C0C51..0x1C0C55`). VERIFIED (image,
+/// `tests::the_sy_image_holds_the_fifo_ring_service_loop_and_page_constants` (`NS4_LLE_DIR`)). EMPIRICAL (not run for this
+/// check): the live run where the read address leaves page 12 after `0x3FE0 - 0x2C60` words
+/// (`crates/nord-lle/tests/sy_bank_pages.rs`).
 pub const PAGE_DATA: u32 = 0x3FE0;
 /// Words the ISR skips at the start of every page (`+ 0x20`, listing `0x1C0C4C..0x1C0C4E`). VERIFIED
-/// (same test); that the skipped words are a page header is ASSUMED.
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// (image,
+/// `tests::the_sy_image_holds_the_fifo_ring_service_loop_and_page_constants` (`NS4_LLE_DIR`)); that the skipped words are
+/// a page header is ASSUMED.
 pub const PAGE_HEADER: u32 = 0x20;
 /// Words from one physical page base to the next in the identity page table of the stand-in
-/// (`PAGE_DATA + PAGE_HEADER`). EMPIRICAL for an erased flash (restore VERIFIED by running
+/// (`PAGE_DATA + PAGE_HEADER`). EMPIRICAL for an erased flash (to upgrade by running
 /// `sy_flash_ffs` with a mutation of this value): the ARM's own FFS init uploads
 /// `DM(0xB2000 + p) = p * 0x4000` (pc `0xC01D0DA8`, `crates/nord-lle/tests/sy_flash_ffs.rs`); the
 /// table of a flash holding sample files is ASSUMED to be the same.
 pub const PAGE_STRIDE: u32 = 0x4000;
-/// First word of the SY page table (`i0 = 0xB2000` at `0x1C0C46`, VERIFIED) and its length.
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// First word of the SY page table (`i0 = 0xB2000` at `0x1C0C46`, VERIFIED:
+/// `tests::the_sy_image_holds_the_fifo_ring_service_loop_and_page_constants` (`NS4_LLE_DIR`)) and its length (ASSUMED).
 pub const PAGE_TABLE: u32 = 0xB_2000;
 pub const PAGE_TABLE_LEN: u32 = 0x4000;
 /// Longest chain the model follows. ASSUMED limit, only there to cut loops (the image chain has 204 TCBs).
@@ -65,7 +67,7 @@ pub const MAX_TCBS: usize = 1024;
 /// Largest transfer the model accepts per TCB. ASSUMED limit (the image uses 1 and 8 words).
 pub const MAX_COUNT: u32 = 0x1000;
 /// DM window of the SY sample pitch table `DM(0x9354A + index)` (EMPIRICAL,
-/// `sy-pitch-entry-writer.md`; restore VERIFIED with a test on the SY image).
+/// `sy-pitch-entry-writer.md`; to upgrade with a test on the SY image).
 pub const PITCH_WINDOW: (u32, u32) = (0x9_3500, 0x9_35A0);
 /// Transfers kept in [`EpChain::log`]. ASSUMED report limit, no hardware meaning.
 pub const LOG_CAP: usize = 8192;

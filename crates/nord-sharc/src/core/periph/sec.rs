@@ -1,14 +1,17 @@
 //! System Event Controller (SEC0) of the ADSP-2157x at `0x3108_9000`, core-interface part only.
 //!
-//! Register map EMPIRICAL (restore VERIFIED with a test against the header), read from
+//! Register map EMPIRICAL (to upgrade with a test against the header), read from
 //! `ADI_SEC_TypeDef` in CCES 2.12.1 `SHARC/include/sys/ADSP_21571_device.h`:
 //! `GCTL +0x00, GSTAT +0x04, RAISE +0x08, END +0x0C`, `CCTL1 +0x440 .. CSID1 +0x45C`,
 //! `CCTL2 +0x480 .. CSID2 +0x49C`, `SB[n].SCTL +0x800 + 8n`. The ORG Core1 ISR reads
 //! `DM(0x3108945C)` (CSID1) and writes the id to `DM(0x3108900C)` (END) (`docs/research/dsp-rx-protocol.md`
 //! section 4; FX Core1 reads `0x31089440` = CCTL1).
 //!
-//! VERIFIED (`docs/research/dsp-port-topology.md` s2, `dsp_port_table`, v1.66): core 1 of each chip
-//! writes one `SCTL`: source 94 (`SPORT3A` DMA) on FX and PNO, source 90 (`SPORT2A` DMA) on ORG.
+//! VERIFIED (v1.66 images, `tests::each_core1_image_stores_to_one_sec_source_register`,
+//! `NS4_LLE_DIR`): the only direct store of core 1 into the `SB[n]` block is `DM(0x31089AF0)` on FX
+//! and PNO and `DM(0x31089AD0)` on ORG. EMPIRICAL (CCES header offsets): these are `SCTL` of
+//! sources 94 (`SPORT3A` DMA) and 90 (`SPORT2A` DMA). Stores through an index register are not
+//! covered.
 //!
 //! ASSUMED (not measurable on the CCES simulator, which has no SEC model: `docs/research/sharc-chip-identity.md`
 //! section 6 results; needs silicon or an ARM-side trace):
@@ -27,8 +30,8 @@ pub const END: u32 = 0x0C;
 pub const CSID1: u32 = 0x45C;
 /// Offset of `SEC_SCTL0`; source `n` is at `SCTL0 + 8 n` (`SCTL69 = 0xA28`, EMPIRICAL from the CCES
 /// header;
-/// restore VERIFIED as in the module note).
-const SCTL0: u32 = 0x800;
+/// to upgrade as in the module note).
+pub(crate) const SCTL0: u32 = 0x800;
 /// Distance between the core interfaces of core 1 and core 2.
 pub const CORE_STRIDE: u32 = 0x40;
 

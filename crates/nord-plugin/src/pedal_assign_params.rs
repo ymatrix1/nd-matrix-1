@@ -1,4 +1,4 @@
-//! Triple Pedal assignments and Sustain Pedal Type host parameters (id prefix `pedx`; manual
+//! Triple Pedal assignments, Sustain and Control Pedal Type host parameters (id prefix `pedx`; manual
 //! OS v1.6x p.26 and p.60, Pedal menu pages 3 and 4).
 //!
 //! IDs are additive. Defaults equal the engine defaults (Left = Una Corda, Middle = Sostenuto,
@@ -9,7 +9,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use nih_plug::prelude::*;
 use nord_core::engine::{
-    PanelFunc, Stage4Engine, SustainPedalType, TripleFunc, TriplePedal, TripleUnit,
+    ControlPedalType, PanelFunc, Stage4Engine, SustainPedalType, TripleFunc, TriplePedal,
+    TripleUnit,
 };
 
 /// Function order of the `*_left` / `*_mid` selectors (Pedal menu "Range" lists).
@@ -59,6 +60,9 @@ pub struct PedalAssignParams {
     /// 4 Normally Closed.
     #[id = "sustain_type"]
     pub sustain_type: IntParam,
+    /// Control pedal type in menu order: 0 Nord EP (default) .. 5 Nord SP-2.
+    #[id = "ctrl_type"]
+    pub ctrl_type: IntParam,
     /// A Nord TP-2 is attached (then a TP-1 is "Sustain Only").
     #[id = "tp2"]
     pub tp2_attached: BoolParam,
@@ -93,6 +97,7 @@ impl Default for PedalAssignParams {
         let last = || AtomicU32::new(0.0f32.to_bits());
         Self {
             sustain_type: int("Sustain Pedal Type", 1, 4),
+            ctrl_type: int("Control Pedal Type", 0, 5),
             tp2_attached: BoolParam::new("Triple Pedal 2 Attached", false),
             panel: int("Panel Assigned Function", 0, 3),
             tp1_left: int("TP-1 Left Function", 0, 12),
@@ -122,6 +127,8 @@ impl PedalAssignParams {
 
     /// Copy every value into the engine (no allocation; audio-thread safe).
     pub fn sync_to_engine(&self, engine: &mut Stage4Engine) {
+        engine.pedals.control_type =
+            ControlPedalType::from_index(self.ctrl_type.value().max(0) as usize);
         let t = &mut engine.pedals.triple;
         t.sustain_type = SUSTAIN_TYPES[(self.sustain_type.value() as usize).min(4)];
         t.tp2_attached = self.tp2_attached.value();
@@ -178,6 +185,7 @@ mod tests {
         let (a, b) = (&e.pedals.triple, &reference.pedals.triple);
         assert_eq!(a.sustain_type, b.sustain_type);
         assert_eq!(a.tp2_attached, b.tp2_attached);
+        assert_eq!(e.pedals.control_type, reference.pedals.control_type);
         assert_eq!(a.panel_assigned, b.panel_assigned);
         for unit in [TripleUnit::Tp1, TripleUnit::Tp2] {
             for pedal in [TriplePedal::Left, TriplePedal::Middle] {
@@ -209,6 +217,7 @@ mod tests {
         p.tp2_left = int("l", 12, 12); // Control
         p.tp2_mid = int("m", 5, 12); // Pump
         p.sustain_type = int("t", 4, 4);
+        p.ctrl_type = int("c", 5, 5);
         p.tp1_left = int("x", 12, 12); // Control is rejected on a TP-1
         p.tp2_left_pos = moved(1.0);
         p.tp2_mid_pos = moved(0.5);
@@ -222,6 +231,7 @@ mod tests {
             e.pedals.triple.func(TripleUnit::Tp1, TriplePedal::Left),
             TripleFunc::UnaCorda
         );
+        assert_eq!(e.pedals.control_type, ControlPedalType::NordSp2);
         assert_eq!(e.morph_controllers.control_pedal, 1.0);
         assert!((e.pedals.pump_value() - 64.0 / 127.0).abs() < 1e-6);
         // Unchanged positions do not re-fire (MIDI keeps control).
@@ -237,7 +247,7 @@ mod tests {
             .into_iter()
             .map(|(id, _, _)| id)
             .collect();
-        assert_eq!(ids.len(), 11);
+        assert_eq!(ids.len(), 12);
         let mut s = ids.clone();
         s.sort();
         s.dedup();

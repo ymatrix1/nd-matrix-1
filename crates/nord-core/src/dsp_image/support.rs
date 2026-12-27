@@ -5,6 +5,7 @@ use std::fmt;
 /// Verified `fnv1a64` of the PNO DSP image (OS v1.60 to v1.68; identical across v1.66 and v1.68).
 ///
 /// VERIFIED: `docs/research/os-version-agnostic-loading.md` s1 (`fnv1a64` of the 288,804 B PNO image).
+/// Checked by `tests::matrix_checks_every_configured_update_file` (both update files).
 pub const PNO_IMAGE_FNV: [u64; 1] = [0x93a9_0987_406b_56b3];
 
 /// OS versions verified against the firmware-derived stages (`166` = v1.66, `168` = v1.68).

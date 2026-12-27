@@ -5,12 +5,16 @@
 //! `tests_fw_leslie_native.rs`, single precision and 40 bit).
 //!
 //! Allocation free.
+//!
+//! Check: `the_cabinet_stays_as_recorded`, `it_stays_as_recorded_for_other_tap_and_section_counts`.
 
 use super::fw_ext40::Fp;
 use super::fw_leslie_core::{dag_next, Core};
 
 /// VERIFIED: the input scale `2^-7`, the word the routine loads at `0x123804`
 /// (`tests_fw_leslie_eq.rs`: the recorded state of the typed steps).
+///
+/// Check: `the_cabinet_stays_as_recorded`, `it_stays_as_recorded_for_other_tap_and_section_counts`.
 const INPUT_SCALE: u32 = 0x3c00_0000;
 
 /// A stereo pair `[PEx, PEy]`.

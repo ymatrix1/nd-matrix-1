@@ -8,16 +8,20 @@
 //! The copy is taken between ticks, so it can show a half drawn frame: the glass gets the buffer
 //! only at the flush (ASSUMED to be rare enough for a 30 Hz panel; no capture of the controller
 //! bytes exists here, the CS2 data writes are only counted by `nord-arm`).
+//! Checked by `tests/panel_display_fw.rs`.
 
 use nord_arm::machine::{Hook, Machine};
 use nord_core::lle_io::telemetry::OLED_BYTES;
 
 /// VERIFIED: entry of the flush routine `(display)` in OS v1.66 and v1.68
 /// (`docs/research/arm-oled-render.md` s2.3, `docs/research/data/arm-addr-v166-v168.csv`).
+/// Check: `the_firmware_draws_the_home_screen_and_buttons_change_it`.
+/// Entry word (v1.66): `the_routines_the_host_calls_or_hooks_are_function_entries`.
 const FLUSH: [(u32, u32); 2] = [(166, 0xC007_6924), (168, 0xC007_6978)];
 /// VERIFIED (`docs/research/arm-oled-render.md` s2.2, read after the boot): display object
 /// `+0` transport, `+4` width, `+8` height, `+0x18` frame buffer; transport `+0x1C` latch mask,
 /// `0x04` for display 0 and `0x20` for display 1.
+/// Check: `the_firmware_draws_the_home_screen_and_buttons_change_it`.
 const WIDTH_AT: u32 = 4;
 const HEIGHT_AT: u32 = 8;
 const BUFFER_AT: u32 = 0x18;

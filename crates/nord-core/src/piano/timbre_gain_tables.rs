@@ -2,6 +2,7 @@
 //! Do not edit.
 
 /// VERIFIED: `S[sl + 128 r2]`, velocity term, `0xC02A1D94`, 11 modes x 128.
+/// Checked by `tests::the_tables_are_the_arm_rom_words`.
 pub const S: [i32; 1408] = [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, -37, -73, -110, -146, -183, -219, -256, -293, -329, -366, -402, -439,
@@ -69,6 +70,7 @@ pub const S: [i32; 1408] = [
 ];
 
 /// VERIFIED: `T1[key + 128 r2]`, key slope, `0xC02A3394`, 11 modes x 128.
+/// Checked by `tests::the_tables_are_the_arm_rom_words`.
 pub const T1: [i32; 1408] = [
     128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146,
     147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165,
@@ -143,6 +145,7 @@ pub const T1: [i32; 1408] = [
 ];
 
 /// VERIFIED: `T2[key + 128 r2]`, key offset, `0xC02A4994`, 11 modes x 128.
+/// Checked by `tests::the_tables_are_the_arm_rom_words`.
 pub const T2: [i32; 1408] = [
     393216, 393216, 393216, 393216, 393216, 393216, 393216, 393216, 393216, 393216, 393216, 393216,
     393216, 393216, 393216, 393216, 393216, 393216, 393216, 393216, 393216, 393216, 393216, 393216,
@@ -233,6 +236,7 @@ pub const T2: [i32; 1408] = [
 ];
 
 /// VERIFIED: internal velocity `r8` for the velocities 1..=127 (curve 6), `0xC02B3128 + 0x18 + 2 (v + 768)`.
+/// Checked by `tests::the_tables_are_the_arm_rom_words`.
 pub const R8: [u16; 127] = [
     17, 34, 36, 37, 39, 40, 42, 43, 45, 47, 48, 50, 52, 54, 55, 57, 59, 61, 63, 65, 67, 69, 71, 74,
     76, 78, 80, 83, 85, 87, 90, 93, 95, 98, 100, 103, 106, 109, 112, 115, 118, 121, 124, 127, 130,
@@ -255,5 +259,45 @@ mod tests {
         assert_eq!(R8.len(), 127);
         assert!(R8.windows(2).all(|w| w[0] < w[1]), "velocity curve rises");
         assert_eq!((R8[0], R8[63], R8[126]), (17, 203, 656));
+    }
+
+    /// `S`, `T1`, `T2` and the curve 6 column of the velocity table. Skips without the v1.66 update file.
+    #[test]
+    fn the_tables_are_the_arm_rom_words() {
+        use crate::dsp_image::test_matrix::{arm_word, with_v166_code};
+        with_v166_code(|code| {
+            for (at, table) in [(0xC02A_1D94, &S), (0xC02A_3394, &T1), (0xC02A_4994, &T2)] {
+                for (i, &ours) in table.iter().enumerate() {
+                    assert_eq!(
+                        arm_word(code, at + 4 * i as u32) as i32,
+                        ours,
+                        "{at:#x} {i}"
+                    );
+                }
+            }
+            for (i, &ours) in R8.iter().enumerate() {
+                let v = i + 1;
+                let at = 0x2B_3128 + 0x18 + 2 * (v + 768);
+                assert_eq!(u16::from_le_bytes([code[at], code[at + 1]]), ours, "v {v}");
+            }
+        });
+    }
+
+    /// The four tables word for word against the image. Returns early without the v1.66 update
+    /// file.
+    #[test]
+    fn tables_equal_the_image() {
+        let Some(code) = crate::fw_image_v166::code() else {
+            return;
+        };
+        let signed = |a| code.words(a, 11 * 128).into_iter().map(|w| w as i32);
+        assert!(signed(0xC02A_1D94).eq(S));
+        assert!(signed(0xC02A_3394).eq(T1));
+        assert!(signed(0xC02A_4994).eq(T2));
+        for (i, &want) in R8.iter().enumerate() {
+            let at = 0xC02B_3128 + 0x18 + 2 * (i as u32 + 1 + 6 * 128);
+            let b = code.bytes(at, 2);
+            assert_eq!(u16::from_le_bytes([b[0], b[1]]), want, "velocity {}", i + 1);
+        }
     }
 }

@@ -78,7 +78,8 @@ pub struct Nsmp4DecodedStroke {
     /// Seamless sustain loop end frame index (`total_frames`), if looped.
     pub loop_end: Option<usize>,
     /// Loop of a stroke whose decay field (`+0x29`) is not zero, as `(start frame, field)`; it
-    /// runs to the last frame. VERIFIED (LLE, `synth-sample-loop-words.md` section 7).
+    /// runs to the last frame. EMPIRICAL (LLE, `synth-sample-loop-words.md` section 7).
+    /// The LLE run is not repeated by a committed check.
     pub decay_loop: Option<(usize, u16)>,
     /// Tail filter selector (`+0x37`, [`super::sample_tail`]); the PCM here is before the tail.
     pub tail_mode: u8,
@@ -121,7 +122,7 @@ pub struct Nsmp4Instrument {
     pub name: String,
     /// Author / sound designer name.
     pub author: String,
-    /// Byte 6 of every key's entry in the map table. VERIFIED (LLE): it is the first of the key's
+    /// Byte 6 of every key's entry in the map table. EMPIRICAL (LLE): it is the first of the key's
     /// Unison neighbour keys ([`Self::unison`]), not its root; a table of zeros is filled with the
     /// zones' roots. Nothing plays from it.
     pub key_map: Vec<u8>,
@@ -133,12 +134,12 @@ pub struct Nsmp4Instrument {
     pub style: Option<SampleStyle>,
     /// Unison fields of the `\0map` chunk ([`super::sample_unison`]).
     pub unison: Option<SampleUnison>,
-    /// The `\0sty` chunk begins `00 01`: Fast Atk keeps the start of this sample. VERIFIED (LLE,
+    /// The `\0sty` chunk begins `00 01`: Fast Atk keeps the start of this sample. EMPIRICAL (LLE,
     /// [synth-sample-loop-words](../../../../docs/research/synth-sample-loop-words.md)).
     pub fast_atk_keeps_start: bool,
     /// Fine tune of the whole multisample, `\0map` bytes 3..6 as a signed 24-bit number in units
     /// of 1/3072 octave (1/256 semitone), positive = sharper. The ARM adds it to every zone's
-    /// tune. VERIFIED (LLE, `tools/sample_pitch_census.py` with patched values -200, -40, -25, 0,
+    /// tune. EMPIRICAL (LLE, `tools/sample_pitch_census.py` with patched values -200, -40, -25, 0,
     /// 7, 40 and 200: the zone word moves by that many units within 0.05); 4 of the 195 factory
     /// samples set it (+40, +7, -25, -40). ASSUMED: the width (bytes above 3 were not patched).
     pub fine_tune: i32,
@@ -341,6 +342,8 @@ fn parse_map_chunk(payload: &[u8]) -> (Vec<u8>, Vec<SampleZone>) {
     // factory samples the count is the number of strokes and the ids are exactly theirs, stroke
     // 0 included, and on the census samples the ARM picks the zones these records give
     // (`docs/research/sample-pitch-census.md`).
+    // Checked by `tests::no_factory_sample_has_velocity_layers` (record count and ids; the ARM zone
+    // pick is not re-run).
     if let Some(count) = payload.get(0x524..0x526) {
         let count = usize::from(u16::from_be_bytes([count[0], count[1]]));
         let records = payload[0x526..].as_chunks::<16>().0.iter().take(count);

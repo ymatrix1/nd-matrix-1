@@ -123,77 +123,90 @@ impl BackupLibraryState {
             })
             .and_then(|bytes| {
                 CbinFile::parse(&bytes)
-                    .and_then(|c| c.decode_program())
+                    .and_then(|c| c.decode_program().map(|p| (c, p)))
                     .map_err(|e| format!("{e}"))
             });
 
         match res {
-            Ok(mut prog) => {
-                let refs = self.resolve_refs(owner, |a| a.resolve_program_sounds(&prog));
-                self.notices.extend(missing_sounds(&prog, &refs));
-                let active_mask = prog.global.scene_1_mask | prog.global.scene_2_mask;
-                let piano_jobs = [
-                    (false, prog.piano.layer_a.enabled, 2u8, refs.piano_a),
-                    (true, prog.piano.layer_b.enabled, 3u8, refs.piano_b),
-                ];
-                let synth_jobs = [
-                    (0usize, prog.synth.layer_a.enabled, 4u8, refs.synth_a),
-                    (1usize, prog.synth.layer_b.enabled, 5u8, refs.synth_b),
-                    (2usize, prog.synth.layer_c.enabled, 6u8, refs.synth_c),
-                ];
-
-                let stem = Path::new(entry_name)
-                    .file_stem()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or("Program");
-                let is_generic = prog.name.is_empty()
-                    || prog.name == "Nord Stage 4 Program"
-                    || prog.name.ends_with(" Program");
-                if is_generic {
-                    prog.name = stem.to_string();
-                }
-                panel.apply_program(&prog);
-                self.loaded_slot = self.slot_of(entry_name);
-                audio.send_command(AudioCommand::LoadProgram(Box::new(prog)));
-                self.announce_program_change(panel, audio);
-
-                let mut resolved_count = 0usize;
-                for (slot_b, enabled, bit, entry_opt) in piano_jobs {
-                    let needed = enabled || active_mask == 0 || (active_mask & (1 << bit)) != 0;
-                    if needed {
-                        if let Some(entry) = entry_opt {
-                            resolved_count += 1;
-                            self.schedule_piano_entry(&entry, slot_b, true);
-                        }
-                    } else if let Some(entry) = entry_opt {
-                        self.defer_sound(panel, usize::from(slot_b), entry);
-                    }
-                }
-                for (layer_idx, enabled, bit, entry_opt) in synth_jobs {
-                    let needed = enabled || active_mask == 0 || (active_mask & (1 << bit)) != 0;
-                    if needed {
-                        if let Some(entry) = entry_opt {
-                            resolved_count += 1;
-                            self.schedule_sample_entry(&entry, layer_idx, true, false);
-                        }
-                    } else if let Some(entry) = entry_opt {
-                        self.defer_sound(panel, 2 + layer_idx, entry);
-                    }
-                }
-
-                self.error_message = None;
-                self.status_message = if resolved_count > 0 {
-                    format!("Program: {stem} (+{resolved_count} resolved sample banks)")
-                } else {
-                    format!("Program: {stem}")
-                };
-                if self.auto_close_on_load {
-                    self.drawer_open = false;
-                }
+            Ok((file, prog)) => {
+                self.apply_loaded_program(owner, entry_name, prog, panel, audio);
+                self.note_program_file(file);
             }
             Err(err) => {
                 self.error_message = Some(format!("Failed to load '{entry_name}': {err}"));
             }
+        }
+    }
+
+    /// Applies a decoded program to the panel and the engine and schedules its sounds.
+    pub(super) fn apply_loaded_program(
+        &mut self,
+        owner: usize,
+        entry_name: &str,
+        mut prog: ProgramDecoded,
+        panel: &mut Stage4PanelState,
+        audio: &AudioHandle,
+    ) {
+        let refs = self.resolve_refs(owner, |a| a.resolve_program_sounds(&prog));
+        self.notices.extend(missing_sounds(&prog, &refs));
+        let active_mask = prog.global.scene_1_mask | prog.global.scene_2_mask;
+        let piano_jobs = [
+            (false, prog.piano.layer_a.enabled, 2u8, refs.piano_a),
+            (true, prog.piano.layer_b.enabled, 3u8, refs.piano_b),
+        ];
+        let synth_jobs = [
+            (0usize, prog.synth.layer_a.enabled, 4u8, refs.synth_a),
+            (1usize, prog.synth.layer_b.enabled, 5u8, refs.synth_b),
+            (2usize, prog.synth.layer_c.enabled, 6u8, refs.synth_c),
+        ];
+
+        let stem = Path::new(entry_name)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("Program");
+        let is_generic = prog.name.is_empty()
+            || prog.name == "Nord Stage 4 Program"
+            || prog.name.ends_with(" Program");
+        if is_generic {
+            prog.name = stem.to_string();
+        }
+        panel.apply_program(&prog);
+        self.loaded_slot = self.slot_of(entry_name);
+        audio.send_command(AudioCommand::LoadProgram(Box::new(prog)));
+        self.announce_program_change(panel, audio);
+
+        let mut resolved_count = 0usize;
+        for (slot_b, enabled, bit, entry_opt) in piano_jobs {
+            let needed = enabled || active_mask == 0 || (active_mask & (1 << bit)) != 0;
+            if needed {
+                if let Some(entry) = entry_opt {
+                    resolved_count += 1;
+                    self.schedule_piano_entry(&entry, slot_b, true);
+                }
+            } else if let Some(entry) = entry_opt {
+                self.defer_sound(panel, usize::from(slot_b), entry);
+            }
+        }
+        for (layer_idx, enabled, bit, entry_opt) in synth_jobs {
+            let needed = enabled || active_mask == 0 || (active_mask & (1 << bit)) != 0;
+            if needed {
+                if let Some(entry) = entry_opt {
+                    resolved_count += 1;
+                    self.schedule_sample_entry(&entry, layer_idx, true, false);
+                }
+            } else if let Some(entry) = entry_opt {
+                self.defer_sound(panel, 2 + layer_idx, entry);
+            }
+        }
+
+        self.error_message = None;
+        self.status_message = if resolved_count > 0 {
+            format!("Program: {stem} (+{resolved_count} resolved sample banks)")
+        } else {
+            format!("Program: {stem}")
+        };
+        if self.auto_close_on_load {
+            self.drawer_open = false;
         }
     }
 }

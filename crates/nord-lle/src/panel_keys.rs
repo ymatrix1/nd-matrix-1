@@ -11,6 +11,7 @@ use nord_arm::machine::panel::KeyMatrix;
 /// s16.7), positions = the key sweeps of `docs/research/arm-oled-render.md` s7 and s12.1.
 /// `master_clock` and `transpose` are the plain keys that open those popups. The other keys of
 /// the matrix have no id recorded and are not mapped.
+/// Checked by `tests/fw_values_panel.rs`.
 const KEYS: [(u8, u8, u8, u8); 7] = [
     (16, 0x01, 0, 0),  // master clock
     (17, 0x01, 0, 1),  // transpose

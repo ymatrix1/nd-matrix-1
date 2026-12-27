@@ -18,7 +18,8 @@ pub struct Variant {
     /// CLI arguments passed to `FirmwareOptions::from_args` on top of the engine default.
     pub args: &'static [&'static str],
     /// What the repo docs say about the law behind the flag: `VERIFIED`, `EMPIRICAL`,
-    /// `ASSUMED` or `MIXED` (`MIXED`: some words verified, some roles assumed).
+    /// `ASSUMED` or `MIXED` (`MIXED`: some words verified, some roles assumed); the set is checked by
+    /// `tests::evidence_tags_are_the_provenance_vocabulary`.
     pub evidence: &'static str,
 }
 
@@ -240,7 +241,13 @@ pub const VARIANTS: &[Variant] = &[
         &["--synth-filter-gain"],
         "MIXED",
     ),
-    v("synth_stage3", "synth", &["--synth-stage3"], "VERIFIED"),
+    // On by default since D1595, so the variant is the ablation.
+    v(
+        "synth_stage3",
+        "synth",
+        &["--legacy-synth-stage3"],
+        "VERIFIED",
+    ),
     v("synth_p_lle", "synth", &["--synth-p", "lle"], "MIXED"),
     v(
         "synth_fw_rare_waves",
@@ -272,7 +279,8 @@ pub const VARIANTS: &[Variant] = &[
         &["--synth-settled-rates"],
         "MIXED",
     ),
-    v("synth_fw_fm", "synth", &["--synth-fw-fm"], "ASSUMED"),
+    // On by default since D1595, so the variant is the ablation.
+    v("synth_fw_fm", "synth", &["--legacy-synth-fw-fm"], "ASSUMED"),
     v(
         "synth_sustain_pedal",
         "synth",
@@ -424,7 +432,6 @@ mod tests {
                     // D1314b
                     | "piano_stream_edges"
                     // piano release batch
-                    | "piano_key_up"
                     | "piano_dyn_comp_law"
                     | "fx_compressor_limiter"
                     // piano and organ level set

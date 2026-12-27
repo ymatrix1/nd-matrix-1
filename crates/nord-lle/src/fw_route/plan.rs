@@ -10,6 +10,7 @@ use super::desc::{Desc, CORE_SPAN};
 /// wired to which block (the board is not in the images). EMPIRICAL for PNO core 2 = block 2: its
 /// organ words 24..27 then land on strip `+0x68`, the one dry input FX core 1 passes
 /// (`docs/research/lle-core-alias.md`); ORG core 1 = 0 and ORG core 2 = 1 is a plain order.
+/// Check: `the_descriptors_of_the_images_say_what_the_research_note_says`.
 pub const SOURCES: [(&str, &str, usize); 3] =
     [("org1", "ORG", 0), ("org2", "ORG", 1), ("pno2", "PNO", 1)];
 
@@ -37,6 +38,7 @@ pub struct Link {
 
 /// VERIFIED (`tests/fw_route_descriptors.rs` on the v1.66 images): every strip unit is X = 2,
 /// Y = 40 (80 words), and the receive blocks start 0x28 words apart.
+/// Check: `the_descriptors_of_the_images_say_what_the_research_note_says`.
 pub const SHAPE: (u32, u32) = (2, 40);
 pub const BLOCK_WORDS: u32 = 0x28;
 

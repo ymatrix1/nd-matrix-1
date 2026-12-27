@@ -1,8 +1,8 @@
-//! The voice limit the three Synth layers share under `--synth-fw-voice-pool`
+//! The voice and sample record limits the three Synth layers share
 //! (`synth/voice_pool.rs`).
 
 use super::*;
-use crate::synth::SYNTH_POOL_VOICES;
+use crate::synth::{SAMPLE_POOL_RECORDS, SYNTH_POOL_VOICES};
 
 impl Stage4Engine {
     /// Moves the age base past a rendered chunk and hands it to the three layers, also to those
@@ -30,34 +30,35 @@ impl Stage4Engine {
         let bpm = self.master_clock.bpm;
         let due = pooled().any(|l| l.arp_can_step() && l.arp_step_due(bpm));
         let step: usize = pooled().map(|l| l.arp_step_voices()).sum();
-        arps > 0 && (due || sounding + step > SYNTH_POOL_VOICES)
+        let records: usize = pooled()
+            .map(|l| l.sample_records() + l.arp_step_voices() * l.records_per_voice())
+            .sum();
+        let over = sounding + step > SYNTH_POOL_VOICES || records > SAMPLE_POOL_RECORDS;
+        arps > 0 && (due || over)
     }
 
     /// Cuts what the three layers sound beyond the pool, oldest released first. The switch is
     /// engine wide (`render_opts` sets all three layers): with any layer on, every layer's voices
-    /// count and can be cut. Runs at each
-    /// engine note-on, so later events of the same instant cannot change the choice, and before
-    /// each chunk for arpeggiator and direct notes. Allocation free.
+    /// count and can be cut. Past 48 voices any voice goes; past 56 sample records only a Sample
+    /// voice does. VERIFIED (ARM harness, `tools/arm_sample_pool.py`, research s2.4; test
+    /// `short_records_cut_a_sample_voice_and_keep_the_older_analog_one`): an older analog voice
+    /// stays when only the records run out. Runs at each engine note-on, so later events of the same instant
+    /// cannot change the choice, and before each chunk for arpeggiator and direct notes.
+    /// Allocation free.
     pub(super) fn limit_synth_pool(&mut self) {
-        let mut layers = [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c];
-        // before the early return: a layer that left the pool keeps no slot past its own limit
-        for layer in &mut layers {
-            layer.end_voices_past_limit();
-        }
-        if !layers.iter().any(|l| l.pooled()) {
-            return;
-        }
-        while layers
-            .iter()
-            .filter(|l| l.pooled())
-            .map(|l| l.sounding_voices())
-            .sum::<usize>()
-            > SYNTH_POOL_VOICES
-        {
+        let layers = [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c];
+        loop {
+            let pooled = || layers.iter().filter(|l| l.pooled());
+            let voices: usize = pooled().map(|l| l.sounding_voices()).sum();
+            let records: usize = pooled().map(|l| l.sample_records()).sum();
+            let full = voices > SYNTH_POOL_VOICES;
+            if !full && records <= SAMPLE_POOL_RECORDS {
+                return;
+            }
             let victim = layers
                 .iter()
                 .enumerate()
-                .filter(|(_, l)| l.pooled())
+                .filter(|(_, l)| l.pooled() && (full || l.records_per_voice() > 0))
                 .filter_map(|(i, l)| l.pool_victim().map(|(rank, slot)| (rank, i, slot)))
                 .min();
             let Some((_, i, slot)) = victim else {
@@ -108,19 +109,129 @@ mod tests {
         assert!(!e.pool_needs_single_frames());
     }
 
+    /// A looped tone, so a `SAMPLES` layer has something to play. Ends the layer's voices.
+    fn load_tone(layer: &mut crate::synth::SynthLayer) {
+        let pcm = [0.25; 256];
+        let sound = crate::synth::SynthSampleSound::new_synthetic(
+            "t",
+            60,
+            &pcm,
+            48_000.0,
+            Some((0, 256)),
+            0,
+        );
+        layer.load_sample(Some(std::sync::Arc::new(sound)));
+    }
+
+    fn sample_layers(e: &mut Stage4Engine, unison: u8, ids: &[LayerId]) {
+        for id in ids {
+            let layer = match id {
+                LayerId::SynthA => &mut e.synth_a,
+                LayerId::SynthB => &mut e.synth_b,
+                _ => &mut e.synth_c,
+            };
+            layer.osc_mode = crate::synth::SynthOscMode::Sample;
+            layer.unison = unison;
+            if layer.loaded_sample_name().is_none() {
+                load_tone(layer);
+            }
+        }
+    }
+
+    fn notes(layer: &crate::synth::SynthLayer) -> Vec<u8> {
+        layer.active_voices().map(|(_, n, _, _)| n).collect()
+    }
+
+    fn play(e: &mut Stage4Engine, keys: std::ops::Range<u8>, ids: &[LayerId]) {
+        for note in keys {
+            for &id in ids {
+                e.layer_note_on(id, note, 90, NoteRoute::Global, 1.0);
+            }
+        }
+    }
+
     #[test]
-    fn a_sample_layer_neither_counts_nor_loses_voices() {
+    fn a_sample_layer_cuts_its_oldest_note_on_the_forty_ninth_key() {
         let mut e = chord(true, 0);
-        e.synth_c.osc_mode = crate::synth::SynthOscMode::Sample;
-        for note in 0..8 {
-            e.layer_note_on(LayerId::SynthC, 36 + note, 90, NoteRoute::Global, 1.0);
+        sample_layers(&mut e, 0, &[LayerId::SynthA]);
+        play(&mut e, 24..72, &[LayerId::SynthA]);
+        assert_eq!(sounding(&e), [48, 0, 0]);
+        play(&mut e, 72..73, &[LayerId::SynthA]);
+        assert_eq!(sounding(&e), [48, 0, 0]);
+        assert!(!notes(&e.synth_a).contains(&24) && notes(&e.synth_a).contains(&25));
+    }
+
+    #[test]
+    fn sample_and_analog_layers_share_the_voices() {
+        let mut e = chord(true, 0);
+        sample_layers(&mut e, 0, &[LayerId::SynthA, LayerId::SynthB]);
+        play(&mut e, 36..53, &LAYERS);
+        assert_eq!(sounding(&e), [16, 16, 16]);
+        assert!(!notes(&e.synth_c).contains(&36));
+    }
+
+    #[test]
+    fn unison_fills_the_sample_records_before_the_voices() {
+        for (unison, keys) in [(1, 28), (2, 28), (3, 18)] {
+            let mut e = chord(true, 0);
+            sample_layers(&mut e, unison, &[LayerId::SynthA]);
+            play(&mut e, 24..24 + keys, &[LayerId::SynthA]);
+            assert!(notes(&e.synth_a).contains(&24), "unison {unison}");
+            play(&mut e, 90..91, &[LayerId::SynthA]);
+            assert_eq!(sounding(&e)[0], usize::from(keys), "unison {unison}");
+            assert!(!notes(&e.synth_a).contains(&24), "unison {unison}");
         }
-        for note in 0..24 {
-            e.layer_note_on(LayerId::SynthA, 36 + note, 90, NoteRoute::Global, 1.0);
-            e.layer_note_on(LayerId::SynthB, 36 + note, 90, NoteRoute::Global, 1.0);
-        }
+    }
+
+    #[test]
+    fn a_sample_note_without_its_sample_cuts_nothing() {
+        let mut e = chord(true, 0);
+        play(&mut e, 24..72, &[LayerId::SynthA]);
+        e.synth_b.osc_mode = crate::synth::SynthOscMode::Sample;
+        play(&mut e, 72..73, &[LayerId::SynthB]);
         e.render_frame();
-        assert_eq!(sounding(&e), [24, 24, 8]);
+        assert_eq!(sounding(&e), [48, 0, 0]);
+        assert!(notes(&e.synth_a).contains(&24));
+    }
+
+    #[test]
+    fn short_records_cut_a_sample_voice_and_keep_the_older_analog_one() {
+        let mut e = chord(true, 0);
+        sample_layers(&mut e, 3, &[LayerId::SynthB]);
+        play(&mut e, 36..55, &[LayerId::SynthA, LayerId::SynthB]);
+        assert_eq!(sounding(&e), [19, 18, 0]);
+        assert!(notes(&e.synth_a).contains(&36));
+        assert!(!notes(&e.synth_b).contains(&36));
+    }
+
+    #[test]
+    fn a_released_sample_note_is_cut_before_older_held_ones() {
+        let mut e = chord(true, 0);
+        sample_layers(&mut e, 3, &[LayerId::SynthA]);
+        e.synth_a.release_sec = 5.0;
+        play(&mut e, 24..42, &[LayerId::SynthA]);
+        e.layer_note_off(LayerId::SynthA, 30);
+        play(&mut e, 90..91, &[LayerId::SynthA]);
+        assert!(!notes(&e.synth_a).contains(&30) && notes(&e.synth_a).contains(&24));
+    }
+
+    #[test]
+    fn raising_unison_on_held_notes_cuts_down_to_the_records() {
+        let mut e = chord(true, 0);
+        sample_layers(&mut e, 0, &[LayerId::SynthA]);
+        play(&mut e, 24..64, &[LayerId::SynthA]);
+        e.synth_a.unison = 3;
+        e.render_frame();
+        assert_eq!(sounding(&e), [18, 0, 0]);
+    }
+
+    #[test]
+    fn without_the_pool_a_sample_layer_keeps_sixteen_voices() {
+        let mut e = chord(false, 0);
+        sample_layers(&mut e, 3, &[LayerId::SynthA]);
+        play(&mut e, 24..48, &[LayerId::SynthA]);
+        e.render_frame();
+        assert_eq!(sounding(&e), [MAX_SYNTH_VOICES, 0, 0]);
     }
 
     #[test]
@@ -145,18 +256,15 @@ mod tests {
     }
 
     #[test]
-    fn a_switch_to_sample_mode_ends_the_voices_past_the_sixteenth() {
+    fn a_switch_to_sample_mode_keeps_the_voices_the_records_hold() {
         let mut e = chord(true, 0);
-        for note in 24..54 {
-            e.layer_note_on(LayerId::SynthA, note, 90, NoteRoute::Global, 1.0);
-        }
+        load_tone(&mut e.synth_a);
+        play(&mut e, 24..72, &[LayerId::SynthA]);
         e.render_frame();
-        // as the panel and the plugin write it, with no pooled layer left
-        for layer in [&mut e.synth_a, &mut e.synth_b, &mut e.synth_c] {
-            layer.osc_mode = crate::synth::SynthOscMode::Sample;
-        }
+        // as the panel and the plugin write it
+        sample_layers(&mut e, 0, &[LayerId::SynthA]);
         e.render_frame();
-        assert_eq!(sounding(&e), [MAX_SYNTH_VOICES, 0, 0]);
+        assert_eq!(sounding(&e), [48, 0, 0]);
     }
 
     #[test]

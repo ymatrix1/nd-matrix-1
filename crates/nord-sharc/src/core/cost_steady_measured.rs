@@ -6,6 +6,8 @@
 //! loop of N = 8 and N = 40 iterations, twice (cold, warm); the stored word is the `EMUCLK`
 //! difference + 1. The cost per iteration is `(c40 - c8) / 32` (`cost_steady_table.py`). The model
 //! counts one cycle per instruction; `cycle_costs.rs` adds the opt-in extras these rows pin.
+//!
+//! Check: `with_the_costs_on_the_model_reproduces_the_dual_read_rows_on_both_targets`.
 use super::probe_fixture::{measured, Fixture};
 use super::Core;
 

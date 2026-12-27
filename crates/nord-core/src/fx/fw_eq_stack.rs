@@ -3,6 +3,9 @@
 //! `0x1243F4` ([`FwToneStack2`], two frames per call) and `0x124497` ([`FwToneStack4`], four frames
 //! per call) read the same context words; both are VERIFIED against the oracle
 //! (`fw_tone_stack.rs`). Allocation free and `Copy`.
+//!
+//! Check: `two_frame_routine_matches_the_firmware_model`,
+//! `four_frame_routine_matches_the_firmware_model`.
 
 use super::fw_tone_stack::{FwToneStack2, FwToneStack4, CTX_WORDS};
 

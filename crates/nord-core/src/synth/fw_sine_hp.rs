@@ -15,10 +15,14 @@ use super::fw_sine_warps::sine_poly;
 use super::hw_saw::{SAW_A, SAW_B, SAW_C};
 
 /// VERIFIED (listing `0x241BD4`): lower bound `0x358637BD` of the width law.
+/// Checked by `sine_stage_constants_are_the_image_words`.
 const EPS: f32 = f32::from_bits(0x3586_37BD);
 /// VERIFIED (listing `0x241BB6`): `10 s5` is clipped at 1.
+/// Checked by `sine_stage_constants_are_the_image_words`.
 const TEN: f32 = 10.0;
 /// VERIFIED (listing `0x241BEC..0x241C26`): coefficients of `p(s5)`, highest order first.
+/// Checked by `sine_stage_constants_are_the_image_words` and
+/// `tests::core_matches_the_python_model_golden_grid`.
 const POLY: [f32; 4] = [
     f32::from_bits(0x3EFC_9646),
     f32::from_bits(0xBFBB_9043),
@@ -26,8 +30,12 @@ const POLY: [f32; 4] = [
     f32::from_bits(0xBF1A_171A),
 ];
 /// VERIFIED (listing `0x241C2E`): numerator `1 / 2 pi` of the reciprocal `ir`.
+/// Checked by `sine_stage_constants_are_the_image_words` and
+/// `tests::core_matches_the_python_model_golden_grid`.
 const INV_TWO_PI: f32 = f32::from_bits(0x3E22_F981);
 /// VERIFIED (listing `0x241C5A`, `0x241CF8`): `pi` and `2/3` (`0x3F2AAA3B`).
+/// Checked by `sine_stage_constants_are_the_image_words` and
+/// `tests::core_matches_the_python_model_golden_grid`.
 const PI: f32 = f32::from_bits(0x4049_0FD0);
 const TWO_THIRDS: f32 = f32::from_bits(0x3F2A_AA3B);
 /// VERIFIED (dump of `DM(0xC22DA)` after a pass of the oracle, `tools/synth_wave_oracle.py`): the
@@ -138,5 +146,25 @@ mod tests {
         // two samples at 96 kHz decay as one at 48 kHz
         let half = coef_at(0.5);
         assert!((half * half - HP_COEF).abs() < 1e-6, "{half}");
+    }
+    #[test]
+    fn constants_equal_the_listing_immediates_and_image_word() {
+        use crate::dsp_image::synth_words as fw;
+        fw::with_core(fw::ORG_CORE2, |m| {
+            for (at, c) in [
+                (0x24_1BD4, EPS),
+                (0x24_1BB6, TEN),
+                (0x24_1BEC, POLY[0]),
+                (0x24_1BF6, POLY[1]),
+                (0x24_1C04, POLY[2]),
+                (0x24_1C12, POLY[3]),
+                (0x24_1C2E, INV_TWO_PI),
+                (0x24_1C5A, PI),
+                (0x24_1CF8, TWO_THIRDS),
+            ] {
+                assert_eq!(m.imm(at), c.to_bits(), "{at:#x}");
+            }
+            assert_eq!(m.dm(0xC22DA), HP_COEF.to_bits());
+        });
     }
 }

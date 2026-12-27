@@ -2,6 +2,9 @@
 //! (`docs/research/golden-audio.md` s20): the ring `DM(0xC0000 ..)` equals `ring_pcm` frame for
 //! frame for the first chunks, when the first block header sits where the SY's read pointer starts
 //! (`CHAIN_BLOCK_OFFSET`). Needs the local images (`NS4_LLE_DIR`); prints `SKIPPED` without them.
+//!
+//! In the `VERIFIED` comments below the claim is what the assertions read; code addresses and pcs
+//! that no assertion reads are context from listings, not verified by the test.
 
 use nord_core::lle_io::LleInput;
 use nord_lle::engine::{LleEngine, Precision};
@@ -29,14 +32,8 @@ fn run(chunks: usize, aligned: bool) -> Option<(Vec<f32>, u32, u32)> {
     let w = FirmwareWorld::open(&dir).ok()?;
     let sc = find("sy-key").unwrap();
     let sample = std::fs::read(dir.join("arm/sample.nsmp4")).ok()?;
-    let pcm = ring_pcm(
-        &sample,
-        60,
-        100,
-        f32::from_bits(0x3f12_8f5c),
-        f32::from_bits(0xbeda_e148),
-    )
-    .expect("pcm");
+    let (c0, c1) = nord_core::cbin::tail_coefficients(2).expect("pair");
+    let pcm = ring_pcm(&sample, 60, 100, c0, c1).expect("pcm");
     let mut built = w.build_chain_stream(sc).expect("build");
     if !aligned {
         let words = stream_words(&sample, 60, 100).expect("stream");

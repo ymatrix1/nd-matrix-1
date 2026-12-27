@@ -1,0 +1,16 @@
+item,value
+window_ticks,240
+up,1
+down,1
+updown,1
+random,1
+up-chord,1
+poly,1
+gate,0
+pattern,1
+kb-sync,1
+master-clock,1
+late_notes_of_a_chord,1
+late_step_accent,0
+late_step_pan,0
+kb_sync_cuts_late_note,1

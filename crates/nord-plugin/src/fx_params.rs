@@ -2,9 +2,9 @@
 //!
 //! One `LayerFxParams` per layer (Organ A/B, Piano A/B, Synth A/B/C) mapped onto
 //! `Stage4Engine::fx_chains[i]` (`nord_core::fx::LayerFxChain`).
-//! Ranges: EQ +-16 dB = VERIFIED against the 7-bit signed field x 0.25 dB in
-//! `nord_core::cbin::fx_preset` (`eq_bass_db`); delay 20..1500 ms = the hardware table
-//! documented on `FxPreset::delay_time_ms`. Defaults equal `LayerFxChain::new` (EMPIRICAL: same
+//! Ranges: EQ +-16 dB = ASSUMED (the 7-bit signed field of `nord_core::cbin::fx_preset`,
+//! `eq_bass_db`, times the ASSUMED 0.25 dB of `EQ_GAIN_DB_PER_COUNT`); delay 20..1500 ms =
+//! VERIFIED as the end points of the firmware delay law (`tools/fx_delay_time.py check`). Defaults equal `LayerFxChain::new` (EMPIRICAL: same
 //! constants as the engine). Selector enums (cabinet, mod types, reverb model) are not yet exposed.
 
 use crate::program_hold::Gate;

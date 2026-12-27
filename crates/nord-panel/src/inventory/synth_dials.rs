@@ -6,7 +6,7 @@
 //! against a panel; the tests here check that every named edit exists in the audio edit enums and
 //! every host id in `nord-plugin`.
 //!
-//! Provenance: page and dial names `VERIFIED` against the manual text (p.28-37, p.46-47); the
+//! Provenance: page and dial names EMPIRICAL (manual text p.28-37, p.46-47); the
 //! edit names are the `SynthParam` / `SynthEdit` variants of `nord-gui/src/audio/edits/synth/`.
 
 /// What a dial does on one page.

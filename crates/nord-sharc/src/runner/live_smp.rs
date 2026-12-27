@@ -6,9 +6,9 @@
 //!
 //! | Item | SY1SY2 | SMP | Tag |
 //! |---|---|---|---|
-//! | Entry after the loader | `0x1C0B2D` | `0x1C11E0` | VERIFIED (`smp_voice_ref` scenarios: `warmup 0x1c11e0 100000 flag12=1`) |
-//! | Command FIFO base | `0x93046` | `0x92196` | VERIFIED (`sy-smp-audio.md` s2, `fifo 0x92196`) |
-//! | Start-up status word | none | `DM(0x5201) = 0x40` (IOP register, plain memory) | VERIFIED (same scenarios: `poke 0x5201 0x40`) |
+//! | Entry after the loader | `0x1C0B2D` | `0x1C11E0` | VERIFIED (`every_reset_vector_jumps_to_the_preset_entry`) |
+//! | Command FIFO base | `0x93046` | `0x92196` | VERIFIED (`the_smp_image_holds_the_fifo_index_bias_and_cap`) |
+//! | Start-up status word | none | `DM(0x5201) = 0x40` (IOP register, plain memory) | VERIFIED (`every_preset_boots_its_real_image_and_finishes_its_passes`) |
 //! | Output | frame buffer behind `DM(0x93590)` | post stage ring `0xB2000` / `0xB2014`, 1 stereo frame per interrupt (D200) | EMPIRICAL (listing + `smp_post_stage.scn`, `piano-bus-convention.md` s2b) |
 //!
 //! The ring holds float words (`bus * 2^-29`) in a 10 word TDM frame: left at `+0`, right at `+1`
@@ -20,8 +20,8 @@ use crate::core::Core;
 
 /// SMP command FIFO base (`I0` after the FIFO reset interrupt).
 pub const FIFO_BASE: u32 = 0x9_2196;
-/// VERIFIED: the SMP start-up loads `R3 = 0x80000` (`listing_checks`). EMPIRICAL (recorded run,
-/// restore VERIFIED with a test that repeats it): clavinet replay, `S` snapshots at `0x1C05CC`: `R3
+/// VERIFIED: the SMP start-up loads `R3 = 0x80000` (`the_smp_image_holds_the_fifo_index_bias_and_cap`).
+/// EMPIRICAL (recorded run, to upgrade: a test that repeats it): clavinet replay, `S` snapshots at `0x1C05CC`: `R3
 /// = 0x80000` in every audio
 /// interrupt, `R2 = 0x280` = ring length `L0`): the ISR computes `n = (DM(0x2400) + R3 - I0) >> 1`
 /// pairs, so the index word holds `write address - 0x80000`. With the plain address (D185..D191)
@@ -29,8 +29,9 @@ pub const FIFO_BASE: u32 = 0x9_2196;
 /// start request ran again every 20 interrupts and reset the voice (OQ41).
 /// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
 pub const INDEX_BIAS: u32 = 0x8_0000;
-/// VERIFIED: the address (listing `0x1C05C9`: `r1 = dm(0x92419)`, `listing_checks`). EMPIRICAL:
-/// `r0 = min(r0, r1)` and the value 16 seen in the replay (restore VERIFIED with a run test). The
+/// VERIFIED: the address (listing `0x1C05C9`: `r1 = dm(0x92419)`,
+/// `the_smp_image_holds_the_fifo_index_bias_and_cap`). EMPIRICAL: `r0 = min(r0, r1)` and the value
+/// 16 seen in the replay (to upgrade: a run test). The
 /// SMP audio ISR takes at most `DM(0x92419)` pairs per interrupt. The SY1SY2 word `0x92180` is not
 /// the cap of the SMP image (the model read it there, D185).
 /// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).

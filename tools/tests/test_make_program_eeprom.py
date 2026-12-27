@@ -44,3 +44,9 @@ def test_a_blank_base_takes_a_program_without_a_store_session(tmp_path) -> None:
     assert mpe.main(["-", str(tmp_path / "Organ.ns4p"), str(out)]) == 0
     record = st.unpack_record(st.unpack_clusters(st.split_image(out.read_bytes())[0]))
     assert (record["name"], record["size"], record["crc_ok"]) == ("Organ", 860, True)
+
+
+def test_dash_for_base_and_program_writes_the_blank_image(tmp_path) -> None:
+    out = tmp_path / "eeprom-blank.bin"
+    assert mpe.main(["-", "-", str(out)]) == 0
+    assert out.read_bytes() == mpe.blank_base()

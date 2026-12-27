@@ -84,5 +84,5 @@ fn the_default_wiring_gives_the_pinned_host_samples() {
     );
 }
 
-/// VERIFIED: the value of this test run on `origin/main` without `fw_route` (commit `4b834b7`).
+/// Regression pin (not a firmware value): the output of this test run on `origin/main` without `fw_route` (commit `4b834b7`).
 const PINNED: u64 = 0x9f9c_1bec_3368_7405;

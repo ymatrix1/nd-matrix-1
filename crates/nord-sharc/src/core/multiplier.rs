@@ -12,6 +12,8 @@
 //! * MN is the sign of the 80-bit result; MV is set when it does not fit 32 bits (integer) or 64
 //!   bits (fractional), signed or unsigned per the format, and latches STKY MOS (bit 6); MU is set
 //!   for a nonzero fractional result whose MR1 is all zeros or all ones; MI is never set.
+//!
+//! Check: `model_matches_every_measured_fixed_point_row`.
 use super::Core;
 
 pub(in crate::core) const STKY_MOS: u32 = 1 << 6;
@@ -63,7 +65,9 @@ impl Core {
     ///
     /// VERIFIED (ADSP-21489 and ADSP-21571 simulators, `corefacts_measured.rs` rows `srcu.*`,
     /// `docs/research/sharc-core-facts-probes.md`): with `MODE1.SRCU` set the names `MRF` and
-    /// `MRB` address the other physical file, for multiplier results and reads alike. The model
+    /// `MRB` address the other physical file, for multiplier results and reads alike. Checks:
+    /// `model_matches_every_measured_row_of_the_second_probe_set`,
+    /// `model_matches_the_simulator_except_the_documented_divergences`. The model
     /// exchanges the two files when the bit toggles (`banks.rs`), so the multiplier always uses
     /// `mr[0]`. Known divergence: the simulators apply the exchange one instruction after the
     /// toggle (the next instruction still sees the old naming); the model applies it at once.
@@ -71,9 +75,10 @@ impl Core {
         let cls = op >> 6;
         if cls == 0 {
             return match op {
-                // VERIFIED in the dual-memory form (census diff, 12 cases). EMPIRICAL in the plain forms
-                // (ADSP-21571, `assumed_probe.py --group mrclear`, restore VERIFIED with its output
-                // replayed; unreached by the five images):
+                // VERIFIED in the dual-memory form (census diff, 12 cases,
+                // `model_matches_the_simulator_on_every_census_regression_case`). EMPIRICAL in the
+                // plain forms (ADSP-21571, `assumed_probe.py --group mrclear`, unreached by the five
+                // images; to verify: commit its output and replay it):
                 // clearing an MR register clears MN, MV, MU, MI (a zero result)
                 0x14 => {
                     self.mr[0] = 0;
@@ -91,6 +96,7 @@ impl Core {
         let (sy, sx) = ((op >> 5) & 1 == 1, (op >> 4) & 1 == 1);
         let (frac, sel, round) = ((op >> 3) & 1 == 1, (op >> 1) & 3, op & 1 == 1);
         // VERIFIED: the integer `R` formats (SSIR ...) behave exactly like the plain integer ones
+        // (`model_matches_every_measured_row_of_the_second_probe_set`)
         let round = round && frac;
         let operand = |v: u32, signed: bool| {
             if signed {
@@ -129,8 +135,9 @@ impl Core {
 impl Core {
     /// `Rn = MRxF|MRxB` and `MRxF|MRxB = Rn` (compute bit 22 set, bits 21..20 clear, operation
     /// code = bits 19..12: low two bits select MR0/MR1/MR2, bit 2 the background register, bit 4
-    /// a write). EMPIRICAL: all 256 codes read from ADI's disassembler (docs 5.36; restore
-    /// VERIFIED with a committed listing and a test). VERIFIED (`census_regress.rs`): a read of
+    /// a write). EMPIRICAL: all 256 codes read from ADI's disassembler (docs 5.36; to verify:
+    /// commit the listing and test it). VERIFIED (`census_regress.rs`,
+    /// `model_matches_the_simulator_on_every_census_regression_case`): a read of
     /// MR2 is sign-extended from its 16 bits; a write to MR1 sign-extends into MR2; a write to MR0
     /// leaves the upper bits alone (programming reference 3-14).
     pub(super) fn mr_transfer(&mut self, op: u64, n: usize) -> bool {
@@ -163,6 +170,7 @@ impl Core {
 
     /// `Rn|MRx = SAT MRx (SI|UI|SF|UF)` and `Rn|MRx = RND MRx (SF|UF)` (opcode class 0).
     ///
+    /// Check: `model_matches_every_measured_fixed_point_row`.
     /// VERIFIED (simulator): SAT clamps to the window of the format (signed or unsigned, 32 bits
     /// for the integer and 64 bits for the fractional formats; an out-of-range value in an
     /// unsigned format gives the maximum whatever its sign) and sets MN for a negative result; RND
@@ -193,6 +201,7 @@ impl Core {
             1 if frac => {
                 let r = round_mr(v);
                 // VERIFIED: MV also reports an input outside the window (-1 in an unsigned format)
+                // (`model_matches_every_measured_fixed_point_row`)
                 (
                     r,
                     !fits(r, true, unsigned)

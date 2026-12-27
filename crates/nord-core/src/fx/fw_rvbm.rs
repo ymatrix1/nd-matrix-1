@@ -33,8 +33,13 @@ const IN: u32 = 0xB1000;
 /// First PM word of the stage coefficients (`0x9437A`, `0x9437F`) and the type list behind them.
 const PM: (u32, u32) = (0x94370, 0x90);
 /// VERIFIED (instance row, `c[-24] = 0xE0000`, `c[-23] = 3140`; ARM FIR words `0xE0C46 ..`).
+///
+/// Check: `e40_port_reproduces_the_oracle_fingerprints`,
+/// `the_port_with_the_firmware_words_reproduces_the_oracle`.
 const RING: (u32, u32) = (0xE0000, 0xC60);
 /// VERIFIED (instance row `c[-15 .. -13]` = `0x08020000`, `0x5000`): the SDRAM line, 20,480 words.
+///
+/// Check: `the_signed_port_reproduces_the_oracle_with_the_rules_of_the_chip`.
 const LINE: (u32, u32) = (0x0802_0000, 0x5000);
 /// Words mapped past the end of the line. Under `set_signed_bounds` the routine reads and writes
 /// there; the default rule never does.
@@ -43,6 +48,8 @@ const LINE: (u32, u32) = (0x0802_0000, 0x5000);
 /// (`tests_fw_rvbm_signed.rs`; 4 words are enough, without any it differs from call 11,312 of
 /// type 2 noise). ASSUMED: they are private to this reverb, as in the oracle, which runs one
 /// unit; on the chip `0x0802_5000` is where the next unit's line starts.
+///
+/// Check: `the_signed_port_reproduces_the_oracle_with_the_rules_of_the_chip`.
 const LINE_SPILL: u32 = 0x40;
 /// Stage coefficient addresses of the first and the second bank (the same Butterworth words).
 const BANKS: [u32; 2] = [0x9437A, 0x9437F];
@@ -159,6 +166,8 @@ impl<F: Fp> ReverbMulti<F> {
     /// `sharc-fx --sharc-plus` (`tests_fw_rvbm_signed.rs`). ASSUMED for the sound of the
     /// hardware: what the chip reads through a flagged address is not decidable on the simulator
     /// (the load stalls it) and the port reads zero there, as the model does.
+    ///
+    /// Check: `the_signed_port_reproduces_the_oracle_with_the_rules_of_the_chip`.
     pub fn set_signed_bounds(&mut self, on: bool) {
         if self.core.signed_bounds != on {
             self.catch_up();

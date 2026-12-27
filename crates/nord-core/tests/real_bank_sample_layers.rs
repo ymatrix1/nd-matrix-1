@@ -6,7 +6,9 @@
 //! test returns early, so CI stays green. `NS4_SAMPLE_LAYERS_ALL=1` widens it to every program of
 //! the bank (run it with `--release`).
 
-use nord_core::cbin::{CbinFile, Ns4BackupArchive, Nsmp4Instrument, ProgramDecoded};
+use nord_core::cbin::{
+    parse_nsmp_chunks, CbinFile, Ns4BackupArchive, Nsmp4Instrument, ProgramDecoded,
+};
 use nord_core::engine::Stage4Engine;
 use nord_core::midi::MidiEvent;
 use nord_core::synth::SynthOscMode;
@@ -154,8 +156,22 @@ fn no_factory_sample_has_velocity_layers() {
         let bytes = archive
             .read_entry(&mut file, &entry.name)
             .expect("sample entry");
-        let zones = Nsmp4Instrument::parse(&bytes).expect("parse").zones;
+        let inst = Nsmp4Instrument::parse(&bytes).expect("parse");
+        let zones = inst.zones;
         assert!(!zones.is_empty(), "{}", entry.name);
+        // the map's record count and ids are exactly the file's strokes (`cbin/sample.rs`)
+        let mut records: Vec<u32> = zones.iter().map(|z| z.stroke_id).collect();
+        let mut strokes: Vec<u32> = inst.strokes.iter().map(|s| s.stroke_id).collect();
+        records.sort_unstable();
+        strokes.sort_unstable();
+        assert_eq!(records, strokes, "{}", entry.name);
+        let map = parse_nsmp_chunks(&bytes)
+            .expect("chunks")
+            .into_iter()
+            .find(|c| &c.tag == b"\0map")
+            .expect("map chunk");
+        let count = u16::from_be_bytes([map.payload[0x524], map.payload[0x525]]);
+        assert_eq!(usize::from(count), strokes.len(), "{}", entry.name);
         for (i, z) in zones.iter().enumerate() {
             assert!(z.vel_low <= 1 && z.vel_high == 127, "{}: {i}", entry.name);
             assert!(

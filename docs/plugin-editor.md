@@ -24,6 +24,8 @@ cargo build --release -p nord-plugin --no-default-features
 
 The system packages are those in `.github/actions/linux-deps/action.yml`. Cross-compiled and linked for `aarch64-unknown-linux-gnu`; not yet run on a Pi.
 
+The build's version is shown in the plugin editor and the standalone under the gear, Settings > System > About (`branding::VERSION_LINE`, issue #1779).
+
 ## Smoke test (Reaper, Bitwig)
 
 1. Rescan plugins; add "Nord Stage 4" to an instrument track. Expect: no crash, the editor opens and shows the graphite-navy panel with the keybed.

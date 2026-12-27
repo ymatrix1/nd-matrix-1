@@ -1,0 +1,15 @@
+# Controls the manual documents that nord-panel does not list yet: id <TAB> label <TAB> manual page.
+gap:synth.filter.on	Synth Filter ON button	16-17
+gap:mst_clk.kb_sync	Master Clock page: keyboard sync Off/On/Soft	40
+gap:mst_clk.tempo_page	Hold TAP/SET: tempo page	40
+gap:split.page	Hold SPLIT: Keyboard Split screen	39
+gap:split.point.note	Split point note per Low/Mid/High	39
+gap:split.point.xfade	Split crossfade per point	39
+gap:transp.value	Hold TRANSP and turn dial	40
+gap:section.layer_off_hold	Hold a Layer button to turn it off	14, 18, 23, 27
+gap:synth.keep_edits	Hold WAVEFORM and turn the sample dial	28
+gap:synth.pstick_range_hold	Hold PSTICK/RNG: range list	28
+gap:mst_clk.leds	MST CLK LEDs (Arp, LFO, Delay, Mod 1)	17
+gap:morph.leds	Green Morph LEDs on morphable knobs	11, 39, 53
+gap:amp.drive_led	Drive LED	51
+gap:keybed.aftertouch	Keyboard aftertouch	38, 56

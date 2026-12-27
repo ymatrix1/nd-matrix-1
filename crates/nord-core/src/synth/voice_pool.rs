@@ -1,5 +1,6 @@
-//! The ARM's synth voice pool (`--synth-fw-voice-pool`, `docs/research/synth-voice-pool.md`):
-//! layers A, B and C share the voices, and a full pool gives up the oldest released note.
+//! The ARM's synth voice pool (on by default, `--legacy-synth-voice-pool` opts out;
+//! `docs/research/synth-voice-pool.md`): layers A, B and C share the voices, sample layers also
+//! share the sample records, and a full pool gives up the oldest released note.
 
 use super::*;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -8,6 +9,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// targets, and unison adds none (`tools/arm_voice_pool.py`).
 pub const SYNTH_POOL_VOICES: usize = 48;
 
+/// VERIFIED: ARM harness and LLE, v1.66 (`tools/arm_sample_pool.py`, research s2.4): the sample
+/// voices of the three layers share 56 records of the sample DSP, on top of the 48 voices. A
+/// Sample voice takes [`SynthLayer::records_per_voice`] of them.
+pub const SAMPLE_POOL_RECORDS: usize = 56;
+
 /// Age of a note-on: the audio frame it sounds at, then the order within that frame.
 pub(crate) type NoteAge = (u64, u64);
 
@@ -15,6 +21,9 @@ pub(crate) type NoteAge = (u64, u64);
 /// VERIFIED: ARM harness, whatever the pitch, the layer or the order of the releases. A key that
 /// is up counts as released also while a sustain or sostenuto pedal holds it; under KB Hold it
 /// counts as held.
+/// The port of those rules: `released_notes_go_first_by_note_on_age_not_release_order`,
+/// `a_full_pool_takes_the_oldest_held_note_whatever_its_pitch` and
+/// `a_key_the_pedal_holds_goes_first_and_kb_hold_keeps_it_held`.
 pub(crate) type VictimRank = (bool, NoteAge);
 
 /// Order of the host's note-ons within one frame. One count for the process, so it holds across
@@ -44,9 +53,8 @@ impl SynthLayer {
         self.end_voices_past_limit();
     }
 
-    /// Ends the voices in slots the layer may no longer use. The limit also falls when the
-    /// oscillator mode changes to Sample, which the hosts write straight into the layer.
-    pub(crate) fn end_voices_past_limit(&mut self) {
+    /// Ends the voices in slots the layer may no longer use.
+    fn end_voices_past_limit(&mut self) {
         let limit = self.voice_limit();
         for voice in &mut self.voices[limit..] {
             voice.active = false;
@@ -54,11 +62,43 @@ impl SynthLayer {
         }
     }
 
-    /// This layer takes its voices from the shared pool. A sample layer does not: the firmware
-    /// gives it 56 voices on the sample DSP (VERIFIED, full machine with a loaded sample,
-    /// `docs/research/synth-voice-pool.md` s2.2), and their steal order is not settled.
+    /// This layer takes its voices from the shared pool.
     pub(crate) fn pooled(&self) -> bool {
-        self.fw_voice_pool && self.osc_mode != SynthOscMode::Sample
+        self.fw_voice_pool
+    }
+
+    /// A `SAMPLES` note with no sample or no zone, under the pool and `sample_silence`: the
+    /// firmware starts no voice (D1759). ASSUMED: a Mono layer looks its zone up by the played
+    /// key like a Poly one.
+    pub(super) fn starts_no_voice(&self, key: u8, velocity: Option<u8>) -> bool {
+        self.pooled()
+            && self.sample_silence
+            && self.osc_mode == SynthOscMode::Sample
+            && self
+                .sample_sound
+                .as_ref()
+                .and_then(|s| s.zone_for(key, velocity))
+                .is_none()
+    }
+
+    /// Sample records one voice of this layer takes, none outside Sample mode. VERIFIED (ARM
+    /// harness, `tools/arm_sample_pool.py --unison`; setting 3 also on the LLE): 1 with Unison
+    /// off, 2 at settings 1 and 2, 3 at setting 3. ASSUMED: a change of Unison while voices
+    /// sound changes what they take.
+    pub(crate) fn records_per_voice(&self) -> usize {
+        if self.osc_mode != SynthOscMode::Sample {
+            return 0;
+        }
+        match self.unison {
+            0 => 1,
+            1 | 2 => 2,
+            _ => 3,
+        }
+    }
+
+    /// Sample records the sounding voices of this layer take.
+    pub(crate) fn sample_records(&self) -> usize {
+        self.sounding_voices() * self.records_per_voice()
     }
 
     /// Slots a note of this layer may take.
@@ -112,6 +152,13 @@ mod tests {
         let mut synth = SynthLayer::new(48_000.0);
         synth.set_fw_voice_pool(true);
         synth
+    }
+
+    /// A looped tone, so a `SAMPLES` layer has something to play.
+    fn load_tone(synth: &mut SynthLayer) {
+        let pcm = [0.25; 256];
+        let sound = SynthSampleSound::new_synthetic("t", 60, &pcm, 48_000.0, Some((0, 256)), 0);
+        synth.load_sample(Some(std::sync::Arc::new(sound)));
     }
 
     fn notes(synth: &SynthLayer) -> Vec<u8> {
@@ -209,16 +256,41 @@ mod tests {
     }
 
     #[test]
-    fn a_sample_layer_stays_out_of_the_pool() {
+    fn a_sample_layer_takes_pool_voices_like_any_other() {
         let mut synth = pooled();
         synth.osc_mode = SynthOscMode::Sample;
-        assert!(!synth.pooled());
-        assert_eq!(synth.voice_limit(), MAX_SYNTH_VOICES);
+        load_tone(&mut synth);
+        assert_eq!(synth.voice_limit(), SYNTH_POOL_VOICES);
         for _ in 0..3 {
             synth.note_on(60, 90);
             synth.note_off(60);
         }
-        assert_eq!(synth.sounding_voices(), 1);
+        assert_eq!(synth.sounding_voices(), 3);
+    }
+
+    #[test]
+    fn only_a_sample_voice_takes_records_and_unison_takes_more() {
+        let mut synth = pooled();
+        load_tone(&mut synth);
+        synth.note_on(60, 90);
+        assert_eq!(synth.sample_records(), 0);
+        synth.osc_mode = SynthOscMode::Sample;
+        for (unison, records) in [(0, 1), (1, 2), (2, 2), (3, 3)] {
+            synth.unison = unison;
+            assert_eq!(synth.sample_records(), records, "unison {unison}");
+        }
+    }
+
+    #[test]
+    fn a_sample_note_with_nothing_to_play_takes_no_voice() {
+        for (silence, mono, voices) in [(true, false, 0), (true, true, 0), (false, false, 1)] {
+            let mut synth = pooled();
+            synth.osc_mode = SynthOscMode::Sample;
+            synth.sample_silence = silence;
+            synth.mono = mono;
+            synth.note_on(60, 90);
+            assert_eq!(synth.sounding_voices(), voices, "{silence} {mono}");
+        }
     }
 
     #[test]

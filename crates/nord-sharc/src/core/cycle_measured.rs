@@ -11,6 +11,9 @@
 //! `docs/research/sharc-stall-probes.md` and `sharc-cycle-costs.md`). Changing the model's timing
 //! must update these tables. The cause of every row still open with the costs on is in
 //! `cycle_causes.rs`.
+//!
+//! Check: `model_cycle_counts_differ_from_the_21489_simulator_exactly_where_pinned`,
+//! `model_cycle_counts_differ_from_the_21571_simulator_exactly_where_pinned`.
 use super::probe_fixture::{measured, Fixture};
 use super::Core;
 

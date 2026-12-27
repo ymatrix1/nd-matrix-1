@@ -35,6 +35,7 @@ pub const Q_BITS: u32 = 23;
 /// and by `test_closed_form_golden_words` (words and checksums), max err 0 LSB.
 const HAMMING_A: f64 = 0.54;
 /// VERIFIED: see [`HAMMING_A`].
+/// Checked by `tools/ns4_smp_kernel_fit.py` and `tests::test_closed_form_golden_words`.
 const HALF_WIDTH: f64 = 3.0;
 
 /// Sample interpolation used by the piano sampler voices.
@@ -45,8 +46,10 @@ pub enum SampleInterp {
     /// The 6-tap, 256-phase SMP kernel with the phase truncated to 1/256, `f32` arithmetic.
     SmpQ31,
     /// Hardware parity: the SMP kernel with the DSP's integer MAC (`SmpKernel::interpolate_hw`,
-    /// VERIFIED 1,200 of 1,200 frames against the oracle) for integer `.npno` PCM; float WAV / SFZ
+    /// VERIFIED against the oracle except on exact rounding ties, see [`SmpKernel::mac_q31`])
+    /// for integer `.npno` PCM; float WAV / SFZ
     /// strokes use the `f32` path of [`Self::SmpQ31`].
+    /// Checked by `tests::test_synthetic_pages_reproduce_the_oracle_bus_capture`.
     #[default]
     SmpQ31Hw,
 }
@@ -156,7 +159,9 @@ impl SmpKernel {
 
     /// Integer model of the six `MRF += R0*R1 (SSF)` steps and `R2 = MRF (SSFR)`: fractional
     /// multiply (`a * w * 2`), result is the upper 32 bits, rounded to nearest.
-    /// ASSUMED: ties round up (the rounding mode of MODE1 is not read from the image).
+    /// ASSUMED: ties round up. The `sharc-ref` oracle rounds them to even: Velvet Grand stroke 1,
+    /// step 0.5, 1,200 frames (`smp_voice_ref --compare`) differs by one `y` unit on 1 of 2,400
+    /// values, a tie. Not changed here, it would alter the default output.
     ///
     /// The 80-bit `MRF` is not needed here: the magnitudes of one phase's words sum to less than
     /// `1.5 * 2^31` (`test_i64_holds_every_mac`), so with 32-bit samples the sum stays below
@@ -202,9 +207,11 @@ impl SmpKernel {
     /// Like [`Self::interpolate`] but with the DSP's integer arithmetic for integer-valued PCM
     /// (`pcm = y / 8192`, as the CNSP decoders produce): the taps are `y`, the sum is
     /// [`Self::mac_q31`] (rounded to a whole `y`), so the result is a multiple of `1/8192`.
-    /// VERIFIED: equals the oracle's `R2 = MRF (SSFR)` of the SMP voice loop in 1,200 of 1,200
-    /// frames (`smp_voice_ref`, `docs/research/smp-voice.md`); the f32 path differs from it by up
+    /// VERIFIED: equals the oracle's `R2 = MRF (SSFR)` of the SMP voice loop except on exact ties
+    /// ([`Self::mac_q31`]): 1,788 of 1,788 compared frames per channel on Bright Grand stroke 2
+    /// (`smp_voice_ref`, `docs/research/smp-voice.md`). The f32 path differs from it by up
     /// to half a `y` unit (0.5/8192, SNR about 66 dB on a piano stroke).
+    /// Checked by `tests::test_synthetic_pages_reproduce_the_oracle_bus_capture`.
     #[inline]
     pub fn interpolate_hw(&self, pcm: &[f32], pos: f64) -> Option<f32> {
         let (n, phase) = Self::locate(pcm.len(), pos)?;
@@ -300,6 +307,7 @@ mod tests {
     }
 
     /// Golden Q31 words of the SMP image (VERIFIED, same values as `tools/tests`).
+    /// Checked by `tools/ns4_smp_kernel_fit.py` (the closed form, 0 mismatches).
     const GOLDEN: [(usize, usize, i32); 10] = [
         (2, 0, 0x7FFF_FF00),
         (2, 128, 0x4C6E_1C00),

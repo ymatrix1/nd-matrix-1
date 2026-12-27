@@ -27,8 +27,10 @@ pub const PITCH_WORD_SEMITONES: f32 = 48.0;
 /// VERIFIED: Osc Ctrl law `steps / 60` equals the ARM word on 21 of 21 wheel rows and 242 of 242
 /// static steps; the Pitch law equals it on 6 of 6 aftertouch rows and 242 of 242 static steps
 /// (Time Warp Saw and Sine-Saw Plk Whl, Env To Pitch as recalled and bit-patched), max error
-/// 3e-5 steps; checked by `synth_morph_osc_env_tests.rs` over `morph-fw-osc-env.csv` and
+/// 3e-5 steps; checked by `the_dsp_word_law_matches_every_static_row_and_the_dst_flip` and
+/// `the_dsp_word_law_matches_all_27_rows_by_destination` (`synth_morph_osc_env_tests.rs`) over `morph-fw-osc-env.csv` and
 /// `morph-fw-osc-env-dst.csv`.
+/// Checked by `tests::the_dsp_word_law_matches_all_27_rows_by_destination`.
 pub fn osc_env_dsp_word(steps: f32, to_pitch: bool) -> f32 {
     let u = (steps / OSC_ENV_FULL_STEPS).clamp(-1.0, 1.0);
     if !to_pitch {
@@ -52,8 +54,10 @@ pub fn osc_env_dsp_word(steps: f32, to_pitch: bool) -> f32 {
 /// VERIFIED: the oracle pitch (FFT peak of the oscillator output, Time Warp Saw recall, word 12
 /// injected at `DM(0xE02F4)`, `F + 6` held) is `48 * word * level` semitones for words `-1..1` and
 /// levels `0.25..1`, max error 0.2 semitones (estimator error); checked by
+/// `pitch_law_matches_every_oracle_row` in
 /// `synth_osc_env_pitch_tests.rs` over `data/synth-osc-env-pitch-oracle.csv`. The sign follows the
 /// word (negative lowers the pitch).
+/// Checked by `tests::pitch_law_matches_every_oracle_row`.
 pub fn osc_env_pitch_semitones(steps: f32, level: f32) -> f32 {
     PITCH_WORD_SEMITONES * osc_env_dsp_word(steps, true) * level
 }

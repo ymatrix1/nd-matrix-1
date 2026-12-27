@@ -2,9 +2,9 @@
 //! position inside the type, in hardware order (type, then `location_index`).
 //!
 //! The type and position come from the 16-byte CBIN header of each stored entry
-//! (`PianoCategory::from_npno_header`, `npno_header_location`; VERIFIED on the 38 factory models,
-//! see `nord_core::piano::category`). Only the header is read, never the multi-megabyte sample
-//! data. A model whose header cannot be read falls back to its archive folder, then to `Misc`.
+//! (`PianoCategory::from_npno_header`, `npno_header_location`; VERIFIED on the 38 factory models by
+//! `python tools/npno_types.py <backup.ns4b>`, see `nord_core::piano::category`). Only the header
+//! is read, never the multi-megabyte sample data. A model whose header cannot be read falls back to its archive folder, then to `Misc`.
 
 use nord_core::cbin::Ns4BackupArchive;
 use nord_core::piano::category::npno_header_location;

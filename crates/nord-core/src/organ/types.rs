@@ -35,10 +35,17 @@ pub const HAMMOND_GEAR_RATIOS: [(u32, u32); 12] = [
     (108, 70),  // B (54/35)
 ];
 
-/// Hardware 800 Hz rotary bass/horn crossover verified from NS4 OS v1.66 (`ARM0 @ 0x0db130`).
+/// Rotary bass/horn crossover.
+///
+/// VERIFIED: the 800.0 literal at `0xC00DB130` of the v1.66 ARM code
+/// (`tests::the_crossover_and_balance_steps_are_the_arm_literals`). ASSUMED: that the literal
+/// is the crossover of the rotary.
 pub const ROTARY_CROSSOVER_HZ: f32 = 800.0;
 
-/// Hardware Rotary Bass/Horn balance menu steps (`70/30 .. 30/70`) verified from OS v1.66 (`0x2c20d8`).
+/// Rotary Bass/Horn balance menu steps (`70/30 .. 30/70`).
+///
+/// VERIFIED: the five menu names at `0xC02C20D8` of the v1.66 ARM code
+/// (`tests::the_crossover_and_balance_steps_are_the_arm_literals`).
 pub const ROTARY_BASS_HORN_BALANCES: [(f32, f32); 5] = [
     (0.70, 0.30),
     (0.60, 0.40),
@@ -84,6 +91,7 @@ impl OrganModel {
     ///
     /// VERIFIED: the model to routine map (string pool `0xC02C75F4`, chain step `0xC022F060`,
     /// `docs/research/organ-model-paths.md`). ASSUMED: the value order matches the UI order.
+    /// Check: `tools/arm_model_paths.py` (routine slots of models 0..5).
     pub const fn firmware_value(self) -> u8 {
         match self {
             Self::B3 => 0,
@@ -104,6 +112,7 @@ impl OrganModel {
     /// out with `OrganLayer::legacy_b3`; the generator `0x121BBE` is VERIFIED, its host is the
     /// open item of OPEN-QUESTIONS). The Farfisa tone source is not located, so it keeps the
     /// `Legacy` model (ASSUMED).
+    /// Check: `tools/arm_model_paths.py` (routine slots of models 0..5).
     pub const fn default_tone_source(self) -> ToneWheelSource {
         match self {
             Self::Pipe1 | Self::Pipe2 => ToneWheelSource::Firmware,
@@ -122,6 +131,7 @@ impl OrganModel {
 /// CORRECTION (`docs/research/organ-model-paths.md`, VERIFIED): the 92-wheel bank is installed by
 /// the firmware organ models Pipe1 / Pipe2 only. The earlier attribution to the B3 model is
 /// disproved; the bank algorithm, ladder and weights stay VERIFIED against the SHARC oracle.
+/// Checks: `tools/arm_model_paths.py`, `rust_bank_matches_python_reference_model`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum ToneWheelSource {
     /// Pick the source from the model ([`OrganModel::default_tone_source`]).
@@ -132,6 +142,7 @@ pub enum ToneWheelSource {
     /// Algorithm and ladder VERIFIED; the role is the Pipe organ bank (models Pipe1 / Pipe2).
     /// Forcing it on `B3` is an experiment only (attribution disproved); Vox and Farfisa ignore
     /// it (they use `Legacy`).
+    /// Checks: `tools/arm_model_paths.py`, `rust_bank_matches_python_reference_model`.
     Firmware,
     /// Pre-bank waveform: float phase, Hammond gear ratios, sine plus ad hoc low-wheel harmonics
     /// (ASSUMED).
@@ -146,6 +157,7 @@ pub enum ToneWheelSource {
     /// `legacy_b3` opts out). The per-key weights and per-note amplitudes of the
     /// firmware are not modelled yet (`docs/research/b3-generator.md`). Applies to `B3` only; the
     /// other models fall back to `Legacy`.
+    /// Check: `steps_match_the_oracle_fits`.
     B3Wheels,
     /// Farfisa generator `0x122A71` of PNO core 1: 12 top-octave phase accumulators with an 8 or 9
     /// row octave ladder of soft pulse waves (`farfisa_wheels.rs`, spec section 3.1.8). Opt-in: the
@@ -232,5 +244,64 @@ mod tests {
             ToneWheelSource::Firmware.resolve(Farfisa),
             ToneWheelSource::Legacy
         );
+    }
+
+    /// `docs/research/data/organ-model-paths.csv` (`tools/arm_model_paths.py`): the routine each
+    /// `Edt_Org_kModel` value installs, rows `layer, model value, name, event, generator slot,
+    /// generator, ...`.
+    #[test]
+    fn model_values_and_default_sources_follow_the_installed_routines() {
+        let csv = include_str!("../../../../docs/research/data/organ-model-paths.csv");
+        let models = [
+            (OrganModel::B3, "B3"),
+            (OrganModel::Vox, "Vox"),
+            (OrganModel::Farfisa, "Farfisa"),
+            (OrganModel::Pipe1, "Pipe1"),
+            (OrganModel::Pipe2, "Pipe2"),
+        ];
+        for (model, name) in models {
+            let row: Vec<&str> = csv
+                .lines()
+                .map(|l| l.split(',').collect::<Vec<_>>())
+                .find(|f| f[0] == "0" && f[2] == name)
+                .unwrap();
+            assert_eq!(row[1], model.firmware_value().to_string(), "{name}");
+            let bank = row[5] == "0x122620";
+            let source = model.default_tone_source();
+            assert_eq!(bank, source == ToneWheelSource::Firmware, "{name}");
+            assert_eq!(
+                row[5] == "0x12272d",
+                source == ToneWheelSource::Vox,
+                "{name}"
+            );
+        }
+    }
+
+    /// The 800 Hz literal (`0xC00DB130`) and the balance names (`0xC02C20D8`, 8 bytes each) of
+    /// the v1.66 ARM code.
+    #[test]
+    fn the_crossover_and_balance_steps_are_the_arm_literals() {
+        use super::super::vox_data::{arm_code_v166, code_word};
+        let Some(code) = arm_code_v166() else { return };
+        assert_eq!(code_word(&code, 0x0D_B130), ROTARY_CROSSOVER_HZ.to_bits());
+        for (i, (bass, horn)) in ROTARY_BASS_HORN_BALANCES.iter().enumerate() {
+            let at = 0x2C_20D8 + 8 * i;
+            let name = code[at..at + 8].split(|&b| b == 0).next().unwrap();
+            let want = format!("{:.0}/{:.0}", bass * 100.0, horn * 100.0);
+            assert_eq!(std::str::from_utf8(name).unwrap(), want);
+        }
+    }
+
+    /// The ladder of the B3 generator `0x121BBE` is the image's twelve words at `DM 0x95172`
+    /// (`tools/organ_b3_gen.py scan` fits the oracle's ring to it within 2.5e-11).
+    #[test]
+    fn the_b3_ladder_is_the_image_words() {
+        let Some(sram) = super::super::vox_data::image_pno_sram() else {
+            return;
+        };
+        for (k, &want) in crate::organ::b3_wheels::PHASE_INC.iter().enumerate() {
+            let word = crate::dsp_image::ldr::dm_word(&sram, 0x9_5172 + k as u32);
+            assert_eq!(word, want, "pitch class {k}");
+        }
     }
 }

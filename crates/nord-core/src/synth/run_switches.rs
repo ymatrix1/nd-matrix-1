@@ -51,6 +51,7 @@ impl SynthLayer {
         // filter
         self.fw_filter_law = old.fw_filter_law;
         self.fw_filter_drive = old.fw_filter_drive;
+        self.fw_drive_filter_off = old.fw_drive_filter_off;
         self.ladder_makeup.clone_from(&old.ladder_makeup);
         self.super_lp24_scale = old.super_lp24_scale;
         self.fw_resonance = old.fw_resonance;
@@ -60,6 +61,7 @@ impl SynthLayer {
         self.fw_ladder_law = old.fw_ladder_law;
         self.fw_ladder_rate = old.fw_ladder_rate;
         self.fw_ladder_host_rate = old.fw_ladder_host_rate;
+        self.fw_ladder_oversample = old.fw_ladder_oversample;
         // envelopes, LFO, knobs, glide and arpeggiator
         self.fw_env_law = old.fw_env_law;
         self.fw_env_law_ladder = old.fw_env_law_ladder;
@@ -83,6 +85,7 @@ impl SynthLayer {
         self.arp_accent_law = old.arp_accent_law;
         self.set_arp_range_law(old.arp_range_law);
         self.set_arp_step_law(old.arp_step_law);
+        self.arp_late_key = old.arp_late_key;
         // samples and velocity
         self.sample_kernel_by_key = old.sample_kernel_by_key;
         self.sample_zone_fw = old.sample_zone_fw;

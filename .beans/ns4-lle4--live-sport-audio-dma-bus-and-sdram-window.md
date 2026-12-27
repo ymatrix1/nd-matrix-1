@@ -83,3 +83,5 @@ Still open: the `ns4-36hw` peripheral gaps (D373 added opt-in core-alias window 
 2026-12-26 sweep: left: `ns4-36hw` gaps, SY and SMP voices from a library the firmware loads itself (OQ49), and frame exchange in the threaded scheduler (`ThreadedBus` is used under `crates/nord-lle/src/golden/`, not by `LleEngine`).
 
 2026-12-26: two boxes closed ([sharc-lle-realtime](../docs/research/sharc-lle-realtime.md), "All eight cores together"): ORG Core1 runs from main (6,280 steps per pass, `uop-checked`) and frame exchange under threads. Left: the `ns4-36hw` gaps (no run hits them), SY and SMP voices from a library the firmware loads itself (OQ49).
+
+2026-12-27: the harness-bound piano was checked on Velvet Grand: pitch within 0.6 cents of native on eight keys, level a constant -6.6 dB over five velocities ([lle-piano-pitch-level](../docs/research/lle-piano-pitch-level.md), `tools/lle_piano_check.py`). The library the firmware loads itself is still not reached: the load op `0xC00C0444` is a virtual method with no direct caller, and the box stays open.

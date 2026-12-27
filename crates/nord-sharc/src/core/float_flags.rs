@@ -8,6 +8,8 @@
 //! special values, 256 random operand pairs with the 40-bit residual, and S-register swaps.
 //! ASTAT is compared on AZ, AV, AN, AS and AI (`MODELLED`); the multiplier flags, AC and the
 //! sticky register are measured but not modelled.
+//!
+//! Check: `model_matches_every_measured_flag_row`.
 use super::float::{self, Mode, Out};
 use super::float_conv as conv;
 use super::float_misc as misc;

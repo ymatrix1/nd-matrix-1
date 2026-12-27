@@ -134,7 +134,7 @@ Match the levels before comparing: the scanner and exact renders are louder than
 ## Implications
 
 - The scanner was the missing part of the default B3 with vibrato or chorus; running the whole processor is not needed for it.
-- A default flip is a listening decision of the owner (the open question is D1676, [organ-w4-accuracy](organ-w4-accuracy.md)).
+- A default flip is a listening decision of the owner (taken in D1827, [organ-w4-accuracy](organ-w4-accuracy.md)).
 
 ## Follow-ups
 

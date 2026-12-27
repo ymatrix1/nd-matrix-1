@@ -1,6 +1,6 @@
 ### D482. The LLE engine can route the tone chips into the FX cores as the DMA descriptors say (opt-in)
 
-- **Status:** proposed (renumber on merge; D480 to D484 reserved for this task; the owner has not decided). Default off, default digests unchanged.
+- **Status:** proposed (renumber on merge; D480 to D484 reserved for this task; the owner has not decided). Default off, default digests unchanged. The default of `lle_engine_run` is amended by [D1751](D1751-lle-fw-routing-and-to-rotary-default.md).
 - **Decided by:** Gate 2a task (`ns4-lle4`).
 - **Context:** `load::default_routes` is ASSUMED (all sources into one FX core 1 block, `fx1 -> fx2` into a transmit buffer), so the LLE could not serve as an oracle for the FX input. The images hold the descriptors.
 - **Decision:** `nord_lle::fw_route` and `lle_engine_run --fx-routing firmware` (default `assumed`). Buffers, word order and the split over the two FX cores come from the descriptors; the pairing of transmitter and block and the timing are stated as ASSUMED. SMP keeps its serial port route; SY is not routed. Numbers: [lle-fx-routing](../research/lle-fx-routing.md).

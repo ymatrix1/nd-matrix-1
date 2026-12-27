@@ -28,6 +28,7 @@ fn fade(x: f32) -> f32 {
 
 /// `sg - copysign(u^2, sg)` with `sg = sgn(d)`, `u = 1 - min(1, |d q|)`, `d = |x| - c`
 /// (VERIFIED, listing `0x245B5E..0x245BD4`: the sign register, not `d`, enters the difference).
+/// Checked through the oracle equal model by `core_matches_the_python_model_golden_grid`.
 #[inline]
 fn edge(abs_x: f32, c: f32, q: f32) -> f32 {
     let d = abs_x - c;

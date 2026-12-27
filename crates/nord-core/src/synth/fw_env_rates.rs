@@ -58,8 +58,10 @@ pub const RATE_INDEX_MAX: i32 = 64;
 /// Signed table index of an ADR strip word: the word is clipped to +-0x40000000 and byte 3 is the
 /// index (`fext 24:8 (se)` of the installer `0x12720F..0x127281`).
 ///
-/// VERIFIED: listing read plus the 12-pass diff of `docs/research/synth-stage-equations.md`
-/// section 7 (poking `E001A..E0022` changes exactly the coefficient words).
+/// VERIFIED: the installer listing clips by `DM(0xC135A)` and takes `FEXT R0 BY 24:8 (SE)` (test
+/// `rate_index_is_the_signed_byte_3_of_the_installer_listing`). The 12-pass diff of
+/// `docs/research/synth-stage-equations.md` section 7 (poking `E001A..E0022` changes exactly the
+/// coefficient words) is an oracle run that this test does not repeat.
 #[inline]
 pub fn rate_index_from_word(word: i32) -> i32 {
     word.clamp(-0x4000_0000, 0x4000_0000) >> 24
@@ -117,15 +119,18 @@ pub const SETTLED_TABLES: RateTables = RateTables {
 };
 
 /// Tables of a strip chain with `SynthLayer::settled_rates` off (`--legacy-synth-settled-rates`).
-/// The settled tables are VERIFIED (D212) and the 2 frame pass they imply is VERIFIED (D237); they
+/// The settled tables are VERIFIED (D212, the installer's words in the image, test
+/// `settled_rate_tables_equal_the_org_image_words`) and the 2 frame pass they imply is VERIFIED
+/// (D237, `settled_tables_fit_two_frames_per_pass_on_every_knob`); they
 /// are the engine default since D1314a, although 8 of 17 hardware clips scored worse with them when
 /// D237 measured (`docs/research/synth-env-pass-period.md`).
 pub const DEFAULT_TABLES: RateTables = LEGACY_TABLES;
 
 /// Time constant in passes of the attack rate, `1 / cA`.
 ///
-/// VERIFIED: one pass is 2.000 DSP frames (D237, `tests_pass_period`); 10.9 passes at -64 to
-/// 1.0e6 at +64.
+/// VERIFIED: one pass is 2.000 DSP frames (D237,
+/// `settled_tables_fit_two_frames_per_pass_on_every_knob`). EMPIRICAL (the stale 3-pass sweep of
+/// [`attack_coeff`]): 10.9 passes at -64 to 1.0e6 at +64.
 #[inline]
 pub fn attack_time_passes(index: f32) -> f32 {
     1.0 / attack_coeff(index)
@@ -189,5 +194,27 @@ mod tests {
             assert_eq!(f32::from_bits(ATTACK_BITS[i]), r[1], "attack[{i}]");
             assert_eq!(f32::from_bits(DECAY_BITS[i]), r[2], "decay[{i}]");
         }
+    }
+    /// An ADR strip word `index << 24` selects the coefficient the installer of the oracle pass
+    /// stored for that index (`synth-env-rates-settled.csv`), with words beyond +-0x40000000 clipped.
+    #[test]
+    fn a_strip_word_selects_the_oracle_coefficient_of_its_top_byte() {
+        let csv = include_str!("../../../../docs/research/data/synth-env-rates-settled.csv");
+        let mut rows = 0;
+        for line in csv.lines().skip(1) {
+            let f: Vec<&str> = line.split(',').collect();
+            let index: i32 = f[0].parse().unwrap();
+            let want: f32 = f[1].parse().unwrap();
+            let got = super::super::fw_env_settled::settled_attack_coeff(rate_index_from_word(
+                index << 24,
+            ) as f32);
+            assert!(
+                (got / want - 1.0).abs() < 1e-5,
+                "index {index}: {got} {want}"
+            );
+            rows += 1;
+        }
+        assert_eq!(rows, 129);
+        assert_eq!(rate_index_from_word(0x7F00_0000), 64);
     }
 }

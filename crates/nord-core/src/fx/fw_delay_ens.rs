@@ -22,6 +22,8 @@ const MOD2_TYPE: u8 = 8;
 /// no test reads this value against them).
 const RATE: [u32; 2] = [64, 96];
 /// Amount at `kDlyFbkAmt` 0 and at 127: plain, variation. VERIFIED (words).
+///
+/// Check: `the_words_at_the_unit_rate_are_the_words_of_the_arm`.
 const AMOUNT_AT_ZERO: [u32; 2] = [32, 60];
 const AMOUNT_AT_FULL: [u32; 2] = [10, 30];
 /// Largest depth word: the longest tap, `(167 + 136.8) depth + 2` frames, stays inside the 256

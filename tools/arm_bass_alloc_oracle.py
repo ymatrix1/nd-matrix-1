@@ -284,10 +284,11 @@ EDITS = (0x16D, 0x16E)
 REWRITE_WORDS = sum(oa.WINDOW_WORDS) + 2
 
 
-def run_drawbars(arm: Arm, tables, keys, levels) -> tuple[int, int]:  # pragma: no cover
+def run_drawbars(arm: Arm, tables, keys, levels) -> tuple[int, int, list]:  # pragma: no cover
     """Holds three keys, edits the drawbars and compares each rewrite with the model.
 
-    Returns the edits compared and the edits that leave a position as it is (no write)."""
+    Returns the edits compared, the edits that leave a position as it is (no write) and the
+    ARM writes of the rewrites (the golden of the Rust test)."""
     arm.reset((8, 8))
     model = oa.Bass(tables, keys, levels(8, 8))
     if arm.mode is not None:
@@ -304,6 +305,7 @@ def run_drawbars(arm: Arm, tables, keys, levels) -> tuple[int, int]:  # pragma: 
     for k in (36, 48, 67):
         key(True, k)
     compared = unmoved = 0
+    rewrites: list[tuple[int, int]] = []
     for pair, edit, value, moved in drawbar_moves((8, 8), DRAWBAR_STEPS):
         arm.capture.bass.edit(edit, value)
         got = arm.drain(1500)
@@ -316,12 +318,14 @@ def run_drawbars(arm: Arm, tables, keys, levels) -> tuple[int, int]:  # pragma: 
             if not got or got[-len(want) :] != want:
                 raise SystemExit(f"difference in the rewrite for drawbars {pair}")
             compared += 1
+            if moved:  # the Rust port sends nothing for an unchanged position
+                rewrites += got[-len(want) :]
         if edit == EDITS[-1]:
             if arm.capture.bass.levels() != levels(*pair):
                 raise SystemExit(f"the ARM did not reach the levels of {pair}")
             key(False, 48)
             key(True, 48)
-    return compared, unmoved
+    return compared, unmoved, rewrites
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -357,15 +361,19 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
         if a.leak and a.mode:
             print(period_report(arm.run_ticks))
     if a.drawbars:
-        compared, unmoved = run_drawbars(arm, tables, keys, levels)
+        compared, unmoved, rewrites = run_drawbars(arm, tables, keys, levels)
         print(
             f"{compared} drawbar rewrites under held keys equal; "
             f"{unmoved} edit(s) kept the position and wrote nothing"
         )
+        print(f"rewrites: {len(rewrites)} writes, fnv1a64 {stream_hash(rewrites):#018x}")
     if a.golden:
         ticks, stream = run(arm, tables, keys, levels, golden_events(a.leak), (8, 8))
         print(f"golden: {len(stream)} writes, fnv1a64 {stream_hash(stream):#018x}")
         print(f"ticks after the first event: {[t - ticks[0] for t in ticks]}")
+        if a.leak and a.mode:
+            runs = sorted(set(arm.run_ticks))
+            print(f"leakage runs after the first one: {[t - runs[0] for t in runs]}")
     return 0
 
 

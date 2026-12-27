@@ -10,6 +10,8 @@ use super::DelayFilterMode;
 ///
 /// VERIFIED: routine `0x1206B0` words `c[-0xB]` (`a1`) and `c[-0xA]` (`a2`); checked against the
 /// `sharc-fx` oracle by `fw_delay::tests` and `tests_wired_words.rs`.
+///
+/// Check: `feedback_filter_nulls_against_the_oracle_states`.
 #[inline]
 pub(super) fn cascade(a1: f32, a2: f32, s: &mut [f32; 2], x: f32) -> f32 {
     let v = (1.0 + a1) / 2.0 * x;
@@ -42,6 +44,8 @@ impl SendMatrix {
     /// VERIFIED: ARM harness run at `kDlyMix` 32, 64, 127 and `kDlyFbkAmt` 0, 30, 64, 100, 127
     /// (`docs/research/fx-delay-feedback-words.md` s2): `g_in = ll = rr = xr = 0`,
     /// `xl = send / 2`, `rl = fb`, `lr = 1`.
+    ///
+    /// Check: `ping_pong_matrix_nulls_against_the_oracle_sends`.
     pub fn ping_pong(send: f32, fb: f32) -> Self {
         Self {
             g_in: 0.0,
@@ -111,6 +115,8 @@ pub(super) fn feedback_poles(mode: DelayFilterMode, fb01: f32, fs: f32) -> (f32,
 /// VERIFIED: the ARM writes its words for the sample rate of the unit (86,804.69 Hz synth,
 /// 43,402.34 Hz piano and organ, `docs/research/fx-unit-rates.md`), twice the rates the corner
 /// table was read at, so the firmware's corners are twice the table's.
+///
+/// Check: `closed_form_reproduces_the_captured_arm_words`.
 pub(super) fn design_rate(fs: f32, unit_rate: bool) -> f32 {
     if unit_rate {
         fs / 2.0

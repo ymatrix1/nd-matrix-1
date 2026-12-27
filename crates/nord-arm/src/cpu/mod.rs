@@ -58,6 +58,9 @@ pub struct Cpu {
 pub const MODE_SVC: u32 = 0x13;
 /// ASSUMED: ARM926EJ-S main ID register value `0x41069265` (r0p5, ARM926EJ-S TRM `DDI 0198E`);
 /// the firmware's use of it is not checked against the real core revision.
+/// It cannot affect a run: OS v1.66 has no `MRC` of this register, VERIFIED by
+/// `crates/nord-lle/tests/arm_mmu_map.rs` test `the_firmware_maps_what_mmu_map_lists`
+/// (`NS4_LLE_DIR`).
 pub const CP15_ID: u32 = 0x4106_9265;
 
 impl Default for Cpu {

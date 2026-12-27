@@ -10,7 +10,7 @@
 use super::cache::pagetable::PageTable;
 
 /// Instruction words per 4 KiB page.
-/// VERIFIED: `mem::PAGE_SIZE / 4`, checked by `a_page_has_one_count_per_word`.
+/// ASSUMED (software invariant, no firmware evidence): `mem::PAGE_SIZE / 4`, checked by `a_page_has_one_count_per_word`.
 const WORDS: usize = 1 << 10;
 
 /// Counts and failure marks of one page.

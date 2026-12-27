@@ -23,13 +23,16 @@
 //! once the onset has passed), and `F` multiplies the filter envelope depth (cutoff coefficient
 //! within 2e-4 of the run with `amount * F`).
 
-/// VERIFIED: `kAmpEnvVel` strip 0 word 53 (`a`) for the settings `0..=3` (float32 bits).
+/// VERIFIED: `kAmpEnvVel` strip 0 word 53 (`a`) for the settings `0..=3` (float32 bits), the table
+/// in the ARM image (test `amp_words_equal_the_arm_tables`).
 const AMP_A: [u32; 4] = [0x3F80_0000, 0x3F00_4DCE, 0x3E80_9BCC, 0x3E00_E9F9];
 /// VERIFIED: `bits(a + b)` for the settings `0..=3`, `b` = strip 6 word 53 `0, 0x3F41FB22, 0x3FAAB6D5,
-/// 0x3FEF4782` (derived by the float add; equals the oracle word at `G = 128`).
+/// 0x3FEF4782` (derived by the float add; equals the oracle word at `G = 128`). The sums are the
+/// ARM table next to `a` (test `amp_words_equal_the_arm_tables`).
 const AMP_TOP: [u32; 4] = [0x3F80_0000, 0x3FA1_2478, 0x3FCA_DDC8, 0x3FFF_64C1];
 
-/// `G`: the key byte `g = 127` acts as 128 (VERIFIED, oracle).
+/// `G`: the key byte `g = 127` acts as 128 (VERIFIED, oracle: the filter factor at `g = 127` in
+/// `level_link_rows_equal_the_oracle_peak`).
 #[inline]
 pub fn effective_g(g: u8) -> u32 {
     if g >= 127 {
@@ -108,5 +111,21 @@ mod tests {
         }
         assert!(amp_gain(3, 127) > amp_gain(2, 127) && amp_gain(2, 127) > amp_gain(1, 127));
         assert_eq!(amp_gain(9, 40), amp_gain(3, 40), "settings above 3 clamp");
+    }
+
+    #[test]
+    fn amp_words_equal_the_arm_tables() {
+        let Some(arm) = crate::synth::tests_fw_image_words::arm_code() else {
+            return;
+        };
+        let word = |at: usize| u32::from_le_bytes(arm[at..at + 4].try_into().unwrap());
+        // `a` for the settings 0..=3, then `a + b`, adjacent in `bank0_CODE`.
+        let b: [u32; 4] = [0, 0x3F41_FB22, 0x3FAA_B6D5, 0x3FEF_4782];
+        for s in 0..4 {
+            assert_eq!(word(0x2F_A198 + 4 * s), AMP_A[s], "a {s}");
+            assert_eq!(word(0x2F_A1A8 + 4 * s), AMP_TOP[s], "top {s}");
+            let sum = f32::from_bits(AMP_A[s]) + f32::from_bits(b[s]);
+            assert_eq!(sum.to_bits(), AMP_TOP[s], "a + b {s}");
+        }
     }
 }

@@ -238,6 +238,24 @@ mod tests {
         assert!(arp != gated, "gate renders identically to the arpeggio");
     }
 
+    /// A program's KB Hold is released by the editor's Hold chip, although the chip writes the
+    /// value the parameter already has (false).
+    #[test]
+    fn the_editor_releases_a_program_kb_hold() {
+        use crate::params::Stage4Params;
+        use crate::program_hold::{Gate, Group};
+        let p = std::sync::Arc::new(Stage4Params::default());
+        p.program_hold.bind(&p);
+        let mut e = Stage4Engine::new(44100.0);
+        e.synth_a.perf.kb_hold = true; // what the program load sets
+        p.program_hold.hold(Group::PROGRAM);
+        p.synth_gate.sync_gated(&mut e, Gate::new(&p.program_hold));
+        assert!(e.synth_a.perf.kb_hold, "an untouched host keeps the hold");
+        p.program_hold.arm_param("synthg_kb_hold");
+        p.synth_gate.sync_gated(&mut e, Gate::new(&p.program_hold));
+        assert!(!e.synth_a.perf.kb_hold);
+    }
+
     #[test]
     fn ids_unique_and_complete() {
         let ids: Vec<String> = SynthGateBank::default()

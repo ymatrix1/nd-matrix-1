@@ -17,8 +17,8 @@ use crate::mem::{Mem, HOOK_R, HOOK_W};
 pub const TICK_ADDRESS: u32 = 0x8000_1DC0;
 /// VERIFIED: GPIO block base, data sheet table 3-2 (`tools/check_am17x.py`).
 pub const GPIO_BASE: u32 = 0x01E2_6000;
-/// VERIFIED: stride of one bank-pair register group (`DIR23 - DIR01`, data sheet table 6-8, same
-/// check).
+/// VERIFIED: stride of one bank-pair register group (`DIR23 - DIR01`, data sheet table 6-8
+/// (`tools/check_am17x.py`).
 const GPIO_BANK_STRIDE: u32 = 0x28;
 /// ASSUMED: groups the echo writes (`tools/arm_boot.py`). The part has four (banks 0..7); the
 /// fifth write lands outside the listed registers.
@@ -30,8 +30,9 @@ pub const PORT1_BASE: u32 = 0xA001_1000;
 pub const COMM_COUNT: u32 = 5;
 const PORT_END: u32 = PORT1_BASE + 0x10 * COMM_COUNT;
 /// The DSP ports the firmware's own device objects write (the boot objects of `0xC024C284`, not
-/// the harness fake ports): `(address, path, comm)`. VERIFIED: `tools/arm_bulk_tables.REAL_PORTS`
-/// (the Python boot capture groups the same stores into the 290 SY / 24 SMP boot messages).
+/// the harness fake ports): `(address, path, comm)`. VERIFIED: the boot of OS v1.66 and v1.68
+/// stores messages to all five, 290 to the SY port and 24 to the SMP port
+/// (`the_boot_stores_to_every_real_dsp_port`).
 pub const REAL_PORTS: [(u32, u8, u32); 5] = [
     (0x6200_401C, 2, 0),
     (0x6200_4014, 2, 1),

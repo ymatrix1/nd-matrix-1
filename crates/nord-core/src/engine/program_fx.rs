@@ -66,6 +66,7 @@ impl Stage4Engine {
         // MST CLK: the stored flag switches the Master Clock on; the 7 bit rate selects the phase
         // multiplier `N` the ARM writes, `N / 32` cycles per beat (`fx::sync_beats`, VERIFIED ARM
         // run, EMPIRICAL on A:25). PUMP follows it; A-PAN and TREM only under `mod1_clock`.
+        // Checked by `tests::the_sync_law_matches_the_captured_steps`.
         let stored = (dec.mod1_enabled && dec.mod1_clock_sync).then(|| {
             let raw = (dec.mod1_rate.clamp(0.0, 1.0) * 127.0).round() as u32;
             crate::fx::pump_sync_beats(raw)
@@ -143,6 +144,7 @@ impl Stage4Engine {
         // Reverb Color: 0 none, 1 DARK, 2 BRIGHT (EMPIRICAL, `ns4decode`; the string `Dark` is in the
         // firmware at 0x2cc938). The variation of Stage/Hall/Cathedral is CHORALE (VERIFIED names);
         // it stays in `reverb_variation` so it combines with DARK / BRIGHT (manual p.52-53).
+        // Checked by `tests::the_type_orders_follow_the_firmware_strings`.
         fx.reverb_color = match dec.reverb_color {
             1 => ReverbColor::Dark,
             2 => ReverbColor::Bright,

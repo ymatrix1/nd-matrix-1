@@ -7,8 +7,8 @@ use crate::audio_clock::FRAMES_PER_PASS;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// VERIFIED (SY audio interrupt of `SY1SY2`, two frames per interrupt, `sy-pitch-sport3.md`
-/// section 6; checked by `sharc_ref/two_frames.rs`): interrupts per pass of the SY chip.
-/// `two_frames` asserts that this and the two frames per interrupt make one pass.
+/// section 6; checked by `the_packed_slice_holds_the_frame_halfway_to_the_next_interrupt`):
+/// interrupts per pass of the SY chip. That test asserts that this and the two frames per interrupt make one pass.
 pub const SY_ISRS_PER_PASS: u32 = 1;
 /// EMPIRICAL (D211, `smp-interrupt-rate.md`): the SMP audio interrupt runs at the DSP frame rate,
 /// +0.62 cent tap pitch against +28.2 cent at 44.1 kHz, so it takes one interrupt per frame of a

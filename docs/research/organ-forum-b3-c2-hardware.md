@@ -161,7 +161,7 @@ This disagrees with the drawbar sweep of [core-vs-lle-audio](core-vs-lle-audio.m
 - The OS version of the instrument.
 - Key velocity and exact release times.
 
-**Later (2026-12-26):** follow-up 1 is partly answered in [organ-w4-accuracy](organ-w4-accuracy.md) section 5 (the LLE does follow the stored drawbars of other programs), and whether the firmware scanner becomes the default is an owner question (D1676).
+**Later (2026-12-26):** follow-up 1 is partly answered in [organ-w4-accuracy](organ-w4-accuracy.md) section 5 (the LLE does follow the stored drawbars of other programs), and the firmware scanner is the default with an OS update file (D1827).
 
 ## Implications
 

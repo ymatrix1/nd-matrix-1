@@ -30,6 +30,13 @@ pub const TICK_INSNS: u64 = DEFAULT_TICK_BUDGET.insns();
 /// ASSUMED: instruction budget of the boot to the main loop (`arm-lle-bench` uses 1.5 G; the OS
 /// v1.66 boot needs about 232 M).
 pub const BOOT_BUDGET: u64 = 1_500_000_000;
+/// Free predecode page buffers (8 KiB each) an [`Arm0`] holds after the boot, so code first run
+/// later does not allocate in [`crate::engine::LleEngine::process_block`].
+///
+/// ASSUMED: 64 is enough headroom. On OS v1.66 about 500 pages are decoded by the end of the
+/// boot and one key adds 1 (`docs/research/lle-live-backend.md` s2); a longer session that runs
+/// more than 64 new pages would allocate again, once per page.
+pub const SPARE_CODE_PAGES: usize = 64;
 
 /// Counters of the ARM tier (a measurement, never part of the digest), since the last
 /// [`ArmHost::set_tier`].
@@ -311,6 +318,7 @@ impl Arm0 {
             m.install_dsp_return();
         }
         m.enable_real_timer();
+        m.code.reserve_spare(SPARE_CODE_PAGES);
         let mut display = DisplayMirror::attach(&m);
         if let Some(d) = &mut display {
             d.refresh(&mut m);

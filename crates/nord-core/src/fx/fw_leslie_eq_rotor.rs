@@ -8,6 +8,9 @@
 //! `tests_fw_leslie_eq.rs`).
 //!
 //! No allocation.
+//!
+//! Check: `every_ring_and_drive_word_stays_as_recorded`, `forty_bit_states_stay_as_recorded`,
+//! `random_rotor_words_stay_as_recorded`.
 
 use super::fw_ext40::Fp;
 use super::fw_leslie_core::{dag_next, Core, V};

@@ -6,6 +6,9 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+    # A draft runs no job (D-draft below): `ready_for_review` starts the run when it leaves draft,
+    # and `converted_to_draft` cancels one in flight through the concurrency group.
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
 
 # A new push to a PR supersedes its in-flight run. Pushes to main share one group: the run that
@@ -34,6 +37,8 @@ jobs:
   # branch protection today; `ci-result` below is the one check to require if that changes.
   changes:
     name: Which jobs does this change need?
+    # Every other job needs this one, so skipping it on a draft skips them all.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -120,6 +125,17 @@ jobs:
 
       - name: cargo test
         run: cargo test --workspace --all-targets --all-features
+
+      # The editor needs an X server: the run above skips it, this one must not (same build).
+      - name: Editor host test under Xvfb
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        env:
+          NS4_REQUIRE_DISPLAY: '1'
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          xvfb-run -a -s "-screen 0 1920x1080x24" \
+            cargo test --workspace --all-features --test host_editor
 
   # The CLAP/VST3 bundle is its own job so it can never eat the test job's timeout and runs in
   # parallel with it. The runners come from tools/ci_changes.py; v* tags bundle on all three.
@@ -242,6 +258,11 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: uv run python tools/check_verified.py ${BASE:+--base "$BASE"}
 
+      - name: Controls without a Modern UI binding only shrink (ratchet)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: uv run python tools/check_controls.py ${BASE:+--base "$BASE"}
+
       - name: Decision log and bean front matter are well formed (ratchet)
         run: |
           uv run python tools/check_decisions.py
@@ -310,7 +331,7 @@ jobs:
 
   dco:
     name: DCO sign-off on PR commits
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -327,7 +348,8 @@ jobs:
   # must not stay blocked on a check that never reported.
   ci-result:
     name: CI result
-    if: always()
+    # Not on a draft either: with every job skipped it would report a green that checked nothing.
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     needs: [changes, rust, bundle, python, licenses, third-party-notices, dco]
     runs-on: ubuntu-24.04
     timeout-minutes: 2

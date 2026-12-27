@@ -1,4 +1,5 @@
-//! Applies the program's KB Hold and pitch stick switches (opt-in, `--program-performance`).
+//! Applies the program's KB Hold (on by default, `--legacy-program-kb-hold`) and pitch stick
+//! switches (opt-in, `--program-performance`).
 //!
 //! Spec: `docs/specs/midi-and-control.md`, evidence `docs/research/program-performance.md`.
 
@@ -7,20 +8,27 @@ use super::*;
 const SYNTH: [LayerId; 3] = [LayerId::SynthA, LayerId::SynthB, LayerId::SynthC];
 
 impl Stage4Engine {
-    /// Sets the pitch stick routing, the Synth bend ranges and the Synth KB Hold state from the
-    /// loaded program while [`Stage4Engine::program_performance`] is set. Allocation free.
-    ///
-    /// A layer holds when the program's KB Hold is on and the layer follows it (the engine's
-    /// `kb_hold_exclude` is the negated layer switch).
+    /// Applies what the loaded program stores: the Synth KB Hold state while
+    /// [`Stage4Engine::program_kb_hold`] or [`Stage4Engine::program_performance`] is set, and the
+    /// pitch stick routing and Synth bend ranges while `program_performance` is set. Allocation
+    /// free.
     pub(super) fn apply_program_performance(&mut self) {
-        if !self.program_performance || !self.routing.loaded {
+        if !self.routing.loaded {
             return;
         }
+        if self.program_kb_hold || self.program_performance {
+            self.apply_stored_kb_hold();
+        }
+        if self.program_performance {
+            self.apply_stored_pstick();
+        }
+    }
+
+    /// A layer holds when the program's KB Hold is on and the layer follows it (the engine's
+    /// `kb_hold_exclude` is the negated layer switch). A layer that stops holding releases its
+    /// latched notes on the next frame.
+    fn apply_stored_kb_hold(&mut self) {
         let f = self.routing.performance;
-        let p = &mut self.pedals.pstick;
-        p[..2].fill(f.organ_pstick);
-        p[2..4].copy_from_slice(&f.piano_pstick);
-        p[4..].copy_from_slice(&f.synth_pstick);
         for (i, synth) in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c]
             .into_iter()
             .enumerate()
@@ -28,10 +36,34 @@ impl Stage4Engine {
             synth.perf.kb_hold = f.kb_hold;
             synth.perf.kb_hold_exclude = !f.synth_hold_layer[i];
         }
+    }
+
+    fn apply_stored_pstick(&mut self) {
+        let f = self.routing.performance;
+        let p = &mut self.pedals.pstick;
+        p[..2].fill(f.organ_pstick);
+        p[2..4].copy_from_slice(&f.piano_pstick);
+        p[4..].copy_from_slice(&f.synth_pstick);
         for (i, layer) in SYNTH.into_iter().enumerate() {
             let index = usize::from(f.synth_range_index[i]).min(PSTICK_RANGE_LIST.len() - 1);
             // refreshes the bend routing of every layer
             self.set_pstick_range(layer, PSTICK_RANGE_LIST[index]);
+        }
+    }
+
+    /// Switches the program KB Hold on or off. Turning it on applies the loaded program at once;
+    /// turning it off drops the hold the program set. Setting it again keeps panel edits.
+    pub fn set_program_kb_hold(&mut self, on: bool) {
+        if std::mem::replace(&mut self.program_kb_hold, on) == on {
+            return;
+        }
+        if on {
+            self.apply_program_performance();
+        } else if self.routing.loaded && !self.program_performance {
+            for synth in [&mut self.synth_a, &mut self.synth_b, &mut self.synth_c] {
+                synth.perf.kb_hold = false;
+                synth.perf.kb_hold_exclude = false;
+            }
         }
     }
 
@@ -65,11 +97,63 @@ mod tests {
     }
 
     #[test]
-    fn off_by_default_a_program_changes_nothing() {
+    fn by_default_a_program_sets_the_hold_and_leaves_the_pitch_stick() {
         let mut e = Stage4Engine::new(48_000.0);
         let before = (e.pedals.pstick, e.pedals.pstick_range);
         e.apply_program(&program());
         assert_eq!((e.pedals.pstick, e.pedals.pstick_range), before);
+        assert!(e.synth_a.perf.kb_hold && !e.synth_a.perf.kb_hold_exclude);
+        assert!(e.synth_b.perf.kb_hold_exclude);
+    }
+
+    fn key(e: &mut Stage4Engine, on: bool) {
+        let (channel, note) = (0, 60);
+        e.handle_midi(if on {
+            MidiEvent::NoteOn {
+                channel,
+                note,
+                velocity: 100,
+            }
+        } else {
+            MidiEvent::NoteOff {
+                channel,
+                note,
+                velocity: 0,
+            }
+        });
+    }
+
+    #[test]
+    fn a_program_hold_keeps_the_note_until_the_hold_or_the_program_goes() {
+        let mut held = program();
+        held.synth.layer_a.enabled = true;
+        for release_by_switch in [true, false] {
+            let mut e = Stage4Engine::new(48_000.0);
+            e.apply_program(&held);
+            key(&mut e, true);
+            key(&mut e, false);
+            assert_eq!(e.synth_a.gated_voices(), 1);
+            if release_by_switch {
+                e.synth_a.perf.kb_hold = false; // the Hold chip / `synthg_kb_hold`
+            } else {
+                e.apply_program(&ProgramDecoded::default());
+            }
+            e.render_frame();
+            assert_eq!(e.synth_a.gated_voices(), 0);
+        }
+    }
+
+    #[test]
+    fn switched_off_a_program_changes_nothing() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.set_program_kb_hold(false);
+        let before = (e.pedals.pstick, e.pedals.pstick_range);
+        e.apply_program(&program());
+        assert_eq!((e.pedals.pstick, e.pedals.pstick_range), before);
+        assert!(!e.synth_a.perf.kb_hold);
+        e.set_program_kb_hold(true);
+        assert!(e.synth_a.perf.kb_hold, "applied to the loaded program");
+        e.set_program_kb_hold(false);
         assert!(!e.synth_a.perf.kb_hold);
     }
 

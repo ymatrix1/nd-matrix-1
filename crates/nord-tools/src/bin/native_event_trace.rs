@@ -161,7 +161,7 @@ fn run(args: &[String]) -> Result<(), String> {
     std::panic::set_hook(Box::new(|_| {}));
     let mut opts = FirmwareOptions::default();
     apply_legacy_flags(&mut opts, args);
-    // Not among the sweep flags: KB Hold as stored in the program (opt-in in the engine).
+    // Not among the sweep flags: the opt-in pitch stick switches (KB Hold is a default).
     opts.program_performance |= args.iter().any(|a| a == "--program-performance");
     let mut programs = Vec::new();
     for name in names {

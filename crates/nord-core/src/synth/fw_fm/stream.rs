@@ -6,7 +6,7 @@
 //! voice); the 361-word table and the P / ARM words are the layer-constant [`FmProgram`], passed
 //! in by reference on every call instead of duplicated per voice.
 //!
-//! VERIFIED: at `host_rate == STAGE_RATE` the linear interpolation fraction is always `0.0`, so
+//! Property of this code (no firmware claim): at `host_rate == STAGE_RATE` the fraction is `0.0`, so
 //! [`FmVoiceStream::next_sample`] reproduces [`fm_stage1`] / [`fm_stage2`] sample for sample (test
 //! `at_the_native_rate_the_stream_reproduces_the_stage_exactly`). EMPIRICAL / ASSUMED at any other
 //! rate: the firmware never resamples this stage (it drives the DSP's own fixed-rate DAC), so

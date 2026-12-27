@@ -17,7 +17,8 @@
 //! - `V168`: EMPIRICAL. Derived from `V166` with `tools/fw_addr_map.py`. Check: `arm-lle-bench`
 //!   boots the v1.68 image to `main_loop` (232,822,685 virtual instructions), and discovery from
 //!   `anchors.txt` returns every address (same document).
-//! - `image_hash`: VERIFIED, `fnv1a64` of the unpacked `bank0_CODE.bin` (`arm-layout show`).
+//! - `image_hash`: VERIFIED, `fnv1a64` of the unpacked `bank0_CODE.bin` (`arm-layout show`;
+//!   test `real_images_resolve_to_their_reference_tables_by_discovery` with the real images).
 
 use super::Layout;
 

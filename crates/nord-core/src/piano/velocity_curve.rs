@@ -16,10 +16,11 @@
 //! `(c, d) = (0x13, 0)` reproduces all 79 swept `X` values of [`super::velocity_level::X_SWEEP`]
 //! exactly. The stroke record of a key is the one with the largest threshold not above `T` in the
 //! key's `(record, threshold)` list ([`select_stroke`]) and its level offset is the big-endian
-//! halfword at `+0x34` of the 118-byte `.npno` stroke record ([`record_level_offset`], VERIFIED on
-//! 38 of 38 Clavinet D6 records against the in-memory records).
+//! halfword at `+0x34` of the 118-byte `.npno` stroke record ([`record_level_offset`], VERIFIED: the
+//! level words of ARM note-on runs come out of it, `npno_level`).
 
 /// `T(v)` for `v = 1..=127` (index `v - 1`). VERIFIED: composed from the two firmware tables above.
+/// Checked by `tests::the_positions_are_the_two_arm_tables_composed`.
 pub const T_BY_VELOCITY: [u8; 127] = [
     200, 200, 196, 194, 191, 189, 186, 184, 181, 178, 177, 174, 172, 169, 168, 165, 163, 161, 159,
     157, 155, 153, 151, 148, 146, 144, 143, 140, 139, 137, 135, 132, 131, 129, 127, 125, 123, 122,
@@ -76,6 +77,7 @@ pub fn record_level_offset(record: &[u8]) -> Option<i16> {
 /// with the largest threshold not above it (the first entry when none qualifies). VERIFIED for the
 /// Clavinet D6 note 60 list against 65 firmware runs; the thresholds are firmware (loader) values,
 /// not derived from the file (they run about 8 below the file's halfword at `+4`, see the note).
+/// Checked by `tests::clavinet_selection_matches_the_swept_strokes`.
 pub fn select_stroke(list: &[(u16, u16)], position: u8) -> Option<u16> {
     let mut chosen = list.first()?.0;
     for &(record, threshold) in list {
@@ -165,5 +167,18 @@ mod tests {
         assert_eq!(select_stroke(&[], 10), None);
         assert_eq!(select_stroke(&[(5, 20), (6, 40)], 3), Some(5));
         assert_eq!(select_stroke(&[(5, 20), (6, 40)], 40), Some(6));
+    }
+
+    /// `T(v) = byte[0xC0532664 + 11 * 1024 + r8(v)]`, `r8 = s16[0xC02B3140 + 2 (v + 768)]`. Skips without the v1.66 update file.
+    #[test]
+    fn the_positions_are_the_two_arm_tables_composed() {
+        use crate::dsp_image::test_matrix::with_v166_code;
+        with_v166_code(|code| {
+            for (i, &ours) in T_BY_VELOCITY.iter().enumerate() {
+                let r8 = 0x2B_3140 + 2 * (i + 1 + 768);
+                let r8 = usize::from(u16::from_le_bytes([code[r8], code[r8 + 1]]));
+                assert_eq!(code[0x53_2664 + 11 * 1024 + r8], ours, "v {}", i + 1);
+            }
+        });
     }
 }

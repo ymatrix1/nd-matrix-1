@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 import arm_zone_map as zm
 
 ALL = (True, True, True)
@@ -85,3 +88,22 @@ def test_fade_curves_rise() -> None:
 
 def test_note_table_has_eleven_settings() -> None:
     assert len(zm.SPLIT_NOTES) == 11 and zm.SPLIT_NOTES[4] == 60
+
+
+def test_rust_tables_are_the_model_tables() -> None:
+    # `--check` reads the model's tables back from the ARM; the engine's copies must be the same
+    # (the Rust digest only samples them).
+    rust = Path(__file__).parents[2] / "crates/nord-core/src/engine/zone_table.rs"
+    src = rust.read_text(encoding="utf-8")
+
+    def numbers(name: str) -> list[int]:
+        body = re.search(rf"{name}: \[[^=]*?= \[(.*?)\];", src, re.S).group(1)
+        return [int(x, 0) for x in re.findall(r"0x[0-9A-Fa-f]+|\d+", body)]
+
+    assert numbers("SPLIT_NOTES") == list(zm.SPLIT_NOTES)
+    assert numbers("FADE_KEYS") == list(zm.FADE_KEYS)
+    assert numbers("FADE_12") == list(zm.FADE_12)
+    assert numbers("FADE_24") == list(zm.FADE_24)
+    assert numbers("CASE_TABLE") == [v for row in zm.CASE_TABLE for pair in row for v in pair]
+    assert f"LOWEST_KEY: u8 = {zm.LOWEST_KEY};" in src
+    assert f"HIGHEST_KEY: u8 = {zm.HIGHEST_KEY};" in src

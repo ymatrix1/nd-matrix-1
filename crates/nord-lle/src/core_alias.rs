@@ -108,7 +108,7 @@ impl PassHook for AliasHook {
 }
 
 /// Word address of the other core's `DM(0)` in the global map (byte `0x28800000`).
-/// ASSUMED: same base for all pairs; VERIFIED only for PNO core 1 to core 2 (round 42, 43).
+/// ASSUMED: same base for all pairs; observed only for PNO core 1 to core 2 (round 42, 43).
 pub const DEFAULT_BASE: u32 = 0x0A20_0000;
 /// Words of one core's L1 window (4 MiB of bytes = 1 Mi words).
 pub const WINDOW_WORDS: u32 = 0x10_0000;

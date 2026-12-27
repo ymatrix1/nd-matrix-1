@@ -7,7 +7,7 @@
 //! `(rx + k * cx, ry + k * cy)` and from there to mm exactly like the Program / keybed tables
 //! (`topdown::td`), the same mm per pixel on both axes.
 //!
-//! VERIFIED: `k`, `rx`, `ry` come from a multi-scale normalised template match of the crop against
+//! EMPIRICAL: `k`, `rx`, `ry` come from a multi-scale normalised template match of the crop against
 //! the render (`cv2.matchTemplate`, `TM_CCOEFF_NORMED`; organ 0.920 at k = 0.995, piano 0.919 at
 //! k = 0.990; the unconstrained x/y scale search returned kx = ky within 0.01). The check that
 //! the crop section's top edge lands on the render's (y 691 px, B-R colour step, 25.0 mm) is
@@ -71,7 +71,7 @@ pub(crate) const PIANO: Crop = Crop {
 
 /// `NS4-Panel-synth...png` (2000 x 1067; Synth section, outline x 12..1988 / y 12..1066).
 ///
-/// VERIFIED: the outline's left / right edges map onto the section's x edges (hero px 1029..1401),
+/// EMPIRICAL: the outline's left / right edges map onto the section's x edges (hero px 1029..1401),
 /// so `k = 372 * MM_PER_PX / 1976 / MM_PER_TD_PX = 1.08978`; the outline top (crop y 12) lands on
 /// the render's plate top, 691 px = 25.0 mm (`ry = 691 - 12 k`), like Organ and Piano. It used to
 /// sit at 26.0 mm (8.4 px lower). Checked by `centres_match_the_photo_anchors` (synth.rs) and

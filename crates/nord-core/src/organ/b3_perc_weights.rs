@@ -32,14 +32,18 @@ pub(super) const UNIT: f32 = 127.0 / 524_288.0;
 
 /// Words of the window `DM 0x95241 +` that a percussion key-down writes.
 ///
-/// VERIFIED: keys 24..=102 (2nd) and 21..=95 (3rd) write a word, the other keys of 21..=108 write
-/// none (`docs/research/organ-percussion-path.md`, run over 88 keys). ASSUMED: the same window
-/// rule below key 21 and above key 108.
+/// ASSUMED (kept as the engine's rule): a partial sounds only when `key - 24 [+ 7]` is in range.
+/// The ARM does not do this: a rerun of `tools/arm_organ_perc.py --settle 300` over keys 21..=108
+/// (OS v1.66) writes a window word for every key and both harmonics, at that index folded by
+/// octaves into the window (`b3_key_alloc::fold` does the same and equals the ARM). Keys below
+/// 24, above 102 (2nd) and above 95 (3rd) are therefore silent here although the ARM sounds them;
+/// changing it changes the default sound and is left to a decision.
 const WINDOW: std::ops::RangeInclusive<i32> = 0..=78;
 
 /// `bank0_CODE` byte offsets of the table for OS v1.66 and v1.68.
 ///
 /// VERIFIED: located in both images with identical content (fingerprint below).
+/// Check: `the_arm_tables_are_found_in_both_os_versions`.
 const OFFSETS: [usize; 2] = [0x27_BC7C, 0x27_BFE4];
 /// FNV-1a 64 of the block (a check value, not firmware content).
 const TABLE_FNV: u64 = 0x238e_51d0_1963_b74f;
@@ -95,7 +99,7 @@ impl B3PercWeights {
     }
 
     /// Reads the table from an unpacked `bank0_CODE`.
-    fn from_code(code: &[u8]) -> Result<Self, String> {
+    pub(super) fn from_code(code: &[u8]) -> Result<Self, String> {
         let values = table(code)?;
         Ok(Self::new(&values, &AllocTables::read(code)?))
     }

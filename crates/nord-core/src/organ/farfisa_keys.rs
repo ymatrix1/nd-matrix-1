@@ -8,15 +8,16 @@
 //! two lattice tables, the output gains, the DC blocker, 40 bit float) on a DM image of the
 //! installed model 2. Its input ring is the divider of [`super::farfisa_wheels`] run at the DSP
 //! frame rate (two frames per call: frame 0 at `DM 0xC2B52`, frame 1 at `0xC2BB4`); the key-down
-//! writes what the ARM writes: the weight `1/48` at the three sums and the shared bias words. The
+//! writes what the ARM writes for one key: the weight `1/48` at its sums and the shared bias words. The
 //! tab switches of the program write the ARM's 21 registration words ([`super::farfisa_tabs`]).
 //! Two output samples per call are resampled to the host rate (cubic Hermite, as the Bass stage).
 //!
-//! Tags: the routine and the weights VERIFIED (bit exact against `sharc-chain` with the oracle's
+//! Tags: the routine and the one-key weights VERIFIED (bit exact against `sharc-chain` with the oracle's
 //! own ring, both lattice tables); the ring from `FarfisaWheels` is within its own golden bound
 //! (2e-4, `farfisa_wheels.rs`), not bit exact; the lattice flag 0 (default), the bias words held
 //! while any key is down, the hard key-up and the 0.46 s ring-down are ASSUMED. The vibrato is the generator's LFO only with `--farfisa-vibrato on`
 //! ([`super::farfisa_lfo`]); an idle divider and its LFO are frozen.
+//! Check: `chord_lines_follow_the_oracle_goldens`.
 
 use super::b3_bass_stage::cubic;
 use super::farfisa_fw::{from_env, FarfisaFw, FarfisaImage, RING_LEN};
@@ -25,16 +26,21 @@ use super::farfisa_tabs::{tab_mask, FarfisaTabTables};
 use super::farfisa_wheels::{FarfisaWheels, DSP_FRAME_RATE, OSCILLATORS, ROWS};
 use super::{OrganLayer, OrganModel, ToneWheelSource};
 
-/// Keys `24..=108` carry key-down words inside their sums (VERIFIED, research s7).
-const MIN_KEY: i32 = 24;
+/// Keys the stage takes.
+///
+/// ASSUMED: the bounds. Keys 24, 97, 98 and 108 write their words in the LLE; that nothing is
+/// written outside `24..=108` is not probed (`lle_engine_run --probe` on keys 23 and 109 would
+/// settle it). Which sums a key writes is in `farfisa_fw` (keys above 96 write two).
+pub(in crate::organ) const MIN_KEY: i32 = 24;
 const MAX_KEY: i32 = 108;
 /// The processor's swell word, and its value with the pedal fully open.
 ///
 /// VERIFIED: the model install image holds `1.5 * swell_word(100)`, bit for bit (the pedal at
 /// boot); the LLE with CC 4 = 127 holds 1.5 (note 60, two factory programs,
 /// `docs/research/organ-farfisa-tab-law.md` section 5).
-const SWELL_AT: u32 = 0xC_2C40;
-const SWELL_OPEN: f32 = 1.5;
+/// Check: `the_install_image_holds_the_pedal_swell_word`.
+pub(in crate::organ) const SWELL_AT: u32 = 0xC_2C40;
+pub(in crate::organ) const SWELL_OPEN: f32 = 1.5;
 /// ASSUMED: calls to keep running after the last key-up (about 0.46 s) before the stage idles.
 const RING_DOWN_CALLS: u32 = 10_000;
 

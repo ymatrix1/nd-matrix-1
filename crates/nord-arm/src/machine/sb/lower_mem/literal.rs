@@ -44,7 +44,7 @@ fn literal_of(insn: &Insn) -> Option<(Shape, u32)> {
         }
         _ => return None,
     };
-    // VERIFIED: the base of a pc-relative access is pc + 8 = cpu/predecode.rs `exec_decoded`
+    // ASSUMED (follows our interpreter): the base of a pc-relative access is pc + 8 = cpu/predecode.rs `exec_decoded`
     // (`r[15] = pc.wrapping_add(8)`), checked by semantics::literals_fold_to_the_interpreter_value_and_otherwise_load_at_run_time
     // (600 literals at 6 pcs including the address-space wrap, 0 mismatches against `Cpu::step`).
     let base = insn.pc.wrapping_add(if m(118) { 4 } else { 8 });

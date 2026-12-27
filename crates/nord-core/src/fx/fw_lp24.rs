@@ -43,10 +43,19 @@ pub(super) fn mid_counts_of_res(res: f32) -> f32 {
 }
 
 /// VERIFIED: coefficient smoothing factor `0x3F7DA39E` (see the module note).
+///
+/// Check: `every_scenario_matches_the_oracle_over_24_calls`,
+/// `rust_block_matches_the_oracle_outputs`.
 const K: f32 = f32::from_bits(0x3F7D_A39E);
 /// VERIFIED: clip bound `L = c[-25]` of the unit template.
+///
+/// Check: `every_scenario_matches_the_oracle_over_24_calls`,
+/// `rust_block_matches_the_oracle_outputs`.
 const LIMIT: f32 = 1.0;
 /// VERIFIED: template constants `c[-24]`, `c[-23]` (HP gain term).
+///
+/// Check: `every_scenario_matches_the_oracle_over_24_calls`,
+/// `rust_block_matches_the_oracle_outputs`.
 const C24: f32 = 0.5;
 const C23: f32 = 0.25;
 

@@ -11,6 +11,8 @@
 //! A synth layer on the synth unit's words (`FirmwareFx::mod2_unit_words`) takes no part: those
 //! stages have their own converter, to twice `F` (`fw_mod2_unit.rs`).
 //! ASSUMED: the converter is transparent enough for the comparison with the hardware.
+//!
+//! Check: `the_second_phaser_routine_matches_the_firmware_model`.
 
 use super::modulation::Mod2Live;
 use super::{fw_mod2_unit, LayerFxChain};

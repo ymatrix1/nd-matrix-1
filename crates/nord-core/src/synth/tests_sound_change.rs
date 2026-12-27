@@ -65,3 +65,23 @@ fn voices_that_play_no_sample_end_and_so_does_everything_under_the_legacy_switch
     s.load_sample(Some(bank(0.1)));
     assert!(!s.voices.iter().any(|v| v.active));
 }
+
+#[test]
+fn a_mono_legato_note_after_the_change_plays_the_new_bank() {
+    for legato in [false, true] {
+        let mut s = layer(&bank(0.5));
+        s.mono = true;
+        s.legato = legato;
+        s.note_on(60, 100);
+        render(&mut s, 256);
+        s.load_sample(Some(bank(0.1)));
+        s.note_on(64, 100);
+        let sounding: Vec<(u8, bool)> = s
+            .voices
+            .iter()
+            .filter(|v| v.active && v.gate)
+            .map(|v| (v.note, v.retired))
+            .collect();
+        assert_eq!(sounding, [(64, false)], "legato {legato}");
+    }
+}

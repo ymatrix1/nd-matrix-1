@@ -13,6 +13,13 @@
 //!   never written by the ARM in the recall or key streams (`DM(0xC0DCE)`; its source is not
 //!   established, see [`FW_DECAY_SUSTAIN`]) and does not depend on the rate word, `g` or the key.
 //!
+//! **The full machine does not do the velocity scaling.** With the ARM and SHARC images running
+//! together, the amp chain of a played factory program is identical at key velocity 20 and 127 and
+//! follows the unscaled settled table, which is what the engine does with this switch off
+//! (`fw_env_settled.rs` test `default_amp_chain_equals_the_full_machine_reading`,
+//! `docs/research/synth-amp-env-lle.md`). The oracle result below holds for the key word injected
+//! into ORG core 2; it is not evidence for the played sound.
+//!
 //! Tags (`.agents/rules/provenance-in-code.md`): both facts are VERIFIED against the oracle on
 //! the chain output (see each item). The engine applies the 0.5 floor to neither chain: on the amp
 //! the manual has a finite Decay fade to silence (EMPIRICAL, manual p.33;

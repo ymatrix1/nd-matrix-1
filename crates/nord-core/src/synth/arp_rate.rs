@@ -76,6 +76,7 @@ pub fn arp_raw_from_bpm(bpm: f32) -> u32 {
 ///
 /// `30 / D`: two grid points of `15 / D` s (VERIFIED, [`RECORDS_PER_STEP`] and the table above).
 /// `bpm` is clamped to the dial range `16..=1200`.
+/// Check: `step_length_is_two_grid_points_of_the_replayed_clock`.
 pub fn step_seconds_at(bpm: f32) -> f32 {
     RECORDS_PER_STEP as f32 * 15.0 / bpm.clamp(ARP_MIN_BPM, ARP_MAX_BPM)
 }
@@ -156,5 +157,31 @@ mod tests {
         assert_eq!(step_seconds_at(1.0), step_seconds_at(ARP_MIN_BPM));
         assert_eq!(step_seconds_at(1.0e6), step_seconds_at(ARP_MAX_BPM));
         assert!((step_seconds_at(ARP_MAX_BPM) - 0.025).abs() < 1e-6);
+    }
+    /// The table against the 128 little-endian ints of the user's update file.
+    #[test]
+    fn rate_table_equals_the_firmware_words() {
+        crate::dsp_image::synth_words::with_code(|code| {
+            for (i, want) in ARP_RATE_TABLE.iter().enumerate() {
+                let at = 0x2B_C3F0 + 4 * i;
+                let got = u32::from_le_bytes(code[at..at + 4].try_into().unwrap());
+                assert_eq!(got, u32::from(*want), "dial {i}");
+            }
+        });
+    }
+    /// Records per step from the grids of the user's update file: the step of the boot grid
+    /// (its third point) holds two points of the free-running grid.
+    #[test]
+    fn two_grid_points_make_the_step_of_the_boot_grid() {
+        crate::dsp_image::synth_words::with_code(|code| {
+            // `{count; 0; phases as 64-bit}`
+            let phase = |grid: usize, k: usize| {
+                let at = grid + 8 + 8 * k;
+                u32::from_le_bytes(code[at..at + 4].try_into().unwrap())
+            };
+            let (free, boot) = (0x2B_BF98, 0x2B_C1A0);
+            let spacing = phase(free, 1) - phase(free, 0);
+            assert_eq!(phase(boot, 2) - phase(boot, 0), RECORDS_PER_STEP * spacing);
+        });
     }
 }

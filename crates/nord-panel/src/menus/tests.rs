@@ -233,7 +233,7 @@ fn binding_totals_are_pinned() {
             Binding::Unsupported(_) => un += 1,
         }
     }
-    assert_eq!((bound, ui, un), (111, 22, 0));
+    assert_eq!((bound, ui, un), (112, 21, 0));
 }
 
 /// Wording taken from the OS v1.66 string pool (`docs/research/oled-strings-vs-firmware.md`).

@@ -6,12 +6,12 @@
 //!
 //! | Step | Code | Tag |
 //! |---|---|---|
-//! | page address `R7 = DM(0xB237B + rec[-11] + (rec[-10] >> g)) + (rec[-10] & (2^g - 1)) * s`, `(g, s) = (6, 0x3FE)` for a stereo stroke (`rec[-21] != 0`), `(7, 0x1FF)` for mono | `0x3818C2..0x3818FC`, `0x3819A8..0x3819E2` | VERIFIED: directory base and strides (`listing_checks`); EMPIRICAL: shifts and record offsets |
-//! | latch `R9 = R7 >> 24`, `R7 &= 0xFFFFFF`; `DM(0x8000000 + R7) = R9`; the header word is `DM(0x4000000 + R7)` | `0x3818FE..0x381928`, `0x3819E4..0x381A10` | VERIFIED (listing) |
+//! | page address `R7 = DM(0xB237B + rec[-11] + (rec[-10] >> g)) + (rec[-10] & (2^g - 1)) * s`, `(g, s) = (6, 0x3FE)` for a stereo stroke (`rec[-21] != 0`), `(7, 0x1FF)` for mono | `0x3818C2..0x3818FC`, `0x3819A8..0x3819E2` | VERIFIED: directory base and strides (`tests::the_smp_page_routine_uses_the_bank_windows_and_directory_of_the_flash_model`); EMPIRICAL: shifts and record offsets |
+//! | latch `R9 = R7 >> 24`, `R7 &= 0xFFFFFF`; `DM(0x8000000 + R7) = R9`; the header word is `DM(0x4000000 + R7)` | `0x3818FE..0x381928`, `0x3819E4..0x381A10` | VERIFIED (listing, `tests::the_smp_page_routine_uses_the_bank_windows_and_directory_of_the_flash_model`) |
 //! | the DMA chain reads bank 3 at `0xC000000 + R7 + position` into the ring (`rec[-14]`), the latch address in bank 2 first | `0x381AA4..0x381AB4`, `0x381B00..0x381CCA`; [`smp-page-refill.csv`](../../../../../docs/research/data/smp-page-refill.csv) | EMPIRICAL (run) |
 //!
-//! To restore VERIFIED (shifts and record offsets): a listing test on those instructions.
-//! To restore VERIFIED (bank 3 row): a test that runs the refill on the SMP image and fails on a
+//! To upgrade (shifts and record offsets): a listing test on those instructions.
+//! To upgrade (bank 3 row): a test that runs the refill on the SMP image and fails on a
 //! changed bank 3 base.
 //!
 //! So all three banks are one 16-bit-word flash: the **flash word address** is
@@ -29,18 +29,22 @@
 use std::collections::BTreeMap;
 
 /// External banks seen by the page routine (VERIFIED, listing): header read, latch write, data read.
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// Checked against the image by
+/// `tests::the_smp_page_routine_uses_the_bank_windows_and_directory_of_the_flash_model` (`NS4_LLE_DIR`).
 pub const BANK1: u32 = 0x0400_0000;
 pub const BANK2: u32 = 0x0800_0000;
 pub const BANK3: u32 = 0x0C00_0000;
 /// Words of each bank window (24 address bits, VERIFIED: `R7 &= 0xFFFFFF`).
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// Checked against the image by
+/// `tests::the_smp_page_routine_uses_the_bank_windows_and_directory_of_the_flash_model` (`NS4_LLE_DIR`).
 pub const BANK_WORDS: u32 = 0x0100_0000;
 /// Words of a directory group: `64 * 1022 = 128 * 511` (VERIFIED, listing strides `0x3FE`, `0x1FF`).
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// Checked against the image by
+/// `tests::the_smp_page_routine_uses_the_bank_windows_and_directory_of_the_flash_model` (`NS4_LLE_DIR`).
 pub const GROUP_WORDS: u32 = 65_408;
 /// Base of the page directory in DM (VERIFIED, `I0 = 0xB237B`).
-/// Checked against the image by `runner::listing_checks` (`NS4_LLE_DIR`).
+/// Checked against the image by
+/// `tests::the_smp_page_routine_uses_the_bank_windows_and_directory_of_the_flash_model` (`NS4_LLE_DIR`).
 pub const DIR_BASE: u32 = 0xB_237B;
 
 /// The flash image and its address latch.
