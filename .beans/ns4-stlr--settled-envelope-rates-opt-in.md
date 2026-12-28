@@ -8,7 +8,7 @@ created_at: 2026-12-27T19:00:00Z
 updated_at: 2026-12-27T19:00:00Z
 ---
 
-**Context**: The settled tables became the default with D1314a. The owner compared them with the hardware and turned them off.
+**Context**: The settled tables became the default with D1314a. D1949 proposes turning them off; the owner has not approved the change yet.
 
 **Higher Goal**: The default follows what matches the recordings best.
 

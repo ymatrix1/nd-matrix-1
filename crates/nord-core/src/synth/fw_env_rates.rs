@@ -121,9 +121,9 @@ pub const SETTLED_TABLES: RateTables = RateTables {
 /// Tables of a strip chain with `SynthLayer::settled_rates` off (the default, D1949).
 /// The settled tables are VERIFIED (D212, the installer's words in the image, test
 /// `settled_rate_tables_equal_the_org_image_words`) and the 2 frame pass they imply is VERIFIED
-/// (D237, `settled_tables_fit_two_frames_per_pass_on_every_knob`); they
-/// are the engine default since D1314a, although 8 of 17 hardware clips scored worse with them when
-/// D237 measured (`docs/research/synth-env-pass-period.md`).
+/// (D237, `settled_tables_fit_two_frames_per_pass_on_every_knob`). They
+/// were the engine default from D1314a until D1949, although 8 of 17 hardware clips scored worse
+/// with them when D237 measured (`docs/research/synth-env-pass-period.md`).
 pub const DEFAULT_TABLES: RateTables = LEGACY_TABLES;
 
 /// Time constant in passes of the attack rate, `1 / cA`.

@@ -67,7 +67,7 @@ fn both_decays_fall_to_their_sustain_levels_without_the_oracle_floor() {
 #[test]
 fn toggling_the_flag_invalidates_the_parameter_cache() {
     let mut s = layer(false);
-    // With the settled tables (the default, D1314a) the two settings give the same records.
+    // With the settled tables on the two settings give the same records; off is the default (D1949).
     s.settled_rates = false;
     let off = s.strip_params();
     s.fw_adr_law = true;
@@ -136,7 +136,7 @@ fn the_oracle_law_reads_the_settled_decay_and_release() {
         let (mut on, mut off) = (layer(true), layer(false));
         for s in [&mut on, &mut off] {
             s.knob_laws = true;
-            // compared against the stale sweep, not the settled default
+            // compared against the stale sweep, not the settled tables
             s.settled_rates = false;
             s.strip_knobs = Some(StripKnobs { amp: e, filter: e });
         }
