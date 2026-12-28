@@ -136,10 +136,7 @@ impl Fader {
         } else {
             p.rect_filled(cap, CornerRadius::same(tokens::R_CAP), theme::TEXT_PRIMARY);
         }
-        p.line_segment(
-            grip_segment(cap),
-            Stroke::new(1.0_f32, grip_color(theme::is_light_mode())),
-        );
+        p.line_segment(grip_segment(cap), Stroke::new(1.0_f32, GRIP_COLOR));
         tag(ui, &resp, id);
         Shown {
             response: resp,
@@ -150,13 +147,11 @@ impl Fader {
 
 const GRIP_INSET: f32 = 3.0;
 
-fn grip_color(light_mode: bool) -> Color32 {
-    if light_mode {
-        Color32::from_black_alpha(140)
-    } else {
-        Color32::from_white_alpha(140)
-    }
-}
+/// The grip is a dark tint in both themes: the cap is light in both (white in light mode,
+/// `TEXT_PRIMARY` in dark mode), so a white line vanished on a dark-mode cap.
+/// ASSUMED: alpha 140 chosen by eye on the cap; the test `grip_line_contrasts_with_both_caps`
+/// pins a composited contrast of at least 3:1 over each cap fill.
+const GRIP_COLOR: Color32 = Color32::from_black_alpha(140);
 
 fn grip_segment(cap: Rect) -> [Pos2; 2] {
     let y = cap.center().y.floor() + 0.5;
@@ -186,10 +181,44 @@ mod tests {
         assert_eq!(edit, Some(0.0));
     }
 
+    /// Colour of `top` (with its alpha) laid over an opaque `under`, per channel in 0..255.
+    fn composite(top: Color32, under: Color32) -> [f32; 3] {
+        let a = f32::from(top.a()) / 255.0;
+        let mix = |t: u8, u: u8| f32::from(t) * a + f32::from(u) * (1.0 - a);
+        [
+            mix(top.r(), under.r()),
+            mix(top.g(), under.g()),
+            mix(top.b(), under.b()),
+        ]
+    }
+
+    /// WCAG relative luminance of an sRGB colour given in 0..255.
+    fn luminance(rgb: [f32; 3]) -> f32 {
+        let lin = |c: f32| {
+            let c = c / 255.0;
+            if c <= 0.03928 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2])
+    }
+
     #[test]
-    fn grip_color_uses_translucent_white_in_dark_and_dark_tint_in_light() {
-        assert_eq!(grip_color(false), Color32::from_white_alpha(140));
-        assert_eq!(grip_color(true), Color32::from_black_alpha(140));
+    fn grip_line_contrasts_with_both_caps() {
+        // The caps the fader draws: white in light mode, TEXT_PRIMARY in dark mode.
+        for cap in [Color32::WHITE, theme::TEXT_PRIMARY] {
+            let line = luminance(composite(GRIP_COLOR, cap));
+            let fill = luminance([f32::from(cap.r()), f32::from(cap.g()), f32::from(cap.b())]);
+            let (hi, lo) = if fill > line {
+                (fill, line)
+            } else {
+                (line, fill)
+            };
+            let ratio = (hi + 0.05) / (lo + 0.05);
+            assert!(ratio >= 3.0, "grip on cap {cap:?} is only {ratio:.2}:1");
+        }
     }
 
     #[test]
@@ -246,6 +275,6 @@ mod tests {
         assert!(a.x > cap.left() && b.x < cap.right());
         assert!((a.x - cap.left() - (cap.right() - b.x)).abs() < 1e-4);
         assert_eq!(stroke.width, 1.0);
-        assert_eq!(stroke.color, grip_color(theme::is_light_mode()));
+        assert_eq!(stroke.color, GRIP_COLOR);
     }
 }
