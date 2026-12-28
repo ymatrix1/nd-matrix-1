@@ -1,21 +1,21 @@
 ---
 # ns4-g18t
 title: 'Trace the 18 census gaps of unknown cause to a firmware path'
-status: in-progress
+status: completed
 type: task
 priority: high
 created_at: 2026-12-27T06:00:00Z
-updated_at: 2026-12-27T07:00:00Z
+updated_at: 2026-12-27T23:00:00Z
 parent: ns4-tg1t
 ---
 
-**Context**: the census of 2026-12-27 left 18 large gaps with no switch that closes them ([audio-remaining](../docs/research/audio-remaining.md) s5.4).
+**Context**: the census of 2026-12-27 left 18 large gaps with no switch that closes them ([audio-remaining](../../docs/research/audio-remaining.md) s5.4).
 
 **Higher Goal**: every large gap has a named side (source, effects, routing, LLE) and a proof.
 
 **Acceptance Criteria**
 - [x] The 18 re-scored on current `main` with fresh LLE renders
-- [ ] Each remaining gap: side and proof, fix ported when the firmware settles it, else the blocker recorded here
+- [x] Each remaining gap: side and proof, fix ported when the firmware settles it, else the blocker recorded here
 
 **Out of Scope**: flipping a default without the D22 numbers; tuning a constant.
 
@@ -36,7 +36,7 @@ These closed with defaults merged after the census (D1595 among them); the singl
 | Open | Score now | Side | State |
 |---|---:|---|---|
 | Unclocked Pad (F) | 6.0 | source, filter cutoff law | traced: all of it is layer A; `--synth-fw-cutoff` or `--synth-fw-filter` gives dry +1.8 dB, colour 0.2. Known opt-in, owned by the cutoff work |
-| Silent Upright (F) | 5.1 | source, band pass rate | traced and ported opt-in ([synth-filter-2f](../docs/research/synth-filter-2f.md)); mid band and default open (no D22 clips) |
+| Silent Upright (F) | 5.1 | source, band pass rate | traced and ported opt-in ([synth-filter-2f](../../docs/research/synth-filter-2f.md)); mid band and default open (no D22 clips) |
 | TapePiano AT (C) | 4.3 | source, LP+HP stage at cutoff 0, RES 127 | side shown, cause open (below) |
 | PineScape Synth (E) | 3.8 | source | layers alone: A colour 11.1, B +14.3 dB (quiet), C +8.6 dB; not traced |
 | Favorite Video (B) | 3.6 | source | layer C is the same patch as TapePiano AT (native -17.8 dB); layer A colour 10.7 not traced |
@@ -67,4 +67,16 @@ So the LLE stage behaves as position 0 although its frame holds 127.999. Manual 
 
 Amped Phase Clav, Clean Marimba AT, Wah EP Ondre J, Bubbles Mk I (effects side), Solo n Walk B3 (organ).
 
-Still to run: the factory census with `NS4_LLE_OUTPUT_AA=1` ([lle-output-alias](../docs/research/lle-output-alias.md)).
+Still to run: the factory census with `NS4_LLE_OUTPUT_AA=1` ([lle-output-alias](../../docs/research/lle-output-alias.md)).
+
+## Summary of Changes
+
+- The LP+HP blocker above is resolved: the stage runs as modelled, the LLE host step folded the top octave ([lle-output-alias](../../docs/research/lle-output-alias.md), D1905). Nothing to port.
+- Rerun on `df9a4ac2`: 37 large gaps, 31 closed by a ported switch, the OS update file or a diagnostic P table, 1 an oracle artifact, 5 without a switch ([census-gap-causes](../../docs/research/census-gap-causes.md), [per program](../../docs/research/data/census-2026-12-27b-gaps.csv)).
+- Blockers of the five (the "Not looked at yet" list above is superseded):
+  - Big Felt Pad Whl (E): LLE piano silent; native synth layer B +19.5 dB not traced.
+  - Breath Pad (E): the LLE loses 7.5 dB when the three layers play together.
+  - Piano Soft Orch (C): the native piano is louder inside the program than alone, the firmware's is not; cause in the native layer gating not found.
+  - Amped Phase Clav (D): the LLE dry render holds nothing after the note off, so the release is not comparable yet.
+  - Slow Octaves (E): sample layer B +10.6 dB; not the filter.
+- No engine change, no default flip.

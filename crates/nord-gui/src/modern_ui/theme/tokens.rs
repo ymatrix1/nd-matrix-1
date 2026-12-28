@@ -16,15 +16,37 @@ pub const FADER_WIDTH: f32 = 20.0;
 pub const DRAWBAR_BOX_WIDTH: f32 = 30.0;
 pub const DRAWBAR_WIDTH: f32 = 20.0;
 pub const SCOPE_HEIGHT: f32 = 40.0;
+/// Hit area of a select, and the height of a row of its open list (WCAG 2.5.8).
 pub const SELECT_HEIGHT: f32 = 24.0;
+/// The painted pill of a select: as high as the chips beside it.
+/// ASSUMED: layout choice, equal to the chip height; no hardware source.
+pub const SELECT_FACE: f32 = 22.0;
+/// Width of a layer strip column: the same in every bay, so the content beside it starts alike.
+/// ASSUMED: a little over the strip row width below; no hardware source.
+pub const STRIP_COLUMN: f32 = 68.0;
+/// Space between two section cards, and between the cards and the window side.
+/// ASSUMED: layout choice by eye; no hardware source.
+pub const CARD_GUTTER: f32 = 10.0;
+/// Inner margin of a section card. ASSUMED: layout choice by eye; no hardware source.
+pub const CARD_MARGIN: i8 = 11;
 pub const FIELD_HEIGHT: f32 = 22.0;
 pub const MORPH_PILL: Vec2 = Vec2::new(104.0, 22.0);
-pub const CHIP_MIN: Vec2 = Vec2::new(22.0, 21.0);
+/// Chips, the header field and the section power button are all this high.
+pub const CHIP_MIN: Vec2 = Vec2::new(22.0, 22.0);
+/// Row height of the top bar and the ribbon: every group is centred on it.
+pub const BAR_HEIGHT: f32 = 24.0;
+/// Height of the preset browser's toolbar controls.
+pub const TOOLBAR_HEIGHT: f32 = 26.0;
+/// Knob diameter in the effect cards, so the labels of one card row share a baseline.
+pub const KNOB_SMALL: f32 = 24.0;
+/// Width of the caption column in front of a row of chips.
+pub const CAPTION_WIDTH: f32 = 58.0;
 pub const LAYER_LETTER: Vec2 = Vec2::new(20.0, 18.0);
 pub const ZONE_BUTTON: Vec2 = Vec2::new(15.0, 16.0);
 pub const FLAG_BUTTON: Vec2 = Vec2::new(20.6, 16.0);
-pub const STEP_BUTTON: Vec2 = Vec2::new(18.0, 16.0);
-pub const OCTAVE_LABEL: Vec2 = Vec2::new(30.0, 16.0);
+/// ASSUMED: 18 pt high so the step arrows and the octave label share one box; no hardware source.
+pub const STEP_BUTTON: Vec2 = Vec2::new(18.0, 18.0);
+pub const OCTAVE_LABEL: Vec2 = Vec2::new(30.0, 18.0);
 /// Width of one layer strip row (zones, flags, octave).
 pub const STRIP_WIDTH: f32 = 66.0;
 
@@ -61,10 +83,9 @@ pub const METER_TRACK_LIGHT: Color32 = Color32::from_rgb(203, 213, 225);
 pub const SCOPE_LINE_DARK: Color32 = Color32::from_rgb(192, 132, 252);
 pub const SCOPE_LINE_LIGHT: Color32 = Color32::from_rgb(124, 58, 237);
 
-/// Fill of an inset panel inside a card, dark theme (`from_rgba_unmultiplied`).
-pub fn panel_fill_dark() -> Color32 {
-    Color32::from_rgba_unmultiplied(11, 14, 20, 185)
-}
+/// Fill of an inset panel inside a card, dark theme (`from_rgba_unmultiplied` of 11, 14, 20,
+/// 185).
+pub const PANEL_FILL_DARK: Color32 = Color32::from_rgba_premultiplied(8, 10, 16, 185);
 
 #[cfg(test)]
 mod tests {

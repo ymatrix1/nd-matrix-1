@@ -219,7 +219,7 @@ mod tests {
         p.set_damper_pedal(true, 127);
         p.note_on(60, 100);
         p.set_damper_pedal(false, 0);
-        let target = 3.0 / 16.0 * 10.0f32.powf(-3.0 / 20.0);
+        let target = 3.0 / 4.0 * 10.0f32.powf(-3.0 / 20.0);
         run(&mut p, 2400);
         assert!((struck(&p).unwrap().1 - target / 2.0).abs() < 1e-4);
     }

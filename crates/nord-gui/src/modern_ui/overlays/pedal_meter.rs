@@ -1,8 +1,8 @@
 //! The pedal diagram of the Pedal menu: one bar each for the Left, Middle and Right pedal that
 //! fills as the pedal goes down (manual OS v1.6x p.60), read from the engine telemetry.
 
-use crate::modern_ui::theme::{ACCENT_PIANO, TEXT_MUTED};
-use egui::{CornerRadius, Sense, Stroke, Ui, Vec2};
+use crate::modern_ui::theme::{accent_piano, text_muted};
+use egui::{Sense, Stroke, Ui, Vec2};
 use nord_core::engine::Telemetry;
 
 /// ASSUMED drawing size in points; the hardware OLED layout is not reproduced.
@@ -18,6 +18,21 @@ fn fills(telemetry: Option<&Telemetry>) -> [f32; 3] {
     })
 }
 
+/// The Left and Mid rows of the TP-1 read `Sustain Only` while a TP-2 is attached too (manual
+/// p.26). Draws the text and returns `true` for those rows.
+pub(super) fn sustain_only(ui: &mut Ui, item_id: &str, telemetry: Option<&Telemetry>) -> bool {
+    let dead = telemetry.is_some_and(|t| t.tp1_sustain_only)
+        && matches!(item_id, "pedal.3.left" | "pedal.3.middle");
+    if dead {
+        ui.label(
+            egui::RichText::new("Sustain Only")
+                .size(10.0)
+                .color(text_muted()),
+        );
+    }
+    dead
+}
+
 pub(super) fn show(ui: &mut Ui, telemetry: Option<&Telemetry>) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = GAP;
@@ -29,14 +44,14 @@ pub(super) fn show(ui: &mut Ui, telemetry: Option<&Telemetry>) {
                 let painter = ui.painter();
                 let mut full = rect;
                 full.min.y = rect.max.y - rect.height() * fill;
-                painter.rect_filled(full, CornerRadius::same(2), ACCENT_PIANO);
+                painter.rect_filled(full, crate::modern_ui::theme::corner(2), accent_piano());
                 painter.rect_stroke(
                     rect,
-                    CornerRadius::same(2),
-                    Stroke::new(1.0_f32, TEXT_MUTED),
+                    crate::modern_ui::theme::corner(2),
+                    Stroke::new(1.0_f32, text_muted()),
                     egui::StrokeKind::Inside,
                 );
-                ui.label(egui::RichText::new(name).size(9.0).color(TEXT_MUTED));
+                ui.label(egui::RichText::new(name).size(9.0).color(text_muted()));
             });
         }
     });
@@ -45,6 +60,29 @@ pub(super) fn show(ui: &mut Ui, telemetry: Option<&Telemetry>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_dead_tp1_rows_read_sustain_only() {
+        let ctx = egui::Context::default();
+        let dead = Telemetry {
+            tp1_sustain_only: true,
+            ..Telemetry::default()
+        };
+        let _ = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                assert!(sustain_only(ui, "pedal.3.left", Some(&dead)));
+                assert!(sustain_only(ui, "pedal.3.middle", Some(&dead)));
+                assert!(!sustain_only(ui, "pedal.3.right", Some(&dead)));
+                assert!(!sustain_only(ui, "pedal.4.left", Some(&dead)));
+                assert!(!sustain_only(
+                    ui,
+                    "pedal.3.left",
+                    Some(&Telemetry::default())
+                ));
+                assert!(!sustain_only(ui, "pedal.3.left", None));
+            });
+        });
+    }
 
     #[test]
     fn bars_follow_the_pedal_positions() {

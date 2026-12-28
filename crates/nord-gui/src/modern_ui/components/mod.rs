@@ -7,6 +7,7 @@
 
 mod a11y;
 mod badge;
+mod caption;
 mod chip;
 mod containers;
 mod drawbar;
@@ -24,8 +25,9 @@ mod zone_strip;
 
 pub use a11y::{name_button, name_slider, tag, tag_of};
 pub use badge::{BrandBadge, NoteBadge};
+pub use caption::Caption;
 pub use chip::{Chip, PrimaryButton};
-pub use containers::{module_card_frame, Panel, SectionCard, SpacedRow};
+pub use containers::{module_card_frame, take_tallest_card, Panel, SectionCard, SpacedRow};
 pub use drawbar::Drawbar;
 pub use fader::Fader;
 pub use icon_button::{CloseButton, GearButton, StarButton, StepButton, ThemeButton, UndoButton};

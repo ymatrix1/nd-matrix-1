@@ -58,6 +58,27 @@ mod tests {
     use super::super::npno_level::{two_root_image, NpnoLevel};
     use super::super::{NpnoSound, PianoLayer};
     use super::*;
+
+    /// Manual p.26: three levels from subtle to more detuned, plus off (default detune).
+    #[test]
+    fn each_unison_level_detunes_more_than_the_one_below_and_off_is_centred() {
+        let width = |level: u8| {
+            let mut p = crate::piano::PianoLayer::new(48_000.0);
+            p.string_resonance_enabled = false;
+            p.unison = level;
+            p.note_on(60, 110);
+            // Short window: the phase between the two voices stays below a half turn.
+            (0..512)
+                .map(|_| {
+                    let [l, r] = p.render_frame();
+                    (l - r).abs()
+                })
+                .sum::<f32>()
+        };
+        let w = [width(0), width(1), width(2), width(3)];
+        assert!(w[0] < 1e-3, "off is centred: {w:?}");
+        assert!(w[1] > w[0] && w[2] > w[1] && w[3] > w[2], "{w:?}");
+    }
     use std::sync::Arc;
 
     fn layer(class: u8, unison: u8, firmware: bool) -> PianoLayer {

@@ -155,6 +155,7 @@ impl BackupLibraryState {
     ) {
         let refs = self.resolve_refs(owner, |a| a.resolve_program_sounds(&prog));
         self.notices.extend(missing_sounds(&prog, &refs));
+        self.note_program_pianos(&prog.piano.layer_a, &prog.piano.layer_b, &refs);
         let active_mask = prog.global.scene_1_mask | prog.global.scene_2_mask;
         let piano_jobs = [
             (false, prog.piano.layer_a.enabled, 2u8, refs.piano_a),

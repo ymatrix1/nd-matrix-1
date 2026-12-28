@@ -101,7 +101,7 @@ pub fn show(
         &mut index,
         &opts,
         180.0,
-        crate::modern_ui::theme::ACCENT_PIANO,
+        crate::modern_ui::theme::accent_piano(),
     ) {
         let choice = index.checked_sub(1).and_then(|i| sizes.get(i).copied());
         devices.set_buffer(choice);
@@ -109,7 +109,7 @@ pub fn show(
     }
     let warn = matches!(view.in_use, BufferInUse::Rejected(_));
     let color = if warn {
-        egui::Color32::from_rgb(251, 191, 36)
+        crate::modern_ui::theme::accent_gold()
     } else {
         crate::modern_ui::theme::text_secondary()
     };
@@ -122,7 +122,7 @@ pub fn show(
         ui.label(
             egui::RichText::new(&view.note)
                 .size(9.5)
-                .color(egui::Color32::from_rgb(251, 191, 36)),
+                .color(crate::modern_ui::theme::accent_gold()),
         );
     }
     picked

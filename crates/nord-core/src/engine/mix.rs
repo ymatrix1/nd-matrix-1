@@ -71,7 +71,7 @@ impl Stage4Engine {
             } else {
                 self.layer_bus_gain(i)
             };
-            let gain = level * self.program_gain * bus;
+            let gain = level * self.program_gain * bus * self.layer_monitor.next(i);
             // A rack that is bypassed (or fading, the 5 ms ramp) passes its input dry: only its wet
             // `share` takes the TO ROTARY route or feeds the shared reverb, the rest joins the mix
             // at once, so switching the power is a crossfade, not a switch.

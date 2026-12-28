@@ -71,6 +71,9 @@ pub struct Telemetry {
     /// Left, Middle and Right pedal positions, `0..=255` (up to full): the Pedal menu diagram.
     /// Left and Middle are on/off; Right is the sustain value, half at CC64 = 64.
     pub pedals: [u8; 3],
+    /// The TP-1 is "Sustain Only": it is the Sustain Pedal Type and a TP-2 is attached too, so
+    /// its Left and Middle pedals are dead (manual p.26).
+    pub tp1_sustain_only: bool,
 }
 
 impl Default for Telemetry {
@@ -99,6 +102,7 @@ impl Default for Telemetry {
             undo: None,
             redo: None,
             pedals: [0; 3],
+            tp1_sustain_only: false,
         }
     }
 }
@@ -173,7 +177,10 @@ impl Telemetry {
             RotarySpeed::Fast => 2,
         };
         o.bytes(&[
-            u8::from(self.scene_2) | u8::from(self.rotary_stop) << 1 | speed << 2,
+            u8::from(self.scene_2)
+                | u8::from(self.rotary_stop) << 1
+                | speed << 2
+                | u8::from(self.tp1_sustain_only) << 4,
             self.transpose as u8,
             self.arp_step,
             undo_code(self.undo),
@@ -240,6 +247,7 @@ impl Telemetry {
             undo: undo_from_code(undo),
             redo: undo_from_code(redo),
             pedals: [left, middle, right],
+            tp1_sustain_only: flags & 16 != 0,
         }
     }
 
@@ -288,6 +296,7 @@ impl Stage4Engine {
         let ctrl = &self.morph_controllers;
         let mut t = Telemetry {
             pedals: self.pedal_positions(),
+            tp1_sustain_only: self.tp1_sustain_only(),
             morph: [ctrl.mod_wheel, ctrl.control_pedal, ctrl.aftertouch],
             midi_in_count: self.midi_in_count,
             midi_out_count: self.extern_out.queue.pushed(),

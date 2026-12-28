@@ -245,3 +245,25 @@ def test_the_oracle_stamp_records_the_accelerator(monkeypatch, tmp_path) -> None
     assert "NS4_LLE_IIR_ACCEL=1" in fc.oracle_stamp(tmp_path, exe)
     monkeypatch.setenv("NS4_LLE_IIR_ACCEL", "0")
     assert "NS4_LLE_IIR_ACCEL=0" in fc.oracle_stamp(tmp_path, exe)
+
+
+def test_a_piano_run_reads_the_live_voice_meters(monkeypatch) -> None:
+    monkeypatch.delenv("NS4_LLE_LIVE_RETURN", raising=False)
+    piano = row(["piano"], piano="p.npno", piano_layer="A")
+    for r in (piano, {**piano, "piano_bus_tap": True}):
+        assert "--live-return" in fc.oracle_config(r, "wet")
+    assert "--live-return" not in fc.oracle_config(row(["synth"]), "wet")
+    # the opt-out of the bus tap carries no piano in a mixed program, so nothing to meter
+    mixed = row(["piano", "synth"], piano="p.npno", piano_bus_tap=True)
+    assert "--live-return" not in fc.oracle_config(mixed, "wet")
+
+
+def test_the_live_return_has_an_opt_out_that_the_stamp_names(tmp_path, monkeypatch) -> None:
+    exe = tmp_path / "exe"
+    exe.write_bytes(b"x")
+    piano = row(["piano"], piano="p.npno", piano_layer="A")
+    monkeypatch.delenv("NS4_LLE_LIVE_RETURN", raising=False)
+    assert "NS4_LLE_LIVE_RETURN=1" in fc.oracle_stamp(tmp_path, exe).splitlines()
+    monkeypatch.setenv("NS4_LLE_LIVE_RETURN", "0")
+    assert "--live-return" not in fc.oracle_config(piano, "wet")
+    assert "NS4_LLE_LIVE_RETURN=0" in fc.oracle_stamp(tmp_path, exe).splitlines()

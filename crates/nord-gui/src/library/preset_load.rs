@@ -141,6 +141,7 @@ impl BackupLibraryState {
     ) {
         let refs = self.resolve_refs(owner, |a| preset.resolve_sounds(a));
         self.notices.extend(missing_sounds(preset, single, &refs));
+        self.note_preset_pianos(preset, single, &refs);
         panel.apply_section_preset(&applied, single);
         audio.send_command(AudioCommand::Program(ProgramEdit::LoadPreset {
             preset: Box::new(applied),

@@ -3,99 +3,142 @@
 use egui::{Color32, CornerRadius, Stroke, Style, Visuals};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+pub mod skin;
 pub mod tokens;
 
 static LIGHT_MODE_ACTIVE: AtomicBool = AtomicBool::new(false);
 
+/// Dark text on light surfaces: the light mode, or a light style.
 pub fn is_light_mode() -> bool {
+    LIGHT_MODE_ACTIVE.load(Ordering::Relaxed) || skin::active().light
+}
+
+/// Whether the light mode (not a light style) is on.
+pub fn light_mode_flag() -> bool {
     LIGHT_MODE_ACTIVE.load(Ordering::Relaxed)
 }
 
+/// The light mode's own palette, which replaces the surfaces and text of a dark style.
+pub fn studio_light() -> bool {
+    LIGHT_MODE_ACTIVE.load(Ordering::Relaxed) && !skin::active().light
+}
+
+/// The palette of the active style.
+pub fn colors() -> skin::Palette {
+    skin::active().colors
+}
+
+/// `light` in the light mode, else the style's `pick`.
+fn mode(light: u32, pick: fn(&skin::Palette) -> Color32) -> Color32 {
+    if studio_light() {
+        Color32::from_rgb((light >> 16) as u8, (light >> 8) as u8, light as u8)
+    } else {
+        pick(&colors())
+    }
+}
+
 pub fn bg_chassis() -> Color32 {
-    if is_light_mode() {
-        Color32::from_rgb(233, 238, 245)
-    } else {
-        BG_CHASSIS
-    }
+    mode(0xe9eef5, |c| c.chassis)
 }
-
 pub fn bg_surface() -> Color32 {
-    if is_light_mode() {
-        Color32::from_rgb(255, 255, 255)
-    } else {
-        BG_SURFACE
-    }
+    mode(0xffffff, |c| c.surface)
 }
-
 pub fn bg_surface_2() -> Color32 {
-    if is_light_mode() {
-        Color32::from_rgb(241, 245, 249)
-    } else {
-        BG_SURFACE_2
-    }
+    mode(0xf1f5f9, |c| c.surface_2)
 }
-
-pub fn bg_inset() -> Color32 {
-    if is_light_mode() {
-        Color32::from_rgb(248, 250, 252)
-    } else {
-        BG_INSET
-    }
-}
-
-pub fn border_subtle() -> Color32 {
-    if is_light_mode() {
-        Color32::from_rgb(203, 213, 225)
-    } else {
-        BORDER_SUBTLE
-    }
-}
-
-pub fn border_strong() -> Color32 {
-    if is_light_mode() {
-        Color32::from_rgb(148, 163, 184)
-    } else {
-        BORDER_STRONG
-    }
-}
-
 pub fn bg_surface_3() -> Color32 {
-    if is_light_mode() {
-        Color32::from_rgb(226, 232, 240)
-    } else {
-        BG_SURFACE_3
-    }
+    mode(0xe2e8f0, |c| c.surface_3)
 }
-
-pub fn text_primary() -> Color32 {
-    if is_light_mode() {
-        Color32::from_rgb(15, 23, 42)
-    } else {
-        TEXT_PRIMARY
-    }
+pub fn bg_inset() -> Color32 {
+    mode(0xf8fafc, |c| c.inset)
 }
-
 pub fn bg_header() -> Color32 {
-    if is_light_mode() {
-        Color32::from_rgb(248, 250, 252)
-    } else {
-        Color32::from_rgb(19, 23, 34)
-    }
+    mode(0xf8fafc, |c| c.header)
 }
-
 pub fn bg_sidebar() -> Color32 {
-    if is_light_mode() {
-        Color32::from_rgb(241, 245, 249)
-    } else {
-        Color32::from_rgb(12, 15, 24)
-    }
+    mode(0xf1f5f9, |c| c.sidebar)
+}
+pub fn bg_window() -> Color32 {
+    mode(0xffffff, |c| c.window)
+}
+pub fn bg_top_bar() -> Color32 {
+    mode(0xf8fafc, |c| c.top_bar)
+}
+pub fn bg_ribbon() -> Color32 {
+    mode(0xf1f5f9, |c| c.ribbon)
+}
+pub fn bg_footer() -> Color32 {
+    mode(0xf1f5f9, |c| c.footer)
+}
+pub fn border_subtle() -> Color32 {
+    mode(0xcbd5e1, |c| c.border_subtle)
+}
+pub fn border_strong() -> Color32 {
+    mode(0x94a3b8, |c| c.border_strong)
+}
+pub fn text_primary() -> Color32 {
+    mode(0x0f172a, |c| c.text)
+}
+pub fn text_secondary() -> Color32 {
+    mode(0x475569, |c| c.text_2)
 }
 
-pub fn text_secondary() -> Color32 {
-    if is_light_mode() {
-        Color32::from_rgb(71, 85, 105)
+// The style's value whatever the light mode, for marks that keep it there.
+pub fn raw_surface_2() -> Color32 {
+    colors().surface_2
+}
+pub fn raw_surface_3() -> Color32 {
+    colors().surface_3
+}
+pub fn raw_inset() -> Color32 {
+    colors().inset
+}
+pub fn raw_border_subtle() -> Color32 {
+    colors().border_subtle
+}
+pub fn raw_border_strong() -> Color32 {
+    colors().border_strong
+}
+pub fn raw_text() -> Color32 {
+    colors().text
+}
+pub fn raw_text_2() -> Color32 {
+    colors().text_2
+}
+pub fn text_muted() -> Color32 {
+    colors().text_muted
+}
+
+// Section and status accents.
+pub fn accent_organ() -> Color32 {
+    colors().organ
+}
+pub fn accent_piano() -> Color32 {
+    colors().piano
+}
+pub fn accent_synth() -> Color32 {
+    colors().synth
+}
+pub fn accent_fx() -> Color32 {
+    colors().fx
+}
+pub fn accent_morph() -> Color32 {
+    colors().morph
+}
+pub fn accent_warn() -> Color32 {
+    colors().warn
+}
+pub fn accent_gold() -> Color32 {
+    colors().gold
+}
+
+/// Text and marks on a solid accent fill: dark on the bright accents of a dark style, white on
+/// the deep ones of a light style.
+pub fn ink() -> Color32 {
+    if skin::active().light {
+        Color32::WHITE
     } else {
-        TEXT_SECONDARY
+        tokens::INK
     }
 }
 
@@ -121,6 +164,11 @@ pub const ACCENT_MORPH: Color32 = Color32::from_rgb(34, 211, 238);
 pub const ACCENT_WARN: Color32 = Color32::from_rgb(251, 113, 133);
 pub const ACCENT_GOLD: Color32 = Color32::from_rgb(251, 191, 36);
 
+/// A corner of radius `r` of the shipped look, as the active style rounds it.
+pub fn corner(r: u8) -> CornerRadius {
+    CornerRadius::same(skin::active().radius(r))
+}
+
 /// Returns a semi-transparent dim tint of an accent color for active pills/buttons.
 pub fn dim_accent(c: Color32, alpha: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), alpha)
@@ -136,6 +184,8 @@ pub fn apply_modern_visuals(ctx: &egui::Context) {
 pub fn apply_modern_visuals_mode(ctx: &egui::Context, light_mode: bool) {
     LIGHT_MODE_ACTIVE.store(light_mode, Ordering::Relaxed);
     let mut style = Style::default();
+    let skin = skin::active();
+    let light_mode = light_mode || skin.light;
     let mut visuals = if light_mode {
         Visuals::light()
     } else {
@@ -145,29 +195,19 @@ pub fn apply_modern_visuals_mode(ctx: &egui::Context, light_mode: bool) {
     let chassis = bg_chassis();
     let surface = bg_surface();
     let surface2 = bg_surface_2();
-    let surface3 = if light_mode {
-        Color32::from_rgb(226, 232, 240)
-    } else {
-        BG_SURFACE_3
-    };
+    let surface3 = bg_surface_3();
     let inset = bg_inset();
     let b_sub = border_subtle();
     let b_str = border_strong();
     let t_pri = text_primary();
-    let t_sec = if light_mode {
-        Color32::from_rgb(71, 85, 105)
-    } else {
-        TEXT_SECONDARY
-    };
+    let t_sec = text_secondary();
+    let primary = accent_piano();
+    let corner = corner(5);
 
     visuals.dark_mode = !light_mode;
     visuals.override_text_color = Some(t_pri);
     visuals.panel_fill = chassis;
-    visuals.window_fill = if light_mode {
-        Color32::from_rgb(255, 255, 255)
-    } else {
-        Color32::from_rgb(15, 19, 29)
-    };
+    visuals.window_fill = bg_window();
     visuals.extreme_bg_color = inset;
     visuals.faint_bg_color = surface;
     visuals.window_corner_radius = CornerRadius::same(10);
@@ -180,38 +220,38 @@ pub fn apply_modern_visuals_mode(ctx: &egui::Context, light_mode: bool) {
         color: Color32::from_black_alpha(if light_mode { 45 } else { 200 }),
     };
 
-    visuals.selection.bg_fill = dim_accent(ACCENT_PIANO, 58);
-    visuals.selection.stroke = Stroke::new(1.0_f32, ACCENT_PIANO);
+    visuals.selection.bg_fill = dim_accent(primary, 58);
+    visuals.selection.stroke = Stroke::new(1.0_f32, primary);
 
     visuals.widgets.noninteractive.bg_fill = surface;
     visuals.widgets.noninteractive.weak_bg_fill = inset;
     visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, b_sub);
     visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, t_sec);
-    visuals.widgets.noninteractive.corner_radius = CornerRadius::same(5);
+    visuals.widgets.noninteractive.corner_radius = corner;
 
     visuals.widgets.inactive.bg_fill = surface2;
     visuals.widgets.inactive.weak_bg_fill = surface2;
     visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, b_sub);
     visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, t_pri);
-    visuals.widgets.inactive.corner_radius = CornerRadius::same(5);
+    visuals.widgets.inactive.corner_radius = corner;
 
     visuals.widgets.hovered.bg_fill = surface3;
     visuals.widgets.hovered.weak_bg_fill = surface3;
     visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, b_str);
     visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, t_pri);
-    visuals.widgets.hovered.corner_radius = CornerRadius::same(5);
+    visuals.widgets.hovered.corner_radius = corner;
 
-    visuals.widgets.active.bg_fill = dim_accent(ACCENT_PIANO, 56);
-    visuals.widgets.active.weak_bg_fill = dim_accent(ACCENT_PIANO, 56);
-    visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, ACCENT_PIANO);
+    visuals.widgets.active.bg_fill = dim_accent(primary, 56);
+    visuals.widgets.active.weak_bg_fill = dim_accent(primary, 56);
+    visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, primary);
     visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, t_pri);
-    visuals.widgets.active.corner_radius = CornerRadius::same(5);
+    visuals.widgets.active.corner_radius = corner;
 
     visuals.widgets.open.bg_fill = surface2;
     visuals.widgets.open.weak_bg_fill = surface2;
-    visuals.widgets.open.bg_stroke = Stroke::new(1.0_f32, ACCENT_PIANO);
+    visuals.widgets.open.bg_stroke = Stroke::new(1.0_f32, primary);
     visuals.widgets.open.fg_stroke = Stroke::new(1.0_f32, t_pri);
-    visuals.widgets.open.corner_radius = CornerRadius::same(5);
+    visuals.widgets.open.corner_radius = corner;
 
     visuals.interact_cursor = Some(egui::CursorIcon::PointingHand);
 
@@ -233,7 +273,7 @@ pub fn apply_modern_visuals_mode(ctx: &egui::Context, light_mode: bool) {
         .text_styles
         .insert(egui::TextStyle::Heading, egui::FontId::proportional(16.5));
     style.spacing.item_spacing = egui::vec2(6.0, 5.0);
-    style.spacing.button_padding = egui::vec2(8.0, 4.0);
+    style.spacing.button_padding = skin.button_padding();
     style.spacing.combo_width = 132.0;
     ctx.set_style(style);
 }

@@ -126,6 +126,7 @@ impl BackupLibraryState {
                     }
                     let sound_name = sound.name.clone();
                     let zones = sound.strokes.len();
+                    self.piano_missing[usize::from(slot_b)] = None;
                     // The panel type follows the model on the focused layer: header type of the
                     // file, else the archive folder; the engine type drives the timbre sets.
                     let category = sound

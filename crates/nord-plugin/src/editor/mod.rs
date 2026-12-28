@@ -30,6 +30,8 @@ pub mod coverage;
 mod dialog_tests;
 pub mod draw;
 #[cfg(test)]
+mod fit_tests;
+#[cfg(test)]
 mod frame_cost_tests;
 mod idle_probe;
 #[cfg(test)]

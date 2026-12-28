@@ -1,7 +1,9 @@
 //! Section card, sub panel and evenly spread row.
 
+mod frame;
+
 use crate::modern_ui::theme::{self, tokens};
-use egui::{Color32, CornerRadius, Stroke, Ui};
+use egui::{Color32, Stroke, Ui};
 
 /// A section strip: the card of one engine bay with its accent bar.
 #[derive(Debug, Clone, Copy)]
@@ -20,17 +22,30 @@ impl SectionCard {
         let target_w = (ui.available_width() - 18.0).max(200.0);
         let resp = module_card_frame().show(ui, |ui| {
             ui.set_width(target_w);
-            ui.set_min_height(target_h);
             add_contents(ui);
+            let used = ui.min_rect().height();
+            note_height(ui.ctx(), used);
+            // `set_min_height` counts from the cursor, which is now under the content.
+            ui.expand_to_include_y(ui.min_rect().top() + target_h);
         });
-        let r = resp.response.rect;
-        let bar = egui::Rect::from_min_max(
-            egui::Pos2::new(r.left() + 8.0, r.top() + 0.5),
-            egui::Pos2::new(r.right() - 8.0, r.top() + 2.5),
-        );
-        ui.painter()
-            .rect_filled(bar, CornerRadius::same(tokens::R_CAP), accent);
+        frame::decorate(ui.painter(), resp.response.rect, accent);
     }
+}
+
+fn tallest_id() -> egui::Id {
+    egui::Id::new("ndm1_tallest_card")
+}
+
+fn note_height(ctx: &egui::Context, used: f32) {
+    ctx.data_mut(|d| {
+        let tallest = d.get_temp_mut_or::<f32>(tallest_id(), 0.0);
+        *tallest = tallest.max(used);
+    });
+}
+
+/// The tallest content of the [`SectionCard`]s shown since the last call, and forgets it.
+pub fn take_tallest_card(ctx: &egui::Context) -> f32 {
+    ctx.data_mut(|d| d.remove_temp::<f32>(tallest_id()).unwrap_or(0.0))
 }
 
 /// The card frame of a section strip.
@@ -38,7 +53,7 @@ pub fn module_card_frame() -> egui::Frame {
     egui::Frame::NONE
         .fill(theme::bg_surface())
         .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-        .corner_radius(CornerRadius::same(tokens::R_CARD))
+        .corner_radius(crate::modern_ui::theme::corner(tokens::R_CARD))
         .inner_margin(egui::Margin::symmetric(8, 6))
 }
 
@@ -48,15 +63,15 @@ pub struct Panel;
 
 impl Panel {
     pub fn show(self, ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
-        let fill = if theme::is_light_mode() {
+        let fill = if theme::studio_light() {
             tokens::LIGHT_SURFACE
         } else {
-            tokens::panel_fill_dark()
+            theme::colors().panel
         };
         egui::Frame::NONE
             .fill(fill)
             .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-            .corner_radius(CornerRadius::same(tokens::R_BUTTON))
+            .corner_radius(crate::modern_ui::theme::corner(tokens::R_BUTTON))
             .inner_margin(egui::Margin::symmetric(8, 5))
             .show(ui, |ui| {
                 ui.set_min_width(ui.available_width());

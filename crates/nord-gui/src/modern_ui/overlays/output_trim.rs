@@ -5,7 +5,7 @@
 
 use super::settings::setting_row;
 use crate::audio::{AudioCommand, AudioHandle, ProgramEdit, SettingsEdit};
-use crate::modern_ui::theme::{self, TEXT_MUTED};
+use crate::modern_ui::theme::{self, text_muted};
 use crate::modern_ui::ModernUiState;
 use egui::{Rect, Ui};
 use nord_core::engine::OUTPUT_TRIM_DB_RANGE;
@@ -65,7 +65,7 @@ pub(super) fn controls(
     ui.label(
         egui::RichText::new("Above 0 dB the output limiter turns down the peaks that would clip.")
             .size(10.0)
-            .color(TEXT_MUTED),
+            .color(text_muted()),
     );
     if modern.output_trim_db != before {
         send(modern.output_trim_db, audio);

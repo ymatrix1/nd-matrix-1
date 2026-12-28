@@ -201,6 +201,58 @@ mod tests {
         assert!(rms(&soft) < rms(&bright), "{} {}", rms(&soft), rms(&bright));
     }
 
+    /// Steady-state RMS gain of the default TIMBRE stage for a sine of `hz`.
+    fn timbre_gain(cat: PianoCategory, timbre: crate::piano::PianoTimbre, hz: f32) -> f32 {
+        let fs = 48_000.0_f32;
+        let mut l = crate::piano::PianoLayer::new(fs);
+        l.category = cat;
+        l.timbre = timbre;
+        let (mut out, mut dry) = (0.0f32, 0.0f32);
+        for n in 0..9600 {
+            let x = (std::f32::consts::TAU * hz * n as f32 / fs).sin();
+            let y = l.process_timbre(x, x, 1.0 / fs)[0];
+            if n >= 4800 {
+                out += y * y;
+                dry += x * x;
+            }
+        }
+        (out / dry).sqrt()
+    }
+
+    #[test]
+    fn electric_mid_boosts_the_upper_mids() {
+        use crate::piano::PianoTimbre as T;
+        let g = |hz| timbre_gain(PianoCategory::Electric, T::Mid, hz);
+        assert!(g(2200.0) > 1.25, "{}", g(2200.0));
+        assert!(g(2200.0) > g(100.0) + 0.2 && g(2200.0) > g(10_000.0) + 0.2);
+    }
+
+    #[test]
+    fn electric_bright_boosts_the_upper_mids_and_the_treble() {
+        use crate::piano::PianoTimbre as T;
+        let g = |t, hz| timbre_gain(PianoCategory::Electric, t, hz);
+        assert!(g(T::Bright, 2200.0) > 1.2, "{}", g(T::Bright, 2200.0));
+        assert!(g(T::Bright, 8000.0) > 1.3, "{}", g(T::Bright, 8000.0));
+        assert!(g(T::Bright, 8000.0) > g(T::Mid, 8000.0) + 0.2);
+    }
+
+    #[test]
+    fn electric_dyno_1_lifts_the_bell_range() {
+        use crate::piano::PianoTimbre as T;
+        let g = |hz| timbre_gain(PianoCategory::Electric, T::Dyno1, hz);
+        assert!(g(8000.0) > 1.3, "{}", g(8000.0));
+        assert!(g(8000.0) > g(800.0), "{} {}", g(8000.0), g(800.0));
+    }
+
+    #[test]
+    fn electric_dyno_2_lifts_bass_and_bell_around_a_scooped_middle() {
+        use crate::piano::PianoTimbre as T;
+        let g = |hz| timbre_gain(PianoCategory::Electric, T::Dyno2, hz);
+        let (bass, mid, bell) = (g(60.0), g(800.0), g(8000.0));
+        assert!(bass > 1.2 && bell > 1.4, "{bass} {bell}");
+        assert!(mid < bass && mid < bell, "{bass} {mid} {bell}");
+    }
+
     /// Every factory `.npno` header carries the type of its archive folder at offset 12, and the
     /// positions run `0..n` inside each type. Returns early without the factory backup (D20).
     #[test]

@@ -3,7 +3,7 @@
 use super::name_button;
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
-use crate::modern_ui::theme::{dim_accent, TEXT_MUTED};
+use crate::modern_ui::theme::{dim_accent, text_muted};
 use egui::{Color32, Pos2, Sense, Stroke, Ui, Vec2};
 use std::f32::consts::PI;
 
@@ -37,7 +37,7 @@ impl PowerButton {
             theme::bg_inset()
         };
         let stroke_c = if *on { accent } else { theme::border_strong() };
-        let icon_c = if *on { accent } else { TEXT_MUTED };
+        let icon_c = if *on { accent } else { text_muted() };
         p.circle(c, 10.0, bg, Stroke::new(1.2_f32, stroke_c));
         // Open arc (bottom ~270 deg) + top vertical stem.
         let r = 4.8;
@@ -89,7 +89,7 @@ impl LayerPower {
             theme::bg_inset()
         };
         let stroke_c = if *on { accent } else { theme::border_strong() };
-        let icon_c = if *on { accent } else { TEXT_MUTED };
+        let icon_c = if *on { accent } else { text_muted() };
         p.circle(c, 8.2, bg, Stroke::new(1.1_f32, stroke_c));
         let r = 3.8;
         let pts: Vec<Pos2> = (0..=14)
