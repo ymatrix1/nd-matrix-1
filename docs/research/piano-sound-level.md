@@ -85,7 +85,7 @@ python tools/piano_sound_bus.py --ns4b B.ns4b --census sweep.jsonl
 ```
 
 - With the extra voice not started, the String Res stroke choice of grands and uprights has nothing to act on at note-on.
-- The harpsichord shift also reaches the engine's default key-up sample, which follows the voice amplitude. The firmware key-up level uses its own `X = 5` and is not shifted here.
+- The harpsichord shift also reaches the engine's default key-up sample, which follows the voice amplitude. The firmware key-up level takes its `X` from the note's level meter ([piano-keyup-release-swell](piano-keyup-release-swell.md) s7) and is not shifted here.
 
 Both are off by default and in no bundle (D22); the default render is byte-identical (checked on the Velvet Grand, French Harpsichord and Marimba runs).
 
@@ -166,6 +166,6 @@ Add `--native-flag=--firmware-piano-extra-mute` (and so on) for the other column
 
 1. ~~Which code sets `P[0x44]`~~ the loader stores `class == 7` ([piano-harpsichord](piano-harpsichord.md) s1).
 2. Dyn Comp on a harpsichord: the shift is applied after the pair. The ARM level words of French Harpsi change with the setting and match (`dyn_comp_levels_equal_the_arm`, [piano-harpsichord](piano-harpsichord.md)).
-3. ~~Whether the ARM shifts the key-up level's `X = 5`~~ it does not; its key-up record selector differs ([piano-harpsichord](piano-harpsichord.md) s2).
+3. ~~Whether the ARM shifts the key-up level's `X`~~ it does not; its key-up record selector differs ([piano-harpsichord](piano-harpsichord.md) s2).
 4. The level of program settings (the rest of the spread in [piano-layer-b-bus](piano-layer-b-bus.md)), and the later windows under the engine envelope.
 5. ~~The harpsichord waveform correlation in the held window~~ one fixed lag and a 0.5 cent pitch offset ([piano-harpsichord](piano-harpsichord.md) s3).

@@ -24,6 +24,9 @@ pub fn sync_modern_from_params(
     if let Some(v) = idx.shown("prog_transpose") {
         modern.transpose = (v.round() as i32).clamp(-6, 6) as i8;
     }
+    if let Some(v) = idx.shown("outx_trim_1") {
+        modern.output_trim_db = v;
+    }
     if let Some(v) = idx.shown("layer_scene_ii") {
         modern.scene_ii = v >= 0.5;
     }
@@ -289,7 +292,7 @@ fn sync_synth_filter(
     ];
     for (stage, name) in times.into_iter().enumerate() {
         if let Some(sec) = shown(name) {
-            f.env_knobs[stage] = SynthFilter::knob_for_secs(stage, sec);
+            f.follow_secs(stage, sec);
         }
     }
 }

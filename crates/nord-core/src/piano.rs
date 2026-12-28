@@ -952,12 +952,14 @@ pub struct PianoLayer {
     /// The caller's gain of each key's last strike (the keyboard zone crossfade), which the
     /// String Res voices of that key take.
     strike_gain: [f32; 128],
+    /// Coefficients of the voice meters at `sample_rate`, worked out once.
+    meter_step: key_up_level::MeterStep,
     /// Key-up sample (note-off stroke) with the firmware level ratio and decay on the engine
     /// envelope path (`piano/slew_voice.rs::key_up_decay_tau_s`, `docs/research/piano-release-voice.md`):
     /// amplitude `F15` (1.0, 0.922 at velocity 127) in the units of the note amplitude `level`,
     /// instead of `0.30 * level`, and time constant 0.2426 s instead of 1.15 s. No effect with
-    /// `firmware_slew` (that path already plays the record). Default `false` (D1760: the level does not
-    /// follow the faded note, so a held note swells back at key-up).
+    /// `firmware_slew` (that path already plays the record). Default `true`: the level follows the
+    /// note's meter as on the hardware (`key_up_level.rs`).
     pub firmware_key_up: bool,
     /// The SMP's hold decay `F+7` on a held `.npno` voice of the firmware level law, before its
     /// loop region (inside it `F+6` replaces it). Default `true`: EMPIRICAL (SMP law
@@ -1129,8 +1131,9 @@ impl PianoLayer {
             resonance_tables: None,
             resonance_tables_tried: false,
             strike_gain: [1.0; 128],
+            meter_step: key_up_level::MeterStep::new(sample_rate),
             shaped_tables_tried: false,
-            firmware_key_up: false,
+            firmware_key_up: true,
             firmware_hold_decay: true,
             firmware_stream_edges: true,
             firmware_unison: false,
@@ -1432,7 +1435,10 @@ impl PianoLayer {
                 let model = snd.firmware_level.as_ref()?;
                 let soft = self.soft_key_up();
                 let res = self.struck_string_res(note);
-                let law = self.level_x_law();
+                let law = npno_level::XLaw {
+                    meter_db: self.key_up_attenuation_db(note),
+                    ..self.level_x_law()
+                };
                 let (record, q23) =
                     model.key_up_dyn(effective_note, velocity, touch, soft, res, law)?;
                 snd.strokes.get(usize::from(record))?;
@@ -1886,6 +1892,7 @@ impl PianoLayer {
         };
 
         let smp_gain_unit = self.smp_gain_unit();
+        let meter = self.meter_step;
         let mut dec_release_sample: Option<f32> = None;
         let mut dec_record_key_up: Option<f32> = None;
         let mut dec_soft: Option<f32> = None;
@@ -2006,7 +2013,13 @@ impl PianoLayer {
             };
             if !v.is_release_sample {
                 let level = v.amp * v.env;
-                v.meter.push(sig_l * level, sig_r * level, sample_rate);
+                // With the slew, its gain is the voice's whole level (`0.21875 * F15` at hold).
+                let level = if v.slew.is_active() {
+                    slew_l.max(slew_r) / slew_voice::HOLD_GAIN
+                } else {
+                    level
+                };
+                v.meter.push(sig_l * level, sig_r * level, meter);
             }
             let [pan_l, pan_r] = v.firmware_pan.unwrap_or([1.0; 2]);
             sum_l += sig_l * voice_gain * slew_l * pan_l;

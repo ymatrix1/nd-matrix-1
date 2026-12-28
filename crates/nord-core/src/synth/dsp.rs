@@ -137,4 +137,42 @@ mod tests {
             "12 kHz signal must be strongly attenuated by 400 Hz 24dB Ladder (rms={rms})"
         );
     }
+
+    /// Level in dB of a settled sine of `hz` through `model` at 200 Hz cutoff, no resonance.
+    fn level_db(model: FilterModel, hz: f32) -> f32 {
+        let fs = 96_000.0;
+        let mut filter = ZdfFilter::default();
+        let mut peak = 0.0f32;
+        for n in 0..48_000 {
+            let x = 0.05 * (2.0 * PI * hz * n as f32 / fs).sin();
+            let y = filter.process(x, model, 200.0, 0.0, 0.0, fs);
+            if n >= 24_000 {
+                peak = peak.max(y.abs());
+            }
+        }
+        20.0 * (peak / 0.05).log10()
+    }
+
+    /// dB lost over the octave from `near` to `far`, both well past the cutoff.
+    fn fall(model: FilterModel, near: f32, far: f32) -> f32 {
+        level_db(model, near) - level_db(model, far)
+    }
+
+    #[test]
+    fn low_pass_slopes_are_12_and_24_db_per_octave() {
+        let lp12 = fall(FilterModel::Lp12, 800.0, 1600.0);
+        assert!((lp12 - 12.0).abs() < 0.7, "{lp12}");
+        let lp24 = fall(FilterModel::Lp24, 800.0, 1600.0);
+        assert!((lp24 - 24.0).abs() < 1.2, "{lp24}");
+    }
+
+    #[test]
+    fn high_pass_falls_12_db_per_octave_and_band_pass_6_on_each_side() {
+        let hp = fall(FilterModel::HighPass, 50.0, 25.0);
+        assert!((hp - 12.0).abs() < 0.7, "{hp}");
+        let above = fall(FilterModel::BandPass, 800.0, 1600.0);
+        let below = fall(FilterModel::BandPass, 50.0, 25.0);
+        assert!((above - 6.0).abs() < 0.5, "{above}");
+        assert!((below - 6.0).abs() < 0.5, "{below}");
+    }
 }

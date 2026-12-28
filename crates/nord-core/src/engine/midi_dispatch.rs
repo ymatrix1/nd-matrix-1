@@ -95,6 +95,9 @@ impl Stage4Engine {
                 if !self.accept_global_cc(controller, value) {
                     return;
                 }
+                if self.appendix_cc(controller, value) {
+                    return;
+                }
                 let norm = f32::from(value.min(127)) / 127.0;
                 match controller {
                     cc::MOD_WHEEL => {

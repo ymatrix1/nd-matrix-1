@@ -626,7 +626,7 @@ pub struct FirmwareOptions {
     /// not part of `--firmware-all`, the master-bus position is ASSUMED).
     pub master_compressor: bool,
     /// `--piano-keyup-fw`: `PianoLayer::firmware_key_up` (firmware key-up ratio and decay on the
-    /// engine envelope path, opt-in; D226; default from D1594 until issue #1721).
+    /// engine envelope path, D226; on by default, `--legacy-piano-keyup` turns it off).
     pub piano_key_up: bool,
     /// `PianoLayer::firmware_hold_decay`, the SMP's hold decay on a held piano voice (default,
     /// EMPIRICAL SMP law, D1726, see `PianoLayer::firmware_hold_decay`;
@@ -642,6 +642,8 @@ pub struct FirmwareOptions {
     pub synth_restrike: bool,
     /// `--pedal-follows-panel`: `TripleState::panel_follows` (ASSUMED, opt-in).
     pub pedal_follows_panel: bool,
+    /// `--extern-octave-shift`: `ExternState::panel_octave` (ASSUMED, opt-in, D1929).
+    pub extern_octave: bool,
     /// `--piano-unison-fw`: `PianoLayer::firmware_unison` (opt-in, needs the firmware piano
     /// level law; not part of `--firmware-all`).
     pub piano_unison: bool,
@@ -703,6 +705,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-fx1`: the piano layers take the FX core 1 bus words `1.14 x 2.5` behind
     /// the receiver chain, which it turns on (`render_opts_piano_fx1`; default since D1486).
     pub piano_fx1: bool,
+    /// `--firmware-appendix-cc`: the Appendix II controllers of `engine/appendix_cc/` are received
+    /// (opt-in, D1877; not part of `--firmware-all`, the value law is ASSUMED).
+    pub appendix_cc: bool,
     /// `--piano-fx1-front` (D1621, default off): the FX1 bus word in front of the insert effects.
     pub piano_fx1_front: bool,
     /// `--organ-drawbar-morph` (default off): play the program's Morph depths on the organ drawbars.
@@ -1132,12 +1137,13 @@ impl Default for FirmwareOptions {
             master_volume_smooth: true,
             midi_cc: true,
             master_compressor: false,
-            piano_key_up: false,
+            piano_key_up: true,
             piano_hold_decay: true,
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
             pedal_follows_panel: false,
+            extern_octave: false,
             piano_unison: false,
             piano_type_gating: false,
             piano_pedal_voices: true,
@@ -1152,6 +1158,7 @@ impl Default for FirmwareOptions {
             salamander_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: true,
+            appendix_cc: false,
             piano_fx1_front: false,
             organ_drawbar_morph: false,
             piano_smp_ring: false,
@@ -1458,12 +1465,13 @@ impl FirmwareOptions {
             master_volume_smooth: true,
             midi_cc: true,
             master_compressor: false,
-            piano_key_up: false,
+            piano_key_up: true,
             piano_hold_decay: true,
             piano_stream_edges: true,
             sustain_hold: false,
             synth_restrike: false,
             pedal_follows_panel: false,
+            extern_octave: false,
             piano_unison: false,
             piano_type_gating: false,
             piano_pedal_voices: true,
@@ -1478,6 +1486,7 @@ impl FirmwareOptions {
             salamander_pedal_noise: false,
             piano_chain_scale: false,
             piano_fx1: true,
+            appendix_cc: false,
             piano_fx1_front: false,
             organ_drawbar_morph: false,
             piano_smp_ring: false,
@@ -1938,6 +1947,7 @@ impl FirmwareOptions {
         o.sustain_hold |= has("--firmware-sustain-hold");
         o.synth_restrike |= has("--firmware-synth-restrike");
         o.pedal_follows_panel |= has("--pedal-follows-panel");
+        o.extern_octave |= has("--extern-octave-shift");
         o.piano_type_gating |= has("--piano-type-gating");
         o.piano_pedal_voices |= has("--firmware-piano-pedal-voices");
         if has("--legacy-piano-pedal-voices") {
@@ -1967,6 +1977,7 @@ impl FirmwareOptions {
         o.piano_string_res |= has("--firmware-piano-string-res");
         o.salamander_pedal_noise |= has("--salamander-pedal-noise");
         o.piano_fx1 |= has("--firmware-piano-fx1");
+        o.appendix_cc |= has("--firmware-appendix-cc");
         o.piano_fx1_front |= has("--piano-fx1-front");
         o.organ_drawbar_morph |= has("--organ-drawbar-morph");
         o.piano_chain_scale |= has("--firmware-piano-chain");
@@ -2433,6 +2444,7 @@ impl FirmwareOptions {
             self.synth_restrike,
             self.pedal_follows_panel,
         );
+        engine.extern_out.panel_octave = self.extern_octave;
         engine.piano_a.type_gating = self.piano_type_gating;
         engine.piano_b.type_gating = self.piano_type_gating;
         engine.piano_a.firmware_pedal_voices = self.piano_pedal_voices;
@@ -2465,6 +2477,7 @@ impl FirmwareOptions {
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
+        engine.appendix_midi_cc = self.appendix_cc;
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         engine.organ_drawbar_morph = self.organ_drawbar_morph;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
@@ -2647,6 +2660,7 @@ impl FirmwareOptions {
             self.synth_restrike,
             self.pedal_follows_panel,
         );
+        engine.extern_out.panel_octave = self.extern_octave;
         engine.piano_a.type_gating = self.piano_type_gating;
         engine.piano_b.type_gating = self.piano_type_gating;
         engine.piano_a.firmware_pedal_voices = self.piano_pedal_voices;
@@ -2679,6 +2693,7 @@ impl FirmwareOptions {
         engine.piano_a.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         engine.piano_b.receiver_chain_scale = self.piano_chain_scale || self.piano_fx1;
         crate::render_opts_piano_fx1::apply_piano_fx1(engine, self.piano_fx1);
+        engine.appendix_midi_cc = self.appendix_cc;
         crate::render_opts_piano_fx1::apply_piano_fx1_front(engine, self.piano_fx1_front);
         engine.organ_drawbar_morph = self.organ_drawbar_morph;
         crate::render_opts_piano_ring::apply_piano_smp_ring(engine, self.piano_smp_ring);
@@ -3305,6 +3320,9 @@ impl FirmwareOptions {
         if !self.leslie_rotor_period {
             parts.push("legacy-leslie-rotor-period".into());
         }
+        if self.appendix_cc {
+            parts.push("firmware-appendix-cc".into());
+        }
         if self.piano_fx1_front {
             parts.push("piano-fx1-front".into());
         }
@@ -3344,9 +3362,6 @@ impl FirmwareOptions {
         if self.piano_slew {
             parts.push("piano-slew".into());
         }
-        if self.piano_key_up {
-            parts.push("piano-keyup".into());
-        }
         if self.piano_unison {
             parts.push("piano-unison".into());
         }
@@ -3354,6 +3369,7 @@ impl FirmwareOptions {
             (self.sustain_hold, "sustain-hold"),
             (self.synth_restrike, "synth-restrike"),
             (self.pedal_follows_panel, "pedal-follows-panel"),
+            (self.extern_octave, "extern-octave-shift"),
         ] {
             if on {
                 parts.push(name.into());

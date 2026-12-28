@@ -2,7 +2,7 @@
 
 - **Checked:** 2026-12-26
 - **Sources (local, never committed):** OS v1.66 `bank0_CODE` / SRAM in the unicorn harness (listing with capstone), the factory `French Harpsi 1D`, `Ital Harpsich 1B Long` and `Ital Harpsich 1D Lute` `.npno` files, `lle_engine_run` through `tools/lle_full_census.py --piano-post-stage`, `lle_census_native`. The harness probes were scratch scripts.
-- **Update 2026-12-27:** D1760 made the firmware key-up opt-in (`--piano-keyup-fw`), so the selector of s2 and the release figures of s4 apply there and under `--piano-slew-fw`. The default release is the engine's `0.30 * level`. The switch also turns on the firmware Dyn Comp law for harpsichords (ARM level words VERIFIED, `dyn_comp_levels_equal_the_arm`; key-up under Dyn Comp not run).
+- **Update 2026-12-27:** D1912 made the firmware key-up the default again, with `X` from the note's level meter instead of 5 ([piano-keyup-release-swell](piano-keyup-release-swell.md) s7); the release figures of s4 were measured with `X = 5`. `--legacy-piano-keyup` gives the engine's `0.30 * level`. The switch also turns on the firmware Dyn Comp law for harpsichords (ARM level words VERIFIED, `dyn_comp_levels_equal_the_arm`; key-up under Dyn Comp not run).
 - **Question:** the open points of `--firmware-piano-harpsichord-touch` ([piano-sound-level](piano-sound-level.md) follow-ups, D1496): who sets `P[0x44]`, is the key-up level shifted, why is the French Harpsichord correlation 0.73, and how do switch on and off compare with the LLE?
 
 No hardware recording of a Stage 4 harpsichord was compared. "Validated" here means against the firmware and the LLE.
@@ -18,7 +18,7 @@ No hardware recording of a Stage 4 harpsichord was compared. "Validated" here me
 
 | Finding | Tag |
 |---|---|
-| The level is not shifted: `X = 5`, one word per sound at velocities 1, 40, 100, 127 | VERIFIED (run) |
+| The level is not shifted (every run read the meter as -1 dB, `X = 5`, see [piano-keyup-release-swell](piano-keyup-release-swell.md) s7): one word per sound at velocities 1, 40, 100, 127 | VERIFIED (run) |
 | The key-up selector `0xC00A22B0` branches on `P[0x44]`: the harpsichord position is `clamp(X - (60 - b1 - b2 - b3) / 2, 0, 249)`, division toward zero, no retry loop (`0xC00A2330..0xC00A2428`) | VERIFIED (listing; position 0 on 21 runs) |
 | So the key-up record of the factory harpsichords does not depend on the velocity | VERIFIED (run) |
 | The engine used the other sounds' selector: on French Harpsi it picked record 57 or 59 where the ARM picks 56, 3.1 dB louder | VERIFIED (test `harpsichord_key_up_words_equal_the_arm`, 21 records and words) |

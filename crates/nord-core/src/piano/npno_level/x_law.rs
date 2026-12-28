@@ -14,6 +14,9 @@ pub struct XLaw {
     /// Position word of the timbre mode (`piano/soft_stroke.rs`): it raises the position the
     /// strokes are picked with, not `X`. 0: none.
     pub position_word: u8,
+    /// Attenuation of the released note in whole dB, from its level meter (`key_up.rs`); read at
+    /// note-off only. 0 is taken as 1.
+    pub meter_db: u8,
 }
 
 impl From<u8> for XLaw {
@@ -22,6 +25,7 @@ impl From<u8> for XLaw {
             dyn_comp,
             harpsichord_shift: false,
             position_word: 0,
+            meter_db: 0,
         }
     }
 }
@@ -57,6 +61,7 @@ mod tests {
         dyn_comp: 0,
         harpsichord_shift: true,
         position_word: 0,
+        meter_db: 0,
     };
 
     #[test]
@@ -288,6 +293,7 @@ mod tests {
                         dyn_comp,
                         harpsichord_shift: model.is_harpsichord(),
                         position_word: 0,
+                        meter_db: 0,
                     };
                     let got: Vec<i64> = model
                         .voices_dyn(note, velocity, TouchCurve::Medium, true, law)

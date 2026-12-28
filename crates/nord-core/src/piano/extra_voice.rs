@@ -294,6 +294,7 @@ mod tests {
             let law = XLaw {
                 dyn_comp: 0,
                 harpsichord_shift: shift,
+                meter_db: 0,
                 position_word: 0,
             };
             let voices = model.voices_dyn(60, 30, TouchCurve::Medium, true, law);

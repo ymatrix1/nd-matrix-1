@@ -204,6 +204,8 @@ The classic panel renderer for this section was removed (6556cf61). The Modern U
 
 `OutputRouting` (`engine/output_routing.rs`) sends each source to one of the four physical outputs. `Stage4Engine::render_frame_multi` returns all four; `render_frame` is its first two channels, so the main pair is the same in every host layout. The plugin (`nord-plugin/src/audio_out.rs`) exposes outputs 1-2 as the main stereo port and outputs 3-4 as one stereo aux output port; a source routed to 3-4 leaves the main port and appears on the aux port, and the aux port is exact zeros when nothing is routed there. The single-output choices `1` and `2` go to one channel of the main port, `3` and `4` to one channel of the aux port. Spec: [daw-plugin.md](daw-plugin.md) section Audio ports.
 
+**Output trim control.** The settings drawer, tab Output Routing, has one value box (drag or type) for outputs 1-2 (`modern_ui/overlays/output_trim.rs`, edit id `emu.output_trim`). It is the emulator's own control, not a hardware menu item. Range ±12 dB (`OUTPUT_TRIM_DB_RANGE`, ASSUMED), default 0 dB, which leaves every sample unchanged. The trim follows the master stage; above 0 dB the output limiter lowers the peaks that would pass full scale. The plugin writes `outx_trim_1` and `outx_trim_2`, so the host saves it; the standalone keeps it for the session. Headroom and limiter figures: [output-trim-headroom](../research/output-trim-headroom.md).
+
 ### 2.11 Block render (`engine/block.rs`, D1097)
 
 `process_block` / `process_block_multi` render at most `BLOCK_MAX` = 64 frames per pass, in three stages. `render_frame_multi` is a pass of one frame.

@@ -129,7 +129,7 @@ pub struct ExternLayer {
     pub enabled: bool,
     /// Transmit channel `0..=15` (MIDI menu "Extern Channel", defaults 13/14/15; `None` = Off).
     pub channel: Option<u8>,
-    /// Outgoing note transposition in octaves.
+    /// Outgoing note transposition in octaves, while [`ExternState::panel_octave`] is off.
     pub octave_shift: i8,
     /// The two user controller numbers (Extern menu "CC Number 1/2", `0..=119`, default 2).
     pub cc_numbers: [u8; 2],
@@ -166,6 +166,10 @@ impl ExternLayer {
 pub struct ExternState {
     pub layers: [ExternLayer; 3],
     pub queue: MidiOutQueue,
+    /// `--extern-octave-shift`: the layer's OCTAVE SHIFT (manual p.46) moves the notes it sends,
+    /// instead of [`ExternLayer::octave_shift`]. `ASSUMED` from the manual, no firmware or LLE
+    /// run, so off by default (D1929).
+    pub panel_octave: bool,
     /// The arpeggiator of an Extern layer plays on the MIDI out. Default off (D22, D1573); set
     /// with [`Stage4Engine::set_extern_arp`].
     pub(super) arp: bool,
@@ -193,6 +197,7 @@ impl Default for ExternState {
                 ExternLayer::new(14),
             ],
             queue: MidiOutQueue::default(),
+            panel_octave: false,
             arp: false,
             direct: [0; 3],
             sent_note: [[NO_NOTE; 128]; 3],
@@ -228,7 +233,12 @@ impl Stage4Engine {
     /// Sends a transposed Note On; the sent note is remembered so Note Off always matches it.
     pub(super) fn extern_note_on(&mut self, i: usize, note: u8, velocity: u8, route: NoteRoute) {
         let velocity = self.extern_velocity(i, velocity, route);
-        let shifted = i16::from(note) + 12 * i16::from(self.extern_out.layers[i].octave_shift);
+        let octaves = if self.extern_out.panel_octave {
+            self.synth_mut(i).octave_offset
+        } else {
+            self.extern_out.layers[i].octave_shift
+        };
+        let shifted = i16::from(note) + 12 * i16::from(octaves);
         if !(0..=127).contains(&shifted) {
             return;
         }
@@ -303,8 +313,19 @@ impl Stage4Engine {
         self.extern_emit(i, |ch| MidiOut::program_change(ch, l.program));
     }
 
+    /// A program-like load (program, section preset, recall, undo / redo) replaced the fader of
+    /// Extern slot `i`: with Send On Load off, records the level as sent, so the poll transmits no
+    /// CC7 for it. A later fader move is sent. Allocation-free.
+    pub(super) fn extern_rebase_volume(&mut self, i: usize) {
+        if !self.extern_out.layers[i].send_on_load {
+            self.extern_out.last_volume[i] = self.extern_volume(i);
+        }
+    }
+
     /// "Send On Load": transmits the Extern layers' bank/program, CC values and volume for layers
-    /// with it on. Called by `apply_program` only (a Preset Library section load does not send).
+    /// with it on. A layer with it off sends nothing, not even the volume the program moved (manual
+    /// p.55, p.64). Called by `apply_program` only (a Preset Library section load sends no bank /
+    /// program or CC values; for its volume see [`Self::extern_rebase_volume`]).
     /// `ASSUMED`: the values are the engine's current Extern settings; a program's own stored
     /// Extern block is not decoded yet (`docs/OPEN-QUESTIONS.md`).
     pub fn extern_send_on_load(&mut self) {
@@ -333,6 +354,7 @@ impl Stage4Engine {
     }
 
     /// Transmits CC7 when an Extern layer's fader moved (the first poll only records the value).
+    /// Every render pass polls it.
     pub fn extern_sync_volume(&mut self) {
         for i in 0..3 {
             if !self.extern_out.layers[i].enabled {

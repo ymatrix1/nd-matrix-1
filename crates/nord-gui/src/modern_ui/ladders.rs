@@ -1,4 +1,4 @@
-//! LED ladders and indicator LEDs of the Organ strip (manual p.18, p.21, p.45).
+//! LED ladders and indicator LEDs of the layer strips (manual p.7, p.18, p.21, p.45).
 //!
 //! All of them are painted into space the widgets already leave free, so the bay keeps its height.
 
@@ -48,19 +48,39 @@ pub fn drawbar_ladder(painter: &Painter, track: Rect, mask: u8) {
     }
 }
 
+/// Where a level ladder sits right of its fader: the space before it and the LED width.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Lane {
+    pub gap: f32,
+    pub width: f32,
+}
+
+impl Lane {
+    /// The Organ and Piano strips, whose faders stand far enough apart.
+    pub const WIDE: Self = Self {
+        gap: 2.5,
+        width: 4.0,
+    };
+    /// The Synth strip: three faders 3 points apart leave room for a thin ladder only.
+    pub const NARROW: Self = Self {
+        gap: 0.5,
+        width: 2.0,
+    };
+}
+
 /// The ladder right of a layer fader, filled from the bottom.
-pub fn level_ladder(ui: &Ui, fader: Rect, level: f32) {
+pub fn level_ladder(ui: &Ui, fader: Rect, level: f32, accent: Color32, lane: Lane) {
     let lit = level_segments(level);
     let step = fader.height() / LEVEL_LEDS as f32;
     for i in 0..LEVEL_LEDS {
         let led = Rect::from_min_size(
             Pos2::new(
-                fader.right() + 2.5,
+                fader.right() + lane.gap,
                 fader.bottom() - (i + 1) as f32 * step + 0.75,
             ),
-            Vec2::new(4.0, step - 1.5),
+            Vec2::new(lane.width, step - 1.5),
         );
-        let fill = if i < lit { ACCENT_ORGAN } else { unlit() };
+        let fill = if i < lit { accent } else { unlit() };
         ui.painter().rect_filled(led, CornerRadius::same(1), fill);
     }
 }

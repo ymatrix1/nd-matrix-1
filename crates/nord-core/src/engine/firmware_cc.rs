@@ -34,7 +34,7 @@ pub(super) const PAN_CENTRE: u8 = 64;
 ///
 /// VERIFIED: all 128 values of CC45 (`0..=127`), CC46 (`0..=50`) and CC58 (`-60..=60`) read back
 /// from the ARM value cells, and the `>= 64` switch of CC78 / CC111, `tools/arm_midi_cc_laws.py`.
-fn knob(value: u8, min: i32, max: i32) -> i32 {
+pub(super) fn knob(value: u8, min: i32, max: i32) -> i32 {
     min + ((i32::from(value.min(127)) * (max - min + 1)) >> 7)
 }
 

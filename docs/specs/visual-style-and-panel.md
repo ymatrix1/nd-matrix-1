@@ -89,7 +89,7 @@ Every custom UI widget in `crates/nord-gui` / `crates/nord-plugin` must render t
 
 ### 4.1 Layer Volume Fader + 11-Segment Green LED Ladder (`LayerFaderWidget`)
 - **Physical Fader:** Vertical slot track with a sculpted matte-grey rectangular fader cap (`#8C9196` with top/bottom bevel highlights).
-- **11-Segment Green LED Bar (`#5CE62E`):** Positioned immediately to the right of each fader track. Shows the effective layer level (including active **Morphing** offsets in real time!) so the player sees both the physical fader position and the morphed level simultaneously.
+- **11-Segment Green LED Bar (`#5CE62E`):** Positioned immediately to the right of each fader track. Shows the effective layer level (including active **Morphing** offsets in real time!) so the player sees both the physical fader position and the morphed level simultaneously. The Modern UI paints it on all seven layer faders (manual p.7) in the section accent, unlit while the layer is off; the Synth ladders are thinner (2 px) because their faders stand 3 px apart (`modern_ui/ladders.rs` `Lane`, `bays/layer_fader.rs`).
 - **Layer Activation Button (`A`, `B`, `C`):** Above each grey rectangular button sits a pill label (`ON/OFF ▼`) with a circular green ring LED (`#5CE62E` when active in the current Scene, dim when off, blinking when edited in FX Focus).
 - **Zone Indicator (`◄ KB ZONE ►`):** 4 circular green LEDs at the bottom of each section's mixer strip showing which of the 4 split zones the selected layer spans.
 

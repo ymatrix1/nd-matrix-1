@@ -28,11 +28,11 @@ const VIBRATO_MAX_CENTS: f32 = 92.0;
 /// ASSUMED: Amp velocity setting `1..=3` scales sensitivity linearly (`n / 3`); `0` is off.
 const AMP_VELOCITY_STEPS: f32 = 3.0;
 
-fn ms_to_sec(ms: f32) -> f32 {
+pub(crate) fn ms_to_sec(ms: f32) -> f32 {
     (ms / 1000.0).clamp(ENV_MIN_SEC, ENV_MAX_SEC)
 }
 
-fn is_hold(decay_ms: f32) -> bool {
+pub(crate) fn is_hold(decay_ms: f32) -> bool {
     decay_ms >= HOLD_DECAY_MS || !decay_ms.is_finite()
 }
 

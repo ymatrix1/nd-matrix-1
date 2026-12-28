@@ -112,6 +112,48 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_click_on_the_chip_switches_the_layer_into_extern() {
+        let ctx = egui::Context::default();
+        let (audio, rx) = AudioHandle::new();
+        let mut modern = ModernUiState::new(true);
+        let mut state = Stage4PanelState::default();
+        let mut pos = egui::pos2(0.0, 0.0);
+        let pointer = |pos, pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        };
+        for frame in 0..3 {
+            let events = match frame {
+                1 => vec![egui::Event::PointerMoved(pos), pointer(pos, true)],
+                2 => vec![pointer(pos, false)],
+                _ => vec![],
+            };
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            let out = ctx.run(input, |ctx| {
+                egui::CentralPanel::default()
+                    .show(ctx, |ui| show(ui, &mut state, &mut modern, &audio, 2));
+            });
+            for s in &out.shapes {
+                if let egui::Shape::Text(t) = &s.shape {
+                    if frame == 0 && t.galley.text() == "Extern" {
+                        pos = t.visual_bounding_rect().center();
+                    }
+                }
+            }
+        }
+        assert!(state.synth_ui.layers[2].extern_on);
+        assert!(rx.try_iter().any(|c| matches!(
+            c,
+            AudioCommand::Synth(SynthEdit::Extern { layer: 2, on: true })
+        )));
+    }
+
     /// The room left beside the sub-tabs in the Synth bay at the default window: a wider row
     /// pushes the bay's cards out past its header buttons.
     #[test]

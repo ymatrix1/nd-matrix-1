@@ -104,7 +104,8 @@ The ticks below mean the model exists and is tested. Which parts match the firmw
 - [x] `crates/nord-core/src/piano.rs`: Multisample voice state, `KB TOUCH` velocity curves (`Light`, `Med`, `Heavy`), `TIMBRE` spectral presets (`Soft`, `Mid`, `Bright`, `Dyno1`, `Dyno2`), `Sustain` damper logic, and 12-band Modal Sympathetic String Resonance bank
 - [x] Firmware String Res resonance voices, opt-in `--firmware-piano-resonance-voices` ([piano-resonance-voices](research/piano-resonance-voices.md))
 - [x] Firmware Dyn Comp law by default ([piano-release-flips](research/piano-release-flips.md))
-- [ ] Firmware key-up level by default: opt-in again, the piano swelled back at release ([piano-keyup-release-swell](research/piano-keyup-release-swell.md), D1760)
+- [x] Firmware key-up level by default, turned down by the note's level as the ARM does with the SMP meters ([piano-keyup-release-swell](research/piano-keyup-release-swell.md) s7, D1912)
+- [ ] LLE answers the ARM's DSP read-back, so its releases use the meters
 - [x] Pre-decoded **NPNO / Multisample playback engine** in `crates/nord-core/src/piano.rs` (`NpnoSound`, `LoadedPianoStroke`) with root-key zone mapping, micro-cent detuning, linear fractional interpolation, and zero-allocation real-time safety
 - [x] Streaming / RAM-cached open **SFZ / WAV multisample loader** supporting multi-velocity layers and key-off release samples (`SOFT REL`)
 - [x] FLAC samples, `<master>` headers, CC-gated regions, per-stroke `offset` / `volume`, and `.sfz` in the GUI: Accurate Salamander V6.3 FLAC and V6.2e WAV load ([D339](decisions/D339-accurate-salamander-loads-through-the-sfz-loader-flac-decode.md), issue #941)

@@ -164,6 +164,11 @@ pub struct ModernUiState {
     /// Opt-in MIDI settings, off by default (D1573).
     pub follow_midi_clock: bool,
     pub extern_arp: bool,
+    /// Preset and Live Program Change (manual p.56-57).
+    pub preset_pc: bool,
+    /// Trim of outputs 1-2 in dB (`overlays/output_trim.rs`); 0 leaves the output as it was.
+    /// The plugin keeps it in `outx_trim_1..2`, the standalone for the session.
+    pub output_trim_db: f32,
 
     // Morph / Scene / Live / Transpose
     pub morph_assign_source: Option<u8>,
@@ -314,6 +319,8 @@ impl ModernUiState {
             keybed_collapsed: false,
             follow_midi_clock: false,
             extern_arp: false,
+            preset_pc: false,
+            output_trim_db: 0.0,
             morph_assign_source: None,
             morph_clip: None,
             ext_clock_at: None,

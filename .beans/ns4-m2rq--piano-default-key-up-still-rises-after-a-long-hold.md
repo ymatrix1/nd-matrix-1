@@ -26,3 +26,4 @@ Tuning a level to one clip.
 2026-12-27 (D1847): the engine key-up is capped against the note's measured output. No firmware law found. Still open: programs above the recordings' range, mostly through effects, and the Pedal Noise level at a lift ([piano-keyup-release-swell](../docs/research/piano-keyup-release-swell.md) s6).
 
 2026-12-27: the owner accepted D1847 as an ASSUMED default and asked for the law to be solved: "I accept, but we have to solve it and find it in the firmware." (translated from Portuguese). This bean stays open for that search.
+2026-12-27 (D1912): the firmware law was found (the key-up reads the note's level from the SMP) and ported; it replaces the cap for sounds with a key-up record ([piano-keyup-release-swell](../docs/research/piano-keyup-release-swell.md) s7).

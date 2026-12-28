@@ -27,6 +27,9 @@ impl Stage4Engine {
         slot.delta_wheel = morph.wheel;
         slot.delta_aftertouch = morph.aftertouch;
         slot.delta_pedal = morph.ctrl_pedal;
+        if let Some(i) = idx.checked_sub(LayerId::SynthA as usize) {
+            self.extern_rebase_volume(i);
+        }
     }
 
     /// Organ section: both layers, the shared effect chain on both Organ chains, the levels.
