@@ -41,7 +41,7 @@ impl OrganLayer {
         } else {
             self.globals.click_scale
         };
-        // The B3 weight path's transient is the firmware's weight step (D0000), so no noise goes
+        // The B3 weight path's transient is the firmware's weight step (D1979), so no noise goes
         // in; the envelope still runs, which keeps the layer awake as long as before.
         let excite = if self.b3_weights_active() && !self.b3_synthetic_click {
             0.0

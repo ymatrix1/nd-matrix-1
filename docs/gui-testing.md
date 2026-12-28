@@ -213,7 +213,7 @@ Mod 1 / Mod 2 controls send only the edit they own: ON and the type selector the
 | Switch (flag / bar control) | Changes | Status |
 |---|---|---|
 | `--tone-source` (Organ: Source) | `firmware` pipe bank VERIFIED vs SHARC oracle; `b3wheels` ladder VERIFIED 2.5e-11, per-key weights not modelled; `vox`, `farfisa` partial; `legacy` ASSUMED | MIXED per choice |
-| `--organ-key-click on\|off` (Organ: Key click) | native key click of both organ layers, for A/B work (`docs/research/organ-hf-gap.md`, D345); the B3 weight path's click is the weight step, D0000 | ASSUMED |
+| `--organ-key-click on\|off` (Organ: Key click) | native key click of both organ layers, for A/B work (`docs/research/organ-hf-gap.md`, D345); the B3 weight path's click is the weight step, D1979 | ASSUMED |
 | `--b3-tail on\|off` (Organ: B3 tail) | B3 processor-tail response (`docs/research/b3-vox-video-gap.md`) | EMPIRICAL |
 | `--rotary-drive engine\|unity\|scaled` (Organ: Rotary drive) | `tanh(g x)`, `tanh(g x)/g`, or drive/10 (`docs/research/b3-rotary.md`) | EMPIRICAL |
 | `--b3-bass-processor on\|off` (Organ: B3 Bass processor) | B3 Bass key stage (the ARM's key routines with envelope voices, processor `0x122296`); 16' and 8' drawbars only; replaces the B3 tail | MIXED |

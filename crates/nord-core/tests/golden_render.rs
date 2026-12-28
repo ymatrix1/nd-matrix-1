@@ -63,7 +63,7 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         // Organ and piano: the recorded hashes were already stale on Linux x86_64 (`main` gives these
         // too); re-recorded with D1595, fingerprints unchanged.
         // D1764: the organ firmware words (peak and rms unchanged).
-        // D0000: the B3 key transient is the weight step, not the noise burst (peak 0.543961 to
+        // D1979: the B3 key transient is the weight step, not the noise burst (peak 0.543961 to
         // 0.460304, rms 0.140001 to 0.140620). Recorded on Windows release; the exact hashes of
         // this segment, of `engine` and of the whole file are not re-run on Linux.
         "2513b32a962c6daa657ee0c6171af9c2af3fe33b49b1a4f272f18b7127a01e5d",

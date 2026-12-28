@@ -448,7 +448,7 @@ pub struct FirmwareOptions {
     /// bounce burst of `organ/keyclick.rs`, see `render_opts_organ_click`.
     pub organ_key_click: Option<bool>,
     /// The former noise burst as the B3 key click instead of the firmware's weight step
-    /// (D0000); `--legacy-b3-key-click` and `--legacy-all` turn it on.
+    /// (D1979); `--legacy-b3-key-click` and `--legacy-all` turn it on.
     pub legacy_b3_key_click: bool,
     /// `--b3-wheel-law on|off` (`None` = off): the firmware tonewheel leakage and Click Level curve
     /// on the `B3Wheels` drawbar weights (`organ/b3_wheel_law.rs`, D500; needs `NS4_WAVE_TABLES`).

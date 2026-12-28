@@ -1,4 +1,4 @@
-### D0000. The B3 key click is the firmware's weight step, not a noise burst
+### D1979. The B3 key click is the firmware's weight step, not a noise burst
 
 - **Status:** proposed 2026-12-28 (headless measurements and tests; not yet judged by ear).
 - **Decided by:** the repo owner ("port the firmware one"), relayed to a Claude Code session; implementation for review.

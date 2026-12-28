@@ -96,7 +96,7 @@ pub fn apply_pipe2_wave(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
-/// `--legacy-b3-key-click`: both organ layers (D0000).
+/// `--legacy-b3-key-click`: both organ layers (D1979).
 pub fn apply_legacy_b3_key_click(engine: &mut Stage4Engine, on: bool) {
     engine.organ_a.b3_synthetic_click = on;
     engine.organ_b.b3_synthetic_click = on;

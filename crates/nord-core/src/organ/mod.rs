@@ -298,7 +298,7 @@ pub struct OrganLayer {
     /// Key-click transient on key-down / key-up (default on; off for oracle comparisons).
     pub key_click_enabled: bool,
     /// The former synthetic noise burst on the B3 weight path instead of the firmware's weight
-    /// step (`--legacy-b3-key-click`, D0000). Off by default.
+    /// step (`--legacy-b3-key-click`, D1979). Off by default.
     pub b3_synthetic_click: bool,
     /// Global Sound/System menu settings (defaults are exact no-ops).
     pub globals: OrganGlobals,
