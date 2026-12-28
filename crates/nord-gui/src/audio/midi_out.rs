@@ -140,7 +140,7 @@ pub fn show(ui: &mut egui::Ui, ports: &MidiPorts) {
             &mut row,
             &options,
             width,
-            crate::modern_ui::theme::ACCENT_PIANO,
+            crate::modern_ui::theme::accent_piano(),
         ) {
             match row.checked_sub(1).and_then(|i| v.names.get(i)) {
                 Some(name) => ports.select(MidiChoice::Port(name.clone())),
@@ -156,7 +156,7 @@ pub fn show(ui: &mut egui::Ui, ports: &MidiPorts) {
         ui.label(
             egui::RichText::new(&v.status)
                 .size(9.5)
-                .color(crate::modern_ui::theme::TEXT_MUTED),
+                .color(crate::modern_ui::theme::text_muted()),
         );
     }
 }

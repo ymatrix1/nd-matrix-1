@@ -2,8 +2,8 @@
 
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
-use crate::modern_ui::theme::{dim_accent, TEXT_MUTED};
-use egui::{Color32, CornerRadius, Stroke, Ui};
+use crate::modern_ui::theme::{dim_accent, text_muted};
+use egui::{Color32, Stroke, Ui};
 
 /// Square layer letter, lit when the bay edits that layer.
 #[derive(Debug, Clone, Copy)]
@@ -36,8 +36,10 @@ impl LayerButton<'_> {
         let txt = if active {
             theme::text_primary()
         } else {
-            TEXT_MUTED
+            text_muted()
         };
+        // no padding: with the theme's the button grows past its token and off its column
+        let padding = std::mem::take(&mut ui.spacing_mut().button_padding);
         let resp = ui
             .add_sized(
                 tokens::LAYER_LETTER,
@@ -49,9 +51,10 @@ impl LayerButton<'_> {
                 )
                 .fill(fill)
                 .stroke(Stroke::new(1.0_f32, border))
-                .corner_radius(CornerRadius::same(tokens::R_SLOT)),
+                .corner_radius(crate::modern_ui::theme::corner(tokens::R_SLOT)),
             )
             .on_hover_cursor(egui::CursorIcon::PointingHand);
+        ui.spacing_mut().button_padding = padding;
         tag(ui, &resp, id);
         Shown::clicked(resp)
     }

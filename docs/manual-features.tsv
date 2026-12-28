@@ -71,19 +71,19 @@ M11-08	11	Panel controls	Dials without end stops step through parameters	partial
 M11-09	11	Panel controls	Knob position may not match the stored value until turned, then the value snaps to the knob	hardware		Software knobs always show the stored value; pot pickup model is in nord-panel
 M11-10	11	Panel controls	Green Morph LED on each knob lights when a morph targets that parameter	partial	crates/nord-gui/src/modern_ui/widgets.rs#arc_knob	Ring highlights all morphable knobs while a source is selected, not the assigned ones
 M11-11	11	Panel controls	Hold MONITOR and turn a knob to view the stored value without changing it	missing		No Monitor function
-M11-12	11	Panel controls	Faders show the current layer volume on an LED graph	untested	crates/nord-gui/src/modern_ui/widgets.rs#vertical_fader	
+M11-12	11	Panel controls	Faders show the current layer volume on an LED graph	partial	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#the_level_ladders_follow_the_fader_and_a_switched_off_layer_is_dark	LED graphs on the Organ layers only; Piano and Synth faders have none
 M12-01	12	Buttons	Selector buttons have LEDs showing the current setting	untested	crates/nord-gui/src/modern_ui/widgets.rs#chip_button	
 M12-02	12	Buttons	Repeated presses of a selector cycle through options	partial	crates/nord-panel/src/behaviour/shift.rs#cycle	App uses direct chips and dropdowns; cycle helper not wired
-M12-03	12	Buttons	ON buttons toggle a function and show an LED	untested	crates/nord-gui/src/modern_ui/widgets.rs#power_button	
+M12-03	12	Buttons	ON buttons toggle a function and show an LED	partial	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#each_layer_has_its_own_aux_led	No test reads the lit state of an ON button
 M12-04	12	Buttons	Synth function buttons (red frame) open settings on the Synth display with three dials	partial	crates/nord-gui/src/modern_ui/bays/synth/mod.rs	Sub-tabs instead of function buttons and display dials
 M12-05	12	Shift	Holding Shift gives a control its secondary function	partial	crates/nord-panel/src/behaviour/shift.rs#resolve	No Shift in the app UI; logic only in nord-panel
-M12-06	12	Shift	Shift/Exit leaves a menu	untested	crates/nord-gui/src/modern_ui/shortcuts.rs#handle	Escape closes overlays
-M12-07	12	Shift	Shift/Exit cancels a Store in progress	untested	crates/nord-gui/src/modern_ui/shortcuts.rs#handle	Escape or Cancel closes the Save modal
+M12-06	12	Shift	Shift/Exit leaves a menu	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#escape_leaves_the_settings_menu_and_the_preset_list	Escape closes the overlays
+M12-07	12	Shift	Shift/Exit cancels a Store in progress	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#escape_and_cancel_abort_a_store	Escape or Cancel closes the Save modal
 M12-08	12	Shift	Press-and-hold a button gives its Shift function	partial	crates/nord-panel/src/behaviour/gesture.rs	Gesture model tested in nord-panel but not used by the app UI
 M12-09	12	Shift	Hold a down-arrow button (e.g. Master Clock) to access extra settings	partial	crates/nord-panel/src/behaviour/gesture.rs	No hold gestures in the app UI
-M12-10	12	Shift	Double tap latches Section Edit and Morph Assign; press again or Exit leaves	partial	crates/nord-panel/src/behaviour/shift.rs#Latch	Morph pills toggle on click; Section Edit absent; Escape does not clear the morph latch
+M12-10	12	Shift	Double tap latches Section Edit and Morph Assign; press again or Exit leaves	partial	crates/nord-panel/src/behaviour/shift.rs#Latch	Morph pills toggle on click and Escape leaves morph assign; Section Edit absent
 M12-11	12	List view	Shift + Program dial opens a list of all programs; browse any bank	tested	crates/nord-gui/src/modern_ui/overlays/browser.rs#a_bank_filter_lists_the_user_presets_saved_to_that_bank	Preset browser replaces the list view
-M12-12	12	List view	Press Shift again to exit the list	untested	crates/nord-gui/src/modern_ui/shortcuts.rs#handle	Escape or close button
+M12-12	12	List view	Press Shift again to exit the list	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#escape_leaves_the_settings_menu_and_the_preset_list	Escape or close button
 M12-13	12	List view	List views for Piano and Preset Library dials	tested	crates/nord-gui/src/modern_ui/overlays/browser.rs#piano_scope_shows_only_piano_items_and_piano_categories	
 M12-14	12	List view	List view for the Waveform dial	partial	crates/nord-gui/src/modern_ui/overlays/browser.rs	Samples are listed; no oscillator waveform list
 M12-15	12	Program view	PROG VIEW button cycles three display modes	partial	crates/nord-gui/src/panel/bay_program/model.rs#ProgView	Model only; no control or display in the app UI
@@ -105,9 +105,9 @@ M13-09	13	Store	Some programs are named after a piano; the name does not follow 
 M13-10	13	Store	Press STORE again to overwrite the current location	partial	crates/nord-gui/src/modern_ui/overlays/save.rs	Overwrite exists only for app user presets, not bank locations
 M13-11	13	Store	Pick another destination with the dial and Page buttons	partial	crates/nord-gui/src/panel/bay_program/store.rs	No destination location picker in the app UI
 M13-12	13	Store	Destination program becomes audible so it can be auditioned before being replaced	partial	crates/nord-gui/src/panel/bay_program/store.rs	No audition during Store in the app UI
-M13-13	13	Store	Second STORE press confirms	untested	crates/nord-gui/src/modern_ui/overlays/save.rs	Save/Overwrite button
-M13-14	13	Store	Shift/Exit aborts an ongoing Store	untested	crates/nord-gui/src/modern_ui/overlays/save.rs	Cancel, close or Escape
-M13-15	13	Store	Store As: name a program	untested	crates/nord-gui/src/modern_ui/overlays/save.rs	
+M13-13	13	Store	Second STORE press confirms	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#a_second_store_press_saves_under_the_typed_name	Save/Overwrite button
+M13-14	13	Store	Shift/Exit aborts an ongoing Store	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#escape_and_cancel_abort_a_store	Cancel, close or Escape
+M13-15	13	Store	Store As: name a program	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#a_second_store_press_saves_under_the_typed_name	
 M13-16	13	Live Mode	Eight Live programs store every edit instantly	partial	crates/nord-core/src/engine/live_slots.rs#auto_store_and_recall_round_trip	LIVE chip is disabled in the app UI
 M13-17	13	Live Mode	LIVE MODE button then Program buttons navigate the Live programs	partial	crates/nord-gui/src/panel/bay_program/nav.rs#live_select	No Live control in the app UI
 M13-18	13	Live Mode	Switching Live programs keeps the edits of the one left	partial	crates/nord-panel/src/behaviour/live.rs#LiveMode	Not reachable in the app UI
@@ -116,7 +116,7 @@ M13-20	13	Live Mode	A program can be stored into a Live location, replacing it	p
 M13-21	13	Live Mode	Press LIVE MODE again to return to the program banks	partial	crates/nord-panel/src/behaviour/live.rs#leave	Not reachable in the app UI
 M13-22	13	Live Mode	Shipped Live programs are copies of the first eight programs of bank A	partial	crates/nord-gui/src/library/export.rs	Live slots come from the backup; no default copy of bank A; unreachable in the app UI
 M13-23	13	Sections and layers	Organ and Piano have layers A and B, Synth has A, B and C	tested	crates/nord-gui/src/modern_ui/layer_ops.rs#init_targets_follow_the_focused_layer	
-M13-24	13	Sections and layers	Section ON button turns a whole section on or off	untested	crates/nord-gui/src/modern_ui/bays/organ.rs#render_organ_bay	
+M13-24	13	Sections and layers	Section ON button turns a whole section on or off	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#the_organ_on_button_turns_the_whole_section_off_and_on	
 M14-01	14	Layers	Press both ON buttons together to turn on several layers	tested	crates/nord-gui/src/modern_ui/bays/layer_controls.rs#the_letter_selects_and_the_power_button_toggles	Separate per-layer power buttons instead
 M14-02	14	Layers	Pressing the other layer button switches focus to it	tested	crates/nord-gui/src/modern_ui/zones.rs#selecting_moves_the_focus_and_clamps_to_the_section	
 M14-03	14	Layers	Pressing an active layer button focuses its controls for editing	tested	crates/nord-gui/src/modern_ui/zones.rs#zones_belong_to_the_focused_layer	
@@ -126,24 +126,24 @@ M14-06	14	Layer effects	Layer Effects ON button bypasses all effects	tested	crat
 M14-07	14	Layer effects	FX Focus ORGAN/PIANO/SYNTH buttons choose what the effect panel edits	tested	crates/nord-gui/src/modern_ui/fx_focus.rs#tabs_address_the_slot_of_their_section	
 M14-08	14	Layer effects	Group (Shift+Piano/Synth) makes the layers of a section share effect settings	tested	crates/nord-gui/src/modern_ui/fx_modes.rs#group_tabs_toggle_the_sections_group_mode	
 M14-09	14	Layer effects	Leaving Group keeps the same settings on all layers until changed	tested	crates/nord-gui/src/modern_ui/fx_modes.rs#pressing_the_active_mode_tab_again_leaves_it	
-M14-10	14	Layer effects	FX Focus follows the layer button pressed in Organ, Piano or Synth	partial	crates/nord-gui/src/modern_ui/bays/layer_controls.rs#layer_controls	Layer buttons do not move FX focus; only the section FX chips do
+M14-10	14	Layer effects	FX Focus follows the layer button pressed in Organ, Piano or Synth	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#a_pressed_layer_button_moves_the_fx_focus	
 M14-11	14	Layer effects	Current effect focus shown by FX FOCUS LED by each section ON button and in the FX area	partial	crates/nord-gui/src/modern_ui/bays/effects.rs	Tab and FX chip highlight; no per-layer indication
-M14-12	14	Layer effects	Press FX Focus Piano to give Piano A the focus	untested	crates/nord-gui/src/modern_ui/bays/piano.rs	
-M14-13	14	Layer effects	Reverb ON button activates reverb	untested	crates/nord-gui/src/modern_ui/bays/effects.rs	Room buttons toggle it
-M14-14	14	Layer effects	Reverb dry/wet knob	untested	crates/nord-gui/src/modern_ui/bays/effects.rs	
-M14-15	14	Layer effects	Delay ON/OFF button	untested	crates/nord-gui/src/modern_ui/bays/effects.rs	
-M14-16	14	Layer effects	Delay controls: rate, feedback, filter, effects, dry/wet	partial	crates/nord-gui/src/modern_ui/bays/effects.rs	Only feedback and dry/wet; no tempo, filter or effect controls (PR #1813)
+M14-12	14	Layer effects	Press FX Focus Piano to give Piano A the focus	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#a_knob_edits_only_the_chain_of_the_selected_tab	
+M14-13	14	Layer effects	Reverb ON button activates reverb	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#the_lit_room_switches_the_reverb_off	Room buttons toggle it
+M14-14	14	Layer effects	Reverb dry/wet knob	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#after_a_load_a_knob_starts_from_the_program_and_keeps_the_type	
+M14-15	14	Layer effects	Delay ON/OFF button	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#the_delay_button_feedback_and_clock_reach_the_engine	
+M14-16	14	Layer effects	Delay controls: rate, feedback, filter, effects, dry/wet	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#delay_tempo_effect_filter_and_clock_reach_the_engine	Rate, effect, filter; feedback in getting_started_tests, dry/wet in a_knob_edits_only_the_chain_of_the_selected_tab
 M14-17	14	Load a preset	Preset Library holds ready Organ, Piano and Synth presets that include effects	tested	crates/nord-gui/src/library/preset_load_tests.rs#an_organ_preset_loads_into_the_engine_and_the_panel	
 M14-18	14	Load a preset	Preset Library SYNTH button turns the section on and opens preset browsing	partial	crates/nord-gui/src/modern_ui/overlays/browser.rs	Sound field opens the browser; turning the section on by opening it does not happen (only the preset layer flags apply)
 M14-19	14	Load a preset	Dial through presets while faders set layer levels	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs	Click in browser loads
 M14-20	14	Load a preset	Cat soft button browses presets by category; Page buttons switch categories	tested	crates/nord-gui/src/modern_ui/overlays/browser.rs#synth_scope_shows_only_synth_items_and_synth_categories	Category column replaces soft button and pages
-M14-21	14	Load a preset	Holding Cat gives a list of categories	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs	Category column is always a list
-M14-22	14	Load a preset	Preset Library button again or Shift/Exit confirms and closes browsing	untested	crates/nord-gui/src/modern_ui/shortcuts.rs#handle	
+M14-21	14	Load a preset	Holding Cat gives a list of categories	tested	crates/nord-gui/src/modern_ui/overlays/browser.rs#synth_scope_shows_only_synth_items_and_synth_categories	Category column is always a list
+M14-22	14	Load a preset	Preset Library button again or Shift/Exit confirms and closes browsing	partial	crates/nord-gui/src/modern_ui/getting_started_tests.rs#escape_leaves_the_settings_menu_and_the_preset_list	Escape is tested; the Preset Library button a second time is not
 M14-23	14	Load a preset	Panel parameters stay editable after loading a preset	tested	crates/nord-gui/src/modern_ui/program_mirror.rs#a_section_preset_refreshes_the_b_and_c_views	
 M14-24	14	Load a preset	Shift + Preset Library button opens Single Layer load for one layer	partial	crates/nord-gui/src/library/preset_load.rs#load_preset_entry	Engine and library support it; the app browser always loads the whole section
 M14-25	14	Load a preset	Single Layer load keeps the other layers of the section intact	partial	crates/nord-gui/src/library/preset_load_tests.rs#a_single_layer_load_goes_to_the_chosen_layer	Not reachable from the app browser
 M14-26	14	Split	SPLIT ON/SET turns on one split point	tested	crates/nord-gui/src/panel/bay_program/split.rs#toggle_on_keeps_notes_flags_and_crossfades	Chip in the ribbon
-M15-01	15	Split	Fresh split is a single Mid point at C4	partial	crates/nord-gui/src/panel/bay_program/split.rs	Default is ASSUMED and no test asserts it through the chip
+M15-01	15	Split	Fresh split is a single Mid point at C4	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#a_fresh_split_is_one_mid_point_at_c4	The C4 default itself is ASSUMED
 M15-02	15	Split	Hold SPLIT ON/SET to edit split point positions	partial	crates/nord-gui/src/panel/bay_program/split.rs	No split screen in the app UI although the chip tooltip mentions one
 M15-03	15	Split	Each split point has a Note and an xFade row chosen with Program button 1	partial	crates/nord-core/src/engine/split_edit.rs#set_split_drives_the_legacy_points_and_the_firmware_flags	Engine edit only; no app control
 M15-04	15	Split	Low and High split points can be set Off	partial	crates/nord-core/src/engine/routing.rs#inactive_low_point_joins_zones_one_and_two	No app control
@@ -154,11 +154,11 @@ M15-08	15	Split	Zone LEDs show the zones a layer is assigned to (two right or le
 M15-09	15	Split	Octave Shift moves a zoned layer to another range	tested	crates/nord-core/src/engine/zone_octave.rs#a_piano_note_above_the_split_sounds_one_octave_down_from_the_stored_two	
 M15-10	15	Split	Double-tap Section Edit to set KB Zone for all Synth layers at once	partial	crates/nord-core/src/engine/section_edit.rs#synth_edit_reaches_all_synth_layers_only	No Section Edit in the app UI
 M15-11	15	Split	Three split points give four zones with free layer assignment	tested	crates/nord-core/src/engine/routing.rs#zone_codes_map_to_led_sets_of_the_firmware_table	Points cannot be edited in the app UI
-M15-12	15	Organ layer and solo	Turn on the Organ section and adjust its sound	untested	crates/nord-gui/src/modern_ui/bays/organ.rs#render_organ_bay	
-M15-13	15	Organ layer and solo	SOLO button in the Program area monitors one layer (focused by its layer button)	missing		Only whole-section solo chips; no layer monitor
-M15-14	15	Organ layer and solo	Solo is left by pressing SOLO again or Shift/Exit	missing		No layer solo
+M15-12	15	Organ layer and solo	Turn on the Organ section and adjust its sound	partial	crates/nord-gui/src/modern_ui/getting_started_tests.rs#the_organ_on_button_turns_the_whole_section_off_and_on	The section ON button is tested; adjusting the sound is not in the cited test
+M15-13	15	Organ layer and solo	SOLO button in the Program area monitors one layer (focused by its layer button)	tested	crates/nord-gui/src/modern_ui/layer_solo.rs#solo_follows_the_last_pressed_layer_and_a_second_press_leaves	SOLO chip of the ribbon, standalone app only
+M15-14	15	Organ layer and solo	Solo is left by pressing SOLO again or Shift/Exit	tested	crates/nord-gui/src/modern_ui/layer_solo.rs#escape_leaves_solo_after_the_overlays	SOLO again or Escape
 M15-15	15	Layer Scene II	Two independent sets of layer/section on-off per program	tested	crates/nord-gui/src/modern_ui/showback_tests.rs#layer_buttons_follow_the_layer_scene	
-M15-16	15	Layer Scene II	Scene II LED unlit means Scene I	untested	crates/nord-gui/src/modern_ui/mod.rs#render_morph_ribbon	I / II segmented control
+M15-16	15	Layer Scene II	Scene II LED unlit means Scene I	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#the_scene_buttons_switch_between_scene_one_and_two	I / II segmented control
 M15-17	15	Layer Scene II	Layer Scene II button toggles between the two configurations	tested	crates/nord-gui/src/audio/edits/program.rs#split_scene_and_snapshot_round_trip	
 M15-18	15	Layer Scene II	Scene II configuration is stored in the program	tested	crates/nord-core/src/engine/program_export_panel.rs#layers_switched_in_either_scene_are_stored	
 M15-19	15	Layer Scene II	Foot switch or Triple Pedal left/middle pedal can switch scenes	tested	crates/nord-core/src/engine/pedal_assign.rs#layer_scene_rotor_and_program_functions_act_on_edges	
@@ -208,22 +208,22 @@ M17-17	17	Master Clock	Tap at least four times to set the tempo	tested	crates/no
 M17-18	17	Master Clock	Foot switch or Triple Pedal left/middle can tap tempo	tested	crates/nord-core/src/engine/pedal_assign.rs#four_taps_set_the_master_clock	
 M17-19	17	Master Clock	RATE selects note subdivision shown on the display (1/4, 1/8, triplets with T)	tested	crates/nord-gui/src/modern_ui/bays/synth/arp_menu.rs#it_names_the_modes_directions_and_switches	division stepper shows the value
 M17-20	17	Master Clock	Delay effect can be switched on for the active synth layer	tested	crates/nord-gui/src/audio/edits/fx.rs#every_flag_param_toggles_its_chain	Only Synth A from the app UI
-M17-21	17	Master Clock	Delay TEMPO can be set by hand to fit the arpeggio	partial	crates/nord-core/src/fx/delay.rs	No Delay tempo control in the app UI (PR #1813)
-M17-22	17	Master Clock	Shift + Delay TEMPO slaves the delay to Master Clock	partial	crates/nord-core/src/fx/tests_fw_delay_time.rs#missing_raw_value_falls_back_and_tempo_sync_uses_the_firmware_division	No control in the app UI (PR #1813)
-M17-23	17	Master Clock	With sync on, the TEMPO knob picks the division (e.g. 1/16) shown on the display	partial	crates/nord-core/src/fx/fw_delay_sync.rs	No control or readout in the app UI (PR #1813)
-M17-24	17	Master Clock	Arp, synth LFO, Delay and Mod 1 rate can all sync to Master Clock	partial	crates/nord-core/src/synth/tests_perf.rs#synced_lfo_period_is_the_subdivision	Arp and LFO toggles only; Delay and Mod 1 sync have no control (PR #1813)
-M17-25	17	Master Clock	One clock serves all synth layers and the Organ and Piano effects	partial	crates/nord-core/src/engine/clock_sync.rs	Arp restart on master sync pending in PR #1817; effect sync not controllable in UI
+M17-21	17	Master Clock	Delay TEMPO can be set by hand to fit the arpeggio	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#delay_tempo_effect_filter_and_clock_reach_the_engine	TEMPO knob and Tap
+M17-22	17	Master Clock	Shift + Delay TEMPO slaves the delay to Master Clock	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#the_delay_button_feedback_and_clock_reach_the_engine	Clk list of the Delay unit instead of Shift
+M17-23	17	Master Clock	With sync on, the TEMPO knob picks the division (e.g. 1/16) shown on the display	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#the_delay_button_feedback_and_clock_reach_the_engine	The division is picked in the Clk list and shown on the TEMPO knob
+M17-24	17	Master Clock	Arp, synth LFO, Delay and Mod 1 rate can all sync to Master Clock	partial	crates/nord-core/src/synth/tests_perf.rs#synced_lfo_period_is_the_subdivision	Delay and Mod 1 have Clk lists, Arp and LFO have toggles; no test drives the four from the app
+M17-25	17	Master Clock	One clock serves all synth layers and the Organ and Piano effects	partial	crates/nord-core/src/engine/clock_sync.rs	One clock in the engine, arp restart on master sync from PR #1817; no test drives the Organ and Piano effect sync from the app
 M17-26	17	Master Clock	Some synced functions offer divisions longer than 1/1	tested	crates/nord-core/src/synth/fw_lfo.rs#the_divisions_run_from_four_bars_to_a_sixty_fourth	
 M17-27	17	Master Clock	Functions can be synced or left free-running individually	tested	crates/nord-core/src/synth/fw_lfo.rs#a_synced_program_runs_its_division_only_with_the_switch	
 M18-01	18	Organ general	Both organ layers share one effects chain	tested	crates/nord-gui/src/panel/ui_state/fx.rs#organ_has_no_group_mode	
-M18-02	18	Organ general	ON button turns the Organ section on or off	untested	crates/nord-gui/src/modern_ui/bays/organ.rs#render_organ_bay	
+M18-02	18	Organ general	ON button turns the Organ section on or off	tested	crates/nord-gui/src/modern_ui/getting_started_tests.rs#the_organ_on_button_turns_the_whole_section_off_and_on	
 M18-03	18	Organ general	Morphable level fader per organ layer	partial	crates/nord-core/src/engine/preset_load.rs#set_layer_level	Morph plays from programs; cannot be assigned in the app UI
 M18-04	18	Organ general	Holding the Organ ON button about half a second solos the Organ section	tested	crates/nord-gui/src/modern_ui/bays/solo_tests.rs#organ_solo_leaves_only_the_organ_layers_in_the_engine	S chip instead of a hold
 M18-05	18	Organ layers	Turn a second layer on by pressing both layer buttons	tested	crates/nord-gui/src/modern_ui/bays/layer_controls.rs#the_letter_selects_and_the_power_button_toggles	Per-layer power button
 M18-06	18	Organ layers	Turn a layer off by holding its button	untested	crates/nord-gui/src/modern_ui/bays/layer_controls.rs#layer_controls	Power button click, no hold
 M18-07	18	Organ layers	Press the other layer button to toggle focus	tested	crates/nord-gui/src/modern_ui/zones.rs#selecting_moves_the_focus_and_clamps_to_the_section	
 M18-08	18	Organ layers	With both layers on, the focused layer LED blinks	partial	crates/nord-gui/src/modern_ui/bays/layer_controls.rs#layer_controls	Focused letter is lit steadily; no blink
-M18-09	18	Organ layers	Pressing a layer button focuses Organ effects and lights FX FOCUS	partial	crates/nord-gui/src/modern_ui/bays/layer_controls.rs#layer_controls	Layer button does not change FX focus
+M18-09	18	Organ layers	Pressing a layer button focuses Organ effects and lights FX FOCUS	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#a_pressed_layer_button_moves_the_fx_focus	
 M18-10	18	Octave and zones	OCTAVE SHIFT transposes the selected layer in octaves	tested	crates/nord-gui/src/audio/edits/organ.rs#octave_targets_one_layer_and_clamps	
 M18-11	18	Octave and zones	With the whole keyboard assigned the range is one octave up or down	tested	crates/nord-core/src/engine/zone_octave.rs#the_limits_follow_the_zone_keys	UI readout may step to 2 regardless
 M18-12	18	Octave and zones	In a smaller zone the available shift values widen but always reach the organ range	tested	crates/nord-core/src/engine/zone_octave.rs#each_organ_layer_takes_the_limit_of_its_own_zone	
@@ -234,7 +234,7 @@ M18-16	18	Pedal and stick	PSTICK (Shift+B on) enables pitch stick per organ laye
 M18-17	18	Pedal and stick	Organ pitch stick bends 2 semitones up and down	tested	crates/nord-core/src/engine/pstick.rs#organ_and_piano_ignore_the_range_setting	
 M18-18	18	Model	ORGAN MODEL selector picks the model	tested	crates/nord-gui/src/modern_ui/bays/organ.rs#model_command_targets_the_focused_layer	
 M18-19	18	Model	Layers A and B can use different models	tested	crates/nord-gui/src/audio/edits/organ.rs#layer_model_changes_one_layer_only	
-M18-20	18	Master Level	Master Level knob sets the overall output volume	untested	crates/nord-gui/src/audio/apply.rs	Panel figure only. SetMasterVolume is applied; no test found that the output scales through this path (the bench callback test uses a fixed constant).
+M18-20	18	Master Level	Master Level knob sets the overall output volume	tested	crates/nord-gui/src/audio/callback.rs#the_master_level_command_scales_the_output	
 M19-01	19	Model	B3 manual with B3 Bass as split or with one layer played over MIDI	tested	crates/nord-core/src/engine/aux_kb.rs#aux_layer_ignores_keybed_and_follows_aux_channel	
 M19-02	19	Organ presets	Organ presets (with effects) browsed and loaded from the Preset Library Organ button	tested	crates/nord-gui/src/library/preset_load_tests.rs#an_organ_preset_loads_into_the_engine_and_the_panel	
 M19-03	19	Organ presets	User organ sounds can be stored to the Preset Library	partial	crates/nord-gui/src/panel/bay_program/preset_store.rs	App Save makes a whole-program user preset; no organ section preset store
@@ -300,7 +300,7 @@ M21-20	21	Swell	Swell pedal works for all organ models	tested	crates/nord-core/s
 M21-21	21	Swell	B3 and B3 Bass never reach silence; other models go to zero	tested	crates/nord-core/src/engine/pedals.rs#swell_floors_b3_but_silences_other_models	
 M22-01	22	Swell	One expression pedal on the Control Pedal jack can serve both Morph and Swell (Pedal menu)	tested	crates/nord-core/src/engine/tests_pedals.rs#swell_function_volume_and_wheel_morph_and_ctrl_swell	
 M22-02	22	Rotary	Rotary speaker settings (detailed in the effects chapter)	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#stop_mode_stays_on_while_the_speed_changes	Speed and stop controls; the speaker itself is in the effects chapter
-M23-01	23	Piano On/Level	Section ON button turns the Piano section on or off	untested	crates/nord-gui/src/modern_ui/bays/mod.rs	power button calls SetLayerActive for layers 2 and 3; section on restores layer A only; the only test checks that the bay renders
+M23-01	23	Piano On/Level	Section ON button turns the Piano section on or off	tested	crates/nord-gui/src/modern_ui/bays/piano_tests.rs#the_section_power_button_turns_the_piano_off_and_layer_a_back_on	section on restores layer A only
 M23-02	23	Piano On/Level	Per-layer faders set each Piano layer output level	tested	crates/nord-gui/src/audio/edits/piano.rs#level_targets_the_piano_layer_slots_and_clamps	
 M23-03	23	Piano On/Level	Piano level faders are morph destinations	partial	crates/nord-core/src/morph.rs	no morph assignment from the Modern UI (ProgramEdit::MorphDepth has no sender; morph pills only highlight and clear); plugin host params or a loaded program only; faders show no morph state
 M23-04	23	Piano On/Level	Holding ON about half a second solos the Piano (Organ and Synth off)	partial	crates/nord-gui/src/modern_ui/layer_ops.rs#solo_flags	separate S chip does the solo; no hold gesture on the power button
@@ -311,7 +311,7 @@ M23-08	23	Layer buttons and FX focus	A layer is turned off (hardware: hold its b
 M23-09	23	Layer buttons and FX focus	Pressing the other layer button moves focus to it	tested	crates/nord-gui/src/modern_ui/bays/layer_controls.rs#the_letter_selects_and_the_power_button_toggles	
 M23-10	23	Layer buttons and FX focus	Focused layer is marked by a blinking LED	partial	crates/nord-gui/src/modern_ui/bays/layer_controls.rs	steady highlight on the letter button, no blink
 M23-11	23	Layer buttons and FX focus	Pressing a layer button also moves FX focus to that layer	partial	crates/nord-gui/src/modern_ui/fx_focus.rs#piano_fx_press	layer letter does not touch effects focus; separate FX chip steps A/B
-M23-12	23	Layer buttons and FX focus	FX FOCUS indicator on the Piano section shows its effects are being edited	untested	crates/nord-gui/src/modern_ui/bays/piano.rs	FX chip lights when fx_focus is Piano
+M23-12	23	Layer buttons and FX focus	FX FOCUS indicator on the Piano section shows its effects are being edited	tested	crates/nord-gui/src/modern_ui/bays/piano_tests.rs#the_fx_chip_puts_the_effects_focus_on_the_piano	FX chip lights while the effects focus is the Piano
 M23-13	23	Octave shift and KB zone	Octave shift buttons transpose the selected layer in 12-semitone steps	tested	crates/nord-gui/src/audio/edits/piano.rs#per_layer_edits_touch_only_their_layer	
 M23-14	23	Octave shift and KB zone	On the full keyboard the shift is limited to one octave either way	tested	crates/nord-core/src/engine/zone_octave.rs#the_limits_follow_the_zone_keys	engine limit on by default; Modern UI readout still goes to +/-2
 M23-15	23	Octave shift and KB zone	In a smaller zone the allowed shift range widens to still reach the whole piano	tested	crates/nord-core/src/engine/zone_octave.rs#a_piano_note_above_the_split_sounds_one_octave_down_from_the_stored_two	UI readout clamps at +/-2
@@ -327,8 +327,8 @@ M23-24	23	Piano sounds	Factory pianos sampled at many velocity levels	tested	cra
 M23-25	23	SUSTPED scope	SUSTPED acts on the whole Piano or Synth section, whereas Organ sets it per layer	tested	crates/nord-gui/src/audio/edits/synth/mod.rs#sustped_and_pstick_cover_the_three_synth_layers_only	Piano side: audio/edits/piano.rs test sustped_and_pstick_set_both_piano_layers_only. Also p.28.
 M24-01	24	Piano sounds	Downloaded pianos are placed in their own type automatically	tested	crates/nord-gui/src/library/piano_catalog.rs#header_wins_over_the_folder_and_unreadable_files_fall_back	
 M24-02	24	Piano sounds	Program referencing an absent piano shows a Piano not found message	tested	crates/nord-gui/src/library/poll.rs#test_running_decode_shows_please_wait_and_notices_show_not_found	
-M24-03	24	Piano sounds	Type LED flashes when the referenced piano is absent	missing		no flashing type indicator
-M24-04	24	Piano sounds	User can pick another model to replace a missing piano	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs	any loaded piano can be picked in the browser
+M24-03	24	Piano sounds	Type LED flashes when the referenced piano is absent	tested	crates/nord-gui/src/modern_ui/bays/piano_tests.rs#the_type_chip_of_a_missing_piano_flashes	flash rate ASSUMED
+M24-04	24	Piano sounds	User can pick another model to replace a missing piano	tested	crates/nord-gui/src/library/piano_missing.rs#picking_another_model_replaces_the_missing_piano	any loaded piano can be picked in the browser; the pick stops the flash
 M24-05	24	Piano size	Sizes Sml, Med, Lrg, XL are recognised per model	tested	crates/nord-core/src/piano/label.rs#header_names_split_into_model_and_size	
 M24-06	24	Piano size	All sizes have detailed velocity mapping	tested	crates/nord-core/src/piano.rs#test_npno_sound_from_bytes_loads_stereo_velocity_layers_and_renders	property of the sample files
 M24-07	24	Piano size	Med adds pedal-down string resonance samples for the middle range	partial	crates/nord-core/src/piano/pedal_voices.rs	file strokes are played under the pedal; no test of per-size range; needs the user bank
@@ -337,19 +337,19 @@ M24-09	24	Piano size	Sml has no pedal-down string resonance at all	partial	crate
 M24-10	24	Piano size	XL maps every key to its own original sample	tested	crates/nord-core/src/piano.rs#test_npno_multisample_stroke_playback_and_pitch_transposition	zone map comes from the file
 M24-11	24	Piano presets	PIANO preset button browses and loads complete piano presets with effects	tested	crates/nord-gui/src/modern_ui/overlays/browser.rs#piano_scope_shows_only_piano_items_and_piano_categories	library section presets from the loaded backup
 M24-12	24	Piano presets	User piano sounds can be stored to the Preset Library and recalled from any program	partial	crates/nord-gui/src/modern_ui/program_store.rs	Modern UI saves whole programs only; no Piano section preset store (classic panel code only)
-M24-13	24	About the Clavinet	Clavinet pick-up selections of the original are available	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs	selected as separate library models
+M24-13	24	About the Clavinet	Clavinet pick-up selections of the original are available	tested	crates/nord-gui/src/modern_ui/overlays/browser.rs#each_clavinet_pickup_model_is_its_own_list_item	selected as separate library models
 M24-14	24	About the Clavinet	Clav model A is the neck pick-up only	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs	content of the vendor sample
 M24-15	24	About the Clavinet	Clav model B is the bridge pick-up only	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs	content of the vendor sample
 M24-16	24	About the Clavinet	Clav model C is both pick-ups in phase	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs	content of the vendor sample
 M24-17	24	About the Clavinet	Clav model D is both pick-ups out of phase	untested	crates/nord-gui/src/modern_ui/overlays/browser.rs	content of the vendor sample
 M24-18	24	Piano select	TYPE button selects the type of piano sound	partial	crates/nord-gui/src/modern_ui/bays/piano.rs	category chips only set the engine type (timbre set); they do not switch to a model of that type
-M24-19	24	Piano select	Types: Grand, Upright, Electric, Clav/Harpsichord, Digital (and layered), Misc	partial	crates/nord-gui/src/modern_ui/bays/piano.rs	all six present but the Misc chip is labelled Layer
+M24-19	24	Piano select	Types: Grand, Upright, Electric, Clav/Harpsichord, Digital (and layered), Misc	tested	crates/nord-gui/src/modern_ui/bays/piano_tests.rs#the_sixth_type_is_labelled_misc	
 M24-20	24	Piano select	PIANO SELECT dial chooses a model within the current type	partial	crates/nord-gui/src/modern_ui/overlays/browser.rs#piano_scope_shows_only_piano_items_and_piano_categories	browser list with category filter; no dial or stepper in the bay
 M24-21	24	Piano select	Type LEDs follow the type of the selected model	partial	crates/nord-gui/src/library/piano_bridge.rs#types_are_published_and_the_led_follows_the_loaded_model	B-layer chip after a browser pick not covered by a test
-M24-22	24	Piano select	Model name is shown in the display (program area depending on Prog View)	untested	crates/nord-gui/src/modern_ui/bays/piano.rs	always in the Piano strip header; no Prog View dependence
-M24-23	24	Piano size	A size letter is shown after the piano model name in the list and Program display (figures p.24-25)	partial	crates/nord-core/src/piano/label.rs#row_text	PianoLabel::row_text is unit tested but nothing calls it; size appears only where an archive file name carries it.
+M24-22	24	Piano select	Model name is shown in the display (program area depending on Prog View)	partial	crates/nord-gui/src/modern_ui/bays/piano_tests.rs#the_header_names_the_model_with_its_size_letter	always in the Piano strip header; no Prog View dependence
+M24-23	24	Piano size	A size letter is shown after the piano model name in the list and Program display (figures p.24-25)	tested	crates/nord-gui/src/modern_ui/bays/piano_tests.rs#the_header_names_the_model_with_its_size_letter	strip header and inspector; browser list titles are the library file names, which carry the size
 M25-01	25	List view and info	Shift + dial opens a LIST view of piano sounds	partial	crates/nord-gui/src/modern_ui/overlays/browser.rs	preset browser list instead
-M25-02	25	List view and info	List header shows type name, number of models of the type and index of the current one	missing		browser has no n/total header
+M25-02	25	List view and info	List header shows type name, number of models of the type and index of the current one	tested	crates/nord-gui/src/modern_ui/overlays/piano_list.rs#the_header_counts_the_type_and_places_the_current_model	heading of the browser list in the Piano scope
 M25-03	25	List view and info	List marks the current model with preceding and following ones	partial	crates/nord-gui/src/modern_ui/overlays/browser.rs	selected row highlighted; opens without centring on the current model (ASSUMED from code)
 M25-04	25	List view and info	INFO shows version number and exact size of the current model	partial	crates/nord-gui/src/modern_ui/overlays/browser.rs	no INFO view; size and version only as part of file names in the list
 M25-05	25	KB Touch	Three touch settings Heavy, Medium, Light change the velocity response	tested	crates/nord-core/src/piano.rs#test_velocity_touch_ordering	Medium chip is labelled Normal
@@ -374,11 +374,11 @@ M25-23	25	Pedal Noise	Pedal noise follows the force of the pedal movement	tested
 M25-24	25	Pedal Noise	Pedal noise level set in the Sound menu	tested	crates/nord-core/src/engine/settings.rs#pedal_noise_level_scales_the_pedal_noise	
 M25-25	25	Pedal Noise	Pedal Noise disabled for incompatible pianos	partial	crates/nord-core/src/piano/pedal_noise/mod.rs	plays for every piano type
 M26-01	26	Triple pedals	Compatible with Nord TP-1 (sustain jack) and TP-2 (own jack)	hardware		engine models both units (engine/pedal_assign.rs)
-M26-02	26	Triple pedals	Triple pedal options are set in the Pedal menu	untested	crates/nord-gui/src/modern_ui/overlays/settings.rs	Settings > Pedal
+M26-02	26	Triple pedals	Triple pedal options are set in the Pedal menu	tested	crates/nord-gui/src/modern_ui/overlays/settings.rs#the_pedal_page_holds_the_triple_pedal_options	Settings > Pedal
 M26-03	26	Triple pedals	TP-2 on its own jack needs no settings	tested	crates/nord-core/src/engine/pedal_assign.rs#una_corda_and_sostenuto_reach_the_pianos	
 M26-04	26	Triple pedals	Pedals on the sustain jack need the Sustain Pedal Type set to the model	tested	crates/nord-core/src/engine/pedal_assign.rs#sustain_type_conditions_the_jack_value	
 M26-05	26	Triple pedals	With TP-1 and TP-2 both attached, TP-1 left and middle pedals are dead	tested	crates/nord-core/src/engine/pedal_assign.rs#tp1_is_sustain_only_when_not_selected_or_when_a_tp2_is_attached	
-M26-06	26	Triple pedals	Pedal menu shows a Sustain Only text for the TP-1 in that case	missing		Settings shows no such label
+M26-06	26	Triple pedals	Pedal menu shows a Sustain Only text for the TP-1 in that case	tested	crates/nord-gui/src/modern_ui/overlays/pedal_meter.rs#only_the_dead_tp1_rows_read_sustain_only	a TP-2 is attached through the plugin parameter Triple Pedal 2 Attached; the standalone app has no TP-2 input
 M26-07	26	Sustain and half pedaling	Right pedal is always sustain	tested	crates/nord-core/src/piano.rs#test_piano_string_resonance_and_sustain_pedal	
 M26-08	26	Sustain and half pedaling	Half pedaling leaves dampers half raised for a partly damped sound	tested	crates/nord-core/src/engine/tests_pedals.rs#half_pedal_band_slows_piano_release	firmware half-pedal damping law is opt-in only (--firmware-piano-half-pedal)
 M26-09	26	Sostenuto	Middle pedal is Sostenuto by default	tested	crates/nord-core/src/engine/pedal_assign.rs#defaults_are_una_corda_and_sostenuto_and_leave_cc_behaviour_alone	
@@ -393,16 +393,16 @@ M26-17	26	Timbre	Acoustic Mid: lows and highs de-emphasized, prominent midrange	
 M26-18	26	Timbre	Acoustic Bright: emphasizes highs	tested	crates/nord-core/src/piano/category.rs#electric_tailors_soft_mid_bright_and_other_types_keep_the_acoustic_set	test checks type separation, not the response
 M26-19	26	Timbre	Electric pianos get their own tailored Timbre settings	tested	crates/nord-core/src/piano/category.rs#electric_tailors_soft_mid_bright_and_other_types_keep_the_acoustic_set	
 M26-20	26	Timbre	Electric Soft: less treble and bell, still focused	tested	crates/nord-core/src/piano/category.rs#electric_soft_cuts_the_treble_more_than_bright_and_stays_finite	gains ASSUMED
-M26-21	26	Timbre	Electric Mid: upper-mid presence boost	untested	crates/nord-core/src/piano.rs#process_timbre	no response test
-M26-22	26	Timbre	Electric Bright: upper-mid plus treble boost	untested	crates/nord-core/src/piano.rs#process_timbre	no response test
-M26-23	26	Timbre	Electric Dyno 1: strong bell from a modelled preamp/EQ	untested	crates/nord-core/src/piano.rs#process_timbre	no response test; ASSUMED contour
-M26-24	26	Timbre	Electric Dyno 2: bell plus bass boost, mid scooped	untested	crates/nord-core/src/piano.rs#process_timbre	no response test; ASSUMED contour
-M26-25	26	Timbre	Dyno settings belong to electric pianos only	partial	crates/nord-gui/src/modern_ui/bays/piano.rs	Dyno 1/2 chips offered and applied on every type
+M26-21	26	Timbre	Electric Mid: upper-mid presence boost	tested	crates/nord-core/src/piano/category.rs#electric_mid_boosts_the_upper_mids	gains ASSUMED
+M26-22	26	Timbre	Electric Bright: upper-mid plus treble boost	tested	crates/nord-core/src/piano/category.rs#electric_bright_boosts_the_upper_mids_and_the_treble	gains ASSUMED
+M26-23	26	Timbre	Electric Dyno 1: strong bell from a modelled preamp/EQ	tested	crates/nord-core/src/piano/category.rs#electric_dyno_1_lifts_the_bell_range	ASSUMED contour
+M26-24	26	Timbre	Electric Dyno 2: bell plus bass boost, mid scooped	tested	crates/nord-core/src/piano/category.rs#electric_dyno_2_lifts_bass_and_bell_around_a_scooped_middle	ASSUMED contour
+M26-25	26	Timbre	Dyno settings belong to electric pianos only	tested	crates/nord-gui/src/modern_ui/bays/piano_tests.rs#dyno_timbres_are_offered_for_electric_pianos_only	Dyno chips dimmed on other types; a stored value still applies
 M26-26	26	Timbre	Clav Timbre models the four onboard EQ rocker switches	partial	crates/nord-core/src/piano/timbre_filter/mod.rs#each_rocker_shapes_the_spectrum_as_named	opt-in only (--firmware-piano-timbre, needs OS file); default uses the acoustic contour; three rocker chips; disabled in the plugin
 M26-27	26	Timbre	Seven Clav EQ combinations of Soft, Treble, Brilliant	partial	crates/nord-core/src/piano/timbre_filter/mod.rs#every_keq_value_is_the_sum_of_its_rockers	default engine collapses them (6 and 7 to Bright); opt-in only for the real filters
 M26-28	26	Unison	Unison adds transposed voices from neighbouring keys for a stereo effect	partial	crates/nord-core/src/piano/unison.rs#unison_adds_the_next_root_detuned_down_and_mirrored	opt-in only (--piano-unison-fw); default detunes the same key
 M26-29	26	Unison	Unison widens mono sources and adds chorus-like shimmer to acoustics	tested	crates/nord-core/src/piano.rs#test_sostenuto_soft_pedal_noise_unison_and_dyn_comp	
-M26-30	26	Unison	Three Unison levels 1-3 from subtle to more detuned, plus off	untested	crates/nord-core/src/piano.rs	only level 3 is asserted; default cents ASSUMED; only level 3 is tested
+M26-30	26	Unison	Three Unison levels 1-3 from subtle to more detuned, plus off	tested	crates/nord-core/src/piano/unison.rs#each_unison_level_detunes_more_than_the_one_below_and_off_is_centred	default cents ASSUMED
 M27-01	27	Synth overview	Three layers offering analog waveforms, digital waves, FM and samples	tested	crates/nord-gui/src/modern_ui/synth_view.rs#a_view_round_trips_through_the_panel_and_modern_state	
 M27-02	27	Synth overview	Unison and Multi/Super waves use many oscillators without losing polyphony	tested	crates/nord-core/src/synth/p_unison.rs#unison_zero_is_one_oscillator_and_two_or_more_add_the_second	voice pool is shared; extra oscillators are inside the voice
 M27-03	27	Synth overview	Synth display and three dials browse waves/samples and edit envelope, filter and other settings	partial	crates/nord-gui/src/modern_ui/bays/synth/mod.rs	replaced by sub-tabs, knobs and the browser; many settings have no widget

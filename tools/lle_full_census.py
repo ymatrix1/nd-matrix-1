@@ -24,6 +24,9 @@ Oracle configuration per program (`oracle_config`, always with `ORACLE_ENV` for 
 - a piano-only "To Rotary" program: the assumed routing with the piano chip read at its layer bus
   (`--smp-bus-tap`, a unity stand-in), chips SMP, FX and PNO with the Leslie, because the firmware
   routing has no rotary bus (`lle_to_rotary.py`; `NS4_LLE_TO_ROTARY=0` opts out).
+- every run that binds a piano: `--live-return`, so the ARM reads the SMP voice meters from the
+  running DSP and the piano key-up follows them (`NS4_LLE_LIVE_RETURN=0` opts out,
+  `docs/research/lle-live-return-piano-keyup.md`).
 - `--piano-bus-tap` (opt-in, the configuration before the post stage): piano-only programs are read
   at the layer bus, and a mixed program carries no piano, so it is compared with the native render
   without its piano (`*-np.wav`).
@@ -111,12 +114,24 @@ def mark_piano_bus_tap(work: Path) -> None:
     (work / "index.jsonl").write_text(text)
 
 
+#: Opt-out of `--live-return` on the piano runs (on when unset).
+LIVE_RETURN_ENV = "NS4_LLE_LIVE_RETURN"
+
+
+def live_return_options() -> list[str]:
+    """`--live-return` unless `LIVE_RETURN_ENV` opts out. Without it the ARM's read of the SMP
+    voice meters at note-off is answered 0 and the key-up plays at the loudest level."""
+    on = lle_switches.switched_on(os.environ.get(LIVE_RETURN_ENV) or "1")
+    return ["--live-return"] if on else []
+
+
 def piano_options(row: dict) -> list[str]:
     piano = row.get("piano")
     if not piano:
         return []
     args = ["--library", piano, "--library-layer", row["piano_layer"]]
-    return [*args, "--library-bind-after", str(PIANO_BIND_TICK), "--npno", piano]
+    args += ["--library-bind-after", str(PIANO_BIND_TICK), "--npno", piano]
+    return [*args, *live_return_options()]
 
 
 def native_variant(row: dict, variant: str) -> str:
@@ -278,6 +293,7 @@ ORACLE_SWITCHES = {
     "NS4_LLE_PRU_DELAY": "1",
     "NS4_LLE_IIR_ACCEL": "1",
     "NS4_LLE_OUTPUT_AA": "",
+    LIVE_RETURN_ENV: "1",
 }
 
 

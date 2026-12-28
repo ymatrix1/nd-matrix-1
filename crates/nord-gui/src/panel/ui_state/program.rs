@@ -33,6 +33,9 @@ pub struct ProgramUi {
     pub preset_name: bool,
     /// SOLO state (monitor mode, not stored; no engine effect yet).
     pub solo: bool,
+    /// Layer SOLO of the Modern UI (manual p.15), and the monitor the engine was last told.
+    pub layer_solo: bool,
+    pub layer_solo_sent: Option<nord_core::morph::LayerId>,
     pub list_mode: ListMode,
     /// Cursor into the ordered program catalog.
     pub list_cursor: usize,
@@ -140,6 +143,8 @@ impl Default for ProgramUi {
             view: ProgView::Name,
             preset_name: false,
             solo: false,
+            layer_solo: false,
+            layer_solo_sent: None,
             list_mode: ListMode::Num,
             list_cursor: 0,
             list_load_due: None,

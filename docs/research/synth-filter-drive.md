@@ -31,7 +31,7 @@ The table above is Ladder24. LP12, LP24, HighPass and BandPass share the other s
 | 2 | 1.8 | 0.6 | 1 | `0xB02E8` | 1.69 |
 | 3 | 3.0 | 0.4 | 1 | `0xB02E8` | 1.88 |
 
-The table at `DM(0xB02E8)` (index `floor(512 x)`, 1025 words, slope 1.568 at zero) is strongly asymmetric: the positive side stops near 0.31, the negative side reaches -1. Its fit is `a tanh(b1 u + .. + b5 u^5)` per side, max error 0.0053 of full scale (measured once over the 1025 probed words; the unit test checks 8 of them).
+The table at `DM(0xB02E8)` (index `floor(512 x)`, 1025 words, slope 1.568 at zero) is strongly asymmetric: the positive side stops near 0.31, the negative side reaches -1. Its fit is `a tanh(b1 u + .. + b5 u^5)` per side, max error 0.0052 of full scale. Since 2026-12-28 a test compares both fits with every word of the tables in the image (`the_fitted_curves_stay_close_to_every_word_of_the_image_tables`; other types 0.00522, Ladder24 0.00246; OS v1.66 update file).
 
 The Ladder24 curve fit is `a tanh(b1 u + b2 u^2 + b3 u^3)` per side, max error 0.0025 of full scale (`synth/fw_voice_drive.rs`). The table is not copied (D128).
 

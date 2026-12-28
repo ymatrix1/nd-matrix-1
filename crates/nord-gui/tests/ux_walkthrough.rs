@@ -225,6 +225,7 @@ const QUIET: &[&str] = &[
     // Already at the value the button goes to (no device, 100 % scale, first preset).
     "settings Audio: Reset",
     "settings System: Reset",
+    "settings Appearance: Current",
     "synth arp: -",
 ];
 

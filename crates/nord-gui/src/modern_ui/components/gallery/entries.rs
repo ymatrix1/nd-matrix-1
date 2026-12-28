@@ -2,7 +2,7 @@
 
 use super::more::{containers, icons};
 use crate::modern_ui::components::*;
-use crate::modern_ui::theme::{ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH};
+use crate::modern_ui::theme::{accent_organ, accent_piano, accent_synth};
 use egui::Ui;
 
 pub(super) type Draw = Box<dyn Fn(&mut Ui)>;
@@ -22,7 +22,7 @@ pub(super) fn entry(component: &'static str, states: Vec<(&'static str, Draw)>) 
 
 fn power(on: bool) -> impl Fn(&mut Ui) {
     move |ui| {
-        let accent = ACCENT_ORGAN;
+        let accent = accent_organ();
         PowerButton {
             on,
             accent,
@@ -34,7 +34,7 @@ fn power(on: bool) -> impl Fn(&mut Ui) {
 
 fn layer_power(on: bool) -> impl Fn(&mut Ui) {
     move |ui| {
-        let accent = ACCENT_ORGAN;
+        let accent = accent_organ();
         LayerPower {
             on,
             accent,
@@ -54,7 +54,7 @@ fn knob(label: &'static str, value: f32, morph_highlight: bool) -> impl Fn(&mut 
             default: 0.5,
             unit: "%",
             shown: None,
-            accent: ACCENT_SYNTH,
+            accent: accent_synth(),
             diameter: 30.0,
             morph_highlight,
             id: None,
@@ -65,7 +65,7 @@ fn knob(label: &'static str, value: f32, morph_highlight: bool) -> impl Fn(&mut 
 
 fn fader(value: f32) -> impl Fn(&mut Ui) {
     move |ui| {
-        let (accent, height) = (ACCENT_PIANO, 90.0);
+        let (accent, height) = (accent_piano(), 90.0);
         Fader {
             value,
             accent,
@@ -95,7 +95,7 @@ fn chip(active: bool) -> impl Fn(&mut Ui) {
         Chip {
             label: "B3",
             active,
-            accent: ACCENT_ORGAN,
+            accent: accent_organ(),
             id: None,
         }
         .show(ui);
@@ -107,7 +107,7 @@ fn layer(active: bool) -> impl Fn(&mut Ui) {
         LayerButton {
             label: "A",
             active,
-            accent: ACCENT_ORGAN,
+            accent: accent_organ(),
             id: None,
         }
         .show(ui);
@@ -131,7 +131,7 @@ fn zones(lit: [bool; 4]) -> impl Fn(&mut Ui) {
     move |ui| {
         ZoneButtons {
             lit,
-            accent: ACCENT_PIANO,
+            accent: accent_piano(),
             split_on: true,
             id: None,
         }
@@ -141,7 +141,7 @@ fn zones(lit: [bool; 4]) -> impl Fn(&mut Ui) {
 
 fn flags(on: [bool; 3]) -> impl Fn(&mut Ui) {
     move |ui| {
-        let accent = ACCENT_PIANO;
+        let accent = accent_piano();
         PedalFlags {
             on,
             accent,
@@ -176,14 +176,14 @@ pub(super) fn entries() -> Vec<Entry> {
                 state("off", |ui| {
                     LedDot {
                         on: false,
-                        accent: ACCENT_PIANO,
+                        accent: accent_piano(),
                     }
                     .show(ui)
                 }),
                 state("on", |ui| {
                     LedDot {
                         on: true,
-                        accent: ACCENT_PIANO,
+                        accent: accent_piano(),
                     }
                     .show(ui)
                 }),
@@ -195,7 +195,7 @@ pub(super) fn entries() -> Vec<Entry> {
                 state("brand", |ui| BrandBadge { size: 26.0 }.show(ui)),
                 state("note", |ui| {
                     NoteBadge {
-                        accent: ACCENT_PIANO,
+                        accent: accent_piano(),
                     }
                     .show(ui)
                 }),
@@ -233,7 +233,7 @@ pub(super) fn entries() -> Vec<Entry> {
                     value: 1,
                     options: &[("Off", 0), ("Chorus", 1)],
                     width: 96.0,
-                    accent: ACCENT_PIANO,
+                    accent: accent_piano(),
                     id: None,
                 }
                 .show(ui);
@@ -283,7 +283,7 @@ pub(super) fn entries() -> Vec<Entry> {
             vec![state("rest", |ui| {
                 SoundField {
                     label: "B3 Classic",
-                    accent: ACCENT_ORGAN,
+                    accent: accent_organ(),
                     width: 180.0,
                     id: None,
                 }

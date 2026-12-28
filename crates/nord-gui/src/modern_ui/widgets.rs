@@ -243,7 +243,7 @@ fn write_back<T>(value: &mut T, event: Option<T>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modern_ui::theme::{ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH};
+    use crate::modern_ui::theme::{accent_organ, accent_piano, accent_synth};
 
     #[test]
     fn widgets_render_cleanly_in_headless_egui() {
@@ -255,8 +255,8 @@ mod tests {
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
                 m1_badge(ui, 24.0);
-                power_button(ui, &mut on, ACCENT_ORGAN);
-                chip_button(ui, "B3", true, ACCENT_ORGAN);
+                power_button(ui, &mut on, accent_organ());
+                chip_button(ui, "B3", true, accent_organ());
                 arc_knob(
                     ui,
                     "Cutoff",
@@ -265,11 +265,11 @@ mod tests {
                     1.0,
                     0.5,
                     "%",
-                    ACCENT_SYNTH,
+                    accent_synth(),
                     30.0,
                     true,
                 );
-                vertical_fader(ui, &mut fader, ACCENT_PIANO, 70.0);
+                vertical_fader(ui, &mut fader, accent_piano(), 70.0);
                 drawbar_slider(ui, &mut db, "8'", true, 70.0, 3);
                 synth_scope(ui, 0.6, 0.25, 0.5, "ANALOG");
             });

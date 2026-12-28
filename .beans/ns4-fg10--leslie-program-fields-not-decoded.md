@@ -1,11 +1,11 @@
 ---
 # ns4-fg10
 title: 'Organ: Leslie mic distance, stop preset, angles and stop mode are not decoded'
-status: todo
+status: in-progress
 type: task
 priority: low
 created_at: 2026-12-27T04:00:00Z
-updated_at: 2026-12-27T04:00:00Z
+updated_at: 2026-12-28T14:00:00Z
 ---
 
 ## Context
@@ -22,4 +22,4 @@ The rotary starts as the program stores it.
 Rotary DSP fidelity.
 
 ## Summary of Changes
-None yet.
+Decoded `rotary_rotor_angle` (`99..105`, 7b), `rotary_horn_angle` (`106..112`, 7b), `rotary_stop_preset` (`115..118`, 4b), `rotary_mic_distance` (`119`, 1b), and `rotary_stop_mode` (`122`, 1b) in `OrganPresetDecoded` with lossless `pack`/`unpack` round-tripping and synthetic unit tests, tagged `ASSUMED` from `docs/research/arm-edit-params.csv` rows 216, 217, 219, 220, and 223. Not yet passed to the default engine sound or verified against the firmware image because `.reference/` and `target/fw_unpacked/` are absent in this worktree.

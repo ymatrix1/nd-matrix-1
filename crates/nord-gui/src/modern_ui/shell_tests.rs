@@ -194,7 +194,7 @@ fn no_morph_pill_shows_a_level_at_rest() {
     let app = App::new(1600.0, 950.0);
     let bars = app.shapes.iter().filter(|s| {
         matches!(s, egui::Shape::Rect(r)
-            if r.fill == super::theme::ACCENT_MORPH && r.rect.height() == 3.0)
+            if r.fill == super::theme::accent_morph() && r.rect.height() == 3.0)
     });
     assert_eq!(bars.count(), 0);
 }

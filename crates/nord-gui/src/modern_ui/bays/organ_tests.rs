@@ -5,7 +5,7 @@ use crate::audio::{apply_audio_command, standalone_engine, AudioCommand, AudioHa
 use crate::midi_learn::targets::{resolve, TARGETS};
 use crate::modern_ui::ladders::LEVEL_LEDS;
 use crate::modern_ui::state::ModernUiState;
-use crate::modern_ui::theme::{ACCENT_ORGAN, ACCENT_PIANO};
+use crate::modern_ui::theme::{accent_organ, accent_piano};
 use crate::panel::Stage4PanelState;
 use egui::{Event, Modifiers, Pos2, Rect, Shape, Vec2};
 use nord_core::engine::Stage4Engine;
@@ -113,7 +113,7 @@ impl Bay {
             .iter()
             .filter_map(|s| match s {
                 Shape::Rect(r) if (r.rect.width() - width).abs() < 0.01 => {
-                    Some(r.fill == ACCENT_ORGAN)
+                    Some(r.fill == accent_organ())
                 }
                 _ => None,
             })
@@ -135,7 +135,7 @@ impl Bay {
             .iter()
             .filter(|s| {
                 matches!(s, Shape::Circle(c)
-                    if (c.radius - 2.8).abs() < 0.01 && c.fill == ACCENT_PIANO)
+                    if (c.radius - 2.8).abs() < 0.01 && c.fill == accent_piano())
             })
             .count()
     }

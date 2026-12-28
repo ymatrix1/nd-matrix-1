@@ -8,6 +8,8 @@
 
 Every engine the plugin builds (`new_plugin_engine`: first, rebuilt on a sample rate change or reset, and the spare) takes `FirmwareOptions::from_args` with no flags, the set the standalone app and the CLI apply at start: `FirmwareOptions::default()` plus, when `NS4_WAVE_TABLES` names a readable OS update file, the switches that are on only with that file. Not covered: a file known only from the saved settings, which the standalone exports to `NS4_WAVE_TABLES` and the plugin does not. A raw `Stage4Engine` is not that set: it lacks firmware routing (D73), and the synth ladder envelope law, ladder rate and oscillator-before-filter switches. Without it a DAW played a program whose section is on with no stored layer without that section's layer A until a firmware switch was moved. Tests: `firmware_defaults_tests.rs`.
 
+The firmware path field (Settings > Library & Firmware, Setup) holds what the user typed, saved in `modern_ui.json`. While it is empty, its hint is the file in effect (the shared firmware setting or `NS4_WAVE_TABLES`), so a loaded firmware never has a blank path. The hint is never saved (`overlays::firmware_hint`, issue #1779).
+
 ## Format wrappers and licensing (`ns4-pvb3`)
 
 | Item | Value | Status |

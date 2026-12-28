@@ -5,10 +5,10 @@ use crate::file_picker;
 use crate::library::{BackupLibraryState, Opened};
 use crate::modern_ui::overlays::{apply_firmware_path, apply_merge_bank_path};
 use crate::modern_ui::state::ModernUiState;
-use crate::modern_ui::theme::{dim_accent, ACCENT_PIANO};
+use crate::modern_ui::theme::{accent_piano, dim_accent};
 use crate::os_update_panel::OsUpdatePanel;
 use crate::panel::Stage4PanelState;
-use egui::{Align2, Color32, CornerRadius, FontId, Order, Stroke, Vec2};
+use egui::{Align2, Color32, FontId, Order, Stroke, Vec2};
 use std::path::Path;
 
 /// Handles files dropped onto the window (`.ns4b`/bundles, the single files of
@@ -121,9 +121,9 @@ fn paint_drop_hint(ctx: &egui::Context) {
             let box_rect = screen.shrink2(Vec2::splat(24.0));
             p.rect(
                 box_rect,
-                CornerRadius::same(12),
-                dim_accent(ACCENT_PIANO, 24),
-                Stroke::new(2.0_f32, ACCENT_PIANO),
+                crate::modern_ui::theme::corner(12),
+                dim_accent(accent_piano(), 24),
+                Stroke::new(2.0_f32, accent_piano()),
                 egui::StrokeKind::Inside,
             );
             p.text(

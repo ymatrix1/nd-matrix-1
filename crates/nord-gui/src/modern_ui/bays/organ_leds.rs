@@ -4,7 +4,7 @@
 use crate::audio::AudioHandle;
 use crate::modern_ui::ladders::{aux_led, level_ladder, Lane};
 use crate::modern_ui::state::ModernUiState;
-use crate::modern_ui::theme::ACCENT_ORGAN;
+use crate::modern_ui::theme::accent_organ;
 use egui::{Rect, Ui, Vec2};
 
 /// The fader of a layer strip.
@@ -22,7 +22,7 @@ pub(super) fn layer_leds(
     let fader = Rect::from_min_size(top_left, FADER);
     let t = audio.telemetry().latest();
     let lit = t.ladder_level(layer, level, active);
-    level_ladder(ui, fader, lit, ACCENT_ORGAN, Lane::WIDE);
+    level_ladder(ui, fader, lit, accent_organ(), Lane::WIDE);
     // The engine knows the flag once it publishes; before that the strip's own value counts.
     let aux = t.get().map_or(modern.kb.aux_of(layer), |_| t.aux(layer));
     aux_led(ui, fader, if layer == 0 { "A" } else { "B" }, aux);
