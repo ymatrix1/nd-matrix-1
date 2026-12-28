@@ -122,6 +122,63 @@ fn a_single_layer_load_goes_to_the_chosen_layer() {
 }
 
 #[test]
+fn a_midi_preset_leaves_an_off_section_off_and_is_not_sent_back() {
+    let (mut lib, _) = open(true);
+    let (audio, rx) = AudioHandle::new();
+    let mut panel = Stage4PanelState::default();
+    panel.program_ui.preset_pc = true;
+    (panel.organ_a_active, panel.organ_b_active) = (false, false);
+    panel.program_ui.midi_preset = Some((PresetSection::Organ, ORGAN.to_string()));
+    lib.load_preset_entry(PresetSection::Organ, ORGAN, None, &mut panel, &audio);
+    assert!(!panel.organ_a_active && !panel.organ_b_active);
+    assert_eq!(panel.organ_model, OrganModel::Vox, "the preset is selected");
+    let cmds = sent(&rx);
+    assert_eq!(cmds.len(), 1, "no Program Change back: {cmds:?}");
+    let mut e = Stage4Engine::new(48_000.0);
+    let mut vol = 1.0;
+    for c in cmds {
+        apply_audio_command(c, &mut e, &mut vol);
+    }
+    assert_eq!(e.scene.scene_1_mask & 0b11, 0);
+    assert_eq!(e.organ_a.model, OrganModel::Vox);
+}
+
+#[test]
+fn a_failed_midi_load_leaves_no_mark_behind() {
+    let (mut lib, _) = open(true);
+    let (audio, _rx) = AudioHandle::new();
+    let mut panel = Stage4PanelState::default();
+    panel.program_ui.midi_preset = Some((PresetSection::Organ, "gone.ns4o".to_string()));
+    lib.load_preset_entry(PresetSection::Organ, "gone.ns4o", None, &mut panel, &audio);
+    assert!(lib.error_message.is_some());
+    assert_eq!(panel.program_ui.midi_preset, None);
+}
+
+#[test]
+fn a_preset_picked_here_is_announced_with_the_opt_in() {
+    let (mut lib, _) = open(true);
+    let (audio, rx) = AudioHandle::new();
+    let mut panel = Stage4PanelState::default();
+    panel
+        .program_ui
+        .library
+        .presets
+        .set_factory(PresetSection::Organ, &[(5, ORGAN.to_string())]);
+    lib.load_preset_entry(PresetSection::Organ, ORGAN, None, &mut panel, &audio);
+    assert_eq!(sent(&rx).len(), 1, "off by default");
+    panel.program_ui.preset_pc = true;
+    lib.load_preset_entry(PresetSection::Organ, ORGAN, None, &mut panel, &audio);
+    assert!(matches!(
+        sent(&rx).last(),
+        Some(AudioCommand::SendProgramChange {
+            bank_msb: 4,
+            bank_lsb: 0,
+            program: 5
+        })
+    ));
+}
+
+#[test]
 fn errors_are_reported_not_dropped() {
     let (mut lib, _) = open(true);
     let (audio, rx) = AudioHandle::new();

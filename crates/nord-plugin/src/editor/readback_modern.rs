@@ -292,7 +292,7 @@ fn sync_synth_filter(
     ];
     for (stage, name) in times.into_iter().enumerate() {
         if let Some(sec) = shown(name) {
-            f.env_knobs[stage] = SynthFilter::knob_for_secs(stage, sec);
+            f.follow_secs(stage, sec);
         }
     }
 }

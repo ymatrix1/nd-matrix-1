@@ -71,9 +71,21 @@ impl Default for SynthFilter {
 }
 
 impl SynthFilter {
-    /// The knob of `stage` (0 attack, 1 decay, 2 release) nearest to `secs`, for a host readback.
+    /// The knob of `stage` (0 attack, 1 decay, 2 release) nearest to `secs`.
     pub fn knob_for_secs(stage: usize, secs: f32) -> u8 {
         knob_for(stage.min(2), secs * 1000.0)
+    }
+
+    /// Moves the knob of `stage` (0 attack, 1 decay, 2 release) to the step nearest `secs`, for a
+    /// host readback. The tables repeat some times, so a knob that already shows that time stays:
+    /// going back to the first step of the pair would stop a slow drag there.
+    pub fn follow_secs(&mut self, stage: usize, secs: f32) {
+        let stage = stage.min(2);
+        let nearest = Self::knob_for_secs(stage, secs);
+        let knob = &mut self.env_knobs[stage];
+        if TABLES[stage][usize::from(nearest)] != TABLES[stage][usize::from((*knob).min(127))] {
+            *knob = nearest;
+        }
     }
 
     /// The values a loaded program stores for one layer.
@@ -148,6 +160,19 @@ mod tests {
         l.knobs = None;
         l.filter_env_attack_ms = ENV_ATTACK_MS_TABLE[60];
         assert_eq!(SynthFilter::from_decoded(&l).env_knobs[0], 60);
+    }
+
+    #[test]
+    fn a_followed_time_keeps_a_knob_that_already_shows_it() {
+        // attack steps 101 and 102 show the same time
+        assert_eq!(ENV_ATTACK_MS_TABLE[101], ENV_ATTACK_MS_TABLE[102]);
+        let secs = ENV_ATTACK_MS_TABLE[102] / 1000.0;
+        let mut f = SynthFilter::default();
+        f.follow_secs(0, secs);
+        assert_eq!(f.env_knobs[0], 101);
+        f.env_knobs[0] = 102;
+        f.follow_secs(0, secs);
+        assert_eq!(f.env_knobs[0], 102);
     }
 
     #[test]

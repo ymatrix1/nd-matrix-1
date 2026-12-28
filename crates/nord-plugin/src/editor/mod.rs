@@ -56,9 +56,11 @@ pub mod notes;
 mod prefs;
 pub mod probe;
 pub mod readback;
+#[cfg(test)]
+mod readback_knob_tests;
 pub mod readback_menu;
 pub mod readback_modern;
-mod readback_organ;
+pub(crate) mod readback_organ;
 mod readback_split;
 #[cfg(test)]
 mod restore_view_tests;

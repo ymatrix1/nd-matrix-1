@@ -114,13 +114,26 @@ pub struct ProgramRequest {
     pub bank_selected: bool,
 }
 
+/// Kinds of [`ProgramRequest`] that wait side by side: Program or Live, Synth, Piano, Organ.
+pub(super) const PROGRAM_SLOTS: usize = 4;
+
+impl ProgramRequest {
+    /// The waiting slot of this request's bank.
+    pub(super) fn slot(&self) -> usize {
+        match self.bank_msb {
+            2..=4 => usize::from(self.bank_msb) - 1,
+            _ => 0,
+        }
+    }
+}
+
 /// Runtime state behind the menu: bank select, NRPN registers, queued Program Change.
 #[derive(Debug, Clone)]
 pub(super) struct MidiRuntime {
     bank_msb: u8,
     bank_lsb: u8,
     bank_selected: bool,
-    pending_program: Option<ProgramRequest>,
+    pending_programs: [Option<ProgramRequest>; PROGRAM_SLOTS],
     /// Selected NRPN (CC99, CC98) and the data bytes received for it (CC6, CC38).
     nrpn_param: [Option<u8>; 2],
     nrpn_data: [Option<u8>; 2],
@@ -159,7 +172,7 @@ impl Default for MidiRuntime {
             bank_msb: 0,
             bank_lsb: 0,
             bank_selected: false,
-            pending_program: None,
+            pending_programs: [None; PROGRAM_SLOTS],
             nrpn_param: [None; 2],
             nrpn_data: [None; 2],
             last_nrpn: None,
@@ -231,22 +244,29 @@ impl Stage4Engine {
             self.midi_menu.pc
         };
         if mode.receives() {
-            rt.pending_program = Some(ProgramRequest {
+            let request = ProgramRequest {
                 bank_msb: rt.bank_msb,
                 bank_lsb: rt.bank_lsb,
                 program: program & 0x7F,
                 bank_selected: rt.bank_selected,
-            });
+            };
+            if request.slot() == 0 {
+                rt.pending_programs = [None; PROGRAM_SLOTS];
+            }
+            rt.pending_programs[request.slot()] = Some(request);
             // A Bank Select applies to the Program Change that follows it; a later one without
             // its own Bank Select acts in the panel's current bank (manual p.56).
             rt.bank_selected = false;
         }
     }
 
-    /// The Program Change received since the last call. The host owns the program list: it polls
+    /// The next Program Change waiting (Program or Live first, then Synth, Piano, Organ). The host owns the program list: it polls
     /// this once per block and loads the program. Allocation free.
     pub fn take_program_change(&mut self) -> Option<ProgramRequest> {
-        self.midi_rt.pending_program.take()
+        self.midi_rt
+            .pending_programs
+            .iter_mut()
+            .find_map(Option::take)
     }
 
     /// Transpose applied to a note arriving on `channel`: the keyboard and the Aux KB channel are

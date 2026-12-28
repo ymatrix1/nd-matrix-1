@@ -3,11 +3,13 @@
 //!
 //! The engine does not own the program list, so the audio thread posts into a lock-free mailbox
 //! that lives in the [`TelemetryCell`] (already shared with the UI thread) and the host polls it
-//! once per frame. Posting and taking never allocate or lock. A newer Program Change replaces an
-//! older one that was not taken yet; steps accumulate.
+//! once per frame. Posting and taking never allocate or lock. There is one slot per bank kind
+//! ([`ProgramRequest::slot`]), so the three preset banks do not replace each other; a newer
+//! request of the same kind does, and a Program or Live one drops the waiting presets. Steps
+//! accumulate.
 //! Spec: `docs/specs/midi-and-control.md` section 2b.
 
-use super::midi_menu::ProgramRequest;
+use super::midi_menu::{ProgramRequest, PROGRAM_SLOTS};
 use super::*;
 use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 use std::sync::Arc;
@@ -18,25 +20,37 @@ const BANK_SELECTED: u32 = 1 << 30;
 /// Lock-free mailbox (one writer: the audio thread, one reader: the host).
 #[derive(Debug, Default)]
 pub struct HostRequests {
-    program: AtomicU32,
+    programs: [AtomicU32; PROGRAM_SLOTS],
     step: AtomicI32,
 }
 
 impl HostRequests {
-    /// Posts a Program Change (replaces an untaken one).
+    /// Posts a Program Change (replaces an untaken one of its kind; a Program or Live one also
+    /// drops the untaken presets).
     pub fn post_program(&self, r: ProgramRequest) {
         let word = VALID
             | if r.bank_selected { BANK_SELECTED } else { 0 }
             | u32::from(r.bank_msb & 0x7F) << 16
             | u32::from(r.bank_lsb & 0x7F) << 8
             | u32::from(r.program & 0x7F);
-        self.program.store(word, Ordering::Release);
+        let slot = r.slot();
+        if slot == 0 {
+            for preset in &self.programs[1..] {
+                preset.store(0, Ordering::Release);
+            }
+        }
+        self.programs[slot].store(word, Ordering::Release);
     }
 
-    /// The posted Program Change, once.
+    /// One posted Program Change, once: Program or Live first, then Synth, Piano, Organ. A host
+    /// takes one per frame, so each load is shown before the next.
     pub fn take_program(&self) -> Option<ProgramRequest> {
-        let w = self.program.swap(0, Ordering::AcqRel);
-        (w & VALID != 0).then_some(ProgramRequest {
+        let w = self
+            .programs
+            .iter()
+            .map(|p| p.swap(0, Ordering::AcqRel))
+            .find(|w| w & VALID != 0)?;
+        Some(ProgramRequest {
             bank_msb: (w >> 16) as u8 & 0x7F,
             bank_lsb: (w >> 8) as u8 & 0x7F,
             program: w as u8 & 0x7F,
@@ -66,7 +80,7 @@ impl Stage4Engine {
             return;
         };
         let mailbox = cell.requests();
-        if let Some(r) = self.take_program_change() {
+        while let Some(r) = self.take_program_change() {
             mailbox.post_program(r);
         }
         mailbox.post_step(i32::from(self.pedals.take_program_step()));
@@ -96,6 +110,38 @@ mod tests {
         m.post_step(-1);
         assert_eq!(m.take_step(), 1);
         assert_eq!(m.take_step(), 0);
+    }
+
+    #[test]
+    fn preset_banks_do_not_replace_each_other() {
+        let mut e = Stage4Engine::new(48_000.0);
+        let cell = Arc::new(TelemetryCell::new());
+        e.attach_telemetry(Arc::clone(&cell));
+        let mut send = |bank: u8, program: u8| {
+            e.handle_midi(MidiEvent::ControlChange {
+                channel: 0,
+                controller: 0,
+                value: bank,
+            });
+            e.handle_midi(MidiEvent::ProgramChange {
+                channel: 0,
+                program,
+            });
+            e.forward_host_requests();
+        };
+        let taken = || {
+            std::iter::from_fn(|| cell.requests().take_program())
+                .map(|r| (r.bank_msb, r.program))
+                .collect::<Vec<_>>()
+        };
+        send(4, 1);
+        send(3, 2);
+        send(2, 3);
+        assert_eq!(taken(), [(2, 3), (3, 2), (4, 1)]);
+        send(4, 1);
+        send(0, 9);
+        send(3, 2);
+        assert_eq!(taken(), [(0, 9), (3, 2)], "a program drops older presets");
     }
 
     #[test]

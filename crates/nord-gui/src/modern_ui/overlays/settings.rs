@@ -819,6 +819,7 @@ fn midi_opt_in_card(ui: &mut Ui, modern: &mut ModernUiState) {
             "Follow an external MIDI clock",
         );
         ui.checkbox(&mut modern.extern_arp, "Arpeggiator drives Extern output");
+        ui.checkbox(&mut modern.preset_pc, "Preset and Live Program Change");
     });
 }
 
@@ -1177,7 +1178,7 @@ fn render_panel_menu_items(
 ) {
     let pages = panel_menus::pages_of(menu);
     for page in pages {
-        let title = format!("{} (P.{})", page.title.to_uppercase(), page.page);
+        let title = page_title(&page, menu_ui);
         settings_card(ui, &title, None, |ui| {
             let item_count = page.items.len();
             for (idx, item) in page.items.iter().enumerate() {
@@ -1273,6 +1274,19 @@ fn render_panel_menu_items(
                 }
             }
         });
+    }
+}
+
+/// Card title of a menu page. The buses of the bus page are unused in Global routing mode, and it
+/// says so (manual OS v1.6x p.59). Mono Output, on the same card, stays in use.
+fn page_title(page: &panel_menus::MenuPage, menu_ui: &MenuUi) -> String {
+    let title = format!("{} (P.{})", page.title.to_uppercase(), page.page);
+    let global = panel_menus::find_item("output.1.routing_mode")
+        .is_some_and(|mode| menu_ui.value(&mode) == MenuValue::Index(0));
+    if page.menu == PanelMenu::Output && page.page == 2 && global {
+        format!("{title} - BUSES INACTIVE")
+    } else {
+        title
     }
 }
 
@@ -1524,6 +1538,20 @@ mod tests {
         // Memory Protect is the first toggle of System page 1.
         page(&ctx, PanelMenu::System, &mut menu, &audio, Some("ON"));
         assert!(!menu.memory_protect());
+    }
+
+    #[test]
+    fn the_bus_page_is_inactive_in_global_mode() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        let mut menu = MenuUi::default();
+        let title = "BUS OUTPUT CHANNELS (P.2)";
+        let inactive = format!("{title} - BUSES INACTIVE");
+        let texts = page(&ctx, PanelMenu::Output, &mut menu, &audio, None);
+        assert!(texts.contains(&inactive), "{texts:?}");
+        menu.set("output.1.routing_mode", MenuValue::Index(1));
+        let texts = page(&ctx, PanelMenu::Output, &mut menu, &audio, None);
+        assert!(texts.iter().any(|t| t == title) && !texts.contains(&inactive));
     }
 
     #[test]

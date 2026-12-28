@@ -74,6 +74,9 @@ pub struct ModernUiPrefs {
     /// Opt-in: the arpeggiator of an Extern layer drives the MIDI out (standalone, D1573).
     #[serde(default)]
     pub extern_arp: bool,
+    /// Opt-in: preset and Live Program Changes are acted on and sent (D1573 style).
+    #[serde(default)]
+    pub preset_pc: bool,
     /// Settings menu items that differ from their default, by item id (standalone only; a
     /// plugin's settings are host parameters).
     #[serde(default)]
@@ -196,6 +199,7 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
         midi_output: None,
         follow_midi_clock: modern.follow_midi_clock,
         extern_arp: modern.extern_arp,
+        preset_pc: modern.preset_pc,
         menu: BTreeMap::new(),
         midi_map: MidiMap::default(),
         favorites,
@@ -250,6 +254,7 @@ pub fn apply(prefs: &ModernUiPrefs, modern: &mut ModernUiState) -> AudioDeviceCh
     modern.auto_load_banks = prefs.auto_load_banks;
     modern.follow_midi_clock = prefs.follow_midi_clock;
     modern.extern_arp = prefs.extern_arp;
+    modern.preset_pc = prefs.preset_pc;
     modern.last_program_entry = prefs.last_program_entry.clone();
     apply_lists(prefs, modern);
     match &prefs.audio_output_device {
@@ -287,13 +292,14 @@ mod tests {
                 "audio_output_device":null}"#,
         )
         .unwrap();
-        assert!(!old.follow_midi_clock && !old.extern_arp);
+        assert!(!old.follow_midi_clock && !old.extern_arp && !old.preset_pc);
         let mut modern = ModernUiState::new(true);
         modern.follow_midi_clock = true;
         modern.extern_arp = true;
+        modern.preset_pc = true;
         let mut back = ModernUiState::new(true);
         apply(&snapshot(&modern, None), &mut back);
-        assert!(back.follow_midi_clock && back.extern_arp);
+        assert!(back.follow_midi_clock && back.extern_arp && back.preset_pc);
     }
 
     #[test]

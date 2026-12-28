@@ -70,7 +70,9 @@ Source: manual OS v1.6x p.46-47, p.55-56, p.58-64. Code: `engine/midi_menu.rs`, 
 | Local Control (MIDI 1) | `midi_menu.local_control` (default On, **not** a host parameter: reverts to On at start, manual p.57). `handle_keyboard_midi(event)` is the entry for the instrument's own keys (the plugin editor's on-screen keys use it when Local is Off): it always transmits on the Global channel (queue, `pop_midi_out`) and dispatches to the sound engines only with Local On. `handle_midi` stays MIDI In | Manual p.56, p.61; the standalone keybed, mod wheel and pitch stick send `AudioCommand::Keyboard` (`AudioHandle::send_keyboard_midi`), which runs `handle_keyboard_midi`, so Local Off silences them (tests `local_control_off_silences_the_on_screen_keybed`, `keyboard_commands_obey_local_control_but_midi_in_does_not`); external MIDI keeps `AudioCommand::Midi` / `handle_midi` |
 | Sect On (MIDI 3-5) | `midi_menu.sect_on[organ, piano, synth]`: the channel of Layer A addresses every layer of the section (`layer_channel`, used by `route_for`); the B / C own channels are then ignored | Manual p.62 |
 | Type / Ctrl / Dev (MIDI 7) | `MidiMode { Off, Send, Receive, SendReceive }`. Dev = pitch bend, mod wheel, aftertouch, sustain, control / swell / volume pedals (CC1, 11, 64, 4, 7; + CC66 / 67, `ASSUMED`). CC7 Volume is received as the volume pedal (`pedals.volume`, master gain, law dB-linear between 9 knots, `VERIFIED`, D495, default since the owner OK of 2026-12-22; `--legacy-volume-law` restores the linear law; the same law on a Swell pedal in Volume function is `ASSUMED`) and filed under Dev for send and receive (test `volume_cc7_is_received_as_a_dev_cc`): receive gates them on the Global channel, send gates their transmission from `handle_keyboard_midi`. Ctrl = every other CC. Type CC only drops the NRPN registers (CC 99 / 98 / 6 / 38) which are otherwise decoded into `take_nrpn()` (no parameter map yet). The Aux KB channel is not filtered | Group list `VERIFIED` p.62; default Ctrl = Send & Receive (hardware Off) `ASSUMED`, keeps panel CC receive |
-| PC / PC Ext (MIDI 8) | Incoming Program Change on the Global channel queues a `ProgramRequest { bank_msb, bank_lsb, program, bank_selected }` (`take_program_change()`; the host owns the program list). Bank MSB 0 / 1 (Program, Live) obey PC, MSB 2-4 (Synth, Piano, Organ presets) obey PC Ext; Bank Select CC0 / CC32 are tracked when either receives and set `bank_selected`. `send_program_change(msb, lsb, pc)` transmits CC0, CC32, PC on the Global channel when the matching mode sends. **Host wiring (standalone GUI and plugin editor, one path):** `forward_host_requests()` posts the request into the `HostRequests` mailbox in the `TelemetryCell`; `BackupLibraryState::poll_results` takes it and `ProgramUi::apply_program_change` selects the location (`bay_program/host_requests.rs`: MSB 0 = Program bank, flat location `LSB * 128 + program`; no Bank Select = the 128-location block of the current program; MSB 1 = Live slot `program` `0..8`; MSB 2-4 not loaded yet). A program loaded from a library slot sends `AudioCommand::SendProgramChange` (CC0 = 0, CC32 = `index / 128`, PC = `index % 128`) unless a received Program Change selected it (`ProgramUi::quiet_pc`, no echo) | Bank table `VERIFIED` p.56; LSB `0..3` for Program / Synth presets and `0` for the others `VERIFIED` p.57 (the earlier text said `0..7`); the `LSB * 128` layout `ASSUMED` (fits the 512 standalone locations); the standalone sends it on the chosen output port (the plugin sends it on its MIDI output, section 2a) |
+| PC / PC Ext (MIDI 8) | Incoming Program Change on the Global channel queues a `ProgramRequest { bank_msb, bank_lsb, program, bank_selected }` (`take_program_change()`; the host owns the program list). Bank MSB 0 / 1 (Program, Live) obey PC, MSB 2-4 (Synth, Piano, Organ presets) obey PC Ext; Bank Select CC0 / CC32 are tracked when either receives and set `bank_selected`. `send_program_change(msb, lsb, pc)` transmits CC0, CC32, PC on the Global channel when the matching mode sends. **Host wiring (standalone GUI and plugin editor, one path):** `forward_host_requests()` posts the request into the `HostRequests` mailbox in the `TelemetryCell`; `BackupLibraryState::poll_results` takes it and `ProgramUi::apply_program_change` selects the location (`bay_program/host_requests.rs`: MSB 0 = Program bank, flat location `LSB * 128 + program`; no Bank Select = the 128-location block of the current program; MSB 1 = Live slot `program` `0..8`; MSB 2-4 = Synth, Piano, Organ presets, opt-in, below). A program loaded from a library slot sends `AudioCommand::SendProgramChange` (CC0 = 0, CC32 = `index / 128`, PC = `index % 128`) unless a received Program Change selected it (`ProgramUi::quiet_pc`, no echo) | Bank table `VERIFIED` p.56; LSB `0..3` for Program / Synth presets and `0` for the others `VERIFIED` p.57 (the earlier text said `0..7`); the `LSB * 128` layout `ASSUMED` (fits the 512 standalone locations); the standalone sends it on the chosen output port (the plugin sends it on its MIDI output, section 2a) |
+| Preset and Live Program Change | **Opt-in, default off** (Settings, MIDI; `ProgramUi::preset_pc`). Receive: MSB 2 / 3 / 4 loads the Synth / Piano / Organ preset at `LSB * 128 + program` of the opened backup (Synth 512 locations, Piano and Organ 128); an empty location does nothing. A section with no layer on in the active Layer Scene stays off (the preset's layers are loaded switched off, so switching the section on later does not restore its layer choice, `ASSUMED`). Send: a preset picked here sends its bank and location, a Live slot sends MSB 1; what was selected over MIDI is not sent back. One request waits per preset bank, so the three sections can be changed together; a Program or Live change drops the waiting presets; the host takes one per frame. The Live send has no on-screen control yet. The plugin acts on a request while its editor is open | Manual p.56-57; `LSB * 128` `ASSUMED`; no firmware or hardware check |
+| Release velocity | A Note Off from the own keyboard is transmitted with its release velocity; Extern layers send 0; MIDI In ignores it | Manual p.56 |
 | Transpose MIDI At (MIDI 9) | `In` (default): the transpose shifts keyboard and incoming MIDI notes, the transmitted keyboard notes stay untransposed. `Out`: transmitted notes are shifted, incoming MIDI notes are not. The keyboard sound and the Aux KB channel are always transposed (p.55); Extern layer output keeps its existing transposition | Manual p.62 |
 | Echo Global to Extern Ch (Extern 1) | `extern_menu.echo_global`. Off keeps Global-channel MIDI-In notes from Extern layers; keyboard notes (`handle_keyboard_midi`) always reach them. Engine default On (hardware Off) because the emulator feeds keybed and MIDI In through one path | default `ASSUMED` |
 | Keyboard Velocity (Extern 2) | `extern_menu.velocity[3]`: Soft / Mid / Hard through the Aux curve (`AuxVelocityCurve::map`, exponents `ASSUMED`) on transmitted note velocity. With `--firmware-velocity-curves` (`engine/fw_velocity_curves.rs`, default off, D1307): `T_j[C_k[v]]` from the OS update file for Extern out, and `T_6[C_k[v]]` for the velocity an Aux KB note plays at; a piano sound with a level model takes its velocity position of an Aux note from `r8 = C_k[v]` instead ([system-velocity-curves](../research/system-velocity-curves.md)) | Manual p.63; opt-in law `VERIFIED` on the ARM, no hardware check |
@@ -138,7 +140,7 @@ The value-to-choice order of each setting follows the program file decoders; onl
 
 **Plugin:** before a program load the host parameters are written on every block and replace a level set by CC, as they replace drawbar CCs; after a load it stays until the host moves a level.
 
-**Firmware map:** the ARM accepts many more controllers than this table, for example CC 45..58 and 68..81 (Synth parameters); the full measured list is [midi-cc-firmware](../research/midi-cc-firmware.md). Of the undocumented ones the engine acts on those of section 3.2 only.
+**Firmware map:** the ARM accepts many more controllers than this table; the full measured list is [midi-cc-firmware](../research/midi-cc-firmware.md). The engine acts on the undocumented ones of section 3.2, and on request on those of section 3.3.
 
 ### 3.1 Channel mode messages (`engine/channel_mode.rs`)
 
@@ -168,6 +170,28 @@ Default on (D1836); `--legacy-midi-cc` and `--legacy-all` ignore them. They foll
 | `111` | Organ rotary speaker, `>= 64` on | `VERIFIED` |
 
 `CC45`, `46`, `58` and `106` reach every layer; the firmware writes the focused one (`ASSUMED`). The plugin note above applies here too (`ASSUMED`, not tested in a host).
+
+### 3.3 Appendix II controllers of layer A (`engine/appendix_cc/`)
+
+Opt-in (D1877): `--firmware-appendix-cc`; by default these numbers are ignored. They follow the Global channel and the MIDI menu's Ctrl filter. A value acts on layer A of its section (`ASSUMED`: the engine has no MIDI focus); the pans name their layer. Panel moves are not transmitted.
+
+Numbers and ranges: `VERIFIED` ([midi-cc-firmware](../research/midi-cc-firmware.md), `arm-edit-params.csv`). Value law `param = min + (v * (max - min + 1)) >> 7`: `ASSUMED` for these numbers (measured on CC45 / 46 / 58, section 3.2, and on the NRPNs). A value then goes through the conversion a program load uses for the same stored field.
+
+| CC | Setting |
+|---:|---|
+| `12`, `35`, `44` | Organ, Piano, Synth octave shift, `-6..6`, held to the engine's `-2..2` (Synth `-3..3`) |
+| `40`, `41`, `36` | Synth layer A, B, C pan, `-60..60`; heard only under `--synth-layer-pan` |
+| `47`, `55` | Synth tune fine `-50..50` cents, coarse `-24..24` semitones; each keeps the other |
+| `48` | Glide |
+| `49`, `50`, `51`, `73` | Filter envelope attack, decay, release, amount. A layer whose filter envelope followed the amp envelope starts its own from those values |
+| `52`, `53`, `57` | Osc envelope attack, decay, release |
+| `54`, `79` | LFO amount, rate (the Master Clock division when the layer runs synced) |
+| `56` | Osc Ctrl |
+| `68`, `69`, `71` | Amp envelope attack, decay, release |
+| `74`, `76`, `77` | Arpeggiator rate, range (Gate hardness in Gate mode), run `>= 64`. Run from stopped starts the Arp mode of the stored direction (`ASSUMED`) |
+
+**Plugin:** before a program load the host parameters are written on every block and can replace these values, as for the level CCs (`ASSUMED`, not tested in a host).
+
 
 ## 4. Audio Host and MIDI Event Delivery Specification
 
@@ -222,6 +246,8 @@ Shift+Program 1..8 opens the menu on the Program OLED (`panel/bay_program/menu_s
 | `Unsupported` | row dimmed and shows the bean id; the dial does nothing |
 
 System page 5 Reset All Settings restores every default and sends the bound ones; it keeps Memory Protect. Memory Protect (page 1, default On, manual p.57) blocks STORE to a bank location with the message "Memory Protect is on"; storing to a Live slot is exempt. STORE AS (Shift+Store, `bay_program/name.rs`) proposes the current name; when a program of that exact name is stored or sits in the opened archive it proposes `Name 2`, `Name 3`, ... instead (an existing ` N` suffix is replaced, the base is cut to the 16-character limit; EMPIRICAL for `NS4 Palette` -> `NS4 Palette 2`, piano-pad video 5:40, the counter rules ASSUMED). The `Cat` soft button cycles the 26 firmware categories (`CATEGORIES`, VERIFIED against `bank0_CODE.bin@0x2BF3C8`) and starts on the category of the program stored at the current location, else `Undefined`.
+
+**Modern UI.** Reset All Settings keeps Memory Protect and the items stored with the program (`menus::stored_per_program`: Aux KB, Extern except Echo Global To Extern Ch, the Per Program bus assignments, Program Levels; manual p.57-58). Memory Protect (default On, and the firmware refuses a Store while it is on: VERIFIED, [arm-oled-render](../research/arm-oled-render.md) s12.2) greys out, in the standalone app, the store buttons of the Save window (also "Update", which only renames or re-files a preset) and the browser's overwrite and delete (context menu and inspector) (tooltip "Store Disabled: Memory Protected (Settings, System)"); a click opens a dialog that leads to Settings, System and never switches the protection off; the plugin keeps presets in the host project and is not gated ([D1880](../decisions/D1880-memory-protect-blocks-save.md)). In Global routing mode the bus card of the Output tab is titled "BUSES INACTIVE" (p.59). None of the per-program items is written to program files yet (OQ108).
 
 Mapping notes: the Aux KB synth choices (`---`, `A--`, `-B-`, `--C`, `AB-`, `A-C`, `-BC`, `ABC`) are mapped to layer masks by label (the host parameter `auxkb_synth` is a plain bitmask, so its index differs for `--C`, `AB-`); pedal Left/Middle and Sustain Type (Pedal pages 3-4) are `Bound` to the `pedal_assign` state; Foot Switch SW A choices without an engine function map to Off; Extern bank `--` (-1) is stored as 0. Previously `Unsupported`, now wired (see the beans): Organ Trigger Point, Output routing, MIDI Local Control / Sect On / Type / Ctrl / Dev / PC / Transpose At, Extern Echo / Velocity / Device MIDI, Pedal SW B.
 
@@ -301,11 +327,12 @@ For generic controllers: a user binds any control to a physical one. Code: `nord
 | Where it runs | The MIDI input thread, before the engine. A binding sends the `AudioCommand` the on-screen control sends, so nothing changes on the audio thread |
 | Screen | The UI moves the control on its next frame |
 | Saved | `midi_map` in `modern_ui.json`, written on exit, restored at start-up. The plugin's writes keep it |
-| Bindable controls | `master_level`, `organ_a/b_level`, `piano_a/b_level`, `synth_a/b/c_level`, `rotary_drive`, `rotary_speed_fast` (`midi_learn/targets.rs`; ids are host parameter ids) |
+| Bindable controls | `master_level`, `organ_a/b_level`, `piano_a/b_level`, `synth_a/b/c_level`, `rotary_drive`, `rotary_speed_fast`, the drawbars of Organ A and B (`drawbar_*`, `drawbar_b_*`), and the seven layer switches (`*_enabled`). List: `midi_learn/targets.rs`; ids are host parameter ids |
+| Drawbars and switches | A drawbar is `round(position * 8)`, fully out at the source's high end; it moves the physical position, which both layers share, and its own layer's stored preset unless that layer is in Drawbar Live. In the standalone the screen's live positions follow in both modes. A layer is on from position 0.5 |
 
 ### 6.2 List in Settings > MIDI (`modern_ui/midi_learn_panel.rs`, standalone and plugin)
 
-One row per bindable control: Learn (Cancel while waiting), what is bound (channels and programs from 1), Min and Max in percent, Invert, Any channel (off again means channel 1) and Clear; Clear all below. Closing Settings cancels a waiting Learn.
+One row per bindable control, under the headings Levels, Rotary, Organ A drawbars, Organ B drawbars and Layers: Learn (Cancel while waiting), what is bound (channels and programs from 1), Min and Max in percent, Invert, Any channel (off again means channel 1) and Clear; Clear all below. Closing Settings cancels a waiting Learn.
 
 ### 6.3 Plugin (`nord-plugin/src/midi_learn.rs`)
 
@@ -317,10 +344,10 @@ The list is the same, in the editor's Settings > MIDI. The audio thread cannot s
 | Effect | The controller's position is used instead of the parameter from the next block, with the editor open or closed. After a program load it counts as a host move of that parameter |
 | Back to the host | When the parameter moves (automation, a knob), or a program or preset loads. The editor's own write is not such a move, even when it arrives after a newer position |
 | Open editor | Writes each position to the parameter once, one write at a time, so the host shows and can record it |
-| Saved | The bindings, with the project (persist key `midi-learn`). Not the standalone's `modern_ui.json`. A position is not an edit of the project: after a reopen the program's value plays |
+| Saved | The bindings, with the project (persist key `midi-learn`). Not the standalone's `modern_ui.json`. A position is not an edit of the project. It is in the saved project only once the editor wrote it to its parameter; one the editor never wrote is lost, and after a reopen the program's value plays |
 | Learn | The audio thread takes one message and the editor binds it on its next frame |
 | Real time | The table arrives through a bounded queue; positions are atomics |
 
-Limit: a position moved while the editor was closed is not a parameter value, so the project does not save it.
+Limits: a controller position is not saved with the project only if the editor never wrote it. An open editor writes every position it holds, including one moved while it was closed; with no editor open since the move, the position stays in memory only. A bound drawbar moves the stored preset only, so in Drawbar Live the plugin does not sound it.
 
 Not yet built: right click on a control and the other controls (bean `ns4-mlrn`).

@@ -138,6 +138,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         pipe_vibrato: Some(true),
         master_stage: true,
         master_compressor: true,
+        appendix_cc: true,
         fx_defaults: true,
         fx_defaults_reset: true,
         fx_defaults_reset7: true,
