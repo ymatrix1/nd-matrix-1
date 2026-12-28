@@ -33,3 +33,5 @@ parent: ns4-4qrk
 2026-12-26 (D1600, PR 1600): re-census done. Noise, SUPER 2..4 and the Ladder24 (DC blocker, lowest pole, cutoff ceiling) no longer follow the host rate; 48 kHz unchanged. Open: ScissorSplit Whl at 44.1 kHz (would need an oversampled Ladder24 on hosts under 48 kHz).
 
 2026-12-26 (D1731): the opt-in `--synth-ladder-oversample` brings the last 44.1 kHz program inside (ScissorSplit Whl -1.20 dB); it stays off because the response steps at the threshold. The 44.1 kHz re-run covered the 165 programs with a synth part; only synth filter code changed.
+
+2026-12-28: added a continuous linear crossfade over `(0.45..0.49) fs` (`FW_LADDER_OS_FADE_WIDTH = 0.04`) between the single-step host-rate `FwLadder` and the double-step `FwLadder` inside `FwFilter` / `FwCoefs` (`--synth-ladder-oversample`), eliminating the 4.7-7.1 dB threshold step across 21,600..21,620 Hz on a 44.1 kHz host (tests: `oversampled_open_ladder_crossfade_has_no_step_at_threshold`, `ladder_layer_stays_within_3db_and_500hz_across_host_rates`). Kept opt-in pending D22 guard measurement on the local factory bank (`.reference/` absent in this worktree).

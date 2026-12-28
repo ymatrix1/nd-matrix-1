@@ -104,6 +104,14 @@ pub const FW_CUTOFF_MIN_HZ: f32 = 10.0;
 /// ASSUMED: guard from `.agents/rules/dsp-and-realtime.md`.
 pub const FW_CUTOFF_MAX_FRACTION: f32 = 0.49;
 
+/// Width of the cutoff crossfade band (fraction of the host sample rate) over which an
+/// oversampled Ladder24 (`--synth-ladder-oversample`, D1731) blends from the single-step
+/// host-rate ladder to the double-step ladder, ending at [`FW_CUTOFF_MAX_FRACTION`].
+///
+/// ASSUMED: `0.04 fs` (~1.76 kHz on a 44.1 kHz host) eliminates the 4.7-7.1 dB step measured
+/// across 21,600..21,620 Hz in D1731 while leaving cutoffs below ~19.8 kHz untouched.
+pub const FW_LADDER_OS_FADE_WIDTH: f32 = 0.04;
+
 /// Table position: `idx` (0..=127) and the fraction `fr` (`0..1`) toward `idx + 1`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TablePos {
@@ -193,6 +201,14 @@ pub struct FwCoefs {
     pub h: f32,
     /// Coefficients of the `Ladder` stage (zero for the other kinds).
     pub ladder: LadderCoefs,
+    /// Blend from the single-step ladder (`0.0`) to the double-step ladder (`1.0`).
+    pub ladder_os_mix: f32,
+    /// Doubled-rate `R` used during the D1731 crossfade (`0 < ladder_os_mix < 1`).
+    ladder_os_r: f32,
+    /// Panel resonance used during the D1731 crossfade (`0 < ladder_os_mix < 1`).
+    ladder_os_res: f32,
+    /// Doubled host rate (`2 * fs`) used during the D1731 crossfade (`0 < ladder_os_mix < 1`).
+    ladder_os_fs: f32,
     /// Coefficients of the `Stage3` stage (zero for the other kinds).
     pub stage3: Stage3Coefs,
     /// Two section steps per host sample ([`Self::at_stage_rate`]).
@@ -218,6 +234,10 @@ impl FwCoefs {
                 k: 0.0,
                 h: 1.0,
                 ladder: LadderCoefs::from_r(r, pos),
+                ladder_os_mix: 0.0,
+                ladder_os_r: 0.0,
+                ladder_os_res: 0.0,
+                ladder_os_fs: 0.0,
                 stage3: Stage3Coefs::default(),
                 double: false,
             };
@@ -231,6 +251,10 @@ impl FwCoefs {
                 k: 0.0,
                 h: 1.0,
                 ladder: LadderCoefs::default(),
+                ladder_os_mix: 0.0,
+                ladder_os_r: 0.0,
+                ladder_os_res: 0.0,
+                ladder_os_fs: 0.0,
                 stage3: Stage3Coefs::new(r, pos),
                 double: false,
             };
@@ -256,6 +280,10 @@ impl FwCoefs {
             k,
             h: 1.0 - 0.25 * g * g - 0.5 * g * k,
             ladder: LadderCoefs::default(),
+            ladder_os_mix: 0.0,
+            ladder_os_r: 0.0,
+            ladder_os_res: 0.0,
+            ladder_os_fs: 0.0,
             stage3: Stage3Coefs::default(),
             double: false,
         }
@@ -275,6 +303,10 @@ impl FwCoefs {
                 k: 0.0,
                 h: 1.0,
                 ladder: LadderCoefs::from_strip_r(r, pos),
+                ladder_os_mix: 0.0,
+                ladder_os_r: 0.0,
+                ladder_os_res: 0.0,
+                ladder_os_fs: 0.0,
                 stage3: Stage3Coefs::default(),
                 double: false,
             };
@@ -339,17 +371,43 @@ impl FwCoefs {
         if kind == FwFilterType::Ladder {
             // A cutoff above this host's ceiling, below the 48 kHz one, only happens on a host
             // under 48 kHz: the ladder then runs at twice the rate and keeps the corner and
-            // resonance of a 48 kHz host (D1731). Every other case is one step per sample.
-            let fs = if oversample
-                && cutoff_hz > FW_CUTOFF_MAX_FRACTION * sample_rate
-                && sample_rate < crate::fx::CANON_RATE_HZ
-            {
-                2.0 * sample_rate
+            // resonance of a 48 kHz host (D1731). Blend continuously over FW_LADDER_OS_FADE_WIDTH
+            // ending at 0.49 fs so sweeping past the threshold does not step.
+            let mix = if oversample && sample_rate < crate::fx::CANON_RATE_HZ {
+                let hi = FW_CUTOFF_MAX_FRACTION * sample_rate;
+                let lo = (FW_CUTOFF_MAX_FRACTION - FW_LADDER_OS_FADE_WIDTH) * sample_rate;
+                if !cutoff_hz.is_finite() || cutoff_hz <= lo {
+                    0.0
+                } else if cutoff_hz >= hi {
+                    1.0
+                } else {
+                    (cutoff_hz - lo) / (hi - lo)
+                }
             } else {
-                sample_rate
+                0.0
             };
-            co.ladder = LadderCoefs::at_host_rate(cutoff_to_r(cutoff_hz, fs), pos, fs);
-            co.ladder.oversample = fs != sample_rate;
+            co.ladder_os_mix = mix;
+            if mix == 0.0 {
+                co.ladder = LadderCoefs::at_host_rate(
+                    cutoff_to_r(cutoff_hz, sample_rate),
+                    pos,
+                    sample_rate,
+                );
+            } else if mix == 1.0 {
+                let fs2 = 2.0 * sample_rate;
+                co.ladder = LadderCoefs::at_host_rate(cutoff_to_r(cutoff_hz, fs2), pos, fs2);
+                co.ladder.oversample = true;
+            } else {
+                let fs2 = 2.0 * sample_rate;
+                co.ladder = LadderCoefs::at_host_rate(
+                    cutoff_to_r(cutoff_hz, sample_rate),
+                    pos,
+                    sample_rate,
+                );
+                co.ladder_os_r = cutoff_to_r(cutoff_hz, fs2);
+                co.ladder_os_res = resonance;
+                co.ladder_os_fs = fs2;
+            }
         }
         if kind != FwFilterType::Stage3 {
             return co;
@@ -372,15 +430,26 @@ fn flush(x: f32) -> f32 {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum FilterState {
+    /// `[a, b, c]` per section: clipped band state, previous input, low state.
+    Biquad([[f32; 3]; 2]),
+    /// `Ladder` stage state and its double-step sibling used during the D1731 crossfade.
+    Ladder { main: FwLadder, os: FwLadder },
+    /// State of the `Stage3` stage.
+    Stage3(FwStage3),
+}
+
+impl Default for FilterState {
+    fn default() -> Self {
+        Self::Biquad([[0.0; 3]; 2])
+    }
+}
+
 /// State of one four-pole filter (two sections, `a`, `b`, `c` each). `Copy`, no heap.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct FwFilter {
-    /// `[a, b, c]` per section: clipped band state, previous input, low state.
-    s: [[f32; 3]; 2],
-    /// State of the `Ladder` stage.
-    ladder: FwLadder,
-    /// State of the `Stage3` stage.
-    stage3: FwStage3,
+    state: FilterState,
 }
 
 impl FwFilter {
@@ -391,7 +460,10 @@ impl FwFilter {
 
     /// Band states `a` of both sections (always within `+-FW_CLIP_LIMIT`).
     pub fn band_states(&self) -> [f32; 2] {
-        [self.s[0][0], self.s[1][0]]
+        match &self.state {
+            FilterState::Biquad(s) => [s[0][0], s[1][0]],
+            _ => [0.0, 0.0],
+        }
     }
 
     #[inline]
@@ -418,10 +490,37 @@ impl FwFilter {
     #[inline]
     pub fn process(&mut self, x: f32, co: &FwCoefs, kind: FwFilterType) -> f32 {
         if kind == FwFilterType::Ladder {
-            return self.ladder.process(x, &co.ladder);
+            if !matches!(self.state, FilterState::Ladder { .. }) {
+                self.state = FilterState::Ladder {
+                    main: FwLadder::default(),
+                    os: FwLadder::default(),
+                };
+            }
+            if let FilterState::Ladder { main, os } = &mut self.state {
+                if co.ladder_os_mix <= 0.0 {
+                    return main.process(x, &co.ladder);
+                }
+                if co.ladder_os_mix >= 1.0 {
+                    return os.process(x, &co.ladder);
+                }
+                let mut co2 = LadderCoefs::at_host_rate(
+                    co.ladder_os_r,
+                    TablePos::from_resonance(co.ladder_os_res),
+                    co.ladder_os_fs,
+                );
+                co2.oversample = true;
+                let y1 = main.process(x, &co.ladder);
+                let y2 = os.process(x, &co2);
+                return y1 * (1.0 - co.ladder_os_mix) + y2 * co.ladder_os_mix;
+            }
         }
         if kind == FwFilterType::Stage3 {
-            return self.stage3.process(x, &co.stage3);
+            if !matches!(self.state, FilterState::Stage3(_)) {
+                self.state = FilterState::Stage3(FwStage3::default());
+            }
+            if let FilterState::Stage3(s3) = &mut self.state {
+                return s3.process(x, &co.stage3);
+            }
         }
         let x = if x.is_finite() { x } else { 0.0 };
         let y = self.cascade(x, co, kind);
@@ -434,11 +533,17 @@ impl FwFilter {
     /// One step of the section cascade.
     #[inline]
     fn cascade(&mut self, x: f32, co: &FwCoefs, kind: FwFilterType) -> f32 {
-        let y1 = Self::section(&mut self.s[0], co.cin * x, co, kind);
+        if !matches!(self.state, FilterState::Biquad(_)) {
+            self.state = FilterState::Biquad([[0.0; 3]; 2]);
+        }
+        let FilterState::Biquad(s) = &mut self.state else {
+            unreachable!()
+        };
+        let y1 = Self::section(&mut s[0], co.cin * x, co, kind);
         if kind == FwFilterType::Lp2 {
             return y1;
         }
-        Self::section(&mut self.s[1], y1, co, kind)
+        Self::section(&mut s[1], y1, co, kind)
     }
 }
 
@@ -683,8 +788,15 @@ mod tests {
         for _ in 0..30_000 {
             f.process(0.0, &co, FwFilterType::Lp4);
         }
-        let tiny = f.s.iter().flatten().all(|v| v.abs() < 1e-20);
-        assert!(tiny, "states stay far from the denormal range: {:?}", f.s);
+        let tiny = match &f.state {
+            FilterState::Biquad(s) => s.iter().flatten().all(|v| v.abs() < 1e-20),
+            _ => false,
+        };
+        assert!(
+            tiny,
+            "states stay far from the denormal range: {:?}",
+            f.state
+        );
     }
 
     fn layer(engine: FilterEngine, model: FilterModel, cutoff: f32) -> Vec<f32> {
