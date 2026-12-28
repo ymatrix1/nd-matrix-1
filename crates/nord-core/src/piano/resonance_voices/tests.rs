@@ -52,7 +52,7 @@ fn layer_of_class(level_db: i8, class: u8) -> PianoLayer {
 }
 
 /// `(sounding key, partial)` of the live resonance voices that are not releasing.
-fn voices(layer: &PianoLayer) -> Vec<(u8, Option<u8>)> {
+pub(super) fn voices(layer: &PianoLayer) -> Vec<(u8, Option<u8>)> {
     let mut out: Vec<_> = layer
         .voices
         .iter()
@@ -82,7 +82,7 @@ fn nothing_starts_with_the_switch_off_string_res_off_or_the_pedal_down() {
         match case {
             0 => p.firmware_resonance_voices = false,
             1 => p.string_resonance_enabled = false,
-            _ => p.set_damper_pedal(true, 127),
+            _ => p.set_damper_pedal(true, 127), // built at the lift, `lift.rs`
         }
         p.note_on(48, 90);
         p.note_on(60, 100);
@@ -271,4 +271,8 @@ fn velvet_grand_levels_equal_the_arm() {
         let got = q23(60, struck_position(t));
         assert!((got - want).abs() <= 1, "velocity {velocity}: {got}");
     }
+    // The partial voice of the runs at a pedal lift: stroke level and rate word.
+    let (_, level, rate_word) = model.resonance_stroke(72, 93, 93).unwrap();
+    assert!((i64::from(level) - 912_838).abs() <= 1, "{level}");
+    assert_eq!(rate_word, 0x7F_FF8B);
 }

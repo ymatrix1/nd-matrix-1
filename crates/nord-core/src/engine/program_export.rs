@@ -82,6 +82,8 @@ impl ProgramState {
         o.set_farfisa_vibrato_type(a.farfisa_vibrato_type);
         o.drawbars_a = a.drawbars;
         o.drawbars_b = b.drawbars;
+        o.drawbars_a_morph = a.drawbar_morph;
+        o.drawbars_b_morph = b.drawbar_morph;
         keep(&mut o.layer_a_octave, |v| v.clamp(-2, 2), a.octave_shift);
         keep(&mut o.layer_b_octave, |v| v.clamp(-2, 2), b.octave_shift);
         o.percussion_on = a.percussion_enabled;

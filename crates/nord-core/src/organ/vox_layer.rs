@@ -53,11 +53,12 @@ impl OrganLayer {
         }
         self.vox
             .set_fine_cents(clamp_fine_tune(self.effective_fine_cents()));
-        self.vox.set_tone(self.drawbars[8]);
+        let drawbars = *self.active_drawbars();
+        self.vox.set_tone(drawbars[8]);
         // a key drives the rows `fold(key - 36 + SLOT_OFFSETS[slot])` of the default footage
         // slots with their level and no velocity (`vox_keys`; EMPIRICAL for the velocity, keydown-zones.md s4)
         let shift = i32::from(self.octave_steps()) * 12;
-        let levels = vox_keys::levels_from_drawbars(&self.drawbars);
+        let levels = vox_keys::levels_from_drawbars(&drawbars);
         let mut targets =
             *self
                 .vox_timeline
@@ -193,6 +194,25 @@ mod tests {
             .map(|_| o.render_frame()[0].abs())
             .fold(0.0f32, f32::max);
         assert!(peak > 0.005, "{peak}");
+    }
+
+    #[test]
+    fn drawbar_live_plays_the_physical_bars_on_vox() {
+        let render = |live: bool| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.model = crate::organ::OrganModel::Vox;
+            o.rotary_enabled = false;
+            let bars = [0, 0, 8, 0, 0, 0, 0, 0, 8];
+            if live {
+                o.drawbar_live = true;
+                o.live_drawbars = bars;
+            } else {
+                o.drawbars = bars;
+            }
+            o.note_on(60);
+            (0..2000).map(|_| o.render_frame()[0]).collect::<Vec<_>>()
+        };
+        assert_eq!(render(true), render(false));
     }
 
     #[test]

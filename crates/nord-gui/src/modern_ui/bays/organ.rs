@@ -1,7 +1,8 @@
 //! Organ engine bay (Amber): 9 harmonic drawbars, model selector, percussion, vibrato, rotary.
 
 use super::{
-    bay_card, header, layer_controls, organ_leds, organ_rotary, sub_panel, zone_and_flags_strip,
+    bay_card, header, layer_controls, organ_bars, organ_leds, organ_rotary, sub_panel,
+    zone_and_flags_strip,
 };
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::modern_ui::layer_views::OrganView;
@@ -46,18 +47,6 @@ fn drawbar_command(layer: usize, view: &OrganView, live: bool, live_bars: [u8; 9
         }
     })
 }
-
-const DRAWBAR_META: [(&str, bool); 9] = [
-    ("16'", false),
-    ("5⅓'", false),
-    ("8'", true),
-    ("4'", true),
-    ("2⅔'", false),
-    ("2'", true),
-    ("1⅗'", false),
-    ("1⅓'", false),
-    ("1'", true),
-];
 
 /// The shown values outside [`OrganView`] that Layer Init resets (`Stage4Engine::layer_init`):
 /// both layers at the default level, only A on, Rotary at rest and Preset mode.
@@ -355,20 +344,23 @@ pub fn render_organ_bay(
                             // The ladders show the stored preset as the engine plays it (Morph
                             // included) and are dark in Drawbar Live (manual p.21).
                             let telemetry = audio.telemetry().latest();
-                            for (i, (foot, is_w)) in DRAWBAR_META.iter().enumerate() {
+                            let model = ovs[of].model;
+                            for i in 0..9 {
+                                let face = organ_bars::bar_face(model, i);
                                 let bar = if live {
                                     &mut state.organ_ui.live_bars[i]
                                 } else {
                                     &mut ovs[of].drawbars[i]
                                 };
-                                let leds = if live {
-                                    0
-                                } else {
-                                    telemetry.drawbar(of == 1, i, *bar)
-                                };
-                                if drawbar_slider(ui, bar, foot, *is_w, 58.0, leds) {
-                                    changed = true;
-                                }
+                                let shown = telemetry.drawbar(of == 1, i, *bar);
+                                let leds = organ_bars::bar_leds(model, i, live, shown);
+                                let (foot, is_w) = (face.label, &face.white);
+                                ui.scope(|ui| {
+                                    if !face.used {
+                                        ui.disable();
+                                    }
+                                    changed |= drawbar_slider(ui, bar, foot, *is_w, 58.0, leds);
+                                });
                             }
                             if changed {
                                 audio.send_command(drawbar_command(

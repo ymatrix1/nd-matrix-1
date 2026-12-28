@@ -206,6 +206,7 @@ impl Stage4Engine {
         // here and not in `begin_block`: `render_frames` (GUI, plugin) has no block start
         self.apply_zone_octave_limits();
         self.limit_synth_pool();
+        self.apply_organ_drawbar_morph();
         self.run_generate_stage(out.len());
         self.stamp_synth_frame(out.len());
         self.run_fx_stage(out.len());

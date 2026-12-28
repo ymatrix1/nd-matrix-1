@@ -15,6 +15,7 @@ pub mod drop;
 pub mod footer;
 pub mod fx_focus;
 pub mod fx_modes;
+mod keybed_geometry;
 mod ladders;
 pub mod layer_ops;
 pub mod layer_views;
@@ -38,6 +39,7 @@ pub mod synth_view;
 pub mod synth_voice;
 pub mod theme;
 pub mod widgets;
+mod zone_rail;
 pub mod zones;
 
 pub use state::{EffectiveLayout, LayoutMode, ModernUiState, SectionTab};

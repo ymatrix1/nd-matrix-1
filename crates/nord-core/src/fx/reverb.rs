@@ -1,6 +1,7 @@
 //! Reverb stage (FDN + chorale) of the per-layer FX chain.
 
 use super::fw_rvb_rate::RvbUnit;
+use super::reverb_format::{MultiReverb, SpringReverb};
 use super::*;
 use crate::phase_wrap::wrap_pos;
 
@@ -10,10 +11,13 @@ impl LayerFxChain {
     fn process_fw_reverb(&mut self, l: f32, r: f32) -> [f32; 2] {
         let rvb_type = usize::from(self.reverb_variation);
         let ui = fw_map::unit_to_ui(self.reverb_mix.clamp(0.0, 1.0));
+        // a shared chain takes the format with the settings it copies
+        self.select_reverb_format();
+        let f32_format = self.firmware_fx.reverb_f32;
         let unit = self.call_rate_unit();
         let rv = self
             .fw_reverb
-            .get_or_insert_with(|| Box::new(FwReverb::new(rvb_type)));
+            .get_or_insert_with(|| SpringReverb::new(f32_format, rvb_type));
         if rv.rvb_type() != rvb_type.min(1) {
             rv.set_type(rvb_type);
         }
@@ -56,19 +60,6 @@ impl LayerFxChain {
             self.rvb_unit
         } else {
             RvbUnit::Unmeasured
-        }
-    }
-
-    /// Allocates both firmware reverbs once (the multi-tap page tables, about 23 MB, are one
-    /// per process), so the first block and a type change only re-initialise them in place
-    /// (D480, called by [`LayerFxChain::reserve_firmware_stages`]). Output is unchanged
-    /// (`reserved_reverbs_render_like_lazy_ones`).
-    pub(super) fn reserve_firmware_reverbs(&mut self) {
-        if self.fw_reverb.is_none() {
-            self.fw_reverb = Some(Box::new(FwReverb::new(0)));
-        }
-        if self.fw_reverb_multi.is_none() {
-            self.fw_reverb_multi = FwReverbMulti::new(FwReverbMulti::TYPES[0]).map(Box::new);
         }
     }
 
@@ -122,13 +113,16 @@ impl LayerFxChain {
     /// wet itself from the `kRvbAmt` words. A type change retypes the instance in place.
     fn process_fw_reverb_multi(&mut self, rvb_type: usize, l: f32, r: f32) -> [f32; 2] {
         let ui = fw_map::unit_to_ui(self.reverb_mix.clamp(0.0, 1.0));
+        self.select_reverb_format();
         match &mut self.fw_reverb_multi {
             Some(rv) => {
                 if rv.rvb_type() != rvb_type {
                     rv.set_type(rvb_type);
                 }
             }
-            None => self.fw_reverb_multi = FwReverbMulti::new(rvb_type).map(Box::new),
+            None => {
+                self.fw_reverb_multi = MultiReverb::new(self.firmware_fx.reverb_f32, rvb_type);
+            }
         }
         let color = Self::fw_multi_color(self.reverb_color);
         let unit = self.call_rate_unit();

@@ -629,6 +629,8 @@ pub struct SynthLayer {
     pub strip_knobs: Option<StripKnobs>,
     /// Envelope times of the loaded program, to tell which were edited since (`env_edit.rs`).
     loaded_env_secs: Option<[f32; 6]>,
+    /// Filter model, ON and LP+HP of the loaded program (`sound_init.rs`).
+    loaded_filter: Option<(FilterModel, bool, bool)>,
     /// Last `string_release_knob`, so the per-frame path searches the release table once per edit.
     release_knob_memo: Option<(string_release::ReleaseKnobKey, u8)>,
     /// `SAMPLES` oscillator only (default on, D40): pick the 12-tap kernel with the firmware key
@@ -1049,6 +1051,7 @@ impl SynthLayer {
             cutoff_knob: None,
             strip_knobs: None,
             loaded_env_secs: None,
+            loaded_filter: None,
             release_knob_memo: None,
             sample_kernel_by_key: true,
             sample_pitch_fw: true,

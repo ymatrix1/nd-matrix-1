@@ -214,3 +214,6 @@ mod testing {
         assert!(!paints(super::env_lfo::show).is_empty());
     }
 }
+
+#[cfg(test)]
+mod filter_tests;

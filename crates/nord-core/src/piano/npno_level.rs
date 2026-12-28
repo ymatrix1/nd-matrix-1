@@ -277,15 +277,23 @@ impl NpnoLevel {
         }
     }
 
-    /// Record and Q23 amplitude of a String Res voice of `note`: the normal (layer 0) stroke of
+    /// Record, Q23 amplitude and rate word of a String Res voice of `note`: the normal (layer 0) stroke of
     /// velocity position `position`, with `x` used as the velocity attenuation word directly.
     ///
     /// VERIFIED: the start levels of the ARM run (`piano/resonance_voices`,
     /// `velvet_grand_levels_equal_the_arm`).
-    pub(crate) fn resonance_stroke(&self, note: u8, position: u16, x: i16) -> Option<(u16, u32)> {
+    pub(crate) fn resonance_stroke(
+        &self,
+        note: u8,
+        position: u16,
+        x: i16,
+    ) -> Option<(u16, u32, u32)> {
         let stroke = self.pick(note, 0, position)?;
         let q23 = amplitude_q23(stroke.offset, x, self.key_sum(note));
-        Some((stroke.index, q23))
+        let rate_word = self
+            .root_of(note)
+            .map_or(0, |root| rate_table::word(&stroke.rates, root, note));
+        Some((stroke.index, q23, rate_word))
     }
 
     /// `rec[0x5E]` of the stroke of `note` on `layer` selected at velocity position `position`.

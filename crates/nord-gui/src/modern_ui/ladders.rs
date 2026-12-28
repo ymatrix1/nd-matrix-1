@@ -26,15 +26,20 @@ fn unlit() -> Color32 {
     theme::border_subtle()
 }
 
-/// The ladder left of a drawbar track: LED 1 at the top, the first `value` lit.
-pub fn drawbar_ladder(painter: &Painter, track: Rect, value: u8) {
+/// Mask of the first `value` LEDs of a drawbar ladder.
+pub fn first_leds(value: u8) -> u8 {
+    (0xFF_u16 >> (DRAWBAR_LEDS - usize::from(value).min(DRAWBAR_LEDS))) as u8
+}
+
+/// The ladder left of a drawbar track: LED 1 at the top, LED `n + 1` lit by bit `n` of `mask`.
+pub fn drawbar_ladder(painter: &Painter, track: Rect, mask: u8) {
     let step = track.height() / DRAWBAR_LEDS as f32;
     for i in 0..DRAWBAR_LEDS {
         let led = Rect::from_min_size(
             Pos2::new(track.left() - 4.5, track.top() + i as f32 * step + 1.0),
             Vec2::new(3.0, step - 2.0),
         );
-        let fill = if i < usize::from(value) {
+        let fill = if mask & (1 << i) != 0 {
             ACCENT_ORGAN
         } else {
             unlit()
@@ -76,6 +81,14 @@ pub fn aux_led(ui: &mut Ui, fader: Rect, name: &str, on: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn first_leds_fill_from_the_top() {
+        assert_eq!(first_leds(0), 0);
+        assert_eq!(first_leds(1), 0b1);
+        assert_eq!(first_leds(8), 0xFF);
+        assert_eq!(first_leds(200), 0xFF);
+    }
 
     #[test]
     fn level_segments_cover_the_fader_travel() {

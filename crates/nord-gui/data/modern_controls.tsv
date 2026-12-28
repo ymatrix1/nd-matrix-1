@@ -336,3 +336,5 @@ dial:arp.4:1:POSITION	bays/synth/arp.rs	1 => pattern.toggle_accent(i),
 dial:arp.4:2:ACCENT	bays/synth/arp.rs	1 => pattern.toggle_accent(i),
 dial:arp.5:1:POSITION	bays/synth/arp.rs	2 => pattern.cycle_pan(i),
 dial:arp.5:2:PAN	bays/synth/arp.rs	2 => pattern.cycle_pan(i),
+gap:synth.filter.on	bays/synth/filter_env.rs	send(modern, SynthParam::FilterOn(f.on));
+synth.filter.type	bays/synth/filter_env.rs	send(modern, SynthParam::FilterLpHp(f.lp_hp));

@@ -397,6 +397,11 @@ pub struct FirmwareFx {
     ///
     /// Check: `the_port_with_the_firmware_words_reproduces_the_oracle`.
     pub reverb_ring_words: bool,
+    /// The program reverb (`reverb`) computes in `f32` instead of the DSP's 40-bit registers: the
+    /// same routines, cheaper, and no longer word for word with the DSP (D1775). On by default;
+    /// `--legacy-reverb-f32`, `--legacy-fx-ports` and `--legacy-all` restore the 40 bits. Not in
+    /// `FX_PORT_NAMES`.
+    pub reverb_f32: bool,
 }
 
 impl Default for FirmwareFx {
@@ -489,6 +494,7 @@ impl FirmwareFx {
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
         reverb_ring_words: false,
+        reverb_f32: false,
         synth_cab: false,
     };
 
@@ -566,6 +572,7 @@ impl FirmwareFx {
         delay_fb_chorus: true,
         reverb_sharc_bounds: false,
         reverb_ring_words: true,
+        reverb_f32: true,
         synth_cab: false,
     };
 }

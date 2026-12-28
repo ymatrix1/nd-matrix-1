@@ -44,6 +44,7 @@ impl LayerFxChain {
         self.firmware_fx.reverb = src.firmware_fx.reverb;
         self.firmware_fx.reverb_sharc_bounds = src.firmware_fx.reverb_sharc_bounds;
         self.firmware_fx.reverb_ring_words = src.firmware_fx.reverb_ring_words;
+        self.firmware_fx.reverb_f32 = src.firmware_fx.reverb_f32;
         self.firmware_fx.spring_color = src.firmware_fx.spring_color;
         self.morph.reverb_amount = src.morph.reverb_amount;
     }

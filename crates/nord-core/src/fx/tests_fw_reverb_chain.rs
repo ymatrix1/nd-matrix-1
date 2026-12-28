@@ -1,5 +1,6 @@
 //! `FirmwareFx::reverb` in the layer chain: Spring types use the firmware routine, others the FDN.
 
+use super::reverb_format::MultiReverb;
 use super::*;
 
 fn chain(fw: FirmwareFx, model: ReverbModel, variation: bool, mix: f32) -> LayerFxChain {
@@ -113,20 +114,22 @@ fn the_other_models_run_the_multi_tap_routine_four_frames_late() {
     assert_eq!(LayerFxChain::fw_multi_type(ReverbModel::Spring, true), None);
 }
 
+/// Address of the instance behind either format.
+fn multi_instance(r: &MultiReverb) -> usize {
+    match r {
+        MultiReverb::F32(r) => std::ptr::from_ref(&**r) as usize,
+        MultiReverb::E40(r) => std::ptr::from_ref(&**r) as usize,
+    }
+}
+
 #[test]
 fn a_variation_change_retypes_the_instance_without_a_new_allocation() {
     let mut fx = chain(on(), ReverbModel::Hall, false, 0.5);
     impulse_tail(&mut fx, 8);
-    let before = fx
-        .fw_reverb_multi
-        .as_deref()
-        .map(|r| r as *const FwReverbMulti);
+    let before = fx.fw_reverb_multi.as_ref().map(multi_instance);
     fx.reverb_variation = true;
     impulse_tail(&mut fx, 8);
-    let after = fx
-        .fw_reverb_multi
-        .as_deref()
-        .map(|r| r as *const FwReverbMulti);
+    let after = fx.fw_reverb_multi.as_ref().map(multi_instance);
     assert_eq!(before, after);
     assert_eq!(fx.fw_reverb_multi.as_ref().map(|r| r.rvb_type()), Some(9));
 }

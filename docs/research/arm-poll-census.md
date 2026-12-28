@@ -76,8 +76,8 @@ Key events: `key1 on/off`, `key8 on/off` send 3 messages each in both modes, so 
 
 ## 5. Implications
 
-- The old rotation is no longer in the path after the boot. The allow-list is five boot-only words with their reasons (`poll.rs`, `ALLOW`); `After boot: forced reads 0` is the exit condition of `arm-poll-census` (exit code 1 otherwise).
-- A word is honest when a model or plain memory answers it; the five boot words remain `ASSUMED` values (b).
+- The old rotation is no longer in the path after the boot. The allow-list was five boot-only words with their reasons on 2026-11-28 and is four since section 8 (`poll.rs`, `ALLOW`); `After boot: forced reads 0` is the exit condition of `arm-poll-census` (exit code 1 otherwise).
+- A word is honest when a model or plain memory answers it; the boot words still on the list remain `ASSUMED` values (b).
 - The 192 changed FX words are the only content change. They were junk bits from a made-up SPI read; the honest model reads 0, the same answer the SPI transfer stub (`Hook::SpiTransfer`) gives.
 
 ## 6. Follow-ups
@@ -117,7 +117,7 @@ The boot writes `0xFFFF` to `XSTAT` and `RSTAT` (write 1 to clear), releases the
 | `XSTAT` reads (forced) | 48 (8) | 1 (0) |
 | Forced reads in all | 91,504 | 91,496 |
 | Boot, virtual instructions | 515,822,543 (v1.68 515,822,541) | equal |
-| Message digest, each phase and all (15,311) | `e44e1f37eff5b7f6` (v1.68 `622f0ce951d6e342`) | equal |
+| Digest of all 15,311 messages | `e44e1f37eff5b7f6` (v1.68 `622f0ce951d6e342`) | equal |
 
-No difference to explain. The allow-list is now four words.
+The digest of each phase matched before and after too. No difference to explain. The allow-list is now four words.
 

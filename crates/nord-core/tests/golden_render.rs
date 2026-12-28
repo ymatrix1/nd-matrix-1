@@ -32,8 +32,8 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.775684,
-        0.159017,
+        0.775688,
+        0.159018,
         // D1725: the synth layer's reverb runs as often as the firmware calls it (peak 0.755850 to
         // 0.756225, rms 0.157078 to 0.156348).
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
@@ -42,9 +42,10 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
         // D1595 on top of these: the four synth switches.
         // D1764: the organ firmware words (peak and rms unchanged).
-        // Settled envelope rate tables back to opt-in (peak 0.783316 to 0.775684, rms 0.159091
-        // to 0.159017).
-        "d661cb423f7293a8fd72e3059effe0d6de0619257a58dec81ea0fa3150ec060f",
+        // D1775: the program reverb runs in f32 (peak 0.783316 to 0.783320, rms 0.159091 to 0.159092).
+        // Settled envelope rate tables back to opt-in, on top of D1775 (peak 0.783320 to 0.775688,
+        // rms 0.159092 to 0.159018). Linux x86_64 release.
+        "a722dd3cd5b91b2d894989a72cf7a58b36066d3e1bf86e10bfbb85490c52486f",
     ),
     (
         "synth",
@@ -79,12 +80,13 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         "fx",
         800000,
         0.997823,
-        0.202510,
+        0.202511,
+        // D1775: the program reverb runs in f32 (rms 0.202510 to 0.202511).
         // D1592: the firmware delay feedback effects (rms 0.201054 to 0.202510, FLAM opt-in).
         // D1314, D1330 and D1314b (compressor Fast words, firmware reverb words, the compressor's
         // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release. The output
         // limiter (on by default) acts in this sweep, the only segment that goes over full scale.
-        "1d143191be21e0114492ea858d8e064823745f009e102b641fd35f787495674d",
+        "2fba3b82f6e6d5c792bd1fa5b6ea3419bc18516857f59c220a1cefc437845125",
     ),
 ];
 
@@ -98,9 +100,9 @@ const FX_WITHOUT_FILE: (f64, f64, &str) = (
 );
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for the output limiter, then for D1595 (the four synth switches), D1769, D1764 and the
-/// settled rate tables going back to opt-in.
-const WHOLE: &str = "a76ade8f4a497e92ecd73169212f59ee51232f55bc2c9e1beb2332cf35a1232c";
+/// release for the output limiter, then for D1595 (the four synth switches), D1769, D1764, D1775 and
+/// the settled rate tables going back to opt-in.
+const WHOLE: &str = "8cc7cae467585aa10dedf2c4bb4cc6303c7d8f8da4df88efdeb955c333076214";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {
