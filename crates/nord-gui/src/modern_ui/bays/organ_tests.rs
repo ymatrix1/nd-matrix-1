@@ -2,6 +2,7 @@
 
 use super::render_organ_bay;
 use crate::audio::{apply_audio_command, standalone_engine, AudioCommand, AudioHandle, OrganEdit};
+use crate::midi_learn::targets::{resolve, TARGETS};
 use crate::modern_ui::ladders::LEVEL_LEDS;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::{ACCENT_ORGAN, ACCENT_PIANO};
@@ -224,6 +225,21 @@ fn sync_writes_the_physical_positions_into_both_presets() {
     for layer in 0..2 {
         assert!(bay.sent.contains(&OrganEdit::Drawbars { layer, bars }));
     }
+}
+
+#[test]
+fn a_learned_drawbar_moved_in_preset_mode_is_where_drawbar_live_finds_it() {
+    let mut bay = Bay::new();
+    let target = &TARGETS[usize::from(resolve("drawbar_3_8").unwrap())];
+    let mut vol = 0.8;
+    apply_audio_command((target.command)(0.25), &mut bay.engine, &mut vol);
+    (target.show)(&mut bay.state, &mut bay.modern, 0.25);
+    bay.click("Live");
+    assert_eq!(bay.state.organ_ui.live_bars[2], 2);
+    // SYNC writes the shown positions into both presets
+    bay.click("Sync");
+    assert_eq!(bay.engine.organ_a.drawbars[2], 2);
+    assert_eq!(bay.engine.organ_a.live_drawbars[2], 2);
 }
 
 #[test]

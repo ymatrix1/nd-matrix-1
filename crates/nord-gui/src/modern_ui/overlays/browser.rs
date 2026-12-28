@@ -2,9 +2,11 @@
 //! Banks | Categories | Presets (with cyan ID badges, vector stars & engine dots) | Inspector.
 
 use super::inspector_layers;
+use super::memory_protect;
 use super::paint_backdrop;
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::library::BackupLibraryState;
+use crate::modern_ui::program_store;
 use crate::modern_ui::state::{BrowserScope, ModernUiState, PickTarget};
 use crate::modern_ui::theme::{
     self, dim_accent, ACCENT_FX, ACCENT_GOLD, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH,
@@ -68,6 +70,16 @@ const ORGAN_MODELS: [(&str, &str, OrganModel, bool, &str); 6] = [
         "Pipe",
     ),
 ];
+
+/// A context menu entry that changes a stored preset: grey, with the reason on hover, while
+/// Memory Protect blocks it (a click still opens the dialog).
+fn guarded_item(ui: &mut Ui, label: &str, blocked: bool) -> egui::Response {
+    if !blocked {
+        return ui.button(label);
+    }
+    ui.button(egui::RichText::new(label).color(TEXT_MUTED))
+        .on_hover_text(program_store::PROTECTED)
+}
 
 /// Renders the 4-column In-Window Preset Browser matching the HTML mockup.
 pub fn render_preset_browser(
@@ -279,6 +291,7 @@ pub fn render_preset_browser(
             let mut select_key: Option<String> = None;
             let mut edit_user_id: Option<String> = None;
             let mut overwrite_user_id: Option<String> = None;
+            let protected = program_store::blocked(state, audio);
             let mut delete_user_id: Option<String> = None;
 
             let body_h = (win_h - 106.0).max(200.0);
@@ -386,7 +399,9 @@ pub fn render_preset_browser(
                                                 edit_user_id = Some(uid.clone());
                                                 ui.close_menu();
                                             }
-                                            if ui.button("Overwrite with Current").clicked() {
+                                            if guarded_item(ui, "Overwrite with Current", protected)
+                                                .clicked()
+                                            {
                                                 overwrite_user_id = Some(uid.clone());
                                                 ui.close_menu();
                                             }
@@ -395,7 +410,12 @@ pub fn render_preset_browser(
                                                 ctx.data(|d| d.get_temp(confirm_del_id).unwrap_or(None));
                                             let confirming = pending.as_deref() == Some(uid.as_str());
                                             let label = if confirming { "Confirm?" } else { "Delete Preset" };
-                                            if ui.button(label).clicked() {
+                                            if guarded_item(ui, label, protected).clicked() {
+                                                if protected {
+                                                    memory_protect::request(ctx);
+                                                    ui.close_menu();
+                                                    return;
+                                                }
                                                 let next = (!confirming).then(|| uid.clone());
                                                 ctx.data_mut(|d| d.insert_temp(confirm_del_id, next));
                                                 if confirming {
@@ -590,7 +610,23 @@ pub fn render_preset_browser(
                                     });
                                 }
                                 let del_label = if confirming { "Confirm?" } else { "Delete" };
-                                if ui
+                                if protected {
+                                    let button = egui::Button::new(
+                                        egui::RichText::new("Delete")
+                                            .size(10.5)
+                                            .color(TEXT_MUTED),
+                                    )
+                                    .fill(theme::bg_surface_2())
+                                    .stroke(Stroke::new(1.0_f32, theme::border_subtle()));
+                                    if ui
+                                        .add_sized([btn_w, 26.0], button)
+                                        .on_hover_text(program_store::PROTECTED)
+                                        .on_hover_cursor(egui::CursorIcon::NotAllowed)
+                                        .clicked()
+                                    {
+                                        memory_protect::request(ctx);
+                                    }
+                                } else if ui
                                     .add_sized(
                                         [btn_w, 26.0],
                                         egui::Button::new(
@@ -633,6 +669,10 @@ pub fn render_preset_browser(
             if let Some(id) = edit_user_id {
                 modern.open_save_modal_for_target(&id, &state.prog_title, state.prog_id == id);
                 keep_open = false;
+            }
+            if overwrite_user_id.is_some() && protected {
+                overwrite_user_id = None;
+                memory_protect::request(ctx);
             }
             if let Some(id) = overwrite_user_id {
                 if let Some(name) = modern.overwrite_user_preset_sound(
@@ -2316,6 +2356,50 @@ mod tests {
         g.click("My Custom Pad", egui::PointerButton::Secondary);
         g.click("Delete Preset", egui::PointerButton::Primary);
         assert!(g.modern.find_user_preset("U:01").is_some());
+        g.click("Confirm?", egui::PointerButton::Primary);
+        assert!(g.modern.find_user_preset("U:01").is_none());
+    }
+
+    /// The browser of the standalone app, where Memory Protect (default On) gates the store.
+    fn protected_gui() -> Gui {
+        let mut g = gui();
+        let (audio, rx) = AudioHandle::standalone();
+        (g.audio, g._rx) = (audio, rx);
+        g.frame(vec![]);
+        g
+    }
+
+    #[test]
+    fn memory_protect_blocks_delete_from_the_context_menu() {
+        let mut g = protected_gui();
+        g.click("My Custom Pad", egui::PointerButton::Secondary);
+        g.click("Delete Preset", egui::PointerButton::Primary);
+        assert!(g.has(memory_protect::TITLE), "{:?}", g.texts);
+        assert!(!g.has("Confirm?"));
+        assert!(g.modern.find_user_preset("U:01").is_some());
+        memory_protect::dismiss(&g.ctx); // its X has no painted text to click
+        g.frame(vec![]);
+        g.state.program_ui.menu.set_memory_protect(false);
+        g.click("My Custom Pad", egui::PointerButton::Secondary);
+        g.click("Delete Preset", egui::PointerButton::Primary);
+        g.click("Confirm?", egui::PointerButton::Primary);
+        assert!(g.modern.find_user_preset("U:01").is_none());
+    }
+
+    #[test]
+    fn memory_protect_blocks_delete_from_the_inspector() {
+        let mut g = protected_gui();
+        g.click("My Custom Pad", egui::PointerButton::Primary);
+        g.modern.browser_open = true;
+        g.frame(vec![]);
+        g.click("Delete", egui::PointerButton::Primary);
+        assert!(g.has(memory_protect::TITLE), "{:?}", g.texts);
+        assert!(!g.has("Confirm?"));
+        assert!(g.modern.find_user_preset("U:01").is_some());
+        memory_protect::dismiss(&g.ctx); // its X has no painted text to click
+        g.frame(vec![]);
+        g.state.program_ui.menu.set_memory_protect(false);
+        g.click("Delete", egui::PointerButton::Primary);
         g.click("Confirm?", egui::PointerButton::Primary);
         assert!(g.modern.find_user_preset("U:01").is_none());
     }

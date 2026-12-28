@@ -2,6 +2,8 @@
 //! per [`Group`](crate::program_hold::Group) so a loaded program can keep a group while the host
 //! has not touched it (`program_hold.rs`, D218). Moved out of `params.rs` unchanged.
 
+use crate::editor::map::DRAWBARS_A;
+use crate::editor::readback_organ::DRAWBARS_B;
 use crate::params::Stage4Params;
 use crate::program_hold::Gate;
 use nord_core::engine::Stage4Engine;
@@ -45,26 +47,47 @@ impl Stage4Params {
         } else {
             &mut engine.scene.scene_1_mask
         };
-        g.with(&self.organ_a_enabled, |v| {
-            Self::set_mask_bit(target_mask, LayerId::OrganA, v)
+        g.with(&self.organ_a_enabled, |_| {
+            let on = self
+                .midi_learn
+                .value("organ_a_enabled", &self.organ_a_enabled);
+            Self::set_mask_bit(target_mask, LayerId::OrganA, on)
         });
-        g.with(&self.organ_b_enabled, |v| {
-            Self::set_mask_bit(target_mask, LayerId::OrganB, v)
+        g.with(&self.organ_b_enabled, |_| {
+            let on = self
+                .midi_learn
+                .value("organ_b_enabled", &self.organ_b_enabled);
+            Self::set_mask_bit(target_mask, LayerId::OrganB, on)
         });
-        g.with(&self.piano_a_enabled, |v| {
-            Self::set_mask_bit(target_mask, LayerId::PianoA, v)
+        g.with(&self.piano_a_enabled, |_| {
+            let on = self
+                .midi_learn
+                .value("piano_a_enabled", &self.piano_a_enabled);
+            Self::set_mask_bit(target_mask, LayerId::PianoA, on)
         });
-        g.with(&self.piano_b_enabled, |v| {
-            Self::set_mask_bit(target_mask, LayerId::PianoB, v)
+        g.with(&self.piano_b_enabled, |_| {
+            let on = self
+                .midi_learn
+                .value("piano_b_enabled", &self.piano_b_enabled);
+            Self::set_mask_bit(target_mask, LayerId::PianoB, on)
         });
-        g.with(&self.synth_a_enabled, |v| {
-            Self::set_mask_bit(target_mask, LayerId::SynthA, v)
+        g.with(&self.synth_a_enabled, |_| {
+            let on = self
+                .midi_learn
+                .value("synth_a_enabled", &self.synth_a_enabled);
+            Self::set_mask_bit(target_mask, LayerId::SynthA, on)
         });
-        g.with(&self.synth_b_enabled, |v| {
-            Self::set_mask_bit(target_mask, LayerId::SynthB, v)
+        g.with(&self.synth_b_enabled, |_| {
+            let on = self
+                .midi_learn
+                .value("synth_b_enabled", &self.synth_b_enabled);
+            Self::set_mask_bit(target_mask, LayerId::SynthB, on)
         });
-        g.with(&self.synth_c_enabled, |v| {
-            Self::set_mask_bit(target_mask, LayerId::SynthC, v)
+        g.with(&self.synth_c_enabled, |_| {
+            let on = self
+                .midi_learn
+                .value("synth_c_enabled", &self.synth_c_enabled);
+            Self::set_mask_bit(target_mask, LayerId::SynthC, on)
         });
 
         let notes = [&self.split_1_note, &self.split_2_note, &self.split_3_note];
@@ -175,9 +198,12 @@ impl Stage4Params {
             &self.drawbar_b_8_1_1_3,
             &self.drawbar_b_9_1,
         ];
-        for (layer, bars) in [(&mut engine.organ_a, bars_a), (&mut engine.organ_b, bars_b)] {
-            for (slot, bar) in layer.drawbars.iter_mut().zip(bars) {
-                g.with(bar, |v| *slot = v as u8);
+        for (layer, bars, ids) in [
+            (&mut engine.organ_a, bars_a, &DRAWBARS_A),
+            (&mut engine.organ_b, bars_b, &DRAWBARS_B),
+        ] {
+            for ((slot, bar), id) in layer.drawbars.iter_mut().zip(bars).zip(ids) {
+                g.with(bar, |_| *slot = self.midi_learn.value(id, bar) as u8);
             }
         }
 

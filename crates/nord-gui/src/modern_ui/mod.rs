@@ -74,7 +74,7 @@ pub fn render_modern_ui(
 
     shortcuts::handle(ctx, state, modern, os_update.is_loaded());
     modern.sync_program(state);
-    audio.midi_learn().show(ctx, state);
+    audio.midi_learn().show(ctx, state, modern);
     // A Learn left waiting after Settings closed would bind the next stray movement.
     if !modern.settings_open {
         audio.midi_learn().cancel();

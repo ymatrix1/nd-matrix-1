@@ -178,6 +178,29 @@ mod tests {
     }
 
     #[test]
+    fn each_device_switch_off_keeps_its_message_back() {
+        let mut e = engine();
+        e.extern_out.layers[1].enabled = false;
+        e.extern_menu.devices[0] = ExternDevices {
+            mod_wheel: false,
+            aftertouch: false,
+            control_pedal: false,
+            swell_pedal: false,
+            volume_pedal: false,
+        };
+        for controller in [cc::MOD_WHEEL, cc::CONTROL_PEDAL, cc::ORGAN_SWELL] {
+            cc_in(&mut e, controller, 40);
+        }
+        e.handle_midi(MidiEvent::ChannelAftertouch {
+            channel: 0,
+            pressure: 30,
+        });
+        e.pedals.swell_func = SwellFunc::Volume;
+        cc_in(&mut e, cc::ORGAN_SWELL, 41);
+        assert!(drain(&mut e).is_empty());
+    }
+
+    #[test]
     fn volume_pedal_is_the_swell_input_in_volume_mode() {
         let mut e = engine();
         e.extern_out.layers[1].enabled = false;

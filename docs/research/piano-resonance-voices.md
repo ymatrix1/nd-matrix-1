@@ -145,7 +145,8 @@ The job is an entry of a deferred queue (`0xC00AF178` adds it, the timer callbac
 | It builds the struck key's voices only. No held key gets a voice of its own. It builds also when the struck key is already up | VERIFIED (run) |
 | The keys it counts are those held at the strike: the queue also holds the releases, in order, so a key let go after the strike moves the voice as in s8, even when pressed again before the lift, and one struck after it does not count | VERIFIED (run) |
 | Gains as in s2; the rise takes the fourth word of the partial table (100 ms for partial 0, 600 ms for partial 12) | VERIFIED (run) |
-| The stroke level is multiplied by `(rate_word / (2^23 + 256))^(1.8375 ms)`, `ms` the time the strike waited (request word `0x88`, code `0xC00A9C34..0xC00A9CC4`) | VERIFIED (run: 105, 1005 and 4005 ms) |
+| The stroke level is multiplied by `(w / (2^23 + 256))^(1.8375 ms)`, `ms` the time the strike waited (request word `0x88`, code `0xC00A9C34..0xC00A9CC4`) | VERIFIED (run: 105, 1005 and 4005 ms) |
+| `w` is the `u32` at stroke record byte `0x2E` (in front of the table at `0x36`), its decay halved for voice kind 2: `u32 + (2^23 - u32) / 2` (`0xC00A8650..0xC00A866C`). Velvet Grand keys 60, 67, 72, 79: decays 185, 210, 233, 267 carried as 93, 105, 117, 134 | VERIFIED (listing, run, test `velvet_grand_levels_equal_the_arm`). The port first used the table rate of the note (201 at key 72 against 117), so a waited voice was too quiet |
 | With CC64 = 64 the job runs at the strike | EMPIRICAL (one run) |
 
 `tools/arm_piano_resonance_voices.py` runs eight such scenarios, a restrike among them, and checks the job order. Port: `piano/resonance_voices/lift.rs`; before, a strike under the pedal got no voices, and a half pedal blocked them too.
