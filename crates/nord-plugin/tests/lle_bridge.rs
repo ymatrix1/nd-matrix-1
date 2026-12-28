@@ -232,7 +232,7 @@ fn render_hash(
 /// D1763: the pedal noise fitted to a Stage 4 is the default and the script moves the sustain
 /// pedal, from `0x7976_ffaf_745f_ff45`.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const GOLDEN_HASH: u64 = 0xa507_a7f7_367d_cce4;
+const GOLDEN_HASH: u64 = 0x144d_de25_49db_8f90;
 
 /// Hash of the script with the bridge off, rendered here (the path without the bridge).
 fn baseline_hash() -> u64 {

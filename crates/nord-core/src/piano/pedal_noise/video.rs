@@ -47,10 +47,10 @@ const RELEASE_SILENT_S: f32 = 0.25;
 const SLAM_RELEASE_S: f32 = 0.005;
 const QUIET_RELEASE_S: f32 = 0.02;
 
-/// Time to -60 dB of a press once the dampers are back. EMPIRICAL: fitted to the 1.5 s after one
-/// hard press and release of the line recording (envelope error 7 dB at 2.5 s, 24 dB or more
-/// under 1.2 s).
-const DAMPED_T60_S: f32 = 2.5;
+/// Time to -60 dB of a press once the dampers are back. EMPIRICAL: the line recording falls
+/// quiet above 300 Hz soon after a release. Over its four releases the render's band levels are
+/// 1.4 dB off on average with this, 1.6 dB with 1 s and 2.2 dB with 2.5 s.
+const DAMPED_T60_S: f32 = 0.4;
 
 /// Gains of the hard, firm, medium and soft sound for a press that travelled `travel_s` seconds.
 fn press_gains(travel_s: f32) -> [f32; 4] {

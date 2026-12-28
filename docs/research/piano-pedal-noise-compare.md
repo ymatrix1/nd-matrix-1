@@ -228,14 +228,14 @@ The same event times as `direct`, one gain for everything, mid channel:
 
 | Time, s | Event | Level, recording / render, dB | Third-octave mean, dB |
 |---|---|---|---|
-| 117.89 | medium press | -42.8 / -43.4 | 0.9 |
-| 118.39 | quiet release | -38.4 / -36.9 | 3.4 |
-| 119.09 | medium press | -44.8 / -43.5 | 1.1 |
-| 119.58 | quiet release | -37.0 / -37.3 | 3.4 |
-| 148.87 | firm press (fitted on this take) | -34.1 / -34.7 | 0.6 |
-| 149.69 | loud release | -26.7 / -26.5 | 1.2 |
-| 150.58 | hard press (its own start is fitted) | -27.8 / -28.3 | 0.9 |
-| 151.39 | loud release | -28.6 / -28.6 | 2.0 |
+| 117.89 | medium press | -42.8 / -43.2 | 0.7 |
+| 118.39 | quiet release | -38.4 / -37.0 | 2.2 |
+| 119.09 | medium press | -44.8 / -43.2 | 1.2 |
+| 119.58 | quiet release | -37.0 / -37.2 | 2.5 |
+| 148.87 | firm press (fitted on this take) | -34.1 / -34.5 | 0.5 |
+| 149.69 | loud release | -26.7 / -26.3 | 0.7 |
+| 150.58 | hard press (its own start is fitted) | -27.8 / -28.1 | 0.8 |
+| 151.39 | loud release | -28.6 / -28.9 | 2.3 |
 
 The pedal moves of this comparison are 90 ms (medium), 55 ms (firm), a jump (hard and loud release) and 40 ms (quiet release), each ending at the event time.
 
@@ -245,7 +245,16 @@ The pedal moves of this comparison are 90 ms (medium), 55 ms (firm), a jump (har
 
 ### After a release
 
-One hard press with its release set the damping of a press: t60 2.5 s (EMPIRICAL, one sequence).
+The owner heard the release as lacking the recording's rub of felt on the low strings. The release sounds match their own takes, but the press before them rang on underneath (t60 2.5 s, from one hard press) where the recording falls quiet above 300 Hz: up to 15 dB over, 100 to 400 ms after the release. Band levels in windows over the four releases of `direct` (118.39, 119.58, 149.685, 151.39 s), render against recording:
+
+| Damping of the press, t60 | Mean error, dB | Largest, dB |
+|---|---|---|
+| 2.5 s | 2.2 | 15.3 |
+| 1.0 s | 1.6 | 9.6 |
+| 0.4 s (used) | 1.4 | 8.3 |
+| 0.15 s | 1.4 | 8.3 |
+
+The friction itself is not modelled: partials and steady noise give its spectrum, not its grain.
 
 ### Limits
 
@@ -259,5 +268,5 @@ One hard press with its release set the damping of a press: t60 2.5 s (EMPIRICAL
 
 ### Follow-ups
 
-1. The owner hears the final render before the pull request merges.
+1. Answered 2026-12-28: the owner heard the A/B renders and asked for the fit to be the default (D1763). They had noted a hiss at the release in the recording; nothing was fitted for it on its own.
 2. A line recording of the owner's Stage 4 with no speech and the pedal in view (or CC64 logged over MIDI), a chord at a known velocity, would settle the travel of each sound and the level.
