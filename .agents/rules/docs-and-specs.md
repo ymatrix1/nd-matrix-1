@@ -7,5 +7,5 @@
 - Research files start with: Checked date, Sources, Question; end with Implications and Follow-ups.
 - Keep `docs/ROADMAP.md` checkboxes (`- [ ]` / `- [x]`) in sync with delivered code and tests.
 - Write directly: tables, concrete equations, byte offsets, short sentences, no filler.
-- Docs, beans, decisions and PR text are written in English. Quote the owner translated, marked "(translated from Portuguese)".
+- Docs, beans, decisions and PR text are written in English. Quote the owner translated into English, with no "translated from" note.
 - **Decision numbers:** a new decision takes its pull request number (open the PR first) and its own file, `docs/decisions/D<PR>-short-slug.md`, starting with `### D<PR>. Title`. A second decision in the same PR is `D<PR>a`. Never add a decision or an index row to `docs/DECISIONS.md`; `python tools/decisions_index.py` prints the index. Existing numbers and files stay.

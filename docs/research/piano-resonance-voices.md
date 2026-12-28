@@ -153,6 +153,37 @@ The job is an entry of a deferred queue (`0xC00AF178` adds it, the timer callbac
 
 ASSUMED: a change from full to half pedal runs the queue.
 
+## 10. Validation against the LLE (2026-12-27)
+
+**Why the chord of section 7 has no C5 voice in the LLE.** `--arm-count` on the chord alone and with the strike: the strike adds one job call (`0xC00AE174`) and one level read (`0xC00AEA3C`), and no voice build (`0xC00AEC18`, `0xC00AEE70`), on Astoria, White Grand, Amber and Felt. The first voice walked is loud, so the job stops (section 7 rule). After one held key the same strike walks 111 voices and builds both. EMPIRICAL (runs with the s7 command and `--arm-count` of those addresses; no committed test).
+
+What the chord residue is: it is zero (-133 dB) without `--live-return` and repeats exactly between runs, so it is a change to the chord's own voices at the strike. Not traced.
+
+**The walk order** is not a list of resonance voices: `0xC00AE9F8` calls `0xC003DDC0`, which builds it from every sounding voice (`0xC0540930`) with a sort word at voice `+8` from its flags, ages and level fields, the allocator's steal priority. VERIFIED (listing, partial). Not ported: the engine keeps none of those fields.
+
+**The gain scale.** A normal strike writes slew gain 0.25 to its own voice (`0xC00A9E40`), the gain the engine plays as 1.0. The port used the resonance gain words as absolute, so every resonance voice was 4 times (12.04 dB) low. VERIFIED (run, `tools/arm_piano_resonance_voices.py`); fixed.
+
+**Comparison.** One held key, then a strike (velocity 90), effects off, the factory program's piano. Signal = both - held only - strike only, 180 ms after the strike, dB under the strike. `lle_engine_run --live-return`; native `lle_census_native --firmware-piano-resonance-voices`. EMPIRICAL (LLE, not hardware).
+
+| Sound | Held, struck | LLE | Native, before | Native, after |
+|---|---|---:|---:|---:|
+| Astoria Grand | 48, 72 | -20.9 | -32.6 | -20.6 |
+| Astoria Grand | 48, 60 | -19.6 | -31.3 | -19.2 |
+| Astoria Grand | 55, 67 | -19.1 | -30.8 | -18.8 |
+| White Grand | 48, 72 | -21.6 | -33.4 | -21.4 |
+| White Grand | 48, 60 | -18.2 | -30.1 | -18.1 |
+| White Grand | 55, 67 | -18.1 | -29.9 | -17.8 |
+| Amber Upright | 48, 72 | -27.6 | -39.3 | -27.2 |
+| Amber Upright | 48, 60 | -25.7 | -37.1 | -25.1 |
+| Amber Upright | 55, 67 | -23.8 | -35.3 | -23.3 |
+| Felt Upright | 48, 72 | -24.8 | -35.2 | -23.2 |
+| Felt Upright | 48, 60 | -23.2 | -35.1 | -23.0 |
+| Felt Upright | 55, 67 | -20.1 | -31.8 | -19.8 |
+
+The default engine (12 resonators) gives -128 to -131 dB in every case.
+
+Not compared with the LLE: releases (section 8), the pedal lift (section 9), chords where the walk rule builds nothing (the engine builds there), and any recording.
+
 ## Implications
 
 - `--firmware-piano-resonance-voices` plays these voices; the 12 modal resonators are then silent. Default off.
@@ -161,7 +192,7 @@ ASSUMED: a change from full to half pedal runs the queue.
 ## Follow-ups
 
 1. ~~The rebuild at the pedal lift~~ Ported (s9). Whether a sounding voice then decays at its rate word is not traced: the engine holds it.
-2. The reuse of quiet voices (s1) and the order of the walked list (s7). Both are needed before `--firmware-piano-resonance-voices` can be a default.
+2. The reuse of quiet voices (s1) and the walk order (s10). Until then the engine adds voices on chords where the firmware adds none; both are needed before `--firmware-piano-resonance-voices` can be a default.
 3. The release of a held key's own voice: the port uses the key's ordinary release.
 4. A/B by ear or against a recording before any default change.
 5. ~~Add damper lift, sostenuto and struck-key release scenarios to the tool~~ Done (s8).
@@ -185,4 +216,4 @@ EMPIRICAL (one chord, three sounds).
 | The LLE signal carries the held keys' harmonics (C3, E3, G3). The native one is led by C5, the struck key's voice. The ARM harness builds that voice for this chord (key 72, position 93, gain word 788296, equal to the engine's law), so why the LLE output lacks it is **not found** | EMPIRICAL |
 | So the voices are not validated against the LLE and stay opt-in | decision |
 
-Next: log the SMP voice records of the four started voices in the LLE (ramp, level, key) and compare them with the engine's amplitude `level word x gain`.
+**Superseded by section 10:** the job builds nothing at the C5 strike of this chord, so the residue compared above is not a resonance voice.

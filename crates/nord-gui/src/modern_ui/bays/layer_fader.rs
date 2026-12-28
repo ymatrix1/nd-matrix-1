@@ -37,7 +37,7 @@ mod tests {
     use crate::modern_ui::bays::{render_piano_bay, render_synth_bay};
     use crate::modern_ui::ladders::LEVEL_LEDS;
     use crate::modern_ui::state::ModernUiState;
-    use crate::modern_ui::theme::{ACCENT_PIANO, ACCENT_SYNTH};
+    use crate::modern_ui::theme::{accent_piano, accent_synth};
     use crate::panel::Stage4PanelState;
     use egui::{Pos2, Shape};
 
@@ -98,7 +98,7 @@ mod tests {
             );
         };
         assert_eq!(
-            ladder(Lane::WIDE.width, ACCENT_PIANO, paint),
+            ladder(Lane::WIDE.width, accent_piano(), paint),
             (LEVEL_LEDS, 2 * LEVEL_LEDS)
         );
     }
@@ -118,7 +118,7 @@ mod tests {
             render_synth_bay(ui, &mut state, &mut ModernUiState::new(true), &audio);
         };
         assert_eq!(
-            ladder(Lane::NARROW.width, ACCENT_SYNTH, paint),
+            ladder(Lane::NARROW.width, accent_synth(), paint),
             (6 + LEVEL_LEDS, 3 * LEVEL_LEDS)
         );
     }

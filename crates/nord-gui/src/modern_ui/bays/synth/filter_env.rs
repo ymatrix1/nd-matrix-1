@@ -5,7 +5,7 @@ use crate::modern_ui::bays::sub_panel;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::synth_filter::knob_secs;
 use crate::modern_ui::synth_view::SynthView;
-use crate::modern_ui::theme::{ACCENT_SYNTH, TEXT_MUTED};
+use crate::modern_ui::theme::{accent_synth, text_muted};
 use crate::modern_ui::widgets::{arc_knob, chip_button};
 use egui::Ui;
 use nord_core::synth::FilterModel;
@@ -45,15 +45,15 @@ pub(super) fn show(
                 egui::RichText::new(text)
                     .size(9.0)
                     .strong()
-                    .color(TEXT_MUTED),
+                    .color(text_muted()),
             );
         };
         ui.horizontal_wrapped(|ui| {
-            if chip_button(ui, "Filter On", f.on, ACCENT_SYNTH).clicked() {
+            if chip_button(ui, "Filter On", f.on, accent_synth()).clicked() {
                 f.on = !f.on;
                 send(modern, SynthParam::FilterOn(f.on));
             }
-            if chip_button(ui, "LP+HP", f.lp_hp, ACCENT_SYNTH)
+            if chip_button(ui, "LP+HP", f.lp_hp, accent_synth())
                 .on_hover_text("Cutoff is the low pass, Res is the high pass frequency")
                 .clicked()
             {
@@ -66,7 +66,7 @@ pub(super) fn show(
             }
             caption(ui, "KBD TRK");
             for (k, label) in (0u8..).zip(KBD_TRACK) {
-                if chip_button(ui, label, f.kb_track == k, ACCENT_SYNTH).clicked() {
+                if chip_button(ui, label, f.kb_track == k, accent_synth()).clicked() {
                     f.kb_track = k;
                     send(modern, SynthParam::KbTrack(k));
                 }
@@ -74,7 +74,7 @@ pub(super) fn show(
             // its own switch, not a fifth tracking amount
             ui.separator();
             caption(ui, "F.ENV");
-            if chip_button(ui, "Vel", f.velocity, ACCENT_SYNTH)
+            if chip_button(ui, "Vel", f.velocity, accent_synth())
                 .on_hover_text("Velocity scales the filter envelope")
                 .clicked()
             {
@@ -92,7 +92,7 @@ pub(super) fn show(
                 1.0,
                 0.0,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 25.0,
                 morph,
             ) {

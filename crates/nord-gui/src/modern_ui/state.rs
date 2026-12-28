@@ -96,10 +96,11 @@ pub enum SettingsTab {
     AuxKb,
     Extern,
     Organize,
+    Appearance,
 }
 
 impl SettingsTab {
-    pub const ALL: [SettingsTab; 10] = [
+    pub const ALL: [SettingsTab; 11] = [
         SettingsTab::Library,
         SettingsTab::Audio,
         SettingsTab::System,
@@ -110,6 +111,7 @@ impl SettingsTab {
         SettingsTab::AuxKb,
         SettingsTab::Extern,
         SettingsTab::Organize,
+        SettingsTab::Appearance,
     ];
 
     pub fn label(self) -> &'static str {
@@ -123,6 +125,7 @@ impl SettingsTab {
             SettingsTab::Midi => "MIDI",
             SettingsTab::AuxKb => "Aux KB",
             SettingsTab::Extern => "Extern",
+            SettingsTab::Appearance => "Appearance",
             SettingsTab::Organize => "Organize",
         }
     }
@@ -284,6 +287,12 @@ pub struct ModernUiState {
 
     // Theme mode: false = Dark Obsidian (default), true = Studio Light
     pub light_mode: bool,
+    /// Name of the chosen style, built in or saved (`theme::skin`); empty is the shipped look.
+    pub ui_style: String,
+    /// `--ui-style`: the style of this run only, over the chosen one.
+    pub ui_style_override: Option<String>,
+    /// The saved styles and their file.
+    pub styles: crate::modern_ui::theme::skin::user::Saved,
 
     // Persisted window geometry (Issue #767)
     pub window_size: Option<[f32; 2]>,
@@ -310,6 +319,9 @@ impl ModernUiState {
         Self {
             ui_scale: 1.0,
             light_mode: false,
+            ui_style: String::new(),
+            ui_style_override: None,
+            styles: Default::default(),
             window_size: None,
             window_pos: None,
             layout: LayoutMode::Auto,

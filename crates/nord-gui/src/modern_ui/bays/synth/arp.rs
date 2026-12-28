@@ -5,9 +5,9 @@ use crate::modern_ui::arp_pattern::ArpPattern;
 use crate::modern_ui::bays::sub_panel;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::synth_view::SynthView;
-use crate::modern_ui::theme::{dim_accent, ACCENT_SYNTH, BG_INSET, BORDER_SUBTLE, TEXT_MUTED};
+use crate::modern_ui::theme::{accent_synth, dim_accent, raw_border_subtle, raw_inset, text_muted};
 use crate::modern_ui::widgets::chip_button;
-use egui::{CornerRadius, Stroke, Ui};
+use egui::{Stroke, Ui};
 use nord_core::synth::{PatternPan, PATTERN_MAX_STEPS};
 use nord_core::synth_types::ArpMode;
 
@@ -22,7 +22,7 @@ pub(super) fn show(
     let _ = morph;
     sub_panel(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
-            if chip_button(ui, "Run", v.tabs.arp_run, ACCENT_SYNTH).clicked() {
+            if chip_button(ui, "Run", v.tabs.arp_run, accent_synth()).clicked() {
                 v.tabs.arp_run = !v.tabs.arp_run;
                 let mode = if v.tabs.arp_run {
                     v.tabs.arp_mode
@@ -35,7 +35,7 @@ pub(super) fn show(
                 )));
                 modern.dirty = true;
             }
-            if chip_button(ui, "KB Sync", v.tabs.arp_kb_sync, ACCENT_SYNTH).clicked() {
+            if chip_button(ui, "KB Sync", v.tabs.arp_kb_sync, accent_synth()).clicked() {
                 v.tabs.arp_kb_sync = !v.tabs.arp_kb_sync;
                 audio.send_command(AudioCommand::Synth(SynthEdit::Param(
                     SynthTarget::Layer(sf as u8),
@@ -43,7 +43,7 @@ pub(super) fn show(
                 )));
                 modern.dirty = true;
             }
-            if chip_button(ui, "Mst Clk", v.tabs.arp_mst_clk, ACCENT_SYNTH).clicked() {
+            if chip_button(ui, "Mst Clk", v.tabs.arp_mst_clk, accent_synth()).clicked() {
                 v.tabs.arp_mst_clk = !v.tabs.arp_mst_clk;
                 audio.send_command(AudioCommand::Synth(SynthEdit::Param(
                     SynthTarget::Layer(sf as u8),
@@ -68,9 +68,9 @@ fn pattern_rows(ui: &mut Ui, pattern: &mut ArpPattern, layer: usize, audio: &Aud
             egui::RichText::new("16-STEP PATTERN / GATE")
                 .size(8.5)
                 .strong()
-                .color(TEXT_MUTED),
+                .color(text_muted()),
         );
-        if chip_button(ui, "-", false, ACCENT_SYNTH).clicked() {
+        if chip_button(ui, "-", false, accent_synth()).clicked() {
             edits = pattern.turn_preset(-1);
         }
         let dial = pattern.dial_value();
@@ -79,8 +79,8 @@ fn pattern_rows(ui: &mut Ui, pattern: &mut ArpPattern, layer: usize, audio: &Aud
         } else {
             format!("PRESET {dial}")
         };
-        ui.label(egui::RichText::new(text).size(9.5).color(ACCENT_SYNTH));
-        if chip_button(ui, "+", false, ACCENT_SYNTH).clicked() {
+        ui.label(egui::RichText::new(text).size(9.5).color(accent_synth()));
+        if chip_button(ui, "+", false, accent_synth()).clicked() {
             edits = pattern.turn_preset(1);
         }
     });
@@ -95,11 +95,15 @@ fn pattern_rows(ui: &mut Ui, pattern: &mut ArpPattern, layer: usize, audio: &Aud
             let in_len = i < usize::from(shown.len);
             let on = in_len && shown.gate[i] > 0;
             let fill = if on {
-                dim_accent(ACCENT_SYNTH, 120)
+                dim_accent(accent_synth(), 120)
             } else {
-                BG_INSET
+                raw_inset()
             };
-            let stroke = if on { ACCENT_SYNTH } else { BORDER_SUBTLE };
+            let stroke = if on {
+                accent_synth()
+            } else {
+                raw_border_subtle()
+            };
             let code = match (in_len, page) {
                 (false, _) => String::new(),
                 (true, 1) => if shown.accent[i] { "▲" } else { "." }.to_owned(),
@@ -114,7 +118,7 @@ fn pattern_rows(ui: &mut Ui, pattern: &mut ArpPattern, layer: usize, audio: &Aud
             let cell = egui::Button::new(egui::RichText::new(code).size(9.0))
                 .fill(fill)
                 .stroke(Stroke::new(1.0_f32, stroke))
-                .corner_radius(CornerRadius::same(3))
+                .corner_radius(crate::modern_ui::theme::corner(3))
                 .min_size(egui::vec2(14.0, 22.0));
             if ui.add_enabled(in_len, cell).clicked() {
                 edits = match page {
@@ -127,15 +131,15 @@ fn pattern_rows(ui: &mut Ui, pattern: &mut ArpPattern, layer: usize, audio: &Aud
     });
     ui.horizontal(|ui| {
         let len = pattern.shown().len;
-        if chip_button(ui, "Len -", false, ACCENT_SYNTH).clicked() {
+        if chip_button(ui, "Len -", false, accent_synth()).clicked() {
             edits = pattern.set_len(len.saturating_sub(1));
         }
         ui.label(egui::RichText::new(format!("{len}")).size(9.5));
-        if chip_button(ui, "Len +", false, ACCENT_SYNTH).clicked() {
+        if chip_button(ui, "Len +", false, accent_synth()).clicked() {
             edits = pattern.set_len(len + 1);
         }
         let label = ["Step: Gate", "Step: Accent", "Step: Pan"][page.min(2)];
-        if chip_button(ui, label, false, ACCENT_SYNTH).clicked() {
+        if chip_button(ui, label, false, accent_synth()).clicked() {
             ui.data_mut(|d| d.insert_temp(page_id, (page + 1) % 3));
         }
     });

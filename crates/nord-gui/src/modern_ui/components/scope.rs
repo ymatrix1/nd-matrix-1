@@ -1,7 +1,7 @@
 //! Oscillator and filter response display.
 
-use crate::modern_ui::theme::{self, dim_accent, tokens, ACCENT_SYNTH};
-use egui::{Align2, CornerRadius, FontId, Pos2, Sense, Stroke, Ui, Vec2};
+use crate::modern_ui::theme::{self, accent_synth, dim_accent, tokens};
+use egui::{Align2, FontId, Pos2, Sense, Stroke, Ui, Vec2};
 use std::f32::consts::PI;
 
 /// Synth scope. Display only.
@@ -27,7 +27,7 @@ impl Scope<'_> {
         let light = theme::is_light_mode();
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_CONTROL),
+            crate::modern_ui::theme::corner(tokens::R_CONTROL),
             theme::bg_inset(),
             Stroke::new(1.0_f32, theme::border_subtle()),
             egui::StrokeKind::Inside,
@@ -53,7 +53,7 @@ impl Scope<'_> {
             .collect();
         p.add(egui::Shape::line(
             osc_pts,
-            Stroke::new(1.2_f32, dim_accent(ACCENT_SYNTH, 110)),
+            Stroke::new(1.2_f32, dim_accent(accent_synth(), 110)),
         ));
 
         // Filter cutoff + resonance curve
@@ -76,12 +76,12 @@ impl Scope<'_> {
         let scope_txt = if light {
             theme::text_secondary()
         } else {
-            dim_accent(theme::TEXT_PRIMARY, 180)
+            dim_accent(theme::raw_text(), 180)
         };
         let flt_stroke_col = if light {
             tokens::SCOPE_LINE_LIGHT
         } else {
-            tokens::SCOPE_LINE_DARK
+            theme::colors().scope_line
         };
         p.add(egui::Shape::line(
             flt_pts,

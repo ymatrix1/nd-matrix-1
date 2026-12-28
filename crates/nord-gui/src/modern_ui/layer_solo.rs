@@ -5,7 +5,7 @@
 //! section `S` chips are a different function (they switch the other sections off).
 
 use crate::audio::{AudioCommand, AudioHandle, ProgramEdit};
-use crate::modern_ui::theme::ACCENT_WARN;
+use crate::modern_ui::theme::accent_warn;
 use crate::modern_ui::widgets::chip_button;
 use crate::modern_ui::zones::{LayerKb, Section};
 use crate::modern_ui::ModernUiState;
@@ -78,7 +78,7 @@ pub(super) fn chip(
     } else {
         "SOLO".to_string()
     };
-    if chip_button(ui, &label, state.program_ui.layer_solo, ACCENT_WARN)
+    if chip_button(ui, &label, state.program_ui.layer_solo, accent_warn())
         .on_hover_text("Hear only the layer whose button was pressed last (SOLO or Esc leaves)")
         .clicked()
     {

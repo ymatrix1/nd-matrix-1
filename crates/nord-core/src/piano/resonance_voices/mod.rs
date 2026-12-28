@@ -34,10 +34,14 @@ use super::{extra_voice, soft_pedal, soft_stroke, timbre_gain, NpnoSound, PianoL
 use std::sync::Arc;
 use tables::{ResonanceTables, PARTIALS};
 
+/// VERIFIED: the gain the ARM writes to a struck note's own voice, which is the engine's gain
+/// 1.0. Every ARM gain word of a resonance voice is relative to it.
+/// Checked by `tools/arm_piano_resonance_voices.py`.
+const ARM_STRIKE_GAIN: f32 = 0.25;
 /// VERIFIED: the stroke position of a held key's voice (ARM word `0xD2`).
 /// Checked by `tools/arm_piano_resonance_voices.py`.
 const HELD_POSITION: u16 = 210;
-/// VERIFIED: the gain of a held key's voice at full velocity (Q23 `0x200000`).
+/// VERIFIED: the ARM gain of a held key's voice at full velocity (Q23 `0x200000`).
 /// Checked by `tools/arm_piano_resonance_voices.py`.
 const HELD_GAIN: f32 = 0.25;
 /// VERIFIED: a held key gets its own voice below the struck key or below this key (ARM runs
@@ -79,6 +83,11 @@ impl Resonance {
     pub(crate) fn is_struck(&self) -> bool {
         self.partial.is_some()
     }
+}
+
+/// An ARM resonance gain (at most 1.0, its cap) as the engine's voice gain.
+fn engine_gain(arm: f32) -> f32 {
+    arm.clamp(0.0, 1.0) / ARM_STRIKE_GAIN
 }
 
 /// `T - T/3 + 75`: the stroke position of the struck key's voices (ARM `0xC00AEAD0..0xC00AEAF4`).
@@ -218,7 +227,7 @@ impl PianoLayer {
     }
 
     fn resonance(&self, partial: Option<u8>, keys: u128, gain: f32, rise_ms: u32) -> Resonance {
-        let target = gain.clamp(0.0, 1.0);
+        let target = engine_gain(gain);
         let samples = (rise_ms as f32 * 1e-3 * self.sample_rate).max(1.0);
         Resonance {
             partial,

@@ -3,8 +3,8 @@
 use super::name_button;
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
-use crate::modern_ui::theme::{dim_accent, TEXT_MUTED};
-use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Sense, Stroke, Ui, Vec2};
+use crate::modern_ui::theme::{dim_accent, text_muted};
+use egui::{Align2, Color32, FontId, Pos2, Sense, Stroke, Ui, Vec2};
 
 /// Dropdown selector: inset pill, left-aligned text, thin chevron. The event is the picked value.
 #[derive(Debug, Clone, Copy)]
@@ -55,9 +55,14 @@ impl<T: PartialEq + Copy> Select<'_, T> {
         } else {
             theme::border_strong()
         };
+        // The pill is as high as the chips of its row; the hit area stays 24 pt.
+        let face = rect.shrink2(Vec2::new(
+            0.0,
+            (tokens::SELECT_HEIGHT - tokens::SELECT_FACE) / 2.0,
+        ));
         p.rect(
-            rect,
-            CornerRadius::same(tokens::R_CONTROL),
+            face,
+            crate::modern_ui::theme::corner(tokens::R_CONTROL),
             theme::bg_inset(),
             Stroke::new(1.0_f32, border),
             egui::StrokeKind::Inside,
@@ -90,9 +95,9 @@ impl<T: PartialEq + Copy> Select<'_, T> {
             Stroke::new(
                 1.3_f32,
                 if is_open {
-                    crate::modern_ui::theme::ACCENT_PIANO
+                    crate::modern_ui::theme::accent_piano()
                 } else {
-                    TEXT_MUTED
+                    text_muted()
                 },
             ),
         ));
@@ -106,7 +111,7 @@ impl<T: PartialEq + Copy> Select<'_, T> {
                 let pop_w = width.max(122.0);
                 ui.set_min_width(pop_w);
                 ui.spacing_mut().item_spacing.y = 2.0;
-                let sel_accent = crate::modern_ui::theme::ACCENT_PIANO;
+                let sel_accent = crate::modern_ui::theme::accent_piano();
                 for (lbl, val) in options {
                     let selected = *val == *current;
                     let (row_rect, row_resp) = ui.allocate_exact_size(
@@ -124,7 +129,11 @@ impl<T: PartialEq + Copy> Select<'_, T> {
                         Color32::TRANSPARENT
                     };
                     if fill != Color32::TRANSPARENT {
-                        rp.rect_filled(row_rect, CornerRadius::same(tokens::R_CONTROL), fill);
+                        rp.rect_filled(
+                            row_rect,
+                            crate::modern_ui::theme::corner(tokens::R_CONTROL),
+                            fill,
+                        );
                     }
                     rp.text(
                         Pos2::new(row_rect.left() + 9.0, row_rect.center().y),

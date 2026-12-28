@@ -1,12 +1,13 @@
 //! Rotary arc knob. Vertical drag edits, double click resets.
 
+mod finish;
 mod format;
 
 use super::name_slider;
 use super::{tag, Shown};
+use crate::modern_ui::theme::text_muted;
 use crate::modern_ui::theme::{self, tokens};
-use crate::modern_ui::theme::{dim_accent, ACCENT_MORPH, TEXT_MUTED};
-use egui::{Color32, Pos2, Sense, Stroke, Ui, Vec2};
+use egui::{Color32, Sense, Ui, Vec2};
 use format::format_knob_value;
 
 /// Arc knob with label and value under it (both absent for an empty label).
@@ -65,6 +66,10 @@ impl Knob<'_> {
             egui::Layout::top_down(egui::Align::Center),
             |ui| {
                 ui.spacing_mut().item_spacing.y = 1.5;
+                // a knob with no text sits in the middle of its box, not at the top
+                if label.is_empty() {
+                    ui.add_space((box_h - diameter) / 2.0);
+                }
                 let (rect, resp) =
                     ui.allocate_exact_size(Vec2::splat(diameter), Sense::click_and_drag());
                 tag(ui, &resp, id);
@@ -103,87 +108,23 @@ impl Knob<'_> {
                 }
 
                 let norm = ((*value - min) / (max - min).max(1e-6)).clamp(0.0, 1.0);
-                let c = rect.center();
-                let r_track = diameter * 0.43;
-                let r_body = diameter * 0.30;
-                let start_a = -2.356_194_5_f32; // -135 deg from top
-                let sweep = 4.712_389_f32; // 270 deg
-                let cur_a = start_a + norm * sweep;
-                let p = ui.painter();
-
-                // Outer recessed track + soft glowing active arc (matches HTML Serum-style knobs)
-                paint_arc(
-                    p,
-                    c,
-                    r_track,
-                    start_a,
-                    start_a + sweep,
-                    2.8,
-                    theme::border_subtle(),
-                );
-                if norm > 0.005 {
-                    paint_arc(p, c, r_track, start_a, cur_a, 5.2, dim_accent(accent, 42));
-                    paint_arc(p, c, r_track, start_a, cur_a, 2.6, accent);
-                }
-                if morph_highlight {
-                    paint_arc(
-                        p,
-                        c,
-                        r_track + 2.8,
-                        cur_a,
-                        (cur_a + 1.0).min(start_a + sweep),
-                        1.8,
-                        ACCENT_MORPH,
-                    );
-                }
-
-                // 3D metallic knob body: subtle drop shadow + bevel + top rim highlight
-                let light = theme::is_light_mode();
-                p.circle_filled(
-                    c + Vec2::new(0.0, 1.5),
-                    r_body + 0.5,
-                    Color32::from_black_alpha(if light { 28 } else { 120 }),
-                );
-                let body_fill = if light {
-                    if resp.hovered() || resp.dragged() {
-                        tokens::LIGHT_SURFACE
-                    } else {
-                        Color32::from_rgb(255, 255, 255)
-                    }
-                } else if resp.hovered() || resp.dragged() {
-                    theme::BG_SURFACE_3
-                } else {
-                    tokens::KNOB_BODY_DARK
-                };
-                p.circle(
-                    c,
-                    r_body,
-                    body_fill,
-                    Stroke::new(1.0_f32, theme::border_strong()),
-                );
-                p.circle_stroke(
-                    c,
-                    (r_body - 1.2).max(2.0),
-                    Stroke::new(
-                        0.8_f32,
-                        if light {
-                            Color32::from_black_alpha(12)
-                        } else {
-                            Color32::from_white_alpha(18)
-                        },
-                    ),
-                );
-
-                let dir = Vec2::new(cur_a.sin(), -cur_a.cos());
-                p.line_segment(
-                    [c + dir * (r_body * 0.22), c + dir * (r_body * 0.88)],
-                    Stroke::new(2.0_f32, theme::text_primary()),
+                finish::paint(
+                    ui.painter(),
+                    finish::Face {
+                        center: rect.center(),
+                        diameter,
+                        norm,
+                        accent,
+                        lifted: resp.hovered() || resp.dragged(),
+                        morph_highlight,
+                    },
                 );
 
                 if !label.is_empty() {
                     ui.label(
                         egui::RichText::new(label)
                             .size(tokens::F_CAPTION)
+                            .family(theme::skin::active().label_family())
                             .strong()
                             .color(theme::text_secondary()),
                     );
@@ -192,7 +133,7 @@ impl Knob<'_> {
                         egui::RichText::new(val_str)
                             .size(tokens::F_SMALL)
                             .monospace()
-                            .color(TEXT_MUTED),
+                            .color(text_muted()),
                     );
                 }
             },
@@ -204,29 +145,11 @@ impl Knob<'_> {
     }
 }
 
-fn paint_arc(
-    p: &egui::Painter,
-    center: Pos2,
-    radius: f32,
-    a0: f32,
-    a1: f32,
-    width: f32,
-    color: Color32,
-) {
-    let steps = 22;
-    let pts: Vec<Pos2> = (0..=steps)
-        .map(|i| {
-            let a = a0 + (i as f32 / steps as f32) * (a1 - a0);
-            Pos2::new(center.x + radius * a.sin(), center.y - radius * a.cos())
-        })
-        .collect();
-    p.add(egui::Shape::line(pts, Stroke::new(width, color)));
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::modern_ui::components::support::drag;
+    use egui::Pos2;
 
     #[test]
     fn dragging_up_raises_the_value() {

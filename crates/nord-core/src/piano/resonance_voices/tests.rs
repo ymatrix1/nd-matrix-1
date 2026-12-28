@@ -130,9 +130,10 @@ fn gains_rise_to_the_firmware_values() {
             .unwrap()
     };
     let v = f32::from(timbre_gain::internal_velocity(100) >> 3) / 127.0;
-    assert!((gain(None) - 0.25 * v * v).abs() < 1e-6);
+    // The ARM gains over the 0.25 it gives a struck note's own voice.
+    assert!((gain(None) - v * v).abs() < 1e-6);
     // weight 1.0, key 48 is -3 dB, the file -6 dB, one key in the sum.
-    let want = 3.0 / 16.0 * 10.0f32.powf(-9.0 / 20.0);
+    let want = 3.0 / 4.0 * 10.0f32.powf(-9.0 / 20.0);
     assert!((gain(Some(0)) - want).abs() < 1e-5, "{}", gain(Some(0)));
 }
 
@@ -200,7 +201,7 @@ fn the_soft_pedal_lowers_the_velocity_of_the_voices_too() {
     let soft = super::super::soft_pedal::effective_velocity(100);
     assert!(soft < 100);
     let v = f32::from(timbre_gain::internal_velocity(soft) >> 3) / 127.0;
-    assert!((gains(&mut p).0 - 0.25 * v * v).abs() < 1e-6);
+    assert!((gains(&mut p).0 - v * v).abs() < 1e-6);
 }
 
 #[test]

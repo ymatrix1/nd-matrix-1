@@ -1,0 +1,156 @@
+
++
+-
+1
+1/3
+1:1
+2
+2/3
+2×2
+3
+3rd
+A
+A+
+A-
+AMP / EQ
+Aftertouch
+Ana
+Analog
+Analog · Saw
+Arp
+Arp / Gate
+Auto
+Aux
+B
+B3
+B3 Bass
+B3 Classic
+BP
+Booth
+Bright
+C
+C1
+C2
+C3
+C4
+CLEAR
+COMP
+Cath
+Chor
+Close
+Ctrl
+Ctrl Pedal
+DELAY
+Dark
+Down
+Drawbar 1'
+Drawbar 16'
+Drawbar 1⅓'
+Drawbar 1⅗'
+Drawbar 2'
+Drawbar 2⅔'
+Drawbar 4'
+Drawbar 5⅓'
+Drawbar 8'
+E
+Effects
+Env & LFO
+Env->Pitch
+Extern
+FM
+FX
+Farf
+Fast
+Filter On
+Flt
+Gate
+Glob
+Grp P
+Grp S
+HP
+Hall
+Hold
+Hold Excl
+I
+II
+Init
+Inline
+KB Sync
+Knob
+LIVE
+LP+HP
+LP12
+LP24
+Ladder
+Layer power
+Legato
+Len +
+Len -
+Level
+Live
+Mic Wide
+Mod Vel
+Mod Wheel
+Mono
+Mst Clk
+No Piano Sample Loaded
+Off
+On
+Open Quick Setup
+Organ
+Osc
+Osc & Filter
+PB
+PED
+PP
+Pattern
+Piano
+Pipe 1
+Pipe 2
+Poly
+Power
+Preset
+Rnd
+Room
+Run
+S
+S&H
+SOLO
+Sample
+Saw
+Slow
+Soft
+Spring
+Sqr
+Stage
+Step: Gate
+Stop Mode
+Sus
+Sync
+Synth
+TAP
+Tabs
+Tap
+Tri
+Up
+Up/Dn
+V1
+V2
+V3
+Var
+Var 1
+Var 2
+Var 3
+Vel
+Vox
+Wavetbl
+Wheels
+XY Pad
+Zig Zag
+Zone 1
+Zone 2
+Zone 3
+Zone 4
+±12
+±2
+±7

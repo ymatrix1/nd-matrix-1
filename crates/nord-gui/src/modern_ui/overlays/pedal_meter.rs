@@ -1,8 +1,8 @@
 //! The pedal diagram of the Pedal menu: one bar each for the Left, Middle and Right pedal that
 //! fills as the pedal goes down (manual OS v1.6x p.60), read from the engine telemetry.
 
-use crate::modern_ui::theme::{ACCENT_PIANO, TEXT_MUTED};
-use egui::{CornerRadius, Sense, Stroke, Ui, Vec2};
+use crate::modern_ui::theme::{accent_piano, text_muted};
+use egui::{Sense, Stroke, Ui, Vec2};
 use nord_core::engine::Telemetry;
 
 /// ASSUMED drawing size in points; the hardware OLED layout is not reproduced.
@@ -27,7 +27,7 @@ pub(super) fn sustain_only(ui: &mut Ui, item_id: &str, telemetry: Option<&Teleme
         ui.label(
             egui::RichText::new("Sustain Only")
                 .size(10.0)
-                .color(TEXT_MUTED),
+                .color(text_muted()),
         );
     }
     dead
@@ -44,14 +44,14 @@ pub(super) fn show(ui: &mut Ui, telemetry: Option<&Telemetry>) {
                 let painter = ui.painter();
                 let mut full = rect;
                 full.min.y = rect.max.y - rect.height() * fill;
-                painter.rect_filled(full, CornerRadius::same(2), ACCENT_PIANO);
+                painter.rect_filled(full, crate::modern_ui::theme::corner(2), accent_piano());
                 painter.rect_stroke(
                     rect,
-                    CornerRadius::same(2),
-                    Stroke::new(1.0_f32, TEXT_MUTED),
+                    crate::modern_ui::theme::corner(2),
+                    Stroke::new(1.0_f32, text_muted()),
                     egui::StrokeKind::Inside,
                 );
-                ui.label(egui::RichText::new(name).size(9.0).color(TEXT_MUTED));
+                ui.label(egui::RichText::new(name).size(9.0).color(text_muted()));
             });
         }
     });

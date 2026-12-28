@@ -3,8 +3,8 @@
 use super::name_button;
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
-use crate::modern_ui::theme::{dim_accent, TEXT_MUTED};
-use egui::{Color32, CornerRadius, Stroke, Ui};
+use crate::modern_ui::theme::{dim_accent, text_muted};
+use egui::{Color32, Stroke, Ui};
 
 /// Sound selector pill with chevron; a click opens the browser. `Shown::response.rect` is its rect.
 #[derive(Debug, Clone, Copy)]
@@ -41,7 +41,7 @@ impl SoundField<'_> {
         };
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_CONTROL),
+            crate::modern_ui::theme::corner(tokens::R_CONTROL),
             fill,
             Stroke::new(1.0_f32, border),
             egui::StrokeKind::Inside,
@@ -63,7 +63,7 @@ impl SoundField<'_> {
         ];
         p.add(egui::Shape::line(
             chev.to_vec(),
-            Stroke::new(1.3_f32, TEXT_MUTED),
+            Stroke::new(1.3_f32, text_muted()),
         ));
         tag(ui, &resp, id);
         Shown::clicked(resp)

@@ -38,6 +38,9 @@ pub struct ModernUiPrefs {
     pub ui_scale: f32,
     #[serde(default)]
     pub light_mode: bool,
+    /// Name of the chosen style (`ui_styles.json` holds the saved ones).
+    #[serde(default)]
+    pub ui_style: String,
     #[serde(default)]
     pub window_size: Option<[f32; 2]>,
     #[serde(default)]
@@ -183,6 +186,7 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
             super::shortcuts::SCALE_RANGE.1,
         ),
         light_mode: modern.light_mode,
+        ui_style: modern.ui_style.clone(),
         window_size: sanitize_window_size(modern.window_size),
         window_pos: sanitize_window_pos(modern.window_pos),
         plugin_window_size: None,
@@ -240,6 +244,7 @@ pub fn apply(prefs: &ModernUiPrefs, modern: &mut ModernUiState) -> AudioDeviceCh
         modern.ui_scale = prefs.ui_scale;
     }
     modern.light_mode = prefs.light_mode;
+    modern.ui_style.clone_from(&prefs.ui_style);
     modern.keybed_collapsed = prefs.keybed_hidden;
     modern.window_size = sanitize_window_size(prefs.window_size);
     modern.window_pos = sanitize_window_pos(prefs.window_pos);

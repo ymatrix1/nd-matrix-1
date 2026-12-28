@@ -327,6 +327,11 @@ pub struct GlobalProgramDecoded {
     /// [`ProgramDecoded::from_cbin_file`]; `pack` keeps the stored bits.
     #[serde(default)]
     pub layer_focus: super::layer_focus::LayerFocus,
+    /// Presets the sections were loaded from (see [`super::preset_refs`]). Filled by
+    /// [`ProgramDecoded::from_cbin_file`]; `None` in JSON written before the field existed, which
+    /// keeps the stored bits.
+    #[serde(default)]
+    pub preset_refs: Option<super::preset_refs::PresetRefs>,
     #[serde(skip)]
     raw_payload: Vec<u8>,
 }
@@ -356,6 +361,7 @@ impl Default for GlobalProgramDecoded {
             master_clock_kbd_sync: 0,
             performance: Default::default(),
             layer_focus: Default::default(),
+            preset_refs: None,
             raw_payload: Vec::new(),
         }
     }
@@ -379,6 +385,7 @@ impl PartialEq for GlobalProgramDecoded {
             && self.global_fx == other.global_fx
             && self.performance == other.performance
             && self.layer_focus == other.layer_focus
+            && self.preset_refs == other.preset_refs
     }
 }
 
@@ -447,6 +454,7 @@ impl GlobalProgramDecoded {
             master_clock_kbd_sync: slice[5] >> 3 & 3,
             performance: Default::default(),
             layer_focus: Default::default(),
+            preset_refs: None,
             raw_payload: slice[..Self::PAYLOAD_LEN].to_vec(),
         })
     }
@@ -569,6 +577,7 @@ impl ProgramDecoded {
         global.kb_zone = super::kb_zone::read_codes(&cbin.payload)?;
         global.synth_sustain = super::synth_sustain::read_flags(&cbin.payload)?;
         global.layer_focus = super::layer_focus::LayerFocus::read(&cbin.payload)?;
+        global.preset_refs = Some(super::preset_refs::PresetRefs::read(&cbin.payload)?);
         global.performance = super::program_perf::PerformanceFlags::read(&cbin.payload)?;
 
         let bank_letter = (b'A' + (cbin.header.bank_index as u8).min(7)) as char;
