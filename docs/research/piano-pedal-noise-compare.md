@@ -269,4 +269,5 @@ The friction itself is not modelled: partials and steady noise give its spectrum
 ### Follow-ups
 
 1. Answered 2026-12-28: the owner heard the A/B renders and asked for the fit to be the default (D1763). They had noted a hiss at the release in the recording; nothing was fitted for it on its own.
-2. A line recording of the owner's Stage 4 with no speech and the pedal in view (or CC64 logged over MIDI), a chord at a known velocity, would settle the travel of each sound and the level.
+2. The owner still hears some highs missing and keeps the sound as it is for now (2026-12-28, translated from Portuguese). The model has no noise above 3.2 kHz and a 2.8 kHz low pass, because `direct` holds only its floor up there; a recording with a wider band would settle what belongs there.
+3. A line recording of the owner's Stage 4 with no speech and the pedal in view (or CC64 logged over MIDI), a chord at a known velocity, would settle the travel of each sound and the level.
