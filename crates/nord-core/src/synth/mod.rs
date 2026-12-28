@@ -588,7 +588,7 @@ pub struct SynthLayer {
     /// both decay records are those of the settled tables, with no 0.5 floor (D1153, D1380).
     /// Strip chain only.
     pub fw_adr_law: bool,
-    /// Default since D1314a (D237, `--legacy-synth-settled-rates`): the strip chain reads the settled rate
+    /// Opt-in (`--synth-settled-rates`, D237; the default from D1314a until D1949): the strip chain reads the settled rate
     /// tables (`fw_env_settled.rs`) without the rest of `fw_adr_law`.
     pub settled_rates: bool,
     /// Strip chain only, on by default (D1595, `--legacy-synth-stage3`): a `filter_raw3` layer runs the

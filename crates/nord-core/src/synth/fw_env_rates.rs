@@ -10,8 +10,8 @@
 //! pass (3 passes per index, coefficient words read from `DM(0xC0E21..)`).
 //! STALE (D212): 3 passes is before the installer's 16-pass refresh, so 104 of 129 indexes are off
 //! by more than 2 percent (attack up to 2.56 times, `1 - a` of decay / release up to 2 times too
-//! high). The settled tables are in `fw_env_settled.rs` and are the engine default since D1314a;
-//! these stay for `--legacy-synth-settled-rates`.
+//! high). The settled tables are in `fw_env_settled.rs`, opt-in (`--synth-settled-rates`, D1949);
+//! these are the engine default.
 
 pub(super) const ATTACK_BITS: [u32; 129] = [
     0x3dbcbf3f, 0x3dbcbf3f, 0x3dbcbf3f, 0x3dbcbf3f, 0x3dbcbf3f, 0x3dbcbf3f, 0x3cf7e188, 0x3cf7e188,
@@ -118,7 +118,7 @@ pub const SETTLED_TABLES: RateTables = RateTables {
     decay_release: super::fw_env_settled::settled_decay_release_coeff,
 };
 
-/// Tables of a strip chain with `SynthLayer::settled_rates` off (`--legacy-synth-settled-rates`).
+/// Tables of a strip chain with `SynthLayer::settled_rates` off (the default, D1949).
 /// The settled tables are VERIFIED (D212, the installer's words in the image, test
 /// `settled_rate_tables_equal_the_org_image_words`) and the 2 frame pass they imply is VERIFIED
 /// (D237, `settled_tables_fit_two_frames_per_pass_on_every_knob`); they

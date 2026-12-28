@@ -156,7 +156,7 @@ fn fw_pitch_decay_falls_to_the_note_like_the_full_machine() {
 }
 
 #[test]
-fn fw_pitch_decay_time_is_the_40_db_time_with_settled_rates() {
+fn fw_pitch_decay_time_is_the_40_db_time_with_either_rate_table() {
     let after_decay_time = |settled: bool| {
         let mut s = SynthLayer::legacy(48_000.0);
         s.osc_env_to_pitch = true;
@@ -171,12 +171,10 @@ fn fw_pitch_decay_time_is_the_40_db_time_with_settled_rates() {
         s.voices.iter().find(|v| v.active).unwrap().oenv
     };
     // 40 dB down at the displayed time (a few attack samples shift it slightly)
-    let settled = after_decay_time(true);
-    assert!((settled - 0.01).abs() < 0.001, "{settled}");
-    assert!(
-        after_decay_time(false) < 0.006,
-        "the fitted tau falls faster"
-    );
+    for settled in [false, true] {
+        let v = after_decay_time(settled);
+        assert!((v - 0.01).abs() < 0.001, "{settled}: {v}");
+    }
 }
 
 /// Settled pitch factor of a voice with `osc_env_velocity` on: `v.oenv` is 1.0 (no decay), so the

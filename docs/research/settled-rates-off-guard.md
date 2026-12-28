@@ -26,7 +26,7 @@ The other changed clips move by 0.04 or less, all better. Over 384 programs 265 
 
 ## Cause of the three that get worse
 
-The switch changes only the attack, decay and release coefficient tables (`settled_rates_is_off_by_default_and_changes_only_the_rate_tables`), so each difference is envelope timing at the program's stored indexes. The settled tables are the ones the full machine installs (`tools/synth_amp_env_lle.py`), so on these three clips the older tables are further from the firmware and also further from the recording, while on others they are closer to the recording. Why the recording favours the older tables there is **not traced** (bean `ns4-stgd`).
+The switch changes only the attack, decay and release coefficient tables of the amp and filter envelopes (`settled_rates_is_off_by_default_and_changes_only_the_rate_tables`). Until 2026-12-28 it also picked the oscillator envelope decay time; that is now Decay / ln 100 with either table (D1525). So each difference is amp or filter envelope timing at the program's stored indexes. The settled tables are the ones the full machine installs (`tools/synth_amp_env_lle.py`), so on these three clips the older tables are further from the firmware and also further from the recording, while on others they are closer to the recording. Why the recording favours the older tables there is **not traced** (bean `ns4-stgd`).
 
 ## Implications
 
