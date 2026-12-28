@@ -374,7 +374,15 @@ pub fn render_preset_browser(
                     Vec2::new(col3_w, body_h),
                     egui::Layout::top_down(egui::Align::LEFT),
                     |ui| {
-                        col_heading(ui, "PRESETS", Some(items.len()));
+                        let list = (modern.browser_scope == BrowserScope::Piano)
+                            .then(|| {
+                                let layer = modern.kb.focus(Section::Piano);
+                                let current = state.piano_name(layer);
+                                super::piano_list::header(library, current, selected_cat.as_deref())
+                            })
+                            .flatten();
+                        let title = list.as_deref().unwrap_or("PRESETS");
+                        col_heading(ui, title, Some(items.len()));
                         egui::ScrollArea::vertical()
                             .id_salt("ndm1_browser_presets_scroll")
                             .auto_shrink([false, false])
@@ -1810,6 +1818,29 @@ fn inspector_kv(ui: &mut Ui, key: &str, val: String, val_color: Color32) {
 mod tests {
     use super::*;
 
+    /// Manual p.24: the pick-up selections of the Clavinet are separate models (Clav A to D).
+    #[test]
+    fn each_clavinet_pickup_model_is_its_own_list_item() {
+        let mut library = BackupLibraryState::new();
+        library.pianos = ["A", "B", "C", "D"]
+            .map(|p| format!("Piano/Clavinet/Clavinet D6 {p}.npno"))
+            .to_vec();
+        library.piano_types = vec![PianoCategory::Clav; 4];
+        let items = collect_browser_items(
+            BrowserScope::Piano,
+            0,
+            Some("Clav"),
+            "",
+            false,
+            &Stage4PanelState::default(),
+            &ModernUiState::new(true),
+            &library,
+        );
+        let titles: std::collections::BTreeSet<&str> =
+            items.iter().map(BrowserItem::title).collect();
+        assert_eq!(titles.len(), 4, "{titles:?}");
+    }
+
     #[test]
     fn slot_search_matches_hardware_and_numeric_codes() {
         // Bank A (0), Page 3 (2*8=16), Slot 7 (+6) => flat 22 => ("A:37", "137")
@@ -2377,7 +2408,8 @@ mod tests {
         assert!(g.has(memory_protect::TITLE), "{:?}", g.texts);
         assert!(!g.has("Confirm?"));
         assert!(g.modern.find_user_preset("U:01").is_some());
-        g.click("Close", egui::PointerButton::Primary);
+        memory_protect::dismiss(&g.ctx); // its X has no painted text to click
+        g.frame(vec![]);
         g.state.program_ui.menu.set_memory_protect(false);
         g.click("My Custom Pad", egui::PointerButton::Secondary);
         g.click("Delete Preset", egui::PointerButton::Primary);
@@ -2395,7 +2427,8 @@ mod tests {
         assert!(g.has(memory_protect::TITLE), "{:?}", g.texts);
         assert!(!g.has("Confirm?"));
         assert!(g.modern.find_user_preset("U:01").is_some());
-        g.click("Close", egui::PointerButton::Primary);
+        memory_protect::dismiss(&g.ctx); // its X has no painted text to click
+        g.frame(vec![]);
         g.state.program_ui.menu.set_memory_protect(false);
         g.click("Delete", egui::PointerButton::Primary);
         g.click("Confirm?", egui::PointerButton::Primary);

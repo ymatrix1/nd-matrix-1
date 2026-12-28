@@ -79,6 +79,8 @@ struct Stroke {
     limit: u8,
     /// Hold-decay rate words by semitone, see [`rate_table`].
     rates: [u32; rate_table::ENTRIES],
+    /// Decay word of a String Res voice of this stroke, see [`rate_table::resonance_word`].
+    resonance_word: u32,
     /// Record bytes `0x72` / `0x73`, see [`NpnoLevel::soft_release_tau_s`].
     release_codes: [u8; 2],
 }
@@ -173,6 +175,7 @@ impl NpnoLevel {
                     floor: record[FLOOR_FIELD],
                     limit: record[LIMIT_FIELD],
                     rates: rate_table::parse(record),
+                    resonance_word: rate_table::resonance_word(record),
                     offset: i16::from_be_bytes([record[LEVEL_FIELD], record[LEVEL_FIELD + 1]]),
                     threshold: record[THRESHOLD_FIELD],
                     layer: record[4] & 3,
@@ -277,7 +280,7 @@ impl NpnoLevel {
         }
     }
 
-    /// Record, Q23 amplitude and rate word of a String Res voice of `note`: the normal (layer 0) stroke of
+    /// Record, Q23 amplitude and decay word of a String Res voice of `note`: the normal (layer 0) stroke of
     /// velocity position `position`, with `x` used as the velocity attenuation word directly.
     ///
     /// VERIFIED: the start levels of the ARM run (`piano/resonance_voices`,
@@ -290,10 +293,7 @@ impl NpnoLevel {
     ) -> Option<(u16, u32, u32)> {
         let stroke = self.pick(note, 0, position)?;
         let q23 = amplitude_q23(stroke.offset, x, self.key_sum(note));
-        let rate_word = self
-            .root_of(note)
-            .map_or(0, |root| rate_table::word(&stroke.rates, root, note));
-        Some((stroke.index, q23, rate_word))
+        Some((stroke.index, q23, stroke.resonance_word))
     }
 
     /// `rec[0x5E]` of the stroke of `note` on `layer` selected at velocity position `position`.

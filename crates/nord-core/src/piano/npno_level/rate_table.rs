@@ -32,6 +32,24 @@ pub(super) fn parse(record: &[u8]) -> [u32; ENTRIES] {
     })
 }
 
+/// Record byte of the word a waiting String Res strike decays by (`resonance_voices/lift.rs`),
+/// just before the table. VERIFIED: the ARM packs it in front of the table and reads it for the
+/// voice record (`0xC00A8650..0xC00A866C`), checked by
+/// `tests::the_resonance_word_is_half_the_decay_before_the_table` and on the factory words by
+/// `piano::resonance_voices::tests::velvet_grand_levels_equal_the_arm`.
+const RESONANCE_WORD: usize = 0x2E;
+
+/// That word as a String Res voice carries it: its decay halved, `w + (2^23 - w) / 2` (the ARM
+/// does this for voice kind 2). `0` for a record without the word.
+pub(super) fn resonance_word(record: &[u8]) -> u32 {
+    let at = RESONANCE_WORD;
+    let w = u32::from_be_bytes([record[at], record[at + 1], record[at + 2], record[at + 3]]);
+    if w == 0 {
+        return 0;
+    }
+    w + 0x80_0000u32.saturating_sub(w) / 2
+}
+
 /// The rate word of `note` on a stroke with root key `root`. A note more than one semitone above
 /// the root (no factory keymap has one) takes entry 0 (ASSUMED).
 pub(super) fn word(table: &[u32; ENTRIES], root: u8, note: u8) -> u32 {
@@ -53,6 +71,18 @@ mod tests {
         }
         let table = parse(&record);
         assert_eq!((table[0], table[13]), (0x007F_FF00, 0x007F_FF0D));
+    }
+
+    #[test]
+    fn the_resonance_word_is_half_the_decay_before_the_table() {
+        let mut record = [0u8; 0x76];
+        assert_eq!(resonance_word(&record), 0);
+        // Decays 185, 210, 233, 267 are carried as 93, 105, 117, 134.
+        for (decay, half) in [(185, 93), (210, 105), (233, 117), (267, 134)] {
+            record[RESONANCE_WORD..RESONANCE_WORD + 4]
+                .copy_from_slice(&(0x80_0000u32 - decay).to_be_bytes());
+            assert_eq!(resonance_word(&record), 0x80_0000 - half, "{decay}");
+        }
     }
 
     #[test]

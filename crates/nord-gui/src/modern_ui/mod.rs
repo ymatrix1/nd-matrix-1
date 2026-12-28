@@ -18,6 +18,7 @@ pub mod fx_modes;
 mod keybed_geometry;
 mod ladders;
 pub mod layer_ops;
+mod layer_solo;
 pub mod layer_views;
 pub mod menu_persist;
 mod meter;
@@ -63,15 +64,13 @@ pub fn render_modern_ui(
     library: &mut BackupLibraryState,
     os_update: &mut OsUpdatePanel,
 ) {
-    ctx.set_zoom_factor(
-        modern
-            .ui_scale
-            .clamp(shortcuts::SCALE_RANGE.0, shortcuts::SCALE_RANGE.1),
-    );
+    let window = shortcuts::window_size(ctx);
+    ctx.set_zoom_factor(shortcuts::applied_zoom(modern.ui_scale, window));
     if theme::is_light_mode() != modern.light_mode {
         theme::apply_modern_visuals_mode(ctx, modern.light_mode);
     }
 
+    layer_solo::escape(ctx, state, modern);
     shortcuts::handle(ctx, state, modern, os_update.is_loaded());
     modern.sync_program(state);
     audio.midi_learn().show(ctx, state, modern);
@@ -309,6 +308,8 @@ pub fn render_modern_ui(
     }
 }
 
+#[cfg(test)]
+mod getting_started_tests;
 #[cfg(test)]
 mod shell_tests;
 

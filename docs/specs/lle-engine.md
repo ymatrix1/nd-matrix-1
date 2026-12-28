@@ -88,8 +88,11 @@ Checked on OS v1.68 (8,000 ticks, one note): the last mask read is `0x00FFFFFFFF
 
 `LleEngine::set_live_return` (`live_return.rs`, `nord_arm::machine::dsp_live`, `lle_engine_run --live-return`, default off, D1493). Every word the ARM reads and has never written is remembered; after each tick's passes it is copied from the core that owns `(comm, core)`. The ARM's own writes win, the SY voice masks are left to their model, and reads that name no core (FX) are not served. At most 256 words. The first read of a word still reads 0, and a poll inside one tick sees no change.
 
+The census oracle (`tools/lle_full_census.py`) passes `--live-return` to every run that binds a piano (`NS4_LLE_LIVE_RETURN=0` opts out), so its key-up reads the SMP voice meters ([lle-live-return-piano-keyup](../research/lle-live-return-piano-keyup.md)).
+
 | Read | Status |
 |---|---|
+| SMP voice meters, `DM(0x92772..)` | served and fetched from tick 0; the piano key-up follows them (v1.66, VERIFIED by run) |
 | Master Clock position, PNO core 1 `DM(0xB0164, 0xB0168)` | served; on v1.68 it gives the same digest as the hand listed `--master-clock` feed (8,000 ticks, one note) |
 | Note-on peeks `DM(0xC1DDC..F)` (PNO core 2, ORG core 1 and 2) | served by the rule; not observed (needs a program with sound) |
 | SY idle mask | message model, plus the rising bits of `--sy-voice-free` |

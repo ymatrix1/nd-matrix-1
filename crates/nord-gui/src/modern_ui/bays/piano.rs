@@ -1,7 +1,7 @@
 //! Piano engine bay (Sky): category, timbre, KBD touch, string/pedal resonance, soft release.
 
 use super::layer_fader::layer_fader;
-use super::{bay_card, header, layer_controls, sub_panel, zone_and_flags_strip};
+use super::{bay_card, header, layer_controls, piano_missing, sub_panel, zone_and_flags_strip};
 use crate::audio::{AudioCommand, AudioHandle, PianoEdit};
 use crate::library::BackupLibraryState;
 use crate::modern_ui::fx_focus::piano_fx_press;
@@ -55,9 +55,8 @@ pub fn render_piano_bay(
                     .color(ACCENT_PIANO),
             );
             let pname = state
-                .piano_name(pi)
-                .unwrap_or("No Piano Sample Loaded")
-                .to_owned();
+                .piano_display_name(pi)
+                .unwrap_or_else(|| "No Piano Sample Loaded".to_owned());
             if header::sound_header(ui, "piano", &pname, ACCENT_PIANO, |ui| {
                 if chip_button(ui, "FX", state.fx_focus == 1, ACCENT_FX).clicked() {
                     crate::modern_ui::fx_modes::leave_modes_and_send(state, audio);
@@ -266,9 +265,12 @@ pub fn render_piano_bay(
                             ("Electric", PianoCategory::Electric),
                             ("Clav/Hps", PianoCategory::Clav),
                             ("Digital", PianoCategory::Digital),
-                            ("Layer", PianoCategory::Misc),
+                            ("Misc", PianoCategory::Misc),
                         ] {
-                            if chip_button(ui, lbl, pv.category == cat, ACCENT_PIANO).clicked() {
+                            let on = [state.piano_a_active, state.piano_b_active][pi];
+                            let missing = library.piano_missing[pi].filter(|_| on);
+                            let lit = piano_missing::type_led(ui, missing, cat, pv.category);
+                            if chip_button(ui, lbl, lit, ACCENT_PIANO).clicked() {
                                 pv.category = cat;
                                 audio.send_command(AudioCommand::Piano(PianoEdit::LayerCategory {
                                     layer: pi as u8,
@@ -393,7 +395,15 @@ pub fn render_piano_bay(
                             ("Dyno 1", PianoTimbre::Dyno1),
                             ("Dyno 2", PianoTimbre::Dyno2),
                         ] {
-                            if chip_button(ui, lbl, pv.timbre == tim, ACCENT_PIANO).clicked() {
+                            // Dyno 1 and 2 are electric piano settings (manual p.26). A stored
+                            // one on another type stays lit and can be picked again.
+                            let dyno = matches!(tim, PianoTimbre::Dyno1 | PianoTimbre::Dyno2);
+                            let offered =
+                                !dyno || pv.category == PianoCategory::Electric || pv.timbre == tim;
+                            let chip = ui.add_enabled_ui(offered, |ui| {
+                                chip_button(ui, lbl, pv.timbre == tim, ACCENT_PIANO)
+                            });
+                            if chip.inner.clicked() {
                                 pv.timbre = tim;
                                 audio.send_command(AudioCommand::Piano(PianoEdit::LayerTimbre {
                                     layer: pi as u8,
@@ -449,6 +459,10 @@ pub fn render_piano_bay(
     }
     super::layer_clipboard::run_pending(ui.ctx(), state, modern, audio);
 }
+
+#[cfg(test)]
+#[path = "piano_tests.rs"]
+mod manual_tests;
 
 #[cfg(test)]
 mod tests {

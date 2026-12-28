@@ -153,7 +153,8 @@ pub enum PickTarget {
 
 /// Complete state of the Modern VST UI shell (responsive layout, overlays, onboarding, presets).
 pub struct ModernUiState {
-    /// UI & font scale multiplier (default 1.0, range 0.85..=1.40).
+    /// UI & font scale multiplier (default 1.0, range `shortcuts::SCALE_RANGE`; the zoom applied may be smaller, see
+    /// `shortcuts::applied_zoom`).
     pub ui_scale: f32,
     pub layout: LayoutMode,
     pub active_section_tab: SectionTab,

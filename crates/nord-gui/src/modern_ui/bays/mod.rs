@@ -12,6 +12,7 @@ mod organ_bars;
 mod organ_leds;
 mod organ_rotary;
 mod piano;
+mod piano_missing;
 mod synth;
 
 pub use effects::render_effects_bay;

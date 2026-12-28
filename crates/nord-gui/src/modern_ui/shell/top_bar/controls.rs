@@ -196,6 +196,7 @@ pub(super) fn layout_group(ui: &mut Ui, modern: &mut ModernUiState) {
 }
 
 pub(super) fn scale_group(ui: &mut Ui, modern: &mut ModernUiState) {
+    let window = shortcuts::window_size(ui.ctx());
     // Grouped Font / UI Scale capsule [ A-  100%  A+ ] (uniform 24px height)
     egui::Frame::NONE
         .fill(theme::bg_inset())
@@ -223,11 +224,11 @@ pub(super) fn scale_group(ui: &mut Ui, modern: &mut ModernUiState) {
                     .on_hover_text("Decrease UI & font size")
                     .clicked()
                 {
-                    modern.ui_scale = (modern.ui_scale - shortcuts::SCALE_STEP)
-                        .clamp(shortcuts::SCALE_RANGE.0, shortcuts::SCALE_RANGE.1);
+                    modern.ui_scale = shortcuts::step_down(modern.ui_scale, window);
                 }
+                let applied = shortcuts::applied_zoom(modern.ui_scale, window);
                 ui.label(
-                    egui::RichText::new(format!("{}%", (modern.ui_scale * 100.0).round() as u32))
+                    egui::RichText::new(format!("{}%", (applied * 100.0).round() as u32))
                         .size(9.5)
                         .monospace()
                         .color(theme::text_primary()),
@@ -246,11 +247,12 @@ pub(super) fn scale_group(ui: &mut Ui, modern: &mut ModernUiState) {
                         .corner_radius(CornerRadius::same(4)),
                     )
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .on_hover_text("Increase UI & font size")
+                    .on_hover_text(
+                        "Increase UI & font size (above 140%, as far as the window allows)",
+                    )
                     .clicked()
                 {
-                    modern.ui_scale = (modern.ui_scale + shortcuts::SCALE_STEP)
-                        .clamp(shortcuts::SCALE_RANGE.0, shortcuts::SCALE_RANGE.1);
+                    modern.ui_scale = shortcuts::step_up(modern.ui_scale, window);
                 }
             });
         });
@@ -289,6 +291,28 @@ mod tests {
         for label in ["Auto", "Inline", "2×2", "Tabs", "A-", "100%", "A+"] {
             assert!(seen.iter().any(|t| t == label), "{label}");
         }
+    }
+
+    #[test]
+    fn the_label_shows_the_zoom_on_screen() {
+        let ctx = egui::Context::default();
+        let mut modern = ModernUiState::new(true);
+        modern.ui_scale = 3.0;
+        let raw = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1440.0, 1040.0),
+            )),
+            ..Default::default()
+        };
+        let out = ctx.run(raw, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| scale_group(ui, &mut modern));
+        });
+        assert!(out.shapes.iter().any(|s| matches!(
+            &s.shape,
+            egui::Shape::Text(t) if t.galley.text() == "200%"
+        )));
+        assert_eq!(modern.ui_scale, 3.0, "drawing keeps the stored size");
     }
 
     #[test]

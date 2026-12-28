@@ -308,6 +308,7 @@ impl Output {
         }
         if let Some(link) = &self.control {
             engine.set_extern_arp(link.extern_arp());
+            engine.set_layer_monitor(link.layer_monitor());
         }
         Box::new(
             AudioCallback::new(engine, self.rx.clone(), channels, Arc::clone(&self.meter))
@@ -355,7 +356,7 @@ mod tests {
     }
 
     #[test]
-    fn an_engine_rebuilt_for_another_rate_keeps_the_extern_arp_setting() {
+    fn an_engine_rebuilt_for_another_rate_keeps_extern_arp_and_solo() {
         let (tx, rx) = crossbeam_channel::bounded(4);
         let (_devices, worker) = audio_devices();
         let control = Arc::new(ControlLink::new());
@@ -371,9 +372,14 @@ mod tests {
         );
         assert!(!out.new_callback(48_000, 2).engine_mut().extern_out.arp());
         assert!(control.send(crate::audio::AudioCommand::ExternArp(true), &tx));
-        // the old stream took the command: nothing is left for the new engine
-        assert_eq!(rx.try_iter().count(), 1);
-        assert!(out.new_callback(44_100, 2).engine_mut().extern_out.arp());
+        let layer = Some(nord_core::morph::LayerId::PianoB);
+        let solo = crate::audio::ProgramEdit::LayerMonitor(layer);
+        assert!(control.send(crate::audio::AudioCommand::Program(solo), &tx));
+        // the old stream took the commands: nothing is left for the new engine
+        assert_eq!(rx.try_iter().count(), 2);
+        let mut rebuilt = out.new_callback(44_100, 2);
+        assert!(rebuilt.engine_mut().extern_out.arp());
+        assert_eq!(rebuilt.engine_mut().layer_monitor(), layer, "SOLO stays");
     }
 
     #[test]

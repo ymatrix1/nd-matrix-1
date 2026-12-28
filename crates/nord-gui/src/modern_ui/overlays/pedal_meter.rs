@@ -18,6 +18,21 @@ fn fills(telemetry: Option<&Telemetry>) -> [f32; 3] {
     })
 }
 
+/// The Left and Mid rows of the TP-1 read `Sustain Only` while a TP-2 is attached too (manual
+/// p.26). Draws the text and returns `true` for those rows.
+pub(super) fn sustain_only(ui: &mut Ui, item_id: &str, telemetry: Option<&Telemetry>) -> bool {
+    let dead = telemetry.is_some_and(|t| t.tp1_sustain_only)
+        && matches!(item_id, "pedal.3.left" | "pedal.3.middle");
+    if dead {
+        ui.label(
+            egui::RichText::new("Sustain Only")
+                .size(10.0)
+                .color(TEXT_MUTED),
+        );
+    }
+    dead
+}
+
 pub(super) fn show(ui: &mut Ui, telemetry: Option<&Telemetry>) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = GAP;
@@ -45,6 +60,29 @@ pub(super) fn show(ui: &mut Ui, telemetry: Option<&Telemetry>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_dead_tp1_rows_read_sustain_only() {
+        let ctx = egui::Context::default();
+        let dead = Telemetry {
+            tp1_sustain_only: true,
+            ..Telemetry::default()
+        };
+        let _ = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                assert!(sustain_only(ui, "pedal.3.left", Some(&dead)));
+                assert!(sustain_only(ui, "pedal.3.middle", Some(&dead)));
+                assert!(!sustain_only(ui, "pedal.3.right", Some(&dead)));
+                assert!(!sustain_only(ui, "pedal.4.left", Some(&dead)));
+                assert!(!sustain_only(
+                    ui,
+                    "pedal.3.left",
+                    Some(&Telemetry::default())
+                ));
+                assert!(!sustain_only(ui, "pedal.3.left", None));
+            });
+        });
+    }
 
     #[test]
     fn bars_follow_the_pedal_positions() {

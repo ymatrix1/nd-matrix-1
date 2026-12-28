@@ -11,6 +11,7 @@ mod inspector_layers;
 mod memory_protect;
 mod output_trim;
 mod pedal_meter;
+mod piano_list;
 mod save;
 mod settings;
 mod setup;

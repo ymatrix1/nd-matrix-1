@@ -9,8 +9,8 @@ use crate::panel::Stage4PanelState;
 use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
 use nord_core::morph::MorphSource;
 
-/// Width of the ribbon's right-hand group (LIVE to Transpose), a little over its painted size.
-const RIBBON_RIGHT_GROUP_W: f32 = 350.0;
+/// Width of the ribbon's right-hand group (SOLO to Transpose), a little over its painted size.
+const RIBBON_RIGHT_GROUP_W: f32 = 430.0;
 
 /// Morph ribbon levels in `Telemetry::morph` order (wheel, pedal, aftertouch). The engine's
 /// values, so hardware MIDI moves the pills; the UI values when no engine publishes.
@@ -97,7 +97,7 @@ fn morph_group(
     }
 }
 
-/// Transpose, Split, Scene and Live, laid out right to left.
+/// Transpose, Split, Scene, Live and Solo, laid out right to left.
 fn performance_group(
     ui: &mut Ui,
     state: &mut Stage4PanelState,
@@ -259,6 +259,8 @@ fn performance_group(
         chip_button(ui, "LIVE", false, ACCENT_ORGAN)
             .on_disabled_hover_text("Live Mode is not available in the Modern UI yet (OQ66)");
     });
+
+    crate::modern_ui::layer_solo::chip(ui, state, modern, audio);
 }
 
 #[cfg(test)]

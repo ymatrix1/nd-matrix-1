@@ -101,6 +101,11 @@ mod tests {
         let (_, _, toggled) = frame(click(at + egui::vec2(10.0, 9.0)), &mut kb, &mut on);
         assert_eq!(kb.focus(Section::Piano), 1);
         assert!(!on && !toggled, "selecting leaves the layer off");
+        assert_eq!(
+            kb.last_press(),
+            Some((Section::Piano, 1)),
+            "SOLO follows it"
+        );
 
         kb.select_layer(Section::Piano, 0);
         let power = at + egui::vec2(9.0, 18.0 + gap + 9.0);
