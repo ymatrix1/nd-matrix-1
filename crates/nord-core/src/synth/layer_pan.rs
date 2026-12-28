@@ -1,4 +1,4 @@
-//! Synth layer pan (`kLayerPanSyn`, -60..60), opt-in `--synth-layer-pan`
+//! Synth layer pan (`kLayerPanSyn`, -60..60), on by default (`--legacy-synth-layer-pan`)
 //! (`docs/research/synth-layer-pan.md`).
 
 use super::SynthLayer;

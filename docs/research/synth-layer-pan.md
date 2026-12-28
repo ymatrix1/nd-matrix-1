@@ -13,7 +13,7 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 | Field | 7 bits per layer (`.ns4p` file bit 3111, then every 31 bits), two's complement, -60 to 60, 0 is centre. The converter prints it as `raw / 127` | VERIFIED (run, s2) |
 | Law | `left = (1 - x)(1 + x / 3)`, `right = (1 + x)(1 - x / 3)`, `x = pan / 60`: the ARM words `DM(0xC1390 / 0xC1391)` at all 120 positions | VERIFIED (test `the_gains_equal_the_captured_arm_words`, LLE run s2) |
 | Engine before | The pan was decoded and ignored | VERIFIED (code) |
-| Port | `--synth-layer-pan`, default off. Gains on the layer voice sum, ahead of its effects | ASSUMED (placement) |
+| Port | `--synth-layer-pan`, default off then (on since section 4). Gains on the layer voice sum, ahead of its effects | ASSUMED (placement) |
 
 This corrects finding 3 of [lle-synth-layer-gain-path](lle-synth-layer-gain-path.md) ("there is no layer pan"). That run edited the `pan` key of the JSON, which `ns4 convert` does not write back into a program, so the two files were identical and nothing was tested.
 
@@ -52,6 +52,17 @@ Side over mid in dB, effects on, held C4; LLE values from the census. 191 progra
 | 22 with a pan | unison switches and `--synth-layer-pan` | 1.4 | 0 | 0.0 |
 
 Unison switches: `--synth-stage-unison --synth-unison-weights --synth-unison-sync`, with `NS4_WAVE_TABLES` set. A pan counts when any of the three fields of the program is not 0. Examples: `PWM Pan Pad` (-60, +60) reads -30 dB (mono) without the flag, 0.7 dB with it, LLE 0.8; `Newschool Old J3` -30, -1.5, LLE -0.2.
+
+## 4. Default (2026-12-28)
+
+The 39 factory programs with a non-zero pan field, native on `main` against native with the pan, both against the same LLE renders (`tools/lle_full_census.py`, `lle_census_metrics.py measure`; no `NS4_WAVE_TABLES`). Stereo width gap in dB, native minus LLE. Per program: [data/synth-layer-pan-default.csv](data/synth-layer-pan-default.csv). `EMPIRICAL` (one run).
+
+| Render | Median gap, before / after | Over 10 dB | Moved over 0.5 dB: closer / further |
+|---|---:|---:|---:|
+| effects off | 6.1 / 1.8 | 14 / 4 | 19 / 3 |
+| effects on | 2.5 / 1.6 | 4 / 3 | 12 / 5 |
+
+`PWM Pan Pad` goes from -28.9 to -0.1 dB, `Newschool Old J3` from -29.8 to -1.6. The pan is on by default, `--legacy-synth-layer-pan` turns it off. The placement ahead of the layer effects stays `ASSUMED`.
 
 ## Not covered
 

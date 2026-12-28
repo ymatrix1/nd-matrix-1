@@ -1008,7 +1008,7 @@ impl SynthLayer {
             next_channel: None,
             channel_slot: None,
             layer_pan: 0,
-            layer_pan_law: false,
+            layer_pan_law: true,
             stage_unison_phases: None,
             ladder_makeup: None,
             strip_stage: None,

@@ -114,6 +114,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-layer-pan") {
         o.synth_layer_pan = true;
     }
+    if has("--legacy-synth-layer-pan") {
+        o.synth_layer_pan = false;
+    }
     if has("--synth-fw-shape") {
         o.synth_fw_shape = true;
     }
@@ -608,9 +611,11 @@ mod tests {
     }
 
     #[test]
-    fn the_layer_pan_flag_is_opt_in() {
+    fn the_layer_pan_has_an_opt_out() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
+        assert!(o.synth_layer_pan);
+        apply_legacy_flags(&mut o, &["--legacy-synth-layer-pan".to_string()]);
         assert!(!o.synth_layer_pan);
         apply_legacy_flags(&mut o, &["--synth-layer-pan".to_string()]);
         assert!(o.synth_layer_pan);

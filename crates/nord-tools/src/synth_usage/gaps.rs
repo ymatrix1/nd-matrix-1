@@ -151,7 +151,7 @@ pub const GAPS: &[Gap] = &[
         test: |l| l.any("fx.reverb.type_raw", &["0", "1", "2", "3", "4", "5"]) },
     Gap { id: "G32", title: "Pitch Stick enable and range of the program are not decoded", audibility: 2,
         test: |l| l.is("raw.pstick_enable", "0") || l.not("raw.pitch_stick_range", "1") },
-    Gap { id: "G33", title: "Layer pan heard only with --synth-layer-pan", audibility: 2,
+    Gap { id: "G33", title: "Layer pan silent under --legacy-synth-layer-pan", audibility: 2,
         test: |l| l.not("layer.pan", "centre") },
     Gap { id: "G34", title: "LFO scope: one free-running phase per layer, no key sync or delay", audibility: 2,
         test: |l| l.not("lfo.dest", "Off") },
