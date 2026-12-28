@@ -1,11 +1,12 @@
 //! The A/B/C layer strip: power, faders, zones, pedal flags and octave.
 
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget};
+use crate::modern_ui::bays::layer_fader::layer_fader;
 use crate::modern_ui::bays::{layer_controls, zone_and_flags_strip};
+use crate::modern_ui::ladders::Lane;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::synth_view::SynthView;
 use crate::modern_ui::theme::ACCENT_SYNTH;
-use crate::modern_ui::widgets::vertical_fader;
 use crate::modern_ui::zones::Section;
 use crate::panel::Stage4PanelState;
 use egui::Ui;
@@ -43,7 +44,8 @@ pub(super) fn show(
                     ) {
                         audio.send_command(AudioCommand::SetLayerActive(4 + idx, *act));
                     }
-                    if vertical_fader(ui, lvl, ACCENT_SYNTH, 142.0) {
+                    let lane = (ACCENT_SYNTH, Lane::NARROW);
+                    if layer_fader(ui, audio, 4 + idx, *act, lvl, lane) {
                         let cmd = match idx {
                             0 => AudioCommand::SetSynthLevel(*lvl),
                             1 => AudioCommand::SetSynthBLevel(*lvl),

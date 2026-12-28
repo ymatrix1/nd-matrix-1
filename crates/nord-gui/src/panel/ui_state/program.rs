@@ -88,6 +88,12 @@ pub struct ProgramUi {
     /// Flat location a received Program Change selected: when that program finishes loading the
     /// Program Change is not sent back out (no echo loop, manual p.57).
     pub quiet_pc: Option<u16>,
+    /// Opt-in: Program Changes of the Preset Library and Live banks are acted on and sent
+    /// (manual p.56-57). Off, a preset Program Change is ignored and none is sent.
+    pub preset_pc: bool,
+    /// The preset a received Program Change asked for: loading it switches on no section that is
+    /// off and is not sent back.
+    pub midi_preset: Option<(nord_core::cbin::PresetSection, String)>,
     /// [`next_order`] stamp of the last full-state recall (a stored or Live program through
     /// `ProgramEdit::Recall`). A sample request stamped before it is superseded.
     pub recall_seq: u64,
@@ -168,6 +174,8 @@ impl Default for ProgramUi {
             midi_led_until: 0,
             extern_led_until: 0,
             quiet_pc: None,
+            preset_pc: false,
+            midi_preset: None,
             recall_seq: 0,
             undo_blocked: false,
             redo_available: false,

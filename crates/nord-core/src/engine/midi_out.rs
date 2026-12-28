@@ -67,13 +67,17 @@ impl Stage4Engine {
                     self.global_emit(|ch| MidiOut::note_on(ch, out as u8, velocity));
                 }
             }
-            MidiEvent::NoteOff { note, .. } => {
+            MidiEvent::NoteOff { note, velocity, .. } => {
                 let sent = std::mem::replace(
                     &mut self.midi_rt.sent_note[usize::from(note & 0x7F)],
                     NO_NOTE,
                 );
                 if sent != NO_NOTE {
-                    self.global_emit(|ch| MidiOut::note_off(ch, sent));
+                    // The release velocity is transmitted (manual p.56).
+                    self.global_emit(|ch| MidiOut {
+                        data2: velocity & 0x7F,
+                        ..MidiOut::note_off(ch, sent)
+                    });
                 }
             }
             MidiEvent::ControlChange {
@@ -133,6 +137,61 @@ mod tests {
             velocity: 0,
         });
         assert_eq!(drain(&mut e), vec![[0x90, 62, 90], [0x80, 62, 0]]);
+    }
+
+    #[test]
+    fn a_keyboard_release_velocity_is_transmitted() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.handle_keyboard_midi(MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 90,
+        });
+        e.handle_keyboard_midi(MidiEvent::NoteOff {
+            channel: 0,
+            note: 60,
+            velocity: 33,
+        });
+        assert_eq!(drain(&mut e), vec![[0x90, 60, 90], [0x80, 60, 33]]);
+    }
+
+    #[test]
+    fn keyboard_controllers_bend_and_aftertouch_follow_their_send_mode() {
+        let events = [
+            MidiEvent::PitchBend {
+                channel: 0,
+                value: 12_000,
+            },
+            MidiEvent::ChannelAftertouch {
+                channel: 0,
+                pressure: 70,
+            },
+        ];
+        // Swell (CC4), control pedal (CC11) and sustain (CC64) are Dev, filter frequency Ctrl.
+        let ccs = [4u8, 11, 64, 59].map(|controller| MidiEvent::ControlChange {
+            channel: 0,
+            controller,
+            value: 100,
+        });
+        let sent = |dev, ctrl| {
+            let mut e = Stage4Engine::new(48_000.0);
+            (e.midi_menu.dev, e.midi_menu.ctrl) = (dev, ctrl);
+            for event in events.into_iter().chain(ccs) {
+                e.handle_keyboard_midi(event);
+            }
+            drain(&mut e)
+        };
+        let dev = [[0xE0, 0x60, 0x5D], [0xD0, 70, 0]];
+        let pedals = [[0xB0, 4, 100], [0xB0, 11, 100], [0xB0, 64, 100]];
+        let all = sent(MidiMode::Send, MidiMode::Send);
+        assert_eq!(all[..2], dev);
+        assert_eq!(all[2..5], pedals);
+        assert_eq!(all[5..], [[0xB0, 59, 100]]);
+        assert_eq!(
+            sent(MidiMode::Receive, MidiMode::Send),
+            vec![[0xB0, 59, 100]]
+        );
+        assert_eq!(sent(MidiMode::Send, MidiMode::Receive).len(), 5);
     }
 
     #[test]

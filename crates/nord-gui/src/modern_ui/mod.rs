@@ -80,6 +80,7 @@ pub fn render_modern_ui(
         audio.midi_learn().cancel();
     }
     audio.set_midi_options(modern.follow_midi_clock, modern.extern_arp);
+    state.program_ui.preset_pc = modern.preset_pc;
     if let Some(bpm) = audio.take_clock_tempo() {
         modern.follow_external_tempo(bpm, ctx.input(|i| i.time));
     }

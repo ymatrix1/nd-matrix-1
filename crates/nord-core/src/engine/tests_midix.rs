@@ -407,3 +407,58 @@ fn a_bent_organ_renders_a_different_signal_than_a_flat_one() {
     };
     assert_ne!(run(true), run(false));
 }
+
+#[test]
+fn release_velocity_on_midi_in_is_ignored() {
+    let render = |velocity| {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.handle_midi(MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 90,
+        });
+        let mut out = Vec::new();
+        for i in 0..4_800 {
+            if i == 2_400 {
+                e.handle_midi(MidiEvent::NoteOff {
+                    channel: 0,
+                    note: 60,
+                    velocity,
+                });
+            }
+            out.push(e.render_frame());
+        }
+        out
+    };
+    assert!(render(0) == render(127));
+}
+
+#[test]
+fn the_organ_plays_at_one_level_whatever_the_velocity() {
+    let render = |velocity| {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.scene.scene_1_mask = 0b1;
+        e.handle_midi(MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity,
+        });
+        (0..4_800).map(|_| e.render_frame()).collect::<Vec<_>>()
+    };
+    let soft = render(1);
+    assert!(soft.iter().any(|&[l, _]| l != 0.0), "the organ sounds");
+    assert!(soft == render(127));
+}
+
+#[test]
+fn an_extern_channel_is_transmit_only() {
+    let mut e = Stage4Engine::new(48_000.0);
+    e.set_layer_extern(0, true);
+    let channel = e.extern_out.layers[0].channel.expect("a default channel");
+    e.handle_midi(MidiEvent::NoteOn {
+        channel,
+        note: 60,
+        velocity: 90,
+    });
+    assert!(e.pop_midi_out().is_none());
+}

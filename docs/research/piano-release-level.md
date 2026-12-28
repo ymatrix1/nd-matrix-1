@@ -27,7 +27,7 @@ Check: 70 of 70 measured words on the five sounds above (note 60; Velvet Grand a
 
 Harpsichords (`P[0x44] != 0`) take another position in step 1 and 2: `clamp(X - (60 - b1 - b2 - b3) / 2, 0, 249)` with no retry ([piano-harpsichord](piano-harpsichord.md) s2).
 
-ASSUMED: `X` is 5 in every run, but what writes it is not traced. The selector also has a position offset from record byte `0x5A` that stayed zero in every run and is not ported.
+`X` is not a constant: it is `-5` times the note's level meter in dB, read from the SMP at note-off; every run here answered that read with 0, which the ARM takes as -1 dB ([piano-keyup-release-swell](piano-keyup-release-swell.md) s7). The words in section 1 are those of a note at -1 dB. The selector also has a position offset from `X` and byte `0x5A` of the record in memory (file byte `0x33`). It stayed zero in every run at -1 dB; it is ported since D1912 ([piano-keyup-release-swell](piano-keyup-release-swell.md) s7).
 
 ## Reproduce
 
@@ -42,5 +42,5 @@ uv run --with unicorn python tools/arm_piano_keyup.py target/fw_unpacked/bank0_C
 ## Follow-ups
 
 1. A hardware clip of a single key-off (the open lead of piano-release-voice s3).
-2. Trace `X` and byte `0x5A`; other notes than 60.
+2. Other notes than 60 against the output (the level words at note 48 are in [piano-keyup-release-swell](piano-keyup-release-swell.md) s7).
 3. The pedal-down key-up placement is still unmodelled.
