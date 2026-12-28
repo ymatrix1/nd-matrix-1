@@ -509,3 +509,19 @@ fn a_program_with_sustped_off_releases_the_sostenuto_note() {
     e.apply_program(&prog);
     assert_eq!(e.pedals.held[idx], 0);
 }
+
+#[test]
+fn right_pedal_rotor_functions_drive_the_rotary_with_sustain() {
+    let run = |func| {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.organ_a.rotary_speed = RotarySpeed::Slow;
+        e.pedals.right_pedal = func;
+        [127, 0, 127, 0].map(|value| {
+            cc_global(&mut e, cc::SUSTAIN_PEDAL, value);
+            e.organ_a.rotary_speed == RotarySpeed::Fast
+        })
+    };
+    assert_eq!(run(RightPedal::Sustain), [false; 4]);
+    assert_eq!(run(RightPedal::SusRotorHold), [true, false, true, false]);
+    assert_eq!(run(RightPedal::SusRotorToggle), [true, true, false, false]);
+}

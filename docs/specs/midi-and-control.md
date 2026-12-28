@@ -247,6 +247,8 @@ Shift+Program 1..8 opens the menu on the Program OLED (`panel/bay_program/menu_s
 
 System page 5 Reset All Settings restores every default and sends the bound ones; it keeps Memory Protect. Memory Protect (page 1, default On, manual p.57) blocks STORE to a bank location with the message "Memory Protect is on"; storing to a Live slot is exempt. STORE AS (Shift+Store, `bay_program/name.rs`) proposes the current name; when a program of that exact name is stored or sits in the opened archive it proposes `Name 2`, `Name 3`, ... instead (an existing ` N` suffix is replaced, the base is cut to the 16-character limit; EMPIRICAL for `NS4 Palette` -> `NS4 Palette 2`, piano-pad video 5:40, the counter rules ASSUMED). The `Cat` soft button cycles the 26 firmware categories (`CATEGORIES`, VERIFIED against `bank0_CODE.bin@0x2BF3C8`) and starts on the category of the program stored at the current location, else `Undefined`.
 
+**Modern UI.** Reset All Settings keeps Memory Protect and the items stored with the program (`menus::stored_per_program`: Aux KB, Extern except Echo Global To Extern Ch, the Per Program bus assignments, Program Levels; manual p.57-58). Memory Protect (default On, and the firmware refuses a Store while it is on: VERIFIED, [arm-oled-render](../research/arm-oled-render.md) s12.2) greys out, in the standalone app, the store buttons of the Save window (also "Update", which only renames or re-files a preset) and the browser's overwrite and delete (context menu and inspector) (tooltip "Store Disabled: Memory Protected (Settings, System)"); a click opens a dialog that leads to Settings, System and never switches the protection off; the plugin keeps presets in the host project and is not gated ([D1880](../decisions/D1880-memory-protect-blocks-save.md)). In Global routing mode the bus card of the Output tab is titled "BUSES INACTIVE" (p.59). None of the per-program items is written to program files yet (OQ108).
+
 Mapping notes: the Aux KB synth choices (`---`, `A--`, `-B-`, `--C`, `AB-`, `A-C`, `-BC`, `ABC`) are mapped to layer masks by label (the host parameter `auxkb_synth` is a plain bitmask, so its index differs for `--C`, `AB-`); pedal Left/Middle and Sustain Type (Pedal pages 3-4) are `Bound` to the `pedal_assign` state; Foot Switch SW A choices without an engine function map to Off; Extern bank `--` (-1) is stored as 0. Previously `Unsupported`, now wired (see the beans): Organ Trigger Point, Output routing, MIDI Local Control / Sect On / Type / Ctrl / Dev / PC / Transpose At, Extern Echo / Velocity / Device MIDI, Pedal SW B.
 
 ### 5.2 Organize (Shift+Program 3, manual p.45-46)
@@ -325,11 +327,12 @@ For generic controllers: a user binds any control to a physical one. Code: `nord
 | Where it runs | The MIDI input thread, before the engine. A binding sends the `AudioCommand` the on-screen control sends, so nothing changes on the audio thread |
 | Screen | The UI moves the control on its next frame |
 | Saved | `midi_map` in `modern_ui.json`, written on exit, restored at start-up. The plugin's writes keep it |
-| Bindable controls | `master_level`, `organ_a/b_level`, `piano_a/b_level`, `synth_a/b/c_level`, `rotary_drive`, `rotary_speed_fast` (`midi_learn/targets.rs`; ids are host parameter ids) |
+| Bindable controls | `master_level`, `organ_a/b_level`, `piano_a/b_level`, `synth_a/b/c_level`, `rotary_drive`, `rotary_speed_fast`, the drawbars of Organ A and B (`drawbar_*`, `drawbar_b_*`), and the seven layer switches (`*_enabled`). List: `midi_learn/targets.rs`; ids are host parameter ids |
+| Drawbars and switches | A drawbar is `round(position * 8)`, fully out at the source's high end; it moves the physical position, which both layers share, and its own layer's stored preset unless that layer is in Drawbar Live. In the standalone the screen's live positions follow in both modes. A layer is on from position 0.5 |
 
 ### 6.2 List in Settings > MIDI (`modern_ui/midi_learn_panel.rs`, standalone and plugin)
 
-One row per bindable control: Learn (Cancel while waiting), what is bound (channels and programs from 1), Min and Max in percent, Invert, Any channel (off again means channel 1) and Clear; Clear all below. Closing Settings cancels a waiting Learn.
+One row per bindable control, under the headings Levels, Rotary, Organ A drawbars, Organ B drawbars and Layers: Learn (Cancel while waiting), what is bound (channels and programs from 1), Min and Max in percent, Invert, Any channel (off again means channel 1) and Clear; Clear all below. Closing Settings cancels a waiting Learn.
 
 ### 6.3 Plugin (`nord-plugin/src/midi_learn.rs`)
 
@@ -345,6 +348,6 @@ The list is the same, in the editor's Settings > MIDI. The audio thread cannot s
 | Learn | The audio thread takes one message and the editor binds it on its next frame |
 | Real time | The table arrives through a bounded queue; positions are atomics |
 
-Limit: a controller position is not saved with the project only if the editor never wrote it. An open editor writes every position it holds, including one moved while it was closed; with no editor open since the move, the position stays in memory only.
+Limits: a controller position is not saved with the project only if the editor never wrote it. An open editor writes every position it holds, including one moved while it was closed; with no editor open since the move, the position stays in memory only. A bound drawbar moves the stored preset only, so in Drawbar Live the plugin does not sound it.
 
 Not yet built: right click on a control and the other controls (bean `ns4-mlrn`).

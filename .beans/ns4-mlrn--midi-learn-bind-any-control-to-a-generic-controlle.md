@@ -34,3 +34,4 @@ Any control of the Modern UI can be bound to a physical control, in the standalo
 - `crates/nord-core/src/midi_learn/` and spec `midi-and-control.md` section 6.
 - `crates/nord-gui/src/midi_learn/`: standalone runtime, settings field `midi_map`.
 - `crates/nord-plugin/src/midi_learn.rs`: plugin runtime; positions lie over host parameters, the open editor writes them.
+- Drawbars of both organs and the seven layer switches are bindable (35 controls).

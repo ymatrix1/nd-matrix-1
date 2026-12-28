@@ -1,7 +1,8 @@
 //! Strikes made under the damper pedal. The firmware queues the resonance job while the pedal is
 //! down and runs it at the lift, once per struck key, in the order of the latest strikes: only
 //! the struck key's voices are built, for the keys that were held at the strike, with the second
-//! rise time of the partial table and the stroke level decayed by the time the strike waited.
+//! rise time of the partial table and the stroke level decayed by the time the strike waited, at
+//! half the decay word the stroke record holds before its table (`npno_level/rate_table.rs`).
 //! Releases made under the pedal are replayed too: a key let go after a strike moves that strike's
 //! voices (`release.rs`) even if it is down again at the lift.
 //! `docs/research/piano-resonance-voices.md` s9.
@@ -225,7 +226,7 @@ mod tests {
 
     #[test]
     fn a_waiting_strike_is_decayed_by_its_wait() {
-        // The ARM run: stroke level 912838, rate word 0x7FFF8B, 1005 ms and 4005 ms.
+        // The ARM run: stroke level 912838, decay word 0x7FFF8B, 1005 ms and 4005 ms.
         for (ms, want) in [(1005.0, 840_877.0f32), (4005.0, 658_085.0)] {
             let got = decayed(912_838, 0x7F_FF8B, ms) as f32;
             assert!((got - want).abs() < 8.0, "{ms}: {got}");

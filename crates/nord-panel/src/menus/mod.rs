@@ -19,6 +19,15 @@ mod system;
 #[cfg(test)]
 mod tests;
 
+/// `true` for the items the instrument stores with the program instead of globally (manual OS
+/// v1.6x p.57: output bus, Extern and Aux KB settings; p.58: Program Levels). The Extern channels
+/// (MIDI menu) and Echo Global To Extern Ch are global. Reset All Settings leaves these alone.
+pub fn stored_per_program(id: &str) -> bool {
+    let bus_assignment = id.starts_with("output.") && id.ends_with("_bus");
+    let extern_setting = id.starts_with("extern.") && id != "extern.1.echo_global";
+    id.starts_with("aux_kb.") || extern_setting || bus_assignment || id == "sound.1.program_levels"
+}
+
 /// Item id of System page 1 "Memory Protect" (manual p.57); the Program bay gates STORE on it.
 pub const ID_MEMORY_PROTECT: &str = "system.1.memory_protect";
 
@@ -280,5 +289,36 @@ mod model_tests {
             Value::Bool(true),
             "factory default is protected"
         );
+    }
+
+    #[test]
+    fn per_program_items_are_aux_kb_extern_bus_assignments_and_program_levels() {
+        let ids: Vec<&str> = all_items()
+            .into_iter()
+            .map(|(_, i)| i.id)
+            .filter(|id| stored_per_program(id))
+            .collect();
+        for id in [
+            "sound.1.program_levels",
+            "aux_kb.1.enable",
+            "aux_kb.3.curve",
+            "extern.2.velocity_a",
+            "extern.13.send_on_load_c",
+            "output.3.organ_bus",
+            "output.5.synth_c_bus",
+        ] {
+            assert!(ids.contains(&id), "{id}");
+        }
+        for id in [
+            "system.2.transpose",
+            "output.1.routing_mode",
+            "output.2.bus_main",
+            "output.3.organ_out",
+            "midi.6.extern_a",
+            "extern.1.echo_global",
+        ] {
+            assert!(find_item(id).is_some(), "{id}");
+            assert!(!ids.contains(&id), "{id}");
+        }
     }
 }

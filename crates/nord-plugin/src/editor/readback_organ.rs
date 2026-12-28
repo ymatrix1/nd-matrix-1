@@ -7,7 +7,7 @@ use nord_gui::audio::{ANGLE_NARROW_DEG, ANGLE_WIDE_DEG};
 use nord_gui::modern_ui::ModernUiState;
 use nord_gui::panel::Stage4PanelState;
 
-const DRAWBARS_B: [&str; 9] = [
+pub(crate) const DRAWBARS_B: [&str; 9] = [
     "drawbar_b_1_16",
     "drawbar_b_2_5_1_3",
     "drawbar_b_3_8",

@@ -14,6 +14,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+mod startup_files;
+
 #[derive(Debug, Default, PartialEq)]
 struct CliArgs {
     screenshot_modern: Option<PathBuf>,
@@ -282,14 +284,6 @@ impl Stage4App {
         app.firmware.push(&app.audio_handle);
 
         let program_file = cli.initial_program.is_some();
-        if let Some(path) = cli.initial_program {
-            if let Ok(bytes) = std::fs::read(&path) {
-                let stem = path.file_stem().and_then(|s| s.to_str());
-                app.load_program_from_bytes(&bytes, stem);
-            } else {
-                eprintln!("[GUI] Could not read program file: {}", path.display());
-            }
-        }
         let explicit = !cli.initial_backups.is_empty();
         let saved = if app.modern.auto_load_banks || explicit {
             saved_library().or_else(|| {
@@ -304,35 +298,19 @@ impl Stage4App {
         } else {
             Vec::new()
         };
-        for path in startup_backups(cli.initial_backups, saved)
+        let backups = startup_backups(cli.initial_backups, saved)
             .into_iter()
             .chain(extra_saved)
-        {
-            match app.library.add_backup_path(&path) {
-                Ok(report) if explicit => {
-                    if report.primary {
-                        app.modern.bank_path_input = path.display().to_string();
-                    }
-                    show_opened_backup(&mut app.modern);
-                }
-                Ok(report) => {
-                    if report.primary {
-                        app.modern.bank_path_input = path.display().to_string();
-                    }
-                    println!("[GUI] Opened/merged library: {}", path.display());
-                    app_log(&format!(
-                        "opened library {} ({} programs)",
-                        path.display(),
-                        app.library.programs.len()
-                    ));
-                }
-                Err(e) => {
-                    eprintln!("[GUI] Could not open backup '{}': {e}", path.display());
-                    app_log(&format!("could not open library {}: {e}", path.display()));
-                    app.library.error_message = Some(e);
-                }
-            }
-        }
+            .collect();
+        startup_files::open_startup_files(
+            &mut app.library,
+            &mut app.modern,
+            &mut app.state,
+            &app.audio_handle,
+            backups,
+            explicit,
+            cli.initial_program,
+        );
         let restored_last = if !program_file && cli.initial_slot.is_none() && app.library.is_open()
         {
             if let Some(entry) = app.modern.last_program_entry.clone() {
@@ -365,34 +343,6 @@ impl Stage4App {
         }
 
         app
-    }
-
-    fn load_program_from_bytes(&mut self, bytes: &[u8], title_override: Option<&str>) -> bool {
-        let decoded = nord_core::cbin::CbinFile::parse(bytes)
-            .and_then(|cbin| nord_core::cbin::ProgramDecoded::from_cbin_file(&cbin));
-        match decoded {
-            Ok(mut prog) => {
-                if let Some(title) = title_override {
-                    if !title.is_empty() {
-                        prog.name = title.to_string();
-                    }
-                }
-                println!(
-                    "[GUI] Loaded program: {} (category=0x{:02X})",
-                    prog.name, prog.category_id
-                );
-                self.state.apply_program(&prog);
-                // Through `send_command` so the control thread's shadow engine sees it too.
-                let _ = self
-                    .audio_handle
-                    .send_command(nord_gui::audio::AudioCommand::LoadProgram(Box::new(prog)));
-                true
-            }
-            Err(e) => {
-                eprintln!("[GUI] Failed to parse .ns4p program: {e:?}");
-                false
-            }
-        }
     }
 }
 

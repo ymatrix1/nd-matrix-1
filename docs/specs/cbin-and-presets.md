@@ -58,7 +58,7 @@ The GUI opens every extension above like a `.ns4b` (`nord-gui/src/file_picker.rs
 
 #### 2.4 Single files (drop and file dialog)
 
-`nord-gui/src/file_picker.rs` `LOOSE_EXTS` (`ns4p`, `ns4l`, `ns4y`, `ns4o`, `ns4n`, `ns4t`, `npno`, `sfz`, `nsmp4`) open without a library. A dropped file and a picked one take the same path (`modern_ui/drop.rs` `open_loose_file`); a CBIN file then goes by its header tag, not its extension (`library/loose_file.rs`).
+`nord-gui/src/file_picker.rs` `LOOSE_EXTS` (`ns4p`, `ns4l`, `ns4y`, `ns4o`, `ns4n`, `ns4t`, `npno`, `sfz`, `nsmp4`) open without a library. A dropped file and a picked one take the same path (`modern_ui/drop.rs` `open_loose_file`). A program file named on the app's command line does not go through that function: `nord-gui/src/startup_files.rs` hands it straight to `BackupLibraryState::open_cbin_file` (`library/loose_file.rs`), after the backups, so its sounds resolve against them. In all three, a CBIN file then goes by its header tag, not its extension (`library/loose_file.rs`).
 
 | Tag | Effect |
 |---|---|

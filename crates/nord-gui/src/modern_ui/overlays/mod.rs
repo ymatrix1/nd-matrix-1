@@ -8,6 +8,7 @@ pub use output_trim::OUTPUT_TRIM_ID;
 mod browser;
 mod fw_message;
 mod inspector_layers;
+mod memory_protect;
 mod output_trim;
 mod pedal_meter;
 mod save;
