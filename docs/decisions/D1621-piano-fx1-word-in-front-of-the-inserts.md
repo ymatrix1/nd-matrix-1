@@ -1,12 +1,12 @@
 ### D1621. The piano FX1 bus word is in front of the insert effects
 
-- **Status:** accepted; made the default by [D1946](D1946-piano-fx1-word-in-front-by-default.md)
-- **Decided by:** repo owner, with D1946.
+- **Status:** proposed; [D1946](D1946-piano-fx1-word-in-front-by-default.md) proposes it as the default
+- **Decided by:** pending, the repo owner.
 - **Context:** [D1486](D1486-piano-and-organ-level-as-the-firmware-sets-them.md) applies the piano bus word (2.85) next to the layer fader, behind the layer's rack (`ASSUMED` there). The insert effects then hear the piano about 9 dB under the firmware's level. On factory programs with a compressor or amp the wet render was 4 to 8 dB over the LLE (`Bounce Clav` 4 dB under), while clean pianos matched it.
-- **Decision:** `--piano-fx1-front` (default off) multiplies the rack input by the word; the mix then does not apply it, and the delay bus scale does not add it ahead of the delay. The default keeps the D1486 placement, because the new one is `EMPIRICAL`, differs from the firmware records below and makes the envelope wah worse.
+- **Decision:** `--piano-fx1-front` multiplies the rack input by the word; the mix then does not apply it, and the delay bus scale does not add it ahead of the delay. It was added off by default, keeping the D1486 placement, because this one is `EMPIRICAL`, differs from the firmware records below and makes the envelope wah worse. D1946 turns it on by default, with `--legacy-piano-fx1-front`.
 - **Why:** the LLE, on the programs with an amp or compressor: the wet level moves from 4 to 8 dB over (or 4 dB under) to within 1.6 dB (table below). No value is fitted. The stage order behind this is not closed: the FX1 records put 1.14 before the inserts and 2.5 behind the delay ([fx-delay-bus-and-colour](../research/fx-delay-bus-and-colour.md) s2), yet the amp and compressor read as if the whole word were in front, and the envelope wah as if none of it were (open below).
 - **Alternatives:** split the word around the delay (needs a second gain inside the rack, under 1 dB of effect); keep the placement (wrong by 4 to 8 dB on the programs below).
-- **Impact:** default renders do not change. With the switch, piano layers with a non linear effect change (about 149 of 384 factory programs, about 34 by more than 0.5 dB, 10 by 3 dB or more; measured by the author on the branch before the `main` merge of 12a81fa5). Dry and reverb only pianos render as before.
+- **Impact:** with the placement in front (the default under D1946), piano layers with a non linear effect change (about 149 of 384 factory programs, about 34 by more than 0.5 dB, 10 by 3 dB or more; measured by the author on the branch before the `main` merge of 12a81fa5). Dry and reverb only pianos render as before.
 
 `lle_engine_run --fx-routing firmware --smp-gates`, note 60, velocity 100, effects on, held RMS native minus LLE, less the 6.02 dB DAC doubling (EMPIRICAL, one run; the gate write is a stand-in, [lle-mixed-program-piano](../research/lle-mixed-program-piano.md)):
 
