@@ -47,6 +47,9 @@ pub(super) struct B3Weights {
     seen_octave: i8,
     seen_law: DrawbarLaw,
     dirty: bool,
+    /// A key event is pending, and whether it lands as a step (`OrganLayer`, D1945).
+    key_event: bool,
+    key_step: bool,
     /// Firmware wheel law (`b3_wheel_law.rs`, needs an OS update file) and the Sound-menu options it follows.
     wheel_law: Option<Arc<B3WheelLaw>>,
     wheel_options: (TonewheelMode, bool),
@@ -72,6 +75,8 @@ impl B3Weights {
             seen_octave: 0,
             seen_law: DrawbarLaw::Firmware,
             dirty: false,
+            key_event: false,
+            key_step: false,
             wheel_law: None,
             wheel_options: (TonewheelMode::Vintage1, false),
             key_taper: None,
@@ -153,6 +158,12 @@ impl B3Weights {
     /// A key went down or up.
     pub(super) fn mark(&mut self) {
         self.dirty = true;
+        self.key_event = true;
+    }
+
+    /// Whether a key event writes the weights at once, as the firmware does, instead of ramping.
+    pub(super) fn set_key_step(&mut self, on: bool) {
+        self.key_step = on;
     }
 
     /// `true` while a wheel weight is still moving.
@@ -163,6 +174,7 @@ impl B3Weights {
         self.delta.fill(0.0);
         self.remaining = 0;
         self.dirty = false;
+        self.key_event = false;
     }
 
     pub(super) fn active(&self) -> bool {
@@ -253,11 +265,17 @@ impl B3Weights {
                 let (mode, high) = self.wheel_options;
                 l.apply(&mut self.target, mode, high);
             }
-            let n = self.ramp_samples as f32;
+            let ramp = if self.key_event && self.key_step {
+                1
+            } else {
+                self.ramp_samples
+            };
+            self.key_event = false;
+            let n = ramp as f32;
             for ((d, &t), &c) in self.delta.iter_mut().zip(&self.target).zip(&self.current) {
                 *d = (t - c) / n;
             }
-            self.remaining = self.ramp_samples;
+            self.remaining = ramp;
         }
         if self.remaining > 0 {
             self.remaining -= 1;
@@ -295,6 +313,8 @@ impl OrganLayer {
     pub(super) fn sum_b3_weights(&mut self, bus: &[f32; NUM_TONEWHEELS]) -> f32 {
         let shift = i32::from(self.octave_steps()) * 12;
         self.b3_weights.set_rate(self.sample_rate);
+        self.b3_weights
+            .set_key_step(self.key_click_enabled && !self.b3_synthetic_click);
         self.b3_weights
             .set_law_options(self.globals.tonewheel_mode, self.globals.click_high);
         let drawbars = *self.active_drawbars();

@@ -96,6 +96,12 @@ pub fn apply_pipe2_wave(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// `--legacy-b3-key-click`: both organ layers (D0000).
+pub fn apply_legacy_b3_key_click(engine: &mut Stage4Engine, on: bool) {
+    engine.organ_a.b3_synthetic_click = on;
+    engine.organ_b.b3_synthetic_click = on;
+}
+
 /// Applies `--organ-key-click` to both organ layers (`None` leaves the engine untouched).
 pub fn apply_organ_key_click(engine: &mut Stage4Engine, on: Option<bool>) {
     if let Some(on) = on {
@@ -322,6 +328,18 @@ mod tests {
             l
         };
         assert_ne!(render(None), render(Some(false)));
+    }
+
+    #[test]
+    fn the_legacy_key_click_flag_sets_both_layers_and_apply_exact_restores() {
+        let mut e = Stage4Engine::new(48_000.0);
+        let o = FirmwareOptions::from_args(&args(&["--legacy-b3-key-click"])).unwrap();
+        assert!(o.legacy_b3_key_click && o.summary().contains("legacy-b3-key-click"));
+        assert!(FirmwareOptions::legacy_all().legacy_b3_key_click);
+        o.apply_to(&mut e);
+        assert!(e.organ_a.b3_synthetic_click && e.organ_b.b3_synthetic_click);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(!e.organ_a.b3_synthetic_click && !e.organ_b.b3_synthetic_click);
     }
 
     #[test]

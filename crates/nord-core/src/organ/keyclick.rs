@@ -41,7 +41,13 @@ impl OrganLayer {
         } else {
             self.globals.click_scale
         };
-        let excite = white * self.click_env * level;
+        // The B3 weight path's transient is the firmware's weight step (D0000), so no noise goes
+        // in; the envelope still runs, which keeps the layer awake as long as before.
+        let excite = if self.b3_weights_active() && !self.b3_synthetic_click {
+            0.0
+        } else {
+            white * self.click_env * level
+        };
         // 2-pole State-Variable Bandpass filter (zero DC offset)
         let hp = excite - self.click_bp_state[1] - q_damp * self.click_bp_state[0];
         let bp = self.click_bp_state[0] + w * hp;
@@ -59,11 +65,43 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_b3_key_transient_is_the_weight_step_and_the_old_burst_is_an_opt_out() {
+        // bus of ones: the output is the sum of the wheel weights, so the ramp shows directly
+        let first_over_settled = |synthetic: bool, click: bool| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.b3_synthetic_click = synthetic;
+            o.key_click_enabled = click;
+            o.percussion_enabled = false;
+            o.note_on(60);
+            let bus = [1.0; crate::organ::types::NUM_TONEWHEELS];
+            let first = o.sum_b3_weights(&bus);
+            let settled = (0..512).map(|_| o.sum_b3_weights(&bus)).last().unwrap();
+            assert!(settled > 0.0);
+            first / settled
+        };
+        assert!((first_over_settled(false, true) - 1.0).abs() < 1e-6, "step");
+        assert!(first_over_settled(true, true) < 0.05, "old burst: ramp");
+        assert!(first_over_settled(false, false) < 0.05, "click off: ramp");
+
+        let noise = |synthetic: bool| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.b3_synthetic_click = synthetic;
+            o.note_on(60);
+            (0..256)
+                .map(|_| o.process_key_click(1.0 / 48_000.0).abs())
+                .sum::<f32>()
+        };
+        assert_eq!(noise(false), 0.0);
+        assert!(noise(true) > 0.0);
+    }
+
+    #[test]
     fn key_click_bandpass_has_energy_and_zero_dc() {
         let mut o = OrganLayer::new(48_000.0);
         o.drawbars = [0; 9];
         o.percussion_enabled = false;
         o.rotary_enabled = false;
+        o.b3_synthetic_click = true;
         o.note_on(60);
         let (mut mean, mut energy) = (0.0f32, 0.0f32);
         for _ in 0..512 {
