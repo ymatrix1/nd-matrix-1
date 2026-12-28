@@ -17,6 +17,9 @@ pub const DRAWBAR_BOX_WIDTH: f32 = 30.0;
 pub const DRAWBAR_WIDTH: f32 = 20.0;
 pub const SCOPE_HEIGHT: f32 = 40.0;
 pub const SELECT_HEIGHT: f32 = 24.0;
+/// Push buttons and the path fields beside them. ASSUMED: layout choice (WCAG 2.5.8 target), no
+/// hardware source.
+pub const BUTTON_HEIGHT: f32 = 24.0;
 pub const FIELD_HEIGHT: f32 = 22.0;
 pub const MORPH_PILL: Vec2 = Vec2::new(104.0, 22.0);
 pub const CHIP_MIN: Vec2 = Vec2::new(22.0, 21.0);

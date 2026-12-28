@@ -7,6 +7,7 @@ use crate::audio::{
 };
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{ModernUiState, PickTarget, SettingsTab};
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{
     self, dim_accent, ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, TEXT_MUTED,
 };
@@ -437,7 +438,7 @@ fn render_library_tab(
                         .size(10.5)
                         .color(theme::text_primary()),
                     )
-                    .min_size(Vec2::new(92.0, 26.0))
+                    .min_size(Vec2::new(92.0, tokens::BUTTON_HEIGHT))
                     .fill(theme::bg_surface_2())
                     .stroke(Stroke::new(1.0_f32, theme::border_strong()))
                     .corner_radius(CornerRadius::same(5)),
@@ -516,7 +517,7 @@ fn render_library_tab(
                             .size(10.5)
                             .color(theme::text_primary()),
                         )
-                        .min_size(Vec2::new(92.0, 26.0))
+                        .min_size(Vec2::new(92.0, tokens::BUTTON_HEIGHT))
                         .fill(theme::bg_surface_2())
                         .stroke(Stroke::new(1.0_f32, theme::border_strong()))
                         .corner_radius(CornerRadius::same(5)),
@@ -555,7 +556,7 @@ fn render_library_tab(
                             .size(10.5)
                             .color(ACCENT_PIANO),
                         )
-                        .min_size(Vec2::new(142.0, 26.0))
+                        .min_size(Vec2::new(142.0, tokens::BUTTON_HEIGHT))
                         .fill(dim_accent(ACCENT_PIANO, 26))
                         .stroke(Stroke::new(1.0_f32, dim_accent(ACCENT_PIANO, 150)))
                         .corner_radius(CornerRadius::same(5)),
@@ -907,7 +908,7 @@ fn row_divider(ui: &mut Ui) {
 
 fn action_button(ui: &mut Ui, label: &str) -> egui::Response {
     ui.add_sized(
-        [92.0, 26.0],
+        [92.0, tokens::BUTTON_HEIGHT],
         egui::Button::new(
             egui::RichText::new(label)
                 .size(10.5)
@@ -936,7 +937,9 @@ fn path_input_row(
         let edit = ui.add(
             egui::TextEdit::singleline(value)
                 .hint_text(hint)
-                .margin(egui::Margin::symmetric(8, 5))
+                .margin(egui::Margin::symmetric(8, 4))
+                .min_size(Vec2::new(0.0, tokens::BUTTON_HEIGHT))
+                .vertical_align(egui::Align::Center)
                 .desired_width(field_w),
         );
         if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
@@ -951,7 +954,7 @@ fn path_input_row(
         });
         if ui
             .add_sized(
-                [54.0, 24.0],
+                [54.0, tokens::BUTTON_HEIGHT],
                 egui::Button::new(
                     egui::RichText::new("Paste")
                         .size(10.0)
@@ -971,7 +974,7 @@ fn path_input_row(
         }
         if ui
             .add_sized(
-                [76.0, 24.0],
+                [76.0, tokens::BUTTON_HEIGHT],
                 egui::Button::new(
                     egui::RichText::new(load_label)
                         .size(10.0)

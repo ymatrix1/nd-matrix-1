@@ -246,7 +246,12 @@ pub(crate) fn render(ui: &mut Ui, modern: &mut ModernUiState, library: &BackupLi
         ui.add(
             egui::TextEdit::singleline(&mut modern.sound_library.folder_input)
                 .hint_text("Folder of .npno / .nsmp4 files")
-                .margin(egui::Margin::symmetric(8, 5))
+                .margin(egui::Margin::symmetric(8, 4))
+                .min_size(egui::vec2(
+                    0.0,
+                    crate::modern_ui::theme::tokens::BUTTON_HEIGHT,
+                ))
+                .vertical_align(egui::Align::Center)
                 .desired_width(field_w),
         );
         #[cfg(feature = "picker")]
