@@ -16,6 +16,7 @@ pub mod footer;
 pub mod fx_focus;
 pub mod fx_modes;
 mod keybed_geometry;
+mod keybed_scroll;
 mod ladders;
 pub mod layer_ops;
 mod layer_solo;

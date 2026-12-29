@@ -60,3 +60,33 @@ fn a_selected_segment_is_visible() {
         assert!(contrast(c.surface_3, c.inset) >= 1.3, "{}", s.id);
     }
 }
+
+/// The top bar is its own band: apart from the ribbon below it, without glaring, and its text
+/// stays readable. Muted text is only used for the pill's tag and chevron, so 3:1.
+#[test]
+fn the_top_bar_has_its_own_readable_tone() {
+    let [r, g, b] = [16, 8, 0].map(|shift| (crate::modern_ui::theme::LIGHT_TOP_BAR >> shift) as u8);
+    let light = (
+        "light mode",
+        Color32::from_rgb(r, g, b),
+        Color32::from_rgb(0xf1, 0xf5, 0xf9),
+        [
+            (Color32::from_rgb(0x0f, 0x17, 0x2a), 4.5),
+            (Color32::from_rgb(0x47, 0x55, 0x69), 4.5),
+        ]
+        .to_vec(),
+    );
+    let styles = ALL.iter().map(|s| {
+        let c = s.colors;
+        let text = [(c.text, 4.5), (c.text_2, 4.5), (c.text_muted, 3.0)].to_vec();
+        (s.id, c.top_bar, c.ribbon, text)
+    });
+    for (id, bar, ribbon, text) in styles.chain([light]) {
+        let step = contrast(bar, ribbon);
+        assert!((1.12..=1.6).contains(&step), "{id}: step {step}");
+        for (fg, min) in text {
+            let got = contrast(fg, bar);
+            assert!(got >= min, "{id}: {fg:?} {got}");
+        }
+    }
+}

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-26T19:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -34,3 +34,7 @@ The HLE `MasterBus`. Host-rate conversion in the plugin beyond the resampler.
 2026-12-26 (W13): boxes 1 and 2 done in `crates/nord-lle` (`block.rs` `dac_sample`, `resample.rs`, spec [lle-engine](../docs/specs/lle-engine.md)); they apply to `process_block`, the offline `host()` buffer is unchanged.
 
 2026-12-26 (clock session): box 3. The Master Level pot is logical input 0 of the real ARM0 host (`nord-lle::panel_analog`), which sends `(v / 127)^2` to `(path 2, comm 0, 0x282D9460)`, FX core 1 `DM(0xB6518)` (`crates/nord-lle/tests/panel_analog_fw.rs`, run on v1.66); the same message un-mutes FX1 ([lle4-live-audio](../docs/research/lle4-live-audio.md) s1). There is no power-up default: the word is 0 until a volume event, and on hardware it follows the knob position; the golden run injects 127 (1.0). Box 4: DAC part and dBu listed in OQ45 e. Box 5: OQ20 `2^31` stays `ASSUMED`; no new evidence.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. DAC part and dBu, OQ20 2^31, tag mirroring, audit row A08.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T16:00:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-9wq1
 ---
 
@@ -28,3 +28,7 @@ CI cost changes for macOS runners.
 2026-12-26 sweep: left (owner, GitHub settings): `gh api` shows `main` is not protected and has no ruleset, and the description still starts with `Open-source`. Decide whether protection requires only `CI result` (AGENTS.md) instead of the list in the first criterion.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** GitHub settings: main is unprotected with no ruleset and the description still starts with Open-source (checked with gh api); owner also to choose CI result only or the listed checks.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Protect main and fix the repository description.

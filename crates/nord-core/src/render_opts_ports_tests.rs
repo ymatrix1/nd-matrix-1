@@ -570,14 +570,15 @@ fn delay_fb_vibe_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
 }
 
 #[test]
-fn delay_fb_flam_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.delay_fb_flam);
-    assert!(!FirmwareOptions::firmware_all().fx.delay_fb_flam);
-    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-flam"])).unwrap();
-    assert!(o.fx.delay_fb_flam && o.summary().contains("fx-delay-fb-flam"));
+fn delay_fb_flam_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.delay_fb_flam);
+    assert!(!FirmwareOptions::legacy_all().fx.delay_fb_flam);
+    let o = FirmwareOptions::from_args(&args(&["--legacy-delay-fb-flam"])).unwrap();
+    assert!(!o.fx.delay_fb_flam);
+    assert!(o.summary().contains("legacy-delay-fb-flam"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_fb_flam));
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.delay_fb_flam));
 }
 
 #[test]

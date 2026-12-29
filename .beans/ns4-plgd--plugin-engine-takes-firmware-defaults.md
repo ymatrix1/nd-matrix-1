@@ -5,7 +5,7 @@ status: in-progress
 type: bug
 priority: high
 created_at: 2026-12-27T00:00:00Z
-updated_at: 2026-12-27T00:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -24,3 +24,7 @@ Changing the engine or firmware level defaults; an output trim control.
 
 ## Summary of Changes
 `new_plugin_engine` applies `FirmwareOptions::from_args` with no flags; `firmware_defaults_tests.rs`; golden hash of `lle_bridge.rs` re-recorded; `daw-plugin.md`, D1925, `docs/research/plugin-level-compare.md`.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Listen to Farfisa II in a DAW.

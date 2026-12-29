@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T12:00:00Z
-updated_at: 2026-12-27T12:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-mnga
 ---
 
@@ -38,3 +38,7 @@ Remaining rows:
 | `M07-06` | Synth display pages and dials: synth chapter |
 | `M07-11` | No widget assigns a morph depth; belongs to the Program chapter (PR #1890 adds copy and paste only) |
 | `M08-01` | No restore of presets, samples or pianos; no open PR |
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. M03-01/02, M07-06, M07-11, M08-01 partial; M03-03 missing.

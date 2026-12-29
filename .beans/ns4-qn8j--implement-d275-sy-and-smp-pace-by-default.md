@@ -4,7 +4,7 @@ title: 'Implement D275: SY and SMP pace by default'
 status: in-progress
 type: task
 created_at: 2026-12-01T22:30:54Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -29,3 +29,7 @@ D283 (2026-12-05) covers the live engine and the golden nodes another way: burst
 2026-12-26 sweep: left: group-aware pace is not in the code (`SyModel::live` bursts 200 feeds, then pace 1, D283). Owner call: scrap the box if D283 is enough.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Group-aware pace is not implemented; owner decides whether D283 is enough and the box is scrapped.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Implement the group aware pace of D275 or scrap the box.

@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: low
 created_at: 2026-12-27T04:00:00Z
-updated_at: 2026-12-27T04:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -22,3 +22,7 @@ Sty EQ and velocity fields.
 
 ## Summary of Changes
 None yet.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: not started. stk fields, meta chunk and sty 4.2 extension not traced.

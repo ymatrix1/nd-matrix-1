@@ -3,6 +3,7 @@
 //!
 //! Spec: `docs/specs/midi-and-control.md` (manual OS v1.6x p.18, p.21-22, p.26-28, p.43-45, p.60-61).
 
+use super::pedal_jack::{gain_factor, scale_sample};
 use super::sustain_hold::SostInput;
 use super::*;
 use crate::organ::OrganModel;
@@ -92,6 +93,8 @@ pub struct PedalState {
     /// Pedal gain `1.0..=10.0` (Pedal menu "GAIN").
     pub swell_gain: f32,
     pub control_gain: f32,
+    /// `--legacy-pedal-gain`: GAIN multiplies the travel by 1 to 10, as before the firmware law.
+    pub legacy_gain: bool,
     /// Control Pedal Type (Pedal menu page 1 "TYPE"), see `pedal_jack.rs`.
     pub control_type: super::pedal_jack::ControlPedalType,
     /// A Control Pedal value has arrived (`FirmwareFx::wah_ped_rest`).
@@ -143,6 +146,7 @@ impl Default for PedalState {
             foot_switch_b: super::foot_switch::FootSwitchB::default(),
             swell_gain: 1.0,
             control_gain: 1.0,
+            legacy_gain: false,
             control_type: Default::default(),
             control_seen: false,
             sustped: [false, false, true, true, true, true, true],
@@ -185,6 +189,7 @@ impl PedalState {
     }
 }
 
+/// ASSUMED: the engine's GAIN law before the firmware's, kept for `--legacy-pedal-gain`.
 fn scaled(value: f32, gain: f32) -> f32 {
     (value * gain.clamp(1.0, 10.0)).clamp(0.0, 1.0)
 }
@@ -192,7 +197,11 @@ fn scaled(value: f32, gain: f32) -> f32 {
 impl Stage4Engine {
     /// Organ Swell input (`CC4`), `0.0..=1.0`. Routed by the swell pedal function.
     pub fn set_swell_pedal(&mut self, norm: f32) {
-        let v = scaled(norm, self.pedals.swell_gain);
+        let v = if self.pedals.legacy_gain {
+            scaled(norm, self.pedals.swell_gain)
+        } else {
+            scale_sample(norm, gain_factor(self.pedals.swell_gain))
+        };
         match self.pedals.swell_func {
             SwellFunc::Swell => self.pedals.swell = v,
             SwellFunc::Volume => self.pedals.volume = v,
@@ -202,8 +211,12 @@ impl Stage4Engine {
 
     /// Control pedal input (`CC11`): the Morph source, and Swell too for "Ctrl + Swell".
     pub fn set_control_pedal(&mut self, norm: f32) {
-        let norm = self.pedals.control_type.condition(norm);
-        let v = scaled(norm, self.pedals.control_gain);
+        let kind = self.pedals.control_type;
+        let v = if self.pedals.legacy_gain {
+            scaled(kind.condition(norm), self.pedals.control_gain)
+        } else {
+            kind.condition_with_gain(norm, gain_factor(self.pedals.control_gain))
+        };
         self.morph_controllers.control_pedal = v;
         self.pedals.control_seen = true;
         if self.pedals.control_func == ControlFunc::CtrlSwell {

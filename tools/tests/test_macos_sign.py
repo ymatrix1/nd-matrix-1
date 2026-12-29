@@ -3,6 +3,7 @@
 import base64
 import json
 import re
+import sys
 import zipfile
 from pathlib import Path
 
@@ -98,7 +99,7 @@ def test_setup_exports_identities_and_keeps_no_certificate(tmp_path, calls):
 
 def test_run_errors_do_not_repeat_the_arguments():
     with pytest.raises(RuntimeError) as err:
-        ms.run(["python3", "-c", "raise SystemExit(3)", "hunter2"])
+        ms.run([sys.executable, "-c", "raise SystemExit(3)", "hunter2"])
     assert "hunter2" not in str(err.value)
 
 

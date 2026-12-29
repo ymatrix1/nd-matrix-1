@@ -63,11 +63,13 @@ def find_updates(folder: Path) -> list[Path]:
     """Update files in ``folder`` (not recursive)."""
     if not folder.is_dir():
         return []
-    return sorted(
+    found = (
         p
         for p in folder.iterdir()
         if p.suffix.lower() in UPDATE_SUFFIXES and UPDATE_NAME.search(p.name)
     )
+    # by name: `Path` order ignores case on Windows
+    return sorted(found, key=lambda p: p.name)
 
 
 def collect(

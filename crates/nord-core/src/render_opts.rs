@@ -607,6 +607,9 @@ pub struct FirmwareOptions {
     /// the last four intervals, at most 240 BPM. `--legacy-tap-tempo` and `--legacy-all` restore
     /// the older rule. Live input only: no render changes.
     pub tap_tempo: bool,
+    /// Pedal GAIN as the firmware converts it (`(64 + g) / 64`, `engine/pedal_jack.rs`), on by
+    /// default. `--legacy-pedal-gain` and `--legacy-all` restore the 1 to 10 times law.
+    pub pedal_gain_law: bool,
     /// `--firmware-master-stage`: `MasterBus::firmware_output` (opt-in, D1081; not part of
     /// `--firmware-all`).
     pub master_stage: bool,
@@ -1131,6 +1134,7 @@ impl Default for FirmwareOptions {
             velocity_curves: false,
             program_transpose: true,
             tap_tempo: true,
+            pedal_gain_law: true,
             master_stage: false,
             output_limiter: true,
             master_volume_smooth: true,
@@ -1361,6 +1365,7 @@ impl FirmwareOptions {
             control_laws: ControlLaws::OFF,
             program_transpose: false,
             tap_tempo: false,
+            pedal_gain_law: false,
             piano_soft_pedal: false,
             piano_pedal_restrike: false,
             legacy_vox: true,
@@ -1458,6 +1463,7 @@ impl FirmwareOptions {
             velocity_curves: false,
             program_transpose: true,
             tap_tempo: true,
+            pedal_gain_law: true,
             master_stage: false,
             // not a firmware behaviour, so --firmware-all keeps it
             output_limiter: true,
@@ -1902,6 +1908,9 @@ impl FirmwareOptions {
         if has("--legacy-tap-tempo") {
             o.tap_tempo = false;
         }
+        if has("--legacy-pedal-gain") {
+            o.pedal_gain_law = false;
+        }
         o.piano_dyn_comp |= has("--firmware-piano-dyn-comp");
         o.piano_dyn_comp_law |= has("--firmware-piano-dyn-comp-law");
         o.piano_extra_mute |= has("--firmware-piano-extra-mute");
@@ -2256,7 +2265,6 @@ impl FirmwareOptions {
             o.fx.mod_fx_laws = false;
         }
         o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
-        o.fx.delay_fb_flam |= has("--fx-delay-fb-flam");
         o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
         o.fx.delay_bus_scale |= has("--fx-delay-bus-scale");
@@ -2415,6 +2423,7 @@ impl FirmwareOptions {
         engine.piano_b.firmware_bus_scale = self.piano_bus_scale;
         engine.firmware_program_transpose = self.program_transpose;
         engine.pedals.triple.tap.legacy = !self.tap_tempo;
+        engine.pedals.legacy_gain = !self.pedal_gain_law;
         engine.piano_a.firmware_touch = self.piano_touch;
         engine.piano_b.firmware_touch = self.piano_touch;
         engine.piano_a.firmware_slew = self.piano_slew;
@@ -2603,6 +2612,7 @@ impl FirmwareOptions {
         let tone = self.tone_source.unwrap_or(ToneWheelSource::ModelDefault);
         let filter = self.filter_engine.unwrap_or(FilterEngine::Zdf);
         engine.pedals.triple.tap.legacy = !self.tap_tempo;
+        engine.pedals.legacy_gain = !self.pedal_gain_law;
         let chain = self.synth_chain.unwrap_or(SynthChain::FirmwareStrip);
         engine.organ_a.tonewheel_source = tone;
         engine.organ_b.tonewheel_source = tone;
@@ -3334,6 +3344,9 @@ impl FirmwareOptions {
         if !self.tap_tempo {
             parts.push("legacy-tap-tempo".into());
         }
+        if !self.pedal_gain_law {
+            parts.push("legacy-pedal-gain".into());
+        }
         if !self.master_volume_smooth {
             parts.push("legacy-master-volume-step".into());
         }
@@ -3681,7 +3694,6 @@ impl FirmwareOptions {
             (self.fx.delay_line, "fx-delay-line"),
             (self.fx.delay_bus_scale, "fx-delay-bus-scale"),
             (self.fx.wah_ped_rest, "fx-wah-ped-rest"),
-            (self.fx.delay_fb_flam, "fx-delay-fb-flam"),
             (self.fx.delay_time_fade, "fx-delay-time-fade"),
             (self.fx.synth_cab, "fx-synth-cab"),
             (self.fx.delay_analog_fw, "fx-delay-analog"),
@@ -4253,6 +4265,21 @@ mod tests {
             !d.contains("legacy-piano-touch") && !d.contains("legacy-arp"),
             "{d}"
         );
+    }
+
+    #[test]
+    fn the_firmware_pedal_gain_is_the_default_and_legacy_opts_out() {
+        assert!(FirmwareOptions::default().pedal_gain_law);
+        assert!(FirmwareOptions::firmware_all().pedal_gain_law);
+        assert!(!FirmwareOptions::legacy_all().pedal_gain_law);
+        let off = from_args_no_env(&args(&["--legacy-pedal-gain"])).unwrap();
+        assert!(!off.pedal_gain_law && off.summary().contains("legacy-pedal-gain"));
+        let mut e = Stage4Engine::new(48_000.0);
+        assert!(!e.pedals.legacy_gain);
+        off.apply_to(&mut e);
+        assert!(e.pedals.legacy_gain);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(!e.pedals.legacy_gain);
     }
 
     #[test]

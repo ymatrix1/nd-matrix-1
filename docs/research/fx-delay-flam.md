@@ -56,11 +56,11 @@ Limits: organ layers keep the engine path; the delay's feedback all-pass words a
 
 ## Default
 
-Stays opt-in (D1592): which channel is the left one is `ASSUMED`, and the manual names other times and the other channel (OQ92).
+On by default since [D1993](../decisions/D1993-delay-flam-firmware-stage-default.md) (`--legacy-delay-fb-flam`). The first channel of the bus layout is the left one (`[L0 R0 L1 R1]`, [lle-fx-stage-install](lle-fx-stage-install.md)); the manual names other times and the other channel (OQ92). Measurements: [fx-delay-switch-compare](fx-delay-switch-compare.md).
 
 ## Implications
 
-- The port follows the firmware as emulated. It stays opt-in (D1592) until the recording of OQ92, which would also test the frame packing that [fx-delay-space](fx-delay-space.md) relies on.
+- The port follows the firmware as emulated. The recording of OQ92 would confirm it, and would also test the frame packing that [fx-delay-space](fx-delay-space.md) relies on.
 
 ## Follow-ups
 

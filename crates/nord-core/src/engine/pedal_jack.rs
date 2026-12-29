@@ -12,6 +12,23 @@ const SP2_SCALE: f32 = 272.0;
 /// VERIFIED: the 8 bit full scale of the converter at `0xC0071BE8`, checked by
 /// `tools/arm_analog_laws.py check`, 0 inputs differ.
 const FULL_SCALE: f32 = 255.0;
+/// VERIFIED: the converter at `0xC0071BE8` (OS v1.66) multiplies the sample by `(64 + g) / 64`,
+/// `g` 0 to 9 for menu GAIN 1 to 10 (handlers `0xC0107C4C`, `0xC01072DC`), checked by
+/// `tools/arm_analog_laws.py check`, 0 inputs differ.
+const GAIN_BASE: f32 = 64.0;
+
+/// The factor menu GAIN `gain` (1 to 10) puts on the pedal sample: exactly 1 at gain 1.
+/// A host value between two settings is interpolated (ASSUMED).
+pub fn gain_factor(gain: f32) -> f32 {
+    (GAIN_BASE - 1.0 + gain.clamp(1.0, 10.0)) / GAIN_BASE
+}
+
+/// The travel `0..=1` after the factor, saturating at full scale.
+///
+/// ASSUMED: the converter's reference sample is the full-scale reading without GAIN.
+pub fn scale_sample(travel: f32, factor: f32) -> f32 {
+    (travel * factor).clamp(0.0, 1.0)
+}
 
 /// Control Pedal Type, in menu order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -50,6 +67,19 @@ impl ControlPedalType {
                 ((SP2_SCALE * travel - (SP2_SCALE - FULL_SCALE)) / FULL_SCALE).clamp(0.0, 1.0)
             }
             _ => travel,
+        }
+    }
+
+    /// [`Self::condition`] with the GAIN factor on the jack sample, as the firmware does. The
+    /// SP-2 sample falls as the pedal is pressed (ASSUMED, from the inversion of its law), so
+    /// GAIN makes that pedal read lower; every other type reads higher.
+    pub fn condition_with_gain(self, travel: f32, factor: f32) -> f32 {
+        if factor == 1.0 {
+            return self.condition(travel);
+        }
+        match self {
+            Self::NordSp2 => self.condition(1.0 - scale_sample(1.0 - travel, factor)),
+            _ => scale_sample(travel, factor),
         }
     }
 }
@@ -96,6 +126,46 @@ mod tests {
             let travel = 1.0 - raw as f32 / FULL_SCALE;
             let ours = ControlPedalType::NordSp2.condition(travel) * 127.0;
             assert!((ours - firmware as f32).abs() <= 1.0, "raw {raw}: {ours}");
+        }
+    }
+
+    /// The integer law of the converter at every menu GAIN, reference 255, compared at its
+    /// 8 bit step before the final `>> 1` (two truncations, so two steps).
+    #[test]
+    fn gain_follows_the_converter_within_two_8_bit_steps() {
+        for g in 0..10u32 {
+            let k = gain_factor((g + 1) as f32);
+            for raw in 0..=255u32 {
+                let x = raw * (g + 64);
+                let level = if x >= 0x3FC0 { 255 } else { x >> 6 };
+                let sp2 = 255 - (level * 272 / 255).min(255);
+                let up = raw as f32 / FULL_SCALE;
+                let ours = ControlPedalType::NordEp.condition_with_gain(up, k) * FULL_SCALE;
+                assert!(
+                    (ours - level as f32).abs() <= 2.0,
+                    "g {g} raw {raw}: {ours}"
+                );
+                let ours = ControlPedalType::NordSp2.condition_with_gain(1.0 - up, k) * FULL_SCALE;
+                assert!(
+                    (ours - sp2 as f32).abs() <= 2.0,
+                    "SP-2 g {g} raw {raw}: {ours}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn gain_1_is_bit_identical_and_gain_10_is_73_over_64() {
+        assert_eq!(gain_factor(1.0), 1.0);
+        assert_eq!(gain_factor(10.0), 73.0 / 64.0);
+        for t in TYPES {
+            for cc in 0..=127u8 {
+                let v = f32::from(cc) / 127.0;
+                assert_eq!(
+                    t.condition_with_gain(v, 1.0).to_bits(),
+                    t.condition(v).to_bits()
+                );
+            }
         }
     }
 
