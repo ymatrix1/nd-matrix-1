@@ -234,6 +234,7 @@ mod tests {
             o.firmware_routing = whole.firmware_routing;
             o.program_transpose = whole.program_transpose;
             o.tap_tempo = whole.tap_tempo;
+            o.pedal_gain_law = whole.pedal_gain_law;
             o.control_laws = whole.control_laws;
             o.output_limiter = whole.output_limiter;
             o.master_volume_smooth = whole.master_volume_smooth;

@@ -735,7 +735,7 @@ M39-51	39	Master Clock	Different subdivision per synced function	partial	crates/
 M39-52	39	Split	With the split off, zone assignments are ignored and every assigned layer spans the whole keyboard	tested	crates/nord-core/src/engine/zone_assign.rs#without_a_split_every_assignment_spans_the_keyboard	
 M40-01	40	Master Clock	Tap TAP/SET at least four times to set the tempo	tested	crates/nord-gui/src/modern_ui/shell/program.rs#tap_tempo_sets_the_master_clock_after_four_taps	
 M40-02	40	Master Clock	Further taps keep refining the tempo	tested	crates/nord-gui/src/panel/bay_program/clock.rs#a_tempo_is_the_mean_of_the_last_four_intervals	
-M40-03	40	Master Clock	Hold TAP/SET opens the Master Clock tempo/settings page	partial	crates/nord-gui/src/modern_ui/shell/top_bar.rs#CLOCK_GROUP_W	No page; top-bar BPM field and TAP/PED buttons only
+M40-03	40	Master Clock	Hold TAP/SET opens the Master Clock tempo/settings page	partial	crates/nord-gui/src/modern_ui/shell/top_bar/controls.rs#clock_group	No page; top-bar BPM field and TAP/PED buttons only
 M40-04	40	Master Clock	Set tempo with the PROGRAM dial	untested	crates/nord-gui/src/modern_ui/shell/top_bar/controls.rs#MasterBpm	drag the BPM field, 30-300
 M40-05	40	Master Clock	EXIT leaves the Master Clock page	missing		No page exists
 M40-06	40	Master Clock	Tempo is stored with the program on Store	partial	crates/nord-core/src/engine/program_export.rs#tempo_bpm	Written by the .ns4p store (PR #1830); no test asserts the tempo through the app
@@ -1002,7 +1002,7 @@ M50-27	50	Delay	Selector picks an effect for the delay feedback loop	tested	crat
 M50-28	50	Delay	Loop effects colour only the delayed signal, intensifying per tap	tested	crates/nord-core/src/fx/tests_delay.rs#test_delay_fx_stereo_and_mono_variants	firmware Chorus/Ens run on the whole delay output rather than inside the loop
 M51-01	51	Delay effects	Shift+Selector gives each delay effect a variation	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#the_shift_functions_reach_the_engine	app: Var 2 chip
 M51-02	51	Delay effects	ENS, VIBE and CHOR (and variations) match the Mod 2 effects	tested	crates/nord-core/src/fx/tests_delay.rs#test_delay_fx_stereo_and_mono_variants	
-M51-03	51	Delay effects	FLAM: stereo ping pong offset of 20 ms, variation 40 ms	tested	crates/nord-core/src/fx/tests_delay.rs#test_delay_flam_offsets_right_channel_by_20_and_40_ms	
+M51-03	51	Delay effects	FLAM: stereo ping pong offset of 20 ms, variation 40 ms	partial	crates/nord-core/src/fx/tests_delay.rs#test_delay_flam_offsets_right_channel_by_20_and_40_ms	default follows the firmware (first channel late by 41 / 83 ms, D1993); 20 / 40 ms on the right with --legacy-delay-fb-flam and on organ layers
 M51-04	51	Delay effects	SPACE: diffusion growing per tap	tested	crates/nord-core/src/fx/tests_delay.rs#test_delay_space_is_stable_and_diffuses	
 M51-05	51	Delay effects	SPACE standard 50 percent mix, variation 100 percent wet	tested	crates/nord-core/src/fx/fw_delay_space.rs#the_first_type_keeps_the_dry_signal_and_the_variation_is_all_wet	
 M51-06	51	Delay filters	Delay filter section selectable	tested	crates/nord-gui/src/modern_ui/bays/effects_tests.rs#delay_tempo_effect_filter_and_clock_reach_the_engine	app: filter list on Delay

@@ -41,6 +41,7 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         o.fx.delay_fb_vibe = d.fx.delay_fb_vibe;
         o.fx.delay_fb_space = d.fx.delay_fb_space;
         o.fx.delay_fb_ens = d.fx.delay_fb_ens;
+        o.fx.delay_fb_flam = d.fx.delay_fb_flam;
     }),
     ("fx_compressor", |o, d| {
         o.fx.compressor = d.fx.compressor;

@@ -18,6 +18,9 @@ pub const DRAWBAR_WIDTH: f32 = 20.0;
 pub const SCOPE_HEIGHT: f32 = 40.0;
 /// Hit area of a select, and the height of a row of its open list (WCAG 2.5.8).
 pub const SELECT_HEIGHT: f32 = 24.0;
+/// Push buttons and the path fields beside them. ASSUMED: layout choice (WCAG 2.5.8 target), no
+/// hardware source.
+pub const BUTTON_HEIGHT: f32 = 24.0;
 /// The painted pill of a select: as high as the chips beside it.
 /// ASSUMED: layout choice, equal to the chip height; no hardware source.
 pub const SELECT_FACE: f32 = 22.0;

@@ -285,8 +285,10 @@ pub struct FirmwareFx {
     pub delay_fb_vibe: bool,
     /// The delay feedback effect `FLAM` as the firmware stage after the delay, on every chain:
     /// the first channel of the whole delay output comes back 41 ms (variation 83 ms) late
-    /// (`fw_delay_flam`), in place of the engine's effect on the repeats. Opt-in: which channel is the
-    /// left one is ASSUMED and the manual names other times (OQ92).
+    /// (`fw_delay_flam`), in place of the engine's effect on the repeats. Default
+    /// (`--legacy-delay-fb-flam` turns it off); organ layers keep the engine effect. The manual names
+    /// 20 and 40 ms on the right channel (OQ92). EMPIRICAL: recorded oracle runs
+    /// (`docs/research/fx-delay-flam.md`).
     pub delay_fb_flam: bool,
     /// The delay feedback effect `ENS` as the firmware stage after the delay, on every chain: the
     /// whole delay output goes once through the ensemble (`fw_delay_ens`), in place of the
@@ -549,7 +551,7 @@ impl FirmwareFx {
         pump_ped: true,
         delay_fb_space: true,
         delay_fb_vibe: true,
-        delay_fb_flam: false,
+        delay_fb_flam: true,
         delay_fb_ens: true,
         delay_time_fade: false,
         delay_fb_unit_rate: true,
