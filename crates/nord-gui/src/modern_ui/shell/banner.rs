@@ -57,9 +57,9 @@ pub(in crate::modern_ui) fn render_setup_banner(
                             .color(theme::text_primary()),
                     );
                     let msg = if !fw_ok {
-                        "are ready now. Load your Firmware updater & .ns4b Sound Bank to unlock full DSP & Piano samples."
+                        "are ready now. Load your Firmware updater & a sound library to unlock full DSP & Piano samples."
                     } else {
-                        "are ready now. Load a .ns4b Sound Bank to unlock Piano samples & Factory Programs."
+                        "are ready now. Load a sound library to unlock Piano samples & Factory Programs."
                     };
                     // Room for the two buttons at the right end.
                     let room = (ui.available_width() - 168.0).max(120.0);

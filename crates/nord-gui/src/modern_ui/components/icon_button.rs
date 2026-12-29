@@ -111,6 +111,46 @@ impl CloseButton {
     }
 }
 
+/// Takes a row out of a list. `label` names it for the tooltip and screen readers.
+#[derive(Debug, Clone, Copy)]
+pub struct RemoveButton<'a> {
+    pub label: &'a str,
+}
+
+impl RemoveButton<'_> {
+    pub fn show(self, ui: &mut Ui) -> Shown<()> {
+        let RemoveButton { label } = self;
+        let (rect, resp) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::click());
+        name_button(ui, &resp, label, None);
+        let resp = resp
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(label);
+        let warn = theme::accent_warn();
+        let (fill, border, ink) = if resp.hovered() {
+            (dim_accent(warn, 38), warn, warn)
+        } else {
+            (theme::bg_surface_2(), theme::border_subtle(), text_muted())
+        };
+        let p = ui.painter();
+        p.rect(
+            rect,
+            crate::modern_ui::theme::corner(tokens::R_CONTROL),
+            fill,
+            Stroke::new(1.0_f32, border),
+            egui::StrokeKind::Inside,
+        );
+        let c = rect.center();
+        let d = 3.8;
+        for dy in [d, -d] {
+            p.line_segment(
+                [Pos2::new(c.x - d, c.y - dy), Pos2::new(c.x + d, c.y + dy)],
+                Stroke::new(1.5_f32, ink),
+            );
+        }
+        Shown::clicked(resp)
+    }
+}
+
 /// Undo.
 #[derive(Debug, Clone, Copy)]
 pub struct UndoButton {

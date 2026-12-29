@@ -1,0 +1,4 @@
+# rest [8,8 22x22]
+rect fill=1c2230ff stroke=1 232a3aff [8,8 22x22]
+line width=1.5 64748bff [14.5,14.5 9x9]
+line width=1.5 64748bff [14.5,14.5 9x9]

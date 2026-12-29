@@ -3,9 +3,8 @@
 //!
 //! IDs are additive under the `outx` prefix: `outx_mode`, `outx_busout_1..4` (Main, Sub I-III),
 //! `outx_global_1..7` and `outx_bus_1..7` (Organ, Rotary, Piano A/B, Synth A/B/C) and
-//! `outx_trim_1..4` (outputs 1-4). Defaults equal `OutputRouting::default()`. The plugin's
-//! audio ports stay one stereo pair, which carries outputs 1-2 (Main); outputs 3-4 are reachable
-//! through the engine's `process_block_multi`.
+//! `outx_trim_1..4` (outputs 1-4). Defaults equal `OutputRouting::default()`. The plugin's main
+//! port carries outputs 1-2 and its aux port `Aux 3-4` carries outputs 3-4 (`audio_out.rs`).
 
 use nih_plug::prelude::*;
 use nord_core::engine::{

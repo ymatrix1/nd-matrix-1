@@ -225,7 +225,7 @@ pub fn render_preset_browser(
                             .min_size(Vec2::new(54.0, tokens::TOOLBAR_HEIGHT)),
                         )
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
-                        .on_hover_text("Merge another .ns4b bank or sample pack into the catalog")
+                        .on_hover_text(crate::file_picker::add_sounds_help())
                         .clicked()
                     {
                         modern.start_file_pick(PickTarget::MergeBank);
@@ -487,7 +487,7 @@ pub fn render_preset_browser(
                                         let empty_title = if library.archive.is_none()
                                             && modern.browser_scope != BrowserScope::Organ
                                         {
-                                            "No .ns4b Sound Bank Loaded"
+                                            "No Sound Library Loaded"
                                         } else {
                                             "No Matching Presets"
                                         };
@@ -501,7 +501,7 @@ pub fn render_preset_browser(
                                         let empty_sub = if library.archive.is_none()
                                             && modern.browser_scope != BrowserScope::Organ
                                         {
-                                            "Load a .ns4b backup in Quick Setup to browse Factory Programs & Samples,\nor click + New to save your own User Presets."
+                                            "Load a sound library in Quick Setup to browse Factory Programs & Samples,\nor click + New to save your own User Presets."
                                         } else {
                                             "Try clearing the search query, category filter, or Favorites filter."
                                         };

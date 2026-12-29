@@ -9,7 +9,7 @@ Only what could not be automated. Mark OK or note what you saw (with a screensho
 
 ## Standalone app
 
-- [ ] On first start, "Select File..." and "Select .ns4b..." open the Windows file picker and the app does not freeze while it is open.
+- [ ] On first start, "Select File..." and "Select Sounds..." open the Windows file picker and the app does not freeze while it is open.
 - [ ] Drag the OS `.exe`, a `.ns4b` and a `.ns4p` onto the window: an indication appears while the file is over it and loading gives feedback.
 - [ ] Sound: play organ, piano and synth; no clicks when turning knobs or changing programs.
 - [ ] Change the audio output and the buffer size in Settings > Audio; close and reopen: the choice was kept.
@@ -33,4 +33,4 @@ Only what could not be automated. Mark OK or note what you saw (with a screensho
 - [ ] Two instances at the same time: one does not change the other.
 - [ ] Space bar with the editor focused: does the DAW transport respond? Ctrl+S saves the project (and does not open the plugin's Save).
 - [ ] Change the DAW's buffer and sample rate; do an offline bounce and listen.
-- [ ] Machine with no `.ns4b` configured: does the editor explain how to load sounds?
+- [ ] Machine with no sound library configured: does the editor explain how to load sounds?

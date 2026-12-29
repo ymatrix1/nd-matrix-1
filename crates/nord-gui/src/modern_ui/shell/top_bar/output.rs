@@ -60,7 +60,7 @@ pub(super) fn output_group(
             .stroke(Stroke::new(1.0_f32, setup_col))
             .corner_radius(crate::modern_ui::theme::corner(6)),
         )
-        .on_hover_text("Open Guided Quick Setup (Firmware, Sound Bank & Audio)")
+        .on_hover_text("Open Guided Quick Setup (Firmware, Sound Library & Audio)")
         .clicked()
     {
         modern.setup_wizard_open = true;
