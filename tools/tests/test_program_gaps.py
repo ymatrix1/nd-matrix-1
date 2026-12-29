@@ -326,6 +326,7 @@ def test_no_rule_names_a_switch_that_is_on_by_default():
         "mod_call_rate",
         "piano_key_up",
         "piano_stream_edges",
+        "synth_layer_pan",
         "pump_clock_law",
         "settled_rates",
         "spring_color",
@@ -370,7 +371,8 @@ def test_performance_switches_are_read_per_layer():
 
 def test_pan_drive_and_extra_voice_rules():
     s = synth(pan=-4.0, filter_drive=3.0)
-    assert {"synth.layer_pan", "synth.filter.drive_off"} <= keys(record("synth_a", synth_a=s))
+    found = keys(record("synth_a", synth_a=s))
+    assert "synth.filter.drive_off" in found and "synth.layer_pan" not in found
     rec = record("piano_a", piano_a=piano(category="Electric", string_res=True))
     assert {"piano.extra_voice", "piano.type_gating"} <= keys(rec)
     rec["sounds"]["piano_a_class"] = 7

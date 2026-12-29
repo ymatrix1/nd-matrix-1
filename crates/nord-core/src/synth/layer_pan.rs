@@ -115,6 +115,12 @@ mod tests {
     }
 
     #[test]
+    fn a_new_layer_hears_the_pan_and_a_legacy_layer_does_not() {
+        assert!(SynthLayer::new(48_000.0).layer_pan_law);
+        assert!(!SynthLayer::legacy(48_000.0).layer_pan_law);
+    }
+
+    #[test]
     fn the_pan_acts_only_with_the_flag() {
         let render = |law, position| {
             let mut s = SynthLayer::new(48_000.0);

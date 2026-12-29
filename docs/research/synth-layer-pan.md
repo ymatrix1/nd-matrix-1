@@ -64,6 +64,12 @@ The 39 factory programs with a non-zero pan field, native on `main` against nati
 
 `PWM Pan Pad` goes from -28.9 to -0.1 dB, `Newschool Old J3` from -29.8 to -1.6. The pan is on by default, `--legacy-synth-layer-pan` turns it off. The placement ahead of the layer effects stays `ASSUMED`.
 
+### 4.1 The programs whose width gap grew
+
+`Vibra Band`, `Cute Orchestra`, `Intense Score`, `Sunrise Mello`, `Brass and Wind` and `Vibra Spin Whl` are all `Sample` mode layers. Left / right balance (effects off, the effects-on render where there is no dry one) against the LLE, all 39 programs: median error 0.98 dB before and 0.56 dB after, over 3 dB 7 before and 3 after, 13 closer and 4 further. `Sunrise Mello` and `Vibra Spin Whl` end closer in width or balance with effects off; `Sunrise Mello`'s change is effects-on only.
+
+`Cute Orchestra` and `Brass and Wind` were split by layer: each layer's pan was set to +32 and to -32 with the others at 0, which gives that layer's left and right power ([data/synth-layer-pan-layers.csv](data/synth-layer-pan-layers.csv), `EMPIRICAL`). Both signs give the same shares on the LLE, so the pan law holds on sample layers. What differs is the level of the sample layers against each other: on `Cute Orchestra` layer C holds 6 % of the power on the LLE and 54 % natively. The pan moves that already wrong mix to the sides. This predates the pan and is bean `ns4-slvl`.
+
 ## Not covered
 
 - Arp pattern pan (`Moving Chords`, `Synth Engine`): a separate path ([arp-pan-lanes](arp-pan-lanes.md)). Native pans the steps too; the census note is 0.6 s, one or two steps, and which step sounds first depends on the clock position and KB Sync (D1382), so their width gap is not evidence of a missing stage (EMPIRICAL).

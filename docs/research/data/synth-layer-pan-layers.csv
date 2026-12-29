@@ -1,0 +1,13 @@
+program,engine,layer,share_left,share_right,balance_db
+Bank F/Cute Orchestra,lle,a,0.87,0.90,-0.04
+Bank F/Cute Orchestra,lle,b,0.06,0.06,0.00
+Bank F/Cute Orchestra,lle,c,0.07,0.05,2.02
+Bank F/Cute Orchestra,native,a,0.45,0.47,-0.09
+Bank F/Cute Orchestra,native,b,0.02,0.00,
+Bank F/Cute Orchestra,native,c,0.54,0.54,0.14
+Bank E/Brass and Wind,lle,a,0.72,0.54,2.15
+Bank E/Brass and Wind,lle,b,0.11,0.11,0.79
+Bank E/Brass and Wind,lle,c,0.16,0.35,-2.51
+Bank E/Brass and Wind,native,a,0.57,0.43,2.73
+Bank E/Brass and Wind,native,b,0.13,0.06,5.12
+Bank E/Brass and Wind,native,c,0.31,0.52,-0.84
