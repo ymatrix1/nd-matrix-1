@@ -8,10 +8,11 @@
 
 | Word (PNO core 1) | With `n` keys held | Tag |
 |---|---|---|
-| each held key's weight (all its sums) | `floor(2^23 / (48 + 8 (n - 1))) * 2^-23` | VERIFIED: exact for `n` = 1..20 |
-| bias `0xC2D58`, `59`, `5C` | one key word `* n * weight(n) / weight(1)` | VERIFIED: within 4e-5 for `n` = 1..20 |
+| each held key's weight (all its sums) | `floor(2^23 / (48 + 8 (n - 1))) * 2^-23` | VERIFIED: exact for `n` = 1..18 |
+| bias `0xC2D58`, `59`, `5C` | one key word `* n * weight(n) / weight(1)` | VERIFIED: within 4e-5 for `n` = 1..18 |
 
-- A key-up rewrites the remaining keys for `n - 1`.
+- A key-up rewrites the remaining keys for `n - 1` and clears the released key.
+- Above 18 keys the first three sums and the bias still follow the law at the newest key, but the ninth-tab sum (`+ 0x135`) of the held keys keeps an older count, on the way down too. Same words with 150 and 900 ticks per event. The cause was not traced; the engine extends the law (ASSUMED).
 - Velocity 30 and 100 give the same words.
 - The ARM spreads the rewrite over some ticks; the engine writes it at once (ASSUMED).
 - Not seen on the other models: a Pipe2 program (`Cathedral Pipes`) keeps the first key's word `0.030764` while the second and third go down, and a B3 program writes other words. Those paths were not changed.
@@ -44,3 +45,5 @@ CPU, `ns4 bench --scenario organ-farfisa`, one pinned core of a shared cloud hos
 ## Follow-ups
 
 1. Two Farfisa layers at once.
+2. A key with crossfade gain 0 still counts as held in the engine; whether the ARM counts it was not tested.
+3. The ninth-tab sum above 18 keys.

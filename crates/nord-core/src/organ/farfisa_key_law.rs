@@ -8,8 +8,10 @@ pub(in crate::organ) const ONE_KEY: u32 = 0x3CAA_AA80;
 /// The weight of each held key with `held` keys down (at least 1), as the ARM writes it:
 /// `floor(2^23 / (48 + 8 (held - 1))) * 2^-23`.
 ///
-/// VERIFIED: bit for bit for 1 to 20 held keys, `tools/arm_farfisa_keys.py` (v1.66, velocity
-/// does not enter).
+/// VERIFIED: bit for bit on every sum of every held key for 1 to 18 keys, pressed and released,
+/// `tools/arm_farfisa_keys.py` (v1.66; velocity does not enter). ASSUMED: above 18 keys, where
+/// the ARM of the harness leaves the ninth-tab sum stale
+/// (`docs/research/organ-farfisa-key-count.md`).
 pub(in crate::organ) fn key_weight(held: u32) -> f32 {
     let divisor = 48 + 8 * held.max(1).saturating_sub(1);
     ((1u32 << 23) / divisor) as f32 / (1u32 << 23) as f32
@@ -18,7 +20,7 @@ pub(in crate::organ) fn key_weight(held: u32) -> f32 {
 /// The shared bias words with `held` keys down, from the word `one` of one key: `one` times the
 /// sum of the held weights over the weight of one key.
 ///
-/// VERIFIED: within 4e-5 of the ARM words for 1 to 20 held keys, exact for 1,
+/// VERIFIED: within 4e-5 of the ARM words for 1 to 18 held keys, exact for 1,
 /// `tools/arm_farfisa_keys.py`.
 pub(in crate::organ) fn bias(one: f32, held: u32) -> f32 {
     one * (held as f32 * key_weight(held) / key_weight(1))

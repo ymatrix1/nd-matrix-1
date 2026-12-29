@@ -322,6 +322,7 @@ impl OrganLayer {
 
 #[cfg(test)]
 mod tests {
+    use super::super::farfisa_key_law::bias;
     use super::*;
 
     #[test]
@@ -339,6 +340,34 @@ mod tests {
         };
         assert_eq!(pairs(true), (0..RING_LEN).collect::<Vec<_>>());
         assert!(pairs(false).iter().all(|&k| k >= RING_LEN));
+    }
+
+    #[test]
+    fn every_held_key_is_rewritten_for_the_number_of_keys_down() {
+        let mut s = FarfisaKeys::new(&crate::organ::farfisa_fw::synthetic_image());
+        let one_bias = {
+            s.note_on(60, 60, 1.0);
+            f32::from_bits(s.fw.key_and_bias_words(60).1)
+        };
+        let check = |s: &FarfisaKeys, keys: &[u32]| {
+            let n = keys.len() as u32;
+            for &k in keys {
+                let (weight, bias_word) = s.fw.key_and_bias_words(k);
+                assert_eq!(weight, key_weight(n).to_bits(), "key {k} of {n}");
+                assert_eq!(bias_word, bias(one_bias, n).to_bits(), "bias of {n}");
+            }
+        };
+        check(&s, &[60]);
+        s.note_on(64, 64, 1.0);
+        check(&s, &[60, 64]);
+        s.note_on(67, 67, 1.0);
+        check(&s, &[60, 64, 67]);
+        s.note_off(60);
+        check(&s, &[64, 67]);
+        assert_eq!(s.fw.key_and_bias_words(60).0, 0);
+        s.note_off(64);
+        s.note_off(67);
+        assert_eq!(s.fw.key_and_bias_words(67), (0, 0));
     }
 
     #[test]

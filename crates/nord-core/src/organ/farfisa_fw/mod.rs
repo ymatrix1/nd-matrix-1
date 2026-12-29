@@ -94,6 +94,17 @@ impl FarfisaFw {
         self.native.is_some()
     }
 
+    /// `(key weight word of the first sum, first bias word)` as last written (interpreter only:
+    /// the synthetic image of the tests has no native layout).
+    #[cfg(test)]
+    pub(in crate::organ) fn key_and_bias_words(&self, key: u32) -> (u32, u32) {
+        assert!(self.native.is_none());
+        (
+            self.machine.rd(WEIGHT_BASE + key),
+            self.machine.rd(BIAS_WORDS[0]),
+        )
+    }
+
     /// One DM word write to whichever implementation runs.
     pub(super) fn write(&mut self, a: u32, w: u32) {
         match &mut self.native {

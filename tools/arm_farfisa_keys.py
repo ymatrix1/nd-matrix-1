@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """The words the ARM writes for held Farfisa keys (v1.66).
 
-Boots the full machine with a Farfisa program in the Store record, presses keys one at a time and,
-after each, checks that the newest key's weight on PNO core 1 is
-`floor(2^23 / (48 + 8 (held - 1))) * 2^-23` and that the bias word is the one key bias times
-`held * weight(held) / weight(1)`. Exit code 0 when every weight is exact and every bias is within
-`BIAS_TOLERANCE`.
+Boots the full machine with a Farfisa program in the Store record, presses keys one at a time and
+then releases them one at a time. After every event it checks, on PNO core 1, that each sum of
+each held key holds `floor(2^23 / (48 + 8 (held - 1))) * 2^-23`, that each sum of a released key
+holds 0, and that the bias word is the one key bias times `held * weight(held) / weight(1)`.
+Exit code 0 when every weight is exact and every bias is within `BIAS_TOLERANCE`.
 
     C=target/fw_unpacked
     uv run --with unicorn --with capstone python tools/arm_farfisa_keys.py \\
         $C/bank0_CODE.bin $C/bank0_SRAM.bin --eeprom target/oled/eeprom.bin \\
-        "Tiny Transistor.ns4p" --keys 20 --velocity 100
+        "Tiny Transistor.ns4p" --velocity 100
 
 Result: `docs/research/organ-farfisa-key-count.md`.
 """
@@ -25,6 +25,8 @@ from pathlib import Path
 #: PNO core 1: the first weight word of key 0, and the first shared bias word.
 WEIGHT_BASE = 0x95FE4
 BIAS_WORD = 0xC2D58
+#: A key's sums: offset from its first weight word, and the last key that has the sum.
+SUMS = ((0, 108), (0x62, 108), (0xD0, 96), (0x135, 89))
 #: Largest relative distance of a bias word from the law (the ARM's own rounding).
 BIAS_TOLERANCE = 5e-5
 
@@ -43,10 +45,17 @@ def bias(one: float, held: int) -> float:
     return one * held * weight(held) / weight(1)
 
 
-def check(held: int, key_word: int, bias_word: int, one_bias: float) -> tuple[bool, float]:
-    """`(the weight is exact, the bias error)` for the words after the `held`th key."""
-    error = abs(as_f32(bias_word) / bias(one_bias, held) - 1.0)
-    return as_f32(key_word) == weight(held), error
+def check(held: list[int], released: list[int], words: dict[int, int], one_bias: float):
+    """`(wrong weight words, bias error)` of the DM `words` with the keys `held` down."""
+    wrong = 0
+    for key in held + released:
+        want = weight(len(held)) if key in held else 0.0
+        for offset, last in SUMS:
+            if key <= last and as_f32(words.get(WEIGHT_BASE + key + offset, 0)) != want:
+                wrong += 1
+    got = as_f32(words.get(BIAS_WORD, 0))
+    error = abs(got / bias(one_bias, len(held)) - 1.0) if held else abs(got)
+    return wrong, error
 
 
 def run(ns: argparse.Namespace) -> int:  # pragma: no cover - needs the local firmware
@@ -69,21 +78,31 @@ def run(ns: argparse.Namespace) -> int:  # pragma: no cover - needs the local fi
     vg.install_spi_neutral(session.emu)
     dc.run_phase(rig, dc.LOAD_TICKS, "load")
     dc.run_phase(rig, dc.IDLE_TICKS, "idle")
+    keys = [36 + 3 * i for i in range(ns.keys)]
+    events = [(k, kd.note_on(k, ns.velocity)) for k in keys]
+    events += [(k, kd.note_off(k)) for k in keys]
     words: dict[int, int] = {}
+    held: list[int] = []
+    released: list[int] = []
     one_bias = 0.0
     failed = False
-    for held in range(1, ns.keys + 1):
-        key = 36 + 3 * (held - 1)
-        note = kd.note_on(key, ns.velocity)
-        for row in dc.run_phase(rig, 150, "on", lambda n=note: rig.send(n)):
+    for key, message in events:
+        down = key not in held
+        if down:
+            held.append(key)
+        else:
+            held.remove(key)
+            released.append(key)
+        for row in dc.run_phase(rig, 150, "key", lambda m=message: rig.send(m)):
             parsed = dc.parse_row(row)
             if (parsed["chip"], parsed["core"]) == ("PNO", 1):
                 words[parsed["dm"]] = parsed["w2"]
-        if held == 1:
+        if not one_bias:
             one_bias = as_f32(words[BIAS_WORD])
-        exact, error = check(held, words[WEIGHT_BASE + key], words[BIAS_WORD], one_bias)
-        failed |= not exact or error > BIAS_TOLERANCE
-        print(f"{held} held: weight {'exact' if exact else 'DIFFERS'}, bias error {error:.1e}")
+        wrong, error = check(held, released, words, one_bias)
+        failed |= wrong > 0 or error > BIAS_TOLERANCE
+        event = "down" if down else "up"
+        print(f"{event} {key}: {len(held)} held, {wrong} wrong words, bias error {error:.1e}")
     return int(failed)
 
 
@@ -93,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     ap.add_argument("sram", type=Path)
     ap.add_argument("program", type=Path)
     ap.add_argument("--eeprom", type=Path, required=True)
-    ap.add_argument("--keys", type=int, default=20)
+    ap.add_argument("--keys", type=int, default=18)
     ap.add_argument("--velocity", type=int, default=100)
     return run(ap.parse_args(argv))
 

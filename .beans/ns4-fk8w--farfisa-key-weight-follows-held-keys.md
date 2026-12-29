@@ -15,7 +15,7 @@ The opt-in Farfisa processor gave every held key `1/48`; the firmware lowers it 
 Organ parity (Farfisa).
 
 ## Acceptance Criteria
-- [x] Law read from the ARM and checked for 1 to 20 keys
+- [x] Law read from the ARM and checked for 1 to 18 keys, pressed and released
 - [x] Ported with tests, no allocation on the audio path
 - [x] Before and after and CPU measured
 
