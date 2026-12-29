@@ -517,3 +517,24 @@ mod tests {
         assert!(!e.organ_a.b3_scanner_only_on());
     }
 }
+
+#[cfg(test)]
+mod pipe_key_click_tests {
+    use super::*;
+    use crate::render_opts::FirmwareOptions;
+
+    #[test]
+    fn the_option_parses_and_reaches_both_layers() {
+        assert_eq!(FirmwareOptions::default().pipe_key_click, None);
+        let args = |v: &str| vec!["--pipe-key-click".to_string(), v.to_string()];
+        let off = FirmwareOptions::from_args(&args("off")).unwrap();
+        assert!(off.summary().contains("pipe-key-click=off"));
+        assert!(FirmwareOptions::from_args(&args("maybe")).is_err());
+        let mut e = Stage4Engine::new(48_000.0);
+        off.apply_to(&mut e);
+        assert!(!e.organ_a.pipe_synthetic_click && !e.organ_b.pipe_synthetic_click);
+        // the exact set restores the default
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(e.organ_a.pipe_synthetic_click && e.organ_b.pipe_synthetic_click);
+    }
+}

@@ -106,6 +106,7 @@ mod tests {
             "--b3-percussion-gain",
             "--b3-percussion-envelope",
             "--vox-vibrato-program",
+            "--pipe-key-click",
         ] {
             check(&[name, "off"]).unwrap();
             check(&[name, "on"]).unwrap();
