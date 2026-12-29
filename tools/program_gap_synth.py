@@ -103,8 +103,9 @@ SYNTH_RULES = (
         "synth_stage_unison (on with an OS file)",
     ),
     _rule(
-        "synth.mono", A, "Plain Mono: envelope restart on an overlapping key not settled",
-        "docs/research/synth-voice-mode.md", lambda s: s["mono"] and not s["legato"],
+        "synth.mono", A, "Plain Mono on a sample layer: envelope restart not run on the firmware",
+        "docs/research/synth-voice-mode.md",
+        lambda s: mode(s, "Sample") and s["mono"] and not s["legato"],
     ),
     _rule(
         "synth.slots.sample", N, "Mono/Legato on a sample layer: no octave zone change",

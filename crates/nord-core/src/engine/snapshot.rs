@@ -120,6 +120,13 @@ pub(super) fn released_synth(layer: &SynthLayer) -> Box<SynthLayer> {
     copy
 }
 
+/// [`released`] for a piano layer: the notes ringing without a damper are released too.
+pub(super) fn released_piano(layer: &PianoLayer) -> Box<PianoLayer> {
+    let mut copy = released(layer, |l, n| l.note_off(n));
+    copy.damp_top_keys();
+    copy
+}
+
 /// Clones `layer` onto the heap with every note released (all 128 note-offs on the copy).
 pub(super) fn released<L: Clone>(layer: &L, off: impl Fn(&mut L, u8)) -> Box<L> {
     let mut copy = Box::new(layer.clone());
@@ -135,8 +142,8 @@ impl Stage4Engine {
         Box::new(ProgramState {
             organ_a: released_organ(&self.organ_a),
             organ_b: released_organ(&self.organ_b),
-            piano_a: released(&self.piano_a, |l, n| l.note_off(n)),
-            piano_b: released(&self.piano_b, |l, n| l.note_off(n)),
+            piano_a: released_piano(&self.piano_a),
+            piano_b: released_piano(&self.piano_b),
             synth_a: released_synth(&self.synth_a),
             synth_b: released_synth(&self.synth_b),
             synth_c: released_synth(&self.synth_c),

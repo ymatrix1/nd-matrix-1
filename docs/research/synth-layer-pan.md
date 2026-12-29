@@ -66,9 +66,19 @@ The 39 factory programs with a non-zero pan field, native on `main` against nati
 
 ### 4.1 The programs whose width gap grew
 
-`Vibra Band`, `Cute Orchestra`, `Intense Score`, `Sunrise Mello`, `Brass and Wind` and `Vibra Spin Whl` are all `Sample` mode layers. Left / right balance (effects off, the effects-on render where there is no dry one) against the LLE, all 39 programs: median error 0.98 dB before and 0.56 dB after, over 3 dB 7 before and 3 after, 13 closer and 4 further. `Sunrise Mello` and `Vibra Spin Whl` end closer in width or balance with effects off; `Sunrise Mello`'s change is effects-on only.
+`Vibra Band`, `Cute Orchestra`, `Intense Score`, `Sunrise Mello`, `Brass and Wind` and `Vibra Spin Whl` are all `Sample` mode layers. Left / right balance (effects off, the effects-on render where there is no dry one; columns `balance_db_*` of [data/synth-layer-pan-default.csv](data/synth-layer-pan-default.csv)) against the LLE, all 39 programs: median error 0.98 dB before and 0.56 dB after, over 3 dB 7 before and 3 after, 13 closer and 4 further. `Sunrise Mello` and `Vibra Spin Whl` end closer in width or balance with effects off; `Sunrise Mello`'s change is effects-on only.
 
-`Cute Orchestra` and `Brass and Wind` were split by layer: each layer's pan was set to +32 and to -32 with the others at 0, which gives that layer's left and right power ([data/synth-layer-pan-layers.csv](data/synth-layer-pan-layers.csv), `EMPIRICAL`). Both signs give the same shares on the LLE, so the pan law holds on sample layers. What differs is the level of the sample layers against each other: on `Cute Orchestra` layer C holds 6 % of the power on the LLE and 54 % natively. The pan moves that already wrong mix to the sides. This predates the pan and is bean `ns4-slvl`.
+Five of the programs were split by layer: each layer's pan was set to +32 and to -32 with the others at 0, which gives that layer's left and right power ([data/synth-layer-pan-layers.csv](data/synth-layer-pan-layers.csv), `EMPIRICAL`). Where the two signs agree on the LLE, the pan law holds on sample layers. What differs is what each layer brings to the mix:
+
+| Program | Layer split, LLE against native |
+|---|---|
+| `Cute Orchestra` | layer C holds 6 % of the power on the LLE and 54 % natively |
+| `Brass and Wind` | shares differ (C: 26 % against 42 %) and layer B leans 0.8 dB left on the LLE, 5.1 dB natively |
+| `Sunrise Mello` | A / B 16 / 84 % against 28 / 72 % |
+| `Intense Score` | shares within 1.3 dB; each layer's own balance differs by 1.5 to 2.3 dB |
+| `Vibra Band` | layer A about 11 % against 3 %. Layer C reads negative on both sides: the layers are not independent, so this split is only partly readable |
+
+`Vibra Spin Whl` has one sample layer and was not split. The pan moves these mixes to the sides, so the differences show as balance or width. They predate the pan and are bean `ns4-slvl`; that the pan itself is not at fault is measured for the five above and inferred for `Vibra Spin Whl`.
 
 ## Not covered
 

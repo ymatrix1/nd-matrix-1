@@ -9,7 +9,7 @@ updated_at: 2026-12-29T15:00:00Z
 ---
 
 ## Context
-[synth-layer-pan](../docs/research/synth-layer-pan.md) s4.1: on `Cute Orchestra` layer C holds 6 % of the power on the LLE and 54 % natively; `Brass and Wind` differs too. With the layer pan on, this shows as a stereo balance or width gap.
+[synth-layer-pan](../docs/research/synth-layer-pan.md) s4.1: on `Cute Orchestra` layer C holds 6 % of the power on the LLE and 54 % natively; `Brass and Wind`, `Sunrise Mello`, `Vibra Band` (partly readable) differ too, and on `Intense Score` each layer's own left / right balance differs by 1.5 to 2.3 dB. With the layer pan on, this shows as a stereo balance or width gap.
 
 ## Higher Goal
 Multi-layer sample programs mix their layers as the instrument does.

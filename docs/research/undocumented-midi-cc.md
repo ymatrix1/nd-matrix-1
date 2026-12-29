@@ -64,8 +64,11 @@ Every key alone and with Shift was swept earlier and showed nothing outside the 
 - A controller or DAW that uses these numbers now moves the same parameters as on the instrument.
 - Appendix II cannot be trusted for CC45, CC46 and CC101 / 106.
 
+## Update 2026-12-29
+
+CC 84, 91, 105, 114, poly pressure and SysEx are traced in [midi-cc-open-controllers](midi-cc-open-controllers.md): poly pressure acts as channel aftertouch.
+
 ## Follow-ups
 
 - Wire the controllers the manual lists and the engine ignores.
-- Trace CC84, CC91, CC105, CC114, poly pressure and SysEx.
 - Power-on key and two-key chord sweep with `tools/arm_screens.py`.

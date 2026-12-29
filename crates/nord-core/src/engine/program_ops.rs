@@ -88,6 +88,7 @@ impl Stage4Engine {
             piano.set_damper_pedal(false, 0);
             piano.set_sostenuto_pedal(false, 0);
             piano.set_soft_pedal(false, 0);
+            piano.damp_top_keys();
             piano.silence_pedal_noise();
         }
         self.morph_controllers = MorphControllers::default();
