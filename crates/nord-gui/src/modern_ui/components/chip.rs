@@ -1,6 +1,6 @@
 //! Toggle chip and the primary call-to-action button.
 
-use super::{tag, Shown};
+use super::{classify, tag, Class, Shown};
 use crate::modern_ui::theme::tokens;
 use egui::{Color32, Stroke, Ui};
 
@@ -71,11 +71,23 @@ impl Chip<'_> {
             )
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         tag(ui, &resp, id);
+        classify(ui, &resp, Class::Chip);
         Shown::clicked(resp)
     }
 }
 
 /// Sky-blue call to action.
+/// A button of a segmented switch or framed group, `tokens::SEGMENT_HEIGHT` high and at least
+/// `width` wide. The group's frame draws the outline.
+pub fn segment(ui: &mut Ui, width: f32, button: egui::Button<'_>) -> egui::Response {
+    let padding = ui.spacing().button_padding;
+    ui.spacing_mut().button_padding.y = 0.0;
+    let resp = ui.add_sized([width, tokens::SEGMENT_HEIGHT], button);
+    ui.spacing_mut().button_padding = padding;
+    classify(ui, &resp, Class::Segment);
+    resp
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct PrimaryButton<'a> {
     pub label: &'a str,
@@ -112,11 +124,34 @@ impl PrimaryButton<'_> {
     }
 }
 
+/// A one line text field as high as the buttons beside it (`tokens::TEXT_FIELD_HEIGHT`).
+pub fn text_field(edit: egui::TextEdit<'_>) -> egui::TextEdit<'_> {
+    const PAD_Y: i8 = 4;
+    edit.margin(egui::Margin::symmetric(8, PAD_Y))
+        .min_size(egui::vec2(0.0, tokens::TEXT_FIELD_HEIGHT))
+        .vertical_align(egui::Align::Center)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::modern_ui::components::support::click;
     use egui::Pos2;
+
+    #[test]
+    fn a_segment_and_a_text_field_take_their_token_height() {
+        let ctx = egui::Context::default();
+        let mut text = String::new();
+        let _ = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let seg = segment(ui, 20.0, egui::Button::new("A"));
+                assert_eq!(seg.rect.height(), tokens::SEGMENT_HEIGHT);
+                let field = ui.add(text_field(egui::TextEdit::singleline(&mut text)));
+                let high = field.rect.height() + 8.0;
+                assert!((high - tokens::TEXT_FIELD_HEIGHT).abs() <= 0.5, "{high}");
+            });
+        });
+    }
 
     #[test]
     fn a_click_is_an_event_on_both_buttons() {

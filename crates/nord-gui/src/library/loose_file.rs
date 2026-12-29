@@ -5,10 +5,11 @@
 //! The header tag decides, not the file extension. Piano and sample names resolve against the
 //! open banks, as for an entry of a backup.
 
+use super::settings_file::apply_settings;
 use super::BackupLibraryState;
 use crate::audio::AudioHandle;
 use crate::panel::Stage4PanelState;
-use nord_core::cbin::{CbinFile, CbinKind, PresetSection, SectionPreset};
+use nord_core::cbin::{CbinFile, CbinKind, PresetSection, SectionPreset, SettingsDecoded};
 use std::path::Path;
 
 /// What opening a single file did.
@@ -18,8 +19,8 @@ pub enum Opened {
     Program(String),
     /// A preset went into its section of the running program.
     Preset(PresetSection, String),
-    /// A valid `.ns4t`: nothing was applied, because no field of it is decoded (bean `ns4-fg13`).
-    SettingsIgnored,
+    /// A `.ns4t`: its system, sound and output settings are applied.
+    Settings,
 }
 
 impl BackupLibraryState {
@@ -64,7 +65,12 @@ impl BackupLibraryState {
                 self.apply_preset(&preset, preset.clone(), None, 0, &name, panel, audio);
                 Ok(Opened::Preset(preset.section(), name))
             }
-            CbinKind::Settings => Ok(Opened::SettingsIgnored),
+            CbinKind::Settings => {
+                let settings = SettingsDecoded::from_cbin_file(&file).map_err(|e| fail(&e))?;
+                apply_settings(&mut panel.program_ui.menu, audio, &settings)
+                    .map_err(|e| fail(&e))?;
+                Ok(Opened::Settings)
+            }
             CbinKind::PianoSample | CbinKind::SampleLibrary => Err(fail(
                 &"a piano or sample file needs its own extension (.npno, .nsmp4)",
             )),

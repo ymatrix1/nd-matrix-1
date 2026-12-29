@@ -1,7 +1,7 @@
 //! Morph source capsule.
 
 use super::name_button;
-use super::{tag, Shown};
+use super::{classify, tag, Class, Shown};
 use crate::modern_ui::theme::{self, tokens};
 use crate::modern_ui::theme::{accent_morph, dim_accent};
 use egui::{Align2, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
@@ -95,6 +95,7 @@ impl MorphPill<'_> {
             );
         }
         tag(ui, &resp, id);
+        classify(ui, &resp, Class::Chip);
         Shown::clicked(resp)
     }
 }

@@ -46,6 +46,8 @@ None yet: audit entry only. Related: `ns4-jc3j`, `docs/research/synth-unison-lev
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Unison 0 to 3 recording on Super Saw and a SHAPE wave; public hunts found none, so the owner could close the box under its 'recorded as not available' clause.
 
+2026-12-28 audit (`origin/main` @ `e0c1faaf9`): **Still holds: PARTIAL (NO with a readable OS update file, YES without one).** Since D1666, `render_opts.rs:2073-2084` turns `synth_stage_unison` on automatically when `NS4_WAVE_TABLES` points to a readable OS update file; `render.rs:554-621` then feeds the captured lane/word rows (and `FwStage::ShapeSaw` always gets them). Without the file (and without `--synth-stage-unison`), it stays deliberately `false` per D1666 because the ASSUMED start phases make SUPER 6 to 20 dB too wide. No code change here. Two items remain open: the hardware Unison 0..3 recording, and the LLE mismatch of `--synth-stage-unison` without `--synth-unison-sync` (single oscillator stages of SYNC, SHAPE and SHAPE SINE up to 4.5 dB low and too wide, [synth-stage-unison](../docs/research/synth-stage-unison.md)); turning sync on was left to the owner (D1467). Updated the stale G02 row in `docs/research/synth-fast-engine-audit.md`.
+
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: blocked: hardware or recording. Unison 0 to 3 recording, or the owner accepts "not available".

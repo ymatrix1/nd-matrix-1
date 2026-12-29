@@ -56,7 +56,7 @@ Both records name the delay's buffer, so the stage takes dry plus repeats: the d
 
 Opt-in `FirmwareFx::delay_fb_vibe` (`--fx-delay-fb-vibe`), `fx/fw_delay_vibe.rs`: the words of the layer's unit, synth or piano (the piano words on every layer until D1592), the LFO stepped at 21,701 calls a second, the frequency scaled to the host rate. Its unit tests reproduce samples of the Python model at 43,402 Hz. The engine's own `VIBE` is a modulated delay on the repeats (ASSUMED). Factory use: `VIBE` 7 programs, variation 4 ([data/fx-usage-census.csv](data/fx-usage-census.csv)).
 
-Limits: organ layers keep the engine path; the delay's feedback all-pass words are not ported.
+Limits: organ layers keep the engine path; the delay words that change with the type are opt-in ([fx-delay-fb-type-words](fx-delay-fb-type-words.md)).
 
 ## Default (D1592, 2026-12-26)
 

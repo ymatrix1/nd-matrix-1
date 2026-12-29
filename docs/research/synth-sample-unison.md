@@ -64,9 +64,8 @@ With `--sample-unison-fw` (on top of the default firmware pitch; `synth/sample_u
 
 | ASSUMED | Why |
 |---|---|
-| A slot change fades the old voices out linearly over 10 ms, also when only the neighbour zones change | the firmware's fade was not measured |
-| After the change each voice is as far past its new zone's start (the Fast Atk start included) as it was past the old one | the four slots start together at note on; the positions across a change were not read |
-| The first word of the pan pair is the left channel; a stereo zone takes it on its left channel | the harness does not tell the channels apart |
+| A slot change under Unison uses the ramp and the silent slot positions of a plain voice | measured on plain voices only ([synth-sample-slot-fade](synth-sample-slot-fade.md)) |
+| A stereo zone takes the first word of the pan pair on its left channel | the pan word order is measured ([synth-sample-slot-fade](synth-sample-slot-fade.md)); stereo zones were not told apart |
 | A Unison change while a note sounds falls back to the old copies for that note | not measured |
 
 `--synth-unison-gain` still scales the voices. `--synth-unison-weights` does not touch sample layers, as before.
@@ -78,5 +77,4 @@ With `--sample-unison-fw` (on top of the default firmware pitch; `synth/sample_u
 
 ## Follow-ups
 
-- Which of the two pan words is the left output.
 - FM Unison was already ported (`--synth-fm-unison`); it was not measured again here.

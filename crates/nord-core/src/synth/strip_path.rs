@@ -310,6 +310,13 @@ impl StripVoice {
         }
     }
 
+    /// Both chains back to attack from the level they are at.
+    pub fn restart(&mut self) {
+        self.released = false;
+        self.amp.phase = EnvPhase::Attack;
+        self.filter.phase = EnvPhase::Attack;
+    }
+
     /// Advances one engine frame; steps both chains once per pass. Returns `(amp, filter)` levels.
     ///
     /// Gate off moves both chains to their release record once (the controller `T` change of the

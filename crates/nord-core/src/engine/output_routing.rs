@@ -166,6 +166,21 @@ impl OutputRouting {
         OutChoice::Pair12
     }
 
+    /// This routing with the mode, bus outputs and Global choices a `.ns4t` stores. The Per
+    /// Program buses and the trims stay.
+    pub fn with_file(mut self, file: &crate::cbin::SettingsDecoded) -> Self {
+        self.mode = if file.per_program_routing {
+            RoutingMode::PerProgram
+        } else {
+            RoutingMode::Global
+        };
+        self.bus_outputs = file.bus_outputs.map(|v| v.min(6));
+        // Stored: 0..=6 an output, 7 the arrow; the Rotary also 8, Auto (its default), which is
+        // its choice 7 here.
+        self.global_out = file.global_out.map(|v| v.min(7));
+        self
+    }
+
     /// Destinations of all seven sources.
     pub fn destinations(&self, rotary_follows: usize) -> [OutChoice; OUTPUT_SOURCES] {
         std::array::from_fn(|s| self.destination(s, rotary_follows))
@@ -185,7 +200,24 @@ impl OutputRouting {
     }
 }
 
+/// The `OutputRouting::bus` value of a stored bus `value` of `source`: the Rotary's two special
+/// choices (4, 5) are both its Auto here. ASSUMED for 4: the manual names one choice, and 5 is the
+/// firmware default.
+pub(super) fn engine_bus(source: usize, value: u8) -> u8 {
+    value.min(if source == SRC_ROTARY { 4 } else { u8::MAX })
+}
+
 impl Stage4Engine {
+    /// The loaded program's Per Program buses (manual p.59); `None` leaves them.
+    pub(super) fn apply_program_buses(
+        &mut self,
+        buses: Option<crate::cbin::audio_routing::ProgramBuses>,
+    ) {
+        if let Some(buses) = buses {
+            self.output_routing.bus = std::array::from_fn(|s| engine_bus(s, buses.0[s]));
+        }
+    }
+
     /// Source the Rotary Auto setting follows: the Organ when it uses the rotary (or nothing else
     /// does), else the first Piano / Synth layer routed `TO ROTARY` in priority order.
     pub(super) fn rotary_follow_source(&self) -> usize {
@@ -377,6 +409,77 @@ mod tests {
         assert_eq!(l, o[0]);
         assert_eq!(r, o[1]);
         assert!(o[2].iter().chain(&o[3]).all(|&x| x == 0.0));
+    }
+
+    #[test]
+    fn a_loaded_program_sets_the_per_program_buses_and_stores_them_back() {
+        use crate::cbin::{audio_routing::ProgramBuses, ProgramDecoded};
+        let mut prog = ProgramDecoded::default();
+        prog.global.audio_bus = Some(ProgramBuses([1, 5, 2, 0, 3, 4, 4]));
+        let mut e = Stage4Engine::new(44_100.0);
+        e.apply_program(&prog);
+        assert_eq!(e.output_routing.bus, [1, 4, 2, 0, 3, 4, 4]);
+        assert_eq!(
+            e.output_routing.mode,
+            RoutingMode::Global,
+            "the mode is global"
+        );
+        // unedited: the stored rotary value 5 stays
+        assert_eq!(
+            e.export_program(&prog).global.audio_bus,
+            prog.global.audio_bus
+        );
+        e.output_routing.bus[4] = 1;
+        let out = e.export_program(&prog).global.audio_bus;
+        assert_eq!(out, Some(ProgramBuses([1, 5, 2, 0, 1, 4, 4])));
+        // a captured (Live) state brings its buses back
+        let state = e.capture_state();
+        e.output_routing.bus = [0; 7];
+        e.apply_state(state);
+        assert_eq!(e.output_routing.bus, [1, 4, 2, 0, 1, 4, 4]);
+    }
+
+    /// Recall, Undo, Redo and Paste reach the audio engine through `swap_state`.
+    #[test]
+    fn a_swap_of_the_program_exchanges_the_buses() {
+        use super::handoff::StateMask;
+        let mut e = Stage4Engine::new(44_100.0);
+        e.output_routing.bus = [1, 4, 2, 0, 3, 4, 4];
+        let mut state = e.capture_state();
+        e.output_routing.bus = [0; 7];
+        e.swap_state(&mut state, StateMask::ALL);
+        assert_eq!(e.output_routing.bus, [1, 4, 2, 0, 3, 4, 4]);
+        // swapping back restores what the engine had
+        e.swap_state(&mut state, StateMask::ALL);
+        assert_eq!(e.output_routing.bus, [0; 7]);
+        // a layer paste leaves them alone
+        e.swap_state(&mut state, StateMask::layer(LayerId::PianoA));
+        assert_eq!(e.output_routing.bus, [0; 7]);
+    }
+
+    #[test]
+    fn a_settings_file_at_the_firmware_defaults_is_the_default_routing() {
+        let file = crate::cbin::SettingsDecoded {
+            organ_trigger_low: false,
+            transpose: 0,
+            fine_tune_cents: 0,
+            piano_pedal_noise_db: 0,
+            piano_string_res_db: 0,
+            tonewheel_mode: 1,
+            organ_click_high: false,
+            rotary_balance: 2,
+            horn_speed: 1,
+            horn_acc: 1,
+            rotor_speed: 1,
+            rotor_acc: 1,
+            per_program_routing: false,
+            bus_outputs: [0, 1, 4, 5],
+            global_out: [0, 8, 0, 7, 0, 7, 7],
+        };
+        assert_eq!(
+            OutputRouting::default().with_file(&file),
+            OutputRouting::default()
+        );
     }
 
     #[test]

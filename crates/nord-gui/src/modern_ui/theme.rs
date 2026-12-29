@@ -406,6 +406,34 @@ fn is_m1_glyph_pixel_f(xf: f32, yf: f32) -> bool {
 mod tests {
     use super::*;
 
+    /// A radius written as `CornerRadius::same` ignores the style's Rounding setting.
+    #[test]
+    fn every_corner_of_the_ui_follows_the_style() {
+        fn scan(dir: &std::path::Path, found: &mut Vec<String>) {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    if !path.ends_with("theme") {
+                        scan(&path, found);
+                    }
+                } else if !path.ends_with("theme.rs") {
+                    let text = std::fs::read_to_string(&path).unwrap();
+                    for (n, line) in text.lines().enumerate() {
+                        if line.contains("CornerRadius::same(") {
+                            found.push(format!("{}:{}", path.display(), n + 1));
+                        }
+                    }
+                }
+            }
+        }
+        let mut found = Vec::new();
+        scan(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/modern_ui"),
+            &mut found,
+        );
+        assert!(found.is_empty(), "{found:#?}");
+    }
+
     #[test]
     fn icon_is_64x64_with_black_m1_glyph_and_transparent_corners() {
         let icon = m1_window_icon();

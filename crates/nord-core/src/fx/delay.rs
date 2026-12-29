@@ -2,6 +2,7 @@
 
 use super::fw_delay_analog;
 use super::fw_delay_fb::{design_rate, SendMatrix};
+use super::fw_delay_fb_type::{flam_left_feedback, FilterLimits};
 use super::*;
 use crate::fx::types::clamp_tempo;
 use crate::phase_wrap::wrap_pos;
@@ -281,8 +282,15 @@ impl LayerFxChain {
             (1.0, 1.0, self.delay_mix.clamp(0.0, 1.0))
         };
         let fb = self.delay_feedback.clamp(0.0, 0.95);
+        let type_words = self.firmware_fx.delay_fb_type_words;
         let mut write = if !self.delay_ping_pong {
-            [l * send + fb_l * fb, r * send + fb_r * fb]
+            let fb_left = if type_words && self.delay_fx == DelayFeedbackFx::Flam {
+                let delay_ms = target_samples * inv_fs * 1000.0;
+                flam_left_feedback(fb, delay_ms, self.delay_fx_variation)
+            } else {
+                fb
+            };
+            [l * send + fb_l * fb_left, r * send + fb_r * fb]
         } else if fw_ping_pong {
             SendMatrix::ping_pong(send, fb).sends([l, r], [fb_l, fb_r])
         } else {
@@ -294,9 +302,14 @@ impl LayerFxChain {
         let sends = write;
         if fw_filter {
             let rate = design_rate(self.sample_rate, self.firmware_fx.delay_fb_unit_rate);
+            let limits = if type_words {
+                FilterLimits::of(self.delay_fx, self.delay_fx_variation)
+            } else {
+                FilterLimits::NONE
+            };
             write = self
                 .fw_delay_filter
-                .process(self.delay_filter, fb, rate, write);
+                .process(limits, self.delay_filter, fb, rate, write);
         }
         if self.firmware_fx.delay_line {
             self.fw_delay_line

@@ -40,6 +40,8 @@ pub struct Args {
     pub boot_budget: Option<u64>,
     /// `--trace-sy-store ADDR:LEN`, repeatable: opt-in store watch of the SY core (`sy_trace.rs`).
     pub sy_stores: Vec<super::sy_trace::Window>,
+    /// `--trace-sy-store-rows FILE`: every write of the `--trace-sy-store` window, one per line.
+    pub sy_store_rows: Option<std::path::PathBuf>,
     /// `--probe NODE:ADDR:COUNT`, repeatable (`dm_probe.rs`).
     pub probes: Vec<super::dm_probe::Probe>,
     /// `--rwatch` and `--wwatch NODE:ADDR:LEN`, repeatable (`rwatch.rs`).
@@ -106,6 +108,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
         sy_service_feed: false,
         boot_budget: None,
         sy_stores: Vec::new(),
+        sy_store_rows: None,
         probes: Vec::new(),
         rwatches: Vec::new(),
         master_clock: false,
@@ -165,6 +168,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
                     .map_err(|e| format!("--irq-tick-step: {e}"))?
             }
             "--trace-sy-store" => a.sy_stores.push(super::sy_trace::parse(&val()?)?),
+            "--trace-sy-store-rows" => a.sy_store_rows = Some(val()?.into()),
             "--arm-peek" => a.arm_peeks.push(super::arm_peek::parse(&val()?)?),
             "--synth-tap" => a.synth_tap = true,
             "--flow-comm" => a.flow_comm = true,
@@ -386,9 +390,12 @@ mod tests {
             "1".into(),
             "--trace-sy-store".into(),
             "0x9354a:160".into(),
+            "--trace-sy-store-rows".into(),
+            "rows.txt".into(),
         ])
         .unwrap();
         assert_eq!((a.irq_tick_step, a.sy_stores.len()), (1, 1));
+        assert_eq!(a.sy_store_rows, Some("rows.txt".into()));
         assert!(parse(&[
             "--dir".into(),
             "i".into(),

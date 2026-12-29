@@ -1,11 +1,12 @@
-//! Opt-in: answer the ARM's reads of DSP-computed words from the running cores
-//! (`LleEngine::set_live_return`, the layer of `nord_arm::machine::dsp_live`).
+//! Answer the ARM's reads of DSP-computed words from the running cores
+//! (`LleEngine::set_live_return`, the layer of `nord_arm::machine::dsp_live`). Off in the library,
+//! on by default in `lle_engine_run` ([`ENV`]).
 //!
 //! After each tick's passes, every word the ARM has read but never written is copied from the core
 //! that owns it (`(comm, core)` of the router) into the return source. It replaces the hand listed
 //! feeds of `return_feed.rs` for reads nobody listed. ASSUMED (the layer as a stand-in for the
 //! synchronous SPI read of the hardware, D1493): one tick late, and a poll inside one tick still
-//! sees no change. Words with no owning core (FX addresses name no core) are left alone.
+//! sees no change. A word whose chip has no node is left alone.
 
 use crate::arm::ArmHost;
 use crate::engine::LleEngine;
@@ -21,6 +22,27 @@ use nord_arm::machine::dsp_live::{LiveWords, Word};
 const LEVEL_RING: std::ops::Range<u32> = 0x9_2772..0x9_27AB;
 const LEVEL_RING_CHIP: u32 = 4;
 
+/// The gain `L` (slew field `F15`) of each of the sample chip's 114 voice records, at
+/// `0x92848 + 54 k + 15`.
+///
+/// VERIFIED: the record layout of `tools/arm_smp_slew_init.py` (`addr`); the release routine of
+/// the timed-ramp piano sounds reads it (`0xC00B6318`, OS v1.66), once per voice at the key
+/// release (`lle_engine_run --return-log`, `docs/research/lle-ramp-release-read.md`). Checked by
+/// `tests::the_voice_gain_words_are_fetched_from_the_start`. A word fetched only after that one
+/// read answers 0, the ramp step is then 0 and the released note never ends.
+fn record_gain_words() -> impl Iterator<Item = u32> {
+    (0..114).map(|record| 0x9_2848 + 54 * record + 15)
+}
+
+/// The variable of `lle_engine_run`'s default, the one `tools/lle_full_census.py` already reads.
+pub const ENV: &str = "NS4_LLE_LIVE_RETURN";
+
+/// Whether a value of [`ENV`] leaves the layer on for `lle_engine_run`: on unless it is `0`,
+/// `false` or `off`.
+pub fn enabled(value: Option<&str>) -> bool {
+    crate::fx_fir::enabled(value)
+}
+
 impl<A: ArmHost> LleEngine<A> {
     /// Turns the layer on; needs a machine with a return source and a known OS.
     pub fn set_live_return(&mut self) -> Result<(), String> {
@@ -34,7 +56,7 @@ impl<A: ArmHost> LleEngine<A> {
             .as_mut()
             .ok_or("live return: no return source")?;
         let mut live = LiveWords::default();
-        for dm in LEVEL_RING {
+        for dm in LEVEL_RING.chain(record_gain_words()) {
             live.want((LEVEL_RING_CHIP, 0, dm));
         }
         r.live = Some(live);
@@ -85,6 +107,15 @@ mod tests {
     use nord_arm::machine::Machine;
 
     #[test]
+    fn the_default_is_on_and_zero_false_or_off_turn_it_off() {
+        assert!(enabled(None));
+        assert!(enabled(Some("1")));
+        for off in ["0", " false ", "OFF"] {
+            assert!(!enabled(Some(off)), "{off}");
+        }
+    }
+
+    #[test]
     fn a_double_without_a_machine_is_refused_and_the_layer_stays_off() {
         let mut e = two_chips();
         assert!(e.set_live_return().is_err());
@@ -116,11 +147,19 @@ mod tests {
         assert_eq!(read(&mut e), 0, "not fetched yet");
         e.forward_live_return();
         assert_eq!(read(&mut e), 77);
-        // the level ring is fetched from the start, ahead of anything the ARM reads
+        // the level ring and the voice gains are fetched ahead of anything the ARM reads
         let words = e.live_words();
-        assert_eq!(words.len(), 58);
+        assert_eq!(words.len(), 57 + 114 + 1);
         assert_eq!(words[0], (4, 0, 0x9_2772));
         assert_eq!(words[56], (4, 0, 0x9_27AA));
-        assert_eq!(words[57], (1, 1, 0xB_0168));
+        assert_eq!(words[171], (1, 1, 0xB_0168));
+    }
+
+    #[test]
+    fn the_voice_gain_words_are_fetched_from_the_start() {
+        let words: Vec<u32> = record_gain_words().collect();
+        assert_eq!(words.len(), 114);
+        // records 0, 1 and 2, as the release of a three voice note reads them
+        assert_eq!(words[..3], [0x9_2857, 0x9_288D, 0x9_28C3]);
     }
 }
