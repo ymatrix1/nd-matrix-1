@@ -20,6 +20,10 @@ impl OrganLayer {
         swap(&mut self.output_level, &mut other.output_level);
         swap(&mut self.key_click_enabled, &mut other.key_click_enabled);
         swap(&mut self.b3_synthetic_click, &mut other.b3_synthetic_click);
+        swap(
+            &mut self.pipe_synthetic_click,
+            &mut other.pipe_synthetic_click,
+        );
         // the Classic opt-outs of the D292 and D225 firmware defaults
         swap(&mut self.legacy_vox, &mut other.legacy_vox);
         swap(&mut self.legacy_b3, &mut other.legacy_b3);
@@ -126,6 +130,7 @@ mod tests {
             pipe_velocity: true,
             b3_chain_swell: true,
             vox_key_queue: Some(true),
+            pipe_key_click: Some(false),
             measured_tick: false,
             legacy_b3: true,
             legacy_vox: true,
@@ -134,12 +139,13 @@ mod tests {
     }
 
     /// The run options of a layer by name, so a failure says which one was dropped.
-    fn switches(o: &OrganLayer) -> [(&'static str, String); 28] {
+    fn switches(o: &OrganLayer) -> [(&'static str, String); 29] {
         let s = |v: &dyn std::fmt::Debug| format!("{v:?}");
         [
             ("tonewheel_source", s(&o.tonewheel_source)),
             ("key_click", s(&o.key_click_enabled)),
             ("b3_synthetic_click", s(&o.b3_synthetic_click)),
+            ("pipe_synthetic_click", s(&o.pipe_synthetic_click)),
             ("b3_tail", s(&o.b3_tail)),
             ("farfisa_processor", s(&o.farfisa_processor)),
             ("farfisa_vibrato", s(&o.farfisa_vibrato_on())),

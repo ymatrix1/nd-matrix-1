@@ -96,6 +96,14 @@ pub fn apply_pipe2_wave(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// Applies `--pipe-key-click` to both organ layers (`None` leaves the engine untouched).
+pub fn apply_pipe_key_click(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.pipe_synthetic_click = on;
+        engine.organ_b.pipe_synthetic_click = on;
+    }
+}
+
 /// `--legacy-b3-key-click`: both organ layers (D1979).
 pub fn apply_legacy_b3_key_click(engine: &mut Stage4Engine, on: bool) {
     engine.organ_a.b3_synthetic_click = on;

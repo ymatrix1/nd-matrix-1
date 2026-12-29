@@ -226,8 +226,8 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     o.apply_fx_flip_args(args);
     o.apply_flip_args(args);
     // the switches that opt out with a value; `check_args` has already refused a bad one
-    let [gain, envelope, vox, weights, sample_eq, sample_vel] = crate::sweep_args::ON_OFF_FLAGS
-        .map(|name| {
+    let [gain, envelope, vox, pipe_click, weights, sample_eq, sample_vel] =
+        crate::sweep_args::ON_OFF_FLAGS.map(|name| {
             args.windows(2)
                 .find(|w| w[0] == name)
                 .and_then(|w| nord_core::render_opts::parse_on_off(name, &w[1]).ok())
@@ -235,6 +235,7 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     o.b3_percussion_gain = gain.or(o.b3_percussion_gain);
     o.b3_percussion_envelope = envelope.or(o.b3_percussion_envelope);
     o.vox_vibrato_program = vox.or(o.vox_vibrato_program);
+    o.pipe_key_click = pipe_click.or(o.pipe_key_click);
     o.b3_percussion_weights = weights.or(o.b3_percussion_weights);
     o.sample_voice_eq = sample_eq.or(o.sample_voice_eq);
     o.sample_vel_filter = sample_vel.or(o.sample_vel_filter);

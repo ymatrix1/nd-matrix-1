@@ -43,6 +43,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.pipe_vibrato = src.pipe_vibrato;
             dst.organ_key_click = src.organ_key_click;
             dst.legacy_b3_key_click = src.legacy_b3_key_click;
+            dst.pipe_key_click = src.pipe_key_click;
             dst.vox_key_queue = src.vox_key_queue;
             dst.b3_wheel_law = src.b3_wheel_law;
             dst.b3_key_weights = src.b3_key_weights;
