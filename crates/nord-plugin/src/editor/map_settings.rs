@@ -10,9 +10,16 @@
 use super::menu_table::lookup;
 use super::write::ParamWrite as W;
 use nord_gui::audio::SettingsEdit;
+use nord_panel::menus::Value;
 
 /// Map one menu item write; returns `false` when the item has no host mapping.
 pub(super) fn map_settings(e: &SettingsEdit, out: &mut Vec<W>) -> bool {
+    // The emulator's trim of outputs 1-2 is no menu item: both host parameters move together.
+    if let (nord_gui::modern_ui::overlays::OUTPUT_TRIM_ID, Value::Float(db)) = (e.id, e.value) {
+        out.push(W::layer("outx_trim", 1, db));
+        out.push(W::layer("outx_trim", 2, db));
+        return true;
+    }
     let Some(r) = lookup(e.id) else {
         return false;
     };
@@ -66,6 +73,21 @@ mod tests {
             }
             ItemKind::Action => vec![],
         }
+    }
+
+    #[test]
+    fn the_output_trim_moves_both_main_trims() {
+        let w = mapped(&edit(
+            nord_gui::modern_ui::overlays::OUTPUT_TRIM_ID,
+            Value::Float(3.5),
+        ));
+        assert_eq!(
+            w,
+            vec![W::layer("outx_trim", 1, 3.5), W::layer("outx_trim", 2, 3.5)]
+        );
+        let params = Stage4Params::default();
+        let idx = ParamIndex::new(&params);
+        assert!(w.iter().all(|w| idx.contains(&w.host_id())));
     }
 
     #[test]

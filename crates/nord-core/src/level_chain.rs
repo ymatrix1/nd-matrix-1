@@ -17,8 +17,9 @@ use crate::piano::downstream::{layer_gain, FX_MASTER_GAIN_WORD, SMP_RING_SAMPLE_
 /// The second record of each synth bus (rows `7..9`), which acts behind the insert chain and so
 /// behind its delay. The layer fader is behind it too.
 ///
-/// VERIFIED (LLE, `tools/lle_fx_delay_scale.py`): doubling it leaves the delay input meter
+/// EMPIRICAL (LLE, `tools/lle_fx_delay_scale.py`): doubling it leaves the delay input meter
 /// bit-identical and doubles the output (`docs/research/fx-delay-bus-and-colour.md` s2).
+/// Measured once; no committed check repeats the run.
 pub(crate) const SYNTH_POST_DELAY_WORD: f32 = 3.25;
 
 /// The same record of the SMP pair buses (rows `5, 6`). EMPIRICAL: the same test.
@@ -28,17 +29,19 @@ pub(crate) const PIANO_POST_DELAY_WORD: f32 = 2.5;
 /// The two FX core 1 records that share each synth bus (rows `2..4` and `7..9` of
 /// `DM(0xC2780 + 15 i)`), at layer fader 1.0.
 ///
-/// VERIFIED: words written by the ARM boot (boot log of six factory programs; re-read with
+/// EMPIRICAL: words written by the ARM boot (boot log of six factory programs; re-read with
 /// `tools/arm_bulk_tables.py capture` and `fx1_bus_gains.py - --boot-log`); the bus gain is
-/// their product, checked by `tools/fx1_bus_gains.py` on `sharc-org` (0.8124, image state 0.9999)
-/// and by poking each word in `lle_engine_run`; 27 of 27 sounding programs of
+/// their product, measured with `tools/fx1_bus_gains.py` on `sharc-org` (0.8124, image state
+/// 0.9999) and by poking each word in `lle_engine_run`; 27 of 27 sounding programs of
 /// `tools/lle_fx1_census.py` read 0.812471 to 0.812487.
+/// These runs print their results; no committed check compares these words with them.
 const SYNTH_BUS_ROWS: (f32, f32) = (0.25, SYNTH_POST_DELAY_WORD);
 
 /// The two records of the SMP pair A and B buses (rows `0, 1` and `5, 6`).
 ///
-/// VERIFIED: same boot log; bus 2.8497 on `sharc-org` for pair A (serial slots 0, 1) and pair B
+/// EMPIRICAL: same boot log; bus 2.8497 on `sharc-org` for pair A (serial slots 0, 1) and pair B
 /// (slots 2, 3), `tools/fx1_bus_gains.py`; the pair reaches the master output at the bus gain.
+/// No committed check compares these words with the run.
 /// EMPIRICAL: pair A is piano layer A, pair B is layer B (`lle-fx-routing.md` s6).
 const SMP_BUS_ROWS: (f32, f32) = (1.14, PIANO_POST_DELAY_WORD);
 

@@ -1,9 +1,10 @@
 //! Organ drawbar, `0..=8`, pulled down.
 
 use super::name_slider;
+use super::solid::Solid;
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
-use crate::modern_ui::theme::{dim_accent, ACCENT_ORGAN, TEXT_MUTED};
+use crate::modern_ui::theme::{accent_organ, dim_accent, text_muted};
 use egui::{Color32, CornerRadius, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 
 /// Harmonic drawbar with its amount above and footage below.
@@ -13,7 +14,7 @@ pub struct Drawbar<'a> {
     pub footage: &'a str,
     pub is_white: bool,
     pub height: f32,
-    /// Lit LEDs (0..=8) of the ladder beside the bar.
+    /// LED mask of the ladder beside the bar (`ladders::drawbar_ladder`).
     pub leds: u8,
     /// Stable control id (nord-panel inventory id), recorded by [`tag`].
     pub id: Option<&'static str>,
@@ -43,7 +44,7 @@ impl Drawbar<'_> {
                         .size(tokens::F_LABEL)
                         .monospace()
                         .strong()
-                        .color(ACCENT_ORGAN),
+                        .color(accent_organ()),
                 );
                 let (rect, resp) = ui.allocate_exact_size(
                     Vec2::new(tokens::DRAWBAR_WIDTH, height),
@@ -71,7 +72,7 @@ impl Drawbar<'_> {
                 let p = ui.painter();
                 p.rect(
                     rect,
-                    CornerRadius::same(tokens::R_SLOT),
+                    crate::modern_ui::theme::corner(tokens::R_SLOT),
                     theme::bg_inset(),
                     Stroke::new(1.0_f32, theme::border_subtle()),
                     egui::StrokeKind::Inside,
@@ -100,7 +101,7 @@ impl Drawbar<'_> {
                             sw: 0,
                             se: 0,
                         },
-                        dim_accent(ACCENT_ORGAN, 200),
+                        dim_accent(accent_organ(), 200),
                     );
                 }
                 let cap_col = if is_white {
@@ -108,14 +109,15 @@ impl Drawbar<'_> {
                 } else {
                     tokens::SLATE_CAP
                 };
-                p.rect(
+                let solid = Solid::new(ui);
+                solid.painter.rect(
                     cap,
-                    CornerRadius::same(tokens::R_CAP),
-                    cap_col,
+                    crate::modern_ui::theme::corner(tokens::R_CAP),
+                    solid.colour(cap_col),
                     Stroke::new(
                         0.8_f32,
                         if theme::is_light_mode() && is_white {
-                            theme::border_strong()
+                            solid.colour(theme::border_strong())
                         } else {
                             Color32::TRANSPARENT
                         },
@@ -126,7 +128,7 @@ impl Drawbar<'_> {
                     egui::RichText::new(footage)
                         .size(tokens::F_SMALL)
                         .monospace()
-                        .color(TEXT_MUTED),
+                        .color(text_muted()),
                 );
             },
         );
@@ -151,7 +153,7 @@ mod tests {
                 footage: "8'",
                 is_white: true,
                 height: 70.0,
-                leds: 3,
+                leds: 0b111,
                 id: None,
             };
             edit = bar.show(ui).event.or(edit);

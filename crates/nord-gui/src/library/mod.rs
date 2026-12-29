@@ -20,6 +20,7 @@ pub use loaders::decode_piano_file;
 pub use loose_file::Opened;
 mod piano_bridge;
 mod piano_catalog;
+mod piano_missing;
 mod poll;
 mod program_save;
 pub use program_save::{build_program_file, SoundPicks, StoreSource};
@@ -104,6 +105,8 @@ pub struct BackupLibraryState {
     pub pianos: Vec<String>,
     /// Piano type of each entry of `pianos` (parallel).
     pub piano_types: Vec<PianoCategory>,
+    /// Piano layers A and B whose last load asked for a model the library lacks: its type.
+    pub piano_missing: [Option<PianoCategory>; 2],
     pub samples: Vec<String>,
     pub filter: String,
     pub active_tab: BackupTab,
@@ -185,6 +188,7 @@ impl BackupLibraryState {
             programs: Vec::new(),
             pianos: Vec::new(),
             piano_types: Vec::new(),
+            piano_missing: [None; 2],
             samples: Vec::new(),
             filter: String::new(),
             active_tab: BackupTab::Programs,
@@ -197,7 +201,7 @@ impl BackupLibraryState {
             pending_jobs: 0,
             pending_pick: None,
             notices: Vec::new(),
-            status_message: "No .ns4b backup loaded".to_string(),
+            status_message: "No sound library loaded".to_string(),
             error_message: None,
             load_errors: Vec::new(),
             export_path: String::new(),

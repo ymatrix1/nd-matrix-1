@@ -4,7 +4,7 @@ use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget
 use crate::modern_ui::bays::{spaced_knob_row, sub_panel};
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::synth_view::SynthView;
-use crate::modern_ui::theme::{ACCENT_SYNTH, TEXT_MUTED};
+use crate::modern_ui::theme::{accent_synth, text_muted};
 use crate::modern_ui::widgets::{arc_knob, chip_button, modern_select};
 use egui::Ui;
 use nord_core::synth::{FilterModel, SynthOscMode};
@@ -26,7 +26,7 @@ pub(super) fn show(
                 ("FM", SynthOscMode::Fm),
                 ("Sample", SynthOscMode::Sample),
             ] {
-                if chip_button(ui, lbl, v.osc_mode == m, ACCENT_SYNTH).clicked() {
+                if chip_button(ui, lbl, v.osc_mode == m, accent_synth()).clicked() {
                     v.osc_mode = m;
                     audio.send_command(AudioCommand::Synth(SynthEdit::Param(
                         SynthTarget::Layer(sf as u8),
@@ -45,7 +45,7 @@ pub(super) fn show(
                 1.0,
                 0.2,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 28.0,
                 morph,
             ) {
@@ -63,7 +63,7 @@ pub(super) fn show(
                 1.0,
                 0.15,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 28.0,
                 false,
             ) {
@@ -78,7 +78,7 @@ pub(super) fn show(
                     egui::RichText::new("VIB / PRIO")
                         .size(8.5)
                         .strong()
-                        .color(TEXT_MUTED),
+                        .color(text_muted()),
                 );
                 const VIB_OPTS: [(&str, usize); 4] = [
                     ("Vib: Off", 0),
@@ -98,7 +98,7 @@ pub(super) fn show(
                     &mut v.tabs.vibrato_idx,
                     &VIB_OPTS,
                     102.0,
-                    ACCENT_SYNTH,
+                    accent_synth(),
                 ) {
                     audio.send_command(AudioCommand::Synth(SynthEdit::Param(
                         SynthTarget::Layer(sf as u8),
@@ -117,7 +117,7 @@ pub(super) fn show(
                     &mut v.tabs.priority_idx,
                     &PRIO_OPTS,
                     102.0,
-                    ACCENT_SYNTH,
+                    accent_synth(),
                 ) {
                     audio.send_command(AudioCommand::Synth(SynthEdit::Param(
                         SynthTarget::Layer(sf as u8),
@@ -135,7 +135,7 @@ pub(super) fn show(
                 egui::RichText::new("FILTER")
                     .size(9.0)
                     .strong()
-                    .color(TEXT_MUTED),
+                    .color(text_muted()),
             );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 for (lbl, fm) in [
@@ -145,8 +145,11 @@ pub(super) fn show(
                     ("LP24", FilterModel::Lp24),
                     ("LP12", FilterModel::Lp12),
                 ] {
-                    if chip_button(ui, lbl, v.filter_model == fm, ACCENT_SYNTH).clicked() {
+                    let picked = v.filter_model == fm && !v.tabs.filter.lp_hp;
+                    if chip_button(ui, lbl, picked, accent_synth()).clicked() {
                         v.filter_model = fm;
+                        v.tabs.filter.lp_hp = false;
+                        v.tabs.filter.on = true;
                         audio.send_command(AudioCommand::Synth(SynthEdit::Param(
                             SynthTarget::Layer(sf as u8),
                             SynthParam::FilterModel(fm),
@@ -166,7 +169,7 @@ pub(super) fn show(
                 20000.0,
                 8000.0,
                 "Hz",
-                ACCENT_SYNTH,
+                accent_synth(),
                 30.0,
                 morph,
             ) {
@@ -174,17 +177,30 @@ pub(super) fn show(
                     SynthTarget::Layer(sf as u8),
                     SynthParam::Cutoff(v.cutoff),
                 )));
+                // The cutoff edit turns the engine filter on; the chip (and the plugin's
+                // Filter On parameter) follow.
+                if !v.tabs.filter.on {
+                    v.tabs.filter.on = true;
+                    audio.send_command(AudioCommand::Synth(SynthEdit::Param(
+                        SynthTarget::Layer(sf as u8),
+                        SynthParam::FilterOn(true),
+                    )));
+                }
                 modern.dirty = true;
             }
             if arc_knob(
                 ui,
-                "Res",
+                if v.tabs.filter.lp_hp {
+                    "Freq HP"
+                } else {
+                    "Res"
+                },
                 &mut v.resonance,
                 0.0,
                 1.0,
                 0.28,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 30.0,
                 morph,
             ) {
@@ -202,7 +218,7 @@ pub(super) fn show(
                 1.0,
                 0.18,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 30.0,
                 morph,
             ) {

@@ -5,6 +5,17 @@
 use super::*;
 
 impl SynthLayer {
+    /// Records the filter switches of the program just loaded.
+    pub(crate) fn mark_filter_loaded(&mut self) {
+        self.loaded_filter = Some((self.filter_model, self.filter_on, self.filter_raw3));
+    }
+
+    /// Filter model, ON and LP+HP of the loaded program, for a host switch that goes back to
+    /// following it. `None` for a layer no program was loaded into.
+    pub fn loaded_filter(&self) -> Option<(FilterModel, bool, bool)> {
+        self.loaded_filter
+    }
+
     /// The panel picks a filter type: it also leaves the LP+HP type of a loaded program, which
     /// `filter_raw3` selects whatever `filter_model` says.
     pub fn select_filter_model(&mut self, model: FilterModel) {

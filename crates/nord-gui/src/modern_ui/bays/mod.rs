@@ -6,16 +6,21 @@ mod effects_units;
 pub(super) mod header;
 pub mod layer_clipboard;
 mod layer_controls;
+mod layer_fader;
 mod organ;
+mod organ_bars;
 mod organ_leds;
 mod organ_rotary;
 mod piano;
+mod piano_missing;
+mod rows;
 mod synth;
 
 pub use effects::render_effects_bay;
 use layer_controls::{init_chip, layer_controls};
 pub use organ::render_organ_bay;
 pub use piano::render_piano_bay;
+pub(super) use rows::equal_row;
 pub use synth::render_synth_bay;
 
 use super::components::{
@@ -169,6 +174,10 @@ pub(super) fn apply_solo(
 mod effects_tests;
 #[cfg(test)]
 mod organ_tests;
+#[cfg(test)]
+mod overview_synth_tests;
+#[cfg(test)]
+mod overview_tests;
 #[cfg(test)]
 mod solo_tests;
 

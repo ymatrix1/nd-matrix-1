@@ -81,6 +81,14 @@ impl ProgramUi {
         if let Some(state) = self.library.live(n - 1) {
             out.push(cmd(ProgramEdit::Recall(Box::new(state.clone()))));
         }
+        // Manual p.56: a Live slot sends Bank Select (MSB 1) and Program Change.
+        if self.preset_pc {
+            out.push(AudioCommand::SendProgramChange {
+                bank_msb: 1,
+                bank_lsb: 0,
+                program: n - 1,
+            });
+        }
         out
     }
 }
@@ -88,6 +96,33 @@ impl ProgramUi {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_live_slot_is_announced_with_the_opt_in_and_not_echoed() {
+        let sent = |cmds: &[AudioCommand]| {
+            cmds.iter().any(|c| {
+                matches!(
+                    c,
+                    AudioCommand::SendProgramChange {
+                        bank_msb: 1,
+                        bank_lsb: 0,
+                        program: 2
+                    }
+                )
+            })
+        };
+        let mut u = ProgramUi::default();
+        assert!(!sent(&u.live_select(3)), "off by default");
+        u.preset_pc = true;
+        assert!(sent(&u.live_select(3)));
+        let cmds = u.apply_program_change(nord_core::engine::ProgramRequest {
+            bank_msb: 1,
+            bank_lsb: 0,
+            program: 2,
+            bank_selected: true,
+        });
+        assert!(!sent(&cmds), "selected over MIDI");
+    }
 
     #[test]
     fn an_empty_location_says_so_and_sends_nothing() {

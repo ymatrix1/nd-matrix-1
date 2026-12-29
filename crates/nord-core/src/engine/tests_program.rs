@@ -44,6 +44,53 @@ fn test_7_layer_engine_render_morph_and_scene_ii() {
 }
 
 #[test]
+fn piano_and_synth_layer_levels_are_heard_through_their_morph() {
+    for (layer, name) in [(2usize, "Piano A"), (4, "Synth A")] {
+        let energy = |wheel: u8| {
+            let mut e = Stage4Engine::new(48_000.0);
+            for level in &mut e.layer_levels {
+                level.base = 0.0;
+            }
+            e.layer_levels[layer].delta_wheel = 1.0;
+            e.handle_midi(MidiEvent::ControlChange {
+                channel: 0,
+                controller: cc::MOD_WHEEL,
+                value: wheel,
+            });
+            e.handle_midi(MidiEvent::NoteOn {
+                channel: 0,
+                note: 60,
+                velocity: 110,
+            });
+            let (mut l, mut r) = ([0.0f32; 2048], [0.0f32; 2048]);
+            e.process_block(&mut l, &mut r);
+            l.iter().chain(&r).map(|x| x * x).sum::<f32>()
+        };
+        let (down, up) = (energy(0), energy(127));
+        assert!(up > 1e-3 && down < up * 1e-3, "{name}: {down} {up}");
+    }
+}
+
+#[test]
+fn a_layer_scene_switches_layers_without_touching_their_content() {
+    let mut e = Stage4Engine::new(48_000.0);
+    e.organ_a.drawbars = [1, 2, 3, 4, 5, 6, 7, 8, 0];
+    e.synth_a.cutoff_hz = 1234.0;
+    e.layer_levels[4].base = 0.37;
+    for scene_two in [true, false] {
+        e.handle_midi(MidiEvent::ControlChange {
+            channel: 0,
+            controller: cc::LAYER_SCENE,
+            value: if scene_two { 127 } else { 0 },
+        });
+        assert_eq!(e.scene.scene_2_active, scene_two);
+        assert_eq!(e.organ_a.drawbars, [1, 2, 3, 4, 5, 6, 7, 8, 0]);
+        assert_eq!(e.synth_a.cutoff_hz, 1234.0);
+        assert_eq!(e.layer_levels[4].base, 0.37);
+    }
+}
+
+#[test]
 fn test_engine_apply_decoded_program() {
     let mut engine = Stage4Engine::new(48_000.0);
     let mut prog = crate::cbin::ProgramDecoded::default();

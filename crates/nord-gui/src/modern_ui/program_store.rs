@@ -105,6 +105,17 @@ fn programs_dir(modern: &ModernUiState) -> Option<PathBuf> {
     })
 }
 
+/// Memory Protect blocks STORE in the standalone app (manual OS v1.6x p.57). VERIFIED: default On
+/// and the Store refusal = `bank0_CODE.bin@0xC0150540`, run in the ARM harness
+/// (`tools/arm_store.py`, `docs/research/arm-oled-render.md` s12.2). The plugin keeps its presets
+/// in the DAW project, so it is not gated there.
+pub fn blocked(state: &Stage4PanelState, audio: &AudioHandle) -> bool {
+    audio.control().is_some() && state.program_ui.menu.memory_protect()
+}
+
+/// What a blocked STORE tells the user.
+pub const PROTECTED: &str = "Store Disabled: Memory Protected (Settings, System)";
+
 /// Asks for the program being played, to be stored as the file of preset `preset_id`.
 /// `false` when this app cannot store to a file (the plugin).
 pub fn request(
@@ -238,5 +249,16 @@ mod tests {
         let state = Stage4PanelState::default();
         let library = BackupLibraryState::new();
         assert!(!request(&mut modern, &id, &state, &audio, &library));
+    }
+
+    #[test]
+    fn memory_protect_blocks_store_only_in_the_standalone_app() {
+        let mut state = Stage4PanelState::default();
+        let (plugin, _rx) = AudioHandle::new();
+        let (app, _rx2) = AudioHandle::standalone();
+        assert!(blocked(&state, &app), "on by default");
+        assert!(!blocked(&state, &plugin));
+        state.program_ui.menu.set_memory_protect(false);
+        assert!(!blocked(&state, &app));
     }
 }

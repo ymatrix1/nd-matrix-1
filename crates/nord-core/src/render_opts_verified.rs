@@ -38,7 +38,7 @@ const FX: [Verified; 3] = [
 ];
 
 /// The other switches, ASSUMED spellings as for [`FX`].
-const ENGINE: [Verified; 14] = [
+const ENGINE: [Verified; 15] = [
     Verified {
         opt_out: "--legacy-organ-octave-limit",
         field: |o| &mut o.organ_octave_limit,
@@ -46,6 +46,10 @@ const ENGINE: [Verified; 14] = [
     Verified {
         opt_out: "--legacy-piano-octave-limit",
         field: |o| &mut o.piano_octave_limit,
+    },
+    Verified {
+        opt_out: "--legacy-piano-keyup",
+        field: |o| &mut o.piano_key_up,
     },
     Verified {
         opt_out: "--legacy-piano-hold-decay",
@@ -102,6 +106,8 @@ const FIXED_OSC_CTRL_OPT_OUT: &str = "--legacy-fixed-osc-ctrl";
 
 /// ASSUMED: the opt-out spelling of the `Pipe2` wave; `--pipe2-wave off` does the same.
 pub(crate) const PIPE2_OPT_OUT: &str = "--legacy-pipe2-wave";
+/// ASSUMED: the opt-out spelling of the Pipe wheel steps; `--pipe-steps off` does the same.
+pub(crate) const PIPE_STEPS_OPT_OUT: &str = "--legacy-pipe-steps";
 
 impl FirmwareOptions {
     /// Applies the `--legacy-*` opt-outs; they win over presets and opt-in spellings. Public so
@@ -119,6 +125,9 @@ impl FirmwareOptions {
         }
         if has(PIPE2_OPT_OUT) {
             self.pipe2_wave = Some(false);
+        }
+        if has(PIPE_STEPS_OPT_OUT) {
+            self.pipe_steps = Some(false);
         }
     }
 }
@@ -170,7 +179,7 @@ mod tests {
             .collect()
     }
 
-    /// The state of the sixteen switches on an engine, in the order of [`values`].
+    /// The state of the eighteen switches on an engine, in the order of [`values`].
     fn engine_state(e: &Stage4Engine) -> Vec<bool> {
         let fx = |f: fn(&FirmwareFx) -> bool| e.fx_chains.iter().all(|c| f(&c.firmware_fx));
         let synth = |f: fn(&crate::synth::SynthLayer) -> bool| {
@@ -182,6 +191,7 @@ mod tests {
             fx(|f| f.mod1_clock),
             e.organ_octave_limit,
             e.piano_octave_limit,
+            e.piano_a.firmware_key_up && e.piano_b.firmware_key_up,
             e.piano_a.firmware_hold_decay && e.piano_b.firmware_hold_decay,
             e.piano_a.firmware_clav_release && e.piano_b.firmware_clav_release,
             e.piano_a.firmware_harpsichord_touch && e.piano_b.firmware_harpsichord_touch,
@@ -199,12 +209,12 @@ mod tests {
 
     #[test]
     fn a_new_engine_and_the_default_options_have_every_switch_on() {
-        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 17]);
+        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 18]);
         for o in [parse(&[]), parse(&["--firmware-all"])] {
-            assert_eq!(values(&o), [true; 17]);
+            assert_eq!(values(&o), [true; 18]);
             let mut e = Stage4Engine::new(48_000.0);
             o.apply_to(&mut e);
-            assert_eq!(engine_state(&e), [true; 17]);
+            assert_eq!(engine_state(&e), [true; 18]);
         }
         assert_eq!(parse(&[]).summary(), "defaults");
     }
@@ -214,7 +224,7 @@ mod tests {
         let flags: Vec<&str> = FX.iter().chain(&ENGINE).map(|v| v.opt_out).collect();
         for (i, flag) in flags.iter().enumerate() {
             let o = parse(&[flag]);
-            let want: Vec<bool> = (0..17).map(|k| k != i).collect();
+            let want: Vec<bool> = (0..18).map(|k| k != i).collect();
             assert_eq!(values(&o), want, "{flag}");
             assert!(o.summary().contains(&flag[2..]), "{}", o.summary());
             assert!(!values(&parse(&["--firmware-all", flag]))[i], "{flag}");
@@ -222,7 +232,7 @@ mod tests {
             o.apply_to(&mut e);
             assert_eq!(engine_state(&e), want, "{flag}");
             parse(&[]).apply_exact(&mut e);
-            assert_eq!(engine_state(&e), [true; 17], "{flag} reverts");
+            assert_eq!(engine_state(&e), [true; 18], "{flag} reverts");
             o.apply_exact(&mut e);
             assert_eq!(engine_state(&e), want, "{flag} exact");
         }
@@ -231,11 +241,11 @@ mod tests {
     #[test]
     fn legacy_all_turns_every_switch_off() {
         let o = parse(&["--legacy-all"]);
-        assert_eq!(values(&o), [false; 17]);
+        assert_eq!(values(&o), [false; 18]);
         assert_eq!(o.pipe2_wave, Some(false));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
-        assert_eq!(engine_state(&e), [false; 17]);
+        assert_eq!(engine_state(&e), [false; 18]);
     }
 
     #[test]
@@ -244,6 +254,36 @@ mod tests {
         assert!(!o.synth_fixed_osc_ctrl && !o.synth_fw_osc_ctrl);
         let o = parse(&["--legacy-synth-fw-osc-ctrl"]);
         assert!(o.synth_fixed_osc_ctrl && !o.synth_fw_osc_ctrl);
+    }
+
+    #[test]
+    fn the_pipe_steps_opt_out_is_off_and_wins() {
+        for args in [&["--legacy-pipe-steps"][..], &["--legacy-all"]] {
+            let o = parse(args);
+            assert_eq!(o.pipe_steps, Some(false), "{args:?}");
+            assert!(o.summary().contains("pipe-steps=off"), "{}", o.summary());
+        }
+    }
+
+    #[test]
+    fn a_readable_update_file_turns_the_pipe_steps_on_by_default() {
+        let Ok(path) = std::env::var("NS4_WAVE_TABLES") else {
+            nord_testskip::skip("needs the OS update file (NS4_WAVE_TABLES)");
+            return;
+        };
+        let parsed = |a: &[&str]| {
+            let a: Vec<String> = a.iter().map(|s| (*s).to_string()).collect();
+            FirmwareOptions::from_args_with_env(&a, Some(&path)).unwrap()
+        };
+        assert_eq!(parsed(&[]).pipe_steps, Some(true));
+        assert_eq!(parsed(&["--firmware-all"]).pipe_steps, Some(true));
+        assert_eq!(parsed(&["--legacy-pipe-steps"]).pipe_steps, Some(false));
+        assert_eq!(parsed(&["--pipe-steps", "off"]).pipe_steps, Some(false));
+        let preset = FirmwareOptions::firmware_all().with_organ_tables_of(Some(&path));
+        assert_eq!(preset.pipe_steps, Some(true));
+        let mut e = Stage4Engine::new(48_000.0);
+        parsed(&[]).apply_to(&mut e);
+        assert!(e.organ_a.pipe_steps_loaded() && e.organ_b.pipe_steps_loaded());
     }
 
     #[test]

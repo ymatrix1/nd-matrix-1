@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: high
 created_at: 2026-12-27T15:30:00Z
-updated_at: 2026-12-27T15:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -50,3 +50,7 @@ One cause trace per program, with the command and numbers that show it (score be
 
 ## Out of Scope
 Tuning a side to the other without a traced cause.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: open PR #1963. 13 of 29 explained; 16 need live LLE renders.

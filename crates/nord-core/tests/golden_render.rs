@@ -42,7 +42,8 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         // set (D1486). D1588: the compressor steps at the firmware call rate (engine and fx).
         // D1595 on top of these: the four synth switches.
         // D1764: the organ firmware words (peak and rms unchanged).
-        "b6fbaa15e1a57e9632122d85bf4664b7b7cac2d180e38e2ad4b69d6cbd1c11b3",
+        // D1775: the program reverb runs in f32 (peak 0.783316 to 0.783320, rms 0.159091 to 0.159092).
+        "b2a5a7789d35f86a5ed068c05697d3b9b786d1d56c68069492667f1a0efec56b",
     ),
     (
         "synth",
@@ -75,12 +76,14 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         "fx",
         800000,
         0.997823,
-        0.202510,
+        0.199418,
+        // D1993: the `FLAM` of this sweep runs the firmware stage (rms 0.202511 to 0.199418).
+        // D1775: the program reverb runs in f32 (rms 0.202510 to 0.202511).
         // D1592: the firmware delay feedback effects (rms 0.201054 to 0.202510, FLAM opt-in).
         // D1314, D1330 and D1314b (compressor Fast words, firmware reverb words, the compressor's
         // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release. The output
         // limiter (on by default) acts in this sweep, the only segment that goes over full scale.
-        "1d143191be21e0114492ea858d8e064823745f009e102b641fd35f787495674d",
+        "f56a59a95d7d0cc4437169a78f17d23b4884fe56092a0410d2be48365d30f58b",
     ),
 ];
 
@@ -89,13 +92,13 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
 /// filters (D1371). `GOLDEN` above is the render with the file.
 const FX_WITHOUT_FILE: (f64, f64, &str) = (
     0.999990,
-    0.210223,
-    "1d79c137242bf77c668f58f0315155c20a04411be952563671749be5bfb30877",
+    0.207677,
+    "6c3f29c8d4a4558405294f7aec0471cc472d15f5423dfe551a8753fb4ab1b536",
 );
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for the output limiter, then for D1595 (the four synth switches), D1769 and D1764.
-const WHOLE: &str = "dab75e16e0a475d4ad640218e5d8ad764a396ef0ef2758e1bf71fa968faa9796";
+/// release for the output limiter, then for D1595 (the four synth switches), D1769, D1764, D1775 and D1993.
+const WHOLE: &str = "4fc15593baf1524a37765b8feeb6af50f80e7ecffcb9cef7ba27249f4fcc24d7";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

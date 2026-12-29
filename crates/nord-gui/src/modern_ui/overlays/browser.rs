@@ -2,13 +2,16 @@
 //! Banks | Categories | Presets (with cyan ID badges, vector stars & engine dots) | Inspector.
 
 use super::inspector_layers;
+use super::memory_protect;
 use super::paint_backdrop;
 use crate::audio::{AudioCommand, AudioHandle, OrganEdit};
 use crate::library::BackupLibraryState;
+use crate::modern_ui::program_store;
 use crate::modern_ui::state::{BrowserScope, ModernUiState, PickTarget};
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{
-    self, dim_accent, ACCENT_FX, ACCENT_GOLD, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH,
-    ACCENT_WARN, TEXT_MUTED,
+    self, accent_fx, accent_gold, accent_organ, accent_piano, accent_synth, accent_warn,
+    dim_accent, text_muted,
 };
 use crate::modern_ui::widgets::{close_icon_button, star_button};
 use crate::modern_ui::zones::Section;
@@ -69,6 +72,16 @@ const ORGAN_MODELS: [(&str, &str, OrganModel, bool, &str); 6] = [
     ),
 ];
 
+/// A context menu entry that changes a stored preset: grey, with the reason on hover, while
+/// Memory Protect blocks it (a click still opens the dialog).
+fn guarded_item(ui: &mut Ui, label: &str, blocked: bool) -> egui::Response {
+    if !blocked {
+        return ui.button(label);
+    }
+    ui.button(egui::RichText::new(label).color(text_muted()))
+        .on_hover_text(program_store::PROTECTED)
+}
+
 /// Renders the 4-column In-Window Preset Browser matching the HTML mockup.
 pub fn render_preset_browser(
     ctx: &egui::Context,
@@ -118,7 +131,7 @@ pub fn render_preset_browser(
             egui::Frame::NONE
                 .fill(theme::bg_surface())
                 .stroke(Stroke::new(1.0_f32, theme::border_strong()))
-                .corner_radius(CornerRadius::same(10))
+                .corner_radius(crate::modern_ui::theme::corner(10))
                 .inner_margin(egui::Margin::same(0)),
         )
         .show(ctx, |ui| {
@@ -142,7 +155,7 @@ pub fn render_preset_browser(
                 egui::Frame::NONE
                     .fill(theme::bg_inset())
                     .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-                    .corner_radius(CornerRadius::same(6))
+                    .corner_radius(crate::modern_ui::theme::corner(6))
                     .inner_margin(egui::Margin::same(2))
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
@@ -159,10 +172,10 @@ pub fn render_preset_browser(
                                 } else {
                                     Color32::TRANSPARENT
                                 };
-                                let txt = if active { theme::text_primary() } else { TEXT_MUTED };
+                                let txt = if active { theme::text_primary() } else { text_muted() };
                                 if ui
                                     .add_sized(
-                                        [0.0, 20.0],
+                                        [0.0, tokens::TOOLBAR_HEIGHT - 6.0],
                                         egui::Button::new(
                                             egui::RichText::new(lbl)
                                                 .size(10.0)
@@ -171,7 +184,7 @@ pub fn render_preset_browser(
                                         )
                                         .fill(fill)
                                         .stroke(Stroke::NONE)
-                                        .corner_radius(CornerRadius::same(4)),
+                                        .corner_radius(crate::modern_ui::theme::corner(4)),
                                     )
                                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                                     .clicked()
@@ -189,7 +202,7 @@ pub fn render_preset_browser(
                 ui.add(
                     egui::TextEdit::singleline(&mut modern.browser_query)
                         .hint_text("Search presets, engines, or tags...")
-                        .margin(egui::Margin::symmetric(10, 6))
+                        .margin(egui::Margin::symmetric(10, 5))
                         .desired_width(search_w),
                 );
 
@@ -209,10 +222,10 @@ pub fn render_preset_browser(
                                 })
                                 .size(10.5),
                             )
-                            .min_size(Vec2::new(54.0, 24.0)),
+                            .min_size(Vec2::new(54.0, tokens::TOOLBAR_HEIGHT)),
                         )
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
-                        .on_hover_text("Merge another .ns4b bank or sample pack into the catalog")
+                        .on_hover_text(crate::file_picker::add_sounds_help())
                         .clicked()
                     {
                         modern.start_file_pick(PickTarget::MergeBank);
@@ -220,7 +233,7 @@ pub fn render_preset_browser(
                     if ui
                         .add(
                             egui::Button::new(egui::RichText::new("+ New").size(10.5))
-                                .min_size(Vec2::new(50.0, 24.0)),
+                                .min_size(Vec2::new(50.0, tokens::TOOLBAR_HEIGHT)),
                         )
                         .clicked()
                     {
@@ -228,12 +241,12 @@ pub fn render_preset_browser(
                         modern.open_save_modal_new("Init Program");
                     }
                     let fav_fill = if modern.browser_fav_only {
-                        dim_accent(ACCENT_GOLD, 36)
+                        dim_accent(accent_gold(), 36)
                     } else {
                         theme::bg_surface_2()
                     };
                     let fav_border = if modern.browser_fav_only {
-                        ACCENT_GOLD
+                        accent_gold()
                     } else {
                         theme::border_subtle()
                     };
@@ -243,14 +256,14 @@ pub fn render_preset_browser(
                                 egui::RichText::new("Favorites")
                                     .size(10.5)
                                     .color(if modern.browser_fav_only {
-                                        ACCENT_GOLD
+                                        accent_gold()
                                     } else {
                                         theme::text_secondary()
                                     }),
                             )
                             .fill(fav_fill)
                             .stroke(Stroke::new(1.0_f32, fav_border))
-                            .min_size(Vec2::new(72.0, 24.0)),
+                            .min_size(Vec2::new(72.0, tokens::TOOLBAR_HEIGHT)),
                         )
                         .clicked()
                     {
@@ -279,6 +292,7 @@ pub fn render_preset_browser(
             let mut select_key: Option<String> = None;
             let mut edit_user_id: Option<String> = None;
             let mut overwrite_user_id: Option<String> = None;
+            let protected = program_store::blocked(state, audio);
             let mut delete_user_id: Option<String> = None;
 
             let body_h = (win_h - 106.0).max(200.0);
@@ -361,7 +375,15 @@ pub fn render_preset_browser(
                     Vec2::new(col3_w, body_h),
                     egui::Layout::top_down(egui::Align::LEFT),
                     |ui| {
-                        col_heading(ui, "PRESETS", Some(items.len()));
+                        let list = (modern.browser_scope == BrowserScope::Piano)
+                            .then(|| {
+                                let layer = modern.kb.focus(Section::Piano);
+                                let current = state.piano_name(layer);
+                                super::piano_list::header(library, current, selected_cat.as_deref())
+                            })
+                            .flatten();
+                        let title = list.as_deref().unwrap_or("PRESETS");
+                        col_heading(ui, title, Some(items.len()));
                         egui::ScrollArea::vertical()
                             .id_salt("ndm1_browser_presets_scroll")
                             .auto_shrink([false, false])
@@ -386,7 +408,9 @@ pub fn render_preset_browser(
                                                 edit_user_id = Some(uid.clone());
                                                 ui.close_menu();
                                             }
-                                            if ui.button("Overwrite with Current").clicked() {
+                                            if guarded_item(ui, "Overwrite with Current", protected)
+                                                .clicked()
+                                            {
                                                 overwrite_user_id = Some(uid.clone());
                                                 ui.close_menu();
                                             }
@@ -395,7 +419,12 @@ pub fn render_preset_browser(
                                                 ctx.data(|d| d.get_temp(confirm_del_id).unwrap_or(None));
                                             let confirming = pending.as_deref() == Some(uid.as_str());
                                             let label = if confirming { "Confirm?" } else { "Delete Preset" };
-                                            if ui.button(label).clicked() {
+                                            if guarded_item(ui, label, protected).clicked() {
+                                                if protected {
+                                                    memory_protect::request(ctx);
+                                                    ui.close_menu();
+                                                    return;
+                                                }
                                                 let next = (!confirming).then(|| uid.clone());
                                                 ctx.data_mut(|d| d.insert_temp(confirm_del_id, next));
                                                 if confirming {
@@ -458,7 +487,7 @@ pub fn render_preset_browser(
                                         let empty_title = if library.archive.is_none()
                                             && modern.browser_scope != BrowserScope::Organ
                                         {
-                                            "No .ns4b Sound Bank Loaded"
+                                            "No Sound Library Loaded"
                                         } else {
                                             "No Matching Presets"
                                         };
@@ -472,7 +501,7 @@ pub fn render_preset_browser(
                                         let empty_sub = if library.archive.is_none()
                                             && modern.browser_scope != BrowserScope::Organ
                                         {
-                                            "Load a .ns4b backup in Quick Setup to browse Factory Programs & Samples,\nor click + New to save your own User Presets."
+                                            "Load a sound library in Quick Setup to browse Factory Programs & Samples,\nor click + New to save your own User Presets."
                                         } else {
                                             "Try clearing the search query, category filter, or Favorites filter."
                                         };
@@ -491,9 +520,9 @@ pub fn render_preset_browser(
                                                         egui::RichText::new("Open Quick Setup")
                                                             .size(11.0)
                                                             .strong()
-                                                            .color(Color32::from_rgb(9, 11, 16)),
+                                                            .color(crate::modern_ui::theme::ink()),
                                                     )
-                                                    .fill(ACCENT_PIANO)
+                                                    .fill(accent_piano())
                                                     .min_size(Vec2::new(130.0, 26.0)),
                                                 )
                                                 .clicked()
@@ -521,7 +550,7 @@ pub fn render_preset_browser(
                             egui::RichText::new(program_location(state, modern, library))
                             .size(9.5)
                             .monospace()
-                            .color(ACCENT_PIANO),
+                            .color(accent_piano()),
                         );
                         ui.label(
                             egui::RichText::new(&state.prog_title)
@@ -540,10 +569,10 @@ pub fn render_preset_browser(
                         ui.add_space(6.0);
                         for row in inspector_layers::rows(state, modern, audio) {
                             let color = match row.section {
-                                _ if !row.on => TEXT_MUTED,
-                                Section::Organ => ACCENT_ORGAN,
-                                Section::Piano => ACCENT_PIANO,
-                                Section::Synth => ACCENT_SYNTH,
+                                _ if !row.on => text_muted(),
+                                Section::Organ => accent_organ(),
+                                Section::Piano => accent_piano(),
+                                Section::Synth => accent_synth(),
                             };
                             inspector_kv(ui, &row.label(), row.sound.clone(), color);
                         }
@@ -556,7 +585,7 @@ pub fn render_preset_browser(
                                 ui.label(
                                     egui::RichText::new(&up.notes)
                                         .size(9.5)
-                                        .color(TEXT_MUTED),
+                                        .color(text_muted()),
                                 );
                             }
                         }
@@ -590,21 +619,37 @@ pub fn render_preset_browser(
                                     });
                                 }
                                 let del_label = if confirming { "Confirm?" } else { "Delete" };
-                                if ui
+                                if protected {
+                                    let button = egui::Button::new(
+                                        egui::RichText::new("Delete")
+                                            .size(10.5)
+                                            .color(text_muted()),
+                                    )
+                                    .fill(theme::bg_surface_2())
+                                    .stroke(Stroke::new(1.0_f32, theme::border_subtle()));
+                                    if ui
+                                        .add_sized([btn_w, 26.0], button)
+                                        .on_hover_text(program_store::PROTECTED)
+                                        .on_hover_cursor(egui::CursorIcon::NotAllowed)
+                                        .clicked()
+                                    {
+                                        memory_protect::request(ctx);
+                                    }
+                                } else if ui
                                     .add_sized(
                                         [btn_w, 26.0],
                                         egui::Button::new(
                                             egui::RichText::new(del_label)
                                                 .size(10.5)
-                                                .color(ACCENT_WARN),
+                                                .color(accent_warn()),
                                         )
                                         .fill(dim_accent(
-                                            ACCENT_WARN,
+                                            accent_warn(),
                                             if confirming { 46 } else { 20 },
                                         ))
                                         .stroke(Stroke::new(
                                             1.0_f32,
-                                            dim_accent(ACCENT_WARN, if confirming { 180 } else { 90 }),
+                                            dim_accent(accent_warn(), if confirming { 180 } else { 90 }),
                                         )),
                                     )
                                     .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -633,6 +678,10 @@ pub fn render_preset_browser(
             if let Some(id) = edit_user_id {
                 modern.open_save_modal_for_target(&id, &state.prog_title, state.prog_id == id);
                 keep_open = false;
+            }
+            if overwrite_user_id.is_some() && protected {
+                overwrite_user_id = None;
+                memory_protect::request(ctx);
             }
             if let Some(id) = overwrite_user_id {
                 if let Some(name) = modern.overwrite_user_preset_sound(
@@ -751,7 +800,7 @@ pub fn render_preset_browser(
                                     "Click to audition · Double-click to load & close · Esc to close",
                                 )
                                 .size(10.0)
-                                .color(TEXT_MUTED),
+                                .color(text_muted()),
                             );
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
@@ -763,11 +812,11 @@ pub fn render_preset_browser(
                                                 egui::RichText::new("Load & Close")
                                                     .size(11.0)
                                                     .strong()
-                                                    .color(Color32::from_rgb(9, 11, 16)),
+                                                    .color(crate::modern_ui::theme::ink()),
                                             )
-                                            .fill(ACCENT_PIANO)
+                                            .fill(accent_piano())
                                             .stroke(Stroke::NONE)
-                                            .corner_radius(CornerRadius::same(6)),
+                                            .corner_radius(crate::modern_ui::theme::corner(6)),
                                         )
                                         .on_hover_cursor(egui::CursorIcon::PointingHand)
                                         .clicked()
@@ -1564,7 +1613,7 @@ fn col_heading(ui: &mut Ui, title: &str, count: Option<usize>) {
             egui::RichText::new(title)
                 .size(9.0)
                 .strong()
-                .color(TEXT_MUTED),
+                .color(text_muted()),
         );
         if let Some(c) = count {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -1572,7 +1621,7 @@ fn col_heading(ui: &mut Ui, title: &str, count: Option<usize>) {
                     egui::RichText::new(format!("{c}"))
                         .size(9.0)
                         .monospace()
-                        .color(TEXT_MUTED),
+                        .color(text_muted()),
                 );
             });
         }
@@ -1624,20 +1673,20 @@ fn filter_row(ui: &mut Ui, label: &str, count: Option<usize>, active: bool) -> b
     crate::modern_ui::widgets::name_button(ui, &resp, label, Some(active));
     let p = ui.painter();
     let fill = if active {
-        dim_accent(ACCENT_PIANO, 38)
+        dim_accent(accent_piano(), 38)
     } else if resp.hovered() {
         theme::bg_surface_2()
     } else {
         Color32::TRANSPARENT
     };
     if fill != Color32::TRANSPARENT {
-        p.rect_filled(rect, CornerRadius::same(5), fill);
+        p.rect_filled(rect, crate::modern_ui::theme::corner(5), fill);
     }
     let count_reserve = if count.is_some() { 34.0 } else { 8.0 };
     let text_left = rect.left() + 8.0;
     let max_label_w = (rect.right() - count_reserve - text_left).max(16.0);
     let label_color = if active {
-        ACCENT_PIANO
+        accent_piano()
     } else {
         theme::text_secondary()
     };
@@ -1656,7 +1705,7 @@ fn filter_row(ui: &mut Ui, label: &str, count: Option<usize>, active: bool) -> b
             egui::Align2::RIGHT_CENTER,
             format!("{c}"),
             egui::FontId::monospace(9.5),
-            if active { ACCENT_PIANO } else { TEXT_MUTED },
+            if active { accent_piano() } else { text_muted() },
         );
     }
     let clicked = resp.clicked();
@@ -1688,32 +1737,36 @@ fn preset_row(
             crate::modern_ui::widgets::name_button(ui, &resp, title, Some(selected));
             let p = ui.painter();
             let fill = if selected {
-                dim_accent(ACCENT_PIANO, 34)
+                dim_accent(accent_piano(), 34)
             } else if resp.hovered() {
                 theme::bg_surface_2()
             } else {
                 Color32::TRANSPARENT
             };
             if fill != Color32::TRANSPARENT {
-                p.rect_filled(rect, CornerRadius::same(5), fill);
+                p.rect_filled(rect, crate::modern_ui::theme::corner(5), fill);
             }
             if selected {
                 p.rect_stroke(
                     rect,
-                    CornerRadius::same(5),
-                    Stroke::new(1.0_f32, dim_accent(ACCENT_PIANO, 120)),
+                    crate::modern_ui::theme::corner(5),
+                    Stroke::new(1.0_f32, dim_accent(accent_piano(), 120)),
                     egui::StrokeKind::Inside,
                 );
             }
             let b_rect =
                 egui::Rect::from_min_size(rect.min + Vec2::new(4.0, 4.0), Vec2::new(38.0, 16.0));
-            p.rect_filled(b_rect, CornerRadius::same(3), dim_accent(ACCENT_PIANO, 30));
+            p.rect_filled(
+                b_rect,
+                crate::modern_ui::theme::corner(3),
+                dim_accent(accent_piano(), 30),
+            );
             p.text(
                 b_rect.center(),
                 egui::Align2::CENTER_CENTER,
                 badge,
                 egui::FontId::monospace(9.5),
-                ACCENT_PIANO,
+                accent_piano(),
             );
             // Reserve right side for the 4 colored engine indicator dots so text never overlaps them.
             let dots_left = rect.right() - 40.0;
@@ -1729,7 +1782,7 @@ fn preset_row(
                 theme::text_primary(),
             );
             // 4 colored engine indicator dots on right (Amber / Sky / Violet / Emerald)
-            let cols = [ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH, ACCENT_FX];
+            let cols = [accent_organ(), accent_piano(), accent_synth(), accent_fx()];
             for (i, col) in cols.iter().enumerate() {
                 let cx = rect.right() - 34.0 + (i as f32) * 8.0;
                 p.circle_filled(egui::Pos2::new(cx, rect.center().y), 2.5, *col);
@@ -1750,7 +1803,7 @@ fn preset_row(
 
 fn inspector_kv(ui: &mut Ui, key: &str, val: String, val_color: Color32) {
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(key).size(10.0).color(TEXT_MUTED));
+        ui.label(egui::RichText::new(key).size(10.0).color(text_muted()));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.add(
                 egui::Label::new(
@@ -1769,6 +1822,29 @@ fn inspector_kv(ui: &mut Ui, key: &str, val: String, val_color: Color32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Manual p.24: the pick-up selections of the Clavinet are separate models (Clav A to D).
+    #[test]
+    fn each_clavinet_pickup_model_is_its_own_list_item() {
+        let mut library = BackupLibraryState::new();
+        library.pianos = ["A", "B", "C", "D"]
+            .map(|p| format!("Piano/Clavinet/Clavinet D6 {p}.npno"))
+            .to_vec();
+        library.piano_types = vec![PianoCategory::Clav; 4];
+        let items = collect_browser_items(
+            BrowserScope::Piano,
+            0,
+            Some("Clav"),
+            "",
+            false,
+            &Stage4PanelState::default(),
+            &ModernUiState::new(true),
+            &library,
+        );
+        let titles: std::collections::BTreeSet<&str> =
+            items.iter().map(BrowserItem::title).collect();
+        assert_eq!(titles.len(), 4, "{titles:?}");
+    }
 
     #[test]
     fn slot_search_matches_hardware_and_numeric_codes() {
@@ -2316,6 +2392,50 @@ mod tests {
         g.click("My Custom Pad", egui::PointerButton::Secondary);
         g.click("Delete Preset", egui::PointerButton::Primary);
         assert!(g.modern.find_user_preset("U:01").is_some());
+        g.click("Confirm?", egui::PointerButton::Primary);
+        assert!(g.modern.find_user_preset("U:01").is_none());
+    }
+
+    /// The browser of the standalone app, where Memory Protect (default On) gates the store.
+    fn protected_gui() -> Gui {
+        let mut g = gui();
+        let (audio, rx) = AudioHandle::standalone();
+        (g.audio, g._rx) = (audio, rx);
+        g.frame(vec![]);
+        g
+    }
+
+    #[test]
+    fn memory_protect_blocks_delete_from_the_context_menu() {
+        let mut g = protected_gui();
+        g.click("My Custom Pad", egui::PointerButton::Secondary);
+        g.click("Delete Preset", egui::PointerButton::Primary);
+        assert!(g.has(memory_protect::TITLE), "{:?}", g.texts);
+        assert!(!g.has("Confirm?"));
+        assert!(g.modern.find_user_preset("U:01").is_some());
+        memory_protect::dismiss(&g.ctx); // its X has no painted text to click
+        g.frame(vec![]);
+        g.state.program_ui.menu.set_memory_protect(false);
+        g.click("My Custom Pad", egui::PointerButton::Secondary);
+        g.click("Delete Preset", egui::PointerButton::Primary);
+        g.click("Confirm?", egui::PointerButton::Primary);
+        assert!(g.modern.find_user_preset("U:01").is_none());
+    }
+
+    #[test]
+    fn memory_protect_blocks_delete_from_the_inspector() {
+        let mut g = protected_gui();
+        g.click("My Custom Pad", egui::PointerButton::Primary);
+        g.modern.browser_open = true;
+        g.frame(vec![]);
+        g.click("Delete", egui::PointerButton::Primary);
+        assert!(g.has(memory_protect::TITLE), "{:?}", g.texts);
+        assert!(!g.has("Confirm?"));
+        assert!(g.modern.find_user_preset("U:01").is_some());
+        memory_protect::dismiss(&g.ctx); // its X has no painted text to click
+        g.frame(vec![]);
+        g.state.program_ui.menu.set_memory_protect(false);
+        g.click("Delete", egui::PointerButton::Primary);
         g.click("Confirm?", egui::PointerButton::Primary);
         assert!(g.modern.find_user_preset("U:01").is_none());
     }

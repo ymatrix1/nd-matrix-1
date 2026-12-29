@@ -7,7 +7,7 @@ use super::*;
 const TOP: u8 = 89;
 
 /// Synthetic tables: the octave below the struck key is partial 0, the octave above partial 1.
-fn tables() -> Arc<ResonanceTables> {
+pub(super) fn tables() -> Arc<ResonanceTables> {
     let mut intervals = [(1000, 0, 0); INTERVALS];
     intervals[0] = (-12, 0, 4 << 21);
     intervals[1] = (12, 1, 2 << 21);
@@ -30,7 +30,7 @@ fn tables() -> Arc<ResonanceTables> {
     })
 }
 
-fn layer(level_db: i8) -> PianoLayer {
+pub(super) fn layer(level_db: i8) -> PianoLayer {
     layer_of_class(level_db, 0)
 }
 
@@ -52,7 +52,7 @@ fn layer_of_class(level_db: i8, class: u8) -> PianoLayer {
 }
 
 /// `(sounding key, partial)` of the live resonance voices that are not releasing.
-fn voices(layer: &PianoLayer) -> Vec<(u8, Option<u8>)> {
+pub(super) fn voices(layer: &PianoLayer) -> Vec<(u8, Option<u8>)> {
     let mut out: Vec<_> = layer
         .voices
         .iter()
@@ -82,7 +82,7 @@ fn nothing_starts_with_the_switch_off_string_res_off_or_the_pedal_down() {
         match case {
             0 => p.firmware_resonance_voices = false,
             1 => p.string_resonance_enabled = false,
-            _ => p.set_damper_pedal(true, 127),
+            _ => p.set_damper_pedal(true, 127), // built at the lift, `lift.rs`
         }
         p.note_on(48, 90);
         p.note_on(60, 100);
@@ -130,9 +130,10 @@ fn gains_rise_to_the_firmware_values() {
             .unwrap()
     };
     let v = f32::from(timbre_gain::internal_velocity(100) >> 3) / 127.0;
-    assert!((gain(None) - 0.25 * v * v).abs() < 1e-6);
+    // The ARM gains over the 0.25 it gives a struck note's own voice.
+    assert!((gain(None) - v * v).abs() < 1e-6);
     // weight 1.0, key 48 is -3 dB, the file -6 dB, one key in the sum.
-    let want = 3.0 / 16.0 * 10.0f32.powf(-9.0 / 20.0);
+    let want = 3.0 / 4.0 * 10.0f32.powf(-9.0 / 20.0);
     assert!((gain(Some(0)) - want).abs() < 1e-5, "{}", gain(Some(0)));
 }
 
@@ -162,7 +163,7 @@ fn the_menu_level_and_the_soft_timbre_move_only_the_partial_voices() {
 }
 
 /// The risen gains of the held key's voice and of the partial voice.
-fn gains(p: &mut PianoLayer) -> (f32, f32) {
+pub(super) fn gains(p: &mut PianoLayer) -> (f32, f32) {
     for _ in 0..96 {
         p.render_frame();
     }
@@ -200,7 +201,7 @@ fn the_soft_pedal_lowers_the_velocity_of_the_voices_too() {
     let soft = super::super::soft_pedal::effective_velocity(100);
     assert!(soft < 100);
     let v = f32::from(timbre_gain::internal_velocity(soft) >> 3) / 127.0;
-    assert!((gains(&mut p).0 - 0.25 * v * v).abs() < 1e-6);
+    assert!((gains(&mut p).0 - v * v).abs() < 1e-6);
 }
 
 #[test]
@@ -271,4 +272,8 @@ fn velvet_grand_levels_equal_the_arm() {
         let got = q23(60, struck_position(t));
         assert!((got - want).abs() <= 1, "velocity {velocity}: {got}");
     }
+    // The partial voice of the runs at a pedal lift: stroke level and rate word.
+    let (_, level, rate_word) = model.resonance_stroke(72, 93, 93).unwrap();
+    assert!((i64::from(level) - 912_838).abs() <= 1, "{level}");
+    assert_eq!(rate_word, 0x7F_FF8B);
 }

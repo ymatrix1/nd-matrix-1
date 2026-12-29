@@ -19,6 +19,7 @@ use crate::audio::{AudioCommand, AudioHandle, FxEdit, FxFlag, FX_SLOTS};
 use crate::modern_ui::fx_focus::modern_fx_slot;
 use crate::panel::ui_state::fx::{FocusSection, Unit};
 use crate::panel::Stage4PanelState;
+use nord_core::fx::AmpCabinet;
 
 /// Tab index of `Glb`, `Grp P`, `Grp S`.
 pub const TAB_GLB: usize = 3;
@@ -57,6 +58,40 @@ pub fn set_racks(state: &mut Stage4PanelState, on: bool) -> Vec<FxEdit> {
             }
         })
         .collect()
+}
+
+/// LAYER FX OFF, Shift + the Organ FX FOCUS button (manual p.48): every unit of every layer goes
+/// off, as `Stage4Engine::all_fx_off` does (TO ROTARY too), GROUP and GLOBAL end, and the bay
+/// shows the Organ tab. Knob settings stay, so switching a unit on brings them back.
+pub fn layer_fx_off(state: &mut Stage4PanelState) -> Vec<FxEdit> {
+    let ui = &mut state.fx_ui;
+    ui.piano_group = None;
+    ui.synth_group = None;
+    ui.global_delay = None;
+    ui.global_comp = None;
+    ui.global_reverb = None;
+    let mut out = vec![FxEdit::Sharing(ui.sharing())];
+    for (slot, c) in ui.chains.iter_mut().enumerate() {
+        c.mod1_on = false;
+        c.mod2_on = false;
+        c.amp_on = false;
+        c.cabinet = AmpCabinet::Off;
+        c.comp_on = false;
+        c.delay_on = false;
+        c.reverb_on = false;
+        for unit in [
+            Unit::Mod1,
+            Unit::Mod2,
+            Unit::Amp,
+            Unit::Comp,
+            Unit::Delay,
+            Unit::Reverb,
+        ] {
+            out.extend(c.edits(unit, slot as u8));
+        }
+    }
+    state.fx_focus = 0;
+    out
 }
 
 /// Turns the mode of `tab` on or off. Returns the edits to send.

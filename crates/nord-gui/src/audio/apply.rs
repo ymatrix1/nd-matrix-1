@@ -24,6 +24,23 @@ pub fn apply_audio_command(cmd: AudioCommand, engine: &mut Stage4Engine, master_
         }
         AudioCommand::SetMasterVolume(v) => *master_vol = v.clamp(0.0, 1.0),
         AudioCommand::SetDrawbars(d) => engine.organ_a.drawbars = d,
+        AudioCommand::SetDrawbar { layer, bar, value } => {
+            let (bar, value) = (usize::from(bar), value.min(8));
+            if bar >= engine.organ_a.drawbars.len() {
+                return;
+            }
+            // The physical drawbars are one set for both layers, as `OrganEdit::LiveDrawbars`.
+            engine.organ_a.live_drawbars[bar] = value;
+            engine.organ_b.live_drawbars[bar] = value;
+            let organ = if layer == 0 {
+                &mut engine.organ_a
+            } else {
+                &mut engine.organ_b
+            };
+            if !organ.drawbar_live {
+                organ.drawbars[bar] = value;
+            }
+        }
         AudioCommand::SetOrganModel(m) => {
             engine.organ_a.model = m;
             engine.organ_b.model = m;
@@ -329,6 +346,30 @@ mod tests {
             &mut master,
         );
         assert_eq!(engine.scene.scene_1_mask & 0b10, 0);
+    }
+
+    #[test]
+    fn one_drawbar_moves_and_live_mode_keeps_the_preset() {
+        let mut engine = Stage4Engine::new(48_000.0);
+        let mut vol = 0.8;
+        let mut set = |engine: &mut Stage4Engine, value| {
+            let cmd = AudioCommand::SetDrawbar {
+                layer: 1,
+                bar: 3,
+                value,
+            };
+            apply_audio_command(cmd, engine, &mut vol);
+        };
+        set(&mut engine, 5);
+        assert_eq!(engine.organ_b.drawbars[3], 5);
+        engine.organ_b.drawbar_live = true;
+        set(&mut engine, 2);
+        // The physical drawbars are one set: both layers play the position.
+        assert_eq!(engine.organ_a.live_drawbars[3], 2);
+        assert_eq!(
+            (engine.organ_b.live_drawbars[3], engine.organ_b.drawbars[3]),
+            (2, 5)
+        );
     }
 
     #[test]

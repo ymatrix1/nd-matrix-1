@@ -204,3 +204,21 @@ fn the_legacy_rotor_period_updates_every_240_ticks() {
         );
     }
 }
+
+/// Manual p.53: a horn and a bass rotor, each with its own speed and inertia (and the amp's drive,
+/// `the_program_drive_saturates_the_firmware_leslie_and_boot_drive_does_not`).
+#[test]
+fn the_horn_and_the_bass_rotor_turn_on_their_own() {
+    use super::RotarySpeed;
+    let mut o = OrganLayer::new(FS);
+    o.rotary_speed = RotarySpeed::Fast;
+    for _ in 0..FS as usize {
+        o.process_rotary(0.0, 1.0 / FS);
+    }
+    assert!(
+        o.horn_rate_hz > 2.0 * o.drum_rate_hz,
+        "the rotor is heavier"
+    );
+    assert!(o.drum_rate_hz > 0.0);
+    assert!((o.horn_phase - o.drum_phase).abs() > 1e-3);
+}

@@ -163,6 +163,8 @@ pub fn chain(case: &Case, fw: bool) -> LayerFxChain {
         if case.port == "mod2" {
             // The Flanger / Vibe variation words, the default since D1314b.
             fx.firmware_fx.mod2_variation_words = true;
+            // and the CHOR variation on 40 bit registers, the default since D1913
+            fx.firmware_fx.chorus_ext40 = true;
         }
         if case.port == "mod1" || case.port == "mod2" {
             // The model is the oracle-verified stage with the verified laws (D314), the default

@@ -65,6 +65,9 @@ fn swell_function_volume_and_wheel_morph_and_ctrl_swell() {
     assert_eq!(e.morph_controllers.control_pedal, 0.0);
     e.pedals.control_gain = 2.0;
     cc_global(&mut e, cc::CONTROL_PEDAL, 40);
+    assert!((e.morph_controllers.control_pedal - 40.0 / 127.0 * 65.0 / 64.0).abs() < 1e-6);
+    e.pedals.legacy_gain = true;
+    cc_global(&mut e, cc::CONTROL_PEDAL, 40);
     assert!((e.morph_controllers.control_pedal - 80.0 / 127.0).abs() < 1e-6);
 }
 
@@ -508,4 +511,20 @@ fn a_program_with_sustped_off_releases_the_sostenuto_note() {
     prog.global.synth_sustain = [false; 3];
     e.apply_program(&prog);
     assert_eq!(e.pedals.held[idx], 0);
+}
+
+#[test]
+fn right_pedal_rotor_functions_drive_the_rotary_with_sustain() {
+    let run = |func| {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.organ_a.rotary_speed = RotarySpeed::Slow;
+        e.pedals.right_pedal = func;
+        [127, 0, 127, 0].map(|value| {
+            cc_global(&mut e, cc::SUSTAIN_PEDAL, value);
+            e.organ_a.rotary_speed == RotarySpeed::Fast
+        })
+    };
+    assert_eq!(run(RightPedal::Sustain), [false; 4]);
+    assert_eq!(run(RightPedal::SusRotorHold), [true, false, true, false]);
+    assert_eq!(run(RightPedal::SusRotorToggle), [true, true, false, false]);
 }

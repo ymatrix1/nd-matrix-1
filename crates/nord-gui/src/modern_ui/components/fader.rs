@@ -1,9 +1,10 @@
 //! Vertical layer level fader, `0.0..=1.0`.
 
 use super::name_slider;
+use super::solid::Solid;
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
-use egui::{Color32, CornerRadius, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use egui::{Color32, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use std::f32::consts::PI;
 
 /// Layer volume fader.
@@ -50,7 +51,7 @@ impl Fader {
         let p = ui.painter();
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_SLOT),
+            crate::modern_ui::theme::corner(tokens::R_SLOT),
             theme::bg_inset(),
             Stroke::new(1.0_f32, theme::border_subtle()),
             egui::StrokeKind::Inside,
@@ -120,23 +121,32 @@ impl Fader {
             Pos2::new(inner.center().x, cap_y),
             Vec2::new(inner.width() + 1.0, 6.0),
         );
-        p.rect_filled(
+        let solid = Solid::new(ui);
+        solid.painter.rect_filled(
             cap.translate(Vec2::new(0.0, 1.2)),
-            CornerRadius::same(tokens::R_CAP),
-            Color32::from_black_alpha(if theme::is_light_mode() { 45 } else { 110 }),
+            crate::modern_ui::theme::corner(tokens::R_CAP),
+            solid.tint(Color32::from_black_alpha(if theme::is_light_mode() {
+                45
+            } else {
+                110
+            })),
         );
         if theme::is_light_mode() {
-            p.rect(
+            solid.painter.rect(
                 cap,
-                CornerRadius::same(tokens::R_CAP),
-                Color32::WHITE,
-                Stroke::new(1.0_f32, theme::border_strong()),
+                crate::modern_ui::theme::corner(tokens::R_CAP),
+                solid.colour(Color32::WHITE),
+                Stroke::new(1.0_f32, solid.colour(theme::border_strong())),
                 egui::StrokeKind::Inside,
             );
         } else {
-            p.rect_filled(cap, CornerRadius::same(tokens::R_CAP), theme::TEXT_PRIMARY);
+            solid.painter.rect_filled(
+                cap,
+                crate::modern_ui::theme::corner(tokens::R_CAP),
+                solid.colour(theme::raw_text()),
+            );
         }
-        p.line_segment(grip_segment(cap), Stroke::new(1.0_f32, GRIP_COLOR));
+        paint_grip(&solid, cap);
         tag(ui, &resp, id);
         Shown {
             response: resp,
@@ -145,26 +155,104 @@ impl Fader {
     }
 }
 
-const GRIP_INSET: f32 = 3.0;
+/// The grip line's tint, in both themes: the caps are light, so it is a dark one.
+///
+/// ASSUMED: the strength is the owner's "more transparent" than their mock-up, by eye.
+const GRIP: Color32 = Color32::from_black_alpha(115);
+/// Space between the grip line and each side of the cap.
+const GRIP_INSET: f32 = 4.0;
 
-/// The grip is a dark tint in both themes: the cap is light in both (white in light mode,
-/// `TEXT_PRIMARY` in dark mode), so a white line vanished on a dark-mode cap.
-/// ASSUMED: alpha 140 chosen by eye on the cap; the test `grip_line_contrasts_with_both_caps`
-/// pins a composited contrast of at least 3:1 over each cap fill.
-const GRIP_COLOR: Color32 = Color32::from_black_alpha(140);
-
-fn grip_segment(cap: Rect) -> [Pos2; 2] {
-    let y = cap.center().y.floor() + 0.5;
-    [
-        Pos2::new(cap.left() + GRIP_INSET, y),
-        Pos2::new(cap.right() - GRIP_INSET, y),
-    ]
+/// One short line across the middle of `cap`, about a point thick, on whole pixels.
+fn paint_grip(solid: &Solid, cap: Rect) {
+    let p = &solid.painter;
+    let ppp = p.ctx().pixels_per_point();
+    let thick = ppp.round().max(1.0);
+    let top = (cap.center().y * ppp - thick / 2.0).round();
+    let line = Rect::from_min_max(
+        Pos2::new(cap.left() + GRIP_INSET, top / ppp),
+        Pos2::new(cap.right() - GRIP_INSET, (top + thick) / ppp),
+    );
+    p.rect_filled(line, 0.0, solid.tint(GRIP));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::modern_ui::components::support::drag;
+
+    /// The grip is one soft line across the middle of the cap, on whole pixels so it stays sharp.
+    #[test]
+    fn the_cap_has_one_soft_grip_line_in_its_middle() {
+        for ppp in [1.0, 1.25, 2.0] {
+            let ctx = egui::Context::default();
+            ctx.set_pixels_per_point(ppp);
+            let mut out = None;
+            for _ in 0..2 {
+                out = Some(ctx.run(Default::default(), |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        Fader {
+                            value: 0.37,
+                            accent: Color32::WHITE,
+                            height: 100.0,
+                            id: None,
+                        }
+                        .show(ui);
+                    });
+                }));
+            }
+            let rects: Vec<_> = out
+                .unwrap()
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Rect(r) => Some((r.rect, r.fill)),
+                    _ => None,
+                })
+                .collect();
+            let (grip, tint) = *rects.last().unwrap();
+            let cap = rects[rects.len() - 2].0;
+            assert_eq!(tint, GRIP, "{ppp}");
+            assert!(tint.a() < 160, "soft");
+            assert!((grip.center().x - cap.center().x).abs() < 0.05, "{ppp}");
+            assert!(
+                (grip.center().y - cap.center().y).abs() <= 0.5 / ppp + 0.01,
+                "{ppp}"
+            );
+            assert!(grip.left() - cap.left() >= 3.0, "inset");
+            for v in [grip.top() * ppp, grip.bottom() * ppp] {
+                assert!((v - v.round()).abs() < 0.01, "{ppp}: {v} between pixels");
+            }
+            assert!((grip.height() * ppp - ppp.round()).abs() < 0.01, "{ppp}");
+        }
+    }
+
+    /// An inactive section is drawn faded; its caps must not let the bar show through.
+    #[test]
+    fn the_cap_stays_opaque_in_a_faded_section() {
+        let ctx = egui::Context::default();
+        let out = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                ui.multiply_opacity(0.42);
+                Fader {
+                    value: 0.5,
+                    accent: Color32::WHITE,
+                    height: 90.0,
+                    id: None,
+                }
+                .show(ui);
+            });
+        });
+        let cap = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if (r.rect.height() - 6.0).abs() < 0.01 => Some(r.fill),
+                _ => None,
+            })
+            .next_back()
+            .expect("cap");
+        assert_eq!(cap.a(), 255);
+    }
 
     #[test]
     fn dragging_to_the_bottom_closes_the_fader() {
@@ -179,102 +267,5 @@ mod tests {
             edit = fader.show(ui).event.or(edit);
         });
         assert_eq!(edit, Some(0.0));
-    }
-
-    /// Colour of `top` (with its alpha) laid over an opaque `under`, per channel in 0..255.
-    fn composite(top: Color32, under: Color32) -> [f32; 3] {
-        let a = f32::from(top.a()) / 255.0;
-        let mix = |t: u8, u: u8| f32::from(t) * a + f32::from(u) * (1.0 - a);
-        [
-            mix(top.r(), under.r()),
-            mix(top.g(), under.g()),
-            mix(top.b(), under.b()),
-        ]
-    }
-
-    /// WCAG relative luminance of an sRGB colour given in 0..255.
-    fn luminance(rgb: [f32; 3]) -> f32 {
-        let lin = |c: f32| {
-            let c = c / 255.0;
-            if c <= 0.03928 {
-                c / 12.92
-            } else {
-                ((c + 0.055) / 1.055).powf(2.4)
-            }
-        };
-        0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2])
-    }
-
-    #[test]
-    fn grip_line_contrasts_with_both_caps() {
-        // The caps the fader draws: white in light mode, TEXT_PRIMARY in dark mode.
-        for cap in [Color32::WHITE, theme::TEXT_PRIMARY] {
-            let line = luminance(composite(GRIP_COLOR, cap));
-            let fill = luminance([f32::from(cap.r()), f32::from(cap.g()), f32::from(cap.b())]);
-            let (hi, lo) = if fill > line {
-                (fill, line)
-            } else {
-                (line, fill)
-            };
-            let ratio = (hi + 0.05) / (lo + 0.05);
-            assert!(ratio >= 3.0, "grip on cap {cap:?} is only {ratio:.2}:1");
-        }
-    }
-
-    #[test]
-    fn grip_segment_is_centered_inset_and_pixel_aligned() {
-        let cap = Rect::from_center_size(Pos2::new(18.0, 53.0), Vec2::new(17.0, 6.0));
-        let [a, b] = grip_segment(cap);
-        assert_eq!(a.y, 53.5);
-        assert_eq!(b.y, 53.5);
-        assert_eq!(a.x, cap.left() + GRIP_INSET);
-        assert_eq!(b.x, cap.right() - GRIP_INSET);
-
-        let cap_half = Rect::from_center_size(Pos2::new(18.0, 12.5), Vec2::new(17.0, 6.0));
-        let [a, b] = grip_segment(cap_half);
-        assert_eq!(a.y, 12.5);
-        assert_eq!(b.y, 12.5);
-    }
-
-    #[test]
-    fn cap_draws_centered_inset_pixel_aligned_grip_line() {
-        let ctx = egui::Context::default();
-        let out = ctx.run(Default::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                Fader {
-                    value: 0.5,
-                    accent: Color32::WHITE,
-                    height: 90.0,
-                    id: None,
-                }
-                .show(ui);
-            });
-        });
-        let cap = out
-            .shapes
-            .iter()
-            .filter_map(|s| match &s.shape {
-                egui::Shape::Rect(r) if (r.rect.height() - 6.0).abs() < 0.01 => Some(r.rect),
-                _ => None,
-            })
-            .next_back()
-            .expect("cap rect");
-        let lines: Vec<([Pos2; 2], Stroke)> = out
-            .shapes
-            .iter()
-            .filter_map(|s| match &s.shape {
-                egui::Shape::LineSegment { points, stroke } => Some((*points, *stroke)),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(lines.len(), 1);
-        let ([a, b], stroke) = lines[0];
-        assert_eq!(a.y, b.y);
-        assert_eq!(a.y.fract(), 0.5);
-        assert!((a.y - cap.center().y).abs() <= 0.5);
-        assert!(a.x > cap.left() && b.x < cap.right());
-        assert!((a.x - cap.left() - (cap.right() - b.x)).abs() < 1e-4);
-        assert_eq!(stroke.width, 1.0);
-        assert_eq!(stroke.color, GRIP_COLOR);
     }
 }

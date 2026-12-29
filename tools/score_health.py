@@ -26,6 +26,10 @@ CHUNK = 8
 CLIP_ALARM_DB = 0.5
 
 
+#: Windows has no `signal.SIGKILL`; 9 is its POSIX number.
+SIGKILL = getattr(signal, "SIGKILL", 9)
+
+
 def sweep_commands(
     exe: Path, backup: Path, shard: tuple[int, int], programs: int, frames: int
 ) -> list[list[str]]:
@@ -52,7 +56,7 @@ def run_sweep(
     with ThreadPoolExecutor(jobs) as pool:
         done = list(pool.map(one, commands))
     for i, proc in enumerate(done):
-        if proc.returncode == -signal.SIGKILL and jobs > 1:  # out of memory: alone this time
+        if proc.returncode == -SIGKILL and jobs > 1:  # out of memory: alone this time
             print(f"sweep chunk {i} was killed, running it alone", file=sys.stderr, flush=True)
             done[i] = one(commands[i])
         done[i].check_returncode()

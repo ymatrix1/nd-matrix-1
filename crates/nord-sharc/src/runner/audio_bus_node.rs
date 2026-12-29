@@ -11,6 +11,7 @@ use super::audio_bus::{BusNode, Frame};
 use super::audio_bus_voice::VoiceTap;
 use super::fx_run::{FxCore, OutLoc};
 use super::msg::Msg;
+use super::output_aa::{self, HalfBand, OUTPUT_AA_ENV};
 use super::pass_sched::PassJob;
 use super::periph_run::OUT_POINTERS;
 use crate::core::Core;
@@ -117,6 +118,8 @@ pub fn write_frames(core: &mut Core, base: u32, frames: &[Frame]) {
 ///
 /// ASSUMED: every second sample, unfiltered, as the voice buses are reduced today (D1317). The
 /// hardware sends the DAC all 4; no 2:1 filter is identified. Confirm with a capture above 16 kHz.
+/// This folds everything above `F / 2` into the audio band
+/// (`docs/research/lle-output-alias.md`); `NS4_LLE_OUTPUT_AA=1` filters first (`output_aa`).
 pub fn halve_output(out: &mut Vec<Frame>) {
     let kept = out.len().div_ceil(2);
     for k in 1..kept {
@@ -181,6 +184,8 @@ pub struct CoreNode {
     detached: bool,
     /// The firmware pass rate (`BusNode::set_fx_fw_rate`), off by default.
     fw_rate: bool,
+    /// The opt-in filter of the 2:1 output step (`output_aa`), set with the firmware rate.
+    output_aa: Option<Box<HalfBand>>,
 }
 
 impl CoreNode {
@@ -196,8 +201,27 @@ impl CoreNode {
             voice: None,
             detached: false,
             fw_rate: false,
+            output_aa: None,
         }
     }
+
+    /// Turns the filter of the 2:1 output step on or off, with a cleared history.
+    pub fn set_output_aa(&mut self, on: bool) {
+        self.output_aa = on.then(Box::default);
+    }
+
+    /// The 2:1 step of the FX output at the firmware pass rate.
+    fn reduce_output(&mut self, out: &mut Vec<Frame>) {
+        match self.output_aa.as_mut() {
+            Some(filter) => filter.halve(out),
+            None => halve_output(out),
+        }
+    }
+}
+
+fn env_output_aa() -> bool {
+    static AA: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *AA.get_or_init(|| output_aa::requested(std::env::var(OUTPUT_AA_ENV).ok().as_deref()))
 }
 
 impl BusNode for CoreNode {
@@ -243,6 +267,7 @@ impl BusNode for CoreNode {
     fn set_fx_fw_rate(&mut self, on: bool) -> bool {
         let fx = self.job.fx.is_some();
         self.fw_rate = on && fx;
+        self.set_output_aa(self.fw_rate && env_output_aa());
         fx
     }
 
@@ -328,7 +353,7 @@ impl BusNode for CoreNode {
             }
         }
         if self.fw_rate {
-            halve_output(out);
+            self.reduce_output(out);
         }
         Ok(())
     }
@@ -533,6 +558,29 @@ mod tests {
         let mut none = Vec::new();
         halve_output(&mut none);
         assert!(none.is_empty());
+    }
+
+    #[test]
+    fn the_output_filter_replaces_the_plain_step_only_when_set() {
+        let mut j = job("fx", 0xB_00E2);
+        j.fx = Some(FxDrive::new(FX2));
+        let mut n = CoreNode::new(j, None, tone_like_tap(), 2);
+        let step = [[1.0, 1.0]; 4];
+        let mut out = step.to_vec();
+        n.reduce_output(&mut out);
+        assert_eq!(out, [[1.0, 1.0]; 2]);
+        n.set_output_aa(true);
+        let mut out = step.to_vec();
+        n.reduce_output(&mut out);
+        assert_eq!(out.len(), 2);
+        assert!(
+            out[0][0].abs() < 1e-3,
+            "the filter delays the step: {out:?}"
+        );
+        n.set_output_aa(false);
+        let mut out = step.to_vec();
+        n.reduce_output(&mut out);
+        assert_eq!(out, [[1.0, 1.0]; 2]);
     }
 
     #[test]

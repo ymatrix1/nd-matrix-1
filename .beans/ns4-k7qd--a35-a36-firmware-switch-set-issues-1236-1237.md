@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-26T09:00:00Z
-updated_at: 2026-12-26T19:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -27,3 +27,7 @@ The four switches of PR 1595.
 2026-12-26: `fw-lfo-gen` is the default ([D1678a](../docs/decisions/D1678a-firmware-lfo-generator-by-default.md)), after a 384 program sweep and an LLE comparison of the 98 programs it changes ([fw-lfo-gen-default](../docs/research/fw-lfo-gen-default.md)).
 `stage-unison` compared over the factory bank and proposed as default with an OS update file ([stage-unison-default](../docs/research/stage-unison-default.md)). Left: the owner's decision on `fw-cutoff` and `oracle-rows`.
 2026-12-27: `oracle-rows` sweep done ([synth-p-oracle-rows-sweep](../docs/research/synth-p-oracle-rows-sweep.md); `program_sweep` takes `--synth-p` now). The first criterion stays open until the `stage-unison` sweep is confirmed against it.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. fw-cutoff and oracle-rows, with hardware clips.

@@ -4,7 +4,7 @@ title: Plugin editor scale and size on Windows HiDPI (issue 994)
 status: in-progress
 type: bug
 created_at: 2026-12-22T00:00:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -36,3 +36,7 @@ Linux scale detection, host-driven resizing.
 `vendor/nih_plug_egui` (`dpi.rs`, `editor.rs`, `lib.rs`), D502, `docs/specs/daw-plugin.md`. Follow-ups: `editor/stretch_notice.rs` in `nord-plugin`, `copy_present.rs` in `vendor/egui-baseview`, `target_slot.rs` and the restored-size resize (review of PR 1577, not checked in Live), `present_plan.rs` and the view probe (second review of PR 1602, checked under Wine only).
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Check on Windows in Ableton Live (auto-scale on and off) and Sandyne.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Windows check in Ableton Live and Sandyne (issue 994).

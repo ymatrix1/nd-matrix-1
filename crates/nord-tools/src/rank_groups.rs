@@ -41,6 +41,7 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         o.fx.delay_fb_vibe = d.fx.delay_fb_vibe;
         o.fx.delay_fb_space = d.fx.delay_fb_space;
         o.fx.delay_fb_ens = d.fx.delay_fb_ens;
+        o.fx.delay_fb_flam = d.fx.delay_fb_flam;
     }),
     ("fx_compressor", |o, d| {
         o.fx.compressor = d.fx.compressor;
@@ -56,6 +57,7 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         o.fx.reverb = d.fx.reverb;
         o.fx.spring_color = d.fx.spring_color;
         o.fx.reverb_ring_words = d.fx.reverb_ring_words;
+        o.fx.reverb_f32 = d.fx.reverb_f32;
         o.fx.reverb_call_rate = d.fx.reverb_call_rate;
     }),
     ("fx_eq", |o, d| {
@@ -256,6 +258,7 @@ mod tests {
         o.fx.mod2_variation_words = true; // D1314b: outside the Mod 2 group, a no-op since D163
         o.fx.mod2_fw_rate = true; // flip batch 2: as above
         o.fx.mod2_unit_words = true;
+        o.fx.chorus_ext40 = true; // D1913: outside the Mod 2 group, as above
         o
     }
 
@@ -340,6 +343,7 @@ mod tests {
                 f.fx.mod2_variation_words = false;
                 f.fx.mod2_fw_rate = false;
                 f.fx.mod2_unit_words = false;
+                f.fx.chorus_ext40 = false;
                 f
             },
             "the refinements are subgroups, not part of the group flip"
@@ -365,9 +369,11 @@ mod tests {
                 mod2_variation_words: false, // D1314b, outside the Mod 2 group
                 mod2_fw_rate: false, // flip batch 2, outside the Mod 2 group
                 mod2_unit_words: false,
-                spring_color: false, // part of `fx_reverb`, the group left out
+                chorus_ext40: false,      // outside the Mod 2 group
+                spring_color: false,      // part of `fx_reverb`, the group left out
                 reverb_ring_words: false, // part of `fx_reverb` too
-                reverb_call_rate: false, // part of `fx_reverb` too
+                reverb_f32: false,        // and this one
+                reverb_call_rate: false,  // part of `fx_reverb` too
                 ..FirmwareFx::PARITY
             }
         );

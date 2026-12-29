@@ -179,6 +179,9 @@ impl Stage4Engine {
             params.apply(chain);
         }
         self.layer_levels = s.layer_levels;
+        for i in 0..3 {
+            self.extern_rebase_volume(i);
+        }
         self.synth_cutoff_morph = s.synth_cutoff_morph;
         self.synth_morph = s.synth_morph;
         for set in &mut self.synth_morph {

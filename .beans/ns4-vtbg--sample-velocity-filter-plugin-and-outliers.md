@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-27T19:00:00Z
-updated_at: 2026-12-27T19:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -22,3 +22,7 @@ Sample programs respond to touch like the instrument, in every build.
 Hardware comparison.
 
 ## Summary of Changes
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Velocity filter from a saved settings path; outlier programs.

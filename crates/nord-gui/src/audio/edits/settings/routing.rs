@@ -11,6 +11,7 @@ use nord_core::engine::{
     foot_switch_b_func, AuxVelocityCurve, MidiMode, RoutingMode, Stage4Engine, TransposeAt,
     TriggerPoint,
 };
+use nord_panel::menus::Value;
 
 /// Output source index (Organ, Rotary, Piano A, Piano B, Synth A, Synth B, Synth C) and whether
 /// the item is the Global output (`false`: the Per Program bus) of the `output.3`..`output.5`
@@ -66,6 +67,13 @@ pub(super) fn apply(e: &SettingsEdit, engine: &mut Stage4Engine) -> bool {
                 TransposeAt::Out
             } else {
                 TransposeAt::In
+            }
+        }
+        // Not a hardware menu item: the emulator's trim of outputs 1-2 (`overlays/output_trim.rs`).
+        "emu.output_trim" => {
+            if let Value::Float(db) = e.value {
+                engine.output_routing.trim_db[0] = db;
+                engine.output_routing.trim_db[1] = db;
             }
         }
         "output.1.routing_mode" => {
@@ -129,6 +137,15 @@ mod tests {
 
     fn run(id: &'static str, value: Value, e: &mut Stage4Engine) {
         assert!(SettingsEdit { id, value }.apply(e), "{id} not handled");
+    }
+
+    #[test]
+    fn the_emulator_output_trim_moves_outputs_1_and_2_only() {
+        let mut e = Stage4Engine::new(48_000.0);
+        run("emu.output_trim", Value::Float(6.0), &mut e);
+        assert_eq!(e.output_routing.trim_db, [6.0, 6.0, 0.0, 0.0]);
+        run("emu.output_trim", Value::Float(0.0), &mut e);
+        assert_eq!(e.output_routing.trim_gains(), [1.0; 4]);
     }
 
     fn labels(id: &str) -> &'static [&'static str] {

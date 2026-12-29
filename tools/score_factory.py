@@ -32,6 +32,10 @@ def entries_of(ns4: Path, backup: Path) -> list[str]:
     return sorted(line.rsplit(" (", 1)[0] for line in out.splitlines() if line.endswith(")"))
 
 
+#: Windows has no `signal.SIGKILL`; 9 is its POSIX number.
+SIGKILL = getattr(signal, "SIGKILL", 9)
+
+
 def core_stamp(exe: Path, backup: Path, entries: list[str], flags: list[str]) -> str:
     st = backup.stat()
     tables = os.environ.get("NS4_WAVE_TABLES", "")
@@ -68,7 +72,7 @@ def render_core(
     for n in [jobs, 1] if jobs > 1 else [1]:
         cmd = fc.native_command(exe, backup, work, n, only)
         rc = subprocess.run([*cmd, *flags], check=False, stdout=sys.stderr).returncode
-        if rc != -signal.SIGKILL:  # killed for memory: once more with one job
+        if rc != -SIGKILL:  # killed for memory: once more with one job
             break
         print(f"core render with {n} jobs was killed", file=sys.stderr, flush=True)
     if rc != 0:

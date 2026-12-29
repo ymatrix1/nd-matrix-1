@@ -914,9 +914,15 @@ syntht_filter_env_release_3|cont|0.503924
 syntht_filter_env_velocity_1|1|0.000000
 syntht_filter_env_velocity_2|1|0.000000
 syntht_filter_env_velocity_3|1|0.000000
+syntht_filter_lp_hp_1|2|0.000000
+syntht_filter_lp_hp_2|2|0.000000
+syntht_filter_lp_hp_3|2|0.000000
 syntht_filter_model_1|4|0.500000
 syntht_filter_model_2|4|0.500000
 syntht_filter_model_3|4|0.500000
+syntht_filter_on_1|2|0.000000
+syntht_filter_on_2|2|0.000000
+syntht_filter_on_3|2|0.000000
 syntht_octave_1|6|0.500000
 syntht_octave_2|6|0.500000
 syntht_octave_3|6|0.500000

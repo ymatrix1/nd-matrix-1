@@ -1,14 +1,20 @@
 //! Auto-opening First-Run Quick Setup Wizard overlay (Firmware, Sound Bank, Audio/MIDI).
 
-use super::{apply_firmware_path, apply_primary_bank_path, paint_backdrop};
+use super::{apply_firmware_path, apply_primary_bank_path, firmware_hint, paint_backdrop};
 use crate::audio::{audio_devices, AudioHandle};
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{ModernUiState, PickTarget};
-use crate::modern_ui::theme::{self, dim_accent, ACCENT_FX, ACCENT_PIANO, TEXT_MUTED};
+use crate::modern_ui::theme::tokens;
+use crate::modern_ui::theme::{self, accent_fx, accent_piano, dim_accent, text_muted};
 use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, m1_badge};
 use crate::os_update_panel::OsUpdatePanel;
-use egui::{CornerRadius, Stroke, Ui, Vec2};
+use egui::{Stroke, Ui, Vec2};
 use std::path::Path;
+
+/// Width of the wizard's path fields.
+const PATH_FIELD_W: f32 = 226.0;
+/// Hint of the library field. It has to fit the field: a test measures it.
+const LIBRARY_HINT: &str = "Paste or drop a sound library...";
 
 pub fn render_setup_wizard(
     ctx: &egui::Context,
@@ -47,7 +53,7 @@ pub fn render_setup_wizard(
                             "One-time setup · Saved automatically for future launches",
                         )
                         .size(9.5)
-                        .color(TEXT_MUTED),
+                        .color(text_muted()),
                     );
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -60,19 +66,19 @@ pub fn render_setup_wizard(
 
             // Unified Drag & Drop hint
             egui::Frame::NONE
-                .fill(dim_accent(ACCENT_PIANO, 16))
-                .stroke(Stroke::new(1.0_f32, dim_accent(ACCENT_PIANO, 110)))
-                .corner_radius(CornerRadius::same(7))
+                .fill(dim_accent(accent_piano(), 16))
+                .stroke(Stroke::new(1.0_f32, dim_accent(accent_piano(), 110)))
+                .corner_radius(crate::modern_ui::theme::corner(7))
                 .inner_margin(egui::Margin::symmetric(10, 8))
                 .show(ui, |ui| {
                     ui.vertical_centered(|ui| {
                         ui.label(
                             egui::RichText::new(
-                                "Drop your Firmware updater (.exe/.dmg/.bin) or .ns4b Bank anywhere on this window",
+                                "Drop your Firmware updater (.exe/.dmg/.bin) or a sound library anywhere on this window",
                             )
                             .size(10.5)
                             .strong()
-                            .color(ACCENT_PIANO),
+                            .color(accent_piano()),
                         );
                         ui.label(
                             egui::RichText::new(
@@ -109,9 +115,11 @@ pub fn render_setup_wizard(
                     ui.spacing_mut().item_spacing.x = 6.0;
                     let fw_edit = ui.add(
                         egui::TextEdit::singleline(&mut modern.firmware_path_input)
-                            .hint_text("Paste path or drop OS updater file...")
-                            .margin(egui::Margin::symmetric(10, 6))
-                            .desired_width(226.0),
+                            .hint_text(firmware_hint(os_update))
+                            .margin(egui::Margin::symmetric(10, 4))
+                            .min_size(Vec2::new(0.0, tokens::BUTTON_HEIGHT))
+                            .vertical_align(egui::Align::Center)
+                            .desired_width(PATH_FIELD_W),
                     );
                     let mut load_fw =
                         fw_edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -137,7 +145,7 @@ pub fn render_setup_wizard(
                         } else {
                             "Select File..."
                         };
-                        if gradient_primary_button(ui, lbl, 102.0, 26.0).clicked() {
+                        if gradient_primary_button(ui, lbl, 102.0, tokens::BUTTON_HEIGHT).clicked() {
                             modern.start_file_pick(PickTarget::Firmware);
                         }
                     });
@@ -151,7 +159,7 @@ pub fn render_setup_wizard(
                 });
                 if let Some(msg) = os_update.message() {
                     let color = if fw_ok {
-                        ACCENT_FX
+                        accent_fx()
                     } else {
                         theme::text_secondary()
                     };
@@ -163,9 +171,9 @@ pub fn render_setup_wizard(
             step_card(ui, "2", bank_ok, |ui| {
                 ui.label(
                     egui::RichText::new(if bank_ok {
-                        "2. Sound Bank (.ns4b)  [Loaded]"
+                        "2. Sound Library  [Loaded]"
                     } else {
-                        "2. Load Sound Bank (.ns4b)  [Recommended]"
+                        "2. Load Sound Library  [Recommended]"
                     })
                     .size(11.0)
                     .strong(),
@@ -181,9 +189,11 @@ pub fn render_setup_wizard(
                     ui.spacing_mut().item_spacing.x = 6.0;
                     let bank_edit = ui.add(
                         egui::TextEdit::singleline(&mut modern.bank_path_input)
-                            .hint_text("Paste path or drop .ns4b Sound Bank...")
-                            .margin(egui::Margin::symmetric(10, 6))
-                            .desired_width(226.0),
+                            .hint_text(LIBRARY_HINT)
+                            .margin(egui::Margin::symmetric(10, 4))
+                            .min_size(Vec2::new(0.0, tokens::BUTTON_HEIGHT))
+                            .vertical_align(egui::Align::Center)
+                            .desired_width(PATH_FIELD_W),
                     );
                     let mut load_bank =
                         bank_edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -210,17 +220,18 @@ pub fn render_setup_wizard(
                                 egui::RichText::new(if pick_busy {
                                     "Opening..."
                                 } else {
-                                    "Select .ns4b..."
+                                    "Select Sounds..."
                                 })
                                 .size(10.5)
                                 .color(theme::text_primary()),
                             )
-                            .min_size(Vec2::new(102.0, 26.0))
+                            .min_size(Vec2::new(102.0, tokens::BUTTON_HEIGHT))
                             .fill(theme::bg_surface_2())
                             .stroke(Stroke::new(1.0_f32, theme::border_strong()))
-                            .corner_radius(CornerRadius::same(5)),
+                            .corner_radius(crate::modern_ui::theme::corner(5)),
                         )
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(crate::file_picker::select_sounds_help())
                         .clicked()
                     {
                         modern.start_file_pick(PickTarget::PrimaryBank);
@@ -264,9 +275,10 @@ pub fn render_setup_wizard(
                         egui::Button::new(
                             egui::RichText::new("Skip for now")
                                 .size(10.5)
-                                .color(TEXT_MUTED),
+                                .color(text_muted()),
                         )
-                        .frame(false),
+                        .frame(false)
+                        .min_size(Vec2::new(0.0, tokens::BUTTON_HEIGHT)),
                     )
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .clicked()
@@ -275,7 +287,7 @@ pub fn render_setup_wizard(
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.add_enabled_ui(fw_ok, |ui| {
-                        if gradient_primary_button(ui, "Start Playing", 120.0, 28.0).clicked() {
+                        if gradient_primary_button(ui, "Start Playing", 120.0, tokens::BUTTON_HEIGHT).clicked() {
                             open = false;
                         }
                     });
@@ -287,7 +299,7 @@ pub fn render_setup_wizard(
 
 fn secondary_setup_btn(ui: &mut Ui, label: &str, width: f32) -> egui::Response {
     ui.add_sized(
-        [width, 26.0],
+        [width, tokens::BUTTON_HEIGHT],
         egui::Button::new(
             egui::RichText::new(label)
                 .size(10.5)
@@ -295,7 +307,7 @@ fn secondary_setup_btn(ui: &mut Ui, label: &str, width: f32) -> egui::Response {
         )
         .fill(theme::bg_surface_2())
         .stroke(Stroke::new(1.0_f32, theme::border_strong()))
-        .corner_radius(CornerRadius::same(5)),
+        .corner_radius(crate::modern_ui::theme::corner(5)),
     )
     .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
@@ -322,14 +334,14 @@ fn audio_ok(devices: Option<&audio_devices::AudioDevices>) -> bool {
 
 fn step_card(ui: &mut Ui, num: &str, done: bool, body: impl FnOnce(&mut Ui)) {
     let border = if done {
-        dim_accent(ACCENT_FX, 140)
+        dim_accent(accent_fx(), 140)
     } else {
         theme::border_subtle()
     };
     egui::Frame::NONE
         .fill(theme::bg_inset())
         .stroke(Stroke::new(1.0_f32, border))
-        .corner_radius(CornerRadius::same(8))
+        .corner_radius(crate::modern_ui::theme::corner(8))
         .inner_margin(egui::Margin::symmetric(10, 9))
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
@@ -337,7 +349,7 @@ fn step_card(ui: &mut Ui, num: &str, done: bool, body: impl FnOnce(&mut Ui)) {
                 let (rect, _) = ui.allocate_exact_size(Vec2::splat(24.0), egui::Sense::hover());
                 let c = rect.center();
                 let (bg, fg, txt) = if done {
-                    (dim_accent(ACCENT_FX, 45), ACCENT_FX, "OK")
+                    (dim_accent(accent_fx(), 45), accent_fx(), "OK")
                 } else {
                     (theme::bg_surface_2(), theme::text_secondary(), num)
                 };
@@ -348,7 +360,7 @@ fn step_card(ui: &mut Ui, num: &str, done: bool, body: impl FnOnce(&mut Ui)) {
                     Stroke::new(
                         1.2_f32,
                         if done {
-                            ACCENT_FX
+                            accent_fx()
                         } else {
                             theme::border_subtle()
                         },
@@ -373,6 +385,27 @@ fn step_card(ui: &mut Ui, num: &str, done: bool, body: impl FnOnce(&mut Ui)) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_library_hint_fits_its_field() {
+        let ctx = egui::Context::default();
+        let mut width = 0.0;
+        let _ = ctx.run(Default::default(), |ctx| {
+            crate::modern_ui::apply_modern_visuals(ctx);
+        });
+        let _ = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let font = egui::TextStyle::Body.resolve(ui.style());
+                let galley =
+                    ui.painter()
+                        .layout_no_wrap(LIBRARY_HINT.into(), font, egui::Color32::WHITE);
+                width = galley.size().x;
+            });
+        });
+        // the field's own horizontal margin
+        let room = PATH_FIELD_W - 2.0 * 10.0;
+        assert!(width <= room, "{width} > {room}");
+    }
 
     #[test]
     fn the_audio_step_is_not_done_while_the_output_reports_an_error() {

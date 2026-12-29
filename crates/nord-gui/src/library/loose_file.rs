@@ -61,7 +61,7 @@ impl BackupLibraryState {
                 if preset.section() == PresetSection::Synth {
                     self.invalidate_sample_presets();
                 }
-                self.apply_preset(&preset, None, 0, &name, panel, audio);
+                self.apply_preset(&preset, preset.clone(), None, 0, &name, panel, audio);
                 Ok(Opened::Preset(preset.section(), name))
             }
             CbinKind::Settings => Ok(Opened::SettingsIgnored),

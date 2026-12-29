@@ -3,7 +3,7 @@
 
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit};
 use crate::modern_ui::state::ModernUiState;
-use crate::modern_ui::theme::{ACCENT_SYNTH, TEXT_MUTED};
+use crate::modern_ui::theme::{accent_synth, text_muted};
 use crate::modern_ui::widgets::chip_button;
 use crate::panel::Stage4PanelState;
 use egui::Ui;
@@ -35,7 +35,7 @@ pub(super) fn show(
     sf: usize,
 ) {
     let layer = &mut state.synth_ui.layers[sf];
-    let chip = chip_button(ui, "Extern", layer.extern_on, ACCENT_SYNTH)
+    let chip = chip_button(ui, "Extern", layer.extern_on, accent_synth())
         .on_hover_text("EXTERN: this layer sends MIDI and makes no sound");
     if chip.clicked() {
         layer.extern_on = !layer.extern_on;
@@ -51,7 +51,7 @@ pub(super) fn show(
     // Boxes as tall as the chip, and narrow enough that the row does not widen the bay.
     ui.spacing_mut().interact_size = egui::vec2(30.0, chip.rect.height());
     for (index, caption) in DIALS.iter().enumerate() {
-        ui.label(egui::RichText::new(*caption).size(9.0).color(TEXT_MUTED));
+        ui.label(egui::RichText::new(*caption).size(9.0).color(text_muted()));
         let dial = egui::DragValue::new(&mut layer.extern_vals[index]).range(0..=127);
         if ui.add(dial).changed() {
             let edit = dial_edit(sf as u8, index, layer.extern_vals[index]);
@@ -110,6 +110,48 @@ mod tests {
             DIALS.iter().all(|d| shown.iter().any(|t| t == d)),
             "{shown:?}"
         );
+    }
+
+    #[test]
+    fn a_click_on_the_chip_switches_the_layer_into_extern() {
+        let ctx = egui::Context::default();
+        let (audio, rx) = AudioHandle::new();
+        let mut modern = ModernUiState::new(true);
+        let mut state = Stage4PanelState::default();
+        let mut pos = egui::pos2(0.0, 0.0);
+        let pointer = |pos, pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        };
+        for frame in 0..3 {
+            let events = match frame {
+                1 => vec![egui::Event::PointerMoved(pos), pointer(pos, true)],
+                2 => vec![pointer(pos, false)],
+                _ => vec![],
+            };
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            let out = ctx.run(input, |ctx| {
+                egui::CentralPanel::default()
+                    .show(ctx, |ui| show(ui, &mut state, &mut modern, &audio, 2));
+            });
+            for s in &out.shapes {
+                if let egui::Shape::Text(t) = &s.shape {
+                    if frame == 0 && t.galley.text() == "Extern" {
+                        pos = t.visual_bounding_rect().center();
+                    }
+                }
+            }
+        }
+        assert!(state.synth_ui.layers[2].extern_on);
+        assert!(rx.try_iter().any(|c| matches!(
+            c,
+            AudioCommand::Synth(SynthEdit::Extern { layer: 2, on: true })
+        )));
     }
 
     /// The room left beside the sub-tabs in the Synth bay at the default window: a wider row

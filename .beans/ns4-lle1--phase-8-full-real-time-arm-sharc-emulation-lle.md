@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-25T17:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -49,3 +49,7 @@ The order below is the orchestrating session's reading of that sentence ([D1851]
 
 1. Faults that distort the comparisons the core is ported against: piano post stage (PR 1768), synth tap that never releases, sample layers fed by one stand-in (`ns4-lla7`, `ns4-jejc`).
 2. Not pursued now: a real-time LLE (`ns4-lle3`, `ns4-lle6`, `ns4-lle7` stay open).
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Phase epic: children and every gate box open (D1851 deprioritises real time).

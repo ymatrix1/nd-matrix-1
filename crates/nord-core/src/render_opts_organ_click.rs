@@ -15,8 +15,8 @@ use crate::engine::Stage4Engine;
 impl Stage4Engine {
     /// Installs the tables that are on by default with a readable OS update file (the synth stage
     /// Unison, D1666, the wheel
-    /// law, D1152, the key taper, D1158, the percussion key weights, D1314a, and the
-    /// `Pipe2` wave, D1314b). A real-time host calls this while it builds the
+    /// law, D1152, the key taper, D1158, the percussion key weights, D1314a, the
+    /// `Pipe2` wave, D1314b, and the Pipe wheel steps). A real-time host calls this while it builds the
     /// engine: the first firmware options then find the tables loaded, so the audio thread reads
     /// no file and takes no cache lock. Setup-time call. Does nothing without the file.
     pub fn preload_default_organ_tables(&mut self) {
@@ -32,6 +32,9 @@ impl Stage4Engine {
         if matches!(crate::organ::pipe2_wave_status(), Ok(true)) {
             apply_pipe2_wave(self, Some(true));
         }
+        if matches!(crate::organ::pipe_steps_status(), Ok(true)) {
+            crate::render_opts::apply_pipe_steps(self, Some(true));
+        }
         let env = std::env::var(crate::render_opts_wave::WAVE_TABLES_ENV).ok();
         if matches!(crate::synth::load_start_phases(env.as_deref()), Ok(Some(_))) {
             crate::synth::attach_start_phases(self, env.as_deref());
@@ -44,8 +47,8 @@ impl Stage4Engine {
 
 impl crate::render_opts::FirmwareOptions {
     /// Sets the file backed organ tables that are on by default with a readable OS update file
-    /// (the wheel law, the key taper, the percussion key weights, the `Pipe2` wave and the B3
-    /// scanner sections) where the options leave them unset, as `from_args` does. For presets built from [`Self::firmware_all`], which
+    /// (the wheel law, the key taper, the percussion key weights, the `Pipe2` wave, the Pipe
+    /// wheel steps and the B3 scanner sections) where the options leave them unset, as `from_args` does. For presets built from [`Self::firmware_all`], which
     /// `apply_exact` would otherwise turn off. Setup-time call: it reads the file.
     pub fn with_default_organ_tables(self) -> Self {
         self.with_organ_tables_of(std::env::var("NS4_WAVE_TABLES").ok().as_deref())
@@ -67,6 +70,9 @@ impl crate::render_opts::FirmwareOptions {
         self.pipe2_wave = self
             .pipe2_wave
             .or_else(|| on(crate::organ::pipe2_wave_status_of));
+        self.pipe_steps = self
+            .pipe_steps
+            .or_else(|| on(crate::organ::pipe_steps_status_of));
         // D1666: the synth stage Unison follows the same rule
         self.synth_stage_unison |= default_with_image(self.legacy_synth_stage_unison, env, || {
             matches!(crate::synth::load_start_phases(env), Ok(Some(_)))
@@ -386,7 +392,9 @@ mod tests {
         let taper = matches!(crate::organ::b3_key_weights_status(), Ok(true));
         let law = matches!(crate::organ::b3_wheel_law_status(), Ok(true));
         let perc = matches!(crate::organ::b3_perc_weights_status(), Ok(true));
+        let steps = matches!(crate::organ::pipe_steps_status(), Ok(true));
         for organ in [&e.organ_a, &e.organ_b] {
+            assert_eq!(organ.pipe_steps_loaded(), steps);
             assert_eq!(organ.b3_key_weights_loaded(), taper);
             assert_eq!(organ.b3_wheel_law_loaded(), law);
             assert_eq!(organ.b3_percussion_weights_loaded(), perc);

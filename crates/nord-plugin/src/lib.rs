@@ -15,6 +15,8 @@ mod core_sync;
 pub mod editor;
 #[cfg(test)]
 mod env_rearm_tests;
+#[cfg(test)]
+mod firmware_defaults_tests;
 pub mod firmware_params;
 pub mod fx_extra_params;
 pub mod fx_params;
@@ -81,6 +83,7 @@ use nih_plug::prelude::*;
 use nord_core::cbin::{CbinError, CbinFile, ProgramDecoded};
 use nord_core::engine::{Stage4Engine, TelemetryCell};
 use nord_core::fx_pool::FxPool;
+use nord_core::render_opts::FirmwareOptions;
 use nord_gui::audio::garbage::{spawn_reaper, Bin};
 use params::Stage4Params;
 use std::sync::Arc;
@@ -187,6 +190,13 @@ fn new_plugin_engine(sample_rate: f32, telemetry: Arc<TelemetryCell>) -> Stage4E
     // the Clavinet release is on by default and reads the same OS update file (D1862)
     engine.piano_a.preload_shaped_release();
     engine.piano_b.preload_shaped_release();
+    // The raw engine is not the shipped default: the standalone and the CLI apply their options at
+    // start, and routing (D73) is only on through them. `from_args` with no flags, not
+    // `default()`: with an OS update file it also keeps the file backed switches on, which
+    // `apply_exact` would otherwise turn off (D1925). It reads that file: setup-time call.
+    FirmwareOptions::from_args(&[])
+        .unwrap_or_default()
+        .apply_exact(&mut engine);
     engine
 }
 
@@ -631,7 +641,7 @@ mod tests {
         assert_eq!(NdMatrix1Plugin::EMAIL, "");
         assert_eq!(env!("CARGO_PKG_AUTHORS"), "ymatrix1");
         assert!(!env!("CARGO_PKG_AUTHORS").contains('@'));
-        // VERIFIED: unchanged from the pre-rename release (D16), checked by this test.
+        // Unchanged from the pre-rename release (D16): a regression pin on our own history.
         assert_eq!(NdMatrix1Plugin::NAME, "ND Matrix 1");
         assert_eq!(
             <NdMatrix1Plugin as ClapPlugin>::CLAP_ID,

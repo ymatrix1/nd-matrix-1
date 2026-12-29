@@ -133,7 +133,7 @@ def test_sample_layers_list_the_reachable_kernels_of_the_key_rule():
     ]
     assert not [p for p in ps._synth_paths(s, True, True) if "kernel=" in p]
     for k in range(6):
-        assert ps.status(f"synth.sample.kernel={k}")[0] == "assumed"
+        assert ps.status(f"synth.sample.kernel={k}")[0] == "verified"
 
 
 def test_b3_bass_flag_replaces_the_b3_model_path():
@@ -220,10 +220,49 @@ def test_aggregate_counts_programs_and_uses():
 
 def test_classification_covers_every_status_key_reference():
     assert ps.status("organ.model=Pipe1")[0] == ps.V
-    assert ps.status("synth.osc=Fm")[0] == ps.A
+    assert ps.status("synth.osc=Fm")[0] == ps.V
     assert ps.status("unknown.path")[2] == "no classification recorded"
     for default, firmware, basis in ps.STATUS.values():
         assert {default, firmware} <= {ps.V, ps.A, ps.N} and basis
+
+
+def test_every_emitted_synth_switch_path_is_classified():
+    """The sweep emits `synth.unison=N` and `synth.lfo_dest=X`, so each value needs its row."""
+    keys = [f"synth.unison={n}" for n in (1, 2, 3)]
+    keys += [f"synth.lfo_dest={d}" for d in ("FilterCutoff", "OscPitch", "OscCtrl")]
+    keys += ["synth.mono", "piano.string_res", "fx.delay_fb=FLAM"]
+    assert all(k in ps.STATUS for k in keys)
+    assert ps.status("synth.unison=2")[0] == ps.A
+    assert "synth.lfo_dest=Off" not in ps.STATUS
+
+
+def test_readings_move_only_their_own_rows():
+    rows = [
+        {"path": "synth.osc=Wavetable", "uses": 2, "default": "verified"},
+        {"path": "fx.eq", "uses": 3, "default": "verified"},
+        {"path": "synth.envelopes", "uses": 5, "default": "assumed"},
+        {"path": "synth.sample.kernel=1", "uses": 7, "default": "verified"},
+        {"path": "synth.sample.kernel=2", "uses": 7, "default": "verified"},
+    ]
+    table, strict, lenient, no_file, once = ps.readings(rows)
+    assert (table["verified"], table["assumed"]) == (19, 5)
+    assert strict["verified"] == 2
+    assert lenient["verified"] == 24
+    assert no_file["unmodelled"] == 2
+    assert once["verified"] == 12
+
+
+def test_chunked_run_asks_until_a_short_chunk(monkeypatch):
+    seen = []
+
+    def fake(ns4b, extra):
+        skip = int(extra[extra.index("--skip") + 1])
+        seen.append(skip)
+        return [{"i": i} for i in range(skip, min(skip + 2, 5))]
+
+    monkeypatch.setattr(ps, "run_sweep_bin", fake)
+    assert [r["i"] for r in ps.run_chunked("x", [], 2)] == [0, 1, 2, 3, 4]
+    assert seen == [0, 2, 4]
 
 
 def test_outliers_detect_each_kind():
@@ -297,7 +336,7 @@ def test_markdown_keeps_the_sample_summary_and_main_passes_frames(tmp_path, monk
     monkeypatch.setattr(ps, "run_sweep_bin", lambda ns4b, extra: seen.update(x=extra) or recs)
     monkeypatch.setattr(ps, "DOC_PATH", tmp_path / "d.md")
     monkeypatch.setattr(ps, "JSON_PATH", tmp_path / "j" / "o.json")
-    assert ps.main(["--ns4b", "x.ns4b", "--frames", "4800"]) == 0
+    assert ps.main(["--ns4b", "x.ns4b", "--frames", "4800", "--chunk", "0"]) == 0
     assert seen["x"] == ["--frames", "4800"]
     assert "`4800` frames at 48 kHz" in (tmp_path / "d.md").read_text(encoding="utf-8")
 

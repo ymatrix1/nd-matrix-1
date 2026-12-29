@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 import arm_piano_keyup as ku
 import arm_smp_slew_init as si
+import pytest
 
 
 @dataclass(frozen=True)
@@ -209,3 +210,20 @@ def test_a_quiet_phase_row_is_as_wide_as_the_header() -> None:
     cols = ku.quiet_row("plain", 1, "off:0", 240).split(",")
     assert len(cols) == len(ku.CSV_HEADER.split(","))
     assert cols[:6] == ["plain", "1", "off:0", "240", "10000", "none"]
+
+
+def test_the_meter_reply_carries_the_signed_byte_in_every_lane():
+    assert ku.meter_reply(0) == 0
+    assert ku.meter_reply(40) == 0xD8D8D8D8
+    assert ku.meter_reply(96) == 0xA0A0A0A0
+    with pytest.raises(ValueError):
+        ku.meter_reply(97)
+
+
+def test_the_key_up_words_are_the_level_writes_of_the_voice_block():
+    writes = [
+        ku.Write(0, -1, ku.KEY_UP_LEVEL_WORD, 0x3F000000),
+        ku.Write(0, -1, 0x92528, 0x3F800000),
+        ku.Write(0, 3, ku.KEY_UP_LEVEL_WORD, 0x3F800000),
+    ]
+    assert ku.key_up_words(writes) == [0.5]

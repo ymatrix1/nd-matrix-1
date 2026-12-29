@@ -197,7 +197,7 @@ pub fn show_selector(ui: &mut egui::Ui, id_salt: &str, devices: &AudioDevices) -
             &mut sel_idx,
             &opts,
             sel_w,
-            crate::modern_ui::theme::ACCENT_PIANO,
+            crate::modern_ui::theme::accent_piano(),
         ) {
             if sel_idx == 0 {
                 devices.select(AudioDeviceChoice::SystemDefault);
@@ -213,14 +213,14 @@ pub fn show_selector(ui: &mut egui::Ui, id_salt: &str, devices: &AudioDevices) -
                 egui::Button::new(
                     egui::RichText::new("Rescan")
                         .size(10.5)
-                        .color(crate::modern_ui::theme::TEXT_PRIMARY),
+                        .color(crate::modern_ui::theme::raw_text()),
                 )
-                .fill(crate::modern_ui::theme::BG_SURFACE_2)
+                .fill(crate::modern_ui::theme::raw_surface_2())
                 .stroke(egui::Stroke::new(
                     1.0_f32,
-                    crate::modern_ui::theme::BORDER_STRONG,
+                    crate::modern_ui::theme::raw_border_strong(),
                 ))
-                .corner_radius(egui::CornerRadius::same(5)),
+                .corner_radius(crate::modern_ui::theme::corner(5)),
             )
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .on_hover_text("Re-scan connected & virtual audio output devices")
@@ -233,7 +233,7 @@ pub fn show_selector(ui: &mut egui::Ui, id_salt: &str, devices: &AudioDevices) -
         ui.label(
             egui::RichText::new(&v.status)
                 .size(9.5)
-                .color(egui::Color32::from_rgb(251, 191, 36)),
+                .color(crate::modern_ui::theme::accent_gold()),
         );
     }
     switched_to

@@ -164,6 +164,8 @@ pub fn run(
     match action {
         LayerAction::Copy => {
             if send(ProgramEdit::Copy(CopyItem::Layer(target))) {
+                // The engine has one clipboard: the copied morph is gone.
+                modern.morph_clip = None;
                 modern.layer_clip = Some(LayerClipboard {
                     section,
                     layer,

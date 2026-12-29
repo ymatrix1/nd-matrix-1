@@ -79,7 +79,22 @@ The top panel is laid out horizontally above the 88-key triple-sensor keybed (wi
 └──────────┴────────────────────┴───────────────────┴────────────────────┴─────────────────────────┴───────────────────────┘
 ```
 
+**Keybed range.** The footer keybed shows the 88 keys (A0..C8). A window too narrow for white keys of 18 pt (`ASSUMED`; 88 keys need 936 pt of keybed) shows as many as fit, centred on middle C. The arrows at both ends move the view by an octave over MIDI 0..127 (not saved). An arrow lights and names the farthest note sounding beyond its end. The zone rail uses the same view (`modern_ui/keybed_geometry.rs`, `keybed_scroll.rs`).
+
 **Keybed mouse velocity (D84).** A mouse press on the on-screen keybed sends velocity from where the pointer hits the key: `v = 20 + t * 107` (rounded), `t = y / key_length` clamped to 0..1, `y` measured from the top (back) of the key. White key length = keybed height; black key length = `0.62 * height`. Back = 20, front tip = 127 (ASSUMED ends and linear law; `keybed_velocity.rs`). The computer keyboard (default 88, C / V steps) and MIDI In keep their own velocity.
+
+### 3a. Layer SOLO in the Modern UI (manual p.15, p.42)
+
+| Item | Rule |
+|---|---|
+| Control | `SOLO` chip at the left end of the ribbon's performance group, standalone app only (the plugin engine has no parameter for it) |
+| Monitored layer | the layer whose button was pressed last since the program loaded; a program load or Layer Scene switch moves the focus but is not a press. Without a press, the focused layer of the first section that has it on, kept while SOLO is on |
+| Audio | only that layer reaches the mix (`Stage4Engine::set_layer_monitor`, 5 ms fade, `ASSUMED`); the others keep playing, so leaving SOLO brings held notes back |
+| Program | layer ON flags of both scenes are untouched; SOLO is not stored |
+| Leave | `SOLO` again, Escape with no overlay open, or loading a program |
+| Audio device change | an engine rebuilt for another sample rate takes the monitor over |
+
+The section `S` chips are another function: they switch the other sections' layers off (manual p.18).
 
 ---
 
@@ -89,7 +104,7 @@ Every custom UI widget in `crates/nord-gui` / `crates/nord-plugin` must render t
 
 ### 4.1 Layer Volume Fader + 11-Segment Green LED Ladder (`LayerFaderWidget`)
 - **Physical Fader:** Vertical slot track with a sculpted matte-grey rectangular fader cap (`#8C9196` with top/bottom bevel highlights).
-- **11-Segment Green LED Bar (`#5CE62E`):** Positioned immediately to the right of each fader track. Shows the effective layer level (including active **Morphing** offsets in real time!) so the player sees both the physical fader position and the morphed level simultaneously.
+- **11-Segment Green LED Bar (`#5CE62E`):** Positioned immediately to the right of each fader track. Shows the effective layer level (including active **Morphing** offsets in real time!) so the player sees both the physical fader position and the morphed level simultaneously. The Modern UI paints it on all seven layer faders (manual p.7) in the section accent, unlit while the layer is off; the Synth ladders are thinner (2 px) because their faders stand 3 px apart (`modern_ui/ladders.rs` `Lane`, `bays/layer_fader.rs`).
 - **Layer Activation Button (`A`, `B`, `C`):** Above each grey rectangular button sits a pill label (`ON/OFF ▼`) with a circular green ring LED (`#5CE62E` when active in the current Scene, dim when off, blinking when edited in FX Focus).
 - **Zone Indicator (`◄ KB ZONE ►`):** 4 circular green LEDs at the bottom of each section's mixer strip showing which of the 4 split zones the selected layer spans.
 
@@ -173,6 +188,8 @@ The Program OLED shows short messages ("toasts") for events. They use the firmwa
 | `Memory Protected` | `0x2837A0` (`%c Memory Protected`) | STORE / Organize blocked by Memory Protect | `VERIFIED` |
 
 The Modern UI shows a waiting message as its footer toast (`modern_ui/overlays/fw_message.rs`, test `a_firmware_message_is_painted_as_the_footer_toast`): it takes `program_ui.message` each frame, and a load error of the same frame stays behind it. The toast lifetime (2.4 s) replaces the OLED's. In the standalone app (the plugin keeps its layers in host parameters), right-click on a layer letter (A, B, C of a section) offers Copy layer, Paste layer and Swap with copied layer (`modern_ui/bays/layer_clipboard.rs`): Paste puts the layer as copied onto the clicked one, Swap exchanges the copied layer with the clicked one, and a clipboard of another section or a swap with itself counts as empty (`ASSUMED`). The controls of the layer (level, knobs, sound name) move with it. KB zone, Aux KB, SUSTPED and PSTICK stay with the destination: the engine's layer copy does not carry them, and the panel shows what the engine holds (`paste_and_swap_show_the_switches_the_engine_holds`; what the instrument copies is untraced); UNDO right after restores them (standalone). The FX chips are not refreshed.
+
+Morph Copy and Paste (manual p.43-44, standalone app only): right-click a morph source pill for Copy morph and Paste morph (`modern_ui/shell/morph_clipboard.rs`, test `copy_then_paste_moves_the_depths_to_the_other_source`). Paste applies every copied depth to the clicked source; UNDO reverts it. The engine has one clipboard, so copying a layer forgets the copied morph and the reverse, and a Paste with nothing to take shows `Nothing to Paste`. Escape leaves morph assign (the manual's EXIT, p.39) when no overlay is open; with one open it closes the overlay first (`escape_closes_an_overlay_first_and_then_leaves_morph_assign`).
 
 `%c` in `%c Memory Protected` is the character code `0x89` (`mov r3, #0x89` before the print call at `0xC003D32C` and `0xC003D344`, `VERIFIED` by `python tools/arm_xref.py dis target/fw_unpacked/bank0_CODE.bin 0xC003D2E0 0xC003D360`), a glyph of the panel's OLED font. Its shape is not decoded (a padlock is `ASSUMED` from context); the emulator font has no such glyph, so only `Memory Protected` is drawn.
 
@@ -452,10 +469,52 @@ The 4-column Preset Browser (`BANKS | CATEGORIES | PRESETS | INSPECTOR`) isolate
 
 | Rule | Detail |
 |---|---|
-| One module per control or container | `Knob`, `Fader`, `Drawbar`, `Chip`, `PrimaryButton`, `Select`, `PowerButton`, `LayerPower`, `LayerButton`, `LedDot`, icon buttons, `MorphPill`, `SoundField`, `ZoneButtons`, `PedalFlags`, `OctaveStepper`, `Scope`, badges, `SectionCard`, `Panel`, `SpacedRow` |
+| One module per control or container | `Knob`, `Fader`, `Drawbar`, `Chip`, `PrimaryButton`, `Select`, `PowerButton`, `LayerPower`, `LayerButton`, `LedDot`, icon buttons, `MorphPill`, `SoundField`, `ZoneButtons`, `PedalFlags`, `OctaveStepper`, `Scope`, badges, `RoleTag`, `RemoveButton`, `SectionCard`, `Panel`, `SpacedRow` |
 | Typed props, events out | `show(ui)` takes state by value and returns `Shown { response, event }` (or an `Option` for multi-button groups). No component writes panel state or talks to the engine |
 | Tokens | Sizes, radii, type sizes and component colours in `theme/tokens.rs` and the `theme` accessors |
 | Control ids | Each control component has an `id: Option<&'static str>` prop (nord-panel inventory id). `components::tag(ui, &response, id)` records it, `components::tag_of(ctx, response.id)` reads it, so a learn menu can attach in one place |
 | Gallery | `components/gallery` renders every state headless: nothing paints outside its component, and a text snapshot per component (`UPDATE_SNAPSHOTS=1` to accept a change) |
 
 `widgets.rs` keeps the call signatures the bays use and writes each event back to their state.
+
+### 12.1 Layout rules of the Modern UI
+
+| Rule | Value | Held by |
+|---|---|---|
+| Top bar and ribbon groups share one row | 24 pt, centred | `tests/ux_geometry.rs` |
+| Chips, preset field, section power | 22 pt high | `tests/ux_geometry.rs` |
+| Caption column in front of chip rows | 58 pt (`CAPTION_WIDTH`) | `tests/ux_geometry.rs` |
+| Select: hit area, painted pill | 24 pt, 22 pt (`SELECT_HEIGHT`, `SELECT_FACE`) | `tests/ux_geometry.rs` |
+| Layer strip column; card gutter; card margin | 68, 10, 11 pt (`ASSUMED`) | `tests/ux_geometry.rs` |
+| Effect card knobs | 24 pt, one baseline per card row | `tests/ux_geometry.rs` |
+| Bays of one 2x2 row | same height, the taller content | `tests/ux_geometry.rs` |
+| Controls under 24x24 pt | listed; the list only shrinks | `tests/snapshots/small_targets.txt` |
+
+Audit, references and reasons for moves: [ui-polish-audit](../research/ui-polish-audit.md).
+
+## 13. Modern UI Piano bay and list (manual p.24-26)
+
+| Behaviour | Ours |
+|---|---|
+| Model name | Strip header and inspector show the header name's model and size letter (`White Grand  XL`) |
+| Missing piano | After a program or Piano preset load, the type chip of each missing model flashes on the focused layer until a piano loads there. Half period 0.25 s, ASSUMED |
+| List header | Browser, Piano scope: `GRAND 2/8` (type, index of the current model, models of the type); `UPRIGHT (7)` for another type picked in the category column |
+| Dyno 1 / Dyno 2 | Dimmed unless the type is Electric or the value is already set. The engine still applies a stored value |
+| Sixth type | Labelled `Misc` |
+| TP-1 with a TP-2 attached | Settings > Pedal shows `Sustain Only` for the TP-1 Left and Mid rows (`Telemetry::tp1_sustain_only`) |
+
+## 14. Modern UI top bar (`modern_ui/shell/top_bar.rs`)
+
+The bar never wraps item by item. Widths are content widths in points, so a larger text size narrows them (`EMPIRICAL`: the painted groups).
+
+| Width | Layout |
+|---|---|
+| 1210 and more (the plugin's default 1280 window) | One row |
+| less | Two rows that both end at the right edge: brand, preset (the field takes what is left), New, Save, Undo; then tempo, layout, text size, volume, meter, Setup and icons |
+| less than 690 | The layout switch moves into a `More` menu |
+| less than 570 | The brand is its badge alone |
+| less than 540 | The level meter is left out |
+
+Held by `tests/top_bar_layout.rs`.
+
+The whole bar, both rows when wrapped, has its own tone: each style's `top_bar` colour (`ASSUMED`, the light mode uses `LIGHT_TOP_BAR`), a step apart from the ribbon below it (contrast ratio 1.12 to 1.6). Text on it is at least 4.5:1, muted text at least 3:1 (`theme/skin/tests.rs`).

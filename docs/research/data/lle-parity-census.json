@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "checked": "2026-12-20",
- "base": "main @ 03826a60f",
- "note": "Derived numbers only (D20, D128). native_minus_lle = native render minus LLE capture, held-window RMS (compare_core_lle convention). Lanes: tools/lle_parity_census.py collect. config plain = golden default; route = opt-in stand-ins (FX install pump, core alias, strip tx).",
+ "checked": "2026-12-29",
+ "base": "main @ abb9d22e with lle_golden --synth-cores",
+ "note": "Derived numbers only (D20, D128). native_minus_lle = native render minus LLE capture, held-window RMS (compare_core_lle convention). Lanes: tools/lle_parity_census.py collect. config plain = golden path with the firmware routing switches (FW_ENV); route = opt-in stand-ins (FX install pump, core alias, strip tx).",
  "lanes": [
   {
    "lane": "organ_b3",
@@ -18,27 +18,27 @@
     "fx1",
     "host"
    ],
-   "lle_host_peak_dbfs": -36.4,
-   "native_peak_dbfs": -9.7,
+   "lle_host_peak_dbfs": -29.1,
+   "native_peak_dbfs": -14.1,
    "native_minus_lle_held_rms_db": {
-    "host_default": 23.3,
-    "host_firmware_all": 24.3,
-    "lane_default": 6.8,
-    "lane_firmware_all": 7.9
+    "host_default": 10.5,
+    "host_firmware_all": 18.2,
+    "lane_default": -4.1,
+    "lane_firmware_all": 3.6
    },
-   "shape_mean_abs_db_lane_default": 14.1,
+   "shape_mean_abs_db_lane_default": 14.7,
    "lle_minus_native_bands_db_lane_default": {
-    "sub": -4.4,
-    "low": -7.1,
-    "mid": -6.5,
-    "high": -40.5,
-    "air": -19.3
+    "sub": 4.0,
+    "low": 3.9,
+    "mid": 3.9,
+    "high": -27.3,
+    "air": -31.9
    },
    "chips": {
     "fx1": {
      "state": "driven",
-     "peak_dbfs": -36.4,
-     "first_frame": 2718
+     "peak_dbfs": -29.1,
+     "first_frame": 2714
     },
     "fx2": {
      "state": "silent",
@@ -47,12 +47,22 @@
     },
     "host": {
      "state": "driven",
-     "peak_dbfs": -36.4,
-     "first_frame": 2718
+     "peak_dbfs": -29.1,
+     "first_frame": 2714
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
     },
     "pno1": {
      "state": "driven",
-     "peak_dbfs": -20.0,
+     "peak_dbfs": -14.5,
      "first_frame": 2714
     },
     "pno2": {
@@ -77,20 +87,20 @@
     "host"
    ],
    "lle_host_peak_dbfs": -23.8,
-   "native_peak_dbfs": -9.7,
+   "native_peak_dbfs": -14.1,
    "native_minus_lle_held_rms_db": {
-    "host_default": 12.0,
-    "host_firmware_all": 13.1,
-    "lane_default": 2.6,
-    "lane_firmware_all": 3.7
+    "host_default": 5.3,
+    "host_firmware_all": 13.0,
+    "lane_default": -4.1,
+    "lane_firmware_all": 3.6
    },
-   "shape_mean_abs_db_lane_default": 11.4,
+   "shape_mean_abs_db_lane_default": 14.7,
    "lle_minus_native_bands_db_lane_default": {
-    "sub": -1.7,
-    "low": -2.7,
-    "mid": -3.2,
-    "high": -29.8,
-    "air": -32.5
+    "sub": 4.0,
+    "low": 3.9,
+    "mid": 3.9,
+    "high": -27.3,
+    "air": -31.9
    },
    "chips": {
     "fx1": {
@@ -127,32 +137,34 @@
    "scenario": "pno-key",
    "ticks": 12000,
    "config": "plain",
-   "host_audible": false,
-   "last_audible_stage": "pno1",
+   "host_audible": true,
+   "last_audible_stage": "host",
    "chips_audible": [
-    "pno1"
+    "pno1",
+    "fx1",
+    "host"
    ],
-   "lle_host_peak_dbfs": null,
-   "native_peak_dbfs": -22.6,
+   "lle_host_peak_dbfs": -33.5,
+   "native_peak_dbfs": -26.3,
    "native_minus_lle_held_rms_db": {
-    "host_default": null,
-    "host_firmware_all": null,
-    "lane_default": 0.7,
-    "lane_firmware_all": 12.9
+    "host_default": 11.4,
+    "host_firmware_all": 29.4,
+    "lane_default": -3.2,
+    "lane_firmware_all": 14.8
    },
-   "shape_mean_abs_db_lane_default": 8.6,
+   "shape_mean_abs_db_lane_default": 4.0,
    "lle_minus_native_bands_db_lane_default": {
-    "sub": 0.7,
-    "low": -1.4,
-    "mid": 7.7,
-    "high": -11.2,
-    "air": 0.6
+    "sub": 11.6,
+    "low": 4.5,
+    "mid": 11.8,
+    "high": 4.3,
+    "air": 1.6
    },
    "chips": {
     "fx1": {
-     "state": "silent",
-     "peak_dbfs": null,
-     "first_frame": null
+     "state": "driven",
+     "peak_dbfs": -33.5,
+     "first_frame": 2714
     },
     "fx2": {
      "state": "silent",
@@ -160,13 +172,23 @@
      "first_frame": null
     },
     "host": {
+     "state": "driven",
+     "peak_dbfs": -33.5,
+     "first_frame": 2714
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
      "state": "silent",
      "peak_dbfs": null,
      "first_frame": null
     },
     "pno1": {
      "state": "driven",
-     "peak_dbfs": -24.2,
+     "peak_dbfs": -19.0,
      "first_frame": 2714
     },
     "pno2": {
@@ -191,20 +213,20 @@
     "host"
    ],
    "lle_host_peak_dbfs": -33.0,
-   "native_peak_dbfs": -22.6,
+   "native_peak_dbfs": -26.3,
    "native_minus_lle_held_rms_db": {
-    "host_default": 16.1,
-    "host_firmware_all": 28.2,
-    "lane_default": 1.5,
-    "lane_firmware_all": 13.6
+    "host_default": 11.0,
+    "host_firmware_all": 29.0,
+    "lane_default": -3.6,
+    "lane_firmware_all": 14.4
    },
-   "shape_mean_abs_db_lane_default": 4.6,
+   "shape_mean_abs_db_lane_default": 4.8,
    "lle_minus_native_bands_db_lane_default": {
-    "sub": 15.4,
-    "low": -0.7,
-    "mid": 5.2,
-    "high": -3.4,
-    "air": -5.1
+    "sub": 14.8,
+    "low": 4.3,
+    "mid": 12.0,
+    "high": 3.8,
+    "air": 2.2
    },
    "chips": {
     "fx1": {
@@ -248,27 +270,27 @@
     "fx1",
     "host"
    ],
-   "lle_host_peak_dbfs": -34.2,
-   "native_peak_dbfs": -6.7,
+   "lle_host_peak_dbfs": -27.9,
+   "native_peak_dbfs": -6.2,
    "native_minus_lle_held_rms_db": {
-    "host_default": 24.3,
-    "host_firmware_all": 24.8,
-    "lane_default": 5.2,
-    "lane_firmware_all": 5.7
+    "host_default": 19.3,
+    "host_firmware_all": 19.3,
+    "lane_default": 4.7,
+    "lane_firmware_all": 4.7
    },
-   "shape_mean_abs_db_lane_default": 8.5,
+   "shape_mean_abs_db_lane_default": 8.0,
    "lle_minus_native_bands_db_lane_default": {
-    "sub": 1.6,
-    "low": -1.9,
-    "mid": -1.2,
-    "high": -27.2,
-    "air": 21.5
+    "sub": 4.5,
+    "low": -1.0,
+    "mid": -5.3,
+    "high": -15.1,
+    "air": 9.5
    },
    "chips": {
     "fx1": {
      "state": "driven",
-     "peak_dbfs": -34.2,
-     "first_frame": 2718
+     "peak_dbfs": -27.9,
+     "first_frame": 2714
     },
     "fx2": {
      "state": "silent",
@@ -277,12 +299,22 @@
     },
     "host": {
      "state": "driven",
-     "peak_dbfs": -34.2,
-     "first_frame": 2718
+     "peak_dbfs": -27.9,
+     "first_frame": 2714
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
     },
     "pno1": {
      "state": "driven",
-     "peak_dbfs": -15.1,
+     "peak_dbfs": -13.4,
      "first_frame": 2714
     },
     "pno2": {
@@ -307,20 +339,20 @@
     "host"
    ],
    "lle_host_peak_dbfs": -23.9,
-   "native_peak_dbfs": -6.7,
+   "native_peak_dbfs": -6.2,
    "native_minus_lle_held_rms_db": {
-    "host_default": 15.3,
-    "host_firmware_all": 15.8,
-    "lane_default": 4.6,
-    "lane_firmware_all": 5.1
+    "host_default": 15.4,
+    "host_firmware_all": 15.4,
+    "lane_default": 4.7,
+    "lane_firmware_all": 4.7
    },
-   "shape_mean_abs_db_lane_default": 6.5,
+   "shape_mean_abs_db_lane_default": 8.2,
    "lle_minus_native_bands_db_lane_default": {
-    "sub": 13.4,
-    "low": 0.2,
-    "mid": -4.3,
-    "high": -15.5,
-    "air": 8.9
+    "sub": 10.0,
+    "low": -1.0,
+    "mid": -5.3,
+    "high": -15.1,
+    "air": 9.5
    },
    "chips": {
     "fx1": {
@@ -364,27 +396,27 @@
     "fx1",
     "host"
    ],
-   "lle_host_peak_dbfs": -34.1,
-   "native_peak_dbfs": -15.4,
+   "lle_host_peak_dbfs": -32.3,
+   "native_peak_dbfs": -24.6,
    "native_minus_lle_held_rms_db": {
-    "host_default": 17.1,
-    "host_firmware_all": 14.8,
-    "lane_default": 0.7,
-    "lane_firmware_all": -1.6
+    "host_default": 8.6,
+    "host_firmware_all": 8.6,
+    "lane_default": -6.0,
+    "lane_firmware_all": -6.0
    },
-   "shape_mean_abs_db_lane_default": 5.9,
+   "shape_mean_abs_db_lane_default": 5.6,
    "lle_minus_native_bands_db_lane_default": {
-    "sub": -4.3,
-    "low": -1.1,
-    "mid": 0.8,
-    "high": -4.4,
-    "air": -17.3
+    "sub": 1.4,
+    "low": 7.4,
+    "mid": 5.2,
+    "high": -1.0,
+    "air": -10.2
    },
    "chips": {
     "fx1": {
      "state": "driven",
-     "peak_dbfs": -34.1,
-     "first_frame": 2718
+     "peak_dbfs": -32.3,
+     "first_frame": 2714
     },
     "fx2": {
      "state": "silent",
@@ -393,12 +425,22 @@
     },
     "host": {
      "state": "driven",
-     "peak_dbfs": -34.1,
-     "first_frame": 2718
+     "peak_dbfs": -32.3,
+     "first_frame": 2714
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
     },
     "pno1": {
      "state": "driven",
-     "peak_dbfs": -17.7,
+     "peak_dbfs": -17.8,
      "first_frame": 2714
     },
     "pno2": {
@@ -423,20 +465,20 @@
     "host"
    ],
    "lle_host_peak_dbfs": -27.2,
-   "native_peak_dbfs": -15.4,
+   "native_peak_dbfs": -24.6,
    "native_minus_lle_held_rms_db": {
-    "host_default": 10.3,
-    "host_firmware_all": 8.0,
-    "lane_default": 0.8,
-    "lane_firmware_all": -1.5
+    "host_default": 3.4,
+    "host_firmware_all": 3.4,
+    "lane_default": -6.1,
+    "lane_firmware_all": -6.1
    },
-   "shape_mean_abs_db_lane_default": 5.9,
+   "shape_mean_abs_db_lane_default": 5.6,
    "lle_minus_native_bands_db_lane_default": {
-    "sub": -4.4,
-    "low": -1.2,
-    "mid": 0.7,
-    "high": -4.5,
-    "air": -17.4
+    "sub": 1.4,
+    "low": 7.5,
+    "mid": 5.3,
+    "high": -0.7,
+    "air": -10.1
    },
    "chips": {
     "fx1": {
@@ -473,34 +515,32 @@
    "scenario": "smp-key",
    "ticks": 6000,
    "config": "plain",
-   "host_audible": true,
-   "last_audible_stage": "host",
+   "host_audible": false,
+   "last_audible_stage": "smp",
    "chips_audible": [
-    "smp",
-    "fx1",
-    "host"
+    "smp"
    ],
-   "lle_host_peak_dbfs": -15.6,
-   "native_peak_dbfs": -7.7,
+   "lle_host_peak_dbfs": null,
+   "native_peak_dbfs": -14.8,
    "native_minus_lle_held_rms_db": {
-    "host_default": 10.8,
-    "host_firmware_all": 10.9,
-    "lane_default": 7.4,
-    "lane_firmware_all": 7.5
+    "host_default": null,
+    "host_firmware_all": null,
+    "lane_default": 0.0,
+    "lane_firmware_all": 0.0
    },
-   "shape_mean_abs_db_lane_default": 5.8,
+   "shape_mean_abs_db_lane_default": 5.1,
    "lle_minus_native_bands_db_lane_default": {
-    "sub": -0.6,
-    "low": -1.0,
-    "mid": -2.4,
-    "high": -6.7,
-    "air": 16.8
+    "sub": 10.1,
+    "low": 4.7,
+    "mid": 3.5,
+    "high": -0.1,
+    "air": 16.4
    },
    "chips": {
     "fx1": {
-     "state": "driven",
-     "peak_dbfs": -15.6,
-     "first_frame": 1462
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
     },
     "fx2": {
      "state": "silent",
@@ -508,13 +548,13 @@
      "first_frame": null
     },
     "host": {
-     "state": "driven",
-     "peak_dbfs": -15.6,
-     "first_frame": 1462
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
     },
     "smp": {
      "state": "driven",
-     "peak_dbfs": -12.9,
+     "peak_dbfs": -13.1,
      "first_frame": 1458
     }
    }
@@ -526,14 +566,17 @@
    "scenario": "pno-key",
    "ticks": 12000,
    "config": "plain",
-   "host_audible": false,
-   "last_audible_stage": null,
-   "chips_audible": [],
-   "lle_host_peak_dbfs": null,
-   "native_peak_dbfs": -19.5,
+   "host_audible": true,
+   "last_audible_stage": "host",
+   "chips_audible": [
+    "fx1",
+    "host"
+   ],
+   "lle_host_peak_dbfs": -32.9,
+   "native_peak_dbfs": -17.4,
    "native_minus_lle_held_rms_db": {
-    "host_default": null,
-    "host_firmware_all": null,
+    "host_default": 11.9,
+    "host_firmware_all": 11.9,
     "lane_default": null,
     "lane_firmware_all": null
    },
@@ -541,9 +584,9 @@
    "lle_minus_native_bands_db_lane_default": null,
    "chips": {
     "fx1": {
-     "state": "silent",
-     "peak_dbfs": null,
-     "first_frame": null
+     "state": "driven",
+     "peak_dbfs": -32.9,
+     "first_frame": 2717
     },
     "fx2": {
      "state": "silent",
@@ -551,6 +594,16 @@
      "first_frame": null
     },
     "host": {
+     "state": "driven",
+     "peak_dbfs": -32.9,
+     "first_frame": 2717
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
      "state": "silent",
      "peak_dbfs": null,
      "first_frame": null
@@ -565,10 +618,7 @@
      "peak_dbfs": null,
      "first_frame": null
     }
-   },
-   "checked": "2026-12-24",
-   "base": "main @ 63337fe2",
-   "first_missing_step": "lle_golden has no FX routing from the synth strip buffers to FX1 (lle-fx-routing s10); audible with lle_engine_run --fx-routing firmware (synth_full_sound)"
+   }
   },
   {
    "lane": "synth_dance",
@@ -577,14 +627,17 @@
    "scenario": "pno-key",
    "ticks": 12000,
    "config": "plain",
-   "host_audible": false,
-   "last_audible_stage": null,
-   "chips_audible": [],
-   "lle_host_peak_dbfs": null,
-   "native_peak_dbfs": -20.6,
+   "host_audible": true,
+   "last_audible_stage": "host",
+   "chips_audible": [
+    "fx1",
+    "host"
+   ],
+   "lle_host_peak_dbfs": -29.7,
+   "native_peak_dbfs": -18.9,
    "native_minus_lle_held_rms_db": {
-    "host_default": null,
-    "host_firmware_all": null,
+    "host_default": 10.4,
+    "host_firmware_all": 10.4,
     "lane_default": null,
     "lane_firmware_all": null
    },
@@ -592,9 +645,9 @@
    "lle_minus_native_bands_db_lane_default": null,
    "chips": {
     "fx1": {
-     "state": "silent",
-     "peak_dbfs": null,
-     "first_frame": null
+     "state": "driven",
+     "peak_dbfs": -29.7,
+     "first_frame": 2717
     },
     "fx2": {
      "state": "silent",
@@ -602,6 +655,16 @@
      "first_frame": null
     },
     "host": {
+     "state": "driven",
+     "peak_dbfs": -29.7,
+     "first_frame": 2717
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
      "state": "silent",
      "peak_dbfs": null,
      "first_frame": null
@@ -616,10 +679,7 @@
      "peak_dbfs": null,
      "first_frame": null
     }
-   },
-   "checked": "2026-12-24",
-   "base": "main @ 63337fe2",
-   "first_missing_step": "lle_golden has no FX routing from the synth strip buffers to FX1 (lle-fx-routing s10); audible with lle_engine_run --fx-routing firmware (synth_full_sound)"
+   }
   },
   {
    "lane": "synth_boxxx",
@@ -628,14 +688,17 @@
    "scenario": "pno-key",
    "ticks": 12000,
    "config": "plain",
-   "host_audible": false,
-   "last_audible_stage": null,
-   "chips_audible": [],
-   "lle_host_peak_dbfs": null,
-   "native_peak_dbfs": -16.1,
+   "host_audible": true,
+   "last_audible_stage": "host",
+   "chips_audible": [
+    "fx1",
+    "host"
+   ],
+   "lle_host_peak_dbfs": -21.5,
+   "native_peak_dbfs": -24.7,
    "native_minus_lle_held_rms_db": {
-    "host_default": null,
-    "host_firmware_all": null,
+    "host_default": 1.2,
+    "host_firmware_all": 1.2,
     "lane_default": null,
     "lane_firmware_all": null
    },
@@ -643,9 +706,9 @@
    "lle_minus_native_bands_db_lane_default": null,
    "chips": {
     "fx1": {
-     "state": "silent",
-     "peak_dbfs": null,
-     "first_frame": null
+     "state": "driven",
+     "peak_dbfs": -21.5,
+     "first_frame": 10858
     },
     "fx2": {
      "state": "silent",
@@ -653,6 +716,16 @@
      "first_frame": null
     },
     "host": {
+     "state": "driven",
+     "peak_dbfs": -21.5,
+     "first_frame": 10858
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
      "state": "silent",
      "peak_dbfs": null,
      "first_frame": null
@@ -667,10 +740,7 @@
      "peak_dbfs": null,
      "first_frame": null
     }
-   },
-   "checked": "2026-12-24",
-   "base": "main @ 63337fe2",
-   "first_missing_step": "lle_golden has no FX routing from the synth strip buffers to FX1 (lle-fx-routing s10); audible with lle_engine_run --fx-routing firmware (synth_full_sound)"
+   }
   },
   {
    "lane": "sample_a",
@@ -686,27 +756,27 @@
     "fx1",
     "host"
    ],
-   "lle_host_peak_dbfs": -23.5,
-   "native_peak_dbfs": -14.2,
+   "lle_host_peak_dbfs": -19.6,
+   "native_peak_dbfs": -14.7,
    "native_minus_lle_held_rms_db": {
-    "host_default": 9.4,
-    "host_firmware_all": 9.6,
-    "lane_default": -10.0,
+    "host_default": 5.6,
+    "host_firmware_all": 5.6,
+    "lane_default": -9.7,
     "lane_firmware_all": -9.7
    },
-   "shape_mean_abs_db_lane_default": 12.4,
+   "shape_mean_abs_db_lane_default": 14.2,
    "lle_minus_native_bands_db_lane_default": {
-    "sub": -28.7,
-    "low": 10.9,
-    "mid": 15.3,
-    "high": 16.2,
-    "air": 24.3
+    "sub": -33.1,
+    "low": 9.2,
+    "mid": 15.1,
+    "high": 19.6,
+    "air": 34.2
    },
    "chips": {
     "fx1": {
      "state": "driven",
-     "peak_dbfs": -23.5,
-     "first_frame": 2746
+     "peak_dbfs": -19.6,
+     "first_frame": 2742
     },
     "fx2": {
      "state": "silent",
@@ -715,13 +785,28 @@
     },
     "host": {
      "state": "driven",
-     "peak_dbfs": -23.5,
-     "first_frame": 2746
+     "peak_dbfs": -19.6,
+     "first_frame": 2742
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "pno2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
     },
     "sy": {
      "state": "driven",
      "peak_dbfs": -4.1,
-     "first_frame": 2742
+     "first_frame": 2740
     }
    }
   },
@@ -732,14 +817,17 @@
    "scenario": "sy-key",
    "ticks": 12000,
    "config": "plain",
-   "host_audible": false,
-   "last_audible_stage": null,
-   "chips_audible": [],
-   "lle_host_peak_dbfs": null,
-   "native_peak_dbfs": -27.1,
+   "host_audible": true,
+   "last_audible_stage": "host",
+   "chips_audible": [
+    "fx1",
+    "host"
+   ],
+   "lle_host_peak_dbfs": -33.1,
+   "native_peak_dbfs": -30.3,
    "native_minus_lle_held_rms_db": {
-    "host_default": null,
-    "host_firmware_all": null,
+    "host_default": 7.3,
+    "host_firmware_all": 7.3,
     "lane_default": null,
     "lane_firmware_all": null
    },
@@ -747,9 +835,9 @@
    "lle_minus_native_bands_db_lane_default": null,
    "chips": {
     "fx1": {
-     "state": "silent",
-     "peak_dbfs": null,
-     "first_frame": null
+     "state": "driven",
+     "peak_dbfs": -33.1,
+     "first_frame": 2714
     },
     "fx2": {
      "state": "silent",
@@ -757,6 +845,21 @@
      "first_frame": null
     },
     "host": {
+     "state": "driven",
+     "peak_dbfs": -33.1,
+     "first_frame": 2714
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "pno2": {
      "state": "silent",
      "peak_dbfs": null,
      "first_frame": null
@@ -775,14 +878,17 @@
    "scenario": "sy-key",
    "ticks": 12000,
    "config": "plain",
-   "host_audible": false,
-   "last_audible_stage": null,
-   "chips_audible": [],
-   "lle_host_peak_dbfs": null,
-   "native_peak_dbfs": -30.9,
+   "host_audible": true,
+   "last_audible_stage": "host",
+   "chips_audible": [
+    "fx1",
+    "host"
+   ],
+   "lle_host_peak_dbfs": -30.2,
+   "native_peak_dbfs": -31.4,
    "native_minus_lle_held_rms_db": {
-    "host_default": null,
-    "host_firmware_all": null,
+    "host_default": -6.0,
+    "host_firmware_all": -6.0,
     "lane_default": null,
     "lane_firmware_all": null
    },
@@ -790,9 +896,9 @@
    "lle_minus_native_bands_db_lane_default": null,
    "chips": {
     "fx1": {
-     "state": "silent",
-     "peak_dbfs": null,
-     "first_frame": null
+     "state": "driven",
+     "peak_dbfs": -30.2,
+     "first_frame": 2717
     },
     "fx2": {
      "state": "silent",
@@ -800,6 +906,21 @@
      "first_frame": null
     },
     "host": {
+     "state": "driven",
+     "peak_dbfs": -30.2,
+     "first_frame": 2717
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "pno2": {
      "state": "silent",
      "peak_dbfs": null,
      "first_frame": null
@@ -817,7 +938,7 @@
    "cases": 36,
    "engine_db": [
     -323.3,
-    3.3
+    3.6
    ],
    "parity_db": [
     -325.5,
@@ -832,8 +953,8 @@
     3.1
    ],
    "parity_db": [
-    -327.5,
-    -320.2
+    -327.4,
+    -320.3
    ],
    "worst_parity_case": "type8-amt64"
   },
@@ -852,24 +973,24 @@
   "comp": {
    "cases": 4,
    "engine_db": [
-    -12.4,
-    -4.1
+    -18.2,
+    -6.1
    ],
    "parity_db": [
-    -326.0,
-    -47.7
+    -329.7,
+    -325.2
    ],
    "worst_parity_case": "amt127-slow"
   },
   "eq": {
    "cases": 6,
    "engine_db": [
-    -27.4,
-    -7.7
+    -28.0,
+    -7.6
    ],
    "parity_db": [
-    -334.2,
-    -314.5
+    -334.1,
+    -314.4
    ],
    "worst_parity_case": "treble-12"
   },
@@ -877,23 +998,23 @@
    "cases": 27,
    "engine_db": [
     -336.2,
-    339.8
+    30.4
    ],
    "parity_db": [
     -336.2,
-    0.0
+    -0.6
    ],
-   "worst_parity_case": "mode1-drive10"
+   "worst_parity_case": "mode8-drive0"
   },
   "delay": {
    "cases": 3,
    "engine_db": [
-    -6.2,
-    0.5
+    -9.2,
+    1.0
    ],
    "parity_db": [
-    -326.9,
-    -324.4
+    -325.9,
+    -322.4
    ],
    "worst_parity_case": "mix127-fb64"
   }

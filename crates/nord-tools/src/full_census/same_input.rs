@@ -15,14 +15,14 @@ const SETTLE_FRAMES: usize = 48_000;
 /// The changes to the default `FirmwareFx` this harness can apply: the off-by-default switches of
 /// `docs/research/fx-same-input.md` s4 by field name, and `no_<field>` to take a default away
 /// (`no_clean_drive`: the `tanh` drive of before D1208; `no_delay_fb_filter`: before D1152;
-/// `no_reverb_ring_words`: the captured reverb words; `no_mod1_clock`: before D1314b; the others: before D1314 and D1314a). The names the D1314 ones had while off are still accepted and
+/// `no_reverb_ring_words`: the captured reverb words; `no_chorus_ext40`: the f32 CHOR variation; `no_mod1_clock`: before D1314b; the others: before D1314 and D1314a). The names the D1314 ones had while off are still accepted and
 /// change nothing. `pump_clock_kbd_restart` is not offered: it acts on a key
 /// press and this harness sends none.
-pub const FX_SWITCHES: [&str; 31] = [
+pub const FX_SWITCHES: [&str; 33] = [
     "mod1_unit_calls",
     "compressor_first",
     "no_pump_clock_law",
-    "chorus_ext40",
+    "no_chorus_ext40",
     "no_delay_fb_filter",
     "no_reverb_ring_words",
     "delay_line",
@@ -45,7 +45,9 @@ pub const FX_SWITCHES: [&str; 31] = [
     "no_delay_fb_unit_rate",
     "no_delay_fb_ens",
     "no_delay_fb_space",
-    "delay_fb_flam",
+    "no_delay_fb_flam",
+    "delay_bus_scale",
+    "delay_ping_pong_analog",
     "no_delay_fb_vibe",
     "no_delay_fb_chorus",
     "no_compressor_response",
@@ -66,10 +68,15 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             | "mod1_clock"
             | "delay_loop_latency"
             | "mod2_fw_rate"
-            | "compressor_call_rate" => continue,
+            | "compressor_call_rate"
+            | "chorus_ext40" => continue,
             "delay_fb_chorus" => continue,
             "delay_fb_vibe" => continue,
-            "delay_fb_flam" => &mut fx.delay_fb_flam,
+            "delay_fb_flam" => continue,
+            "no_delay_fb_flam" => {
+                fx.delay_fb_flam = false;
+                continue;
+            }
             "delay_fb_space" => continue,
             "delay_fb_ens" => continue,
 
@@ -80,7 +87,10 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 continue;
             }
             "compressor_response" => &mut fx.compressor_response,
-            "chorus_ext40" => &mut fx.chorus_ext40,
+            "no_chorus_ext40" => {
+                fx.chorus_ext40 = false;
+                continue;
+            }
             "no_reverb_ring_words" => {
                 fx.reverb_ring_words = false;
                 continue;
@@ -90,6 +100,8 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 continue;
             }
             "delay_line" => &mut fx.delay_line,
+            "delay_bus_scale" => &mut fx.delay_bus_scale,
+            "delay_ping_pong_analog" => &mut fx.delay_ping_pong_analog,
             "no_delay_ping_pong" => {
                 fx.delay_ping_pong = false;
                 continue;
@@ -233,6 +245,16 @@ mod tests {
     fn a_switch_that_needs_a_key_press_is_refused() {
         assert!(fx_with("pump_clock_kbd_restart").is_err());
         assert!(fx_with("pump_clock_law").is_ok());
+    }
+
+    #[test]
+    fn the_delay_comparison_switches_set_their_field_and_nothing_else() {
+        let fx = fx_with("delay_bus_scale,delay_ping_pong_analog").unwrap();
+        assert!(fx.delay_bus_scale && fx.delay_ping_pong_analog);
+        let mut back = fx;
+        back.delay_bus_scale = false;
+        back.delay_ping_pong_analog = false;
+        assert!(back == FirmwareFx::DEFAULT);
     }
 
     fn input() -> Vec<[f32; 2]> {

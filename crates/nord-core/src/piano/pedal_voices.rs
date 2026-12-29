@@ -29,6 +29,7 @@ impl PianoLayer {
             v.sostenuto_held = false;
         }
         self.undamped_keys = [false; 128];
+        self.lift_queue.clear();
         for r in &mut self.resonators {
             r.y1 = 0.0;
             r.y2 = 0.0;

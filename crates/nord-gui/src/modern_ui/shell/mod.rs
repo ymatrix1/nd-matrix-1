@@ -1,6 +1,7 @@
 //! The window shell around the bays: top bar, setup banner and ribbon.
 
 mod banner;
+mod morph_clipboard;
 mod program;
 mod ribbon;
 mod top_bar;

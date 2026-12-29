@@ -6,12 +6,12 @@ mod report;
 
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{ModernUiState, PickTarget};
-use crate::modern_ui::theme::{self, ACCENT_ORGAN, TEXT_MUTED};
+use crate::modern_ui::theme::{self, accent_organ, accent_piano, text_muted};
 use egui::{RichText, Ui};
 use nord_core::cbin::sound_report::{
     archive_memory, megabytes, meter_text, DuplicateGroup, NameMatch,
 };
-use nord_core::cbin::SoundKind;
+use nord_core::cbin::{MemoryMeter, SoundKind};
 pub use report::SoundReport;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
@@ -73,39 +73,63 @@ impl SoundLibraryUi {
 }
 
 fn note(ui: &mut Ui, text: impl Into<String>) {
-    ui.label(RichText::new(text).size(10.5).color(TEXT_MUTED));
+    ui.label(RichText::new(text).size(10.5).color(text_muted()));
 }
 
 fn meters(ui: &mut Ui, library: &BackupLibraryState) {
     let Some(archive) = &library.archive else {
-        note(ui, "Open a .ns4b backup to see the memory its sounds take.");
+        note(
+            ui,
+            "Open a sound library to see the memory its sounds take.",
+        );
         return;
     };
     let m = archive_memory(archive);
     for meter in [m.piano, m.sample] {
-        let over = meter.over() > 0;
-        let fill = if over {
-            ACCENT_ORGAN
-        } else {
-            theme::border_strong()
-        };
-        ui.add(
-            egui::ProgressBar::new(meter.fraction().min(1.0))
-                .desired_width(ui.available_width())
-                .fill(fill)
-                .text(
-                    RichText::new(meter_text(&meter))
-                        .size(10.5)
-                        .color(theme::text_primary()),
-                ),
-        )
-        .on_hover_text(
-            "Every sound of the backup, by file size. 1 GB = 1024 MB. The instrument's own count \
-             may differ slightly.",
+        meter_row(ui, &meter);
+    }
+}
+
+/// Height of a memory bar. ASSUMED: thin, so the label above it carries the numbers.
+const METER_H: f32 = 8.0;
+
+/// One memory meter: the numbers, then a bar as wide as the card with a track that shows the
+/// whole capacity.
+fn meter_row(ui: &mut Ui, meter: &MemoryMeter) {
+    let over = meter.over() > 0;
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        ui.label(
+            RichText::new(meter_text(meter))
+                .size(10.5)
+                .color(theme::text_primary()),
         );
-        if over {
-            note(ui, "Does not fit.");
+        let (track, response) = ui.allocate_exact_size(
+            egui::vec2(ui.available_width(), METER_H),
+            egui::Sense::hover(),
+        );
+        let radius = egui::CornerRadius::same(4);
+        let p = ui.painter();
+        p.rect(
+            track,
+            radius,
+            theme::bg_surface_2(),
+            egui::Stroke::new(1.0_f32, theme::border_strong()),
+            egui::StrokeKind::Inside,
+        );
+        let used = track.width() * meter.fraction().min(1.0);
+        if used > 0.0 {
+            let fill = egui::Rect::from_min_size(track.min, egui::vec2(used, METER_H));
+            let color = if over { accent_organ() } else { accent_piano() };
+            p.rect_filled(fill, radius, color);
         }
+        response.on_hover_text(
+            "Every sound of the backup, by file size. 1 GB = 1024 MB. The instrument's own \
+             count may differ slightly.",
+        );
+    });
+    if over {
+        note(ui, "Does not fit.");
     }
 }
 
@@ -198,7 +222,7 @@ fn row_button(ui: &mut Ui, width: f32, label: &str) -> egui::Response {
     let button = egui::Button::new(text)
         .fill(theme::bg_surface_2())
         .stroke(egui::Stroke::new(1.0_f32, theme::border_strong()))
-        .corner_radius(egui::CornerRadius::same(5));
+        .corner_radius(crate::modern_ui::theme::corner(5));
     ui.add_sized([width, 24.0], button)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
@@ -225,7 +249,12 @@ pub(crate) fn render(ui: &mut Ui, modern: &mut ModernUiState, library: &BackupLi
         ui.add(
             egui::TextEdit::singleline(&mut modern.sound_library.folder_input)
                 .hint_text("Folder of .npno / .nsmp4 files")
-                .margin(egui::Margin::symmetric(8, 5))
+                .margin(egui::Margin::symmetric(8, 4))
+                .min_size(egui::vec2(
+                    0.0,
+                    crate::modern_ui::theme::tokens::BUTTON_HEIGHT,
+                ))
+                .vertical_align(egui::Align::Center)
                 .desired_width(field_w),
         );
         #[cfg(feature = "picker")]
@@ -313,6 +342,62 @@ mod tests {
         assert!(texts(&mut modern, &library)
             .iter()
             .any(|t| t.starts_with("Error:")));
+    }
+
+    #[test]
+    fn a_meter_is_a_label_over_a_full_width_track_in_both_themes() {
+        for light in [false, true] {
+            let ctx = egui::Context::default();
+            theme::apply_modern_visuals_mode(&ctx, light);
+            let meter = MemoryMeter {
+                kind: SoundKind::Piano,
+                used: 1 << 30,
+                added: 0,
+            };
+            let mut column = egui::Rect::NOTHING;
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(416.0, 300.0),
+                )),
+                ..Default::default()
+            };
+            let out = ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    column = ui.max_rect();
+                    meter_row(ui, &meter);
+                });
+            });
+            let bars: Vec<_> = out
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Rect(r) if r.rect.height() == METER_H => Some((r.rect, r.fill)),
+                    _ => None,
+                })
+                .collect();
+            let [(track, track_fill), (fill, _)] = bars[..] else {
+                panic!("light {light}: {bars:?}")
+            };
+            assert_eq!(
+                (track.left(), track.width()),
+                (column.left(), 400.0),
+                "light {light}"
+            );
+            assert_ne!(track_fill, theme::bg_inset(), "the track shows on the card");
+            assert!((fill.width() - track.width() * meter.fraction()).abs() < 0.5);
+            let label = out
+                .shapes
+                .iter()
+                .find_map(|s| match &s.shape {
+                    egui::Shape::Text(t) => Some(t.galley.rect.translate(t.pos.to_vec2())),
+                    _ => None,
+                })
+                .expect("the label");
+            assert!(label.bottom() <= track.top(), "the label is above the bar");
+            assert!((label.left() - track.left()).abs() < 0.5);
+        }
+        theme::apply_modern_visuals_mode(&egui::Context::default(), false);
     }
 
     #[test]

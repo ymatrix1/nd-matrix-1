@@ -50,6 +50,10 @@ pub struct SynthFilter {
     pub velocity: bool,
     /// KBD TRK `0..=3`: off, 1/3, 2/3, 1.
     pub kb_track: u8,
+    /// Filter ON button.
+    pub on: bool,
+    /// The LP+HP type, which the five type chips do not name.
+    pub lp_hp: bool,
 }
 
 impl Default for SynthFilter {
@@ -60,14 +64,28 @@ impl Default for SynthFilter {
             env_knobs: [knob_for(0, 5.0), knob_for(1, 300.0), knob_for(2, 250.0)],
             velocity: false,
             kb_track: 0,
+            on: true,
+            lp_hp: false,
         }
     }
 }
 
 impl SynthFilter {
-    /// The knob of `stage` (0 attack, 1 decay, 2 release) nearest to `secs`, for a host readback.
+    /// The knob of `stage` (0 attack, 1 decay, 2 release) nearest to `secs`.
     pub fn knob_for_secs(stage: usize, secs: f32) -> u8 {
         knob_for(stage.min(2), secs * 1000.0)
+    }
+
+    /// Moves the knob of `stage` (0 attack, 1 decay, 2 release) to the step nearest `secs`, for a
+    /// host readback. The tables repeat some times, so a knob that already shows that time stays:
+    /// going back to the first step of the pair would stop a slow drag there.
+    pub fn follow_secs(&mut self, stage: usize, secs: f32) {
+        let stage = stage.min(2);
+        let nearest = Self::knob_for_secs(stage, secs);
+        let knob = &mut self.env_knobs[stage];
+        if TABLES[stage][usize::from(nearest)] != TABLES[stage][usize::from((*knob).min(127))] {
+            *knob = nearest;
+        }
     }
 
     /// The values a loaded program stores for one layer.
@@ -85,6 +103,8 @@ impl SynthFilter {
             env_knobs,
             velocity: l.filter_velocity,
             kb_track: l.kb_track.min(3),
+            on: l.filter_on,
+            lp_hp: l.raw.is_some_and(|r| r.filter_type == 3),
         }
     }
 }
@@ -101,6 +121,7 @@ mod tests {
         assert_eq!(d.env_amt, l.filter_env_amount);
         assert_eq!(d.kb_track, l.kb_track);
         assert_eq!(d.velocity, l.filter_env_vel_amount > 0.0);
+        assert_eq!((d.on, d.lp_hp), (l.filter_on, l.filter_raw3));
         let secs = [
             l.filter_env_attack_sec,
             l.filter_env_decay_sec,
@@ -139,6 +160,33 @@ mod tests {
         l.knobs = None;
         l.filter_env_attack_ms = ENV_ATTACK_MS_TABLE[60];
         assert_eq!(SynthFilter::from_decoded(&l).env_knobs[0], 60);
+    }
+
+    #[test]
+    fn a_followed_time_keeps_a_knob_that_already_shows_it() {
+        // attack steps 101 and 102 show the same time
+        assert_eq!(ENV_ATTACK_MS_TABLE[101], ENV_ATTACK_MS_TABLE[102]);
+        let secs = ENV_ATTACK_MS_TABLE[102] / 1000.0;
+        let mut f = SynthFilter::default();
+        f.follow_secs(0, secs);
+        assert_eq!(f.env_knobs[0], 101);
+        f.env_knobs[0] = 102;
+        f.follow_secs(0, secs);
+        assert_eq!(f.env_knobs[0], 102);
+    }
+
+    #[test]
+    fn a_program_shows_the_filter_switch_and_lp_hp() {
+        let l = SynthLayerDecoded {
+            filter_on: false,
+            raw: Some(nord_core::cbin::synth_raw::SynthLayerRaw {
+                filter_type: 3,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let f = SynthFilter::from_decoded(&l);
+        assert!(!f.on && f.lp_hp);
     }
 
     #[test]

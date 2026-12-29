@@ -27,6 +27,9 @@ impl Stage4Engine {
         slot.delta_wheel = morph.wheel;
         slot.delta_aftertouch = morph.aftertouch;
         slot.delta_pedal = morph.ctrl_pedal;
+        if let Some(i) = idx.checked_sub(LayerId::SynthA as usize) {
+            self.extern_rebase_volume(i);
+        }
     }
 
     /// Organ section: both layers, the shared effect chain on both Organ chains, the levels.
@@ -37,6 +40,8 @@ impl Stage4Engine {
         self.organ_b.b3_bass_mode = org.b3_bass_b;
         self.organ_a.drawbars = org.drawbars_a;
         self.organ_b.drawbars = org.drawbars_b;
+        self.organ_a.drawbar_morph = org.drawbars_a_morph;
+        self.organ_b.drawbar_morph = org.drawbars_b_morph;
         self.organ_a.octave_shift = org.layer_a_octave.clamp(-2, 2);
         self.organ_b.octave_shift = org.layer_b_octave.clamp(-2, 2);
         // Each layer has its own percussion set (the panel shows the focused layer's LEDs).
@@ -255,6 +260,18 @@ mod tests {
             "off in the other scene"
         );
         assert_ne!(e.scene.scene_1_mask & !ORGAN_BITS, 0, "other sections stay");
+    }
+
+    #[test]
+    fn an_organ_preset_ignores_the_single_layer_and_loads_the_whole_section() {
+        let mut whole = Stage4Engine::new(48_000.0);
+        let mut single = Stage4Engine::new(48_000.0);
+        whole.load_section_preset(&organ_preset(), None);
+        single.load_section_preset(&organ_preset(), Some(LayerId::OrganB));
+        assert_eq!(single.organ_a.drawbars, [1, 2, 3, 4, 5, 6, 7, 8, 0]);
+        assert_eq!(single.organ_b.drawbars, whole.organ_b.drawbars);
+        assert_eq!(single.organ_b.model, whole.organ_b.model);
+        assert_eq!(single.scene.scene_1_mask, whole.scene.scene_1_mask);
     }
 
     #[test]

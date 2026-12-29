@@ -217,11 +217,13 @@ pub struct FirmwareFx {
     /// Check: `the_response_constants_equal_the_committed_csv_rows`,
     /// `the_response_words_are_the_captured_pairs_and_leave_the_right_words`.
     pub compressor_response: bool,
-    /// Opt-in (D365): the CHOR variation (Mod 2 type 5) runs on 40-bit extended-precision registers
-    /// (`fw_chorus5x`), which the firmware has and the f32 port lacks; null against the live
-    /// oracle -90 dB (f32) to the value in `docs/research/fx-chor5-ext40.md`. Only read with
-    /// `mod2`. Not in `FX_PORT_NAMES`, not in `ALL`, off by default: the 40-bit port costs about
-    /// six times the CPU of the f32 one for a difference below -80 dB (D1152).
+    /// On by default since D1913 (opt-in D365; `--legacy-chorus-ext40`, `--legacy-fx-ports` and
+    /// `--legacy-all` turn it off): the CHOR variation (Mod 2 type 5) runs on 40-bit
+    /// extended-precision registers (`fw_chorus5x`), which the firmware has and the f32 port lacks;
+    /// null against the live oracle -90 dB (f32) against -150 dB or better
+    /// (`docs/research/fx-chor5-ext40.md`). Only read with `mod2`. Not in `FX_PORT_NAMES`.
+    ///
+    /// Check: `the_ext40_variation_state_equals_the_oracle_and_the_f32_port_does_not`.
     pub chorus_ext40: bool,
     /// The delay line input runs the firmware high-pass / low-pass all-pass pair of `kDlyFbkFilt`
     /// (`fw_delay_fb`, words VERIFIED), in place of the engine's feedback filter. It runs for `Off`
@@ -283,8 +285,10 @@ pub struct FirmwareFx {
     pub delay_fb_vibe: bool,
     /// The delay feedback effect `FLAM` as the firmware stage after the delay, on every chain:
     /// the first channel of the whole delay output comes back 41 ms (variation 83 ms) late
-    /// (`fw_delay_flam`), in place of the engine's effect on the repeats. Opt-in: which channel is the
-    /// left one is ASSUMED and the manual names other times (OQ92).
+    /// (`fw_delay_flam`), in place of the engine's effect on the repeats. Default
+    /// (`--legacy-delay-fb-flam` turns it off); organ layers keep the engine effect. The manual names
+    /// 20 and 40 ms on the right channel (OQ92). EMPIRICAL: recorded oracle runs
+    /// (`docs/research/fx-delay-flam.md`).
     pub delay_fb_flam: bool,
     /// The delay feedback effect `ENS` as the firmware stage after the delay, on every chain: the
     /// whole delay output goes once through the ensemble (`fw_delay_ens`), in place of the
@@ -395,6 +399,11 @@ pub struct FirmwareFx {
     ///
     /// Check: `the_port_with_the_firmware_words_reproduces_the_oracle`.
     pub reverb_ring_words: bool,
+    /// The program reverb (`reverb`) computes in `f32` instead of the DSP's 40-bit registers: the
+    /// same routines, cheaper, and no longer word for word with the DSP (D1775). On by default;
+    /// `--legacy-reverb-f32`, `--legacy-fx-ports` and `--legacy-all` restore the 40 bits. Not in
+    /// `FX_PORT_NAMES`.
+    pub reverb_f32: bool,
 }
 
 impl Default for FirmwareFx {
@@ -487,6 +496,7 @@ impl FirmwareFx {
         delay_fb_chorus: false,
         reverb_sharc_bounds: false,
         reverb_ring_words: false,
+        reverb_f32: false,
         synth_cab: false,
     };
 
@@ -533,7 +543,7 @@ impl FirmwareFx {
         delay_loop_latency: true,
         delay_loop_latency_units: false,
         compressor_response: true,
-        chorus_ext40: false,
+        chorus_ext40: true,
         delay_fb_filter: true,
         delay_line: false,
         delay_bus_scale: false,
@@ -541,7 +551,7 @@ impl FirmwareFx {
         pump_ped: true,
         delay_fb_space: true,
         delay_fb_vibe: true,
-        delay_fb_flam: false,
+        delay_fb_flam: true,
         delay_fb_ens: true,
         delay_time_fade: false,
         delay_fb_unit_rate: true,
@@ -564,6 +574,7 @@ impl FirmwareFx {
         delay_fb_chorus: true,
         reverb_sharc_bounds: false,
         reverb_ring_words: true,
+        reverb_f32: true,
         synth_cab: false,
     };
 }

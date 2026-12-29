@@ -14,11 +14,37 @@ use nord_core::morph::LayerId;
 use std::fs::File;
 use std::io::BufReader;
 
+/// Any layer of `section` is on in the active Layer Scene.
+fn section_on(panel: &Stage4PanelState, section: PresetSection) -> bool {
+    match section {
+        PresetSection::Organ => panel.organ_a_active || panel.organ_b_active,
+        PresetSection::Piano => panel.piano_a_active || panel.piano_b_active,
+        PresetSection::Synth => {
+            panel.synth_a_active || panel.synth_b_active || panel.synth_c_active
+        }
+    }
+}
+
+/// `preset` with every layer off, so that loading it leaves its section off (manual p.56).
+fn switched_off(preset: &SectionPreset) -> SectionPreset {
+    let mut out = preset.clone();
+    match &mut out {
+        SectionPreset::Organ(o) => (o.layer_a_enabled, o.layer_b_enabled) = (false, false),
+        SectionPreset::Piano(p) => (p.layer_a.enabled, p.layer_b.enabled) = (false, false),
+        SectionPreset::Synth(s) => {
+            s.layer_a.enabled = false;
+            s.layer_b.enabled = false;
+            s.layer_c.enabled = false;
+        }
+    }
+    out
+}
+
 impl BackupLibraryState {
     /// Bytes of an archive entry of the opened backup.
     pub(super) fn read_archive_entry(&self, name: &str) -> Result<Vec<u8>, String> {
         let Some((path, archive, real)) = self.source_of(name) else {
-            return Err("Open an .ns4b archive first".to_string());
+            return Err("Open a sound library first".to_string());
         };
         let file = File::open(path).map_err(|e| format!("{e}"))?;
         archive
@@ -60,6 +86,13 @@ impl BackupLibraryState {
         panel: &mut Stage4PanelState,
         audio: &AudioHandle,
     ) {
+        // A preset asked for over MIDI switches no section on and is not sent back.
+        // Taken before any early return, so a failed load leaves no mark behind.
+        let by_midi = panel
+            .program_ui
+            .midi_preset
+            .take_if(|(s, e)| *s == section && e == entry)
+            .is_some();
         if section == PresetSection::Synth {
             // A single-layer load supersedes only that layer's pending sample.
             match single {
@@ -78,14 +111,28 @@ impl BackupLibraryState {
             }
         };
         let name = crate::panel::bay_program::catalog::display_name(entry);
-        self.apply_preset(&preset, single, self.bank_of(entry), &name, panel, audio);
+        let applied = if by_midi && !section_on(panel, section) {
+            switched_off(&preset)
+        } else {
+            preset.clone()
+        };
+        let owner = self.bank_of(entry);
+        self.apply_preset(&preset, applied, single, owner, &name, panel, audio);
+        if !by_midi {
+            if let Some(cmd) = panel.program_ui.preset_announcement(section, entry) {
+                audio.send_command(cmd);
+            }
+        }
     }
 
     /// Applies a decoded preset to the panel and the engine and schedules its sounds, taken
-    /// from the open banks (`owner` first).
+    /// from the open banks (`owner` first). `applied` is what the panel and the engine take; the
+    /// sounds are those of `preset` as stored, so switching a section on later finds them.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn apply_preset(
         &mut self,
         preset: &SectionPreset,
+        applied: SectionPreset,
         single: Option<LayerId>,
         owner: usize,
         name: &str,
@@ -94,9 +141,10 @@ impl BackupLibraryState {
     ) {
         let refs = self.resolve_refs(owner, |a| preset.resolve_sounds(a));
         self.notices.extend(missing_sounds(preset, single, &refs));
-        panel.apply_section_preset(preset, single);
+        self.note_preset_pianos(preset, single, &refs);
+        panel.apply_section_preset(&applied, single);
         audio.send_command(AudioCommand::Program(ProgramEdit::LoadPreset {
-            preset: Box::new(preset.clone()),
+            preset: Box::new(applied),
             single,
         }));
         panel.seal_preset_undo(audio.edit_count());

@@ -5,7 +5,7 @@ use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::synth_arp::DIVISIONS;
 use crate::modern_ui::synth_tabs::SynthTabs;
 use crate::modern_ui::synth_view::SynthView;
-use crate::modern_ui::theme::{ACCENT_SYNTH, TEXT_MUTED};
+use crate::modern_ui::theme::{accent_synth, text_muted};
 use crate::modern_ui::widgets::{arc_knob, arc_knob_shown, chip_button};
 use egui::Ui;
 use nord_core::synth_types::ArpMode;
@@ -29,7 +29,7 @@ fn caption(ui: &mut Ui, text: &str) {
         egui::RichText::new(text)
             .size(8.5)
             .strong()
-            .color(TEXT_MUTED),
+            .color(text_muted()),
     );
 }
 
@@ -70,7 +70,7 @@ pub(super) fn show(
             } else {
                 t.arp_mode == mode
             };
-            if chip_button(ui, label, on, ACCENT_SYNTH).clicked() {
+            if chip_button(ui, label, on, accent_synth()).clicked() {
                 t.arp_mode = mode;
                 // Poly walks the direction, so the layer has it whether or not the arp runs.
                 send(modern, SynthParam::ArpDirection(t.arp.direction));
@@ -81,7 +81,7 @@ pub(super) fn show(
         }
         caption(ui, "DIR");
         for (d, label) in (0u8..).zip(["Up", "Down", "Up/Dn", "Rnd"]) {
-            if chip_button(ui, label, t.arp.direction == d, ACCENT_SYNTH).clicked() {
+            if chip_button(ui, label, t.arp.direction == d, accent_synth()).clicked() {
                 t.arp.direction = d;
                 send(modern, SynthParam::ArpDirection(d));
                 if is_arp(t.arp_mode) {
@@ -92,18 +92,18 @@ pub(super) fn show(
                 }
             }
         }
-        if chip_button(ui, "Zig Zag", t.arp.zigzag, ACCENT_SYNTH).clicked() {
+        if chip_button(ui, "Zig Zag", t.arp.zigzag, accent_synth()).clicked() {
             t.arp.zigzag = !t.arp.zigzag;
             send(
                 modern,
                 SynthParam::Pattern(PatternParam::Zigzag(t.arp.zigzag)),
             );
         }
-        if chip_button(ui, "Pattern", t.arp.pattern_on, ACCENT_SYNTH).clicked() {
+        if chip_button(ui, "Pattern", t.arp.pattern_on, accent_synth()).clicked() {
             t.arp.pattern_on = !t.arp.pattern_on;
             send(modern, SynthParam::PatternOn(t.arp.pattern_on));
         }
-        if chip_button(ui, "Hold Excl", t.arp.hold_exclude, ACCENT_SYNTH)
+        if chip_button(ui, "Hold Excl", t.arp.hold_exclude, accent_synth())
             .on_hover_text("KB HOLD skips this layer")
             .clicked()
         {
@@ -114,12 +114,12 @@ pub(super) fn show(
     ui.horizontal(|ui| {
         if t.arp_mst_clk {
             caption(ui, "CLOCK");
-            if chip_button(ui, "<", false, ACCENT_SYNTH).clicked() && t.arp.division > 0 {
+            if chip_button(ui, "<", false, accent_synth()).clicked() && t.arp.division > 0 {
                 t.arp.division -= 1;
                 send(modern, SynthParam::ArpDivision(t.arp.division));
             }
             ui.label(DIVISIONS[usize::from(t.arp.division.min(9))]);
-            if chip_button(ui, ">", false, ACCENT_SYNTH).clicked() && t.arp.division < 9 {
+            if chip_button(ui, ">", false, accent_synth()).clicked() && t.arp.division < 9 {
                 t.arp.division += 1;
                 send(modern, SynthParam::ArpDivision(t.arp.division));
             }
@@ -131,7 +131,7 @@ pub(super) fn show(
             300.0,
             120.0,
             "bpm",
-            ACCENT_SYNTH,
+            accent_synth(),
             24.0,
             false,
         ) {
@@ -146,7 +146,7 @@ pub(super) fn show(
                 1.0,
                 0.5,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 24.0,
                 false,
             ) {
@@ -162,7 +162,7 @@ pub(super) fn show(
                 &mut at,
                 (0.0, 9.0, 0.0),
                 ("", Some(&shown)),
-                ACCENT_SYNTH,
+                accent_synth(),
                 24.0,
                 false,
             ) {

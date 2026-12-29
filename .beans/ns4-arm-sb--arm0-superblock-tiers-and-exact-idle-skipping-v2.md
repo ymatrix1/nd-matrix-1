@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T08:00:00Z
-updated_at: 2026-12-26T19:10:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -47,3 +47,7 @@ Gates of design section 13 (thresholds are ASSUMED decision thresholds; none has
 
 2026-12-26 (clock session): G0 run on v1.66 and v1.68 ([arm-sb-gates](../docs/research/arm-sb-gates.md) s1): probe share 92 to 93 % in idle and key phases, Thumb 0.00 %, plain steps up to 7.4 %. By the gate's rule idle v2 stage 1 is switched on first; not done here. `shadow.rs` (L3) is built, `firmware_gates.rs` runs L2 and L3 on real images.
 G1 passed for tier 2 and idle v2 on both versions ([arm-sb-gates](../docs/research/arm-sb-gates.md) s2): L0 1 M words per family, L1 3,000 programs, L2 and L3 at 100/150/200/300/456 k, L5 200 of 200 tier 2 mutants. The 76 native mutants (`sb-native`) were not run; they belong to G3.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Speed gates G2 to G5, stop rule review, decision and ROADMAP entry.

@@ -1,6 +1,6 @@
 # LLE parity census: which firmware lanes the native core matches, which it does not, and what is left to bring over
 
-- **Checked:** 2026-12-20 (`main` @ `03826a60f`, OS v1.66, release build `cargo +1.100.0`)
+- **Checked:** 2026-12-27, latest run ([rerun](#rerun-of-2026-12-29)); sections 1 to 7: 2026-12-20 (`main` @ `03826a60f`, OS v1.66, release build `cargo +1.100.0`)
 - **Sources (local, never committed):** `Nord Stage 4 Factory Restore RevK v1.66.ns4b` (12 factory programs), v1.66 images in a golden directory (`C:/tmp/lledir6`: ARM `bank0_CODE.bin` / `bank0_SRAM.bin`, FX, ORG, PNO, SMP, SY, `boot_log.jsonl`, `sample.nsmp4`, `piano.npno`), `lle_golden` (`crates/nord-lle/src/golden/`), `ns4 render-patch`, `fx_parity_null`, `tools/lle_parity_census.py` (new, `tools/tests/test_lle_parity_census.py`), `tools/compare_core_lle.py`, `tools/make_program_eeprom.py`. Read: [golden-audio](golden-audio.md), [core-vs-lle-audio](core-vs-lle-audio.md), [lle-sy-layers-measured](lle-sy-layers-measured.md), [firmware-parity-audit](firmware-parity-audit.md), [emulator-vs-hardware-audio](emulator-vs-hardware-audio.md), [organ-level-per-engine](organ-level-per-engine.md), [chain-tap-census](chain-tap-census.md), [lle-fx-stage-install](lle-fx-stage-install.md), [lle-program-reverb](lle-program-reverb.md), [b3-leslie-native-vs-lle](b3-leslie-native-vs-lle.md), [arm-dsp-live-link-synth](arm-dsp-live-link-synth.md), [lle-engine spec](../specs/lle-engine.md). Data: [lle-parity-census.json](data/lle-parity-census.json) (numbers only, D20, D128). No firmware bytes, programs, samples or WAVs are committed.
 - **Question:** engine lane by engine lane and FX slot by FX slot, does the LLE (the firmware's own ARM and SHARC images, `crates/nord-lle`) produce audio for a held key today, is it compared with the native core (`crates/nord-core`), by how many dB and in which bands do they differ, what is the first missing step where it is silent, and which firmware-verified laws is the native default still not using?
 
@@ -246,3 +246,47 @@ uv run python tools/lle_parity_census.py run --work W --images DIR --backup BK.n
 target/release/fx_parity_null > W/fxnull.csv
 uv run python tools/lle_parity_census.py collect --work W --out docs/research/data/lle-parity-census-fw.json --fx-csv W/fxnull.csv --checked 2026-12-26 --base 'main @ be066b4c'
 ```
+
+## Rerun of 2026-12-27
+
+`main` @ `df9a4ac2`, OS v1.66, note 60, velocity 100, the same lanes, configs and switches as the 2026-12-26 run. Data: [lle-parity-census.json](data/lle-parity-census.json) now holds this run (its `synth_full_sound` block is unchanged; the 2026-12-20 lane table of the sections above is in git history at `03826a60f`). All numbers **EMPIRICAL**.
+
+| Lane | Host audible | Last stage that sounds | Lane, native minus LLE held RMS dB: plain / route | Host, native minus LLE dB: plain / route |
+|---|---|---|---:|---:|
+| organ B3 | yes | host | -4.1 / -4.1 | 10.5 / 5.3 |
+| organ Vox | yes | host | -3.2 / -3.6 | 11.4 / 11.0 |
+| organ Farfisa | yes | host | 4.7 / 4.7 | 19.3 / 15.4 |
+| organ Pipe | yes | host | -6.0 / -6.1 | 8.6 / 3.4 |
+| piano | no | `smp` | 0.0 | - |
+| synth Smooth Lead | yes | host | - | 11.9 |
+| synth Dance Lead | yes | host | - | 10.8 |
+| synth Boxxx | yes | host | - | 1.2 |
+| sample A | no | `sy` | -9.7 | - |
+| sample B | no | none | - | - |
+| sample B+C | no | none | - | - |
+
+- The verdicts are those of 2026-12-26: 7 of 11 lanes sound at the host; piano and sample A stop at their chip, sample B and B+C sound nowhere. The first missing steps are unchanged.
+- Gaps that moved by 1 dB or more are native-side (the LLE host peaks are equal): organ Pipe lane -8.9 to -6.0, Vox lane -4.9 to -3.2, synth Dance Lead host 7.8 to 10.8. The commits were not traced.
+- `fx_parity_null` gives the same summary as on 2026-12-26 for six of the seven families. Amp changed: worst parity null -0.0 to -0.6 dB (now `mode8-drive0`, was `mode8-drive10`) and engine null up to 30.4 dB (was 34.8). Not traced.
+
+```bash
+uv run python tools/lle_parity_census.py run --work W --images DIR --backup BK.ns4b --bin target/release --route
+target/release/fx_parity_null > W/fxnull.csv
+uv run python tools/lle_parity_census.py collect --work W --out W/lanes.json --fx-csv W/fxnull.csv --checked 2026-12-27 --base 'main @ df9a4ac2'
+# then copy checked, base, note, lanes and fx_null into docs/research/data/lle-parity-census.json
+```
+
+## Rerun of 2026-12-29
+
+`main` @ `abb9d22e` plus `lle_golden --synth-cores`, which the harness now passes to the `plain` runs other than `smp-key` ([lle-census-synth-cores](lle-census-synth-cores.md)). Data: [lle-parity-census.json](data/lle-parity-census.json) holds this run. The tables above are unchanged history. All numbers **EMPIRICAL**.
+
+| Lane | Host audible, before | Host audible, now | Host, native minus LLE dB (default render) |
+|---|---|---|---:|
+| sample A | no | yes | 5.6 |
+| sample B | no | yes | 7.3 |
+| sample B+C | no | yes | -6.0 |
+| synth Dance Lead | yes | yes | 10.8 to 10.4 |
+
+- 10 of 11 lanes sound at the host. Piano still stops at `smp`.
+- The eight organ rows, Smooth Lead and Boxxx are the same before and after.
+- The sample rows use one stand-in sample for every layer, so they are not a level parity claim. Per-program sample levels are in [sample-layers-bc-lle-vs-core](sample-layers-bc-lle-vs-core.md) s8.

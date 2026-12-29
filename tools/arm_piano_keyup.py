@@ -47,6 +47,12 @@ F_START = -18
 BLOCKS = (0x9251C, 0x92528)
 LEVEL_AT, RATE_AT, RAMP_AT, POINTER_BACK = 2, 4, 5, 2
 SUSTAIN = 0xB0, 64
+# VERIFIED (run, issue #1721): at note-off the ARM reads the voice's level meter from the SMP
+# through the read-back channel; this is the instruction after that read, where the reply sits at
+# `[sp + 0xc]`. The harness has no DSP, so the reply is 0 unless `--meter-db` sets it.
+METER_READ_DONE = 0xC00B6BB4
+# VERIFIED (run): voice block word that holds the key-up level `F15`.
+KEY_UP_LEVEL_WORD = 0x9252A
 # VERIFIED (listing, `piano-string-res.md` s1): Edt_Pno_kAcoustic sets this byte of the layer
 # core; that it is Soft Release is the reading of `piano-dyncomp-soft-release.md` s1.
 CORE_SOFT_RELEASE = 0x360
@@ -223,6 +229,28 @@ def install_spin_skip(emu, log: list[int]) -> None:  # noqa: ANN001  # pragma: n
     emu.uc.hook_add(emu._u.UC_HOOK_CODE, hook, begin=SPIN_PC, end=SPIN_PC)
 
 
+def meter_reply(db: int) -> int:
+    """The meter word for `db` dB below full scale (0..=96): the signed byte in all four lanes,
+    so it reads the same whatever voice it belongs to."""
+    if not 0 <= db <= 96:
+        raise ValueError("meter attenuation is 0..=96 dB")
+    return ((-db) & 0xFF) * 0x01010101
+
+
+def install_meter_reply(emu, db: int) -> None:  # noqa: ANN001  # pragma: no cover - rig
+    """Answer every meter read with `db` dB of attenuation."""
+
+    def hook(uc, _address, _size, _user) -> None:  # noqa: ANN001
+        uc.mem_write(emu.reg(13) + 0xC, struct.pack("<I", meter_reply(db)))
+
+    emu.uc.hook_add(emu._u.UC_HOOK_CODE, hook, begin=METER_READ_DONE, end=METER_READ_DONE)
+
+
+def key_up_words(writes: Sequence[Write]) -> list[float]:
+    """The key-up level words `F15` written in `writes`."""
+    return [as_float(w.word) for w in writes if w.record < 0 and w.field == KEY_UP_LEVEL_WORD]
+
+
 def with_tail(steps: Sequence[Step], tail: int | None) -> list[Step]:
     """`steps` with the last step's run length replaced by `tail` (ticks) when given."""
     out = list(steps)
@@ -328,8 +356,34 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     ap.add_argument(
         "--soft-release", action="store_true", help="Soft Release on (layer core `+0x360`)"
     )
+    ap.add_argument(
+        "--meter-db",
+        type=int,
+        action="append",
+        default=[],
+        help="answer the note-off meter read with this attenuation and print the key-up level "
+        "word (repeatable: one run per value)",
+    )
     ns = ap.parse_args(argv)
     raw = pl.read_npno(ns.ns4b, ns.npno)
+    if ns.meter_db:
+        for db in ns.meter_db:
+            rig = kd.build_rig(ns.image, ns.sram, ns.cache)
+            pl.LibraryStub({1: pl.device_image(raw, "Library.npno")}, pl.KIND_FULL).install(rig.emu)
+            pl.load_sound(rig.emu, pl.managers(rig.emu)[0], 1)
+            pl.select_sound(rig.emu, 1)
+            pl.install_dsp_ready(rig.emu)
+            apply_soft_release(rig.emu, pl.CORE0, ns.soft_release)
+            rig.tick(2)
+            install_spin_skip(rig.emu, [])
+            install_meter_reply(rig.emu, db)
+            velocity = ns.velocity or 90
+            rig.send(midi_bytes("on", velocity, ns.note))
+            rig.tick(200)
+            rig.send(midi_bytes("off", 0, ns.note))
+            words = key_up_words(decode_writes(rig.tick(300)))
+            print(f"note={ns.note} velocity={velocity} meter_db={db} f15={words}")
+        return 0
     print(CSV_HEADER)
     for name in ns.scenario or sorted(SCENARIOS):
         rig = kd.build_rig(ns.image, ns.sram, ns.cache)

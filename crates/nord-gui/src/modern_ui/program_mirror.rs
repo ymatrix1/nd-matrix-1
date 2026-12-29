@@ -39,6 +39,15 @@ impl ModernUiState {
             self.keep_views(state);
             self.mirror_preset(state, &preset, single);
         }
+        // A sample preset switches the filter Off (manual p.29).
+        for (layer, off) in state.synth_sample_bypass.iter_mut().enumerate() {
+            if std::mem::take(off) {
+                match layer {
+                    0 => self.synth_filter.on = false,
+                    n => self.synth_view[n - 1].tabs.filter.on = false,
+                }
+            }
+        }
         // Last: a sample picked since the load switched its layer to Sample mode.
         for (view, picked) in self
             .synth_view
@@ -123,6 +132,7 @@ impl ModernUiState {
                 state.scene_other = shown;
             }
             self.scene_seen = Some(layer_mask(state));
+            self.kb.forget_press();
             self.load_focus(prog.layer_focus(self.scene_ii));
             self.focus_other = prog.layer_focus(!self.scene_ii);
             self.mirror_program(&prog, state.sync_knobs_on_program_load);
@@ -492,5 +502,19 @@ mod tests {
         s.apply_program(&program());
         m.sync_program(&mut s);
         assert_eq!(m.bpm, 93.0, "a new load is");
+    }
+
+    #[test]
+    fn a_sample_preset_turns_the_filter_chip_of_its_layer_off() {
+        let mut m = ModernUiState::new(false);
+        let mut state = Stage4PanelState {
+            synth_sample_bypass: [true, false, true],
+            ..Default::default()
+        };
+        m.sync_program(&mut state);
+        assert!(!m.synth_filter.on);
+        assert!(m.synth_view[0].tabs.filter.on);
+        assert!(!m.synth_view[1].tabs.filter.on);
+        assert_eq!(state.synth_sample_bypass, [false; 3]);
     }
 }

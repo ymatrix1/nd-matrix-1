@@ -382,6 +382,27 @@ mod tests {
     }
 
     #[test]
+    fn a_bound_fader_moves_its_drawbar_and_a_button_its_layer() {
+        let (params, mut link, mut engine) = bound("drawbar_b_3_8");
+        take_event(&mut link, &params, &cc(0.5));
+        params.sync_to_engine(&mut engine);
+        assert_eq!(engine.organ_b.drawbars[2], 4);
+        assert_ne!(engine.organ_a.drawbars[2], 4);
+
+        let (params, mut link, mut engine) = bound("synth_b_enabled");
+        take_event(&mut link, &params, &cc(1.0));
+        params.sync_to_engine(&mut engine);
+        assert!(engine
+            .scene
+            .is_layer_active(nord_core::morph::LayerId::SynthB));
+        take_event(&mut link, &params, &cc(0.0));
+        params.sync_to_engine(&mut engine);
+        assert!(!engine
+            .scene
+            .is_layer_active(nord_core::morph::LayerId::SynthB));
+    }
+
+    #[test]
     fn every_bindable_control_is_a_host_parameter() {
         let params = Stage4Params::default();
         let index = ParamIndex::new(&params);

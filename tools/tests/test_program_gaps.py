@@ -294,10 +294,12 @@ def test_rules_for_behaviour_already_checked_against_the_firmware_are_gone():
     assert "synth.envelope.attack" not in keys(record("synth_a"))
 
 
-def test_delay_feedback_lists_flam_only():
-    for raw, expected in ((3, False), (5, False), (7, False), (9, True), (11, False)):
+def test_no_delay_feedback_type_is_listed_any_more():
+    # ENS / VIBE / CHOR / SPACE (D1592) and FLAM run the firmware stage by default.
+    for raw in (3, 5, 7, 9, 11):
         block = fx(delay_enabled=True, delay_fb_fx_type=raw)
-        assert ("fx.delay.fb_flam" in keys(record("synth_a", synth_fx=block))) is expected
+        found = keys(record("synth_a", synth_fx=block))
+        assert not any(k.startswith("fx.delay.fb_") for k in found)
 
 
 def test_no_rule_names_a_switch_that_is_on_by_default():
@@ -308,6 +310,7 @@ def test_no_rule_names_a_switch_that_is_on_by_default():
         "synth_arp_step_law",
         "delay_fb_chorus",
         "delay_fb_ens",
+        "delay_fb_flam",
         "delay_fb_space",
         "delay_fb_unit_rate",
         "delay_fb_vibe",
@@ -321,6 +324,7 @@ def test_no_rule_names_a_switch_that_is_on_by_default():
         "mod2_unit_words",
         "mod2_variation_words",
         "mod_call_rate",
+        "piano_key_up",
         "piano_stream_edges",
         "pump_clock_law",
         "settled_rates",

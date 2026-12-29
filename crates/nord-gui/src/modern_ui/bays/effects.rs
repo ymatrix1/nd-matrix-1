@@ -6,10 +6,11 @@
 use super::effects_units as units;
 use super::{bay_card, spaced_knob_row};
 use crate::audio::{AudioHandle, FxEdit};
-use crate::modern_ui::fx_focus::modern_fx_slot;
+use crate::modern_ui::fx_focus::{follow_layer, modern_fx_slot};
 use crate::modern_ui::fx_modes;
 use crate::modern_ui::state::ModernUiState;
-use crate::modern_ui::theme::ACCENT_FX;
+use crate::modern_ui::theme::accent_fx;
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::widgets::{arc_knob, chip_button, led_dot, modern_select, power_button};
 use crate::panel::ui_state::fx::{ChainUi, Tone, Unit, MOD1, MOD2, REVERB};
 use crate::panel::Stage4PanelState;
@@ -70,11 +71,20 @@ pub fn render_effects_bay(
     audio: &AudioHandle,
 ) {
     fx_modes::flush(state, audio);
+    if let Some(pressed) = modern.kb.take_pressed() {
+        let ui = &mut state.fx_ui;
+        follow_layer(
+            &mut state.fx_focus,
+            &mut ui.piano_b,
+            &mut ui.synth_layer,
+            pressed,
+        );
+    }
     let morph = modern.morph_assign_source.is_some();
-    bay_card(ui, ACCENT_FX, |ui| {
+    bay_card(ui, accent_fx(), |ui| {
         ui.horizontal(|ui| {
             let mut rack_on = fx_modes::racks_on(state);
-            if power_button(ui, &mut rack_on, ACCENT_FX)
+            if power_button(ui, &mut rack_on, accent_fx())
                 .on_hover_text("Layer Effects ON: off bypasses all effects of every layer (effect state is kept)")
                 .clicked()
             {
@@ -84,9 +94,9 @@ pub fn render_effects_bay(
             }
             ui.label(egui::RichText::new("EFFECTS").size(10.5).strong().color(
                 if fx_modes::racks_on(state) {
-                    ACCENT_FX
+                    accent_fx()
                 } else {
-                    crate::modern_ui::theme::TEXT_MUTED
+                    crate::modern_ui::theme::text_muted()
                 },
             ));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -94,7 +104,7 @@ pub fn render_effects_bay(
                     ui,
                     "Grp S",
                     state.fx_focus == fx_modes::TAB_GRP_S,
-                    ACCENT_FX,
+                    accent_fx(),
                 )
                 .clicked()
                 {
@@ -104,19 +114,19 @@ pub fn render_effects_bay(
                     ui,
                     "Grp P",
                     state.fx_focus == fx_modes::TAB_GRP_P,
-                    ACCENT_FX,
+                    accent_fx(),
                 )
                 .clicked()
                 {
                     send_tab(state, audio, fx_modes::TAB_GRP_P);
                 }
                 ui.add_space(4.0);
-                // Exact 132x21 segmented [ Pno | Org | Syn | Glb ] capsule (pixel-matched to Grp P / Grp S height)
+                // Exact 132x22 segmented [ Pno | Org | Syn | Glb ] capsule (pixel-matched to Grp P / Grp S height)
                 let (cap_rect, _) =
-                    ui.allocate_exact_size(Vec2::new(132.0, 21.0), egui::Sense::hover());
+                    ui.allocate_exact_size(Vec2::new(132.0, 22.0), egui::Sense::hover());
                 ui.painter().rect(
                     cap_rect,
-                    egui::CornerRadius::same(5),
+                    crate::modern_ui::theme::corner(5),
                     crate::modern_ui::theme::bg_inset(),
                     egui::Stroke::new(1.0_f32, crate::modern_ui::theme::border_subtle()),
                     egui::StrokeKind::Inside,
@@ -139,20 +149,20 @@ pub fn render_effects_bay(
                     if active {
                         ui.painter().rect_filled(
                             seg,
-                            egui::CornerRadius::same(4),
+                            crate::modern_ui::theme::corner(4),
                             crate::modern_ui::theme::bg_surface_3(),
                         );
                     } else if resp.hovered() {
                         ui.painter().rect_filled(
                             seg,
-                            egui::CornerRadius::same(4),
+                            crate::modern_ui::theme::corner(4),
                             crate::modern_ui::theme::bg_surface_2(),
                         );
                     }
                     let txt = if active {
                         crate::modern_ui::theme::text_primary()
                     } else {
-                        crate::modern_ui::theme::TEXT_MUTED
+                        crate::modern_ui::theme::text_muted()
                     };
                     ui.painter().text(
                         seg.center(),
@@ -165,7 +175,18 @@ pub fn render_effects_bay(
                         egui::FontId::proportional(9.5),
                         txt,
                     );
+                    let resp = if idx == 0 {
+                        resp.on_hover_text("Shift + click: LAYER FX OFF (all layer effects off)")
+                    } else {
+                        resp
+                    };
                     if resp.clicked() {
+                        if idx == 0 && ui.input(|i| i.modifiers.shift) {
+                            let edits = fx_modes::layer_fx_off(state);
+                            fx_modes::send_edits(state, audio, edits);
+                            modern.dirty = true;
+                            continue;
+                        }
                         if idx == 2 && state.fx_focus == 2 {
                             state.fx_ui.synth_layer = (state.fx_ui.synth_layer + 1) % 3;
                         }
@@ -188,13 +209,14 @@ pub fn render_effects_bay(
         ui.add_enabled_ui(racks_on, |ui| {
             let gap = 8.0_f32;
             let card_w = ((ui.available_width() - gap) * 0.5).max(228.0);
-            let inner_w = (card_w - 16.0).max(212.0);
+            // the card adds its 8 pt margins and 1 pt border on both sides
+            let inner_w = (card_w - 18.0).max(210.0);
             // Returns the height of the body alone, without the row's minimum.
             let fx_card = |ui: &mut Ui, min_h: f32, body: Box<dyn FnOnce(&mut Ui) + '_>| -> f32 {
-                let fill = if crate::modern_ui::theme::is_light_mode() {
+                let fill = if crate::modern_ui::theme::studio_light() {
                     egui::Color32::from_rgb(241, 245, 249)
                 } else {
-                    egui::Color32::from_rgba_unmultiplied(11, 14, 20, 185)
+                    crate::modern_ui::theme::colors().panel
                 };
                 egui::Frame::NONE
                     .fill(fill)
@@ -202,7 +224,7 @@ pub fn render_effects_bay(
                         1.0_f32,
                         crate::modern_ui::theme::border_subtle(),
                     ))
-                    .corner_radius(egui::CornerRadius::same(6))
+                    .corner_radius(crate::modern_ui::theme::corner(6))
                     .inner_margin(egui::Margin::symmetric(8, 5))
                     .show(ui, |ui| {
                         ui.vertical(|ui| {
@@ -226,12 +248,12 @@ pub fn render_effects_bay(
                     min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
-                            led_dot(ui, c.mod1_on, ACCENT_FX);
+                            led_dot(ui, c.mod1_on, accent_fx());
                             ui.label(
                                 egui::RichText::new("MOD 1")
                                     .size(9.5)
                                     .strong()
-                                    .color(ACCENT_FX),
+                                    .color(accent_fx()),
                             );
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
@@ -255,7 +277,7 @@ pub fn render_effects_bay(
                                         &mut kind,
                                         &OPTS,
                                         96.0,
-                                        ACCENT_FX,
+                                        accent_fx(),
                                     ) {
                                         c.mod1_on = kind != Mod1Type::Off;
                                         if let Some(i) =
@@ -270,18 +292,7 @@ pub fn render_effects_bay(
                         });
                         ui.add_space(4.0);
                         spaced_knob_row(ui, 2, 50.0, |ui| {
-                            arc_knob(
-                                ui,
-                                "Rate",
-                                &mut c.mod1_rate,
-                                0.1,
-                                10.0,
-                                2.0,
-                                "Hz",
-                                ACCENT_FX,
-                                24.0,
-                                morph,
-                            );
+                            units::mod1_rate_knob(ui, &mut c, morph);
                             arc_knob(
                                 ui,
                                 "Amt",
@@ -290,8 +301,8 @@ pub fn render_effects_bay(
                                 1.0,
                                 0.0,
                                 "ten",
-                                ACCENT_FX,
-                                24.0,
+                                accent_fx(),
+                                tokens::KNOB_SMALL,
                                 morph,
                             );
                         });
@@ -303,12 +314,12 @@ pub fn render_effects_bay(
                     min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
-                            led_dot(ui, c.mod2_on, ACCENT_FX);
+                            led_dot(ui, c.mod2_on, accent_fx());
                             ui.label(
                                 egui::RichText::new("MOD 2")
                                     .size(9.5)
                                     .strong()
-                                    .color(ACCENT_FX),
+                                    .color(accent_fx()),
                             );
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
@@ -332,7 +343,7 @@ pub fn render_effects_bay(
                                         &mut kind,
                                         &OPTS,
                                         96.0,
-                                        ACCENT_FX,
+                                        accent_fx(),
                                     ) {
                                         c.mod2_on = kind != Mod2Type::Off;
                                         if let Some(i) =
@@ -341,7 +352,8 @@ pub fn render_effects_bay(
                                             c.mod2_sel = i;
                                         }
                                     }
-                                    if chip_button(ui, "Var", c.mod2_variation, ACCENT_FX).clicked()
+                                    if chip_button(ui, "Var", c.mod2_variation, accent_fx())
+                                        .clicked()
                                     {
                                         c.mod2_variation = !c.mod2_variation;
                                     }
@@ -358,8 +370,8 @@ pub fn render_effects_bay(
                                 10.0,
                                 2.0,
                                 "Hz",
-                                ACCENT_FX,
-                                24.0,
+                                accent_fx(),
+                                tokens::KNOB_SMALL,
                                 false,
                             );
                             arc_knob(
@@ -370,8 +382,8 @@ pub fn render_effects_bay(
                                 1.0,
                                 0.35,
                                 "ten",
-                                ACCENT_FX,
-                                24.0,
+                                accent_fx(),
+                                tokens::KNOB_SMALL,
                                 morph,
                             );
                         });
@@ -389,17 +401,17 @@ pub fn render_effects_bay(
                     min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
-                            led_dot(ui, c.delay_on, ACCENT_FX);
-                            if chip_button(ui, "DELAY", c.delay_on, ACCENT_FX).clicked() {
+                            led_dot(ui, c.delay_on, accent_fx());
+                            if chip_button(ui, "DELAY", c.delay_on, accent_fx()).clicked() {
                                 c.delay_on = !c.delay_on;
                             }
-                            if chip_button(ui, "PP", c.ping_pong, ACCENT_FX).clicked() {
+                            if chip_button(ui, "PP", c.ping_pong, accent_fx()).clicked() {
                                 c.ping_pong = !c.ping_pong;
                             }
-                            if chip_button(ui, "Ana", c.analog, ACCENT_FX).clicked() {
+                            if chip_button(ui, "Ana", c.analog, accent_fx()).clicked() {
                                 c.analog = !c.analog;
                             }
-                            if chip_button(ui, "Glob", global[0].is_some(), ACCENT_FX).clicked() {
+                            if chip_button(ui, "Glob", global[0].is_some(), accent_fx()).clicked() {
                                 toggle_global = Some(Unit::Delay);
                             }
                             units::tap_button(ui, &mut c, &mut taps);
@@ -416,8 +428,8 @@ pub fn render_effects_bay(
                                 0.95,
                                 0.35,
                                 "%",
-                                ACCENT_FX,
-                                24.0,
+                                accent_fx(),
+                                tokens::KNOB_SMALL,
                                 false,
                             );
                             arc_knob(
@@ -428,8 +440,8 @@ pub fn render_effects_bay(
                                 1.0,
                                 0.25,
                                 "%",
-                                ACCENT_FX,
-                                24.0,
+                                accent_fx(),
+                                tokens::KNOB_SMALL,
                                 morph,
                             );
                         });
@@ -441,13 +453,14 @@ pub fn render_effects_bay(
                     min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
-                            ui.set_height(20.0);
-                            led_dot(ui, c.amp_on, ACCENT_FX);
-                            if chip_button(ui, "AMP / EQ", c.amp_on, ACCENT_FX).clicked() {
+                            ui.set_height(tokens::CHIP_MIN.y);
+                            led_dot(ui, c.amp_on, accent_fx());
+                            if chip_button(ui, "AMP / EQ", c.amp_on, accent_fx()).clicked() {
                                 c.amp_on = !c.amp_on;
                             }
-                            units::amp_model_row(ui, &mut c, fx_slot == 0);
                         });
+                        // its own row, level with the Delay card's, so the knobs of both line up
+                        ui.horizontal(|ui| units::amp_model_row(ui, &mut c, fx_slot == 0));
                         ui.add_space(4.0);
                         // LP 24 / HP 24 take the Mid knob as RES and FREQ as the cutoff (p.52).
                         let filter =
@@ -457,7 +470,15 @@ pub fn render_effects_bay(
                             let mut t = units::eq_knob(ui, "Low", &mut c.bass);
                             t |= if filter {
                                 arc_knob(
-                                    ui, "Res", &mut c.res, 0.0, 1.0, 0.0, "ten", ACCENT_FX, 20.0,
+                                    ui,
+                                    "Res",
+                                    &mut c.res,
+                                    0.0,
+                                    1.0,
+                                    0.0,
+                                    "ten",
+                                    accent_fx(),
+                                    tokens::KNOB_SMALL,
                                     false,
                                 )
                             } else {
@@ -467,18 +488,7 @@ pub fn render_effects_bay(
                         };
                         let drive = |ui: &mut Ui, c: &mut ChainUi| {
                             let t = units::freq_knob(ui, c, morph);
-                            t | arc_knob(
-                                ui,
-                                "Drv",
-                                &mut c.drive,
-                                0.0,
-                                1.0,
-                                0.0,
-                                "%",
-                                ACCENT_FX,
-                                20.0,
-                                morph,
-                            )
+                            t | units::drive_knob(ui, c, morph)
                         };
                         if ui.available_width() >= 280.0 {
                             spaced_knob_row(ui, 5, 50.0, |ui| {
@@ -505,18 +515,19 @@ pub fn render_effects_bay(
                     min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
-                            led_dot(ui, c.comp_on, ACCENT_FX);
-                            if chip_button(ui, "COMP", c.comp_on, ACCENT_FX).clicked() {
+                            led_dot(ui, c.comp_on, accent_fx());
+                            if chip_button(ui, "COMP", c.comp_on, accent_fx()).clicked() {
                                 c.comp_on = !c.comp_on;
                             }
-                            if chip_button(ui, "Fast", c.comp_fast, ACCENT_FX).clicked() {
+                            if chip_button(ui, "Fast", c.comp_fast, accent_fx()).clicked() {
                                 c.comp_fast = !c.comp_fast;
                             }
-                            if chip_button(ui, "Glob", global[1].is_some(), ACCENT_FX).clicked() {
+                            if chip_button(ui, "Glob", global[1].is_some(), accent_fx()).clicked() {
                                 toggle_global = Some(Unit::Comp);
                             }
                         });
-                        ui.horizontal(|ui| {
+                        ui.add_space(4.0);
+                        spaced_knob_row(ui, 1, 50.0, |ui| {
                             arc_knob(
                                 ui,
                                 "Amt",
@@ -525,8 +536,8 @@ pub fn render_effects_bay(
                                 1.0,
                                 0.25,
                                 "%",
-                                ACCENT_FX,
-                                26.0,
+                                accent_fx(),
+                                tokens::KNOB_SMALL,
                                 false,
                             );
                         });
@@ -538,12 +549,12 @@ pub fn render_effects_bay(
                     min_h,
                     Box::new(|ui| {
                         ui.horizontal(|ui| {
-                            led_dot(ui, c.reverb_on, ACCENT_FX);
+                            led_dot(ui, c.reverb_on, accent_fx());
                             ui.label(
                                 egui::RichText::new("REVERB")
                                     .size(9.5)
                                     .strong()
-                                    .color(ACCENT_FX),
+                                    .color(accent_fx()),
                             );
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
@@ -552,14 +563,14 @@ pub fn render_effects_bay(
                                         [("Bright", Tone::Bright), ("Dark", Tone::Dark)]
                                     {
                                         let on = c.rev_tone == tone;
-                                        if chip_button(ui, label, on, ACCENT_FX).clicked() {
+                                        if chip_button(ui, label, on, accent_fx()).clicked() {
                                             c.rev_tone = if on { Tone::Normal } else { tone };
                                         }
                                     }
-                                    if chip_button(ui, "Chor", c.rev_alt, ACCENT_FX).clicked() {
+                                    if chip_button(ui, "Chor", c.rev_alt, accent_fx()).clicked() {
                                         c.rev_alt = !c.rev_alt;
                                     }
-                                    if chip_button(ui, "Glob", global[2].is_some(), ACCENT_FX)
+                                    if chip_button(ui, "Glob", global[2].is_some(), accent_fx())
                                         .clicked()
                                     {
                                         toggle_global = Some(Unit::Reverb);
@@ -580,8 +591,8 @@ pub fn render_effects_bay(
                                     1.0,
                                     0.35,
                                     "ten",
-                                    ACCENT_FX,
-                                    26.0,
+                                    accent_fx(),
+                                    tokens::KNOB_SMALL,
                                     morph,
                                 );
                                 let cell_w = ((inner_w - 76.0) / 3.0).clamp(44.0, 96.0);
@@ -603,20 +614,21 @@ pub fn render_effects_bay(
                                             let selected =
                                                 REVERB[c.rev_sel.min(5)].engine == Some(m);
                                             let active = c.reverb_on && selected;
-                                            let light = crate::modern_ui::theme::is_light_mode();
+                                            let light = crate::modern_ui::theme::studio_light();
                                             let fill = if active {
                                                 if light {
                                                     egui::Color32::from_rgb(209, 250, 229)
                                                 } else {
                                                     crate::modern_ui::theme::dim_accent(
-                                                        ACCENT_FX, 48,
+                                                        accent_fx(),
+                                                        48,
                                                     )
                                                 }
                                             } else {
                                                 crate::modern_ui::theme::bg_surface_2()
                                             };
                                             let stroke = if active {
-                                                ACCENT_FX
+                                                accent_fx()
                                             } else {
                                                 crate::modern_ui::theme::border_subtle()
                                             };
@@ -624,7 +636,7 @@ pub fn render_effects_bay(
                                                 if light {
                                                     egui::Color32::from_rgb(6, 95, 70)
                                                 } else {
-                                                    crate::modern_ui::theme::TEXT_PRIMARY
+                                                    crate::modern_ui::theme::raw_text()
                                                 }
                                             } else {
                                                 crate::modern_ui::theme::text_secondary()
@@ -640,7 +652,9 @@ pub fn render_effects_bay(
                                                     )
                                                     .fill(fill)
                                                     .stroke(egui::Stroke::new(1.0_f32, stroke))
-                                                    .corner_radius(egui::CornerRadius::same(5)),
+                                                    .corner_radius(crate::modern_ui::theme::corner(
+                                                        5,
+                                                    )),
                                                 )
                                                 .clicked()
                                             {

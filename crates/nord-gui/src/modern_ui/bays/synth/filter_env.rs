@@ -5,9 +5,10 @@ use crate::modern_ui::bays::sub_panel;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::synth_filter::knob_secs;
 use crate::modern_ui::synth_view::SynthView;
-use crate::modern_ui::theme::{ACCENT_SYNTH, TEXT_MUTED};
+use crate::modern_ui::theme::{accent_synth, text_muted};
 use crate::modern_ui::widgets::{arc_knob, chip_button};
 use egui::Ui;
+use nord_core::synth::FilterModel;
 
 use super::time_knob::time_knob_position;
 
@@ -39,20 +40,41 @@ pub(super) fn show(
     };
     let f = &mut v.tabs.filter;
     sub_panel(ui, |ui| {
-        ui.horizontal_wrapped(|ui| {
+        let caption = |ui: &mut Ui, text: &str| {
             ui.label(
-                egui::RichText::new("KBD TRK")
+                egui::RichText::new(text)
                     .size(9.0)
                     .strong()
-                    .color(TEXT_MUTED),
+                    .color(text_muted()),
             );
+        };
+        ui.horizontal_wrapped(|ui| {
+            if chip_button(ui, "Filter On", f.on, accent_synth()).clicked() {
+                f.on = !f.on;
+                send(modern, SynthParam::FilterOn(f.on));
+            }
+            if chip_button(ui, "LP+HP", f.lp_hp, accent_synth())
+                .on_hover_text("Cutoff is the low pass, Res is the high pass frequency")
+                .clicked()
+            {
+                f.lp_hp = !f.lp_hp;
+                f.on |= f.lp_hp;
+                if f.lp_hp {
+                    v.filter_model = FilterModel::Lp12;
+                }
+                send(modern, SynthParam::FilterLpHp(f.lp_hp));
+            }
+            caption(ui, "KBD TRK");
             for (k, label) in (0u8..).zip(KBD_TRACK) {
-                if chip_button(ui, label, f.kb_track == k, ACCENT_SYNTH).clicked() {
+                if chip_button(ui, label, f.kb_track == k, accent_synth()).clicked() {
                     f.kb_track = k;
                     send(modern, SynthParam::KbTrack(k));
                 }
             }
-            if chip_button(ui, "Vel", f.velocity, ACCENT_SYNTH)
+            // its own switch, not a fifth tracking amount
+            ui.separator();
+            caption(ui, "F.ENV");
+            if chip_button(ui, "Vel", f.velocity, accent_synth())
                 .on_hover_text("Velocity scales the filter envelope")
                 .clicked()
             {
@@ -70,7 +92,7 @@ pub(super) fn show(
                 1.0,
                 0.0,
                 "%",
-                ACCENT_SYNTH,
+                accent_synth(),
                 25.0,
                 morph,
             ) {
@@ -95,9 +117,27 @@ mod tests {
     fn it_names_the_filter_envelope_and_keyboard_tracking() {
         let text = paints(show);
         for label in [
-            "KBD TRK", "Vel", "Env Amt", "F.Env A", "F.Env D", "F.Env R", "2/3",
+            "Filter On",
+            "LP+HP",
+            "KBD TRK",
+            "Vel",
+            "Env Amt",
+            "F.Env A",
+            "F.Env D",
+            "F.Env R",
+            "2/3",
         ] {
             assert!(text.iter().any(|t| t == label), "{label}: {text:?}");
         }
+    }
+
+    /// Unmarked, the velocity switch reads as a fifth KBD TRK option.
+    #[test]
+    fn velocity_has_its_own_caption_after_the_keyboard_tracking_chips() {
+        let text = paints(show);
+        let at = |label: &str| text.iter().position(|t| t == label);
+        let (last, caption, vel) = (at("1:1"), at("F.ENV"), at("Vel"));
+        assert!(caption.is_some(), "{text:?}");
+        assert!(last < caption && caption < vel, "{text:?}");
     }
 }

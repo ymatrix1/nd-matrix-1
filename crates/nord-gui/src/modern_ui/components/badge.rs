@@ -1,7 +1,7 @@
 //! Brand and empty-state badges.
 
 use crate::modern_ui::theme::{dim_accent, m1_gradient_rgba, tokens};
-use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 
 /// The `M1` brand mark, `size` points square.
 #[derive(Debug, Clone, Copy)]
@@ -35,7 +35,7 @@ impl BrandBadge {
         );
         // Crisp anti-aliased bold "M1" matching CSS `.brand-mark` (font-weight: 800, 10px/24px)
         let font = FontId::proportional(size * 0.44);
-        let ink = tokens::INK;
+        let ink = crate::modern_ui::theme::ink();
         let c = rect.center();
         p.text(c, Align2::CENTER_CENTER, "M1", font.clone(), ink);
         p.text(
@@ -61,7 +61,7 @@ impl NoteBadge {
         let p = ui.painter();
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_BADGE),
+            crate::modern_ui::theme::corner(tokens::R_BADGE),
             dim_accent(accent, 24),
             Stroke::new(1.0_f32, dim_accent(accent, 90)),
             egui::StrokeKind::Inside,
@@ -83,6 +83,35 @@ impl NoteBadge {
             Stroke::new(1.8_f32, accent),
         );
         p.circle_filled(Pos2::new(c.x - 1.5, c.y + 6.0), 3.4, accent);
+    }
+}
+
+/// What a row of a list is, as a small tinted tag.
+#[derive(Debug, Clone, Copy)]
+pub struct RoleTag<'a> {
+    pub text: &'a str,
+    pub accent: Color32,
+}
+
+impl RoleTag<'_> {
+    pub fn show(self, ui: &mut Ui) {
+        let RoleTag { text, accent } = self;
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(50.0, 18.0), Sense::hover());
+        let p = ui.painter();
+        p.rect(
+            rect,
+            crate::modern_ui::theme::corner(tokens::R_CONTROL),
+            dim_accent(accent, 28),
+            Stroke::new(1.0_f32, dim_accent(accent, 145)),
+            egui::StrokeKind::Inside,
+        );
+        p.text(
+            rect.center(),
+            Align2::CENTER_CENTER,
+            text,
+            FontId::proportional(9.5),
+            accent,
+        );
     }
 }
 

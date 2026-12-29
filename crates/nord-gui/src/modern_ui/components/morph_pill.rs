@@ -3,8 +3,8 @@
 use super::name_button;
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
-use crate::modern_ui::theme::{dim_accent, ACCENT_MORPH};
-use egui::{Align2, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use crate::modern_ui::theme::{accent_morph, dim_accent};
+use egui::{Align2, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 
 /// Capsule with LED, label and live level bar.
 #[derive(Debug, Clone, Copy)]
@@ -33,22 +33,22 @@ impl MorphPill<'_> {
         let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
         let p = ui.painter();
         let fill = if assigning {
-            dim_accent(ACCENT_MORPH, 48)
+            dim_accent(accent_morph(), 48)
         } else if active {
-            dim_accent(ACCENT_MORPH, 22)
+            dim_accent(accent_morph(), 22)
         } else {
             theme::bg_inset()
         };
         let border = if assigning {
-            ACCENT_MORPH
+            accent_morph()
         } else if active || resp.hovered() {
-            dim_accent(ACCENT_MORPH, 150)
+            dim_accent(accent_morph(), 150)
         } else {
             theme::border_subtle()
         };
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_PILL),
+            crate::modern_ui::theme::corner(tokens::R_PILL),
             fill,
             Stroke::new(1.0_f32, border),
             egui::StrokeKind::Inside,
@@ -57,7 +57,7 @@ impl MorphPill<'_> {
         p.circle_filled(
             Pos2::new(rect.left() + 10.0, rect.center().y),
             2.7,
-            ACCENT_MORPH,
+            accent_morph(),
         );
         // Label
         p.text(
@@ -76,18 +76,22 @@ impl MorphPill<'_> {
             Pos2::new(rect.right() - 25.0, rect.center().y - 1.5),
             Vec2::new(17.0, 3.0),
         );
-        let track_bg = if theme::is_light_mode() {
+        let track_bg = if theme::studio_light() {
             tokens::METER_TRACK_LIGHT
         } else {
-            tokens::METER_TRACK_DARK
+            theme::colors().meter_track
         };
-        p.rect_filled(bar, CornerRadius::same(tokens::R_BAR), track_bg);
+        p.rect_filled(
+            bar,
+            crate::modern_ui::theme::corner(tokens::R_BAR),
+            track_bg,
+        );
         let fill_w = (level.clamp(0.0, 1.0) * bar.width()).max(if active { 4.0 } else { 0.0 });
         if fill_w > 0.5 {
             p.rect_filled(
                 Rect::from_min_size(bar.min, Vec2::new(fill_w, 3.0)),
-                CornerRadius::same(tokens::R_BAR),
-                ACCENT_MORPH,
+                crate::modern_ui::theme::corner(tokens::R_BAR),
+                accent_morph(),
             );
         }
         tag(ui, &resp, id);

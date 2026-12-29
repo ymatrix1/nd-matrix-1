@@ -15,6 +15,7 @@ pub struct MorphClip {
     cutoff: [f32; 3],
     synth: [[f32; SYNTH_SLOTS]; 3],
     fx: [[f32; FX_SLOTS]; 7],
+    drawbars: [[f32; 9]; 2],
 }
 
 fn delta(p: &MorphParameter, s: MorphSource) -> f32 {
@@ -30,6 +31,14 @@ fn set_delta(p: &mut MorphParameter, s: MorphSource, v: f32) {
         MorphSource::ModWheel => p.delta_wheel = v,
         MorphSource::ControlPedal => p.delta_pedal = v,
         MorphSource::Aftertouch => p.delta_aftertouch = v,
+    }
+}
+
+fn drawbar_delta(d: &mut crate::cbin::MorphDeltas, s: MorphSource) -> &mut f32 {
+    match s {
+        MorphSource::ModWheel => &mut d.wheel,
+        MorphSource::ControlPedal => &mut d.ctrl_pedal,
+        MorphSource::Aftertouch => &mut d.aftertouch,
     }
 }
 
@@ -63,6 +72,10 @@ impl Stage4Engine {
                 let slots = fx_slots(&mut m);
                 std::array::from_fn(|k| delta(slots[k], source))
             }),
+            drawbars: [&self.organ_a, &self.organ_b].map(|o| {
+                let mut depths = o.drawbar_morph;
+                std::array::from_fn(|i| *drawbar_delta(&mut depths[i], source))
+            }),
         }
     }
 
@@ -74,6 +87,14 @@ impl Stage4Engine {
     }
 
     fn write_morph(&mut self, clip: &MorphClip, target: MorphSource) {
+        for (organ, vals) in [&mut self.organ_a, &mut self.organ_b]
+            .into_iter()
+            .zip(clip.drawbars)
+        {
+            for (d, v) in organ.drawbar_morph.iter_mut().zip(vals) {
+                *drawbar_delta(d, target) = v;
+            }
+        }
         for (p, v) in self.layer_levels.iter_mut().zip(clip.levels) {
             set_delta(p, target, v);
         }
@@ -101,6 +122,7 @@ impl Stage4Engine {
             cutoff: [0.0; 3],
             synth: [[0.0; SYNTH_SLOTS]; 3],
             fx: [[0.0; FX_SLOTS]; 7],
+            drawbars: [[0.0; 9]; 2],
         };
         self.write_morph(&empty, source);
     }
@@ -137,6 +159,18 @@ mod tests {
         assert_eq!(e.layer_levels[0].delta_pedal, 0.3);
         assert_eq!(e.undo(), Some(UndoOp::ClearMorph));
         assert_eq!(e.layer_levels[0].delta_wheel, 0.4);
+    }
+
+    #[test]
+    fn drawbar_depths_copy_paste_and_clear_with_the_rest() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.organ_b.drawbar_morph[3].wheel = 0.5;
+        let clip = e.capture_morph(MorphSource::ModWheel);
+        e.apply_morph_clip(&clip, MorphSource::ControlPedal);
+        assert_eq!(e.organ_b.drawbar_morph[3].ctrl_pedal, 0.5);
+        e.clear_morph(MorphSource::ModWheel);
+        assert_eq!(e.organ_b.drawbar_morph[3].wheel, 0.0);
+        assert_eq!(e.organ_b.drawbar_morph[3].ctrl_pedal, 0.5);
     }
 
     #[test]

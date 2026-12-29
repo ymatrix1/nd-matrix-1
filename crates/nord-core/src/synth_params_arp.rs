@@ -14,7 +14,7 @@ use crate::synth::{ArpMode, ClockDivision, SynthLayer};
 /// EMPIRICAL: the ARM has nine Master Clock grids (`docs/research/data/arp-grid-steps.csv`) and
 /// picks entry `floor(9 * raw / 128)` (raw 90 and 96 give entry 6, `arp-fw-vs-native.md` s2, one
 /// program; the formula over the other raws is EMPIRICAL, `ns4decode.interpretArpRate`).
-const CLOCK_DIVISIONS: usize = 9;
+pub(crate) const CLOCK_DIVISIONS: usize = 9;
 
 /// Engine arpeggiator mode of a stored layer (`Off` while RUN is off).
 pub fn engine_arp_mode(dec: &SynthLayerDecoded) -> ArpMode {

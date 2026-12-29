@@ -3,6 +3,9 @@
 use super::extern_out::*;
 use super::*;
 
+#[path = "tests_extern_panel.rs"]
+mod panel;
+
 fn engine() -> Stage4Engine {
     let mut e = Stage4Engine::new(48_000.0);
     e.extern_out.layers[0].enabled = true;

@@ -4,10 +4,15 @@
 //! 3. 10-Section Settings Sidebar (wired to AudioDevices #739, MidiPorts, OsUpdatePanel, Library)
 //! 4. Auto-Opening First-Run Quick Setup Wizard
 
+mod appearance;
+pub use output_trim::OUTPUT_TRIM_ID;
 mod browser;
 mod fw_message;
 mod inspector_layers;
+mod memory_protect;
+mod output_trim;
 mod pedal_meter;
+mod piano_list;
 mod save;
 mod settings;
 mod setup;
@@ -28,6 +33,17 @@ use crate::os_update_panel::OsUpdatePanel;
 use egui::Color32;
 use std::path::Path;
 use std::time::Duration;
+
+/// The hint of an empty firmware path field: the file in effect (issue #1779), else how to give
+/// one. The field is restored from `modern_ui.json`, but the file can come from the shared firmware
+/// setting (`ns4 firmware set`, another host) or `NS4_WAVE_TABLES`, which that file does not hold.
+/// A hint, not the field's value, so it is never saved as the user's choice.
+pub(crate) fn firmware_hint(os_update: &OsUpdatePanel) -> String {
+    match os_update.path() {
+        Some(path) => path.display().to_string(),
+        None => "Paste path or drop OS updater file...".into(),
+    }
+}
 
 /// Applies a firmware / OS updater path (cleaning quotes/whitespace) and shows validation feedback.
 pub(crate) fn apply_firmware_path(
@@ -60,7 +76,7 @@ pub(crate) fn apply_primary_bank_path(
             if modern.persist_paths {
                 crate::modern_ui::persist::persist_library_path(path);
             }
-            modern.show_toast("Sound Bank (.ns4b) loaded & saved!", now);
+            modern.show_toast("Sound library loaded & saved!", now);
         }
         Err(e) => modern.show_toast(format!("Error: {e}"), now),
     }
@@ -336,5 +352,16 @@ mod tests {
                 "{name} must not call {forbidden} directly on the UI thread"
             );
         }
+    }
+
+    #[test]
+    fn the_firmware_hint_names_the_file_in_effect_and_nothing_is_saved() {
+        let os = OsUpdatePanel::new(None, Some("/opt/NordOS.exe"));
+        assert_eq!(firmware_hint(&os), "/opt/NordOS.exe");
+        let none = OsUpdatePanel::new(None, None);
+        assert!(firmware_hint(&none).starts_with("Paste path"));
+        let modern = ModernUiState::new(true);
+        let saved = crate::modern_ui::persist::snapshot(&modern, None);
+        assert_eq!(saved.firmware_path, None);
     }
 }

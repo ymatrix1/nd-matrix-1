@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -29,7 +29,7 @@ Audio flows live from the tone-generating SHARC chips (`ORG`, `PNO`, `SY1SY2`, `
 - [x] Find why no ARM message reaches comm 3 (SY): the boot's 290 SY words are written to the real EMIFA ports that `Arm0` does not capture; after the boot no program or key addresses SY. Engine fed with the recorded boot stream (`load::BootLogArm`): `(3,0)` 0 to 290, `counted` 912 to 0
 - [x] Drive ORG core 1 with its own start-up (`org1` preset: mailbox `DM(0xB00E1)`, poll loop `0x125DF3`, Core1 gates; 20 of 20 passes idle, 4,265 steps; engine slot `org1`)
 - [x] A key through ARM0, PNO core 1 and the FX Core1 to the host buffer is non-silent and deterministic (two runs: equal digest and bit-identical buffers; per-bus peak/RMS in the note). Firmware-gated test `crates/nord-lle/tests/live_audio.rs` (skips with a message without `NS4_LLE_DIR`). Needs the volume event (`DM(0xB6518)` is 0 until the ARM writes it) and a program with an effect enabled
-- [ ] SY1SY2 voices produce audio from the library the firmware loads itself (OQ49). 2026-12-23: done with a harness-bound `.nsmp4` (`--sample`) ([lle-fx-routing](../docs/research/lle-fx-routing.md) s3, [sy-pitch-sport3](../docs/research/sy-pitch-sport3.md) s8)
+- [x] SY1SY2 voices produce audio from the library the firmware loads itself (OQ49). 2026-12-27: with the library served as flash the firmware's own load and start words give voices bit identical to the harness bind on six programs, SMP image left out ([sy-library-flash](../docs/research/sy-library-flash.md), D1911)
 - [ ] SMP piano voices produce audio from the library the firmware loads itself, at a checked level and pitch (`ns4-z0mb`, OQ49). 2026-12-23: non-zero but very low with a harness-bound `.npno` (`--library`; Studio Grand host RMS 0.000024, [lle-fx-routing](../docs/research/lle-fx-routing.md) s3)
 - [x] FX Core2 produces output: after a MIDI Program Change (`--pc`), peak 0.1986 ([lle-fx-routing](../docs/research/lle-fx-routing.md) s7, PR #1142); zero without one
 - [x] `nord-arm` captures the real EMIFA ports so the recorded boot log is not needed (D265 follow-up): opt-in `--keep-boot-ports` / `NS4_LLE_BOOT_PORTS` (D352)
@@ -87,3 +87,7 @@ Still open: the `ns4-36hw` peripheral gaps (D373 added opt-in core-alias window 
 2026-12-27: the harness-bound piano was checked on Velvet Grand: pitch within 0.6 cents of native on eight keys, level a constant -6.6 dB over five velocities ([lle-piano-pitch-level](../docs/research/lle-piano-pitch-level.md), `tools/lle_piano_check.py`). The library the firmware loads itself is still not reached: the load op `0xC00C0444` is a virtual method with no direct caller, and the box stays open.
 
 2026-12-27 (later): the level offset is mostly the unit of the LLE host WAV (6.02 dB); the piano is 0.4 to 0.7 dB under native at keys 48 to 84 ([lle-piano-pitch-level](../docs/research/lle-piano-pitch-level.md) s1.1). With the factory library served as flash the load op still does not run (s2.1), and the SMP interrupt stalls on that boot. The piano box stays open on the firmware load.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. 36hw gaps and SMP piano from the firmware loaded library (OQ49).

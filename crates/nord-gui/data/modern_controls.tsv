@@ -4,12 +4,12 @@ master.level	shell/top_bar/output.rs	AudioCommand::SetMasterVolume(state.master_
 master.mod_wheel	footer.rs	render_mod_wheel(ui, state, audio);
 master.pitch_stick	footer.rs	render_pitch_wheel(ui, state, audio, syn_layer);
 rotary.drive	bays/organ_rotary.rs	AudioCommand::SetRotaryDrive(
-rotary.speed	bays/organ_rotary.rs	chip_button(ui, "Fast", fast, ACCENT_ORGAN)
+rotary.speed	bays/organ_rotary.rs	chip_button(ui, "Fast", fast, accent_organ())
 rotary.close_mic	bays/organ_rotary.rs	OrganEdit::CloseMic(
-rotary.speed_leds	bays/organ_rotary.rs	chip_button(ui, slow_label, !fast, ACCENT_ORGAN)
-organ.on	bays/organ.rs	power_button(ui, &mut section_on, ACCENT_ORGAN)
+rotary.speed_leds	bays/organ_rotary.rs	chip_button(ui, slow_label, !fast, accent_organ())
+organ.on	bays/organ.rs	power_button(ui, &mut section_on, accent_organ())
 organ.solo	bays/organ.rs	super::apply_solo(state, audio, Section::Organ);
-organ.fx_focus_led	bays/organ.rs	chip_button(ui, "FX", state.fx_focus == 0, ACCENT_FX)
+organ.fx_focus_led	bays/organ.rs	chip_button(ui, "FX", state.fx_focus == 0, accent_fx())
 organ.layer.a	bays/organ.rs	&mut state.organ_a_active,
 organ.focus_led.a	bays/layer_controls.rs	let focused = kb.focus(section) == layer;
 organ.fader.a	bays/organ.rs	vertical_fader(ui, &mut state.organ_a_level
@@ -27,8 +27,8 @@ organ.model	bays/organ.rs	("B3 Bass", OrganModel::B3, true),
 organ.model_leds	bays/organ.rs	let act = ovs[of].model == m && ovs[of].b3_bass == bass;
 organ.preset	bays/organ.rs	OrganEdit::DrawbarLive(false)
 organ.vibrato_selector	bays/organ.rs	("V1", ScannerMode::V1),
-organ.vibrato_on.a	bays/organ.rs	chip_button(ui, "A", ovs[0].scanner_on
-organ.vibrato_on.b	bays/organ.rs	chip_button(ui, "B", ovs[1].scanner_on
+organ.vibrato_on.a	bays/organ.rs	chip_button(ui, lbl, ovs[layer].scanner_on
+organ.vibrato_on.b	bays/organ.rs	chip_button(ui, lbl, ovs[layer].scanner_on
 organ.perc_poly	bays/organ.rs	OrganEdit::PercPoly(
 rotary.stop_mode	bays/organ_rotary.rs	chip_button(ui, "Stop Mode"
 rotary.stop_angle	bays/organ_rotary.rs	OrganEdit::RotaryStopAngle(angle)
@@ -57,19 +57,19 @@ organ.drawbar.8	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
 organ.drawbar_ladder.8	components/drawbar.rs	ladders::drawbar_ladder(p, rect, leds);
 organ.drawbar.9	bays/organ.rs	drawbar_slider(ui, bar, foot, *is_w, 58.0, leds)
 organ.drawbar_ladder.9	components/drawbar.rs	ladders::drawbar_ladder(p, rect, leds);
-organ.perc_on	bays/organ.rs	chip_button(ui, "On", ovs[of].perc_on
-organ.perc_volume	bays/organ.rs	chip_button(ui, "Soft", ovs[of].perc_soft
-organ.perc_decay	bays/organ.rs	chip_button(ui, "Fast", ovs[of].perc_fast
-organ.perc_third	bays/organ.rs	chip_button(ui, "3rd", ovs[of].perc_third
-piano.on	bays/piano.rs	power_button(ui, &mut section_on, ACCENT_PIANO)
+organ.perc_on	bays/organ.rs	("On", &mut ovs[of].perc_on)
+organ.perc_volume	bays/organ.rs	("Soft", &mut ovs[of].perc_soft)
+organ.perc_decay	bays/organ.rs	("Fast", &mut ovs[of].perc_fast)
+organ.perc_third	bays/organ.rs	("3rd", &mut ovs[of].perc_third)
+piano.on	bays/piano.rs	power_button(ui, &mut section_on, accent_piano())
 piano.solo	bays/piano.rs	super::apply_solo(state, audio, Section::Piano);
-piano.fx_focus_led	bays/piano.rs	chip_button(ui, "FX", state.fx_focus == 1, ACCENT_FX)
+piano.fx_focus_led	bays/piano.rs	chip_button(ui, "FX", state.fx_focus == 1, accent_fx())
 piano.layer.a	bays/piano.rs	&mut state.piano_a_active,
 piano.focus_led.a	bays/layer_controls.rs	let focused = kb.focus(section) == layer;
-piano.fader.a	bays/piano.rs	vertical_fader(ui, &mut state.piano_a_level
+piano.fader.a	bays/piano.rs	layer_fader(ui, audio, 2, state.piano_a_active
 piano.layer.b	bays/piano.rs	&mut state.piano_b_active,
 piano.focus_led.b	bays/layer_controls.rs	let focused = kb.focus(section) == layer;
-piano.fader.b	bays/piano.rs	vertical_fader(ui, &mut state.piano_b_level
+piano.fader.b	bays/piano.rs	layer_fader(ui, audio, 3, state.piano_b_active
 piano.octave_down	bays/piano.rs	PianoEdit::OctaveShift {
 piano.octave_up	bays/piano.rs	PianoEdit::OctaveShift {
 piano.kb_zone_down	bays/piano.rs	PianoEdit::Zone {
@@ -107,9 +107,9 @@ transp.panic	shell/top_bar/output.rs	.on_hover_text("All Notes Off (MIDI Panic)"
 preset_library.organ	bays/organ.rs	modern.browser_scope = BrowserScope::Organ;
 preset_library.piano	bays/piano.rs	modern.browser_scope = BrowserScope::Piano;
 preset_library.synth	bays/synth/mod.rs	modern.browser_scope = BrowserScope::Synth;
-synth.on	bays/synth/mod.rs	if power_button(ui, &mut section_on, ACCENT_SYNTH).clicked() {
+synth.on	bays/synth/mod.rs	if power_button(ui, &mut section_on, accent_synth()).clicked() {
 synth.solo	bays/synth/mod.rs	super::apply_solo(state, audio, Section::Synth);
-synth.fx_focus_led	bays/synth/mod.rs	chip_button(ui, "FX", state.fx_focus == 2, ACCENT_FX)
+synth.fx_focus_led	bays/synth/mod.rs	chip_button(ui, "FX", state.fx_focus == 2, accent_fx())
 synth.layer.a	bays/synth/strip.rs	("A", &mut state.synth_a_active, &mut state.synth_a_level)
 synth.focus_led.a	bays/layer_controls.rs	let focused = kb.focus(section) == layer;
 synth.fader.a	bays/synth/strip.rs	0 => AudioCommand::SetSynthLevel(*lvl),
@@ -136,7 +136,7 @@ synth.voice.priority	bays/synth/osc_filter.rs	"modern_synth_prio",
 synth.arp.run	bays/synth/arp.rs	SynthParam::ArpMode(mode),
 synth.arp.kb_sync	bays/synth/arp.rs	SynthParam::KbSync(v.tabs.arp_kb_sync),
 synth.kb_hold	bays/synth/mod.rs	SynthParam::KbHold(modern.synth_kb_hold),
-fx.layer_effects_on	bays/effects.rs	if power_button(ui, &mut rack_on, ACCENT_FX)
+fx.layer_effects_on	bays/effects.rs	if power_button(ui, &mut rack_on, accent_fx())
 fx.focus.organ	bays/effects.rs	[(1, "Pno"), (0, "Org"), (2, "Syn"), (3, "Glb")]
 fx.focus.piano	bays/piano.rs	piano_fx_press(&mut state.fx_focus, &mut state.fx_ui.piano_b, b_active);
 fx.focus.synth	bays/effects.rs	state.fx_ui.synth_layer = (state.fx_ui.synth_layer + 1) % 3
@@ -145,7 +145,7 @@ fx.focus.group_synth	bays/effects.rs	send_tab(state, audio, fx_modes::TAB_GRP_S)
 mod1.on	bays/effects.rs	c.mod1_on = kind != Mod1Type::Off;
 mod1.selector	bays/effects.rs	"modern_mod1",
 mod1.variation	bays/effects_units.rs	chip_button(ui, "Var 1", c.mod1_variation
-mod1.rate	bays/effects.rs	&mut c.mod1_rate,
+mod1.rate	bays/effects_units.rs	&mut c.mod1_rate,
 mod1.mst_clk	bays/effects_units.rs	clock_select(ui, "modern_mod1_clk"
 mod1.amount	bays/effects.rs	&mut c.mod1_amount,
 mod2.on	bays/effects.rs	c.mod2_on = kind != Mod2Type::Off;
@@ -153,7 +153,7 @@ mod2.selector	bays/effects.rs	"modern_mod2",
 mod2.variation	bays/effects.rs	chip_button(ui, "Var", c.mod2_variation
 mod2.rate	bays/effects.rs	&mut c.mod2_rate,
 mod2.amount	bays/effects.rs	&mut c.mod2_amount,
-delay.on	bays/effects.rs	if chip_button(ui, "DELAY", c.delay_on, ACCENT_FX).clicked() {
+delay.on	bays/effects.rs	if chip_button(ui, "DELAY", c.delay_on, accent_fx()).clicked() {
 delay.global	bays/effects.rs	toggle_global = Some(Unit::Delay)
 delay.tempo	bays/effects.rs	units::tempo_knob(ui, &mut c, morph)
 delay.mst_clk	bays/effects_units.rs	clock_select(ui, "modern_delay_clk"
@@ -162,28 +162,28 @@ delay.dry_wet	bays/effects.rs	&mut c.delay_mix,
 delay.effects	bays/effects_units.rs	"modern_delay_fx"
 delay.effects_variation	bays/effects_units.rs	chip_button(ui, "Var 2", c.delay_fx_variation
 delay.filter	bays/effects_units.rs	"modern_delay_flt"
-delay.ping_pong	bays/effects.rs	if chip_button(ui, "PP", c.ping_pong, ACCENT_FX).clicked() {
+delay.ping_pong	bays/effects.rs	if chip_button(ui, "PP", c.ping_pong, accent_fx()).clicked() {
 delay.tap_set	bays/effects.rs	units::tap_button(ui, &mut c, &mut taps)
-delay.analog	bays/effects.rs	if chip_button(ui, "Ana", c.analog, ACCENT_FX).clicked() {
+delay.analog	bays/effects.rs	if chip_button(ui, "Ana", c.analog, accent_fx()).clicked() {
 amp.on	bays/effects.rs	chip_button(ui, "AMP / EQ", c.amp_on
-amp.drive	bays/effects.rs	&mut c.drive,
+amp.drive	bays/effects_units.rs	&mut c.drive,
 amp.model	bays/effects_units.rs	"modern_amp"
 amp.variation	bays/effects_units.rs	chip_button(ui, "Var 3", c.amp_variation
 amp.bass	bays/effects.rs	units::eq_knob(ui, "Low", &mut c.bass)
 amp.mid	bays/effects.rs	units::eq_knob(ui, "Mid", &mut c.mid)
 amp.mid_freq	bays/effects.rs	units::freq_knob(ui, c, morph)
 amp.treble	bays/effects.rs	units::eq_knob(ui, "High", &mut c.treble)
-amp.res	bays/effects.rs	ui, "Res", &mut c.res
+amp.res	bays/effects.rs	&mut c.res,
 amp.filter	bays/effects_units.rs	("LP 24", AmpCabinet::LpFilter)
 amp.to_rotary	bays/effects_units.rs	("TO ROTARY", AmpCabinet::ToRotary)
-comp.on	bays/effects.rs	if chip_button(ui, "COMP", c.comp_on, ACCENT_FX).clicked() {
+comp.on	bays/effects.rs	if chip_button(ui, "COMP", c.comp_on, accent_fx()).clicked() {
 comp.global	bays/effects.rs	toggle_global = Some(Unit::Comp)
 comp.amount	bays/effects.rs	&mut c.comp_amount,
-comp.fast	bays/effects.rs	if chip_button(ui, "Fast", c.comp_fast, ACCENT_FX).clicked() {
+comp.fast	bays/effects.rs	if chip_button(ui, "Fast", c.comp_fast, accent_fx()).clicked() {
 reverb.on	bays/effects.rs	c.reverb_on = !active;
 reverb.global	bays/effects.rs	toggle_global = Some(Unit::Reverb)
 reverb.type	bays/effects.rs	egui::Grid::new("modern_rev_rooms")
-reverb.variation	bays/effects.rs	if chip_button(ui, "Chor", c.rev_alt, ACCENT_FX).clicked() {
+reverb.variation	bays/effects.rs	if chip_button(ui, "Chor", c.rev_alt, accent_fx()).clicked() {
 reverb.dry_wet	bays/effects.rs	&mut c.reverb_mix,
 reverb.bright_dark	bays/effects.rs	[("Bright", Tone::Bright), ("Dark", Tone::Dark)]
 menu:system.2.transpose	overlays/settings.rs	render_panel_menu_items(ui, PanelMenu::System, menu_ui, audio)
@@ -297,7 +297,7 @@ dial:filter_type:2:DRIVE	bays/synth/osc_filter.rs	SynthParam::FilterDrive(v.driv
 dial:arp.2:1:PRESET	bays/synth/arp.rs	edits = pattern.turn_preset(1);
 dial:arp.3:1:POSITION	bays/synth/arp.rs	_ => pattern.cycle_step(i),
 dial:arp.3:2:GATE	bays/synth/arp.rs	_ => pattern.cycle_step(i),
-synth.extern	bays/synth/extern_row.rs	let chip = chip_button(ui, "Extern", layer.extern_on, ACCENT_SYNTH)
+synth.extern	bays/synth/extern_row.rs	let chip = chip_button(ui, "Extern", layer.extern_on, accent_synth())
 dial:extern:0:CC VAL 1	bays/synth/extern_row.rs	const DIALS: [&str; 3] = ["CC VAL 1", "CC VAL 2", "PROGRAM"];
 dial:extern:1:CC VAL 2	bays/synth/extern_row.rs	const DIALS: [&str; 3] = ["CC VAL 1", "CC VAL 2", "PROGRAM"];
 dial:extern:2:PROGRAM	bays/synth/extern_row.rs	const DIALS: [&str; 3] = ["CC VAL 1", "CC VAL 2", "PROGRAM"];
@@ -336,3 +336,5 @@ dial:arp.4:1:POSITION	bays/synth/arp.rs	1 => pattern.toggle_accent(i),
 dial:arp.4:2:ACCENT	bays/synth/arp.rs	1 => pattern.toggle_accent(i),
 dial:arp.5:1:POSITION	bays/synth/arp.rs	2 => pattern.cycle_pan(i),
 dial:arp.5:2:PAN	bays/synth/arp.rs	2 => pattern.cycle_pan(i),
+gap:synth.filter.on	bays/synth/filter_env.rs	send(modern, SynthParam::FilterOn(f.on));
+synth.filter.type	bays/synth/filter_env.rs	send(modern, SynthParam::FilterLpHp(f.lp_hp));

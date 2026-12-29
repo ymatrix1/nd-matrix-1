@@ -229,6 +229,8 @@ pub fn probe_commands() -> Vec<C> {
         sp(SynthParam::OscEnvAttack(0.1)),
         sp(SynthParam::OscEnvDecay(0.2)),
         sp(SynthParam::ArpDirection(1)),
+        sp(SynthParam::FilterOn(false)),
+        sp(SynthParam::FilterLpHp(true)),
         sp(SynthParam::OscEnvRelease(0.3)),
         sp(SynthParam::OscEnvVelocity(true)),
         sp(SynthParam::AmpVelocity(1.0)),

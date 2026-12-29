@@ -9,7 +9,7 @@
 //! dependent; only the hash is deterministic.
 
 use crate::bench_fw_mod2::{
-    fw_chorus_ext40_engine, fw_mod2_engine, RAW_CHORUS, RAW_CHORUS_VAR, RAW_SPIN,
+    fw_chorus_ext40_engine, fw_chorus_f32_engine, fw_mod2_engine, RAW_CHORUS, RAW_SPIN,
 };
 use crate::bench_organ_fw::{
     organ_b3_fw_engine, organ_b3_vibrato_engine, organ_bass_off_engine, organ_fw_engine, B3Path,
@@ -57,9 +57,9 @@ pub enum Scenario {
     Release,
     /// `worst` with the firmware Mod 2 chorus (raw type 4) on every chain (D163).
     FwChorus,
-    /// `worst` with the firmware Mod 2 `CHOR` variation (raw type 5) on every chain.
+    /// `worst` with the firmware Mod 2 `CHOR` variation (raw type 5) on every chain, on the f32 port.
     FwChorusVar,
-    /// [`Self::FwChorusVar`] on the 40 bit register port (`--chorus-ext40`, D365).
+    /// [`Self::FwChorusVar`] on the 40 bit register port (the default).
     FwChorusExt40,
     /// `worst` with the firmware Mod 2 SPIN (raw type 10) on every chain (D163).
     FwSpin,
@@ -148,7 +148,7 @@ impl Scenario {
             Self::Idle => worst_case_engine(sample_rate),
             Self::Release => released_engine(sample_rate),
             Self::FwChorus => fw_mod2_engine(sample_rate, RAW_CHORUS, Mod2Type::Chorus),
-            Self::FwChorusVar => fw_mod2_engine(sample_rate, RAW_CHORUS_VAR, Mod2Type::Chorus),
+            Self::FwChorusVar => fw_chorus_f32_engine(sample_rate),
             Self::FwChorusExt40 => fw_chorus_ext40_engine(sample_rate),
             Self::FwSpin => fw_mod2_engine(sample_rate, RAW_SPIN, Mod2Type::Spin),
             Self::OrganBass => organ_fw_engine(sample_rate, true, true),

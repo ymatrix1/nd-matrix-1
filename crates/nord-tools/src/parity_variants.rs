@@ -432,6 +432,7 @@ mod tests {
                     // D1314b
                     | "piano_stream_edges"
                     // piano release batch
+                    | "piano_key_up"
                     | "piano_dyn_comp_law"
                     | "piano_harpsichord_touch"
                     | "fx_compressor_limiter"

@@ -121,6 +121,69 @@ lle_engine_run --dir WORLD --runs 1 --ticks 11000 --keep-boot-ports --volume 127
 
 Not traced: the order of the walked list, which decides which voice stops it. Without it the engine cannot reproduce the rule.
 
+## 8. The voices when a held key is let go (2026-12-27)
+
+`tools/arm_piano_resonance_voices.py` lets the held keys go one at a time after the strike and reads every ramped gain write (`0xC00B5C98`) of the partial voices.
+
+| Finding | Tag |
+|---|---|
+| Each voice whose set of held keys shrinks is moved to the s2 gain of the keys that remain (`sum / sqrt(n)` again); a voice with none left moves to 0 | VERIFIED (run: 11 releases, 11 match within 0.1 %, on Velvet Grand and Felt Upright) |
+| The move takes 100 ms, also for partials whose rise is 200 ms (partial 12) | VERIFIED (run) |
+| The move is linear from the current gain | VERIFIED (listing: `0xC00B5C98` writes a constant step and bounds) |
+| Releasing the struck key writes nothing to these voices | VERIFIED (run: 2 release scenarios) |
+| With the damper pedal down nothing is written until the lift; a sostenuto-held key counts as held | VERIFIED (run: 4 pedal scenarios, CC64 and CC66) |
+
+Port (`piano/resonance_voices`): `retarget_struck_resonance` runs on a key release, a damper lift and a sostenuto lift. Before, the engine ended a struck key's voice only when all its keys were up, with a 22 ms exponential.
+
+## 9. Strikes under the damper pedal (2026-12-27)
+
+The job is an entry of a deferred queue (`0xC00AF178` adds it, the timer callback `0xC00BD33C` runs it). While the damper pedal is down the entry waits.
+
+| Finding | Tag |
+|---|---|
+| The job of a strike made under the pedal runs at the lift; several run in strike order, one per key (the latest strike) | VERIFIED (run, listing `0xC00AF200..0xC00AF224`) |
+| It builds the struck key's voices only. No held key gets a voice of its own. It builds also when the struck key is already up | VERIFIED (run) |
+| The keys it counts are those held at the strike: the queue also holds the releases, in order, so a key let go after the strike moves the voice as in s8, even when pressed again before the lift, and one struck after it does not count | VERIFIED (run) |
+| Gains as in s2; the rise takes the fourth word of the partial table (100 ms for partial 0, 600 ms for partial 12) | VERIFIED (run) |
+| The stroke level is multiplied by `(w / (2^23 + 256))^(1.8375 ms)`, `ms` the time the strike waited (request word `0x88`, code `0xC00A9C34..0xC00A9CC4`) | VERIFIED (run: 105, 1005 and 4005 ms) |
+| `w` is the `u32` at stroke record byte `0x2E` (in front of the table at `0x36`), its decay halved for voice kind 2: `u32 + (2^23 - u32) / 2` (`0xC00A8650..0xC00A866C`). Velvet Grand keys 60, 67, 72, 79: decays 185, 210, 233, 267 carried as 93, 105, 117, 134 | VERIFIED (listing, run, test `velvet_grand_levels_equal_the_arm`). The port first used the table rate of the note (201 at key 72 against 117), so a waited voice was too quiet |
+| With CC64 = 64 the job runs at the strike | EMPIRICAL (one run) |
+
+`tools/arm_piano_resonance_voices.py` runs eight such scenarios, a restrike among them, and checks the job order. Port: `piano/resonance_voices/lift.rs`; before, a strike under the pedal got no voices, and a half pedal blocked them too.
+
+ASSUMED: a change from full to half pedal runs the queue.
+
+## 10. Validation against the LLE (2026-12-27)
+
+**Why the chord of section 7 has no C5 voice in the LLE.** `--arm-count` on the chord alone and with the strike: the strike adds one job call (`0xC00AE174`) and one level read (`0xC00AEA3C`), and no voice build (`0xC00AEC18`, `0xC00AEE70`), on Astoria, White Grand, Amber and Felt. The first voice walked is loud, so the job stops (section 7 rule). After one held key the same strike walks 111 voices and builds both. EMPIRICAL (runs with the s7 command and `--arm-count` of those addresses; no committed test).
+
+What the chord residue is: it is zero (-133 dB) without `--live-return` and repeats exactly between runs, so it is a change to the chord's own voices at the strike. Not traced.
+
+**The walk order** is not a list of resonance voices: `0xC00AE9F8` calls `0xC003DDC0`, which builds it from every sounding voice (`0xC0540930`) with a sort word at voice `+8` from its flags, ages and level fields, the allocator's steal priority. VERIFIED (listing, partial). Not ported: the engine keeps none of those fields.
+
+**The gain scale.** A normal strike writes slew gain 0.25 to its own voice (`0xC00A9E40`), the gain the engine plays as 1.0. The port used the resonance gain words as absolute, so every resonance voice was 4 times (12.04 dB) low. VERIFIED (run, `tools/arm_piano_resonance_voices.py`); fixed.
+
+**Comparison.** One held key, then a strike (velocity 90), effects off, the factory program's piano. Signal = both - held only - strike only, 180 ms after the strike, dB under the strike. `lle_engine_run --live-return`; native `lle_census_native --firmware-piano-resonance-voices`. EMPIRICAL (LLE, not hardware).
+
+| Sound | Held, struck | LLE | Native, before | Native, after |
+|---|---|---:|---:|---:|
+| Astoria Grand | 48, 72 | -20.9 | -32.6 | -20.6 |
+| Astoria Grand | 48, 60 | -19.6 | -31.3 | -19.2 |
+| Astoria Grand | 55, 67 | -19.1 | -30.8 | -18.8 |
+| White Grand | 48, 72 | -21.6 | -33.4 | -21.4 |
+| White Grand | 48, 60 | -18.2 | -30.1 | -18.1 |
+| White Grand | 55, 67 | -18.1 | -29.9 | -17.8 |
+| Amber Upright | 48, 72 | -27.6 | -39.3 | -27.2 |
+| Amber Upright | 48, 60 | -25.7 | -37.1 | -25.1 |
+| Amber Upright | 55, 67 | -23.8 | -35.3 | -23.3 |
+| Felt Upright | 48, 72 | -24.8 | -35.2 | -23.2 |
+| Felt Upright | 48, 60 | -23.2 | -35.1 | -23.0 |
+| Felt Upright | 55, 67 | -20.1 | -31.8 | -19.8 |
+
+The default engine (12 resonators) gives -128 to -131 dB in every case.
+
+Not compared with the LLE: releases (section 8), the pedal lift (section 9), chords where the walk rule builds nothing (the engine builds there), and any recording.
+
 ## Implications
 
 - `--firmware-piano-resonance-voices` plays these voices; the 12 modal resonators are then silent. Default off.
@@ -128,10 +191,11 @@ Not traced: the order of the walked list, which decides which voice stops it. Wi
 
 ## Follow-ups
 
-1. The rebuild of the voices when the pedal is lifted (seen in one run: the job runs at CC64 = 0).
-2. The reuse of quiet voices (s1) and the order of the walked list (s7). Both are needed before `--firmware-piano-resonance-voices` can be a default.
-3. The release of the voices: the port ends them with the held key; only one ARM run was read (22 ms for the partial voice).
+1. ~~The rebuild at the pedal lift~~ Ported (s9). Whether a sounding voice then decays at its rate word is not traced: the engine holds it.
+2. The reuse of quiet voices (s1) and the walk order (s10). Until then the engine adds voices on chords where the firmware adds none; both are needed before `--firmware-piano-resonance-voices` can be a default.
+3. The release of a held key's own voice: the port uses the key's ordinary release.
 4. A/B by ear or against a recording before any default change.
+5. ~~Add damper lift, sostenuto and struck-key release scenarios to the tool~~ Done (s8).
 
 ## 7. The LLE as oracle (2026-12-27)
 
@@ -152,4 +216,4 @@ EMPIRICAL (one chord, three sounds).
 | The LLE signal carries the held keys' harmonics (C3, E3, G3). The native one is led by C5, the struck key's voice. The ARM harness builds that voice for this chord (key 72, position 93, gain word 788296, equal to the engine's law), so why the LLE output lacks it is **not found** | EMPIRICAL |
 | So the voices are not validated against the LLE and stay opt-in | decision |
 
-Next: log the SMP voice records of the four started voices in the LLE (ramp, level, key) and compare them with the engine's amplitude `level word x gain`.
+**Superseded by section 10:** the job builds nothing at the C5 strike of this chord, so the residue compared above is not a resonance voice.

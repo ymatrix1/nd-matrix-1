@@ -4,7 +4,7 @@
 //!
 //! Every control edits the [`ChainUi`] it is given; `effects.rs` sends what changed.
 
-use crate::modern_ui::theme::ACCENT_FX;
+use crate::modern_ui::theme::{accent_fx, tokens};
 use crate::modern_ui::widgets::{arc_knob, arc_knob_shown, chip_button, modern_select};
 use crate::panel::ui_state::fx::{ChainUi, DELAY_FX, MST_LABELS};
 use egui::Ui;
@@ -49,7 +49,7 @@ fn table_knob(
         &mut step,
         (0.0, 127.0, nearest_step(default, table) as f32),
         ("", Some(&shown)),
-        ACCENT_FX,
+        accent_fx(),
         diameter,
         morph,
     );
@@ -77,9 +77,59 @@ pub(super) fn tempo_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) {
                 format!("{ms:.0}ms")
             }
         },
-        24.0,
+        tokens::KNOB_SMALL,
         morph,
     );
+}
+
+/// Mod 1 RATE. Under MST CLK it shows the clock subdivision, as TEMPO does (manual p.49).
+pub(super) fn mod1_rate_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) {
+    let shown = (c.mod1_mst != 0 && c.mod1_has_clock())
+        .then(|| MST_LABELS[c.mod1_mst.min(MST_LABELS.len() - 1)]);
+    arc_knob_shown(
+        ui,
+        "Rate",
+        &mut c.mod1_rate,
+        (0.1, 10.0, 2.0),
+        ("Hz", shown),
+        accent_fx(),
+        tokens::KNOB_SMALL,
+        morph,
+    );
+}
+
+/// DRIVE with its LED (manual p.51), lit while the unit drives the signal.
+pub(super) fn drive_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) -> bool {
+    let lit = drive_led_lit(c);
+    let knob = ui.scope(|ui| {
+        arc_knob(
+            ui,
+            "Drv",
+            &mut c.drive,
+            0.0,
+            1.0,
+            0.0,
+            "%",
+            accent_fx(),
+            tokens::KNOB_SMALL,
+            morph,
+        )
+    });
+    if lit {
+        let at = knob.response.rect.right_top() + egui::vec2(-3.0, 3.0);
+        ui.painter()
+            .circle_filled(at, DRIVE_LED_RADIUS, accent_fx());
+    }
+    knob.inner
+}
+
+/// Radius of the Drive LED.
+pub(super) const DRIVE_LED_RADIUS: f32 = 2.5;
+
+/// ASSUMED: the manual says the LED shows that the overdrive is active, with no threshold; here
+/// that is the section's effects on, the unit on and DRIVE above zero.
+fn drive_led_lit(c: &ChainUi) -> bool {
+    c.rack_on && c.all_on && c.amp_on && c.drive > 0.0
 }
 
 /// The Amp Sim / EQ frequency knob (MID FREQ, or the cutoff of the LP24 / HP24 filters).
@@ -97,7 +147,7 @@ pub(super) fn freq_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) -> bool {
                 format!("{hz:.0}Hz")
             }
         },
-        20.0,
+        tokens::KNOB_SMALL,
         morph,
     )
 }
@@ -106,7 +156,16 @@ pub(super) fn freq_knob(ui: &mut Ui, c: &mut ChainUi, morph: bool) -> bool {
 /// (`-60..=60`, `docs/research/arm-edit-params.csv`).
 pub(super) fn eq_knob(ui: &mut Ui, label: &str, db: &mut f32) -> bool {
     let turned = arc_knob(
-        ui, label, db, -15.0, 15.0, 0.0, "dB", ACCENT_FX, 20.0, false,
+        ui,
+        label,
+        db,
+        -15.0,
+        15.0,
+        0.0,
+        "dB",
+        accent_fx(),
+        tokens::KNOB_SMALL,
+        false,
     );
     if turned {
         *db = (*db * 4.0).round() / 4.0;
@@ -120,10 +179,10 @@ pub(super) fn mod1_shift(ui: &mut Ui, c: &mut ChainUi) {
         clock_select(ui, "modern_mod1_clk", &mut c.mod1_mst);
     }
     if c.mod1_has_ped() {
-        if chip_button(ui, "Ped", c.mod1_ped, ACCENT_FX).clicked() {
+        if chip_button(ui, "Ped", c.mod1_ped, accent_fx()).clicked() {
             c.mod1_ped = !c.mod1_ped;
         }
-    } else if chip_button(ui, "Var 1", c.mod1_variation, ACCENT_FX).clicked() {
+    } else if chip_button(ui, "Var 1", c.mod1_variation, accent_fx()).clicked() {
         c.mod1_variation = !c.mod1_variation;
     }
 }
@@ -135,7 +194,7 @@ fn clock_select(ui: &mut Ui, id: &str, step: &mut usize) {
         *o = (MST_LABELS[i], i);
     }
     opts[0].0 = "Clk";
-    modern_select(ui, id, step, &opts, 52.0, ACCENT_FX);
+    modern_select(ui, id, step, &opts, 52.0, accent_fx());
 }
 
 /// Delay effect and its VARIATION, filter and MST CLK.
@@ -151,9 +210,9 @@ pub(super) fn delay_shift_row(ui: &mut Ui, c: &mut ChainUi) {
             &mut c.delay_fx,
             &opts,
             52.0,
-            ACCENT_FX,
+            accent_fx(),
         );
-        if chip_button(ui, "Var 2", c.delay_fx_variation, ACCENT_FX).clicked() {
+        if chip_button(ui, "Var 2", c.delay_fx_variation, accent_fx()).clicked() {
             c.delay_fx_variation = !c.delay_fx_variation;
         }
         const FILTERS: [(&str, DelayFilterMode); 4] = [
@@ -168,7 +227,7 @@ pub(super) fn delay_shift_row(ui: &mut Ui, c: &mut ChainUi) {
             &mut c.delay_filter,
             &FILTERS,
             44.0,
-            ACCENT_FX,
+            accent_fx(),
         );
         clock_select(ui, "modern_delay_clk", &mut c.mst);
     });
@@ -179,7 +238,7 @@ pub(super) fn tap_button(ui: &mut Ui, c: &mut ChainUi, taps: &mut Vec<f64>) {
     let now = ui.input(|i| i.time);
     // lit while a run is open, so the first press answers
     let open = taps.last().is_some_and(|&t| now - t <= TAP_GAP_S);
-    if chip_button(ui, "Tap", open, ACCENT_FX).clicked() {
+    if chip_button(ui, "Tap", open, accent_fx()).clicked() {
         if let Some(ms) = tap(taps, now) {
             c.tempo_ms = ms;
             c.mst = 0;
@@ -220,12 +279,12 @@ pub(super) fn amp_model_row(ui: &mut Ui, c: &mut ChainUi, organ: bool) {
     ];
     let opts = if organ { &all[..6] } else { &all[..] };
     let mut kind = c.cabinet;
-    if modern_select(ui, "modern_amp", &mut kind, opts, 76.0, ACCENT_FX) {
+    if modern_select(ui, "modern_amp", &mut kind, opts, 76.0, accent_fx()) {
         c.cabinet = kind;
         // picking a model or filter is heard only with the unit on
         c.amp_on |= !matches!(kind, AmpCabinet::Off | AmpCabinet::ToRotary);
     }
-    if chip_button(ui, "Var 3", c.amp_variation, ACCENT_FX).clicked() {
+    if chip_button(ui, "Var 3", c.amp_variation, accent_fx()).clicked() {
         c.amp_variation = !c.amp_variation;
     }
 }
@@ -259,6 +318,21 @@ mod tests {
         let third = tap(&mut taps, 1.9).unwrap();
         assert!((third - 450.0).abs() < 0.01);
         assert_eq!(tap(&mut taps, 10.0), None, "a new run");
+    }
+
+    #[test]
+    fn the_drive_led_needs_the_unit_on_and_some_drive() {
+        let mut c = ChainUi::default();
+        assert!(!drive_led_lit(&c));
+        c.drive = 0.4;
+        assert!(!drive_led_lit(&c), "unit off");
+        c.amp_on = true;
+        assert!(drive_led_lit(&c));
+        c.rack_on = false;
+        assert!(!drive_led_lit(&c), "section off");
+        c.rack_on = true;
+        c.drive = 0.0;
+        assert!(!drive_led_lit(&c));
     }
 
     #[test]

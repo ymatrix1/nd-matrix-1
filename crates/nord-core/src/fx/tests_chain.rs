@@ -130,6 +130,31 @@ fn test_apply_morph_drives_only_assigned_params() {
 }
 
 #[test]
+fn morphed_amounts_feedback_and_drive_follow_their_sources() {
+    let mut fx = LayerFxChain::new(48_000.0);
+    let to = |base: f32, full: f32| {
+        let mut p = MorphParameter::new(base);
+        p.delta_wheel = full - base;
+        p
+    };
+    fx.morph.mod1_amount = to(0.1, 0.9);
+    fx.morph.mod2_amount = to(0.2, 0.8);
+    fx.morph.delay_feedback = to(0.3, 0.6);
+    fx.morph.amp_drive = to(0.0, 1.0);
+    for wheel in [1.0, 0.0] {
+        fx.apply_morph(&MorphControllers {
+            mod_wheel: wheel,
+            ..MorphControllers::default()
+        });
+        let pick = |base: f32, full: f32| base + (full - base) * wheel;
+        assert!((fx.mod1_amount - pick(0.1, 0.9)).abs() < 1e-6);
+        assert!((fx.mod2_amount - pick(0.2, 0.8)).abs() < 1e-6);
+        assert!((fx.delay_feedback - pick(0.3, 0.6)).abs() < 1e-6);
+        assert!((fx.drive_amount - pick(0.0, 1.0)).abs() < 1e-6);
+    }
+}
+
+#[test]
 fn test_eq_mid_freq_morph_moves_peak() {
     let mut fx = eq_only(0.0, 12.0, 200.0, 0.0);
     fx.morph.eq_mid_freq = MorphParameter::new(0.0);
@@ -204,3 +229,5 @@ fn test_cabinet_variation_switch_redesigns_filters() {
     let b = tone_gain_db(&mut fx, 6000.0);
     assert!(b < a - 2.0, "variation must lower the treble: {a} -> {b}");
 }
+
+mod manual;

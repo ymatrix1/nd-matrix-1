@@ -2,7 +2,7 @@
 
 use super::{tag, Shown};
 use crate::modern_ui::theme::tokens;
-use egui::{Color32, CornerRadius, Stroke, Ui};
+use egui::{Color32, Stroke, Ui};
 
 /// Toggle or radio chip pill.
 #[derive(Debug, Clone, Copy)]
@@ -24,7 +24,12 @@ impl Chip<'_> {
         } = self;
         let light = crate::modern_ui::theme::is_light_mode();
         let fill = if active {
-            let base = if light { (255, 255, 255) } else { (21, 25, 36) };
+            let base = if crate::modern_ui::theme::studio_light() {
+                (255, 255, 255)
+            } else {
+                let c = crate::modern_ui::theme::colors().chip_base;
+                (c.r(), c.g(), c.b())
+            };
             let blend =
                 |b: u8, ac: u8| -> u8 { ((b as f32) * 0.82 + (ac as f32) * 0.18).round() as u8 };
             Color32::from_rgb(
@@ -61,7 +66,7 @@ impl Chip<'_> {
                 )
                 .fill(fill)
                 .stroke(Stroke::new(1.0_f32, stroke))
-                .corner_radius(CornerRadius::same(tokens::R_CONTROL))
+                .corner_radius(crate::modern_ui::theme::corner(tokens::R_CONTROL))
                 .min_size(tokens::CHIP_MIN),
             )
             .on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -95,11 +100,11 @@ impl PrimaryButton<'_> {
                     egui::RichText::new(label)
                         .size(tokens::F_TITLE)
                         .strong()
-                        .color(tokens::INK),
+                        .color(crate::modern_ui::theme::ink()),
                 )
-                .fill(crate::modern_ui::theme::ACCENT_PIANO)
+                .fill(crate::modern_ui::theme::accent_piano())
                 .stroke(Stroke::NONE)
-                .corner_radius(CornerRadius::same(tokens::R_BUTTON)),
+                .corner_radius(crate::modern_ui::theme::corner(tokens::R_BUTTON)),
             )
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         tag(ui, &resp, id);

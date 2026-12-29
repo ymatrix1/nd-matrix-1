@@ -6,7 +6,9 @@
 //! (`synth::install_wave_tables`, a `OnceLock`). The plugin reads the same saved path on a worker
 //! thread when an instance activates or the settings dialog closes, then installs the parsed
 //! tables; the engine reads them lock-free through `wave_table(id)`. The WAVE stage itself is the
-//! opt-in `synth_wave_bank` option of the Firmware & DSP tab (`LoadJob::Firmware`).
+//! `synth_wave_bank` option: on in a new engine when `NS4_WAVE_TABLES` names the file
+//! (`FirmwareOptions::from_args`, D1925), otherwise opt-in through the Firmware & DSP tab
+//! (`LoadJob::Firmware`).
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
