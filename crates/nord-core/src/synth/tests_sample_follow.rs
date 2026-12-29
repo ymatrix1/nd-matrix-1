@@ -80,12 +80,9 @@ fn past_six_semitones_a_legato_note_plays_the_zone_of_the_next_octave() {
     let mut s = legato(true);
     s.note_on(48, 100);
     render(&mut s, 1000);
-    let at = s.voices[0].sample_pos;
     s.note_on(60, 100);
     render(&mut s, 1);
-    let v = &s.voices[0];
-    // As far into the new recording as into the old one: the zone of 60 runs at half the step.
-    near(v.sample_pos, at / 2.0);
+    assert_eq!(s.voices[0].sample_zone_idx, Some(1));
     let (zone, step) = playing(&mut s);
     assert_eq!(zone, 1);
     near(step, output_step(60, 60, f64::from(SR), f64::from(SR)));
@@ -147,8 +144,8 @@ fn unison_copies_move_to_the_new_slot_with_the_voice() {
     let v = &s.voices[0];
     assert_eq!(v.sample_zone_idx, Some(1));
     for pos in &v.uni_sample_pos[..2] {
-        // The zone of 60 would have played key 48 at half speed (500 frames), then plays 60.
-        assert!((*pos / 1500.0 - 1.0).abs() < 0.03, "{pos}");
+        // Silent for 1000 output frames (904 SY frames), then 1000 frames at its own pitch.
+        assert!((*pos / 1904.0 - 1.0).abs() < 0.03, "{pos}");
     }
 }
 
@@ -264,4 +261,82 @@ fn without_the_slots_switch_a_legato_note_keeps_its_zone_and_moves_the_step() {
     render(&mut s, 2_000);
     assert_eq!(s.voices[0].sample_zone_idx, zone, "no slot change");
     assert!(s.voices[0].sample_pos - pos > 1.5 * 2_000.0 * s.voices[0].sample_step);
+}
+
+/// SY frames per output frame at the test rate.
+const SY_PER_FRAME: f64 = 43_402.343_75 / 48_000.0;
+
+#[test]
+fn a_slot_that_has_not_played_has_read_since_note_on() {
+    // Held on 54 the voice plays zone 0 faster than its recording; the silent slot of 60 does not
+    // care: one source frame per SY frame, whatever the pitch.
+    for (key, next) in [(48, 1), (54, 2)] {
+        let mut s = legato(true);
+        s.note_on(key, 100);
+        render(&mut s, 1000);
+        s.note_on(key + 12, 100);
+        render(&mut s, 1);
+        let v = &s.voices[0];
+        assert_eq!(v.sample_zone_idx, Some(next));
+        // less the one step of its own the frame of the change takes
+        near(v.sample_pos - v.sample_step, 1001.0 * SY_PER_FRAME);
+    }
+}
+
+#[test]
+fn a_slot_gone_back_to_goes_on_from_where_it_was_left() {
+    let mut s = legato(true);
+    s.note_on(48, 100);
+    render(&mut s, 1000);
+    s.note_on(60, 100);
+    let left = s.voices[0].sample_pos;
+    render(&mut s, 2000);
+    s.note_off(60);
+    render(&mut s, 1);
+    let v = &s.voices[0];
+    assert_eq!(v.sample_zone_idx, Some(0));
+    // The ramp of 237 frames at the new pitch, an octave up, then one source frame per SY frame.
+    let ramp = (48_000.0 / (0.004_651 * 43_402.343_75)) as u32;
+    let silent = 2001.0 * SY_PER_FRAME - 1.0 / 0.004_651;
+    near(
+        v.sample_pos - v.sample_step,
+        left + 2.0 * f64::from(ramp) + silent,
+    );
+}
+
+#[test]
+fn a_change_of_slot_fades_over_the_ramp_of_the_sy() {
+    let mut s = legato(true);
+    s.note_on(48, 100);
+    render(&mut s, 100);
+    s.note_on(60, 100);
+    let fading = |s: &SynthLayer| s.voices[0].sample_follow.fading();
+    let frames = (0..2000)
+        .take_while(|_| {
+            s.render_frame();
+            fading(&s)
+        })
+        .count();
+    // 215 SY frames are 4.95 ms: 237 output frames at 48 kHz, the last one ends the fade.
+    assert_eq!(frames, 236);
+}
+
+#[test]
+fn a_new_note_on_a_used_voice_starts_its_slots_clean() {
+    let mut s = legato(true);
+    let play = |s: &mut SynthLayer| {
+        s.note_on(48, 100);
+        render(s, 1000);
+        s.note_on(60, 100);
+        render(s, 1);
+        let v = &s.voices[0];
+        v.sample_pos - v.sample_step
+    };
+    let first = play(&mut s);
+    s.note_off(60);
+    s.note_off(48);
+    render(&mut s, 200_000);
+    assert!(!s.voices[0].active, "voice freed");
+    let second = play(&mut s);
+    near(second, first);
 }

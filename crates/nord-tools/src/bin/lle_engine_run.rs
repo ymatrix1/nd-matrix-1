@@ -71,6 +71,7 @@
 //!   --boot-budget N  instruction budget of the ARM boot (default 1.5 G; the library scan needs ~6.1 G)
 //!   --trace-sy-store ADDR:LEN  opt-in store watch of SY data memory (ADDR decimal or 0x hex, LEN decimal):
 //!            writes by core pc, DMA or host alike, window before/after (`sy_trace.rs`)
+//!   --trace-sy-store-rows FILE  also writes every recorded store: core step, pc, address, value
 //!   --rwatch NODE:ADDR:LEN  lists the instructions of one core that load from the window
 //!            (`rwatch.rs`); one window per node
 //!   --wwatch NODE:ADDR:LEN  the same for the instructions that store into the window
@@ -598,7 +599,7 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         let _ = writeln!(out, "SY service feed: {n} checksum jobs skipped");
     }
     if let Some(t) = &sy_trace {
-        sy_trace::report(&mut e, t, &mut out);
+        sy_trace::report(&mut e, t, a.sy_store_rows.as_deref(), &mut out)?;
     }
     for line in watches.iter().flat_map(rwatch::Watch::lines) {
         let _ = writeln!(out, "{line}");

@@ -300,12 +300,13 @@ impl SynthLayer {
         };
 
         let host_rate = fw_stages::HostRate::of(self.sample_rate);
-        for (((v, uni_stage), rings), vel_state) in self
+        for ((((v, uni_stage), rings), vel_state), slot_reads) in self
             .voices
             .iter_mut()
             .zip(&mut self.uni_stages)
             .zip(&mut self.stage_rings)
             .zip(&mut self.sample_vel_state)
+            .zip(&mut self.sample_slot_reads)
         {
             if !v.active {
                 continue;
@@ -794,6 +795,7 @@ impl SynthLayer {
                     let follow = sample_sound.map_or(1.0, |sound| {
                         super::sample_follow::advance(
                             v,
+                            slot_reads,
                             sound,
                             vib_pitch,
                             uni_level,
@@ -878,7 +880,7 @@ impl SynthLayer {
                                 v.loop_heads = [v.loop_heads[0]; 4];
                                 out
                             };
-                            let (sl, sr) = super::sample_follow::fade_out_old(
+                            let (sl, sr) = super::sample_slot::fade_out_old(
                                 v,
                                 sound,
                                 &self.sinc_kernels,

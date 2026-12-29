@@ -98,6 +98,7 @@ The census oracle (`tools/lle_full_census.py`) gets the layer from that default 
 | SY idle mask | message model, plus the rising bits of `--sy-voice-free` |
 | SY release mask | message model: the bit is set on PREPARE. The real timing needs ARM and SY interleaved inside a tick; not built |
 | SMP piano voice status word | the sound bind hook (`StatusReady`); not observed here |
+| SMP voice gain `F15` of the 114 records, `DM(0x92848 + 54 k + 15)` | fetched from tick 0, since the timed-ramp piano release reads it once at the key release (v1.66, [lle-ramp-release-read](../research/lle-ramp-release-read.md)) |
 | GPIO lines the DSP drives | echo of the ARM's writes (`SysBus`), no DSP model |
 
 The one-word read routine moves with the OS: `0xC0011B60` (v1.66), `0xC0011BCC` (v1.68). Before this change `--master-clock` hooked the v1.66 address on v1.68 and did nothing.

@@ -185,14 +185,19 @@ fn a_slot_that_keeps_the_main_zone_still_changes_the_neighbours() {
     l.note_on(72, 100);
     render_n(&mut l, 64);
     assert_eq!(playing(&l, &s), [62, 62, 62]);
-    let before = l.voices[0].uni_sample_pos;
     l.note_on(84, 100);
     l.render_frame();
     assert_eq!(playing(&l, &s), [62, 59, 60]);
-    // the main voice keeps its place; a partner on a new root moves to the same time in it
-    let after = l.voices[0].uni_sample_pos;
-    assert!(after[0] > before[0]);
-    assert!(after[1] > before[1] * 1.1, "{before:?} {after:?}");
+    // the new slot has been silent: every voice of it, the main one too, is as far into its zone
+    // as SY frames have passed since note on, plus one step of its own
+    let v = &l.voices[0];
+    let age = 129.0 * 43_402.343_75 / 48_000.0;
+    let plan = v.sample_unison.unwrap();
+    for (head, pos) in plan.voices().iter().zip(v.uni_sample_pos) {
+        // the voice sounds two octaves above the pitch its step was made for
+        let read = pos - 4.0 * v.sample_step * head.ratio;
+        assert!((read - age).abs() < 1e-6, "{read} {age}");
+    }
 }
 
 #[test]
@@ -252,13 +257,15 @@ fn a_slot_change_counts_from_the_fast_attack_start_of_each_zone() {
         l.sample_dynamics = SampleDynamics::FastAtk;
         l.note_on(60, 100);
         render_n(&mut l, 64);
-        let before = times(&l);
         l.note_on(48, 100);
         l.render_frame();
         assert_eq!(l.voices[0].sample_zone_idx, Some(0));
-        // one frame later, an octave down
-        for (a, b) in before.iter().zip(times(&l)) {
-            assert!((b - a - 0.5).abs() < 0.01, "unison {level}: {a} {b}");
+        // the silent slot read one source frame per SY frame, then one output frame of its own
+        let step = l.voices[0].sample_step;
+        let age = 65.0 * 43_402.343_75 / 48_000.0;
+        for t in times(&l) {
+            assert!((t - 1.0) * step - age < 0.01 * age, "unison {level}: {t}");
+            assert!(t * step >= age, "unison {level}: {t}");
         }
     }
 }
