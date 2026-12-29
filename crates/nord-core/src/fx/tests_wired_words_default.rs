@@ -20,6 +20,7 @@ fn render_fingerprint() -> (u64, f64, f64) {
     for (filter, ping_pong) in [(DelayFilterMode::Off, false), (DelayFilterMode::Bp, true)] {
         let mut fx = LayerFxChain::new(48_000.0);
         fx.firmware_fx.delay_fb_filter = false;
+        fx.firmware_fx.delay_loop_latency_units = false;
         fx.firmware_fx.delay_ping_pong = false;
         fx.firmware_fx.delay_swing = false;
         fx.firmware_fx.eq_comp_rate = false;
