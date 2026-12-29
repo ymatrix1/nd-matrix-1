@@ -4,7 +4,7 @@ title: 'Piano held-note loop (issue #640): loop region, decay and review follow-
 status: in-progress
 type: task
 created_at: 2026-11-27T23:10:42Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-trkb
 ---
 
@@ -38,3 +38,7 @@ Predictor history after the wrap, `one_shot` ignoring the key-up, file-embedded 
 2026-12-26 (later): 60 ARM voices confirm the loop words and the `F+6` law; the held envelope matches the LLE within 1.0 dB with `F+7` on by default ([piano-hold-decay](../docs/research/piano-hold-decay.md), D1726, PR #1726). Left: the two owner / hardware items above.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** A 10 s or longer held note from hardware (OQ20) and owner confirmation of the D243 reversal.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Confirm the D243 reversal (D255) and a hardware hold of 10 s or more (OQ20).

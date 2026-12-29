@@ -5,7 +5,7 @@ status: todo
 type: epic
 priority: high
 created_at: 2026-12-27T03:30:00Z
-updated_at: 2026-12-27T03:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -15,7 +15,7 @@ updated_at: 2026-12-27T03:30:00Z
 Every behaviour in the manual works and has a test.
 
 ## Acceptance Criteria
-- [ ] PR 1830 (Store whole program) and PR 1834 (matrix and CI check) merged
+- [x] PR 1830 (Store whole program) and PR 1834 (matrix and CI check) merged (both merged 2026-12-27)
 - [ ] Missing rows: one child bean per chapter, then closed
 - [ ] Partial rows: the same
 - [ ] Untested rows get a test
@@ -51,3 +51,7 @@ Next steps:
 - Sample Editor rows (M03-03, M65-01 to M65-06) are left out: they need a new tool, for the owner to decide.
 
 Commands: run "Checks before pushing" in `AGENTS.md`. Give each worktree its own `CARGO_TARGET_DIR` and log files; shared ones served stale binaries and mixed logs. Rows left: `python3 tools/check_manual_features.py`.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Epic: all 11 manual children open.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:30:00Z
-updated_at: 2026-12-27T13:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -36,3 +36,7 @@ New `crates/nord-sharc/src/audio_clock.rs` (10 tests), `tools/audio_clock.py` (9
 2026-12-26 (clock session): OQ45 b narrowed. The ARM configures no converter in the boot (I2C0: EEPROMs only; SPI0: no data words) and its McASP1 is a slave on the 20 slot, 32 bit TDM bus (`converter_census_tests.rs`, [audio-clock](../docs/research/audio-clock.md) s8). The board's audio clock is `F` within 500 ppm from the arp video (`tools/arp_clock.py`, s9). Criterion 7 stays open: a DSP side converter set-up is not excluded and the oscillator is not read, so `CLKIN` stays `ASSUMED`.
 
 2026-12-27: read the SPI1 users (`tools/arm_spi_users.py`, `audio_clock.py bus`, both OS versions). Criterion 7 split: the read is done, the tag stays `ASSUMED` (D1888). Left: the oscillator and the converter ratio, which need hardware.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: hardware or recording. Oscillator and MCLK/fs (D1888, OQ45).

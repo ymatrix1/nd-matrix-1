@@ -4,7 +4,7 @@ title: Identify the SHARC chips and model their peripherals
 status: in-progress
 type: task
 created_at: 2026-11-12T22:36:49Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-trkb
 ---
 
@@ -30,3 +30,7 @@ See the PR.
 2026-12-26 sweep: left: P1 to P8 ran on simulators ([sharc-periph-probes-21573](../docs/research/sharc-periph-probes-21573.md)), but SPI2 (P7, stub window) and peek-port fetch timing (P6b, `ns4-pr1p`, D385) stay ASSUMED; they need silicon or an ARM trace.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** P7 (SPI2) ran only against a stub window and P6b peek-port timing is unmeasured, so both stay ASSUMED until silicon or an ARM trace (D385 parks P6b).
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: hardware or recording. SPI2 and peek port timing (silicon or an ARM trace).

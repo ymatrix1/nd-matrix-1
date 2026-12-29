@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T00:00:00Z
-updated_at: 2026-12-27T21:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -53,3 +53,7 @@ Research note `docs/research/piano-pedal-noise-resonance.md` and OQ91. No code.
 
 2026-12-27 (D1935): resonance voice gain corrected (12 dB) and compared with the LLE. Left before a default: the walk order and reuse rule.
 2026-12-27: fixed the pedal lift pre-decay word from D1924 (stroke record 0x2E halved, not the table rate); the factory test had skipped locally.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: hardware or recording. .npdl files and a firmware pedal noise port (D1726a); resonance voice walk order.

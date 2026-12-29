@@ -5,7 +5,7 @@ status: in-progress
 type: bug
 priority: low
 created_at: 2026-12-27T04:00:00Z
-updated_at: 2026-12-28T17:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -26,3 +26,7 @@ Library UI.
 - Added `test_parse_hdr_chunk_reads_author_at_offset_76` (fails before fix, passes after).
 - Updated `docs/specs/cbin-and-presets.md` section 5.3 with the corrected offset.
 - Left the `\0cat` chunk (8 bytes, currently skipped) criterion open because local firmware and factory `.ns4b` files are absent in this worktree to trace whether the ARM reads it.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. The `\0cat` chunk is skipped, neither decoded nor recorded as unused.

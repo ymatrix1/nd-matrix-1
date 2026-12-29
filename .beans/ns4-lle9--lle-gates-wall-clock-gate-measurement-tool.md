@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T15:00:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -40,3 +40,7 @@ Tool and how-to added in PR #706; see the how-to for the protocol and the exit c
 2026-12-26: indicative run on the owner's machine, recorded in [pc-bean-items](../docs/research/pc-bean-items.md) s2. 40 quiet-host attempts were refused for load, so the quiet-host numbers stay open.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Quiet-host timing run on the owner's machine.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Quiet host timing run on the owner's PC.

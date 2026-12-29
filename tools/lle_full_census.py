@@ -194,6 +194,14 @@ def oracle_env(row: dict, base: dict[str, str]) -> dict[str, str]:
     return env
 
 
+def link_or_copy(source: Path, link: Path) -> None:
+    """A symlink, or a copy where the system refuses one (Windows without the privilege)."""
+    try:
+        link.symlink_to(source)
+    except OSError:
+        shutil.copyfile(source, link)
+
+
 def build_world(world: Path, lle_dir: Path, row: dict, variant: str) -> None:
     """A private image directory: links to the chip images, an EEPROM holding the program."""
     shutil.rmtree(world, ignore_errors=True)
@@ -201,13 +209,13 @@ def build_world(world: Path, lle_dir: Path, row: dict, variant: str) -> None:
         (world / chip).mkdir(parents=True, exist_ok=True)
         for core in cores:
             name = CHIP_FILES[core - 1]
-            (world / chip / name).symlink_to((lle_dir / chip / name).resolve())
+            link_or_copy((lle_dir / chip / name).resolve(), world / chip / name)
         l2 = lle_dir / chip / "core1_l2.bin"
         if l2.exists():
-            (world / chip / l2.name).symlink_to(l2.resolve())
+            link_or_copy(l2.resolve(), world / chip / l2.name)
     (world / "arm").mkdir(parents=True, exist_ok=True)
     for bank in (lle_dir / "arm").glob("bank0_*"):
-        (world / "arm" / bank.name).symlink_to(bank.resolve())
+        link_or_copy(bank.resolve(), world / "arm" / bank.name)
     program = Path(row["dry_program" if variant == "dry" else "program"])
     eeprom = (lle_dir / "arm" / "eeprom.bin").read_bytes()
     image = mpe.make_image(eeprom, program.read_bytes(), row["slug"])

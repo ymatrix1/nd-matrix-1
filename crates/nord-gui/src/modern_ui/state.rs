@@ -165,6 +165,8 @@ pub struct ModernUiState {
     pub expr_mode: ExprMode,
     pub aftertouch: f32,
     pub keybed_collapsed: bool,
+    /// Octaves the keybed view is moved from its home range (not saved).
+    pub keybed_shift: i8,
     /// Opt-in MIDI settings, off by default (D1573).
     pub follow_midi_clock: bool,
     pub extern_arp: bool,
@@ -330,6 +332,7 @@ impl ModernUiState {
             expr_mode: ExprMode::Wheels,
             aftertouch: 0.0,
             keybed_collapsed: false,
+            keybed_shift: 0,
             follow_midi_clock: false,
             extern_arp: false,
             preset_pc: false,

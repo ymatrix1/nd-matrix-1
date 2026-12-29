@@ -4,7 +4,7 @@ title: Host-scale taps per engine (SY unsaturated, PNO2 post gain, SMP program l
 status: in-progress
 type: task
 created_at: 2026-12-07T19:34:32Z
-updated_at: 2026-12-27T01:05:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 **Context**
@@ -39,3 +39,7 @@ Layer B bus: blocked on ns4-veju (FFS mount does not yet reach a firmware-driven
 
 - Criterion 1 stays open: causes 6 (longer arp hold, opt-in) and 7 (verdict per program: 6 quiet on the firmware, 10 native quieter) are answered. Left: 1 (PNO 2 window: corr 0.18, needs a live FX unit), 3 (layer bus, section 5: SD in bounds, corr under 0.7), 10 (Unclocked Pad still silent in the chain harness).
 - Found by the rerun: cause 9 (wavetable programs at +14 dBFS) was an SHARC emulator fault, fixed earlier in `86bfa004a`.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. PNO 2 window, layer bus correlation, Unclocked Pad silent in the chain harness.

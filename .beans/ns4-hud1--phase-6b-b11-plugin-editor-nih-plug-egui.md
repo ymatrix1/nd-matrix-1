@@ -4,7 +4,7 @@ title: 'Phase 6b B11: plugin editor (nih_plug_egui)'
 status: in-progress
 type: task
 created_at: 2026-11-12T21:36:11Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-xc5n
 blocked_by:
     - ns4-q6p7
@@ -44,3 +44,7 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 2026-12-26 sweep: left: load in Reaper and Bitwig with evidence (needs those hosts). FL Studio loads do not meet this box.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Load the plugin in Reaper and Bitwig with evidence; needs those DAWs.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Reaper and Bitwig load evidence (#1971 covers REAPER binding checks only).

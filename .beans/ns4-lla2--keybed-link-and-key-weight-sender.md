@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-27T14:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -54,3 +54,7 @@ Audio equality with a hardware clip. Velocity curves. OLED and LED telemetry. Pa
 - Criterion 2 stays unticked: one key is identical to the 126 capture (123 + 3 periodic); eight keys give 907 messages with 714 equal values (MIDI route: 749) and 9 words the capture does not have. The values follow the order in which notes start.
 - Criterion 3: kept, with the difference measured ([keybed-pru1](../docs/research/keybed-pru1.md) s6).
 - Open: OQ52 (real key timings, 96 kHz scan event, release law, 88 keys).
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Eight key DSP words differ from the capture; OQ52.

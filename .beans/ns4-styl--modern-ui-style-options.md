@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-27T15:00:00Z
-updated_at: 2026-12-27T15:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-uiep
 ---
 
@@ -27,3 +27,7 @@ A layout change, new fonts or images, changing the default.
 
 ## Summary of Changes
 `theme/skin.rs` and `--ui-style`; details in `docs/research/ui-style-options.md`.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Pick a style. #1994 keeps current as default: if that is the pick, this can close.

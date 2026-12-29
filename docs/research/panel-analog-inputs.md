@@ -120,7 +120,9 @@ The handlers of `Edt_Sys_kPedalExpressionType` (`0xC0107C20`) and `Edt_Sys_kPeda
 
 Port: `engine/pedal_jack.rs`. A host sends the travel as `CC11`, so only SP-2 changes it; Swell Pedal Type stays without effect, as on the instrument apart from the wiring.
 
-**Open:** the engine applies GAIN as `value * gain` with gain 1 to 10 (`engine/pedals.rs`), up to 10 times, against the firmware's 1.14. Gain 1, the default, is the identity in both. Not changed here (bean `ns4-pgan`).
+Engine (bean `ns4-pgan`): the factor is ported (`engine/pedal_jack.rs`, `gain_factor`) and is the default; `--legacy-pedal-gain` restores the former `value * gain` with gain 1 to 10. Gain 1, the default, is the identity in both, so no render at the default settings changes.
+
+**Open:** whether the measured reference sample `ref` of s4 includes GAIN. If the instrument measured it after the factor, GAIN would cancel; the port takes the reference without it (`ASSUMED`).
 
 ## Implications
 

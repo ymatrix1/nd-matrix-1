@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-import os
+import subprocess
 from pathlib import Path
 
 import lle_full_census as fc
@@ -88,13 +88,17 @@ def test_build_world_links_the_chips_and_stores_the_variant_program(tmp_path) ->
     assert (world / "arm" / "eeprom.bin").read_bytes() != blank_image()
 
 
-def test_a_run_is_recorded_and_skipped_the_next_time(tmp_path) -> None:
+def test_a_run_is_recorded_and_skipped_the_next_time(tmp_path, monkeypatch) -> None:
     images = lle_dir(tmp_path / "lle")
     (tmp_path / "p.ns4p").write_bytes(program(0b010, 0, 0b10))
     r = row(["synth"], program=str(tmp_path / "p.ns4p"), dry_program=str(tmp_path / "p.ns4p"))
-    exe = tmp_path / "oracle.sh"
-    exe.write_text('#!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" = --wav ] && : > "$2"; shift; done\n')
-    os.chmod(exe, 0o755)
+
+    def oracle(cmd, **_):
+        Path(cmd[cmd.index("--wav") + 1]).write_bytes(b"")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(fc.subprocess, "run", oracle)
+    exe = tmp_path / "oracle"
     work = tmp_path / "work"
     assert fc.jobs_of([r, {"error": "x"}], work) == [(r, "wet"), (r, "dry")]
     assert fc.run_oracle(work, images, exe, r, "wet")["rc"] == 0
@@ -124,18 +128,33 @@ def test_cli_and_index(tmp_path) -> None:
     assert ns.jobs == 4 and ns.func is fc.cmd_run
 
 
-def test_the_oracle_runs_with_the_leslie_accelerator(tmp_path) -> None:
+def test_the_oracle_runs_with_the_leslie_accelerator(tmp_path, monkeypatch) -> None:
     images = lle_dir(tmp_path / "lle")
     (tmp_path / "p.ns4p").write_bytes(program(0b010, 0, 0b10))
     r = row(["organ"], program=str(tmp_path / "p.ns4p"), dry_program=str(tmp_path / "p.ns4p"))
-    exe = tmp_path / "oracle.sh"
-    exe.write_text('#!/bin/sh\necho "$NS4_LLE_FIR_ACCEL" >&2\nexit 3\n')
-    os.chmod(exe, 0o755)
+    seen = []
+
+    def oracle(cmd, env, **_):
+        seen.append((cmd, env))
+        return subprocess.CompletedProcess(cmd, 3, "", "failed")
+
+    monkeypatch.setattr(fc.subprocess, "run", oracle)
+    exe = tmp_path / "oracle"
     result = fc.run_oracle(tmp_path, images, exe, r, "wet")
-    assert result["rc"] == 3 and result["error"].strip() == "1"
-    exe.write_text('#!/bin/sh\necho "$@" >&2\nexit 3\n')
-    result = fc.run_oracle(tmp_path, images, exe, r, "wet", extra=("--extra",))
-    assert result["error"].strip().endswith("--extra")
+    assert result["rc"] == 3 and result["error"] == "failed"
+    assert seen[-1][1]["NS4_LLE_FIR_ACCEL"] == "1"
+    fc.run_oracle(tmp_path, images, exe, r, "wet", extra=("--extra",))
+    assert seen[-1][0][-1] == "--extra"
+
+
+def test_a_system_without_symlinks_gets_copies(tmp_path, monkeypatch) -> None:
+    def refuse(self, target):
+        raise OSError(1314, "A required privilege is not held by the client")
+
+    monkeypatch.setattr(Path, "symlink_to", refuse)
+    (tmp_path / "source").write_bytes(b"image")
+    fc.link_or_copy(tmp_path / "source", tmp_path / "link")
+    assert (tmp_path / "link").read_bytes() == b"image"
 
 
 def test_an_organ_program_gets_the_swell_pedal_up_unless_the_script_moves_it() -> None:

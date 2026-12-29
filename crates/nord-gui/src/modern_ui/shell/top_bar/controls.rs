@@ -135,6 +135,23 @@ pub(super) fn clock_group(
         });
 }
 
+/// The layout switch of a row too narrow for [`layout_group`].
+pub(super) fn layout_menu(ui: &mut Ui, modern: &mut ModernUiState) {
+    ui.menu_button(egui::RichText::new("More").size(10.5), |ui| {
+        for (label, mode) in [
+            ("Auto layout", LayoutMode::Auto),
+            ("Inline layout", LayoutMode::Inline),
+            ("2×2 layout", LayoutMode::Stacked),
+            ("Tabs layout", LayoutMode::Compact),
+        ] {
+            if ui.selectable_label(modern.layout == mode, label).clicked() {
+                modern.layout = mode;
+                ui.close_menu();
+            }
+        }
+    });
+}
+
 pub(super) fn layout_group(ui: &mut Ui, modern: &mut ModernUiState) {
     // Segmented Responsive Layout Switcher [ Auto | Inline | 2x2 | Tabs ] (exact 24px height)
     egui::Frame::NONE

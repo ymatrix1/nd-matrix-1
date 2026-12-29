@@ -514,3 +514,15 @@ Resonance pass smoother (D317, default since D327): the resonance table position
 ## Sample change under held notes
 
 As for the piano: sounding sample voices keep their multisample (`SynthLayer::replace_sample`) and stay sample voices if the layer turns to another oscillator type, while voices that play no sample still end at a sample change; `--legacy-sound-change-cut` restores the cut ([program-change-voices](../research/program-change-voices.md)).
+
+## Unison stereo ratio
+
+A Unison partner voice is louder in one channel. The weaker channel over the stronger is:
+
+| Case | Ratio | Tag |
+|---|---|---|
+| Analog (not SUPER or MULTI) and Wavetable, firmware weights (default) | `tan(pi / 8) = 0.41421` | VERIFIED ([synth-unison-pan-lle](../research/synth-unison-pan-lle.md)) |
+| `SuperSaw` without a firmware wave stage (legacy switches), Samples, FM copies, `--legacy-synth-unison-weights` | `0.43` | EMPIRICAL (hardware video) |
+| SUPER and MULTI on their firmware wave stage (default with the OS update file) | no partner voices, the Unison lane words | VERIFIED words ([synth-stage-unison](../research/synth-stage-unison.md)) |
+
+The pan is constant power, so the two gains of a voice on the firmware path are `cos(pi / 8)` and `sin(pi / 8)`.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -41,3 +41,7 @@ Opt-in `--synth-filter-drive` ([synth-filter-drive](../docs/research/synth-filte
 2026-12-26 forum pairs ([forum-synth-pairs-law-hall-unison](../docs/research/forum-synth-pairs-law-hall-unison.md) s6): the Drive 1 and 2 layers are not isolated and their pairs are not confirmed or depend on aftertouch. Left: hardware recording at Drive 0 and 3.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Drive 0 against 3 recording; the owner could instead accept the web search as not available (synth-recordings-web-hunt Implications), which would finish the bean.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: hardware or recording. Drive 0 vs 3 recording, or the owner accepts "not available".

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-20T18:03:37Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 **Context**: The LLE parity census (PR 975) read the B3 LLE lane 40.5 dB under the native render in 2 to 8 kHz and OQ20 kept a stage of about 13 dB between the SMP gain words and the DAC open.
@@ -30,3 +30,7 @@ Research notes, D345 and D346, OQ20 update, organ-engine s3.4, probe and flag.
 2026-12-26 web recordings ([web-recordings-piano-fx](../docs/research/web-recordings-piano-fx.md) s4): no capture at known velocities found. The Stage 4 has no USB audio (MIDI only), so M1 has to be an analog line capture through an interface.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** M1, a line capture of the keyboard at four velocities.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: hardware or recording. Line capture at four velocities.

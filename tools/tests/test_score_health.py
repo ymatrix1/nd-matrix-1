@@ -1,4 +1,6 @@
 import json
+import signal
+import subprocess
 
 import score_health as sh
 
@@ -29,23 +31,24 @@ def test_shards_and_chunks_cover_every_program_once():
     assert sorted(seen) == list(range(100))
 
 
-def test_run_sweep_joins_the_processes(tmp_path):
-    exe = tmp_path / "sweep"
-    exe.write_text(f"#!/bin/sh\necho '{json.dumps(line('e'))}'\n")
-    exe.chmod(0o755)
-    rows = sh.run_sweep(exe, "b", (1, 1), 2, 100, sh.CHUNK + 1)
+def test_run_sweep_joins_the_processes(tmp_path, monkeypatch):
+    monkeypatch.delattr(signal, "SIGKILL", raising=False)  # as on Windows
+    out = json.dumps(line("e")) + "\n"
+    monkeypatch.setattr(
+        sh.subprocess, "run", lambda cmd, **_: subprocess.CompletedProcess(cmd, 0, out)
+    )
+    rows = sh.run_sweep(tmp_path / "sweep", "b", (1, 1), 2, 100, sh.CHUNK + 1)
     assert [r["entry"] for r in rows] == ["e", "e"]
 
 
-def test_a_chunk_killed_for_memory_runs_again_alone(tmp_path):
-    exe = tmp_path / "sweep"
-    once = tmp_path / "killed"
-    exe.write_text(
-        f"#!/bin/sh\nif [ ! -e {once} ]; then touch {once}; kill -9 $$; fi\n"
-        f"echo '{json.dumps(line('e'))}'\n"
+def test_a_chunk_killed_for_memory_runs_again_alone(tmp_path, monkeypatch):
+    codes = [-sh.SIGKILL, 0]
+    out = json.dumps(line("e")) + "\n"
+    monkeypatch.setattr(
+        sh.subprocess, "run", lambda cmd, **_: subprocess.CompletedProcess(cmd, codes.pop(0), out)
     )
-    exe.chmod(0o755)
-    assert len(sh.run_sweep(exe, "b", (1, 1), 2, 100, 1)) == 1
+    assert len(sh.run_sweep(tmp_path / "sweep", "b", (1, 1), 2, 100, 1)) == 1
+    assert codes == []
 
 
 def test_report_lists_moves_new_silence_and_failures():
