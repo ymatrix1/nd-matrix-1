@@ -64,6 +64,13 @@ fn retarget(organ: &mut OrganLayer, from: State, to: State) {
     }
 }
 
+impl RotaryProgram {
+    /// The switch.
+    pub(super) fn on(&self) -> bool {
+        self.on
+    }
+}
+
 impl Stage4Engine {
     /// Switches the program's rotary fields, for the loaded program and every later one. A field
     /// changed after the load keeps its value.
@@ -164,5 +171,49 @@ mod tests {
         let mut org = program();
         org.rotary_stop_preset = 7;
         assert_eq!(states(&org).1.stop_angle, 0);
+    }
+
+    /// Loads `base`, sets the speed as the panel does, stores, and returns what was saved as
+    /// `(obsolete speed, stop mode bit, fast bit)`.
+    fn stored(
+        base: (RotarySpeed, bool, bool),
+        switch: bool,
+        edit: Option<RotarySpeed>,
+    ) -> (RotarySpeed, bool, bool) {
+        let mut prog = crate::cbin::ProgramDecoded::default();
+        prog.organ.rotary_speed = base.0;
+        prog.organ.rotary_stop_mode = base.1;
+        prog.organ.rotary_fast = base.2;
+        let mut e = Stage4Engine::new(48_000.0);
+        e.set_rotary_program_fields(switch);
+        e.apply_program(&prog);
+        if let Some(speed) = edit {
+            for o in [&mut e.organ_a, &mut e.organ_b] {
+                o.rotary_speed = speed;
+                o.rotary_stop_mode = false;
+            }
+        }
+        let out = e.export_program(&prog).organ;
+        (out.rotary_speed, out.rotary_stop_mode, out.rotary_fast)
+    }
+
+    #[test]
+    fn a_store_keeps_an_unedited_speed_and_writes_an_edited_one() {
+        use RotarySpeed::{Fast, Slow, Stop};
+        // the two readings disagree (factory `Momentum Whl`)
+        let odd = (Fast, false, false);
+        for switch in [false, true] {
+            assert_eq!(stored(odd, switch, None), odd, "switch {switch}");
+        }
+        // the switch off loaded Fast: choosing Slow, which the bits already say, is saved
+        assert_eq!(stored(odd, false, Some(Slow)), (Slow, false, false));
+        // the switch on loaded Slow: choosing Fast sets the bit the firmware reads
+        assert_eq!(stored(odd, true, Some(Fast)), (Fast, false, true));
+        let slow = (Slow, false, false);
+        assert_eq!(stored(slow, false, Some(Fast)), (Fast, false, true));
+        assert_eq!(stored(slow, false, Some(Stop)), (Stop, true, false));
+        let stopped = (Stop, true, false);
+        assert_eq!(stored(stopped, false, None), stopped);
+        assert_eq!(stored(stopped, false, Some(Slow)), slow);
     }
 }

@@ -19,11 +19,16 @@ impl OrganPresetDecoded {
         (speed, self.rotary_stop_mode && !self.rotary_fast)
     }
 
-    /// Stores the engine's rotary state in the obsolete field and in the firmware's two bits. A
-    /// state equal to what the block already loads as (either reading) leaves it untouched.
-    pub fn set_rotary(&mut self, speed: RotarySpeed, stop_mode: bool) {
-        let state = (speed, stop_mode);
-        if state == (self.rotary_speed, false) || state == self.firmware_rotary() {
+    /// Stores the engine's rotary state in the obsolete field and in the firmware's two bits.
+    /// A state equal to the reading that was loaded (`from_firmware`: [`Self::firmware_rotary`],
+    /// else the obsolete speed) is unedited and leaves the block untouched.
+    pub fn set_rotary(&mut self, speed: RotarySpeed, stop_mode: bool, from_firmware: bool) {
+        let loaded = if from_firmware {
+            self.firmware_rotary()
+        } else {
+            (self.rotary_speed, false)
+        };
+        if (speed, stop_mode) == loaded {
             return;
         }
         let fast = speed == RotarySpeed::Fast;
@@ -62,26 +67,36 @@ mod tests {
     }
 
     #[test]
-    fn storing_an_unchanged_state_keeps_every_field() {
-        // the two readings disagree (factory `Momentum Whl`): neither one rewrites the block
+    fn storing_the_loaded_reading_keeps_every_field() {
+        // the two readings disagree (factory `Momentum Whl`)
         let base = block(RotarySpeed::Fast, false, false);
-        for (speed, stop) in [(RotarySpeed::Fast, false), (RotarySpeed::Slow, false)] {
+        for (speed, from_firmware) in [(RotarySpeed::Fast, false), (RotarySpeed::Slow, true)] {
             let mut p = base.clone();
-            p.set_rotary(speed, stop);
+            p.set_rotary(speed, false, from_firmware);
             assert_eq!(p, base);
         }
     }
 
     #[test]
+    fn storing_the_other_reading_is_an_edit() {
+        let mut p = block(RotarySpeed::Fast, false, false);
+        p.set_rotary(RotarySpeed::Slow, false, false);
+        assert_eq!(p.rotary_speed, RotarySpeed::Slow);
+        let mut p = block(RotarySpeed::Fast, false, false);
+        p.set_rotary(RotarySpeed::Fast, false, true);
+        assert!(p.rotary_fast);
+    }
+
+    #[test]
     fn storing_a_changed_speed_sets_the_bits_the_firmware_reads() {
         let mut p = block(RotarySpeed::Slow, false, false);
-        p.set_rotary(RotarySpeed::Fast, false);
+        p.set_rotary(RotarySpeed::Fast, false, false);
         assert_eq!(p.firmware_rotary(), (RotarySpeed::Fast, false));
         assert_eq!(p.rotary_speed, RotarySpeed::Fast);
-        p.set_rotary(RotarySpeed::Stop, false);
+        p.set_rotary(RotarySpeed::Stop, false, false);
         assert_eq!(p.firmware_rotary(), (RotarySpeed::Slow, true));
         assert_eq!(p.rotary_speed, RotarySpeed::Stop);
-        p.set_rotary(RotarySpeed::Slow, false);
+        p.set_rotary(RotarySpeed::Slow, false, false);
         assert_eq!(p.firmware_rotary(), (RotarySpeed::Slow, false));
         assert_eq!(p.rotary_speed, RotarySpeed::Slow);
     }
@@ -89,7 +104,7 @@ mod tests {
     #[test]
     fn fast_keeps_the_stored_stop_mode() {
         let mut p = block(RotarySpeed::Stop, true, false);
-        p.set_rotary(RotarySpeed::Fast, false);
+        p.set_rotary(RotarySpeed::Fast, false, false);
         assert!(p.rotary_stop_mode && p.rotary_fast);
     }
 }

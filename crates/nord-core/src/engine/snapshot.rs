@@ -38,6 +38,9 @@ pub struct ProgramState {
     /// they belong to the program; otherwise they stay panel settings.
     pub(super) pstick: [bool; 7],
     pub(super) pstick_range: [i8; 7],
+    /// The rotary was loaded from the bits the firmware reads (`--leslie-program-fields`), so the
+    /// export compares against that reading.
+    pub(super) rotary_from_firmware: bool,
 }
 
 impl ProgramState {
@@ -148,6 +151,7 @@ impl Stage4Engine {
             fx_sharing: self.fx_sharing,
             pstick: self.pedals.pstick,
             pstick_range: self.pedals.pstick_range,
+            rotary_from_firmware: self.rotary_program.on(),
         })
     }
 
