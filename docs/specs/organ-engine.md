@@ -367,7 +367,7 @@ Firmware image (D128, `organ/farfisa_fw/image.rs`, `rows.rs`, `crate::dsp_image`
 
 Key stage (`farfisa_keys.rs`, `OrganLayer::farfisa_processor`, `--farfisa-processor on|off`, default off; active on `OrganModel::Farfisa` with `ToneWheelSource::FarfisaWheels` only): the decoded processor `0x122B85` (`organ/farfisa_fw/`) reads the divider of `FarfisaWheels` at the DSP rate, and each held key writes its weight `w(n)` (times the crossfade gain) at its two to four sums. Its output is resampled to the host rate (cubic) and scaled by `L = weight_level x bus_gain` of the output law. It replaces the drawbar sum, percussion and the legacy 750 Hz / 2.5 kHz formant filter of the Farfisa model; the key click, scanner and rotary run unchanged. No allocation in `render_frame`.
 
-The key weight `w(n)` falls with the number `n` of keys held on the layer: `floor(2^23 / (48 + 8 (n - 1))) * 2^-23`, and the bias words scale by `n w(n) / w(1)` (VERIFIED on the ARM, [organ-farfisa-key-count](../research/organ-farfisa-key-count.md), `farfisa_key_law.rs`).
+The key weight `w(n)` falls with the number `n` of keys held on the layer: `floor(2^23 / (48 + 8 (n - 1))) * 2^-23`, and the bias words scale by `n w(n) / w(1)` (VERIFIED on the ARM for 1 to 18 keys, ASSUMED above; [organ-farfisa-key-count](../research/organ-farfisa-key-count.md), `farfisa_key_law.rs`).
 
 | Item | Source | Tag |
 |---|---|---|

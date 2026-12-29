@@ -13,11 +13,13 @@
 //! tab switches of the program write the ARM's 21 registration words ([`super::farfisa_tabs`]).
 //! Two output samples per call are resampled to the host rate (cubic Hermite, as the Bass stage).
 //!
-//! Tags: the routine and the key weights VERIFIED (bit exact against `sharc-chain` with the oracle's
-//! own ring, both lattice tables); the ring from `FarfisaWheels` is within its own golden bound
-//! (2e-4, `farfisa_wheels.rs`), not bit exact; the lattice flag 0 (default), the held count
-//! per layer, the hard key-up and the 0.46 s ring-down are ASSUMED. The vibrato is the generator's LFO only with `--farfisa-vibrato on`
-//! ([`super::farfisa_lfo`]); an idle divider and its LFO are frozen.
+//! Tags: the routine VERIFIED (bit exact against `sharc-chain` with the oracle's own ring, both
+//! lattice tables), the key weights VERIFIED for 1 to 18 held keys and ASSUMED above
+//! ([`super::farfisa_key_law`]); the ring from `FarfisaWheels` is within its own golden bound
+//! (2e-4, `farfisa_wheels.rs`), not bit exact; the lattice flag 0 (default), the held count per
+//! layer, the hard key-up and the 0.46 s ring-down are ASSUMED. The vibrato is the generator's LFO
+//! only with `--farfisa-vibrato on` ([`super::farfisa_lfo`]); an idle divider and its LFO are
+//! frozen.
 //! Check: `chord_lines_follow_the_oracle_goldens`.
 
 use super::b3_bass_stage::cubic;
