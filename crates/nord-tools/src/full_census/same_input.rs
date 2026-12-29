@@ -18,7 +18,7 @@ const SETTLE_FRAMES: usize = 48_000;
 /// `no_reverb_ring_words`: the captured reverb words; `no_chorus_ext40`: the f32 CHOR variation; `no_mod1_clock`: before D1314b; the others: before D1314 and D1314a). The names the D1314 ones had while off are still accepted and
 /// change nothing. `pump_clock_kbd_restart` is not offered: it acts on a key
 /// press and this harness sends none.
-pub const FX_SWITCHES: [&str; 33] = [
+pub const FX_SWITCHES: [&str; 34] = [
     "mod1_unit_calls",
     "compressor_first",
     "no_pump_clock_law",
@@ -26,6 +26,7 @@ pub const FX_SWITCHES: [&str; 33] = [
     "no_delay_fb_filter",
     "no_reverb_ring_words",
     "delay_line",
+    "delay_fb_type_words",
     "no_delay_ping_pong",
     "no_delay_loop_latency",
     "delay_loop_latency_units",
@@ -100,6 +101,7 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 continue;
             }
             "delay_line" => &mut fx.delay_line,
+            "delay_fb_type_words" => &mut fx.delay_fb_type_words,
             "delay_bus_scale" => &mut fx.delay_bus_scale,
             "delay_ping_pong_analog" => &mut fx.delay_ping_pong_analog,
             "no_delay_ping_pong" => {

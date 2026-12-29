@@ -1,6 +1,7 @@
 //! Settings > Appearance: pick a built-in or saved style, edit one and save it under a name.
 //! While a style is edited the whole window previews it; closing Settings drops the draft.
 
+use crate::modern_ui::components::{name_slider, text_field};
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::skin::store;
 use crate::modern_ui::theme::skin::user::{self, UserStyle, COLOR_KEYS, NAME_MAX, ROUNDING_RANGE};
@@ -20,6 +21,8 @@ const PAIR_GAP: f32 = 12.0;
 /// The Settings pane stacks its columns without spacing, and its cards inherit that.
 fn space_out(ui: &mut Ui) {
     ui.spacing_mut().item_spacing = egui::vec2(GAP, GAP);
+    // These cards hold chips, not the push buttons the drawer sizes its rows for.
+    ui.spacing_mut().interact_size.y = crate::modern_ui::theme::tokens::CHIP_MIN.y;
 }
 
 /// How the Settings drawer draws a titled card.
@@ -206,10 +209,17 @@ fn editor(ui: &mut Ui, modern: &mut ModernUiState) {
     ui.horizontal(|ui| {
         caption(ui, "Rounding");
         let mut r = shown.radius_scale;
-        let slider = egui::Slider::new(&mut r, ROUNDING_RANGE.0..=ROUNDING_RANGE.1);
-        if ui.add(slider).changed() {
+        // the value is plain text: the slider's own number box is lower than the text fields
+        let slider =
+            egui::Slider::new(&mut r, ROUNDING_RANGE.0..=ROUNDING_RANGE.1).show_value(false);
+        let response = ui.add(slider);
+        name_slider(ui, &response, "Rounding", r);
+        if response.changed() {
             draft.rounding = Some(r);
         }
+        ui.label(
+            egui::RichText::new(format!("{r:.2}")).size(crate::modern_ui::theme::tokens::F_LABEL),
+        );
     });
     ui.horizontal(|ui| {
         caption(ui, "Labels");
@@ -221,11 +231,11 @@ fn editor(ui: &mut Ui, modern: &mut ModernUiState) {
     });
     ui.horizontal(|ui| {
         caption(ui, "Name");
-        ui.add(
+        ui.add(text_field(
             egui::TextEdit::singleline(&mut styles.name_input)
                 .char_limit(NAME_MAX)
                 .desired_width(180.0),
-        );
+        ));
         save = chip_button(ui, "Save", false, accent_piano()).clicked();
         cancel = chip_button(ui, "Cancel", false, accent_piano()).clicked();
     });

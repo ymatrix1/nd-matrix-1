@@ -58,7 +58,7 @@ Nodes are registered by `(comm, core)`; a missing image just leaves its messages
 
 ## DSP to ARM return path (`ns4-nds8`)
 
-The three SPI read routines are answered inside `Machine` (`install_dsp_return`, installed by `Arm0`): layer 1 the SY idle voice mask, layer 2 the shadow of every word the ARM itself sent (`DspReturn::observe`, fed by `drain_messages_into`), else 0. The live-chip layer is opt-in and one tick late (below). **Not ported:** the initial-image layer, and a synchronous read from inside the ARM hook (the engine runs the ARM first and the DSP afterwards).
+The three SPI read routines are answered inside `Machine` (`install_dsp_return`, installed by `Arm0`): layer 1 the SY idle voice mask, layer 2 the shadow of every word the ARM itself sent (`DspReturn::observe`, fed by `drain_messages_into`), else 0. The live-chip layer is off in the library, on by default in `lle_engine_run`, and one tick late (below). **Not ported:** the initial-image layer, and a synchronous read from inside the ARM hook (the engine runs the ARM first and the DSP afterwards).
 
 ### SY sample chain from the library flash (opt-in)
 
@@ -84,17 +84,17 @@ The golden `sy-key` scenario uses the same chain (`golden/fw`).
 
 Checked on OS v1.68 (8,000 ticks, one note): the last mask read is `0x00FFFFFFFFFFFFFF` (all 56 voices idle), no bit rose, and every digest equals the run without the switch. That run has no sample voice, so a voice going busy and idle again has **not** been observed on real images; it needs a program with a SAMPLE layer and `--sample`.
 
-### Live layer for words only the DSP writes (opt-in)
+### Live layer for words only the DSP writes (on by default in `lle_engine_run`)
 
-`LleEngine::set_live_return` (`live_return.rs`, `nord_arm::machine::dsp_live`, `lle_engine_run --live-return`, default off, D1493). Every word the ARM reads and has never written is remembered; after each tick's passes it is copied from the core that owns `(comm, core)`. The ARM's own writes win, the SY voice masks are left to their model, and reads that name no core (FX) are not served. At most 256 words. The first read of a word still reads 0, and a poll inside one tick sees no change.
+`LleEngine::set_live_return` (`live_return.rs`, `nord_arm::machine::dsp_live`, D1493). Off in the library and `lle_golden`; `lle_engine_run` turns it on whenever it has a booted ARM with a known OS, and `NS4_LLE_LIVE_RETURN=0` opts out ([D2033](../decisions/D2033-the-lle-run-answers-dsp-reads-by-default.md), [lle-dsp-read-back-default](../research/lle-dsp-read-back-default.md)). Every word the ARM reads and has never written is remembered; after each tick's passes it is copied from the core that owns `(comm, core)`. The ARM's own writes win, the SY voice masks are left to their model, and FX reads resolve to their core through the same `0x28000000` alias as PNO and ORG. At most 256 words. The first read of a word still reads 0, and a poll inside one tick sees no change.
 
-The census oracle (`tools/lle_full_census.py`) passes `--live-return` to every run that binds a piano (`NS4_LLE_LIVE_RETURN=0` opts out), so its key-up reads the SMP voice meters ([lle-live-return-piano-keyup](../research/lle-live-return-piano-keyup.md)).
+The census oracle (`tools/lle_full_census.py`) gets the layer from that default and also passes `--live-return` to every run that binds a piano (`NS4_LLE_LIVE_RETURN=0` opts out of both), so its key-up reads the SMP voice meters ([lle-live-return-piano-keyup](../research/lle-live-return-piano-keyup.md)).
 
 | Read | Status |
 |---|---|
 | SMP voice meters, `DM(0x92772..)` | served and fetched from tick 0; the piano key-up follows them (v1.66, VERIFIED by run) |
 | Master Clock position, PNO core 1 `DM(0xB0164, 0xB0168)` | served; on v1.68 it gives the same digest as the hand listed `--master-clock` feed (8,000 ticks, one note) |
-| Note-on peeks `DM(0xC1DDC..F)` (PNO core 2, ORG core 1 and 2) | served by the rule; not observed (needs a program with sound) |
+| Note-on peeks `DM(0xC1DDC..F)` (PNO core 2, ORG core 1 and 2) | served by the rule; read in an `Acoustic Guitar` run (v1.66) |
 | SY idle mask | message model, plus the rising bits of `--sy-voice-free` |
 | SY release mask | message model: the bit is set on PREPARE. The real timing needs ARM and SY interleaved inside a tick; not built |
 | SMP piano voice status word | the sound bind hook (`StatusReady`); not observed here |
@@ -175,7 +175,7 @@ Contract: the exact render (ARM0 + SHARC emulation, baseline tiers, single-threa
 | `pin` | `.reference/golden/lle-golden.txt` (git-ignored, `NS4_LLE_GOLDEN` overrides): per scenario `images` (FNV of the loaded bytes), `state` (`LleEngine::digest()`), one digest per chip and `host`; non-default `--velocity V` keys are `name@ticks:vV` (`pin::key_with_velocity`) so velocities coexist without colliding |
 | `matrix` | engine on every ARM tier x SHARC tier, the message stream replayed on `AudioBus` and on `ThreadedBus` with 1..=N threads; every combination of `EngineTiers::all()` is listed, a row the build cannot run as `SKIPPED (reason)`, never dropped; a SHARC tier that ran no uop step, or an ARM tier whose host reports 0 superblock entries, fails (equality would be vacuous); a host ARM without tiers (`EchoArm`, `sb_enters` is `None`) cannot be checked and the row note says so |
 | `synth`, `fw` | `World`s: synthetic chips behind a scripted ARM (everywhere), and the firmware images of `load.rs` (`NS4_LLE_DIR`; set but unusable fails, unset is a visible skip, `NS4_LLE_GOLDEN_REQUIRE=1` makes every skip a failure); `NS4_LLE_SMP_NO_BUS_TAP=1` (opt-in, default off, `fw/env.rs`) disables `SMP_BUS_TAP` so the SMP chip reads its post-stage ring buffer instead (enters the fingerprint as `smp no bus tap`, used for OQ20 M3) |
-| `cli`, `lle_golden` | `--write`, `--check`, `--matrix`, `--synthetic` (`--synthetic --write` needs `--pins FILE`, never the default pin file); `--velocity V` (1..=127, default 100) overrides the note-on velocity, enters the fingerprint and pin key (`:vV`) only when `V != 100`, and should be paired with `--pins FILE` for experiments; `--sharc-tier interp\|uop\|uop-native\|uop-checked` picks the SHARC tier of a `--check` or `--write` run (`uop-checked` replays every pass on the interpreter and panics on a difference: an exactness run, not a speed tier, not in the matrix) and `--times` prints the pass times per node |
+| `cli`, `lle_golden` | `--write`, `--check`, `--matrix`, `--synthetic` (`--synthetic --write` needs `--pins FILE`, never the default pin file); `--velocity V` (1..=127, default 100) overrides the note-on velocity, enters the fingerprint and pin key (`:vV`) only when `V != 100`, and should be paired with `--pins FILE` for experiments; `--sharc-tier interp\|uop\|uop-native\|uop-checked` picks the SHARC tier of a `--check` or `--write` run (`uop-checked` replays every pass on the interpreter and panics on a difference: an exactness run, not a speed tier, not in the matrix) and `--times` prints the pass times per node; `--synth-cores` (opt-in) also loads `pno2`, `org1` and `org2` into the scenario, which the SY frame needs under `NS4_LLE_FW_ROUTING` ([lle-census-synth-cores](../research/lle-census-synth-cores.md)) |
 
 **Evidence** (`golden/harness_tests.rs`, `matrix.rs`, `run.rs`, `fw_tests.rs`, `crates/nord-plugin/tests/lle_offline_live.rs`):
 

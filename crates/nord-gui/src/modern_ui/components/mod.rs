@@ -23,10 +23,10 @@ mod select;
 mod sound_field;
 mod zone_strip;
 
-pub use a11y::{name_button, name_slider, tag, tag_of};
+pub use a11y::{classes, classify, name_button, name_slider, tag, tag_of, Class};
 pub use badge::{BrandBadge, NoteBadge, RoleTag};
 pub use caption::Caption;
-pub use chip::{Chip, PrimaryButton};
+pub use chip::{segment, text_field, Chip, PrimaryButton};
 pub use containers::{module_card_frame, take_tallest_card, Panel, SectionCard, SpacedRow};
 pub use drawbar::Drawbar;
 pub use fader::Fader;

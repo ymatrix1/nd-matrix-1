@@ -125,9 +125,11 @@ fn run_cli(args: &[String]) -> Result<String, String> {
             if cbin.header.kind == CbinKind::PianoSample {
                 let npno = nord_core::cbin::NpnoInstrument::parse(&bytes)?;
                 let mut msg = format!(
-                    "File: {path}\nKind: PianoSample (.npno)\nName: {}\nLong Name: {}\nChannels: {}\nStrokes: {}",
+                    "File: {path}\nKind: PianoSample (.npno)\nName: {}\nLong Name: {}\nVariant Label: {}\nDisplay Name: {}\nChannels: {}\nStrokes: {}",
                     npno.name,
                     npno.long_name,
+                    npno.variant_label,
+                    npno.full_display_name(),
                     npno.channels,
                     npno.strokes.len()
                 );
@@ -952,6 +954,38 @@ mod tests {
         .unwrap();
         assert!(out.contains("SampleLibrary (.nsmp4)"));
         assert!(out.contains("Strings"));
+
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn test_cli_inspect_npno_variant_and_display_name() {
+        let dir = std::env::temp_dir().join("nord_stage4_npno_cli_test");
+        let _ = fs::create_dir_all(&dir);
+        let npno_path = dir.join("test_cli.npno");
+        let mut buf = vec![0u8; 0x1000];
+        buf[0..4].copy_from_slice(b"CBIN");
+        buf[4..8].copy_from_slice(&1u32.to_le_bytes());
+        buf[8..12].copy_from_slice(b"npno");
+        buf[0x2c..0x30].copy_from_slice(b"CNSP");
+        buf[0x48..0x55].copy_from_slice(b"White Grand\0\0");
+        buf[0x68..0x79].copy_from_slice(b"Steinway Model B\0");
+        buf[0x88..0x8e].copy_from_slice(b"Stw B\0");
+        buf[0x064a..0x064c].copy_from_slice(&2u16.to_be_bytes());
+        buf[0x064c..0x064e].copy_from_slice(&0u16.to_be_bytes());
+        fs::write(&npno_path, &buf).unwrap();
+
+        let out = run_cli(&[
+            "ns4".to_string(),
+            "inspect".to_string(),
+            npno_path.to_string_lossy().to_string(),
+        ])
+        .unwrap();
+        assert!(out.contains("Kind: PianoSample (.npno)"));
+        assert!(out.contains("Name: White Grand"));
+        assert!(out.contains("Long Name: Steinway Model B"));
+        assert!(out.contains("Variant Label: Stw B"));
+        assert!(out.contains("Display Name: Steinway Model B (Stw B)"));
 
         let _ = fs::remove_dir_all(dir);
     }

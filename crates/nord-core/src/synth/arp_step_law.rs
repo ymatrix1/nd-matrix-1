@@ -187,8 +187,10 @@ impl SynthLayer {
     ///
     /// EMPIRICAL (LLE): the envelope correlation of A:29, F `Moving Chords` and F `Synth Engine`
     /// rises from 0.77, 0.15 and 0.34 to 0.95, 0.79 and 0.67 with this
-    /// (`docs/research/sequencer-first-position.md`). Whether the ARM counts from power-on or
-    /// from the program load is not determined.
+    /// (`docs/research/sequencer-first-position.md`). A Program Change to an empty
+    /// slot does not restart the position (VERIFIED: ARM harness,
+    /// `tools/arm_arp_program_change.py`; a stored target was not run), a load here neither
+    /// (`a_program_load_keeps_the_grid_position`).
     pub(super) fn start_grid(&mut self, inv_fs: f32) {
         if self.perf.grid_started {
             return;

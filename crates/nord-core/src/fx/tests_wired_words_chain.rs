@@ -2,6 +2,7 @@
 //! both delay switches is the reference loop built from the oracle-checked kernels.
 
 use super::fw_delay_fb::{FeedbackFilter, SendMatrix};
+use super::fw_delay_fb_type::FilterLimits;
 use super::*;
 
 const FS: f32 = 48_000.0;
@@ -44,7 +45,7 @@ fn chain_delay_is_the_reference_loop_of_the_checked_kernels() {
             [0.0; 2]
         };
         let write = matrix.sends(input(n), tap);
-        line[n] = filter.process(DelayFilterMode::Hp, 0.6, FS, write);
+        line[n] = filter.process(FilterLimits::NONE, DelayFilterMode::Hp, 0.6, FS, write);
         let x = input(n);
         let want = [x[0] + tap[0], x[1] + tap[1]];
         let got = fx.process_frame(x);

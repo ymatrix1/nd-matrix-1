@@ -67,7 +67,7 @@ No audio claim is made. A non-silent deterministic render does not exist yet.
 
 1. Find the ARM-side key-flag and weight sender (`pno-full-pass.md` open item) and feed it the missing input; add a MIDI program-change recall run.
 2. Vary `TICK_INSNS` and the run length to see whether the stream changes.
-3. Live-chip and initial-image return layers.
+3. Live-chip and initial-image return layers. **Update 2026-12-29:** the live-chip layer exists and is on by default in `lle_engine_run` ([lle-dsp-read-back-default](lle-dsp-read-back-default.md)); the initial-image layer is not ported.
 4. Panel key map for `PanelEvent`, OLED/LED telemetry, 48 kHz resampling.
-5. `.npno` refill against a real SMP run (only synthetic here).
+5. `.npno` refill against a real SMP run (only synthetic here). **Done 2026-12-29:** [lle-smp-refill-real-data](lle-smp-refill-real-data.md).
 6. ORG core 1 start-up under its own preset.

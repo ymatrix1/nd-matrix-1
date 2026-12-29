@@ -96,7 +96,6 @@ Mst Clk
 No Piano Sample Loaded
 Off
 On
-Open Quick Setup
 Organ
 Osc
 Osc & Filter

@@ -199,7 +199,7 @@ Not compared with the LLE: releases (section 8), the pedal lift (section 9), cho
 
 ## 7. The LLE as oracle (2026-12-27)
 
-- **The LLE only runs the job with `--live-return`.** Without it the DSP level read `0xC00B6BB0` gets no answer and `0xC00AEA94` is called 0 times; with it, 3 times (`--arm-count`, Astoria Grand, keys 48 52 55 held, 72 struck). So the factory censuses never exercised String Res. VERIFIED (run).
+- **The LLE only runs the job with the live return** (`--live-return`, the `lle_engine_run` default since D2033). Without it the DSP level read `0xC00B6BB0` gets no answer and `0xC00AEA94` is called 0 times; with it, 3 times (`--arm-count`, Astoria Grand, keys 48 52 55 held, 72 struck). So the factory censuses never exercised String Res. VERIFIED (run).
 - **Method:** the resonance signal is (held and strike) minus (held only) minus (strike only), the strike-only render shifted by the best whole lag, in the 180 ms after the strike. Level in dB under the strike.
 
 | Sound (factory program, effects off) | LLE | `--firmware-piano-resonance-voices` | 12 resonators (default) |

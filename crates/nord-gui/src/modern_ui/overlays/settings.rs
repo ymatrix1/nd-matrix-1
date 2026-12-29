@@ -8,6 +8,7 @@ use crate::audio::{
     audio_devices, buffer_ui, midi_ports, AudioCommand, AudioHandle, ProgramEdit, SettingsEdit,
 };
 use crate::library::BackupLibraryState;
+use crate::modern_ui::components::{classify, text_field, Class};
 use crate::modern_ui::state::{ModernUiState, PickTarget, SettingsTab};
 use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{
@@ -190,6 +191,10 @@ pub fn render_settings_drawer(
                         ui.vertical(|ui| {
                             ui.set_width(content_w - 32.0);
                             ui.set_min_height(body_h - 28.0);
+                            // the row above zeroes the spacing for its two panes; without it
+                            // here a value box touches the button beside it
+                            ui.spacing_mut().item_spacing.x =
+                                ui.ctx().style().spacing.item_spacing.x;
                             egui::ScrollArea::vertical()
                                 .id_salt("modern_settings_content_scroll")
                                 .max_height(body_h - 28.0)
@@ -270,7 +275,7 @@ pub fn render_settings_drawer(
                                                             |ui| {
                                                                 if ui
                                                                     .add_sized(
-                                                                        [48.0, 22.0],
+                                                                        [48.0, tokens::BUTTON_HEIGHT],
                                                                         egui::Button::new(
                                                                             egui::RichText::new(
                                                                                 "Reset",
@@ -307,7 +312,7 @@ pub fn render_settings_drawer(
                                                             |ui| {
                                                                 if ui
                                                                     .add_sized(
-                                                                        [72.0, 22.0],
+                                                                        [72.0, tokens::BUTTON_HEIGHT],
                                                                         egui::Button::new(
                                                                             egui::RichText::new(
                                                                                 if modern.light_mode {
@@ -602,6 +607,20 @@ fn render_library_tab(
                 }
             }
         }
+        if bank_ok {
+            row_divider(ui);
+            setting_row(ui, "Load Live slots from the backup", |ui| {
+                if confirm_button(ui, "library.load_live_slots") {
+                    modern.live_slots_requested = true;
+                }
+            });
+            row_divider(ui);
+            setting_row(ui, "Load global settings from the backup", |ui| {
+                if confirm_button(ui, "library.load_settings") {
+                    modern.backup_settings_requested = true;
+                }
+            });
+        }
         row_divider(ui);
         setting_row(ui, "Auto-load saved banks on startup", |ui| {
             if status_toggle_pill(ui, modern.auto_load_banks) {
@@ -669,8 +688,9 @@ fn render_audio_tab(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle
 /// Left-aligned sidebar nav button with optional right-aligned status pill (`Setup` / `Ready`).
 fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, pill: Option<(&str, Color32)>) -> bool {
     let w = ui.available_width();
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 28.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, tokens::NAV_ROW_HEIGHT), Sense::click());
     crate::modern_ui::widgets::name_button(ui, &resp, label, Some(active));
+    classify(ui, &resp, Class::NavRow);
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if active {
@@ -753,6 +773,8 @@ fn settings_card(
             ui.vertical(|ui| {
                 ui.set_width(ui.available_width());
                 ui.spacing_mut().item_spacing.y = 8.0;
+                // plain buttons and number fields of a card
+                ui.spacing_mut().interact_size.y = tokens::BUTTON_HEIGHT;
                 ui.allocate_ui_with_layout(
                     Vec2::new(ui.available_width(), 18.0),
                     egui::Layout::left_to_right(egui::Align::Center),
@@ -847,14 +869,11 @@ fn path_input_row(
         // The buttons (54 + 76), two 6 px gaps and the field's own 2 x 8 px margin, which egui
         // adds to `desired_width`.
         let field_w = (ui.available_width() - 158.0).max(120.0);
-        let edit = ui.add(
+        let edit = ui.add(text_field(
             egui::TextEdit::singleline(value)
                 .hint_text(hint)
-                .margin(egui::Margin::symmetric(8, 4))
-                .min_size(Vec2::new(0.0, tokens::BUTTON_HEIGHT))
-                .vertical_align(egui::Align::Center)
                 .desired_width(field_w),
-        );
+        ));
         if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
             submit = true;
         }
@@ -909,6 +928,7 @@ fn path_input_row(
 fn status_toggle_pill(ui: &mut Ui, on: bool) -> bool {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(34.0, 20.0), Sense::click());
     crate::modern_ui::widgets::name_button(ui, &resp, "Toggle", Some(on));
+    classify(ui, &resp, Class::Switch);
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if on {
@@ -955,6 +975,7 @@ fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
         .on_hover_text(
             "Drag or click to set UI scale (applies on release). Sizes above 140% apply as far as the window allows",
         );
+    crate::modern_ui::widgets::name_slider(ui, &resp, "UI scale", *scale);
 
     let compute_val = |pos_x: f32| -> f32 {
         let pad = 7.0;
@@ -1455,6 +1476,71 @@ mod tests {
                 value: MenuValue::Int(0),
             }))
         )));
+    }
+
+    /// The button on the Library tab asks twice, then requests the load.
+    #[test]
+    fn the_live_slots_button_asks_twice_then_requests_the_load() {
+        use crate::library::support::build_synthetic_zip_stored;
+        let path = std::env::temp_dir().join(format!("ns4-button-{}.ns4b", std::process::id()));
+        std::fs::write(&path, build_synthetic_zip_stored(&[("meta.xml", b"<a/>")])).unwrap();
+        let mut library = BackupLibraryState::new();
+        library.open_backup_path(&path).unwrap();
+        let ctx = egui::Context::default();
+        let mut modern = ModernUiState::new(true);
+        let mut os_update = OsUpdatePanel::new(None, None);
+        // Draws the Library tab in a tall area and clicks the text `label`.
+        let mut click = |label: &str, modern: &mut ModernUiState| {
+            let mut events: Vec<Vec<egui::Event>> = vec![vec![], vec![]];
+            let mut frame = 0;
+            while frame < events.len() {
+                let raw = egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(600.0, 4000.0))),
+                    events: std::mem::take(&mut events[frame]),
+                    ..Default::default()
+                };
+                let out = ctx.run(raw, |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        render_library_tab(
+                            ui,
+                            modern,
+                            &mut library,
+                            &mut os_update,
+                            false,
+                            true,
+                            0.0,
+                        );
+                    });
+                });
+                if frame == 1 {
+                    let pos = out.shapes.iter().find_map(|s| match &s.shape {
+                        egui::Shape::Text(t) if t.galley.text() == label => {
+                            Some(t.galley.rect.center() + t.pos.to_vec2())
+                        }
+                        _ => None,
+                    });
+                    let pos = pos.expect(label);
+                    for pressed in [true, false] {
+                        events.push(vec![
+                            egui::Event::PointerMoved(pos),
+                            egui::Event::PointerButton {
+                                pos,
+                                button: egui::PointerButton::Primary,
+                                pressed,
+                                modifiers: Default::default(),
+                            },
+                        ]);
+                    }
+                    events.push(vec![]);
+                }
+                frame += 1;
+            }
+        };
+        click("Run", &mut modern);
+        assert!(!modern.live_slots_requested, "the first press only arms");
+        click("Confirm?", &mut modern);
+        assert!(modern.live_slots_requested);
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

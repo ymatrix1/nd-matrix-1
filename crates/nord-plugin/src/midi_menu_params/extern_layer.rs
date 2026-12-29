@@ -6,6 +6,7 @@
 //! nothing. Menu entries: MIDI page 6 (channel) and Extern pages 3-7 and 13; CC VAL 1 / 2 are
 //! the Synth display dials and EXTERN (Shift+Mode) is `xon`.
 
+use crate::program_hold::Gate;
 use nih_plug::prelude::*;
 use nord_core::engine::Stage4Engine;
 
@@ -77,8 +78,18 @@ impl ExternOutParams {
     /// turning the dial does. Switching the mode on (also on a rebuilt engine or a project
     /// load) stores the values without transmitting them.
     pub fn sync_to_engine(&self, engine: &mut Stage4Engine, i: usize) {
-        let on = self.enabled.value();
+        self.sync_gated(engine, i, Gate::OPEN);
+    }
+
+    /// [`Self::sync_to_engine`] writing a setting a program stores only when `g` lets the host
+    /// drive it. The channel is a MIDI menu setting and is always the host's.
+    pub(crate) fn sync_gated(&self, engine: &mut Stage4Engine, i: usize, g: Gate) {
         let was_on = engine.extern_out.layers[i].enabled;
+        let on = if g.open(&self.enabled) {
+            self.enabled.value()
+        } else {
+            was_on
+        };
         if !on {
             // Releases the sounding notes on the channel they were sent on.
             engine.set_layer_extern(i, false);
@@ -89,16 +100,20 @@ impl ExternOutParams {
         }
         let bank = |p: &IntParam| u8::try_from(p.value()).ok();
         let byte = |p: &IntParam| p.value().clamp(0, 127) as u8;
+        let now = engine.extern_out.layers[i];
         let layer = &mut engine.extern_out.layers[i];
         layer.channel = channel;
-        layer.bank_msb = bank(&self.bank_msb);
-        layer.bank_lsb = bank(&self.bank_lsb);
-        layer.cc_numbers = [byte(&self.cc1), byte(&self.cc2)];
-        layer.send_on_load = self.send_on_load.value();
-        let (program, values) = (
-            byte(&self.program),
-            [byte(&self.value1), byte(&self.value2)],
-        );
+        g.with(&self.bank_msb, |_| layer.bank_msb = bank(&self.bank_msb));
+        g.with(&self.bank_lsb, |_| layer.bank_lsb = bank(&self.bank_lsb));
+        g.with(&self.cc1, |_| layer.cc_numbers[0] = byte(&self.cc1));
+        g.with(&self.cc2, |_| layer.cc_numbers[1] = byte(&self.cc2));
+        g.with(&self.send_on_load, |v| layer.send_on_load = v);
+        let pick = |p: &IntParam, engine: u8| if g.open(p) { byte(p) } else { engine };
+        let program = pick(&self.program, now.program);
+        let values = [
+            pick(&self.value1, now.cc_values[0]),
+            pick(&self.value2, now.cc_values[1]),
+        ];
         if on && was_on {
             for (slot, value) in values.into_iter().enumerate() {
                 if engine.extern_out.layers[i].cc_values[slot] != value {

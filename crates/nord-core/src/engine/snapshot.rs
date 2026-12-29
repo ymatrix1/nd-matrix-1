@@ -26,6 +26,15 @@ pub struct ProgramState {
     pub(super) split_router: KeybedSplitRouter,
     /// Firmware zone routing of the program: `kKbZone` code per layer and the active split points.
     pub(super) kb_zone: [u8; 7],
+    /// Per Program output bus of each source (`OutputRouting::bus`).
+    pub(super) program_bus: [u8; 7],
+    pub(super) extern_layers: [ExternLayer; 3],
+    pub(super) extern_velocity: [AuxVelocityCurve; 3],
+    pub(super) extern_devices: [ExternDevices; 3],
+    pub(super) aux_kb: AuxKb,
+    /// Synth SUSTPED of layers A, B, C.
+    pub(super) sustain: [bool; 3],
+    pub(super) panel_baseline: super::panel_store::PanelBaseline,
     pub(super) split_active: [bool; 3],
     pub(super) transpose: i8,
     pub(super) stored_transpose: i8,
@@ -111,6 +120,13 @@ pub(super) fn released_synth(layer: &SynthLayer) -> Box<SynthLayer> {
     copy
 }
 
+/// [`released`] for a piano layer: the notes ringing without a damper are released too.
+pub(super) fn released_piano(layer: &PianoLayer) -> Box<PianoLayer> {
+    let mut copy = released(layer, |l, n| l.note_off(n));
+    copy.damp_top_keys();
+    copy
+}
+
 /// Clones `layer` onto the heap with every note released (all 128 note-offs on the copy).
 pub(super) fn released<L: Clone>(layer: &L, off: impl Fn(&mut L, u8)) -> Box<L> {
     let mut copy = Box::new(layer.clone());
@@ -126,8 +142,8 @@ impl Stage4Engine {
         Box::new(ProgramState {
             organ_a: released_organ(&self.organ_a),
             organ_b: released_organ(&self.organ_b),
-            piano_a: released(&self.piano_a, |l, n| l.note_off(n)),
-            piano_b: released(&self.piano_b, |l, n| l.note_off(n)),
+            piano_a: released_piano(&self.piano_a),
+            piano_b: released_piano(&self.piano_b),
             synth_a: released_synth(&self.synth_a),
             synth_b: released_synth(&self.synth_b),
             synth_c: released_synth(&self.synth_c),
@@ -138,6 +154,13 @@ impl Stage4Engine {
             scene: self.scene,
             split_router: self.split_router,
             kb_zone: self.routing.kb_zone,
+            program_bus: self.output_routing.bus,
+            extern_layers: self.extern_out.layers,
+            extern_velocity: self.extern_menu.velocity,
+            extern_devices: self.extern_menu.devices,
+            aux_kb: self.aux_kb,
+            sustain: std::array::from_fn(|i| self.pedals.sustped[4 + i]),
+            panel_baseline: self.panel_baseline,
             split_active: self.routing.split_active,
             transpose: self.transpose,
             stored_transpose: self.stored_transpose,
@@ -151,10 +174,59 @@ impl Stage4Engine {
         })
     }
 
+    /// Exchanges the Extern settings and the Aux KB switch and curve with `s`: moves only, so
+    /// `swap_state` may call it in the audio callback. The Extern channel (a MIDI menu setting)
+    /// and the Aux channel and layers (programs do not decode them) stay.
+    pub(super) fn swap_program_extern(&mut self, s: &mut ProgramState) {
+        for i in 0..3 {
+            let live = self.extern_out.layers[i];
+            let stored = s.extern_layers[i];
+            // releases the sounding notes of a layer that changes mode
+            if live.enabled != stored.enabled {
+                self.set_layer_extern(i, stored.enabled);
+            }
+            self.extern_out.layers[i] = ExternLayer {
+                channel: live.channel,
+                ..stored
+            };
+            s.extern_layers[i] = live;
+        }
+        std::mem::swap(&mut self.extern_menu.velocity, &mut s.extern_velocity);
+        std::mem::swap(&mut self.extern_menu.devices, &mut s.extern_devices);
+        std::mem::swap(&mut self.aux_kb.enabled, &mut s.aux_kb.enabled);
+        std::mem::swap(&mut self.aux_kb.curve, &mut s.aux_kb.curve);
+    }
+
+    /// Exchanges the Synth SUSTPED bits and the STORE baseline, after the pitch stick was
+    /// restored. Moves only (`swap_state` calls it in the audio callback).
+    pub(super) fn swap_program_switches(
+        &mut self,
+        sustain: &mut [bool; 3],
+        baseline: &mut super::panel_store::PanelBaseline,
+    ) {
+        if self.synth_sustain_program {
+            for (live, stored) in self.pedals.sustped[4..7].iter_mut().zip(sustain) {
+                std::mem::swap(live, stored);
+            }
+            self.release_unsustained_synth_notes();
+        }
+        std::mem::swap(&mut self.panel_baseline, baseline);
+        // What a run switch keeps from the panel is not a change of the restored program.
+        if !self.synth_sustain_program {
+            self.panel_baseline.shown.sustain = std::array::from_fn(|i| self.pedals.sustped[4 + i]);
+        }
+        if !self.program_performance {
+            self.panel_baseline.shown.pstick = self.pedals.pstick;
+            self.panel_baseline.shown.synth_range =
+                std::array::from_fn(|i| self.pedals.pstick_range[4 + i]);
+        }
+    }
+
     /// Replaces the panel state with `state` (moves the layers in; no clone). Held notes keep
     /// their hold counts, so later note-offs stay balanced.
     pub fn apply_state(&mut self, state: Box<ProgramState>) {
         let mut s = *state;
+        self.swap_program_extern(&mut s);
         // Run options are not program state: the stored layers take over the current ones.
         s.organ_a.exchange_run_switches(&mut self.organ_a);
         s.organ_b.exchange_run_switches(&mut self.organ_b);
@@ -190,6 +262,7 @@ impl Stage4Engine {
         self.scene = s.scene;
         self.split_router = s.split_router;
         self.routing.kb_zone = s.kb_zone;
+        self.output_routing.bus = s.program_bus;
         self.routing.split_active = s.split_active;
         self.set_transpose(s.transpose);
         self.stored_transpose = s.stored_transpose;
@@ -200,6 +273,7 @@ impl Stage4Engine {
             self.pedals.pstick_range = s.pstick_range;
             self.refresh_pedal_routing();
         }
+        self.swap_program_switches(&mut s.sustain, &mut s.panel_baseline);
         self.master_clock.bpm = s.tempo_bpm;
         self.clock_kbd_sync = s.clock_kbd_sync;
         self.master_bus.compressor_amount = s.compressor_amount;
@@ -269,5 +343,21 @@ mod tests {
             .map(|_| restored.render_frame()[0])
             .collect();
         assert!(tail.iter().rev().take(512).all(|x| x.abs() < 1e-3));
+    }
+
+    #[test]
+    fn swap_state_moves_the_keyboard_zones_with_the_scene() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.routing.kb_zone = [0, 6, 1, 2, 3, 4, 5];
+        e.routing.split_active = [true, false, true];
+        let mut stored = e.capture_state();
+        e.routing.kb_zone = [5; 7];
+        e.routing.split_active = [false; 3];
+        e.swap_state(&mut stored, StateMask::SCENE);
+        assert_eq!(e.routing.kb_zone, [0, 6, 1, 2, 3, 4, 5]);
+        assert_eq!(e.routing.split_active, [true, false, true]);
+        e.swap_state(&mut stored, StateMask::SCENE);
+        assert_eq!(e.routing.kb_zone, [5; 7], "undo");
+        assert_eq!(e.routing.split_active, [false; 3], "undo");
     }
 }

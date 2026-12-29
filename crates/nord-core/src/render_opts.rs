@@ -642,6 +642,10 @@ pub struct FirmwareOptions {
     /// start (four positions early) and loop seam of a `.npno` stroke (on by default since D1314b, see
     /// `render_opts_piano_edges`).
     pub piano_stream_edges: bool,
+    /// `PianoLayer::firmware_top_undamped`: the keys without a damper ring on after release
+    /// (`piano/top_keys.rs`). On by default; `--legacy-piano-top-dampers` and `--legacy-all`
+    /// damp them.
+    pub piano_top_undamped: bool,
     /// `--firmware-sustain-hold`: `Stage4Engine::firmware_sustain_hold` (opt-in).
     pub sustain_hold: bool,
     /// `--firmware-synth-restrike`: `SynthLayer::firmware_restrike` on the three layers (opt-in).
@@ -775,6 +779,9 @@ pub struct FirmwareOptions {
     /// `--legacy-program-kb-hold` turns it off: a loaded program applies its KB Hold
     /// (`Stage4Engine::set_program_kb_hold`). On by default.
     pub program_kb_hold: bool,
+    /// `--legacy-program-extern` turns it off: a loaded program sets the Extern layers and the
+    /// Aux KB switch and curve (`Stage4Engine::set_program_extern`). On by default.
+    pub program_extern: bool,
     /// `--firmware-morph` / `--legacy-morph`: Wheel / A.T. / Ctrl Ped weigh `v / 128` (full at 127)
     /// like the ARM and the Synth Osc Ctrl, resonance, LFO and filter-env morphs play
     /// (`Stage4Engine::firmware_morph`, D159). VERIFIED by ARM run on 245 series; on by default
@@ -894,6 +901,9 @@ pub struct FirmwareOptions {
     /// `SynthLayer::mono_hold_window` (Mono Low / High return only within 80 ms). On by default
     /// since D1706; `--legacy-synth-mono-hold-window` opts out.
     pub synth_mono_hold_window: bool,
+    /// `SynthLayer::mono_restart` (Mono / Legato retriggers keep the envelope level; plain Mono
+    /// restarts on an overlapping key). On by default; `--legacy-synth-mono-restart` opts out.
+    pub synth_mono_restart: bool,
     /// `SynthLayer::sample_zone_fw` (sample zones ignore velocity; the later of two wins). On by
     /// default since D1706a; `--legacy-sample-zone-select` opts out.
     pub sample_zone_fw: bool,
@@ -926,6 +936,9 @@ pub struct FirmwareOptions {
     /// `--synth-fw-shape`: `SynthLayer::fw_shape_waves` (Shape saw stage; Shape triangle does not
     /// depend on it).
     pub synth_fw_shape: bool,
+    /// `--synth-osc-env-linear-attack`: `SynthLayer::osc_env_linear_attack` (the osc envelope
+    /// attack of the firmware, `docs/research/synth-osc-env-attack.md`). Off by default.
+    pub synth_osc_env_linear_attack: bool,
     /// `--synth-fw-rare-waves`: `SynthLayer::fw_rare_waves` (SUB OSC 1 and 2, SYNC 0, SHAPE
     /// SINE 6 on their firmware stages).
     pub synth_fw_rare_waves: bool,
@@ -1147,6 +1160,7 @@ impl Default for FirmwareOptions {
             piano_key_up: true,
             piano_hold_decay: true,
             piano_stream_edges: true,
+            piano_top_undamped: true,
             sustain_hold: false,
             synth_restrike: false,
             pedal_follows_panel: false,
@@ -1184,6 +1198,7 @@ impl Default for FirmwareOptions {
             program_fx_global: false,
             program_performance: false,
             program_kb_hold: true,
+            program_extern: true,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -1217,6 +1232,7 @@ impl Default for FirmwareOptions {
             synth_sample_silence: true,
             synth_mono_return_law: true,
             synth_mono_hold_window: true,
+            synth_mono_restart: true,
             sample_zone_fw: true,
             seamless_sound_change: true,
             synth_vibrato_law: true,
@@ -1229,6 +1245,7 @@ impl Default for FirmwareOptions {
             synth_layer_pan: false,
             synth_voice_channels: false,
             synth_fw_shape: false,
+            synth_osc_env_linear_attack: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: true,
@@ -1328,6 +1345,7 @@ impl FirmwareOptions {
             synth_sample_silence: false,
             synth_mono_return_law: false,
             synth_mono_hold_window: false,
+            synth_mono_restart: false,
             sample_zone_fw: false,
             seamless_sound_change: false,
             synth_vibrato_law: false,
@@ -1340,6 +1358,7 @@ impl FirmwareOptions {
             synth_layer_pan: false,
             synth_voice_channels: false,
             synth_fw_shape: false,
+            synth_osc_env_linear_attack: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: false,
@@ -1388,11 +1407,13 @@ impl FirmwareOptions {
             program_fx_global: false,
             program_performance: false,
             program_kb_hold: false,
+            program_extern: false,
             vox_key_queue: Some(false),
             firmware_morph: false,
             arp_firmware: false,
             arp_firmware_gate: false,
             piano_stream_edges: false,
+            piano_top_undamped: false,
             piano_dyn_comp_law: false,
             piano_key_up: false,
             piano_clav_release: false,
@@ -1479,6 +1500,7 @@ impl FirmwareOptions {
             piano_key_up: true,
             piano_hold_decay: true,
             piano_stream_edges: true,
+            piano_top_undamped: true,
             sustain_hold: false,
             synth_restrike: false,
             pedal_follows_panel: false,
@@ -1516,6 +1538,7 @@ impl FirmwareOptions {
             program_fx_global: false,
             program_performance: false,
             program_kb_hold: true,
+            program_extern: true,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -1549,6 +1572,7 @@ impl FirmwareOptions {
             synth_sample_silence: true,
             synth_mono_return_law: true,
             synth_mono_hold_window: true,
+            synth_mono_restart: true,
             sample_zone_fw: true,
             seamless_sound_change: true,
             synth_vibrato_law: true,
@@ -1561,6 +1585,7 @@ impl FirmwareOptions {
             synth_layer_pan: false,
             synth_voice_channels: false,
             synth_fw_shape: false,
+            synth_osc_env_linear_attack: false,
             synth_fw_rare_waves: false,
             synth_unison_gain_milli: None,
             synth_unison_weights: true,
@@ -2116,6 +2141,7 @@ impl FirmwareOptions {
             crate::synth::load_start_phases(wave_tables_env)?;
         }
         o.synth_fw_shape |= has("--synth-fw-shape");
+        o.synth_osc_env_linear_attack |= has("--synth-osc-env-linear-attack");
         o.synth_fw_rare_waves |= has("--synth-fw-rare-waves");
         o.synth_unison_weights |= has("--synth-unison-weights");
         o.synth_ladder_oversample |= has("--synth-ladder-oversample");
@@ -2276,6 +2302,7 @@ impl FirmwareOptions {
         o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
         o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
+        o.fx.delay_fb_type_words |= has("--fx-delay-fb-type-words");
         o.fx.delay_bus_scale |= has("--fx-delay-bus-scale");
         o.fx.wah_ped_rest |= has("--fx-wah-ped-rest");
         o.fx.pump_ped |= has("--fx-pump-ped");
@@ -2455,6 +2482,8 @@ impl FirmwareOptions {
         engine.piano_a.firmware_unison = self.piano_unison;
         engine.piano_b.firmware_unison = self.piano_unison;
         crate::render_opts_piano_edges::apply_piano_stream_edges(engine, self.piano_stream_edges);
+        engine.piano_a.firmware_top_undamped = self.piano_top_undamped;
+        engine.piano_b.firmware_top_undamped = self.piano_top_undamped;
         crate::render_opts_pedal_hold::apply_pedal_hold(
             engine,
             self.sustain_hold,
@@ -2511,6 +2540,7 @@ impl FirmwareOptions {
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
         engine.set_program_kb_hold(self.program_kb_hold);
+        engine.set_program_extern(self.program_extern);
         engine.firmware_morph = self.firmware_morph;
         crate::render_opts_arp::apply_arp_firmware(
             engine,
@@ -2673,6 +2703,8 @@ impl FirmwareOptions {
         engine.piano_a.firmware_unison = self.piano_unison;
         engine.piano_b.firmware_unison = self.piano_unison;
         crate::render_opts_piano_edges::apply_piano_stream_edges(engine, self.piano_stream_edges);
+        engine.piano_a.firmware_top_undamped = self.piano_top_undamped;
+        engine.piano_b.firmware_top_undamped = self.piano_top_undamped;
         crate::render_opts_pedal_hold::apply_pedal_hold(
             engine,
             self.sustain_hold,
@@ -2729,6 +2761,7 @@ impl FirmwareOptions {
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
         engine.set_program_kb_hold(self.program_kb_hold);
+        engine.set_program_extern(self.program_extern);
         engine.firmware_morph = self.firmware_morph;
         crate::render_opts_arp::apply_arp_firmware(
             engine,
@@ -3060,6 +3093,9 @@ impl FirmwareOptions {
         engine.synth_a.mono_hold_window = self.synth_mono_hold_window;
         engine.synth_b.mono_hold_window = self.synth_mono_hold_window;
         engine.synth_c.mono_hold_window = self.synth_mono_hold_window;
+        engine.synth_a.mono_restart = self.synth_mono_restart;
+        engine.synth_b.mono_restart = self.synth_mono_restart;
+        engine.synth_c.mono_restart = self.synth_mono_restart;
         engine.synth_a.sample_zone_fw = self.sample_zone_fw;
         engine.synth_b.sample_zone_fw = self.sample_zone_fw;
         engine.synth_c.sample_zone_fw = self.sample_zone_fw;
@@ -3095,6 +3131,9 @@ impl FirmwareOptions {
         engine.synth_a.fw_shape_waves = self.synth_fw_shape;
         engine.synth_b.fw_shape_waves = self.synth_fw_shape;
         engine.synth_c.fw_shape_waves = self.synth_fw_shape;
+        engine.synth_a.osc_env_linear_attack = self.synth_osc_env_linear_attack;
+        engine.synth_b.osc_env_linear_attack = self.synth_osc_env_linear_attack;
+        engine.synth_c.osc_env_linear_attack = self.synth_osc_env_linear_attack;
         engine.synth_a.fw_rare_waves = self.synth_fw_rare_waves;
         engine.synth_b.fw_rare_waves = self.synth_fw_rare_waves;
         engine.synth_c.fw_rare_waves = self.synth_fw_rare_waves;
@@ -3563,6 +3602,9 @@ impl FirmwareOptions {
         if self.synth_fw_shape {
             parts.push("fw-shape".into());
         }
+        if self.synth_osc_env_linear_attack {
+            parts.push("osc-env-linear-attack".into());
+        }
         if self.synth_fw_rare_waves {
             parts.push("fw-rare-waves".into());
         }
@@ -3706,6 +3748,7 @@ impl FirmwareOptions {
         }
         for (on, name) in [
             (self.fx.delay_line, "fx-delay-line"),
+            (self.fx.delay_fb_type_words, "fx-delay-fb-type-words"),
             (self.fx.delay_bus_scale, "fx-delay-bus-scale"),
             (self.fx.wah_ped_rest, "fx-wah-ped-rest"),
             (self.fx.delay_time_fade, "fx-delay-time-fade"),
@@ -4484,6 +4527,18 @@ mod tests {
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
         assert!(e.synth_a.fw_rare_waves && e.synth_b.fw_rare_waves && e.synth_c.fw_rare_waves);
+    }
+
+    #[test]
+    fn the_linear_osc_env_attack_is_opt_in_and_reaches_every_synth_layer() {
+        assert!(!FirmwareOptions::default().synth_osc_env_linear_attack);
+        assert!(!FirmwareOptions::legacy_all().synth_osc_env_linear_attack);
+        let o = FirmwareOptions::from_args(&["--synth-osc-env-linear-attack".into()]).unwrap();
+        assert!(o.synth_osc_env_linear_attack && o.summary().contains("osc-env-linear-attack"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.synth_a.osc_env_linear_attack && e.synth_b.osc_env_linear_attack);
+        assert!(e.synth_c.osc_env_linear_attack);
     }
 
     #[test]

@@ -1,11 +1,12 @@
-//! Opt-in: answer the ARM's reads of DSP-computed words from the running cores
-//! (`LleEngine::set_live_return`, the layer of `nord_arm::machine::dsp_live`).
+//! Answer the ARM's reads of DSP-computed words from the running cores
+//! (`LleEngine::set_live_return`, the layer of `nord_arm::machine::dsp_live`). Off in the library,
+//! on by default in `lle_engine_run` ([`ENV`]).
 //!
 //! After each tick's passes, every word the ARM has read but never written is copied from the core
 //! that owns it (`(comm, core)` of the router) into the return source. It replaces the hand listed
 //! feeds of `return_feed.rs` for reads nobody listed. ASSUMED (the layer as a stand-in for the
 //! synchronous SPI read of the hardware, D1493): one tick late, and a poll inside one tick still
-//! sees no change. Words with no owning core (FX addresses name no core) are left alone.
+//! sees no change. A word whose chip has no node is left alone.
 
 use crate::arm::ArmHost;
 use crate::engine::LleEngine;
@@ -20,6 +21,15 @@ use nord_arm::machine::dsp_live::{LiveWords, Word};
 /// voice; these words are therefore fetched from the start (same note, s7).
 const LEVEL_RING: std::ops::Range<u32> = 0x9_2772..0x9_27AB;
 const LEVEL_RING_CHIP: u32 = 4;
+
+/// The variable of `lle_engine_run`'s default, the one `tools/lle_full_census.py` already reads.
+pub const ENV: &str = "NS4_LLE_LIVE_RETURN";
+
+/// Whether a value of [`ENV`] leaves the layer on for `lle_engine_run`: on unless it is `0`,
+/// `false` or `off`.
+pub fn enabled(value: Option<&str>) -> bool {
+    crate::fx_fir::enabled(value)
+}
 
 impl<A: ArmHost> LleEngine<A> {
     /// Turns the layer on; needs a machine with a return source and a known OS.
@@ -83,6 +93,15 @@ mod tests {
     use crate::arm::Arm0;
     use crate::core_alias::tests::two_chips;
     use nord_arm::machine::Machine;
+
+    #[test]
+    fn the_default_is_on_and_zero_false_or_off_turn_it_off() {
+        assert!(enabled(None));
+        assert!(enabled(Some("1")));
+        for off in ["0", " false ", "OFF"] {
+            assert!(!enabled(Some(off)), "{off}");
+        }
+    }
 
     #[test]
     fn a_double_without_a_machine_is_refused_and_the_layer_stays_off() {

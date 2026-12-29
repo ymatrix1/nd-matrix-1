@@ -18,7 +18,7 @@ The firmware path field (Settings > Library & Firmware, Setup) holds what the us
 | `vst3` feature | Default feature of `nord-plugin`, maps to `nih_plug/vst3`. `--no-default-features` builds CLAP and the standalone only, needed on Linux aarch64: at rev `95034d55` the VST3 wrapper casts C `char` to `i8`, and `char` is `u8` there | VERIFIED (`tools/tests/test_plugin_features.py`; cross `cargo check --target aarch64-unknown-linux-gnu` fails with `vst3`, passes without) |
 | Copyleft | none in the shipped tree; `tools/check_licenses.py` (CI job `licenses`) fails on GPL, AGPL, LGPL, MPL, SSPL, EUPL, CDDL, EPL or similar unless an `OR` arm is permissive | VERIFIED (`tools/tests/test_check_licenses.py`, 500 crates checked) |
 | Stable identity (D16) | CLAP ID `org.ndmatrix.nd-matrix-1`, VST3 class ID `NDMatrix1Emulato`, string parameter IDs in `param-ids.snapshot`, VST3 parameter ID = nih-plug `hash_param_id` of the string ID | VERIFIED (`plugin_ids` and `param_snapshot` tests) |
-| VST3 host behaviour | Steinberg `validator` 47 of 47 pass; no host loaded the new wrapper yet | VERIFIED (validator), host testing pending ([HOST_COMPATIBILITY 7.10](../HOST_COMPATIBILITY.md)) |
+| VST3 host behaviour | Steinberg `validator` 47 of 47 pass; loaded by FL Studio, SoundCraft and REAPER on Linux | VERIFIED (validator), host testing partial ([HOST_COMPATIBILITY 7.9, 7.11, 7.15](../HOST_COMPATIBILITY.md)) |
 
 ## Audio ports (`ns4-ux21`)
 
@@ -33,7 +33,7 @@ The firmware path field (Settings > Library & Firmware, Setup) holds what the us
 - Outputs 3-4 of `OutputRouting` (Output menu `outx_*`) are written to the aux port. Defaults route everything to 1-2, so the aux port is exact zeros until a source, bus or single-output choice targets 3 or 4 (the aux buffer is overwritten every block, never left stale). A source routed to 3-4 leaves the main port.
 - If the host supplies no aux buffer (layout 1, the aux port deactivated, or fewer than 2 aux channels) only outputs 1-2 are rendered and a source routed to 3-4 is not heard, as before. A one-channel main buffer gets the mono fold-down of outputs 1-2.
 - Host parameter ids are unchanged (`param-ids.snapshot` is untouched). Allocation free: no `Vec`, no lock; test `two_bus_process_never_touches_the_heap` (counting allocator, 88 keys, everything routed to 3-4) plus the unit tests in `audio_out.rs`.
-- Port names contain no manufacturer name. Not verified in any DAW: see [HOST_COMPATIBILITY](../HOST_COMPATIBILITY.md) 7.8.
+- Port names contain no manufacturer name. REAPER 7.86 on Linux shows the four outputs, the aux pair as `Aux 3-4`; other DAWs are not verified: see [HOST_COMPATIBILITY](../HOST_COMPATIBILITY.md) 7.8.
 
 `process()` renders through `Stage4Engine::render_frames`. One worker pool per host process runs the FX racks (`NS4_FX_WORKERS`; on by default on Windows and Linux) ([fx-worker-pool](fx-worker-pool.md), "Plugin hosts").
 
@@ -112,7 +112,7 @@ Repainting (D443): after a pass, tessellation, GL paint and buffer swap happen o
 
 Known limits: `fxx_filter_res` has host range 0..1 while the engine accepts 0..10; the synth GROUP copies, oscillator shape/wavetable/sample/FM selectors, the dedicated filter envelope and the piano model dial have no host parameter.
 
-Status: tested headlessly (frame shape count, sink mapping, coverage, persistence, queue to `process()`). **Not verified in a host**: no DAW was available; see `docs/plugin-editor.md` for the smoke test.
+Status: tested headlessly (frame shape count, sink mapping, coverage, persistence, queue to `process()`). In a host, only opening and closing the editor was checked (REAPER 7.86 on Linux, [HOST_COMPATIBILITY](../HOST_COMPATIBILITY.md) 7.15); its controls are **not verified in a host**; see `docs/plugin-editor.md` for the smoke test.
 
 **Showing the saved sound (issue #1779).** The editor is created before the host restores a project, and programs also load without the panel (the `Program` parameter). Before each frame `library_sync::show_saved_sound` compares the instance's saved sound (restore count, `SavedSound`, library layout) with what the panel last showed and applies a new program, its presets and the piano and sample names to the panel only: no parameter is written and no load is sent, so restored edits stay. A preset's piano or sample name wins over the program's. The recorded names are applied from a restore or a load the panel did not send, until the panel's next load changes the sound; after that the panel names its own loads. The panel's knobs show a loaded program's values (`sync_knobs_on_program_load`), as in the standalone app. Tests: `editor/restore_view_tests.rs`. Not checked in a DAW host.
 
