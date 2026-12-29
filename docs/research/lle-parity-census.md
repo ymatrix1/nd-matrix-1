@@ -290,3 +290,7 @@ uv run python tools/lle_parity_census.py collect --work W --out W/lanes.json --f
 - 10 of 11 lanes sound at the host. Piano still stops at `smp`.
 - The eight organ rows, Smooth Lead and Boxxx are the same before and after.
 - The sample rows use one stand-in sample for every layer, so they are not a level parity claim. Per-program sample levels are in [sample-layers-bc-lle-vs-core](sample-layers-bc-lle-vs-core.md) s8.
+
+## Synth rerun of 2026-12-29
+
+[census-synth-2026-12-29](census-synth-2026-12-29.md): the synth-only programs in full sound. Median score 1.52 (2.16 on 2026-12-26), 29 of 115 at 1 or under (10). The largest cause left is the default cutoff path.
