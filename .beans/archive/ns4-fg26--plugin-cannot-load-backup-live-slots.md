@@ -1,7 +1,7 @@
 ---
 # ns4-fg26
 title: 'Plugin cannot load the Live slots of a backup'
-status: todo
+status: completed
 type: task
 priority: low
 created_at: 2026-12-27T04:00:00Z
@@ -15,13 +15,13 @@ updated_at: 2026-12-29T01:00:00Z
 Both hosts reach the same backup content.
 
 ## Acceptance Criteria
-- [ ] Live slots loadable in the plugin
+- [x] Live slots loadable in the plugin
 
 ## Out of Scope
 Loose preset files.
 
 ## Summary of Changes
-None yet.
+The context had changed: since the Modern UI, no host had a control for `import_live_slots` (the old library bar is gone). Settings, Library & Firmware has "Load Live slots from the backup" now; the plugin editor draws the same screen. **Export backup** also lost its control and is not part of this bean.
 
 ## Triage 2026-12-29
 

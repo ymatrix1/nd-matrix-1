@@ -150,6 +150,8 @@ impl Stage4Engine {
         if mask.contains(StateMask::SCENE) {
             swap(&mut self.scene, &mut s.scene);
             swap(&mut self.split_router, &mut s.split_router);
+            swap(&mut self.routing.kb_zone, &mut s.kb_zone);
+            swap(&mut self.routing.split_active, &mut s.split_active);
         }
         if mask.contains(StateMask::PROGRAM) {
             let transpose = self.transpose;
@@ -166,12 +168,15 @@ impl Stage4Engine {
                 &mut s.compressor_amount,
             );
             swap(&mut self.fx_sharing, &mut s.fx_sharing);
+            swap(&mut self.output_routing.bus, &mut s.program_bus);
+            self.swap_program_extern(s);
             if self.program_performance {
                 swap(&mut self.pedals.pstick, &mut s.pstick);
                 swap(&mut self.pedals.pstick_range, &mut s.pstick_range);
                 // the swapped-in layers carry the bend of their own capture
                 self.refresh_pedal_routing();
             }
+            self.swap_program_switches(&mut s.sustain, &mut s.panel_baseline);
         }
         let bpm = self.master_clock.bpm;
         for (i, fx) in self.fx_chains.iter_mut().enumerate() {

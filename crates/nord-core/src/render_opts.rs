@@ -772,6 +772,9 @@ pub struct FirmwareOptions {
     /// `--legacy-program-kb-hold` turns it off: a loaded program applies its KB Hold
     /// (`Stage4Engine::set_program_kb_hold`). On by default.
     pub program_kb_hold: bool,
+    /// `--legacy-program-extern` turns it off: a loaded program sets the Extern layers and the
+    /// Aux KB switch and curve (`Stage4Engine::set_program_extern`). On by default.
+    pub program_extern: bool,
     /// `--firmware-morph` / `--legacy-morph`: Wheel / A.T. / Ctrl Ped weigh `v / 128` (full at 127)
     /// like the ARM and the Synth Osc Ctrl, resonance, LFO and filter-env morphs play
     /// (`Stage4Engine::firmware_morph`, D159). VERIFIED by ARM run on 245 series; on by default
@@ -1181,6 +1184,7 @@ impl Default for FirmwareOptions {
             program_fx_global: false,
             program_performance: false,
             program_kb_hold: true,
+            program_extern: true,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -1384,6 +1388,7 @@ impl FirmwareOptions {
             program_fx_global: false,
             program_performance: false,
             program_kb_hold: false,
+            program_extern: false,
             vox_key_queue: Some(false),
             firmware_morph: false,
             arp_firmware: false,
@@ -1511,6 +1516,7 @@ impl FirmwareOptions {
             program_fx_global: false,
             program_performance: false,
             program_kb_hold: true,
+            program_extern: true,
             firmware_morph: true,
             arp_firmware: true,
             arp_firmware_gate: true,
@@ -2506,6 +2512,7 @@ impl FirmwareOptions {
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
         engine.set_program_kb_hold(self.program_kb_hold);
+        engine.set_program_extern(self.program_extern);
         engine.firmware_morph = self.firmware_morph;
         crate::render_opts_arp::apply_arp_firmware(
             engine,
@@ -2723,6 +2730,7 @@ impl FirmwareOptions {
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
         engine.set_program_kb_hold(self.program_kb_hold);
+        engine.set_program_extern(self.program_extern);
         engine.firmware_morph = self.firmware_morph;
         crate::render_opts_arp::apply_arp_firmware(
             engine,

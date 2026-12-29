@@ -6,6 +6,7 @@
 //!
 //! Spec: `docs/specs/cbin-and-presets.md` section 5.7. Control thread only.
 
+use super::panel_store::{curve_code, ExternValues, PanelValues};
 use super::program::program_scene_masks;
 use super::*;
 use crate::cbin::ProgramDecoded;
@@ -74,6 +75,46 @@ impl ProgramState {
         self.export_transpose(prog);
         self.export_vibrato(prog);
         prog.global.kb_zone = self.kb_zone;
+        self.export_buses(prog);
+        self.export_switches(prog);
+    }
+
+    fn export_switches(&self, prog: &mut ProgramDecoded) {
+        let synth = [&self.synth_a, &self.synth_b, &self.synth_c];
+        let sharing = self.fx_sharing;
+        let now = PanelValues {
+            sustain: self.sustain,
+            pstick: self.pstick,
+            synth_range: std::array::from_fn(|i| self.pstick_range[4 + i]),
+            kb_hold: synth.map(|s| s.perf.kb_hold),
+            hold_exclude: synth.map(|s| s.perf.kb_hold_exclude),
+            global: [
+                sharing.comp_global.is_some(),
+                sharing.delay_global.is_some(),
+                sharing.reverb_global.is_some(),
+            ],
+            aux_enabled: self.aux_kb.enabled,
+            aux_curve: curve_code(self.aux_kb.curve),
+            extern_layers: std::array::from_fn(|i| {
+                ExternValues::new(
+                    &self.extern_layers[i],
+                    self.extern_velocity[i],
+                    self.extern_devices[i],
+                )
+            }),
+        };
+        self.panel_baseline.export_into(&now, prog);
+    }
+
+    fn export_buses(&self, prog: &mut ProgramDecoded) {
+        let Some(buses) = prog.global.audio_bus.as_mut() else {
+            return;
+        };
+        for (source, (stored, &engine)) in buses.0.iter_mut().zip(&self.program_bus).enumerate() {
+            if super::output_routing::engine_bus(source, *stored) != engine {
+                *stored = engine;
+            }
+        }
     }
 
     fn export_scenes(&self, prog: &mut ProgramDecoded) {

@@ -194,11 +194,7 @@ pub fn apply_audio_command(cmd: AudioCommand, engine: &mut Stage4Engine, master_
         AudioCommand::SetFirmwareOptions(opts) => opts.apply_exact(engine),
         AudioCommand::LoadProgram(prog) => {
             engine.apply_program(&prog);
-            // A program starts without GROUP / GLOBAL (the panel clears its flags too), unless
-            // `--program-fx-global` has just set its stored GLOBAL flags.
-            if !engine.program_fx_global {
-                engine.fx_sharing = nord_core::engine::FxSharing::default();
-            }
+            engine.clear_program_fx_sharing();
         }
         AudioCommand::LoadPianoSound { slot_b, sound } => {
             if slot_b {

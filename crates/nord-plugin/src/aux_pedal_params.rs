@@ -255,16 +255,24 @@ impl PedalBank {
 impl AuxKbParams {
     /// Copy every value into the engine (no allocation; audio-thread safe).
     pub fn sync_to_engine(&self, engine: &mut Stage4Engine) {
-        engine.aux_kb.enabled = self.enable.value();
+        self.sync_gated(engine, Gate::OPEN);
+    }
+
+    /// [`Self::sync_to_engine`] writing the switch and the curve, which a program stores, only
+    /// when `g` lets the host drive them.
+    pub(crate) fn sync_gated(&self, engine: &mut Stage4Engine, g: Gate) {
+        g.with(&self.enable, |v| engine.aux_kb.enabled = v);
         match self.channel.value() {
             0 => engine.aux_kb.channel = None,
             c => engine.set_aux_channel(Some(c as u8)),
         }
-        engine.aux_kb.curve = match self.curve.value() {
-            0 => AuxVelocityCurve::Soft,
-            2 => AuxVelocityCurve::Hard,
-            _ => AuxVelocityCurve::Medium,
-        };
+        g.with(&self.curve, |_| {
+            engine.aux_kb.curve = match self.curve.value() {
+                0 => AuxVelocityCurve::Soft,
+                2 => AuxVelocityCurve::Hard,
+                _ => AuxVelocityCurve::Medium,
+            };
+        });
         engine.aux_kb.set_section_masks(
             self.organ.value() as u8,
             self.piano.value() as u8,

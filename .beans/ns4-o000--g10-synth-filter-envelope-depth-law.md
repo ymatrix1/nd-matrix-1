@@ -42,6 +42,8 @@ The 127 semitone law (`--synth-fw-env-law`) matches the full machine; the 8 octa
 
 2026-12-27 (D1743): both laws stay opt-in. The clip loss is explained, not proven, by velocity, mod wheel and aftertouch the harness assumes ([synth-filter-clip-gap](../docs/research/synth-filter-clip-gap.md)).
 
+2026-12-28 audit (`origin/main` @ `e0c1faaf9`): **Still holds: PARTIAL (YES for LP12, LP24, HighPass, BandPass; NO for Ladder24).** `FirmwareOptions::default()` and `firmware_all()` keep `synth_fw_env_law: false` and `synth_fw_env_law_ladder: true` (`render_opts.rs:1229-1230,1557-1558`). `render.rs:974-983` applies the 127-semitone firmware law on Ladder24 (D1302) and keeps `2^(amount * env_octaves * level)` on the other four filter types. No code change here: kept opt-in as a pair with `--synth-filter-law 1.0 --synth-knob-words` by D1712 and D1743, and local firmware/LLE/clips are absent. (Note: `SynthLayer::legacy` and `SynthLayer::new` in `synth/mod.rs` leave `fw_env_law_ladder: false`, while `FirmwareOptions` sets it `true`.)
+
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: blocked: owner. Default flip of the envelope law (D1712, D1743).

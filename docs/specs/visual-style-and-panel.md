@@ -489,6 +489,10 @@ The 4-column Preset Browser (`BANKS | CATEGORIES | PRESETS | INSPECTOR`) isolate
 | Effect card knobs | 24 pt, one baseline per card row | `tests/ux_geometry.rs` |
 | Bays of one 2x2 row | same height, the taller content | `tests/ux_geometry.rs` |
 | Controls under 24x24 pt | listed; the list only shrinks | `tests/snapshots/small_targets.txt` |
+| One height per control class | button and text or number field 24 pt, chip and drop-down 22, segment 18, strip mini toggle 16, Settings sidebar row 28, ON/OFF pill 20 | `tests/ux_consistency.rs` |
+| Space between two controls, and a control and a text outside it | at least 2 pt | `tests/ux_consistency.rs` |
+| No overlap, no clipped text | every screen, both themes, UI scale 140 % | `tests/ux_consistency.rs` |
+| One list of screens, tabs and overlays | `modern_ui/screens.rs`; a new surface or tab fails a unit test until listed | `screens.rs` |
 
 Audit, references and reasons for moves: [ui-polish-audit](../research/ui-polish-audit.md).
 
