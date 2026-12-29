@@ -14,7 +14,7 @@ use super::{bay_card, header};
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget};
 use crate::modern_ui::state::{BrowserScope, ModernUiState, SynthSubTab};
 use crate::modern_ui::synth_view::SynthView;
-use crate::modern_ui::theme::{ACCENT_FX, ACCENT_SYNTH};
+use crate::modern_ui::theme::{accent_fx, accent_synth};
 use crate::modern_ui::widgets::{chip_button, power_button, synth_scope};
 use crate::modern_ui::zones::Section;
 use crate::panel::Stage4PanelState;
@@ -42,10 +42,10 @@ pub fn render_synth_bay(
     } else {
         modern.synth_view[sf - 1]
     };
-    bay_card(ui, ACCENT_SYNTH, |ui| {
+    bay_card(ui, accent_synth(), |ui| {
         let mut section_on = state.synth_a_active || state.synth_b_active || state.synth_c_active;
         ui.horizontal(|ui| {
-            if power_button(ui, &mut section_on, ACCENT_SYNTH).clicked() {
+            if power_button(ui, &mut section_on, accent_synth()).clicked() {
                 state.synth_a_active = section_on;
                 if !section_on {
                     state.synth_b_active = false;
@@ -59,18 +59,18 @@ pub fn render_synth_bay(
                 egui::RichText::new("SYNTH")
                     .size(10.5)
                     .strong()
-                    .color(ACCENT_SYNTH),
+                    .color(accent_synth()),
             );
             let sname = state
                 .sample_name(sf)
                 .map(str::to_owned)
                 .unwrap_or_else(|| sound_title(&v));
-            if header::sound_header(ui, "synth", &sname, ACCENT_SYNTH, |ui| {
-                if chip_button(ui, "FX", state.fx_focus == 2, ACCENT_FX).clicked() {
+            if header::sound_header(ui, "synth", &sname, accent_synth(), |ui| {
+                if chip_button(ui, "FX", state.fx_focus == 2, accent_fx()).clicked() {
                     crate::modern_ui::fx_modes::leave_modes_and_send(state, audio);
                     state.fx_focus = 2;
                 }
-                if super::init_chip(ui, state, audio, Section::Synth, sf, ACCENT_SYNTH) {
+                if super::init_chip(ui, state, audio, Section::Synth, sf, accent_synth()) {
                     v = SynthView::default();
                     // Layer Init also restores the level.
                     *[
@@ -85,13 +85,13 @@ pub fn render_synth_bay(
                         && !state.organ_b_active
                         && !state.piano_a_active
                         && !state.piano_b_active;
-                if chip_button(ui, "S", synth_solo, ACCENT_SYNTH)
+                if chip_button(ui, "S", synth_solo, accent_synth())
                     .on_hover_text("Solo Synth section")
                     .clicked()
                 {
                     super::apply_solo(state, audio, Section::Synth);
                 }
-                if chip_button(ui, "Hold", modern.synth_kb_hold, ACCENT_SYNTH).clicked() {
+                if chip_button(ui, "Hold", modern.synth_kb_hold, accent_synth()).clicked() {
                     modern.synth_kb_hold = !modern.synth_kb_hold;
                     audio.send_command(AudioCommand::Synth(SynthEdit::Param(
                         SynthTarget::All,
@@ -125,7 +125,7 @@ pub fn render_synth_bay(
                             ("Env & LFO", SynthSubTab::EnvLfo),
                             ("Arp / Gate", SynthSubTab::ArpGate),
                         ] {
-                            if chip_button(ui, lbl, modern.synth_sub_tab == tab, ACCENT_SYNTH)
+                            if chip_button(ui, lbl, modern.synth_sub_tab == tab, accent_synth())
                                 .clicked()
                             {
                                 modern.synth_sub_tab = tab;

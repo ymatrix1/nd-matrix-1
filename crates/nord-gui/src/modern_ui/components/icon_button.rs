@@ -3,8 +3,8 @@
 use super::name_button;
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
-use crate::modern_ui::theme::{dim_accent, ACCENT_GOLD, TEXT_MUTED};
-use egui::{CornerRadius, Pos2, Sense, Stroke, Ui, Vec2};
+use crate::modern_ui::theme::{accent_gold, dim_accent, text_muted};
+use egui::{Pos2, Sense, Stroke, Ui, Vec2};
 use std::f32::consts::PI;
 
 /// Favorite toggle.
@@ -23,20 +23,20 @@ impl StarButton {
         let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
         let p = ui.painter();
         let bg = if active {
-            dim_accent(ACCENT_GOLD, 30)
+            dim_accent(accent_gold(), 30)
         } else if resp.hovered() {
             theme::bg_surface_3()
         } else {
             theme::bg_surface_2()
         };
         let border = if active {
-            ACCENT_GOLD
+            accent_gold()
         } else {
             theme::border_subtle()
         };
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_CONTROL),
+            crate::modern_ui::theme::corner(tokens::R_CONTROL),
             bg,
             Stroke::new(1.0_f32, border),
             egui::StrokeKind::Inside,
@@ -51,14 +51,14 @@ impl StarButton {
         if active {
             p.add(egui::Shape::convex_polygon(
                 pts.clone(),
-                ACCENT_GOLD,
+                accent_gold(),
                 Stroke::NONE,
             ));
         }
         pts.push(pts[0]);
         p.add(egui::Shape::line(
             pts,
-            Stroke::new(1.2_f32, if active { ACCENT_GOLD } else { TEXT_MUTED }),
+            Stroke::new(1.2_f32, if active { accent_gold() } else { text_muted() }),
         ));
         tag(ui, &resp, id);
         Shown::clicked(resp)
@@ -86,7 +86,7 @@ impl CloseButton {
         };
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_CONTROL),
+            crate::modern_ui::theme::corner(tokens::R_CONTROL),
             bg,
             Stroke::new(1.0_f32, theme::border_subtle()),
             egui::StrokeKind::Inside,
@@ -107,6 +107,46 @@ impl CloseButton {
             Stroke::new(1.6_f32, fg),
         );
         tag(ui, &resp, id);
+        Shown::clicked(resp)
+    }
+}
+
+/// Takes a row out of a list. `label` names it for the tooltip and screen readers.
+#[derive(Debug, Clone, Copy)]
+pub struct RemoveButton<'a> {
+    pub label: &'a str,
+}
+
+impl RemoveButton<'_> {
+    pub fn show(self, ui: &mut Ui) -> Shown<()> {
+        let RemoveButton { label } = self;
+        let (rect, resp) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::click());
+        name_button(ui, &resp, label, None);
+        let resp = resp
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(label);
+        let warn = theme::accent_warn();
+        let (fill, border, ink) = if resp.hovered() {
+            (dim_accent(warn, 38), warn, warn)
+        } else {
+            (theme::bg_surface_2(), theme::border_subtle(), text_muted())
+        };
+        let p = ui.painter();
+        p.rect(
+            rect,
+            crate::modern_ui::theme::corner(tokens::R_CONTROL),
+            fill,
+            Stroke::new(1.0_f32, border),
+            egui::StrokeKind::Inside,
+        );
+        let c = rect.center();
+        let d = 3.8;
+        for dy in [d, -d] {
+            p.line_segment(
+                [Pos2::new(c.x - d, c.y - dy), Pos2::new(c.x + d, c.y + dy)],
+                Stroke::new(1.5_f32, ink),
+            );
+        }
         Shown::clicked(resp)
     }
 }
@@ -132,7 +172,7 @@ impl UndoButton {
         };
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_CONTROL),
+            crate::modern_ui::theme::corner(tokens::R_CONTROL),
             bg,
             Stroke::new(1.0_f32, theme::border_subtle()),
             egui::StrokeKind::Inside,
@@ -191,7 +231,7 @@ impl GearButton {
         };
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_CONTROL),
+            crate::modern_ui::theme::corner(tokens::R_CONTROL),
             bg,
             Stroke::new(
                 1.0_f32,
@@ -244,7 +284,7 @@ impl StepButton {
         };
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_CONTROL),
+            crate::modern_ui::theme::corner(tokens::R_CONTROL),
             bg,
             Stroke::new(1.0_f32, theme::border_subtle()),
             egui::StrokeKind::Inside,
@@ -307,7 +347,7 @@ impl ThemeButton {
         };
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_CONTROL),
+            crate::modern_ui::theme::corner(tokens::R_CONTROL),
             bg,
             Stroke::new(1.0_f32, border),
             egui::StrokeKind::Inside,
@@ -320,7 +360,7 @@ impl ThemeButton {
             p.circle_filled(Pos2::new(c.x + 2.6, c.y - 1.8), 4.4, bg);
         } else {
             // Sun icon with 8 crisp rays (click to switch to Light mode)
-            let sun_c = tokens::SUN;
+            let sun_c = crate::modern_ui::theme::accent_gold();
             p.circle_stroke(c, 3.3, Stroke::new(1.3_f32, sun_c));
             for i in 0..8 {
                 let a = (i as f32) * (PI / 4.0);

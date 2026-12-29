@@ -2,7 +2,7 @@
 //! keys still held, linearly over 100 ms (`docs/research/piano-resonance-voices.md` s8).
 
 use super::super::PianoLayer;
-use super::{by_key_weight, extra_voice, level, Resonance};
+use super::{by_key_weight, engine_gain, extra_voice, level, Resonance};
 
 /// VERIFIED: the time of the linear move of a struck key's voice to its new gain after a held
 /// key is let go (the ARM's ramp argument, 100 ms for every partial).
@@ -88,7 +88,7 @@ impl PianoLayer {
                     let gain =
                         level::struck_gain_q23(sum, count, word) as f32 / extra_voice::Q23_ONE;
                     let zone = self.strike_gain[usize::from(r.struck.min(127))];
-                    r.move_to(v.gain, (gain * zone).clamp(0.0, 1.0), self.sample_rate);
+                    r.move_to(v.gain, engine_gain(gain * zone), self.sample_rate);
                 }
                 None => {
                     v.releasing = true;

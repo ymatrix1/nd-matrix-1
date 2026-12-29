@@ -115,7 +115,7 @@ impl BackupLibraryState {
     ) {
         self.invalidate_pending_sounds();
         let Some((path, archive, real)) = self.source_of(entry_name) else {
-            self.error_message = Some("Open an .ns4b archive first".to_string());
+            self.error_message = Some("Open a sound library first".to_string());
             return;
         };
         let owner = self.bank_of(entry_name);

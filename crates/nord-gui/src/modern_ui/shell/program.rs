@@ -69,7 +69,7 @@ pub(super) fn step_program(
 
     if ordered.is_empty() {
         modern.browser_open = true;
-        modern.show_toast("Load an .ns4b Sound Bank to step presets", now);
+        modern.show_toast("Load a sound library to step presets", now);
         return;
     }
 

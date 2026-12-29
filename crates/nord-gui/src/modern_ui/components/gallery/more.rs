@@ -2,7 +2,7 @@
 
 use super::entries::{entry, state, Entry};
 use crate::modern_ui::components::*;
-use crate::modern_ui::theme::ACCENT_ORGAN;
+use crate::modern_ui::theme::accent_organ;
 use egui::Ui;
 
 pub(super) fn icons() -> Vec<Entry> {
@@ -38,6 +38,22 @@ pub(super) fn icons() -> Vec<Entry> {
             vec![state("dark", theme(false)), state("light", theme(true))],
         ),
         entry(
+            "remove",
+            vec![state("rest", |ui| {
+                drop(RemoveButton { label: "Remove x" }.show(ui))
+            })],
+        ),
+        entry(
+            "role_tag",
+            vec![state("primary", |ui| {
+                RoleTag {
+                    text: "Primary",
+                    accent: accent_organ(),
+                }
+                .show(ui)
+            })],
+        ),
+        entry(
             "close_undo",
             vec![
                 state("close", |ui| drop(CloseButton { id: None }.show(ui))),
@@ -69,7 +85,7 @@ pub(super) fn containers() -> Vec<Entry> {
                 ui.ctx()
                     .data_mut(|d| d.insert_temp(egui::Id::new("ndm1_bay_row_height"), 120.0_f32));
                 ui.set_max_height(150.0);
-                let accent = ACCENT_ORGAN;
+                let accent = accent_organ();
                 SectionCard { accent }.show(ui, |ui| {
                     ui.label("content");
                 });

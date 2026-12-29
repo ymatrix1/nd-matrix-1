@@ -4,7 +4,7 @@ title: 'UP2 oracle: parse NKI group records and validate against WAV catalog'
 status: in-progress
 type: task
 created_at: 2026-11-14T23:47:48Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -28,3 +28,7 @@ Protected libraries; redistributing third-party data.
 2026-12-26 sweep: left: zone to group membership, still "Not resolved" in [nki-lz-stream](../docs/research/nki-lz-stream.md).
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Zone to group membership needs the private UP2 .nki file in .reference/.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Zone to group membership needs the private .nki.

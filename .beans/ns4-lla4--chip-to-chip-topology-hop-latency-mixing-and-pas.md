@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-27T14:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -48,3 +48,6 @@ Still open: (1) DAI pins are raw register values (needs the ADSP-SC57x/2157x Har
 ## Summary of Changes
 `docs/research/dsp-pass-phase.md`, `crates/nord-lle/tests/pass_phase_checks.rs`, tag comments at the listed sites, OQ105, the audit note and the LLE spec.
 
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. DAI pin decode, transmitter to FX mapping, SPORT3B input.

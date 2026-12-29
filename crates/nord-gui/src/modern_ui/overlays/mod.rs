@@ -4,6 +4,7 @@
 //! 3. 10-Section Settings Sidebar (wired to AudioDevices #739, MidiPorts, OsUpdatePanel, Library)
 //! 4. Auto-Opening First-Run Quick Setup Wizard
 
+mod appearance;
 pub use output_trim::OUTPUT_TRIM_ID;
 mod browser;
 mod fw_message;
@@ -75,7 +76,7 @@ pub(crate) fn apply_primary_bank_path(
             if modern.persist_paths {
                 crate::modern_ui::persist::persist_library_path(path);
             }
-            modern.show_toast("Sound Bank (.ns4b) loaded & saved!", now);
+            modern.show_toast("Sound library loaded & saved!", now);
         }
         Err(e) => modern.show_toast(format!("Error: {e}"), now),
     }

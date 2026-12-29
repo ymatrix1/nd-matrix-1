@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-27T18:30:00Z
-updated_at: 2026-12-27T18:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -38,3 +38,7 @@ Each item is checked against `main` first; it gets its own bean, a fix, or a rea
 Owner actions (signing secrets, listening decisions, manual DAW and MIDI checks).
 
 ## Summary of Changes
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. No item ticked.

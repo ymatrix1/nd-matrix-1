@@ -4,6 +4,7 @@ use super::layer_button;
 use super::layer_clipboard::layer_menu;
 use crate::audio::AudioHandle;
 use crate::modern_ui::layer_ops;
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::widgets;
 use crate::modern_ui::zones::{LayerKb, Section};
 use crate::panel::Stage4PanelState;
@@ -28,9 +29,14 @@ pub(super) fn layer_controls(
     if letter.clicked() {
         kb.press_layer(section, layer);
     }
-    widgets::mini_power_button(ui, on, accent)
-        .on_hover_text(format!("Turn layer {label} on/off"))
-        .clicked()
+    // Centred under the letter, which the fader below is as wide as.
+    ui.horizontal(|ui| {
+        ui.add_space((tokens::LAYER_LETTER.x - tokens::LAYER_POWER) / 2.0);
+        widgets::mini_power_button(ui, on, accent)
+            .on_hover_text(format!("Turn layer {label} on/off"))
+            .clicked()
+    })
+    .inner
 }
 
 /// Reset chip of a section strip: Layer Init of the focused layer (manual p.43, Sound Init).

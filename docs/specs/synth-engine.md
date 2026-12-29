@@ -146,7 +146,7 @@ Not done: `0x1253BD`, the `kFltType` to stage selection for the other types (res
 
 **Host rate of the Ladder24 (D1600).** Three things were fixed per sample and are now fixed in Hz, equal to the 48 kHz values: the DC blocker of the feedback path (8.3 Hz), the lowest section pole of the table (7.8 Hz), and the cutoff ceiling of `cutoff_to_r` (`0.49 x min(fs, 48000)` = 23,520 Hz, all filter kinds). A 44.1 kHz host keeps its own lower ceiling of 21,609 Hz. 48 kHz is bit identical (`LadderCoefs::at_host_rate`).
 
-**Ladder24 below 48 kHz (D1731, opt-in `--synth-ladder-oversample`).** With the switch, a cutoff above `0.49 fs` on a host under 48 kHz runs the ladder with the words of `2 fs`, twice per sample (held input, second output), so its corner stays that of a 48 kHz host; over the fade band `(0.45..0.49) fs` (`FW_LADDER_OS_FADE_WIDTH`, ASSUMED) it blends linearly from the single-step host-rate ladder state to the double-step ladder state so sweeping past `0.49 fs` has no step (below `0.45 fs` it is the single-step path unchanged). ASSUMED converter shape; 48 kHz and above are unchanged. It stays opt-in until the D22 guard numbers are measured on the factory bank.
+**Ladder24 below 48 kHz (D1731, opt-in `--synth-ladder-oversample`).** With the switch, a cutoff above `0.49 fs` on a host under 48 kHz runs the ladder with the words of `2 fs`, twice per sample (held input, second output), so its corner stays that of a 48 kHz host. Over `(0.45..0.49) fs` (`FW_LADDER_OS_FADE_WIDTH`, ASSUMED) each sample is split into two sub-steps of `1 - m/2` and `m/2` samples, `m` rising linearly from 0 to 1; each sub-step takes the words of its own rate `fs / length`, both share the first one's `kf`, and the stored previous input moves from the first input to the second with `m`. There is one ladder state, so `m = 0` is the single step and `m = 1` the double step (`synth/fw_ladder_os.rs`). A 20 Hz cutoff move changes the response by less than 0.5 dB (tones 8 to 20.5 kHz, resonance 0 to 0.5). The band is not a neutral blend: a 12 kHz tone at resonance 0.5 rises to +1.9 dB (re the input) mid-band against -8.6 and -4.4 dB at the ends, and a 20.5 kHz tone dips up to 2.7 dB under the lower end. Below `0.45 fs` and at 48 kHz and above nothing changes. It stays opt-in; the D22 guard numbers on the factory bank are not measured.
 
 ### 4.2 Firmware strip chain (`SynthLayer::chain = FirmwareStrip`, default since the D22 flip)
 
@@ -514,3 +514,15 @@ Resonance pass smoother (D317, default since D327): the resonance table position
 ## Sample change under held notes
 
 As for the piano: sounding sample voices keep their multisample (`SynthLayer::replace_sample`) and stay sample voices if the layer turns to another oscillator type, while voices that play no sample still end at a sample change; `--legacy-sound-change-cut` restores the cut ([program-change-voices](../research/program-change-voices.md)).
+
+## Unison stereo ratio
+
+A Unison partner voice is louder in one channel. The weaker channel over the stronger is:
+
+| Case | Ratio | Tag |
+|---|---|---|
+| Analog (not SUPER or MULTI) and Wavetable, firmware weights (default) | `tan(pi / 8) = 0.41421` | VERIFIED ([synth-unison-pan-lle](../research/synth-unison-pan-lle.md)) |
+| `SuperSaw` without a firmware wave stage (legacy switches), Samples, FM copies, `--legacy-synth-unison-weights` | `0.43` | EMPIRICAL (hardware video) |
+| SUPER and MULTI on their firmware wave stage (default with the OS update file) | no partner voices, the Unison lane words | VERIFIED words ([synth-stage-unison](../research/synth-stage-unison.md)) |
+
+The pan is constant power, so the two gains of a voice on the firmware path are `cos(pi / 8)` and `sin(pi / 8)`.

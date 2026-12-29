@@ -52,6 +52,7 @@ fn merge(file: &mut ModernUiPrefs, old: &ModernUiPrefs, new: &ModernUiPrefs) -> 
         layout,
         ui_scale,
         light_mode,
+        ui_style,
         extra_library_paths,
         auto_load_banks,
         follow_midi_clock,

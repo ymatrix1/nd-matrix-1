@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: low
 created_at: 2026-11-23T16:00:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-9wq1
 ---
 
@@ -32,3 +32,7 @@ Drafted `ADDITIONAL-PERMISSIONS.md` (root, separate from the unmodified `LICENSE
 2026-12-26 sweep: left: counsel review of the wording (owner, tracked in `ns4-ns2j`).
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Counsel review of the wording (ns4-ns2j, deferred).
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Counsel review.

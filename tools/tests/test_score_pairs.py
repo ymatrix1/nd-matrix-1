@@ -63,7 +63,7 @@ def test_render_command_uses_the_pair_backup_and_flags(tmp_path):
 
 
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg is not installed")
-def test_a_pair_whose_recording_is_the_render_scores_zero(tmp_path):
+def test_a_pair_whose_recording_is_the_render_scores_zero(tmp_path, monkeypatch):
     make_pair(tmp_path / "pairs", "a")
     pair = sp.discover(tmp_path / "pairs")[0]
     t = np.arange(sp.RATE) / sp.RATE
@@ -79,11 +79,15 @@ def test_a_pair_whose_recording_is_the_render_scores_zero(tmp_path):
     fake = tmp_path / "ns4"
     script = tmp_path / "fake.py"
     script.write_text(write)
-    fake.write_text(
-        f'#!/bin/sh\nfor a; do out="$a"; done\n'
-        f'exec "{sys.executable}" "{script}" "{tmp_path / "raw"}" "$out"\n'
-    )
-    fake.chmod(0o755)
+    real_run = sp.subprocess.run
+
+    def run_fake(cmd, **kwargs):
+        # a Python stand-in for the `ns4` binary, started without a shell (Windows)
+        if cmd[0] == str(fake):
+            cmd = [sys.executable, str(script), str(tmp_path / "raw"), cmd[-1]]
+        return real_run(cmd, **kwargs)
+
+    monkeypatch.setattr(sp.subprocess, "run", run_fake)
     sp.subprocess.run([str(fake), str(tmp_path / "hw.wav")], check=True)
     shutil.copy(tmp_path / "hw.wav", pair["audio"])
     assert len(au.read_wav(tmp_path / "hw.wav")) == sp.RATE

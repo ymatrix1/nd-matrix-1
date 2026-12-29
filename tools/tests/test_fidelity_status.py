@@ -62,3 +62,11 @@ def test_the_readme_matches_the_history_file():
     history = json.loads((fs.ROOT / fs.DATA).read_text(encoding="utf-8"))
     readme = (fs.ROOT / "README.md").read_text(encoding="utf-8")
     assert fs.replace_block(readme, fs.render(history)) == readme
+
+
+def test_render_prints_the_tags_note_only_when_present():
+    point = {"date": "2026-01-01", "verified": 1, "assumed": 1, "unmodelled": 0}
+    tags = {"date": "2026-01-01", "VERIFIED": 1, "EMPIRICAL": 1, "ASSUMED": 1}
+    history = {"programs": [point], "programs_note": "p", "tags": [tags]}
+    assert "why it fell" not in fs.render(history)
+    assert "why it fell" in fs.render({**history, "tags_note": "why it fell"})

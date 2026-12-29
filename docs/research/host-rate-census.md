@@ -132,4 +132,4 @@ The 165 programs with a synth part, velocity 100, `fw_parity_sweep --variants no
 | Before | 1 | 1 | 2 |
 | After | 0 | 1 | 2 |
 
-ScissorSplit Whl: level -3.00 to -1.20 dB, worst band 2.37 to 0.68 dB, centroid +128 to +32 Hz. 8 programs change. "After" is with `--synth-ladder-oversample`; without it all 165 give the "before" numbers, which stay the default (the response steps at the threshold, D1731). 96 kHz does not take the new path, so section 6 stands there.
+ScissorSplit Whl: level -3.00 to -1.20 dB, worst band 2.37 to 0.68 dB, centroid +128 to +32 Hz. 8 programs change. "After" is with `--synth-ladder-oversample`; without it all 165 give the "before" numbers, which stay the default (D1731). These numbers are of the threshold form; since pull request 1995 the switch also acts over `0.45..0.49 fs` and the census was not re-run. 96 kHz does not take the new path, so section 6 stands there.

@@ -137,3 +137,7 @@ Status: tested headlessly (frame shape count, sink mapping, coverage, persistenc
 ## Engine selection (D246, `ns4-lle7`)
 
 The Settings > OS & Wave Tables page shows the same Engine toggle as the standalone app (shared `OsUpdatePanel`); the choice is saved in the user config and applies at the next instance start. LLE is opt-in and unavailable today, so the built-in engine keeps running and the page says why. See [gui-audio](gui-audio.md#engine-selection-d245-ns4-lle7).
+
+## Loaded libraries block
+
+The loaded libraries are listed in their own framed block, "Loaded libraries (n)", inside the sound library card (`overlays/settings/loaded_banks.rs`): the first is tagged Primary, the others Merged, each with a remove button. Actions such as auto-load sit outside the block.

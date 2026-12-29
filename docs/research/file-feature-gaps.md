@@ -60,7 +60,7 @@ Not counted in programs: preset references (`ns4-fg12`), `Settings.ns4t` (`ns4-f
 | `.ns4p`, `.ns4l` | Organ SUSTPED, layer block bit +16 (A at organ 160, B at 408) `*`; engine default is off | a | `cbin/organ_preset.rs`, `engine/pedals.rs` | 11 sounding (18 stored) |
 | `.ns4p`, `.ns4o` | Leslie mic distance (organ bit 119), stop preset (115..118), rotor and horn angle (99..112), stop mode (122) and current speed (123..129) `*`. The engine uses the obsolete speed at 81..82 | a | `cbin/organ_preset.rs` | 4, 3, 9, 9 |
 | `.ns4p` | Audio routing bus per program, global 294..311 `*` | a | `cbin/presets.rs` | 126 differ from the commonest value |
-| `.ns4p` | Preset position, name hash and layer count, global 50..281 `*` | a | `cbin/presets.rs` | SynA 175, SynB 116, SynC 84, PnoA 65, Org 32, PnoB 27 |
+| `.ns4p` | Preset position, name hash and layer count, global 50..281: decoded ([program-preset-refs](program-preset-refs.md)), no screen shows them | c | `cbin/preset_refs.rs` | SynA 175, SynB 116, SynC 84, PnoA 65, Org 32, PnoB 27 |
 | `.ns4p`, `.ns4y` | Extern layer settings, synth layer +88..133 `*` | a | `docs/specs/synth-engine.md` | 0 |
 | `.ns4p` | Aux KB enable and curve (global 291..293), FX enable (315), pedal tap (316), pedal Layer Scene (317), Layer Scene (290) `*` | a | not read | 0 |
 | `.ns4p`, `.ns4y` | `SmpTimbre`, LFO-type UI flags, FX section focus `*`; superseded `_obsolete` fields | a | newer fields are decoded | UI only or unused |

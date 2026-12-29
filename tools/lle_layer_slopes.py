@@ -138,7 +138,11 @@ def piano_file(args: argparse.Namespace, member: str) -> Path:
         with tempfile.TemporaryDirectory(dir=cache) as d:
             tmp = Path(d) / out.name
             extract(args, member, tmp)
-            tmp.replace(out)
+            try:
+                tmp.replace(out)
+            except PermissionError:  # Windows: the other worker put it there just now
+                if not out.exists():
+                    raise
     return out
 
 

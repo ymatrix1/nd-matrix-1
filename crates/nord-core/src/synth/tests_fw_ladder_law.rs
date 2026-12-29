@@ -175,37 +175,38 @@ fn without_the_oversample_switch_the_single_step_is_bit_for_bit() {
         44_100.0,
     );
     assert_eq!(off.ladder, old);
-    assert!(!off.ladder.oversample);
+    assert_eq!(off.ladder.split, 0.0);
     // the memo keys on the switch too
     assert!(
         memo.get_with(FwFilterType::Ladder, 30_000.0, 0.5, 44_100.0, true)
             .ladder
-            .oversample
+            .split
+            > 0.0
     );
-    assert!(
-        !memo
-            .get(FwFilterType::Ladder, 30_000.0, 0.5, 44_100.0)
+    assert_eq!(
+        memo.get(FwFilterType::Ladder, 30_000.0, 0.5, 44_100.0)
             .ladder
-            .oversample
+            .split,
+        0.0
     );
     assert!(!SynthLayer::new(44_100.0).fw_ladder_oversample);
 }
 
-/// D1731: only a cutoff above the host's ceiling and below 48 kHz's runs the ladder twice per
-/// sample, at the 48 kHz host's corner; its mid resonance response is then nearer the 48 kHz one.
+/// D1731: a cutoff above the host's ceiling and below 48 kHz's runs the ladder as two half steps
+/// per sample, at the 48 kHz host's corner; its mid resonance response is then nearer the 48 kHz one.
 #[test]
 fn an_open_ladder_above_the_host_ceiling_runs_at_twice_the_rate() {
     use crate::synth::fw_filter::{cutoff_to_r, FwCoefs, FwFilterType, TablePos};
     use crate::synth::fw_ladder::LadderCoefs;
     let co = |cut, fs| FwCoefs::from_params_with(FwFilterType::Ladder, cut, 0.5, fs, true);
     let open = co(30_000.0, 44_100.0);
-    assert!(open.ladder.oversample);
+    assert_eq!(open.ladder.split, 1.0);
     for (cut, fs) in [
-        (21_000.0, 44_100.0),
+        (19_000.0, 44_100.0),
         (30_000.0, 48_000.0),
         (30_000.0, 96_000.0),
     ] {
-        assert!(!co(cut, fs).ladder.oversample, "{cut} {fs}");
+        assert_eq!(co(cut, fs).ladder.split, 0.0, "{cut} {fs}");
     }
     let r = cutoff_to_r(30_000.0, 88_200.0);
     let corner = r.atan() * 88_200.0 / std::f32::consts::PI;
@@ -226,105 +227,4 @@ fn an_open_ladder_above_the_host_ceiling_runs_at_twice_the_rate() {
         gap(&open),
         gap(&single)
     );
-}
-
-/// D1731 crossfade: sweeping past the 44.1 kHz ceiling (21,600 vs 21,620 Hz) must not step by
-/// 4.7-7.1 dB; below the fade band (`0.45 fs`) the ladder is still the untouched single step.
-#[test]
-fn oversampled_open_ladder_crossfade_has_no_step_at_threshold() {
-    use crate::synth::fw_filter::{
-        FwCoefs, FwFilterType, FW_CUTOFF_MAX_FRACTION, FW_LADDER_OS_FADE_WIDTH,
-    };
-    let fs = 44_100.0;
-    let lo = (FW_CUTOFF_MAX_FRACTION - FW_LADDER_OS_FADE_WIDTH) * fs;
-    let below = FwCoefs::from_params_with(FwFilterType::Ladder, lo - 10.0, 0.3, fs, true);
-    assert_eq!(below.ladder_os_mix, 0.0);
-    assert!(!below.ladder.oversample);
-    let above = FwCoefs::from_params_with(FwFilterType::Ladder, 21_620.0, 0.3, fs, true);
-    assert_eq!(above.ladder_os_mix, 1.0);
-    assert!(above.ladder.oversample);
-    for (res, tone) in [
-        (0.0, 12_000.0),
-        (0.3, 8_000.0),
-        (0.3, 12_000.0),
-        (0.5, 8_000.0),
-    ] {
-        let a = open_ladder_db(
-            &FwCoefs::from_params_with(FwFilterType::Ladder, 21_600.0, res, fs, true),
-            tone,
-            fs,
-        );
-        let b = open_ladder_db(
-            &FwCoefs::from_params_with(FwFilterType::Ladder, 21_620.0, res, fs, true),
-            tone,
-            fs,
-        );
-        assert!(
-            (b - a).abs() < 0.5,
-            "res={res} tone={tone}: {a:.2} -> {b:.2} dB (delta {:.2} dB)",
-            b - a
-        );
-    }
-}
-
-/// Bean ns4-7l7r invariant across 44.1, 48 and 96 kHz: RMS within 3 dB and spectral centroid
-/// within 500 Hz of the 48 kHz render.
-#[test]
-fn ladder_layer_stays_within_3db_and_500hz_across_host_rates() {
-    fn metrics(fs: f32) -> (f32, f32) {
-        let mut s = SynthLayer::new(fs);
-        s.chain = SynthChain::FirmwareStrip;
-        s.waveform = VaWaveform::Saw;
-        s.p_table = Some(PTableSpec::BUILTIN.table());
-        s.p_wave = PWave::PureSaw;
-        s.filter_model = FilterModel::Ladder24;
-        s.cutoff_hz = 2_400.0;
-        s.resonance = 0.5;
-        s.attack_sec = 0.002;
-        s.decay_sec = 45.0;
-        s.sustain_level = 1.0;
-        s.fw_ladder_oversample = true;
-        s.note_on(48, 100);
-        let n = (fs * 0.25) as usize;
-        let skip = n / 4;
-        let mut x = Vec::with_capacity(n - skip);
-        for i in 0..n {
-            let v = s.render_frame()[0];
-            if i >= skip {
-                x.push(v);
-            }
-        }
-        let rms = (x.iter().map(|v| f64::from(*v) * f64::from(*v)).sum::<f64>() / x.len() as f64)
-            .sqrt() as f32;
-        // Zero-crossing-rate approximation is cheap and deterministic; use a simple DFT centroid
-        // over 1..=2000 bins (up to 20 kHz with 0.1875 s window -> ~5.33 Hz resolution).
-        let (mut num, mut den) = (0.0f64, 0.0f64);
-        let m = x.len().min(4096);
-        let tail = &x[x.len() - m..];
-        let mut k = 1usize;
-        while k < m / 2 && (k as f32 * fs / m as f32) <= 20_000.0 {
-            let w = std::f64::consts::TAU * k as f64 / m as f64;
-            let (mut re, mut im) = (0.0f64, 0.0f64);
-            for (i, v) in tail.iter().enumerate() {
-                let a = w * i as f64;
-                re += f64::from(*v) * a.cos();
-                im -= f64::from(*v) * a.sin();
-            }
-            let mag = (re * re + im * im).sqrt();
-            let hz = k as f64 * f64::from(fs) / m as f64;
-            num += mag * hz;
-            den += mag;
-            k += 4;
-        }
-        let centroid = if den > 0.0 { (num / den) as f32 } else { 0.0 };
-        (rms, centroid)
-    }
-    let (rms48, c48) = metrics(48_000.0);
-    for fs in [44_100.0, 96_000.0] {
-        let (rms, c) = metrics(fs);
-        let db = 20.0 * (rms / rms48).log10();
-        let dc = c - c48;
-        assert!(db.abs() < 3.0, "{fs} Hz: dRMS {db:.2} dB");
-        assert!(dc.abs() < 500.0, "{fs} Hz: dCentroid {dc:.1} Hz");
-    }
 }

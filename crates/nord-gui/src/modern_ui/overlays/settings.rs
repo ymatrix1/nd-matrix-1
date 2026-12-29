@@ -1,5 +1,7 @@
 //! In-window 10-Section Settings Sidebar (Audio Output #739, MIDI, Firmware/Library, 8 Menus).
 
+mod loaded_banks;
+
 use super::setup::paste_into_input;
 use super::{apply_firmware_path, apply_primary_bank_path, firmware_hint, paint_backdrop};
 use crate::audio::{
@@ -7,8 +9,9 @@ use crate::audio::{
 };
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{ModernUiState, PickTarget, SettingsTab};
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{
-    self, dim_accent, ACCENT_FX, ACCENT_ORGAN, ACCENT_PIANO, TEXT_MUTED,
+    self, accent_fx, accent_organ, accent_piano, dim_accent, text_muted,
 };
 use crate::modern_ui::widgets::{close_icon_button, modern_select};
 use crate::os_update_panel::OsUpdatePanel;
@@ -56,10 +59,11 @@ pub fn render_settings_drawer(
             egui::Frame::NONE
                 .fill(theme::bg_surface())
                 .stroke(Stroke::new(1.0_f32, theme::border_strong()))
-                .corner_radius(CornerRadius::same(10))
+                .corner_radius(crate::modern_ui::theme::corner(10))
                 .inner_margin(egui::Margin::same(0)),
         )
         .show(ctx, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
             // 1. Header Bar
             egui::Frame::NONE
                 .fill(theme::bg_header())
@@ -76,7 +80,7 @@ pub fn render_settings_drawer(
                         egui::Layout::left_to_right(egui::Align::Center),
                         |ui| {
                             ui.label(
-                                egui::RichText::new("ND Matrix 1 — Settings & Engine Menus")
+                                egui::RichText::new("ND Matrix 1 Settings & Engine Menus")
                                     .size(12.5)
                                     .strong()
                                     .color(theme::text_primary()),
@@ -100,12 +104,12 @@ pub fn render_settings_drawer(
                                                         Color32::from_rgb(252, 211, 77)
                                                     }),
                                             )
-                                            .fill(dim_accent(ACCENT_ORGAN, 22))
+                                            .fill(dim_accent(accent_organ(), 22))
                                             .stroke(Stroke::new(
                                                 1.0_f32,
-                                                dim_accent(ACCENT_ORGAN, 145),
+                                                dim_accent(accent_organ(), 145),
                                             ))
-                                            .corner_radius(CornerRadius::same(6)),
+                                            .corner_radius(crate::modern_ui::theme::corner(6)),
                                         )
                                         .on_hover_cursor(egui::CursorIcon::PointingHand)
                                         .clicked()
@@ -152,9 +156,9 @@ pub fn render_settings_drawer(
                                 let active = modern.settings_tab == tab;
                                 let pill = if tab == SettingsTab::Library {
                                     if fw_ok && bank_ok {
-                                        Some(("Ready", ACCENT_FX))
+                                        Some(("Ready", accent_fx()))
                                     } else {
-                                        Some(("Setup", ACCENT_ORGAN))
+                                        Some(("Setup", accent_organ()))
                                     }
                                 } else {
                                     None
@@ -195,6 +199,9 @@ pub fn render_settings_drawer(
                                         ui.set_width(content_w - 36.0);
                                         ui.spacing_mut().item_spacing.y = 12.0;
                                         match modern.settings_tab {
+                                            SettingsTab::Appearance => {
+                                                super::appearance::show(ui, modern, appearance_card);
+                                            }
                                             SettingsTab::Library => render_library_tab(
                                                 ui, modern, library, os_update, fw_ok, bank_ok, now,
                                             ),
@@ -277,7 +284,7 @@ pub fn render_settings_drawer(
                                                                             theme::border_subtle(),
                                                                         ))
                                                                         .corner_radius(
-                                                                            CornerRadius::same(4),
+                                                                            crate::modern_ui::theme::corner(4),
                                                                         ),
                                                                     )
                                                                     .on_hover_cursor(
@@ -311,18 +318,18 @@ pub fn render_settings_drawer(
                                                                             )
                                                                             .size(10.0)
                                                                             .strong()
-                                                                            .color(ACCENT_PIANO),
+                                                                            .color(accent_piano()),
                                                                         )
                                                                         .fill(dim_accent(
-                                                                            ACCENT_PIANO,
+                                                                            accent_piano(),
                                                                             36,
                                                                         ))
                                                                         .stroke(Stroke::new(
                                                                             1.0_f32,
-                                                                            ACCENT_PIANO,
+                                                                            accent_piano(),
                                                                         ))
                                                                         .corner_radius(
-                                                                            CornerRadius::same(4),
+                                                                            crate::modern_ui::theme::corner(4),
                                                                         ),
                                                                     )
                                                                     .on_hover_cursor(
@@ -351,7 +358,7 @@ pub fn render_settings_drawer(
                                                             ("Z / X  ·  C / V  ·  Space", "Octave down/up · Velocity · Sustain pedal"),
                                                             ("Ctrl+K  ·  Ctrl+S  ·  Esc", "Preset Browser · Save Preset · Close overlay"),
                                                             ("Ctrl+ / Ctrl- / Ctrl+0", "Increase / decrease / reset UI scale (100%)"),
-                                                            ("Drag & Drop", "Load .ns4b bank, .ns4p program, .npno/.sfz piano, .nsmp4, or OS updater"),
+                                                            ("Drag & Drop", "Add a sound library, open a single sound file, or load an OS updater"),
                                                         ]
                                                         .into_iter()
                                                         .enumerate()
@@ -364,7 +371,7 @@ pub fn render_settings_drawer(
                                                                     egui::RichText::new(keys)
                                                                         .size(9.5)
                                                                         .monospace()
-                                                                        .color(ACCENT_PIANO),
+                                                                        .color(accent_piano()),
                                                                 );
                                                             });
                                                         }
@@ -418,9 +425,9 @@ fn render_library_tab(
 ) {
     let pick_busy = modern.is_file_pick_open();
     let fw_badge = if fw_ok {
-        ("Loaded", ACCENT_FX)
+        ("Loaded", accent_fx())
     } else {
-        ("Not Loaded", ACCENT_ORGAN)
+        ("Not Loaded", accent_organ())
     };
     settings_card(ui, "FIRMWARE / OS UPDATER", Some(fw_badge), |ui| {
         setting_row(ui, "OS Image (.exe / .dmg / .bin)", |ui| {
@@ -437,10 +444,10 @@ fn render_library_tab(
                         .size(10.5)
                         .color(theme::text_primary()),
                     )
-                    .min_size(Vec2::new(92.0, 26.0))
+                    .min_size(Vec2::new(92.0, tokens::BUTTON_HEIGHT))
                     .fill(theme::bg_surface_2())
                     .stroke(Stroke::new(1.0_f32, theme::border_strong()))
-                    .corner_radius(CornerRadius::same(5)),
+                    .corner_radius(crate::modern_ui::theme::corner(5)),
                 )
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .clicked()
@@ -495,219 +502,121 @@ fn render_library_tab(
     };
     let bank_badge = (
         bank_badge_lbl.as_str(),
-        if bank_ok { ACCENT_FX } else { ACCENT_ORGAN },
+        if bank_ok { accent_fx() } else { accent_organ() },
     );
-    settings_card(
-        ui,
-        "SOUND BANK (.NS4B) & SAMPLE PACKS",
-        Some(bank_badge),
-        |ui| {
-            setting_row(ui, "Primary Sound Bank", |ui| {
-                #[cfg(feature = "picker")]
-                if ui
-                    .add_enabled(
-                        !pick_busy,
-                        egui::Button::new(
-                            egui::RichText::new(if pick_busy {
-                                "Opening..."
-                            } else {
-                                "Select .ns4b..."
-                            })
-                            .size(10.5)
-                            .color(theme::text_primary()),
-                        )
-                        .min_size(Vec2::new(92.0, 26.0))
-                        .fill(theme::bg_surface_2())
-                        .stroke(Stroke::new(1.0_f32, theme::border_strong()))
-                        .corner_radius(CornerRadius::same(5)),
+    settings_card(ui, "SOUND LIBRARY & SAMPLE PACKS", Some(bank_badge), |ui| {
+        setting_row(ui, "Primary Sound Library", |ui| {
+            #[cfg(feature = "picker")]
+            if ui
+                .add_enabled(
+                    !pick_busy,
+                    egui::Button::new(
+                        egui::RichText::new(if pick_busy {
+                            "Opening..."
+                        } else {
+                            "Select Sounds..."
+                        })
+                        .size(10.5)
+                        .color(theme::text_primary()),
                     )
-                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .clicked()
-                {
-                    modern.start_file_pick(PickTarget::PrimaryBank);
-                }
-            });
-            let (bank_path_submitted, bank_paste_err) = path_input_row(
-                ui,
-                &mut modern.bank_path_input,
-                "Paste path or drop .ns4b Sound Bank...",
-                "Load Bank",
+                    .min_size(Vec2::new(92.0, tokens::BUTTON_HEIGHT))
+                    .fill(theme::bg_surface_2())
+                    .stroke(Stroke::new(1.0_f32, theme::border_strong()))
+                    .corner_radius(crate::modern_ui::theme::corner(5)),
+                )
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(crate::file_picker::select_sounds_help())
+                .clicked()
+            {
+                modern.start_file_pick(PickTarget::PrimaryBank);
+            }
+        });
+        let (bank_path_submitted, bank_paste_err) = path_input_row(
+            ui,
+            &mut modern.bank_path_input,
+            "Paste a library path, or drop a sound file...",
+            "Load Library",
+        );
+        if let Some(msg) = bank_paste_err {
+            modern.show_toast(msg, now);
+        }
+        if bank_path_submitted {
+            let cleaned = crate::clipboard::clean_pasted_path(&modern.bank_path_input);
+            apply_primary_bank_path(Path::new(&cleaned), modern, library, now);
+        }
+        row_divider(ui);
+        setting_row(ui, "Add Another Library or Sound", |ui| {
+            #[cfg(feature = "picker")]
+            if ui
+                .add_enabled(
+                    !pick_busy,
+                    egui::Button::new(
+                        egui::RichText::new(if pick_busy {
+                            "Opening..."
+                        } else {
+                            "+ Add Sounds..."
+                        })
+                        .size(10.5)
+                        .color(accent_piano()),
+                    )
+                    .min_size(Vec2::new(142.0, tokens::BUTTON_HEIGHT))
+                    .fill(dim_accent(accent_piano(), 26))
+                    .stroke(Stroke::new(1.0_f32, dim_accent(accent_piano(), 150)))
+                    .corner_radius(crate::modern_ui::theme::corner(5)),
+                )
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(crate::file_picker::add_sounds_help())
+                .clicked()
+            {
+                modern.start_file_pick(PickTarget::MergeBank);
+            }
+            #[cfg(not(feature = "picker"))]
+            ui.label(
+                egui::RichText::new("Drop library files onto the window to add them")
+                    .size(10.0)
+                    .color(text_muted()),
             );
-            if let Some(msg) = bank_paste_err {
-                modern.show_toast(msg, now);
-            }
-            if bank_path_submitted {
-                let cleaned = crate::clipboard::clean_pasted_path(&modern.bank_path_input);
-                apply_primary_bank_path(Path::new(&cleaned), modern, library, now);
-            }
-            row_divider(ui);
-            setting_row(ui, "Merge Additional Bank / Sample Pack", |ui| {
-                #[cfg(feature = "picker")]
-                if ui
-                    .add_enabled(
-                        !pick_busy,
-                        egui::Button::new(
-                            egui::RichText::new(if pick_busy {
-                                "Opening..."
-                            } else {
-                                "+ Add / Merge .ns4b..."
-                            })
-                            .size(10.5)
-                            .color(ACCENT_PIANO),
-                        )
-                        .min_size(Vec2::new(142.0, 26.0))
-                        .fill(dim_accent(ACCENT_PIANO, 26))
-                        .stroke(Stroke::new(1.0_f32, dim_accent(ACCENT_PIANO, 150)))
-                        .corner_radius(CornerRadius::same(5)),
-                    )
-                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .on_hover_text(
-                        "Merge another .ns4b bank or sample pack (deduplicates & renames conflicts)",
-                    )
-                    .clicked()
-                {
-                    modern.start_file_pick(PickTarget::MergeBank);
-                }
-                #[cfg(not(feature = "picker"))]
-                ui.label(
-                    egui::RichText::new("Drop .ns4b files onto window to merge")
-                        .size(10.0)
-                        .color(TEXT_MUTED),
-                );
-            });
-            if !open_banks.is_empty() {
-                row_divider(ui);
-                let mut remove_idx: Option<usize> = None;
-                for (idx, path) in open_banks.iter().enumerate() {
-                    let fname = path
-                        .file_name()
-                        .and_then(|s| s.to_str())
-                        .unwrap_or("bank.ns4b");
-                    let (role, accent) = if idx == 0 {
-                        ("Primary", ACCENT_FX)
-                    } else {
-                        ("Merged", ACCENT_PIANO)
-                    };
-                    ui.allocate_ui_with_layout(
-                        Vec2::new(ui.available_width(), 24.0),
-                        egui::Layout::left_to_right(egui::Align::Center),
-                        |ui| {
-                            ui.spacing_mut().item_spacing.x = 8.0;
-                            let (badge_rect, _) =
-                                ui.allocate_exact_size(Vec2::new(50.0, 18.0), Sense::hover());
-                            let bp = ui.painter();
-                            bp.rect(
-                                badge_rect,
-                                CornerRadius::same(5),
-                                dim_accent(accent, 28),
-                                Stroke::new(1.0_f32, dim_accent(accent, 145)),
-                                egui::StrokeKind::Inside,
-                            );
-                            bp.text(
-                                badge_rect.center(),
-                                Align2::CENTER_CENTER,
-                                role,
-                                FontId::proportional(9.5),
-                                accent,
-                            );
-                            ui.label(
-                                egui::RichText::new(fname)
-                                    .size(10.5)
-                                    .color(theme::text_primary()),
-                            );
-                            ui.with_layout(
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    let (rm_rect, rm_resp) = ui
-                                        .allocate_exact_size(Vec2::new(22.0, 22.0), Sense::click());
-                                    let rm_resp = rm_resp
-                                        .on_hover_cursor(egui::CursorIcon::PointingHand)
-                                        .on_hover_text(format!("Remove {fname}"));
-                                    let rp = ui.painter();
-                                    let warn = crate::modern_ui::theme::ACCENT_WARN;
-                                    let fill = if rm_resp.hovered() {
-                                        dim_accent(warn, 38)
-                                    } else {
-                                        theme::bg_surface_2()
-                                    };
-                                    let border = if rm_resp.hovered() {
-                                        warn
-                                    } else {
-                                        theme::border_subtle()
-                                    };
-                                    let ink = if rm_resp.hovered() { warn } else { TEXT_MUTED };
-                                    rp.rect(
-                                        rm_rect,
-                                        CornerRadius::same(5),
-                                        fill,
-                                        Stroke::new(1.0_f32, border),
-                                        egui::StrokeKind::Inside,
-                                    );
-                                    let c = rm_rect.center();
-                                    let d = 3.8;
-                                    let st = Stroke::new(1.5_f32, ink);
-                                    rp.line_segment(
-                                        [Pos2::new(c.x - d, c.y - d), Pos2::new(c.x + d, c.y + d)],
-                                        st,
-                                    );
-                                    rp.line_segment(
-                                        [Pos2::new(c.x + d, c.y - d), Pos2::new(c.x - d, c.y + d)],
-                                        st,
-                                    );
-                                    if rm_resp.clicked() {
-                                        remove_idx = Some(idx);
-                                    }
-                                },
-                            );
-                        },
-                    );
-                }
-                if let Some(idx) = remove_idx {
-                    if let Err(e) = library.remove_bank_at(idx) {
-                        modern.show_toast(format!("Error: {e}"), now);
-                    } else {
-                        let all: Vec<String> = library
-                            .bank_paths()
-                            .into_iter()
-                            .map(|b| b.display().to_string())
-                            .collect();
-                        modern.bank_path_input = all.first().cloned().unwrap_or_default();
-                        modern.extra_bank_paths = all.into_iter().skip(1).collect();
-                        let first = modern.bank_path_input.trim();
-                        if first.is_empty() {
-                            if let Some(cfg) = nord_core::user_config::default_config_path() {
-                                let _ = nord_core::library_setting::clear(&cfg);
-                            }
-                        } else {
-                            crate::modern_ui::persist::persist_library_path(Path::new(first));
+        });
+        if !open_banks.is_empty() {
+            let summary = library.manifest_summary.as_deref();
+            if let Some(idx) = loaded_banks::show(ui, &open_banks, summary) {
+                if let Err(e) = library.remove_bank_at(idx) {
+                    modern.show_toast(format!("Error: {e}"), now);
+                } else {
+                    let all: Vec<String> = library
+                        .bank_paths()
+                        .into_iter()
+                        .map(|b| b.display().to_string())
+                        .collect();
+                    modern.bank_path_input = all.first().cloned().unwrap_or_default();
+                    modern.extra_bank_paths = all.into_iter().skip(1).collect();
+                    let first = modern.bank_path_input.trim();
+                    if first.is_empty() {
+                        if let Some(cfg) = nord_core::user_config::default_config_path() {
+                            let _ = nord_core::library_setting::clear(&cfg);
                         }
-                        modern.show_toast("Removed bank from catalog", now);
+                    } else {
+                        crate::modern_ui::persist::persist_library_path(Path::new(first));
                     }
+                    modern.show_toast("Removed bank from catalog", now);
                 }
             }
-            if let Some(summary) = library.manifest_summary.as_deref() {
-                ui.label(
-                    egui::RichText::new(summary)
-                        .size(10.0)
-                        .color(theme::text_secondary()),
+        }
+        row_divider(ui);
+        setting_row(ui, "Auto-load saved banks on startup", |ui| {
+            if status_toggle_pill(ui, modern.auto_load_banks) {
+                modern.auto_load_banks = !modern.auto_load_banks;
+                modern.show_toast(
+                    if modern.auto_load_banks {
+                        "Auto-load saved banks: ON"
+                    } else {
+                        "Auto-load saved banks: OFF"
+                    },
+                    now,
                 );
             }
-            row_divider(ui);
-            setting_row(ui, "Auto-load saved banks on startup", |ui| {
-                if status_toggle_pill(ui, modern.auto_load_banks) {
-                    modern.auto_load_banks = !modern.auto_load_banks;
-                    modern.show_toast(
-                        if modern.auto_load_banks {
-                            "Auto-load saved banks: ON"
-                        } else {
-                            "Auto-load saved banks: OFF"
-                        },
-                        now,
-                    );
-                }
-            });
-        },
-    );
+        });
+    });
 
     settings_card(ui, "SOUND MEMORY", None, |ui| {
         super::sound_library::render(ui, modern, library);
@@ -765,17 +674,17 @@ fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, pill: Option<(&str, Co
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if active {
-        dim_accent(ACCENT_PIANO, 30)
+        dim_accent(accent_piano(), 30)
     } else if resp.hovered() {
         theme::bg_surface_2()
     } else {
         Color32::TRANSPARENT
     };
     if fill != Color32::TRANSPARENT {
-        p.rect_filled(rect, CornerRadius::same(6), fill);
+        p.rect_filled(rect, crate::modern_ui::theme::corner(6), fill);
     }
     let text_col = if active {
-        ACCENT_PIANO
+        accent_piano()
     } else if resp.hovered() {
         theme::text_primary()
     } else {
@@ -795,7 +704,7 @@ fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, pill: Option<(&str, Co
         );
         p.rect(
             pill_rect,
-            CornerRadius::same(6),
+            crate::modern_ui::theme::corner(6),
             dim_accent(accent, 30),
             Stroke::new(1.0_f32, dim_accent(accent, 155)),
             egui::StrokeKind::Inside,
@@ -824,6 +733,11 @@ fn midi_opt_in_card(ui: &mut Ui, modern: &mut ModernUiState) {
 }
 
 /// HTML `.sub-panel` settings card with uppercase title + optional right-aligned status pill.
+/// [`settings_card`] with no badge, in the shape `appearance::show` takes.
+fn appearance_card(ui: &mut Ui, title: &str, body: &mut dyn FnMut(&mut Ui)) {
+    settings_card(ui, title, None, |ui| body(ui));
+}
+
 fn settings_card(
     ui: &mut Ui,
     title: &str,
@@ -833,7 +747,7 @@ fn settings_card(
     egui::Frame::NONE
         .fill(theme::bg_inset())
         .stroke(Stroke::new(1.0_f32, theme::border_subtle()))
-        .corner_radius(CornerRadius::same(8))
+        .corner_radius(crate::modern_ui::theme::corner(8))
         .inner_margin(egui::Margin::symmetric(14, 10))
         .show(ui, |ui| {
             ui.vertical(|ui| {
@@ -847,7 +761,7 @@ fn settings_card(
                             egui::RichText::new(title)
                                 .size(9.5)
                                 .strong()
-                                .color(TEXT_MUTED),
+                                .color(text_muted()),
                         );
                         if let Some((b_txt, accent)) = badge {
                             ui.with_layout(
@@ -859,7 +773,7 @@ fn settings_card(
                                     let p = ui.painter();
                                     p.rect(
                                         r,
-                                        CornerRadius::same(9),
+                                        crate::modern_ui::theme::corner(9),
                                         dim_accent(accent, 30),
                                         Stroke::new(1.0_f32, dim_accent(accent, 160)),
                                         egui::StrokeKind::Inside,
@@ -907,7 +821,7 @@ fn row_divider(ui: &mut Ui) {
 
 fn action_button(ui: &mut Ui, label: &str) -> egui::Response {
     ui.add_sized(
-        [92.0, 26.0],
+        [92.0, tokens::BUTTON_HEIGHT],
         egui::Button::new(
             egui::RichText::new(label)
                 .size(10.5)
@@ -915,7 +829,7 @@ fn action_button(ui: &mut Ui, label: &str) -> egui::Response {
         )
         .fill(theme::bg_surface_2())
         .stroke(Stroke::new(1.0_f32, theme::border_strong()))
-        .corner_radius(CornerRadius::same(5)),
+        .corner_radius(crate::modern_ui::theme::corner(5)),
     )
     .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
@@ -936,7 +850,9 @@ fn path_input_row(
         let edit = ui.add(
             egui::TextEdit::singleline(value)
                 .hint_text(hint)
-                .margin(egui::Margin::symmetric(8, 5))
+                .margin(egui::Margin::symmetric(8, 4))
+                .min_size(Vec2::new(0.0, tokens::BUTTON_HEIGHT))
+                .vertical_align(egui::Align::Center)
                 .desired_width(field_w),
         );
         if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
@@ -951,7 +867,7 @@ fn path_input_row(
         });
         if ui
             .add_sized(
-                [54.0, 24.0],
+                [54.0, tokens::BUTTON_HEIGHT],
                 egui::Button::new(
                     egui::RichText::new("Paste")
                         .size(10.0)
@@ -959,7 +875,7 @@ fn path_input_row(
                 )
                 .fill(theme::bg_surface_2())
                 .stroke(Stroke::new(1.0_f32, theme::border_strong()))
-                .corner_radius(CornerRadius::same(5)),
+                .corner_radius(crate::modern_ui::theme::corner(5)),
             )
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .clicked()
@@ -971,7 +887,7 @@ fn path_input_row(
         }
         if ui
             .add_sized(
-                [76.0, 24.0],
+                [76.0, tokens::BUTTON_HEIGHT],
                 egui::Button::new(
                     egui::RichText::new(load_label)
                         .size(10.0)
@@ -979,7 +895,7 @@ fn path_input_row(
                 )
                 .fill(theme::bg_surface_2())
                 .stroke(Stroke::new(1.0_f32, theme::border_strong()))
-                .corner_radius(CornerRadius::same(5)),
+                .corner_radius(crate::modern_ui::theme::corner(5)),
             )
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .clicked()
@@ -996,19 +912,19 @@ fn status_toggle_pill(ui: &mut Ui, on: bool) -> bool {
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if on {
-        dim_accent(ACCENT_PIANO, 44)
+        dim_accent(accent_piano(), 44)
     } else {
         theme::bg_surface_2()
     };
     let border = if on {
-        ACCENT_PIANO
+        accent_piano()
     } else {
         theme::border_subtle()
     };
-    let txt_col = if on { ACCENT_PIANO } else { TEXT_MUTED };
+    let txt_col = if on { accent_piano() } else { text_muted() };
     p.rect(
         rect,
-        CornerRadius::same(4),
+        crate::modern_ui::theme::corner(4),
         fill,
         Stroke::new(1.0_f32, border),
         egui::StrokeKind::Inside,
@@ -1079,7 +995,7 @@ fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
     );
     p.rect(
         track_rect,
-        CornerRadius::same(3),
+        crate::modern_ui::theme::corner(3),
         theme::bg_inset(),
         Stroke::new(1.0_f32, theme::border_subtle()),
         egui::StrokeKind::Inside,
@@ -1088,7 +1004,11 @@ fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
     let thumb_x = track_rect.left() + frac * track_rect.width();
     if thumb_x > track_rect.left() + 1.0 {
         let fill_rect = Rect::from_min_max(track_rect.min, Pos2::new(thumb_x, track_rect.bottom()));
-        p.rect_filled(fill_rect, CornerRadius::same(3), ACCENT_PIANO);
+        p.rect_filled(
+            fill_rect,
+            crate::modern_ui::theme::corner(3),
+            accent_piano(),
+        );
     }
     let thumb_c = Pos2::new(thumb_x, rect.center().y);
     let r = if resp.hovered() || resp.dragged() {
@@ -1097,19 +1017,19 @@ fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
         5.8
     };
     p.circle_filled(thumb_c, r, Color32::WHITE);
-    p.circle_stroke(thumb_c, r, Stroke::new(1.6_f32, ACCENT_PIANO));
+    p.circle_stroke(thumb_c, r, Stroke::new(1.6_f32, accent_piano()));
 
     // Crisp monospace % pill readout (to the left of the track in right_to_left layout)
     let (val_rect, _) = ui.allocate_exact_size(Vec2::new(42.0, 22.0), Sense::hover());
     let vp = ui.painter();
     vp.rect(
         val_rect,
-        CornerRadius::same(5),
+        crate::modern_ui::theme::corner(5),
         theme::bg_inset(),
         Stroke::new(
             1.0_f32,
             if staged.is_some() {
-                ACCENT_PIANO
+                accent_piano()
             } else {
                 theme::border_subtle()
             },
@@ -1122,7 +1042,7 @@ fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
         format!("{}%", (shown * 100.0).round() as u32),
         FontId::monospace(10.0),
         if staged.is_some() {
-            ACCENT_PIANO
+            accent_piano()
         } else {
             theme::text_primary()
         },
@@ -1133,7 +1053,7 @@ fn dashed_drop_zone(ui: &mut Ui, text: &str) {
     let w = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 34.0), Sense::hover());
     let p = ui.painter();
-    p.rect_filled(rect, CornerRadius::same(6), theme::bg_inset());
+    p.rect_filled(rect, crate::modern_ui::theme::corner(6), theme::bg_inset());
     // Subtle dashed border segments along top, bottom, left, right
     let dash_col = theme::border_strong();
     let stroke = Stroke::new(1.0_f32, dash_col);
@@ -1170,7 +1090,7 @@ fn dashed_drop_zone(ui: &mut Ui, text: &str) {
         Align2::CENTER_CENTER,
         text,
         FontId::proportional(10.0),
-        TEXT_MUTED,
+        text_muted(),
     );
 }
 
@@ -1219,7 +1139,7 @@ fn render_panel_menu_items(
                             let opts: Vec<(&str, usize)> =
                                 choices.iter().enumerate().map(|(i, s)| (*s, i)).collect();
                             let sel_id = format!("modern_menu_sel_{:?}", item.id);
-                            if modern_select(ui, &sel_id, &mut sel, &opts, 156.0, ACCENT_PIANO) {
+                            if modern_select(ui, &sel_id, &mut sel, &opts, 156.0, accent_piano()) {
                                 next = Some(MenuValue::Index(sel));
                             }
                         }

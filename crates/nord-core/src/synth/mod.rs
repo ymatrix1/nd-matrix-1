@@ -49,6 +49,7 @@ mod fw_knob_words;
 mod fw_ladder;
 pub mod fw_ladder_law;
 mod fw_ladder_makeup;
+mod fw_ladder_os;
 mod fw_ladder_tables;
 mod fw_lfo;
 mod fw_lfo_output;
@@ -575,7 +576,8 @@ pub struct SynthLayer {
     /// host sample rate. `fw_ladder_rate` replaces the scale by 1.0 (the exact firmware pole).
     pub fw_ladder_host_rate: bool,
     /// Opt-in (D1731, `--synth-ladder-oversample`): on a host below 48 kHz a Ladder24 open past
-    /// the host's ceiling steps twice per sample.
+    /// the host's ceiling steps twice per sample, and from `0.45 fs` splits each sample in two
+    /// (`fw_ladder_os.rs`).
     pub fw_ladder_oversample: bool,
     /// Off in `SynthLayer::new`, on from `FirmwareOptions` since D363 (`--legacy-synth-osc-pre-filter`
     /// turns it off; opt-in `--synth-osc-pre-filter`, D340): the oscillator stage constant 0.25

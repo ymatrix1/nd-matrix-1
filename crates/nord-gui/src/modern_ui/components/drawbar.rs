@@ -3,7 +3,7 @@
 use super::name_slider;
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
-use crate::modern_ui::theme::{dim_accent, ACCENT_ORGAN, TEXT_MUTED};
+use crate::modern_ui::theme::{accent_organ, dim_accent, text_muted};
 use egui::{Color32, CornerRadius, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 
 /// Harmonic drawbar with its amount above and footage below.
@@ -43,7 +43,7 @@ impl Drawbar<'_> {
                         .size(tokens::F_LABEL)
                         .monospace()
                         .strong()
-                        .color(ACCENT_ORGAN),
+                        .color(accent_organ()),
                 );
                 let (rect, resp) = ui.allocate_exact_size(
                     Vec2::new(tokens::DRAWBAR_WIDTH, height),
@@ -71,7 +71,7 @@ impl Drawbar<'_> {
                 let p = ui.painter();
                 p.rect(
                     rect,
-                    CornerRadius::same(tokens::R_SLOT),
+                    crate::modern_ui::theme::corner(tokens::R_SLOT),
                     theme::bg_inset(),
                     Stroke::new(1.0_f32, theme::border_subtle()),
                     egui::StrokeKind::Inside,
@@ -100,7 +100,7 @@ impl Drawbar<'_> {
                             sw: 0,
                             se: 0,
                         },
-                        dim_accent(ACCENT_ORGAN, 200),
+                        dim_accent(accent_organ(), 200),
                     );
                 }
                 let cap_col = if is_white {
@@ -110,7 +110,7 @@ impl Drawbar<'_> {
                 };
                 p.rect(
                     cap,
-                    CornerRadius::same(tokens::R_CAP),
+                    crate::modern_ui::theme::corner(tokens::R_CAP),
                     cap_col,
                     Stroke::new(
                         0.8_f32,
@@ -126,7 +126,7 @@ impl Drawbar<'_> {
                     egui::RichText::new(footage)
                         .size(tokens::F_SMALL)
                         .monospace()
-                        .color(TEXT_MUTED),
+                        .color(text_muted()),
                 );
             },
         );

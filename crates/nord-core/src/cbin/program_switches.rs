@@ -9,7 +9,7 @@
 use super::bitstream::{BitReader, BitWriter};
 use super::container::{CbinError, CbinFile};
 use super::presets::ProgramDecoded;
-use super::{kb_zone, layer_focus, program_perf as perf, synth_sustain as sustain};
+use super::{kb_zone, layer_focus, preset_refs, program_perf as perf, synth_sustain as sustain};
 
 /// Bit position of `Edt_Com_kMasterClockKbdSync` in the payload.
 /// VERIFIED: the two value bits, 43..45 half open (body byte 5 bits 4..3). Patching them in a `.ns4p` changes
@@ -47,6 +47,11 @@ impl ProgramDecoded {
             put(p, byte * 8 + bit, 1, u32::from(v), 1)
         };
         put(p, KBD_SYNC_BIT, 2, u32::from(g.master_clock_kbd_sync), 3)?;
+        if let Some(refs) = &g.preset_refs {
+            for ((bit, width), value) in preset_refs::FIELDS.into_iter().zip(refs.values()) {
+                put(p, bit, width, value, u32::MAX >> (32 - width))?;
+            }
+        }
         for ((section, block, field), code) in kb_zone::FIELDS.into_iter().zip(g.kb_zone) {
             put(p, section * 8 + block + field, 4, u32::from(code), 15)?;
         }
@@ -123,6 +128,11 @@ mod tests {
         p.global.performance.kb_hold = true;
         p.global.performance.synth_hold_layer = [false, true, false];
         p.global.layer_focus.0 = [[1, 0, 2], [0, 1, 1]];
+        let mut refs = preset_refs::PresetRefs::default();
+        refs.organ.position = 1023;
+        refs.synth.name_hash = [u32::MAX, 0, 0x1234_5678];
+        refs.synth.layer_count = [3, 0, 1];
+        p.global.preset_refs = Some(refs);
         p
     }
 
@@ -142,6 +152,16 @@ mod tests {
         assert_eq!(got.master_clock_kbd_sync, 2);
         assert_eq!(got.performance, p.global.performance);
         assert_eq!(got.layer_focus, p.global.layer_focus);
+        assert_eq!(got.preset_refs, p.global.preset_refs);
+    }
+
+    #[test]
+    fn json_without_preset_refs_keeps_the_stored_ones() {
+        let template = edited().import_cbin_file(None).unwrap();
+        let mut p = back(&template);
+        p.global.preset_refs = None;
+        let out = p.import_cbin_file(Some(&template)).unwrap();
+        assert_eq!(out.to_bytes(), template.to_bytes());
     }
 
     #[test]

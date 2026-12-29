@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T17:00:00Z
-updated_at: 2026-12-27T17:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-mnga
 ---
 
@@ -41,3 +41,7 @@ Remaining rows:
 | `M10-16` | Arpeggiator Poly and Gate selectors: PR #1895 |
 | `M10-17` | Mod envelope Release: PR #1887 |
 | `M10-26` | No widget assigns a morph depth: Program chapter |
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. M09 and M10 rows partial; M10-15/16/17 look stale.
