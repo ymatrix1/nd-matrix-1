@@ -8,19 +8,21 @@
 //! two lattice tables, the output gains, the DC blocker, 40 bit float) on a DM image of the
 //! installed model 2. Its input ring is the divider of [`super::farfisa_wheels`] run at the DSP
 //! frame rate (two frames per call: frame 0 at `DM 0xC2B52`, frame 1 at `0xC2BB4`); the key-down
-//! writes what the ARM writes for one key: the weight `1/48` at its sums and the shared bias words. The
+//! writes what the ARM writes: each held key's weight, which falls as more keys are held, and the
+//! shared bias words ([`super::farfisa_key_law`]). The
 //! tab switches of the program write the ARM's 21 registration words ([`super::farfisa_tabs`]).
 //! Two output samples per call are resampled to the host rate (cubic Hermite, as the Bass stage).
 //!
-//! Tags: the routine and the one-key weights VERIFIED (bit exact against `sharc-chain` with the oracle's
+//! Tags: the routine and the key weights VERIFIED (bit exact against `sharc-chain` with the oracle's
 //! own ring, both lattice tables); the ring from `FarfisaWheels` is within its own golden bound
-//! (2e-4, `farfisa_wheels.rs`), not bit exact; the lattice flag 0 (default), the bias words held
-//! while any key is down, the hard key-up and the 0.46 s ring-down are ASSUMED. The vibrato is the generator's LFO only with `--farfisa-vibrato on`
+//! (2e-4, `farfisa_wheels.rs`), not bit exact; the lattice flag 0 (default), the held count
+//! per layer, the hard key-up and the 0.46 s ring-down are ASSUMED. The vibrato is the generator's LFO only with `--farfisa-vibrato on`
 //! ([`super::farfisa_lfo`]); an idle divider and its LFO are frozen.
 //! Check: `chord_lines_follow_the_oracle_goldens`.
 
 use super::b3_bass_stage::cubic;
 use super::farfisa_fw::{from_env, FarfisaFw, FarfisaImage, RING_LEN};
+use super::farfisa_key_law::key_weight;
 use super::farfisa_lfo::FarfisaLfo;
 use super::farfisa_tabs::{tab_mask, FarfisaTabTables};
 use super::farfisa_wheels::{FarfisaWheels, DSP_FRAME_RATE, OSCILLATORS, ROWS};
@@ -59,6 +61,8 @@ pub(super) struct FarfisaKeys {
     tuned: f32,
     /// Transposed key registered by `note_on` of each note (`-1` = none).
     keys: [i16; 128],
+    /// Crossfade gain of each held note.
+    gains: [f32; 128],
     held: u32,
     /// Calls left to run after the last key-up (`u32::MAX` while a key is held).
     cooldown: u32,
@@ -83,6 +87,7 @@ impl FarfisaKeys {
             lfo: FarfisaLfo::default(),
             tuned: 0.0,
             keys: [-1; 128],
+            gains: [0.0; 128],
             held: 0,
             cooldown: 0,
             rows: [[0.0; OSCILLATORS]; ROWS],
@@ -108,15 +113,26 @@ impl FarfisaKeys {
         self.mask = Some(mask);
     }
 
-    /// Key-down of `note` at the transposed `key` with the velocity gain `gain` (`0..=1`).
+    /// Writes the words of every held key for the number of keys down (`organ/farfisa_key_law.rs`).
+    fn write_held(&mut self) {
+        let weight = key_weight(self.held);
+        for (note, &key) in self.keys.iter().enumerate() {
+            if key >= 0 {
+                self.fw.set_key(key as u32, weight * self.gains[note]);
+            }
+        }
+        self.fw.set_bias(self.held);
+    }
+
+    /// Key-down of `note` at the transposed `key` with the crossfade gain `gain` (`0..=1`).
     pub(super) fn note_on(&mut self, note: usize, key: i32, gain: f32) {
         if !(MIN_KEY..=MAX_KEY).contains(&key) || self.keys[note] >= 0 {
             return;
         }
         self.keys[note] = key as i16;
-        self.fw.set_key(key as u32, gain);
+        self.gains[note] = gain;
         self.held += 1;
-        self.fw.set_bias(true);
+        self.write_held();
         self.cooldown = u32::MAX;
     }
 
@@ -129,8 +145,8 @@ impl FarfisaKeys {
         self.keys[note] = -1;
         self.fw.set_key(key as u32, 0.0);
         self.held -= 1;
+        self.write_held();
         if self.held == 0 {
-            self.fw.set_bias(false);
             self.cooldown = RING_DOWN_CALLS;
         }
     }

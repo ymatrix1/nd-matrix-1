@@ -46,6 +46,7 @@ mod cut;
 mod drawbar;
 mod drawbar_sum;
 mod farfisa_fw;
+mod farfisa_key_law;
 mod farfisa_keys;
 #[cfg(test)]
 mod farfisa_keys_tests;
