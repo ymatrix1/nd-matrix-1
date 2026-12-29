@@ -329,6 +329,10 @@ def decode_organ_payload(payload: bytes) -> dict:
     rot_speed = {0: "Stop", 1: "Slow", 2: "Stop", 3: "Fast"}[leslie_bits]
     r.set_bit_pos(92)
     rot_drive = round((r.read_bits(7) / 127.0) * 10.0, 2)
+    # the speed the firmware recalls: stop mode and fast (docs/research/leslie-program-fields.md)
+    r.set_bit_pos(122)
+    rot_stop_mode = r.read_bool()
+    rot_fast = r.read_bool()
     r.set_bit_pos(130)
     vib_idx = min(r.read_bits(3), 5)
     # organ bits 133 / 135: the Vox and Farfisa types (docs/research/organ-vibrato-types.md)
@@ -351,7 +355,13 @@ def decode_organ_payload(payload: bytes) -> dict:
             "vox_type": VOX_VIBRATO_TYPES[vox_type],
             "farfisa_type": farfisa_type,
         },
-        "rotary": {"enabled": rot_enabled, "speed": rot_speed, "drive": rot_drive},
+        "rotary": {
+            "enabled": rot_enabled,
+            "speed": rot_speed,
+            "drive": rot_drive,
+            "stop_mode": rot_stop_mode,
+            "fast": rot_fast,
+        },
         "layer_a": la,
         "layer_b": lb,
         "fx": decode_fx_payload(payload[80:135]),

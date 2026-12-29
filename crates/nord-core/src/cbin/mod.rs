@@ -16,6 +16,7 @@ pub mod kb_zone;
 pub mod layer_focus;
 pub mod manifest;
 pub mod organ_preset;
+mod organ_rotary;
 mod organ_vibrato_types;
 pub mod piano_preset;
 #[cfg(test)]

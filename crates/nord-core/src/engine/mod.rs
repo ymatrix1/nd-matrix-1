@@ -83,6 +83,7 @@ mod program_globals;
 mod program_ops;
 mod program_perf;
 mod pstick;
+mod rotary_program;
 mod routing;
 mod section_edit;
 mod settings;
@@ -194,6 +195,7 @@ pub struct Stage4Engine {
     /// [`Self::apply_organ_sharing`].
     pub organ_shared_vibrato: bool,
     vox_vibrato: vox_vibrato::VoxVibrato,
+    rotary_program: rotary_program::RotaryProgram,
     pub piano_a: Box<PianoLayer>,
     pub piano_b: Box<PianoLayer>,
     pub synth_a: Box<SynthLayer>,
@@ -431,6 +433,7 @@ impl Stage4Engine {
             organ_b: heap(|| engine_organ(fs)),
             organ_shared_vibrato: false,
             vox_vibrato: Default::default(),
+            rotary_program: Default::default(),
             piano_a: heap(|| engine_piano(fs)),
             piano_b: heap(|| {
                 let mut piano = engine_piano(fs);

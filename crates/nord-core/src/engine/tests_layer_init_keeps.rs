@@ -135,6 +135,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         b3_scanner: Some(true),
         b3_scanner_only: Some(true),
         farfisa_vibrato: Some(true),
+        leslie_program_fields: Some(true),
         pipe_vibrato: Some(true),
         master_stage: true,
         master_compressor: true,
