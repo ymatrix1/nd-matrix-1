@@ -61,8 +61,12 @@ pub fn bg_sidebar() -> Color32 {
 pub fn bg_window() -> Color32 {
     mode(0xffffff, |c| c.window)
 }
+/// The top bar in the light mode. ASSUMED: a step darker than the ribbon below it, so the bar
+/// reads as its own band; confirmed by the owner looking at it.
+pub(crate) const LIGHT_TOP_BAR: u32 = 0xdde5f0;
+/// The top bar has its own tone in every style (owner request), each style's `top_bar`.
 pub fn bg_top_bar() -> Color32 {
-    mode(0xf8fafc, |c| c.top_bar)
+    mode(LIGHT_TOP_BAR, |c| c.top_bar)
 }
 pub fn bg_ribbon() -> Color32 {
     mode(0xf1f5f9, |c| c.ribbon)

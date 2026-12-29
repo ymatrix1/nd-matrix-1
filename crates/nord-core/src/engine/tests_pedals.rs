@@ -65,6 +65,9 @@ fn swell_function_volume_and_wheel_morph_and_ctrl_swell() {
     assert_eq!(e.morph_controllers.control_pedal, 0.0);
     e.pedals.control_gain = 2.0;
     cc_global(&mut e, cc::CONTROL_PEDAL, 40);
+    assert!((e.morph_controllers.control_pedal - 40.0 / 127.0 * 65.0 / 64.0).abs() < 1e-6);
+    e.pedals.legacy_gain = true;
+    cc_global(&mut e, cc::CONTROL_PEDAL, 40);
     assert!((e.morph_controllers.control_pedal - 80.0 / 127.0).abs() < 1e-6);
 }
 

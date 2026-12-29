@@ -1,4 +1,5 @@
 import plistlib
+import sys
 from pathlib import Path
 
 import pytest
@@ -284,6 +285,7 @@ def test_appimage_install_plugins_removes_legacy_and_installs_new_names(tmp_path
     assert script.index('cp -f "$CLAP_SRC"') < script.index("nord-plugin.clap")
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="runs the Linux AppRun script with sh")
 def test_apprun_install_plugins_replaces_legacy_files_on_disk(tmp_path):
     """Run the real `--install-plugins` branch with a fake HOME holding legacy bundles."""
     import subprocess
@@ -326,9 +328,10 @@ def test_macos_pkg_component_preinstall_scripts_remove_legacy_bundles(tmp_path):
     assert 'rm -rf "/Library/Audio/Plug-Ins/VST3/nord-plugin.vst3"' in vst3
     assert 'rm -rf "/Library/Audio/Plug-Ins/CLAP/nd-matrix-1.clap"' in clap
     assert 'rm -rf "/Library/Audio/Plug-Ins/CLAP/nord-plugin.clap"' in clap
-    assert (paths["scripts_app"] / "preinstall").stat().st_mode & 0o111
-    assert (paths["scripts_vst3"] / "preinstall").stat().st_mode & 0o111
-    assert (paths["scripts_clap"] / "preinstall").stat().st_mode & 0o111
+    if sys.platform != "win32":  # NTFS keeps no executable bit
+        assert (paths["scripts_app"] / "preinstall").stat().st_mode & 0o111
+        assert (paths["scripts_vst3"] / "preinstall").stat().st_mode & 0o111
+        assert (paths["scripts_clap"] / "preinstall").stat().st_mode & 0o111
     xml = paths["dist_xml"].read_text(encoding="utf-8")
     assert "nd-matrix-1.vst3" in xml and "nd-matrix-1.clap" in xml
     assert "nord-plugin" not in xml

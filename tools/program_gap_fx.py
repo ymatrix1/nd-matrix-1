@@ -29,10 +29,6 @@ def _delay(f: dict) -> bool:
     return f["delay_enabled"]
 
 
-def _fb(f: dict, *types: int) -> bool:
-    return f["delay_enabled"] and f["delay_fb_fx_type"] in types
-
-
 def _rule(key: str, status: str, label: str, ref: str, test, optin: str = "") -> Rule:
     return Rule(key, status, label, ref, lambda c: test(c["f"]), optin)
 
@@ -75,11 +71,6 @@ FX_RULES = (
     _rule(
         "fx.delay.analog", A, "Delay Analog: engine tanh and slew", "docs/decisions/D1177",
         lambda f: _delay(f) and f["delay_mode"] & 2 != 0, "delay_analog_fw",
-    ),
-    _rule(
-        "fx.delay.fb_flam", A, "Delay feedback FLAM: engine effect",
-        "fx/delay.rs",
-        lambda f: _fb(f, 8, 9), "delay_fb_flam",
     ),
     # Reverb
     Rule(

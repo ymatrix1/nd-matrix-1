@@ -13,9 +13,12 @@ def fake_bin(path, body):
     return path
 
 
-def test_entries_are_read_from_the_backup_listing(tmp_path):
-    ns4 = fake_bin(tmp_path / "ns4", "echo 'P/B b.ns4p (10 B, method=0)'; echo 'P/A.ns4p (1 B)'")
-    assert sf.entries_of(ns4, tmp_path) == ["P/A.ns4p", "P/B b.ns4p"]
+def test_entries_are_read_from_the_backup_listing(tmp_path, monkeypatch):
+    listing = "P/B b.ns4p (10 B, method=0)\nP/A.ns4p (1 B)\n"
+    monkeypatch.setattr(
+        sf.subprocess, "run", lambda cmd, **_: subprocess.CompletedProcess(cmd, 0, listing)
+    )
+    assert sf.entries_of(tmp_path / "ns4", tmp_path) == ["P/A.ns4p", "P/B b.ns4p"]
 
 
 def test_the_core_renders_again_only_when_something_changed(tmp_path, monkeypatch):
@@ -52,7 +55,7 @@ def test_a_core_render_killed_for_memory_runs_again_alone(tmp_path, monkeypatch)
         n = int(cmd[cmd.index("--jobs") + 1])
         jobs.append(n)
         (tmp_path / "work" / "index.jsonl").write_text("")
-        return subprocess.CompletedProcess(cmd, -signal.SIGKILL if n > 1 else 0)
+        return subprocess.CompletedProcess(cmd, -sf.SIGKILL if n > 1 else 0)
 
     monkeypatch.setattr(sf.subprocess, "run", run)
     assert sf.render_core(exe, exe, tmp_path / "work", ["a"], 3, [])
@@ -106,3 +109,15 @@ def test_a_failed_core_render_keeps_a_row(tmp_path, monkeypatch):
     )
     assert info["programs"] == 1
     assert (rows[0]["slug"], rows[0]["status"]) == ("B", "native_failed")
+
+
+def test_a_core_render_works_where_signal_has_no_sigkill(tmp_path, monkeypatch):
+    monkeypatch.delattr(signal, "SIGKILL", raising=False)
+
+    def run(cmd, **_):
+        (tmp_path / "work" / "index.jsonl").write_text("")
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(sf.subprocess, "run", run)
+    exe = fake_bin(tmp_path / "native", "true")
+    assert sf.render_core(exe, exe, tmp_path / "work", ["a"], 1, [])

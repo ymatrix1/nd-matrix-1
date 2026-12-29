@@ -1,7 +1,7 @@
 ---
 # ns4-pgan
 title: 'Pedal GAIN: firmware multiplies the sample by (64 + g) / 64, the engine by 1 to 10'
-status: todo
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-27T00:00:00Z
@@ -15,8 +15,12 @@ updated_at: 2026-12-27T00:00:00Z
 GAIN behaves like the instrument.
 
 ## Acceptance Criteria
-- [ ] Decide whether the firmware law replaces the engine law for non-default gains or is opt-in
-- [ ] Port with tests and spec
+- [x] Decide whether the firmware law replaces the engine law for non-default gains or is opt-in
+- [x] Port with tests and spec
 
 ## Out of Scope
 Pedal types.
+
+## Summary of Changes
+
+The firmware factor `(64 + g) / 64` replaces the 1 to 10 times law on both pedals, default on; `--legacy-pedal-gain` restores the former one. Gain 1 is unchanged. The reference sample and the SP-2 sample direction stay ASSUMED.

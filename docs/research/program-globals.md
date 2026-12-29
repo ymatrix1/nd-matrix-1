@@ -45,6 +45,27 @@ The 45 flagged programs, default options with and without the switch, four notes
 
 This does not port one firmware effect: under Reverb GLOBAL the layer sender uses scale cells 2.5 (piano) and 3.25 (synth) in place of 1.0 ([piano-receiver-scale](piano-receiver-scale.md) s6.2, VERIFIED on the sender). The scaled word goes to the row that replaces the level slot, so the net level does not change and no gain is added ([reverb-global-cell](reverb-global-cell.md) s7).
 
+## 6. Re-measured 2026-12-28: Reverb GLOBAL is audible in the native engine
+
+Section 5 no longer holds. On `main` at `7398e4a6`, each of the 45 flagged programs was rendered with `ns4 render-patch` with and without `--program-fx-global` (notes 48, 60, 64, 67, 144000 frames, sounds from the backup). The difference signal is relative to the render without the switch.
+
+```bash
+ns4 render-patch "<entry>" --backup "<backup>.ns4b" --notes 48,60,64,67 --frames 144000 [--program-fx-global] --wav out.wav
+```
+
+| Flags of the program | Programs | Largest difference |
+|---|---:|---|
+| Compressor only | 3 | none (bit identical) |
+| Delay only | 2 | none (bit identical) |
+| Reverb only | 34 | -0.8 dB |
+| Compressor, Reverb | 3 | +1.8 dB (level +3.66 dB, "Wormhole Organ") |
+| Delay, Reverb | 2 | -9.0 dB |
+| All three | 1 | -27.0 dB |
+
+Over all 45: 10 are at -78 dB or less, 1 between -78 and -40, 8 between -40 and -20, 26 above -20. Three move the level by more than 0.5 dB. "B3 Old Forest", the program the LLE compared at -76 dB or less ([reverb-global-cell](reverb-global-cell.md) s7), differs by -23.7 dB here. The cause was not traced.
+
+So the switch stays off by default ([D1983](../decisions/D1983-program-global-flags-stay-opt-in.md)).
+
 ## Implications
 
 - The decode is in `cbin/program_flags.rs`; the engine switch is opt-in and tagged ASSUMED in the parity variants.
