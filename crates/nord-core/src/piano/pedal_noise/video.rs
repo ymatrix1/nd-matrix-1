@@ -10,7 +10,7 @@
 //!
 //! Each sound has a mid and a side part, so left and right differ as recorded. The pedal's own
 //! mechanics are not modelled. A sound is decaying partials with their phases plus noise bands
-//! with a level over time (`voice`), a few hundred numbers, not audio. Fixed size: no allocation, lock or I/O.
+//! with a level over time (`voice`), about 1200 numbers a sound, not audio. Fixed size: no allocation, lock or I/O.
 
 #[path = "video_table.rs"]
 mod table;

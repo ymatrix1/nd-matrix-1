@@ -45,7 +45,7 @@ The first 100 ms still read about 1 dB high with sync. Not traced (the amplitude
 
 ## Implications
 
-- `--synth-unison-sync` is a candidate for the default flip pass, together with `--synth-unison-weights` (the level, G03).
+- `--synth-unison-sync` acts only without the OS update file: with it (the default stage Unison, D1666) the channel's lane phases replace its start phases, and a census of 135 Unison programs shows no change ([synth-unison-census](synth-unison-census.md)).
 
 ## Follow-ups
 

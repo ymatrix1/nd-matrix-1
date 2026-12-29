@@ -1,0 +1,3073 @@
+program,build,mode,rms,peak,clamped_frames
+Bank A/12dB Sweep,default,default,0.144846,0.7773,0
+Bank A/12dB Sweep,default,firmware,0.144846,0.7773,0
+Bank A/4 Osc Funk Bass,default,default,0.0734277,0.2632,0
+Bank A/4 Osc Funk Bass,default,firmware,0.0734277,0.2632,0
+Bank A/70s Phase Mk I,default,default,0.0826242,0.3436,0
+Bank A/70s Phase Mk I,default,firmware,0.0826242,0.3436,0
+Bank A/80s Sci-Fi,default,default,0.0866181,0.4443,0
+Bank A/80s Sci-Fi,default,firmware,0.0866181,0.4443,0
+Bank A/Acoustic Guitar,default,default,0.0521717,0.3766,0
+Bank A/Acoustic Guitar,default,firmware,0.0521717,0.3766,0
+Bank A/Aeon Pad Whl,default,default,0.122452,0.5994,0
+Bank A/Aeon Pad Whl,default,firmware,0.122452,0.5994,0
+Bank A/Astoria Grand,default,default,0.0448345,0.4133,0
+Bank A/Astoria Grand,default,firmware,0.0448345,0.4133,0
+Bank A/B3 Chords n Solo,default,default,0.0730936,0.4567,0
+Bank A/B3 Chords n Solo,default,firmware,0.124143,0.6051,0
+Bank A/B3 Jazz Split,default,default,0.064818,0.4815,0
+Bank A/B3 Jazz Split,default,firmware,0.192509,0.9358,0
+Bank A/B3 Old Forest,default,default,0.079076,0.3384,0
+Bank A/B3 Old Forest,default,firmware,0.189935,0.9702,0
+Bank A/B3 Praise Split,default,default,0.0543868,0.4830,0
+Bank A/B3 Praise Split,default,firmware,0.142841,0.7441,0
+Bank A/B3 Shade,default,default,0.127824,0.9518,0
+Bank A/B3 Shade,default,firmware,0.336481,1.0000,5026
+Bank A/Believer,default,default,0.0571959,0.3099,0
+Bank A/Believer,default,firmware,0.0571959,0.3099,0
+Bank A/Boxxx,default,default,0.0647889,0.3651,0
+Bank A/Boxxx,default,firmware,0.0647889,0.3651,0
+Bank A/Bright Vibe Mk I,default,default,0.0721639,0.4457,0
+Bank A/Bright Vibe Mk I,default,firmware,0.0721639,0.4457,0
+Bank A/Bubbles Mk I,default,default,0.0846348,0.5843,0
+Bank A/Bubbles Mk I,default,firmware,0.0846348,0.5843,0
+Bank A/Classic Wah Clav,default,default,0.0469101,0.3095,0
+Bank A/Classic Wah Clav,default,firmware,0.0469101,0.3095,0
+Bank A/Classic Wurly,default,default,0.0645058,0.5439,0
+Bank A/Classic Wurly,default,firmware,0.0645058,0.5439,0
+Bank A/Crunch Synth,default,default,0.0737313,0.2750,0
+Bank A/Crunch Synth,default,firmware,0.0737313,0.2750,0
+Bank A/Digi Keys Pad,default,default,0.102146,0.5208,0
+Bank A/Digi Keys Pad,default,firmware,0.102146,0.5208,0
+Bank A/Dual Gates,default,default,0.0520106,0.4145,0
+Bank A/Dual Gates,default,firmware,0.0520106,0.4145,0
+Bank A/Felt Upright,default,default,0.0627629,0.4757,0
+Bank A/Felt Upright,default,firmware,0.0627629,0.4757,0
+Bank A/Filter Bank Ld,default,default,0.05456,0.1757,0
+Bank A/Filter Bank Ld,default,firmware,0.05456,0.1757,0
+Bank A/Glowing Amber,default,default,0.0445523,0.3554,0
+Bank A/Glowing Amber,default,firmware,0.0445523,0.3554,0
+Bank A/Grand Pad,default,default,0.0547397,0.4809,0
+Bank A/Grand Pad,default,firmware,0.0547397,0.4809,0
+Bank A/Horizon Whl,default,default,0.0444792,0.2078,0
+Bank A/Horizon Whl,default,firmware,0.0444792,0.2078,0
+Bank A/Hybrid Str Whl,default,default,0.0630976,0.2994,0
+Bank A/Hybrid Str Whl,default,firmware,0.0630976,0.2994,0
+Bank A/In Stereo Mk I ,default,default,0.0592342,0.3619,0
+Bank A/In Stereo Mk I ,default,firmware,0.0592342,0.3619,0
+Bank A/Intense Score,default,default,0.0645634,0.5648,0
+Bank A/Intense Score,default,firmware,0.0645634,0.5648,0
+Bank A/J3 Open Sky,default,default,0.0563067,0.2973,0
+Bank A/J3 Open Sky,default,firmware,0.0563067,0.2973,0
+Bank A/Jazz Guitar II,default,default,0.0780773,0.5153,0
+Bank A/Jazz Guitar II,default,firmware,0.0780773,0.5153,0
+Bank A/Leaky Stabs II,default,default,0.0565151,0.2502,0
+Bank A/Leaky Stabs II,default,firmware,0.0565151,0.2502,0
+Bank A/M Lead Pad Split,default,default,0.0520428,0.2491,0
+Bank A/M Lead Pad Split,default,firmware,0.0520428,0.2491,0
+Bank A/Mega Line Whl,default,default,0.0748885,0.3620,0
+Bank A/Mega Line Whl,default,firmware,0.0748885,0.3620,0
+Bank A/Midnight Upright,default,default,0.0534201,0.3602,0
+Bank A/Midnight Upright,default,firmware,0.0534201,0.3602,0
+Bank A/Mm-Oh Choir Whl,default,default,0.0588913,0.2968,0
+Bank A/Mm-Oh Choir Whl,default,firmware,0.0588913,0.2968,0
+Bank A/Momentum Whl,default,default,0.0422847,0.3185,0
+Bank A/Momentum Whl,default,firmware,0.0422847,0.3185,0
+Bank A/NS4 Palette,default,default,0.0514883,0.3686,0
+Bank A/NS4 Palette,default,firmware,0.0532723,0.3742,0
+Bank A/Oo Pad Whl,default,default,0.0609196,0.2670,0
+Bank A/Oo Pad Whl,default,firmware,0.0609196,0.2670,0
+Bank A/Pearl Upright,default,default,0.0421271,0.3304,0
+Bank A/Pearl Upright,default,firmware,0.0421271,0.3304,0
+Bank A/Phat 3 Osc MiniM,default,default,0.033793,0.1374,0
+Bank A/Phat 3 Osc MiniM,default,firmware,0.033793,0.1374,0
+Bank A/Pinky Lead,default,default,0.0663119,0.3586,0
+Bank A/Pinky Lead,default,firmware,0.0663119,0.3586,0
+Bank A/Shimmer Upright,default,default,0.0654664,0.4350,0
+Bank A/Shimmer Upright,default,firmware,0.0654664,0.4350,0
+Bank A/Shoreline Whl,default,default,0.0347942,0.1454,0
+Bank A/Shoreline Whl,default,firmware,0.0347942,0.1454,0
+Bank A/Sidechain Whl II,default,default,0.0504511,0.2949,0
+Bank A/Sidechain Whl II,default,firmware,0.0504511,0.2949,0
+Bank A/Silk Pad,default,default,0.0572798,0.2468,0
+Bank A/Silk Pad,default,firmware,0.0572798,0.2468,0
+Bank A/Silver Rush,default,default,0.0377513,0.2614,0
+Bank A/Silver Rush,default,firmware,0.0377513,0.2614,0
+Bank A/Silverface Mk I ,default,default,0.0436325,0.3242,0
+Bank A/Silverface Mk I ,default,firmware,0.0436325,0.3242,0
+Bank A/Sine-Saw Plk Whl,default,default,0.0992017,0.4571,0
+Bank A/Sine-Saw Plk Whl,default,firmware,0.0992017,0.4571,0
+Bank A/Smooth Lead,default,default,0.0512776,0.1670,0
+Bank A/Smooth Lead,default,firmware,0.0512776,0.1670,0
+Bank A/Soft Padding Whl,default,default,0.0660641,0.3079,0
+Bank A/Soft Padding Whl,default,firmware,0.0660641,0.3079,0
+Bank A/Space Drama II,default,default,0.0273647,0.1273,0
+Bank A/Space Drama II,default,firmware,0.0273647,0.1273,0
+Bank A/Spin EP Whl,default,default,0.0562062,0.3118,0
+Bank A/Spin EP Whl,default,firmware,0.0562062,0.3118,0
+Bank A/Stereo Wah Clav,default,default,0.0405541,0.2394,0
+Bank A/Stereo Wah Clav,default,firmware,0.0405541,0.2394,0
+Bank A/String Quintet,default,default,0.0769713,0.3999,0
+Bank A/String Quintet,default,firmware,0.0769713,0.3999,0
+Bank A/Supreme Mdrn Whl,default,default,0.0789095,0.3356,0
+Bank A/Supreme Mdrn Whl,default,firmware,0.0789095,0.3356,0
+Bank A/Texas Nights J3,default,default,0.0518716,0.4706,0
+Bank A/Texas Nights J3,default,firmware,0.0518716,0.4706,0
+Bank A/The Gospel II,default,default,0.0717197,0.3632,0
+Bank A/The Gospel II,default,firmware,0.166695,0.7605,0
+Bank A/The Long Dark Whl,default,default,0.0798412,0.5869,0
+Bank A/The Long Dark Whl,default,firmware,0.0798412,0.5869,0
+Bank A/Tines Layer,default,default,0.0702752,0.6843,0
+Bank A/Tines Layer,default,firmware,0.0702752,0.6843,0
+Bank A/Tiny Transistor,default,default,0.135447,0.3979,0
+Bank A/Tiny Transistor,default,firmware,0.135447,0.3979,0
+Bank A/Velvet Grand,default,default,0.0391222,0.3397,0
+Bank A/Velvet Grand,default,firmware,0.0391222,0.3397,0
+Bank A/Vintage Vox J3,default,default,0.0269242,0.1353,0
+Bank A/Vintage Vox J3,default,firmware,0.186295,0.7952,0
+Bank A/White Grand,default,default,0.0371589,0.3578,0
+Bank A/White Grand,default,firmware,0.0371589,0.3578,0
+Bank B/12 Strings Pad,default,default,0.0342596,0.2776,0
+Bank B/12 Strings Pad,default,firmware,0.0342596,0.2776,0
+Bank B/B3 Bassline,default,default,0.0912902,0.7082,0
+Bank B/B3 Bassline,default,firmware,0.186232,0.9279,0
+Bank B/B3 Dual Samba,default,default,0.0594887,0.4856,0
+Bank B/B3 Dual Samba,default,firmware,0.14018,0.7077,0
+Bank B/Ballad Layer Whl,default,default,0.0594256,0.2957,0
+Bank B/Ballad Layer Whl,default,firmware,0.0594256,0.2957,0
+Bank B/Bass Chorus Whl,default,default,0.136694,0.5617,0
+Bank B/Bass Chorus Whl,default,firmware,0.136694,0.5617,0
+Bank B/Blues Amp Mk I ,default,default,0.059687,0.4247,0
+Bank B/Blues Amp Mk I ,default,firmware,0.059687,0.4247,0
+Bank B/Burning Lead,default,default,0.032648,0.0805,0
+Bank B/Burning Lead,default,firmware,0.032648,0.0805,0
+Bank B/Cathedral Pipes,default,default,0.0480459,0.2122,0
+Bank B/Cathedral Pipes,default,firmware,0.0480459,0.2122,0
+Bank B/Choral Pad,default,default,0.0357609,0.1846,0
+Bank B/Choral Pad,default,firmware,0.0357609,0.1846,0
+Bank B/Chorus Caster,default,default,0.0426003,0.3250,0
+Bank B/Chorus Caster,default,firmware,0.0426003,0.3250,0
+Bank B/Chrome Layer,default,default,0.0588506,0.2613,0
+Bank B/Chrome Layer,default,firmware,0.0588506,0.2613,0
+Bank B/Cinematic Grand,default,default,0.0468272,0.3496,0
+Bank B/Cinematic Grand,default,firmware,0.0468272,0.3496,0
+Bank B/Clav LFO Wah Whl,default,default,0.0459464,0.3078,0
+Bank B/Clav LFO Wah Whl,default,firmware,0.0459464,0.3078,0
+Bank B/Continuo,default,default,0.0812518,0.3483,0
+Bank B/Continuo,default,firmware,0.0812518,0.3483,0
+Bank B/Coral Whl,default,default,0.0705335,0.3890,0
+Bank B/Coral Whl,default,firmware,0.0705335,0.3890,0
+Bank B/Dark Matter Mk I,default,default,0.0732179,0.2886,0
+Bank B/Dark Matter Mk I,default,firmware,0.0732179,0.2886,0
+Bank B/Detuned Fanfare,default,default,0.0647583,0.2593,0
+Bank B/Detuned Fanfare,default,firmware,0.0647583,0.2593,0
+Bank B/Dyn FM Keys,default,default,0.0470351,0.3169,0
+Bank B/Dyn FM Keys,default,firmware,0.0470351,0.3169,0
+Bank B/FM Cloud Whl,default,default,0.0139685,0.0727,0
+Bank B/FM Cloud Whl,default,firmware,0.0139685,0.0727,0
+Bank B/Fan Club Piano,default,default,0.0600515,0.3696,0
+Bank B/Fan Club Piano,default,firmware,0.0600515,0.3696,0
+Bank B/Favorite Video,default,default,0.0569816,0.2506,0
+Bank B/Favorite Video,default,firmware,0.0569816,0.2506,0
+Bank B/Felt Soft Str,default,default,0.0665876,0.4102,0
+Bank B/Felt Soft Str,default,firmware,0.0665876,0.4102,0
+Bank B/French Harpsi,default,default,0.0083853,0.0706,0
+Bank B/French Harpsi,default,firmware,0.0083853,0.0706,0
+Bank B/Frozen Time Whl,default,default,0.0282389,0.2090,0
+Bank B/Frozen Time Whl,default,firmware,0.0282389,0.2090,0
+Bank B/Funk Hit Split,default,default,0.125636,0.5134,0
+Bank B/Funk Hit Split,default,firmware,0.125636,0.5134,0
+Bank B/Gradient Whl,default,default,0.101389,0.5743,0
+Bank B/Gradient Whl,default,firmware,0.101389,0.5743,0
+Bank B/Grand EP Whl,default,default,0.0611701,0.4378,0
+Bank B/Grand EP Whl,default,firmware,0.0611701,0.4378,0
+Bank B/Grand Vibra Bs,default,default,0.0430898,0.4274,0
+Bank B/Grand Vibra Bs,default,firmware,0.0430898,0.4274,0
+Bank B/Guitar Concerto,default,default,0.0382653,0.3329,0
+Bank B/Guitar Concerto,default,firmware,0.0382653,0.3329,0
+Bank B/Heart Strings II,default,default,0.0502589,0.2266,0
+Bank B/Heart Strings II,default,firmware,0.0502589,0.2266,0
+Bank B/Hi-Fi Grand,default,default,0.0414916,0.3085,0
+Bank B/Hi-Fi Grand,default,firmware,0.0414916,0.3085,0
+Bank B/HiFi Grand Str,default,default,0.0511606,0.3243,0
+Bank B/HiFi Grand Str,default,firmware,0.0511606,0.3243,0
+Bank B/Hot Brass,default,default,0.0595053,0.3258,0
+Bank B/Hot Brass,default,firmware,0.0595053,0.3258,0
+Bank B/Hybrid Strings 2,default,default,0.0626367,0.3089,0
+Bank B/Hybrid Strings 2,default,firmware,0.0626367,0.3089,0
+Bank B/J3 80 Underscore,default,default,0.0542753,0.2659,0
+Bank B/J3 80 Underscore,default,firmware,0.0542753,0.2659,0
+Bank B/Koln Grand,default,default,0.0450741,0.3873,0
+Bank B/Koln Grand,default,firmware,0.0450741,0.3873,0
+Bank B/Live CP Grand,default,default,0.0376178,0.2654,0
+Bank B/Live CP Grand,default,firmware,0.0376178,0.2654,0
+Bank B/Logical Wurly,default,default,0.0526971,0.2965,0
+Bank B/Logical Wurly,default,firmware,0.0526971,0.2965,0
+Bank B/Lush 12db Pad,default,default,0.0409837,0.1779,0
+Bank B/Lush 12db Pad,default,firmware,0.0409837,0.1779,0
+Bank B/Marcus Solo J3,default,default,0.0493834,0.2855,0
+Bank B/Marcus Solo J3,default,firmware,0.0493834,0.2855,0
+Bank B/Marimba,default,default,0.0510114,0.3124,0
+Bank B/Marimba,default,firmware,0.0510114,0.3124,0
+Bank B/Newschool Old J3,default,default,0.047087,0.2305,0
+Bank B/Newschool Old J3,default,firmware,0.047087,0.2305,0
+Bank B/Organ Pipe Mix,default,default,0.08739,0.3377,0
+Bank B/Organ Pipe Mix,default,firmware,0.08739,0.3377,0
+Bank B/PWM Pan Pad,default,default,0.117454,0.5313,0
+Bank B/PWM Pan Pad,default,firmware,0.117454,0.5313,0
+Bank B/Piano Room,default,default,0.0482886,0.3537,0
+Bank B/Piano Room,default,firmware,0.0482886,0.3537,0
+Bank B/Q and A,default,default,0.0711178,0.3822,0
+Bank B/Q and A,default,firmware,0.0711178,0.3822,0
+Bank B/Replica Lead,default,default,0.0171245,0.0670,0
+Bank B/Replica Lead,default,firmware,0.0171245,0.0670,0
+Bank B/Roto EP Ondre J,default,default,0.0713072,0.5609,0
+Bank B/Roto EP Ondre J,default,firmware,0.0713072,0.5609,0
+Bank B/Snappy Syn Brass,default,default,0.0507148,0.1959,0
+Bank B/Snappy Syn Brass,default,firmware,0.0507148,0.1959,0
+Bank B/Soft Mk I,default,default,0.0357428,0.1925,0
+Bank B/Soft Mk I,default,firmware,0.0357428,0.1925,0
+Bank B/Solo n Walk B3,default,default,0.247681,0.9971,3
+Bank B/Solo n Walk B3,default,firmware,0.260968,1.0000,15
+Bank B/Soul Bass Split,default,default,0.085812,0.6227,0
+Bank B/Soul Bass Split,default,firmware,0.085812,0.6227,0
+Bank B/Str Big Band II,default,default,0.0675145,0.3145,0
+Bank B/Str Big Band II,default,firmware,0.0675145,0.3145,0
+Bank B/Strings Trem Whl,default,default,0.0711757,0.3602,0
+Bank B/Strings Trem Whl,default,firmware,0.0711757,0.3602,0
+Bank B/Studio Keys 1,default,default,0.0643926,0.4821,0
+Bank B/Studio Keys 1,default,firmware,0.0643926,0.4821,0
+Bank B/Sync Pulse Whl,default,default,0.196709,0.7943,0
+Bank B/Sync Pulse Whl,default,firmware,0.196709,0.7943,0
+Bank B/Taped Wurly,default,default,0.0750633,0.5937,0
+Bank B/Taped Wurly,default,firmware,0.0750633,0.5937,0
+Bank B/Unity Whl,default,default,0.0747253,0.3652,0
+Bank B/Unity Whl,default,firmware,0.0747253,0.3652,0
+Bank B/Velvet Strings,default,default,0.0625549,0.3543,0
+Bank B/Velvet Strings,default,firmware,0.0625549,0.3543,0
+Bank B/Vintage Str Whl,default,default,0.0621654,0.3346,0
+Bank B/Vintage Str Whl,default,firmware,0.0621654,0.3346,0
+Bank B/Waits Upright,default,default,0.0405156,0.3643,0
+Bank B/Waits Upright,default,firmware,0.0405156,0.3643,0
+Bank B/Warm Syn Brass,default,default,0.121919,0.5607,0
+Bank B/Warm Syn Brass,default,firmware,0.121919,0.5607,0
+Bank B/Wind Section 1,default,default,0.0681105,0.2516,0
+Bank B/Wind Section 1,default,firmware,0.0681105,0.2516,0
+Bank B/Wormhole Organ,default,default,0.0287343,0.1130,0
+Bank B/Wormhole Organ,default,firmware,0.0287343,0.1130,0
+Bank C/Allround Lead,default,default,0.0833943,0.1935,0
+Bank C/Allround Lead,default,firmware,0.0833943,0.1935,0
+Bank C/Andromeda,default,default,0.0664233,0.2988,0
+Bank C/Andromeda,default,firmware,0.0664233,0.2988,0
+Bank C/B3 70s Rock,default,default,0.0848405,0.3671,0
+Bank C/B3 70s Rock,default,firmware,0.0896953,0.4059,0
+Bank C/Bounce Clav,default,default,0.0784865,0.4313,0
+Bank C/Bounce Clav,default,firmware,0.0784865,0.4313,0
+Bank C/C and G,default,default,0.0637355,0.4507,0
+Bank C/C and G,default,firmware,0.0637355,0.4507,0
+Bank C/Chord N Melody,default,default,0.049255,0.2005,0
+Bank C/Chord N Melody,default,firmware,0.049255,0.2005,0
+Bank C/Clean OB Sawz,default,default,0.0542755,0.3156,0
+Bank C/Clean OB Sawz,default,firmware,0.0542755,0.3156,0
+Bank C/Cool Vibe Mk I ,default,default,0.0577853,0.4338,0
+Bank C/Cool Vibe Mk I ,default,firmware,0.0577853,0.4338,0
+Bank C/Crackle n Pd Whl,default,default,0.0336488,0.2855,0
+Bank C/Crackle n Pd Whl,default,firmware,0.0336488,0.2855,0
+Bank C/Daft Lead,default,default,0.0270624,0.1601,0
+Bank C/Daft Lead,default,firmware,0.0270624,0.1601,0
+Bank C/Dance Lead,default,default,0.0190092,0.1082,0
+Bank C/Dance Lead,default,firmware,0.0190092,0.1082,0
+Bank C/Digi Heaven,default,default,0.0799778,0.5735,0
+Bank C/Digi Heaven,default,firmware,0.0799778,0.5735,0
+Bank C/Distorted Whl II,default,default,0.0566422,0.2362,0
+Bank C/Distorted Whl II,default,firmware,0.0566422,0.2362,0
+Bank C/Dyn Octave Pad,default,default,0.0886549,0.4533,0
+Bank C/Dyn Octave Pad,default,firmware,0.0886549,0.4533,0
+Bank C/Dyno Pan Mk I,default,default,0.0641097,0.3692,0
+Bank C/Dyno Pan Mk I,default,firmware,0.0641097,0.3692,0
+Bank C/EP Chop Whl,default,default,0.0558156,0.2521,0
+Bank C/EP Chop Whl,default,firmware,0.0558156,0.2521,0
+Bank C/Farfisa II,default,default,0.270445,1.0000,121
+Bank C/Farfisa II,default,firmware,0.270445,1.0000,121
+Bank C/Flautando Pad,default,default,0.063348,0.2957,0
+Bank C/Flautando Pad,default,firmware,0.063348,0.2957,0
+Bank C/Ghost Melody,default,default,0.0535925,0.2278,0
+Bank C/Ghost Melody,default,firmware,0.0535925,0.2278,0
+Bank C/Gravity Pattern,default,default,0.0206374,0.0911,0
+Bank C/Gravity Pattern,default,firmware,0.0206374,0.0911,0
+Bank C/Gray Pad Whl,default,default,0.0313099,0.1356,0
+Bank C/Gray Pad Whl,default,firmware,0.0313099,0.1356,0
+Bank C/Hangar Choir,default,default,0.0518275,0.2942,0
+Bank C/Hangar Choir,default,firmware,0.0518275,0.2942,0
+Bank C/Horn Room,default,default,0.0355109,0.2031,0
+Bank C/Horn Room,default,firmware,0.0355109,0.2031,0
+Bank C/Ice Pad,default,default,0.168319,0.8801,0
+Bank C/Ice Pad,default,firmware,0.168319,0.8801,0
+Bank C/J3 Warm 80s Brs,default,default,0.0422307,0.2465,0
+Bank C/J3 Warm 80s Brs,default,firmware,0.0422307,0.2465,0
+Bank C/LoFi Piano,default,default,0.114038,0.5647,0
+Bank C/LoFi Piano,default,firmware,0.114038,0.5647,0
+Bank C/LoveBallad Layer,default,default,0.0641681,0.4737,0
+Bank C/LoveBallad Layer,default,firmware,0.0641681,0.4737,0
+Bank C/Lush Pluck Whl,default,default,0.0924502,0.3342,0
+Bank C/Lush Pluck Whl,default,firmware,0.0924502,0.3342,0
+Bank C/Lyle Lead J3,default,default,0.0345489,0.1371,0
+Bank C/Lyle Lead J3,default,firmware,0.0345489,0.1371,0
+Bank C/Melody Pearls,default,default,0.0815084,0.4793,0
+Bank C/Melody Pearls,default,firmware,0.0815084,0.4793,0
+Bank C/Night Gaunts Whl,default,default,0.062106,0.3537,0
+Bank C/Night Gaunts Whl,default,firmware,0.062106,0.3537,0
+Bank C/OB Fanfare,default,default,0.0566532,0.2420,0
+Bank C/OB Fanfare,default,firmware,0.0566532,0.2420,0
+Bank C/Orchestra Pd Whl,default,default,0.0351517,0.1621,0
+Bank C/Orchestra Pd Whl,default,firmware,0.0351517,0.1621,0
+Bank C/PWM Strings,default,default,0.119406,0.5292,0
+Bank C/PWM Strings,default,firmware,0.119406,0.5292,0
+Bank C/Paisley Synth,default,default,0.0764314,0.3558,0
+Bank C/Paisley Synth,default,firmware,0.0764314,0.3558,0
+Bank C/Phased Out Wurly,default,default,0.0454308,0.4110,0
+Bank C/Phased Out Wurly,default,firmware,0.0454308,0.4110,0
+Bank C/Piano Soft Orch,default,default,0.131534,0.9173,0
+Bank C/Piano Soft Orch,default,firmware,0.131534,0.9173,0
+Bank C/Piano Str Pad,default,default,0.0435215,0.3383,0
+Bank C/Piano Str Pad,default,firmware,0.0435215,0.3383,0
+Bank C/Pizz Quintet Spl,default,default,0.0246484,0.2239,0
+Bank C/Pizz Quintet Spl,default,firmware,0.0246484,0.2239,0
+Bank C/Pop Brass 3,default,default,0.0451335,0.2548,0
+Bank C/Pop Brass 3,default,firmware,0.0451335,0.2548,0
+Bank C/Powerful Upright,default,default,0.0426838,0.3712,0
+Bank C/Powerful Upright,default,firmware,0.0426838,0.3712,0
+Bank C/Rising Sun,default,default,0.0921053,0.8258,0
+Bank C/Rising Sun,default,firmware,0.0921053,0.8258,0
+Bank C/Royal Grand 3D,default,default,0.0508085,0.3716,0
+Bank C/Royal Grand 3D,default,firmware,0.0508085,0.3716,0
+Bank C/Samba Mk II,default,default,0.0747605,0.4619,0
+Bank C/Samba Mk II,default,firmware,0.0747605,0.4619,0
+Bank C/Santoor Pluck,default,default,0.0967745,0.5471,0
+Bank C/Santoor Pluck,default,firmware,0.0967745,0.5471,0
+Bank C/Saw Horn,default,default,0.0522584,0.2196,0
+Bank C/Saw Horn,default,firmware,0.0522584,0.2196,0
+Bank C/Stage Pianos 1,default,default,0.0350025,0.3329,0
+Bank C/Stage Pianos 1,default,firmware,0.0350025,0.3329,0
+Bank C/Stereo AnaStr II,default,default,0.0313462,0.1532,0
+Bank C/Stereo AnaStr II,default,firmware,0.0313462,0.1532,0
+Bank C/Superior Sequel,default,default,0.051488,0.2318,0
+Bank C/Superior Sequel,default,firmware,0.051488,0.2318,0
+Bank C/Supreme Soul Fp,default,default,0.022938,0.2339,0
+Bank C/Supreme Soul Fp,default,firmware,0.022938,0.2339,0
+Bank C/Sweet Bells,default,default,0.0257471,0.1821,0
+Bank C/Sweet Bells,default,firmware,0.0257471,0.1821,0
+Bank C/Sweet Supreme,default,default,0.0663727,0.3445,0
+Bank C/Sweet Supreme,default,firmware,0.0663727,0.3445,0
+Bank C/Syn Flute,default,default,0.123095,0.6315,0
+Bank C/Syn Flute,default,firmware,0.123095,0.6315,0
+Bank C/Synth Saga,default,default,0.0462837,0.2245,0
+Bank C/Synth Saga,default,firmware,0.0462837,0.2245,0
+Bank C/TapePiano AT,default,default,0.0490221,0.3128,0
+Bank C/TapePiano AT,default,firmware,0.0490221,0.3128,0
+Bank C/Ultimate Ballad,default,default,0.0665125,0.3978,0
+Bank C/Ultimate Ballad,default,firmware,0.0665125,0.3978,0
+Bank C/Velvet Bop,default,default,0.0318123,0.2911,0
+Bank C/Velvet Bop,default,firmware,0.0318123,0.2911,0
+Bank C/Vintage OB Pad,default,default,0.0517832,0.2098,0
+Bank C/Vintage OB Pad,default,firmware,0.0517832,0.2098,0
+Bank C/Vintage Pan Mk I,default,default,0.0553493,0.3390,0
+Bank C/Vintage Pan Mk I,default,firmware,0.0553493,0.3390,0
+Bank C/Vintage Wurly,default,default,0.0778759,0.5358,0
+Bank C/Vintage Wurly,default,firmware,0.0778759,0.5358,0
+Bank C/Vista Layer Whl,default,default,0.057457,0.4223,0
+Bank C/Vista Layer Whl,default,firmware,0.057457,0.4223,0
+Bank C/Vox Like Me,default,default,0.0305005,0.1414,0
+Bank C/Vox Like Me,default,firmware,0.283108,1.0000,207
+Bank C/Vox Rising Sun,default,default,0.017981,0.0815,0
+Bank C/Vox Rising Sun,default,firmware,0.25578,1.0000,21
+Bank C/Winter Breeze Db,default,default,0.0450409,0.1805,0
+Bank C/Winter Breeze Db,default,firmware,0.0450409,0.1805,0
+Bank D/16th Note Bass,default,default,0.0383952,0.1510,0
+Bank D/16th Note Bass,default,firmware,0.0383952,0.1510,0
+Bank D/3 Vlns Mellotron,default,default,0.0307465,0.1640,0
+Bank D/3 Vlns Mellotron,default,firmware,0.0307465,0.1640,0
+Bank D/70s CP Strings,default,default,0.109682,0.6357,0
+Bank D/70s CP Strings,default,firmware,0.109682,0.6357,0
+Bank D/Amber Upright,default,default,0.037019,0.3112,0
+Bank D/Amber Upright,default,firmware,0.037019,0.3112,0
+Bank D/Amped Phase Clav,default,default,0.0335074,0.2763,0
+Bank D/Amped Phase Clav,default,firmware,0.0335074,0.2763,0
+Bank D/Arctic Choir Whl,default,default,0.0274666,0.1367,0
+Bank D/Arctic Choir Whl,default,firmware,0.0274666,0.1367,0
+Bank D/B3 Reggae,default,default,0.0420423,0.2579,0
+Bank D/B3 Reggae,default,firmware,0.120319,0.5205,0
+Bank D/Bell Collection,default,default,0.0352191,0.2728,0
+Bank D/Bell Collection,default,firmware,0.0352191,0.2728,0
+Bank D/Big Analog Pluck,default,default,0.0824323,0.6942,0
+Bank D/Big Analog Pluck,default,firmware,0.0824323,0.6942,0
+Bank D/Broken Chip,default,default,0.0390666,0.1698,0
+Bank D/Broken Chip,default,firmware,0.0390666,0.1698,0
+Bank D/CP Chorus Grand,default,default,0.0418916,0.3372,0
+Bank D/CP Chorus Grand,default,firmware,0.0418916,0.3372,0
+Bank D/Calling Whl,default,default,0.047835,0.4034,0
+Bank D/Calling Whl,default,firmware,0.047835,0.4034,0
+Bank D/Chip Bass,default,default,0.0138476,0.1363,0
+Bank D/Chip Bass,default,firmware,0.0138476,0.1363,0
+Bank D/Cinematic Str II,default,default,0.071974,0.3085,0
+Bank D/Cinematic Str II,default,firmware,0.071974,0.3085,0
+Bank D/Danceflr Peak MW,default,default,0.019069,0.1593,0
+Bank D/Danceflr Peak MW,default,firmware,0.019069,0.1593,0
+Bank D/Door Knob,default,default,0.0229048,0.1211,0
+Bank D/Door Knob,default,firmware,0.23529,1.0000,7
+Bank D/Dramatic Opening,default,default,0.0684381,0.2330,0
+Bank D/Dramatic Opening,default,firmware,0.0684381,0.2330,0
+Bank D/Dynamic Orch,default,default,0.0844058,0.4924,0
+Bank D/Dynamic Orch,default,firmware,0.0844058,0.4924,0
+Bank D/Dyno Chorus Mk I,default,default,0.0700999,0.3898,0
+Bank D/Dyno Chorus Mk I,default,firmware,0.0700999,0.3898,0
+Bank D/Dyno Stone Mk I ,default,default,0.0777949,0.4908,0
+Bank D/Dyno Stone Mk I ,default,firmware,0.0777949,0.4908,0
+Bank D/Fast Quintet,default,default,0.0669209,0.2990,0
+Bank D/Fast Quintet,default,firmware,0.0669209,0.2990,0
+Bank D/Finger Bass,default,default,0.128374,0.4841,0
+Bank D/Finger Bass,default,firmware,0.128374,0.4841,0
+Bank D/Flute Mellotron ,default,default,0.0656906,0.2571,0
+Bank D/Flute Mellotron ,default,firmware,0.0656906,0.2571,0
+Bank D/Glow Chords Whl,default,default,0.0540563,0.2187,0
+Bank D/Glow Chords Whl,default,firmware,0.0540563,0.2187,0
+Bank D/Grand Strings,default,default,0.0449727,0.3636,0
+Bank D/Grand Strings,default,firmware,0.0449727,0.3636,0
+Bank D/HP Splash Whl,default,default,0.0240172,0.1260,0
+Bank D/HP Splash Whl,default,firmware,0.0240172,0.1260,0
+Bank D/Hera Pad Whl,default,default,0.153246,0.6329,0
+Bank D/Hera Pad Whl,default,firmware,0.153246,0.6329,0
+Bank D/Ice Grand,default,default,0.0507704,0.3952,0
+Bank D/Ice Grand,default,firmware,0.0507704,0.3952,0
+Bank D/Innocense,default,default,0.0317024,0.2291,0
+Bank D/Innocense,default,firmware,0.0317024,0.2291,0
+Bank D/Jealous Upright,default,default,0.0613582,0.4753,0
+Bank D/Jealous Upright,default,firmware,0.0613582,0.4753,0
+Bank D/Lush Synth Str,default,default,0.1291,0.5387,0
+Bank D/Lush Synth Str,default,firmware,0.1291,0.5387,0
+Bank D/Marimba Pad Whl,default,default,0.068786,0.4229,0
+Bank D/Marimba Pad Whl,default,firmware,0.068786,0.4229,0
+Bank D/Mellotron Voices,default,default,0.0201183,0.1121,0
+Bank D/Mellotron Voices,default,firmware,0.0201183,0.1121,0
+Bank D/Melody Pad,default,default,0.0529875,0.2821,0
+Bank D/Melody Pad,default,firmware,0.0529875,0.2821,0
+Bank D/Memory Glitch,default,default,0.109527,0.4862,0
+Bank D/Memory Glitch,default,firmware,0.109527,0.4862,0
+Bank D/Mirror Image Pad,default,default,0.0309614,0.1178,0
+Bank D/Mirror Image Pad,default,firmware,0.0309614,0.1178,0
+Bank D/Nox Split,default,default,0.032281,0.1625,0
+Bank D/Nox Split,default,firmware,0.032281,0.1625,0
+Bank D/PWM and Noise,default,default,0.077434,0.3560,0
+Bank D/PWM and Noise,default,firmware,0.077434,0.3560,0
+Bank D/Perfect Grand,default,default,0.0291813,0.2209,0
+Bank D/Perfect Grand,default,firmware,0.0291813,0.2209,0
+Bank D/Phil Pad,default,default,0.0390705,0.1972,0
+Bank D/Phil Pad,default,firmware,0.0390705,0.1972,0
+Bank D/Pno Brass Punch,default,default,0.0656614,0.3483,0
+Bank D/Pno Brass Punch,default,firmware,0.0656614,0.3483,0
+Bank D/Quintet Bass Spl,default,default,0.0810643,0.4559,0
+Bank D/Quintet Bass Spl,default,firmware,0.0810643,0.4559,0
+Bank D/Rehearsal Pipes,default,default,0.130807,0.4837,0
+Bank D/Rehearsal Pipes,default,firmware,0.130807,0.4837,0
+Bank D/Rich FM Pad Whl,default,default,0.0504777,0.2211,0
+Bank D/Rich FM Pad Whl,default,firmware,0.0504777,0.2211,0
+Bank D/Rose Synth Piano,default,default,0.106667,0.6519,0
+Bank D/Rose Synth Piano,default,firmware,0.106667,0.6519,0
+Bank D/Rotor Clav,default,default,0.0695107,0.5026,0
+Bank D/Rotor Clav,default,firmware,0.0695107,0.5026,0
+Bank D/Rotor EP,default,default,0.104634,0.5289,0
+Bank D/Rotor EP,default,firmware,0.104634,0.5289,0
+Bank D/Sidechain String,default,default,0.0365439,0.2421,0
+Bank D/Sidechain String,default,firmware,0.0365439,0.2421,0
+Bank D/Slightly Detuned,default,default,0.0440753,0.3781,0
+Bank D/Slightly Detuned,default,firmware,0.0440753,0.3781,0
+Bank D/Soft Vocal,default,default,0.0685418,0.2847,0
+Bank D/Soft Vocal,default,firmware,0.0685418,0.2847,0
+Bank D/Soul Str Layer,default,default,0.0682838,0.3456,0
+Bank D/Soul Str Layer,default,firmware,0.0682838,0.3456,0
+Bank D/Space Bass,default,default,0.106679,0.9328,0
+Bank D/Space Bass,default,firmware,0.106679,0.9328,0
+Bank D/Studio Keys 2,default,default,0.0483745,0.4387,0
+Bank D/Studio Keys 2,default,firmware,0.0483745,0.4387,0
+Bank D/Sundae Lead,default,default,0.0365659,0.1392,0
+Bank D/Sundae Lead,default,firmware,0.0365659,0.1392,0
+Bank D/Sunrise Mello,default,default,0.0657856,0.2978,0
+Bank D/Sunrise Mello,default,firmware,0.0657856,0.2978,0
+Bank D/Super Org Punch,default,default,0.040649,0.1883,0
+Bank D/Super Org Punch,default,firmware,0.040649,0.1883,0
+Bank D/Sweet EP Pad,default,default,0.0496236,0.2384,0
+Bank D/Sweet EP Pad,default,firmware,0.0496236,0.2384,0
+Bank D/Trumpet Synth,default,default,0.0745775,0.3303,0
+Bank D/Trumpet Synth,default,firmware,0.0745775,0.3303,0
+Bank D/Upright Bass,default,default,0.0651887,0.5303,0
+Bank D/Upright Bass,default,firmware,0.0651887,0.5303,0
+Bank D/Vibra Band,default,default,0.0659925,0.3616,0
+Bank D/Vibra Band,default,firmware,0.0659925,0.3616,0
+Bank D/Vibraphone Whl,default,default,0.0800089,0.3736,0
+Bank D/Vibraphone Whl,default,firmware,0.0800089,0.3736,0
+Bank D/Vox Inna-Gadda,default,default,0.0136209,0.0540,0
+Bank D/Vox Inna-Gadda,default,firmware,0.315153,1.0000,629
+Bank D/White Chorus,default,default,0.027134,0.2492,0
+Bank D/White Chorus,default,firmware,0.027134,0.2492,0
+Bank D/Windhoek B3 II,default,default,0.0653813,0.1462,0
+Bank D/Windhoek B3 II,default,firmware,0.074677,0.1454,0
+Bank E/24 Frames J3,default,default,0.0809615,0.3963,0
+Bank E/24 Frames J3,default,firmware,0.0809615,0.3963,0
+Bank E/Affection Whl,default,default,0.0636536,0.3750,0
+Bank E/Affection Whl,default,firmware,0.0636536,0.3750,0
+Bank E/Americana II,default,default,0.0586308,0.3804,0
+Bank E/Americana II,default,firmware,0.0586308,0.3804,0
+Bank E/B3 Squabble,default,default,0.038997,0.1887,0
+Bank E/B3 Squabble,default,firmware,0.105598,0.5273,0
+Bank E/B3 Synth Layer,default,default,0.079023,0.3778,0
+Bank E/B3 Synth Layer,default,firmware,0.128839,0.5837,0
+Bank E/Babylon EP Whl,default,default,0.0387989,0.1669,0
+Bank E/Babylon EP Whl,default,firmware,0.0387989,0.1669,0
+Bank E/Big Band Saws,default,default,0.0813341,0.3815,0
+Bank E/Big Band Saws,default,firmware,0.0813341,0.3815,0
+Bank E/Big Felt Pad Whl,default,default,0.0589116,0.3315,0
+Bank E/Big Felt Pad Whl,default,firmware,0.0589116,0.3315,0
+Bank E/Big White Scape,default,default,0.0921493,0.2417,0
+Bank E/Big White Scape,default,firmware,0.0921493,0.2417,0
+Bank E/Brass and Wind,default,default,0.0883917,0.4029,0
+Bank E/Brass and Wind,default,firmware,0.0883917,0.4029,0
+Bank E/Breath Pad,default,default,0.0989958,0.3935,0
+Bank E/Breath Pad,default,firmware,0.0989958,0.3935,0
+Bank E/Calm Before Whl,default,default,0.0385121,0.1864,0
+Bank E/Calm Before Whl,default,firmware,0.0385121,0.1864,0
+Bank E/Church Layer 1,default,default,0.0776334,0.5403,0
+Bank E/Church Layer 1,default,firmware,0.0936161,0.6115,0
+Bank E/Cinema Rise,default,default,0.166251,0.7042,0
+Bank E/Cinema Rise,default,firmware,0.166251,0.7042,0
+Bank E/Classic Syn Bass,default,default,0.0497956,0.1615,0
+Bank E/Classic Syn Bass,default,firmware,0.0497956,0.1615,0
+Bank E/Cut Trough Lead,default,default,0.14586,0.3421,0
+Bank E/Cut Trough Lead,default,firmware,0.14586,0.3421,0
+Bank E/English Horn,default,default,0.0828936,0.3966,0
+Bank E/English Horn,default,firmware,0.0828936,0.3966,0
+Bank E/Fast Octaves,default,default,0.0848329,0.4674,0
+Bank E/Fast Octaves,default,firmware,0.0848329,0.4674,0
+Bank E/Felt Clouds,default,default,0.0608567,0.4128,0
+Bank E/Felt Clouds,default,firmware,0.0608567,0.4128,0
+Bank E/Flammable AT,default,default,0.11446,0.4032,0
+Bank E/Flammable AT,default,firmware,0.11446,0.4032,0
+Bank E/Forlorn Whl,default,default,0.0491091,0.3428,0
+Bank E/Forlorn Whl,default,firmware,0.0491091,0.3428,0
+Bank E/Gospel 1993,default,default,0.0688238,0.4334,0
+Bank E/Gospel 1993,default,firmware,0.0688238,0.4334,0
+Bank E/Helium Whl,default,default,0.13237,0.6578,0
+Bank E/Helium Whl,default,firmware,0.13237,0.6578,0
+Bank E/Horns n Strings,default,default,0.0443629,0.2537,0
+Bank E/Horns n Strings,default,firmware,0.0443629,0.2537,0
+Bank E/Hybrid Knock EP,default,default,0.0803615,0.3470,0
+Bank E/Hybrid Knock EP,default,firmware,0.0803615,0.3470,0
+Bank E/J3 E Pno Pad,default,default,0.0916515,0.6737,0
+Bank E/J3 E Pno Pad,default,firmware,0.0916515,0.6737,0
+Bank E/J3 Electric Pno,default,default,0.0533969,0.4133,0
+Bank E/J3 Electric Pno,default,firmware,0.0533969,0.4133,0
+Bank E/J3 Grand Layers,default,default,0.031761,0.3046,0
+Bank E/J3 Grand Layers,default,firmware,0.031761,0.3046,0
+Bank E/J3 HardPan 80 EP,default,default,0.0363532,0.3617,0
+Bank E/J3 HardPan 80 EP,default,firmware,0.0363532,0.3617,0
+Bank E/J3 Soul Lead,default,default,0.0516434,0.1794,0
+Bank E/J3 Soul Lead,default,firmware,0.0516434,0.1794,0
+Bank E/J3 Split Special,default,default,0.124964,0.6418,0
+Bank E/J3 Split Special,default,firmware,0.124964,0.6418,0
+Bank E/J3 Super Sawz,default,default,0.0399287,0.3338,0
+Bank E/J3 Super Sawz,default,firmware,0.0399287,0.3338,0
+Bank E/J3 White Grand,default,default,0.0370017,0.3466,0
+Bank E/J3 White Grand,default,firmware,0.0370017,0.3466,0
+Bank E/Lost Cause EP,default,default,0.0374937,0.2098,0
+Bank E/Lost Cause EP,default,firmware,0.0374937,0.2098,0
+Bank E/Modern Descender,default,default,0.0463421,0.2858,0
+Bank E/Modern Descender,default,firmware,0.0463421,0.2858,0
+Bank E/Pillow Fight,default,default,0.0528983,0.3182,0
+Bank E/Pillow Fight,default,firmware,0.0528983,0.3182,0
+Bank E/PineScape Synth,default,default,0.0602678,0.2643,0
+Bank E/PineScape Synth,default,firmware,0.0602678,0.2643,0
+Bank E/Pushed Twin Mk I,default,default,0.0545798,0.3378,0
+Bank E/Pushed Twin Mk I,default,firmware,0.0545798,0.3378,0
+Bank E/Ready ta Scream,default,default,0.112437,0.5615,0
+Bank E/Ready ta Scream,default,firmware,0.321684,0.9603,0
+Bank E/RoomUpright Whl,default,default,0.0409475,0.2695,0
+Bank E/RoomUpright Whl,default,firmware,0.0409475,0.2695,0
+Bank E/Short Chords,default,default,0.0144467,0.1488,0
+Bank E/Short Chords,default,firmware,0.0144467,0.1488,0
+Bank E/Simple Tune,default,default,0.0475902,0.2930,0
+Bank E/Simple Tune,default,firmware,0.0475902,0.2930,0
+Bank E/Sine Rain Pad,default,default,0.084754,0.3631,0
+Bank E/Sine Rain Pad,default,firmware,0.084754,0.3631,0
+Bank E/Singing Upright,default,default,0.0614332,0.3617,0
+Bank E/Singing Upright,default,firmware,0.0614332,0.3617,0
+Bank E/Slow Octaves,default,default,0.0800052,0.4140,0
+Bank E/Slow Octaves,default,firmware,0.0800052,0.4140,0
+Bank E/Snappy D6,default,default,0.0490578,0.2701,0
+Bank E/Snappy D6,default,firmware,0.0490578,0.2701,0
+Bank E/Solo Flute,default,default,0.0766973,0.3067,0
+Bank E/Solo Flute,default,firmware,0.0766973,0.3067,0
+Bank E/Solo Trumpet,default,default,0.0346213,0.2622,0
+Bank E/Solo Trumpet,default,firmware,0.0346213,0.2622,0
+Bank E/Spin Wurly II,default,default,0.0597225,0.4671,0
+Bank E/Spin Wurly II,default,firmware,0.0597225,0.4671,0
+Bank E/Square Shape Pad,default,default,0.149682,0.6225,0
+Bank E/Square Shape Pad,default,firmware,0.149682,0.6225,0
+Bank E/Statement Syn Bs,default,default,0.0420789,0.2223,0
+Bank E/Statement Syn Bs,default,firmware,0.0420789,0.2223,0
+Bank E/Steam Piano,default,default,0.0315482,0.2802,0
+Bank E/Steam Piano,default,firmware,0.0315482,0.2802,0
+Bank E/Sub Surface,default,default,0.082452,0.3255,0
+Bank E/Sub Surface,default,firmware,0.082452,0.3255,0
+Bank E/Swell Saws,default,default,0.12684,0.5254,0
+Bank E/Swell Saws,default,firmware,0.12684,0.5254,0
+Bank E/Topliner,default,default,0.0687189,0.3279,0
+Bank E/Topliner,default,firmware,0.0687189,0.3279,0
+Bank E/Turtle Lead,default,default,0.0514318,0.1599,0
+Bank E/Turtle Lead,default,firmware,0.0514318,0.1599,0
+Bank E/Velour Uprights,default,default,0.0592112,0.4637,0
+Bank E/Velour Uprights,default,firmware,0.0592112,0.4637,0
+Bank E/Vibra-Spin Whl,default,default,0.0428012,0.2847,0
+Bank E/Vibra-Spin Whl,default,firmware,0.0839236,0.4647,0
+Bank E/Vox Im Down,default,default,0.0161023,0.0669,0
+Bank E/Vox Im Down,default,firmware,0.274294,1.0000,145
+Bank E/Wah EP Ondre J,default,default,0.160785,0.7856,0
+Bank E/Wah EP Ondre J,default,firmware,0.160785,0.7856,0
+Bank E/Wet Funk Syn Bs,default,default,0.0701878,0.2768,0
+Bank E/Wet Funk Syn Bs,default,firmware,0.0701878,0.2768,0
+Bank E/Widthh,default,default,0.0776615,0.5439,0
+Bank E/Widthh,default,firmware,0.0776615,0.5439,0
+Bank E/Wind Section 2,default,default,0.0549975,0.2566,0
+Bank E/Wind Section 2,default,firmware,0.0549975,0.2566,0
+Bank E/Worn Out Poly,default,default,0.0549837,0.2491,0
+Bank E/Worn Out Poly,default,firmware,0.0549837,0.2491,0
+Bank F/1905 Orchestra,default,default,0.0555115,0.2470,0
+Bank F/1905 Orchestra,default,firmware,0.0555115,0.2470,0
+Bank F/5th Poly Arp,default,default,0.111453,0.5635,0
+Bank F/5th Poly Arp,default,firmware,0.111453,0.5635,0
+Bank F/90s Organ,default,default,0.0903581,0.6298,0
+Bank F/90s Organ,default,firmware,0.0903581,0.6298,0
+Bank F/Aerial Gaze,default,default,0.0643287,0.3404,0
+Bank F/Aerial Gaze,default,firmware,0.0643287,0.3404,0
+Bank F/Analog Creature,default,default,0.0671461,0.3639,0
+Bank F/Analog Creature,default,firmware,0.0671461,0.3639,0
+Bank F/Analog PWM,default,default,0.139363,0.5016,0
+Bank F/Analog PWM,default,firmware,0.139363,0.5016,0
+Bank F/Atmos Lead Whl,default,default,0.0261095,0.1007,0
+Bank F/Atmos Lead Whl,default,firmware,0.0261095,0.1007,0
+Bank F/B3 Meditation II,default,default,0.0707792,0.4653,0
+Bank F/B3 Meditation II,default,firmware,0.101242,0.5453,0
+Bank F/B3 Praise Bass,default,default,0.0969641,0.5614,0
+Bank F/B3 Praise Bass,default,firmware,0.149726,0.7104,0
+Bank F/Bell Pad,default,default,0.0775662,0.4046,0
+Bank F/Bell Pad,default,firmware,0.0775662,0.4046,0
+Bank F/Bell Strings,default,default,0.0497604,0.2802,0
+Bank F/Bell Strings,default,firmware,0.0497604,0.2802,0
+Bank F/Big Synth Whl,default,default,0.0571968,0.2205,0
+Bank F/Big Synth Whl,default,firmware,0.0571968,0.2205,0
+Bank F/Bright Bambino,default,default,0.0337331,0.3040,0
+Bank F/Bright Bambino,default,firmware,0.0337331,0.3040,0
+Bank F/Cassette Pad AT,default,default,0.0448,0.1650,0
+Bank F/Cassette Pad AT,default,firmware,0.0448,0.1650,0
+Bank F/Chamber Upright,default,default,0.0435519,0.3737,0
+Bank F/Chamber Upright,default,firmware,0.0435519,0.3737,0
+Bank F/Chop Sync Whl,default,default,0.132911,0.7046,0
+Bank F/Chop Sync Whl,default,firmware,0.132911,0.7046,0
+Bank F/Circus Box,default,default,0.0350079,0.4140,0
+Bank F/Circus Box,default,firmware,0.0350079,0.4140,0
+Bank F/Clean Marimba AT,default,default,0.0488904,0.3831,0
+Bank F/Clean Marimba AT,default,firmware,0.0488904,0.3831,0
+Bank F/Concert Grand,default,default,0.0432849,0.3153,0
+Bank F/Concert Grand,default,firmware,0.0432849,0.3153,0
+Bank F/Cute Orchestra,default,default,0.0651212,0.4436,0
+Bank F/Cute Orchestra,default,firmware,0.0651212,0.4436,0
+Bank F/DistantGrand,default,default,0.0394376,0.2409,0
+Bank F/DistantGrand,default,firmware,0.0394376,0.2409,0
+Bank F/Dreamy Syn Tines,default,default,0.0474055,0.2963,0
+Bank F/Dreamy Syn Tines,default,firmware,0.0474055,0.2963,0
+Bank F/Dynamic Trumpet,default,default,0.0168569,0.0963,0
+Bank F/Dynamic Trumpet,default,firmware,0.0168569,0.0963,0
+Bank F/EP Steps,default,default,0.04874,0.2828,0
+Bank F/EP Steps,default,firmware,0.04874,0.2828,0
+Bank F/Eddie OB,default,default,0.0423174,0.1864,0
+Bank F/Eddie OB,default,firmware,0.0423174,0.1864,0
+Bank F/FM Harpies,default,default,0.0518624,0.3119,0
+Bank F/FM Harpies,default,firmware,0.0518624,0.3119,0
+Bank F/FM Keys Pad Whl,default,default,0.0427735,0.2356,0
+Bank F/FM Keys Pad Whl,default,firmware,0.0427735,0.2356,0
+Bank F/Fat Wheel,default,default,0.200242,0.7748,0
+Bank F/Fat Wheel,default,firmware,0.200242,0.7748,0
+Bank F/Felt Tines,default,default,0.0841196,0.4824,0
+Bank F/Felt Tines,default,firmware,0.0841196,0.4824,0
+Bank F/Forever Split,default,default,0.0392099,0.1807,0
+Bank F/Forever Split,default,firmware,0.0392099,0.1807,0
+Bank F/Fresh Air Keys,default,default,0.0499048,0.3208,0
+Bank F/Fresh Air Keys,default,firmware,0.0499048,0.3208,0
+Bank F/Glass Pad,default,default,0.0500748,0.2118,0
+Bank F/Glass Pad,default,firmware,0.0500748,0.2118,0
+Bank F/Gravity Whl,default,default,0.0281327,0.1620,0
+Bank F/Gravity Whl,default,firmware,0.0281327,0.1620,0
+Bank F/Hip split,default,default,0.08271,0.4634,0
+Bank F/Hip split,default,firmware,0.08271,0.4634,0
+Bank F/Long EP Ondre J,default,default,0.125752,0.7966,0
+Bank F/Long EP Ondre J,default,firmware,0.125752,0.7966,0
+Bank F/Moving Chords,default,default,0.0814099,0.3561,0
+Bank F/Moving Chords,default,firmware,0.0814099,0.3561,0
+Bank F/Necklace Upright,default,default,0.0675806,0.4325,0
+Bank F/Necklace Upright,default,firmware,0.0675806,0.4325,0
+Bank F/OD Rock Bass,default,default,0.058701,0.1738,0
+Bank F/OD Rock Bass,default,firmware,0.058701,0.1738,0
+Bank F/Old Room Upright,default,default,0.0257913,0.2532,0
+Bank F/Old Room Upright,default,firmware,0.0257913,0.2532,0
+Bank F/Ostinato Whl,default,default,0.0893165,0.3752,0
+Bank F/Ostinato Whl,default,firmware,0.0893165,0.3752,0
+Bank F/Patch Fields,default,default,0.133328,0.6885,0
+Bank F/Patch Fields,default,firmware,0.133328,0.6885,0
+Bank F/Pearl Str Fl Whl,default,default,0.0503693,0.2706,0
+Bank F/Pearl Str Fl Whl,default,firmware,0.0503693,0.2706,0
+Bank F/Plucked EP,default,default,0.0439094,0.2930,0
+Bank F/Plucked EP,default,firmware,0.0439094,0.2930,0
+Bank F/Resonant Peaks,default,default,0.0210192,0.1361,0
+Bank F/Resonant Peaks,default,firmware,0.0210192,0.1361,0
+Bank F/Rich Velvet,default,default,0.0276314,0.2746,0
+Bank F/Rich Velvet,default,firmware,0.0276314,0.2746,0
+Bank F/Rudiments,default,default,0.0697435,0.4229,0
+Bank F/Rudiments,default,firmware,0.0697435,0.4229,0
+Bank F/ScissorSplit Whl,default,default,0.0609089,0.2532,0
+Bank F/ScissorSplit Whl,default,firmware,0.0609089,0.2532,0
+Bank F/Scream Lead AT,default,default,0.0555178,0.1418,0
+Bank F/Scream Lead AT,default,firmware,0.0555178,0.1418,0
+Bank F/Shiny Synth Keys,default,default,0.061326,0.4826,0
+Bank F/Shiny Synth Keys,default,firmware,0.061326,0.4826,0
+Bank F/Silent Upright,default,default,0.0345785,0.3046,0
+Bank F/Silent Upright,default,firmware,0.0345785,0.3046,0
+Bank F/Slow Motion Pad,default,default,0.101935,0.3856,0
+Bank F/Slow Motion Pad,default,firmware,0.101935,0.3856,0
+Bank F/Strings and Saws,default,default,0.0331399,0.1896,0
+Bank F/Strings and Saws,default,firmware,0.0331399,0.1896,0
+Bank F/Symph Str Legato,default,default,0.0728286,0.3225,0
+Bank F/Symph Str Legato,default,firmware,0.0728286,0.3225,0
+Bank F/Synth Clarinet,default,default,0.122483,0.4047,0
+Bank F/Synth Clarinet,default,firmware,0.122483,0.4047,0
+Bank F/Synth Engine,default,default,0.0548247,0.2364,0
+Bank F/Synth Engine,default,firmware,0.0548247,0.2364,0
+Bank F/Synth Orchestra,default,default,0.0624208,0.2549,0
+Bank F/Synth Orchestra,default,firmware,0.0624208,0.2549,0
+Bank F/Taped Section,default,default,0.0508947,0.2498,0
+Bank F/Taped Section,default,firmware,0.0508947,0.2498,0
+Bank F/Time Warp Saw,default,default,0.0366756,0.1873,0
+Bank F/Time Warp Saw,default,firmware,0.0366756,0.1873,0
+Bank F/Unclocked Pad,default,default,0.208952,1.0000,4
+Bank F/Unclocked Pad,default,firmware,0.208952,1.0000,4
+Bank F/Unstable CP,default,default,0.0325079,0.2261,0
+Bank F/Unstable CP,default,firmware,0.0325079,0.2261,0
+Bank F/Vintage Strings,default,default,0.0259595,0.1329,0
+Bank F/Vintage Strings,default,firmware,0.0259595,0.1329,0
+Bank F/Vox DC5,default,default,0.0118014,0.0542,0
+Bank F/Vox DC5,default,firmware,0.139883,0.7794,0
+Bank F/Wooden Queen,default,default,0.0800264,0.4246,0
+Bank F/Wooden Queen,default,firmware,0.0800264,0.4246,0
+Bank F/ZigZag Arp J3,default,default,0.0213657,0.0788,0
+Bank F/ZigZag Arp J3,default,firmware,0.0213657,0.0788,0
+Bank A/12dB Sweep,without,default,0.153241,0.9150,0
+Bank A/12dB Sweep,without,firmware,0.153241,0.9150,0
+Bank A/4 Osc Funk Bass,without,default,0.0414274,0.1268,0
+Bank A/4 Osc Funk Bass,without,firmware,0.0414274,0.1268,0
+Bank A/70s Phase Mk I,without,default,0.172444,0.8181,0
+Bank A/70s Phase Mk I,without,firmware,0.172444,0.8181,0
+Bank A/80s Sci-Fi,without,default,0.0418656,0.2591,0
+Bank A/80s Sci-Fi,without,firmware,0.0418656,0.2591,0
+Bank A/Acoustic Guitar,without,default,0.0550661,0.3057,0
+Bank A/Acoustic Guitar,without,firmware,0.0550661,0.3057,0
+Bank A/Aeon Pad Whl,without,default,0.221649,0.8638,0
+Bank A/Aeon Pad Whl,without,firmware,0.221649,0.8638,0
+Bank A/Astoria Grand,without,default,0.113785,0.9685,0
+Bank A/Astoria Grand,without,firmware,0.113785,0.9685,0
+Bank A/B3 Chords n Solo,without,default,0.108811,0.5327,0
+Bank A/B3 Chords n Solo,without,firmware,0.1561,0.7610,0
+Bank A/B3 Jazz Split,without,default,0.125188,0.5071,0
+Bank A/B3 Jazz Split,without,firmware,0.161752,0.8559,0
+Bank A/B3 Old Forest,without,default,0.11487,0.4693,0
+Bank A/B3 Old Forest,without,firmware,0.162149,0.8316,0
+Bank A/B3 Praise Split,without,default,0.0906367,0.4221,0
+Bank A/B3 Praise Split,without,firmware,0.142841,0.7435,0
+Bank A/B3 Shade,without,default,0.251798,1.0000,12
+Bank A/B3 Shade,without,firmware,0.383221,1.0000,1942
+Bank A/Believer,without,default,0.0848677,0.5194,0
+Bank A/Believer,without,firmware,0.0848677,0.5194,0
+Bank A/Boxxx,without,default,0.12553,0.5829,0
+Bank A/Boxxx,without,firmware,0.12553,0.5829,0
+Bank A/Bright Vibe Mk I,without,default,0.11013,0.5173,0
+Bank A/Bright Vibe Mk I,without,firmware,0.11013,0.5173,0
+Bank A/Bubbles Mk I,without,default,0.188154,1.0000,16
+Bank A/Bubbles Mk I,without,firmware,0.188154,1.0000,16
+Bank A/Classic Wah Clav,without,default,0.0371166,0.2560,0
+Bank A/Classic Wah Clav,without,firmware,0.0371166,0.2560,0
+Bank A/Classic Wurly,without,default,0.181419,1.0000,5
+Bank A/Classic Wurly,without,firmware,0.181419,1.0000,5
+Bank A/Crunch Synth,without,default,0.0574385,0.2816,0
+Bank A/Crunch Synth,without,firmware,0.0574385,0.2816,0
+Bank A/Digi Keys Pad,without,default,0.123675,0.9038,0
+Bank A/Digi Keys Pad,without,firmware,0.123675,0.9038,0
+Bank A/Dual Gates,without,default,0.0409465,0.4053,0
+Bank A/Dual Gates,without,firmware,0.0409465,0.4053,0
+Bank A/Felt Upright,without,default,0.15586,1.0000,10
+Bank A/Felt Upright,without,firmware,0.15586,1.0000,10
+Bank A/Filter Bank Ld,without,default,0.0651486,0.1669,0
+Bank A/Filter Bank Ld,without,firmware,0.0651486,0.1669,0
+Bank A/Glowing Amber,without,default,0.118992,0.8584,0
+Bank A/Glowing Amber,without,firmware,0.118992,0.8584,0
+Bank A/Grand Pad,without,default,0.119004,0.9934,0
+Bank A/Grand Pad,without,firmware,0.119004,0.9934,0
+Bank A/Horizon Whl,without,default,0.0404649,0.1803,0
+Bank A/Horizon Whl,without,firmware,0.0404649,0.1803,0
+Bank A/Hybrid Str Whl,without,default,0.0703574,0.3458,0
+Bank A/Hybrid Str Whl,without,firmware,0.0703574,0.3458,0
+Bank A/In Stereo Mk I ,without,default,0.102702,0.4023,0
+Bank A/In Stereo Mk I ,without,firmware,0.102702,0.4023,0
+Bank A/Intense Score,without,default,0.058134,0.4547,0
+Bank A/Intense Score,without,firmware,0.058134,0.4547,0
+Bank A/J3 Open Sky,without,default,0.143304,0.8713,0
+Bank A/J3 Open Sky,without,firmware,0.143304,0.8713,0
+Bank A/Jazz Guitar II,without,default,0.0831653,0.5153,0
+Bank A/Jazz Guitar II,without,firmware,0.0831653,0.5153,0
+Bank A/Leaky Stabs II,without,default,0.0433884,0.2338,0
+Bank A/Leaky Stabs II,without,firmware,0.0433884,0.2338,0
+Bank A/M Lead Pad Split,without,default,0.0489257,0.2042,0
+Bank A/M Lead Pad Split,without,firmware,0.0489257,0.2042,0
+Bank A/Mega Line Whl,without,default,0.0581791,0.2720,0
+Bank A/Mega Line Whl,without,firmware,0.0581791,0.2720,0
+Bank A/Midnight Upright,without,default,0.13482,0.7781,0
+Bank A/Midnight Upright,without,firmware,0.13482,0.7781,0
+Bank A/Mm-Oh Choir Whl,without,default,0.0572424,0.2854,0
+Bank A/Mm-Oh Choir Whl,without,firmware,0.0572424,0.2854,0
+Bank A/Momentum Whl,without,default,0.0805587,0.5655,0
+Bank A/Momentum Whl,without,firmware,0.0805587,0.5655,0
+Bank A/NS4 Palette,without,default,0.108295,0.7771,0
+Bank A/NS4 Palette,without,firmware,0.1176,0.8048,0
+Bank A/Oo Pad Whl,without,default,0.0535272,0.2391,0
+Bank A/Oo Pad Whl,without,firmware,0.0535272,0.2391,0
+Bank A/Pearl Upright,without,default,0.0894945,0.7595,0
+Bank A/Pearl Upright,without,firmware,0.0894945,0.7595,0
+Bank A/Phat 3 Osc MiniM,without,default,0.0329649,0.1202,0
+Bank A/Phat 3 Osc MiniM,without,firmware,0.0329649,0.1202,0
+Bank A/Pinky Lead,without,default,0.145914,0.6579,0
+Bank A/Pinky Lead,without,firmware,0.145914,0.6579,0
+Bank A/Shimmer Upright,without,default,0.154458,0.9064,0
+Bank A/Shimmer Upright,without,firmware,0.154458,0.9064,0
+Bank A/Shoreline Whl,without,default,0.0855216,0.3530,0
+Bank A/Shoreline Whl,without,firmware,0.0855216,0.3530,0
+Bank A/Sidechain Whl II,without,default,0.0724428,0.3454,0
+Bank A/Sidechain Whl II,without,firmware,0.0724428,0.3454,0
+Bank A/Silk Pad,without,default,0.0588594,0.2000,0
+Bank A/Silk Pad,without,firmware,0.0588594,0.2000,0
+Bank A/Silver Rush,without,default,0.0624966,0.4101,0
+Bank A/Silver Rush,without,firmware,0.0624966,0.4101,0
+Bank A/Silverface Mk I ,without,default,0.0981679,0.5147,0
+Bank A/Silverface Mk I ,without,firmware,0.0981679,0.5147,0
+Bank A/Sine-Saw Plk Whl,without,default,0.070469,0.3298,0
+Bank A/Sine-Saw Plk Whl,without,firmware,0.070469,0.3298,0
+Bank A/Smooth Lead,without,default,0.0507194,0.1615,0
+Bank A/Smooth Lead,without,firmware,0.0507194,0.1615,0
+Bank A/Soft Padding Whl,without,default,0.0645269,0.2847,0
+Bank A/Soft Padding Whl,without,firmware,0.0645269,0.2847,0
+Bank A/Space Drama II,without,default,0.0365923,0.1968,0
+Bank A/Space Drama II,without,firmware,0.0365923,0.1968,0
+Bank A/Spin EP Whl,without,default,0.193202,0.8747,0
+Bank A/Spin EP Whl,without,firmware,0.193202,0.8747,0
+Bank A/Stereo Wah Clav,without,default,0.0286798,0.2588,0
+Bank A/Stereo Wah Clav,without,firmware,0.0286798,0.2588,0
+Bank A/String Quintet,without,default,0.0777731,0.4238,0
+Bank A/String Quintet,without,firmware,0.0777731,0.4238,0
+Bank A/Supreme Mdrn Whl,without,default,0.0769604,0.3898,0
+Bank A/Supreme Mdrn Whl,without,firmware,0.0769604,0.3898,0
+Bank A/Texas Nights J3,without,default,0.0506501,0.3797,0
+Bank A/Texas Nights J3,without,firmware,0.0506501,0.3797,0
+Bank A/The Gospel II,without,default,0.108239,0.4654,0
+Bank A/The Gospel II,without,firmware,0.166695,0.7601,0
+Bank A/The Long Dark Whl,without,default,0.14581,0.7627,0
+Bank A/The Long Dark Whl,without,firmware,0.14581,0.7627,0
+Bank A/Tines Layer,without,default,0.0764533,0.6254,0
+Bank A/Tines Layer,without,firmware,0.0764533,0.6254,0
+Bank A/Tiny Transistor,without,default,0.134898,0.3860,0
+Bank A/Tiny Transistor,without,firmware,0.134898,0.3860,0
+Bank A/Velvet Grand,without,default,0.0958298,0.7936,0
+Bank A/Velvet Grand,without,firmware,0.0958298,0.7936,0
+Bank A/Vintage Vox J3,without,default,0.0584108,0.2858,0
+Bank A/Vintage Vox J3,without,firmware,0.186794,0.7893,0
+Bank A/White Grand,without,default,0.0915,0.8417,0
+Bank A/White Grand,without,firmware,0.0915,0.8417,0
+Bank B/12 Strings Pad,without,default,0.0324087,0.3002,0
+Bank B/12 Strings Pad,without,firmware,0.0324087,0.3002,0
+Bank B/B3 Bassline,without,default,0.10958,0.7266,0
+Bank B/B3 Bassline,without,firmware,0.145818,0.8626,0
+Bank B/B3 Dual Samba,without,default,0.111988,0.5108,0
+Bank B/B3 Dual Samba,without,firmware,0.140051,0.7252,0
+Bank B/Ballad Layer Whl,without,default,0.201972,0.6870,0
+Bank B/Ballad Layer Whl,without,firmware,0.201972,0.6870,0
+Bank B/Bass Chorus Whl,without,default,0.109196,0.6254,0
+Bank B/Bass Chorus Whl,without,firmware,0.109196,0.6254,0
+Bank B/Blues Amp Mk I ,without,default,0.0928262,0.5948,0
+Bank B/Blues Amp Mk I ,without,firmware,0.0928262,0.5948,0
+Bank B/Burning Lead,without,default,0.0318991,0.0677,0
+Bank B/Burning Lead,without,firmware,0.0318991,0.0677,0
+Bank B/Cathedral Pipes,without,default,0.0804536,0.3912,0
+Bank B/Cathedral Pipes,without,firmware,0.0804536,0.3912,0
+Bank B/Choral Pad,without,default,0.0344619,0.1618,0
+Bank B/Choral Pad,without,firmware,0.0344619,0.1618,0
+Bank B/Chorus Caster,without,default,0.0436436,0.3093,0
+Bank B/Chorus Caster,without,firmware,0.0436436,0.3093,0
+Bank B/Chrome Layer,without,default,0.0835758,0.4970,0
+Bank B/Chrome Layer,without,firmware,0.0835758,0.4970,0
+Bank B/Cinematic Grand,without,default,0.120178,0.7674,0
+Bank B/Cinematic Grand,without,firmware,0.120178,0.7674,0
+Bank B/Clav LFO Wah Whl,without,default,0.0759743,0.5288,0
+Bank B/Clav LFO Wah Whl,without,firmware,0.0759743,0.5288,0
+Bank B/Continuo,without,default,0.0796609,0.3465,0
+Bank B/Continuo,without,firmware,0.0796609,0.3465,0
+Bank B/Coral Whl,without,default,0.09658,0.6529,0
+Bank B/Coral Whl,without,firmware,0.09658,0.6529,0
+Bank B/Dark Matter Mk I,without,default,0.136741,0.6425,0
+Bank B/Dark Matter Mk I,without,firmware,0.136741,0.6425,0
+Bank B/Detuned Fanfare,without,default,0.0531042,0.2589,0
+Bank B/Detuned Fanfare,without,firmware,0.0531042,0.2589,0
+Bank B/Dyn FM Keys,without,default,0.132124,0.8327,0
+Bank B/Dyn FM Keys,without,firmware,0.132124,0.8327,0
+Bank B/FM Cloud Whl,without,default,0.0358758,0.1709,0
+Bank B/FM Cloud Whl,without,firmware,0.0358758,0.1709,0
+Bank B/Fan Club Piano,without,default,0.0435554,0.2226,0
+Bank B/Fan Club Piano,without,firmware,0.0435554,0.2226,0
+Bank B/Favorite Video,without,default,0.0613639,0.2960,0
+Bank B/Favorite Video,without,firmware,0.0613639,0.2960,0
+Bank B/Felt Soft Str,without,default,0.152471,0.9214,0
+Bank B/Felt Soft Str,without,firmware,0.152471,0.9214,0
+Bank B/French Harpsi,without,default,0.00756519,0.0579,0
+Bank B/French Harpsi,without,firmware,0.00756519,0.0579,0
+Bank B/Frozen Time Whl,without,default,0.0694971,0.4109,0
+Bank B/Frozen Time Whl,without,firmware,0.0694971,0.4109,0
+Bank B/Funk Hit Split,without,default,0.102543,0.5688,0
+Bank B/Funk Hit Split,without,firmware,0.102543,0.5688,0
+Bank B/Gradient Whl,without,default,0.13506,0.6682,0
+Bank B/Gradient Whl,without,firmware,0.13506,0.6682,0
+Bank B/Grand EP Whl,without,default,0.0907983,0.4460,0
+Bank B/Grand EP Whl,without,firmware,0.0907983,0.4460,0
+Bank B/Grand Vibra Bs,without,default,0.0696476,0.6508,0
+Bank B/Grand Vibra Bs,without,firmware,0.0696476,0.6508,0
+Bank B/Guitar Concerto,without,default,0.0402761,0.3067,0
+Bank B/Guitar Concerto,without,firmware,0.0402761,0.3067,0
+Bank B/Heart Strings II,without,default,0.0296067,0.1568,0
+Bank B/Heart Strings II,without,firmware,0.0296067,0.1568,0
+Bank B/Hi-Fi Grand,without,default,0.101794,0.7586,0
+Bank B/Hi-Fi Grand,without,firmware,0.101794,0.7586,0
+Bank B/HiFi Grand Str,without,default,0.107007,0.7384,0
+Bank B/HiFi Grand Str,without,firmware,0.107007,0.7384,0
+Bank B/Hot Brass,without,default,0.0598924,0.3095,0
+Bank B/Hot Brass,without,firmware,0.0598924,0.3095,0
+Bank B/Hybrid Strings 2,without,default,0.0899722,0.4207,0
+Bank B/Hybrid Strings 2,without,firmware,0.0899722,0.4207,0
+Bank B/J3 80 Underscore,without,default,0.0573426,0.2756,0
+Bank B/J3 80 Underscore,without,firmware,0.0573426,0.2756,0
+Bank B/Koln Grand,without,default,0.113647,0.9098,0
+Bank B/Koln Grand,without,firmware,0.113647,0.9098,0
+Bank B/Live CP Grand,without,default,0.0847973,0.5952,0
+Bank B/Live CP Grand,without,firmware,0.0847973,0.5952,0
+Bank B/Logical Wurly,without,default,0.158757,0.6865,0
+Bank B/Logical Wurly,without,firmware,0.158757,0.6865,0
+Bank B/Lush 12db Pad,without,default,0.0272722,0.1070,0
+Bank B/Lush 12db Pad,without,firmware,0.0272722,0.1070,0
+Bank B/Marcus Solo J3,without,default,0.0526981,0.2429,0
+Bank B/Marcus Solo J3,without,firmware,0.0526981,0.2429,0
+Bank B/Marimba,without,default,0.0635782,0.3556,0
+Bank B/Marimba,without,firmware,0.0635782,0.3556,0
+Bank B/Newschool Old J3,without,default,0.0457463,0.2200,0
+Bank B/Newschool Old J3,without,firmware,0.0457463,0.2200,0
+Bank B/Organ Pipe Mix,without,default,0.0697089,0.2867,0
+Bank B/Organ Pipe Mix,without,firmware,0.0697089,0.2867,0
+Bank B/PWM Pan Pad,without,default,0.123319,0.6428,0
+Bank B/PWM Pan Pad,without,firmware,0.123319,0.6428,0
+Bank B/Piano Room,without,default,0.12298,0.9045,0
+Bank B/Piano Room,without,firmware,0.12298,0.9045,0
+Bank B/Q and A,without,default,0.189511,0.7918,0
+Bank B/Q and A,without,firmware,0.189511,0.7918,0
+Bank B/Replica Lead,without,default,0.0141566,0.0556,0
+Bank B/Replica Lead,without,firmware,0.0141566,0.0556,0
+Bank B/Roto EP Ondre J,without,default,0.0924279,0.4569,0
+Bank B/Roto EP Ondre J,without,firmware,0.0924279,0.4569,0
+Bank B/Snappy Syn Brass,without,default,0.0497016,0.1975,0
+Bank B/Snappy Syn Brass,without,firmware,0.0497016,0.1975,0
+Bank B/Soft Mk I,without,default,0.103379,0.4173,0
+Bank B/Soft Mk I,without,firmware,0.103379,0.4173,0
+Bank B/Solo n Walk B3,without,default,0.247678,0.9987,1
+Bank B/Solo n Walk B3,without,firmware,0.259016,1.0000,20
+Bank B/Soul Bass Split,without,default,0.146536,0.8814,0
+Bank B/Soul Bass Split,without,firmware,0.146536,0.8814,0
+Bank B/Str Big Band II,without,default,0.0665218,0.3146,0
+Bank B/Str Big Band II,without,firmware,0.0665218,0.3146,0
+Bank B/Strings Trem Whl,without,default,0.0717358,0.3782,0
+Bank B/Strings Trem Whl,without,firmware,0.0717358,0.3782,0
+Bank B/Studio Keys 1,without,default,0.180158,1.0000,2
+Bank B/Studio Keys 1,without,firmware,0.180158,1.0000,2
+Bank B/Sync Pulse Whl,without,default,0.202958,0.7080,0
+Bank B/Sync Pulse Whl,without,firmware,0.202958,0.7080,0
+Bank B/Taped Wurly,without,default,0.121223,0.6020,0
+Bank B/Taped Wurly,without,firmware,0.121223,0.6020,0
+Bank B/Unity Whl,without,default,0.0714319,0.4013,0
+Bank B/Unity Whl,without,firmware,0.0714319,0.4013,0
+Bank B/Velvet Strings,without,default,0.110283,0.7911,0
+Bank B/Velvet Strings,without,firmware,0.110283,0.7911,0
+Bank B/Vintage Str Whl,without,default,0.0611154,0.3214,0
+Bank B/Vintage Str Whl,without,firmware,0.0611154,0.3214,0
+Bank B/Waits Upright,without,default,0.0723656,0.3865,0
+Bank B/Waits Upright,without,firmware,0.0723656,0.3865,0
+Bank B/Warm Syn Brass,without,default,0.121875,0.6080,0
+Bank B/Warm Syn Brass,without,firmware,0.121875,0.6080,0
+Bank B/Wind Section 1,without,default,0.0798966,0.2657,0
+Bank B/Wind Section 1,without,firmware,0.0798966,0.2657,0
+Bank B/Wormhole Organ,without,default,0.0367385,0.1621,0
+Bank B/Wormhole Organ,without,firmware,0.0367385,0.1621,0
+Bank C/Allround Lead,without,default,0.0666656,0.1513,0
+Bank C/Allround Lead,without,firmware,0.0666656,0.1513,0
+Bank C/Andromeda,without,default,0.043037,0.1760,0
+Bank C/Andromeda,without,firmware,0.043037,0.1760,0
+Bank C/B3 70s Rock,without,default,0.0897928,0.3547,0
+Bank C/B3 70s Rock,without,firmware,0.0897047,0.4073,0
+Bank C/Bounce Clav,without,default,0.0412766,0.1906,0
+Bank C/Bounce Clav,without,firmware,0.0412766,0.1906,0
+Bank C/C and G,without,default,0.127757,1.0000,3
+Bank C/C and G,without,firmware,0.127757,1.0000,3
+Bank C/Chord N Melody,without,default,0.0758606,0.2531,0
+Bank C/Chord N Melody,without,firmware,0.0758606,0.2531,0
+Bank C/Clean OB Sawz,without,default,0.0577975,0.2492,0
+Bank C/Clean OB Sawz,without,firmware,0.0577975,0.2492,0
+Bank C/Cool Vibe Mk I ,without,default,0.130957,0.8077,0
+Bank C/Cool Vibe Mk I ,without,firmware,0.130957,0.8077,0
+Bank C/Crackle n Pd Whl,without,default,0.052498,0.3941,0
+Bank C/Crackle n Pd Whl,without,firmware,0.052498,0.3941,0
+Bank C/Daft Lead,without,default,0.0121755,0.0906,0
+Bank C/Daft Lead,without,firmware,0.0121755,0.0906,0
+Bank C/Dance Lead,without,default,0.018715,0.1069,0
+Bank C/Dance Lead,without,firmware,0.018715,0.1069,0
+Bank C/Digi Heaven,without,default,0.166686,0.8283,0
+Bank C/Digi Heaven,without,firmware,0.166686,0.8283,0
+Bank C/Distorted Whl II,without,default,0.0552432,0.2221,0
+Bank C/Distorted Whl II,without,firmware,0.0552432,0.2221,0
+Bank C/Dyn Octave Pad,without,default,0.0863417,0.4215,0
+Bank C/Dyn Octave Pad,without,firmware,0.0863417,0.4215,0
+Bank C/Dyno Pan Mk I,without,default,0.0827595,0.3751,0
+Bank C/Dyno Pan Mk I,without,firmware,0.0827595,0.3751,0
+Bank C/EP Chop Whl,without,default,0.11383,0.3675,0
+Bank C/EP Chop Whl,without,firmware,0.11383,0.3675,0
+Bank C/Farfisa II,without,default,0.283568,1.0000,98
+Bank C/Farfisa II,without,firmware,0.283568,1.0000,98
+Bank C/Flautando Pad,without,default,0.0680332,0.2807,0
+Bank C/Flautando Pad,without,firmware,0.0680332,0.2807,0
+Bank C/Ghost Melody,without,default,0.0518253,0.2310,0
+Bank C/Ghost Melody,without,firmware,0.0518253,0.2310,0
+Bank C/Gravity Pattern,without,default,0.0124917,0.0589,0
+Bank C/Gravity Pattern,without,firmware,0.0124917,0.0589,0
+Bank C/Gray Pad Whl,without,default,0.105598,0.4702,0
+Bank C/Gray Pad Whl,without,firmware,0.105598,0.4702,0
+Bank C/Hangar Choir,without,default,0.0461869,0.2219,0
+Bank C/Hangar Choir,without,firmware,0.0461869,0.2219,0
+Bank C/Horn Room,without,default,0.0284633,0.1755,0
+Bank C/Horn Room,without,firmware,0.0284633,0.1755,0
+Bank C/Ice Pad,without,default,0.163915,0.6588,0
+Bank C/Ice Pad,without,firmware,0.163915,0.6588,0
+Bank C/J3 Warm 80s Brs,without,default,0.0274872,0.1406,0
+Bank C/J3 Warm 80s Brs,without,firmware,0.0274872,0.1406,0
+Bank C/LoFi Piano,without,default,0.0821305,0.3707,0
+Bank C/LoFi Piano,without,firmware,0.0821305,0.3707,0
+Bank C/LoveBallad Layer,without,default,0.0935094,0.4588,0
+Bank C/LoveBallad Layer,without,firmware,0.0935094,0.4588,0
+Bank C/Lush Pluck Whl,without,default,0.0883843,0.3425,0
+Bank C/Lush Pluck Whl,without,firmware,0.0883843,0.3425,0
+Bank C/Lyle Lead J3,without,default,0.0266697,0.0600,0
+Bank C/Lyle Lead J3,without,firmware,0.0266697,0.0600,0
+Bank C/Melody Pearls,without,default,0.0942795,0.4783,0
+Bank C/Melody Pearls,without,firmware,0.0942795,0.4783,0
+Bank C/Night Gaunts Whl,without,default,0.0386051,0.1909,0
+Bank C/Night Gaunts Whl,without,firmware,0.0386051,0.1909,0
+Bank C/OB Fanfare,without,default,0.0450087,0.2464,0
+Bank C/OB Fanfare,without,firmware,0.0450087,0.2464,0
+Bank C/Orchestra Pd Whl,without,default,0.037545,0.1988,0
+Bank C/Orchestra Pd Whl,without,firmware,0.037545,0.1988,0
+Bank C/PWM Strings,without,default,0.121651,0.5400,0
+Bank C/PWM Strings,without,firmware,0.121651,0.5400,0
+Bank C/Paisley Synth,without,default,0.0602697,0.3026,0
+Bank C/Paisley Synth,without,firmware,0.0602697,0.3026,0
+Bank C/Phased Out Wurly,without,default,0.120752,0.7121,0
+Bank C/Phased Out Wurly,without,firmware,0.120752,0.7121,0
+Bank C/Piano Soft Orch,without,default,0.0817755,0.5790,0
+Bank C/Piano Soft Orch,without,firmware,0.0817755,0.5790,0
+Bank C/Piano Str Pad,without,default,0.0928266,0.7817,0
+Bank C/Piano Str Pad,without,firmware,0.0928266,0.7817,0
+Bank C/Pizz Quintet Spl,without,default,0.0230537,0.2239,0
+Bank C/Pizz Quintet Spl,without,firmware,0.0230537,0.2239,0
+Bank C/Pop Brass 3,without,default,0.044202,0.2631,0
+Bank C/Pop Brass 3,without,firmware,0.044202,0.2631,0
+Bank C/Powerful Upright,without,default,0.108454,0.9330,0
+Bank C/Powerful Upright,without,firmware,0.108454,0.9330,0
+Bank C/Rising Sun,without,default,0.0705156,0.5718,0
+Bank C/Rising Sun,without,firmware,0.0705156,0.5718,0
+Bank C/Royal Grand 3D,without,default,0.121869,0.8813,0
+Bank C/Royal Grand 3D,without,firmware,0.121869,0.8813,0
+Bank C/Samba Mk II,without,default,0.18801,1.0000,7
+Bank C/Samba Mk II,without,firmware,0.18801,1.0000,7
+Bank C/Santoor Pluck,without,default,0.0989322,0.5273,0
+Bank C/Santoor Pluck,without,firmware,0.0989322,0.5273,0
+Bank C/Saw Horn,without,default,0.0525076,0.2275,0
+Bank C/Saw Horn,without,firmware,0.0525076,0.2275,0
+Bank C/Stage Pianos 1,without,default,0.081459,0.4777,0
+Bank C/Stage Pianos 1,without,firmware,0.081459,0.4777,0
+Bank C/Stereo AnaStr II,without,default,0.0310568,0.1523,0
+Bank C/Stereo AnaStr II,without,firmware,0.0310568,0.1523,0
+Bank C/Superior Sequel,without,default,0.0506395,0.2795,0
+Bank C/Superior Sequel,without,firmware,0.0506395,0.2795,0
+Bank C/Supreme Soul Fp,without,default,0.0244915,0.3213,0
+Bank C/Supreme Soul Fp,without,firmware,0.0244915,0.3213,0
+Bank C/Sweet Bells,without,default,0.024975,0.1654,0
+Bank C/Sweet Bells,without,firmware,0.024975,0.1654,0
+Bank C/Sweet Supreme,without,default,0.0726293,0.3821,0
+Bank C/Sweet Supreme,without,firmware,0.0726293,0.3821,0
+Bank C/Syn Flute,without,default,0.120755,0.5189,0
+Bank C/Syn Flute,without,firmware,0.120755,0.5189,0
+Bank C/Synth Saga,without,default,0.0363168,0.2028,0
+Bank C/Synth Saga,without,firmware,0.0363168,0.2028,0
+Bank C/TapePiano AT,without,default,0.124543,0.8635,0
+Bank C/TapePiano AT,without,firmware,0.124543,0.8635,0
+Bank C/Ultimate Ballad,without,default,0.103023,0.5958,0
+Bank C/Ultimate Ballad,without,firmware,0.103023,0.5958,0
+Bank C/Velvet Bop,without,default,0.0618211,0.4838,0
+Bank C/Velvet Bop,without,firmware,0.0618211,0.4838,0
+Bank C/Vintage OB Pad,without,default,0.0520436,0.2135,0
+Bank C/Vintage OB Pad,without,firmware,0.0520436,0.2135,0
+Bank C/Vintage Pan Mk I,without,default,0.144199,0.7335,0
+Bank C/Vintage Pan Mk I,without,firmware,0.144199,0.7335,0
+Bank C/Vintage Wurly,without,default,0.125762,0.6251,0
+Bank C/Vintage Wurly,without,firmware,0.125762,0.6251,0
+Bank C/Vista Layer Whl,without,default,0.105819,0.7726,0
+Bank C/Vista Layer Whl,without,firmware,0.105819,0.7726,0
+Bank C/Vox Like Me,without,default,0.0667964,0.3087,0
+Bank C/Vox Like Me,without,firmware,0.301889,1.0000,156
+Bank C/Vox Rising Sun,without,default,0.0393786,0.1795,0
+Bank C/Vox Rising Sun,without,firmware,0.258038,1.0000,17
+Bank C/Winter Breeze Db,without,default,0.0444008,0.1891,0
+Bank C/Winter Breeze Db,without,firmware,0.0444008,0.1891,0
+Bank D/16th Note Bass,without,default,0.0356915,0.1530,0
+Bank D/16th Note Bass,without,firmware,0.0356915,0.1530,0
+Bank D/3 Vlns Mellotron,without,default,0.0311388,0.1566,0
+Bank D/3 Vlns Mellotron,without,firmware,0.0311388,0.1566,0
+Bank D/70s CP Strings,without,default,0.0845554,0.6075,0
+Bank D/70s CP Strings,without,firmware,0.0845554,0.6075,0
+Bank D/Amber Upright,without,default,0.0944742,0.7890,0
+Bank D/Amber Upright,without,firmware,0.0944742,0.7890,0
+Bank D/Amped Phase Clav,without,default,0.0385536,0.3225,0
+Bank D/Amped Phase Clav,without,firmware,0.0385536,0.3225,0
+Bank D/Arctic Choir Whl,without,default,0.0196961,0.0936,0
+Bank D/Arctic Choir Whl,without,firmware,0.0196961,0.0936,0
+Bank D/B3 Reggae,without,default,0.0899088,0.3396,0
+Bank D/B3 Reggae,without,firmware,0.120319,0.5205,0
+Bank D/Bell Collection,without,default,0.0344658,0.2764,0
+Bank D/Bell Collection,without,firmware,0.0344658,0.2764,0
+Bank D/Big Analog Pluck,without,default,0.0786128,0.5717,0
+Bank D/Big Analog Pluck,without,firmware,0.0786128,0.5717,0
+Bank D/Broken Chip,without,default,0.0384833,0.1642,0
+Bank D/Broken Chip,without,firmware,0.0384833,0.1642,0
+Bank D/CP Chorus Grand,without,default,0.0947033,0.8205,0
+Bank D/CP Chorus Grand,without,firmware,0.0947033,0.8205,0
+Bank D/Calling Whl,without,default,0.0792791,0.4782,0
+Bank D/Calling Whl,without,firmware,0.0792791,0.4782,0
+Bank D/Chip Bass,without,default,0.0108832,0.1287,0
+Bank D/Chip Bass,without,firmware,0.0108832,0.1287,0
+Bank D/Cinematic Str II,without,default,0.0713732,0.3127,0
+Bank D/Cinematic Str II,without,firmware,0.0713732,0.3127,0
+Bank D/Danceflr Peak MW,without,default,0.0033221,0.0303,0
+Bank D/Danceflr Peak MW,without,firmware,0.0033221,0.0303,0
+Bank D/Door Knob,without,default,0.0501615,0.2644,0
+Bank D/Door Knob,without,firmware,0.237265,1.0000,7
+Bank D/Dramatic Opening,without,default,0.0340341,0.1882,0
+Bank D/Dramatic Opening,without,firmware,0.0340341,0.1882,0
+Bank D/Dynamic Orch,without,default,0.0852227,0.4853,0
+Bank D/Dynamic Orch,without,firmware,0.0852227,0.4853,0
+Bank D/Dyno Chorus Mk I,without,default,0.161284,0.7266,0
+Bank D/Dyno Chorus Mk I,without,firmware,0.161284,0.7266,0
+Bank D/Dyno Stone Mk I ,without,default,0.154353,0.6360,0
+Bank D/Dyno Stone Mk I ,without,firmware,0.154353,0.6360,0
+Bank D/Fast Quintet,without,default,0.0690948,0.3179,0
+Bank D/Fast Quintet,without,firmware,0.0690948,0.3179,0
+Bank D/Finger Bass,without,default,0.118844,0.4934,0
+Bank D/Finger Bass,without,firmware,0.118844,0.4934,0
+Bank D/Flute Mellotron ,without,default,0.064725,0.2361,0
+Bank D/Flute Mellotron ,without,firmware,0.064725,0.2361,0
+Bank D/Glow Chords Whl,without,default,0.00362581,0.0163,0
+Bank D/Glow Chords Whl,without,firmware,0.00362581,0.0163,0
+Bank D/Grand Strings,without,default,0.0958639,0.8472,0
+Bank D/Grand Strings,without,firmware,0.0958639,0.8472,0
+Bank D/HP Splash Whl,without,default,0.0218685,0.1087,0
+Bank D/HP Splash Whl,without,firmware,0.0218685,0.1087,0
+Bank D/Hera Pad Whl,without,default,0.154205,0.6492,0
+Bank D/Hera Pad Whl,without,firmware,0.154205,0.6492,0
+Bank D/Ice Grand,without,default,0.122846,0.8413,0
+Bank D/Ice Grand,without,firmware,0.122846,0.8413,0
+Bank D/Innocense,without,default,0.0659169,0.5577,0
+Bank D/Innocense,without,firmware,0.0659169,0.5577,0
+Bank D/Jealous Upright,without,default,0.131689,0.7558,0
+Bank D/Jealous Upright,without,firmware,0.131689,0.7558,0
+Bank D/Lush Synth Str,without,default,0.171377,0.9092,0
+Bank D/Lush Synth Str,without,firmware,0.171377,0.9092,0
+Bank D/Marimba Pad Whl,without,default,0.107432,0.5586,0
+Bank D/Marimba Pad Whl,without,firmware,0.107432,0.5586,0
+Bank D/Mellotron Voices,without,default,0.0195292,0.1102,0
+Bank D/Mellotron Voices,without,firmware,0.0195292,0.1102,0
+Bank D/Melody Pad,without,default,0.0517631,0.2246,0
+Bank D/Melody Pad,without,firmware,0.0517631,0.2246,0
+Bank D/Memory Glitch,without,default,0.108247,0.4960,0
+Bank D/Memory Glitch,without,firmware,0.108247,0.4960,0
+Bank D/Mirror Image Pad,without,default,0.0768456,0.3990,0
+Bank D/Mirror Image Pad,without,firmware,0.0768456,0.3990,0
+Bank D/Nox Split,without,default,0.0431509,0.2048,0
+Bank D/Nox Split,without,firmware,0.0431509,0.2048,0
+Bank D/PWM and Noise,without,default,0.0758873,0.4423,0
+Bank D/PWM and Noise,without,firmware,0.0758873,0.4423,0
+Bank D/Perfect Grand,without,default,0.0922124,0.5406,0
+Bank D/Perfect Grand,without,firmware,0.0922124,0.5406,0
+Bank D/Phil Pad,without,default,0.0378598,0.1731,0
+Bank D/Phil Pad,without,firmware,0.0378598,0.1731,0
+Bank D/Pno Brass Punch,without,default,0.131353,0.6300,0
+Bank D/Pno Brass Punch,without,firmware,0.131353,0.6300,0
+Bank D/Quintet Bass Spl,without,default,0.080043,0.3856,0
+Bank D/Quintet Bass Spl,without,firmware,0.080043,0.3856,0
+Bank D/Rehearsal Pipes,without,default,0.144673,0.4930,0
+Bank D/Rehearsal Pipes,without,firmware,0.144673,0.4930,0
+Bank D/Rich FM Pad Whl,without,default,0.126538,0.7106,0
+Bank D/Rich FM Pad Whl,without,firmware,0.126538,0.7106,0
+Bank D/Rose Synth Piano,without,default,0.0706185,0.4625,0
+Bank D/Rose Synth Piano,without,firmware,0.0706185,0.4625,0
+Bank D/Rotor Clav,without,default,0.0819757,0.5617,0
+Bank D/Rotor Clav,without,firmware,0.0819757,0.5617,0
+Bank D/Rotor EP,without,default,0.23396,0.8607,0
+Bank D/Rotor EP,without,firmware,0.23396,0.8607,0
+Bank D/Sidechain String,without,default,0.0521329,0.2952,0
+Bank D/Sidechain String,without,firmware,0.0521329,0.2952,0
+Bank D/Slightly Detuned,without,default,0.0957632,0.8697,0
+Bank D/Slightly Detuned,without,firmware,0.0957632,0.8697,0
+Bank D/Soft Vocal,without,default,0.0637186,0.2720,0
+Bank D/Soft Vocal,without,firmware,0.0637186,0.2720,0
+Bank D/Soul Str Layer,without,default,0.0717778,0.3345,0
+Bank D/Soul Str Layer,without,firmware,0.0717778,0.3345,0
+Bank D/Space Bass,without,default,0.0476601,0.4043,0
+Bank D/Space Bass,without,firmware,0.0476601,0.4043,0
+Bank D/Studio Keys 2,without,default,0.0813036,0.5483,0
+Bank D/Studio Keys 2,without,firmware,0.0813036,0.5483,0
+Bank D/Sundae Lead,without,default,0.0200279,0.0848,0
+Bank D/Sundae Lead,without,firmware,0.0200279,0.0848,0
+Bank D/Sunrise Mello,without,default,0.0658723,0.2743,0
+Bank D/Sunrise Mello,without,firmware,0.0658723,0.2743,0
+Bank D/Super Org Punch,without,default,0.0970958,0.5051,0
+Bank D/Super Org Punch,without,firmware,0.0970958,0.5051,0
+Bank D/Sweet EP Pad,without,default,0.13446,0.7248,0
+Bank D/Sweet EP Pad,without,firmware,0.13446,0.7248,0
+Bank D/Trumpet Synth,without,default,0.0489844,0.1971,0
+Bank D/Trumpet Synth,without,firmware,0.0489844,0.1971,0
+Bank D/Upright Bass,without,default,0.0775207,0.6793,0
+Bank D/Upright Bass,without,firmware,0.0775207,0.6793,0
+Bank D/Vibra Band,without,default,0.0734559,0.4368,0
+Bank D/Vibra Band,without,firmware,0.0734559,0.4368,0
+Bank D/Vibraphone Whl,without,default,0.0948615,0.4429,0
+Bank D/Vibraphone Whl,without,firmware,0.0948615,0.4429,0
+Bank D/Vox Inna-Gadda,without,default,0.0298301,0.1181,0
+Bank D/Vox Inna-Gadda,without,firmware,0.3329,1.0000,392
+Bank D/White Chorus,without,default,0.0722194,0.5705,0
+Bank D/White Chorus,without,firmware,0.0722194,0.5705,0
+Bank D/Windhoek B3 II,without,default,0.073325,0.1486,0
+Bank D/Windhoek B3 II,without,firmware,0.120063,0.2338,0
+Bank E/24 Frames J3,without,default,0.0539232,0.2465,0
+Bank E/24 Frames J3,without,firmware,0.0539232,0.2465,0
+Bank E/Affection Whl,without,default,0.113516,0.8855,0
+Bank E/Affection Whl,without,firmware,0.113516,0.8855,0
+Bank E/Americana II,without,default,0.0913286,0.6719,0
+Bank E/Americana II,without,firmware,0.0913286,0.6719,0
+Bank E/B3 Squabble,without,default,0.057037,0.3104,0
+Bank E/B3 Squabble,without,firmware,0.127723,0.6373,0
+Bank E/B3 Synth Layer,without,default,0.0973131,0.4293,0
+Bank E/B3 Synth Layer,without,firmware,0.16378,0.7030,0
+Bank E/Babylon EP Whl,without,default,0.123516,0.5470,0
+Bank E/Babylon EP Whl,without,firmware,0.123516,0.5470,0
+Bank E/Big Band Saws,without,default,0.080762,0.3984,0
+Bank E/Big Band Saws,without,firmware,0.080762,0.3984,0
+Bank E/Big Felt Pad Whl,without,default,0.135135,0.6887,0
+Bank E/Big Felt Pad Whl,without,firmware,0.135135,0.6887,0
+Bank E/Big White Scape,without,default,0.0556328,0.1570,0
+Bank E/Big White Scape,without,firmware,0.0556328,0.1570,0
+Bank E/Brass and Wind,without,default,0.0875411,0.4396,0
+Bank E/Brass and Wind,without,firmware,0.0875411,0.4396,0
+Bank E/Breath Pad,without,default,0.0905676,0.3927,0
+Bank E/Breath Pad,without,firmware,0.0905676,0.3927,0
+Bank E/Calm Before Whl,without,default,0.033546,0.1625,0
+Bank E/Calm Before Whl,without,firmware,0.033546,0.1625,0
+Bank E/Church Layer 1,without,default,0.11563,0.6884,0
+Bank E/Church Layer 1,without,firmware,0.142868,0.7893,0
+Bank E/Cinema Rise,without,default,0.159303,0.6029,0
+Bank E/Cinema Rise,without,firmware,0.159303,0.6029,0
+Bank E/Classic Syn Bass,without,default,0.0327543,0.1071,0
+Bank E/Classic Syn Bass,without,firmware,0.0327543,0.1071,0
+Bank E/Cut Trough Lead,without,default,0.108365,0.2233,0
+Bank E/Cut Trough Lead,without,firmware,0.108365,0.2233,0
+Bank E/English Horn,without,default,0.08457,0.4100,0
+Bank E/English Horn,without,firmware,0.08457,0.4100,0
+Bank E/Fast Octaves,without,default,0.104992,0.5135,0
+Bank E/Fast Octaves,without,firmware,0.104992,0.5135,0
+Bank E/Felt Clouds,without,default,0.117456,0.5145,0
+Bank E/Felt Clouds,without,firmware,0.117456,0.5145,0
+Bank E/Flammable AT,without,default,0.0897256,0.2925,0
+Bank E/Flammable AT,without,firmware,0.0897256,0.2925,0
+Bank E/Forlorn Whl,without,default,0.0468643,0.2743,0
+Bank E/Forlorn Whl,without,firmware,0.0468643,0.2743,0
+Bank E/Gospel 1993,without,default,0.0828146,0.4418,0
+Bank E/Gospel 1993,without,firmware,0.0828146,0.4418,0
+Bank E/Helium Whl,without,default,0.116829,0.6703,0
+Bank E/Helium Whl,without,firmware,0.116829,0.6703,0
+Bank E/Horns n Strings,without,default,0.0429699,0.2081,0
+Bank E/Horns n Strings,without,firmware,0.0429699,0.2081,0
+Bank E/Hybrid Knock EP,without,default,0.146472,0.5736,0
+Bank E/Hybrid Knock EP,without,firmware,0.146472,0.5736,0
+Bank E/J3 E Pno Pad,without,default,0.0981749,0.5404,0
+Bank E/J3 E Pno Pad,without,firmware,0.0981749,0.5404,0
+Bank E/J3 Electric Pno,without,default,0.114873,0.6833,0
+Bank E/J3 Electric Pno,without,firmware,0.114873,0.6833,0
+Bank E/J3 Grand Layers,without,default,0.0783666,0.7183,0
+Bank E/J3 Grand Layers,without,firmware,0.0783666,0.7183,0
+Bank E/J3 HardPan 80 EP,without,default,0.0825578,0.7302,0
+Bank E/J3 HardPan 80 EP,without,firmware,0.0825578,0.7302,0
+Bank E/J3 Soul Lead,without,default,0.0297462,0.1093,0
+Bank E/J3 Soul Lead,without,firmware,0.0297462,0.1093,0
+Bank E/J3 Split Special,without,default,0.0834795,0.4743,0
+Bank E/J3 Split Special,without,firmware,0.0834795,0.4743,0
+Bank E/J3 Super Sawz,without,default,0.0420035,0.3369,0
+Bank E/J3 Super Sawz,without,firmware,0.0420035,0.3369,0
+Bank E/J3 White Grand,without,default,0.0945449,0.7107,0
+Bank E/J3 White Grand,without,firmware,0.0945449,0.7107,0
+Bank E/Lost Cause EP,without,default,0.105603,0.5324,0
+Bank E/Lost Cause EP,without,firmware,0.105603,0.5324,0
+Bank E/Modern Descender,without,default,0.0408835,0.2383,0
+Bank E/Modern Descender,without,firmware,0.0408835,0.2383,0
+Bank E/Pillow Fight,without,default,0.16984,0.7154,0
+Bank E/Pillow Fight,without,firmware,0.16984,0.7154,0
+Bank E/PineScape Synth,without,default,0.0570056,0.2550,0
+Bank E/PineScape Synth,without,firmware,0.0570056,0.2550,0
+Bank E/Pushed Twin Mk I,without,default,0.117776,0.6880,0
+Bank E/Pushed Twin Mk I,without,firmware,0.117776,0.6880,0
+Bank E/Ready ta Scream,without,default,0.241069,0.8067,0
+Bank E/Ready ta Scream,without,firmware,0.321684,0.9605,0
+Bank E/RoomUpright Whl,without,default,0.081716,0.5683,0
+Bank E/RoomUpright Whl,without,firmware,0.081716,0.5683,0
+Bank E/Short Chords,without,default,0.00444381,0.0689,0
+Bank E/Short Chords,without,firmware,0.00444381,0.0689,0
+Bank E/Simple Tune,without,default,0.0798939,0.3672,0
+Bank E/Simple Tune,without,firmware,0.0798939,0.3672,0
+Bank E/Sine Rain Pad,without,default,0.0780379,0.3108,0
+Bank E/Sine Rain Pad,without,firmware,0.0780379,0.3108,0
+Bank E/Singing Upright,without,default,0.108476,0.5543,0
+Bank E/Singing Upright,without,firmware,0.108476,0.5543,0
+Bank E/Slow Octaves,without,default,0.0774808,0.3747,0
+Bank E/Slow Octaves,without,firmware,0.0774808,0.3747,0
+Bank E/Snappy D6,without,default,0.0249017,0.1633,0
+Bank E/Snappy D6,without,firmware,0.0249017,0.1633,0
+Bank E/Solo Flute,without,default,0.137763,0.4644,0
+Bank E/Solo Flute,without,firmware,0.137763,0.4644,0
+Bank E/Solo Trumpet,without,default,0.0320234,0.2933,0
+Bank E/Solo Trumpet,without,firmware,0.0320234,0.2933,0
+Bank E/Spin Wurly II,without,default,0.135894,0.6463,0
+Bank E/Spin Wurly II,without,firmware,0.135894,0.6463,0
+Bank E/Square Shape Pad,without,default,0.107023,0.5847,0
+Bank E/Square Shape Pad,without,firmware,0.107023,0.5847,0
+Bank E/Statement Syn Bs,without,default,0.019044,0.1135,0
+Bank E/Statement Syn Bs,without,firmware,0.019044,0.1135,0
+Bank E/Steam Piano,without,default,0.0560845,0.3072,0
+Bank E/Steam Piano,without,firmware,0.0560845,0.3072,0
+Bank E/Sub Surface,without,default,0.130498,0.7566,0
+Bank E/Sub Surface,without,firmware,0.130498,0.7566,0
+Bank E/Swell Saws,without,default,0.0957474,0.3760,0
+Bank E/Swell Saws,without,firmware,0.0957474,0.3760,0
+Bank E/Topliner,without,default,0.0939712,0.4046,0
+Bank E/Topliner,without,firmware,0.0939712,0.4046,0
+Bank E/Turtle Lead,without,default,0.0502509,0.1524,0
+Bank E/Turtle Lead,without,firmware,0.0502509,0.1524,0
+Bank E/Velour Uprights,without,default,0.139563,0.9686,0
+Bank E/Velour Uprights,without,firmware,0.139563,0.9686,0
+Bank E/Vibra-Spin Whl,without,default,0.0501903,0.3536,0
+Bank E/Vibra-Spin Whl,without,firmware,0.126655,0.7834,0
+Bank E/Vox Im Down,without,default,0.0352644,0.1459,0
+Bank E/Vox Im Down,without,firmware,0.288414,1.0000,117
+Bank E/Wah EP Ondre J,without,default,0.120039,0.7563,0
+Bank E/Wah EP Ondre J,without,firmware,0.120039,0.7563,0
+Bank E/Wet Funk Syn Bs,without,default,0.0327015,0.1331,0
+Bank E/Wet Funk Syn Bs,without,firmware,0.0327015,0.1331,0
+Bank E/Widthh,without,default,0.0737061,0.5217,0
+Bank E/Widthh,without,firmware,0.0737061,0.5217,0
+Bank E/Wind Section 2,without,default,0.0636881,0.2742,0
+Bank E/Wind Section 2,without,firmware,0.0636881,0.2742,0
+Bank E/Worn Out Poly,without,default,0.0549278,0.2894,0
+Bank E/Worn Out Poly,without,firmware,0.0549278,0.2894,0
+Bank F/1905 Orchestra,without,default,0.0514728,0.2016,0
+Bank F/1905 Orchestra,without,firmware,0.0514728,0.2016,0
+Bank F/5th Poly Arp,without,default,0.107104,0.5601,0
+Bank F/5th Poly Arp,without,firmware,0.107104,0.5601,0
+Bank F/90s Organ,without,default,0.0835007,0.5973,0
+Bank F/90s Organ,without,firmware,0.0835007,0.5973,0
+Bank F/Aerial Gaze,without,default,0.0787948,0.3808,0
+Bank F/Aerial Gaze,without,firmware,0.0787948,0.3808,0
+Bank F/Analog Creature,without,default,0.0337097,0.2143,0
+Bank F/Analog Creature,without,firmware,0.0337097,0.2143,0
+Bank F/Analog PWM,without,default,0.124561,0.4235,0
+Bank F/Analog PWM,without,firmware,0.124561,0.4235,0
+Bank F/Atmos Lead Whl,without,default,0.0218548,0.1134,0
+Bank F/Atmos Lead Whl,without,firmware,0.0218548,0.1134,0
+Bank F/B3 Meditation II,without,default,0.078681,0.3547,0
+Bank F/B3 Meditation II,without,firmware,0.10132,0.5522,0
+Bank F/B3 Praise Bass,without,default,0.114242,0.4995,0
+Bank F/B3 Praise Bass,without,firmware,0.149726,0.7109,0
+Bank F/Bell Pad,without,default,0.0819279,0.3671,0
+Bank F/Bell Pad,without,firmware,0.0819279,0.3671,0
+Bank F/Bell Strings,without,default,0.0549515,0.4802,0
+Bank F/Bell Strings,without,firmware,0.0549515,0.4802,0
+Bank F/Big Synth Whl,without,default,0.0454876,0.2217,0
+Bank F/Big Synth Whl,without,firmware,0.0454876,0.2217,0
+Bank F/Bright Bambino,without,default,0.0892726,0.7472,0
+Bank F/Bright Bambino,without,firmware,0.0892726,0.7472,0
+Bank F/Cassette Pad AT,without,default,0.0438825,0.1633,0
+Bank F/Cassette Pad AT,without,firmware,0.0438825,0.1633,0
+Bank F/Chamber Upright,without,default,0.10918,0.9245,0
+Bank F/Chamber Upright,without,firmware,0.10918,0.9245,0
+Bank F/Chop Sync Whl,without,default,0.14097,0.5927,0
+Bank F/Chop Sync Whl,without,firmware,0.14097,0.5927,0
+Bank F/Circus Box,without,default,0.0348202,0.3617,0
+Bank F/Circus Box,without,firmware,0.0348202,0.3617,0
+Bank F/Clean Marimba AT,without,default,0.0648377,0.4445,0
+Bank F/Clean Marimba AT,without,firmware,0.0648377,0.4445,0
+Bank F/Concert Grand,without,default,0.103803,0.7487,0
+Bank F/Concert Grand,without,firmware,0.103803,0.7487,0
+Bank F/Cute Orchestra,without,default,0.0666668,0.4953,0
+Bank F/Cute Orchestra,without,firmware,0.0666668,0.4953,0
+Bank F/DistantGrand,without,default,0.105002,0.6246,0
+Bank F/DistantGrand,without,firmware,0.105002,0.6246,0
+Bank F/Dreamy Syn Tines,without,default,0.0468658,0.2812,0
+Bank F/Dreamy Syn Tines,without,firmware,0.0468658,0.2812,0
+Bank F/Dynamic Trumpet,without,default,0.0129354,0.0893,0
+Bank F/Dynamic Trumpet,without,firmware,0.0129354,0.0893,0
+Bank F/EP Steps,without,default,0.137694,0.6376,0
+Bank F/EP Steps,without,firmware,0.137694,0.6376,0
+Bank F/Eddie OB,without,default,0.0453739,0.2717,0
+Bank F/Eddie OB,without,firmware,0.0453739,0.2717,0
+Bank F/FM Harpies,without,default,0.0656203,0.4034,0
+Bank F/FM Harpies,without,firmware,0.0656203,0.4034,0
+Bank F/FM Keys Pad Whl,without,default,0.0912527,0.4404,0
+Bank F/FM Keys Pad Whl,without,firmware,0.0912527,0.4404,0
+Bank F/Fat Wheel,without,default,0.142291,0.7492,0
+Bank F/Fat Wheel,without,firmware,0.142291,0.7492,0
+Bank F/Felt Tines,without,default,0.18103,0.6984,0
+Bank F/Felt Tines,without,firmware,0.18103,0.6984,0
+Bank F/Forever Split,without,default,0.0719104,0.2268,0
+Bank F/Forever Split,without,firmware,0.0719104,0.2268,0
+Bank F/Fresh Air Keys,without,default,0.0452854,0.2869,0
+Bank F/Fresh Air Keys,without,firmware,0.0452854,0.2869,0
+Bank F/Glass Pad,without,default,0.0587354,0.2362,0
+Bank F/Glass Pad,without,firmware,0.0587354,0.2362,0
+Bank F/Gravity Whl,without,default,0.0203887,0.1203,0
+Bank F/Gravity Whl,without,firmware,0.0203887,0.1203,0
+Bank F/Hip split,without,default,0.156938,0.4474,0
+Bank F/Hip split,without,firmware,0.156938,0.4474,0
+Bank F/Long EP Ondre J,without,default,0.0976656,0.3856,0
+Bank F/Long EP Ondre J,without,firmware,0.0976656,0.3856,0
+Bank F/Moving Chords,without,default,0.05817,0.2433,0
+Bank F/Moving Chords,without,firmware,0.05817,0.2433,0
+Bank F/Necklace Upright,without,default,0.165946,0.9897,0
+Bank F/Necklace Upright,without,firmware,0.165946,0.9897,0
+Bank F/OD Rock Bass,without,default,0.0572657,0.1813,0
+Bank F/OD Rock Bass,without,firmware,0.0572657,0.1813,0
+Bank F/Old Room Upright,without,default,0.0553434,0.3530,0
+Bank F/Old Room Upright,without,firmware,0.0553434,0.3530,0
+Bank F/Ostinato Whl,without,default,0.0931858,0.4194,0
+Bank F/Ostinato Whl,without,firmware,0.0931858,0.4194,0
+Bank F/Patch Fields,without,default,0.168213,1.0000,101
+Bank F/Patch Fields,without,firmware,0.168213,1.0000,101
+Bank F/Pearl Str Fl Whl,without,default,0.0823829,0.6341,0
+Bank F/Pearl Str Fl Whl,without,firmware,0.0823829,0.6341,0
+Bank F/Plucked EP,without,default,0.0946073,0.5441,0
+Bank F/Plucked EP,without,firmware,0.0946073,0.5441,0
+Bank F/Resonant Peaks,without,default,0.0174366,0.0925,0
+Bank F/Resonant Peaks,without,firmware,0.0174366,0.0925,0
+Bank F/Rich Velvet,without,default,0.0648753,0.5527,0
+Bank F/Rich Velvet,without,firmware,0.0648753,0.5527,0
+Bank F/Rudiments,without,default,0.0843432,0.3908,0
+Bank F/Rudiments,without,firmware,0.0843432,0.3908,0
+Bank F/ScissorSplit Whl,without,default,0.0287,0.1642,0
+Bank F/ScissorSplit Whl,without,firmware,0.0287,0.1642,0
+Bank F/Scream Lead AT,without,default,0.0361515,0.1222,0
+Bank F/Scream Lead AT,without,firmware,0.0361515,0.1222,0
+Bank F/Shiny Synth Keys,without,default,0.145507,0.6519,0
+Bank F/Shiny Synth Keys,without,firmware,0.145507,0.6519,0
+Bank F/Silent Upright,without,default,0.0671894,0.3292,0
+Bank F/Silent Upright,without,firmware,0.0671894,0.3292,0
+Bank F/Slow Motion Pad,without,default,0.0652102,0.2783,0
+Bank F/Slow Motion Pad,without,firmware,0.0652102,0.2783,0
+Bank F/Strings and Saws,without,default,0.0280985,0.1574,0
+Bank F/Strings and Saws,without,firmware,0.0280985,0.1574,0
+Bank F/Symph Str Legato,without,default,0.0726189,0.3751,0
+Bank F/Symph Str Legato,without,firmware,0.0726189,0.3751,0
+Bank F/Synth Clarinet,without,default,0.322337,1.0000,497
+Bank F/Synth Clarinet,without,firmware,0.322337,1.0000,497
+Bank F/Synth Engine,without,default,0.0499878,0.2485,0
+Bank F/Synth Engine,without,firmware,0.0499878,0.2485,0
+Bank F/Synth Orchestra,without,default,0.0635949,0.2719,0
+Bank F/Synth Orchestra,without,firmware,0.0635949,0.2719,0
+Bank F/Taped Section,without,default,0.0552691,0.3157,0
+Bank F/Taped Section,without,firmware,0.0552691,0.3157,0
+Bank F/Time Warp Saw,without,default,0.0319605,0.1927,0
+Bank F/Time Warp Saw,without,firmware,0.0319605,0.1927,0
+Bank F/Unclocked Pad,without,default,0.192312,1.0000,113
+Bank F/Unclocked Pad,without,firmware,0.192312,1.0000,113
+Bank F/Unstable CP,without,default,0.119482,0.6719,0
+Bank F/Unstable CP,without,firmware,0.119482,0.6719,0
+Bank F/Vintage Strings,without,default,0.0252187,0.1408,0
+Bank F/Vintage Strings,without,firmware,0.0252187,0.1408,0
+Bank F/Vox DC5,without,default,0.0258454,0.1188,0
+Bank F/Vox DC5,without,firmware,0.139886,0.7768,0
+Bank F/Wooden Queen,without,default,0.200994,0.7571,0
+Bank F/Wooden Queen,without,firmware,0.200994,0.7571,0
+Bank F/ZigZag Arp J3,without,default,0.00382533,0.0189,0
+Bank F/ZigZag Arp J3,without,firmware,0.00382533,0.0189,0
+Bank A/12dB Sweep,43a9cf62,default,0.154172,0.9147,0
+Bank A/12dB Sweep,43a9cf62,firmware,0.154172,0.9147,0
+Bank A/4 Osc Funk Bass,43a9cf62,default,0.0414271,0.1264,0
+Bank A/4 Osc Funk Bass,43a9cf62,firmware,0.0414271,0.1264,0
+Bank A/70s Phase Mk I,43a9cf62,default,0.086739,0.6426,0
+Bank A/70s Phase Mk I,43a9cf62,firmware,0.086739,0.6426,0
+Bank A/80s Sci-Fi,43a9cf62,default,0.0418651,0.2572,0
+Bank A/80s Sci-Fi,43a9cf62,firmware,0.0418651,0.2572,0
+Bank A/Acoustic Guitar,43a9cf62,default,0.0558314,0.3064,0
+Bank A/Acoustic Guitar,43a9cf62,firmware,0.0558314,0.3064,0
+Bank A/Aeon Pad Whl,43a9cf62,default,0.216528,0.9686,0
+Bank A/Aeon Pad Whl,43a9cf62,firmware,0.216528,0.9686,0
+Bank A/Astoria Grand,43a9cf62,default,0.0592667,0.6065,0
+Bank A/Astoria Grand,43a9cf62,firmware,0.0592667,0.6065,0
+Bank A/B3 Chords n Solo,43a9cf62,default,0.0481622,0.2598,0
+Bank A/B3 Chords n Solo,43a9cf62,firmware,0.124143,0.6051,0
+Bank A/B3 Jazz Split,43a9cf62,default,0.064818,0.4815,0
+Bank A/B3 Jazz Split,43a9cf62,firmware,0.192509,0.9358,0
+Bank A/B3 Old Forest,43a9cf62,default,0.0612564,0.2859,0
+Bank A/B3 Old Forest,43a9cf62,firmware,0.188277,0.9701,0
+Bank A/B3 Praise Split,43a9cf62,default,0.0398154,0.3579,0
+Bank A/B3 Praise Split,43a9cf62,firmware,0.142841,0.7441,0
+Bank A/B3 Shade,43a9cf62,default,0.127824,0.9518,0
+Bank A/B3 Shade,43a9cf62,firmware,0.336481,1.0000,5026
+Bank A/Believer,43a9cf62,default,0.0612136,0.3610,0
+Bank A/Believer,43a9cf62,firmware,0.0612136,0.3610,0
+Bank A/Boxxx,43a9cf62,default,0.0623775,0.5810,0
+Bank A/Boxxx,43a9cf62,firmware,0.0623775,0.5810,0
+Bank A/Bright Vibe Mk I,43a9cf62,default,0.0797558,0.7490,0
+Bank A/Bright Vibe Mk I,43a9cf62,firmware,0.0797558,0.7490,0
+Bank A/Bubbles Mk I,43a9cf62,default,0.101675,0.6075,0
+Bank A/Bubbles Mk I,43a9cf62,firmware,0.101675,0.6075,0
+Bank A/Classic Wah Clav,43a9cf62,default,0.0471059,0.3095,0
+Bank A/Classic Wah Clav,43a9cf62,firmware,0.0471059,0.3095,0
+Bank A/Classic Wurly,43a9cf62,default,0.0917167,0.7406,0
+Bank A/Classic Wurly,43a9cf62,firmware,0.0917167,0.7406,0
+Bank A/Crunch Synth,43a9cf62,default,0.0575194,0.2798,0
+Bank A/Crunch Synth,43a9cf62,firmware,0.0575194,0.2798,0
+Bank A/Digi Keys Pad,43a9cf62,default,0.124635,0.8311,0
+Bank A/Digi Keys Pad,43a9cf62,firmware,0.124635,0.8311,0
+Bank A/Dual Gates,43a9cf62,default,0.0409642,0.4051,0
+Bank A/Dual Gates,43a9cf62,firmware,0.0409642,0.4051,0
+Bank A/Felt Upright,43a9cf62,default,0.0803317,0.6572,0
+Bank A/Felt Upright,43a9cf62,firmware,0.0803317,0.6572,0
+Bank A/Filter Bank Ld,43a9cf62,default,0.0651486,0.1664,0
+Bank A/Filter Bank Ld,43a9cf62,firmware,0.0651486,0.1664,0
+Bank A/Glowing Amber,43a9cf62,default,0.0574453,0.5346,0
+Bank A/Glowing Amber,43a9cf62,firmware,0.0574453,0.5346,0
+Bank A/Grand Pad,43a9cf62,default,0.0678933,0.5942,0
+Bank A/Grand Pad,43a9cf62,firmware,0.0678933,0.5942,0
+Bank A/Horizon Whl,43a9cf62,default,0.0404802,0.1830,0
+Bank A/Horizon Whl,43a9cf62,firmware,0.0404802,0.1830,0
+Bank A/Hybrid Str Whl,43a9cf62,default,0.0703573,0.3457,0
+Bank A/Hybrid Str Whl,43a9cf62,firmware,0.0703573,0.3457,0
+Bank A/In Stereo Mk I ,43a9cf62,default,0.0682419,0.9225,0
+Bank A/In Stereo Mk I ,43a9cf62,firmware,0.0682419,0.9225,0
+Bank A/Intense Score,43a9cf62,default,0.0583124,0.4548,0
+Bank A/Intense Score,43a9cf62,firmware,0.0583124,0.4548,0
+Bank A/J3 Open Sky,43a9cf62,default,0.0623486,0.5456,0
+Bank A/J3 Open Sky,43a9cf62,firmware,0.0623486,0.5456,0
+Bank A/Jazz Guitar II,43a9cf62,default,0.0832446,0.4976,0
+Bank A/Jazz Guitar II,43a9cf62,firmware,0.0832446,0.4976,0
+Bank A/Leaky Stabs II,43a9cf62,default,0.0433882,0.2333,0
+Bank A/Leaky Stabs II,43a9cf62,firmware,0.0433882,0.2333,0
+Bank A/M Lead Pad Split,43a9cf62,default,0.0489158,0.2004,0
+Bank A/M Lead Pad Split,43a9cf62,firmware,0.0489158,0.2004,0
+Bank A/Mega Line Whl,43a9cf62,default,0.0576855,0.2912,0
+Bank A/Mega Line Whl,43a9cf62,firmware,0.0576855,0.2912,0
+Bank A/Midnight Upright,43a9cf62,default,0.0717218,0.6549,0
+Bank A/Midnight Upright,43a9cf62,firmware,0.0717218,0.6549,0
+Bank A/Mm-Oh Choir Whl,43a9cf62,default,0.0572425,0.2854,0
+Bank A/Mm-Oh Choir Whl,43a9cf62,firmware,0.0572425,0.2854,0
+Bank A/Momentum Whl,43a9cf62,default,0.0547305,0.5148,0
+Bank A/Momentum Whl,43a9cf62,firmware,0.0547305,0.5148,0
+Bank A/NS4 Palette,43a9cf62,default,0.0614419,0.5510,0
+Bank A/NS4 Palette,43a9cf62,firmware,0.0629905,0.5511,0
+Bank A/Oo Pad Whl,43a9cf62,default,0.0535272,0.2391,0
+Bank A/Oo Pad Whl,43a9cf62,firmware,0.0535272,0.2391,0
+Bank A/Pearl Upright,43a9cf62,default,0.0541063,0.5482,0
+Bank A/Pearl Upright,43a9cf62,firmware,0.0541063,0.5482,0
+Bank A/Phat 3 Osc MiniM,43a9cf62,default,0.0329649,0.1202,0
+Bank A/Phat 3 Osc MiniM,43a9cf62,firmware,0.0329649,0.1202,0
+Bank A/Pinky Lead,43a9cf62,default,0.0777968,0.7308,0
+Bank A/Pinky Lead,43a9cf62,firmware,0.0777968,0.7308,0
+Bank A/Shimmer Upright,43a9cf62,default,0.0841482,0.5886,0
+Bank A/Shimmer Upright,43a9cf62,firmware,0.0841482,0.5886,0
+Bank A/Shoreline Whl,43a9cf62,default,0.0389313,0.3388,0
+Bank A/Shoreline Whl,43a9cf62,firmware,0.0389313,0.3388,0
+Bank A/Sidechain Whl II,43a9cf62,default,0.0596186,0.5335,0
+Bank A/Sidechain Whl II,43a9cf62,firmware,0.0596186,0.5335,0
+Bank A/Silk Pad,43a9cf62,default,0.0588592,0.2000,0
+Bank A/Silk Pad,43a9cf62,firmware,0.0588592,0.2000,0
+Bank A/Silver Rush,43a9cf62,default,0.0440229,0.3115,0
+Bank A/Silver Rush,43a9cf62,firmware,0.0440229,0.3115,0
+Bank A/Silverface Mk I ,43a9cf62,default,0.0474164,0.3466,0
+Bank A/Silverface Mk I ,43a9cf62,firmware,0.0474164,0.3466,0
+Bank A/Sine-Saw Plk Whl,43a9cf62,default,0.0702031,0.3255,0
+Bank A/Sine-Saw Plk Whl,43a9cf62,firmware,0.0702031,0.3255,0
+Bank A/Smooth Lead,43a9cf62,default,0.0507192,0.1620,0
+Bank A/Smooth Lead,43a9cf62,firmware,0.0507192,0.1620,0
+Bank A/Soft Padding Whl,43a9cf62,default,0.0649109,0.2624,0
+Bank A/Soft Padding Whl,43a9cf62,firmware,0.0649109,0.2624,0
+Bank A/Space Drama II,43a9cf62,default,0.0296041,0.1639,0
+Bank A/Space Drama II,43a9cf62,firmware,0.0296041,0.1639,0
+Bank A/Spin EP Whl,43a9cf62,default,0.079632,0.9608,0
+Bank A/Spin EP Whl,43a9cf62,firmware,0.079632,0.9608,0
+Bank A/Stereo Wah Clav,43a9cf62,default,0.040745,0.2394,0
+Bank A/Stereo Wah Clav,43a9cf62,firmware,0.040745,0.2394,0
+Bank A/String Quintet,43a9cf62,default,0.077773,0.4244,0
+Bank A/String Quintet,43a9cf62,firmware,0.077773,0.4244,0
+Bank A/Supreme Mdrn Whl,43a9cf62,default,0.07696,0.3902,0
+Bank A/Supreme Mdrn Whl,43a9cf62,firmware,0.07696,0.3902,0
+Bank A/Texas Nights J3,43a9cf62,default,0.0505874,0.4255,0
+Bank A/Texas Nights J3,43a9cf62,firmware,0.0505874,0.4255,0
+Bank A/The Gospel II,43a9cf62,default,0.047717,0.2118,0
+Bank A/The Gospel II,43a9cf62,firmware,0.166695,0.7605,0
+Bank A/The Long Dark Whl,43a9cf62,default,0.0996765,0.7396,0
+Bank A/The Long Dark Whl,43a9cf62,firmware,0.0996765,0.7396,0
+Bank A/Tines Layer,43a9cf62,default,0.0885204,0.6843,0
+Bank A/Tines Layer,43a9cf62,firmware,0.0885204,0.6843,0
+Bank A/Tiny Transistor,43a9cf62,default,0.134842,0.3865,0
+Bank A/Tiny Transistor,43a9cf62,firmware,0.134842,0.3865,0
+Bank A/Velvet Grand,43a9cf62,default,0.0515082,0.5543,0
+Bank A/Velvet Grand,43a9cf62,firmware,0.0515082,0.5543,0
+Bank A/Vintage Vox J3,43a9cf62,default,0.0269291,0.1353,0
+Bank A/Vintage Vox J3,43a9cf62,firmware,0.186295,0.7952,0
+Bank A/White Grand,43a9cf62,default,0.0487163,0.5817,0
+Bank A/White Grand,43a9cf62,firmware,0.0487163,0.5817,0
+Bank B/12 Strings Pad,43a9cf62,default,0.0323925,0.2991,0
+Bank B/12 Strings Pad,43a9cf62,firmware,0.0323925,0.2991,0
+Bank B/B3 Bassline,43a9cf62,default,0.0912902,0.7082,0
+Bank B/B3 Bassline,43a9cf62,firmware,0.186232,0.9279,0
+Bank B/B3 Dual Samba,43a9cf62,default,0.0491931,0.3637,0
+Bank B/B3 Dual Samba,43a9cf62,firmware,0.140051,0.7231,0
+Bank B/Ballad Layer Whl,43a9cf62,default,0.0842676,0.7096,0
+Bank B/Ballad Layer Whl,43a9cf62,firmware,0.0842676,0.7096,0
+Bank B/Bass Chorus Whl,43a9cf62,default,0.11176,0.6153,0
+Bank B/Bass Chorus Whl,43a9cf62,firmware,0.11176,0.6153,0
+Bank B/Blues Amp Mk I ,43a9cf62,default,0.0641726,0.4671,0
+Bank B/Blues Amp Mk I ,43a9cf62,firmware,0.0641726,0.4671,0
+Bank B/Burning Lead,43a9cf62,default,0.0320597,0.0671,0
+Bank B/Burning Lead,43a9cf62,firmware,0.0320597,0.0671,0
+Bank B/Cathedral Pipes,43a9cf62,default,0.0466122,0.2193,0
+Bank B/Cathedral Pipes,43a9cf62,firmware,0.0466122,0.2193,0
+Bank B/Choral Pad,43a9cf62,default,0.0344207,0.1590,0
+Bank B/Choral Pad,43a9cf62,firmware,0.0344207,0.1590,0
+Bank B/Chorus Caster,43a9cf62,default,0.0437194,0.3073,0
+Bank B/Chorus Caster,43a9cf62,firmware,0.0437194,0.3073,0
+Bank B/Chrome Layer,43a9cf62,default,0.0835445,0.4933,0
+Bank B/Chrome Layer,43a9cf62,firmware,0.0835445,0.4933,0
+Bank B/Cinematic Grand,43a9cf62,default,0.0597021,0.5771,0
+Bank B/Cinematic Grand,43a9cf62,firmware,0.0597021,0.5771,0
+Bank B/Clav LFO Wah Whl,43a9cf62,default,0.0460574,0.3078,0
+Bank B/Clav LFO Wah Whl,43a9cf62,firmware,0.0460574,0.3078,0
+Bank B/Continuo,43a9cf62,default,0.0799573,0.3446,0
+Bank B/Continuo,43a9cf62,firmware,0.0799573,0.3446,0
+Bank B/Coral Whl,43a9cf62,default,0.0967511,0.6249,0
+Bank B/Coral Whl,43a9cf62,firmware,0.0967511,0.6249,0
+Bank B/Dark Matter Mk I,43a9cf62,default,0.075092,0.6644,0
+Bank B/Dark Matter Mk I,43a9cf62,firmware,0.075092,0.6644,0
+Bank B/Detuned Fanfare,43a9cf62,default,0.0531039,0.2587,0
+Bank B/Detuned Fanfare,43a9cf62,firmware,0.0531039,0.2587,0
+Bank B/Dyn FM Keys,43a9cf62,default,0.132917,0.8430,0
+Bank B/Dyn FM Keys,43a9cf62,firmware,0.132917,0.8430,0
+Bank B/FM Cloud Whl,43a9cf62,default,0.0356573,0.1707,0
+Bank B/FM Cloud Whl,43a9cf62,firmware,0.0356573,0.1707,0
+Bank B/Fan Club Piano,43a9cf62,default,0.070933,0.4721,0
+Bank B/Fan Club Piano,43a9cf62,firmware,0.070933,0.4721,0
+Bank B/Favorite Video,43a9cf62,default,0.0613638,0.2959,0
+Bank B/Favorite Video,43a9cf62,firmware,0.0613638,0.2959,0
+Bank B/Felt Soft Str,43a9cf62,default,0.0817941,0.6108,0
+Bank B/Felt Soft Str,43a9cf62,firmware,0.0817941,0.6108,0
+Bank B/French Harpsi,43a9cf62,default,0.022012,0.4530,0
+Bank B/French Harpsi,43a9cf62,firmware,0.022012,0.4530,0
+Bank B/Frozen Time Whl,43a9cf62,default,0.0375961,0.3136,0
+Bank B/Frozen Time Whl,43a9cf62,firmware,0.0375961,0.3136,0
+Bank B/Funk Hit Split,43a9cf62,default,0.102543,0.5651,0
+Bank B/Funk Hit Split,43a9cf62,firmware,0.102543,0.5651,0
+Bank B/Gradient Whl,43a9cf62,default,0.111898,0.5813,0
+Bank B/Gradient Whl,43a9cf62,firmware,0.111898,0.5813,0
+Bank B/Grand EP Whl,43a9cf62,default,0.0731228,0.6344,0
+Bank B/Grand EP Whl,43a9cf62,firmware,0.0731228,0.6344,0
+Bank B/Grand Vibra Bs,43a9cf62,default,0.0475495,0.4465,0
+Bank B/Grand Vibra Bs,43a9cf62,firmware,0.0475495,0.4465,0
+Bank B/Guitar Concerto,43a9cf62,default,0.0402735,0.3072,0
+Bank B/Guitar Concerto,43a9cf62,firmware,0.0402735,0.3072,0
+Bank B/Heart Strings II,43a9cf62,default,0.0296066,0.1568,0
+Bank B/Heart Strings II,43a9cf62,firmware,0.0296066,0.1568,0
+Bank B/Hi-Fi Grand,43a9cf62,default,0.0540122,0.5751,0
+Bank B/Hi-Fi Grand,43a9cf62,firmware,0.0540122,0.5751,0
+Bank B/HiFi Grand Str,43a9cf62,default,0.061725,0.5675,0
+Bank B/HiFi Grand Str,43a9cf62,firmware,0.061725,0.5675,0
+Bank B/Hot Brass,43a9cf62,default,0.0598919,0.3075,0
+Bank B/Hot Brass,43a9cf62,firmware,0.0598919,0.3075,0
+Bank B/Hybrid Strings 2,43a9cf62,default,0.0912354,0.4329,0
+Bank B/Hybrid Strings 2,43a9cf62,firmware,0.0912354,0.4329,0
+Bank B/J3 80 Underscore,43a9cf62,default,0.0572626,0.2738,0
+Bank B/J3 80 Underscore,43a9cf62,firmware,0.0572626,0.2738,0
+Bank B/Koln Grand,43a9cf62,default,0.0588383,0.5601,0
+Bank B/Koln Grand,43a9cf62,firmware,0.0588383,0.5601,0
+Bank B/Live CP Grand,43a9cf62,default,0.0502947,0.3941,0
+Bank B/Live CP Grand,43a9cf62,firmware,0.0502947,0.3941,0
+Bank B/Logical Wurly,43a9cf62,default,0.0740504,0.8323,0
+Bank B/Logical Wurly,43a9cf62,firmware,0.0740504,0.8323,0
+Bank B/Lush 12db Pad,43a9cf62,default,0.0272573,0.1074,0
+Bank B/Lush 12db Pad,43a9cf62,firmware,0.0272573,0.1074,0
+Bank B/Marcus Solo J3,43a9cf62,default,0.052695,0.2429,0
+Bank B/Marcus Solo J3,43a9cf62,firmware,0.052695,0.2429,0
+Bank B/Marimba,43a9cf62,default,0.0538987,0.3009,0
+Bank B/Marimba,43a9cf62,firmware,0.0538987,0.3009,0
+Bank B/Newschool Old J3,43a9cf62,default,0.0457463,0.2200,0
+Bank B/Newschool Old J3,43a9cf62,firmware,0.0457463,0.2200,0
+Bank B/Organ Pipe Mix,43a9cf62,default,0.0697087,0.2871,0
+Bank B/Organ Pipe Mix,43a9cf62,firmware,0.0697087,0.2871,0
+Bank B/PWM Pan Pad,43a9cf62,default,0.123317,0.6427,0
+Bank B/PWM Pan Pad,43a9cf62,firmware,0.123317,0.6427,0
+Bank B/Piano Room,43a9cf62,default,0.0634657,0.5815,0
+Bank B/Piano Room,43a9cf62,firmware,0.0634657,0.5815,0
+Bank B/Q and A,43a9cf62,default,0.0952572,0.7225,0
+Bank B/Q and A,43a9cf62,firmware,0.0952572,0.7225,0
+Bank B/Replica Lead,43a9cf62,default,0.0142071,0.0557,0
+Bank B/Replica Lead,43a9cf62,firmware,0.0142071,0.0557,0
+Bank B/Roto EP Ondre J,43a9cf62,default,0.078294,0.9605,0
+Bank B/Roto EP Ondre J,43a9cf62,firmware,0.078294,0.9605,0
+Bank B/Snappy Syn Brass,43a9cf62,default,0.0497012,0.1976,0
+Bank B/Snappy Syn Brass,43a9cf62,firmware,0.0497012,0.1976,0
+Bank B/Soft Mk I,43a9cf62,default,0.0491459,0.3456,0
+Bank B/Soft Mk I,43a9cf62,firmware,0.0491459,0.3456,0
+Bank B/Solo n Walk B3,43a9cf62,default,0.240192,0.9048,0
+Bank B/Solo n Walk B3,43a9cf62,firmware,0.26135,1.0000,15
+Bank B/Soul Bass Split,43a9cf62,default,0.0950485,0.6105,0
+Bank B/Soul Bass Split,43a9cf62,firmware,0.0950485,0.6105,0
+Bank B/Str Big Band II,43a9cf62,default,0.0665217,0.3141,0
+Bank B/Str Big Band II,43a9cf62,firmware,0.0665217,0.3141,0
+Bank B/Strings Trem Whl,43a9cf62,default,0.0717358,0.3772,0
+Bank B/Strings Trem Whl,43a9cf62,firmware,0.0717358,0.3772,0
+Bank B/Studio Keys 1,43a9cf62,default,0.0893709,0.8217,0
+Bank B/Studio Keys 1,43a9cf62,firmware,0.0893709,0.8217,0
+Bank B/Sync Pulse Whl,43a9cf62,default,0.203976,0.7081,0
+Bank B/Sync Pulse Whl,43a9cf62,firmware,0.203976,0.7081,0
+Bank B/Taped Wurly,43a9cf62,default,0.0952651,0.6749,0
+Bank B/Taped Wurly,43a9cf62,firmware,0.0952651,0.6749,0
+Bank B/Unity Whl,43a9cf62,default,0.0715633,0.4020,0
+Bank B/Unity Whl,43a9cf62,firmware,0.0715633,0.4020,0
+Bank B/Velvet Strings,43a9cf62,default,0.0734335,0.6020,0
+Bank B/Velvet Strings,43a9cf62,firmware,0.0734335,0.6020,0
+Bank B/Vintage Str Whl,43a9cf62,default,0.0611154,0.3209,0
+Bank B/Vintage Str Whl,43a9cf62,firmware,0.0611154,0.3209,0
+Bank B/Waits Upright,43a9cf62,default,0.054183,0.5152,0
+Bank B/Waits Upright,43a9cf62,firmware,0.054183,0.5152,0
+Bank B/Warm Syn Brass,43a9cf62,default,0.121723,0.6194,0
+Bank B/Warm Syn Brass,43a9cf62,firmware,0.121723,0.6194,0
+Bank B/Wind Section 1,43a9cf62,default,0.0798966,0.2657,0
+Bank B/Wind Section 1,43a9cf62,firmware,0.0798966,0.2657,0
+Bank B/Wormhole Organ,43a9cf62,default,0.0355476,0.1575,0
+Bank B/Wormhole Organ,43a9cf62,firmware,0.0355476,0.1575,0
+Bank C/Allround Lead,43a9cf62,default,0.0666649,0.1512,0
+Bank C/Allround Lead,43a9cf62,firmware,0.0666649,0.1512,0
+Bank C/Andromeda,43a9cf62,default,0.0436052,0.1692,0
+Bank C/Andromeda,43a9cf62,firmware,0.0436052,0.1692,0
+Bank C/B3 70s Rock,43a9cf62,default,0.0848647,0.3673,0
+Bank C/B3 70s Rock,43a9cf62,firmware,0.0897047,0.4077,0
+Bank C/Bounce Clav,43a9cf62,default,0.0782786,0.4270,0
+Bank C/Bounce Clav,43a9cf62,firmware,0.0782786,0.4270,0
+Bank C/C and G,43a9cf62,default,0.0749922,0.6506,0
+Bank C/C and G,43a9cf62,firmware,0.0749922,0.6506,0
+Bank C/Chord N Melody,43a9cf62,default,0.0536004,0.2183,0
+Bank C/Chord N Melody,43a9cf62,firmware,0.0536004,0.2183,0
+Bank C/Clean OB Sawz,43a9cf62,default,0.057822,0.2439,0
+Bank C/Clean OB Sawz,43a9cf62,firmware,0.057822,0.2439,0
+Bank C/Cool Vibe Mk I ,43a9cf62,default,0.0635395,0.7389,0
+Bank C/Cool Vibe Mk I ,43a9cf62,firmware,0.0635395,0.7389,0
+Bank C/Crackle n Pd Whl,43a9cf62,default,0.0403032,0.3860,0
+Bank C/Crackle n Pd Whl,43a9cf62,firmware,0.0403032,0.3860,0
+Bank C/Daft Lead,43a9cf62,default,0.0121755,0.0906,0
+Bank C/Daft Lead,43a9cf62,firmware,0.0121755,0.0906,0
+Bank C/Dance Lead,43a9cf62,default,0.0187148,0.1059,0
+Bank C/Dance Lead,43a9cf62,firmware,0.0187148,0.1059,0
+Bank C/Digi Heaven,43a9cf62,default,0.16608,0.8379,0
+Bank C/Digi Heaven,43a9cf62,firmware,0.16608,0.8379,0
+Bank C/Distorted Whl II,43a9cf62,default,0.0649223,0.2418,0
+Bank C/Distorted Whl II,43a9cf62,firmware,0.0649223,0.2418,0
+Bank C/Dyn Octave Pad,43a9cf62,default,0.0864038,0.4347,0
+Bank C/Dyn Octave Pad,43a9cf62,firmware,0.0864038,0.4347,0
+Bank C/Dyno Pan Mk I,43a9cf62,default,0.0711949,0.9187,0
+Bank C/Dyno Pan Mk I,43a9cf62,firmware,0.0711949,0.9187,0
+Bank C/EP Chop Whl,43a9cf62,default,0.0650616,0.3580,0
+Bank C/EP Chop Whl,43a9cf62,firmware,0.0650616,0.3580,0
+Bank C/Farfisa II,43a9cf62,default,0.270445,1.0000,121
+Bank C/Farfisa II,43a9cf62,firmware,0.270445,1.0000,121
+Bank C/Flautando Pad,43a9cf62,default,0.0680332,0.2806,0
+Bank C/Flautando Pad,43a9cf62,firmware,0.0680332,0.2806,0
+Bank C/Ghost Melody,43a9cf62,default,0.0518453,0.2372,0
+Bank C/Ghost Melody,43a9cf62,firmware,0.0518453,0.2372,0
+Bank C/Gravity Pattern,43a9cf62,default,0.0124917,0.0589,0
+Bank C/Gravity Pattern,43a9cf62,firmware,0.0124917,0.0589,0
+Bank C/Gray Pad Whl,43a9cf62,default,0.111801,0.4567,0
+Bank C/Gray Pad Whl,43a9cf62,firmware,0.111801,0.4567,0
+Bank C/Hangar Choir,43a9cf62,default,0.0471592,0.2242,0
+Bank C/Hangar Choir,43a9cf62,firmware,0.0471592,0.2242,0
+Bank C/Horn Room,43a9cf62,default,0.0284628,0.1759,0
+Bank C/Horn Room,43a9cf62,firmware,0.0284628,0.1759,0
+Bank C/Ice Pad,43a9cf62,default,0.163926,0.6706,0
+Bank C/Ice Pad,43a9cf62,firmware,0.163926,0.6706,0
+Bank C/J3 Warm 80s Brs,43a9cf62,default,0.027369,0.1404,0
+Bank C/J3 Warm 80s Brs,43a9cf62,firmware,0.027369,0.1404,0
+Bank C/LoFi Piano,43a9cf62,default,0.132347,0.5966,0
+Bank C/LoFi Piano,43a9cf62,firmware,0.132347,0.5966,0
+Bank C/LoveBallad Layer,43a9cf62,default,0.0717826,0.5295,0
+Bank C/LoveBallad Layer,43a9cf62,firmware,0.0717826,0.5295,0
+Bank C/Lush Pluck Whl,43a9cf62,default,0.0883839,0.3425,0
+Bank C/Lush Pluck Whl,43a9cf62,firmware,0.0883839,0.3425,0
+Bank C/Lyle Lead J3,43a9cf62,default,0.0266694,0.0599,0
+Bank C/Lyle Lead J3,43a9cf62,firmware,0.0266694,0.0599,0
+Bank C/Melody Pearls,43a9cf62,default,0.0901104,0.7473,0
+Bank C/Melody Pearls,43a9cf62,firmware,0.0901104,0.7473,0
+Bank C/Night Gaunts Whl,43a9cf62,default,0.0383604,0.2325,0
+Bank C/Night Gaunts Whl,43a9cf62,firmware,0.0383604,0.2325,0
+Bank C/OB Fanfare,43a9cf62,default,0.0450086,0.2463,0
+Bank C/OB Fanfare,43a9cf62,firmware,0.0450086,0.2463,0
+Bank C/Orchestra Pd Whl,43a9cf62,default,0.0375449,0.1986,0
+Bank C/Orchestra Pd Whl,43a9cf62,firmware,0.0375449,0.1986,0
+Bank C/PWM Strings,43a9cf62,default,0.121573,0.5404,0
+Bank C/PWM Strings,43a9cf62,firmware,0.121573,0.5404,0
+Bank C/Paisley Synth,43a9cf62,default,0.0608171,0.3026,0
+Bank C/Paisley Synth,43a9cf62,firmware,0.0608171,0.3026,0
+Bank C/Phased Out Wurly,43a9cf62,default,0.0565838,0.4143,0
+Bank C/Phased Out Wurly,43a9cf62,firmware,0.0565838,0.4143,0
+Bank C/Piano Soft Orch,43a9cf62,default,0.103167,0.7008,0
+Bank C/Piano Soft Orch,43a9cf62,firmware,0.103167,0.7008,0
+Bank C/Piano Str Pad,43a9cf62,default,0.05548,0.5323,0
+Bank C/Piano Str Pad,43a9cf62,firmware,0.05548,0.5323,0
+Bank C/Pizz Quintet Spl,43a9cf62,default,0.023051,0.2239,0
+Bank C/Pizz Quintet Spl,43a9cf62,firmware,0.023051,0.2239,0
+Bank C/Pop Brass 3,43a9cf62,default,0.0442016,0.2586,0
+Bank C/Pop Brass 3,43a9cf62,firmware,0.0442016,0.2586,0
+Bank C/Powerful Upright,43a9cf62,default,0.0556833,0.5621,0
+Bank C/Powerful Upright,43a9cf62,firmware,0.0556833,0.5621,0
+Bank C/Rising Sun,43a9cf62,default,0.0857178,0.6605,0
+Bank C/Rising Sun,43a9cf62,firmware,0.0857178,0.6605,0
+Bank C/Royal Grand 3D,43a9cf62,default,0.0624122,0.5632,0
+Bank C/Royal Grand 3D,43a9cf62,firmware,0.0624122,0.5632,0
+Bank C/Samba Mk II,43a9cf62,default,0.094321,0.9317,0
+Bank C/Samba Mk II,43a9cf62,firmware,0.094321,0.9317,0
+Bank C/Santoor Pluck,43a9cf62,default,0.0987748,0.5181,0
+Bank C/Santoor Pluck,43a9cf62,firmware,0.0987748,0.5181,0
+Bank C/Saw Horn,43a9cf62,default,0.0525628,0.2242,0
+Bank C/Saw Horn,43a9cf62,firmware,0.0525628,0.2242,0
+Bank C/Stage Pianos 1,43a9cf62,default,0.0491777,0.6585,0
+Bank C/Stage Pianos 1,43a9cf62,firmware,0.0491777,0.6585,0
+Bank C/Stereo AnaStr II,43a9cf62,default,0.0310564,0.1523,0
+Bank C/Stereo AnaStr II,43a9cf62,firmware,0.0310564,0.1523,0
+Bank C/Superior Sequel,43a9cf62,default,0.0506394,0.2793,0
+Bank C/Superior Sequel,43a9cf62,firmware,0.0506394,0.2793,0
+Bank C/Supreme Soul Fp,43a9cf62,default,0.0244904,0.3163,0
+Bank C/Supreme Soul Fp,43a9cf62,firmware,0.0244904,0.3163,0
+Bank C/Sweet Bells,43a9cf62,default,0.0249739,0.1640,0
+Bank C/Sweet Bells,43a9cf62,firmware,0.0249739,0.1640,0
+Bank C/Sweet Supreme,43a9cf62,default,0.0726288,0.3829,0
+Bank C/Sweet Supreme,43a9cf62,firmware,0.0726288,0.3829,0
+Bank C/Syn Flute,43a9cf62,default,0.120754,0.5189,0
+Bank C/Syn Flute,43a9cf62,firmware,0.120754,0.5189,0
+Bank C/Synth Saga,43a9cf62,default,0.0363168,0.2022,0
+Bank C/Synth Saga,43a9cf62,firmware,0.0363168,0.2022,0
+Bank C/TapePiano AT,43a9cf62,default,0.0623451,0.4331,0
+Bank C/TapePiano AT,43a9cf62,firmware,0.0623451,0.4331,0
+Bank C/Ultimate Ballad,43a9cf62,default,0.0774535,0.6115,0
+Bank C/Ultimate Ballad,43a9cf62,firmware,0.0774535,0.6115,0
+Bank C/Velvet Bop,43a9cf62,default,0.0405315,0.4027,0
+Bank C/Velvet Bop,43a9cf62,firmware,0.0405315,0.4027,0
+Bank C/Vintage OB Pad,43a9cf62,default,0.0517832,0.2098,0
+Bank C/Vintage OB Pad,43a9cf62,firmware,0.0517832,0.2098,0
+Bank C/Vintage Pan Mk I,43a9cf62,default,0.062954,1.0000,5
+Bank C/Vintage Pan Mk I,43a9cf62,firmware,0.062954,1.0000,5
+Bank C/Vintage Wurly,43a9cf62,default,0.101997,0.6010,0
+Bank C/Vintage Wurly,43a9cf62,firmware,0.101997,0.6010,0
+Bank C/Vista Layer Whl,43a9cf62,default,0.0581205,0.4435,0
+Bank C/Vista Layer Whl,43a9cf62,firmware,0.0581205,0.4435,0
+Bank C/Vox Like Me,43a9cf62,default,0.0305032,0.1414,0
+Bank C/Vox Like Me,43a9cf62,firmware,0.283108,1.0000,207
+Bank C/Vox Rising Sun,43a9cf62,default,0.0179827,0.0815,0
+Bank C/Vox Rising Sun,43a9cf62,firmware,0.255779,1.0000,21
+Bank C/Winter Breeze Db,43a9cf62,default,0.0444008,0.1891,0
+Bank C/Winter Breeze Db,43a9cf62,firmware,0.0444008,0.1891,0
+Bank D/16th Note Bass,43a9cf62,default,0.0356435,0.1450,0
+Bank D/16th Note Bass,43a9cf62,firmware,0.0356435,0.1450,0
+Bank D/3 Vlns Mellotron,43a9cf62,default,0.0311387,0.1561,0
+Bank D/3 Vlns Mellotron,43a9cf62,firmware,0.0311387,0.1561,0
+Bank D/70s CP Strings,43a9cf62,default,0.109579,0.6351,0
+Bank D/70s CP Strings,43a9cf62,firmware,0.109579,0.6351,0
+Bank D/Amber Upright,43a9cf62,default,0.0497134,0.4048,0
+Bank D/Amber Upright,43a9cf62,firmware,0.0497134,0.4048,0
+Bank D/Amped Phase Clav,43a9cf62,default,0.0336281,0.2763,0
+Bank D/Amped Phase Clav,43a9cf62,firmware,0.0336281,0.2763,0
+Bank D/Arctic Choir Whl,43a9cf62,default,0.0194986,0.0925,0
+Bank D/Arctic Choir Whl,43a9cf62,firmware,0.0194986,0.0925,0
+Bank D/B3 Reggae,43a9cf62,default,0.039599,0.2597,0
+Bank D/B3 Reggae,43a9cf62,firmware,0.120319,0.5205,0
+Bank D/Bell Collection,43a9cf62,default,0.0344643,0.2735,0
+Bank D/Bell Collection,43a9cf62,firmware,0.0344643,0.2735,0
+Bank D/Big Analog Pluck,43a9cf62,default,0.0798066,0.5899,0
+Bank D/Big Analog Pluck,43a9cf62,firmware,0.0798066,0.5899,0
+Bank D/Broken Chip,43a9cf62,default,0.038525,0.1718,0
+Bank D/Broken Chip,43a9cf62,firmware,0.038525,0.1718,0
+Bank D/CP Chorus Grand,43a9cf62,default,0.0553084,0.6799,0
+Bank D/CP Chorus Grand,43a9cf62,firmware,0.0553084,0.6799,0
+Bank D/Calling Whl,43a9cf62,default,0.0567866,0.5422,0
+Bank D/Calling Whl,43a9cf62,firmware,0.0567866,0.5422,0
+Bank D/Chip Bass,43a9cf62,default,0.0108818,0.1311,0
+Bank D/Chip Bass,43a9cf62,firmware,0.0108818,0.1311,0
+Bank D/Cinematic Str II,43a9cf62,default,0.0713732,0.3127,0
+Bank D/Cinematic Str II,43a9cf62,firmware,0.0713732,0.3127,0
+Bank D/Danceflr Peak MW,43a9cf62,default,0.00332189,0.0303,0
+Bank D/Danceflr Peak MW,43a9cf62,firmware,0.00332189,0.0303,0
+Bank D/Door Knob,43a9cf62,default,0.0229068,0.1211,0
+Bank D/Door Knob,43a9cf62,firmware,0.235289,1.0000,7
+Bank D/Dramatic Opening,43a9cf62,default,0.0340342,0.1882,0
+Bank D/Dramatic Opening,43a9cf62,firmware,0.0340342,0.1882,0
+Bank D/Dynamic Orch,43a9cf62,default,0.0856793,0.4895,0
+Bank D/Dynamic Orch,43a9cf62,firmware,0.0856793,0.4895,0
+Bank D/Dyno Chorus Mk I,43a9cf62,default,0.0798398,0.7759,0
+Bank D/Dyno Chorus Mk I,43a9cf62,firmware,0.0798398,0.7759,0
+Bank D/Dyno Stone Mk I ,43a9cf62,default,0.0823556,0.7072,0
+Bank D/Dyno Stone Mk I ,43a9cf62,firmware,0.0823556,0.7072,0
+Bank D/Fast Quintet,43a9cf62,default,0.0690947,0.3187,0
+Bank D/Fast Quintet,43a9cf62,firmware,0.0690947,0.3187,0
+Bank D/Finger Bass,43a9cf62,default,0.120001,0.4947,0
+Bank D/Finger Bass,43a9cf62,firmware,0.120001,0.4947,0
+Bank D/Flute Mellotron ,43a9cf62,default,0.064725,0.2359,0
+Bank D/Flute Mellotron ,43a9cf62,firmware,0.064725,0.2359,0
+Bank D/Glow Chords Whl,43a9cf62,default,0.0036258,0.0163,0
+Bank D/Glow Chords Whl,43a9cf62,firmware,0.0036258,0.0163,0
+Bank D/Grand Strings,43a9cf62,default,0.0546265,0.5697,0
+Bank D/Grand Strings,43a9cf62,firmware,0.0546265,0.5697,0
+Bank D/HP Splash Whl,43a9cf62,default,0.0216786,0.1085,0
+Bank D/HP Splash Whl,43a9cf62,firmware,0.0216786,0.1085,0
+Bank D/Hera Pad Whl,43a9cf62,default,0.154157,0.6467,0
+Bank D/Hera Pad Whl,43a9cf62,firmware,0.154157,0.6467,0
+Bank D/Ice Grand,43a9cf62,default,0.063377,0.5143,0
+Bank D/Ice Grand,43a9cf62,firmware,0.063377,0.5143,0
+Bank D/Innocense,43a9cf62,default,0.037619,0.3146,0
+Bank D/Innocense,43a9cf62,firmware,0.037619,0.3146,0
+Bank D/Jealous Upright,43a9cf62,default,0.0848926,0.7749,0
+Bank D/Jealous Upright,43a9cf62,firmware,0.0848926,0.7749,0
+Bank D/Lush Synth Str,43a9cf62,default,0.168535,0.8028,0
+Bank D/Lush Synth Str,43a9cf62,firmware,0.168535,0.8028,0
+Bank D/Marimba Pad Whl,43a9cf62,default,0.0968178,0.5643,0
+Bank D/Marimba Pad Whl,43a9cf62,firmware,0.0968178,0.5643,0
+Bank D/Mellotron Voices,43a9cf62,default,0.0195288,0.1101,0
+Bank D/Mellotron Voices,43a9cf62,firmware,0.0195288,0.1101,0
+Bank D/Melody Pad,43a9cf62,default,0.0518987,0.2229,0
+Bank D/Melody Pad,43a9cf62,firmware,0.0518987,0.2229,0
+Bank D/Memory Glitch,43a9cf62,default,0.108247,0.4960,0
+Bank D/Memory Glitch,43a9cf62,firmware,0.108247,0.4960,0
+Bank D/Mirror Image Pad,43a9cf62,default,0.0766635,0.3828,0
+Bank D/Mirror Image Pad,43a9cf62,firmware,0.0766635,0.3828,0
+Bank D/Nox Split,43a9cf62,default,0.0318722,0.1626,0
+Bank D/Nox Split,43a9cf62,firmware,0.0318722,0.1626,0
+Bank D/PWM and Noise,43a9cf62,default,0.0758874,0.4422,0
+Bank D/PWM and Noise,43a9cf62,firmware,0.0758874,0.4422,0
+Bank D/Perfect Grand,43a9cf62,default,0.0392346,0.3879,0
+Bank D/Perfect Grand,43a9cf62,firmware,0.0392346,0.3879,0
+Bank D/Phil Pad,43a9cf62,default,0.0379381,0.1730,0
+Bank D/Phil Pad,43a9cf62,firmware,0.0379381,0.1730,0
+Bank D/Pno Brass Punch,43a9cf62,default,0.0741274,0.5172,0
+Bank D/Pno Brass Punch,43a9cf62,firmware,0.0741274,0.5172,0
+Bank D/Quintet Bass Spl,43a9cf62,default,0.0804295,0.3862,0
+Bank D/Quintet Bass Spl,43a9cf62,firmware,0.0804295,0.3862,0
+Bank D/Rehearsal Pipes,43a9cf62,default,0.133574,0.4611,0
+Bank D/Rehearsal Pipes,43a9cf62,firmware,0.133574,0.4611,0
+Bank D/Rich FM Pad Whl,43a9cf62,default,0.126243,0.7112,0
+Bank D/Rich FM Pad Whl,43a9cf62,firmware,0.126243,0.7112,0
+Bank D/Rose Synth Piano,43a9cf62,default,0.0706158,0.4625,0
+Bank D/Rose Synth Piano,43a9cf62,firmware,0.0706158,0.4625,0
+Bank D/Rotor Clav,43a9cf62,default,0.0699968,0.5027,0
+Bank D/Rotor Clav,43a9cf62,firmware,0.0699968,0.5027,0
+Bank D/Rotor EP,43a9cf62,default,0.114224,1.0000,6
+Bank D/Rotor EP,43a9cf62,firmware,0.114224,1.0000,6
+Bank D/Sidechain String,43a9cf62,default,0.0521328,0.2951,0
+Bank D/Sidechain String,43a9cf62,firmware,0.0521328,0.2951,0
+Bank D/Slightly Detuned,43a9cf62,default,0.0565809,0.5488,0
+Bank D/Slightly Detuned,43a9cf62,firmware,0.0565809,0.5488,0
+Bank D/Soft Vocal,43a9cf62,default,0.0637186,0.2722,0
+Bank D/Soft Vocal,43a9cf62,firmware,0.0637186,0.2722,0
+Bank D/Soul Str Layer,43a9cf62,default,0.0717776,0.3356,0
+Bank D/Soul Str Layer,43a9cf62,firmware,0.0717776,0.3356,0
+Bank D/Space Bass,43a9cf62,default,0.0479816,0.4110,0
+Bank D/Space Bass,43a9cf62,firmware,0.0479816,0.4110,0
+Bank D/Studio Keys 2,43a9cf62,default,0.0615585,0.5176,0
+Bank D/Studio Keys 2,43a9cf62,firmware,0.0615585,0.5176,0
+Bank D/Sundae Lead,43a9cf62,default,0.0207805,0.0912,0
+Bank D/Sundae Lead,43a9cf62,firmware,0.0207805,0.0912,0
+Bank D/Sunrise Mello,43a9cf62,default,0.0658722,0.2747,0
+Bank D/Sunrise Mello,43a9cf62,firmware,0.0658722,0.2747,0
+Bank D/Super Org Punch,43a9cf62,default,0.0976716,0.5219,0
+Bank D/Super Org Punch,43a9cf62,firmware,0.0976716,0.5219,0
+Bank D/Sweet EP Pad,43a9cf62,default,0.0589239,0.6083,0
+Bank D/Sweet EP Pad,43a9cf62,firmware,0.0589239,0.6083,0
+Bank D/Trumpet Synth,43a9cf62,default,0.0489509,0.1972,0
+Bank D/Trumpet Synth,43a9cf62,firmware,0.0489509,0.1972,0
+Bank D/Upright Bass,43a9cf62,default,0.0782534,0.6740,0
+Bank D/Upright Bass,43a9cf62,firmware,0.0782534,0.6740,0
+Bank D/Vibra Band,43a9cf62,default,0.0666127,0.3978,0
+Bank D/Vibra Band,43a9cf62,firmware,0.0666127,0.3978,0
+Bank D/Vibraphone Whl,43a9cf62,default,0.0809149,0.3736,0
+Bank D/Vibraphone Whl,43a9cf62,firmware,0.0809149,0.3736,0
+Bank D/Vox Inna-Gadda,43a9cf62,default,0.0136219,0.0539,0
+Bank D/Vox Inna-Gadda,43a9cf62,firmware,0.315153,1.0000,629
+Bank D/White Chorus,43a9cf62,default,0.0364525,0.4513,0
+Bank D/White Chorus,43a9cf62,firmware,0.0364525,0.4513,0
+Bank D/Windhoek B3 II,43a9cf62,default,0.0654109,0.1462,0
+Bank D/Windhoek B3 II,43a9cf62,firmware,0.0746825,0.1453,0
+Bank E/24 Frames J3,43a9cf62,default,0.0903955,0.5863,0
+Bank E/24 Frames J3,43a9cf62,firmware,0.0903955,0.5863,0
+Bank E/Affection Whl,43a9cf62,default,0.0729897,0.5349,0
+Bank E/Affection Whl,43a9cf62,firmware,0.0729897,0.5349,0
+Bank E/Americana II,43a9cf62,default,0.0594891,0.4887,0
+Bank E/Americana II,43a9cf62,firmware,0.0594891,0.4887,0
+Bank E/B3 Squabble,43a9cf62,default,0.0250773,0.1414,0
+Bank E/B3 Squabble,43a9cf62,firmware,0.105598,0.5273,0
+Bank E/B3 Synth Layer,43a9cf62,default,0.069726,0.3478,0
+Bank E/B3 Synth Layer,43a9cf62,firmware,0.129092,0.5695,0
+Bank E/Babylon EP Whl,43a9cf62,default,0.050436,0.4049,0
+Bank E/Babylon EP Whl,43a9cf62,firmware,0.050436,0.4049,0
+Bank E/Big Band Saws,43a9cf62,default,0.0807621,0.3983,0
+Bank E/Big Band Saws,43a9cf62,firmware,0.0807621,0.3983,0
+Bank E/Big Felt Pad Whl,43a9cf62,default,0.0773974,0.6234,0
+Bank E/Big Felt Pad Whl,43a9cf62,firmware,0.0773974,0.6234,0
+Bank E/Big White Scape,43a9cf62,default,0.0556327,0.1570,0
+Bank E/Big White Scape,43a9cf62,firmware,0.0556327,0.1570,0
+Bank E/Brass and Wind,43a9cf62,default,0.0875408,0.4396,0
+Bank E/Brass and Wind,43a9cf62,firmware,0.0875408,0.4396,0
+Bank E/Breath Pad,43a9cf62,default,0.0914682,0.3984,0
+Bank E/Breath Pad,43a9cf62,firmware,0.0914682,0.3984,0
+Bank E/Calm Before Whl,43a9cf62,default,0.0333482,0.1698,0
+Bank E/Calm Before Whl,43a9cf62,firmware,0.0333482,0.1698,0
+Bank E/Church Layer 1,43a9cf62,default,0.06046,0.5481,0
+Bank E/Church Layer 1,43a9cf62,firmware,0.0841584,0.5483,0
+Bank E/Cinema Rise,43a9cf62,default,0.159303,0.6039,0
+Bank E/Cinema Rise,43a9cf62,firmware,0.159303,0.6039,0
+Bank E/Classic Syn Bass,43a9cf62,default,0.0327543,0.1070,0
+Bank E/Classic Syn Bass,43a9cf62,firmware,0.0327543,0.1070,0
+Bank E/Cut Trough Lead,43a9cf62,default,0.108364,0.2233,0
+Bank E/Cut Trough Lead,43a9cf62,firmware,0.108364,0.2233,0
+Bank E/English Horn,43a9cf62,default,0.0845696,0.4096,0
+Bank E/English Horn,43a9cf62,firmware,0.0845696,0.4096,0
+Bank E/Fast Octaves,43a9cf62,default,0.104992,0.5109,0
+Bank E/Fast Octaves,43a9cf62,firmware,0.104992,0.5109,0
+Bank E/Felt Clouds,43a9cf62,default,0.0785792,0.6536,0
+Bank E/Felt Clouds,43a9cf62,firmware,0.0785792,0.6536,0
+Bank E/Flammable AT,43a9cf62,default,0.0897256,0.2926,0
+Bank E/Flammable AT,43a9cf62,firmware,0.0897256,0.2926,0
+Bank E/Forlorn Whl,43a9cf62,default,0.0468489,0.2744,0
+Bank E/Forlorn Whl,43a9cf62,firmware,0.0468489,0.2744,0
+Bank E/Gospel 1993,43a9cf62,default,0.0837317,0.7045,0
+Bank E/Gospel 1993,43a9cf62,firmware,0.0837317,0.7045,0
+Bank E/Helium Whl,43a9cf62,default,0.115104,0.6588,0
+Bank E/Helium Whl,43a9cf62,firmware,0.115104,0.6588,0
+Bank E/Horns n Strings,43a9cf62,default,0.04297,0.2076,0
+Bank E/Horns n Strings,43a9cf62,firmware,0.04297,0.2076,0
+Bank E/Hybrid Knock EP,43a9cf62,default,0.0888847,0.5242,0
+Bank E/Hybrid Knock EP,43a9cf62,firmware,0.0888847,0.5242,0
+Bank E/J3 E Pno Pad,43a9cf62,default,0.107933,1.0000,20
+Bank E/J3 E Pno Pad,43a9cf62,firmware,0.107933,1.0000,20
+Bank E/J3 Electric Pno,43a9cf62,default,0.0619338,0.6650,0
+Bank E/J3 Electric Pno,43a9cf62,firmware,0.0619338,0.6650,0
+Bank E/J3 Grand Layers,43a9cf62,default,0.0445056,0.5910,0
+Bank E/J3 Grand Layers,43a9cf62,firmware,0.0445056,0.5910,0
+Bank E/J3 HardPan 80 EP,43a9cf62,default,0.0428682,0.4639,0
+Bank E/J3 HardPan 80 EP,43a9cf62,firmware,0.0428682,0.4639,0
+Bank E/J3 Soul Lead,43a9cf62,default,0.0299479,0.1118,0
+Bank E/J3 Soul Lead,43a9cf62,firmware,0.0299479,0.1118,0
+Bank E/J3 Split Special,43a9cf62,default,0.0877801,0.5244,0
+Bank E/J3 Split Special,43a9cf62,firmware,0.0877801,0.5244,0
+Bank E/J3 Super Sawz,43a9cf62,default,0.0422293,0.3332,0
+Bank E/J3 Super Sawz,43a9cf62,firmware,0.0422293,0.3332,0
+Bank E/J3 White Grand,43a9cf62,default,0.051541,0.6700,0
+Bank E/J3 White Grand,43a9cf62,firmware,0.051541,0.6700,0
+Bank E/Lost Cause EP,43a9cf62,default,0.043187,0.5227,0
+Bank E/Lost Cause EP,43a9cf62,firmware,0.043187,0.5227,0
+Bank E/Modern Descender,43a9cf62,default,0.042769,0.2509,0
+Bank E/Modern Descender,43a9cf62,firmware,0.042769,0.2509,0
+Bank E/Pillow Fight,43a9cf62,default,0.174181,0.7283,0
+Bank E/Pillow Fight,43a9cf62,firmware,0.174181,0.7283,0
+Bank E/PineScape Synth,43a9cf62,default,0.0578867,0.2587,0
+Bank E/PineScape Synth,43a9cf62,firmware,0.0578867,0.2587,0
+Bank E/Pushed Twin Mk I,43a9cf62,default,0.0580774,0.4683,0
+Bank E/Pushed Twin Mk I,43a9cf62,firmware,0.0580774,0.4683,0
+Bank E/Ready ta Scream,43a9cf62,default,0.112437,0.5615,0
+Bank E/Ready ta Scream,43a9cf62,firmware,0.321684,0.9603,0
+Bank E/RoomUpright Whl,43a9cf62,default,0.0446268,0.2881,0
+Bank E/RoomUpright Whl,43a9cf62,firmware,0.0446268,0.2881,0
+Bank E/Short Chords,43a9cf62,default,0.00444378,0.0689,0
+Bank E/Short Chords,43a9cf62,firmware,0.00444378,0.0689,0
+Bank E/Simple Tune,43a9cf62,default,0.0402362,0.3261,0
+Bank E/Simple Tune,43a9cf62,firmware,0.0402362,0.3261,0
+Bank E/Sine Rain Pad,43a9cf62,default,0.0780383,0.3107,0
+Bank E/Sine Rain Pad,43a9cf62,firmware,0.0780383,0.3107,0
+Bank E/Singing Upright,43a9cf62,default,0.0686586,0.4392,0
+Bank E/Singing Upright,43a9cf62,firmware,0.0686586,0.4392,0
+Bank E/Slow Octaves,43a9cf62,default,0.0799503,0.3784,0
+Bank E/Slow Octaves,43a9cf62,firmware,0.0799503,0.3784,0
+Bank E/Snappy D6,43a9cf62,default,0.0493711,0.2701,0
+Bank E/Snappy D6,43a9cf62,firmware,0.0493711,0.2701,0
+Bank E/Solo Flute,43a9cf62,default,0.137763,0.4641,0
+Bank E/Solo Flute,43a9cf62,firmware,0.137763,0.4641,0
+Bank E/Solo Trumpet,43a9cf62,default,0.0320233,0.2902,0
+Bank E/Solo Trumpet,43a9cf62,firmware,0.0320233,0.2902,0
+Bank E/Spin Wurly II,43a9cf62,default,0.0868846,1.0000,33
+Bank E/Spin Wurly II,43a9cf62,firmware,0.0868846,1.0000,33
+Bank E/Square Shape Pad,43a9cf62,default,0.107493,0.5837,0
+Bank E/Square Shape Pad,43a9cf62,firmware,0.107493,0.5837,0
+Bank E/Statement Syn Bs,43a9cf62,default,0.019044,0.1134,0
+Bank E/Statement Syn Bs,43a9cf62,firmware,0.019044,0.1134,0
+Bank E/Steam Piano,43a9cf62,default,0.0474613,0.3536,0
+Bank E/Steam Piano,43a9cf62,firmware,0.0474613,0.3536,0
+Bank E/Sub Surface,43a9cf62,default,0.0887474,0.5523,0
+Bank E/Sub Surface,43a9cf62,firmware,0.0887474,0.5523,0
+Bank E/Swell Saws,43a9cf62,default,0.0965775,0.4024,0
+Bank E/Swell Saws,43a9cf62,firmware,0.0965775,0.4024,0
+Bank E/Topliner,43a9cf62,default,0.0767582,0.4504,0
+Bank E/Topliner,43a9cf62,firmware,0.0767582,0.4504,0
+Bank E/Turtle Lead,43a9cf62,default,0.050251,0.1523,0
+Bank E/Turtle Lead,43a9cf62,firmware,0.050251,0.1523,0
+Bank E/Velour Uprights,43a9cf62,default,0.0791186,0.7142,0
+Bank E/Velour Uprights,43a9cf62,firmware,0.0791186,0.7142,0
+Bank E/Vibra-Spin Whl,43a9cf62,default,0.0409475,0.2744,0
+Bank E/Vibra-Spin Whl,43a9cf62,firmware,0.0841885,0.4750,0
+Bank E/Vox Im Down,43a9cf62,default,0.0161038,0.0669,0
+Bank E/Vox Im Down,43a9cf62,firmware,0.274294,1.0000,145
+Bank E/Wah EP Ondre J,43a9cf62,default,0.167145,1.0000,44
+Bank E/Wah EP Ondre J,43a9cf62,firmware,0.167145,1.0000,44
+Bank E/Wet Funk Syn Bs,43a9cf62,default,0.0327015,0.1331,0
+Bank E/Wet Funk Syn Bs,43a9cf62,firmware,0.0327015,0.1331,0
+Bank E/Widthh,43a9cf62,default,0.0736991,0.5235,0
+Bank E/Widthh,43a9cf62,firmware,0.0736991,0.5235,0
+Bank E/Wind Section 2,43a9cf62,default,0.0636878,0.2741,0
+Bank E/Wind Section 2,43a9cf62,firmware,0.0636878,0.2741,0
+Bank E/Worn Out Poly,43a9cf62,default,0.0549278,0.2896,0
+Bank E/Worn Out Poly,43a9cf62,firmware,0.0549278,0.2896,0
+Bank F/1905 Orchestra,43a9cf62,default,0.051473,0.2011,0
+Bank F/1905 Orchestra,43a9cf62,firmware,0.051473,0.2011,0
+Bank F/5th Poly Arp,43a9cf62,default,0.10661,0.5634,0
+Bank F/5th Poly Arp,43a9cf62,firmware,0.10661,0.5634,0
+Bank F/90s Organ,43a9cf62,default,0.0805163,0.5617,0
+Bank F/90s Organ,43a9cf62,firmware,0.0805163,0.5617,0
+Bank F/Aerial Gaze,43a9cf62,default,0.0786108,0.3612,0
+Bank F/Aerial Gaze,43a9cf62,firmware,0.0786108,0.3612,0
+Bank F/Analog Creature,43a9cf62,default,0.0337093,0.2152,0
+Bank F/Analog Creature,43a9cf62,firmware,0.0337093,0.2152,0
+Bank F/Analog PWM,43a9cf62,default,0.124561,0.4236,0
+Bank F/Analog PWM,43a9cf62,firmware,0.124561,0.4236,0
+Bank F/Atmos Lead Whl,43a9cf62,default,0.0222351,0.1057,0
+Bank F/Atmos Lead Whl,43a9cf62,firmware,0.0222351,0.1057,0
+Bank F/B3 Meditation II,43a9cf62,default,0.062069,0.3181,0
+Bank F/B3 Meditation II,43a9cf62,firmware,0.101303,0.5453,0
+Bank F/B3 Praise Bass,43a9cf62,default,0.0815883,0.4305,0
+Bank F/B3 Praise Bass,43a9cf62,firmware,0.149726,0.7104,0
+Bank F/Bell Pad,43a9cf62,default,0.0819271,0.3671,0
+Bank F/Bell Pad,43a9cf62,firmware,0.0819271,0.3671,0
+Bank F/Bell Strings,43a9cf62,default,0.0519223,0.4667,0
+Bank F/Bell Strings,43a9cf62,firmware,0.0519223,0.4667,0
+Bank F/Big Synth Whl,43a9cf62,default,0.0454888,0.2218,0
+Bank F/Big Synth Whl,43a9cf62,firmware,0.0454888,0.2218,0
+Bank F/Bright Bambino,43a9cf62,default,0.0445497,0.4875,0
+Bank F/Bright Bambino,43a9cf62,firmware,0.0445497,0.4875,0
+Bank F/Cassette Pad AT,43a9cf62,default,0.0437825,0.1610,0
+Bank F/Cassette Pad AT,43a9cf62,firmware,0.0437825,0.1610,0
+Bank F/Chamber Upright,43a9cf62,default,0.0539725,0.4395,0
+Bank F/Chamber Upright,43a9cf62,firmware,0.0539725,0.4395,0
+Bank F/Chop Sync Whl,43a9cf62,default,0.141389,0.5978,0
+Bank F/Chop Sync Whl,43a9cf62,firmware,0.141389,0.5978,0
+Bank F/Circus Box,43a9cf62,default,0.0349544,0.3756,0
+Bank F/Circus Box,43a9cf62,firmware,0.0349544,0.3756,0
+Bank F/Clean Marimba AT,43a9cf62,default,0.0513672,0.3622,0
+Bank F/Clean Marimba AT,43a9cf62,firmware,0.0513672,0.3622,0
+Bank F/Concert Grand,43a9cf62,default,0.0547161,0.5206,0
+Bank F/Concert Grand,43a9cf62,firmware,0.0547161,0.5206,0
+Bank F/Cute Orchestra,43a9cf62,default,0.0688093,0.4886,0
+Bank F/Cute Orchestra,43a9cf62,firmware,0.0688093,0.4886,0
+Bank F/DistantGrand,43a9cf62,default,0.0507431,0.2666,0
+Bank F/DistantGrand,43a9cf62,firmware,0.0507431,0.2666,0
+Bank F/Dreamy Syn Tines,43a9cf62,default,0.0468638,0.2814,0
+Bank F/Dreamy Syn Tines,43a9cf62,firmware,0.0468638,0.2814,0
+Bank F/Dynamic Trumpet,43a9cf62,default,0.012959,0.0898,0
+Bank F/Dynamic Trumpet,43a9cf62,firmware,0.012959,0.0898,0
+Bank F/EP Steps,43a9cf62,default,0.0657818,0.5367,0
+Bank F/EP Steps,43a9cf62,firmware,0.0657818,0.5367,0
+Bank F/Eddie OB,43a9cf62,default,0.0451555,0.2613,0
+Bank F/Eddie OB,43a9cf62,firmware,0.0451555,0.2613,0
+Bank F/FM Harpies,43a9cf62,default,0.0672013,0.3297,0
+Bank F/FM Harpies,43a9cf62,firmware,0.0672013,0.3297,0
+Bank F/FM Keys Pad Whl,43a9cf62,default,0.0911951,0.4260,0
+Bank F/FM Keys Pad Whl,43a9cf62,firmware,0.0911951,0.4260,0
+Bank F/Fat Wheel,43a9cf62,default,0.14219,0.7470,0
+Bank F/Fat Wheel,43a9cf62,firmware,0.14219,0.7470,0
+Bank F/Felt Tines,43a9cf62,default,0.100359,0.7981,0
+Bank F/Felt Tines,43a9cf62,firmware,0.100359,0.7981,0
+Bank F/Forever Split,43a9cf62,default,0.0479627,0.2882,0
+Bank F/Forever Split,43a9cf62,firmware,0.0479627,0.2882,0
+Bank F/Fresh Air Keys,43a9cf62,default,0.0452835,0.2867,0
+Bank F/Fresh Air Keys,43a9cf62,firmware,0.0452835,0.2867,0
+Bank F/Glass Pad,43a9cf62,default,0.0587352,0.2362,0
+Bank F/Glass Pad,43a9cf62,firmware,0.0587352,0.2362,0
+Bank F/Gravity Whl,43a9cf62,default,0.0205501,0.1104,0
+Bank F/Gravity Whl,43a9cf62,firmware,0.0205501,0.1104,0
+Bank F/Hip split,43a9cf62,default,0.157675,0.4368,0
+Bank F/Hip split,43a9cf62,firmware,0.157675,0.4368,0
+Bank F/Long EP Ondre J,43a9cf62,default,0.114738,0.9122,0
+Bank F/Long EP Ondre J,43a9cf62,firmware,0.114738,0.9122,0
+Bank F/Moving Chords,43a9cf62,default,0.0581701,0.2433,0
+Bank F/Moving Chords,43a9cf62,firmware,0.0581701,0.2433,0
+Bank F/Necklace Upright,43a9cf62,default,0.112669,0.7550,0
+Bank F/Necklace Upright,43a9cf62,firmware,0.112669,0.7550,0
+Bank F/OD Rock Bass,43a9cf62,default,0.058919,0.1733,0
+Bank F/OD Rock Bass,43a9cf62,firmware,0.058919,0.1733,0
+Bank F/Old Room Upright,43a9cf62,default,0.0332393,0.2927,0
+Bank F/Old Room Upright,43a9cf62,firmware,0.0332393,0.2927,0
+Bank F/Ostinato Whl,43a9cf62,default,0.0965182,0.4464,0
+Bank F/Ostinato Whl,43a9cf62,firmware,0.0965182,0.4464,0
+Bank F/Patch Fields,43a9cf62,default,0.124944,0.7345,0
+Bank F/Patch Fields,43a9cf62,firmware,0.124944,0.7345,0
+Bank F/Pearl Str Fl Whl,43a9cf62,default,0.0554498,0.3746,0
+Bank F/Pearl Str Fl Whl,43a9cf62,firmware,0.0554498,0.3746,0
+Bank F/Plucked EP,43a9cf62,default,0.0456297,0.4724,0
+Bank F/Plucked EP,43a9cf62,firmware,0.0456297,0.4724,0
+Bank F/Resonant Peaks,43a9cf62,default,0.0190842,0.0968,0
+Bank F/Resonant Peaks,43a9cf62,firmware,0.0190842,0.0968,0
+Bank F/Rich Velvet,43a9cf62,default,0.0337046,0.4234,0
+Bank F/Rich Velvet,43a9cf62,firmware,0.0337046,0.4234,0
+Bank F/Rudiments,43a9cf62,default,0.0730587,0.4771,0
+Bank F/Rudiments,43a9cf62,firmware,0.0730587,0.4771,0
+Bank F/ScissorSplit Whl,43a9cf62,default,0.0286806,0.1633,0
+Bank F/ScissorSplit Whl,43a9cf62,firmware,0.0286806,0.1633,0
+Bank F/Scream Lead AT,43a9cf62,default,0.036151,0.1220,0
+Bank F/Scream Lead AT,43a9cf62,firmware,0.036151,0.1220,0
+Bank F/Shiny Synth Keys,43a9cf62,default,0.0734182,0.4888,0
+Bank F/Shiny Synth Keys,43a9cf62,firmware,0.0734182,0.4888,0
+Bank F/Silent Upright,43a9cf62,default,0.0469797,0.4562,0
+Bank F/Silent Upright,43a9cf62,firmware,0.0469797,0.4562,0
+Bank F/Slow Motion Pad,43a9cf62,default,0.0652102,0.2783,0
+Bank F/Slow Motion Pad,43a9cf62,firmware,0.0652102,0.2783,0
+Bank F/Strings and Saws,43a9cf62,default,0.028089,0.1574,0
+Bank F/Strings and Saws,43a9cf62,firmware,0.028089,0.1574,0
+Bank F/Symph Str Legato,43a9cf62,default,0.0726189,0.3752,0
+Bank F/Symph Str Legato,43a9cf62,firmware,0.0726189,0.3752,0
+Bank F/Synth Clarinet,43a9cf62,default,0.299307,1.0000,476
+Bank F/Synth Clarinet,43a9cf62,firmware,0.299307,1.0000,476
+Bank F/Synth Engine,43a9cf62,default,0.0499878,0.2485,0
+Bank F/Synth Engine,43a9cf62,firmware,0.0499878,0.2485,0
+Bank F/Synth Orchestra,43a9cf62,default,0.0635949,0.2719,0
+Bank F/Synth Orchestra,43a9cf62,firmware,0.0635949,0.2719,0
+Bank F/Taped Section,43a9cf62,default,0.0551107,0.2726,0
+Bank F/Taped Section,43a9cf62,firmware,0.0551107,0.2726,0
+Bank F/Time Warp Saw,43a9cf62,default,0.0329257,0.1893,0
+Bank F/Time Warp Saw,43a9cf62,firmware,0.0329257,0.1893,0
+Bank F/Unclocked Pad,43a9cf62,default,0.193675,1.0000,84
+Bank F/Unclocked Pad,43a9cf62,firmware,0.193675,1.0000,84
+Bank F/Unstable CP,43a9cf62,default,0.0499789,0.5758,0
+Bank F/Unstable CP,43a9cf62,firmware,0.0499789,0.5758,0
+Bank F/Vintage Strings,43a9cf62,default,0.0266189,0.1456,0
+Bank F/Vintage Strings,43a9cf62,firmware,0.0266189,0.1456,0
+Bank F/Vox DC5,43a9cf62,default,0.0118037,0.0542,0
+Bank F/Vox DC5,43a9cf62,firmware,0.139883,0.7794,0
+Bank F/Wooden Queen,43a9cf62,default,0.0922978,0.6869,0
+Bank F/Wooden Queen,43a9cf62,firmware,0.0922978,0.6869,0
+Bank F/ZigZag Arp J3,43a9cf62,default,0.00382527,0.0189,0
+Bank F/ZigZag Arp J3,43a9cf62,firmware,0.00382527,0.0189,0
+Bank A/12dB Sweep,bb314461,default,0.153241,0.9150,0
+Bank A/12dB Sweep,bb314461,firmware,0.153241,0.9150,0
+Bank A/4 Osc Funk Bass,bb314461,default,0.0414274,0.1268,0
+Bank A/4 Osc Funk Bass,bb314461,firmware,0.0414274,0.1268,0
+Bank A/70s Phase Mk I,bb314461,default,0.172477,0.8181,0
+Bank A/70s Phase Mk I,bb314461,firmware,0.172477,0.8181,0
+Bank A/80s Sci-Fi,bb314461,default,0.0418656,0.2591,0
+Bank A/80s Sci-Fi,bb314461,firmware,0.0418656,0.2591,0
+Bank A/Acoustic Guitar,bb314461,default,0.0550661,0.3057,0
+Bank A/Acoustic Guitar,bb314461,firmware,0.0550661,0.3057,0
+Bank A/Aeon Pad Whl,bb314461,default,0.221649,0.8638,0
+Bank A/Aeon Pad Whl,bb314461,firmware,0.221649,0.8638,0
+Bank A/Astoria Grand,bb314461,default,0.113945,0.9685,0
+Bank A/Astoria Grand,bb314461,firmware,0.113945,0.9685,0
+Bank A/B3 Chords n Solo,bb314461,default,0.108811,0.5327,0
+Bank A/B3 Chords n Solo,bb314461,firmware,0.1561,0.7610,0
+Bank A/B3 Jazz Split,bb314461,default,0.125188,0.5071,0
+Bank A/B3 Jazz Split,bb314461,firmware,0.161752,0.8559,0
+Bank A/B3 Old Forest,bb314461,default,0.11487,0.4693,0
+Bank A/B3 Old Forest,bb314461,firmware,0.162149,0.8316,0
+Bank A/B3 Praise Split,bb314461,default,0.0906367,0.4221,0
+Bank A/B3 Praise Split,bb314461,firmware,0.142841,0.7435,0
+Bank A/B3 Shade,bb314461,default,0.251798,1.0000,12
+Bank A/B3 Shade,bb314461,firmware,0.383221,1.0000,1942
+Bank A/Believer,bb314461,default,0.0850608,0.5194,0
+Bank A/Believer,bb314461,firmware,0.0850608,0.5194,0
+Bank A/Boxxx,bb314461,default,0.12553,0.5829,0
+Bank A/Boxxx,bb314461,firmware,0.12553,0.5829,0
+Bank A/Bright Vibe Mk I,bb314461,default,0.110149,0.5173,0
+Bank A/Bright Vibe Mk I,bb314461,firmware,0.110149,0.5173,0
+Bank A/Bubbles Mk I,bb314461,default,0.188154,1.0000,16
+Bank A/Bubbles Mk I,bb314461,firmware,0.188154,1.0000,16
+Bank A/Classic Wah Clav,bb314461,default,0.0371166,0.2560,0
+Bank A/Classic Wah Clav,bb314461,firmware,0.0371166,0.2560,0
+Bank A/Classic Wurly,bb314461,default,0.181405,1.0000,5
+Bank A/Classic Wurly,bb314461,firmware,0.181405,1.0000,5
+Bank A/Crunch Synth,bb314461,default,0.0574385,0.2816,0
+Bank A/Crunch Synth,bb314461,firmware,0.0574385,0.2816,0
+Bank A/Digi Keys Pad,bb314461,default,0.130939,0.8935,0
+Bank A/Digi Keys Pad,bb314461,firmware,0.130939,0.8935,0
+Bank A/Dual Gates,bb314461,default,0.0409465,0.4053,0
+Bank A/Dual Gates,bb314461,firmware,0.0409465,0.4053,0
+Bank A/Felt Upright,bb314461,default,0.156025,1.0000,10
+Bank A/Felt Upright,bb314461,firmware,0.156025,1.0000,10
+Bank A/Filter Bank Ld,bb314461,default,0.0651486,0.1669,0
+Bank A/Filter Bank Ld,bb314461,firmware,0.0651486,0.1669,0
+Bank A/Glowing Amber,bb314461,default,0.119163,0.8584,0
+Bank A/Glowing Amber,bb314461,firmware,0.119163,0.8584,0
+Bank A/Grand Pad,bb314461,default,0.119175,0.9934,0
+Bank A/Grand Pad,bb314461,firmware,0.119175,0.9934,0
+Bank A/Horizon Whl,bb314461,default,0.0404649,0.1803,0
+Bank A/Horizon Whl,bb314461,firmware,0.0404649,0.1803,0
+Bank A/Hybrid Str Whl,bb314461,default,0.0703574,0.3458,0
+Bank A/Hybrid Str Whl,bb314461,firmware,0.0703574,0.3458,0
+Bank A/In Stereo Mk I ,bb314461,default,0.102703,0.4023,0
+Bank A/In Stereo Mk I ,bb314461,firmware,0.102703,0.4023,0
+Bank A/Intense Score,bb314461,default,0.058134,0.4547,0
+Bank A/Intense Score,bb314461,firmware,0.058134,0.4547,0
+Bank A/J3 Open Sky,bb314461,default,0.143377,0.8713,0
+Bank A/J3 Open Sky,bb314461,firmware,0.143377,0.8713,0
+Bank A/Jazz Guitar II,bb314461,default,0.0831653,0.5153,0
+Bank A/Jazz Guitar II,bb314461,firmware,0.0831653,0.5153,0
+Bank A/Leaky Stabs II,bb314461,default,0.0433884,0.2338,0
+Bank A/Leaky Stabs II,bb314461,firmware,0.0433884,0.2338,0
+Bank A/M Lead Pad Split,bb314461,default,0.0489257,0.2042,0
+Bank A/M Lead Pad Split,bb314461,firmware,0.0489257,0.2042,0
+Bank A/Mega Line Whl,bb314461,default,0.0581791,0.2720,0
+Bank A/Mega Line Whl,bb314461,firmware,0.0581791,0.2720,0
+Bank A/Midnight Upright,bb314461,default,0.135247,0.7781,0
+Bank A/Midnight Upright,bb314461,firmware,0.135247,0.7781,0
+Bank A/Mm-Oh Choir Whl,bb314461,default,0.0572424,0.2854,0
+Bank A/Mm-Oh Choir Whl,bb314461,firmware,0.0572424,0.2854,0
+Bank A/Momentum Whl,bb314461,default,0.0807901,0.5655,0
+Bank A/Momentum Whl,bb314461,firmware,0.0807901,0.5655,0
+Bank A/NS4 Palette,bb314461,default,0.10835,0.7771,0
+Bank A/NS4 Palette,bb314461,firmware,0.117651,0.8048,0
+Bank A/Oo Pad Whl,bb314461,default,0.0535272,0.2391,0
+Bank A/Oo Pad Whl,bb314461,firmware,0.0535272,0.2391,0
+Bank A/Pearl Upright,bb314461,default,0.0897259,0.7595,0
+Bank A/Pearl Upright,bb314461,firmware,0.0897259,0.7595,0
+Bank A/Phat 3 Osc MiniM,bb314461,default,0.0329649,0.1202,0
+Bank A/Phat 3 Osc MiniM,bb314461,firmware,0.0329649,0.1202,0
+Bank A/Pinky Lead,bb314461,default,0.145652,0.6330,0
+Bank A/Pinky Lead,bb314461,firmware,0.145652,0.6330,0
+Bank A/Shimmer Upright,bb314461,default,0.154664,0.9064,0
+Bank A/Shimmer Upright,bb314461,firmware,0.154664,0.9064,0
+Bank A/Shoreline Whl,bb314461,default,0.0852706,0.3511,0
+Bank A/Shoreline Whl,bb314461,firmware,0.0852706,0.3511,0
+Bank A/Sidechain Whl II,bb314461,default,0.0728739,0.3454,0
+Bank A/Sidechain Whl II,bb314461,firmware,0.0728739,0.3454,0
+Bank A/Silk Pad,bb314461,default,0.0588594,0.2000,0
+Bank A/Silk Pad,bb314461,firmware,0.0588594,0.2000,0
+Bank A/Silver Rush,bb314461,default,0.0625754,0.4101,0
+Bank A/Silver Rush,bb314461,firmware,0.0625754,0.4101,0
+Bank A/Silverface Mk I ,bb314461,default,0.0981674,0.5147,0
+Bank A/Silverface Mk I ,bb314461,firmware,0.0981674,0.5147,0
+Bank A/Sine-Saw Plk Whl,bb314461,default,0.070469,0.3298,0
+Bank A/Sine-Saw Plk Whl,bb314461,firmware,0.070469,0.3298,0
+Bank A/Smooth Lead,bb314461,default,0.0507194,0.1615,0
+Bank A/Smooth Lead,bb314461,firmware,0.0507194,0.1615,0
+Bank A/Soft Padding Whl,bb314461,default,0.0645269,0.2847,0
+Bank A/Soft Padding Whl,bb314461,firmware,0.0645269,0.2847,0
+Bank A/Space Drama II,bb314461,default,0.0365923,0.1968,0
+Bank A/Space Drama II,bb314461,firmware,0.0365923,0.1968,0
+Bank A/Spin EP Whl,bb314461,default,0.193202,0.8747,0
+Bank A/Spin EP Whl,bb314461,firmware,0.193202,0.8747,0
+Bank A/Stereo Wah Clav,bb314461,default,0.0286798,0.2588,0
+Bank A/Stereo Wah Clav,bb314461,firmware,0.0286798,0.2588,0
+Bank A/String Quintet,bb314461,default,0.0777731,0.4238,0
+Bank A/String Quintet,bb314461,firmware,0.0777731,0.4238,0
+Bank A/Supreme Mdrn Whl,bb314461,default,0.0769604,0.3898,0
+Bank A/Supreme Mdrn Whl,bb314461,firmware,0.0769604,0.3898,0
+Bank A/Texas Nights J3,bb314461,default,0.0506501,0.3797,0
+Bank A/Texas Nights J3,bb314461,firmware,0.0506501,0.3797,0
+Bank A/The Gospel II,bb314461,default,0.108239,0.4654,0
+Bank A/The Gospel II,bb314461,firmware,0.166695,0.7601,0
+Bank A/The Long Dark Whl,bb314461,default,0.146258,0.7627,0
+Bank A/The Long Dark Whl,bb314461,firmware,0.146258,0.7627,0
+Bank A/Tines Layer,bb314461,default,0.076179,0.6254,0
+Bank A/Tines Layer,bb314461,firmware,0.076179,0.6254,0
+Bank A/Tiny Transistor,bb314461,default,0.134898,0.3860,0
+Bank A/Tiny Transistor,bb314461,firmware,0.134898,0.3860,0
+Bank A/Velvet Grand,bb314461,default,0.0960037,0.7936,0
+Bank A/Velvet Grand,bb314461,firmware,0.0960037,0.7936,0
+Bank A/Vintage Vox J3,bb314461,default,0.0584209,0.2858,0
+Bank A/Vintage Vox J3,bb314461,firmware,0.186794,0.7893,0
+Bank A/White Grand,bb314461,default,0.0916553,0.8417,0
+Bank A/White Grand,bb314461,firmware,0.0916553,0.8417,0
+Bank B/12 Strings Pad,bb314461,default,0.0324087,0.3002,0
+Bank B/12 Strings Pad,bb314461,firmware,0.0324087,0.3002,0
+Bank B/B3 Bassline,bb314461,default,0.10958,0.7266,0
+Bank B/B3 Bassline,bb314461,firmware,0.145818,0.8626,0
+Bank B/B3 Dual Samba,bb314461,default,0.111988,0.5108,0
+Bank B/B3 Dual Samba,bb314461,firmware,0.140051,0.7252,0
+Bank B/Ballad Layer Whl,bb314461,default,0.201937,0.6870,0
+Bank B/Ballad Layer Whl,bb314461,firmware,0.201937,0.6870,0
+Bank B/Bass Chorus Whl,bb314461,default,0.109196,0.6254,0
+Bank B/Bass Chorus Whl,bb314461,firmware,0.109196,0.6254,0
+Bank B/Blues Amp Mk I ,bb314461,default,0.092864,0.5948,0
+Bank B/Blues Amp Mk I ,bb314461,firmware,0.092864,0.5948,0
+Bank B/Burning Lead,bb314461,default,0.0318991,0.0677,0
+Bank B/Burning Lead,bb314461,firmware,0.0318991,0.0677,0
+Bank B/Cathedral Pipes,bb314461,default,0.0804536,0.3912,0
+Bank B/Cathedral Pipes,bb314461,firmware,0.0804536,0.3912,0
+Bank B/Choral Pad,bb314461,default,0.0344619,0.1618,0
+Bank B/Choral Pad,bb314461,firmware,0.0344619,0.1618,0
+Bank B/Chorus Caster,bb314461,default,0.0436436,0.3093,0
+Bank B/Chorus Caster,bb314461,firmware,0.0436436,0.3093,0
+Bank B/Chrome Layer,bb314461,default,0.0937979,0.4210,0
+Bank B/Chrome Layer,bb314461,firmware,0.0937979,0.4210,0
+Bank B/Cinematic Grand,bb314461,default,0.120697,0.7674,0
+Bank B/Cinematic Grand,bb314461,firmware,0.120697,0.7674,0
+Bank B/Clav LFO Wah Whl,bb314461,default,0.0759744,0.5288,0
+Bank B/Clav LFO Wah Whl,bb314461,firmware,0.0759744,0.5288,0
+Bank B/Continuo,bb314461,default,0.0796664,0.3465,0
+Bank B/Continuo,bb314461,firmware,0.0796664,0.3465,0
+Bank B/Coral Whl,bb314461,default,0.0961421,0.6529,0
+Bank B/Coral Whl,bb314461,firmware,0.0961421,0.6529,0
+Bank B/Dark Matter Mk I,bb314461,default,0.136744,0.6425,0
+Bank B/Dark Matter Mk I,bb314461,firmware,0.136744,0.6425,0
+Bank B/Detuned Fanfare,bb314461,default,0.0531684,0.2589,0
+Bank B/Detuned Fanfare,bb314461,firmware,0.0531684,0.2589,0
+Bank B/Dyn FM Keys,bb314461,default,0.134234,0.8332,0
+Bank B/Dyn FM Keys,bb314461,firmware,0.134234,0.8332,0
+Bank B/FM Cloud Whl,bb314461,default,0.036227,0.1778,0
+Bank B/FM Cloud Whl,bb314461,firmware,0.036227,0.1778,0
+Bank B/Fan Club Piano,bb314461,default,0.0439107,0.2226,0
+Bank B/Fan Club Piano,bb314461,firmware,0.0439107,0.2226,0
+Bank B/Favorite Video,bb314461,default,0.0613639,0.2960,0
+Bank B/Favorite Video,bb314461,firmware,0.0613639,0.2960,0
+Bank B/Felt Soft Str,bb314461,default,0.152492,0.9214,0
+Bank B/Felt Soft Str,bb314461,firmware,0.152492,0.9214,0
+Bank B/French Harpsi,bb314461,default,0.00760888,0.0579,0
+Bank B/French Harpsi,bb314461,firmware,0.00760888,0.0579,0
+Bank B/Frozen Time Whl,bb314461,default,0.0696368,0.4109,0
+Bank B/Frozen Time Whl,bb314461,firmware,0.0696368,0.4109,0
+Bank B/Funk Hit Split,bb314461,default,0.102543,0.5688,0
+Bank B/Funk Hit Split,bb314461,firmware,0.102543,0.5688,0
+Bank B/Gradient Whl,bb314461,default,0.135434,0.6682,0
+Bank B/Gradient Whl,bb314461,firmware,0.135434,0.6682,0
+Bank B/Grand EP Whl,bb314461,default,0.0909706,0.4460,0
+Bank B/Grand EP Whl,bb314461,firmware,0.0909706,0.4460,0
+Bank B/Grand Vibra Bs,bb314461,default,0.0697164,0.6508,0
+Bank B/Grand Vibra Bs,bb314461,firmware,0.0697164,0.6508,0
+Bank B/Guitar Concerto,bb314461,default,0.0402761,0.3067,0
+Bank B/Guitar Concerto,bb314461,firmware,0.0402761,0.3067,0
+Bank B/Heart Strings II,bb314461,default,0.0296067,0.1568,0
+Bank B/Heart Strings II,bb314461,firmware,0.0296067,0.1568,0
+Bank B/Hi-Fi Grand,bb314461,default,0.101904,0.7586,0
+Bank B/Hi-Fi Grand,bb314461,firmware,0.101904,0.7586,0
+Bank B/HiFi Grand Str,bb314461,default,0.107096,0.7384,0
+Bank B/HiFi Grand Str,bb314461,firmware,0.107096,0.7384,0
+Bank B/Hot Brass,bb314461,default,0.0598924,0.3095,0
+Bank B/Hot Brass,bb314461,firmware,0.0598924,0.3095,0
+Bank B/Hybrid Strings 2,bb314461,default,0.0899723,0.4207,0
+Bank B/Hybrid Strings 2,bb314461,firmware,0.0899723,0.4207,0
+Bank B/J3 80 Underscore,bb314461,default,0.0573426,0.2756,0
+Bank B/J3 80 Underscore,bb314461,firmware,0.0573426,0.2756,0
+Bank B/Koln Grand,bb314461,default,0.11382,0.9098,0
+Bank B/Koln Grand,bb314461,firmware,0.11382,0.9098,0
+Bank B/Live CP Grand,bb314461,default,0.0848727,0.5952,0
+Bank B/Live CP Grand,bb314461,firmware,0.0848727,0.5952,0
+Bank B/Logical Wurly,bb314461,default,0.158754,0.6865,0
+Bank B/Logical Wurly,bb314461,firmware,0.158754,0.6865,0
+Bank B/Lush 12db Pad,bb314461,default,0.0272722,0.1070,0
+Bank B/Lush 12db Pad,bb314461,firmware,0.0272722,0.1070,0
+Bank B/Marcus Solo J3,bb314461,default,0.0526981,0.2429,0
+Bank B/Marcus Solo J3,bb314461,firmware,0.0526981,0.2429,0
+Bank B/Marimba,bb314461,default,0.0635782,0.3556,0
+Bank B/Marimba,bb314461,firmware,0.0635782,0.3556,0
+Bank B/Newschool Old J3,bb314461,default,0.0457463,0.2200,0
+Bank B/Newschool Old J3,bb314461,firmware,0.0457463,0.2200,0
+Bank B/Organ Pipe Mix,bb314461,default,0.0697089,0.2867,0
+Bank B/Organ Pipe Mix,bb314461,firmware,0.0697089,0.2867,0
+Bank B/PWM Pan Pad,bb314461,default,0.123319,0.6428,0
+Bank B/PWM Pan Pad,bb314461,firmware,0.123319,0.6428,0
+Bank B/Piano Room,bb314461,default,0.123211,0.9045,0
+Bank B/Piano Room,bb314461,firmware,0.123211,0.9045,0
+Bank B/Q and A,bb314461,default,0.189532,0.7918,0
+Bank B/Q and A,bb314461,firmware,0.189532,0.7918,0
+Bank B/Replica Lead,bb314461,default,0.0141566,0.0556,0
+Bank B/Replica Lead,bb314461,firmware,0.0141566,0.0556,0
+Bank B/Roto EP Ondre J,bb314461,default,0.0924552,0.4569,0
+Bank B/Roto EP Ondre J,bb314461,firmware,0.0924552,0.4569,0
+Bank B/Snappy Syn Brass,bb314461,default,0.0497016,0.1975,0
+Bank B/Snappy Syn Brass,bb314461,firmware,0.0497016,0.1975,0
+Bank B/Soft Mk I,bb314461,default,0.103379,0.4173,0
+Bank B/Soft Mk I,bb314461,firmware,0.103379,0.4173,0
+Bank B/Solo n Walk B3,bb314461,default,0.247678,0.9987,1
+Bank B/Solo n Walk B3,bb314461,firmware,0.259017,1.0000,20
+Bank B/Soul Bass Split,bb314461,default,0.14675,0.8814,0
+Bank B/Soul Bass Split,bb314461,firmware,0.14675,0.8814,0
+Bank B/Str Big Band II,bb314461,default,0.0665218,0.3146,0
+Bank B/Str Big Band II,bb314461,firmware,0.0665218,0.3146,0
+Bank B/Strings Trem Whl,bb314461,default,0.0717358,0.3782,0
+Bank B/Strings Trem Whl,bb314461,firmware,0.0717358,0.3782,0
+Bank B/Studio Keys 1,bb314461,default,0.180183,1.0000,2
+Bank B/Studio Keys 1,bb314461,firmware,0.180183,1.0000,2
+Bank B/Sync Pulse Whl,bb314461,default,0.202958,0.7080,0
+Bank B/Sync Pulse Whl,bb314461,firmware,0.202958,0.7080,0
+Bank B/Taped Wurly,bb314461,default,0.12117,0.6020,0
+Bank B/Taped Wurly,bb314461,firmware,0.12117,0.6020,0
+Bank B/Unity Whl,bb314461,default,0.0714319,0.4013,0
+Bank B/Unity Whl,bb314461,firmware,0.0714319,0.4013,0
+Bank B/Velvet Strings,bb314461,default,0.110418,0.7911,0
+Bank B/Velvet Strings,bb314461,firmware,0.110418,0.7911,0
+Bank B/Vintage Str Whl,bb314461,default,0.0611154,0.3214,0
+Bank B/Vintage Str Whl,bb314461,firmware,0.0611154,0.3214,0
+Bank B/Waits Upright,bb314461,default,0.0725705,0.3865,0
+Bank B/Waits Upright,bb314461,firmware,0.0725705,0.3865,0
+Bank B/Warm Syn Brass,bb314461,default,0.121875,0.6080,0
+Bank B/Warm Syn Brass,bb314461,firmware,0.121875,0.6080,0
+Bank B/Wind Section 1,bb314461,default,0.0798966,0.2657,0
+Bank B/Wind Section 1,bb314461,firmware,0.0798966,0.2657,0
+Bank B/Wormhole Organ,bb314461,default,0.0367386,0.1621,0
+Bank B/Wormhole Organ,bb314461,firmware,0.0367386,0.1621,0
+Bank C/Allround Lead,bb314461,default,0.0666656,0.1513,0
+Bank C/Allround Lead,bb314461,firmware,0.0666656,0.1513,0
+Bank C/Andromeda,bb314461,default,0.043037,0.1760,0
+Bank C/Andromeda,bb314461,firmware,0.043037,0.1760,0
+Bank C/B3 70s Rock,bb314461,default,0.0897928,0.3547,0
+Bank C/B3 70s Rock,bb314461,firmware,0.0897047,0.4073,0
+Bank C/Bounce Clav,bb314461,default,0.0412425,0.1907,0
+Bank C/Bounce Clav,bb314461,firmware,0.0412425,0.1907,0
+Bank C/C and G,bb314461,default,0.127867,1.0000,3
+Bank C/C and G,bb314461,firmware,0.127867,1.0000,3
+Bank C/Chord N Melody,bb314461,default,0.0758607,0.2531,0
+Bank C/Chord N Melody,bb314461,firmware,0.0758607,0.2531,0
+Bank C/Clean OB Sawz,bb314461,default,0.0577975,0.2492,0
+Bank C/Clean OB Sawz,bb314461,firmware,0.0577975,0.2492,0
+Bank C/Cool Vibe Mk I ,bb314461,default,0.131003,0.8077,0
+Bank C/Cool Vibe Mk I ,bb314461,firmware,0.131003,0.8077,0
+Bank C/Crackle n Pd Whl,bb314461,default,0.05273,0.3941,0
+Bank C/Crackle n Pd Whl,bb314461,firmware,0.05273,0.3941,0
+Bank C/Daft Lead,bb314461,default,0.0121755,0.0906,0
+Bank C/Daft Lead,bb314461,firmware,0.0121755,0.0906,0
+Bank C/Dance Lead,bb314461,default,0.0297738,0.1310,0
+Bank C/Dance Lead,bb314461,firmware,0.0297738,0.1310,0
+Bank C/Digi Heaven,bb314461,default,0.150738,0.8823,0
+Bank C/Digi Heaven,bb314461,firmware,0.150738,0.8823,0
+Bank C/Distorted Whl II,bb314461,default,0.0551799,0.2210,0
+Bank C/Distorted Whl II,bb314461,firmware,0.0551799,0.2210,0
+Bank C/Dyn Octave Pad,bb314461,default,0.0863417,0.4215,0
+Bank C/Dyn Octave Pad,bb314461,firmware,0.0863417,0.4215,0
+Bank C/Dyno Pan Mk I,bb314461,default,0.0827567,0.3751,0
+Bank C/Dyno Pan Mk I,bb314461,firmware,0.0827567,0.3751,0
+Bank C/EP Chop Whl,bb314461,default,0.11383,0.3675,0
+Bank C/EP Chop Whl,bb314461,firmware,0.11383,0.3675,0
+Bank C/Farfisa II,bb314461,default,0.283568,1.0000,98
+Bank C/Farfisa II,bb314461,firmware,0.283568,1.0000,98
+Bank C/Flautando Pad,bb314461,default,0.0680332,0.2807,0
+Bank C/Flautando Pad,bb314461,firmware,0.0680332,0.2807,0
+Bank C/Ghost Melody,bb314461,default,0.0518253,0.2310,0
+Bank C/Ghost Melody,bb314461,firmware,0.0518253,0.2310,0
+Bank C/Gravity Pattern,bb314461,default,0.0124917,0.0589,0
+Bank C/Gravity Pattern,bb314461,firmware,0.0124917,0.0589,0
+Bank C/Gray Pad Whl,bb314461,default,0.105598,0.4702,0
+Bank C/Gray Pad Whl,bb314461,firmware,0.105598,0.4702,0
+Bank C/Hangar Choir,bb314461,default,0.0461869,0.2219,0
+Bank C/Hangar Choir,bb314461,firmware,0.0461869,0.2219,0
+Bank C/Horn Room,bb314461,default,0.0284633,0.1755,0
+Bank C/Horn Room,bb314461,firmware,0.0284633,0.1755,0
+Bank C/Ice Pad,bb314461,default,0.163915,0.6588,0
+Bank C/Ice Pad,bb314461,firmware,0.163915,0.6588,0
+Bank C/J3 Warm 80s Brs,bb314461,default,0.0274872,0.1406,0
+Bank C/J3 Warm 80s Brs,bb314461,firmware,0.0274872,0.1406,0
+Bank C/LoFi Piano,bb314461,default,0.0825636,0.3707,0
+Bank C/LoFi Piano,bb314461,firmware,0.0825636,0.3707,0
+Bank C/LoveBallad Layer,bb314461,default,0.0936165,0.4588,0
+Bank C/LoveBallad Layer,bb314461,firmware,0.0936165,0.4588,0
+Bank C/Lush Pluck Whl,bb314461,default,0.0952981,0.3705,0
+Bank C/Lush Pluck Whl,bb314461,firmware,0.0952981,0.3705,0
+Bank C/Lyle Lead J3,bb314461,default,0.0270929,0.0596,0
+Bank C/Lyle Lead J3,bb314461,firmware,0.0270929,0.0596,0
+Bank C/Melody Pearls,bb314461,default,0.0949638,0.4783,0
+Bank C/Melody Pearls,bb314461,firmware,0.0949638,0.4783,0
+Bank C/Night Gaunts Whl,bb314461,default,0.0386051,0.1909,0
+Bank C/Night Gaunts Whl,bb314461,firmware,0.0386051,0.1909,0
+Bank C/OB Fanfare,bb314461,default,0.0450666,0.2461,0
+Bank C/OB Fanfare,bb314461,firmware,0.0450666,0.2461,0
+Bank C/Orchestra Pd Whl,bb314461,default,0.037545,0.1988,0
+Bank C/Orchestra Pd Whl,bb314461,firmware,0.037545,0.1988,0
+Bank C/PWM Strings,bb314461,default,0.121651,0.5400,0
+Bank C/PWM Strings,bb314461,firmware,0.121651,0.5400,0
+Bank C/Paisley Synth,bb314461,default,0.0602697,0.3026,0
+Bank C/Paisley Synth,bb314461,firmware,0.0602697,0.3026,0
+Bank C/Phased Out Wurly,bb314461,default,0.120785,0.7121,0
+Bank C/Phased Out Wurly,bb314461,firmware,0.120785,0.7121,0
+Bank C/Piano Soft Orch,bb314461,default,0.0817755,0.5790,0
+Bank C/Piano Soft Orch,bb314461,firmware,0.0817755,0.5790,0
+Bank C/Piano Str Pad,bb314461,default,0.093052,0.7817,0
+Bank C/Piano Str Pad,bb314461,firmware,0.093052,0.7817,0
+Bank C/Pizz Quintet Spl,bb314461,default,0.0230537,0.2239,0
+Bank C/Pizz Quintet Spl,bb314461,firmware,0.0230537,0.2239,0
+Bank C/Pop Brass 3,bb314461,default,0.044202,0.2631,0
+Bank C/Pop Brass 3,bb314461,firmware,0.044202,0.2631,0
+Bank C/Powerful Upright,bb314461,default,0.108582,0.9330,0
+Bank C/Powerful Upright,bb314461,firmware,0.108582,0.9330,0
+Bank C/Rising Sun,bb314461,default,0.0705156,0.5718,0
+Bank C/Rising Sun,bb314461,firmware,0.0705156,0.5718,0
+Bank C/Royal Grand 3D,bb314461,default,0.12201,0.8813,0
+Bank C/Royal Grand 3D,bb314461,firmware,0.12201,0.8813,0
+Bank C/Samba Mk II,bb314461,default,0.188023,1.0000,7
+Bank C/Samba Mk II,bb314461,firmware,0.188023,1.0000,7
+Bank C/Santoor Pluck,bb314461,default,0.0780297,0.5411,0
+Bank C/Santoor Pluck,bb314461,firmware,0.0780297,0.5411,0
+Bank C/Saw Horn,bb314461,default,0.0527879,0.2355,0
+Bank C/Saw Horn,bb314461,firmware,0.0527879,0.2355,0
+Bank C/Stage Pianos 1,bb314461,default,0.0816934,0.4777,0
+Bank C/Stage Pianos 1,bb314461,firmware,0.0816934,0.4777,0
+Bank C/Stereo AnaStr II,bb314461,default,0.0310568,0.1523,0
+Bank C/Stereo AnaStr II,bb314461,firmware,0.0310568,0.1523,0
+Bank C/Superior Sequel,bb314461,default,0.0506395,0.2795,0
+Bank C/Superior Sequel,bb314461,firmware,0.0506395,0.2795,0
+Bank C/Supreme Soul Fp,bb314461,default,0.0244915,0.3213,0
+Bank C/Supreme Soul Fp,bb314461,firmware,0.0244915,0.3213,0
+Bank C/Sweet Bells,bb314461,default,0.024975,0.1654,0
+Bank C/Sweet Bells,bb314461,firmware,0.024975,0.1654,0
+Bank C/Sweet Supreme,bb314461,default,0.0726293,0.3821,0
+Bank C/Sweet Supreme,bb314461,firmware,0.0726293,0.3821,0
+Bank C/Syn Flute,bb314461,default,0.13166,0.5208,0
+Bank C/Syn Flute,bb314461,firmware,0.13166,0.5208,0
+Bank C/Synth Saga,bb314461,default,0.0363168,0.2028,0
+Bank C/Synth Saga,bb314461,firmware,0.0363168,0.2028,0
+Bank C/TapePiano AT,bb314461,default,0.124649,0.8635,0
+Bank C/TapePiano AT,bb314461,firmware,0.124649,0.8635,0
+Bank C/Ultimate Ballad,bb314461,default,0.103305,0.5958,0
+Bank C/Ultimate Ballad,bb314461,firmware,0.103305,0.5958,0
+Bank C/Velvet Bop,bb314461,default,0.0619839,0.4838,0
+Bank C/Velvet Bop,bb314461,firmware,0.0619839,0.4838,0
+Bank C/Vintage OB Pad,bb314461,default,0.0520436,0.2135,0
+Bank C/Vintage OB Pad,bb314461,firmware,0.0520436,0.2135,0
+Bank C/Vintage Pan Mk I,bb314461,default,0.144206,0.7335,0
+Bank C/Vintage Pan Mk I,bb314461,firmware,0.144206,0.7335,0
+Bank C/Vintage Wurly,bb314461,default,0.125753,0.6251,0
+Bank C/Vintage Wurly,bb314461,firmware,0.125753,0.6251,0
+Bank C/Vista Layer Whl,bb314461,default,0.10595,0.7726,0
+Bank C/Vista Layer Whl,bb314461,firmware,0.10595,0.7726,0
+Bank C/Vox Like Me,bb314461,default,0.0668024,0.3087,0
+Bank C/Vox Like Me,bb314461,firmware,0.30189,1.0000,156
+Bank C/Vox Rising Sun,bb314461,default,0.0393824,0.1795,0
+Bank C/Vox Rising Sun,bb314461,firmware,0.258038,1.0000,17
+Bank C/Winter Breeze Db,bb314461,default,0.0444008,0.1891,0
+Bank C/Winter Breeze Db,bb314461,firmware,0.0444008,0.1891,0
+Bank D/16th Note Bass,bb314461,default,0.0356915,0.1531,0
+Bank D/16th Note Bass,bb314461,firmware,0.0356915,0.1531,0
+Bank D/3 Vlns Mellotron,bb314461,default,0.0311388,0.1566,0
+Bank D/3 Vlns Mellotron,bb314461,firmware,0.0311388,0.1566,0
+Bank D/70s CP Strings,bb314461,default,0.0845559,0.6075,0
+Bank D/70s CP Strings,bb314461,firmware,0.0845559,0.6075,0
+Bank D/Amber Upright,bb314461,default,0.0945659,0.7890,0
+Bank D/Amber Upright,bb314461,firmware,0.0945659,0.7890,0
+Bank D/Amped Phase Clav,bb314461,default,0.0385536,0.3225,0
+Bank D/Amped Phase Clav,bb314461,firmware,0.0385536,0.3225,0
+Bank D/Arctic Choir Whl,bb314461,default,0.0196961,0.0936,0
+Bank D/Arctic Choir Whl,bb314461,firmware,0.0196961,0.0936,0
+Bank D/B3 Reggae,bb314461,default,0.0899088,0.3396,0
+Bank D/B3 Reggae,bb314461,firmware,0.120319,0.5205,0
+Bank D/Bell Collection,bb314461,default,0.0344658,0.2764,0
+Bank D/Bell Collection,bb314461,firmware,0.0344658,0.2764,0
+Bank D/Big Analog Pluck,bb314461,default,0.0786128,0.5717,0
+Bank D/Big Analog Pluck,bb314461,firmware,0.0786128,0.5717,0
+Bank D/Broken Chip,bb314461,default,0.0384833,0.1642,0
+Bank D/Broken Chip,bb314461,firmware,0.0384833,0.1642,0
+Bank D/CP Chorus Grand,bb314461,default,0.0947508,0.8205,0
+Bank D/CP Chorus Grand,bb314461,firmware,0.0947508,0.8205,0
+Bank D/Calling Whl,bb314461,default,0.0796859,0.4782,0
+Bank D/Calling Whl,bb314461,firmware,0.0796859,0.4782,0
+Bank D/Chip Bass,bb314461,default,0.0108832,0.1287,0
+Bank D/Chip Bass,bb314461,firmware,0.0108832,0.1287,0
+Bank D/Cinematic Str II,bb314461,default,0.0713732,0.3127,0
+Bank D/Cinematic Str II,bb314461,firmware,0.0713732,0.3127,0
+Bank D/Danceflr Peak MW,bb314461,default,0.00332243,0.0303,0
+Bank D/Danceflr Peak MW,bb314461,firmware,0.00332243,0.0303,0
+Bank D/Door Knob,bb314461,default,0.0501663,0.2644,0
+Bank D/Door Knob,bb314461,firmware,0.237265,1.0000,7
+Bank D/Dramatic Opening,bb314461,default,0.0340341,0.1882,0
+Bank D/Dramatic Opening,bb314461,firmware,0.0340341,0.1882,0
+Bank D/Dynamic Orch,bb314461,default,0.0852227,0.4853,0
+Bank D/Dynamic Orch,bb314461,firmware,0.0852227,0.4853,0
+Bank D/Dyno Chorus Mk I,bb314461,default,0.161293,0.7266,0
+Bank D/Dyno Chorus Mk I,bb314461,firmware,0.161293,0.7266,0
+Bank D/Dyno Stone Mk I ,bb314461,default,0.154407,0.6360,0
+Bank D/Dyno Stone Mk I ,bb314461,firmware,0.154407,0.6360,0
+Bank D/Fast Quintet,bb314461,default,0.0690948,0.3179,0
+Bank D/Fast Quintet,bb314461,firmware,0.0690948,0.3179,0
+Bank D/Finger Bass,bb314461,default,0.118844,0.4934,0
+Bank D/Finger Bass,bb314461,firmware,0.118844,0.4934,0
+Bank D/Flute Mellotron ,bb314461,default,0.064725,0.2361,0
+Bank D/Flute Mellotron ,bb314461,firmware,0.064725,0.2361,0
+Bank D/Glow Chords Whl,bb314461,default,0.00362581,0.0163,0
+Bank D/Glow Chords Whl,bb314461,firmware,0.00362581,0.0163,0
+Bank D/Grand Strings,bb314461,default,0.0959827,0.8472,0
+Bank D/Grand Strings,bb314461,firmware,0.0959827,0.8472,0
+Bank D/HP Splash Whl,bb314461,default,0.0218685,0.1087,0
+Bank D/HP Splash Whl,bb314461,firmware,0.0218685,0.1087,0
+Bank D/Hera Pad Whl,bb314461,default,0.154205,0.6492,0
+Bank D/Hera Pad Whl,bb314461,firmware,0.154205,0.6492,0
+Bank D/Ice Grand,bb314461,default,0.123152,0.8413,0
+Bank D/Ice Grand,bb314461,firmware,0.123152,0.8413,0
+Bank D/Innocense,bb314461,default,0.0660314,0.5577,0
+Bank D/Innocense,bb314461,firmware,0.0660314,0.5577,0
+Bank D/Jealous Upright,bb314461,default,0.132284,0.7558,0
+Bank D/Jealous Upright,bb314461,firmware,0.132284,0.7558,0
+Bank D/Lush Synth Str,bb314461,default,0.171377,0.9092,0
+Bank D/Lush Synth Str,bb314461,firmware,0.171377,0.9092,0
+Bank D/Marimba Pad Whl,bb314461,default,0.107432,0.5586,0
+Bank D/Marimba Pad Whl,bb314461,firmware,0.107432,0.5586,0
+Bank D/Mellotron Voices,bb314461,default,0.0195292,0.1102,0
+Bank D/Mellotron Voices,bb314461,firmware,0.0195292,0.1102,0
+Bank D/Melody Pad,bb314461,default,0.0517631,0.2246,0
+Bank D/Melody Pad,bb314461,firmware,0.0517631,0.2246,0
+Bank D/Memory Glitch,bb314461,default,0.108247,0.4960,0
+Bank D/Memory Glitch,bb314461,firmware,0.108247,0.4960,0
+Bank D/Mirror Image Pad,bb314461,default,0.0768456,0.3990,0
+Bank D/Mirror Image Pad,bb314461,firmware,0.0768456,0.3990,0
+Bank D/Nox Split,bb314461,default,0.0431509,0.2048,0
+Bank D/Nox Split,bb314461,firmware,0.0431509,0.2048,0
+Bank D/PWM and Noise,bb314461,default,0.0758873,0.4423,0
+Bank D/PWM and Noise,bb314461,firmware,0.0758873,0.4423,0
+Bank D/Perfect Grand,bb314461,default,0.092509,0.5406,0
+Bank D/Perfect Grand,bb314461,firmware,0.092509,0.5406,0
+Bank D/Phil Pad,bb314461,default,0.0378598,0.1731,0
+Bank D/Phil Pad,bb314461,firmware,0.0378598,0.1731,0
+Bank D/Pno Brass Punch,bb314461,default,0.131436,0.6300,0
+Bank D/Pno Brass Punch,bb314461,firmware,0.131436,0.6300,0
+Bank D/Quintet Bass Spl,bb314461,default,0.080043,0.3856,0
+Bank D/Quintet Bass Spl,bb314461,firmware,0.080043,0.3856,0
+Bank D/Rehearsal Pipes,bb314461,default,0.144673,0.4930,0
+Bank D/Rehearsal Pipes,bb314461,firmware,0.144673,0.4930,0
+Bank D/Rich FM Pad Whl,bb314461,default,0.126779,0.7122,0
+Bank D/Rich FM Pad Whl,bb314461,firmware,0.126779,0.7122,0
+Bank D/Rose Synth Piano,bb314461,default,0.0706185,0.4625,0
+Bank D/Rose Synth Piano,bb314461,firmware,0.0706185,0.4625,0
+Bank D/Rotor Clav,bb314461,default,0.0819757,0.5617,0
+Bank D/Rotor Clav,bb314461,firmware,0.0819757,0.5617,0
+Bank D/Rotor EP,bb314461,default,0.233979,0.8607,0
+Bank D/Rotor EP,bb314461,firmware,0.233979,0.8607,0
+Bank D/Sidechain String,bb314461,default,0.0521329,0.2952,0
+Bank D/Sidechain String,bb314461,firmware,0.0521329,0.2952,0
+Bank D/Slightly Detuned,bb314461,default,0.0961227,0.8697,0
+Bank D/Slightly Detuned,bb314461,firmware,0.0961227,0.8697,0
+Bank D/Soft Vocal,bb314461,default,0.0637186,0.2720,0
+Bank D/Soft Vocal,bb314461,firmware,0.0637186,0.2720,0
+Bank D/Soul Str Layer,bb314461,default,0.0717778,0.3345,0
+Bank D/Soul Str Layer,bb314461,firmware,0.0717778,0.3345,0
+Bank D/Space Bass,bb314461,default,0.0476601,0.4043,0
+Bank D/Space Bass,bb314461,firmware,0.0476601,0.4043,0
+Bank D/Studio Keys 2,bb314461,default,0.0816258,0.5483,0
+Bank D/Studio Keys 2,bb314461,firmware,0.0816258,0.5483,0
+Bank D/Sundae Lead,bb314461,default,0.0200279,0.0848,0
+Bank D/Sundae Lead,bb314461,firmware,0.0200279,0.0848,0
+Bank D/Sunrise Mello,bb314461,default,0.0658723,0.2743,0
+Bank D/Sunrise Mello,bb314461,firmware,0.0658723,0.2743,0
+Bank D/Super Org Punch,bb314461,default,0.0408796,0.1655,0
+Bank D/Super Org Punch,bb314461,firmware,0.0408796,0.1655,0
+Bank D/Sweet EP Pad,bb314461,default,0.134456,0.7248,0
+Bank D/Sweet EP Pad,bb314461,firmware,0.134456,0.7248,0
+Bank D/Trumpet Synth,bb314461,default,0.0489658,0.1967,0
+Bank D/Trumpet Synth,bb314461,firmware,0.0489658,0.1967,0
+Bank D/Upright Bass,bb314461,default,0.0775208,0.6793,0
+Bank D/Upright Bass,bb314461,firmware,0.0775208,0.6793,0
+Bank D/Vibra Band,bb314461,default,0.0736112,0.4368,0
+Bank D/Vibra Band,bb314461,firmware,0.0736112,0.4368,0
+Bank D/Vibraphone Whl,bb314461,default,0.0950411,0.4429,0
+Bank D/Vibraphone Whl,bb314461,firmware,0.0950411,0.4429,0
+Bank D/Vox Inna-Gadda,bb314461,default,0.0298324,0.1181,0
+Bank D/Vox Inna-Gadda,bb314461,firmware,0.332901,1.0000,392
+Bank D/White Chorus,bb314461,default,0.0724439,0.5705,0
+Bank D/White Chorus,bb314461,firmware,0.0724439,0.5705,0
+Bank D/Windhoek B3 II,bb314461,default,0.073325,0.1486,0
+Bank D/Windhoek B3 II,bb314461,firmware,0.120063,0.2338,0
+Bank E/24 Frames J3,bb314461,default,0.0544209,0.2465,0
+Bank E/24 Frames J3,bb314461,firmware,0.0544209,0.2465,0
+Bank E/Affection Whl,bb314461,default,0.113753,0.8855,0
+Bank E/Affection Whl,bb314461,firmware,0.113753,0.8855,0
+Bank E/Americana II,bb314461,default,0.0916655,0.6719,0
+Bank E/Americana II,bb314461,firmware,0.0916655,0.6719,0
+Bank E/B3 Squabble,bb314461,default,0.057037,0.3104,0
+Bank E/B3 Squabble,bb314461,firmware,0.127723,0.6373,0
+Bank E/B3 Synth Layer,bb314461,default,0.0973992,0.4394,0
+Bank E/B3 Synth Layer,bb314461,firmware,0.163797,0.7231,0
+Bank E/Babylon EP Whl,bb314461,default,0.123516,0.5470,0
+Bank E/Babylon EP Whl,bb314461,firmware,0.123516,0.5470,0
+Bank E/Big Band Saws,bb314461,default,0.080762,0.3984,0
+Bank E/Big Band Saws,bb314461,firmware,0.080762,0.3984,0
+Bank E/Big Felt Pad Whl,bb314461,default,0.1357,0.6887,0
+Bank E/Big Felt Pad Whl,bb314461,firmware,0.1357,0.6887,0
+Bank E/Big White Scape,bb314461,default,0.0556328,0.1570,0
+Bank E/Big White Scape,bb314461,firmware,0.0556328,0.1570,0
+Bank E/Brass and Wind,bb314461,default,0.0875411,0.4396,0
+Bank E/Brass and Wind,bb314461,firmware,0.0875411,0.4396,0
+Bank E/Breath Pad,bb314461,default,0.0905875,0.3919,0
+Bank E/Breath Pad,bb314461,firmware,0.0905875,0.3919,0
+Bank E/Calm Before Whl,bb314461,default,0.033546,0.1625,0
+Bank E/Calm Before Whl,bb314461,firmware,0.033546,0.1625,0
+Bank E/Church Layer 1,bb314461,default,0.116246,0.6884,0
+Bank E/Church Layer 1,bb314461,firmware,0.14336,0.7893,0
+Bank E/Cinema Rise,bb314461,default,0.160644,0.7268,0
+Bank E/Cinema Rise,bb314461,firmware,0.160644,0.7268,0
+Bank E/Classic Syn Bass,bb314461,default,0.0327543,0.1071,0
+Bank E/Classic Syn Bass,bb314461,firmware,0.0327543,0.1071,0
+Bank E/Cut Trough Lead,bb314461,default,0.108365,0.2233,0
+Bank E/Cut Trough Lead,bb314461,firmware,0.108365,0.2233,0
+Bank E/English Horn,bb314461,default,0.08457,0.4100,0
+Bank E/English Horn,bb314461,firmware,0.08457,0.4100,0
+Bank E/Fast Octaves,bb314461,default,0.104992,0.5135,0
+Bank E/Fast Octaves,bb314461,firmware,0.104992,0.5135,0
+Bank E/Felt Clouds,bb314461,default,0.118011,0.5145,0
+Bank E/Felt Clouds,bb314461,firmware,0.118011,0.5145,0
+Bank E/Flammable AT,bb314461,default,0.0897256,0.2925,0
+Bank E/Flammable AT,bb314461,firmware,0.0897256,0.2925,0
+Bank E/Forlorn Whl,bb314461,default,0.0468645,0.2743,0
+Bank E/Forlorn Whl,bb314461,firmware,0.0468645,0.2743,0
+Bank E/Gospel 1993,bb314461,default,0.0830205,0.4418,0
+Bank E/Gospel 1993,bb314461,firmware,0.0830205,0.4418,0
+Bank E/Helium Whl,bb314461,default,0.116003,0.6704,0
+Bank E/Helium Whl,bb314461,firmware,0.116003,0.6704,0
+Bank E/Horns n Strings,bb314461,default,0.0429699,0.2081,0
+Bank E/Horns n Strings,bb314461,firmware,0.0429699,0.2081,0
+Bank E/Hybrid Knock EP,bb314461,default,0.146591,0.5783,0
+Bank E/Hybrid Knock EP,bb314461,firmware,0.146591,0.5783,0
+Bank E/J3 E Pno Pad,bb314461,default,0.0981837,0.5404,0
+Bank E/J3 E Pno Pad,bb314461,firmware,0.0981837,0.5404,0
+Bank E/J3 Electric Pno,bb314461,default,0.114882,0.6833,0
+Bank E/J3 Electric Pno,bb314461,firmware,0.114882,0.6833,0
+Bank E/J3 Grand Layers,bb314461,default,0.0785097,0.7183,0
+Bank E/J3 Grand Layers,bb314461,firmware,0.0785097,0.7183,0
+Bank E/J3 HardPan 80 EP,bb314461,default,0.0825765,0.7302,0
+Bank E/J3 HardPan 80 EP,bb314461,firmware,0.0825765,0.7302,0
+Bank E/J3 Soul Lead,bb314461,default,0.0297462,0.1093,0
+Bank E/J3 Soul Lead,bb314461,firmware,0.0297462,0.1093,0
+Bank E/J3 Split Special,bb314461,default,0.0835921,0.4743,0
+Bank E/J3 Split Special,bb314461,firmware,0.0835921,0.4743,0
+Bank E/J3 Super Sawz,bb314461,default,0.0420035,0.3369,0
+Bank E/J3 Super Sawz,bb314461,firmware,0.0420035,0.3369,0
+Bank E/J3 White Grand,bb314461,default,0.0948354,0.7107,0
+Bank E/J3 White Grand,bb314461,firmware,0.0948354,0.7107,0
+Bank E/Lost Cause EP,bb314461,default,0.105605,0.5324,0
+Bank E/Lost Cause EP,bb314461,firmware,0.105605,0.5324,0
+Bank E/Modern Descender,bb314461,default,0.0408836,0.2383,0
+Bank E/Modern Descender,bb314461,firmware,0.0408836,0.2383,0
+Bank E/Pillow Fight,bb314461,default,0.168638,0.7123,0
+Bank E/Pillow Fight,bb314461,firmware,0.168638,0.7123,0
+Bank E/PineScape Synth,bb314461,default,0.0570056,0.2550,0
+Bank E/PineScape Synth,bb314461,firmware,0.0570056,0.2550,0
+Bank E/Pushed Twin Mk I,bb314461,default,0.117781,0.6880,0
+Bank E/Pushed Twin Mk I,bb314461,firmware,0.117781,0.6880,0
+Bank E/Ready ta Scream,bb314461,default,0.241069,0.8067,0
+Bank E/Ready ta Scream,bb314461,firmware,0.321684,0.9605,0
+Bank E/RoomUpright Whl,bb314461,default,0.0818468,0.5683,0
+Bank E/RoomUpright Whl,bb314461,firmware,0.0818468,0.5683,0
+Bank E/Short Chords,bb314461,default,0.00444381,0.0689,0
+Bank E/Short Chords,bb314461,firmware,0.00444381,0.0689,0
+Bank E/Simple Tune,bb314461,default,0.079903,0.3672,0
+Bank E/Simple Tune,bb314461,firmware,0.079903,0.3672,0
+Bank E/Sine Rain Pad,bb314461,default,0.0780379,0.3108,0
+Bank E/Sine Rain Pad,bb314461,firmware,0.0780379,0.3108,0
+Bank E/Singing Upright,bb314461,default,0.108776,0.5543,0
+Bank E/Singing Upright,bb314461,firmware,0.108776,0.5543,0
+Bank E/Slow Octaves,bb314461,default,0.0774809,0.3747,0
+Bank E/Slow Octaves,bb314461,firmware,0.0774809,0.3747,0
+Bank E/Snappy D6,bb314461,default,0.0249018,0.1633,0
+Bank E/Snappy D6,bb314461,firmware,0.0249018,0.1633,0
+Bank E/Solo Flute,bb314461,default,0.137763,0.4644,0
+Bank E/Solo Flute,bb314461,firmware,0.137763,0.4644,0
+Bank E/Solo Trumpet,bb314461,default,0.0320234,0.2933,0
+Bank E/Solo Trumpet,bb314461,firmware,0.0320234,0.2933,0
+Bank E/Spin Wurly II,bb314461,default,0.135855,0.6463,0
+Bank E/Spin Wurly II,bb314461,firmware,0.135855,0.6463,0
+Bank E/Square Shape Pad,bb314461,default,0.107023,0.5847,0
+Bank E/Square Shape Pad,bb314461,firmware,0.107023,0.5847,0
+Bank E/Statement Syn Bs,bb314461,default,0.019044,0.1135,0
+Bank E/Statement Syn Bs,bb314461,firmware,0.019044,0.1135,0
+Bank E/Steam Piano,bb314461,default,0.0519136,0.3079,0
+Bank E/Steam Piano,bb314461,firmware,0.0519136,0.3079,0
+Bank E/Sub Surface,bb314461,default,0.134578,0.7145,0
+Bank E/Sub Surface,bb314461,firmware,0.134578,0.7145,0
+Bank E/Swell Saws,bb314461,default,0.0957474,0.3760,0
+Bank E/Swell Saws,bb314461,firmware,0.0957474,0.3760,0
+Bank E/Topliner,bb314461,default,0.0939869,0.4046,0
+Bank E/Topliner,bb314461,firmware,0.0939869,0.4046,0
+Bank E/Turtle Lead,bb314461,default,0.0507773,0.1510,0
+Bank E/Turtle Lead,bb314461,firmware,0.0507773,0.1510,0
+Bank E/Velour Uprights,bb314461,default,0.139825,0.9686,0
+Bank E/Velour Uprights,bb314461,firmware,0.139825,0.9686,0
+Bank E/Vibra-Spin Whl,bb314461,default,0.0501903,0.3536,0
+Bank E/Vibra-Spin Whl,bb314461,firmware,0.126655,0.7834,0
+Bank E/Vox Im Down,bb314461,default,0.0352678,0.1458,0
+Bank E/Vox Im Down,bb314461,firmware,0.288414,1.0000,117
+Bank E/Wah EP Ondre J,bb314461,default,0.120169,0.7563,0
+Bank E/Wah EP Ondre J,bb314461,firmware,0.120169,0.7563,0
+Bank E/Wet Funk Syn Bs,bb314461,default,0.0327015,0.1331,0
+Bank E/Wet Funk Syn Bs,bb314461,firmware,0.0327015,0.1331,0
+Bank E/Widthh,bb314461,default,0.0735687,0.4851,0
+Bank E/Widthh,bb314461,firmware,0.0735687,0.4851,0
+Bank E/Wind Section 2,bb314461,default,0.0636881,0.2742,0
+Bank E/Wind Section 2,bb314461,firmware,0.0636881,0.2742,0
+Bank E/Worn Out Poly,bb314461,default,0.0549278,0.2894,0
+Bank E/Worn Out Poly,bb314461,firmware,0.0549278,0.2894,0
+Bank F/1905 Orchestra,bb314461,default,0.0514728,0.2016,0
+Bank F/1905 Orchestra,bb314461,firmware,0.0514728,0.2016,0
+Bank F/5th Poly Arp,bb314461,default,0.107104,0.5601,0
+Bank F/5th Poly Arp,bb314461,firmware,0.107104,0.5601,0
+Bank F/90s Organ,bb314461,default,0.0835007,0.5973,0
+Bank F/90s Organ,bb314461,firmware,0.0835007,0.5973,0
+Bank F/Aerial Gaze,bb314461,default,0.0787948,0.3808,0
+Bank F/Aerial Gaze,bb314461,firmware,0.0787948,0.3808,0
+Bank F/Analog Creature,bb314461,default,0.0337097,0.2143,0
+Bank F/Analog Creature,bb314461,firmware,0.0337097,0.2143,0
+Bank F/Analog PWM,bb314461,default,0.124561,0.4235,0
+Bank F/Analog PWM,bb314461,firmware,0.124561,0.4235,0
+Bank F/Atmos Lead Whl,bb314461,default,0.0218548,0.1134,0
+Bank F/Atmos Lead Whl,bb314461,firmware,0.0218548,0.1134,0
+Bank F/B3 Meditation II,bb314461,default,0.078681,0.3547,0
+Bank F/B3 Meditation II,bb314461,firmware,0.10132,0.5522,0
+Bank F/B3 Praise Bass,bb314461,default,0.114242,0.4995,0
+Bank F/B3 Praise Bass,bb314461,firmware,0.149726,0.7109,0
+Bank F/Bell Pad,bb314461,default,0.0819279,0.3671,0
+Bank F/Bell Pad,bb314461,firmware,0.0819279,0.3671,0
+Bank F/Bell Strings,bb314461,default,0.0550362,0.4810,0
+Bank F/Bell Strings,bb314461,firmware,0.0550362,0.4810,0
+Bank F/Big Synth Whl,bb314461,default,0.0454876,0.2217,0
+Bank F/Big Synth Whl,bb314461,firmware,0.0454876,0.2217,0
+Bank F/Bright Bambino,bb314461,default,0.0895103,0.7472,0
+Bank F/Bright Bambino,bb314461,firmware,0.0895103,0.7472,0
+Bank F/Cassette Pad AT,bb314461,default,0.0438825,0.1633,0
+Bank F/Cassette Pad AT,bb314461,firmware,0.0438825,0.1633,0
+Bank F/Chamber Upright,bb314461,default,0.110184,0.9245,0
+Bank F/Chamber Upright,bb314461,firmware,0.110184,0.9245,0
+Bank F/Chop Sync Whl,bb314461,default,0.14097,0.5927,0
+Bank F/Chop Sync Whl,bb314461,firmware,0.14097,0.5927,0
+Bank F/Circus Box,bb314461,default,0.0349322,0.3593,0
+Bank F/Circus Box,bb314461,firmware,0.0349322,0.3593,0
+Bank F/Clean Marimba AT,bb314461,default,0.0648377,0.4445,0
+Bank F/Clean Marimba AT,bb314461,firmware,0.0648377,0.4445,0
+Bank F/Concert Grand,bb314461,default,0.10394,0.7487,0
+Bank F/Concert Grand,bb314461,firmware,0.10394,0.7487,0
+Bank F/Cute Orchestra,bb314461,default,0.0666669,0.4953,0
+Bank F/Cute Orchestra,bb314461,firmware,0.0666669,0.4953,0
+Bank F/DistantGrand,bb314461,default,0.104981,0.6246,0
+Bank F/DistantGrand,bb314461,firmware,0.104981,0.6246,0
+Bank F/Dreamy Syn Tines,bb314461,default,0.0468658,0.2812,0
+Bank F/Dreamy Syn Tines,bb314461,firmware,0.0468658,0.2812,0
+Bank F/Dynamic Trumpet,bb314461,default,0.0129354,0.0893,0
+Bank F/Dynamic Trumpet,bb314461,firmware,0.0129354,0.0893,0
+Bank F/EP Steps,bb314461,default,0.137699,0.6376,0
+Bank F/EP Steps,bb314461,firmware,0.137699,0.6376,0
+Bank F/Eddie OB,bb314461,default,0.0453739,0.2717,0
+Bank F/Eddie OB,bb314461,firmware,0.0453739,0.2717,0
+Bank F/FM Harpies,bb314461,default,0.0654071,0.4045,0
+Bank F/FM Harpies,bb314461,firmware,0.0654071,0.4045,0
+Bank F/FM Keys Pad Whl,bb314461,default,0.0887894,0.4325,0
+Bank F/FM Keys Pad Whl,bb314461,firmware,0.0887894,0.4325,0
+Bank F/Fat Wheel,bb314461,default,0.142291,0.7492,0
+Bank F/Fat Wheel,bb314461,firmware,0.142291,0.7492,0
+Bank F/Felt Tines,bb314461,default,0.181291,0.6984,0
+Bank F/Felt Tines,bb314461,firmware,0.181291,0.6984,0
+Bank F/Forever Split,bb314461,default,0.0719105,0.2268,0
+Bank F/Forever Split,bb314461,firmware,0.0719105,0.2268,0
+Bank F/Fresh Air Keys,bb314461,default,0.0452854,0.2869,0
+Bank F/Fresh Air Keys,bb314461,firmware,0.0452854,0.2869,0
+Bank F/Glass Pad,bb314461,default,0.0587354,0.2362,0
+Bank F/Glass Pad,bb314461,firmware,0.0587354,0.2362,0
+Bank F/Gravity Whl,bb314461,default,0.0203887,0.1203,0
+Bank F/Gravity Whl,bb314461,firmware,0.0203887,0.1203,0
+Bank F/Hip split,bb314461,default,0.156938,0.4474,0
+Bank F/Hip split,bb314461,firmware,0.156938,0.4474,0
+Bank F/Long EP Ondre J,bb314461,default,0.0976737,0.3856,0
+Bank F/Long EP Ondre J,bb314461,firmware,0.0976737,0.3856,0
+Bank F/Moving Chords,bb314461,default,0.058201,0.2434,0
+Bank F/Moving Chords,bb314461,firmware,0.058201,0.2434,0
+Bank F/Necklace Upright,bb314461,default,0.166482,0.9903,0
+Bank F/Necklace Upright,bb314461,firmware,0.166482,0.9903,0
+Bank F/OD Rock Bass,bb314461,default,0.0572658,0.1813,0
+Bank F/OD Rock Bass,bb314461,firmware,0.0572658,0.1813,0
+Bank F/Old Room Upright,bb314461,default,0.0559436,0.3530,0
+Bank F/Old Room Upright,bb314461,firmware,0.0559436,0.3530,0
+Bank F/Ostinato Whl,bb314461,default,0.0931858,0.4194,0
+Bank F/Ostinato Whl,bb314461,firmware,0.0931858,0.4194,0
+Bank F/Patch Fields,bb314461,default,0.168438,1.0000,101
+Bank F/Patch Fields,bb314461,firmware,0.168438,1.0000,101
+Bank F/Pearl Str Fl Whl,bb314461,default,0.0825337,0.6341,0
+Bank F/Pearl Str Fl Whl,bb314461,firmware,0.0825337,0.6341,0
+Bank F/Plucked EP,bb314461,default,0.0946089,0.5441,0
+Bank F/Plucked EP,bb314461,firmware,0.0946089,0.5441,0
+Bank F/Resonant Peaks,bb314461,default,0.0174367,0.0925,0
+Bank F/Resonant Peaks,bb314461,firmware,0.0174367,0.0925,0
+Bank F/Rich Velvet,bb314461,default,0.0651071,0.5527,0
+Bank F/Rich Velvet,bb314461,firmware,0.0651071,0.5527,0
+Bank F/Rudiments,bb314461,default,0.085009,0.3921,0
+Bank F/Rudiments,bb314461,firmware,0.085009,0.3921,0
+Bank F/ScissorSplit Whl,bb314461,default,0.0287,0.1642,0
+Bank F/ScissorSplit Whl,bb314461,firmware,0.0287,0.1642,0
+Bank F/Scream Lead AT,bb314461,default,0.041532,0.1224,0
+Bank F/Scream Lead AT,bb314461,firmware,0.041532,0.1224,0
+Bank F/Shiny Synth Keys,bb314461,default,0.145507,0.6519,0
+Bank F/Shiny Synth Keys,bb314461,firmware,0.145507,0.6519,0
+Bank F/Silent Upright,bb314461,default,0.0683822,0.3293,0
+Bank F/Silent Upright,bb314461,firmware,0.0683822,0.3293,0
+Bank F/Slow Motion Pad,bb314461,default,0.0652102,0.2783,0
+Bank F/Slow Motion Pad,bb314461,firmware,0.0652102,0.2783,0
+Bank F/Strings and Saws,bb314461,default,0.0280985,0.1574,0
+Bank F/Strings and Saws,bb314461,firmware,0.0280985,0.1574,0
+Bank F/Symph Str Legato,bb314461,default,0.0726189,0.3751,0
+Bank F/Symph Str Legato,bb314461,firmware,0.0726189,0.3751,0
+Bank F/Synth Clarinet,bb314461,default,0.322515,1.0000,525
+Bank F/Synth Clarinet,bb314461,firmware,0.322515,1.0000,525
+Bank F/Synth Engine,bb314461,default,0.0499878,0.2485,0
+Bank F/Synth Engine,bb314461,firmware,0.0499878,0.2485,0
+Bank F/Synth Orchestra,bb314461,default,0.0635949,0.2719,0
+Bank F/Synth Orchestra,bb314461,firmware,0.0635949,0.2719,0
+Bank F/Taped Section,bb314461,default,0.0552691,0.3157,0
+Bank F/Taped Section,bb314461,firmware,0.0552691,0.3157,0
+Bank F/Time Warp Saw,bb314461,default,0.0319605,0.1927,0
+Bank F/Time Warp Saw,bb314461,firmware,0.0319605,0.1927,0
+Bank F/Unclocked Pad,bb314461,default,0.192312,1.0000,113
+Bank F/Unclocked Pad,bb314461,firmware,0.192312,1.0000,113
+Bank F/Unstable CP,bb314461,default,0.119587,0.6719,0
+Bank F/Unstable CP,bb314461,firmware,0.119587,0.6719,0
+Bank F/Vintage Strings,bb314461,default,0.0252187,0.1408,0
+Bank F/Vintage Strings,bb314461,firmware,0.0252187,0.1408,0
+Bank F/Vox DC5,bb314461,default,0.0258505,0.1188,0
+Bank F/Vox DC5,bb314461,firmware,0.139886,0.7768,0
+Bank F/Wooden Queen,bb314461,default,0.204794,0.7895,0
+Bank F/Wooden Queen,bb314461,firmware,0.204794,0.7895,0
+Bank F/ZigZag Arp J3,bb314461,default,0.00382533,0.0189,0
+Bank F/ZigZag Arp J3,bb314461,firmware,0.00382533,0.0189,0

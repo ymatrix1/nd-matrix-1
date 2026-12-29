@@ -236,16 +236,6 @@
    "ref": "synth/layer_pan.rs"
   },
   {
-   "key": "synth.mono",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 34,
-   "uses": 48,
-   "label": "Plain Mono: envelope restart on an overlapping key not settled",
-   "optin": "",
-   "ref": "docs/research/synth-voice-mode.md"
-  },
-  {
    "key": "piano.type_gating",
    "area": "piano",
    "status": "assumed",
@@ -424,6 +414,16 @@
    "label": "Clav pickup/EQ rockers: generic contours",
    "optin": "piano_timbre_gain",
    "ref": "cbin/piano_preset.rs"
+  },
+  {
+   "key": "synth.mono",
+   "area": "synth",
+   "status": "assumed",
+   "programs": 4,
+   "uses": 6,
+   "label": "Plain Mono on a sample layer: envelope restart not run on the firmware",
+   "optin": "",
+   "ref": "docs/research/synth-voice-mode.md"
   },
   {
    "key": "organ.pipe2",

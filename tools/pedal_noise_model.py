@@ -1,7 +1,7 @@
 """The parametric pedal sound of the video voicing and how it is derived (D1763).
 
 A sound is a set of decaying partials, each `(Hz, time to -60 dB, amplitude, phase)`, plus third
-octaves of noise with a level at a few instants. A few hundred numbers: no waveform is kept.
+octaves of noise with a level at a few instants. About 1200 numbers a sound: no waveform is kept.
 """
 
 from __future__ import annotations

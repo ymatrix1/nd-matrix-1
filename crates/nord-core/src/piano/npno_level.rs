@@ -39,7 +39,7 @@ mod string_res_tests;
 
 #[cfg(test)]
 pub(crate) use fw_facts::set_facts;
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub(crate) use fw_facts::set_res_facts;
 
 const KEYMAP: usize = 0xB8;
@@ -408,7 +408,7 @@ impl NpnoLevel {
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 /// Image with one root (`root`, mapped from note 60) and the given `(layer, offset, threshold)`
 /// strokes, per-key sum 0 except `b1[60] = key_sum`.
 pub(crate) fn test_image(root: u8, strokes: &[(u8, i16, u8)], key_sum: i8) -> Vec<u8> {

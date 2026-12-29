@@ -27,3 +27,13 @@ def test_pan_targets_names_the_record_fields_of_the_pan_words() -> None:
     address = si.addr(80, 19)
     words = [(address, 0x5A000000), (address + 1, 0x26000000), (address + 2, 123)]
     assert au.pan_targets(words) == [(80, 19), (80, 20)]
+
+
+def test_key_up_reads_the_step_and_pan_of_the_note_off_voice() -> None:
+    class Msg:
+        def __init__(self, word1: int, word2: int) -> None:
+            self.word1, self.word2 = word1, word2
+
+    msgs = [(3, Msg(0x92529, 0x80000000)), (3, Msg(0x93000, 0x70000000))]
+    msgs.append((3, Msg(0x93001, 0x70000000)))
+    assert au.key_up(msgs) == {"steps": [0.5], "pans": [(0x70, 0x70)]}

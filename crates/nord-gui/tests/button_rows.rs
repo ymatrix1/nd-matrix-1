@@ -18,10 +18,10 @@ use nord_gui::panel::Stage4PanelState;
 const ROW_BUTTONS: [&str; 10] = [
     "Paste",
     "Load",
-    "Load Bank",
+    "Load Library",
     "Select File...",
-    "Select .ns4b...",
-    "+ Add / Merge .ns4b...",
+    "Select Sounds...",
+    "+ Add Sounds...",
     "Skip for now",
     "Start Playing",
     "Select Folder...",
@@ -84,7 +84,7 @@ fn setup_rows_are_one_height() {
             "path field",
             "Start Playing",
             "Select File...",
-            "Select .ns4b...",
+            "Select Sounds...",
         ],
     );
 }
@@ -103,7 +103,7 @@ fn library_and_firmware_rows_are_one_height() {
             "Load",
             "path field",
             "Select File...",
-            "Select .ns4b...",
+            "Select Sounds...",
             "Select Folder...",
             "Scan",
         ],

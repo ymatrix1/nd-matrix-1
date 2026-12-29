@@ -10,7 +10,9 @@ fn data_bytes_in_range(event: MidiEvent) -> bool {
         MidiEvent::NoteOn { note, .. } | MidiEvent::NoteOff { note, .. } => note < 128,
         MidiEvent::ControlChange { controller, .. } => controller < 128,
         MidiEvent::ProgramChange { program, .. } => program < 128,
-        MidiEvent::ChannelAftertouch { .. } | MidiEvent::PitchBend { .. } => true,
+        MidiEvent::ChannelAftertouch { .. }
+        | MidiEvent::PolyAftertouch { .. }
+        | MidiEvent::PitchBend { .. } => true,
     }
 }
 
@@ -18,11 +20,22 @@ impl Stage4Engine {
     /// Handles a real-time MIDI event across the 4-zone split router, Morph matrix, and 7 layers.
     pub fn handle_midi(&mut self, event: MidiEvent) {
         self.midi_in_count = self.midi_in_count.wrapping_add(1);
+        // VERIFIED (ARM run, `tools/arm_midi_cc_open.py consumers`): poly key pressure reaches the
+        // channel aftertouch handler, which never reads the note; checked by the test
+        // `poly_key_pressure_acts_as_channel_aftertouch`. Opt-in (D2004): `--firmware-appendix-cc`.
+        let event = match event {
+            MidiEvent::PolyAftertouch {
+                channel, pressure, ..
+            } if self.appendix_midi_cc => MidiEvent::ChannelAftertouch { channel, pressure },
+            MidiEvent::PolyAftertouch { .. } => return,
+            other => other,
+        };
         let channel = match event {
             MidiEvent::NoteOn { channel, .. }
             | MidiEvent::NoteOff { channel, .. }
             | MidiEvent::ControlChange { channel, .. }
             | MidiEvent::ChannelAftertouch { channel, .. }
+            | MidiEvent::PolyAftertouch { channel, .. }
             | MidiEvent::ProgramChange { channel, .. }
             | MidiEvent::PitchBend { channel, .. } => channel,
         };
@@ -194,6 +207,8 @@ impl Stage4Engine {
                     self.extern_forward_device(ExternDevice::Aftertouch, pressure.min(127));
                 }
             }
+            // turned into channel aftertouch above
+            MidiEvent::PolyAftertouch { .. } => {}
             MidiEvent::ProgramChange { program, .. } => {
                 if self.global_midi_channel == Some(channel) {
                     self.receive_program_change(program);

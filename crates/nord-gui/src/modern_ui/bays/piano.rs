@@ -9,6 +9,7 @@ use crate::modern_ui::ladders::Lane;
 use crate::modern_ui::layer_views::PianoView;
 use crate::modern_ui::state::{BrowserScope, ModernUiState, SettingsTab};
 use crate::modern_ui::theme;
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{accent_fx, accent_piano, text_muted};
 use crate::modern_ui::widgets::{
     chip_button, gradient_primary_button, music_note_badge, power_button,
@@ -109,7 +110,7 @@ pub fn render_piano_bay(
                 ui.add_space(6.0);
                 ui.label(
                     egui::RichText::new(
-                        "Load a .ns4b Sound Bank to unlock Grand, Upright\n& Electric Pianos. Organ & Synth work right away.",
+                        "Load a sound library to unlock Grand, Upright\n& Electric Pianos. Organ & Synth work right away.",
                     )
                     .size(11.0)
                     .color(theme::text_secondary()),
@@ -120,13 +121,13 @@ pub fn render_piano_bay(
                     egui::Layout::left_to_right(egui::Align::Center),
                     |ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
-                        if gradient_primary_button(ui, "Load .ns4b Bank...", 136.0, 28.0).clicked() {
+                        if gradient_primary_button(ui, "Load Library...", 136.0, tokens::BUTTON_HEIGHT).clicked() {
                             modern.settings_open = true;
                             modern.settings_tab = SettingsTab::Library;
                         }
                         if ui
                             .add_sized(
-                                [92.0, 28.0],
+                                [92.0, tokens::BUTTON_HEIGHT],
                                 egui::Button::new(
                                     egui::RichText::new("Quick Setup")
                                         .size(11.0)

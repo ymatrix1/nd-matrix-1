@@ -1,7 +1,7 @@
 //! Constants of the video voicing: `tools/pedal_noise_fit.py fit`, then refined by
 //! `tools/pedal_noise_refine.py` (D1763).
 //!
-//! EMPIRICAL: derived from four pedal sounds in the audio of two Stage 4 Triple Pedal 2
+//! EMPIRICAL: derived from six pedal sounds in the audio of two Stage 4 Triple Pedal 2
 //! videos (sources, sizes and SHA-256:
 //! `docs/research/recording-sources-pedal-harpsichord.md`). Derived numbers only, no
 //! audio. Amplitudes are in full scale units of the recording; `side` is `(L - R) / 2`.

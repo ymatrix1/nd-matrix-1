@@ -1,11 +1,11 @@
 ---
 # ns4-p3gt
 title: 'Arp and gate pattern position is one step late against the LLE (issue 940)'
-status: in-progress
+status: completed
 type: bug
 priority: high
 created_at: 2026-12-26T09:00:00Z
-updated_at: 2026-12-29T01:00:00Z
+updated_at: 2026-12-29T03:00:00Z
 parent: ns4-lle1
 ---
 
@@ -18,7 +18,7 @@ Arpeggio and gate rhythms match the firmware.
 ## Acceptance Criteria
 - [x] A test that fails without the change
 - [x] Pattern (step law) and Gate mode take position 0 at the first grid point
-- [ ] Check power-on against program load, and KB Sync on (KB Sync on covered; power-on against load not determinable in the harness)
+- [x] Check power-on against program load, and KB Sync on (a Program Change to an empty slot does not restart the position, ARM run)
 - [x] Kick pitch of A:29 layer A (36 Hz native, 42 Hz LLE) and the level of layer B have a named cause
 
 ## Out of Scope
@@ -36,3 +36,5 @@ Time 0 is a grid point for Gate patterns (default, `--legacy-gate-pattern-start`
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: partial. Power on vs program load order; Ladder24 ring decay and pitch.
+
+2026-12-29: the rhythm defect is fixed on `main` (D1655, D1668). The last criterion is answered on the ARM: a Program Change to an empty slot does not restart the position; a stored target was not run ([sequencer-first-position](../docs/research/sequencer-first-position.md), `tools/arm_arp_program_change.py`), as in the engine. No engine behaviour changes. The A:29 kick ring and decay are not a pattern position matter; they are recorded with their candidate cause in [boxxx-kick-layer-b](../docs/research/boxxx-kick-layer-b.md) and need their own bean.

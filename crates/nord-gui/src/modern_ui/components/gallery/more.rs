@@ -38,6 +38,22 @@ pub(super) fn icons() -> Vec<Entry> {
             vec![state("dark", theme(false)), state("light", theme(true))],
         ),
         entry(
+            "remove",
+            vec![state("rest", |ui| {
+                drop(RemoveButton { label: "Remove x" }.show(ui))
+            })],
+        ),
+        entry(
+            "role_tag",
+            vec![state("primary", |ui| {
+                RoleTag {
+                    text: "Primary",
+                    accent: accent_organ(),
+                }
+                .show(ui)
+            })],
+        ),
+        entry(
             "close_undo",
             vec![
                 state("close", |ui| drop(CloseButton { id: None }.show(ui))),

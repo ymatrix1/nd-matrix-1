@@ -3,6 +3,7 @@
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit, SynthParam, SynthTarget};
 use crate::modern_ui::arp_pattern::ArpPattern;
 use crate::modern_ui::bays::sub_panel;
+use crate::modern_ui::components::{classify, Class};
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::synth_view::SynthView;
 use crate::modern_ui::theme::{accent_synth, dim_accent, raw_border_subtle, raw_inset, text_muted};
@@ -120,7 +121,9 @@ fn pattern_rows(ui: &mut Ui, pattern: &mut ArpPattern, layer: usize, audio: &Aud
                 .stroke(Stroke::new(1.0_f32, stroke))
                 .corner_radius(crate::modern_ui::theme::corner(3))
                 .min_size(egui::vec2(14.0, 22.0));
-            if ui.add_enabled(in_len, cell).clicked() {
+            let cell = ui.add_enabled(in_len, cell);
+            classify(ui, &cell, Class::Chip);
+            if cell.clicked() {
                 edits = match page {
                     1 => pattern.toggle_accent(i),
                     2 => pattern.cycle_pan(i),

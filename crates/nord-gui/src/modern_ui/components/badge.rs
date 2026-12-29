@@ -86,6 +86,35 @@ impl NoteBadge {
     }
 }
 
+/// What a row of a list is, as a small tinted tag.
+#[derive(Debug, Clone, Copy)]
+pub struct RoleTag<'a> {
+    pub text: &'a str,
+    pub accent: Color32,
+}
+
+impl RoleTag<'_> {
+    pub fn show(self, ui: &mut Ui) {
+        let RoleTag { text, accent } = self;
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(50.0, 18.0), Sense::hover());
+        let p = ui.painter();
+        p.rect(
+            rect,
+            crate::modern_ui::theme::corner(tokens::R_CONTROL),
+            dim_accent(accent, 28),
+            Stroke::new(1.0_f32, dim_accent(accent, 145)),
+            egui::StrokeKind::Inside,
+        );
+        p.text(
+            rect.center(),
+            Align2::CENTER_CENTER,
+            text,
+            FontId::proportional(9.5),
+            accent,
+        );
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

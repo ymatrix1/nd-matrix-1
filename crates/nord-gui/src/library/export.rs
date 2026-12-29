@@ -159,7 +159,7 @@ impl BackupLibraryState {
         let src = self
             .backup_path
             .clone()
-            .ok_or("Open a .ns4b backup first")?;
+            .ok_or("Open a sound library first")?;
         let dst = if self.export_path.trim().is_empty() {
             default_export_path(&src)
         } else {
@@ -196,13 +196,17 @@ impl BackupLibraryState {
         ))
     }
 
-    /// Loads every `.ns4l` entry of the open backup into the Live slots its header names.
-    pub fn import_live_slots(&mut self, lib: &mut UserLibrary) -> Result<String, String> {
-        let archive = self.archive.clone().ok_or("Open a .ns4b backup first")?;
+    /// Loads every `.ns4l` entry of the open backup into the Live slots its header names, and
+    /// says which slots those are; the others keep what they hold.
+    pub fn import_live_slots(
+        &mut self,
+        lib: &mut UserLibrary,
+    ) -> Result<(String, Vec<u8>), String> {
+        let archive = self.archive.clone().ok_or("Open a sound library first")?;
         let path = self
             .backup_path
             .clone()
-            .ok_or("Open a .ns4b backup first")?;
+            .ok_or("Open a sound library first")?;
         let mut reader = BufReader::new(
             File::open(&path).map_err(|e| format!("failed to open '{}': {e}", path.display()))?,
         );
@@ -217,12 +221,15 @@ impl BackupLibraryState {
                 .map_err(|err| format!("{}: {err}", e.name))?;
             loaded += 1;
         }
+        let mut filled = Vec::new();
         for slot in 0..8u8 {
             if let Some(state) = slots.get(usize::from(slot)) {
                 lib.put_live(slot, Box::new(state.clone()));
+                filled.push(slot);
             }
         }
-        Ok(format!("Loaded {loaded} Live slot(s) from the backup"))
+        let message = format!("Loaded {loaded} Live slot(s) from the backup");
+        Ok((message, filled))
     }
 }
 

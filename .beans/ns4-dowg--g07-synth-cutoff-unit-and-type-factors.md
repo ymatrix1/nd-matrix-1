@@ -46,6 +46,8 @@ None yet: audit entry only. Related: `ns4-jfym`, `docs/research/synth-filter-typ
 
 2026-12-27 (D1743): both laws stay opt-in. The clip loss is explained, not proven, by velocity, mod wheel and aftertouch the harness assumes ([synth-filter-clip-gap](../docs/research/synth-filter-clip-gap.md)).
 
+2026-12-28 audit (`origin/main` @ `e0c1faaf9`): **Still holds: YES.** `synth/p_type.rs` still applies `LP12/BP 1.4`, `LP24/HP 1.0`, `Ladder24 0.8`, `SUPER_LP24_TYPE_SCALE 4.4`. `FirmwareOptions::default()` and `firmware_all()` keep `synth_filter_law_milli: None` (`render_opts.rs:1186,1514`); `render.rs:1031-1039` bypasses the fitted factors under `fw_cutoff`, under `fw_filter_law`, and for `stage3` (raw filter type 3, LP+HP), which is on by default since D1595. No code change here: kept opt-in by D1467, D1712, and D1743 pending owner approval naming the 17-clip loss, and neither `.reference/` nor `target/fw_unpacked/` is present in this environment.
+
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: blocked: owner. Flip of the fitted cutoff factors is held (D1712, D1743).

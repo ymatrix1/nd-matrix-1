@@ -39,6 +39,7 @@ mod fw_delay_chorus;
 mod fw_delay_ens;
 mod fw_delay_fade;
 mod fw_delay_fb;
+mod fw_delay_fb_type;
 mod fw_delay_flam;
 pub(crate) use fw_delay_analog::DelayUnit;
 mod drive_fallback;

@@ -82,7 +82,8 @@
 //!   --master-clock  opt-in: copies PNO core 1's Master Clock position `DM(0xB0164..)` into the ARM's
 //!            SPI return after every tick, so a layer arpeggiator with Master Clock sync steps
 //!            (`nord_lle::return_feed`, `docs/research/lle-synth-voice-path.md`)
-//! --live-return  words the ARM reads and never wrote come from the DSP cores (`nord_lle::live_return`)
+//! --live-return  words the ARM reads and never wrote come from the DSP cores (`nord_lle::live_return`);
+//! the default with a booted ARM, `NS4_LLE_LIVE_RETURN=0` opts out
 //! --sy-voice-free  voices the SY DSP reports idle again read idle to the ARM (`nord_lle::sy_voice_free`)
 //!   --arm-count ADDR  counts calls of the ARM function at ADDR (`Hook::Count`, behaviour unchanged)
 //!   --return-log N  prints the first N DSP-to-ARM SPI reads by (chip, address, caller): a summary
@@ -185,6 +186,31 @@ fn pru_wanted(
 fn fx_fir_wanted(env: Option<&str>, names: &[String]) -> bool {
     let both = ["fx1", "fx2"].iter().all(|n| names.iter().any(|x| x == n));
     nord_lle::fx_fir::enabled(env) && (env.is_some() || both)
+}
+
+/// Turns the live return layer on when asked (`--live-return`) or by default, and says which.
+/// A default that cannot apply (no booted ARM, an OS without a known read routine) is skipped
+/// with a line; the same on an explicit flag is an error. Returns whether it is on.
+fn apply_live_return<A: nord_lle::arm::ArmHost>(
+    e: &mut LleEngine<A>,
+    asked: bool,
+    env: Option<&str>,
+    out: &mut String,
+) -> Result<bool, String> {
+    if !asked && !nord_lle::live_return::enabled(env) {
+        return Ok(false);
+    }
+    match e.set_live_return() {
+        Ok(()) => {
+            let _ = writeln!(out, "live DSP return ({})", nord_lle::live_return::ENV);
+            Ok(true)
+        }
+        Err(err) if asked => Err(err),
+        Err(err) => {
+            let _ = writeln!(out, "live DSP return off: {err}");
+            Ok(false)
+        }
+    }
 }
 
 fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result<Outcome, String> {
@@ -451,9 +477,13 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     if a.sy_voice_free {
         e.set_sy_voice_free()?;
     }
-    if a.live_return {
-        e.set_live_return()?;
-    }
+    let live_env = std::env::var(nord_lle::live_return::ENV).ok();
+    let live_return = apply_live_return(
+        &mut e,
+        a.live_return,
+        live_env.as_deref().filter(|v| !v.is_empty()),
+        &mut out,
+    )?;
     if a.master_clock {
         e.set_return_feed(&[nord_lle::return_feed::Feed::master_clock()])?;
     }
@@ -579,7 +609,7 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     for &c in &a.arm_counts {
         let _ = writeln!(out, "{}", arm_peek::count_line(&mut e.arm, c, false));
     }
-    if a.live_return {
+    if live_return {
         let words = e.live_words();
         writeln!(out, "live return words (chip, core, DM): {words:x?}")
             .map_err(|x| x.to_string())?;
@@ -759,6 +789,22 @@ fn main() -> Result<(), String> {
 #[cfg(test)]
 mod helper_tests {
     use super::*;
+
+    #[test]
+    fn the_live_return_default_is_skipped_without_a_machine_and_the_flag_is_an_error() {
+        let mut e =
+            LleEngine::new(FakeArm::default(), Vec::new(), Vec::new(), Precision::Exact).unwrap();
+        let mut out = String::new();
+        assert_eq!(apply_live_return(&mut e, false, None, &mut out), Ok(false));
+        assert!(out.starts_with("live DSP return off:"), "{out}");
+        assert!(apply_live_return(&mut e, true, None, &mut out).is_err());
+        out.clear();
+        assert_eq!(
+            apply_live_return(&mut e, false, Some("0"), &mut out),
+            Ok(false)
+        );
+        assert!(out.is_empty(), "opted out: {out}");
+    }
 
     #[test]
     fn a_fault_makes_the_run_an_error_with_no_determinism_claim() {

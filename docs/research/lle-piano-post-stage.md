@@ -96,7 +96,7 @@ NS4_LLE_DIR=DIR cargo test --release -p nord-lle --test smp_gate_job -- --nocapt
 
 ## Follow-ups
 
-- Explain `Big Felt Pad Whl` and the 24 other worse piano programs that were not looked at.
+- Explain `Big Felt Pad Whl` and the 24 other worse piano programs that were not looked at (CSV rescoring and cause decomposition of all 29: [lle-piano-post-stage-29](lle-piano-post-stage-29.md)).
 - Settle OQ95 (row and load length): it now affects the default oracle.
 - A rotary bus in the firmware routing, so To Rotary programs leave the tap.
 - Layer B (`0xB2035`, gate `0x94042`), and `lle_golden`'s default.

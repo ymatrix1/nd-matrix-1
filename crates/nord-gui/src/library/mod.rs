@@ -29,6 +29,8 @@ mod poll_sample_mode_tests;
 mod preset_export;
 mod preset_load;
 mod program;
+mod settings_file;
+pub use settings_file::APPLIED as SETTINGS_APPLIED;
 mod shown_names;
 #[cfg(test)]
 pub(crate) mod support;
@@ -201,7 +203,7 @@ impl BackupLibraryState {
             pending_jobs: 0,
             pending_pick: None,
             notices: Vec::new(),
-            status_message: "No .ns4b backup loaded".to_string(),
+            status_message: "No sound library loaded".to_string(),
             error_message: None,
             load_errors: Vec::new(),
             export_path: String::new(),

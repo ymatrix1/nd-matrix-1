@@ -137,6 +137,21 @@ impl SynthLayer {
             return;
         }
 
+        if let Some(i) = mono_idx.filter(|&i| self.restarts_in_place(i)) {
+            let amp_attack = self.new_strip_voice(super::fw_velocity::key_byte(vel_norm));
+            let v = &mut self.voices[i];
+            v.restart_envelopes();
+            v.strip.amp_attack_b = amp_attack.amp_attack_b;
+            v.note = note;
+            v.octave = octave;
+            v.velocity = vel_norm;
+            v.gain_target = gain.clamp(0.0, 1.0);
+            v.freq_hz = glide_from;
+            v.target_freq_hz = freq;
+            v.glide_rate = fw_rate.map_or(0.0, |r| r.for_move(glide_from, freq));
+            return;
+        }
+
         // Find existing note voice to re-trigger, or first inactive voice, or steal oldest/quietest
         let limit = self.voice_limit();
         let born = self.note_age();
@@ -375,6 +390,7 @@ impl SynthLayer {
         self.held_keys[note_idx] = false;
 
         if self.arp_consumes_notes() {
+            self.release_carried(note);
             return;
         }
 
@@ -416,6 +432,18 @@ impl SynthLayer {
 
         for v in &mut self.voices {
             if v.active && v.note == note {
+                v.gate = false;
+            }
+        }
+    }
+
+    /// Releases the voices of `note` the arpeggiator did not start: they were sounding when it
+    /// took the keys over (a program change or the arpeggiator switched on), so only the key
+    /// release can end them. Its own notes are left to [`Self::release_arp_notes`].
+    fn release_carried(&mut self, note: u8) {
+        let arp_owns = self.arp_active_notes.contains(&Some(note));
+        for v in &mut self.voices {
+            if v.active && v.note == note && (v.retired || !arp_owns) {
                 v.gate = false;
             }
         }

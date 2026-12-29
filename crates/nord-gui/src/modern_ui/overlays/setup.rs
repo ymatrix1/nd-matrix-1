@@ -3,6 +3,7 @@
 use super::{apply_firmware_path, apply_primary_bank_path, firmware_hint, paint_backdrop};
 use crate::audio::{audio_devices, AudioHandle};
 use crate::library::BackupLibraryState;
+use crate::modern_ui::components::text_field;
 use crate::modern_ui::state::{ModernUiState, PickTarget};
 use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{self, accent_fx, accent_piano, dim_accent, text_muted};
@@ -10,6 +11,11 @@ use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, m1_b
 use crate::os_update_panel::OsUpdatePanel;
 use egui::{Stroke, Ui, Vec2};
 use std::path::Path;
+
+/// Width of the wizard's path fields.
+const PATH_FIELD_W: f32 = 240.0;
+/// Hint of the library field. It has to fit the field: a test measures it.
+const LIBRARY_HINT: &str = "Paste or drop a sound library...";
 
 pub fn render_setup_wizard(
     ctx: &egui::Context,
@@ -52,7 +58,9 @@ pub fn render_setup_wizard(
                     );
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if fw_ok && close_icon_button(ui).clicked() {
+                    // The one close control of a dialog; "Skip for now" below leaves
+                    // the same way, so it needs no firmware either.
+                    if close_icon_button(ui).clicked() {
                         open = false;
                     }
                 });
@@ -69,7 +77,7 @@ pub fn render_setup_wizard(
                     ui.vertical_centered(|ui| {
                         ui.label(
                             egui::RichText::new(
-                                "Drop your Firmware updater (.exe/.dmg/.bin) or .ns4b Bank anywhere on this window",
+                                "Drop your Firmware updater (.exe/.dmg/.bin) or a sound library anywhere on this window",
                             )
                             .size(10.5)
                             .strong()
@@ -109,12 +117,9 @@ pub fn render_setup_wizard(
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
                     let fw_edit = ui.add(
-                        egui::TextEdit::singleline(&mut modern.firmware_path_input)
+                        text_field(egui::TextEdit::singleline(&mut modern.firmware_path_input)
                             .hint_text(firmware_hint(os_update))
-                            .margin(egui::Margin::symmetric(10, 4))
-                            .min_size(Vec2::new(0.0, tokens::BUTTON_HEIGHT))
-                            .vertical_align(egui::Align::Center)
-                            .desired_width(226.0),
+                            .desired_width(PATH_FIELD_W)),
                     );
                     let mut load_fw =
                         fw_edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -166,9 +171,9 @@ pub fn render_setup_wizard(
             step_card(ui, "2", bank_ok, |ui| {
                 ui.label(
                     egui::RichText::new(if bank_ok {
-                        "2. Sound Bank (.ns4b)  [Loaded]"
+                        "2. Sound Library  [Loaded]"
                     } else {
-                        "2. Load Sound Bank (.ns4b)  [Recommended]"
+                        "2. Load Sound Library  [Recommended]"
                     })
                     .size(11.0)
                     .strong(),
@@ -183,12 +188,9 @@ pub fn render_setup_wizard(
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
                     let bank_edit = ui.add(
-                        egui::TextEdit::singleline(&mut modern.bank_path_input)
-                            .hint_text("Paste path or drop .ns4b Sound Bank...")
-                            .margin(egui::Margin::symmetric(10, 4))
-                            .min_size(Vec2::new(0.0, tokens::BUTTON_HEIGHT))
-                            .vertical_align(egui::Align::Center)
-                            .desired_width(226.0),
+                        text_field(egui::TextEdit::singleline(&mut modern.bank_path_input)
+                            .hint_text(LIBRARY_HINT)
+                            .desired_width(PATH_FIELD_W)),
                     );
                     let mut load_bank =
                         bank_edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -215,7 +217,7 @@ pub fn render_setup_wizard(
                                 egui::RichText::new(if pick_busy {
                                     "Opening..."
                                 } else {
-                                    "Select .ns4b..."
+                                    "Select Sounds..."
                                 })
                                 .size(10.5)
                                 .color(theme::text_primary()),
@@ -226,6 +228,7 @@ pub fn render_setup_wizard(
                             .corner_radius(crate::modern_ui::theme::corner(5)),
                         )
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(crate::file_picker::select_sounds_help())
                         .clicked()
                     {
                         modern.start_file_pick(PickTarget::PrimaryBank);
@@ -264,6 +267,8 @@ pub fn render_setup_wizard(
 
             ui.separator();
             ui.horizontal(|ui| {
+                // no frame: only a point of padding, so its words start at the cards' left edge
+                ui.spacing_mut().button_padding.x = 1.0;
                 if ui
                     .add(
                         egui::Button::new(
@@ -271,7 +276,8 @@ pub fn render_setup_wizard(
                                 .size(10.5)
                                 .color(text_muted()),
                         )
-                        .frame(false)
+                        .fill(egui::Color32::TRANSPARENT)
+                        .stroke(Stroke::NONE)
                         .min_size(Vec2::new(0.0, tokens::BUTTON_HEIGHT)),
                     )
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -379,6 +385,27 @@ fn step_card(ui: &mut Ui, num: &str, done: bool, body: impl FnOnce(&mut Ui)) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_library_hint_fits_its_field() {
+        let ctx = egui::Context::default();
+        let mut width = 0.0;
+        let _ = ctx.run(Default::default(), |ctx| {
+            crate::modern_ui::apply_modern_visuals(ctx);
+        });
+        let _ = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let font = egui::TextStyle::Body.resolve(ui.style());
+                let galley =
+                    ui.painter()
+                        .layout_no_wrap(LIBRARY_HINT.into(), font, egui::Color32::WHITE);
+                width = galley.size().x;
+            });
+        });
+        // the field's own horizontal margin
+        let room = PATH_FIELD_W - 2.0 * 10.0;
+        assert!(width <= room, "{width} > {room}");
+    }
 
     #[test]
     fn the_audio_step_is_not_done_while_the_output_reports_an_error() {

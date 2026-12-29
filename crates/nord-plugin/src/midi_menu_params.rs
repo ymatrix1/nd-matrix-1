@@ -14,6 +14,7 @@
 mod extern_layer;
 pub use extern_layer::ExternOutParams;
 
+use crate::program_hold::Gate;
 use nih_plug::prelude::*;
 use nord_core::engine::{
     AuxVelocityCurve, ExternDevices, ExternMenu, MidiMenuSettings, MidiMode, Stage4Engine,
@@ -179,10 +180,27 @@ impl MidiMenuParams {
 
     /// Copy every value into the engine (no allocation; audio-thread safe).
     pub fn sync_to_engine(&self, engine: &mut Stage4Engine) {
+        self.sync_gated(engine, Gate::OPEN);
+    }
+
+    /// [`Self::sync_to_engine`] writing the Extern settings a program stores only when `g` lets
+    /// the host drive them.
+    pub(crate) fn sync_gated(&self, engine: &mut Stage4Engine, g: Gate) {
         engine.midi_menu = self.to_settings(engine.midi_menu.local_control);
-        engine.extern_menu = self.to_extern_menu();
+        let host = self.to_extern_menu();
+        engine.extern_menu.echo_global = host.echo_global;
         for (i, layer) in self.extern_layers.iter().enumerate() {
-            layer.out.sync_to_engine(engine, i);
+            let menu = &mut engine.extern_menu;
+            g.with(&layer.velocity, |_| menu.velocity[i] = host.velocity[i]);
+            let (to, from) = (&mut menu.devices[i], host.devices[i]);
+            g.with(&layer.mod_wheel, |_| to.mod_wheel = from.mod_wheel);
+            g.with(&layer.aftertouch, |_| to.aftertouch = from.aftertouch);
+            g.with(&layer.control_pedal, |_| {
+                to.control_pedal = from.control_pedal
+            });
+            g.with(&layer.swell_pedal, |_| to.swell_pedal = from.swell_pedal);
+            g.with(&layer.volume_pedal, |_| to.volume_pedal = from.volume_pedal);
+            layer.out.sync_gated(engine, i, g);
         }
     }
 }
@@ -197,6 +215,27 @@ mod tests {
         let p = MidiMenuParams::default();
         assert_eq!(p.to_settings(true), MidiMenuSettings::default());
         assert_eq!(p.to_extern_menu(), ExternMenu::default());
+    }
+
+    #[test]
+    fn moving_another_midi_parameter_keeps_the_programs_extern_settings() {
+        use crate::program_hold::Group;
+        let p = std::sync::Arc::new(crate::params::Stage4Params::default());
+        p.program_hold.bind(&p);
+        let mut e = Stage4Engine::new(44_100.0);
+        e.set_layer_extern(0, true);
+        e.extern_out.layers[0].program = 9;
+        e.extern_menu.devices[0].aftertouch = false;
+        e.aux_kb.enabled = true;
+        p.program_hold.hold(Group::PROGRAM);
+        p.program_hold.set_test_value("midix_echo", 0.0);
+        p.program_hold.set_test_value("auxkb_organ", 1.0);
+        p.sync_to_engine(&mut e);
+        assert!(p.program_hold.runs(Group::MidiMenu) && p.program_hold.runs(Group::AuxKb));
+        assert!(e.extern_out.layers[0].enabled);
+        assert_eq!(e.extern_out.layers[0].program, 9);
+        assert!(!e.extern_menu.devices[0].aftertouch);
+        assert!(e.aux_kb.enabled);
     }
 
     #[test]

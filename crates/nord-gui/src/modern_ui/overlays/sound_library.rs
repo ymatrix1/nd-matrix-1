@@ -78,7 +78,10 @@ fn note(ui: &mut Ui, text: impl Into<String>) {
 
 fn meters(ui: &mut Ui, library: &BackupLibraryState) {
     let Some(archive) = &library.archive else {
-        note(ui, "Open a .ns4b backup to see the memory its sounds take.");
+        note(
+            ui,
+            "Open a sound library to see the memory its sounds take.",
+        );
         return;
     };
     let m = archive_memory(archive);
@@ -105,7 +108,7 @@ fn meter_row(ui: &mut Ui, meter: &MemoryMeter) {
             egui::vec2(ui.available_width(), METER_H),
             egui::Sense::hover(),
         );
-        let radius = egui::CornerRadius::same(4);
+        let radius = crate::modern_ui::theme::corner(4);
         let p = ui.painter();
         p.rect(
             track,

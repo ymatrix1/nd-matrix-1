@@ -469,7 +469,7 @@ The 4-column Preset Browser (`BANKS | CATEGORIES | PRESETS | INSPECTOR`) isolate
 
 | Rule | Detail |
 |---|---|
-| One module per control or container | `Knob`, `Fader`, `Drawbar`, `Chip`, `PrimaryButton`, `Select`, `PowerButton`, `LayerPower`, `LayerButton`, `LedDot`, icon buttons, `MorphPill`, `SoundField`, `ZoneButtons`, `PedalFlags`, `OctaveStepper`, `Scope`, badges, `SectionCard`, `Panel`, `SpacedRow` |
+| One module per control or container | `Knob`, `Fader`, `Drawbar`, `Chip`, `PrimaryButton`, `Select`, `PowerButton`, `LayerPower`, `LayerButton`, `LedDot`, icon buttons, `MorphPill`, `SoundField`, `ZoneButtons`, `PedalFlags`, `OctaveStepper`, `Scope`, badges, `RoleTag`, `RemoveButton`, `SectionCard`, `Panel`, `SpacedRow` |
 | Typed props, events out | `show(ui)` takes state by value and returns `Shown { response, event }` (or an `Option` for multi-button groups). No component writes panel state or talks to the engine |
 | Tokens | Sizes, radii, type sizes and component colours in `theme/tokens.rs` and the `theme` accessors |
 | Control ids | Each control component has an `id: Option<&'static str>` prop (nord-panel inventory id). `components::tag(ui, &response, id)` records it, `components::tag_of(ctx, response.id)` reads it, so a learn menu can attach in one place |
@@ -489,6 +489,10 @@ The 4-column Preset Browser (`BANKS | CATEGORIES | PRESETS | INSPECTOR`) isolate
 | Effect card knobs | 24 pt, one baseline per card row | `tests/ux_geometry.rs` |
 | Bays of one 2x2 row | same height, the taller content | `tests/ux_geometry.rs` |
 | Controls under 24x24 pt | listed; the list only shrinks | `tests/snapshots/small_targets.txt` |
+| One height per control class | button and text or number field 24 pt, chip and drop-down 22, segment 18, strip mini toggle 16, Settings sidebar row 28, ON/OFF pill 20 | `tests/ux_consistency.rs` |
+| Space between two controls, and a control and a text outside it | at least 2 pt | `tests/ux_consistency.rs` |
+| No overlap, no clipped text | every screen, both themes, UI scale 140 % | `tests/ux_consistency.rs` |
+| One list of screens, tabs and overlays | `modern_ui/screens.rs`; a new surface or tab fails a unit test until listed | `screens.rs` |
 
 Audit, references and reasons for moves: [ui-polish-audit](../research/ui-polish-audit.md).
 

@@ -29,4 +29,4 @@ Committing the video or its audio.
 
 ## Summary of Changes
 
-The damper pedal noise fitted to Stage 4 videos (piano/pedal_noise/video.rs, video_voice.rs, video_table.rs: five stereo sounds), derived by tools/pedal_noise_fit.py and tools/pedal_noise_refine.py, is the default; `--classic-pedal-noise` restores the D1424 sound. Research note section 5; piano engine spec; D1763. PR #1763.
+The damper pedal noise fitted to Stage 4 videos (piano/pedal_noise/video.rs, video_voice.rs, video_table.rs: six stereo sounds), derived by tools/pedal_noise_fit.py and tools/pedal_noise_refine.py, is the default; `--classic-pedal-noise` restores the D1424 sound. Research note section 5; piano engine spec; D1763. PR #1763.
