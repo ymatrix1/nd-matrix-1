@@ -327,7 +327,7 @@ The odd harmonics are far below the unfiltered single-note values of organ-post-
 
 ### 3.1.8 Farfisa divider (`ToneWheelSource::FarfisaWheels`, `farfisa_wheels.rs`)
 
-Status: the generator is ported; the processor `0x122B85` is wired as the **key stage** `farfisa_keys.rs` (below, opt-in `--farfisa-processor on`): key-down weights `1/48` through the measured per-sum line gain of `farfisa_proc_gain.rs`. It is not a bit-exact processor model (no lattice, no phase), so the source stays opt-in: oracle chord a is matched in peak (+0.2 dB) and to 3.5 dB per line, not to the <= 1 dB criterion, and no video check was run.
+Status: the generator and the processor `0x122B85` are ported; the processor runs as the **key stage** `farfisa_keys.rs` (below, opt-in `--farfisa-processor on`). The stage stays opt-in for the CPU budget (TD-15).
 
 Opt-in tone source of the `Farfisa` model, the PNO core 1 generator `0x122A71` ([organ-farfisa-bass](../research/organ-farfisa-bass.md)). It is a free-running top-octave divider, not a tonewheel bank, but its 98 outputs are one signal per note, so it plugs into the 91-wheel bus: wheel `w` = note `24 + w`, oscillator `n` (semitone 0..11), row `r` = note `12 + n + 12 r` (8 rows, 9 for `n < 2`). Row 0 (notes 12..23) is below the bus and dropped; wheels 86..90 (notes 110..114) have no source and stay silent. `ToneWheelSource::FarfisaWheels` applies to `OrganModel::Farfisa` only (other models fall back to their default); `ModelDefault` on `Farfisa` stays `Legacy`. All state is in `OrganLayer::new()` (12 oscillators x 9 rows of `f32`); `advance` has no allocation or lock.
 
@@ -352,7 +352,7 @@ y = max(b clip(u) + a y_prev, clip(u))   a = exp(-0.0047343 2^r 2^(n/12) rho)  (
 | `inc_n`, `S`, `off`, `slope` | closed forms of the image tables (1 unit, exact, exact, 1e-7) | VERIFIED (fit) |
 | `a_(n,r)` | `exp(-0.0047343 ...)`, rows 7 and 8 as above; error 1e-6 | EMPIRICAL (fit) |
 | Frame rate 43,402.6 Hz | puts oscillator 0 row 0 on C0 = 16.3516 Hz; the Vox offset (-9.9 cent against the Pipe bank rate) agrees | ASSUMED |
-| LFO (rate `DM 0xC27D6`, depth `0xC27D7`, the Farfisa vibrato) | modelled in Python, not in Rust (the depth is an ARM word with unknown mapping) | VERIFIED in Python, not ported |
+| LFO (rate `DM 0xC27D6`, depth `0xC27D7`, the Farfisa vibrato) | `organ/farfisa_lfo.rs` (below, `--farfisa-vibrato on`) | VERIFIED (words and law), sound not checked |
 
 Update (D296, research s22): the processor runs as hand written native equations (`organ/farfisa_fw/native/`) that are bit identical to the interpreter on the whole DM window after every call (both lattice tables, random keys, tab words and bias); the interpreter stays as the fallback when the image layout differs. Still opt-in. Update (D74, research s16): the key stage below is now the decoded processor `0x122B85` on the firmware machine (`organ/farfisa_fw/`, 40 bit float, both lattice tables bit exact against `sharc-chain`; input ring from `FarfisaWheels` at the DSP rate, key-down words `1/48 x velocity` at `DM 0x95FE4 + key + {0, 0x62, 0xD0}` plus the bias words, output resampled to the host rate, `set_farfisa_processor` allocates it); the FIR realisation and gain tables described next are replaced (line error <= 0.0039 dB on four oracle chords), the ring-down is 10,000 calls (ASSUMED) and the stage is offline only (about 2 s of CPU per second of audio).
 
@@ -365,20 +365,19 @@ Firmware image (D128, `organ/farfisa_fw/image.rs`, `rows.rs`, `crate::dsp_image`
 | Install delta (46 words, 2 clears, 10 registers) | `python tools/organ_farfisa_fw.py image` (oracle run of the ARM install, needs `sharc-chain` and the local boot log) | VERIFIED against `sharc-chain` (bit exact goldens below); the words are ARM output, not loader data |
 | Bit exactness of the loaded stage | `farfisa-fw-golden.csv` (24 calls), `farfisa-fw-golden-flag1.csv` (12 calls), 4 chord line goldens | VERIFIED with the image from the update file: all output words equal, line error under 0.02 dB |
 
-Key stage (`farfisa_keys.rs`, `OrganLayer::farfisa_processor`, `--farfisa-processor on|off`, default off; active on `OrganModel::Farfisa` with `ToneWheelSource::FarfisaWheels` only): `y = L sum_keys g_key w(n) (G0 * wheel(n - 12) + G1 * wheel(n))`, with `g_key` the 2 ms ramped held-key gain (ASSUMED ramp), `G0`, `G1` the measured sum 0 / sum 1 line gains realised as two 255-tap linear-phase FIRs designed in place from the tables (Hann-windowed frequency sampling, redesigned when the sample rate changes), `L = weight_level x bus_gain` of the output law. It replaces the drawbar sum, percussion and the legacy 750 Hz / 2.5 kHz formant filter of the Farfisa model; the key click, scanner and rotary run unchanged. No allocation in `render_frame` (history and FIR buffers are built at construction, a redesign writes in place).
+Key stage (`farfisa_keys.rs`, `OrganLayer::farfisa_processor`, `--farfisa-processor on|off`, default off; active on `OrganModel::Farfisa` with `ToneWheelSource::FarfisaWheels` only): the decoded processor `0x122B85` (`organ/farfisa_fw/`) reads the divider of `FarfisaWheels` at the DSP rate, and each held key writes its weight `w(n)` (times the crossfade gain) at its two to four sums. Its output is resampled to the host rate (cubic) and scaled by `L = weight_level x bus_gain` of the output law. It replaces the drawbar sum, percussion and the legacy 750 Hz / 2.5 kHz formant filter of the Farfisa model; the key click, scanner and rotary run unchanged. No allocation in `render_frame`.
 
 The key weight `w(n)` falls with the number `n` of keys held on the layer: `floor(2^23 / (48 + 8 (n - 1))) * 2^-23`, and the bias words scale by `n w(n) / w(1)` (VERIFIED on the ARM, [organ-farfisa-key-count](../research/organ-farfisa-key-count.md), `farfisa_key_law.rs`).
 
 | Item | Source | Tag |
 |---|---|---|
-| Key weight `1/48` (one key held; `w(n)` above) on sums 0 and 1, sums 2 / 3 silent | `keydown-organ-models.csv` (notes 36, 60, 84); sum 0 reads ring slot `idx` (note `n - 12`), sum 1 slot `idx + 8` (note `n`) | VERIFIED |
-| Per-sum magnitude `G0`, `G1` | `farfisa-proc-gain.csv` via `farfisa_proc_gain.rs` | EMPIRICAL (magnitude only, no phase) |
-| Chord a (keys 60 64 67): peak 0.08835 against the oracle 0.08666 (+0.17 dB); lines C4 / G4 / C3 / E3 within 2.9 dB of each other (oracle: within 1 dB; the 16' rows C3 / E3 come out about 2.5 dB lower) | `farfisa_keys::tests::oracle_chord_a_line_levels` against `organ-proc-oracle-lines.csv` | EMPIRICAL (3.5 dB tolerance) |
-| Superseded FIR realisation: 2 ms ramp, no tab selection, no bias words (`-0.00958`), no Farfisa vibrato | not in the captured key-down path | ASSUMED |
+| Key weight `w(n)` | `farfisa_key_law.rs`, `tools/arm_farfisa_keys.py` | VERIFIED for 1 to 18 keys, ASSUMED above |
+| Processor output | four oracle chord goldens, `farfisa_keys_tests::chord_lines_follow_the_oracle_goldens` (line error under 0.02 dB) | VERIFIED |
+| Ring-down of 10,000 calls after the last key-up, hard key-up | | ASSUMED |
 
-Tests: `farfisa_keys::tests` (FIR within 1 dB of the table, wheel map, oracle chord, ring-down to exact silence, octave shift, opt-in and model gating), `render_opts` flag test.
+Tests: `farfisa_keys::tests` (held key words, ring, registration, fine tune) and `farfisa_keys_tests.rs` (oracle chords, ring-down, octave shift, opt-in and model gating).
 
-Not modelled (why it stays opt-in): the bit-exact processor `0x122B85` (four weighted sums of the ring, filter sections, lattice, gains; every coefficient is an ARM word that no captured burst writes, so the oracle pass is silent), the Farfisa vibrato, the per-key weights. The existing drawbar bus, percussion and rotary run unchanged on the wheel outputs. Default render hash unchanged (`25baa387b0219c08`). Tests: `farfisa_wheels::tests` (steps, wheel map, pitch, golden rows, release, sample rate, Fine Tune), `farfisa_source_tests` (resolution, host-rate pitch, Fine Tune, determinism, silent top, other models unchanged), `tools/tests/test_organ_farfisa_ref.py`, `test_organ_farfisa_oracle.py`, `test_organ_fb_pass.py`.
+Not modelled: two Farfisa layers' shared key count, and the ninth-tab sum above 18 held keys ([organ-farfisa-key-count](../research/organ-farfisa-key-count.md)). The existing drawbar bus, percussion and rotary run unchanged on the wheel outputs. Default render hash unchanged (`25baa387b0219c08`). Tests: `farfisa_wheels::tests` (steps, wheel map, pitch, golden rows, release, sample rate, Fine Tune), `farfisa_source_tests` (resolution, host-rate pitch, Fine Tune, determinism, silent top, other models unchanged), `tools/tests/test_organ_farfisa_ref.py`, `test_organ_farfisa_oracle.py`, `test_organ_fb_pass.py`.
 
 ### 3.1.9 Output level law (`output_level.rs`, `OrganLayer::output_level`)
 
