@@ -64,7 +64,7 @@ Costs are differences of the `auto` means of s1. [audio-remaining](audio-remaini
 | B3 processor, fast | +0.18 / +0.26 ms | -121.7 dB from exact (D1234) | the same |
 | Bass, fast | +0.04 / +0.19 ms (-0.01 / +0.07 on `organ-bass-off`) | firmware routines; no hardware clip of a Bass program | a default needs the owner (D1489 accepts the pacing only) |
 | Bass, exact | +0.84 ms / not run | bit exact | CPU (D1489); the two thread pipeline of [organ-farfisa-bass](organ-farfisa-bass.md) s27 is open and unbuilt |
-| Farfisa | +0.10 / +0.18 ms | -1.3 and +0.0 dB level, 1.4 and 2.1 dB colour under `--organ-level chain` ([tab law](organ-farfisa-tab-law.md) s3) | CPU; `chain` moves B3 away from the LLE ([validation](organ-optin-lle-validation.md) s2), so the Farfisa needs its own level switch first |
+| Farfisa | +0.10 / +0.18 ms | -1.3 and +0.0 dB level, 1.4 and 2.1 dB colour under `--organ-level chain` ([tab law](organ-farfisa-tab-law.md) s3) | CPU. `chain` has been the default organ level since D1486, so the processor stage takes it without a switch of its own |
 
 ## Implications
 
@@ -74,5 +74,5 @@ Costs are differences of the `auto` means of s1. [audio-remaining](audio-remaini
 ## Follow-ups
 
 1. Measure `typical`, `organ-leslie`, `organ-bass-fast` and `organ-farfisa` with `--fx-workers auto --paced` on the reference machine.
-2. Give the Farfisa bus its own level law, then re-run its LLE comparison.
+2. Re-run the Farfisa LLE comparison on current `main`.
 3. Re-measure after the reverb precision change (#1775), which moves the base of every scenario.
