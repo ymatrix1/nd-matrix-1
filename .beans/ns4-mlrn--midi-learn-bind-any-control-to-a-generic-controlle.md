@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-27T02:00:00Z
-updated_at: 2026-12-27T02:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -35,3 +35,7 @@ Any control of the Modern UI can be bound to a physical control, in the standalo
 - `crates/nord-gui/src/midi_learn/`: standalone runtime, settings field `midi_map`.
 - `crates/nord-plugin/src/midi_learn.rs`: plugin runtime; positions lie over host parameters, the open editor writes them.
 - Drawbars of both organs and the seven layer switches are bindable (35 controls).
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Not every control bindable; no right click learn.

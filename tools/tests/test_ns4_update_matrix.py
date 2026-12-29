@@ -81,3 +81,11 @@ def test_an_unreadable_file_fails_the_gate_even_beside_a_passing_newest(capsys):
 
 def test_short_update_names_are_scrubbed_too():
     assert matrix.scrub("fail: /r/.reference/os1.44.zip: nope") == "fail: nope"
+
+
+def test_the_order_does_not_follow_the_case_folding_of_windows_paths(tmp_path, monkeypatch):
+    for name in ["os1.66.zip", "Update Nord Stage 4 OS v1.68.zip"]:
+        (tmp_path / name).write_bytes(b"")
+    folded = lambda a, b: str(a).lower() < str(b).lower()  # noqa: E731
+    monkeypatch.setattr(type(tmp_path), "__lt__", folded)
+    assert [p.name[0] for p in matrix.find_updates(tmp_path)] == ["U", "o"]

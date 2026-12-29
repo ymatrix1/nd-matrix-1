@@ -213,6 +213,12 @@ impl Stage4Engine {
         [down(0), down(1), right]
     }
 
+    /// `Telemetry::tp1_sustain_only` (manual p.26).
+    pub(super) fn tp1_sustain_only(&self) -> bool {
+        let t = &self.pedals.triple;
+        t.sustain_type == SustainPedalType::Tp1 && t.tp2_attached
+    }
+
     /// Triple pedal input `0..=127` for the Left or Middle pedal of `unit`, acting on its function.
     /// Switch-like functions act on the press edge (`>= 64`); Una Corda, Sostenuto, Pump, Synth
     /// Vibrato and Control follow the continuous value.
@@ -484,6 +490,22 @@ mod tests {
     fn a_tempo_tap_keeps_the_delay_cross_fade() {
         let (jump, faded) = (tap_step(false), tap_step(true));
         assert!(faded < 0.5 * jump, "faded {faded} against jump {jump}");
+    }
+
+    #[test]
+    fn the_telemetry_says_when_a_tp1_is_sustain_only() {
+        let mut e = engine();
+        let shown = |e: &Stage4Engine| {
+            let t = e.telemetry();
+            assert_eq!(crate::engine::Telemetry::from_words(&t.to_words()), t);
+            t.tp1_sustain_only
+        };
+        e.pedals.triple.tp2_attached = true;
+        assert!(!shown(&e), "no TP-1 on the sustain jack");
+        e.pedals.triple.sustain_type = SustainPedalType::Tp1;
+        assert!(shown(&e));
+        e.pedals.triple.tp2_attached = false;
+        assert!(!shown(&e));
     }
 
     #[test]

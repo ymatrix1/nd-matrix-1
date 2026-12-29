@@ -255,6 +255,7 @@ impl Stage4PanelState {
     pub fn apply_program(&mut self, prog: &nord_core::cbin::ProgramDecoded) {
         self.program_seq = self.program_seq.wrapping_add(1);
         self.program_ui.solo = false; // a loaded program ends SOLO
+        self.program_ui.layer_solo = false;
         self.synth_sample_picks = [false; 2]; // the program's oscillator modes win
         self.synth_sample_bypass = [false; 3];
         self.loaded_program = Some(Box::new(prog.clone()));

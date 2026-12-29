@@ -4,7 +4,7 @@ title: Adopt firmware messages and menu structure
 status: in-progress
 type: task
 created_at: 2026-11-14T04:01:14Z
-updated_at: 2026-12-26T12:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -41,3 +41,7 @@ Still open in this bean: the Output / MIDI menu page structure (third criterion)
 2026-12-26 (W20): the Modern UI draws `program_ui.message` as its footer toast (`overlays/fw_message.rs`); `Piano not found`, `Sample not found` and `Please wait...` are reachable there. Criterion 1 stays open: the Modern UI has no control that raises the Paste / Swap / `Are you sure?` messages. Output page titles and MIDI pages 2 and 7 use firmware wording. Criterion 3 stays open: one item per source (`Organ Output Channel` with a `Global` / `Per Program` value) is not adopted, to keep host ids.
 
 2026-12-27 (post-merge review of #1788): Paste and Swap showed the source's KB zone, Aux KB, SUSTPED and PSTICK on the destination while the engine kept the destination's. The panel now leaves them alone; moving them with the layer would be an engine change (`engine/clipboard.rs`).
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Criterion 3: per source Global and Per Program items, explained in the midi spec, no decision file.

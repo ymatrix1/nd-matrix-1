@@ -55,6 +55,7 @@ mod generate;
 mod handoff;
 mod host_requests;
 mod layer_init;
+mod layer_monitor;
 mod live_slots;
 mod midi_dispatch;
 mod midi_menu;
@@ -297,6 +298,8 @@ pub struct Stage4Engine {
     program_gain: f32,
     /// Master volume gain as applied, smoothed toward the pedal / MIDI Volume value.
     volume_smoother: volume_smooth::VolumeSmoother,
+    /// Layer SOLO ([`Self::set_layer_monitor`]).
+    layer_monitor: layer_monitor::LayerMonitor,
     /// CC10 stereo balance, `64` = centre (`firmware_cc.rs`).
     midi_pan: u8,
     pan_smoother: [volume_smooth::VolumeSmoother; 2],
@@ -487,6 +490,7 @@ impl Stage4Engine {
             synth_channels: voice_channels::NO_CHANNELS,
             program_gain: 1.0,
             volume_smoother: volume_smooth::VolumeSmoother::new(fs),
+            layer_monitor: layer_monitor::LayerMonitor::new(fs),
             midi_pan: firmware_cc::PAN_CENTRE,
             pan_smoother: [volume_smooth::VolumeSmoother::new(fs); 2],
             firmware_midi_cc: true,

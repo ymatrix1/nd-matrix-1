@@ -6,7 +6,7 @@ mod report;
 
 use crate::library::BackupLibraryState;
 use crate::modern_ui::state::{ModernUiState, PickTarget};
-use crate::modern_ui::theme::{self, ACCENT_ORGAN, ACCENT_PIANO, TEXT_MUTED};
+use crate::modern_ui::theme::{self, accent_organ, accent_piano, text_muted};
 use egui::{RichText, Ui};
 use nord_core::cbin::sound_report::{
     archive_memory, megabytes, meter_text, DuplicateGroup, NameMatch,
@@ -73,7 +73,7 @@ impl SoundLibraryUi {
 }
 
 fn note(ui: &mut Ui, text: impl Into<String>) {
-    ui.label(RichText::new(text).size(10.5).color(TEXT_MUTED));
+    ui.label(RichText::new(text).size(10.5).color(text_muted()));
 }
 
 fn meters(ui: &mut Ui, library: &BackupLibraryState) {
@@ -117,7 +117,7 @@ fn meter_row(ui: &mut Ui, meter: &MemoryMeter) {
         let used = track.width() * meter.fraction().min(1.0);
         if used > 0.0 {
             let fill = egui::Rect::from_min_size(track.min, egui::vec2(used, METER_H));
-            let color = if over { ACCENT_ORGAN } else { ACCENT_PIANO };
+            let color = if over { accent_organ() } else { accent_piano() };
             p.rect_filled(fill, radius, color);
         }
         response.on_hover_text(
@@ -219,7 +219,7 @@ fn row_button(ui: &mut Ui, width: f32, label: &str) -> egui::Response {
     let button = egui::Button::new(text)
         .fill(theme::bg_surface_2())
         .stroke(egui::Stroke::new(1.0_f32, theme::border_strong()))
-        .corner_radius(egui::CornerRadius::same(5));
+        .corner_radius(crate::modern_ui::theme::corner(5));
     ui.add_sized([width, 24.0], button)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
@@ -246,7 +246,12 @@ pub(crate) fn render(ui: &mut Ui, modern: &mut ModernUiState, library: &BackupLi
         ui.add(
             egui::TextEdit::singleline(&mut modern.sound_library.folder_input)
                 .hint_text("Folder of .npno / .nsmp4 files")
-                .margin(egui::Margin::symmetric(8, 5))
+                .margin(egui::Margin::symmetric(8, 4))
+                .min_size(egui::vec2(
+                    0.0,
+                    crate::modern_ui::theme::tokens::BUTTON_HEIGHT,
+                ))
+                .vertical_align(egui::Align::Center)
                 .desired_width(field_w),
         );
         #[cfg(feature = "picker")]

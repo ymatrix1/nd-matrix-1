@@ -21,6 +21,7 @@ pub mod piano_preset;
 #[cfg(test)]
 mod piano_preset_layout;
 pub mod piano_sample;
+pub mod preset_refs;
 pub mod presets;
 pub mod program_file;
 pub mod program_flags;

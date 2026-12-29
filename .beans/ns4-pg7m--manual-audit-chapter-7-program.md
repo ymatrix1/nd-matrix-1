@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T12:00:00Z
-updated_at: 2026-12-27T12:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-mnga
 ---
 
@@ -62,3 +62,7 @@ Close the manual audit gaps (epic `ns4-mnga`).
 | M44-13 to M44-27 | Live Mode, program buttons and Num Pad: need the eight program buttons |
 | M38-01, M38-04, M44-03, M45-11 | Program file storage of settings: with chapter 11 and bean `ns4-fg14` |
 | M45-01 to M45-07 | Organize mode: library operations exist, the app has no screen for them |
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. M38 to M45 rows: morph assign, Split page, Store locations, Live, Organize.

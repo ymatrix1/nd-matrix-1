@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-27T04:00:00Z
-updated_at: 2026-12-27T04:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -23,3 +23,7 @@ Sample velocity timbre.
 
 ## Summary of Changes
 None yet.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Timbre has no LLE audio comparison (possible after #1947).

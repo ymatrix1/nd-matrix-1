@@ -4,7 +4,7 @@ title: 'Phase 7 (Track B): Full Firmware LZ Decompression & CNSP Sample Codec Re
 status: in-progress
 type: epic
 created_at: 2026-11-11T03:30:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -36,3 +36,7 @@ Enable native, zero-allocation loading of user-supplied `.npno` (Nord Piano Libr
 2026-12-26 sweep: left: own criteria are all met, kept open because other open beans name it as parent. Owner: reparent them and close, or keep as the Phase 7b umbrella.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Umbrella: waits on its children.** Own boxes all ticked; kept open as parent of 7 open beans at `d6517707` (owner: reparent and close, or keep).
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Epic: 36hw, axzd, rh3z, t5zr, u8o2, ubmo, zf7l open.

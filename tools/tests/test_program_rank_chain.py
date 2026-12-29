@@ -46,7 +46,7 @@ def test_the_sy_tap_sums_every_voice_slot_pair() -> None:
     # a sample voice in another slot writes SY frame word 2 or 4 (sample-sy-slots.md): the plain
     # tap read 6 of the 384 factory programs as silent although their voice plays
     cmd = pc.live_command(ns(), Path("P"), Path("o"), audio=False, chips=["SY0"])
-    assert cmd[cmd.index("--chip") + 1] == "SY:0=sy=x/sy=slots"
+    assert cmd[cmd.index("--chip") + 1] == f"SY:0=sy={ns().sy}=slots"
     assert "--sy-slots" in dr.parse_chip_spec("SY:0=sy=img=slots").flags()
 
 

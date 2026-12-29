@@ -43,6 +43,42 @@ pub struct OrganPresetDecoded {
     pub rotary_enabled: bool,
     pub rotary_speed: RotarySpeed,
     pub rotary_drive: f32,
+    /// Rotary rotor stop angle (`Edt_OrgCom_kLeslieRotorAngle`, organ bits `99..105`, 7 bits,
+    /// `0..=127`). ASSUMED: bit offset derived from `docs/research/arm-edit-params.csv` row 216
+    /// field order; not yet verified on the firmware image.
+    #[serde(default)]
+    pub rotary_rotor_angle: u8,
+    /// Rotary horn stop angle (`Edt_OrgCom_kLeslieHornAngle`, organ bits `106..112`, 7 bits,
+    /// `0..=127`). ASSUMED: bit offset derived from `docs/research/arm-edit-params.csv` row 217
+    /// field order; not yet verified on the firmware image.
+    #[serde(default)]
+    pub rotary_horn_angle: u8,
+    /// Rotary stop preset (`Edt_OrgCom_kLeslieStopPreset`, organ bits `115..118`, 4 bits, raw
+    /// `0..=15`; hardware range `0..=7`). ASSUMED: bit offset derived from
+    /// `docs/research/arm-edit-params.csv` row 219 field order; not yet verified on the firmware
+    /// image.
+    #[serde(default)]
+    pub rotary_stop_preset: u8,
+    /// Rotary mic distance (`Edt_OrgCom_kLeslieMicDistance_revB`, organ bit `119`). ASSUMED: bit
+    /// offset derived from `docs/research/arm-edit-params.csv` row 220 field order; not yet
+    /// verified on the firmware image.
+    #[serde(default)]
+    pub rotary_mic_distance: bool,
+    /// Rotary stop mode (`Edt_OrgCom_kEffectsLeslieStopMode`, organ bit `122`). ASSUMED: bit
+    /// offset derived from `docs/research/arm-edit-params.csv` row 223 field order; not yet
+    /// verified on the firmware image.
+    #[serde(default)]
+    pub rotary_stop_mode: bool,
+    /// Layer A sustain pedal enable (`Edt_Org_kSustainEnable`, organ layer A bit `+16` = `160`).
+    /// ASSUMED: bit offset derived from `docs/research/arm-edit-params.csv` row 231 field order;
+    /// not yet verified on the firmware image.
+    #[serde(default)]
+    pub sustain_enable_a: bool,
+    /// Layer B sustain pedal enable (`Edt_Org_kSustainEnable`, organ layer B bit `+16` = `408`).
+    /// ASSUMED: bit offset derived from `docs/research/arm-edit-params.csv` row 231 field order;
+    /// not yet verified on the firmware image.
+    #[serde(default)]
+    pub sustain_enable_b: bool,
     pub layer_a_enabled: bool,
     pub layer_a_level: f32,
     pub layer_a_level_morph: MorphDeltas,
@@ -82,6 +118,13 @@ impl Default for OrganPresetDecoded {
             rotary_enabled: true,
             rotary_speed: RotarySpeed::Slow,
             rotary_drive: 0.0,
+            rotary_rotor_angle: 0,
+            rotary_horn_angle: 0,
+            rotary_stop_preset: 0,
+            rotary_mic_distance: false,
+            rotary_stop_mode: false,
+            sustain_enable_a: false,
+            sustain_enable_b: false,
             layer_a_enabled: true,
             layer_a_level: 0.8,
             layer_a_level_morph: MorphDeltas::default(),
@@ -121,6 +164,13 @@ impl PartialEq for OrganPresetDecoded {
             && self.rotary_enabled == other.rotary_enabled
             && self.rotary_speed == other.rotary_speed
             && self.rotary_drive == other.rotary_drive
+            && self.rotary_rotor_angle == other.rotary_rotor_angle
+            && self.rotary_horn_angle == other.rotary_horn_angle
+            && self.rotary_stop_preset == other.rotary_stop_preset
+            && self.rotary_mic_distance == other.rotary_mic_distance
+            && self.rotary_stop_mode == other.rotary_stop_mode
+            && self.sustain_enable_a == other.sustain_enable_a
+            && self.sustain_enable_b == other.sustain_enable_b
             && self.layer_a_enabled == other.layer_a_enabled
             && self.layer_a_level == other.layer_a_level
             && self.layer_a_level_morph == other.layer_a_level_morph
@@ -143,6 +193,7 @@ struct OrganLayerRaw {
     /// Raw model 5 (`B3 Bass`): `model` is `B3`.
     b3_bass: bool,
     octave: i8,
+    sustain_enable: bool,
     drawbars: [u8; 9],
     drawbar_morphs: [MorphDeltas; 9],
     vibrato_on: bool,
@@ -178,7 +229,7 @@ fn encode_organ_model(model: OrganModel, b3_bass: bool) -> u32 {
 fn unpack_organ_layer_block(r: &mut BitReader, base: usize) -> Result<OrganLayerRaw, CbinError> {
     r.set_bit_pos(base + 12)?;
     let octave = decode_signed(r.read_bits(4)?, 4).clamp(-2, 2) as i8;
-    r.set_bit_pos(base + 17)?;
+    let sustain_enable = r.read_bool()?;
     let raw_model = r.read_bits(3)?;
     let model = decode_organ_model(raw_model);
 
@@ -201,6 +252,7 @@ fn unpack_organ_layer_block(r: &mut BitReader, base: usize) -> Result<OrganLayer
         model,
         b3_bass: raw_model == 5,
         octave,
+        sustain_enable,
         drawbars,
         drawbar_morphs,
         vibrato_on,
@@ -220,7 +272,7 @@ fn pack_organ_layer_block(
     w.write_bits(0x03, 8)?;
     w.set_bit_pos(base + 12)?;
     w.write_bits(encode_signed(i32::from(layer.octave.clamp(-2, 2)), 4), 4)?;
-    w.set_bit_pos(base + 17)?;
+    w.write_bool(layer.sustain_enable)?;
     w.write_bits(encode_organ_model(layer.model, layer.b3_bass), 3)?;
 
     for i in 0..9 {
@@ -288,6 +340,13 @@ impl OrganPresetDecoded {
         };
         r.set_bit_pos(92)?;
         let rotary_drive = (r.read_bits(7)? as f32 / 127.0) * 10.0;
+        let rotary_rotor_angle = r.read_bits(7)? as u8;
+        let rotary_horn_angle = r.read_bits(7)? as u8;
+        r.set_bit_pos(115)?;
+        let rotary_stop_preset = r.read_bits(4)? as u8;
+        let rotary_mic_distance = r.read_bool()?;
+        r.set_bit_pos(122)?;
+        let rotary_stop_mode = r.read_bool()?;
         r.set_bit_pos(130)?;
         let vibrato_type = (r.read_bits(3)? as u8).min(5);
 
@@ -314,6 +373,13 @@ impl OrganPresetDecoded {
             rotary_enabled,
             rotary_speed,
             rotary_drive,
+            rotary_rotor_angle,
+            rotary_horn_angle,
+            rotary_stop_preset,
+            rotary_mic_distance,
+            rotary_stop_mode,
+            sustain_enable_a: lay_a.sustain_enable,
+            sustain_enable_b: lay_b.sustain_enable,
             layer_a_enabled: (enable_i & 0x01) != 0,
             layer_a_level: lvl_a_raw as f32 / 127.0,
             layer_a_level_morph,
@@ -372,6 +438,13 @@ impl OrganPresetDecoded {
             ((self.rotary_drive / 10.0).clamp(0.0, 1.0) * 127.0).round() as u32,
             7,
         )?;
+        w.write_bits(u32::from(self.rotary_rotor_angle & 0x7F), 7)?;
+        w.write_bits(u32::from(self.rotary_horn_angle & 0x7F), 7)?;
+        w.set_bit_pos(115)?;
+        w.write_bits(u32::from(self.rotary_stop_preset & 0x0F), 4)?;
+        w.write_bool(self.rotary_mic_distance)?;
+        w.set_bit_pos(122)?;
+        w.write_bool(self.rotary_stop_mode)?;
         w.set_bit_pos(130)?;
         w.write_bits(u32::from(self.vibrato_type.min(5)), 3)?;
 
@@ -382,6 +455,7 @@ impl OrganPresetDecoded {
                 model: self.model,
                 b3_bass: self.b3_bass_a,
                 octave: self.layer_a_octave,
+                sustain_enable: self.sustain_enable_a,
                 drawbars: self.drawbars_a,
                 drawbar_morphs: self.drawbars_a_morph,
                 vibrato_on: self.vibrato_on,
@@ -398,6 +472,7 @@ impl OrganPresetDecoded {
                 model: self.model_b,
                 b3_bass: self.b3_bass_b,
                 octave: self.layer_b_octave,
+                sustain_enable: self.sustain_enable_b,
                 drawbars: self.drawbars_b,
                 drawbar_morphs: self.drawbars_b_morph,
                 vibrato_on: self.vibrato_on_b,
@@ -493,5 +568,74 @@ mod tests {
         assert!(back.percussion_on_b && back.percussion_third_b && back.percussion_soft_b);
         assert!(!back.percussion_fast_b && !back.percussion_on);
         assert_eq!(back.pack().unwrap(), packed);
+    }
+
+    #[test]
+    fn sustain_enable_bits_round_trip_independently() {
+        let original = OrganPresetDecoded {
+            sustain_enable_a: true,
+            sustain_enable_b: false,
+            layer_a_octave: -1,
+            model: OrganModel::Farfisa,
+            layer_b_octave: 2,
+            model_b: OrganModel::Vox,
+            ..Default::default()
+        };
+        let packed = original.pack().unwrap();
+        let back = OrganPresetDecoded::unpack(&packed).unwrap();
+        assert!(back.sustain_enable_a);
+        assert!(!back.sustain_enable_b);
+        assert_eq!(back.layer_a_octave, -1);
+        assert_eq!(back.model, OrganModel::Farfisa);
+        assert_eq!(back.layer_b_octave, 2);
+        assert_eq!(back.model_b, OrganModel::Vox);
+        assert_eq!(back.pack().unwrap(), packed);
+
+        let flipped = OrganPresetDecoded {
+            sustain_enable_a: false,
+            sustain_enable_b: true,
+            ..Default::default()
+        };
+        let packed_b = flipped.pack().unwrap();
+        let bit = |bytes: &[u8], pos: usize| (bytes[pos / 8] >> (7 - (pos % 8))) & 1;
+        // Verify exact bit offsets: layer A +16 = 160, layer B +16 = 408.
+        assert_eq!(bit(&packed, 160), 1);
+        assert_eq!(bit(&packed, 408), 0);
+        assert_eq!(bit(&packed_b, 160), 0);
+        assert_eq!(bit(&packed_b, 408), 1);
+        let back_b = OrganPresetDecoded::unpack(&packed_b).unwrap();
+        assert!(!back_b.sustain_enable_a && back_b.sustain_enable_b);
+    }
+
+    #[test]
+    fn leslie_program_fields_round_trip_at_derived_offsets() {
+        let bit = |bytes: &[u8], pos: usize| (bytes[pos / 8] >> (7 - (pos % 8))) & 1;
+        let original = OrganPresetDecoded {
+            rotary_drive: 5.0,
+            rotary_rotor_angle: 37,
+            rotary_horn_angle: 91,
+            rotary_stop_preset: 5,
+            rotary_mic_distance: true,
+            rotary_stop_mode: true,
+            vibrato_type: 2,
+            ..Default::default()
+        };
+        let packed = original.pack().unwrap();
+        let back = OrganPresetDecoded::unpack(&packed).unwrap();
+        assert_eq!(back.rotary_rotor_angle, 37);
+        assert_eq!(back.rotary_horn_angle, 91);
+        assert_eq!(back.rotary_stop_preset, 5);
+        assert!(back.rotary_mic_distance);
+        assert!(back.rotary_stop_mode);
+        assert_eq!(back.vibrato_type, 2);
+        assert!((back.rotary_drive - 5.0).abs() < 0.1);
+        assert_eq!(back.pack().unwrap(), packed);
+
+        // Verify exact single-bit fields: mic distance = 119, stop mode = 122.
+        assert_eq!(bit(&packed, 119), 1);
+        assert_eq!(bit(&packed, 122), 1);
+        let cleared = OrganPresetDecoded::default().pack().unwrap();
+        assert_eq!(bit(&cleared, 119), 0);
+        assert_eq!(bit(&cleared, 122), 0);
     }
 }

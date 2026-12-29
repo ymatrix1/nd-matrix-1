@@ -3,7 +3,7 @@
 use super::name_slider;
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
-use egui::{Color32, CornerRadius, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use egui::{Color32, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use std::f32::consts::PI;
 
 /// Layer volume fader.
@@ -50,7 +50,7 @@ impl Fader {
         let p = ui.painter();
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_SLOT),
+            crate::modern_ui::theme::corner(tokens::R_SLOT),
             theme::bg_inset(),
             Stroke::new(1.0_f32, theme::border_subtle()),
             egui::StrokeKind::Inside,
@@ -122,27 +122,25 @@ impl Fader {
         );
         p.rect_filled(
             cap.translate(Vec2::new(0.0, 1.2)),
-            CornerRadius::same(tokens::R_CAP),
+            crate::modern_ui::theme::corner(tokens::R_CAP),
             Color32::from_black_alpha(if theme::is_light_mode() { 45 } else { 110 }),
         );
         if theme::is_light_mode() {
             p.rect(
                 cap,
-                CornerRadius::same(tokens::R_CAP),
+                crate::modern_ui::theme::corner(tokens::R_CAP),
                 Color32::WHITE,
                 Stroke::new(1.0_f32, theme::border_strong()),
                 egui::StrokeKind::Inside,
             );
         } else {
-            p.rect_filled(cap, CornerRadius::same(tokens::R_CAP), theme::TEXT_PRIMARY);
-            p.line_segment(
-                [
-                    Pos2::new(cap.left() + 1.0, cap.top() + 1.0),
-                    Pos2::new(cap.right() - 1.0, cap.top() + 1.0),
-                ],
-                Stroke::new(1.0_f32, Color32::WHITE),
+            p.rect_filled(
+                cap,
+                crate::modern_ui::theme::corner(tokens::R_CAP),
+                theme::raw_text(),
             );
         }
+        paint_grip(p, cap);
         tag(ui, &resp, id);
         Shown {
             response: resp,
@@ -151,10 +149,75 @@ impl Fader {
     }
 }
 
+/// The grip line's tint, in both themes: the caps are light, so it is a dark one.
+///
+/// ASSUMED: the strength is the owner's "more transparent" than their mock-up, by eye.
+const GRIP: Color32 = Color32::from_black_alpha(115);
+/// Space between the grip line and each side of the cap.
+const GRIP_INSET: f32 = 4.0;
+
+/// One short line across the middle of `cap`, about a point thick, on whole pixels.
+fn paint_grip(p: &egui::Painter, cap: Rect) {
+    let ppp = p.ctx().pixels_per_point();
+    let thick = ppp.round().max(1.0);
+    let top = (cap.center().y * ppp - thick / 2.0).round();
+    let line = Rect::from_min_max(
+        Pos2::new(cap.left() + GRIP_INSET, top / ppp),
+        Pos2::new(cap.right() - GRIP_INSET, (top + thick) / ppp),
+    );
+    p.rect_filled(line, 0.0, GRIP);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::modern_ui::components::support::drag;
+
+    /// The grip is one soft line across the middle of the cap, on whole pixels so it stays sharp.
+    #[test]
+    fn the_cap_has_one_soft_grip_line_in_its_middle() {
+        for ppp in [1.0, 1.25, 2.0] {
+            let ctx = egui::Context::default();
+            ctx.set_pixels_per_point(ppp);
+            let mut out = None;
+            for _ in 0..2 {
+                out = Some(ctx.run(Default::default(), |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        Fader {
+                            value: 0.37,
+                            accent: Color32::WHITE,
+                            height: 100.0,
+                            id: None,
+                        }
+                        .show(ui);
+                    });
+                }));
+            }
+            let rects: Vec<_> = out
+                .unwrap()
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Rect(r) => Some((r.rect, r.fill)),
+                    _ => None,
+                })
+                .collect();
+            let (grip, tint) = *rects.last().unwrap();
+            let cap = rects[rects.len() - 2].0;
+            assert_eq!(tint, GRIP, "{ppp}");
+            assert!(tint.a() < 160, "soft");
+            assert!((grip.center().x - cap.center().x).abs() < 0.05, "{ppp}");
+            assert!(
+                (grip.center().y - cap.center().y).abs() <= 0.5 / ppp + 0.01,
+                "{ppp}"
+            );
+            assert!(grip.left() - cap.left() >= 3.0, "inset");
+            for v in [grip.top() * ppp, grip.bottom() * ppp] {
+                assert!((v - v.round()).abs() < 0.01, "{ppp}: {v} between pixels");
+            }
+            assert!((grip.height() * ppp - ppp.round()).abs() < 0.01, "{ppp}");
+        }
+    }
 
     #[test]
     fn dragging_to_the_bottom_closes_the_fader() {

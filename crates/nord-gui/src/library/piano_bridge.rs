@@ -5,6 +5,25 @@ use super::{short_name, BackupLibraryState};
 use crate::panel::{piano_models, Stage4PanelState};
 
 impl BackupLibraryState {
+    #[cfg(test)]
+    pub(crate) fn cache_piano_for_test(
+        &mut self,
+        entry: &str,
+        sound: std::sync::Arc<nord_core::piano::NpnoSound>,
+    ) {
+        self.piano_cache.insert(entry.to_owned(), sound);
+    }
+
+    /// Archive entry of the decoded model called `name` (the header name, which differs from the
+    /// entry's file name in a factory bank).
+    pub(crate) fn piano_entry_of(&self, name: &str) -> Option<&str> {
+        self.piano_cache
+            .iter()
+            .filter(|(_, s)| s.name == name)
+            .map(|(k, _)| k.as_str())
+            .min()
+    }
+
     /// Call once per frame before the panel is drawn: copy the piano model list and its types into
     /// `panel.piano_ui`, follow a newly loaded model with the dial and the TYPE LEDs, and start
     /// loading a model the dial or TYPE requested (on the focused Piano layer).
@@ -24,11 +43,10 @@ impl BackupLibraryState {
         {
             panel.piano_ui.followed = panel.loaded_piano_name.clone();
             if let Some(name) = panel.loaded_piano_name.as_deref() {
-                if let Some(i) = self
-                    .pianos
-                    .iter()
-                    .position(|e| short_name(e).eq_ignore_ascii_case(name))
-                {
+                let entry = self.piano_entry_of(name);
+                if let Some(i) = self.pianos.iter().position(|e| {
+                    entry == Some(e.as_str()) || short_name(e).eq_ignore_ascii_case(name)
+                }) {
                     piano_models::follow_loaded(panel, i);
                 }
             }
@@ -64,6 +82,28 @@ mod tests {
         let mut lib = lib_with(&["Piano/A.npno", "Piano/B.npno"]);
         let mut panel = Stage4PanelState {
             loaded_piano_name: Some("b".into()),
+            ..Stage4PanelState::default()
+        };
+        lib.sync_piano_ui(&mut panel);
+        assert_eq!(panel.piano_ui.model_idx, 1);
+    }
+
+    #[test]
+    fn a_header_name_is_followed_through_the_decoded_entry() {
+        let mut lib = lib_with(&["Piano/A.npno", "Piano/White Grand XL 6.3.npno"]);
+        let header = "White Grand#Stw B     XL";
+        lib.piano_cache.insert(
+            "Piano/White Grand XL 6.3.npno".into(),
+            std::sync::Arc::new(nord_core::piano::NpnoSound::new_synthetic(
+                header,
+                60,
+                &[0.1],
+                48_000.0,
+            )),
+        );
+        assert_eq!(lib.piano_entry_of("nothing"), None);
+        let mut panel = Stage4PanelState {
+            loaded_piano_name: Some(header.into()),
             ..Stage4PanelState::default()
         };
         lib.sync_piano_ui(&mut panel);

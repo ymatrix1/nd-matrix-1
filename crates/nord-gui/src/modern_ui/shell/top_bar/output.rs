@@ -3,11 +3,12 @@
 use crate::audio::{AudioCommand, AudioHandle};
 use crate::modern_ui::meter;
 use crate::modern_ui::shell::program::panic;
-use crate::modern_ui::theme::{self, ACCENT_FX, ACCENT_ORGAN, ACCENT_WARN};
+use crate::modern_ui::theme::tokens;
+use crate::modern_ui::theme::{self, accent_fx, accent_organ, accent_warn};
 use crate::modern_ui::widgets::{self, *};
 use crate::modern_ui::ModernUiState;
 use crate::panel::Stage4PanelState;
-use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
+use egui::{Color32, Stroke, Ui, Vec2};
 
 /// Laid out right to left.
 pub(super) fn output_group(
@@ -17,10 +18,11 @@ pub(super) fn output_group(
     audio: &AudioHandle,
     all_ready: bool,
     now: f64,
+    with_meter: bool,
 ) {
     if ui
         .add(
-            egui::Button::new(egui::RichText::new("!").strong().color(ACCENT_WARN))
+            egui::Button::new(egui::RichText::new("!").strong().color(accent_warn()))
                 .min_size(Vec2::new(24.0, 24.0)),
         )
         .on_hover_text("All Notes Off (MIDI Panic)")
@@ -41,9 +43,9 @@ pub(super) fn output_group(
         theme::apply_modern_visuals_mode(ui.ctx(), modern.light_mode);
     }
     let (setup_lbl, setup_col) = if all_ready {
-        ("Ready", ACCENT_FX)
+        ("Ready", accent_fx())
     } else {
-        ("Setup", ACCENT_ORGAN)
+        ("Setup", accent_organ())
     };
     if ui
         .add_sized(
@@ -56,14 +58,16 @@ pub(super) fn output_group(
             )
             .fill(theme::bg_surface_2())
             .stroke(Stroke::new(1.0_f32, setup_col))
-            .corner_radius(CornerRadius::same(6)),
+            .corner_radius(crate::modern_ui::theme::corner(6)),
         )
         .on_hover_text("Open Guided Quick Setup (Firmware, Sound Bank & Audio)")
         .clicked()
     {
         modern.setup_wizard_open = true;
     }
-    meter_bars(ui, audio);
+    if with_meter {
+        meter_bars(ui, audio);
+    }
     if arc_knob(
         ui,
         "",
@@ -73,7 +77,8 @@ pub(super) fn output_group(
         0.85,
         "%",
         theme::text_primary(),
-        22.0,
+        // the box of an unlabelled knob is 4 wider than the knob: one bar high
+        tokens::BAR_HEIGHT - 4.0,
         false,
     ) {
         audio.send_command(AudioCommand::SetMasterVolume(state.master_volume));
@@ -118,7 +123,7 @@ fn meter_bars(ui: &mut Ui, audio: &AudioHandle) {
             );
             p.rect(
                 bar,
-                CornerRadius::same(3),
+                crate::modern_ui::theme::corner(3),
                 theme::bg_inset(),
                 Stroke::new(1.0_f32, theme::border_subtle()),
                 egui::StrokeKind::Inside,
@@ -199,7 +204,8 @@ mod tests {
         let mut state = Stage4PanelState::default();
         let mut modern = ModernUiState::new(true);
         for (ready, label) in [(true, "Ready"), (false, "Setup")] {
-            let seen = texts(|ui| output_group(ui, &mut state, &mut modern, &audio, ready, 0.0));
+            let seen =
+                texts(|ui| output_group(ui, &mut state, &mut modern, &audio, ready, 0.0, true));
             assert!(seen.iter().any(|t| t == label), "{label}");
         }
     }

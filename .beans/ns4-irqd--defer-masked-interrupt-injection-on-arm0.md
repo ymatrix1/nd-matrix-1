@@ -4,7 +4,7 @@ title: 'ARM0: defer an interrupt injected while IRQs are masked'
 status: in-progress
 type: task
 created_at: 2026-12-24T05:05:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -31,3 +31,7 @@ Left open: the default (owner's call), then re-deriving the pins and making `irq
 2026-12-26 (package W12): goldens re-derived with deferral on v1.66 and v1.68: all six scenarios bit identical, because none injects while masked (`docs/specs/arm0-runtime.md`). Criterion 3 waits for the owner's default flip (D1549): failing the tick on `irq_while_masked` with deferral off would stop dense MIDI runs that work today, and with deferral on the counter counts deferrals, not faults.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Box 3 waits for the owner to flip deferral on (D1549, still proposed).
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Turn interrupt deferral on (D1549 proposed).

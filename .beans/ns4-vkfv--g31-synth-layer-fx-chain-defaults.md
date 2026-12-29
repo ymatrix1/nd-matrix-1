@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -48,3 +48,7 @@ left: hardware recording for reverb types 3 and 4, and the G31 rows of [synth-fa
 2026-12-26 forum pair ([forum-synth-pairs-law-hall-unison](../docs/research/forum-synth-pairs-law-hall-unison.md) s4): a clean raw type 4 (Hall) tail decays at 6 to 7 dB/s on hardware, 9.5 in the core default, 14 with `--engine-reverb` and in the LLE (LLE run suspect). With raw type 3 compared before, the recording box is ticked. No default change.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Add the G31 state (D410, D1467, D1314a, hardware tail results) to docs/specs/synth-engine.md, fix the audit section 6 G31 row, run the checks, tick the last box. Full remainder: synth-engine.md was not updated for G31 and the audit section 6 row still names Mod 2 synth words as missing.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Spec and audit row G31, then the checks. Doable now.

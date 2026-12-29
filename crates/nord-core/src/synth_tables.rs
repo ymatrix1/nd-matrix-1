@@ -43,6 +43,19 @@ pub const UNISON_VOICE_COUNT: [usize; 4] = [0, 2, 4, 4];
 /// settings); equal-power panning is not assumed, the measured ratio is used.
 pub const UNISON_WEAK_CHANNEL_GAIN: f32 = 0.43;
 
+/// The same ratio as the firmware mixes it, `tan(pi / 8) = sin(pi / 8) / cos(pi / 8)`, used by
+/// the Analog (except SUPER and MULTI) and Wavetable unison with the firmware weights
+/// (`synth/render.rs`, D1948). [`UNISON_WEAK_CHANNEL_GAIN`] stays for Samples, a `SuperSaw`
+/// without a wave stage and
+/// `--legacy-synth-unison-weights`.
+///
+/// VERIFIED: the ARM writes the lane weights 0.92388 / 0.38268
+/// (`docs/research/synth-unison-loudness.md` s1), and the stereo output of a full-machine run
+/// reads 0.414 on PURE, category 1 and 2, SHAPE, sub and wave patches
+/// (`docs/research/data/synth-unison-pan-lle.csv`, `tools/synth_unison_pan_lle.py`), checked by
+/// `the_unison_pan_equals_the_full_machine_reading`, max err 0.001.
+pub const UNISON_FW_WEAK_CHANNEL_GAIN: f32 = std::f32::consts::SQRT_2 - 1.0;
+
 /// Gain of each of the `count` partner voices (2 or 4) of a unison sum, against one voice.
 ///
 /// `firmware = false` (default): `1 / sqrt(count)`, ASSUMED constant power. With the pan of

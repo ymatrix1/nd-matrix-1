@@ -4,9 +4,9 @@
 //! Spec: `docs/specs/morph-and-zones.md` section 2. The split key is the first key of the zone
 //! above it (`zone_table`: a point's upper bound is its key - 1).
 
-use super::keybed_geometry::{KeyGeometry, FIRST, LAST};
+use super::keybed_geometry::{KeyGeometry, KeyView};
 use super::state::ModernUiState;
-use super::theme::{self, ACCENT_MORPH, ACCENT_ORGAN, ACCENT_PIANO, ACCENT_SYNTH};
+use super::theme::{self, accent_morph, accent_organ, accent_piano, accent_synth};
 use super::zones::{LayerKb, Section};
 use crate::panel::bay_program::split::{note_name, SplitUi};
 use crate::panel::Stage4PanelState;
@@ -28,10 +28,10 @@ struct Zone {
 }
 
 impl Zone {
-    /// Whether any key of the zone is on the on-screen keybed.
-    fn visible(&self) -> bool {
-        self.from.is_none_or(|k| k <= LAST)
-            && self.to.is_none_or(|k| k > FIRST)
+    /// Whether any key of the zone is in `view`.
+    fn visible(&self, view: KeyView) -> bool {
+        self.from.is_none_or(|k| k <= view.high())
+            && self.to.is_none_or(|k| k > view.low())
             && self.from.zip(self.to).is_none_or(|(a, b)| a < b)
     }
 }
@@ -92,10 +92,10 @@ fn sections_on(state: &Stage4PanelState) -> [bool; 3] {
 
 fn zone_color(org: bool, pno: bool, syn: bool) -> Color32 {
     match (pno, syn, org) {
-        (true, false, true) | (false, true, true) => ACCENT_MORPH,
-        (true, _, _) => ACCENT_PIANO,
-        (false, true, false) => ACCENT_SYNTH,
-        (false, false, true) => ACCENT_ORGAN,
+        (true, false, true) | (false, true, true) => accent_morph(),
+        (true, _, _) => accent_piano(),
+        (false, true, false) => accent_synth(),
+        (false, false, true) => accent_organ(),
         (false, false, false) => theme::border_strong(),
     }
 }
@@ -113,12 +113,13 @@ fn label(p: &egui::Painter, r: Rect, labels: &[String]) {
     }
 }
 
-/// Renders the rail over a keybed of the same `width` placed below it.
+/// Renders the rail over a keybed of the same `width` and `view` placed below it.
 pub(super) fn render_zone_rail(
     ui: &mut Ui,
     state: &Stage4PanelState,
     modern: &ModernUiState,
     width: f32,
+    view: KeyView,
 ) {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, HEIGHT), Sense::hover());
     let p = ui.painter();
@@ -137,11 +138,11 @@ pub(super) fn render_zone_rail(
             format!("FULL KEYBED · {}", parts.join(" + "))
         };
         let col = if pno_on {
-            ACCENT_PIANO
+            accent_piano()
         } else if org_on {
-            ACCENT_ORGAN
+            accent_organ()
         } else if syn_on {
-            ACCENT_SYNTH
+            accent_synth()
         } else {
             theme::border_strong()
         };
@@ -150,21 +151,23 @@ pub(super) fn render_zone_rail(
         return;
     }
 
-    let geo = KeyGeometry::new(rect.left(), rect.width());
+    let geo = KeyGeometry::new(rect.left(), rect.width(), view);
     let active = keys.map(|k| k.is_some());
     let zones = zones(keys);
-    let shown: Vec<usize> = (0..zones.len()).filter(|&i| zones[i].visible()).collect();
+    let shown: Vec<usize> = (0..zones.len())
+        .filter(|&i| zones[i].visible(view))
+        .collect();
     // Split keys beyond the keybed, named at the end of the rail they are off.
     let below: Vec<String> = keys
         .iter()
         .flatten()
-        .filter(|&&k| k <= FIRST)
+        .filter(|&&k| k <= view.low())
         .map(|&k| note_name(k))
         .collect();
     let above: Vec<String> = keys
         .iter()
         .flatten()
-        .filter(|&&k| k > LAST)
+        .filter(|&&k| k > view.high())
         .map(|&k| note_name(k))
         .collect();
 
@@ -200,7 +203,7 @@ pub(super) fn render_zone_rail(
     // The active points and the boundaries of the zones come in the same order.
     let points = (0..3).filter(|&k| active[k]);
     for (k, key) in points.zip(zones.iter().filter_map(|z| z.to)) {
-        if key <= FIRST || key > LAST {
+        if key <= view.low() || key > view.high() {
             continue;
         }
         // The crossfade spans its half width in keys each side of the split key: a cross.
@@ -228,6 +231,7 @@ pub(super) fn render_zone_rail(
 
 #[cfg(test)]
 mod tests {
+    use super::super::keybed_geometry::{C2_TO_C6, MIN_WHITE_W};
     use super::*;
     use nord_core::morph::CrossfadeWidth;
 
@@ -250,7 +254,7 @@ mod tests {
         let out = ctx.run(egui::RawInput::default(), |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
                 left = ui.cursor().left();
-                render_zone_rail(ui, state, modern, 290.0);
+                render_zone_rail(ui, state, modern, 290.0, C2_TO_C6);
             });
         });
         let round = |x: f32| ((x - left) * 10.0).round() / 10.0;
@@ -352,7 +356,7 @@ mod tests {
         );
         let crossed = zones([Some(60), Some(48), None]);
         assert_eq!((crossed[1].from, crossed[1].to), (Some(60), Some(60)));
-        assert!(!crossed[1].visible(), "an empty zone is not drawn");
+        assert!(!crossed[1].visible(C2_TO_C6), "an empty zone is not drawn");
         assert_eq!(split_keys(false, &split(all, [48, 60, 72])), [None; 3]);
     }
 
@@ -366,7 +370,7 @@ mod tests {
         let out = ctx.run(egui::RawInput::default(), |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
                 left = ui.cursor().left();
-                render_zone_rail(ui, &state, &modern, 290.0);
+                render_zone_rail(ui, &state, &modern, 290.0, C2_TO_C6);
             });
         });
         let cross: Vec<(f32, f32)> = out
@@ -380,8 +384,34 @@ mod tests {
             })
             .collect();
         // Six keys each side of C4: F#3 (straddling F3 / G3) to F#4.
-        let g = KeyGeometry::new(0.0, 290.0);
+        let g = KeyGeometry::new(0.0, 290.0, C2_TO_C6);
         let want = (g.key_left(54).round(), g.key_left(66).round());
         assert_eq!(cross, [want, want]);
+    }
+
+    #[test]
+    fn the_rail_follows_the_view() {
+        let modern = ModernUiState::new(true);
+        let state = split_state([false, true, false], [48, 60, 72]);
+        let at = |view: KeyView| {
+            let ctx = egui::Context::default();
+            let mut x = None;
+            let out = ctx.run(egui::RawInput::default(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let left = ui.cursor().left();
+                    render_zone_rail(ui, &state, &modern, 520.0, view);
+                    x = Some(left);
+                });
+            });
+            out.shapes.iter().find_map(|s| match &s.shape {
+                egui::Shape::LineSegment { points, stroke } if stroke.width == 1.5 => {
+                    Some((points[0].x - x?).round())
+                }
+                _ => None,
+            })
+        };
+        // C4 is the 24th white key of 52, ten points each; an octave up it is seven keys left.
+        assert_eq!(at(KeyView::fit(52.0 * MIN_WHITE_W, 0)), Some(230.0));
+        assert_eq!(at(KeyView::fit(52.0 * MIN_WHITE_W, 1)), Some(160.0));
     }
 }

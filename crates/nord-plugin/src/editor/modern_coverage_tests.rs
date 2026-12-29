@@ -30,7 +30,11 @@ const SINK_ROUTED: [(&str, &str); 6] = [
 ];
 
 /// Commands the modern GUI sends that have no host parameter, and why.
-const UI_ONLY: [(&str, &str); 12] = [
+const UI_ONLY: [(&str, &str); 13] = [
+    (
+        "Program::LayerMonitor",
+        "SOLO chip of the ribbon, drawn in the standalone app only (`layer_solo.rs`)",
+    ),
     (
         "Program::Copy",
         "layer menu, offered in the standalone app only (`bays/layer_clipboard.rs`)",

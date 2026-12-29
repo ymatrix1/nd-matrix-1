@@ -65,17 +65,19 @@ const WORDS: [(f32, f32); 3] = [(0.85, 1.0), (1.8, 0.6), (3.0, 0.4)];
 /// negative input.
 type Curve = [[f32; 6]; 2];
 
-/// EMPIRICAL: least squares against the 129 sampled words of the Ladder24 table at `DM(0xC06DF)`
-/// (the table itself is firmware data and is not copied), max error 0.0025 of full scale.
+/// VERIFIED: a least squares fit of the Ladder24 table at `DM(0xC06DF)` of PNO core 2, 512 words per
+/// unit each side (the table is firmware data and is not copied); within 0.0026 of full scale on all
+/// 1025 words, `the_fitted_curves_stay_close_to_every_word_of_the_image_tables`.
 const LADDER_CURVE: Curve = [
     [0.94429, 2.88665, -0.03979, 4.49264, 0.0, 0.0],
     [0.99794, 2.74623, -0.05261, 4.48248, 0.0, 0.0],
 ];
 
-/// EMPIRICAL: least squares against the 1025 words of the table of the other filter types at
-/// `DM(0xB02E8)` (not copied), slope at zero held at the table's 1.568, max error 0.0053 of full
-/// scale (measured once over all words; the test below checks 8 of them). The table is strongly asymmetric: the positive side stops near 0.31, the negative side
-/// reaches -1. That asymmetry is where the even harmonics of a driven voice come from.
+/// VERIFIED: a least squares fit of the table of the other filter types at `DM(0xB02E8)` of PNO
+/// core 2 (not copied), slope at zero held at the table's 1.568; within 0.0054 of full scale on all
+/// 1025 words, `the_fitted_curves_stay_close_to_every_word_of_the_image_tables`. The table is
+/// strongly asymmetric: the positive side stops near 0.31, the negative side reaches -1. That
+/// asymmetry is where the even harmonics of a driven voice come from.
 const CURVE: Curve = [
     [
         0.313924, 4.994834, -5.551756, 41.54077, -129.33288, 111.39897,
@@ -398,6 +400,34 @@ mod tests {
         }
         for (k, want) in LADDER_WORDS.iter().enumerate() {
             assert_eq!(pair(0xC02F_72C4 + 12 * k as u32), *want, "ladder drive {k}");
+        }
+    }
+
+    /// Both fitted curves against every word of their firmware tables in the PNO core 2 image:
+    /// `DM(0xB02E8)`, 512 words per unit each side, and `DM(0xC06DF)`, the Ladder24 table.
+    /// Needs the v1.66 update file (`NS4_OS_UPDATE_166`, `NS4_OS_UPDATES` or `NS4_WAVE_TABLES`).
+    #[test]
+    fn the_fitted_curves_stay_close_to_every_word_of_the_image_tables() {
+        use crate::dsp_image::synth_words::{with_core, PNO_CORE2};
+        let mut read = false;
+        with_core(PNO_CORE2, |m| {
+            read = true;
+            let worst = |curve: &Curve, centre: u32, per_unit: i32| {
+                (-per_unit..=per_unit)
+                    .map(|i| {
+                        let x = i as f32 / per_unit as f32;
+                        (saturate(curve, x) - m.dmf(centre.wrapping_add_signed(i))).abs()
+                    })
+                    .fold(0.0_f32, f32::max)
+            };
+            let other = worst(&CURVE, 0x000B_02E8, 512);
+            let ladder = worst(&LADDER_CURVE, 0x000C_06DF, 512);
+            println!("worst error: other types {other}, Ladder24 {ladder}");
+            assert!(other < 0.0054, "other types: {other}");
+            assert!(ladder < 0.0026, "Ladder24: {ladder}");
+        });
+        if !read {
+            nord_testskip::skip("needs the v1.66 update file (NS4_OS_UPDATE_166)");
         }
     }
 }
