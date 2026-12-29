@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T12:00:00Z
-updated_at: 2026-12-27T12:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-mnga
 ---
 
@@ -57,3 +57,7 @@ Device USB communication (M64-13), MIDI chapter p.54-56, synth chapter, hardware
 - Memory Protect gate with tooltip and dialog (`overlays/memory_protect.rs`), standalone only.
 - "BUSES INACTIVE" on the bus card in Global mode.
 - Matrix rows of pages 57-64 refreshed; OQ108 added.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: open PR #1974. #1974, #1967, #1978 cover program file storage; Program Levels offset and other rows remain.

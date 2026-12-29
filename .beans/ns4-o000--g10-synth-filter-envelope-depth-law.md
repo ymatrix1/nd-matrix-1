@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T23:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -41,3 +41,7 @@ The 127 semitone law (`--synth-fw-env-law`) matches the full machine; the 8 octa
 2026-12-26 (W18): why the verified law sounded wrong: it was judged with the fitted factors, which partly stand in for the short envelope ([synth-filter-law-env-census-w18](../docs/research/synth-filter-law-env-census-w18.md)). No Env Amt sweep recording exists here (recorded as not available). Default flip waits for the owner (D1712).
 
 2026-12-27 (D1743): both laws stay opt-in. The clip loss is explained, not proven, by velocity, mod wheel and aftertouch the harness assumes ([synth-filter-clip-gap](../docs/research/synth-filter-clip-gap.md)).
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Default flip of the envelope law (D1712, D1743).

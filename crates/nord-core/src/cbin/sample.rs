@@ -304,9 +304,12 @@ fn parse_hdr_chunk(payload: &[u8]) -> (String, String) {
             .to_string();
     }
 
+    // EMPIRICAL: author text starts at `\0hdr` payload offset 76 (up to 32 bytes; byte 74 is zero
+    // in all 195 factory `.nsmp4` files and byte 76 is non-zero in 191, see
+    // `docs/research/file-feature-gaps.md`).
     let mut author = String::new();
-    if payload.len() >= 106 {
-        let author_slice = &payload[74..106];
+    if payload.len() >= 108 {
+        let author_slice = &payload[76..108];
         let nul_pos = author_slice
             .iter()
             .position(|&b| b == 0)
@@ -765,6 +768,19 @@ mod tests {
             ),
             (3, 30, 43)
         );
+    }
+
+    #[test]
+    fn test_parse_hdr_chunk_reads_author_at_offset_76() {
+        let mut hdr_payload = vec![0u8; 112];
+        let name = b"Synthetic Synth\0";
+        hdr_payload[10..10 + name.len()].copy_from_slice(name);
+        // Offset 74..76 is zero in all 195 factory .nsmp4 files; author text starts at +76.
+        let author = b"Nord Sound Designer\0";
+        hdr_payload[76..76 + author.len()].copy_from_slice(author);
+        let (parsed_name, parsed_author) = parse_hdr_chunk(&hdr_payload);
+        assert_eq!(parsed_name, "Synthetic Synth");
+        assert_eq!(parsed_author, "Nord Sound Designer");
     }
 
     #[test]

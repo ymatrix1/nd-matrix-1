@@ -71,6 +71,11 @@ impl OsUpdatePanel {
         });
     }
 
+    /// The update file in effect: the saved setting, or `NS4_WAVE_TABLES`.
+    pub fn path(&self) -> Option<&Path> {
+        self.status.path.as_ref().map(|(p, _)| p.as_path())
+    }
+
     /// True when a firmware / OS update file is configured and readable.
     pub fn is_loaded(&self) -> bool {
         matches!(self.status.tables, Some(Ok(_)))

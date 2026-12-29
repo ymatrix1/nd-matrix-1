@@ -108,6 +108,8 @@ pub enum ProgramEdit {
     MasterBpm(f32),
     /// LAYER SCENE II.
     LayerScene2(bool),
+    /// SOLO of one layer (manual p.15): only it is heard, the layer switches stay.
+    LayerMonitor(Option<LayerId>),
     /// PEDAL TAP (Shift+Mst Clk, manual p.40): a pedal set to "Panel Assigned" taps the Master
     /// Clock tempo while on; off returns the panel-assigned function to Layer Scene II.
     PedalTap(bool),
@@ -214,6 +216,7 @@ impl ProgramEdit {
                 }
             }
             Self::LayerScene2(on) => engine.scene.scene_2_active = *on,
+            Self::LayerMonitor(layer) => engine.set_layer_monitor(*layer),
             Self::PedalTap(on) => {
                 engine.pedals.triple.panel_assigned = if *on {
                     PanelFunc::MstClkTap
@@ -431,6 +434,10 @@ mod tests {
         assert_eq!(e.split_router.splits[2].midi_note, 90);
         ProgramEdit::LayerScene2(true).apply(&mut e);
         assert!(e.scene.scene_2_active);
+        ProgramEdit::LayerMonitor(Some(LayerId::PianoB)).apply(&mut e);
+        assert_eq!(e.layer_monitor(), Some(LayerId::PianoB));
+        ProgramEdit::LayerMonitor(None).apply(&mut e);
+        assert_eq!(e.layer_monitor(), None);
 
         let (tx, rx) = crossbeam_channel::unbounded();
         ProgramEdit::Snapshot {

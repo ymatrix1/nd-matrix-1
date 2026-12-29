@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-27T12:00:00Z
-updated_at: 2026-12-27T12:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-mnga
 ---
 
@@ -41,3 +41,7 @@ Synth DSP. MIDI transmit of panel moves (MIDI chapter, the coordinator). CC 10, 
 
 ## Summary of Changes
 `engine/appendix_cc/` receives 25 controllers of Appendix II. 27 matrix rows updated. Decision D1877.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Appendix controllers missing or partial.

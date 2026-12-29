@@ -6,7 +6,7 @@ type: task
 priority: high
 parent: ns4-mnga
 created_at: 2026-12-27T12:00:00Z
-updated_at: 2026-12-27T12:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -34,3 +34,7 @@ The physical instrument; firmware checks of the preset Program Change behaviour.
 - The keyboard path transmits the release velocity.
 - Tests for keyboard controller transmit, organ velocity, release velocity on MIDI In, Extern channel.
 - Spec: the plugin MIDI learn limit on saved controller positions.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: open PR #1974. #1974 and #1978 cover per program Extern and Aux KB; CC/NRPN, clock and Echo defaults, Live control remain.

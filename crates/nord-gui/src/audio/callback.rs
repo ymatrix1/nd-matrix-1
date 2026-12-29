@@ -369,6 +369,27 @@ mod tests {
     }
 
     #[test]
+    fn the_master_level_command_scales_the_output() {
+        let render = |level: f32| {
+            let (mut cb, tx) = callback(2);
+            tx.send(AudioCommand::SetMasterVolume(level)).unwrap();
+            tx.send(AudioCommand::Midi(MidiEvent::NoteOn {
+                channel: 0,
+                note: 60,
+                velocity: 100,
+            }))
+            .unwrap();
+            let mut out = vec![0.0f32; 9_600];
+            cb.run(&mut out, |_, l, r, frame| frame.copy_from_slice(&[l, r]));
+            out.iter().fold(0.0f32, |top, x| top.max(x.abs()))
+        };
+        let (full, half) = (render(1.0), render(0.5));
+        assert!(full > 0.0);
+        assert!((half - 0.5 * full).abs() < 1.0e-6, "{half} vs {full}");
+        assert_eq!(render(0.0), 0.0);
+    }
+
+    #[test]
     fn drained_midi_sounds_and_the_peak_is_metered() {
         let (mut cb, tx) = callback(2);
         let note = |n| {

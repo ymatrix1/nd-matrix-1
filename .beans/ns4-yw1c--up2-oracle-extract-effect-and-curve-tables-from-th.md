@@ -4,7 +4,7 @@ title: 'Tools: UP2 oracle effect and curve tables from the KSP script'
 status: in-progress
 type: task
 created_at: 2026-11-15T00:40:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -31,3 +31,7 @@ Redistributing the tables as data files in the repo; running Kontakt.
 2026-12-26 sweep: left: the Kontakt rate to Hz mapping (needs a Kontakt measurement) and the D60 clip knob positions.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner's PC, DAW or private files.** Kontakt rate to Hz measurement and the D60 clip knob positions.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Kontakt rate to Hz and D60 knob positions.

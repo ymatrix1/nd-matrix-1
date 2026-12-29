@@ -95,3 +95,16 @@ def test_a_saved_piano_b_record_is_removed_not_reused(tmp_path):
     with pytest.raises(RuntimeError, match="piano B"):
         s.measure(argparse.Namespace(work=tmp_path), "Program/x.ns4p", "smp-key", 0)
     assert not saved.exists()
+
+
+def test_a_replace_refused_by_windows_keeps_the_other_workers_file(tmp_path, monkeypatch):
+    out = tmp_path / "npno" / "X 1.npno"
+
+    def refuse(self, target):
+        out.write_bytes(b"other")
+        raise PermissionError(5, "Access is denied")
+
+    monkeypatch.setattr(s, "extract", lambda args, member, tmp: tmp.write_bytes(b"npno"))
+    monkeypatch.setattr(s.Path, "replace", refuse)
+    args = argparse.Namespace(work=tmp_path)
+    assert s.piano_file(args, "Piano/Grand/X 1.npno").read_bytes() == b"other"

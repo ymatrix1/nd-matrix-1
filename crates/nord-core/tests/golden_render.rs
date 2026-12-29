@@ -77,13 +77,14 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         "fx",
         800000,
         0.997823,
-        0.202511,
+        0.199418,
+        // D1993: the `FLAM` of this sweep runs the firmware stage (rms 0.202511 to 0.199418).
         // D1775: the program reverb runs in f32 (rms 0.202510 to 0.202511).
         // D1592: the firmware delay feedback effects (rms 0.201054 to 0.202510, FLAM opt-in).
         // D1314, D1330 and D1314b (compressor Fast words, firmware reverb words, the compressor's
         // 0 dBFS second detector, which this sweep reaches): Linux x86_64 release. The output
         // limiter (on by default) acts in this sweep, the only segment that goes over full scale.
-        "2fba3b82f6e6d5c792bd1fa5b6ea3419bc18516857f59c220a1cefc437845125",
+        "f56a59a95d7d0cc4437169a78f17d23b4884fe56092a0410d2be48365d30f58b",
     ),
 ];
 
@@ -92,13 +93,14 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
 /// filters (D1371). `GOLDEN` above is the render with the file.
 const FX_WITHOUT_FILE: (f64, f64, &str) = (
     0.999990,
-    0.210223,
-    "1d79c137242bf77c668f58f0315155c20a04411be952563671749be5bfb30877",
+    0.207677,
+    "6c3f29c8d4a4558405294f7aec0471cc472d15f5423dfe551a8753fb4ab1b536",
 );
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for the output limiter, then for D1595 (the four synth switches), D1769, D1764, D1775 and D1763.
-const WHOLE: &str = "64549a12a97e8db6f0fcf26f750d969a898d8704763a57a990d5851372f62e61";
+/// release for the output limiter, then for D1595 (the four synth switches), D1769, D1764, D1775, D1993
+/// and D1763.
+const WHOLE: &str = "c47d429a2a96c7f0083377822fc7ef3b80e09756d40c64ac7743225cb7f76c4a";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

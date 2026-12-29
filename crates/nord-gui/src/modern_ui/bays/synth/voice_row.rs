@@ -5,7 +5,7 @@ use crate::modern_ui::bays::sub_panel;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::synth_view::SynthView;
 use crate::modern_ui::synth_voice::glide_secs;
-use crate::modern_ui::theme::{ACCENT_SYNTH, TEXT_MUTED};
+use crate::modern_ui::theme::{accent_synth, text_muted};
 use crate::modern_ui::widgets::{arc_knob_shown, chip_button};
 use egui::Ui;
 
@@ -29,7 +29,7 @@ pub(super) fn show(
             egui::RichText::new(text)
                 .size(9.0)
                 .strong()
-                .color(TEXT_MUTED),
+                .color(text_muted()),
         );
     };
     sub_panel(ui, |ui| {
@@ -37,14 +37,14 @@ pub(super) fn show(
             caption(ui, "VOICE");
             // With both off the layer is polyphonic, as the panel's two LEDs.
             for (mode, label) in [(1u8, "Mono"), (2, "Legato")] {
-                if chip_button(ui, label, voice.mode == mode, ACCENT_SYNTH).clicked() {
+                if chip_button(ui, label, voice.mode == mode, accent_synth()).clicked() {
                     voice.mode = if voice.mode == mode { 0 } else { mode };
                     send(modern, SynthParam::Voice(voice.mode));
                 }
             }
             caption(ui, "UNISON");
             for (level, label) in [(1u8, "1"), (2, "2"), (3, "3")] {
-                if chip_button(ui, label, voice.unison == level, ACCENT_SYNTH).clicked() {
+                if chip_button(ui, label, voice.unison == level, accent_synth()).clicked() {
                     voice.unison = if voice.unison == level { 0 } else { level };
                     send(modern, SynthParam::Unison(voice.unison));
                 }
@@ -60,7 +60,7 @@ pub(super) fn show(
             &mut voice.glide,
             (0.0, top, 0.0),
             ("", beyond.as_deref()),
-            ACCENT_SYNTH,
+            accent_synth(),
             25.0,
             false,
         ) {

@@ -4,7 +4,7 @@ title: Move firmware-derived tables and code images to runtime loading
 status: in-progress
 type: task
 created_at: 2026-11-17T04:06:20Z
-updated_at: 2026-11-23T21:25:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-trkb
 ---
 
@@ -73,3 +73,7 @@ History rewrite (owner decision). The ratchet itself (bean `ns4-r4tq`, done).
 - Vox start state: `organ/vox_image.rs` removed, `organ/vox_data.rs` reads the 169 words from the update file; Vox render byte identical with the file; without it the same chain runs from our own start phases and stand-in top row sines (held RMS within 0.3 dB), accepted by the owner (D1362, 2026-12-23). `firmware_bank.rs` holds no firmware table; reclassifying it is the owner's call.
 - Amp drive tables: `fx/drive_image.rs` reads them from the update file; byte identical with it, a level matched stand-in without it (D1371, accepted by the owner on 2026-12-27).
 - 2026-12-26, test-only captures: removed `synth-knob-laws.csv` and `synth-velocity-law.csv`; tests pin an FNV-1a 64 of the words (bit exact laws) or of the model words (velocity, 1 ulp check stays in the oracle tool). `render_hash` unchanged.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Firmware derived tables still in the baseline; no-image fallback.

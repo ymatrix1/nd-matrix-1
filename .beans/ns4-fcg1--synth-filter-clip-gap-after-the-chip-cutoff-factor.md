@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-24T03:00:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -34,3 +34,7 @@ Fitting new per type factors.
 2026-12-26 forum pair ([forum-synth-pairs-law-hall-unison](../docs/research/forum-synth-pairs-law-hall-unison.md) s3): on an LP12 pad drone the hardware agrees with the LLE (2.6 and 2.0 dB per harmonic) and with `--synth-filter-law 1.0` (5.2 and 1.9), not with the default (16.9 and 15.8). One layer, one filter type; the 17 clips above disagree on six LP12 / LP24 clips, so it does not settle the cause. Left: boxes 2 and 3; flip is the owner's call (D1712).
 
 2026-12-27 (D1743): both laws stay opt-in. The clip loss is explained, not proven, by velocity, mod wheel and aftertouch the harness assumes ([synth-filter-clip-gap](../docs/research/synth-filter-clip-gap.md)).
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Cause not proven (D1743): velocity and wheel from the video, rerun on the owner's PC.

@@ -1,9 +1,9 @@
 //! "Setup Needed" banner under the top bar.
 
-use crate::modern_ui::theme::{self, ACCENT_ORGAN, ACCENT_PIANO};
+use crate::modern_ui::theme::{self, accent_organ, accent_piano};
 use crate::modern_ui::widgets::close_icon_button;
 use crate::modern_ui::ModernUiState;
-use egui::{Color32, CornerRadius, Stroke, Vec2};
+use egui::{Color32, Stroke, Vec2};
 
 pub(in crate::modern_ui) fn render_setup_banner(
     ctx: &egui::Context,
@@ -15,17 +15,17 @@ pub(in crate::modern_ui) fn render_setup_banner(
     let show_banner =
         !(modern.setup_wizard_open || modern.setup_banner_dismissed || (fw_ok && bank_ok));
     if show_banner {
-        let banner_fill = if modern.light_mode {
+        let banner_fill = if theme::studio_light() {
             Color32::from_rgb(254, 243, 199)
         } else {
-            Color32::from_rgb(38, 28, 16)
+            theme::colors().banner
         };
         egui::TopBottomPanel::top("ndm1_setup_banner")
         .frame(
             egui::Frame::NONE
                 .fill(banner_fill)
-                .stroke(Stroke::new(1.0_f32, Color32::from_rgb(165, 108, 22)))
-                .inner_margin(egui::Margin::symmetric(12, 5)),
+                .stroke(Stroke::new(1.0_f32, theme::colors().banner_edge))
+                .inner_margin(egui::Margin::symmetric(10, 5)),
         )
         .show(ctx, |ui| {
             ui.allocate_ui_with_layout(
@@ -38,9 +38,9 @@ pub(in crate::modern_ui) fn render_setup_banner(
                     let p = ui.painter();
                     p.rect(
                         pill_rect,
-                        CornerRadius::same(10),
-                        theme::dim_accent(ACCENT_ORGAN, 34),
-                        Stroke::new(1.0_f32, ACCENT_ORGAN),
+                        crate::modern_ui::theme::corner(10),
+                        theme::dim_accent(accent_organ(), 34),
+                        Stroke::new(1.0_f32, accent_organ()),
                         egui::StrokeKind::Inside,
                     );
                     p.text(
@@ -48,7 +48,7 @@ pub(in crate::modern_ui) fn render_setup_banner(
                         egui::Align2::CENTER_CENTER,
                         "Setup Needed",
                         egui::FontId::proportional(10.0),
-                        ACCENT_ORGAN,
+                        accent_organ(),
                     );
                     ui.label(
                         egui::RichText::new("Organ & Analog Synth")
@@ -87,11 +87,11 @@ pub(in crate::modern_ui) fn render_setup_banner(
                                     egui::RichText::new("Open Quick Setup")
                                         .size(10.5)
                                         .strong()
-                                        .color(Color32::from_rgb(9, 11, 16)),
+                                        .color(crate::modern_ui::theme::ink()),
                                 )
-                                .fill(ACCENT_PIANO)
+                                .fill(accent_piano())
                                 .stroke(Stroke::NONE)
-                                .corner_radius(CornerRadius::same(6)),
+                                .corner_radius(crate::modern_ui::theme::corner(6)),
                             )
                             .on_hover_cursor(egui::CursorIcon::PointingHand)
                             .clicked()

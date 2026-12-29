@@ -82,6 +82,13 @@ impl Stage4PanelState {
         }
     }
 
+    /// [`Self::piano_name`] as the display writes it: the model, then the size letter of the
+    /// header name (`White Grand  XL`, manual p.24-25).
+    pub fn piano_display_name(&self, layer: usize) -> Option<String> {
+        self.piano_name(layer)
+            .map(|n| nord_core::piano::label::PianoLabel::parse(n).row_text())
+    }
+
     /// Name of the sample loaded on Synth layer `layer` (0 = A, 1 = B, else C).
     pub fn sample_name(&self, layer: usize) -> Option<&str> {
         match layer {
@@ -94,6 +101,17 @@ impl Stage4PanelState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_piano_name_is_shown_as_model_and_size_letter() {
+        let p = Stage4PanelState {
+            loaded_piano_name: Some("White Grand#Stw B     XL".into()),
+            loaded_piano_b_name: Some("Marimba".into()),
+            ..Default::default()
+        };
+        assert_eq!(p.piano_display_name(0).as_deref(), Some("White Grand  XL"));
+        assert_eq!(p.piano_display_name(1).as_deref(), Some("Marimba"));
+    }
 
     #[test]
     fn clearing_a_sample_name_touches_only_that_layer() {

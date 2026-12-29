@@ -5,7 +5,7 @@ status: todo
 type: bug
 priority: high
 created_at: 2026-12-27T04:00:00Z
-updated_at: 2026-12-27T04:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -23,3 +23,7 @@ Key-up after a long hold (ns4-m2rq), level slew (ns4-gf6r), String Res and pedal
 
 ## Summary of Changes
 None yet.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. De-emphasis has no LLE or audio measurement.

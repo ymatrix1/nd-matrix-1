@@ -43,8 +43,9 @@ pub(super) fn rows(
     };
     let organ = |key, model, on| row(Section::Organ, key, format!("{model:?}"), on);
     let piano = |layer, key, on| {
-        let sound = state.piano_name(layer).unwrap_or("No Piano Loaded");
-        row(Section::Piano, key, sound.to_owned(), on)
+        let sound = state.piano_display_name(layer);
+        let sound = sound.unwrap_or_else(|| "No Piano Loaded".to_owned());
+        row(Section::Piano, key, sound, on)
     };
     let synth = |layer, key, mode, on| {
         let sound = match mode {

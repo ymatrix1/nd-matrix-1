@@ -263,6 +263,11 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: uv run python tools/check_controls.py ${BASE:+--base "$BASE"}
 
+      - name: UI outside the shared components only shrinks (ratchet)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: uv run python tools/check_ui_components.py ${BASE:+--base "$BASE"}
+
       - name: Decision log and bean front matter are well formed (ratchet)
         run: |
           uv run python tools/check_decisions.py

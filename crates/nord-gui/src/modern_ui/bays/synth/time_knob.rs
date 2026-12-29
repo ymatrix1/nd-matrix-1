@@ -1,7 +1,7 @@
 //! An envelope time knob: the instrument's 128 positions and their displayed times (manual p.33).
 
 use crate::modern_ui::synth_filter::{knob_label, knob_secs, SynthFilter};
-use crate::modern_ui::theme::ACCENT_SYNTH;
+use crate::modern_ui::theme::accent_synth;
 use crate::modern_ui::widgets::arc_knob_shown;
 use egui::Ui;
 
@@ -15,7 +15,7 @@ pub(super) fn time_knob_position(ui: &mut Ui, label: &str, stage: usize, knob: &
         &mut at,
         (0.0, 127.0, 0.0),
         ("", Some(&shown)),
-        ACCENT_SYNTH,
+        accent_synth(),
         25.0,
         false,
     );

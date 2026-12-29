@@ -14,11 +14,15 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+mod startup_files;
+
 #[derive(Debug, Default, PartialEq)]
 struct CliArgs {
     screenshot_modern: Option<PathBuf>,
     screenshot_modern_size: Option<[f32; 2]>,
     screenshot_modern_overlay: Option<String>,
+    /// `--ui-style <name>`: a visual style other than the shipped one, for this run only.
+    ui_style: Option<String>,
     initial_program: Option<PathBuf>,
     /// `--program A:14`: panel location to load from `--backup` (no file path).
     initial_slot: Option<String>,
@@ -48,6 +52,8 @@ fn parse_cli_args<I: IntoIterator<Item = String>>(args: I) -> CliArgs {
                     }
                 }
             }
+        } else if arg == "--ui-style" {
+            parsed.ui_style = iter.next();
         } else if arg == "--screenshot-modern-overlay" {
             parsed.screenshot_modern_overlay = iter.next();
         } else if arg == "--program" || arg == "-p" {
@@ -215,6 +221,10 @@ impl Stage4App {
                 ports.select(nord_gui::modern_ui::menu_persist::midi_choice(choice));
             }
         }
+        modern.ui_style_override.clone_from(&cli.ui_style);
+        if let Some(path) = nord_gui::modern_ui::persist::default_prefs_path() {
+            modern.styles.load(&path);
+        }
         if let Some(prefs) = prefs {
             audio_handle.midi_learn().set_map(prefs.midi_map.clone());
             let saved_audio = nord_gui::modern_ui::persist::apply(&prefs, &mut modern);
@@ -256,7 +266,10 @@ impl Stage4App {
         if let Some(overlay) = cli.screenshot_modern_overlay.as_deref() {
             modern.setup_wizard_open = overlay == "setup";
             modern.browser_open = overlay == "browser";
-            modern.settings_open = overlay == "settings";
+            modern.settings_open = overlay == "settings" || overlay == "appearance";
+            if overlay == "appearance" {
+                modern.settings_tab = nord_gui::modern_ui::state::SettingsTab::Appearance;
+            }
             modern.save_modal_open = overlay == "save";
             if overlay == "none" {
                 modern.setup_wizard_open = false;
@@ -282,14 +295,6 @@ impl Stage4App {
         app.firmware.push(&app.audio_handle);
 
         let program_file = cli.initial_program.is_some();
-        if let Some(path) = cli.initial_program {
-            if let Ok(bytes) = std::fs::read(&path) {
-                let stem = path.file_stem().and_then(|s| s.to_str());
-                app.load_program_from_bytes(&bytes, stem);
-            } else {
-                eprintln!("[GUI] Could not read program file: {}", path.display());
-            }
-        }
         let explicit = !cli.initial_backups.is_empty();
         let saved = if app.modern.auto_load_banks || explicit {
             saved_library().or_else(|| {
@@ -304,35 +309,19 @@ impl Stage4App {
         } else {
             Vec::new()
         };
-        for path in startup_backups(cli.initial_backups, saved)
+        let backups = startup_backups(cli.initial_backups, saved)
             .into_iter()
             .chain(extra_saved)
-        {
-            match app.library.add_backup_path(&path) {
-                Ok(report) if explicit => {
-                    if report.primary {
-                        app.modern.bank_path_input = path.display().to_string();
-                    }
-                    show_opened_backup(&mut app.modern);
-                }
-                Ok(report) => {
-                    if report.primary {
-                        app.modern.bank_path_input = path.display().to_string();
-                    }
-                    println!("[GUI] Opened/merged library: {}", path.display());
-                    app_log(&format!(
-                        "opened library {} ({} programs)",
-                        path.display(),
-                        app.library.programs.len()
-                    ));
-                }
-                Err(e) => {
-                    eprintln!("[GUI] Could not open backup '{}': {e}", path.display());
-                    app_log(&format!("could not open library {}: {e}", path.display()));
-                    app.library.error_message = Some(e);
-                }
-            }
-        }
+            .collect();
+        startup_files::open_startup_files(
+            &mut app.library,
+            &mut app.modern,
+            &mut app.state,
+            &app.audio_handle,
+            backups,
+            explicit,
+            cli.initial_program,
+        );
         let restored_last = if !program_file && cli.initial_slot.is_none() && app.library.is_open()
         {
             if let Some(entry) = app.modern.last_program_entry.clone() {
@@ -366,39 +355,17 @@ impl Stage4App {
 
         app
     }
-
-    fn load_program_from_bytes(&mut self, bytes: &[u8], title_override: Option<&str>) -> bool {
-        let decoded = nord_core::cbin::CbinFile::parse(bytes)
-            .and_then(|cbin| nord_core::cbin::ProgramDecoded::from_cbin_file(&cbin));
-        match decoded {
-            Ok(mut prog) => {
-                if let Some(title) = title_override {
-                    if !title.is_empty() {
-                        prog.name = title.to_string();
-                    }
-                }
-                println!(
-                    "[GUI] Loaded program: {} (category=0x{:02X})",
-                    prog.name, prog.category_id
-                );
-                self.state.apply_program(&prog);
-                // Through `send_command` so the control thread's shadow engine sees it too.
-                let _ = self
-                    .audio_handle
-                    .send_command(nord_gui::audio::AudioCommand::LoadProgram(Box::new(prog)));
-                true
-            }
-            Err(e) => {
-                eprintln!("[GUI] Failed to parse .ns4p program: {e:?}");
-                false
-            }
-        }
-    }
 }
 
 impl eframe::App for Stage4App {
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
         egui::Rgba::from(nord_gui::modern_ui::theme::bg_chassis()).to_array()
+    }
+
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, input: &mut egui::RawInput) {
+        if self.modern_shot_target.is_some() {
+            drop_pointer(input);
+        }
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
@@ -580,6 +547,17 @@ impl eframe::App for Stage4App {
     }
 }
 
+/// A screenshot run shows the screen at rest: no hover highlight or tooltip from wherever the
+/// pointer happens to be.
+fn drop_pointer(input: &mut egui::RawInput) {
+    input.events.retain(|e| {
+        !matches!(
+            e,
+            egui::Event::PointerMoved(_) | egui::Event::PointerButton { .. }
+        )
+    });
+}
+
 fn build_app_icon() -> egui::IconData {
     nord_gui::modern_ui::m1_window_icon()
 }
@@ -634,7 +612,17 @@ wrote {}",
     // `--precision exact|fast` (LLE only): plumbed to the backend seam, ignored by HLE
     let _engine = nord_core::precision::apply_startup("nd-matrix-1", &argv, engine);
     let cli = parse_cli_args(argv);
-
+    if let Some(id) = cli.ui_style.as_deref() {
+        use nord_gui::modern_ui::theme::skin;
+        if skin::Skin::by_id(id).is_none() {
+            let ids: Vec<_> = skin::ALL.iter().map(|s| s.id).collect();
+            eprintln!(
+                "nd-matrix-1: unknown --ui-style {id}; one of {}",
+                ids.join(", ")
+            );
+            std::process::exit(2);
+        }
+    }
     let is_shot = cli.screenshot_modern.is_some();
     let saved_prefs = (!is_shot)
         .then(nord_gui::modern_ui::persist::default_prefs_path)
@@ -687,6 +675,25 @@ wrote {}",
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_screenshot_run_ignores_the_pointer() {
+        let mut input = egui::RawInput {
+            events: vec![
+                egui::Event::PointerMoved(egui::Pos2::ZERO),
+                egui::Event::Text("a".into()),
+            ],
+            ..Default::default()
+        };
+        drop_pointer(&mut input);
+        assert_eq!(input.events, vec![egui::Event::Text("a".into())]);
+    }
+
+    #[test]
+    fn the_ui_style_flag_takes_a_name() {
+        let args = ["app", "--ui-style", "walnut"].map(String::from);
+        assert_eq!(parse_cli_args(args).ui_style.as_deref(), Some("walnut"));
+    }
 
     #[test]
     fn the_app_log_appends_timestamped_lines_and_ignores_an_unwritable_path() {

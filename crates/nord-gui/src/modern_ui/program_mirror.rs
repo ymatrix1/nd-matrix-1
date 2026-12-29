@@ -132,6 +132,7 @@ impl ModernUiState {
                 state.scene_other = shown;
             }
             self.scene_seen = Some(layer_mask(state));
+            self.kb.forget_press();
             self.load_focus(prog.layer_focus(self.scene_ii));
             self.focus_other = prog.layer_focus(!self.scene_ii);
             self.mirror_program(&prog, state.sync_knobs_on_program_load);

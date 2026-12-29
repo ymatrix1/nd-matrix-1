@@ -172,6 +172,10 @@ LIFT_SCENARIOS = [
 REQUEST_WAITED, DECAY_IN, DECAY_OUT = 0x88, 0xC00A9C48, 0xC00A9CC8
 # Return address of the gain write that builds a voice of the struck key.
 BUILD_RETURN = 0xC00AEE74
+# Return addresses of the two gain writes of a normal strike's own voices, and the larger of them:
+# the gain every resonance gain word is relative to.
+OWN_VOICE_RETURNS = (0xC00A9E24, 0xC00A9E40)
+OWN_VOICE_GAIN = 0.25
 # Decay steps per millisecond and what the rate word is divided by.
 STEPS_PER_MS, RATE_UNITY = 1.8375, (1 << 23) + 256
 
@@ -250,7 +254,11 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         fields = (REQUEST_KEY, REQUEST_POSITION, REQUEST_PARTIAL)
         request[:] = [emu.read32(emu.reg(0) + at) for at in fields]
 
+    own: list[float] = []
+
     def on_gain(*_) -> None:  # noqa: ANN002
+        if emu.reg(14) in OWN_VOICE_RETURNS:
+            own.append(emu.reg(1) / UNITY)
         # r2 is the rise time in ms: 0 for the note's own voices, set for the job's.
         if emu.reg(2):
             key, position, partial = request
@@ -277,6 +285,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
             rig.send(kd.note_on(note, 90))
             rig.tick(150)
         voices.clear()
+        own.clear()
         rig.send(kd.note_on(strike, 100))
         rig.tick(400)
         got = sorted((key, gain / UNITY) for key, _, gain in voices)
@@ -285,6 +294,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         # Position 93 is `struck_position(27)`, the strike's position at velocity 100.
         positions = {position for _, position, _ in voices}
         ok = compare(want, got) and positions <= {struck_position(27), HELD_POSITION}
+        ok &= max(own, default=0.0) == OWN_VOICE_GAIN
         failed += not ok
         verdict = "ok" if ok else "DIFFERS"
         print(f"held {held} strike {strike}: {verdict}, (key, position, gain) {voices}")

@@ -1,7 +1,7 @@
 # Audio parity: what is still open (consolidated list)
 
-- **Checked:** 2026-12-27 (section 5, the rows that cite it and the completed app items; the rest 2026-12-25 and 2026-12-26)
-- **Sources:** [data/census-2026-12-27.csv](data/census-2026-12-27.csv), [data/census-2026-12-27-gaps.csv](data/census-2026-12-27-gaps.csv), [data/census-2026-12-27-switches.csv](data/census-2026-12-27-switches.csv) (section 5); `main` at `3332c278` for the census, and the open PRs named below; code under `crates/`; `.beans/`; [data/census-2026-12-24.csv](data/census-2026-12-24.csv) (run at `d89ca1f5`, before some later merges), [synth-census-1224-causes](synth-census-1224-causes.md), [census-worst-programs-1224](census-worst-programs-1224.md), [feature-gap-census](feature-gap-census.md), [synth-unison-width](synth-unison-width.md). Section 5 was built and rendered for this pass; the other sections were not re-measured.
+- **Checked:** 2026-12-27 (section 6 on `df9a4ac2`; section 5, the rows that cite it and the completed app items; the rest 2026-12-25 and 2026-12-26)
+- **Sources:** [data/census-2026-12-27.csv](data/census-2026-12-27.csv), [data/census-2026-12-27-gaps.csv](data/census-2026-12-27-gaps.csv), [data/census-2026-12-27-switches.csv](data/census-2026-12-27-switches.csv) (section 5), [data/census-2026-12-27b.csv](data/census-2026-12-27b.csv) (section 6, `df9a4ac2`); `main` at `3332c278` for the census of section 5, `df9a4ac2` for section 6, and the open PRs named below; code under `crates/`; `.beans/`; [data/census-2026-12-24.csv](data/census-2026-12-24.csv) (run at `d89ca1f5`, before some later merges), [synth-census-1224-causes](synth-census-1224-causes.md), [census-worst-programs-1224](census-worst-programs-1224.md), [feature-gap-census](feature-gap-census.md), [synth-unison-width](synth-unison-width.md). Section 5 was built and rendered for this pass; the other sections were not re-measured.
 - **Question:** what is still left to port, and what is wrong or missing in the LLE?
 
 **Cat:** **a** not ported, **b** ported but opt-in, **c** LLE / oracle fault, **d** real-time cost, **e** needs a hardware recording, **f** needs the owner.
@@ -15,7 +15,7 @@ All dB figures are native against the LLE, not against hardware, unless said oth
 | 1 | 10, 13, 18, 22 | Synth switches still opt-in: `--synth-fw-cutoff`, `--synth-unison-sync`, `--synth-drive-filter-off` | b, f, e | Cutoff: 86 programs closer and 26 further on 2026-12-27; unison sync moves nothing with the OS update file (section 5.3) | `fw-fm`, `filter-drive`, `lfo-unipolar` and `stage3` are default since [D1595](../decisions/D1595-five-synth-switches-default.md). Cutoff: [synth-fw-cutoff-clips](synth-fw-cutoff-clips.md) |
 | 2 | 3, 25 | Piano and organ level as the firmware sets them | b, f, e | 185 change; piano and B3 about 7 dB quieter; piano median +7.9 to +0.8 dB. Organ moves further from the hardware clips | Default since D1486 (#1486 merged). Against the 2026-12-27 census the organ opt-outs move 25 programs closer and 5 further, the piano FX1 opt-out 9 closer and 63 further (section 5.3): the LLE supports the piano part and not the organ part. Farfisa +7 to +10 dB (not ported); clips at a known fader |
 | 3 | SUPER | Synth Unison width: `--synth-stage-unison`, `--synth-unison-sync`, `--synth-fw-fm`; SUPER 2..4 wavetables | b | 95 ignore Unison on stage waves; 66 over 10 dB in width; probe median 17 to 0.4 dB | #1452 covers SUPER 2..4 (section 4); factory census with the three switches and CPU cost not run; layer start phases of stacked saws untraced; layer start phases of stacked layers traced and ported opt-in, `--synth-voice-channels`, and with the OS update file 10 of 43 (of the 44) stay over 10 dB, two of them by the layer pan ([synth-voice-channels](synth-voice-channels.md)) |
-| 4 | 12, 26 | Piano release, key-up, Soft Release, Dyn Comp, Unison, String Res | b, a, c, e | 272 piano; 45 of 79 piano-only over 10 dB in tail; String Res 223; Dyn Comp 71 | Dyn Comp law is default; the key-up level is the default again since D1912 ([piano-keyup-release-swell](piano-keyup-release-swell.md), [piano-release-flips](piano-release-flips.md); 5 effect programs clamp a few samples). Release time, shaped release, Soft Release and Unison stay opt-in (not validated); resonance voices opt-in (A/B open; their release and the build at a pedal lift follow the firmware since D1907 and D1924, reuse of quiet voices not ported); 2026-12-26: the shaped release takes Clav LFO Wah 6.8 to 0.4 and Amped Phase Clav 3.8 to 0.8 |
+| 4 | 12, 26 | Piano release, key-up, Soft Release, Dyn Comp, Unison, String Res | b, a, c, e | 272 piano; 45 of 79 piano-only over 10 dB in tail; String Res 223; Dyn Comp 71 | Dyn Comp law is default; the key-up level is the default again since D1912 ([piano-keyup-release-swell](piano-keyup-release-swell.md), [piano-release-flips](piano-release-flips.md); 5 effect programs clamp a few samples). Release time, shaped release, Soft Release and Unison stay opt-in (not validated); resonance voices opt-in (A/B open; their release and the build at a pedal lift follow the firmware since D1907 and D1924, reuse of quiet voices not ported; 2026-12-27: their gain was 12 dB low, fixed, and with one held key they are within 1.6 dB of the LLE, [piano-resonance-voices](piano-resonance-voices.md) s10)); 2026-12-26: the shaped release takes Clav LFO Wah 6.8 to 0.4 and Amped Phase Clav 3.8 to 0.8 |
 | 5 | 2 | Sample Unison neighbours and Mono / Legato octave slots: `--sample-unison-fw`, `--sample-octave-slots-fw` | b, f, e | zone, pitch and loop are default ([D1769](../decisions/D1769-firmware-sample-pitch-and-loop-default.md)); Unison on a sample layer in 17 programs of the census | Output side, slot fade, read position and crossfade shape are ASSUMED (OQ80) |
 | 6 | 9 | B3 processor, scanner, Leslie | b, d, e | B3 24: level -3.7 to -1.4 dB median, colour 7.4 to 4.6 dB with processor and scanner | B3 processor and Leslie flips (CPU: +0.52 and +0.15 ms per block, one core, lowest p50); percussion harmonic line against the LLE; single-note and percussion recordings. Scanner default done (D1827), Leslie equations done ([organ-row9-status](organ-row9-status.md)). 2026-12-27: what keeps each path opt-in, with block times and instruction counts (not for exact Bass or `organ-b3-exact`), in [organ-leslie-budget-2026-12-27](organ-leslie-budget-2026-12-27.md) (workers on, means: its costs are on another basis) |
 | 7 | 7 | Reverb | b, e, f | SHARC bounds rule: 0 at the default | `--fx-reverb-sharc-bounds` (D1243) changes no default render under the firmware words ([fx-rvbmulti-bounds](fx-rvbmulti-bounds.md)); tail and wet level need hardware. Firmware reverb, ring words and Spring colour are default |
@@ -201,15 +201,40 @@ Level, colour, tail and width are native minus LLE in dB with effects on.
 
 The main run has 5 programs with a silent LLE render and 5 silent on both sides; the like-for-like run 3 and 5. The causes were not traced again. On 2026-12-26 they were: no To Rotary in the post-stage run (Rotor Clav, Rotor EP), the PRU delay path being off (J3 Super Sawz) and the full-wet delay of two pianos in the bus tap configuration ([lle-fx-defaults](lle-fx-defaults.md) s3).
 
+## 6. Census rerun of 2026-12-27 on `df9a4ac2`
+
+Section 5 predates D1595 and D1768 (the LLE piano through the post stage, so one run replaces the "like-for-like" and "main" pair). Same tools, note and score as section 5; per program [census-2026-12-27b.csv](data/census-2026-12-27b.csv). Oracle: `lle_engine_run` defaults (`NS4_LLE_FX_FW_RATE`, `FX_FIR`, `PRU_DELAY`, `IIR_ACCEL`, `TO_ROTARY`), `NS4_LLE_OUTPUT_AA` unset.
+
+| | 12-27 main (5.1) | 12-27 like-for-like (5.1) | `df9a4ac2` |
+|---|---:|---:|---:|
+| Scored | 374 | 376 | 384 |
+| Inside the threshold (score 1 or under) | 114 | 89 | 107 |
+| 1 to 3 | 191 | 215 | 240 |
+| 3 to 6 | 60 | 63 | 33 |
+| 6 or more | 9 | 9 | 4 |
+| Median score | 1.57 | 1.65 | 1.33 |
+| Level over 3 dB (effects on) | 176 | 191 | 165 |
+| Colour over 4 dB | 194 | 215 | 149 |
+| Tail over 10 dB | 16 | 18 | 86 |
+| Width over 10 dB | 44 | 46 | 29 |
+
+The columns are not one to one: the piano oracle and the native core both changed.
+
+**Tail regression (not traced, bean `ns4-tlrg`).** Tail over 10 dB grew from 16 to 86 programs, and from 34 to 129 with effects off. It is on the native side: over the 70 programs scored in both runs that are newly over 10 dB, the median native tail column moves from 1.15 to -10.1 dB while the oracle's moves from 0.95 to 1.9 dB; 68 of the 70 have a piano. D1760 (piano key-up level opt-in again) is a candidate and is not tested. D1912 changed the piano key-up after `df9a4ac2`.
+
+### 6.1 The 37 large gaps
+
+One of the 37 closes with `NS4_LLE_OUTPUT_AA=1` ([lle-output-alias](lle-output-alias.md)): `Favorite Video` (B), 3.60 to 2.48. All 37 were rendered again with it ([census-2026-12-27b-aa.csv](data/census-2026-12-27b-aa.csv), scored against the level medians of the full run; no other score moves by 0.05). Every opt-in switch was then rendered over the other 36 (`tools/lle_census_variants.py`, restricted to them, with the OS update file): [census-2026-12-27b-switches.csv](data/census-2026-12-27b-switches.csv). Closing a census gap is not hardware evidence. Per program causes belong to bean `ns4-g18t`.
+
 ## Implications
 
-- The audio is not done: 89 of 376 like-for-like comparisons are inside the threshold (51 of 373 on 2026-12-24) and 72 are large gaps (88).
-- Most large gaps close with something already ported. `--synth-fw-cutoff` is the largest one still opt-in.
+- The audio is not done: on `df9a4ac2` 107 of 384 comparisons are inside the threshold and 37 are large gaps (section 6).
+- Most large gaps close with something already ported. `--synth-fw-cutoff` was the largest one still opt-in in section 5.3.
 - The organ level of D1486 moves away from the LLE. It was set from the firmware and checked against clips, so it needs a hardware recording at a known fader, not a constant fitted to the census.
 
 ## Follow-ups
 
-1. Trace the unknown gaps of section 5.4 to a firmware path, one program at a time (per-layer LLE renders, `tools/lle_layer_probe.py` and `tools/lle_census_tap.py`).
-2. Re-run the census with D1595 and the later `main` defaults (the LLE renders can be reused).
+1. Sort the 36 gaps of section 6.1 by cause (bean `ns4-g18t`).
+2. Trace the tail regression of section 6 (piano-only programs first).
 3. Decide the switches of section 5.3 that move more programs closer than further: each needs its provenance checked against the firmware first.
 4. Keep this table current in the same PR that changes an item.

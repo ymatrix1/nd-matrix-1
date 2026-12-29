@@ -1,7 +1,7 @@
 //! Brand and empty-state badges.
 
 use crate::modern_ui::theme::{dim_accent, m1_gradient_rgba, tokens};
-use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 
 /// The `M1` brand mark, `size` points square.
 #[derive(Debug, Clone, Copy)]
@@ -35,7 +35,7 @@ impl BrandBadge {
         );
         // Crisp anti-aliased bold "M1" matching CSS `.brand-mark` (font-weight: 800, 10px/24px)
         let font = FontId::proportional(size * 0.44);
-        let ink = tokens::INK;
+        let ink = crate::modern_ui::theme::ink();
         let c = rect.center();
         p.text(c, Align2::CENTER_CENTER, "M1", font.clone(), ink);
         p.text(
@@ -61,7 +61,7 @@ impl NoteBadge {
         let p = ui.painter();
         p.rect(
             rect,
-            CornerRadius::same(tokens::R_BADGE),
+            crate::modern_ui::theme::corner(tokens::R_BADGE),
             dim_accent(accent, 24),
             Stroke::new(1.0_f32, dim_accent(accent, 90)),
             egui::StrokeKind::Inside,

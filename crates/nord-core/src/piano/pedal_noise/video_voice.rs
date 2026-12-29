@@ -30,6 +30,10 @@ pub(super) fn decay(t60_s: f32, sample_rate: f32) -> f32 {
 
 /// The partials of a strike rise over this long (raised cosine), as in the fit: they start mid
 /// swing and would click.
+///
+/// ASSUMED: 3 ms, the value the fit uses (`RISE_S` in `tools/pedal_noise_model.py`), short
+/// against the strike and long enough to remove the step. A rise measured on a line recording
+/// would confirm it.
 const RISE_S: f32 = 0.003;
 
 /// One decaying sinusoid as a two-pole resonator.

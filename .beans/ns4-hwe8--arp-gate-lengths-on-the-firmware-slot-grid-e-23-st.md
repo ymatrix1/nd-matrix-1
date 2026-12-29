@@ -4,7 +4,7 @@ title: Arp gate lengths on the firmware slot grid (E = 2/3 step, plain arp stacc
 status: in-progress
 type: task
 created_at: 2026-11-15T01:17:10Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -41,3 +41,7 @@ Step length and rate table (done in ns4-rwhu); Master Clock sync.
 2026-12-26 web hunt: the one dry arpeggio found does not test the gate ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md) s3.1). Left: hardware clip; two arpeggio videos are listed for the owner.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Needs a hardware clip of an arp note against its step.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: hardware or recording. Hardware clip of an arp note (OQ32).
