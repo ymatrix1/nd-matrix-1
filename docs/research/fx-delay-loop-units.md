@@ -40,7 +40,7 @@ Both units add exactly two frames of their own rate per repeat on the running LL
 
 ## Implications
 
-`delay_loop_latency_units` is **on by default** (superseded D1522); `--legacy-delay-loop-latency-units` (also covered by `--legacy-fx-ports` and `--legacy-all`) opts out, and `--fx-delay-loop-latency-units` stays accepted. `--fx-delay-loop-latency` stays piano only. Very low audible effect (up to 0.06 dB across 86 of 384 programs). The history read is at least one host frame: below a 43,403 Hz host rate the synth unit's lag is one host frame instead of 2 / 86,805 s (31 instead of 23 microseconds at 32 kHz).
+`delay_loop_latency_units` is **on by default** ([D2028](../decisions/D2028-delay-loop-latency-units-default.md), superseding D1522); `--legacy-delay-loop-latency-units` (also covered by `--legacy-fx-ports` and `--legacy-all`) opts out, and `--fx-delay-loop-latency-units` stays accepted. `--fx-delay-loop-latency` stays piano only. Very low audible effect (up to 0.06 dB across 86 of 384 programs). The history read is at least one host frame: below a 43,403 Hz host rate the synth unit's lag is one host frame instead of 2 / 86,805 s (31 instead of 23 microseconds at 32 kHz).
 
 ## Follow-ups
 
