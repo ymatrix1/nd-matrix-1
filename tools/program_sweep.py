@@ -61,8 +61,7 @@ STATUS: dict[str, tuple[str, str, str]] = {
     "organ.model=B3": (
         V,
         A,
-        "organ-engine: B3Wheels default (D225), level and upper ratios fitted; firmware-all forces"
-        " the Pipe bank (attribution disproved)",
+        "organ-engine: B3Wheels default (D225); with the OS file its wheel law, key taper and percussion weights (D1314a); firmware-all forces the Pipe bank (attribution disproved)",
     ),
     "organ.model=Vox": (
         V,
@@ -86,15 +85,23 @@ STATUS: dict[str, tuple[str, str, str]] = {
     ),
     "organ.model=B3 Bass": (A, A, "organ-engine: legacy float path; firmware stage opt-in"),
     "organ.rotary": (A, A, "organ-engine: engine rotary ASSUMED; firmware Leslie opt-in"),
-    "organ.vibrato": (A, A, "organ-engine: scanner vibrato/chorus ASSUMED"),
-    "organ.percussion": (A, A, "organ-engine: legacy percussion; firmware laws opt-in"),
+    "organ.vibrato": (
+        A,
+        A,
+        "organ-engine: B3 runs the firmware scanner with the OS file (D1827); Pipe and Farfisa use the engine scanner",
+    ),
+    "organ.percussion": (
+        V,
+        V,
+        "organ-engine: firmware envelope and levels, B3 only (D1314a, D1598a, D1898)",
+    ),
     "organ.drawbars": (V, A, "organ-engine: Farfisa curve ASSUMED (counted by its model row)"),
     "piano.sample=loaded": (
         V,
         V,
         "piano-engine: .npno stream decode and firmware level law (D23 default)",
     ),
-    "piano.sample=missing": (N, N, "no .npno resolved or loadable: synthetic fallback voice"),
+    "piano.sample=missing": (N, N, "no .npno resolved or loadable"),
     "piano.extra_voice=played": (
         V,
         V,
@@ -105,43 +112,74 @@ STATUS: dict[str, tuple[str, str, str]] = {
         A,
         "piano-sound-load: level law checked on classes 1-7, 14-16 only",
     ),
+    "piano.string_res": (
+        A,
+        A,
+        "piano-engine: engine resonator bank by default; firmware String Res voices opt-in",
+    ),
     "synth.osc=Analog": (A, A, "synth-engine: per wave, see the synth.analog rows"),
-    "synth.osc=Wavetable": (N, N, "synth-engine: synthetic table bank; firmware stage opt-in"),
-    "synth.osc=Fm": (A, A, "synth-engine: firmware FM voice by default, level and x ASSUMED"),
-    "synth.osc=Sample": (A, A, "synth-engine: kernels VERIFIED, 12-TET step and zones ASSUMED"),
+    "synth.osc=Wavetable": (
+        V,
+        V,
+        "synth-engine: firmware WAVE stage and bank from the OS file (D127, D319, D1313), resampling ASSUMED; unmodelled without the file",
+    ),
+    "synth.osc=Fm": (
+        V,
+        V,
+        "synth-engine: firmware FM stages, Osc Ctrl depth and Unison (D1313a, D1595); resampling and envelope shape ASSUMED",
+    ),
+    "synth.osc=Sample": (
+        V,
+        V,
+        "synth-engine: firmware pitch, zones, loop and kernels (D1769, D1706a); sample Unison is the engine's",
+    ),
     "synth.sample=missing": (N, N, "no .nsmp4 resolved or loadable"),
-    **{
-        f"synth.sample.kernel={k}": (
-            A,
-            A,
-            "synth-sample-kernel-rule: kernel chosen by key, VERIFIED run of the ARM chain and key"
-            " field (D46, default); zone pitch key and tune of the sample map ASSUMED",
-        )
-        for k in range(6)
-    },
-    "synth.analog=PURE": (A, A, "synth-wave-models: sine/triangle stand-ins, pulses ASSUMED"),
-    "synth.analog=SHAPE": (A, A, "synth-wave-models: saw is a plain saw, triangle word fitted"),
+    "synth.analog=PURE": (
+        V,
+        V,
+        "synth-wave-models: sine, triangle, pulse and noise stages, firmware saw helper (D1304, D1319), rows fitted",
+    ),
+    "synth.analog=SHAPE": (
+        A,
+        A,
+        "synth-wave-models: waves 2-4 run stages; saw is plain, triangle word fitted",
+    ),
     "synth.analog=SUB OSC": (V, V, "synth-wave-models: wave 0 stage; 1, 2 fall back"),
-    "synth.analog=SYNC": (V, V, "synth-wave-models: stages; 4, 5 run the 50% stage, 0 falls back"),
+    "synth.analog=SYNC": (
+        V,
+        V,
+        "synth-wave-models: stages, pulse words for waves 4, 5; 0 falls back",
+    ),
     "synth.analog=SHAPE SINE": (V, V, "synth-wave-models: stages for waves 0-5, rows fitted"),
     "synth.analog=MULTI": (V, V, "synth-wave-models: stage, words VERIFIED (D81), rows fitted"),
     "synth.analog=SUPER": (V, V, "synth-wave-models: stages, words VERIFIED, rows fitted"),
     "synth.analog=MISC": (V, V, "synth-wave-models: stages for waves 0-2"),
-    **{
-        f"synth.filter={m}": (
-            V,
-            V,
-            "synth-engine: firmware stage by default, cutoff mapping ASSUMED (LP+HP plays as LP12)",
-        )
-        for m in ("Lp12", "Lp24", "Ladder24", "BandPass", "HighPass")
-    },
-    "synth.envelopes": (A, A, "synth-engine: firmware stepping on stale rate tables"),
-    "synth.unison": (
+    "synth.envelopes": (
         A,
         A,
-        "synth-engine: level/count fitted; off on stage waves by default",
+        "synth-engine: settled firmware tables (D1314a); time mapping ASSUMED, filter envelope depth off Ladder24 is the engine's (D1712)",
     ),
-    "synth.arp": (A, A, "synth-engine: Up/Down walk firmware; Random, ZigZag, Poly, Gate engine"),
+    "synth.mono": (
+        V,
+        V,
+        "synth-engine: firmware note priority, hold window and glide (D1283, D1706)",
+    ),
+    "synth.lfo_dest=FilterCutoff": (
+        V,
+        V,
+        "synth-engine: firmware LFO generator and destination law (D1595, D1678a)",
+    ),
+    "synth.lfo_dest=OscPitch": (
+        V,
+        V,
+        "synth-engine: firmware LFO generator and destination law (D1595, D1678a)",
+    ),
+    "synth.lfo_dest=OscCtrl": (
+        V,
+        V,
+        "synth-engine: firmware LFO generator and destination law (D1595, D1678a)",
+    ),
+    "synth.arp": (V, V, "synth-engine: firmware step law, gate and late key (D1668, D1799)"),
     "fx.mod1": (V, V, "effects-and-routing: firmware stages at the firmware call rate (D1314)"),
     "fx.mod2": (V, V, "effects-and-routing: firmware stages, frame rate and unit words (D1467)"),
     "fx.mod2=ENS": (V, V, "effects-and-routing: firmware stage, frame rate (D1467)"),
@@ -153,22 +191,82 @@ STATUS: dict[str, tuple[str, str, str]] = {
     "fx.amp": (
         V,
         V,
-        "effects-and-routing: firmware drive stage and cabinet are the default amp path (words VERIFIED, voicing ASSUMED)",
+        "effects-and-routing: firmware drive stage and cabinet with the OS file (D1371), voicing ASSUMED; stand-in without it",
     ),
     "fx.amp=TO ROTARY": (A, A, "effects-and-routing: piano/synth use the engine rotary (D356)"),
     "fx.amp=LP24": (V, V, "effects-and-routing: firmware pair by default (D325)"),
     "fx.amp=HP24": (V, V, "effects-and-routing: firmware pair by default (D325)"),
-    "fx.eq": (A, A, "effects-and-routing: firmware tone stack at host rate; mid words (D1179a)"),
-    "fx.comp": (A, A, "effects-and-routing: firmware routine, host rate, position ASSUMED"),
-    "fx.delay": (A, A, "effects-and-routing: firmware time/mix words, engine delay line (D1219)"),
-    "fx.delay_fb": (A, A, "effects-and-routing: engine feedback effects"),
+    "fx.eq": (
+        V,
+        V,
+        "effects-and-routing: firmware tone stack and ARM word laws (D1179a, D1314a); synth units use the piano words",
+    ),
+    "fx.comp": (
+        V,
+        V,
+        "effects-and-routing: firmware routine, position, call rate and limiter words (D1288, D1588)",
+    ),
+    "fx.delay": (
+        A,
+        A,
+        "effects-and-routing: firmware time, mix and filter words; engine delay line and Analog model",
+    ),
+    "fx.delay_fb": (V, V, "effects-and-routing: firmware SPACE, VIBE, ENS and CHOR stages (D1592)"),
+    "fx.delay_fb=FLAM": (A, A, "effects-and-routing: engine effect, firmware stage opt-in (D1592)"),
     "fx.reverb": (
         V,
         V,
         "effects-and-routing: firmware reverbs by default (D410), type map VERIFIED",
     ),
     "routing.split": (V, V, "morph-and-zones: splits/zones follow the program by default (D73)"),
+    "synth.unison=1": (
+        A,
+        A,
+        "synth-engine: captured stage words with the OS file (D1666), slot mapping ASSUMED; sample Unison in cents",
+    ),
+    "synth.unison=2": (
+        A,
+        A,
+        "synth-engine: captured stage words with the OS file (D1666), slot mapping ASSUMED; sample Unison in cents",
+    ),
+    "synth.unison=3": (
+        A,
+        A,
+        "synth-engine: captured stage words with the OS file (D1666), slot mapping ASSUMED; sample Unison in cents",
+    ),
+    **{
+        f"synth.sample.kernel={k}": (
+            V,
+            V,
+            "synth-sample-kernel-rule: kernel by key, zone and tune as the firmware (D46, D1769)",
+        )
+        for k in range(6)
+    },
+    **{
+        f"synth.filter={m}": (
+            V,
+            V,
+            "synth-engine: firmware stage by default, LP+HP included (D1595); cutoff mapping ASSUMED",
+        )
+        for m in ("Lp12", "Lp24", "Ladder24", "BandPass", "HighPass")
+    },
 }
+
+
+# Judgement calls: rows a reasonable reader rates differently. They feed `readings`.
+STRICT_ASSUMED = (
+    "synth.osc=Fm",
+    "synth.osc=Sample",
+    "synth.sample.kernel=",
+    "synth.analog=PURE",
+    "synth.mono",
+    "organ.percussion",
+    "organ.model=Pipe",
+    "fx.delay_fb",
+    "fx.eq",
+    "fx.mod2=ENS",
+)
+LENIENT_VERIFIED = ("organ.vibrato", "synth.envelopes", "synth.unison=")
 
 
 def status(path: str) -> tuple[str, str, str]:
@@ -444,6 +542,41 @@ def status_totals(rows: list[dict]) -> dict[str, dict[str, int]]:
     return {k: dict(v) for k, v in out.items()}
 
 
+def readings(rows: list[dict]) -> list[dict]:
+    """Default-configuration totals of the table and of the other readings of it."""
+
+    def count(rate=lambda path, s: s, skip=lambda path: False) -> dict[str, int]:
+        total = dict.fromkeys((V, A, N), 0)
+        for r in rows:
+            if not skip(r["path"]):
+                total[rate(r["path"], r["default"])] += r["uses"]
+        return total
+
+    def strict(path: str, s: str) -> str:
+        flam = path == "fx.delay_fb=FLAM"
+        return A if s == V and path.startswith(STRICT_ASSUMED) and not flam else s
+
+    def lenient(path: str, s: str) -> str:
+        return V if path.startswith(LENIENT_VERIFIED) else s
+
+    def no_file(path: str, s: str) -> str:
+        return {"synth.osc=Wavetable": N, "fx.amp": A}.get(path, s)
+
+    def extra_kernel(path: str) -> bool:
+        return path.startswith("synth.sample.kernel=") and not path.endswith("=2")
+
+    return [
+        {"reading": "Table as above", **count()},
+        {"reading": "Judgement-call rows rated assumed (`STRICT_ASSUMED`)", **count(strict)},
+        {"reading": "Judgement-call rows rated verified (`LENIENT_VERIFIED`)", **count(lenient)},
+        {
+            "reading": "Estimate without an OS update file (WAVE unmodelled, amp stand-in)",
+            **count(no_file),
+        },
+        {"reading": "Sample kernel counted once per layer", **count(skip=extra_kernel)},
+    ]
+
+
 def analyze(records: list[dict]) -> dict:
     """Everything the document and the data file report."""
     agg = aggregate(records)
@@ -454,6 +587,7 @@ def analyze(records: list[dict]) -> dict:
         "paths": agg,
         "classification": table,
         "status_totals": status_totals(table),
+        "readings": readings(table),
         "renders": rows,
         "outliers": outliers(rows),
         "level_delta_db": level_summary(rows),
@@ -505,7 +639,8 @@ def sample_summary(agg: dict[str, dict[str, int]], n: int, frames: int) -> list[
         detail = ", ".join(f"{k.split('=')[1]} {agg[k]['uses']}" for k in waves)
         text += (
             f" The {uses('synth.osc=Wavetable')} WAVE (Wavetable) layers in "
-            f"{progs('synth.osc=Wavetable')} programs ({detail}) stay unmodelled."
+            f"{progs('synth.osc=Wavetable')} programs ({detail}) run the firmware WAVE stage "
+            "only with an OS update file."
         )
     return [text, ""]
 
@@ -665,6 +800,23 @@ def markdown(result: dict, meta: dict) -> str:
         "Use-weighted: a path used by two layers counts twice. A `verified` row means the algorithm is firmware-verified, not that "
         "its parameters or the panel mapping are.",
         "",
+        "**The totals cover only the paths this sweep tracks, so 0 unmodelled does not mean that "
+        "nothing is missing.** By default the engine ignores, for example, the program's GLOBAL "
+        "effect flags, the synth layer pan and the pitch stick settings; "
+        "[feature-gap-census](feature-gap-census.md) lists the programs that use such features.",
+        "",
+        "Other readings of the same data (default configuration), re-rated from the same renders "
+        "(no run was made without the OS update file):",
+        "",
+        "| Reading | Verified | Assumed | Unmodelled |",
+        "|---|---|---|---|",
+    ]
+    for r in result["readings"]:
+        tot = sum(r[s] for s in (V, A, N))
+        cells = " | ".join(f"{r[s]:,} ({_pct(r[s], tot)})" for s in (V, A, N))
+        lines.append(f"| {r['reading']} | {cells} |")
+    lines += [
+        "",
         "## 8. Render health",
         "",
     ]
@@ -715,7 +867,8 @@ def markdown(result: dict, meta: dict) -> str:
         "Data: [data/program-sweep.json](data/program-sweep.json). Reproduce: "
         "`cargo build --release -p nord-tools --bin program_sweep` then "
         '`uv run python tools/program_sweep.py --ns4b ".reference/<backup>.ns4b"`. '
-        "Set `NS4_WAVE_TABLES` to an OS update file to measure the table-fed paths.",
+        "Set `NS4_WAVE_TABLES` to an OS update file to measure the table-fed paths "
+        "(the dated runs name theirs in section 9).",
         "",
     ]
     return "\n".join(lines)
@@ -742,6 +895,16 @@ def load_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
+def run_chunked(ns4b: Path, extra: list[str], chunk: int) -> list[dict]:
+    """One process per `chunk` programs: each keeps the decoded sounds it loaded in memory."""
+    out: list[dict] = []
+    while True:
+        got = run_sweep_bin(ns4b, [*extra, "--skip", str(len(out)), "--limit", str(chunk)])
+        out += got
+        if len(got) < chunk:
+            return out
+
+
 def run_sweep_bin(ns4b: Path, extra: list[str]) -> list[dict]:
     """Runs the release binary on `ns4b` and parses its output."""
     exe = SWEEP_BIN.with_suffix(".exe") if sys.platform == "win32" else SWEEP_BIN
@@ -761,6 +924,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--jsonl", type=Path, help="reuse the example output instead of rendering")
     ap.add_argument("--frames", type=int, default=96000, help="frames per render (hold = 3/4)")
     ap.add_argument(
+        "--chunk", type=int, default=16, help="programs per process, 0 = all in one (memory)"
+    )
+    ap.add_argument(
         "--checked",
         default=datetime.date.today().isoformat(),
         help="date written as Checked (default: today)",
@@ -771,7 +937,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.jsonl:
         records = load_jsonl(args.jsonl)
     elif args.ns4b:
-        records = run_sweep_bin(args.ns4b, ["--frames", str(args.frames)])
+        extra = ["--frames", str(args.frames)]
+        if args.chunk > 0:
+            records = run_chunked(args.ns4b, extra, args.chunk)
+        else:
+            records = run_sweep_bin(args.ns4b, extra)
     else:
         ap.error("give --ns4b or --jsonl")
     result = analyze(records)

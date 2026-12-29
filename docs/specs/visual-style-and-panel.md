@@ -469,7 +469,7 @@ The 4-column Preset Browser (`BANKS | CATEGORIES | PRESETS | INSPECTOR`) isolate
 
 | Rule | Detail |
 |---|---|
-| One module per control or container | `Knob`, `Fader`, `Drawbar`, `Chip`, `PrimaryButton`, `Select`, `PowerButton`, `LayerPower`, `LayerButton`, `LedDot`, icon buttons, `MorphPill`, `SoundField`, `ZoneButtons`, `PedalFlags`, `OctaveStepper`, `Scope`, badges, `SectionCard`, `Panel`, `SpacedRow` |
+| One module per control or container | `Knob`, `Fader`, `Drawbar`, `Chip`, `PrimaryButton`, `Select`, `PowerButton`, `LayerPower`, `LayerButton`, `LedDot`, icon buttons, `MorphPill`, `SoundField`, `ZoneButtons`, `PedalFlags`, `OctaveStepper`, `Scope`, badges, `RoleTag`, `RemoveButton`, `SectionCard`, `Panel`, `SpacedRow` |
 | Typed props, events out | `show(ui)` takes state by value and returns `Shown { response, event }` (or an `Option` for multi-button groups). No component writes panel state or talks to the engine |
 | Tokens | Sizes, radii, type sizes and component colours in `theme/tokens.rs` and the `theme` accessors |
 | Control ids | Each control component has an `id: Option<&'static str>` prop (nord-panel inventory id). `components::tag(ui, &response, id)` records it, `components::tag_of(ctx, response.id)` reads it, so a learn menu can attach in one place |

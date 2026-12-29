@@ -78,7 +78,10 @@ fn note(ui: &mut Ui, text: impl Into<String>) {
 
 fn meters(ui: &mut Ui, library: &BackupLibraryState) {
     let Some(archive) = &library.archive else {
-        note(ui, "Open a .ns4b backup to see the memory its sounds take.");
+        note(
+            ui,
+            "Open a sound library to see the memory its sounds take.",
+        );
         return;
     };
     let m = archive_memory(archive);

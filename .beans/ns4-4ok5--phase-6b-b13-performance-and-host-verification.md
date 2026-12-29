@@ -4,7 +4,7 @@ title: 'Phase 6b B13: performance and host verification'
 status: in-progress
 type: task
 created_at: 2026-11-12T21:36:11Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-xc5n
 blocked_by:
     - ns4-hud1
@@ -49,3 +49,7 @@ Every Nord Stage 4 front-panel control from the manual exists in the emulator wi
 2026-12-24: `ns4-vip1` in `blocked_by` is scrapped ([D1207](../docs/decisions/D1207-scrap-the-classic-25d-panel-tasks.md)). `frame_cost_tests.rs` now lives in `crates/nord-plugin/src/editor/` (the `nord-gui` panel file is gone). The `not installable` text on the VST3 box is out of date: the Steinberg `validator` was built with CMake and passed 47 of 47 (`docs/HOST_COMPATIBILITY.md` 7.10).
 
 2026-12-26 sweep: left: GPU frame time at 2x on the reference machine, a 60 Hz cap for input-driven frames ([HOST_COMPATIBILITY](../docs/HOST_COMPATIBILITY.md) 7.12), and the Reaper and Bitwig smoke test.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: hardware or recording. GPU frame time at 2x on the reference machine; Reaper and Bitwig smoke test.

@@ -201,7 +201,7 @@ impl BackupLibraryState {
             pending_jobs: 0,
             pending_pick: None,
             notices: Vec::new(),
-            status_message: "No .ns4b backup loaded".to_string(),
+            status_message: "No sound library loaded".to_string(),
             error_message: None,
             load_errors: Vec::new(),
             export_path: String::new(),

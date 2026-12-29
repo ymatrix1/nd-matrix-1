@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-27T01:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-lle5
@@ -57,3 +57,7 @@ Default backend switch (`ns4-lle7`).
 - Run on v1.66 with the factory backup: OLED name line after boot (location 9) and after `ProgramChange 16` equals an ARM-only boot of that program.
 - Still open (program side): following `library_program` changes while running, other banks without a reload, hardware bank letters (location not decoded, `ns4-pyqg`), piano and sample banks of the program, checking the recalled parameters and sound, host channels other than 1.
 - Still open (boxes 2 and 4): button mapping from the GUI, remaining key ids, editor drawing of OLED and LEDs, LED decode.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Panel button mapping, OLED and LED drawing in the editor.

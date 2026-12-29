@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-12T03:38:51Z
-updated_at: 2026-12-26T03:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-trkb
 ---
 
@@ -41,3 +41,7 @@ Correction 2026-12-23 ([reverb-lle-double](../docs/research/reverb-lle-double.md
 2026-12-26 sweep: left: wet level against a hardware clip, and provenance tags on the legacy FDN constants (`FDN_DELAYS` in `crates/nord-core/src/fx/mod.rs` and `AP_G` in `fx/reverb.rs` carry no tag).
 
 2026-12-26: the legacy FDN constants are tagged `ASSUMED`. Against the LLE the wet level is closed (within 0.5 dB, [reverb-wet-level-lle](../docs/research/reverb-wet-level-lle.md)). Left, owner only: the hardware clip calibration needs a recording of a single held note with a long reverb (there is no keyboard), or drop that criterion.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: hardware or recording. Reverb wet level against a hardware clip.

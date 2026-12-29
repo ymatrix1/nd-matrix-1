@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-27T13:30:00Z
-updated_at: 2026-12-27T13:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-mnga
 ---
 
@@ -45,3 +45,7 @@ Synth chapter, MIDI chapter, a new skin or layout.
 - `fx_focus::follow_layer` and `LayerKb::press_layer`; `fx_modes::layer_fx_off` on Shift + click of `Org`.
 - Drive LED and synced Mod 1 Rate readout in the Effects bay.
 - Tests in `bays/effects_tests/manual.rs`, `fx/tests_chain/manual.rs`, `organ/leslie_tests.rs`; 40 rows now tested.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Effects chapter rows not yet tested.

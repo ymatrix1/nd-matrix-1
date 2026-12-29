@@ -1,5 +1,7 @@
 //! In-window 10-Section Settings Sidebar (Audio Output #739, MIDI, Firmware/Library, 8 Menus).
 
+mod loaded_banks;
+
 use super::setup::paste_into_input;
 use super::{apply_firmware_path, apply_primary_bank_path, firmware_hint, paint_backdrop};
 use crate::audio::{
@@ -356,7 +358,7 @@ pub fn render_settings_drawer(
                                                             ("Z / X  ·  C / V  ·  Space", "Octave down/up · Velocity · Sustain pedal"),
                                                             ("Ctrl+K  ·  Ctrl+S  ·  Esc", "Preset Browser · Save Preset · Close overlay"),
                                                             ("Ctrl+ / Ctrl- / Ctrl+0", "Increase / decrease / reset UI scale (100%)"),
-                                                            ("Drag & Drop", "Load .ns4b bank, .ns4p program, .npno/.sfz piano, .nsmp4, or OS updater"),
+                                                            ("Drag & Drop", "Add a sound library, open a single sound file, or load an OS updater"),
                                                         ]
                                                         .into_iter()
                                                         .enumerate()
@@ -502,221 +504,119 @@ fn render_library_tab(
         bank_badge_lbl.as_str(),
         if bank_ok { accent_fx() } else { accent_organ() },
     );
-    settings_card(
-        ui,
-        "SOUND BANK (.NS4B) & SAMPLE PACKS",
-        Some(bank_badge),
-        |ui| {
-            setting_row(ui, "Primary Sound Bank", |ui| {
-                #[cfg(feature = "picker")]
-                if ui
-                    .add_enabled(
-                        !pick_busy,
-                        egui::Button::new(
-                            egui::RichText::new(if pick_busy {
-                                "Opening..."
-                            } else {
-                                "Select .ns4b..."
-                            })
-                            .size(10.5)
-                            .color(theme::text_primary()),
-                        )
-                        .min_size(Vec2::new(92.0, tokens::BUTTON_HEIGHT))
-                        .fill(theme::bg_surface_2())
-                        .stroke(Stroke::new(1.0_f32, theme::border_strong()))
-                        .corner_radius(crate::modern_ui::theme::corner(5)),
+    settings_card(ui, "SOUND LIBRARY & SAMPLE PACKS", Some(bank_badge), |ui| {
+        setting_row(ui, "Primary Sound Library", |ui| {
+            #[cfg(feature = "picker")]
+            if ui
+                .add_enabled(
+                    !pick_busy,
+                    egui::Button::new(
+                        egui::RichText::new(if pick_busy {
+                            "Opening..."
+                        } else {
+                            "Select Sounds..."
+                        })
+                        .size(10.5)
+                        .color(theme::text_primary()),
                     )
-                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .clicked()
-                {
-                    modern.start_file_pick(PickTarget::PrimaryBank);
-                }
-            });
-            let (bank_path_submitted, bank_paste_err) = path_input_row(
-                ui,
-                &mut modern.bank_path_input,
-                "Paste path or drop .ns4b Sound Bank...",
-                "Load Bank",
+                    .min_size(Vec2::new(92.0, tokens::BUTTON_HEIGHT))
+                    .fill(theme::bg_surface_2())
+                    .stroke(Stroke::new(1.0_f32, theme::border_strong()))
+                    .corner_radius(crate::modern_ui::theme::corner(5)),
+                )
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(crate::file_picker::select_sounds_help())
+                .clicked()
+            {
+                modern.start_file_pick(PickTarget::PrimaryBank);
+            }
+        });
+        let (bank_path_submitted, bank_paste_err) = path_input_row(
+            ui,
+            &mut modern.bank_path_input,
+            "Paste a library path, or drop a sound file...",
+            "Load Library",
+        );
+        if let Some(msg) = bank_paste_err {
+            modern.show_toast(msg, now);
+        }
+        if bank_path_submitted {
+            let cleaned = crate::clipboard::clean_pasted_path(&modern.bank_path_input);
+            apply_primary_bank_path(Path::new(&cleaned), modern, library, now);
+        }
+        row_divider(ui);
+        setting_row(ui, "Add Another Library or Sound", |ui| {
+            #[cfg(feature = "picker")]
+            if ui
+                .add_enabled(
+                    !pick_busy,
+                    egui::Button::new(
+                        egui::RichText::new(if pick_busy {
+                            "Opening..."
+                        } else {
+                            "+ Add Sounds..."
+                        })
+                        .size(10.5)
+                        .color(accent_piano()),
+                    )
+                    .min_size(Vec2::new(142.0, tokens::BUTTON_HEIGHT))
+                    .fill(dim_accent(accent_piano(), 26))
+                    .stroke(Stroke::new(1.0_f32, dim_accent(accent_piano(), 150)))
+                    .corner_radius(crate::modern_ui::theme::corner(5)),
+                )
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(crate::file_picker::add_sounds_help())
+                .clicked()
+            {
+                modern.start_file_pick(PickTarget::MergeBank);
+            }
+            #[cfg(not(feature = "picker"))]
+            ui.label(
+                egui::RichText::new("Drop library files onto the window to add them")
+                    .size(10.0)
+                    .color(text_muted()),
             );
-            if let Some(msg) = bank_paste_err {
-                modern.show_toast(msg, now);
-            }
-            if bank_path_submitted {
-                let cleaned = crate::clipboard::clean_pasted_path(&modern.bank_path_input);
-                apply_primary_bank_path(Path::new(&cleaned), modern, library, now);
-            }
-            row_divider(ui);
-            setting_row(ui, "Merge Additional Bank / Sample Pack", |ui| {
-                #[cfg(feature = "picker")]
-                if ui
-                    .add_enabled(
-                        !pick_busy,
-                        egui::Button::new(
-                            egui::RichText::new(if pick_busy {
-                                "Opening..."
-                            } else {
-                                "+ Add / Merge .ns4b..."
-                            })
-                            .size(10.5)
-                            .color(accent_piano()),
-                        )
-                        .min_size(Vec2::new(142.0, tokens::BUTTON_HEIGHT))
-                        .fill(dim_accent(accent_piano(), 26))
-                        .stroke(Stroke::new(1.0_f32, dim_accent(accent_piano(), 150)))
-                        .corner_radius(crate::modern_ui::theme::corner(5)),
-                    )
-                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .on_hover_text(
-                        "Merge another .ns4b bank or sample pack (deduplicates & renames conflicts)",
-                    )
-                    .clicked()
-                {
-                    modern.start_file_pick(PickTarget::MergeBank);
-                }
-                #[cfg(not(feature = "picker"))]
-                ui.label(
-                    egui::RichText::new("Drop .ns4b files onto window to merge")
-                        .size(10.0)
-                        .color(text_muted()),
-                );
-            });
-            if !open_banks.is_empty() {
-                row_divider(ui);
-                let mut remove_idx: Option<usize> = None;
-                for (idx, path) in open_banks.iter().enumerate() {
-                    let fname = path
-                        .file_name()
-                        .and_then(|s| s.to_str())
-                        .unwrap_or("bank.ns4b");
-                    let (role, accent) = if idx == 0 {
-                        ("Primary", accent_fx())
-                    } else {
-                        ("Merged", accent_piano())
-                    };
-                    ui.allocate_ui_with_layout(
-                        Vec2::new(ui.available_width(), 24.0),
-                        egui::Layout::left_to_right(egui::Align::Center),
-                        |ui| {
-                            ui.spacing_mut().item_spacing.x = 8.0;
-                            let (badge_rect, _) =
-                                ui.allocate_exact_size(Vec2::new(50.0, 18.0), Sense::hover());
-                            let bp = ui.painter();
-                            bp.rect(
-                                badge_rect,
-                                crate::modern_ui::theme::corner(5),
-                                dim_accent(accent, 28),
-                                Stroke::new(1.0_f32, dim_accent(accent, 145)),
-                                egui::StrokeKind::Inside,
-                            );
-                            bp.text(
-                                badge_rect.center(),
-                                Align2::CENTER_CENTER,
-                                role,
-                                FontId::proportional(9.5),
-                                accent,
-                            );
-                            ui.label(
-                                egui::RichText::new(fname)
-                                    .size(10.5)
-                                    .color(theme::text_primary()),
-                            );
-                            ui.with_layout(
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    let (rm_rect, rm_resp) = ui
-                                        .allocate_exact_size(Vec2::new(22.0, 22.0), Sense::click());
-                                    let rm_resp = rm_resp
-                                        .on_hover_cursor(egui::CursorIcon::PointingHand)
-                                        .on_hover_text(format!("Remove {fname}"));
-                                    let rp = ui.painter();
-                                    let warn = crate::modern_ui::theme::accent_warn();
-                                    let fill = if rm_resp.hovered() {
-                                        dim_accent(warn, 38)
-                                    } else {
-                                        theme::bg_surface_2()
-                                    };
-                                    let border = if rm_resp.hovered() {
-                                        warn
-                                    } else {
-                                        theme::border_subtle()
-                                    };
-                                    let ink = if rm_resp.hovered() {
-                                        warn
-                                    } else {
-                                        text_muted()
-                                    };
-                                    rp.rect(
-                                        rm_rect,
-                                        crate::modern_ui::theme::corner(5),
-                                        fill,
-                                        Stroke::new(1.0_f32, border),
-                                        egui::StrokeKind::Inside,
-                                    );
-                                    let c = rm_rect.center();
-                                    let d = 3.8;
-                                    let st = Stroke::new(1.5_f32, ink);
-                                    rp.line_segment(
-                                        [Pos2::new(c.x - d, c.y - d), Pos2::new(c.x + d, c.y + d)],
-                                        st,
-                                    );
-                                    rp.line_segment(
-                                        [Pos2::new(c.x + d, c.y - d), Pos2::new(c.x - d, c.y + d)],
-                                        st,
-                                    );
-                                    if rm_resp.clicked() {
-                                        remove_idx = Some(idx);
-                                    }
-                                },
-                            );
-                        },
-                    );
-                }
-                if let Some(idx) = remove_idx {
-                    if let Err(e) = library.remove_bank_at(idx) {
-                        modern.show_toast(format!("Error: {e}"), now);
-                    } else {
-                        let all: Vec<String> = library
-                            .bank_paths()
-                            .into_iter()
-                            .map(|b| b.display().to_string())
-                            .collect();
-                        modern.bank_path_input = all.first().cloned().unwrap_or_default();
-                        modern.extra_bank_paths = all.into_iter().skip(1).collect();
-                        let first = modern.bank_path_input.trim();
-                        if first.is_empty() {
-                            if let Some(cfg) = nord_core::user_config::default_config_path() {
-                                let _ = nord_core::library_setting::clear(&cfg);
-                            }
-                        } else {
-                            crate::modern_ui::persist::persist_library_path(Path::new(first));
+        });
+        if !open_banks.is_empty() {
+            let summary = library.manifest_summary.as_deref();
+            if let Some(idx) = loaded_banks::show(ui, &open_banks, summary) {
+                if let Err(e) = library.remove_bank_at(idx) {
+                    modern.show_toast(format!("Error: {e}"), now);
+                } else {
+                    let all: Vec<String> = library
+                        .bank_paths()
+                        .into_iter()
+                        .map(|b| b.display().to_string())
+                        .collect();
+                    modern.bank_path_input = all.first().cloned().unwrap_or_default();
+                    modern.extra_bank_paths = all.into_iter().skip(1).collect();
+                    let first = modern.bank_path_input.trim();
+                    if first.is_empty() {
+                        if let Some(cfg) = nord_core::user_config::default_config_path() {
+                            let _ = nord_core::library_setting::clear(&cfg);
                         }
-                        modern.show_toast("Removed bank from catalog", now);
+                    } else {
+                        crate::modern_ui::persist::persist_library_path(Path::new(first));
                     }
+                    modern.show_toast("Removed bank from catalog", now);
                 }
             }
-            if let Some(summary) = library.manifest_summary.as_deref() {
-                ui.label(
-                    egui::RichText::new(summary)
-                        .size(10.0)
-                        .color(theme::text_secondary()),
+        }
+        row_divider(ui);
+        setting_row(ui, "Auto-load saved banks on startup", |ui| {
+            if status_toggle_pill(ui, modern.auto_load_banks) {
+                modern.auto_load_banks = !modern.auto_load_banks;
+                modern.show_toast(
+                    if modern.auto_load_banks {
+                        "Auto-load saved banks: ON"
+                    } else {
+                        "Auto-load saved banks: OFF"
+                    },
+                    now,
                 );
             }
-            row_divider(ui);
-            setting_row(ui, "Auto-load saved banks on startup", |ui| {
-                if status_toggle_pill(ui, modern.auto_load_banks) {
-                    modern.auto_load_banks = !modern.auto_load_banks;
-                    modern.show_toast(
-                        if modern.auto_load_banks {
-                            "Auto-load saved banks: ON"
-                        } else {
-                            "Auto-load saved banks: OFF"
-                        },
-                        now,
-                    );
-                }
-            });
-        },
-    );
+        });
+    });
 
     settings_card(ui, "SOUND MEMORY", None, |ui| {
         super::sound_library::render(ui, modern, library);

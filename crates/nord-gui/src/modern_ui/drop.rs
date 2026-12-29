@@ -129,7 +129,7 @@ fn paint_drop_hint(ctx: &egui::Context) {
             p.text(
                 screen.center(),
                 Align2::CENTER_CENTER,
-                "Drop Firmware updater or Sound Bank (.ns4b / .ns4pbundle) to load",
+                "Drop a Firmware updater, a sound library or a sound file",
                 FontId::proportional(15.0),
                 Color32::WHITE,
             );

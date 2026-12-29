@@ -6,7 +6,7 @@ type: task
 priority: high
 parent: ns4-mnga
 created_at: 2026-12-27T12:00:00Z
-updated_at: 2026-12-27T12:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -62,3 +62,7 @@ Next steps:
 3. The missing-piano flash is not cleared by a preset Undo or by an Init that loads no program.
 
 Commands: `python3 tools/check_manual_features.py`, `cargo test -p nord-gui --lib`, and the list in `AGENTS.md` ("Checks before pushing").
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. M23 to M26 rows partial or untested.

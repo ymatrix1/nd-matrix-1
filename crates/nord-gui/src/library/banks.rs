@@ -201,7 +201,7 @@ impl BackupLibraryState {
         self.program_slots.clear();
         self.preset_slots.clear();
         self.layout_rev = self.layout_rev.wrapping_add(1);
-        self.status_message = "No .ns4b backup loaded".to_string();
+        self.status_message = "No sound library loaded".to_string();
         self.error_message = None;
         self.reap_retired_sounds();
     }

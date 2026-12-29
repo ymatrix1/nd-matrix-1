@@ -207,8 +207,8 @@ fn answers(screen: Screen, tab: Option<SettingsTab>, c: &Control, drag: f32) -> 
 /// Buttons that open a native file dialog: never pressed, so a test run opens no window.
 const NATIVE_DIALOG: &[&str] = &[
     "Select File...",
-    "Select .ns4b...",
-    "+ Add / Merge .ns4b...",
+    "Select Sounds...",
+    "+ Add Sounds...",
     "Select Folder...",
     "Import",
 ];
