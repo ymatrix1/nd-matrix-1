@@ -47,7 +47,7 @@ pub(super) struct B3Weights {
     seen_octave: i8,
     seen_law: DrawbarLaw,
     dirty: bool,
-    /// A key event is pending, and whether it lands as a step (`OrganLayer`, D1945).
+    /// A key event is pending, and whether it lands as a step (`OrganLayer`, D1979).
     key_event: bool,
     key_step: bool,
     /// Firmware wheel law (`b3_wheel_law.rs`, needs an OS update file) and the Sound-menu options it follows.
@@ -161,7 +161,7 @@ impl B3Weights {
         self.key_event = true;
     }
 
-    /// Whether a key event writes the weights at once, as the firmware does, instead of ramping.
+    /// Whether a key event writes all weights in one sample instead of ramping (D1979).
     pub(super) fn set_key_step(&mut self, on: bool) {
         self.key_step = on;
     }
