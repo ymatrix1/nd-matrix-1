@@ -80,6 +80,20 @@ Five of the programs were split by layer: each layer's pan was set to +32 and to
 
 `Vibra Spin Whl` has one sample layer and was not split. The pan moves these mixes to the sides, so the differences show as balance or width. They predate the pan and are bean `ns4-slvl`; that the pan itself is not at fault is measured for the five above and inferred for `Vibra Spin Whl`.
 
+### 4.2 The programs the pan moves away from the LLE (2026-12-30)
+
+6 programs move away with effects off and 10 with effects on. Each layer rendered alone on both sides (`Cute Orchestra`, `Brass and Wind`, `Vibra Band`, effects off) has the same left / right balance and width within 0.5 dB, except layer C of `Vibra Band` (width -5.1 natively, -7.6 on the LLE); what differs is the level of each layer, by up to 11 dB. The LLE sets that level from the gains of the sample map, the engine from the stroke gain (`sample-map-gain.md`, opt-in there, not on this branch). The same programs with the map gains, `EMPIRICAL` ([data/synth-layer-pan-levels.csv](data/synth-layer-pan-levels.csv)):
+
+| Programs | Width gap, effects off, without / with the pan under map gains | Reading |
+|---|---|---|
+| `Cute Orchestra` | -3.5 / 0.6 (stroke gains: -0.4 / 2.4) | explained by the sample levels |
+| `Hybrid Str Whl` | -5.1 / -3.9 (stroke: -9.3 / -9.4) | explained by the sample levels |
+| `Vibra Band` | 2.2 / 5.1 (stroke: 1.2 / 3.2) | not explained |
+| `Intense Score` | 0.2 / 1.3 | not explained |
+| `Brass and Wind` | 1.4 / 1.9 | not explained |
+
+With effects on, `Sunrise Mello` (0.1 / -0.8), `Vibra Band`, `Intense Score` and `Brass and Wind` stay apart. The other wet programs (`Mirror Image Pad`, `FM Cloud Whl`, `Calling Whl`, `Gradient Whl`, `Vibra Spin Whl`, `Hybrid Str Whl`) move by 0.7 dB or less, or closer under map gains; `Mirror Image Pad` and `FM Cloud Whl` have no sample layer.
+
 ## 5. Where the gains act (2026-12-30)
 
 Every layer effect runs on the FX chips. `tools/synth_layer_pan_place.py` holds 44 notes, so all three synth voice cores play, and samples the voice words each core puts into its FX core 1 receive block ([lle-fx-routing](lle-fx-routing.md) s1), every layer pan centred and then hard right. `PWM Pan Pad`, one run each, `VERIFIED`:

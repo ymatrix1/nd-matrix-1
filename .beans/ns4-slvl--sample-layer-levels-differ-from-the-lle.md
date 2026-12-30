@@ -23,3 +23,7 @@ The pan law.
 
 ## Summary of Changes
 None yet.
+
+## 2026-12-30
+Cause partly found: the LLE takes a sample's level from the map gains of the `.nsmp4`, the engine from the stroke gain. With the map gains `Cute Orchestra` and `Hybrid Str Whl` move towards the LLE; `Vibra Band`, `Intense Score`, `Brass and Wind` and `Sunrise Mello` do not. The map law alone leaves sample programs about 6 dB above the LLE, so it is opt-in.
+
