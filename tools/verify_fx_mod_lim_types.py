@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Verify provable FX metadata and wah type-9 law in `fx/types.rs` and `fx/modulation.rs`.
+"""Verify the firmware UI strings quoted in `fx/types.rs` and the wah type-9 law.
 
 Checks (zero raw firmware bytes or disassembly stored, D20/D128):
   1. `AmpCabinet` UI strings and offsets in OS v1.66 `bank0_CODE.bin` (when present).
   2. `DelayFeedbackFx` UI strings and offsets in OS v1.66 `bank0_CODE.bin` (when present).
   3. `kFx1Type = 9` (`Edt_Effects_kFx1RateClkDiv`, `ctx = -16`) law `v / 128.0` against every
-     sampled knot in `docs/research/data/fx-param-fits.csv`.
+     sampled knot in `docs/research/data/fx-param-fits.csv`, and `RATE_9` offset -16 in
+     `fx/fw_mod1_data.rs` holds those words.
+
+The string checks prove what the firmware image holds, not the Rust enums in `fx/types.rs`.
 
 Usage:
     uv run python tools/verify_fx_mod_lim_types.py [--code PATH] [--fits PATH]
@@ -15,12 +18,14 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 import struct
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CODE = ROOT / "target" / "fw_unpacked" / "bank0_CODE.bin"
+DEFAULT_RUST = ROOT / "crates" / "nord-core" / "src" / "fx" / "fw_mod1_data.rs"
 DEFAULT_FITS = ROOT / "docs" / "research" / "data" / "fx-param-fits.csv"
 
 AMP_SIM_STRINGS: tuple[tuple[int, str], ...] = (
@@ -42,6 +47,7 @@ DELAY_FB_FX_STRINGS: tuple[tuple[int, str], ...] = (
     (0x2CC7B4, "Flam 40 ms"),
     (0x2CC7C0, "Space 50 Wet"),
     (0x2CC7D0, "Space 100 Wet"),
+    (0x2CC7E0, "Delay Feedback Effect"),
 )
 
 
@@ -78,8 +84,21 @@ def parse_sample_knots(samples: str) -> list[tuple[int, int]]:
     return knots
 
 
-def verify_wah9_c16_law(fits_path: Path) -> tuple[int, float, list[str]]:
-    """Check `Fx1` type 9 `Edt_Effects_kFx1RateClkDiv` at `ctx = -16` equals `v / 128.0`.
+def rust_rate9_words(rust_path: Path) -> list[int]:
+    """The `words` of the `off: -16` law of `RATE_9` in `fw_mod1_data.rs`."""
+    src = rust_path.read_text(encoding="utf-8")
+    table = re.search(r"const RATE_9: &\[Law\] = &\[(.*?)\n\];", src, re.DOTALL)
+    law = table and re.search(r"off: -16, float: true, words: \[([^\]]*)\]", table.group(1))
+    if not law:
+        raise ValueError(f"RATE_9 offset -16 not found in {rust_path}")
+    return [int(w.replace("_", ""), 16) for w in law.group(1).split(",") if w.strip()]
+
+
+def verify_wah9_c16_law(
+    fits_path: Path, rust_path: Path = DEFAULT_RUST
+) -> tuple[int, float, list[str]]:
+    """Check `Fx1` type 9 `Edt_Effects_kFx1RateClkDiv` at `ctx = -16` equals `v / 128.0`,
+    and that the words the Rust table ships (`RATE_9`, offset -16) are the sampled words.
 
     Returns `(knot_count, max_abs_err, errors)`.
     """
@@ -101,6 +120,10 @@ def verify_wah9_c16_law(fits_path: Path) -> tuple[int, float, list[str]]:
     knots = parse_sample_knots(matched_row["samples"])
     if not knots:
         return 0, float("inf"), ["no sample knots found"]
+
+    shipped = rust_rate9_words(rust_path)
+    if shipped != [word for _, word in knots]:
+        errors.append("RATE_9 offset -16 words differ from the sampled knots")
 
     max_err = 0.0
     for v, word in knots:

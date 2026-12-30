@@ -5,10 +5,8 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-import pytest
+import testskip
 import verify_fx_mod_lim_types as v
-
-LOCAL_CODE = Path(r"C:\dev\nord-stage-4-emulator\target\fw_unpacked\bank0_CODE.bin")
 
 
 def test_wah9_c16_law_matches_versioned_fits_csv() -> None:
@@ -39,11 +37,23 @@ def test_verify_wah9_c16_law_detects_bad_knot(tmp_path: Path) -> None:
     count, max_err, errors = v.verify_wah9_c16_law(fits)
     assert count == 1
     assert max_err > 0.4
-    assert len(errors) == 1
+    assert len(errors) == 2  # the knot, and RATE_9 no longer matches
 
 
-@pytest.mark.skipif(not LOCAL_CODE.is_file(), reason="local OS v1.66 bank0_CODE.bin absent")
+def test_a_changed_rust_knot_is_caught(tmp_path: Path) -> None:
+    src = v.DEFAULT_RUST.read_text(encoding="utf-8")
+    start = src.index("const RATE_9:")
+    changed = src[:start] + src[start:].replace("0x3e780000", "0x3f780000", 1)
+    assert changed != src
+    rust = tmp_path / "fw_mod1_data.rs"
+    rust.write_text(changed, encoding="utf-8")
+    _, _, errors = v.verify_wah9_c16_law(v.DEFAULT_FITS, rust)
+    assert errors
+
+
 def test_ui_strings_match_local_v166_bank0_code() -> None:
-    data = LOCAL_CODE.read_bytes()
+    if not v.DEFAULT_CODE.is_file():
+        testskip.skip("needs OS v1.66 bank0_CODE.bin")
+    data = v.DEFAULT_CODE.read_bytes()
     assert v.verify_ui_strings(data, v.AMP_SIM_STRINGS) == []
     assert v.verify_ui_strings(data, v.DELAY_FB_FX_STRINGS) == []
