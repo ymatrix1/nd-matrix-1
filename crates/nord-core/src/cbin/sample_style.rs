@@ -12,7 +12,7 @@
 //! |---|---|---|
 //! | `+3` | amp velocity setting `0..=3` | stored as is |
 //! | `+7` | vibrato rate | `0` = none (the 5.5 Hz default, raw 74), else raw = byte - 1 |
-//! | `+79` | Amp release knob `0..=127` | first of three values; 108-byte records with `+95 == 1` use `+98` |
+//! | `+79` | Amp release knob `0..=127` | first of three values; 108-byte records with `+94 != 0` and `+95 == 1` use `+98` |
 //!
 //! Amp attack is the knob 0 (0.5 ms) and decay the knob 127 (Hold) for every sample: the chunk has
 //! no byte for them (186 of 213 factory sample layers store attack knob 0, 203 store decay Hold).
@@ -56,21 +56,23 @@ const VIBRATO_RATE: usize = 7;
 const RELEASE: usize = 79;
 /// Extension enable byte of the 108-byte (library 4.2) record, byte `+94`.
 ///
-/// VERIFIED: OS v1.66 requires both `+94 != 0` and `+95 == 1` to overwrite `+79..+81` with the
-/// extended release curve `[+98, +101, +104]` (PR #2064 `arm_sty_remaining`,
-/// `docs/research/sty-remaining-check.md`, `Spitfire String Quintet` gating check; 0 of 23 factory
-/// 108-byte `.nsmp4` files have `(94=0, 95=1)`). Checked by
-/// `tests::the_extended_record_reads_its_own_release_byte`.
+/// VERIFIED: OS v1.66 `bank0_CODE.bin` loader (`0xC01D2988`) requires both `+94 != 0` and
+/// `+95 == 1` to overwrite `+79..+81` with `[+98, +101, +104]`
+/// (`docs/research/sample-string-release.md` s1; 0 of 23 factory 108-byte `.nsmp4` files have
+/// `(94=0, 95=1)`). Checked by `tests::the_extended_record_reads_its_own_release_byte`.
 const EXT_ENABLE: usize = 94;
 /// Extension flag of the 108-byte (library 4.2) record, byte `+95`.
 ///
-/// VERIFIED: combined with [`EXT_ENABLE`] (`+94 != 0 && +95 == 1`) in OS v1.66; `(1,0)`,
-/// `(1,2)`, `(1,255)`, and `(0,1)` all keep `+79`. Checked by
-/// `tests::the_extended_record_reads_its_own_release_byte`.
+/// VERIFIED: combined with [`EXT_ENABLE`] (`+94 != 0 && +95 == 1`) in OS v1.66 (`0xC01D2988`,
+/// `docs/research/sample-string-release.md` s1); `(1,0)`, `(1,2)`, `(1,255)`, and `(0,1)` all
+/// keep `+79`. Checked by `tests::the_extended_record_reads_its_own_release_byte`.
 const EXT_FLAG: usize = 95;
 /// Release byte of the 108-byte record, byte `+98`.
 ///
-/// ASSUMED: same evidence and status as [`EXT_FLAG`].
+/// VERIFIED: low-key value of `[+98, +101, +104]` copied over `+79..+81` when
+/// [`EXT_ENABLE`] `!= 0` and [`EXT_FLAG`] `== 1` in OS v1.66 (`0xC01D2988`,
+/// `docs/research/sample-string-release.md` s1). Checked by
+/// `tests::the_extended_record_reads_its_own_release_byte`.
 const EXT_RELEASE: usize = 98;
 /// Stored vibrato raw of the menu default 5.5 Hz (`2 + 6 * 74 / 127`).
 ///
@@ -249,6 +251,7 @@ mod tests {
             (1, 2, 49),
             (1, 255, 49),
             (1, 1, 53),
+            (2, 1, 53), // any non-zero +94 enables the extension when +95 == 1
         ] {
             c[EXT_ENABLE] = en;
             c[EXT_FLAG] = flag;
