@@ -41,7 +41,18 @@ Default renders of the 384 programs before and after (`lle_census_native`, note 
 | Before | 17.0 | 10.3 | -1.4 | -4.0 | -6.7 | 3.4 | -2.9 |
 | After | 16.5 | 7.8 | -2.2 | 0.5 | -13.8 | 4.1 | -1.1 |
 
-Level, colour and width move towards the LLE; the low band moves away (the arpeggio plays fewer low notes than before; not traced against the LLE's) and the tail by 0.8 dB. Levels include the census offset of about 10.7 dB.
+Level, colour and width move towards the LLE; the tail moves away by 0.8 dB. Levels include the census offset of about 10.7 dB.
+
+**The "low band" figure is not a loss.** It is the signed mean of the third-octave gaps under 225 Hz, so large errors of opposite sign cancel. Dry, data in [synth-lfo-pitch-arp-low-bands.csv](data/synth-lfo-pitch-arp-low-bands.csv):
+
+| | LLE | Native before | Native now |
+|---|---:|---:|---:|
+| Fundamental of the first arpeggio notes (25 ms windows) | 260, 393 Hz | 175, 393 Hz | 263, 393 Hz |
+| Gap at 157 / 198 Hz | | +22.9 / +17.3 dB | -16.0 / -17.1 dB |
+| Gap from 31 to 99 Hz | | -13.6 to -16.2 dB | -12.0 to -13.9 dB |
+| Mean absolute gap under 225 Hz | | 15.5 dB | 13.8 dB |
+
+Before, the square LFO swung a note down to 175 Hz, which the chip never plays; that spurious energy offset the other bands in the signed mean. What is left under 225 Hz is 12 to 17 dB of difference in bands that hold almost no energy on either side (the LLE is -26 dB or lower there, under its total).
 
 ## Not covered
 
