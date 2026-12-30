@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_BANK0 = Path(r"C:\dev\nord-stage-4-emulator\target\fw_unpacked\bank0_CODE.bin")
+DEFAULT_BANK0 = ROOT / "target/fw_unpacked/bank0_CODE.bin"
 
 # Real-time MIDI jump table (0xF8..=0xFF) in OS v1.66 `bank0_CODE.bin` (load base 0xC0000000).
 MIDI_RT_TABLE_OFF = 0x8D584
@@ -108,20 +108,26 @@ def check_clocks_per_beat(midi_clock_rs: str, fw_rs: str) -> dict[str, object]:
     }
 
 
-def check_timing_clock_table(bank0: bytes, table_off: int = MIDI_RT_TABLE_OFF) -> dict[str, object]:
-    """Verify OS v1.66 real-time jump table dispatches 0xF8 to a distinct handler."""
+def check_timing_clock_table(
+    bank0: bytes, midi_clock_rs: str, table_off: int = MIDI_RT_TABLE_OFF
+) -> dict[str, object]:
+    """Verify the v1.66 jump table gives the Rust `TIMING_CLOCK` byte a distinct handler."""
     if len(bank0) < table_off + MIDI_RT_COUNT * 4:
         return {"name": "TIMING_CLOCK", "ok": False, "reason": "image too short"}
     entries = struct.unpack_from(f"<{MIDI_RT_COUNT}I", bank0, table_off)
     in_code = all(MIDI_RT_LOAD_ADDR <= addr < MIDI_RT_CODE_END for addr in entries)
-    # 0xF8 (slot 0) must differ from the undefined/no-op slots 0xF9 (slot 1) and 0xFD (slot 5).
-    f8_addr = entries[0]
+    byte = int(_read_const_num(midi_clock_rs, "TIMING_CLOCK"))
+    slot = byte - MIDI_RT_BASE
+    if not 0 <= slot < MIDI_RT_COUNT:
+        return {"name": "TIMING_CLOCK", "ok": False, "reason": f"0x{byte:02X} is not real-time"}
+    # The handler must differ from the undefined/no-op slots 0xF9 (slot 1) and 0xFD (slot 5).
+    f8_addr = entries[slot]
     noop_1, noop_5 = entries[1], entries[5]
     distinct = f8_addr != noop_1 and f8_addr != noop_5
     return {
         "name": "TIMING_CLOCK",
         "ok": in_code and distinct,
-        "byte": MIDI_RT_BASE,
+        "byte": byte,
         "f8_addr": f8_addr,
         "noop_same": noop_1 == noop_5,
     }
@@ -222,13 +228,15 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     if args.bank0.is_file():
-        tc = check_timing_clock_table(args.bank0.read_bytes())
+        tc = check_timing_clock_table(args.bank0.read_bytes(), midi_clock_rs)
         all_ok &= bool(tc["ok"])
-        print(
-            f"[{'PASS' if tc['ok'] else 'FAIL'}] {tc['name']}: "
-            f"0x{tc['byte']:02X} slot -> {tc['f8_addr']:#x} "
-            f"(distinct from no-op, undefined slots match={tc['noop_same']})"
+        detail = (
+            tc["reason"]
+            if "reason" in tc
+            else f"0x{tc['byte']:02X} slot -> {tc['f8_addr']:#x} "
+            f"(undefined slots match={tc['noop_same']})"
         )
+        print(f"[{'PASS' if tc['ok'] else 'FAIL'}] {tc['name']}: {detail}")
     else:
         print(f"[SKIP] TIMING_CLOCK: {args.bank0} not present")
 

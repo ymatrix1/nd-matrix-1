@@ -35,7 +35,7 @@ pub const FILTER_ENV_OCTAVES_MEASURED: f32 = 6.2;
 
 /// Time constant of the filter and oscillator envelope decay as a fraction of the displayed Decay.
 ///
-/// VERIFIED (`tools/check_measured_clock.py`, `fw_knob_laws::DECAY_DISPLAY_TAU`,
+/// VERIFIED (`tools/check_measured_clock.py`, against `1 / ln(100)` and two LLE pass coefficients,
 /// `docs/research/synth-osc-env-pitch.md` s7): `1 / ln(100) = 0.21714724` (this constant differs
 /// by -4.7e-5, -0.022%): the displayed time is the time to fall 40 dB at the first knob of each
 /// rate-table plateau. LLE pass coefficients at 21,701 passes/s give 0.21834 (1050 ms) and

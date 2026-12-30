@@ -13,7 +13,9 @@ pub use fw::{CLOCK_BPM_MAX, CLOCK_BPM_MIN};
 
 /// Clocks per quarter note. VERIFIED (`tools/check_measured_clock.py`, `tools/arm_master_clock.py`):
 /// firmware `0xC023D914` computes BPM from `TICK_HZ = 24_000` ticks/s with `BPM_TICKS = 60_000`,
-/// giving `24_000 * 60 / 60_000 = 24` clocks per quarter note (MIDI 1.0 Timing Clock).
+/// giving `24_000 * 60 / 60_000 = 24` clocks per quarter note (MIDI 1.0 Timing Clock). The firmware
+/// evidence for the `60_000` numerator is `tools/arm_master_clock.py`; `check_measured_clock.py`
+/// only checks that the Rust constants agree with each other.
 pub const CLOCKS_PER_BEAT: usize = 24;
 /// Status byte of the Timing Clock message. VERIFIED (`tools/check_measured_clock.py`): the OS
 /// v1.66 MIDI parser real-time jump table (`0xC008D584`, indexed by `status - 0xF8`) dispatches

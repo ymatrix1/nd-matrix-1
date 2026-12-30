@@ -42,14 +42,21 @@ def test_timing_clock_table_synthetic_pass_and_fail() -> None:
         0xC008D8F8,  # 0xFF System Reset
     ]
     blob_ok = struct.pack("<8I", *entries_ok)
-    res_ok = cmc.check_timing_clock_table(blob_ok, table_off=0)
+    rs = (ROOT / "crates/nord-core/src/midi_clock.rs").read_text(encoding="utf-8")
+    res_ok = cmc.check_timing_clock_table(blob_ok, rs, table_off=0)
     assert res_ok["ok"] is True
     assert res_ok["noop_same"] is True
 
     entries_bad = list(entries_ok)
     entries_bad[0] = entries_bad[1]
     blob_bad = struct.pack("<8I", *entries_bad)
-    assert cmc.check_timing_clock_table(blob_bad, table_off=0)["ok"] is False
+    assert cmc.check_timing_clock_table(blob_bad, rs, table_off=0)["ok"] is False
+
+    # The byte comes from the Rust constant: the no-op slot 0xF9 must fail.
+    decl = "const TIMING_CLOCK: u8 = 0xF8;"
+    assert decl in rs
+    mutated = rs.replace(decl, "const TIMING_CLOCK: u8 = 0xF9;")
+    assert cmc.check_timing_clock_table(blob_ok, mutated, table_off=0)["ok"] is False
 
 
 def test_divergences_are_reported_accurately() -> None:
