@@ -68,6 +68,17 @@ pub(crate) const STRIP_WORDS: u32 = 0x104;
 pub(crate) const CORE1_GLOBAL: u32 = 0x0A00_0000;
 /// The other core's `DM` window (`nord_sharc::core::window`).
 pub(crate) const WINDOW: std::ops::Range<u32> = 0x0A20_0000..0x0A30_0000;
+/// Opt-in environment switch that forwards `PNO SPORT1A` (`PNO core 2 DM(0xB00C8)` / `0xC00C8`,
+/// 20 words per half) to `ORG SPORT3B` (`ORG core 1` and `2 DM(0xB00C8)` / `0xC00C8`). Default off.
+///
+/// EMPIRICAL (`docs/research/dsp-port-topology.md` s3, s4, v1.66 listing reading): `PNO core 1`
+/// writes `0x0A2B00C8` / `+0x12` via `DM(0xB0159)`/`DM(0xB015A)` (`0x2421ec..0x242206`), and
+/// `PNO2`, `ORG1` and `ORG2` run the identical `DM(0xB2EF8)` reader. ASSUMED: the physical board
+/// net between `PNO SPORT1A` and `ORG SPORT3B` (no schematic, OQ105). The forwarding helper is
+/// unit-tested by `forward_pno_ctrl_copies_both_halves_to_both_org_cores`.
+pub const PNO_TO_ORG_ENV: &str = "NS4_LLE_PNO_TO_ORG";
+const PNO_CTRL_HALVES: [u32; 2] = [0xB_00C8, 0xC_00C8];
+const PNO_CTRL_WORDS: u32 = 20;
 
 /// The descriptor plan of an image directory.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -135,6 +146,10 @@ struct Hook {
     smp: Option<SmpFeed>,
     /// `(PNO core 1, PNO core 2)` of the window writes.
     alias: Option<(usize, usize)>,
+    /// `ORG` core 1 and 2 nodes for opt-in `PNO SPORT1A -> ORG SPORT3B`.
+    org: [Option<usize>; 2],
+    /// Forward `PNO2 DM(0xB00C8)` / `0xC00C8` into `ORG1` and `ORG2` ([`PNO_TO_ORG_ENV`]).
+    pno_to_org: bool,
     fx: [Option<usize>; 2],
     levels: Levels,
     /// One FX pass per tone pass ([`rate`]).
@@ -233,6 +248,9 @@ impl PassHook for Hook {
                         let _ = c.dm_write(a - WINDOW.start, v);
                     }
                 }
+                if self.pno_to_org {
+                    forward_pno_ctrl(to, self.org, nodes);
+                }
             }
         }
         if let Some(smp) = &mut self.smp {
@@ -263,6 +281,28 @@ impl PassHook for Hook {
         }
         if self.fx[1] == Some(node) {
             self.return_fx2(nodes);
+        }
+    }
+}
+
+fn forward_pno_ctrl(pno2: usize, org: [Option<usize>; 2], nodes: &mut [Box<dyn BusNode>]) {
+    let Some(src) = core(nodes, pno2) else {
+        return;
+    };
+    let halves: [[u32; PNO_CTRL_WORDS as usize]; 2] = PNO_CTRL_HALVES.map(|base| {
+        let mut buf = [0u32; PNO_CTRL_WORDS as usize];
+        for (i, slot) in buf.iter_mut().enumerate() {
+            *slot = src.dm_read(base + i as u32).unwrap_or(0);
+        }
+        buf
+    });
+    for dst_idx in org.into_iter().flatten() {
+        if let Some(dst) = core(nodes, dst_idx) {
+            for (base, buf) in PNO_CTRL_HALVES.iter().zip(&halves) {
+                for (i, &v) in buf.iter().enumerate() {
+                    let _ = dst.dm_write(base + i as u32, v);
+                }
+            }
         }
     }
 }
@@ -420,6 +460,8 @@ impl<A: ArmHost> LleEngine<A> {
             }
         }
         let alias = at("pno1").zip(at("pno2"));
+        let org = [at("org1"), at("org2")];
+        let pno_to_org = crate::load::opt_in_value(std::env::var(PNO_TO_ORG_ENV).ok().as_deref());
         if let Some((from, _)) = alias {
             if let Some(c) = self.bus.nodes_mut()[from].core_mut() {
                 c.set_window_log(Some(WINDOW));
@@ -431,6 +473,8 @@ impl<A: ArmHost> LleEngine<A> {
             sy,
             smp,
             alias,
+            org,
+            pno_to_org,
             fx,
             levels: levels.clone(),
             fw_rate,
@@ -469,6 +513,44 @@ mod strip_tests {
         for (pointer, want) in [(0, 0x40), (0x40, 0x40), (0x240, 0x240)] {
             c.dm_write(STRIP_PTR, pointer).unwrap();
             assert_eq!(half_of(&mut c, &rx, &[0x40, 0x240]).base, want);
+        }
+    }
+
+    #[test]
+    fn forward_pno_ctrl_copies_both_halves_to_both_org_cores() {
+        struct Stub(Core);
+        impl BusNode for Stub {
+            fn in_frames(&self) -> usize {
+                0
+            }
+            fn run_pass(&mut self, _: &[[f32; 2]]) -> Result<Vec<[f32; 2]>, String> {
+                Ok(Vec::new())
+            }
+            fn core_mut(&mut self) -> Option<&mut Core> {
+                Some(&mut self.0)
+            }
+        }
+
+        let mut pno2 = Core::new(&[]);
+        for (h, &base) in PNO_CTRL_HALVES.iter().enumerate() {
+            for i in 0..PNO_CTRL_WORDS {
+                pno2.dm_write(base + i, 0x1000 * (h as u32 + 1) + i)
+                    .unwrap();
+            }
+        }
+        let mut nodes: Vec<Box<dyn BusNode>> = vec![
+            Box::new(Stub(pno2)),
+            Box::new(Stub(Core::new(&[]))),
+            Box::new(Stub(Core::new(&[]))),
+        ];
+        forward_pno_ctrl(0, [Some(1), Some(2)], &mut nodes);
+        for dst in [1, 2] {
+            let c = core(&mut nodes, dst).unwrap();
+            for (h, &base) in PNO_CTRL_HALVES.iter().enumerate() {
+                for i in 0..PNO_CTRL_WORDS {
+                    assert_eq!(c.dm_read(base + i).unwrap(), 0x1000 * (h as u32 + 1) + i);
+                }
+            }
         }
     }
 }

@@ -55,6 +55,21 @@ impl ProgramUi {
         Vec::new()
     }
 
+    /// The Live slots `filled` were replaced from a backup. A save still in flight for one of
+    /// them is dropped, and the active slot, when it is one, is recalled so that the next save
+    /// does not write the old sound over it.
+    pub fn live_slots_replaced(&mut self, filled: &[u8]) -> Vec<AudioCommand> {
+        self.pending
+            .retain(|(_, p)| !matches!(p, PendingSnapshot::Live(slot) if filled.contains(slot)));
+        let active = self.live.slot().filter(|slot| filled.contains(slot));
+        let Some(state) = active.and_then(|slot| self.library.live(slot)) else {
+            return Vec::new();
+        };
+        let state = Box::new(state.clone());
+        self.recall_seq = crate::panel::ui_state::next_order();
+        vec![cmd(ProgramEdit::Recall(state))]
+    }
+
     /// Ends Live Mode before a bank program is loaded, saving the slot being left.
     pub(super) fn leave_live(&mut self) -> Vec<AudioCommand> {
         let mut out = Vec::new();
@@ -122,6 +137,30 @@ mod tests {
             bank_selected: true,
         });
         assert!(!sent(&cmds), "selected over MIDI");
+    }
+
+    #[test]
+    fn replacing_the_active_live_slot_recalls_it_and_drops_its_pending_save() {
+        let mut u = ProgramUi::default();
+        u.live_select(3);
+        let state = nord_core::engine::Stage4Engine::new(48_000.0).capture_state();
+        u.library.put_live(2, state);
+        u.pending.push((1, PendingSnapshot::Live(2)));
+        u.pending.push((2, PendingSnapshot::Live(5)));
+        let cmds = u.live_slots_replaced(&[2]);
+        assert!(matches!(
+            cmds.as_slice(),
+            [AudioCommand::Program(ProgramEdit::Recall(_))]
+        ));
+        assert_eq!(
+            u.pending.len(),
+            1,
+            "only the replaced slot's save is dropped"
+        );
+        assert!(
+            u.live_slots_replaced(&[0]).is_empty(),
+            "not the active slot"
+        );
     }
 
     #[test]

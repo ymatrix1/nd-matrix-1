@@ -375,3 +375,6 @@ mod position_tests {
 
 #[cfg(test)]
 pub(super) mod tests;
+
+#[cfg(test)]
+mod audible_tests;

@@ -154,9 +154,11 @@ impl From<MidiEvent> for LleEvent {
                     value,
                 },
             },
-            MidiEvent::ChannelAftertouch { channel, pressure } => {
-                Self::ChannelAftertouch { channel, pressure }
-            }
+            // the firmware treats poly key pressure as channel aftertouch
+            MidiEvent::ChannelAftertouch { channel, pressure }
+            | MidiEvent::PolyAftertouch {
+                channel, pressure, ..
+            } => Self::ChannelAftertouch { channel, pressure },
             MidiEvent::ProgramChange { channel, program } => {
                 Self::ProgramChange { channel, program }
             }
@@ -168,6 +170,20 @@ impl From<MidiEvent> for LleEvent {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn poly_key_pressure_becomes_channel_aftertouch() {
+        let poly = MidiEvent::PolyAftertouch {
+            channel: 2,
+            note: 60,
+            pressure: 90,
+        };
+        let channel = LleEvent::ChannelAftertouch {
+            channel: 2,
+            pressure: 90,
+        };
+        assert_eq!(LleEvent::from(poly), channel);
+    }
 
     #[test]
     fn midi_pedal_ccs_become_pedal_events_and_others_stay_ccs() {

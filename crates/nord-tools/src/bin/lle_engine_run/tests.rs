@@ -59,6 +59,10 @@ fn a_directory_with_no_images_runs_dsp_only_and_reports_everything_missing() {
     .unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     assert!(t.contains("determinism over 2 runs: IDENTICAL"), "{t}");
+    // the run asks for the live return by default; a double has no machine, so it says so
+    if std::env::var_os(nord_lle::live_return::ENV).is_none() {
+        assert!(t.contains("live DSP return off:"), "{t}");
+    }
     assert!(t.contains("missing"), "{t}");
     assert!(run(&v(&["--dir", "/no/such/dir"])).is_err());
 }

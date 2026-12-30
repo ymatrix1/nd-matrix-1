@@ -149,6 +149,10 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--legacy-synth-osc-env-morph") {
         o.synth_osc_env_morph = false;
     }
+    // Opt-in: the linear osc envelope attack of the full machine (`synth-osc-env-attack.md`).
+    if has("--synth-osc-env-linear-attack") {
+        o.synth_osc_env_linear_attack = true;
+    }
     // D276: the Ladder24 cutoff law is the default in both modes; the opt-out turns it off in both.
     if has("--no-synth-ladder-law") || has("--legacy-synth-ladder-law") {
         o.synth_ladder_law = false;
@@ -585,6 +589,15 @@ mod tests {
         assert!(o.synth_mono_return_law);
         apply_legacy_flags(&mut o, &["--legacy-synth-mono-return-law".to_string()]);
         assert!(!o.synth_mono_return_law);
+    }
+
+    #[test]
+    fn the_linear_osc_env_attack_flag_is_opt_in() {
+        let mut o = FirmwareOptions::default();
+        apply_legacy_flags(&mut o, &[]);
+        assert!(!o.synth_osc_env_linear_attack);
+        apply_legacy_flags(&mut o, &["--synth-osc-env-linear-attack".to_string()]);
+        assert!(o.synth_osc_env_linear_attack);
     }
 
     #[test]

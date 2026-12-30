@@ -9,7 +9,7 @@ use std::env;
 use std::fs;
 
 const SAMPLE_RATE: f32 = 48_000.0;
-const RENDER_USAGE: &str = "usage: ns4 render-patch <file.ns4p | entry-in-backup> [--backup <file.ns4b> [--program-file <edited.ns4p>]] [--wav <out.wav>] [--note N | --notes 60,64,67 | --events <notes.json> [--confirmed-only]] [--velocity V] [--frames F] [--hold F] [--sustain] [--cc ctrl:val@frame] [--tone-source default|legacy|firmware|vox|b3wheels] [--filter-engine zdf|firmware (no effect under the default strip chain)] [--synth-chain legacy|strip] [--b3-tail on|off (default on)] [--organ-key-click on|off (default on)] [--legacy-b3-key-click] [--b3-wheel-law on|off (needs the OS update file; default on with it)] [--b3-key-weights on|off (needs the OS update file; default on with it)] [--b3-percussion-weights on|off (needs the OS update file; default on with it)] [--b3-percussion-gain on|off (default on)] [--b3-percussion-envelope on|off (default on)] [--firmware-master-stage] [--firmware-master-compressor] [--vox-vibrato-program on|off (default on)] [--vox-key-queue on|off] [--farfisa-processor on|off (needs the OS update file)] [--amp-path engine|firmware] [--rotary-drive engine|unity|scaled] [--firmware-fx] [--firmware-reverb] [--firmware-fx-ports all|parity|delay-laws,delay-time,reverb-mix,reverb,compressor,mod1,mod2,eq] [--legacy-fx-ports] [--legacy-fx-rate] [--legacy-compressor-row] [--legacy-lp24] [--legacy-synth-fw-env-law-ladder] [--legacy-delay-fb-filter] [--legacy-delay-ping-pong] [--legacy-pump-clock-law] [--legacy-delay-swing] [--legacy-eq-comp-rate] [--legacy-mod1-rate-morph] [--legacy-eq-word-laws] [--legacy-spring-color] [--legacy-clean-drive] [--legacy-program-transpose] [--legacy-volume-law] [--legacy-synth-unison-weights] [--sample-pitch fw|equal (default fw)] [--legacy-sample-pitch] [--legacy-sample-loop] [--sample-unison-fw] [--sample-octave-slots-fw] [--legacy-synth-settled-rates] [--legacy-synth-knob-words] [--legacy-synth-arp-range-law] [--legacy-synth-fw-fm] [--legacy-synth-filter-drive] [--legacy-synth-lfo-unipolar] [--legacy-synth-stage3] [--legacy-reverb] [--mod1-unit-calls] [--legacy-mod2] [--legacy-piano-level] [--salamander-pedal-noise] [--firmware-piano-dyn-comp] [--firmware-routing] [--measured-laws] [--firmware-all|--legacy-all] [--engine hle|lle] [--precision exact|fast]... [--synth-lfo-clock]";
+const RENDER_USAGE: &str = "usage: ns4 render-patch <file.ns4p | entry-in-backup> [--backup <file.ns4b> [--program-file <edited.ns4p>]] [--wav <out.wav>] [--note N | --notes 60,64,67 | --events <notes.json> [--confirmed-only]] [--velocity V] [--frames F] [--hold F] [--sustain] [--cc ctrl:val@frame] [--tone-source default|legacy|firmware|vox|b3wheels] [--filter-engine zdf|firmware (no effect under the default strip chain)] [--synth-chain legacy|strip] [--b3-tail on|off (default on)] [--organ-key-click on|off (default on)] [--b3-weight-step on|off (default off)] [--b3-wheel-law on|off (needs the OS update file; default on with it)] [--b3-key-weights on|off (needs the OS update file; default on with it)] [--b3-percussion-weights on|off (needs the OS update file; default on with it)] [--b3-percussion-gain on|off (default on)] [--b3-percussion-envelope on|off (default on)] [--firmware-master-stage] [--firmware-master-compressor] [--vox-vibrato-program on|off (default on)] [--vox-key-queue on|off] [--farfisa-processor on|off (needs the OS update file)] [--amp-path engine|firmware] [--rotary-drive engine|unity|scaled] [--firmware-fx] [--firmware-reverb] [--firmware-fx-ports all|parity|delay-laws,delay-time,reverb-mix,reverb,compressor,mod1,mod2,eq] [--legacy-fx-ports] [--legacy-fx-rate] [--legacy-compressor-row] [--legacy-lp24] [--legacy-synth-fw-env-law-ladder] [--legacy-delay-fb-filter] [--legacy-delay-ping-pong] [--legacy-pump-clock-law] [--legacy-delay-swing] [--legacy-eq-comp-rate] [--legacy-mod1-rate-morph] [--legacy-eq-word-laws] [--legacy-spring-color] [--legacy-clean-drive] [--legacy-program-transpose] [--legacy-volume-law] [--legacy-synth-unison-weights] [--sample-pitch fw|equal (default fw)] [--legacy-sample-pitch] [--legacy-sample-loop] [--sample-unison-fw] [--sample-octave-slots-fw] [--legacy-synth-settled-rates] [--legacy-synth-knob-words] [--legacy-synth-arp-range-law] [--legacy-synth-fw-fm] [--legacy-synth-filter-drive] [--legacy-synth-lfo-unipolar] [--legacy-synth-stage3] [--legacy-reverb] [--mod1-unit-calls] [--legacy-mod2] [--legacy-piano-level] [--salamander-pedal-noise] [--firmware-piano-dyn-comp] [--firmware-routing] [--measured-laws] [--firmware-all|--legacy-all] [--engine hle|lle] [--precision exact|fast]... [--synth-lfo-clock]";
 
 fn run_cli(args: &[String]) -> Result<String, String> {
     let cmd = args.get(1).map(String::as_str).unwrap_or("info");
@@ -125,9 +125,11 @@ fn run_cli(args: &[String]) -> Result<String, String> {
             if cbin.header.kind == CbinKind::PianoSample {
                 let npno = nord_core::cbin::NpnoInstrument::parse(&bytes)?;
                 let mut msg = format!(
-                    "File: {path}\nKind: PianoSample (.npno)\nName: {}\nLong Name: {}\nChannels: {}\nStrokes: {}",
+                    "File: {path}\nKind: PianoSample (.npno)\nName: {}\nLong Name: {}\nVariant Label: {}\nDisplay Name: {}\nChannels: {}\nStrokes: {}",
                     npno.name,
                     npno.long_name,
+                    npno.variant_label,
+                    npno.full_display_name(),
                     npno.channels,
                     npno.strokes.len()
                 );
@@ -952,6 +954,38 @@ mod tests {
         .unwrap();
         assert!(out.contains("SampleLibrary (.nsmp4)"));
         assert!(out.contains("Strings"));
+
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn test_cli_inspect_npno_variant_and_display_name() {
+        let dir = std::env::temp_dir().join("nord_stage4_npno_cli_test");
+        let _ = fs::create_dir_all(&dir);
+        let npno_path = dir.join("test_cli.npno");
+        let mut buf = vec![0u8; 0x1000];
+        buf[0..4].copy_from_slice(b"CBIN");
+        buf[4..8].copy_from_slice(&1u32.to_le_bytes());
+        buf[8..12].copy_from_slice(b"npno");
+        buf[0x2c..0x30].copy_from_slice(b"CNSP");
+        buf[0x48..0x55].copy_from_slice(b"White Grand\0\0");
+        buf[0x68..0x79].copy_from_slice(b"Steinway Model B\0");
+        buf[0x88..0x8e].copy_from_slice(b"Stw B\0");
+        buf[0x064a..0x064c].copy_from_slice(&2u16.to_be_bytes());
+        buf[0x064c..0x064e].copy_from_slice(&0u16.to_be_bytes());
+        fs::write(&npno_path, &buf).unwrap();
+
+        let out = run_cli(&[
+            "ns4".to_string(),
+            "inspect".to_string(),
+            npno_path.to_string_lossy().to_string(),
+        ])
+        .unwrap();
+        assert!(out.contains("Kind: PianoSample (.npno)"));
+        assert!(out.contains("Name: White Grand"));
+        assert!(out.contains("Long Name: Steinway Model B"));
+        assert!(out.contains("Variant Label: Stw B"));
+        assert!(out.contains("Display Name: Steinway Model B (Stw B)"));
 
         let _ = fs::remove_dir_all(dir);
     }

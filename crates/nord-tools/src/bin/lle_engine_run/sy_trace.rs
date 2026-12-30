@@ -124,14 +124,33 @@ fn compare(before: &[Option<u32>], after: &[Option<u32>]) -> (usize, usize, usiz
     (changed, nonzero, unreadable)
 }
 
-/// Appends the report to `out`.
-pub fn report<A: ArmHost>(e: &mut LleEngine<A>, armed: &Armed, out: &mut String) {
+/// One line per write: core step, pc, address and value, all hexadecimal but the step.
+fn rows(hits: &[(u64, u32, u32)], addrs: &[u32]) -> String {
+    hits.iter()
+        .zip(addrs)
+        .fold(String::new(), |mut s, (&(step, pc, v), &a)| {
+            let _ = writeln!(s, "{step} {pc:x} {a:x} {v:x}");
+            s
+        })
+}
+
+/// Appends the report to `out`; with `file`, also writes every recorded hit there.
+pub fn report<A: ArmHost>(
+    e: &mut LleEngine<A>,
+    armed: &Armed,
+    file: Option<&std::path::Path>,
+    out: &mut String,
+) -> Result<(), String> {
     let w = armed.window;
     let core = e.bus.nodes_mut()[armed.node]
         .core_mut()
         .expect("checked by arm");
     let (hits, addrs) = (core.watch_hits.clone(), core.watch_addrs.clone());
     let after: Vec<Option<u32>> = (0..w.len).map(|k| core.dm_peek(w.addr + k)).collect();
+    if let Some(file) = file {
+        std::fs::write(file, rows(&hits, &addrs))
+            .map_err(|e| format!("{}: {e}", file.display()))?;
+    }
     let (changed, nonzero, unreadable) = compare(&armed.before, &after);
     let _ = writeln!(
         out,
@@ -158,6 +177,7 @@ pub fn report<A: ArmHost>(e: &mut LleEngine<A>, armed: &Armed, out: &mut String)
             span(set)
         );
     }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -203,6 +223,11 @@ mod tests {
         assert!(parse("zz:1").is_err());
         assert!(parse("0x9354a:0").is_err());
         assert!(parse("0x9354a:x").is_err());
+    }
+
+    #[test]
+    fn every_hit_is_one_row() {
+        assert_eq!(rows(&[(7, 0x1c, 0xff)], &[0x92408]), "7 1c 92408 ff\n");
     }
 
     #[test]

@@ -24,7 +24,10 @@ pub(super) struct UnisonVoice {
     pub zone: usize,
     /// Its step over the note's own step.
     pub ratio: f64,
-    /// Gains of the left and right channel. ASSUMED: the first word of the SY pair is the left.
+    /// Gains of the left and right channel.
+    ///
+    /// VERIFIED (LLE): the first word of the SY pair drives the voice record's left gain word.
+    /// Check: `tools/sample_slot_fade_check.py`.
     pub left: f32,
     pub right: f32,
 }
@@ -40,12 +43,6 @@ pub(super) struct UnisonPlan {
 impl UnisonPlan {
     pub fn voices(&self) -> &[UnisonVoice] {
         &self.voices[..usize::from(self.count)]
-    }
-
-    /// Whether both plans play the same zones in the same order.
-    pub fn same_zones(&self, other: &Self) -> bool {
-        let (a, b) = (self.voices().iter(), other.voices().iter());
-        a.map(|v| v.zone).eq(b.map(|v| v.zone))
     }
 }
 

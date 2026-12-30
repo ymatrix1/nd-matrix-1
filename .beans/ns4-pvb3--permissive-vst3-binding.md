@@ -38,6 +38,8 @@ Pinned nih-plug PR #263 head `95034d5` (fork `davemollen/nih-plug`), removing `v
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: owner.** Owner runs the manual VST3 host checklist (HOST_COMPATIBILITY 7.10).
 
+2026-12-28: REAPER 7.86 on Linux (CLAP and VST3): a project saved with the `vst3-sys` binding (`v0.1.4` with the old nih-plug) reopens in the current build with every parameter, the automation and the send unchanged; editor open/close, track duplicate and removal during playback passed ([HOST_COMPATIBILITY](../docs/HOST_COMPATIBILITY.md) 7.15). No published release has the old binding. Left for the owner (HOST_COMPATIBILITY 7.10): the panel following automation, editor size and layer scene restored after reopening, notes from MIDI with no stuck notes on stop, resize, DPI, and a Windows or macOS host.
+
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: open PR #1971. REAPER on Linux recorded; owner items remain (reopen, stuck notes, DPI, Windows or macOS).

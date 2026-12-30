@@ -300,12 +300,13 @@ impl SynthLayer {
         };
 
         let host_rate = fw_stages::HostRate::of(self.sample_rate);
-        for (((v, uni_stage), rings), vel_state) in self
+        for ((((v, uni_stage), rings), vel_state), slot_reads) in self
             .voices
             .iter_mut()
             .zip(&mut self.uni_stages)
             .zip(&mut self.stage_rings)
             .zip(&mut self.sample_vel_state)
+            .zip(&mut self.sample_slot_reads)
         {
             if !v.active {
                 continue;
@@ -361,8 +362,18 @@ impl SynthLayer {
             if v.gate {
                 if !v.oenv_attack_done {
                     let atk = self.osc_env_attack_sec.max(0.0005);
-                    v.oenv += (1.0 - v.oenv) * (inv_fs / atk).min(1.0);
-                    if v.oenv >= 0.999 {
+                    // VERIFIED (opt-in): the full machine adds the same step every pass and
+                    // reaches 1.0 at the displayed time (`tools/synth_osc_env_attack.py`,
+                    // `docs/research/synth-osc-env-attack.md`), within 0.05 of the level from 2.5 ms up;
+                    // the 0.5 ms step is ASSUMED. The default is ASSUMED.
+                    let full = if self.osc_env_linear_attack {
+                        v.oenv = (v.oenv + inv_fs / atk).min(1.0);
+                        1.0
+                    } else {
+                        v.oenv += (1.0 - v.oenv) * (inv_fs / atk).min(1.0);
+                        0.999
+                    };
+                    if v.oenv >= full {
                         v.oenv = 1.0;
                         v.oenv_attack_done = true;
                     }
@@ -784,6 +795,7 @@ impl SynthLayer {
                     let follow = sample_sound.map_or(1.0, |sound| {
                         super::sample_follow::advance(
                             v,
+                            slot_reads,
                             sound,
                             vib_pitch,
                             uni_level,
@@ -868,7 +880,7 @@ impl SynthLayer {
                                 v.loop_heads = [v.loop_heads[0]; 4];
                                 out
                             };
-                            let (sl, sr) = super::sample_follow::fade_out_old(
+                            let (sl, sr) = super::sample_slot::fade_out_old(
                                 v,
                                 sound,
                                 &self.sinc_kernels,

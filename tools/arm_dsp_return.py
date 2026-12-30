@@ -60,11 +60,11 @@ IDLE_STATES, BUSY_STATES = (STATE_IDLE, STATE_RESET), (STATE_PREPARE, STATE_GO)
 def resolve(chip: int, address: int) -> tuple[int, int]:
     """`(core, DM word)` of a DSP address as the ARM sends it.
 
-    PNO and ORG are addressed through the `0x28000000` alias: byte offset `4 w`, bit 23 selects
+    FX, PNO and ORG are addressed through the `0x28000000` alias: byte offset `4 w`, bit 23 selects
     core 2 (VERIFIED: `0x28B07770` and `0x28307770` are the same word `0xC1DDC` of the two cores,
     `docs/research/dsp-rx-protocol.md` s2). SY and SMP use plain DM words (core 0).
     """
-    if 0x28000000 <= address < 0x2C000000 and chip in (1, 2):
+    if 0x28000000 <= address < 0x2C000000 and chip in (0, 1, 2):
         return (2 if address & 0x800000 else 1), (address & 0x7FFFFF) >> 2
     return 0, address
 

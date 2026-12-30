@@ -54,6 +54,12 @@ impl MenuUi {
         }
     }
 
+    /// Shows the value a loaded program stores for `id`. The engine already has it, so the item
+    /// does not count as set by the user.
+    pub fn show(&mut self, id: &'static str, value: Value) {
+        self.values.insert(id, value);
+    }
+
     /// Whether `id` was set or reset since start-up. A menu default can differ from the
     /// engine's (sustain pedal type), so a chosen default is not the same as an untouched item.
     pub fn chosen(&self, id: &str) -> bool {

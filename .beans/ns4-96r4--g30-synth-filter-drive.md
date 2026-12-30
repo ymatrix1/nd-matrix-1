@@ -42,6 +42,8 @@ Opt-in `--synth-filter-drive` ([synth-filter-drive](../docs/research/synth-filte
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Drive 0 against 3 recording; the owner could instead accept the web search as not available (synth-recordings-web-hunt Implications), which would finish the bean.
 
+2026-12-28 audit (`origin/main` @ `e0c1faaf9`): **Still holds: NO (original bug fixed).** `FirmwareOptions::default()` and `firmware_all()` set `synth_filter_drive: true` (`render_opts.rs:1235,1563`, D1595), wired to all three layers `synth_a`, `synth_b`, `synth_c` (`render_opts.rs:2944,2946,2954`). The strip chain runs `fw_voice_drive` whenever `strip.is_some() && self.fw_filter_drive && (self.filter_on || self.fw_drive_filter_off)` (`render.rs:1153-1155`). No code change here; `fw_voice_drive.rs` and `synth-filter-drive.md` were also touched by PR #1958 (merged). Only the Drive 0 vs 3 hardware recording criterion remains open. Updated the stale G30 row in `docs/research/synth-fast-engine-audit.md`.
+
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: blocked: hardware or recording. Drive 0 vs 3 recording, or the owner accepts "not available".

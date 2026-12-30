@@ -1,0 +1,203 @@
+//! SMP page refill with real data (`ns4-pnoc`): the booted ARM plays a bound factory piano and
+//! the SMP chip pages the file in through its external-port DMA chain. The last bank 3 word of
+//! each tick in each data memory address must be the file's word, every page read must lie in a stroke the ARM
+//! named, and each such stroke must be read from its start
+//! (`docs/research/lle-smp-refill-real-data.md`).
+//!
+//! Needs `NS4_LLE_DIR` (ARM images, `arm/eeprom.bin`, `arm/boot_log.jsonl`, SMP image) and the
+//! v1.66 factory bank (local, never committed, D20).
+
+use nord_core::cbin::Ns4BackupArchive;
+use nord_core::lle_io::{link, LleEvent, LleInput};
+use nord_lle::arm::{Arm0, ArmHost};
+use nord_lle::engine::{LleEngine, Precision};
+use nord_lle::load::{build_chips, default_routes, parse_boot_log, read_dir, BootLogArm};
+use nord_lle::piano_bind_at::PianoBindAtArm;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+
+const PIANO: &str = "Piano/Grand/Astoria Grand Lrg 6.1.npno";
+/// ARM ticks: the bind, then three keys held long enough to cross several pages.
+const BIND: u64 = 200;
+const NOTES: [u8; 3] = [48, 60, 84];
+const FIRST_ON: u64 = 1500;
+const SPACING: u64 = 4000;
+const HELD: u64 = 3000;
+const TICKS: u64 = FIRST_ON + SPACING * NOTES.len() as u64;
+/// Bytes of one stereo page (`smp-page-refill.md` s2).
+const PAGE: u64 = 2044;
+
+#[test]
+fn the_smp_pages_the_bound_piano_in_from_the_file() {
+    let Some(dir) = std::env::var_os("NS4_LLE_DIR").map(PathBuf::from) else {
+        nord_testskip::skip("NS4_LLE_DIR not set");
+        return;
+    };
+    let bank = std::env::var_os("NS4_FACTORY_BACKUP").map_or_else(
+        || {
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../.reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b")
+        },
+        PathBuf::from,
+    );
+    let Ok(archive) = Ns4BackupArchive::open(&bank) else {
+        nord_testskip::skip("factory bank not found");
+        return;
+    };
+    let Ok(boot) = std::fs::read_to_string(dir.join("arm/boot_log.jsonl")) else {
+        nord_testskip::skip("NS4_LLE_DIR has no arm/boot_log.jsonl");
+        return;
+    };
+    let images = read_dir(&dir).unwrap();
+    let Some(im) = images.arm.as_ref() else {
+        nord_testskip::skip("NS4_LLE_DIR has no ARM images");
+        return;
+    };
+    let mut file = std::fs::File::open(&bank).unwrap();
+    let npno = archive.read_entry(&mut file, PIANO).expect("piano");
+
+    let chips = build_chips(&images).unwrap();
+    let routes = default_routes(&chips);
+    let arm = Arm0::boot(&im.code, &im.sram, im.eeprom.as_deref()).unwrap();
+    let arm: Box<dyn ArmHost> = Box::new(BootLogArm::new(arm, parse_boot_log(&boot)));
+    let arm: Box<dyn ArmHost> = Box::new(PianoBindAtArm::new(arm, npno.clone(), BIND));
+    let mut e = LleEngine::new(arm, chips, routes, Precision::Exact).unwrap();
+    e.bind_smp(npno.clone()).unwrap();
+    let smp = e.node_names().iter().position(|n| n == "smp").expect("SMP");
+    let (mut host, mut eng) = link(64);
+
+    let mut seen = 0;
+    let (mut checked, mut wrong) = (0u64, 0u64);
+    // first byte read of each stroke, relative to the stroke's file offset
+    let mut first: BTreeMap<usize, u64> = BTreeMap::new();
+    // file page numbers read, per stroke
+    let mut pages: BTreeMap<usize, BTreeSet<u64>> = BTreeMap::new();
+    for tick in 0..TICKS {
+        for (k, &note) in NOTES.iter().enumerate() {
+            let on = FIRST_ON + SPACING * k as u64;
+            if tick == on {
+                let channel = 0;
+                assert!(host.events.push(LleEvent::NoteOn {
+                    channel,
+                    note,
+                    velocity: 100
+                }));
+            }
+            if tick == on + HELD {
+                assert!(host.events.push(LleEvent::NoteOff {
+                    channel: 0,
+                    note,
+                    velocity: 0
+                }));
+            }
+        }
+        e.drain(&mut eng.events);
+        e.step().unwrap();
+
+        let strokes: Vec<(u64, usize)> = {
+            let mut s: Vec<_> = e
+                .smp_refill()
+                .unwrap()
+                .strokes()
+                .iter()
+                .map(|s| (u64::from(s.offset), s.index))
+                .collect();
+            s.sort_unstable();
+            s
+        };
+        let core = e.bus.nodes_mut()[smp].core_mut().unwrap();
+        let Some(chain) = core.epchain() else {
+            continue;
+        };
+        let log = chain.log.clone();
+        let base = chain.flash.as_ref().map_or(0, |f| f.base());
+        // the latest transfer into each DM word of this tick, with the latch it ran under
+        let mut latest: BTreeMap<u32, u64> = BTreeMap::new();
+        let mut latch_at = None;
+        for t in &log[seen..] {
+            match t.ext >> 24 {
+                0x08 => latch_at = Some(t.int),
+                0x0C if t.to_dm => {
+                    let at = latch_at.expect("a latch write precedes a bank 3 read");
+                    let latch = u64::from(core.dm_peek(at).unwrap() & 0xFF);
+                    for k in 0..t.count {
+                        let flash = latch << 24 | u64::from((t.ext + t.ext_mod * k) & 0xFF_FFFF);
+                        latest.insert(t.int + t.int_mod * k, flash.wrapping_sub(base));
+                    }
+                }
+                _ => {}
+            }
+        }
+        seen = log.len();
+        for (dm, word) in latest {
+            let at = usize::try_from(word * 2).unwrap();
+            let want = u32::from(u16::from_be_bytes([npno[at], npno[at + 1]]));
+            checked += 1;
+            wrong += u64::from(core.dm_peek(dm).map(|v| v & 0xFFFF) != Some(want));
+            let i = strokes.partition_point(|s| s.0 <= word * 2);
+            let (start, stroke) = strokes[i.checked_sub(1).expect("a read below every stroke")];
+            let at = first.entry(stroke).or_insert(u64::MAX);
+            *at = (*at).min(word * 2 - start);
+            pages
+                .entry(stroke)
+                .or_default()
+                .insert((word * 2 - start) / PAGE);
+        }
+    }
+
+    let chain_len = e.bus.nodes_mut()[smp]
+        .core_mut()
+        .and_then(|c| c.epchain().map(|c| (c.log.len(), c.aborted)))
+        .unwrap();
+    let outside = e.bus.nodes_mut()[smp]
+        .core_mut()
+        .and_then(|c| {
+            c.epchain()
+                .and_then(|c| c.flash.as_ref().map(|f| f.outside))
+        })
+        .unwrap();
+    let r = e.smp_refill().unwrap();
+    let longest = pages.values().map(BTreeSet::len).max().unwrap_or(0);
+    eprintln!(
+        "descriptors {} law {} placed {}; transfers {}; words checked {checked}, wrong {wrong}; \
+         strokes read {} announced {}; most pages of one stroke {longest}; outside {outside}",
+        r.descriptors,
+        r.law_ok,
+        r.placed,
+        chain_len.0,
+        pages.len(),
+        r.announced().len(),
+    );
+    assert!(r.descriptors >= NOTES.len() as u64, "no descriptor per key");
+    assert_eq!(r.law_ok, r.descriptors, "a descriptor broke the page law");
+    assert_eq!(r.placed, 1, "one file, placed once");
+    assert_eq!(e.stats.bad_descriptors, 0);
+    assert_eq!(chain_len.1, 0, "no aborted chain");
+    assert!(
+        chain_len.0 < nord_sharc::core::periph::epchain::LOG_CAP,
+        "the log is full: transfers were not checked"
+    );
+    assert_eq!(outside, 0, "a read fell outside the file");
+    assert!(checked > 10_000, "{checked}");
+    assert_eq!(wrong, 0, "a word in data memory is not the file's word");
+    let stray: Vec<_> = pages
+        .keys()
+        .filter(|s| !r.announced().contains(s))
+        .collect();
+    assert!(
+        stray.is_empty(),
+        "read strokes the ARM did not name: {stray:?}"
+    );
+    let unread: Vec<_> = r
+        .announced()
+        .iter()
+        .filter(|s| !pages.contains_key(s))
+        .collect();
+    assert!(unread.is_empty(), "named strokes never read: {unread:?}");
+    // a key starts at the stroke's first payload word, behind the 2 byte page header
+    assert!(
+        first.values().all(|&b| b == 2),
+        "a stroke was not read from its start: {first:?}"
+    );
+    assert!(longest > 2, "no voice refilled past its second page");
+}

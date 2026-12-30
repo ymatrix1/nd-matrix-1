@@ -6,6 +6,7 @@
 use super::effects_units as units;
 use super::{bay_card, spaced_knob_row};
 use crate::audio::{AudioHandle, FxEdit};
+use crate::modern_ui::components::{classify, Class};
 use crate::modern_ui::fx_focus::{follow_layer, modern_fx_slot};
 use crate::modern_ui::fx_modes;
 use crate::modern_ui::state::ModernUiState;
@@ -267,6 +268,9 @@ pub fn render_effects_bay(
                                         ("AutoWah", Mod1Type::AutoWah),
                                         ("Pump", Mod1Type::Pump),
                                     ];
+                                    // room for VAR and MST CLK, so a narrow card (large
+                                    // text) does not push them over the title
+                                    let width = (ui.available_width() - 106.0).clamp(72.0, 96.0);
                                     let mut kind = match MOD1[c.mod1_sel.min(5)].engine {
                                         Some(k) if c.mod1_on => k,
                                         _ => Mod1Type::Off,
@@ -276,7 +280,7 @@ pub fn render_effects_bay(
                                         "modern_mod1",
                                         &mut kind,
                                         &OPTS,
-                                        96.0,
+                                        width,
                                         accent_fx(),
                                     ) {
                                         c.mod1_on = kind != Mod1Type::Off;
@@ -641,23 +645,20 @@ pub fn render_effects_bay(
                                             } else {
                                                 crate::modern_ui::theme::text_secondary()
                                             };
-                                            if ui
-                                                .add_sized(
-                                                    [cell_w, 22.0],
-                                                    egui::Button::new(
-                                                        egui::RichText::new(lbl)
-                                                            .size(10.0)
-                                                            .strong()
-                                                            .color(txt),
-                                                    )
-                                                    .fill(fill)
-                                                    .stroke(egui::Stroke::new(1.0_f32, stroke))
-                                                    .corner_radius(crate::modern_ui::theme::corner(
-                                                        5,
-                                                    )),
+                                            let cell = ui.add_sized(
+                                                [cell_w, 22.0],
+                                                egui::Button::new(
+                                                    egui::RichText::new(lbl)
+                                                        .size(10.0)
+                                                        .strong()
+                                                        .color(txt),
                                                 )
-                                                .clicked()
-                                            {
+                                                .fill(fill)
+                                                .stroke(egui::Stroke::new(1.0_f32, stroke))
+                                                .corner_radius(crate::modern_ui::theme::corner(5)),
+                                            );
+                                            classify(ui, &cell, Class::Chip);
+                                            if cell.clicked() {
                                                 // the lit room switches the reverb off
                                                 c.reverb_on = !active;
                                                 c.rev_sel = REVERB

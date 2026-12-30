@@ -56,6 +56,8 @@ struct Args {
     notes: Option<Vec<u8>>,
     /// `--sustain`: CC 64 down before the notes and up after them (opt-in; the pins have none).
     sustain: bool,
+    /// `--synth-cores`: also loads the three synth voice cores (opt-in; see `synth_cores`).
+    synth_cores: bool,
     /// `--velocity V`: replaces the note-on velocity (1..=127; default 100). Pair a non-default
     /// velocity with `--pins FILE` so `--write` does not overwrite the default pin.
     velocity: Option<u8>,
@@ -87,6 +89,7 @@ fn parse(args: &[String]) -> Result<Args, String> {
         wav: None,
         notes: None,
         sustain: false,
+        synth_cores: false,
         velocity: None,
         mode: Mode::Check,
     };
@@ -112,6 +115,7 @@ fn parse(args: &[String]) -> Result<Args, String> {
                 a.notes = Some(n.map_err(|e| format!("--notes: {e}"))?);
             }
             "--sustain" => a.sustain = true,
+            "--synth-cores" => a.synth_cores = true,
             "--velocity" => {
                 let v: u8 = val()?.parse().map_err(|e| format!("--velocity: {e}"))?;
                 if !(1..=127).contains(&v) {
@@ -134,7 +138,7 @@ fn parse(args: &[String]) -> Result<Args, String> {
         a.dir = dir_from_env();
     }
     if a.dir.is_none() && !a.synthetic {
-        return Err("usage: lle_golden (--dir DIR | --synthetic) [--scenario NAME]... [--ticks N] [--threads N] [--pins FILE] [--wav DIR] [--notes N,N] [--velocity V] [--sharc-tier T] [--times] [--sustain] [--legacy-unpaced] [--legacy-sy-two-isrs] [--check | --write | --matrix]".into());
+        return Err("usage: lle_golden (--dir DIR | --synthetic) [--scenario NAME]... [--ticks N] [--threads N] [--pins FILE] [--wav DIR] [--notes N,N] [--velocity V] [--sharc-tier T] [--times] [--sustain] [--synth-cores] [--legacy-unpaced] [--legacy-sy-two-isrs] [--check | --write | --matrix]".into());
     }
     if a.synthetic && a.mode != Mode::Matrix && (!a.pins_given || a.pins == default_path()) {
         // the synthetic world writes `name@ticks` keys like the firmware: on the default pin file
@@ -190,6 +194,9 @@ fn run_with(args: &[String], out: &mut String, keys_set: bool) -> Result<bool, S
         let mut owned = a.notes.as_deref().map(|n| base.with_notes(n));
         if a.sustain {
             owned = Some(owned.as_ref().unwrap_or(base).with_sustain());
+        }
+        if a.synth_cores {
+            owned = Some(owned.as_ref().unwrap_or(base).with_synth_cores());
         }
         if let Some(v) = a.velocity {
             owned = Some(owned.as_ref().unwrap_or(base).with_velocity(v));

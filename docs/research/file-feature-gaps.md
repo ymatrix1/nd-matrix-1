@@ -25,7 +25,7 @@ How to read the counts:
 | 7 | Synth filter cutoff, envelope amount | 233, 164 | `ns4-dowg`, `ns4-o000` |
 | 8 | Piano reverb routine, insert level | 159, 108 | `ns4-fg03` |
 | 9 | Delay line, Analog, ping pong, FLAM | 155, 49, 17, 11 | `ns4-fg20` |
-| 10 | Output routing bus per layer (values unchecked) | 126 | `ns4-fg11` |
+| 10 | ~~Output routing bus per layer~~ Read and applied in Per Program mode | 0 | `ns4-fg11` (done) |
 | 11 | Sample pitch, loops | 119 | `ns4-xndm` |
 | 12 | ~~Synth LFO shapes, clock sync~~ Default since [D1678a](../decisions/D1678a-firmware-lfo-generator-by-default.md) | 0 | `ns4-fg16` (done) |
 | 13 | Unison on stage waves (without an OS update file) | 95 | `ns4-om1b` |
@@ -46,7 +46,7 @@ How to read the counts:
 | 28 | Amp cabinet on synth layers, To Rotary | 7, 2 | `ns4-fg21` |
 | 29 | KB Hold ignored | 3 | `ns4-khld` |
 
-Zero factory programs, but user programs can hit them: drawbar morphs (`ns4-fg15`), Extern, Aux KB, FX enable, pedal tap, Layer Scene (`ns4-fg14`).
+Zero factory programs, but user programs can hit them: drawbar morphs (`ns4-fg15`). Extern and the Aux KB switch load since `ns4-fg14`.
 
 Not counted in programs: preset references (`ns4-fg12`), `Settings.ns4t` (`ns4-fg13`), `.nsmp4` author (`ns4-fg23`) and other chunks (`ns4-fg24`), Live slots in the plugin (`ns4-fg26`).
 
@@ -56,13 +56,13 @@ Not counted in programs: preset references (`ns4-fg12`), `Settings.ns4t` (`ns4-f
 
 | Format | Field | Cat | Evidence | Programs |
 |---|---|---|---|---|
-| `.ns4t` | Whole file (`Edt_Sys_*` globals). Only the kind is parsed. `ns4_inspect.py` decodes it with the FX layout | a, c | `cbin/container.rs`, `tools/ns4_inspect.py` | 1 file |
+| `.ns4t` | System, sound and output settings load ([settings-file](settings-file.md)); MIDI and pedal settings are printed by `ns4_settings.py` only | c | `cbin/settings_file.rs` | 1 file |
 | `.ns4p`, `.ns4l` | Organ SUSTPED, layer block bit +16 (A at organ 160, B at 408) `*`; engine default is off | a | `cbin/organ_preset.rs`, `engine/pedals.rs` | 11 sounding (18 stored) |
 | `.ns4p`, `.ns4o` | Leslie mic distance (organ bit 119), stop preset (115..118), rotor and horn angle (99..112), stop mode (122) and current speed (123..129) `*`. The engine uses the obsolete speed at 81..82 | a | `cbin/organ_preset.rs` | 4, 3, 9, 9 |
-| `.ns4p` | Audio routing bus per program, global 294..311 `*` | a | `cbin/presets.rs` | 126 differ from the commonest value |
+| `.ns4p` | Audio routing bus per program, global 294..311: decoded, applied in Per Program mode and stored ([program-recall-fields](program-recall-fields.md)) | read | `cbin/audio_routing.rs` | 126 differ from the commonest value |
 | `.ns4p` | Preset position, name hash and layer count, global 50..281: decoded ([program-preset-refs](program-preset-refs.md)), no screen shows them | c | `cbin/preset_refs.rs` | SynA 175, SynB 116, SynC 84, PnoA 65, Org 32, PnoB 27 |
-| `.ns4p`, `.ns4y` | Extern layer settings, synth layer +88..133 `*` | a | `docs/specs/synth-engine.md` | 0 |
-| `.ns4p` | Aux KB enable and curve (global 291..293), FX enable (315), pedal tap (316), pedal Layer Scene (317), Layer Scene (290) `*` | a | not read | 0 |
+| `.ns4p`, `.ns4y` | Extern layer settings, synth layer +88..134 and CC values: read and applied from programs ([program-recall-fields](program-recall-fields.md)); `.ns4y` presets do not load them | read | `cbin/program_extern.rs` | 0 |
+| `.ns4p` | Aux KB enable and curve (applied), FX enable, pedal tap, pedal Layer Scene, Layer Scene (decoded, not applied) | b | `cbin/program_panel.rs` | 0 |
 | `.ns4p`, `.ns4y` | `SmpTimbre`, LFO-type UI flags, FX section focus `*`; superseded `_obsolete` fields | a | newer fields are decoded | UI only or unused |
 | `.ns4p`, `.ns4y` | Arp rate morph (layer +182..205) | a | `cbin/synth_preset.rs` | 0 |
 | all CBIN | Header `category_id` (only a fallback mask) | b | `engine/program.rs` | all |
@@ -72,7 +72,7 @@ Not counted in programs: preset references (`ns4-fg12`), `Settings.ns4t` (`ns4-f
 | `.ns4p` | KB Hold, pitch stick switches, synth bend range (`--program-performance`) | b | `engine/program_perf.rs` | 3, 14 piano, 21 synth |
 | `.ns4p` | GLOBAL Compressor / Delay / Reverb (`--program-fx-global`) | b | `engine/program_fx.rs` | 45 |
 | `.ns4p`, `.ns4y` | Synth layer pan (`synth_layer_pan`) | b | `synth/layer_pan.rs` | 35 |
-| `.ns4l` | Live slots of a backup: GUI "Load Live slots" only | c | `nord-gui/src/library/export.rs` | 8 files |
+| `.ns4l` | Live slots of a backup: Settings, Library & Firmware, "Load Live slots from the backup" (standalone and plugin) | read | `nord-gui/src/library/export.rs` | 8 files |
 
 `.ns4b` holds no settings or menu store besides `Settings.ns4t`.
 
@@ -124,7 +124,7 @@ Most piano switches and `--sample-loop-fw` have no control in the GUI or plugin:
 
 - The widest gaps are default behaviour that is already ported behind a switch (synth attack velocity, piano voice and release, piano reverb and insert level, layer pan, pitch stick, GLOBAL flags). Closing them needs a comparison run, not new decoding.
 - The widest undecoded fields are in the sound files (`.npno` tables, the `.nsmp4` per-key value). Their effect is unknown until traced on the ARM.
-- `Settings.ns4t` is the only file type with nothing decoded.
+- `Settings.ns4t`: the MIDI and pedal settings are not loaded.
 
 ## Follow-ups
 

@@ -76,6 +76,13 @@ pub enum MidiEvent {
         channel: u8,
         pressure: u8,
     },
+    /// Polyphonic key pressure (`0xA0`). The firmware hands it to the channel aftertouch handler
+    /// and never reads the note (`docs/research/midi-cc-open-controllers.md`).
+    PolyAftertouch {
+        channel: u8,
+        note: u8,
+        pressure: u8,
+    },
     ProgramChange {
         channel: u8,
         program: u8,
@@ -119,6 +126,11 @@ impl MidiEvent {
                     })
                 }
             }
+            0xA0 if bytes.len() >= 3 => Some(Self::PolyAftertouch {
+                channel,
+                note: bytes[1] & 0x7F,
+                pressure: bytes[2] & 0x7F,
+            }),
             0xB0 if bytes.len() >= 3 => Some(Self::ControlChange {
                 channel,
                 controller: bytes[1] & 0x7F,
@@ -178,6 +190,15 @@ mod tests {
                 pressure: 99
             })
         );
+        assert_eq!(
+            MidiEvent::from_bytes(&[0xA2, 60, 99]),
+            Some(MidiEvent::PolyAftertouch {
+                channel: 2,
+                note: 60,
+                pressure: 99
+            })
+        );
+        assert_eq!(MidiEvent::from_bytes(&[0xA2, 60]), None);
         // LSB 0x01, MSB 0x40 -> 8193 (one step above centre).
         assert_eq!(
             MidiEvent::from_bytes(&[0xE3, 0x01, 0x40]),

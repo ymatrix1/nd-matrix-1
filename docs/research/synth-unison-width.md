@@ -34,11 +34,11 @@ For FM, the flags row alone changes nothing (four probes at -30 against -17.8). 
 
 | Item | Numbers | State |
 |---|---|---|
-| `--synth-fm-unison` (copies of the placeholder FM voice) | +2.8 against LLE -17.8 | Too wide. **ASSUMED** cause: `--synth-unison-sync` covers ANALOG only, so the copies start spread. Extending it to FM was not tried |
+| `--synth-fm-unison` (copies of the placeholder FM voice) | +2.8 against LLE -17.8 (2026-12-25 build) | Outdated: the copies start in phase since 2026-12-24 ([synth-fm-unison](synth-fm-unison.md)); rerun in [synth-unison-census](synth-unison-census.md) section 1.1 |
 | Three identical saw layers | -13.5 against -8.8 | Traced 2026-12-27: each layer takes its own voice channel ([synth-voice-channels](synth-voice-channels.md)); this probe was not rerun |
 | SUPER waves 2 and 4 | +0.5 against -3.0 and -2.1 | Under the limit, not traced |
 | SYNC wave 0, MISC wave 1 | 2.8 dB and 3.1 dB apart | Under the limit, not traced |
-| The factory programs themselves | not rerun | The count of section 3.1 under the switches is **not** measured. [synth-layer-pan](synth-layer-pan.md) section 3 measured 58 to 37 (33 with `--synth-layer-pan`) over 191 programs on an earlier build, without `--synth-fw-fm` |
+| The factory programs themselves | Rerun 2026-12-29: 135 programs, width over 10 dB in 6 with effects on | [synth-unison-census](synth-unison-census.md) |
 
 Making any of this the default changes the sound, so it needs the D22 guard on the owner's machine.
 
@@ -57,9 +57,8 @@ Probe names in the CSV: `an_<category>_<wave>_u<unison>`, `fm_`, `wa_` (WAVE), `
 
 ## Implications
 
-- The width gap needs no new port for ANALOG and WAVE: it needs a default decision on `--synth-stage-unison`, `--synth-unison-sync` and `--synth-fw-fm`.
+- The width gap needs no new port for ANALOG and WAVE. Since then `fw-fm` (D1595) and the stage Unison with the OS update file (D1666) became defaults; without the file it is still `--synth-stage-unison` and `--synth-unison-sync`.
 
 ## Follow-ups
 
-- Rerun the synth census with the four switches to count what is left.
-- Try the ANALOG start phase rule on `--synth-fm-unison`, or retire that switch in favour of `--synth-fw-fm`.
+- Retire `--synth-fm-unison` in favour of `--synth-fw-fm`, or keep it for comparison.
