@@ -31,16 +31,18 @@ pub struct UnisonVoice {
 
 /// Number of unison partner voices per Unison setting `0..=3`.
 ///
-/// EMPIRICAL: counted as spectral peaks around the harmonics of a sustained Pure Saw note on a
-/// real Stage 4 (Audible Genius "Nord Stage 4 Lesson Pack - Unison" video, 19-44 s, 48 kHz):
-/// `2`, `4`, `4` peaks for settings 1, 2, 3, none at the centre pitch. Reproduce with
-/// `python tools/sweep_analyze.py unison <clip.wav> --f0 392 --harmonic 10`.
+/// VERIFIED: rows 0, 1, 2 of `bank0_CODE.bin @0x2f9ee8` (Unison 1..=3) carry exactly `2`, `4`, `4`
+/// non-unity `f32` pitch ratios (row 0 pads the remaining 2 slots with `1.0`), and Unison 0 has
+/// `0` partner voices; exact count match checked by `tools/verify_synth_perf_tables.py`. Also
+/// matches the spectral peak counts on a real Stage 4 (Audible Genius "Nord Stage 4 Lesson Pack -
+/// Unison" video, 19-44 s, 48 kHz): `python tools/sweep_analyze.py unison <clip.wav> --f0 392 --harmonic 10`.
 pub const UNISON_VOICE_COUNT: [usize; 4] = [0, 2, 4, 4];
 
 /// Amplitude of a unison voice in its weaker channel relative to its stronger channel.
 ///
 /// EMPIRICAL: peak magnitude ratio `0.43..0.45` (L vs R spectra of the same recording, all three
-/// settings); equal-power panning is not assumed, the measured ratio is used.
+/// settings); differs from the firmware's [`UNISON_FW_WEAK_CHANNEL_GAIN`] (`sqrt(2) - 1` ≈
+/// `0.4142`) by `+0.0158`. Kept for legacy fallback, Samples, and `--legacy-synth-unison-weights`.
 pub const UNISON_WEAK_CHANNEL_GAIN: f32 = 0.43;
 
 /// The same ratio as the firmware mixes it, `tan(pi / 8) = sin(pi / 8) / cos(pi / 8)`, used by
@@ -62,10 +64,12 @@ pub const UNISON_FW_WEAK_CHANNEL_GAIN: f32 = std::f32::consts::SQRT_2 - 1.0;
 /// [`UNISON_WEAK_CHANNEL_GAIN`] it leaves a channel 3 dB under one voice.
 ///
 /// `firmware = true` (`--synth-unison-weights`): `sqrt(2 / count)`, a channel keeps the power of one
-/// voice at every setting. EMPIRICAL (run, `docs/research/synth-unison-loudness.md`): the lane
-/// weights `cos` / `sin` of pi/8 are unit norm per oscillator, and at Unison 2 and 3 (two
-/// oscillator pairs) the ARM lowers the stage gain `P[16]` from 0.25 to 0.25 / sqrt(2); four LLE
-/// renders (Unison 0..3) lie within 1.0 dB of each other.
+/// voice at every setting. VERIFIED: across all 36 synth types with `a=2,3` `P[16]` delta rows in
+/// `docs/research/data/synth-p-words.csv`, the ARM lowers `P[16]` by `1 / sqrt(2)` (max ratio err
+/// `2.32e-8`) while keeping lane weights at `(cos, sin)(pi/8)` (unit norm); `a=1` leaves `P[16]`
+/// unchanged (`1.0 = sqrt(2 / 2)`). Checked by `tools/verify_synth_perf_tables.py`. (The 11
+/// SUPER/MULTI types use different lane weights and no `P[16]` delta row; four LLE beating renders
+/// in `docs/research/synth-unison-loudness.md` stay within 1.0 dB of Unison 0.)
 pub fn unison_voice_gain(count: usize, firmware: bool) -> f32 {
     if count == 0 {
         0.0
@@ -81,9 +85,12 @@ pub fn unison_voice_gain(count: usize, firmware: bool) -> f32 {
 /// VERIFIED: pitch ratios copied from the firmware table `bank0_CODE.bin @0x2f9ee8` (4 x 4 `f32`
 /// rows for levels 0..3), checked by `python tools/fw_ratio_scan.py` and by the unit test
 /// `unison_ratios_match_the_measured_cents`; the cents also match the hardware measurement above
-/// to 0.02 cent (`-2/+2`, `-4/-1.32/+1.33/+4`, `-6/-2/+2/+6`). Which channel is strong is
-/// EMPIRICAL (same recording): setting 1 `-2` right, `+2` left; setting 2 `-4` right, `-1.32`
-/// left, `+1.33` right, `+4` left; setting 3 `-6` right, `-2` left, `+2` right, `+6` left.
+/// to 0.02 cent (`-2/+2`, `-4/-1.32/+1.33/+4`, `-6/-2/+2/+6`). Channel polarity: setting 1 (`-2`
+/// right, `+2` left) is VERIFIED against the full-machine LLE output (`46/46` analog/sub rows in
+/// `docs/research/data/synth-unison-pan-lle.csv`, weak/strong max err `0.0009` vs `sqrt(2)-1`,
+/// checked by `tools/verify_synth_perf_tables.py`; `cat5`/`cat6` read `1.0` and `wave_0_0` h1/h3
+/// diverge). Settings 2 and 3 remain EMPIRICAL (same video recording): setting 2 `-4` right,
+/// `-1.32` left, `+1.33` right, `+4` left; setting 3 `-6` right, `-2` left, `+2` right, `+6` left.
 pub const UNISON_VOICES: [[UnisonVoice; 4]; 4] = {
     const fn v(bits: u32, strong_left: bool) -> UnisonVoice {
         UnisonVoice {
