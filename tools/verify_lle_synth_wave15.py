@@ -7,6 +7,8 @@ Parses constants directly from `crates/nord-core/src/synth/*.rs` and verifies:
      `FIRMWARE_E_FRACTION` (2400 / 3600 = 2/3).
    - `hw_saw.rs`: bare saw probes of `docs/research/data/synth-osc-stage-rate-probes.csv` match
      the LLE within 0.15 dB on the 9-18 kHz air share and 0.35 dB on harmonics below 17 kHz.
+     This checks the committed CSV only and does not run the Rust model, so the
+     `SawModel::FirmwareStage` tag stays `EMPIRICAL`.
    - `fw_osc_ctrl.rs`: destination-1 rows of `docs/research/data/synth-lfo-arm-words.csv` match
      `LFO_OFFSET` and `SPREAD_DEPTH_SCALE`.
 2. Local v1.66 ARM image and SHARC post-boot SRAMs (clean SKIP when absent):
