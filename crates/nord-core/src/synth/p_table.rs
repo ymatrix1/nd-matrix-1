@@ -67,6 +67,8 @@ impl PWave {
     ];
 
     /// Row of an ANALOG `(category, wave)` pair.
+    /// VERIFIED stage mapping for the documented pairs against `docs/research/data/synth-wave-types.csv`
+    /// (`tools/check_p_table.py`); note `(5, 6..=13)` fall back to saw `0x1215fb` in the CSV.
     pub fn from_category_wave(category: u8, wave: u8) -> Self {
         match (category, wave) {
             (0, 2) => Self::PureSaw,
@@ -244,15 +246,22 @@ const fn row(gain: f32, shape: f32, cutoff_scale: f32) -> PBlock {
     }
 }
 
-/// Pure Saw row. EMPIRICAL: gain 0.4 (RMS delta +0.4 dB on `filter_bank`, A:75, band pass,
-/// velocity 100; `phat_3osc` +1.0 dB hold-out) and cutoff factor 0.85 from the laser-zap saw
-/// (LP24, best 0.8 to 0.9). The earlier disagreement with `filter_bank` (best 1.25 as a saw
-/// factor) is carried by the band pass type factor of [`type_cutoff_scale`] instead.
-/// `docs/research/synth-validation.md` sections 4 and 7.
+/// Pure Saw row. VERIFIED oracle relative gain (`tools/check_p_table.py`,
+/// `docs/research/data/synth-osc-gain-oracle.csv`): at unison 0 the saw-anchored level matches
+/// `0.4 * median(needed_row_gain)` within `-0.05 dB` (`n=3`, `P[16] = 0.25` in
+/// `docs/research/data/synth-p-words.csv`). EMPIRICAL: absolute anchor gain 0.4 (not on the ORG
+/// stream; RMS delta +0.4 dB on `filter_bank`, A:75, band pass, velocity 100; `phat_3osc` +1.0 dB
+/// hold-out) and cutoff factor 0.85 from the laser-zap saw (LP24, best 0.8 to 0.9). The earlier
+/// disagreement with `filter_bank` (best 1.25 as a saw factor) is carried by the band pass type
+/// factor of [`type_cutoff_scale`] instead. `docs/research/synth-validation.md` sections 4 and 7.
 const SAW: PBlock = row(0.4, 0.5, 0.85);
-/// Pure Square row. EMPIRICAL: gain = saw gain x 0.68 (the two notes of the pitch-blip clip
-/// differ by 3.4 dB, so the pulse sits 3.4 dB under the saw; one pair, velocity unknown); the
-/// cutoff factor is the saw's (ASSUMED, no filtered pulse clip).
+/// Pure Square row. VERIFIED against `type 3` (square) `P[16] = 0.175` (`0.700` of saw,
+/// `tools/check_p_table.py`): `0.27 / 0.4 = 0.675` (`-0.32 dB`; oracle unison-0 `n=3` matches
+/// `0.4 * median` within `-0.32 dB`). Known single-row divergence (D2026, unchanged): `type 4`
+/// (pulse 33%, `P[16] = 0.200`) is `-1.48 dB` and `type 5` (pulse 10%, `P[16] = 0.250`) is
+/// `-3.41 dB` below `P[16]`. EMPIRICAL: gain = saw gain x 0.68 (the two notes of the pitch-blip
+/// clip differ by 3.4 dB, so the pulse sits 3.4 dB under the saw; one pair, velocity unknown);
+/// the cutoff factor is the saw's (ASSUMED, no filtered pulse clip).
 const PULSE: PBlock = row(0.27, 0.5, 0.85);
 /// SHAPE wave 0 row. VERIFIED: `shape` 1.0 makes the stage word the Osc Ctrl knob, which is the
 /// firmware's `s17 = knob / 127` (`docs/research/synth-shape-saw.md` s3, `tools/synth_shape_knob.py`:
@@ -298,10 +307,11 @@ const SUPER1: PBlock = row(1.6, 0.5, 2.2);
 const SHAPE_SINE: PBlock = row(0.5, 1.0, 3.0);
 
 /// PURE wave 6 (white noise) row. The ARM writes `P[16] = 0.25` for noise, exactly as for the PURE
-/// saw (`docs/research/synth-p-writer.md` section 3, VERIFIED run), and the stage output peaks at
-/// the same +-1, so the row takes the saw gain 0.4 (EMPIRICAL, [`SAW`]) instead of the idle 1.0
-/// that sat 8 dB too loud on `Leaky Stabs II` (A:46, a white-noise layer, `synth_leaky`). The
-/// cutoff factor stays 1.0 (ASSUMED, no clip of a filtered noise alone).
+/// saw (`docs/research/synth-p-writer.md` section 3, VERIFIED run and `tools/check_p_table.py`,
+/// oracle unison-0 delta `+0.01 dB`), and the stage output peaks at the same +-1, so the row takes
+/// the saw gain 0.4 (EMPIRICAL absolute anchor, [`SAW`]) instead of the idle 1.0 that sat 8 dB too
+/// loud on `Leaky Stabs II` (A:46, a white-noise layer, `synth_leaky`). The cutoff factor stays
+/// 1.0 (ASSUMED, no clip of a filtered noise alone).
 /// `docs/research/synth-validation.md` section 14.
 /// The words are checked by `white_noise_has_the_saw_output_gain_word`, the row by
 /// `tests::noise_row_takes_the_saw_gain_like_the_arm_words`.
