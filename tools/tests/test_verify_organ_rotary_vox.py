@@ -5,6 +5,7 @@ import struct
 from pathlib import Path
 
 import pytest
+import testskip
 import verify_organ_rotary_vox as mod
 
 LOCAL_CODE_BIN = Path(r"C:\dev\nord-stage-4-emulator\target\fw_unpacked\bank0_CODE.bin")
@@ -90,7 +91,7 @@ def test_synthetic_800_literal_classifier():
 def test_arm_image_when_present():
     code_path = mod.DEFAULT_CODE_BIN if mod.DEFAULT_CODE_BIN.is_file() else LOCAL_CODE_BIN
     if not code_path.is_file():
-        pytest.skip("local v1.66 bank0_CODE.bin not available")
+        testskip.skip("local v1.66 bank0_CODE.bin not available")
     consts = mod.parse_rust_constants()
     notes = mod.verify_arm_image(consts, code_path)
     assert any("PASS arm_balances" in n for n in notes)
