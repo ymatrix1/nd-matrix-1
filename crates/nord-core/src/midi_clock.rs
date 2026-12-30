@@ -11,9 +11,13 @@ mod fw;
 
 pub use fw::{CLOCK_BPM_MAX, CLOCK_BPM_MIN};
 
-/// Clocks per quarter note. EMPIRICAL: MIDI 1.0 specification, Timing Clock (no firmware check).
+/// Clocks per quarter note. VERIFIED (`tools/check_measured_clock.py`, `tools/arm_master_clock.py`):
+/// firmware `0xC023D914` computes BPM from `TICK_HZ = 24_000` ticks/s with `BPM_TICKS = 60_000`,
+/// giving `24_000 * 60 / 60_000 = 24` clocks per quarter note (MIDI 1.0 Timing Clock).
 pub const CLOCKS_PER_BEAT: usize = 24;
-/// Status byte of the Timing Clock message. EMPIRICAL: MIDI 1.0 specification (no firmware check).
+/// Status byte of the Timing Clock message. VERIFIED (`tools/check_measured_clock.py`): the OS
+/// v1.66 MIDI parser real-time jump table (`0xC008D584`, indexed by `status - 0xF8`) dispatches
+/// `0xF8` to a dedicated handler distinct from the undefined/no-op slots `0xF9` and `0xFD`.
 pub const TIMING_CLOCK: u8 = 0xF8;
 /// ASSUMED: a longer silence than this means the clock stopped; at 30 BPM, the Master Clock
 /// minimum, clocks are 83 ms apart.
