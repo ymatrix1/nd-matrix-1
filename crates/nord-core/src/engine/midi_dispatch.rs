@@ -192,7 +192,7 @@ impl Stage4Engine {
                         // `ASSUMED`: every layer's Mod 1. The manual edits one Mod 1 set per FX-focused layer
                         // (CC31); the engine has no FX focus state to select it by yet.
                         for chain in self.fx_chains.iter_mut() {
-                            chain.mod1_amount = norm;
+                            chain.turn_mod1_amount(norm);
                         }
                     }
                     cc::MASTER_COMPRESSOR => {

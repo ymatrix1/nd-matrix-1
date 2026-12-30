@@ -773,4 +773,12 @@ mod tests {
         apply_legacy_flags(&mut o, &["--synth-p".to_string(), "off".to_string()]);
         assert_eq!(o.synth_p, None);
     }
+    #[test]
+    fn the_pitch_stick_opt_outs_reach_the_sweep() {
+        for flag in ["--legacy-program-performance", "--legacy-synth-pstick-law"] {
+            let mut o = FirmwareOptions::default();
+            apply_legacy_flags(&mut o, &[flag.to_string()]);
+            assert_ne!(o, FirmwareOptions::default(), "{flag}");
+        }
+    }
 }

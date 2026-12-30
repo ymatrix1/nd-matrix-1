@@ -22,7 +22,8 @@ Usage:
     uv run python tools/lle_delay_loop_lag.py synth --dir DIR --exe lle_golden --out OUT
 
 ``DIR`` is an LLE world directory with ``arm/eeprom-organ.bin`` set to ``Vintage Vox J3`` (organ)
-or ``B3 Jazz Split`` (synth), plus ``boot_log.jsonl`` and the DSP images. Prints derived numbers
+or ``B3 Jazz Split`` (synth), plus ``boot_log.jsonl`` and the DSP images. Build the EEPROM with
+``tools/make_program_eeprom.py - <program.ns4p> DIR/arm/eeprom-organ.bin``. Prints derived numbers
 only (D20, D128).
 """
 

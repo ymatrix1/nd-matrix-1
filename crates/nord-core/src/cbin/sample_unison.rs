@@ -12,6 +12,13 @@ const KEY_STRIDE: usize = 10;
 const MAP_VERSION: u32 = 21;
 /// Three width bytes (percent), one per Unison setting.
 const WIDTH_AT: usize = 0x510;
+/// Three `u16 BE` detune words for Unison settings 1, 2 and 3.
+/// ASSUMED (manual OS v1.66 ARM disassembly `0xC01E5534`, `0xC01E5934`, `0xC01E58DC`,
+/// `0xC01E219C..0xC01E21AC`; no committed check yet): `raw * 25` in units of `1/65536` semitone
+/// (`raw * 2500 / 65536` cents). Confirm with an LLE probe on a non-default sample (`0x50A=30`).
+const DETUNE_AT: usize = 0x508;
+/// Default factory raw detune words (`0`, `15` -> `0.5722` c, `40` -> `1.5259` c).
+pub const DEFAULT_DETUNE_RAW: [u16; 3] = [0, 15, 40];
 /// Third of four 3-byte gains from `0x517`: the centre voice at setting 3, `2^20` = 1.0.
 /// In OS v1.66 `bank0_CODE.bin`, the Unison voice builder reads `0x517` (`+0x2C8`) at
 /// `0xC01E5528` (setting 1), `0x51A` (`+0x2D0`) at `0xC01E5928` (setting 2), and `0x51D`
@@ -29,6 +36,9 @@ pub struct SampleUnison {
     pub keys: [[u8; 4]; 128],
     /// Stereo width in percent at settings 1, 2 and 3.
     pub width: [u8; 3],
+    /// Raw `u16 BE` detune words at settings 1, 2 and 3 (`map[0x508..0x50E]`).
+    /// Converted to cents via [`Self::detune_cents`] (`raw * 25 * 100 / 65536`).
+    pub detune_raw: [u16; 3],
     /// Gain of the centre voice at setting 3 in Q20.
     pub centre_q20: u32,
 }
@@ -50,6 +60,11 @@ impl SampleUnison {
             entry.copy_from_slice(block.get(KEYS_AT + k * KEY_STRIDE..)?.get(..4)?);
         }
         let width = [block[WIDTH_AT], block[WIDTH_AT + 1], block[WIDTH_AT + 2]];
+        let detune_raw = [
+            u16::from_be_bytes([block[DETUNE_AT], block[DETUNE_AT + 1]]),
+            u16::from_be_bytes([block[DETUNE_AT + 2], block[DETUNE_AT + 3]]),
+            u16::from_be_bytes([block[DETUNE_AT + 4], block[DETUNE_AT + 5]]),
+        ];
         let centre_q20 = u32::from_be_bytes([
             0,
             block[CENTRE_AT],
@@ -62,6 +77,7 @@ impl SampleUnison {
         usable.then_some(Self {
             keys,
             width,
+            detune_raw,
             centre_q20,
         })
     }
@@ -70,6 +86,22 @@ impl SampleUnison {
     #[must_use]
     pub fn centre_gain(&self) -> f32 {
         self.centre_q20 as f32 / CENTRE_UNITY as f32
+    }
+
+    /// Detune in cents for Unison setting `level` (`1..=3`), `0.0` outside that range.
+    ///
+    /// Matches OS v1.66 ARM `0xC01E219C..0xC01E21AC` (`add r0, r0, r0, lsl #2` twice = `raw * 25`)
+    /// added to the pitch word in units of `1/65536` semitone (`0xC01E0BFC`, `fine_tune << 8`).
+    #[must_use]
+    pub fn detune_cents(&self, level: u8) -> f64 {
+        let Some(raw) = self
+            .detune_raw
+            .get(usize::from(level).wrapping_sub(1))
+            .copied()
+        else {
+            return 0.0;
+        };
+        f64::from(raw) * 25.0 * 100.0 / 65_536.0
     }
 }
 
@@ -84,6 +116,7 @@ mod tests {
             m[at..at + 4].copy_from_slice(&[k as u8, 1, 2, 3]);
         }
         m[WIDTH_AT..WIDTH_AT + 3].copy_from_slice(&[60, 70, 80]);
+        m[DETUNE_AT..DETUNE_AT + 6].copy_from_slice(&[0, 0, 0, 15, 0, 40]);
         m[CENTRE_AT..CENTRE_AT + 3].copy_from_slice(&[0x08, 0x04, 0xDD]);
         m
     }
@@ -94,6 +127,10 @@ mod tests {
         assert_eq!(u.keys[0], [0, 1, 2, 3]);
         assert_eq!(u.keys[127], [127, 1, 2, 3]);
         assert_eq!(u.width, [60, 70, 80]);
+        assert_eq!(u.detune_raw, [0, 15, 40]);
+        assert!((u.detune_cents(1) - 0.0).abs() < 1e-9);
+        assert!((u.detune_cents(2) - 0.572_204_589_843_75).abs() < 1e-9);
+        assert!((u.detune_cents(3) - 1.525_878_906_25).abs() < 1e-9);
         // -6 dB, the value of most factory samples
         assert!((u.centre_gain() - 0.501_187).abs() < 1e-5);
     }

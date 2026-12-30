@@ -115,12 +115,14 @@ pub struct Stage4PanelState {
     /// `--program-fx-global`: a loaded program shows its stored GLOBAL modes, as the engine
     /// applies them.
     pub program_fx_global: bool,
-    /// `--program-performance`: a loaded program shows its KB Hold and pitch stick switches, as
-    /// the engine applies them.
+    /// A loaded program shows its KB Hold and pitch stick switches, as the engine applies them
+    /// (off under `--legacy-program-performance`).
     pub program_performance: bool,
     /// A loaded program shows its KB Hold, as the engine applies it (off under
     /// `--legacy-program-kb-hold`).
     pub program_kb_hold: bool,
+    /// The Synth bend follows the firmware law (off under `--legacy-synth-pstick-law`).
+    pub synth_pstick_law: bool,
     /// A loaded program shows its Extern and Aux KB settings (off with
     /// `--legacy-program-extern`).
     pub program_extern: bool,
@@ -147,8 +149,9 @@ impl Default for Stage4PanelState {
             program_ui: Default::default(),
             master_volume: 0.85,
             program_fx_global: false,
-            program_performance: false,
+            program_performance: true,
             program_kb_hold: true,
+            synth_pstick_law: true,
             program_extern: true,
             pitch_stick: 0.0,
             mod_wheel: 0.0,
@@ -421,7 +424,11 @@ mod tests {
         f.synth_range_index = [8, 1, 7];
         f.piano_pstick = [false, true];
         f.organ_pstick = true;
-        let mut s = Stage4PanelState::default();
+        assert!(Stage4PanelState::default().program_performance);
+        let mut s = Stage4PanelState {
+            program_performance: false,
+            ..Stage4PanelState::default()
+        };
         s.apply_program(&prog);
         assert!(s.synth_ui.kb_hold && !s.organ_ui.pstick[0]);
         assert!(s.synth_ui.layers[1].kb_hold_exclude);

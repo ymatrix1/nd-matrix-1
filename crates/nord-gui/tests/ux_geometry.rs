@@ -54,6 +54,20 @@ fn flatten<'a>(shape: &'a Shape, out: &mut Vec<&'a Shape>) {
 }
 
 fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
+    window(width, TALL, set)
+}
+
+fn window(width: f32, height: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
+    loaded(width, height, set, |_| {})
+}
+
+/// [`window`] with the panel state set as a loaded program leaves it.
+fn loaded(
+    width: f32,
+    height: f32,
+    set: impl Fn(&mut ModernUiState),
+    program: impl Fn(&mut Stage4PanelState),
+) -> Screen {
     let style = skin::active();
     let (audio, _rx) = AudioHandle::new();
     let mut modern = ModernUiState::new(true);
@@ -61,10 +75,11 @@ fn screen(width: f32, set: impl Fn(&mut ModernUiState)) -> Screen {
     modern.ui_style = style.id.to_string();
     set(&mut modern);
     let mut state = Stage4PanelState::default();
+    program(&mut state);
     let mut library = BackupLibraryState::new();
     let mut os = OsUpdatePanel::with_args(None, None, &[]);
     let mut h = Harness::builder()
-        .with_size(Vec2::new(width, TALL))
+        .with_size(Vec2::new(width, height))
         .build(move |ctx| {
             // the theme the app applies at start: its spacing and type are part of the layout
             apply_modern_visuals(ctx);
@@ -717,4 +732,143 @@ fn each_colour_name_sits_with_its_own_swatch() {
         }
     }
     assert!(checked >= 6, "{checked}");
+}
+
+/// Owner report at 900 wide: the Organ card ran under the Piano card and the Effects card past
+/// the window. Where two cards do not fit side by side, the sections are tabs.
+#[test]
+fn cards_keep_their_gutter_in_a_narrow_window() {
+    let tabs = [
+        SectionTab::Organ,
+        SectionTab::Piano,
+        SectionTab::Synth,
+        SectionTab::Effects,
+    ];
+    for width in [720.0, 900.0, 1020.0, 1043.0, 1044.0, 1045.0, 1060.0, 1080.0] {
+        let cards = if width < 1044.0 { 1 } else { 4 };
+        for layout in [LayoutMode::Auto, LayoutMode::Stacked] {
+            for tab in tabs {
+                let s = screen(width, |m| {
+                    m.layout = layout;
+                    m.active_section_tab = tab;
+                });
+                let at = format!("{width} {layout:?} {tab:?}");
+                assert_eq!(s.cards.len(), cards, "{at}: {:?}", s.cards);
+                for (i, a) in s.cards.iter().enumerate() {
+                    assert!(a.left() >= 11.0 - 0.1, "{at}: {a:?}");
+                    assert!(a.right() <= width - 11.0 + 0.1, "{at}: {a:?}");
+                    for b in &s.cards[i + 1..] {
+                        assert!(
+                            !a.shrink(0.1).intersects(b.shrink(0.1)),
+                            "{at}: {a:?} {b:?}"
+                        );
+                        if same(a.top(), b.top()) {
+                            assert!(same(b.left() - a.right(), 10.0), "{at}: {a:?} {b:?}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Owner report on the Save dialog: the title sat high in its row, leaving a wide band under it.
+#[test]
+fn a_dialog_title_sits_on_the_centre_line_of_its_close_button() {
+    type Open = fn(&mut ModernUiState);
+    let dialogs: [(&str, Open); 3] = [
+        ("Save / Create Preset", |m| m.save_modal_open = true),
+        ("ND Matrix 1 Settings & Engine Menus", |m| {
+            m.settings_open = true;
+        }),
+        ("Welcome to ND Matrix 1", |m| m.setup_wizard_open = true),
+    ];
+    for (title, open) in dialogs {
+        let s = screen(1280.0, open);
+        let heading = s.text(title);
+        // the X of this dialog: the one nearest to its title (the banner has one too)
+        let close = s
+            .controls
+            .iter()
+            .filter(|c| c.label == "Close")
+            .min_by_key(|c| (c.rect.center().y - heading.center().y).abs() as i32)
+            .expect("an X");
+        let off = heading.center().y - close.rect.center().y;
+        // the setup title is a block of two lines beside the brand mark
+        let block = if title.starts_with("Welcome") {
+            12.0
+        } else {
+            1.5
+        };
+        assert!(off.abs() <= block, "{title}: {off}");
+    }
+}
+
+/// Owner report: the Rounding knob was far bigger than its rail. Both sliders are the one
+/// component, whose knob stays close to its 5 pt rail.
+#[test]
+fn the_rounding_slider_is_the_shared_slider() {
+    let s = screen(1280.0, |m| {
+        m.settings_open = true;
+        m.settings_tab = SettingsTab::Appearance;
+        m.styles.draft = Some(UserStyle::from_base(&skin::Skin::CURRENT));
+    });
+    let rect = s.one("Rounding");
+    let system = screen(1280.0, |m| {
+        m.settings_open = true;
+        m.settings_tab = SettingsTab::System;
+    });
+    let scale = system.one("UI scale");
+    for r in [rect, scale] {
+        assert!(same(r.width(), 144.0) && same(r.height(), 22.0), "{r:?}");
+    }
+}
+
+/// Owner report on 2x2 with a piano loaded: the Piano card covered Organ content and the Effects
+/// card was cut off. Nothing a card draws may leave it, at any width from the tabs up.
+#[test]
+fn nothing_leaves_its_card_in_2x2_with_a_piano_loaded() {
+    let sections = [
+        (false, false, false),
+        (true, true, true),
+        (false, true, false),
+        (true, false, false),
+    ];
+    let widths = [900.0, 1000.0, 1040.0].into_iter();
+    for width in widths.chain((1044..=1200).step_by(4).map(|w| w as f32)) {
+        for (organ, synth, piano_b) in sections {
+            let s = loaded(
+                width,
+                TALL,
+                |m| m.layout = LayoutMode::Stacked,
+                |p| {
+                    p.organ_a_active = organ;
+                    p.synth_a_active = synth;
+                    p.piano_a_active = true;
+                    p.piano_b_active = piano_b;
+                    p.loaded_piano_name = Some("Pearl Upright".into());
+                    p.loaded_piano_b_name = piano_b.then(|| "Pearl Upright".into());
+                },
+            );
+            let at = format!("{width} organ {organ} synth {synth} piano B {piano_b}");
+            assert_eq!(s.cards.len(), if width < 1044.0 { 1 } else { 4 }, "{at}");
+            let top = s.cards.iter().map(|c| c.top()).fold(f32::MAX, f32::min);
+            let bottom = s.cards.iter().map(|c| c.bottom()).fold(f32::MIN, f32::max);
+            let drawn = s
+                .controls
+                .iter()
+                .map(|c| (c.label.as_str(), c.rect))
+                .chain(s.texts.iter().map(|t| (t.0.as_str(), t.1)))
+                .chain(s.panels.iter().map(|r| ("panel", *r)))
+                .chain(s.faces.iter().map(|r| ("face", *r)));
+            for (label, r) in drawn {
+                let in_the_grid = r.center().y > top && r.center().y < bottom;
+                let held = s.cards.iter().any(|c| c.expand(0.6).contains_rect(r));
+                assert!(!in_the_grid || held, "{at}: {label:?} {r:?}");
+            }
+            for c in &s.cards {
+                assert!(c.right() <= width - 11.0 + 0.1, "{at}: {c:?}");
+            }
+        }
+    }
 }

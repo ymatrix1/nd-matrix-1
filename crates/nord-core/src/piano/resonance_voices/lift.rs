@@ -163,7 +163,8 @@ mod tests {
         p.note_on(60, 100);
         p.set_damper_pedal(false, 0);
         assert_eq!(voices(&p), vec![(60, Some(0))]);
-        // A key let go before the lift still counts for the build, then moves the voice to 0.
+        // A key let go before the lift still counts for the build, then ramps down from its
+        // built gain over 100 ms (`docs/research/piano-resonance-voices.md` s12).
         let mut p = layer(0);
         p.note_on(48, 90);
         p.set_damper_pedal(true, 127);
@@ -172,6 +173,8 @@ mod tests {
         p.set_damper_pedal(false, 0);
         assert_eq!(voices(&p), vec![]);
         run(&mut p, 2);
+        assert!(struck(&p).is_some_and(|(_, g)| g > 0.0));
+        run(&mut p, 4802);
         assert_eq!(struck(&p), None);
         // Pressed again, the key is still lost to the earlier strike; its own job counts 60.
         let mut t = Arc::try_unwrap(tables()).unwrap();
