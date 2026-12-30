@@ -9,12 +9,12 @@
   "piano": {
    "programs_using": 272,
    "with_gap": 272,
-   "with_unmodelled": 14
+   "with_unmodelled": 0
   },
   "synth": {
    "programs_using": 289,
    "with_gap": 289,
-   "with_unmodelled": 143
+   "with_unmodelled": 133
   },
   "fx": {
    "programs_using": 384,
@@ -23,7 +23,7 @@
   }
  },
  "with_gap": 384,
- "with_unmodelled": 182,
+ "with_unmodelled": 165,
  "rules": [
   {
    "key": "piano.level_slew",
@@ -256,16 +256,6 @@
    "ref": "organ/rotary.rs"
   },
   {
-   "key": "synth.pstick",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 21,
-   "uses": 36,
-   "label": "Program pitch stick off or bend range other than 2: ignored",
-   "optin": "program_performance",
-   "ref": "engine/program_perf.rs"
-  },
-  {
    "key": "synth.osc.shape_saw",
    "area": "synth",
    "status": "unmodelled",
@@ -314,16 +304,6 @@
    "label": "Piano Unison: assumed detunes",
    "optin": "piano_unison",
    "ref": "piano.rs"
-  },
-  {
-   "key": "piano.pstick",
-   "area": "piano",
-   "status": "unmodelled",
-   "programs": 14,
-   "uses": 14,
-   "label": "Program routes the pitch stick to a Piano layer: ignored",
-   "optin": "program_performance",
-   "ref": "engine/program_perf.rs"
   },
   {
    "key": "synth.osc.wavetable",
@@ -524,16 +504,6 @@
    "label": "Drawbar morphs: decoded, never applied",
    "optin": "",
    "ref": "cbin/organ_preset.rs"
-  },
-  {
-   "key": "organ.pstick",
-   "area": "organ",
-   "status": "unmodelled",
-   "programs": 0,
-   "uses": 0,
-   "label": "Program routes the pitch stick to Organ: ignored",
-   "optin": "program_performance",
-   "ref": "engine/program_perf.rs"
   },
   {
    "key": "piano.class_unchecked",

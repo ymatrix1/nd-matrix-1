@@ -66,7 +66,7 @@ The 39 factory programs with a non-zero pan field, native on `main` against nati
 
 ### 4.1 The programs whose width gap grew
 
-`Vibra Band`, `Cute Orchestra`, `Intense Score`, `Sunrise Mello`, `Brass and Wind` and `Vibra Spin Whl` are all `Sample` mode layers. Left / right balance (effects off, the effects-on render where there is no dry one; columns `balance_db_*` of [data/synth-layer-pan-default.csv](data/synth-layer-pan-default.csv)) against the LLE, all 39 programs: median error 0.98 dB before and 0.56 dB after, over 3 dB 7 before and 3 after, 13 closer and 4 further. `Sunrise Mello` and `Vibra Spin Whl` end closer in width or balance with effects off; `Sunrise Mello`'s change is effects-on only.
+`Vibra Band`, `Cute Orchestra`, `Intense Score`, `Sunrise Mello`, `Brass and Wind` and `Vibra Spin Whl` are all `Sample` mode layers. Left / right balance (effects off, the effects-on render where there is no dry one; columns `balance_db_*` of [data/synth-layer-pan-default.csv](data/synth-layer-pan-default.csv)) against the LLE, all 39 programs: median error 0.98 dB before and 0.56 dB after, over 3 dB 7 before and 3 after, 13 closer and 4 further (error moved over 0.5 dB). `Sunrise Mello` and `Vibra Spin Whl` end closer in width or balance with effects off; `Sunrise Mello`'s change is effects-on only.
 
 Five of the programs were split by layer: each layer's pan was set to +32 and to -32 with the others at 0, which gives that layer's left and right power ([data/synth-layer-pan-layers.csv](data/synth-layer-pan-layers.csv), `EMPIRICAL`). Where the two signs agree on the LLE, the pan law holds on sample layers. What differs is what each layer brings to the mix:
 

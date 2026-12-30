@@ -11,7 +11,7 @@ struct Flip {
 
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and summary
 /// tests below pin them.
-const FLIPS: [Flip; 16] = [
+const FLIPS: [Flip; 18] = [
     // Default by D1169; listed so the summary names the opt-out.
     Flip {
         name: "program-transpose",
@@ -82,6 +82,15 @@ const FLIPS: [Flip; 16] = [
     Flip {
         name: "b3-top-fold",
         field: |o| &mut o.b3_top_fold,
+    },
+    // D1966: the program's pitch stick and the Synth bend law, on by default.
+    Flip {
+        name: "program-performance",
+        field: |o| &mut o.program_performance,
+    },
+    Flip {
+        name: "synth-pstick-law",
+        field: |o| &mut o.synth_pstick_law,
     },
 ];
 

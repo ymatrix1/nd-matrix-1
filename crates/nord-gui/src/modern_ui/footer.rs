@@ -342,6 +342,28 @@ fn paint_wheel_ribs(p: &egui::Painter, rect: Rect) {
     }
 }
 
+/// The bend range of the XY pad: `-12` / `-24` reach only 2 semitones up under the firmware law
+/// and bend the other way without it.
+fn pitch_range_label(range: i8, law: bool) -> String {
+    let n = range.unsigned_abs();
+    match (range < 0, law) {
+        (false, _) => format!("PITCH +-{n}st"),
+        (true, true) => format!("PITCH +{}/-{n}st", nord_core::engine::PSTICK_DEFAULT_RANGE),
+        (true, false) => format!("PITCH -+{n}st"),
+    }
+}
+
+/// The stick readout in semitones of the focused Synth layer, as the engine bends it.
+fn pitch_readout(stick: f32, range: i8, law: bool) -> String {
+    let semitones = if law {
+        nord_core::engine::synth_bend_semitones(stick, range)
+    } else {
+        stick * f32::from(range)
+    };
+    // `+ 0.0` turns a negative zero into `+0.0`
+    format!("P {:+.1}", semitones + 0.0)
+}
+
 fn render_pitch_wheel(
     ui: &mut Ui,
     state: &mut Stage4PanelState,
@@ -402,9 +424,10 @@ fn render_pitch_wheel(
                 theme::text_primary(),
             );
             ui.label(
-                egui::RichText::new(format!(
-                    "P {:+.1}",
-                    state.pitch_stick * f32::from(state.synth_ui.pstick_range[syn_layer.min(2)])
+                egui::RichText::new(pitch_readout(
+                    state.pitch_stick,
+                    state.synth_ui.pstick_range[syn_layer.min(2)],
+                    state.synth_pstick_law,
                 ))
                 .size(8.5)
                 .monospace()
@@ -594,9 +617,9 @@ fn render_xy_pad(ui: &mut Ui, state: &mut Stage4PanelState, audio: &AudioHandle,
     p.text(
         rect.right_bottom() + Vec2::new(-5.0, -3.0),
         Align2::RIGHT_BOTTOM,
-        format!(
-            "PITCH +-{}st",
-            state.synth_ui.pstick_range[syn_layer.min(2)]
+        pitch_range_label(
+            state.synth_ui.pstick_range[syn_layer.min(2)],
+            state.synth_pstick_law,
         ),
         FontId::monospace(8.0),
         text_muted(),
@@ -860,6 +883,23 @@ fn render_keybed(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_pitch_range_label_says_what_each_side_reaches() {
+        assert_eq!(pitch_range_label(7, true), "PITCH +-7st");
+        assert_eq!(pitch_range_label(-12, true), "PITCH +2/-12st");
+        assert_eq!(pitch_range_label(-24, false), "PITCH -+24st");
+    }
+
+    #[test]
+    fn the_pitch_readout_follows_the_bend_law() {
+        assert_eq!(pitch_readout(0.0, -12, true), "P +0.0");
+        assert_eq!(pitch_readout(0.0, -12, false), "P +0.0");
+        assert_eq!(pitch_readout(1.0, -12, true), "P +2.0");
+        assert_eq!(pitch_readout(-1.0, -12, true), "P -12.0");
+        assert_eq!(pitch_readout(0.5, 12, true), "P +3.5");
+        assert_eq!(pitch_readout(0.5, 12, false), "P +6.0");
+    }
 
     #[test]
     fn a_bend_range_chip_sets_the_synth_pitch_stick_range() {
