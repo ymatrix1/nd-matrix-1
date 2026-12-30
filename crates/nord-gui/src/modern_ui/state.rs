@@ -1,6 +1,7 @@
 //! UI state for the ND Matrix 1 Modern Responsive VST interface.
 
 use crate::file_picker::{PendingPick, PickKind};
+use crate::modern_ui::theme::tokens;
 use std::collections::HashSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -15,7 +16,12 @@ pub enum LayoutMode {
 impl LayoutMode {
     /// Resolves the effective layout from the available viewport width.
     pub fn effective(self, width: f32) -> EffectiveLayout {
+        // two cards side by side, their gutter and the outer margins
+        let two_columns = 2.0 * tokens::BAY_MIN_WIDTH
+            + tokens::CARD_GUTTER
+            + 2.0 * f32::from(tokens::CARD_MARGIN);
         match self {
+            LayoutMode::Stacked if width < two_columns => EffectiveLayout::Compact,
             LayoutMode::Inline => EffectiveLayout::Inline,
             LayoutMode::Stacked => EffectiveLayout::Stacked,
             LayoutMode::Compact => EffectiveLayout::Compact,
@@ -23,7 +29,7 @@ impl LayoutMode {
                 // the four bays side by side need 2120 points plus margins (the Inline arm)
                 if width >= 2140.0 {
                     EffectiveLayout::Inline
-                } else if width >= 820.0 {
+                } else if width >= two_columns {
                     EffectiveLayout::Stacked
                 } else {
                     EffectiveLayout::Compact
@@ -717,6 +723,10 @@ mod tests {
         assert_eq!(LayoutMode::Auto.effective(2200.0), EffectiveLayout::Inline);
         assert_eq!(LayoutMode::Auto.effective(1280.0), EffectiveLayout::Stacked);
         assert_eq!(LayoutMode::Auto.effective(760.0), EffectiveLayout::Compact);
+        for mode in [LayoutMode::Auto, LayoutMode::Stacked] {
+            assert_eq!(mode.effective(1043.0), EffectiveLayout::Compact);
+            assert_eq!(mode.effective(1044.0), EffectiveLayout::Stacked);
+        }
         assert_eq!(LayoutMode::Inline.effective(760.0), EffectiveLayout::Inline);
     }
 

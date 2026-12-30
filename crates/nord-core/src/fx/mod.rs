@@ -45,6 +45,7 @@ pub(crate) use fw_delay_analog::DelayUnit;
 mod drive_fallback;
 mod drive_fallback_eq;
 mod drive_image;
+mod knob_edit;
 pub(crate) use fw_rvb_rate::RvbUnit;
 mod fw_call;
 mod fw_delay_line;
@@ -488,6 +489,8 @@ pub struct LayerFxChain {
     /// 14 bit `kDlyRateClkDiv` value (`0..=16383`) of the program; read only with
     /// `firmware_fx.delay_time` (the engine sets it from the preset). `None`: engine time.
     pub delay_rate_raw: Option<u16>,
+    /// A Tempo edit made while MST CLK was on, still to replace `delay_rate_raw` (`knob_edit.rs`).
+    pub delay_time_pending: bool,
     /// 7 bit `kFx1RateClkDiv` value (`0..=127`) of the program; read only with `firmware_fx.mod1`
     /// (the engine sets it from the preset). `None`: engine rate.
     pub mod1_rate_raw: Option<u8>,
@@ -750,6 +753,7 @@ impl LayerFxChain {
             morph: FxMorphSet::default(),
             firmware_fx: FirmwareFx::DEFAULT,
             delay_rate_raw: None,
+            delay_time_pending: false,
             mod1_rate_raw: None,
             mod1_rate_frac: 0.0,
             mod1_type_raw: None,

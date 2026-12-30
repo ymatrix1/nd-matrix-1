@@ -15,13 +15,10 @@ use super::container::CbinError;
 pub const SYNTH_LAYERS: usize = 3;
 
 /// Block offset of the SUSTPED bit inside a Synth layer block.
-/// VERIFIED (order, width, and sandwiched position): OS v1.66 `bank0_CODE.bin` `Buffer_kSynLay`
-/// packs `kOctaveShift` (`+62`, 4b), `kPStickEnable` (`+66`, 1b), `kPitchStickRange` (`+67`, 4b),
-/// `kSustainEnable` (`+71`, 1b), and `kVibMode` (`+72`, 3b) back to back
-/// (`tools/ns4_fw_order_check.py`, 16 fields, 0 problems), and both neighbours (`octave` `+62`,
-/// `vibrato_mode` `+72`) are verified 9/9 in `docs/research/data/synth-file-fields-recall.csv`
-/// (`tools/arm_program_synth_fields.py`). Checked by
-/// `tests::sustain_bit_sits_between_recalled_layer_neighbours`, max err 0.
+/// EMPIRICAL (order): `tools/ns4_fw_order_check.py` checks field names and relative order in
+/// `Buffer_kSynLay` (`Edt_Syn_kSustainEnable`), not bit positions or widths.
+/// EMPIRICAL (position): 381 / 383 / 383 of the 384 factory programs store 1 there, the firmware
+/// default, `tools/synth_sustped.py`.
 pub(super) const SUSTAIN_BIT: usize = 71;
 
 /// `(payload byte offset of the synth section, bit offset of each layer block)`.
@@ -85,23 +82,6 @@ mod tests {
         set_bit(&mut payload, SECTION * 8 + 248 + SUSTAIN_BIT);
         set_bit(&mut payload, SECTION * 8 + 1064 + SUSTAIN_BIT);
         assert_eq!(read_flags(&payload).unwrap(), [true; 3]);
-    }
-
-    #[test]
-    fn sustain_bit_sits_between_recalled_layer_neighbours() {
-        // Buffer_kSynLay: octave (+62, 4b) + pstick_en (+66, 1b) + pstick_range (+67, 4b)
-        // + sustain (+71, 1b) + vibrato_mode (+72, 3b).
-        assert_eq!(62 + 4 + 1 + 4, SUSTAIN_BIT);
-        assert_eq!(SUSTAIN_BIT + 1, 72);
-        let recall = include_str!("../../../../docs/research/data/synth-file-fields-recall.csv");
-        for field in ["octave", "vibrato_mode"] {
-            let rows: Vec<&str> = recall
-                .lines()
-                .filter(|l| l.split(',').nth(2) == Some(field))
-                .collect();
-            assert_eq!(rows.len(), 9, "{field}");
-            assert!(rows.iter().all(|r| r.ends_with(",1")), "{field}: {rows:?}");
-        }
     }
 
     #[test]

@@ -146,6 +146,8 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_arp_range_law = src.synth_arp_range_law;
             dst.synth_fw_voice_pool = src.synth_fw_voice_pool;
             dst.program_kb_hold = src.program_kb_hold;
+            dst.program_performance = src.program_performance;
+            dst.synth_pstick_law = src.synth_pstick_law;
             dst.program_extern = src.program_extern;
             dst.synth_fw_lfo_gen = src.synth_fw_lfo_gen;
             dst.synth_sample_silence = src.synth_sample_silence;
@@ -276,6 +278,8 @@ mod tests {
         assert!(!c.synth_arp_accent_law && firmware().synth_arp_accent_law);
         assert!(!c.synth_fw_voice_pool && firmware().synth_fw_voice_pool);
         assert!(!c.program_kb_hold && firmware().program_kb_hold);
+        assert!(!c.program_performance && firmware().program_performance);
+        assert!(!c.synth_pstick_law && firmware().synth_pstick_law);
         assert!(!c.synth_fixed_osc_ctrl && firmware().synth_fixed_osc_ctrl);
         // D281: the verified piano layer level law is a default flip too.
         assert!(!c.piano_layer_law && firmware().piano_layer_law);

@@ -120,15 +120,55 @@ mod tests {
 
     #[test]
     fn test_osc_type_and_wave_match_firmware_recall() {
+        use crate::cbin::synth_preset::SynthPresetDecoded;
         let recall = include_str!("../../../../docs/research/data/synth-file-fields-recall.csv");
-        for field in ["osc_type", "osc_wave"] {
-            let rows: Vec<&str> = recall
-                .lines()
-                .filter(|l| l.split(',').nth(2) == Some(field))
-                .collect();
-            assert_eq!(rows.len(), 9, "{field}");
-            assert!(rows.iter().all(|r| r.ends_with(",1")), "{field}: {rows:?}");
+        let layer_bases = [248usize, 656, 1064];
+        let sound_bases = [1472usize, 1856, 2240];
+        let mut checked = 0usize;
+        for line in recall.lines().skip(1) {
+            let cols: Vec<&str> = line.split(',').collect();
+            let layer_idx = match cols[1] {
+                "A" => 0,
+                "B" => 1,
+                "C" => 2,
+                other => panic!("unexpected layer {other}"),
+            };
+            let field = cols[2];
+            let (offset, width) = match field {
+                "osc_type" => (10usize, 2usize),
+                "osc_category" => (15, 3),
+                "osc_wave" => (19, 6),
+                _ => continue,
+            };
+            assert_eq!(cols[5], "1", "mismatch in recall CSV: {line}");
+            let recalled: u8 = cols[4].parse().unwrap();
+            let mut payload = vec![0u8; SynthPresetDecoded::PAYLOAD_LEN];
+            // Set is_osc_mode so oscillator fields are used as-is.
+            let lb = layer_bases[layer_idx] + 8;
+            payload[lb / 8] |= 0x80 >> (lb % 8);
+            let sb = sound_bases[layer_idx] + offset;
+            for i in 0..width {
+                if (recalled >> (width - 1 - i)) & 1 == 1 {
+                    let bit = sb + i;
+                    payload[bit / 8] |= 0x80 >> (bit % 8);
+                }
+            }
+            let decoded = SynthPresetDecoded::unpack(&payload).unwrap();
+            let layer = match layer_idx {
+                0 => &decoded.layer_a,
+                1 => &decoded.layer_b,
+                _ => &decoded.layer_c,
+            };
+            let got = match field {
+                "osc_type" => layer.osc_type,
+                "osc_category" => layer.osc_category,
+                "osc_wave" => layer.osc_wave,
+                _ => unreachable!(),
+            };
+            assert_eq!(got, recalled, "{line}");
+            checked += 1;
         }
+        assert_eq!(checked, 27, "3 fields x 9 runs");
     }
 
     #[test]

@@ -110,7 +110,10 @@ pub fn apply_audio_command(cmd: AudioCommand, engine: &mut Stage4Engine, master_
         AudioCommand::SetSynthWaveform(w) => engine.synth_a.waveform = w,
         AudioCommand::SetSynthDetune(d) => engine.synth_a.supersaw_detune = d,
         AudioCommand::SetSynthFilterModel(fm) => engine.synth_a.select_filter_model(fm),
-        AudioCommand::SetSynthCutoff(co) => engine.synth_a.cutoff_hz = co,
+        AudioCommand::SetSynthCutoff(co) => {
+            engine.synth_a.cutoff_hz = co;
+            engine.rebase_cutoff_morph(0);
+        }
         AudioCommand::SetSynthResonance(res) => engine.synth_a.resonance = res,
         AudioCommand::SetSynthDrive(drv) => engine.synth_a.filter_drive = drv,
         AudioCommand::SetSynthAttack(atk) => engine.synth_a.attack_sec = atk,
@@ -221,6 +224,14 @@ mod tests {
     use nord_core::midi::MidiEvent;
     use nord_core::organ::OrganModel;
     use std::sync::Arc;
+
+    #[test]
+    fn the_cutoff_command_moves_its_morph_base() {
+        let mut engine = Stage4Engine::new(48_000.0);
+        let hz = nord_core::cbin::cutoff_norm_to_hz(0.25);
+        apply_audio_command(AudioCommand::SetSynthCutoff(hz), &mut engine, &mut 0.8);
+        assert!((engine.synth_cutoff_morph[0].base - 0.25).abs() < 1e-3);
+    }
 
     #[test]
     fn keyboard_commands_obey_local_control_but_midi_in_does_not() {

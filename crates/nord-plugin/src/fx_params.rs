@@ -92,17 +92,17 @@ impl LayerFxParams {
     }
 
     pub(crate) fn apply_gated(&self, fx: &mut LayerFxChain, g: Gate) {
-        g.with(&self.drive, |v| fx.drive_amount = v);
+        g.with(&self.drive, |v| fx.turn_drive(v));
         g.with(&self.eq_bass_db, |v| fx.eq_bass_db = v);
         g.with(&self.eq_mid_db, |v| fx.eq_mid_db = v);
         g.with(&self.eq_treble_db, |v| fx.eq_treble_db = v);
         g.with(&self.comp_enabled, |v| fx.comp_enabled = v);
         g.with(&self.comp_amount, |v| fx.comp_amount = v);
         g.with(&self.delay_enabled, |v| fx.delay_enabled = v);
-        g.with(&self.delay_time_ms, |v| fx.delay_time_ms = v);
-        g.with(&self.delay_feedback, |v| fx.delay_feedback = v);
-        g.with(&self.delay_mix, |v| fx.delay_mix = v);
-        g.with(&self.reverb_mix, |v| fx.reverb_mix = v);
+        g.with(&self.delay_time_ms, |v| fx.turn_delay_time(v));
+        g.with(&self.delay_feedback, |v| fx.turn_delay_feedback(v));
+        g.with(&self.delay_mix, |v| fx.turn_delay_mix(v));
+        g.with(&self.reverb_mix, |v| fx.turn_reverb_mix(v));
     }
 }
 
@@ -154,6 +154,25 @@ mod tests {
             assert_eq!(a.delay_mix, b.delay_mix);
             assert_eq!(a.reverb_mix, b.reverb_mix);
         }
+    }
+
+    #[test]
+    fn host_knobs_move_the_bases_a_program_morph_reads() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.fx_chains[2].delay_rate_raw = Some(8_000);
+        let mut bank = LayerFxBank::default();
+        bank.layers[2].drive = unit("Drive", 0.9);
+        bank.layers[2].delay_time_ms = FloatParam::new(
+            "t",
+            600.0,
+            FloatRange::Linear {
+                min: 20.0,
+                max: 1500.0,
+            },
+        );
+        bank.sync_to_engine(&mut e);
+        assert_eq!(e.fx_chains[2].morph.amp_drive.base, 0.9);
+        assert_ne!(e.fx_chains[2].delay_rate_raw, Some(8_000));
     }
 
     #[test]
