@@ -160,4 +160,34 @@ mod tests {
         });
         assert_eq!(edit, Some(8));
     }
+
+    /// An inactive section is drawn faded; its cap must not let the bar show through.
+    #[test]
+    fn the_cap_stays_opaque_in_a_faded_section() {
+        let ctx = egui::Context::default();
+        let out = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                ui.multiply_opacity(0.42);
+                Drawbar {
+                    value: 4,
+                    footage: "8'",
+                    is_white: true,
+                    height: 70.0,
+                    leds: 0,
+                    id: None,
+                }
+                .show(ui);
+            });
+        });
+        let cap = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if (r.rect.height() - 8.0).abs() < 0.01 => Some(r.fill),
+                _ => None,
+            })
+            .next_back()
+            .expect("cap");
+        assert_eq!(cap.a(), 255);
+    }
 }
