@@ -11,6 +11,9 @@ consecutive words whose value is one of the three pan constants).
         --cache target/keydown.snap --ns4b "<backup>.ns4b" \
         --npno "Piano/Grand/Velvet Grand Med 6.1.npno" --notes 60,62,96 --values 0,1,2,3
 
+`--note-off` also lets the key go and records the step and pan words of the key-up voice (the
+`key_up` entry of each row).
+
 `--edit dyncomp` runs `Edt_Pno_kDynComp` instead. `docs/research/piano-unison.md` has the results.
 """
 
@@ -66,9 +69,16 @@ def pan_targets(words: list[tuple[int, int]]) -> list[tuple[int, int]]:
     return [hit for hit in hits if hit is not None]
 
 
+def key_up(msgs) -> dict:  # noqa: ANN001
+    """Step ratios and pan pairs of the voices a note-off starts, from its `(tick, msg)` list."""
+    words = [(m.word1 & 0xFFFFFFF, m.word2) for _, m in msgs]
+    return {"steps": step_ratios(words), "pans": pan_pairs(words)}
+
+
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - drives the firmware
     import arm_edit_capture as ec
     import arm_keydown as kd
+    import arm_piano_keyup as ku
     import arm_piano_load as pl
     import arm_steady as ast
 
@@ -82,6 +92,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - drives the
     ap.add_argument("--notes", default="60")
     ap.add_argument("--values", default="0,1,2,3")
     ap.add_argument("--velocity", type=int, default=90)
+    ap.add_argument("--note-off", action="store_true", help="also record the key-up voice")
     ns = ap.parse_args(argv)
     edit = EDIT_UNISON if ns.edit == "unison" else EDIT_DYN_COMP
     rig = kd.build_rig(ns.image, ns.sram, ns.cache)
@@ -92,6 +103,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - drives the
     pl.select_sound(emu, 1)
     pl.install_dsp_ready(emu)
     rig.tick(2)
+    if ns.note_off:
+        ku.install_spin_skip(emu, [])
     store = next(s for s in ec.find_stores(emu) if s.kind == "piano")
     base = ast.snapshot(emu)
     for value in (int(v) for v in ns.values.split(",")):
@@ -112,6 +125,9 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - drives the
                 "pans": pan_pairs(words),
                 "pan_targets": pan_targets(words),
             }
+            if ns.note_off:
+                rig.send(ku.midi_bytes("off", 0, note))
+                row["key_up"] = key_up(rig.tick(2000))
             print(json.dumps(row), flush=True)
     return 0
 

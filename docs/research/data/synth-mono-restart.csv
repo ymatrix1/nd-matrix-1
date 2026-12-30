@@ -1,0 +1,49 @@
+mode,case,tick,amp,filter,third,program
+mono,single,4000,0.944169,0.702524,0.962316,Bank A/Sine-Saw Plk Whl
+mono,single,4600,0.930833,0.638819,0.952416,Bank A/Sine-Saw Plk Whl
+mono,overlap,3700,0.950896,0.736655,0.967297,Bank A/Sine-Saw Plk Whl
+mono,overlap,4000,0.993577,0.967967,0.995403,Bank A/Sine-Saw Plk Whl
+mono,overlap,4600,0.979543,0.880198,0.985163,Bank A/Sine-Saw Plk Whl
+mono,overlap,5400,0.961164,0.775560,0.971690,Bank A/Sine-Saw Plk Whl
+mono,return,5620,0.999686,0.813345,0.999867,Bank A/Sine-Saw Plk Whl
+mono,return,6000,0.990718,0.949008,0.993338,Bank A/Sine-Saw Plk Whl
+mono,released,6300,0.408817,0.672164,0.000000,Bank B/Replica Lead
+mono,released,6500,0.384780,0.657157,0.000000,Bank B/Replica Lead
+mono,restruck,6500,0.406693,0.839373,0.984027,Bank B/Replica Lead
+mono,restruck,6700,0.426603,0.990107,0.948823,Bank B/Replica Lead
+mono,fm-single,4000,0.999995,0.769154,0.942627,Bank F/Synth Clarinet
+mono,fm-single,4600,0.999995,0.721883,0.876772,Bank F/Synth Clarinet
+mono,fm-overlap,4000,0.999995,0.971676,0.973418,Bank F/Synth Clarinet
+mono,fm-overlap,4600,0.999995,0.911961,0.905412,Bank F/Synth Clarinet
+mono,fm-released,6500,0.383070,0.000000,0.002297,Bank F/Synth Clarinet
+mono,fm-restruck,6500,0.582176,0.991626,0.052406,Bank F/Synth Clarinet
+mono,wave-single,4000,0.901584,0.636174,0.634895,Bank F/Dreamy Syn Tines
+mono,wave-single,4600,0.879292,0.570304,0.569157,Bank F/Dreamy Syn Tines
+mono,wave-overlap,4000,0.988540,0.951500,0.951500,Bank F/Dreamy Syn Tines
+mono,wave-overlap,4600,0.964099,0.852988,0.852988,Bank F/Dreamy Syn Tines
+mono,wave-released,6500,0.652441,0.107490,0.000000,Bank F/Dreamy Syn Tines
+mono,wave-restruck,6500,0.996640,0.986605,0.986804,Bank F/Dreamy Syn Tines
+legato,single,4000,0.944169,0.702524,0.962316,Bank A/Sine-Saw Plk Whl
+legato,single,4600,0.930833,0.638819,0.952416,Bank A/Sine-Saw Plk Whl
+legato,overlap,3700,0.950896,0.736655,0.967297,Bank A/Sine-Saw Plk Whl
+legato,overlap,4000,0.944169,0.702524,0.962316,Bank A/Sine-Saw Plk Whl
+legato,overlap,4600,0.930833,0.638819,0.952416,Bank A/Sine-Saw Plk Whl
+legato,overlap,5400,0.913366,0.562871,0.939392,Bank A/Sine-Saw Plk Whl
+legato,return,5620,0.908617,0.543599,0.935838,Bank A/Sine-Saw Plk Whl
+legato,return,6000,0.900465,0.511827,0.929727,Bank A/Sine-Saw Plk Whl
+legato,released,6300,0.408817,0.672164,0.000000,Bank B/Replica Lead
+legato,released,6500,0.384780,0.657157,0.000000,Bank B/Replica Lead
+legato,restruck,6500,0.406693,0.839373,0.984027,Bank B/Replica Lead
+legato,restruck,6700,0.426603,0.990107,0.948823,Bank B/Replica Lead
+legato,fm-single,4000,0.999995,0.769154,0.942627,Bank F/Synth Clarinet
+legato,fm-single,4600,0.999995,0.721883,0.876772,Bank F/Synth Clarinet
+legato,fm-overlap,4000,0.999995,0.769154,0.942627,Bank F/Synth Clarinet
+legato,fm-overlap,4600,0.999995,0.721883,0.876772,Bank F/Synth Clarinet
+legato,fm-released,6500,0.383070,0.000000,0.002297,Bank F/Synth Clarinet
+legato,fm-restruck,6500,0.582176,0.991626,0.052406,Bank F/Synth Clarinet
+legato,wave-single,4000,0.901584,0.636174,0.634895,Bank F/Dreamy Syn Tines
+legato,wave-single,4600,0.879292,0.570304,0.569157,Bank F/Dreamy Syn Tines
+legato,wave-overlap,4000,0.901584,0.636174,0.634895,Bank F/Dreamy Syn Tines
+legato,wave-overlap,4600,0.879292,0.570304,0.569157,Bank F/Dreamy Syn Tines
+legato,wave-released,6500,0.652441,0.107490,0.000000,Bank F/Dreamy Syn Tines
+legato,wave-restruck,6500,0.996640,0.986605,0.986804,Bank F/Dreamy Syn Tines

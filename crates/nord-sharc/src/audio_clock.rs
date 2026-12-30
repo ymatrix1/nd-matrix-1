@@ -9,15 +9,14 @@
 //! | Quantity | Value | Tag |
 //! |---|---|---|
 //! | `F` | 43,402.34375 Hz = 44,444,000 / 1024 | VERIFIED as the rate the firmware was written for, ASSUMED for the oscillator |
-//! | frames per pass | 2 (PNO core 1) | EMPIRICAL for PNO core 1 (recorded run), ASSUMED for the other chips |
+//! | frames per pass | 2 (PNO core 1) | VERIFIED for PNO core 1 (`pno_core_1_writes_two_distinct_frames_per_pass`), ASSUMED for the other chips |
 //! | pass period | 46.0805 us exact, 46.08 us quoted | ASSUMED (arithmetic on tagged inputs), 10 ppm apart |
 //! | ADSP-2148x `PLLM` | 18 | VERIFIED (boot kernel of SY1SY2 and SMP) |
 //! | ADSP-2148x `PLLD`, `INDIV` | 2, 0 | values VERIFIED (boot kernel bits); the `def21489.h` bit names EMPIRICAL |
 //! | ADSP-2148x input (`CLKIN`) | 22.222 MHz | ASSUMED (PLL grade limit; no converter set-up in the firmware) |
 //! | ADSP-2157x `MSEL` | 20 | VERIFIED (`CGU0_CTL` store of FX, PNO, ORG) |
 //!
-//! To upgrade: frames per pass, a test that repeats the `sharc-pass --lane` run;
-//! bit names, a comparison with the CCES `def21489.h` under a test.
+//! To upgrade: bit names, a comparison with the CCES `def21489.h` under a test.
 
 /// Master clock the ARM firmware was written for, in Hz.
 ///
@@ -49,12 +48,13 @@ pub const FRAME_RATE_HZ: f64 = MASTER_CLOCK_HZ / FRAME_DIVISOR;
 
 /// Audio frames one pass of a tone chip (PNO, ORG) computes.
 ///
-/// EMPIRICAL for PNO core 1 (recorded run; to upgrade: a test that repeats it): every
-/// output set holds pairs of four words `[L0 R0 L1 R1]` and the
-/// pass starts from the P4I interrupt (`docs/research/pno-full-pass.md` section 1, `sharc-pass
-/// --lane`). ASSUMED for ORG Core2 (it produces no audio in any run) and for the SY and SMP
-/// interrupts; the FX cores run 4 frames per pass (`runner::fx_run::FRAMES_PER_PASS`). What would
-/// confirm it: a DMA model that raises P4I from the SPORT descriptor of a running chip.
+/// VERIFIED for PNO core 1 (`pno_core_1_writes_two_distinct_frames_per_pass` in
+/// `nord-lle/tests/pass_phase_checks.rs`, `NS4_LLE_DIR`): every output set holds pairs of four
+/// words `[L0 R0 L1 R1]` and the pass starts from the P4I interrupt
+/// (`docs/research/pno-full-pass.md` section 1). ASSUMED for ORG Core2 (it produces no audio in
+/// any run) and for the SY and SMP interrupts; the FX cores run 4 frames per pass
+/// (`runner::fx_run::FRAMES_PER_PASS`). What would confirm it elsewhere: a DMA model that raises
+/// P4I from the SPORT descriptor of a running chip.
 pub const FRAMES_PER_PASS: u32 = 2;
 
 /// Audio time of one pass at the firmware frame rate, in seconds: 46.0805 us (`2 / F`).

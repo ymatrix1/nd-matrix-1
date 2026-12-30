@@ -14,10 +14,12 @@
 //! are not mirrored: they send no step, only `PatternOn`.
 
 use super::layer_views::{OrganView, PianoView};
+use super::program_mirror_panel::{mirror_stored_menus, show_engine_menus};
 use super::state::ModernUiState;
 use super::synth_tabs::SynthTabs;
 use super::synth_view::SynthView;
 use super::zones::Section;
+use crate::audio::control::EngineMenus;
 
 const SECTIONS: [Section; 3] = [Section::Organ, Section::Piano, Section::Synth];
 use crate::panel::Stage4PanelState;
@@ -26,6 +28,22 @@ use nord_core::morph::LayerId;
 use nord_core::synth::SynthOscMode;
 
 impl ModernUiState {
+    /// Keeps the menus and the Extern row on the engine when they change without a program load:
+    /// a Live or stored recall, Undo, Redo or Paste. `engine` is the control thread's view (`None`
+    /// in the plugin, whose menus read the host parameters).
+    pub fn follow_engine_menus(
+        &mut self,
+        state: &mut Stage4PanelState,
+        engine: Option<EngineMenus>,
+    ) {
+        let Some(engine) = engine else {
+            return;
+        };
+        if self.seen_menus.replace(engine) != Some(engine) {
+            show_engine_menus(state, &engine);
+        }
+    }
+
     /// Mirrors the program stored by `Stage4PanelState::apply_program` once per load, then the
     /// Synth B / C sample picks (`synth_sample_picks`).
     ///
@@ -136,6 +154,7 @@ impl ModernUiState {
             self.load_focus(prog.layer_focus(self.scene_ii));
             self.focus_other = prog.layer_focus(!self.scene_ii);
             self.mirror_program(&prog, state.sync_knobs_on_program_load);
+            mirror_stored_menus(state, &prog);
             if state.program_performance || state.program_kb_hold {
                 // the Hold chip keeps its own flag
                 self.synth_kb_hold = prog.global.performance.kb_hold;

@@ -144,3 +144,26 @@ NS4_LLE_FX_FIR=1 NS4_LLE_BOOT_POOLS=1 lle_golden --dir DIR --scenario pno-key --
 2. Done (s6): the installed chain passes the cabinet's gain. Left: the other two cabinets through the chain.
 3. The type 6 drive sections above 8 kHz.
 4. The `2F` to `F` step in the firmware mix.
+
+## 8. What a default flip would change: guard and factory renders
+
+Checked 2026-12-28, OS v1.66, `NS4_WAVE_TABLES` set, with the switch on by default on a branch. The switch stays opt-in ([D1985](../decisions/D1985-synth-amp-cabinet-default.md)).
+
+| Set | Result |
+|---|---|
+| D22 guard: the 24 factory programs of `emu_vs_hw_segments.json` (they include the Part A programs of the 17 synth clips), `ns4 render-patch --notes 48,60,67 --frames 144000 --hold 96000`, off against on | 24 of 24 byte identical (EMPIRICAL) |
+| 384 factory programs, `optin_sweep` (4 notes, 96,000 frames), off against on | 7 renders change, 6 by more than 0.5 dB RMS; no new clip, silence, NaN or panic (EMPIRICAL) |
+
+| Program | RMS change dB | Peak (linear) |
+|---|---:|---|
+| `J3 Soul Lead` | +5.86 | 0.179 to 0.347 |
+| `Texas Nights J3` | +4.95 | 0.471 to 0.691 |
+| `Vintage Strings` | +4.67 | 0.133 to 0.231 |
+| `Vibra-Spin Whl` | +4.41 | 0.285 to 0.498 |
+| `Jazz Guitar II` | +4.00 | 0.515 to 0.783 |
+| `OD Rock Bass` | +1.04 | 0.174 to 0.206 |
+| `Silent Upright` | +0.08 | 0.305 to 0.308 |
+
+The guard's scores against the hardware video were not recomputed: the video could not be downloaded in that session. They cannot move for a program whose render does not change. The guard renders here use a fixed chord, not the notes of the video; no guard program stores a synth layer the cabinet acts on, so the notes do not matter (ASSUMED for amp types moved during a performance).
+
+The 17 synth clips' lesson clips (`ag_synth`) set no amp type and are not affected.

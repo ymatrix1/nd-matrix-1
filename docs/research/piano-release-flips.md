@@ -83,6 +83,10 @@ The guard (`tools/synth_validate.py`) renders synth clips, so the two piano swit
 - The piano tail now agrees with the LLE on most piano programs without a switch.
 - Nothing here was compared with a recording of the instrument.
 
+## 7. Measured again with the live key-up
+
+2026-12-29: release time, shaped release, Unison, attack and level against the LLE in [piano-release-lle-2026-12](piano-release-lle-2026-12.md). It replaces the shaped release row of section 2 as evidence. No default changed.
+
 ## Follow-ups
 
 1. Why shaped release moves some electric pianos away from the LLE.

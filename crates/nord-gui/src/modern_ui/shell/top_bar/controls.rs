@@ -1,6 +1,8 @@
 //! Master Clock pill, layout switcher and UI scale capsule.
 
 use crate::audio::{AudioCommand, AudioHandle, ProgramEdit};
+use crate::modern_ui::components::segment;
+use crate::modern_ui::components::{classify, Class};
 use crate::modern_ui::shell::program::tap_tempo;
 use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{self, accent_piano, text_muted};
@@ -70,16 +72,16 @@ pub(super) fn clock_group(
                             .color(text_muted()),
                     );
                 }
-                if ui
+                let bpm = ui
                     .add(
                         egui::DragValue::new(&mut modern.bpm)
                             .range(30.0..=300.0)
                             .speed(0.5)
                             .fixed_decimals(1),
                     )
-                    .on_hover_text("Master Clock BPM (drag to adjust)")
-                    .changed()
-                {
+                    .on_hover_text("Master Clock BPM (drag to adjust)");
+                classify(ui, &bpm, Class::Segment);
+                if bpm.changed() {
                     audio.send_command(AudioCommand::Program(ProgramEdit::MasterBpm(modern.bpm)));
                 }
                 for (lbl, active, tip, kind) in [
@@ -106,19 +108,17 @@ pub(super) fn clock_group(
                     } else {
                         theme::text_secondary()
                     };
-                    if ui
-                        .add_sized(
-                            [0.0, 18.0],
-                            egui::Button::new(
-                                egui::RichText::new(lbl).size(9.5).strong().color(txt),
-                            )
+                    if segment(
+                        ui,
+                        0.0,
+                        egui::Button::new(egui::RichText::new(lbl).size(9.5).strong().color(txt))
                             .fill(fill)
                             .stroke(Stroke::new(1.0_f32, stroke))
                             .corner_radius(crate::modern_ui::theme::corner(4)),
-                        )
-                        .on_hover_cursor(egui::CursorIcon::PointingHand)
-                        .on_hover_text(tip)
-                        .clicked()
+                    )
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text(tip)
+                    .clicked()
                     {
                         match kind {
                             0 => tap_tempo(state, modern, audio, now),
@@ -197,19 +197,17 @@ pub(super) fn layout_group(ui: &mut Ui, modern: &mut ModernUiState) {
                     } else {
                         text_muted()
                     };
-                    if ui
-                        .add_sized(
-                            [0.0, 18.0],
-                            egui::Button::new(
-                                egui::RichText::new(lbl).size(9.5).strong().color(txt),
-                            )
+                    if segment(
+                        ui,
+                        0.0,
+                        egui::Button::new(egui::RichText::new(lbl).size(9.5).strong().color(txt))
                             .fill(fill)
                             .stroke(Stroke::NONE)
                             .corner_radius(crate::modern_ui::theme::corner(4)),
-                        )
-                        .on_hover_cursor(egui::CursorIcon::PointingHand)
-                        .on_hover_text(tip)
-                        .clicked()
+                    )
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text(tip)
+                    .clicked()
                     {
                         modern.layout = mode;
                     }
@@ -231,22 +229,22 @@ pub(super) fn scale_group(ui: &mut Ui, modern: &mut ModernUiState) {
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 ui.spacing_mut().button_padding.y = 0.0;
                 ui.spacing_mut().item_spacing.x = 3.0;
-                if ui
-                    .add_sized(
-                        [22.0, 18.0],
-                        egui::Button::new(
-                            egui::RichText::new("A-")
-                                .size(9.5)
-                                .strong()
-                                .color(theme::text_secondary()),
-                        )
-                        .fill(Color32::TRANSPARENT)
-                        .stroke(Stroke::NONE)
-                        .corner_radius(crate::modern_ui::theme::corner(4)),
+                if segment(
+                    ui,
+                    22.0,
+                    egui::Button::new(
+                        egui::RichText::new("A-")
+                            .size(9.5)
+                            .strong()
+                            .color(theme::text_secondary()),
                     )
-                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .on_hover_text("Decrease UI & font size")
-                    .clicked()
+                    .fill(Color32::TRANSPARENT)
+                    .stroke(Stroke::NONE)
+                    .corner_radius(crate::modern_ui::theme::corner(4)),
+                )
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text("Decrease UI & font size")
+                .clicked()
                 {
                     modern.ui_scale = shortcuts::step_down(modern.ui_scale, window);
                 }
@@ -257,24 +255,22 @@ pub(super) fn scale_group(ui: &mut Ui, modern: &mut ModernUiState) {
                         .monospace()
                         .color(theme::text_primary()),
                 );
-                if ui
-                    .add_sized(
-                        [22.0, 18.0],
-                        egui::Button::new(
-                            egui::RichText::new("A+")
-                                .size(9.5)
-                                .strong()
-                                .color(theme::text_secondary()),
-                        )
-                        .fill(Color32::TRANSPARENT)
-                        .stroke(Stroke::NONE)
-                        .corner_radius(crate::modern_ui::theme::corner(4)),
+                if segment(
+                    ui,
+                    22.0,
+                    egui::Button::new(
+                        egui::RichText::new("A+")
+                            .size(9.5)
+                            .strong()
+                            .color(theme::text_secondary()),
                     )
-                    .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .on_hover_text(
-                        "Increase UI & font size (above 140%, as far as the window allows)",
-                    )
-                    .clicked()
+                    .fill(Color32::TRANSPARENT)
+                    .stroke(Stroke::NONE)
+                    .corner_radius(crate::modern_ui::theme::corner(4)),
+                )
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text("Increase UI & font size (above 140%, as far as the window allows)")
+                .clicked()
                 {
                     modern.ui_scale = shortcuts::step_up(modern.ui_scale, window);
                 }

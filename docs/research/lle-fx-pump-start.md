@@ -65,6 +65,25 @@ for d in img vox; do
 done
 ```
 
+## 5. FX core 2 stays silent with served pools (2026-12-28, EMPIRICAL, one run each)
+
+Section 3's probe on the `pno-key` scenario, 12,000 ticks, OS v1.66, "B3 Old Forest", `lle_golden` built from `main` at `48c07c6bc`. The posts are the harness's count of messages each chip accepted.
+
+| Run | fx1 peak | fx2 peak | fx1 posts | fx2 posts |
+|---|---|---|---:|---:|
+| default | `3c790800` (driven) | `0` (silent) | 3,506 | 2,765 |
+| `NS4_LLE_BOOT_POOLS=1` | `3cf21532` (driven) | `0` (silent) | 3,556 | 2,765 |
+
+With the served pool counts FX core 1 receives 50 more posts, and FX core 2 receives the same 2,765 posts as by default: the served pools add nothing to core 2. Equal totals do not show that the core 2 pool is never reached, nor what the 2,765 posts carry. The pool count words of FX core 2 are documented in [lle-boot-slot-counts](lle-boot-slot-counts.md) row 2 (`DM 0xB64A1, 0xB64CB, ...`, `5, 2` repeated).
+
+Reproduce (`$LLEDIR` is a local directory with the v1.66 ARM and DSP images, `boot_log.jsonl` and the "B3 Old Forest" EEPROM, never committed):
+
+```bash
+cargo build --release -p nord-tools --bin lle_golden
+target/release/lle_golden --dir "$LLEDIR" --scenario pno-key --ticks 12000
+NS4_LLE_BOOT_POOLS=1 target/release/lle_golden --dir "$LLEDIR" --scenario pno-key --ticks 12000
+```
+
 ## Implications
 
 - `NS4_LLE_FX_INSTALL` and the host pump schedule of `--fx-reverb` stand in for something the ARM does itself once the pools are served. Removing the host calls changes output and was not measured.

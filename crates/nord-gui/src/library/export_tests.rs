@@ -150,8 +150,9 @@ fn stored_programs_and_live_slots_are_patched_onto_the_archive_base() {
 fn live_slots_load_back_from_the_backup() {
     let (mut state, _, mut lib) = open();
     assert!(lib.live(0).is_none());
-    let msg = state.import_live_slots(&mut lib).unwrap();
+    let (msg, filled) = state.import_live_slots(&mut lib).unwrap();
     assert!(msg.contains("2 Live"), "{msg}");
+    assert_eq!(filled, [0, 3]);
     let mut probe = Stage4Engine::new(48_000.0_f32);
     probe.apply_state(Box::new(lib.live(3).unwrap().clone()));
     assert_eq!(probe.master_clock.bpm, 93.0_f32);

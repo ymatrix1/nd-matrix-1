@@ -6,7 +6,7 @@
 //! [--frames N] [--limit N] [--only <substring>] [--every K] [--skip N] [--notes a,b,..] [--velocity V]
 //! [--synth-velocity] [--legacy-synth-velocity] [--legacy-arp]
 //! [--arp-fw-gate] [--legacy-fx-ports] [--legacy-fx-rate] [--legacy-clean-drive] [--legacy-lp24] [--legacy-reverb] [--legacy-morph] [--piano-touch] [--legacy-piano-touch] [--wheel V] [--aftertouch V]
-//! [--pedal V]`
+//! [--pedal V] [--engine-flags "..."]`
 //! (`--synth-velocity` is a no-op since D142 made the firmware synth velocity law the default;
 //! `--legacy-synth-velocity` renders both modes with the linear blend; `--legacy-arp` and
 //! `--legacy-morph` restore the pre-D166 arpeggiator and morph law in both modes; `--piano-touch` /
@@ -86,13 +86,31 @@ fn apply_piano_touch_flags(o: &mut FirmwareOptions, args: &[String]) {
 /// also installs what the OS update file named by `NS4_WAVE_TABLES` provides (WAVE tables, B3 key
 /// weights and wheel law). Without the variable they are the engine defaults and `firmware_all`.
 fn mode_options(
+    extra: &[String],
     parse: impl Fn(&[String]) -> Result<FirmwareOptions, String>,
 ) -> Result<[(&'static str, FirmwareOptions); 2], String> {
-    let of = |flags: &[&str]| parse(&flags.iter().map(|f| f.to_string()).collect::<Vec<_>>());
+    let of = |flags: &[&str]| {
+        let mut all: Vec<String> = flags.iter().map(|f| f.to_string()).collect();
+        all.extend_from_slice(extra);
+        parse(&all)
+    };
     Ok([
         ("default", of(&[])?),
         ("firmware", of(&["--firmware-all", "--firmware-routing"])?),
     ])
+}
+
+/// Takes `--engine-flags "..."` out of `args`: any engine option, parsed by
+/// `FirmwareOptions::from_args` in both modes (as in `stress_sweep`), for the switches that have
+/// no flag of their own here.
+fn take_engine_flags(args: &mut Vec<String>) -> Result<Vec<String>, String> {
+    let Some(i) = args.iter().position(|a| a == "--engine-flags") else {
+        return Ok(Vec::new());
+    };
+    let value = args.get(i + 1).ok_or("--engine-flags needs a value")?;
+    let flags = value.split_whitespace().map(String::from).collect();
+    args.drain(i..i + 2);
+    Ok(flags)
 }
 
 /// Every switch that changes the options of both modes.
@@ -103,7 +121,8 @@ fn apply_switches(o: &mut FirmwareOptions, args: &[String]) {
 }
 
 fn main() -> Result<(), String> {
-    let args: Vec<String> = std::env::args().collect();
+    let mut args: Vec<String> = std::env::args().collect();
+    let extra = take_engine_flags(&mut args)?;
     let path = args
         .get(1)
         .ok_or("usage: program_sweep <backup.ns4b> [--frames N] [--limit N] [--only S] [--every K] [--notes a,b] [--velocity V]")?;
@@ -146,7 +165,7 @@ fn main() -> Result<(), String> {
         .take(limit)
         .collect();
     std::panic::set_hook(Box::new(|_| {}));
-    let mut modes = mode_options(FirmwareOptions::from_args)?;
+    let mut modes = mode_options(&extra, FirmwareOptions::from_args)?;
     for (_, o) in &mut modes {
         apply_switches(o, &args);
     }
@@ -263,7 +282,7 @@ mod tests {
     #[test]
     fn both_modes_are_parsed_from_their_flags() {
         let seen = std::cell::RefCell::new(Vec::new());
-        let modes = mode_options(|a| {
+        let modes = mode_options(&[], |a| {
             seen.borrow_mut().push(a.to_vec());
             Ok(FirmwareOptions::default())
         })
@@ -274,7 +293,7 @@ mod tests {
             [args(&[]), args(&["--firmware-all", "--firmware-routing"])]
         );
         // an unusable OS update file is reported, not skipped
-        assert!(mode_options(|_| Err("bad file".into())).is_err());
+        assert!(mode_options(&[], |_| Err("bad file".into())).is_err());
     }
 
     #[test]
@@ -282,7 +301,7 @@ mod tests {
         if std::env::var_os("NS4_WAVE_TABLES").is_some() {
             return;
         }
-        let [(_, default), (_, firmware)] = mode_options(FirmwareOptions::from_args).unwrap();
+        let [(_, default), (_, firmware)] = mode_options(&[], FirmwareOptions::from_args).unwrap();
         assert_eq!(default, FirmwareOptions::default());
         assert_eq!(
             firmware,
@@ -291,6 +310,17 @@ mod tests {
                 ..FirmwareOptions::firmware_all()
             }
         );
+    }
+
+    #[test]
+    fn engine_flags_are_taken_out_and_reach_both_modes() {
+        let mut a = args(&["x", "--engine-flags", "--legacy-midi-cc", "--limit", "1"]);
+        let extra = take_engine_flags(&mut a).unwrap();
+        assert_eq!(a, args(&["x", "--limit", "1"]));
+        for (_, o) in mode_options(&extra, FirmwareOptions::from_args).unwrap() {
+            assert!(!o.midi_cc);
+        }
+        assert!(take_engine_flags(&mut args(&["--engine-flags"])).is_err());
     }
 
     #[test]

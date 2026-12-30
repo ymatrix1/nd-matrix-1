@@ -15,6 +15,7 @@ import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+import ns4_settings
 import ns4_synth_fields as synth_fields
 from ns4_rust_tables import table
 
@@ -510,8 +511,9 @@ def decode_cbin_payload(tag: str, payload: bytes) -> dict:
         return {"piano": decode_piano_payload(payload), "piano_bytes": len(payload)}
     if tag == "ns4y" and len(payload) >= 493:
         return {"synth": decode_synth_payload(payload), "synth_bytes": len(payload)}
-    if tag == "ns4t" and len(payload) >= 55:
-        return {"fx": decode_fx_payload(payload), "fx_bytes": len(payload)}
+    if tag == "ns4t" and len(payload) >= 76:
+        fields = ns4_settings.decode(payload, ns4_settings.params())
+        return {"settings": {f.name: f.value for f in fields}}
     if tag in ("ns4p", "ns4l") and len(payload) >= 820:
         return {
             "global": decode_global_payload(payload[0:45]),

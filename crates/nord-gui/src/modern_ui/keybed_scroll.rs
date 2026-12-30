@@ -1,6 +1,7 @@
 //! The octave arrows at both ends of the footer keybed. An arrow also says when a note sounds
 //! beyond its end of the view.
 
+use super::components::{classify, Class};
 use super::theme::{self, accent_piano};
 use crate::panel::bay_program::split::note_name;
 use egui::{Align2, Color32, FontId, Response, Sense, Stroke, Ui, Vec2};
@@ -33,6 +34,7 @@ pub(super) fn arrow(
         "Keys octave up"
     };
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name));
+    classify(ui, &resp, Class::KeySide);
     let p = ui.painter();
     let fill = match off {
         Some(_) => accent_piano(),

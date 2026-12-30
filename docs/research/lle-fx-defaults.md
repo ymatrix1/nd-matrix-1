@@ -40,7 +40,7 @@ Crackle n Pd Whl, synth layer A alone, the `HP24` amp only:
 | Oracle, firmware rate | -7.6 | 21.5 |
 | Native with the cutoff index raised by 12 (one octave; local edit, not committed) | -8.4 | 21.5 |
 
-A synth unit handles 4 frames a call at `2F` ([fx-unit-rates](fx-unit-rates.md)), which left `LP24` unchecked. The pair has no rate word, so its corners follow the unit rate. The native port runs it at `F` (D314), an octave low on synth units. The half rate oracle had the same fault, which is why the two agreed. The native port is not changed here.
+A synth unit handles 4 frames a call at `2F` ([fx-unit-rates](fx-unit-rates.md)), which left `LP24` unchecked. The pair has no rate word, so its corners follow the unit rate. The native port runs it at `F` (D314), an octave low on synth units. The half rate oracle had the same fault, which is why the two agreed. The native port is not changed here. Changed since: [D1761](../decisions/D1761-synth-unit-lp24-hp24-at-twice-the-frame-rate.md) runs the synth units' pair at `2F`.
 
 ## 2. FIR0 (synth Amp Sim images)
 
@@ -125,4 +125,4 @@ Over the 373 programs scored on both sides, the median of `|wet level gap - dry 
 - `NS4_LLE_PRU_DELAY=0` opts out of the PRU0 path.
 - `--fx-routing assumed` and `NS4_LLE_TO_ROTARY=0` opt out of the routing and the rotary loop.
 - Explain the 10 worse programs of s5 that neither group covers.
-- Run the native `LP24` / `HP24` of synth units at `2F` (bean `ns4-lph2`).
+- Done: the native `LP24` / `HP24` of synth units run at `2F` (D1761, bean `ns4-lph2`).

@@ -11,7 +11,7 @@ struct Flip {
 
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and summary
 /// tests below pin them.
-const FLIPS: [Flip; 15] = [
+const FLIPS: [Flip; 16] = [
     // Default by D1169; listed so the summary names the opt-out.
     Flip {
         name: "program-transpose",
@@ -59,6 +59,11 @@ const FLIPS: [Flip; 15] = [
     Flip {
         name: "program-kb-hold",
         field: |o| &mut o.program_kb_hold,
+    },
+    // A program's Extern and Aux KB settings apply when it loads (D1974).
+    Flip {
+        name: "program-extern",
+        field: |o| &mut o.program_extern,
     },
     Flip {
         name: "synth-voice-pool",

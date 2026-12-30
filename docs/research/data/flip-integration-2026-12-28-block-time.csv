@@ -1,0 +1,76 @@
+run,program,build,rate,opted_out,p999_load,worst_load
+table,The Long Dark Whl,default,48000,,1.04,1.30
+table,The Long Dark Whl,default,96000,,1.87,2.36
+table,The Long Dark Whl,without,48000,,0.73,0.89
+table,The Long Dark Whl,without,96000,,1.65,4.50
+table,Helium Whl,default,48000,,1.75,2.41
+table,Helium Whl,default,96000,,3.10,5.48
+table,Helium Whl,without,48000,,1.27,2.28
+table,Helium Whl,without,96000,,1.55,3.30
+table,Big Felt Pad Whl,default,48000,,1.16,1.46
+table,Big Felt Pad Whl,default,96000,,1.94,2.57
+table,Big Felt Pad Whl,without,48000,,1.07,1.29
+table,Big Felt Pad Whl,without,96000,,1.82,2.18
+table,Sub Surface,default,48000,,0.86,1.19
+table,Sub Surface,default,96000,,1.29,1.43
+table,Sub Surface,without,48000,,0.65,0.70
+table,Sub Surface,without,96000,,1.33,2.58
+table,Pearl Str Fl Whl,default,48000,,1.23,1.68
+table,Pearl Str Fl Whl,default,96000,,2.52,6.71
+table,Pearl Str Fl Whl,without,48000,,0.69,3.10
+table,Pearl Str Fl Whl,without,96000,,1.37,3.03
+table,Resonant Peaks,default,48000,,1.84,2.08
+table,Resonant Peaks,default,96000,,3.84,6.11
+table,Resonant Peaks,without,48000,,0.69,0.92
+table,Resonant Peaks,without,96000,,1.74,2.06
+table,Wind Section 1,default,48000,,1.31,1.92
+table,Wind Section 1,default,96000,,2.60,3.43
+table,Wind Section 1,without,48000,,0.40,0.53
+table,Wind Section 1,without,96000,,0.90,1.16
+table,J3 Open Sky,default,48000,,0.73,1.04
+table,J3 Open Sky,default,96000,,1.25,1.46
+table,J3 Open Sky,without,48000,,0.88,1.25
+table,J3 Open Sky,without,96000,,1.64,4.90
+table,Fat Wheel,default,48000,,1.10,1.27
+table,Fat Wheel,default,96000,,1.82,3.45
+table,Fat Wheel,without,48000,,0.78,1.04
+table,Fat Wheel,without,96000,,1.48,1.99
+table,Soft Mk I,default,48000,,1.03,4.16
+table,Soft Mk I,default,96000,,1.34,5.90
+table,Soft Mk I,without,48000,,0.48,0.72
+table,Soft Mk I,without,96000,,0.83,1.04
+table,Glow Chords Whl,default,48000,,1.09,1.68
+table,Glow Chords Whl,default,96000,,3.36,4.82
+table,Glow Chords Whl,without,48000,,0.71,0.95
+table,Glow Chords Whl,without,96000,,1.52,1.80
+table,Synth Clarinet,default,48000,,0.74,0.83
+table,Synth Clarinet,default,96000,,1.11,1.31
+table,Synth Clarinet,without,48000,,0.51,2.16
+table,Synth Clarinet,without,96000,,1.12,2.35
+leave-one-out,Resonant Peaks,default,48000,,2.00,
+leave-one-out,Resonant Peaks,default,48000,synth-stage3,2.17,
+leave-one-out,Resonant Peaks,default,48000,synth-voice-pool,0.98,
+leave-one-out,Resonant Peaks,default,48000,synth-stage-unison,2.20,
+leave-one-out,Resonant Peaks,default,48000,synth-fw-fm,2.47,
+leave-one-out,Resonant Peaks,default,48000,synth-fw-lfo-gen,2.61,
+leave-one-out,Resonant Peaks,default,48000,synth-filter-drive,2.06,
+leave-one-out,Resonant Peaks,default,48000,reverb-f32,2.27,
+leave-one-out,Resonant Peaks,default,48000,sound-change-cut,2.36,
+leave-one-out,Wind Section 1,default,48000,,1.19,
+leave-one-out,Wind Section 1,default,48000,synth-stage3,1.50,
+leave-one-out,Wind Section 1,default,48000,synth-voice-pool,1.25,
+leave-one-out,Wind Section 1,default,48000,synth-stage-unison,1.23,
+leave-one-out,Wind Section 1,default,48000,synth-fw-fm,1.31,
+leave-one-out,Wind Section 1,default,48000,synth-fw-lfo-gen,1.36,
+leave-one-out,Wind Section 1,default,48000,synth-filter-drive,1.56,
+leave-one-out,Wind Section 1,default,48000,reverb-f32,1.69,
+leave-one-out,Wind Section 1,default,48000,sound-change-cut,1.06,
+leave-one-out,Glow Chords Whl,default,48000,,1.58,
+leave-one-out,Glow Chords Whl,default,48000,synth-stage3,1.93,
+leave-one-out,Glow Chords Whl,default,48000,synth-voice-pool,0.74,
+leave-one-out,Glow Chords Whl,default,48000,synth-stage-unison,1.85,
+leave-one-out,Glow Chords Whl,default,48000,synth-fw-fm,1.93,
+leave-one-out,Glow Chords Whl,default,48000,synth-fw-lfo-gen,1.76,
+leave-one-out,Glow Chords Whl,default,48000,synth-filter-drive,1.62,
+leave-one-out,Glow Chords Whl,default,48000,reverb-f32,1.92,
+leave-one-out,Glow Chords Whl,default,48000,sound-change-cut,1.89,

@@ -112,11 +112,11 @@ impl BackupLibraryState {
         entry_name: &str,
         panel: &mut Stage4PanelState,
         audio: &AudioHandle,
-    ) {
+    ) -> bool {
         self.invalidate_pending_sounds();
         let Some((path, archive, real)) = self.source_of(entry_name) else {
             self.error_message = Some("Open a sound library first".to_string());
-            return;
+            return false;
         };
         let owner = self.bank_of(entry_name);
         let res = File::open(&path)
@@ -137,9 +137,11 @@ impl BackupLibraryState {
             Ok((file, prog)) => {
                 self.apply_loaded_program(owner, entry_name, prog, panel, audio);
                 self.note_program_file(file);
+                true
             }
             Err(err) => {
                 self.error_message = Some(format!("Failed to load '{entry_name}': {err}"));
+                false
             }
         }
     }
