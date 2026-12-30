@@ -22,11 +22,12 @@
 //! * VERIFIED (D234, ARM recall): the knob mapping. The file's signed Mid count equals the
 //!   `kAmpMid` cell the booted firmware holds after recalling the program, and the file's Mid Freq
 //!   index equals the `kAmpMidFreq` cell (`tools/arm_program_amp_mid.py`,
-//!   `docs/research/data/fx-lp24-recall.csv`, 26/26 programs `ok=1`, max err 0); the engine fields
-//!   round trip to those indices exactly (`mid_counts_of_res`, `freq_index`;
-//!   `tests_fw_lp24_mapping.rs::every_row_of_fx_lp24_recall_csv_matches_firmware`). VERIFIED: the
-//!   response per Mid position equals the oracle's within 0.01 dB (`tests_fw_lp24_sweep.rs`,
-//!   `docs/research/data/fx-lp24-mid-sweep.csv`).
+//!   `docs/research/data/fx-lp24-recall.csv`, 26/26 programs `ok=1`, max err 0); checked against
+//!   the decoder and engine helpers by
+//!   `tests_fw_lp24_mapping.rs::factory_programs_decode_the_recalled_lp24_tuples` (factory bank)
+//!   and `tests_fw_lp24_mapping.rs::packed_lp24_tuples_decode_to_the_recalled_indices` (always).
+//!   VERIFIED: the response per Mid position equals the oracle's within 0.01 dB
+//!   (`tests_fw_lp24_sweep.rs`, `docs/research/data/fx-lp24-mid-sweep.csv`).
 //! * VERIFIED (D314): the rate scale. The routine has no rate word: `x = 16 c[-31]` feeds a per-frame
 //!   recurrence and the ARM writes only the index, so corners are `F`-relative with
 //!   `F = 43,402.34 Hz` (`docs/research/audio-clock.md`). `LayerFxChain::process_fw_lp24` runs the
