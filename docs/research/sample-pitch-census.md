@@ -125,10 +125,10 @@ python3 tools/sample_follow_check.py target/sample_pitch/cases.jsonl target/lled
 
 With `sample_pitch_fw` the engine does the same (`synth/sample_follow.rs`, tests `synth/tests_sample_follow.rs`): the step is that of note on times the present pitch over the note's and the vibrato ratio. The default does not change.
 
+Where a slot reads and the shape of the change were `ASSUMED` here; both are measured since ([synth-sample-slot-fade](synth-sample-slot-fade.md)).
+
 | ASSUMED | Why |
 |---|---|
-| The new zone continues as far into its recording as if it had played from note on | the harness ring cannot say where a slot reads (section 6) |
-| The crossfade is linear over 10 ms; the zone left plays once, centred, under Unison | only the two running slots were seen |
 | Velocity switches and the start offset of `SmpDynamic` stay those of note on | no factory sample has velocity layers |
 
 Not copied: the LLE starts a single Mono / Legato note with a coarse tune on the key's slot and crossfades at once to the pitch's; the engine starts on the pitch's. Not measured: the oscillator envelope to pitch on a sample layer, which the engine still ignores.
@@ -328,7 +328,7 @@ The default render of this tree equals that of `main` on 384 of 384 programs (au
 | Vibrato, glide, Legato move the step | LLE, one program, VERIFIED | yes |
 | Loop words, seam, decay law and rate | LLE, VERIFIED; level stepped per output sample and the -120 dB stop ASSUMED, both inaudible | yes |
 | Unison neighbours, width, detune | LLE VERIFIED; output side, slot fade and read position ASSUMED (OQ80) | no |
-| Mono / Legato octave slots | slot rule VERIFIED; crossfade shape and position after a change ASSUMED | no |
+| Mono / Legato octave slots | slot rule, ramp and silent slot step VERIFIED ([synth-sample-slot-fade](synth-sample-slot-fade.md)); D22 guard not run | no |
 
 The census of section 1, same LLE runs, old default against new default: without Unison 890 voices closer, 32 unchanged, 0 further; with Unison 103 closer, 14 unchanged, 18 further (all on LLE neighbour zones the default does not play; the list is in the decision).
 

@@ -187,7 +187,7 @@ mod tests {
             .collect()
     }
 
-    /// The state of the nineteen switches on an engine, in the order of [`values`].
+    /// The state of the twenty switches on an engine, in the order of [`values`].
     fn engine_state(e: &Stage4Engine) -> Vec<bool> {
         let fx = |f: fn(&FirmwareFx) -> bool| e.fx_chains.iter().all(|c| f(&c.firmware_fx));
         let synth = |f: fn(&crate::synth::SynthLayer) -> bool| {

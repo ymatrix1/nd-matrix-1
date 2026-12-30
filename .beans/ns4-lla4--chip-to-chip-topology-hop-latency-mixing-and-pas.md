@@ -18,9 +18,9 @@ The whole audio topology is a default: `pno1 pno2 org2 sy smp` into `fx1` at gai
 No `ASSUMED` tag is left on a constant the LLE output depends on where firmware, a public datasheet, a local recording or a hardware measurement can settle it, so the LLE output matches the real keyboard (epic `ns4-lle1`, audit [`docs/research/lle-assumptions-audit.md`](../docs/research/lle-assumptions-audit.md)).
 
 ## Acceptance Criteria
-- [ ] Table of every SPORT and DAI pin routing of the 7 DSP cores from the loader data: direction, buffer address, length, owner core (`0x310C90C0..0x310C9314`, PORTA..D `0x31004000..`, SPORT DMA descriptor lists), in `docs/research/`
-- [ ] Tone chip to FX input mapping, Core1 to Core2, the core that feeds the DAC and the gains are derived; `default_routes` follows from them or the difference is explained
-- [ ] The DMA-filled pass-input words are traced to their source buffers; the refresh stub is replaced or its error bounded
+- [x] Table of every SPORT and DAI pin routing of the 7 DSP cores from the loader data: direction, buffer address, length, owner core (`0x310C90C0..0x310C9314`, PORTA..D `0x31004000..`, SPORT DMA descriptor lists), in `docs/research/`
+- [x] Tone chip to FX input mapping, Core1 to Core2, the core that feeds the DAC and the gains are derived; `default_routes` follows from them or the difference is explained
+- [x] The DMA-filled pass-input words are traced to their source buffers; the refresh stub is replaced or its error bounded
 - [x] Hop latency and the phase of tone against FX passes follow from descriptor depth and the SEC source that starts each pass
 - [x] Board wiring is checked against a schematic or photos where available, otherwise listed in `docs/OPEN-QUESTIONS.md`
 - [x] Tags at `load.rs:127`, `lle_system.rs:15`, `audio_bus.rs:7`, `audio_bus_node.rs:8`, `system.rs:9,20`, `periph/mod.rs:44`, `sec.rs:9` follow the result
@@ -47,6 +47,13 @@ Still open: (1) DAI pins are raw register values (needs the ADSP-SC57x/2157x Har
 
 ## Summary of Changes
 `docs/research/dsp-pass-phase.md`, `crates/nord-lle/tests/pass_phase_checks.rs`, tag comments at the listed sites, OQ105, the audit note and the LLE spec.
+
+2026-12-29:
+- Box 1 ticked: DAI0/SRU and PCG0 registers of FX, PNO and ORG core 1 decoded from CCES 2.12.1 headers (`sruSC573.h`, `sys/ADSP_21571.h`) with zero uncovered bits ([dsp-port-topology](../docs/research/dsp-port-topology.md) s6.1). FX core 1 is the `PCG0` clock master (`PCG0_B` = 20 x 32-bit TDM slots); all TDM ports on FX (including `SPORT3A`), PNO and ORG take one clock/FS pin pair.
+- Box 2 ticked: `PNO`/`ORG` `SPORT0A` corrected from FX `SPORT0B` (word-count guess) to SY1SY2 `SPORT3A`/`3B` pitch words (`sy-pitch-sport3.md`, `40 = 32+8`, `16+24`). `FX SPORT0B` is unread by FX1/FX2 (`sample-sy-slots.md`:80). FX sums strip blocks 0/1 symmetrically, so swapping ORG core 1/2 cannot change FX output; PNO core 2 = block 2 (`+0x50`) is EMPIRICAL. `FX SPORT2B` -> `PNO SPORT2A` is the To Rotary bus (`lle-piano-to-rotary.md`). `default_routes` stays unchanged (pinned digests, stereo frames cannot express 2D split strips); `fw_route` follows the descriptors (`lle_engine_run` default since D1751).
+- Box 3 ticked: `ORG SPORT3B` (`DM(0xB00C8)`) is fed by `PNO SPORT1A` (`PNO core 2 DM(0xB00C8)` x 2, written by `PNO1` via `DM(0xB0159)`/`DM(0xB015A)` = `0x0A2B00C8`/`+0x12`), **not** `FX SPORT2B` (To Rotary plays no part). Opt-in `NS4_LLE_PNO_TO_ORG=1` forwards `PNO2 DM(0xB00C8)` / `0xC00C8` into `ORG1`/`ORG2` (`46/46` `fw_route` tests pass); on `12dB Sweep` (36-note chord, no To Rotary) it moves `host` RMS by -0.45 dB (`0.060208` -> `0.057136`) and matches `pno2`'s live words.
+- Follow-up update 2026-12-29: FX `SPORT3A` (`0xC0180`) and `SPORT0B` (`0xC0270`) are proven as the PRU0 delay lines out and taps in (`lle-pru-delay.md` s1). `ORG SPORT3B` (`DM(0xB00C8)`) has an EMPIRICAL producer/consumer match with **`PNO SPORT1A`** (board net stays ASSUMED, OQ105). Every SPORT on FX, PNO and ORG now has firmware support. `PORTA..D` FER/MUX/INEN table added to `dsp-port-topology.md` s6.1.
+- Hardware-only items stay in OQ105: PCB nets tying FX `PCG0` outputs to the chips' clock/FS inputs, and which ORG strip core goes to FX `SPORT1A` vs `1B` (audio invariant).
 
 ## Triage 2026-12-29
 

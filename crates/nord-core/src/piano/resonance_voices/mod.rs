@@ -25,6 +25,8 @@ mod level;
 mod lift;
 mod release;
 pub(crate) mod tables;
+#[cfg(test)]
+mod walk_order;
 
 pub(crate) use lift::LiftQueue;
 pub use tables::resonance_voices_status;
@@ -375,3 +377,6 @@ mod position_tests {
 
 #[cfg(test)]
 pub(super) mod tests;
+
+#[cfg(test)]
+mod audible_tests;

@@ -2,7 +2,12 @@
 
 The census note with a tail of about 1 s after the note off. The LLE is `lle_engine_run` with the
 piano sound bound, through the SMP post stage (D1768; the runs recorded before it used the bus tap,
-a unity stand-in). Only levels relative to each side's own held level are compared.
+a unity stand-in). Release and onset are levels relative to each side's own held level; the held
+level itself is compared after removing the median gap of the run (the LLE host scale is unknown).
+
+Variants are the native release switches (`SETS`); `summary.compare` counts the programs each moves
+closer to or further from the LLE than the default, by more than `MOVED_DB`. The shaped release
+reads its tables from the user's OS update file: name it in `NS4_WAVE_TABLES`.
 
     python tools/lle_piano_release.py --bin target/release --lle-dir DIR --backup BK.ns4b \
         --entries FILE --work W --json out.json
@@ -29,7 +34,19 @@ TICKS = 33_500
 RATE = 43_402
 #: Windows after the note off, seconds.
 WINDOWS = {"100_300ms": (0.1, 0.3), "300_600ms": (0.3, 0.6), "600_1000ms": (0.6, 1.0)}
-SETS = {"default": [], "keyup_fw": ["--piano-keyup-fw"]}
+SETS = {
+    "default": [],
+    "release_time": ["--firmware-piano-release-time"],
+    "shaped": ["--firmware-piano-shaped-release"],
+    "both": ["--firmware-piano-release-time", "--firmware-piano-shaped-release"],
+    "unison": ["--piano-unison-fw"],
+}
+#: Spans of the release curve compared with the LLE, ms after the note off.
+SPANS = {"0_180ms": (0, 180), "100_300ms": (100, 300), "300_600ms": (300, 600)}
+#: Level under the held level below which the curves are not told apart.
+CURVE_FLOOR_DB = -60.0
+#: Change of the mean gap that counts as closer or further.
+MOVED_DB = 1.0
 #: Level of a digitally silent window.
 FLOOR_DB = -120.0
 
@@ -53,6 +70,72 @@ def release_shape(x: np.ndarray, off: int, rate: int = RATE) -> dict | None:
     return out
 
 
+def release_curve(x: np.ndarray, off: int, rate: int = RATE) -> list[float] | None:
+    """Level of every 10 ms of the second after the note off, in dB over the 40 ms held before it.
+    `None` when nothing sounds while the key is held."""
+    held = level_db(x[max(off - int(0.04 * rate), 0) : off])
+    if held <= FLOOR_DB:
+        return None
+    step = int(0.01 * rate)
+    return [round(level_db(x[off + k * step : off + (k + 1) * step]) - held, 2) for k in range(100)]
+
+
+def curve_gap(a: list[float], b: list[float], span: tuple[int, int]) -> float:
+    """Mean absolute gap of two release curves over `span` (ms), floored at `CURVE_FLOOR_DB`."""
+    lo, hi = span[0] // 10, span[1] // 10
+    x, y = (np.maximum(np.asarray(c[lo:hi]), CURVE_FLOOR_DB) for c in (a, b))
+    return float(np.mean(np.abs(x - y)))
+
+
+def onset(x: np.ndarray, on: int, off: int, rate: int = RATE) -> dict | None:
+    """`rise_ms`: from 10 to 90 % of the peak of the first 250 ms, in 1 ms steps; `held_db`: the
+    level while the key is down. `None` when the note is silent."""
+    step = max(rate // 1000, 1)
+    mono = np.abs(x[on : on + rate // 4]).max(axis=1)
+    env = np.array([mono[k : k + step].max() for k in range(0, len(mono) - step + 1, step)])
+    if env.size == 0 or env.max() <= 0:
+        return None
+    first = [int(np.argmax(env >= part * env.max())) for part in (0.1, 0.9)]
+    return {
+        "rise_ms": round((first[1] - first[0]) * step / rate * 1000, 2),
+        "held_db": round(level_db(x[on:off]), 2),
+    }
+
+
+def compare(rows: list[dict], sides: list[str]) -> dict:
+    """Per span and variant: median and mean gap to the LLE, and the programs moved closer or
+    further than the default."""
+    got = [r for r in rows if r.get("lle_curve") and all(r["curves"].get(s) for s in sides)]
+    out = {}
+    for name, span in SPANS.items() if got else []:
+        base = [curve_gap(r["curves"]["default"], r["lle_curve"], span) for r in got]
+        out[name] = {}
+        for side in sides:
+            gaps = [curve_gap(r["curves"][side], r["lle_curve"], span) for r in got]
+            moved = [g - b for g, b in zip(gaps, base, strict=True)]
+            out[name][side] = {
+                "median": round(statistics.median(gaps), 2),
+                "mean": round(statistics.mean(gaps), 2),
+                "closer": sum(m < -MOVED_DB for m in moved),
+                "further": sum(m > MOVED_DB for m in moved),
+                "n": len(got),
+            }
+    return out
+
+
+def level_gaps(rows: list[dict]) -> dict[str, float]:
+    """Native default minus LLE held level per program, minus the median of the run."""
+    raw = {
+        r["program"]: r["onsets"]["default"]["held_db"] - r["onsets"]["lle"]["held_db"]
+        for r in rows
+        if r.get("onsets", {}).get("lle") and r["onsets"].get("default")
+    }
+    if not raw:
+        return {}
+    mid = statistics.median(raw.values())
+    return {name: round(gap - mid, 2) for name, gap in raw.items()}
+
+
 def summarize(rows: list[dict], sides: list[str]) -> dict:
     """Median of every measure per side, and how many programs jump by more than 3 dB."""
     out = {}
@@ -65,9 +148,11 @@ def summarize(rows: list[dict], sides: list[str]) -> dict:
     return out
 
 
-def measure_file(path: Path) -> dict | None:
+def measure_file(path: Path) -> tuple[dict | None, list[float] | None, dict | None]:
+    """Release shape, release curve and onset of one render."""
     x = audio.read_wav(path)
-    return release_shape(x, round(len(x) * census.NOTE_OFF / TICKS))
+    on, off = (round(len(x) * t / TICKS) for t in (census.NOTE_ON, census.NOTE_OFF))
+    return release_shape(x, off), release_curve(x, off), onset(x, on, off)
 
 
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firmware
@@ -107,11 +192,17 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firm
         if not ok:
             failed.append(slug)
             continue
-        out = {"program": slug, "lle": measure_file(census.paths(base, slug, "dry")[0])}
+        out = {"program": slug, "curves": {}, "onsets": {}}
+        out["lle"], out["lle_curve"], out["onsets"]["lle"] = measure_file(
+            census.paths(base, slug, "dry")[0]
+        )
         for name in SETS:
-            out[name] = measure_file(a.work / name / "native" / f"{slug}.dry.wav")
+            wav = a.work / name / "native" / f"{slug}.dry.wav"
+            out[name], out["curves"][name], out["onsets"][name] = measure_file(wav)
         rows.append(out)
     summary = summarize(rows, ["lle", *SETS])
+    summary["compare"] = compare(rows, list(SETS))
+    summary["level_gap_db"] = level_gaps(rows)
     result = {"summary": summary, "failed": failed, "rows": rows}
     a.json.write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps(summary, indent=1), f"\nfailed: {len(failed)}")

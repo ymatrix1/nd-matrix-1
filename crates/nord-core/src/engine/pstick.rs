@@ -19,9 +19,9 @@ pub const PSTICK_DEFAULT_RANGE: u8 = 2;
 /// Range` follows at `0x2D34D8`, and the edit id range `0..9` (`docs/research/arm-edit-params.csv`)
 /// has ten entries. Checked by `tests::range_list_has_the_ten_firmware_choices` and
 /// `python tools/ns4_fw_choices.py target/fw_unpacked/bank0_CODE.bin`. The two negative entries
-/// bend the opposite way (an inverted stick, ASSUMED from the sign: only the positive piano
-/// range was run on the firmware, `docs/research/arm-control-laws.md` s5); the hardware cannot select 6, 8, 9 or 11 semitones (the panel steps
-/// the list, `docs/research/assumed-constants-audit.md`).
+/// are not an inverted stick: they bend 2 semitones up and 12 or 24 down
+/// (see [`synth_bend_semitones`]). The hardware cannot select 6, 8, 9 or 11 semitones (the panel
+/// steps the list, `docs/research/assumed-constants-audit.md`).
 pub const PSTICK_RANGE_LIST: [i8; 10] = [1, 2, 3, 4, 5, 7, 10, 12, -12, -24];
 /// Smallest selectable range: one semitone.
 /// VERIFIED: first entry of [`PSTICK_RANGE_LIST`].
@@ -32,18 +32,45 @@ pub const PSTICK_MIN_RANGE: u8 = 1;
 /// Checked by `tests::range_list_is_the_firmware_string_list`.
 pub const PSTICK_MAX_RANGE: u8 = 12;
 
+/// Bend in semitones of a Synth layer at stick position `norm` (`-1..=1`, `(value - 8192) / 8192`)
+/// with the range entry `range`: `min(R, 2) |x| + max(R - 2, 0) x^2`, signed as the stick, where
+/// `R` is the reach of that side. A positive entry reaches `range` both ways; `-12` and `-24`
+/// reach 2 up and 12 or 24 down.
+///
+/// VERIFIED: the word the ARM writes to the layer's common block (`DM(0xE02E8 + 32 L)`, semitones
+/// in Q8.24) for every entry, `tools/arm_pstick_synth.py`
+/// (`docs/research/data/pstick-synth-bend.csv`), checked by
+/// `the_synth_bend_law_equals_the_firmware_words`, max err 0.001 semitone. ASSUMED: the same law
+/// for the positive values a host can write that are not in the list.
+pub fn synth_bend_semitones(norm: f32, range: i8) -> f32 {
+    let reach = if range < 0 && norm >= 0.0 {
+        f32::from(PSTICK_DEFAULT_RANGE)
+    } else {
+        f32::from(range.unsigned_abs())
+    };
+    let x = norm.abs();
+    let linear = f32::from(PSTICK_DEFAULT_RANGE);
+    (reach.min(linear) * x + (reach - linear).max(0.0) * x * x).copysign(norm)
+}
+
 impl Stage4Engine {
+    /// Switches the firmware bend law of the Synth layers on or off and re-derives the bend.
+    pub fn set_synth_pstick_law(&mut self, on: bool) {
+        self.synth_pstick_law = on;
+        self.apply_bend();
+    }
+
     /// Sets the bend range of `layer` to the entry of [`PSTICK_RANGE_LIST`] nearest to
-    /// `semitones` (a negative entry inverts the bend, `-12` and `-24`; `0` is `1`) and re-derives
+    /// `semitones` (`-12` and `-24` extend the downward bend only; `0` is `1`) and re-derives
     /// the bend. Only Synth layers honour it ([`Self::pstick_range_semitones`]). Allocation-free.
     pub fn set_pstick_range(&mut self, layer: LayerId, semitones: i8) {
         self.pedals.pstick_range[layer as usize] = nearest_range(semitones);
-        self.refresh_pedal_routing();
+        self.apply_bend();
     }
 
     /// Bend range in effect for `layer`: the PSTICK/RNG setting on Synth layers, a fixed
     /// [`PSTICK_DEFAULT_RANGE`] on Organ and Piano layers (no range list there, p.18, p.23).
-    /// Negative for the inverted entries.
+    /// Negative for the two downward entries.
     pub fn pstick_range_semitones(&self, layer: LayerId) -> i8 {
         match layer {
             LayerId::SynthA | LayerId::SynthB | LayerId::SynthC => {
@@ -170,20 +197,62 @@ mod tests {
     }
 
     #[test]
-    fn the_inverted_entries_bend_the_other_way() {
+    fn the_synth_bend_law_equals_the_firmware_words() {
+        let csv = include_str!("../../../../docs/research/data/pstick-synth-bend.csv");
+        let mut n = 0;
+        for line in csv.lines().skip(1) {
+            let f: Vec<&str> = line.split(',').collect();
+            let index: usize = f[1].parse().unwrap();
+            let value: f32 = f[2].parse().unwrap();
+            let norm = (value - 8192.0) / 8192.0;
+            let got = synth_bend_semitones(norm, PSTICK_RANGE_LIST[index]);
+            if f[0] == "0" {
+                assert!(
+                    f[3].is_empty(),
+                    "{line}: a layer with the stick off gets no word"
+                );
+            } else {
+                let arm: f32 = f[3].parse().unwrap();
+                assert!((got - arm).abs() < 0.001, "{line}: {got}");
+                n += 1;
+            }
+        }
+        assert!(n >= 80, "{n}");
+    }
+
+    #[test]
+    fn the_downward_entries_keep_two_semitones_up() {
         let mut e = Stage4Engine::new(48_000.0);
         e.pedals.pstick[4] = true;
-        e.set_pstick_range(LayerId::SynthA, -12);
-        bend_up(&mut e);
-        assert!(
-            (e.synth_a.bend_cents + 1200.0).abs() < 0.5,
-            "{}",
-            e.synth_a.bend_cents
-        );
-        e.set_pstick_range(LayerId::SynthA, -24);
-        assert!((e.synth_a.bend_cents + 2400.0).abs() < 0.5);
+        for (range, down) in [(-12, -1200.0), (-24, -2400.0)] {
+            e.set_pstick_range(LayerId::SynthA, range);
+            bend_up(&mut e);
+            assert!((e.synth_a.bend_cents - 200.0).abs() < 0.5);
+            e.handle_midi(MidiEvent::PitchBend {
+                channel: 0,
+                value: 0,
+            });
+            assert!((e.synth_a.bend_cents - down).abs() < 0.5);
+        }
+    }
+
+    #[test]
+    fn a_wide_range_is_curved_and_the_opt_out_is_linear() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.pedals.pstick[4] = true;
         e.set_pstick_range(LayerId::SynthA, 12);
-        assert!((e.synth_a.bend_cents - 1200.0).abs() < 0.5);
+        e.handle_midi(MidiEvent::PitchBend {
+            channel: 0,
+            value: 12288,
+        });
+        assert!((e.synth_a.bend_cents - 350.0).abs() < 0.1);
+        e.set_synth_pstick_law(false);
+        assert!((e.synth_a.bend_cents - 600.0).abs() < 0.1);
+        e.set_pstick_range(LayerId::SynthA, -12);
+        assert!(
+            (e.synth_a.bend_cents + 600.0).abs() < 0.1,
+            "inverted before"
+        );
     }
 
     #[test]

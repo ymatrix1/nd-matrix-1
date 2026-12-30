@@ -536,6 +536,19 @@ fn mod1_rate_morph_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
 }
 
 #[test]
+fn delay_fb_type_words_are_off_by_default_and_reach_every_fx_chain() {
+    assert!(!FirmwareOptions::default().fx.delay_fb_type_words);
+    let o = FirmwareOptions::from_args(&args(&["--fx-delay-fb-type-words"])).unwrap();
+    assert!(o.fx.delay_fb_type_words && o.summary().contains("fx-delay-fb-type-words"));
+    let mut e = crate::engine::Stage4Engine::new(48_000.0);
+    o.apply_to(&mut e);
+    assert!(e
+        .fx_chains
+        .iter()
+        .all(|c| c.firmware_fx.delay_fb_type_words));
+}
+
+#[test]
 fn delay_line_is_off_by_default_and_reaches_every_fx_chain() {
     assert!(!FirmwareOptions::default().fx.delay_line);
     let o = FirmwareOptions::from_args(&args(&["--fx-delay-line"])).unwrap();

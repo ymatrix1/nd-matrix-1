@@ -40,6 +40,7 @@ impl Stage4Engine {
                 for fx in self.fx_chains.iter_mut() {
                     fx.morph.delay_rate.base = dec.delay_rate_norm;
                     fx.delay_rate_raw = Some(raw);
+                    fx.delay_time_pending = false;
                     fx.delay_time_ms = dec.delay_time_ms();
                     if fx.delay_sync_beats.is_some() {
                         fx.delay_sync_beats = Some(dec.delay_sync_beats());

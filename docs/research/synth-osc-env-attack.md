@@ -46,6 +46,19 @@ The linear attack alone leaves these five as they are (`Big Analog Pluck` has to
 | Filter envelope, classic chain (`--legacy-all`) | exponential, finished at 0.999 | legacy path, left as it is |
 | Osc envelope: Osc Ctrl, Env To Pitch, FM depth, WAVE position | one shared level `v.oenv` | all fixed by the switch |
 
+## Reproduce
+
+```bash
+W=/path/outside/the/repository  # holds vendor audio and programs: never inside the checkout
+export NS4_WAVE_TABLES=OS-UPDATE-FILE NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1
+uv run python tools/synth_osc_env_attack.py --work "$W" --lle-dir DIR --out docs/research/data/synth-osc-env-attack.csv \
+  --program Bank_E__Widthh:0.5 --program Bank_E__Cinema_Rise:2.5 --program Bank_D__Big_Analog_Pluck:14 \
+  --program Bank_A__Leaky_Stabs_II:31 --program Bank_C__Syn_Flute:54
+uv run python tools/synth_shape_saw_gaps.py --work "$W" --backup BK.ns4b --out docs/research/data/synth-shape-saw-osc-env.csv
+uv run python tools/lle_census_variants.py --work "$W" --backup BK.ns4b --only synth-osc-env-linear-attack \
+  --out docs/research/data/synth-osc-env-attack-census.csv
+```
+
 ## Implications
 
 - `--synth-osc-env-linear-attack` ports the law. It is opt-in: it moves default renders and the D22 hardware clips were not available to the run that wrote this note.
@@ -54,15 +67,3 @@ The linear attack alone leaves these five as they are (`Big Analog Pluck` has to
 ## Follow-ups
 
 - Run the D22 clip guard with both switches, then decide both defaults.
-
-## Reproduce
-
-```bash
-export NS4_WAVE_TABLES=OS-UPDATE-FILE NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1
-uv run python tools/synth_osc_env_attack.py --work W --lle-dir DIR --out docs/research/data/synth-osc-env-attack.csv \
-  --program Bank_E__Widthh:0.5 --program Bank_E__Cinema_Rise:2.5 --program Bank_D__Big_Analog_Pluck:14 \
-  --program Bank_A__Leaky_Stabs_II:31 --program Bank_C__Syn_Flute:54
-uv run python tools/synth_shape_saw_gaps.py --work W --backup BK.ns4b --out docs/research/data/synth-shape-saw-osc-env.csv
-uv run python tools/lle_census_variants.py --work W --backup BK.ns4b --only synth-osc-env-linear-attack \
-  --out docs/research/data/synth-osc-env-attack-census.csv
-```

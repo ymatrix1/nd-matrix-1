@@ -39,3 +39,4 @@ uv run --with unicorn python tools/arm_piano_ramp_release.py \
 
 - A hardware recording of one key release of DX7 FullTines.
 - Whether other release paths that the harness shows as silent also wait for a DSP read (`0xC0066E64`).
+- The LLE answered this read with 0 until 2026-12-29, so it never ramped ([lle-ramp-release-read](lle-ramp-release-read.md)).

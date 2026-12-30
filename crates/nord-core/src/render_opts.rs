@@ -770,9 +770,13 @@ pub struct FirmwareOptions {
     /// `--program-fx-global`: a loaded program applies its Compressor / Delay / Reverb GLOBAL flags
     /// (`Stage4Engine::set_program_fx_global`, `docs/research/program-globals.md`). Off by default.
     pub program_fx_global: bool,
-    /// `--program-performance`: a loaded program applies its pitch stick switches and ranges and
-    /// its KB Hold (`Stage4Engine::set_program_performance`). Off by default.
+    /// `--legacy-program-performance` turns it off: a loaded program applies its pitch stick
+    /// switches and ranges and its KB Hold (`Stage4Engine::set_program_performance`). On by
+    /// default; `--program-performance` is still accepted.
     pub program_performance: bool,
+    /// `--legacy-synth-pstick-law` turns it off: the firmware bend law of the Synth layers
+    /// (`Stage4Engine::set_synth_pstick_law`). On by default.
+    pub synth_pstick_law: bool,
     /// `--legacy-program-kb-hold` turns it off: a loaded program applies its KB Hold
     /// (`Stage4Engine::set_program_kb_hold`). On by default.
     pub program_kb_hold: bool,
@@ -1192,7 +1196,8 @@ impl Default for FirmwareOptions {
             synth_sustain_pedal: true,
             zone_transposed_key: false,
             program_fx_global: false,
-            program_performance: false,
+            program_performance: true,
+            synth_pstick_law: true,
             program_kb_hold: true,
             program_extern: true,
             firmware_morph: true,
@@ -1401,6 +1406,7 @@ impl FirmwareOptions {
             zone_transposed_key: false,
             program_fx_global: false,
             program_performance: false,
+            synth_pstick_law: false,
             program_kb_hold: false,
             program_extern: false,
             vox_key_queue: Some(false),
@@ -1530,7 +1536,8 @@ impl FirmwareOptions {
             synth_sustain_pedal: true,
             zone_transposed_key: false,
             program_fx_global: false,
-            program_performance: false,
+            program_performance: true,
+            synth_pstick_law: true,
             program_kb_hold: true,
             program_extern: true,
             firmware_morph: true,
@@ -2293,6 +2300,7 @@ impl FirmwareOptions {
         o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
         o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_line |= has("--fx-delay-line");
+        o.fx.delay_fb_type_words |= has("--fx-delay-fb-type-words");
         o.fx.delay_bus_scale |= has("--fx-delay-bus-scale");
         o.fx.wah_ped_rest |= has("--fx-wah-ped-rest");
         o.fx.pump_ped |= has("--fx-pump-ped");
@@ -2528,6 +2536,7 @@ impl FirmwareOptions {
         engine.zone_transposed_key = self.zone_transposed_key;
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
+        engine.set_synth_pstick_law(self.synth_pstick_law);
         engine.set_program_kb_hold(self.program_kb_hold);
         engine.set_program_extern(self.program_extern);
         engine.firmware_morph = self.firmware_morph;
@@ -2748,6 +2757,7 @@ impl FirmwareOptions {
         engine.zone_transposed_key = self.zone_transposed_key;
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
+        engine.set_synth_pstick_law(self.synth_pstick_law);
         engine.set_program_kb_hold(self.program_kb_hold);
         engine.set_program_extern(self.program_extern);
         engine.firmware_morph = self.firmware_morph;
@@ -3514,9 +3524,6 @@ impl FirmwareOptions {
         if self.program_fx_global {
             parts.push("program-fx-global".into());
         }
-        if self.program_performance {
-            parts.push("program-performance".into());
-        }
         if !self.firmware_morph {
             parts.push("legacy-morph".into());
         }
@@ -3729,6 +3736,7 @@ impl FirmwareOptions {
         }
         for (on, name) in [
             (self.fx.delay_line, "fx-delay-line"),
+            (self.fx.delay_fb_type_words, "fx-delay-fb-type-words"),
             (self.fx.delay_bus_scale, "fx-delay-bus-scale"),
             (self.fx.wah_ped_rest, "fx-wah-ped-rest"),
             (self.fx.delay_time_fade, "fx-delay-time-fade"),

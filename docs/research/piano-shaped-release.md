@@ -36,6 +36,8 @@ With the key-up level matched (`--piano-keyup-fw`), the release curve of the 39 
 
 **Why only Clavinet is the default.** Under the default engine key-up (D1760) the shaped release moves 32 electric piano programs further from the LLE in the tail (6 closer), because the engine lacks the firmware's key-up energy there, and earlier EP demo recordings agree with the slower engine tail within 1 to 7 dB ([ep-classics-demos](ep-classics-demos.md)). The Clavinet does not involve the key-up level. Revisit the other shaped sounds when the key-up level is settled (issue 1721).
 
+**2026-12-29:** with the key-up reading the note's level (D1912) the electric pianos move closer, not further: 28 programs closer, none further ([piano-release-lle-2026-12](piano-release-lle-2026-12.md)). The switch stays opt-in until the D22 guard is run.
+
 ## Reproduce
 
 ```bash

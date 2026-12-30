@@ -49,6 +49,13 @@ No instruction form beyond what the strict oracle runs already decode was needed
 
 `.reference/mainboard/c0840e60-74b3-11eb-baf8-a528ac652aed.jpg` is a **Nord Piano 4 main board v0.72**: `TI AM1705DPTP4` (ARM host) and two `ADSP-21489 KSWZ-4B`. `658431218_...webp` (Stage 4 main board, "Moderkort NS4 0.95") shows the ARM, three SHARC-style packages with hand-wired DC/DC modules and one chip whose marking reads `...ALOG DEVICES 2157 1 ... 4B ... 0.0` after rotating and contrast-stretching the crop (the last digit is the weakest part of the reading: **medium confidence for 21571**, as opposed to 21573). The same board has a centre chip with the SHARC logo whose part number is not legible. I could not match packages to images; the five images need five SHARC cores' worth of chips only if FX, PNO and ORG are three dual-core 2157x plus two 2148x, which the photos neither confirm nor exclude.
 
+**2026-12-29 re-check of the Stage 4 photos (`EMPIRICAL`, human visual inspection, `.reference/mainboard/`, source post `https://www.instagram.com/p/DWjYJj7jVsd/`):**
+
+- `657785317_...webp` (angled view, `Dumpad OK 2025 v30`, upper-right SHARC package): reads **`ANALOG DEVICES` / `21571` / `-4`**, independently supporting `ADSP-21571` (grade `-4`) on that package.
+- `658772516_...webp` (top-down view): **`TI AM1705DPTP4`** (`YF-32CGLDW G4`, `30 538 PTP`), support logic `LVC138A` (`U34`, `U39`), and memory marked **`HXG12 D9NNB`**. The component marked `S55X / 400 / H` beside MIDI jack `J11` is the MIDI optocoupler, not a crystal.
+- `658528696_...webp` (`Moderkort NS4 0.95`, `DS40095`): crystal `Y2` (next to the sticker above `U57`) and the three TSSOP DAC candidates beside the two white relays are visible but illegible at `1440x1440`.
+- `13131-Lg.jpg` (Syntaur #13131 / Nord #60362, `Moderkort NS4 0.95`, `Dumpad OK 2024 v41`, `1000x418`): confirms the 3 + 2 SHARC + 1 ARM layout; silkscreen of DAC and crystals is too small to read.
+
 ## 4. SY1SY2 and SMP are 2148x (VERIFIED)
 
 The first `0x600` bytes are the ISA-mode boot kernel the ADSP-214xx SPI-slave boot expects (HWR table 24-10: reset `SPIDMAC = 7`, `IISPI = 0x92000`, `IMSPI = 1`, `CSPI = 0x180`, 384 words). The kernel writes `DM(0x1080)`, `DM(0x1081)`, `DM(0x1082)` and polls `DM(0x1084)` bit 15 (`SPIDMAS`, HWR table A-116). It programs the PLL through `DM(0x2000)` (`PMCTL`). The 2157x core MMR window at `0x0..0x3FFFF` holds different registers, not these. Block 0 is the 48-bit space from `0x8C000` = normal-word `0x92000`.

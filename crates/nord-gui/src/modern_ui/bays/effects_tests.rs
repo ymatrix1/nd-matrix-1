@@ -305,3 +305,52 @@ fn a_second_press_on_syn_steps_to_the_next_synth_layer() {
 }
 
 mod manual;
+
+/// The owner's screen of the TWIN report: the Syn tab on layer C, TWIN lit. The edit reaches the
+/// chain of Synth C only, so it is heard on that layer and not on any other.
+#[test]
+fn twin_on_the_syn_c_tab_changes_synth_c_only() {
+    use nord_core::midi::MidiEvent;
+    let render = |twin: bool, layer: u8| {
+        let mut bay = Bay::new();
+        bay.state.fx_ui.synth_layer = 2;
+        bay.click("Syn");
+        if twin {
+            bay.click("EQ only");
+            bay.click("TWIN");
+            assert_eq!(bay.engine.fx_chains[6].amp_cabinet, AmpCabinet::Twin);
+            for i in 0..6 {
+                assert_eq!(
+                    bay.engine.fx_chains[i].amp_cabinet,
+                    AmpCabinet::Off,
+                    "chain {i}"
+                );
+            }
+        }
+        let mut vol = 0.8;
+        apply_audio_command(AudioCommand::SetSynthCLevel(0.9), &mut bay.engine, &mut vol);
+        // only the layer under test is in the scene
+        bay.engine.scene.scene_1_mask = 1 << layer;
+        bay.engine.scene.scene_2_mask = 1 << layer;
+        bay.engine.handle_midi(MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 100,
+        });
+        let (mut l, mut r) = (vec![0.0; 24_000], vec![0.0; 24_000]);
+        for (a, b) in l.chunks_mut(256).zip(r.chunks_mut(256)) {
+            bay.engine.process_block(a, b);
+        }
+        assert!(l.iter().any(|v| v.abs() > 1e-4), "layer {layer} is silent");
+        l
+    };
+    const PIANO_A: u8 = 2;
+    const SYNTH_C: u8 = 6;
+    assert_eq!(render(true, PIANO_A), render(false, PIANO_A));
+    let (on, off) = (render(true, SYNTH_C), render(false, SYNTH_C));
+    let energy = |x: &mut dyn Iterator<Item = f32>| x.map(|v| f64::from(v * v)).sum::<f64>();
+    let diff = energy(&mut on.iter().zip(&off).map(|(a, b)| a - b));
+    let db = 10.0 * (diff / energy(&mut off.iter().copied())).log10();
+    println!("TWIN on Synth C: {db:.1} dB, piano: identical");
+    assert!(db > -30.0, "{db}");
+}

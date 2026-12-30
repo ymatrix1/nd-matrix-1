@@ -148,7 +148,7 @@ Checked 2026-12-27. This corrects sections 4 and 5: "no firmware path" was wrong
 
 Open: the meter's ballistics and which byte of a word belongs to which voice; a flag (`[core + 0x44]`) that reads a table instead below about -43 dB was 0 in every run; interrupt 14 of the ARM was not exercised.
 
-LLE gap: the unicorn harnesses and `lle_engine_run` without `--live-return` answer `0xC0066E64` with 0, so their key-ups stay at the -1 dB level. Release comparisons against them are not valid for the key-up. With `--live-return` (on for the census oracle's piano runs) the key-up follows the meters ([lle-live-return-piano-keyup](lle-live-return-piano-keyup.md)).
+LLE gap: the unicorn harnesses and `lle_engine_run` with the live return off (`NS4_LLE_LIVE_RETURN=0`; off was the default until D2033) answer `0xC0066E64` with 0, so their key-ups stay at the -1 dB level. Release comparisons against them are not valid for the key-up. With `--live-return` (on for the census oracle's piano runs) the key-up follows the meters ([lle-live-return-piano-keyup](lle-live-return-piano-keyup.md)).
 
 ## 8. Before and after (D1912)
 

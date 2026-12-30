@@ -63,6 +63,22 @@ PATTERNS = {
 }
 
 
+# Sliders have one component, so a raw one fails outright: no baseline line allows it.
+RAW_SLIDER = r"egui::Slider::|\.slider\("
+
+
+def raw_sliders(root: Path) -> list[str]:
+    found = []
+    for source in SOURCES:
+        for path in sorted((root / source).rglob("*.rs")):
+            rel = path.relative_to(root).as_posix()
+            if is_test_file(rel) or any(rel.startswith(e) for e in EXEMPT):
+                continue
+            if re.search(RAW_SLIDER, code_of(path.read_text(encoding="utf-8"))):
+                found.append(rel)
+    return found
+
+
 def code_of(text: str) -> str:
     """`text` without comments and without its `#[cfg(test)] mod`."""
     text = text.replace("\r\n", "\n")
@@ -162,6 +178,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
         new_files = {p for p, _ in listed if show(root, args.base, p) is None}
         raised = raised_since(parse(old), listed, new_files)
     for title, lines in (
+        ("Raw egui sliders (use modern_ui/components TrackSlider)", raw_sliders(root)),
         ("New UI outside the components (use modern_ui/components and the tokens)", over),
         ("The baseline is too high (run with --write)", under),
         (f"{BASELINE_REL} grew (it may only shrink)", raised),
@@ -174,7 +191,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     files = len({p for p, _ in found})
     summary = ", ".join(f"{n} {c}" for c, n in totals.items())
     print(f"UI component ratchet: {files} files remain ({summary}).")
-    return 1 if over or under or raised else 0
+    return 1 if over or under or raised or raw_sliders(root) else 0
 
 
 if __name__ == "__main__":

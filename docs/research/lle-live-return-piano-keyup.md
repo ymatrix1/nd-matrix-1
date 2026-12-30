@@ -47,7 +47,7 @@ Level before note off is equal in all seven.
 ## Implications
 
 - The census oracle passes `--live-return` to every run that binds a piano (`NS4_LLE_LIVE_RETURN=0` opts out). Its oracle stamp changes, so old work directories are not mixed with new renders.
-- `lle_engine_run` itself and `LleEngine` keep the layer off (D1493).
+- `lle_engine_run` itself and `LleEngine` keep the layer off (D1493). **Since 2026-12-29** `lle_engine_run` turns it on by default and serves FX reads ([lle-dsp-read-back-default](lle-dsp-read-back-default.md), D2033); `LleEngine` still keeps it off.
 
 ## Follow-ups
 

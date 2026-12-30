@@ -320,6 +320,7 @@ impl SynthLayer {
             }
             None => uni_phase,
         };
+        self.sample_slot_reads[idx] = Default::default();
         self.voices[idx] = SynthVoice {
             born,
             key_up: false,
@@ -390,6 +391,7 @@ impl SynthLayer {
         self.held_keys[note_idx] = false;
 
         if self.arp_consumes_notes() {
+            self.release_carried(note);
             return;
         }
 
@@ -431,6 +433,18 @@ impl SynthLayer {
 
         for v in &mut self.voices {
             if v.active && v.note == note {
+                v.gate = false;
+            }
+        }
+    }
+
+    /// Releases the voices of `note` the arpeggiator did not start: they were sounding when it
+    /// took the keys over (a program change or the arpeggiator switched on), so only the key
+    /// release can end them. Its own notes are left to [`Self::release_arp_notes`].
+    fn release_carried(&mut self, note: u8) {
+        let arp_owns = self.arp_active_notes.contains(&Some(note));
+        for v in &mut self.voices {
+            if v.active && v.note == note && (v.retired || !arp_owns) {
                 v.gate = false;
             }
         }
