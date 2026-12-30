@@ -9,10 +9,12 @@
 //! snapshot here. The audio thread therefore only moves memory.
 
 mod link;
+mod menus;
 mod ops;
 mod swap;
 
 pub use link::ControlLink;
+pub use menus::EngineMenus;
 pub use swap::{Retire, Retired, SwapState};
 
 use super::{apply_audio_command, standalone_engine, AudioCommand};

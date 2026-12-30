@@ -70,6 +70,13 @@ impl ProgramDecoded {
             Ok(out)
         })?;
         fields.extend(zones);
+        // The stored switches sit inside the sections too.
+        let (payload, switches) = record_fields(|| {
+            let mut out = payload.clone();
+            self.put_stored_switches(&mut out, super::program_switches::put_always)?;
+            Ok(out)
+        })?;
+        fields.extend(switches);
         Ok((payload, fields))
     }
 

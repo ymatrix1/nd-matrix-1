@@ -39,6 +39,8 @@
 
 ## 4. Reproduce
 
+Since 2026-12-29 the tool renders the release switches of [piano-release-lle-2026-12](piano-release-lle-2026-12.md) instead of `--piano-keyup-fw` (now the default).
+
 ```bash
 export NS4_WAVE_TABLES="<OS v1.66 update .exe>"
 cargo build --release -p nord-core --bin ns4 -p nord-tools --bin lle_engine_run --bin lle_census_native

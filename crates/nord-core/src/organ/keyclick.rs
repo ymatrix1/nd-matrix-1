@@ -50,9 +50,9 @@ impl OrganLayer {
         } else {
             self.globals.click_scale
         };
-        // The B3 weight path's transient is the firmware's weight step (D1979), so no noise goes
-        // in; the envelope still runs, which keeps the layer awake as long as before.
-        let excite = if self.b3_weights_active() && !self.b3_synthetic_click {
+        // With the opt-in weight step (D1979) the step is the B3 transient, so no noise goes in;
+        // the envelope still runs, which keeps the layer awake as long as with the burst.
+        let excite = if self.b3_weights_active() && self.b3_weight_step {
             0.0
         } else {
             white * self.click_env * level
@@ -74,11 +74,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_b3_key_transient_is_the_weight_step_and_the_old_burst_is_an_opt_out() {
+    fn the_b3_weight_step_is_opt_in_and_the_burst_stays_the_default() {
         // bus of ones: the output is the sum of the wheel weights, so the ramp shows directly
-        let first_over_settled = |synthetic: bool, click: bool| {
+        let first_over_settled = |step: bool, click: bool| {
             let mut o = OrganLayer::new(48_000.0);
-            o.b3_synthetic_click = synthetic;
+            o.b3_weight_step = step;
             o.key_click_enabled = click;
             o.percussion_enabled = false;
             o.note_on(60);
@@ -88,20 +88,21 @@ mod tests {
             assert!(settled > 0.0);
             first / settled
         };
-        assert!((first_over_settled(false, true) - 1.0).abs() < 1e-6, "step");
-        assert!(first_over_settled(true, true) < 0.05, "old burst: ramp");
-        assert!(first_over_settled(false, false) < 0.05, "click off: ramp");
+        assert!(!OrganLayer::new(48_000.0).b3_weight_step);
+        assert!(first_over_settled(false, true) < 0.05, "default: ramp");
+        assert!((first_over_settled(true, true) - 1.0).abs() < 1e-6, "step");
+        assert!(first_over_settled(true, false) < 0.05, "click off: ramp");
 
-        let noise = |synthetic: bool| {
+        let noise = |step: bool| {
             let mut o = OrganLayer::new(48_000.0);
-            o.b3_synthetic_click = synthetic;
+            o.b3_weight_step = step;
             o.note_on(60);
             (0..256)
                 .map(|_| o.process_key_click(1.0 / 48_000.0).abs())
                 .sum::<f32>()
         };
-        assert_eq!(noise(false), 0.0);
-        assert!(noise(true) > 0.0);
+        assert!(noise(false) > 0.0);
+        assert_eq!(noise(true), 0.0);
     }
 
     #[test]
@@ -110,7 +111,6 @@ mod tests {
         o.drawbars = [0; 9];
         o.percussion_enabled = false;
         o.rotary_enabled = false;
-        o.b3_synthetic_click = true;
         o.note_on(60);
         let (mut mean, mut energy) = (0.0f32, 0.0f32);
         for _ in 0..512 {

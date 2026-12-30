@@ -1340,11 +1340,11 @@ M69-02	69	MIDI CC list	NRPN 2:64 / 2:65 and CC86 Mod 1 Enable, Type, Rate	missin
 M69-03	69	MIDI CC list	CC85 Mod 1 Amount	tested	crates/nord-core/src/engine/tests_cc_map.rs#layer_scene_is_cc8_and_cc85_is_mod1_amount	applies to every layer rather than the FX-focused one
 M69-04	69	MIDI CC list	CC87 Mod 1 Pump Pedal	partial	crates/nord-core/src/engine/tests_wah_pedal.rs#cc87_counts_one_press_per_rise_to_64	not transmitted
 M69-05	69	MIDI CC list	NRPN 2:72 / 2:73 and CC89 / CC90 Mod 2 Enable, Type, Amount, Rate	missing		not received; engine has no dispatch and panel moves are not transmitted
-M69-06	69	MIDI CC list	NRPN 2:88 and CC93 / CC94 / CC95 Delay Enable, Dry/Wet, Tempo, Feedback	missing		not received; engine has no dispatch and panel moves are not transmitted
+M69-06	69	MIDI CC list	NRPN 2:88 and CC93 / CC94 / CC95 Delay Enable, Dry/Wet, Tempo, Feedback	partial	crates/nord-core/src/engine/appendix_cc/effects.rs#delay_controllers_move_every_chain_and_leave_an_off_delay_silent	opt-in (--firmware-appendix-cc): CC93 to CC95 received on every FX chain; NRPN 2:88 Enable is not; panel moves are not transmitted
 M69-07	69	MIDI CC list	NRPN 2:89 / 2:91 / 2:92 and CC29 Delay Analog, Ping-pong, Filter, Global	missing		not received; engine has no dispatch and panel moves are not transmitted
-M69-08	69	MIDI CC list	NRPN 2:80 / 2:81 and CC101-104 / CC107 Amp/EQ Enable, Type, Drive, Bass, Mid, Treble, Mid Freq	missing		not received; engine has no dispatch and panel moves are not transmitted
+M69-08	69	MIDI CC list	NRPN 2:80 / 2:81 and CC101-104 / CC107 Amp/EQ Enable, Type, Drive, Bass, Mid, Treble, Mid Freq	partial	crates/nord-core/src/engine/appendix_cc/effects.rs#mid_frequency_and_rotary_drive_follow_the_program_conversions	opt-in (--firmware-appendix-cc): CC107 received on every FX chain; NRPN 2:80 / 2:81 and CC101 to CC104 are not; panel moves are not transmitted
 M69-09	69	MIDI CC list	CC108 Rotary Speed	tested	crates/nord-core/src/engine/tests_cc_map.rs#rotary_speed_is_cc108_and_cc82_is_not	
-M69-10	69	MIDI CC list	CC110 Rotary Drive	missing		not received; engine has no dispatch and panel moves are not transmitted
+M69-10	69	MIDI CC list	CC110 Rotary Drive	partial	crates/nord-core/src/engine/appendix_cc/effects.rs#mid_frequency_and_rotary_drive_follow_the_program_conversions	opt-in (--firmware-appendix-cc): received; panel moves are not transmitted
 M69-11	69	MIDI CC list	NRPN 2:104-106 and CC113 / CC30 Reverb Enable, Bright, Type, Amount, Global	missing		not received; engine has no dispatch and panel moves are not transmitted
 M69-12	69	MIDI CC list	CC117 Compressor Amount	tested	crates/nord-core/src/engine/tests_cc_map.rs#compressor_is_cc117_and_cc115_is_a_focus_number	
 M69-13	69	MIDI CC list	NRPN 2:96 / 2:97 and CC28 Compressor Enable, Fast, Global	missing		not received; engine has no dispatch and panel moves are not transmitted

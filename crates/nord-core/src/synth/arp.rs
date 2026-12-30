@@ -7,7 +7,7 @@ use super::*;
 impl SynthLayer {
     /// Advances the arpeggiator engine and generates notes when active.
     pub(super) fn tick_arpeggiator(&mut self, inv_fs: f32) {
-        self.end_arp_midi();
+        self.end_switched_off_arp();
         if self.arp_mode != ArpMode::Gate {
             self.perf.gate_level = 1.0;
         }
@@ -219,9 +219,18 @@ impl SynthLayer {
     }
 
     pub(super) fn release_arp_notes(&mut self) {
+        self.drop_arp_notes(false);
+    }
+
+    /// Forgets every note the arpeggio sounds and sends its MIDI off. With `keep_held` the voices
+    /// of keys still held stay gated, for their key release to end.
+    pub(super) fn drop_arp_notes(&mut self, keep_held: bool) {
         for slot in 0..MAX_SYNTH_VOICES {
             if let Some(note) = self.arp_active_notes[slot].take() {
                 self.record_arp_off(note);
+                if keep_held && self.held_keys[usize::from(note.min(127))] {
+                    continue;
+                }
                 for voice in &mut self.voices {
                     if voice.active && voice.note == note {
                         voice.gate = false;

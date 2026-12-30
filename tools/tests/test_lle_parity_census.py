@@ -99,6 +99,25 @@ def test_the_golden_command_names_the_scenario_ticks_and_the_wav_dir(tmp_path):
     assert "--write" in cmd and "--wav" in cmd
 
 
+@pytest.mark.parametrize(
+    ("scenario", "tag", "golden_routing", "expected"),
+    [
+        ("sy-key", "plain", False, True),
+        ("pno-key", "plain", False, True),
+        ("smp-key", "plain", False, False),
+        ("sy-key", "plain", True, False),
+        ("pno-key", "route", False, False),
+    ],
+)
+def test_the_firmware_routing_runs_load_the_synth_cores(
+    tmp_path, scenario, tag, golden_routing, expected
+):
+    cmd = c.golden_command(
+        "lle_golden", tmp_path, scenario, 12000, tmp_path / f"wav_{tag}", golden_routing
+    )
+    assert ("--synth-cores" in cmd) is expected
+
+
 def test_the_lane_table_has_unique_ids_and_known_scenarios():
     ids = [lane["id"] for lane in c.LANES]
     assert len(ids) == len(set(ids))

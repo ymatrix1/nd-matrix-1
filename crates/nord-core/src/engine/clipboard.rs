@@ -4,7 +4,7 @@
 //! The clipboard lives in `Stage4Engine::clipboard` and survives program changes, so a copy can
 //! be pasted into another program. Everything here allocates: control thread only.
 
-use super::snapshot::{released, released_organ, released_synth};
+use super::snapshot::{released_organ, released_piano, released_synth};
 use super::*;
 
 /// Why a paste or swap was refused.
@@ -58,8 +58,8 @@ impl Stage4Engine {
         let panel = match id {
             LayerId::OrganA => LayerPanel::Organ(released_organ(&self.organ_a)),
             LayerId::OrganB => LayerPanel::Organ(released_organ(&self.organ_b)),
-            LayerId::PianoA => LayerPanel::Piano(released(&self.piano_a, |l, n| l.note_off(n))),
-            LayerId::PianoB => LayerPanel::Piano(released(&self.piano_b, |l, n| l.note_off(n))),
+            LayerId::PianoA => LayerPanel::Piano(released_piano(&self.piano_a)),
+            LayerId::PianoB => LayerPanel::Piano(released_piano(&self.piano_b)),
             LayerId::SynthA => LayerPanel::Synth(released_synth(&self.synth_a)),
             LayerId::SynthB => LayerPanel::Synth(released_synth(&self.synth_b)),
             LayerId::SynthC => LayerPanel::Synth(released_synth(&self.synth_c)),
@@ -231,6 +231,22 @@ mod tests {
         e.paste_layer(LayerId::SynthB).unwrap();
         assert_eq!(e.synth_b.gated_voices(), 0);
         assert_eq!(e.synth_a.gated_voices(), 1, "the source keeps sounding");
+    }
+
+    #[test]
+    fn a_copied_piano_layer_carries_no_ringing_top_note() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.piano_a
+            .set_sound(Some(crate::piano::top_keys::tests::top_sound()));
+        e.piano_a.note_on(96, 100);
+        e.piano_a.note_off(96);
+        e.copy_layer(LayerId::PianoA);
+        e.paste_layer(LayerId::PianoB).unwrap();
+        assert_eq!(e.piano_b.ringing_voices(96), 0);
+        assert!(
+            e.piano_a.ringing_voices(96) > 0,
+            "the source keeps sounding"
+        );
     }
 
     #[test]

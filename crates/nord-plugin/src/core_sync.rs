@@ -319,6 +319,9 @@ impl Stage4Params {
             g.with(&self.synth_decay, |v| s.decay_sec = v);
             g.with(&self.synth_release, |v| s.release_sec = v);
         }
+        g.with(&self.synth_filter_cutoff, |_| {
+            (0..3).for_each(|i| engine.rebase_cutoff_morph(i));
+        });
     }
 }
 
@@ -326,6 +329,16 @@ impl Stage4Params {
 mod tests {
     use super::*;
     use nih_plug::prelude::BoolParam;
+
+    #[test]
+    fn the_host_cutoff_moves_the_morph_bases() {
+        let p = Stage4Params::default();
+        let mut e = Stage4Engine::new(48_000.0);
+        e.synth_cutoff_morph.iter_mut().for_each(|m| m.base = -1.0);
+        p.sync_synth(&mut e, Gate::OPEN);
+        let want = nord_core::cbin::cutoff_hz_to_norm(e.synth_a.cutoff_hz);
+        assert!(e.synth_cutoff_morph.iter().all(|m| m.base == want));
+    }
 
     #[test]
     fn each_group_writes_its_engine_fields_from_the_host_values() {

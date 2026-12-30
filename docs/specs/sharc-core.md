@@ -122,7 +122,7 @@ Evidence, timing table and limits: [org-system-run](../research/org-system-run.m
 | Quantity | Value | Tag |
 |---|---|---|
 | Frame rate `F` | 43,402.34375 Hz = 44,444,000 / 1024 (ARM float32 `0x47298A58`, OS v1.66 and v1.68) | VERIFIED as the firmware's rate; oscillator ASSUMED within 10 ppm |
-| Frames per pass | 2 (PNO core 1); FX 4 (`runner::fx_run`) | EMPIRICAL for PNO core 1 (recorded run), ASSUMED for ORG, SY, SMP |
+| Frames per pass | 2 (PNO core 1); FX 4 (`runner::fx_run`) | VERIFIED for PNO core 1 (`pno_core_1_writes_two_distinct_frames_per_pass`), ASSUMED for ORG, SY, SMP |
 | Pass period | 46.0805 us exact; 46.08 us quoted (`2 * 9,216 / 400 MHz`), the host budget input | ASSUMED (arithmetic on tagged inputs) |
 | ADSP-2148x (SY1SY2, SMP) | `PLLM = 18`; `fVCO = 2 * PLLM * fINPUT <= 800 MHz`; CCLK 399.996 MHz = 9,216 cycles per frame at `fINPUT = 22.222 MHz`, `PLLD = 2` | PLLM, `PLLD` VERIFIED; input ASSUMED |
 | ADSP-2157x (FX, PNO, ORG) | `CGU0_CTL.MSEL = 20`; CCLK 444.44 MHz = 10,240 cycles per frame at `CLKIN = 22.222 MHz` | MSEL VERIFIED; `CLKIN` ASSUMED |

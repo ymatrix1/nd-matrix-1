@@ -101,7 +101,7 @@ The last two rows differ only by the switch. 7 programs change, all with a synth
 | Within limits | 0 | 3 |
 | Score better / worse by more than 0.05 | | 6 / 1 |
 
-The one worsening is `Silent Upright` (5.2 to 7.1). The variable alone changes 44 programs (20 better, 6 worse by more than 0.05); it is not part of the cabinet's effect. The same-input test of the cabinet is in [fx-same-input](fx-same-input.md) section 7. The switch stays opt-in.
+The one worsening is `Silent Upright` (5.2 to 7.1). The variable alone changes 44 programs (20 better, 6 worse by more than 0.05); it is not part of the cabinet's effect. The same-input test of the cabinet is in [fx-same-input](fx-same-input.md) section 7. The switch stays opt-in ([D1985](../decisions/D1985-synth-amp-cabinet-default.md)). `Silent Upright` worsens because the cabinet adds its level to a synth source already too loud (same `dry_level` in both runs; band pass rate, [synth-filter-2f](synth-filter-2f.md)).
 
 An earlier version of this section compared the cabinet run with the run without the variable and reported 50 changed programs; that comparison mixed both effects.
 

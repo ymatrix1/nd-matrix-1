@@ -1,7 +1,7 @@
 //! The preset field of a strip header.
 
 use super::name_button;
-use super::{tag, Shown};
+use super::{classify, tag, Class, Shown};
 use crate::modern_ui::theme::{self, tokens};
 use crate::modern_ui::theme::{dim_accent, text_muted};
 use egui::{Color32, Stroke, Ui};
@@ -66,6 +66,7 @@ impl SoundField<'_> {
             Stroke::new(1.3_f32, text_muted()),
         ));
         tag(ui, &resp, id);
+        classify(ui, &resp, Class::Chip);
         Shown::clicked(resp)
     }
 }

@@ -56,14 +56,17 @@ Native has the same window by default since [D1706](../decisions/D1706-mono-hold
 
 In both modes, with keys overlapping, the firmware sends an **in-place update** of the same voice: status stays `0B`, code `0x40`, no release word in between. The same holds for the return to a held key. A detached note sends `08` (release) and later `0B` with code `0x40` on the same voice.
 
-The retrigger rule itself is **not settled**:
+**Retrigger rule (settled 2026-12-28).** `tools/synth_mono_restart.py` plays keys on the full machine (`lle_engine_run`, routing on, effects off) with the layer A voice bits patched, and reads the amp, filter and third envelope words of voice 0 (PNO core 2 `DM(0xC1174)`, `DM(0xC1180)`, `DM(0xC118E)`). Numbers: [data/synth-mono-restart.csv](data/synth-mono-restart.csv). `VERIFIED` (run), OS v1.66: analog layers, one FM layer (`Synth Clarinet`) and one Wavetable layer (`Dreamy Syn Tines`).
 
-- The ARM cannot make Mono and Legato envelopes differ through these words.
-- On PNO core 2 the Legato word reaches only the glide block, so the envelope code cannot branch on it through `DM(0xE0024)`.
-- The LLE synth tap is taken before the amp envelope: with decay 50 the level stays flat for the whole note and after release, so it cannot show a restart.
-- The manual says (p.35) Legato does not retrigger. If that holds, and the DSP cannot tell the modes apart at the envelope, plain Mono would not retrigger an analog envelope either. This is an inference, not a measurement, and the engine is not changed on it.
+| Case | Plain Mono | Legato |
+|---|---|---|
+| Second key while the first is held | all three envelopes restart from their level (amp 0.994 against 0.944 without the key) | identical to one key alone |
+| Release of the second key, first still held | restart | no restart |
+| Key struck while the voice still releases | restart from the current level, no drop to zero | the same |
 
-**Missing:** the DSP code that starts the amp, filter and oscillator envelopes from a key status word, or a hardware recording of overlapping notes in Mono and in Legato with a slow attack. Readers of the ADR strip words on PNO core 2, found with the same load watch on `DM(0xE001A..0xE0022)`: per pass at pc `0x127222..0x1272a5`, and a few times per run at pc `0x1205ed..0x1207f2`. Neither block was decoded.
+The native engine does this by default: the voice is kept (oscillator, filter and envelope level) and its envelopes go back to attack (`synth/mono_restart.rs`, `--legacy-synth-mono-restart` turns it off). Before, it started a fresh voice from zero. Not covered: sample layers, arpeggiator steps, hardware. The engine's decay-only `mod_env` is not restarted (it has no attack).
+
+**The programs that move most.** Keys 60 (held) and 67 (overlapping), effects off, 20 ms amplitude envelope against the LLE after matching the level of the first note; mean / maximum gap over the overlap, dB, before and after ([data/synth-mono-restart-lle.csv](data/synth-mono-restart-lle.csv), `EMPIRICAL`, one run): `Phat 3 Osc MiniM` 0.42 / 0.72 to 0.41 / 0.72, `Daft Lead` 1.14 / 8.28 to 0.41 / 2.71, `Winter Breeze Db` 2.43 / 4.81 to 1.76 / 3.48, `Circus Box` 22.08 / 46.73 to 17.20 / 34.39. `Circus Box` stays far from the oracle for another reason, not traced.
 
 Sample voices: the ARM voice update branches on a per-event type (2 = Legato with a key already held, 1 otherwise) near `0xC01E251C`; the type 1 path restarts voices that hold sample records. This is read from the listing only. The harness run with a bound sample produced no words for an overlapping key in either mode, so it is **ASSUMED**, not verified.
 
@@ -144,6 +147,6 @@ Glide: write a patched program (`arm_voice_mode.py patch "$P" p.ns4p --legato 1 
 
 ## Follow-ups
 
-- Decode the PNO core 2 envelope start (section 3) to settle Mono retrigger.
+- Run the retrigger cases of section 3 on a sample layer.
 - The update word of an overlapping key carries the new velocity byte; the engine keeps the first note's velocity in Legato. What the DSP does with the new byte is not measured.
 - Sample voices: run the Mono restart path with a sample load that survives a second key.

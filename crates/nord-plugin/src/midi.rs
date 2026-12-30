@@ -19,6 +19,7 @@ use nih_plug::prelude::*;
 use nord_core::engine::Stage4Engine;
 use nord_core::midi::{cc, MidiEvent as CoreMidiEvent};
 use nord_core::morph::LayerId;
+use nord_core::piano::PianoLayer;
 
 /// Routes a plugin NoteEvent into the `Stage4Engine` based on `MidiRoutingMode`.
 pub fn route_plugin_event(
@@ -42,6 +43,10 @@ pub fn route_plugin_event(
             // OmniSplit: translate NoteEvent into CoreMidiEvent and feed engine.handle_midi
             if let Some(core_event) = to_core_midi_event(&event) {
                 engine.handle_midi(omni(engine, core_event));
+            }
+            if let NoteEvent::Choke { note, .. } = event {
+                engine.piano_a.damp_top_key(note);
+                engine.piano_b.damp_top_key(note);
             }
         }
         MidiRoutingMode::MultitimbralPerLayer => {
@@ -87,8 +92,8 @@ pub fn route_plugin_event(
                 NoteEvent::Choke { channel, note, .. } => match channel {
                     0 => engine.organ_a.note_off(note),
                     1 => engine.organ_b.note_off(note),
-                    2 => engine.piano_a.note_off(note),
-                    3 => engine.piano_b.note_off(note),
+                    2 => choke_piano(&mut engine.piano_a, note),
+                    3 => choke_piano(&mut engine.piano_b, note),
                     4 => engine.synth_a.note_off(note),
                     5 => engine.synth_b.note_off(note),
                     6 => engine.synth_c.note_off(note),
@@ -97,8 +102,8 @@ pub fn route_plugin_event(
                             match layer {
                                 LayerId::OrganA => engine.organ_a.note_off(note),
                                 LayerId::OrganB => engine.organ_b.note_off(note),
-                                LayerId::PianoA => engine.piano_a.note_off(note),
-                                LayerId::PianoB => engine.piano_b.note_off(note),
+                                LayerId::PianoA => choke_piano(&mut engine.piano_a, note),
+                                LayerId::PianoB => choke_piano(&mut engine.piano_b, note),
                                 LayerId::SynthA => engine.synth_a.note_off(note),
                                 LayerId::SynthB => engine.synth_b.note_off(note),
                                 LayerId::SynthC => engine.synth_c.note_off(note),
@@ -111,11 +116,11 @@ pub fn route_plugin_event(
                     // and All Sound Off do not know them: release the channel's layer here.
                     if let NoteEvent::MidiCC {
                         channel,
-                        cc: cc::ALL_NOTES_OFF | cc::ALL_SOUND_OFF,
+                        cc: cc @ (cc::ALL_NOTES_OFF | cc::ALL_SOUND_OFF),
                         ..
                     } = event
                     {
-                        release_layer(engine, channel);
+                        release_layer(engine, channel, cc == cc::ALL_SOUND_OFF);
                     }
                     if let Some(core_event) = to_core_midi_event(&event) {
                         engine.handle_midi(core_event);
@@ -137,7 +142,8 @@ fn omni(engine: &Stage4Engine, mut event: CoreMidiEvent) -> CoreMidiEvent {
         CoreMidiEvent::NoteOn { channel, .. }
         | CoreMidiEvent::NoteOff { channel, .. }
         | CoreMidiEvent::PitchBend { channel, .. }
-        | CoreMidiEvent::ChannelAftertouch { channel, .. } => channel,
+        | CoreMidiEvent::ChannelAftertouch { channel, .. }
+        | CoreMidiEvent::PolyAftertouch { channel, .. } => channel,
         CoreMidiEvent::ControlChange {
             channel,
             controller,
@@ -155,20 +161,30 @@ fn omni(engine: &Stage4Engine, mut event: CoreMidiEvent) -> CoreMidiEvent {
     event
 }
 
-/// Note Off for every key of the layer that MIDI `channel` plays directly.
-fn release_layer(engine: &mut Stage4Engine, channel: u8) {
+/// Note Off for every key of the layer that MIDI `channel` plays directly. A piano layer also
+/// damps the notes ringing on keys without a damper (`sound_off`: even under a pedal).
+fn release_layer(engine: &mut Stage4Engine, channel: u8, sound_off: bool) {
+    match channel {
+        2 => return engine.piano_a.release_all_keys(sound_off),
+        3 => return engine.piano_b.release_all_keys(sound_off),
+        _ => {}
+    }
     for note in 0..128u8 {
         match channel {
             0 => engine.organ_a.note_off(note),
             1 => engine.organ_b.note_off(note),
-            2 => engine.piano_a.note_off(note),
-            3 => engine.piano_b.note_off(note),
             4 => engine.synth_a.note_off(note),
             5 => engine.synth_b.note_off(note),
             6 => engine.synth_c.note_off(note),
             _ => return,
         }
     }
+}
+
+/// A Choke silences the note, so a key without a damper is damped too.
+fn choke_piano(piano: &mut PianoLayer, note: u8) {
+    piano.note_off(note);
+    piano.damp_top_key(note);
 }
 
 /// Converts a NIH-plug `NoteEvent<()>` to `nord_core::midi::MidiEvent`.
@@ -221,6 +237,16 @@ pub fn to_core_midi_event(event: &NoteEvent<()>) -> Option<CoreMidiEvent> {
             channel, pressure, ..
         } => Some(CoreMidiEvent::ChannelAftertouch {
             channel,
+            pressure: ((pressure * 127.0).round() as u8).min(127),
+        }),
+        NoteEvent::PolyPressure {
+            channel,
+            note,
+            pressure,
+            ..
+        } => Some(CoreMidiEvent::PolyAftertouch {
+            channel,
+            note,
             pressure: ((pressure * 127.0).round() as u8).min(127),
         }),
         NoteEvent::MidiProgramChange {
@@ -277,6 +303,40 @@ mod tests {
             let mut r = [0.0f32; 32];
             engine.process_block(&mut l, &mut r);
             assert!(l.iter().chain(&r).all(|s| *s == 0.0), "{mode:?} sounded");
+        }
+    }
+
+    /// All Notes Off, All Sound Off and Choke damp a piano note ringing without a damper.
+    #[test]
+    fn channel_mode_and_choke_damp_the_ringing_top_notes() {
+        let params = Stage4Params::default();
+        let control = |cc| NoteEvent::MidiCC {
+            timing: 0,
+            channel: 2,
+            cc,
+            value: 0.0,
+        };
+        let choke = NoteEvent::Choke {
+            timing: 0,
+            voice_id: None,
+            channel: 2,
+            note: 96,
+        };
+        let multi = MidiRoutingMode::MultitimbralPerLayer;
+        for (mode, event) in [
+            (multi, control(cc::ALL_NOTES_OFF)),
+            (multi, control(cc::ALL_SOUND_OFF)),
+            (multi, choke),
+            (MidiRoutingMode::OmniSplit, choke),
+        ] {
+            let mut engine = Stage4Engine::new(48_000.0);
+            let sound = nord_core::piano::top_keys::synthetic_top_sound();
+            engine.piano_a.set_sound(Some(sound));
+            engine.piano_a.note_on(96, 100);
+            engine.piano_a.note_off(96);
+            assert!(engine.piano_a.ringing_voices(96) > 0);
+            route_plugin_event(&mut engine, &params, mode, event);
+            assert_eq!(engine.piano_a.ringing_voices(96), 0, "{mode:?} {event:?}");
         }
     }
 
@@ -483,6 +543,30 @@ mod tests {
         for select in [cc::BANK_SELECT_MSB, cc::BANK_SELECT_LSB] {
             assert_eq!(omni(&engine, control(8, select)), control(8, select));
         }
+    }
+
+    #[test]
+    fn host_poly_pressure_reaches_the_aftertouch_source_from_any_channel_in_omni() {
+        let params = Stage4Params::default();
+        let poly = NoteEvent::PolyPressure {
+            timing: 0,
+            voice_id: None,
+            channel: 4,
+            note: 60,
+            pressure: 1.0,
+        };
+        let expected = CoreMidiEvent::PolyAftertouch {
+            channel: 4,
+            note: 60,
+            pressure: 127,
+        };
+        assert_eq!(to_core_midi_event(&poly), Some(expected));
+        let mut engine = Stage4Engine::new(48_000.0);
+        route_plugin_event(&mut engine, &params, MidiRoutingMode::OmniSplit, poly);
+        assert_eq!(engine.morph_controllers.aftertouch, 0.0, "opt-in");
+        engine.appendix_midi_cc = true;
+        route_plugin_event(&mut engine, &params, MidiRoutingMode::OmniSplit, poly);
+        assert_eq!(engine.morph_controllers.aftertouch, 1.0);
     }
 
     /// Issue #929: a host track channel other than the Global one must still sweep the pedal.

@@ -28,7 +28,9 @@ pub mod overlays;
 pub mod persist;
 pub mod preset_undo;
 mod program_mirror;
+mod program_mirror_panel;
 mod program_store;
+pub mod screens;
 pub mod shared_prefs;
 mod shell;
 pub mod shortcuts;
@@ -40,6 +42,7 @@ pub mod synth_tabs;
 pub mod synth_view;
 pub mod synth_voice;
 pub mod theme;
+mod toast;
 pub mod widgets;
 mod zone_rail;
 pub mod zones;
@@ -51,7 +54,7 @@ use crate::audio::AudioHandle;
 use crate::library::BackupLibraryState;
 use crate::os_update_panel::OsUpdatePanel;
 use crate::panel::Stage4PanelState;
-use egui::{Stroke, Vec2};
+use egui::Stroke;
 use shell::{render_morph_ribbon, render_setup_banner, render_top_bar};
 use theme::{accent_fx, accent_organ, accent_piano, accent_synth, tokens};
 use widgets::chip_button;
@@ -98,6 +101,7 @@ pub fn render_modern_ui(
     layer_solo::escape(ctx, state, modern);
     shortcuts::handle(ctx, state, modern, os_update.is_loaded());
     modern.sync_program(state);
+    modern.follow_engine_menus(state, audio.control().and_then(|c| c.engine_menus()));
     audio.midi_learn().show(ctx, state, modern);
     // A Learn left waiting after Settings closed would bind the next stray movement.
     if !modern.settings_open {
@@ -301,6 +305,8 @@ pub fn render_modern_ui(
         library,
         os_update,
     );
+    load_requested_live_slots(ctx, state, modern, audio, library);
+    load_requested_settings(ctx, state, modern, audio, library);
     overlays::render_setup_wizard(ctx, modern, audio, library, os_update);
 
     // 6. Floating Toast Notification
@@ -310,24 +316,49 @@ pub fn render_modern_ui(
         if let Some(left) = modern.toast_remaining(now) {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
         }
-        egui::Area::new(egui::Id::new("ndm1_toast"))
-            .anchor(egui::Align2::RIGHT_BOTTOM, Vec2::new(-16.0, -16.0))
-            .order(egui::Order::Tooltip)
-            .show(ctx, |ui| {
-                egui::Frame::NONE
-                    .fill(theme::bg_surface())
-                    .stroke(Stroke::new(1.0_f32, accent_fx()))
-                    .corner_radius(crate::modern_ui::theme::corner(6))
-                    .inner_margin(egui::Margin::symmetric(12, 6))
-                    .show(ui, |ui| {
-                        ui.label(
-                            egui::RichText::new(msg)
-                                .size(10.5)
-                                .strong()
-                                .color(theme::text_primary()),
-                        );
-                    });
-            });
+        toast::show(ctx, msg);
+    }
+}
+
+/// Applies the backup's `Settings.ns4t` when Settings asked for it.
+fn load_requested_settings(
+    ctx: &egui::Context,
+    state: &mut Stage4PanelState,
+    modern: &mut ModernUiState,
+    audio: &AudioHandle,
+    library: &mut BackupLibraryState,
+) {
+    if !std::mem::take(&mut modern.backup_settings_requested) {
+        return;
+    }
+    let now = ctx.input(|i| i.time);
+    match library.import_backup_settings(&mut state.program_ui.menu, audio) {
+        Ok(message) => modern.show_toast(message, now),
+        Err(error) => modern.show_toast(format!("Error: {error}"), now),
+    }
+}
+
+/// Loads the backup's `.ns4l` entries into the eight Live slots when Settings asked for it
+/// (standalone and plugin share this screen).
+fn load_requested_live_slots(
+    ctx: &egui::Context,
+    state: &mut Stage4PanelState,
+    modern: &mut ModernUiState,
+    audio: &AudioHandle,
+    library: &mut BackupLibraryState,
+) {
+    if !std::mem::take(&mut modern.live_slots_requested) {
+        return;
+    }
+    let now = ctx.input(|i| i.time);
+    match library.import_live_slots(&mut state.program_ui.library) {
+        Ok((message, filled)) => {
+            for command in state.program_ui.live_slots_replaced(&filled) {
+                audio.send_command(command);
+            }
+            modern.show_toast(message, now);
+        }
+        Err(error) => modern.show_toast(format!("Error: {error}"), now),
     }
 }
 
@@ -343,6 +374,84 @@ mod showback_tests;
 mod tests {
     use super::*;
 
+    /// Through the render function, as the app runs it.
+    #[test]
+    fn a_requested_load_fills_the_slots_and_recalls_the_active_one() {
+        use crate::audio::{AudioCommand, ProgramEdit};
+        use crate::library::support::build_synthetic_zip_stored;
+        use nord_core::cbin::ProgramDecoded;
+
+        let mut program = ProgramDecoded::default();
+        program.global.tempo_bpm = 93.0;
+        let bytes = program.to_live_cbin_file(2).unwrap().to_bytes();
+        let zip = build_synthetic_zip_stored(&[("Live/Bank 1/Live 2.ns4l", &bytes)]);
+        let path = std::env::temp_dir().join(format!("ns4-live-{}.ns4b", std::process::id()));
+        std::fs::write(&path, zip).unwrap();
+
+        let ctx = egui::Context::default();
+        let (audio, rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        modern.persist_paths = false;
+        let mut library = BackupLibraryState::new();
+        library.open_backup_path(&path).unwrap();
+        let mut os_update = OsUpdatePanel::new(None, None);
+        state.program_ui.live.select(3);
+        modern.live_slots_requested = true;
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            render_modern_ui(
+                ctx,
+                &mut state,
+                &mut modern,
+                &audio,
+                &mut library,
+                &mut os_update,
+            );
+        });
+        assert!(!modern.live_slots_requested);
+        assert!(state.program_ui.library.live(2).is_some());
+        let recalled = rx.try_iter().find_map(|c| match c {
+            AudioCommand::Program(ProgramEdit::Recall(state)) => Some(state),
+            _ => None,
+        });
+        let mut probe = nord_core::engine::Stage4Engine::new(48_000.0);
+        probe.apply_state(recalled.expect("the active slot is recalled"));
+        assert_eq!(probe.master_clock.bpm, 93.0);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_request_without_a_library_reports_the_error() {
+        let ctx = egui::Context::default();
+        let (audio, _rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let mut library = BackupLibraryState::new();
+        modern.live_slots_requested = true;
+        load_requested_live_slots(&ctx, &mut state, &mut modern, &audio, &mut library);
+        assert_eq!(
+            modern.active_toast(0.0),
+            Some("Error: Open a sound library first")
+        );
+    }
+
+    #[test]
+    fn a_settings_request_is_taken_once_and_reports_the_result() {
+        let ctx = egui::Context::default();
+        let (audio, rx) = AudioHandle::new();
+        let mut state = Stage4PanelState::default();
+        let mut modern = ModernUiState::new(true);
+        let mut library = BackupLibraryState::new();
+        modern.backup_settings_requested = true;
+        load_requested_settings(&ctx, &mut state, &mut modern, &audio, &mut library);
+        assert!(!modern.backup_settings_requested);
+        assert_eq!(
+            modern.active_toast(0.0),
+            Some("Error: Open a sound library first")
+        );
+        assert_eq!(rx.try_iter().count(), 0);
+    }
+
     #[test]
     fn full_modern_ui_renders_across_all_responsive_widths() {
         let ctx = egui::Context::default();
@@ -357,7 +466,7 @@ mod tests {
             let raw = egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
-                    Vec2::new(width, 900.0),
+                    egui::Vec2::new(width, 900.0),
                 )),
                 ..Default::default()
             };

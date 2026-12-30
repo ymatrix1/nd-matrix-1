@@ -72,3 +72,38 @@ fn without_the_step_law_or_a_pattern_nothing_is_taken() {
     s.tick_arpeggiator(1.0 / FS);
     assert_eq!((s.perf.gate_step, s.arp_step), (0, 0));
 }
+
+#[test]
+fn a_new_layer_sounds_an_arpeggio_pattern_at_time_0() {
+    // no `set_arp_step_law`: the default a program plays with
+    let mut s = SynthLayer::new(FS);
+    s.arp_mode = ArpMode::Up;
+    s.perf.pattern_on = true;
+    s.note_on(60, 100);
+    s.tick_arpeggiator(1.0 / FS);
+    assert_eq!(s.arp_active_notes[0], Some(60));
+}
+
+#[test]
+fn a_program_load_keeps_the_grid_position() {
+    let mut e = crate::engine::Stage4Engine::new(FS);
+    e.synth_a.arp_mode = ArpMode::Up;
+    e.synth_a.note_on(60, 100);
+    for _ in 0..30_000 {
+        e.synth_a.tick_arpeggiator(1.0 / FS);
+    }
+    let position = |s: &SynthLayer| (s.arp_sample_counter.to_bits(), s.arp_step);
+    let before = position(&e.synth_a);
+    assert!(before.1 > 1, "the grid has moved: {before:?}");
+    e.apply_program(&crate::cbin::ProgramDecoded::default());
+    // `start_grid` acts on the next tick, so a cleared flag would restart the grid only there
+    e.synth_a.arp_mode = ArpMode::Up;
+    // only a pattern makes a restarted grid move the counter (`start_grid`)
+    e.synth_a.perf.pattern_on = true;
+    e.synth_a.tick_arpeggiator(1.0 / FS);
+    assert!(e.synth_a.perf.grid_started);
+    let (counter, step) = position(&e.synth_a);
+    let moved = f32::from_bits(counter) - f32::from_bits(before.0);
+    assert_eq!(step, before.1);
+    assert!((moved - 1.0 / FS).abs() < 1e-6, "{moved}");
+}

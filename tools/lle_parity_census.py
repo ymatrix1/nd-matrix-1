@@ -173,7 +173,18 @@ def native_render_command(
     ]
 
 
-def golden_command(binary: str, world: Path, scenario: str, ticks: int, wav_dir: Path) -> list[str]:
+def golden_command(
+    binary: str,
+    world: Path,
+    scenario: str,
+    ticks: int,
+    wav_dir: Path,
+    golden_routing: bool = False,
+) -> list[str]:
+    """One `lle_golden` run. `plain` on the firmware routing also loads the synth voice cores:
+    the SY frame goes to them alone (D1106), so without them a sample lane is silent at the host.
+    The piano scenario has no SY or synth voice."""
+    routed = wav_dir.name == "wav_plain" and not golden_routing
     return [
         binary,
         "--dir",
@@ -187,6 +198,7 @@ def golden_command(binary: str, world: Path, scenario: str, ticks: int, wav_dir:
         "--write",
         "--wav",
         str(wav_dir),
+        *(["--synth-cores"] if routed and scenario != "smp-key" else []),
         *lle_tiers.flags(),
     ]
 
@@ -335,7 +347,12 @@ def run_lane(args: argparse.Namespace, lane: dict, tag: str) -> None:
     fresh_dir(wav_dir)
     env = config_env(tag, dict(os.environ), args.golden_routing)
     cmd = golden_command(
-        str(args.bin / "lle_golden"), world, lane["scenario"], lane["ticks"], wav_dir
+        str(args.bin / "lle_golden"),
+        world,
+        lane["scenario"],
+        lane["ticks"],
+        wav_dir,
+        args.golden_routing,
     )
     with (world / f"log_{tag}.txt").open("w") as fh:
         subprocess.run(cmd, check=True, stdout=fh, stderr=subprocess.STDOUT, env=env)

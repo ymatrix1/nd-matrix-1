@@ -23,6 +23,42 @@ fn registry() -> Id {
     Id::new("ndm1_control_ids")
 }
 
+/// The kind of a control whose height differs from a plain button's (`theme::tokens`). The
+/// geometry rules (`tests/ux_consistency.rs`) read it; every other button is a plain button.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Class {
+    /// A toggle or radio pill ([`super::Chip`]), and the arp step cells.
+    Chip,
+    /// A button inside a framed group or a layer strip: the layout and scale switches, the
+    /// scene and layer letters, the octave steps.
+    Segment,
+    /// The smallest layer strip toggles: keyboard zones and pedal flags.
+    Mini,
+    /// A row of the Settings sidebar.
+    NavRow,
+    /// The painted ON/OFF pill.
+    Switch,
+    /// An octave arrow beside the keybed: as tall as the keys, so no fixed height.
+    KeySide,
+}
+
+fn classes_id() -> Id {
+    Id::new("ndm1_control_classes")
+}
+
+/// Records the [`Class`] of the widget of `resp`.
+pub fn classify(ui: &Ui, resp: &Response, class: Class) {
+    ui.ctx().data_mut(|d| {
+        d.get_temp_mut_or_default::<HashMap<Id, Class>>(classes_id())
+            .insert(resp.id, class);
+    });
+}
+
+/// Every classified widget seen so far.
+pub fn classes(ctx: &egui::Context) -> HashMap<Id, Class> {
+    ctx.data(|d| d.get_temp(classes_id()).unwrap_or_default())
+}
+
 /// Records that the widget of `resp` is the control `id` (a nord-panel inventory id), so that one
 /// handler (a right-click menu, a test) can find the control under a `Response`. `None` records
 /// nothing. Every component calls this with its `id` prop.
@@ -61,6 +97,20 @@ mod tests {
         });
         assert_eq!(tag_of(&ctx, ids[0]), Some("organ.drive"));
         assert_eq!(tag_of(&ctx, ids[1]), None);
+    }
+
+    #[test]
+    fn a_classified_response_keeps_its_class() {
+        let ctx = egui::Context::default();
+        let mut id = None;
+        let _ = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let tab = ui.button("t");
+                classify(ui, &tab, Class::NavRow);
+                id = Some(tab.id);
+            });
+        });
+        assert_eq!(classes(&ctx).get(&id.unwrap()), Some(&Class::NavRow));
     }
 
     #[test]

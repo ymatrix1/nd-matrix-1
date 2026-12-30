@@ -145,6 +145,7 @@ mod tests {
         let d = decode_nsmp_stk_payload(&synthetic_payload(2)).expect("decodes");
         let right = d.right.expect("stereo");
         assert!(d.left.len() >= FIXTURE_FRAMES);
+        #[allow(clippy::needless_range_loop)]
         for n in 0..FIXTURE_FRAMES {
             // the codec is lossless once the predictor has a history: the residual never clips
             for (got, channel) in [(d.left[n], 0), (right[n], 1)] {

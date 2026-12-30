@@ -1,0 +1,487 @@
+check,build,program,values
+stuck,default,Bank B/Guitar Concerto,44100 64 3
+stuck,default,Bank B/Wind Section 1,44100 64 7
+stuck,default,Bank F/Unclocked Pad,44100 64 1
+sustain,default,Bank A/Classic Wah Clav,44100 -53.5 -54.2
+sustain,default,Bank A/Silk Pad,44100 -53.5 -54.2
+sustain,default,Bank D/Chip Bass,44100 -53.5 -54.2
+sustain,default,Bank E/Babylon EP Whl,44100 -53.5 -54.1
+sustain,default,Bank E/Pushed Twin Mk I,44100 -53.5 -54.2
+sustain,default,Bank F/Time Warp Saw,44100 -25.9 -26.0
+click,default,Bank A/Bright Vibe Mk I,44100 0.16 0.03
+click,default,Bank A/Digi Keys Pad,44100 0.16 0.05
+click,default,Bank A/Filter Bank Ld,44100 0.22 0.03
+click,default,Bank A/Grand Pad,48000 0.14 0.04
+click,default,Bank A/Horizon Whl,48000 0.16 0.05
+click,default,Bank A/J3 Open Sky,96000 0.24 0.02
+click,default,Bank A/Jazz Guitar II,44100 0.44 0.02
+click,default,Bank A/Oo Pad Whl,44100 0.28 0.01
+click,default,Bank A/Phat 3 Osc MiniM,44100 0.19 0.05
+click,default,Bank A/Shimmer Upright,48000 0.11 0.02
+click,default,Bank A/Silk Pad,48000 0.20 0.01
+click,default,Bank A/Silver Rush,44100 0.14 0.01
+click,default,Bank A/Sine-Saw Plk Whl,96000 0.17 0.03
+click,default,Bank A/Stereo Wah Clav,44100 0.10 0.01
+click,default,Bank A/Texas Nights J3,96000 0.44 0.08
+click,default,Bank A/The Long Dark Whl,48000 0.45 0.03
+click,default,Bank A/Tines Layer,44100 0.51 0.03
+click,default,Bank B/12 Strings Pad,44100 0.18 0.01
+click,default,Bank B/Bass Chorus Whl,96000 0.11 0.01
+click,default,Bank B/Blues Amp Mk I ,48000 0.14 0.02
+click,default,Bank B/Burning Lead,48000 0.22 0.05
+click,default,Bank B/Choral Pad,96000 0.58 0.01
+click,default,Bank B/Chorus Caster,48000 0.33 0.04
+click,default,Bank B/Continuo,44100 0.44 0.13
+click,default,Bank B/Coral Whl,44100 0.16 0.03
+click,default,Bank B/Detuned Fanfare,48000 0.28 0.04
+click,default,Bank B/FM Cloud Whl,44100 0.35 0.02
+click,default,Bank B/Fan Club Piano,48000 0.52 0.09
+click,default,Bank B/Felt Soft Str,48000 0.24 0.04
+click,default,Bank B/Frozen Time Whl,48000 0.12 0.03
+click,default,Bank B/Grand EP Whl,48000 0.15 0.04
+click,default,Bank B/Grand Vibra Bs,48000 0.17 0.03
+click,default,Bank B/Heart Strings II,48000 0.22 0.02
+click,default,Bank B/Koln Grand,44100 0.10 0.03
+click,default,Bank B/Lush 12db Pad,44100 0.18 0.02
+click,default,Bank B/Newschool Old J3,48000 0.15 0.05
+click,default,Bank B/PWM Pan Pad,48000 0.60 0.09
+click,default,Bank B/Q and A,44100 0.21 0.05
+click,default,Bank B/Roto EP Ondre J,48000 0.25 0.05
+click,default,Bank B/Snappy Syn Brass,44100 0.19 0.05
+click,default,Bank B/Soul Bass Split,96000 0.10 0.03
+click,default,Bank B/Studio Keys 1,44100 0.12 0.04
+click,default,Bank B/Unity Whl,44100 0.12 0.03
+click,default,Bank B/Velvet Strings,48000 0.14 0.03
+click,default,Bank B/Waits Upright,44100 0.10 0.02
+click,default,Bank B/Warm Syn Brass,44100 0.57 0.13
+click,default,Bank B/Wind Section 1,44100 0.23 0.04
+click,default,Bank B/Wormhole Organ,44100 0.28 0.05
+click,default,Bank C/Andromeda,96000 0.21 0.06
+click,default,Bank C/Bounce Clav,48000 0.13 0.02
+click,default,Bank C/C and G,48000 0.13 0.02
+click,default,Bank C/Chord N Melody,48000 0.16 0.01
+click,default,Bank C/Crackle n Pd Whl,44100 0.15 0.04
+click,default,Bank C/Digi Heaven,48000 0.11 0.02
+click,default,Bank C/Distorted Whl II,44100 0.46 0.07
+click,default,Bank C/Dyn Octave Pad,44100 0.61 0.09
+click,default,Bank C/Dyno Pan Mk I,44100 0.11 0.02
+click,default,Bank C/Flautando Pad,48000 0.21 0.05
+click,default,Bank C/Gray Pad Whl,96000 0.19 0.01
+click,default,Bank C/J3 Warm 80s Brs,44100 0.18 0.01
+click,default,Bank C/LoFi Piano,48000 0.29 0.02
+click,default,Bank C/LoveBallad Layer,96000 0.14 0.05
+click,default,Bank C/Lyle Lead J3,44100 0.19 0.04
+click,default,Bank C/Night Gaunts Whl,44100 0.39 0.05
+click,default,Bank C/Orchestra Pd Whl,48000 0.19 0.03
+click,default,Bank C/Piano Str Pad,48000 0.18 0.02
+click,default,Bank C/Rising Sun,48000 0.29 0.09
+click,default,Bank C/Santoor Pluck,44100 0.23 0.07
+click,default,Bank C/Stage Pianos 1,48000 0.14 0.03
+click,default,Bank C/TapePiano AT,48000 0.22 0.01
+click,default,Bank C/Ultimate Ballad,44100 0.16 0.04
+click,default,Bank C/Vintage OB Pad,44100 0.14 0.02
+click,default,Bank C/Vintage Pan Mk I,48000 0.24 0.05
+click,default,Bank C/Vista Layer Whl,48000 0.26 0.06
+click,default,Bank C/Vox Rising Sun,48000 0.20 0.02
+click,default,Bank D/16th Note Bass,48000 0.19 0.05
+click,default,Bank D/70s CP Strings,44100 0.48 0.02
+click,default,Bank D/Big Analog Pluck,44100 0.42 0.10
+click,default,Bank D/Calling Whl,44100 0.27 0.05
+click,default,Bank D/Dyno Chorus Mk I,44100 0.21 0.03
+click,default,Bank D/Hera Pad Whl,96000 0.36 0.05
+click,default,Bank D/Ice Grand,48000 0.13 0.03
+click,default,Bank D/Phil Pad,44100 0.13 0.01
+click,default,Bank D/Rehearsal Pipes,96000 0.27 0.08
+click,default,Bank D/Rich FM Pad Whl,48000 0.12 0.03
+click,default,Bank D/Rose Synth Piano,44100 0.50 0.11
+click,default,Bank D/Rotor Clav,44100 0.13 0.03
+click,default,Bank D/Rotor EP,48000 0.18 0.03
+click,default,Bank D/Sunrise Mello,48000 0.29 0.09
+click,default,Bank D/Sweet EP Pad,44100 0.16 0.03
+click,default,Bank D/White Chorus,44100 0.11 0.03
+click,default,Bank D/Windhoek B3 II,96000 0.18 0.04
+click,default,Bank E/24 Frames J3,96000 0.19 0.02
+click,default,Bank E/Americana II,44100 0.11 0.01
+click,default,Bank E/B3 Synth Layer,44100 0.22 0.06
+click,default,Bank E/Big Band Saws,96000 0.10 0.02
+click,default,Bank E/Big Felt Pad Whl,48000 0.27 0.02
+click,default,Bank E/Big White Scape,48000 0.25 0.04
+click,default,Bank E/Breath Pad,48000 0.50 0.02
+click,default,Bank E/Calm Before Whl,48000 0.15 0.03
+click,default,Bank E/Cinema Rise,96000 0.49 0.12
+click,default,Bank E/Fast Octaves,44100 0.20 0.06
+click,default,Bank E/Felt Clouds,44100 0.33 0.05
+click,default,Bank E/Flammable AT,44100 0.13 0.02
+click,default,Bank E/Forlorn Whl,48000 0.45 0.04
+click,default,Bank E/Gospel 1993,44100 0.29 0.02
+click,default,Bank E/J3 E Pno Pad,44100 0.23 0.07
+click,default,Bank E/J3 Grand Layers,48000 0.11 0.00
+click,default,Bank E/J3 Split Special,44100 0.14 0.03
+click,default,Bank E/Lost Cause EP,44100 0.31 0.01
+click,default,Bank E/Modern Descender,44100 0.72 0.13
+click,default,Bank E/Pillow Fight,96000 0.10 0.02
+click,default,Bank E/Sine Rain Pad,44100 0.27 0.05
+click,default,Bank E/Singing Upright,48000 0.28 0.04
+click,default,Bank E/Snappy D6,96000 0.13 0.01
+click,default,Bank E/Solo Flute,48000 0.30 0.05
+click,default,Bank E/Spin Wurly II,48000 0.18 0.05
+click,default,Bank E/Steam Piano,44100 0.15 0.02
+click,default,Bank E/Topliner,48000 0.15 0.04
+click,default,Bank E/Velour Uprights,44100 0.13 0.01
+click,default,Bank E/Vox Im Down,44100 0.11 0.02
+click,default,Bank E/Wah EP Ondre J,48000 0.23 0.04
+click,default,Bank E/Wind Section 2,96000 0.23 0.01
+click,default,Bank F/5th Poly Arp,96000 0.24 0.02
+click,default,Bank F/Aerial Gaze,48000 0.15 0.02
+click,default,Bank F/Analog PWM,48000 0.41 0.09
+click,default,Bank F/B3 Praise Bass,96000 0.16 0.03
+click,default,Bank F/Bell Pad,44100 0.37 0.02
+click,default,Bank F/Big Synth Whl,44100 0.24 0.05
+click,default,Bank F/Bright Bambino,96000 0.10 0.03
+click,default,Bank F/Chamber Upright,44100 0.16 0.05
+click,default,Bank F/Eddie OB,44100 0.39 0.08
+click,default,Bank F/FM Harpies,96000 0.35 0.01
+click,default,Bank F/FM Keys Pad Whl,44100 0.22 0.05
+click,default,Bank F/Fat Wheel,44100 0.76 0.06
+click,default,Bank F/Felt Tines,44100 0.12 0.03
+click,default,Bank F/Fresh Air Keys,44100 0.27 0.01
+click,default,Bank F/Glass Pad,96000 0.16 0.03
+click,default,Bank F/Gravity Whl,44100 0.12 0.02
+click,default,Bank F/Hip split,96000 0.15 0.01
+click,default,Bank F/Long EP Ondre J,44100 0.30 0.07
+click,default,Bank F/Plucked EP,44100 0.39 0.02
+click,default,Bank F/Resonant Peaks,44100 0.17 0.03
+click,default,Bank F/Rudiments,44100 0.15 0.02
+click,default,Bank F/Shiny Synth Keys,44100 0.52 0.03
+click,default,Bank F/Slow Motion Pad,48000 0.16 0.04
+rate,default,Bank A/4 Osc Funk Bass,"96000 1.3 (s 4) 6.6 (band 5, -40 dBFS)"
+rate,default,Bank A/Acoustic Guitar,"96000 0.1 (s 4) 8.2 (band 5, -45 dBFS)"
+rate,default,Bank A/Space Drama II,"44100 5.8 (s 4) 5.3 (band 0, -60 dBFS)"
+rate,default,Bank B/Waits Upright,"96000 0.1 (s 1) 6.3 (band 5, -47 dBFS)"
+rate,default,Bank C/Andromeda,"96000 0.1 (s 0) 7.5 (band 5, -39 dBFS)"
+rate,default,Bank C/Dance Lead,"44100 3.9 (s 4) 4.0 (band 2, -47 dBFS)"
+rate,default,Bank C/Flautando Pad,"44100 3.1 (s 4) 0.8 (band 3, -41 dBFS)"
+rate,default,Bank C/Melody Pearls,"96000 0.3 (s 4) 7.3 (band 5, -40 dBFS)"
+rate,default,Bank D/Dramatic Opening,"96000 0.1 (s 4) 6.4 (band 5, -48 dBFS)"
+rate,default,Bank D/Glow Chords Whl,"96000 2.2 (s 4) 12.1 (band 5, -48 dBFS)"
+rate,default,Bank D/Lush Synth Str,"96000 0.1 (s 3) 7.7 (band 5, -39 dBFS)"
+rate,default,Bank D/Melody Pad,"96000 0.2 (s 0) 6.7 (band 5, -43 dBFS)"
+rate,default,Bank D/Phil Pad,"96000 0.1 (s 4) 7.6 (band 5, -38 dBFS)"
+rate,default,Bank D/Rich FM Pad Whl,"44100 3.3 (s 4) 3.2 (band 3, -68 dBFS)"
+rate,default,Bank D/Sidechain String,"96000 0.1 (s 1) 6.4 (band 5, -44 dBFS)"
+rate,default,Bank D/Sundae Lead,"96000 0.2 (s 4) 8.0 (band 5, -43 dBFS)"
+rate,default,Bank E/B3 Synth Layer,"96000 0.0 (s 4) 6.9 (band 5, -47 dBFS)"
+rate,default,Bank E/J3 HardPan 80 EP,"96000 0.1 (s 4) 7.4 (band 5, -49 dBFS)"
+rate,default,Bank E/Modern Descender,"96000 0.7 (s 2) 6.1 (band 5, -38 dBFS)"
+rate,default,Bank E/Swell Saws,"96000 0.0 (s 2) 6.9 (band 5, -39 dBFS)"
+rate,default,Bank F/Big Synth Whl,"96000 0.2 (s 4) 6.1 (band 5, -48 dBFS)"
+rate,default,Bank F/ScissorSplit Whl,"96000 0.4 (s 1) 6.4 (band 5, -42 dBFS)"
+rate,default,Bank F/ZigZag Arp J3,"96000 0.1 (s 4) 6.3 (band 5, -31 dBFS)"
+click,without,Bank A/Bright Vibe Mk I,44100 0.23 0.04
+click,without,Bank A/Digi Keys Pad,96000 0.26 0.02
+click,without,Bank A/Filter Bank Ld,44100 0.21 0.03
+click,without,Bank A/Grand Pad,48000 0.34 0.09
+click,without,Bank A/J3 Open Sky,48000 0.30 0.07
+click,without,Bank A/Jazz Guitar II,44100 0.16 0.02
+click,without,Bank A/Oo Pad Whl,48000 0.16 0.02
+click,without,Bank A/Shimmer Upright,48000 0.32 0.05
+click,without,Bank A/Silk Pad,44100 0.11 0.02
+click,without,Bank A/Silver Rush,48000 0.31 0.03
+click,without,Bank A/Sine-Saw Plk Whl,44100 0.32 0.05
+click,without,Bank A/The Long Dark Whl,44100 0.70 0.05
+click,without,Bank A/Tines Layer,44100 0.33 0.03
+click,without,Bank B/12 Strings Pad,44100 0.20 0.01
+click,without,Bank B/Blues Amp Mk I ,44100 0.31 0.06
+click,without,Bank B/Burning Lead,48000 0.27 0.05
+click,without,Bank B/Choral Pad,44100 0.54 0.02
+click,without,Bank B/Chorus Caster,44100 0.23 0.05
+click,without,Bank B/Continuo,44100 0.45 0.12
+click,without,Bank B/Coral Whl,48000 0.16 0.05
+click,without,Bank B/Detuned Fanfare,48000 0.45 0.03
+click,without,Bank B/FM Cloud Whl,48000 0.55 0.05
+click,without,Bank B/Fan Club Piano,48000 0.26 0.06
+click,without,Bank B/Felt Soft Str,48000 0.41 0.08
+click,without,Bank B/Frozen Time Whl,48000 0.27 0.08
+click,without,Bank B/Grand EP Whl,44100 0.25 0.04
+click,without,Bank B/Grand Vibra Bs,96000 0.11 0.03
+click,without,Bank B/Koln Grand,44100 0.24 0.06
+click,without,Bank B/Lush 12db Pad,48000 0.13 0.01
+click,without,Bank B/Newschool Old J3,48000 0.13 0.04
+click,without,Bank B/PWM Pan Pad,48000 0.77 0.11
+click,without,Bank B/Q and A,44100 0.15 0.03
+click,without,Bank B/Roto EP Ondre J,44100 0.18 0.04
+click,without,Bank B/Snappy Syn Brass,96000 0.13 0.03
+click,without,Bank B/Soul Bass Split,44100 0.31 0.09
+click,without,Bank B/Studio Keys 1,48000 0.63 0.10
+click,without,Bank B/Unity Whl,44100 0.14 0.02
+click,without,Bank B/Velvet Strings,48000 0.34 0.06
+click,without,Bank B/Waits Upright,44100 0.29 0.06
+click,without,Bank B/Wind Section 1,44100 0.29 0.04
+click,without,Bank B/Wormhole Organ,44100 0.42 0.04
+click,without,Bank C/Andromeda,44100 0.15 0.05
+click,without,Bank C/Bounce Clav,44100 0.18 0.03
+click,without,Bank C/C and G,44100 0.13 0.03
+click,without,Bank C/Chord N Melody,44100 0.37 0.01
+click,without,Bank C/Crackle n Pd Whl,48000 0.40 0.04
+click,without,Bank C/Digi Heaven,44100 0.23 0.06
+click,without,Bank C/Distorted Whl II,44100 0.36 0.05
+click,without,Bank C/Dyno Pan Mk I,44100 0.11 0.02
+click,without,Bank C/Flautando Pad,48000 0.16 0.05
+click,without,Bank C/Gray Pad Whl,48000 0.27 0.04
+click,without,Bank C/LoFi Piano,48000 0.35 0.02
+click,without,Bank C/Lyle Lead J3,44100 0.11 0.02
+click,without,Bank C/Melody Pearls,96000 0.11 0.03
+click,without,Bank C/Night Gaunts Whl,96000 0.11 0.02
+click,without,Bank C/Orchestra Pd Whl,44100 0.21 0.04
+click,without,Bank C/Piano Str Pad,48000 0.23 0.04
+click,without,Bank C/Santoor Pluck,48000 0.49 0.05
+click,without,Bank C/Stage Pianos 1,44100 0.23 0.07
+click,without,Bank C/TapePiano AT,44100 0.54 0.03
+click,without,Bank C/Ultimate Ballad,48000 0.20 0.05
+click,without,Bank C/Vintage OB Pad,96000 0.17 0.01
+click,without,Bank C/Vintage Pan Mk I,48000 0.27 0.06
+click,without,Bank C/Vista Layer Whl,48000 0.24 0.06
+click,without,Bank C/Vox Rising Sun,48000 0.18 0.04
+click,without,Bank D/16th Note Bass,44100 0.26 0.04
+click,without,Bank D/70s CP Strings,48000 0.32 0.02
+click,without,Bank D/Big Analog Pluck,96000 0.25 0.07
+click,without,Bank D/Calling Whl,44100 0.23 0.06
+click,without,Bank D/Dyno Chorus Mk I,44100 0.19 0.05
+click,without,Bank D/Ice Grand,48000 0.36 0.08
+click,without,Bank D/Phil Pad,44100 0.11 0.01
+click,without,Bank D/Rich FM Pad Whl,44100 0.22 0.06
+click,without,Bank D/Rose Synth Piano,44100 0.37 0.07
+click,without,Bank D/Rotor Clav,44100 0.15 0.04
+click,without,Bank D/Rotor EP,48000 0.48 0.07
+click,without,Bank D/Sunrise Mello,48000 0.29 0.07
+click,without,Bank D/Sweet EP Pad,44100 0.32 0.05
+click,without,Bank E/Americana II,44100 0.25 0.03
+click,without,Bank E/B3 Synth Layer,48000 0.24 0.06
+click,without,Bank E/Big Band Saws,44100 0.18 0.03
+click,without,Bank E/Big Felt Pad Whl,44100 0.41 0.05
+click,without,Bank E/Big White Scape,48000 0.24 0.02
+click,without,Bank E/Breath Pad,44100 0.51 0.02
+click,without,Bank E/Calm Before Whl,48000 0.11 0.02
+click,without,Bank E/Fast Octaves,44100 0.46 0.08
+click,without,Bank E/Felt Clouds,44100 0.65 0.12
+click,without,Bank E/Flammable AT,44100 0.33 0.02
+click,without,Bank E/Forlorn Whl,44100 0.54 0.05
+click,without,Bank E/Gospel 1993,44100 0.12 0.03
+click,without,Bank E/J3 E Pno Pad,44100 0.38 0.06
+click,without,Bank E/J3 Split Special,48000 0.28 0.04
+click,without,Bank E/Lost Cause EP,48000 0.30 0.02
+click,without,Bank E/Modern Descender,44100 0.47 0.07
+click,without,Bank E/Sine Rain Pad,48000 0.43 0.04
+click,without,Bank E/Singing Upright,44100 0.33 0.03
+click,without,Bank E/Snappy D6,48000 0.17 0.01
+click,without,Bank E/Solo Flute,48000 0.21 0.04
+click,without,Bank E/Spin Wurly II,96000 0.12 0.04
+click,without,Bank E/Steam Piano,44100 0.22 0.03
+click,without,Bank E/Swell Saws,44100 0.47 0.13
+click,without,Bank E/Topliner,44100 0.33 0.04
+click,without,Bank E/Velour Uprights,48000 0.20 0.02
+click,without,Bank E/Wah EP Ondre J,44100 0.51 0.13
+click,without,Bank E/Wind Section 2,44100 0.24 0.04
+click,without,Bank F/5th Poly Arp,48000 0.13 0.03
+click,without,Bank F/Aerial Gaze,44100 0.10 0.02
+click,without,Bank F/Analog PWM,48000 0.17 0.04
+click,without,Bank F/B3 Praise Bass,48000 0.33 0.05
+click,without,Bank F/Bell Pad,44100 0.19 0.01
+click,without,Bank F/Big Synth Whl,48000 0.19 0.03
+click,without,Bank F/Bright Bambino,96000 0.23 0.08
+click,without,Bank F/Chamber Upright,48000 0.50 0.11
+click,without,Bank F/Eddie OB,44100 0.28 0.07
+click,without,Bank F/FM Harpies,44100 0.25 0.07
+click,without,Bank F/FM Keys Pad Whl,44100 0.54 0.10
+click,without,Bank F/Fat Wheel,48000 0.17 0.05
+click,without,Bank F/Felt Tines,44100 0.36 0.07
+click,without,Bank F/Fresh Air Keys,96000 0.21 0.00
+click,without,Bank F/Glass Pad,44100 0.42 0.04
+click,without,Bank F/Hip split,48000 0.28 0.04
+click,without,Bank F/Long EP Ondre J,44100 0.21 0.06
+click,without,Bank F/Plucked EP,44100 0.45 0.03
+click,without,Bank F/Resonant Peaks,44100 0.31 0.01
+click,without,Bank F/Rudiments,48000 0.31 0.02
+click,without,Bank F/Shiny Synth Keys,44100 0.52 0.06
+click,without,Bank F/Unclocked Pad,96000 0.19 0.02
+rate,without,Bank A/4 Osc Funk Bass,"96000 0.3 (s 1) 6.3 (band 5, -45 dBFS)"
+rate,without,Bank A/Space Drama II,"44100 5.2 (s 4) 6.7 (band 0, -62 dBFS)"
+rate,without,Bank C/Andromeda,"96000 0.1 (s 0) 7.5 (band 5, -42 dBFS)"
+rate,without,Bank C/C and G,"44100 0.1 (s 4) 13.5 (band 4, -47 dBFS)"
+rate,without,Bank D/Melody Pad,"96000 0.1 (s 0) 8.5 (band 5, -46 dBFS)"
+rate,without,Bank D/Sundae Lead,"96000 0.1 (s 4) 7.5 (band 5, -50 dBFS)"
+rate,without,Bank E/B3 Synth Layer,"96000 0.1 (s 4) 7.0 (band 5, -48 dBFS)"
+rate,without,Bank E/J3 HardPan 80 EP,"96000 0.1 (s 3) 7.6 (band 5, -50 dBFS)"
+rate,without,Bank E/Modern Descender,"96000 0.4 (s 0) 6.5 (band 5, -40 dBFS)"
+rate,without,Bank E/Swell Saws,"96000 0.1 (s 2) 6.9 (band 5, -40 dBFS)"
+rate,without,Bank F/Resonant Peaks,"44100 0.0 (s 4) 7.7 (band 4, -45 dBFS)"
+rate,without,Bank F/ScissorSplit Whl,"44100 3.3 (s 1) 2.8 (band 1, -44 dBFS)"
+rate,without,Bank F/ZigZag Arp J3,"96000 0.2 (s 0) 6.4 (band 5, -33 dBFS)"
+rerun_without,without,Bank A/4 Osc Funk Bass,
+rerun_without,without,Bank A/Acoustic Guitar,
+rerun_without,without,Bank A/Bright Vibe Mk I,
+rerun_without,without,Bank A/Classic Wah Clav,
+rerun_without,without,Bank A/Digi Keys Pad,
+rerun_without,without,Bank A/Filter Bank Ld,
+rerun_without,without,Bank A/Grand Pad,
+rerun_without,without,Bank A/Horizon Whl,
+rerun_without,without,Bank A/J3 Open Sky,
+rerun_without,without,Bank A/Jazz Guitar II,
+rerun_without,without,Bank A/Oo Pad Whl,
+rerun_without,without,Bank A/Phat 3 Osc MiniM,
+rerun_without,without,Bank A/Shimmer Upright,
+rerun_without,without,Bank A/Silk Pad,
+rerun_without,without,Bank A/Silver Rush,
+rerun_without,without,Bank A/Sine-Saw Plk Whl,
+rerun_without,without,Bank A/Space Drama II,
+rerun_without,without,Bank A/Stereo Wah Clav,
+rerun_without,without,Bank A/Texas Nights J3,
+rerun_without,without,Bank A/The Long Dark Whl,
+rerun_without,without,Bank A/Tines Layer,
+rerun_without,without,Bank B/12 Strings Pad,
+rerun_without,without,Bank B/Bass Chorus Whl,
+rerun_without,without,Bank B/Blues Amp Mk I ,
+rerun_without,without,Bank B/Burning Lead,
+rerun_without,without,Bank B/Choral Pad,
+rerun_without,without,Bank B/Chorus Caster,
+rerun_without,without,Bank B/Continuo,
+rerun_without,without,Bank B/Coral Whl,
+rerun_without,without,Bank B/Detuned Fanfare,
+rerun_without,without,Bank B/FM Cloud Whl,
+rerun_without,without,Bank B/Fan Club Piano,
+rerun_without,without,Bank B/Felt Soft Str,
+rerun_without,without,Bank B/Frozen Time Whl,
+rerun_without,without,Bank B/Grand EP Whl,
+rerun_without,without,Bank B/Grand Vibra Bs,
+rerun_without,without,Bank B/Guitar Concerto,
+rerun_without,without,Bank B/Heart Strings II,
+rerun_without,without,Bank B/Koln Grand,
+rerun_without,without,Bank B/Lush 12db Pad,
+rerun_without,without,Bank B/Newschool Old J3,
+rerun_without,without,Bank B/PWM Pan Pad,
+rerun_without,without,Bank B/Q and A,
+rerun_without,without,Bank B/Roto EP Ondre J,
+rerun_without,without,Bank B/Snappy Syn Brass,
+rerun_without,without,Bank B/Soul Bass Split,
+rerun_without,without,Bank B/Studio Keys 1,
+rerun_without,without,Bank B/Unity Whl,
+rerun_without,without,Bank B/Velvet Strings,
+rerun_without,without,Bank B/Waits Upright,
+rerun_without,without,Bank B/Warm Syn Brass,
+rerun_without,without,Bank B/Wind Section 1,
+rerun_without,without,Bank B/Wormhole Organ,
+rerun_without,without,Bank C/Andromeda,
+rerun_without,without,Bank C/Bounce Clav,
+rerun_without,without,Bank C/C and G,
+rerun_without,without,Bank C/Chord N Melody,
+rerun_without,without,Bank C/Crackle n Pd Whl,
+rerun_without,without,Bank C/Dance Lead,
+rerun_without,without,Bank C/Digi Heaven,
+rerun_without,without,Bank C/Distorted Whl II,
+rerun_without,without,Bank C/Dyn Octave Pad,
+rerun_without,without,Bank C/Dyno Pan Mk I,
+rerun_without,without,Bank C/Flautando Pad,
+rerun_without,without,Bank C/Gray Pad Whl,
+rerun_without,without,Bank C/J3 Warm 80s Brs,
+rerun_without,without,Bank C/LoFi Piano,
+rerun_without,without,Bank C/LoveBallad Layer,
+rerun_without,without,Bank C/Lyle Lead J3,
+rerun_without,without,Bank C/Melody Pearls,
+rerun_without,without,Bank C/Night Gaunts Whl,
+rerun_without,without,Bank C/Orchestra Pd Whl,
+rerun_without,without,Bank C/Piano Str Pad,
+rerun_without,without,Bank C/Rising Sun,
+rerun_without,without,Bank C/Santoor Pluck,
+rerun_without,without,Bank C/Stage Pianos 1,
+rerun_without,without,Bank C/TapePiano AT,
+rerun_without,without,Bank C/Ultimate Ballad,
+rerun_without,without,Bank C/Vintage OB Pad,
+rerun_without,without,Bank C/Vintage Pan Mk I,
+rerun_without,without,Bank C/Vista Layer Whl,
+rerun_without,without,Bank C/Vox Rising Sun,
+rerun_without,without,Bank D/16th Note Bass,
+rerun_without,without,Bank D/70s CP Strings,
+rerun_without,without,Bank D/Big Analog Pluck,
+rerun_without,without,Bank D/Calling Whl,
+rerun_without,without,Bank D/Chip Bass,
+rerun_without,without,Bank D/Dramatic Opening,
+rerun_without,without,Bank D/Dyno Chorus Mk I,
+rerun_without,without,Bank D/Glow Chords Whl,
+rerun_without,without,Bank D/Hera Pad Whl,
+rerun_without,without,Bank D/Ice Grand,
+rerun_without,without,Bank D/Lush Synth Str,
+rerun_without,without,Bank D/Melody Pad,
+rerun_without,without,Bank D/Phil Pad,
+rerun_without,without,Bank D/Rehearsal Pipes,
+rerun_without,without,Bank D/Rich FM Pad Whl,
+rerun_without,without,Bank D/Rose Synth Piano,
+rerun_without,without,Bank D/Rotor Clav,
+rerun_without,without,Bank D/Rotor EP,
+rerun_without,without,Bank D/Sidechain String,
+rerun_without,without,Bank D/Sundae Lead,
+rerun_without,without,Bank D/Sunrise Mello,
+rerun_without,without,Bank D/Sweet EP Pad,
+rerun_without,without,Bank D/White Chorus,
+rerun_without,without,Bank D/Windhoek B3 II,
+rerun_without,without,Bank E/24 Frames J3,
+rerun_without,without,Bank E/Americana II,
+rerun_without,without,Bank E/B3 Synth Layer,
+rerun_without,without,Bank E/Babylon EP Whl,
+rerun_without,without,Bank E/Big Band Saws,
+rerun_without,without,Bank E/Big Felt Pad Whl,
+rerun_without,without,Bank E/Big White Scape,
+rerun_without,without,Bank E/Breath Pad,
+rerun_without,without,Bank E/Calm Before Whl,
+rerun_without,without,Bank E/Cinema Rise,
+rerun_without,without,Bank E/Fast Octaves,
+rerun_without,without,Bank E/Felt Clouds,
+rerun_without,without,Bank E/Flammable AT,
+rerun_without,without,Bank E/Forlorn Whl,
+rerun_without,without,Bank E/Gospel 1993,
+rerun_without,without,Bank E/J3 E Pno Pad,
+rerun_without,without,Bank E/J3 Grand Layers,
+rerun_without,without,Bank E/J3 HardPan 80 EP,
+rerun_without,without,Bank E/J3 Split Special,
+rerun_without,without,Bank E/Lost Cause EP,
+rerun_without,without,Bank E/Modern Descender,
+rerun_without,without,Bank E/Pillow Fight,
+rerun_without,without,Bank E/Pushed Twin Mk I,
+rerun_without,without,Bank E/Sine Rain Pad,
+rerun_without,without,Bank E/Singing Upright,
+rerun_without,without,Bank E/Snappy D6,
+rerun_without,without,Bank E/Solo Flute,
+rerun_without,without,Bank E/Spin Wurly II,
+rerun_without,without,Bank E/Steam Piano,
+rerun_without,without,Bank E/Swell Saws,
+rerun_without,without,Bank E/Topliner,
+rerun_without,without,Bank E/Velour Uprights,
+rerun_without,without,Bank E/Vox Im Down,
+rerun_without,without,Bank E/Wah EP Ondre J,
+rerun_without,without,Bank E/Wind Section 2,
+rerun_without,without,Bank F/5th Poly Arp,
+rerun_without,without,Bank F/Aerial Gaze,
+rerun_without,without,Bank F/Analog PWM,
+rerun_without,without,Bank F/B3 Praise Bass,
+rerun_without,without,Bank F/Bell Pad,
+rerun_without,without,Bank F/Big Synth Whl,
+rerun_without,without,Bank F/Bright Bambino,
+rerun_without,without,Bank F/Chamber Upright,
+rerun_without,without,Bank F/Eddie OB,
+rerun_without,without,Bank F/FM Harpies,
+rerun_without,without,Bank F/FM Keys Pad Whl,
+rerun_without,without,Bank F/Fat Wheel,
+rerun_without,without,Bank F/Felt Tines,
+rerun_without,without,Bank F/Fresh Air Keys,
+rerun_without,without,Bank F/Glass Pad,
+rerun_without,without,Bank F/Gravity Whl,
+rerun_without,without,Bank F/Hip split,
+rerun_without,without,Bank F/Long EP Ondre J,
+rerun_without,without,Bank F/Plucked EP,
+rerun_without,without,Bank F/Resonant Peaks,
+rerun_without,without,Bank F/Rudiments,
+rerun_without,without,Bank F/ScissorSplit Whl,
+rerun_without,without,Bank F/Shiny Synth Keys,
+rerun_without,without,Bank F/Slow Motion Pad,
+rerun_without,without,Bank F/Time Warp Saw,
+rerun_without,without,Bank F/Unclocked Pad,
+rerun_without,without,Bank F/ZigZag Arp J3,

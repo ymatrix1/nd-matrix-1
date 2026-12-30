@@ -1,0 +1,1697 @@
+program,opted_out,rms,peak,clamped_frames
+Bank A/80s Sci-Fi,,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--percussion-b3-only off,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-lp24-unit-rate,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-compressor-call-rate,0.08661886,0.4417953,0
+Bank A/80s Sci-Fi,--legacy-delay-loop-latency,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-chorus-ext40,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-reverb-call-rate,0.08361856,0.466138,0
+Bank A/80s Sci-Fi,--legacy-pump-pedal,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-delay-fb-space,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-delay-fb-vibe,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-delay-fb-ens,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-delay-fb-chorus,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-mod2-fw-rate,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-mod2-unit-words,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-reverb-f32,0.08661757,0.44431892,0
+Bank A/80s Sci-Fi,--legacy-piano-dyn-comp-law,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-piano-harpsichord-touch,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-piano-clav-release,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-piano-keyup,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-piano-hold-decay,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-tap-tempo,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-output-limiter,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-master-volume-step,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-midi-cc,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-piano-fx1,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-sample-loop,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-program-kb-hold,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-synth-stage3,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-pipe-velocity,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-b3-chain-swell,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-synth-arp-step-law,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-synth-arp-late-key,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-gate-pattern-start,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-synth-voice-pool,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-synth-sample-silence,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-synth-vibrato-law,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-synth-mono-hold-window,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-sample-zone-select,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-sound-change-cut,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-synth-lfo-unipolar,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-synth-fw-lfo-gen,0.086881995,0.49872005,0
+Bank A/80s Sci-Fi,--legacy-synth-filter-drive,0.043170933,0.22468148,0
+Bank A/80s Sci-Fi,--legacy-synth-fw-fm,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-sample-pitch,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-organ-level,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-b3-percussion-soft-dry,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-b3-top-fold,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-leslie-rotor-period,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--legacy-synth-stage-unison,0.08707499,0.5169399,0
+Bank A/80s Sci-Fi,--legacy-pipe-steps,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--sample-voice-eq off,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--sample-vel-filter off,0.08661811,0.44432193,0
+Bank A/80s Sci-Fi,--b3-scanner-only off,0.08661811,0.44432193,0
+Bank A/Spin EP Whl,,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--percussion-b3-only off,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-lp24-unit-rate,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-compressor-call-rate,0.056207202,0.31166643,0
+Bank A/Spin EP Whl,--legacy-delay-loop-latency,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-chorus-ext40,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-reverb-call-rate,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-pump-pedal,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-delay-fb-space,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-delay-fb-vibe,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-delay-fb-ens,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-delay-fb-chorus,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-mod2-fw-rate,0.05719758,0.33928856,0
+Bank A/Spin EP Whl,--legacy-mod2-unit-words,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-reverb-f32,0.056205973,0.31176794,0
+Bank A/Spin EP Whl,--legacy-piano-dyn-comp-law,0.08234068,0.46313092,0
+Bank A/Spin EP Whl,--legacy-piano-harpsichord-touch,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-piano-clav-release,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-piano-keyup,0.05611251,0.31176928,0
+Bank A/Spin EP Whl,--legacy-piano-hold-decay,0.070125185,0.34850672,0
+Bank A/Spin EP Whl,--legacy-tap-tempo,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-output-limiter,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-master-volume-step,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-midi-cc,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-piano-fx1,0.13695523,0.7086656,0
+Bank A/Spin EP Whl,--legacy-sample-loop,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-program-kb-hold,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-synth-stage3,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-pipe-velocity,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-b3-chain-swell,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-synth-arp-step-law,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-synth-arp-late-key,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-gate-pattern-start,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-synth-voice-pool,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-synth-sample-silence,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-synth-vibrato-law,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-synth-mono-hold-window,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-sample-zone-select,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-sound-change-cut,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-synth-lfo-unipolar,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-synth-fw-lfo-gen,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-synth-filter-drive,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-synth-fw-fm,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-sample-pitch,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-organ-level,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-b3-percussion-soft-dry,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-b3-top-fold,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-leslie-rotor-period,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-synth-stage-unison,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--legacy-pipe-steps,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--sample-voice-eq off,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--sample-vel-filter off,0.056206208,0.31176928,0
+Bank A/Spin EP Whl,--b3-scanner-only off,0.056206208,0.31176928,0
+Bank B/Ballad Layer Whl,,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--percussion-b3-only off,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-lp24-unit-rate,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-compressor-call-rate,0.059427943,0.29558817,0
+Bank B/Ballad Layer Whl,--legacy-delay-loop-latency,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-chorus-ext40,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-reverb-call-rate,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-pump-pedal,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-delay-fb-space,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-delay-fb-vibe,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-delay-fb-ens,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-delay-fb-chorus,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-mod2-fw-rate,0.059356686,0.2936883,0
+Bank B/Ballad Layer Whl,--legacy-mod2-unit-words,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-reverb-f32,0.059425276,0.2956653,0
+Bank B/Ballad Layer Whl,--legacy-piano-dyn-comp-law,0.08386357,0.4173567,0
+Bank B/Ballad Layer Whl,--legacy-piano-harpsichord-touch,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-piano-clav-release,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-piano-keyup,0.05905543,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-piano-hold-decay,0.07422504,0.29925433,0
+Bank B/Ballad Layer Whl,--legacy-tap-tempo,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-output-limiter,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-master-volume-step,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-midi-cc,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-piano-fx1,0.15172768,0.6389448,0
+Bank B/Ballad Layer Whl,--legacy-sample-loop,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-program-kb-hold,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-synth-stage3,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-pipe-velocity,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-b3-chain-swell,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-synth-arp-step-law,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-synth-arp-late-key,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-gate-pattern-start,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-synth-voice-pool,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-synth-sample-silence,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-synth-vibrato-law,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-synth-mono-hold-window,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-sample-zone-select,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-sound-change-cut,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-synth-lfo-unipolar,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-synth-fw-lfo-gen,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-synth-filter-drive,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-synth-fw-fm,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-sample-pitch,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-organ-level,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-b3-percussion-soft-dry,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-b3-top-fold,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-leslie-rotor-period,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-synth-stage-unison,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--legacy-pipe-steps,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--sample-voice-eq off,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--sample-vel-filter off,0.059425592,0.29566687,0
+Bank B/Ballad Layer Whl,--b3-scanner-only off,0.059425592,0.29566687,0
+Bank B/Dyn FM Keys,,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--percussion-b3-only off,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-lp24-unit-rate,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-compressor-call-rate,0.047036093,0.315257,0
+Bank B/Dyn FM Keys,--legacy-delay-loop-latency,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-chorus-ext40,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-reverb-call-rate,0.04642528,0.30271953,0
+Bank B/Dyn FM Keys,--legacy-pump-pedal,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-delay-fb-space,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-delay-fb-vibe,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-delay-fb-ens,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-delay-fb-chorus,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-mod2-fw-rate,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-mod2-unit-words,0.046988524,0.30826694,0
+Bank B/Dyn FM Keys,--legacy-reverb-f32,0.047034938,0.31689125,0
+Bank B/Dyn FM Keys,--legacy-piano-dyn-comp-law,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-piano-harpsichord-touch,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-piano-clav-release,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-piano-keyup,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-piano-hold-decay,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-tap-tempo,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-output-limiter,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-master-volume-step,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-midi-cc,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-piano-fx1,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-sample-loop,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-program-kb-hold,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-synth-stage3,0.047695022,0.32486084,0
+Bank B/Dyn FM Keys,--legacy-pipe-velocity,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-b3-chain-swell,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-synth-arp-step-law,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-synth-arp-late-key,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-gate-pattern-start,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-synth-voice-pool,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-synth-sample-silence,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-synth-vibrato-law,0.046959247,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-synth-mono-hold-window,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-sample-zone-select,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-sound-change-cut,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-synth-lfo-unipolar,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-synth-fw-lfo-gen,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-synth-filter-drive,0.04703509,0.31689224,0
+Bank B/Dyn FM Keys,--legacy-synth-fw-fm,0.13133018,0.8612182,0
+Bank B/Dyn FM Keys,--legacy-sample-pitch,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-organ-level,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-b3-percussion-soft-dry,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-b3-top-fold,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-leslie-rotor-period,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-synth-stage-unison,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--legacy-pipe-steps,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--sample-voice-eq off,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--sample-vel-filter off,0.04703509,0.31689227,0
+Bank B/Dyn FM Keys,--b3-scanner-only off,0.04703509,0.31689227,0
+Bank B/FM Cloud Whl,,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--percussion-b3-only off,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-lp24-unit-rate,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-compressor-call-rate,0.013968484,0.07260113,0
+Bank B/FM Cloud Whl,--legacy-delay-loop-latency,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-chorus-ext40,0.0139686065,0.07270885,0
+Bank B/FM Cloud Whl,--legacy-reverb-call-rate,0.0133637125,0.070574164,0
+Bank B/FM Cloud Whl,--legacy-pump-pedal,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-delay-fb-space,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-delay-fb-vibe,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-delay-fb-ens,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-delay-fb-chorus,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-mod2-fw-rate,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-mod2-unit-words,0.013962258,0.07296829,0
+Bank B/FM Cloud Whl,--legacy-reverb-f32,0.01396846,0.07271065,0
+Bank B/FM Cloud Whl,--legacy-piano-dyn-comp-law,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-piano-harpsichord-touch,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-piano-clav-release,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-piano-keyup,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-piano-hold-decay,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-tap-tempo,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-output-limiter,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-master-volume-step,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-midi-cc,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-piano-fx1,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-sample-loop,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-program-kb-hold,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-synth-stage3,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-pipe-velocity,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-b3-chain-swell,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-synth-arp-step-law,0.013973487,0.070224896,0
+Bank B/FM Cloud Whl,--legacy-synth-arp-late-key,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-gate-pattern-start,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-synth-voice-pool,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-synth-sample-silence,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-synth-vibrato-law,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-synth-mono-hold-window,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-sample-zone-select,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-sound-change-cut,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-synth-lfo-unipolar,0.013919082,0.07352894,0
+Bank B/FM Cloud Whl,--legacy-synth-fw-lfo-gen,0.013893374,0.07422421,0
+Bank B/FM Cloud Whl,--legacy-synth-filter-drive,0.013943462,0.073399186,0
+Bank B/FM Cloud Whl,--legacy-synth-fw-fm,0.037141614,0.19574462,0
+Bank B/FM Cloud Whl,--legacy-sample-pitch,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-organ-level,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-b3-percussion-soft-dry,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-b3-top-fold,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-leslie-rotor-period,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-synth-stage-unison,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--legacy-pipe-steps,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--sample-voice-eq off,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--sample-vel-filter off,0.013968534,0.072710246,0
+Bank B/FM Cloud Whl,--b3-scanner-only off,0.013968534,0.072710246,0
+Bank B/French Harpsi,,0.008385303,0.070573635,0
+Bank B/French Harpsi,--percussion-b3-only off,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-lp24-unit-rate,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-compressor-call-rate,0.008385499,0.070854306,0
+Bank B/French Harpsi,--legacy-delay-loop-latency,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-chorus-ext40,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-reverb-call-rate,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-pump-pedal,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-delay-fb-space,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-delay-fb-vibe,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-delay-fb-ens,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-delay-fb-chorus,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-mod2-fw-rate,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-mod2-unit-words,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-reverb-f32,0.008385248,0.07057316,0
+Bank B/French Harpsi,--legacy-piano-dyn-comp-law,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-piano-harpsichord-touch,0.0056612985,0.047648054,0
+Bank B/French Harpsi,--legacy-piano-clav-release,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-piano-keyup,0.008386878,0.070573635,0
+Bank B/French Harpsi,--legacy-piano-hold-decay,0.00947656,0.072206095,0
+Bank B/French Harpsi,--legacy-tap-tempo,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-output-limiter,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-master-volume-step,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-midi-cc,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-piano-fx1,0.009910988,0.083414175,0
+Bank B/French Harpsi,--legacy-sample-loop,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-program-kb-hold,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-synth-stage3,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-pipe-velocity,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-b3-chain-swell,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-synth-arp-step-law,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-synth-arp-late-key,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-gate-pattern-start,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-synth-voice-pool,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-synth-sample-silence,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-synth-vibrato-law,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-synth-mono-hold-window,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-sample-zone-select,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-sound-change-cut,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-synth-lfo-unipolar,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-synth-fw-lfo-gen,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-synth-filter-drive,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-synth-fw-fm,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-sample-pitch,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-organ-level,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-b3-percussion-soft-dry,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-b3-top-fold,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-leslie-rotor-period,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-synth-stage-unison,0.008385303,0.070573635,0
+Bank B/French Harpsi,--legacy-pipe-steps,0.008385303,0.070573635,0
+Bank B/French Harpsi,--sample-voice-eq off,0.008385303,0.070573635,0
+Bank B/French Harpsi,--sample-vel-filter off,0.008385303,0.070573635,0
+Bank B/French Harpsi,--b3-scanner-only off,0.008385303,0.070573635,0
+Bank B/Logical Wurly,,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--percussion-b3-only off,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-lp24-unit-rate,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-compressor-call-rate,0.05269936,0.2964002,0
+Bank B/Logical Wurly,--legacy-delay-loop-latency,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-chorus-ext40,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-reverb-call-rate,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-pump-pedal,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-delay-fb-space,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-delay-fb-vibe,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-delay-fb-ens,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-delay-fb-chorus,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-mod2-fw-rate,0.052670877,0.2971709,0
+Bank B/Logical Wurly,--legacy-mod2-unit-words,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-reverb-f32,0.052696973,0.2964622,0
+Bank B/Logical Wurly,--legacy-piano-dyn-comp-law,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-piano-harpsichord-touch,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-piano-clav-release,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-piano-keyup,0.052835617,0.29646245,0
+Bank B/Logical Wurly,--legacy-piano-hold-decay,0.064105935,0.31467074,0
+Bank B/Logical Wurly,--legacy-tap-tempo,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-output-limiter,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-master-volume-step,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-midi-cc,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-piano-fx1,0.12916999,0.67293686,0
+Bank B/Logical Wurly,--legacy-sample-loop,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-program-kb-hold,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-synth-stage3,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-pipe-velocity,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-b3-chain-swell,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-synth-arp-step-law,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-synth-arp-late-key,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-gate-pattern-start,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-synth-voice-pool,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-synth-sample-silence,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-synth-vibrato-law,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-synth-mono-hold-window,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-sample-zone-select,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-sound-change-cut,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-synth-lfo-unipolar,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-synth-fw-lfo-gen,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-synth-filter-drive,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-synth-fw-fm,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-sample-pitch,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-organ-level,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-b3-percussion-soft-dry,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-b3-top-fold,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-leslie-rotor-period,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-synth-stage-unison,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--legacy-pipe-steps,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--sample-voice-eq off,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--sample-vel-filter off,0.05269706,0.29646245,0
+Bank B/Logical Wurly,--b3-scanner-only off,0.05269706,0.29646245,0
+Bank B/Soft Mk I,,0.035742797,0.19246,0
+Bank B/Soft Mk I,--percussion-b3-only off,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-lp24-unit-rate,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-compressor-call-rate,0.03574381,0.19241886,0
+Bank B/Soft Mk I,--legacy-delay-loop-latency,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-chorus-ext40,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-reverb-call-rate,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-pump-pedal,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-delay-fb-space,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-delay-fb-vibe,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-delay-fb-ens,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-delay-fb-chorus,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-mod2-fw-rate,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-mod2-unit-words,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-reverb-f32,0.03574275,0.19245978,0
+Bank B/Soft Mk I,--legacy-piano-dyn-comp-law,0.05044972,0.26933077,0
+Bank B/Soft Mk I,--legacy-piano-harpsichord-touch,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-piano-clav-release,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-piano-keyup,0.035531156,0.19246,0
+Bank B/Soft Mk I,--legacy-piano-hold-decay,0.04439546,0.19560225,0
+Bank B/Soft Mk I,--legacy-tap-tempo,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-output-limiter,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-master-volume-step,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-midi-cc,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-piano-fx1,0.087799914,0.410694,0
+Bank B/Soft Mk I,--legacy-sample-loop,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-program-kb-hold,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-synth-stage3,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-pipe-velocity,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-b3-chain-swell,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-synth-arp-step-law,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-synth-arp-late-key,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-gate-pattern-start,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-synth-voice-pool,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-synth-sample-silence,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-synth-vibrato-law,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-synth-mono-hold-window,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-sample-zone-select,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-sound-change-cut,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-synth-lfo-unipolar,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-synth-fw-lfo-gen,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-synth-filter-drive,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-synth-fw-fm,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-sample-pitch,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-organ-level,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-b3-percussion-soft-dry,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-b3-top-fold,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-leslie-rotor-period,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-synth-stage-unison,0.035742797,0.19246,0
+Bank B/Soft Mk I,--legacy-pipe-steps,0.035742797,0.19246,0
+Bank B/Soft Mk I,--sample-voice-eq off,0.035742797,0.19246,0
+Bank B/Soft Mk I,--sample-vel-filter off,0.035742797,0.19246,0
+Bank B/Soft Mk I,--b3-scanner-only off,0.035742797,0.19246,0
+Bank C/Daft Lead,,0.027062442,0.16009389,0
+Bank C/Daft Lead,--percussion-b3-only off,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-lp24-unit-rate,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-compressor-call-rate,0.02706245,0.16011484,0
+Bank C/Daft Lead,--legacy-delay-loop-latency,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-chorus-ext40,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-reverb-call-rate,0.027054477,0.15889926,0
+Bank C/Daft Lead,--legacy-pump-pedal,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-delay-fb-space,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-delay-fb-vibe,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-delay-fb-ens,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-delay-fb-chorus,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-mod2-fw-rate,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-mod2-unit-words,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-reverb-f32,0.027062258,0.1600928,0
+Bank C/Daft Lead,--legacy-piano-dyn-comp-law,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-piano-harpsichord-touch,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-piano-clav-release,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-piano-keyup,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-piano-hold-decay,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-tap-tempo,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-output-limiter,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-master-volume-step,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-midi-cc,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-piano-fx1,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-sample-loop,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-program-kb-hold,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-synth-stage3,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-pipe-velocity,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-b3-chain-swell,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-synth-arp-step-law,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-synth-arp-late-key,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-gate-pattern-start,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-synth-voice-pool,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-synth-sample-silence,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-synth-vibrato-law,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-synth-mono-hold-window,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-sample-zone-select,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-sound-change-cut,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-synth-lfo-unipolar,0.025954122,0.15994535,0
+Bank C/Daft Lead,--legacy-synth-fw-lfo-gen,0.024484277,0.15294006,0
+Bank C/Daft Lead,--legacy-synth-filter-drive,0.02706244,0.1600939,0
+Bank C/Daft Lead,--legacy-synth-fw-fm,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-sample-pitch,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-organ-level,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-b3-percussion-soft-dry,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-b3-top-fold,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-leslie-rotor-period,0.027062442,0.16009389,0
+Bank C/Daft Lead,--legacy-synth-stage-unison,0.02611176,0.15380153,0
+Bank C/Daft Lead,--legacy-pipe-steps,0.027062442,0.16009389,0
+Bank C/Daft Lead,--sample-voice-eq off,0.027062442,0.16009389,0
+Bank C/Daft Lead,--sample-vel-filter off,0.027062442,0.16009389,0
+Bank C/Daft Lead,--b3-scanner-only off,0.027062442,0.16009389,0
+Bank C/Farfisa II,,0.27044493,1,121
+Bank C/Farfisa II,--percussion-b3-only off,0.27044493,1,121
+Bank C/Farfisa II,--legacy-lp24-unit-rate,0.27044493,1,121
+Bank C/Farfisa II,--legacy-compressor-call-rate,0.26746616,1,98
+Bank C/Farfisa II,--legacy-delay-loop-latency,0.27044493,1,121
+Bank C/Farfisa II,--legacy-chorus-ext40,0.27044493,1,121
+Bank C/Farfisa II,--legacy-reverb-call-rate,0.27044493,1,121
+Bank C/Farfisa II,--legacy-pump-pedal,0.27044493,1,121
+Bank C/Farfisa II,--legacy-delay-fb-space,0.27044493,1,121
+Bank C/Farfisa II,--legacy-delay-fb-vibe,0.27044493,1,121
+Bank C/Farfisa II,--legacy-delay-fb-ens,0.27044493,1,121
+Bank C/Farfisa II,--legacy-delay-fb-chorus,0.27044493,1,121
+Bank C/Farfisa II,--legacy-mod2-fw-rate,0.27044493,1,121
+Bank C/Farfisa II,--legacy-mod2-unit-words,0.27044493,1,121
+Bank C/Farfisa II,--legacy-reverb-f32,0.2704448,1,121
+Bank C/Farfisa II,--legacy-piano-dyn-comp-law,0.27044493,1,121
+Bank C/Farfisa II,--legacy-piano-harpsichord-touch,0.27044493,1,121
+Bank C/Farfisa II,--legacy-piano-clav-release,0.27044493,1,121
+Bank C/Farfisa II,--legacy-piano-keyup,0.27044493,1,121
+Bank C/Farfisa II,--legacy-piano-hold-decay,0.27044493,1,121
+Bank C/Farfisa II,--legacy-tap-tempo,0.27044493,1,121
+Bank C/Farfisa II,--legacy-output-limiter,0.28779277,1,121
+Bank C/Farfisa II,--legacy-master-volume-step,0.27044493,1,121
+Bank C/Farfisa II,--legacy-midi-cc,0.27044493,1,121
+Bank C/Farfisa II,--legacy-piano-fx1,0.27044493,1,121
+Bank C/Farfisa II,--legacy-sample-loop,0.27044493,1,121
+Bank C/Farfisa II,--legacy-program-kb-hold,0.27044493,1,121
+Bank C/Farfisa II,--legacy-synth-stage3,0.27044493,1,121
+Bank C/Farfisa II,--legacy-pipe-velocity,0.27044493,1,121
+Bank C/Farfisa II,--legacy-b3-chain-swell,0.27044493,1,121
+Bank C/Farfisa II,--legacy-synth-arp-step-law,0.27044493,1,121
+Bank C/Farfisa II,--legacy-synth-arp-late-key,0.27044493,1,121
+Bank C/Farfisa II,--legacy-gate-pattern-start,0.27044493,1,121
+Bank C/Farfisa II,--legacy-synth-voice-pool,0.27044493,1,121
+Bank C/Farfisa II,--legacy-synth-sample-silence,0.27044493,1,121
+Bank C/Farfisa II,--legacy-synth-vibrato-law,0.27044493,1,121
+Bank C/Farfisa II,--legacy-synth-mono-hold-window,0.27044493,1,121
+Bank C/Farfisa II,--legacy-sample-zone-select,0.27044493,1,121
+Bank C/Farfisa II,--legacy-sound-change-cut,0.27044493,1,121
+Bank C/Farfisa II,--legacy-synth-lfo-unipolar,0.27044493,1,121
+Bank C/Farfisa II,--legacy-synth-fw-lfo-gen,0.27044493,1,121
+Bank C/Farfisa II,--legacy-synth-filter-drive,0.27044493,1,121
+Bank C/Farfisa II,--legacy-synth-fw-fm,0.27044493,1,121
+Bank C/Farfisa II,--legacy-sample-pitch,0.27044493,1,121
+Bank C/Farfisa II,--legacy-organ-level,0.27044493,1,121
+Bank C/Farfisa II,--legacy-b3-percussion-soft-dry,0.27044493,1,121
+Bank C/Farfisa II,--legacy-b3-top-fold,0.27044493,1,121
+Bank C/Farfisa II,--legacy-leslie-rotor-period,0.27044493,1,121
+Bank C/Farfisa II,--legacy-synth-stage-unison,0.27044493,1,121
+Bank C/Farfisa II,--legacy-pipe-steps,0.27044493,1,121
+Bank C/Farfisa II,--sample-voice-eq off,0.27044493,1,121
+Bank C/Farfisa II,--sample-vel-filter off,0.27044493,1,121
+Bank C/Farfisa II,--b3-scanner-only off,0.27044493,1,121
+Bank C/Gray Pad Whl,,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--percussion-b3-only off,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-lp24-unit-rate,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-compressor-call-rate,0.031309955,0.13549478,0
+Bank C/Gray Pad Whl,--legacy-delay-loop-latency,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-chorus-ext40,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-reverb-call-rate,0.027537217,0.12552373,0
+Bank C/Gray Pad Whl,--legacy-pump-pedal,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-delay-fb-space,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-delay-fb-vibe,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-delay-fb-ens,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-delay-fb-chorus,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-mod2-fw-rate,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-mod2-unit-words,0.031113805,0.13169342,0
+Bank C/Gray Pad Whl,--legacy-reverb-f32,0.03130968,0.13557698,0
+Bank C/Gray Pad Whl,--legacy-piano-dyn-comp-law,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-piano-harpsichord-touch,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-piano-clav-release,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-piano-keyup,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-piano-hold-decay,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-tap-tempo,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-output-limiter,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-master-volume-step,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-midi-cc,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-piano-fx1,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-sample-loop,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-program-kb-hold,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-synth-stage3,0.04231066,0.19280978,0
+Bank C/Gray Pad Whl,--legacy-pipe-velocity,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-b3-chain-swell,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-synth-arp-step-law,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-synth-arp-late-key,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-gate-pattern-start,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-synth-voice-pool,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-synth-sample-silence,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-synth-vibrato-law,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-synth-mono-hold-window,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-sample-zone-select,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-sound-change-cut,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-synth-lfo-unipolar,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-synth-fw-lfo-gen,0.032342233,0.13380884,0
+Bank C/Gray Pad Whl,--legacy-synth-filter-drive,0.03130985,0.13558507,0
+Bank C/Gray Pad Whl,--legacy-synth-fw-fm,0.083267875,0.32752922,0
+Bank C/Gray Pad Whl,--legacy-sample-pitch,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-organ-level,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-b3-percussion-soft-dry,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-b3-top-fold,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-leslie-rotor-period,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--legacy-synth-stage-unison,0.031962104,0.13352028,0
+Bank C/Gray Pad Whl,--legacy-pipe-steps,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--sample-voice-eq off,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--sample-vel-filter off,0.031309865,0.13558403,0
+Bank C/Gray Pad Whl,--b3-scanner-only off,0.031309865,0.13558403,0
+Bank D/Danceflr Peak MW,,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--percussion-b3-only off,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-lp24-unit-rate,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-compressor-call-rate,0.016921058,0.15948974,0
+Bank D/Danceflr Peak MW,--legacy-delay-loop-latency,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-chorus-ext40,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-reverb-call-rate,0.018553847,0.1379588,0
+Bank D/Danceflr Peak MW,--legacy-pump-pedal,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-delay-fb-space,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-delay-fb-vibe,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-delay-fb-ens,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-delay-fb-chorus,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-mod2-fw-rate,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-mod2-unit-words,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-reverb-f32,0.019068966,0.15928727,0
+Bank D/Danceflr Peak MW,--legacy-piano-dyn-comp-law,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-piano-harpsichord-touch,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-piano-clav-release,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-piano-keyup,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-piano-hold-decay,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-tap-tempo,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-output-limiter,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-master-volume-step,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-midi-cc,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-piano-fx1,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-sample-loop,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-program-kb-hold,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-synth-stage3,0.0041134343,0.04561275,0
+Bank D/Danceflr Peak MW,--legacy-pipe-velocity,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-b3-chain-swell,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-synth-arp-step-law,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-synth-arp-late-key,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-gate-pattern-start,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-synth-voice-pool,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-synth-sample-silence,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-synth-vibrato-law,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-synth-mono-hold-window,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-sample-zone-select,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-sound-change-cut,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-synth-lfo-unipolar,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-synth-fw-lfo-gen,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-synth-filter-drive,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-synth-fw-fm,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-sample-pitch,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-organ-level,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-b3-percussion-soft-dry,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-b3-top-fold,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-leslie-rotor-period,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--legacy-synth-stage-unison,0.018832764,0.15909228,0
+Bank D/Danceflr Peak MW,--legacy-pipe-steps,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--sample-voice-eq off,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--sample-vel-filter off,0.019068977,0.15928736,0
+Bank D/Danceflr Peak MW,--b3-scanner-only off,0.019068977,0.15928736,0
+Bank D/Dramatic Opening,,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--percussion-b3-only off,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-lp24-unit-rate,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-compressor-call-rate,0.06843792,0.2329215,0
+Bank D/Dramatic Opening,--legacy-delay-loop-latency,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-chorus-ext40,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-reverb-call-rate,0.06851592,0.22989583,0
+Bank D/Dramatic Opening,--legacy-pump-pedal,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-delay-fb-space,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-delay-fb-vibe,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-delay-fb-ens,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-delay-fb-chorus,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-mod2-fw-rate,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-mod2-unit-words,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-reverb-f32,0.0684377,0.23295306,0
+Bank D/Dramatic Opening,--legacy-piano-dyn-comp-law,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-piano-harpsichord-touch,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-piano-clav-release,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-piano-keyup,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-piano-hold-decay,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-tap-tempo,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-output-limiter,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-master-volume-step,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-midi-cc,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-piano-fx1,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-sample-loop,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-program-kb-hold,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-synth-stage3,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-pipe-velocity,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-b3-chain-swell,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-synth-arp-step-law,0.066368856,0.23488516,0
+Bank D/Dramatic Opening,--legacy-synth-arp-late-key,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-gate-pattern-start,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-synth-voice-pool,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-synth-sample-silence,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-synth-vibrato-law,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-synth-mono-hold-window,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-sample-zone-select,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-sound-change-cut,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-synth-lfo-unipolar,0.0523562,0.22208737,0
+Bank D/Dramatic Opening,--legacy-synth-fw-lfo-gen,0.06460051,0.22551627,0
+Bank D/Dramatic Opening,--legacy-synth-filter-drive,0.059634905,0.24315467,0
+Bank D/Dramatic Opening,--legacy-synth-fw-fm,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-sample-pitch,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-organ-level,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-b3-percussion-soft-dry,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-b3-top-fold,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-leslie-rotor-period,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-synth-stage-unison,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--legacy-pipe-steps,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--sample-voice-eq off,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--sample-vel-filter off,0.06843814,0.23295309,0
+Bank D/Dramatic Opening,--b3-scanner-only off,0.06843814,0.23295309,0
+Bank D/Glow Chords Whl,,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--percussion-b3-only off,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-lp24-unit-rate,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-compressor-call-rate,0.05405623,0.21882871,0
+Bank D/Glow Chords Whl,--legacy-delay-loop-latency,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-chorus-ext40,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-reverb-call-rate,0.052219212,0.24980669,0
+Bank D/Glow Chords Whl,--legacy-pump-pedal,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-delay-fb-space,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-delay-fb-vibe,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-delay-fb-ens,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-delay-fb-chorus,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-mod2-fw-rate,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-mod2-unit-words,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-reverb-f32,0.05405622,0.21865416,0
+Bank D/Glow Chords Whl,--legacy-piano-dyn-comp-law,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-piano-harpsichord-touch,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-piano-clav-release,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-piano-keyup,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-piano-hold-decay,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-tap-tempo,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-output-limiter,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-master-volume-step,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-midi-cc,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-piano-fx1,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-sample-loop,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-program-kb-hold,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-synth-stage3,0.0071646455,0.02438998,0
+Bank D/Glow Chords Whl,--legacy-pipe-velocity,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-b3-chain-swell,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-synth-arp-step-law,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-synth-arp-late-key,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-gate-pattern-start,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-synth-voice-pool,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-synth-sample-silence,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-synth-vibrato-law,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-synth-mono-hold-window,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-sample-zone-select,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-sound-change-cut,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-synth-lfo-unipolar,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-synth-fw-lfo-gen,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-synth-filter-drive,0.034747325,0.12947996,0
+Bank D/Glow Chords Whl,--legacy-synth-fw-fm,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-sample-pitch,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-organ-level,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-b3-percussion-soft-dry,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-b3-top-fold,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-leslie-rotor-period,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--legacy-synth-stage-unison,0.051355444,0.21321091,0
+Bank D/Glow Chords Whl,--legacy-pipe-steps,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--sample-voice-eq off,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--sample-vel-filter off,0.0540563,0.2186544,0
+Bank D/Glow Chords Whl,--b3-scanner-only off,0.0540563,0.2186544,0
+Bank D/Mirror Image Pad,,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--percussion-b3-only off,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-lp24-unit-rate,0.030647881,0.115582995,0
+Bank D/Mirror Image Pad,--legacy-compressor-call-rate,0.03096138,0.11779622,0
+Bank D/Mirror Image Pad,--legacy-delay-loop-latency,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-chorus-ext40,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-reverb-call-rate,0.030578822,0.11151011,0
+Bank D/Mirror Image Pad,--legacy-pump-pedal,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-delay-fb-space,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-delay-fb-vibe,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-delay-fb-ens,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-delay-fb-chorus,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-mod2-fw-rate,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-mod2-unit-words,0.030978033,0.116195574,0
+Bank D/Mirror Image Pad,--legacy-reverb-f32,0.030961232,0.11774981,0
+Bank D/Mirror Image Pad,--legacy-piano-dyn-comp-law,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-piano-harpsichord-touch,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-piano-clav-release,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-piano-keyup,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-piano-hold-decay,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-tap-tempo,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-output-limiter,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-master-volume-step,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-midi-cc,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-piano-fx1,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-sample-loop,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-program-kb-hold,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-synth-stage3,0.06898884,0.34557727,0
+Bank D/Mirror Image Pad,--legacy-pipe-velocity,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-b3-chain-swell,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-synth-arp-step-law,0.030920198,0.11540837,0
+Bank D/Mirror Image Pad,--legacy-synth-arp-late-key,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-gate-pattern-start,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-synth-voice-pool,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-synth-sample-silence,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-synth-vibrato-law,0.030937942,0.11765946,0
+Bank D/Mirror Image Pad,--legacy-synth-mono-hold-window,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-sample-zone-select,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-sound-change-cut,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-synth-lfo-unipolar,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-synth-fw-lfo-gen,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-synth-filter-drive,0.030961424,0.11775192,0
+Bank D/Mirror Image Pad,--legacy-synth-fw-fm,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-sample-pitch,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-organ-level,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-b3-percussion-soft-dry,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-b3-top-fold,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-leslie-rotor-period,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--legacy-synth-stage-unison,0.03172496,0.13801637,0
+Bank D/Mirror Image Pad,--legacy-pipe-steps,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--sample-voice-eq off,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--sample-vel-filter off,0.030961419,0.117752135,0
+Bank D/Mirror Image Pad,--b3-scanner-only off,0.030961419,0.117752135,0
+Bank D/Perfect Grand,,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--percussion-b3-only off,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-lp24-unit-rate,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-compressor-call-rate,0.02918331,0.22192314,0
+Bank D/Perfect Grand,--legacy-delay-loop-latency,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-chorus-ext40,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-reverb-call-rate,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-pump-pedal,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-delay-fb-space,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-delay-fb-vibe,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-delay-fb-ens,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-delay-fb-chorus,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-mod2-fw-rate,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-mod2-unit-words,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-reverb-f32,0.029181177,0.22089474,0
+Bank D/Perfect Grand,--legacy-piano-dyn-comp-law,0.049695898,0.3746053,0
+Bank D/Perfect Grand,--legacy-piano-harpsichord-touch,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-piano-clav-release,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-piano-keyup,0.029194811,0.22089593,0
+Bank D/Perfect Grand,--legacy-piano-hold-decay,0.031846214,0.22228858,0
+Bank D/Perfect Grand,--legacy-tap-tempo,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-output-limiter,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-master-volume-step,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-midi-cc,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-piano-fx1,0.06847284,0.5179642,0
+Bank D/Perfect Grand,--legacy-sample-loop,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-program-kb-hold,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-synth-stage3,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-pipe-velocity,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-b3-chain-swell,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-synth-arp-step-law,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-synth-arp-late-key,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-gate-pattern-start,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-synth-voice-pool,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-synth-sample-silence,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-synth-vibrato-law,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-synth-mono-hold-window,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-sample-zone-select,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-sound-change-cut,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-synth-lfo-unipolar,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-synth-fw-lfo-gen,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-synth-filter-drive,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-synth-fw-fm,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-sample-pitch,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-organ-level,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-b3-percussion-soft-dry,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-b3-top-fold,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-leslie-rotor-period,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-synth-stage-unison,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--legacy-pipe-steps,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--sample-voice-eq off,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--sample-vel-filter off,0.029181331,0.22089593,0
+Bank D/Perfect Grand,--b3-scanner-only off,0.029181331,0.22089593,0
+Bank D/Rich FM Pad Whl,,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--percussion-b3-only off,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-lp24-unit-rate,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-compressor-call-rate,0.05047804,0.22105223,0
+Bank D/Rich FM Pad Whl,--legacy-delay-loop-latency,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-chorus-ext40,0.050477758,0.2211045,0
+Bank D/Rich FM Pad Whl,--legacy-reverb-call-rate,0.050256442,0.22226396,0
+Bank D/Rich FM Pad Whl,--legacy-pump-pedal,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-delay-fb-space,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-delay-fb-vibe,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-delay-fb-ens,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-delay-fb-chorus,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-mod2-fw-rate,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-mod2-unit-words,0.050435815,0.21885052,0
+Bank D/Rich FM Pad Whl,--legacy-reverb-f32,0.050477423,0.22110146,0
+Bank D/Rich FM Pad Whl,--legacy-piano-dyn-comp-law,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-piano-harpsichord-touch,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-piano-clav-release,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-piano-keyup,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-piano-hold-decay,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-tap-tempo,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-output-limiter,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-master-volume-step,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-midi-cc,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-piano-fx1,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-sample-loop,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-program-kb-hold,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-synth-stage3,0.048077654,0.25601727,0
+Bank D/Rich FM Pad Whl,--legacy-pipe-velocity,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-b3-chain-swell,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-synth-arp-step-law,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-synth-arp-late-key,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-gate-pattern-start,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-synth-voice-pool,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-synth-sample-silence,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-synth-vibrato-law,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-synth-mono-hold-window,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-sample-zone-select,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-sound-change-cut,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-synth-lfo-unipolar,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-synth-fw-lfo-gen,0.050287753,0.22119772,0
+Bank D/Rich FM Pad Whl,--legacy-synth-filter-drive,0.052861612,0.22044864,0
+Bank D/Rich FM Pad Whl,--legacy-synth-fw-fm,0.16374972,0.67304844,0
+Bank D/Rich FM Pad Whl,--legacy-sample-pitch,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-organ-level,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-b3-percussion-soft-dry,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-b3-top-fold,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-leslie-rotor-period,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-synth-stage-unison,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--legacy-pipe-steps,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--sample-voice-eq off,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--sample-vel-filter off,0.050477736,0.22110264,0
+Bank D/Rich FM Pad Whl,--b3-scanner-only off,0.050477736,0.22110264,0
+Bank D/Space Bass,,0.10667939,0.9327639,0
+Bank D/Space Bass,--percussion-b3-only off,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-lp24-unit-rate,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-compressor-call-rate,0.10669078,0.93295014,0
+Bank D/Space Bass,--legacy-delay-loop-latency,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-chorus-ext40,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-reverb-call-rate,0.10292321,0.9307896,0
+Bank D/Space Bass,--legacy-pump-pedal,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-delay-fb-space,0.08451432,0.9164496,0
+Bank D/Space Bass,--legacy-delay-fb-vibe,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-delay-fb-ens,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-delay-fb-chorus,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-mod2-fw-rate,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-mod2-unit-words,0.10649568,0.93097526,0
+Bank D/Space Bass,--legacy-reverb-f32,0.10667885,0.9327592,0
+Bank D/Space Bass,--legacy-piano-dyn-comp-law,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-piano-harpsichord-touch,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-piano-clav-release,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-piano-keyup,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-piano-hold-decay,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-tap-tempo,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-output-limiter,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-master-volume-step,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-midi-cc,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-piano-fx1,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-sample-loop,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-program-kb-hold,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-synth-stage3,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-pipe-velocity,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-b3-chain-swell,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-synth-arp-step-law,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-synth-arp-late-key,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-gate-pattern-start,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-synth-voice-pool,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-synth-sample-silence,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-synth-vibrato-law,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-synth-mono-hold-window,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-sample-zone-select,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-sound-change-cut,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-synth-lfo-unipolar,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-synth-fw-lfo-gen,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-synth-filter-drive,0.06285701,0.52229923,0
+Bank D/Space Bass,--legacy-synth-fw-fm,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-sample-pitch,0.10679168,0.93557775,0
+Bank D/Space Bass,--legacy-organ-level,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-b3-percussion-soft-dry,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-b3-top-fold,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-leslie-rotor-period,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-synth-stage-unison,0.10667939,0.9327639,0
+Bank D/Space Bass,--legacy-pipe-steps,0.10667939,0.9327639,0
+Bank D/Space Bass,--sample-voice-eq off,0.10667939,0.9327639,0
+Bank D/Space Bass,--sample-vel-filter off,0.1068988,0.932442,0
+Bank D/Space Bass,--b3-scanner-only off,0.10667939,0.9327639,0
+Bank D/Super Org Punch,,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--percussion-b3-only off,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-lp24-unit-rate,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-compressor-call-rate,0.04064933,0.18923527,0
+Bank D/Super Org Punch,--legacy-delay-loop-latency,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-chorus-ext40,0.04064902,0.18827283,0
+Bank D/Super Org Punch,--legacy-reverb-call-rate,0.040618435,0.18867521,0
+Bank D/Super Org Punch,--legacy-pump-pedal,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-delay-fb-space,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-delay-fb-vibe,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-delay-fb-ens,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-delay-fb-chorus,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-mod2-fw-rate,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-mod2-unit-words,0.04065728,0.19047499,0
+Bank D/Super Org Punch,--legacy-reverb-f32,0.040648874,0.18827346,0
+Bank D/Super Org Punch,--legacy-piano-dyn-comp-law,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-piano-harpsichord-touch,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-piano-clav-release,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-piano-keyup,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-piano-hold-decay,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-tap-tempo,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-output-limiter,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-master-volume-step,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-midi-cc,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-piano-fx1,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-sample-loop,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-program-kb-hold,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-synth-stage3,0.09736928,0.5447082,0
+Bank D/Super Org Punch,--legacy-pipe-velocity,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-b3-chain-swell,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-synth-arp-step-law,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-synth-arp-late-key,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-gate-pattern-start,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-synth-voice-pool,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-synth-sample-silence,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-synth-vibrato-law,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-synth-mono-hold-window,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-sample-zone-select,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-sound-change-cut,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-synth-lfo-unipolar,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-synth-fw-lfo-gen,0.039006934,0.18687779,0
+Bank D/Super Org Punch,--legacy-synth-filter-drive,0.040648997,0.18827397,0
+Bank D/Super Org Punch,--legacy-synth-fw-fm,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-sample-pitch,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-organ-level,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-b3-percussion-soft-dry,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-b3-top-fold,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-leslie-rotor-period,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--legacy-synth-stage-unison,0.04061255,0.18133636,0
+Bank D/Super Org Punch,--legacy-pipe-steps,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--sample-voice-eq off,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--sample-vel-filter off,0.040648997,0.18827398,0
+Bank D/Super Org Punch,--b3-scanner-only off,0.040648997,0.18827398,0
+Bank E/Babylon EP Whl,,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--percussion-b3-only off,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-lp24-unit-rate,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-compressor-call-rate,0.038800027,0.16687843,0
+Bank E/Babylon EP Whl,--legacy-delay-loop-latency,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-chorus-ext40,0.03879883,0.16686988,0
+Bank E/Babylon EP Whl,--legacy-reverb-call-rate,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-pump-pedal,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-delay-fb-space,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-delay-fb-vibe,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-delay-fb-ens,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-delay-fb-chorus,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-mod2-fw-rate,0.039051883,0.17988305,0
+Bank E/Babylon EP Whl,--legacy-mod2-unit-words,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-reverb-f32,0.03879858,0.1668666,0
+Bank E/Babylon EP Whl,--legacy-piano-dyn-comp-law,0.055848543,0.24086954,0
+Bank E/Babylon EP Whl,--legacy-piano-harpsichord-touch,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-piano-clav-release,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-piano-keyup,0.03875392,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-piano-hold-decay,0.045976784,0.19245063,0
+Bank E/Babylon EP Whl,--legacy-tap-tempo,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-output-limiter,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-master-volume-step,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-midi-cc,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-piano-fx1,0.09242976,0.44425908,0
+Bank E/Babylon EP Whl,--legacy-sample-loop,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-program-kb-hold,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-synth-stage3,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-pipe-velocity,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-b3-chain-swell,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-synth-arp-step-law,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-synth-arp-late-key,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-gate-pattern-start,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-synth-voice-pool,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-synth-sample-silence,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-synth-vibrato-law,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-synth-mono-hold-window,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-sample-zone-select,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-sound-change-cut,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-synth-lfo-unipolar,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-synth-fw-lfo-gen,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-synth-filter-drive,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-synth-fw-fm,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-sample-pitch,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-organ-level,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-b3-percussion-soft-dry,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-b3-top-fold,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-leslie-rotor-period,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-synth-stage-unison,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--legacy-pipe-steps,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--sample-voice-eq off,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--sample-vel-filter off,0.03879885,0.16686776,0
+Bank E/Babylon EP Whl,--b3-scanner-only off,0.03879885,0.16686776,0
+Bank E/Pillow Fight,,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--percussion-b3-only off,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-lp24-unit-rate,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-compressor-call-rate,0.052898876,0.3183487,0
+Bank E/Pillow Fight,--legacy-delay-loop-latency,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-chorus-ext40,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-reverb-call-rate,0.052872058,0.28779447,0
+Bank E/Pillow Fight,--legacy-pump-pedal,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-delay-fb-space,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-delay-fb-vibe,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-delay-fb-ens,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-delay-fb-chorus,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-mod2-fw-rate,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-mod2-unit-words,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-reverb-f32,0.052898258,0.31824237,0
+Bank E/Pillow Fight,--legacy-piano-dyn-comp-law,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-piano-harpsichord-touch,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-piano-clav-release,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-piano-keyup,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-piano-hold-decay,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-tap-tempo,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-output-limiter,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-master-volume-step,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-midi-cc,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-piano-fx1,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-sample-loop,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-program-kb-hold,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-synth-stage3,0.13160226,0.636066,0
+Bank E/Pillow Fight,--legacy-pipe-velocity,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-b3-chain-swell,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-synth-arp-step-law,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-synth-arp-late-key,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-gate-pattern-start,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-synth-voice-pool,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-synth-sample-silence,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-synth-vibrato-law,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-synth-mono-hold-window,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-sample-zone-select,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-sound-change-cut,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-synth-lfo-unipolar,0.052051574,0.31727958,0
+Bank E/Pillow Fight,--legacy-synth-fw-lfo-gen,0.049583472,0.3067097,0
+Bank E/Pillow Fight,--legacy-synth-filter-drive,0.05289827,0.3182424,0
+Bank E/Pillow Fight,--legacy-synth-fw-fm,0.079697415,0.40119576,0
+Bank E/Pillow Fight,--legacy-sample-pitch,0.05261008,0.31287864,0
+Bank E/Pillow Fight,--legacy-organ-level,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-b3-percussion-soft-dry,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-b3-top-fold,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-leslie-rotor-period,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-synth-stage-unison,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--legacy-pipe-steps,0.052898265,0.3182424,0
+Bank E/Pillow Fight,--sample-voice-eq off,0.05270762,0.31200418,0
+Bank E/Pillow Fight,--sample-vel-filter off,0.052961756,0.3189618,0
+Bank E/Pillow Fight,--b3-scanner-only off,0.052898265,0.3182424,0
+Bank E/Short Chords,,0.014446658,0.14875636,0
+Bank E/Short Chords,--percussion-b3-only off,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-lp24-unit-rate,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-compressor-call-rate,0.014446665,0.14873327,0
+Bank E/Short Chords,--legacy-delay-loop-latency,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-chorus-ext40,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-reverb-call-rate,0.014494206,0.14742334,0
+Bank E/Short Chords,--legacy-pump-pedal,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-delay-fb-space,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-delay-fb-vibe,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-delay-fb-ens,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-delay-fb-chorus,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-mod2-fw-rate,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-mod2-unit-words,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-reverb-f32,0.014446635,0.14875612,0
+Bank E/Short Chords,--legacy-piano-dyn-comp-law,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-piano-harpsichord-touch,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-piano-clav-release,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-piano-keyup,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-piano-hold-decay,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-tap-tempo,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-output-limiter,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-master-volume-step,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-midi-cc,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-piano-fx1,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-sample-loop,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-program-kb-hold,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-synth-stage3,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-pipe-velocity,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-b3-chain-swell,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-synth-arp-step-law,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-synth-arp-late-key,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-gate-pattern-start,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-synth-voice-pool,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-synth-sample-silence,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-synth-vibrato-law,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-synth-mono-hold-window,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-sample-zone-select,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-sound-change-cut,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-synth-lfo-unipolar,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-synth-fw-lfo-gen,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-synth-filter-drive,0.011054333,0.12866576,0
+Bank E/Short Chords,--legacy-synth-fw-fm,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-sample-pitch,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-organ-level,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-b3-percussion-soft-dry,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-b3-top-fold,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-leslie-rotor-period,0.014446658,0.14875636,0
+Bank E/Short Chords,--legacy-synth-stage-unison,0.0059640305,0.095428124,0
+Bank E/Short Chords,--legacy-pipe-steps,0.014446658,0.14875636,0
+Bank E/Short Chords,--sample-voice-eq off,0.014446658,0.14875636,0
+Bank E/Short Chords,--sample-vel-filter off,0.014446658,0.14875636,0
+Bank E/Short Chords,--b3-scanner-only off,0.014446658,0.14875636,0
+Bank E/Statement Syn Bs,,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--percussion-b3-only off,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-lp24-unit-rate,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-compressor-call-rate,0.04207888,0.22357059,0
+Bank E/Statement Syn Bs,--legacy-delay-loop-latency,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-chorus-ext40,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-reverb-call-rate,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-pump-pedal,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-delay-fb-space,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-delay-fb-vibe,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-delay-fb-ens,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-delay-fb-chorus,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-mod2-fw-rate,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-mod2-unit-words,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-reverb-f32,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-piano-dyn-comp-law,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-piano-harpsichord-touch,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-piano-clav-release,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-piano-keyup,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-piano-hold-decay,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-tap-tempo,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-output-limiter,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-master-volume-step,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-midi-cc,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-piano-fx1,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-sample-loop,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-program-kb-hold,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-synth-stage3,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-pipe-velocity,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-b3-chain-swell,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-synth-arp-step-law,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-synth-arp-late-key,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-gate-pattern-start,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-synth-voice-pool,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-synth-sample-silence,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-synth-vibrato-law,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-synth-mono-hold-window,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-sample-zone-select,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-sound-change-cut,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-synth-lfo-unipolar,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-synth-fw-lfo-gen,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-synth-filter-drive,0.018953748,0.10436184,0
+Bank E/Statement Syn Bs,--legacy-synth-fw-fm,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-sample-pitch,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-organ-level,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-b3-percussion-soft-dry,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-b3-top-fold,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-leslie-rotor-period,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--legacy-synth-stage-unison,0.042286217,0.23772998,0
+Bank E/Statement Syn Bs,--legacy-pipe-steps,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--sample-voice-eq off,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--sample-vel-filter off,0.04207888,0.22232588,0
+Bank E/Statement Syn Bs,--b3-scanner-only off,0.04207888,0.22232588,0
+Bank E/Wet Funk Syn Bs,,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--percussion-b3-only off,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-lp24-unit-rate,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-compressor-call-rate,0.07018777,0.2767335,0
+Bank E/Wet Funk Syn Bs,--legacy-delay-loop-latency,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-chorus-ext40,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-reverb-call-rate,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-pump-pedal,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-delay-fb-space,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-delay-fb-vibe,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-delay-fb-ens,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-delay-fb-chorus,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-mod2-fw-rate,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-mod2-unit-words,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-reverb-f32,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-piano-dyn-comp-law,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-piano-harpsichord-touch,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-piano-clav-release,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-piano-keyup,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-piano-hold-decay,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-tap-tempo,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-output-limiter,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-master-volume-step,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-midi-cc,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-piano-fx1,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-sample-loop,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-program-kb-hold,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-synth-stage3,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-pipe-velocity,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-b3-chain-swell,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-synth-arp-step-law,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-synth-arp-late-key,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-gate-pattern-start,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-synth-voice-pool,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-synth-sample-silence,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-synth-vibrato-law,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-synth-mono-hold-window,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-sample-zone-select,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-sound-change-cut,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-synth-lfo-unipolar,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-synth-fw-lfo-gen,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-synth-filter-drive,0.03270149,0.13309203,0
+Bank E/Wet Funk Syn Bs,--legacy-synth-fw-fm,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-sample-pitch,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-organ-level,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-b3-percussion-soft-dry,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-b3-top-fold,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-leslie-rotor-period,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-synth-stage-unison,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--legacy-pipe-steps,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--sample-voice-eq off,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--sample-vel-filter off,0.07018777,0.27684,0
+Bank E/Wet Funk Syn Bs,--b3-scanner-only off,0.07018777,0.27684,0
+Bank F/Analog Creature,,0.06714612,0.36393175,0
+Bank F/Analog Creature,--percussion-b3-only off,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-lp24-unit-rate,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-compressor-call-rate,0.06714666,0.36554885,0
+Bank F/Analog Creature,--legacy-delay-loop-latency,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-chorus-ext40,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-reverb-call-rate,0.066345334,0.3572608,0
+Bank F/Analog Creature,--legacy-pump-pedal,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-delay-fb-space,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-delay-fb-vibe,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-delay-fb-ens,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-delay-fb-chorus,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-mod2-fw-rate,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-mod2-unit-words,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-reverb-f32,0.06714571,0.36392993,0
+Bank F/Analog Creature,--legacy-piano-dyn-comp-law,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-piano-harpsichord-touch,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-piano-clav-release,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-piano-keyup,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-piano-hold-decay,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-tap-tempo,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-output-limiter,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-master-volume-step,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-midi-cc,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-piano-fx1,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-sample-loop,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-program-kb-hold,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-synth-stage3,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-pipe-velocity,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-b3-chain-swell,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-synth-arp-step-law,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-synth-arp-late-key,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-gate-pattern-start,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-synth-voice-pool,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-synth-sample-silence,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-synth-vibrato-law,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-synth-mono-hold-window,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-sample-zone-select,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-sound-change-cut,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-synth-lfo-unipolar,0.065438785,0.33913785,0
+Bank F/Analog Creature,--legacy-synth-fw-lfo-gen,0.0677185,0.3646876,0
+Bank F/Analog Creature,--legacy-synth-filter-drive,0.036257915,0.19608204,0
+Bank F/Analog Creature,--legacy-synth-fw-fm,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-sample-pitch,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-organ-level,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-b3-percussion-soft-dry,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-b3-top-fold,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-leslie-rotor-period,0.06714612,0.36393175,0
+Bank F/Analog Creature,--legacy-synth-stage-unison,0.068602234,0.36125097,0
+Bank F/Analog Creature,--legacy-pipe-steps,0.06714612,0.36393175,0
+Bank F/Analog Creature,--sample-voice-eq off,0.06714612,0.36393175,0
+Bank F/Analog Creature,--sample-vel-filter off,0.06714612,0.36393175,0
+Bank F/Analog Creature,--b3-scanner-only off,0.06714612,0.36393175,0
+Bank F/EP Steps,,0.048740007,0.28283086,0
+Bank F/EP Steps,--percussion-b3-only off,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-lp24-unit-rate,0.048685204,0.28512946,0
+Bank F/EP Steps,--legacy-compressor-call-rate,0.048744168,0.28273743,0
+Bank F/EP Steps,--legacy-delay-loop-latency,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-chorus-ext40,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-reverb-call-rate,0.04863889,0.28284395,0
+Bank F/EP Steps,--legacy-pump-pedal,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-delay-fb-space,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-delay-fb-vibe,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-delay-fb-ens,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-delay-fb-chorus,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-mod2-fw-rate,0.04870591,0.29069778,0
+Bank F/EP Steps,--legacy-mod2-unit-words,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-reverb-f32,0.04873991,0.28283042,0
+Bank F/EP Steps,--legacy-piano-dyn-comp-law,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-piano-harpsichord-touch,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-piano-clav-release,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-piano-keyup,0.048747502,0.28283086,0
+Bank F/EP Steps,--legacy-piano-hold-decay,0.05953233,0.2857413,0
+Bank F/EP Steps,--legacy-tap-tempo,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-output-limiter,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-master-volume-step,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-midi-cc,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-piano-fx1,0.11530723,0.5910615,0
+Bank F/EP Steps,--legacy-sample-loop,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-program-kb-hold,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-synth-stage3,0.04876364,0.28479406,0
+Bank F/EP Steps,--legacy-pipe-velocity,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-b3-chain-swell,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-synth-arp-step-law,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-synth-arp-late-key,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-gate-pattern-start,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-synth-voice-pool,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-synth-sample-silence,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-synth-vibrato-law,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-synth-mono-hold-window,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-sample-zone-select,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-sound-change-cut,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-synth-lfo-unipolar,0.04866101,0.28249586,0
+Bank F/EP Steps,--legacy-synth-fw-lfo-gen,0.04874795,0.28288618,0
+Bank F/EP Steps,--legacy-synth-filter-drive,0.048690293,0.28278688,0
+Bank F/EP Steps,--legacy-synth-fw-fm,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-sample-pitch,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-organ-level,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-b3-percussion-soft-dry,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-b3-top-fold,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-leslie-rotor-period,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-synth-stage-unison,0.048740007,0.28283086,0
+Bank F/EP Steps,--legacy-pipe-steps,0.048740007,0.28283086,0
+Bank F/EP Steps,--sample-voice-eq off,0.048740007,0.28283086,0
+Bank F/EP Steps,--sample-vel-filter off,0.048740007,0.28283086,0
+Bank F/EP Steps,--b3-scanner-only off,0.048740007,0.28283086,0
+Bank F/FM Keys Pad Whl,,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--percussion-b3-only off,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-lp24-unit-rate,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-compressor-call-rate,0.042774297,0.23554835,0
+Bank F/FM Keys Pad Whl,--legacy-delay-loop-latency,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-chorus-ext40,0.042773448,0.23562795,0
+Bank F/FM Keys Pad Whl,--legacy-reverb-call-rate,0.0410186,0.22020596,0
+Bank F/FM Keys Pad Whl,--legacy-pump-pedal,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-delay-fb-space,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-delay-fb-vibe,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-delay-fb-ens,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-delay-fb-chorus,0.043126237,0.23077554,0
+Bank F/FM Keys Pad Whl,--legacy-mod2-fw-rate,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-mod2-unit-words,0.0427496,0.22899386,0
+Bank F/FM Keys Pad Whl,--legacy-reverb-f32,0.04277338,0.23562714,0
+Bank F/FM Keys Pad Whl,--legacy-piano-dyn-comp-law,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-piano-harpsichord-touch,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-piano-clav-release,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-piano-keyup,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-piano-hold-decay,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-tap-tempo,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-output-limiter,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-master-volume-step,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-midi-cc,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-piano-fx1,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-sample-loop,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-program-kb-hold,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-synth-stage3,0.04227728,0.23862353,0
+Bank F/FM Keys Pad Whl,--legacy-pipe-velocity,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-b3-chain-swell,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-synth-arp-step-law,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-synth-arp-late-key,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-gate-pattern-start,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-synth-voice-pool,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-synth-sample-silence,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-synth-vibrato-law,0.04275223,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-synth-mono-hold-window,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-sample-zone-select,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-sound-change-cut,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-synth-lfo-unipolar,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-synth-fw-lfo-gen,0.042804707,0.24407333,0
+Bank F/FM Keys Pad Whl,--legacy-synth-filter-drive,0.0427735,0.2356278,0
+Bank F/FM Keys Pad Whl,--legacy-synth-fw-fm,0.089967266,0.44757152,0
+Bank F/FM Keys Pad Whl,--legacy-sample-pitch,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-organ-level,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-b3-percussion-soft-dry,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-b3-top-fold,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-leslie-rotor-period,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-synth-stage-unison,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--legacy-pipe-steps,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--sample-voice-eq off,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--sample-vel-filter off,0.042773508,0.23562779,0
+Bank F/FM Keys Pad Whl,--b3-scanner-only off,0.042773508,0.23562779,0
+Bank F/ScissorSplit Whl,,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--percussion-b3-only off,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-lp24-unit-rate,0.059120797,0.24351683,0
+Bank F/ScissorSplit Whl,--legacy-compressor-call-rate,0.06090884,0.2531523,0
+Bank F/ScissorSplit Whl,--legacy-delay-loop-latency,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-chorus-ext40,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-reverb-call-rate,0.050818853,0.2193052,0
+Bank F/ScissorSplit Whl,--legacy-pump-pedal,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-delay-fb-space,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-delay-fb-vibe,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-delay-fb-ens,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-delay-fb-chorus,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-mod2-fw-rate,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-mod2-unit-words,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-reverb-f32,0.060908675,0.25317207,0
+Bank F/ScissorSplit Whl,--legacy-piano-dyn-comp-law,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-piano-harpsichord-touch,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-piano-clav-release,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-piano-keyup,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-piano-hold-decay,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-tap-tempo,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-output-limiter,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-master-volume-step,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-midi-cc,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-piano-fx1,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-sample-loop,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-program-kb-hold,0.052255634,0.25317252,0
+Bank F/ScissorSplit Whl,--legacy-synth-stage3,0.06164239,0.2557925,0
+Bank F/ScissorSplit Whl,--legacy-pipe-velocity,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-b3-chain-swell,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-synth-arp-step-law,0.060888093,0.25202322,0
+Bank F/ScissorSplit Whl,--legacy-synth-arp-late-key,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-gate-pattern-start,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-synth-voice-pool,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-synth-sample-silence,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-synth-vibrato-law,0.06090788,0.25288397,0
+Bank F/ScissorSplit Whl,--legacy-synth-mono-hold-window,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-sample-zone-select,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-sound-change-cut,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-synth-lfo-unipolar,0.04333797,0.19534634,0
+Bank F/ScissorSplit Whl,--legacy-synth-fw-lfo-gen,0.051744744,0.29556963,0
+Bank F/ScissorSplit Whl,--legacy-synth-filter-drive,0.041997485,0.21779168,0
+Bank F/ScissorSplit Whl,--legacy-synth-fw-fm,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-sample-pitch,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-organ-level,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-b3-percussion-soft-dry,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-b3-top-fold,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-leslie-rotor-period,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--legacy-synth-stage-unison,0.060825508,0.2523274,0
+Bank F/ScissorSplit Whl,--legacy-pipe-steps,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--sample-voice-eq off,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--sample-vel-filter off,0.06090888,0.25317237,0
+Bank F/ScissorSplit Whl,--b3-scanner-only off,0.06090888,0.25317237,0
+Bank F/Unclocked Pad,,0.20895214,1,4
+Bank F/Unclocked Pad,--percussion-b3-only off,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-lp24-unit-rate,0.23328279,1,50
+Bank F/Unclocked Pad,--legacy-compressor-call-rate,0.20782907,1,4
+Bank F/Unclocked Pad,--legacy-delay-loop-latency,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-chorus-ext40,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-reverb-call-rate,0.19206241,1,24
+Bank F/Unclocked Pad,--legacy-pump-pedal,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-delay-fb-space,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-delay-fb-vibe,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-delay-fb-ens,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-delay-fb-chorus,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-mod2-fw-rate,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-mod2-unit-words,0.20967786,1,3
+Bank F/Unclocked Pad,--legacy-reverb-f32,0.20895143,1,4
+Bank F/Unclocked Pad,--legacy-piano-dyn-comp-law,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-piano-harpsichord-touch,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-piano-clav-release,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-piano-keyup,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-piano-hold-decay,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-tap-tempo,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-output-limiter,0.20915818,1,4
+Bank F/Unclocked Pad,--legacy-master-volume-step,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-midi-cc,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-piano-fx1,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-sample-loop,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-program-kb-hold,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-synth-stage3,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-pipe-velocity,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-b3-chain-swell,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-synth-arp-step-law,0.20966819,1,5
+Bank F/Unclocked Pad,--legacy-synth-arp-late-key,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-gate-pattern-start,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-synth-voice-pool,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-synth-sample-silence,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-synth-vibrato-law,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-synth-mono-hold-window,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-sample-zone-select,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-sound-change-cut,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-synth-lfo-unipolar,0.20894709,1,4
+Bank F/Unclocked Pad,--legacy-synth-fw-lfo-gen,0.20894343,1,4
+Bank F/Unclocked Pad,--legacy-synth-filter-drive,0.19048928,0.9023838,0
+Bank F/Unclocked Pad,--legacy-synth-fw-fm,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-sample-pitch,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-organ-level,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-b3-percussion-soft-dry,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-b3-top-fold,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-leslie-rotor-period,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-synth-stage-unison,0.20895214,1,4
+Bank F/Unclocked Pad,--legacy-pipe-steps,0.20895214,1,4
+Bank F/Unclocked Pad,--sample-voice-eq off,0.20895214,1,4
+Bank F/Unclocked Pad,--sample-vel-filter off,0.20895214,1,4
+Bank F/Unclocked Pad,--b3-scanner-only off,0.20895214,1,4
+Bank F/Unstable CP,,0.032507863,0.22614312,0
+Bank F/Unstable CP,--percussion-b3-only off,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-lp24-unit-rate,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-compressor-call-rate,0.032509696,0.22519977,0
+Bank F/Unstable CP,--legacy-delay-loop-latency,0.03253694,0.22614312,0
+Bank F/Unstable CP,--legacy-chorus-ext40,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-reverb-call-rate,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-pump-pedal,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-delay-fb-space,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-delay-fb-vibe,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-delay-fb-ens,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-delay-fb-chorus,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-mod2-fw-rate,0.03250769,0.23676011,0
+Bank F/Unstable CP,--legacy-mod2-unit-words,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-reverb-f32,0.032507785,0.22614257,0
+Bank F/Unstable CP,--legacy-piano-dyn-comp-law,0.058677275,0.40348032,0
+Bank F/Unstable CP,--legacy-piano-harpsichord-touch,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-piano-clav-release,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-piano-keyup,0.03240758,0.22614312,0
+Bank F/Unstable CP,--legacy-piano-hold-decay,0.03662797,0.22745116,0
+Bank F/Unstable CP,--legacy-tap-tempo,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-output-limiter,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-master-volume-step,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-midi-cc,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-piano-fx1,0.07672204,0.5339118,0
+Bank F/Unstable CP,--legacy-sample-loop,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-program-kb-hold,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-synth-stage3,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-pipe-velocity,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-b3-chain-swell,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-synth-arp-step-law,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-synth-arp-late-key,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-gate-pattern-start,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-synth-voice-pool,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-synth-sample-silence,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-synth-vibrato-law,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-synth-mono-hold-window,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-sample-zone-select,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-sound-change-cut,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-synth-lfo-unipolar,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-synth-fw-lfo-gen,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-synth-filter-drive,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-synth-fw-fm,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-sample-pitch,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-organ-level,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-b3-percussion-soft-dry,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-b3-top-fold,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-leslie-rotor-period,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-synth-stage-unison,0.032507863,0.22614312,0
+Bank F/Unstable CP,--legacy-pipe-steps,0.032507863,0.22614312,0
+Bank F/Unstable CP,--sample-voice-eq off,0.032507863,0.22614312,0
+Bank F/Unstable CP,--sample-vel-filter off,0.032507863,0.22614312,0
+Bank F/Unstable CP,--b3-scanner-only off,0.032507863,0.22614312,0
+Bank F/ZigZag Arp J3,,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--percussion-b3-only off,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-lp24-unit-rate,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-compressor-call-rate,0.021365888,0.078795396,0
+Bank F/ZigZag Arp J3,--legacy-delay-loop-latency,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-chorus-ext40,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-reverb-call-rate,0.021256471,0.076906905,0
+Bank F/ZigZag Arp J3,--legacy-pump-pedal,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-delay-fb-space,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-delay-fb-vibe,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-delay-fb-ens,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-delay-fb-chorus,0.022396142,0.058505736,0
+Bank F/ZigZag Arp J3,--legacy-mod2-fw-rate,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-mod2-unit-words,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-reverb-f32,0.021365646,0.078799576,0
+Bank F/ZigZag Arp J3,--legacy-piano-dyn-comp-law,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-piano-harpsichord-touch,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-piano-clav-release,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-piano-keyup,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-piano-hold-decay,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-tap-tempo,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-output-limiter,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-master-volume-step,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-midi-cc,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-piano-fx1,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-sample-loop,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-program-kb-hold,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-synth-stage3,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-pipe-velocity,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-b3-chain-swell,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-synth-arp-step-law,0.022804286,0.08469073,0
+Bank F/ZigZag Arp J3,--legacy-synth-arp-late-key,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-gate-pattern-start,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-synth-voice-pool,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-synth-sample-silence,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-synth-vibrato-law,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-synth-mono-hold-window,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-sample-zone-select,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-sound-change-cut,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-synth-lfo-unipolar,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-synth-fw-lfo-gen,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-synth-filter-drive,0.013689428,0.06977384,0
+Bank F/ZigZag Arp J3,--legacy-synth-fw-fm,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-sample-pitch,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-organ-level,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-b3-percussion-soft-dry,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-b3-top-fold,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-leslie-rotor-period,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--legacy-synth-stage-unison,0.009792004,0.047865856,0
+Bank F/ZigZag Arp J3,--legacy-pipe-steps,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--sample-voice-eq off,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--sample-vel-filter off,0.021365715,0.0788005,0
+Bank F/ZigZag Arp J3,--b3-scanner-only off,0.021365715,0.0788005,0
+Bank F/Synth Clarinet,,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--percussion-b3-only off,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-lp24-unit-rate,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-compressor-call-rate,0.12248255,0.40494314,0
+Bank F/Synth Clarinet,--legacy-delay-loop-latency,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-chorus-ext40,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-reverb-call-rate,0.1292123,0.47964385,0
+Bank F/Synth Clarinet,--legacy-pump-pedal,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-delay-fb-space,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-delay-fb-vibe,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-delay-fb-ens,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-delay-fb-chorus,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-mod2-fw-rate,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-mod2-unit-words,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-reverb-f32,0.122481994,0.40469247,0
+Bank F/Synth Clarinet,--legacy-piano-dyn-comp-law,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-piano-harpsichord-touch,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-piano-clav-release,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-piano-keyup,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-piano-hold-decay,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-tap-tempo,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-output-limiter,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-master-volume-step,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-midi-cc,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-piano-fx1,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-sample-loop,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-program-kb-hold,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-synth-stage3,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-pipe-velocity,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-b3-chain-swell,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-synth-arp-step-law,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-synth-arp-late-key,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-gate-pattern-start,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-synth-voice-pool,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-synth-sample-silence,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-synth-vibrato-law,0.12258871,0.40469334,0
+Bank F/Synth Clarinet,--legacy-synth-mono-hold-window,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-sample-zone-select,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-sound-change-cut,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-synth-lfo-unipolar,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-synth-fw-lfo-gen,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-synth-filter-drive,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-synth-fw-fm,0.29983434,1,115
+Bank F/Synth Clarinet,--legacy-sample-pitch,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-organ-level,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-b3-percussion-soft-dry,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-b3-top-fold,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-leslie-rotor-period,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-synth-stage-unison,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--legacy-pipe-steps,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--sample-voice-eq off,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--sample-vel-filter off,0.122482546,0.40469334,0
+Bank F/Synth Clarinet,--b3-scanner-only off,0.122482546,0.40469334,0

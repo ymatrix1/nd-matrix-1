@@ -29,6 +29,8 @@ mod poll_sample_mode_tests;
 mod preset_export;
 mod preset_load;
 mod program;
+mod settings_file;
+pub use settings_file::APPLIED as SETTINGS_APPLIED;
 mod shown_names;
 #[cfg(test)]
 pub(crate) mod support;

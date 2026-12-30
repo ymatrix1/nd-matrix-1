@@ -18,7 +18,7 @@ One note (60), effects off unless stated. The oracle is not the instrument. Tags
 | `Calling Whl` | -1.5 / -1.6 | 1.9 / 2.3 |
 | `Leaky Stabs II` | 0.1 / -6.1 | 3.0 / 8.1 |
 
-`Leaky Stabs II` is a program of the D22 guard set and moves well away from the LLE. The switch stays off. Why it does is not traced.
+`Leaky Stabs II` is a program of the D22 guard set and moves well away from the LLE. The switch stays off. Traced 2026-12-29 to the native osc envelope attack ([synth-osc-env-attack](synth-osc-env-attack.md)).
 
 ## 2. WAVE
 
@@ -37,5 +37,5 @@ The firmware bank is already the default whenever `NS4_WAVE_TABLES` names the us
 
 ## Follow-ups
 
-- Trace `Leaky Stabs II` under `--synth-fw-shape` (bean `ns4-sawl`).
+- D22 clip guard with `--synth-fw-shape --synth-osc-env-linear-attack` (bean `ns4-sawl`).
 - Split the three loud FM programs by layer against the LLE.

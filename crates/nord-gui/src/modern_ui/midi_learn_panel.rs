@@ -8,7 +8,7 @@ use nord_core::midi_learn::{Binding, Source};
 /// Width of the name column, so that every Learn button starts at the same x.
 const NAME_WIDTH: f32 = 100.0;
 /// Height of a row: names, buttons and fields share one centre line.
-const ROW_HEIGHT: f32 = 22.0;
+const ROW_HEIGHT: f32 = crate::modern_ui::theme::tokens::BUTTON_HEIGHT;
 /// Width of the Learn or Cancel button.
 const BUTTON_WIDTH: f32 = 56.0;
 /// Width of the column naming the source, so that every Clear button starts at the same x.
