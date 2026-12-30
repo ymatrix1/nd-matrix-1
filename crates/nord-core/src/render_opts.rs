@@ -2313,6 +2313,7 @@ impl FirmwareOptions {
             crate::render_opts_synth_cab::check(wave_tables_env)?;
             o.fx.synth_cab = true;
         }
+        o.fx.delay_analog_fw |= has("--fx-delay-analog");
         o.fx.to_rotary_no_drive |= has("--fx-to-rotary-bypass");
         // D1208: the firmware clean drive is the default; the opt-out restores the `tanh` drive.
         // `--fx-clean-drive` stays accepted.
@@ -3740,6 +3741,7 @@ impl FirmwareOptions {
             (self.fx.wah_ped_rest, "fx-wah-ped-rest"),
             (self.fx.delay_time_fade, "fx-delay-time-fade"),
             (self.fx.synth_cab, "fx-synth-cab"),
+            (self.fx.delay_analog_fw, "fx-delay-analog"),
             (self.fx.to_rotary_no_drive, "fx-to-rotary-bypass"),
             (self.fx.eq_synth_words, "eq-synth-words"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),

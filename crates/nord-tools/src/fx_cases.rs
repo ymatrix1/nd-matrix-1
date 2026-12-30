@@ -181,7 +181,6 @@ pub fn chain(case: &Case, fw: bool) -> LayerFxChain {
             (f.delay_fb_filter, f.delay_ping_pong) = (all.delay_fb_filter, all.delay_ping_pong);
             (f.delay_loop_latency, f.delay_swing) = (all.delay_loop_latency, all.delay_swing);
             f.delay_loop_latency_units = all.delay_loop_latency_units;
-            f.delay_analog_fw = all.delay_analog_fw;
             (f.delay_fb_unit_rate, f.pump_clock_law) = (all.delay_fb_unit_rate, all.pump_clock_law);
         }
         if case.port == "eq" {

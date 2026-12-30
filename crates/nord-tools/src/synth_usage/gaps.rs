@@ -231,7 +231,7 @@ mod tests {
         assert!(title("G19").contains("applied by the engine, offline renders"));
         let fx = std::hint::black_box(FirmwareFx::DEFAULT);
         assert!(fx.reverb && fx.lp24 && fx.mod2);
-        assert!(fx.delay_analog_fw && !fx.delay_line);
+        assert!(!fx.delay_analog_fw && !fx.delay_line);
         assert!(title("G31").contains("firmware reverb on"));
     }
 

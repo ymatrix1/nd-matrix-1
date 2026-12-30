@@ -30,7 +30,7 @@ def test_only_the_delay_variants_of_a_split_are_kept():
 
 def test_a_program_moves_only_past_the_threshold():
     def row(slug, was, now):
-        return {"slug": slug, "legacy_residual": was, "firmware_residual": now}
+        return {"slug": slug, "engine_residual": was, "firmware_residual": now}
 
     rows = [row("up", "-20", "-18"), row("down", "-20", "-30"), row("same", "-20", "-20.4")]
     assert lda.verdict(rows) == {"better": ["down"], "worse": ["up"]}

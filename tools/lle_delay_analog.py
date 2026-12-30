@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Check the firmware Analog delay (`delay_analog_fw`, default) against the full LLE.
+"""Check the firmware Analog delay (`delay_analog_fw`, `--fx-delay-analog`) against the full LLE.
 
 The delay alone, same input: the LLE's effects-off audio of a program goes into the native rack of
 that program with only the delay on (`fx_same_input`), and the result is compared, sample aligned,
 with the LLE's render of the same program with only the delay on. Both native states are judged,
-the default and `no_delay_analog_fw` (the engine model of `--legacy-delay-analog`).
+the default (the engine model) and `delay_analog_fw`.
 
     cargo build --release -p nord-core --bin ns4
     cargo build --release -p nord-tools --bin fx_same_input --bin lle_census_native \
@@ -57,7 +57,7 @@ OFFSET_DB, PIANO_OFFSET_DB = 9.1, 6.15
 MAX_LAG = 200
 #: ASSUMED: a residual that moves by more than this is better or worse.
 MOVED_DB = 0.5
-STATES = {"legacy": "no_delay_analog_fw", "firmware": ""}
+STATES = {"engine": "", "firmware": "delay_analog_fw"}
 METRICS = ("level", "colour", "tail", "width")
 
 
@@ -88,7 +88,7 @@ def verdict(rows: list[dict]) -> dict[str, list[str]]:
     """Programs whose residual moved by more than [`MOVED_DB`] with the firmware model."""
     out: dict[str, list[str]] = {"better": [], "worse": []}
     for r in rows:
-        delta = float(r["firmware_residual"]) - float(r["legacy_residual"])
+        delta = float(r["firmware_residual"]) - float(r["engine_residual"])
         if abs(delta) > MOVED_DB:
             out["worse" if delta > 0 else "better"].append(r["slug"])
     return out

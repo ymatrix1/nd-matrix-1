@@ -1012,7 +1012,7 @@ M51-09	51	Delay filters	HP setting removes lows	tested	crates/nord-core/src/fx/t
 M51-10	51	Delay filters	BP setting removes highs and lows	tested	crates/nord-core/src/fx/tests_chain.rs#test_delay_feedback_filters_wah_mod2_and_reverb_colors	
 M51-11	51	Analog mode	Normal and Analog delay modes (Shift+Tap/Set)	tested	crates/nord-core/src/fx/fw_delay_analog.rs#the_chain_changes_only_in_analog_mode	app Ana chip
 M51-12	51	Analog mode	Analog: changing tempo bends pitch of sounding repeats	tested	crates/nord-core/src/fx/tests_delay.rs#test_delay_ping_pong_and_analog_pitch_slew	
-M51-13	51	Analog mode	Analog: feedback filter character differs from normal mode	tested	crates/nord-core/src/fx/tests_chain/manual.rs#the_firmware_analog_delay_filters_its_repeats_differently	Default; --legacy-delay-analog restores the drive-only model
+M51-13	51	Analog mode	Analog: feedback filter character differs from normal mode	partial	crates/nord-core/src/fx/tests_chain/manual.rs#the_firmware_analog_delay_filters_its_repeats_differently	Only with --fx-delay-analog (off by default); the default engine Analog model adds drive, no filter change
 M51-14	51	Analog mode	Analog: slight distortion added per tap	tested	crates/nord-core/src/fx/fw_delay_analog.rs#the_delay_line_port_saturates_what_it_stores_in_analog_mode	
 M51-15	51	Delay master clock	Shift+Tempo clockwise turns Delay Master Clock sync on	tested	crates/nord-gui/src/modern_ui/bays/effects_tests/manual.rs#a_synced_mod1_rate_and_delay_tempo_show_subdivisions	app: Clk list on Delay
 M51-16	51	Delay master clock	Subdivisions range from 1/2 to 1/32	tested	crates/nord-core/src/fx/fw_delay_sync.rs#division_table_is_monotone_and_covers_17_notes	

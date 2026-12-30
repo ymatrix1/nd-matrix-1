@@ -373,4 +373,45 @@ mod tests {
         let b = fx.target_delay_samples(60.0);
         assert!(a.is_finite() && b.is_finite());
     }
+
+    /// Level of the repeats on the right channel, one delay time apart, after a burst through a
+    /// ping-pong delay with no feedback: only the firmware matrix sends the left repeat across.
+    fn second_repeat_right(analog: bool, firmware: bool, organ: bool) -> f32 {
+        let mut fx = LayerFxChain::new(48_000.0);
+        fx.firmware_fx.delay_analog_fw = firmware;
+        fx.organ_unit = organ;
+        fx.delay_enabled = true;
+        fx.delay_analog = analog;
+        fx.delay_ping_pong = true;
+        fx.delay_mix = 0.8;
+        fx.delay_feedback = 0.0;
+        fx.delay_time_ms = 50.0;
+        fx.snap_delay_time(120.0);
+        (0..9600)
+            .map(|n| {
+                let x = if n < 960 {
+                    0.1 * (n as f32 * 0.05).sin()
+                } else {
+                    0.0
+                };
+                let out = fx.process_delay(x, x, 120.0, 1.0 / 48_000.0);
+                if (4800..7200).contains(&n) {
+                    out[1].abs()
+                } else {
+                    0.0
+                }
+            })
+            .fold(0.0, f32::max)
+    }
+
+    #[test]
+    fn an_analog_ping_pong_takes_the_firmware_matrix_only_with_the_firmware_model() {
+        assert!(second_repeat_right(true, true, false) > 0.02);
+        assert!(
+            second_repeat_right(true, false, false) < 1e-4,
+            "engine model"
+        );
+        assert!(second_repeat_right(true, true, true) < 1e-4, "organ unit");
+        assert!(second_repeat_right(false, false, false) > 0.02, "digital");
+    }
 }

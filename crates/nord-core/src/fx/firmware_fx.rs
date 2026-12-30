@@ -310,16 +310,13 @@ pub struct FirmwareFx {
     /// piano and synth), in place of the engine's jump. Not in `FX_PORT_NAMES`, not in `ALL`, off
     /// by default.
     pub delay_time_fade: bool,
-    /// Default (`--legacy-delay-analog`, `--legacy-fx-ports` and `--legacy-all` opt out): what
-    /// `kDlyMode` Analog does in the firmware (`fw_delay_analog`), in place of the
+    /// Opt-in: what `kDlyMode` Analog does in the firmware (`fw_delay_analog`), in place of the
     /// engine's `tanh` and 80 ms slew: a soft asymmetric saturation of the line write, a low-pass
     /// on the wet output (cutoff per engine type) and a time glide (75 ms
     /// on the organ units, 94 ms on piano and synth, `fx-delay-pru.md`). Implies the
-    /// `delay_fb_filter` all-passes. No effect in Digital mode. An analog ping-pong delay then
-    /// takes the firmware send matrix too (not on organ units). Not in `FX_PORT_NAMES`; in `ALL`.
-    ///
-    /// VERIFIED: compared with the full LLE on the same input by `tools/lle_delay_analog.py`
-    /// (`docs/research/fx-delay-analog.md` s5).
+    /// `delay_fb_filter` all-passes. An analog ping-pong delay then takes the firmware send matrix
+    /// (not on organ units). No effect in Digital mode. Not in `FX_PORT_NAMES`, not in
+    /// `ALL`, off by default.
     pub delay_analog_fw: bool,
     /// Default since D1314a (D486, `--legacy-delay-ping-pong`): a digital `kDlyFbkPingPong` delay uses the firmware send matrix (input to the left
     /// line, left to right at unity, right to left at the feedback; words VERIFIED). Not in
@@ -574,7 +571,7 @@ impl FirmwareFx {
         delay_fb_unit_rate: true,
         reverb_call_rate: true,
         reverb_piano_routine: false,
-        delay_analog_fw: true,
+        delay_analog_fw: false,
         delay_ping_pong: true,
         delay_ping_pong_analog: false,
         delay_swing: true,
