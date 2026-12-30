@@ -57,3 +57,12 @@ def test_main_skips_missing_local_images(tmp_path: Path) -> None:
         ]
     )
     assert rc == 0
+
+
+def test_changed_rust_constants_are_caught(tmp_path: Path) -> None:
+    delay = tmp_path / "fw_delay_time.rs"
+    delay.write_text("pub const MAX_SAMPLES: f64 = 61_000.0;\n", encoding="utf-8")
+    assert any("MAX_SAMPLES" in e for e in v.check_delay_time_csv(rs_path=delay))
+    pole = tmp_path / "volume_smooth.rs"
+    pole.write_text("const POLE: f32 = f32::from_bits(0x3F7E_B850);\n", encoding="utf-8")
+    assert v.parse_cc7_pole_rs(pole) == 0x3F7EB850

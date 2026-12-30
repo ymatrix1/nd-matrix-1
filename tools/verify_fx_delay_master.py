@@ -2,14 +2,16 @@
 """Verify provable FX delay and master-bus constants against committed data and local firmware.
 
 Checks (zero raw firmware bytes or disassembly embedded, D20/D128):
-  1. `docs/research/data/fx-delay-time.csv`: all 264 rows match `MAX_SAMPLES = 61438`,
+  1. `docs/research/data/fx-delay-time.csv`: all 264 rows match `MAX_SAMPLES` (read from
+     `fx/fw_delay_time.rs`),
      `min = 868` (~20.0 ms at 43,402.34375 Hz), `max = 61438` (~1.416 s).
-  2. `docs/research/data/fx-compressor-row.csv`: all `firmware_row` entries match
-     `level_delta_db == 0.0` and `null_depth_db <= -100.0` dB.
+  2. `docs/research/data/fx-compressor-row.csv`: all `firmware_row` entries record
+     `level_delta_db == 0.0` and `null_depth_db <= -100.0` dB. This re-reads a recorded result:
+     no row word and no compressor Rust code is checked.
   3. `docs/research/data/fx-verified-words.csv`: `master_clip`, `sync_division_fnv`,
      and `sync_ratio_fnv` agree with `crates/nord-core/src/fx/master.rs` and (when
      local `bank0_CODE.bin` / `core1_sram.bin` are supplied or present) with the
-     actual OS v1.66 firmware images.
+     actual OS v1.66 firmware images. The CC7 gate word is read from `engine/volume_smooth.rs`.
 
 Usage:
     uv run python tools/verify_fx_delay_master.py \
@@ -31,6 +33,8 @@ FX_VERIFIED_CSV = ROOT / "docs" / "research" / "data" / "fx-verified-words.csv"
 DELAY_TIME_CSV = ROOT / "docs" / "research" / "data" / "fx-delay-time.csv"
 COMP_ROW_CSV = ROOT / "docs" / "research" / "data" / "fx-compressor-row.csv"
 MASTER_RS = ROOT / "crates" / "nord-core" / "src" / "fx" / "master.rs"
+DELAY_TIME_RS = ROOT / "crates" / "nord-core" / "src" / "fx" / "fw_delay_time.rs"
+VOLUME_SMOOTH_RS = ROOT / "crates" / "nord-core" / "src" / "engine" / "volume_smooth.rs"
 
 ARM_CODE_BASE = 0xC000_0000
 SYNC_DIV_ADDR = 0xC02B_8B40 + 0xCC0
@@ -43,7 +47,6 @@ MIN_DELAY_SAMPLES = 868.0
 MASTER_CLIP_OFFSET = 0x242644
 MASTER_SMOOTH_WORD = 0x3F7E_B852
 MASTER_SMOOTH_OFFSET = 0x2450A2
-CC7_SMOOTH_WORD = 0x3F7E_B851
 
 
 def fnv1a64(data: bytes) -> int:
@@ -69,8 +72,32 @@ def parse_master_clip_rs(rs_path: Path = MASTER_RS) -> int:
     return int(m.group(1).replace("_", ""), 16)
 
 
-def check_delay_time_csv(csv_path: Path = DELAY_TIME_CSV) -> list[str]:
+def parse_max_samples_rs(rs_path: Path = DELAY_TIME_RS) -> float:
+    text = rs_path.read_text(encoding="utf-8")
+    m = re.search(r"pub const MAX_SAMPLES:\s*f64\s*=\s*([0-9_.]+);", text)
+    if not m:
+        raise ValueError(f"MAX_SAMPLES constant not found in {rs_path}")
+    return float(m.group(1).replace("_", ""))
+
+
+def parse_cc7_pole_rs(rs_path: Path = VOLUME_SMOOTH_RS) -> int:
+    text = rs_path.read_text(encoding="utf-8")
+    m = re.search(r"const POLE:\s*f32\s*=\s*f32::from_bits\((0x[0-9A-Fa-f_]+)\);", text)
+    if not m:
+        raise ValueError(f"POLE constant not found in {rs_path}")
+    return int(m.group(1).replace("_", ""), 16)
+
+
+CC7_SMOOTH_WORD = parse_cc7_pole_rs()
+
+
+def check_delay_time_csv(
+    csv_path: Path = DELAY_TIME_CSV, rs_path: Path = DELAY_TIME_RS
+) -> list[str]:
     errors: list[str] = []
+    rust_max = parse_max_samples_rs(rs_path)
+    if rust_max != MAX_DELAY_SAMPLES:
+        errors.append(f"fw_delay_time.rs MAX_SAMPLES {rust_max} != {MAX_DELAY_SAMPLES}")
     with csv_path.open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     if len(rows) != 264:

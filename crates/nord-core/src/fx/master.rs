@@ -24,10 +24,8 @@ pub struct MasterBus {
     /// DAC (`docs/research/master-stage-clamp.md` s6).
     pub firmware_output: bool,
     /// `--firmware-master-compressor` (D1081): `compressor_amount` drives the firmware gain
-    /// computer with the row words, following later changes. Default `false`. The row words match
-    /// `docs/research/data/fx-compressor-row.csv` (VERIFIED at amounts 32/64/127: `level_delta_db`
-    /// 0.0 dB, null -101.9..-108.2 dB, `tools/verify_fx_delay_master.py`); a compressor on the
-    /// master bus is the engine's own control (ASSUMED).
+    /// computer with the row words, following later changes. Default `false`. The routine and its
+    /// words are EMPIRICAL (recorded); a compressor on the master bus is the engine's own control (ASSUMED).
     firmware_amount: Option<f32>,
     iir: master_iir::MasterIir,
     /// Opt-in firmware compressor gain computer (`fw_compressor`), 4-frame latency; replaces the
