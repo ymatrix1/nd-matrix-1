@@ -109,7 +109,7 @@ python tools/ns4_update_matrix.py --csv docs/research/data/os-update-matrix.csv
 ## Third-party license notices
 
 `THIRD_PARTY_LICENSES.html` is generated, not committed (git-ignored). `release.yml` does it in each build job before packaging.
-It runs the upstream `cargo-about` binary, downloaded and checked against the per-target `about_sha256` in the build matrix; a version bump changes `CARGO_ABOUT_VERSION` in both workflows and the three digests (from the `.sha256` files of the upstream release).
+It runs the upstream `cargo-about` binary, downloaded and checked against the per-target `about_sha256` in the build matrix; a version bump changes `CARGO_ABOUT_VERSION` in both workflows and the four digests (from the `.sha256` files of the upstream release).
 Locally, run it from the repo root before `release_package.py` (which stops and prints the command if the file is missing):
 
 ```bash
@@ -117,7 +117,7 @@ cargo install --locked cargo-about@0.8.4   # once; keep equal to CARGO_ABOUT_VER
 cargo about generate --locked --fail --workspace --all-features -c about.toml about.hbs -o THIRD_PARTY_LICENSES.html
 ```
 
-It takes about one minute and needs the crates downloaded (`cargo fetch`). `about.toml` lists the three shipped targets,
+It takes about one minute and needs the crates downloaded (`cargo fetch`). `about.toml` lists the shipped targets,
 so any OS produces the same file. The run fails on a license outside `accepted` or a missing license text. A log line
 `failed to parse license 'GPL-3.0'` comes from a low-confidence source scan of the `nih-plug` checkout (plugins we do not build),
 not from a crate license, and does not change the output or the exit code.
@@ -157,9 +157,12 @@ codesign -dv --verbose=2 nd-matrix-1-*/nd-matrix-1.vst3
 
 Not run yet: no signed build exists. `docs/RELEASE_README.txt` and the root `README.md` still say the builds are unsigned; update them with the first signed release.
 
+Re-publishing a tag made before the Intel macOS target skips the Intel build: `plan` reads `tools/release_package.py`
+at the tag, and `verify-and-publish` then does not ask for the `macos-x86_64` assets.
+
 ## Dry run (publishes nothing)
 
-GitHub: Actions, Release, Run workflow, branch `main`, leave **tag empty**. This builds all three platforms, packages,
+GitHub: Actions, Release, Run workflow, branch `main`, leave **tag empty**. This builds every platform, packages,
 runs `release_verify.py`, and uploads the archives as workflow artifacts (14 days). The `publish` job is skipped.
 Dry-run archives are named `...-vX.Y.Z-dev-<platform>...`, so they cannot be mistaken for a release.
 
@@ -190,7 +193,7 @@ or it builds the outer checkout instead.
    git tag -a vX.Y.Z -m "vX.Y.Z"
    git push origin vX.Y.Z
    ```
-3. The `Release` workflow runs: `plan` (tag format, tag exists, tag equals `Cargo.toml` version) then `build` x3
+3. The `Release` workflow runs: `plan` (tag format, tag exists, tag equals `Cargo.toml` version) then `build` x4
    (build, CLI smoke test, package, verify, upload) then `publish` (combine and check `SHA256SUMS.txt`, upload to a **draft** release) then `verify-and-publish` (check the draft's assets, publish). A failed run leaves the draft, so installed apps and "latest" never see a partial release.
 
    Push the tag; do not create the release on the GitHub page. A release made there is public and empty at once: the workflow turns it back into a draft when it starts (`hold` job) and again just before the upload (`publish` job), but until then apps can see it.

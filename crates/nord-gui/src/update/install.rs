@@ -62,9 +62,17 @@ impl Install {
     /// Release asset that updates this installation. ASSUMED (our own release setup): names = the patterns in
     /// `tools/release_installers.py`, checked by `asset_names_match_the_published_release`.
     pub fn asset_name(&self, version: Version) -> Option<String> {
+        self.asset_name_for(version, std::env::consts::ARCH)
+    }
+
+    /// [`Self::asset_name`] for a build of `arch` (`std::env::consts::ARCH`); only macOS ships two.
+    fn asset_name_for(&self, version: Version, arch: &str) -> Option<String> {
         match self {
             Self::WindowsSetup => Some(format!("nd-matrix-1-v{version}-windows-x86_64-setup.exe")),
-            Self::MacApp => Some(format!("nd-matrix-1-v{version}-macos-arm64.pkg")),
+            Self::MacApp => Some(format!(
+                "nd-matrix-1-v{version}-macos-{}.pkg",
+                mac_arch(arch)
+            )),
             Self::AppImage(_) => Some(format!("nd-matrix-1-{version}-x86_64.AppImage")),
             Self::Manual => None,
         }
@@ -74,11 +82,15 @@ impl Install {
     /// updater's asset, or the portable archive for a copy updated by hand. ASSUMED (our own release setup): names =
     /// `tools/release_package.py`, checked by `asset_names_match_the_published_release`.
     fn download_name(&self, version: Version, os: &str) -> Option<String> {
-        self.asset_name(version).or_else(|| {
+        self.download_name_for(version, os, std::env::consts::ARCH)
+    }
+
+    fn download_name_for(&self, version: Version, os: &str, arch: &str) -> Option<String> {
+        self.asset_name_for(version, arch).or_else(|| {
             let platform = match os {
-                "linux" => "linux-x86_64.tar.gz",
-                "windows" => "windows-x86_64.zip",
-                "macos" => "macos-arm64.tar.gz",
+                "linux" => "linux-x86_64.tar.gz".to_string(),
+                "windows" => "windows-x86_64.zip".to_string(),
+                "macos" => format!("macos-{}.tar.gz", mac_arch(arch)),
                 _ => return None,
             };
             Some(format!("nd-matrix-1-v{version}-{platform}"))
@@ -158,6 +170,15 @@ fn make_executable(_path: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// The architecture label of the macOS asset names.
+fn mac_arch(arch: &str) -> &'static str {
+    if arch == "x86_64" {
+        "x86_64"
+    } else {
+        "arm64"
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,7 +212,7 @@ mod tests {
     #[test]
     fn asset_names_match_the_published_release() {
         let v = Version::parse("0.1.14").expect("version");
-        let name = |i: Install| i.asset_name(v);
+        let name = |i: Install| i.asset_name_for(v, "aarch64");
         assert_eq!(
             name(Install::WindowsSetup).as_deref(),
             Some("nd-matrix-1-v0.1.14-windows-x86_64-setup.exe")
@@ -201,19 +222,36 @@ mod tests {
             Some("nd-matrix-1-v0.1.14-macos-arm64.pkg")
         );
         assert_eq!(
+            Install::MacApp.asset_name_for(v, "x86_64").as_deref(),
+            Some("nd-matrix-1-v0.1.14-macos-x86_64.pkg")
+        );
+        assert_eq!(
             name(Install::AppImage(PathBuf::new())).as_deref(),
             Some("nd-matrix-1-0.1.14-x86_64.AppImage")
         );
         assert_eq!(name(Install::Manual), None);
-        for (os, file) in [
-            ("linux", "nd-matrix-1-v0.1.14-linux-x86_64.tar.gz"),
-            ("windows", "nd-matrix-1-v0.1.14-windows-x86_64.zip"),
-            ("macos", "nd-matrix-1-v0.1.14-macos-arm64.tar.gz"),
+        for (os, arch, file) in [
+            ("linux", "x86_64", "nd-matrix-1-v0.1.14-linux-x86_64.tar.gz"),
+            (
+                "windows",
+                "x86_64",
+                "nd-matrix-1-v0.1.14-windows-x86_64.zip",
+            ),
+            ("macos", "aarch64", "nd-matrix-1-v0.1.14-macos-arm64.tar.gz"),
+            ("macos", "x86_64", "nd-matrix-1-v0.1.14-macos-x86_64.tar.gz"),
         ] {
-            assert_eq!(Install::Manual.download_name(v, os).as_deref(), Some(file));
+            assert_eq!(
+                Install::Manual.download_name_for(v, os, arch).as_deref(),
+                Some(file)
+            );
         }
         let package = include_str!("../../../../tools/release_package.py");
-        for platform in ["linux-x86_64", "windows-x86_64", "macos-arm64"] {
+        for platform in [
+            "linux-x86_64",
+            "windows-x86_64",
+            "macos-arm64",
+            "macos-x86_64",
+        ] {
             assert!(package.contains(platform), "{platform}");
         }
         let script = include_str!("../../../../tools/release_installers.py");

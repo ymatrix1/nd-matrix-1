@@ -73,7 +73,7 @@ Windows (x86_64)
   The VST3 folder must keep its layout:
   nd-matrix-1.vst3\Contents\x86_64-win\nd-matrix-1.vst3
 
-macOS (Apple silicon, arm64)
+macOS (Apple silicon arm64 and Intel x86_64)
   CLAP, all users:   /Library/Audio/Plug-Ins/CLAP/nd-matrix-1.clap
   CLAP, this user:   ~/Library/Audio/Plug-Ins/CLAP/nd-matrix-1.clap
   VST3, all users:   /Library/Audio/Plug-Ins/VST3/nd-matrix-1.vst3
