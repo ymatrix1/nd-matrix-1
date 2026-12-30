@@ -8,7 +8,8 @@ Checks (zero firmware bytes or disassembly emitted, D20 / D128):
    only the obsolete `Edt_Sys_kMIDIFilterCC_obsolete` (`0x70`) defaults to `0` (`Off`).
 2. `crates/nord-core/src/engine/pedal_jack.rs` constants (`SP2_SCALE`, `FULL_SCALE`, `GAIN_BASE`)
    and float law error bounds against the firmware integer laws in `panel-analog-inputs.md` s4/s8.
-3. Optional OS v1.66 `bank0_CODE.bin` pointer tables (when present):
+3. The Rust enums (declaration and `from_index`) list the entries in the order of these tables.
+4. Optional OS v1.66 `bank0_CODE.bin` pointer tables (when present):
    - `MidiMode` table at `0xC02B65CC` (`Off`, `Send`, `Receive`, `Send & Receive`).
    - `ControlPedalType` table at `0xC02C3034` (6 entries).
    - `SwellPedalType` table at `0xC02C3074` (5 entries, no SP-2).
@@ -69,6 +70,55 @@ EXPECTED_CONTROL_PEDALS = (
     "Nord SP-2",
 )
 EXPECTED_SWELL_PEDALS = EXPECTED_CONTROL_PEDALS[:5]
+
+
+# Rust variant name -> menu label in the firmware tables.
+RUST_LABELS = {
+    "Off": "Off",
+    "Send": "Send",
+    "Receive": "Receive",
+    "SendReceive": "Send & Receive",
+    "NordEp": "Nord EP",
+    "RolandEv7": "Roland EV7",
+    "YamahaFc7": "Yamaha FC7",
+    "Korg": "Korg",
+    "FatarSl": "Fatar SL",
+    "NordSp2": "Nord SP-2",
+}
+
+
+def parse_rust_menu_order(path: Path, enum: str) -> tuple[list[str], list[str]]:
+    """Return the labels of `enum` in declaration order and in `from_index` order."""
+    src = re.sub(r"//[^\n]*", "", path.read_text(encoding="utf-8"))
+    decl = re.search(rf"pub enum {enum}\s*\{{(.*?)\}}", src, re.S)
+    impl = re.search(rf"impl {enum}\s*\{{.*?fn from_index\(.*?\n    \}}", src, re.S)
+    if decl is None or impl is None:
+        raise ValueError(f"enum {enum} or its from_index not found in {path}")
+    declared = re.findall(r"^\s*(\w+)\s*,", decl.group(1), re.M)
+    indexed = re.findall(r"Self::(\w+)", impl.group(0))
+    return (
+        [RUST_LABELS.get(v, v) for v in declared],
+        [RUST_LABELS.get(v, v) for v in indexed],
+    )
+
+
+def verify_rust_menu_orders(
+    midi_menu: Path = MIDI_MENU_RS, pedal_jack: Path = PEDAL_JACK_RS
+) -> list[str]:
+    """Check the shipping enums list the entries in the firmware table order.
+
+    Swell types have no Rust enum, so only the image table is checked for them.
+    """
+    checks = (
+        (midi_menu, "MidiMode", EXPECTED_MIDI_MODES),
+        (pedal_jack, "ControlPedalType", EXPECTED_CONTROL_PEDALS),
+    )
+    errors: list[str] = []
+    for path, enum, expected in checks:
+        for how, got in zip(("declaration", "from_index"), parse_rust_menu_order(path, enum)):
+            if tuple(got) != expected:
+                errors.append(f"{enum} {how} order: expected {expected}, got {tuple(got)}")
+    return errors
 
 
 def load_edit_params(path: Path = PARAMS_CSV) -> dict[str, tuple[int, int, int]]:
@@ -206,6 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     errors: list[str] = []
     errors.extend(verify_edit_params(args.params))
     errors.extend(verify_midi_menu_defaults())
+    errors.extend(verify_rust_menu_orders())
     sp2_err, gain_err, law_errors = verify_pedal_jack_laws()
     errors.extend(law_errors)
 

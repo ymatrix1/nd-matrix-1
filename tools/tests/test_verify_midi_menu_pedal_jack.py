@@ -6,12 +6,11 @@ import struct
 import sys
 from pathlib import Path
 
-import pytest
-
 TOOLS = Path(__file__).resolve().parents[1]
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
+import testskip  # noqa: E402
 import verify_midi_menu_pedal_jack as v  # noqa: E402
 
 
@@ -49,6 +48,16 @@ def test_midi_menu_defaults_match_firmware_table() -> None:
     assert v.verify_midi_menu_defaults() == []
 
 
+def test_rust_menu_orders_match_the_firmware_tables(tmp_path: Path) -> None:
+    assert v.verify_rust_menu_orders() == []
+    swapped = v.PEDAL_JACK_RS.read_text(encoding="utf-8").replace(
+        "    RolandEv7,\n    YamahaFc7,\n", "    YamahaFc7,\n    RolandEv7,\n", 1
+    )
+    path = tmp_path / "pedal_jack.rs"
+    path.write_text(swapped, encoding="utf-8")
+    assert v.verify_rust_menu_orders(pedal_jack=path)
+
+
 def test_pedal_jack_laws_stay_within_documented_bounds() -> None:
     sp2_err, gain_err, errors = v.verify_pedal_jack_laws()
     assert errors == []
@@ -68,7 +77,7 @@ def test_code_tables_real_v166_if_present() -> None:
     ]
     code_path = next((p for p in candidates if p.is_file()), None)
     if code_path is None:
-        pytest.skip("local OS v1.66 bank0_CODE.bin absent")
+        testskip.skip("local OS v1.66 bank0_CODE.bin absent")
     code = code_path.read_bytes()
     assert len(code) == v.V166_IMAGE_LEN
     assert v.verify_code_tables(code) == []

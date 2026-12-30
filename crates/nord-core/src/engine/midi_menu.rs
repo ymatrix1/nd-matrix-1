@@ -7,7 +7,7 @@
 //!
 //! Provenance: `MidiMode` menu order (`Off`, `Send`, `Receive`, `Send & Receive`) and the OS
 //! v1.66 parameter ranges/defaults (`Edt_Sys_kMIDI*`, including `Edt_Sys_kMIDIFilterCtrl = 3`
-//! `Send & Receive` — only obsolete `Edt_Sys_kMIDIFilterCC_obsolete` defaulted to `0`) are
+//! `Send & Receive`; only the obsolete `Edt_Sys_kMIDIFilterCC_obsolete` defaulted to `0`) are
 //! `VERIFIED` against `bank0_CODE.bin` table `0xC02B65CC` and `docs/research/arm-edit-params.csv`
 //! by `tools/verify_midi_menu_pedal_jack.py`. The groups of controllers behind Ctrl and Dev (Dev =
 //! Pitch Bend, Mod Wheel, Aftertouch, Sustain, Control, Swell, Volume) remain `EMPIRICAL` (manual
