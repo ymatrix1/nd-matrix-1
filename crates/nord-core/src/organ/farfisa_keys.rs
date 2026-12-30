@@ -14,7 +14,7 @@
 //! Two output samples per call are resampled to the host rate (cubic Hermite, as the Bass stage).
 //!
 //! Tags: the routine VERIFIED (bit exact against `sharc-chain` with the oracle's own ring, both
-//! lattice tables), the key weights VERIFIED for 1 to 18 held keys and ASSUMED above
+//! lattice tables), the key weights VERIFIED up to 63 held keys and ASSUMED above
 //! ([`super::farfisa_key_law`]); the ring from `FarfisaWheels` is within its own golden bound
 //! (2e-4, `farfisa_wheels.rs`), not bit exact; the lattice flag 0 (default), the held count per
 //! layer, the hard key-up and the 0.46 s ring-down are ASSUMED. The vibrato is the generator's LFO
@@ -370,6 +370,18 @@ mod tests {
         s.note_off(64);
         s.note_off(67);
         assert_eq!(s.fw.key_and_bias_words(67), (0, 0));
+    }
+
+    #[test]
+    fn each_layer_counts_its_own_keys() {
+        let image = crate::organ::farfisa_fw::synthetic_image();
+        let (mut a, mut b) = (FarfisaKeys::new(&image), FarfisaKeys::new(&image));
+        for note in [60, 64, 67] {
+            a.note_on(note, note as i32, 1.0);
+        }
+        b.note_on(60, 60, 1.0);
+        assert_eq!(a.fw.key_and_bias_words(60).0, key_weight(3).to_bits());
+        assert_eq!(b.fw.key_and_bias_words(60).0, key_weight(1).to_bits());
     }
 
     #[test]
