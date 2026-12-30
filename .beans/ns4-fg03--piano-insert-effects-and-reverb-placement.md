@@ -26,6 +26,14 @@ Envelope wah closed ([wah-input-level](../docs/research/wah-input-level.md)): th
 
 `piano_fx1_front` stays off: the owner asked to investigate the wah first, and D2026 is not met (placement EMPIRICAL, no `render_hash`, sweep or clip guard run, `Stereo Wah Clav` colour and `Snappy D6` level worse on a source that differs by 10 dB, OQ95). `reverb_piano_routine` not looked at.
 
+Left (stopped on the owner's request to save credits, 2026-12-30):
+- Owner decision on `piano_fx1_front` (PR 2087 is a draft, so the main CI jobs have not run).
+- Before a flip: D2026 conditions ([wah-input-level](../docs/research/wah-input-level.md)), among them `render_hash`, the 384 program sweep and the 17 clip guard.
+- OQ95 Clavinet rocker row (the `Stereo Wah Clav` colour and `Snappy D6` level regressions).
+- Level gaps left on `LoFi Piano` and `Distorted Whl II`; `Wah EP Ondre J` colour with the rocker filter bypassed.
+- LLE numbers were measured on `b3fb51b0`, before the later piano changes on `main`.
+- `reverb_piano_routine`.
+
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: partial. D1621 envelope wah question still open.
