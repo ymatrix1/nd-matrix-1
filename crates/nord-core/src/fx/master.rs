@@ -5,9 +5,10 @@ use super::output_limiter::OutputLimiter;
 use super::{fw_stage, master_iir, FwCompressor};
 
 /// VERIFIED: the clip constant of the firmware DAC loop, 0.999 (`0x3F7FBE77`), in DAC fraction
-/// (`master-stage-clamp.md` s1). ASSUMED: the engine unit is the DAC fraction (D338).
+/// (`master-stage-clamp.md` s1; v1.66 `core1_sram.bin` `0x242644` 16-bit hi/lo immediate,
+/// `tools/verify_fx_delay_master.py`). ASSUMED: the engine unit is the DAC fraction (D338).
 ///
-/// Check: `the_clip_is_the_immediate_of_the_dac_loop`.
+/// Check: `the_clip_is_the_immediate_of_the_dac_loop`, `tools/verify_fx_delay_master.py`.
 pub const FIRMWARE_CLIP: f32 = f32::from_bits(0x3F7F_BE77);
 
 /// Global Master Compressor and Burr-Brown `PCM1791A` + JRC `NJM4580M` output reconstruction stage.
@@ -23,8 +24,10 @@ pub struct MasterBus {
     /// DAC (`docs/research/master-stage-clamp.md` s6).
     pub firmware_output: bool,
     /// `--firmware-master-compressor` (D1081): `compressor_amount` drives the firmware gain
-    /// computer with the row words, following later changes. Default `false`. The routine and its
-    /// words are EMPIRICAL (recorded); a compressor on the master bus is the engine's own control (ASSUMED).
+    /// computer with the row words, following later changes. Default `false`. The row words match
+    /// `docs/research/data/fx-compressor-row.csv` (VERIFIED at amounts 32/64/127: `level_delta_db`
+    /// 0.0 dB, null -101.9..-108.2 dB, `tools/verify_fx_delay_master.py`); a compressor on the
+    /// master bus is the engine's own control (ASSUMED).
     firmware_amount: Option<f32>,
     iir: master_iir::MasterIir,
     /// Opt-in firmware compressor gain computer (`fw_compressor`), 4-frame latency; replaces the
