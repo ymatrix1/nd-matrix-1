@@ -257,12 +257,13 @@ impl LayerFxChain {
             }
         }
 
-        // D1314a: the firmware ping-pong is the default on a digital delay. On an analog delay the
-        // drive placement below is ASSUMED, and the organ unit's capture stays straight (open,
-        // `fx-delay-feedback-words.md`), so those two cases need the explicit opt-in.
+        // D1314a: the firmware ping-pong is the default on a digital delay, and on an analog delay
+        // that runs the firmware model (`delay_analog_fw`, no drive in the loop). On the engine's
+        // analog model the drive placement below is ASSUMED, and the organ unit's capture stays
+        // straight (open, `fx-delay-feedback-words.md`): those need the explicit opt-in.
         let fw_ping_pong = self.firmware_fx.delay_ping_pong
             && (self.firmware_fx.delay_ping_pong_analog
-                || (!self.delay_analog && !self.organ_unit));
+                || ((!self.delay_analog || fw_analog) && !self.organ_unit));
 
         if self.delay_analog && !fw_analog {
             // ASSUMED: the firmware matrix crosses left to right at unity, so the drive is applied

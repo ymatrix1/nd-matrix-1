@@ -92,8 +92,7 @@ fn a_short_ping_pong_gives_different_reflections_left_and_right() {
     assert!(diff > 0.2 * level, "{diff} of {level}");
 }
 
-/// The firmware Analog chain (`delay_analog_fw`, opt-in) filters the repeats; the default engine
-/// model only adds drive.
+/// The firmware Analog chain (`delay_analog_fw`, the default) filters the repeats.
 #[test]
 fn the_firmware_analog_delay_filters_its_repeats_differently() {
     // energy of the second repeat of a quiet burst, so the analog saturation plays no part

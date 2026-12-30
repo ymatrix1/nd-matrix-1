@@ -640,12 +640,15 @@ fn delay_fb_rate_is_on_by_default_and_the_legacy_flag_reaches_every_fx_chain() {
 }
 
 #[test]
-fn delay_analog_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.delay_analog_fw);
-    let o = FirmwareOptions::from_args(&args(&["--fx-delay-analog"])).unwrap();
-    assert!(o.fx.delay_analog_fw && o.summary().contains("fx-delay-analog"));
+fn delay_analog_is_on_by_default_and_legacy_opts_out() {
+    let d = FirmwareOptions::default();
+    assert!(d.fx.delay_analog_fw && !d.summary().contains("delay-analog"));
+    let o = FirmwareOptions::from_args(&args(&["--legacy-delay-analog"])).unwrap();
+    assert!(!o.fx.delay_analog_fw && o.summary().contains("legacy-delay-analog"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.delay_analog_fw));
+    FirmwareOptions::default().apply_exact(&mut e);
     assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_analog_fw));
 }
 
