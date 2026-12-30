@@ -36,6 +36,11 @@ pub(super) fn decay(t60_s: f32, sample_rate: f32) -> f32 {
 /// would confirm it.
 const RISE_S: f32 = 0.003;
 
+/// Gain of the rise at `rise`, `0..=1`.
+fn rise_gain(rise: f32) -> f32 {
+    0.5 - 0.5 * (std::f32::consts::PI * rise).cos()
+}
+
 /// One decaying sinusoid as a two-pole resonator.
 #[derive(Debug, Clone, Copy, Default)]
 struct Partial {
@@ -240,7 +245,20 @@ impl Voice {
             return;
         }
         self.damping = 1.0;
+        // A strike during the rise of the last one: what that rise still holds back stays held.
         let mut jump = 0.0;
+        if self.awake && self.rise < 1.0 {
+            let left = 1.0 - rise_gain(self.rise);
+            jump = left
+                * if self.jump == 0.0 {
+                    self.partials[..self.partial_count]
+                        .iter()
+                        .map(|p| p.y1)
+                        .sum()
+                } else {
+                    self.jump
+                };
+        }
         for p in &mut self.partials[..self.partial_count] {
             p.set_radius(p.free);
             p.y1 += gain * p.now;
@@ -265,9 +283,10 @@ impl Voice {
         }
     }
 
-    /// One sample. `noise_scale` keeps the noise level the same at every sample rate.
+    /// One sample. The noise level is the same at every sample rate: `feed` was measured
+    /// through the filter at this rate.
     #[inline]
-    pub(super) fn next(&mut self, noise_scale: f32) -> f32 {
+    pub(super) fn next(&mut self) -> f32 {
         if !self.awake {
             return 0.0;
         }
@@ -284,7 +303,7 @@ impl Voice {
             ringing |= p.y1.abs() > 1e-6 || p.y2.abs() > 1e-6;
         }
         if self.rise < 1.0 {
-            let w = 0.5 - 0.5 * (std::f32::consts::PI * self.rise).cos();
+            let w = rise_gain(self.rise);
             y = if self.jump == 0.0 {
                 y * w
             } else {
@@ -300,10 +319,16 @@ impl Voice {
         let mut noise = 0.0f32;
         for b in &mut self.bands[..self.band_count] {
             if b.level > 0.0 {
-                let white = b.rng.bipolar() * noise_scale;
+                let white = b.rng.bipolar();
                 noise += b.pass.process(white * b.feed * b.level);
                 b.level *= b.step[self.segment] * self.damping;
-                if b.level < 1e-7 {
+                // Quiet now, but kept while a later stretch of its envelope brings it up.
+                let rises = || {
+                    b.step[self.segment..]
+                        .iter()
+                        .any(|&s| s * self.damping > 1.0)
+                };
+                if b.level < 1e-7 && !rises() {
                     b.level = 0.0;
                 } else {
                     ringing = true;
@@ -345,7 +370,7 @@ mod tests {
     }
 
     fn run(v: &mut Voice, n: usize) -> Vec<f32> {
-        (0..n).map(|_| v.next(1.0)).collect()
+        (0..n).map(|_| v.next()).collect()
     }
 
     #[test]
@@ -400,7 +425,7 @@ mod tests {
         assert!(!v.awake());
         v.strike(1.0);
         v.silence();
-        assert_eq!(v.next(1.0), 0.0);
+        assert_eq!(v.next(), 0.0);
     }
 
     #[test]
@@ -416,5 +441,33 @@ mod tests {
             used.reset(1);
             assert_eq!(format!("{used:?}"), format!("{fresh:?}"));
         }
+    }
+
+    #[test]
+    fn a_strike_during_the_rise_does_not_click() {
+        let mut v = voice(&TONE);
+        v.strike(1.0);
+        let first = run(&mut v, 48);
+        v.strike(0.5);
+        let again = run(&mut v, 480);
+        assert!(
+            (again[0] - first[47]).abs() < 0.02,
+            "{} {}",
+            again[0],
+            first[47]
+        );
+        assert!(again.windows(2).all(|w| (w[1] - w[0]).abs() < 0.02));
+    }
+
+    #[test]
+    fn a_band_that_starts_quiet_still_rises() {
+        const LATE: Sound = Sound {
+            partials: &[],
+            bands: &[(1000.0, [1e-7, 1e-7, 0.01, 0.01, 0.001, 0.000_1, 0.000_001])],
+        };
+        let mut v = voice(&LATE);
+        v.strike(0.5);
+        let out = run(&mut v, 7200);
+        assert!(out[4800..].iter().any(|y| y.abs() > 1e-3));
     }
 }

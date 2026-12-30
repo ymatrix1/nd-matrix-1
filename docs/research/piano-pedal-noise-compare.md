@@ -187,7 +187,7 @@ ns4 render-patch "Program/Bank A/White Grand.ns4p" --backup BANK.ns4b --note 0 -
 python tools/pedal_noise_fit.py compare demo.wav direct.wav render.wav hard
 ```
 
-`--note 0` keeps the render free of notes. The other renders: medium, an 11-step CC64 ramp 480 frames apart from frame 24000 (`--from 0.55`); soft, 16 steps 1600 frames apart (`--from 0.99`); release, CC64 127 at 24000 and 0 at 480000 (`--from 9.99`).
+`render-patch` needs a note: MIDI note 0 is held, below the piano's range, and silent, so only the pedal is heard. The other renders: medium, an 11-step CC64 ramp 480 frames apart from frame 24000 (`--from 0.55`); soft, 16 steps 1600 frames apart (`--from 0.99`); release, CC64 127 at 24000 and 0 at 480000 (`--from 9.99`).
 
 Fitted stretches the narrator talks over (123.69, 126.44 and 130.48 s) are not used. Partials come from the matrix pencil method in seven bands up to 2.1 kHz, three passes on what is left, a joint least-squares fit and stepwise pruning (`tools/pedal_noise_model.py`). No partial may decay slower than 1.5 times the whole sound, so none comes back after the stretch it was fitted on. The noise bands give what the partials leave. The distances are in `tools/pedal_noise_score.py`.
 

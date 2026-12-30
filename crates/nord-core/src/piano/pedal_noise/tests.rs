@@ -323,3 +323,17 @@ fn a_reseeded_model_keeps_its_voicing() {
         assert_eq!(format!("{used:?}"), format!("{fresh:?}"));
     }
 }
+
+/// The video sounds set their own noise level at the running rate: the model adds no scaling.
+#[test]
+fn the_video_sounds_are_not_rescaled_with_the_sample_rate() {
+    let mut model = PedalNoise::new(96_000.0, 11);
+    let mut alone = model.clone_video_for_test();
+    model.observe_damper(127);
+    model.damper(true);
+    alone.press(0.0);
+    for _ in 0..4800 {
+        let [l, r, _] = model.next_frame();
+        assert_eq!([l, r], alone.next_frame());
+    }
+}

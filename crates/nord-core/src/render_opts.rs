@@ -2016,6 +2016,10 @@ impl FirmwareOptions {
         o.piano_string_res |= has("--firmware-piano-string-res");
         o.salamander_pedal_noise |= has("--salamander-pedal-noise");
         o.classic_pedal_noise |= has("--classic-pedal-noise");
+        // An explicit voicing wins over the one a preset chose.
+        if has("--salamander-pedal-noise") && !has("--classic-pedal-noise") {
+            o.classic_pedal_noise = false;
+        }
         o.piano_fx1 |= has("--firmware-piano-fx1");
         o.appendix_cc |= has("--firmware-appendix-cc");
         o.piano_fx1_front |= has("--piano-fx1-front");
@@ -2514,10 +2518,10 @@ impl FirmwareOptions {
         engine.piano_b.firmware_string_res = self.piano_string_res;
         engine
             .piano_a
-            .set_salamander_pedal_noise(self.salamander_pedal_noise);
+            .set_salamander_pedal_noise(self.salamander_pedal_noise && !self.classic_pedal_noise);
         engine
             .piano_b
-            .set_salamander_pedal_noise(self.salamander_pedal_noise);
+            .set_salamander_pedal_noise(self.salamander_pedal_noise && !self.classic_pedal_noise);
         engine
             .piano_a
             .set_classic_pedal_noise(self.classic_pedal_noise);
@@ -2740,10 +2744,10 @@ impl FirmwareOptions {
         engine.piano_b.firmware_string_res = self.piano_string_res;
         engine
             .piano_a
-            .set_salamander_pedal_noise(self.salamander_pedal_noise);
+            .set_salamander_pedal_noise(self.salamander_pedal_noise && !self.classic_pedal_noise);
         engine
             .piano_b
-            .set_salamander_pedal_noise(self.salamander_pedal_noise);
+            .set_salamander_pedal_noise(self.salamander_pedal_noise && !self.classic_pedal_noise);
         engine
             .piano_a
             .set_classic_pedal_noise(self.classic_pedal_noise);
@@ -4360,6 +4364,30 @@ mod tests {
         assert!(e.pedals.legacy_gain);
         FirmwareOptions::default().apply_exact(&mut e);
         assert!(!e.pedals.legacy_gain);
+    }
+
+    #[test]
+    fn a_salamander_flag_overrides_the_legacy_preset() {
+        let args: Vec<String> = ["--legacy-all", "--salamander-pedal-noise"]
+            .map(String::from)
+            .to_vec();
+        let o = FirmwareOptions::from_args_with_env(&args, None).unwrap();
+        assert!(o.salamander_pedal_noise && !o.classic_pedal_noise);
+    }
+
+    #[test]
+    fn applying_the_same_options_again_keeps_the_classic_tail() {
+        let o = FirmwareOptions {
+            salamander_pedal_noise: true,
+            classic_pedal_noise: true,
+            ..FirmwareOptions::default()
+        };
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_exact(&mut e);
+        e.piano_a.set_damper_pedal(true, 127);
+        e.piano_a.render_frame();
+        o.apply_exact(&mut e);
+        assert!((0..480).any(|_| e.piano_a.render_frame() != [0.0, 0.0]));
     }
 
     #[test]

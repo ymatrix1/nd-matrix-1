@@ -139,6 +139,11 @@ impl PedalNoise {
         }
     }
 
+    #[cfg(test)]
+    fn clone_video_for_test(&self) -> Video {
+        self.video.clone()
+    }
+
     /// `true` while any part of the noise is still sounding.
     #[cfg(test)]
     pub(super) fn sounding(&self) -> bool {
@@ -260,7 +265,7 @@ impl PedalNoise {
         if !self.video.sounding() {
             return [l, r, send];
         }
-        let [video_l, video_r] = self.video.next_frame(self.noise_scale);
+        let [video_l, video_r] = self.video.next_frame();
         [l + video_l, r + video_r, send]
     }
 

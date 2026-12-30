@@ -91,3 +91,10 @@ def test_splice_keeps_the_head_and_carries_on_with_the_lined_up_tail():
     assert len(out) == RATE
     assert np.abs(out[: RATE // 4] - x[: RATE // 4]).max() < 1e-9
     assert np.corrcoef(out[RATE // 2 : -100], x[RATE // 2 : -100])[0, 1] > 0.99
+
+
+def test_a_single_decaying_take_is_not_moved():
+    t = np.arange(2000) / RATE
+    x = np.exp(-t * 60) * np.sin(2 * np.pi * 500 * t)
+    out = fit.average([{"mid": x}], RATE)["mid"]
+    assert np.abs(out - x).max() < 1e-12

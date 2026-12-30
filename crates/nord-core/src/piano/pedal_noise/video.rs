@@ -172,13 +172,13 @@ impl Video {
         }
     }
 
-    /// One stereo frame. `noise_scale` keeps the noise level the same at every sample rate.
+    /// One stereo frame.
     #[inline]
-    pub(super) fn next_frame(&mut self, noise_scale: f32) -> [f32; 2] {
+    pub(super) fn next_frame(&mut self) -> [f32; 2] {
         let (mut mid, mut side) = (0.0f32, 0.0f32);
         for [m, s] in &mut self.voices {
-            mid += m.next(noise_scale);
-            side += s.next(noise_scale);
+            mid += m.next();
+            side += s.next();
         }
         [(mid + side) * VIDEO_LEVEL, (mid - side) * VIDEO_LEVEL]
     }
@@ -191,7 +191,7 @@ mod tests {
     const FS: f32 = 48_000.0;
 
     fn render(v: &mut Video, frames: usize) -> Vec<[f32; 2]> {
-        (0..frames).map(|_| v.next_frame(1.0)).collect()
+        (0..frames).map(|_| v.next_frame()).collect()
     }
 
     fn peak(x: &[[f32; 2]]) -> f32 {

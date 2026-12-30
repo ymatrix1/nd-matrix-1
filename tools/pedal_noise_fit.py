@@ -144,7 +144,7 @@ def average(clips: list[dict[str, np.ndarray]], rate: int) -> dict[str, np.ndarr
     total = {k: np.zeros(n) for k in clips[0]}
     count = np.zeros(n)
     for clip, own in zip(clips, levels):
-        d = align(clips[0]["mid"], clip["mid"], reach)
+        d = 0 if clip is clips[0] else align(clips[0]["mid"], clip["mid"], reach)
         for k, v in clip.items():
             v = np.roll(v, -d)[: len(v) - max(d, 0)] * level / own
             total[k][: len(v)] += v
