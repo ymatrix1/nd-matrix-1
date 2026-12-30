@@ -1,6 +1,6 @@
 # Research: Nord Stage 4 Mainboard & Panel Photo Analysis
 
-- **Checked date:** 2026-11-10
+- **Checked date:** 2026-11-10; further readings 2026-12-30
 - **Sources (local, git-ignored):** `.reference/mainboard/*.webp` (5 repair-post photos, third-party images, not redistributed); `.reference/11870-Lg.jpg`, `.reference/12916-Lg.jpg` (Syntaur listing, Stage 3-family).
 - **Question:** What silicon and controls does a real Nord Stage 4 contain?
 
@@ -20,11 +20,21 @@
 |---|---|---|
 | TI `AM1705DPTP4` (ARM926EJ-S, 176-pin HLQFP, no DSP core) | Legible package marking | High |
 | ≥ 4 Analog Devices QFP DSPs | `ANALOG DEVICES` legible on Stage 4 photo (`657785317_*.webp`); on sibling `NP4 Main v 0.72` (`c0840e60-74b3-11eb-baf8-a528ac652aed.jpg`) paired with `AM1705DPTP4`, chips read `ADSP-21489 KSWZ-4B` (`#1823`, `4259498.1B-0.2`, 400 MHz SHARC®, 176-LQFP) | Medium on NS4 (High on NP4) |
-| 1 large central QFP | Logo illegible | Unknown |
+| 1 large central QFP | `SHARC` logo, part number illegible ([sharc-chip-identity](sharc-chip-identity.md) section 3) | High (logo only) |
 | 8 + 2 memory ICs | Visual only | Low (type unknown) |
-| Buck-converter + trimpot mods on 3 DSPs | Wired on, non-stock | High (repair mod) |
+| Buck-converter + trimpot mods on 3 DSPs (4 in the 2026-12-30 photos) | Wired on, non-stock | High (repair mod) |
 
-Open: four DSP chips vs three firmware images (`DSPO`, `DSPS`, `DSPF`). See [ns4-firmware-teardown.md](ns4-firmware-teardown.md). The architecture treats DSP partitioning as high-level emulation ([D2](../decisions/D002-high-level-dsp-emulation-over-low-level-sharc-instruction.md)) so this does not block any phase.
+### Further readings (2026-12-30)
+
+From photos of a `Moderkort NS4 0.95` board shared by the owner (third party, not committed). They add to [sharc-chip-identity](sharc-chip-identity.md) section 3, which already reads `ADSP-21571` (grade `-4`) on one package.
+
+| Item | Reading | Confidence |
+|---|---|---|
+| Small BGA next to the AM1705 | Micron logo, `D9NNB`; first line `4XG12` as read by the owner, `HXG12` in `sharc-chip-identity.md` (same photo set, not resolved) | `D9NNB`: high. Part: ASSUMED SDRAM (the AM1705 maps external SDRAM at `0xC0000000`, [feasibility](1to1-emulation-feasibility.md)). [Arrow's FBGA list](http://static6.arrow.com/aropdfconversion/3586d2f02ff8bdf3c705c1963408382dfa8a3528/fbga-microntechnologyinc..pdf) was reported by a web search as mapping `D9NNB` to `MT48LC16M16A2B4-6A:G`, and [Preduo's list](https://www.preduo.com/part-number-list/micron-part-number-list) to a NAND part; neither page was opened or checked with Micron. A Stage 3 board carries `48LC16M16A2 -6A` ([more-recordings](more-recordings.md)) |
+| Crystals | One next to the AM1705 (`Y1`), `Y2` in the audio section, a third can near it; no frequency legible | Positions: medium |
+| Converters | TSSOP parts below the output filters may be the DACs | ASSUMED (position only) |
+
+Chip count and the five images: see [sharc-chip-identity.md](sharc-chip-identity.md). DSP partitioning is treated as high-level emulation ([D2](../decisions/D002-high-level-dsp-emulation-over-low-level-sharc-instruction.md)), so this blocks no phase.
 
 ## 3. Panel inventory (feeds [visual-style-and-panel.md](../specs/visual-style-and-panel.md))
 
@@ -34,7 +44,7 @@ Open: four DSP chips vs three firmware images (`DSPO`, `DSPS`, `DSPF`). See [ns4
 ## 4. Next evidence to find
 
 - FCC filing for Clavia (internal photos).
-- Zoomed chip-top photos of the four DSPs and the central chip.
+- Zoomed photos of: the crystal tops, the two TSSOP near the output jacks, each DSP, one of the eight square memory chips.
 - AM1705 datasheet: TI SPRS657.
 
 ## 5. Service manual sources
