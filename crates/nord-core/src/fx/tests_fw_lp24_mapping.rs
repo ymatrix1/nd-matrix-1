@@ -39,6 +39,19 @@ fn every_mid_freq_index_reaches_the_stage_exactly() {
 }
 
 #[test]
+fn every_row_of_fx_lp24_recall_csv_matches_firmware() {
+    let csv = include_str!("../../../../docs/research/data/fx-lp24-recall.csv");
+    let mut rows = 0usize;
+    for line in csv.lines().skip(1) {
+        let cols: Vec<&str> = line.split(',').collect();
+        assert_eq!(cols[1], cols[2], "mismatch: {line}");
+        assert_eq!(cols[3], "1", "ok flag: {line}");
+        rows += 1;
+    }
+    assert_eq!(rows, 26);
+}
+
+#[test]
 fn a_stale_hint_is_ignored_when_the_hz_changed() {
     // GUI edit after a program load: Hz moved, the hint no longer names it.
     assert_eq!(

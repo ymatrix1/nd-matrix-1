@@ -19,12 +19,14 @@
 //!   (`tools/fx_model_lp24.py check --seeds 12`, 24 random cases, v1.66 FX core 2 image). The
 //!   delay's `K` `0x3F7DA3C2` is off by up to 616 ulp there; the golden test's `2e-5` tolerance
 //!   cannot tell the two apart.
-//! * EMPIRICAL (D234, recorded recall): the knob mapping. The file's signed Mid count equals the `kAmpMid` cell the
-//!   booted firmware holds after recalling the program, and the file's Mid Freq index equals the
-//!   `kAmpMidFreq` cell (`tools/arm_program_amp_mid.py`, `docs/research/data/fx-lp24-recall.csv`);
-//!   the engine fields round trip to those indices exactly (`mid_counts_of_res`, `freq_index`;
-//!   `tests_fw_lp24_mapping.rs`). VERIFIED: the response per Mid position equals the oracle's within
-//!   0.01 dB (`tests_fw_lp24_sweep.rs`, `docs/research/data/fx-lp24-mid-sweep.csv`).
+//! * VERIFIED (D234, ARM recall): the knob mapping. The file's signed Mid count equals the
+//!   `kAmpMid` cell the booted firmware holds after recalling the program, and the file's Mid Freq
+//!   index equals the `kAmpMidFreq` cell (`tools/arm_program_amp_mid.py`,
+//!   `docs/research/data/fx-lp24-recall.csv`, 26/26 programs `ok=1`, max err 0); the engine fields
+//!   round trip to those indices exactly (`mid_counts_of_res`, `freq_index`;
+//!   `tests_fw_lp24_mapping.rs::every_row_of_fx_lp24_recall_csv_matches_firmware`). VERIFIED: the
+//!   response per Mid position equals the oracle's within 0.01 dB (`tests_fw_lp24_sweep.rs`,
+//!   `docs/research/data/fx-lp24-mid-sweep.csv`).
 //! * VERIFIED (D314): the rate scale. The routine has no rate word: `x = 16 c[-31]` feeds a per-frame
 //!   recurrence and the ARM writes only the index, so corners are `F`-relative with
 //!   `F = 43,402.34 Hz` (`docs/research/audio-clock.md`). `LayerFxChain::process_fw_lp24` runs the
@@ -36,8 +38,9 @@ use super::fw_lp24_tables as tab;
 /// `kAmpMid` counts `-60..=60` of the engine's `0..=10` filter resonance (`FxDecoded::amp_filter_res`
 /// is the exact inverse of the file's signed count: `10 * (60 + count) / 120`).
 ///
-/// EMPIRICAL (D234, recorded recall): file count == recalled `kAmpMid` cell, round trip exact for all 121 counts
-/// (`tests_fw_lp24_mapping.rs`).
+/// VERIFIED (D234, ARM recall): file count == recalled `kAmpMid` cell (`fx-lp24-recall.csv`,
+/// 26/26 programs `ok=1`, max err 0), round trip exact for all 121 counts
+/// (`tests_fw_lp24_mapping.rs::every_mid_count_round_trips_through_the_resonance_knob`).
 pub(super) fn mid_counts_of_res(res: f32) -> f32 {
     (res / 10.0).clamp(0.0, 1.0) * 120.0 - 60.0
 }
