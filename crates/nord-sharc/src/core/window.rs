@@ -65,6 +65,14 @@ impl Core {
     pub fn take_window_writes(&mut self) -> Vec<(u32, u32)> {
         std::mem::take(&mut self.window_log)
     }
+
+    /// [`Core::take_window_writes`] into a kept buffer: the old content of `into` is dropped and
+    /// its memory becomes the next log, so moving writes takes no heap memory once both have
+    /// grown.
+    pub fn swap_window_writes(&mut self, into: &mut Vec<(u32, u32)>) {
+        into.clear();
+        std::mem::swap(&mut self.window_log, into);
+    }
 }
 
 #[cfg(test)]
@@ -100,5 +108,17 @@ mod tests {
             vec![(0x0A2C_00C8, 7), (0x0A2C_00C8, 9)]
         );
         assert!(c.take_window_writes().is_empty());
+    }
+
+    #[test]
+    fn a_swap_drops_the_old_content_and_hands_the_memory_back_to_the_log() {
+        let mut c = Core::new(&[]);
+        c.set_window_log(Some(0x0A20_0000..0x0A30_0000));
+        let _ = c.dm_write(0x0A20_0001, 5);
+        let mut buf = Vec::with_capacity(64);
+        buf.push((9, 9));
+        c.swap_window_writes(&mut buf);
+        assert_eq!(buf, [(0x0A20_0001, 5)]);
+        assert!(c.window_log.is_empty() && c.window_log.capacity() >= 64);
     }
 }

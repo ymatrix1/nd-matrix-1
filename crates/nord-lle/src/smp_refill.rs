@@ -9,7 +9,7 @@
 
 use nord_sharc::core::periph::smpflash::SmpFlash;
 use nord_sharc::core::Core;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, HashMap};
 
 /// VERIFIED (`nsmp4-and-npno-cnsp-codec.md` s3.2): file byte = `0x2C` + u32 at stroke `+8`.
 /// Checked by
@@ -35,6 +35,11 @@ pub const PAGE_BYTES: u32 = 1022;
 /// Checked by
 /// `parse_strokes_reads_every_local_npno`.
 pub const GRID_ORIGIN: i64 = -148;
+
+/// Distinct SMP message words [`SmpRefill`] holds before its map grows (a heap allocation).
+///
+/// ASSUMED: far above what a run sends; `tests/fw_route_no_alloc.rs` covers a warmed-up map.
+const WORD_ROOM: usize = 1 << 14;
 
 /// One stroke record of a `.npno`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -88,8 +93,10 @@ pub fn stroke_page(s: &Stroke) -> Option<u32> {
 pub struct SmpRefill {
     strokes: Vec<Stroke>,
     by_frames: BTreeMap<u32, Vec<usize>>,
-    last: BTreeMap<u32, u32>,
-    announced: BTreeSet<usize>,
+    /// The last value of each SMP word, with room taken up front ([`WORD_ROOM`]).
+    last: HashMap<u32, u32>,
+    /// Ascending, with room for every stroke.
+    announced: Vec<usize>,
     /// Directory index of the file placed last; set by [`SmpRefill::confirm_placed`] only.
     pub rec11: Option<u32>,
     /// Descriptors seen, of which obeying the page law, of which placed (confirmed).
@@ -106,10 +113,10 @@ impl SmpRefill {
             by_frames.entry(s.frames).or_default().push(s.index);
         }
         Ok(Self {
+            announced: Vec::with_capacity(strokes.len()),
             strokes,
             by_frames,
-            last: BTreeMap::new(),
-            announced: BTreeSet::new(),
+            last: HashMap::with_capacity(WORD_ROOM),
             rec11: None,
             descriptors: 0,
             law_ok: 0,
@@ -123,7 +130,7 @@ impl SmpRefill {
     }
 
     /// Indices of the strokes a descriptor that obeys the page law has named so far.
-    pub fn announced(&self) -> &BTreeSet<usize> {
+    pub fn announced(&self) -> &[usize] {
         &self.announced
     }
 
@@ -141,7 +148,9 @@ impl SmpRefill {
         for &i in cands {
             if stroke_page(&self.strokes[i]) == Some(rec10) {
                 ok = true;
-                self.announced.insert(i);
+                if let Err(at) = self.announced.binary_search(&i) {
+                    self.announced.insert(at, i);
+                }
             }
         }
         if !ok {

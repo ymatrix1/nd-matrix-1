@@ -5,6 +5,9 @@ piano sound bound, through the SMP post stage (D1768; the runs recorded before i
 a unity stand-in). Release and onset are levels relative to each side's own held level; the held
 level itself is compared after removing the median gap of the run (the LLE host scale is unknown).
 
+`--mixed` keeps every entry with a piano, also those with organ, synth or sample layers or a
+second piano (the LLE binds one piano sound, so a second one is missing on that side).
+
 Variants are the native release switches (`SETS`); `summary.compare` counts the programs each moves
 closer to or further from the LLE than the default, by more than `MOVED_DB`. The shaped release
 reads its tables from the user's OS update file: name it in `NS4_WAVE_TABLES`.
@@ -148,6 +151,16 @@ def summarize(rows: list[dict], sides: list[str]) -> dict:
     return out
 
 
+def selected(row: dict, mixed: bool) -> bool:
+    """Whether an entry of the census index is measured: piano only on layer A, or with `mixed`
+    every entry with a piano."""
+    if "error" in row or "piano" not in row["engines"]:
+        return False
+    if mixed:
+        return True
+    return census.piano_only(row) and row["piano_layer"] == "A" and not row["piano_one_of_two"]
+
+
 def measure_file(path: Path) -> tuple[dict | None, list[float] | None, dict | None]:
     """Release shape, release curve and onset of one render."""
     x = audio.read_wav(path)
@@ -160,6 +173,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firm
     for name in ("bin", "lle-dir", "backup", "entries", "work", "json"):
         ap.add_argument(f"--{name}", type=Path, required=True)
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--mixed", action="store_true")
     a = ap.parse_args(argv)
     census.TICKS = TICKS
     for name, flags in SETS.items():
@@ -168,14 +182,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firm
         )
         subprocess.run([*cmd, *flags], check=True, capture_output=True)
     base = a.work / "default"
-    index = [
-        r
-        for r in census.load_index(base)
-        if "error" not in r
-        and census.piano_only(r)
-        and r["piano_layer"] == "A"
-        and not r["piano_one_of_two"]
-    ]
+    index = [r for r in census.load_index(base) if selected(r, a.mixed)]
     exe = (a.bin / "lle_engine_run").resolve()
     census.claim_work(base, census.oracle_stamp(a.lle_dir, exe))
 

@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-27T03:30:00Z
-updated_at: 2026-12-29T01:00:00Z
+updated_at: 2026-12-30T15:30:00Z
 ---
 
 ## Context
@@ -25,6 +25,14 @@ No decision is lost between sessions.
 - [ ] Keyboard-only recordings (rows marked K in [audio-remaining](../docs/research/audio-remaining.md))
 - [ ] Legal and naming questions (`ns4-0s8y`, [LEGAL](../docs/LEGAL.md))
 - [ ] CrossCore simulator runs that need the owner's PC
+- [ ] PR 1979: the B3 key click step changes the default sound (organ_b3 clip 6.13 to 6.99 dB); approve or keep opt-in
+- [ ] PR 1763: are numbers derived from third-party video audio acceptable ([LEGAL](../docs/LEGAL.md) section 6), and refit the treble filter or not
+- [ ] PR 1984 (synth pan): approve the sound change and decide the pan default
+- [ ] PR 2036: should the CI job be green when only the 10 known factory-bank tests fail
+- [ ] A/B item 08, piano FX1: distance to hardware 14.0 (A) against 2.7 (B), recommendation on (ns4-fg03)
+- [x] A/B item 16, settled rates (PR 1949): do not merge, the firmware envelope tables stay the default (relayed, recorded on PR 1949, 2026-12-29)
+- [ ] Controller profiles: start them under this rule or not: reuse only MIT, Apache, BSD or public-domain code with notices kept, never GPL or unlicensed
+- [ ] Owner decisions still listed only in `ns4-sfup` (f32 reverb, harpsichord shift, Master Level and others): move them here
 
 ## Out of Scope
 Anything a session can settle from firmware, LLE or recordings at hand.

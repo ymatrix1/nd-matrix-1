@@ -57,6 +57,6 @@ All three are at the highest corners. The cause is not traced. ASSUMED candidate
 | Score 1 or under | 42 | 51 |
 | Score 3 or over | 11 | 10 |
 
-26 closer and 19 further by over 0.1 score excess. The worst, `ScissorSplit Whl` (colour 11.6 to 15.6 dB), is closer with `--synth-fw-cutoff` ([synth-fw-cutoff](synth-fw-cutoff.md) s5): the fitted cutoff factors stay on top of the longer sweep ([synth-env-law-census](synth-env-law-census.md) s4).
+25 closer and 17 further by the rule of [synth-fw-cutoff](synth-fw-cutoff.md) s6 (effects-on columns of the CSV, summed excess over the census limits in limit units, a change of more than 0.1). The worst, `ScissorSplit Whl` (colour 11.6 to 15.6 dB), is closer with `--synth-fw-cutoff` ([synth-fw-cutoff](synth-fw-cutoff.md) s5): the fitted cutoff factors stay on top of the longer sweep ([synth-env-law-census](synth-env-law-census.md) s4).
 
 So the law is ported, and it does not become the default alone: [D2026](../decisions/D2026-standing-approval-for-firmware-proven-sound-changes.md) keeps a change that makes programs worse opt-in, and it fails the clip guard (D223). Its way in is `--synth-fw-cutoff`.

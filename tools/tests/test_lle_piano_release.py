@@ -64,3 +64,11 @@ def test_variants_are_counted_against_the_default_and_the_level_median_is_remove
         for p, d in held
     ]
     assert rel.level_gaps(rows) == {"a": -2.0, "b": 0.0, "c": 8.0}
+
+
+def test_mixed_entries_are_measured_only_when_asked() -> None:
+    solo = {"engines": ["piano"], "piano_layer": "A", "piano_one_of_two": False}
+    mixed = solo | {"engines": ["piano", "synth"]}
+    assert rel.selected(solo, False) and not rel.selected(mixed, False)
+    assert rel.selected(mixed, True) and not rel.selected(solo | {"engines": ["synth"]}, True)
+    assert not rel.selected(solo | {"error": "x"}, True)

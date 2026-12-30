@@ -30,9 +30,10 @@ pub fn changed(was: &[u32], now: &[u32]) -> bool {
 
 /// The words FX receives: those of `newest` (a transmit half in wire order, memory words
 /// `0, 40, 1, 41, ...`), with samples 0 and 2 of each of the two `passes` `[older, newer]` on the
-/// voice buses.
-pub fn halve_rate(newest: &[u32], passes: &[Vec<u32>; 2]) -> Vec<u32> {
-    let mut out = newest.to_vec();
+/// voice buses. Replaces the content of `out`.
+pub fn halve_rate(newest: &[u32], passes: &[Vec<u32>; 2], out: &mut Vec<u32>) {
+    out.clear();
+    out.extend_from_slice(newest);
     for (k, word) in out.iter_mut().enumerate() {
         let (core, mem) = (k % 2, k / 2);
         if mem >= VOICE_WORDS {
@@ -45,7 +46,6 @@ pub fn halve_rate(newest: &[u32], passes: &[Vec<u32>; 2]) -> Vec<u32> {
             *word = v;
         }
     }
-    out
 }
 
 #[cfg(test)]
@@ -66,7 +66,8 @@ mod tests {
 
     #[test]
     fn a_voice_bus_takes_every_second_sample_of_both_passes() {
-        let out = halve_rate(&pass(2), &[pass(1), pass(2)]);
+        let mut out = Vec::new();
+        halve_rate(&pass(2), &[pass(1), pass(2)], &mut out);
         // core 0, bus 0: samples 0 and 2 of pass 1, then of pass 2, both sides
         let bus: Vec<u32> = (0..8).map(|m| out[2 * m]).collect();
         assert_eq!(bus, [1000, 1001, 1004, 1005, 2000, 2001, 2004, 2005]);
@@ -77,7 +78,8 @@ mod tests {
 
     #[test]
     fn the_other_words_stay_those_of_the_newest_half() {
-        let out = halve_rate(&pass(3), &[pass(1), pass(2)]);
+        let mut out = vec![7; 200];
+        halve_rate(&pass(3), &[pass(1), pass(2)], &mut out);
         assert_eq!(out[2 * VOICE_WORDS..], pass(3)[2 * VOICE_WORDS..]);
         assert_eq!(out.len(), 80);
     }

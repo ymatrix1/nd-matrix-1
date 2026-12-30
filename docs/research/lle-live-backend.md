@@ -42,11 +42,24 @@ Method: a temporary counting-allocator test (not committed) on the v1.66 images,
 * ARM alone, a loop that stores into its own page every 24 instructions, 100,000 re-decodes, best of 7: 8.1 us per loop pass before, 6.7 us after.
 * `Arm0` holds 64 spare page buffers (`SPARE_CODE_PAGES`), so up to 64 new code pages after the boot do not allocate.
 
+### The routes `lle_engine_run` uses by default (checked 2026-12-30)
+
+Method: a temporary counting-allocator test (not committed) grouping calls by stack, v1.66 images, an `Astoria Grand` store, `process_block` at 48 kHz in blocks of 256, 5,120 frames per phase after a warm-up.
+
+| Configuration | Allocator calls per 5,120 frames, before | after |
+|---|---|---|
+| `Baseline` ARM, interpreter, IIR accelerator on | about 9,250 (`iir_accel.rs`) | 0 |
+| the same without the accelerator, firmware routing, FX FIR, PRU0 delay, SMP refill, live return | about 67,000: `fw_route` hooks, PRU0 frames, window write log; 6 at a note off (refill watcher map, ARM warning text) | 0 |
+| uop DSP tier (never measured before) | 0 | 0 |
+| superblock ARM tier | 8,000 to 11,400, trace building | unchanged |
+
+The first two rows are held by `crates/nord-lle/tests/process_block_fw_no_alloc.rs` (both together). Digests of ten `lle_engine_run` runs (piano, organ, synth, organ with reverb, half FX rate) are equal before and after the routing change (VERIFIED, run, not committed).
+
 ## Implications
 
 - The LLE cannot run in an audio callback. It needs a worker thread, a ring to the callback and silence on underrun.
 - Even on a worker thread it produces a small fraction of the frames a host consumes, so live play is not usable on this class of machine.
-- `process_block` is allocation free over the tested doubles and, on the default ARM tier, with `Arm0`. The superblock ARM tier, which the plugin's live engine uses, still allocates.
+- `process_block` is allocation free over the tested doubles and, on the default ARM tier, with `Arm0` and the routes of the table above. The superblock ARM tier, which the plugin's live engine uses, still allocates.
 
 ## Follow-ups
 

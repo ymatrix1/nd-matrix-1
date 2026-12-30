@@ -38,17 +38,17 @@ pub fn requested(value: Option<&str>) -> bool {
 
 /// The words FX receives at the firmware rate: the `newest` transmit half, with the voice buses of
 /// the half that last moved them and, for the organ strip, the organ words of the half that last
-/// moved those (the two ping-pong on their own).
-pub fn one_pass(newest: &[u32], voice: &[u32], organ: Option<&[u32]>) -> Vec<u32> {
-    let mut out = newest.to_vec();
+/// moved those (the two ping-pong on their own). Replaces the content of `out`.
+pub fn one_pass(newest: &[u32], voice: &[u32], organ: Option<&[u32]>, out: &mut Vec<u32>) {
+    out.clear();
+    out.extend_from_slice(newest);
     let voice_words = super::voice::words();
     for (word, &v) in out.iter_mut().zip(voice).take(voice_words) {
         *word = v;
     }
     if let Some(half) = organ {
-        organ::one_pass(&mut out, half);
+        organ::one_pass(out, half);
     }
-    out
 }
 
 #[cfg(test)]
@@ -72,10 +72,12 @@ mod tests {
     #[test]
     fn one_pass_takes_the_whole_voice_bus_and_both_organ_frames_without_reducing_them() {
         let half = |n: u32| (0..80).map(|k| 100 * n + k).collect::<Vec<u32>>();
-        let out = one_pass(&half(1), &half(2), Some(&half(3)));
+        let mut out = vec![7; 200];
+        one_pass(&half(1), &half(2), Some(&half(3)), &mut out);
         assert_eq!(out[..48], half(2)[..48], "voice words, all samples");
         assert_eq!(out[48..56], half(3)[48..56], "organ words of one pass");
         assert_eq!(out[56..], half(1)[56..], "the rest of the newest half");
-        assert_eq!(one_pass(&half(1), &half(2), None)[48..], half(1)[48..]);
+        one_pass(&half(1), &half(2), None, &mut out);
+        assert_eq!(out[48..], half(1)[48..]);
     }
 }

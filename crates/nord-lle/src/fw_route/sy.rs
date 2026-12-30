@@ -137,12 +137,12 @@ pub fn frame(sy: &mut Core) -> Option<u32> {
 }
 
 /// The words of `ring`'s unit: the two slices of its pair, one word of each in turn.
-pub fn unit(sy: &mut Core, frame: u32, ring: &Ring) -> Vec<u32> {
+pub fn unit(sy: &mut Core, frame: u32, ring: &Ring) -> [u32; RING_WORDS as usize] {
     let base = frame + ring.pair * RING_WORDS;
-    (0..SLICE)
-        .flat_map(|i| [base + i, base + SLICE + i])
-        .map(|a| sy.dm_read(a).unwrap_or(0))
-        .collect()
+    std::array::from_fn(|k| {
+        let (i, slice) = (k as u32 / 2, k as u32 % 2);
+        sy.dm_read(base + slice * SLICE + i).unwrap_or(0)
+    })
 }
 
 pub(super) struct SyFeed {
