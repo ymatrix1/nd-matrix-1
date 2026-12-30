@@ -7,7 +7,7 @@ disassembly (D20/D128).
 
     uv run python tools/verify_synth_perf_tables.py
     uv run python tools/verify_synth_perf_tables.py \\
-        --code C:\\dev\\nord-stage-4-emulator\\target\\fw_unpacked\\bank0_CODE.bin
+        --code target/fw_unpacked/bank0_CODE.bin
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "docs" / "research" / "data"
 SYNTH_TABLES_RS = ROOT / "crates" / "nord-core" / "src" / "synth_tables.rs"
+ARP_GATE_RS = ROOT / "crates" / "nord-core" / "src" / "synth" / "arp_gate.rs"
 
 # OS v1.66 bank0_CODE.bin offsets (no firmware bytes committed).
 UNISON_TABLE_OFFSET = 0x2F9EE8
@@ -59,6 +60,44 @@ class CheckResult:
     passed: bool
     max_error: float
     detail: str
+
+
+def _rust(pattern: str, path: Path) -> re.Match[str]:
+    """First match of `pattern` in the Rust source `path`; raise when it is gone."""
+    m = re.search(pattern, path.read_text(encoding="utf-8"), re.S)
+    if not m:
+        raise ValueError(f"{pattern!r} not found in {path}")
+    return m
+
+
+def parse_unison_voice_count(rs_path: Path = SYNTH_TABLES_RS) -> list[int]:
+    m = _rust(r"const UNISON_VOICE_COUNT: \[usize; 4\] = \[([^\]]+)\];", rs_path)
+    return [int(v) for v in m.group(1).split(",")]
+
+
+def parse_setting1_strong_left(rs_path: Path = SYNTH_TABLES_RS) -> list[bool]:
+    """`strong_left` of the two partner voices (below, above) of Unison 1."""
+    body = _rust(r"const UNISON_VOICES: .*?\[unity; 4\],\s*\[(.*?)\],", rs_path).group(1)
+    return [v == "true" for v in re.findall(r"v\(0x[0-9a-f_]+, (true|false)\)", body)]
+
+
+def check_rust_unison_and_gate(
+    tables_rs: Path = SYNTH_TABLES_RS, gate_rs: Path = ARP_GATE_RS
+) -> CheckResult:
+    """The shipped constants the other checks compare the evidence with."""
+    wrong: list[str] = []
+    if parse_unison_voice_count(tables_rs) != EXPECTED_UNISON_COUNTS:
+        wrong.append("UNISON_VOICE_COUNT")
+    law = r"if firmware \{\s*\(2\.0 / count as f32\)\.sqrt\(\)\s*\}"
+    if not re.search(law, tables_rs.read_text(encoding="utf-8")):
+        wrong.append("unison_voice_gain firmware branch is not sqrt(2 / count)")
+    if parse_setting1_strong_left(tables_rs) != [False, True]:
+        wrong.append("UNISON_VOICES setting 1 polarity")
+    num, den = _rust(r"const FIRMWARE_E_FRACTION: f32 = ([0-9.]+) / ([0-9.]+);", gate_rs).groups()
+    if abs(float(num) / float(den) - 2.0 / 3.0) > 1e-9:
+        wrong.append("FIRMWARE_E_FRACTION")
+    detail = f"mismatches: {wrong}" if wrong else "Rust constants match the checked values"
+    return CheckResult("rust_unison_and_gate", not wrong, float(len(wrong)), detail)
 
 
 def check_unison_gain_from_p_words(csv_path: Path = DATA_DIR / "synth-p-words.csv") -> CheckResult:
@@ -257,6 +296,7 @@ def check_arp_grid_fw(code: bytes, csv_path: Path = DATA_DIR / "arp-grid-steps.c
 
 def run_all(code_path: Path | None = None) -> list[CheckResult]:
     results = [
+        check_rust_unison_and_gate(),
         check_unison_gain_from_p_words(),
         check_unison_pan_setting1(),
         check_dual_gates_arm(),
@@ -278,6 +318,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--code", type=Path, default=None, help="Path to local OS v1.66 bank0_CODE.bin")
     ns = ap.parse_args(argv)
+    if ns.code is not None and not ns.code.is_file():
+        print(f"error: --code {ns.code} is not a file")
+        return 1
     results = run_all(ns.code)
     for r in results:
         status = "PASS" if r.passed else "FAIL"

@@ -7,13 +7,15 @@ import struct
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import verify_synth_perf_tables as vst
 
 
 def test_committed_data_checks_all_pass() -> None:
     results = vst.run_all(code_path=None)
-    assert len(results) == 4
+    assert len(results) == 5
     for r in results:
         assert r.passed, f"{r.name} failed: {r.detail}"
 
@@ -73,3 +75,22 @@ def test_parse_lfo_pitch_monotonic_endpoints() -> None:
     assert vals[127] == 48.0
     assert all(a <= b for a, b in zip(vals, vals[1:]))
     assert math.isclose(vals[27], 1.0, abs_tol=1e-3)
+
+
+@pytest.mark.parametrize(
+    ("source", "old", "new"),
+    [
+        (vst.SYNTH_TABLES_RS, "[usize; 4] = [0, 2, 4, 4]", "[usize; 4] = [0, 2, 2, 4]"),
+        (vst.SYNTH_TABLES_RS, "(2.0 / count as f32)", "(1.0 / count as f32)"),
+        (vst.SYNTH_TABLES_RS, "v(0x3f7f_b44e, false), // -2.00", "v(0x3f7f_b44e, true), // -2.00"),
+        (vst.ARP_GATE_RS, "E_FRACTION: f32 = 2.0 / 3.0", "E_FRACTION: f32 = 1.0 / 2.0"),
+    ],
+)
+def test_a_changed_rust_constant_fails(tmp_path: Path, source: Path, old: str, new: str) -> None:
+    text = source.read_text(encoding="utf-8")
+    assert old in text
+    mutated = tmp_path / source.name
+    mutated.write_text(text.replace(old, new, 1), encoding="utf-8")
+    paths = {"tables_rs": vst.SYNTH_TABLES_RS, "gate_rs": vst.ARP_GATE_RS}
+    paths["tables_rs" if source == vst.SYNTH_TABLES_RS else "gate_rs"] = mutated
+    assert not vst.check_rust_unison_and_gate(**paths).passed
