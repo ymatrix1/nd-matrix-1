@@ -147,6 +147,11 @@ jobs:
             exe: ''
             about_triple: aarch64-apple-darwin
             about_sha256: d5255ead3ac861a11c785bf19d4f70f16e59ac8b9519c312da61213d3d57351d
+          - os: macos-15-intel # Intel (x86_64)
+            target: x86_64-apple-darwin
+            exe: ''
+            about_triple: x86_64-apple-darwin
+            about_sha256: e918d49c481f43eb17da92c406839d5c01d480261d8026a017f3d23706009d0d
 
     steps:
       - name: Checkout repository (at the tag when there is one)
@@ -402,7 +407,7 @@ jobs:
 
             **Distribution formats included:**
             - **Windows (x86_64):** `-setup.exe` installer (GUI, CLI, selectable VST3 & CLAP) and portable `.zip`
-            - **macOS (arm64):** `.pkg` installer (selectable app, VST3 & CLAP), `.dmg` disk image, and portable `.tar.gz`
+            - **macOS (arm64 / x86_64):** `.pkg` installer (selectable app, VST3 & CLAP), `.dmg` disk image, and portable `.tar.gz`
             - **Linux (x86_64):** `.deb` package, portable `.AppImage`, and `.tar.gz`
           files: |
             artifacts/*.tar.gz
@@ -435,8 +440,9 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           missing=0
           for pat in "*-$TAG-linux-x86_64.tar.gz" "*-$TAG-windows-x86_64.zip" \
-            "*-$TAG-macos-arm64.tar.gz" "*.deb" "*.AppImage" "*-setup.exe" "*.dmg" "*.pkg" \
-            "*-appimage-runtime-sources.tar.gz"; do
+            "*-$TAG-macos-arm64.tar.gz" "*-$TAG-macos-x86_64.tar.gz" \
+            "*-macos-arm64.dmg" "*-macos-x86_64.dmg" "*-macos-arm64.pkg" "*-macos-x86_64.pkg" \
+            "*.deb" "*.AppImage" "*-setup.exe" "*-appimage-runtime-sources.tar.gz"; do
             ls $pat > /dev/null 2>&1 || { echo "::error::no asset matching $pat"; missing=1; }
           done
           exit $missing
