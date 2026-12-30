@@ -19,7 +19,7 @@ impl OrganLayer {
         swap(&mut self.tonewheel_source, &mut other.tonewheel_source);
         swap(&mut self.output_level, &mut other.output_level);
         swap(&mut self.key_click_enabled, &mut other.key_click_enabled);
-        swap(&mut self.b3_synthetic_click, &mut other.b3_synthetic_click);
+        swap(&mut self.b3_weight_step, &mut other.b3_weight_step);
         // the Classic opt-outs of the D292 and D225 firmware defaults
         swap(&mut self.legacy_vox, &mut other.legacy_vox);
         swap(&mut self.legacy_b3, &mut other.legacy_b3);
@@ -139,7 +139,7 @@ mod tests {
         [
             ("tonewheel_source", s(&o.tonewheel_source)),
             ("key_click", s(&o.key_click_enabled)),
-            ("b3_synthetic_click", s(&o.b3_synthetic_click)),
+            ("b3_weight_step", s(&o.b3_weight_step)),
             ("b3_tail", s(&o.b3_tail)),
             ("farfisa_processor", s(&o.farfisa_processor)),
             ("farfisa_vibrato", s(&o.farfisa_vibrato_on())),

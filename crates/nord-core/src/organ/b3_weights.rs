@@ -161,7 +161,9 @@ impl B3Weights {
         self.key_event = true;
     }
 
-    /// Whether a key event writes all weights in one sample instead of ramping (D1979).
+    /// Whether a key event writes all weights in one sample instead of ramping (opt-in, D1979).
+    /// ASSUMED: one sample for all partials; the ARM staggers them with contact delays
+    /// (`docs/research/organ-b3-voice-alloc.md`), which this path does not have.
     pub(super) fn set_key_step(&mut self, on: bool) {
         self.key_step = on;
     }
@@ -314,7 +316,7 @@ impl OrganLayer {
         let shift = i32::from(self.octave_steps()) * 12;
         self.b3_weights.set_rate(self.sample_rate);
         self.b3_weights
-            .set_key_step(self.key_click_enabled && !self.b3_synthetic_click);
+            .set_key_step(self.key_click_enabled && self.b3_weight_step);
         self.b3_weights
             .set_law_options(self.globals.tonewheel_mode, self.globals.click_high);
         let drawbars = *self.active_drawbars();

@@ -229,10 +229,8 @@ fn render_hash(
 /// D1925: the plugin engine takes `FirmwareOptions::from_args(&[])` like the standalone (ladder
 /// envelope, ladder rate, oscillator before the filter, firmware routing), recorded without
 /// `NS4_WAVE_TABLES` on Linux x86_64; on top of D1775 from `0x1c42_4e40_11ec_da13`.
-/// D1979: the B3 key transient of the default scene is the weight step, from `0x7976_ffaf_745f_ff45`
-/// (Linux x86_64, without `NS4_WAVE_TABLES`; `main` still gives the old value).
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const GOLDEN_HASH: u64 = 0x2f51_bcb3_637c_8f3f;
+const GOLDEN_HASH: u64 = 0x7976_ffaf_745f_ff45;
 
 /// Hash of the script with the bridge off, rendered here (the path without the bridge).
 fn baseline_hash() -> u64 {

@@ -447,9 +447,10 @@ pub struct FirmwareOptions {
     /// `--organ-key-click on|off` (`None` = the engine default, click on): the ASSUMED contact
     /// bounce burst of `organ/keyclick.rs`, see `render_opts_organ_click`.
     pub organ_key_click: Option<bool>,
-    /// The former noise burst as the B3 key click instead of the firmware's weight step
-    /// (D1979); `--legacy-b3-key-click` and `--legacy-all` turn it on.
-    pub legacy_b3_key_click: bool,
+    /// `--b3-weight-step on|off` (default off): a B3 weight path key event writes its wheel
+    /// weights in one sample and plays no noise burst (opt-in, D1979; not part of
+    /// `--firmware-all`).
+    pub b3_weight_step: bool,
     /// `--b3-wheel-law on|off` (`None` = off): the firmware tonewheel leakage and Click Level curve
     /// on the `B3Wheels` drawbar weights (`organ/b3_wheel_law.rs`, D500; needs `NS4_WAVE_TABLES`).
     /// [`Self::from_args`] turns it on when that variable names a readable file (D1152).
@@ -1104,7 +1105,7 @@ impl Default for FirmwareOptions {
             synth_chain: Some(SynthChain::FirmwareStrip),
             b3_tail: None,
             organ_key_click: None,
-            legacy_b3_key_click: false,
+            b3_weight_step: false,
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
@@ -1335,7 +1336,6 @@ impl FirmwareOptions {
             b3_percussion_soft_dry: false,
             b3_top_fold: false,
             leslie_rotor_period: false,
-            legacy_b3_key_click: true,
             synth_arp_step_law: false,
             synth_arp_late_key: false,
             synth_arp_accent_law: false,
@@ -1443,7 +1443,7 @@ impl FirmwareOptions {
             synth_chain: Some(SynthChain::FirmwareStrip),
             b3_tail: None,
             organ_key_click: None,
-            legacy_b3_key_click: false,
+            b3_weight_step: false,
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
@@ -1671,6 +1671,9 @@ impl FirmwareOptions {
         }
         if let Some(v) = value("--organ-key-click") {
             o.organ_key_click = Some(parse_on_off("--organ-key-click", v)?);
+        }
+        if let Some(v) = value("--b3-weight-step") {
+            o.b3_weight_step = parse_on_off("--b3-weight-step", v)?;
         }
         if let Some(v) = value("--vox-key-queue") {
             o.vox_key_queue = Some(parse_on_off("--vox-key-queue", v)?);
@@ -1967,9 +1970,6 @@ impl FirmwareOptions {
             crate::engine::fw_velocity_curves::velocity_curves_status()?;
         }
         o.master_stage |= has("--firmware-master-stage");
-        if has("--legacy-b3-key-click") {
-            o.legacy_b3_key_click = true;
-        }
         if has("--legacy-leslie-rotor-period") {
             o.leslie_rotor_period = false;
         }
@@ -2588,7 +2588,7 @@ impl FirmwareOptions {
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
         apply_b3_top_fold(engine, self.b3_top_fold);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
-        crate::render_opts_organ_click::apply_legacy_b3_key_click(engine, self.legacy_b3_key_click);
+        crate::render_opts_organ_click::apply_b3_weight_step(engine, self.b3_weight_step);
         apply_b3_bass_processor(engine, self.b3_bass_processor);
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
@@ -2814,7 +2814,7 @@ impl FirmwareOptions {
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
         apply_b3_top_fold(engine, self.b3_top_fold);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
-        crate::render_opts_organ_click::apply_legacy_b3_key_click(engine, self.legacy_b3_key_click);
+        crate::render_opts_organ_click::apply_b3_weight_step(engine, self.b3_weight_step);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_voice_alloc(engine, Some(self.b3_voice_alloc.unwrap_or(false)));
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
@@ -3382,8 +3382,8 @@ impl FirmwareOptions {
         if self.appendix_cc {
             parts.push("firmware-appendix-cc".into());
         }
-        if self.legacy_b3_key_click {
-            parts.push("legacy-b3-key-click".into());
+        if self.b3_weight_step {
+            parts.push("b3-weight-step".into());
         }
         if self.piano_fx1_front {
             parts.push("piano-fx1-front".into());

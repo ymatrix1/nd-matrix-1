@@ -17,7 +17,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         tone_source: Some(ToneWheelSource::Legacy),
         filter_engine: Some(FilterEngine::Firmware),
         organ_key_click: Some(false),
-        legacy_b3_key_click: true,
+        b3_weight_step: true,
         b3_tail: Some(false),
         rotary_drive: RotaryDrive::Unity,
         rotary_cabinet: true,

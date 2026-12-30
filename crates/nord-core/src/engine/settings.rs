@@ -373,8 +373,6 @@ mod tests {
             e.set_global_settings(settings);
             e.organ_a.rotary_enabled = false;
             e.organ_a.key_click_enabled = click;
-            // the level setting scales the burst; the weight step takes the wheel law instead
-            e.organ_a.b3_synthetic_click = true;
             e.handle_midi(MidiEvent::NoteOn {
                 channel: 0,
                 note: 60,
