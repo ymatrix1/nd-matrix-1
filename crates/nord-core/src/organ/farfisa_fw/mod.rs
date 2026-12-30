@@ -33,9 +33,9 @@ pub(super) const RING_LEN: usize = 98;
 /// Key-down weight words of key `n`: `WEIGHT_BASE + n + off` for `off` in `WEIGHT_OFFSETS`.
 /// VERIFIED: the first three are where the ARM key-down of model 2 writes; check:
 /// `the_farfisa_key_down_addresses_are_those_of_the_arm_capture`.
-/// EMPIRICAL: the fourth, `+ 0x135`, the sum of the ninth tab, reads `1/48` while the key is held
-/// in the LLE (note 60, two factory programs, `docs/research/organ-farfisa-tab-law.md` section 5);
-/// no committed check reads it. The record of that sum ends at key 90.
+/// VERIFIED: the fourth, `+ 0x135`, the sum of the ninth tab, holds the key weight for held keys
+/// up to 89, for 1 to 18 held keys, `tools/arm_farfisa_keys.py`. The record of that sum ends at
+/// key 90.
 pub(in crate::organ) const WEIGHT_BASE: u32 = 0x9_5FE4;
 pub(in crate::organ) const WEIGHT_OFFSETS: [u32; 4] = [0x00, 0x62, 0xD0, 0x135];
 /// Last keys the ARM writes a third and a fourth word for.
