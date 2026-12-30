@@ -145,6 +145,7 @@ impl Watch {
     }
 
     fn read(&mut self, c: &mut Core, ring: &Halves) {
+        #[allow(clippy::needless_range_loop)]
         for h in 0..2 {
             let now: Vec<u32> = ring[h].iter().map(|&w| c.dm_read(w).unwrap_or(0)).collect();
             if now != self.seen[h] {

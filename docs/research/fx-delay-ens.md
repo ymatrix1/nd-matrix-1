@@ -29,7 +29,7 @@ Both records name the delay's buffer, so the stage takes dry plus repeats and wr
 
 Opt-in `FirmwareFx::delay_fb_ens` (`--fx-delay-fb-ens`), `fx/fw_delay_ens.rs`: the law stage of Mod 2 type 8 on the delay output with the words of s2, one call per 2 frames ([fx-mod-call-rate](fx-mod-call-rate.md)), 2 frames of latency. The depth words follow the chain rate, up to 0.816 so the longest tap stays in the 256 frame ring (only near 192 kHz, ASSUMED). The engine's own `ENS` on the repeats, inside the loop (ASSUMED), stays the default. Factory use: `ENS` 2 programs, variation 4 ([data/fx-usage-census.csv](data/fx-usage-census.csv)).
 
-Limits: organ layers keep the engine path; the delay's feedback all-pass words that also change with the type are not ported.
+Limits: organ layers keep the engine path; the delay words that change with the type are opt-in ([fx-delay-fb-type-words](fx-delay-fb-type-words.md)).
 
 ## Default (D1592, 2026-12-26)
 

@@ -15,7 +15,7 @@ pub const PRODUCT_NAME: &str = "ND Matrix 1";
 pub const VERSION_LINE: &str = concat!("ND Matrix 1 version ", env!("CARGO_PKG_VERSION"));
 
 /// Program title shown before any program is loaded.
-pub const DEFAULT_PROGRAM_TITLE: &str = PRODUCT_NAME;
+pub const DEFAULT_PROGRAM_TITLE: &str = "Init";
 
 /// Lower-case wordmark drawn on the top left of the chassis.
 pub const CHASSIS_WORDMARK: &str = "nd matrix 1";
@@ -39,7 +39,7 @@ mod tests {
     #[test]
     fn product_name_is_nd_matrix_1() {
         assert_eq!(PRODUCT_NAME, "ND Matrix 1");
-        assert_eq!(DEFAULT_PROGRAM_TITLE, "ND Matrix 1");
+        assert_eq!(DEFAULT_PROGRAM_TITLE, "Init");
         assert_eq!(CHASSIS_WORDMARK, "nd matrix 1");
     }
 

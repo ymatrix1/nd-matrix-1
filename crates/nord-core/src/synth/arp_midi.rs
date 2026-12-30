@@ -56,10 +56,13 @@ impl SynthLayer {
         }
     }
 
-    /// Releases what a switched-off arpeggiator still sounds on the MIDI out.
-    pub(super) fn end_arp_midi(&mut self) {
-        if self.arp_midi.on && !self.arp_consumes_notes() {
-            self.release_arp_notes();
+    /// Ends what an arpeggiator that was switched away still sounds, on the MIDI out and on the
+    /// voices no key release can reach
+    /// (`switching_the_arpeggiator_away_releases_its_transposed_notes`). A held key keeps its
+    /// voice (`switching_the_arpeggiator_away_keeps_the_notes_of_held_keys`).
+    pub(super) fn end_switched_off_arp(&mut self) {
+        if !self.arp_consumes_notes() {
+            self.drop_arp_notes(true);
         }
     }
 
@@ -89,5 +92,15 @@ mod tests {
         assert_eq!(s.take_arp_midi(1), Some((60, 0)));
         assert_eq!(s.take_arp_midi(2), None);
         assert_eq!(s.take_arp_midi(0), None, "cleared");
+    }
+
+    #[test]
+    fn switching_away_sends_the_off_of_a_held_key_too() {
+        let mut s = SynthLayer::new(48_000.0);
+        s.held_keys[60] = true;
+        s.arp_active_notes[0] = Some(60);
+        s.set_arp_midi(true);
+        s.end_switched_off_arp();
+        assert_eq!(s.take_arp_midi(0), Some((60, 0)));
     }
 }

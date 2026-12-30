@@ -223,6 +223,14 @@ fn sustain_is_an_opt_in_flag_that_reaches_the_event_script() {
 }
 
 #[test]
+fn synth_cores_is_an_opt_in_flag() {
+    let to = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let parsed = |v: &[&str]| parse(&to(v)).unwrap().synth_cores;
+    assert!(!parsed(&["--synthetic", "--matrix"]));
+    assert!(parsed(&["--synthetic", "--matrix", "--synth-cores"]));
+}
+
+#[test]
 fn a_pending_scenario_is_listed_and_not_run() {
     let mut s = *find("idle").unwrap();
     let mut out = String::new();

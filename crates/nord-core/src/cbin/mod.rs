@@ -3,6 +3,7 @@
 //! Spec: `docs/specs/cbin-and-presets.md`
 
 mod atomic_file;
+pub mod audio_routing;
 pub mod backup;
 pub mod backup_presets;
 pub mod backup_store;
@@ -24,8 +25,10 @@ mod piano_preset_layout;
 pub mod piano_sample;
 pub mod preset_refs;
 pub mod presets;
+pub mod program_extern;
 pub mod program_file;
 pub mod program_flags;
+pub mod program_panel;
 pub mod program_perf;
 pub mod program_switches;
 mod program_transpose;
@@ -36,6 +39,7 @@ pub mod sample_tail;
 pub mod sample_unison;
 pub mod sample_vel_filter;
 pub mod section_preset;
+pub mod settings_file;
 pub mod sound_duplicates;
 pub mod sound_folder;
 pub mod sound_memory;
@@ -65,6 +69,7 @@ pub use sample_tail::{apply_tail, tail_coefficients};
 pub use sample_unison::SampleUnison;
 pub use sample_vel_filter::SampleVelFilter;
 pub use section_preset::SectionPreset;
+pub use settings_file::SettingsDecoded;
 pub use sound_duplicates::{duplicate_sets, program_fingerprint, sound_duplicates};
 pub use sound_folder::{SoundFile, SoundFolder, SoundKind};
 pub use sound_memory::{MemoryMeter, SoundMemory};

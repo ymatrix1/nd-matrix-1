@@ -1,6 +1,6 @@
 //! `A`/`B`/`C` layer select button.
 
-use super::{tag, Shown};
+use super::{classify, tag, Class, Shown};
 use crate::modern_ui::theme::{self, tokens};
 use crate::modern_ui::theme::{dim_accent, text_muted};
 use egui::{Color32, Stroke, Ui};
@@ -56,6 +56,7 @@ impl LayerButton<'_> {
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         ui.spacing_mut().button_padding = padding;
         tag(ui, &resp, id);
+        classify(ui, &resp, Class::Segment);
         Shown::clicked(resp)
     }
 }

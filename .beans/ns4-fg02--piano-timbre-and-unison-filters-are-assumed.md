@@ -1,11 +1,11 @@
 ---
 # ns4-fg02
 title: 'Piano: Timbre and Unison defaults are assumed, Clav variation is never read'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T04:00:00Z
-updated_at: 2026-12-29T01:00:00Z
+updated_at: 2026-12-29T23:00:00Z
 ---
 
 ## Context
@@ -15,14 +15,14 @@ updated_at: 2026-12-29T01:00:00Z
 Stored Timbre and Unison sound as on the hardware.
 
 ## Acceptance Criteria
-- [ ] `piano_timbre_gain` and `piano_unison` compared with the LLE
+- [ ] `piano_timbre_gain` and `piano_unison` compared with the LLE (timbre: level on piano-only programs; unison: release curve only)
 - [ ] Each one default on, or the reason recorded
 
 ## Out of Scope
 Sample velocity timbre.
 
 ## Summary of Changes
-None yet.
+2026-12-29 ([piano-release-lle-2026-12](../docs/research/piano-release-lle-2026-12.md)): `--firmware-piano-timbre` takes the piano-only programs within 1 dB of the LLE level from 49 to 59 of 67, none further. Unison moves 2 release curves further; width and colour not judged. Both stay opt-in (D22 guard not run). Clav variation not looked at.
 
 ## Triage 2026-12-29
 

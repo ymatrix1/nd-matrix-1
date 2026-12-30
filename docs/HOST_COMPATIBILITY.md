@@ -21,7 +21,7 @@ The **Nord Stage 4 DAW Plugin** (`nord-plugin`) brings the 3-engine, 7-layer Nor
 
 | DAW / Host | Formats Supported | Multitimbral Routing (Channels 1–7) | Transport Tempo Sync | Automation & State Recall |
 |---|---|---|---|---|
-| **Reaper** | CLAP, VST3 | Intended; host routing not verified | Transport tempo is read in processing | Not host-tested |
+| **Reaper** | CLAP, VST3 | Intended; host routing not verified | Transport tempo is read in processing | Saved state, automation lanes and editor open checked in REAPER 7.86 on Linux (7.15); not on Windows or macOS |
 | **Bitwig Studio** | CLAP, VST3 | Intended; host routing not verified | Transport tempo is read in processing | Not host-tested |
 | **Ableton Live** | VST3 | Intended; host routing not verified | Transport tempo is read in processing | Not host-tested |
 | **Apple Logic Pro / MainStage** | AUv2 via external wrapper | Not verified | Not verified | Not host-tested |
@@ -118,7 +118,7 @@ clap-wrapper --clap target/release/libnord_plugin.dylib --output ~/Library/Audio
 
 ## 7. What Was Verified (B13, 2026-11-14)
 
-No DAW was available. Everything below ran headlessly on one Windows 11 development machine (x86-64, release builds, `rustc 1.91` for the workspace, `1.95` for `clap-validator`). The numbers come from that machine only; timing varies by 10 to 20 percent between runs, so ranges are given. **No Reaper, Bitwig or other DAW check was run**; the host rows in section 3 stay "not host-tested".
+No DAW was available. Everything below ran headlessly on one Windows 11 development machine (x86-64, release builds, `rustc 1.91` for the workspace, `1.95` for `clap-validator`). The numbers come from that machine only; timing varies by 10 to 20 percent between runs, so ranges are given. **No Reaper, Bitwig or other DAW check was run** at that time; later host checks are dated in their own subsections.
 
 ### 7.1 Audio performance (`ns4 bench`)
 
@@ -230,14 +230,14 @@ Drives the `Plugin` trait the way nih-plug's wrappers do (initialize, process pe
 
 | Item | Why |
 |---|---|
-| Any DAW (Reaper, Bitwig, Live, Cubase, Studio One, Logic) | No host available; section 3 stays "not host-tested". FL Studio: only the top bar and program load, see 7.9. SoundCraft: only the library program and a bounce, see 7.11 |
-| VST3 | Validated headlessly with the Steinberg `validator` (7.10). Loaded by hand only in FL Studio (7.9) and SoundCraft (7.11) |
+| DAWs (Reaper, Bitwig, Live, Cubase, Studio One, Logic) | Only REAPER on Linux was run, for the checks dated 2026-12-28 from 7.8 onward; the others need a host. FL Studio: only the top bar and program load, see 7.9. SoundCraft: only the library program and a bounce, see 7.11 |
+| VST3 | Validated headlessly with the Steinberg `validator` (7.10). Loaded by hand in FL Studio (7.9) and SoundCraft (7.11), and by script in REAPER on Linux (from 7.8 onward) |
 | Standalone wrapper (`nd-matrix-1-standalone`) | Needs an audio device; not run |
 | AUv2 | Needs macOS and `clap-wrapper` |
-| Automation lanes, project save/load, editor open/close, HiDPI, window resize in a host | Need a host |
+| Panel following automation, editor size and layer scene after reopening, HiDPI, window resize | Need a host. Automation lanes kept, project save/load and editor open/close: REAPER on Linux only (7.15) |
 | Multitimbral routing across 7 tracks, transport sync with a moving playhead | Need a host (the tempo is read from the transport in `process`; unit test only) |
 | 2x GPU frame time | Needs a GPU run (CPU side and the repaint audit: 7.12) |
-| Linux and macOS builds of the plugin in a host | CI bundles CLAP and VST3 (`.github/workflows/ci.yml`, job `bundle`); not host-tested |
+| Linux and macOS builds of the plugin in a host | CI bundles CLAP and VST3 (`.github/workflows/ci.yml`, job `bundle`); in a host, only REAPER on Linux (from 7.8 onward) |
 
 ### 7.7 Manual smoke-test checklist (Reaper, Bitwig)
 
@@ -268,7 +268,17 @@ The plugin has two audio layouts (main 1-2 + aux 3-4, then stereo only; see [daw
 | `cargo xtask bundle nord-plugin --release` (from a copy at `C:\tmp`, because xtask refuses a nested worktree) | CLAP and VST3 bundles built |
 | `clap-validator` 0.4.1 on that CLAP bundle | **44 run, 31 passed, 4 failed, 0 warnings, 9 skipped.** The 4 failures are the same upstream nih-plug ones as 7.4 (`state-invalid-random` abort, `state-reproducibility-basic` / `-binary` / `-buffered`). `layout-audio-ports-config` (tries every layout) and `process-audio-basic-*` passed with the new port. `scan-time` passed this run (92 ms; it was 117 to 130 ms before, so treat it as noise) |
 
-Not verified: any DAW, which layout a host picks, that the aux port shows up as a second track or channel pair (Reaper, Bitwig, Live), and the VST3 bundle beyond building it.
+Not verified on 2026-11-14: any DAW and the VST3 bundle beyond building it.
+
+REAPER check, 2026-12-28: REAPER 7.86 (evaluation) on Linux x86_64 under `xvfb-run`, release bundles of `main` at `7398e4a6`, no sound library or firmware set. A ReaScript put the plugin on a 4-channel track, sent channels 3-4 to a second track, played one MIDI note (middle C) and rendered both tracks as 48 kHz 24-bit stems. "Routed" sets the seven `outx_global_*` to `3-4`.
+
+| Check | CLAP | VST3 |
+|---|---|---|
+| Layout the host picks | 4 outputs: `Output 1`, `Output 2`, `Aux 3-4 1`, `Aux 3-4 2` | 4 outputs: `Output L`, `Output R`, `Aux 3-4 L`, `Aux 3-4 R` |
+| Default routing, peak of main / aux stem | 0.17920 / 0.00000 | 0.17920 / 0.00000 |
+| Routed, peak of main / aux stem | 0.00000 / 0.17935 | 0.00000 / 0.17935 |
+
+Not covered: other DAWs, Windows, macOS, and the stereo-only fallback (REAPER offers more than one bus).
 
 ### 7.9 FL Studio, top bar and program load (`ns4-pt0l`, 2026-11-22)
 
@@ -292,7 +302,7 @@ The VST3 wrapper moved from the GPLv3 `vst3-sys` to the MIT or Apache-2.0 `vst3`
 | `clap-validator` 0.4.1 on `nord-plugin.clap` | 44 run, 32 passed, 4 failed (the same upstream nih-plug failures as 7.4: `state-invalid-random`, `state-reproducibility-basic`, `-binary`, `-buffered`), 8 skipped; the CLAP wrapper is unchanged by the switch |
 | `python tools/check_licenses.py` | 500 third-party crates, no copyleft; `cargo tree -p nord-plugin -i vst3-sys` finds nothing |
 
-Not verified: any VST3 host, editor open and resize through the new `IPlugView`, host automation.
+Not verified on 2026-11-23: any VST3 host, editor open and resize through the new `IPlugView`, host automation. Later host checks: 7.9, 7.11, 7.15.
 
 Automated since 2026-12-23 (`cargo test -p nord-plugin --test vst3_abi`, runs with the CI tests wherever the `vst3` feature builds). It loads the wrapper through its COM ABI without a host context:
 
@@ -384,3 +394,28 @@ CI runs it on every change that bundles the plugin (`bundle` job, Linux): `plugi
 
 The CLAP rows cover the value round trip that `clap-validator` cannot (7.4). `host_editor.rs` needs an X server: it skips without one, and CI runs it again under `xvfb-run` with `NS4_REQUIRE_DISPLAY=1`. Not covered: AU (needs macOS and `clap-wrapper`), what the editor draws after a reload (issue #1779), hand-picked sound banks, a real DAW.
 
+### 7.15 REAPER on Linux: old-binding project, editor, teardown (`ns4-pvb3`, 2026-12-28)
+
+REAPER 7.86 (evaluation) on Linux x86_64 under `xvfb-run`, driven by ReaScript, release bundles. "Current" is `main` at `7398e4a6`.
+
+No published release carries the GPL binding: `v0.1.4`, the first one, already contains the switch. The "old" build here is therefore `v0.1.4` with nih-plug set back to `robbert-vdh` `de421011` (`cargo tree -i vst3-sys` finds `vst3-sys` 0.1.0). It was built locally and not distributed.
+
+Project made with the old build: every plugin parameter moved, automation on `Master Level` and on one `Source Output`, and a send from channels 3-4. REAPER was closed and the project reopened with the current build.
+
+| Check | CLAP | VST3 |
+|---|---|---|
+| Plugin found by the old project, not offline | yes | yes |
+| Parameters of the old project (matched by ID) missing or changed | 0 of 818 | 0 of 2898 |
+| Automation envelopes and points, send, 4 outputs | unchanged | unchanged |
+
+The counts include the parameters REAPER adds and, for VST3, the MIDI CC parameters.
+
+Current build with a JACK dummy device:
+
+| Check | CLAP | VST3 |
+|---|---|---|
+| Editor opened and closed 10 times | passed | passed |
+| Duplicated track has the same values, then changes on its own | passed | passed |
+| Plugin removed during playback with the editor open, host still running | passed | passed |
+
+Not covered: MIDI notes from a host and stuck notes on transport stop, resize with the corner handle, DPI changes, automation playback moving the panel knobs, editor size and layer scene after reopening, Windows, macOS and other hosts.

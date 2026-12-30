@@ -10,7 +10,7 @@ use super::theme::{self, accent_morph, accent_organ, accent_piano, accent_synth}
 use super::zones::{LayerKb, Section};
 use crate::panel::bay_program::split::{note_name, SplitUi};
 use crate::panel::Stage4PanelState;
-use egui::{Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use egui::{Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use nord_core::engine::{zone_code, zone_leds_for, zone_table};
 
 /// Height of the rail in points.
@@ -146,7 +146,7 @@ pub(super) fn render_zone_rail(
         } else {
             theme::border_strong()
         };
-        p.rect_filled(rect, CornerRadius::same(2), col);
+        p.rect_filled(rect, crate::modern_ui::theme::corner(2), col);
         label(p, rect, &[lbl]);
         return;
     }
@@ -179,7 +179,11 @@ pub(super) fn render_zone_rail(
         let org = org_on && section_plays(&modern.kb, Section::Organ, zone.leds, active);
         let pno = pno_on && section_plays(&modern.kb, Section::Piano, zone.leds, active);
         let syn = syn_on && section_plays(&modern.kb, Section::Synth, zone.leds, active);
-        p.rect_filled(r, CornerRadius::same(2), zone_color(org, pno, syn));
+        p.rect_filled(
+            r,
+            crate::modern_ui::theme::corner(2),
+            zone_color(org, pno, syn),
+        );
 
         let parts: Vec<&str> = [(pno, "PNO"), (syn, "SYN"), (org, "ORG")]
             .iter()

@@ -7,3 +7,4 @@
 - **Why:** it serves reads nobody listed, with no firmware address beyond the read routines, and the rule cannot overwrite a value the DSP has not processed yet. On OS v1.68 it finds the two Master Clock words and gives the same digest as the hand listed feed.
 - **Alternatives:** let the live core override the ARM's writes (rejected: a stale core value would replace a command not yet processed); read the core from inside the ARM hook (needs ARM and SY interleaved inside a tick, not built); keep hand listed feeds only.
 - **Impact:** `nord-arm` `dsp_live.rs` and `dsp_return.rs`, `nord-lle` `live_return.rs` and `return_feed.rs`, `lle_engine_run`, `docs/specs/lle-engine.md`. No digest changes while off. One tick of latency; a word the DSP changes after the ARM wrote it stays as written.
+- **Later:** D2033 turns the layer on by default in `lle_engine_run` (the library stays off) and resolves FX reads.

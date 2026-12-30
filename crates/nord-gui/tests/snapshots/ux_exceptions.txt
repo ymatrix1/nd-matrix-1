@@ -1,0 +1,1 @@
+# rule | screen | what | reason. This list only shrinks (tests/ux_consistency.rs).

@@ -78,7 +78,7 @@ Tone source of the core, `pno-key`, level gap (RMS held part) and shape: `all`/`
 | # | Difference | Size | First hypothesis | Check that would settle it |
 |---|---|---|---|---|
 | 1 | **Level**: LLE host is far quieter | -24 dB held RMS (lane -7.9, chain -16.4 flat) | Lane: the core's organ level `K = 2.8` (+8.9 dB over piano, EMPIRICAL OQ24, D106, D113; [audio-remaining](audio-remaining.md) row 3) and the lane scale of the PNO output are not the firmware's. Chain (measured, flat gain 0.151): FX Core1 input stage 0.1866 ([piano-receiver-scale](piano-receiver-scale.md)) plus the master fade-in and the ASSUMED volume 127; the real panel volume and the DAC stage after the host are not modelled in either engine. The two renders are therefore not on the same absolute scale yet | Core lane before FX (no `render-patch` flag gives it); measure the hardware level of the same program |
-| 2 | **No release tail in the LLE**: -105 to -111 dB (digital silence) in the block after the key-off block; the core keeps -9.5 to -11 dB (Spring reverb 0.622, `all`) | tail absent | FX Core2 is silent in the engine ([lle4-live-audio](lle4-live-audio.md): stage chain is the null stub `0x1249D2`, output pointer `DM(0xC03D7)` reads 0); the reverb runs on FX Core2 or its output is lost | Open item of lle4-live-audio; an FX1-only reverb in the core (`--firmware-reverb` off) is not the same test |
+| 2 | **No release tail in the LLE (default path)**: -105 to -111 dB (digital silence) in the block after the key-off block; the core keeps -9.5 to -11 dB (Spring reverb 0.622, `all`). **Update 2026-12-28:** still silent on defaults (`lle_golden` plain: `-194.6 dB` at `0.65–0.83 s`; `lle_engine_run` plain: `-258.3 dB` at `0.40–0.58 s`). A reverb tail appears only when a reverb stage is installed: `lle_golden` with `NS4_LLE_BOOT_POOLS=1` (D349, PR #987), `NS4_LLE_FX_INSTALL=2600,50` and `NS4_LLE_FX_EDIT=1BA=3` gives `-49.8 dB` wide stereo (`w=1.230`); `lle_engine_run --fx-reverb 3` gives `-58.6 dB` at `0.40–0.58 s`. Runs with pools but no reverb stage (`NS4_LLE_BOOT_POOLS=1` alone, `--fx-reverb off`) are not reverb tails (section 4.1). Defaults remain unchanged (D22) | tail absent on defaults; reverb tail opt-in on FX Core 1 | FX Core2 is silent (`0.000000`) in every run ([lle4-live-audio](lle4-live-audio.md): stage chain is the null stub `0x1249D2`, output pointer `DM(0xC03D7)` reads 0); the opt-in FX Core 1 tail needs both the served pools and line lengths (`boot_pools`, D349) and the `kRvbType` edit | FX Core 2 remains open (`lle-fx-stage-install`); making the reverb path the default requires owner approval (changes default sound) |
 | 3 | **Brightness** (see section 7: much of rows 1 and 3 is the program's own FX and vibrato in the core, absent in the LLE): LLE has almost nothing above 2 kHz (high band -55 to -60 dB, air -39 dB, tilt -6.2 to -6.5 dB/oct, partials above the 10th below -100 dB re the 16' line) | large; **in the lane**, FX1 is flat | Core adds key click, percussion edge, the vibrato/chorus (C1) sidebands and a non-linear drive; the LLE carries pure wheel lines only. Could also be a missing firmware stage (percussion, vibrato) in the LLE lane or a different wheel waveform (core wheels carry harmonics, [organ-weights](organ-weights.md)) | Run the LLE with the program's percussion and vibrato off and the core likewise; compare |
 | 4 | **Partial balance** (table above) | up to 20 dB per line | The core's partial weights (`B3Wheels` or the default tone source) differ from the firmware's drawbar law, which in the LLE follows the nominal 3 dB per step only roughly (8' -9.6 against nominal -6; 4' -22.8 against -12 shows percussion or a footage dependent weight). Row 9 of audio-remaining ([organ-presence-rerun](organ-presence-rerun.md)) already prefers `B3Wheels` for Old Forest on presence against the video, and this measurement does not confirm it: `b3wheels` is farther from the LLE here | Done in section 7: the LLE follows a smooth law, the core scatters by up to 15 dB |
 | 5 | Onset, envelope during the held part | none measurable: key-to-sound 0 ms on both (2 ms resolution), envelope correlation 0.92 to 0.97 | none needed | Finer onset: 0.2 ms frames |
@@ -86,6 +86,24 @@ Tone source of the core, `pno-key`, level gap (RMS held part) and shape: `all`/`
 | 7 | Chord (`fx-chain`) | same gaps as the single note (-23.9 dB held, high -55 dB); the 48/60/67 lines add one group | none new | Not repeated per line |
 
 No difference above is a clear bug of the harness or the core on this evidence: the LLE host path is incomplete (FX2, row 2) and the two levels are not on the same absolute scale (row 1), so the first actions are measurements, not fixes. Defaults are untouched (D22, D136).
+
+### 4.1 Runs behind row 2 (2026-12-28)
+
+EMPIRICAL, one run each, OS v1.66, "B3 Old Forest", local images. The literal commands of these runs were not recorded. The lines below are rebuilt from [lle-program-reverb](lle-program-reverb.md) s6 and [lle-engine-fx-effect](lle-engine-fx-effect.md) s5 and were not run again, so they may not reproduce the dB values above.
+
+```bash
+# lle_golden, opt-in reverb. Drop the three FX variables for the plain run, keep only BOOT_POOLS for the pools-only run.
+NS4_LLE_FIR_ACCEL=1 NS4_LLE_CORE_ALIAS=pno1:pno2 NS4_LLE_STRIP_TX=pno2:c0000:fx1:2 \
+NS4_LLE_BOOT_POOLS=1 NS4_LLE_FX_INSTALL=2600,50 NS4_LLE_FX_EDIT=1BA=3 \
+  cargo run --release -p nord-tools --bin lle_golden -- --dir $NS4_LLE_DIR --scenario pno-key \
+  --ticks 20000 --pins <scratch> --write --wav <wavdir>
+# lle_engine_run: without --fx-reverb (plain), with off (dry reference) or 3 (reverb type 3)
+cargo run --release -p nord-tools --bin lle_engine_run -- --dir $NS4_LLE_DIR --ticks 14000 \
+  --note-on 2000:60:100 --note-off 5000:60 --boot-log $NS4_LLE_DIR/arm/boot_log.jsonl \
+  --volume 127 --fx-reverb 3 --wav <wav>
+```
+
+Without `NS4_LLE_FX_INSTALL` the golden harness ignores `NS4_LLE_FX_EDIT`.
 
 ## 5. What the comparison cannot yet claim
 

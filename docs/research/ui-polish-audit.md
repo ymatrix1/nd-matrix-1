@@ -114,3 +114,25 @@ The first pass measured the screen without that theme (default egui spacing and 
 | 35 | A 1 pt pure white highlight on the dark theme fader cap read as a stray line (reported by the owner, [zoom](../img/gui/pp-fader-cap.png)) | on every layer fader | replaced by one soft dark grip line in the middle of the cap (both themes, on whole pixels; white would not show on the light cap); drawbar caps had none | `the_cap_has_one_soft_grip_line_in_its_middle` (`components/fader.rs`) |
 
 Not changed: controls under 24 pt (defect 20), and chip widths that follow their text and so fall on fractions of a point.
+
+## 7. Third pass: rules over every screen (2026-12-27)
+
+Source: `tests/ux_consistency.rs` over every screen of `modern_ui/screens.rs` (main, banner, inline, the four section tabs, the three Synth tabs, toast, drop hint, setup, the four browser scopes, save, the ten Settings tabs), each in the dark and light themes at 1280 and 1920 wide and at 1512 wide with the UI scale at 140 % (1080 points). Dialogs that scroll are read page by page. The standalone app's audio devices and MIDI ports are stood in for, so their cards are read too.
+
+The owner reported two things (translated from Portuguese): "the Reset button is stuck to the +6 dB; how do we make sure this does not happen" and "some buttons, tabs and so on also have different sizes, mainly vertically". The list below is what the rules found before any layout change; the rows are now fixed and there is no exception (`tests/snapshots/ux_exceptions.txt`).
+
+| # | Rule | Where | Found | Fix (shared part) |
+|---|---|---|---|---|
+| 36 | gap | Settings, every tab: the content pane kept the zero item spacing of the two panes around it | `Reset` 0 pt from `audio: waiting`; `Reset` 0 pt from the UI scale slider (which had no accessibility name, so no test saw it). The Output Trim card of `main`, which this branch does not have yet, sits in the same pane; PR 1953 owns that card | The pane restores the theme's spacing ([meter](../img/gui/uic-meter-reset.png), [scale row](../img/gui/uic-scale-row.png)) |
+| 37 | height (button 24) | Settings, setup, save, browser, banner, Piano empty state, MIDI learn | 22 pt: `Reset`, `Dark` / `Light`, `Learn`, `Open Quick Setup`. 26 pt: `Select File...`, `Select .ns4b...`, `+ Add / Merge .ns4b...`, `Run`, `Cancel`, `Save as New Preset`, `Load`, `Paste`, `+ New`, `Favorites`, `Import`, `Load & Close`, `Duplicate as User Preset`. 28 pt: `Load .ns4b Bank...`, `Quick Setup`, `Start Playing`. 18 pt: `Skip for now` | `tokens::BUTTON_HEIGHT` everywhere; Settings cards set it for plain `egui` buttons ([setup](../img/gui/uic-setup.png), [save](../img/gui/uic-save.png), [browser](../img/gui/uic-browser-toolbar.png)) |
+| 38 | height (segment 18) | Browser scope tabs, footer `Wheels` / `XY Pad` | 20 pt, 19 pt | `components::segment` for every segmented switch ([footer](../img/gui/uic-footer.png)) |
+| 39 | height (field 24) | Number fields of Settings; text fields of browser, save, setup, Library | 22 pt; 24.4 to 27 pt | Settings cards set the height; `components::text_field` |
+| 40 | text | Effects, Mod 1 header at the large text size | `Var 1` painted over `MOD 1` (12 pt) | The type select gives up width first ([zoom](../img/gui/uic-mod1-zoom.png)) |
+| 41 | text | Setup, sound bank path | hint cut by the field | Field 240 pt wide |
+| 42 | one close control | Setup on first run, before firmware is loaded (reported by the owner for dialogs in general) | no X; only `Skip for now` at the bottom left dismissed it. Browser, save and Settings already had the X and no bottom `Close` | The X is always drawn; `every_dialog_closes_with_one_x_at_its_top_right` holds it for every dialog of `screens.rs` ([zoom](../img/gui/uic-setup-close.png)) |
+| 43 | overlap | Organ rotary row at 720 and 900 wide (found by review; no rule went below 1280) | Drive covered the stop angle select, and `Stop Mode` at 720 | Both rotary lines wrap; `no_control_covers_another_in_a_narrow_window` checks 720, 900 and 1080 ([900 wide](../img/gui/uic-rotary-900.png)) |
+| 44 | height | Memory Protect dialog, new from `main` and now a screen | `Open Settings > System` 22 pt | 24 pt |
+
+Heights per class (`theme/tokens.rs`): button 24, text and number field 24, chip and drop-down 22, segment 18, strip mini toggle 16, Settings sidebar row 28, ON/OFF pill 20. The browser toolbar went from 26 to 24 to match the button class.
+
+What the rules do not see: controls without an accessibility name (the Effects source segments of defect 21 among them), the open list of a drop-down, context menus, the app update notice window and cards that need a loaded sound bank or firmware.

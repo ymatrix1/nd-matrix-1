@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "checked": "2026-12-27",
- "base": "main @ df9a4ac2",
+ "checked": "2026-12-29",
+ "base": "main @ abb9d22e with lle_golden --synth-cores",
  "note": "Derived numbers only (D20, D128). native_minus_lle = native render minus LLE capture, held-window RMS (compare_core_lle convention). Lanes: tools/lle_parity_census.py collect. config plain = golden path with the firmware routing switches (FW_ENV); route = opt-in stand-ins (FX install pump, core alias, strip tx).",
  "lanes": [
   {
@@ -49,6 +49,16 @@
      "state": "driven",
      "peak_dbfs": -29.1,
      "first_frame": 2714
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
     },
     "pno1": {
      "state": "driven",
@@ -166,6 +176,16 @@
      "peak_dbfs": -33.5,
      "first_frame": 2714
     },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
     "pno1": {
      "state": "driven",
      "peak_dbfs": -19.0,
@@ -281,6 +301,16 @@
      "state": "driven",
      "peak_dbfs": -27.9,
      "first_frame": 2714
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
     },
     "pno1": {
      "state": "driven",
@@ -398,6 +428,16 @@
      "peak_dbfs": -32.3,
      "first_frame": 2714
     },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
     "pno1": {
      "state": "driven",
      "peak_dbfs": -17.8,
@@ -488,12 +528,12 @@
     "lane_default": 0.0,
     "lane_firmware_all": 0.0
    },
-   "shape_mean_abs_db_lane_default": 5.4,
+   "shape_mean_abs_db_lane_default": 5.1,
    "lle_minus_native_bands_db_lane_default": {
     "sub": 10.1,
-    "low": 5.8,
-    "mid": 3.8,
-    "high": -0.7,
+    "low": 4.7,
+    "mid": 3.5,
+    "high": -0.1,
     "air": 16.4
    },
    "chips": {
@@ -558,6 +598,16 @@
      "peak_dbfs": -32.9,
      "first_frame": 2717
     },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
     "pno1": {
      "state": "silent",
      "peak_dbfs": null,
@@ -583,11 +633,11 @@
     "fx1",
     "host"
    ],
-   "lle_host_peak_dbfs": -29.9,
+   "lle_host_peak_dbfs": -29.7,
    "native_peak_dbfs": -18.9,
    "native_minus_lle_held_rms_db": {
-    "host_default": 10.8,
-    "host_firmware_all": 10.8,
+    "host_default": 10.4,
+    "host_firmware_all": 10.4,
     "lane_default": null,
     "lane_firmware_all": null
    },
@@ -596,7 +646,7 @@
    "chips": {
     "fx1": {
      "state": "driven",
-     "peak_dbfs": -29.9,
+     "peak_dbfs": -29.7,
      "first_frame": 2717
     },
     "fx2": {
@@ -606,8 +656,18 @@
     },
     "host": {
      "state": "driven",
-     "peak_dbfs": -29.9,
+     "peak_dbfs": -29.7,
      "first_frame": 2717
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
     },
     "pno1": {
      "state": "silent",
@@ -635,7 +695,7 @@
     "host"
    ],
    "lle_host_peak_dbfs": -21.5,
-   "native_peak_dbfs": -25.8,
+   "native_peak_dbfs": -24.7,
    "native_minus_lle_held_rms_db": {
     "host_default": 1.2,
     "host_firmware_all": 1.2,
@@ -660,6 +720,16 @@
      "peak_dbfs": -21.5,
      "first_frame": 10858
     },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
     "pno1": {
      "state": "silent",
      "peak_dbfs": null,
@@ -679,16 +749,18 @@
    "scenario": "sy-key",
    "ticks": 12000,
    "config": "plain",
-   "host_audible": false,
-   "last_audible_stage": "sy",
+   "host_audible": true,
+   "last_audible_stage": "host",
    "chips_audible": [
-    "sy"
+    "sy",
+    "fx1",
+    "host"
    ],
-   "lle_host_peak_dbfs": null,
+   "lle_host_peak_dbfs": -19.6,
    "native_peak_dbfs": -14.7,
    "native_minus_lle_held_rms_db": {
-    "host_default": null,
-    "host_firmware_all": null,
+    "host_default": 5.6,
+    "host_firmware_all": 5.6,
     "lane_default": -9.7,
     "lane_firmware_all": -9.7
    },
@@ -702,9 +774,9 @@
    },
    "chips": {
     "fx1": {
-     "state": "silent",
-     "peak_dbfs": null,
-     "first_frame": null
+     "state": "driven",
+     "peak_dbfs": -19.6,
+     "first_frame": 2742
     },
     "fx2": {
      "state": "silent",
@@ -712,6 +784,21 @@
      "first_frame": null
     },
     "host": {
+     "state": "driven",
+     "peak_dbfs": -19.6,
+     "first_frame": 2742
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "pno2": {
      "state": "silent",
      "peak_dbfs": null,
      "first_frame": null
@@ -719,7 +806,7 @@
     "sy": {
      "state": "driven",
      "peak_dbfs": -4.1,
-     "first_frame": 2742
+     "first_frame": 2740
     }
    }
   },
@@ -730,14 +817,17 @@
    "scenario": "sy-key",
    "ticks": 12000,
    "config": "plain",
-   "host_audible": false,
-   "last_audible_stage": null,
-   "chips_audible": [],
-   "lle_host_peak_dbfs": null,
+   "host_audible": true,
+   "last_audible_stage": "host",
+   "chips_audible": [
+    "fx1",
+    "host"
+   ],
+   "lle_host_peak_dbfs": -33.1,
    "native_peak_dbfs": -30.3,
    "native_minus_lle_held_rms_db": {
-    "host_default": null,
-    "host_firmware_all": null,
+    "host_default": 7.3,
+    "host_firmware_all": 7.3,
     "lane_default": null,
     "lane_firmware_all": null
    },
@@ -745,9 +835,9 @@
    "lle_minus_native_bands_db_lane_default": null,
    "chips": {
     "fx1": {
-     "state": "silent",
-     "peak_dbfs": null,
-     "first_frame": null
+     "state": "driven",
+     "peak_dbfs": -33.1,
+     "first_frame": 2714
     },
     "fx2": {
      "state": "silent",
@@ -755,6 +845,21 @@
      "first_frame": null
     },
     "host": {
+     "state": "driven",
+     "peak_dbfs": -33.1,
+     "first_frame": 2714
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "pno2": {
      "state": "silent",
      "peak_dbfs": null,
      "first_frame": null
@@ -773,14 +878,17 @@
    "scenario": "sy-key",
    "ticks": 12000,
    "config": "plain",
-   "host_audible": false,
-   "last_audible_stage": null,
-   "chips_audible": [],
-   "lle_host_peak_dbfs": null,
+   "host_audible": true,
+   "last_audible_stage": "host",
+   "chips_audible": [
+    "fx1",
+    "host"
+   ],
+   "lle_host_peak_dbfs": -30.2,
    "native_peak_dbfs": -31.4,
    "native_minus_lle_held_rms_db": {
-    "host_default": null,
-    "host_firmware_all": null,
+    "host_default": -6.0,
+    "host_firmware_all": -6.0,
     "lane_default": null,
     "lane_firmware_all": null
    },
@@ -788,9 +896,9 @@
    "lle_minus_native_bands_db_lane_default": null,
    "chips": {
     "fx1": {
-     "state": "silent",
-     "peak_dbfs": null,
-     "first_frame": null
+     "state": "driven",
+     "peak_dbfs": -30.2,
+     "first_frame": 2717
     },
     "fx2": {
      "state": "silent",
@@ -798,6 +906,21 @@
      "first_frame": null
     },
     "host": {
+     "state": "driven",
+     "peak_dbfs": -30.2,
+     "first_frame": 2717
+    },
+    "org1": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "org2": {
+     "state": "silent",
+     "peak_dbfs": null,
+     "first_frame": null
+    },
+    "pno2": {
      "state": "silent",
      "peak_dbfs": null,
      "first_frame": null

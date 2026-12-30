@@ -108,7 +108,7 @@ fn meter_row(ui: &mut Ui, meter: &MemoryMeter) {
             egui::vec2(ui.available_width(), METER_H),
             egui::Sense::hover(),
         );
-        let radius = egui::CornerRadius::same(4);
+        let radius = crate::modern_ui::theme::corner(4);
         let p = ui.painter();
         p.rect(
             track,

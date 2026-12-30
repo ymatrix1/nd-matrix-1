@@ -74,6 +74,7 @@ impl FirmwareFx {
         self.delay_fb_vibe |= other.delay_fb_vibe;
         self.delay_fb_flam |= other.delay_fb_flam;
         self.delay_fb_ens |= other.delay_fb_ens;
+        self.delay_fb_type_words |= other.delay_fb_type_words;
         self.delay_time_fade |= other.delay_time_fade;
         self.delay_fb_unit_rate |= other.delay_fb_unit_rate;
         self.reverb_call_rate |= other.reverb_call_rate;
