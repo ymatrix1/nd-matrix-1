@@ -101,3 +101,12 @@ def test_verify_image_rejects_corrupted_scale() -> None:
     )
     with pytest.raises(ValueError, match="scale"):
         mod.verify_image(bytes(buf))
+
+
+def test_main_fails_when_a_value_differs(tmp_path: Path) -> None:
+    good = tmp_path / "good.bin"
+    good.write_bytes(bytes(_synthetic_image()))
+    assert mod.main([str(good)]) == 0
+    bad = tmp_path / "bad.bin"
+    bad.write_bytes(bytes(_synthetic_image(lower_inv=0x5E)))
+    assert mod.main([str(bad)]) == 1

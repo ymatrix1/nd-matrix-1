@@ -21,7 +21,7 @@ from __future__ import annotations
 import argparse
 import struct
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 
 BASE_ADDR = 0xC0000000
@@ -228,6 +228,26 @@ def verify_image(image: bytes) -> KeyUpArmFacts:
     )
 
 
+EXPECTED = KeyUpArmFacts(
+    sentinel_x=1000,
+    upper_db_byte=-1,
+    lower_db_byte=-96,
+    raw_offset=100,
+    scale_mul=-5,
+    scale_range=(5, 480),
+    no_voice_returns=True,
+)
+
+
+def mismatches(facts: KeyUpArmFacts) -> list[str]:
+    """Fields of `facts` that differ from the law `key_up_level.rs` cites."""
+    return [
+        f"{f.name}={getattr(facts, f.name)} (expected {getattr(EXPECTED, f.name)})"
+        for f in fields(KeyUpArmFacts)
+        if getattr(facts, f.name) != getattr(EXPECTED, f.name)
+    ]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("bank0_code", type=Path, help="path to unpacked bank0_CODE.bin")
@@ -236,6 +256,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {args.bank0_code} not found", file=sys.stderr)
         return 2
     facts = verify_image(args.bank0_code.read_bytes())
+    bad = mismatches(facts)
+    if bad:
+        print(f"FAILED key-up ARM meter law: {'; '.join(bad)}", file=sys.stderr)
+        return 1
     print(
         f"VERIFIED key-up ARM meter law (OS v1.66 {FUNC_BASE:#x}): "
         f"sentinel_x={facts.sentinel_x}, "

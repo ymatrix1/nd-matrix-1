@@ -238,6 +238,23 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_key_up_takes_the_loudest_released_voice_of_the_note() {
+        let mut piano = PianoLayer::new(48_000.0);
+        for (i, peak) in [0.5, 0.01].into_iter().enumerate() {
+            let v = &mut piano.voices[i];
+            v.active = true;
+            v.releasing = true;
+            v.note = 60;
+            v.meter = Meter {
+                mean_square: 0.0,
+                peak,
+                frames: 1,
+            };
+        }
+        assert_eq!(piano.key_up_attenuation_db(60), attenuation_db(0.5));
+    }
+
     /// With the slew on, the voice's `amp` is not its level: the meter must read the slew gain,
     /// so a soft strike gets about the same attenuation either way.
     #[test]
