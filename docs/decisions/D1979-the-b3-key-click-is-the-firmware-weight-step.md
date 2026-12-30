@@ -11,7 +11,7 @@
   | 1. `VERIFIED` | No. The ARM staggers the partials with contact delays ([organ-b3-voice-alloc](../research/organ-b3-voice-alloc.md)); this path writes them in one sample. |
   | 2. Proven on the LLE | In part. `tools/lle_b3_click.py` passes: the step is closer to the LLE than the burst in every band. It is still far from the LLE (table below). |
   | 3. Opt-out | Not needed for an opt-in. |
-  | 4. `render_hash`, sweep, clips | Default unchanged. The 17 clip guard was not run. |
+  | 4. `render_hash`, sweep, clips | `render_hash` unchanged. `program_sweep` on the 384 factory programs equals `main`; with the step on, 20 programs change (largest peak change -0.39, linear). The 17 clip guard was not run. |
   | 5. Nothing worse | No. `organ_b3` goes from 6.13 to 6.99 dB, and a change that makes a hardware clip worse stays opt-in. |
 
   Peak 5 ms level at a key event, dB under the held level of the same render, 1.5 to 3 / 3 to 6 / 6 to 12 kHz. Note 60, velocity 100, organ part with effects off, OS v1.66, factory bank RevK v1.66 (`lle_layer_solo`, `lle_layer_parity.py`, then `tools/lle_b3_click.py`), measured 2026-12-30:
