@@ -6,6 +6,9 @@ sources (no duplicated literals) and cross-checks them against the committed
 research CSVs (`docs/research/data/`) and, when present, local OS v1.66 images
 (`bank0_CODE.bin` and FX `core1_sram.bin`).
 
+The `PanelEvent` ids and `FRAMES_PER_SY_INTERRUPT` stay `EMPIRICAL`: the checks here
+only confirm that literals are present in the image or equal to the expected value.
+
 Exit codes:
   0  all active checks passed (missing default firmware images are skipped cleanly)
   1  verification mismatch or missing explicitly passed CLI path
