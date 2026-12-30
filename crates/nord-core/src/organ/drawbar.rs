@@ -28,12 +28,10 @@ pub enum DrawbarLaw {
 /// VERIFIED: integer table at `bank0_CODE@0xC02B0EC0` (`0, 3, 6, 13, 22, 39, 62, 87, 127`,
 /// `tests::the_curve_is_the_image_table`), read
 /// from the image and confirmed by an ARM run (`python tools/arm_bank.py`,
-/// `docs/research/arm-organ-messages.md` section 7). VERIFIED for Pipe1 / Pipe2 and B3 / Bass:
-/// all three PC-relative `ldr` literal-pool references to `0xC02B0EC0` in `bank0_CODE.bin` are
-/// B3/Bass (`0xC00BDC94`, `0xC00BE3AC`) and Pipe1/Pipe2 (`0xC022AFE8`;
-/// `tools/verify_lle_organ_piano_wave15.py`). The Pipe bank sender `0xC022AFC4` writes wheel words
-/// linear in this value (bit exact over 128 notes, `python tools/arm_organ_weights.py verify`,
-/// `docs/research/organ-weights.md`). Vox uses its own table (`vox_keys::DRAWBAR_LEVEL_FIXED`).
+/// `docs/research/arm-organ-messages.md` section 7). VERIFIED for Pipe1 / Pipe2: the bank sender
+/// `0xC022AFC4` writes wheel words linear in this value (bit exact over 128 notes,
+/// `python tools/arm_organ_weights.py verify`, `docs/research/organ-weights.md`). ASSUMED for the
+/// other models: no sender of the record array was found for them.
 pub const FIRMWARE_DRAWBAR_CURVE: [u8; 9] = [0, 3, 6, 13, 22, 39, 62, 87, 127];
 
 /// Gain of a drawbar position `0..=8` (values above 8 clamp to 8) under the default firmware law.

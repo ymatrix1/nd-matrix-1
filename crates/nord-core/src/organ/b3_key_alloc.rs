@@ -201,11 +201,9 @@ impl B3Alloc {
     ///
     /// VERIFIED for a drawbar change: the windows and gains equal the ARM's level update
     /// (`tools/arm_b3_alloc_oracle.py --golden-change`,
-    /// `key_tests::a_drawbar_change_under_held_keys_leaves_the_arm_words`). ASSUMED for the percussion:
-    /// a harmonic change does the same, switching it off releases its item and wheel counts with no
-    /// voice, and switching it on takes effect at the next key-down (ARM probe with held 60, 64:
-    /// 2nd->3rd sent 160 PNO window writes and changed 1 voice record; ON->OFF and OFF->ON each
-    /// sent 160 PNO writes with 0 voice records changed).
+    /// `key_tests::a_drawbar_change_under_held_keys_leaves_the_arm_words`). ASSUMED for the percussion: a harmonic change does the
+    /// same, switching it off releases its item and wheel counts with no voice, and switching it on takes effect at
+    /// the next key-down.
     pub(super) fn set_registration(
         &mut self,
         drawbars: &[u8; ITEM_PARTIALS],

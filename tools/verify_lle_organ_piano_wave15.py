@@ -6,11 +6,10 @@ and verifies them against the unpacked OS v1.66 ARM image (`target/fw_unpacked/b
 and optional FX core 1 SRAM dump (`.reference/lle166/FX/core1_sram.bin`):
 
 1. `organ/drawbar.rs` `FIRMWARE_DRAWBAR_CURVE` matches the 9-entry `u32` table at
-   `bank0_CODE@0xC02B0EC0`, and all PC-relative `ldr` literal-pool references to that table in
-   `bank0_CODE.bin` come from B3/Bass (`0xC00BDC94`, `0xC00BE3AC`) and Pipe1/Pipe2 (`0xC022AFE8`).
-2. `organ/scanner.rs` Pipe vibrato bank programming routine `0xC022D9F0` is called via `bl` from
-   the 6 expected organ apply / reset sites (`0xC01209C4`, `0xC0120C60`, `0xC0237080`,
-   `0xC0237090`, `0xC02371C8`, `0xC02371D8`).
+   `bank0_CODE@0xC02B0EC0`, with its PC-relative `ldr` literal-pool references at `0xC00BDC94`,
+   `0xC00BE3AC` and `0xC022AFE8`. Which models the first two serve is not checked here.
+2. The routine `0xC022D9F0` has `bl` callers at `0xC01209C4`, `0xC0120C60`, `0xC0237080`,
+   `0xC0237090`, `0xC02371C8` and `0xC02371D8`. Their arguments are not checked here.
 3. `organ/rotor_arm.rs` `TICK_HZ = 24_000.0` matches the 24 MHz literal (`0x016E3600`) used in
    timer setup (`0xC0050328`).
 4. `engine/volume_smooth.rs` `POLE = 0x3F7E_B851` is present in `FX/core1_sram.bin` when supplied.

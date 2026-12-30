@@ -69,11 +69,11 @@ impl OrganLayer {
 
     /// `true` when the bank is the whole Pipe vibrato / chorus of this layer.
     ///
-    /// VERIFIED (`bank0_CODE.bin`, `tools/verify_lle_organ_piano_wave15.py`): the bank vibrato
-    /// programming routine `0xC022D9F0` is called from all 6 expected sites (`0xC01209C4`,
-    /// `0xC0120C60`, `0xC0237080`, `0xC0237090`, `0xC02371C8`, `0xC02371D8`), passing the vibrato
-    /// enable in `r1` (`docs/research/pipe-video-gap.md`, "Post stage"). The scanner the default
-    /// adds on top is ours (ASSUMED).
+    /// ASSUMED (listing read, no repeatable check): the organ apply passes the vibrato enable to the
+    /// bank programming
+    /// (`0xC022D9F0`, detuned copies) and the Pipe path has no stage behind the mix stage
+    /// (`docs/research/pipe-video-gap.md`, "Post stage"). The scanner the default adds on top is
+    /// ours (ASSUMED).
     pub(super) fn pipe_bank_vibrato(&self) -> bool {
         self.pipe_vibrato
             && matches!(self.model, OrganModel::Pipe1 | OrganModel::Pipe2)
