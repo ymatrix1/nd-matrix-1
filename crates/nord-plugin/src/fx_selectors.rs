@@ -182,18 +182,19 @@ impl LayerFxSelectors {
             fx.mod1_type = self.mod1_type.value().into();
             // Ring Mod reads its audio-rate carrier from its own parameter, every other type the
             // `0.1..20 Hz` rate.
-            fx.mod1_rate_hz = if fx.mod1_type == nord_core::fx::Mod1Type::RingMod {
+            let rate = if fx.mod1_type == nord_core::fx::Mod1Type::RingMod {
                 let (lo, hi) = nord_core::fx::RING_MOD_CARRIER_RANGE_HZ;
                 self.mod1_carrier_hz.value().clamp(lo, hi)
             } else {
                 self.mod1_rate_hz.value()
             };
+            fx.turn_mod1_rate(rate);
             // The firmware Mod 1 reads only the raw words: a host edit replaces them (#929).
             fx.clear_mod1_firmware_words();
         }
         if mod2_host_wins {
             fx.mod2_type = self.mod2_type.value().into();
-            fx.mod2_rate_hz = self.mod2_rate_hz.value();
+            fx.turn_mod2_rate(self.mod2_rate_hz.value());
             // The firmware Mod 2 reads only the raw words (D163), so a host edit must drop them.
             fx.clear_mod2_firmware_words();
         }
@@ -257,6 +258,16 @@ impl LayerFxSelectorBank {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn host_mod_rates_move_their_morph_bases() {
+        let mut fx = LayerFxChain::new(48_000.0);
+        fx.morph.mod1_rate.base = -1.0;
+        fx.morph.mod2_rate.base = -1.0;
+        LayerFxSelectors::default().apply_to(&mut fx, true, true);
+        assert!(fx.morph.mod1_rate.base >= 0.0);
+        assert!(fx.morph.mod2_rate.base >= 0.0);
+    }
 
     #[test]
     fn a_host_selector_value_replaces_the_loaded_programs_firmware_mod1_words() {

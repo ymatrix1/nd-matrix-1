@@ -44,6 +44,8 @@ Open: box 1 (no board photo of the crystals in the repository), box 2 (needs a h
 
 2026-12-27, what needs no new data is done: `python tools/arp_clock.py` rerun (+202 ppm, half spread 200 ppm); `clock.rs` frames per pass aligned to the EMPIRICAL tag of `audio_clock.rs` (box 4 asks VERIFIED: it needs a test that repeats the PNO lane run); `CLKIN` kept `ASSUMED` (D1888). Still open, and needing hardware: box 1 (crystal markings), box 2 (a held tone recording good to 0.1 cent), box 3 (an arpeggio with MST CLK off), box 4 (a bound on the ARM crystal).
 
+2026-12-29: `pass_phase_checks::pno_core_1_writes_two_distinct_frames_per_pass` (under `NS4_LLE_DIR`) now repeats the PNO core 1 Vox run and checks that `DM(0xB015B)` emits two distinct stereo frames per pass; `FRAMES_PER_PASS` upgraded to `VERIFIED` for PNO core 1 in `audio_clock.rs` and `clock.rs`. Still open (hardware/recordings): box 1 (crystal markings), box 2 (0.1 cent held tone), box 3 (MST CLK off arpeggio), box 4 (ARM crystal bound).
+
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: blocked: hardware or recording. Crystals, pitch check, MST CLK off arpeggio.

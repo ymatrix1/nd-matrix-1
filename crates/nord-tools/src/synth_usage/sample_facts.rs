@@ -113,6 +113,7 @@ mod tests {
             unison: None,
             fast_atk_keeps_start: false,
             fine_tune: 0,
+            category: None,
             map_gains: None,
         }
     }

@@ -293,4 +293,4 @@ uv run python tools/lle_parity_census.py collect --work W --out W/lanes.json --f
 
 ## Synth rerun of 2026-12-29
 
-[census-synth-2026-12-29](census-synth-2026-12-29.md): the synth-only programs in full sound. Median score 1.52 (2.16 on 2026-12-26), 29 of 115 at 1 or under (10). The largest cause left is the default cutoff path.
+[census-synth-2026-12-29](census-synth-2026-12-29.md): the synth-only programs in full sound. Over the 115 of 116 that compare in both runs: median score 1.52 (2.16 on 2026-12-26), 29 at 1 or under (10). The largest cause left is the default cutoff path.

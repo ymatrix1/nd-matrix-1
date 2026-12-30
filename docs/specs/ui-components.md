@@ -14,7 +14,7 @@ It counts text patterns: it does not see a literal passed through a local `const
 
 ## 3. Gap list (2026-12-28, `main`)
 
-48 files: 134 `widget`, 48 `colour`, 404 `size` (counted by `tools/check_ui_components.py`).
+49 files: 134 `widget`, 48 `colour`, 404 `size` (counted by `tools/check_ui_components.py`).
 
 | Area | Files | widget | colour | size |
 |---|---|---|---|---|
@@ -22,7 +22,7 @@ It counts text patterns: it does not see a literal passed through a local `const
 | Settings | 3 | 27 | 3 | 80 |
 | Top bar, banner, ribbon | 6 | 20 | 3 | 63 |
 | Footer and keybed | 3 | 5 | 32 | 56 |
-| Other `modern_ui` (organ bay, shared parts, the rest) | 12 | 19 | 3 | 31 |
+| Other `modern_ui` (organ bay, shared parts, the rest) | 13 | 19 | 3 | 31 |
 | Effects bay | 2 | 2 | 3 | 22 |
 | Piano bay | 1 | 1 | 0 | 19 |
 | Synth bay | 8 | 2 | 0 | 19 |

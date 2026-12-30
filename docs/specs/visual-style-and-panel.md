@@ -434,7 +434,8 @@ Our product name is **ND Matrix 1**. "Nord", "Nord Stage 4" and "Clavia" appear 
 
 | Surface | Text | Status |
 |---|---|---|
-| Window class (`eframe::run_native`) and default program title | `ND Matrix 1` (`nord-gui` `branding::PRODUCT_NAME`) | rule |
+| Window class (`eframe::run_native`) | `ND Matrix 1` (`nord-gui` `branding::PRODUCT_NAME`) | rule |
+| Program title before any program is loaded | `Init` (`branding::DEFAULT_PROGRAM_TITLE`), so it does not read as a loaded preset | owner request |
 | Procedural chassis wordmark | `nd matrix 1` (`branding::CHASSIS_WORDMARK`) | rule |
 | Library drawer heading | `Backup & Sample Library (Nord Stage 4 files)` | descriptive |
 | File dialog filter (backups, sounds) | `Backup and sound files for Nord Stage 4` | descriptive |
@@ -513,10 +514,10 @@ The bar never wraps item by item. Widths are content widths in points, so a larg
 
 | Width | Layout |
 |---|---|
-| 1210 and more (the plugin's default 1280 window) | One row |
-| less | Two rows that both end at the right edge: brand, preset (the field takes what is left), New, Save, Undo; then tempo, layout, text size, volume, meter, Setup and icons |
+| 1210 and more (the plugin's default 1280 window) | One row, the brand with its words |
+| 1121 to 1210 | One row, the brand is its badge alone |
+| less | Two rows that both end at the right edge: badge, preset (the field takes what is left), New, Save, Undo; then tempo, layout, text size and output (volume, meter, Setup, icons), with equal gaps between these four groups, at least 5 pt |
 | less than 690 | The layout switch moves into a `More` menu |
-| less than 570 | The brand is its badge alone |
 | less than 540 | The level meter is left out |
 
 Held by `tests/top_bar_layout.rs`.

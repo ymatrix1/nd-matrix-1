@@ -21,12 +21,13 @@ use std::time::{Duration, Instant};
 /// Pass-input words the audio DMA fills (`DM(0xB0078)`, 20 words, and the LFO phases
 /// `DM(0xB00C8)`, 12 words). ASSUMED: `docs/research/dsp-rx-protocol.md` section 6 lists the
 /// two ranges as DMA-filled inputs; the oracle has no DMA, the stub only rewrites them. Both are
-/// shorter than the ring halves behind them: `0xB0078` is the SY frame ring, `0xB00C8` pairs by
-/// word count with the FX To Rotary bus (`docs/research/dsp-pass-phase.md` s5).
+/// shorter than the ring halves behind them: `0xB0078` is the SY frame ring, `0xB00C8` is fed by
+/// `PNO SPORT1A` (`PNO core 2 DM(0xB00C8)`, `docs/research/dsp-pass-phase.md` s5).
 pub const INPUT_RANGES: [(u32, u32); 2] = [(0xB_0078, 20), (0xB_00C8, 12)];
 
-/// Audio frames per pass: [`audio_clock::FRAMES_PER_PASS`] (EMPIRICAL for PNO core 1, ASSUMED for
-/// the other chips, `docs/research/audio-clock.md`).
+/// Audio frames per pass: [`audio_clock::FRAMES_PER_PASS`] (VERIFIED for PNO core 1 by
+/// `pass_phase_checks::pno_core_1_writes_two_distinct_frames_per_pass`, ASSUMED for the other
+/// chips, `docs/research/audio-clock.md`).
 pub const FRAMES_PER_PASS: f64 = audio_clock::FRAMES_PER_PASS as f64;
 /// Audio frame rate in Hz: [`audio_clock::FRAME_RATE_HZ`] (the rate the firmware was written for,
 /// `docs/research/audio-clock.md`).

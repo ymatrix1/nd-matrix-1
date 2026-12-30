@@ -320,6 +320,7 @@ impl SynthLayer {
             }
             None => uni_phase,
         };
+        self.sample_slot_reads[idx] = Default::default();
         self.voices[idx] = SynthVoice {
             born,
             key_up: false,

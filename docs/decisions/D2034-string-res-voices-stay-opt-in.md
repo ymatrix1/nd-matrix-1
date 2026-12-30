@@ -1,0 +1,9 @@
+### D2034. The String Res voices stay opt-in: the LLE disagrees beyond a single held key
+
+- **Status:** accepted 2026-12-29.
+- **Decided by:** the porting session, under the conditions of the owner's standing approval (pull request 2026) and [D22](D022-opt-in-firmware-paths-in-nord-core-defaults-change-only-when.md).
+- **Context:** String Res does nothing audible by default (issue 1977). `--firmware-piano-resonance-voices` ([D1579](D1579-piano-string-res-resonance-voices.md), [D1924](D1924-resonance-voices-of-pedalled-strikes.md), [D1935](D1935-resonance-voice-gain-relative-to-the-strike.md)) is audible. The owner asked to make it the default with a legacy opt-out if the LLE proves it.
+- **Decision:** Do not flip. Commit the LLE comparison (`tools/lle_piano_resonance_compare.py`) and a floor test for the switch. Record the inaudible default as a known gap.
+- **Why:** With one held key the engine matches the LLE within 1.7 dB. On chords and at the pedal lift the firmware adds no voice and the engine adds them (up to 24 dB over the LLE on chords, 44 to 54 dB at the lift), and releases differ too ([piano-resonance-voices](../research/piano-resonance-voices.md) s11). Chords and the pedal are how String Res is played, so the default would add sound the instrument does not make.
+- **Alternatives:** Flip anyway (rejected: not proven, worse than the LLE on common playing). Flip for one held key only (rejected: no firmware rule says so; two held keys can still build). Turn up the invented resonators (rejected: no firmware basis, an owner choice by ear). Port the walk order now (deferred: it needs the voice priority of `0xC003DDC0` with per-voice level meters, bean `ns4-wlko`).
+- **Impact:** Default renders unchanged; no `render_hash` change, program sweep or D22 clip guard was run. Without the switch, or without an OS update file, String Res stays about 84 dB under the strike in the synthetic test.

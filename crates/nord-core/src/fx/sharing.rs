@@ -29,6 +29,7 @@ impl LayerFxChain {
         self.delay_feedback_knob = src.delay_feedback_knob;
         self.delay_mix = src.delay_mix;
         self.delay_rate_raw = src.delay_rate_raw;
+        self.delay_time_pending = src.delay_time_pending;
         self.morph.delay_mix = src.morph.delay_mix;
         self.morph.delay_feedback = src.morph.delay_feedback;
         self.morph.delay_rate = src.morph.delay_rate;

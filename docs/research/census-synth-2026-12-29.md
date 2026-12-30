@@ -27,7 +27,7 @@ Both sides changed between the runs; the change is not attributed to commits. `D
 
 ## 2. What is left
 
-Of all 119 programs (the table of section 1 counts 115), for those over 1 the furthest metric is level in 42, colour in 40, width in 4 and tail in 2.
+The CSV's `cause` column classifies each program over 1: the metric furthest from its limit with effects off; where the effects-off render is within limits, the metric furthest in the effects' share. It is not always the furthest metric with effects on. Of all 119 programs (the table of section 1 counts 115), `cause` is level in 42, colour in 40, width in 4 and tail in 2.
 
 Two firmware cutoff switches, each alone, over all 119 (opt-in, both already known):
 
@@ -53,6 +53,26 @@ The largest single cause left is therefore the default cutoff path. The switch c
 | Native osc envelope attack about 7 times too slow; opt-in fix | pull request 2006 |
 | `FM Cloud Whl` layer A: `h2 - h1` 23 dB above the LLE with Drive 0 | pull request 2008; not traced |
 
+## Reproduce
+
+```bash
+W=/path/outside/the/repository  # holds vendor audio and programs: never inside the checkout
+export NS4_WAVE_TABLES=OS-UPDATE-FILE NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1
+target/release/lle_census_native BK.ns4b "$W" --ticks 14000 --jobs 1 --event 1500:on:60:100 --event 9500:off:60
+python3 - "$W" <<'PY'
+import csv, json, sys
+index = sys.argv[1] + "/index.jsonl"
+saw = {r["program"] for r in csv.DictReader(open("docs/research/data/synth-shape-saw-default.csv"))}
+rows = [json.loads(line) for line in open(index)]
+keep = [r for r in rows if r.get("engines") == ["synth"] or r.get("slug") in saw]
+open(index, "w").write("".join(json.dumps(r) + "\n" for r in keep))
+PY
+uv run python tools/lle_full_census.py run --work "$W" --lle-dir DIR --backup BK.ns4b --jobs 4
+uv run python tools/lle_census_metrics.py measure --work "$W" --out docs/research/data/census-synth-2026-12-29.csv
+uv run python tools/lle_census_variants.py --work "$W" --backup BK.ns4b --jobs 1 \
+  --only synth-fw-cutoff --only synth-fw-filter --out docs/research/data/census-synth-2026-12-29-switches.csv
+```
+
 ## Implications
 
 - Deciding `--synth-fw-cutoff` is worth more than any further single-program fix.
@@ -63,22 +83,3 @@ The largest single cause left is therefore the default cutoff path. The switch c
 - Owner: `--synth-fw-cutoff` against the clip guard.
 - Trace `J3 Soul Lead` and `12dB Sweep` (level gaps of 9 dB or more remain with the switch).
 - Trace `FM Cloud Whl`.
-
-## Reproduce
-
-```bash
-export NS4_WAVE_TABLES=OS-UPDATE-FILE NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1
-target/release/lle_census_native BK.ns4b W --ticks 14000 --jobs 1 --event 1500:on:60:100 --event 9500:off:60
-python3 - W <<'PY'
-import csv, json, sys
-index = sys.argv[1] + "/index.jsonl"
-saw = {r["program"] for r in csv.DictReader(open("docs/research/data/synth-shape-saw-default.csv"))}
-rows = [json.loads(line) for line in open(index)]
-keep = [r for r in rows if r.get("engines") == ["synth"] or r.get("slug") in saw]
-open(index, "w").write("".join(json.dumps(r) + "\n" for r in keep))
-PY
-uv run python tools/lle_full_census.py run --work W --lle-dir DIR --backup BK.ns4b --jobs 4
-uv run python tools/lle_census_metrics.py measure --work W --out docs/research/data/census-synth-2026-12-29.csv
-uv run python tools/lle_census_variants.py --work W --backup BK.ns4b --jobs 1 \
-  --only synth-fw-cutoff --only synth-fw-filter --out docs/research/data/census-synth-2026-12-29-switches.csv
-```
