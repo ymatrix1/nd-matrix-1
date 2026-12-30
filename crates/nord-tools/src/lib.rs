@@ -36,6 +36,7 @@ pub mod stress;
 pub mod sweep_args;
 pub mod sweep_flags;
 pub mod sweep_load;
+pub mod switch_audit;
 pub mod synth_census;
 pub mod synth_filter_gain;
 pub mod synth_usage;

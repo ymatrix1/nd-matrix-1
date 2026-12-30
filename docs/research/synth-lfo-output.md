@@ -25,7 +25,7 @@ Opt-in `--synth-lfo-unipolar` (`SynthLayer::fw_lfo_unipolar`, `synth/fw_lfo_outp
 
 ## Not covered
 
-- The LLE does not carry the LFO phase from PNO core 1 to core 2 (the output stands still unless the phase is written), so no running LFO was heard.
+- The LLE does not carry the LFO phase from PNO core 1 to core 2 (the output stands still unless the phase is written), so no running LFO was heard. Checked again on 2026-12-30 (`main` at `ec51e5550`, `Dual Gates`): `DM(0xC00C8)` of core 2 stays 0 and `DM(0xC1E37)` stays `0x1FFFF2A0` (a quarter) from tick 3000 to 12000. The range above does not need a running LFO; the rate and the smoother do.
 - The other destinations (pitch, Osc Ctrl) use other words; their range is not traced.
 - No hardware clip was scored with the flag: the Dual Gates video is not in this environment.
 

@@ -11,7 +11,8 @@
 /// `(Hz, dB)` points of `G(f)`, ascending in Hz (at the firmware frame rate, host independent).
 ///
 /// EMPIRICAL: measured gain of the oracle chain per line (`docs/research/data/b3-tail-gain.csv`,
-/// test `table_matches_the_derived_csv`); the phase of the response is not recorded, so wheel
+/// `tests::table_matches_the_derived_csv`, `tools/check_b3_tables.py`: 34/34 pts, max error 0.0050
+/// Hz and 0.0050 dB); the phase of the response is not recorded, so wheel
 /// harmonics keep the firmware table phases (partial amplitudes are right, waveform shape is not).
 /// No steady line level depends on it: the tail is linear and time invariant, so two contributions
 /// at one frequency get the same phase, and their sum depends on the wheel start phases only. The

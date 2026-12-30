@@ -10,20 +10,23 @@ use super::seqlock::SeqCell;
 use std::sync::Arc;
 
 /// Number of OLED panels (Program and Synth displays).
-/// EMPIRICAL: two SSD1309-class 128 x 64 OLEDs over EMIFA CS2, `docs/research/arm-oled-render.md`
-/// (`tools/arm_panel.py capture`).
+/// VERIFIED (OS v1.66, `tools/verify_telemetry_sustain.py`): board bring-up calls OLED init
+/// `0xC00770B4` with `r0 = 2` at `0xC024B6E0`; two SSD1309-class 128 x 64 OLEDs over EMIFA CS2,
+/// `docs/research/arm-oled-render.md` (`tools/arm_panel.py capture`).
 pub const OLED_COUNT: usize = 2;
 
 /// Bytes of one OLED framebuffer, 128 x 64 at 1 bit per pixel.
-/// EMPIRICAL: framebuffer `[display + 0x18]`, 1024 bytes, same research note, bean `ns4-2gdc`
-/// criterion "frame buffer / flush found".
+/// VERIFIED (OS v1.66, `tools/verify_telemetry_sustain.py`): flush `0xC0076924` transfers 1024
+/// bytes (`0x400`) from `[display + 0x18]`, and constructor `0xC007744C` sets height 64 (`0x40`);
+/// `docs/research/arm-oled-render.md`, bean `ns4-2gdc` criterion "frame buffer / flush found".
 pub const OLED_BYTES: usize = 128 * 64 / 8;
 
 /// LED positions the firmware's panel scan drives: 8 strobes of 32 + 8 + 32 + 8 columns.
-/// EMPIRICAL (OS v1.66): scan `0x800015A8..0x800016BC` (SRAM) loads four 8 row buffers from
-/// `0x8000C0C0` for the ports `0x60000010` / `14` / `20` / `24`; `tools/arm_panel_controls.py
-/// check` sees LEDs of those buffers follow the controls. How many positions the board has an
-/// LED on is not known.
+/// VERIFIED (OS v1.66, `tools/verify_telemetry_sustain.py`): scan `0x800015A8..0x800016BC` (SRAM)
+/// sweeps 8 strobes (until bit `0x100`) and writes four 8-row buffers from
+/// `0x8000C0C0`/`E0`/`100`/`120` to ports `0x60000010` (32b) / `14` (8b) / `20` (32b) / `24` (8b);
+/// `tools/arm_panel_controls.py check` sees LEDs of those buffers follow the controls. How many
+/// positions the board has an LED on is not known.
 pub const LED_POSITIONS: usize = 8 * (32 + 8 + 32 + 8);
 
 /// LED state words (1 bit per LED). ASSUMED: the order of the bits; no writer fills them yet.
@@ -37,11 +40,13 @@ pub const WORDS: usize = OLED_COUNT * OLED_BYTES / 4 + LED_WORDS + 2;
 pub struct TelemetrySnapshot {
     /// Framebuffers as the controller RAM holds them: byte `page * 128 + x`, bit `i` (LSB first)
     /// = row `page * 8 + i`.
-    /// EMPIRICAL: the firmware flush `0xC0076924` sends 1024 bytes from `[display + 0x18]` in this
-    /// order and every draw routine uses it, `docs/research/arm-oled-render.md` s2.3, checked by
-    /// `tools/arm_panel.py capture` (the Rust test `led_bits_and_oled_pixels` only proves our
-    /// accessor matches this layout). ASSUMED: the glass shows RAM upright (same note, s2.3); the RAM
-    /// itself is upright in the ARM render (`tools/arm_screens.py boot`).
+    /// VERIFIED (OS v1.66, `tools/verify_telemetry_sustain.py`): the firmware flush `0xC0076924`
+    /// sends `0xB0`, `0x00`, `0x10` and 1024 bytes from `[display + 0x18]` and draw routine
+    /// `0xC004064C` strides pages by `lsl #7` (128 bytes) at `0xC0040708`,
+    /// `docs/research/arm-oled-render.md` s2.3, checked by `tools/arm_panel.py capture` (the Rust
+    /// test `led_bits_and_oled_pixels` only proves our accessor matches this layout). ASSUMED: the
+    /// glass shows RAM upright (same note, s2.3); the RAM itself is upright in the ARM render
+    /// (`tools/arm_screens.py boot`).
     pub oled: [[u8; OLED_BYTES]; OLED_COUNT],
     /// LED bit map (bit `n` of the flat array = LED `n`).
     pub leds: [u32; LED_WORDS],
