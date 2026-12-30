@@ -68,8 +68,10 @@ impl Meter {
 }
 
 /// The meter byte the ARM would read for an output peak: whole dB below full scale, 1..=96.
-/// VERIFIED: the clamp, checked by `the_meter_byte_is_whole_db_clamped_as_the_arm_does`. ASSUMED:
-/// rounding to the nearest dB.
+/// VERIFIED: the clamp `-96..=-1` (when `[core + 0x44] == 0`) and scale `X = -5 * byte` in
+/// OS v1.66 `bank0_CODE.bin` (`0xC003A91C`, `0xC003A9C0..0xC003A9E4`), checked by
+/// `tools/verify_keyup_level_arm.py` and `the_meter_byte_is_whole_db_clamped_as_the_arm_does`.
+/// ASSUMED: rounding to the nearest dB.
 fn attenuation_db(peak: f32) -> u8 {
     if peak <= 0.0 {
         return 96;
@@ -103,9 +105,12 @@ fn onset_mean_square(stroke: &LoadedPianoStroke, start_frame: f64) -> f32 {
 
 impl PianoLayer {
     /// The attenuation of the loudest released voice of `note`, as the firmware takes it (the
-    /// smallest over the note's voices, VERIFIED listing `0xC003A95C..0xC003A968`). 1 dB while
-    /// nothing has been rendered for them (ASSUMED). The dB it gives is checked against the SMP
-    /// by `the_engine_meter_follows_the_smp_meter_on_velvet_grand`.
+    /// smallest `X = -5 * byte` over the note's voices, initialized to `1000`, VERIFIED against
+    /// OS v1.66 `bank0_CODE.bin` `0xC003A918`, `0xC003A95C..0xC003A968` by
+    /// `tools/verify_keyup_level_arm.py`). 1 dB while nothing has been rendered for them (ASSUMED:
+    /// diverges from the ARM at `0xC003A9EC..0xC003A9F4`, which returns without starting a key-up
+    /// voice when no voice matched). The dB it gives is checked against the SMP by
+    /// `the_engine_meter_follows_the_smp_meter_on_velvet_grand`.
     pub(super) fn key_up_attenuation_db(&self, note: u8) -> u8 {
         let (mut peak, mut heard) = (0.0f32, false);
         for v in &self.voices {
