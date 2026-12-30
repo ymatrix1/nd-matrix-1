@@ -59,7 +59,9 @@ const POSITION_MAX: u16 = 249;
 const CLASS_BYTE: usize = 0x44;
 const FLOOR_FIELD: usize = 0x33;
 /// Record bytes `0x72` / `0x73`: release code, normal and Soft Release (`fw_facts.rs`).
-/// EMPIRICAL: ARM runs, not committed (`piano-dyncomp-soft-release.md` s3).
+/// VERIFIED: ARM run of `tools/arm_piano_release_time.py` on `Velvet Grand Med 6.1.npno`
+/// (codes 30, 55, 70; normal `0x72` and Soft Release `0x73` at +3 offset; 6/6 within 2.5%,
+/// max error 1.2%; `piano-dyncomp-soft-release.md` s3).
 const RELEASE_CODES_FIELD: usize = 0x72;
 /// Class bytes whose notes start the extra first voice (VERIFIED by run, see the module note).
 /// Checked by `tools/arm_piano_half_pedal.py`, `tools/arm_piano_string_res_voices.py`.
