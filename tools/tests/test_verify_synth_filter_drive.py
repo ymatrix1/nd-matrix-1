@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
+import testskip
 import verify_synth_filter_drive as v
 
 
@@ -23,7 +23,7 @@ def test_optional_binary_checks_pass_or_skip() -> None:
     ok_c, msgs_c = v.verify_voice_drive_curves()
     assert ok_c, msgs_c
     if any("SKIP" in m for m in msgs_b + msgs_c):
-        pytest.skip("optional firmware images absent")
+        testskip.skip("optional firmware images absent")
 
 
 def test_explicit_missing_flag_errors(tmp_path: Path) -> None:
@@ -76,7 +76,7 @@ def test_negative_mutation_ladder_law_knob_max(tmp_path: Path) -> None:
 
 def test_negative_mutation_voice_drive_words(tmp_path: Path) -> None:
     if not v.DEFAULT_BANK0_CODE.is_file():
-        pytest.skip("bank0_CODE.bin absent")
+        testskip.skip("bank0_CODE.bin absent")
     mutated = v.RS_VOICE_DRIVE.read_text(encoding="utf-8").replace(
         "[(0.9, 0.46), (1.5, 0.28), (2.5, 0.2), (4.0, 0.16)]",
         "[(0.9, 0.47), (1.5, 0.28), (2.5, 0.2), (4.0, 0.16)]",
@@ -90,7 +90,7 @@ def test_negative_mutation_voice_drive_words(tmp_path: Path) -> None:
 
 def test_negative_mutation_voice_drive_curve(tmp_path: Path) -> None:
     if not v.DEFAULT_PNO_CORE2_SRAM.is_file():
-        pytest.skip("core2_sram.bin absent")
+        testskip.skip("core2_sram.bin absent")
     mutated = v.RS_VOICE_DRIVE.read_text(encoding="utf-8").replace(
         "[0.94429, 2.88665,",
         "[0.99429, 2.88665,",
