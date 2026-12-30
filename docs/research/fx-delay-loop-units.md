@@ -38,9 +38,25 @@ Both units add exactly two frames of their own rate per repeat on the running LL
 - Changed rows on `strip+st+tbl`: `sci_fi_80s` score `1.25 -> 1.27` (`+0.02`, presence `-1.48`, RMS `+7.78`), `horizon_whl` score `2.39 -> 2.38` (`-0.01`, presence `-1.51 -> -1.50`, RMS `-0.34`).
 - Changed rows on `legacy`: `sci_fi_80s` score `2.26 -> 2.23` (`-0.03`), `filter_bank` score `3.88 -> 3.89` (`+0.01`).
 
+The two rows that rise (`sci_fi_80s` on `strip+st+tbl`, `filter_bank` on `legacy`) are the programs `80s Sci-Fi` and `Filter Bank Ld`. Both are among the programs the flip changes (s5: residual -19 and -60 dB), so the 0.01 to 0.02 dB score moves come from the repeats arriving 2 frames later. The guard clips are lossy video audio; a move of this size is not evidence for either timing.
+
+## 5. 384 factory programs, default against the opt-out
+
+2026-12-30, factory bank and OS update v1.66, this change merged with `main` at `7b176fd3`, `NS4_WAVE_TABLES` set, `optin_sweep` (C3 G3 E4 C5, velocity 100, 2 s, release at 75 %), variant `--legacy-delay-loop-latency-units`. **EMPIRICAL** (local data, derived numbers).
+
+| Quantity | Result |
+|---|---|
+| Programs rendered / changed in any bit | 384 / 98 |
+| Panics, NaN, Inf, change in clipped sample count | 0 |
+| Largest RMS level change | 0.099 dB (`Memory Glitch`); 2 programs over 0.05 dB |
+| Largest peak change | 0.35 dB (`Analog Creature`); 7 programs over 0.1 dB |
+| Residual (difference against signal) | median -44 dB, largest -19 dB (`80s Sci-Fi`, `Widthh`, `Analog Creature`) |
+
+`render_hash` is unchanged: `4fc15593baf1524a37765b8feeb6af50f80e7ecffcb9cef7ba27249f4fcc24d7`. This sweep replaces the 86 program, 0.06 dB figure of [opt-in-default-audit](opt-in-default-audit.md) (an older build).
+
 ## Implications
 
-`delay_loop_latency_units` is **on by default** ([D2028](../decisions/D2028-delay-loop-latency-units-default.md), superseding D1522); `--legacy-delay-loop-latency-units` (also covered by `--legacy-fx-ports` and `--legacy-all`) opts out, and `--fx-delay-loop-latency-units` stays accepted. `--fx-delay-loop-latency` stays piano only. Very low audible effect (up to 0.06 dB across 86 of 384 programs). The history read is at least one host frame: below a 43,403 Hz host rate the synth unit's lag is one host frame instead of 2 / 86,805 s (31 instead of 23 microseconds at 32 kHz).
+`delay_loop_latency_units` is **on by default** ([D2028](../decisions/D2028-delay-loop-latency-units-default.md), superseding D1522); `--legacy-delay-loop-latency-units` (also covered by `--legacy-fx-ports` and `--legacy-all`) opts out, and `--fx-delay-loop-latency-units` stays accepted. `--fx-delay-loop-latency` stays piano only. Very low audible effect (98 of 384 programs change, RMS by at most 0.099 dB, s5). The history read is at least one host frame: below a 43,403 Hz host rate the synth unit's lag is one host frame instead of 2 / 86,805 s (31 instead of 23 microseconds at 32 kHz).
 
 ## Follow-ups
 

@@ -18,7 +18,7 @@ Nearest candidates that stay off:
 
 | Switch | What is missing |
 |---|---|
-| `--fx-delay-loop-latency-units` | the LLE check D1522 asks for (the routine lag is oracle checked) |
+| `--fx-delay-loop-latency-units` | nothing: LLE checked and flipped later (D2028); the rows below describe the audited build |
 | `--chorus-ext40` | CPU (null -156.7 dB against the oracle, but +41 to +49 points of a core per 4-note program here) |
 | `--synth-octave-limit` | the per-zone class 2 rule is verified but not ported for the synth |
 
@@ -221,6 +221,6 @@ The f32 program reverb (#1775) was not part of this run.
 ## Follow-ups
 
 1. Trace why voice channels moves `sine_pluck`, `super_lp24_oopad`, `sci_fi_80s` and `leaky_stabs` away from the clips.
-2. Check `--fx-delay-loop-latency-units` against the LLE (D1522).
+2. Done: `--fx-delay-loop-latency-units` was checked against the LLE and is on by default (D2028, [fx-delay-loop-units](fx-delay-loop-units.md)).
 3. Port the synth zone limits, then flip `--synth-octave-limit`.
 4. Retire or merge the switches that do nothing on the default path.

@@ -38,7 +38,7 @@ def test_organ_echo_frames_deduplicates_stalled_ticks_and_finds_extra_lag() -> N
     hits = lag.organ_echo_frames(text)
     assert len(hits) == 3
     frames = [h[1] for h in hits]
-    # All three echoes advance by 48 frames in the synthetic trace? Just check differences
+    # gaps and lag follow the frames of the synthetic trace
     stats = lag.organ_loop_lag(wr0, frames)
     assert stats["first_gap"] == frames[0] - wr0
     assert stats["repeat_gaps"] == [frames[1] - frames[0], frames[2] - frames[1]]
