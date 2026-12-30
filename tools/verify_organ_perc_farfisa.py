@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Verify `b3_perc_weights.rs` and `farfisa_proc_gain.rs` claims against data and OS image.
 
+The percussion constants (`UNIT`, `OFFSETS`, `TABLE_FNV`, `WINDOW`, the fingerprints) are read
+from the Rust source. The `ring_word` rule is a Python copy (the Rust tests cover the Rust one).
+
 Checks (zero firmware bytes stored; D20/D128):
 - `docs/research/data/organ-percussion-keys-compact.csv` (88 rows, 2nd harmonic) and
-  `organ-percussion-keys-3rd.csv` (88 rows, 3rd harmonic) against `ring_word(key, third)`.
+  `organ-percussion-keys-3rd.csv` (88 rows, 3rd harmonic) against the
+  Python copy of `ring_word(key, third)`.
 - `crates/nord-core/src/organ/farfisa_proc_gain.rs` (`SUM0_DB`, `SUM1_DB`) against
   `docs/research/data/farfisa-proc-gain.csv` (row count, monotonic Hz, exact values, bin spread).
 - Optional `--bank0 <bank0_CODE.bin>`: verifies `TABLE_FNV`, zero upper bytes of the 256 `u32`
@@ -26,17 +30,42 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Constants mirrored from crates/nord-core/src/organ/b3_perc_weights.rs.
-PERC_KEYS = 128
-PERC_HARMONICS = 2
-PERC_BYTES = PERC_KEYS * PERC_HARMONICS * 4
-PERC_UNIT = 127.0 / 524_288.0
-PERC_OFFSETS = (0x27_BC7C, 0x27_BFE4)
-PERC_TABLE_FNV = 0x238E_51D0_1963_B74F
-PERC_WEIGHTS_FNV = 0xB9ED_5361_D4CC_A02C
-PERC_CAPTURE_FNV = 0x8487_FAB6_9D89_D0DD
+RUST_PERC = "crates/nord-core/src/organ/b3_perc_weights.rs"
+
+
+def rust_const(src: str, name: str) -> str:
+    """Return the right-hand side of `const <name>` in Rust source."""
+    m = re.search(rf"const\s+{re.escape(name)}\b[^=]*=\s*([^;]+);", src)
+    if not m:
+        raise ValueError(f"const {name} not found")
+    return m.group(1).strip()
+
+
+def perc_constants(src: str) -> dict[str, object]:
+    """Read the percussion constants out of the source of `b3_perc_weights.rs`."""
+    num, den = rust_const(src, "UNIT").split("/")
+    lo, hi = rust_const(src, "WINDOW").split("..=")
+    weights = re.search(r"assert_eq!\(fnv1a64\(&bytes\), (0x[0-9a-fA-F_]+)\);", src)
+    if not weights:
+        raise ValueError("weights fingerprint not found")
+    if int(lo) != 0:
+        raise ValueError("WINDOW no longer starts at 0")
+    return {
+        "keys": int(rust_const(src, "KEYS")),
+        "harmonics": int(rust_const(src, "HARMONICS")),
+        "unit": float(num) / float(den.replace("_", "")),
+        "offsets": tuple(
+            int(x, 16) for x in re.findall(r"0x[0-9a-fA-F_]+", rust_const(src, "OFFSETS"))
+        ),
+        "table_fnv": int(rust_const(src, "TABLE_FNV"), 16),
+        "weights_fnv": int(weights.group(1), 16),
+        "capture_fnv": int(rust_const(src, "CAPTURE_FNV"), 16),
+        "window_len": int(hi) + 1,
+    }
+
+
+PERC = perc_constants((ROOT / RUST_PERC).read_text(encoding="utf-8"))
 PERC_WINDOW_BASE = 0x95241
-PERC_WINDOW_LEN = 79  # 0..=78
 
 PAIR_RE = re.compile(r"\(\s*([0-9]+(?:\.[0-9]+)?)\s*,\s*(-?[0-9]+(?:\.[0-9]+)?)\s*\)")
 
@@ -50,14 +79,18 @@ def fnv1a64(data: bytes | bytearray) -> int:
 
 
 def ring_word(key: int, third: bool, top_fold: bool = True) -> int | None:
-    """Window index `0..=78` for `key` and harmonic (`third=True` for 3rd harmonic)."""
+    """Window index `0..=78` for `key` and harmonic (`third=True` for 3rd harmonic).
+
+    A Python copy of the rule, not a read of the Rust: the Rust `ring_word` is checked against
+    the same CSVs by `b3_perc_weights::tests::every_key_writes_the_word_the_arm_writes`.
+    """
     k = key - 24 + (7 if third else 0)
     if top_fold:
         while k < 0:
             k += 12
-        while k > PERC_WINDOW_LEN - 1:
+        while k > PERC["window_len"] - 1:
             k -= 12
-    return k if 0 <= k < PERC_WINDOW_LEN else None
+    return k if 0 <= k < PERC["window_len"] else None
 
 
 def check_perc_csvs(root: Path = ROOT) -> tuple[int, int]:
@@ -81,29 +114,29 @@ def check_perc_csvs(root: Path = ROOT) -> tuple[int, int]:
     return checked, mismatches
 
 
-def check_perc_bank0(code: bytes) -> dict[str, object]:
+def check_perc_bank0(code: bytes, perc: dict[str, object] = PERC) -> dict[str, object]:
     """Verify the B3 percussion table hashes in an unpacked `bank0_CODE.bin`."""
+    harmonics, unit = perc["harmonics"], perc["unit"]
+    size = perc["keys"] * harmonics * 4
     found_offset: int | None = None
     block = b""
-    for off in PERC_OFFSETS:
-        cand = code[off : off + PERC_BYTES]
-        if len(cand) == PERC_BYTES and fnv1a64(cand) == PERC_TABLE_FNV:
+    for off in perc["offsets"]:
+        cand = code[off : off + size]
+        if len(cand) == size and fnv1a64(cand) == perc["table_fnv"]:
             found_offset = off
             block = cand
             break
     if found_offset is None:
         return {"found_offset": None, "ok": False}
 
-    nonzero_upper = sum(
-        1 for i in range(0, PERC_BYTES, 4) if block[i + 1 : i + 4] != b"\x00\x00\x00"
-    )
+    nonzero_upper = sum(1 for i in range(0, size, 4) if block[i + 1 : i + 4] != b"\x00\x00\x00")
     vals = block[::4]
 
     wbytes = bytearray()
     for third in (False, True):
         for key in range(21, 109):
-            idx = key * PERC_HARMONICS + int(third)
-            wbytes.extend(struct.pack("<f", vals[idx] * PERC_UNIT))
+            idx = key * harmonics + int(third)
+            wbytes.extend(struct.pack("<f", vals[idx] * unit))
     weights_fnv = fnv1a64(wbytes)
 
     cbytes = bytearray()
@@ -111,12 +144,16 @@ def check_perc_bank0(code: bytes) -> dict[str, object]:
         written = range(21, 96) if third else range(24, 103)
         for key in range(21, 109):
             frm = key if third else max(24, min(102, key))
-            v = vals[frm * PERC_HARMONICS + int(third)]
-            w = (vals[key * PERC_HARMONICS + int(third)] * PERC_UNIT) if key in written else 0.0
-            cbytes.extend(struct.pack("<ff", w, 2.0 * v * PERC_UNIT))
+            v = vals[frm * harmonics + int(third)]
+            w = (vals[key * harmonics + int(third)] * unit) if key in written else 0.0
+            cbytes.extend(struct.pack("<ff", w, 2.0 * v * unit))
     capture_fnv = fnv1a64(cbytes)
 
-    ok = nonzero_upper == 0 and weights_fnv == PERC_WEIGHTS_FNV and capture_fnv == PERC_CAPTURE_FNV
+    ok = (
+        nonzero_upper == 0
+        and weights_fnv == perc["weights_fnv"]
+        and capture_fnv == perc["capture_fnv"]
+    )
     return {
         "found_offset": found_offset,
         "nonzero_upper": nonzero_upper,

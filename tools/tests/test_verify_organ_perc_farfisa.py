@@ -45,3 +45,12 @@ def test_farfisa_tables_match_csv_exactly() -> None:
         assert res[s]["ok"] is True
         assert res[s]["max_hz_err"] == 0.0
         assert res[s]["max_db_err"] == 0.0
+
+
+def test_perc_constants_follow_the_rust_source() -> None:
+    src = (v.ROOT / v.RUST_PERC).read_text(encoding="utf-8")
+    assert v.perc_constants(src) == v.PERC
+    changed = src.replace("127.0 / 524_288.0", "127.0 / 262_144.0")
+    assert v.perc_constants(changed)["unit"] == 2.0 * v.PERC["unit"]
+    changed = src.replace("0x238e_51d0_1963_b74f", "0x1")
+    assert v.perc_constants(changed)["table_fnv"] == 1
