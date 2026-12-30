@@ -970,6 +970,9 @@ pub struct FirmwareOptions {
     /// `SynthLayer::fw_lfo_unipolar` (the DSP's LFO range). On by default since D1595;
     /// `--legacy-synth-lfo-unipolar` and `--legacy-all` turn it off.
     pub synth_lfo_unipolar: bool,
+    /// `SynthLayer::fw_lfo_pitch_unipolar` (the DSP's pitch LFO range). On by default (D2026);
+    /// `--legacy-synth-lfo-pitch-unipolar` and `--legacy-all` turn it off.
+    pub synth_lfo_pitch_unipolar: bool,
     /// `SynthLayer::fw_lfo_gen` (the firmware's LFO waves, S&H, smoother and clock sync). On by
     /// default since D1678a; `--legacy-synth-fw-lfo-gen` and `--legacy-all` turn it off.
     pub synth_fw_lfo_gen: bool,
@@ -1260,6 +1263,7 @@ impl Default for FirmwareOptions {
             synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: true,
+            synth_lfo_pitch_unipolar: true,
             synth_fw_lfo_gen: true,
             synth_lfo_clock: false,
             synth_filter_drive: true,
@@ -1372,6 +1376,7 @@ impl FirmwareOptions {
             synth_fw_env_law_ladder: false,
             synth_fw_lfo_law: false,
             synth_lfo_unipolar: false,
+            synth_lfo_pitch_unipolar: false,
             synth_fw_lfo_gen: false,
             synth_lfo_clock: false,
             synth_filter_drive: false,
@@ -1602,6 +1607,7 @@ impl FirmwareOptions {
             synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: true,
+            synth_lfo_pitch_unipolar: true,
             synth_fw_lfo_gen: true,
             synth_lfo_clock: false,
             synth_filter_drive: true,
@@ -2159,6 +2165,7 @@ impl FirmwareOptions {
         }
         o.synth_fw_lfo_law |= has("--synth-fw-lfo-law");
         o.synth_lfo_unipolar |= has("--synth-lfo-unipolar");
+        o.synth_lfo_pitch_unipolar |= has("--synth-lfo-pitch-unipolar");
         o.synth_fw_lfo_gen |= has("--synth-fw-lfo-gen");
         o.synth_lfo_clock |= has("--synth-lfo-clock");
         o.synth_filter_drive |= has("--synth-filter-drive");
@@ -3004,10 +3011,13 @@ impl FirmwareOptions {
         engine.synth_b.fw_lfo_law = self.synth_fw_lfo_law;
         engine.synth_c.fw_lfo_law = self.synth_fw_lfo_law;
         engine.synth_a.fw_lfo_unipolar = self.synth_lfo_unipolar;
+        engine.synth_a.fw_lfo_pitch_unipolar = self.synth_lfo_pitch_unipolar;
         engine.synth_a.fw_filter_drive = self.synth_filter_drive;
         engine.synth_b.fw_lfo_unipolar = self.synth_lfo_unipolar;
+        engine.synth_b.fw_lfo_pitch_unipolar = self.synth_lfo_pitch_unipolar;
         engine.synth_b.fw_filter_drive = self.synth_filter_drive;
         engine.synth_c.fw_lfo_unipolar = self.synth_lfo_unipolar;
+        engine.synth_c.fw_lfo_pitch_unipolar = self.synth_lfo_pitch_unipolar;
         engine.synth_a.set_fw_lfo_gen(self.synth_fw_lfo_gen);
         engine.synth_b.set_fw_lfo_gen(self.synth_fw_lfo_gen);
         engine.synth_c.set_fw_lfo_gen(self.synth_fw_lfo_gen);
