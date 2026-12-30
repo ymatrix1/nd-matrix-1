@@ -1,7 +1,6 @@
 """Synth rules of the feature gap census (`program_gaps.py`).
 
-Context: `s` (the layer block), `loaded` (its sample loaded), `sustain` (its SUSTPED bit),
-`pstick` (program stick routing or range differs).
+Context: `s` (the layer block), `loaded` (its sample loaded), `sustain` (its SUSTPED bit).
 `ref` paths are under `crates/nord-core/src/` or `docs/`.
 """
 
@@ -103,8 +102,9 @@ SYNTH_RULES = (
         "synth_stage_unison (on with an OS file)",
     ),
     _rule(
-        "synth.mono", A, "Plain Mono: envelope restart on an overlapping key not settled",
-        "docs/research/synth-voice-mode.md", lambda s: s["mono"] and not s["legato"],
+        "synth.mono", A, "Plain Mono on a sample layer: envelope restart not run on the firmware",
+        "docs/research/synth-voice-mode.md",
+        lambda s: mode(s, "Sample") and s["mono"] and not s["legato"],
     ),
     _rule(
         "synth.slots.sample", N, "Mono/Legato on a sample layer: no octave zone change",
@@ -166,10 +166,6 @@ SYNTH_RULES = (
     _rule(
         "synth.filter.drive_off", A, "Filter drive with the filter off: ignored", "synth/render.rs",
         lambda s: not s["filter_on"] and s["filter_drive"] > 0, "synth_drive_filter_off",
-    ),
-    Rule(
-        "synth.pstick", N, "Program pitch stick off or bend range other than 2: ignored",
-        "engine/program_perf.rs", lambda c: bool(c.get("pstick")), "program_performance",
     ),
     # Arpeggiator
     _rule(

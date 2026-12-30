@@ -33,11 +33,13 @@
 ///
 /// * `amp`: the Twin, Twin II, JC, JC II, Small and Small II amps run the firmware drive stage
 ///   ([`super::FwAmpDrive`] with the real tables and the words of `kAmpTypeNew`, `kAmpDrive` =
-///   `127 * drive / 10`) instead of the engine's `tanh` drive and RBJ cabinet voicing. Words,
-///   tables and algorithm VERIFIED against the oracle (`tests_amp_golden.rs`); **latency 4 frames**
-///   on that layer. The firmware's cabinet FIR and the organ unit's tone routines are not
-///   modelled, so the engine's 3-band EQ still follows; To Rotary, LP24 and HP24 keep the engine
-///   path (their type switch sends no drive stage words).
+///   `127 * drive / 10`) and then the firmware cabinet (measured impulse response of routine
+///   `0x122A1D`, `fw_cabinet`) instead of the engine's `tanh` drive and RBJ cabinet voicing.
+///   Words, tables, algorithm and cabinet taps VERIFIED against the oracle (`tests_amp_golden.rs`,
+///   `tests_cabinet_golden.rs`); **latency 4 frames** on that layer. The organ unit's tone
+///   routines are not modelled. To Rotary, LP24 and HP24 keep the engine path (their type switch
+///   sends no drive stage words). Both stages need the OS update file: without it the level
+///   matched stand-in runs (`drive_fallback.rs`, D1371).
 ///
 /// * `mod1`: the Mod 1 types A-PAN (`kFx1Type` 0, 1) and TREM (2, 3) run the firmware routines
 ///   `0x122D93` ([`super::FwAutoPan`]) and `0x122C39` ([`super::FwAllpass`] at mix 0) with the
@@ -273,7 +275,7 @@ pub struct FirmwareFx {
     /// jack path and the duck of a panel unit (engine model) are ASSUMED.
     /// In `ALL`, not in `FX_PORT_NAMES`.
     pub pump_ped: bool,
-    /// `SPACE`, `VIBE`, `ENS` and `CHOR` below are on by default since D1592 (`FLAM` is opt-in)
+    /// `SPACE`, `VIBE`, `ENS` and `CHOR` below are on by default since D1592, `FLAM` since D1993
     /// (`--legacy-delay-fb-<name>`, `--legacy-fx-ports` and `--legacy-all` turn them off).
     /// The delay feedback effect `SPACE` as the stage the firmware installs after the delay,
     /// four all-passes per channel on the whole delay output (`fw_delay_space`), in place of the
@@ -290,6 +292,13 @@ pub struct FirmwareFx {
     /// 20 and 40 ms on the right channel (OQ92). EMPIRICAL: recorded oracle runs
     /// (`docs/research/fx-delay-flam.md`).
     pub delay_fb_flam: bool,
+    /// Opt-in (`--fx-delay-fb-type-words`): the words of the delay that follow `kDlyFbFxType`
+    /// (`fw_delay_fb_type`): `ENS`, `CHOR` and the `SPACE` variation narrow the corners of the
+    /// `delay_fb_filter` all-passes, and `FLAM` lowers the feedback of the left line. Not in
+    /// `FX_PORT_NAMES`, not in `ALL`, off by default.
+    ///
+    /// VERIFIED: `tools/fx_delay_fb_type_words.py` (ARM harness, OS v1.66).
+    pub delay_fb_type_words: bool,
     /// The delay feedback effect `ENS` as the firmware stage after the delay, on every chain: the
     /// whole delay output goes once through the ensemble (`fw_delay_ens`), in place of the
     /// engine's effect on the repeats. No hardware check yet.
@@ -475,6 +484,7 @@ impl FirmwareFx {
         delay_fb_vibe: false,
         delay_fb_flam: false,
         delay_fb_ens: false,
+        delay_fb_type_words: false,
         delay_time_fade: false,
         delay_fb_unit_rate: false,
         reverb_call_rate: false,
@@ -553,6 +563,7 @@ impl FirmwareFx {
         delay_fb_vibe: true,
         delay_fb_flam: true,
         delay_fb_ens: true,
+        delay_fb_type_words: false,
         delay_time_fade: false,
         delay_fb_unit_rate: true,
         reverb_call_rate: true,

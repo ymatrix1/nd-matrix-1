@@ -105,8 +105,7 @@ impl FxEdit {
                 for_slot(engine, slot, |fx| fx.amp_cabinet = cabinet);
             }
             Self::DelaySync { slot, beats } => for_slot(engine, slot, |fx| {
-                fx.delay_clock_sync = beats.is_some();
-                fx.delay_sync_beats = beats.filter(|b| b.is_finite() && *b > 0.0);
+                fx.turn_delay_sync(beats.filter(|b| b.is_finite() && *b > 0.0));
             }),
             Self::Mod1Sync { slot, beats } => for_slot(engine, slot, |fx| {
                 fx.set_mod1_sync(beats.filter(|b| b.is_finite() && *b > 0.0));
@@ -546,6 +545,77 @@ mod tests {
         assert_eq!(e.fx_sharing, s);
         FxEdit::Sharing(FxSharing::default()).apply(&mut e);
         assert!(!e.fx_sharing.any());
+    }
+
+    /// Piano A after a program with a Wheel depth on Amp Drive and on the delay time.
+    fn loaded_with_morph() -> Stage4Engine {
+        let mut e = engine();
+        let mut prog = nord_core::cbin::ProgramDecoded::default();
+        let f = &mut prog.piano.fx_a;
+        f.amp_enabled = true;
+        f.amp_drive = 4.0;
+        f.amp_drive_morph.wheel = 0.3;
+        f.delay_enabled = true;
+        f.delay_rate_norm = 0.5;
+        e.apply_program(&prog);
+        e
+    }
+
+    #[test]
+    fn knob_edits_are_heard_after_a_program_load() {
+        use nord_core::morph::MorphControllers;
+        let mut e = loaded_with_morph();
+        let turn = |param, value| FxEdit::Float {
+            slot: 1,
+            param,
+            value,
+        };
+        turn(FxFloat::Drive, 0.9).apply(&mut e);
+        let before = e.fx_chains[2].delay_rate_raw;
+        turn(FxFloat::DelayTime, 600.0).apply(&mut e);
+        e.fx_chains[2].apply_morph(&MorphControllers::default());
+        assert_eq!(e.fx_chains[2].drive_amount, 0.9);
+        assert_ne!(
+            e.fx_chains[2].delay_rate_raw, before,
+            "the delay line reads it"
+        );
+        FxEdit::DelaySync {
+            slot: 1,
+            beats: Some(0.5),
+        }
+        .apply(&mut e);
+        assert_eq!(e.fx_chains[2].delay_rate_raw, None, "the division is read");
+    }
+
+    /// TAP on a synced delay: the bay sends the time, then MST CLK off (`ChainUi::edits` order).
+    #[test]
+    fn a_time_set_while_synced_is_heard_after_unsync() {
+        let mut e = loaded_with_morph();
+        FxEdit::DelaySync {
+            slot: 1,
+            beats: Some(1.0),
+        }
+        .apply(&mut e);
+        e.fx_chains[2].delay_rate_raw = Some(8_000);
+        FxEdit::Float {
+            slot: 1,
+            param: FxFloat::DelayTime,
+            value: 600.0,
+        }
+        .apply(&mut e);
+        assert_eq!(e.fx_chains[2].delay_rate_raw, Some(8_000), "still synced");
+        FxEdit::DelaySync {
+            slot: 1,
+            beats: None,
+        }
+        .apply(&mut e);
+        let fx = &e.fx_chains[2];
+        assert_ne!(
+            fx.delay_rate_raw,
+            Some(8_000),
+            "the 600 ms replaces the stored time"
+        );
+        assert!(!fx.delay_time_pending);
     }
 
     #[test]

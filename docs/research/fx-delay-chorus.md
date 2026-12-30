@@ -47,7 +47,7 @@ Limits:
 - The chorus amount reads the unclamped `kDlyFbkAmt`; only the engine's feedback loop stops at 0.95.
 - The words are those of the Mod 2 port, which uses the piano unit layout on every layer (same times, [fx-mod2-types](fx-mod2-types.md)).
 - Organ layers keep the engine path.
-- Not ported: the delay's feedback all-pass words `c[-0xB]`, `c[-0xA]` also change with the effect type.
+- The delay words that change with the effect type are opt-in ([fx-delay-fb-type-words](fx-delay-fb-type-words.md)).
 
 ## Default (D1592, 2026-12-26)
 

@@ -30,6 +30,10 @@ pub const STRIP_COLUMN: f32 = 68.0;
 /// Space between two section cards, and between the cards and the window side.
 /// ASSUMED: layout choice by eye; no hardware source.
 pub const CARD_GUTTER: f32 = 10.0;
+/// The narrowest a section card draws its content without spilling out of its column; below
+/// twice this and the gutter, the sections are tabs. EMPIRICAL: the painted width of the
+/// Effects card (504.8), held by `cards_keep_their_gutter_in_a_narrow_window`.
+pub const BAY_MIN_WIDTH: f32 = 506.0;
 /// Inner margin of a section card. ASSUMED: layout choice by eye; no hardware source.
 pub const CARD_MARGIN: i8 = 11;
 pub const FIELD_HEIGHT: f32 = 22.0;
@@ -39,7 +43,7 @@ pub const CHIP_MIN: Vec2 = Vec2::new(22.0, 22.0);
 /// Row height of the top bar and the ribbon: every group is centred on it.
 pub const BAR_HEIGHT: f32 = 24.0;
 /// Height of the preset browser's toolbar controls.
-pub const TOOLBAR_HEIGHT: f32 = 26.0;
+pub const TOOLBAR_HEIGHT: f32 = BUTTON_HEIGHT;
 /// Knob diameter in the effect cards, so the labels of one card row share a baseline.
 pub const KNOB_SMALL: f32 = 24.0;
 /// Width of the caption column in front of a row of chips.
@@ -52,6 +56,19 @@ pub const STEP_BUTTON: Vec2 = Vec2::new(18.0, 18.0);
 pub const OCTAVE_LABEL: Vec2 = Vec2::new(30.0, 18.0);
 /// Width of one layer strip row (zones, flags, octave).
 pub const STRIP_WIDTH: f32 = 66.0;
+
+// One height per control class, held by `tests/ux_consistency.rs`. Chips and drop-downs are
+// `CHIP_MIN.y` and `SELECT_FACE`; layer strip toggles are `ZONE_BUTTON.y`.
+/// The least space between two controls, or a control and a text outside it.
+pub const CONTROL_GAP: f32 = 2.0;
+/// A text or number field: as high as the buttons beside it.
+pub const TEXT_FIELD_HEIGHT: f32 = 24.0;
+/// A button inside a framed group or layer strip.
+pub const SEGMENT_HEIGHT: f32 = 18.0;
+/// A row of the Settings sidebar.
+pub const NAV_ROW_HEIGHT: f32 = 28.0;
+/// The painted ON/OFF pill.
+pub const SWITCH_HEIGHT: f32 = 20.0;
 
 // Corner radii.
 pub const R_BAR: u8 = 1;
@@ -71,6 +88,8 @@ pub const F_CAPTION: f32 = 9.5;
 pub const F_LABEL: f32 = 10.0;
 pub const F_BODY: f32 = 10.5;
 pub const F_TITLE: f32 = 11.0;
+/// The title of a dialog. ASSUMED: layout choice by eye; no hardware source.
+pub const F_DIALOG_TITLE: f32 = 12.5;
 
 // Component colours that do not follow the theme accessors.
 /// Text and marks on an accent fill.

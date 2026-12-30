@@ -28,7 +28,10 @@ fn a_program_load_sends_the_volume_only_with_send_on_load() {
     program.synth.layer_a.level = 0.25;
     for send_on_load in [false, true] {
         let mut e = engine();
-        e.extern_out.layers[0].send_on_load = send_on_load;
+        // the program's own Extern settings
+        let layers = program.global.extern_layers.as_mut().unwrap();
+        layers[0].enabled = true;
+        layers[0].send_on_load = send_on_load;
         e.render_frame();
         e.apply_program(&program);
         e.render_frame();

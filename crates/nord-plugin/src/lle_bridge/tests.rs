@@ -136,20 +136,36 @@ fn host_events_keep_order_and_sample_offsets() {
 }
 
 #[test]
-fn wildcard_keys_and_polyphonic_pressure_are_not_forwarded() {
+fn wildcard_keys_are_not_forwarded() {
     let mut b = LleBridge::active(8);
     let mut ends = b.take_engine_ends().unwrap();
     b.forward_host_event(&on(0, 255));
     b.forward_host_event(&on(0, 128));
+    assert!(ends.events.pop().is_none());
+    assert_eq!(b.overflow_count(), 0);
+}
+
+/// The firmware hands poly key pressure to its channel aftertouch handler.
+#[test]
+fn polyphonic_pressure_is_forwarded_as_channel_aftertouch() {
+    let mut b = LleBridge::active(8);
+    let mut ends = b.take_engine_ends().unwrap();
     b.forward_host_event(&NoteEvent::PolyPressure {
         timing: 0,
         voice_id: None,
         channel: 0,
         note: 60,
-        pressure: 0.5,
+        pressure: 1.0,
     });
-    assert!(ends.events.pop().is_none());
-    assert_eq!(b.overflow_count(), 0);
+    let mut fake = FakeBackend::new();
+    assert_eq!(drain_stamped(&mut fake, &mut ends.events), 1);
+    assert_eq!(
+        fake.log()[0].1,
+        LleEvent::ChannelAftertouch {
+            channel: 0,
+            pressure: 127
+        }
+    );
 }
 
 #[test]

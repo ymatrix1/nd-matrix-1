@@ -68,7 +68,7 @@ pub enum DelayFilterMode {
 /// ENS/VIBE/CHOR are the Mod 2 counterparts; FLAM = ping-pong with offset L/R channels (variation: 40 ms instead of
 /// 20 ms); SPACE = reverb-like diffusion, 50 % mixed (variation: 100 % wet). The firmware stages are
 /// ported separately (`fw_delay_ens`, `fw_delay_vibe`, `fw_delay_chorus`, `fw_delay_flam`,
-/// `fw_delay_space`, all opt-in); the numbers of the engine's own approximation are ASSUMED.
+/// `fw_delay_space`, all on by default since D1592 and D1993); the numbers of the engine's own approximation are ASSUMED.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DelayFeedbackFx {
     #[default]

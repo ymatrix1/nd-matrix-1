@@ -1,6 +1,7 @@
 //! UI state for the ND Matrix 1 Modern Responsive VST interface.
 
 use crate::file_picker::{PendingPick, PickKind};
+use crate::modern_ui::theme::tokens;
 use std::collections::HashSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -15,7 +16,12 @@ pub enum LayoutMode {
 impl LayoutMode {
     /// Resolves the effective layout from the available viewport width.
     pub fn effective(self, width: f32) -> EffectiveLayout {
+        // two cards side by side, their gutter and the outer margins
+        let two_columns = 2.0 * tokens::BAY_MIN_WIDTH
+            + tokens::CARD_GUTTER
+            + 2.0 * f32::from(tokens::CARD_MARGIN);
         match self {
+            LayoutMode::Stacked if width < two_columns => EffectiveLayout::Compact,
             LayoutMode::Inline => EffectiveLayout::Inline,
             LayoutMode::Stacked => EffectiveLayout::Stacked,
             LayoutMode::Compact => EffectiveLayout::Compact,
@@ -23,7 +29,7 @@ impl LayoutMode {
                 // the four bays side by side need 2120 points plus margins (the Inline arm)
                 if width >= 2140.0 {
                     EffectiveLayout::Inline
-                } else if width >= 820.0 {
+                } else if width >= two_columns {
                     EffectiveLayout::Stacked
                 } else {
                     EffectiveLayout::Compact
@@ -59,12 +65,29 @@ pub enum SectionTab {
     Effects,
 }
 
+impl SectionTab {
+    pub const ALL: [SectionTab; 4] = [
+        SectionTab::Organ,
+        SectionTab::Piano,
+        SectionTab::Synth,
+        SectionTab::Effects,
+    ];
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SynthSubTab {
     #[default]
     OscFilter,
     EnvLfo,
     ArpGate,
+}
+
+impl SynthSubTab {
+    pub const ALL: [SynthSubTab; 3] = [
+        SynthSubTab::OscFilter,
+        SynthSubTab::EnvLfo,
+        SynthSubTab::ArpGate,
+    ];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -81,6 +104,15 @@ pub enum BrowserScope {
     Organ,
     Piano,
     Synth,
+}
+
+impl BrowserScope {
+    pub const ALL: [BrowserScope; 4] = [
+        BrowserScope::All,
+        BrowserScope::Organ,
+        BrowserScope::Piano,
+        BrowserScope::Synth,
+    ];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -191,6 +223,8 @@ pub struct ModernUiState {
     pub bpm: f32,
     /// `Stage4PanelState::program_seq` last mirrored by `program_mirror.rs`.
     pub seen_program_seq: u32,
+    /// The engine's per-program menu settings as last shown (`follow_engine_menus`).
+    pub seen_menus: Option<crate::audio::control::EngineMenus>,
     pub pedal_tap: bool,
 
     // Per-section strip state (zones, sustain, pitch stick, aux kb) + Piano/FX/Synth extras
@@ -267,6 +301,11 @@ pub struct ModernUiState {
 
     pub settings_open: bool,
     pub settings_tab: SettingsTab,
+    /// Settings, Library asked for the backup's Live slots; `render` loads them into the program
+    /// library.
+    pub live_slots_requested: bool,
+    /// Settings, Library asked for the backup's global settings.
+    pub backup_settings_requested: bool,
 
     // First-run Quick Setup Wizard & Banner
     pub setup_wizard_open: bool,
@@ -344,6 +383,7 @@ impl ModernUiState {
             transpose: 0,
             bpm: 120.0,
             seen_program_seq: 0,
+            seen_menus: None,
             pedal_tap: false,
             piano_sus: true,
             piano_pb: false,
@@ -400,6 +440,8 @@ impl ModernUiState {
             user_presets: Vec::new(),
             next_user_seq: 1,
             settings_open: false,
+            live_slots_requested: false,
+            backup_settings_requested: false,
             settings_tab: SettingsTab::Library,
             setup_wizard_open: !has_firmware_config,
             setup_banner_dismissed: false,
@@ -681,6 +723,10 @@ mod tests {
         assert_eq!(LayoutMode::Auto.effective(2200.0), EffectiveLayout::Inline);
         assert_eq!(LayoutMode::Auto.effective(1280.0), EffectiveLayout::Stacked);
         assert_eq!(LayoutMode::Auto.effective(760.0), EffectiveLayout::Compact);
+        for mode in [LayoutMode::Auto, LayoutMode::Stacked] {
+            assert_eq!(mode.effective(1043.0), EffectiveLayout::Compact);
+            assert_eq!(mode.effective(1044.0), EffectiveLayout::Stacked);
+        }
         assert_eq!(LayoutMode::Inline.effective(760.0), EffectiveLayout::Inline);
     }
 

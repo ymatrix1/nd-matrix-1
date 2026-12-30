@@ -3,10 +3,12 @@
 use super::{memory_protect, paint_backdrop};
 use crate::audio::AudioHandle;
 use crate::library::BackupLibraryState;
+use crate::modern_ui::components::text_field;
 use crate::modern_ui::program_store;
 use crate::modern_ui::state::ModernUiState;
+use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{self, accent_piano, text_muted};
-use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, modern_select};
+use crate::modern_ui::widgets::{dialog_header, gradient_primary_button, modern_select};
 use crate::panel::Stage4PanelState;
 use egui::{Stroke, Vec2};
 
@@ -60,19 +62,14 @@ pub fn render_save_modal(
         .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                let heading = if let Some(id) = &modern.save_target_id {
+            let heading = if let Some(id) = &modern.save_target_id {
                     format!("Save / Edit Preset ({id})")
                 } else {
                     "Save / Create Preset".to_string()
                 };
-                ui.label(egui::RichText::new(heading).size(12.5).strong());
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if close_icon_button(ui).clicked() {
-                        open = false;
-                    }
-                });
-            });
+            if dialog_header(ui, &heading) {
+                open = false;
+            }
             ui.separator();
             ui.label(
                 egui::RichText::new("PRESET NAME")
@@ -81,10 +78,10 @@ pub fn render_save_modal(
                     .color(text_muted()),
             );
             ui.add(
-                egui::TextEdit::singleline(&mut modern.save_name)
+                text_field(egui::TextEdit::singleline(&mut modern.save_name)
                     .hint_text("e.g. Velvet Grand & Analog Pad")
-                    .margin(egui::Margin::symmetric(10, 6))
-                    .desired_width(f32::INFINITY),
+
+                    .desired_width(f32::INFINITY)),
             );
             ui.add_space(4.0);
             ui.horizontal(|ui| {
@@ -185,7 +182,7 @@ pub fn render_save_modal(
             ui.horizontal(|ui| {
                 if ui
                     .add_sized(
-                        [76.0, 26.0],
+                        [76.0, tokens::BUTTON_HEIGHT],
                         egui::Button::new(
                             egui::RichText::new("Cancel")
                                 .size(10.5)
@@ -207,7 +204,7 @@ pub fn render_save_modal(
                         } else {
                             format!("Update {target_id}")
                         };
-                        if store_button(ui, protected, &save_lbl, 126.0, 26.0) {
+                        if store_button(ui, protected, &save_lbl, 126.0, tokens::BUTTON_HEIGHT) {
                             if modern.save_overwrite_sound {
                                 if let Some(name) = modern.overwrite_user_preset(
                                     &target_id,
@@ -232,11 +229,11 @@ pub fn render_save_modal(
                             }
                         }
                         let save_new = if protected {
-                            store_button(ui, true, "Save as New", 96.0, 26.0)
+                            store_button(ui, true, "Save as New", 96.0, tokens::BUTTON_HEIGHT)
                         } else {
                             ui
                             .add_sized(
-                                [96.0, 26.0],
+                                [96.0, tokens::BUTTON_HEIGHT],
                                 egui::Button::new(
                                     egui::RichText::new("Save as New")
                                         .size(10.5)
@@ -261,7 +258,7 @@ pub fn render_save_modal(
                             program_store::request(modern, &id, state, audio, library);
                             open = false;
                         }
-                    } else if store_button(ui, protected, "Save as New Preset", 136.0, 26.0)
+                    } else if store_button(ui, protected, "Save as New Preset", 136.0, tokens::BUTTON_HEIGHT)
                     {
                         let id = modern.save_new_user_preset(
                             state.organ_drawbars,

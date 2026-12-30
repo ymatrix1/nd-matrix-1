@@ -279,7 +279,8 @@ def test_decode_hardware_bitfields_and_fx():
     assert prog_dec["global"]["tempo_bpm"] == 120
     assert prog_dec["piano_bytes"] == 147
     assert prog_dec["synth_bytes"] == 493
-    assert decode_cbin_payload("ns4t", bytes(fx_buf))["fx"]["reverb"]["type"] == "Hall"
+    settings = decode_cbin_payload("ns4t", bytes(76))["settings"]
+    assert settings["TransposeGlobal"] == 0 and "fx" not in settings
 
 
 def _set_bits(buf: bytearray, bit_pos: int, width: int, value: int) -> None:

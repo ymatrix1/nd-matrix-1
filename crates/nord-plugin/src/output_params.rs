@@ -3,10 +3,10 @@
 //!
 //! IDs are additive under the `outx` prefix: `outx_mode`, `outx_busout_1..4` (Main, Sub I-III),
 //! `outx_global_1..7` and `outx_bus_1..7` (Organ, Rotary, Piano A/B, Synth A/B/C) and
-//! `outx_trim_1..4` (outputs 1-4). Defaults equal `OutputRouting::default()`. The plugin's
-//! audio ports stay one stereo pair, which carries outputs 1-2 (Main); outputs 3-4 are reachable
-//! through the engine's `process_block_multi`.
+//! `outx_trim_1..4` (outputs 1-4). Defaults equal `OutputRouting::default()`. The plugin's main
+//! port carries outputs 1-2 and its aux port `Aux 3-4` carries outputs 3-4 (`audio_out.rs`).
 
+use crate::program_hold::Gate;
 use nih_plug::prelude::*;
 use nord_core::engine::{
     OutputRouting, RoutingMode, Stage4Engine, OUTPUT_SOURCES, OUTPUT_TRIM_DB_RANGE,
@@ -106,7 +106,20 @@ impl OutputParams {
 
     /// Copy every value into the engine (no allocation; audio-thread safe).
     pub fn sync_to_engine(&self, engine: &mut Stage4Engine) {
-        engine.output_routing = self.to_routing();
+        self.sync_gated(engine, Gate::OPEN);
+    }
+
+    /// [`Self::sync_to_engine`] writing a Per Program bus only when `g` lets the host drive it:
+    /// the buses are program data, so moving another Output parameter keeps the program's.
+    pub(crate) fn sync_gated(&self, engine: &mut Stage4Engine, g: Gate) {
+        let mut bus = engine.output_routing.bus;
+        for (bus, source) in bus.iter_mut().zip(&self.sources) {
+            g.with(&source.bus, |v| *bus = v as u8);
+        }
+        engine.output_routing = OutputRouting {
+            bus,
+            ..self.to_routing()
+        };
     }
 }
 
@@ -122,6 +135,20 @@ mod tests {
             OutputParams::default().to_routing(),
             OutputRouting::default()
         );
+    }
+
+    #[test]
+    fn moving_another_output_parameter_keeps_the_programs_buses() {
+        use crate::program_hold::Group;
+        let p = std::sync::Arc::new(crate::params::Stage4Params::default());
+        p.program_hold.bind(&p);
+        let mut e = Stage4Engine::new(44_100.0);
+        e.output_routing.bus = [1, 4, 2, 0, 3, 4, 4];
+        p.program_hold.hold(Group::PROGRAM);
+        p.program_hold.set_test_value("outx_mode", 1.0);
+        p.sync_to_engine(&mut e);
+        assert!(p.program_hold.runs(Group::Output), "the group is armed");
+        assert_eq!(e.output_routing.bus, [1, 4, 2, 0, 3, 4, 4]);
     }
 
     #[test]

@@ -44,6 +44,7 @@ SWITCHES: dict[str, list[str]] = {
         "synth-noise-row-oracle synth-sustain-pedal synth-fw-cutoff synth-fw-osc-ctrl "
         "synth-arp-step-law synth-mono-return-law synth-vibrato-law synth-fw-shape "
         "synth-fw-lfo-gen synth-pure-waves synth-unison-sync firmware-piano-shaped-release "
+        "synth-osc-env-linear-attack "
         "fx-synth-cab fx-delay-fb-flam sample-deemphasis program-fx-global program-performance "
         "firmware-piano-bus piano-slew-fw "
         "firmware-piano-dyn-comp piano-keyup-fw piano-unison-fw piano-stream-edges "

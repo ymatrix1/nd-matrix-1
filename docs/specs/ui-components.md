@@ -14,19 +14,21 @@ It counts text patterns: it does not see a literal passed through a local `const
 
 ## 3. Gap list (2026-12-28, `main`)
 
-48 files: 134 `widget`, 48 `colour`, 431 `size` (measured with the UI stack, #1960, #1969 and #1975 merged).
+49 files: 131 `widget`, 47 `colour`, 390 `size` (counted by `tools/check_ui_components.py`).
 
 | Area | Files | widget | colour | size |
 |---|---|---|---|---|
-| Dialogs (browser, save, setup, Memory Protect) | 4 | 40 | 0 | 108 |
-| Settings | 3 | 27 | 3 | 91 |
-| Top bar, banner, ribbon | 6 | 20 | 3 | 68 |
-| Footer and keybed | 3 | 5 | 32 | 60 |
-| Other `modern_ui` (organ bay, shared parts, the rest) | 12 | 19 | 3 | 31 |
+| Dialogs (browser, save, setup, Memory Protect) | 4 | 40 | 0 | 99 |
+| Settings | 3 | 24 | 2 | 68 |
+| Top bar, banner, ribbon | 6 | 20 | 3 | 63 |
+| Footer and keybed | 3 | 5 | 32 | 56 |
+| Other `modern_ui` (organ bay, shared parts, the rest) | 13 | 19 | 3 | 31 |
 | Effects bay | 2 | 2 | 3 | 22 |
 | Piano bay | 1 | 1 | 0 | 19 |
 | Synth bay | 8 | 2 | 0 | 19 |
 | Outside `modern_ui` (update, OS file, pickers, plugin editor) | 9 | 18 | 4 | 13 |
+
+A raw `egui` slider fails outright, with or without a baseline line (`TrackSlider` is the slider).
 
 The check counts by spelling. `set_width`, `desired_width`, `Vec2::splat`, widgets imported by name and files named like tests are not counted. With `--base`, a new file may take counts (a split or rename) while no category total rises.
 

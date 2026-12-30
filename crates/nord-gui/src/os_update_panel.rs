@@ -1,9 +1,10 @@
 //! "Nord OS update file" setting of the standalone GUI (D129).
 //!
 //! One-time setup for a layperson: download the official Nord OS update (link in the window), drop
-//! that file on the window or paste its path, press Use this file. The app reads the WAVE tables
-//! from it at start-up and remembers only the path (`nord_core::user_config`). The tables are
-//! installed once per process, so a newly chosen file applies after the next start.
+//! that file on the window or paste its path, press Use this file. The app reads the WAVE tables,
+//! and the other tables the DSP stages take from that file (the Amp drive among them), from it at
+//! start-up and remembers only the path (`nord_core::user_config`). The tables are installed once
+//! per process, so a newly chosen file applies after the next start.
 
 use nord_core::firmware_setting::{self, Source, Status};
 use std::path::{Path, PathBuf};

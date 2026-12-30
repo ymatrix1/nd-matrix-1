@@ -39,6 +39,8 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 
 [dev-dependencies]
+# A synthetic piano sound with keys without a damper (`midi.rs` tests).
+nord-core = { path = "../nord-core", features = ["test-support"] }
 nord-testskip = { path = "../nord-testskip" }
 # The host side of the VST3 ABI (`tests/vst3_abi.rs`); already in the tree through `nih_plug`.
 vst3 = "0.3.0"

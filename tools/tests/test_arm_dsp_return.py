@@ -35,7 +35,9 @@ def test_resolve_alias_core_and_word() -> None:
     assert rt.resolve(1, 0x28B07770) == (2, 0xC1DDC)
     assert rt.resolve(2, 0x28B07770) == (2, 0xC1DDC)
     assert rt.resolve(3, 0x92196) == (0, 0x92196)  # SY: plain word
-    assert rt.resolve(3, 0x28307770) == (0, 0x28307770)  # alias only for PNO and ORG
+    assert rt.resolve(3, 0x28307770) == (0, 0x28307770)  # alias only for FX, PNO and ORG
+    assert rt.resolve(0, 0x282C0564) == (1, 0xB0159)  # FX names a core too
+    assert rt.resolve(0, 0x28AC0564) == (2, 0xB0159)
 
 
 def test_chip_of_comm_scans_the_table() -> None:

@@ -361,6 +361,86 @@ fn the_smp_image_programs_the_iir_accelerator_at_the_modelled_registers() {
 }
 
 #[test]
+fn smp_tcb_ring_executes_deemphasis_and_identifies_hrm_order() {
+    use crate::core::periph::Bus;
+    let Some(d) = image("SMP/core1_sram.bin") else {
+        return;
+    };
+    let mut mem: Vec<u32> = d
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .copied()
+        .map(u32::from_le_bytes)
+        .collect();
+    struct FlatBus<'a>(&'a mut [u32]);
+    impl Bus for FlatBus<'_> {
+        fn read32(&mut self, a: u32) -> u32 {
+            self.0.get(a as usize).copied().unwrap_or(0)
+        }
+        fn write32(&mut self, a: u32, v: u32) {
+            if let Some(slot) = self.0.get_mut(a as usize) {
+                *slot = v;
+            }
+        }
+    }
+    // Check all 8 descriptors of the SMP ring (0xB2313, stride 13).
+    for ch in 0..8u32 {
+        let b = (0xB_2313 + ch * 13) as usize;
+        assert_eq!(mem[b + 1], 0x2A, "ch {ch} CCIIR");
+        assert_eq!(mem[b + 2], 1, "ch {ch} CMIIR");
+        assert_eq!(mem[b + 3], 0xB_2073 + 0x54 * ch, "ch {ch} CIIIR");
+        assert_eq!(mem[b + 4], 0xB_2053 + ch, "ch {ch} OBIIR");
+        assert_eq!(mem[b + 8], 0xB_2033 + ch, "ch {ch} IBIIR");
+        assert_eq!(mem[b + 12], 0xB, "ch {ch} IIRCTL2 (12 biquads, window 1)");
+    }
+    // Row 1 on left (0xB2073), Row 2 on right (0xB20C7): [b0, 0, -a1, 0, -0].
+    let rows: [[u32; 5]; 2] = [
+        [0x3EBA_CD9F, 0, 0x3F22_9931, 0, 0x8000_0000],
+        [0x3E86_CB53, 0, 0x3F3C_9A56, 0, 0x8000_0000],
+    ];
+    for (ch, row) in rows.iter().enumerate() {
+        let at = (0xB_2073 + 0x54 * ch as u32) as usize;
+        for (k, &w) in row.iter().enumerate() {
+            mem[at + k] = w;
+        }
+    }
+    let mut bus = FlatBus(&mut mem);
+    let mut accel = iir_accel::IirAccel::default();
+    accel.write(iir_accel::CHNPTR, 0x3_231F, &mut bus);
+    let go = 0x10F; // 8 channels, EN, DMAEN (matches SMP boot PC 0x1C11F2..F8)
+    let mut out = [[0.0f32; 16]; 2];
+    for n in 0..16 {
+        let x = if n == 0 { 1.0f32 } else { 0.0 };
+        bus.write32(0xB_2033, x.to_bits());
+        bus.write32(0xB_2034, x.to_bits());
+        accel.write(iir_accel::CTL1, go & !0x100, &mut bus);
+        accel.write(iir_accel::CTL1, go, &mut bus);
+        out[0][n] = f32::from_bits(bus.read32(0xB_2053));
+        out[1][n] = f32::from_bits(bus.read32(0xB_2054));
+    }
+    for (ch, row) in rows.iter().enumerate() {
+        let (b0, a1) = (f32::from_bits(row[0]), f32::from_bits(row[2]));
+        let mut y_prev = 0.0f32;
+        for (n, &got) in out[ch].iter().enumerate() {
+            let want = if n == 0 { b0 } else { a1 * y_prev };
+            assert!(
+                (got - want).abs() < 1e-6,
+                "row {} n {n}: got {got} want {want}",
+                ch + 1,
+            );
+            y_prev = want;
+        }
+        // Negative feedback sign would fail immediately at n=1.
+        assert!(
+            (out[ch][1] - (-a1 * b0)).abs() > 0.1,
+            "row {} sign check failed",
+            ch + 1
+        );
+    }
+}
+
+#[test]
 fn the_pno_image_programs_the_fir_accelerator_at_the_modelled_registers() {
     let Some(d) = image("PNO/core1_sram.bin") else {
         return;

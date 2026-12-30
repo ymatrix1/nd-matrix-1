@@ -31,6 +31,7 @@ pub mod run;
 pub mod rwatch;
 pub mod scenario;
 pub mod synth;
+mod synth_cores;
 pub mod synth_tap;
 pub mod tap;
 pub mod tempo;

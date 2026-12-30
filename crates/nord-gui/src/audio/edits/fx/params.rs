@@ -56,27 +56,27 @@ impl FxFloat {
         match self {
             Self::Mod1Rate => {
                 let (lo, hi) = nord_core::fx::mod1_rate_range(fx.mod1_type);
-                fx.mod1_rate_hz = v.clamp(lo, hi);
+                fx.turn_mod1_rate(v.clamp(lo, hi));
                 fx.clear_mod1_firmware_words();
             }
-            Self::Mod1Amount => fx.mod1_amount = v.clamp(0.0, 1.0),
+            Self::Mod1Amount => fx.turn_mod1_amount(v.clamp(0.0, 1.0)),
             Self::Mod1PedPos => fx.mod1_ped_pos = v.clamp(0.0, 1.0),
             Self::Mod2Rate => {
-                fx.mod2_rate_hz = v.clamp(0.1, 10.0);
+                fx.turn_mod2_rate(v.clamp(0.1, 10.0));
                 fx.clear_mod2_firmware_words();
             }
-            Self::Mod2Amount => fx.mod2_amount = v.clamp(0.0, 1.0),
-            Self::Drive => fx.drive_amount = v.clamp(0.0, 1.0),
+            Self::Mod2Amount => fx.turn_mod2_amount(v.clamp(0.0, 1.0)),
+            Self::Drive => fx.turn_drive(v.clamp(0.0, 1.0)),
             Self::EqBass => fx.eq_bass_db = v.clamp(-EQ_DB_LIMIT, EQ_DB_LIMIT),
             Self::EqMid => fx.eq_mid_db = v.clamp(-EQ_DB_LIMIT, EQ_DB_LIMIT),
-            Self::EqMidFreq => fx.eq_mid_freq_hz = v.clamp(200.0, 8000.0),
+            Self::EqMidFreq => fx.turn_eq_mid_freq(v.clamp(200.0, 8000.0)),
             Self::EqTreble => fx.eq_treble_db = v.clamp(-EQ_DB_LIMIT, EQ_DB_LIMIT),
             Self::FilterRes => fx.eq_filter_res = v.clamp(0.0, 10.0),
             Self::CompAmount => fx.comp_amount = v.clamp(0.0, 1.0),
-            Self::DelayTime => fx.delay_time_ms = v.clamp(20.0, 1500.0),
-            Self::DelayFeedback => fx.delay_feedback = v.clamp(0.0, 0.95),
-            Self::DelayMix => fx.delay_mix = v.clamp(0.0, 1.0),
-            Self::ReverbMix => fx.reverb_mix = v.clamp(0.0, 1.0),
+            Self::DelayTime => fx.turn_delay_time(v.clamp(20.0, 1500.0)),
+            Self::DelayFeedback => fx.turn_delay_feedback(v.clamp(0.0, 0.95)),
+            Self::DelayMix => fx.turn_delay_mix(v.clamp(0.0, 1.0)),
+            Self::ReverbMix => fx.turn_reverb_mix(v.clamp(0.0, 1.0)),
         }
     }
 }

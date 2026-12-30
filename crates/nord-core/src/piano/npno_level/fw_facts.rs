@@ -249,7 +249,7 @@ pub(crate) fn set_facts(image: &mut [u8], version: u16, soft_flag: u8, release_t
     image[RELEASE_TYPE] = release_type;
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 /// Sets the String Res bytes of a [`super::test_image`] and maps every key to its root 60.
 pub(crate) fn set_res_facts(image: &mut [u8], first_undamped: u8, level_db: i8) {
     image[super::KEYMAP..super::KEYMAP + 128].fill(60);

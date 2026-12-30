@@ -18,15 +18,18 @@ mod layer_button;
 mod led;
 mod morph_pill;
 mod power;
+mod push_button;
 mod scope;
 mod select;
 mod sound_field;
+mod track_slider;
+mod value_box;
 mod zone_strip;
 
-pub use a11y::{name_button, name_slider, tag, tag_of};
+pub use a11y::{classes, classify, name_button, name_slider, tag, tag_of, Class};
 pub use badge::{BrandBadge, NoteBadge, RoleTag};
 pub use caption::Caption;
-pub use chip::{Chip, PrimaryButton};
+pub use chip::{segment, text_field, Chip, PrimaryButton};
 pub use containers::{module_card_frame, take_tallest_card, Panel, SectionCard, SpacedRow};
 pub use drawbar::Drawbar;
 pub use fader::Fader;
@@ -38,9 +41,12 @@ pub use layer_button::LayerButton;
 pub use led::LedDot;
 pub use morph_pill::MorphPill;
 pub use power::{LayerPower, PowerButton};
+pub use push_button::PushButton;
 pub use scope::Scope;
 pub use select::Select;
 pub use sound_field::SoundField;
+pub(crate) use track_slider::TrackSlider;
+pub(crate) use value_box::ValueBox;
 pub use zone_strip::{OctaveStepper, PedalFlags, ZoneButtons};
 
 #[cfg(test)]

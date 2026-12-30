@@ -8,6 +8,8 @@ use crate::audio::{
     audio_devices, buffer_ui, midi_ports, AudioCommand, AudioHandle, ProgramEdit, SettingsEdit,
 };
 use crate::library::BackupLibraryState;
+use crate::modern_ui::components::{classify, text_field, Class};
+use crate::modern_ui::components::{PushButton, TrackSlider, ValueBox};
 use crate::modern_ui::state::{ModernUiState, PickTarget, SettingsTab};
 use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{
@@ -17,7 +19,7 @@ use crate::modern_ui::widgets::{close_icon_button, modern_select};
 use crate::os_update_panel::OsUpdatePanel;
 use crate::panel::ui_state::MenuUi;
 use crate::panel::FwMessage;
-use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use nord_panel::menus::{self as panel_menus, ItemKind, Menu as PanelMenu, Value as MenuValue};
 
 /// Item id of System page 5 "Reset All Settings".
@@ -67,12 +69,7 @@ pub fn render_settings_drawer(
             // 1. Header Bar
             egui::Frame::NONE
                 .fill(theme::bg_header())
-                .corner_radius(CornerRadius {
-                    nw: 10,
-                    ne: 10,
-                    sw: 0,
-                    se: 0,
-                })
+                .corner_radius(crate::modern_ui::theme::corners([10, 10, 0, 0]))
                 .inner_margin(egui::Margin::symmetric(14, 10))
                 .show(ui, |ui| {
                     ui.allocate_ui_with_layout(
@@ -140,12 +137,7 @@ pub fn render_settings_drawer(
                 // Left 10-section navigation sidebar
                 egui::Frame::NONE
                     .fill(theme::bg_sidebar())
-                    .corner_radius(CornerRadius {
-                        nw: 0,
-                        ne: 0,
-                        sw: 10,
-                        se: 0,
-                    })
+                    .corner_radius(crate::modern_ui::theme::corners([0, 0, 10, 0]))
                     .inner_margin(egui::Margin::symmetric(8, 10))
                     .show(ui, |ui| {
                         ui.vertical(|ui| {
@@ -179,17 +171,16 @@ pub fn render_settings_drawer(
                 // Right settings content pane
                 egui::Frame::NONE
                     .fill(theme::bg_chassis())
-                    .corner_radius(CornerRadius {
-                        nw: 0,
-                        ne: 0,
-                        sw: 0,
-                        se: 10,
-                    })
+                    .corner_radius(crate::modern_ui::theme::corners([0, 0, 0, 10]))
                     .inner_margin(egui::Margin::symmetric(16, 14))
                     .show(ui, |ui| {
                         ui.vertical(|ui| {
                             ui.set_width(content_w - 32.0);
                             ui.set_min_height(body_h - 28.0);
+                            // the row above zeroes the spacing for its two panes; without it
+                            // here a value box touches the button beside it
+                            ui.spacing_mut().item_spacing.x =
+                                ui.ctx().style().spacing.item_spacing.x;
                             egui::ScrollArea::vertical()
                                 .id_salt("modern_settings_content_scroll")
                                 .max_height(body_h - 28.0)
@@ -268,30 +259,12 @@ pub fn render_settings_drawer(
                                                             ui,
                                                             "UI Scale & Font Size",
                                                             |ui| {
-                                                                if ui
-                                                                    .add_sized(
-                                                                        [48.0, 22.0],
-                                                                        egui::Button::new(
-                                                                            egui::RichText::new(
-                                                                                "Reset",
-                                                                            )
-                                                                            .size(10.0)
-                                                                            .color(theme::text_secondary()),
-                                                                        )
-                                                                        .fill(theme::bg_surface_2())
-                                                                        .stroke(Stroke::new(
-                                                                            1.0_f32,
-                                                                            theme::border_subtle(),
-                                                                        ))
-                                                                        .corner_radius(
-                                                                            crate::modern_ui::theme::corner(4),
-                                                                        ),
-                                                                    )
-                                                                    .on_hover_cursor(
-                                                                        egui::CursorIcon::PointingHand,
-                                                                    )
-                                                                    .clicked()
-                                                                {
+                                                                let reset = PushButton {
+                                                                    label: "Reset",
+                                                                    width: 48.0,
+                                                                    active: false,
+                                                                };
+                                                                if reset.show(ui).event.is_some() {
                                                                     modern.ui_scale = 1.0;
                                                                 }
                                                                 modern_scale_slider(
@@ -305,38 +278,16 @@ pub fn render_settings_drawer(
                                                             ui,
                                                             "Theme (Dark Obsidian / Studio Light)",
                                                             |ui| {
-                                                                if ui
-                                                                    .add_sized(
-                                                                        [72.0, 22.0],
-                                                                        egui::Button::new(
-                                                                            egui::RichText::new(
-                                                                                if modern.light_mode {
-                                                                                    "Light"
-                                                                                } else {
-                                                                                    "Dark"
-                                                                                },
-                                                                            )
-                                                                            .size(10.0)
-                                                                            .strong()
-                                                                            .color(accent_piano()),
-                                                                        )
-                                                                        .fill(dim_accent(
-                                                                            accent_piano(),
-                                                                            36,
-                                                                        ))
-                                                                        .stroke(Stroke::new(
-                                                                            1.0_f32,
-                                                                            accent_piano(),
-                                                                        ))
-                                                                        .corner_radius(
-                                                                            crate::modern_ui::theme::corner(4),
-                                                                        ),
-                                                                    )
-                                                                    .on_hover_cursor(
-                                                                        egui::CursorIcon::PointingHand,
-                                                                    )
-                                                                    .clicked()
-                                                                {
+                                                                let theme_button = PushButton {
+                                                                    label: if modern.light_mode {
+                                                                        "Light"
+                                                                    } else {
+                                                                        "Dark"
+                                                                    },
+                                                                    width: 72.0,
+                                                                    active: true,
+                                                                };
+                                                                if theme_button.show(ui).event.is_some() {
                                                                     modern.light_mode =
                                                                         !modern.light_mode;
                                                                     crate::modern_ui::theme::apply_modern_visuals_mode(
@@ -602,6 +553,20 @@ fn render_library_tab(
                 }
             }
         }
+        if bank_ok {
+            row_divider(ui);
+            setting_row(ui, "Load Live slots from the backup", |ui| {
+                if confirm_button(ui, "library.load_live_slots") {
+                    modern.live_slots_requested = true;
+                }
+            });
+            row_divider(ui);
+            setting_row(ui, "Load global settings from the backup", |ui| {
+                if confirm_button(ui, "library.load_settings") {
+                    modern.backup_settings_requested = true;
+                }
+            });
+        }
         row_divider(ui);
         setting_row(ui, "Auto-load saved banks on startup", |ui| {
             if status_toggle_pill(ui, modern.auto_load_banks) {
@@ -669,8 +634,9 @@ fn render_audio_tab(ui: &mut Ui, modern: &mut ModernUiState, audio: &AudioHandle
 /// Left-aligned sidebar nav button with optional right-aligned status pill (`Setup` / `Ready`).
 fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, pill: Option<(&str, Color32)>) -> bool {
     let w = ui.available_width();
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 28.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, tokens::NAV_ROW_HEIGHT), Sense::click());
     crate::modern_ui::widgets::name_button(ui, &resp, label, Some(active));
+    classify(ui, &resp, Class::NavRow);
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if active {
@@ -753,6 +719,8 @@ fn settings_card(
             ui.vertical(|ui| {
                 ui.set_width(ui.available_width());
                 ui.spacing_mut().item_spacing.y = 8.0;
+                // plain buttons and number fields of a card
+                ui.spacing_mut().interact_size.y = tokens::BUTTON_HEIGHT;
                 ui.allocate_ui_with_layout(
                     Vec2::new(ui.available_width(), 18.0),
                     egui::Layout::left_to_right(egui::Align::Center),
@@ -847,14 +815,11 @@ fn path_input_row(
         // The buttons (54 + 76), two 6 px gaps and the field's own 2 x 8 px margin, which egui
         // adds to `desired_width`.
         let field_w = (ui.available_width() - 158.0).max(120.0);
-        let edit = ui.add(
+        let edit = ui.add(text_field(
             egui::TextEdit::singleline(value)
                 .hint_text(hint)
-                .margin(egui::Margin::symmetric(8, 4))
-                .min_size(Vec2::new(0.0, tokens::BUTTON_HEIGHT))
-                .vertical_align(egui::Align::Center)
                 .desired_width(field_w),
-        );
+        ));
         if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
             submit = true;
         }
@@ -909,6 +874,7 @@ fn path_input_row(
 fn status_toggle_pill(ui: &mut Ui, on: bool) -> bool {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(34.0, 20.0), Sense::click());
     crate::modern_ui::widgets::name_button(ui, &resp, "Toggle", Some(on));
+    classify(ui, &resp, Class::Switch);
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     let fill = if on {
@@ -948,19 +914,14 @@ fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
     let staged: Option<f32> = ui.ctx().data(|d| d.get_temp::<f32>(drag_id));
     let display_v = staged.unwrap_or(*scale).clamp(min_v, max_v);
 
-    // Track (144px wide, 22px hit target)
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(144.0, 22.0), Sense::click_and_drag());
-    let resp = resp
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text(
-            "Drag or click to set UI scale (applies on release). Sizes above 140% apply as far as the window allows",
-        );
+    let slider = TrackSlider::allocate(ui);
+    let resp = slider.response.clone().on_hover_text(
+        "Drag or click to set UI scale (applies on release). Sizes above 140% apply as far as the window allows",
+    );
+    crate::modern_ui::widgets::name_slider(ui, &resp, "UI scale", *scale);
 
     let compute_val = |pos_x: f32| -> f32 {
-        let pad = 7.0;
-        let t =
-            ((pos_x - (rect.left() + pad)) / (rect.width() - pad * 2.0).max(1.0)).clamp(0.0, 1.0);
-        let raw = min_v + t * (max_v - min_v);
+        let raw = min_v + slider.fraction(pos_x) * (max_v - min_v);
         ((raw / 0.05).round() * 0.05).clamp(min_v, max_v)
     };
 
@@ -987,66 +948,14 @@ fn modern_scale_slider(ui: &mut Ui, scale: &mut f32) {
         ui.ctx().data_mut(|d| d.remove_temp::<f32>(drag_id));
     }
 
-    let p = ui.painter();
-    let pad = 7.0;
-    let track_rect = Rect::from_min_max(
-        Pos2::new(rect.left() + pad, rect.center().y - 2.5),
-        Pos2::new(rect.right() - pad, rect.center().y + 2.5),
-    );
-    p.rect(
-        track_rect,
-        crate::modern_ui::theme::corner(3),
-        theme::bg_inset(),
-        Stroke::new(1.0_f32, theme::border_subtle()),
-        egui::StrokeKind::Inside,
-    );
-    let frac = ((shown - min_v) / (max_v - min_v)).clamp(0.0, 1.0);
-    let thumb_x = track_rect.left() + frac * track_rect.width();
-    if thumb_x > track_rect.left() + 1.0 {
-        let fill_rect = Rect::from_min_max(track_rect.min, Pos2::new(thumb_x, track_rect.bottom()));
-        p.rect_filled(
-            fill_rect,
-            crate::modern_ui::theme::corner(3),
-            accent_piano(),
-        );
-    }
-    let thumb_c = Pos2::new(thumb_x, rect.center().y);
-    let r = if resp.hovered() || resp.dragged() {
-        6.5
-    } else {
-        5.8
-    };
-    p.circle_filled(thumb_c, r, Color32::WHITE);
-    p.circle_stroke(thumb_c, r, Stroke::new(1.6_f32, accent_piano()));
+    slider.paint(ui, (shown - min_v) / (max_v - min_v));
 
-    // Crisp monospace % pill readout (to the left of the track in right_to_left layout)
-    let (val_rect, _) = ui.allocate_exact_size(Vec2::new(42.0, 22.0), Sense::hover());
-    let vp = ui.painter();
-    vp.rect(
-        val_rect,
-        crate::modern_ui::theme::corner(5),
-        theme::bg_inset(),
-        Stroke::new(
-            1.0_f32,
-            if staged.is_some() {
-                accent_piano()
-            } else {
-                theme::border_subtle()
-            },
-        ),
-        egui::StrokeKind::Inside,
-    );
-    vp.text(
-        val_rect.center(),
-        Align2::CENTER_CENTER,
-        format!("{}%", (shown * 100.0).round() as u32),
-        FontId::monospace(10.0),
-        if staged.is_some() {
-            accent_piano()
-        } else {
-            theme::text_primary()
-        },
-    );
+    let text = format!("{}%", (shown * 100.0).round() as u32);
+    ValueBox {
+        text: &text,
+        staged: staged.is_some(),
+    }
+    .show(ui);
 }
 
 fn dashed_drop_zone(ui: &mut Ui, text: &str) {
@@ -1455,6 +1364,71 @@ mod tests {
                 value: MenuValue::Int(0),
             }))
         )));
+    }
+
+    /// The button on the Library tab asks twice, then requests the load.
+    #[test]
+    fn the_live_slots_button_asks_twice_then_requests_the_load() {
+        use crate::library::support::build_synthetic_zip_stored;
+        let path = std::env::temp_dir().join(format!("ns4-button-{}.ns4b", std::process::id()));
+        std::fs::write(&path, build_synthetic_zip_stored(&[("meta.xml", b"<a/>")])).unwrap();
+        let mut library = BackupLibraryState::new();
+        library.open_backup_path(&path).unwrap();
+        let ctx = egui::Context::default();
+        let mut modern = ModernUiState::new(true);
+        let mut os_update = OsUpdatePanel::new(None, None);
+        // Draws the Library tab in a tall area and clicks the text `label`.
+        let mut click = |label: &str, modern: &mut ModernUiState| {
+            let mut events: Vec<Vec<egui::Event>> = vec![vec![], vec![]];
+            let mut frame = 0;
+            while frame < events.len() {
+                let raw = egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(600.0, 4000.0))),
+                    events: std::mem::take(&mut events[frame]),
+                    ..Default::default()
+                };
+                let out = ctx.run(raw, |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        render_library_tab(
+                            ui,
+                            modern,
+                            &mut library,
+                            &mut os_update,
+                            false,
+                            true,
+                            0.0,
+                        );
+                    });
+                });
+                if frame == 1 {
+                    let pos = out.shapes.iter().find_map(|s| match &s.shape {
+                        egui::Shape::Text(t) if t.galley.text() == label => {
+                            Some(t.galley.rect.center() + t.pos.to_vec2())
+                        }
+                        _ => None,
+                    });
+                    let pos = pos.expect(label);
+                    for pressed in [true, false] {
+                        events.push(vec![
+                            egui::Event::PointerMoved(pos),
+                            egui::Event::PointerButton {
+                                pos,
+                                button: egui::PointerButton::Primary,
+                                pressed,
+                                modifiers: Default::default(),
+                            },
+                        ]);
+                    }
+                    events.push(vec![]);
+                }
+                frame += 1;
+            }
+        };
+        click("Run", &mut modern);
+        assert!(!modern.live_slots_requested, "the first press only arms");
+        click("Confirm?", &mut modern);
+        assert!(modern.live_slots_requested);
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

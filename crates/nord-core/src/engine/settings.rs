@@ -119,6 +119,36 @@ impl Default for GlobalSettings {
 }
 
 impl GlobalSettings {
+    /// These settings with everything a `.ns4t` stores taken from it (Mono Output is not stored).
+    pub fn with_file(self, file: &crate::cbin::SettingsDecoded) -> Self {
+        let level = |v: u8| match v {
+            0 => Level3::Low,
+            1 => Level3::Normal,
+            _ => Level3::High,
+        };
+        Self {
+            transpose: file.transpose,
+            fine_tune_cents: f32::from(file.fine_tune_cents),
+            piano_pedal_noise_db: f32::from(file.piano_pedal_noise_db),
+            piano_string_res_db: f32::from(file.piano_string_res_db),
+            tonewheel_mode: match file.tonewheel_mode {
+                0 => TonewheelMode::Clean,
+                1 => TonewheelMode::Vintage1,
+                _ => TonewheelMode::Vintage2,
+            },
+            organ_click_high: file.organ_click_high,
+            // 70/30, 60/40, 50/50, 40/60, 30/70. ASSUMED order: the manual's list, the stored
+            // default 2 being 50/50.
+            rotary_bass_percent: 70 - 10 * file.rotary_balance.min(4),
+            rotor_speed: level(file.rotor_speed),
+            rotor_acc: level(file.rotor_acc),
+            horn_speed: level(file.horn_speed),
+            horn_acc: level(file.horn_acc),
+            ..self
+        }
+        .sanitized()
+    }
+
     /// Clamps every field to its documented range (non-finite floats become the default).
     pub fn sanitized(mut self) -> Self {
         let finite = |x: f32| if x.is_finite() { x } else { 0.0 };
@@ -217,6 +247,37 @@ mod tests {
             });
         }
         (0..frames).map(|_| e.render_frame()).collect()
+    }
+
+    #[test]
+    fn a_settings_file_at_the_firmware_defaults_is_the_default_menu() {
+        let file = crate::cbin::SettingsDecoded {
+            organ_trigger_low: false,
+            transpose: 0,
+            fine_tune_cents: 0,
+            piano_pedal_noise_db: 0,
+            piano_string_res_db: 0,
+            tonewheel_mode: 1,
+            organ_click_high: false,
+            rotary_balance: 2,
+            horn_speed: 1,
+            horn_acc: 1,
+            rotor_speed: 1,
+            rotor_acc: 1,
+            per_program_routing: false,
+            bus_outputs: [0, 1, 4, 5],
+            global_out: [0, 8, 0, 7, 0, 7, 7],
+        };
+        let d = GlobalSettings::default();
+        assert_eq!(d.with_file(&file), d);
+        let edited = d.with_file(&crate::cbin::SettingsDecoded {
+            transpose: -3,
+            rotary_balance: 0,
+            rotor_speed: 2,
+            ..file
+        });
+        assert_eq!((edited.transpose, edited.rotary_bass_percent), (-3, 70));
+        assert_eq!(edited.rotor_speed, Level3::High);
     }
 
     #[test]

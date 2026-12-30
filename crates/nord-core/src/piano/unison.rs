@@ -14,6 +14,10 @@
 //! (`tools/arm_piano_unison.py`, `pan_targets`) and the SMP loop on the oracle
 //! (`docs/research/piano-unison.md`), test `gains_are_the_smp_multiplier_ratios`.
 //!
+//! The note off starts one key-up voice, not detuned and with the `(0x70, 0x70)` pan words.
+//! VERIFIED: ARM runs (`tools/arm_piano_unison.py --note-off`), test
+//! `the_key_up_of_a_unison_note_is_one_undetuned_centred_voice`.
+//!
 //! ASSUMED: the first word of the SMP bus pair is the left output (not traced to the DAC).
 
 use super::npno_level::{NpnoLevel, VoiceLevel, XLaw};
@@ -56,7 +60,7 @@ pub(super) fn added_voice(
 #[cfg(test)]
 mod tests {
     use super::super::npno_level::{two_root_image, NpnoLevel};
-    use super::super::{NpnoSound, PianoLayer};
+    use super::super::{NpnoSound, PianoLayer, PianoSampleZone};
     use super::*;
 
     /// Manual p.26: three levels from subtle to more detuned, plus off (default detune).
@@ -138,6 +142,46 @@ mod tests {
         assert_eq!(model.unison_root(60), Some(63));
         assert_eq!(model.unison_root(63), Some(63));
         assert_eq!(model.unison_root(10), None);
+    }
+
+    /// ARM runs (`tools/arm_piano_unison.py`): the note off of a Unison note starts one key-up
+    /// voice, at the note's own pitch with the pan words of Unison off.
+    #[test]
+    fn the_key_up_of_a_unison_note_is_one_undetuned_centred_voice() {
+        let mut p = layer(1, 3, true);
+        let mut sound = NpnoSound::clone(p.sound.as_ref().unwrap());
+        sound.zones.push(PianoSampleZone {
+            key_low: 0,
+            key_high: 127,
+            vel_low: 1,
+            vel_high: 127,
+            root_key: 60,
+            stroke_idx: 0,
+            tune_cents: 0,
+            trigger_release: true,
+            damper_down: false,
+        });
+        p.set_sound(Some(Arc::new(sound)));
+        p.note_on(60, 90);
+        p.note_off(60);
+        let ups: Vec<_> = p
+            .voices
+            .iter()
+            .filter(|v| v.active && v.is_release_sample)
+            .collect();
+        assert_eq!(ups.len(), 1);
+        assert_eq!(ups[0].firmware_pan, None);
+        assert_eq!(ups[0].sample_step, 1.0);
+        // The render must not run a detuned copy of the key-up either.
+        let start = ups[0].sample_pos_detune;
+        for _ in 0..64 {
+            p.render_frame();
+        }
+        let up = p.voices.iter().find(|v| v.is_release_sample).unwrap();
+        assert_eq!(
+            up.sample_pos_detune, start,
+            "no detuned double in the render"
+        );
     }
 
     #[test]

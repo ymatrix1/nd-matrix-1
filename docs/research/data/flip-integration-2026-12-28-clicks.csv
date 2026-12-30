@@ -1,0 +1,769 @@
+program,build,events,max_size,would_clip_frames
+Bank A/12dB Sweep,default,4,0.245,18
+Bank A/4 Osc Funk Bass,default,0,0.000,0
+Bank A/70s Phase Mk I,default,0,0.000,220
+Bank A/80s Sci-Fi,default,0,0.000,88
+Bank A/Acoustic Guitar,default,0,0.000,7152
+Bank A/Aeon Pad Whl,default,1,0.093,131
+Bank A/Astoria Grand,default,3,0.513,0
+Bank A/B3 Chords n Solo,default,3,0.097,0
+Bank A/B3 Jazz Split,default,6,0.102,0
+Bank A/B3 Old Forest,default,4,0.103,20
+Bank A/B3 Praise Split,default,2,0.052,16
+Bank A/B3 Shade,default,7,0.192,3
+Bank A/Believer,default,2,0.228,0
+Bank A/Boxxx,default,0,0.000,52
+Bank A/Bright Vibe Mk I,default,2,0.073,15
+Bank A/Bubbles Mk I,default,0,0.000,86
+Bank A/Classic Wah Clav,default,2,0.059,0
+Bank A/Classic Wurly,default,3,0.077,154
+Bank A/Crunch Synth,default,1,0.462,62
+Bank A/Digi Keys Pad,default,0,0.000,86
+Bank A/Dual Gates,default,0,0.000,94
+Bank A/Felt Upright,default,2,0.079,0
+Bank A/Filter Bank Ld,default,0,0.000,0
+Bank A/Glowing Amber,default,1,0.189,0
+Bank A/Grand Pad,default,1,0.035,0
+Bank A/Horizon Whl,default,1,0.074,0
+Bank A/Hybrid Str Whl,default,0,0.000,1232
+Bank A/In Stereo Mk I ,default,0,0.000,5
+Bank A/Intense Score,default,1,0.169,8
+Bank A/J3 Open Sky,default,0,0.000,222
+Bank A/Jazz Guitar II,default,4,0.123,6
+Bank A/Leaky Stabs II,default,0,0.000,0
+Bank A/M Lead Pad Split,default,0,0.000,0
+Bank A/Mega Line Whl,default,4,0.407,1
+Bank A/Midnight Upright,default,0,0.000,0
+Bank A/Mm-Oh Choir Whl,default,0,0.000,42
+Bank A/Momentum Whl,default,1,0.026,7083
+Bank A/NS4 Palette,default,1,0.319,0
+Bank A/Oo Pad Whl,default,5,0.077,588
+Bank A/Pearl Upright,default,2,0.201,0
+Bank A/Phat 3 Osc MiniM,default,19,0.098,0
+Bank A/Pinky Lead,default,0,0.000,30
+Bank A/Shimmer Upright,default,4,0.119,20
+Bank A/Shoreline Whl,default,1,0.121,114
+Bank A/Sidechain Whl II,default,1,0.106,8
+Bank A/Silk Pad,default,3,0.340,0
+Bank A/Silver Rush,default,0,0.000,1536
+Bank A/Silverface Mk I ,default,0,0.000,0
+Bank A/Sine-Saw Plk Whl,default,0,0.000,0
+Bank A/Smooth Lead,default,74,0.059,0
+Bank A/Soft Padding Whl,default,6,0.054,0
+Bank A/Space Drama II,default,0,0.000,0
+Bank A/Spin EP Whl,default,0,0.000,174
+Bank A/Stereo Wah Clav,default,2,0.119,0
+Bank A/String Quintet,default,0,0.000,0
+Bank A/Supreme Mdrn Whl,default,0,0.000,15
+Bank A/Texas Nights J3,default,0,0.000,81
+Bank A/The Gospel II,default,5,0.290,116
+Bank A/The Long Dark Whl,default,0,0.000,576
+Bank A/Tines Layer,default,2,0.458,0
+Bank A/Tiny Transistor,default,4,0.233,99
+Bank A/Velvet Grand,default,0,0.000,0
+Bank A/Vintage Vox J3,default,0,0.000,0
+Bank A/White Grand,default,0,0.000,0
+Bank B/12 Strings Pad,default,2,0.537,9012
+Bank B/B3 Bassline,default,8,0.130,0
+Bank B/B3 Dual Samba,default,4,0.705,991
+Bank B/Ballad Layer Whl,default,3,0.154,515
+Bank B/Bass Chorus Whl,default,0,0.000,0
+Bank B/Blues Amp Mk I ,default,0,0.000,18
+Bank B/Burning Lead,default,0,0.000,0
+Bank B/Cathedral Pipes,default,4,0.143,0
+Bank B/Choral Pad,default,3,0.029,0
+Bank B/Chorus Caster,default,0,0.000,0
+Bank B/Chrome Layer,default,5,0.341,3
+Bank B/Cinematic Grand,default,0,0.000,0
+Bank B/Clav LFO Wah Whl,default,2,0.085,0
+Bank B/Continuo,default,1,0.084,0
+Bank B/Coral Whl,default,2,0.102,107
+Bank B/Dark Matter Mk I,default,0,0.000,0
+Bank B/Detuned Fanfare,default,0,0.000,0
+Bank B/Dyn FM Keys,default,0,0.000,25
+Bank B/FM Cloud Whl,default,2,0.759,7963
+Bank B/Fan Club Piano,default,2,0.106,0
+Bank B/Favorite Video,default,0,0.000,91
+Bank B/Felt Soft Str,default,1,0.072,0
+Bank B/French Harpsi,default,1,0.196,0
+Bank B/Frozen Time Whl,default,2,0.052,122
+Bank B/Funk Hit Split,default,0,0.000,133
+Bank B/Gradient Whl,default,6,0.138,317
+Bank B/Grand EP Whl,default,0,0.000,4
+Bank B/Grand Vibra Bs,default,1,0.054,0
+Bank B/Guitar Concerto,default,0,0.000,0
+Bank B/Heart Strings II,default,9,0.612,61
+Bank B/Hi-Fi Grand,default,0,0.000,0
+Bank B/HiFi Grand Str,default,0,0.000,0
+Bank B/Hot Brass,default,1,0.153,0
+Bank B/Hybrid Strings 2,default,0,0.000,0
+Bank B/J3 80 Underscore,default,0,0.000,0
+Bank B/Koln Grand,default,0,0.000,0
+Bank B/Live CP Grand,default,2,0.262,0
+Bank B/Logical Wurly,default,2,0.130,6
+Bank B/Lush 12db Pad,default,0,0.000,0
+Bank B/Marcus Solo J3,default,5,0.125,0
+Bank B/Marimba,default,3,0.356,189
+Bank B/Newschool Old J3,default,20,0.198,0
+Bank B/Organ Pipe Mix,default,0,0.000,3113
+Bank B/PWM Pan Pad,default,4,0.890,178
+Bank B/Piano Room,default,2,0.051,0
+Bank B/Q and A,default,3,0.316,131
+Bank B/Replica Lead,default,1,0.392,3
+Bank B/Roto EP Ondre J,default,0,0.000,99
+Bank B/Snappy Syn Brass,default,0,0.000,0
+Bank B/Soft Mk I,default,0,0.000,7
+Bank B/Solo n Walk B3,default,8,0.399,196
+Bank B/Soul Bass Split,default,1,0.093,175
+Bank B/Str Big Band II,default,0,0.000,0
+Bank B/Strings Trem Whl,default,2,0.098,0
+Bank B/Studio Keys 1,default,0,0.000,66
+Bank B/Sync Pulse Whl,default,2,0.810,0
+Bank B/Taped Wurly,default,2,0.230,54
+Bank B/Unity Whl,default,9,0.368,100
+Bank B/Velvet Strings,default,1,0.052,0
+Bank B/Vintage Str Whl,default,0,0.000,1405
+Bank B/Waits Upright,default,2,0.143,0
+Bank B/Warm Syn Brass,default,0,0.000,0
+Bank B/Wind Section 1,default,4,0.061,0
+Bank B/Wormhole Organ,default,1,0.056,0
+Bank C/Allround Lead,default,2,0.115,0
+Bank C/Andromeda,default,0,0.000,0
+Bank C/B3 70s Rock,default,0,0.000,0
+Bank C/Bounce Clav,default,0,0.000,0
+Bank C/C and G,default,0,0.000,101
+Bank C/Chord N Melody,default,0,0.000,0
+Bank C/Clean OB Sawz,default,0,0.000,30
+Bank C/Cool Vibe Mk I ,default,4,0.090,27
+Bank C/Crackle n Pd Whl,default,2,0.121,0
+Bank C/Daft Lead,default,26,0.068,0
+Bank C/Dance Lead,default,1,0.080,0
+Bank C/Digi Heaven,default,0,0.000,1643
+Bank C/Distorted Whl II,default,0,0.000,0
+Bank C/Dyn Octave Pad,default,0,0.000,17
+Bank C/Dyno Pan Mk I,default,0,0.000,7
+Bank C/EP Chop Whl,default,1,0.048,546
+Bank C/Farfisa II,default,0,0.000,2132
+Bank C/Flautando Pad,default,2,0.049,0
+Bank C/Ghost Melody,default,0,0.000,0
+Bank C/Gravity Pattern,default,1,0.039,0
+Bank C/Gray Pad Whl,default,3,0.026,0
+Bank C/Hangar Choir,default,3,0.044,0
+Bank C/Horn Room,default,0,0.000,7292
+Bank C/Ice Pad,default,0,0.000,199
+Bank C/J3 Warm 80s Brs,default,1,0.029,121
+Bank C/LoFi Piano,default,2,0.330,0
+Bank C/LoveBallad Layer,default,0,0.000,65
+Bank C/Lush Pluck Whl,default,2,0.409,0
+Bank C/Lyle Lead J3,default,0,0.000,0
+Bank C/Melody Pearls,default,0,0.000,3
+Bank C/Night Gaunts Whl,default,2,0.162,0
+Bank C/OB Fanfare,default,0,0.000,0
+Bank C/Orchestra Pd Whl,default,7,0.081,8
+Bank C/PWM Strings,default,1,0.659,5
+Bank C/Paisley Synth,default,0,0.000,10
+Bank C/Phased Out Wurly,default,3,0.104,0
+Bank C/Piano Soft Orch,default,13,0.272,1611
+Bank C/Piano Str Pad,default,0,0.000,0
+Bank C/Pizz Quintet Spl,default,3,0.178,0
+Bank C/Pop Brass 3,default,0,0.000,0
+Bank C/Powerful Upright,default,1,0.025,0
+Bank C/Rising Sun,default,0,0.000,1056
+Bank C/Royal Grand 3D,default,1,0.079,0
+Bank C/Samba Mk II,default,0,0.000,1217
+Bank C/Santoor Pluck,default,1,0.059,363
+Bank C/Saw Horn,default,6,1.172,45
+Bank C/Stage Pianos 1,default,2,0.085,0
+Bank C/Stereo AnaStr II,default,1,0.061,0
+Bank C/Superior Sequel,default,0,0.000,0
+Bank C/Supreme Soul Fp,default,0,0.000,0
+Bank C/Sweet Bells,default,0,0.000,0
+Bank C/Sweet Supreme,default,1,0.265,12
+Bank C/Syn Flute,default,2,0.323,952
+Bank C/Synth Saga,default,1,0.464,9
+Bank C/TapePiano AT,default,0,0.000,0
+Bank C/Ultimate Ballad,default,1,0.204,5
+Bank C/Velvet Bop,default,2,0.039,28
+Bank C/Vintage OB Pad,default,10,0.859,0
+Bank C/Vintage Pan Mk I,default,0,0.000,158
+Bank C/Vintage Wurly,default,0,0.000,270
+Bank C/Vista Layer Whl,default,2,0.077,847
+Bank C/Vox Like Me,default,0,0.000,0
+Bank C/Vox Rising Sun,default,2,0.042,0
+Bank C/Winter Breeze Db,default,0,0.000,0
+Bank D/16th Note Bass,default,2,0.029,0
+Bank D/3 Vlns Mellotron,default,1,0.303,0
+Bank D/70s CP Strings,default,61,0.213,111
+Bank D/Amber Upright,default,0,0.000,0
+Bank D/Amped Phase Clav,default,0,0.000,0
+Bank D/Arctic Choir Whl,default,0,0.000,11399
+Bank D/B3 Reggae,default,6,0.212,0
+Bank D/Bell Collection,default,1,0.259,0
+Bank D/Big Analog Pluck,default,0,0.000,0
+Bank D/Broken Chip,default,3,0.374,1
+Bank D/CP Chorus Grand,default,0,0.000,0
+Bank D/Calling Whl,default,0,0.000,0
+Bank D/Chip Bass,default,0,0.000,0
+Bank D/Cinematic Str II,default,0,0.000,0
+Bank D/Danceflr Peak MW,default,0,0.000,0
+Bank D/Door Knob,default,0,0.000,0
+Bank D/Dramatic Opening,default,22,0.072,0
+Bank D/Dynamic Orch,default,0,0.000,0
+Bank D/Dyno Chorus Mk I,default,0,0.000,218
+Bank D/Dyno Stone Mk I ,default,2,0.061,80
+Bank D/Fast Quintet,default,1,0.135,0
+Bank D/Finger Bass,default,0,0.000,0
+Bank D/Flute Mellotron ,default,0,0.000,0
+Bank D/Glow Chords Whl,default,0,0.000,0
+Bank D/Grand Strings,default,1,0.034,0
+Bank D/HP Splash Whl,default,2,0.761,201
+Bank D/Hera Pad Whl,default,0,0.000,29
+Bank D/Ice Grand,default,2,0.102,0
+Bank D/Innocense,default,0,0.000,0
+Bank D/Jealous Upright,default,1,0.050,107
+Bank D/Lush Synth Str,default,0,0.000,298
+Bank D/Marimba Pad Whl,default,3,0.226,779
+Bank D/Mellotron Voices,default,0,0.000,0
+Bank D/Melody Pad,default,1,0.474,0
+Bank D/Memory Glitch,default,5,0.464,1215
+Bank D/Mirror Image Pad,default,2,0.055,0
+Bank D/Nox Split,default,0,0.000,0
+Bank D/PWM and Noise,default,2,0.440,0
+Bank D/Perfect Grand,default,2,0.081,0
+Bank D/Phil Pad,default,5,1.385,33
+Bank D/Pno Brass Punch,default,1,0.333,23
+Bank D/Quintet Bass Spl,default,0,0.000,0
+Bank D/Rehearsal Pipes,default,4,0.138,410
+Bank D/Rich FM Pad Whl,default,3,0.031,241
+Bank D/Rose Synth Piano,default,0,0.000,1811
+Bank D/Rotor Clav,default,2,0.041,0
+Bank D/Rotor EP,default,2,0.445,123
+Bank D/Sidechain String,default,2,0.961,162
+Bank D/Slightly Detuned,default,0,0.000,0
+Bank D/Soft Vocal,default,2,0.143,0
+Bank D/Soul Str Layer,default,0,0.000,0
+Bank D/Space Bass,default,4,0.204,9131
+Bank D/Studio Keys 2,default,0,0.000,0
+Bank D/Sundae Lead,default,3,0.200,0
+Bank D/Sunrise Mello,default,0,0.000,0
+Bank D/Super Org Punch,default,2,0.121,0
+Bank D/Sweet EP Pad,default,2,0.309,0
+Bank D/Trumpet Synth,default,0,0.000,40
+Bank D/Upright Bass,default,1,0.029,52
+Bank D/Vibra Band,default,0,0.000,9528
+Bank D/Vibraphone Whl,default,2,0.253,896
+Bank D/Vox Inna-Gadda,default,0,0.000,0
+Bank D/White Chorus,default,1,0.237,0
+Bank D/Windhoek B3 II,default,3,0.440,17
+Bank E/24 Frames J3,default,0,0.000,0
+Bank E/Affection Whl,default,2,0.091,0
+Bank E/Americana II,default,0,0.000,6
+Bank E/B3 Squabble,default,3,0.098,0
+Bank E/B3 Synth Layer,default,9,0.344,0
+Bank E/Babylon EP Whl,default,1,0.206,0
+Bank E/Big Band Saws,default,5,0.375,0
+Bank E/Big Felt Pad Whl,default,3,0.245,0
+Bank E/Big White Scape,default,3,0.143,0
+Bank E/Brass and Wind,default,2,0.356,1
+Bank E/Breath Pad,default,1,0.117,0
+Bank E/Calm Before Whl,default,3,0.027,17
+Bank E/Church Layer 1,default,0,0.000,34
+Bank E/Cinema Rise,default,0,0.000,298
+Bank E/Classic Syn Bass,default,0,0.000,0
+Bank E/Cut Trough Lead,default,23,0.167,0
+Bank E/English Horn,default,2,0.141,57
+Bank E/Fast Octaves,default,1,0.326,0
+Bank E/Felt Clouds,default,1,0.413,79
+Bank E/Flammable AT,default,5,0.197,159
+Bank E/Forlorn Whl,default,3,0.218,4
+Bank E/Gospel 1993,default,0,0.000,254
+Bank E/Helium Whl,default,30,0.329,17
+Bank E/Horns n Strings,default,0,0.000,0
+Bank E/Hybrid Knock EP,default,2,0.301,4
+Bank E/J3 E Pno Pad,default,1,0.083,1042
+Bank E/J3 Electric Pno,default,2,0.071,530
+Bank E/J3 Grand Layers,default,1,0.070,1815
+Bank E/J3 HardPan 80 EP,default,0,0.000,1
+Bank E/J3 Soul Lead,default,1,0.228,0
+Bank E/J3 Split Special,default,2,0.041,56
+Bank E/J3 Super Sawz,default,2,1.009,0
+Bank E/J3 White Grand,default,2,0.099,0
+Bank E/Lost Cause EP,default,1,0.172,0
+Bank E/Modern Descender,default,0,0.000,0
+Bank E/Pillow Fight,default,2,0.080,4
+Bank E/PineScape Synth,default,11,0.696,0
+Bank E/Pushed Twin Mk I,default,3,0.391,28
+Bank E/Ready ta Scream,default,8,0.305,0
+Bank E/RoomUpright Whl,default,2,0.114,0
+Bank E/Short Chords,default,0,0.000,0
+Bank E/Simple Tune,default,0,0.000,3
+Bank E/Sine Rain Pad,default,1,0.212,0
+Bank E/Singing Upright,default,0,0.000,16
+Bank E/Slow Octaves,default,0,0.000,0
+Bank E/Snappy D6,default,0,0.000,0
+Bank E/Solo Flute,default,3,0.149,25
+Bank E/Solo Trumpet,default,0,0.000,0
+Bank E/Spin Wurly II,default,0,0.000,234
+Bank E/Square Shape Pad,default,1,0.066,22
+Bank E/Statement Syn Bs,default,2,0.754,0
+Bank E/Steam Piano,default,0,0.000,0
+Bank E/Sub Surface,default,7,0.070,0
+Bank E/Swell Saws,default,5,0.398,15
+Bank E/Topliner,default,0,0.000,10
+Bank E/Turtle Lead,default,0,0.000,0
+Bank E/Velour Uprights,default,0,0.000,0
+Bank E/Vibra-Spin Whl,default,0,0.000,0
+Bank E/Vox Im Down,default,0,0.000,0
+Bank E/Wah EP Ondre J,default,1,0.144,10070
+Bank E/Wet Funk Syn Bs,default,2,0.026,0
+Bank E/Widthh,default,1,0.317,3674
+Bank E/Wind Section 2,default,6,0.059,736
+Bank E/Worn Out Poly,default,2,0.106,0
+Bank F/1905 Orchestra,default,0,0.000,0
+Bank F/5th Poly Arp,default,9,0.080,17
+Bank F/90s Organ,default,2,0.135,182
+Bank F/Aerial Gaze,default,0,0.000,0
+Bank F/Analog Creature,default,2,0.032,0
+Bank F/Analog PWM,default,6,0.136,1
+Bank F/Atmos Lead Whl,default,33,0.280,0
+Bank F/B3 Meditation II,default,2,0.541,3931
+Bank F/B3 Praise Bass,default,8,0.816,130
+Bank F/Bell Pad,default,1,0.102,3395
+Bank F/Bell Strings,default,0,0.000,0
+Bank F/Big Synth Whl,default,6,0.053,0
+Bank F/Bright Bambino,default,1,0.032,0
+Bank F/Cassette Pad AT,default,0,0.000,0
+Bank F/Chamber Upright,default,0,0.000,63
+Bank F/Chop Sync Whl,default,0,0.000,3
+Bank F/Circus Box,default,0,0.000,0
+Bank F/Clean Marimba AT,default,4,0.116,6
+Bank F/Concert Grand,default,2,0.044,0
+Bank F/Cute Orchestra,default,0,0.000,0
+Bank F/DistantGrand,default,1,0.087,0
+Bank F/Dreamy Syn Tines,default,0,0.000,0
+Bank F/Dynamic Trumpet,default,0,0.000,0
+Bank F/EP Steps,default,0,0.000,184
+Bank F/Eddie OB,default,0,0.000,212
+Bank F/FM Harpies,default,3,0.031,0
+Bank F/FM Keys Pad Whl,default,0,0.000,0
+Bank F/Fat Wheel,default,3,0.208,4135
+Bank F/Felt Tines,default,1,0.054,336
+Bank F/Forever Split,default,2,0.151,0
+Bank F/Fresh Air Keys,default,2,0.122,0
+Bank F/Glass Pad,default,0,0.000,0
+Bank F/Gravity Whl,default,1,0.087,0
+Bank F/Hip split,default,2,0.154,1
+Bank F/Long EP Ondre J,default,2,0.630,78
+Bank F/Moving Chords,default,20,0.344,0
+Bank F/Necklace Upright,default,0,0.000,66
+Bank F/OD Rock Bass,default,1,0.192,0
+Bank F/Old Room Upright,default,3,0.176,0
+Bank F/Ostinato Whl,default,0,0.000,327
+Bank F/Patch Fields,default,0,0.000,1577
+Bank F/Pearl Str Fl Whl,default,0,0.000,0
+Bank F/Plucked EP,default,0,0.000,220
+Bank F/Resonant Peaks,default,2,0.382,0
+Bank F/Rich Velvet,default,2,0.141,0
+Bank F/Rudiments,default,11,0.211,11
+Bank F/ScissorSplit Whl,default,1,0.024,0
+Bank F/Scream Lead AT,default,0,0.000,0
+Bank F/Shiny Synth Keys,default,2,0.092,0
+Bank F/Silent Upright,default,0,0.000,0
+Bank F/Slow Motion Pad,default,0,0.000,0
+Bank F/Strings and Saws,default,0,0.000,0
+Bank F/Symph Str Legato,default,4,0.521,0
+Bank F/Synth Clarinet,default,0,0.000,519
+Bank F/Synth Engine,default,35,0.233,8
+Bank F/Synth Orchestra,default,9,0.093,0
+Bank F/Taped Section,default,2,0.814,0
+Bank F/Time Warp Saw,default,1,0.089,1
+Bank F/Unclocked Pad,default,3,0.429,127
+Bank F/Unstable CP,default,0,0.000,0
+Bank F/Vintage Strings,default,0,0.000,1113
+Bank F/Vox DC5,default,0,0.000,0
+Bank F/Wooden Queen,default,2,0.027,164
+Bank F/ZigZag Arp J3,default,0,0.000,13
+Bank A/12dB Sweep,without,38,0.242,17
+Bank A/4 Osc Funk Bass,without,0,0.000,0
+Bank A/70s Phase Mk I,without,3,0.406,0
+Bank A/80s Sci-Fi,without,0,0.000,0
+Bank A/Acoustic Guitar,without,4,0.069,6153
+Bank A/Aeon Pad Whl,without,4,0.545,136
+Bank A/Astoria Grand,without,6,0.261,1057
+Bank A/B3 Chords n Solo,without,6,0.172,0
+Bank A/B3 Jazz Split,without,12,0.176,0
+Bank A/B3 Old Forest,without,6,0.112,4
+Bank A/B3 Praise Split,without,5,0.262,1068
+Bank A/B3 Shade,without,8,0.459,3573
+Bank A/Believer,without,5,0.401,0
+Bank A/Boxxx,without,4,0.084,31
+Bank A/Bright Vibe Mk I,without,2,0.028,66
+Bank A/Bubbles Mk I,without,6,0.379,2414
+Bank A/Classic Wah Clav,without,4,0.067,0
+Bank A/Classic Wurly,without,6,0.343,1570
+Bank A/Crunch Synth,without,5,0.293,109
+Bank A/Digi Keys Pad,without,5,0.161,1255
+Bank A/Dual Gates,without,7,0.141,95
+Bank A/Felt Upright,without,6,0.184,2498
+Bank A/Filter Bank Ld,without,0,0.000,10
+Bank A/Glowing Amber,without,3,0.158,155
+Bank A/Grand Pad,without,5,0.198,1051
+Bank A/Horizon Whl,without,42,0.309,5
+Bank A/Hybrid Str Whl,without,19,0.030,1174
+Bank A/In Stereo Mk I ,without,4,0.092,694
+Bank A/Intense Score,without,23,0.509,0
+Bank A/J3 Open Sky,without,1,0.135,4875
+Bank A/Jazz Guitar II,without,6,0.110,0
+Bank A/Leaky Stabs II,without,0,0.000,0
+Bank A/M Lead Pad Split,without,3,0.138,0
+Bank A/Mega Line Whl,without,3,0.536,9
+Bank A/Midnight Upright,without,5,0.083,52
+Bank A/Mm-Oh Choir Whl,without,5,0.178,12
+Bank A/Momentum Whl,without,4,0.050,156
+Bank A/NS4 Palette,without,4,0.863,841
+Bank A/Oo Pad Whl,without,9,0.089,400
+Bank A/Pearl Upright,without,5,0.102,962
+Bank A/Phat 3 Osc MiniM,without,6,0.075,0
+Bank A/Pinky Lead,without,3,0.321,25
+Bank A/Shimmer Upright,without,9,0.279,574
+Bank A/Shoreline Whl,without,6,0.067,17
+Bank A/Sidechain Whl II,without,3,0.092,0
+Bank A/Silk Pad,without,8,0.027,938
+Bank A/Silver Rush,without,1,0.033,1661
+Bank A/Silverface Mk I ,without,5,0.801,0
+Bank A/Sine-Saw Plk Whl,without,56,0.099,0
+Bank A/Smooth Lead,without,77,0.062,135
+Bank A/Soft Padding Whl,without,6,0.084,0
+Bank A/Space Drama II,without,3,0.097,393
+Bank A/Spin EP Whl,without,6,0.416,1517
+Bank A/Stereo Wah Clav,without,3,0.073,10
+Bank A/String Quintet,without,1,0.191,13
+Bank A/Supreme Mdrn Whl,without,2,0.099,14
+Bank A/Texas Nights J3,without,1,0.033,419
+Bank A/The Gospel II,without,8,0.307,134
+Bank A/The Long Dark Whl,without,3,0.083,42
+Bank A/Tines Layer,without,3,0.072,20
+Bank A/Tiny Transistor,without,6,0.229,394
+Bank A/Velvet Grand,without,4,0.061,551
+Bank A/Vintage Vox J3,without,0,0.000,0
+Bank A/White Grand,without,3,0.056,978
+Bank B/12 Strings Pad,without,0,0.000,9181
+Bank B/B3 Bassline,without,8,0.198,26
+Bank B/B3 Dual Samba,without,5,0.391,1149
+Bank B/Ballad Layer Whl,without,6,0.307,4279
+Bank B/Bass Chorus Whl,without,20,0.148,0
+Bank B/Blues Amp Mk I ,without,0,0.000,2
+Bank B/Burning Lead,without,0,0.000,24
+Bank B/Cathedral Pipes,without,9,0.192,0
+Bank B/Choral Pad,without,3,0.142,0
+Bank B/Chorus Caster,without,5,0.071,0
+Bank B/Chrome Layer,without,10,0.309,10
+Bank B/Cinematic Grand,without,4,0.748,8
+Bank B/Clav LFO Wah Whl,without,5,0.145,0
+Bank B/Continuo,without,8,0.213,2
+Bank B/Coral Whl,without,3,0.218,133
+Bank B/Dark Matter Mk I,without,4,0.176,15
+Bank B/Detuned Fanfare,without,5,0.079,0
+Bank B/Dyn FM Keys,without,4,0.193,57
+Bank B/FM Cloud Whl,without,6,0.902,7976
+Bank B/Fan Club Piano,without,5,0.078,0
+Bank B/Favorite Video,without,15,0.731,119
+Bank B/Felt Soft Str,without,4,0.151,2409
+Bank B/French Harpsi,without,0,0.000,0
+Bank B/Frozen Time Whl,without,5,0.184,0
+Bank B/Funk Hit Split,without,0,0.000,50
+Bank B/Gradient Whl,without,6,0.043,391
+Bank B/Grand EP Whl,without,4,0.091,0
+Bank B/Grand Vibra Bs,without,4,0.070,27
+Bank B/Guitar Concerto,without,2,0.028,0
+Bank B/Heart Strings II,without,2,0.628,620
+Bank B/Hi-Fi Grand,without,3,0.043,420
+Bank B/HiFi Grand Str,without,2,0.396,386
+Bank B/Hot Brass,without,1,0.132,0
+Bank B/Hybrid Strings 2,without,1,0.091,0
+Bank B/J3 80 Underscore,without,2,0.233,12
+Bank B/Koln Grand,without,4,0.134,964
+Bank B/Live CP Grand,without,4,0.064,727
+Bank B/Logical Wurly,without,7,0.466,1078
+Bank B/Lush 12db Pad,without,3,0.045,0
+Bank B/Marcus Solo J3,without,7,0.139,0
+Bank B/Marimba,without,5,0.104,176
+Bank B/Newschool Old J3,without,22,0.096,274
+Bank B/Organ Pipe Mix,without,4,0.141,2442
+Bank B/PWM Pan Pad,without,44,0.780,82
+Bank B/Piano Room,without,5,0.147,3379
+Bank B/Q and A,without,11,0.809,1391
+Bank B/Replica Lead,without,0,0.000,0
+Bank B/Roto EP Ondre J,without,2,0.085,0
+Bank B/Snappy Syn Brass,without,0,0.000,0
+Bank B/Soft Mk I,without,4,0.254,760
+Bank B/Solo n Walk B3,without,8,0.521,1381
+Bank B/Soul Bass Split,without,6,0.088,1023
+Bank B/Str Big Band II,without,5,0.115,0
+Bank B/Strings Trem Whl,without,5,0.629,20
+Bank B/Studio Keys 1,without,4,0.292,2367
+Bank B/Sync Pulse Whl,without,44,1.207,0
+Bank B/Taped Wurly,without,6,0.692,0
+Bank B/Unity Whl,without,11,0.084,534
+Bank B/Velvet Strings,without,1,0.074,752
+Bank B/Vintage Str Whl,without,1,0.127,1312
+Bank B/Waits Upright,without,5,0.400,0
+Bank B/Warm Syn Brass,without,0,0.000,403
+Bank B/Wind Section 1,without,15,0.141,0
+Bank B/Wormhole Organ,without,7,0.119,0
+Bank C/Allround Lead,without,6,0.084,0
+Bank C/Andromeda,without,0,0.000,13
+Bank C/B3 70s Rock,without,1,0.177,0
+Bank C/Bounce Clav,without,0,0.000,0
+Bank C/C and G,without,4,0.148,2292
+Bank C/Chord N Melody,without,6,0.550,0
+Bank C/Clean OB Sawz,without,0,0.000,3
+Bank C/Cool Vibe Mk I ,without,6,0.225,0
+Bank C/Crackle n Pd Whl,without,5,0.162,0
+Bank C/Daft Lead,without,19,0.075,0
+Bank C/Dance Lead,without,2,0.037,287
+Bank C/Digi Heaven,without,5,0.660,7166
+Bank C/Distorted Whl II,without,2,0.081,122
+Bank C/Dyn Octave Pad,without,0,0.000,18
+Bank C/Dyno Pan Mk I,without,3,0.243,0
+Bank C/EP Chop Whl,without,2,0.190,1775
+Bank C/Farfisa II,without,2,0.930,2339
+Bank C/Flautando Pad,without,4,0.194,0
+Bank C/Ghost Melody,without,6,0.213,0
+Bank C/Gravity Pattern,without,3,0.092,0
+Bank C/Gray Pad Whl,without,52,0.123,11
+Bank C/Hangar Choir,without,6,0.134,199
+Bank C/Horn Room,without,0,0.000,1552
+Bank C/Ice Pad,without,1,0.200,79
+Bank C/J3 Warm 80s Brs,without,5,0.251,16
+Bank C/LoFi Piano,without,6,0.219,0
+Bank C/LoveBallad Layer,without,4,0.125,43
+Bank C/Lush Pluck Whl,without,42,0.404,0
+Bank C/Lyle Lead J3,without,9,0.087,0
+Bank C/Melody Pearls,without,3,0.215,1
+Bank C/Night Gaunts Whl,without,2,0.103,0
+Bank C/OB Fanfare,without,3,0.045,264
+Bank C/Orchestra Pd Whl,without,5,0.207,0
+Bank C/PWM Strings,without,0,0.000,14
+Bank C/Paisley Synth,without,0,0.000,0
+Bank C/Phased Out Wurly,without,4,0.239,472
+Bank C/Piano Soft Orch,without,20,0.228,150
+Bank C/Piano Str Pad,without,2,0.066,1425
+Bank C/Pizz Quintet Spl,without,43,0.161,0
+Bank C/Pop Brass 3,without,5,0.308,3
+Bank C/Powerful Upright,without,4,0.116,785
+Bank C/Rising Sun,without,1,0.176,239
+Bank C/Royal Grand 3D,without,2,0.133,809
+Bank C/Samba Mk II,without,16,0.386,3116
+Bank C/Santoor Pluck,without,6,0.404,306
+Bank C/Saw Horn,without,8,0.376,21
+Bank C/Stage Pianos 1,without,4,0.351,0
+Bank C/Stereo AnaStr II,without,6,0.060,0
+Bank C/Superior Sequel,without,3,0.153,622
+Bank C/Supreme Soul Fp,without,2,0.056,0
+Bank C/Sweet Bells,without,1,0.025,0
+Bank C/Sweet Supreme,without,0,0.000,0
+Bank C/Syn Flute,without,9,0.140,97
+Bank C/Synth Saga,without,0,0.000,68
+Bank C/TapePiano AT,without,3,0.105,1047
+Bank C/Ultimate Ballad,without,3,0.262,0
+Bank C/Velvet Bop,without,5,0.103,37
+Bank C/Vintage OB Pad,without,5,1.203,42
+Bank C/Vintage Pan Mk I,without,3,0.086,4
+Bank C/Vintage Wurly,without,4,0.157,9120
+Bank C/Vista Layer Whl,without,6,0.150,1404
+Bank C/Vox Like Me,without,0,0.000,0
+Bank C/Vox Rising Sun,without,2,0.104,0
+Bank C/Winter Breeze Db,without,4,0.087,0
+Bank D/16th Note Bass,without,2,0.074,0
+Bank D/3 Vlns Mellotron,without,2,0.345,0
+Bank D/70s CP Strings,without,64,0.279,50
+Bank D/Amber Upright,without,3,0.085,427
+Bank D/Amped Phase Clav,without,4,0.056,8918
+Bank D/Arctic Choir Whl,without,5,0.084,11496
+Bank D/B3 Reggae,without,6,0.053,9009
+Bank D/Bell Collection,without,4,0.359,0
+Bank D/Big Analog Pluck,without,3,0.054,0
+Bank D/Broken Chip,without,0,0.000,1
+Bank D/CP Chorus Grand,without,6,0.293,325
+Bank D/Calling Whl,without,1,0.059,0
+Bank D/Chip Bass,without,0,0.000,0
+Bank D/Cinematic Str II,without,3,0.112,26
+Bank D/Danceflr Peak MW,without,14,0.366,0
+Bank D/Door Knob,without,0,0.000,0
+Bank D/Dramatic Opening,without,14,0.240,85
+Bank D/Dynamic Orch,without,22,0.181,0
+Bank D/Dyno Chorus Mk I,without,5,0.337,19
+Bank D/Dyno Stone Mk I ,without,4,0.135,126
+Bank D/Fast Quintet,without,38,0.033,0
+Bank D/Finger Bass,without,20,0.289,0
+Bank D/Flute Mellotron ,without,10,0.083,0
+Bank D/Glow Chords Whl,without,5,0.168,4
+Bank D/Grand Strings,without,2,0.053,1045
+Bank D/HP Splash Whl,without,2,0.747,143
+Bank D/Hera Pad Whl,without,2,0.075,31
+Bank D/Ice Grand,without,5,1.656,403
+Bank D/Innocense,without,7,0.272,78
+Bank D/Jealous Upright,without,6,0.310,33
+Bank D/Lush Synth Str,without,0,0.000,238
+Bank D/Marimba Pad Whl,without,2,0.988,1
+Bank D/Mellotron Voices,without,8,0.076,0
+Bank D/Melody Pad,without,0,0.000,776
+Bank D/Memory Glitch,without,10,0.502,34
+Bank D/Mirror Image Pad,without,3,0.056,0
+Bank D/Nox Split,without,1,0.139,0
+Bank D/PWM and Noise,without,0,0.000,672
+Bank D/Perfect Grand,without,6,0.222,0
+Bank D/Phil Pad,without,3,0.122,17
+Bank D/Pno Brass Punch,without,5,0.330,7
+Bank D/Quintet Bass Spl,without,2,0.232,0
+Bank D/Rehearsal Pipes,without,8,0.330,312
+Bank D/Rich FM Pad Whl,without,3,0.633,67
+Bank D/Rose Synth Piano,without,33,0.548,309
+Bank D/Rotor Clav,without,6,0.100,0
+Bank D/Rotor EP,without,4,0.305,16
+Bank D/Sidechain String,without,6,0.846,93
+Bank D/Slightly Detuned,without,4,0.128,2100
+Bank D/Soft Vocal,without,24,0.361,0
+Bank D/Soul Str Layer,without,38,0.036,0
+Bank D/Space Bass,without,1,0.034,193
+Bank D/Studio Keys 2,without,5,0.252,0
+Bank D/Sundae Lead,without,0,0.000,270
+Bank D/Sunrise Mello,without,0,0.000,0
+Bank D/Super Org Punch,without,2,0.124,3
+Bank D/Sweet EP Pad,without,9,0.211,0
+Bank D/Trumpet Synth,without,0,0.000,145
+Bank D/Upright Bass,without,18,0.181,55
+Bank D/Vibra Band,without,0,0.000,9479
+Bank D/Vibraphone Whl,without,5,0.289,418
+Bank D/Vox Inna-Gadda,without,0,0.000,329
+Bank D/White Chorus,without,4,0.096,60
+Bank D/Windhoek B3 II,without,0,0.000,23
+Bank E/24 Frames J3,without,5,0.108,1
+Bank E/Affection Whl,without,1,0.080,1980
+Bank E/Americana II,without,6,0.083,54
+Bank E/B3 Squabble,without,6,0.277,61
+Bank E/B3 Synth Layer,without,6,0.199,763
+Bank E/Babylon EP Whl,without,5,0.433,1061
+Bank E/Big Band Saws,without,13,0.148,31
+Bank E/Big Felt Pad Whl,without,3,0.112,0
+Bank E/Big White Scape,without,6,0.289,2709
+Bank E/Brass and Wind,without,4,0.247,0
+Bank E/Breath Pad,without,42,0.231,0
+Bank E/Calm Before Whl,without,6,0.053,130
+Bank E/Church Layer 1,without,6,0.213,863
+Bank E/Cinema Rise,without,2,0.120,118
+Bank E/Classic Syn Bass,without,4,0.131,0
+Bank E/Cut Trough Lead,without,32,0.139,3
+Bank E/English Horn,without,5,0.154,31
+Bank E/Fast Octaves,without,32,0.038,0
+Bank E/Felt Clouds,without,3,0.080,0
+Bank E/Flammable AT,without,3,0.080,14
+Bank E/Forlorn Whl,without,21,0.283,0
+Bank E/Gospel 1993,without,4,0.179,0
+Bank E/Helium Whl,without,12,0.348,3
+Bank E/Horns n Strings,without,1,0.179,0
+Bank E/Hybrid Knock EP,without,7,0.454,0
+Bank E/J3 E Pno Pad,without,0,0.000,11
+Bank E/J3 Electric Pno,without,3,0.176,4816
+Bank E/J3 Grand Layers,without,8,0.201,3948
+Bank E/J3 HardPan 80 EP,without,4,0.089,8
+Bank E/J3 Soul Lead,without,1,0.126,0
+Bank E/J3 Split Special,without,6,0.468,0
+Bank E/J3 Super Sawz,without,0,0.000,6
+Bank E/J3 White Grand,without,7,0.337,3
+Bank E/Lost Cause EP,without,5,0.242,84
+Bank E/Modern Descender,without,1,0.029,18
+Bank E/Pillow Fight,without,9,0.364,147
+Bank E/PineScape Synth,without,7,0.143,176
+Bank E/Pushed Twin Mk I,without,5,0.606,317
+Bank E/Ready ta Scream,without,12,0.649,780
+Bank E/RoomUpright Whl,without,3,0.270,88
+Bank E/Short Chords,without,0,0.000,0
+Bank E/Simple Tune,without,3,0.138,0
+Bank E/Sine Rain Pad,without,5,0.197,0
+Bank E/Singing Upright,without,2,0.048,0
+Bank E/Slow Octaves,without,3,0.367,0
+Bank E/Snappy D6,without,1,0.035,120
+Bank E/Solo Flute,without,17,0.296,0
+Bank E/Solo Trumpet,without,2,0.265,0
+Bank E/Spin Wurly II,without,6,0.476,0
+Bank E/Square Shape Pad,without,15,0.075,0
+Bank E/Statement Syn Bs,without,0,0.000,0
+Bank E/Steam Piano,without,5,0.569,55
+Bank E/Sub Surface,without,45,0.123,1467
+Bank E/Swell Saws,without,4,0.330,0
+Bank E/Topliner,without,1,0.206,0
+Bank E/Turtle Lead,without,0,0.000,0
+Bank E/Velour Uprights,without,5,0.325,117
+Bank E/Vibra-Spin Whl,without,3,0.144,188
+Bank E/Vox Im Down,without,0,0.000,68
+Bank E/Wah EP Ondre J,without,4,0.160,86
+Bank E/Wet Funk Syn Bs,without,6,0.127,0
+Bank E/Widthh,without,0,0.000,3071
+Bank E/Wind Section 2,without,39,0.104,836
+Bank E/Worn Out Poly,without,4,0.078,422
+Bank F/1905 Orchestra,without,1,0.063,0
+Bank F/5th Poly Arp,without,6,0.257,1104
+Bank F/90s Organ,without,4,0.056,1162
+Bank F/Aerial Gaze,without,6,0.093,10
+Bank F/Analog Creature,without,2,0.029,0
+Bank F/Analog PWM,without,41,0.183,0
+Bank F/Atmos Lead Whl,without,24,0.082,0
+Bank F/B3 Meditation II,without,3,0.841,3537
+Bank F/B3 Praise Bass,without,9,0.224,685
+Bank F/Bell Pad,without,52,0.531,2554
+Bank F/Bell Strings,without,0,0.000,0
+Bank F/Big Synth Whl,without,2,0.520,57
+Bank F/Bright Bambino,without,5,0.130,731
+Bank F/Cassette Pad AT,without,8,0.445,6
+Bank F/Chamber Upright,without,4,0.074,5536
+Bank F/Chop Sync Whl,without,2,0.814,0
+Bank F/Circus Box,without,38,0.072,52
+Bank F/Clean Marimba AT,without,5,0.204,0
+Bank F/Concert Grand,without,4,0.095,836
+Bank F/Cute Orchestra,without,1,0.078,0
+Bank F/DistantGrand,without,3,0.319,49
+Bank F/Dreamy Syn Tines,without,5,0.102,35
+Bank F/Dynamic Trumpet,without,4,0.136,0
+Bank F/EP Steps,without,6,0.225,579
+Bank F/Eddie OB,without,2,0.835,219
+Bank F/FM Harpies,without,2,0.224,0
+Bank F/FM Keys Pad Whl,without,5,0.703,0
+Bank F/Fat Wheel,without,46,0.474,445
+Bank F/Felt Tines,without,5,0.843,16
+Bank F/Forever Split,without,8,0.181,0
+Bank F/Fresh Air Keys,without,4,0.126,0
+Bank F/Glass Pad,without,4,0.136,0
+Bank F/Gravity Whl,without,5,0.253,41
+Bank F/Hip split,without,15,0.219,0
+Bank F/Long EP Ondre J,without,4,0.111,0
+Bank F/Moving Chords,without,22,0.259,182
+Bank F/Necklace Upright,without,4,0.060,4684
+Bank F/OD Rock Bass,without,4,0.125,0
+Bank F/Old Room Upright,without,5,0.281,0
+Bank F/Ostinato Whl,without,6,0.649,681
+Bank F/Patch Fields,without,3,0.694,13925
+Bank F/Pearl Str Fl Whl,without,3,0.148,0
+Bank F/Plucked EP,without,4,0.187,234
+Bank F/Resonant Peaks,without,2,0.384,0
+Bank F/Rich Velvet,without,0,0.000,0
+Bank F/Rudiments,without,1,0.174,0
+Bank F/ScissorSplit Whl,without,3,0.031,0
+Bank F/Scream Lead AT,without,0,0.000,0
+Bank F/Shiny Synth Keys,without,10,0.286,10
+Bank F/Silent Upright,without,5,0.135,0
+Bank F/Slow Motion Pad,without,4,0.035,0
+Bank F/Strings and Saws,without,5,0.081,0
+Bank F/Symph Str Legato,without,3,0.424,1174
+Bank F/Synth Clarinet,without,49,0.414,10715
+Bank F/Synth Engine,without,43,0.272,22
+Bank F/Synth Orchestra,without,4,0.342,225
+Bank F/Taped Section,without,1,0.103,0
+Bank F/Time Warp Saw,without,4,0.186,0
+Bank F/Unclocked Pad,without,7,0.351,433
+Bank F/Unstable CP,without,6,0.268,56
+Bank F/Vintage Strings,without,0,0.000,1150
+Bank F/Vox DC5,without,6,0.044,187
+Bank F/Wooden Queen,without,5,0.244,3114
+Bank F/ZigZag Arp J3,without,0,0.000,12

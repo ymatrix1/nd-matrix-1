@@ -24,9 +24,10 @@ Oracle configuration per program (`oracle_config`, always with `ORACLE_ENV` for 
 - a piano-only "To Rotary" program: the assumed routing with the piano chip read at its layer bus
   (`--smp-bus-tap`, a unity stand-in), chips SMP, FX and PNO with the Leslie, because the firmware
   routing has no rotary bus (`lle_to_rotary.py`; `NS4_LLE_TO_ROTARY=0` opts out).
-- every run that binds a piano: `--live-return`, so the ARM reads the SMP voice meters from the
-  running DSP and the piano key-up follows them (`NS4_LLE_LIVE_RETURN=0` opts out,
-  `docs/research/lle-live-return-piano-keyup.md`).
+- every run: `lle_engine_run` answers the ARM's DSP reads from the running cores by default
+  (`NS4_LLE_LIVE_RETURN=0` opts out), so the piano key-up follows the SMP voice meters
+  (`docs/research/lle-live-return-piano-keyup.md`); piano runs also pass `--live-return`, which
+  fails the run if the layer cannot apply.
 - `--piano-bus-tap` (opt-in, the configuration before the post stage): piano-only programs are read
   at the layer bus, and a mixed program carries no piano, so it is compared with the native render
   without its piano (`*-np.wav`).
@@ -114,7 +115,7 @@ def mark_piano_bus_tap(work: Path) -> None:
     (work / "index.jsonl").write_text(text)
 
 
-#: Opt-out of `--live-return` on the piano runs (on when unset).
+#: Opt-out of the live DSP return (on when unset), read by `lle_engine_run` too.
 LIVE_RETURN_ENV = "NS4_LLE_LIVE_RETURN"
 
 
